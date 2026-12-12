@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { toCreasedNormals, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ORIGIN_E, ORIGIN_N } from './world.js';
 
 // Parked cars in the big surface parking lots: 1990s to 2010s, no Russian makes.
 // Models: public/models/parked.glb (scripts/models/build-parked.mjs), two levels of detail per car.
@@ -28,6 +29,11 @@ const PAINTS = [
 	[ [ 0.13, 0.01, 0.025 ], 3 ], // bordeaux
 ];
 
+// the soft patch at the foot of street furniture: [ across, along ] in metres by prop type (props.js): lamp, signal, shelter,
+// speed camera, bench, bin, the signs on posts. Fences and hedges get none.
+const PROP_FOOT = { 1: [ 0.75, 0.75 ], 2: [ 0.8, 0.8 ], 3: [ 4.6, 2.3 ], 4: [ 0.7, 0.7 ], 5: [ 2.1, 0.9 ], 6: [ 0.75, 0.75 ], 7: [ 0.55, 0.55 ], 8: [ 0.55, 0.55 ], 13: [ 0.55, 0.55 ] };
+for ( let t = 23; t <= 31; t ++ ) PROP_FOOT[ t ] = [ 0.55, 0.55 ];
+const PROP_SHADE = 1400; // room for that many patches beside the cars'
 const MIN_LOT = 1500; // m²: only big lots get cars (no kerbside or small courtyard parking)
 const STALL_W = 2.5, STALL_D = 5, AISLE = 6;
 
@@ -153,7 +159,7 @@ export class ParkedCars {
 		const cx = cv.getContext( '2d' ), gr = cx.createRadialGradient( 32, 32, 6, 32, 32, 31 );
 		gr.addColorStop( 0, 'rgba(0,0,0,0.62)' ); gr.addColorStop( 0.6, 'rgba(0,0,0,0.4)' ); gr.addColorStop( 1, 'rgba(0,0,0,0)' );
 		cx.fillStyle = gr; cx.fillRect( 0, 0, 64, 64 );
-		const sh = new THREE.InstancedMesh( new THREE.PlaneGeometry( 2.5, 5.4 ).rotateX( - Math.PI / 2 ), new THREE.MeshBasicMaterial( { map: new THREE.CanvasTexture( cv ), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: - 4, polygonOffsetUnits: - 12 } ), max );
+		const sh = new THREE.InstancedMesh( new THREE.PlaneGeometry( 2.5, 5.4 ).rotateX( - Math.PI / 2 ), new THREE.MeshBasicMaterial( { map: new THREE.CanvasTexture( cv ), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: - 4, polygonOffsetUnits: - 12 } ), max + PROP_SHADE );
 		sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 6; sh.userData.sh = 1;
 		this.shadows = sh;
 		this.roads.group.add( sh );
@@ -385,12 +391,33 @@ export class ParkedCars {
 
 		if ( ! this.mesh || ( this.t -= dt ) > 0 ) return;
 		this.t = 0.4;
+		// the furniture's shade follows the chunks that are built (and a post knocked down loses its patch: roads.fell)
+		{ let sig = 0; for ( const c of this.roads.chunks.values() ) if ( c.props && c.group ) sig += c.props.length + 1; if ( sig !== this.propSig ) { this.propSig = sig; this.dirty = true; } this.at = { x, z }; }
 		if ( this.dirty && this.shadows ) {
 
 			this.dirty = false;
 			const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), Y = new THREE.Vector3( 0, 1, 0 ), ONE = new THREE.Vector3( 1, 1, 1 );
 			let n = 0;
 			for ( const c of this.roads.chunks.values() ) for ( const car of c.cars || [] ) { if ( n >= this.shadows.instanceMatrix.count ) break; this.shadows.setMatrixAt( n ++, m4.compose( p.set( car.x, car.y + 0.09, car.z ), q.setFromAxisAngle( Y, car.yaw ), ONE ) ); }
+			// contact shade for the street furniture (12 Dec 2026): the same soft patch, small, at the foot of every lamp post,
+			// signal, sign, bin and bench and under every bus shelter, nearest chunks first. No draw call of its own; on the
+			// light tiers, where furniture casts no shadow, it is all that ties a post to the pavement.
+			if ( this.at ) {
+
+				const W = this.world, S = new THREE.Vector3(), cs = [ ...this.roads.chunks.values() ].filter( c => c.props && c.props.length && c.group );
+				const d2 = c => ( c.e0 + 125 - ORIGIN_E - this.at.x ) ** 2 + ( ORIGIN_N - c.n0 - 125 - this.at.z ) ** 2;
+				cs.sort( ( a, b ) => d2( a ) - d2( b ) );
+				out: for ( const c of cs ) for ( const pr of c.props ) {
+
+					const f = PROP_FOOT[ pr.type ];
+					if ( ! f || pr.fallen ) continue;
+					if ( n >= this.shadows.instanceMatrix.count ) break out;
+					this.shadows.setMatrixAt( n ++, m4.compose( p.set( pr.x, W.ground( pr.x, pr.z, pr.y + 1 ) + 0.03, pr.z ), q.setFromAxisAngle( Y, pr.yaw || 0 ), S.set( f[ 0 ] / 2.5, 1, f[ 1 ] / 5.4 ) ) );
+
+				}
+
+			}
+
 			this.shadows.count = n; this.shadows.instanceMatrix.needsUpdate = true;
 
 		}

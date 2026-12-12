@@ -268,7 +268,7 @@
   12 m. `node scripts/prop-check.mjs` counts what stands on the drawn carriageway (left: lamps on painted medians).
 
 ## Look: summer noon (Dec 2026)
-- The game is set on a summer day at noon (no longer 4:47 am): `SUN_DIR` about 53 deg up from the south, white sun 2.5,
+- The game is set on a summer day at noon, always (Martin, 12 Dec 2026: no time-of-day logic or wording at all): `SUN_DIR` about 53 deg up from the south, white sun 2.5,
   shadows 0.8, blue-sky hemisphere light, deep blue sky with fair-weather clouds and a thin haze band, summer colour grade
   in the post pass (main.js). Street lamps have no glow; car headlamps only glint.
 - Wheel wells: every car gets a dark liner over each wheel and a half disc on its inner side (car.js `well`), so arches
@@ -1911,3 +1911,51 @@
 - Working through them: read new rows with the Cloudflare D1 connector (`select * from devmarks where state = 'uus' order
   by sev desc, at`), the picture through R2 or the page; set `parandamisel` while fixing and `parandatud` once live, Martin sets
   `kontrollitud`.
+
+## Visual upgrade, stages 0..4: reflections, asphalt sheen, cloud shadows, contact shade (12 Dec 2026)
+- From an outside audit of the code (Astra 6.3) checked against the repo; what was taken and what was not, and the stage plan, are
+  in the project doc `claude/astra-audit-ja-visuaaliplaan-2026-12-12.md`. Martin: no wet roads; the game has ONE time of day,
+  summer noon, and no wording about a clock anywhere (the "05:00" of the page's meta texts and menu header and the "TLN 4:47"
+  boards are gone). Do not bring a time of day, night, rain or wet asphalt back without asking him.
+- Reference shots: `python3 scripts/perf/shots.py OUT [spot ...]` (TIER=0..4, URL) takes the game's own frame (chase camera, car,
+  post pass) at 16 fixed spots and prints the frame's draw calls and triangles; `node scripts/perf/serve.mjs DIR PORT` serves a
+  build (`npx vite build --outDir DIR`) with /api passed to the live site, so a "before" and an "after" build run side by side
+  (vite allows one of its own commands a project, and an edit reloads a dev page). The baseline of 12 Dec is in
+  scripts/perf/baseline/2026-12-12 (pictures on Täis, counts on Mini / Kerge / Täis). Compare like for like: the same WAIT
+  (things keep arriving for half a minute: 20 s against 30 s was +15 draw calls) and the tier pinned (the tool sets `S.gfx`).
+- Reflections (src/carenv.js `CarEnv`, main.js `carEnv`, `envTex` = its texture: every car, the parked cars and the water read it).
+  The map follows the player's car. Mode 1 "proxy" (every tier; the only mode on Mini..Kerge): sky + ground + a ring of how
+  high houses and trees stand in 16 directions (4 rays a frame, world.treesNear twice a second), one side of the cube every 8th
+  frame and only while the ring changes: 3 + 6 small draw calls then. Mode 2 "scene" (Kõrge, Täis): one side from the real scene
+  (layer `REFL` = 3: world ground, houses, photo walls, tree cards; the sky is layer 2; hemi and sun are on REFL too, or the
+  lights' state would differ between the two renders and every lit material would be looked up twice a frame), 21..26 draw calls
+  a side, filtered on the next frame, at most 60 sides a second. It times itself: over 0.5 ms of JS a drawn frame it runs less
+  often, still over at 20 sides a second or one side over 1.2 ms and it falls back to mode 1 for the session. Events `env` cost
+  (once a session: ms a frame, ms a side, sides a second) and `env` off. Not measured on real hardware yet: read those events.
+- The map has a PMREM's layout (cube 256, six mips, `isPMREMTexture`) so materials keep the program they had. Never call three's
+  PMREMGenerator per frame: in this three.js it takes 256 samples a pixel. Here the drawn side is mip-mapped by the card and
+  each level of `pm` is 15 (or, the roughest, 32) taps of the source's mip of that size. A scene side is never drawn on a frame
+  whose shadow map is due (`busy`): the shadow pass picks its casters by the view camera's layers. While a side is drawn the
+  trees' near dissolve band is switched off (`pre` / `post`), so the cards stand in for the near models. The pass also runs in
+  the menu, so its shaders are compiled before a drive. Something new that should show in the paint: `layers.enable( REFL )`
+  before `stagger()` (which keeps the mask), and keep it to big things: every mesh on the layer is a draw call a side.
+- Street light (src/streetfx.js; tier knob `fx` = [ sheen, cloud shade, fine grain ] -> `FX.v`): inside the materials, behind
+  uniform branches, no pass, texture or draw call. Sheen: at a shallow angle asphalt mirrors a little sky and glares towards the
+  sun, the polish wandering softly over metres; paint a little glossier, paving and setts less; the wheel-track film (`wearMat`)
+  turns from dark to sky at a shallow angle. The asphalt's COLOUR is untouched (the 5 Dec rule stands); the first try's
+  stronger, smaller pattern read as blotches: keep the noise soft. The drawn ground's asphalt, slabs and concrete classes get
+  the same (`fxGK` in the ground shader), so yards and streets agree. Fine grain (Kõrge, Täis): the sheen's normal leans by the
+  tile's own light and dark. Cloud shadows (Kerge and up): the sun's part of the light dims by up to 20 % under a slow noise
+  field drifting as the sky's clouds do, on ground, streets, kerbs, paint, houses and photo walls (not on trees, furniture
+  or cars). Mini has all three at 0. A new lit street material: `fxLit( mat, k )`; inside an onBeforeCompile: `fxPatch( sh, o )`.
+- Contact shade, no new draw calls: (1) kerb faces are dark at the foot (`Builder.vu` darkness -> attribute `aDk`, `kerbMat`;
+  a kerb mesh without the attribute, the bridge columns, reads 0); (2) the parked cars' soft patch mesh (parked.js `shadows`)
+  also carries a small patch at the foot of every lamp, signal, sign, bin, bench and under every bus shelter (`PROP_FOOT`,
+  nearest chunks first, 1 400 at most; a knocked-down post loses its patch). Two triangles each: about +1 200 triangles
+  around Sõpruse pst. Not done: shade under fuel station and other canopies on Mini (no shadow map there).
+- Measured (software renderer, like for like, 30 s wait), main pass draw calls before -> after: Mini Sõpruse pst 369 -> 369,
+  Kristiine 401 -> 398, Mustamäe 366 -> 366; Kerge 372 -> 371, 407 -> 404, 369 -> 366. Triangles +0.1..0.4 %.
+- Stage 4's far skyline: the sky shader already draws roofs and treetops in the haze all round; Reidi tee and Laagna tee end in
+  it, nothing was added.
+- Still open from stage 0: Mini at 60 on the laptop in real Chrome, and reading the `fps` / `fpsx` events before and after.
+

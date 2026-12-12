@@ -617,7 +617,7 @@ export class Tabasalu {
 	// ---------- advertising boards and floodlights ----------
 	buildBoards() {
 
-		const L = this.L, SL = [ 'TABASALU KARDIRADA', 'TALLINN RACING', 'HOT LAPS', 'TLN 4:47', 'KART AND DRIFT', 'HARKU TEE 67' ], R = SL.length;
+		const L = this.L, SL = [ 'TABASALU KARDIRADA', 'TALLINN RACING', 'HOT LAPS', 'TLN RACING', 'KART AND DRIFT', 'HARKU TEE 67' ], R = SL.length;
 		const tex = canvasTex( 1024, 128 * R, ( x, w, h ) => {
 
 			SL.forEach( ( s, i ) => {

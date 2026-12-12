@@ -54,7 +54,7 @@ function tyreStack( n ) {
 
 }
 
-const SPONSORS = [ 'TALLINN RACING', 'LINNARING', 'PAEKIVI RACING', 'ACE RIKER', 'LASNAMÄE GP', 'KANALI MOTORSPORT', 'TLN 4:47', 'PÕHJATÄHT RALLY' ];
+const SPONSORS = [ 'TALLINN RACING', 'LINNARING', 'PAEKIVI RACING', 'ACE RIKER', 'LASNAMÄE GP', 'KANALI MOTORSPORT', 'TLN RACING', 'PÕHJATÄHT RALLY' ];
 // the rows a board may show: the Lasnamäe names only at the two Linnaring circuits
 const ADS = id => id.startsWith( 'linnaring' ) ? SPONSORS.map( ( s, i ) => i ) : [ 0, 2, 3, 5, 6, 7 ];
 const SPONSOR_BG = [ '#c8102e', '#111317', '#f26a1b', '#1b3d8f', '#f2c200', '#c8102e', '#111317', '#0b2a6f' ];

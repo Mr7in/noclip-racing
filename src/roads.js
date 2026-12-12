@@ -1,3 +1,4 @@
+import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
 import { stagger } from './reveal.js';
 import { Pools, View } from './pool.js';
@@ -206,9 +207,10 @@ function hiddenWay( hidden, flat, stride ) {
 
 }
 
-function surfaceMat( tex, factor, units ) {
+// k: the surface's share of the asphalt sheen (streetfx.js): 1 asphalt, less for paving and setts, 0 loose ground
+function surfaceMat( tex, factor, units, k = 0 ) {
 
-	return new THREE.MeshLambertMaterial( { map: tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: factor, polygonOffsetUnits: units } );
+	return fxLit( new THREE.MeshLambertMaterial( { map: tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: factor, polygonOffsetUnits: units } ), k );
 
 }
 
@@ -274,12 +276,30 @@ const walkNear = ( x, z, r ) => {
 
 };
 
+const KERB_FOOT = 0.52, KERB_TOP = 0.1;
+// the kerb material reads the darkness (a mesh without the attribute, the bridge columns, reads 0: no change)
+function kerbMat( m ) {
+
+	const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+	m.onBeforeCompile = ( sh, r ) => {
+
+		prev.call( m, sh, r );
+		sh.vertexShader = sh.vertexShader.replace( '#include <common>', '#include <common>\nattribute float aDk; varying float vDk;' ).replace( '#include <begin_vertex>', '#include <begin_vertex>\nvDk = aDk;' );
+		sh.fragmentShader = sh.fragmentShader.replace( '#include <common>', '#include <common>\nvarying float vDk;' ).replace( '#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - vDk;' );
+
+	};
+	m.customProgramCacheKey = () => key + '|dk';
+	return m;
+
+}
+
 export class Builder {
 
 	constructor( world, repeatM ) {
 
 		this.w = world; this.rep = repeatM;
 		this.p = []; this.uv = []; this.i = [];
+		this.dk = null; // kerbs: darkness per vertex (0 = none), set where a vertex is pushed with one (aDk, see kerbMat)
 
 	}
 
@@ -293,7 +313,13 @@ export class Builder {
 	}
 
 	// a vertex with its own texture coordinates (metres along and up a wall)
-	vu( x, y, z, u, v ) { this.p.push( x, y, z ); this.uv.push( u / this.rep, v / this.rep ); return this.p.length / 3 - 1; }
+	vu( x, y, z, u, v, dk = 0 ) {
+
+		this.p.push( x, y, z ); this.uv.push( u / this.rep, v / this.rep );
+		if ( dk ) { if ( ! this.dk ) this.dk = []; this.dk[ this.p.length / 3 - 1 ] = dk; }
+		return this.p.length / 3 - 1;
+
+	}
 
 	quad( a, b, c, d ) { this.i.push( a, b, c, a, c, d ); }
 
@@ -354,7 +380,9 @@ export class Builder {
 			const l = Math.hypot( bx - ax, bz - az ) || 1, nx = ( bz - az ) / l, nz = - ( bx - ax ) / l;
 			const ya = typeof ys[ k ] === 'number' ? ys[ k ] : this.w.heightSmooth( ax, az ), yb = typeof ys[ k + 1 ] === 'number' ? ys[ k + 1 ] : this.w.heightSmooth( bx, bz );
 			const X0 = ax + nx * off, Z0 = az + nz * off, X1 = bx + nx * off, Z1 = bz + nz * off;
-			const a0 = this.vu( X0, ya + h0, Z0, s, h0 ), a1 = this.vu( X0, ya + h1, Z0, s, h1 ), b0 = this.vu( X1, yb + h0, Z1, s + l, h0 ), b1 = this.vu( X1, yb + h1, Z1, s + l, h1 );
+			// contact shade (12 Dec 2026): the face of a kerb stone is dark at its foot, where it meets the street, and
+			// lightens to the top edge
+			const a0 = this.vu( X0, ya + h0, Z0, s, h0, KERB_FOOT ), a1 = this.vu( X0, ya + h1, Z0, s, h1, KERB_TOP ), b0 = this.vu( X1, yb + h0, Z1, s + l, h0, KERB_FOOT ), b1 = this.vu( X1, yb + h1, Z1, s + l, h1, KERB_TOP );
 			this.quad( a0, b0, b1, a1 );
 			s += l;
 
@@ -454,6 +482,7 @@ export class Builder {
 		const g = new THREE.BufferGeometry();
 		g.setAttribute( 'position', new THREE.Float32BufferAttribute( this.p, 3 ) );
 		g.setAttribute( 'uv', new THREE.Float32BufferAttribute( this.uv, 2 ) );
+		if ( this.dk ) { const d = new Float32Array( this.p.length / 3 ); for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
 		g.setIndex( this.i );
 		g.computeVertexNormals();
 		g.computeBoundingSphere();
@@ -678,12 +707,15 @@ function wearMat() {
 	const m = new THREE.MeshBasicMaterial( { color: 0x0b0b0a, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.8, polygonOffsetUnits: - 6 } );
 	m.onBeforeCompile = sh => {
 
+		// (12 Dec 2026) where the tyres run the asphalt is polished: at a shallow angle the film mirrors the sky instead of
+		// darkening (vWg: the grazing share, worked out per vertex; off with the sheen, uFx.x = 0)
+		sh.uniforms.uFx = FX.v; sh.uniforms.uFxSky = FX.sky;
 		sh.vertexShader = sh.vertexShader
-			.replace( '#include <common>', '#include <common>\nvarying vec2 vWr; varying vec2 vWp;' )
-			.replace( '#include <begin_vertex>', '#include <begin_vertex>\nvWr = uv; vWp = ( modelMatrix * vec4( position, 1.0 ) ).xz;' );
+			.replace( '#include <common>', '#include <common>\nvarying vec2 vWr; varying vec2 vWp; varying float vWg;' )
+			.replace( '#include <begin_vertex>', '#include <begin_vertex>\nvWr = uv; vec3 wW = ( modelMatrix * vec4( position, 1.0 ) ).xyz; vWp = wW.xz; vWg = pow( 1.0 - clamp( normalize( cameraPosition - wW ).y, 0.0, 1.0 ), 4.0 );' );
 		sh.fragmentShader = sh.fragmentShader
-			.replace( '#include <common>', '#include <common>\nvarying vec2 vWr; varying vec2 vWp;' )
-			.replace( '#include <color_fragment>', '#include <color_fragment>\nfloat wv = 0.75 + 0.25 * sin( vWp.x * 0.071 + vWp.y * 0.053 ) * sin( vWp.x * 0.019 - vWp.y * 0.027 );\ndiffuseColor.a = 0.22 * exp( - vWr.y * vWr.y * 2.4 ) * clamp( vWr.x, 0.0, 1.0 ) * wv;' );
+			.replace( '#include <common>', '#include <common>\nvarying vec2 vWr; varying vec2 vWp; varying float vWg; uniform vec4 uFx; uniform vec3 uFxSky;' )
+			.replace( '#include <color_fragment>', '#include <color_fragment>\nfloat wv = 0.75 + 0.25 * sin( vWp.x * 0.071 + vWp.y * 0.053 ) * sin( vWp.x * 0.019 - vWp.y * 0.027 );\ndiffuseColor.a = 0.22 * exp( - vWr.y * vWr.y * 2.4 ) * clamp( vWr.x, 0.0, 1.0 ) * wv;\ndiffuseColor.rgb = mix( diffuseColor.rgb, uFxSky * 0.55, vWg * 0.85 * min( 1.0, uFx.x ) );' );
 
 	};
 	return m;
@@ -712,22 +744,22 @@ export class Roads {
 		const T = textures();
 		this.mats = {
 			// small offsets only: a large polygon offset pulls the street in front of the wheels at low camera angles
-			asphalt: surfaceMat( T.asphalt, - 0.5, - 4 ),
-			parking: surfaceMat( T.asphalt, - 0.25, - 3 ),
-			paving: surfaceMat( T.paving, - 0.5, - 5.5 ), // over the asphalt where they meet (base map islands and footways)
-			cobble: surfaceMat( T.cobble, - 0.5, - 4 ),
+			asphalt: surfaceMat( T.asphalt, - 0.5, - 4, 1 ),
+			parking: surfaceMat( T.asphalt, - 0.25, - 3, 1 ),
+			paving: surfaceMat( T.paving, - 0.5, - 5.5, 0.45 ), // over the asphalt where they meet (base map islands and footways)
+			cobble: surfaceMat( T.cobble, - 0.5, - 4, 0.4 ),
 			gravel: surfaceMat( T.gravel, - 0.25, - 2 ),
 			sand: surfaceMat( T.sand, - 0.25, - 2 ),
 			turf: surfaceMat( T.turf, - 0.25, - 2 ),
-			kerb: new THREE.MeshLambertMaterial( { map: T.kerb, color: 0xfafaf8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.5, polygonOffsetUnits: - 4 } ),
-			mark: new THREE.MeshLambertMaterial( { color: 0xf3f3ee, side: THREE.DoubleSide, emissive: 0x303030, polygonOffset: true, polygonOffsetFactor: - 1, polygonOffsetUnits: - 8 } ),
+			kerb: kerbMat( fxLit( new THREE.MeshLambertMaterial( { map: T.kerb, color: 0xfafaf8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.5, polygonOffsetUnits: - 4 } ) ) ),
+			mark: fxLit( new THREE.MeshLambertMaterial( { color: 0xf3f3ee, side: THREE.DoubleSide, emissive: 0x303030, polygonOffset: true, polygonOffsetFactor: - 1, polygonOffsetUnits: - 8 } ), 1.25 ), // paint is a little glossier than the asphalt
 			// the darker bands where the tyres run (traced paint only): a thin dark film, soft enough to read as worn asphalt
 			wear: wearMat(),
 		};
 		// (car parks and yards are the same asphalt as the street: a 10 % darker tint came out a third darker after the tone
 		// curve, so every yard, driveway and car park lay on the street as a dark grey patch)
 		// asphalt footways (Tallinn base map): the same asphalt, lighter than the carriageway, as pavements are without the traffic
-		this.mats.walk = surfaceMat( T.asphalt, - 0.5, - 5.5 );
+		this.mats.walk = surfaceMat( T.asphalt, - 0.5, - 5.5, 1 );
 		this.mats.walk.emissive.setHex( 0x262626 );
 		// manhole and drain covers: dark cast iron, a little shine
 		this.mats.iron = new THREE.MeshStandardMaterial( { color: 0x34322f, roughness: 0.55, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 6 } );
@@ -738,7 +770,7 @@ export class Roads {
 		this.mats.rwall = new THREE.MeshLambertMaterial( { color: 0xb4b2ab, emissive: 0x34332f, side: THREE.DoubleSide } ); // retaining walls: light concrete
 		this.mats.pae = new THREE.MeshLambertMaterial( { map: T.pae, emissive: 0x1c1b18, side: THREE.DoubleSide } ); // limestone faces of a rock cutting
 		// the concrete shoulder between the outer lane and the rock
-		this.mats.verge = surfaceMat( T.asphalt, - 0.1, - 1 ); this.mats.verge.emissive.setHex( 0x3a3936 );
+		this.mats.verge = surfaceMat( T.asphalt, - 0.1, - 1, 0.8 ); this.mats.verge.emissive.setHex( 0x3a3936 );
 		this.time = { value: 0 };
 		onIdle( deadline => this.work( deadline - 1.5 ) ); // street chunks between the frames (idle.js)
 
@@ -2837,6 +2869,7 @@ export class Roads {
 
 		if ( p.fallen ) return;
 		p.fallen = true;
+		this.parked.dirty = true; // its contact shade goes (parked.js)
 		p.fall = { axis: new THREE.Vector3( dz, 0, - dx ).normalize(), angle: 0, v: 0 };
 		if ( p.armI !== undefined && p.chunk && p.chunk.armMeshes ) {
 

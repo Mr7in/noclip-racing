@@ -1,0 +1,38 @@
+{
+ "sopruse": {
+  "calls": 369,
+  "tris": 557131,
+  "x": -3000,
+  "z": 4205,
+  "yaw": 104,
+  "tier": 0,
+  "env": null,
+  "geo": 417,
+  "tex": 119,
+  "prog": 75
+ },
+ "kristiine": {
+  "calls": 401,
+  "tris": 489914,
+  "x": -936,
+  "z": 1039,
+  "yaw": 90,
+  "tier": 0,
+  "env": null,
+  "geo": 463,
+  "tex": 119,
+  "prog": 75
+ },
+ "mustamae": {
+  "calls": 366,
+  "tris": 355861,
+  "x": -2913.4,
+  "z": 3582,
+  "yaw": 226.9,
+  "tier": 0,
+  "env": null,
+  "geo": 532,
+  "tex": 126,
+  "prog": 78
+ }
+}

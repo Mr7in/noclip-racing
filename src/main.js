@@ -53,6 +53,9 @@ import { tickReveal, setWarm } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
 import { slot as idleSlot, starved, idleStats } from './idle.js';
 import { CarShadow } from './carshadow.js';
+import { CarEnv, REFL } from './carenv.js';
+import { treeFade } from './foliage.js';
+import { FX } from './streetfx.js';
 import { Career, STARTERS } from './career.js';
 import { kindCSS, kindCol } from './kinds.js';
 import { BeaconLabels } from './beacons.js';
@@ -385,17 +388,22 @@ function presentNow( scn, cam ) {
 
 }
 
-// reflections for car paint and glass
+// reflections for car paint and glass: the sky, the ground and what stands round the car (src/carenv.js)
 const pmrem = new THREE.PMREMGenerator( renderer );
-const envTex = pmrem.fromScene( ( () => {
-
-	const s = new THREE.Scene();
-	const m = sky.clone(); m.material = sky.material.clone(); m.layers.set( 0 ); m.scale.setScalar( 0.01 ); s.add( m );
-	const g = new THREE.Mesh( new THREE.PlaneGeometry( 200, 200 ), new THREE.MeshBasicMaterial( { color: 0x5c5a55 } ) );
-	g.rotation.x = - Math.PI / 2; g.position.y = - 1; s.add( g );
-	return s;
-
-} )(), 0.02 ).texture;
+const carEnv = new CarEnv( renderer, sky, SUN_DIR );
+const envTex = carEnv.texture;
+hemi.layers.enable( REFL ); sun.layers.enable( REFL ); // the scene mode's cameras see only that layer: the lights must be on it
+// while a side is drawn from the scene every far tree is its card (near the car the cards are dissolved for the models,
+// which the cube does not draw)
+const _fadeKeep = new THREE.Vector2();
+const ENV_O = {
+	scene, world: null, pos: null, dt: 0,
+	get busy() { return sun.shadow.needsUpdate || renderer.shadowMap.needsUpdate; },
+	pre() { _fadeKeep.set( treeFade.near.z, treeFade.near.w ); treeFade.near.z = - 2; treeFade.near.w = - 1; },
+	post() { treeFade.near.z = _fadeKeep.x; treeFade.near.w = _fadeKeep.y; },
+	onOff( ms, peak ) { track( 'env', 'off', ms.toFixed( 2 ) + ' ' + peak.toFixed( 2 ) ); },
+	onCost( ms, peak, rate ) { track( 'env', 'cost', ms.toFixed( 2 ) + ' ' + peak.toFixed( 2 ) + ' ' + Math.round( rate ) ); }, // once a session: what the scene mode costs on this machine
+};
 const studioEnv = pmrem.fromScene( new RoomEnvironment(), 0.03 ).texture;
 
 function setEnv( car, env, k = 1 ) {
@@ -5267,6 +5275,8 @@ function applyDetail() {
 	const q = TIERS[ S.detail ], light = q.id <= 2;
 	if ( ! q.lite && lookRT.samples !== q.msaa ) { lookRT.samples = q.msaa; lookRT.dispose(); }
 	setLite( q.lite );
+	carEnv.setTier( q.id );
+	FX.v.value.set( q.fx[ 0 ], q.fx[ 1 ], q.fx[ 2 ], 0 );
 	world.radius = q.world;
 	world.crown = q.crown; world.setPoolTrees( q.id >= 3 ); world.treeLod();
 	cardSetup( q );
@@ -5793,11 +5803,14 @@ function frame( now ) {
 
 	updateCamera( dt );
 	sky.position.copy( camera.position );
-	sky.material.uniforms.uTime.value += dt;
+	sky.material.uniforms.uTime.value += dt; FX.t.value += dt;
 	updateShadows( dt );
 
 	// behind the trip screen: a frame every so often is enough to compile the new shaders, the rest of the time builds the city
 	stage( 'render' );
+	// the city in the paint (carenv.js): a side of the reflection cube, not while a trip loads or the shadow map is due
+	// (in the menu too: the pass's shaders are compiled before the drive starts)
+	if ( ! spawning ) { ENV_O.world = world; ENV_O.pos = vehicle.pos; ENV_O.dt = dt; carEnv.update( ENV_O ); }
 	if ( ! ( spawning && booted && ( ++ travelFrame % 8 ) ) ) present( scene, camera );
 	stage( 'hud' );
 	if ( ! spawning && ! inMenu ) { renderMinimap( dt ); updateStreet( dt ); }
@@ -5818,7 +5831,7 @@ if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stunt
 boot();
 
 // test hooks
-window.__game = { career, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { carEnv, FX, career, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026): B or the pause menu's "Märgi kaardiviga" freezes the drive, takes a screenshot
 // and the place (car, camera), and the form sends kind, severity and a note to D1 (POST /api/dev/mark, worker devmarks).

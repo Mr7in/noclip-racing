@@ -4,6 +4,8 @@ import { stagger } from './reveal.js';
 import { Pools, View } from './pool.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GenerateMeshBVHWorker } from 'three-mesh-bvh/worker';
+import { REFL } from './carenv.js';
+import { fxPatch } from './streetfx.js';
 import { Foliage, patchHide, hiddenDepth, patchWind, windTick, treeFade } from './foliage.js';
 import { TreeCards } from './treecards.js';
 import DECK_CUTS from './deckcuts-data.json'; // map buildings that stand up through a bridge deck: cut out above it (open boxes, src/passages.js)
@@ -156,7 +158,10 @@ function groundMaterial( offset, ox = 0, oz = 0, mask = null, cls = null ) {
 				vec3 gcol = groundColour( cl, vGW.xz, dn, big );
 				// a narrow soft seam where the two shares are close
 				if ( c2 != cl ) gcol = mix( groundColour( c2, vGW.xz, dn, big ), gcol, smoothstep( 0.0, 0.12, best - sec ) * 0.5 + 0.5 );
-				diffuseColor.rgb = diffuse * gcol;` );
+				diffuseColor.rgb = diffuse * gcol;
+				// the asphalt's sheen on the drawn ground as on the streets (streetfx.js): asphalt in full, slabs and concrete less
+				float fxGK = cl > 5.5 && cl < 6.5 ? 1.0 : ( ( cl > 6.5 && cl < 7.5 ) || cl > 11.5 ? 0.45 : 0.0 );` );
+		fxPatch( s, { pos: 'vGW', k: 'fxGK' } );
 
 	};
 
@@ -283,6 +288,7 @@ function buildingMaterial() {
 			.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix( metalnessFactor, 0.35, gGlass * ( 1.0 - gRoof ) );' )
 			.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gPhoto * gRoof * 0.95;\n// a passage ceiling gets no sun: a little bounce light from the street\nif ( vBT.x < - 500.0 ) totalEmissiveRadiance += vec3( 0.09, 0.087, 0.082 );' );
 
+		fxPatch( s, { pos: 'vWPos' } ); // cloud shadows on the walls (streetfx.js)
 	};
 
 	return m;
@@ -1006,6 +1012,7 @@ export class World {
 
 			g.computeVertexNormals();
 			c.ground = new THREE.Mesh( g, c.material );
+			c.ground.layers.enable( REFL ); // in the car's reflections (carenv.js)
 			stagger( c.ground ); this.group.add( c.ground );
 
 		} ) ) ];
@@ -1016,6 +1023,7 @@ export class World {
 
 				if ( ! c.alive ) { mesh.geometry.disposeBoundsTree(); mesh.geometry.dispose(); return; }
 				c.bld = mesh;
+				mesh.layers.enable( REFL );
 				stagger( mesh ); this.group.add( mesh );
 				// the ground band round the walls, once the terrain is in (its height decides where the band lies)
 				jobs[ 0 ].then( () => this.defer( () => {
@@ -1265,6 +1273,7 @@ export class World {
 			if ( ! this.treePools ) this.treePools = new Pools( this.group, 1000 );
 			if ( ! this.cardSetup ) this.cardSetup = im => {
 
+				im.layers.enable( REFL );
 				im.customDepthMaterial = K.depth; im.userData.trees = 1; im.userData.sh = 1; im.userData.tgc = 1; im.castShadow = !! this.cardShadows; im.receiveShadow = false;
 				im.instanceColor = new THREE.InstancedBufferAttribute( new Float32Array( im.instanceMatrix.count * 3 ), 3 );
 				im.add( K.patchFor( im ) );
@@ -1280,6 +1289,7 @@ export class World {
 			cards = new THREE.InstancedMesh( K.geo, K.mat, Math.max( 1, n ) );
 			cards.count = n;
 			cards.instanceColor = new THREE.InstancedBufferAttribute( new Float32Array( Math.max( 1, n ) * 3 ), 3 );
+			cards.layers.enable( REFL );
 			cards.customDepthMaterial = K.depth; cards.userData.trees = 1; cards.userData.sh = 1; cards.userData.tgc = 1; cards.castShadow = !! this.cardShadows; cards.receiveShadow = false;
 			// bounds from the trees themselves (the card geometry is a unit square: three.js cannot know how tall a tree is)
 			let x0 = 1e9, x1 = - 1e9, z0 = 1e9, z1 = - 1e9, y0 = 1e9, y1 = - 1e9;

@@ -1,3 +1,5 @@
+import { REFL } from './carenv.js';
+import { fxPatch } from './streetfx.js';
 import * as THREE from 'three';
 import { uploadGradually, freeTexture } from './upload.js';
 import { nextIdle } from './idle.js';
@@ -49,6 +51,7 @@ function facadeMaterial( tex, sharp ) {
 				sampledDiffuseColor.rgb = pow( sampledDiffuseColor.rgb, vec3( 0.88 ) ) * 1.08;
 				diffuseColor *= sampledDiffuseColor;
 				totalEmissiveRadiance += diffuseColor.rgb * 0.3;` );
+		fxPatch( s ); // cloud shadows on the photo walls as on the plain ones (streetfx.js)
 
 	};
 
@@ -220,6 +223,7 @@ export class Facades {
 			const mesh = new THREE.Mesh( g, facadeMaterial( tex, this.sharp ) );
 			mesh.position.set( X0, 0, Z0 );
 			mesh.scale.setScalar( scale );
+			mesh.layers.enable( REFL ); // in the car's reflections (carenv.js)
 			c.meshes.push( mesh );
 			stagger( mesh ); this.group.add( mesh );
 
