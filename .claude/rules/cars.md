@@ -225,6 +225,15 @@ paths:
   middle at 0.25; i20 the red blades at 0.84, one pipe in the middle at 0.27.
 - cockpit-data.json: only the two new entries were added by hand from build-data.py's output (i20 needs `pick` in HAND: the
   engine's pulleys outscore the wheel). Running build-data.py over all cars today changes every car's `slab`: do not commit that.
-- Sounds: engine voices `fabia` / `i20` are their own; the recorded fallback loops borrow fiesta / gryaris (`like`): Openverse
-  answered 429 and Freesound 401 from the container on the day. Still to do: `npm run sounds` for both.
+- Sounds: engine voices `fabia` / `i20` are their own. Recorded loops (13 Dec 2026, Martin: "find the right sounds"): Commons has
+  no Fabia RS Rally2 and no i20 N Rally1. fabia = Commons "Skoda Fabia R5 Jyväskylän Talviralli 2023 Kuohu" (the same 1.6 turbo
+  family); i20 = two Commons clips of the Hyundai i20 Coupe WRC at Monte-Carlo 2019 (Loeb at the hairpin, Neuville). They hold
+  only 3 900 rpm and up on the throttle: idle, low revs and overrun are filled from Freesound 193679 (rally car interior, as
+  on the GR Yaris), so those loops are the same on both cars. The 2022 Rally Poland videos (Marczyk, Lubiak: Fabia Rally2 evo;
+  Kristensson: i20 N Rally2) are wind and crowd, the pitch tracker locks onto 25..35 Hz rumble: not used.
+- `"fill"` in cars.json (keys of filler recordings) -> engine.build( recs, cyl, fill ): a car's own recordings win every loop
+  they can make, the filler only fills the rest. Without it the 200 s filler won every loop and both cars came out identical.
+- scripts/audio/use_recordings.py <car> <records.json>: builds a car from recordings picked by hand (files put in .cache/audio
+  under the record key first). Commons and cdn.freesound.org do not answer the container (403): download on Martin's PC
+  (device shell; Freesound's preview address is on the sound's page, ..._<user id>-hq.mp3), ffmpeg there to .opus, stage.
 - Not checked: the real garage and a drive in the game (the map is not in the container), a real pad, a phone.

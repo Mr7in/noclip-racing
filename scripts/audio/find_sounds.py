@@ -137,7 +137,8 @@ def do_car(cid, name, cfg, engines, sources, list_only=False):
         except Exception as e: print('  skip', r['key'], e)
     scored.sort(key=lambda t: -t[0])
     picked = scored[:3]
-    res = engine.build([x for _, _, x in picked], cyl) if picked else None
+    # "fill" in cars.json: keys of recordings that only fill the revs the car's own recordings do not hold
+    res = engine.build([x for _, _, x in picked], cyl, [r['key'] in cfg.get('fill', ()) for _, r, _ in picked]) if picked else None
     if res:
         meta, segs = res
         buf, loops, pos = [], [], 0

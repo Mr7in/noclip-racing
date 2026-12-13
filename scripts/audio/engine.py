@@ -40,10 +40,13 @@ def windows(A, fT, tol, kind, minlen):
     return best
 
 
-def build(recs, cyl):
-    """recs: list of float arrays at SR. Returns (meta, segments) or None if the recordings are not usable."""
-    As = [(x, analyse(x, cyl)) for x in recs]
-    As = [(x, A) for x, A in As if A]
+def build(recs, cyl, fill=()):
+    """recs: list of float arrays at SR. Returns (meta, segments) or None if the recordings are not usable.
+    fill: per recording, True for one that only fills the revs the others do not hold (a generic recording next to short
+    passbys of the real car: without it the longest recording won every loop and two cars sounded the same)."""
+    As = [(x, analyse(x, cyl), bool(fill[i]) if i < len(fill) else False) for i, x in enumerate(recs)]
+    own = {id(x) for x, A, f in As if A and not f}
+    As = [(x, A) for x, A, f in As if A]
     if not As: return None
     loops = []
     # idle: longest steady stretch near idle
@@ -71,20 +74,19 @@ def build(recs, cyl):
     while g < fmax * 1.02: grid.append(g); g *= 1.22
     for kind in ('on', 'off'):
         for fT in grid:
-            cand = None
+            cands = []
             for x, A in As:
                 for tol in (1.1, 1.2):
                     w = windows(A, fT, tol, kind, int(SR * 6 / fT))
                     if w:
-                        cyc = np.sum(A['f'][w[0]:w[1]]) / SR / tol
-                        if not cand or cyc > cand[0]: cand = (cyc, x, A, w)
+                        cands.append((id(x) in own, np.sum(A['f'][w[0]:w[1]]) / SR / tol, x, A, w))
                         break
-            if not cand: continue
-            cyc, x, A, (a, b) = cand
-            nc = int(min(cyc * 0.78, fT * 0.9))
-            if nc < 5: continue
-            y, fo = warp(x[a:b], A['f'][a:b], fT, nc)
-            if y is not None: loops.append(dict(kind=kind, f=fo, y=y))
+            # the car's own recordings first, then the longest; the next one when a stretch is too short to loop
+            for _, cyc, x, A, (a, b) in sorted(cands, key=lambda c: (c[0], c[1]), reverse=True):
+                nc = int(min(cyc * 0.78, fT * 0.9))
+                if nc < 5: continue
+                y, fo = warp(x[a:b], A['f'][a:b], fT, nc)
+                if y is not None: loops.append(dict(kind=kind, f=fo, y=y)); break
     on = [l for l in loops if l['kind'] == 'on']
     off = [l for l in loops if l['kind'] == 'off']
     if len(on) < 3 or not off: return None

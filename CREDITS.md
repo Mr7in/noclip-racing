@@ -52,8 +52,11 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
   - "Toyota WRC Celica ST185 GT-Four (1992)" by Edvvc (CC BY-SA 3.0), https://commons.wikimedia.org/wiki/File:Toyota_WRC_Celica_ST185_GT-Four_(1992).ogg
   - "Toyota WRC Celica ST205 GT-Four (1995)" by Edvvc (CC BY-SA 3.0), https://commons.wikimedia.org/wiki/File:Toyota_WRC_Celica_ST205_GT-Four_(1995).ogg
   - "Ferrari F40 - engine and exhaust sound (YouTube yfF5gtwxBzY)" by Car Trends (CC BY 3.0), https://commons.wikimedia.org/wiki/File:Ferrari_F40_-_engine_and_exhaust_sound_%28YouTube_yfF5gtwxBzY%29.opus
+  - "Skoda Fabia R5 Jyväskylän Talviralli 2023 Kuohu" by Antti Leppänen (CC BY 4.0), https://commons.wikimedia.org/wiki/File:Skoda_Fabia_R5_Jyv%C3%A4skyl%C3%A4n_Talviralli_2023_Kuohu.opus
   - "Ford Fiesta Rally3 Jyväskylän Talviralli 2023 Kuohu" by Antti Leppänen (CC BY 4.0), https://commons.wikimedia.org/wiki/File:Ford_Fiesta_Rally3_Jyv%C3%A4skyl%C3%A4n_Talviralli_2023_Kuohu.opus
   - "Ford Fiesta Rally4 Jyväskylän Talviralli 2023 Kuohu" by Antti Leppänen (CC BY 4.0), https://commons.wikimedia.org/wiki/File:Ford_Fiesta_Rally4_Jyv%C3%A4skyl%C3%A4n_Talviralli_2023_Kuohu.opus
+  - "Loeb at Hairpin on Thursday Morning (Hyundai i20 Coupe WRC, Monte-Carlo 2019)" by Iain Cameron (CC BY 2.0), https://commons.wikimedia.org/wiki/File:Loeb_at_Hairpin_on_Thursday_Morning_1080p.webm
+  - "Thierry Neuville in Hyundai Car 11 at Route de la Garde on Thursday (Hyundai i20 Coupe WRC, Monte-Carlo 2019)" by Iain Cameron (CC BY 2.0), https://commons.wikimedia.org/wiki/File:Thierry_Neuville_in_Hyundai_Car_11_at_Route_de_la_Garde_on_Thursday.webm
   - "Lancia Delta Integrale - engine and exhaust sound (YouTube 0qq7MZ00ipI)" by Grzegorz Kalinecki (YouTube) (CC BY 3.0), https://commons.wikimedia.org/wiki/File:Lancia_Delta_Integrale_-_engine_and_exhaust_sound_(YouTube_0qq7MZ00ipI).opus
   - "Lancia Delta Integrale - engine and exhaust sound (YouTube sZjyzjk3m9E)" by Lancia Thema Semiz (YouTube) (CC BY 3.0), https://commons.wikimedia.org/wiki/File:Lancia_Delta_Integrale_-_engine_and_exhaust_sound_(YouTube_sZjyzjk3m9E).opus
   - "Mercedes-Benz 190E - engine and exhaust sound (YouTube hqtXFWBBU64)" by Luciano's Classics (YouTube) (CC BY 3.0), https://commons.wikimedia.org/wiki/File:Mercedes-Benz_190E_-_engine_and_exhaust_sound_(YouTube_hqtXFWBBU64).webm

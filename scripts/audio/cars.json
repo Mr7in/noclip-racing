@@ -305,8 +305,11 @@
    "rally car engine"
   ],
   "cyl": 4,
-  "source": "no own recording yet (Openverse answered 429 on 13 Dec 2026): uses the fiesta rally recordings (1.6 turbo four)",
-  "like": "fiesta"
+  "source": "Freesound, Wikimedia Commons: Skoda Fabia R5 Jyväskylän Talviralli 2023 Kuohu; Interior Rally Racing Car.wav",
+  "conf": 3.5,
+  "fill": [
+   "freesound:193679"
+  ]
  },
  "i20": {
   "q": [
@@ -317,7 +320,10 @@
    "rally car engine"
   ],
   "cyl": 4,
-  "source": "no own recording yet (Openverse answered 429 on 13 Dec 2026): uses the gryaris Rally1 recordings (1.6 turbo four)",
-  "like": "gryaris"
+  "source": "Freesound, Wikimedia Commons: Loeb at Hairpin on Thursday Morning (Hyundai i20 Coupe WRC, Monte-Carlo 2019); Thierry Neuville in Hyundai Car 11 at Route de la Garde on Thursday (Hyundai i20 Coupe WRC, Monte-Carlo 2019); Interior Rally Racing Car.wav",
+  "conf": 3.5,
+  "fill": [
+   "freesound:193679"
+  ]
  }
 }

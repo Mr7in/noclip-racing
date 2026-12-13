@@ -1294,5 +1294,37 @@
   "url": "https://cdn.freesound.org/previews/815/815441_6951162-hq.mp3",
   "page": "https://freesound.org/people/designerschoice/sounds/815441/",
   "via": "Freesound"
+ },
+ "commons:fabia-r5": {
+  "title": "Skoda Fabia R5 Jyväskylän Talviralli 2023 Kuohu",
+  "creator": "Antti Leppänen",
+  "license": "CC BY 4.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Skoda_Fabia_R5_Jyv%C3%A4skyl%C3%A4n_Talviralli_2023_Kuohu.opus",
+  "page": "https://commons.wikimedia.org/wiki/File:Skoda_Fabia_R5_Jyv%C3%A4skyl%C3%A4n_Talviralli_2023_Kuohu.opus",
+  "via": "Wikimedia Commons"
+ },
+ "commons:i20-service": {
+  "title": "Loeb's Hyundai in for Service at Gap, Rallye Monte-Carlo 2019 (Hyundai i20 Coupe WRC)",
+  "creator": "Iain Cameron",
+  "license": "CC BY 2.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Loeb%27s_Hyundai_in_for_Service_at_Gap%2C_Rallye_Monte-Carlo_2019.opus",
+  "page": "https://commons.wikimedia.org/wiki/File:Loeb%27s_Hyundai_in_for_Service_at_Gap,_Rallye_Monte-Carlo_2019.webm",
+  "via": "Wikimedia Commons"
+ },
+ "commons:i20-loeb": {
+  "title": "Loeb at Hairpin on Thursday Morning (Hyundai i20 Coupe WRC, Monte-Carlo 2019)",
+  "creator": "Iain Cameron",
+  "license": "CC BY 2.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Loeb_at_Hairpin_on_Thursday_Morning_1080p.opus",
+  "page": "https://commons.wikimedia.org/wiki/File:Loeb_at_Hairpin_on_Thursday_Morning_1080p.webm",
+  "via": "Wikimedia Commons"
+ },
+ "commons:i20-neuville": {
+  "title": "Thierry Neuville in Hyundai Car 11 at Route de la Garde on Thursday (Hyundai i20 Coupe WRC, Monte-Carlo 2019)",
+  "creator": "Iain Cameron",
+  "license": "CC BY 2.0",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Thierry_Neuville_in_Hyundai_Car_11_at_Route_de_la_Garde_on_Thursday.opus",
+  "page": "https://commons.wikimedia.org/wiki/File:Thierry_Neuville_in_Hyundai_Car_11_at_Route_de_la_Garde_on_Thursday.webm",
+  "via": "Wikimedia Commons"
  }
 }
