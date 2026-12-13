@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Builder, textures } from './roads.js';
 import DATA from './airport-data.json';
 import { buildA220, loadA220, LIVERIES } from './a220.js';
+import { buildVigur, kicker, kickAt } from './vigur.js';
 
 // Tallinn Airport (Lennart Meri) as a fun park.
 //   - the runway, the taxiways and the aprons from OpenStreetMap become real asphalt and concrete you can drive on;
@@ -47,9 +48,12 @@ const planeFeet = () => PLANES.filter( p => p[ 3 ] === 0 ).flatMap( ( [ px, pz ]
 // the noses of all three, between their nose gear and engines.
 const COURSES = {
 	kymkaana: {
-		name: 'Lennujaama gymkhana', start: [ 6765, 2799 ], label: [ 'TLL GYMKHANA', 6880, 2812 ], gw: 12,
+		tid: 'vigur-tll', name: 'Lennujaama vigursõit', start: [ 6765, 2799 ], label: [ 'TLL VIGURSÕIT', 6880, 2812 ], gw: 12,
+		intro: 'Vigursõit Tallinna lennujaama lõunapoolsel betoonplatsil. Türkiissinised nooled maas näitavad sõidujoont. Slaalom koonuste vahelt, tagasipööre, kaheksa ümber kahe täispuhutava posti (üks ühtpidi, teine teistpidi), väike trampliin kaare all ja finišis peatu kollases STOP-kastis: kell käib, kuni auto seisab. Iga maha sõidetud koonus lisab ajale ühe sekundi.',
 		slalom: [ 6790, 6815, 6840, 6865, 6890 ].map( x => [ x, 2790 ] ),
-		donuts: [ [ 6925, 2841, 11 ] ],
+		donuts: [ [ 6960, 2818, 10 ], [ 6925, 2841, 11 ] ], // the figure eight: round the north pillar one way, the south one the other
+		kickers: [ kicker( 6862, 2829, - 1, 0 ) ],
+		labels: [ { text: '180°', x: 6992, z: 2783, dx: 1, dz: 0 }, { text: 'KAHEKSA', x: 6992, z: 2829, dx: - 1, dz: 0 }, { text: 'HÜPE', x: 6884, z: 2829, dx: - 1, dz: 0 } ],
 		skip: ( x, z ) => x > 6772 && x < 6908 && z < 2806,
 		points() {
 
@@ -57,8 +61,10 @@ const COURSES = {
 			this.slalom.forEach( ( [ x ], i ) => P.push( [ x, i % 2 ? 2783 : 2797 ] ) );
 			P.push( [ 6915, 2789 ], [ 6950, 2783 ], [ 7012, 2783 ] );
 			arc( P, 7012, 2806, 23, - 90, 90 );
-			P.push( [ 6980, 2829 ], [ 6950, 2829 ], [ 6925, 2829 ] );
-			arc( P, 6925, 2841, 12, - 90, - 450 ); // a full circle round the pylon
+			P.push( [ 6990, 2829 ], [ 6960, 2829 ] );
+			arc( P, 6960, 2818, 11, 90, 450 ); // the figure eight: a full circle round the north pillar,
+			P.push( [ 6943, 2829 ], [ 6925, 2829 ] );
+			arc( P, 6925, 2841, 12, - 90, - 450 ); // then one the other way round the south pillar
 			P.push( [ 6890, 2829 ], [ 6845, 2829 ], [ 6820, 2838 ], [ 6795, 2829 ], [ 6745, 2829 ] );
 			arc( P, 6745, 2814, 15, 90, 270 );
 			return P;
@@ -66,7 +72,10 @@ const COURSES = {
 		},
 	},
 	terminal: {
-		name: 'Terminali gymkhana', start: [ 3685, 2320 ], label: [ 'TLL TERMINAL GYMKHANA', 3860, 2291 ], gw: 11, gh: 1.6,
+		tid: 'vigur-terminal', name: 'Terminali vigursõit', start: [ 3685, 2320 ], label: [ 'TERMINALI VIGURSÕIT', 3860, 2291 ], gw: 11, gh: 1.6,
+		intro: 'Pikk vigursõidurada otse Tallinna lennujaama terminali ees. Türkiissinised nooled maas näitavad sõidujoont. Slaalom, tagasipööre lennukite sabade taga, siis Eesti lennuki tiiva alt läbi ja kõigi kolme Balti lennuki ninade alt. Põhjaküljel täisring ümber täispuhutava posti ja väike trampliin kaare all, lõpuks veel üks slaalom ja finišis peatu kollases STOP-kastis: kell käib, kuni auto seisab. Iga maha sõidetud koonus lisab ajale ühe sekundi.',
+		kickers: [ kicker( 3765, 2120, - 1, 0 ) ],
+		labels: [ { text: '180°', x: 3945, z: 2320, dx: 1, dz: 0 }, { text: '360°', x: 3900, z: 2120, dx: - 1, dz: 0 }, { text: 'HÜPE', x: 3788, z: 2120, dx: - 1, dz: 0 }, { text: 'SLAALOM', x: 3660, z: 2150, dx: 0, dz: 1 } ],
 		slalom: [ ...[ 3715, 3740, 3765, 3790, 3815, 3840 ].map( x => [ x, 2320 ] ), ...[ 3660, 3660, 3660, 3660, 3660 ].map( ( x, i ) => [ x, 2265 - i * 25 ] ) ],
 		donuts: [ [ 3850, 2131, 11 ] ],
 		skip: ( x, z ) => ( x > 3700 && x < 3855 && z > 2305 ) || ( x < 3675 && z > 2150 && z < 2280 ),
@@ -96,6 +105,7 @@ const COURSES = {
 		},
 	},
 };
+const KICKS = Object.values( COURSES ).flatMap( D => D.kickers );
 // smooth (Chaikin) and resample at 3 m, starting at the start line
 const pathCache = {};
 function coursePath( id ) {
@@ -146,7 +156,7 @@ export function gymkhanaTracks( hY ) {
 		for ( let i = 0; i < C.length; i ++ ) { const a = C[ i ], b = C[ ( i + 1 ) % C.length ]; len += Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ); }
 		const gates = [];
 		for ( let k = 0; k < C.length; k += 12 ) if ( C.length - k > 6 ) gates.push( k );
-		return { id, name: D.name, len: Math.round( len ), pts, gates, gw: D.gw, gh: D.gh, noArrows: true, gym: true };
+		return { id: D.tid, name: D.name, intro: D.intro, len: Math.round( len ), pts, gates, gw: D.gw, gh: D.gh, noArrows: true, gym: true };
 
 	} );
 
@@ -208,6 +218,7 @@ export class Airport {
 		this.state = 0; // 0 nothing, 1 building, 2 ready
 		this.mask = null;
 		this.cones = [];
+		this.posts = []; // the vigursõit pillars and arches (src/vigur.js): solid
 		this.flying = [];
 		this.planeBVH = null;
 		this.vehicle = null;
@@ -279,7 +290,7 @@ export class Airport {
 
 				const r = me.rampH( x, z );
 				if ( r !== null ) return me.hY( x, z ) + 0.065 + r;
-				if ( me.paved( x, z ) && ( ! W.roads || W.roads.driveY( x, z, yRef ) === null ) ) return me.hY( x, z ) + 0.065;
+				if ( me.paved( x, z ) && ( ! W.roads || W.roads.driveY( x, z, yRef ) === null ) ) return me.hY( x, z ) + 0.065 + ( kickAt( KICKS, x, z ) || 0 ); // the courses' small kickers stand on the aprons
 
 			}
 
@@ -298,7 +309,13 @@ export class Airport {
 		W.treesNear = ( x, z, r, out = [] ) => {
 
 			treesNear( x, z, r, out );
-			if ( me.state === 2 && me.inBox( x, z ) ) for ( const c of me.cones ) if ( ! c.down && Math.abs( c.x - x ) < r && Math.abs( c.z - z ) < r ) out.push( c );
+			if ( me.state === 2 && me.inBox( x, z ) ) {
+
+				for ( const c of me.cones ) if ( ! c.down && Math.abs( c.x - x ) < r && Math.abs( c.z - z ) < r ) out.push( c );
+				for ( const c of me.posts ) if ( Math.abs( c.x - x ) < r + c.r && Math.abs( c.z - z ) < r + c.r ) out.push( c );
+
+			}
+
 			return out;
 
 		};
@@ -600,14 +617,14 @@ export class Airport {
 		}
 
 		for ( const s of D.slalom ) mine.push( s );
-		for ( const d of D.donuts ) {
-
-			for ( let k = 0; k < 6; k ++ ) mine.push( [ d[ 0 ] + Math.cos( k / 6 * 6.283 ) * 1.4, d[ 1 ] + Math.sin( k / 6 * 6.283 ) * 1.4 ] );
-			mine.push( [ d[ 0 ], d[ 1 ] ] );
-
-		}
-
-		spots.push( ...mine );
+		spots.push( ...mine.filter( ( [ x, z ] ) => kickAt( D.kickers, x, z ) === null ) );
+		// what makes it a vigursõit course (src/vigur.js): chevrons along the line, the elements' names, an inflatable pillar in
+		// every full circle (it was a cone), the kickers under their arches, the stop box past the line
+		const y0 = ( x, z ) => hY( x, z ) + 0.065;
+		const V = buildVigur( { path: C, y0, yAt: ( x, z ) => y0( x, z ) + ( kickAt( D.kickers, x, z ) || 0 ), stop: { x: C[ 0 ][ 0 ], z: C[ 0 ][ 1 ], yaw: Math.atan2( C[ 1 ][ 0 ] - C[ 0 ][ 0 ], C[ 1 ][ 1 ] - C[ 0 ][ 1 ] ) },
+			pillars: D.donuts.map( d => [ d[ 0 ], d[ 1 ], 1.2, 3.4 ] ), kickers: D.kickers, labels: D.labels } );
+		this.group.add( V.group );
+		this.posts.push( ...V.posts );
 
 	}
 

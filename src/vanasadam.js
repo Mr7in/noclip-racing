@@ -3,6 +3,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Builder, DROP_DECKS } from './roads.js';
 import { coneGeometry } from './airport.js';
+import { buildVigur, kicker, kickAt } from './vigur.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Silja, SILJA, shipW, shipLineY, STERN, DECK_HALF, DOOR_HALF } from './silja.js';
@@ -59,9 +60,10 @@ function arc( out, cu, cv, r, a0, a1, step = 3 ) {
 // ship frame z +6 (in, the east side) and -6 (out), through the door at +2.5 / -2.5 (the door is 9.2 m wide).
 const SHIP_SL = [ 30, 45, 60, 75 ]; // slalom pylons on the car deck, metres forward of the transom, on the in-lane
 export const SADAM_COURSE = {
-	id: 'sadam-laev', name: 'Sadama gymkhana', label: 'SADAMA GYMKHANA', gw: 11,
-	intro: 'Koonustega rada Vanasadamas: slaalom ja täisring D-terminali ootealal, siis üle linkspani Silja Europa autotekile, slaalom laevas, tagasipööre teki eesotsas ja tagasi kaile. Kollased jooned näitavad rada. Iga maha sõidetud koonus lisab ajale ühe sekundi.',
-	slalom: [ - 18, - 6, 6, 18 ].map( u => [ u, 26 ] ),
+	id: 'vigur-sadam', name: 'Sadama vigursõit', label: 'SADAMA VIGURSÕIT', gw: 11, // (ids before 13 Dec 2026: sadam, sadam-laev; their boards stay)
+	intro: 'Vigursõit Vanasadamas. Türkiissinised nooled maas näitavad sõidujoont kogu raja ulatuses, ka laevas. D-terminali ootealal slaalom ja täisring ümber täispuhutava posti, siis üle linkspani Silja Europa autotekile: slaalom koonuste vahelt, teki eesotsas tagasipööre ümber posti ja teist poolt laevast välja. Kail väike trampliin kaare all ja finišis peatu kollases STOP-kastis: kell käib, kuni auto seisab. Iga maha sõidetud koonus lisab ajale ühe sekundi.',
+	slalom: [ - 6, 6, 18 ].map( u => [ u, 26 ] ), // (the pylon at -18 stood in what is now the stop box)
+	kickers: [ kicker( 1830, - 754.3, 1, - 0.033 ) ], // on the quay, on the way back from the ship
 	donuts: [ [ - 8, - 8, 10 ] ],
 	ship: SHIP_SL.map( ( x, i ) => shipW( STERN + x, 6 - ( i % 2 ? 1.6 : - 1.6 ) ) ),
 	// world points of the lap
@@ -196,6 +198,7 @@ export class Vanasadam {
 		this.state = 0;
 		this.cones = []; this.flying = []; this.coneBox = [ 0, 0, - 1, - 1 ];
 		this.vehicle = null; this.onCone = null;
+		this.posts = []; // the vigursõit pillars and arches (src/vigur.js): solid
 		this.solids = []; // [ bounds tree, box ]: the bridge's parapets, the coaches, the ferry's car deck
 		this.silja = new Silja( world ); this.group.add( this.silja.group );
 		// the bridge's frame
@@ -230,7 +233,8 @@ export class Vanasadam {
 			if ( d !== null && ( yRef === undefined || yRef > d - 2.5 ) ) return d;
 			const f = me.silja.built ? me.silja.floorY( x, z ) : null;
 			if ( f !== null && ( yRef === undefined || yRef > f - 2.5 ) ) return f;
-			return ground( x, z, yRef );
+			const k = kickAt( SADAM_COURSE.kickers, x, z ); // the course's small kicker stands on the quay
+			return k === null ? ground( x, z, yRef ) : ground( x, z, yRef ) + k;
 
 		};
 
@@ -239,7 +243,13 @@ export class Vanasadam {
 		W.treesNear = ( x, z, r, out = [] ) => {
 
 			treesNear( x, z, r, out );
-			if ( me.courseDone && x > me.coneBox[ 0 ] - r && x < me.coneBox[ 2 ] + r && z > me.coneBox[ 1 ] - r && z < me.coneBox[ 3 ] + r ) for ( const c of me.cones ) if ( ! c.down && Math.abs( c.x - x ) < r && Math.abs( c.z - z ) < r ) out.push( c );
+			if ( me.courseDone && x > me.coneBox[ 0 ] - r && x < me.coneBox[ 2 ] + r && z > me.coneBox[ 1 ] - r && z < me.coneBox[ 3 ] + r ) {
+
+				for ( const c of me.cones ) if ( ! c.down && Math.abs( c.x - x ) < r && Math.abs( c.z - z ) < r ) out.push( c );
+				for ( const c of me.posts ) if ( Math.abs( c.x - x ) < r + c.r && Math.abs( c.z - z ) < r + c.r ) out.push( c );
+
+			}
+
 			return out;
 
 		};
@@ -513,11 +523,22 @@ export class Vanasadam {
 
 		}
 
-		spots.push( ...sl, ...ship, shipW( STERN + 110, 0 ) ); // the slalom pylons, on board too, and the pylon in the U-turn
-		for ( const d of dn ) {
+		spots.push( ...sl, ...ship ); // the slalom pylons, on board too
+		for ( let k = spots.length - 1; k >= 0; k -- ) if ( kickAt( D.kickers, spots[ k ][ 0 ], spots[ k ][ 1 ] ) !== null ) spots.splice( k, 1 );
+		// what makes it a vigursõit course (src/vigur.js): chevrons along the whole line (on board too: Martin could not tell what
+		// to do in the ship), the elements' names, inflatable pillars in the full circle and the ship's U-turn (they were cones),
+		// a kicker under its arch on the quay, the stop box past the line
+		{
 
-			for ( let k = 0; k < 6; k ++ ) spots.push( [ d[ 0 ] + Math.cos( k / 6 * 6.283 ) * 1.4, d[ 1 ] + Math.sin( k / 6 * 6.283 ) * 1.4 ] );
-			spots.push( [ d[ 0 ], d[ 1 ] ] );
+			const y0 = ( x, z ) => hY( x, z ) - ( kickAt( D.kickers, x, z ) || 0 ), ut = shipW( STERN + 110, 0 );
+			const [ ox, oz ] = shipW( 0, 0 ), [ bx, bz ] = shipW( 1, 0 ), fx = bx - ox, fz = bz - oz; // the ship's bow direction
+			const L = ( text, p, dx, dz, h ) => ( { text, x: p[ 0 ], z: p[ 1 ], dx, dz, h } );
+			const V = buildVigur( { path: C, y0, yAt: hY, stop: { x: C[ 0 ][ 0 ], z: C[ 0 ][ 1 ], yaw: Math.atan2( C[ 1 ][ 0 ] - C[ 0 ][ 0 ], C[ 1 ][ 1 ] - C[ 0 ][ 1 ] ) },
+				pillars: [ ...dn.map( d => [ d[ 0 ], d[ 1 ], 1.2, 3.4 ] ), [ ut[ 0 ], ut[ 1 ], 0.9, 2.8 ] ], kickers: D.kickers,
+				labels: [ L( '360°', yard( 13, - 18 ), - YU[ 0 ], - YU[ 1 ] ), L( 'LAEVA SISSE', [ 1764, - 770.5 ], - 1, 0.075 ), L( 'SLAALOM', shipW( STERN + 19, 6 ), fx, fz, 3.6 ),
+					L( '180°', shipW( STERN + 95, 6 ), fx, fz, 3.6 ), L( 'VÄLJA', shipW( STERN + 86, - 6 ), - fx, - fz, 1.8 ), L( 'HÜPE', [ 1806, - 753.5 ], 1, - 0.033 ) ] } );
+			this.group.add( V.group );
+			this.posts.push( ...V.posts );
 
 		}
 

@@ -6,7 +6,7 @@
 
 export const KINDS = {
 	circuit: { col: '#9b6bff', name: 'Ringrada', act: 'Peatu ringis, et alustada' },
-	gym: { col: '#2fd6d0', name: 'Gymkhana', act: 'Peatu ringis, et alustada' },
+	gym: { col: '#2fd6d0', name: 'Vigursõit', act: 'Peatu ringis, et alustada' },
 	sprint: { col: '#43d16a', name: 'Sprint', act: 'Peatu ringis, et alustada' },
 	drift: { col: '#ff4f9a', name: 'Drift', act: 'Peatu ringis: 3-2-1 ja 4 minutit' },
 	view: { col: '#3b9dff', name: 'Vaatekoht', act: 'Peatu ringi keskel' },

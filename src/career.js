@@ -55,7 +55,7 @@ const slug = s => s.normalize( 'NFD' ).replace( /[̀-ͯ]/g, '' ).toLowerCase().r
 const EV_HELP = {
 	sprint: 'Sõida siit finišisse nii kiiresti kui saad. Roheline nool minikaardil näitab finiši suunda.',
 	circuit: 'Sõida ringe läbi kõigi väravate. Iga ring on uus katse, parim aeg läheb tabelisse.',
-	gym: 'Sõida koonuste vahelt rada läbi nii kiiresti kui saad. Koonuseid ära maha sõida.',
+	gym: 'Vigursõit: järgi türkiissiniseid nooli, koonus on +1 s, finišis peatu kollases kastis.',
 	drift: 'Sul on 4 minutit, et alas võimalikult palju driftipunkte koguda. Alast välja minnes katkeb kombo.',
 };
 
@@ -337,7 +337,7 @@ export class Career {
 			case 'fuel': return t( 'Tankla' ) + ': ' + q.name;
 			case 'food': return t( 'Söögikoht' ) + ': ' + q.name;
 			case 'circuit': return t( 'Ringrada' ) + ': ' + t( q.name );
-			case 'gym': return t( 'Gymkhana' ) + ': ' + t( q.name );
+			case 'gym': return t( 'Vigursõit' ) + ': ' + t( q.name );
 			case 'sprint': return t( 'Sprint' ) + ': ' + q.name;
 			case 'drift': return t( 'Driftiala' ) + ': ' + q.name;
 

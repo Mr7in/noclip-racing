@@ -5,6 +5,7 @@ import { DriftScore } from './driftscore.js';
 import { makeLogoToken, logoTime } from './logo.js';
 import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-stations.js';
 import { inZone } from './poi.js';
+import { inStop } from './vigur.js';
 import { Beacons } from './beacons.js';
 
 // The drift challenge (Martin, 6 Dec 2026): stop inside a drift area (or start it from the menu), 3-2-1, then four minutes to
@@ -643,21 +644,41 @@ export class Game {
 
 		const v = this.vehicle, p = v.pos, G = r.gates, n = G.length;
 		const g = G[ r.next % n ];
-		this.placeGate( r.next % n === 0 ? this.gateF : this.gateA, g, g.w || r.T.gw || 16, r.T.gh );
-		( r.next % n === 0 ? this.gateA : this.gateF ).visible = false;
-		const g2 = G[ ( r.next + 1 ) % n ];
-		this.placeGate( this.gateB, g2, g2.w || r.T.gw || 16, r.T.gh );
+		// vigursõit (r.T.gym): one run, not laps. Past the finish line the clock runs on until the car stands still in the stop
+		// box painted there (src/vigur.js `STOP`); `r.box` = the line is crossed, the box is what is left
+		if ( r.state === 'done' || r.box ) {
+
+			this.gateF.visible = this.gateA.visible = this.gateB.visible = false; this.ghost.visible = false;
+			if ( r.state === 'done' ) return;
+
+		} else this.placeGate( r.next % n === 0 ? this.gateF : this.gateA, g, g.w || r.T.gw || 16, r.T.gh );
+		if ( ! r.box ) {
+
+			( r.next % n === 0 ? this.gateA : this.gateF ).visible = false;
+			const g2 = G[ ( r.next + 1 ) % n ];
+			if ( r.T.gym && ( r.next + 1 ) % n === 0 ) this.gateB.visible = false; // nothing comes after a vigursõit's finish
+			else this.placeGate( this.gateB, g2, g2.w || r.T.gw || 16, r.T.gh );
+
+		}
+
 		this.showArrows( r );
 		r.dist = Math.hypot( p.x - g.x, p.z - g.z );
 		for ( const m of [ this.mini, this.big ] ) m.marks = [ { E: g.x + ORIGIN_E, N: - g.z + ORIGIN_N, color: r.next % n === 0 ? '#e0442e' : '#f4c27a' } ];
 		// the ghost: your best lap or the rival's
-		if ( r.ghost ) this.showGhost( r ); else this.ghost.visible = false;
+		if ( r.ghost && ! r.box ) this.showGhost( r ); else this.ghost.visible = false;
 
 		if ( r.state !== 'run' && this.hold ) return;
 		this.record( r, dt );
-		if ( ! this.crossed( r, g, p ) ) return;
+		if ( r.box ) {
+
+			r.dist = Math.hypot( p.x - G[ 0 ].x, p.z - G[ 0 ].z );
+			r.inBox = inStop( G[ 0 ], p.x, p.z );
+			if ( ! r.inBox || Math.hypot( v.vel.x, v.vel.z ) > 0.9 ) return;
+
+		} else if ( ! this.crossed( r, g, p ) ) return;
 		r.side = null;
-		const at = r.next % n;
+		const at = r.box ? 0 : r.next % n;
+		if ( at === 0 && r.T.gym && ! r.box ) { r.box = true; r.next = n; this.pop( t( 'PEATU KASTIS' ), '', 2.2, t( 'kell käib, kuni auto seisab' ) ); this.audio.clack && this.audio.clack( 1 ); return; }
 		if ( at !== 0 ) {
 
 			// split against the best lap
@@ -688,8 +709,10 @@ export class Game {
 		if ( r.laps.length >= 3 ) { const t3 = r.laps.slice( - 3 ).reduce( ( a, b ) => a + b ); if ( ! r.best.total3 || t3 < r.best.total3 ) r.best.total3 = t3; }
 		this.store.set( 'best.' + r.T.id, r.best );
 		this.onTime && this.onTime( r.T.id, lap, this.vehicle.spec.id, this.recData( r.rec ) );
-		this.pop( `${t( 'RING' )} ${r.lap} · ${fmtTime( lap )}`, isBest ? 'good' : '', 3, isBest ? t( 'UUS PARIM' ) : t( 'parim' ) + ' ' + fmtTime( r.best.t ) );
+		this.pop( r.T.gym ? `${t( 'FINIŠ' )} · ${fmtTime( lap )}` : `${t( 'RING' )} ${r.lap} · ${fmtTime( lap )}`, isBest ? 'good' : '', 3, isBest ? t( 'UUS PARIM' ) : t( 'parim' ) + ' ' + fmtTime( r.best.t ) );
 		this.audio.bov && this.audio.bov( 1 );
+		// a vigursõit is over here: the results screen (main.js onFinish), "again" starts the next run from the line
+		if ( r.T.gym ) { r.state = 'done'; this.onFinish && this.onFinish( { kind: 'gym' } ); return; }
 		r.t = 0; r.rec = []; r.recT = 0; r.splits = []; r.next = 1; r.gi = 0; r.gd = null;
 		if ( r.T.gym && this.onGymStart ) this.onGymStart();
 
@@ -712,7 +735,7 @@ export class Game {
 
 		const X = this.xp;
 		if ( ! X ) return;
-		X.award( 'lap', km, r.type === 'sprint' ? 'Sprint läbitud' : 'Ring läbitud' );
+		X.award( 'lap', km, r.type === 'sprint' ? 'Sprint läbitud' : r.T && r.T.gym ? 'Vigursõit läbitud' : 'Ring läbitud' );
 		if ( isBest && r.hadBest ) X.award( 'best' );
 		if ( r.rival && t < r.rival.t ) { X.award( 'rival', 1, tr( 'Vastane alistatud' ) + ' · ' + r.rival.name ); this.pop( tr( 'VASTANE ALISTATUD' ), 'good', 3, r.rival.name + ' · ' + fmtTime( r.rival.t ) ); r.rival = null; }
 
@@ -1131,7 +1154,8 @@ export class Game {
 		if ( r.type === 'circuit' ) {
 
 			const n = r.gates.length;
-			e.innerHTML = `<small>${r.T.name} · ${t( 'ring' )} ${r.lap + 1} · ${t( 'värav' )} ${( ( r.next - 1 ) % n ) + 1}/${n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.laps.length ? ' · ' + t( 'eelmine' ) + ' ' + fmtTime( r.laps[ r.laps.length - 1 ] ) : ''} · ${dist}</i>`;
+			if ( r.T.gym ) e.innerHTML = `<small>${t( 'VIGURSÕIT' )} · ${t( r.T.name )} · ${r.box ? 'STOP' : t( 'värav' ) + ' ' + ( ( ( r.next - 1 ) % n ) + 1 ) + '/' + n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.cones ? ' · ' + t( 'koonused' ) + ' +' + r.cones + ' s' : ''}</i>${r.box && r.state === 'run' ? `<em class="dtag">${t( r.inBox ? 'JÄÄ SEISMA' : 'PEATU KOLLASES KASTIS' )}</em>` : ''}`;
+			else e.innerHTML = `<small>${r.T.name} · ${t( 'ring' )} ${r.lap + 1} · ${t( 'värav' )} ${( ( r.next - 1 ) % n ) + 1}/${n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.laps.length ? ' · ' + t( 'eelmine' ) + ' ' + fmtTime( r.laps[ r.laps.length - 1 ] ) : ''} · ${dist}</i>`;
 
 		} else e.innerHTML = `<small>SPRINT · ${r.S.name}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'} · ${t( 'finišini' )} ${dist}${r.pen ? ' · +' + r.pen.toFixed( 1 ) + ' s' : ''}</i>`;
 		if ( r.rival || ( r.ghost && r.gd !== null && r.gd !== undefined ) ) {

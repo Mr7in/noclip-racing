@@ -284,7 +284,7 @@ export class Vehicle {
 				const n = new V3( dx / d, 0, dz / d );
 				const vn = this.vel.dot( n );
 				// what was hit, for the sound: a tree, a parked car, a bus shelter (glass), a bench or fence (wood), a trackside board (plastic), else a metal pole
-				this._kind = tr.c !== undefined ? 'tree' : tr.solid ? 'car' : tr.type === 3 ? 'glass' : tr.type === 5 || ( tr.type >= 7 && tr.type <= 11 ) ? 'wood' : tr.type === - 1 || tr.type === 6 ? 'plastic' : 'metal';
+				this._kind = tr.kind ? tr.kind : tr.c !== undefined ? 'tree' : tr.solid ? 'car' : tr.type === 3 ? 'glass' : tr.type === 5 || ( tr.type >= 7 && tr.type <= 11 ) ? 'wood' : tr.type === - 1 || tr.type === 6 ? 'plastic' : 'metal';
 				if ( ! tr.solid && ( - vn > 2.5 + tr.h * 0.25 || tr.r < 0.27 && - vn > 1.5 ) ) { // parked cars are solid: they never fall over
 
 					const sp = Math.hypot( this.vel.x, this.vel.z ) || 1;

@@ -134,7 +134,7 @@ export function initHub( c ) {
 				const b = tile( t( fresh ? 'Proovimata' : 'Sõida uuesti' ), () => c.openEvent( 'circuit', ti ) );
 				const map = el( 'div', 'map' ); map.innerHTML = c.pathThumb( T.pts );
 				const best = game.best( T.id );
-				b.append( el( 'h4', 'lg', t( T.name ) ), map, el( 'small', '', `${t( T.gym ? 'Gymkhana' : 'Ringrada' )} · ${T.gym ? Math.round( T.len ) + ' m' : ( T.len / 1000 ).toFixed( 1 ).replace( '.', ',' ) + ' km'}${best ? ' · ' + t( 'parim' ) + ' ' + c.fmtTime( best.t ) : ''}` ), el( 'div', 'sp' ), el( 'span', 'act', t( 'Vaata rada' ) ) );
+				b.append( el( 'h4', 'lg', t( T.name ) ), map, el( 'small', '', `${t( T.gym ? 'Vigursõit' : 'Ringrada' )} · ${T.gym ? Math.round( T.len ) + ' m' : ( T.len / 1000 ).toFixed( 1 ).replace( '.', ',' ) + ' km'}${best ? ' · ' + t( 'parim' ) + ' ' + c.fmtTime( best.t ) : ''}` ), el( 'div', 'sp' ), el( 'span', 'act', t( 'Vaata rada' ) ) );
 				box.append( b );
 
 			}
@@ -315,9 +315,9 @@ export function initHub( c ) {
 		const gen = ++ R.gen;
 		R.open = true; R.again = o.again;
 		const D = o.kind === 'drift';
-		$( 'rs-kind' ).textContent = [ t( D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Gymkhana' : 'Ringrada' ), o.kind === 'circuit' ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' · ' );
+		$( 'rs-kind' ).textContent = [ t( D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' · ' );
 		$( 'rs-title' ).textContent = o.name;
-		$( 'rs-tl' ).textContent = t( D ? 'Punktid' : o.kind === 'circuit' ? 'Parim ring' : 'Sinu aeg' );
+		$( 'rs-tl' ).textContent = t( D ? 'Punktid' : o.kind === 'circuit' && ! o.gym ? 'Parim ring' : 'Sinu aeg' );
 		$( 'rs-time' ).textContent = D ? num( o.score ) : c.fmtTime( o.t );
 		const pb = $( 'rs-pb' ), dl = $( 'rs-delta' );
 		pb.style.display = o.isBest ? '' : 'none';
@@ -336,10 +336,11 @@ export function initHub( c ) {
 
 		} else srow( t( 'Isiklik parim' ), c.fmtTime( o.isBest ? o.t : o.prev ) );
 		if ( o.kind === 'circuit' && o.laps > 1 && ! ( o.lapList && o.lapList.length ) ) srow( t( 'Ringe sõidetud' ), o.laps );
+		if ( o.gym ) srow( t( 'Koonused' ), o.cones ? `${o.cones} · +${o.cones} s` : t( 'puhas sõit' ) );
 		if ( o.pen ) srow( t( 'Karistus teelt väljas' ), secs( o.pen, true ) );
 
 		// v3: the left card is the laps of a circuit (time, gap to the best lap), the banner's second box their total
-		const L = o.lapList && o.lapList.length ? o.lapList : null, lp = $( 'rs-laps' );
+		const L = ! o.gym && o.lapList && o.lapList.length ? o.lapList : null, lp = $( 'rs-laps' );
 		lp.innerHTML = '';
 		$( 'rs-ll' ).textContent = t( L ? 'Ringid' : D ? 'Sessioon' : 'Tulemus' );
 		$( 'rs-vs' ).textContent = L ? `${t( 'Parim ring' )} ${c.fmtTime( o.t )}` : '';

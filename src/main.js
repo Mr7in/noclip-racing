@@ -1402,7 +1402,7 @@ function circuitResult( r ) {
 
 	if ( ! r || r.type !== 'circuit' || ! r.laps.length ) return null;
 	const best = Math.min( ...r.laps ), idx = r.idx, rev = r.rev;
-	return { kind: 'circuit', gym: !! r.T.gym, id: r.T.id, name: t( game.data.tracks[ idx ].name ) + ( rev ? ' · ' + t( 'tagurpidi' ) : '' ), t: best, prev: r.pb0, isBest: r.pb0 === null || best < r.pb0, laps: r.laps.length, lapList: r.laps.slice(), car: vehicle.spec.id, again: () => game.startCircuit( idx, rev ) };
+	return { kind: 'circuit', gym: !! r.T.gym, id: r.T.id, name: t( game.data.tracks[ idx ].name ) + ( rev ? ' · ' + t( 'tagurpidi' ) : '' ), t: best, prev: r.pb0, isBest: r.pb0 === null || best < r.pb0, laps: r.laps.length, lapList: r.laps.slice(), cones: r.cones || 0, car: vehicle.spec.id, again: () => game.startCircuit( idx, rev ) };
 
 }
 
@@ -1562,7 +1562,7 @@ function sprintThumb( s ) {
 
 }
 
-const EV_CATS = [ [ 'circuit', 'Ringrajad' ], [ 'sprint', 'Sprint' ], [ 'drift', 'Drift' ], [ 'gym', 'Gymkhana' ], [ 'jump', 'Hüpped' ], [ 'find', 'Avastused' ] ];
+const EV_CATS = [ [ 'circuit', 'Ringrajad' ], [ 'sprint', 'Sprint' ], [ 'drift', 'Drift' ], [ 'gym', 'Vigursõit' ], [ 'jump', 'Hüpped' ], [ 'find', 'Avastused' ] ];
 let evCat = store.get( 'evcat', 'circuit' ), evKey = null, detGen = 0, detT = 0;
 const leadersCache = { t: 0, v: null };
 async function leadersNow() {
@@ -1722,9 +1722,9 @@ function evCatalog() {
 				const U = rev ? game.reverseOf( T ) : T, bb = game.best( U.id ), ukm = ( U.len / 1000 ).toFixed( 1 ) + ' km';
 				const route = []; for ( let k = 0; k < U.pts.length; k += 3 ) route.push( ...EN_( U.pts[ k ], U.pts[ k + 1 ] ) );
 				route.push( route[ 0 ], route[ 1 ] );
-				openIntro( { kind: t( T.gym ? 'Gymkhana' : 'Ringrada' ), title: t( T.name ), board: U.id, text: T.intro ? t( T.intro ) : T.gym ? t( T.id === 'terminal' ? 'Pikk koonustega rada otse Tallinna lennujaama terminali ees. Slaalom, tagasipööre lennukite sabade taga, siis Eesti lennuki tiiva alt läbi ja kõigi kolme Balti lennuki ninade alt, nina- ja peatelikute vahelt. Põhjaküljel täisring ümber posti ja lõpuks veel üks slaalom. Iga maha sõidetud koonus lisab ajale ühe sekundi.' : 'Koonustega rada Tallinna lennujaama lõunapoolsel betoonplatsil. Sõida läbi väravate: slaalom koonuste vahelt, tagasipööre, täisring ümber posti ja uus tagasipööre. Valged jooned näitavad rada. Iga maha sõidetud koonus lisab ajale ühe sekundi. Käsipidur (tühik) aitab pöördeid driftiga võtta.' ) : t( 'Sõida läbi kollaste väravate nende järjekorras. Punane värav on start ja finiš. Kollane nool ristmiku kohal näitab, kuhu pöörata, ja rada on sinise joonena minikaardil. Ringe võid sõita nii palju kui tahad: iga ringi aeg läheb kirja ja kummitusauto sõidab sinuga kaasa: vaikimisi rivaal, kes on edetabelis sinust kohe eespool. Edetabelist saad valida ka kellegi teise kummituse. Vastase alistamine annab lisa-XP-d.' ),
+				openIntro( { kind: t( T.gym ? 'Vigursõit' : 'Ringrada' ), title: t( T.name ), board: U.id, text: T.intro ? t( T.intro ) : T.gym ? t( T.id === 'terminal' ? 'Pikk koonustega rada otse Tallinna lennujaama terminali ees. Slaalom, tagasipööre lennukite sabade taga, siis Eesti lennuki tiiva alt läbi ja kõigi kolme Balti lennuki ninade alt, nina- ja peatelikute vahelt. Põhjaküljel täisring ümber posti ja lõpuks veel üks slaalom. Iga maha sõidetud koonus lisab ajale ühe sekundi.' : 'Koonustega rada Tallinna lennujaama lõunapoolsel betoonplatsil. Sõida läbi väravate: slaalom koonuste vahelt, tagasipööre, täisring ümber posti ja uus tagasipööre. Valged jooned näitavad rada. Iga maha sõidetud koonus lisab ajale ühe sekundi. Käsipidur (tühik) aitab pöördeid driftiga võtta.' ) : t( 'Sõida läbi kollaste väravate nende järjekorras. Punane värav on start ja finiš. Kollane nool ristmiku kohal näitab, kuhu pöörata, ja rada on sinise joonena minikaardil. Ringe võid sõita nii palju kui tahad: iga ringi aeg läheb kirja ja kummitusauto sõidab sinuga kaasa: vaikimisi rivaal, kes on edetabelis sinust kohe eespool. Edetabelist saad valida ka kellegi teise kummituse. Vastase alistamine annab lisa-XP-d.' ),
 					stats: [ [ ukm, t( 'pikkus' ) ], [ String( U.gates.length ), t( 'väravat' ) ], [ bb ? fmtTime( bb.t ) : '-:--', t( 'parim' ) ] ], route,
-					dir: { rev, flip: () => show( ! rev ) }, rival: true,
+					dir: T.gym ? null : { rev, flip: () => show( ! rev ) }, rival: true, // a vigursõit has one way round: its kickers and stop box
 					marks: [ mk( U.pts[ 0 ], U.pts[ 1 ], '#e0442e', t( 'START' ) + ' / ' + t( 'FINIŠ' ), 10, true ) ], go: () => { startGame(); game.startCircuit( i, rev ); } } );
 
 			};
@@ -4424,7 +4424,7 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	goTo: ( x, z, yaw, exact ) => { keepYaw = yaw === undefined ? null : yaw; spawnAt( new THREE.Vector3( x, 0, z ), exact ); },
 		onMap: () => { miniFW = 0; },
 	onRun: () => hub && hub.runReset(),
-	onFinish: o => { const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
+	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
 	onTime: ( id, secs, car, data ) => { track( 'finish', id, car, secs, presetOf( S.aid ) === 'pro' ? 1 : 0 ); account.submit( id, secs, car, presetOf( S.aid ), undefined, data, S.colors[ car ] || 0 ); if ( career ) { career.onTime( id, secs ); if ( ! account.user ) career.askAccount( 'time' ); } },
 	onFound: ( kind, i ) => { if ( kind === 'view' ) account.found( [ i ], [] ); else if ( kind === 'fuel' ) { account.found( [], [], [ i ] ); const st = STATIONS.find( q => q.k === i ); track( 'fuel', st ? st.chain : '', '', game.found.fuel.size ); } else { account.found( [], [ i ] ); badgeClaimed(); } },
 	onScore: ( board, v, car ) => { if ( ! /^(speed|drift)$/.test( board ) ) track( 'record', board, car, v ); account.score( board, v, car, presetOf( S.aid ) ); },
@@ -5445,7 +5445,8 @@ async function boot() {
 
 	}
 
-	airport.onCone = () => { const r = game.run; if ( r && r.T && r.T.gym && r.state === 'run' ) { r.t += 1; r.cones = ( r.cones || 0 ) + 1; game.pop( t( 'KOONUS' ) + ' +1 s', 'bad', 1.1 ); } };
+	// a cone down in a vigursõit run: one second, shown big (Martin, 13 Dec 2026: it must be plain that the cone cost a second)
+	airport.onCone = () => { const r = game.run; if ( r && r.T && r.T.gym && r.state === 'run' ) { r.t += 1; r.cones = ( r.cones || 0 ) + 1; game.pop( '+1 s', 'pen', 1.5, t( 'KOONUS' ) + ( r.cones > 1 ? ` · ${t( 'kokku' )} +${r.cones} s` : '' ) ); audio.clack && audio.clack( 1 ); } };
 	vanasadam.onCone = airport.onCone;
 	game.onGymStart = () => { airport.resetCones(); vanasadam.resetCones(); };
 	syncRecords();

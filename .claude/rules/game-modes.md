@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/modes.js"
+  - "src/vigur.js"
   - "src/career.js"
   - "src/courier.js"
   - "src/driftscore.js"
@@ -36,6 +37,25 @@ paths:
   park's own `pad` 14 m) of the area's pink pillar (`Z.start`). main.js `teleport()` sets `dzArmed` and `sjArmed` false, so landing
   on a drift or ski jump pillar starts nothing until the car has driven off it. Rule for every mode: menu or pillar, never a spawn.
 - poi.js `driftZones()` / `inZone( Z, x, z )`; the maps draw the outlines (map.js, `{ rings, name, E, N, r }`).
+
+## Vigursõit: the gymkhana courses (13 Dec 2026)
+- Martin: gymkhana is neither drift nor a time trial on a circuit, so it is its own discipline, "Vigursõit" (EN stays "Gymkhana";
+  kind `gym`, turquoise). Real gymkhana is timed with cone penalties, so it stays a time discipline, not points.
+- Rules (modes.js `circuit`, tracks with `gym: true`): one run, not laps. Gates in order as before. Past the finish line `r.box` is
+  set and the clock runs on until the car's centre stands still (under 0.9 m/s) in the stop box (vigur.js `STOP`, `inStop`); then the
+  time is saved like a lap and `onFinish( { kind: 'gym' } )` opens the results (main.js `circuitResult`, with `cones`). A cone is
+  +1 s (main.js `airport.onCone`), shown big: `game.pop( '+1 s', 'pen' )`, #pop.pen in index.html. No reverse direction.
+- Three courses, new board ids because the courses and the rules changed (old boards stay in the database, unlisted): `vigur-tll`
+  (airport south apron, was `kymkaana`), `vigur-terminal` (was `terminal`), `vigur-sadam` (was `sadam-laev`).
+- What a course is drawn with (src/vigur.js `buildVigur`, called from airport.js `buildCourse` and vanasadam.js `buildCourse`):
+  turquoise chevrons along the whole driving line (also on Silja's car deck: he could not tell what to do on board), a painted word
+  before each element (stretched like road paint), an inflatable pillar in every full circle and in the ship's U-turn, a kicker
+  (0.55 m, `kicker()`; the sites' ground hooks add `kickAt`) under an inflatable arch, the yellow stop box. Three draw calls a course.
+  Pillars and arch legs are solid (`posts` in the site's treesNear, `kind: 'plastic'` for the hit sound, vehicle.js).
+- Elements so far: slalom, 180, 360, figure eight (airport south: two pillars, one each way), jump, stop box. Not built: foam block
+  walls to drive through, a reversing garage, drift gates.
+- Checked with headless Chrome: scripted run through every gate and into the box on all three (the results open), pictures of
+  each element. Not driven by hand: the kickers' feel, the pillars' bounce.
 
 ## The career: districts, next goal, onboarding and the new modes (7 Dec 2026)
 - From Martin's gamification audit ("too many mini challenges, the player is lost"; doc "Tallinn Racing: gamification audit"

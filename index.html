@@ -332,6 +332,8 @@
   #pop b { display:block; font:400 clamp(20px,3.4vw,38px) 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-8deg); }
   #pop small { display:block; margin-top:4px; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.24em; text-transform:uppercase; color:#dfe3e8; }
   #pop.good b { color:var(--acc2); } #pop.bad b { color:#ff8a7a; }
+  #pop.pen b { color:#ff4a3a; font-size:clamp(56px,10vw,128px); line-height:1; text-shadow:0 4px 24px rgba(120,0,0,.7); animation:penhit .35s cubic-bezier(.2,1.6,.4,1); } #pop.pen small { color:#ffd0c8; font-size:20px; }
+  @keyframes penhit { from { transform:skewX(-8deg) scale(2.1); opacity:.2; } to { transform:skewX(-8deg) scale(1); opacity:1; } }
   #count { position:absolute; left:50%; top:36%; transform:translate(-50%,-50%) skewX(-8deg); display:none; font:400 clamp(60px,12vw,150px) 'Michroma',sans-serif; color:#fff; text-shadow:6px 6px 0 #0b0c10; }
   #card { position:absolute; left:32px; bottom:36%; opacity:0; transition:opacity .8s; border-left:3px solid var(--acc2); padding:4px 16px; text-shadow:0 2px 14px rgba(0,0,0,.9); }
   #card small { display:block; font:600 13px 'Barlow Condensed',sans-serif; letter-spacing:.3em; color:var(--acc2); }
@@ -384,7 +386,7 @@
     <div class="hub">
       <div class="hub-main">
         <button class="ui-cta nav" id="go"><span class="tx"><b id="go-b">Sõida</b><small id="go-sub"></small></span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
-        <button class="ui-cta2 nav" data-view="modes"><span class="tx"><b>Vali võidusõit</b><small>Ringrajad · Sprint · Drift · Gymkhana · Hüpped</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <button class="ui-cta2 nav" data-view="modes"><span class="tx"><b>Vali võidusõit</b><small>Ringrajad · Sprint · Drift · Vigursõit · Hüpped</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
         <div class="ui-tile hub-daily" id="hub-daily"><div><span class="ui-label">Päeva boonus</span><b id="hd-txt"></b></div><em id="hd-xp"></em></div>
         <div id="hopts"></div>
       </div>
