@@ -129,3 +129,23 @@ paths:
 - Working through them: read new rows with the Cloudflare D1 connector (`select * from devmarks where state = 'uus' order
   by sev desc, at`; honour `wide`), the picture through R2 or the page; set `parandamisel` while fixing and `parandatud` once live, Martin sets
   `kontrollitud`.
+
+## Marks of 13 Dec 2026: what was fixed, what is open
+- Fixed in the client (no map rebuild; commit 5caec87, live):
+  - Tree in the road (`wide`): world.js `cullTrees` also drops a trunk within 0.8 m of a carriageway cell (`RING`).
+  - Cars parked in the lane: parked.js `offLane`: nothing stands within half the width + 0.75 m of a kind 1 / 2 street's axis
+    (service ways: only when the middle is on them); a kerbside car moves out by up to 1.2 m if that keeps it on flat asphalt,
+    else it is left out. OSM's street-side parking strips lie on the carriageway the game draws (Kadriorg, 6.9 m streets).
+  - Benches (`wide`): the map gives every bench yaw 0; roads.js buildProps turns a bench square to the nearest way within 14 m
+    (a footpath wins over a street up to 3 m further off), facing it.
+  - Unseen bump on the Pärnu mnt viaduct: tram deck pieces (w[ 10 ]) took the lidar's ballast height, 0.2..0.4 m over the road
+    decks beside them. roads.js levels them to the nearest road decks of the chunk when the chunk loads.
+  - Kristiine ramp: the map's own pieces of a malls.js ramp were never dropped (the test was by OSM way id, a piece's id is the
+    map's number). Now by place: malls.js `replacedRampY`; a piece on a ramp whose heights are off (deck by 1 m, ground piece by
+    3 m) goes, with its junction discs; streets ending there take the ramp's height. Rocca al Mare's map deck agrees and stays.
+- Tools made that day (cloud session, not in the repo): the 10 cm orthophoto of one sheet downloads in 4 s
+  (scripts/paint/fetch-ortho.sh OUT E N E+1 N+1), so a mark can be laid beside the real photo at once; the screenshots are
+  readable without signing in at /api/r2/devmarks/<id>.jpg.
+- Open, with what is known (project doc claude/kaardivead-dev.md has the list): Rohu tn rail viaduct missing; Endla viaduct bank;
+  the zebra at (-2585, 2075) is twice the real length (the slip road's crossing is ~5 m, the game's 10.5 m: the stripes of a
+  crossing are laid across the piece's full width, and the piece is as wide as the junction mouth); crooked / wrong lane lines.
