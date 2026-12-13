@@ -1,0 +1,83 @@
+<!doctype html><meta charset="utf-8"><base href="/"><body style="margin:0;background:#222">
+<script type="module">
+// Close-up of a car's instrument binnacle from the driver's eye, and picking points on it (scripts/cockpit/probe.py).
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildCar, carModel } from '/src/car.js';
+import { Gauges, COCKPIT } from '/src/cockpit.js';
+import { makeCluster, CLUSTERS } from '/src/clusters.js';
+window.faces=(v)=>Object.keys(CLUSTERS).map(id=>{ const c=makeCluster(id); c.draw(Object.assign({rpm:4300,redline:7000,kmh:118,gear:'3',thr:0.7,boost:0.6,fuel:0.7,now:new Date(2026,11,14,10,10)},v||{})); return [id,c.canvas.toDataURL('image/png')]; });
+const W=800,H=450;
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); R.setSize(W,H); document.body.append(R.domElement);
+R.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene(); scene.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),0.03).texture; scene.environmentIntensity=1.0;
+scene.background=new THREE.Color(0x8fb4dc);
+scene.add(new THREE.HemisphereLight(0xdfeaff,0x707070,2.2)); const s=new THREE.DirectionalLight(0xffffff,2.6); s.position.set(-2,8,-3); scene.add(s);
+const fill=new THREE.PointLight(0xffffff,1.2,3); scene.add(fill);
+let car=null, cam=null, G=null;
+window.ready=true;
+// o: { fov, wheel (show the steering wheel), look: [dx,dy,dz] from the wheel centre, eye: [dx,dy,dz], gauges (lay the live cluster), vals }
+window.shot=async(id,o={})=>{
+  if(car){ scene.remove(car.root); car=null; }
+  await carModel(id); car=buildCar(id,0); scene.add(car.root); car.root.position.y=0.56; car.root.updateMatrixWorld(true);
+  const st=car.steer; if(!st) return null;
+  st.pivot.visible=!!o.wheel;
+  if(o.gauges){ G=G||new Gauges(); if(o.dash) G.dashOf=()=>o.dash; else G.dashOf=null; const mine=new Set(); st.pivot.traverse(x=>mine.add(x)); G.place(id,car.body,st,st.eye,x=>mine.has(x)); const v=o.vals||{}; G.update(1,{rpm:v.rpm??3500,redline:v.redline??7000,kmh:v.kmh??92,gear:v.gear??'3',thr:v.thr??0.6,fuel:v.fuel??0.7,boost:v.boost??0.5}); }
+  cam=new THREE.PerspectiveCamera(o.fov||34,W/H,0.05,100);
+  const e=st.eye.clone().add(new THREE.Vector3(...(o.eye||[0,0,0])));
+  fill.position.copy(car.body.localToWorld(e.clone()));
+  cam.position.copy(car.body.localToWorld(e.clone()));
+  const l=o.look||[0,0.06,0.3];
+  cam.lookAt(car.body.localToWorld(st.C.clone().add(new THREE.Vector3(...l))));
+  cam.updateMatrixWorld(true);
+  R.render(scene,cam); return R.domElement.toDataURL('image/jpeg',0.9);
+};
+// pixels [[x,y],...] -> points in the body frame: { p, n, d, mat }
+window.pick=(pts)=>{
+  const rc=new THREE.Raycaster(); const inv=car.body.matrixWorld.clone().invert(); const nm=new THREE.Matrix3().getNormalMatrix(inv);
+  return pts.map(([x,y])=>{
+    rc.setFromCamera(new THREE.Vector2(x/W*2-1,-(y/H*2-1)),cam);
+    const hs=rc.intersectObject(car.body,true).filter(h=>h.distance>0.12&&h.object.isMesh&&h.object.visible&&!(G&&h.object===G.mesh)&&!(h.object.material.transparent&&h.object.material.opacity<0.9));
+    let ok=hs.filter(h=>{ let p=h.object; while(p){ if(p.visible===false) return false; p=p.parent; } return true; });
+    if(!ok.length) return null; const h=ok[0];
+    const p=h.point.clone().applyMatrix4(inv); const n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld).transformDirection(inv):new THREE.Vector3();
+    return { p:p.toArray().map(v=>+v.toFixed(4)), n:n.toArray().map(v=>+v.toFixed(3)), d:+h.distance.toFixed(3), mat:h.object.material.name||'' };
+  });
+};
+// a panel for the pixel rectangle [x0,y0,x1,y1] of the last shot: on the plane through the surface point seen at `at`
+// (default the rectangle's middle; `d`: metres from the eye instead), facing along the wheel's axis ('N'), the eye ('eye')
+// or as the surface lies ('fit': the plane through the points seen at the rectangle's inset corners)
+window.rect=(r,o={})=>{
+  const st=car.steer, inv=car.body.matrixWorld.clone().invert(); const [x0,y0,x1,y1]=r;
+  const rc=new THREE.Raycaster(); const ray=(x,y)=>{ rc.setFromCamera(new THREE.Vector2(x/W*2-1,-(y/H*2-1)),cam); return rc.ray.clone().applyMatrix4(inv); };
+  const at=o.at||[(x0+x1)/2,(y0+y1)/2]; let Pt;
+  if(o.d){ const q=ray(at[0],at[1]); Pt=q.origin.clone().addScaledVector(q.direction,o.d); }
+  else { const h=window.pick([at])[0]; if(!h) return {err:'no hit'}; Pt=new THREE.Vector3(...h.p); }
+  let n=st.N.clone();
+  if(o.mode==='eye') n=ray(at[0],at[1]).direction.clone().negate();
+  if(o.mode==='fit'){ const k=0.12, ix=(x1-x0)*k, iy=(y1-y0)*k; const hs=window.pick([[x0+ix,y0+iy],[x1-ix,y0+iy],[x1-ix,y1-iy],[x0+ix,y1-iy]]); if(hs.some(h=>!h)) return {err:'corner miss'};
+    const p=hs.map(h=>new THREE.Vector3(...h.p)); n=new THREE.Vector3().crossVectors(p[2].clone().sub(p[0]),p[1].clone().sub(p[3])).normalize(); if(n.dot(st.N)<0) n.negate(); Pt=p[0].clone().add(p[1]).add(p[2]).add(p[3]).multiplyScalar(0.25); }
+  if(o.tilt){ n.applyAxisAngle(new THREE.Vector3(1,0,0),o.tilt).normalize(); }
+  // the panel must be seen whole from the eye: it comes towards the driver in 5 mm steps until nothing of the car covers it
+  const eyeB=cam.position.clone().applyMatrix4(inv); const P0=Pt.clone(); let off=o.off??0.004, c, X, U, w, h, blocked=0; const prof=[]; const best=o.pass??-1;
+  const vis=new THREE.Raycaster();
+  for(let it=0; it<24; it++){
+    Pt=P0.clone().addScaledVector(n,off);
+    const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,Pt);
+    c=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y])=>{ const q=ray(x,y), t=new THREE.Vector3(); return q.intersectPlane(pl,t)?t:null; });
+    if(c.some(v=>!v)) return {err:'ray misses plane'};
+    X=c[1].clone().sub(c[0]).add(c[2]).sub(c[3]).normalize(); U=new THREE.Vector3().crossVectors(n,X).normalize();
+    w=(c[1].distanceTo(c[0])+c[2].distanceTo(c[3]))/2; h=(c[3].distanceTo(c[0])+c[2].distanceTo(c[1]))/2;
+    blocked=0;
+    for(let i=0;i<7;i++) for(let j=0;j<5;j++){ const a=0.06+0.88*i/6, b=0.06+0.88*j/4;
+      const q=c[0].clone().lerp(c[1],a).lerp(c[3].clone().lerp(c[2],a),b); const dir=q.clone().sub(eyeB); const dist=dir.length(); dir.normalize();
+      vis.set(eyeB.clone().applyMatrix4(car.body.matrixWorld),dir.clone().transformDirection(car.body.matrixWorld)); vis.far=dist-0.003;
+      if(vis.intersectObject(car.body,true).some(hh=>hh.distance>0.12&&hh.object.isMesh&&!(G&&hh.object===G.mesh)&&!(hh.object.material.transparent&&hh.object.material.opacity<0.9)&&(()=>{ let p=hh.object; while(p){ if(p.visible===false) return false; p=p.parent; } return true; })())) blocked++; }
+    prof.push(blocked); if(o.auto===false||blocked<=best) break; off+=0.005;
+  }
+  const ce=c[0].clone().add(c[1]).add(c[2]).add(c[3]).multiplyScalar(0.25).sub(st.shift);
+  const f=v=>v.toArray().map(a=>+a.toFixed(4));
+  return { c:f(ce), x:f(X), u:f(U), w:+w.toFixed(4), h:+h.toFixed(4), off:+off.toFixed(3), blocked, prof };
+};
+window.info=(id)=>{ const st=car.steer; return { C:st.C.toArray(), N:st.N.toArray(), eye:st.eye.toArray(), side:st.side, R:st.R }; };
+</script>

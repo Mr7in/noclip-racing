@@ -5,6 +5,8 @@ paths:
   - "src/secret.js"
   - "src/cockpit.js"
   - "src/cockpit-data.json"
+  - "src/cockpit-dash.json"
+  - "src/clusters.js"
   - "scripts/models/**"
   - "scripts/icons/**"
   - "scripts/cockpit/**"
@@ -301,3 +303,44 @@ paths:
   band edged red, arms to the wheel and white gloves; cockpit.js `SUITS` / `Driver.setSuit( id )` puts the posed figure of
   the cockpit view in white overalls and gloves for this car.
 - Not checked: the real garage and a drive in the game (the map is not in the container), the sound by ear, a pad, a phone.
+
+## Every car's own instrument cluster, the seat (14 Dec 2026)
+- Martin, 13 Dec 2026 (night): "every car needs its own cluster in the cockpit view; the analogue speedometer and rev counter sit
+  in random places and break the car; look up what each car's dashboard looks like and build it. And keys to move the seat
+  forward / back / up / down: keyboard keys, the number pad, not pad buttons."
+- src/clusters.js `CLUSTERS[ id ]`: one cluster per car, drawn on a canvas after photographs of the real instruments (looked up
+  as picture searches in the app's browser: layout, which dial is where, scales, face and needle colours). Analogue ones are a
+  list of dials (`face` draws the static part once, `hand` the needles at 30 Hz when a value changed); the rally cars
+  (gryaris, fiesta, fabia, i20) are screens drawn whole (`screen`: shift lights from 60 % of the redline, gear, speed, revs).
+  What is where: 22B white faces, rev counter in the middle; 850 fuel + boost + water in one dial, speedometer in the middle;
+  E30 M3 / E36 M3 / E39 M5 four dials with the oil thermometer in the rev counter (red needles, M mark; rings on the two later
+  ones); Sierra boost gauge in the rev counter's corner; 930 five dials, boost in the rev counter's foot; Evo TME red on black,
+  rev counter left; Z32 and R34 four dials (R34 in a brushed plate, front torque gauge); ST185 rev counter left; F40 360 km/h
+  and 10 000 rpm with water and boost below; Golf speedometer left, lamps and MFA between; 190E combination dial left, clock
+  in the rev counter; RS2 white faces; Supra (left-hand drive) rev counter in the middle, 300 km/h right; Delta yellow on black;
+  Quattro and 205 T16 works gauges (rev counter + boost); 'Cuda Rallye dash in mph (150 mph, 8 000 rpm, four small gauges,
+  clock). JDM cars read to 180 km/h as the real ones do. Clocks show the real time. Live values: rpm, km/h, gear, throttle,
+  `vehicle.boost`, `game.tank`; water and oil stand still.
+- Where it lies: src/cockpit-dash.json per car { c centre, x right, u up (body frame, as the driver sees it), w, h metres,
+  pod }. cockpit.js `Gauges.place( id, ... )` lays a plane there (unlit, clear outside the dials unless the cluster has a
+  `bg` plate; a plate grows to the opening's height `h`). `pod`: the model has no binnacle (Sierra, 930, the Fabia's screen
+  on the dash top): a dark housing with a hood is built behind the panel. The F1 car keeps its `digi` bar on the wheel; a
+  car in neither file gets the old plain pair of dials (the fallback, nothing uses it now).
+- Finding a panel: `npx vite --port 5199`, `python3 scripts/cockpit/probe.py shot <ids> /tmp/out_ '{"fov":34}'` (close-up
+  from the eye without the wheel, 100 px grid), put the binnacle's pixel rectangle into scripts/cockpit/dash-rects.json
+  ( `r`; `mode` "fit" = the plane through the surface at the rectangle's corners, default = facing along the wheel's axis
+  through the surface at `at`; `d` metres from the eye where there is no surface; `off` metres towards the driver; `pod` ),
+  `python3 scripts/cockpit/build-dash.py [ids]` writes cockpit-dash.json and prints how many of 35 sample points the car
+  covers from the eye per 5 mm of `off` (pick the knee, not zero: the column always covers a few). Then
+  `probe.py shot ... '{"fov":34,"gauges":1,"nogrid":1}'` and pose.py to look. `probe.html` `faces()` draws every cluster flat.
+  Gotchas: a hit at the rectangle's middle can go through a hole in the model's own face plate (22B: use "fit"); the 205's
+  eye is inside its seat shell (hits nearer than 12 cm are skipped); the Supra's own white discs bulge 5 cm.
+- **A new car needs a `CLUSTERS` entry and a cockpit-dash.json entry** (after its cockpit-data.json entry), or it shows the
+  fallback dials.
+- The seat: controls.js group 'seat' (`seatF` / `seatB` Numpad 8 / 2 or Home / End, `seatU` / `seatD` Numpad 9 / 3 or
+  PgUp / PgDn, `seat0` Numpad 5), rebindable on the controls page like the rest, no pad button. main.js `seatMove`
+  (0.14 m/s while held, in the cockpit view only), limits +-0.10 m up / down, +0.16 / -0.20 m forward / back, kept per car in
+  the store (`seat`: { id: [ up, forward ] }, this device). `seatEye()` is the eye both the camera and the driver figure use.
+- Checked: every car in probe / pose pictures; the real game headless (850 and 22B: clusters in place, seat keys move the eye,
+  the store keeps it). Not checked: a real GPU and Martin's screen (panel brightness against the game's exposure: the
+  material's `color` 0xc8c8c8 is the knob), the locked cars inside the real game, a keyboard without a number pad.

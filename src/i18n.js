@@ -25,6 +25,7 @@ const EN = {
 	'Jäta vahele': 'Skip', 'Ootan…': 'Waiting…', 'Hoia…': 'Hold…', 'Lase lahti…': 'Let go…', 'Hoia põhjas, siis lase lahti': 'Hold it down, then let go',
 	'Rool leitud: seadista see Seaded › Kontroller › Rool ja pedaalid': 'Wheel found: set it up in Settings › Controller › Wheel and pedals',
 	// controls page, nitro, clutch, camera (11 Dec 2026)
+	'Salongivaate iste': 'Cockpit view seat', 'Iste ettepoole': 'Seat forward', 'Iste tahapoole': 'Seat back', 'Iste üles': 'Seat up', 'Iste alla': 'Seat down', 'Iste algasendisse': 'Reset the seat', 'Iste algasendis': 'Seat reset',
 	'Klaviatuur': 'Keyboard', 'Pult': 'Gamepad', 'Muu': 'Other', 'Alati': 'Always', 'Vasak kang': 'Left stick', 'Gaas': 'Throttle', 'Pidur / tagurpidi': 'Brake / reverse',
 	'Vasakule': 'Steer left', 'Paremale': 'Steer right', 'Käsipidur (drift)': 'Handbrake (drift)', 'Nitro': 'Nitro', 'Rattad lahti (TC välja)': 'Wheelspin (TC off)', 'Sidur': 'Clutch',
 	'Käik üles': 'Gear up', 'Käik alla': 'Gear down', 'Käigukast (auto / käsi)': 'Gearbox (auto / manual)', 'Signaal': 'Horn', 'Eelmine lugu': 'Previous song',

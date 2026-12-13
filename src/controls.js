@@ -31,6 +31,12 @@ export const ACTIONS = [
 	{ id: 'prev', label: 'Eelmine lugu', g: 'music', key: [ '', '' ], pad: 14 },
 	{ id: 'play', label: 'Muusika paus / mängi', g: 'music', key: [ '', '' ], pad: - 1 },
 	{ id: 'fps', label: 'FPS-näidik', g: 'other', key: [ 'KeyF', '' ], pad: - 1 },
+	// the cockpit view's seat (Martin, 13 Dec 2026: keyboard keys, the number pad; no pad button). Kept per car.
+	{ id: 'seatF', label: 'Iste ettepoole', g: 'seat', key: [ 'Numpad8', 'Home' ], pad: - 1, hold: true },
+	{ id: 'seatB', label: 'Iste tahapoole', g: 'seat', key: [ 'Numpad2', 'End' ], pad: - 1, hold: true },
+	{ id: 'seatU', label: 'Iste üles', g: 'seat', key: [ 'Numpad9', 'PageUp' ], pad: - 1, hold: true },
+	{ id: 'seatD', label: 'Iste alla', g: 'seat', key: [ 'Numpad3', 'PageDown' ], pad: - 1, hold: true },
+	{ id: 'seat0', label: 'Iste algasendisse', g: 'seat', key: [ 'Numpad5', '' ], pad: - 1 },
 	{ id: 'bug', label: 'Märgi kaardiviga', g: 'other', key: [ 'KeyB', '' ], pad: - 1, dev: true },
 ];
 const BY = Object.fromEntries( ACTIONS.map( a => [ a.id, a ] ) );

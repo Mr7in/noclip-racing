@@ -128,6 +128,7 @@ const S = {
 	gfx: store.get( 'gfx', 'auto' ),
 	detail: 2, // the tier in use (set below)
 	cam: store.get( 'camv', 0 ), // the camera last used (CAMS index; Lähedal is index 5, Eriti lähedal 7)
+	seat: store.get( 'seat', {} ), // the cockpit view's seat per car: [ up, forward ] in metres (seatMove)
 	cfov: store.get( 'cfov', 62 ), // the cockpit view's field of view (vertical degrees)
 	tilt: store.get( 'tilt', 1 ), // the chase camera's lean in a turn: 1 into the turn (11 Dec 2026), 0 off
 	rush: store.get( 'rush', 1 ), // camera speed effects: 0 off, 1 light, 2 strong
@@ -2559,6 +2560,7 @@ function keyAction( a ) {
 	else if ( a === 'cam' ) cycleCam();
 	else if ( a === 'reset' ) rewind();
 	else if ( a === 'horn' ) audio.horn();
+	else if ( a === 'seat0' ) { if ( cockpitView() ) { S.seat[ car.id ] = [ 0, 0 ]; store.set( 'seat', S.seat ); toast( t( 'Iste algasendis' ) ); } }
 	else if ( a === 'fps' ) $( 'fps' ).style.display = $( 'fps' ).style.display === 'none' ? 'block' : 'none';
 	else if ( a === 'map' ) openMap();
 	else if ( a === 'photo' ) photoMode( true );
@@ -4039,7 +4041,22 @@ const _v = new THREE.Vector3();
 // ---------- cockpit (cockpit.js) ----------
 // The steering wheel turns in every view (it shows through the windows); the driver and the live dials are only put up
 // in the cockpit view. A gear change sends the hand nearer the middle to the lever and back, the left foot on the clutch.
-const cp = { driver: null, loading: false, gauges: new Gauges(), body: null, look: 0, shiftT: 9, gear: 0, on: false };
+const cp = { driver: null, loading: false, gauges: new Gauges(), body: null, look: 0, shiftT: 9, gear: 0, on: false, eye: new THREE.Vector3(), seatT: 0 };
+// The seat (Martin, 13 Dec 2026): forward / back and up / down on the keyboard (number pad 8 / 2 and 9 / 3, 5 puts it back;
+// src/controls.js group 'seat'), kept per car in the store (`seat`: { id: [ up, forward ] } in metres from the car's own eye).
+const SEAT = { max: [ 0.1, 0.16 ], min: [ - 0.1, - 0.2 ], rate: 0.14 };
+function seatOf( id ) { const a = S.seat[ id ]; return Array.isArray( a ) ? a : ( S.seat[ id ] = [ 0, 0 ] ); }
+function seatMove( dt ) {
+
+	const a = seatOf( car.id ), y0 = a[ 0 ], z0 = a[ 1 ];
+	const dz = ( CTL.keyHeld( keys, 'seatF' ) ? 1 : 0 ) - ( CTL.keyHeld( keys, 'seatB' ) ? 1 : 0 ), dy = ( CTL.keyHeld( keys, 'seatU' ) ? 1 : 0 ) - ( CTL.keyHeld( keys, 'seatD' ) ? 1 : 0 );
+	a[ 0 ] = Math.max( SEAT.min[ 0 ], Math.min( SEAT.max[ 0 ], y0 + dy * SEAT.rate * dt ) );
+	a[ 1 ] = Math.max( SEAT.min[ 1 ], Math.min( SEAT.max[ 1 ], z0 + dz * SEAT.rate * dt ) );
+	if ( a[ 0 ] !== y0 || a[ 1 ] !== z0 ) cp.seatT = 0.6;
+	else if ( cp.seatT > 0 && ( cp.seatT -= dt ) <= 0 ) store.set( 'seat', S.seat ); // written once the keys are let go
+
+}
+function seatEye() { const a = seatOf( car.id ); cp.eye.copy( car.steer.eye ); cp.eye.y += a[ 0 ]; cp.eye.z += a[ 1 ]; return cp.eye; }
 const cockpitView = () => !! CAMS[ S.cam ].cockpit && ! inMenu && ! game.cine && ! spawning && !! car && !! car.steer;
 function shiftCurve( t ) { return t < 0.12 ? t / 0.12 : t < 0.22 ? 1 : t < 0.4 ? 1 - ( t - 0.22 ) / 0.18 : 0; }
 function updateCockpit( dt ) {
@@ -4055,12 +4072,13 @@ function updateCockpit( dt ) {
 	if ( ! on ) { if ( cp.driver ) cp.driver.group.visible = false; cp.gauges.mesh.visible = false; return; }
 	if ( ! cp.driver ) { if ( ! cp.loading ) { cp.loading = true; loadDriver().then( a => { if ( a ) cp.driver = new Driver( a ); } ); } return; }
 	const D = cp.driver, st = car.steer;
+	seatMove( dt );
 	if ( cp.body !== car.body ) {
 
 		cp.body = car.body;
 		car.body.add( D.group );
 		const mine = new Set(); D.group.traverse( o => mine.add( o ) ); st.pivot.traverse( o => mine.add( o ) ); mine.add( cp.gauges.mesh );
-		cp.gauges.place( car.body, st, st.eye, o => mine.has( o ) );
+		cp.gauges.place( car.id, car.body, st, st.eye, o => mine.has( o ) );
 		D.showHead( false );
 		D.setSuit( car.id );
 
@@ -4069,8 +4087,8 @@ function updateCockpit( dt ) {
 	D.group.visible = true; cp.gauges.mesh.visible = true;
 	const sh = st.paddle ? 0 : shiftCurve( cp.shiftT ); // paddles on the wheel (the F1 car): both hands stay on it, no clutch foot
 	const knob = new THREE.Vector3( st.C.x - st.side * 0.34, st.C.y - 0.3, st.C.z - 0.16 );
-	D.pose( { eye: st.eye, C: st.C, N: st.N, R: st.R, side: st.side, angle: st.angle, shift: sh, knob, thr: ctl.throttle, brk: ctl.brake, clu: Math.max( sh, ctl.clutch ? 1 : 0 ) } );
-	cp.gauges.update( dt, vehicle.rpm, vehicle.redline || 7000, Math.abs( vehicle.speed ) * 3.6, vehicle.gear === - 1 ? 'R' : vehicle.gear === 0 ? 'N' : String( vehicle.gear ) );
+	D.pose( { eye: seatEye(), C: st.C, N: st.N, R: st.R, side: st.side, angle: st.angle, shift: sh, knob, thr: ctl.throttle, brk: ctl.brake, clu: Math.max( sh, ctl.clutch ? 1 : 0 ) } );
+	cp.gauges.update( dt, { rpm: vehicle.rpm, redline: vehicle.redline || 7000, kmh: Math.abs( vehicle.speed ) * 3.6, gear: vehicle.gear === - 1 ? 'R' : vehicle.gear === 0 ? 'N' : String( vehicle.gear ), thr: ctl.throttle, boost: vehicle.boost || 0, fuel: game.tank ?? 0.7 } );
 
 }
 
@@ -4162,7 +4180,7 @@ function updateCamera( dt ) {
 		// at the driver's eyes, riding on the shell (it pitches and rolls on the springs); the head turns into the corner a
 		// little by itself, the right stick / mouse look around
 		// (the scene itself may carry a transform: work in the car's own chain, as the other views do)
-		camera.position.copy( car.steer.eye ).applyQuaternion( car.body.quaternion ).add( car.body.position ).applyQuaternion( car.root.quaternion ).add( car.root.position );
+		camera.position.copy( seatEye() ).applyQuaternion( car.body.quaternion ).add( car.body.position ).applyQuaternion( car.root.quaternion ).add( car.root.position );
 		const want = Math.max( - 0.35, Math.min( 0.35, vehicle.steer * 0.5 + vehicle.angVel.y * 0.06 ) ) * Math.min( 1, Math.abs( vehicle.speed ) / 4 + 0.3 );
 		cp.look += ( want - cp.look ) * Math.min( 1, dt * 3 );
 		camera.quaternion.copy( car.root.quaternion ).multiply( car.body.quaternion );

@@ -136,6 +136,7 @@ paths:
 - Default pad (Xbox names, Martin's layout of 11 Dec 2026): A handbrake, B wheelspin, X gear down, Y gear up, LB nitro, RB camera,
   R3 clutch, D-pad up back on the road (was LB), D-pad left / right songs, Back map, Start pause; L3, the horn and music
   play / pause have no pad button by default. Keys: Shift nitro, Z wheelspin, X clutch.
+  The cockpit view's seat keys (group 'seat', number pad; 14 Dec 2026) are in cars.md.
 - The controls page: src/ctlui.js, mounted in Seaded > Juhtimine (#ctlpage) and the pause menu's "Nupud" (#pctlpage, pauseView
   'ctl'); F1 opens the one that fits (`openControls`). A cell waits for a key or pad button (Esc cancels, Backspace clears,
   8 s timeout); a key another action had is swapped. While a pad cell waits, pollPad hands the pad to `ctlUI.pad( gp )` and nothing

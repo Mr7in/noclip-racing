@@ -13,6 +13,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import DATA from './cockpit-data.json';
+import DASH from './cockpit-dash.json';
+import { makeCluster } from './clusters.js';
 
 export const COCKPIT = DATA;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -135,7 +137,7 @@ export function makeSteer( id, model, body, meshes, shift ) {
 	const e = EYE[ id ] || [ 0, 0, 0 ];
 	const eye = C.clone().add( new THREE.Vector3( e[ 0 ], 0.31 + e[ 1 ], - 0.56 + e[ 2 ] ) );
 	return {
-		pivot, inner, C, N, R: d.R, turnMax, eye, side: Math.sign( C.x ), digi: d.digi || null, paddle: !! d.paddle,
+		pivot, inner, C, N, R: d.R, turnMax, eye, side: Math.sign( C.x ), digi: d.digi || null, paddle: !! d.paddle, shift: shift.clone(),
 		angle: 0,
 		// k: the front wheels' angle over the lock (-1..1, + = to the left)
 		set( k ) { this.angle = k * turnMax; inner.quaternion.setFromAxisAngle( N, this.angle ); },
@@ -371,7 +373,11 @@ export class Driver {
 
 }
 
-// ---------- the dials: a live rev counter and speedometer laid over the car's own instruments ----------
+// ---------- the dials ----------
+// Every car has its own instrument cluster (src/clusters.js, drawn after the real car's) on a panel laid on the model's own
+// binnacle: cockpit-dash.json { c centre, x to the right, u up (body frame, as the driver sees it), w width in
+// metres } (scripts/cockpit/probe.py finds it). The F1 car's display is on its steering wheel (`digi`). A car with neither
+// gets the old pair of plain dials where a ray from the eye past the top of the wheel meets the dash.
 export class Gauges {
 
 	constructor() {
@@ -383,7 +389,7 @@ export class Gauges {
 		this.mesh = new THREE.Mesh( new THREE.PlaneGeometry( 0.25, 0.25 * 224 / 512 ), mat );
 		this.mesh.renderOrder = 3; this.mesh.userData.sh = 1;
 		this.t = 1; this.last = '';
-		this.analog = this.mesh; this.digital = null; this.digi = false;
+		this.analog = this.mesh; this.digital = null; this.digi = false; this.panel = null; this.cluster = null;
 
 	}
 
@@ -402,8 +408,9 @@ export class Gauges {
 	}
 
 	// lay it on the dash behind the wheel, facing the eye. body: the car's body group (meshes to aim at)
-	place( body, steer, eye, skip ) {
+	place( id, body, steer, eye, skip ) {
 
+		if ( this.panel ) { this.panel.removeFromParent(); this.panel.traverse( o => { if ( o.isMesh ) { o.geometry.dispose(); if ( o.material.map ) o.material.map.dispose(); o.material.dispose(); } } ); this.panel = null; this.cluster = null; }
 		this.analog.removeFromParent(); if ( this.digital ) { this.digital.removeFromParent(); this.digital.geometry.dispose(); this.digital.material.dispose(); this.dtex.dispose(); this.digital = null; }
 		this.digi = !! steer.digi; this.last = '';
 		if ( this.digi ) {
@@ -413,6 +420,32 @@ export class Gauges {
 			m.position.set( g.c[ 0 ] - steer.C.x, g.c[ 1 ] - steer.C.y, g.c[ 2 ] - steer.C.z ).addScaledVector( steer.N, 0.003 );
 			m.quaternion.setFromRotationMatrix( new THREE.Matrix4().lookAt( steer.N, new THREE.Vector3(), new THREE.Vector3( 0, 1, 0 ) ) );
 			steer.inner.add( m );
+			return;
+
+		}
+
+		const dd = this.dashOf ? this.dashOf( id ) : DASH[ id ], cl = dd && makeCluster( id, dd.h ? dd.w / dd.h : 0 );
+		if ( cl ) {
+
+			this.cluster = cl;
+			const tex = new THREE.CanvasTexture( cl.canvas ); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+			const m = this.panel = this.mesh = new THREE.Mesh( new THREE.PlaneGeometry( dd.w, dd.w * cl.H / cl.W ),
+				new THREE.MeshBasicMaterial( { map: tex, color: 0xc8c8c8, transparent: true, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 4 } ) );
+			const X = new THREE.Vector3( ...dd.x ).normalize(), U = new THREE.Vector3( ...dd.u ); U.addScaledVector( X, - U.dot( X ) ).normalize();
+			m.quaternion.setFromRotationMatrix( new THREE.Matrix4().makeBasis( X, U, new THREE.Vector3().crossVectors( X, U ) ) );
+			m.position.set( ...dd.c ).add( steer.shift );
+			m.renderOrder = 3; m.userData.sh = 1;
+			if ( dd.pod ) {
+
+				// a car whose model has no binnacle (Sierra, 930): a plain dark housing behind the panel with a hood over it
+				const ph = dd.w * cl.H / cl.W, mat = new THREE.MeshStandardMaterial( { color: 0x0e0e10, roughness: 0.85 } );
+				const box = new THREE.Mesh( new THREE.BoxGeometry( dd.w + 0.03, ph + 0.024, 0.11 ), mat ); box.position.z = - 0.058;
+				const hood = new THREE.Mesh( new THREE.BoxGeometry( dd.w + 0.05, 0.014, 0.17 ), mat ); hood.position.set( 0, ph / 2 + 0.018, - 0.02 );
+				for ( const o of [ box, hood ] ) { o.userData.sh = 1; o.receiveShadow = true; m.add( o ); }
+
+			}
+
+			body.add( m );
 			return;
 
 		}
@@ -435,14 +468,25 @@ export class Gauges {
 
 	}
 
-	update( dt, rpm, redline, kmh, gear ) {
+	// s: { rpm, redline, kmh, gear, thr, boost, fuel }
+	update( dt, s ) {
 
 		this.t += dt;
 		if ( this.t < 1 / 30 ) return;
 		this.t = 0;
-		const key = Math.round( rpm / 20 ) + ',' + Math.round( kmh ) + ',' + gear;
+		const { rpm, redline, kmh, gear } = s;
+		const now = new Date();
+		const key = Math.round( rpm / 20 ) + ',' + Math.round( kmh * 2 ) + ',' + gear + ( this.cluster ? ',' + Math.round( ( s.boost || 0 ) * 40 ) + ',' + Math.round( ( s.fuel || 0 ) * 100 ) + ',' + Math.round( ( s.thr || 0 ) * 20 ) + ',' + now.getMinutes() : '' );
 		if ( key === this.last ) return;
 		this.last = key;
+		if ( this.cluster ) {
+
+			this.cluster.draw( { rpm, redline, kmh, gear, thr: s.thr || 0, boost: s.boost || 0, fuel: s.fuel ?? 0.7, now } );
+			this.panel.material.map.needsUpdate = true;
+			return;
+
+		}
+
 		if ( this.digi ) {
 
 			const x = this.dctx, W = 512, H = this.dcanvas.height, r = Math.max( 0, Math.min( 1, ( rpm / redline - 0.62 ) / 0.36 ) );

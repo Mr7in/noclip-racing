@@ -9,7 +9,7 @@
 //    full travel, optional clutch and handbrake axes), wheel rotation against the in-game lock, pedal curves, wheel buttons.
 import * as C from './controls.js';
 
-const GROUPS = [ [ 'drive', 'Sõit' ], [ 'other', 'Muu' ], [ 'music', 'Muusika' ] ];
+const GROUPS = [ [ 'drive', 'Sõit' ], [ 'other', 'Muu' ], [ 'seat', 'Salongivaate iste' ], [ 'music', 'Muusika' ] ];
 const SUBS = [ [ 'keys', 'Nupud' ], [ 'pad', 'Pult' ], [ 'wheel', 'Rool ja pedaalid' ] ];
 const pct = v => Math.round( v * 100 ) + ' %';
 const num = v => ( Math.round( v * 10 ) / 10 ).toFixed( 1 );
