@@ -127,7 +127,7 @@ const S = {
 	// graphics: 'auto' (the governor picks and moves the tier, quality.js) or a tier 0..4 fixed by hand
 	gfx: store.get( 'gfx', 'auto' ),
 	detail: 2, // the tier in use (set below)
-	cam: store.get( 'camv', 0 ), // the camera last used (CAMS index; Lähedal is index 5)
+	cam: store.get( 'camv', 0 ), // the camera last used (CAMS index; Lähedal is index 5, Eriti lähedal 7)
 	cfov: store.get( 'cfov', 62 ), // the cockpit view's field of view (vertical degrees)
 	tilt: store.get( 'tilt', 1 ), // the chase camera's lean in a turn: 1 into the turn (11 Dec 2026), 0 off
 	rush: store.get( 'rush', 1 ), // camera speed effects: 0 off, 1 light, 2 strong
@@ -758,9 +758,12 @@ const CAMS = [
 	{ name: 'Lähedal', back: 5.9, up: 1.85, look: 5, near: true },
 	// the driver's seat (11 Dec 2026, Martin): at his eyes, the wheel turning, his hands on it (cockpit.js); not on phones
 	{ name: 'Salong', cockpit: true },
+	// nearer still (13 Dec 2026, Martin: Lähedal was still too far and backed off at speed): right behind the car, and it
+	// holds its distance, so speed and acceleration do not pull it back and the view widens only a little (`fixed`)
+	{ name: 'Eriti lähedal', back: 4.5, up: 1.55, look: 5, near: true, fixed: true },
 ];
 // the camera button walks far to near, then the views on the car (indices into CAMS: the stored index stays valid)
-const CAM_ORDER = isTouch ? [ 4, 1, 0, 5, 2, 3 ] : [ 4, 1, 0, 5, 2, 6, 3 ];
+const CAM_ORDER = isTouch ? [ 4, 1, 0, 5, 7, 2, 3 ] : [ 4, 1, 0, 5, 7, 2, 6, 3 ];
 if ( ! CAMS[ S.cam ] || ! CAM_ORDER.includes( S.cam ) ) S.cam = CAMS[ S.cam ] && CAMS[ S.cam ].cockpit ? 2 : 0;
 
 // ---------- options (shared by the main menu and the pause menu) ----------
@@ -4147,7 +4150,7 @@ function updateCamera( dt ) {
 	const oy = camYaw + orbit.yaw;
 	const f = new THREE.Vector3( Math.sin( oy ), 0, Math.cos( oy ) );
 	const sp = Math.abs( vehicle.speed );
-	const bk = c.back + sp * ( c.near ? 0.022 : 0.04 );
+	const bk = c.back + ( c.fixed ? 0 : sp * ( c.near ? 0.022 : 0.04 ) );
 	const arm = Math.hypot( bk, c.up ), el = Math.max( 0.04, Math.min( 1.45, Math.atan2( c.up, bk ) + orbit.pitch ) );
 	const want = p.clone().addScaledVector( f, - arm * Math.cos( el ) ).addScaledVector( UP, arm * Math.sin( el ) );
 	if ( dt > 0 ) {
@@ -4175,7 +4178,7 @@ function updateCamera( dt ) {
 
 	}
 
-	want.addScaledVector( f, - camFeel.g * 0.45 * Math.min( 1, sp / 6 ) );
+	if ( ! c.fixed ) want.addScaledVector( f, - camFeel.g * 0.45 * Math.min( 1, sp / 6 ) );
 	want.y -= camFeel.bump;
 	const from = p.clone().addScaledVector( UP, 1.4 );
 	const to = want.clone().sub( from );
@@ -4204,7 +4207,7 @@ function updateCamera( dt ) {
 
 	camera.lookAt( camLook );
 	if ( camFeel.roll ) camera.rotateZ( camFeel.roll );
-	camera.fov += ( ( c.near ? 60 : 55 ) + Math.min( 20, sp * 0.34 ) + Math.max( 0, camFeel.g ) * 3.2 * Math.min( 1, S.rush ) * Math.min( 1, sp / 15 ) + NOS.on * 7 - camera.fov ) * Math.min( 1, dt * 3 );
+	camera.fov += ( ( c.near ? 60 : 55 ) + ( c.fixed ? Math.min( 5, sp * 0.085 ) + NOS.on * 3 : Math.min( 20, sp * 0.34 ) + Math.max( 0, camFeel.g ) * 3.2 * Math.min( 1, S.rush ) * Math.min( 1, sp / 15 ) + NOS.on * 7 ) - camera.fov ) * Math.min( 1, dt * 3 );
 	camera.updateProjectionMatrix();
 
 }

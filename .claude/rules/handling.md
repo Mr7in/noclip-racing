@@ -170,6 +170,10 @@ paths:
   Seaded > Kaamera kallutus (`S.tilt`, store `tilt`: Kurvi sisse / Väljas); it no longer depends on the speed effects. New view
   "Lähedal" (CAMS index 5, `near`: 5.9 m back, 1.85 m up, FOV 60); the camera button walks `CAM_ORDER` (Droon, Kaugel, Taga,
   Lähedal, Kapott, Stange) and the view is remembered (store `camv`).
+- "Eriti lähedal" (13 Dec 2026, Martin: Lähedal was still too far and backed off at speed): CAMS index 7, 4.5 m back, 1.55 m
+  up, `near` + `fixed`. `fixed` = the camera holds its distance: no pull-back with speed or under acceleration, and the view
+  widens by 5 deg at most (+3 with nitro) instead of 20. Order now: Droon, Kaugel, Taga, Lähedal, Eriti lähedal, Kapott,
+  Salong, Stange. New views go at the end of CAMS (the stored index must stay valid) and into CAM_ORDER where they belong.
 
 ## Body motion by car (13 Dec 2026)
 - Martin, 13 Dec 2026: the nose lift / dive and the lean stay in full only on the purpose-built rally cars (`RALLY` in
