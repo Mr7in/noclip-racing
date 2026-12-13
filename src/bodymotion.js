@@ -17,6 +17,11 @@ export const SUSP = [
 	{ name: 'Pehme', pitch: 5.4, roll: 6.2, hz: 1.25, z: 0.36 },
 ];
 
+// Full movement only on the purpose-built rally cars; every other car moves 60 % less in pitch and roll (Martin,
+// 13 Dec 2026: the nose of the Volvo and the Nissans bobbed far too much). A new competition rally car goes in here.
+export const RALLY = new Set( [ 'celica', 'gryaris', 'quattro', 'pikes', 'fiesta', 'fabia', 'i20' ] );
+export const ROAD_K = 0.4;
+
 const D = Math.PI / 180, G = 9.81;
 const MAX_P = 6.5 * D, MAX_R = 8 * D;
 const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _a = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3( 0, 1, 0 );
@@ -63,8 +68,9 @@ export class BodyMotion {
 		this.ay += ( gy - this.ay ) * k;
 
 		// where the springs want the body: throttle weighted up a little, cars pull under 0.6 g but brake near 1 g
-		const tp = Math.max( - MAX_P, Math.min( MAX_P, - this.ax * ( this.ax > 0 ? 1.15 : 1.0 ) * s.pitch * D ) ); // + about x = nose down
-		const tr = Math.max( - MAX_R, Math.min( MAX_R, this.ay * s.roll * D ) ); // turning left (accel to the left): left side up
+		const rk = vehicle.spec && RALLY.has( vehicle.spec.id ) ? 1 : ROAD_K;
+		const tp = rk * Math.max( - MAX_P, Math.min( MAX_P, - this.ax * ( this.ax > 0 ? 1.15 : 1.0 ) * s.pitch * D ) ); // + about x = nose down
+		const tr = rk * Math.max( - MAX_R, Math.min( MAX_R, this.ay * s.roll * D ) ); // turning left (accel to the left): left side up
 
 		const w = 2 * Math.PI * s.hz, c = 2 * s.z * w;
 		const n = Math.ceil( dt / ( 1 / 240 ) ), h = dt / n;

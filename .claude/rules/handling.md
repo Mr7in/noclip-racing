@@ -170,3 +170,8 @@ paths:
   Seaded > Kaamera kallutus (`S.tilt`, store `tilt`: Kurvi sisse / Väljas); it no longer depends on the speed effects. New view
   "Lähedal" (CAMS index 5, `near`: 5.9 m back, 1.85 m up, FOV 60); the camera button walks `CAM_ORDER` (Droon, Kaugel, Taga,
   Lähedal, Kapott, Stange) and the view is remembered (store `camv`).
+
+## Body motion by car (13 Dec 2026)
+- Martin, 13 Dec 2026: the nose lift / dive and the lean stay in full only on the purpose-built rally cars (`RALLY` in
+  src/bodymotion.js: celica, gryaris, quattro, pikes, fiesta, fabia, i20); every other car gets 40 % of it (`ROAD_K`), on all
+  three Vedrustus settings. The 22B, Evo VI and Delta count as road cars. A new competition rally car is added to `RALLY`.
