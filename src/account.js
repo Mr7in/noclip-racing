@@ -62,7 +62,31 @@ export const account = {
 	async me() {
 
 		if ( ! session ) return null;
-		try { const j = await call( 'me', { auth: true } ); if ( session ) { session.google = !! j.google; session.pass = j.password !== false; save(); } return j; } catch { return null; }
+		try { const j = await call( 'me', { auth: true } ); if ( session ) { session.google = !! j.google; session.pass = j.password !== false; session.paid = !! j.paid; save(); } return j; } catch { return null; }
+
+	},
+	// has this account bought the full garage (known after `me()`, kept with the session so the cars are there at the next start)
+	get paid() { return !! ( session && session.paid ); },
+	// the price of the full garage as the server words it ('0,99 €'), or '' when nothing is for sale
+	async payPrice() {
+
+		if ( ! config ) try { config = await ( await fetch( '/api/config' ) ).json(); } catch { config = null; }
+		return ( config && config.pay ) || '';
+
+	},
+	// off to the payment page; answers 'paid' when the account already has it, false when it cannot be started
+	async pay() {
+
+		if ( ! session ) return false;
+		try {
+
+			const j = await call( 'pay', { method: 'POST', auth: true, body: {} } );
+			if ( j.paid ) { session.paid = true; save(); return 'paid'; }
+			if ( ! j.url ) return false;
+			location.assign( j.url );
+			return true;
+
+		} catch { return false; }
 
 	},
 	// drops the Google link of the signed-in account

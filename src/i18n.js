@@ -185,6 +185,10 @@ const EN = {
 	'Tahhomeeter': 'Rev counter', 'Analoog': 'Analogue', 'Digiriba': 'Digital strip',
 	'See koht on mängualast väljas. Vali koht kaardi värvilisel osal.': 'That place is outside the game area. Pick a spot on the coloured part of the map.', 'kaart ·': 'map ·', '3 sekundit tagasi ·': '3 seconds back ·', 'järgmine lugu ·': 'next track ·', 'fotorežiim ·': 'photo mode ·', 'FPS ·': 'FPS ·', 'paus': 'pause',
 	'Pult:': 'Controller:', 'gaas ·': 'throttle ·', 'pidur ·': 'brake ·', 'käsipidur · parem kang vaatab ringi ·': 'handbrake · right stick looks around ·', 'kaamera ·': 'camera ·', 'tagasi ·': 'back ·', 'tagasi teele ·': 'back on the road ·', 'signaal ·': 'horn ·', 'muusika ·': 'music ·', 'Suurenda': 'Enlarge', 'Pisenda': 'Shrink', 'Esitusloend': 'Playlist', 'Juhuslik järjestus': 'Shuffle', 'Juhuslik järjestus sees': 'Shuffle on', 'Lood järjest': 'Playing in order', 'Loo asukoht': 'Track position', 'TÜHIK': 'SPACE',
+	// the full garage for money (13 Dec 2026)
+	'Ava kõik autod': 'Unlock all cars', 'Kõik autod on avatud': 'All cars are unlocked', 'Aitäh! Kõik autod on avatud.': 'Thank you! All cars are unlocked.',
+	'Makset ei saanud alustada. Proovi uuesti.': 'The payment could not be started. Try again.', 'Makse on töötlemisel. Autod avanevad mõne minuti pärast.': 'The payment is being processed. The cars open in a few minutes.',
+	'Logi sisse või tee konto: ost jääb sinu kontole ja kehtib igas seadmes.': 'Sign in or create an account: the purchase stays with your account and works on every device.',
 };
 
 let lang = 'et';

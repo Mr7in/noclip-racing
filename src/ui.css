@@ -238,6 +238,8 @@ body.nrw #brand h1 { font-size:.85rem; }
 #glock i { height:.57rem; border-radius:.29rem; background:var(--ui-surface-3); }
 #glock u { background:var(--ui-focus); }
 #glock small { font:400 .93rem/1.4 var(--ui-body); color:var(--ui-muted); }
+#gl-pay { display:block; width:100%; margin-top:.8rem; }
+#gl-pay[hidden] { display:none; }
 /* every car on one grid under the car (9 Dec 2026: no group tabs). --gch is the grid's height, set in main.js, so the
    info panel and the loading picture stay above it. The tag on each card is the car's progression road. */
 #gthumb { position:absolute; left:calc(var(--pw) + 3rem); right:31rem; top:1.4rem; bottom:calc(var(--gch,18rem) + 1.6rem); height:auto; width:auto; max-width:calc(100% - var(--pw) - 34rem); margin:auto; object-fit:contain; opacity:0; pointer-events:none; transition:opacity var(--ui-fast) var(--ui-ease); }

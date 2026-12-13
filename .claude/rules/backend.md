@@ -45,3 +45,21 @@ paths:
 - public/sitemap.xml and public/robots.txt (Cloudflare adds its managed block in front). One `<h1>` per page: the brand; the
   loading, travel and results titles are `<h2>`.
 - First load: the four badge cars joined `LAZY_CARS` (src/car.js), 9.6 MB less at the start.
+
+## Paid unlock: the full garage (13 Dec 2026)
+- Martin: one payment of 1,99 € (VAT included) opens every car at once for the account; who does not pay unlocks by playing as
+  before. Secret cars (the Batmobile) are not part of it. Licences of the car models are Martin's to sort out.
+- Stripe, account Noclip OÜ, live: product prod_VnuuCFd6HzSftJ, price price_1UmJAyK17JmrX2T0S8AlElMI, Payment Link
+  plink_1UmJBPK17JmrX2T0vusK1iOy (Managed Payments off for this link, no Stripe Tax, returns to `/?paid=1`), webhook
+  we_1UmJBaK17JmrX2T06GAya5fJ -> POST /api/stripe/hook (checkout.session.completed, async_payment_succeeded).
+- No Stripe API key in the worker. POST /api/pay (signed in) answers the link with `client_reference_id` = the user id;
+  the hook checks Stripe's signature (secret `STRIPE_WEBHOOK_SECRET`), takes only paid sessions of this very link (the
+  account sells other things), and writes table `purchases` (made on first use, migrations/0012). GET /api/me carries `paid`,
+  GET /api/config carries `pay` (the price text, '' = off). Vars `STRIPE_PAY_LINK`, `STRIPE_PAY_LINK_ID`; any of the three
+  missing and the offer is not drawn.
+- Game: `account.paid` (kept with the session), `carOpen` in main.js, the button `#gl-pay` in the garage's "Lukus" panel,
+  `paidSeen()` marks every car as already announced (no flood of new-car notices). Not signed in: the button leads to the
+  account page. A new price: make a new Price and Payment Link in Stripe, change the two vars and `PAY_PRICE`.
+- Refunds are done by hand in Stripe; the purchase row is then deleted by hand (no refund webhook). A paid session with no
+  known player is logged (`stripe: paid session without a known player`).
+- Tested locally (wrangler dev): signature good / bad / old, other link, unpaid, unknown user, replay. Not yet: a real payment.

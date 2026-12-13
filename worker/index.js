@@ -226,6 +226,47 @@ async function maybeUser( env, request ) {
 
 }
 
+// ---- Paid unlock: every car at once (Martin, 13 Dec 2026) ----
+// One Stripe Payment Link (wrangler vars STRIPE_PAY_LINK = its URL, STRIPE_PAY_LINK_ID = plink_...), no Stripe API key in
+// the worker: POST /api/pay sends the signed-in player to the link with their user id as client_reference_id, Stripe calls
+// POST /api/stripe/hook when the payment is through, and the hook (checked with the secret STRIPE_WEBHOOK_SECRET) writes
+// the purchase. The Stripe account sells other things too, so only sessions of this very link count.
+// Any of the three missing = the offer is not shown anywhere.
+const PAY_PRICE = '1,99 €';   // VAT included; the amount itself lives in Stripe (the link's price), this is what the button says
+const payOn = env => !! ( env.STRIPE_PAY_LINK && env.STRIPE_PAY_LINK_ID && env.STRIPE_WEBHOOK_SECRET );
+let purchasesMade = false;
+async function purchasesTable( env ) {
+
+	if ( purchasesMade ) return;
+	// also in migrations/0012_purchases.sql
+	await env.DB.prepare( 'create table if not exists purchases (user_id text not null, what text not null, session text not null unique, amount integer, currency text, at integer not null, primary key (user_id, what))' ).run();
+	purchasesMade = true;
+
+}
+async function paidFor( env, userId ) {
+
+	if ( ! env.STRIPE_PAY_LINK_ID ) return false;
+	await purchasesTable( env );
+	return !! await env.DB.prepare( "select 1 from purchases where user_id = ? and what = 'cars'" ).bind( userId ).first();
+
+}
+// Stripe's signature header: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.body">[,v1=...]; five minutes of tolerance
+async function stripeSigned( secret, header, text, now = Date.now() ) {
+
+	if ( ! secret || typeof header !== 'string' || header.length > 1000 ) return false;
+	let t = '';
+	const sigs = [];
+	for ( const part of header.split( ',' ) ) { const i = part.indexOf( '=' ), k = part.slice( 0, i ).trim(), v = part.slice( i + 1 ).trim(); if ( k === 't' ) t = v; else if ( k === 'v1' ) sigs.push( v ); }
+	if ( ! /^\d{9,11}$/.test( t ) || ! sigs.length || Math.abs( now / 1000 - Number( t ) ) > 300 ) return false;
+	const enc = new TextEncoder();
+	const key = await crypto.subtle.importKey( 'raw', enc.encode( secret ), { name: 'HMAC', hash: 'SHA-256' }, false, [ 'sign' ] );
+	const mac = new Uint8Array( await crypto.subtle.sign( 'HMAC', key, enc.encode( t + '.' + text ) ) );
+	const hex = [ ...mac ].map( b => b.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+	let ok = false;
+	for ( const s of sigs ) { if ( s.length !== hex.length ) continue; let d = 0; for ( let i = 0; i < hex.length; i ++ ) d |= s.charCodeAt( i ) ^ hex.charCodeAt( i ); if ( d === 0 ) ok = true; }
+	return ok;
+
+}
 // public boards can sit in caches for a moment; personal ones never
 const board = ( data, personal ) => new Response( JSON.stringify( data ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': personal ? 'private, no-store' : 'public, max-age=15' } } );
 
@@ -650,7 +691,7 @@ const routes = {
 	// what the game needs to know before it draws the sign-in form
 	async 'GET /api/config'( request, env ) {
 
-		return new Response( JSON.stringify( { google: env.GOOGLE_CLIENT_ID || '' } ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } } );
+		return new Response( JSON.stringify( { google: env.GOOGLE_CLIENT_ID || '', pay: payOn( env ) ? PAY_PRICE : '' } ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } } );
 
 	},
 
@@ -723,7 +764,7 @@ const routes = {
 		// a progress reset done by hand (table resets, made on first use): the game wipes the device's progress once
 		await env.DB.prepare( 'create table if not exists resets (user_id text primary key, at integer not null)' ).run();
 		const r = await env.DB.prepare( 'select at from resets where user_id = ?' ).bind( user.id ).first();
-		return json( { username: user.username, email: user.email, google: !! user.google, password: ! user.nopass, reset: r ? r.at : 0 } );
+		return json( { username: user.username, email: user.email, google: !! user.google, password: ! user.nopass, reset: r ? r.at : 0, paid: await paidFor( env, user.id ) } );
 
 	},
 
@@ -899,6 +940,40 @@ const routes = {
 		if ( ! await has( env, 'xp' ) ) throw new ApiError( 'not_found', 404 );
 		const row = await env.DB.prepare( 'select total from xp where user_id = ?' ).bind( user.id ).first();
 		return board( { total: row ? row.total : 0, added: 0 }, true );
+
+	},
+
+	// off to Stripe to open every car: the answer is the payment page of this player
+	async 'POST /api/pay'( request, env ) {
+
+		const user = await signedIn( env, request );
+		if ( ! payOn( env ) ) throw new ApiError( 'not_found', 404 );
+		await rateLimit( env, 'pay:' + user.id, 20, 3600000 );
+		if ( await paidFor( env, user.id ) ) return json( { paid: true } );
+		const j = await body( request );
+		const q = new URLSearchParams( { client_reference_id: user.id, prefilled_email: user.email, locale: j.lang === 'en' ? 'en' : 'et' } );
+		return json( { url: env.STRIPE_PAY_LINK + '?' + q } );
+
+	},
+
+	// Stripe's webhook. Answers 200 to everything that is signed (Stripe retries anything else), acts on a paid session only.
+	async 'POST /api/stripe/hook'( request, env ) {
+
+		const text = await request.text();
+		if ( text.length > 200000 || ! await stripeSigned( env.STRIPE_WEBHOOK_SECRET, request.headers.get( 'Stripe-Signature' ), text ) ) throw new ApiError( 'bad_request', 400 );
+		let ev = null;
+		try { ev = JSON.parse( text ); } catch { throw new ApiError( 'bad_request', 400 ); }
+		const s = ev && ev.data && ev.data.object;
+		if ( ! s || ( ev.type !== 'checkout.session.completed' && ev.type !== 'checkout.session.async_payment_succeeded' ) ) return json( { ok: true, skip: 'type' } );
+		if ( ! env.STRIPE_PAY_LINK_ID || s.payment_link !== env.STRIPE_PAY_LINK_ID ) return json( { ok: true, skip: 'link' } );
+		if ( s.payment_status !== 'paid' ) return json( { ok: true, skip: 'unpaid' } );
+		const uid = typeof s.client_reference_id === 'string' && s.client_reference_id.length <= 64 ? s.client_reference_id : '';
+		const user = uid ? await env.DB.prepare( 'select id from users where id = ?' ).bind( uid ).first() : null;
+		// a payment nobody can be credited with (the link opened outside the game): say so in the log, Martin refunds it by hand
+		if ( ! user ) { console.error( 'stripe: paid session without a known player', s.id, uid ); return json( { ok: true, skip: 'user' } ); }
+		await purchasesTable( env );
+		await env.DB.prepare( "insert into purchases (user_id, what, session, amount, currency, at) values (?1, 'cars', ?2, ?3, ?4, ?5) on conflict do nothing" ).bind( user.id, String( s.id ).slice( 0, 100 ), Number.isInteger( s.amount_total ) ? s.amount_total : null, typeof s.currency === 'string' ? s.currency.slice( 0, 8 ) : null, Date.now() ).run();
+		return json( { ok: true } );
 
 	},
 

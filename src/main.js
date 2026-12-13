@@ -190,7 +190,10 @@ let hub = null; // src/hub.js: the home tiles, the career screen and the results
 const xp = new Ledger( store, { gain: ( n, label, kind ) => { xpGain( n, label ); hub && hub.runGain( n, label, kind ); }, level: L => xpLevelUp( L ), changed: () => xpChanged() } );
 // secret cars (src/secret.js): what this device has found, read from the store until the Secrets object takes over
 setSecretCheck( id => ( store.get( 'secret1', [] ) || [] ).includes( id ) );
-const carOpen = id => isOpen( id, tokensFound(), tokensAll(), xp.level );
+// the full garage bought once (account.paid, see "Paid unlock" in .claude/rules/backend.md) opens every car but the secret ones
+const carOpen = id => ( account.paid && ! isHidden( id ) ) || isOpen( id, tokensFound(), tokensAll(), xp.level );
+// its price as the server words it ('' = nothing for sale: the button is never drawn)
+let payPrice = '';
 if ( ! carOpen( S.car ) ) S.car = isNewPlayer() ? STARTERS[ 0 ] : 'rally';
 // the garage can show a locked car (look, don't drive): gview is that car, otherwise the garage shows the car you drive
 let gview = null;
@@ -1089,6 +1092,9 @@ function refreshUI() {
 
 	}
 
+	$( 'gl-pay' ).hidden = ! ( lockv && payPrice && ! account.paid );
+	if ( payPrice ) $( 'gl-pay' ).textContent = `${t( 'Ava kõik autod' )} · ${payPrice}`;
+
 	const sp = specOf( vid );
 	$( 'ci-name' ).textContent = sp.name;
 	$( 'ci-tag' ).textContent = t( TAGS[ sp.id ] );
@@ -1965,12 +1971,12 @@ function setAcMode( m, focus ) {
 
 const acBusy = on => { for ( const id of [ 'ac-in', 'ac-up', 'ac-gok', 'ac-google' ] ) $( id ).disabled = on; };
 for ( const id of [ 'ac-user', 'ac-mail', 'ac-pass' ] ) $( id ).onkeydown = e => { if ( e.code === 'Enter' || e.code === 'NumpadEnter' ) { e.stopPropagation(); e.preventDefault(); $( acMode === 'name' ? 'ac-gok' : acMode === 'up' ? 'ac-up' : 'ac-in' ).click(); return; } fieldKey( e ); };
-$( 'ac-in' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'in' ) { setAcMode( 'in', 'ac-mail' ); return refreshAccount(); } acBusy( true ); try { await account.signIn( $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); } ); syncRecords(); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
+$( 'ac-in' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'in' ) { setAcMode( 'in', 'ac-mail' ); return refreshAccount(); } acBusy( true ); try { await account.signIn( $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-up' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'up' ) { setAcMode( 'up', 'ac-user' ); return refreshAccount( t( 'Vali kasutajanimi, kirjuta e-post ja salasõna ning vajuta Loo konto.' ) ); } acBusy( true ); try { const r = await account.signUp( $( 'ac-user' ).value, $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; setAcMode( 'in' ); refreshAccount( r === 'confirm' ? t( 'Saatsime sulle kinnituskirja. Ava kiri ja kinnita oma e-post.' ) : undefined ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-google' ).onclick = async () => { acBusy( true ); refreshAccount( t( 'Viime sind Google\'isse…' ) ); if ( ! await account.googleStart() ) { acBusy( false ); refreshAccount( t( 'Google\'iga sisselogimine ei õnnestunud. Proovi uuesti.' ) ); } };
-$( 'ac-gok' ).onclick = async () => { acBusy( true ); try { await account.googleName( $( 'ac-user' ).value ); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); } ); syncRecords(); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
+$( 'ac-gok' ).onclick = async () => { acBusy( true ); try { await account.googleName( $( 'ac-user' ).value ); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-gno' ).onclick = () => { account.googleCancel(); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); };
-$( 'ac-off' ).onclick = () => { account.signOut(); refreshAccount(); };
+$( 'ac-off' ).onclick = () => { account.signOut(); refreshAccount(); if ( ! carOpen( S.car ) ) selectCar( CAR_SPECS.find( c => carOpen( c.id ) ).id ); refreshUI(); };
 $( 'ac-glink' ).onclick = async () => {
 
 	const b = $( 'ac-glink' ); b.disabled = true;
@@ -1993,7 +1999,7 @@ account.fromLink().then( r => {
 	if ( r === 'linked' ) { showView( 'settings', { tab: 'acct' } ); refreshAccount( t( 'Google\'i konto on seotud. Nüüd saad sisse logida ka Google\'iga.' ) ); return; }
 	if ( r === 'name' ) { $( 'ac-user' ).value = account.pending.suggest; setAcMode( 'name' ); showView( 'settings', { tab: 'acct' } ); setAcMode( 'name', 'ac-user' ); refreshAccount( '' ); return; }
 	refreshAccount( typeof r === 'string' ? r : undefined );
-	if ( r === true ) { resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); } ); syncRecords(); }
+	if ( r === true ) { resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); }
 	else if ( typeof r === 'string' ) showView( 'settings', { tab: 'acct' } );
 
 } );
@@ -2055,7 +2061,7 @@ function checkReset( me ) {
 
 }
 
-let resetReady = account.user ? account.me().then( j => { checkReset( j ); refreshAccount(); } ) : Promise.resolve();
+let resetReady = account.user ? account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ) : Promise.resolve();
 async function syncRecords() {
 
 	await resetReady;
@@ -4591,6 +4597,45 @@ function badgeClaimed() {
 	badgeBar();
 	checkUnlocks();
 	refreshUI();
+
+}
+
+// ---- The full garage for money (Martin, 13 Dec 2026): one payment opens every car at once, for the account ----
+// The button sits in the garage's "Lukus" panel of a locked car. Paying needs an account, so the purchase is there on
+// every device.
+account.payPrice().then( p => { payPrice = p; if ( p ) refreshUI(); } );
+// the account has the full garage: no flood of "new car" notices for cars that were bought, not earned
+function paidSeen() {
+
+	if ( ! account.paid ) return;
+	const ids = CAR_SPECS.filter( c => ! isHidden( c.id ) ).map( c => c.id );
+	try { for ( const id of ids ) shownUnlocks.add( id ); store.set( 'unlocksShown', [ ...shownUnlocks ] ); } catch { store.set( 'unlocksShown', [ ...new Set( [ ...store.get( 'unlocksShown', [] ), ...ids ] ) ] ); }
+	refreshUI();
+
+}
+$( 'gl-pay' ).onclick = async () => {
+
+	if ( ! account.user ) { showView( 'settings', { tab: 'acct', push: true } ); refreshAccount( t( 'Logi sisse või tee konto: ost jääb sinu kontole ja kehtib igas seadmes.' ) ); return; }
+	const b = $( 'gl-pay' );
+	b.disabled = true;
+	track( 'pay', 'start', viewId() );
+	const r = await account.pay();
+	if ( r === 'paid' ) { paidSeen(); toast( t( 'Kõik autod on avatud' ) ); }
+	else if ( ! r ) toast( t( 'Makset ei saanud alustada. Proovi uuesti.' ) );
+	if ( r !== true ) b.disabled = false;   // true = the page is leaving for Stripe
+
+};
+// back from Stripe (/?paid=1): the webhook may land a moment after the player, so ask a few times
+if ( new URLSearchParams( location.search ).get( 'paid' ) ) {
+
+	history.replaceState( null, '', location.pathname + location.hash );
+	( async () => {
+
+		for ( let i = 0; i < 10 && account.user && ! account.paid; i ++ ) { if ( i ) await new Promise( r => setTimeout( r, 2000 ) ); await account.me(); }
+		if ( account.paid ) { paidSeen(); track( 'pay', 'done' ); showView( 'garage' ); toast( t( 'Aitäh! Kõik autod on avatud.' ) ); }
+		else toast( t( 'Makse on töötlemisel. Autod avanevad mõne minuti pärast.' ) );
+
+	} )();
 
 }
 
