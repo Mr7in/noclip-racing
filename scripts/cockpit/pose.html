@@ -27,7 +27,8 @@ window.pose=async(id,o={})=>{
     D.pose({eye:st.eye,C:st.C,N:st.N,R:st.R,side:st.side,angle:st.angle,shift:v.shift||0,knob,thr:0.3,brk:0,clu:v.shift||0});
     car.root.updateMatrixWorld(true);
     let cam; const planes=[];
-    if(v.side){ D.showHead(true); cam=new THREE.PerspectiveCamera(40,W/H,0.05,100); const e=st.eye.clone(); cam.position.copy(car.body.localToWorld(new THREE.Vector3(e.x+st.side*2.6,e.y+0.2,e.z+0.3))); cam.lookAt(car.body.localToWorld(new THREE.Vector3(e.x,e.y-0.35,e.z+0.3)));
+    if(v.out){ D.showHead(true); cam=new THREE.PerspectiveCamera(30,W/H,0.05,100); const e=st.eye.clone(); cam.position.copy(car.body.localToWorld(new THREE.Vector3(e.x+v.out[0],e.y+v.out[1],e.z+v.out[2]))); cam.lookAt(car.body.localToWorld(new THREE.Vector3(e.x,e.y-0.12,e.z+0.15))); }
+    else if(v.side){ D.showHead(true); cam=new THREE.PerspectiveCamera(40,W/H,0.05,100); const e=st.eye.clone(); cam.position.copy(car.body.localToWorld(new THREE.Vector3(e.x+st.side*2.6,e.y+0.2,e.z+0.3))); cam.lookAt(car.body.localToWorld(new THREE.Vector3(e.x,e.y-0.35,e.z+0.3)));
       planes.push(new THREE.Plane(new THREE.Vector3(-st.side,0,0),st.side*e.x+0.25)); }
     else { D.showHead(false); cam=new THREE.PerspectiveCamera(o.fov||62,W/H,0.06,500); cam.position.copy(car.body.localToWorld(st.eye.clone())); const q=new THREE.Quaternion(); car.body.getWorldQuaternion(q); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI)); cam.rotateX(-0.06); }
     car.root.traverse(x=>{ if(x.isMesh && !mine.has(x)){ const ms=Array.isArray(x.material)?x.material:[x.material]; ms.forEach(m=>{m.clippingPlanes=planes;}); }});

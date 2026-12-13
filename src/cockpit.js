@@ -23,6 +23,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 const EYE = {
 	f40: [ 0, - 0.02, 0.02 ],
 	gryaris: [ 0, - 0.04, 0 ],
+	f108: [ 0, - 0.1, - 0.04 ], // an F1 driver lies low in the tub: only the helmet and the tops of the shoulders stand over its rim
 };
 
 // ---------- the steering wheel ----------
@@ -180,7 +181,77 @@ function basis( d, side, q ) {
 
 }
 
-const SUITS = { f108: { suit: 0xf1f1ee, glove: 0xe6e6e2, boot: 0x16161a } };
+// The helmet's paint as a map over a sphere (u round from the car's right through the front, v from the top), by car:
+// f108 = Marko Asmer's 2008 BMW Sauber helmet after the photographs Martin sent. Used by the drawn stand-in helmet
+// (car.js) and laid on the driver figure's own helmet by direction from its middle (Driver, below).
+const helmetMaps = {};
+export function helmetMap( id ) {
+
+	if ( helmetMaps[ id ] ) return helmetMaps[ id ];
+	const c = document.createElement( 'canvas' ); c.width = 1024; c.height = 512; const x = c.getContext( '2d' );
+
+	// the sphere's map: a = degrees round from the front (+ = the car's left), t = 0 at the top .. 1 at the bottom
+	const W = 1024, H = 512, X = a => W * ( 0.25 + a / 360 ), Y = t => H * t;
+	const ORANGE = '#f2611a', BLACK = '#0c0c0e';
+	const poly = ( pts, fill, stroke, lw ) => { for ( const o of [ - W, 0, W ] ) { x.beginPath(); pts.forEach( ( [ a, t ], k ) => k ? x.lineTo( X( a ) + o, Y( t ) ) : x.moveTo( X( a ) + o, Y( t ) ) ); x.closePath(); if ( fill ) { x.fillStyle = fill; x.fill(); } if ( stroke ) { x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = stroke; x.stroke(); } } };
+	x.fillStyle = '#f3f3f1'; x.fillRect( 0, 0, W, H ); // white shell: chin and lower sides
+	const sil = x.createLinearGradient( 0, 0, 0, Y( 0.5 ) ); sil.addColorStop( 0, '#e6e8eb' ); sil.addColorStop( 0.6, '#b4b8bd' ); sil.addColorStop( 1, '#d5d8dc' );
+	x.fillStyle = sil; x.fillRect( 0, 0, W, Y( 0.47 ) ); // the silver crown
+	for ( const sg of [ 1, - 1 ] ) {
+
+		// black chevrons in the silver over the forehead
+		for ( let k = 0; k < 3; k ++ ) poly( [ [ sg * 4, 0.3 - k * 0.07 ], [ sg * ( 34 + k * 8 ), 0.2 - k * 0.05 ], [ sg * ( 30 + k * 8 ), 0.235 - k * 0.05 ], [ sg * 4, 0.325 - k * 0.07 ] ], '#3a3d42' );
+		// the orange back of the crown and the band down behind the ear
+		poly( [ [ sg * 118, 0 ], [ sg * 181, 0 ], [ sg * 181, 0.5 ], [ sg * 140, 0.48 ], [ sg * 122, 0.3 ] ], ORANGE );
+		poly( [ [ sg * 112, 0.3 ], [ sg * 146, 0.36 ], [ sg * 132, 1 ], [ sg * 100, 1 ], [ sg * 104, 0.62 ] ], ORANGE, BLACK, 4 );
+		// five blades sweeping forward over the crown, black-edged, each lower one reaching further round
+		for ( let k = 0; k < 5; k ++ ) {
+
+			const t0 = 0.07 + k * 0.075, tip = 18 + k * 17;
+			poly( [ [ sg * 150, t0 - 0.02 ], [ sg * ( tip + 50 ), t0 - 0.012 ], [ sg * tip, t0 + 0.05 ], [ sg * ( tip + 46 ), t0 + 0.034 ], [ sg * 150, t0 + 0.058 ] ], ORANGE, BLACK, 5 );
+
+		}
+		// the blue panel behind the visor, light towards the front, a silver edge
+		for ( const o of [ - W, 0, W ] ) {
+
+			const bl = x.createLinearGradient( X( sg * 105 ) + o, 0, X( sg * 30 ) + o, 0 ); bl.addColorStop( 0, '#1a37a8' ); bl.addColorStop( 1, '#3f9be6' );
+			x.beginPath(); [ [ 104, 0.5 ], [ 62, 0.53 ], [ 30, 0.69 ], [ 44, 0.8 ], [ 98, 0.75 ] ].forEach( ( [ a, t ], k ) => k ? x.lineTo( X( sg * a ) + o, Y( t ) ) : x.moveTo( X( sg * a ) + o, Y( t ) ) ); x.closePath();
+			x.fillStyle = bl; x.fill(); x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#dfe3e8'; x.stroke(); x.lineWidth = 1.5; x.strokeStyle = BLACK; x.stroke();
+
+		}
+		// the dark blue band low on the side
+		poly( [ [ sg * 38, 0.85 ], [ sg * 98, 0.83 ], [ sg * 96, 0.94 ], [ sg * 42, 0.95 ] ], '#0c1c4a' );
+
+	}
+	// the roundel on the forehead (wider on the map than it is tall: the map is stretched there)
+	const cx = X( 0 ), cy = Y( 0.275 ), ry = 21, rx = ry / Math.sin( 0.275 * Math.PI ) * 1.0;
+	x.save(); x.translate( cx, cy ); x.scale( rx / ry, 1 );
+	x.beginPath(); x.arc( 0, 0, ry, 0, Math.PI * 2 ); x.fillStyle = BLACK; x.fill();
+	for ( let q = 0; q < 4; q ++ ) { x.beginPath(); x.moveTo( 0, 0 ); x.arc( 0, 0, ry * 0.66, q * Math.PI / 2, ( q + 1 ) * Math.PI / 2 ); x.closePath(); x.fillStyle = q % 2 ? '#f4f4f4' : '#1c69d4'; x.fill(); }
+	x.restore();
+	// the neck opening
+	x.fillStyle = BLACK; x.fillRect( 0, Y( 0.965 ), W, H );
+
+	const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping;
+	return helmetMaps[ id ] = t;
+
+}
+
+// the overalls' chest: the team's dark blue band edged in red across it (v runs from the hips to the neck)
+let bandTex = null;
+function suitBand( col ) {
+
+	if ( bandTex ) return bandTex;
+	const c = document.createElement( 'canvas' ); c.width = 4; c.height = 128; const x = c.getContext( '2d' );
+	x.fillStyle = '#' + col.toString( 16 ).padStart( 6, '0' ); x.fillRect( 0, 0, 4, 128 );
+	x.fillStyle = '#c8102e'; x.fillRect( 0, 30, 4, 30 ); x.fillStyle = '#0c1c4a'; x.fillRect( 0, 33, 4, 24 ); // v 0.53 .. 0.77: the chest
+	bandTex = new THREE.CanvasTexture( c ); bandTex.colorSpace = THREE.SRGBColorSpace;
+	return bandTex;
+
+}
+// `seen`: the figure also sits in the car in the outside views (an open cockpit), head and helmet on
+const SUITS = { f108: { suit: 0xf1f1ee, glove: 0xe6e6e2, boot: 0x16161a, helmet: true, seen: true } };
+export const driverSeen = id => !! ( SUITS[ id ] && SUITS[ id ].seen );
 export class Driver {
 
 	constructor( asset ) {
@@ -213,7 +284,24 @@ export class Driver {
 
 			if ( ! o.isMesh ) return;
 			const seg = o.parent.name;
-			const g = o.geometry.clone(); g.applyMatrix4( o.matrixWorld );
+			let g = o.geometry.clone(); g.applyMatrix4( o.matrixWorld );
+			// The helmet's shell gets a map laid on by direction from its middle, as a sphere's (helmetMap; a triangle across
+			// the seam at the back takes u past 1, the map repeats); the overalls one by height (the band across the chest).
+			const shellMesh = seg === 'head' && /trasparent/i.test( o.material.name ) && o.geometry.attributes.position.count > 100;
+			if ( shellMesh || /^(torso|uarm)/.test( seg ) ) {
+
+				g = g.toNonIndexed(); g.computeBoundingBox();
+				const Q = g.attributes.position, uv = new Float32Array( Q.count * 2 ), bb = g.boundingBox, cx = ( bb.min.x + bb.max.x ) / 2, cy = ( bb.min.y + bb.max.y ) / 2, cz = ( bb.min.z + bb.max.z ) / 2;
+				for ( let i = 0; i < Q.count; i ++ ) {
+
+					if ( shellMesh ) { _v.fromBufferAttribute( Q, i ); _v.x -= cx; _v.y -= cy; _v.z = ( _v.z - cz ) / 1.1; _v.normalize(); let ph = Math.atan2( _v.z, - _v.x ); if ( ph < 0 ) ph += Math.PI * 2; uv[ i * 2 ] = ph / ( Math.PI * 2 ); uv[ i * 2 + 1 ] = 1 - Math.acos( Math.max( - 1, Math.min( 1, _v.y ) ) ) / Math.PI; }
+					else { uv[ i * 2 ] = 0.5; uv[ i * 2 + 1 ] = ( Q.getY( i ) - J.pelvis.y ) / ( J.neck.y - J.pelvis.y ); }
+
+				}
+				if ( shellMesh ) for ( let t = 0; t < Q.count; t += 3 ) { const us = [ uv[ t * 2 ], uv[ t * 2 + 2 ], uv[ t * 2 + 4 ] ]; if ( Math.max( ...us ) - Math.min( ...us ) > 0.5 ) for ( let k = 0; k < 3; k ++ ) if ( us[ k ] < 0.5 ) uv[ ( t + k ) * 2 ] += 1; }
+				g.setAttribute( 'uv', new THREE.BufferAttribute( uv, 2 ) ); g.computeVertexNormals();
+
+			}
 			const P = g.attributes.position, n = P.count;
 			const si = new Uint16Array( n * 4 ), sw = new Float32Array( n * 4 );
 			for ( let i = 0; i < n; i ++ ) {
@@ -248,7 +336,7 @@ export class Driver {
 			if ( /trasparent|glass/i.test( mat.name ) ) { mat.transparent = true; mat.opacity = 0.55; }
 			const m = new THREE.SkinnedMesh( g, mat );
 			m.bind( this.skeleton, new THREE.Matrix4() );
-			m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.userData.sh = 1; m.userData.seg = seg; m.userData.mat0 = mat;
+			m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.userData.sh = 1; m.userData.seg = seg; m.userData.mat0 = mat; m.userData.part = shellMesh ? 'shell' : /glass/i.test( mat.name ) ? 'visor' : /HANS/i.test( mat.name ) ? 'hans' : seg === 'head' && /trasparent/i.test( mat.name ) ? 'peak' : seg === 'head' ? 'face' : '';
 			this.group.add( m );
 			if ( seg === 'head' || /HANS/i.test( mat.name ) ) this.head.push( m );
 
@@ -269,11 +357,18 @@ export class Driver {
 		this.suitId = S ? id : null;
 		for ( const m of this.group.children ) {
 
-			if ( ! m.isSkinnedMesh || this.head.includes( m ) ) continue;
+			if ( ! m.isSkinnedMesh ) continue;
 			if ( m.material !== m.userData.mat0 ) { m.material.dispose(); m.material = m.userData.mat0; }
 			if ( ! S ) continue;
-			const seg = m.userData.seg || '', c = seg.startsWith( 'hand' ) ? S.glove : seg.startsWith( 'foot' ) ? S.boot : S.suit;
-			const mt = m.userData.mat0.clone(); mt.map = null; mt.color.set( c ); mt.roughness = 0.85; mt.metalness = 0; m.material = mt;
+			const seg = m.userData.seg || '', part = m.userData.part, mt = m.userData.mat0.clone(); mt.map = null; mt.metalness = 0; mt.roughness = 0.85; mt.transparent = false; mt.opacity = 1;
+			if ( part === 'shell' ) { if ( ! S.helmet ) { mt.dispose(); continue; } mt.color.set( 0xffffff ); mt.map = helmetMap( id ); mt.roughness = 0.22; mt.metalness = 0.12; }
+			else if ( part === 'visor' ) { if ( ! S.helmet ) { mt.dispose(); continue; } mt.color.set( 0xc3cad2 ); mt.roughness = 0.2; mt.metalness = 0.8; }
+			else if ( part === 'peak' ) { if ( ! S.helmet ) { mt.dispose(); continue; } mt.color.set( 0xf4f4f2 ); mt.roughness = 0.4; }
+			else if ( part === 'hans' ) mt.color.set( 0x17171a );
+			else if ( part === 'face' ) { mt.dispose(); continue; }
+			else if ( seg === 'torso' ) { mt.color.set( 0xffffff ); mt.map = suitBand( S.suit ); }
+			else mt.color.set( seg.startsWith( 'hand' ) ? S.glove : seg.startsWith( 'foot' ) ? S.boot : S.suit );
+			m.material = mt;
 
 		}
 

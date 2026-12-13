@@ -61,7 +61,7 @@ import { LEVELS as POLT_LEVELS } from './courier.js';
 import { kindCSS, kindCol, kindIcon } from './kinds.js';
 import { BeaconLabels } from './beacons.js';
 import { BodyMotion, SUSP } from './bodymotion.js';
-import { loadDriver, Driver, Gauges } from './cockpit.js';
+import { loadDriver, Driver, Gauges, driverSeen } from './cockpit.js';
 import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
 
@@ -4078,10 +4078,13 @@ function updateCockpit( dt ) {
 	car.steer.set( Math.max( - 1, Math.min( 1, vehicle.steer / lock ) ) );
 	const on = cockpitView();
 	if ( on !== cp.on ) { cp.on = on; audio.setCabin( on ); }
-	if ( car.body.userData.helmet ) car.body.userData.helmet.visible = ! on; // the F1 car's helmet: the eye is inside it
+	// An open cockpit (the F1 car, cockpit.js driverSeen): the posed driver figure sits in the car in every view, in the car's
+	// own overalls and helmet (Martin, 14 Dec 2026); the drawn stand-in helmet (car.js HELM) only shows until the figure is in.
+	const seen = ! on && driverSeen( car.id );
+	if ( car.body.userData.helmet ) car.body.userData.helmet.visible = ! on && ! ( seen && cp.driver && cp.body === car.body );
 	if ( vehicle.gear !== cp.gear ) { if ( cp.gear !== 0 || vehicle.gear !== 0 ) cp.shiftT = 0; cp.gear = vehicle.gear; if ( on ) audio.clunk(); }
 	cp.shiftT += dt;
-	if ( ! on ) { if ( cp.driver ) cp.driver.group.visible = false; cp.gauges.mesh.visible = false; return; }
+	if ( ! on && ! seen ) { if ( cp.driver ) cp.driver.group.visible = false; cp.gauges.mesh.visible = false; return; }
 	if ( ! cp.driver ) { if ( ! cp.loading ) { cp.loading = true; loadDriver().then( a => { if ( a ) cp.driver = new Driver( a ); } ); } return; }
 	const D = cp.driver, st = car.steer;
 	seatMove( dt );
@@ -4091,12 +4094,11 @@ function updateCockpit( dt ) {
 		car.body.add( D.group );
 		const mine = new Set(); D.group.traverse( o => mine.add( o ) ); st.pivot.traverse( o => mine.add( o ) ); mine.add( cp.gauges.mesh );
 		cp.gauges.place( car.id, car.body, st, st.eye, o => mine.has( o ) );
-		D.showHead( false );
 		D.setSuit( car.id );
 
 	}
 
-	D.group.visible = true; cp.gauges.mesh.visible = true;
+	D.group.visible = true; cp.gauges.mesh.visible = on || !! st.digi; D.showHead( ! on ); // (the head is the camera in the cockpit view)
 	const sh = st.paddle ? 0 : shiftCurve( cp.shiftT ); // paddles on the wheel (the F1 car): both hands stay on it, no clutch foot
 	const knob = new THREE.Vector3( st.C.x - st.side * 0.34, st.C.y - 0.3, st.C.z - 0.16 );
 	D.pose( { eye: seatEye(), C: st.C, N: st.N, R: st.R, side: st.side, angle: st.angle, shift: sh, knob, thr: ctl.throttle, brk: ctl.brake, clu: Math.max( sh, ctl.clutch ? 1 : 0 ) } );

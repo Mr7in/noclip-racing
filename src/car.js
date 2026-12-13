@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MeshBVH } from 'three-mesh-bvh';
-import { splitWheel, makeSteer } from './cockpit.js';
+import { splitWheel, makeSteer, helmetMap } from './cockpit.js';
 
 // Low-poly cars built from real-car proportions (lengths, wheelbase, belt/roof lines, glasshouse):
 //   rally   - 90s 4WD turbo rally sedan (GC8-era proportions): blue, yellow stripe, gold wheels, scoop, tall wing
@@ -855,57 +855,14 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		// 2008 BMW Sauber helmet: a silver crown with black-edged orange blades sweeping forward from an orange back, the BMW
 		// roundel on the forehead, a white strip over a mirrored visor, a blue panel behind the visor on each side, an orange
 		// band down behind the ear, a white chin, a dark blue band at the bottom of the sides. No sponsor marks (rule of 7 Dec).
-		// Hidden in the cockpit view (main.js updateCockpit), where the posed driver figure sits in the same place.
-		const HELM = { f108: { at: [ 0, 0.775, 0.13 ] } }[ id ];
+		// This drawn helmet and body are the stand-in (garage, ghosts, until driver.glb is in): the car the player drives gets
+		// the posed driver figure in the same overalls and helmet (cockpit.js Driver.setSuit; main.js updateCockpit hides this).
+		const HELM = { f108: { at: [ 0, 0.7, 0.1 ] } }[ id ];
 		if ( HELM ) {
 
 			const g = new THREE.Group();
 			const hcanvas = ( w, h, draw ) => { const c = document.createElement( 'canvas' ); c.width = w; c.height = h; draw( c.getContext( '2d' ) ); const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-			const paint = new THREE.MeshStandardMaterial( { roughness: 0.2, metalness: 0.15, map: hcanvas( 1024, 512, x => {
-
-				// the sphere's map: a = degrees round from the front (+ = the car's left), t = 0 at the top .. 1 at the bottom
-				const W = 1024, H = 512, X = a => W * ( 0.25 + a / 360 ), Y = t => H * t;
-				const ORANGE = '#f2611a', BLACK = '#0c0c0e';
-				const poly = ( pts, fill, stroke, lw ) => { for ( const o of [ - W, 0, W ] ) { x.beginPath(); pts.forEach( ( [ a, t ], k ) => k ? x.lineTo( X( a ) + o, Y( t ) ) : x.moveTo( X( a ) + o, Y( t ) ) ); x.closePath(); if ( fill ) { x.fillStyle = fill; x.fill(); } if ( stroke ) { x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = stroke; x.stroke(); } } };
-				x.fillStyle = '#f3f3f1'; x.fillRect( 0, 0, W, H ); // white shell: chin and lower sides
-				const sil = x.createLinearGradient( 0, 0, 0, Y( 0.5 ) ); sil.addColorStop( 0, '#e6e8eb' ); sil.addColorStop( 0.6, '#b4b8bd' ); sil.addColorStop( 1, '#d5d8dc' );
-				x.fillStyle = sil; x.fillRect( 0, 0, W, Y( 0.47 ) ); // the silver crown
-				for ( const sg of [ 1, - 1 ] ) {
-
-					// black chevrons in the silver over the forehead
-					for ( let k = 0; k < 3; k ++ ) poly( [ [ sg * 4, 0.3 - k * 0.07 ], [ sg * ( 34 + k * 8 ), 0.2 - k * 0.05 ], [ sg * ( 30 + k * 8 ), 0.235 - k * 0.05 ], [ sg * 4, 0.325 - k * 0.07 ] ], '#3a3d42' );
-					// the orange back of the crown and the band down behind the ear
-					poly( [ [ sg * 118, 0 ], [ sg * 181, 0 ], [ sg * 181, 0.5 ], [ sg * 140, 0.48 ], [ sg * 122, 0.3 ] ], ORANGE );
-					poly( [ [ sg * 112, 0.3 ], [ sg * 146, 0.36 ], [ sg * 132, 1 ], [ sg * 100, 1 ], [ sg * 104, 0.62 ] ], ORANGE, BLACK, 4 );
-					// five blades sweeping forward over the crown, black-edged, each lower one reaching further round
-					for ( let k = 0; k < 5; k ++ ) {
-
-						const t0 = 0.07 + k * 0.075, tip = 18 + k * 17;
-						poly( [ [ sg * 150, t0 - 0.02 ], [ sg * ( tip + 50 ), t0 - 0.012 ], [ sg * tip, t0 + 0.05 ], [ sg * ( tip + 46 ), t0 + 0.034 ], [ sg * 150, t0 + 0.058 ] ], ORANGE, BLACK, 5 );
-
-					}
-					// the blue panel behind the visor, light towards the front, a silver edge
-					for ( const o of [ - W, 0, W ] ) {
-
-						const bl = x.createLinearGradient( X( sg * 105 ) + o, 0, X( sg * 30 ) + o, 0 ); bl.addColorStop( 0, '#1a37a8' ); bl.addColorStop( 1, '#3f9be6' );
-						x.beginPath(); [ [ 104, 0.5 ], [ 62, 0.53 ], [ 30, 0.69 ], [ 44, 0.8 ], [ 98, 0.75 ] ].forEach( ( [ a, t ], k ) => k ? x.lineTo( X( sg * a ) + o, Y( t ) ) : x.moveTo( X( sg * a ) + o, Y( t ) ) ); x.closePath();
-						x.fillStyle = bl; x.fill(); x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#dfe3e8'; x.stroke(); x.lineWidth = 1.5; x.strokeStyle = BLACK; x.stroke();
-
-					}
-					// the dark blue band low on the side
-					poly( [ [ sg * 38, 0.85 ], [ sg * 98, 0.83 ], [ sg * 96, 0.94 ], [ sg * 42, 0.95 ] ], '#0c1c4a' );
-
-				}
-				// the roundel on the forehead (wider on the map than it is tall: the map is stretched there)
-				const cx = X( 0 ), cy = Y( 0.275 ), ry = 21, rx = ry / Math.sin( 0.275 * Math.PI ) * 1.0;
-				x.save(); x.translate( cx, cy ); x.scale( rx / ry, 1 );
-				x.beginPath(); x.arc( 0, 0, ry, 0, Math.PI * 2 ); x.fillStyle = BLACK; x.fill();
-				for ( let q = 0; q < 4; q ++ ) { x.beginPath(); x.moveTo( 0, 0 ); x.arc( 0, 0, ry * 0.66, q * Math.PI / 2, ( q + 1 ) * Math.PI / 2 ); x.closePath(); x.fillStyle = q % 2 ? '#f4f4f4' : '#1c69d4'; x.fill(); }
-				x.restore();
-				// the neck opening
-				x.fillStyle = BLACK; x.fillRect( 0, Y( 0.965 ), W, H );
-
-			} ) } );
+			const paint = new THREE.MeshStandardMaterial( { roughness: 0.2, metalness: 0.15, map: helmetMap( id ) } );
 			const shell = new THREE.Mesh( new THREE.SphereGeometry( 0.135, 40, 24 ), paint ); shell.scale.set( 0.94, 1, 1.12 );
 			// the visor (mirrored) and the white strip across its top
 			const visor = new THREE.Mesh( new THREE.SphereGeometry( 0.138, 24, 6, Math.PI / 2 - 1.05, 2.1, 1.26, 0.46 ), new THREE.MeshStandardMaterial( { color: 0xc3cad2, roughness: 0.2, metalness: 0.8 } ) ); visor.scale.copy( shell.scale );

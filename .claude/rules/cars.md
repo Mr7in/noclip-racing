@@ -295,6 +295,14 @@ paths:
   on-board film were full of wind); body movement a tenth (spec `bodyK`, bodymotion.js); the gear change played up
   (main.js audio.shift for a `perRpm` clip car: a 30 ms hole in the engine's own gain `engG`, the power back 1.4 x, the
   `shift` clack at 0.75 and 1.5 x speed; changing down a 1.5 x blip). The change itself is still 25 ms.
+- The driver, second pass (Martin, 14 Dec 2026: "put this driver in the car", the tomkart figure the cockpit view already
+  uses, "in Asmer's racing suit and helmet design"). cockpit.js `SUITS.f108.seen` / `driverSeen( id )`: main.js updateCockpit
+  now poses the figure in the player's car in every view, head on outside the cockpit view. `helmetMap( id )` (moved here
+  from car.js) is laid on the figure's helmet shell by direction from its middle (its own UVs are not used; triangles across
+  the back seam take u past 1, the map repeats); the visor mirrored, the peak white, the HANS dark; the torso and upper arms
+  get a v by height for the chest band (`suitBand`). `EYE.f108` [ 0, -0.1, -0.04 ]: he lies low, which also lowers the
+  cockpit camera. car.js HELM (the drawn helmet and body) is only the stand-in: garage, ghosts, until driver.glb is in.
+  Pictures: scripts/cockpit/pose.py views `{"out":[dx,dy,dz]}` (camera offset from the eye, head shown).
 - Front wheels (Martin: "they look put on backwards, no spokes, brake parts go round inside"): the model's front wheels
   wear the 2008 car's static wheel covers, modelled in the suspension mesh, and the calipers were in the wheel meshes.
   build-cars.mjs `frontFromRear` (front wheels = the open rear wheels narrowed), `wheelClear` (body triangles inside a
