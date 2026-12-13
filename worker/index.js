@@ -159,7 +159,7 @@ async function devUser( env, request ) {
 	if ( ! devMade ) {
 
 		await env.DB.batch( [
-			env.DB.prepare( 'create table if not exists devmarks (id text primary key, user text not null, x real not null, y real, z real not null, yaw real, cam text, kind text not null, sev integer not null, note text, state text not null, pic integer not null default 0, src text, ver text, at integer not null, upd integer not null)' ),
+			env.DB.prepare( 'create table if not exists devmarks (id text primary key, user text not null, x real not null, y real, z real not null, yaw real, cam text, kind text not null, sev integer not null, note text, state text not null, pic integer not null default 0, src text, ver text, at integer not null, upd integer not null, wide integer not null default 0)' ),
 			env.DB.prepare( 'create index if not exists devmarks_state on devmarks (state)' ),
 		] );
 		devMade = true;
@@ -520,7 +520,10 @@ const routes = {
 
 		const user = await devUser( env, request );
 		const j = await body( request );
-		const kind = DEV_KINDS.includes( j.kind ) ? j.kind : 'muu';
+		// one or more tags: kinds [ ... ] or kind 'a,b'; stored as a comma list in DEV_KINDS order
+		const want = new Set( ( Array.isArray( j.kinds ) ? j.kinds : String( j.kind == null ? '' : j.kind ).split( ',' ) ).map( k => String( k ).trim() ) );
+		const kind = DEV_KINDS.filter( k => want.has( k ) ).join( ',' ) || 'muu';
+		const wide = j.wide ? 1 : 0;
 		const id = Date.now().toString( 36 ) + '-' + [ ...crypto.getRandomValues( new Uint8Array( 3 ) ) ].map( b => b.toString( 16 ).padStart( 2, '0' ) ).join( '' );
 		let pic = 0;
 		if ( j.pic != null && env.R2 ) {
@@ -533,10 +536,10 @@ const routes = {
 		}
 
 		const now = Date.now();
-		await env.DB.prepare( 'insert into devmarks (id, user, x, y, z, yaw, cam, kind, sev, note, state, pic, src, ver, at, upd) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?15)' ).bind(
+		await env.DB.prepare( 'insert into devmarks (id, user, x, y, z, yaw, cam, kind, sev, note, state, pic, src, ver, at, upd, wide) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?15, ?16)' ).bind(
 			id, user.username, num( j.x, -1e5, 1e5 ), j.y == null ? null : num( j.y, -1e3, 1e3 ), num( j.z, -1e5, 1e5 ), j.yaw == null ? null : num( j.yaw, -10, 10 ),
 			j.cam == null ? null : str( JSON.stringify( j.cam ), 400 ), kind, Math.round( num( j.sev == null ? 2 : j.sev, 1, 3 ) ), str( j.note == null ? '' : String( j.note ), 2000 ),
-			'uus', pic, str( j.src == null ? 'mäng' : String( j.src ), 20 ), j.ver == null ? null : str( String( j.ver ), 40 ), now ).run();
+			'uus', pic, str( j.src == null ? 'mäng' : String( j.src ), 20 ), j.ver == null ? null : str( String( j.ver ), 40 ), now, wide ).run();
 		return json( { ok: true, id } );
 
 	},
@@ -545,7 +548,7 @@ const routes = {
 	async 'GET /api/dev/marks'( request, env ) {
 
 		await devUser( env, request );
-		const r = await env.DB.prepare( 'select id, user, x, y, z, yaw, cam, kind, sev, note, state, pic, src, ver, at, upd from devmarks order by at desc limit 2000' ).all();
+		const r = await env.DB.prepare( 'select id, user, x, y, z, yaw, cam, kind, sev, note, state, pic, src, ver, at, upd, wide from devmarks order by at desc limit 2000' ).all();
 		return json( { marks: r.results } );
 
 	},
