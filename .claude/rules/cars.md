@@ -159,6 +159,17 @@ paths:
 - vehicle.place takes a `yRef` now; selectCar keeps the car on its level (it used to put a car in an underground car park or
   on a deck onto the street above when the car was changed there).
 - `__game.secrets` for tests (update( dt, x, y, z, driving, free ) by hand finds it).
+- Ride height (Martin, 13 Dec 2026: "it stands far too high"): its 0.43 m tyres put the physics body 0.14 m over the model's
+  own ride (the centre of mass rests at 0.05 + spring + r, the models are drawn for 0.56). car.js DEFS `sit` 0.14: the driven
+  car's shell is drawn that much lower and the wheel pivots that much higher (main.js, carcheck.html the same); parked and
+  garage cars stand at their hubs as before. Any other car with big tyres can take a `sit`.
+- Sound (Martin, 13 Dec 2026): his YouTube clip "Pure Batmobile 1989 sound" (youtube.com/shorts/_msPuI7e2ho, Downloads/
+  tr-batmobile-sound.wav, fetched with yt-dlp in the device shell). `python3 scripts/audio/batmobile-clip.py <wav>` cuts it into
+  public/audio/engine-batmobile.mp3 + audio.json engines.batmobile with `clip: true` (rerun it after pack.py rewrites
+  audio.json): loops at the turbine whine's pitch (f = whine Hz / 60) for the recorded-engine player, and `bangs`, the nine
+  backfire takes. A clip car always plays its recording (audio `clipOn`: recOn true, synthOn false, the engines' low-pass opened
+  to 16 kHz), and every physics pop plays a bang (audio.pop: one every 0.32 s at most, a big flame out of the tail's nozzle).
+  spec `popRpm` 2300: it backfires on every lift from 2 300 rpm. The engine voice entry stays (npm test) but does not play for it.
 
 ## Cockpit view (11 Dec 2026)
 - Martin: a camera at the driver's eyes, the car's own steering wheel turning (as many turns lock to lock as the real car), the
