@@ -54,7 +54,15 @@ export const SECRET_CARS = new Set( [ 'batmobile' ] );
 let secretFound = () => false;
 export const setSecretCheck = f => { secretFound = f; };
 export const isHidden = id => SECRET_CARS.has( id ) && ! secretFound( id );
-export const isOpen = ( id, found, total, level = 99 ) => ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id );
+export const isOpen = ( id, found, total, level = 99 ) => ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id );
+
+// Cars that Polt, the courier firm, gives its couriers (career.js / courier.js LEVELS): open from that courier level on.
+// Seen in the garage from the start, locked until the level is reached.
+export const POLT_CARS = { golf4: 3 }; // Polt Pro
+let poltLevel = () => 0;
+export const setPoltLevel = f => { poltLevel = f; };
+export const poltFor = id => POLT_CARS[ id ] || 0;
+export const poltOpen = id => ! POLT_CARS[ id ] || poltLevel() >= POLT_CARS[ id ];
 
 // the next car still to come, or null when everything is open
 export const nextUnlock = ( found, total ) => UNLOCKS.find( u => found < needFor( u.id, total ) ) || null;

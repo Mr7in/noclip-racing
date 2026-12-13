@@ -124,7 +124,10 @@ paths:
 - Martin: he always got a very poor score, so the difficulty comes down a little; the courier gets a made-up brand in the manner of
   the food apps, used all over the mode; the order has to match the place (no burger from a kebab place, no fries from a pizza
   place); the delivery addresses must not be in courtyards (a big or a small street, a real place a courier would stop); its own
-  leaderboards, challenges and rewards. A car as the top reward is still to come (he picks the model).
+  leaderboards, challenges and rewards. The reward car is the Golf R32 at Polt Pro (cars.md, 14 Dec 2026).
+- Sõida page (14 Dec 2026, Martin: "Polt should be on the Sõida page too"): a Polt tile after the disciplines (main.js buildEvTabs)
+  opens the firm's page (`openPolt`: text, level, rating, the food places on the map); start puts the car by the nearest food
+  place and `career.startShiftAt` makes its order the goal.
 - Brand (courier.js `POLT`, `poltLogo()`): "Polt" (Estonian for a bolt), slogan "Keerame kohale.", the courier's orange (kinds.js).
   The wordmark is HTML: `<span class="polt">p<i></i>lt</span>`, the `i` a hex bolt head (index.html `.polt`). It is in the offer, the
   order ticket (#ctask), the pops, the goal card, the career pillar, the leaderboard group and the Polt card (hub.js, `.polt-card`).

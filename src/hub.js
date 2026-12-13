@@ -6,7 +6,7 @@
 
 import { t } from './i18n.js';
 import { XP, xpFor, levelOf, levelFrac, titleOf, TITLES, MAX_LEVEL } from './xp.js';
-import { UNLOCKS, XP_UNLOCKS, needFor } from './badges.js';
+import { UNLOCKS, XP_UNLOCKS, needFor, POLT_CARS } from './badges.js';
 import { avatarSVG, avatarOf } from './avatar.js';
 import { poltLogo } from './courier.js';
 
@@ -266,6 +266,17 @@ export function initHub( c ) {
 				const how = el( 'p', 'pc-how', t( 'Peatu söögikoha ees, võta tellimus ja vii see kliendile. Pärast igat tellimust pakub Polt järgmise: mida pikem vahetus ja parem hinne, seda suurem tasu.' ) );
 				const go = el( 'button', 'ui-btn nav', t( 'Polti edetabelid' ) ); go.onclick = () => c.showView( 'boards' );
 				pc.dataset.k = 'courier';
+				// the car Polt gives its couriers (badges.js POLT_CARS): its picture, the level it comes with, a look at it in the garage
+				const prize = Object.keys( POLT_CARS ).find( id => c.specOf( id ) );
+				if ( prize ) {
+
+					const got = I.lvl >= POLT_CARS[ prize ], pz = el( 'button', 'pc-prize nav' + ( got ? ' got' : '' ) ), img = el( 'img' ), tx = el( 'div' ); img.src = carImg( prize ); img.alt = '';
+					tx.append( el( 'span', 'ui-label', got ? t( 'Polti kulleriauto on sinu' ) : `${t( 'Auhind tasemel' )} ${I.prize}` ), el( 'b', '', c.specOf( prize ).name ) );
+					pz.append( img, tx ); pz.onclick = () => c.peekCar( prize );
+					hd.append( pz );
+
+				}
+
 				pc.append( hd, stats, day, how, go );
 				box.append( pc );
 

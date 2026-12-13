@@ -63,6 +63,12 @@ export const CAR_SPECS = [
 	{ id: 'evo190', name: 'Mercedes 190E 2.5-16 Evo II', drive: 'rwd', split: 0, mass: 1340, axle: [ 1.28, - 1.385 ], track: 0.723, r: 0.318, turbo: false, redline: 7700, limit: 7800, final: 3.27, gears: [ 3.86, 2.18, 1.38, 1.0, 0.8 ],
 		curve: [ [ 800, 150 ], [ 2500, 200 ], [ 4000, 232 ], [ 5000, 245 ], [ 6000, 240 ], [ 7200, 229 ], [ 7800, 205 ] ], hp: 235, grip: 1.0, lsd: 0.4, cda: 0.36, arb: [ 15000, 17500 ], arc: { aGrip: 16.6, aDrift: 10.5, b0: 25, b1: 20, power: 1.42, powerDrift: 1 } },
 	// Audi RS2 Avant (1995): 2.2 20V five-cylinder turbo built with Porsche, 315 hp, Torsen quattro, six-speed
+	// ---- Polt's courier car (Martin, 14 Dec 2026; opens at the courier level Polt Pro, badges.js POLT_CARS) ----
+	// VW Golf R32 (Mk4, 2002..2004): 3.2 VR6 24v, 241 PS @ 6250, 320 Nm @ 2800..3200, 1477 kg, Haldex four-wheel drive (front
+	// driven, the rear comes in on slip), 6MT 02M 3.36 / 2.09 / 1.47 / 1.10 and the two top gears on the longer final (as
+	// ratios on the 4.24 final: 0.87, 0.71), wheelbase 2517 mm, track 1513 / 1494 mm, 225/40 R18, 0-100 km/h 6.6 s, 247 km/h
+	{ id: 'golf4', name: 'VW Golf R32 Mk4', drive: 'awd', split: 0.62, mass: 1477, axle: [ 1.007, - 1.51 ], track: 0.75, r: 0.318, turbo: false, redline: 6500, limit: 6800, final: 4.24, gears: [ 3.36, 2.09, 1.47, 1.1, 0.87, 0.71 ],
+		curve: [ [ 800, 215 ], [ 2000, 290 ], [ 2800, 320 ], [ 3200, 320 ], [ 4500, 308 ], [ 5500, 292 ], [ 6250, 270 ], [ 6800, 236 ] ], hp: 241, grip: 1.0, lsd: 0.2, cda: 0.42, arb: [ 16000, 18000 ], arc: { aGrip: 16.5, aDrift: 11, b0: 20, b1: 14, power: 1.3, powerDrift: 0 } },
 	{ id: 'rs2', name: 'Audi RS2 Avant', drive: 'awd', split: 0.42, mass: 1510, axle: [ 1.07, - 1.53 ], track: 0.725, r: 0.31, turbo: true, redline: 6800, limit: 7000, final: 4.11, gears: [ 3.5, 2.11, 1.43, 1.03, 0.84, 0.68 ],
 		curve: [ [ 800, 160 ], [ 2000, 300 ], [ 3000, 410 ], [ 4500, 405 ], [ 5500, 385 ], [ 6500, 340 ], [ 7000, 300 ] ], hp: 315, grip: 1.03, lsd: 0.45, cda: 0.42, arb: [ 16000, 17000 ], arc: { aGrip: 16.8, aDrift: 11.5, b0: 20, b1: 14, power: 1.35, powerDrift: 0 } },
 	// BMW M5 E39 (2003): S62 4.9 V8, 400 hp, six-speed

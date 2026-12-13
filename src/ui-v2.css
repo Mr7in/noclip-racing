@@ -617,3 +617,9 @@ body:not(.nrw) #v-settings #st-ctrl.on { grid-template-columns:minmax(0,52rem); 
 .polt-card .ui-btn { grid-column:2; justify-self:end; align-self:center; }
 body.nrw .polt-card { grid-template-columns:1fr; }
 body.nrw .polt-card .pc-how, body.nrw .polt-card .ui-btn { grid-column:1; justify-self:stretch; }
+.polt-card .pc-prize { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:.71rem; padding:.43rem .86rem .43rem .43rem; background:var(--ui-surface-low); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); }
+.polt-card .pc-prize:hover { border-color:var(--k-courier); }
+.polt-card .pc-prize img { width:7.1rem; height:auto; filter:grayscale(1) brightness(.75); }
+.polt-card .pc-prize.got img { filter:none; }
+.polt-card .pc-prize div { display:flex; flex-direction:column; gap:.21rem; }
+.polt-card .pc-prize b { font:700 1.15rem/1.1 var(--ui-display); }

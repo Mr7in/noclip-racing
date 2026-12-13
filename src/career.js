@@ -707,7 +707,7 @@ export class Career {
 		if ( S.eur > ( P.best || 0 ) ) { P.best = S.eur; c.score && c.score( 'polt.shift', S.eur ); }
 		c.score && c.score( 'polt.eur', P.eur );
 		// levels: every level reached since the last one paid out
-		const lvl = levelOf( n, R.avg );
+		const lvl = levelOf( n, R.avg ), lvl0 = P.lvl || 0;
 		if ( lvl > ( P.lvl || 0 ) ) {
 
 			let xp = 0; for ( let i = ( P.lvl || 0 ) + 1; i <= lvl; i ++ ) xp += LEVELS[ i ].xp || 0;
@@ -729,6 +729,7 @@ export class Career {
 		}
 
 		c.store.set( 'polt', P );
+		if ( lvl > lvl0 && c.onPolt ) c.onPolt(); // a courier level can open a car (badges.js POLT_CARS)
 		return eur;
 
 	}
@@ -766,7 +767,7 @@ export class Career {
 		const d = P.d && P.d.day === today() ? P.d : { p: 0, done: false };
 		return { n: st.n || 0, rate: R ? R.avg : 0, rated: R ? R.n : 0, eur: P.eur || 0, best: P.best || 0, lvl, level: levelName( lvl ),
 			next: nx ? { name: nx.name[ en ], n: nx.n, rate: nx.rate || 0, frac: Math.min( 1, ( st.n || 0 ) / nx.n ) } : null,
-			day: { text: D.text[ en ], p: Math.min( D.goal, d.p ), goal: D.goal, eur: !! D.eur, done: d.done, xp: DAY_XP }, slogan: POLT.slogan[ en ] };
+			day: { text: D.text[ en ], p: Math.min( D.goal, d.p ), goal: D.goal, eur: !! D.eur, done: d.done, xp: DAY_XP }, slogan: POLT.slogan[ en ], prize: LEVELS[ 3 ].name[ en ] };
 
 	}
 

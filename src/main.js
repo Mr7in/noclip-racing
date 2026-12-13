@@ -7,7 +7,7 @@ import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from 
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { voiceFor } from './engine-voices.js';
 import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carModel, hasCarModel } from './car.js';
-import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS } from './badges.js';
+import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor } from './badges.js';
 import { Secrets } from './secret.js';
 import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL } from './xp.js';
 import './menu.css';
@@ -57,6 +57,7 @@ import { CarEnv, REFL } from './carenv.js';
 import { treeFade } from './foliage.js';
 import { FX } from './streetfx.js';
 import { Career, STARTERS } from './career.js';
+import { LEVELS as POLT_LEVELS } from './courier.js';
 import { kindCSS, kindCol, kindIcon } from './kinds.js';
 import { BeaconLabels } from './beacons.js';
 import { BodyMotion, SUSP } from './bodymotion.js';
@@ -191,6 +192,8 @@ let hub = null; // src/hub.js: the home tiles, the career screen and the results
 const xp = new Ledger( store, { gain: ( n, label, kind ) => { xpGain( n, label ); hub && hub.runGain( n, label, kind ); }, level: L => xpLevelUp( L ), changed: () => xpChanged() } );
 // secret cars (src/secret.js): what this device has found, read from the store until the Secrets object takes over
 setSecretCheck( id => ( store.get( 'secret1', [] ) || [] ).includes( id ) );
+// Polt's cars (badges.js POLT_CARS) open with the courier level, which the store keeps (career.js poltState)
+setPoltLevel( () => ( store.get( 'polt', null ) || {} ).lvl || 0 );
 // the full garage bought once (account.paid, see "Paid unlock" in .claude/rules/backend.md) opens every car but the secret ones
 const carOpen = id => ( account.paid && ! isHidden( id ) ) || isOpen( id, tokensFound(), tokensAll(), xp.level );
 // its price as the server words it ('' = nothing for sale: the button is never drawn)
@@ -946,8 +949,8 @@ buildOpts( $( 'gopts' ), [ 'height', 'susp', 'exhaust' ] );
 // the garage: every car on one grid, no groups to open (Martin, 9 Dec 2026: the cars were hidden in three tabs). Each card
 // says which progression it belongs to (from the start, the XP road with its level, the Tallinn badges with their count).
 // Order: the cars open from the start, then the XP road by level, then the badge cars by count.
-const groupOf = id => levelFor( id ) ? 'xp' : UNLOCKS.some( u => u.id === id ) ? 'badge' : SECRET_CARS.has( id ) ? 'secret' : 'own';
-const GORDER = { own: 0, xp: 1, badge: 2, secret: 3 };
+const groupOf = id => levelFor( id ) ? 'xp' : UNLOCKS.some( u => u.id === id ) ? 'badge' : poltFor( id ) ? 'polt' : SECRET_CARS.has( id ) ? 'secret' : 'own';
+const GORDER = { own: 0, xp: 1, badge: 2, polt: 3, secret: 4 };
 const garageCars = () => CAR_SPECS.filter( c => ! isHidden( c.id ) ).map( ( c, i ) => ( { id: c.id, i } ) )
 	.sort( ( a, b ) => ( GORDER[ groupOf( a.id ) ] - GORDER[ groupOf( b.id ) ] ) || ( levelFor( a.id ) - levelFor( b.id ) ) || ( needFor( a.id ) - needFor( b.id ) ) || a.i - b.i )
 	.map( c => c.id );
@@ -1002,8 +1005,9 @@ function garagePick( id ) {
 const DRIVE = { awd: '4WD', fwd: 'FWD', rwd: 'RWD' };
 const TAGS = { rally: '4WD · Turbo · Boxer 2.2', touring: 'Esivedu · Turbo · 5 silindrit', coupe: 'Tagavedu · S14 2.3', sierra: 'Tagavedu · Turbo · Cosworth YB 2.0', porsche: 'Tagavedu · Turbo · Bokser-6 3.0', evo: '4WD · Turbo · 4G63 2.0', zx: 'Tagavedu · Biturbo · V6 3.0',
 	celica: '4WD · Turbo · 3S-GTE 2.0', r34: '4WD · Biturbo · RB26DETT 2.6', gryaris: '4WD · Turbo + hübriid · 1.6', f40: 'Tagavedu · Biturbo · V8 2.9',
-	fabia: '4WD · Turbo · Rally2 1.6', i20: '4WD · Turbo · Rally1 1.6', f108: 'Tagavedu · V8 2.4 · 19 000 p/min' };
+	fabia: '4WD · Turbo · Rally2 1.6', i20: '4WD · Turbo · Rally1 1.6', f108: 'Tagavedu · V8 2.4 · 19 000 p/min', golf4: '4WD · VR6 3.2 · Polti kulleriauto' };
 const DESCS = {
+	golf4: 'Neljanda põlvkonna Golfi tipp 2002. aastast: 3,2-liitrine VR6, 241 hj, Haldexi nelikvedu ja kuuekäiguline käsikast. Eesti tänavapildi legend ja Polti kiireim kulleriauto: toit jõuab kohale soojalt ja VR6 ulgumise saatel. Avaneb, kui jõuad Poltis tasemele Polt Pro.',
 	rally: 'Ralli MM-i tiitlite auks tehtud piiratud seeria 1998. aastast. Lai WRC-kere, kuldsed veljed ja 2,2-liitrine turbo-boxer. Nelikvedu haarab igal pinnal, kõige kodusem kitsastel vanalinna tänavatel.',
 	touring: 'Tolle aja kõige kiirem Volvo universaal (1995), mille arendusse panustas ka Porsche. 2,3-liitrine viiesilindriline turbo. Esivedu ja suur pöördemoment teevad temast sirgete kuninga, aga kurvi tuleb sõita ettevaatlikult.',
 	coupe: 'Ringrajasõidu jaoks sündinud homologatsiooniauto: kastilised poritiivad ja kõrgete pööretega neljasilindriline S14. Kerge, täpne ja tagaveoline, ehk loodud driftimiseks.',
@@ -1064,10 +1068,10 @@ function refreshUI() {
 		// the progression the car belongs to, on every card, open or not
 		const g = groupOf( id ), tk = b.querySelector( '.gtrk' );
 		tk.className = 'gtrk ' + g + ( open ? ' open' : '' );
-		tk.textContent = g === 'xp' ? `XP · ${t( 'tase' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} · ${needFor( id, nAll )}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
+		tk.textContent = g === 'xp' ? `XP · ${t( 'tase' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} · ${needFor( id, nAll )}` : g === 'polt' ? `Polt · ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
 		b.title = `${sp.name} · ${sp.hp} ${t( 'hj' )} · ${DRIVE[ sp.drive ]}`;
 		// the next car to open in its group shows how far it is
-		const nextUp = ! open && ( levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
+		const nextUp = ! open && ! poltFor( id ) && ( levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
 		const br = b.querySelector( '.ui-bar' );
 		br.style.visibility = nextUp ? '' : 'hidden';
 		br.classList.toggle( 'collect', ! levelFor( id ) );
@@ -1090,6 +1094,14 @@ function refreshUI() {
 		$( 'gl-txt' ).textContent = `${t( 'Tase' )} ${xp.level} / ${L}`;
 		$( 'gl-bar' ).style.width = Math.min( 100, xp.total / need * 100 ) + '%';
 		$( 'gl-sub' ).textContent = t( 'Veel %n XP-d. XP-d annavad sõidetud kilomeetrid, driftid, hüpped, võidusõidud, rekordid, märgid ja vaatekohad.' ).replace( '%n', ( need - xp.total ).toLocaleString( 'et-EE' ) );
+
+	} else if ( lockv && poltFor( vid ) ) {
+
+		// a Polt car: the courier level it comes with, how many deliveries are done and the rating it asks for
+		const L = POLT_LEVELS[ poltFor( vid ) ], I = career.poltInfo(), en = getLang() === 'en' ? 1 : 0;
+		$( 'gl-txt' ).textContent = `Polt · ${L.name[ en ]} · ${Math.min( I.n, L.n )} / ${L.n} ${t( 'tellimust' )}`;
+		$( 'gl-bar' ).style.width = Math.min( 100, I.n / L.n * 100 ) + '%';
+		$( 'gl-sub' ).textContent = t( 'Polti kulleri auto. Vii kohale %n tellimust ja hoia kulleri reiting vähemalt %r tärni peal. Tellimuse saad, kui peatud söögikoha ees, või lehelt Sõida > Polt.' ).replace( '%n', L.n ).replace( '%r', ( L.rate || 0 ).toFixed( 1 ).replace( '.', en ? '.' : ',' ) );
 
 	} else if ( lockv ) {
 
@@ -4517,7 +4529,8 @@ const career = new Career( { store, game, xp, account, vehicle, worldToEN, toLes
 	kmh: () => Math.abs( vehicle.speed ) * 3.6, busy: () => !! ( spawning || paused || mapOpen || photo || inMenu ),
 	submit: ( id, secs ) => account.submit( id, secs, S.car, presetOf( S.aid ), id.startsWith( 'st.' ) ? career.streetName( id ) : undefined ),
 	onFound: ( kind, k ) => account.found( [], [], [], { [ kind ]: [ k ] } ),
-	score: ( board, v ) => account.score( board, v, S.car, presetOf( S.aid ) ) } );
+	score: ( board, v ) => account.score( board, v, S.car, presetOf( S.aid ) ),
+	onPolt: () => { checkUnlocks(); refreshUI(); } } );
 xp.mult = () => career.mult();
 
 // ---------- XP: the bar under the level chip, the +XP lines, the level-up banner, the sync with the account ----------
@@ -4734,7 +4747,7 @@ if ( new URLSearchParams( location.search ).get( 'paid' ) ) {
 // every car the badge count has opened gets its card once (also for badges found earlier or on another device)
 function checkUnlocks() {
 
-	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
+	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
 	store.set( 'unlocksShown', [ ...shownUnlocks ] );
 
 }

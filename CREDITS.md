@@ -12,6 +12,7 @@
 - Music: tracks by Kopli Co-Pilot (Martin; made and licensed with Suno): Mersu tagaiste, 65
 - Cars (Sketchfab):
   - "1998 Subaru Impreza 22B STi" by ddiaz-design, https://sketchfab.com/3d-models/1998-subaru-impreza-22b-sti-69fcc7e96cc74acc90daa03b0c133ea4
+  - "Volkswagen Golf MK4 1.6/1.9TDI/GTI/R32" by szymonpasterczyk734 (CC BY 4.0; put together as the R32, tyres added), https://sketchfab.com/3d-models/volkswagen-golf-mk4-1619tdigtir32-95c8444ef4124a59b1b24cad4770b77a
   - "Volvo 850 T5 R Estate 1995" by szymonpasterczyk, https://sketchfab.com/3d-models/volvo-850-t5-r-estate-1995-d9f04691f9a94d9daa3d35fdf65ca8b4
   - "BMW M3 Coupe (E30) 1986" by Lexyc16, https://sketchfab.com/3d-models/bmw-m3-coupe-e30-1986-8fa21fe97a6042a2a09e0b09fd546b91
   - "Mitsubishi Lancer Evolution 6 | www.vecarz.com" by heynic (CC BY 4.0; ddiaz-design's "1999 Mitsubishi Lancer Evolution 6 Tommi Makinen"), https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-6-wwwvecarzcom-c3d5dcd8ff724bc88c46760d92fc5188
@@ -85,6 +86,7 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
   - "breaking_glass1.wav" by reg7783 (Creative Commons 0 1.0), https://freesound.org/s/204185/
   - "[SFX] car screech 2" by waveplaySFX (Creative Commons 0), https://freesound.org/people/waveplaySFX/sounds/233558/
   - "Car Crash" by squareal (Creative Commons 0), https://freesound.org/people/squareal/sounds/237375/
+  - "Vitara V6 engine" by Keith Selmes (Attribution), https://freesound.org/people/Keith Selmes/sounds/249720/
   - "Tires on Gravel Road 1" by OBXJohn (Creative Commons 0), https://freesound.org/people/OBXJohn/sounds/251661/
   - "Tires on Gravel Road 2" by OBXJohn (Creative Commons 0), https://freesound.org/people/OBXJohn/sounds/251662/
   - "Seagull single call" by steaq (Creative Commons 0 1.0), https://freesound.org/s/263786/
@@ -127,6 +129,7 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
   - "Car Crash (with Glass)" by magnuswaker (Creative Commons 0), https://freesound.org/people/magnuswaker/sounds/592388/
   - "screeching tyres / tires" by johnnydekk (Creative Commons 0), https://freesound.org/people/johnnydekk/sounds/614627/
   - "Metal Pole Smack" by adh.dreaming (Creative Commons 0 1.0), https://freesound.org/s/617148/
+  - "DeLorean DMC-12 (V6 PRV engine)" by SkyernAklea (Attribution), https://freesound.org/people/SkyernAklea/sounds/623436/
   - "gear select.wav" by greatsoundstube (Creative Commons 0), https://freesound.org/people/greatsoundstube/sounds/629324/
   - "AMB CITY DAWN DISTANT TRAFFIC BIRDS" by tferrino (Creative Commons 0 1.0), https://freesound.org/s/631479/
   - "auto car or van stop brake skid gravel short.flac" by kyles (Creative Commons 0), https://freesound.org/people/kyles/sounds/637161/
@@ -162,6 +165,7 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
   - "Hard Glass Break 2" by ElevatorFan2020 (Creative Commons 0 1.0), https://freesound.org/s/861043/
   - "Plastic Hit" by G.M_Isaac (Creative Commons 0 1.0), https://freesound.org/s/866030/
   - "car pass by - afterfire crackle-tune crackle map anti-lag street - Chr. Huygensweg ‘s-Hertogenbosch -Netherlands 1025 am 261002_00036" by klankbeeld (Attribution), https://freesound.org/people/klankbeeld/sounds/873008/
+  - "Ryton Fissore Magnum 4x4 engine 2.5l Alfa Romeo V6 engine close audiocompressor ON 1129 am 261014_00050" by klankbeeld (Attribution), https://freesound.org/people/klankbeeld/sounds/874882/
   - "metal.wav" by MisterTood (Creative Commons 0 1.0), https://freesound.org/s/9024/
   - "metalBoom.wav" by MisterTood (Creative Commons 0 1.0), https://freesound.org/s/9025/
   - "metalBoom5.wav" by MisterTood (Creative Commons 0 1.0), https://freesound.org/s/9029/

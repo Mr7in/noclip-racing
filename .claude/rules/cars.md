@@ -344,3 +344,30 @@ paths:
 - Checked: every car in probe / pose pictures; the real game headless (850 and 22B: clusters in place, seat keys move the eye,
   the store keeps it). Not checked: a real GPU and Martin's screen (panel brightness against the game's exposure: the
   material's `color` 0xc8c8c8 is the knob), the locked cars inside the real game, a keyboard without a number pad.
+
+## Polt's courier car: VW Golf R32 Mk4 (14 Dec 2026)
+- Martin, 14 Dec 2026: of the cars offered as the Polt courier's reward he picked "VW Golf Mk4 GTI/R32". `golf4` is the R32.
+- Unlock: badges.js `POLT_CARS` { golf4: 3 } (courier level Polt Pro: 25 deliveries and a rating of 4.0, courier.js LEVELS),
+  `setPoltLevel` reads store `polt.lvl`; `isOpen` asks `poltOpen`. Garage group 'polt' ("Polt · Polt Pro", the lock box says how
+  many deliveries are done); career.js `delivered` calls `c.onPolt` (checkUnlocks) when the level rises; the Polt card in the
+  career page shows the car (hub.js `.pc-prize`). The paid unlock opens it like every car that is not secret.
+- Model: szymonpasterczyk734's "Volkswagen Golf MK4 1.6/1.9TDI/GTI/R32" (CC BY 4.0, in the file), fetched with the Sketchfab MCP to
+  Martin's Downloads\tallinn-racing-cars\golf4.glb -> raw/tr-golf4.glb. It is a kit: every trim's parts in one file, the spare ones
+  parked above and below the car, one rim of each kind at the origin, no tyres.
+  `node golf4-prep.mjs raw/tr-golf4.glb raw/tr-golf4-prep.glb` puts the R32 together (R32 bumpers, skirts, exhaust, badge; the
+  bonnet, the R32 front bumper and the door strips moved into place by offsets measured against their neighbours; the engines and
+  radiator dropped; four rims at the hubs with tyres made in the script, material 'tire'; a black sheet behind the grilles),
+  then `CARS=golf4 node build-cars.mjs`. The parts hang in a Collada frame (z up, y to the tail). The rim in the file is a
+  LEFT wheel (spokes face +x): turning the left ones round showed the barrel from outside.
+- Every material came 80 % grey: build-cars `matFix` (silver alloys, chrome, black cabin and trim, dark suspension), paint Deep
+  Blue Pearl; colours: blue, Reflex Silver, black, Tornado Red, white. 86 000 triangles, 1 MB. Estonian plates (PLATES from
+  carcheck plates()), LAMPS the red band, REV the clear strip at the lamp's foot, two tailpipes at +-0.44. `sit` 0.055 (0.318 m tyres).
+- Spec: 3.2 VR6, 241 hp, 320 Nm, 1477 kg, Haldex (awd, split 0.62), six gears. Drive test: 0-100 in 5.9 s (the book says 6.6),
+  225 km/h. Engine voice `golf4`: new layout `vr6` (a straight six's order, two rows of three into unequal runners).
+- Recorded fallback loops: nothing of a VR6 on Openverse / Freesound; find_sounds.py built them from three V6 recordings
+  (DeLorean PRV, Suzuki Vitara, an Alfa V6). A real R32 clip from Martin would replace them (use_recordings.py).
+- **pack.py still wipes the clip cars**: after `find_sounds.py` the Batmobile's entry in public/audio/audio.json went back to the
+  'Cuda's loops and engine-batmobile.mp3 was deleted, engine-f108.mp3 was re-encoded. Both files were restored from git and the
+  Batmobile's entry copied back by hand. Do that after every pack until pack.py keeps `clip` engines.
+- cockpit-data.json: the golf4 entry added by hand from build-data.py's output (the wheel is found by shape).
+- Checked on the check sheets (six views, lamps, plates) and the icon; not in the real garage or on a drive, not by ear.

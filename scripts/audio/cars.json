@@ -335,5 +335,17 @@
   ],
   "cyl": 8,
   "source": "Martin's own clips (13 Dec 2026): YouTube sFLmImM7pEA (BMW Sauber F1.08 on board) and wUC1E6s0UUo, cut by scripts/audio/f108-clip.py"
+ },
+ "golf4": {
+  "q": [
+   "golf r32",
+   "vw r32",
+   "vr6 engine",
+   "volkswagen vr6",
+   "golf vr6",
+   "v6 engine"
+  ],
+  "cyl": 6,
+  "source": "Openverse: freesound:623436, freesound:249720, freesound:874882"
  }
 }

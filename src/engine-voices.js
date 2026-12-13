@@ -25,6 +25,9 @@ const LAYOUT = {
 	boxer4: { order: [ 1, 3, 2, 4 ], delay: [ 0, 1.35, 0.25, 1.05 ], cylGain: [ 1.12, 0.9, 1.04, 0.94 ] },
 	i5: { order: [ 1, 2, 4, 5, 3 ] },
 	i6: { order: [ 1, 5, 3, 6, 2, 4 ] },
+	// VW's VR6: a straight six's order in one narrow 15 degree block, the front and rear rows of three each into a manifold of
+	// their own with runners of unequal length: the hollow, slightly uneven howl
+	vr6: { order: [ 1, 5, 3, 6, 2, 4 ], banks: [ 0, 1, 0, 1, 0, 1 ], delay: [ 0, 0.55, 0.1, 0.7, 0.2, 0.45 ], cylGain: [ 1.06, 0.95, 1.02, 0.93, 1.04, 0.97 ] },
 	flat6: { order: [ 1, 6, 2, 4, 3, 5 ], banks: [ 0, 0, 0, 1, 1, 1 ] },
 	v6: { order: [ 1, 2, 3, 4, 5, 6 ], banks: [ 0, 1, 0, 1, 0, 1 ] },
 	// flat-plane V8: the banks take turns, each bank an even four-cylinder (the scream)
@@ -78,6 +81,8 @@ export const VOICES = {
 	f40: { layout: 'v8flat', seed: 40, turbo: true, pipes: TWO( 1.9, 1.95 ), rasp: 0.35, lp0: 360, lpRpm: 140, lpLoad: 950, whistle: 1.2, whF: 1.0, spool: 0.3, muffle: 150,
 		bov: 1, bovType: 'flutter', flutF: 22, pops: 0.6, gain: 1.05 },
 	golf2: { layout: 'i4', seed: 16, intake: 0.35, intakeTone: 0.2, rasp: 0.1, lp0: 270, lpRpm: 105, gain: 0.85, pops: 0.08 },
+	// Golf R32: 3.2 VR6 24v, a deep hollow howl through two centre-less pipes, a burble on the overrun
+	golf4: { bias: 0.14, layout: 'vr6', seed: 32, intake: 0.4, intakeF: 430, intakeTone: 0.3, rasp: 0.16, lp0: 260, lpRpm: 115, gain: 0.95, pops: 0.2 },
 	m3e36: { bias: 0.14, layout: 'i6', seed: 50, intake: 0.45, intakeF: 560, intakeTone: 0.35, rasp: 0.2, lp0: 320, lpRpm: 130, pops: 0.22 },
 	evo190: { layout: 'i4', seed: 190, intake: 0.45, intakeF: 580, intakeTone: 0.35, rasp: 0.25, lp0: 330, lpRpm: 135, pops: 0.22 },
 	rs2: { layout: 'i5', seed: 2, turbo: true, whistle: 1.1, whF: 0.95, spool: 0.4, muffle: 200, bov: 1, bovType: 'vta', rasp: 0.15, pops: 0.22 },

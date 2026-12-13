@@ -131,6 +131,22 @@ const CARS = [
 		wheelMat: /^(material|material_28)$/,
 		paint: [ 'CarPaint' ], paintKey: true, paintColor: [ 0.86, 0.11, 0.005 ], paintPBR: [ 0.2, 0.3 ],
 		pbr: { paint: /^CarPaint$/, tyre: /^material_28$/, metal: /^(colour|material|mirror|Engine_Badge|Badge)$/ } },
+	// ---- Polt's courier car (Martin, 14 Dec 2026) ----
+	// "Volkswagen Golf MK4 1.6/1.9TDI/GTI/R32" (CC BY 4.0), a kit of every trim's parts: golf4-prep.mjs puts the R32 together
+	// and makes its tyres (material 'tire'). Untextured; the paint came lime green: Deep Blue Pearl. 'hatch' is the suspension.
+	{ id: 'golf4', src: 'raw/tr-golf4-prep.glb', wheelbase: 2.517, axle: [ 1.007, - 1.51 ], tris: 75000, err: 0.02, wheelVol: /^tire$/, wheelKeep: /^hatch$/,
+		paint: [ 'body' ], paintColor: [ 0.007, 0.018, 0.115 ], paintPBR: [ 0.45, 0.28 ], skinWheels: /^Golf4_silver$/,
+		// every material came as plain 80 % grey: silver alloys and tailpipes, real chrome, a black cabin, dark suspension
+		matFix: { Golf4_silver: m => { m.setBaseColorFactor( [ 0.62, 0.63, 0.65, 1 ] ); m.setMetallicFactor( 0.9 ); m.setRoughnessFactor( 0.32 ); },
+			chrome: m => { m.setBaseColorFactor( [ 0.78, 0.79, 0.8, 1 ] ); m.setMetallicFactor( 1 ); m.setRoughnessFactor( 0.14 ); },
+			Golf4_int: m => { m.setBaseColorFactor( [ 0.04, 0.04, 0.045, 1 ] ); m.setRoughnessFactor( 0.85 ); },
+			Golf4_ints: m => { m.setBaseColorFactor( [ 0.05, 0.05, 0.055, 1 ] ); m.setRoughnessFactor( 0.85 ); },
+			Golf4_gray: m => { m.setBaseColorFactor( [ 0.09, 0.09, 0.1, 1 ] ); m.setRoughnessFactor( 0.7 ); },
+			Golf4_eng: m => m.setBaseColorFactor( [ 0.05, 0.05, 0.055, 1 ] ),
+			// the grilles, trim and mirror feet: 13 % grey read as light grey in the noon sun
+			black: m => { m.setBaseColorFactor( [ 0.018, 0.018, 0.02, 1 ] ); m.setRoughnessFactor( 0.6 ); },
+			chrome_exhaust: m => { m.setBaseColorFactor( [ 0.3, 0.3, 0.31, 1 ] ); m.setMetallicFactor( 1 ); m.setRoughnessFactor( 0.35 ); },
+			hatch: m => { m.setBaseColorFactor( [ 0.06, 0.06, 0.065, 1 ] ); m.setRoughnessFactor( 0.8 ); } } },
 	// ---- Estonian rally cars (Martin, 13 Dec 2026) ----
 	// "Skoda Fabia RS WRC | www.vecarz.com" (CC BY 4.0; the body is the 2018 Fabia R5, the export about 10 % under scale
 	// and its axles 15 cm closer than the real 2.62 m: `wheelbase` is what brings the body to its real 4.0 x 1.82 m).
