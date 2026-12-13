@@ -54,6 +54,12 @@ paths:
   Pillars and arch legs are solid (`posts` in the site's treesNear, `kind: 'plastic'` for the hit sound, vehicle.js).
 - Elements so far: slalom, 180, 360, figure eight (airport south: two pillars, one each way), jump, stop box. Not built: foam block
   walls to drive through, a reversing garage, drift gates.
+- Airport south apron, the start (Martin, 13 Dec 2026, night: no chevrons at the start, tiny cones). Two faults, both older than the
+  course: (1) `await ... W.loadTerrain( a, b ).promise` waited for nothing (loadTerrain returns the promise itself), so the paving
+  was built on the coarse 50 m heights, up to 0.6 m above the ground the car, the cones and the paint stand on; the same line was in
+  skijump, stuntpark, tabasalu, lauluvaljak and vabaduse and is fixed in all six. (2) the map's own paved area (roads.js, 5..6 cm up)
+  lies under part of that apron at the concrete's height: airport `hY` is now smoothAt + 4 cm, and `polygon()` cuts an edge while
+  the ground at its middle is over 1.5 cm off the chord. Find such things with a top-down list of every surface under a point.
 - Checked with headless Chrome: scripted run through every gate and into the box on all three (the results open), pictures of
   each element. Not driven by hand: the kickers' feel, the pillars' bounce.
 

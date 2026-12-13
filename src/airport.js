@@ -223,7 +223,9 @@ export class Airport {
 		this.planeBVH = null;
 		this.vehicle = null;
 		this.onCone = null;
-		this.hY = ( x, z ) => world.smoothAt( x, z );
+		// the airport's paving lies 4 cm above the ground it is built on: the map's own paved areas (roads.js, 5 to 6 cm up) cover
+		// part of the south apron and showed through the concrete in patches at the same height
+		this.hY = ( x, z ) => world.smoothAt( x, z ) + 0.04;
 		const rd = this.rampDir();
 		this.rd = rd;
 		this.hook();
@@ -361,7 +363,7 @@ export class Airport {
 		// terrain under the whole airport first (heights for the paving)
 		const keys = new Set();
 		for ( let x = X0; x <= X0 + MW; x += 500 ) for ( let z = Z0; z <= Z0 + MH; z += 500 ) keys.add( W.tileKey( x + 542000, - z + 6589000 ).join( ',' ) );
-		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ).promise; } ) );
+		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ); } ) ); // (the promise itself: `.promise` of it was undefined, so nothing was waited for and the build used the coarse heights)
 		this.buildMask();
 		await idle();
 		this.buildPaving();
@@ -763,10 +765,16 @@ function polygon( B, pts, lift, yAt ) {
 	const vid = a => { const k = a[ 0 ].toFixed( 2 ) + ',' + a[ 1 ].toFixed( 2 ); let i = key.get( k ); if ( i === undefined ) { i = B.v( a[ 0 ], a[ 1 ], lift, yAt ); key.set( k, i ); } return i; };
 	const mid = ( a, b ) => [ ( a[ 0 ] + b[ 0 ] ) / 2, ( a[ 1 ] + b[ 1 ] ) / 2 ];
 	const d2 = ( a, b ) => ( a[ 0 ] - b[ 0 ] ) ** 2 + ( a[ 1 ] - b[ 1 ] ) ** 2;
+	// An edge is cut in two while it is longer than 12 m, or while the ground at its middle lies more than 1.5 cm off the straight
+	// line between its ends (down to 3 m): with 12 m triangles alone the ground showed through the apron in patches wherever it
+	// curves (the dip under the south apron's slalom). The test looks at the edge only, so both triangles that share an edge cut
+	// it at the same point and no gap opens between them.
+	const gy = typeof yAt === 'function' ? yAt : null;
+	const cut = ( a, b ) => { const l = d2( a, b ); if ( l >= 144 ) return l; if ( l <= 9 || ! gy ) return 0; const q = mid( a, b ); return Math.abs( gy( q[ 0 ], q[ 1 ] ) - ( gy( a[ 0 ], a[ 1 ] ) + gy( b[ 0 ], b[ 1 ] ) ) / 2 ) > 0.015 ? l : 0; };
 	const split = ( a, b, c, depth ) => {
 
-		const ab = d2( a, b ), bc = d2( b, c ), ca = d2( c, a ), m = Math.max( ab, bc, ca );
-		if ( m < 144 || depth > 14 ) { B.i.push( vid( a ), vid( c ), vid( b ) ); return; }
+		const ab = cut( a, b ), bc = cut( b, c ), ca = cut( c, a ), m = Math.max( ab, bc, ca );
+		if ( m === 0 || depth > 22 ) { B.i.push( vid( a ), vid( c ), vid( b ) ); return; }
 		if ( m === ab ) { const q = mid( a, b ); split( a, q, c, depth + 1 ); split( q, b, c, depth + 1 ); }
 		else if ( m === bc ) { const q = mid( b, c ); split( a, b, q, depth + 1 ); split( a, q, c, depth + 1 ); }
 		else { const q = mid( c, a ); split( a, b, q, depth + 1 ); split( q, b, c, depth + 1 ); }

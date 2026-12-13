@@ -395,7 +395,7 @@ export class SkiJump {
 		// the terrain and the street chunks (their ground classes) under the whole place first
 		const keys = new Set();
 		for ( let x = BB[ 0 ]; x <= BB[ 2 ] + 50; x += 75 ) for ( let z = BB[ 1 ]; z <= BB[ 3 ] + 50; z += 75 ) keys.add( W.tileKey( x + 542000, - z + 6589000 ).join( ',' ) );
-		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ).promise; } ) );
+		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ); } ) ); // (the promise itself: `.promise` of it was undefined, so nothing was waited for and the build used the coarse heights)
 		const need = [ [ 0, 0 ], [ 60, 0 ], [ 120, - 15 ], [ 120, 15 ], [ 180, 0 ], [ 240, 0 ] ].map( ( [ s, v ] ) => at( s, v ) );
 		for ( let t = 0; t < 240 && ! ( W.roads && need.every( ( [ x, z ] ) => W.roads.rasterAt( x, z ) ) ); t ++ ) await new Promise( r => setTimeout( r, 250 ) );
 		this.mats = {

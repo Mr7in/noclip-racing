@@ -477,7 +477,7 @@ export class StuntPark {
 		const pts = [];
 		for ( const f of this.all ) { const b = f.box; pts.push( [ b[ 0 ], b[ 1 ] ], [ b[ 2 ], b[ 3 ] ], [ ( b[ 0 ] + b[ 2 ] ) / 2, ( b[ 1 ] + b[ 3 ] ) / 2 ] ); }
 		const keys = new Set( pts.map( ( [ x, z ] ) => W.tileKey( x + 542000, - z + 6589000 ).join( ',' ) ) );
-		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ).promise; } ) );
+		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ); } ) ); // (the promise itself: `.promise` of it was undefined, so nothing was waited for and the build used the coarse heights)
 		// the street chunks near the car (the walls shape the ground there); the rest of the park, far off, stands on the terrain
 		const near = pts.filter( ( [ x, z ] ) => Math.hypot( x - this.at[ 0 ], z - this.at[ 1 ] ) < 450 );
 		for ( let t = 0; t < 60 && ! ( W.roads && near.every( ( [ x, z ] ) => W.roads.rasterAt( x, z ) ) ); t ++ ) await new Promise( r => setTimeout( r, 250 ) );

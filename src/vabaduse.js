@@ -494,7 +494,7 @@ export class Vabaduse {
 		const W = this.world;
 		const keys = new Set();
 		for ( let x = CX - 150; x <= CX + 150; x += 75 ) for ( let z = CZ - 150; z <= CZ + 150; z += 75 ) keys.add( W.tileKey( x + 542000, - z + 6589000 ).join( ',' ) );
-		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ).promise; } ) );
+		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ); } ) ); // (the promise itself: `.promise` of it was undefined, so nothing was waited for and the build used the coarse heights)
 		// the street chunks round the square first: the square's cover is laid on their surface
 		const need = [ [ 200, 300 ], [ 250, 300 ], [ 200, 380 ], [ 250, 380 ], [ 300, 330 ], [ 170, 320 ] ];
 		for ( let t = 0; t < 240 && ! ( W.roads && need.every( ( [ x, z ] ) => W.roads.rasterAt( x, z ) ) ); t ++ ) await new Promise( r => setTimeout( r, 250 ) );

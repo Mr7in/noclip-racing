@@ -283,7 +283,7 @@ export class Lauluvaljak {
 		const W = this.world;
 		const keys = new Set();
 		for ( let x = CX - 200; x <= CX + 200; x += 100 ) for ( let z = CZ - 160; z <= CZ + 160; z += 80 ) keys.add( W.tileKey( x + 542000, - z + 6589000 ).join( ',' ) );
-		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ).promise; } ) );
+		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ); } ) ); // (the promise itself: `.promise` of it was undefined, so nothing was waited for and the build used the coarse heights)
 		// the street build shapes the terrain round the paths and squares: wait for it so the asphalt sits on the real surface
 		// the paths' surfaces: every street chunk the lap and the stage touch must be built first (edges() reads them)
 		const need = [ [ 3720, - 920 ], [ 3710, - 985 ], [ 3975, - 985 ], [ 3975, - 790 ], [ 3760, - 840 ], [ 3880, - 780 ] ];

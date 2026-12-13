@@ -251,7 +251,7 @@ export class Tabasalu {
 		// the terrain under the whole site first
 		const keys = new Set();
 		for ( let x = this.cx - 170; x <= this.cx + 130; x += 150 ) for ( let z = this.cz - 150; z <= this.cz + 140; z += 150 ) keys.add( W.tileKey( x + 542000, - z + 6589000 ).join( ',' ) );
-		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ).promise; } ) );
+		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ); } ) ); // (the promise itself: `.promise` of it was undefined, so nothing was waited for and the build used the coarse heights)
 		// the road build shapes the terrain round the track: wait until it is there so the kerbs sit on the real surface
 		const p0 = this.L.T.P[ 0 ];
 		for ( let t = 0; t < 120 && ! ( W.roads && W.roads.rasterAt( p0[ 0 ], p0[ 1 ] ) ); t ++ ) await new Promise( r => setTimeout( r, 250 ) );
