@@ -294,6 +294,20 @@ export const CLUSTERS = {
 		over( x ) { lamps( x, 452, 95, 4, 4, 24, [ '#8c2a22', '#1d1f22', '#2f6b3a', '#1d1f22', '#b08a1e', '#1d1f22', '#2a4c9a', '#1d1f22', '#1d1f22', '#8c2a22' ] ); lcd( x, 452, 40, 120, 36, '12:40', '#20241d', '#c7d6a2' ); lcd( x, 452, 240, 120, 44, '8.4', '#20241d', '#c7d6a2' ); lcd( x, 185, 225, 110, 26, '171475', '#141516', '#e2e2da' ); },
 	},
 
+	// Golf R32 Mk4: the Mk4's blue-lit pair, rev counter left to 8 with the water thermometer in its foot, speedometer right to
+	// 300 with the fuel gauge, red needles, the red display between them
+	golf4: {
+		W: 1024, H: 330,
+		bg: '#08090c', rad: 10,
+		dials: [
+			tacho( { cx: 240, cy: 172, r: 150, max: 8, a0: - 140, a1: 140, ink: '#7fb2ff', needle: '#f0281c', nw: 0.04, fs: 0.17, zones: [ [ 6.5, 8, '#f0281c', 0.09 ] ], text: [ [ '1/min × 1000', 0, - 0.32, 0.075, 500 ] ] } ),
+			inset( 240, 172, 150, { min: 0, max: 1, major: 0.5, minor: 2, num: false, val: () => 0.5, ink: '#7fb2ff', needle: '#f0281c' } ),
+			speedo( { cx: 785, cy: 172, r: 150, max: 300, numFrom: 20, numStep: 40, a0: - 140, a1: 140, ink: '#7fb2ff', needle: '#f0281c', nw: 0.04, fs: 0.13, text: [ [ 'km/h', 0, - 0.32, 0.08, 500 ] ] } ),
+			inset( 785, 172, 150, { min: 0, max: 1, major: 0.5, minor: 2, num: false, val: s => s.fuel, ink: '#7fb2ff', needle: '#f0281c' } ),
+		],
+		over( x ) { lamps( x, 462, 60, 4, 2, 22, [ '#8c2a22', '#1d1f22', '#2f6b3a', '#1d1f22', '#b08a1e', '#1d1f22', '#2a4c9a', '#8c2a22' ] ); lcd( x, 437, 150, 150, 70, 'R32', '#1a0605', '#ff4a36' ); lcd( x, 452, 240, 120, 36, '12:40', '#1a0605', '#ff4a36' ); },
+	},
+
 	// BMW M3 E36: four dials in silver rings: fuel, speedometer to 280, rev counter to 8 with the oil thermometer, water
 	m3e36: {
 		W: 1024, H: 340,

@@ -370,4 +370,6 @@ paths:
   'Cuda's loops and engine-batmobile.mp3 was deleted, engine-f108.mp3 was re-encoded. Both files were restored from git and the
   Batmobile's entry copied back by hand. Do that after every pack until pack.py keeps `clip` engines.
 - cockpit-data.json: the golf4 entry added by hand from build-data.py's output (the wheel is found by shape).
+- Cluster (clusters.js `golf4`): the Mk4's blue-lit pair, rev counter left to 8 with the water gauge, speedometer right to 300
+  with the fuel gauge, red needles and display; cockpit-dash.json from dash-rects.json r [ 287, 205, 513, 303 ], off 0.015.
 - Checked on the check sheets (six views, lamps, plates) and the icon; not in the real garage or on a drive, not by ear.
