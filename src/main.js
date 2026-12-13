@@ -57,7 +57,7 @@ import { CarEnv, REFL } from './carenv.js';
 import { treeFade } from './foliage.js';
 import { FX } from './streetfx.js';
 import { Career, STARTERS } from './career.js';
-import { kindCSS, kindCol } from './kinds.js';
+import { kindCSS, kindCol, kindIcon } from './kinds.js';
 import { BeaconLabels } from './beacons.js';
 import { BodyMotion, SUSP } from './bodymotion.js';
 import { loadDriver, Driver, Gauges } from './cockpit.js';
@@ -1836,6 +1836,21 @@ function evItems( cat ) {
 
 }
 
+// Polt on Sõida (Martin, 14 Dec 2026: "Polt should be on the Sõida page too"): the firm's page with the food places on the map;
+// starting puts the car by the nearest food place with its order as the goal (career.pickup), the shift begins when you stop there
+function openPolt() {
+
+	const I = career.poltInfo(), p = vehicle.pos, eur = v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €';
+	const near = [ ...career.food ].sort( ( a, b ) => Math.hypot( a.x - p.x, a.z - p.z ) - Math.hypot( b.x - p.x, b.z - p.z ) )[ 0 ];
+	if ( ! near ) return;
+	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt · ' + I.slogan, board: 'polt.shift',
+		text: t( 'Polt on linna toidukuller. Peatu söögikoha ees, võta tellimus peale ja vii see kliendi ukse ette enne, kui toit jahtub. Hüpped, kokkupõrked ja järsud pidurdused rikuvad toitu ja võtavad tärne. Iga tellimus toob tasu: põhitasu, kilomeetrid ja jootraha tärnide järgi. Pärast igat tellimust pakub Polt kohe järgmise ja järjest tehtud head tellimused kasvatavad vahetuse boonust. Tellimused tõstavad kulleri taset ja iga päev on uus väljakutse.' ) + ' ' + t( 'Tänane väljakutse' ) + ': ' + I.day.text + '.',
+		stats: [ [ I.level, t( 'Kulleri tase' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ],
+		marks: career.food.map( f => mk( f.x, f.z, f === near ? '#ff7a1a' : '#c96a2a', f === near ? t( 'START' ) : '', f === near ? 9 : 5, f === near ) ),
+		go: () => { game.stop(); startGame(); game.goTo( near.x, near.z ); career.startShiftAt( near ); } } );
+
+}
+
 // The disciplines: picture tiles across the top of Sõida (free roam first, it starts at once), each with how far you are in it.
 const DISC_ICON = { free: SVG( '<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="4.5"/><path d="M24 28.5V41M19.8 22.5 8.5 19M28.2 22.5 39.5 19"/>' ), gym: SVG( '<path d="M19 9h10l8 27H11zM15.5 21h17M13 30h22M6 40h36"/>' ) };
 // the colour of each discipline (src/kinds.js); jumps have no pillar and keep the plain look
@@ -1870,6 +1885,9 @@ function buildEvTabs() {
 		b.onclick = () => { evCat = id; store.set( 'evcat', id ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
 
 	}
+
+	// Polt, the courier firm (career.js): not a list of events, its tile opens the firm's page and "start" drops you by a food place
+	{ const I = career.poltInfo(), b = tile( kindIcon( 'courier' ), 'Polt', I.rated ? `${I.level} · ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Hakka kulleriks' ), I.n ? String( I.n ) : '' ); b.dataset.k = 'courier'; b.onclick = openPolt; }
 
 }
 

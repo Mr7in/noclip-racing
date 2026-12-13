@@ -746,6 +746,9 @@ export class Career {
 
 	}
 
+	// from the menu (main.js openPolt): the car has been put by this food place; its order is the goal until it is on board
+	startShiftAt( f ) { this.cancelCourier(); this.hidePrompt(); this.pickup = f; this.odo = 61; this.foodDone = null; this.goalT = 0; this.loadAddr(); this.c.track( 'courier', 'menu', f.chain ); }
+
 	endShift() {
 
 		const S = this.shift, c = this.c;
