@@ -295,5 +295,29 @@
   "cyl": 8,
   "source": "no free recording of the film car: uses the cuda engine (American cross-plane V8)",
   "like": "cuda"
+ },
+ "fabia": {
+  "q": [
+   "skoda fabia rally2",
+   "fabia rs rally2",
+   "skoda fabia r5",
+   "rally2 car",
+   "rally car engine"
+  ],
+  "cyl": 4,
+  "source": "no own recording yet (Openverse answered 429 on 13 Dec 2026): uses the fiesta rally recordings (1.6 turbo four)",
+  "like": "fiesta"
+ },
+ "i20": {
+  "q": [
+   "hyundai i20 rally1",
+   "hyundai i20 wrc",
+   "i20 n rally1",
+   "wrc car",
+   "rally car engine"
+  ],
+  "cyl": 4,
+  "source": "no own recording yet (Openverse answered 429 on 13 Dec 2026): uses the gryaris Rally1 recordings (1.6 turbo four)",
+  "like": "gryaris"
  }
 }

@@ -20,6 +20,8 @@
   - "Nissan R34 Brians Fast Furious | www.vecarz.com" by heynic (after ddiaz-design and DRIVER-FIRE), https://sketchfab.com/3d-models/nissan-r34-brians-fast-furious-wwwvecarzcom-412aa249c2f548eebf64bdb35f3553af
   - "Toyota GR Yaris Rally WRC | www.vecarz.com" by heynic (after BOOST7), https://sketchfab.com/3d-models/toyota-gr-yaris-rally-wrc-wwwvecarzcom-1c2ce5ff548f4ab49d72183d1e0f2afe
   - "LB-Works Ferrari F40 | www.vecarz.com" by heynic (after bohmerang), https://sketchfab.com/3d-models/lb-works-ferrari-f40-wwwvecarzcom-011cad3526e945799d6e98dde6390182
+  - "Skoda Fabia RS WRC | www.vecarz.com" by heynic (CC BY 4.0; after BOOST7; livery repainted), https://sketchfab.com/3d-models/skoda-fabia-rs-wrc-wwwvecarzcom-faf858b3ae324e398c15db62bfe015d5
+  - "Hyundai i20 Wrc | www.vecarz.com" by heynic (CC BY 4.0; after BOOST7; livery repainted), https://sketchfab.com/3d-models/hyundai-i20-wrc-wwwvecarzcom-264b618c43594d72967e53d9c61a3452
   - Cars opened with XP levels (simplified, wheels separated, some recoloured):
     - "1992 Volkswagen Golf GTI Mk2" by ddiaz-design, https://sketchfab.com/3d-models/1fb8f26b105445fbaa98ca2577f7067e
     - "1993 BMW M3 Coupe (E36)" by ddiaz-design, https://sketchfab.com/3d-models/76401039fa80419ab036bea09acb898d

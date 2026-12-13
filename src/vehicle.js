@@ -96,6 +96,15 @@ export const CAR_SPECS = [
 	// Ott Tänak won his first world championship rallies in one (Sardinia and Germany 2017).
 	{ id: 'fiesta', name: 'Ford Fiesta WRC (Tänak)', drive: 'awd', split: 0.42, mass: 1190, axle: [ 1.05, - 1.44 ], track: 0.8, r: 0.318, turbo: true, redline: 8000, limit: 8500, final: 4.6, gears: [ 2.8, 2.05, 1.6, 1.32, 1.12, 0.96 ],
 		curve: [ [ 800, 200 ], [ 2000, 350 ], [ 3000, 440 ], [ 4500, 450 ], [ 5500, 440 ], [ 6500, 410 ], [ 7500, 360 ], [ 8500, 300 ] ], hp: 380, grip: 1.08, lsd: 0.55, cda: 0.47, arb: [ 15000, 18500 ], arc: { aGrip: 17.2, aDrift: 11.5, b0: 20, b1: 14, power: 1.25, powerDrift: 0 } },
+	// ---- Estonian rally cars (Martin, 13 Dec 2026) ----
+	// Škoda Fabia RS Rally2, the car Robert Virves and Jakko Viilo won the 2026 WRC2 title in (Toksport WRT): 1.6 turbo behind
+	// a 32 mm restrictor, 214 kW / 289 hp and 430 Nm, five-speed sequential, 1230 kg
+	{ id: 'fabia', name: 'Škoda Fabia RS Rally2 (Virves)', drive: 'awd', split: 0.45, mass: 1230, axle: [ 1.06, - 1.41 ], track: 0.77, r: 0.325, turbo: true, redline: 7000, limit: 7500, final: 4.6, gears: [ 2.9, 2.1, 1.62, 1.3, 1.06 ],
+		curve: [ [ 800, 160 ], [ 2000, 330 ], [ 3000, 420 ], [ 4000, 430 ], [ 5000, 412 ], [ 6000, 345 ], [ 7000, 280 ], [ 7500, 240 ] ], hp: 289, grip: 1.07, lsd: 0.55, cda: 0.45, arb: [ 15000, 18000 ], arc: { aGrip: 17.2, aDrift: 11.5, b0: 20, b1: 14, power: 1.35, powerDrift: 0 } },
+	// Hyundai i20 N Rally1 as Ott Tänak and Martin Järveoja drove it in 2025 (no hybrid any more): 1.6 turbo, about 380 hp
+	// and 450 Nm, five-speed sequential, 1180 kg
+	{ id: 'i20', name: 'Hyundai i20 N Rally1 (Tänak)', drive: 'awd', split: 0.42, mass: 1180, axle: [ 1.12, - 1.415 ], track: 0.8, r: 0.34, turbo: true, redline: 8000, limit: 8500, final: 4.6, gears: [ 2.8, 2.0, 1.55, 1.25, 1.03 ],
+		curve: [ [ 800, 200 ], [ 2000, 350 ], [ 3000, 440 ], [ 4500, 455 ], [ 5500, 450 ], [ 6500, 417 ], [ 7500, 360 ], [ 8500, 290 ] ], hp: 380, grip: 1.08, lsd: 0.5, cda: 0.46, arb: [ 15000, 18500 ], arc: { aGrip: 17, aDrift: 11.5, b0: 20, b1: 14, power: 1.25, powerDrift: 0 } },
 ];
 // The driver aids, each one separate (the handling itself is drive.js):
 //   abs    - the brakes never lock

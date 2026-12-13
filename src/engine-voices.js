@@ -106,7 +106,12 @@ export const VOICES = {
 		lp0: 260, lpRpm: 135, lpLoad: 760, intake: 0.55, intakeF: 420, intakeQ: 1.1, rasp: 0.16, raspF: 900, overrun: 0.6, pops: 0.45, bangF: 90, crack: 0.75,
 		idleVol: 0.5, gain: 1.14, mech: 0.03, tick: 0.03, tickF: 2700 },
 	fiesta: { layout: 'i4', seed: 2017, turbo: true, als: 0.8, pops: 0.65, rasp: 0.45, lp0: 420, lpRpm: 160, lpLoad: 1100, pulseMax: 0.003, whistle: 1.0, whF: 1.2, spool: 0.15,
-		bovType: 'flutter', flutF: 30, bov: 0.9, gain: 1.15, base: 0.42, idleVol: 0.38 }
+		bovType: 'flutter', flutF: 30, bov: 0.9, gain: 1.15, base: 0.42, idleVol: 0.38 },
+	// Rally2: the same 1.6 four behind a smaller restrictor, a little lower and less anti-lag than the Rally1 cars
+	fabia: { layout: 'i4', seed: 2026, turbo: true, als: 0.7, pops: 0.6, rasp: 0.42, lp0: 400, lpRpm: 155, lpLoad: 1050, pulseMax: 0.0032, whistle: 0.95, whF: 1.15, spool: 0.18,
+		bovType: 'flutter', flutF: 28, bov: 0.9, gain: 1.12, base: 0.42, idleVol: 0.38 },
+	i20: { layout: 'i4', seed: 8, turbo: true, als: 0.85, pops: 0.7, rasp: 0.47, lp0: 425, lpRpm: 160, lpLoad: 1100, pulseMax: 0.003, whistle: 1.0, whF: 1.2, spool: 0.15,
+		bovType: 'flutter', flutF: 31, bov: 0.9, gain: 1.15, base: 0.42, idleVol: 0.38 }
 };
 
 // the full settings for a car (a car without its own voice: a plain four, turbo if the car has one)

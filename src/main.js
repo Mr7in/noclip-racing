@@ -997,7 +997,8 @@ function garagePick( id ) {
 }
 const DRIVE = { awd: '4WD', fwd: 'FWD', rwd: 'RWD' };
 const TAGS = { rally: '4WD · Turbo · Boxer 2.2', touring: 'Esivedu · Turbo · 5 silindrit', coupe: 'Tagavedu · S14 2.3', sierra: 'Tagavedu · Turbo · Cosworth YB 2.0', porsche: 'Tagavedu · Turbo · Bokser-6 3.0', evo: '4WD · Turbo · 4G63 2.0', zx: 'Tagavedu · Biturbo · V6 3.0',
-	celica: '4WD · Turbo · 3S-GTE 2.0', r34: '4WD · Biturbo · RB26DETT 2.6', gryaris: '4WD · Turbo + hübriid · 1.6', f40: 'Tagavedu · Biturbo · V8 2.9' };
+	celica: '4WD · Turbo · 3S-GTE 2.0', r34: '4WD · Biturbo · RB26DETT 2.6', gryaris: '4WD · Turbo + hübriid · 1.6', f40: 'Tagavedu · Biturbo · V8 2.9',
+	fabia: '4WD · Turbo · Rally2 1.6', i20: '4WD · Turbo · Rally1 1.6' };
 const DESCS = {
 	rally: 'Ralli MM-i tiitlite auks tehtud piiratud seeria 1998. aastast. Lai WRC-kere, kuldsed veljed ja 2,2-liitrine turbo-boxer. Nelikvedu haarab igal pinnal, kõige kodusem kitsastel vanalinna tänavatel.',
 	touring: 'Tolle aja kõige kiirem Volvo universaal (1995), mille arendusse panustas ka Porsche. 2,3-liitrine viiesilindriline turbo. Esivedu ja suur pöördemoment teevad temast sirgete kuninga, aga kurvi tuleb sõita ettevaatlikult.',
@@ -1010,6 +1011,8 @@ const DESCS = {
 	r34: 'Briani hõbe-sinine Skyline filmist 2 Fast 2 Furious. Legendaarne RB26DETT kaksikturbo ja ATTESA nelikvedu, mis saadab jõu tavaliselt taha ja aitab alles libisedes ette. Raske, aga pidamatult kiire. Avaneb 50 Tallinna märgiga.',
 	gryaris: 'Toyota 2023. aasta Rally1 tehaseauto: 1,6-liitrine turbo pluss hübriidvõimendus, kokku üle 500 hj, nelikvedu ja järjestikkast. Mängu kõige teravam ja haardvam auto. Avaneb 75 Tallinna märgiga.',
 	f40: 'Liberty Walki laiakereline Ferrari F40: 2,9-liitrine kaksikturbo V8, umbes 1250 kg ja tagavedu. Turbo tuleb sisse nagu lüliti, nii et gaasipedaaliga tuleb olla õrn. Mängu tipp, avaneb kõigi 100 Tallinna märgiga.',
+	fabia: 'Robert Virvese ja Jakko Viilo 2026. aasta WRC2 maailmameistriauto Toksporti värvides. 1,6-liitrine turbo, 289 hj, nelikvedu ja viiekäiguline järjestikkast. Kerge, täpne ja andestav. Avaneb tasemel 19.',
+	i20: 'Ott Tänaku ja Martin Järveoja 2025. aasta Hyundai tehaseauto numbriga 8, katusel Eesti lipp. 1,6-liitrine turbo, umbes 380 hj, nelikvedu ja järjestikkast. Rally1 tippklass: haarab nagu liim. Avaneb tasemel 29.',
 };
 const hex6 = n => '#' + n.toString( 16 ).padStart( 6, '0' );
 function refreshUI() {

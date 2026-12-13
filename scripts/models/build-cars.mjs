@@ -131,6 +131,21 @@ const CARS = [
 		wheelMat: /^(material|material_28)$/,
 		paint: [ 'CarPaint' ], paintKey: true, paintColor: [ 0.86, 0.11, 0.005 ], paintPBR: [ 0.2, 0.3 ],
 		pbr: { paint: /^CarPaint$/, tyre: /^material_28$/, metal: /^(colour|material|mirror|Engine_Badge|Badge)$/ } },
+	// ---- Estonian rally cars (Martin, 13 Dec 2026) ----
+	// "Skoda Fabia RS WRC | www.vecarz.com" (CC BY 4.0; the body is the 2018 Fabia R5, the export about 10 % under scale
+	// and its axles 15 cm closer than the real 2.62 m: `wheelbase` is what brings the body to its real 4.0 x 1.82 m).
+	// raw/tr-fabia_rs-livery.glb is the download with its paint atlas repainted (scripts/models/livery/paint-fabia.py).
+	{ id: 'fabia', src: 'raw/tr-fabia_rs-livery.glb', wheelbase: 2.47, axle: [ 1.06, - 1.41 ], tris: 75000, err: 0.02, paint: [],
+		rot: [ - 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, - 1, 0, 0, 0, 0, 1 ], // the file has its nose at -z
+		wheelMat: /^(disc|imp_wheel|tread|vehicle_generic_black_plastic)$/,
+		// the rims came white: his car runs black wheels
+		matFix: { imp_wheel: m => m.setBaseColorFactor( [ 0.08, 0.08, 0.085, 1 ] ) },
+		pbr: { paint: /^Fabia_r5_2018_external$/, tyre: /^tread$/, metal: /^disc$/ } },
+	// "Hyundai i20 Wrc | www.vecarz.com" (CC BY 4.0; the i20 N Rally1). raw/tr-i20_wrc-livery.glb: paint atlas repainted
+	// (scripts/models/livery/paint-i20.py). The four wheels are one mesh each (Object_57/59/61/63).
+	{ id: 'i20', src: 'raw/tr-i20_wrc-livery.glb', wheelbase: 2.535, axle: [ 1.12, - 1.415 ], tris: 75000, err: 0.02, paint: [],
+		wheel: n => /\/ Object_(57|59|61|63)\b/.test( n ),
+		pbr: { paint: /external_car_paint/, tyre: /^$/, metal: /^CAR_METAL/ } },
 	// ---- the secret car (Martin, 11 Dec 2026) ----
 	// "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY): a print model (STL in a GLB), one black material, real metres,
 	// length along x with the nose at -x. raw/tr-batmobile89k-prep.glb is that file split by scripts/models/batmobile-prep.py:

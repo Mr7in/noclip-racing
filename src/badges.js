@@ -15,10 +15,12 @@ export const XP_UNLOCKS = [
 	{ id: 'evo190', lv: 11 },
 	{ id: 'rs2', lv: 14 },
 	{ id: 'm5e39', lv: 17 },
+	{ id: 'fabia', lv: 19 },
 	{ id: 'supra', lv: 20 },
 	{ id: 'delta', lv: 23 },
 	{ id: 'quattro', lv: 25 },
 	{ id: 'pikes', lv: 27 },
+	{ id: 'i20', lv: 29 },
 	{ id: 'fiesta', lv: 30 },
 ];
 // A new player (Dec 2026, from the gamification audit: 21 open cars at the start made a new car worth nothing) starts with

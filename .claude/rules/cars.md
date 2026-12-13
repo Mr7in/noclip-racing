@@ -190,3 +190,30 @@ paths:
 - Sound: audio.setCabin (a low-pass at 2.4 kHz and 0.82 on the car bus, the ambience at 1.4 kHz) and audio.clunk at each gear change.
 - Pictures without the game: `npx vite --port 5199`, `python3 scripts/cockpit/pose.py id,id /tmp/p_ '{"views":[{"a":0},{"a":1.2},{"a":0,"shift":1},{"side":1}]}'`
   (eye view straight / turned / shifting, side cut-away). Gotcha: THREE.Raycaster keeps the vectors it is given; pass clones.
+
+## Estonian rally cars: Virves' Fabia, Tänak's i20 (13 Dec 2026)
+- Martin, 13 Dec 2026: add the vecarz "Skoda Fabia RS WRC" in Robert Virves' 2026 livery and the vecarz "Hyundai i20 Wrc" in Ott
+  Tänak's livery (he sent a photo of the 2025 car, #8, Estonian flag on the roof). Both files say CC BY 4.0. The third car he
+  asked for, vecarz "Peugeot 206 WRC", is not downloadable on Sketchfab and its page says no commercial use: not added.
+- `fabia` (XP level 19) and `i20` (XP level 29), both `fixed` (no repaint, no plate), LAZY_CARS. Levels are Claude's pick.
+- Raw files: Martin's Downloads\tallinn-racing-cars (fabia-rs.glb, i20-wrc.glb) -> scripts/models/raw/tr-fabia_rs.glb, tr-i20_wrc.glb.
+- **Liveries are painted from where a texel is on the car**, not drawn in the atlas by hand: scripts/models/livery/uvmap.py bakes
+  a position and normal map of the paint material in texture space, paint-fabia.py / paint-i20.py colour it with plain
+  geometry (bars, sweeps, the flag, the numbers as projected text; liverykit.py) at 2048 and write raw/tr-*-livery.glb, which
+  build-cars.mjs reads. `python3 -I livery/paint-i20.py raw/tr-i20_wrc.glb raw/tr-i20_wrc-livery.glb`, then `CARS=i20 node build-cars.mjs`.
+  A new livery for either car is a new paint function.
+- Sponsor marks: none, by the rule of 7 Dec (only the start number). Fabia: 21, his number on the 2026 Safari. The i20's tyre
+  maker lettering is inpainted off the wheel atlas; the maker's own name on the i20's wing stays.
+- Fabia: the file's nose is at -z (`rot` in CARS turns it; without it the car drove backwards and the lamp sheet showed the
+  grille). Its body is the 2018 Fabia R5, about 10 % under scale with the axles 15 cm too close: `wheelbase: 2.47` gives the
+  real 4.0 x 1.82 m. Rims white in the file, black on his car (`matFix`). Old-livery texels are found by colour per triangle;
+  a few specks of the old black lettering are left by the headlamps and under the rear plate.
+- i20: came in the 2023 Croatia tribute livery of car 11. Everything in the lower 57 % of the paint atlas is body shell and is
+  repainted; the black shapes on the bonnet are the carbon vents (another material), not paint faults.
+- Lamps / exhaust read off the lamp sheets: fabia brake [ 0.62, 0.76 ], reversing the clear lens inboard, one pipe in the
+  middle at 0.25; i20 the red blades at 0.84, one pipe in the middle at 0.27.
+- cockpit-data.json: only the two new entries were added by hand from build-data.py's output (i20 needs `pick` in HAND: the
+  engine's pulleys outscore the wheel). Running build-data.py over all cars today changes every car's `slab`: do not commit that.
+- Sounds: engine voices `fabia` / `i20` are their own; the recorded fallback loops borrow fiesta / gryaris (`like`): Openverse
+  answered 429 and Freesound 401 from the container on the day. Still to do: `npm run sounds` for both.
+- Not checked: the real garage and a drive in the game (the map is not in the container), a real pad, a phone.
