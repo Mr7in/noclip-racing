@@ -595,3 +595,5 @@ body:not(.nrw) #v-settings #st-ctrl.on { grid-template-columns:minmax(0,52rem); 
 #pv-dev .dv-row .ui-chip.on { background:var(--ui-focus); color:var(--ui-on-focus); border-color:var(--ui-focus); }
 #dv-note { width:100%; box-sizing:border-box; padding:.6rem; font:1.15rem/1.35 var(--ui-body); color:var(--ui-ink); background:#12151b; border:1px solid var(--ui-line); border-radius:0; resize:vertical; }
 #dv-where { color:var(--ui-muted); font:1rem var(--ui-mono); }
+#pv-dev .dv-check i { display:inline-block; width:1.1em; margin-right:.4em; font-style:normal; opacity:0; }
+#pv-dev .dv-check.on i { opacity:1; }

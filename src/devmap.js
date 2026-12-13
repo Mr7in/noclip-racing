@@ -174,7 +174,10 @@ function fit() {
 // ---------- the list ----------
 let marks = [], sel = null, adding = null;
 const fState = new Set( [ 'uus', 'parandamisel', 'parandatud' ] ), fKind = new Set( Object.keys( KINDS ) );
-const shown = () => marks.filter( m => fState.has( m.state ) && fKind.has( m.kind ) );
+// a mark may carry several tags (comma list); it shows when any of them is on
+const tagsOf = m => String( m.kind || 'muu' ).split( ',' );
+const tagText = m => tagsOf( m ).map( k => KINDS[ k ] || k ).join( ', ' );
+const shown = () => marks.filter( m => fState.has( m.state ) && tagsOf( m ).some( k => fKind.has( k ) ) );
 const when = ms => new Date( ms ).toLocaleString( 'et-EE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' } );
 
 function chips() {
@@ -193,7 +196,7 @@ function render() {
 	const list = shown();
 	$( 'count' ).textContent = `${marks.filter( m => m.state === 'uus' ).length} uut · ${marks.length} kokku · näha ${list.length}`;
 	$( 'list' ).innerHTML = list.map( m => `<div class="row${m.id === sel ? ' sel' : ''}" data-id="${m.id}"><span class="dot" style="background:${COL[ m.state ]}"></span>
-		<div><b>${esc( KINDS[ m.kind ] || m.kind )}</b> <small>· ${SEV[ m.sev ] || ''}</small><p>${esc( m.note ) || '<i>kommentaarita</i>'}</p></div>
+		<div><b>${esc( tagText( m ) )}</b> <small>· ${SEV[ m.sev ] || ''}${m.wide ? ' · kogu kaart' : ''}</small><p>${esc( m.note ) || '<i>kommentaarita</i>'}</p></div>
 		<small>${when( m.at )}<br>${STATES[ m.state ]}</small></div>` ).join( '' ) || '<div class="row"><span></span><div class="sub">Siin pole midagi. Mängus vajuta B või pausimenüüs "Märgi kaardiviga".</div></div>';
 	for ( const r of $( 'list' ).querySelectorAll( '.row[data-id]' ) ) r.onclick = () => choose( r.dataset.id, true );
 	dirty = true;
@@ -213,7 +216,8 @@ async function choose( id, center ) {
 	D.style.display = 'block';
 	const go = `/?goto=${m.x},${m.z}${m.yaw != null ? ',' + m.yaw : ''}`;
 	D.innerHTML = `${m.pic ? '<img id="d-pic" alt="">' : ''}
-		<h2>${esc( KINDS[ m.kind ] || m.kind )} · ${SEV[ m.sev ] || ''}</h2>
+		<h2>${esc( tagText( m ) )} · ${SEV[ m.sev ] || ''}</h2>
+		<div class="meta">${m.wide ? 'Paranda sama viga kogu kaardil' : 'Paranda ainult see koht'}</div>
 		<div class="meta">${when( m.at )} · ${esc( m.user )} · x ${Math.round( m.x )} z ${Math.round( m.z )}${m.y != null ? ' y ' + m.y.toFixed( 1 ) : ''} · ${esc( m.id )}</div>
 		<div class="note">${esc( m.note ) || '<i>kommentaarita</i>'}</div>
 		<div class="btns">${Object.entries( STATES ).map( ( [ k, v ] ) => `<button class="btn${m.state === k ? ' cur' : ''}" data-st="${k}">${v}</button>` ).join( '' )}</div>
@@ -241,19 +245,20 @@ async function setState( m, state, note ) {
 }
 
 // ---------- a mark placed on the map (no screenshot) ----------
-let fk = 'muu', fs = 2;
+let fk = new Set(), fs = 2, fw = false;
 function formChips() {
 
-	$( 'f-kind' ).innerHTML = Object.entries( KINDS ).map( ( [ k, v ] ) => `<button class="chip${k === fk ? ' on' : ''}" data-k="${k}">${v}</button>` ).join( '' );
+	$( 'f-kind' ).innerHTML = Object.entries( KINDS ).map( ( [ k, v ] ) => `<button class="chip${fk.has( k ) ? ' on' : ''}" data-k="${k}">${v}</button>` ).join( '' ) + `<button class="chip${fw ? ' on' : ''}" id="f-wide">${fw ? '✓ ' : ''}Kogu kaardilt</button>`;
 	$( 'f-sev' ).innerHTML = Object.entries( SEV ).map( ( [ k, v ] ) => `<button class="chip${+ k === fs ? ' on' : ''}" data-s="${k}">${v}</button>` ).join( '' );
-	for ( const b of $( 'f-kind' ).children ) b.onclick = () => { fk = b.dataset.k; formChips(); };
+	for ( const b of $( 'f-kind' ).children ) if ( b.dataset.k ) b.onclick = () => { fk.has( b.dataset.k ) ? fk.delete( b.dataset.k ) : fk.add( b.dataset.k ); formChips(); };
+	$( 'f-wide' ).onclick = () => { fw = ! fw; formChips(); };
 	for ( const b of $( 'f-sev' ).children ) b.onclick = () => { fs = + b.dataset.s; formChips(); };
 
 }
 
 $( 'add' ).onclick = () => {
 
-	adding = { x: null, z: null }; fk = 'muu'; fs = 2; formChips();
+	adding = { x: null, z: null }; fk = new Set(); fs = 2; fw = false; formChips();
 	$( 'f-note' ).value = ''; $( 'f-where' ).textContent = 'Klõpsa kaardil kohta';
 	$( 'form' ).style.display = 'block'; cv.classList.add( 'add' );
 
@@ -265,7 +270,7 @@ $( 'f-save' ).onclick = async () => {
 	if ( ! adding || adding.x == null ) { $( 'f-where' ).textContent = 'Klõpsa enne kaardil kohta'; return; }
 	try {
 
-		const j = await api( 'dev/mark', { body: { x: adding.x, z: adding.z, kind: fk, sev: fs, note: $( 'f-note' ).value.trim(), src: 'kaart' } } );
+		const j = await api( 'dev/mark', { body: { x: adding.x, z: adding.z, kinds: fk.size ? [ ...fk ] : [ 'muu' ], wide: fw ? 1 : 0, sev: fs, note: $( 'f-note' ).value.trim(), src: 'kaart' } } );
 		closeForm();
 		await load();
 		choose( j.id, false );

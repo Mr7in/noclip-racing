@@ -5836,7 +5836,7 @@ window.__game = { carEnv, FX, career, carOpen, secrets, smoke, shopSigns, ads, s
 // ---------- map faults (Martin, 11 Dec 2026): B or the pause menu's "Märgi kaardiviga" freezes the drive, takes a screenshot
 // and the place (car, camera), and the form sends kind, severity and a note to D1 (POST /api/dev/mark, worker devmarks).
 // Only accounts on the worker's ROBOT_USERS list see the key or the button. The list of faults is the page /map/dev/.
-var devOn, devFor, devShot, devKind, devSev, devBusy; // var, no values: refreshAccount() may run devCheck() before this line
+var devOn, devFor, devShot, devKinds, devSev, devBusy, devWide; // var, no values: refreshAccount() may run devCheck() before this line
 function devCheck() {
 
 	const u = account.user || null;
@@ -5868,7 +5868,7 @@ function devOpen() {
 	if ( ! devOn || ! started || inMenu || spawning || mapOpen || photo || ( hub && hub.open ) ) return;
 	devCapture();
 	if ( ! paused ) setPaused( true );
-	devKind = 'muu'; devSev = 2; devPick( 'dv-kind', 'k', devKind ); devPick( 'dv-sev', 's', devSev );
+	devKinds = new Set(); devSev = 2; devWide = false; devTags(); devPick( 'dv-sev', 's', devSev ); $( 'dv-wide' ).classList.remove( 'on' );
 	$( 'dv-note' ).value = '';
 	$( 'dv-pic' ).src = devShot.pic;
 	const en = worldToEN( devShot.x, devShot.z );
@@ -5883,7 +5883,7 @@ async function devSave() {
 	devBusy = true; $( 'dv-save' ).disabled = true;
 	try {
 
-		await account.devMark( { ...devShot, kind: devKind, sev: devSev, note: $( 'dv-note' ).value.trim() } );
+		await account.devMark( { ...devShot, kinds: devKinds.size ? [ ...devKinds ] : [ 'muu' ], wide: devWide ? 1 : 0, sev: devSev, note: $( 'dv-note' ).value.trim() } );
 		devShot = null;
 		setPaused( false );
 		toast( t( 'Kaardiviga märgitud' ) );
@@ -5893,7 +5893,11 @@ async function devSave() {
 
 }
 
-for ( const b of $( 'dv-kind' ).querySelectorAll( 'button' ) ) b.onclick = () => { devKind = b.dataset.k; devPick( 'dv-kind', 'k', devKind ); };
+// tags: any number of them (Martin, 13 Dec 2026); none picked = 'muu'
+function devTags() { for ( const b of $( 'dv-kind' ).querySelectorAll( 'button' ) ) b.classList.toggle( 'on', devKinds.has( b.dataset.k ) ); }
+for ( const b of $( 'dv-kind' ).querySelectorAll( 'button' ) ) b.onclick = () => { devKinds.has( b.dataset.k ) ? devKinds.delete( b.dataset.k ) : devKinds.add( b.dataset.k ); devTags(); };
+// wide: Claude looks for the same fault over the whole map and fixes the cause, not only this place
+$( 'dv-wide' ).onclick = () => { devWide = ! devWide; $( 'dv-wide' ).classList.toggle( 'on', devWide ); };
 for ( const b of $( 'dv-sev' ).querySelectorAll( 'button' ) ) b.onclick = () => { devSev = + b.dataset.s; devPick( 'dv-sev', 's', devSev ); };
 $( 'dv-save' ).onclick = devSave;
 $( 'dv-cancel' ).onclick = () => { devShot = null; setPaused( false ); };
