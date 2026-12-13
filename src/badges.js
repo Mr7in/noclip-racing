@@ -20,6 +20,7 @@ export const XP_UNLOCKS = [
 	{ id: 'delta', lv: 23 },
 	{ id: 'quattro', lv: 25 },
 	{ id: 'pikes', lv: 27 },
+	{ id: 'f108', lv: 28 },
 	{ id: 'i20', lv: 29 },
 	{ id: 'fiesta', lv: 30 },
 ];

@@ -237,3 +237,36 @@ paths:
   under the record key first). Commons and cdn.freesound.org do not answer the container (403): download on Martin's PC
   (device shell; Freesound's preview address is on the sound's page, ..._<user id>-hq.mp3), ffmpeg there to .opus, stage.
 - Not checked: the real garage and a drive in the game (the map is not in the container), a real pad, a phone.
+
+## Marko Asmer's F1 car: BMW Sauber F1.08 (13 Dec 2026)
+- Martin, 13 Dec 2026: a BMW Sauber F1 car "in Marko Asmer's livery". The model he first picked (ctdp "BMW-Sauber F1.07 (2007)")
+  is not downloadable; he chose Tyler_Dave's "2008 BMW Sauber F1.08" (CC BY 4.0, written in the file) and agreed to "the 2008
+  BMW Sauber colours and Asmer's helmet" (Asmer was the team's second test driver in 2008; a test car wore the team's livery).
+- `f108` (XP level 28, Claude's pick), `fixed`, LAZY_CARS. Raw file: Martin's Downloads\tallinn-racing-cars\bmw-sauber-f108.glb
+  (fetched there with the Sketchfab MCP) -> scripts/models/raw/tr-f108.glb.
+- Livery: `python3 -I livery/paint-f108.py raw/tr-f108.glb raw/tr-f108-livery.glb`, then `CARS=f108 node build-cars.mjs`. The
+  model came as Heidfeld's race car (number 3) with every sponsor on it: the marks are boxes per atlas (side_left / side_right
+  share them, front_nose, the steering wheel), inpainted from the paint around them (d dark on light, l light on dark, a the
+  whole box, f flat fill); "N. Heidfeld" became "M. Asmer" with the Estonian flag (that island is drawn upside down), the race
+  number went, the tyre maker's lettering went (the tyres' pictures and normal maps are dropped altogether: plain rubber).
+  BMW's own marks stay (roundels, "BMW Power"). To check a change: KEEP=1 keeps the pictures.
+- build-cars.mjs: `splitWheels` cuts the merged wheel meshes by corner; `renormalMat` (new) drops the normals of the tyres
+  only so their 133 000 unwelded triangles can weld and thin (the body is low-poly and keeps its normals); tyres and rims
+  count as skin (`skinWheels`) or they came out lumpy. 83 000 triangles, 3.2 MB.
+- car.js DEFS: `open` (open wheels: no arch liners, they stood as black slabs over the tyres), `noRev` (no reversing lamp),
+  `sit` 0.055; LAMPS is the rain light in the middle of the tail; exhausts on top of the engine cover's end (0.25, 0.47).
+- The driver: the model has none. car.js `HELM`: a helmet at the eye point with shoulders under it, built in code, on
+  `body.userData.helmet`; main.js hides it in the cockpit view (the posed driver figure sits there). **The helmet's design is
+  not from a photograph** (none was found): the Estonian flag's colours in rings. Martin may send a picture of the real one.
+- cockpit-data.json: a HAND entry (the wheel is a yoke on the centre line; c.x is 0.0001 so the driver has a side), 1 turn
+  lock to lock.
+- Spec: 605 kg, 2.4 V8 to 19 000 rpm, about 750 hp, seven gears, rear drive. New spec keys in drive.js: `engineI` (0.04: with
+  the road cars' 0.15 on this gearing the engine's inertia weighed as much as the car, 100-0 took 48 m) and `calm` (0.4: the
+  wheelspin allowed with the steering let go; its engine out-pulls its tyres up to 300 km/h, and with the throttle held flat
+  a slide never ended). The game has no downforce: `grip` 1.3 stands in for it. 0-100 in 2.9 s, 305 km/h.
+- Sound: Martin's two YouTube clips (sFLmImM7pEA on board, wUC1E6s0UUo), fetched with yt-dlp in the device shell
+  (Downloads\tallinn-racing-audio\f108-a.opus, f108-b.opus). `python3 scripts/audio/f108-clip.py a.wav b.wav` tracks the
+  strongest order (twice crank speed, 260 to 625 Hz) and cuts pitch-flattened loops into masters/engine-f108.wav,
+  engines.json (`clip: true`, pack.py carries it) and public/audio. A clip car always plays its recording. Only two
+  off-throttle loops came out (an F1 car changes down too fast for steady stretches). The engine voice `f108` exists for npm test.
+- Not checked: the real garage and a drive in the game (the map is not in the container), the sound by ear, a pad, a phone.

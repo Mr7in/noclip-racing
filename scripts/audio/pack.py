@@ -83,6 +83,7 @@ if __name__ == '__main__':
         idx = write_sprite('engine-' + cid, engine_segments(cid, e), 112)
         out['engines'][cid] = dict(file=f'engine-{cid}.mp3', sr=SR, fIdle=e['fIdle'], fTop=e['fTop'],
                                    loops=[dict(v, key=k) for k, v in idx.items()])
+        if e.get('clip'): out['engines'][cid]['clip'] = True  # the car always plays this recording (f108-clip.py)
         used.update(e.get('sources', []))
     for cid, e in engines.items():  # cars with no recording of their own share another car's engine file
         if 'like' in e: out['engines'][cid] = out['engines'][e['like']]

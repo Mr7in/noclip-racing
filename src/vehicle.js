@@ -106,6 +106,12 @@ export const CAR_SPECS = [
 	// and 450 Nm, five-speed sequential, 1180 kg
 	{ id: 'i20', name: 'Hyundai i20 N Rally1 (Tänak)', drive: 'awd', split: 0.42, mass: 1180, axle: [ 1.12, - 1.415 ], track: 0.8, r: 0.34, turbo: true, redline: 8000, limit: 8500, final: 4.6, gears: [ 2.8, 2.0, 1.55, 1.25, 1.03 ],
 		curve: [ [ 800, 200 ], [ 2000, 350 ], [ 3000, 440 ], [ 4500, 455 ], [ 5500, 450 ], [ 6500, 417 ], [ 7500, 360 ], [ 8500, 290 ] ], hp: 380, grip: 1.08, lsd: 0.5, cda: 0.46, arb: [ 15000, 18500 ], arc: { aGrip: 17, aDrift: 11.5, b0: 20, b1: 14, power: 1.25, powerDrift: 0 } },
+	// ---- Marko Asmer's F1 car (Martin, 13 Dec 2026) ----
+	// BMW Sauber F1.08 (2008), the car of the season Marko Asmer was the team's test driver: BMW P86/8 2.4 V8, about 750 hp
+	// at the 19 000 rpm the rules allowed, about 290 Nm, seven-speed, 605 kg with the driver, rear drive, wheelbase 3 130 mm.
+	// The game has no downforce: its share is in `grip` and the arcade figures. cda: wings and open wheels.
+	{ id: 'f108', name: 'BMW Sauber F1.08 (Asmer)', drive: 'rwd', split: 0, mass: 605, axle: [ 1.69, - 1.44 ], track: 0.72, r: 0.332, turbo: false, redline: 18500, limit: 19000, final: 4.0, gears: [ 4.45, 3.55, 2.95, 2.5, 2.2, 1.98, 1.81 ],
+		curve: [ [ 800, 110 ], [ 4000, 170 ], [ 8000, 225 ], [ 12000, 265 ], [ 15000, 288 ], [ 17000, 292 ], [ 18000, 286 ], [ 19000, 268 ] ], hp: 750, grip: 1.3, lsd: 0.6, cda: 0.72, engineI: 0.04, calm: 0.4, arb: [ 16000, 12000 ], arc: { aGrip: 21, aDrift: 12, b0: 27, b1: 21, power: 1.0, powerDrift: 1 } },
 ];
 // The driver aids, each one separate (the handling itself is drive.js):
 //   abs    - the brakes never lock

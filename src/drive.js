@@ -278,7 +278,10 @@ export function driveStep( sim, J, dt, inp ) {
 	k.ask += clamp( ask - k.ask, - dt / 0.35, dt / 0.12 );
 	const AC = ARC ? AM.cls[ spec.drive ] || AM.cls.rwd : null;
 	const spinMax = ! ARC ? DM.spin : AC.spin + ( AC.donut - AC.spin ) * clamp( ( 11 - sp ) / 5, 0, 1 ) * clamp( ( Math.abs( inp.steer ) - 0.6 ) / 0.3, 0, 1 );
-	const spinAt = ( DM.spinCalm + ( spinMax - DM.spinCalm ) * k.ask ) * Math.min( ...driven.map( i => W[ i ].mu || 1 ) ); // earlier on a slippery surface
+	// spec.calm (the F1 car, 0.5): its engine out-pulls its rear tyres up to 300 km/h (the game has no downforce), so with the
+	// steering let go the tyres are held nearer their peak, or a slide never ends under a throttle held flat
+	const calm = DM.spinCalm * ( spec.calm || 1 );
+	const spinAt = ( calm + ( spinMax - calm ) * k.ask ) * Math.min( ...driven.map( i => W[ i ].mu || 1 ) ); // earlier on a slippery surface
 	// the wheelspin button (11 Dec 2026, a player: "a button for wheelspin, otherwise grippy traction control"): while held,
 	// neither traction control nor the soft wheelspin limit touches the throttle
 	v.spinFree = !! inp.spin;
@@ -436,7 +439,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 	}
 
-	const h = dt / SUB, Ie = DM.engineI, Iw = DM.wheelI;
+	const h = dt / SUB, Ie = spec.engineI || DM.engineI, Iw = DM.wheelI; // spec.engineI: the F1 V8 (a tenth of a road engine, on gearing half as tall again)
 	const absAt = DM.abs[ AS.abs ? 0 : 1 ];
 	const lonK = P.cls.lon;
 	const idleW = IDLE / RPM, limW = spec.limit / RPM;

@@ -181,6 +181,10 @@ Object.assign( DEFS, {
 	// sit: its 0.43 m tyres put the physics body 0.14 m higher than the model's own ride (the centre of mass rests at
 	// 0.05 + spring + r over the road, the model is drawn for 0.56), so the shell stood high over hanging wheels (Martin,
 	// 13 Dec 2026). The driven car's shell is drawn that much lower and the wheels follow the physics as before.
+	// "2008 BMW Sauber F1.08" by Tyler_Dave (CC BY 4.0), sponsor marks off, Marko Asmer's name on the cockpit sides.
+	// noRev: a Formula 1 car has no reversing lamp; its one red lamp is the rain light in the middle of the tail.
+	// open: open wheels, no arch liners. sit: the physics body rests 5.5 cm over the height the model is drawn for.
+	f108: stand( 'coupe', { name: 'BMW Sauber F1.08', fixed: true, noRev: true, open: true, sit: 0.055, colors: [ 0xf2f2f0 ], accent: 0x0c1c4a, zR: - 1.987, zF: 2.643, axle: [ 1.69, - 1.44 ], track: 0.72, tyreR: 0.332, archR: 0.42, sill: 0.1, rim: 0x1a1a1c, spokes: 7, exhaust: [ [ 0.25, 0.47 ], [ - 0.25, 0.47 ] ] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
@@ -208,6 +212,7 @@ export const carFixed = id => !! ( DEFS[ id ] && DEFS[ id ].fixed ); // livery a
 //   cuda    - "Plymouth Hemi Cuda 1971 | www.vecarz.com" by heynic (ddiaz-design)
 //   fabia   - "Skoda Fabia RS WRC | www.vecarz.com" by heynic (BOOST7), CC BY 4.0; livery repainted
 //   i20     - "Hyundai i20 Wrc | www.vecarz.com" by heynic (BOOST7), CC BY 4.0; livery repainted
+//   f108    - "2008 BMW Sauber F1.08" by Tyler_Dave, CC BY 4.0; sponsor marks taken off
 //   batmobile - "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (the secret car)
 const MODELS = {};
 
@@ -352,7 +357,7 @@ function plateTexture( text ) {
 }
 // The cars opened with XP levels load on demand (garage peek, unlock, ghost): about 17 MB nobody needs at the start.
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20' ] );
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};
@@ -796,7 +801,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			spin.add( wm ); pivot.add( spin ); body.add( pivot );
 			const sz = new THREE.Box3().setFromObject( w ).getSize( new THREE.Vector3() );
 			wheels.push( { pivot, spin, baseY: hub.y, r: sz.y / 2, w: sz.x } );
-			well( hub.x - Math.sign( hub.x ) * 0.03, hub.y, hub.z, sz.y / 2 + 0.06, sz.x + 0.04 );
+			if ( ! D.open ) well( hub.x - Math.sign( hub.x ) * 0.03, hub.y, hub.z, sz.y / 2 + 0.06, sz.x + 0.04 ); // open wheels (the F1 car) have no arches to line
 
 		}
 
@@ -842,6 +847,35 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 		}
 
+		// The F1 car came without a driver and its open cockpit showed an empty tub: Marko Asmer's helmet over the cockpit
+		// rim with his shoulders under it (Martin, 13 Dec 2026). The helmet's design is not from a photograph: the Estonian
+		// flag's blue, black and white in rings, a dark visor. Hidden in the cockpit view (main.js updateCockpit), where the
+		// posed driver figure sits in the same place.
+		const HELM = { f108: { at: [ 0, 0.775, 0.1 ] } }[ id ];
+		if ( HELM ) {
+
+			const g = new THREE.Group();
+			const hcanvas = ( w, h, draw ) => { const c = document.createElement( 'canvas' ); c.width = w; c.height = h; draw( c.getContext( '2d' ) ); const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; return t; };
+			const paint = new THREE.MeshStandardMaterial( { roughness: 0.22, metalness: 0.1, map: hcanvas( 256, 128, x => {
+
+				x.fillStyle = '#f4f4f2'; x.fillRect( 0, 0, 256, 128 );
+				x.fillStyle = '#0072ce'; x.fillRect( 0, 0, 256, 34 ); // the crown
+				x.fillStyle = '#0b0b0d'; x.fillRect( 0, 34, 256, 9 );
+				x.fillStyle = '#0072ce'; x.fillRect( 0, 96, 256, 8 ); x.fillStyle = '#0b0b0d'; x.fillRect( 0, 104, 256, 24 ); // chin bar and collar
+
+			} ) } );
+			const shell = new THREE.Mesh( new THREE.SphereGeometry( 0.135, 28, 18 ), paint ); shell.scale.set( 0.94, 1, 1.12 );
+			const visor = new THREE.Mesh( new THREE.SphereGeometry( 0.138, 20, 6, Math.PI / 2 - 1.05, 2.1, 1.22, 0.5 ), new THREE.MeshStandardMaterial( { color: 0x0a0c10, roughness: 0.08, metalness: 0.6 } ) ); visor.scale.copy( shell.scale );
+			const suit = new THREE.MeshStandardMaterial( { color: 0xeeeeea, roughness: 0.9 } );
+			const sh = new THREE.Mesh( new THREE.CapsuleGeometry( 0.085, 0.3, 4, 10 ), suit ); sh.rotation.z = Math.PI / 2; sh.position.set( 0, - 0.2, - 0.06 );
+			const neck = new THREE.Mesh( new THREE.CylinderGeometry( 0.07, 0.09, 0.1, 12 ), new THREE.MeshStandardMaterial( { color: 0x0c0c0e, roughness: 0.8 } ) ); neck.position.set( 0, - 0.12, - 0.03 );
+			g.add( shell, visor, sh, neck );
+			g.traverse( o => { if ( o.isMesh ) { o.userData.sh = 1; o.castShadow = true; } } );
+			g.position.set( ...HELM.at ); g.userData.y0 = HELM.at[ 1 ];
+			body.add( g ); plates.push( g ); body.userData.helmet = g;
+
+		}
+
 	}
 
 	// ---- soft contact shadow ----
@@ -869,7 +903,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		celica: [ 0.47, 0.76, 0.25, 0.14 ], r34: [ 0.57, 0.84, 0.35, 0.18 ], gryaris: [ 0.64, 0.99, 0.18, 0.15 ], f40: [ 0.567, 0.593, 0.14, 0.14 ],
 		golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
-		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ] }[ id ] || [ 0.56, 0.9, 0.46, 0.26 ];
+		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ] }[ id ] || [ 0.56, 0.9, 0.46, 0.26 ];
 	// Each glow is a small grid that follows the lamp: a ray from behind finds the body under every point of the
 	// grid, so the glow wraps round the corner with the lens and floats 3 cm clear of it, never inside the body.
 	body.updateMatrixWorld( true );
@@ -986,7 +1020,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		b.userData.sh = 1; b.renderOrder = 8; body.add( b );
 
 	} };
-	if ( ! opt.still ) { glow( LAMPS, brakeMat ); glow( REV, revMat ); }
+	if ( ! opt.still ) { glow( LAMPS, brakeMat ); if ( ! D.noRev ) glow( REV, revMat ); }
 
 	// ---- Martin's 850 (from his photos): what the model file cannot carry ----
 	if ( id === 'touring' && model ) {

@@ -146,6 +146,20 @@ const CARS = [
 	{ id: 'i20', src: 'raw/tr-i20_wrc-livery.glb', wheelbase: 2.535, axle: [ 1.12, - 1.415 ], tris: 75000, err: 0.02, paint: [],
 		wheel: n => /\/ Object_(57|59|61|63)\b/.test( n ),
 		pbr: { paint: /external_car_paint/, tyre: /^$/, metal: /^CAR_METAL/ } },
+	// ---- Marko Asmer's F1 car (Martin, 13 Dec 2026) ----
+	// "2008 BMW Sauber F1.08" by Tyler_Dave (CC BY 4.0). Metres, Y up. The wheels are merged meshes cut at the 65k vertex
+	// limit (tread, side, the rims 'material', discs, brake ducts): splitWheels cuts them by corner. raw/tr-f108-livery.glb
+	// is the download with the sponsor marks off its three paint atlases (scripts/models/livery/paint-f108.py).
+	// Wheelbase 3 130 mm, about 46 % of the weight on the front axle.
+	{ id: 'f108', src: process.env.F108_RAW ? 'raw/tr-f108.glb' : 'raw/tr-f108-livery.glb', wheelbase: 3.13, axle: [ 1.69, - 1.44 ], tris: 75000, err: 0.02, paint: [],
+		splitWheels: /^(tread|side|material|brake|BMW_BRAKES|calliper)$/,
+		skinWheels: /^(material|tread|side)$/, renormalMat: /^(tread|side)$/,
+		// the tyre pictures are almost black (they drew as flat silhouettes) and the sidewall's normal map carries the tyre
+		// maker's lettering: plain dark rubber. The rims came all metal with a dark picture: black magnesium that takes light.
+		matFix: { tread: m => { m.setBaseColorTexture( null ); m.setNormalTexture( null ); m.setOcclusionTexture( null ); m.setBaseColorFactor( [ 0.026, 0.026, 0.028, 1 ] ); },
+			side: m => { m.setBaseColorTexture( null ); m.setNormalTexture( null ); m.setOcclusionTexture( null ); m.setBaseColorFactor( [ 0.03, 0.03, 0.032, 1 ] ); },
+			material: m => { m.setMetallicRoughnessTexture( null ); m.setOcclusionTexture( null ); m.setMetallicFactor( 0.6 ); m.setRoughnessFactor( 0.42 ); } },
+		pbr: { paint: /^(side_left|side_right|front_nose)$/, tyre: /^(tread|side)$/, metal: /^(Suspcar|material|mirror)$/ } },
 	// ---- the secret car (Martin, 11 Dec 2026) ----
 	// "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY): a print model (STL in a GLB), one black material, real metres,
 	// length along x with the nose at -x. raw/tr-batmobile89k-prep.glb is that file split by scripts/models/batmobile-prep.py:
@@ -551,6 +565,16 @@ for ( const C of CARS ) {
 	
 	// C.renormal: faceted exports (a normal per face corner) cannot be welded, so nothing simplifies: drop the normals,
 	// weld, simplify, then make smooth normals again
+	// C.renormalMat (material regex): the same for some parts only (the F1 car's tyres are 133 000 unwelded triangles, its
+	// body is low-poly with normals worth keeping)
+	if ( tris > C.tris && C.renormalMat ) {
+
+		for ( const p of root.listMeshes().flatMap( m => m.listPrimitives() ) ) if ( C.renormalMat.test( p.getMaterial()?.getName() || '' ) ) { p.setAttribute( 'NORMAL', null ); p.setAttribute( 'TANGENT', null ); }
+		await doc.transform( weld() );
+		tris = countTris( doc );
+
+	}
+
 	if ( tris > C.tris && C.renormal ) {
 
 		for ( const p of root.listMeshes().flatMap( m => m.listPrimitives() ) ) { const n = p.getAttribute( 'NORMAL' ); if ( n ) { p.setAttribute( 'NORMAL', null ); } }
@@ -561,6 +585,7 @@ for ( const C of CARS ) {
 
 	if ( tris > C.tris ) tris = budget( doc, C );
 	if ( C.renormal ) await doc.transform( normals( { overwrite: true } ) );
+	if ( C.renormalMat ) await doc.transform( normals( { overwrite: false } ) );
 	tris = countTris( doc );
 	const wb = getBounds( outScene );
 	await doc.transform(

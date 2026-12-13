@@ -111,7 +111,15 @@ export const VOICES = {
 	fabia: { layout: 'i4', seed: 2026, turbo: true, als: 0.7, pops: 0.6, rasp: 0.42, lp0: 400, lpRpm: 155, lpLoad: 1050, pulseMax: 0.0032, whistle: 0.95, whF: 1.15, spool: 0.18,
 		bovType: 'flutter', flutF: 28, bov: 0.9, gain: 1.12, base: 0.42, idleVol: 0.38 },
 	i20: { layout: 'i4', seed: 8, turbo: true, als: 0.85, pops: 0.7, rasp: 0.47, lp0: 425, lpRpm: 160, lpLoad: 1100, pulseMax: 0.003, whistle: 1.0, whF: 1.2, spool: 0.15,
-		bovType: 'flutter', flutF: 31, bov: 0.9, gain: 1.15, base: 0.42, idleVol: 0.38 }
+		bovType: 'flutter', flutF: 31, bov: 0.9, gain: 1.15, base: 0.42, idleVol: 0.38 },
+	// BMW Sauber F1.08: the P86/8, a 2.4 flat-plane V8 to 19 000 rpm, each bank an even four into its own short pipe ending
+	// in the open: no silencer, the tone reaches far up, short hard pulses, loud intake trumpets. In the game the car plays
+	// Martin's recording (audio.json `clip`, scripts/audio/f108-clip.py); this voice is the entry `npm test` asks for and
+	// what would play if the recording were taken away.
+	f108: { bias: 0.1, layout: 'v8flat', seed: 2008, pipes: TWO( 0.75, 0.78 ), res: [ [ 180, 1.4, 0.5 ], [ 520, 2, 0.5 ], [ 1400, 2.4, 0.4 ], [ 3200, 2.5, 0.25 ] ],
+		base: 0.45, roughIdle: 0.05, rough: 0.04, pulseDeg: 46, pulseMax: 0.0016, floor: 0.12, roar: 0.6, roarF: 1800, hiss: 0.4, hissF: 4200,
+		lp0: 900, lpRpm: 330, lpLoad: 2600, intake: 0.7, intakeF: 1100, intakeQ: 1.2, rasp: 0.5, raspF: 2600, overrun: 0.5, pops: 0.25, bangF: 160, crack: 0.8,
+		idleVol: 0.45, gain: 1.1, mech: 0.05, tick: 0.02, tickF: 4200 }
 };
 
 // the full settings for a car (a car without its own voice: a plain four, turbo if the car has one)

@@ -325,5 +325,15 @@
   "fill": [
    "freesound:193679"
   ]
+ },
+ "f108": {
+  "q": [
+   "bmw sauber f1",
+   "formula 1 v8",
+   "f1 v8 engine",
+   "formula one engine"
+  ],
+  "cyl": 8,
+  "source": "Martin's own clips (13 Dec 2026): YouTube sFLmImM7pEA (BMW Sauber F1.08 on board) and wUC1E6s0UUo, cut by scripts/audio/f108-clip.py"
  }
 }
