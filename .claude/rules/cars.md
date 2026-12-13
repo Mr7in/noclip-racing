@@ -256,8 +256,15 @@ paths:
 - car.js DEFS: `open` (open wheels: no arch liners, they stood as black slabs over the tyres), `noRev` (no reversing lamp),
   `sit` 0.055; LAMPS is the rain light in the middle of the tail; exhausts on top of the engine cover's end (0.25, 0.47).
 - The driver: the model has none. car.js `HELM`: a helmet at the eye point with shoulders under it, built in code, on
-  `body.userData.helmet`; main.js hides it in the cockpit view (the posed driver figure sits there). **The helmet's design is
-  not from a photograph** (none was found): the Estonian flag's colours in rings. Martin may send a picture of the real one.
+  `body.userData.helmet`; main.js hides it in the cockpit view (the posed driver figure sits there). The design is drawn on
+  the sphere's map (a = degrees from the front, t = top to bottom) after the seven photographs Martin sent the same evening of
+  Asmer's 2008 helmet: silver crown, black-edged orange blades sweeping forward from an orange back, roundel on the forehead,
+  white strip over a mirrored visor, a blue panel behind the visor, an orange band down behind the ear, white chin. No
+  sponsor marks. Close-ups: scripts/icons/icons.html `look( id, [ x, y, z ], dist, dirs )` (y is the body frame's y - 0.56).
+- Cockpit dials (Martin, same evening: "no analogue speedometer and rev counter, use the digital bar on the wheel"):
+  cockpit-data.json `digi` { c, w, h } (build-data.py HAND carries it). cockpit.js `Gauges.place` then puts a small canvas
+  panel on the wheel's display, in the wheel's own group (`steer.inner`) so it turns with the wheel: fifteen shift lights
+  (from 62 % of the redline), km/h left, the gear in the middle, revs in thousands right. Any car can take a `digi`.
 - cockpit-data.json: a HAND entry (the wheel is a yoke on the centre line; c.x is 0.0001 so the driver has a side), 1 turn
   lock to lock.
 - Spec: 605 kg, 2.4 V8 to 19 000 rpm, about 750 hp, seven gears, rear drive. New spec keys in drive.js: `engineI` (0.04: with

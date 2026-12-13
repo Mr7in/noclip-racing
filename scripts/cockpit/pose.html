@@ -18,7 +18,7 @@ window.pose=async(id,o={})=>{
   const st=car.steer; if(!st){ scene.remove(car.root); return []; }
   car.body.add(D.group); D.showHead(false);
   const mine=new Set(); D.group.traverse(x=>mine.add(x)); st.pivot.traverse(x=>mine.add(x)); mine.add(G.mesh);
-  G.place(car.body,st,st.eye,x=>mine.has(x)); G.update(1,3500,7000,92,'3'); console.warn('gauge',JSON.stringify(G.mesh.position),JSON.stringify(st.eye),JSON.stringify(st.C), G.mesh.parent===car.body, G.mesh.scale.x);
+  G.place(car.body,st,st.eye,x=>mine.has(x)); G.update(1,id==='f108'?16800:3500,id==='f108'?18500:7000,id==='f108'?214:92,id==='f108'?'5':'3'); console.warn('gauge',JSON.stringify(G.mesh.position),JSON.stringify(st.eye),JSON.stringify(st.C), G.mesh.parent===car.body, G.mesh.scale.x);
   const out=[];
   for(const v of (o.views||[{a:0},{a:1.2},{a:0,shift:1},{side:1}])){
     st.set((v.a||0)/st.turnMax*st.turnMax/st.turnMax); st.set((v.a||0)/st.turnMax);

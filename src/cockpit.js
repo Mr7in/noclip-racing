@@ -135,7 +135,7 @@ export function makeSteer( id, model, body, meshes, shift ) {
 	const e = EYE[ id ] || [ 0, 0, 0 ];
 	const eye = C.clone().add( new THREE.Vector3( e[ 0 ], 0.31 + e[ 1 ], - 0.56 + e[ 2 ] ) );
 	return {
-		pivot, C, N, R: d.R, turnMax, eye, side: Math.sign( C.x ),
+		pivot, inner, C, N, R: d.R, turnMax, eye, side: Math.sign( C.x ), digi: d.digi || null,
 		angle: 0,
 		// k: the front wheels' angle over the lock (-1..1, + = to the left)
 		set( k ) { this.angle = k * turnMax; inner.quaternion.setFromAxisAngle( N, this.angle ); },
@@ -363,12 +363,41 @@ export class Gauges {
 		this.mesh = new THREE.Mesh( new THREE.PlaneGeometry( 0.25, 0.25 * 224 / 512 ), mat );
 		this.mesh.renderOrder = 3; this.mesh.userData.sh = 1;
 		this.t = 1; this.last = '';
+		this.analog = this.mesh; this.digital = null; this.digi = false;
+
+	}
+
+	// The F1 car (Martin, 13 Dec 2026: no analogue speedometer and rev counter in its cockpit, the digital bar on the wheel):
+	// cockpit-data.json `digi` { c: [ x, y, z ] body frame, w, h } is the display on the steering wheel. A small panel lies
+	// on it and turns with the wheel: the row of shift lights, the gear in the middle, km/h left, revs right.
+	makeDigital( g ) {
+
+		const c = this.dcanvas = document.createElement( 'canvas' ); c.width = 512; c.height = Math.round( 512 * g.h / g.w );
+		this.dctx = c.getContext( '2d' );
+		this.dtex = new THREE.CanvasTexture( c ); this.dtex.colorSpace = THREE.SRGBColorSpace; this.dtex.anisotropy = 8;
+		const m = new THREE.Mesh( new THREE.PlaneGeometry( g.w, g.h ), new THREE.MeshBasicMaterial( { map: this.dtex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 4 } ) );
+		m.renderOrder = 3; m.userData.sh = 1;
+		return m;
 
 	}
 
 	// lay it on the dash behind the wheel, facing the eye. body: the car's body group (meshes to aim at)
 	place( body, steer, eye, skip ) {
 
+		this.analog.removeFromParent(); if ( this.digital ) { this.digital.removeFromParent(); this.digital.geometry.dispose(); this.digital.material.dispose(); this.dtex.dispose(); this.digital = null; }
+		this.digi = !! steer.digi; this.last = '';
+		if ( this.digi ) {
+
+			const g = steer.digi, m = this.digital = this.mesh = this.makeDigital( g );
+			// in the wheel's own group (its origin is the wheel's centre, axes as the body's): it turns with the wheel
+			m.position.set( g.c[ 0 ] - steer.C.x, g.c[ 1 ] - steer.C.y, g.c[ 2 ] - steer.C.z ).addScaledVector( steer.N, 0.003 );
+			m.quaternion.setFromRotationMatrix( new THREE.Matrix4().lookAt( steer.N, new THREE.Vector3(), new THREE.Vector3( 0, 1, 0 ) ) );
+			steer.inner.add( m );
+			return;
+
+		}
+
+		this.mesh = this.analog;
 		const target = steer.C.clone().addScaledVector( steer.N, - 0.12 ).add( new THREE.Vector3( 0, 0.075, 0 ) );
 		const dir = target.clone().sub( eye ).normalize();
 		const rc = new THREE.Raycaster( eye.clone(), dir.clone(), 0.2, 1.4 ); // (the ray keeps the vectors it is given)
@@ -394,6 +423,33 @@ export class Gauges {
 		const key = Math.round( rpm / 20 ) + ',' + Math.round( kmh ) + ',' + gear;
 		if ( key === this.last ) return;
 		this.last = key;
+		if ( this.digi ) {
+
+			const x = this.dctx, W = 512, H = this.dcanvas.height, r = Math.max( 0, Math.min( 1, ( rpm / redline - 0.62 ) / 0.36 ) );
+			x.fillStyle = '#07080a'; x.fillRect( 0, 0, W, H );
+			// fifteen shift lights: green, red, blue, filling from the left; all of them flash blue at the limit
+			const n = 15, lit = Math.round( r * n ), top = rpm >= redline, lh = H * 0.24, lw = W / n;
+			for ( let i = 0; i < n; i ++ ) {
+
+				const col = top ? '#3b7bff' : i < 5 ? '#34e04a' : i < 10 ? '#ff2a22' : '#3b7bff';
+				x.fillStyle = i < lit || top ? col : '#1a1c20';
+				x.beginPath(); x.arc( ( i + 0.5 ) * lw, lh * 0.6, lh * 0.36, 0, Math.PI * 2 ); x.fill();
+
+			}
+			// the display: km/h, gear, revs
+			x.fillStyle = '#10161a'; x.fillRect( W * 0.04, lh * 1.25, W * 0.92, H - lh * 1.45 );
+			const cy = lh * 1.25 + ( H - lh * 1.45 ) / 2 + 2, fh = Math.round( ( H - lh * 1.45 ) * 0.86 );
+			x.textBaseline = 'middle'; x.fillStyle = '#d8f3ff';
+			x.font = `700 ${ fh }px "Barlow Condensed", "Arial Narrow", sans-serif`;
+			x.textAlign = 'left'; x.fillText( String( Math.round( kmh ) ), W * 0.07, cy );
+			x.textAlign = 'right'; x.fillText( ( rpm / 1000 ).toFixed( 1 ), W * 0.93, cy ); // thousands of revs
+			x.fillStyle = '#ffd23c'; x.textAlign = 'center'; x.font = `800 ${ Math.round( fh * 1.12 ) }px "Barlow Condensed", "Arial Narrow", sans-serif`;
+			x.fillText( gear, W * 0.5, cy );
+			this.dtex.needsUpdate = true;
+			return;
+
+		}
+
 		const x = this.ctx, H = 224;
 		x.clearRect( 0, 0, 512, H );
 		const dial = ( cx, max, val, step, red, label, fmt ) => {

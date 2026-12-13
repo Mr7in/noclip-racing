@@ -69,5 +69,16 @@ window.views = async ( id, color ) => {
 	return sheet.toDataURL( 'image/jpeg', 0.85 );
 
 };
+// look( id, [ x, y, z ], dist, [ [ dx, dy, dz ], ... ] ): close-ups of one part of a car (the F1 car's helmet), side by side
+window.look = async ( id, at, dist, dirs ) => {
+
+	await carModel( id );
+	const car = buildCar( id, 0 ); scene.add( car.root ); car.root.updateMatrixWorld( true );
+	const c = new THREE.Vector3( ...at ), sheet = document.createElement( 'canvas' ); sheet.width = dirs.length * 710; sheet.height = 396; const g = sheet.getContext( '2d' );
+	for ( const [ k, dv ] of dirs.entries() ) { cam.position.copy( c ).addScaledVector( new THREE.Vector3( ...dv ).normalize(), dist ); cam.lookAt( c ); cam.updateMatrixWorld( true ); renderer.setClearColor( 0x9aa3ad, 1 ); renderer.render( scene, cam ); renderer.setClearColor( 0, 0 ); g.drawImage( renderer.domElement, k * 710, 0, 710, 396 ); }
+	scene.remove( car.root );
+	return sheet.toDataURL( 'image/jpeg', 0.9 );
+
+};
 window.ready = true;
 </script>
