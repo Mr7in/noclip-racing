@@ -103,8 +103,16 @@ if __name__ == '__main__':
     assert cut('idle', IDLE_HZ, [0], (1.04, 1.08), 0.8), 'no idle'
     grid, g = [], IDLE_HZ * 1.09
     while g < 640: grid.append(g); g *= 1.09
-    for kind in ('on', 'off'):
-        for fT in grid: cut(kind, fT, ([1] + list(range(2, n)) + [0] if n > 1 else [0]) if kind == 'off' else LOW if fT < 210 else DRIVE, src_first=kind == 'off')
+    for fT in grid: cut('on', fT, LOW if fT < 210 else DRIVE)
+    # Off the throttle (third pass, Martin: "a strange sound as if wind blew into the microphone" on every lift): the
+    # stretches where the revs fall are braking zones, and on the real on-board film those are full of wind and tyre noise.
+    # So the off-throttle set is the on-throttle set itself, duller and quieter (the same engine with the throttles shut:
+    # the pitch stays, the intake's roar goes): each loop tiled, low-passed at 2.6 kHz and cut again, seam and tail kept.
+    from scipy.signal import butter, sosfiltfilt
+    sos = butter(2, 2600, 'low', fs=SR, output='sos'); X = int(XFADE * SR)
+    for l in [l for l in loops if l['kind'] == 'on']:
+        core = l['y'][:-X]; f3 = sosfiltfilt(sos, np.tile(core, 3)); y = f3[len(core):2 * len(core) + X] * 0.8
+        loops.append(dict(kind='off', f=l['f'], y=y, src=l['src'] + ' (on, muffled)', at=l['at']))
     for l in loops: print(f"  {l['kind']:4} {l['f']:6.1f} Hz {l['f'] * 30:6.0f} rpm  {len(l['y']) / SR:.2f} s  from {l['src']} at {l['at']} s")
     assert sum(l['kind'] == 'on' for l in loops) >= 10 and sum(l['kind'] == 'off' for l in loops) >= 3
 

@@ -2955,7 +2955,8 @@ const audio = {
 			// the cabin (cockpit view): the car heard through its body, the exhaust and the street duller and a little quieter
 			this.cabin = ctx.createBiquadFilter(); this.cabin.type = 'lowpass'; this.cabin.frequency.value = 20000; this.cabin.Q.value = 0.4;
 			this.cabinG = ctx.createGain(); this.cabinG.gain.value = 1;
-			this.lp.connect( this.carBus ); this.carBus.connect( this.cabin ).connect( this.cabinG ).connect( this.master );
+			// the recorded engine's own level, for the cut and the bark of a seamless gear change (shift())
+			this.engG = ctx.createGain(); this.lp.connect( this.engG ).connect( this.carBus ); this.carBus.connect( this.cabin ).connect( this.cabinG ).connect( this.master );
 			this.space( ctx );
 			// ambience has its own level under the effects (sea, harbour, forest, birds, wind, city; gulls as one-shots)
 			this.ambG = ctx.createGain(); this.ambG.gain.value = 0;
@@ -3596,7 +3597,29 @@ const audio = {
 
 	},
 	splash() { if ( this.vary( 'splash', 0.85, 0.08 ) ) return; this.noise( 0.9, 'lowpass', 1800, 300, 0.7, 0.5 ); this.noise( 0.5, 'bandpass', 900, 250, 1.0, 0.35, 0.12 ); },
-	shift( k ) { if ( this.bufs.shift ) return this.play( 'shift', 0.35 * k, 0.9 + Math.random() * 0.2 ); this.clack( k ); },
+	shift( k ) {
+
+		// The F1 car's seamless box (Martin, 14 Dec 2026: "bring the gear change forward, it is hardly heard"). On his on-board
+		// clip a change is 26 ms with almost no dip, which in the game went by unheard. Here it is played up, as it sounds from
+		// trackside: the ignition cut is a short hole in the engine, the power comes back with a bark a third louder, and the
+		// dogs go in with a hard, high clack. Changing down: the blip, a burst half as loud again.
+		const e = this.am && this.am.engines[ S.car ];
+		if ( e && e.perRpm && this.clipOn() && this.engG && this.ctx ) {
+
+			const t = this.ctx.currentTime, g = this.engG.gain, up = vehicle.gear > ( this.gearWas || 0 ), on = vehicle.throttle > 0.3;
+			this.gearWas = vehicle.gear;
+			g.cancelScheduledValues( t ); g.setValueAtTime( g.value, t );
+			if ( up && on ) { g.linearRampToValueAtTime( 0.08, t + 0.008 ); g.setValueAtTime( 0.08, t + 0.04 ); g.linearRampToValueAtTime( 1.4, t + 0.055 ); g.linearRampToValueAtTime( 1, t + 0.2 ); }
+			else { g.linearRampToValueAtTime( 1.5, t + 0.02 ); g.linearRampToValueAtTime( 1, t + 0.16 ); }
+			if ( this.bufs.shift ) this.play( 'shift', ( up && on ? 0.75 : 0.5 ) * k, 1.5 + Math.random() * 0.15 );
+			return;
+
+		}
+		this.gearWas = vehicle.gear;
+		if ( this.engG ) this.engG.gain.value = 1;
+		if ( this.bufs.shift ) return this.play( 'shift', 0.35 * k, 0.9 + Math.random() * 0.2 ); this.clack( k );
+
+	},
 	clack( k ) { this.noise( 0.07, 'bandpass', 900, 400, 1.6, 0.22 * k ); },
 	// nitro: a real air release as it opens (the bov takes are compressed air let go), then a steady hiss of gas while it
 	// flows (filtered noise, rising), cut short when it closes
@@ -4044,7 +4067,7 @@ function updateCockpit( dt ) {
 	}
 
 	D.group.visible = true; cp.gauges.mesh.visible = true;
-	const sh = shiftCurve( cp.shiftT );
+	const sh = st.paddle ? 0 : shiftCurve( cp.shiftT ); // paddles on the wheel (the F1 car): both hands stay on it, no clutch foot
 	const knob = new THREE.Vector3( st.C.x - st.side * 0.34, st.C.y - 0.3, st.C.z - 0.16 );
 	D.pose( { eye: st.eye, C: st.C, N: st.N, R: st.R, side: st.side, angle: st.angle, shift: sh, knob, thr: ctl.throttle, brk: ctl.brake, clu: Math.max( sh, ctl.clutch ? 1 : 0 ) } );
 	cp.gauges.update( dt, vehicle.rpm, vehicle.redline || 7000, Math.abs( vehicle.speed ) * 3.6, vehicle.gear === - 1 ? 'R' : vehicle.gear === 0 ? 'N' : String( vehicle.gear ) );

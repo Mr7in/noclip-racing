@@ -287,6 +287,12 @@ paths:
     four times a second). Weight 45 % front (axle [ 1.72, - 1.41 ]) for the handbrake check; `calm` 0.3.
   - Checked by rendering a simulated drive through the game's mixer in Python (idle, start, seven gears, braking): the
     spectrogram shows the same sawtooth and downshift steps as clip d. Nobody has heard it.
+- Third pass (Martin, 14 Dec 2026, "already quite good"): no hand to a lever in the cockpit (cockpit-data `paddle`: paddles on
+  the wheel, no clutch foot); no flames and no afterfire (spec `popRpm` 1e9: the pops read as "wind on a microphone"); the
+  off-throttle loops are now the on-throttle ones low-passed at 2.6 kHz and 2 dB down (the falling-rev stretches of the
+  on-board film were full of wind); body movement a tenth (spec `bodyK`, bodymotion.js); the gear change played up
+  (main.js audio.shift for a `perRpm` clip car: a 30 ms hole in the engine's own gain `engG`, the power back 1.4 x, the
+  `shift` clack at 0.75 and 1.5 x speed; changing down a 1.5 x blip). The change itself is still 25 ms.
 - Front wheels (Martin: "they look put on backwards, no spokes, brake parts go round inside"): the model's front wheels
   wear the 2008 car's static wheel covers, modelled in the suspension mesh, and the calipers were in the wheel meshes.
   build-cars.mjs `frontFromRear` (front wheels = the open rear wheels narrowed), `wheelClear` (body triangles inside a

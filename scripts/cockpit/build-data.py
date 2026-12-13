@@ -18,7 +18,7 @@ HAND = {
     'gryaris': dict(pick=1),
     'i20': dict(pick=1),
     # the F1 car's wheel is a small yoke in the middle of the car (the shape test wants a round rim off the centre line)
-    'f108': dict(c=[0.0001, 0.514, 0.702], tilt=5, R=0.16, own=True, digi=dict(c=[0, 0.586, 0.682], w=0.14, h=0.036)),
+    'f108': dict(c=[0.0001, 0.514, 0.702], tilt=5, R=0.16, own=True, paddle=True, digi=dict(c=[0, 0.586, 0.682], w=0.14, h=0.036)),
 }
 
 def circle(u, v):
@@ -61,6 +61,7 @@ for cid in TURNS:
         X = V - C; pa = X @ nrm
         e.update(c=[round(float(x), 4) for x in C], n=[round(float(x), 4) for x in nrm], R=round(float(R + 0.012), 3), own=True,
                  slab=[round(float(max(-0.1, pa.min() - 0.012)), 3), round(float(min(0.07, pa.max() + 0.012)), 3)])
+    if h.get('paddle'): e['paddle'] = True  # gear paddles on the wheel: the hand never leaves it for a lever
     if 'digi' in h: e['digi'] = h['digi']  # the display on the wheel that takes the dials' place (cockpit.js Gauges)
     out[cid] = e
     print(cid, e, flush=True)

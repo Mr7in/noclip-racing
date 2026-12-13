@@ -68,7 +68,8 @@ export class BodyMotion {
 		this.ay += ( gy - this.ay ) * k;
 
 		// where the springs want the body: throttle weighted up a little, cars pull under 0.6 g but brake near 1 g
-		const rk = vehicle.spec && RALLY.has( vehicle.spec.id ) ? 1 : ROAD_K;
+		// spec.bodyK: a car's own share (the F1 car 0.1: Martin, 14 Dec 2026, "an F1 car is stiff")
+		const rk = vehicle.spec && vehicle.spec.bodyK !== undefined ? vehicle.spec.bodyK : vehicle.spec && RALLY.has( vehicle.spec.id ) ? 1 : ROAD_K;
 		const tp = rk * Math.max( - MAX_P, Math.min( MAX_P, - this.ax * ( this.ax > 0 ? 1.15 : 1.0 ) * s.pitch * D ) ); // + about x = nose down
 		const tr = rk * Math.max( - MAX_R, Math.min( MAX_R, this.ay * s.roll * D ) ); // turning left (accel to the left): left side up
 

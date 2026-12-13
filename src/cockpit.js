@@ -135,7 +135,7 @@ export function makeSteer( id, model, body, meshes, shift ) {
 	const e = EYE[ id ] || [ 0, 0, 0 ];
 	const eye = C.clone().add( new THREE.Vector3( e[ 0 ], 0.31 + e[ 1 ], - 0.56 + e[ 2 ] ) );
 	return {
-		pivot, inner, C, N, R: d.R, turnMax, eye, side: Math.sign( C.x ), digi: d.digi || null,
+		pivot, inner, C, N, R: d.R, turnMax, eye, side: Math.sign( C.x ), digi: d.digi || null, paddle: !! d.paddle,
 		angle: 0,
 		// k: the front wheels' angle over the lock (-1..1, + = to the left)
 		set( k ) { this.angle = k * turnMax; inner.quaternion.setFromAxisAngle( N, this.angle ); },
