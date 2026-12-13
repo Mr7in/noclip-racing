@@ -187,7 +187,7 @@ export function driveStep( sim, J, dt, inp ) {
 		if ( v.hiT < 0.5 ) {
 
 			if ( v.boostHi > 0.45 ) v.events.push( [ 'bov', v.boostHi ] );
-			if ( v.rpm > 3600 ) v.popT = 0.5 + Math.random() * 0.8;
+			if ( v.rpm > ( spec.popRpm || 3600 ) ) v.popT = 0.5 + Math.random() * 0.8;
 
 		}
 

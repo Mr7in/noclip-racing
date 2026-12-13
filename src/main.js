@@ -3186,7 +3186,7 @@ const audio = {
 		this.want = id;
 		const e = this.am.engines[ id ];
 		if ( ! e ) return;
-		if ( ! e.bufs ) { try { const buf = await this.sprite( e.file ); e.bufs = e.loops.map( m => this.slice( buf, m, e.sr ) ); } catch { return; } }
+		if ( ! e.bufs ) { try { const buf = await this.sprite( e.file ); e.bufs = e.loops.map( m => this.slice( buf, m, e.sr ) ); e.bangBufs = ( e.bangs || [] ).map( m => this.slice( buf, m, e.sr ) ); } catch { return; } }
 		if ( this.want !== id ) return; // the player picked another car while this one loaded
 		const t = this.ctx.currentTime;
 		if ( this.car ) for ( const l of this.car.loops ) if ( l.src ) { l.g.gain.setTargetAtTime( 0, t, 0.05 ); l.src.stop( t + 0.4 ); }
@@ -3273,7 +3273,8 @@ const audio = {
 
 			}
 
-			this.lp.frequency.setTargetAtTime( 3200 + m * 6000 + ld * 4000, t, 0.08 );
+			// a clip car's sound is its turbine's whine up at 2.5 .. 6 kHz: the engines' low-pass would take it away
+			this.lp.frequency.setTargetAtTime( e.clip ? 16000 : 3200 + m * 6000 + ld * 4000, t, 0.08 );
 
 		} else {
 
@@ -3475,8 +3476,11 @@ const audio = {
 
 	},
 	// the engine model (default) or the recorded loops (S.engsnd = 'rec', and where there is no AudioWorklet)
-	synthOn() { return !! this.voice && S.engsnd !== 'rec'; },
-	recOn() { return S.engsnd === 'rec' || !! this.voiceFail; },
+	// a car with its own recorded sound (audio.json engines.<id>.clip: the Batmobile's turbine and backfire, Martin's clip of
+	// 13 Dec 2026, scripts/audio/batmobile-clip.py) always plays its recording, whatever the setting says
+	clipOn() { return !! ( this.am && this.am.engines[ S.car ] && this.am.engines[ S.car ].clip ); },
+	synthOn() { return !! this.voice && S.engsnd !== 'rec' && ! this.clipOn(); },
+	recOn() { return S.engsnd === 'rec' || !! this.voiceFail || this.clipOn(); },
 	// from the voice: a bang went off in the exhaust (flames, the pad, and for a big one a recorded shot on top with its
 	// own tail), or the blow-off opened
 	voiceEvent( kind, k ) {
@@ -3596,6 +3600,21 @@ const audio = {
 	pop( k ) {
 
 		if ( ! this.ctx || this.muted ) return;
+		// a clip car: its own backfire out of the tail's nozzle (the takes of its recording), at most one bang every 0.32 s
+		// (the physics pops 14 times a second on a lift), never the same take twice in a row
+		const bb = this.clipOn() && this.car && this.car.id === S.car && this.car.e.bangBufs;
+		if ( bb && bb.length ) {
+
+			const now = this.ctx.currentTime;
+			if ( now - ( this.bangAt || 0 ) < 0.32 ) return true;
+			this.bangAt = now;
+			let i = Math.floor( Math.random() * bb.length ); if ( i === this.bangLast ) i = ( i + 1 ) % bb.length; this.bangLast = i;
+			const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+			src.buffer = bb[ i ]; src.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = 0.9 * ( 0.55 + 0.45 * k );
+			src.connect( g ).connect( this.carBus || this.master ); src.start( now );
+			return 'bang';
+
+		}
 		// a rally car with anti-lag now and then bangs; everything else pops and crackles
 		const v = voiceFor( S.car, vehicle.spec || {} );
 		if ( v.als && Math.random() < 0.25 * v.als && this.vary( 'bang', 0.5 + 0.4 * k, 0.1 ) ) return;
@@ -5747,12 +5766,14 @@ function frame( now ) {
 	// car visuals
 	car.root.position.copy( vehicle.vpos );
 	car.root.quaternion.copy( vehicle.quat );
+	// a car whose physics rides higher than its model (car.js `sit`): the shell comes down, before body motion keeps its rest
+	if ( car.sit && ! car.sat ) { car.sat = true; car.body.position.y -= car.sit; delete car.body.userData.p0; }
 	_side.set( 1, 0, 0 ).applyQuaternion( vehicle.quat );
 	vehicle.wheels.forEach( ( w, i ) => {
 
 		const v = car.wheels[ i ];
 		// never higher than its arch lets it (car.js wheelTop): over a kerb or on a lowered car the tyre came through the wing
-		v.pivot.position.y = Math.min( car.wheelTop ? car.wheelTop[ i ] : Infinity, 0.56 + ( - 0.05 - w.len ) );
+		v.pivot.position.y = Math.min( car.wheelTop ? car.wheelTop[ i ] : Infinity, 0.56 + ( car.sit || 0 ) + ( - 0.05 - w.len ) );
 		v.pivot.rotation.y = w.front ? vehicle.steer : 0;
 		v.spin.rotation.x += w.omega * dt;
 		if ( i === 3 ) { bodyMotion.update( spawning ? 0 : dt, vehicle, S.susp ); if ( spawning ) bodyMotion.reset(); bodyMotion.apply( car, vehicle, car.wheelTop ); }
@@ -5844,7 +5865,7 @@ function frame( now ) {
 		if ( kind === 'shift' ) audio.shift( 1 );
 		else if ( audio.synthOn() ) continue; // the engine voice hears the lift itself and makes the blow-off and the afterfire (audio.voiceEvent)
 		else if ( kind === 'bov' ) audio.bov( k );
-		else { audio.pop( k ); car.pop( k ); }
+		else { const r = audio.pop( k ); if ( r !== true ) car.pop( r === 'bang' ? Math.max( 0.85, k ) : k ); } // a clip car's bang throws a big flame; a skipped one none
 
 	}
 

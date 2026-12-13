@@ -26,7 +26,10 @@ window.inspect = async ( id, wc, lift, opt = {} ) => {
 	scene.add( car.root );
 	car.root.position.y = 0.56 + lift; // root = centre of mass; body ground = root - 0.56
 	// opt.up: the wheels pushed up that far (a kerb, the lowest ride height); the game never draws them above wheelTop
-	if ( wc ) car.wheels.forEach( ( w, i ) => { w.pivot.position.y = Math.min( car.wheelTop ? car.wheelTop[ i ] : Infinity, wc[ i ] + ( opt.up || 0 ) ); } );
+	// a car drawn lower than its physics rides (car.js `sit`): the shell comes down, the wheel pivots go up as in main.js
+	if ( car.sit ) car.body.position.y -= car.sit;
+	if ( wc ) car.wheels.forEach( ( w, i ) => { w.pivot.position.y = Math.min( car.wheelTop ? car.wheelTop[ i ] : Infinity, wc[ i ] + ( car.sit || 0 ) + ( opt.up || 0 ) ); } );
+	console.log( 'CC wheelTop', JSON.stringify( car.wheelTop ), 'sit', car.sit );
 	scene.add( road ); road.position.y = 0;
 	const lamps = ( b, r ) => { for ( let i = 0; i < 40; i ++ ) { car.setBrake( b ); car.setReverse( r ); } };
 	lamps( 1, 1 );

@@ -178,7 +178,10 @@ Object.assign( DEFS, {
 	// paints of 1971: Vitamin C orange (the model's), Plum Crazy, Lemon Twist, Sassy Grass Green, B5 Blue, black
 	cuda: stand( 'coupe', { name: 'Hemi ’Cuda', colors: [ 0xef5e12, 0x5b2a86, 0xf2cf1f, 0x4fae2c, 0x2e5eaa, 0x111214 ], accent: 0x111111, zR: - 2.59, zF: 2.12, axle: [ 1.18, - 1.563 ], track: 0.766, tyreR: 0.357, archR: 0.45, sill: 0.18, rim: 0x3a3c40, spokes: 5, exhaust: [ [ 0.36, 0.505 ], [ - 0.36, 0.505 ] ] } ),
 	// "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY): the secret car (src/secret.js). Gloss black, as the model came.
-	batmobile: stand( 'coupe', { name: 'Batmobile', fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
+	// sit: its 0.43 m tyres put the physics body 0.14 m higher than the model's own ride (the centre of mass rests at
+	// 0.05 + spring + r over the road, the model is drawn for 0.56), so the shell stood high over hanging wheels (Martin,
+	// 13 Dec 2026). The driven car's shell is drawn that much lower and the wheels follow the physics as before.
+	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
 export const CAR_IDS = Object.keys( DEFS );
@@ -1084,7 +1087,8 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		// down in the game (the wheels then stand 0.265 up in the body frame at rest, measured on all cars), showRoom: how
 		// far the shell may drop over the wheels in the garage (they stand at their hubs there)
 		wheelTop,
-		lowRoom: wheelTop ? Math.max( 0, Math.min( ...wheelTop ) - 0.265 - 0.01 ) : 0.08,
+		lowRoom: wheelTop ? Math.max( 0, Math.min( ...wheelTop ) - 0.265 - ( D.sit || 0 ) - 0.01 ) : 0.08,
+		sit: D.sit || 0, // the driven car's shell is drawn this much lower (main.js), the wheels' rest pivots that much higher
 		showRoom: wheelTop ? Math.max( 0, Math.min( ...wheelTop.map( ( t, i ) => t - wheels[ i ].pivot.position.y ) ) ) : 0.08,
 		setColor( i ) {
 

@@ -89,8 +89,9 @@ export const CAR_SPECS = [
 	// The secret car (Martin, 11 Dec 2026): the 1989 film Batmobile. Underneath it was a stretched Chevrolet Impala chassis
 	// with a Chevy small-block V8 (350, about 380 hp with the hot cam the stunt cars ran) and a three-speed automatic
 	// (TH400: 2.48 / 1.48 / 1.00) on a 3.08 axle. 6.6 m long, about 1 800 kg (glass-fibre body), 52 % on the nose, Mickey Thompson
-	// tyres. Hidden: not in the garage until a player finds it parked on the map (src/secret.js).
-	{ id: 'batmobile', name: 'Batmobile (1989)', drive: 'rwd', split: 0, mass: 1800, axle: [ 1.865, - 2.02 ], track: 0.895, r: 0.43, turbo: false, redline: 5800, limit: 6100, final: 3.08, gears: [ 2.48, 1.48, 1.0 ],
+	// tyres. Hidden: not in the garage until a player finds it parked on the map (src/secret.js). popRpm: it backfires on
+	// every lift from 2 300 rpm (others from 3 600): the bangs out of the tail's nozzle are its sound (Martin, 13 Dec 2026).
+	{ id: 'batmobile', name: 'Batmobile (1989)', drive: 'rwd', popRpm: 2300, split: 0, mass: 1800, axle: [ 1.865, - 2.02 ], track: 0.895, r: 0.43, turbo: false, redline: 5800, limit: 6100, final: 3.08, gears: [ 2.48, 1.48, 1.0 ],
 		curve: [ [ 800, 400 ], [ 2000, 500 ], [ 3000, 545 ], [ 3600, 560 ], [ 4500, 530 ], [ 5200, 480 ], [ 6100, 400 ] ], hp: 380, grip: 0.95, lsd: 0.5, cda: 0.58, arb: [ 16000, 9000 ], arc: { aGrip: 16.4, aDrift: 10.5, b0: 25, b1: 20, power: 1.3, powerDrift: 1 } },
 	// Ford Fiesta WRC (M-Sport, 2017 to 2019): 1.6 turbo on a 36 mm restrictor, 380 hp, six-speed sequential.
 	// Ott Tänak won his first world championship rallies in one (Sardinia and Germany 2017).
