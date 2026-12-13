@@ -1,36 +1,64 @@
-# The F1 car's own sound (Martin, 13 Dec 2026): two YouTube clips he picked for the BMW Sauber F1.08,
-#   "F1 2008 BMW-Sauber F1.08 Onboard Engine Sounds" (youtube.com/watch?v=sFLmImM7pEA, 5 min 24 s on board) and
-#   "Robert Kubica Reunited With BMW Sauber F1.08" (youtube.com/shorts/wUC1E6s0UUo, 15 s),
-# fetched with yt-dlp on his PC (Downloads/tallinn-racing-audio/f108-a.opus, f108-b.opus).
-# The recorded-engine pipeline (engine.py) tracks pitch below 2 kHz for road engines idling at 850 rpm; a 2.4 V8 that
-# runs from 4 000 to 19 000 rpm has its strongest line at twice the crank's speed (one bank of the flat-plane V8: 130 to
-# 630 Hz), so this has its own tracker (the harmonic comb with the most energy, 240 .. 700 Hz: outside that it locked onto other orders) and then cuts the clips the same way: pitch-flattened seamless loops (lib.warp) on a
-# grid of pitches, an on-throttle set (revs steady or rising) and an off-throttle set (revs falling), the lowest steady
-# stretch as the idle. Writes scripts/audio/masters/engine-f108.wav + masters/engines.json (`clip`: the car always plays
-# this recording, like the Batmobile; pack.py carries the flag) and public/audio/engine-f108.mp3 + audio.json.
-#   python3 scripts/audio/f108-clip.py <f108-a.(opus|wav)> [<f108-b>]
+# The F1 car's own sound, second pass (Martin, 13 Dec 2026, after driving the first: "it is like one loop"; he sent two
+# more clips: one with the idle and the revving, one on board at speed for the gear changes).
+#   c  "BMW Sauber F1.07, F1.08, F1.09 on Race Track"  youtube.com/watch?v=S7a6ymTlGsk   the real cars: idling in the pit
+#      lane (4 000 rpm), blips, pulling away, passing
+#   d  "F1 2008 BMW Sauber F1.08 V8 OnBoard"           youtube.com/watch?v=-AXrOyGEsxE   on board, 9 000 to 19 000 rpm
+#   a, b  the first two (sFLmImM7pEA on board, wUC1E6s0UUo): only where c and d have nothing at a pitch
+# fetched with yt-dlp on his PC (Downloads/tallinn-racing-audio/f108-a..d.opus).
+#
+# What was wrong with the first pass: its tracker only looked from 240 to 700 Hz, so the idle loop was an 8 000 rpm
+# stretch, and the game spread the loops over 850 .. 18 500 rpm on its power curve for road engines: through a whole gear the
+# pitch moved by a seventh of what it does on the clips.
+#
+# Now every loop carries its true pitch F, the line at twice the crank's speed (one bank of the flat-plane V8):
+# F = rpm / 30, 133 Hz at the 4 000 rpm idle, 633 Hz at 19 000. The tracker scores each F from 110 to 680 Hz by the lines at F,
+# 2 F and 3 F and follows it through the clip (a Viterbi pass: the pitch moves smoothly, a gear change is a jump that
+# costs). Loops are cut pitch-flattened (lib.warp) on a grid 9 % apart: on throttle (revs steady or rising), off throttle
+# (falling), the pit-lane idle. Clip d is used wherever it reaches so the driving range comes from one microphone; c gives
+# the idle and the low revs. audio.json gets `perRpm` (Hz per rpm): the game then pitches this car by its real revs.
+# Writes scripts/audio/masters/engine-f108.wav + masters/engines.json (`clip`: the car always plays this recording;
+# pack.py carries `clip` and `perRpm`) and public/audio/engine-f108.mp3 + audio.json.
+#   python3 scripts/audio/f108-clip.py c.wav d.wav [a.wav b.wav]     (the order matters: c, d, then the fallbacks)
 import sys, os, json
 import numpy as np
 from scipy.io import wavfile
-from scipy.ndimage import median_filter
+from scipy.ndimage import median_filter, uniform_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import SR, XFADE, PUB, load, warp, rms, write_sprite, jload
 HERE = os.path.dirname(os.path.abspath(__file__)); MASTERS = os.path.join(HERE, 'masters')
-LO, HI, HOP, N = 240, 700, int(0.01 * SR), 4096
+LO, HI, HOP, N = 110, 680, int(0.01 * SR), 4096
+IDLE_HZ, PER_RPM = 133.3, 1 / 30
 
-def track(x):
-    """per-sample firing frequency, a confidence and a label (1 revs steady / rising and loud, 2 falling, 0 neither)"""
-    cands = np.arange(LO, HI, 1.0); win = np.hanning(N); bins = lambda f: np.round(f * N / SR).astype(int)
-    F, C, E = [], [], []
+def track(x, lo=LO, hi=HI):
+    """per-sample F (twice crank speed), whether it is trusted, and a label (1 revs steady / rising, 2 falling, 0 neither)"""
+    cands = np.arange(lo, hi, 1.0); win = np.hanning(N); nb = N // 2 + 1
+    bins = lambda f: np.clip(np.round(f * N / SR).astype(int), 1, nb - 2)
+    S = []
     for s in range(0, len(x) - N, HOP):
-        m = np.abs(np.fft.rfft(x[s:s + N] * win)); m = np.log1p(m / (np.median(m[:bins(np.array([6000]))[0]]) + 1e-9))
-        sc = sum((m[bins(cands * k)] - 0.7 * m[bins(cands * (k - 0.5))]) / k ** 0.4 for k in (1, 2, 3, 4))
-        i = int(sc.argmax()); F.append(cands[i]); C.append(sc[i]); E.append(rms(x[s:s + N]))
-    F, C, E = np.array(F), np.array(C), np.array(E)
-    Fm = median_filter(F, 9); ok = (np.abs(F - Fm) / Fm < 0.06) & (C > np.percentile(C, 12)); ok = median_filter(ok.astype(np.uint8), 7) > 0
-    d = np.gradient(np.log(Fm), HOP / SR)  # octaves-ish a second (natural log)
-    d = np.convolve(d, np.ones(15) / 15, 'same'); lab = np.where(d < -0.2, 2, np.where(d > -0.05, 1, 0))
-    ts = np.arange(len(x)) / SR; tf = (np.arange(len(F)) * HOP + N / 2) / SR
+        m = np.abs(np.fft.rfft(x[s:s + N] * win)); m = np.log1p(m / (np.median(m[:bins(np.array([4000.]))[0]]) + 1e-9))
+        m = np.maximum(m, np.maximum(np.roll(m, 1), np.roll(m, -1)))  # a line may sit between two bins
+        S.append(m[bins(cands)] + 0.8 * m[bins(cands * 2)] + 0.6 * m[bins(cands * 3)])
+    S = np.array(S, np.float32); T, C = S.shape
+    # Viterbi: stay within +-K candidates a frame nearly for free, any jump costs JUMP (a gear change, a cut in the film)
+    K, JUMP = 14, 3.0; D = np.zeros((T, C), np.float32); B = np.zeros((T, C), np.int32); D[0] = S[0]; ar = np.arange(C)
+    for t in range(1, T):
+        prev = D[t - 1]; best = np.full(C, -1e9, np.float32); arg = np.zeros(C, np.int32)
+        for d in range(-K, K + 1):
+            sh = np.full(C, -1e9, np.float32)
+            if d > 0: sh[d:] = prev[:C - d]
+            elif d < 0: sh[:d] = prev[-d:]
+            else: sh[:] = prev
+            sh -= 0.02 * abs(d); up = sh > best; best[up] = sh[up]; arg[up] = (ar - d)[up]
+        j = int(prev.argmax()); up = (prev[j] - JUMP) > best; best[up] = prev[j] - JUMP; arg[up] = j
+        D[t] = best + S[t]; B[t] = arg
+    path = np.zeros(T, np.int32); path[-1] = int(D[-1].argmax())
+    for t in range(T - 1, 0, -1): path[t - 1] = B[t, path[t]]
+    F = cands[path].astype(float); conf = S[np.arange(T), path]
+    Fm = median_filter(F, 5)
+    ok = (np.abs(F - Fm) / Fm < 0.03) & (conf > np.percentile(conf, 20)); ok = median_filter(ok.astype(np.uint8), 7) > 0
+    d = uniform_filter1d(np.gradient(np.log(Fm), HOP / SR), 15)
+    lab = np.where(d < -0.2, 2, np.where(d > -0.05, 1, 0))
+    ts = np.arange(len(x)) / SR; tf = (np.arange(T) * HOP + N / 2) / SR
     return dict(f=np.interp(ts, tf, Fm), ok=np.interp(ts, tf, ok.astype(float)) > 0.5, lab=np.interp(ts, tf, lab).round().astype(int))
 
 def longest(mask, minlen):
@@ -39,49 +67,58 @@ def longest(mask, minlen):
         if b - a >= minlen and (best is None or b - a > best[1] - best[0]): best = (a, b)
     return best
 
-recs = [load(p) for p in sys.argv[1:]]
-As = [(x, track(x)) for x in recs]
-allf = np.concatenate([A['f'][A['ok']] for x, A in As]); f0, f1 = np.percentile(allf, 3), np.percentile(allf, 98)
-print(f'firing frequency {f0:.0f} .. {f1:.0f} Hz = {f0 * 30:.0f} .. {f1 * 30:.0f} rpm, {sum(A["ok"].mean() * len(x) for x, A in As) / SR:.0f} s tracked')
-loops = []
-def cut(kind, fT, tols=(1.06, 1.12), minlen=0.22):
-    # the steadiest stretch first; at the top of the revs and on the way down (an F1 car changes down in a tenth of a second)
-    # there are only short, gliding ones: wider and shorter windows, warped flat
-    cand = None
-    for tol, ml in [(t, minlen) for t in tols] + [(1.2, 0.14), (1.3, 0.09)]:
-        for x, A in As:
-            m = A['ok'] & (A['f'] >= fT / tol) & (A['f'] <= fT * tol)
-            if kind != 'idle': m &= A['lab'] == (1 if kind == 'on' else 2)
-            w = longest(m, int(SR * ml))
-            if w and (not cand or w[1] - w[0] > cand[2][1] - cand[2][0]): cand = (x, A, w)
-        if cand: break
-    if not cand: return False
-    x, A, (a, b) = cand; b = min(b, a + int(1.6 * SR))
-    cyc = np.sum(A['f'][a:b]) / SR; nc = int(cyc * 0.8)
-    if nc < 24: return False
-    y, fo = warp(x[a:b], A['f'][a:b], fT, nc)
-    if y is None: return False
-    X = int(XFADE * SR); y = y / rms(y[:-X]) * 0.16
-    loops.append(dict(kind=kind, f=round(float(fo), 3), y=y)); return True
-assert cut('idle', f0 * 1.05, (1.1, 1.2)), 'no idle'
-grid, g = [], f0 * 1.05 * 1.16
-while g < f1 * 1.01: grid.append(g); g *= 1.16
-for kind in ('on', 'off'):
-    for fT in grid: cut(kind, fT)
-print([(l['kind'], round(l['f'])) for l in loops])
-assert sum(l['kind'] == 'on' for l in loops) >= 4 and any(l['kind'] == 'off' for l in loops)
+if __name__ == '__main__':
+    names = [os.path.basename(p)[:-4] for p in sys.argv[1:]]
+    recs = [load(p) for p in sys.argv[1:]]
+    As = [(x, track(x)) for x in recs]
+    for n, (x, A) in zip(names, As):
+        f = A['f'][A['ok']]; print(f'{n}: {len(x) / SR:.0f} s, tracked {A["ok"].mean() * 100:.0f} %, F {np.percentile(f, 2):.0f} .. {np.percentile(f, 98):.0f} Hz = {np.percentile(f, 2) * 30:.0f} .. {np.percentile(f, 98) * 30:.0f} rpm')
 
-X = int(XFADE * SR); buf, meta, pos = [], [], 0
-for l in loops: buf.append(l['y']); meta.append(dict(kind=l['kind'], f=l['f'], s=pos, n=len(l['y']), x=X)); pos += len(l['y'])
-out = np.concatenate(buf); out = out / max(1, np.abs(out).max() / 0.98)
-wavfile.write(os.path.join(MASTERS, 'engine-f108.wav'), SR, (out * 32767).astype(np.int16))
-fs = [l['f'] for l in loops]
-doc = jload(os.path.join(MASTERS, 'engines.json'))
-doc['engines']['f108'] = dict(sr=SR, fIdle=min(fs), fTop=max(fs), clip=True, loops=meta, sources=['youtube:sFLmImM7pEA', 'youtube:wUC1E6s0UUo'])
-json.dump(doc, open(os.path.join(MASTERS, 'engines.json'), 'w'), indent=1)
-# the game's files, as pack.py writes them
-idx = write_sprite('engine-f108', [(f"{l['kind']}{i}", l['y'], dict(kind=l['kind'], f=l['f'], x=X)) for i, l in enumerate(loops)], 112)
-P = os.path.join(PUB, 'audio.json'); d = json.load(open(P))
-d['engines']['f108'] = dict(file='engine-f108.mp3', sr=SR, fIdle=min(fs), fTop=max(fs), loops=[dict(v, key=k) for k, v in idx.items()], clip=True)
-json.dump(d, open(P, 'w'), separators=(',', ':'))
-print('loops', len(loops), 'mp3', os.path.getsize(os.path.join(PUB, 'engine-f108.mp3')) // 1024, 'KB')
+    loops = []
+    def cut(kind, fT, order, tols=(1.05, 1.1), minlen=0.25, src_first=False):
+        """the longest steady stretch at fT, from the first recording in `order` that has one. src_first: a short gliding
+        stretch from an earlier recording wins over a long one from a later (off throttle: on board first; the trackside
+        film's falling pitch is mostly a car passing flat out, not one slowing)"""
+        tiers = [(t, minlen) for t in tols] + [(1.16, 0.14), (1.25, 0.09)]
+        for tol, ml, i in ([(t, m, i) for i in order for t, m in tiers] if src_first else [(t, m, i) for t, m in tiers for i in order]):
+            if True:
+                x, A = As[i]
+                m = A['ok'] & (A['f'] >= fT / tol) & (A['f'] <= fT * tol)
+                if kind != 'idle': m &= A['lab'] == (1 if kind == 'on' else 2)
+                w = longest(m, int(SR * ml))
+                if not w: continue
+                a, b = w; b = min(b, a + int(1.4 * SR))
+                nc = int(np.sum(A['f'][a:b]) / SR * 0.8)
+                if nc < 20: continue
+                y, fo = warp(x[a:b], A['f'][a:b], fT, nc)
+                if y is None: continue
+                # an octave too high? then the line at half the label is the stronger one: not this stretch
+                sp = np.abs(np.fft.rfft(y * np.hanning(len(y)), 131072)); ff = np.fft.rfftfreq(131072, 1 / SR)
+                pk = lambda F: sp[(ff > F * 0.97) & (ff < F * 1.03)].max()
+                if pk(fo / 2) > pk(fo) or pk(fo / 3) > pk(fo): continue
+                X = int(XFADE * SR); y = y / rms(y[:-X]) * 0.16
+                loops.append(dict(kind=kind, f=round(float(fo), 3), y=y, src=names[i], at=round(a / SR, 2))); return True
+        return False
+    n = len(As); LOW = list(range(n)); DRIVE = ([1, 0] if n > 1 else [0]) + list(range(2, n))
+    assert cut('idle', IDLE_HZ, [0], (1.04, 1.08), 0.8), 'no idle'
+    grid, g = [], IDLE_HZ * 1.09
+    while g < 640: grid.append(g); g *= 1.09
+    for kind in ('on', 'off'):
+        for fT in grid: cut(kind, fT, ([1] + list(range(2, n)) + [0] if n > 1 else [0]) if kind == 'off' else LOW if fT < 210 else DRIVE, src_first=kind == 'off')
+    for l in loops: print(f"  {l['kind']:4} {l['f']:6.1f} Hz {l['f'] * 30:6.0f} rpm  {len(l['y']) / SR:.2f} s  from {l['src']} at {l['at']} s")
+    assert sum(l['kind'] == 'on' for l in loops) >= 10 and sum(l['kind'] == 'off' for l in loops) >= 3
+
+    X = int(XFADE * SR); buf, meta, pos = [], [], 0
+    for l in loops: buf.append(l['y']); meta.append(dict(kind=l['kind'], f=l['f'], s=pos, n=len(l['y']), x=X)); pos += len(l['y'])
+    out = np.concatenate(buf); out = out / max(1, np.abs(out).max() / 0.98)
+    wavfile.write(os.path.join(MASTERS, 'engine-f108.wav'), SR, (out * 32767).astype(np.int16))
+    fs = [l['f'] for l in loops]
+    doc = jload(os.path.join(MASTERS, 'engines.json'))
+    doc['engines']['f108'] = dict(sr=SR, fIdle=min(fs), fTop=max(fs), clip=True, perRpm=round(PER_RPM, 6), loops=meta,
+                                  sources=['youtube:S7a6ymTlGsk', 'youtube:-AXrOyGEsxE', 'youtube:sFLmImM7pEA', 'youtube:wUC1E6s0UUo'])
+    json.dump(doc, open(os.path.join(MASTERS, 'engines.json'), 'w'), indent=1)
+    idx = write_sprite('engine-f108', [(f"{l['kind']}{i}", l['y'], dict(kind=l['kind'], f=l['f'], x=X)) for i, l in enumerate(loops)], 112)
+    P = os.path.join(PUB, 'audio.json'); d = json.load(open(P))
+    d['engines']['f108'] = dict(file='engine-f108.mp3', sr=SR, fIdle=min(fs), fTop=max(fs), loops=[dict(v, key=k) for k, v in idx.items()], clip=True, perRpm=round(PER_RPM, 6))
+    json.dump(d, open(P, 'w'), separators=(',', ':'))
+    print('loops', len(loops), 'mp3', os.path.getsize(os.path.join(PUB, 'engine-f108.mp3')) // 1024, 'KB')

@@ -178,6 +178,7 @@ function basis( d, side, q ) {
 
 }
 
+const SUITS = { f108: { suit: 0xf1f1ee, glove: 0xe6e6e2, boot: 0x16161a } };
 export class Driver {
 
 	constructor( asset ) {
@@ -245,7 +246,7 @@ export class Driver {
 			if ( /trasparent|glass/i.test( mat.name ) ) { mat.transparent = true; mat.opacity = 0.55; }
 			const m = new THREE.SkinnedMesh( g, mat );
 			m.bind( this.skeleton, new THREE.Matrix4() );
-			m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.userData.sh = 1;
+			m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.userData.sh = 1; m.userData.seg = seg; m.userData.mat0 = mat;
 			this.group.add( m );
 			if ( seg === 'head' || /HANS/i.test( mat.name ) ) this.head.push( m );
 
@@ -256,6 +257,25 @@ export class Driver {
 	}
 
 	showHead( on ) { for ( const m of this.head ) m.visible = on; }
+
+	// The overalls by car (SUITS): the figure came in red overalls and blue gloves; in the F1 car it wears BMW Sauber's white
+	// overalls, white gloves and dark boots (Martin, 13 Dec 2026, after the photographs of Marko Asmer). null = as it came.
+	setSuit( id ) {
+
+		const S = SUITS[ id ] || null;
+		if ( this.suitId === ( S ? id : null ) ) return;
+		this.suitId = S ? id : null;
+		for ( const m of this.group.children ) {
+
+			if ( ! m.isSkinnedMesh || this.head.includes( m ) ) continue;
+			if ( m.material !== m.userData.mat0 ) { m.material.dispose(); m.material = m.userData.mat0; }
+			if ( ! S ) continue;
+			const seg = m.userData.seg || '', c = seg.startsWith( 'hand' ) ? S.glove : seg.startsWith( 'foot' ) ? S.boot : S.suit;
+			const mt = m.userData.mat0.clone(); mt.map = null; mt.color.set( c ); mt.roughness = 0.85; mt.metalness = 0; m.material = mt;
+
+		}
+
+	}
 
 	// aim bone b (world rotation wanted: rest direction dRest -> d, rest side sRest -> side)
 	aim( b, dRest, d, sRest, side, parentQ ) {

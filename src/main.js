@@ -3257,7 +3257,9 @@ const audio = {
 			const gx = Math.log( e.fTop * 1.25 / e.fIdle ) / Math.log( vehicle.redline / IDLE );
 			// the limiter hammers here too (the recordings): the revs dip and the level drops on every cut
 			const rS = shownRpm(), cutK = rS < rpm - 1 ? 1 - ( rpm - rS ) / Math.max( 250, ( vehicle.redline || 7000 ) * 0.05 ) : 1;
-			const fT = e.fIdle * Math.max( 0.85, rS / IDLE ) ** gx;
+			// a recording cut by true pitch (audio.json `perRpm`, Hz per rpm: the F1 car, scripts/audio/f108-clip.py) is pitched by
+			// the real revs; the others are spread from idle to the redline on the curve above
+			const fT = e.perRpm ? Math.max( e.fIdle * 0.9, rS * e.perRpm ) : e.fIdle * Math.max( 0.85, rS / IDLE ) ** gx;
 			const m = Math.max( 0, Math.min( 1, throttle ) );
 			// off-throttle recordings stop lower than on-throttle ones: hand over to the muffled on-set
 			const hand = Math.max( 0, Math.min( 1, ( fT / c.offTop - 1.05 ) / 0.25 ) );
@@ -3558,7 +3560,7 @@ const audio = {
 
 		}
 		this.voice.port.postMessage( { set: { rpm, thr, load: Math.max( 0, Math.min( 1, vehicle.load ?? thr ) ), boost: sp.turbo ? vehicle.boost || 0 : 0,
-			cut: rpm >= ( sp.limit || 7500 ) - 80 && thr > 0.3 ? 1 : 0, shift: vehicle.shiftT > 0 && thr > 0.3 ? 1 : 0, redline: vehicle.redline || 7000, idle: IDLE, on: 1, vol: 1, sport: this.exhaust ? 1 : 0, fx: 0, turboVol: [ 0.5, 1, 1.6 ][ S.turbo ] ?? 1 } } );
+			cut: rpm >= ( sp.limit || 7500 ) - 80 && thr > 0.3 ? 1 : 0, shift: vehicle.shiftT > 0 && thr > 0.3 ? 1 : 0, redline: vehicle.redline || 7000, idle: sp.idle || IDLE, on: 1, vol: 1, sport: this.exhaust ? 1 : 0, fx: 0, turboVol: [ 0.5, 1, 1.6 ][ S.turbo ] ?? 1 } } );
 
 	},
 	voiceEv( kind, k ) { if ( this.synthOn() ) { this.voice.port.postMessage( { ev: kind, k } ); return true; } return false; },
@@ -4019,6 +4021,7 @@ function updateCockpit( dt ) {
 		const mine = new Set(); D.group.traverse( o => mine.add( o ) ); st.pivot.traverse( o => mine.add( o ) ); mine.add( cp.gauges.mesh );
 		cp.gauges.place( car.body, st, st.eye, o => mine.has( o ) );
 		D.showHead( false );
+		D.setSuit( car.id );
 
 	}
 

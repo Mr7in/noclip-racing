@@ -271,9 +271,27 @@ paths:
   the road cars' 0.15 on this gearing the engine's inertia weighed as much as the car, 100-0 took 48 m) and `calm` (0.4: the
   wheelspin allowed with the steering let go; its engine out-pulls its tyres up to 300 km/h, and with the throttle held flat
   a slide never ended). The game has no downforce: `grip` 1.3 stands in for it. 0-100 in 2.9 s, 305 km/h.
-- Sound: Martin's two YouTube clips (sFLmImM7pEA on board, wUC1E6s0UUo), fetched with yt-dlp in the device shell
-  (Downloads\tallinn-racing-audio\f108-a.opus, f108-b.opus). `python3 scripts/audio/f108-clip.py a.wav b.wav` tracks the
-  strongest order (twice crank speed, 260 to 625 Hz) and cuts pitch-flattened loops into masters/engine-f108.wav,
-  engines.json (`clip: true`, pack.py carries it) and public/audio. A clip car always plays its recording. Only two
-  off-throttle loops came out (an F1 car changes down too fast for steady stretches). The engine voice `f108` exists for npm test.
+- Sound, second pass (Martin after driving the first: "like one loop"; he sent clip c S7a6ymTlGsk, the real cars idling and
+  revving, and clip d -AXrOyGEsxE, on board at speed, "get the gear change exactly: how the clutch works, how the revs
+  step"). What was wrong: the first cutter's idle loop was an 8 000 rpm stretch and the game spread the loops over
+  850..18 500 rpm on the road engines' power curve, so through a gear the pitch moved a seventh of what it should.
+  - `python3 scripts/audio/f108-clip.py c.wav d.wav a.wav b.wav` (Downloads\tallinn-racing-audio\f108-a..d.opus, to 32 kHz
+    wav with ffmpeg first). Every loop carries its true pitch F = rpm / 30 (the line at twice crank speed): 133 Hz at the
+    4 000 rpm pit-lane idle, 629 Hz at 18 900. 19 on-throttle loops 9 % apart (d from 5 600 rpm up, c below), 18 off-throttle,
+    the idle from c. A stretch whose line at half the label is the stronger one is thrown out (octave errors).
+  - audio.json / engines.json `perRpm` (pack.py carries it): main.js pitches such a recording by the real revs.
+  - Measured on d (93 upshifts): changes at 18 500 rpm, the revs step down by about a tenth in 26 ms, the level dips 1 dB: no
+    gap. New spec keys (drive.js): `idle` 4000, `shiftT` 0.025 (the ignition is cut and the revs go straight to old revs x the
+    step between the ratios), `clutchT`, `shiftGap`, `down` [ 12000, 0 ] (the automatic changes down below 12 000), `bite` 6500
+    (the clutch slips at about 10 300 rpm off the line; with the road cars' bite point the light engine hunted 4 000..6 500
+    four times a second). Weight 45 % front (axle [ 1.72, - 1.41 ]) for the handbrake check; `calm` 0.3.
+  - Checked by rendering a simulated drive through the game's mixer in Python (idle, start, seven gears, braking): the
+    spectrogram shows the same sawtooth and downshift steps as clip d. Nobody has heard it.
+- Front wheels (Martin: "they look put on backwards, no spokes, brake parts go round inside"): the model's front wheels
+  wear the 2008 car's static wheel covers, modelled in the suspension mesh, and the calipers were in the wheel meshes.
+  build-cars.mjs `frontFromRear` (front wheels = the open rear wheels narrowed), `wheelClear` (body triangles inside a
+  front wheel go: the covers), `partDrop` / `partStay` (front calipers go, rear ones stay on the body).
+- The driver's body (Martin: "add the body in Asmer's overalls"): car.js HELM builds shoulders, a chest with the dark blue
+  band edged red, arms to the wheel and white gloves; cockpit.js `SUITS` / `Driver.setSuit( id )` puts the posed figure of
+  the cockpit view in white overalls and gloves for this car.
 - Not checked: the real garage and a drive in the game (the map is not in the container), the sound by ear, a pad, a phone.

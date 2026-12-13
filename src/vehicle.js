@@ -110,8 +110,11 @@ export const CAR_SPECS = [
 	// BMW Sauber F1.08 (2008), the car of the season Marko Asmer was the team's test driver: BMW P86/8 2.4 V8, about 750 hp
 	// at the 19 000 rpm the rules allowed, about 290 Nm, seven-speed, 605 kg with the driver, rear drive, wheelbase 3 130 mm.
 	// The game has no downforce: its share is in `grip` and the arcade figures. cda: wings and open wheels.
-	{ id: 'f108', name: 'BMW Sauber F1.08 (Asmer)', drive: 'rwd', split: 0, mass: 605, axle: [ 1.69, - 1.44 ], track: 0.72, r: 0.332, turbo: false, redline: 18500, limit: 19000, final: 4.0, gears: [ 4.45, 3.55, 2.95, 2.5, 2.2, 1.98, 1.81 ],
-		curve: [ [ 800, 110 ], [ 4000, 170 ], [ 8000, 225 ], [ 12000, 265 ], [ 15000, 288 ], [ 17000, 292 ], [ 18000, 286 ], [ 19000, 268 ] ], hp: 750, grip: 1.3, lsd: 0.6, cda: 0.72, engineI: 0.04, calm: 0.4, arb: [ 16000, 12000 ], arc: { aGrip: 21, aDrift: 12, b0: 27, b1: 21, power: 1.0, powerDrift: 1 } },
+	// idle: it idles at 4 000 rpm (the pit-lane idle on Martin's clip). shiftT / clutchT / shiftGap: the seamless box, a change in
+	// 25 ms with the ignition cut and no gap (measured on his on-board clip: 26 ms, the revs down by a tenth at 18 500).
+	// down: the automatic changes down below 12 000 rpm (the clip's driver keeps it above that through the braking zones).
+	{ id: 'f108', name: 'BMW Sauber F1.08 (Asmer)', drive: 'rwd', split: 0, mass: 605, axle: [ 1.72, - 1.41 ], track: 0.72, r: 0.332, turbo: false, redline: 18500, limit: 19000, final: 4.0, gears: [ 4.45, 3.55, 2.95, 2.5, 2.2, 1.98, 1.81 ],
+		curve: [ [ 800, 110 ], [ 4000, 170 ], [ 8000, 225 ], [ 12000, 265 ], [ 15000, 288 ], [ 17000, 292 ], [ 18000, 286 ], [ 19000, 268 ] ], hp: 750, grip: 1.3, lsd: 0.6, cda: 0.72, engineI: 0.04, calm: 0.3, idle: 4000, bite: 6500, shiftT: 0.025, shiftGap: 0.18, clutchT: [ 0.012, 0.02 ], down: [ 12000, 0 ], arb: [ 16000, 12000 ], arc: { aGrip: 21, aDrift: 12, b0: 27, b1: 21, power: 1.0, powerDrift: 1 } },
 ];
 // The driver aids, each one separate (the handling itself is drive.js):
 //   abs    - the brakes never lock
@@ -241,7 +244,7 @@ export class Vehicle {
 
 		if ( this.auto ) return;
 		const g = Math.max( - 1, Math.min( this.spec.gears.length, this.gear + d ) );
-		if ( g !== this.gear ) { this.gear = g; this.shiftT = 0.12; this.events.push( [ 'shift', 1 ] ); }
+		if ( g !== this.gear ) { this.gear = g; this.shiftT = this.spec.shiftT || 0.12; this.events.push( [ 'shift', 1 ] ); }
 
 	}
 

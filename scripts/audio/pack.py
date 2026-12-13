@@ -84,6 +84,7 @@ if __name__ == '__main__':
         out['engines'][cid] = dict(file=f'engine-{cid}.mp3', sr=SR, fIdle=e['fIdle'], fTop=e['fTop'],
                                    loops=[dict(v, key=k) for k, v in idx.items()])
         if e.get('clip'): out['engines'][cid]['clip'] = True  # the car always plays this recording (f108-clip.py)
+        if e.get('perRpm'): out['engines'][cid]['perRpm'] = e['perRpm']  # its loops carry their true pitch: Hz per rpm
         used.update(e.get('sources', []))
     for cid, e in engines.items():  # cars with no recording of their own share another car's engine file
         if 'like' in e: out['engines'][cid] = out['engines'][e['like']]

@@ -151,9 +151,17 @@ const CARS = [
 	// limit (tread, side, the rims 'material', discs, brake ducts): splitWheels cuts them by corner. raw/tr-f108-livery.glb
 	// is the download with the sponsor marks off its three paint atlases (scripts/models/livery/paint-f108.py).
 	// Wheelbase 3 130 mm, about 46 % of the weight on the front axle.
-	{ id: 'f108', src: process.env.F108_RAW ? 'raw/tr-f108.glb' : 'raw/tr-f108-livery.glb', wheelbase: 3.13, axle: [ 1.69, - 1.44 ], tris: 75000, err: 0.02, paint: [],
+	{ id: 'f108', src: process.env.F108_RAW ? 'raw/tr-f108.glb' : 'raw/tr-f108-livery.glb', wheelbase: 3.13, axle: [ 1.72, - 1.41 ], tris: 75000, err: 0.02, paint: [],
 		splitWheels: /^(tread|side|material|brake|BMW_BRAKES|calliper)$/,
 		skinWheels: /^(material|tread|side)$/, renormalMat: /^(tread|side)$/,
+		// Front wheels: the model has the 2008 car's wheel covers (a dish over the rim, open at the bottom: part of the rim
+		// mesh, no spokes under it) and its calipers in the same meshes as the wheels, so they went round with them and no
+		// spokes showed (Martin, 13 Dec 2026: "the front wheels look put on backwards, brake parts go round inside them").
+		// Now the front wheels are the open rear wheels narrowed (frontFromRear), the front calipers go (one that stays on
+		// the body would not steer with its wheel) and the rear calipers stay on the body.
+		partDrop: ( m, c ) => /^(calliper|BMW_BRAKES)$/.test( m ) && c[ 2 ] > 0,
+		frontFromRear: true, wheelClear: /./,
+		partStay: ( m, c ) => /^(calliper|BMW_BRAKES)$/.test( m ) && c[ 2 ] <= 0,
 		// the tyre pictures are almost black (they drew as flat silhouettes) and the sidewall's normal map carries the tyre
 		// maker's lettering: plain dark rubber. The rims came all metal with a dark picture: black magnesium that takes light.
 		matFix: { tread: m => { m.setBaseColorTexture( null ); m.setNormalTexture( null ); m.setOcclusionTexture( null ); m.setBaseColorFactor( [ 0.026, 0.026, 0.028, 1 ] ); },
@@ -355,7 +363,11 @@ for ( const C of CARS ) {
 
 		if ( C.bmw && /brake_disc/.test( n.getMesh().listPrimitives()[ 0 ].getMaterial()?.getName() || '' ) && Math.abs( nc[ 0 ] ) < 0.3 ) { drop.push( n ); continue; }
 		const mname = n.getMesh().listPrimitives()[ 0 ].getMaterial()?.getName() || '';
-		if ( C.drop && ( typeof C.drop === 'function' ? C.drop( l ) : C.drop.test( l ) ) || C.dropMat && C.dropMat.test( mname ) ) drop.push( n );
+		// C.partDrop / C.partStay ( material, centre in the file's own frame ): a part that goes altogether / that stays on the
+		// body though it lies in a wheel (the F1 car: the front wheel covers go, the rear calipers do not turn with the wheels)
+		if ( C.partDrop && C.partDrop( mname, nc ) ) drop.push( n );
+		else if ( C.partStay && C.partStay( mname, nc ) ) body.push( n );
+		else if ( C.drop && ( typeof C.drop === 'function' ? C.drop( l ) : C.drop.test( l ) ) || C.dropMat && C.dropMat.test( mname ) ) drop.push( n );
 		else if ( C.wheel && C.wheel( l, mname ) || C.wheelMat && C.wheelMat.test( mname ) || /wheelpart_/.test( l ) ) wheelParts.push( n );
 		else body.push( n );
 
@@ -420,6 +432,34 @@ for ( const C of CARS ) {
 		} );
 		C._modelWB = ( wheels[ 0 ].at[ 2 ] + wheels[ 1 ].at[ 2 ] ) / 2 - ( wheels[ 2 ].at[ 2 ] + wheels[ 3 ].at[ 2 ] ) / 2;
 		C._tyreR = wheels[ 2 ].R;
+		// C.frontFromRear: the front wheels are the rear ones of the same side, narrowed to the front tyres' width (the F1 car's
+		// front rims are modelled as closed wheel covers with no spokes under them; its rear rims are open nine-spoke wheels)
+		if ( C.frontFromRear ) for ( const i of [ 0, 1 ] ) {
+
+			const wd = g => { const b = g.map( p => bounds( p.n ) ); return Math.max( ...b.map( q => q.max[ 0 ] ) ) - Math.min( ...b.map( q => q.min[ 0 ] ) ); };
+			for ( const p of groups[ i ] ) drop.push( p.n );
+			wheels[ i ].src = wheels[ i + 2 ].src; wheels[ i ].sx = wd( groups[ i ] ) / wd( groups[ i + 2 ] );
+			// C.wheelClear (material regex): body triangles wholly inside a front wheel go (the static wheel cover and the
+			// upright's caliper sit in the suspension's mesh; a cover that stays on the body would not steer with its wheel)
+			if ( C.wheelClear ) {
+
+				const bs = groups[ i ].map( p => bounds( p.n ) ), mn = [ 0, 1, 2 ].map( k => Math.min( ...bs.map( q => q.min[ k ] ) ) ), mx = [ 0, 1, 2 ].map( k => Math.max( ...bs.map( q => q.max[ k ] ) ) );
+				const cy = ( mn[ 1 ] + mx[ 1 ] ) / 2, cz = ( mn[ 2 ] + mx[ 2 ] ) / 2, RR = ( mx[ 1 ] - mn[ 1 ] ) / 2 * 0.97;
+				const inside = q => q[ 0 ] >= mn[ 0 ] - 0.02 && q[ 0 ] <= mx[ 0 ] + 0.02 && Math.hypot( q[ 1 ] - cy, q[ 2 ] - cz ) <= RR;
+				let gone = 0;
+				for ( const n of body ) for ( const pr of n.getMesh().listPrimitives() ) {
+
+					if ( ! C.wheelClear.test( pr.getMaterial()?.getName() || '' ) || ! pr.getIndices() ) continue;
+					const pos = pr.getAttribute( 'POSITION' ), idx = pr.getIndices().getArray(), keep = [];
+					for ( let t = 0; t < idx.length; t += 3 ) { if ( [ 0, 1, 2 ].every( j => inside( pos.getElement( idx[ t + j ], [] ) ) ) ) gone ++; else keep.push( idx[ t ], idx[ t + 1 ], idx[ t + 2 ] ); }
+					if ( keep.length < idx.length ) pr.setIndices( doc.createAccessor().setType( 'SCALAR' ).setArray( new Uint32Array( keep ) ) );
+
+				}
+				console.log( 'wheelClear: front wheel', i, 'took', gone, 'triangles off the body' );
+
+			}
+
+		}
 
 	}
 
@@ -506,6 +546,7 @@ for ( const C of CARS ) {
 
 		}
 
+		if ( w.sx ) { m = m.clone(); transformMesh( m, mat( [ w.sx, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] ) ); }
 		const node = doc.createNode( 'wheel_' + i ).setMesh( m );
 		node.setTranslation( [ w.at[ 0 ] * s + T[ 0 ], R, w.at[ 2 ] * s + T[ 2 ] ] );
 		outScene.addChild( node );

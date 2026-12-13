@@ -11,6 +11,7 @@ import { IDLE, GRIP, DRAG } from './vehicle.js';
 //  - limited-slip differentials with preload; brakes sized right at the tyres' limit
 //  - the steering turns less with speed (1 / 0.65 / 0.45 / 0.1 at 30 / 60 / 90 / 200 km/h) and never much further than
 //    the front tyres can use, measured from where the front axle is actually going
+const DOWN_AT = [ 2600, 1500 ];
 export const DM = {
 	// sliding / static by the game's surface code (0 lawn, 1 asphalt, 2 paving, 3 gravel, 4 setts, 5 sand, 6 grass track, 7 hard ground)
 	loadPow: - 0.05, loadOff: 10300, // load sensitivity: ( ( Fz + offset ) / offset ) ^ power
@@ -145,7 +146,7 @@ export function driveReset( sim, roll = 0 ) {
 
 	const k = sim.wk || ( sim.wk = {} );
 	k.om = [ roll, roll, roll, roll ]; k.al = [ 0, 0, 0, 0 ]; k.absK = [ 1, 1, 1, 1 ];
-	k.we = Math.max( IDLE, sim.v.rpm || IDLE ) / RPM; k.clutch = 1; k.tcK = 1; k.ask = 0; k.kap = [ 0, 0, 0, 0 ];
+	k.we = Math.max( sim.v.spec.idle || IDLE, sim.v.rpm || IDLE ) / RPM; k.clutch = 1; k.tcK = 1; k.ask = 0; k.kap = [ 0, 0, 0, 0 ];
 	k.temp = k.temp || [ DM.tStart, DM.tStart, DM.tStart, DM.tStart ]; // (a respawn keeps the tyres' warmth)
 	k.len = [ null, null, null, null ]; k.Tc = 0;
 	sim.clutch = 1; sim.boost = 0;
@@ -217,24 +218,30 @@ export function driveStep( sim, J, dt, inp ) {
 		const lowerRpm = v.gear > 1 ? roadRpm * GS[ v.gear - 1 ] / GS[ v.gear ] : Infinity;
 		const upRpm = v.drift > 0.2 ? roadRpm : Math.max( roadRpm, v.rpm );
 		const upAt = v.redline - 150 - ( 1 - throttle ) * 2600;
-		if ( upRpm > upAt && v.gear < spec.gears.length && v.sinceShift > 0.5 ) { v.gear ++; v.shiftT = 0.12; v.sinceShift = 0; v.events.push( [ 'shift', 1 ] ); }
-		else if ( v.gear > 1 && lowerRpm < v.redline - 1300 - ( 1 - throttle ) * 1800 && roadRpm < 2600 + throttle * 1500 && v.sinceShift > 0.4 ) { v.gear --; v.shiftT = 0.1; v.sinceShift = 0; v.events.push( [ 'shift', 1 ] ); }
+		// spec.shiftT (s): how long a gear change takes (0.12 up, 0.1 down for a road car's box; the F1 car's seamless box 0.025:
+		// on Martin's on-board clip the revs step down in about 26 ms with no gap in the sound). spec.down [ rpm, rpm ]: the
+		// revs in the higher gear the automatic changes down at, off and extra on the throttle (2 600 / 1 500; an engine that
+		// idles at 4 000 and lives above 10 000 has to go down far earlier). spec.shiftGap: the least time between changes.
+		const sT = spec.shiftT, dn = spec.down || DOWN_AT, gap = spec.shiftGap || 0;
+		if ( upRpm > upAt && v.gear < spec.gears.length && v.sinceShift > ( gap || 0.5 ) ) { v.gear ++; v.shiftT = sT || 0.12; v.sinceShift = 0; v.events.push( [ 'shift', 1 ] ); }
+		else if ( v.gear > 1 && lowerRpm < v.redline - 1300 - ( 1 - throttle ) * 1800 && roadRpm < dn[ 0 ] + throttle * dn[ 1 ] && v.sinceShift > ( gap || 0.4 ) ) { v.gear --; v.shiftT = sT || 0.1; v.sinceShift = 0; v.events.push( [ 'shift', 1 ] ); }
 
 	}
 
 	if ( AS.box === 'semi' && v.shiftT <= 0 && v.gear > 1 ) {
 
 		const roadRpm = Math.abs( vF ) / R * GS[ v.gear ] * FIN * RPM;
-		if ( roadRpm < 1300 && roadRpm * GS[ v.gear - 1 ] / GS[ v.gear ] < v.redline - 1200 ) { v.gear --; v.shiftT = 0.1; v.events.push( [ 'shift', 1 ] ); }
+		if ( roadRpm < ( spec.idle ? spec.idle * 1.4 : 1300 ) && roadRpm * GS[ v.gear - 1 ] / GS[ v.gear ] < v.redline - 1200 ) { v.gear --; v.shiftT = spec.shiftT || 0.1; v.events.push( [ 'shift', 1 ] ); }
 
 	}
 
+	if ( v.gear !== k.gearWas ) { k.syncWe = spec.shiftT && v.gear > 0 && k.gearWas > 0 ? Math.min( spec.limit / RPM, k.we * GS[ v.gear ] / GS[ k.gearWas ] ) : 0; k.gearWas = v.gear; }
 	const G = ( GS[ v.gear ] || 0 ) * FIN;
 	// automatic clutch: out while shifting and under the handbrake (front / rear drive: the engine revs free and bites
 	// when the handbrake is let go, a clutch kick)
 	// and off the throttle below idle speed, so the car neither stalls nor creeps
 	const wRoad = spec.drive === 'fwd' ? ( k.om[ 0 ] + k.om[ 1 ] ) / 2 : spec.drive === 'rwd' ? ( k.om[ 2 ] + k.om[ 3 ] ) / 2 : ( k.om[ 0 ] + k.om[ 1 ] + k.om[ 2 ] + k.om[ 3 ] ) / 4;
-	const stall = throttle < 0.1 && Math.abs( wRoad * G ) < IDLE / RPM * 1.1;
+	const stall = throttle < 0.1 && Math.abs( wRoad * G ) < ( spec.idle || IDLE ) / RPM * 1.1;
 	// the clutch pedal (11 Dec 2026, a player): held, the engine revs free; let go from high revs it bites hard (a clutch
 	// kick). Automatic / sequential box at a standstill: brake and throttle together hold the car on the clutch with the revs
 	// up (a launch); letting the brake go drops the clutch.
@@ -245,7 +252,9 @@ export function driveStep( sim, J, dt, inp ) {
 	// a pedal let go above 4 000 rpm engages in 0.06 s instead of 0.15 s: the kick
 	const engage = ! pedal && ( v.kickRpm || 0 ) > 4000 && k.clutch < 0.98 ? 0.06 : 0.15;
 	if ( k.clutch >= 0.98 ) v.kickRpm = 0;
-	k.clutch = clutchIn ? Math.max( 0, k.clutch - dt / 0.06 ) : Math.min( 1, k.clutch + dt / engage );
+	// spec.clutchT [ out, in ] s: the F1 car's clutch lets go and bites within a frame or two (0.06 / 0.15 otherwise)
+	const cT = spec.clutchT;
+	k.clutch = clutchIn ? Math.max( 0, k.clutch - dt / ( cT ? cT[ 0 ] : 0.06 ) ) : Math.min( 1, k.clutch + dt / ( cT && ! pedal ? cT[ 1 ] : engage ) );
 	v.clutchPedal = pedal;
 	if ( launch ) throttle = inp.throttle; // (the automatic would otherwise take the brake as a reason to reverse)
 	sim.clutch = k.clutch;
@@ -442,14 +451,15 @@ export function driveStep( sim, J, dt, inp ) {
 	const h = dt / SUB, Ie = spec.engineI || DM.engineI, Iw = DM.wheelI; // spec.engineI: the F1 V8 (a tenth of a road engine, on gearing half as tall again)
 	const absAt = DM.abs[ AS.abs ? 0 : 1 ];
 	const lonK = P.cls.lon;
-	const idleW = IDLE / RPM, limW = spec.limit / RPM;
+	const idleW = ( spec.idle || IDLE ) / RPM, limW = spec.limit / RPM;
+	const shiftCut = spec.shiftT && v.shiftT > 0 && v.gear > 0; // a seamless box cuts the ignition for the change: no flare
 	const Td = [ 0, 0, 0, 0 ];
 	let absOn = 0;
 	for ( let s = 0; s < SUB; s ++ ) {
 
 		// engine
 		const rpm = k.we * RPM;
-		let Te = rpm >= spec.limit ? 0 : curveTorque( spec.curve, rpm ) * S.power / 100 * fwdIn * ( 1 + NOS_TQ * ( inp.nitro || 0 ) );
+		let Te = rpm >= spec.limit || shiftCut ? 0 : curveTorque( spec.curve, rpm ) * S.power / 100 * fwdIn * ( 1 + NOS_TQ * ( inp.nitro || 0 ) );
 		Te -= P.peak * ( 0.05 + 0.11 * rpm / spec.limit ) * ( 1 - fwdIn ); // engine braking
 		if ( k.we < idleW ) Te += ( idleW - k.we ) * 4 + P.peak * 0.1; // the idle control
 		// clutch: carries torque up to its capacity and slips to keep the engine above idle (pulling away, a stall)
@@ -459,7 +469,9 @@ export function driveStep( sim, J, dt, inp ) {
 		if ( G !== 0 && k.clutch > 0 ) {
 
 			// (pulling away on the throttle it bites higher up, where the engine has torque)
-			const bite = idleW * 0.85 + fwdIn * Math.min( 2400 / RPM, Math.abs( G ) > 0 ? 3200 / RPM : 0 );
+			// spec.bite (rpm): how far above idle the clutch bites on full throttle (2 400 for a road engine; the F1 car pulls away
+			// slipping its clutch at about 11 000, and with its light engine a low bite point made the revs hunt at every start)
+			const bite = idleW * 0.85 + ( spec.bite ? throttle : fwdIn ) * ( spec.bite ? spec.bite / RPM : Math.min( 2400 / RPM, Math.abs( G ) > 0 ? 3200 / RPM : 0 ) );
 			const cap = P.peak * S.power / 100 * 1.7 * k.clutch * clamp( ( k.we - bite ) / ( idleW * 0.5 ), 0, 1 );
 			const Kc = 0.5 / ( h * ( 1 / Ie + G * G / ( Iw * driven.length ) ) );
 			Tc = clamp( ( k.we - wOut * G ) * Kc, - cap, cap );
@@ -467,6 +479,9 @@ export function driveStep( sim, J, dt, inp ) {
 		}
 
 		k.Tc = Tc;
+		// a seamless box: the next gear's dogs are already in, the engine is simply at the new gear's speed within the change
+		// (the revs it had times the step between the two ratios: on the clip a tenth down at 18 500, in 26 ms)
+		if ( shiftCut && k.syncWe ) k.we += ( k.syncWe - k.we ) * ( 1 - Math.exp( - h / 0.006 ) );
 
 		k.we = Math.min( limW * 1.02, Math.max( idleW * 0.6, k.we + ( Te - Tc ) / Ie * h ) );
 		// differentials: half each side, and a lock that carries torque towards the slower wheel

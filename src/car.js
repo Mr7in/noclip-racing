@@ -184,7 +184,7 @@ Object.assign( DEFS, {
 	// "2008 BMW Sauber F1.08" by Tyler_Dave (CC BY 4.0), sponsor marks off, Marko Asmer's name on the cockpit sides.
 	// noRev: a Formula 1 car has no reversing lamp; its one red lamp is the rain light in the middle of the tail.
 	// open: open wheels, no arch liners. sit: the physics body rests 5.5 cm over the height the model is drawn for.
-	f108: stand( 'coupe', { name: 'BMW Sauber F1.08', fixed: true, noRev: true, open: true, sit: 0.055, colors: [ 0xf2f2f0 ], accent: 0x0c1c4a, zR: - 1.987, zF: 2.643, axle: [ 1.69, - 1.44 ], track: 0.72, tyreR: 0.332, archR: 0.42, sill: 0.1, rim: 0x1a1a1c, spokes: 7, exhaust: [ [ 0.25, 0.47 ], [ - 0.25, 0.47 ] ] } ),
+	f108: stand( 'coupe', { name: 'BMW Sauber F1.08', fixed: true, noRev: true, open: true, sit: 0.055, colors: [ 0xf2f2f0 ], accent: 0x0c1c4a, zR: - 1.957, zF: 2.673, axle: [ 1.72, - 1.41 ], track: 0.72, tyreR: 0.332, archR: 0.42, sill: 0.1, rim: 0x1a1a1c, spokes: 7, exhaust: [ [ 0.25, 0.47 ], [ - 0.25, 0.47 ] ] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
@@ -853,7 +853,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		// roundel on the forehead, a white strip over a mirrored visor, a blue panel behind the visor on each side, an orange
 		// band down behind the ear, a white chin, a dark blue band at the bottom of the sides. No sponsor marks (rule of 7 Dec).
 		// Hidden in the cockpit view (main.js updateCockpit), where the posed driver figure sits in the same place.
-		const HELM = { f108: { at: [ 0, 0.775, 0.1 ] } }[ id ];
+		const HELM = { f108: { at: [ 0, 0.775, 0.13 ] } }[ id ];
 		if ( HELM ) {
 
 			const g = new THREE.Group();
@@ -907,10 +907,24 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			// the visor (mirrored) and the white strip across its top
 			const visor = new THREE.Mesh( new THREE.SphereGeometry( 0.138, 24, 6, Math.PI / 2 - 1.05, 2.1, 1.26, 0.46 ), new THREE.MeshStandardMaterial( { color: 0xc3cad2, roughness: 0.2, metalness: 0.8 } ) ); visor.scale.copy( shell.scale );
 			const strip = new THREE.Mesh( new THREE.SphereGeometry( 0.1385, 24, 2, Math.PI / 2 - 1.0, 2.0, 1.1, 0.17 ), new THREE.MeshStandardMaterial( { color: 0xf4f4f2, roughness: 0.4 } ) ); strip.scale.copy( shell.scale );
-			const suit = new THREE.MeshStandardMaterial( { color: 0xeeeeea, roughness: 0.9 } );
-			const sh = new THREE.Mesh( new THREE.CapsuleGeometry( 0.085, 0.3, 4, 10 ), suit ); sh.rotation.z = Math.PI / 2; sh.position.set( 0, - 0.2, - 0.06 );
+			// his body in the tub, in the team's 2008 overalls as on the photographs: white, a dark blue band edged in red across
+			// the chest and over the shoulders, white gloves. Shoulders, chest and the arms down to the wheel (the hands rest
+			// where the rim's sides are; from outside the arms stay as the wheel turns).
+			const cloth = hcanvas( 256, 128, x => {
+
+				x.fillStyle = '#f1f1ee'; x.fillRect( 0, 0, 256, 128 );
+				x.fillStyle = '#c8102e'; x.fillRect( 0, 40, 256, 48 ); x.fillStyle = '#0c1c4a'; x.fillRect( 0, 45, 256, 38 );
+
+			} );
+			const suit = new THREE.MeshStandardMaterial( { color: 0xf1f1ee, roughness: 0.9 } ), band = new THREE.MeshStandardMaterial( { map: cloth, roughness: 0.9 } );
+			const glove = new THREE.MeshStandardMaterial( { color: 0xe6e6e2, roughness: 0.8 } );
+			const limb = ( a, b, r, m ) => { const A = new THREE.Vector3( ...a ), B = new THREE.Vector3( ...b ), d = B.clone().sub( A ), o = new THREE.Mesh( new THREE.CapsuleGeometry( r, d.length(), 4, 10 ), m ); o.position.copy( A ).addScaledVector( d, 0.5 ); o.quaternion.setFromUnitVectors( new THREE.Vector3( 0, 1, 0 ), d.normalize() ); return o; };
+			const sh = limb( [ - 0.15, - 0.2, - 0.06 ], [ 0.15, - 0.2, - 0.06 ], 0.085, suit );
+			const chest = new THREE.Mesh( new THREE.CylinderGeometry( 0.15, 0.14, 0.24, 16 ), band ); chest.scale.set( 1.25, 1, 0.8 ); chest.position.set( 0, - 0.33, - 0.03 );
+			const body2 = [ sh, chest ];
+			for ( const sx of [ 1, - 1 ] ) body2.push( limb( [ sx * 0.2, - 0.21, - 0.05 ], [ sx * 0.215, - 0.37, 0.24 ], 0.052, suit ), limb( [ sx * 0.215, - 0.37, 0.24 ], [ sx * 0.14, - 0.265, 0.5 ], 0.045, suit ), limb( [ sx * 0.14, - 0.265, 0.5 ], [ sx * 0.135, - 0.255, 0.55 ], 0.042, glove ) );
 			const neck = new THREE.Mesh( new THREE.CylinderGeometry( 0.07, 0.09, 0.1, 12 ), new THREE.MeshStandardMaterial( { color: 0x0c0c0e, roughness: 0.8 } ) ); neck.position.set( 0, - 0.12, - 0.03 );
-			g.add( shell, visor, strip, sh, neck );
+			g.add( shell, visor, strip, neck, ...body2 );
 			g.traverse( o => { if ( o.isMesh ) { o.userData.sh = 1; o.castShadow = true; } } );
 			g.position.set( ...HELM.at ); g.userData.y0 = HELM.at[ 1 ];
 			body.add( g ); plates.push( g ); body.userData.helmet = g;

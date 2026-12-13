@@ -130,7 +130,7 @@ export class JoltSim {
 
 		const c = new J.WheeledVehicleControllerSettings();
 		// Jolt's engine and gearbox are not used (neutral, no throttle); they only have to exist
-		c.mEngine.mMaxTorque = 1; c.mEngine.mMinRPM = IDLE; c.mEngine.mMaxRPM = spec.limit;
+		c.mEngine.mMaxTorque = 1; c.mEngine.mMinRPM = spec.idle || IDLE; c.mEngine.mMaxRPM = spec.limit;
 		c.mTransmission.mMode = J.ETransmissionMode_Manual;
 		c.mDifferentials.clear();
 		vs.mController = c;
