@@ -1,0 +1,55 @@
+---
+paths:
+  - "src/paint.js"
+  - "scripts/paint/**"
+  - "public/paint/**"
+---
+
+# Road paint plan
+
+## Road paint: one plan for the whole map (Dec 2026, replaces both the pixel trace and the paint computed in roads.js)
+- Martin: lines must be straight, never on top of each other, no zigzags, and feel like real Tallinn. Tracing the photo pixel by
+  pixel gave squiggles; computing per OSM way gave side steps at every joint. Now `scripts/paint/plan-paint.py` plans all paint once:
+  - axes.py: painted pieces (mark > 0) are joined into chains (straight on through junctions) and get a smooth axis (penalised fit
+    on third differences, then stretches straight within 20 cm made exactly straight).
+  - strip.py: the 10 cm orthophoto unrolled along the axis (u along, v across). detect.py reads it row by row: a lane line is a
+    row position fitted over tens of metres (constant, one slope, or pieces of 30 m and more) plus solid / dashed stretches
+    (dash patterns snapped to 1/4, 3/4, x/6, x/8, x/12 m); zebras and stop lines are columns. Cars are masked.
+  - The line is drawn again from those numbers along the smooth axis: the photo says where, the axis gives the shape.
+  - Where the photo shows nothing (trees, worn paint) or a car queue hides the road, lanes are computed from the piece (same rules
+    as before: lanes by width, 3.6 m cap) on the same axis; computed lines stop where another painted chain crosses, solid for 20 m before.
+  - Tidying (v3, 4 Dec): (1) the photo is not read in tunnels or under a bridge deck 2.5 m or more above (`hidden`), lanes there
+    are computed; (2) every line belongs to one carriageway: where it lies on another parallel chain's carriageway that is nearer
+    in half widths, it is cut (that chain reads it itself); (3) lines stop at the map's junction boxes (`jb`), a one-axis box lets
+    lines along its axis run on; (4) no two parallel lines within MINLAT = 2.5 m across the road (a computed line needs 3.1 m
+    beside a photo line): the better one stays (photo first, then length x strength). v2 only dropped lines within 0.3 m and had
+    198 of 1 340 km of line lying 0.5 .. 1.7 m beside another one (old paint, rails, the neighbour carriageway's line read twice).
+    Check with a script that samples every line and counts parallel neighbours within 1.7 m: now under 1 km.
+  - Map crossings (OSM `x`) are added where the photo has no zebra within 9 m.
+- Photo sheets: all 410 km squares with painted roads have a 10 cm sheet (also outside Tallinn; `scripts/paint/fetch-ortho.sh`,
+  11 GB, 15 min). Run: `OF=<sheets> J=2 python3 scripts/paint/plan-paint.py` (17 min, needs public/city and 7 GB of memory: run nothing heavy beside it), writes
+  public/paint/q_<Ekm>_<Nkm>.json + index.json (447 packs, about 6 MB). Preview without the game:
+  `DEBUG=out.jpg python3 scripts/paint/plan-paint.py E N SIZE` (plan over the photo, and out-g.jpg as the game would paint it).
+- src/paint.js loads the packs; roads.js draws `l` (polyline, dash on / period / phase so dashes carry on across chunks, flags:
+  1 double, 2 / 4 kerb on the left / right), `q` (quads) and `a` (arrows [ x, z, yaw x 1000, m ] in the middle of their lane) and, when the index exists, draws no computed lane lines, `ml`, zebras, stop lines or arrows at all.
+- Arrows: the map's turn-lane arrows (`ar`) moved to the middle between the planned lines (or line and kerb) and turned along the
+  axis; dropped when no lane fits, on a line, on a zebra or within 4 m of another (about 1 500 kept).
+- Wheel tracks beside the lines (`wear`) are gone since 5 Dec 2026 night, see "Asphalt patches and tyre marks".
+- Clear photo, no paint = no paint (Martin, 7 Dec 2026): computed lanes only where the photo cannot tell (tree crowns, deep shadow,
+  car queues, a deck or tunnel above, no sheet). Per 10 cm column the share of grey asphalt pixels (sat < 60, grey > 45, no car)
+  over 10 m decides `clr`; a clear stretch where the detector found no lines is left bare, unless a 20 m row profile still shows
+  faint worn paint (peak / median >= 3.3 and peak >= 0.02, `FAINT`): then the lanes are computed as before. Computed bits under
+  40 m with no photo lines beside them (a lone car on a bare road) are dropped. `COMPUTE_ALL=1` restores the old behaviour.
+- Bridge decks are never read from the photo: it is not a true orthophoto, a deck 8..12 m up leans 1..3 m off its place with the
+  parapets' shadows on it, and lines read off it came out skewed and broken (Ülemiste). On a deck the lanes are computed along
+  the deck's own axis. Computed deck / tunnel lines carry flag 16 / 32; roads.js draws them on that level first (`ORD`).
+- roads.js paint heights: every piece (dash, line, zebra stripe, stall line, arrow) keeps to one level (`yAtL`, `reset()` per
+  piece): a stripe at a deck's edge used to take one corner from the deck and three from the street below and hung as a blade.
+- Lines carried across under a bridge (7 Dec 2026, Martin at Pärnu mnt over Järvevana tee: edge and median lines bent under the
+  bridge): a photo line that stops where the photo cannot see (deck above, its shadow, trees, cars; not a clear bare stretch and
+  not the chain's own deck) is joined to the next photo line of its chain within 90 m when they lie 0.7 m apart at most across the
+  axis and the join leaves and meets them in their own directions (4 deg); no computed lanes are added over a joined gap.
+- Not planned yet: paint on streets OSM calls unmarked.
+- Parked cars traced in the Dec pilot (Mustamäe tee box) live in scripts/paint/cars/p_*.json and are copied into the packs (`c`).
+- Since map 2026-12-05a every car piece carries its way id (index 12); in the maps before it was null.
+- Game from above for checks: scripts/paint/topview.py (slow: software WebGL, minutes a picture).

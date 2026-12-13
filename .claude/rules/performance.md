@@ -1,0 +1,228 @@
+---
+paths:
+  - "src/quality.js"
+  - "src/pacing.js"
+  - "src/reveal.js"
+  - "src/pool.js"
+  - "src/idle.js"
+  - "src/carshadow.js"
+  - "scripts/perf/**"
+---
+
+# Graphics tiers, frame pacing, loading, stalls
+
+## Phones: the light render path (5 Dec 2026)
+- Martin on a phone: counter at 64 FPS, picture stuttering and the resolution sinking to mush. Telemetry: touch had 3 % of frames
+  over 33 ms (desktop 0.02..0.08 %). Causes: a 90/120 Hz screen running unevenly at ~64, and the resolution scaler reading loading
+  hitches as GPU load.
+- `lite` (main.js, = detail 2 "Kerge", the phone default): `present()` draws straight to the canvas, no half-float target with 4x
+  MSAA, no post pass. The materials' own tone curve does it: renderer ACESFilmic at exposure 0.6 equals the post pass's ACES
+  (three multiplies by exposure / 0.6; into a render target three applies none, so desktop is unchanged). The summer grade and
+  vignette are desktop only. Every custom ShaderMaterial must end with `#include <tonemapping_fragment>` and
+  `#include <colorspace_fragment>` or it draws too dark on phones. `warmUp` compiles for the target actually used.
+- Phones default to the 60 FPS cap (`fpsv` moved them once). The scaler judges the median frame of 1.5 s, floor 0.9 on touch.
+- Lite: instanced meshes cast no shadows, facades 512 px and one pack at a time, load slices max 2 ms.
+- fps event: a = 99th percentile frame ms, b = longest frame ms + 'L' when lite ran.
+
+## Adaptive graphics: five tiers and a governor (5 Dec 2026, night)
+- Martin's laptop (Intel UHD 630) ran the full look at 16 FPS. Measured there in the Claude desktop app's browser (frame time
+  with a `gl.readPixels` after each frame, groups switched off one by one): at 819 x 614 a frame still took 58..71 ms, so it was
+  not the pixels. 2.5 M triangles a frame: picket fences 0.8 M (120 triangles a metre), far tree crowns 0.5 M, the shadow pass
+  0.9 M, near tree models 0.3 M. That chip does about 23 ms per million triangles.
+- src/quality.js: `TIERS` 0 Mini, 1 Madal, 2 Kerge (the old phone path), 3 Kõrge (look pass with 2x MSAA), 4 Täis (the old desktop).
+  A tier sets: look pass or straight to canvas, pixel budget and resolution range, shadow map (none on 0), draw radii, fog,
+  fence and tree-crown detail, street furniture distance, near tree models, parked cars, city cars, photo facades.
+  `guessTier( gpuName() )` picks the start from the chip's name (Intel HD / UHD 1, Iris Xe 2, a real graphics card 4, phones 2,
+  software 0); the tier a device settled on is stored (`gfxtier`) and is where it starts next time.
+- `Governor` (called from `frameStats`): median frame of 1.5 s windows while driving. Down a tier when the resolution scaler is
+  on the tier's floor and 60 is still not held (two windows; at once under 36). Up: after 30 steady seconds at full resolution
+  (12 s when the screen runs well over 60) the upper tier is tried outside races; when it does not hold, back, and that is the
+  device's ceiling for a week (`gfxceil`). Phones never go above Kerge by themselves. Lowest tier, lowest resolution and under
+  42: an even 30 (`governor.cap`, used by the frame limiter in `loop`).
+- Settings > Graafika: Auto (shows the tier in use, "Auto · Madal") or one of the five by hand (`S.gfx`, store `gfx`; `S.detail` is
+  the tier in use). `setTier( v, why )` applies it live; `applyDetail()` is the one place a tier's values reach the modules.
+- Detail by distance, on every tier: roads.js `propLod` (pickets only within one chunk of the car, a post and a board beyond:
+  props.js `fenceLow`; furniture hidden beyond `propRing`), world.js `treeLod` (three-lump crowns near, a 20-triangle blob
+  beyond; `crownLow`). Both only swap the geometry of the chunk's instanced mesh, nothing is rebuilt. Every prop mesh carries
+  `userData.prop` (its type).
+- The canvas' own MSAA is fixed when the page loads (`aa` of the start tier); a tier change by hand to or from the two low tiers
+  takes full effect on that after a reload.
+- Events: `tier` (a = tier or `cap30`, b = down / up / back / hand), daily snapshot `gfx` and `gpu`.
+- A new heavy thing in the world must get a tier knob in `TIERS` and `applyDetail`, not a check of `isTouch` or `lite`.
+
+## Asphalt patches and tyre marks (5 Dec 2026, night)
+<!-- This section was split by topic. Its other bullets are in .claude/rules/streets.md, .claude/rules/look.md. -->
+- Loading on a weak chip (5 Dec, night; the laptop held 60 on Mini but dipped while driving): once the triangles were gone the
+  frame was bound by the CPU side of the draw calls (505 a frame at Kristiine, render JS 10 ms) and by uploads: a chunk entering
+  the scene uploaded all its buffers on one frame (43 geometries + 5 textures = a 36 ms stall there). src/reveal.js:
+  `stagger( obj )` keeps new meshes out of every camera (layer mask 0) and `tickReveal( bytes )` lets them in by a byte budget
+  a frame (main.js loop: 12 MB/s on tiers 0..2, 40 on 3..4, everything at once behind the loading screen). World ground,
+  buildings, trees, street chunks, facades and fuel stations go through it; anything new that streams in while driving should too.
+  `bake( group )` merges a group's static meshes per material (fuel stations: 268 meshes -> 124 around Kristiine). Do not bake
+  a group whose parts move or are looked up later; mark a part `userData.live` to keep it out.
+- Shaders before a mesh shows (6 Dec 2026, night): reveal.js holds a staggered mesh whose material (uuid + version, instanced,
+  shadow flags) it has not seen and compiles it with `setWarm` (main.js: renderer.compileAsync for the target in use) before
+  letting it in, so a new kind of material never compiles on the frame it first appears. The world's job queue rests 45 / 90 ms
+  after a job that ran over 12 ms while driving and logs every job over 20 ms in `world.slow` (name, ms).
+- Instance pools (6 Dec 2026, night; src/pool.js): on the tiers Kõrge and Täis the far trees (3 kinds + the low crown) share one
+  InstancedMesh per kind per 1 km block (world.js `treePools`, `setPoolTrees`) and street furniture per kind per 2 km block
+  (roads.js `propPools`, `poolProps`, type 2 signals stay per chunk for their lens colours). A chunk holds a `View` of slots
+  (setMatrixAt etc. work as before; `flush()` once a frame sends the changed range). Measured at the Kristiine start, Täis:
+  672 -> about 500 draw calls a frame (trees 144 -> 32). On the low tiers the old per-chunk meshes stay: there the block pools
+  drew the trees behind the camera too, +30 % triangles (620 k -> 808 k on Mini), which costs a weak chip more than the calls.
+  `python3 scripts/perf/drawcalls.py [start | x,z,yaw]` (vite preview on :4173, TIER=0..4) prints the draw calls of a frame by
+  scene branch, main and shadow pass apart, and the triangles.
+- Viewpoint pillars are drawn within 2.5 km only (modes.js): all 15 were 45 draw calls everywhere.
+- Measuring on Martin's laptop from a cloud session: the Claude app's browser pane runs the live site on the same Intel chip.
+  While it is hidden its frame rate means nothing (30 with a scene, 1 idle); wrap `renderer.render` and time it with a
+  `gl.readPixels` after the frame, and wrap requestAnimationFrame for the loop's JS time. Always bind (`R.render.bind( R )`),
+  and navigate the pane away afterwards: left open it shares the GPU with Martin's own test and spoils his numbers.
+
+## Trips across the map, stalls, the tier governor (7 Dec 2026, evening)
+- Martin: after a long drive, a trip from the big map to another place dropped to ~30 FPS, then the game stood still for about
+  three minutes, sometimes came back; the pad kept shaking. NOT reproduced as a minutes-long stall on a visible page: a
+  software-rendered 43 km drive and 30 trips ran clean. What was found on the way and fixed is below; the `stall` event will
+  say where the time goes if it happens again.
+- During a trip (`spawning`) the scenery is asked for at the destination only (trySpawn). The loop used to ask for it again
+  at the place the car left, every frame (fuel, malls, viaducts, city cars, raceway, shop signs ...).
+- Shader programs outlive a trip: world.js `disposeLater( material )` (20 s, then `sweepMaterials` a few a frame). The chunks'
+  ground / building materials and the facade materials used to be disposed at once; with every chunk of the old place gone the
+  programs were deleted and compiled again at the new place (7..8 programs a trip, 60..200 ms each on Windows).
+- Collision trees: world.js `bvh( g, c )` is a queue, nearest chunk first, chunks unloaded while waiting are dropped; a worker
+  that fails or is silent for 6 s is replaced and that tree is built through the job queue. Never chain synchronous
+  `computeBoundsTree()` calls: the old chain built every waiting tree in one go once the worker had failed.
+- A paused frame returns before trySpawn. A trip that starts under the pause menu takes the pause off (spawnAt); under a
+  results screen (it sets `paused` itself) the trip goes on (the paused branch of the loop calls trySpawn).
+- A drift session ends when the car is taken away from the map (`teleport`): it used to run on, count 20 s "out of the area"
+  and stop the game with its results screen at the new place. Stopping for a second in any drift area starts one.
+- The pad: car.js `rumbleStop()` on spawnAt, pause, the map, the results screen, blur and a hidden page; `rumble()` caps an
+  effect at 400 ms and drops NaN.
+- Governor (quality.js): two slow windows before a tier goes down (one under 36 FPS used to be enough: a loading hitch);
+  `settle( 6 )` and the resolution scaler held 4 s after every trip; `floor` = one tier under the chip's guess, never lower by
+  itself (Martin's RTX 4060 had settled on Kerge; Kõrge -> Kerge compiles ~56 programs in one frame). `gfxv` 1 made every
+  device forget its stored tier and ceiling once.
+- pool.js `flush()` joins the new range to one not uploaded yet (it replaced it: instances changed while a page was not drawn
+  never reached the card). skids.js never lets the update range list pass 256.
+- `stall` event (main.js `stage()` / `stallReport`): a frame over 1.5 s or such a gap between frames while the page is
+  visible. a = slowest stage and ms (input, spawn, physics, world, game, stream, car, audio, render, hud) or `gap` (between
+  frames: the job queue, promises, the browser), b = "<s since the last trip>s t<tier> g<geometries> x<textures> p<programs>
+  j<jobs> h<heap MB>", n = ms, v = minutes driven. Eight a session at most. Look there first when Martin reports a freeze.
+- Measuring: the Claude app's browser pane misleads when hidden: its Web Workers ran ~100 x slower (the collision trees never
+  came, every trip waited out its 20 s), timers are throttled (three's compileAsync polls with one) and GL calls blocked for
+  minutes. Numbers from it are only good for single synchronous calls. Headless here: `npx vite preview --config <proxy config>`,
+  Chrome with swiftshader, `__game.loadBudget = 400`, `__game.teleport( E, N )`; a no-op `renderer.render` on 59 of 60 frames
+  makes a 43 km drive (vehicle.place every few frames) take four minutes.
+- Left as it is: fuel stations, malls, viaducts, signs and raceway pieces are built once and only hidden when far (about 150 MB
+  after 43 km); the Ülemiste car meet is 48 full cars = 2 257 meshes, built in one frame when the car comes within 700 m.
+
+## Engine performance pass (8 Dec 2026)
+- Martin: the desktop (RTX 4060, 5120 x 1440, 240 Hz, no VRR) dropped to ~40 FPS and judders; asked for the best practices of
+  three.js browser games. Audit (project doc `claude/joudlusaudit-2026-12-08.md`): the GPU took 5..7 ms a frame, the JS 9..10 ms,
+  73 % of it inside `renderer.render` (draw calls); the shadow pass was ~180 calls and 1.8 M triangles every frame; facade photo
+  pages were 20..35 ms uploads on the frame they appeared; an unlimited frame rate on a fixed 240 Hz screen showed frames of 2, 3
+  and 4 refreshes in turn.
+- Frame pacing (src/pacing.js `Pacer`, main.js `pacer`): the frame limit's default is 'auto' (`fpsv` 2 moved every device onto it
+  once): draw on every n-th refresh, counted in refreshes, not milliseconds. The refresh rate is measured from the gaps after
+  skipped refreshes; n starts where the rate is near 144 or under (240 Hz: 120; 165 Hz: every refresh), goes up when over 2 % of the
+  drawn frames in 2 s miss their slot, down after 6 s with the frame's work (the longer of JS and GPU time) under 72 % of the
+  shorter slot. Never below ~60 by itself (the graphics tier is the thing to change). Settings > Kaadrilimiit: Auto · 120, none,
+  120, 60. `node` sim of the rules: see the session of 8 Dec (240 Hz at 5 / 9.5 / 14 ms frames -> 120 / 80 / 60, even).
+- GPU clock (`GpuTimer`, EXT_disjoint_timer_query_webgl2 round `present()`): the resolution scaler follows the GPU's time against
+  the pacer's slot (down over 88 %, up under 55 % scaled by the pixel step), not the frame time: a frame slow because of draw calls
+  no longer makes the picture soft. Without the extension (Safari, Firefox, most phones) the old rule runs. The governor counts a
+  CPU-bound frame as "at the resolution floor" (quality.js `p.cpu`). Täis px 8.3 M (a 5120 x 1440 screen at its own resolution
+  when the GPU has room), Kõrge 5 M. The canvas has its own MSAA only on the light tiers (the full look draws into lookRT).
+- Kept shadow map (main.js `shadowCache`, `updateShadows`): `sun.shadow.autoUpdate = false`; drawn again when the car moved 6 m,
+  after 0.75 s, or 0.12 s after new scenery came in (tagNew, `tickReveal` returns how many meshes it let in, a tier change). The
+  box is placed (placeSun) only then, so static shadows never crawl. The player's car is NOT in the map (it would stay behind as
+  a ghost): src/carshadow.js projects the car (all opaque meshes merged, positions only, one draw call) along the sun onto the
+  plane under it (the car's own up), black at 0.42 with the stencil so overlapping parts do not stack; the soft blob stays. Needs
+  `stencil: true` on the renderer and `stencilBuffer: true` on lookRT. Anything else that MOVES and casts a shadow must not be
+  in the kept map either (castShadow false + `userData.sh = 1`).
+- Facade photo pages go to the GPU a strip a frame (src/upload.js `uploadGradually`): texStorage2D with all levels, strips of
+  ~2.2 MB with UNPACK_SKIP_ROWS (WebGL 2 sub-rectangle of the ImageBitmap, 1..3 ms a strip), then generateMipmap (1 ms on the GPU),
+  handed to the material as a THREE.ExternalTexture. Never crop or resize an ImageBitmap with createImageBitmap on the way:
+  that runs on the main thread (a 1024 resize was 16 ms). three.js does not delete a texture it did not make: free it with
+  `freeTexture` (facades.js drop). A page takes ~9 frames to arrive.
+- reveal.js `bake( grp, { colors: true, detail: r } )`: parts whose materials differ only in colour share one material per kind
+  (colour in the vertices, `MAT_SHARED` across groups); parts smaller than r are baked apart and marked `userData.detail`.
+  fuel.js shows a station's detail parts within `DETAIL` (130 m) only.
+- roads.js `propLod`: manhole covers, tram rails and sleepers are left out beyond the first ring of chunks (not the kerb material:
+  deck edges and parapets use it). Furniture pools stay at 2 km blocks: 1 km blocks were 57 draw calls instead of 21.
+- Täis draws the far deciduous crowns as the low crown beyond the first ring (`crown` 1). Loading slices are a fifth of the frame
+  (`share`). Tyre smoke: a puff is at most 0.2 x its distance from the camera across, and fades out within 2..6.5 m of it.
+- Lookups the car makes 120 times a second go through 8 m grids per chunk (world.js `cellGrid`, `CELL`): world.treesNear (trees)
+  and roads.near (street furniture, made again when a chunk's prop list grows). Going through every tree and prop of nine chunks
+  was ~10 % of the frame's JS. drawTacho draws at most 60 times a second.
+- Loading between the frames (src/idle.js, 8 Dec 2026, afternoon; Martin: "a gram better, still judders"): while driving, the
+  world's job queue (`onIdle` in world.js), the street chunk builder (roads.js `work( until )`) and the facade photo strips
+  (`nextIdle`) run in a message task right after a drawn frame, until 1.2 ms before the next frame the pacer will draw
+  (main.js calls `idleSlot( pacer.lastDraw, pacer.n * pacer.vs )`). In the frame they get no slice unless `starved()` (no idle
+  time of 2 ms for 250 ms); spawning, the menu and `__game.loadBudget` still load inside the frame at full speed. New loading
+  work goes the same way: never into the frame while driving.
+- Fourth pass (8 Dec 2026, evening): the kept shadow map is drawn again after a step that grows with speed (0.6 s of
+  driving, 6..24 m, at most 45 % of the box's half width; at 144 km/h it had been seven times a second), after 1 s, up to three
+  frames later when a frame let new meshes in, and for new meshes only when one casts a shadow inside its box (`inShadowBox`;
+  far chunks and trees coming in at speed kept it redrawing). New meshes come in at 8 MB/s (tiers 0..2) or 24 MB/s (3..4) and at most 16 a frame
+  (`tickReveal( bytes, most )`). Shop signs, raceway pieces (kerbs, rails, signs, street furniture), paddock cars and city
+  cars, mall buildings, city limit signs and fuel station shop fronts are built in idle time (`nextIdle`) and staggered
+  (`stagger`): none of them builds or compiles a shader inside the frame any more (two unstaggered MeshBasic boards compiled
+  their program mid-drive on Mustamäe tee). Anything new added to the scene while driving: `stagger` it.
+- The base map's footways (types 5, 6), squares (1) and islands (2) are drawn at 7.3 cm with paving / walk at polygon offset
+  -5.5, over the OSM asphalt (strips 6.8..6.9 cm, junction hulls `jp` 7.1 cm): the hulls reached over islands and dark asphalt
+  showed through the light paving (Martin, 8 Dec 2026; ~1 000 m2 of overlap round the Kristiine start). Paint (7.6..7.9) stays on top.
+- Fifth pass (9 Dec 2026, Martin: "steady 40..50 at max graphics on the RTX 4060"). Two bugs, both found by timing his own GPU:
+  (1) lookRT had `stencilBuffer: true` (car shadow, 8 Dec) and three.js resolves depth AND stencil out of a multisampled
+  target by default: the stencil blit made the scene pass ~34 ms instead of ~7 ms at 4096 x 1152. lookRT now has
+  `resolveDepthBuffer: false, resolveStencilBuffer: false` (the post pass reads only the colour). Any new multisampled
+  target: set both false unless the depth is read later. (2) GpuTimer collected results only in end() and refused new queries
+  with five waiting: after one hitch it froze on its last value for the session (telemetry g29.8 / g37.2 for an hour), so the
+  pacer saw 37 ms of work and held 60 or 30, and the resolution sat on its floor. It now collects every frame, drops queries
+  unanswered for 30 frames and `last` / `ok` use only values from the last 1.5 s. The resolution scaler's slot is never under
+  12.5 ms: sharpness is not traded for more than 80 FPS. Measured after: frame GPU ~12 ms parked, p50 12.5 / p90 15 driving
+  (was 30..50), frame JS p50 7 ms.
+- Measuring in the hidden desktop-app pane when rAF does not run at all: load the game in a same-origin iframe from a light page
+  (navigate to /favicon.ico, replace the document, add the iframe) and patch the iframe's requestAnimationFrame from a
+  MessageChannel busy loop while its document is still `loading`; then pump frames yourself. Never nest a TIME_ELAPSED query
+  inside the game's own (present() is wrapped by GpuTimer): time whole frames or isolated renders into your own target.
+- Telemetry: the `fps` event's b carries ` p<pacer FPS> g<GPU median ms> r<pixel ratio>`.
+- Measuring in Martin's desktop app pane (hidden: rAF means nothing): replace requestAnimationFrame with a MessageChannel pump at
+  60 Hz, wrap renderer.render and the modules' update / animate to time them, and time the GPU with the timer query around one
+  render into a WebGLRenderTarget of the screen's size. Per-frame `renderer.info.memory` deltas show uploads (a new texture = a spike).
+
+## Frame rate after the visual target (11 Dec 2026)
+- Martin: after steps A..C, 45 FPS flat out on the highway (Sõpruse pst), never under 60 is the rule. Telemetry (his session
+  11:49): GPU median 6.4..8.1 ms at r1.00, pacer 60, average 52, p99 33 ms: not the GPU, the frames that overran were CPU/loading.
+- idle.js resolved every waiting `nextIdle()` promise in one go (resolving takes no time, so the deadline check never
+  stopped it) and all their continuations (shop signs, raceway pieces, mall blocks, shop fronts, facade strips) ran in the
+  microtasks after the task, past the deadline into the next frame. Now one promise a task, the next task checks the clock;
+  the rAF fallback waits 300 ms. Do not batch-resolve again.
+- Wheel tracks (`wearAlong`): sampled every 8 m with one height read a sample (it was 3 m and two reads per edge: chunk build
+  +15 %), and hidden beyond the first ring like rails and manhole covers (transparent, one sorted draw call a chunk).
+- Ground shader: the blade and dry-patch fetches only for lawn / meadow (`textureGrad` with the derivatives taken before the
+  branch); they ran for every ground pixel, twice where classes meet.
+- The fps event's b now ends with ` t<tier> j<median frame JS ms> <3 biggest stages with avg ms> i<idle loading ms a drawn
+  frame> o<idle tasks that ran past the next frame>`. Read it first when the frame rate drops: stage names as in `stage()`.
+- Second pass the same day (Martin, Porsche on Vanalinna ring, under 40): his fps event said j19.2 ms frame JS, of which
+  `stream` 11.6 and `render` 6.9, GPU 7 ms. The loading had fallen into the frame and stayed there: `starved()` (no 2 ms of idle
+  for 250 ms) gave it a full slice in the frame, which pushed the frame past its slot, which left no idle time. And the world's
+  job pump runs on every screen refresh, so on a 240 Hz screen drawing every 4th it took its slice four times a frame. Now the
+  in-frame slice comes only out of the room left in the slot (`room`: slot x 0.8 minus the last drawn frame's JS, at least
+  0.4 ms), the pump spends one allowance a drawn frame (`world.frameAllow`), and the ground re-shaping (`sinkStep`) also runs
+  between frames. Headless at Vanalinna ring: stream 2.9 -> 1.2 ms a frame, frame JS p50 17.3 -> 14.5 (software renderer).
+- Stages are finer now: `reveal` (tickReveal, shadow tags), `stream` (world / roads loading and animate), `scenery` (the
+  update() of fuel, malls, raceway, shop signs ... ), `knock`. Their averages go out in their own event `fpsx` once a minute
+  (a = 'j<frame JS p50> i<idle ms> o<late idle tasks>', b = five biggest stages, 3-letter names): the fps event's b is cut at
+  60 characters. `window.__spent` is the live tally (test tools).
+- Streets missing ahead (11 Dec 2026, evening, Martin's phone at 215 km/h on Mustamäe tee by Kullo: grey ground, no streets):
+  the `room` rule above left a phone at its limit ~0.2 ms of loading a frame. roads.js `missing( x, z, vx, vz )` = 2 when the
+  street chunk under the car (or 70 m round it, or 1 s ahead) is not built, 1 when one 2..3 s ahead is not; main.js then gives
+  the loading `share x miss` in the frame whatever the frame costs (a chunk missing 20 s stops counting). roads.js `work` builds
+  the nearest waiting chunk first (the queue was in terrain-arrival order). Keep both: a dropped frame beats driving on grey.
+- Promises and workers take turns between frames (11 Dec 2026, evening, same report on the desktop: fpsx `i0.5`): idle.js served a
+  waiting `nextIdle()` promise first and ran the workers (street builder, world jobs) only when none waited; every facade photo
+  strip awaits nextIdle, so at speed one always waited and the streets got ~0.5 ms a frame. Now one promise, then the workers,
+  task by task (`turn`). Never let promises block the workers again.
+- Measuring trap: with `__game.loadBudget = 400` the road builder's `tick()` never yields, so per-step times are meaningless;
+  compare whole chunk times. The desktop app pane's timer queries read ~33 ms for any scene (shared / throttled GPU): use them
+  only for differences, and better not at all.

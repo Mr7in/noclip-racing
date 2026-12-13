@@ -1,0 +1,120 @@
+---
+paths:
+  - "src/ui.css"
+  - "src/ui-v2.css"
+  - "src/menu.css"
+  - "src/hub.js"
+  - "src/i18n.js"
+  - "src/avatar.js"
+  - "src/kinds.js"
+  - "src/beacons.js"
+  - "index.html"
+  - "scripts/avatars-sheet.mjs"
+---
+
+# Design system, menu, kind colours
+
+## Design system and the menu (Dec 2026)
+- Menu v2 (11 Dec 2026, Martin: "build the new UI and put it live"): the Stitch redesign he picked is laid over the same markup in
+  `src/ui-v2.css` (imported after ui.css). Tokens in ui.css `:root` changed with it: amber `--ui-focus` #f5b041 (+ `--ui-focus-hi`),
+  cyan `--ui-collect` #00a6e0 (+ `--ui-collect-hi`), surfaces #1d2027 / #272a32 / #32353d with a 1px `--ui-line` outline.
+  Type: the game's own fonts stay (Martin, 11 Dec 2026: "use the font we had before"; Alata / Instrument Sans / Red Hat Mono were
+  tried for an hour and dropped): Barlow Condensed (`--ui-display`, headings, tabs, buttons, labels), Barlow (`--ui-body`), the
+  wordmark in Michroma; `--ui-mono` is Barlow Condensed with tabular figures for every number. menu.css reads the same variables. New pieces: Avaleht's right column
+  (`#hub-side`, hub.js `side()`: your car + setup line, career rank), the garage's category tabs (`#g-cat`, Värv / Seadistus,
+  store `gcat`) and fleet box (`#gfleet`: count + drive filter chips, `#gcars[data-f]`), the song playing in the hint bar
+  (`#hb-song`, updateMiniPlayer), the sliding section pill (`#tabpill`, main.js `placePill`). Motion: a screen enters in 200 ms
+  from the side you went (body `data-dir` set in showView), home tiles come in one after another, buttons press to 0.98;
+  all off with prefers-reduced-motion. Checked at 1440 x 810, 390 x 844 and 844 x 390.
+- Menu v3 (11 Dec 2026, Martin's second Stitch export, "build it, match our game, leave out what has no feature"): still the same
+  markup with `src/ui-v2.css` overrides ("Menu v3" blocks at the end). Garage: three category tabs (Värv: colour, own colour,
+  plate; Veljed: rims; Seadistus: height, suspension, exhaust; `setGarageCat`, `.gc-off`; badge / fixed-livery cars only show
+  Seadistus), a mirror floor (three's `Reflector` under a semi-transparent gradient floor, `showMirror`, 0.6 of the screen, 0.4 on
+  phones) and no red ring. Sõida: discipline tiles carry an icon, a kind colour and a short count. Edetabelid: kind-coloured chips,
+  two columns of board cards, your best in the head (#lb-best), the nearest rival with "Sõida kummituse vastu" (`raceGhostOn`),
+  a driver-aid filter (`lbAid`) and a timing sheet (#, driver + car, aid badge, gap, result). Karjäär: the next XP car in the
+  banner, a challenge grid in kind colours (`.cr-pill`: circuits, sprints, daily, drift, jumps, badges, viewpoints, fuel, speed
+  cameras, street records, photos, food, courier), districts 4 across. Results: banner (place, title, best lap / total time),
+  laps table (`o.lapList` from circuitResult), XP and actions on the right. Pause: floating card + on desktop the music player
+  with its list on the right (#p-mp, body.p-open hides the HUD player). Settings: full width, each tab's sections as cards.
+  Left out of the export on purpose (no feature): driver / safety ratings, tiers, licence, racing number, liveries and finishes,
+  rim models and sizes, caliper colours, lobby / friends / live multiplayer, force feedback and steering lock, map datum,
+  ray tracing, sector splits, a HUD tab.
+- Tokens and component classes: `src/ui.css` (`--ui-*`, `.ui-btn`, `.ui-tile`, `.ui-bar`, `.ui-car`, `.ui-lv`, `.ui-label`, `.ui-hero`, `.ui-chip`,
+  `.ui-stats`, `.ui-rows`). The brand book with the same tokens is the Claude Design System artifact "Tallinn Racing". Build every new
+  menu, pause page, overlay and HUD panel from these; do not add new colours or one-off button styles. `src/menu.css` is the older
+  layout (races, garage, settings, pause); the block at the end of ui.css keeps it on the same rules until those screens are rebuilt.
+- Rules: yellow (`--ui-focus`) is focus, the active tab, the ONE primary action of a screen, and XP. Red (`--ui-accent`) is brand only
+  (level badge, logo): never a button, a selected state or an error. Blue (`--ui-collect`) is collectibles. Panels are opaque
+  `--ui-surface`, never over the car. No gradients, glows, shadows or blur in new work. No text under 12 px. Pad first: every screen
+  works with D-pad + A/B; nothing is hover-only. Locked things say their condition ("Tase 11", "50 märki"), never just "locked".
+  No medals or grades (Martin: casual and fun). Sizes in rem (fitUI: 1rem = 14 px at 1440 x 810); check 5120 x 1440 and a phone.
+- Never name a class `.big` (menu.css has an old `all:unset` rule for it).
+- Sections (top bar, `SECTIONS` in main.js): Avaleht (`home`), Sõida (`modes`), Garaaž, Karjäär (`career`), Edetabelid (`boards`);
+  settings is the gear. LB / RB and Q / E walk the sections (`cycleSection`), LT / RT and PageUp / PageDown the tabs inside one
+  (`cycleTabs`); in the pause menu LB / RB stay its tabs.
+- `src/hub.js` (`initHub( c )`, `hub` in main.js): `home()` fills the four tiles (next XP car, next badge car, rival from the boards,
+  a track not driven yet), `career()` the profile, `show( o )` the results screen. Every string goes through `t()`; add the English
+  to the first line of EN in i18n.js.
+- Results screen (`openResults( o )`, #results): after a sprint's finish (Game `onFinish`), and for a circuit when the session is
+  ended from the pause menu with at least one lap (`circuitResult`); circuits are endless hot-lapping, so never after each lap.
+  It holds the game like the pause menu (`paused = true`, `hub.open`, `body.rs-open` hides the HUD); B / ESC leaves to free roam.
+  The XP shown is what the ledger gave since the run began (`hub.runReset` on Game `onRun`, `hub.runGain` from the ledger's gain).
+- Menu check without a GPU: `npx vite build && npx vite preview --port 4173`, then Playwright with Chrome
+  (`--use-angle=swiftshader --enable-unsafe-swiftshader`), set `__game.loadBudget = 400`, wait for #loading to hide or get the class
+  `gate` (then press a key); about 3.5 minutes to load. `__game.showView( id )`, `__game.openResults( o )`, `__game.hub`.
+- Garage, one grid (9 Dec 2026, Martin: the cars were hidden in three tabs, and from a drive he had to go Back, Menu, Continue):
+  every car is on one grid (#gcars, no group chips), ordered own, XP by level, badges by count (`garageCars`); each card says its
+  progression road (`.gtrk`: "Algusest" grey, "XP · tase N" yellow, "Märgid · N" blue). The pad / arrows move on the grid with
+  `moveDir` and the card reached shows its car (`_peek`); A / click on the card already picked drives it (`garageGo`). Opened from
+  the pause menu or the results screen (`openGarageFromDrive`, `garageFromDrive`): the button reads "Sõida edasi" and it, the
+  second A and Back / ESC all go straight back to the street where the car stopped (`startGame( { resume: true } )`, the song plays
+  on). `--gch` (the grid's height, a ResizeObserver) keeps #gi and #gthumb above the grid. Phones: one row scrolling sideways.
+- Quick car change (9 Dec 2026, Martin): the pause menu has Garaaž right under Jätka; in the garage up from a car card goes
+  straight to #g-go (`moveDir`); pad A held 2 s (pressed inside the garage) drives off with the car shown (`garageHold`), #g-go fills while held.
+- (Superseded by the grid above.) Garage (stage 2): the strip shows one of three groups (`groupOf`: own, xp, badge; chips #ggroups, LT / RT), cards carry the
+  thumbnail public/cars/<id>.webp (every car needs one: `npx vite --port 5199` + `python3 scripts/icons/render.py [id ...]` renders
+  the missing ones from the real model, 355 x 198, cropped to the car). The info panel (#gi) is on the right with the one primary
+  button; a locked car is compared with the one you drive. `makeShowCar` keeps the last 7 built cars (`showCache`), never shows the
+  procedural stand-in (the thumbnail #gthumb stands in while a model loads) and precompiles shaders; `warmGarage` loads the
+  neighbours' models, then the rest of the group one at a time while the garage is open.
+- After Martin's first play (5 Dec): every car icon is rendered by scripts/icons/render.py at ONE angle (nose to the right); run it
+  for all cars after the models change. Locked cars are black and white (colour = yours), no red level square any more: the
+  player is an avatar (src/avatar.js `avatarSVG( n )`: a cartoon racing driver put together from vector parts, see the lists
+  there; look them over with `node scripts/avatars-sheet.mjs 60 > sheet.svg`; `avatarOf`: hash of the user name, a stored random
+  one for a guest) + name + "Tase N · tiitel". The header has no language switch (Seaded > Üldine > Keel) and no gear icon (Martin read
+  it as a sun): a text button "Seaded". Back returns to where a tile, card or the chip took you from (`viewStack`, `{ push: true }`);
+  a section tab clears it. Selecting a car in the garage does not rebuild the street car (`carStale`, `syncCar()` on the way
+  out): that rebuild was the 1-2 s wait. The badges are called "Tallinna märgid" in the menu (not "TLN-märgid").
+- Sõida (stage 3): the disciplines are tiles across the top (#ev-tabs, `buildEvTabs`: free roam first, it starts at once; then
+  EV_CATS, each with its progress line), events are cards in a grid with their map line (#ev-list), the detail panel is on the
+  right. Gymkhana is its own discipline (`gym`): its cards are tracks with `gym`, keyed 'circuit:<track index>' like circuits,
+  so a new circuit or course lands in the right place by itself (`openEvent` switches to `gym` for such a track).
+- Directions: `moveDir( dx, dy )` moves the focus to the nearest item in that direction on screen (edge gap first, then how far
+  out of line); up / down use it everywhere, left / right after the special cases in `navSide` (option rows cycle, tabs switch,
+  garage cards pick). A new grid or row of `.nav` items needs no navigation code.
+- The focus box (#focusbox, main.js `trackFocus`, ui.css): a white / dark / yellow frame drawn over everything around the item
+  with `.focus`, sliding from item to item. On while the keyboard or pad steers (`navKeys( true )`, body.navkeys), put away by the
+  mouse or touch. Everything a player can use must carry `.nav` (form rows too: Enter on a row focuses its field, `fieldKey`
+  lets up / down leave a text field). In the top bar left / right only move the frame; A / Enter opens the section. The stick
+  and a held D-pad repeat (0.38 s, then every 0.13 s). Do not style focus per component any more: the box is the focus.
+- Still to do (plan in the project doc `claude/menuu-overhaul-skoop.md`): the setup tab for Jolt tuning in the garage, camera
+  travel between sections, menu sounds, phone polish, the pause menu on the same components.
+
+## Light pillars and the kind colours (9 Dec 2026)
+- Martin: every pillar was yellow or blue and empty, you could not tell a race from a fuel station or a food place. Now one colour
+  per kind of place, the same everywhere (src/kinds.js `KINDS`): circuit purple, gymkhana teal, sprint green (also the daily
+  drive), drift pink, viewpoint and badge blue, fuel yellow, food and courier orange, visited grey (`DONE_COL`; viewpoints used to
+  turn green). Every kind also has its icon (`kindIcon`): colour is never the only cue. `kindCSS()` puts `--k-<kind>` on :root and
+  `[data-k=<kind>]` sets `--k`: discipline tiles, event cards, the detail pane's kind line, leaderboard tabs and rows, the
+  next-goal card (#goal) use it (ui.css, end). These are the only colours outside the design system tokens; add a new kind there.
+- src/beacons.js `Beacons` (game.beacons, built by modes.js setupPoi): a pillar at every viewpoint and every event start (circuits
+  and gymkhana at gate 0, sprints at `a`, drift areas at `start`, laid on the ground when the data has no height), drawn within
+  1.5 km (viewpoints 2.5 km) and not during a run; the career's goal (`setGoal`, from career.js paintGoal) gets its own pillar in
+  its colour only when it is a fuel station, food place or courier customer, otherwise the existing pillar is lit up (`hot`:
+  bigger). `BeaconLabels` (#beacons in #hud): HTML labels projected from the pillars, only within 110 m of the car (Martin: labels
+  from far away and six at once got in the way of driving), at most 2, goal first then nearest: kind, distance, name and what to do (events: "Sõida ringi, alusta: <key>" + your
+  best); they fade out close up and towards their range, step up when they overlap, hide in a run, the menu, the map, pause.
+- Any circuit, gymkhana or sprint start within 45 m offers its start prompt (career.js `eventOffer`), not only the goal's.
+- Maps: event starts and viewpoints as kind-coloured discs with a white mark (map.js `events`; big map names them zoomed in);
+  the goal diamond and the minimap mission arrow take the goal's colour; drift areas are pink.

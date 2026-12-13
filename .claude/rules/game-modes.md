@@ -1,0 +1,103 @@
+---
+paths:
+  - "src/modes.js"
+  - "src/career.js"
+  - "src/courier.js"
+  - "src/driftscore.js"
+  - "src/driftzones-data.json"
+  - "src/xp.js"
+  - "src/map.js"
+  - "scripts/drift/**"
+  - "scripts/courier/**"
+---
+
+# Drift areas, career, courier, ghosts
+
+## Drift areas: the timed drift mode (6 Dec 2026, night)
+- Martin: every round drift zone is gone from the city (Haabersti ring, Viru ring, Kristiine ristmik, Terminali plats, the airport
+  apron, the Ülemiste / Rocca al Mare circles). The drift mode is now a session: drive into a drift area, 3-2-1, then four minutes
+  (`DRIFT_SECS` in modes.js) to score as much as you can inside it. Leaderboard per area: `zone.dz.<id>` (the worker takes any
+  `zone.*` board; the old `zone.<name>` boards stay in the database but are not listed). Local bests: store `dz1`.
+- Ten areas, real outlines (not circles): `python3 scripts/drift/osm-all.py Tallinn.osm.gz all.pkl` (every tagged way in world
+  metres, 25 s), then `python3 scripts/drift/build-zones.py all.pkl [plot folder]` -> src/driftzones-data.json ({ id, name, rings
+  (outer + holes, even-odd), start [ x, z, yaw ], area }). With a plot folder it draws each area over OSM into it (scripts/drift/plot.py). Areas: Lilleküla stadium's triangular car park (P4, way 736839243), Rocca al Mare's whole
+  retail ground up to Paldiski mnt and Mõisa tee (roof car park included), Ülemiste keskus with the multi-storey car park and the
+  roads round it (Tartu mnt left out), Õismäe ring (the roundabout by Haabersti loomakliinik) and its arms, Tondi ringid (the
+  Tondiringid lap + Tondi tänav's roads + the Selver car parks), the whole Pärnu mnt / Järvevana tee interchange, Vanasadam (A to D
+  terminal, cruise mole, Admirali sild), Lennusadam, the Kopli peninsula tip from Eesti Mereakadeemia, IKEA + Kurna Park.
+- Start: in free roam, stopping (3 km/h or less) for 1 s inside an area starts the session where the car is (not under a fuel roof,
+  not during a viewpoint shot); after a session the area re-arms once the car leaves it or passes 25 km/h. From Sõida > Drift the
+  car is put on the area's `start`. The car is held (handbrake) through the countdown like a race start.
+- Scoring: the normal combo (src/driftscore.js). Only combos banked inside the area add to the session; leaving the area kills the
+  running combo; more than 20 s outside ends the session (`DRIFT_AWAY`). Ending from the pause menu banks and shows results.
+  Results screen (hub.js `show`, kind 'drift'): points, combos, biggest combo, delta to the personal best.
+- poi.js `driftZones()` / `inZone( Z, x, z )`; the maps draw the outlines (map.js, `{ rings, name, E, N, r }`).
+
+## The career: districts, next goal, onboarding and the new modes (7 Dec 2026)
+- From Martin's gamification audit ("too many mini challenges, the player is lost"; doc "Tallinn Racing: gamification audit"
+  in his Claude Docs). src/career.js `Career` (main.js `career`, `__game.career`). XP stays the one bar: nothing here is a new currency.
+- Districts: every collectible and event belongs to the nearest DISTRICTS centre (badges.js); `districts()` gives the checklist per
+  district (badges, viewpoints, fuel stations, food places, circuits, sprints, drift areas), 100 % = 500 XP + a title
+  (`titleOfDistrict`). Shown on the career page (hub.js, `.cr-dist`) and as "KRISTIINE 40 %" on the big map (map.js reads `label`).
+- Next goal (#goal, top left under the fuel chip): `pickGoal()` 3 x a second: courier delivery, else the onboarding step, else the
+  nearest open item weighted to the district the car is in and to quick finds. Minimap: a yellow diamond (`mini.goal`). Near an event
+  start the prompt (#cprompt) offers it: Enter, pad D-pad down (after the car unlock notice), or a tap.
+- Onboarding (`onb` 0..4, 99 done): a new player starts with the tank at 20 % at Kristiine: fill up, a badge, a viewpoint, a sprint,
+  food. Players from before (store `played`) skip it.
+- Cars for new players: badges.js `setNewPlayer` adds `EARLY` (porsche 2, evo 3, zx 4, cuda 6) to XP_UNLOCKS; the starters are
+  career.js `STARTERS`. Decided once per device in store `starter` ('legacy' when the device had played before 7 Dec 2026).
+- Food ("Kõht tühi"): from public/shopsigns.json (chains by style 13 / 14 / 22 and names, kebab / döner / burger / grill, Staap,
+  Räägupesa), key = 10 m grid cell (`keyOf`, < 2^24). Stop (4 km/h) within 16 m for 1.4 s after driving 60 m (the start is beside
+  food places). Synced through /api/found `more.food` (kind 'food'), photos as `more.photo`.
+- Courier: offered after an order; a customer 0.8..2.6 km away among the shop fronts; time limit 1.45 x straight distance / 12 m/s
+  + 25 s; a jump over 0.45 s costs 25 % care; pays CAREER_XP.courier x care. Local count in store `cour`.
+- Street records: city/streets.json chains of one name joined end to end, 700 m .. 6 km, the 220 longest; boards `st.<slug>.a|b`
+  (both ways). Starts when the car passes an end heading along at 15 km/h; shown after 150 m; ends 3 s off the street, 25 s without
+  progress. The worker mails the old holder (email.js 'beaten', at most one a day, rate key `beaten:<user>`).
+- Daily drive: sprint and car (one of STARTERS) from a hash of the date, 3 tries, board `daily.<yyyymmdd>`; the player's own car
+  comes back when the run is over. Thursday 18..23 local: XP x 2 around the Ülemiste drift area (`xp.mult`).
+- Mission arrow and goal pillar (Martin, 7 Dec 2026: at the onboarding sprint he had no idea what to do): `missionTarget()` = a
+  sprint's finish (during the run), the courier's customer, an onboarding step; never circuits, drift sessions or plain free roam.
+  main.js renderMinimap draws #mm-goal: a pulsing yellow arrow on the minimap's edge pointing at it with the distance, standing over
+  the target once it is on the map. Game.goalPillar (modes.js, yellow viewpoint pillar) stands at onboarding steps, event starts,
+  fuel / food goals and the courier's customer. The start prompt carries what the event is (`EV_HELP`), a sprint says once at
+  its start that the arrow shows the finish.
+- Account card (#acprompt): once per reason (time, car, district, session 3), never in a race or a menu.
+- Progress reset by hand (Martin's account, 7 Dec 2026): insert into `resets` (user_id, at = ms) and delete the user's `xp` and
+  `found` rows; GET /api/me answers `reset`, main.js `checkReset` wipes the device's progress keys (PROGRESS, best.*, ghost.*)
+  once and reloads as a new player. Leaderboard times stay.
+- Paint: scripts/models/split-paint.mjs split every repaintable car's paint into `paint` (outer skin), `paint_inner` (seen from no
+  side: follows the body colour at 60 %, the Fiesta's stays dark grey) and `exhaust` (steel, near DEFS exhaust points). Run it after a
+  model is rebuilt, then `npm run cars:lod`. The Fiesta's livery shader draws Tänak's 8 on both doors and the roof (LIV_* defines).
+- Sponsor words off the Delta (Martini) and 205 T16 (Camel) textures: scripts/models/livery (README there).
+
+## Courier: homes and offices, stars, the bag (9 Dec 2026)
+- Martin: food goes from a food place to a home, a block of flats or an office, never to another food place; the food cools
+  about twice as fast; every jump, hit, hard stop, kerb and drift spoils it; each delivery is marked 1.0..5.0 stars, the courier
+  rating is the average of the last 20 (store `courR`), the best rating from the 10th delivery on goes to the board `courier`
+  (worker SCORE_BOARDS 1..5, local best `courBest`), XP x stars / 5. A cancelled order (60 s late) counts as 1 star.
+- Customers: `python3 scripts/street/osm-load.py Tallinn.osm.gz osm.pkl`, then `python3 scripts/courier/build-addresses.py osm.pkl`
+  -> public/courier-addr.json (addressed OSM buildings in the play area: houses, flats, offices; the delivery point is the nearest
+  car road point; 1.7 MB, 0.6 MB gzipped, loaded when the first order is offered). Picked 45 % homes, 35 % flats, 20 % offices.
+- src/courier.js: menus per chain (the bag), 100 lines of what happens in it (tied to the knock and to a food in the bag), the
+  star losses per knock (`LOSS`), the cold (`COLD`, `HOT`, `LATE_S`). career.js `courierStep` detects the knocks: landing after
+  0.35 s in the air, `vehicle.impact` rising (not 'ground'), speed lost faster than 8.5 m/s2 over 0.4 s, a vertical kick over
+  1.1 m/s on the wheels, a slide over 0.38 rad held 0.7 s; each kind has its cool-down. Thresholds were set without playing.
+- Music: a drive no longer starts a new song (startGame); the menu's song plays on.
+
+## Ghosts: race other players (multiplayer stage 1, 10 Dec 2026)
+- Plan and Martin's decisions: project doc `claude/multiplayer-skoop.md` (stage 2 is the live city on a Durable Object).
+- One ghost at a time (Martin). modes.js `rivalMode`: 'rival' (default since `rivalv` 1: the player just above you), 'top', 'own',
+  'off'; `ghostPick` { track, u } races one player picked off the event's board (rows of players with a ghost are buttons,
+  "sõida tema vastu") or from a challenge link `/?ghost=<board>~<user>` (main.js `openDare`, `shareDare`, button #in-dare).
+- The ghost wears the car and the colour the time was driven in (ghosts.paint, migration 0008; main.js `makeGhostCar( id, paint )`
+  finds the paint materials by giving them a colour nothing else has). A name tag sprite rides over it (`ghostTag`).
+- Live gap (`ghostGap`): the time the ghost passed the recorded point nearest the car against the run's clock; shown in the HUD
+  line (+ behind, orange; − ahead, green) and at every gate while racing someone else.
+- New bests need their recording (Martin): POST /api/times takes `data` (the run's base64 Float32 recording) and `paint`; a time
+  that would be the player's new best on a lap or sprint board is refused without a recording that passes `ghostOk` (length
+  against the time, no jumps over 90 m or more than five over 12 m, average speed under 95 m/s); the ghost is kept with it.
+  Street records and daily boards need none. /api/sync answers `need` (new bests without a recording) and the game sends them
+  again with the ghost stored on the device. POST /api/ghost is a no-op left for old pages. Times already on the boards stay.
+- GET /api/ghost?track=[&u=name|&rival=1] and GET /api/ghosts?track= (names). A local test of the worker: node:sqlite as D1
+  (session `tokens.hash` = sha256 hex of the token) and a Map as R2.

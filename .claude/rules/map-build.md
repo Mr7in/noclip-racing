@@ -1,0 +1,128 @@
+---
+paths:
+  - "scripts/prepare-city.mjs"
+  - "scripts/prepare-names.mjs"
+  - "scripts/prepare-structures.mjs"
+  - "scripts/pack-city.mjs"
+  - "scripts/fetch-city.mjs"
+  - "scripts/city.json"
+  - "scripts/area.json"
+  - "scripts/validate-map.mjs"
+  - "src/area.js"
+  - "src/packs.js"
+  - "src/robot.js"
+  - "src/devmap.js"
+  - "scripts/sweep/**"
+  - "scripts/photo/**"
+  - "scripts/bot/**"
+---
+
+# Map build, map sweep robots, hand-marked faults
+
+## Map: built by hand, not on deploy (Dec 2026)
+- The play area is the polygon in scripts/area.json ([ E, N ] in L-EST97 metres, 523 km2: Tallinn, Viimsi, Maardu, Loo, Jüri, Peetri,
+  Kurna, Luige, Männiku, Laagri, Tabasalu to Rannamõisa; the bay is left out). The game reads the same file (src/area.js) for the wall,
+  the teleport limit and the grey part of the map. Terrain frame: E 526..562 km, N 6570..6606 km (18 x 18 tiles of 2 km).
+- `npm run city` builds public/city from Maa-amet and OpenStreetMap data (prepare-city, prepare-extra, prepare-names, pack-city).
+  It needs about 8 GB of downloads; set CITY_CACHE to a folder to keep them (lod2/<town>.zip, veg/<town>.gpkg unpacked, dtm5/, Tallinn.osm.gz)
+  and FORCE_CITY=1 to rebuild. Towns and their file names are in TOWNS in prepare-city.mjs.
+- Chunk files are packed per square kilometre (pk_<c|t|o|n>_<px>_<py>, scripts/pack-city.mjs, read by src/packs.js).
+- The deploy only downloads the finished map: scripts/fetch-city.mjs reads scripts/city.json (version, parts, sha256) and fetches
+  city/<version>/part-NN from the R2 bucket through /api/r2/. After a rebuild: tar + gzip public/city, split into parts of at most 90 MB,
+  upload under a NEW version name (never overwrite, responses are cached for a year), update city.json, push.
+- Ground images public/ground/g_<tx>_<ty>.webp (750 px, tile index in the terrain frame) are made from the orthophoto archive in R2
+  (ortho/2026-z12, named by the old frame: old tx = tx - 2, with m1 / m2 for -1 / -2). Since Dec 2026 only the roofs use them.
+
+## Map 2026-12-05a: pavements along streets, parking and stop signs (Dec 2026)
+- build-ground.py: outside the base map's footways, ETAK's traffic area (1:10 000, it spills over lawns and yards) is a pavement
+  only within 5 m of a carriageway edge.
+- prepare-extra: prop 31 (blue P, props.js) where a car road crosses the edge of a public surface car park of 600 m2 or more
+  (not access private / no / customers_only), at most two a car park, on the arriving driver's right (about 1 700 signs);
+  prop 30 (bus stop sign on a pole) instead of a shelter where OSM says `shelter=no` (267 stops).
+- Full rebuild as run on 5 Dec (2 cores, 8 GB): Tallinn.osm.gz (bbbike), kataster zip, fetch-tar.py (only road, walk, yard, square
+  are used: stop it after `square`, about 45 min) + export-tar.py, ETAK from
+  `https://geoportaal.maaruum.ee/index.php?lang_id=1&plugin_act=otsing&andmetyyp=ETAK&dl=1&f=ETAK_Eesti_SHP_<transport|kolvikud>.zip&page_id=609`
+  + export-etak.py, fetch-dsm.py (5 min), prepare-extra (90 s), build-ground.py (11 min), pack-city, then plan-paint.py (17 min),
+  build-tracks.mjs, build-poi.mjs, build-signs.py. The paint plan came out the same as on 2026-12-04b (the roads did not move).
+- `pkill -f <script>` also kills the background shell that runs it; stop a step some other way.
+
+## Map sweep: robot drivers find what is broken (9 Dec 2026)
+- Martin's "agent army" idea, stage 1: scripts find faults at no token cost, agents only fix them. scripts/sweep (README there):
+  sweep.py runs probe.js in one headless page per 750 m tile (rendering off): every car road rolled at 0.5 m on world.ground()
+  and the street hooks (step, seam, crest, dip, tilt, solid, narrow, low, water, hole, grass) plus 6 physics drops a tile
+  (fell, flip, stuck, launch). report.mjs clusters and scores them. First full run (map 2026-12-05a, ~2.5 h on 2 cores):
+  4 321 km of road, 4 640 drops; second run (probe fixed, harbour trench gone): 1 037 places worth fixing, 191 serious (the first
+  run's 3 336 were mostly probe seams). The latest list is in scripts/sweep/latest.
+- Fix by cause, not by place: one generator fix (prepare-extra, roads.js) clears hundreds of finds. After a fix, run the tiles
+  again (`python3 scripts/sweep/sweep.py x,z ...`) and look at the place with view.py before pushing.
+- Never edit src/ while a sweep runs on the vite dev server: the page reloads and every tile after that fails.
+  `FORCE=1 python3 scripts/sweep/sweep.py x,z ...` is needed to run tiles again that already have a result.
+- Deck ends over ramps (9 Dec 2026, night): a deck segment is filled as a capsule, so its round end (half the slab wide, flat at
+  the end's height) and raised junction discs lay a flat deck level over the ramp that goes on from the deck; the car took the
+  deck there (yRef > v - 1.5) and met a 0.2..0.3 m step on the ramp's slope (Pärnu mnt at Tallinn-Väike, 26 cm). roads.js marks
+  such cells (`CAP`) and, once every way is in, clears them where a ground street lies within 0.6 m; the deck gap filler skips
+  those cells too. Re-sweep of the 108 tiles with height finds: steps 441 -> 274, step places worth fixing 130 -> 59, serious
+  191 -> 158. No jump was found under the Endla rail viaduct at Kristiine keskus (every lane, 60 / 100 km/h, real physics).
+
+- Stage 2, what the eye sees (10 Dec 2026, Martin: crooked lines, pavements where there are none, bridges; the robots must find
+  them too). Offline, no browser:
+  - `OF=<10 cm sheets> python3 scripts/sweep/paint-photo.py [x0,z0,x1,z1]` (5 min, all 446 sheets: `scripts/paint/fetch-ortho.sh`,
+    25 min, 11 GB): every planned line sampled every 0.5 m against a 1.6 m photo profile across it: on (paint within 0.15 m), off
+    (paint 0.25..0.8 m beside: the line lies beside the real one), bare (clear sunlit asphalt, no paint; shadow counts as blind),
+    blind. Shifting the photo by 0.5 m drops the match from 49 % to 9..27 %: the georeference is right. Writes per-line scores.
+  - `python3 scripts/paint/photo-fix.py` (DRY=1 counts): drops lines the photo shows no paint for (70 % bare of what it sees,
+    12 m at least: phantom centre lines on residential streets, lines in tram corridors, dashes run on past their end) and moves a
+    line that lies steadily 0.25..0.8 m beside real paint onto it, eased in over 12 m from a chunk edge (a moved piece at a chunk
+    edge made side steps) and never onto a raised pavement (the line would sit under the slab). First run: 338 lines gone,
+    420 moved; paint on real paint 54.4 % -> 58.6 % of what the photo sees, phantom runs 583 -> 266. Run plan-paint, then
+    fix-crossings, then paint-photo + photo-fix.
+  - `python3 scripts/sweep/surface-check.py [box]` (40 s): paint geometry (zigzag, kink, side step at a chunk edge, off the
+    carriageway, on a pavement, two lines on top of each other) and pavement over a carriageway. walk-on-road is mostly real
+    junction islands that OSM ways cross (checked on the photo at Tulika / Endla): not a fix list on its own.
+  - `python3 scripts/sweep/walk-photo.py` (after paint-photo): pavement triangles with confirmed road paint inside. Around
+    Kristiine only 1: the pavements Martin sees in the wrong place are something else; ask him for a place.
+  - `python3 scripts/sweep/bridge-check.py`: deck spans without piers (only stretches 3 m or more over the 5 m terrain, pier
+    rows matched to the deck's segments within 15 m: a twin slab's rows stand off this way's line), free ends, kinks, steep
+    decks. 10 Dec: 16 spans, 2 ends in the air; the ones looked at (Laagna overpass at 4000,-42, Pärnu mnt / Järvevana tee)
+    were fine in the game: not a fix list yet. The paint geometry finds were small too (99 zigzag, 13 kink, 39 step places).
+  - Tried and dropped: dropping every pavement triangle with two corners in a lane broke real junction islands into pieces.
+  - Grey shards of paving under the asphalt (10 Dec 2026, Martin's pictures at the Kristiine start and Sõpruse pst): pavements,
+    islands and footways lay on the shaped ground, the carriageway on its own heights, a few cm higher where the street is
+    crowned or the ground dips. roads.js `topY`: raised pavements and base map footways / squares / islands within 2 m of a street
+    are laid no lower than its highest raster cell; the raised pavements' slivers are split (to ~3 m) only where they would leave
+    that surface by over 2.5 cm, the kerbs get a point every 3 m on bent edges; the in-lane drop of raised pavements is decided
+    per joined piece by area (`dropT`), not per triangle (that left saw teeth). Street triangles +4 %, draw calls unchanged.
+    Check: `python3 scripts/walls/probe.py "x,z" "$(sed 's/__X/x/;s/__Z/z/' scripts/sweep/paving-overlap.js)"` (points where
+    asphalt lies over 2 cm above paving in a 120 m box; Kristiine start 101 -> 0). Left: where two carriageways meet at different
+    heights (Sõpruse pst 42 / 44 points), a road data step, not the paving.
+  - Paint inside junctions only where the photo shows it (10 Dec 2026, same pictures: lines run on into junctions at a slant):
+    `FIX=1 python3 scripts/paint/paint-junction.py` (20 min): inside the map's junction boxes (`jb`, read as roads.js does:
+    [ axes, ( yaw, a, b ) per axis, x, z, ... ]) and corner hulls (`jp`, first number the height) a stretch of line stays only
+    where paint-photo's confirmed points lie within 4 m along it; dashes keep their phase, pieces are simplified to 1 cm.
+    First run: 7 000 lines trimmed, 43 km of 1 135 km cut. Run paint-photo.py again first (it needs the packs' current line
+    indices and writes .cache/sweep/paint-on.npy). `python3 scripts/sweep/paint-cross.py` counts lines crossing at a slant
+    (2 on the whole map: the planner already prevents them).
+
+## Robot 4 in the game: /?robot (11 Dec 2026)
+- Martin: the cloud run of robot 4 (scripts/photo) had to fetch the map, a token and a browser every time and cost tokens; the
+  finding now runs in a tab on his PC: `tallinn.racing/?robot`, signed in as a user named in `ROBOT_USERS` (wrangler.jsonc vars).
+  src/robot.js (dynamic import, only with ?robot; telemetry off) = fetch + render + compare of scripts/photo in the page; keep the
+  two in step. Worker: /api/robot/state, mly, img, shot, target; the Mapillary token is the worker secret `MAPILLARY_TOKEN`,
+  never in the game. Results in D1 (robot_shots with the side by side JPEG in `pic`, robot_targets, robot_verdicts).
+- The review reads D1 through the Cloudflare connector (queries in scripts/photo/README.md) and writes verdicts there;
+  targets come from public/robot/targets.json (targets.py, rerun after a map rebuild or sweep).
+
+## Map faults marked by hand (11 Dec 2026)
+- Martin: while driving he marks broken spots himself, as input for fixing the map. Only accounts on the worker's
+  `ROBOT_USERS` list (same as robot 4) see any of it: GET /api/dev/me says so (main.js `devCheck`, run from refreshAccount).
+- In the game: key B (action `bug`, `dev: true` in controls.js: hidden on the controls page for everyone else; no pad button
+  by default, bindable) or the pause menu's "Märgi kaardiviga" (#p-dev). `devOpen` renders a frame, keeps a 1280 px JPEG, the
+  car (x, y, z, yaw) and the camera, pauses and shows the pause page #pv-dev: kind, severity 1..3, note (Ctrl+Enter saves).
+- Worker: POST /api/dev/mark (picture to R2 `devmarks/<id>.jpg`), GET /api/dev/marks, POST /api/dev/state, GET /api/dev/pic.
+  D1 table `devmarks` (migrations/0010, also made on first use). States: uus -> parandamisel -> parandatud -> kontrollitud, or vale.
+- The list: https://tallinn.racing/map/dev/ (map/dev/index.html + src/devmap.js, a second Vite input; no three.js): the
+  marks on the Maa-amet photo map, filters, screenshot, state buttons, marks placed on the map (src 'kaart'), "Sõida sinna" =
+  `/?goto=x,z,yaw` (main.js: the car starts there once the drive begins). `?id=<mark>` opens one.
+- Working through them: read new rows with the Cloudflare D1 connector (`select * from devmarks where state = 'uus' order
+  by sev desc, at`), the picture through R2 or the page; set `parandamisel` while fixing and `parandatud` once live, Martin sets
+  `kontrollitud`.

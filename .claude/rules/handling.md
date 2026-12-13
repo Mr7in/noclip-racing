@@ -1,0 +1,172 @@
+---
+paths:
+  - "src/drive.js"
+  - "src/vehicle.js"
+  - "src/jolt-vehicle.js"
+  - "src/carsetup.js"
+  - "src/controls.js"
+  - "src/ctlui.js"
+  - "src/bodymotion.js"
+  - "scripts/drive-test.mjs"
+  - "scripts/arcade-test.mjs"
+  - "scripts/controls-test.mjs"
+  - "scripts/flip-test.mjs"
+  - "scripts/jolt-route/**"
+---
+
+# Handling, driving models, controls
+
+## Handling: two driving models behind one switch (6 Dec 2026, night)
+- Martin, 6 Dec 2026 night: a new drift-friendly model ("Arkaad", `vehicle.model = 'arcade'`, the default) with a switch to the
+  previous one ("Simulatsioon", `'drive'`) so he can compare: Seaded > Juhiabid > Sõidumudel (`S.model`, store `model`). Both run
+  in the same driveStep on the same Jolt body; the arcade one swaps the tyre (`tyreArc`), the steering profile and handbrake, and
+  adds a drift layer (`AM` in src/drive.js): slide angle capped near 47 deg, its turn rate damped, the stick steers the angle in a
+  slide, with the stick let go the slide winds back, on the throttle the path swings to the nose and the car is pushed along it.
+  Leaderboard times stay as they are (Martin). Do not remove either model without asking him.
+- Arcade model, full control (Martin, 7 Dec 2026: after the handbrake, on the throttle, the car straightened instead of staying
+  in a power slide, and the wheel turned against him by itself): the arcade model has NO caster and NO slip-angle window, the
+  front wheels point where the stick says (speed curve only). The drift layer's wind-back (`AM.straight`) acts only off the
+  throttle for the stick / touch slider; for keys (`inp.analog === false`) it stays as before, so a key driver can still get
+  straight. With the stick the wheelspin allowance also stays open while a slide is on (`v.drift` in `ask`). capA 0.72, push 3.2.
+  The simulation model is unchanged. Do not bring the automatic counter-steer back into the arcade model.
+- Drift hold 75 % weaker on the stick (11 Dec 2026, Martin, pad: handbrake + full lock at speed, the tail came round to ~90 deg and
+  was shoved back in line; no power drift, no Scandinavian flick): `AM.stickHold` 0.25 scales the four pulls of the drift layer
+  that put the car straight (capK, rateD, carry / carryMax, straight) for the stick and the touch slider. Keys keep them in full
+  (without them the keys-flat-out checks spun to 90 deg). Measured, pad, 100 km/h handbrake + lock then throttle: coupe / M3 E36
+  55 -> 90 deg (holds 77..83 at 1.5 s, was pulled back to 41), flick at 90 km/h 55 -> 77 deg; fwd / awd a few degrees more.
+- Arcade model by drive layout (9 Dec 2026, a player: "four-wheel drive spins far too easily, rear drive too hard, front drive is
+  fun now"): `AM.cls` in drive.js. awd: 30 % of `powerLoss` (it was 110 %, more than rear drive), rear side grip x 1.05 (evens
+  the class's weaker rear tyres), wheelspin while asking 0.3; rwd: 100 % + 50 % while the driver asks for a slide (`ask`: more with the wheel let go broke the keys-flat-out check), wheelspin 0.55, and up to 1.6 under ~40 km/h on a lot
+  of lock (`donut`: the car turns round its nose from a standstill). fwd untouched. Measured (pad, 80 km/h, stick 0.4, full
+  throttle, 2.5 s): awd 36..39 deg -> 11..19, rwd 49..55 -> 52..57; keys tap-turn rwd 12..15 -> 18..22.
+- At speed (9 Dec 2026, Martin: at 150+ km/h on Sõpruse pst / Mustamäe tee the car never stays straight, micro corrections
+  overshoot until it hits a wall). Cause: a stick just past the dead zone at 150 km/h gave a 7 deg slide (coupe), 2.3 x the
+  simulation model's heading change. drive.js: (1) `AM.hsExpo` softens small stick inputs from 70 to 140 km/h (`hsKmh`), full
+  stick still gives full lock; stick only, keys unchanged. (2) `AM.hsDamp`: yaw beyond what the front wheels ask for
+  (kinematic rate vF tan(steer) / wheelbase) is damped on the body while the car is not sliding (fades out 3..7 deg) and the
+  handbrake is off. It never turns the wheels (no counter-steer), only takes out yaw the driver did not ask for. Measured at
+  150 km/h, coupe: stick 0.3 -> 0.30 g (was 1.66 g + 7 deg slide), stick 0.6 -> a 17 deg slide, full stick unchanged; a stick
+  pulse's heading change at 160 km/h 4.2 -> 0.2 deg. arcade-test and fast handbrake drifts at 110 / 140 km/h are unchanged.
+- Speed effects (same day, `S.rush` 0 / 1 / 2, Seaded > Kiiruseefektid, default light): the chase camera rolls up to ~2 deg into
+  the turn with the side force, the view widens a little more under hard acceleration, the bonnet / bumper views widen with
+  speed, and on the look pass (tiers 3..4) the picture's edges streak towards the middle from 90 km/h (`uRush` in postMat:
+  four more taps, skipped at 0; the middle stays sharp). Nothing on the light tiers but the camera moves.
+- `node scripts/arcade-test.mjs [cars] [model]` prints drift numbers for both (handbrake entry held at ~30 deg on the throttle, a
+  power slide and its recovery, steady cornering g). `MODEL=arcade node scripts/drive-test.mjs` runs the full check on the arcade
+  model (it passes); the plain run checks the simulation model.
+- (5 Dec 2026, superseded by the switch above: one model, the classic and Jolt-tyre models removed.) Tune `DM` for the
+  simulation model, `AM` for the arcade one.
+- Files: src/vehicle.js = the car's state, `CAR_SPECS`, `ASSIST_PRESETS`, `GRIP` / `DRAG` by surface, the sphere collision
+  (`collide`). src/jolt-vehicle.js `JoltSim` = body, suspension rays and wheel pads on Jolt Physics (WASM, MIT). src/drive.js =
+  engine, clutch, gearbox logic, differentials, brakes, tyres, steering, aids (`driveStep`, called by `JoltSim.step` at 120 Hz).
+  src/carsetup.js = per-car setup (power, final drive, steering lock, ride) with the player's tune laid over it.
+- Jolt loads as the page starts (main.js `startPhysics`, three tries) and the loading screen waits for it (`physReady`). Until
+  `vehicle.sim` is set `vehicle.update` does nothing: there is no fallback model. Leaderboard times set before 5 Dec were driven
+  on the old models.
+- Driver aids (`vehicle.assist`; presets easy / medium / pro; everyone's default is `DEFAULT_AID` in vehicle.js + the arcade model since 6 Dec 2026 late: ABS on, every other aid off, automatic box, shown as Kohandatud; `aidv` 4 moved every player onto it once. A signed-in player's model + aids are kept on the account: main.js `prefsSync` / `prefsChanged`, GET / POST /api/prefs, D1 table `prefs` made on first use, migrations/0007): abs, tc, esc
+  (0/1/2: damps the turn of a slide), steer (0/1/2: 1 and 2 keep the wheels closer to the tyres' peak angle), brake (25 % less
+  rear brake while steering), box (auto / semi / manual). Leaderboard rows carry the preset (`assist` column), shown as a badge.
+  The HUD's aid lamps (`v.aids`) fade in driveStep.
+- Keys and pad drive the same model now (`ctl.analog` is no longer read by the physics); the steering rate (2.6 rad/s) is what
+  makes a key press progressive.
+- Exhaust flames: one per tailpipe, positions in `CARS[id].exhaust` (src/car.js), measured on each model (+x = left).
+- Automatic clutch: the handbrake presses it on rear / front drive, so the engine revs freely and the turbo stays spooled; letting
+  go dumps it. Four-wheel drive opens its centre coupling instead (front drive only while the handbrake is held).
+- Jolt has no streets: under each wheel a 1.4 m static box is laid on world.ground() every step and the wheel rays hit it.
+  Buildings, trees and walls are the sphere collision (vehicle.collide()) on the state Jolt hands back; building and parapet hits
+  push sideways (`wallNormal`), never up into the air.
+- Never write the Vehicle state back into Jolt unless the game changed it (`moved()`): rewriting the same state every frame
+  made the car bounce at frame rates where some frames take no physics step (144 Hz screens).
+- The wheel pads sit at `tyreGround()`: the highest ground point within 90 cm along the tyre's path, lowered 15 cm per
+  metre of distance (`RAMP_K`), so kerbs, road edges (the road is 13.5 cm above the off-road ground in physics) and lumps
+  in a lawn lift the wheel over a ramp instead of in one blow. Wheels are mounted DROOP (8 cm) higher with 8 cm more travel.
+  Tyre forces act at -0.25 m (near the roll centre); roll is damped and held past ~11 deg. Test bumps on real ground: sample
+  world.ground() along a line in the browser and drive the profile in Node (a 4 m embankment at 60 km/h is a real jump).
+- Anti-roll bars are ours, not Jolt's (forces only while both wheels of the axle touch): Jolt's bar kept pulling with one wheel
+  hanging off a road edge and rocked the car over the roof at 90 km/h.
+- Jolt gives no tyre force (the callback returns zero), its engine sits in neutral and its brakes are zero. drive.js: a brush tyre
+  with a static and a sliding friction value, relaxation, load sensitivity; the numbers are in `DM`. Never name another
+  game in the code: the handling is called "the driving model" (Martin, 6 Dec 2026). The tyre temperature model is left out.
+- Without traction control a soft limit keeps wheelspin around slip 0.4 x surface grip once the car moves (`DM.spin`): otherwise a
+  rear-drive car on full throttle just turns round. The steering never goes further than 1.5 x the tyres' peak angle + a margin
+  either side of where the front axle is going (that is also the automatic counter-steer), and turns less with speed
+  (1 / 0.65 / 0.45 / 0.1 at 30 / 60 / 90 / 200 km/h).
+- Keyboard, throttle always flat (Martin, 5 Dec night: "the car cannot be got straight, it always pulls somewhere"). Two causes,
+  both fixed in drive.js: (1) caster: with the steering let go the front wheels turn to where the car is going (body slip beyond
+  2 deg, weight 1 - |steer input|); with the wheels held straight a sliding car kept turning for as long as the throttle was down.
+  (2) the wheelspin limit follows what the driver asks for (`k.ask`: steering held or handbrake): slip 0.1 (`DM.spinCalm`, near
+  the tyre's peak) driven straight, up to 0.4 while steering. drive-test.mjs has the two checks ("keys, flat out"); keep them.
+- The wheel is integrated implicitly against the tyre (4 substeps a step); tyre forces on the body are capped at what would stop the
+  slip in two steps. Do not make either explicit: the tyre is far stiffer than a 120 Hz step can take.
+- Three kinds of car (`DM.cls`, picked by `spec.drive`), by drive layout: rwd = rear LSD 75 Nm / 0.35 / 0.25; fwd = less grip along the tyre,
+  stiffer along it, front LSD 0.65 / 0.35, rear open, springs 1.87 / 1.59 Hz; awd = 22 % of the
+  torque to the front, rear tyres with less grip than the front ones (1.31 against 1.38), stiff rear differential, springs
+  1.96 / 1.79 Hz. `spec.split`, `spec.arb`, `spec.lsd` and the setup's grip / spring / differential values are not used any more
+  (left in the data). Also: on the overrun a four-wheel-drive car shares engine braking evenly, and the rear
+  brakes are cut by ( rear grip / front grip ) ^ 3, or braking into a corner turned it round (Quattro: 42 deg, now 23).
+- `node scripts/drive-test.mjs [carId]` (in npm test and the build): every car, 0-100, top speed, braking, cornering, handbrake
+  turn (AWD needs 14 deg: the front wheels keep driving), reverse, full lock across a 4.5 cm kerb and off a 15 cm road edge at
+  50 / 90 / 130 km/h without going over, two wheels off a 14 cm road edge at 90 km/h without rocking.
+- Real-road check: `python3 scripts/jolt-route/sample-band.py 2000` (vite preview on :4173 and the city in public/city) samples
+  world.ground() and surface() in a 24 m band along Sõpruse pst into .cache/band.json (~20 min);
+  `node scripts/jolt-route/drive-band.mjs car=evo aid=medium` then drives it in Node with an autopilot, flicks and handbrake
+  drifts, and prints wheels off the ground, roll and vertical speed.
+
+- Added 6 Dec 2026 evening (Martin: "ehita ja pane live 3, 4 ja 5"), all our own, tuned in `DM`, measured by drive-test before / after
+  (cornering g and 0-100 within 1-3 %):
+  - Tyre temperature per wheel (`k.temp`, `w.temp`, `tyreTempGrip`): heated by slip power |Fx x slip speed| + |Fy x vy| / `tHeat`,
+    cooled towards 30..65 C (rolling) faster with speed; grip peaks at 85 C, at most 14 % less. Starts at 60, a respawn keeps it.
+    A long drift heats the rear tyres to ~140 C (-8 %), a burnout to the floor.
+  - Two-stage dampers on top of Jolt's linear one (digressive past 0.1 m/s, rebound 1.2x / bump 0.9x below the knee), progressive
+    bump stops in the last 3.5 cm, camber change with body roll (outer wheel tips out, mild grip loss beyond 3 deg off -2 deg).
+  - In the air: stick yaws the car (`airYaw`), throttle lifts the nose, brake drops it (`airPitch`), against the levelling torque.
+  - `v.load` (clutch torque / peak, smoothed) drives the engine sound's volume and brightness (main.js audio.update).
+  - Chase camera (`camFeel`): falls back up to ~0.7 m under acceleration, closes in under braking, dips on vertical knocks
+    (kerbs, landings); the high-speed shake is smooth waves, not per-frame noise. Pad and key response were not touched.
+
+## Controls, nitro, clutch, wheelspin, camera lean (11 Dec 2026)
+- From a player's feedback via Martin (scope: project doc `claude/juhtimine-kaamera-tagasiside-skoop.md`). Martin decided: nitro
+  everywhere (races included, leaderboards untouched), LB is nitro, the old camera lean (out of the turn) is removed.
+- Button map: src/controls.js `ACTIONS` (id, label, two keys, one pad button, `hold`). Kept as a diff from the defaults in store
+  `ctl`, the cookie `trctl` (1 year) and the account (prefs field `ctl`, main.js prefsNow / prefsSync; the worker's prefs limit is
+  4 000 chars). readInput reads held actions with `CTL.keyHeld` / `CTL.padValue`; presses go through `keyAction( id )` from the
+  keydown handler and pollPad (`CTL.padPressed`). Menus keep their fixed keys (arrows / WASD, Enter, Esc, Q / E), Esc always
+  pauses, Enter / D-pad down take the career's offer, the left stick steers and the right stick looks: not rebindable
+  (`RESERVED`, `PAD_RESERVED`, `FIXED`). A new driving action: add it to ACTIONS and read it in readInput or keyAction.
+- Default pad (Xbox names, Martin's layout of 11 Dec 2026): A handbrake, B wheelspin, X gear down, Y gear up, LB nitro, RB camera,
+  R3 clutch, D-pad up back on the road (was LB), D-pad left / right songs, Back map, Start pause; L3, the horn and music
+  play / pause have no pad button by default. Keys: Shift nitro, Z wheelspin, X clutch.
+- The controls page: src/ctlui.js, mounted in Seaded > Juhtimine (#ctlpage) and the pause menu's "Nupud" (#pctlpage, pauseView
+  'ctl'); F1 opens the one that fits (`openControls`). A cell waits for a key or pad button (Esc cancels, Backspace clears,
+  8 s timeout); a key another action had is swapped. While a pad cell waits, pollPad hands the pad to `ctlUI.pad( gp )` and nothing
+  else reads it. #ctlhint shows nitro / wheelspin / clutch / F1 on the first three drives.
+- Controller page (11 Dec 2026, evening; Martin: "a millimetre of trigger is already full throttle", wanted a Kontroller menu with
+  pad sensitivity and wheel + pedal support). Seaded > Kontroller (was Juhtimine) and the pause menu's "Kontroller" mount
+  src/ctlui.js with three pages: Nupud (as above), Pult, Rool ja pedaalid.
+  - The full-throttle bug: `padValue` took max( value, pressed ? 1 : 0 ) and an analog trigger reports `pressed` from ~12 %
+    travel. `btnValue` uses the value; `pressed` only counts on a button with no value. Never go back to max( value, pressed ).
+  - Pult: `TUNE0` in controls.js (dead zone, full point, curve for gas / brake trigger, the stick's dead zone, full point and
+    cubic share, rumble strength; presets Tundlik / Vaikimisi / Tuim), `padGas`, `padBrake`, `padSteer` are what readInput uses.
+    Kept in the button diff as `_t` (cookie + account). Live meters on the page: grey = what the trigger reads, yellow = what the
+    car gets. car.js `rumble` multiplies by `tuneOf( 'rum' )`.
+  - Wheel and pedals: the Gamepad API shows them as non-standard devices. The page's calibration wizard (centre, full left,
+    full right, gas, brake, clutch and handbrake optional) stores each axis as ( device id, axis, measured ends ) in store `wheel`
+    (this device only, not the account). Pedals are found by the widest range over the step and recorded at rest, so an axis
+    that reads 0 until first touched (Logitech on Chrome) still calibrates. `wheelRead()` each frame: steering = wheel angle
+    against the in-game lock (`deg` as set in the wheel's driver, `lock` default 540), pedal curves, wheel buttons bound per
+    action (`btn`, held + fresh presses). readInput sets `ctl.wheel`; drive.js skips the stick's high-speed softening
+    (`hsExpo`) for a wheel. `pickPad()` never takes a wheel device as the pad (pollPad, the menus). No force feedback: browsers
+    do not pass it to wheels (WebHID would be per-brand work). Not done: H-pattern shifter (bind paddles to gear up / down).
+- drive.js: `inp.spin` (wheelspin): traction control and the soft wheelspin limit let go (`tcT` = 1), `v.spinFree`. `inp.clutch`:
+  the clutch is out while held, the engine revs free; let go above 4 000 rpm it engages in 0.06 s (the kick). Automatic / sequential at
+  a standstill: brake + throttle = the launch (clutch out, revs up), letting the brake go drops it. Neutral was already gear 0
+  in the manual box. `inp.nitro` 0..1: engine torque x ( 1 + NOS_TQ 0.45 ). `node scripts/controls-test.mjs` (in npm test).
+- Nitro in main.js (`NOS`, `nitroStep`): a tank of ~3.2 s, only with the throttle over 0.3 and not in reverse; fills slowly with
+  time, faster in a drift and in the air; starts full. Blue flame out of every tailpipe (car.js `nitro( k )`), the bov air-release
+  take plus a filtered hiss (`audio.nitro`), +7 deg of view and a bit more edge streak. Tacho: blue arc along the dial's bottom /
+  a bar under the rev segments; `hudFlags()` shows P, SIDUR and TC OFF. Touch: an N₂O button over the gas pedal. `nitroOff()` on
+  pause, menu and map.
+- Camera: the chase camera now rolls with the body, so the picture tips into the turn (~1.3 deg at 1 g, side force smoothed),
+  Seaded > Kaamera kallutus (`S.tilt`, store `tilt`: Kurvi sisse / Väljas); it no longer depends on the speed effects. New view
+  "Lähedal" (CAMS index 5, `near`: 5.9 m back, 1.85 m up, FOV 60); the camera button walks `CAM_ORDER` (Droon, Kaugel, Taga,
+  Lähedal, Kapott, Stange) and the view is remembered (store `camv`).

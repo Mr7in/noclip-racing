@@ -1,0 +1,200 @@
+---
+paths:
+  - "scripts/tracks/**"
+  - "scripts/cuttings/**"
+  - "src/raceway.js"
+  - "src/raceway-data.json"
+  - "src/tracks-data.json"
+  - "src/cuttings-data.json"
+  - "src/gates.js"
+  - "src/poi.js"
+  - "src/racingline.js"
+  - "src/knock.js"
+  - "src/flags.js"
+  - "src/tabasalu.js"
+  - "src/tabasalu-layout.js"
+  - "src/tyrescatter.js"
+  - "scripts/scatter-test.mjs"
+---
+
+# Circuits: rules, routing, dressing, kart track
+
+## Circuits: the rules (Martin, 5 Dec 2026)
+- Circuits taken out (Martin, 11 Dec 2026): Vanalinna ring, Pirita rannatee, Mustamäe ring, Lasnamäe kanal, Nõmme metsaring,
+  Rannamõisa pankrannik, Õismäe ring and Lauluväljaku ring are gone as circuits and modes, and so is everything that dressed
+  them (kerbs, tyre walls, flags, boards, gantries, rubber line; their raceway-data.json sites and dress.py SITES). The streets
+  there are plain city again. The map's own four still sit in public/city/game.json: src/poi.js `DROP_TRACKS` filters them out
+  (and the others, by id and name) until the next map build, where prepare-extra no longer makes them. The Lauluväljak
+  grounds stay (stage, tower, paths) without the lap's gantry, grid, tyres and flags. Left: Linnaring 2006 / 2007, Tondiringid,
+  Kloostrimetsa ring, the Tabasalu kart track and the gymkhana courses. Do not bring any of the eight back without asking him.
+- A circuit drives as traffic does: with the one-way streets, on its own carriageway of a dual road, only turns a car may make.
+  Never route a lap, forward or reverse, against a one-way carriageway; the reverse lap is routed on its own, it is not the
+  forward lap backwards.
+- No gate in or right at a bend: every checkpoint and the start / finish stand on a straight. src/gates.js `straightGates`
+  moves a gate that lands in a bend (the lap turns 8 degrees or more within 30 m) to the nearest straight stretch; src/poi.js
+  runs it over every city circuit when the game data loads (the map's own and the routed overlay; not the kart track, the gymkhana courses or circuits laid by hand, `by` in
+  tracks-data.json: the Linnaring layouts keep a gate on each U-turn on purpose).
+- New circuits join the other city circuits in the list (poi.js puts them ahead of the kart track and the gymkhana courses),
+  never at the end of it.
+- `node scripts/tracks/check-tracks.mjs` (needs public/city) checks every lap both ways: metres against a one-way
+  carriageway, metres outside every carriageway, gates on a bend before and after the move. Run it after every new circuit
+  and every new map; it must exit 0. A circuit Martin has not been told about should also be driven once before it ships:
+  Toompea ring passed the route checks and was still broken to drive; it was deleted on 5 Dec 2026.
+
+## Track atlas: finding new circuits (11 Dec 2026)
+- Martin cannot trace a lap on the map, so new circuits are picked from a generated atlas (artifact "Raja-atlas", project doc
+  `claude/raja-atlas.md`). scripts/tracks/atlas: `load.py Tallinn.osm.gz net.pkl` (car ways with lanes / width / surface, turn
+  restrictions, base map), `generate.py net.pkl cands.pkl 50` (laps through 3..4 anchor junctions, legal turns only, no street
+  piece twice, no yards / living streets / unpaved, the reverse routed on its own; scored for long straights, fast corners,
+  technical stretches and chicanes; ~25 min on 2 cores), `export.py net.pkl cands.pkl <dir> 16` (base.json + cands.json for the
+  page, a start 250 m before the end of the longest straight, T1..Tn numbered from it). Needs `ROOT=<repo>` and pyproj, shapely.
+- A lap Martin picks is then built the normal way (route.py CIRCUITS with the atlas lap's streets as `prefer`, build-tracks,
+  dress.py, checks): the atlas is the choice, not the build. Widths in it are guesses from OSM lanes.
+- Martin, 11 Dec 2026: laps never cross. generate.py drops a lap that passes a node twice or whose line is not simple (also over or
+  under itself on a bridge); export.py picks only laps that stay 25 m or more from every other pick and never come within 35 m of
+  the circuits that stay (Linnaring 2006 / 2007, Tondiringid, Kloostrimetsa tee).
+
+## Extra circuits without a map build (Dec 2026)
+- Nõmme metsaring, Rannamõisa pankrannik and Linnaring 2006 / 2007 are an overlay (Toompea ring was deleted on 5 Dec 2026):
+  src/tracks-data.json, appended in src/poi.js `applyPoi` to the map's own tracks (ids not in the map win nothing: the map's own wins).
+- The routed three, from OSM: `python3 scripts/tracks/osm_graph.py Tallinn.osm.gz graph.pkl`, then `python3 scripts/tracks/route.py graph.pkl routes.json`
+  (CIRCUITS: via points, optional street pin, `prefer`, `k` penalty, `rvia` when the reverse must take other streets; routing obeys oneway,
+  turn restrictions, no U-turns), then `node scripts/tracks/build-tracks.mjs routes.json` snaps every point onto the published road pieces
+  in public/city (direction-aware, 18 m, height continuity), resamples at 5 m and puts a gate about every 350 m. It keeps the
+  entries it did not build (`by`).
+- Linnaring 2006 (Smuuli tee) and Linnaring 2007 (Laagna tee) are laid by hand from Martin's drawings of the street race:
+  `python3 scripts/tracks/linnaring.py` (needs public/city only). They replaced the routed "Lasnamäe Linnaring" (id `linnaring`,
+  5 Dec 2026: Martin called it rubbish). 2006 runs forward the way the race ran, against today's one-way direction; its reverse is
+  the legal way round. 2007 runs between the two paved crossovers of Laagna tee's median, found in the map's own surfaces.
+- Gates (Martin, 5 Dec): never in a bend, and one stands ON every U-turn so the turn cannot be cut. `gws` (per gate, 0 = default)
+  gives such a gate its own width: modes.js draws it that wide and counts a pass only within width / 2 + 1.5 m of its middle.
+  linnaring.py fails when a plain gate stands in a bend of 4 degrees or more.
+- Rebuild after a new map version (pieces move): run build-tracks and linnaring.py again; build-tracks prints the points off the
+  road, linnaring.py stops when a road or a crossover is gone.
+- Leaderboards take any track id, so new circuits need no worker change.
+
+## Laagna tee's rock cutting, circuits dressed as race tracks, flags (5 Dec 2026)
+- Laagna tee runs in a channel cut into limestone; the map build knows no such walls, so the shoulder was asphalt climbing a bank
+  ("the outer lanes are tilted and run into the wall"). `python3 scripts/cuttings/laagna.py <folder for lidar sheets> [debug.png x0 z0 x1 z1]`
+  follows both carriageways through the published map, reads the foot and top of the rock off the 1 m lidar surface model
+  cross-section by cross-section (a wall, not a bank: the rise happens within 4 m), keeps walls off every other street (slip
+  roads), brings a run's ends down over 24 m, and writes src/cuttings-data.json (per chunk, 12 numbers a segment: the map's `rw`
+  8 + shoulder width and rock top at both ends). Run it again after every new map, then dress.py.
+- roads.js lays those segments after the chunk's own `rw` (`CUT`, `CUT0`, `SH`): same ground shaping, mask and solid wall as the
+  map's retaining walls, drawn as limestone (`TEX.pae`, builder `pae`, own texture coordinates along and up: `Builder.vu`) with
+  the concrete shoulder (`verge`) from the rock to under the lanes. Things learnt the hard way: (1) a street up beside the cutting
+  has a map wall whose outside band reaches down onto the floor: the cutting's floor cells win (`seedRW` cleared); (2) the base
+  map's surfaces and raised pavements run from the floor over the edge: a triangle with corners on both sides of a cutting wall
+  is left out (`cutSide`); (3) heights read from the rasters blend between cells, so within 2.2 m of the foot the floor height
+  comes from the wall segment (`cutY`); (4) stairs down to a bus stop are in the street raster half way up: within the shoulder
+  they count as floor. Still rough: the Smuuli tee interchange (x 5100..5500) and bus stop pockets.
+- Circuits are finished better than the city round them (Martin): `python3 scripts/tracks/dress.py` plans from a lap line in
+  tracks-data.json where the asphalt ends on both sides and lays kerbs (inside of every corner, turn-in and exit), tyre walls
+  and catch fences outside, boards, braking boards, marshal posts at the gates, the start gantry, line and grid, flags, and per
+  site (`SITES`, read off the orthophoto) the paddock, transporters and a grandstand -> src/raceway-data.json, built by
+  src/raceway.js in pieces of 220 m. Nothing ever stands on a carriageway (`free()`; the script fails when a gantry leg would):
+  everything stays up in free roam and the streets stay open. A new circuit: add it to SITES (side, metres along the lap from
+  the start, metres beyond the edge) and look at the plan over the photo before shipping. A paddock is optional, the kerbs are not.
+- A corner the automatic pass gets wrong is dressed by hand: `hand` in a site's SITES entry (dress.py `handCorner`): `clear` (x, z, r:
+  auto kerbs, tyres and fences there are dropped), `island` (kerb along a median island's edge), `apex` (two straight edges joined
+  round a tip), `line` (one straight kerb along an edge). First use: Linnaring 2006, Narva mnt / Smuuli tee (Martin, 6 Dec 2026,
+  drew the racing line: turn-in at the island's end, apex round the grass triangle, straight exit kerb, no tyres in Smuuli's mouth).
+- Real circuit rules as best practice, not law (Martin, 10 Dec 2026; project docs `claude/parisrajad-fia-reeglid.md`,
+  `claude/radade-fia-audit-2026-12-10.md`): `python3 scripts/tracks/fia-audit.py [id ...]` measures every circuit against FIA's
+  numbers (corner >= 45 deg at R < 300 m, start >= 250 m before T1, straights, kerbs, braking boards, marshal posts <= 500 m,
+  boards >= 3 m off the asphalt). It is a guide: a circuit where a real race ran keeps its start (`HIST`: Kloostrimetsa is the
+  historic ring, the Linnaring layouts are Martin's drawings). Advertising boards stand only along a paddock (3.2 m out, the
+  paddock's side; none without tents, none on a forest stage); the kart track at Tabasalu keeps its own boards.
+- Every circuit is dressed (10 Dec 2026; since 11 Dec only Kloostrimetsa, the Linnaring layouts and Tondiringid are left). dress.py also: keeps
+  everything out of houses (scripts/tracks/buildings.py: 1 m footprints read off the map's own building meshes, pk_c),
+  adds marshal posts where two stand over 480 m apart, gives FIA corners (45 deg, R < 300 m) the 14-degree pass misses
+  braking boards and an apex kerb, lays the rubber every 4 m on laps over 3 km (raceway-data.json is in the bundle),
+  and takes `ONLY=id,id` (DEBUG=1 prints the corners). Nõmme's start went back 160 m (build-tracks.mjs `BACK`: the first
+  corner at least 250 m after the line). drive-view.py reads the map's own laps from public/city/game.json too.
+- Kerbs stand on the carriageway's own edge (`KE` in dress.py: car ways and the base map's street / carriageway surfaces, types
+  3 and 4), never on or behind the pavement, and their band (0.4 m in .. 1.3 m out) is kept clear of the map's posts (`p` in the
+  chunks: lamps, signal poles, signs): Martin, 10 Dec 2026, Sõpruse pst / Koskla. `ED` (over pavements and yards) still places
+  tyres, fences, boards and posts. A last pass in dress.py tests every kerb block (also hand corners and island rings) the same
+  way and drops what fails; `python3 scripts/tracks/kerb-check.py [site ...]` checks the published data (must print all zeros).
+- Kerb heights (Martin, 10 Dec 2026: kerbs lay under the asphalt, the car went through them): raceway.js lays every block on
+  the street as the game draws it (`ground()` = world.ground without the kerbs), not on the lap's y (the raster under the
+  asphalt): lip 1.2 cm over the asphalt, a flat top 8.5 cm proud, a drop into the verge. The same blocks are in a 2 m grid
+  (`kerbBlock`, `kerbY`) and the raceway's world.ground hook lifts the wheels onto them (only within 0.3 m of the surface).
+- No catch fences any more (Martin, 10 Dec 2026): their mesh did not read, only rows of bare dark posts did, some on the road.
+  dress.py lays none, raceway-data.json has `fences: []` (raceway.js still draws them if a site ever has some).
+- Paddock cars are light parked copies (`npm run cars:lod -- celica gryaris fiesta delta pikes`, in LOD_CARS; they load only there).
+- src/flags.js: one waving-cloth mesh per site from an atlas. Codes: ee, tln, harku (white over blue, the parish arms on the
+  white), lv, lt, fi, se, dk, no, pl, t0..t9. The ten racing teams (`TEAMS`: names, colours, marks) are invented for the game:
+  Martin asked for car makers' racing flags, those logos are not drawn here; boards, tents and transporters use the same teams.
+  Lasnamäe flies Estonia and Tallinn; Tabasalu (in Harku vald) flies Harku, never Tallinn, then the Baltic and Nordic neighbours
+  and Poland, then the teams (tabasalu.js `buildFlagRow`).
+- Pictures: `WAIT=40000 python3 scripts/bridges/view.py ...` gives scenery that builds near the car time to appear.
+
+## Circuits, second pass: what was broken and the rules that came out of it (5 Dec 2026, evening)
+- Martin drove the first version and called it broken: heaps coming out of the canal wall, patchy overlapping kerbs, a see-through
+  seam between the asphalt and the median, boards that stopped the car. Drive every circuit yourself before it ships:
+  `python3 scripts/tracks/drive-view.py <track id | tabasalu> PREFIX [step m] [from m] [to m]` (vite on :5173) puts the chase camera
+  on the lap line and writes 3 x 2 contact sheets (env CAM="back,up,side", REV=1, WAIT first frame ms, NEXT later frames, 9000).
+  A frame taken under about 8 s after a teleport shows ground the streets have not shaped or masked yet (it looks like asphalt
+  ramps out of the walls): that is the tool, not the game. Editing any source file reloads the dev page and kills a running drive.
+- Asphalt heaps at x = 3250 in the cutting: a surface corner exactly on a chunk's edge was asked of the neighbouring chunk, which
+  was not built yet, and got the raw terrain (3 m over the floor). roads.js `at()` now gives such a point to the bordering chunk
+  whose ground shaping is done (`c.shaped`). When something stands up in a line at a multiple of 250 m, look there first.
+  To find what a stray piece is: view.py prints console lines that start with `VIEW ` (use it from `PRE`), and
+  `PRE="g.roads.group.visible=false"` tells the streets from the scenery.
+- The cutting: a run of rock ends at full height with a buttress across the shoulder (`cutEnds`; laagna.py no longer tapers the
+  ends). The floor is the concrete shoulder plus an asphalt underlay under the whole carriageway to 0.9 m beyond its far edge,
+  turned 1.2 m down into the median: the ground is cut away by whole 1 m cells under a carriageway in a cutting, and between
+  the asphalt and the first lawn cell one looked through the world. Footpaths (kind 4 and up) and pavement kerbs stop at the rock.
+- Laagna's median (10 Dec 2026, clash robot): the picture's ground (`c.vadj`) took no seeds from the cutting's floor, so the
+  rock tops heaped the median 1.5..4 m up and the base map's carriageway edges climbed it as grey shards (physics was flat).
+  roads.js: a cell beyond a cutting carriageway with the other carriageway within 25 m at floor level is a median cell, seeded
+  at the floor (`seedP` 2: used by both spreads, 1 only by the physics one). Laagna lane clash finds 64 -> 8 at x 2650..3200.
+- Kerbs (dress.py): one need flag per metre and side, joined into runs, eased, resampled at exactly 1 m with an even number
+  of blocks; never per corner (two corners' kerbs overlapped). raceway.js draws one profile (`PROF`) along the run.
+- Knock-down scenery: src/knock.js. Boards, braking boards, marshal huts and flag poles are built into a `Batch` with an `item`;
+  their posts in `treesNear` are `solid: false` with `fell()`, and fallen items are left out of `treesNear`. `tickKnock( dt )`
+  runs every frame (main.js). Grandstands, tents, lorries, tyre walls and the gantry stay solid. Tabasalu's boards the same.
+  Check: `PRE` calling `p.fell( 1, 0 )` on `window.__tr.raceway.cells` posts, then `window.__tr.tickKnock( 1 )`.
+- Racing line: src/racingline.js. dress.py plans it (`rubber`: [ x, z, y, strength ] every 2 m, the lap line smoothed and kept
+  1.7 m inside the edges, darker in braking zones and corners); `rubberStrip` draws two soft tyre bands with an alpha texture.
+  Keep it faint (strength under 0.5): at full strength it read as a tar stripe. The kart track plans its own (`planLine`).
+- The kart track tells the streets where it is (`roads.bare = tabasalu.site`): the map's raised pavements were drawn across it.
+
+## Tondiringid (second layout, 9 Dec 2026; the first one of 6 Dec is gone)
+- Martin drew it over the map: Tondi tänav only, out and back. `python3 scripts/tracks/tondiringid.py` (needs public/city) -> id
+  `tondiringid2` (new id: the first layout ran through the Selver car park and the Neste, its times stay under `tondiringid`, unlisted).
+  Start between the Pöialpoisi and Kajaka roundabouts on the north-east-bound half, over Kajaka, all the way round the Linnu tee
+  roundabout, back down Tondi, all the way round the Tondi roundabout by Selver, up again. 1.72 km.
+- Where Tondi is one carriageway the lap keeps to its own half (`keepRight`: a quarter of the width right of the middle, from the
+  two-way pieces under it). Every roundabout is an anticlockwise arc round its fitted centre (`arcs()`). Gates as drawn: the line,
+  Rivi, Tuve (each on both passes), and ON each U-turn on the ring's far side (`gws` 13 / 11). Gates are matched in order (`seq`).
+- "Reverse" (`r`): backwards the loop is against traffic on every metre, so `r` is the same legal loop started from the line's
+  other half. check-tracks: 0 m wrong way both.
+- dress.py SITES `tondiringid2`: two grandstands right of the line (7 m beyond the asphalt, facing the track), tape in front of
+  them and along the paddock (`tapes`: (from, to, metres beyond the edge) on the site's side, posts every 4 m), the paddock where the
+  first layout had it (sand field beside Tondi between the Tondi and Pöialpoisi roundabouts), `rings` (kerb round every island,
+  tyres on it), `loop`: nothing (tyres, fences, tape, boards, flags, posts) may stand between the lap's two passes (medians,
+  splitter islands are track), `hand` clear at the house south-east of the Linnu tee roundabout (a tyre wall ran into it:
+  dress.py does not know buildings; check against OSM buildings when a new site sits among houses).
+- Driven with drive-view.py (60 m frames) and a solids / ground-step pass along both: 0 solids within 1.2 m, worst step 11 cm.
+
+## Forest stage, road barriers, trees, engine synth (6 Dec 2026, night)
+<!-- This section was split by topic. Its other bullets are in .claude/rules/street-furniture.md, .claude/rules/look.md, .claude/rules/audio.md. -->
+- Kloostrimetsa ring (`kloostrimetsa3`, the map's own track in public/city/game.json; dress.py now reads those too) is dressed as a
+  forest stage (SITES `style: 'forest'`): no kerbs, tyre walls or catch fences; galvanised W-beam (`rails`, solid posts every metre)
+  on the outside of corners over 30 deg, red / white curve chevrons (`chev`, knock-down) over 35 deg, braking boards before corners
+  over 45 deg, plastic tape on thin red / white posts along both verges 2.4 m beyond the asphalt (`tape`; each post is its own knock
+  item and its tape span falls with it), foam pads (red / white, 2 m) round every map tree within 7.5 m of the racing line
+  (raceway.js `treePads`, from world.treesNear at build time). Ads only within 160 m of the start, no gantry (legs would stand on
+  a street). raceway.js cuts long runs (tape, rails) into its 220 m pieces.
+
+## Tyre walls and the kart track's way in (9 Dec 2026)
+- Martin: the point of a tyre wall is that you drive through it and the tyres fly apart. src/tyrescatter.js: every stack (raceway
+  sites, Tabasalu) is a soft post (`stackPost`) with collision height `TYRE_H` 1.3 m (the body spheres sit 0.62 m up and
+  vehicle.collide skips a post whose top is under them: at 0.6 m the car passed through as if nothing stood there). Under ~10 km/h
+  it is a wall; faster the stack's instance is hidden and its 3 (or 5) tyres are thrown into one shared InstancedMesh (384 loose
+  tyres, the oldest reused), fly, tumble, bounce on world.ground and settle lying flat for the session. Only moving tyres are
+  stepped; nothing is uploaded on frames where none moves. The car loses 3.5 % of its speed per stack. world.fellTree passes
+  the car's speed to `fell( dx, dz, speed )`. `node scripts/scatter-test.mjs` throws three stacks at 90 km/h on flat ground.
+- tabasalu.js `buildTyres` leaves a gap where the two paddock aprons (PAVED[ 1 ], PAVED[ 2 ]) meet the track.

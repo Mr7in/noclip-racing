@@ -1,0 +1,192 @@
+---
+paths:
+  - "src/car.js"
+  - "src/badges.js"
+  - "src/secret.js"
+  - "src/cockpit.js"
+  - "src/cockpit-data.json"
+  - "scripts/models/**"
+  - "scripts/icons/**"
+  - "scripts/cockpit/**"
+  - "public/cars/**"
+  - "public/models/**"
+---
+
+# Car models, unlocks, plates, cockpit
+
+## Tallinn badges unlock cars (Dec 2026)
+- src/badges.js: 25 TLN tokens (badges) open the Celica GT-Four WRC, 50 the Skyline GT-R R34, 75 the GR Yaris Rally1, 100 the
+  F40 LB-Works (`UNLOCKS`, capped at the number of tokens the map has). Every other car is open from the start. The count is
+  `game.found.tokens` (local `tokens2`, merged with the account), so no new server state.
+- main.js: `carOpen(id)`; `selectCar` refuses a locked car. The garage can show a locked car (`gview`, `viewId()`): full model on
+  the turntable, the lock box (#glock: "12 / 25 Tallinna märki", bar, how many missing) and no setup rows. OPTS.car (pause menu)
+  only lists open cars. A claim shows #tlnbar (4 s, car icons public/cars/<id>.webp at their thresholds); a newly opened car (badges or
+  XP) gets the #unlock notice once (`unlocksShown` in the store; also for badges found earlier or on another device).
+- The unlock notice (Dec 2026, Martin: a card in the middle of the screen during a race hid the road and its button did not work on
+  the pad): a small row at the top (`showUnlock`, `hudSlot()`: under the race timer, else the top edge; ui.css `#unlock`), never
+  a card over the road and never a pause. Free roam: 8 s with "Proovi kohe" (pad D-pad down drawn as a D-pad glyph, Enter, a tap;
+  pad A is the handbrake) that swaps the car where you are. In a race (`game.run`): 5 s, text only, once (`ulTold`), no swap; the
+  offer with the button comes when the run is over. It waits for the badge bar / level-up (`ulWait`). In a race the level-up is a
+  slim row under the timer (`#lvlup.mini`) and the badge bar moves under the timer too. Keep new in-drive notices in that row.
+- Minimap: unfound badges within 300 m (`mini.tokens`). Big map: badges still to find per district (`DISTRICTS`, nearest centre).
+- The four badge cars are `fixed` in car.js DEFS: livery and wheels exactly as the model came, so the garage hides colour, rims and
+  plate for them (#v-garage.fixed, body.carfixed for the pause menu) and they carry no Estonian plate.
+- Models: scripts/models/build-cars.mjs (raw files are Martin's Downloads: tr-celica_wrc.glb, tr-r34_brian.glb, tr-gryaris_wrc.glb,
+  tr-f40_lbworks.glb). New options there: `wheelMat` (wheel parts by material), `wheel( label, material )`, `drop` as a function,
+  `dedupTris` (the Celica stores every panel twice, facing in and out: z-fighting noise), `err` (simplify error), `pbr` (these
+  exports are all metalness ~1 and went black under the sky reflection: only real metal stays metal).
+  Lamps (LAMPS / REV) and tailpipes (DEFS exhaust) were read off rear views with a 10 cm grid. Car icons: 3/4 render, cropped, webp.
+- Interiors: the 22B and Evo keep their cabins now (only needles, LEDs and mirror glass are dropped), the Sierra its seats; the BMW
+  E30 and Porsche 930 models have no seats, so car.js adds period sports seats (`SEATS`, body frame, they drop with the shell).
+- Sounds: F40 from Freesound V8 recordings, R34 from the Wikimedia Commons R34 recording, the Celica from Commons recordings of
+  Toyota's own ST185 (1992) and ST205 (1995) WRC cars, the Rally1 from Commons videos of the GR Yaris Rally1 testing before WRC
+  Croatia 2024 (plus a Freesound rally car interior for the low revs). upload.wikimedia.org and the Commons API do not answer this
+  container: search and download on Martin's PC (device shell, ffmpeg there turns a webm into opus), stage the files and put them
+  in .cache/audio under the record's key, then run do_car with that record (as in the Dec 2026 session).
+- Real recordings from Commons since Dec 2026 also for the F40 (Ferrari F40), 300ZX (stock 300ZX + one with a modified exhaust) and
+  Sierra (Sierra RS Cosworth + Sierra, CONF 3; it used to borrow the Subaru). Commons has nothing for the 930: the Porsche keeps its
+  Freesound 911 recordings; the Evo already used the Commons Evo VI recording. 22B, Volvo and E30 are Martin's own clips.
+- Stage recordings have no idle and a lot of noise: engine.py takes the lowest steady stretch as idle when there is none, and
+  `engine.CONF` (pitch confidence, default 5) was 3.5 for the Celica's short passbys.
+
+## Car models: what went wrong on 4 Dec and how they are built now (5 Dec 2026)
+- Check every new or rebuilt car in pictures before it ships, from four sides, next to the source file: creased panels,
+  missing or pale tyres, wrong paint and colourless lamp glass all got through on the XP cars because nobody looked.
+- build-cars.mjs `budget()`: the triangle budget is paid by the cabin, engine, underbody and tyres. The skin (paint, glass,
+  lamps, chrome, grilles, badges, rims: `SKIN_RE`, per car `skin` / `hard`) is thinned only by 0.5 .. 1.5 mm a metre, with
+  normals and texture coordinates in the error, and skin parts under 6 000 triangles are left whole. One even ratio over
+  the whole file (the old way) creased doors and wings and crumpled lamps and badges.
+- Lamp lenses: a red or amber glass material keeps its colour and is nearly opaque. All transmission glass used to become
+  the windows' grey tint, so tail lamps and indicators looked like empty glass (M3 E36, Quattro, Celica, Supra).
+- A mirrored part (negative scale in the source) has its triangles turned round after the bake, or its outside is culled
+  (the RS2's right-hand tyres showed the pale rim barrel instead of rubber).
+- Per car: Supra Renaissance Red with real paint values and silver alloys (its paint came pink and all metal, its rims with
+  a black texture); RS2 Nogaro Blue, fuel flap painted, dark tyres, arch liners kept on the body; Delta dark tyres; Celica
+  red and amber lamp covers.
+- Volvo 850: `node scripts/models/volvo-lamps.mjs` (third pass, after build-cars and fix-cars) gives the tail lamps their
+  plastic colours as on the real estate: amber indicator on top of the pillar, red brake and tail lamp, clear reversing
+  lamp, red tail / fog lamp. The cover glass behind z = -2 is its own, almost clear material.
+- Icons public/cars/<id>.webp (355 x 198, transparent) are re-rendered when a model changes its look.
+- Celica wheels and Delta cabin (10 Dec 2026, Martin: Celica rims ugly; Delta's cabin, exhaust etc all white). build-cars.mjs
+  `skinWheels` (material regex): those wheel parts are skin in `budget()`, so the Celica's OZ rims (material_16, dgray) are no
+  longer thinned with the cabin into crumpled spokes; its brake discs stay in the wheels (the 64k calipers still go). Delta:
+  'interior' (40 % grey, read white at noon) is dark charcoal, 'chrome' (tailpipe, nuts) dark steel. The published delta.glb
+  was patched in place with scripts/models/delta-cabin.mjs (a fresh build also needs the livery steps). LODs and icons redone.
+- Raw files: Martin's Downloads (tr-*.glb, ts_*.glb, porsche930.glb, sierra.glb); copy them to scripts/models/raw under the
+  names in CARS (`src`). `CARS=id,id node build-cars.mjs` in scripts/models writes out/<id>.glb: copy to public/models.
+
+## XP cars (Dec 2026)
+- Ten cars open with XP levels (badges.js XP_UNLOCKS): golf2 5, m3e36 8, evo190 11, rs2 14, m5e39 17, supra 20, delta 23, quattro 25,
+  pikes 27, fiesta 30. Their models load on demand (car.js LAZY_CARS, carModel( id )): makeCar / makeShowCar / the ghost show the
+  procedural stand-in (car.js `stand`) and swap in the model when it arrives. Icons public/cars/<id>.webp (3/4 render).
+- build-cars.mjs: `wheelVol` (tyre material regex or ( label, material ) => bool) finds the four tyres and moves every triangle
+  wholly inside one tyre's cylinder into that wheel (rims, discs, nuts), whatever the export calls them; `wheelKeep` keeps
+  calipers on the body. `rot` turns Z-up exports (Delta). `renormal` drops faceted normals so the 1.5 M-triangle Delta and
+  Quattro can simplify. Supra: the two people in the cabin are dropped (Object_62/222, Material.011, Dookgt, Material.008).
+- Fixed liveries (no repaint): evo190, delta, quattro, pikes. The Fiesta export has no textures: colour 0 is Tänak's 2017 M-Sport livery
+  (white with blue facets) drawn in the paint shader from the body-frame position (car.js `LIVERY_GLSL`, DEFS `livery`); other colours repaint.
+- Estonian plates on golf2, m3e36, rs2, m5e39, supra, fiesta (PLATES), read off orthographic end views with a 5 cm grid and
+  ray-cast depth (.cache/view/plates.html). The fixed-livery cars carry none, like the badge cars.
+- Sounds: golf2, m3e36, m5e39 from Freesound; delta, pikes, fiesta share rally recordings (278188 is CC BY-NC); evo190 from a
+  Commons 190E recording (a plain 190E, no 2.5-16 on Commons), quattro from two Commons Quattro S1 recordings (1985 car, Gorjanci
+  hill climb 2014). supra borrows the m3e36 (the only Commons A80 clip revs to ~2 000 rpm and builds no loops), rs2 the touring
+  (Volvo turbo five; Commons has no RS2). Feed staged Commons files to do_car by serving them from .cache/audio under the record key.
+- Car data tuned earlier: rs2 mass 1510, delta 1360 (road car weight), m5e39 power 2.0, supra 1.75.
+
+## The Hemi 'Cuda (9 Dec 2026; replaced the crosskart)
+- Martin, 9 Dec 2026: the crosskart is out of the game, a 1971 Plymouth Hemi 'Cuda in its place (same slot: EARLY level 6 for new
+  players, open for legacy players). The crosskart's model, build script and icon are deleted; old saves holding `crosskart`
+  fall back like any unknown car id.
+- `cuda` (CAR_SPECS): 426 Hemi, 425 hp gross at 5000, 664 Nm at 4000, redline 6000; A833 four-speed 2.44 / 1.77 / 1.34 / 1.00,
+  Dana 60 on 3.54, 1720 kg, ~57 % on the nose, grip 0.88 (bias-ply F60-15). Name uses a typographic apostrophe (’Cuda):
+  find_sounds.py reads names in single quotes.
+- Model: raw/tr-cuda71.glb (Sketchfab "Plymouth Hemi Cuda 1971 | www.vecarz.com", Martin's Downloads). build-cars.mjs `paintKey`:
+  the flat orange paint atlas turns white so the game tints it, the black rear-quarter stripe stays black. Colours: Vitamin C,
+  Plum Crazy, Lemon Twist, Sassy Grass, B5 Blue, black. Model's own `cuda plate kept (no PLATES entry: no Estonian plate).
+  Lamps from the lamp sheet: red outer lamps, clear reversing lamps inboard; two exhaust outlets in the rear valance (±0.36, 0.505).
+- Wheelie (`spec.wheelie`, drive.js): full throttle in gear 1 or 2, rear wheels down, clutch in, no handbrake, under 95 km/h:
+  a PD on body pitch (aim 0.13 rad x wheelie x ramp) plus the front axle's weight as feed-forward lifts the nose; it fades
+  with speed and with traction control (`k.tcK`), drops at every shift, never pushes the nose down. Measured: ~8 deg, front
+  wheels up ~1.9 s from a standstill. Any car can get it with `wheelie: 1`.
+- Engine voice `cuda`: layout `v8chrysler` (1-8-4-3-6-5-7-2, odd cylinders left bank: L R R L R L L R per pipe), long lope at
+  idle (solid-lifter cam), big intake roar (two four-barrels), long twin pipes, low bangs. Recorded fallback loops: Freesound
+  muscle-car / V8 recordings (no free recording of a 426 Hemi exists; Commons has none).
+
+## Plates, brake / reversing lamps, wheels in the arches (9 Dec 2026)
+- Martin: on many cars the wheels showed through the arches and the body, brake lamps and reversing lamps were in the wrong place.
+- Check sheets: `node scripts/models/settle.mjs > settle.json` (each car settled on flat ground: centre of mass height, wheel lengths,
+  wheel centres in the body frame), `npx vite --port 5199`, then `python3 scripts/icons/carcheck.py settle.json out [id ...]`:
+  six views per car with the wheels where the suspension holds them. `OPT="{sheet:'lamps',grid:1}"`: straight rear views with
+  the lamps off, the brake lamps on, the reversing lamps on, and the front, with a 10 cm grid in the body frame (the views must be
+  exactly level: a 0.02 tilt moved the grid 4.5 cm on the bumpers). `OPT="{up:0.18}"`: wheels pushed 18 cm up (lowest ride
+  height + a kerb), as the game clamps them. `MEASURE=1` writes arch distances.
+- Wheels: the suspension lifts a wheel up to ~10 cm over a kerb and the ride height setting ("Väga madal") another 8 cm, while
+  most models have 0..5 cm between the tyre and the arch at the hub. car.js `archRoom` (rays from the hub over the arch at the
+  tyre's outer face, a quarter in and the middle; hits inside the tyre are calipers) gives `car.wheelTop[ i ]`, the highest the
+  wheel's centre may be drawn (main.js clamps the pivot there); `car.lowRoom` caps how far the ride height comes down in the game
+  (wheels stand ~0.265 up in the body frame at rest) and `car.showRoom` how far the shell drops over the wheels in the garage.
+  Cached per car id (`ROOM`); parked cars (`still`) skip it.
+- Lamps: `LAMPS` (brake: the red section only, never the amber indicator) and `REV` (the clear lens of the reversing lamp) are
+  read off the lamp sheets for every car; the old rule (reversing lamp = inner end of the brake box) lit the boot lid or the
+  bumper on most cars. 22B: brake upper red band, reversing lower inner; 850: the clear band between the red ones; E30, Sierra,
+  930, E36, M5, 190E, Supra, Celica: the clear section / ring; R34 and F40 in the bumper.
+- Plates: `PLATES` is [ y, z, x, tilt ] (`placePlate`); z and tilt come from carcheck.html `plates( id )` (rays at the plate's
+  edges and corners: on the panel, never with a corner inside it). The 22B's rear plate is in the bumper recess, the 930's in
+  the bumper recesses front and rear, the Evo's front pad moved in off the fog lamp. Run plates() again after moving a plate.
+
+## Secret cars: the Batmobile (11 Dec 2026)
+- Martin: add the 1989 Batmobile, "only secret, hidden on the map", standing under its armour as in the film; driving up to it
+  the armour goes and the player jumps in. The model is WBUCAROLOPEZ's "Michael Keaton/1989/Batmobile" (CC BY, a print model: one
+  black material, 1.2 M triangles, real metres; raw/tr-batmobile89k.glb from his Downloads). The first one (mderksen) Martin
+  called ugly; the one he wanted with the armour (DroneB "Batmobile 1989 Print") is a paid store model, not downloadable.
+- `python3 scripts/models/batmobile-prep.py raw/tr-batmobile89k.glb raw/tr-batmobile89k-prep.glb` splits it into the body
+  ('paint') and the four tyre shells ('tyre', found by size at the hubs); build-cars.mjs `batmobile` (wheelVol on 'tyre', `rot`
+  nose to +Z, `renormal`). Wheelbase 3.885 m, 6.45 m long, tyres 0.43 m. The panels stay a little faceted: that is the source.
+- Spec: Chevy 350 small-block, three-speed automatic, 1 800 kg, grip 0.95; engine voice `batmobile` (v8chrysler layout: GM's
+  1-8-4-3-6-5-7-2 with odd cylinders left is the same pattern); the recorded fallback borrows the 'Cuda's loops (`like` in
+  cars.json / masters/engines.json, copied into public/audio/audio.json by hand: pack.py does the same).
+- drive-test: the handbrake-turn slide bar comes down with the wheelbase beyond 2.9 m, the rest height check allows bigger
+  wheels (r over 0.36); flip-test starts the nose-down case clear of the ground for long cars.
+- src/secret.js `Secrets`: SPOTS (id, x, z, y, yaw, armour). The Batmobile stands in the back of Mustika's underground car park
+  (x -3243, z 2947, the floor from malls-data.json), nose to the ramp, between two column rows. No pillar, no map mark, no hint.
+  Within 160 m and 9 m of its level it is put up as a still car, under the armour (`buildArmour`: 9 rows of faceted plates
+  over it, each row two halves, plus a nose wedge and a tail plate; built in code, no model) until found. Within 8.5 m on its
+  level, outside a race: the armour opens (`openArmour`, 1.9 s: halves swing out about their feet row by row from the nose,
+  then sink into the floor; air hiss + two metal clangs), then `onFind`: store `secret1`, POST /api/found `more.secret`
+  (kind 'secret', index in SPOTS), event `secret`, and main.js swaps the player's car for the Batmobile where it stood
+  (`selectCar` + `vehicle.place( x, z, yaw, yRef )`; no unlock notice). Once found it stands there without armour.
+  badges.js `SECRET_CARS` / `isHidden`: until found the car is not open and not in the garage grid or its count.
+- vehicle.place takes a `yRef` now; selectCar keeps the car on its level (it used to put a car in an underground car park or
+  on a deck onto the street above when the car was changed there).
+- `__game.secrets` for tests (update( dt, x, y, z, driving, free ) by hand finds it).
+
+## Cockpit view (11 Dec 2026)
+- Martin: a camera at the driver's eyes, the car's own steering wheel turning (as many turns lock to lock as the real car), the
+  driver's hands on it, gear changes with the hand, feet on the pedals, live dials, the HUD stays, sound from inside, no mirrors
+  for now, not on phones. Scope: project doc `claude/salongivaade-skoop.md`. CAMS index 6 'Salong' (`cockpit: true`), after
+  Kapott in CAM_ORDER (left out on touch). Seaded / pause: 'Salongi vaateväli' (`S.cfov`, store `cfov`, default 62 deg vertical).
+- src/cockpit-data.json (`python3 scripts/cockpit/build-data.py`, after `node scripts/cockpit/dump.mjs public/models/<id>.glb
+  .cache/cockpit/dump/<id>.json` for each car): per car the wheel's centre `c`, axis `n` (towards the driver), rim radius `R`,
+  the slab along the axis its parts lie in, lock-to-lock `turns`, `own` (false: the model has no wheel, ours is drawn: Celica,
+  Quattro). Found by shape (scripts/cockpit/rimcomp.py: a welded piece of the cabin that is a flat ring 30..44 cm across, circle
+  fitted to its outer vertices); HAND entries where that misses (r34) or picks the engine (gryaris). Run it again after a car
+  model is rebuilt, and add every new car (TURNS) or it gets no cockpit view (the camera falls back to the bonnet view).
+- car.js `carModel` calls cockpit.js `splitWheel` once per model, before anything builds a bounds tree on it: the triangles wholly
+  inside the wheel's cylinder get their own index (shared attributes); `buildCar` hangs them on `car.steer.pivot` (in the plates
+  list, so the garage drop takes it along). main.js `updateCockpit` turns it every frame in every view: front wheel angle / lock.
+- The eye: wheel centre + 0.31 up, 0.56 back (`EYE` corrections per car). The camera rides the shell (bodymotion), the head turns
+  into the corner by itself (`cp.look`: steer angle and yaw rate, up to 0.35 rad) plus the right stick / mouse (orbit). near 0.06
+  in this view only.
+- The driver: Sketchfab "Race Car Driver - Low Poly" (tomkart), Martin's Downloads tr-driver.glb ->
+  `node scripts/cockpit/build-driver.mjs <raw> public/models/driver.glb` (pieces baked to metres, grouped by segment, joints in
+  the extras, webp 512). It is an A-pose figure of separate pieces: cockpit.js `Driver` skins it onto 15 bones (the sleeve is one
+  piece from shoulder to cuff and bends at 53 %), poses it every frame: torso reclined 17 deg with the eye on the car's eye
+  point, two-bone reach for arms (hands at a quarter to three, following the wheel 1 rad either way, then the rim slides through
+  them) and legs (feet on the pedals, pressing with throttle / brake, the left one on the clutch while shifting). A gear change
+  sends the hand nearer the middle to the lever (`knob` estimate: 0.34 m towards the middle, 0.3 down, 0.16 back from the wheel)
+  for 0.4 s; the model's own lever does not move. Head and HANS hidden in this view; nothing casts into the kept shadow map.
+- Dials: `Gauges` draws a rev counter and speedometer (canvas, 30 Hz, only when a value changed) on a plane laid on the dash
+  where a ray from the eye past the top of the wheel hits it.
+- Sound: audio.setCabin (a low-pass at 2.4 kHz and 0.82 on the car bus, the ambience at 1.4 kHz) and audio.clunk at each gear change.
+- Pictures without the game: `npx vite --port 5199`, `python3 scripts/cockpit/pose.py id,id /tmp/p_ '{"views":[{"a":0},{"a":1.2},{"a":0,"shift":1},{"side":1}]}'`
+  (eye view straight / turned / shifting, side cut-away). Gotcha: THREE.Raycaster keeps the vectors it is given; pass clones.

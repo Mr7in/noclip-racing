@@ -1,0 +1,69 @@
+---
+paths:
+  - "src/harbour.js"
+  - "src/vanasadam.js"
+  - "src/silja.js"
+  - "scripts/harbour/**"
+  - "public/harbour.json"
+---
+
+# Harbours, Vanasadam, Silja Europa
+
+## Harbours: water at the quays, Vanasadam (6 Dec 2026)
+- Martin: grass where the quays meet the water at Muuga (Maardu) and Vanasadam. The 5 m terrain model is older than the quays: it
+  filled Muuga's whole basin as land (drawn as lawn) and missed newer quays. `python3 scripts/harbour/build-harbour.py <10 cm sheets>
+  [debug folder]` (sheets from scripts/paint/fetch-ortho.sh, E 542..545 N 6589..6591 and E 552..557 N 6594..6598) reads the 2023
+  orthophoto inside the zones (`ZONES`): water = dark and smooth (or a smooth grey with a green-blue cast, sunlit canals) joined to
+  the sea the terrain knows; a quay = bright grey. Ferries at a berth read as quay: `FORCE_SHIP` footprints are water.
+  Writes public/harbour.json: terrain nodes to overwrite (world.js `loadHarbour`, also the 50 m far terrain), a 1 m water raster per
+  street chunk (roads.js `buildWater`; the ground is masked over it, the base map's surfaces are not laid over it, street cells
+  there are not street), a paved plane (lawn on a quay becomes concrete, `harbourPave`), the quay edges (src/harbour.js: a 6 m
+  concrete deck on the ground's height, the quay wall into the water, bollards; a sliver of land between berths gets nothing).
+- Do not use the 1 m mosaics in R2 (ortho/2026-z12) for anything that must sit on true coordinates: here they were 25 to 35 m off.
+- src/vanasadam.js: Admirali sild (white swing footbridge, mast over the pivot, drivable deck, solid parapets; the span is fitted
+  quay to quay on the water raster and meets the map's own footbridge deck at its ends), "Sadama gymkhana" on the D-terminal yard
+  (track id `sadam`, joins the gymkhana list like the airport's), the ferries Silja Europa (Tallink livery) at the D-terminal east
+  berth and Isabella (Viking Line) at the A-terminal, four Scania Touring coaches on the coach lanes (instanced, solid boxes,
+  drawn within 420 m). Models: `node scripts/models/build-harbour.mjs` from Martin's Downloads (tr-silja_europa.glb,
+  tr-isabella.glb, tr-scania_touring.glb in scripts/models/raw): bow +x, keel at -draft, the Silja's spec-gloss material turned
+  metal-rough (three.js no longer reads spec-gloss). The coach is a light stand-in (Martin: placeholders): its inside dropped,
+  everything baked into one mesh with the colours in the vertices and thinned with the sloppy simplifier to ~6 000 triangles
+  (20 kB; it was 147 000 triangles and 2.7 MB), drawn flat-shaded.
+- Terminals drawn (malls pipeline, `SITES` in build-malls.py): D-terminal with its car park, A-terminal (its main block is not in
+  OSM: `poly`, traced off the lidar), Kruiisiterminal. `ONLY=d-terminal,a-terminal,kruiisiterminal`, lidar sheets 589542..590544.
+
+## Harbours, second pass: flat quays, straight edges, Silja's car deck, yard paint (6 Dec 2026, afternoon)
+- Martin: quays are flat asphalt, edges straight lines, Admirali sild drivable end to end, Silja Europa at the linkspan with the
+  stern door open and a car deck to drive into, harbour paint as straight lines.
+- build-harbour.py: the land is vectorised, every corner standing under 2.2 m off its neighbours' line is dropped (Visvalingam
+  by height), and the water raster is drawn again from those polygons (land 0.6 m inside the line). `FLAT` (per zone, polygon
+  in E-542000 / N-6589000) and Muuga's 300 m band: land nodes laid on a robust smooth surface (median 45 m + blur), blended only
+  towards inland land; the third raster plane is this flat zone. world.js: ground classes there become asphalt (6),
+  `visGround` does not drop quay vertices at the water in a harbour zone, `harbourFlat( x, z )`. roads.js: streets in the flat
+  zone lie on the quay (V raster = smooth terrain, DSM ys of type-0 ways dropped). harbour.js: a 1.8 m concrete cap, no 6 m deck.
+- roads.js `DROP_DECKS` (tests on a deck's points), `DROP_WAYS` (ways and their piers), `FLAT_WAYS`. Admirali sild drops the
+  map's 2.66 m slab and runs quay to quay (ends where the terrain is up at the quay's level). silja.js drops the D-terminal's
+  upper vehicle ramp (ways 16487, 16501; it ended in the air) and flattens 16498 / 37506 under it.
+- src/silja.js: Silja Europa at the west berth (stern middle 1697,-837, heading 71, model hull 31.8 m wide: no squeeze;
+  Isabella neither). The model's own hull is discarded in its shader inside the car deck box and the door (ship frame,
+  `clip()`); our box: floor 2.6, 5 m high, 21 m wide, transom x -95.4 to x 40, frames, beams, strip lights, folded deck-4
+  panels, yellow lanes. Stern ramp 11.5 m + linkspan with a lifting portal to the quay; `floorY` in the ground hook, walls solid.
+- scripts/harbour/paint-harbour.py <10 cm sheets> [debug.jpg]: white paint of Vanasadam's flat quays as straight bars
+  (top-hat, thin full rectangles, same asphalt tone on both sides), collinear bars fitted as one line; written into the paint
+  packs with flag bit 8 (a rerun replaces them), not within 1.2 m of a planned line. Run after build-harbour and after plan-paint.
+- Third pass (6 Dec evening): paint-harbour.py also fits curved marks as exact circular arcs or straight pieces (skeleton path,
+  every point within 10 cm, split where it is furthest off), and every mark needs asphalt of one grey tone on both sides every
+  10 m (`on_asphalt`: kerbs round islands and marks in the grass are dropped). The Sadama gymkhana is painted yellow (the yard's
+  own queue lanes are white). On the flat quays there are no raised pavements (`sw`, `swa`), paving and setts ground classes
+  become asphalt too, and OSM fences anywhere in a harbour zone are drawn as a 2.2 m galvanised mesh fence (prop 32), not pickets.
+- The Sadama gymkhana goes on board (6 Dec night, id `sadam-laev`, 1.29 km; the old yard-only `sadam` times stay under their
+  own id): yard slalom and circle, round the south tip of the berths' basin (it reaches z -785), up the linkspan on the east
+  lane, through the stern door, a slalom on the car deck (in-lane frame z +6, pylons at 30 / 45 / 60 / 75 m), a U-turn round a
+  pylon at frame x STERN + 110, out on the west lane and back over the yard. The lap is planned in world coordinates
+  (`points()`, ship frame through silja.js `shipW`), its heights on board from `shipLineY`; no edge lines or edge cones on
+  board (the walls are the course). The deck's lifting posts stand 1.2 m off the walls. The cone list keeps its own box
+  (`coneBox`) for treesNear. The flat zone reaches z -715 there now.
+- The D-terminal's dropped upper ramp left its deck slabs, piers and an elevated junction disc and caps hanging in the air
+  (a black disc over the yard): roads.js `DROP_PIERS` tests ( x, z ) and drops pier rows there and junction discs / caps / hulls
+  higher than 5 m; silja.js drops the decks along the ramp's line. Found by hiding scene groups one by one in view.py `PRE`.
+- drive-view.py takes `LAP=<json of x, z, y>` for a lap built in the game (dump it from `__game.game.data.tracks`).

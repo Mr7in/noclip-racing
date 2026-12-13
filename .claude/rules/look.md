@@ -1,0 +1,165 @@
+---
+paths:
+  - "src/ao.js"
+  - "src/foliage.js"
+  - "src/treecards.js"
+  - "src/carenv.js"
+  - "src/streetfx.js"
+  - "src/skids.js"
+  - "src/smoke.js"
+  - "src/facades.js"
+---
+
+# Visual upgrade, trees, tyre marks, smoke, grounding
+
+## Asphalt patches and tyre marks (5 Dec 2026, night)
+<!-- This section was split by topic. Its other bullets are in .claude/rules/streets.md, .claude/rules/performance.md. -->
+- Ruts on soft ground (6 Dec 2026, night): two more `Skids` with their own colour and width (main.js `ruts` for lawn and grass
+  track, dark earth; `ruts2` for gravel, sand, earth and hard ground, a light scuff): every rolling tyre over 2 m/s lays one,
+  stronger when it slides; they stay for the session like the rubber marks.
+- Tyre marks (src/skids.js, laid in main.js with the wheels): a tyre lays rubber on asphalt, paving and setts when its whole
+  print slides (`w.rho` from drive.js over 1.05: locked under braking, spinning, sideways), the rear tyres also whenever the
+  car drifts, the driven tyres on a full-throttle start up to 50 km/h (the model holds wheelspin near the peak on a straight, so
+  `rho` alone gave a 1 m start line). Strength 0.5 .. 1 from the first metre, less for a tyre with little load; pieces of 0.35 m, square to the print's
+  path, soft edges, first piece fades in, last fades out. They stay for the whole session: `skids.lift()` (respawn, teleport,
+  restart) only ends the running trails, nothing clears. Ring of 28 blocks x 2 048 pieces (about 20 km of line), each block its
+  own mesh with bounds so far marks are culled; blocks are made when first used.
+- Tyre marks with a gradient and tyre smoke (7 Dec 2026, Martin: one even black line was too plain; smoke must look real
+  and cost nothing). main.js works out the rubbing speed per tyre (along: |omega x 0.31 - speed|, across: speed x |sin slip
+  angle|): strength = slide + rubbing speed x load x tyre heat, so a mark darkens and fades along its length; width = tread
+  0.23 m going straight, tread x cos + print length 0.17 m x sin when sideways, a bit wider when loaded and slid hard.
+  skids.js `mark` is vec4 (strength, across, sideways share, metres along): a locked / spinning print shows tread streaks, a
+  sideways one an even smear with a darker leading edge, plus a slow blotchy wander along the trail.
+  src/smoke.js: one instanced mesh, one draw call, a ring of puffs written once at birth and moved by the vertex shader from
+  the clock (no CPU per puff per frame), hidden when none is alive. Smoke only at fast rubbing (over ~4 m/s, rho over 1) and
+  more from a hot tyre. Puffs fade into the street (no hard ground line) and near the camera. Tier knob `smoke` in TIERS
+  (60 Mini .. 320 Täis puffs; fewer are drawn bigger). Test without the map: a small page with Skids + Smoke on a plane.
+- Trees never pop (7 Dec 2026, Martin: at 200 km/h through a forest the horizon was empty, then balls, then detailed trees
+  popped in, the picture flickered). foliage.js `treeFade`: two dissolve bands round the car, set every frame by
+  world.js `treeFade` (main loop). Near (r0..r1): a tree's real model and its simple crown share the pixels by an ordered
+  dither (same screen pattern, one keeps what the other drops; per-tree offset from the instance origin), r1 kept inside the
+  models' pick radius (`Foliage.reach` round `cx, cz`) less the distance driven since the pick. Far (f0..f1): trees dissolve
+  in; f1 = the nearest chunk whose trees are not built or were built under 1 s ago (`treeFarTarget`, 4 x a second, less
+  speed x 0.3 s and 20 m), growing out at 110 m/s at most, never past the fog. The far crown (`crownLow`) is the same three
+  lobes at the lowest detail, so the chunk-ring swap does not change the shape. The crowns' shadow (`hiddenDepth`, mode
+  'depth') is cut in the middle of the near band, no dither. Any new tree mesh: `patchHide` (simple) or `patchNear` (model).
+
+## Forest stage, road barriers, trees, engine synth (6 Dec 2026, night)
+<!-- This section was split by topic. Its other bullets are in .claude/rules/circuits.md, .claude/rules/street-furniture.md, .claude/rules/audio.md. -->
+- Trees: wind sway and leaf / needle flutter (foliage.js `patchWind`, `windTick`; far crowns and the near models); far conifers of
+  10 m and more are mostly drawn as Scots pines (world.js `pineAt`: long trunk, a rounded crown in the top quarter, dark green),
+  the rest stay spruce cones (`coneAt`).
+
+## Grounding band round buildings (7 Dec 2026, night)
+- Martin asked for the next cheap look upgrade that costs neither CPU nor GPU. At noon the shadows are short, so walls looked
+  as if they stood on the street. src/ao.js `aoSkirt`: when a chunk's buildings and terrain are in, every wall foot (an
+  upright wall triangle whose two lower ends are the lowest points the building has there: the feet follow the terrain, a
+  building has no one base height) gets a band on the ground outside the footprint, dark at the wall and fading out over
+  `AO_W` (1.7 m), mitred round corners. Outward = the side whose test point is not inside the building's own feet; a wall
+  shared by two buildings and a wall standing on a roof terrace (foot over 0.9 m above the ground) get none.
+- Drawn after the ground, streets and pavements (renderOrder 5, no depth write, strong polygon offset), lying at
+  terrain + 0.16 (over streets and raised pavements), fading out with distance. One draw call a chunk, about 500 triangles a
+  chunk, under 1 ms a chunk to build on the job queue. Tier knob `ao` (strength: 0.46 Mini without shadows .. 0.38 Täis);
+  `world.setAO( k, far )`, 0 = off.
+
+## Visual upgrade, first pass: tree cards and leaf shadows (8 Dec 2026, evening)
+- Scope and order of the whole upgrade: project doc `claude/visuaaliuuendus-skoop.md` (trigger: MBC's Earth engine on X). The
+  rule for every step: triangles and draw calls on the light tiers go down or stay, nothing new compiles while driving.
+- src/treecards.js `TreeCards`: every far tree is a card with the picture of its own near model. When the tree models are in
+  (`world.treesReady`), main.js `cardSetup` draws each species from 8 sides and from above into one atlas (9 x 10 pictures,
+  tier knob `cards` = pixels of one picture: 128 x 192 on Mini..Kerge, 192 x 288 on Kõrge / Täis) and world.js `buildCards`
+  replaces the three far meshes of a chunk (lumpy crowns, cone crowns, trunks) with one card mesh: 4 triangles a tree (the
+  card + a flat top picture that takes over when the camera looks down) instead of 100..170. The card stands as the model
+  does (`cardMatrix` = foliage.js `write`: same turn, height, width), so the near dissolve (treeFade) swaps like for like.
+  Per instance: instanceColor = ( species row / 16, brightness, ground step under the shadow ). Measured at Sõpruse pst on
+  Mini: 800 k -> 539 k triangles a frame, 355 -> 338 draw calls.
+- The old crowns (`crownDecid`, `crownLow`, `crownConif`, `treeLod`, tier knob `crown`) only draw until the atlas is ready
+  (the first seconds) and if the tree models fail to load.
+- Leaf shadows: every card mesh carries a child mesh (`patchFor`, same instance buffers) that lays a soft dappled patch on
+  the ground where the crown's shadow falls (sun fixed: `uCast`). It shows only where the tree has no real shadow: outside the
+  shadow map's box, everywhere on Mini, and for cards on the tiers whose instanced meshes cast none (`uMode`, the box test
+  uses `sun.shadow.matrix`). Tier knob `shade` (darkness, 0 = off). The patch takes its height from world.ground at the
+  shadow's place once the chunk's streets are shaped (`cardColor`), so it lies on a road cut below the tree.
+- Cards cast into the shadow map on Kõrge / Täis (`world.setCardShadows`, depth material `treecard-depth`: the card turns
+  to the sun, the shadow is the tree's outline). They receive none.
+- Near models: leaf materials got a little emissive with their own map (light through the crown); their shaded side was
+  near black and stood out against the cards.
+- A new tree species: add it to `CARD_SPECIES` (the shader's `uDim` array is sized from it) and to SPECIES in foliage.js.
+- Phones held upright: the dial stands over the gear buttons (it lay under the steering track and the brake), the new-car
+  row follows `hudSlot()` every frame and the next-goal card hides while it is up (`body.ul-on`).
+- scripts/bridges/view.py takes `TIER=0..4`.
+
+## Visual target, step A: exposure, asphalt, grass (11 Dec 2026)
+- Martin had Gemini (Nano Banana) repaint three live screenshots (Sõpruse pst -3000,4205; Reidi tee 2743,-705; Laagna tee 8550,-1040)
+  as the engine could draw them; prompt and the gap list in the project doc `claude/nano-banana-visuaalispekk.md`. Those pictures are
+  the visual target; steps B (car reflections, bus stop glass, kerbs) and C (haze, distance, trees, paving) follow.
+- Step A, measured region by region against the targets (local preview build, swiftshader, the game's own post frame): post pass
+  exposure x 1.22 (renderer.toneMappingExposure 0.6 x 1.22 keeps the light tiers equal), shade tint nearly neutral (asphalt read
+  blue), sky zenith 0x2a70cc, horizon / fog 0xb4d0ee. Asphalt tile (roads.js) 1024 px over 8 m: neutral mid grey #686868, aggregate
+  stones and binder pits, hairline cracks, two sealed crack lines; ground class 6 re-matched to it. Lawn and meadow (world.js) warmer
+  olive, a blade texture (two detail fetches) and wide dry patches (two more at 0.0007 / 0.0023). Asphalt sRGB near the car went
+  0.20 -> 0.30 (target 0.28..0.31), lawn (0.24, 0.35, 0.15) -> (0.32..0.34, 0.38, 0.17..0.19) (target 0.30..0.36, 0.33..0.38, 0.18..0.21).
+- Steps B and C (same day): every car's paint gets a clear lacquer (car.js: MeshPhysical clearcoat 1, clearcoat roughness <= 0.05,
+  roughness <= 0.45; plain standard paint roughness <= 0.3; the models came with 0..1 clearcoat and the Fiesta's was matte).
+  Bus shelter glass: props.js parts with glow -1 are glass; MODELS.mat has `alphaToCoverage` and the glass writes alpha 0.55..0.95
+  (fresnel) with a dark tint and the sky at glancing angles: see-through on the MSAA tiers, opaque glass on Mini / Madal (every
+  other prop part keeps alpha 1; the renderer has no canvas alpha). Haze: fog starts at 240 / 260 m on Kõrge / Täis (was 420 / 450),
+  the light tiers keep theirs (their fog hides the draw distance). Paving: slab to slab tone in the paving tile (lighter, darker,
+  warmer, cooler) and a per-slab hash in ground class 7.
+- Same day, the rest: (1) trees a deeper green: foliage.js multiplies the leaf materials' colour and emissive by `LEAF_DEEP`
+  before the far card atlas is drawn from them (treecards.js reads `color` as its tint), so near model and card change together.
+  (2) Kerb stones: TEX.kerb (concrete grain, a joint every metre, a lighter edge); the kerb Builder has `alongUV`, so kerb faces
+  under 0.3 m high take texture coordinates along the kerb (`wallAlong`); parapets and piers keep the old mapping. (3) Wheel
+  tracks: roads.js `wearAlong` lays a strip 0.95 m either side of every painted line of 20 m or more (not on a side with the kerb
+  flag 2 / 4), along the whole polyline (under a dashed line's gaps too), material `wearMat`: alpha a bell across the strip
+  x 0.22, faded over 15 m at a line's real ends only (an end within 0.6 m of a 250 m chunk edge is no end), a slow wander along.
+  This is not the 5 Dec wear (square-ended bands per dash). If it reads as stripes or patches, lower the 0.22 in wearMat.
+- Capture the game's real frame (post pass included) in a headless browser: wrap renderer.render, and in the call whose scene is the
+  post quad (one mesh, uniform tSrc) take `canvas.toDataURL` right after it. `teleport( E, N )` takes L-EST metres.
+
+## Visual upgrade, stages 0..4: reflections, asphalt sheen, cloud shadows, contact shade (12 Dec 2026)
+- From an outside audit of the code (Astra 6.3) checked against the repo; what was taken and what was not, and the stage plan, are
+  in the project doc `claude/astra-audit-ja-visuaaliplaan-2026-12-12.md`. Martin: no wet roads; the game has ONE time of day,
+  summer noon, and no wording about a clock anywhere (the "05:00" of the page's meta texts and menu header and the "TLN 4:47"
+  boards are gone). Do not bring a time of day, night, rain or wet asphalt back without asking him.
+- Reference shots: `python3 scripts/perf/shots.py OUT [spot ...]` (TIER=0..4, URL) takes the game's own frame (chase camera, car,
+  post pass) at 16 fixed spots and prints the frame's draw calls and triangles; `node scripts/perf/serve.mjs DIR PORT` serves a
+  build (`npx vite build --outDir DIR`) with /api passed to the live site, so a "before" and an "after" build run side by side
+  (vite allows one of its own commands a project, and an edit reloads a dev page). The baseline of 12 Dec is in
+  scripts/perf/baseline/2026-12-12 (pictures on Täis, counts on Mini / Kerge / Täis). Compare like for like: the same WAIT
+  (things keep arriving for half a minute: 20 s against 30 s was +15 draw calls) and the tier pinned (the tool sets `S.gfx`).
+- Reflections (src/carenv.js `CarEnv`, main.js `carEnv`, `envTex` = its texture: every car, the parked cars and the water read it).
+  The map follows the player's car. Mode 1 "proxy" (every tier; the only mode on Mini..Kerge): sky + ground + a ring of how
+  high houses and trees stand in 16 directions (4 rays a frame, world.treesNear twice a second), one side of the cube every 8th
+  frame and only while the ring changes: 3 + 6 small draw calls then. Mode 2 "scene" (Kõrge, Täis): one side from the real scene
+  (layer `REFL` = 3: world ground, houses, photo walls, tree cards; the sky is layer 2; hemi and sun are on REFL too, or the
+  lights' state would differ between the two renders and every lit material would be looked up twice a frame), 21..26 draw calls
+  a side, filtered on the next frame, at most 60 sides a second. It times itself: over 0.5 ms of JS a drawn frame it runs less
+  often, still over at 20 sides a second or one side over 1.2 ms and it falls back to mode 1 for the session. Events `env` cost
+  (once a session: ms a frame, ms a side, sides a second) and `env` off. Not measured on real hardware yet: read those events.
+- The map has a PMREM's layout (cube 256, six mips, `isPMREMTexture`) so materials keep the program they had. Never call three's
+  PMREMGenerator per frame: in this three.js it takes 256 samples a pixel. Here the drawn side is mip-mapped by the card and
+  each level of `pm` is 15 (or, the roughest, 32) taps of the source's mip of that size. A scene side is never drawn on a frame
+  whose shadow map is due (`busy`): the shadow pass picks its casters by the view camera's layers. While a side is drawn the
+  trees' near dissolve band is switched off (`pre` / `post`), so the cards stand in for the near models. The pass also runs in
+  the menu, so its shaders are compiled before a drive. Something new that should show in the paint: `layers.enable( REFL )`
+  before `stagger()` (which keeps the mask), and keep it to big things: every mesh on the layer is a draw call a side.
+- Street light (src/streetfx.js; tier knob `fx` = [ sheen, cloud shade, fine grain ] -> `FX.v`): inside the materials, behind
+  uniform branches, no pass, texture or draw call. Sheen: at a shallow angle asphalt mirrors a little sky and glares towards the
+  sun, the polish wandering softly over metres; paint a little glossier, paving and setts less; the wheel-track film (`wearMat`)
+  turns from dark to sky at a shallow angle. The asphalt's COLOUR is untouched (the 5 Dec rule stands); the first try's
+  stronger, smaller pattern read as blotches: keep the noise soft. The drawn ground's asphalt, slabs and concrete classes get
+  the same (`fxGK` in the ground shader), so yards and streets agree. Fine grain (Kõrge, Täis): the sheen's normal leans by the
+  tile's own light and dark. Cloud shadows (Kerge and up): the sun's part of the light dims by up to 20 % under a slow noise
+  field drifting as the sky's clouds do, on ground, streets, kerbs, paint, houses and photo walls (not on trees, furniture
+  or cars). Mini has all three at 0. A new lit street material: `fxLit( mat, k )`; inside an onBeforeCompile: `fxPatch( sh, o )`.
+- Contact shade, no new draw calls: (1) kerb faces are dark at the foot (`Builder.vu` darkness -> attribute `aDk`, `kerbMat`;
+  a kerb mesh without the attribute, the bridge columns, reads 0); (2) the parked cars' soft patch mesh (parked.js `shadows`)
+  also carries a small patch at the foot of every lamp, signal, sign, bin, bench and under every bus shelter (`PROP_FOOT`,
+  nearest chunks first, 1 400 at most; a knocked-down post loses its patch). Two triangles each: about +1 200 triangles
+  around Sõpruse pst. Not done: shade under fuel station and other canopies on Mini (no shadow map there).
+- Measured (software renderer, like for like, 30 s wait), main pass draw calls before -> after: Mini Sõpruse pst 369 -> 369,
+  Kristiine 401 -> 398, Mustamäe 366 -> 366; Kerge 372 -> 371, 407 -> 404, 369 -> 366. Triangles +0.1..0.4 %.
+- Stage 4's far skyline: the sky shader already draws roofs and treetops in the haze all round; Reidi tee and Laagna tee end in
+  it, nothing was added.
+- Still open from stage 0: Mini at 60 on the laptop in real Chrome, and reading the `fps` / `fpsx` events before and after.

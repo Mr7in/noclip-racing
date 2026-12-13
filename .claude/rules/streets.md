@@ -1,0 +1,90 @@
+---
+paths:
+  - "src/roads.js"
+  - "scripts/prepare-extra.mjs"
+  - "scripts/tar/**"
+  - "scripts/etak/**"
+  - "scripts/ground/build-ground.py"
+  - "scripts/road-glitches.mjs"
+---
+
+# Streets, carriageways, drawn ground, junctions
+
+## Streets: lanes, paint, surfaces (Nov 2026)
+- Everything comes from the OpenStreetMap tags of each way (scripts/prepare-extra.mjs): `lanes`, `lanes:forward/backward`,
+  `turn:lanes`, `lane_markings`, `surface`, traffic signal and crossing nodes. Do not invent paint: a street is painted
+  only when `mark` says so (big streets yes; residential, living and service streets only when mapped so). The small
+  streets of Lilleküla, Pääsküla, Nõmme are bare asphalt.
+- A way narrows to its neighbour over a taper instead of ending in a square block (`r.tp`, piece index 11 in o_X_Y.json:
+  mark, start along the way, way length, two tapers, solid-line flags). src/roads.js draws width and lane lines from it
+  (`widthFn`, `roadPoints`, `laneLines`, `joinLines`). Stop lines are `d.sl`, lane arrows `d.ar`, joint caps `d.jc`.
+- Surface codes under the tyres (roads.js `codeOf`, vehicle.js `GRIP` / `DRAG`): 0 grass off the roads, 1 asphalt,
+  2 paving, 3 gravel, 4 setts, 5 sand or earth road, 6 grass track, 7 hard ground off the roads. 0 and 7 are read from
+  the aerial photo with the same rule the ground shader draws by (world.js `classify`), so what looks like lawn is slippery.
+  Code that asks "is this a street" must use `surface() % 7`.
+
+## Carriageways inside Tallinn: the city's base map (Dec 2026)
+- OSM gives centre lines only; widths used to be guessed (lanes x 3.4 m), half the real width on many streets. Inside Tallinn
+  the city's base map land cover (gis.tallinn.ee `tar_maakate`: 36 carriageway, 35 footways, 47 yards and car parks, 45 squares
+  and islands, kerb-exact) decides where a car road is and how wide: prepare-extra "carriageways where they really are" moves
+  every ground point to the middle of the carriageway across it (two one-way ways on one carriageway split it at the middle,
+  junction points by least squares) and gives each way its measured median width. Service roads are left as mapped.
+- The same polygons are drawn as surfaces (areaList types: 4 carriageway, 5 asphalt footway, 6 paved footway, 0 asphalt yard,
+  1 paved yard or square, 2 island); OSM footways lying on them are not drawn again. build-ground.py raises the base map's footways
+  and islands instead of ETAK's guess (`sw` paved, `swa` asphalt, drawn as light asphalt). Outside Tallinn nothing changes.
+- Data: `python3 scripts/tar/fetch-tar.py $CITY_CACHE/tar` (1 km squares, one request at a time: the server chokes on big
+  queries, about 20 min) and `python3 scripts/tar/export-tar.py $CITY_CACHE/tar $CITY_CACHE/tar.json`.
+
+## Drawn ground, pavements, fuel stations (Dec 2026)
+- The ground is not the photo any more: scripts/ground/build-ground.py (after prepare-extra, before pack-city) writes into every
+  o_X_Y.json `gc`, a class map (500 x 500 cells of 0.5 m, RGB PNG: main class, other class, main share; drawn 4 x finer and
+  counted) from ETAK land cover (CITY_CACHE/etak.json, scripts/etak/export-etak.py) and OSM areas. src/world.js draws each class as
+  a pattern in the ground shader (GROUND_GLSL, edges where the shares meet) and reads grip from it (CLASS_GRIP).
+- Raised pavements and traffic islands, 4.5 cm (`RAISE`): `sw` in the chunk = ETAK traffic area minus the carriageways, car parks
+  and greens. roads.js draws them with a kerb face and rasterises them (code 2, `c.up`); world.ground adds RAISE there.
+- One road mapped as two one-way carriageways: asphalt and paint between them (area type 4, `ml`) where ETAK says road area.
+  Junction caps are hulls of the arms (`jp`), not discs.
+- Fuel station canopies: scripts/ground/fuel.py -> src/fuel-data.json, src/fuel.js (see "Car parks and fuel stations" below).
+- Short covered streets (Tatari) are passages: the building is cut, the street stays on the ground.
+- Map build order: fetch-dsm.py (once), prepare-extra, build-ground.py, pack-city (rm public/city/pk_o_* first). Road checks: `npm run roads:check`.
+
+## Junctions, paint and street furniture (Dec 2026)
+- Junction discs (`j`), corner hulls (`jp`) and zebra crossings stand where the carriageways really are (PX/PZ after the base map
+  moved them), not at the OSM node. Junction boxes `jb` ([ axes, yaw..., x, z, ... ], listed in every chunk they touch): the area
+  where the arms' carriageways overlap, corner by corner. roads.js stops lane lines, edge lines, median lines and kerbs there,
+  tested where the line itself lies; a road running straight through a T or Y (one axis) keeps its lane lines.
+- Pieces carry their way id (index 12, ghosts in `gi`): paint is not drawn where another carriageway that comes first covers it
+  (bigger kind, then wider, then lower id when they lie on top of each other); kerbs not where another carriageway goes on.
+- Lanes are at most 3.6 m (`laneW`, same in prepare-extra for arrows and stop lines) once W / lanes is over 3.9 m: the spare room
+  stays unpainted at the kerb.
+- Street furniture (`putProp` in prepare-extra) is never on a carriageway or junction cap: poles go to the kerb before the junction
+  box (lights on a junction node: one on every car arm), anything still on a carriageway moves to the nearest free spot within
+  12 m. `node scripts/prop-check.mjs` counts what stands on the drawn carriageway (left: lamps on painted medians).
+
+## Big roads out of town: shoulders, not footways (12 Dec 2026)
+- Robot 4 photos (Martin agreed): on motorway .. secondary roads outside the town (roads.js `inTown`: the convex hull of the town
+  limit signs in src/signs-data.json + 120 m, as build-rails.py) the paved shoulder had come out as a footway on a kerb between
+  the lanes and the rail. Three places, all in roads.js and only outside the town: `deckBody` lays the 1.1..3.4 m spare slab
+  of a kind-1 deck as asphalt (a footway only where OSM maps one, `walkNear`); `sw` raised pavement pieces lying mostly within
+  half width + 4 m of a kind-1 way are dropped (with the lane test, `onShoulder`); ground class paving (7) in that band is
+  drawn as asphalt (6) in `useClass`. Inside the town nothing changed.
+- Second pass (13 Dec 2026, robot 4's new photos): the deck part of the above never ran (`open` was set and never read),
+  so every deck out of town kept its footway. Now it is read, and also for a kind-2 deck without a `sidewalk` tag (w[ 5 ]);
+  a footway OSM maps beside the deck (`walkNear`) still makes one. Junction gores: beside a carriageway of a divided big
+  road (kind 1, one way) a pavement piece mostly within half width + 10 m goes, and beside its slip roads (kind 2, one way,
+  no sidewalk tag, within 80 m of such a carriageway) within half width + 4 m, both only when no footway / cycleway (kind
+  4, 6) runs within 4 m of 15 % of the piece; the paving ground class there is asphalt by the same test. A two-way kind-1
+  street keeps the 4 m rule only: the wider reach took the pavements of Viimsi's centre (checked before / after in pictures).
+
+## Asphalt patches and tyre marks (5 Dec 2026, night)
+<!-- This section was split by topic. Its other bullets are in .claude/rules/look.md, .claude/rules/performance.md. -->
+- Martin: dark grey patches and rectangles on the asphalt made the game look broken. Found by tinting each street material in the
+  running game and reading pixels from above: (1) car parks and yards (`mats.parking`) had a 10 % darker tint, which the tone curve
+  turned into a third darker, so every yard, driveway and car park was a dark patch on the street; (2) the `wear` bands beside
+  the lane lines ended square with every line and dash run: dark rectangles all over the big roads; (3) the ground shader's
+  asphalt class was a touch lighter than the streets' asphalt. Now: one asphalt tone for carriageways, car parks, yards and
+  the drawn ground (world.js class 6 is measured against roads.js: change one, measure the other), no wear bands. Asphalt
+  footways (`walk`) stay lighter on purpose. Do not bring back tinted asphalt or square-ended wear bands: every tone step shows as a patch (the soft wheel tracks of
+  11 Dec, `wearMat`, have no hard edge anywhere).
+- Looking for such things: in the page, set a street material's colour (`__game.roads.mats.<name>.color`) to something loud, put
+  the camera above (`scripts/bridges/view.py "top:x,z,size"`), compare. `gl.readPixels` on the canvas gives numbers.

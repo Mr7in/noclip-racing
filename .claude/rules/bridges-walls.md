@@ -1,0 +1,128 @@
+---
+paths:
+  - "scripts/bridges/**"
+  - "scripts/walls/**"
+  - "src/walls.js"
+  - "src/structures.js"
+  - "src/structures-data.json"
+  - "src/deckwalks-data.json"
+  - "src/deckcuts-data.json"
+  - "src/passages.js"
+  - "public/deckext.json"
+  - "public/walkfix.json"
+  - "public/walls/**"
+---
+
+# Bridges, viaducts, vertical walls
+
+## Bridges and viaducts (Dec 2026)
+- Heights come from the lidar surface model, not from guesses: `python3 scripts/bridges/fetch-dsm.py $CITY_CACHE` downloads the
+  1 m DSM sheets (geoportal `ndsm_abs_1m_geotiff`, 4 MB a sheet, about 340 sheets) around every bridge of the OSM extract and
+  writes $CITY_CACHE/dsm-bridges.bin (50 m blocks within 320 m of a bridge). prepare-extra reads it (`dsmAt`, `dsmRoad`):
+  every point of a bridge way takes the deck height (`r.dsm`), the ramps and the streets around and under a bridge take the
+  road surface where the DSM and the terrain model agree or where the reading continues the ramp from the deck outwards.
+  Without the file the old way runs (flat-topped 3D structure blocks, straight decks). Run fetch-dsm before prepare-extra.
+- Do not judge a road reading by the lowest or the median cell: `dsmRoad` takes the height most cells across the lanes agree on
+  (cars and tree crowns are above, the bank beside the road below).
+- Robots for what Martin saw at Pärnu mnt / Tehnika (10 Dec 2026): (1) `clash` in scripts/sweep/probe.js: rays down every 4 m
+  over the middle and both lane edges of every car road; a scene mesh (building, parapet, gate arm) 0.5..2.3 m over the lane
+  is a find, tagged with its scene branch. (2) `python3 scripts/sweep/wave-check.py`: decks and footbridges off a 30 m quadratic
+  by over 0.6 m (`wave`) or too steep -> .cache/sweep/waves.json. (3) `python3 scripts/sweep/neardeck-walks.py` -> public/walkfix.json:
+  base map squares / islands / footways (types 1 2 5 6, under 200 m2) within 8 m of a deck slab and lying mostly on ground car
+  lanes, plus hand entries (`HAND`); roads.js `walkFix` drops them when the chunk's `chk` matches (after the deckext patch) and
+  paints the class map under them asphalt (`c.walkGone`). Redo after a map rebuild. cars-on-walk.py (cars on pavement read off
+  the photo) is a prototype: too many false finds to fix from.
+- Big roads (kind 1) get a last pass that rounds every corner in the surface to 1.5 % per stretch. `BRIDGE_REPORT=file` lists
+  every road bridge with its worst corner (`kink`, with the place), grade, headroom, piers and a height profile (`prof`).
+- roads.js `deckX`: a slab edge more than 4 m beyond the carriageway on a side that is not joined is a misreading (the twin
+  bridge, trees, a ramp; 9 m "footways" at Haabersti): the game draws a 0.9 m concrete edge there instead (7 Dec 2026).
+- Deck width: `r.ext` = [ left, right, joined left, joined right ] of the way direction, the slab edge found on the DSM (two
+  ways on one slab meet in the middle, no parapet there). It is piece[ 13 ] of a deck piece; roads.js draws the slab, a footway
+  on a kerb where the slab is over 1.1 m wider than the carriageway, the parapets, and makes the whole slab driveable.
+- Piers are planned in prepare-extra (`planPiers`), never guessed in the client: rows stand only where nothing passes under the
+  deck (car roads with 0.45 m of kerb, footways, rails, junction mouths), in the median or verge, turned along the road below.
+  Road decks: chunk `pr` (7 numbers a row: x, z, direction, half length, foot, underside, wall), drawn as round columns under a
+  cross beam and solid (`roads.barrier`). Railway viaducts: prepare-extra writes into src/structures-data.json `p` (rows),
+  `y` (deck height at both ends from the DSM) and moves an abutment out when the game's carriageway would run into it (`w`;
+  `o0` keeps the outline as mapped). So prepare-extra changes src/structures-data.json: commit it with the map.
+- The ground beside streets (7 Dec 2026, Martin: "the abutments' banks come out onto the road"): the base map's carriageways,
+  medians, islands and footways within 6 m of a street are wider than the street raster, and past the raster the ground rose with
+  its 12 m blend, so the banks under viaducts came out over the drawn lanes and the asphalt laid on them climbed. roads.js `AM`:
+  those polygons are sources of the ground shaping too (nearest street's level, 18 m reach, not on walled streets) and the blend
+  starts 1.2 m beyond their edge (`pad`).
+- Streets under a deck are hidden from the lidar: they are laid straight between their measured neighbours, then cut down for
+  headroom (4.6 m under a road deck, up to 6 m below the neighbours when the deck is measured; 4.5 m under the underside of a
+  railway viaduct, rising at 6 % at most). `BRIDGE_REPORT` must show no `clear` under 4.5.
+- structures-data.json also gets `g` (measured lying on the ground and without track: the game builds nothing) and `s` (the
+  streets within 125 m, [ half width, x, z, ... ] each: the viaduct's banks are never heaped onto them; the game cannot ask its
+  own street raster, a viaduct may be built before the streets around it are loaded).
+- Railway viaduct materials are plain Lambert colours; with a canvas texture as `map` the decks drew black.
+- The base map is drawn from above, so under a deck it shows the deck. prepare-extra cuts every base map surface along the
+  slabs of all decks that are off the ground ("base map pieces cut along a deck"); under them the street is drawn from its way.
+- Checks (vite on :5173): `python3 scripts/bridges/drive-check.py "x,z,radius" ...` (game coordinates, one or two places a
+  call: the software renderer is slow) drives every lane under the decks (nothing solid within 0.7 m at bumper height, 3.2 m
+  of headroom) and every deck at 0.5 m steps (no step over 7 cm, no hole). `scripts/bridges/view.py PREFIX "x,z,dist,az,el"`
+  takes pictures from any angle, `plan.py x z R out.png` draws roads, slabs and pier rows from the chunk files,
+  `profile-plot.py report.json out.png <way ids>` plots height profiles from the bridge report.
+- `window.__game.loadBudget = 400` lets the software-rendered test browser build chunks at full speed.
+- Footways on decks and tram beds (10 Dec 2026, Martin: the Pärnu mnt viaduct is wrong all along): a deck's spare slab is a
+  footway on a kerb only under 3.4 m wide, so the viaduct's footways and cycle path drew as asphalt shoulder. src/deckwalks-data.json
+  (`python3 scripts/bridges/deck-walks.py <osm.pkl>`: 40 OSM footway / cycleway bridges lying beside road decks) makes such a band a
+  footway whatever its width (roads.js `walkNear`). Tram tracks on a bridge (deck pieces with w[ 10 ]) are laid on the concrete
+  `verge` material, not road asphalt.
+- Bridges made longer without a map rebuild (10 Dec 2026, Pärnu mnt viaduct: lidar says ~460 m, the map's deck was 315 m,
+  the rest stood on an embankment): `python3 scripts/bridges/extend-decks.py <smooth.json> <dtm.tif>` writes public/deckext.json,
+  a patch roads.js lays over the chunks it was made for (`deckExt`; `chk` = piece count + first way id and point, so a new map
+  version skips it). The road pieces past the deck ends become deck (sub-pieces of two segments, slab edges halfway to the
+  neighbour, the outer room as on the old deck) up to the abutment vertex where road - lidar ground is ~2.5 m (`BRIDGES`), the
+  tram tracks get one deck piece each, rails there ride on it, pier rows every ~20 m clear of streets below, the base map's
+  surfaces / raised pavements / fences under the new slab are cut away, the embankment's retaining walls end at the abutment
+  with one end wall across it, joint caps and ghosts become deck. The embankment there was the streets' own ground shaping, not
+  the terrain: taking the road off the ground raster takes it away; `cx` (rows like the walls' `c`, added in prepWalls) only
+  evens the rest to the 1 m lidar terrain. smooth.json = world.smoothAt on 1 m cells round each end (scripts/walls/probe.py).
+  Guard rails and other raceway things on the new slab stand on the deck (`roads.deckOnly`, only inside the patch's `slabs`).
+  Joint caps (`jc`: x, z, r, y, SURFACE) are left alone: their fifth number is the surface (1 = setts), not the level.
+  Footway / cycleway bridges OSM maps beside a road deck (the deck's own sidewalks, `walkNear`) are dropped from `d.d`:
+  as footbridges they read their heights off the lidar beside the deck and waved 8 m up and down (Pärnu mnt, 10 Dec 2026).
+  Map buildings that stand up through a deck are cut by open boxes in src/deckcuts-data.json (world.js passages).
+  `?nodeckext` in the URL shows the map as built. Checked: drive-check.py at both ends (no steps, holes or new blocks), pictures.
+  Redo after a map rebuild (or put the deck extents from DSM minus DTM into prepare-extra and drop the patch).
+
+## Vertical walls: bastions, retaining walls, quarry faces, cliffs (8 Dec 2026)
+- Martin (picture of the car park under the Ingeri bastion, Komandandi tee / Kaarli pst): "there is no gentle hill here but a
+  vertical wall, find all such places and fix them". Cause: the game's ground is the 5 m terrain smoothed over about 15 m
+  ([ 1 4 6 4 1 ] twice), so a wall of 10 m was a bank 30 m wide, the car park at its foot climbed 3 m up it and the top lay 4 m low.
+- Three steps, all in scripts/walls (cloud session: downloads from geoportaal.maaruum.ee work with curl, not urllib):
+  1. `python3 scripts/walls/fetch-dtm.py <dtm>`: the 1 m lidar terrain (`dem_1m_geotiff`, 38 sheets of 5 km, 2.4 GB, 3 min).
+  2. `OSM=<all.pkl> python3 scripts/walls/find-walls.py <dtm> <walls.json> [debug folder]` (1 min; all.pkl from
+     scripts/drift/osm-all.py): a wall is a line of lidar cells steeper than 45 degrees whose whole rise (1.5 m or more) is
+     steeper than 49 degrees; skeleton, each point moved to the middle of the face. Dropped: across a carriageway (along one it
+     stays: the map's centre line lies a metre off), at bridges, tunnels, the map's own `rw` walls and the Laagna cutting, in
+     water and at the sea, on the ports' flat quays, at the shopping centres, the song stage and Vabaduse väljak's own ground,
+     with a building at the foot of most of its length (the lidar's ground round a house that stood in its building pit), and
+     scraps of natural cliff under 18 m. 1 115 walls, 37.8 km (Toompea and the bastions, the klint, Väo and Harku quarries,
+     Rannamõisa, car park and ramp walls). The debug folder gets a picture per square kilometre: look at it after any change.
+  3. `python3 scripts/walls/build-walls.py <dtm> <walls.json>` (5 min) -> public/walls (index.json + 222 packs, 9 MB, 1.9 MB
+     gzipped). Per 1 m cell near a wall: C = ( lidar ground smoothed like the game's but never across a wall ) - ( the game's own
+     smoothing applied to the same lidar ground ), so only the walls' share is corrected; where the lidar and the map's terrain
+     disagree (a quarry dug deeper since) nothing moves. Do not subtract the game's terrain itself: that "corrected" a service
+     road by the Väo quarry by 4 m. Road points of the map that lie on a wall line move 1.8 m off it (`m`).
+- Game: src/walls.js + roads.js. A chunk's `c.tw` holds the correction (C, with one cell of the neighbours round it so chunk
+  edges agree), the segments and per cell the segments near it. The shaping of the ground runs on terrain + C (`TC` in
+  buildSteps), `sampleW` reads a raster without mixing the two sides of a wall (adjAt, visAdjAt), ground streets take the
+  corrected terrain's height where C is 0.6 m or more (`liftData`; along a car road the change is at most 8 % and a piece's
+  ends stay), surfaces and kerbs are not drawn across a wall (`wallCut`, Builder.polygon's fifth argument), street cells
+  beyond a wall are not street. `buildWalls`: the 5 m ground mesh is masked within 7.6 m of a wall, a 1 m ground cut along
+  the wall line is laid there with the ground's own material (`world.groundMat`), the face is limestone (flag 1: bastions,
+  cliffs, anything of 3.5 m or more) or concrete, with a 0.8 m parapet unless the face is natural (flag 2: the car can go over
+  the edge), solid through `c.rwb`. Chunks with walls and no street are listed in index.json `bare` and loaded all the same.
+- jolt-vehicle.js `tyreGround` ignores ground more than 0.9 m above what is under the wheel (the top of a wall a metre ahead).
+- world.js `cullTrees` waits for the street chunk to be shaped: beside a wall the ground under a tree moves by metres.
+- Checks (vite on :5173): `python3 scripts/walls/check.py [x,z ...]` rolls every car road round the walls (steps over 12 cm,
+  a wall's slab where a car drives) and counts wall segments without a step; it must print 0 steps and 0 solid, except the
+  18 level changes inside the Ülemiste car park garage and the two old steps at 7173,-733 and 456,-828 that were there before.
+  `python3 scripts/walls/probe.py "x,z" "<js>"` teleports and runs a script in the page (g = window.__game).
+  Pictures: scripts/bridges/view.py "100,392,55,45,18" (the Ingeri bastion over the car park).
+- Run find-walls and build-walls again after every new map version (the masks and the road points come from public/city).
+- Known: the top of a wall follows the ground behind it (no levelled coping); natural cliffs are found in pieces (Rannamõisa);
+  on a chunk's edge the fine ground of two chunks can differ by a few centimetres.
