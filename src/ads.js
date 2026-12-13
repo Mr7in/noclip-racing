@@ -92,8 +92,10 @@ function shelterGeo() {
 		// facing s along x: the viewer's right is ( 0, 0, -s )
 		o.pos.push( x, y - b, z + a * s, x, y - b, z - a * s, x, y + b, z - a * s, x, y + b, z + a * s );
 		o.nor.push( s, 0, 0, s, 0, 0, s, 0, 0, s, 0, 0 );
-		// the outer face came out upside down in the game (Martin, 10 Dec 2026): its picture is turned the other way up
-		if ( s < 0 ) o.uv.push( 0, 1, 1, 1, 1, 0, 0, 0 ); else o.uv.push( 0, 0, 1, 0, 1, 1, 0, 1 ); o.idx.push( n, n + 1, n + 2, n, n + 2, n + 3 );
+		// both faces the same way up: v 0 at the foot (13 Dec 2026, Martin's picture of a shelter with the poster on its head:
+		// the turn given to the outer face on 10 Dec was the fault, not the cure). The poster carries a QR code now, so a
+		// face must never be mirrored or turned either.
+		o.uv.push( 0, 0, 1, 0, 1, 1, 0, 1 ); o.idx.push( n, n + 1, n + 2, n, n + 2, n + 3 );
 
 	}
 

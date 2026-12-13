@@ -1,6 +1,6 @@
 {
-  "_how": "Outdoor adverts in the city (src/ads.js). New pictures: python3 scripts/ads/make-creatives.py <media pack.zip> <id>, then add or edit a campaign here and push. Change 'version' whenever a picture changes (browsers keep the old one otherwise). 'share' per place kind = the part of those places that show this campaign (0..1); the rest stay empty / plain, so the city is not covered. Two campaigns split the places by their shares in list order. 'from' / 'to' (YYYY-MM-DD, optional) switch a campaign on and off by date. 'on': false turns it off.",
-  "version": "2026-12-09a",
+  "_how": "Outdoor adverts in the city (src/ads.js). New pictures: python3 scripts/ads/make-creatives.py <media pack.zip> <id>, then add or edit a campaign here and push. A QR code on every picture: copy the new pictures to scripts/ads/originals/<id>/ and run python3 scripts/ads/add-qr.py <id> <url>. Change 'version' whenever a picture changes (browsers keep the old one otherwise). 'share' per place kind = the part of those places that show this campaign (0..1); the rest stay empty / plain, so the city is not covered. Two campaigns split the places by their shares in list order. 'from' / 'to' (YYYY-MM-DD, optional) switch a campaign on and off by date. 'on': false turns it off.",
+  "version": "2026-12-13a",
   "campaigns": [
     {
       "id": "pillerkaar",
