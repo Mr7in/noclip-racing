@@ -106,6 +106,7 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 }
 
 export const revealPending = () => queue.length + held.length;
+export const revealStats = () => [ queue.length, held.length, compiling.size ]; // waiting, held for a shader, shaders compiling (main.js `dipx`)
 
 const M = new THREE.Matrix4(), I = new THREE.Matrix4();
 

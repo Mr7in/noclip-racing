@@ -49,7 +49,7 @@ import { initScatter, tickScatter } from './tyrescatter.js';
 import { applyPoi } from './poi.js';
 import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
-import { tickReveal, setWarm } from './reveal.js';
+import { tickReveal, setWarm, revealStats } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
 import { slot as idleSlot, starved, idleStats } from './idle.js';
 import { CarShadow } from './carshadow.js';
@@ -373,6 +373,7 @@ function present( scn, cam ) {
 
 }
 
+const drawn = { calls: 0, tris: 0 }; // draw calls and triangles of the last scene pass (the `dip` event)
 function presentNow( scn, cam ) {
 
 	if ( lite ) {
@@ -380,6 +381,7 @@ function presentNow( scn, cam ) {
 		renderer.setRenderTarget( null );
 		renderer.clear();
 		renderer.render( scn, cam );
+		drawn.calls = renderer.info.render.calls; drawn.tris = renderer.info.render.triangles;
 		return;
 
 	}
@@ -389,6 +391,7 @@ function presentNow( scn, cam ) {
 	renderer.setRenderTarget( lookRT );
 	renderer.clear();
 	renderer.render( scn, cam );
+	drawn.calls = renderer.info.render.calls; drawn.tris = renderer.info.render.triangles; // the scene pass (the post pass resets the counters)
 	renderer.setRenderTarget( null );
 	renderer.setViewport( 0, 0, innerWidth, innerHeight );
 	renderer.render( postScene, postCam );
@@ -5627,10 +5630,51 @@ function spentLine() {
 	return out;
 
 }
+// A drop in the frame rate, caught where it happens (14 Dec 2026, Martin: 34 FPS out of nowhere by Tulika / Sõle on a Polt
+// shift; the minute's fps / fpsx events said how slow and which stage, not where or what was loaded). Five seconds of
+// driving under 80 % of the rate aimed for send two events, at most six pairs a session and a minute apart:
+//   dip   a = '<x>,<z> <km/h> <mode>'  b = 'j<frame JS avg> g<GPU ms> p<pacer> t<tier> c<draw calls> k<triangles, thousands>'
+//   dipx  a = the five biggest stages (as fpsx)  b = 'q<reveal queue> h<held for shaders> w<compiling> s<streamed chunks>
+//         m<meshes in the scene> g<geometries> x<textures> p<programs> H<heap MB>'
+//   n = the FPS of those five seconds, v = minutes driven (dip) / seconds since the last trip (dipx).
+// x, z are world metres: L-EST97 E = x + 542000, N = 6589000 - z.
+const DIP = { t: 0, f: 0, n: 0, js: 0, st: {}, sent: 0, cool: 0 };
+function dipFrame( dt, on ) {
+
+	const D = DIP;
+	D.cool -= dt;
+	if ( ! on || performance.now() - teleT < 8000 || document.visibilityState !== 'visible' ) { D.t = 0; D.f = 0; D.n = 0; D.js = 0; D.st = {}; return; }
+	D.t += dt; D.f ++;
+	if ( D.t < 5 ) return;
+	const fps = D.f / D.t, want = governor.cap || 60;
+	if ( fps < want * 0.8 && D.cool <= 0 && D.sent < 6 && D.n ) {
+
+		D.sent ++; D.cool = 60;
+		try {
+
+			const p = vehicle.pos, R = game.run, mode = R ? R.type : career.courier ? 'polt' : career.pickup ? 'polt-pickup' : 'free';
+			const top = Object.entries( D.st ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 5 ).map( ( [ k, v ] ) => k.slice( 0, 3 ) + ( v / D.n ).toFixed( 1 ) ).join( ' ' );
+			const I = renderer.info, m = I.memory, heap = performance.memory ? Math.round( performance.memory.usedJSHeapSize / 1e6 ) : 0;
+			let meshes = 0, chunks = 0; scene.traverse( o => { if ( o.isMesh ) meshes ++; } ); for ( const g of STREAMED ) chunks += g.children.length;
+			const rs = revealStats();
+			const mins = Math.round( telemetry.drive.secs / 60 );
+			track( 'dip', `${Math.round( p.x )},${Math.round( p.z )} ${Math.round( Math.abs( vehicle.speed ) * 3.6 )} ${mode}`,
+				`j${( D.js / D.n ).toFixed( 1 )}${gpuTimer.ok ? ' g' + gpuTimer.median().toFixed( 1 ) : ''} p${Math.round( pacer.fps )} t${S.detail} c${drawn.calls} k${Math.round( drawn.tris / 1000 )}`, Math.round( fps ), mins );
+			track( 'dipx', top, `q${rs[ 0 ]} h${rs[ 1 ]} w${rs[ 2 ]} s${chunks} m${meshes} g${m.geometries} x${m.textures} p${I.programs ? I.programs.length : 0} H${heap}`, Math.round( fps ), Math.min( 9999, Math.round( ( performance.now() - teleT ) / 1000 ) ) );
+			console.warn( 'dip', Math.round( fps ) + ' FPS', top );
+
+		} catch { /* never break the game for a measurement */ }
+
+	}
+
+	D.t = 0; D.f = 0; D.n = 0; D.js = 0; D.st = {};
+
+}
+
 function stage( name ) {
 
 	const now = performance.now();
-	if ( stall.name && frameT0 ) SPENT.st[ stall.name ] = ( SPENT.st[ stall.name ] || 0 ) + now - stall.at;
+	if ( stall.name && frameT0 ) { SPENT.st[ stall.name ] = ( SPENT.st[ stall.name ] || 0 ) + now - stall.at; DIP.st[ stall.name ] = ( DIP.st[ stall.name ] || 0 ) + now - stall.at; }
 	if ( stall.name && now - stall.at > stall.ms ) { stall.ms = now - stall.at; stall.worst = stall.name; }
 	stall.name = name; stall.at = now;
 
@@ -5672,6 +5716,7 @@ function loop( now ) {
 			pacer.cost( Math.max( stall.end - frameT0, gpuTimer.last ) );
 			lastFrameJS = stall.end - frameT0;
 			SPENT.n ++; if ( SPENT.js.length < 8000 ) SPENT.js.push( lastFrameJS );
+			DIP.n ++; DIP.js += lastFrameJS;
 			frameT0 = 0;
 			// the time until the next frame the pacer draws goes to the loading (idle.js)
 			idleSlot( pacer.lastDraw, pacer.n * pacer.vs );
@@ -5725,6 +5770,7 @@ function frame( now ) {
 	if ( inMenu ) pollPad( dt ); else input = readInput( dt );
 	frameStats( dt, ! paused && ! spawning && ! inMenu );
 	if ( ! paused && ! spawning && ! inMenu ) telemetry.frame( dt );
+	dipFrame( dt, ! paused && ! spawning && ! inMenu && ! photo );
 	if ( paused ) {
 
 		if ( audio.ctx ) audio.update( vehicle.rpm, 0, 0, 0, 0, true );
@@ -5778,7 +5824,7 @@ function frame( now ) {
 
 	stage( 'game' );
 	if ( ! inMenu ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); }
-	stage( 'reveal' );
+	stage( 'tag' ); // shadow flags apart from the reveal (14 Dec 2026: `rev` read 10 ms a frame and nothing said which half)
 	shadowT -= dt;
 	if ( shadowT <= 0 ) { tagShadows(); shadowT = 1; }
 	else tagNew();
@@ -5795,6 +5841,7 @@ function frame( now ) {
 	// to the card is a buffer upload and a first draw; 40 MB/s let in frames of 15..20 ms on Martin's desktop)
 	// the kept shadow map is drawn again for new meshes only when one of them casts a shadow inside its box (far trees and
 	// street chunks 400 m out came in all the time at speed and kept it redrawing)
+	stage( 'reveal' );
 	if ( tickReveal( window.__game.loadBudget || spawning || inMenu ? Infinity : Math.max( 120e3, ( S.detail <= 2 ? 8e6 : 24e6 ) * dt ), 16, inShadowBox ) ) shadowCache.dirty = true;
 	// While driving the loading runs between the frames (idle.js); a slice in the frame only when that time has dried up
 	stage( 'stream' );

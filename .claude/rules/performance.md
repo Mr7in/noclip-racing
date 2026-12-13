@@ -226,3 +226,23 @@ paths:
 - Measuring trap: with `__game.loadBudget = 400` the road builder's `tick()` never yields, so per-step times are meaningless;
   compare whole chunk times. The desktop app pane's timer queries read ~33 ms for any scene (shared / throttled GPU): use them
   only for differences, and better not at all.
+
+## A drop caught where it happens: `dip` / `dipx` (14 Dec 2026)
+- Martin: 34 FPS out of nowhere by Tulika / Sõle after three or four Polt deliveries. His own telemetry had it: GPU 9.3 ms,
+  frame JS 16..17 ms, of which the `reveal` stage 9.4..10.5 ms (ordinarily 0.5..1.3). Earlier sessions the same evening show
+  `rev` at 4..8 ms for a minute or two and back down. The cause is NOT found yet: the minute's events said how slow and
+  which stage, not where, nor which half of the stage, nor how much was waiting.
+- So: the old `reveal` stage is two stages now, `tag` (tagShadows once a second / tagNew: a walk over the streamed groups'
+  children) and `reveal` (tickReveal only). In fpsx they read `tag` and `rev`.
+- main.js `dipFrame`: five seconds of driving under 80 % of the rate aimed for (60, or the governor's 30) send two events,
+  at most six pairs a session, a minute apart, none within 8 s of a trip across the map:
+  `dip` a = `<x>,<z> <km/h> <mode>` (mode = the run's type, `polt`, `polt-pickup` or `free`), b = `j<frame JS avg> g<GPU>
+  p<pacer> t<tier> c<draw calls> k<triangles / 1000>` (scene pass, `drawn` in presentNow); `dipx` a = five biggest stages,
+  b = `q<reveal queue> h<held for a shader> w<shaders compiling> s<streamed chunks> m<meshes in the scene> g<geometries>
+  x<textures> p<programs> H<heap MB>`; n = FPS, v = minutes driven / seconds since the last trip.
+  World metres to L-EST97: E = x + 542000, N = 6589000 - z.
+- When the next one comes in, read `dipx` first: `tag` high = too many children in a streamed group (something piles up);
+  `rev` high with a large `q` or `h` = the queue (array shift / unshift on a long list, or meshes held for a shader that
+  never finishes); `w` stuck above 0 = compileAsync not resolving.
+- Checked headless (software renderer, local build + live map): the pair fires, stage split reads `tag` / `rev`.
+

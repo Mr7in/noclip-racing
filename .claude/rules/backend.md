@@ -16,6 +16,8 @@ paths:
   (dataset `tallinn_racing_events`, binding EV). Blobs: event, a, b, country, city, device, input, lang, session; doubles: n, v.
 - Events: start, daily (settings snapshot once a day), car, paint, set, drive, mode, finish, record, song (track, end/skip,
   seconds played), fps (one a minute while driving: avg FPS, % of frames over 33 ms), input, error, end (session secs, drive secs).
+  Also fpsx (the minute's frame JS by stage), stall (a frame over 1.5 s), dip + dipx (five slow seconds: where, what was loaded;
+  at most six pairs a session), see performance.md.
 - Keep events few: free plan is 100 000 data points and 100 000 Worker requests a day. Never send an event per frame or per second.
 - `?notrack` in the URL and localhost send nothing.
 
