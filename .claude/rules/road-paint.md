@@ -53,3 +53,14 @@ paths:
 - Parked cars traced in the Dec pilot (Mustamäe tee box) live in scripts/paint/cars/p_*.json and are copied into the packs (`c`).
 - Since map 2026-12-05a every car piece carries its way id (index 12); in the maps before it was null.
 - Game from above for checks: scripts/paint/topview.py (slow: software WebGL, minutes a picture).
+
+## Map crossings on pieces wider than their lanes (13 Dec 2026)
+- Martin's mark at (-2585, 2075), "the zebra is too long": a map crossing (OSM `x`, added where the photo shows no zebra) is laid
+  across the piece's full width, and a one-lane slip road is 12.5 m "wide" where it opens into its junction (the base map's
+  carriageway width), so the stripes ran 7 m on into the main road. The real crossing there is ~5 m (10 cm photo).
+- `python3 scripts/paint/trim-crossings.py` (6 s, `DRY=1` counts; works on public/paint in place, needs public/city): a map
+  crossing on a piece wider than lanes x 3.5 + 4 m with one end at a kerb (raised pavement, island, footway or off the road) and
+  the other in open asphalt keeps only lanes x 3.5 + 1.5 m from the kerb. First run: 161 such crossings in the packs, 46 trimmed,
+  243 stripes gone. Both ends at a kerb = left alone (the road is drawn that wide). Run it after plan-paint.py and fix-crossings.py.
+- The same over-wide pieces are behind other marks of that day (lanes that do not match, a lane that narrows and widens): the
+  width is the base map's carriageway with bays, mouths and lay-bys in it, the lanes come from OSM. Not solved.
