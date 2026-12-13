@@ -1,0 +1,18 @@
+# Response headers for the static files (Cloudflare Workers static assets). /api/* answers set their own in worker/index.js.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Vite puts a content hash in every name here, so a file never changes under its name
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# font files are never edited in place
+/fonts/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+# a track keeps its file once it is out; the list (music.json) is still checked every time
+/music/*.mp3
+  Cache-Control: public, max-age=2592000

@@ -343,7 +343,8 @@ function plateTexture( text ) {
 
 }
 // The cars opened with XP levels load on demand (garage peek, unlock, ghost): about 17 MB nobody needs at the start.
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile' ] );
+// So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};

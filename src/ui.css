@@ -165,7 +165,7 @@ body.nrw .cr-grid { grid-template-columns:1fr 1fr; gap:var(--ui-s3); }
 @keyframes rs-in { from { opacity:0; } to { opacity:1; } }
 .rs-head { display:flex; flex-direction:column; gap:.4rem; }
 .rs-head .ui-label { color:var(--ui-ink-2); letter-spacing:.14em; }
-.rs-head h1 { margin:0; font:700 4.57rem/1 var(--ui-display); letter-spacing:.02em; text-transform:uppercase; }
+.rs-head h2 { margin:0; font:700 4.57rem/1 var(--ui-display); letter-spacing:.02em; text-transform:uppercase; }
 .rs-cols { flex:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.43rem; min-height:0; }
 .rs-cols .ui-tile { padding:1.86rem 2rem; gap:1rem; }
 .rs-badge { display:flex; align-items:center; gap:.86rem; min-height:2rem; }
@@ -182,7 +182,7 @@ body.nrw .cr-grid { grid-template-columns:1fr 1fr; gap:var(--ui-s3); }
 .rs-next small { font-size:.93rem; color:var(--ui-muted); }
 .rs-acts { display:flex; flex-wrap:wrap; gap:var(--ui-s3); align-items:center; }
 body.nrw #results, body.short #results { padding:1.2rem var(--ui-s6); gap:var(--ui-s3); }
-body.nrw .rs-head h1, body.short .rs-head h1 { font-size:2.4rem; }
+body.nrw .rs-head h2, body.short .rs-head h2 { font-size:2.4rem; }
 body.nrw .rs-cols { grid-template-columns:1fr; flex:none; }
 body.nrw .ui-hero, body.short .ui-hero { font-size:3.6rem; }
 body.nrw .rs-cols .ui-tile, body.short .rs-cols .ui-tile { padding:1rem 1.2rem; gap:.6rem; }

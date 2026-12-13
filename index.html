@@ -25,8 +25,7 @@
 <meta name="twitter:description" content="Päris Tallinn. Linn on tühi, tänavad on sinu.">
 <meta name="twitter:image" content="https://tallinn.racing/og.jpg">
 <link rel="preload" as="image" href="/loading-cars.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=Michroma&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css" vite-ignore>
 <style>
   :root { --bg:rgba(13,16,22,.82); --bg2:rgba(26,31,40,.88); --line:rgba(255,255,255,.13); --txt:#eef0f2; --dim:#949cab; --acc:#e0442e; --acc2:#f4c27a; }
   * { box-sizing:border-box; }
@@ -294,7 +293,7 @@
     -webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 72%,transparent); -webkit-mask-composite:source-in;
     mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 72%,transparent); mask-composite:intersect; }
   #loading img.on { opacity:1; }
-  #loading h1 { margin:0; font:400 clamp(20px,3.4vw,34px)/1.1 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); color:#eef0f2; }
+  #loading h2 { margin:0; font:400 clamp(20px,3.4vw,34px)/1.1 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); color:#eef0f2; }
   #loading .bar { width:min(320px,70vw); height:3px; background:rgba(255,255,255,.12); margin-top:-4px; }
   #loading .bar i { display:block; height:100%; width:5%; background:var(--acc); transition:width .4s; }
   #loading.gate .bar { display:none; }
@@ -304,7 +303,7 @@
   #travel { position:fixed; inset:0; z-index:39; background:#0b0d12; display:none; place-content:center; justify-items:center; gap:22px; opacity:0; transition:opacity .35s; }
   #travel.on { opacity:1; }
   #travel img { display:block; width:min(760px,90vw); height:auto; opacity:.85; }
-  #travel h1 { margin:0; font:400 clamp(18px,2.8vw,28px)/1.1 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); color:#eef0f2; text-align:center; }
+  #travel h2 { margin:0; font:400 clamp(18px,2.8vw,28px)/1.1 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); color:#eef0f2; text-align:center; }
   #travel .bar { width:min(360px,72vw); height:3px; background:rgba(255,255,255,.12); }
   #travel .bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .25s linear; }
   #travel small { font:500 12px 'Barlow',sans-serif; color:var(--dim); letter-spacing:.04em; text-align:center; }
@@ -536,7 +535,7 @@
   <footer id="hintbar"><span><kbd>↑</kbd><kbd>↓</kbd> Vali</span><span><kbd>←</kbd><kbd>→</kbd> Muuda</span><span><kbd>Q</kbd><kbd>E</kbd> Jaotis</span><span><kbd>ENTER</kbd> Kinnita</span><span><kbd>ESC</kbd> Tagasi</span><span class="sp"></span><span id="hb-song" aria-live="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><b></b></span></footer>
 </div>
 
-<div id="loading"><img src="/loading-cars.jpg" alt="" width="1200" height="234" decoding="async" onload="this.classList.add('on')"><h1>Tallinn Racing</h1><div class="bar"><i id="loadbar"></i></div><small id="loadmsg">Laen linna</small></div>
+<div id="loading"><img src="/loading-cars.jpg" alt="" width="1200" height="234" decoding="async" onload="this.classList.add('on')"><h2>Tallinn Racing</h2><div class="bar"><i id="loadbar"></i></div><small id="loadmsg">Laen linna</small></div>
 
 <div id="pause">
   <div class="panel">
@@ -595,7 +594,7 @@
 <div id="results" role="dialog" aria-modal="true">
   <div class="rs-banner">
     <div class="rs-pos"><span class="ui-label" id="rs-pl">Koht</span><b id="rs-rank"></b></div>
-    <div class="rs-head"><span class="ui-label" id="rs-kind"></span><h1 id="rs-title"></h1><div class="rs-badge"><span class="ui-chip" id="rs-pb"></span><em id="rs-delta"></em><small id="rs-of"></small></div></div>
+    <div class="rs-head"><span class="ui-label" id="rs-kind"></span><h2 id="rs-title"></h2><div class="rs-badge"><span class="ui-chip" id="rs-pb"></span><em id="rs-delta"></em><small id="rs-of"></small></div></div>
     <div class="rs-boxes"><div><span class="ui-label" id="rs-tl">Sinu aeg</span><b id="rs-time"></b></div><div id="rs-totbox"><span class="ui-label" id="rs-tl2">Koguaeg</span><b id="rs-tot"></b></div></div>
   </div>
   <div class="rs-cols">
@@ -613,7 +612,7 @@
 
 <div id="focusbox" aria-hidden="true"></div>
 
-<div id="travel"><img src="/loading-cars.jpg" alt="" width="1200" height="234" decoding="async"><h1 id="travelto"></h1><div class="bar"><i id="travelbar"></i></div><b id="travelpct">0 %</b><small id="travelmsg"></small></div>
+<div id="travel"><img src="/loading-cars.jpg" alt="" width="1200" height="234" decoding="async"><h2 id="travelto"></h2><div class="bar"><i id="travelbar"></i></div><b id="travelpct">0 %</b><small id="travelmsg"></small></div>
 <div id="status" style="display:none">Laen linna<small>Maa-ameti 3D-majad ja ortofoto</small></div>
 
 <div id="hud">

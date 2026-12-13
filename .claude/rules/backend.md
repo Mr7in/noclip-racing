@@ -33,3 +33,15 @@ paths:
   (Google Cloud, type Web application) needs the redirect URIs `https://tallinn.racing/` and `https://www.tallinn.racing/`
   (with the slash) and the same two origins without it.
 - Migration 0006 adds `users.google`. The form's three faces are `data-m` on the rows of #ac-out (in / up / name).
+
+## Site hygiene: HTTPS, headers, cache, fonts (13 Dec 2026)
+- After a vibecleared.com scan. Zone: Always Use HTTPS on, minimum TLS 1.2 (HSTS left off).
+- `public/_headers` (Workers static assets read it from dist): nosniff, X-Frame-Options SAMEORIGIN, `frame-ancestors 'self'`,
+  Referrer-Policy on every static file; `/assets/*` and `/fonts/*.woff2` immutable for a year (hashed or never edited);
+  `/music/*.mp3` 30 days. Everything else in public/ keeps its name across deploys, so it stays on revalidate: give a file a
+  long cache only if its name changes with its content. No full Content-Security-Policy (R2, Google sign-in, the beacon).
+- Fonts are self-hosted: public/fonts (Barlow, Barlow Condensed, Michroma; latin + latin-ext woff2 from Fontsource) and
+  /fonts/fonts.css, linked from index.html and map/dev (with `vite-ignore`), privacy.html and terms.html. No Google Fonts.
+- public/sitemap.xml and public/robots.txt (Cloudflare adds its managed block in front). One `<h1>` per page: the brand; the
+  loading, travel and results titles are `<h2>`.
+- First load: the four badge cars joined `LAZY_CARS` (src/car.js), 9.6 MB less at the start.

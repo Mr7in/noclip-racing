@@ -283,7 +283,7 @@ button.lbnote { color:var(--ui-ink); border:1px solid var(--ui-line); border-rad
 .sec h3 { font:600 .86rem/1.3 var(--ui-body); letter-spacing:.07em; color:var(--ui-focus-hi); }
 
 /* ---------- results ---------- */
-#results .rs-head h1 { font:700 3.43rem/1.1 var(--ui-display); letter-spacing:.02em; }
+#results .rs-head h2 { font:700 3.43rem/1.1 var(--ui-display); letter-spacing:.02em; }
 #results .ui-hero { font:700 6.24rem/1 var(--ui-mono); letter-spacing:-.03em; }
 #results .rs-cols .ui-tile { border-radius:var(--ui-r-lg); }
 
@@ -531,7 +531,7 @@ body.nrw .cr-pgrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .rs-banner { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:1.6rem; align-items:center; background:var(--ui-surface); border:1px solid var(--ui-line); border-left:.29rem solid var(--ui-focus); padding:1.3rem 1.6rem; }
 .rs-pos { display:flex; flex-direction:column; align-items:center; min-width:6.4rem; padding-right:1.4rem; border-right:1px solid var(--ui-line); }
 .rs-pos b { font:700 4rem/1 var(--ui-mono); font-variant-numeric:tabular-nums; color:var(--ui-focus); }
-.rs-head h1 { font-size:3.4rem; }
+.rs-head h2 { font-size:3.4rem; }
 .rs-badge small { font:500 1rem/1.2 var(--ui-body); color:var(--ui-muted); }
 .rs-boxes { display:flex; gap:.86rem; }
 .rs-boxes > div { display:flex; flex-direction:column; gap:.3rem; background:var(--ui-surface-2); border:1px solid var(--ui-line); padding:.8rem 1.2rem; min-width:10rem; }
@@ -555,7 +555,7 @@ body.nrw .cr-pgrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 body.nrw .rs-banner, body.short .rs-banner { grid-template-columns:auto minmax(0,1fr); padding:.9rem 1rem; gap:1rem; }
 body.nrw .rs-boxes, body.short .rs-boxes { grid-column:1 / -1; }
 body.nrw .rs-pos b, body.short .rs-pos b { font-size:2.6rem; }
-body.nrw .rs-head h1, body.short .rs-head h1 { font-size:2rem; }
+body.nrw .rs-head h2, body.short .rs-head h2 { font-size:2rem; }
 body.nrw .rs-cols { grid-template-columns:1fr; }
 
 /* ---- Pause v3: a floating card on the left, the music player with its list on the right (desktop) ---- */

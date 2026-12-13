@@ -169,3 +169,4 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
 - Fuel pumps: one dispenser from "Gas Station / PETROL PUMP" by NEYCER (CC BY 4.0), https://sketchfab.com/3d-models/777b6f55e7584abeab2eb59b6b7fd06d
   (prepared with scripts/models/build-pump.mjs)
 - Parking stalls (public/park, scripts/parking): © OpenStreetMap contributors (mapped stalls, car parks, aisles) and the orthophotos of the Estonian Land and Spatial Development Board
+- Fonts: Barlow and Barlow Condensed by Jeremy Tribby, Michroma by Vernon Adams (SIL Open Font License 1.1), served from public/fonts (files from Fontsource)
