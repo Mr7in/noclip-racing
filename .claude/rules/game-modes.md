@@ -84,6 +84,11 @@ paths:
 - Street records: city/streets.json chains of one name joined end to end, 700 m .. 6 km, the 220 longest; boards `st.<slug>.a|b`
   (both ways). Starts when the car passes an end heading along at 15 km/h; shown after 150 m; ends 3 s off the street, 25 s without
   progress. The worker mails the old holder (email.js 'beaten', at most one a day, rate key `beaten:<user>`).
+  **Where to drive (Martin, 13 Dec 2026):** he could not tell where a street record ends. Nothing new is drawn in the city for it (he
+  turned down start lines and finish pillars: the city is full of pillars and their labels already, keep the look clean; an
+  invisible start is fine). Once the panel shows (`R.shown`, 150 m in) `missionTarget()` returns the street's far end, so the
+  minimap arrow (#mm-goal, sprint colour) rides the edge towards the finish and stands on it once it is on the map; the panel's
+  first line carries "finišini 1,3 km" (distance left along the street).
 - Daily drive: sprint and car (one of STARTERS) from a hash of the date, 3 tries, board `daily.<yyyymmdd>`; the player's own car
   comes back when the run is over. Thursday 18..23 local: XP x 2 around the Ülemiste drift area (`xp.mult`).
 - Mission arrow and goal pillar (Martin, 7 Dec 2026: at the onboarding sprint he had no idea what to do): `missionTarget()` = a

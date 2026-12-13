@@ -397,6 +397,10 @@ export class Career {
 		const g = this.c.game, r = g.run;
 		if ( r ) return r.type === 'sprint' && r.state !== 'done' ? { x: r.S.b[ 0 ], z: r.S.b[ 1 ], kind: 'sprint' } : null;
 		if ( this.courier ) return { x: this.courier.x, z: this.courier.z, kind: 'courier' };
+		// a street record under way (Martin, 13 Dec 2026: "it starts somewhere, but where do I have to drive?"): the far end of the
+		// street. Nothing is drawn in the city for it (no pillar, no line: the city is full of pillars as it is), only this arrow.
+		const R = this.street;
+		if ( R && R.shown ) { const P = R.s.P, k = R.dir ? 0 : P.length - 2; return { x: P[ k ], z: P[ k + 1 ], kind: 'sprint' }; }
 		const G = this.goal;
 		if ( G && G.step ) return { x: G.x, z: G.z, kind: G.kind || 'view' };
 		return null;
@@ -725,9 +729,10 @@ export class Career {
 		// only shown once it is clearly a run (150 m in): driving a few metres along a street end is no challenge
 		if ( done > 150 ) {
 
-			E.classList.add( 'on' );
+			E.classList.add( 'on' ); R.shown = true;
+			const left = Math.max( 0, s.len - done ), leftTxt = left < 1000 ? Math.round( left / 10 ) * 10 + ' m' : ( left / 1000 ).toFixed( 1 ).replace( '.', ',' ) + ' km';
 			const recTxt = R.rec ? `${t( 'Rekord' )} ${c.fmtTime( R.rec.ms / 1000 )} · ${esc( R.rec.username )}` : R.best ? `${t( 'Sinu parim' )} ${c.fmtTime( R.best.t )}` : t( 'Rekord on veel võtmata' );
-			E.innerHTML = `<small>${t( 'Tänavarekord' )} · ${esc( s.name )}</small><b>${c.fmtTime( R.t )}</b><span class="bars"><i style="width:${( frac * 100 ).toFixed( 1 )}%"></i></span><em>${recTxt}</em>`;
+			E.innerHTML = `<small>${t( 'Tänavarekord' )} · ${esc( s.name )} · ${t( 'finišini' )} ${leftTxt}</small><b>${c.fmtTime( R.t )}</b><span class="bars"><i style="width:${( frac * 100 ).toFixed( 1 )}%"></i></span><em>${recTxt}</em>`;
 
 		}
 
