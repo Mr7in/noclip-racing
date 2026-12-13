@@ -956,14 +956,33 @@ export class Roads {
 				{
 
 					const S = arr.size, f = 250 / S, x0 = c.e0 - ORIGIN_E, z1 = - ( c.n0 - ORIGIN_N );
+					// beyond that, to + 10 m (the gores of slip roads), unless OSM maps a footway or cycleway within 4 m of the cell
+					const WK = [], DU = [];
+					for ( const w of ( d && d.w ) || [] ) if ( w[ 0 ] === 1 && w[ 3 ] ) { const F = w[ 7 ]; for ( let k = 0; k + 1 < F.length; k += 2 ) DU.push( F[ k ], F[ k + 1 ] ); }
+					const DUAL = ( x, z ) => { for ( let k = 0; k < DU.length; k += 2 ) if ( Math.abs( DU[ k ] - x ) < 80 && Math.abs( DU[ k + 1 ] - z ) < 80 ) return true; return false; };
+					for ( const w of ( d && d.w ) || [] ) { if ( w[ 0 ] !== 4 && w[ 0 ] !== 6 ) continue; const F = w[ 7 ]; for ( let k = 0; k + 3 < F.length; k += 2 ) WK.push( F[ k ], F[ k + 1 ], F[ k + 2 ], F[ k + 3 ] ); }
+					const byWalk = ( x, z ) => {
+
+						for ( let k = 0; k < WK.length; k += 4 ) {
+
+							const ax = WK[ k ], az = WK[ k + 1 ], dx = WK[ k + 2 ] - ax, dz = WK[ k + 3 ] - az, l2 = dx * dx + dz * dz;
+							const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
+							if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < 4 ) return true;
+
+						}
+
+						return false;
+
+					};
 					for ( const w of ( d && d.w ) || [] ) {
 
-						if ( w[ 0 ] !== 1 ) continue;
-						const F = w[ 7 ], R = w[ 1 ] / 2 + 4;
+						const slip = w[ 0 ] === 2 && w[ 3 ] && ! w[ 5 ] && ! w[ 10 ]; // a slip road: only the test that wants no footway near
+						if ( w[ 0 ] !== 1 && ! slip ) continue;
+						const F = w[ 7 ], R0 = slip ? 0 : w[ 1 ] / 2 + 4, R = w[ 1 ] / 2 + ( slip ? 4 : w[ 3 ] ? 10 : 4 ); // the wider reach only on a divided road's carriageway
 						for ( let k = 0; k + 3 < F.length; k += 2 ) {
 
 							const ax = F[ k ], az = F[ k + 1 ], bx = F[ k + 2 ], bz = F[ k + 3 ];
-							if ( inTown( ( ax + bx ) / 2, ( az + bz ) / 2 ) ) continue;
+							if ( inTown( ( ax + bx ) / 2, ( az + bz ) / 2 ) || ( slip && ! DUAL( ( ax + bx ) / 2, ( az + bz ) / 2 ) ) ) continue;
 							const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
 							const a0 = Math.max( 0, Math.floor( ( Math.min( ax, bx ) - R - x0 ) / f ) ), a1 = Math.min( S - 1, Math.ceil( ( Math.max( ax, bx ) + R - x0 ) / f ) );
 							const b0 = Math.max( 0, Math.floor( ( z1 - Math.max( az, bz ) - R ) / f ) ), b1 = Math.min( S - 1, Math.ceil( ( z1 - Math.min( az, bz ) + R ) / f ) );
@@ -972,7 +991,8 @@ export class Roads {
 								const q = b * S + a;
 								if ( arr[ q ] !== 7 ) continue;
 								const x = x0 + ( a + 0.5 ) * f, z = z1 - ( b + 0.5 ) * f, t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
-								if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) >= R ) continue;
+								const dd = Math.hypot( x - ax - dx * t, z - az - dz * t );
+								if ( dd >= R || ( dd >= R0 && byWalk( x, z ) ) ) continue;
 								arr[ q ] = 6; arr.rgba[ q * 4 ] = 6; if ( arr.rgba[ q * 4 + 1 ] === 7 ) arr.rgba[ q * 4 + 1 ] = 6;
 
 							}
@@ -1864,13 +1884,13 @@ export class Roads {
 
 		yield; if ( ! c.alive ) return;
 		let sliceN = 0;
-		const deckBody = ( pts, ys, hw, width, X, kind ) => {
+		const deckBody = ( pts, ys, hw, width, X, kind, walkTag ) => {
 
 			// The slab under the road and its parapets (the piers are planned with the map: d.pr). X = [ left, right, joined
 			// left, joined right ]: how far the slab reaches beyond the centre line, measured on the lidar surface. Between the
 			// carriageway and the parapet lies the footway, a kerb higher; where another deck joins there is no parapet.
 			const E = X ? [ X[ 0 ], X[ 1 ] ] : [ hw + 0.35, hw + 0.35 ];
-			const mid = pts[ pts.length >> 1 ], open = kind === 1 && ! inTown( mid[ 0 ], mid[ 1 ] ); // a big road out of town: shoulder, not footway
+			const mid = pts[ pts.length >> 1 ], open = ( kind === 1 || ( kind === 2 && ! walkTag ) ) && ! inTown( mid[ 0 ], mid[ 1 ] ); // out of town: shoulder, not footway (a street OSM tags a sidewalk on keeps it)
 			B.kerb.strip( pts, - E[ 1 ], E[ 0 ], - 0.9, 4, ys );
 			for ( const side of [ 1, - 1 ] ) {
 
@@ -1898,7 +1918,7 @@ export class Roads {
 					if ( walkNear( ( pts[ k ][ 0 ] + pts[ k + 1 ][ 0 ] ) / 2 + dz / l * o, ( pts[ k ][ 1 ] + pts[ k + 1 ][ 1 ] ) / 2 - dx / l * o, ( e - hw ) / 2 + 1 ) ) walkIn ++;
 
 				}
-				if ( room > 1.1 && ! isJoined && ( ( width >= 6 && room < 3.4 ) || walkIn > ( pts.length - 1 ) * 0.5 ) ) {
+				if ( room > 1.1 && ! isJoined && ( ( ! open && width >= 6 && room < 3.4 ) || walkIn > ( pts.length - 1 ) * 0.5 ) ) {
 
 					const a = side * ( hw + 0.02 ), b = side * ( e - 0.3 );
 					B.paving.strip( pts, Math.min( a, b ), Math.max( a, b ), 0.2, 4, ys );
@@ -1943,22 +1963,51 @@ export class Roads {
 		};
 		// ... nor along a big road out of town: ETAK's traffic area there takes in the paved shoulders, and the part of it within
 		// 5 m of the carriageway came out as a raised footway on a kerb between the lanes and the rail (robot 4, 12 Dec 2026)
-		const shSeg = [];
+		const shSeg = [], dual = [];
+		for ( const w of d.w || [] ) if ( w[ 0 ] === 1 && w[ 3 ] ) { const f = w[ 7 ]; for ( let k = 0; k + 1 < f.length; k += 2 ) dual.push( f[ k ], f[ k + 1 ] ); }
+		const nearDual = ( x, z ) => { for ( let k = 0; k < dual.length; k += 2 ) if ( Math.abs( dual[ k ] - x ) < 80 && Math.abs( dual[ k + 1 ] - z ) < 80 ) return true; return false; };
 		for ( const w of d.w || [] ) {
 
-			if ( w[ 0 ] !== 1 ) continue;
-			const f = w[ 7 ], half = w[ 1 ] / 2 + 4;
-			for ( let k = 0; k + 3 < f.length; k += 2 ) if ( ! inTown( ( f[ k ] + f[ k + 2 ] ) / 2, ( f[ k + 1 ] + f[ k + 3 ] ) / 2 ) ) shSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], half );
+			// slip roads are not big roads on the map (kind 2, one way, no sidewalk tag): they count only for the wider test below,
+			// the one that wants no footway mapped along the piece (half is set so that + 6 gives half width + 4)
+			// and only beside a carriageway of a divided big road (kind 1, one way): a village's main street keeps its pavements
+			const slip = w[ 0 ] === 2 && w[ 3 ] && ! w[ 5 ] && ! w[ 10 ];
+			if ( w[ 0 ] !== 1 && ! slip ) continue;
+			const f = w[ 7 ], half = w[ 1 ] / 2 + ( slip ? - 2 : 4 );
+			for ( let k = 0; k + 3 < f.length; k += 2 ) {
+
+				const mx = ( f[ k ] + f[ k + 2 ] ) / 2, mz = ( f[ k + 1 ] + f[ k + 3 ] ) / 2;
+				if ( inTown( mx, mz ) || ( slip && ! nearDual( mx, mz ) ) ) continue;
+				shSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], half, slip || w[ 3 ] ? 6 : 0 );
+
+			}
 
 		}
 
-		const onShoulder = ( x, z ) => {
+		const onShoulder = ( x, z, more = 0 ) => {
 
-			for ( let k = 0; k < shSeg.length; k += 5 ) {
+			for ( let k = 0; k < shSeg.length; k += 6 ) {
 
 				const ax = shSeg[ k ], az = shSeg[ k + 1 ], dx = shSeg[ k + 2 ] - ax, dz = shSeg[ k + 3 ] - az, l2 = dx * dx + dz * dz;
 				const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
-				if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < shSeg[ k + 4 ] ) return true;
+				if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < shSeg[ k + 4 ] + more * shSeg[ k + 5 ] ) return true;
+
+			}
+
+			return false;
+
+		};
+		// the wedges between a big road and its slip roads (ETAK's traffic area again, robot 4, 13 Dec 2026: paving slabs in the
+		// gores of highway junctions): a piece mostly within half width + 10 m goes too, unless OSM maps a footway or cycleway along it
+		const wkSeg = [];
+		if ( shSeg.length ) for ( const w of d.w || [] ) { if ( w[ 0 ] !== 4 && w[ 0 ] !== 6 ) continue; const f = w[ 7 ]; for ( let k = 0; k + 3 < f.length; k += 2 ) wkSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ] ); }
+		const onWalk = ( x, z ) => {
+
+			for ( let k = 0; k < wkSeg.length; k += 4 ) {
+
+				const ax = wkSeg[ k ], az = wkSeg[ k + 1 ], dx = wkSeg[ k + 2 ] - ax, dz = wkSeg[ k + 3 ] - az, l2 = dx * dx + dz * dz;
+				const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
+				if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < 4 ) return true;
 
 			}
 
@@ -2000,7 +2049,7 @@ export class Roads {
 
 				const up = new Int32Array( V.length / 2 ).map( ( _, k ) => k ), find = k => { while ( up[ k ] !== k ) k = up[ k ] = up[ up[ k ] ]; return k; };
 				for ( let k = 0; k < I.length; k += 3 ) { const a = find( I[ k ] ); up[ find( I[ k + 1 ] ) ] = a; up[ find( I[ k + 2 ] ) ] = a; }
-				const tot = new Map(), inl = new Map();
+				const tot = new Map(), inl = new Map(), far = new Map(), wk = new Map();
 				for ( let k = 0; k < I.length; k += 3 ) {
 
 					const a = I[ k ], b = I[ k + 1 ], q = I[ k + 2 ], r = find( a );
@@ -2008,10 +2057,11 @@ export class Roads {
 					tot.set( r, ( tot.get( r ) || 0 ) + ar );
 					const cx = ( V[ a * 2 ] + V[ b * 2 ] + V[ q * 2 ] ) / 3, cz = ( V[ a * 2 + 1 ] + V[ b * 2 + 1 ] + V[ q * 2 + 1 ] ) / 3;
 					if ( inLane( cx, cz ) || ( sho && onShoulder( cx, cz ) ) ) inl.set( r, ( inl.get( r ) || 0 ) + ar );
+					if ( sho ) { if ( onShoulder( cx, cz, 1 ) ) far.set( r, ( far.get( r ) || 0 ) + ar ); if ( onWalk( cx, cz ) ) wk.set( r, ( wk.get( r ) || 0 ) + ar ); }
 
 				}
 				const gone = new Set();
-				for ( const [ r, t ] of tot ) if ( ( inl.get( r ) || 0 ) > t * 0.5 ) gone.add( r );
+				for ( const [ r, t ] of tot ) if ( ( inl.get( r ) || 0 ) > t * 0.5 || ( ( far.get( r ) || 0 ) > t * 0.5 && ( wk.get( r ) || 0 ) < t * 0.15 ) ) gone.add( r );
 				dropT = k => gone.has( find( I[ k ] ) );
 				const at = new Map();
 				for ( let k = 0; k < V.length; k += 2 ) at.set( Math.round( V[ k ] * 100 ) + ',' + Math.round( V[ k + 1 ] * 100 ), k / 2 );
@@ -2152,7 +2202,7 @@ export class Roads {
 			// tram tracks on a bridge (prepare-extra makes them deck pieces, w[ 10 ] = no cars): their bed is concrete, not the
 			// road's asphalt (Pärnu mnt viaduct, 10 Dec 2026: the tram corridor read as more carriageway)
 			( w[ 10 ] && type === 1 ? B.verge : [ B.asphalt, B.cobble, B.gravel, B.sand, B.turf ][ surf ] || B.asphalt ).strip( pts, add( HW, 0, - 1 ), HW, 0.07, 4 );
-			if ( type === 1 ) deckBody( pts, ys, hw, width, deckX( w ), kind );
+			if ( type === 1 ) deckBody( pts, ys, hw, width, deckX( w ), kind, w[ 5 ] );
 			if ( type === 2 ) {
 
 				// tunnel: walls and a ceiling; near the mouths the box stands out of the ground as the portal

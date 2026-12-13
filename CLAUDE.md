@@ -574,6 +574,13 @@
   of a kind-1 deck as asphalt (a footway only where OSM maps one, `walkNear`); `sw` raised pavement pieces lying mostly within
   half width + 4 m of a kind-1 way are dropped (with the lane test, `onShoulder`); ground class paving (7) in that band is
   drawn as asphalt (6) in `useClass`. Inside the town nothing changed.
+- Second pass (13 Dec 2026, robot 4's new photos): the deck part of the above never ran (`open` was set and never read),
+  so every deck out of town kept its footway. Now it is read, and also for a kind-2 deck without a `sidewalk` tag (w[ 5 ]);
+  a footway OSM maps beside the deck (`walkNear`) still makes one. Junction gores: beside a carriageway of a divided big
+  road (kind 1, one way) a pavement piece mostly within half width + 10 m goes, and beside its slip roads (kind 2, one way,
+  no sidewalk tag, within 80 m of such a carriageway) within half width + 4 m, both only when no footway / cycleway (kind
+  4, 6) runs within 4 m of 15 % of the piece; the paving ground class there is asphalt by the same test. A two-way kind-1
+  street keeps the 4 m rule only: the wider reach took the pavements of Viimsi's centre (checked before / after in pictures).
 
 ## Map 2026-12-05a: pavements along streets, parking and stop signs (Dec 2026)
 - build-ground.py: outside the base map's footways, ETAK's traffic area (1:10 000, it spills over lawns and yards) is a pavement
