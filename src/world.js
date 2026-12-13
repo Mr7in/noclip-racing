@@ -373,6 +373,7 @@ patchHide( treeMats.trunk ); patchHide( treeMats.crown ); patchWind( treeMats.cr
 // summer crown colours of the far trees, per species picked for the near model (linear RGB, before the per-tree jitter)
 const SUMMER = { pine: [ 0.12, 0.25, 0.1 ], pine2: [ 0.13, 0.27, 0.11 ], birch: [ 0.36, 0.55, 0.17 ], hornbeam: [ 0.25, 0.45, 0.15 ], plane: [ 0.28, 0.47, 0.16 ], oak: [ 0.21, 0.38, 0.13 ], poplar: [ 0.22, 0.41, 0.16 ], hazel: [ 0.27, 0.45, 0.15 ], bush: [ 0.24, 0.42, 0.14 ], thicket: [ 0.22, 0.38, 0.13 ] };
 const BUSH = 3.5;
+const RING = [ 0.8, 0, - 0.8, 0, 0, 0.8, 0, - 0.8, 0.57, 0.57, - 0.57, 0.57, 0.57, - 0.57, - 0.57, - 0.57 ]; // cullTrees: points round a trunk
 // the far trees as cards (treecards.js) need no cone crowns and no trunks: the code that moves a falling tree finds these instead
 const NO_MESH = { setMatrixAt() {}, setColorAt() {}, release() {}, dispose() {}, instanceMatrix: {}, instanceColor: {}, count: 0 };
 const cardHash = i => { const s = Math.sin( i * 127.1 + 311.7 ) * 43758.5453; return s - Math.floor( s ); };
@@ -1171,7 +1172,9 @@ export class World {
 			const y = this.height( T.x[ i ], T.z[ i ] );
 			if ( Math.abs( y - T.y[ i ] ) > 0.05 ) { T.y[ i ] = y; n ++; }
 
-			const s = this.roads.surface( T.x[ i ], T.z[ i ] );
+			let s = this.roads.surface( T.x[ i ], T.z[ i ] );
+			// a trunk within 0.8 m of a carriageway stands in the lane as drawn (the raster is 1 m cells; Martin, 13 Dec 2026: "a tree in the middle of the road")
+			if ( s !== 1 && s !== 4 && T.h[ i ] >= BUSH ) for ( let k = 0; k < 8 && s !== 1; k ++ ) if ( this.roads.surface( T.x[ i ] + RING[ k * 2 ], T.z[ i ] + RING[ k * 2 + 1 ] ) === 1 ) s = 1;
 			if ( s === 1 || s === 4 || ( this.treeClear && this.treeClear( T.x[ i ], T.z[ i ] ) ) ) { T.gone[ i ] = 1; n ++; } // (treeClear: a place that lays its own ground, the Lauluväljak circuit)
 
 		}

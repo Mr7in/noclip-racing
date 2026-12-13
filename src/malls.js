@@ -37,6 +37,21 @@ export function onReplacedRamp( x, z ) {
 
 }
 
+// the ramp's own height at (x, z), or NaN off it (margin: metres beyond the ramp's half width)
+export function replacedRampY( x, z, margin = 0 ) {
+
+	for ( const r of RAMP_LINES ) for ( let k = 0; k + 1 < r.pts.length; k ++ ) {
+
+		const a = r.pts[ k ], b = r.pts[ k + 1 ], dx = b[ 0 ] - a[ 0 ], dz = b[ 1 ] - a[ 1 ], l2 = dx * dx + dz * dz || 1;
+		const t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / l2 ) );
+		if ( Math.hypot( x - a[ 0 ] - dx * t, z - a[ 1 ] - dz * t ) < r.w / 2 + margin ) return a[ 2 ] + ( b[ 2 ] - a[ 2 ] ) * t;
+
+	}
+
+	return NaN;
+
+}
+
 export const CUTS = DATA.sites.flatMap( s => s.cut.map( c => [ 'P', 1000, ...c ] ) );
 
 const NEAR = 1300; // built within this distance (more than the map's own building radius, so no hole ever shows)

@@ -21,7 +21,7 @@ import { models, LENS, LENS_Z } from './props.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ORIGIN_E, ORIGIN_N, CELL, cellGrid } from './world.js';
 import { onIdle } from './idle.js';
-import { REPLACED_WAYS, onReplacedRamp } from './malls.js';
+import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
 export const DROP_DECKS = [];
 // ways dropped from the map because a module builds what stands there (the upper linkspan at the D-terminal: src/silja.js)
@@ -873,6 +873,46 @@ export class Roads {
 
 			}
 
+			// a tram bed on a bridge lies level with the carriageways beside it: the lidar reads its ballast and rails 0.2..0.4 m
+			// higher, the slabs met in an unseen step that threw the car (Pärnu mnt viaduct; Martin, 13 Dec 2026)
+			if ( d && d.w ) {
+
+				const road = d.w.filter( w => w[ 4 ] === 1 && w[ 0 ] <= 3 && ! w[ 10 ] && w[ 9 ] );
+				if ( road.length ) for ( const w of d.w ) {
+
+					if ( w[ 4 ] !== 1 || ! w[ 10 ] || ! w[ 9 ] ) continue;
+					const f = w[ 7 ], ys = w[ 9 ];
+					for ( let i = 0; i * 2 + 1 < f.length; i ++ ) {
+
+						const x = f[ i * 2 ], z = f[ i * 2 + 1 ];
+						let d1 = 14, y1 = 0, d2 = 14, y2 = 0;
+						for ( const r of road ) {
+
+							const g = r[ 7 ], gy = r[ 9 ];
+							let bd = 14, by = 0;
+							for ( let k = 0; k + 3 < g.length; k += 2 ) {
+
+								const ax = g[ k ], az = g[ k + 1 ], ex = g[ k + 2 ] - ax, ez = g[ k + 3 ] - az, l2 = ex * ex + ez * ez;
+								const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * ex + ( z - az ) * ez ) / l2 ) ) : 0;
+								const e = Math.hypot( x - ax - ex * t, z - az - ez * t );
+								if ( e < bd ) { bd = e; by = gy[ k / 2 ] + ( gy[ k / 2 + 1 ] - gy[ k / 2 ] ) * t; }
+
+							}
+
+							if ( bd < d1 ) { d2 = d1; y2 = y1; d1 = bd; y1 = by; } else if ( bd < d2 ) { d2 = bd; y2 = by; }
+
+						}
+
+						if ( d1 >= 14 ) continue;
+						const a = 1 / ( d1 + 0.1 ), b = d2 < 14 ? 1 / ( d2 + 0.1 ) : 0, y = ( y1 * a + y2 * b ) / ( a + b );
+						if ( Math.abs( y - ys[ i ] ) < 0.8 ) ys[ i ] = y;
+
+					}
+
+				}
+
+			}
+
 			// pavements on lanes (walkfix): left out where the chunk is the one the list was made for
 			const F = wf && wf[ key ];
 			if ( F && d && F.chk && F.chk[ 0 ] === ( d.w || [] ).length && F.chk[ 1 ] === ( d.a || [] ).length && F.chk[ 2 ] === ( ( d.sw || {} ).i || [] ).length && F.chk[ 3 ] === ( ( d.swa || {} ).i || [] ).length ) {
@@ -893,7 +933,36 @@ export class Roads {
 			c.wl = wl;
 			if ( ! d ) { if ( ! wl ) return; d = {}; } // a quarry or a cliff far from every street: the chunk holds its walls only
 
-			if ( d && d.r ) d.r = d.r.filter( p => ! REPLACED_WAYS.has( p[ 12 ] ) );
+			// the map's own pieces of a ramp malls.js builds are left out where their heights are not the ramp's. (They used to be
+			// picked by OSM way id, but a piece's id is the map's own number, so nothing ever matched: Kristiine's ramp had a second,
+			// flat 3 m deck at 9 m with its own parapets standing in the way up; Martin, 13 Dec 2026. Rocca al Mare's map deck follows
+			// the measured ramp and stays.) A street that ends where such a piece began meets the ramp at the ramp's height.
+			if ( d && d.w ) {
+
+				const ends = [];
+				d.w = d.w.filter( p => {
+
+					const f = p[ 7 ], ys = p[ 9 ];
+					if ( ! f || ! ys || p[ 0 ] > 3 || p[ 6 ] ) return true;
+					let on = 0, off = 0;
+					for ( let k = 0; k < f.length; k += 2 ) { const y = replacedRampY( f[ k ], f[ k + 1 ] ); if ( y === y ) { on ++; off = Math.max( off, Math.abs( y - ys[ k / 2 ] ) ); } }
+					if ( on * 2 < f.length / 2 || off < ( p[ 4 ] === 1 ? 1 : 3 ) || ( p[ 4 ] !== 1 && on * 2 < f.length ) ) return true;
+					ends.push( f[ 0 ], f[ 1 ], f[ f.length - 2 ], f[ f.length - 1 ] );
+					return false;
+
+				} );
+				if ( ends.length ) {
+
+					const atEnd = ( x, z, r ) => { for ( let k = 0; k < ends.length; k += 2 ) if ( Math.hypot( x - ends[ k ], z - ends[ k + 1 ] ) < r ) return true; return false; };
+					for ( const p of d.w ) if ( p[ 9 ] && ! p[ 4 ] && ! p[ 6 ] && p[ 0 ] <= 3 ) for ( let k = 0; k < p[ 7 ].length; k += 2 ) if ( atEnd( p[ 7 ][ k ], p[ 7 ][ k + 1 ], 0.5 ) ) { const y = replacedRampY( p[ 7 ][ k ], p[ 7 ][ k + 1 ], 1 ); if ( y === y && Math.abs( y - p[ 9 ][ k / 2 ] ) < 3 ) p[ 9 ][ k / 2 ] = y; }
+					// their junction discs, caps and corner hulls: onto the ramp at its foot, gone where they hung in the air
+					for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) { const y = atEnd( A[ k ], A[ k + 1 ], 1.5 ) ? replacedRampY( A[ k ], A[ k + 1 ], 1 ) : NaN; if ( y === y && Math.abs( y - A[ k + 3 ] ) > 3 ) continue; if ( y === y ) A[ k + 3 ] = y; for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); } d[ K ] = q; }
+					if ( d.jp ) d.jp = d.jp.filter( h => { const y = atEnd( h[ 1 ], h[ 2 ], 3 ) ? replacedRampY( h[ 1 ], h[ 2 ], 1 ) : NaN; return ! ( y === y && Math.abs( y - h[ 0 ] ) > 0.25 ); } );
+
+				}
+
+			}
+
 			if ( d && d.w ) {
 
 				const gone = d.w.filter( p => DROP_WAYS.has( p[ 12 ] ) );
@@ -2739,8 +2808,35 @@ export class Roads {
 			const type = P[ k ];
 			if ( ! M[ type ] ) continue;
 			let x = P[ k + 1 ], z = P[ k + 2 ];
-			const yaw = P[ k + 3 ];
+			let yaw = P[ k + 3 ];
 			if ( type === 3 ) { x -= Math.sin( yaw ) * 1.4; z -= Math.cos( yaw ) * 1.4; } // shelter sits back from the kerb
+			// a bench stands along the nearest path or street and looks onto it (the map gives every bench yaw 0, so on a path that
+			// runs at a slant they stood askew; Martin, 13 Dec 2026)
+			if ( type === 5 ) {
+
+				let best = 14;
+				for ( const w of ( c.data && c.data.w ) || [] ) {
+
+					const f = w[ 7 ];
+					if ( ! f || w[ 4 ] || w[ 6 ] ) continue;
+					for ( let q = 0; q + 3 < f.length; q += 2 ) {
+
+						const ax = f[ q ], az = f[ q + 1 ], dx = f[ q + 2 ] - ax, dz = f[ q + 3 ] - az, l2 = dx * dx + dz * dz;
+						if ( l2 < 0.01 ) continue;
+						const t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) );
+						const ex = ax + dx * t - x, ez = az + dz * t - z, e = Math.hypot( ex, ez ) - ( w[ 0 ] <= 3 ? 0 : 3 ); // (a footpath wins over a street a little further off)
+						if ( e >= best ) continue;
+						best = e;
+						// square to the path, facing it; standing on its line: along it all the same
+						const side = ex * - dz + ez * dx >= 0 ? 1 : - 1;
+						yaw = Math.atan2( - dz * side, dx * side );
+
+					}
+
+				}
+
+			}
+
 			if ( this.clearAt && this.clearAt( x, z ) ) continue; // a place that lays its own ground (the Lauluväljak circuit)
 			let y = W.height( x, z );
 			// a lamp over water stands on the bridge deck (Pirita bridge's median lamps stood in the river)

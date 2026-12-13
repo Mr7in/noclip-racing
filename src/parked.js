@@ -201,6 +201,7 @@ export class ParkedCars {
 				const [ x, z, yaw0, fill, along ] = stalls[ i ];
 				const hero = this.heroAt && this.heroAt( x, z ); // a stall kept for one of the game's own cars
 				if ( ! hero && hash( x, z, 2 ) > fill ) continue;
+				if ( ! hero && this.offLane( c, x, z ) !== 0 ) continue; // a stall mapped on a street's lane
 				if ( this.skip && this.skip( [ x, z, x + 1, z, x, z + 1 ] ) ) continue;
 				if ( this.clear && Math.hypot( x - this.clear.x, z - this.clear.z ) < 10 ) continue;
 				const y = W.height( x, z );
@@ -233,6 +234,7 @@ export class ParkedCars {
 				if ( this.skip && this.skip( [ x, z, x + 1, z, x, z + 1 ] ) ) continue;
 				if ( this.clear && Math.hypot( x - this.clear.x, z - this.clear.z ) < 10 ) continue;
 				if ( c.stalls && c.stalls.some( s => Math.abs( s[ 0 ] - x ) < 3.2 && Math.abs( s[ 1 ] - z ) < 3.2 ) ) continue; // a planned stall is here
+				if ( this.offLane( c, x, z ) !== 0 ) continue;
 				const y = W.height( x, z );
 				if ( W.closest( probe.set( x, y + 1, z ), 2.2 ) ) continue; // buildings
 				const model = pick( this.table, hash( x, z, 3 ) );
@@ -328,6 +330,51 @@ export class ParkedCars {
 	}
 
 	// marked roadside parking: a row of cars along the long side of the bay, about every second space taken
+	// how far ( x, z ) must move to stand clear of the lanes of a street: 0 = clear, [ dx, dz ] = the way out, null = no room
+	// (Martin, 13 Dec 2026: "cars park in the middle of the road": OSM's street-side parking strips lie on the carriageway the game
+	// draws, so a parked car took a whole lane of a 7 m street. Nothing stands in a lane: kind 1 / 2 streets with 0.75 m to spare,
+	// service ways only when the car's middle is on them.)
+	offLane( c, x, z ) {
+
+		let worst = 0, ox = 0, oz = 0;
+		for ( let j = - 1; j <= 1; j ++ ) for ( let i = - 1; i <= 1; i ++ ) {
+
+			const n = i || j ? this.roads.chunks.get( ( c.kx + i ) + '_' + ( c.ky + j ) ) : c;
+			if ( ! n || ! n.data ) continue;
+			if ( ( i || j ) && ( Math.abs( x + ORIGIN_E - n.e0 - 125 ) > 137 || Math.abs( ORIGIN_N - z - n.n0 - 125 ) > 137 ) ) continue; // (neighbours only near their edge)
+			let L = n.laneSegs;
+			if ( ! L ) {
+
+				L = n.laneSegs = [];
+				for ( const w of n.data.w || [] ) {
+
+					if ( w[ 0 ] > 3 || w[ 4 ] || w[ 6 ] || ! w[ 7 ] ) continue;
+					const f = w[ 7 ], need = w[ 0 ] === 3 ? w[ 1 ] / 2 - 0.4 : w[ 1 ] / 2 + 0.75;
+					for ( let k = 0; k + 3 < f.length; k += 2 ) L.push( f[ k ], f[ k + 1 ], f[ k + 2 ] - f[ k ], f[ k + 3 ] - f[ k + 1 ], need );
+
+				}
+
+			}
+
+			for ( let k = 0; k < L.length; k += 5 ) {
+
+				const ax = L[ k ], az = L[ k + 1 ], dx = L[ k + 2 ], dz = L[ k + 3 ], l2 = dx * dx + dz * dz;
+				const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
+				const ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.hypot( ex, ez );
+				if ( L[ k + 4 ] - d > worst ) { worst = L[ k + 4 ] - d; ox = d > 0.05 ? ex / d : 0; oz = d > 0.05 ? ez / d : 0; }
+
+			}
+
+		}
+
+		if ( worst <= 0 ) return 0;
+		if ( worst > 1.2 || ( ! ox && ! oz ) ) return null;
+		const nx = x + ox * ( worst + 0.05 ), nz = z + oz * ( worst + 0.05 );
+		if ( this.roads.raised( nx, nz ) || ! this.roads.surface( nx, nz ) ) return null; // not up onto a pavement or a lawn
+		return [ ox * ( worst + 0.05 ), oz * ( worst + 0.05 ) ];
+
+	}
+
 	kerbside( c, P ) {
 
 		const W = this.world, mesh = this.mesh;
@@ -356,8 +403,9 @@ export class ParkedCars {
 		for ( let u = u0 + step / 2 + 0.3; u < u1 - step / 2; u += step ) {
 
 			if ( c.cars.length >= ( this.phone ? 25 : 60 ) || mesh.instanceCount >= mesh.maxInstanceCount ) break;
-			const x = cx + u * ux + vc * vx, z = cz + u * uz + vc * vz;
+			let x = cx + u * ux + vc * vx, z = cz + u * uz + vc * vz;
 			if ( hash( x, z, 2 ) > 0.55 || ! inPoly( P, x, z ) ) continue;
+			{ const o = this.offLane( c, x, z ); if ( o === null ) continue; if ( o ) { x += o[ 0 ]; z += o[ 1 ]; } }
 			if ( this.clear && Math.hypot( x - this.clear.x, z - this.clear.z ) < 10 ) continue;
 			if ( W.treesNear( x, z, 2.2 ).length ) continue;
 			const y = W.height( x, z );
