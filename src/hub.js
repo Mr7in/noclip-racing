@@ -8,6 +8,7 @@ import { t } from './i18n.js';
 import { XP, xpFor, levelOf, levelFrac, titleOf, TITLES, MAX_LEVEL } from './xp.js';
 import { UNLOCKS, XP_UNLOCKS, needFor } from './badges.js';
 import { avatarSVG, avatarOf } from './avatar.js';
+import { poltLogo } from './courier.js';
 
 const el = ( tag, cls, text ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( text !== undefined && text !== null ) e.textContent = text; return e; };
 const num = n => Math.round( n ).toLocaleString( 'et-EE' );
@@ -242,9 +243,33 @@ export function initHub( c ) {
 			if ( cr ) { const mine = cr.streets.filter( q => game.best( q.id + '.a' ) || game.best( q.id + '.b' ) ).length; pillar( 'sprint', t( 'Tänavarekordid' ), `${mine} / ${cr.streets.length}`, cr.streets.length ? mine / cr.streets.length : 0, () => c.showView( 'boards' ) ); }
 			if ( cr ) { const nv = ( d.views && d.views.length ) || 0; pillar( 'view', t( 'Fotod' ), `${cr.found.photo.size} / ${nv}`, nv ? cr.found.photo.size / nv : 0, () => c.openEvent( 'find', 1 ) ); }
 			if ( cr ) pillar( 'food', t( 'Söögikohad' ), `${cr.found.food.size} / ${cr.food.length}`, cr.food.length ? cr.found.food.size / cr.food.length : 0, () => c.showView( 'modes' ) );
-			pillar( 'courier', t( 'Kuller' ), R.length ? `${rate.toFixed( 1 ).replace( '.', ',' )} ★ · ${cour.n || 0}` : `${cour.n || 0}`, rate / 5, () => c.showView( 'boards' ) );
+			pillar( 'courier', 'Polt', R.length ? `${rate.toFixed( 1 ).replace( '.', ',' )} ★ · ${cour.n || 0}` : `${cour.n || 0}`, rate / 5, () => c.showView( 'boards' ) );
 			pil.append( ptop, grid );
 			box.append( pil );
+			// Polt, the courier firm (career.js poltInfo): the courier's level, rating, pay and the day's challenge, in the firm's own look
+			if ( cr && cr.poltInfo ) {
+
+				const I = cr.poltInfo(), eur = v => v.toFixed( 2 ).replace( '.', ',' ) + ' €', pc = el( 'div', 'ui-tile cr-box polt-card' );
+				const hd = el( 'div', 'pc-head' ), lg = el( 'div', 'pc-logo' ); lg.innerHTML = poltLogo( 'lg' ); lg.append( el( 'small', '', I.slogan ) );
+				const lv = el( 'div', 'pc-lvl' );
+				lv.append( el( 'span', 'ui-label', t( 'Kulleri tase' ) ), el( 'b', '', I.level ), bar( I.next ? I.next.frac : 1 ),
+					el( 'small', '', I.next ? `${t( 'Järgmine' )}: ${I.next.name} · ${I.n} / ${I.next.n} ${t( 'tellimust' )}${I.next.rate ? ` · ${t( 'reiting vähemalt' )} ${I.next.rate.toFixed( 1 ).replace( '.', ',' )} ★` : ''}` : t( 'Kõrgeim tase' ) ) );
+				hd.append( lg, lv );
+				const stats = el( 'div', 'pc-stats' ), cell = ( k, v ) => { const d = el( 'div' ); d.append( el( 'span', 'ui-label', k ), el( 'b', '', v ) ); stats.append( d ); };
+				cell( t( 'Reiting' ), I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–' );
+				cell( t( 'Tellimusi' ), String( I.n ) );
+				cell( t( 'Teenitud' ), eur( I.eur ) );
+				cell( t( 'Parim vahetus' ), I.best ? eur( I.best ) : '–' );
+				const day = el( 'div', 'pc-day' + ( I.day.done ? ' done' : '' ) );
+				day.append( el( 'span', 'ui-label', `${t( 'Päeva väljakutse' )} · +${I.day.xp} XP` ), el( 'b', '', I.day.text ), bar( I.day.p / I.day.goal ),
+					el( 'small', '', I.day.done ? t( 'Tehtud' ) : I.day.eur ? `${eur( I.day.p )} / ${eur( I.day.goal )}` : `${I.day.p} / ${I.day.goal}` ) );
+				const how = el( 'p', 'pc-how', t( 'Peatu söögikoha ees, võta tellimus ja vii see kliendile. Pärast igat tellimust pakub Polt järgmise: mida pikem vahetus ja parem hinne, seda suurem tasu.' ) );
+				const go = el( 'button', 'ui-btn nav', t( 'Polti edetabelid' ) ); go.onclick = () => c.showView( 'boards' );
+				pc.dataset.k = 'courier';
+				pc.append( hd, stats, day, how, go );
+				box.append( pc );
+
+			}
 
 		}
 

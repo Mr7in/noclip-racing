@@ -238,8 +238,18 @@
   #cprompt kbd:empty { display:none; }
   #ctask { position:absolute; left:50%; bottom:118px; transform:translateX(-50%); width:320px; display:none; padding:8px 12px 9px; background:rgba(13,16,22,.84); border:1px solid rgba(255,255,255,.18); border-radius:6px; pointer-events:none; text-align:center; box-sizing:border-box; }
   #ctask.on { display:block; }
+  /* Polt, the courier firm (src/courier.js): the wordmark is lower case with a hex bolt head for the o */
+  .polt { display:inline-flex; align-items:center; font:800 italic 1.25em/1 'Barlow Condensed',sans-serif; letter-spacing:.01em; text-transform:lowercase; color:#fff; }
+  .polt i { display:inline-block; width:.62em; height:.62em; margin:.1em .04em 0; background:#ff7a1a; clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%); position:relative; }
+  .polt i::after { content:''; position:absolute; left:22%; right:22%; top:42%; height:16%; background:#12151b; transform:rotate(-22deg); border-radius:1px; }
+  .polt.lg { font-size:2.6rem; }
+  #ctask { border-color:rgba(255,122,26,.55); border-top:3px solid #ff7a1a; }
+  #ctask small { display:flex; align-items:center; justify-content:center; gap:7px; }
+  #ctask small .polt { flex:none; font-size:17px; letter-spacing:0; }
+  #ctask small span { overflow:hidden; text-overflow:ellipsis; }
+  #ctask.on .bars i { background:#ff7a1a; }
   #ctask small, #ctask em { display:block; font:600 12px 'Barlow Condensed',sans-serif; letter-spacing:.1em; color:#c9cdd3; font-style:normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #ctask small { text-transform:uppercase; color:#ffd400; }
+  #ctask small { text-transform:uppercase; color:#ffb26b; }
   #ctask b { display:block; font:700 26px/1.1 'Barlow Condensed',sans-serif; color:#fff; font-variant-numeric:tabular-nums; }
   #ctask .bars { display:block; height:5px; margin:4px 0; background:rgba(255,255,255,.14); border-radius:3px; overflow:hidden; }
   #ctask .bars i { display:block; height:100%; background:#ffd400; transition:width .3s; }

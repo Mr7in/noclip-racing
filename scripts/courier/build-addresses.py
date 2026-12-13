@@ -26,23 +26,31 @@ FLATS = {'apartments', 'residential', 'dormitory'}
 BIZ = {'commercial', 'office', 'retail', 'industrial', 'warehouse', 'public', 'civic', 'university', 'college', 'school',
        'hospital', 'government', 'hotel', 'kindergarten'}
 FOOD = {'restaurant', 'fast_food', 'cafe', 'bar', 'pub', 'food_court'}
-ROADS = {'residential', 'living_street', 'service', 'unclassified', 'tertiary', 'secondary', 'primary', 'tertiary_link',
+ROADS = {'residential', 'living_street', 'unclassified', 'tertiary', 'secondary', 'primary', 'tertiary_link',
          'secondary_link'}
 
-# car roads, sampled every 3 m (no parking aisles, drive-throughs or private service roads behind gates)
-rp = []
+# Where the car stops (Martin, 13 Dec 2026: "the delivery addresses must not be in courtyards; a big road or a small road, but
+# a real place a courier would take the food to"): only named streets count, never a `service` way (yard roads, car park
+# aisles, drives behind blocks of flats), a tunnel, a bridge or a road on another level. The point is the nearest one on the
+# street of the address itself (addr:street = the way's name) within SAME m of the building's edge; a building whose own street
+# is further away (a block of flats deep in its yard) takes any named street within OTHER m, or is left out.
+SAME, OTHER = 70, 28
+rp, rn = [], []
 for wid, nd, t in ways:
-    if t.get('highway') not in ROADS: continue
-    if t.get('service') in ('parking_aisle', 'drive-through') or t.get('access') in ('private', 'no') or t.get('area') == 'yes': continue
+    if t.get('highway') not in ROADS or not t.get('name'): continue
+    if t.get('access') in ('private', 'no') or t.get('area') == 'yes' or t.get('motor_vehicle') in ('no', 'private'): continue
     if t.get('tunnel') or t.get('bridge') or t.get('layer', '0') not in ('0', ''): continue
     pts = [xy[n] for n in nd if n in xy]
     for (ax, az), (bx, bz) in zip(pts, pts[1:]):
         L = math.hypot(bx - ax, bz - az); k = max(1, int(L / 3))
-        for i in range(k): rp.append((ax + (bx - ax) * i / k, az + (bz - az) * i / k))
+        for i in range(k): rp.append((ax + (bx - ax) * i / k, az + (bz - az) * i / k)); rn.append(t['name'])
 tree = cKDTree(np.array(rp))
+byname = {}
+for i, nm in enumerate(rn): byname.setdefault(nm, []).append(i)
+trees = {nm: (cKDTree(np.array([rp[i] for i in ix])), ix) for nm, ix in byname.items()}
 
 streets, snames, names, nnames, out = {}, [], {}, [], []
-count = [0, 0, 0]
+count = [0, 0, 0]; skipped = 0
 for wid, nd, t in ways:
     b = t.get('building')
     if not b or 'addr:street' not in t or 'addr:housenumber' not in t: continue
@@ -64,10 +72,16 @@ for wid, nd, t in ways:
     if area < 40: continue
     cx, cz = P[:, 0].mean(), P[:, 1].mean()
     if not inside(cx, cz): continue
-    d, i = tree.query((cx, cz))
-    if d > 45 + math.sqrt(area) / 2: continue
+    rad = math.sqrt(area) / 2
+    s = t['addr:street']; i = -1
+    if s in trees:
+        d, j = trees[s][0].query((cx, cz))
+        if d <= SAME + rad: i = trees[s][1][j]
+    if i < 0:
+        d, j = tree.query((cx, cz))
+        if d <= OTHER + rad: i = j
+    if i < 0: skipped += 1; continue
     x, z = rp[i]
-    s = t['addr:street']
     if s not in streets: streets[s] = len(snames); snames.append(s)
     ni = -1
     nm = t.get('name')

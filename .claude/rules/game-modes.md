@@ -120,6 +120,33 @@ paths:
   1.1 m/s on the wheels, a slide over 0.38 rad held 0.7 s; each kind has its cool-down. Thresholds were set without playing.
 - Music: a drive no longer starts a new song (startGame); the menu's song plays on.
 
+## Polt: the courier firm, a game inside the game (13 Dec 2026)
+- Martin: he always got a very poor score, so the difficulty comes down a little; the courier gets a made-up brand in the manner of
+  the food apps, used all over the mode; the order has to match the place (no burger from a kebab place, no fries from a pizza
+  place); the delivery addresses must not be in courtyards (a big or a small street, a real place a courier would stop); its own
+  leaderboards, challenges and rewards. A car as the top reward is still to come (he picks the model).
+- Brand (courier.js `POLT`, `poltLogo()`): "Polt" (Estonian for a bolt), slogan "Keerame kohale.", the courier's orange (kinds.js).
+  The wordmark is HTML: `<span class="polt">p<i></i>lt</span>`, the `i` a hex bolt head (index.html `.polt`). It is in the offer, the
+  order ticket (#ctask), the pops, the goal card, the career pillar, the leaderboard group and the Polt card (hub.js, `.polt-card`).
+- Menus (courier.js `menuOf`): the four chains have their own; other places go by their name: kebab / döner / shaurma = kebab,
+  dürüm, cola, dip; pizza = pizza, cola, dip; burger = burger, fries, cola, dip; grill = shashlik, fries, cola, dip; a name with two
+  of these sends out either. Tags P (pizza) and G (shashlik) have their own lines; R is a dürüm now (it was a burrito).
+- Easier (courier.js `LOSS`, `TOL`, `LIMIT`, `HOT`, `COLD`): losses about two thirds, a knock has to be bigger to count (air 0.5 s,
+  impact 0.3, braking 11 m/s2, kick 1.7 m/s, slide 0.5 rad for 1 s), the time limit d x 1.45 / 16 + 22 s (was / 20 + 15), hot for
+  the first half. Still set without playing: ask Martin how the stars come out before touching them again.
+- Addresses (scripts/courier/build-addresses.py): the stop is on a named street only, never a `service` way; the street of the
+  address itself within 70 m of the building's edge, else any named street within 28 m, else the building is left out
+  (53 653 customers, 58 092 before).
+- The shift (career.js `delivered`, `nextOrder`, `endShift`): 3.5 s after a delivery Polt offers the next order from one of the
+  three nearest food places 150 m .. 2.5 km away (offer kind 'pickup'); taken, `this.pickup` is the goal (pillar, minimap arrow)
+  and stopping there starts the delivery without a second prompt. The shift ends 240 s after a delivery with no order on board,
+  or with a cancelled order. Pay (`pay`): 2.50 EUR + 0.90 EUR / km + a tip by the stars (3 / 1.50 / 0.50), times 1 + 10 % for
+  every delivery in a row at 4.5 stars or more (up to +50 %).
+- Levels (`LEVELS`, by deliveries; the top two also need the rating): Proovipäev, Kuller 3, Kiirkuller 10, Polt Pro 25 (4.0),
+  Polt Legend 50 (4.5); each pays XP once (store `polt.lvl`). The day's challenge (`DAYS`, one a day by the date, +200 XP).
+- Store `polt`: { eur, best, lvl, d: { day, p, done } } (in PROGRESS). Boards: `courier` (the rating, as before), `polt.shift` (the
+  best shift's pay) and `polt.eur` (earned in all); worker SCORE_BOARDS and isScoreBoard know `polt.`.
+
 ## Ghosts: race other players (multiplayer stage 1, 10 Dec 2026)
 - Plan and Martin's decisions: project doc `claude/multiplayer-skoop.md` (stage 2 is the live city on a Durable Object).
 - One ghost at a time (Martin). modes.js `rivalMode`: 'rival' (default since `rivalv` 1: the player just above you), 'top', 'own',

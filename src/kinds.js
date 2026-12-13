@@ -13,7 +13,7 @@ export const KINDS = {
 	jump: { col: '#f4f7fb', name: 'Hüpe', act: 'Peatu ringis: auto viiakse torni tippu' }, // white: the ski jump (src/skijump.js)
 	fuel: { col: '#ffc400', name: 'Tankla', act: 'Peatu katuse all' },
 	food: { col: '#ff7a1a', name: 'Söögikoht', act: 'Peatu söögikoha ees' },
-	courier: { col: '#ff7a1a', name: 'Kuller', act: 'Vii toit kliendile' },
+	courier: { col: '#ff7a1a', name: 'Polt', act: 'Vii toit kliendile' }, // the courier firm (courier.js POLT)
 	token: { col: '#3b9dff', name: 'Tallinna märk', act: 'Sõida märgist läbi' },
 };
 

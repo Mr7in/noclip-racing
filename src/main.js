@@ -1587,7 +1587,7 @@ function boardKind( id ) {
 	if ( ! id || ! game.data ) return null;
 	if ( id.startsWith( 'sprint.' ) || id.startsWith( 'daily.' ) ) return 'sprint';
 	if ( id === 'drift' || id.startsWith( 'zone.' ) ) return 'drift';
-	if ( id === 'courier' ) return 'courier';
+	if ( id === 'courier' || id.startsWith( 'polt.' ) ) return 'courier';
 	if ( /^(jump|st)\.|^speed$/.test( id ) ) return null;
 	const T = game.data.tracks.find( x => x.id === id.replace( /\.r$/, '' ) );
 	return T ? ( T.gym ? 'gym' : 'circuit' ) : null;
@@ -2047,7 +2047,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
+const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -2089,6 +2089,7 @@ async function syncRecords() {
 	const top = Math.max( 0, ...Object.values( game.camBest ) );
 	if ( top ) scores.push( { board: 'speed', v: top, car: S.car } );
 	{ const cb = store.get( 'courBest', 0 ); if ( cb >= 1 ) scores.push( { board: 'courier', v: cb, car: S.car } ); }
+	{ const P = store.get( 'polt', null ); if ( P && P.eur >= 1 ) scores.push( { board: 'polt.eur', v: P.eur, car: S.car } ); if ( P && P.best >= 1 ) scores.push( { board: 'polt.shift', v: P.best, car: S.car } ); }
 	account.sync( { times, scores } ).then( r => {
 
 		// new bests the server has not seen need their recording (the ghost kept on this device with the best)
@@ -2132,7 +2133,9 @@ function boardInfo( id ) {
 	if ( id.startsWith( 'zone.dz.' ) ) { const z = ( d.zones || [] ).find( q => 'zone.dz.' + q.id === id ); return { group: 'drift', name: z ? z.name : id.slice( 8 ), fmt: fmtN }; }
 	if ( id.startsWith( 'zone.' ) ) return { group: 'drift', name: id.slice( 5 ), fmt: fmtN };
 	if ( id === 'speed' ) return { group: 'speed', name: t( 'Suurim kiirus kaamera all' ), fmt: v => Math.round( v ) + ' km/h' };
-	if ( id === 'courier' ) return { group: 'courier', name: t( 'Kulleri reiting' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' ★' };
+	if ( id === 'courier' ) return { group: 'courier', name: 'Polt · ' + t( 'Kulleri reiting' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' ★' };
+	// Polt's pay (career.js delivered): the best shift and everything earned
+	if ( id === 'polt.shift' || id === 'polt.eur' ) return { group: 'courier', name: 'Polt · ' + t( id === 'polt.shift' ? 'Parim vahetus' : 'Teenitud kokku' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €' };
 	const ms = v => fmtTime( v / 1000 );
 	// career.js: street records ('st.<street>.a|b') and the daily drive ('daily.<yyyymmdd>')
 	if ( id.startsWith( 'st.' ) ) return { group: 'street', name: career.streetName( id ), fmt: ms };
@@ -2155,7 +2158,7 @@ function allBoards() {
 		[ t( 'Hüpped' ), [ 'jump.nomme', ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ] ],
 		[ t( 'Drift' ), [ 'drift', ...d.zones.map( z => 'zone.dz.' + z.id ) ] ],
 		[ t( 'Kiirus' ), [ 'speed' ] ],
-		[ t( 'Kuller' ), [ 'courier' ] ],
+		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],
 	];
 
 }
