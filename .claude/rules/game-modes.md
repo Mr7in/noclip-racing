@@ -31,6 +31,10 @@ paths:
 - Scoring: the normal combo (src/driftscore.js). Only combos banked inside the area add to the session; leaving the area kills the
   running combo; more than 20 s outside ends the session (`DRIFT_AWAY`). Ending from the pause menu banks and shows results.
   Results screen (hub.js `show`, kind 'drift'): points, combos, biggest combo, delta to the personal best.
+- **Start only at the pillar or from the menu (Martin, 13 Dec 2026; replaces "stop anywhere in the area" above).** Spawning from the
+  map into an area started a session at once, which he found disturbing. Now the car must stop within `DRIFT_PAD` (7 m; the stunt
+  park's own `pad` 14 m) of the area's pink pillar (`Z.start`). main.js `teleport()` sets `dzArmed` and `sjArmed` false, so landing
+  on a drift or ski jump pillar starts nothing until the car has driven off it. Rule for every mode: menu or pillar, never a spawn.
 - poi.js `driftZones()` / `inZone( Z, x, z )`; the maps draw the outlines (map.js, `{ rings, name, E, N, r }`).
 
 ## The career: districts, next goal, onboarding and the new modes (7 Dec 2026)

@@ -4892,6 +4892,8 @@ function teleport( E, N ) {
 	// a drift session does not travel: it used to run on at the new place, count 20 s "out of the area" and then stop the
 	// game there with its results screen, in the middle of whatever the player was doing by then
 	if ( game.run && game.run.type === 'drift' ) game.stop();
+	// a teleport never starts a mode: landing on a drift pillar or the ski jump's pillar leaves it unarmed until the car drives off
+	game.dzArmed = false; game.sjArmed = false;
 	spawnAt( new THREE.Vector3( x, 0, z ) );
 	toast( t( 'Teleport' ) );
 

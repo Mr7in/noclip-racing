@@ -11,7 +11,7 @@ import { Beacons } from './beacons.js';
 // score as much as you can inside the area. Only combos banked inside count; leaving the area loses the running combo and
 // after DRIFT_AWAY seconds outside the session ends with what it has.
 export const DRIFT_SECS = 240;
-const DRIFT_AWAY = 20, DRIFT_STILL = 1;
+const DRIFT_AWAY = 20, DRIFT_STILL = 1, DRIFT_PAD = 7; // DRIFT_PAD: metres round an area's pink pillar where stopping starts the session
 
 // The tank: a full one lasts about 35 km of free roam (more when you lift, less flat out). Races never burn fuel.
 // Low at 15 %: a hint to the nearest station. Empty: the car creeps on its reserve at 30 km/h (main.js readInput), it never stops dead.
@@ -869,11 +869,13 @@ export class Game {
 
 		} else { this.fuelT = 0; if ( ! st ) this.fuelDone = null; }
 
-		// ---- drift areas: stop in one for a moment and the four-minute drift session starts (3-2-1 first) ----
-		// Not under a fuel station's roof (that is a fill) or at a viewpoint. After a session the area is armed again once the car
-		// has left it or driven off at speed, so standing still after the results does not start the next one.
-		if ( ! this.dzArmed && ( ! this.zone || kmh > 25 ) ) this.dzArmed = true;
-		const atPad = this.zone && ( ! this.zone.pad || Math.hypot( p.x - this.zone.start[ 0 ], p.z - this.zone.start[ 1 ] ) < this.zone.pad ); // the stunt park: only at its pillar
+		// ---- drift areas: stop at an area's pink pillar for a moment and the four-minute drift session starts (3-2-1 first) ----
+		// Martin, 13 Dec 2026: a mode starts only from the menu or by driving into its pillar, never by stopping somewhere in the
+		// area and never by a map teleport that lands there (main.js teleport() disarms). Not under a fuel station's roof (that
+		// is a fill) or at a viewpoint. After a session or a teleport the pillar is armed again once the car has left it or
+		// driven off at speed, so standing still after the results does not start the next one.
+		const atPad = this.zone && Math.hypot( p.x - this.zone.start[ 0 ], p.z - this.zone.start[ 1 ] ) < ( this.zone.pad || DRIFT_PAD );
+		if ( ! this.dzArmed && ( ! atPad || kmh > 25 ) ) this.dzArmed = true;
 		if ( ! this.run && ! this.cine && this.zone && atPad && this.dzArmed && kmh <= 3 && ! st ) {
 
 			this.dzStill += dt;
@@ -1099,7 +1101,7 @@ export class Game {
 
 			}
 			else if ( this.zone && this.zone.stunt ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'STUNTPARK' )} · ${this.zone.name}</small><i>${t( 'Hüpped ja drift annavad punkte koos' )} · ${t( 'Freestyle: peatu roosas ringis paddocki ees' )}${b ? ' · ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
-			else if ( this.zone ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'DRIFTIVÄLJAK' )} · ${this.zone.name}</small><i>${t( this.dzArmed ? 'Peata auto, et alustada' : 'Sõida välja ja tagasi, et uuesti alustada' )} · ${Math.round( DRIFT_SECS / 60 )} min${b ? ' · ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
+			else if ( this.zone ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'DRIFTIVÄLJAK' )} · ${this.zone.name}</small><i>${t( 'Alusta: peatu roosas valgussambas' )} · ${Math.round( DRIFT_SECS / 60 )} min${b ? ' · ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
 			else e.style.display = 'none';
 			return;
 
