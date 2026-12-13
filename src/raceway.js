@@ -22,7 +22,7 @@ import DATA from './raceway-data.json';
 const CELL = 220, BUILD_R = 430, SHOW_R = 760;
 // a tyre wall is 0.6 m high, but the car's body spheres sit 0.62 m over the ground (vehicle.js), and collide() skips a post whose
 // top is under a sphere's centre: at 0.6 the car passed through the stacks as if they were not there. With a car's height the
-// car meets every stack: slowly it is a wall, faster than ~10 km/h the stack is knocked apart and its tyres fly (tyrescatter.js)
+// car meets every stack, and any stack a moving car touches is knocked apart and its tyres fly (tyrescatter.js, vehicle.collide)
 export const TYRE_H = 1.3;
 const hash = ( a, b ) => { const h = Math.sin( a * 12.9898 + b * 78.233 ) * 43758.5453; return h - Math.floor( h ); };
 const ONE = new THREE.Vector3( 1, 1, 1 ), UP = new THREE.Vector3( 0, 1, 0 );

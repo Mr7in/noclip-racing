@@ -197,4 +197,14 @@ paths:
   tyres, the oldest reused), fly, tumble, bounce on world.ground and settle lying flat for the session. Only moving tyres are
   stepped; nothing is uploaded on frames where none moves. The car loses 3.5 % of its speed per stack. world.fellTree passes
   the car's speed to `fell( dx, dz, speed )`. `node scripts/scatter-test.mjs` throws three stacks at 90 km/h on flat ground.
+- **13 Dec 2026 (Martin: "at Tabasalu the tyres were a stone wall; every tyre wall must be one you drive through"):** a stack is
+  never a wall any more. The knock rule above asked each body sphere for ~10 km/h straight at the stack. Stacks stand 0.7 m
+  apart, so a car going in knocked the one ahead and met its neighbours from the side; those stayed up and wedged it, and a car
+  that had stopped beside a wall could not push through at all (measured at Tabasalu in the real game: standing start 0 of 6
+  through, 6 km/h 4 of 6, 20 km/h 5 of 6). vehicle.collide now has its own branch for `tr.tyres`: any stack a car moving faster
+  than 0.3 m/s touches flies, whatever the angle, and a stack is never resolved as a post. Speed taken per stack: `loss` (3.5 %)
+  head on, a quarter of it when brushing along the wall. This is one rule for every stack in the game (raceway sites: both
+  Linnaringid, Tondiringid, the stunt park's site; Tabasalu), so a new tyre wall only has to be a `stackPost`. Never give tyres
+  a solid post. `node scripts/tyrewall-test.mjs` (part of `npm test`) drives a wall at six speeds and angles.
+  Not tyres: the dark collar round the stunt park's concrete drift pillars is part of the pillar and stays solid.
 - tabasalu.js `buildTyres` leaves a gap where the two paddock aprons (PAVED[ 1 ], PAVED[ 2 ]) meet the track.

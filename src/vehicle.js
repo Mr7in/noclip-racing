@@ -291,6 +291,27 @@ export class Vehicle {
 				const vn = this.vel.dot( n );
 				// what was hit, for the sound: a tree, a parked car, a bus shelter (glass), a bench or fence (wood), a trackside board (plastic), else a metal pole
 				this._kind = tr.kind ? tr.kind : tr.c !== undefined ? 'tree' : tr.solid ? 'car' : tr.type === 3 ? 'glass' : tr.type === 5 || ( tr.type >= 7 && tr.type <= 11 ) ? 'wood' : tr.type === - 1 || tr.type === 6 ? 'plastic' : 'metal';
+				// A tyre stack (tyrescatter.js) is never a wall (Martin, 13 Dec 2026: "the tyres were a stone wall, every tyre wall must
+				// be one you drive through"). The old rule asked each sphere for 10 km/h straight at the stack: in a wall the stacks
+				// stand 0.7 m apart, so a car going in knocked the one ahead and met its neighbours from the side; those stayed up and
+				// wedged it, and a car that had spun to a stop beside a wall could not push through at all. Now every stack a moving
+				// car touches flies, whatever the speed or angle; one already knocked this step is skipped.
+				if ( tr.tyres ) {
+
+					const sp = Math.hypot( this.vel.x, this.vel.z );
+					if ( ! tr.fallen && sp > 0.3 ) {
+
+						world.fellTree( tr, this.vel.x / sp, this.vel.z / sp, sp );
+						// the speed a stack takes: all of `loss` met head on, a quarter of it when the car only brushes along the wall
+						this.vel.multiplyScalar( 1 - tr.loss * Math.min( 1, Math.max( 0.25, - vn / sp ) ) );
+						if ( sp > 2 ) { this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind; }
+
+					}
+
+					continue;
+
+				}
+
 				if ( ! tr.solid && ( - vn > 2.5 + tr.h * 0.25 || tr.r < 0.27 && - vn > 1.5 ) ) { // parked cars are solid: they never fall over
 
 					const sp = Math.hypot( this.vel.x, this.vel.z ) || 1;

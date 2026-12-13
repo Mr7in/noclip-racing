@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 // Tyre walls a car drives through (Martin, 9 Dec 2026: "the whole point of a tyre wall is that you drive through it and the
-// tyres fly apart"). A stack is an instance of its wall's InstancedMesh and a soft post in treesNear: a hit faster than about
-// 10 km/h (vehicle.collide's knock rule) hides that one instance and throws its tyres, one by one, into a single shared
+// tyres fly apart"). A stack is an instance of its wall's InstancedMesh and a soft post in treesNear: any touch by a moving car
+// (vehicle.collide, the `tyres` branch: never a wall) hides that one instance and throws its tyres, one by one, into a single shared
 // InstancedMesh (one draw call for every loose tyre in the game). A loose tyre flies, tumbles, bounces on world.ground and
 // settles lying flat; it stays there for the session. Only tyres still moving are stepped, and the instance buffer is sent
 // to the card only on frames where one moved, so a wall nobody touches costs nothing.
