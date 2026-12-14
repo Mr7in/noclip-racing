@@ -4830,7 +4830,7 @@ async function liveCount() {
 	} catch { el.hidden = true; }
 
 }
-setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && performance.now() - liveCountT > 29000 ) { liveCountT = performance.now(); liveCount(); } }, 5000 );
+setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( ! liveCountT || performance.now() - liveCountT > 29000 ) ) { liveCountT = performance.now(); liveCount(); } }, 5000 );
 const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.stunt = stuntpark;
