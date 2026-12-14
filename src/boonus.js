@@ -1,4 +1,5 @@
-// Boonusklass (Martin, 14 Dec 2026): how cleanly the player drives, in every mode. Named after the bonus-malus class of
+// Boonusklass (Martin, 14 Dec 2026): how cleanly the player drives, in free roam and on Polt courier jobs (every timed run is
+// neutral, main.js bkNeutral). Named after the bonus-malus class of
 // Estonian car insurance: M3 (worst) .. B0 (start) .. B10 (best), and every class has a monthly insurance premium, so the
 // number means something to a player who does not know the term. Doc: claude/boonusklass-skoop.md in the Project.
 //

@@ -53,7 +53,7 @@
   body.touch #street { left:68px; top:19px; font-size:15px; padding:4px 10px; max-width:34vw; }
   #status { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); background:var(--bg); border:1px solid var(--line); border-left:3px solid var(--acc); padding:14px 24px; font:600 24px 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; text-align:left; max-width:90vw; }
   #status small { display:block; font:500 13px 'Barlow',sans-serif; letter-spacing:.02em; text-transform:none; color:var(--dim); margin-top:2px; }
-  #toast { position:absolute; left:50%; top:76px; transform:translateX(-50%); background:var(--bg); border:1px solid var(--line); padding:8px 18px; font:600 16px 'Barlow Condensed',sans-serif; letter-spacing:.16em; text-transform:uppercase; opacity:0; transition:opacity .25s; }
+  #toast { position:absolute; left:50%; top:76px; transform:translateX(-50%); background:var(--bg); border:1px solid var(--line); padding:8px 18px; font:600 16px 'Barlow Condensed',sans-serif; letter-spacing:.16em; text-transform:uppercase; opacity:0; transition:opacity .25s, top .25s; z-index:1; }
   #np { position:absolute; left:50%; top:76px; transform:translate(-50%,-10px); display:flex; align-items:center; gap:14px; padding:8px 22px 8px 8px; background:var(--bg); border:1px solid var(--line); border-left:3px solid var(--acc); opacity:0; pointer-events:none; transition:opacity 1.6s ease, transform 1.6s ease; }
   #np.on { opacity:1; transform:translate(-50%,0); transition:opacity .7s ease, transform .7s ease; }
   #np img { display:block; object-fit:cover; background:#222; border:1px solid var(--line); }
@@ -275,12 +275,13 @@
   body.touch #acprompt { top:70px; width:300px; }
   body.cine #acprompt { display:none !important; }
   body.touch #fuelchip.low span { display:none; }
-  #xpfeed { position:absolute; left:14px; top:134px; width:280px; display:flex; flex-direction:column; gap:3px; pointer-events:none; }
-  #xpfeed div { display:flex; align-items:baseline; gap:8px; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.06em; text-shadow:0 1px 3px rgba(0,0,0,.8); animation:xpin .35s ease-out; transition:opacity .5s, transform .5s; }
+  /* XP lines and Boonusklass penalties: top centre, under whatever already sits there (timer, prompt, toast); main.js feedTop() */
+  #xpfeed { position:absolute; left:50%; top:12px; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none; transition:top .25s; }
+  #xpfeed div { display:flex; align-items:baseline; gap:8px; padding:3px 12px 4px; background:rgba(13,16,22,.72); border:1px solid rgba(255,255,255,.14); border-radius:4px; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.06em; white-space:nowrap; animation:xpin .3s ease-out; transition:opacity .5s, transform .5s; }
   #xpfeed div.out { opacity:0; transform:translateY(-8px); }
   #xpfeed b { color:#ffb400; font-size:18px; } #xpfeed span { color:#fff; text-transform:uppercase; }
-  #xpfeed b.neg { color:#ff5a4a; }
-  @keyframes xpin { from { opacity:0; transform:translateX(-14px); } }
+  #xpfeed b.neg { color:#ff5a4a; } #xpfeed div.neg { border-color:rgba(255,90,74,.55); }
+  @keyframes xpin { from { opacity:0; transform:translateY(-8px); } }
   #lvlup { position:absolute; left:50%; top:30%; transform:translate(-50%,-10px) scale(.95); opacity:0; pointer-events:none; transition:opacity .4s, transform .4s; text-align:center; padding:12px 34px 14px; background:radial-gradient(120% 100% at 50% 0%,rgba(255,180,0,.35),rgba(13,16,22,.9) 65%); border:1px solid rgba(255,180,0,.75); border-radius:10px; box-shadow:0 10px 40px rgba(0,0,0,.55); }
   #lvlup.on { opacity:1; transform:translate(-50%,0) scale(1); }
   #lvlup small { display:block; font:600 14px 'Barlow Condensed',sans-serif; letter-spacing:.3em; color:#ffd47a; text-transform:uppercase; }
@@ -298,8 +299,7 @@
   #in-lb .lbline.ghost.picked { outline:2px solid #9fd0ff; outline-offset:-2px; }
   body.touch #xpchip { top:66px; width:150px; }
   body.touch #xpchip small { display:none; }
-  body.touch #xpfeed { top:136px; width:220px; }
-  body.touch #xpfeed div { font-size:13px; } body.touch #xpfeed b { font-size:15px; }
+  body.touch #xpfeed div { font-size:13px; padding:2px 9px 3px; } body.touch #xpfeed b { font-size:15px; }
   body.cine #xpchip, body.cine #xpfeed { opacity:0 !important; }
   body.touch #mapframe { width:124px; height:124px; left:auto; right:14px; bottom:auto; top:30px; }
   body.touch #mapframe .key { display:none; }

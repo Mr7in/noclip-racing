@@ -194,3 +194,11 @@ paths:
   (POST /api/emblem, debounced); the player's car and the garage's cars get the new sticker (`emblemOnCars`).
 - Checked: a static mock of the editor at 1440 x 810 and 390 x 844; the sticker on all 27 car models with
   `scripts/icons/emblem-check.py` (needs `npx vite --port 5199`). Not seen in the running game (no city data in the session).
+
+## Short messages at the top centre (14 Dec 2026)
+- Martin: the left edge was a mess (street name, XP chip, goal card and the XP feed on top of each other). The toast and the
+  XP / Boonusklass feed (#xpfeed) now sit at the top centre, stacked under whatever holds it: the race timer (#mode, via
+  `hudSlot()`), the courier prompt, a courier task card at the top on phones, the slim level-up row. `topSlot()` / `feedTop()`
+  in main.js; call `feedTop()` whenever something new shows there. At most three feed lines.
+- The Boonusklass counts only in free roam and on Polt courier jobs: any `game.run` (circuit, sprint, gymkhana, drift, ski
+  jump) and the Harku stunt park are neutral, so no penalty lines show in them.

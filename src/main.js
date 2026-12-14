@@ -4683,7 +4683,32 @@ function showStatus( a, b ) {
 function hideStatus() { $( 'status' ).style.display = 'none'; }
 
 let toastT = 0;
-function toast( t, ms = 1300 ) { const el = $( 'toast' ); el.textContent = t; el.style.opacity = 1; clearTimeout( toastT ); toastT = setTimeout( () => { el.style.opacity = 0; }, ms ); }
+function toast( t, ms = 1300 ) { const el = $( 'toast' ); el.textContent = t; el.style.opacity = 1; feedTop(); clearTimeout( toastT ); toastT = setTimeout( () => { el.style.opacity = 0; feedTop(); }, ms ); }
+// Top centre is the one place for short messages (Martin, 14 Dec 2026: the left edge had the street name, the XP chip, the
+// goal card and the XP feed on top of each other). The toast and the XP / Boonusklass feed stack under whatever already
+// holds the top centre: the race timer (#mode), the courier prompt, a courier task card that sits up top on phones, the slim
+// level-up row in a race.
+function topSlot() {
+
+	let y = hudSlot();
+	for ( const id of [ 'cprompt', 'ctask', 'lvlup' ] ) {
+
+		const el = $( id );
+		if ( ! el || ! el.classList.contains( 'on' ) || ( id === 'lvlup' && ! el.classList.contains( 'mini' ) ) ) continue;
+		const r = el.getBoundingClientRect();
+		if ( r.height && r.top < innerHeight * 0.4 && r.left < innerWidth / 2 && r.right > innerWidth / 2 ) y = Math.max( y, Math.round( r.bottom + 8 ) );
+
+	}
+	return y;
+
+}
+function feedTop() {
+
+	const y = topSlot(), ts = $( 'toast' ), on = ts.style.opacity === '1';
+	ts.style.top = y + 'px';
+	$( 'xpfeed' ).style.top = ( on ? y + ts.offsetHeight + 6 : y ) + 'px';
+
+}
 
 const tctx = $( 'tacho' ).getContext( '2d' );
 const FONT = '"Barlow Condensed", sans-serif';
@@ -4941,8 +4966,9 @@ const boonus = new Boonus( store, {
 	cls: ( i, b ) => game.pop( `${t( 'Boonusklass' )} ${CLASSES[ i ]}`, i > b ? 'good' : 'bad', 3, `${t( 'Kindlustuse kuumakse' )}: ${PREMIUM[ i ]} € (${i > b ? '−' : '+'}${Math.abs( PREMIUM[ i ] - PREMIUM[ b ] )} €)` ),
 } );
 xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
-// neutral ground for the Boonusklass: drift sessions, gymkhana, the ski jump, the Harku stunt park (no lanes there)
-const bkNeutral = () => { const r = game.run; return !! ( r && ( r.type === 'drift' || r.type === 'skijump' || ( r.type === 'circuit' && r.T && r.T.gym ) ) ) || !! ( game.zone && game.zone.stunt ); };
+// neutral ground for the Boonusklass: the Boonusklass counts only in free roam and on Polt courier jobs (Martin, 14 Dec 2026);
+// every timed run (circuits, sprints, gymkhana, drift, the ski jump) and the Harku stunt park are neutral: no points, no notes
+const bkNeutral = () => !! game.run || !! ( game.zone && game.zone.stunt );
 const bkDistrict = ( x, z ) => { const n = career.districtOf( x, z ); return DISTRICTS.findIndex( q => q.name === n ); };
 let bkLaneT = 0, bkLane = null, bkDist = - 1, bkSendT = 60;
 const bkSent = {};
@@ -5066,7 +5092,8 @@ function xpGain( n, label ) {
 	const box = $( 'xpfeed' ), e = document.createElement( 'div' );
 	e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = '+' + n + ' XP'; e.lastChild.textContent = t( label );
 	box.prepend( e ); xpFloats.push( e );
-	while ( box.children.length > 4 ) box.lastChild.remove();
+	while ( box.children.length > 3 ) box.lastChild.remove();
+	feedTop();
 	setTimeout( () => { e.classList.add( 'out' ); setTimeout( () => e.remove(), 600 ); }, 2600 );
 
 }
@@ -5075,9 +5102,10 @@ function xpGain( n, label ) {
 function xpPenalty( n, label ) {
 
 	const box = $( 'xpfeed' ), e = document.createElement( 'div' );
-	e.innerHTML = '<b class="neg"></b><span></span>'; e.firstChild.textContent = n ? '−' + n : '!'; e.lastChild.textContent = t( label );
+	e.className = 'neg'; e.innerHTML = '<b class="neg"></b><span></span>'; e.firstChild.textContent = n ? '−' + n : '!'; e.lastChild.textContent = t( label );
 	box.prepend( e ); xpFloats.push( e );
-	while ( box.children.length > 4 ) box.lastChild.remove();
+	while ( box.children.length > 3 ) box.lastChild.remove();
+	feedTop();
 	setTimeout( () => { e.classList.add( 'out' ); setTimeout( () => e.remove(), 600 ); }, 2200 );
 
 }
