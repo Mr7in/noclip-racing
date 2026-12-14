@@ -252,12 +252,13 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
   `#v-boards`). Seaded: vertical section list left. Paus: tall card, PAUS big, player right.
 
 ## Menu v4 media and the last screens (14 Dec 2026, evening)
-- Key art from Kling (Image 3.0, 1K, summer noon, no text or logos): `public/loading.webp` (first loading screen and the
-  trip screen when there is no event) and `public/menu/k/<mode>.webp` (circuit, sprint, drift, gym, jump, find, patrol,
-  free, live) for the home panels, the discipline panels and the mode bands (`DISC_IMG`, `RACE`, `HOME_PANELS`). The old
-  stylised frames stay in `public/menu`; the per-event frames in `public/menu/t` are still used for cards, event pages,
-  the trip screen and the results (`eventPic( id, kind )`).
-- Songs: two shared covers `public/music/art/cover-1.jpg`, `cover-2.jpg`, alternating in `MUSIC` order (`trackArt`); a new
+- Menu pictures are frames from the game itself, never AI art (Martin, 14 Dec 2026: the cars must be 100 % the game's
+  cars). `public/loading.webp` and `public/menu/k/<mode>.webp` (circuit, sprint, drift, gym, jump, find, patrol, free,
+  live) are shot with photo mode at the top tier (local proxy + Playwright, `window.__game.goPlace / photoMode / photo`,
+  light pillars hidden), then only graded (contrast, colour, vignette). They feed the home panels, the discipline panels
+  and the mode bands (`DISC_IMG`, `RACE`, `HOME_PANELS`); the per-event frames in `public/menu/t` stay for cards, event
+  pages, the trip screen and the results (`eventPic( id, kind )`).
+- Songs: two shared covers shot in the game (the Impreza's front, the M3 E30's rear) `public/music/art/cover-1.jpg`, `cover-2.jpg`, alternating in `MUSIC` order (`trackArt`); a new
   song needs no art. The old per-song crops are unused.
 - First loading screen: the art full bleed, logo and tagline top left, the bar along the foot (inline CSS in index.html,
   it shows before the bundle). Trip screen (`#travel`) = prototype "Laadimine": event picture, kind, name big, a tip.
