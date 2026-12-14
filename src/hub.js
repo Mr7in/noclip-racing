@@ -107,11 +107,25 @@ export function initHub( c ) {
 
 		} else { const b = tile( t( 'XP autod' ), () => c.showView( 'career' ) ); b.append( el( 'h4', 'lg', t( 'Kõik XP autod on avatud' ) ), el( 'div', 'sp' ), el( 'small', '', `${t( 'Tase' )} ${xp.level} · ${t( titleOf( xp.level ) )}` ) ); box.append( b ); }
 
+		// v4 (prototype "Avaleht", 14 Dec 2026): Polt's challenge of the day, one click to its page
+		if ( cr && cr.poltInfo ) {
+
+			try {
+
+				const I = cr.poltInfo(), b = tile( `${t( 'Polti väljakutse' )} · +${I.day.xp} XP`, () => c.showView( 'modes', { race: 'polt' } ) ), lg = el( 'span', 'h-polt' );
+				lg.innerHTML = poltLogo( 'lg' ); b.classList.add( 'h-poltt' );
+				b.append( lg, el( 'h4', '', I.day.text ), bar( I.day.goal ? I.day.p / I.day.goal : 0 ), el( 'small', '', I.day.done ? t( 'Tehtud' ) : `${I.day.p} / ${I.day.goal}` ) );
+				box.append( b );
+
+			} catch { /* no Polt data yet */ }
+
+		}
+
 		// 2. the next car that opens with TLN badges
 		const nF = c.tokensFound(), nAll = c.tokensAll(), nb = nextBadgeCar();
 		if ( nb ) {
 
-			const need = needFor( nb.id, nAll ), b = tile( `${t( 'Tallinna märgid' )} · ${nF} / ${nAll}`, () => c.peekCar( nb.id ) );
+			const need = needFor( nb.id, nAll ), b = tile( `${t( 'Tallinna märgid' )} · ${nF} / ${nAll}`, () => c.peekCar( nb.id ) ); b.classList.add( 'h-badge' );
 			const img = el( 'img' ); img.src = carImg( nb.id ); img.alt = '';
 			b.append( img, el( 'h4', '', `${c.specOf( nb.id ).name} · ${need} ${t( 'märki' )}` ), bar( nF / need, 'collect' ), el( 'small', '', t( 'Veel %n märki. Minikaart näitab neid 300 m pealt.' ).replace( '%n', need - nF ) ) );
 			box.append( b );
@@ -204,6 +218,16 @@ export function initHub( c ) {
 		sub.append( el( 'b', '', `${t( 'Tase' )} ${L}` ), el( 'span', '', t( titleOf( L ) ) ) );
 		ends.append( el( 'span', '', num( xp.total ) + ' XP' ), el( 'span', '', L < MAX_LEVEL ? t( '%n XP tasemeni %l' ).replace( '%n', num( xpFor( L + 1 ) - xp.total ) ).replace( '%l', L + 1 ) : t( 'Kõrgeim tase' ) ) );
 		col.append( el( 'h1', '', account.user || t( 'Külaline' ) ), sub, bar( levelFrac( xp.total ), 'lg' ), ends );
+		// v4 (prototype "Karjäär", 14 Dec 2026): the level big in the accent colour, the title beside it, one line of XP
+		{
+
+			const nt = TITLES.find( ( [ l ] ) => l > L ), v4 = el( 'div', 'cr4' ), big = el( 'div', 'cr4-lv' );
+			big.append( el( 'b', '', String( L ) ), el( 'span', '', t( titleOf( L ) ) ) );
+			v4.append( el( 'span', 'ui-label', `${account.user || t( 'Külaline' )} · ${t( 'tase' )}` ), big,
+				el( 'small', '', `${num( xp.total )} / ${num( xpFor( Math.min( MAX_LEVEL, L + 1 ) ) )} XP` + ( nt ? ` · ${t( 'järgmine tiitel' )} ${t( nt[ 1 ] )} (${t( 'tase' )} ${nt[ 0 ]})` : '' ) ) );
+			col.prepend( v4 );
+
+		}
 		// top three places on the leaderboards as badges under the name (main.js podiumBadges)
 		if ( account.user && c.badges ) c.badges( account.user ).then( b => { if ( b && col.isConnected ) col.append( b ); } ).catch( () => {} );
 		head.append( avb, col );
@@ -225,6 +249,33 @@ export function initHub( c ) {
 		}
 
 		box.append( head );
+		{
+
+			const Pn = game.progress(), xc = XP_UNLOCKS.filter( u => c.specOf( u.id ) ), st = el( 'div', 'cr4-nums' );
+			const n = ( v, k ) => { const d = el( 'div' ); d.append( el( 'b', '', v ), el( 'span', 'ui-label', k ) ); st.append( d ); };
+			n( num( xp.total ), 'XP' );
+			n( `${xc.filter( u => L >= u.lv ).length} / ${xc.length}`, t( 'XP autot' ) );
+			n( `${Pn.tokens} / ${Pn.tokensAll}`, t( 'Märki' ) );
+			head.append( st );
+			// the XP road: every car the levels open, on one line, alternately above and below; the dot marks where you are
+			const road = el( 'div', 'cr4-road' ), line = el( 'div', 'ln' ), fill = el( 'div', 'fl' ), me = el( 'div', 'me', String( L ) );
+			road.append( el( 'span', 'ui-label', t( 'XP rada · autod avanevad tasemetega' ) ), line, fill );
+			const x = lv => ( ( lv - 1 ) / ( MAX_LEVEL - 1 ) * 100 ).toFixed( 2 ) + '%';
+			fill.style.width = x( Math.min( MAX_LEVEL, L + levelFrac( xp.total ) ) ); me.style.left = x( L );
+			xc.forEach( ( u, k ) => {
+
+				const it = el( 'button', 'it nav ' + ( k % 2 ? 'dn' : 'up' ) + ( L >= u.lv ? ' open' : L + 1 >= u.lv ? ' next' : '' ) ), img = el( 'img' );
+				img.src = carImg( u.id ); img.alt = ''; img.loading = 'lazy';
+				const tx = el( 'span', 'tx' ); tx.append( el( 'b', '', c.specOf( u.id ).name ), el( 'small', '', `${t( 'Tase' )} ${u.lv}` ) );
+				it.append( img, tx, el( 'i', 'dot' ) ); it.style.left = x( u.lv );
+				it.onclick = () => c.peekCar( u.id );
+				road.append( it );
+
+			} );
+			road.append( me );
+			box.append( road );
+
+		}
 
 		// v3: the challenges, one counter a kind of place or race in its kind's colour, the same colours as on the map
 		{
@@ -251,7 +302,20 @@ export function initHub( c ) {
 			if ( cr ) pillar( 'food', t( 'Söögikohad' ), `${cr.found.food.size} / ${cr.food.length}`, cr.food.length ? cr.found.food.size / cr.food.length : 0, () => c.showView( 'modes' ) );
 			pillar( 'courier', 'Polt', R.length ? `${rate.toFixed( 1 ).replace( '.', ',' )} ★ · ${cour.n || 0}` : `${cour.n || 0}`, rate / 5, () => c.showView( 'boards' ) );
 			pil.append( ptop, grid );
-			box.append( pil );
+			const tri = el( 'div', 'cr4-tri' ), tt = el( 'div', 'ui-tile cr-box cr4-titles' );
+			tt.append( el( 'span', 'ui-label', t( 'Tiitlid' ) ) );
+			for ( const [ l, nm ] of TITLES ) { const r = el( 'div', 'tr' + ( L >= l ? ' got' : TITLES.find( ( [ q ] ) => q > L )?.[ 0 ] === l ? ' nx' : '' ) ); r.append( el( 'span', '', t( nm ) ), el( 'span', '', `${t( 'Tase' )} ${l}` ) ); tt.append( r ); }
+			const rec = el( 'div', 'ui-tile cr-box cr4-rec' );
+			rec.append( el( 'span', 'ui-label', t( 'Sinu rekordid' ) ) );
+			const rr = ( a, b, fn ) => { const r = el( 'button', 'tr nav' ); r.append( el( 'span', '', a ), el( 'b', '', b ), el( 'i', '', '›' ) ); r.onclick = fn; rec.append( r ); };
+			rr( t( 'Parim driftikombo' ), game.driftBest ? num( game.driftBest.v ) : '–', () => c.openEvent( 'drift', 0 ) );
+			rr( t( 'Pikim hüpe' ), J.dist ? J.dist.v.toFixed( 1 ).replace( '.', ',' ) + ' m' : '–', () => c.showView( 'modes' ) );
+			rr( t( 'Kauem õhus' ), J.air ? J.air.v.toFixed( 2 ).replace( '.', ',' ) + ' s' : '–', () => c.showView( 'modes' ) );
+			rr( t( 'Ringrajad sõidetud' ), `${drivenT} / ${tracks.length}`, () => c.openEvent( 'circuit', 0 ) );
+			rr( t( 'Sprindid sõidetud' ), `${sprints} / ${d.sprints.length}`, () => c.openEvent( 'sprint', 0 ) );
+			rr( t( 'Edetabelid' ), '', () => c.showView( 'boards' ) );
+			tri.append( rec, pil, tt );
+			box.append( tri );
 			// Boonusklass (src/boonus.js): the class, its title, the monthly insurance premium in plain words, the clean streak.
 			// Only here and in the leaderboards: nothing stays on screen while driving (Martin, 14 Dec 2026)
 			const B = c.boonus && c.boonus();
@@ -325,13 +389,13 @@ export function initHub( c ) {
 
 		}
 
-		// the cars that open with XP
+		// the cars that open with XP: the road at the top shows them now (v4); the strip stays built but hidden (cr-old)
 		const xc = XP_UNLOCKS.filter( u => c.specOf( u.id ) ), nOpen = xc.filter( u => L >= u.lv ).length;
 		const xb = el( 'div', 'ui-tile cr-box' ), top = el( 'div', 'top' ), cars = el( 'div', 'cr-cars' );
 		top.append( el( 'span', 'ui-label', `${t( 'XP autod' )} · ${nOpen} / ${xc.length} ${t( 'avatud' )}` ), el( 'small', '', t( 'XP tuleb kõigest: kilomeetrid, driftid, hüpped, rajad, rekordid, avastused' ) ) );
 		cars.style.gridTemplateColumns = `repeat(${xc.length},minmax(0,1fr))`;
 		for ( const u of xc ) cars.append( carCard( u.id, `${t( 'Tase' )} ${u.lv}`, L >= u.lv ) );
-		xb.append( top, cars, bar( xp.total / xpFor( MAX_LEVEL ) ) );
+		xb.append( top, cars, bar( xp.total / xpFor( MAX_LEVEL ) ) ); xb.classList.add( 'cr-old' );
 		box.append( xb );
 
 		// badge cars and the collections
@@ -356,7 +420,7 @@ export function initHub( c ) {
 		stat( t( 'Kauem õhus' ), J.air ? J.air.v.toFixed( 2 ).replace( '.', ',' ) + ' s' : '-' );
 		stat( t( 'Driftiväljakud' ), `${P.zones} / ${P.zonesAll}` );
 		stat( t( 'Praegune auto' ), c.specOf( c.carId() ).name );
-		box.append( st );
+		st.classList.add( 'cr-old' ); box.append( st );
 		box.scrollTop = 0;
 
 	}

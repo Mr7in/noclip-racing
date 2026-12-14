@@ -399,8 +399,7 @@
     <button class="tb-back nav" id="m-back" aria-label="Tagasi">‹</button>
     <div id="brand"><h1>Tallinn Racing</h1><div class="ver">V19</div></div>
     <nav id="tabs" role="tablist" data-ptabs="main">
-      <button class="tab nav" role="tab" data-view="home">Avaleht</button>
-      <button class="tab nav" role="tab" data-view="modes">Sõida</button>
+      <button class="tab nav" role="tab" data-view="home">Sõida</button>
       <button class="tab nav" role="tab" data-view="garage">Garaaž</button>
       <button class="tab nav" role="tab" data-view="career">Karjäär</button>
       <button class="tab nav" role="tab" data-view="boards">Edetabelid</button>
@@ -429,7 +428,12 @@
     </div>
   </section>
 
-  <section class="screen" id="v-modes">
+  <section class="screen" id="v-modes" data-page="pick">
+    <div class="rcrumb" id="rcrumb"></div>
+    <div class="rpick" id="rpick"><div class="rp-row" id="rp-row"></div><div class="rp-info" id="rp-info"></div></div>
+    <div class="rhero" id="rhero"></div>
+    <div class="evpic" id="evpic"></div>
+    <div class="rinfo" id="rinfo"></div>
     <div class="md">
       <div class="md-list">
         <div class="tabs" id="ev-tabs" role="tablist" data-ptabs="ev"></div>
@@ -480,11 +484,19 @@
     <div class="panel">
       <div class="g-head"><span class="ui-label">Kohandamine</span><em id="g-carname"></em></div>
       <div class="gcat" id="g-cat" role="tablist">
-        <button class="nav on" role="tab" data-c="paint" aria-selected="true">Värv</button>
+        <button class="nav on" role="tab" data-c="cars" aria-selected="true">Autod</button>
+        <button class="nav" role="tab" data-c="paint" aria-selected="false">Värv</button>
         <button class="nav" role="tab" data-c="wheels" aria-selected="false">Veljed</button>
         <button class="nav" role="tab" data-c="setup" aria-selected="false">Seadistus</button>
+        <button class="nav" role="tab" data-c="emblem" aria-selected="false">Embleem</button>
       </div>
       <div class="scroll">
+        <div class="sec gcarsec" data-c="cars" id="gfleet">
+          <div class="gf-head"><span class="ui-label strong">Autod</span><b id="gf-n"></b><span class="sp"></span><span class="gf-chips" id="gf-chips">
+            <button class="nav" data-f="all" aria-pressed="true">Kõik</button><button class="nav" data-f="awd" aria-pressed="false">4WD</button><button class="nav" data-f="rwd" aria-pressed="false">RWD</button><button class="nav" data-f="fwd" aria-pressed="false">FWD</button>
+          </span></div>
+          <div id="gcars" role="listbox" aria-label="Autod"></div>
+        </div>
         <div class="sec gpaint" data-c="paint"><h3>Värv</h3><div id="gopts-c"></div>
           <label class="opt row nav"><span>Oma värv</span><input type="color" id="g-color" value="#16389a"></label>
           <label class="opt row gplate nav"><span>Numbrimärk</span><input type="text" id="g-plate" maxlength="7" placeholder="123 ABC" autocomplete="off"></label>
@@ -508,12 +520,6 @@
       <button class="ui-btn primary nav" id="g-go">Sõida selle autoga</button>
     </div>
     <img id="gthumb" alt="">
-    <div id="gfleet">
-      <div class="gf-head"><span class="ui-label strong">Autod</span><b id="gf-n"></b><span class="sp"></span><span class="gf-chips" id="gf-chips">
-        <button class="nav" data-f="all" aria-pressed="true">Kõik</button><button class="nav" data-f="awd" aria-pressed="false">4WD</button><button class="nav" data-f="rwd" aria-pressed="false">RWD</button><button class="nav" data-f="fwd" aria-pressed="false">FWD</button>
-      </span></div>
-      <div id="gcars" role="listbox" aria-label="Autod"></div>
-    </div>
   </section>
 
   <section class="screen" id="v-career">

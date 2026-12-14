@@ -231,3 +231,22 @@ paths:
   "Mängi külalisena", and a note on what Google gives us. After any sign-in (Google, a new Google name, e-mail) the same card
   says hello (`openSignAsk( 'welcome' )`): this device's XP, records and cars are on the account now (they merge on their own:
   xp.js adds, syncRecords, emblemSync), the name others see, "Muuda embleemi". Esc / Backspace / a click outside close it.
+
+## Menu v4 live: the prototype's pages (14 Dec 2026)
+Martin: the live menu must be "the same as the clickable prototype" (Design canvas "Tallinn Racing menüü prototüüp",
+project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (imported last, overrides ui.css/ui-v2.css/menu.css).
+- Tabs: Sõida (home) · Garaaž · Karjäär · Edetabelid. No separate Avaleht tab; `modes` lights the Sõida tab.
+- Avaleht: the four slanted panels big (Vaba sõit, Võistlused, Live linn, Polt), one row of four tiles (daily drive or a
+  track, next XP car, Polt's challenge, rival). The badge tile is built but hidden (`h-badge`). `.hub-main` / `.hub-side`
+  are hidden on desktop; `#go` stays in the DOM because everything starts a drive through it.
+- Sõida pages: `#v-modes[data-page]` = `pick` (8 slanted discipline panels + info strip, `buildRacePick`), `mode` (picture
+  band `#rhero`, events left, the old detail pane right as board + Alusta), `event` (circuits only: `#evpic` frame + map
+  line big left, description, car tile `#in-car`, direction, ghost, board, Alusta right). Ringrajad's `mode` page is the
+  GT5 grid with the `#rinfo` bar. Vaba sõit and Live linn are `mode` pages listing PLACES. Breadcrumb `#rcrumb`.
+  `showView('modes',{race:cat})` opens a page; Back walks event > mode > pick (`raceBack`).
+- Garaaž: car left, one panel right with tabs Autod (the fleet, `#gfleet` moved inside) / Värv / Veljed / Seadistus /
+  Embleem (opens the emblem editor). A locked car shows Autod only. `menuContent` frames the car left of the panel.
+- Karjäär: emblem + level big + title, three numbers right, the XP road (`.cr4-road`, every XP car on one line), a row of
+  three (records, challenges, titles), then Boonusklass, Polt, districts. Old XP strip and records box are `.cr-old` (hidden).
+- Edetabelid: chips + boards left, title + one plain table right (no podium on this page; `podiumBoard` checks
+  `#v-boards`). Seaded: vertical section list left. Paus: tall card, PAUS big, player right.

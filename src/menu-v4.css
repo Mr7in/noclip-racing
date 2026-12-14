@@ -1,0 +1,308 @@
+/* ==========================================================================
+   Menu v4, the races as pages (14 Dec 2026). Martin: "the same as the clickable prototype" (Design canvas
+   "Tallinn Racing menüü prototüüp"). Sõida > Võistlused (pick) > a discipline's page (mode) > a circuit's page (event).
+   #v-modes[data-page] switches the layout; the old list (#ev-list) and detail pane (#ev-detail) do the work on every page.
+   Sizes are the prototype's 1440 x 810 pixels in rem (1rem = 14 px there).
+   ========================================================================== */
+
+/* the breadcrumb over every page */
+.rcrumb { position:absolute; left:2.86rem; top:.86rem; z-index:3; display:flex; align-items:center; gap:.7rem; font:600 1.07rem/1 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); text-shadow:0 1px 6px rgba(0,0,0,.7); }
+.rcrumb button { all:unset; cursor:pointer; color:var(--ui-ink-2); }
+.rcrumb button:hover, .rcrumb button.focus { color:var(--ui-focus-hi); }
+.rcrumb .cur { color:var(--ui-ink); }
+.rcrumb .sep { color:var(--ui-muted); }
+
+/* the old discipline tiles stay built (counts, LB / RB) but out of sight */
+#v-modes #ev-tabs { display:none !important; }
+.rpick, .rhero, .evpic, .rinfo { display:none; }
+
+/* ---------- pick: the disciplines as slanted picture panels, the focused one's points under them ---------- */
+#v-modes[data-page=pick] .md { display:none; }
+#v-modes[data-page=pick] .rpick { display:block; position:absolute; inset:2.86rem 2.86rem 0 2.86rem; }
+.rp-row { position:absolute; left:0; right:0; top:.57rem; bottom:5.6rem; display:flex; gap:.86rem; padding:0 .8rem; }
+.rp-row .hp.on { flex-grow:2.6; }
+.rp-row .hp.on .hp-bar b { font-size:3rem; }
+.rp-row .hp-bar b { font-size:1.57rem; }
+.rp-info { position:absolute; left:0; right:0; bottom:1.1rem; height:4.57rem; display:flex; align-items:center; gap:2.1rem; border-top:1px solid var(--ui-line); border-bottom:1px solid var(--ui-line); font:500 1.29rem/1.2 var(--ui-display); letter-spacing:.02em; color:var(--ui-ink-2); overflow:hidden; }
+.rp-info b { font:700 1.57rem/1 var(--ui-display); text-transform:uppercase; color:var(--ui-focus-hi); white-space:nowrap; }
+.rp-info span { display:flex; align-items:center; gap:.7rem; white-space:nowrap; }
+.rp-info span::before, .rh-pts span::before { content:''; width:.43rem; height:.43rem; flex:none; background:var(--ui-focus); transform:rotate(45deg); }
+
+/* ---------- mode: the picture band, the events left, the chosen one's board and Alusta right ---------- */
+#v-modes[data-page=mode] .rhero { display:block; position:absolute; left:0; right:0; top:0; height:16.4rem; background:#000 center 60% / cover no-repeat; }
+.rhero::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(11,14,21,.95) 0%,rgba(11,14,21,.62) 45%,rgba(11,14,21,.05) 100%), linear-gradient(0deg,var(--ui-bg) 0%,rgba(11,14,21,0) 42%); }
+.rh-txt { position:absolute; left:2.86rem; right:2.86rem; top:3rem; }
+.rh-chip { display:inline-block; padding:.29rem .7rem; border-radius:var(--ui-r-sm); background:var(--ui-focus); color:var(--ui-on-focus); font:600 1rem/1.25 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; }
+.rhero h2, .evpic h2 { margin:.7rem 0 0; font:italic 700 5.14rem/.95 var(--ui-display); text-transform:uppercase; color:var(--ui-ink); white-space:nowrap; }
+.rhero h2 .polt { font-size:1.1em; font-style:italic; }
+.rhero h2 small { font:italic 700 1.71rem/1 var(--ui-display); color:#ffb26b; vertical-align:middle; }
+.rh-pts { display:flex; gap:1.86rem; margin-top:1rem; font:500 1.29rem/1.2 var(--ui-display); color:var(--ui-ink-2); }
+.rh-pts span { display:flex; align-items:center; gap:.7rem; }
+#v-modes[data-page=mode] .md { inset:16.9rem 2.86rem .3rem 2.86rem; grid-template-columns:minmax(0,1fr) 35.4rem; gap:1.6rem; }
+#v-modes[data-page=mode] .md-list { background:none; padding:0; border:0; }
+#v-modes[data-page=mode] .md-detail, #v-modes[data-page=event] .md-detail { background:var(--ui-surface); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); overflow:hidden; }
+/* on a list page the detail pane is the board and Alusta: no map, no numbers, no tabs */
+#v-modes[data-page=mode] .dmap, #v-modes[data-page=mode] #in-stats, #v-modes[data-page=mode] #in-tabs, #v-modes[data-page=mode] #in-car { display:none !important; }
+#v-modes[data-page=mode] .md-detail .dbody { padding-top:.86rem; }
+#v-modes[data-page=mode] #in-go, #v-modes[data-page=event] #in-go { height:4.3rem; font:italic 700 1.86rem/1 var(--ui-display); letter-spacing:.06em; }
+/* the events as rows: picture, name and line, the number on the right */
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.43rem .7rem; padding:0 .2rem 1rem 0; }
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list .ev { grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; gap:.1rem .86rem; padding:.43rem .86rem .43rem .43rem; min-height:4.6rem; }
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list .ev .thumb { grid-row:1 / 3; grid-column:1; width:6.4rem; height:3.7rem; margin:0; }
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list .ev .thumb svg { height:2.9rem; }
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list .ev.pic .thumb svg { height:2.9rem; margin-left:.3rem; }
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list .ev b { grid-column:2; grid-row:1; font-size:1.29rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list .ev small { grid-column:2; grid-row:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list .ev em { grid-column:3; grid-row:1 / 3; font-family:var(--ui-mono); }
+#v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list .mhead { grid-column:1 / -1; }
+/* Polt and Kaardipatrull: their own page under the band (the band replaces Polt's banner, the pane has the board) */
+#v-modes[data-cat=polt] .polt-ad, #v-modes[data-cat=polt] .mlp-board, #v-modes[data-cat=patrol] .mlp-board { display:none !important; }
+#v-modes[data-cat=polt] #ev-list, #v-modes[data-cat=patrol] #ev-list { grid-template-columns:1fr !important; }
+#v-modes[data-cat=polt] .mlp, #v-modes[data-cat=patrol] .mlp { grid-template-columns:1fr; }
+
+/* ---------- Ringrajad: the GT5 grid, the info bar under it ---------- */
+#v-modes[data-page=mode][data-cat=circuit] .rhero { display:none; }
+#v-modes[data-page=mode][data-cat=circuit] .md { inset:2.86rem 2.86rem 4.9rem 2.86rem; grid-template-columns:1fr; }
+#v-modes[data-page=mode][data-cat=circuit] .md-detail { display:none; }
+#v-modes[data-page=mode][data-cat=circuit] #ev-list { grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.14rem 1.43rem; padding:.3rem .3rem 1rem; }
+#v-modes[data-page=mode][data-cat=circuit] #ev-list .ev { padding:0; background:none; border:0; box-shadow:none; gap:.5rem .6rem; }
+#v-modes[data-page=mode][data-cat=circuit] #ev-list .ev .thumb { height:14rem; margin:0; border-radius:var(--ui-r-sm); outline:3px solid transparent; outline-offset:0; }
+#v-modes[data-page=mode][data-cat=circuit] #ev-list .ev.pic .thumb svg { height:11.4rem; margin-left:1rem; }
+#v-modes[data-page=mode][data-cat=circuit] #ev-list .ev:hover .thumb, #v-modes[data-page=mode][data-cat=circuit] #ev-list .ev.focus .thumb { outline-color:var(--ui-focus); }
+#v-modes[data-page=mode][data-cat=circuit] #ev-list .ev b { font-size:1.5rem; }
+#v-modes[data-page=mode][data-cat=circuit] #ev-list .ev:hover b, #v-modes[data-page=mode][data-cat=circuit] #ev-list .ev.focus b { color:var(--ui-focus-hi); }
+#v-modes[data-page=mode][data-cat=circuit] #ev-list .ev small { display:none; }
+#v-modes[data-page=mode][data-cat=circuit] .rinfo { display:flex; position:absolute; left:2.86rem; right:2.86rem; bottom:.6rem; height:3.86rem; align-items:center; gap:2rem; border-top:1px solid var(--ui-line); border-bottom:1px solid var(--ui-line); font:500 1.29rem/1 var(--ui-mono); color:var(--ui-ink-2); white-space:nowrap; overflow:hidden; }
+.rinfo b { font:700 1.57rem/1 var(--ui-display); text-transform:uppercase; color:var(--ui-focus-hi); }
+.rinfo .sp { flex:1; }
+.rinfo small { color:var(--ui-muted); font:inherit; }
+.rinfo .best { color:var(--ui-ink); }
+
+/* ---------- event: a circuit's own page ---------- */
+#v-modes[data-page=event] .evpic { display:block; position:absolute; left:0; top:-4rem; bottom:0; width:62%; clip-path:polygon(0 0,100% 0,86% 100%,0 100%); background:#000 center / cover no-repeat; }
+.evpic::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(11,14,21,.9) 0%,rgba(11,14,21,0) 24%,rgba(11,14,21,0) 46%,rgba(11,14,21,.95) 100%); }
+.ep-map { position:absolute; left:62%; top:8.6rem; width:15rem; height:15rem; color:#fff; filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(0,0,0,.8)); }
+.ep-map svg { width:100%; height:100%; }
+.ep-txt { position:absolute; left:2.86rem; bottom:3.4rem; right:8%; }
+.evpic h2 { font-size:6rem; }
+.ep-stats { display:flex; gap:2.4rem; margin-top:1.3rem; }
+.ep-stats b { display:block; font:700 2.29rem/1 var(--ui-mono); color:var(--ui-ink); }
+.ep-stats small { font:600 1rem/1.25 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); }
+#v-modes[data-page=event] .md { inset:2.86rem 2.86rem .3rem auto; width:36rem; grid-template-columns:1fr; }
+#v-modes[data-page=event] .md-list, #v-modes[data-page=event] .dmap, #v-modes[data-page=event] #in-stats, #v-modes[data-page=event] #in-tabs { display:none !important; }
+#v-modes[data-page=event] .dbody > * { display:block !important; }
+#v-modes[data-page=event] #in-text { margin-bottom:1rem; }
+.evcar { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:.15rem; padding:.6rem .9rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface-2); }
+.evcar small { font:600 .86rem/1.2 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); }
+.evcar b { font:600 1.21rem/1.15 var(--ui-display); color:var(--ui-ink); }
+.evcar:hover, .evcar.focus { border-color:var(--ui-focus); }
+
+/* ---------- phones ---------- */
+body.nrw .rcrumb { left:1rem; top:.5rem; font-size:.93rem; }
+body.nrw #v-modes[data-page=pick] .rpick { inset:2.3rem .86rem 0 .86rem; overflow-y:auto; }
+body.nrw .rp-row { position:static; flex-direction:column; gap:.57rem; padding:0 0 1rem; }
+body.nrw .rp-row .hp, body.nrw .rp-row .hp.on { flex:none; height:6.6rem; transform:none; border-color:var(--ui-line); }
+body.nrw .rp-row .hp-img { left:0; right:0; transform:none; filter:none; }
+body.nrw .rp-row .hp-bar { left:0; padding:.7rem 1rem; background:none !important; }
+body.nrw .rp-row .hp-bar b, body.nrw .rp-row .hp-bar small { transform:none; }
+body.nrw .rp-row .hp .hp-bar b { font:italic 700 1.9rem/1 var(--ui-display); color:var(--ui-ink); text-shadow:0 2px 8px rgba(0,0,0,.8); }
+body.nrw .rp-row .hp .hp-bar small { display:block; color:var(--ui-ink-2); }
+body.nrw .rp-info { display:none; }
+body.nrw #v-modes[data-page=mode] .rhero { height:10.5rem; }
+body.nrw .rh-txt { left:1rem; right:1rem; top:2.3rem; }
+body.nrw .rhero h2, body.nrw .evpic h2 { font-size:2.9rem; white-space:normal; }
+body.nrw .rh-pts { display:none; }
+body.nrw #v-modes[data-page=mode] .md, body.nrw #v-modes[data-page=mode][data-cat=circuit] .md { inset:10.9rem .86rem 0 .86rem; grid-template-columns:1fr; }
+body.nrw #v-modes[data-page=mode]:not([data-cat=circuit]) #ev-list { grid-template-columns:1fr; }
+body.nrw #v-modes[data-page=mode][data-cat=circuit] #ev-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.86rem .6rem; }
+body.nrw #v-modes[data-page=mode][data-cat=circuit] #ev-list .ev .thumb { height:8rem; }
+body.nrw #v-modes[data-page=mode][data-cat=circuit] #ev-list .ev.pic .thumb svg { height:6.6rem; margin-left:.5rem; }
+body.nrw #v-modes[data-page=mode][data-cat=circuit] #ev-list .ev b { font-size:1.14rem; }
+body.nrw #v-modes[data-page=mode][data-cat=circuit] .rinfo { display:none; }
+body.nrw #v-modes[data-page=mode][data-cat=circuit] .md { inset:2.3rem .86rem 0 .86rem; }
+body.nrw #v-modes[data-page=event] .evpic { top:0; bottom:auto; width:100%; height:16rem; clip-path:none; }
+body.nrw .ep-map { left:auto; right:1rem; top:1.6rem; width:8rem; height:8rem; }
+body.nrw .ep-txt { left:1rem; bottom:1rem; }
+body.nrw .ep-stats { gap:1.2rem; } body.nrw .ep-stats b { font-size:1.6rem; }
+body.nrw #v-modes[data-page=event] .md { inset:16.3rem 0 0 0; width:auto; }
+body.nrw #v-modes[data-page=event] .md-detail { position:static; display:flex; border-radius:0; }
+/* the pages sit on the menu's own dark ground (the prototype), not on the car behind */
+#v-modes { background:linear-gradient(180deg,rgba(11,14,21,.92),rgba(11,14,21,.97)); }
+#v-modes[data-page=mode] .md-detail, #v-modes[data-page=event] .md-detail { overflow-y:auto; }
+
+/* ---------- Garaaž (prototype "Garaaž"): the car turns on the left, one panel on the right with Autod / Värv / Veljed /
+   Seadistus / Embleem, the car's name over the picture, Sõida sellega under it ---------- */
+#menu #v-garage .panel { left:auto; right:0; top:0; bottom:0; width:38.6rem; border:0; border-left:1px solid var(--ui-line); border-radius:0; background:#111319; }
+#menu #v-garage .g-head { display:none; }
+#menu #v-garage .gcat { display:flex !important; gap:.43rem; padding:1.14rem 2rem .3rem; }
+#menu #v-garage .gcat button { flex:none; display:inline-flex !important; padding:.43rem .86rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface); font:600 1rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
+#menu #v-garage .gcat button.on { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
+#menu #v-garage .gcat button.focus, #menu #v-garage .gcat button:hover { border-color:var(--ui-focus); }
+#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.fixed .gcat [data-c=wheels] { display:none !important; }
+#menu #v-garage .panel .scroll { padding:0 .86rem; }
+#menu #v-garage.lockv .panel .sec.gcarsec:not(.gc-off) { display:flex; }
+#menu #v-garage #gfleet { position:static; max-height:none; padding:.57rem 1.14rem 1.14rem; background:none; border:0; border-radius:0; }
+#menu #v-garage #gfleet.gc-off { display:none; }
+#menu #v-garage #gcars { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; overflow:visible; max-height:none; }
+#menu #v-garage .gcard { padding:0 0 .29rem; gap:.14rem; border-width:2px; }
+#menu #v-garage .gcard img { height:4.43rem; }
+#menu #v-garage .gcard b { font:600 .93rem/1.15 var(--ui-display); }
+#menu #v-garage .gcard small { font-size:.79rem; }
+/* the name over the picture, the CTA under it */
+#menu #v-garage #gi { left:2.86rem; right:41.5rem; top:1.43rem; bottom:1.6rem; width:auto; max-height:none; overflow:visible; padding:0; gap:.3rem; background:none; border:0; border-radius:0; display:flex; flex-direction:column; align-items:flex-start; pointer-events:none; text-shadow:0 1px 10px rgba(0,0,0,.7); }
+#menu #v-garage #gi .tag { font:600 1.07rem/1.25 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); }
+#menu #v-garage #gi h2 { font:italic 700 3.57rem/1 var(--ui-display); text-transform:uppercase; white-space:nowrap; }
+#menu #v-garage #gi .bars, #menu #v-garage #ci-cmp { display:none; }
+#menu #v-garage #gi::after { content:'Lohista autot, et pöörata'; order:9; margin-top:.86rem; font:600 .93rem/1 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:#6f7380; }
+#menu #v-garage #glock { margin-top:auto; width:38.6rem; max-width:100%; pointer-events:auto; }
+#menu #v-garage #g-go { margin-top:auto; align-self:flex-start; height:4.14rem; padding:0 2rem; font:italic 700 1.71rem/1 var(--ui-display); letter-spacing:.04em; pointer-events:auto; }
+#menu #v-garage.lockv #g-go { display:none; }
+#menu #v-garage #gthumb { left:2.86rem; right:41.5rem; top:6rem; bottom:7rem; max-width:none; }
+/* phones: the panel is the sheet at the bottom (as before), the car list is its first page */
+body.nrw #menu #v-garage .panel { top:auto; left:0; width:auto; height:46vh; border-left:0; border-top:1px solid var(--ui-line); border-radius:var(--ui-r-lg) var(--ui-r-lg) 0 0; }
+body.nrw #menu #v-garage .gcat { padding:.7rem .86rem .2rem; overflow-x:auto; scrollbar-width:none; }
+body.nrw #menu #v-garage .panel .scroll { padding:0; }
+body.nrw #menu #v-garage #gfleet { padding:.43rem .86rem 1rem; }
+body.nrw #menu #v-garage #gcars { grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-flow:row; overflow:visible; }
+body.nrw #menu #v-garage #gi { left:1rem; right:1rem; top:.6rem; bottom:calc(46vh + .6rem); }
+body.nrw #menu #v-garage #gi h2 { font-size:2.1rem; white-space:normal; }
+body.nrw #menu #v-garage #gi::after { display:none; }
+body.nrw #menu #v-garage #g-go { display:flex; height:3.3rem; font-size:1.35rem; padding:0 1.4rem; }
+body.nrw #menu #v-garage #gthumb { left:1rem; right:1rem; top:6rem; bottom:calc(46vh + 4.5rem); height:auto; }
+#menu #v-garage #gi button, #menu #v-garage #glock { text-shadow:none; }
+
+/* ---------- Karjäär (prototype "Karjäär"): emblem, the level big, three numbers right; the XP road with the cars;
+   records, challenges and titles in one row; Boonusklass, Polt and the districts under them ---------- */
+#v-career { background:linear-gradient(180deg,rgba(11,14,21,.93),rgba(11,14,21,.98)); }
+#v-career .career { padding:1.7rem 2.86rem 1.4rem; gap:1.14rem; }
+#v-career .cr-head { display:flex; align-items:flex-end; gap:1.71rem; padding:0; background:none; border:0; border-radius:0; }
+#v-career .cr-head .col > h1, #v-career .cr-head .col > .sub, #v-career .cr-head .col > .ends, #v-career .cr-head .cr-next { display:none; }
+#v-career .cr-head .col { flex:1; min-width:0; display:flex; flex-direction:column; gap:.3rem; }
+#v-career .cr-head .col > .ui-bar { max-width:34rem; margin-top:.4rem; }
+#v-career .cr-head .cr-av .ui-av.xl { width:6.86rem; height:6.86rem; }
+.cr4-lv { display:flex; align-items:baseline; gap:1.14rem; }
+.cr4-lv b { font:italic 700 4.57rem/1 var(--ui-display); color:var(--ui-focus); }
+.cr4-lv span { font:700 2.86rem/1 var(--ui-display); text-transform:uppercase; color:var(--ui-ink); white-space:nowrap; }
+.cr4 small { font:500 1.21rem/1.2 var(--ui-mono); color:var(--ui-ink-2); }
+.cr4-nums { display:flex; gap:2.14rem; text-align:right; margin-left:auto; align-self:flex-start; padding-top:.5rem; }
+.cr4-nums b { display:block; font:700 2.14rem/1.1 var(--ui-mono); color:var(--ui-ink); white-space:nowrap; }
+/* the road */
+.cr4-road { position:relative; flex:none; height:15.6rem; margin:1.6rem 2.2rem .3rem; }
+.cr4-road > .ui-label { position:absolute; left:-2.2rem; top:-1.6rem; }
+.cr4-road .ln, .cr4-road .fl { position:absolute; left:0; right:0; top:7rem; height:.43rem; border-radius:99rem; background:var(--ui-surface-3); }
+.cr4-road .fl { right:auto; background:var(--ui-focus); }
+.cr4-road .me { position:absolute; top:6.2rem; width:2.14rem; height:2.14rem; margin-left:-1.07rem; border-radius:50%; background:var(--ui-focus); color:var(--ui-on-focus); display:grid; place-items:center; font:700 1.07rem/1 var(--ui-display); box-shadow:0 0 0 .3rem rgba(245,176,65,.25); z-index:2; }
+.cr4-road .it { all:unset; cursor:pointer; position:absolute; width:5.8rem; margin-left:-2.9rem; display:flex; flex-direction:column; align-items:center; text-align:center; }
+.cr4-road .it.up { top:0; height:7rem; justify-content:flex-end; padding-bottom:1.6rem; box-sizing:border-box; }
+.cr4-road .it.dn { top:7.5rem; flex-direction:column-reverse; justify-content:flex-end; padding-top:1.2rem; box-sizing:border-box; }
+.cr4-road .it img { width:6rem; height:3.43rem; object-fit:contain; filter:grayscale(1) brightness(.55); }
+.cr4-road .it.next img { filter:grayscale(.2); }
+.cr4-road .it.open img { filter:none; }
+.cr4-road .it .tx { display:flex; flex-direction:column; font:500 .93rem/1.15 var(--ui-display); color:#c3c6d0; }
+.cr4-road .it .tx b { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:5.8rem; }
+.cr4-road .it .tx small { color:var(--ui-muted); }
+.cr4-road .it .dot { position:absolute; left:50%; width:1rem; height:1rem; margin-left:-.5rem; transform:rotate(45deg); background:var(--ui-surface-3); border:2px solid var(--ui-bg); }
+.cr4-road .it.up .dot { bottom:-.5rem; } .cr4-road .it.dn .dot { top:-.93rem; }
+.cr4-road .it.open .dot { background:var(--ui-focus); } .cr4-road .it.next .dot { background:var(--ui-ink); }
+.cr4-road .it:hover .tx, .cr4-road .it.focus .tx { color:var(--ui-focus-hi); }
+/* the row of three */
+.cr4-tri { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:1.14rem; align-items:start; }
+.cr4-tri .cr-pillars .top small { display:none; }
+.cr4-tri .cr-pgrid { display:flex !important; flex-direction:column; gap:.6rem; }
+.cr4-tri .cr-pill { display:grid !important; grid-template-columns:1fr auto; gap:.3rem .6rem; padding:0 !important; background:none !important; border:0 !important; min-height:0 !important; }
+.cr4-tri .cr-pill .nm { font:500 1.07rem/1.2 var(--ui-body); letter-spacing:0; text-transform:none; color:var(--ui-ink); }
+.cr4-tri .cr-pill b { font:600 1rem/1.2 var(--ui-mono); color:var(--ui-ink-2); }
+.cr4-tri .cr-pill .ui-bar { grid-column:1 / -1; height:.29rem; }
+.cr4-titles, .cr4-rec { display:flex; flex-direction:column; gap:0; }
+.cr4-titles .ui-label, .cr4-rec .ui-label { margin-bottom:.57rem; }
+.cr4-titles .tr { display:flex; justify-content:space-between; height:1.79rem; align-items:center; font:500 1.14rem/1 var(--ui-mono); color:var(--ui-muted); }
+.cr4-titles .tr.got { color:#ffd193; } .cr4-titles .tr.nx { color:var(--ui-ink); }
+.cr4-rec .tr { all:unset; cursor:pointer; display:flex; align-items:center; gap:.86rem; height:3.29rem; padding:0 .7rem; border-top:1px solid var(--ui-line); font:500 1.21rem/1 var(--ui-body); }
+.cr4-rec .tr span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cr4-rec .tr b { font:700 1.21rem/1 var(--ui-mono); color:#ffd193; }
+.cr4-rec .tr i { font-style:normal; color:var(--ui-muted); }
+.cr4-rec .tr:hover, .cr4-rec .tr.focus { background:var(--ui-surface-2); }
+#v-career .cr-old { display:none !important; }
+body.nrw #v-career .career { padding:1rem .86rem; }
+body.nrw #v-career .cr-head { flex-wrap:wrap; gap:1rem; }
+body.nrw .cr4-lv b { font-size:3.4rem; } body.nrw .cr4-lv span { font-size:1.9rem; white-space:normal; }
+body.nrw .cr4-nums { margin-left:0; width:100%; justify-content:space-between; text-align:left; gap:1rem; }
+body.nrw .cr4-nums b { font-size:1.5rem; }
+body.nrw .cr4-road { height:auto; margin:1.4rem 0 0; display:flex; gap:.6rem; overflow-x:auto; padding:0 0 .6rem; scrollbar-width:none; }
+body.nrw .cr4-road .ln, body.nrw .cr4-road .fl, body.nrw .cr4-road .me, body.nrw .cr4-road .it .dot { display:none; }
+body.nrw .cr4-road > .ui-label { left:0; }
+body.nrw .cr4-road .it, body.nrw .cr4-road .it.up, body.nrw .cr4-road .it.dn { position:static; flex:none; margin:0; height:auto; padding:0; flex-direction:column; }
+body.nrw .cr4-tri { grid-template-columns:1fr; }
+
+/* ---------- Edetabelid (prototype "Edetabelid"): disciplines as chips and the boards on the left, the chosen board's
+   name big and one plain table on the right ---------- */
+#v-boards { background:linear-gradient(180deg,rgba(11,14,21,.93),rgba(11,14,21,.98)); }
+#v-boards .md { inset:1.43rem 2.86rem .6rem; grid-template-columns:22.9rem minmax(0,1fr); gap:2.29rem; }
+#v-boards .md-list { padding:0; background:none; border:0; gap:.86rem; }
+#v-boards #lb-tabs { display:flex; flex-wrap:wrap; gap:.43rem; overflow:visible; border:0; padding:0; height:auto; }
+#v-boards #lb-tabs .tab { flex:none; height:auto; padding:.43rem .7rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface); font:600 .93rem/1.2 var(--ui-display); letter-spacing:.08em; }
+#v-boards #lb-tabs .tab[aria-selected=true], #v-boards #lb-tabs .tab.on { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
+#v-boards #lb-tabs .tab[aria-selected=true] *, #v-boards #lb-tabs .tab.on * { color:inherit; }
+#v-boards #lb-list { display:flex; flex-direction:column; gap:.29rem; }
+#v-boards #lb-list .ev { min-height:3.29rem; padding:.3rem 1rem; border-radius:var(--ui-r-sm); }
+#v-boards #lb-list .ev .thumb { display:none; }
+#v-boards #lb-list .ev b { font:600 1.29rem/1.15 var(--ui-display); }
+#v-boards #lb-list .ev[aria-pressed=true] { border-color:var(--ui-focus); background:rgba(245,176,65,.08); }
+body:not(.nrw) #v-boards .md-detail { position:relative; inset:auto; background:none; border:0; border-radius:0; overflow:visible; display:flex; flex-direction:column; }
+body:not(.nrw) #v-boards .md-detail .dhead { padding:0 0 1.14rem; border:0; background:none; align-items:flex-end; }
+body:not(.nrw) #v-boards .md-detail .dhead .kind { font:600 1rem/1.25 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); }
+body:not(.nrw) #v-boards .md-detail .dhead h2 { font:italic 700 3.14rem/1 var(--ui-display); text-transform:uppercase; }
+body:not(.nrw) #v-boards .md-detail .dbody { padding:.3rem .43rem; background:var(--ui-surface); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); }
+#v-boards .lbrows { display:flex; flex-direction:column; gap:0; }
+#v-boards .lbline { min-height:2.57rem; padding:0 .7rem; border:0; border-radius:var(--ui-r-sm); background:none; font-size:1.29rem; }
+#v-boards .lbline:nth-child(odd) { background:rgba(255,255,255,.02); }
+#v-boards .lbline.p1 i { color:var(--ui-focus); } #v-boards .lbline.p2 i { color:#c9ccd6; } #v-boards .lbline.p3 i { color:#d99a6c; }
+#v-boards .lbline.mine { background:rgba(245,176,65,.1); box-shadow:inset 3px 0 0 var(--ui-focus); }
+body.nrw #v-boards .md { inset:.6rem .86rem 0; grid-template-columns:1fr; }
+body:not(.nrw) #v-boards .md-detail .dhead { justify-content:flex-start; text-align:left; }
+body:not(.nrw) #v-boards .md-detail .dhead > div { flex:1; }
+body:not(.nrw) #v-boards .md-detail .dbody { flex:0 1 auto; }
+
+/* ---------- Seaded (prototype "Seaded"): the sections as a vertical list on the left, their options on the right ---------- */
+#v-settings { background:linear-gradient(180deg,rgba(11,14,21,.93),rgba(11,14,21,.98)); }
+#menu #v-settings > .panel { position:absolute; inset:1.43rem 2.86rem .6rem; width:auto; display:grid; grid-template-columns:16rem minmax(0,1fr); gap:2.29rem; background:none; border:0; padding:0; }
+#menu #v-settings #st-tabs { display:flex; flex-direction:column; gap:.29rem; height:auto; padding:0; border:0; overflow:visible; }
+#menu #v-settings #st-tabs .tab { justify-content:flex-start; text-align:left; height:3.29rem; padding:0 1.14rem; border:1px solid transparent; border-radius:var(--ui-r-sm); font:600 1.29rem/1 var(--ui-display); letter-spacing:.06em; }
+#menu #v-settings #st-tabs .tab[aria-selected=true] { background:var(--ui-surface); border-color:var(--ui-line); box-shadow:inset 3px 0 0 var(--ui-focus); color:var(--ui-ink); }
+#menu #v-settings #st-tabs .tab::after { display:none; }
+#menu #v-settings > .panel > .scroll { min-height:0; }
+body.nrw #menu #v-settings > .panel { inset:.4rem .6rem 0; grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); gap:.6rem; }
+body.nrw #menu #v-settings #st-tabs { flex-direction:row; overflow-x:auto; scrollbar-width:none; }
+body.nrw #menu #v-settings #st-tabs .tab { flex:none; height:2.6rem; font-size:1.07rem; }
+
+/* ---------- Paus (prototype "Paus"): a darker scrim, one tall card on the left with PAUS big, the player on the right ---------- */
+#pause { background:rgba(11,14,21,.62); }
+body:not(.nrw) #pause .panel { top:2.86rem; bottom:2.86rem; max-height:none; width:28.6rem; padding:.6rem .6rem 0; background:rgba(25,27,35,.97); }
+body:not(.nrw) #pause .phead { display:flex; flex-direction:column; align-items:flex-start; gap:.3rem; border:0; padding:1.1rem 1.1rem .9rem; }
+body:not(.nrw) #pause .phead::before { content:'TALLINN RACING'; font:400 1rem/1 'Michroma',sans-serif; letter-spacing:.04em; font-style:italic; color:var(--ui-ink); margin-bottom:.9rem; }
+body:not(.nrw) #pause #p-title { font:italic 700 4rem/1 var(--ui-display); letter-spacing:.02em; }
+body:not(.nrw) #pause #p-where { font:500 1.14rem/1.3 var(--ui-mono); letter-spacing:0; text-transform:none; color:var(--ui-ink-2); }
+body:not(.nrw) #pause .act { height:3.43rem; font:600 1.29rem/1 var(--ui-display); letter-spacing:.06em; }
+body:not(.nrw) #pause .act.primary { font-style:italic; font-weight:700; font-size:1.5rem; }
+
+/* ---------- Avaleht (prototype "Avaleht"): the four slanted panels big, one row of tiles under them ---------- */
+#home .hub { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; padding:1.71rem 2.86rem 1.14rem; row-gap:1.14rem; }
+#home .hub-main, #home .hub-side { display:none; }
+#home .hpanels { grid-column:1; grid-row:1; min-height:0; padding:0 1.3rem; }
+#home.on .hpanels > * { animation-name:v4-fade; }
+@keyframes v4-fade { from { opacity:0; } to { opacity:1; } }
+#home .hub-tiles { grid-column:1; grid-row:2; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; }
+#home .hub-tiles .ui-tile.h-badge { display:none; }
+#home .hub-tiles .ui-tile { min-height:0; height:6.6rem; padding:.7rem 1.14rem .7rem 8.6rem; display:flex; flex-direction:column; justify-content:center; gap:.2rem; position:relative; overflow:hidden; text-align:left; }
+#home .hub-tiles .ui-tile > img, #home .hub-tiles .ui-tile > .map, #home .hub-tiles .h-polt { position:absolute; left:.86rem; top:50%; transform:translateY(-50%); width:6.9rem; height:4.3rem; object-fit:contain; margin:0; }
+#home .hub-tiles .h-polt { display:grid; place-items:center; height:auto; }
+#home .hub-tiles .h-polt svg, #home .hub-tiles .h-polt > * { max-width:100%; }
+#home .hub-tiles .ui-tile > .map { padding:.2rem; box-sizing:border-box; }
+#home .hub-tiles h4 { font:600 1.43rem/1.1 var(--ui-display); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#home .hub-tiles h4.lg { font-size:1.43rem; }
+#home .hub-tiles small { font:500 .93rem/1.25 var(--ui-mono); color:var(--ui-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#home .hub-tiles .ui-bar { height:.29rem; margin:.15rem 0; }
+#home .hub-tiles .act, #home .hub-tiles .sp, #home .hub-tiles .ui-tile > button:not(.nav) { display:none; }
+#home .hub-tiles .ui-tile:not(:has(> img, > .map, > .h-polt)) { padding-left:1.14rem; }
+body.nrw #home .hub { padding:.6rem .86rem; grid-template-rows:auto auto; overflow-y:auto; }
+body.nrw #home .hub-tiles { grid-template-columns:1fr; }

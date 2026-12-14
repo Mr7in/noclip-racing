@@ -15,6 +15,7 @@ import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL } from './xp.js';
 import './menu.css';
 import './ui.css';
 import './ui-v2.css';
+import './menu-v4.css';
 import { initHub } from './hub.js';
 import { avatarSVG, avatarOf, initEmblems, ownEmblem, ownCode, setOwnEmblem } from './avatar.js';
 import { decode as decodeEmblem, layerSVG } from './emblem.js';
@@ -718,12 +719,14 @@ function menuContent() {
 	}
 
 	if ( ! pan || ! pan.offsetWidth ) return { x: M.left, y: tb, w: W - M.left, h: Math.max( 120, H - tb ) };
+	// v4 garage: the car stands left of the panel on the right (the prototype)
+	if ( menuView === 'garage' && ! document.body.classList.contains( 'nrw' ) ) { const r = pan.getBoundingClientRect(); return { x: M.left, y: tb, w: Math.max( 160, r.left - M.left ), h: Math.max( 160, H - tb - $( 'hintbar' ).offsetHeight ) }; }
 	const r = pan.getBoundingClientRect(), gc = menuView === 'garage' ? $( 'gcars' ).getBoundingClientRect() : null, gi = menuView === 'garage' ? $( 'gi' ).getBoundingClientRect() : null;
 	if ( r.width >= M.width - 2 ) {
 
 		// phone: below the title (and the car's name in the garage), above the car strip and the sheet
 		let top = tb, bottom = r.top;
-		if ( gi && gi.height ) top = gi.bottom + 4;
+		if ( gi && gi.height ) top = $( 'ci-name' ).getBoundingClientRect().bottom + 4; // v4: #gi runs down to the sheet; the car stands under its name
 		if ( gc && gc.height ) bottom = Math.min( bottom, gc.top - 2 );
 		return { x: 0, y: top, w: W, h: Math.max( 120, bottom - top ) };
 
@@ -997,19 +1000,23 @@ if ( window.ResizeObserver ) new ResizeObserver( () => $( 'v-garage' ).style.set
 function setGarageCat( k ) {
 
 	// a car with its own livery has no paint or wheel page: its setup shows
-	if ( $( 'v-garage' ).classList.contains( 'fixed' ) ) k = 'setup';
+	// v4 (14 Dec 2026): the car list is the first page (Autod); Embleem opens the emblem editor; a locked car shows the list only
+	if ( k === 'emblem' ) { showView( 'emblem', { push: true } ); return; }
+	if ( ! [ 'cars', 'paint', 'wheels', 'setup' ].includes( k ) ) k = 'cars';
+	if ( $( 'v-garage' ).classList.contains( 'lockv' ) ) k = 'cars';
+	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && ( k === 'paint' || k === 'wheels' ) ) k = 'setup';
 	$( 'v-garage' ).dataset.gc = k;
 	for ( const b of $( 'g-cat' ).children ) { const on = b.dataset.c === k; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-selected', on ); }
 	for ( const sec of document.querySelectorAll( '#v-garage .panel .sec[data-c]' ) ) sec.classList.toggle( 'gc-off', sec.dataset.c !== k );
 
 }
-for ( const b of $( 'g-cat' ).children ) b.addEventListener( 'click', () => store.set( 'gcat', b.dataset.c ) );
+for ( const b of $( 'g-cat' ).children ) b.addEventListener( 'click', () => { if ( b.dataset.c !== 'emblem' ) store.set( 'gcat', b.dataset.c ); } );
 for ( const b of $( 'g-cat' ).children ) b.onclick = () => setGarageCat( b.dataset.c );
 function setGarageFilter( f ) { $( 'gcars' ).dataset.f = f; for ( const b of $( 'gf-chips' ).children ) b.setAttribute( 'aria-pressed', b.dataset.f === f ); }
 for ( const b of $( 'gf-chips' ).children ) b.onclick = () => setGarageFilter( b.dataset.f );
 function sortGarage() { const g = $( 'gcars' ); for ( const id of garageCars() ) g.append( g.querySelector( `[data-car="${id}"]` ) ); for ( const b of g.querySelectorAll( '.gcard' ) ) b.style.display = isHidden( b.dataset.car ) ? 'none' : ''; }
 sortGarage();
-setGarageCat( [ 'paint', 'wheels', 'setup' ].includes( store.get( 'gcat', 'paint' ) ) ? store.get( 'gcat', 'paint' ) : 'paint' );
+setGarageCat( 'cars' );
 setGarageFilter( 'all' );
 // The garage opened from a drive (pause menu or results screen): driving off, or Back, puts you straight back on the
 // street where you stopped, with the car you picked. From the main menu the button starts the drive as before.
@@ -1110,7 +1117,7 @@ function refreshUI() {
 	const lockv = ! carOpen( vid );
 	$( 'v-garage' ).classList.toggle( 'lockv', lockv );
 	$( 'v-garage' ).classList.toggle( 'fixed', carFixed( vid ) );
-	setGarageCat( carFixed( vid ) ? 'setup' : [ 'paint', 'wheels', 'setup' ].includes( store.get( 'gcat', 'paint' ) ) ? store.get( 'gcat', 'paint' ) : 'paint' );
+	setGarageCat( $( 'v-garage' ).dataset.gc || 'cars' );
 	document.body.classList.toggle( 'carfixed', carFixed( S.car ) );
 	if ( lockv && levelFor( vid ) ) {
 
@@ -1495,13 +1502,149 @@ $( 'pbtn' ).onclick = () => { setPaused( ! paused ); $( 'pbtn' ).blur(); }; // t
 // ---------- main menu: the car parked in the city. Drive, Races, Leaderboards, Garage, Settings ----------
 let menuView = 'home', menuAng = 0.6, stTab = 'drive';
 const VIEWS = [ 'home', 'modes', 'garage', 'career', 'boards', 'settings', 'emblem' ];
-const SECTIONS = [ 'home', 'modes', 'garage', 'career', 'boards' ]; // LB / RB and Q / E walk these; settings is the gear
+const SECTIONS = [ 'home', 'garage', 'career', 'boards' ]; // LB / RB and Q / E walk these; settings is the gear
 const SCREEN = { home: 'home', modes: 'v-modes', boards: 'v-boards', garage: 'v-garage', career: 'v-career', settings: 'v-settings', emblem: 'v-emblem' };
 const setStTab = initTabs( $( 'st-tabs' ), { drive: $( 'st-drive' ), sound: $( 'st-sound' ), gfx: $( 'st-gfx' ), acct: $( 'st-acct' ), ctrl: $( 'st-ctrl' ) }, id => { stTab = id; document.body.classList.toggle( 'st-drive', id === 'drive' ); document.body.classList.toggle( 'st-ctrl', id === 'ctrl' ); } );
 setStTab( 'drive' );
 // Back (B, ESC, the arrow) returns to the screen a tile, a card or the player chip brought you from (viewStack);
 // picking a section in the top bar starts afresh.
 const viewStack = [];
+// ---------- Menu v4: the races as pages (Martin, 14 Dec 2026: "the same as the clickable prototype") ----------
+// Sõida (home) > Võistlused: the disciplines as slanted picture panels (pick) > a discipline's page (mode): a picture band
+// with its name and three points, the events on the left, the chosen one's board and Alusta on the right > a circuit's own
+// page (event): its frame and map line big on the left, the description, direction, ghost, board and Alusta on the right.
+// Ringrajad's page is the GT5-style grid of cards with an info bar; Polt and Kaardipatrull keep their own landing content.
+// Vaba sõit and Live linn are pages too: the start places, then Sõida. The old detail pane (#ev-detail) and its logic
+// (openIntro / showDetail / in-go) do the work on every page; this only lays the pages out.
+const RACE = {
+	circuit: { img: 'pirita', name: 'Ringrajad' }, sprint: { img: 'sopruse', name: 'Sprint' }, drift: { img: 'vanasadam', name: 'Drift' },
+	gym: { img: 'oismae', name: 'Vigursõit' }, jump: { img: 'nomme', name: 'Hüpped' }, find: { img: 'toompea', name: 'Avastused' },
+	polt: { img: '/polt/kebab.webp', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
+	patrol: { img: 'kristiine', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
+	free: { img: 'laagna', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
+	live: { img: 'vabaduse', name: 'Live linn', pts: [ 'Teised sõitjad samas Tallinnas', 'Võistlused töötavad nagu tavaliselt', 'Sinu embleem on auto uksel' ] },
+};
+const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'polt', 'find', 'patrol' ];
+const racePts = cat => ( RACE[ cat ].pts || t( ( MODE_PAGE[ cat ] || { pts: '' } ).pts ).split( '\n' ).slice( 0, 3 ) ).map( x => t( x ) );
+const raceSub = cat => { const b = document.querySelector( `#ev-tabs [data-t="${cat}"] small` ); return b ? b.textContent : ''; };
+let racePage = 'pick', rpOn = 0;
+function raceCrumb() {
+
+	const c = $( 'rcrumb' ); c.innerHTML = '';
+	const add = ( txt, fn ) => { if ( c.children.length ) c.append( mkEl( 'span', 'sep', '/' ) ); const e = mkEl( fn ? 'button' : 'span', fn ? 'nav' : 'cur', txt ); if ( fn ) e.onclick = fn; c.append( e ); };
+	add( t( 'Sõida' ), () => showView( 'home' ) );
+	if ( racePage !== 'pick' && ( evCat === 'free' || evCat === 'live' ) ) { add( t( RACE[ evCat ].name ) ); return; }
+	add( t( 'Võistlused' ), racePage === 'pick' ? null : () => setRacePage( 'pick' ) );
+	if ( racePage === 'pick' ) return;
+	add( t( RACE[ evCat ] ? RACE[ evCat ].name : evCat ), racePage === 'event' ? () => raceBack() : null );
+	if ( racePage === 'event' && intro ) add( intro.title );
+
+}
+function setRacePage( p ) {
+
+	racePage = p;
+	const v = $( 'v-modes' ); v.dataset.page = p; v.dataset.cat = evCat;
+	document.body.classList.remove( 'detail-open' );
+	if ( p === 'pick' ) buildRacePick();
+	if ( p === 'mode' ) paintRaceHero();
+	if ( p === 'event' ) paintRaceEvent();
+	raceCrumb();
+	if ( p === 'pick' ) focusOn( $( 'rp-row' ).children[ rpOn ] || $( 'rp-row' ).firstChild );
+
+}
+function raceBack() {
+
+	if ( racePage === 'event' ) { setRacePage( 'mode' ); focusOn( $( 'ev-list' ).querySelector( '[aria-pressed=true]' ) ); return; }
+	if ( evCat === 'free' || evCat === 'live' ) { showView( 'home' ); return; }
+	setRacePage( 'pick' );
+
+}
+function openRaceMode( cat, focus ) {
+
+	if ( ! game.data ) return;
+	evCat = cat; if ( RACE_PICK.includes( cat ) ) store.set( 'evcat', cat );
+	$( 'v-modes' ).dataset.cat = cat;
+	buildModeList( focus );
+	setRacePage( 'mode' );
+	if ( focus ) focusOn( $( 'ev-list' ).querySelector( '[aria-pressed=true]' ) || $( 'ev-list' ).querySelector( '.nav' ) || $( 'in-go' ) );
+
+}
+function buildRacePick() {
+
+	if ( ! game.data ) return;
+	buildEvTabs(); // the counts the panels show come from the discipline tiles (kept, hidden)
+	const row = $( 'rp-row' ); row.innerHTML = '';
+	RACE_PICK.forEach( ( cat, i ) => {
+
+		const b = mkEl( 'button', 'hp nav' ); b.dataset.c = cat;
+		b.innerHTML = '<span class="hp-img"></span><span class="hp-bar"><b></b><small></small></span>';
+		b.querySelector( '.hp-img' ).style.backgroundImage = `url(${menuImg( RACE[ cat ].img )})`;
+		b.querySelector( 'b' ).textContent = t( RACE[ cat ].name ); b.querySelector( 'small' ).textContent = raceSub( cat );
+		const on = () => { rpOn = i; for ( const x of row.children ) x.classList.toggle( 'on', x === b ); paintPickInfo( cat ); };
+		b.addEventListener( 'mouseenter', on ); b.addEventListener( 'focus', on );
+		let had = false; new MutationObserver( () => { const f = b.classList.contains( 'focus' ); if ( f && ! had ) on(); had = f; } ).observe( b, { attributes: true, attributeFilter: [ 'class' ] } );
+		b.onclick = () => openRaceMode( cat, true );
+		row.append( b );
+
+	} );
+	rpOn = Math.max( 0, Math.min( rpOn, RACE_PICK.length - 1 ) );
+	row.children[ rpOn ].classList.add( 'on' ); paintPickInfo( RACE_PICK[ rpOn ] );
+
+}
+function paintPickInfo( cat ) {
+
+	const el = $( 'rp-info' ); el.innerHTML = '';
+	el.append( mkEl( 'b', '', t( RACE[ cat ].name ) ) );
+	for ( const x of racePts( cat ) ) el.append( mkEl( 'span', '', x ) );
+
+}
+function paintRaceHero() {
+
+	const h = $( 'rhero' ), cat = evCat, R = RACE[ cat ];
+	h.innerHTML = '';
+	if ( ! R ) return;
+	h.style.backgroundImage = `url(${menuImg( R.img )})`;
+	const box = mkEl( 'div', 'rh-txt' ), sub = raceSub( cat );
+	box.append( mkEl( 'span', 'rh-chip', t( R.name ) + ( sub ? ' · ' + sub : '' ) ) );
+	const h2 = mkEl( 'h2' ); if ( cat === 'polt' ) h2.innerHTML = '<span class="polt">p<i></i>lt</span> <small>' + t( 'Keerame kohale.' ) + '</small>'; else h2.textContent = t( R.name );
+	box.append( h2 );
+	const ul = mkEl( 'div', 'rh-pts' ); for ( const x of racePts( cat ) ) ul.append( mkEl( 'span', '', x ) );
+	box.append( ul );
+	h.append( box );
+
+}
+// Ringrajad's info bar: the card under the pointer or the focus
+function raceInfo( it ) {
+
+	const el = $( 'rinfo' ); el.innerHTML = '';
+	el.append( mkEl( 'b', '', it.title ) );
+	for ( const x of String( it.sub || '' ).split( ' · ' ) ) el.append( mkEl( 'span', '', x ) );
+	el.append( mkEl( 'i', 'sp' ) );
+	const me = mkEl( 'span', 'best' ); me.append( mkEl( 'small', '', t( 'Sinu parim' ) + ' ' ), document.createTextNode( it.right || '-:--' ) ); el.append( me );
+
+}
+// a circuit's page: its frame from the start and its map line big, the title and numbers on it
+function paintRaceEvent() {
+
+	const el = $( 'evpic' ), o = intro;
+	el.innerHTML = '';
+	if ( ! o ) return;
+	const id = String( o.board || '' ).replace( /\.r$/, '' );
+	el.style.backgroundImage = `url(${EV_IMG.has( id ) ? '/menu/t/' + id + '.webp' : menuImg( ( RACE[ evCat ] || RACE.circuit ).img )})`;
+	const T = game.data && game.data.tracks.find( x => x.id === id );
+	if ( T ) { const m = mkEl( 'div', 'ep-map' ); m.innerHTML = pathThumb( T.pts ); el.append( m ); }
+	const box = mkEl( 'div', 'ep-txt' );
+	box.append( mkEl( 'span', 'rh-chip', o.kind ), mkEl( 'h2', '', o.title ) );
+	const st = mkEl( 'div', 'ep-stats' );
+	for ( const [ v, l ] of o.stats || [] ) { const d = mkEl( 'div' ); d.append( mkEl( 'b', '', v ), mkEl( 'small', '', l ) ); st.append( d ); }
+	box.append( st ); el.append( box );
+	// the car you go with, one click from the garage
+	let car = $( 'in-car' );
+	if ( ! car ) { car = mkEl( 'button', 'nav evcar' ); car.id = 'in-car'; car.onclick = () => showView( 'garage', { push: true } ); $( 'ev-detail' ).querySelector( '.dact' ).prepend( car ); }
+	car.innerHTML = ''; car.append( mkEl( 'small', '', t( 'Auto' ) ), mkEl( 'b', '', specOf( S.car ).name + ' ›' ) );
+
+}
+
 // ---------- Sign-in, asked first (menu v4, 14 Dec 2026) ----------
 // A guest's "Logi sisse" opens a short card before the account form: why an account helps, Google first, e-mail, or stay a guest.
 // After a sign-in the same card says hello and that this device's progress went to the account (XP adds up, records and the
@@ -1562,10 +1705,10 @@ function discImages( tabs ) {
 
 }
 const HOME_PANELS = [
-	{ id: 'free', img: 'laagna', name: 'Vaba sõit', go: () => $( 'go' ).click() },
+	{ id: 'free', img: 'laagna', name: 'Vaba sõit', go: () => showView( 'modes', { push: true, race: 'free' } ) },
 	{ id: 'modes', img: 'pirita', name: 'Võistlused', go: () => showView( 'modes', { push: true } ) },
-	{ id: 'live', img: 'vabaduse', name: 'Live linn', badge: 'LIVE', go: () => $( 'go' ).click() },
-	{ id: 'polt', img: '/polt/kebab.webp', name: 'Polt', go: () => { evCat = 'polt'; store.set( 'evcat', 'polt' ); showView( 'modes', { push: true } ); } },
+	{ id: 'live', img: 'vabaduse', name: 'Live linn', badge: 'LIVE', go: () => showView( 'modes', { push: true, race: 'live' } ) },
+	{ id: 'polt', img: '/polt/kebab.webp', name: 'Polt', go: () => showView( 'modes', { push: true, race: 'polt' } ) },
 ];
 let homeOn = 0;
 function buildHomePanels() {
@@ -1620,9 +1763,9 @@ function showView( v, o = {} ) {
 	b.classList.remove( 'detail-open' );
 	for ( const n of VIEWS ) { b.classList.toggle( 'view-' + n, v === n ); $( SCREEN[ n ] ).classList.toggle( 'on', v === n ); }
 	if ( v !== 'settings' ) b.classList.remove( 'st-drive', 'st-ctrl' );
-	for ( const tb of document.querySelectorAll( '#tabs [data-view]' ) ) tb.setAttribute( 'aria-selected', tb.dataset.view === v );
+	for ( const tb of document.querySelectorAll( '#tabs [data-view]' ) ) tb.setAttribute( 'aria-selected', tb.dataset.view === v || ( v === 'modes' && tb.dataset.view === 'home' ) ); // v4: Sõida is home and the races under it
 	if ( v !== 'modes' ) intro = null;
-	if ( v === 'modes' ) buildModeList( true );
+	if ( v === 'modes' ) { if ( o.race ) openRaceMode( o.race, true ); else setRacePage( 'pick' ); }
 	if ( v === 'boards' ) buildBoards();
 	if ( v === 'home' ) paintHomePanels();
 	if ( v === 'home' && hub ) hub.home();
@@ -1685,6 +1828,7 @@ function menuBack() {
 	if ( menuView === 'garage' && garageFromDrive ) { resumeDrive(); return; } // opened from a drive: Back is back on the street
 	if ( menuView === 'boards' && lbSub && lbSub.player && lbPrev ) { lbPrev(); return; }
 	if ( document.body.classList.contains( 'detail-open' ) ) { closeDetail(); return; }
+	if ( menuView === 'modes' && racePage !== 'pick' ) { raceBack(); return; }
 	if ( viewStack.length ) showView( viewStack.pop(), { back: true } ); else if ( menuView !== 'home' ) showView( 'home' );
 
 }
@@ -2005,6 +2149,8 @@ function evCatalog() {
 function evItems( cat ) {
 
 	if ( cat === 'polt' || cat === 'patrol' ) return []; // Polt's and Kaardipatrull's pages are their landings alone (modeLanding)
+	if ( cat === 'free' || cat === 'live' ) return PLACES.map( ( p, i ) => ( { key: cat + ':' + i, title: t( p.name ), right: i === S.place ? t( 'Valitud' ) : '', sub: cat === 'live' ? t( 'Alguskoht' ) : t( 'Alguskoht' ), thumb: DISC_ICON.free, board: '',
+		fn: () => openIntro( { kind: t( cat === 'live' ? 'Live linn' : 'Vaba sõit' ), title: t( p.name ), text: t( cat === 'live' ? RACE.live.pts.join( '\n' ) : RACE.free.pts.join( '\n' ) ), stats: [], cta: t( cat === 'live' ? 'Liitu linnaga' : 'Sõida' ), go: () => { OPTS.place.set( i ); startGame(); } } ) } ) );
 	const d = game.data, C = evCatalog()[ cat ], out = [];
 	const P = game.progress();
 	const add = ( it, i, thumb, board, extra = {} ) => out.push( { ...it, key: cat + ':' + i, thumb, board, ...extra } );
@@ -2253,7 +2399,7 @@ function renderEvList( focusSel ) {
 
 	const el = $( 'ev-list' ), items = evItems( evCat );
 	el.innerHTML = '';
-	{ const L = modeLanding( evCat ); if ( L ) el.append( L ); }
+	{ const L = evCat === 'polt' || evCat === 'patrol' ? modeLanding( evCat ) : null; if ( L ) el.append( L ); } // v4: the hero band (paintRaceHero) is every other page's landing
 	if ( evCat === 'polt' ) { if ( ! isNarrow() ) openPolt( false ); if ( focusSel ) focusOn( el.querySelector( '.polt-ad .ui-btn' ) ); return; }
 	if ( evCat === 'patrol' ) { if ( ! isNarrow() ) openPatrol( false ); if ( focusSel ) focusOn( el.querySelector( '.pt-go' ) ); return; }
 	let pick = null, first = null;
@@ -2267,8 +2413,9 @@ function renderEvList( focusSel ) {
 		b.children[ 1 ].textContent = it.title; b.children[ 2 ].textContent = it.right; b.children[ 3 ].textContent = it.sub;
 		// menu v4: GT5-style cards, a frame from the event's own start under its map line
 		if ( it.board && EV_IMG.has( it.board ) ) { b.classList.add( 'pic' ); b.children[ 0 ].style.backgroundImage = `url(/menu/t/${it.board}.webp)`; }
-		b.onclick = () => { openDetail(); selectEvent( b, it ); focusOn( $( 'in-go' ) ); };
-		b._peek = () => selectEvent( b, it );
+		b.onclick = () => { if ( evCat === 'circuit' ) { selectEvent( b, it ); setRacePage( 'event' ); focusOn( $( 'in-go' ) ); return; } openDetail(); selectEvent( b, it ); focusOn( $( 'in-go' ) ); };
+		b._peek = () => { if ( evCat === 'circuit' ) { raceInfo( it ); return; } selectEvent( b, it ); };
+		b.addEventListener( 'mouseenter', () => { if ( evCat === 'circuit' ) raceInfo( it ); } );
 		b._it = it;
 		el.append( b );
 		first = first || b;
@@ -2278,7 +2425,7 @@ function renderEvList( focusSel ) {
 
 	pick = pick || first;
 	for ( const b of el.querySelectorAll( '.ev' ) ) b.setAttribute( 'aria-pressed', b === pick );
-	if ( pick ) { evKey = pick._it.key; if ( ! isNarrow() ) pick._it.fn(); }
+	if ( pick ) { evKey = pick._it.key; if ( ! isNarrow() ) pick._it.fn(); if ( evCat === 'circuit' ) raceInfo( pick._it ); }
 	if ( focusSel && pick ) focusOn( pick );
 	paintRanks();
 
@@ -2634,7 +2781,8 @@ function podiumBoard( box, o ) {
 	const rows = o.rows || [], limit = o.limit || 10, wrap = mk( 'div', 'lbpod' );
 	box.append( wrap );
 	if ( ! rows.length && ! o.bare ) wrap.append( mk( 'div', 'lbnote', t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) ) );
-	const top = rows.filter( r => r.rank <= 3 ).slice( 0, 3 );
+	// v4: the Edetabelid page shows one plain table (the prototype); the event pages keep the podium
+	const top = box.closest && box.closest( '#v-boards' ) ? [] : rows.filter( r => r.rank <= 3 ).slice( 0, 3 );
 	if ( top.length ) {
 
 		const pod = mk( 'div', 'pod' );
