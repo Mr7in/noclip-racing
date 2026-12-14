@@ -177,3 +177,20 @@ paths:
   ~0.73 M triangles + 0.17 M ground. Drawn only where the chunk is not fully loaded (a 32 x 32 mask round the car, sampled per
   pixel), so no overlap and no gap. Tiers Kõrge / Täis only (`farCity.set( q.id >= 3 )`); with it the fog is `FAR_FOG`
   [ 320, 4600 ] instead of the tier's (the light tiers keep their short fog). Not measured on real hardware yet.
+
+## Aerial perspective and wall occlusion (14 Dec 2026)
+- From the STRADA analysis (strada-passo-sera.lexn8.chatgpt.site: three.js + WebGL like us; its look comes from one light
+  model and one haze function in every shader) and Martin's LFS 0.8D reference (soft pale haze, calm colours). Scope:
+  project doc `claude/atmosfaar-ja-kupsetatud-valgus-skoop.md`. Noon stays; no time of day.
+- src/aerial.js swaps three's four fog chunks at import (imported first in main.js, before anything compiles), so every
+  material with fog gets it: the old smoothstep edge (tiers still hide their draw distance with it) plus an exponential
+  haze from the first metre, k = clamp( 1.3 / fogFar, 0.0009, 0.0018 ), thinner with height (exp( -y / 160 ) averaged along
+  the ray), near colour a paler grey-blue, far the fog colour, tinted by `aerTint` (lighter / warmer towards the sun's
+  azimuth, bluer away). The sky dome applies the same `aerTint` round the horizon, so haze and sky meet without a seam.
+  three feeds a material only fogColor / near / far, so there are no uniforms of its own: the strength follows the tier
+  through fogFar. `?noaer` turns it off at load for A/B. A new ShaderMaterial with fog must `#include <fog_vertex>` after
+  `mvPosition` is set (it writes `vAerRay`), as treecards, farcity, skids and smoke do.
+- Plain buildings (world.js buildingMaterial): `WALL_AO` dims sky and bounce light (and the sun by 30 % of it) at a wall's
+  foot (0.58 at the base -> 1 at 3.5 m) and low in a tall block (0.84 -> 1 over 70 % of its height, up to 40 m), from aBT;
+  not on roofs or passage ceilings. Tier knob `wallAO` (all 1 now; 0 = off; `?nowallao` at load for A/B), a shared uniform: no recompile. Photo facades
+  carry their own baked light and are untouched.

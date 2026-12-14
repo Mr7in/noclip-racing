@@ -200,6 +200,13 @@ function blur( src, w ) {
 
 }
 
+// Walls see less sky low down (14 Dec 2026, after STRADA / LFS 0.8D): a wall's foot has the street, kerbs and cars round
+// it, and the lower floors of a tall block stand in a street canyon. Baked from the height above the building's own base
+// (aBT), so it costs nothing to build and a few instructions a pixel; it dims the sky and bounce light most, the sun a
+// little. Tier knob `wallAO` (0 = off), set through this shared uniform: no recompile.
+export const WALL_AO = { value: 1 };
+export const WALL_AO_OFF = typeof location !== 'undefined' && /[?&]nowallao\b/.test( location.search ); // A/B at load
+
 // ---------- building material ----------
 // walls get a style from the building height (houses, apartments, panel blocks, glass towers), roofs get the photo
 function buildingMaterial() {
@@ -207,6 +214,7 @@ function buildingMaterial() {
 	const m = new THREE.MeshStandardMaterial( { color: 0xffffff, roughness: 0.85, metalness: 0, flatShading: true, side: THREE.DoubleSide, map: PLACEHOLDER } );
 	m.onBeforeCompile = s => {
 
+		s.uniforms.uWallAO = WALL_AO;
 		s.vertexShader = s.vertexShader
 			// flat: a vertex shared by two buildings must not blend their heights (that hashed into per-pixel speckles)
 			.replace( '#include <common>', '#include <common>\nattribute vec2 aBT;\nvarying vec3 vWPos;\nflat varying vec2 vBT;' )
@@ -216,6 +224,7 @@ function buildingMaterial() {
 			.replace( '#include <common>', `#include <common>
 				varying vec3 vWPos;
 				flat varying vec2 vBT;
+				uniform float uWallAO;
 				float gRoof; vec3 gPhoto; float gGlass;
 				float h1( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
 				float gAA = 0.03;
@@ -286,6 +295,14 @@ function buildingMaterial() {
 				// the ceiling of a passage under a building: plain concrete, not the roof photo
 				if ( vBT.x < - 500.0 ) { gRoof = 0.0; gGlass = 0.0; diffuseColor.rgb = vec3( 0.46, 0.45, 0.43 ); }
 			` )
+			.replace( '#include <aomap_fragment>', `#include <aomap_fragment>
+				if ( vBT.x > - 500.0 && uWallAO > 0.0 ) {
+					float occ = mix( 0.58, 1.0, smoothstep( 0.0, 3.5, y ) );                                // the foot: street, kerb, cars
+					occ *= mix( 0.84, 1.0, smoothstep( 0.0, max( 6.0, min( H, 40.0 ) * 0.7 ), y ) );       // low floors of a tall block
+					occ = mix( 1.0, occ, uWallAO * ( 1.0 - gRoof ) );
+					reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ;
+					reflectedLight.directDiffuse *= mix( 1.0, occ, 0.3 );
+				}` )
 			.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.18, gGlass * ( 1.0 - gRoof ) );' )
 			.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix( metalnessFactor, 0.35, gGlass * ( 1.0 - gRoof ) );' )
 			.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gPhoto * gRoof * 0.95;\n// a passage ceiling gets no sun: a little bounce light from the street\nif ( vBT.x < - 500.0 ) totalEmissiveRadiance += vec3( 0.09, 0.087, 0.082 );' );

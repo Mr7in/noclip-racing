@@ -9,7 +9,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 createServer( async ( req, res ) => {
 
 	const u = new URL( req.url, 'http://x' );
-	if ( u.pathname.startsWith( '/api/' ) ) {
+	// the map (public/city) is built by hand and not in git: a clone without it takes it from the live site too
+	if ( u.pathname.startsWith( '/api/' ) || ( u.pathname.startsWith( '/city/' ) && ! existsSync( join( DIR, u.pathname ) ) ) ) {
 
 		try {
 

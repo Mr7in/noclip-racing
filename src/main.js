@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { AER_OFF, AER_TINT } from './aerial.js'; // first: swaps three's fog chunks before anything compiles (aerial perspective)
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { World, toWorld } from './world.js';
+import { World, toWorld, WALL_AO, WALL_AO_OFF } from './world.js';
 import { FarCity } from './farcity.js';
 import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from './vehicle.js';
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
@@ -273,6 +274,7 @@ const sky = new THREE.Mesh( new THREE.SphereGeometry( 3000, 32, 16 ), new THREE.
 	uniforms: { uSun: { value: SKY_SUN }, uHor: { value: HORIZON }, uZen: { value: new THREE.Color( 0x2a70cc ) }, uTime: { value: 0 } },
 	vertexShader: 'varying vec3 vD; void main(){ vD = normalize( position ); vec4 p = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); gl_Position = p.xyww; }',
 	fragmentShader: `uniform vec3 uSun, uHor, uZen; uniform float uTime; varying vec3 vD;
+		${ AER_OFF ? '' : AER_TINT }
 		float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 		float noise( vec2 p ) {
 			vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
@@ -295,6 +297,7 @@ const sky = new THREE.Mesh( new THREE.SphereGeometry( 3000, 32, 16 ), new THREE.
 				c = mix( c, uHor * vec3( 0.80, 0.83, 0.88 ), ( 1.0 - smoothstep( roof - 0.0012, roof + 0.0012, vD.y ) ) * 0.55 );
 				c = mix( c, uHor * vec3( 0.66, 0.74, 0.70 ), ( 1.0 - smoothstep( trees - 0.002, trees + 0.002, vD.y ) ) * 0.6 );
 			}
+			${ AER_OFF ? '' : '// the haze round the horizon takes the same tint as the streets\' haze (aerial.js), so the two meet without a seam\n\t\t\tc *= mix( aerTint( vD ), vec3( 1.0 ), smoothstep( 0.0, 0.18, abs( vD.y ) ) );' }
 			float s = max( dot( vD, uSun ), 0.0 );
 			// clouds on a flat layer high above: project the view ray onto it
 			if ( vD.y > 0.02 ) {
@@ -6035,6 +6038,7 @@ function applyDetail() {
 	const fog = q.id >= 3 && farCity.ready ? FAR_FOG : q.fog;
 	scene.fog.near = fog[ 0 ]; scene.fog.far = fog[ 1 ];
 	world.setAO( q.ao, Math.min( 420, q.fog[ 1 ] * 0.6 ) );
+	WALL_AO.value = WALL_AO_OFF ? 0 : q.wallAO ?? 1; // walls darker at the foot and low in a street canyon (world.js buildingMaterial)
 	// shadows: none at all on the lowest tier (the shadow pass draws every caster a second time: 0.9 M triangles a frame
 	// around Kristiine), else the tier's map size and reach. The blob under the car stays either way.
 	const on = q.shadow > 0;
