@@ -1192,11 +1192,16 @@ function fieldKey( e ) {
 }
 
 function navItems() { const root = navRoot(); return root ? [ ...root.querySelectorAll( '.nav' ) ].filter( isShown ) : []; }
+// The item the frame is on, found by its class and not only by its index: picking a car in the garage shows or hides the
+// paint and setup rows above the grid (open vs locked car), which shifts every index after it. Going by the stale index sent
+// the arrows to a card several places away (Martin, 14 Dec 2026).
+function focusNow( items ) { const i = items.findIndex( e => e.classList.contains( 'focus' ) ); if ( i >= 0 ) focusIdx = i; return items[ focusIdx ]; }
 
 function moveFocus( d ) {
 
 	const items = navItems();
 	if ( ! items.length ) return;
+	if ( d ) focusNow( items );
 	focusIdx = ( focusIdx + d + items.length ) % items.length;
 	for ( const el of document.querySelectorAll( '.nav.focus' ) ) el.classList.remove( 'focus' ); // also marks left on things since hidden
 	items[ focusIdx ].classList.add( 'focus' );
@@ -1210,7 +1215,7 @@ function moveFocus( d ) {
 // item whose near edge is closest, and of those the one most in line with where the focus is now.
 function moveDir( dx, dy ) {
 
-	const items = navItems(), cur = items[ focusIdx ];
+	const items = navItems(), cur = focusNow( items );
 	if ( ! cur || ! cur.classList.contains( 'focus' ) ) return moveFocus( 0 );
 	// the garage: up from the car grid goes straight to the drive button (Martin, 9 Dec 2026: changing car must be quick)
 	if ( dy < 0 && cur.dataset.car && menuView === 'garage' && isShown( $( 'g-go' ) ) ) return focusOn( $( 'g-go' ) );
@@ -1261,7 +1266,7 @@ function focusContent() {
 
 function navSide( d ) {
 
-	const el = navItems()[ focusIdx ];
+	const el = focusNow( navItems() );
 	if ( ! el ) return;
 	if ( el._side ) return el._side( d ); // a row that handles left / right itself (the controller page's sliders)
 	if ( el.closest( '.mplayer, .hub-tiles, .cr-cars, .cr-grid, .rs-acts, #ev-list, .hub-main' ) ) return moveDir( d, 0 );
@@ -1276,7 +1281,15 @@ function navSide( d ) {
 	}
 
 	if ( el.classList.contains( 'disc' ) ) return moveDir( d, 0 ); // the free-roam tile beside the discipline tabs
-	if ( el.dataset.car ) return moveDir( d, 0 ); // the car grid: the card reached shows its car (_peek)
+	// the car grid: left / right walk the cars in their order, on into the next row and round from the last to the first
+	// (Martin, 14 Dec 2026); the card reached shows its car (_peek)
+	if ( el.dataset.car ) {
+
+		const cars = [ ...el.parentElement.querySelectorAll( '.gcard' ) ].filter( isShown ), n = cars[ ( cars.indexOf( el ) + d + cars.length ) % cars.length ];
+		focusOn( n ); if ( n._peek && ! isNarrow() ) n._peek();
+		return;
+
+	}
 	// races and leaderboards: right goes from the list to the detail, left comes back
 	const md = el.closest( '.md-list, .md-detail' );
 	if ( md && md.classList.contains( 'md-list' ) && d > 0 ) { const x = [ ...md.parentElement.querySelector( '.md-detail' ).querySelectorAll( '.nav' ) ].filter( isShown ).find( e => ! e.classList.contains( 'dback' ) ); if ( x ) focusOn( x ); }
@@ -1284,7 +1297,7 @@ function navSide( d ) {
 
 }
 
-function navOk() { const el = navItems()[ focusIdx ]; if ( el ) el.click(); }
+function navOk() { const el = focusNow( navItems() ); if ( el ) el.click(); }
 
 // Q / E, LB / RB: the next tab of the screen (race kind, leaderboard group, settings page)
 function cycleTabs( d ) {
