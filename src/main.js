@@ -34,13 +34,13 @@ import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from
 import { t, getLang, setLang, localize } from './i18n.js';
 import { Launch } from './launch.js';
 import { account } from './account.js';
-import { Airport, gymkhanaTracks } from './airport.js';
+import { Airport, gymkhanaTracks, gymClear } from './airport.js';
 import { Structures } from './structures.js';
 import { Fuel } from './fuel.js';
 import { Malls } from './malls.js';
 import { Signs } from './signs.js';
 import { Harbour } from './harbour.js';
-import { Vanasadam, sadamTracks } from './vanasadam.js';
+import { Vanasadam, sadamTracks, sadamClear } from './vanasadam.js';
 import { CarMeet, isMeetLot } from './carmeet.js';
 import { CityCars } from './citycars.js';
 import { STATIONS, CHAIN_TOTAL, nearestStation } from './fuel-stations.js';
@@ -527,7 +527,7 @@ const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory 
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
-const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js)
+const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || gymClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = placeClear; roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => freedomOwn( x, z ) || skiOwn( x, z );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks

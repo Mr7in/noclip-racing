@@ -3,7 +3,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Builder, DROP_DECKS } from './roads.js';
 import { coneGeometry } from './airport.js';
-import { buildVigur, kicker, kickAt } from './vigur.js';
+import { buildVigur, kicker, kickAt, corridor } from './vigur.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Silja, SILJA, shipW, shipLineY, STERN, DECK_HALF, DOOR_HALF } from './silja.js';
@@ -135,6 +135,10 @@ function coursePath() {
 	return ( pathCache = out );
 
 }
+
+// the course's lane (gw 11 m) and a metre either side: no street furniture of the map stands in it (main.js placeClear)
+let clearFn = null;
+export function sadamClear( x, z ) { return ( clearFn || ( clearFn = corridor( [ coursePath() ], 6.5 ) ) )( x, z ); }
 
 // the course for the game's circuit machinery (gates, laps, ghost, leaderboards), like airport.js gymkhanaTracks
 export function sadamTracks( hY ) {

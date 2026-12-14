@@ -1,5 +1,6 @@
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
+import STRUCT from './structures-data.json';
 import { stagger } from './reveal.js';
 import { Pools, View } from './pool.js';
 import { ParkedCars } from './parked.js';
@@ -1552,13 +1553,28 @@ export class Roads {
 		// abutments' banks came out over the drawn lanes as grey heaps, and the asphalt drawn on them climbed with them
 		// (Pärnu mnt over Järvevana tee, 7 Dec 2026). Those polygons count as street for the ground: flat at the nearest
 		// street's level, and the blend starts 1.2 m beyond their edge.
+		// (Kaardipatrull mxjjixy4, mxn8x0ny, 14 Dec 2026) The same under a railway viaduct (src/structures-data.json): the map
+		// build cut the base map along its deck, so under the Endla / Tehnika bridge the embankment's slope came down to the
+		// lane edge and the lanes beside it ran on the bank. Under a deck the ground is open and level with the street up to
+		// the abutment walls (structures.js takes them down deep enough), so the outline counts as street too.
+		const SO = [];
+		for ( const b of STRUCT.b ) {
+
+			if ( b.g || ! b.o || b.o.length < 3 ) continue;
+			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+			for ( const p of b.o ) { x0 = Math.min( x0, p[ 0 ] ); x1 = Math.max( x1, p[ 0 ] ); z0 = Math.min( z0, p[ 1 ] ); z1 = Math.max( z1, p[ 1 ] ); }
+			if ( x1 < ox || x0 > ox + N || z1 < oz - N || z0 > oz ) continue;
+			SO.push( [ 9, b.o.flat() ] );
+
+		}
+
 		let AM = null;
-		if ( d.a && d.a.length && LV[ 0 ] ) {
+		if ( ( d.a && d.a.length || SO.length ) && LV[ 0 ] ) {
 
 			AM = new Uint8Array( N * N );
-			for ( const [ type, flat ] of d.a ) {
+			for ( const [ type, flat ] of ( d.a || [] ).concat( SO ) ) {
 
-				if ( type !== 4 && type !== 2 && type !== 5 && type !== 6 ) continue;
+				if ( type !== 4 && type !== 2 && type !== 5 && type !== 6 && type !== 9 ) continue;
 				const P = [];
 				let j0 = N, j1 = 0;
 				for ( let k = 0; k < flat.length; k += 2 ) { const q = cell( flat[ k ], flat[ k + 1 ] ); P.push( q ); j0 = Math.min( j0, q[ 1 ] ); j1 = Math.max( j1, q[ 1 ] ); }
@@ -1569,7 +1585,7 @@ export class Roads {
 					xs.length = 0;
 					for ( let a = 0, b = P.length - 1; a < P.length; b = a ++ ) if ( ( P[ a ][ 1 ] > py ) !== ( P[ b ][ 1 ] > py ) ) xs.push( ( P[ b ][ 0 ] - P[ a ][ 0 ] ) * ( py - P[ a ][ 1 ] ) / ( P[ b ][ 1 ] - P[ a ][ 1 ] ) + P[ a ][ 0 ] );
 					xs.sort( ( p, q ) => p - q );
-					for ( let m = 0; m + 1 < xs.length; m += 2 ) for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 ); i ++ ) AM[ j * N + i ] = type === 5 || type === 6 ? 2 : 1;
+					for ( let m = 0; m + 1 < xs.length; m += 2 ) for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 ); i ++ ) AM[ j * N + i ] = type === 9 ? 3 : type === 5 || type === 6 ? 2 : 1;
 
 				}
 
@@ -1583,12 +1599,13 @@ export class Roads {
 		// offset blended out over 12 m (null when nothing moves)
 		const spread = function* ( use, phys = false ) {
 
-			const V = LV[ 0 ], dist = new Float32Array( N * N ).fill( 1e9 ), del = new Float32Array( N * N );
+			const V = LV[ 0 ], dist = new Float32Array( N * N ).fill( 1e9 ), del = new Float32Array( N * N ), src = new Int32Array( N * N ).fill( - 1 );
 			let any = false;
 			for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) {
 
 				if ( i === 0 && ( j & 1 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; sliceT = performance.now(); }
 				const k = j * N + i, v = V[ k ];
+				src[ k ] = k;
 				if ( seedP && seedP[ k ] && ( phys || seedP[ k ] === 2 ) ) { dist[ k ] = 0; del[ k ] = seedPY[ k ]; any = true; continue; }
 				if ( seedRW && seedRW[ k ] ) { dist[ k ] = 0; del[ k ] = seedY[ k ]; if ( Math.abs( seedY[ k ] ) > 0.03 ) any = true; continue; }
 				if ( v !== v || ! use( k ) ) continue;
@@ -1600,7 +1617,7 @@ export class Roads {
 
 			if ( ! any ) return TC ? TC.slice() : null;
 			yield; if ( ! c.alive ) return null;
-			const relax = ( k, k2, w ) => { const dd = dist[ k2 ] + w; if ( dd < dist[ k ] ) { dist[ k ] = dd; del[ k ] = del[ k2 ]; } };
+			const relax = ( k, k2, w ) => { const dd = dist[ k2 ] + w; if ( dd < dist[ k ] ) { dist[ k ] = dd; del[ k ] = del[ k2 ]; src[ k ] = src[ k2 ]; } };
 			for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) {
 
 				if ( i === 0 && ( j & 1 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; }
@@ -1630,7 +1647,13 @@ export class Roads {
 				for ( let k = 0; k < N * N; k ++ ) {
 
 					if ( dist[ k ] === 0 ) continue;
-					if ( AM[ k ] && dist[ k ] < ( AM[ k ] === 2 ? 6 : 18 ) && ( ! corr || ! corr[ k ] ) ) dist[ k ] = 0; else dist[ k ] = 1e9;
+					if ( AM[ k ] && dist[ k ] < ( AM[ k ] === 2 ? 6 : 18 ) && ( ! corr || ! corr[ k ] ) ) {
+
+						dist[ k ] = 0;
+						// under a viaduct: level with the nearest street (its absolute height), not the raw ground + its offset
+						if ( AM[ k ] === 3 && src[ k ] >= 0 ) { const q = src[ k ], qi = q % N, qj = ( q - qi ) / N, i = k % N, j = ( k - i ) / N; del[ k ] = del[ q ] + W.smoothAt( ox + qi + 0.5, oz - qj - 0.5 ) + ( TC ? TC[ q ] : 0 ) - W.smoothAt( ox + i + 0.5, oz - j - 0.5 ) - ( TC ? TC[ k ] : 0 ); }
+
+					} else dist[ k ] = 1e9;
 
 				}
 

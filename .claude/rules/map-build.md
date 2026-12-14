@@ -198,3 +198,12 @@ paths:
   mxm0xrcf): the map's street heights there are 0.0..0.5 (the roads dip under the terminal gallery), the flat zone ends at
   z -715 at 2.2 m, so there is a 2 m step. Either extend FLAT in build-harbour.py (rebuild harbour.json) or keep the dip and
   ramp the flat zone's edge.
+- (14 Dec 2026, 16:14 run) Under a railway viaduct (src/structures-data.json, not `g`) the ground is level with the street:
+  the map build cut the base map along the deck, so under the Endla / Tehnika bridge (-840, 954) the embankment's slope came
+  down to the lane edge, lanes ran on it and cars stuck (mxjjixy4, mxn8x0ny). roads.js AM: the outline is a source like the
+  base map's street polygons (AM 3, within 18 m of a street) but takes the nearest street's absolute height (`src` carried by
+  the distance transform), not raw ground + offset. structures.js takes the abutment end walls down to underside - 5.9 m so
+  they meet the lowered ground. Checked: drive-check, sweep tile, pictures at all railway viaducts with streets.
+- Gymkhana lanes clear of the map's furniture (mxna6mbt: a street lamp of the Vanasadam yard stood, or lay knocked over, in the
+  Sadama vigursõit lane): vigur.js `corridor`, vanasadam.js `sadamClear` and airport.js `gymClear` (6.5 m of the driving line)
+  in main.js placeClear (props, streetkit, trees).

@@ -251,8 +251,9 @@ export class Structures {
 
 			} else {
 
-				// abutment: the end wall goes down into the ground
-				wall( a, c, Math.min( h( a[ 0 ], a[ 1 ] ), ta - TH - 0.5 ) - 1, ta - TH, Math.min( h( c[ 0 ], c[ 1 ] ), tc - TH - 0.5 ) - 1, tc - TH );
+				// abutment: the end wall goes down into the ground (to the street's level under the deck at least: roads.js levels
+				// the ground under the outline with the streets, so the raw terrain at the deck's end can stand metres above it)
+				wall( a, c, Math.min( h( a[ 0 ], a[ 1 ] ), ta - TH - CLEAR - 1.5 ) - 1, ta - TH, Math.min( h( c[ 0 ], c[ 1 ] ), tc - TH - CLEAR - 1.5 ) - 1, tc - TH );
 
 			}
 

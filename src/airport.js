@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Builder, textures } from './roads.js';
 import DATA from './airport-data.json';
 import { buildA220, loadA220, LIVERIES } from './a220.js';
-import { buildVigur, kicker, kickAt } from './vigur.js';
+import { buildVigur, kicker, kickAt, corridor } from './vigur.js';
 
 // Tallinn Airport (Lennart Meri) as a fun park.
 //   - the runway, the taxiways and the aprons from OpenStreetMap become real asphalt and concrete you can drive on;
@@ -150,6 +150,10 @@ function coursePath( id ) {
 	return ( pathCache[ id ] = out );
 
 }
+
+// the courses' lanes: no street furniture of the map stands in them (main.js placeClear, as vanasadam.js sadamClear)
+let clearFn = null;
+export function gymClear( x, z ) { return ( clearFn || ( clearFn = corridor( Object.keys( COURSES ).map( coursePath ), 6.5 ) ) )( x, z ); }
 
 // the circuit records for the game's circuit machinery (gates, laps, ghost, leaderboards)
 export function gymkhanaTracks( hY ) {
