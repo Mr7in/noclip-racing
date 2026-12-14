@@ -190,3 +190,11 @@ paths:
   different limits stood side by side facing the same way (50 + 70 Laagna, 40 + 50, 50 + 90 Tallinn ring road). roads.js
   buildProps drops both signs of such a pair (types 23..29, different limits, within 8 m, facing within 60 deg): mxmes95e,
   mxmeqba9, mxm0mhpe. Proper fix at the next map build: prepare-extra signs a fork after the split, one per branch.
+- (14 Dec 2026, 15:20 run, commit 89f088e) Retaining walls that hold nothing: roads.js drops an `rw` segment whose street and
+  outside ground differ by under 0.3 m at both ends (~200 of 986 on the map; 1 m concrete walls across flat ground, e.g. the
+  Järve keskus car park, the Vanasadam yard) and every `rw` in a harbour zone (the terrain outside was laid anew there).
+  silja.js also drops 37525 / 37526 (the dropped upper ramp's foot). Junction discs / caps / hulls in a harbour flat zone take
+  the quay's height (they hung 1..2 m over the gymkhana as black slabs). Open: the dip at x 1670..1720, z -712..-675 (mark
+  mxm0xrcf): the map's street heights there are 0.0..0.5 (the roads dip under the terminal gallery), the flat zone ends at
+  z -715 at 2.2 m, so there is a 2 m step. Either extend FLAT in build-harbour.py (rebuild harbour.json) or keep the dip and
+  ramp the flat zone's edge.
