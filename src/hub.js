@@ -201,6 +201,8 @@ export function initHub( c ) {
 		sub.append( el( 'b', '', `${t( 'Tase' )} ${L}` ), el( 'span', '', t( titleOf( L ) ) ) );
 		ends.append( el( 'span', '', num( xp.total ) + ' XP' ), el( 'span', '', L < MAX_LEVEL ? t( '%n XP tasemeni %l' ).replace( '%n', num( xpFor( L + 1 ) - xp.total ) ).replace( '%l', L + 1 ) : t( 'Kõrgeim tase' ) ) );
 		col.append( el( 'h1', '', account.user || t( 'Külaline' ) ), sub, bar( levelFrac( xp.total ), 'lg' ), ends );
+		// top three places on the leaderboards as badges under the name (main.js podiumBadges)
+		if ( account.user && c.badges ) c.badges( account.user ).then( b => { if ( b && col.isConnected ) col.append( b ); } ).catch( () => {} );
 		head.append( av, col );
 		// v3: the right of the banner shows the next car the XP opens and how far it is
 		{

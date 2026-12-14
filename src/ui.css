@@ -11,7 +11,7 @@
 	--ui-focus:#f5b041; --ui-focus-hi:#ffd193; --ui-on-focus:#291800; /* focus, the active tab, the one primary action, XP */
 	--ui-accent:#e0442e; /* brand red: logo stripe only. Never a button */
 	--ui-collect:#00a6e0; --ui-collect-hi:#7bd0ff; /* badges, viewpoints, cameras, tracks driven */
-	--ui-good:#4ade80; --ui-bad:#ffb4ab;
+	--ui-good:#4ade80; --ui-gold:#f2c14e; --ui-silver:#c9ced8; --ui-bronze:#d0905c; --ui-bad:#ffb4ab;
 	--ui-scrim:rgba(11,14,21,.62);
 	--ui-display:'Barlow Condensed','Barlow',sans-serif; --ui-body:'Barlow',system-ui,sans-serif; --ui-mono:'Barlow Condensed','Barlow',sans-serif;
 	--ui-r-sm:.15rem; --ui-r-md:.29rem; --ui-r-lg:.43rem;

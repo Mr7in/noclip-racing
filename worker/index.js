@@ -24,6 +24,7 @@
 //                      `need`: new bests that came without a recording (send them again through /api/times with `data`)
 //   GET  /api/board?id=...                                  (Bearer optional) -> { rows: [ { rank, username, v, car } ], n, me }
 //   GET  /api/leaders                                       (Bearer optional) -> { boards, me, overall, myOverall }
+//   GET  /api/group?ids=a,b,...                             (Bearer optional) -> { rows: [ { rank, username, pts, wins, podiums } ], n, me }   a discipline's standings
 //   GET  /api/player?u=...                                  -> { username, rows: [ { board, v, car, rank, n } ], overall, found: { views, tokens } }
 //   GET  /api/found                                         (Bearer) -> { views: [ k ], tokens: [ k ], fuel: [ k ] }
 //   POST /api/found    { views: [ k ], tokens: [ k ], fuel: [ k ] } (Bearer) -> { ok: true, views, tokens, fuel }   viewpoints, TLN tokens, fuel stations found
@@ -1296,6 +1297,22 @@ const routes = {
 
 		const ov = O.results.map( ( { rank, username, pts, wins, podiums, boards, mine, xp } ) => ( { rank, username, pts, wins, podiums, boards, mine: !! mine, xp } ) );
 		return board( { boards, me: me ? mine : null, overall: ov.filter( r => r.rank <= 20 ), myOverall: ov.find( r => r.mine ) || null }, !! me );
+
+	},
+
+	// a discipline's standings (Martin, 14 Dec 2026: every mode gets its own page with a leaderboard): the overall points, but
+	// only over the boards the game sends (?ids=a,b,c: the discipline's circuits, sprints, drift areas, jumps...)
+	async 'GET /api/group'( request, env ) {
+
+		const ids = [ ...new Set( ( new URL( request.url ).searchParams.get( 'ids' ) || '' ).split( ',' ).filter( Boolean ) ) ];
+		if ( ! ids.length || ids.length > 200 || ids.some( b => b.length > 40 ) ) throw new ApiError( 'bad_request' );
+		const me = await maybeUser( env, request ), uid = me ? me.id : '', [ oc, oj ] = xpCols( await has( env, 'xp' ), 'ro' );
+		const { results } = await env.DB.prepare( `${RANKED}, f as (select * from r where board in (select value from json_each(?1))),
+o as (select r.user_id, sum(${POINTS}) as pts, sum(r.rk = 1) as wins, sum(r.rk <= 3) as podiums, count(*) as boards from f r group by r.user_id),
+ro as (select user_id, pts, wins, podiums, boards, rank() over (order by pts desc, wins desc, podiums desc) as rank, count(*) over () as n from o)
+select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.user_id = ?2 as mine${oc} from ro join users u on u.id = ro.user_id${oj} where ro.rank <= 20 or ro.user_id = ?2 order by ro.rank, u.username_lower` ).bind( JSON.stringify( ids ), uid ).all();
+		const rows = results.map( ( { rank, username, pts, wins, podiums, boards, mine, xp } ) => ( { rank, username, pts, wins, podiums, boards, mine: !! mine, xp } ) );
+		return board( { n: results.length ? results[ 0 ].n : 0, rows: rows.filter( r => r.rank <= 20 ), me: rows.find( r => r.mine ) || null }, !! me );
 
 	},
 

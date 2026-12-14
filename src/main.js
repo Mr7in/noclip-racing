@@ -1695,22 +1695,16 @@ async function loadDetailBoard( o, gen ) {
 	if ( gen !== detGen || intro !== o ) return;
 	box.innerHTML = '';
 	if ( ! B ) { const n = document.createElement( 'div' ); n.className = 'lbnote'; n.textContent = t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ); box.append( n ); return; }
-	if ( ! B.rows.length ) { const n = document.createElement( 'div' ); n.className = 'lbnote'; n.textContent = t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ); box.append( n ); }
 	// players with a ghost on this board can be raced: pick one off the list
 	const ghosts = o.rival ? new Set( await account.ghosts( o.board ) ) : new Set();
 	if ( gen !== detGen || intro !== o ) return;
 	const race = name => () => { game.pickGhostOf( o.board, name ); o.paintRival && o.paintRival(); toast( t( 'Kummitus' ) + ': ' + name ); };
-	for ( const r of B.rows.slice( 0, 10 ) ) {
-
-		const g = ghosts.has( r.username ) && ! r.mine;
-		const b = lbLine( r.rank, r.username, info.fmt( r.v ), carName( r.car ), r.mine, g ? race( r.username ) : null, r.assist, box );
-		if ( g ) { b.classList.add( 'ghost' ); b.dataset.u = r.username; b.children[ 3 ].dataset.g = t( 'sõida tema vastu' ); }
-
-	}
-
+	podiumBoard( box, {
+		rows: B.rows.slice( 0, 10 ).map( r => { const g = ghosts.has( r.username ) && ! r.mine; return { rank: r.rank, username: r.username, value: info.fmt( r.v ), sub: carName( r.car ), mine: r.mine, assist: r.assist, fn: g ? race( r.username ) : null, ghost: g }; } ),
+		me: B.me && { rank: B.me.rank, value: info.fmt( B.me.v ), sub: carName( B.me.car ), assist: B.me.assist },
+		invite: { text: t( 'Sõida see läbi ja oled tabelis' ), cta: o.cta || t( 'Alusta' ), go: () => $( 'in-go' ).click() },
+	} );
 	o.paintRival && o.paintRival();
-	if ( B.me && B.me.rank > 10 ) { const h = document.createElement( 'div' ); h.className = 'mhead'; h.textContent = t( 'Sina' ); box.append( h ); lbLine( B.me.rank, account.user, info.fmt( B.me.v ), carName( B.me.car ), true, null, B.me.assist, box ); }
-	else if ( ! B.me && account.user && B.rows.length ) { const n = document.createElement( 'div' ); n.className = 'lbnote'; n.textContent = t( 'Sinu tulemust siin veel ei ole.' ); box.append( n ); }
 	const all = document.createElement( 'button' ); all.className = 'lbnote nav'; all.textContent = t( 'Ava täielik edetabel' ) + ' ›'; all.onclick = () => gotoBoard( o.board ); box.append( all );
 
 }
@@ -1859,6 +1853,7 @@ function evCatalog() {
 // ---------- the list ----------
 function evItems( cat ) {
 
+	if ( cat === 'polt' ) return []; // Polt's page is its landing alone (modeLanding)
 	const d = game.data, C = evCatalog()[ cat ], out = [];
 	const P = game.progress();
 	const add = ( it, i, thumb, board, extra = {} ) => out.push( { ...it, key: cat + ':' + i, thumb, board, ...extra } );
@@ -1877,12 +1872,12 @@ function evItems( cat ) {
 
 // Polt on Sõida (Martin, 14 Dec 2026: "Polt should be on the Sõida page too"): the firm's page with the food places on the map;
 // starting puts the car by the nearest food place with its order as the goal (career.pickup), the shift begins when you stop there
-function openPolt() {
+function openPolt( page ) {
 
 	const I = career.poltInfo(), p = vehicle.pos, eur = v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €';
 	const near = [ ...career.food ].sort( ( a, b ) => Math.hypot( a.x - p.x, a.z - p.z ) - Math.hypot( b.x - p.x, b.z - p.z ) )[ 0 ];
 	if ( ! near ) return;
-	openDetail(); // on a phone the detail pane is a page of its own: without this the tile did nothing there
+	if ( page ) openDetail(); // on a phone the detail pane is a page of its own (the landing's "Alusta vahetust" opens it)
 	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt · ' + I.slogan, board: 'polt.shift',
 		text: t( 'Peatu söögikoha ees ja võta tellimus peale\nVii see kliendile enne, kui toit jahtub\nHüpped, kokkupõrked ja järsud pidurdused võtavad tärne\nTasu: põhitasu + kilomeetrid + jootraha tärnide järgi\nJärjest tehtud tellimused kasvatavad vahetuse boonust' ),
 		day: { ...I.day, note: I.day.eur ? `${eur( I.day.p )} / ${eur( I.day.goal )}` : `${I.day.p} / ${I.day.goal}` }, cta: t( 'Alusta vahetust' ),
@@ -1928,7 +1923,13 @@ function buildEvTabs() {
 	}
 
 	// Polt, the courier firm (career.js): not a list of events, its tile opens the firm's page and "start" drops you by a food place
-	{ const I = career.poltInfo(), b = tile( kindIcon( 'courier' ), 'Polt', I.rated ? `${I.level} · ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Hakka kulleriks' ), I.n ? String( I.n ) : '' ); b.dataset.k = 'courier'; b.onclick = openPolt; }
+	{
+
+		const I = career.poltInfo(), b = tile( kindIcon( 'courier' ), 'Polt', I.rated ? `${I.level} · ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Hakka kulleriks' ), I.n ? String( I.n ) : '' );
+		b.dataset.k = 'courier'; b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'polt'; b.setAttribute( 'aria-selected', evCat === 'polt' );
+		b.onclick = () => { evCat = 'polt'; store.set( 'evcat', 'polt' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
+
+	}
 	// Kaardipatrull (14 Dec 2026): mark map faults for XP; its tile opens the patrol's page (guide, heat map, districts, board)
 	{ const b = tile( kindIcon( 'patrol' ), t( 'Kaardipatrull' ), t( 'Leia kaardivead, saa XP-d' ), '' ); b.dataset.k = 'patrol'; b.onclick = openPatrol; }
 
@@ -1952,10 +1953,142 @@ function evKindOf( it ) {
 
 }
 
+// ---------- mode landing pages (Martin, 14 Dec 2026: "every game mode its own mini landing page in the main menu") ----------
+// The top of a discipline's list: what it is in a line and three points, your numbers, and the discipline's own leaderboard
+// (podiumBoard). Circuits, gymkhana, sprints, drift and jumps rank by points over all their boards (GET /api/group, the
+// overall scoring: 25, 18, 15 ... for every top ten place); Avastused shows the overall standings. Polt has a page of its own
+// (poltLanding): the firm's recruiting banner, your courier profile, the day's challenge and its three boards on tabs.
+const MODE_PAGE = {
+	circuit: { line: 'Päris tänavad, suletud ring. Sõida ringe nii kaua kui jaksad.', pts: 'Parim ringiaeg läheb raja edetabelisse\nKummitus näitab vahet rivaaliga\nEdetabel: punktid iga raja esikümne eest' },
+	gym: { line: 'Koonuste vahelt, tagurpidi ja ümber posti. Täpsus enne kiirust.', pts: 'Iga koonus maksab lisaaega\nVale külg või vahelejäänud värav: trahv\nEdetabel: punktid iga raja esikümne eest' },
+	sprint: { line: 'Punktist punkti läbi linna. Tee vali ise.', pts: 'Kiireim aeg finišini võidab\nOtseteed on lubatud\nEdetabel: punktid iga sprindi esikümne eest' },
+	drift: { line: 'Neli minutit, üks väljak, nii palju punkte kui saad.', pts: 'Ainult väljaku sees lõpetatud kombo läheb arvesse\nVäljakult välja sõit kaotab pooleli kombo\nEdetabel: punktid iga väljaku esikümne eest' },
+	jump: { line: 'Trampliinid, künkad ja Nõmme suusahüppemägi.', pts: 'Pikim hüpe, kauem õhus, kõrgeim hüpe\nHarku stuntpargis iga hüpe eraldi\nEdetabel: punktid iga hüppe esikümne eest' },
+	find: { line: 'Märgid, vaatekohad, tanklad ja kiiruskaamerad üle linna.', pts: 'Leia kõik Tallinna märgid ja ava autod\nVaatekohad annavad XP-d\nEdetabel: üldarvestus' },
+};
+function disciplineBoards( cat ) {
+
+	const d = game.data || { tracks: [], sprints: [], zones: [] };
+	if ( cat === 'circuit' || cat === 'gym' ) return d.tracks.filter( T => !! T.gym === ( cat === 'gym' ) ).flatMap( T => [ T.id, T.id + '.r' ] );
+	if ( cat === 'sprint' ) return d.sprints.map( ( q, i ) => q.id || 'sprint.' + i );
+	if ( cat === 'drift' ) return [ 'drift', ...( d.zones || [] ).map( z => 'zone.dz.' + z.id ) ];
+	if ( cat === 'jump' ) return [ 'jump.nomme', ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ];
+	return null;
+
+}
+
+const mkEl = ( tag, cls, txt ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( txt != null ) e.textContent = txt; return e; };
+let mlpGen = 0;
+function modeLanding( cat ) {
+
+	if ( cat === 'polt' ) return poltLanding();
+	const M = MODE_PAGE[ cat ];
+	if ( ! M ) return null;
+	const name = t( ( EV_CATS.find( c => c[ 0 ] === cat ) || [ 0, cat ] )[ 1 ] ), k = DISC_KIND[ cat ];
+	const sec = mkEl( 'section', 'mlp' ); if ( k ) sec.dataset.k = k;
+	const hero = mkEl( 'div', 'mlp-hero' ), ic = mkEl( 'span', 'mlp-ic' );
+	ic.innerHTML = { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, find: ICON.view }[ cat ] || '';
+	const txt = mkEl( 'div', 'mlp-txt' );
+	txt.append( mkEl( 'span', 'ui-label', t( 'Mängumood' ) ), mkEl( 'h3', '', name ), mkEl( 'p', '', t( M.line ) ) );
+	const ul = mkEl( 'ul', 'mlp-pts' ); for ( const x of t( M.pts ).split( '\n' ) ) ul.append( mkEl( 'li', '', x ) );
+	txt.append( ul );
+	hero.append( ic, txt );
+	const side = mkEl( 'div', 'mlp-board' );
+	side.append( mkEl( 'span', 'ui-label', cat === 'find' ? t( 'Üldarvestus' ) : t( 'Edetabel' ) + ' · ' + name ) );
+	const box = mkEl( 'div' ); side.append( box );
+	box.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
+	sec.append( hero, side );
+	// the board after the cards are drawn (one request; the page does not wait for it)
+	const gen = ++ mlpGen, ids = disciplineBoards( cat );
+	const sub = r => `${r.wins} × 1. · ${r.podiums} × ${t( 'poodium' )}`;
+	( ids ? account.group( ids ) : leadersNow().then( L => L && { rows: L.overall, me: L.myOverall } ) ).then( G => {
+
+		if ( gen !== mlpGen ) return;
+		box.innerHTML = '';
+		if ( ! G ) { box.append( mkEl( 'div', 'lbnote', t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ) ); return; }
+		podiumBoard( box, { limit: 6, rows: ( G.rows || [] ).map( r => ( { rank: r.rank, username: r.username, value: r.pts + ' p', sub: sub( r ), mine: r.mine } ) ),
+			me: G.me && { rank: G.me.rank, value: G.me.pts + ' p', sub: sub( G.me ) }, invite: { text: t( 'Sõida mõni rada esikümnesse ja saad punkte' ) } } );
+
+	} );
+	return sec;
+
+}
+
+// Polt's own page: a recruiting banner in the firm's colours ("come work for us, earn money"), your courier profile and the
+// reward car, the day's challenge, and the leaderboard: "Teenitud kokku" first, the rating and the best shift on tabs
+let poltTab = 'polt.eur';
+const poltGo = () => { openPolt( false ); $( 'in-go' ).click(); };
+function poltLanding() {
+
+	const I = career.poltInfo(), eur = v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €';
+	const sec = mkEl( 'section', 'mlp polt-page' ); sec.dataset.k = 'courier';
+	// the banner: the firm advertising itself, as if on a bus stop
+	const ad = mkEl( 'div', 'polt-ad' ), at = mkEl( 'div', 'pa-txt' ), logo = mkEl( 'span', 'polt lg' );
+	logo.innerHTML = 'p<i></i>lt';
+	at.append( logo, mkEl( 'h3', '', t( 'Otsime kullereid!' ) ), mkEl( 'p', '', t( 'Tule tööle, teeni raha. Sina valid, millal sõidad.' ) ) );
+	const pay = mkEl( 'div', 'pa-pay' );
+	for ( const [ v, l ] of [ [ '2,50 €', t( 'iga tellimus' ) ], [ '0,90 €', t( 'iga km' ) ], [ '+3 €', t( 'jootraha' ) ] ] ) { const c = mkEl( 'span' ); c.append( mkEl( 'b', '', getLang() === 'en' ? v.replace( /(\d),(\d\d) €/, '€$1.$2' ).replace( '+3 €', '+€3' ) : v ), mkEl( 'small', '', l ) ); pay.append( c ); }
+	at.append( pay );
+	const go = mkEl( 'button', 'ui-btn primary nav', t( 'Alusta vahetust' ) ); go.onclick = poltGo;
+	at.append( go );
+	const car = mkEl( 'img', 'pa-car' ); car.src = './cars/golf4.webp'; car.alt = ''; car.loading = 'lazy';
+	ad.append( at, car, mkEl( 'em', 'pa-slogan', I.slogan ) );
+	// you as a courier: level, rating, orders, earned, the road to the next level and the Golf
+	const me = mkEl( 'div', 'polt-me' ), stats = mkEl( 'div', 'polt-stats' );
+	for ( const [ v, l ] of [ [ I.level, t( 'Kulleri tase' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ] ) { const c = mkEl( 'div' ); c.append( mkEl( 'b', '', v ), mkEl( 'small', '', l ) ); stats.append( c ); }
+	me.append( stats );
+	if ( I.next ) {
+
+		const nx = mkEl( 'div', 'polt-next' ), bar = mkEl( 'div', 'ui-bar' ), f = mkEl( 'i' );
+		f.style.width = Math.round( I.next.frac * 100 ) + '%'; bar.append( f );
+		nx.append( mkEl( 'span', 'ui-label', `${t( 'Järgmine tase' )}: ${I.next.name}` ), bar, mkEl( 'small', '', `${I.n} / ${I.next.n} ${t( 'tellimust' )}` + ( I.next.rate ? ` · ${t( 'reiting' )} ${I.next.rate.toFixed( 1 ).replace( '.', ',' )}` : '' ) + ( I.lvl < 3 ? ` · ${t( 'Polt Pro tasemel avaneb Golf R32' )}` : '' ) ) );
+		me.append( nx );
+
+	}
+
+	{
+
+		const D = I.day, c = mkEl( 'div', 'in-day' + ( D.done ? ' done' : '' ) ), bar = mkEl( 'div', 'ui-bar' ), fill = mkEl( 'i' );
+		fill.style.width = Math.round( Math.min( 1, D.p / D.goal ) * 100 ) + '%'; bar.append( fill );
+		c.append( mkEl( 'span', 'ui-label', `${t( 'Tänane väljakutse' )} · +${D.xp} XP` ), mkEl( 'b', '', D.text ), bar, mkEl( 'small', '', D.done ? t( 'Tehtud' ) : D.eur ? `${eur( D.p )} / ${eur( D.goal )}` : `${D.p} / ${D.goal}` ) );
+		me.append( c );
+
+	}
+
+	// the leaderboard: three boards on tabs
+	const side = mkEl( 'div', 'mlp-board' ), tabs = mkEl( 'div', 'mlp-tabs' ), box = mkEl( 'div' );
+	const TABS = [ [ 'polt.eur', 'Teenitud kokku' ], [ 'courier', 'Reiting' ], [ 'polt.shift', 'Parim vahetus' ] ];
+	const load = id => {
+
+		poltTab = id;
+		for ( const b of tabs.children ) b.setAttribute( 'aria-pressed', b.dataset.id === id );
+		box.innerHTML = ''; box.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
+		const gen = ++ mlpGen, info = boardInfo( id );
+		account.boardFull( id ).then( B => {
+
+			if ( gen !== mlpGen ) return;
+			box.innerHTML = '';
+			if ( ! B ) { box.append( mkEl( 'div', 'lbnote', t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ) ); return; }
+			podiumBoard( box, { limit: 10, rows: B.rows.map( r => ( { rank: r.rank, username: r.username, value: info.fmt( r.v ), sub: carName( r.car ), mine: r.mine, fn: () => gotoBoard( id ) } ) ),
+				me: B.me && { rank: B.me.rank, value: info.fmt( B.me.v ), sub: carName( B.me.car ) }, invite: { text: t( 'Tee esimene tellimus ja oled tabelis' ), cta: t( 'Alusta vahetust' ), go: poltGo } } );
+
+		} );
+
+	};
+	for ( const [ id, l ] of TABS ) { const b = mkEl( 'button', 'nav', t( l ) ); b.dataset.id = id; b.onclick = () => load( id ); tabs.append( b ); }
+	side.append( mkEl( 'span', 'ui-label', 'Polt · ' + t( 'Edetabel' ) ), tabs, box );
+	sec.append( ad, me, side );
+	load( poltTab );
+	return sec;
+
+}
+
 function renderEvList( focusSel ) {
 
 	const el = $( 'ev-list' ), items = evItems( evCat );
 	el.innerHTML = '';
+	{ const L = modeLanding( evCat ); if ( L ) el.append( L ); }
+	if ( evCat === 'polt' ) { if ( ! isNarrow() ) openPolt( false ); if ( focusSel ) focusOn( el.querySelector( '.polt-ad .ui-btn' ) ); return; }
 	let pick = null, first = null;
 	for ( const it of items ) {
 
@@ -2276,6 +2409,77 @@ function lbLine( rank, name, value, sub, mine, fn, assist, into = lbEl() ) {
 
 }
 
+// The leaderboard look (Martin, 14 Dec 2026: "like in games, eye candy, a chase: I want to be high up"): the top three on a
+// podium (gold, silver, bronze; second, first, third side by side, the winner tallest), then the rows; your own row is always
+// there, pinned to the bottom of the pane when you are far down (154.), and a player with no place gets an invitation row
+// instead (sign in, or o.invite: a line and a button). A social flex: no XP or prizes come from a place (yet).
+// o: { rows: [ { rank, username, value, sub, mine, fn, ghost } ], me: { rank, value, sub } | null, limit, invite: { text, cta, go },
+//   bare: only your row or the invitation (the rows are drawn elsewhere), noMe: no row of yours at all, onSheet: your row is on a list drawn elsewhere down to this place }
+function podiumBoard( box, o ) {
+
+	const mk = ( tag, cls, txt ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( txt != null ) e.textContent = txt; return e; };
+	const rows = o.rows || [], limit = o.limit || 10, wrap = mk( 'div', 'lbpod' );
+	box.append( wrap );
+	if ( ! rows.length && ! o.bare ) wrap.append( mk( 'div', 'lbnote', t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) ) );
+	const top = rows.filter( r => r.rank <= 3 ).slice( 0, 3 );
+	if ( top.length ) {
+
+		const pod = mk( 'div', 'pod' );
+		for ( const r of [ top[ 1 ], top[ 0 ], top[ 2 ] ] ) {
+
+			if ( ! r ) { pod.append( mk( 'div', 'pod-c empty' ) ); continue; }
+			const c = mk( r.fn ? 'button' : 'div', 'pod-c p' + r.rank + ( r.mine ? ' mine' : '' ) + ( r.fn ? ' nav' : '' ) );
+			const av = mk( 'span', 'pod-av' ); av.innerHTML = avatarSVG( avatarOf( r.username, store ) );
+			const medal = mk( 'span', 'medal', String( r.rank ) );
+			const nm = mk( 'b' ); nm.textContent = r.username;
+			const lv = account.levelOf( r.username ); if ( lv ) { const l = mk( 'span', 'lvl', String( lv ) ); l.title = t( 'Tase' ) + ' ' + lv; nm.prepend( l ); }
+			c.append( av, medal, nm, mk( 'em', '', r.value ), mk( 'small', '', r.sub || '' ) );
+			if ( r.ghost ) { c.classList.add( 'ghost' ); c.dataset.u = r.username; }
+			if ( r.fn ) c.onclick = r.fn;
+			pod.append( c );
+
+		}
+
+		wrap.append( pod );
+
+	}
+
+	const list = mk( 'div', 'lbrows' );
+	for ( const r of rows.filter( r => r.rank > 3 || ! top.includes( r ) ).slice( 0, Math.max( 0, limit - top.length ) ) ) {
+
+		const b = lbLine( r.rank, r.username, r.value, r.sub || '', r.mine, r.fn || null, r.assist, list );
+		if ( r.ghost ) { b.classList.add( 'ghost' ); b.dataset.u = r.username; b.children[ 3 ].dataset.g = t( 'sõida tema vastu' ); }
+
+	}
+
+	if ( list.children.length ) wrap.append( list );
+	if ( o.noMe ) return wrap;
+	const shown = rows.slice( 0, limit ).some( r => r.mine ) || ( o.me && o.me.rank <= o.onSheet );
+	if ( o.me && ! shown ) {
+
+		const pin = mk( 'div', 'lbpin' ), gap = o.me.rank - Math.min( limit, rows.length );
+		if ( gap > 1 ) pin.append( mk( 'div', 'lbgap', '⋯ ' + ( gap - 1 ) + ' ' + t( 'sõitjat vahel' ) ) );
+		lbLine( o.me.rank, account.user, o.me.value, o.me.sub || '', true, null, o.me.assist, pin ).classList.add( 'pinned' );
+		wrap.append( pin );
+
+	} else if ( ! o.me && ! shown ) {
+
+		// no place yet: an invitation instead of an empty row
+		const inv = mk( 'div', 'lbinvite' ), av = mk( 'span', 'pod-av' );
+		av.innerHTML = avatarSVG( avatarOf( account.user, store ) );
+		const txt = mk( 'span', 'txt' );
+		txt.append( mk( 'b', '', account.user || t( 'Sina' ) ), mk( 'small', '', account.user ? ( o.invite && o.invite.text ) || t( 'Sinu tulemust siin veel ei ole.' ) : t( 'Logi sisse ja jõua edetabelisse' ) ) );
+		inv.append( mk( 'i', '', '–' ), av, txt );
+		if ( ! account.user ) { const go = mk( 'button', 'ui-btn nav', t( 'Logi sisse' ) ); go.onclick = () => showView( 'settings', { tab: 'acct', push: true } ); inv.append( go ); }
+		else if ( o.invite && o.invite.go ) { const go = mk( 'button', 'ui-btn nav', o.invite.cta || t( 'Alusta' ) ); go.onclick = o.invite.go; inv.append( go ); }
+		wrap.append( inv );
+
+	}
+
+	return wrap;
+
+}
+
 // the right pane: a title, then the lines
 function lbStart( title, sub, kind ) {
 
@@ -2427,7 +2631,7 @@ async function openBoard( id, quiet ) {
 
 	}
 
-	if ( ! B.rows.length ) { lbNote( t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) ); return; }
+	if ( ! B.rows.length ) { lbNote( t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) ); const ge = ghostBoard( id ); podiumBoard( lbEl(), { bare: true, me: null, invite: ge ? { text: t( 'Sõida see läbi ja oled tabelis' ), cta: t( 'Sõida' ), go: () => openEvent( ge[ 0 ], ge[ 1 ] ) } : null } ); return; }
 	const aids = [ ...new Set( B.rows.map( r => r.assist ).filter( Boolean ) ) ];
 	let rowsBox = null;
 	const draw = () => {
@@ -2437,8 +2641,15 @@ async function openBoard( id, quiet ) {
 		for ( const h of [ '#', t( 'Sõitja' ), t( 'Abid' ), t( 'Vahe' ), t( 'Tulemus' ) ] ) { const c = document.createElement( 'span' ); c.textContent = h; head.append( c ); }
 		rowsBox.append( head );
 		const list = lbAid === 'all' ? B.rows : B.rows.filter( r => r.assist === lbAid );
+		podBox.innerHTML = ''; rowsBox.style.display = '';
 		if ( ! list.length ) { lbNote( t( 'Selliste abidega tulemusi ei ole.' ), null, rowsBox ); return; }
+		// the top three stand on the podium above the sheet (Martin, 14 Dec 2026); the sheet goes on from the fourth
+		const podium = lbAid === 'all' ? list.filter( r => r.rank <= 3 ) : [];
+		if ( podium.length ) podiumBoard( podBox, { limit: 3, rows: podium.map( r => ( { rank: r.rank, username: r.username, value: info.fmt( r.v ), sub: carName( r.car ), mine: r.mine, fn: () => openPlayer( r.username ) } ) ), noMe: true } );
+		if ( podium.length === list.length ) { rowsBox.style.display = 'none'; return; }
 		for ( const r of list ) {
+
+			if ( podium.includes( r ) ) continue;
 
 			const b = document.createElement( 'button' ); b.className = 'lbline sheet nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' );
 			b.innerHTML = '<i></i><span class="who"><b></b><small></small></span><span class="aid"></span><span class="gap"></span><em></em>';
@@ -2475,10 +2686,17 @@ async function openBoard( id, quiet ) {
 	}
 
 	if ( ! aids.includes( lbAid ) ) lbAid = 'all';
+	const podBox = document.createElement( 'div' ); lbEl().append( podBox );
 	rowsBox = document.createElement( 'div' ); rowsBox.className = 'lbsheet'; lbEl().append( rowsBox );
 	draw();
-	if ( B.me && B.me.rank > 50 ) { lbHead( t( 'Sina' ) ); lbLine( B.me.rank, account.user, info.fmt( B.me.v ), carName( B.me.car ), true, null, B.me.assist ); }
-	else if ( ! B.me && account.user ) lbNote( t( 'Sinu tulemust siin veel ei ole.' ) );
+	// your own row: pinned at the bottom when you are not on the sheet (it holds the top 50), an invitation when you have no place
+	{
+
+		const ge = ghostBoard( id );
+		podiumBoard( lbEl(), { bare: true, onSheet: 50, me: B.me && { rank: B.me.rank, value: info.fmt( B.me.v ), sub: carName( B.me.car ), assist: B.me.assist },
+			invite: ge ? { text: t( 'Sõida see läbi ja oled tabelis' ), cta: t( 'Sõida' ), go: () => openEvent( ge[ 0 ], ge[ 1 ] ) } : null } );
+
+	}
 
 }
 
@@ -2493,12 +2711,35 @@ async function openOverall( quiet ) {
 	wait.remove();
 	if ( ! L ) { lbNote( t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ); return; }
 	lbNote( t( 'Iga edetabeli kümme parimat saavad punkte: 25, 18, 15, 12, 10, 8, 6, 4, 2 ja 1.' ) );
-	if ( ! L.overall.length ) lbNote( t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) );
-	const line = r => lbLine( r.rank, r.username, r.pts + ' p', `${r.wins} × 1. · ${r.podiums} × ${t( 'poodium' )} · ${r.boards} ${t( 'edetabelit' )}`, r.mine, () => openPlayer( r.username ) );
-	for ( const r of L.overall ) line( r );
-	if ( L.myOverall && L.myOverall.rank > 20 ) { lbHead( t( 'Sina' ) ); line( L.myOverall ); }
+	const ptsSub = r => `${r.wins} × 1. · ${r.podiums} × ${t( 'poodium' )} · ${r.boards} ${t( 'edetabelit' )}`;
+	podiumBoard( lbEl(), { limit: 20, rows: L.overall.map( r => ( { rank: r.rank, username: r.username, value: r.pts + ' p', sub: ptsSub( r ), mine: r.mine, fn: () => openPlayer( r.username ) } ) ),
+		me: L.myOverall && { rank: L.myOverall.rank, value: L.myOverall.pts + ' p', sub: ptsSub( L.myOverall ) }, invite: { text: t( 'Iga koht mõne edetabeli esikümnes annab punkte' ) } } );
 
 }
+
+// Podium badges (Martin, 14 Dec 2026: the top 3 as a mark on the player's profile, a social flex, no XP): one chip per group
+// of boards (Ringrajad, Sprint, Drift, Polt ...) where the player holds a top three place, in the colour of the best place there
+function podiumBadges( P ) {
+
+	if ( ! P || ! P.rows ) return null;
+	const at = new Map( P.rows.filter( r => r.rank <= 3 ).map( r => [ r.board, r.rank ] ) );
+	if ( ! at.size ) return null;
+	const box = mkEl( 'div', 'lbbadges' );
+	for ( const [ group, ids ] of allBoards() ) {
+
+		const got = ids.filter( id => at.has( id ) ).map( id => at.get( id ) );
+		if ( ! got.length ) continue;
+		const best = Math.min( ...got ), b = mkEl( 'span', 'pbadge p' + best );
+		b.append( mkEl( 'i', '', String( best ) ), mkEl( 'span', '', `${best === 1 ? t( '1. koht' ) : 'Top 3'} · ${group}` ) );
+		if ( got.length > 1 ) b.append( mkEl( 'small', '', '× ' + got.length ) );
+		box.append( b );
+
+	}
+
+	return box.children.length ? box : null;
+
+}
+async function myBadges( user ) { const P = await account.player( user ); return podiumBadges( P ); }
 
 async function openPlayer( name, quiet ) {
 
@@ -2514,6 +2755,7 @@ async function openPlayer( name, quiet ) {
 	if ( lbPrev ) lbNote( '‹ ' + t( 'Tagasi' ), () => lbPrev() );
 	if ( ! P ) { lbNote( t( 'Mängijat ei leitud.' ) ); return; }
 	if ( P.overall ) lbNote( `${t( 'Üldarvestus' )}: ${P.overall.rank}. · ${P.overall.pts} p · ${P.overall.wins} × 1.` );
+	{ const B = podiumBadges( P ); if ( B ) lbEl().append( B ); }
 	const rows = new Map( P.rows.map( r => [ r.board, r ] ) );
 	let any = false;
 	for ( const [ group, ids ] of allBoards() ) {
@@ -4563,7 +4805,7 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 gameRef = game;
 game.skijump = skijump;
 game.stunt = stuntpark;
-hub = initHub( { $, game, xp, account, store, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
+hub = initHub( { $, game, xp, account, store, badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
 	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car,
 	setupLine: () => [ 'height', 'susp', 'exhaust' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' · ' ),
 	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
@@ -5053,6 +5295,17 @@ function openMap() {
 	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 	big.fuel = fuelMarks( E, N, 1e9 );
 	big.events = mapEvents( 0, 0, 1e9, true );
+	// the goal on the big map too (Martin, 14 Dec 2026: the minimap had Polt's address and its arrow, the big map nothing):
+	// the mission target (a delivery's customer, the food place to pick up from, a sprint's finish) or else the career's goal
+	{
+
+		const M = career.missionTarget(), G = M || career.goal, C = career.courier;
+		big.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ), big: true,
+			label: C && M && M.x === C.x && M.z === C.z ? C.to : career.pickup && M && M.x === career.pickup.x ? career.pickup.name : G.label || '' } : null;
+		// far away: open wide enough to show the car and the goal together
+		if ( big.goal && Math.hypot( big.goal.E - E, big.goal.N - N ) > 500 ) { big.fit( [ E, N, big.goal.E, big.goal.N ], 1.5 ); big.mpp = Math.max( 2.2, big.mpp ); }
+
+	}
 	clearTimeout( mapNoteT ); delete $( 'bm-tip' ).dataset.was; $( 'bm-tip' ).classList.remove( 'warn' );
 	$( 'bigmap' ).querySelector( '.title small' ).textContent = t( isTouch ? 'Puuduta kohta, kuhu tahad sõita' : 'Kliki kohta, kuhu tahad sõita' );
 	$( 'bm-tip' ).innerHTML = t( isTouch ? 'Lohista · näpista suumiks · <b>puuduta kohta</b> = teleport' : padSeen ? 'Kang liigutab · RT/LT suumib · <b>A</b> = teleport · <b>B</b> sulgeb' : 'Lohista · rullik suumib · <b>kliki</b> = teleport · <b>M</b> sulgeb' );
@@ -5625,6 +5878,8 @@ async function boot() {
 	started = true;
 	if ( inMenu && menuView === 'home' ) hub.home(); // the tiles need the tracks, which have just arrived
 	openDare();
+	// polt.fyi's "Alusta esimest vahetust" (https://tallinn.racing/?polt=1): Sõida opens on Polt's page
+	if ( new URLSearchParams( location.search ).has( 'polt' ) ) { history.replaceState( null, '', location.pathname ); track( 'polt-link', document.referrer ? new URL( document.referrer ).hostname : '' ); evCat = 'polt'; store.set( 'evcat', 'polt' ); showView( 'modes', { push: true } ); }
 	// parked cars load after the city is up, so they never hold back the start
 	setTimeout( () => roads.parked.load().catch( e => console.warn( 'parked cars', e ) ), 2500 );
 	goPlace( S.place );

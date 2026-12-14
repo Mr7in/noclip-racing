@@ -48,7 +48,7 @@ paths:
   (level badge, logo): never a button, a selected state or an error. Blue (`--ui-collect`) is collectibles. Panels are opaque
   `--ui-surface`, never over the car. No gradients, glows, shadows or blur in new work. No text under 12 px. Pad first: every screen
   works with D-pad + A/B; nothing is hover-only. Locked things say their condition ("Tase 11", "50 märki"), never just "locked".
-  No medals or grades (Martin: casual and fun). Sizes in rem (fitUI: 1rem = 14 px at 1440 x 810); check 5120 x 1440 and a phone.
+  No medals or grades for runs (Martin: casual and fun); the exception is the leaderboard podium below (14 Dec 2026). Sizes in rem (fitUI: 1rem = 14 px at 1440 x 810); check 5120 x 1440 and a phone.
 - Never name a class `.big` (menu.css has an old `all:unset` rule for it).
 - Sections (top bar, `SECTIONS` in main.js): Avaleht (`home`), Sõida (`modes`), Garaaž, Karjäär (`career`), Edetabelid (`boards`);
   settings is the gear. LB / RB and Q / E walk the sections (`cycleSection`), LT / RT and PageUp / PageDown the tabs inside one
@@ -135,3 +135,30 @@ paths:
 - `o.day` (Polt) puts the day's challenge as a card above the points (label + XP, the task, a bar, progress); `o.cta` is the
   start button's own words ("Alusta vahetust"), otherwise "Alusta".
 - Checked with a static mock at 390 px and `npx vite build`; not played on a phone.
+
+## Leaderboards: podium, your row, mode landing pages, Polt's page (14 Dec 2026)
+- Martin: leaderboards "like in games, eye candy, a chase: I want to be high up". Every board is drawn by main.js `podiumBoard( box, o )`:
+  the top three on a podium (2 . 1 . 3, the winner raised, avatar, level, value, car), medal discs and top edges in `--ui-gold`,
+  `--ui-silver`, `--ui-bronze` (ui.css :root, used only here and in the badges), then the rows; your own row is always there:
+  pinned at the bottom (`.lbpin`, sticky in a scrolling pane) with "⋯ N sõitjat vahel" when you are far down, or an invitation
+  row (`.lbinvite`: "Logi sisse" for a guest, otherwise `o.invite` text + button) when you have no place. A social flex: a place
+  gives no XP or prize (the door is left open for prizes later). Used by the detail pane (`loadDetailBoard`), the full board
+  (`openBoard`: podium above the timing sheet when the aid filter is "Kõik", the sheet goes on from 4th), the overall standings,
+  the mode pages and Polt's page.
+- Podium badges (`podiumBadges( P )`, `.pbadge`): one chip per board group where a player holds a top three place ("1. koht · Polt",
+  "Top 3 · Ringrajad", × count), on the player page and under the name in Karjäär (hub.js via `c.badges`). No XP.
+- Mode landing pages (`modeLanding( cat )`, `MODE_PAGE`): the top of every discipline's list on Sõida, `.mlp` in the kind's colour:
+  icon, "Mängumood", name, one line, three points, and the discipline's standings on the right (GET /api/group with the
+  discipline's boards from `disciplineBoards`: overall points over just those boards; Avastused shows the overall standings).
+- Polt's page (`poltLanding`): the Polt tile is a tab of its own now (`evCat` 'polt', `evItems` gives no cards): a recruiting
+  banner in courier orange (wordmark, "Otsime kullereid!", "Tule tööle, teeni raha", the pay, the Golf R32 render, the slogan,
+  "Alusta vahetust" = `poltGo`: starts at the nearest food place), your courier profile (level, rating, orders, earned, the next
+  level and the Golf), the day's challenge, and the boards on tabs (Teenitud kokku first, Reiting, Parim vahetus; `poltTab`).
+  On a wide screen the detail pane shows `openPolt( false )` (food places on the map); on a phone the button starts directly.
+- polt.fyi (Martin bought the domain): an easter-egg "recruitment" site for Polt, its own Worker `polt-fyi` (source and
+  deploy notes in `sites/polt-fyi/`). Deadpan courier recruiting with no mention of a game except one footer line ("Polt on
+  väljamõeldud kullerifirma. Vahetused toimuvad tallinn.racing linnas.", Martin agreed: nobody should take it for a real job
+  ad); no form, no data collected. Every button goes to `https://tallinn.racing/?polt=1`, which opens Sõida on Polt's page
+  (main.js after `openDare`, event `polt-link`).
+- Checked with a static mock (the three css files + the functions above with stubbed data) at 1440 x 810 and 390 x 844;
+  the game itself could not load here (no city data in the session), so not seen in the running game.

@@ -149,6 +149,10 @@ paths:
   every delivery in a row at 4.5 stars or more (up to +50 %).
 - Levels (`LEVELS`, by deliveries; the top two also need the rating): Proovipäev, Kuller 3, Kiirkuller 10, Polt Pro 25 (4.0),
   Polt Legend 50 (4.5); each pays XP once (store `polt.lvl`). The day's challenge (`DAYS`, one a day by the date, +200 XP).
+- Polt's own page on Sõida and polt.fyi (14 Dec 2026): see menu-design.md "Leaderboards: podium, your row, mode landing pages, Polt's page".
+- Big map (14 Dec 2026, Martin: the minimap had the address and arrow, the big map nothing): `openMap` sets `big.goal` from
+  `career.missionTarget()` (the customer, the food place to pick up from, a sprint's finish) or the career goal, drawn bigger with
+  a ring and its label (the address or the food place); a far goal opens the map zoomed out to show the car and the goal.
 - Store `polt`: { eur, best, lvl, d: { day, p, done } } (in PROGRESS). Boards: `courier` (the rating, as before), `polt.shift` (the
   best shift's pay) and `polt.eur` (earned in all); worker SCORE_BOARDS and isScoreBoard know `polt.`.
 

@@ -270,10 +270,14 @@ export class TileMap {
 		if ( this.goal ) {
 
 			const x = ( this.goal.E - this.E ) * k, y = ( this.N - this.goal.N ) * k;
+			const G = this.goal, s = G.big ? 11 : 6;
+			// big map: a pin that stands out from the event discs (a ring round the diamond, the address over it at any zoom)
+			if ( G.big ) { ctx.beginPath(); ctx.arc( x, y, 22, 0, Math.PI * 2 ); ctx.lineWidth = 3; ctx.strokeStyle = G.col || '#ffd400'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#111'; ctx.beginPath(); ctx.arc( x, y, 24.5, 0, Math.PI * 2 ); ctx.stroke(); }
 			ctx.save(); ctx.translate( x, y ); ctx.rotate( Math.PI / 4 );
-			ctx.fillStyle = this.goal.col || '#ffd400'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5;
-			ctx.fillRect( - 6, - 6, 12, 12 ); ctx.strokeRect( - 6, - 6, 12, 12 );
+			ctx.fillStyle = G.col || '#ffd400'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5;
+			ctx.fillRect( - s, - s, s * 2, s * 2 ); ctx.strokeRect( - s, - s, s * 2, s * 2 );
 			ctx.restore();
+			if ( G.big && G.label ) { ctx.font = '700 15px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText( G.label, x, y - 32 ); ctx.fillStyle = '#fff'; ctx.fillText( G.label, x, y - 32 ); }
 
 		}
 

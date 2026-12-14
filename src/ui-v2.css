@@ -642,3 +642,102 @@ body.nrw .polt-card .pc-how, body.nrw .polt-card .ui-btn { grid-column:1; justif
 .bk-card .bk-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.57rem; }
 .bk-card .bk-stats > div { padding:.57rem .86rem; background:var(--ui-surface-low); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); display:flex; flex-direction:column; gap:.29rem; }
 .bk-card .bk-stats b { font:700 1.29rem/1 var(--ui-mono); font-variant-numeric:tabular-nums; }
+/* ---------- Leaderboards: the podium, your row, the invitation (14 Dec 2026) ----------
+   Martin: "like in games, eye candy, a chase". The top three stand on a podium (2 . 1 . 3, the winner raised), medal discs in
+   gold / silver / bronze (--ui-gold, --ui-silver, --ui-bronze: the only place these colours are used). Your own row is pinned
+   to the bottom of the scrolling pane when you are far down; with no place you get an invitation row. */
+.lbpod { display:flex; flex-direction:column; gap:.57rem; margin:.29rem 0 .57rem; }
+.pod { display:grid; grid-template-columns:1fr 1.12fr 1fr; gap:.57rem; align-items:end; }
+.pod-c { position:relative; display:flex; flex-direction:column; align-items:center; gap:.14rem; min-width:0; padding:.86rem .57rem .71rem; background:var(--ui-surface-2); border:1px solid var(--ui-line); border-top:.29rem solid var(--m, var(--ui-line)); border-radius:var(--ui-r-md); color:var(--ui-ink); font:inherit; text-align:center; }
+button.pod-c { cursor:pointer; } button.pod-c:hover { border-color:var(--ui-focus); border-top-color:var(--m); }
+.pod-c.empty { visibility:hidden; }
+.pod-c.p1 { --m:var(--ui-gold); padding-top:1.43rem; padding-bottom:1rem; }
+.pod-c.p2 { --m:var(--ui-silver); }
+.pod-c.p3 { --m:var(--ui-bronze); }
+.pod-c.mine { background:var(--ui-surface-3); }
+.pod-av { display:block; width:3rem; height:3rem; border-radius:50%; overflow:hidden; background:var(--ui-surface-lowest); border:2px solid var(--m, var(--ui-line)); flex:none; }
+.pod-c.p1 .pod-av { width:3.86rem; height:3.86rem; }
+.pod-av svg { width:100%; height:100%; display:block; }
+.pod-c .medal { position:absolute; top:.43rem; left:.43rem; width:1.71rem; height:1.71rem; border-radius:50%; background:var(--m); color:#1a1408; font:700 1rem/1.71rem var(--ui-mono); text-align:center; }
+.pod-c b { max-width:100%; margin-top:.29rem; font:600 1.07rem/1.2 var(--ui-body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pod-c.mine b { color:var(--ui-focus-hi); }
+.pod-c b .lvl { margin-right:.29rem; padding:0 .21rem; font:700 .86rem/1.2 var(--ui-mono); background:var(--ui-focus); color:var(--ui-on-focus); border-radius:var(--ui-r-sm); }
+.pod-c em { font:700 1.43rem/1.1 var(--ui-mono); font-style:normal; color:var(--m); font-variant-numeric:tabular-nums; }
+.pod-c.p1 em { font-size:1.71rem; }
+.pod-c small { max-width:100%; font:400 .86rem/1.3 var(--ui-body); color:var(--ui-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lbrows .lbline:first-child { border-top:1px solid var(--ui-line); border-radius:var(--ui-r-md) var(--ui-r-md) 0 0; }
+.lbrows .lbline:last-child { border-radius:0 0 var(--ui-r-md) var(--ui-r-md); }
+.lbpin { position:sticky; bottom:0; z-index:2; padding-top:.29rem; background:var(--ui-surface); }
+.lbgap { padding:.14rem .86rem .29rem; font:600 .86rem/1.2 var(--ui-mono); letter-spacing:.06em; color:var(--ui-muted); text-align:center; }
+.lbline.pinned { border:1px solid var(--ui-focus); border-left:.21rem solid var(--ui-focus); border-radius:var(--ui-r-md); }
+.lbinvite { position:sticky; bottom:0; z-index:2; display:grid; grid-template-columns:2.6rem 2.43rem minmax(0,1fr) auto; align-items:center; gap:.57rem; padding:.57rem .86rem; background:var(--ui-surface-2); border:1px dashed var(--ui-line-strong); border-radius:var(--ui-r-md); }
+.lbinvite > i { font:600 1.07rem/1 var(--ui-mono); font-style:normal; color:var(--ui-muted); }
+.lbinvite .pod-av { width:2.43rem; height:2.43rem; border-width:1px; opacity:.85; }
+.lbinvite .txt { display:flex; flex-direction:column; min-width:0; }
+.lbinvite .txt b { font:600 1.07rem/1.2 var(--ui-body); }
+.lbinvite .txt small { font:400 .86rem/1.3 var(--ui-body); color:var(--ui-muted); }
+.lbinvite .ui-btn { white-space:nowrap; }
+body.nrw .pod { gap:.29rem; }
+body.nrw .pod-c { padding-left:.29rem; padding-right:.29rem; }
+body.nrw .pod-c em { font-size:1.14rem; } body.nrw .pod-c.p1 em { font-size:1.29rem; }
+body.nrw .lbinvite { grid-template-columns:2.43rem minmax(0,1fr); }
+body.nrw .lbinvite > i { display:none; }
+body.nrw .lbinvite .ui-btn { grid-column:1 / -1; }
+.lbinvite .ui-btn { padding:.57rem 1rem; font-size:1.07rem; border:1px solid var(--ui-line-strong); }
+
+/* ---------- Mode landing pages (14 Dec 2026) ----------
+   The top of every discipline's list on Sõida (main.js modeLanding): the mode in a line and three points on the left, its own
+   leaderboard (podium + your row) on the right, in the kind's colour. Polt's page (poltLanding): the firm's recruiting banner
+   in courier orange, your courier profile with the day's challenge, and its three boards on tabs. */
+#ev-list > .mlp { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:var(--ui-s3); padding:1.14rem; background:var(--ui-surface); border:1px solid var(--ui-line); border-top:.29rem solid var(--k, var(--ui-focus)); border-radius:var(--ui-r-md); }
+.mlp-hero { display:flex; gap:1rem; align-items:flex-start; min-width:0; }
+.mlp-ic { flex:none; width:3.43rem; height:3.43rem; display:grid; place-items:center; border-radius:var(--ui-r-md); background:var(--k, var(--ui-surface-3)); color:#fff; }
+.mlp-ic svg { width:2.14rem; height:2.14rem; }
+.mlp-txt { display:flex; flex-direction:column; gap:.29rem; min-width:0; }
+.mlp-txt h3 { margin:0; font:700 2.29rem/1 var(--ui-display); letter-spacing:.02em; text-transform:uppercase; color:var(--ui-ink); }
+.mlp-txt p { margin:.14rem 0 .29rem; font:400 1.07rem/1.4 var(--ui-body); color:var(--ui-ink-2); }
+.mlp-pts { margin:0; padding:0; list-style:none; display:grid; gap:.29rem; }
+.mlp-pts li { position:relative; padding-left:1.14rem; font:400 1rem/1.35 var(--ui-body); color:var(--ui-ink-2); }
+.mlp-pts li::before { content:''; position:absolute; left:0; top:.5em; width:.5rem; height:.5rem; border-radius:50%; background:var(--k, var(--ui-focus)); }
+.mlp-board { display:flex; flex-direction:column; gap:.43rem; min-width:0; }
+.mlp-board .lbpin, .mlp-board .lbinvite { position:static; }
+.mlp-board .lbpin { background:transparent; }
+.mlp-tabs { display:flex; gap:.29rem; flex-wrap:wrap; }
+.mlp-tabs button { all:unset; box-sizing:border-box; cursor:pointer; padding:.43rem .86rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-md); background:var(--ui-surface-low); font:600 .93rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
+.mlp-tabs button[aria-pressed=true] { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
+/* Polt */
+#ev-list > .polt-page { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); }
+.polt-ad { grid-column:1 / -1; position:relative; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:center; gap:1rem; min-height:13rem; padding:1.43rem 1.71rem; overflow:hidden; border-radius:var(--ui-r-md); background:var(--k-courier, #ff7a1a); color:#12151b; }
+.polt-ad .pa-txt { display:flex; flex-direction:column; align-items:flex-start; gap:.43rem; position:relative; z-index:1; }
+.polt-ad .polt.lg { color:#12151b; font-size:2.86rem; }
+.polt-ad .polt i { background:#12151b; } .polt-ad .polt i::after { background:var(--k-courier, #ff7a1a); }
+.polt-ad h3 { margin:.14rem 0 0; font:800 italic 2.57rem/1 var(--ui-display); text-transform:uppercase; letter-spacing:.01em; }
+.polt-ad p { margin:0; font:500 1.14rem/1.35 var(--ui-body); }
+.pa-pay { display:flex; gap:1.43rem; margin:.43rem 0 .57rem; }
+.pa-pay span { display:flex; flex-direction:column; }
+.pa-pay b { font:800 1.71rem/1 var(--ui-mono); }
+.pa-pay small { font:600 .86rem/1.2 var(--ui-body); text-transform:uppercase; letter-spacing:.06em; opacity:.75; }
+.polt-ad .ui-btn.primary { background:#12151b; color:#fff; font-size:1.43rem; padding:.86rem 1.71rem; }
+.polt-ad .ui-btn.primary:hover { background:#2a2e37; }
+.pa-car { width:100%; max-width:26rem; justify-self:end; transform:scaleX(-1); }
+.pa-slogan { position:absolute; right:1.71rem; bottom:.86rem; font:800 italic 1.29rem/1 var(--ui-display); text-transform:uppercase; letter-spacing:.04em; opacity:.6; }
+.polt-me { display:flex; flex-direction:column; gap:.86rem; min-width:0; }
+.polt-stats { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:.57rem; }
+.polt-stats div { display:flex; flex-direction:column; gap:.14rem; padding:.71rem .86rem; background:var(--ui-surface-2); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); }
+.polt-stats b { font:700 1.57rem/1.1 var(--ui-mono); color:var(--ui-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.polt-stats small { font:400 .86rem/1.2 var(--ui-body); color:var(--ui-muted); text-transform:uppercase; letter-spacing:.08em; }
+.polt-next { display:grid; gap:.43rem; }
+.polt-next .ui-bar i { background:var(--k, var(--ui-focus)); }
+.polt-next small { font:500 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
+.polt-me .in-day { margin:0; }
+body.nrw #ev-list > .mlp, body.nrw #ev-list > .polt-page { grid-template-columns:1fr; padding:.86rem; }
+body.nrw .polt-ad { grid-template-columns:1fr; padding:1.14rem; }
+body.nrw .pa-car { position:absolute; right:-2rem; top:.57rem; width:11rem; opacity:.35; }
+body.nrw .pa-slogan { display:none; }
+body.nrw .mlp-txt h3 { font-size:1.86rem; }
+/* podium badges on a player's page and the career banner (main.js podiumBadges) */
+.lbbadges { display:flex; flex-wrap:wrap; gap:.43rem; margin:.43rem 0 .57rem; }
+.pbadge { display:inline-flex; align-items:center; gap:.43rem; padding:.21rem .71rem .21rem .21rem; border-radius:999px; background:var(--ui-surface-2); border:1px solid var(--m, var(--ui-line)); font:600 .93rem/1.2 var(--ui-display); letter-spacing:.04em; color:var(--ui-ink); }
+.pbadge.p1 { --m:var(--ui-gold); } .pbadge.p2 { --m:var(--ui-silver); } .pbadge.p3 { --m:var(--ui-bronze); }
+.pbadge i { width:1.43rem; height:1.43rem; border-radius:50%; background:var(--m); color:#1a1408; font:700 .86rem/1.43rem var(--ui-mono); font-style:normal; text-align:center; }
+.pbadge small { font:600 .86rem/1 var(--ui-mono); color:var(--ui-muted); }

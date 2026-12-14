@@ -65,3 +65,8 @@ paths:
 - Refunds are done by hand in Stripe; the purchase row is then deleted by hand (no refund webhook). A paid session with no
   known player is logged (`stripe: paid session without a known player`).
 - Tested locally (wrangler dev): signature good / bad / old, other link, unpaid, unknown user, replay. Not yet: a real payment.
+
+## Discipline standings: GET /api/group (14 Dec 2026)
+- `?ids=a,b,c` (up to 200 board ids): the overall points (25, 18, 15 ... for each top ten place) counted over only those boards,
+  ranked; `{ n, rows (top 20), me }`. The game sends a discipline's boards (main.js `disciplineBoards`) for its mode page.
+  The ids go to SQLite as one JSON array (`json_each`), not as bound parameters (D1 allows 100).
