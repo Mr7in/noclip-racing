@@ -393,8 +393,9 @@ paths:
 - src/steering.js `WHEELS`: per car the real wheel looked up online (Nardi on the 22B, Momo on the Evo VI / F40 / Delta, M-Technic
   II on the E30, M tricolour stitching on the E36 / E39, Volvo 850 / 300ZX / Supra / Porsche 930 / 190E four-spoke pads, Sparco
   R383 + M-Sport button module on the Fiesta, rally suede rims with the 12 o'clock stripe, the 'Cuda's woodgrain Rallye wheel ...):
-  D (diameter), rim section, material, stitching, dish, spokes [ angle, widths, thickness, slots ], hub pad or boss, badge
-  (drawn on a canvas), lettering on the bottom spoke, spoke button pods, rally button panel. `off` [ up, forward ] moves a wheel
+  D (diameter), rim section, material, stitching, dish, spokes [ angle, widths, thickness, slots ], hub pad or boss, spoke
+  button pods, rally button panel. No brand badges or lettering (Martin, 14 Dec 2026: removed the drawn STi / M / Ford /
+  Porsche ... emblems and the MOMO / NARDI / RS2 / R32 spoke lettering): pads and bosses stay plain; don't add them back. `off` [ up, forward ] moves a wheel
   that would sink into a crude dash (Porsche).
 - cockpit.js `makeSteer` hangs `buildWheel( id )` on the pivot (frame: +z = N, +y up, +x the driver's right); `splitWheel` now
   cuts the model's leftovers out of the wheel's cylinder for every car with a built wheel (Celica's and Quattro's too). The hands
