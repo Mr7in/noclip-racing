@@ -150,6 +150,14 @@ paths:
   rock tops heaped the median 1.5..4 m up and the base map's carriageway edges climbed it as grey shards (physics was flat).
   roads.js: a cell beyond a cutting carriageway with the other carriageway within 25 m at floor level is a median cell, seeded
   at the floor (`seedP` 2: used by both spreads, 1 only by the physics one). Laagna lane clash finds 64 -> 8 at x 2650..3200.
+- (14 Dec 2026, Kaardipatrull mxnitgnv / mxnitrn5) A gap in the rock where a building stands in the wall line: laagna.py
+  cut the wall at the driveways at x 5920 and 5971 (other roads at the floor) and dropped the 18 m between them (runs under
+  60 m go), so x 5919..5973 (south side) had no wall and the 5 m terrain and the base map's yard surfaces climbed from the floor
+  to the top as green and grey wedges. `python3 scripts/cuttings/facades.py <lidar sheet folder>` (run after laagna.py; reads the
+  sheets with PIL) bridges two run ends on one line 5..90 m apart where the lidar rises 3 m+ behind the line along 60 %+ of it
+  and no road leaves the floor through the gap (a kind 1 / 2 way, or one more than 1.5 m off the floor): the rock goes 4 m
+  behind the measured foot, inside the building, so the facade meets the floor. Two gaps on the map: x 5919..5973 and an 8 m
+  one at 3339..3347. The slip road gaps stay open.
 - Kerbs (dress.py): one need flag per metre and side, joined into runs, eased, resampled at exactly 1 m with an even number
   of blocks; never per corner (two corners' kerbs overlapped). raceway.js draws one profile (`PROF`) along the run.
 - Knock-down scenery: src/knock.js. Boards, braking boards, marshal huts and flag poles are built into a `Batch` with an `item`;
