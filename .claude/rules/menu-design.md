@@ -118,3 +118,11 @@ paths:
 - Any circuit, gymkhana or sprint start within 45 m offers its start prompt (career.js `eventOffer`), not only the goal's.
 - Maps: event starts and viewpoints as kind-coloured discs with a white mark (map.js `events`; big map names them zoomed in);
   the goal diamond and the minimap mission arrow take the goal's colour; drift areas are pink.
+
+## Phone: event cards and the Polt tile (14 Dec 2026)
+- Martin's phone: the Sõida cards ran over each other and the Polt tile opened nothing. Cause 1: `body.touch .ev { min-height }`
+  became the grid rows' minimum, so a long list was squeezed into the screen instead of scrolling; `#ev-list` and
+  `.md-list > .scroll` now have `grid-auto-rows:max-content` (ui.css). Never rely on the automatic row minimum there.
+  On `nrw` a card's name and result each take the full card width. Cause 2: `openPolt` did not call `openDetail()`; on `nrw`
+  the detail pane is its own page (`body.detail-open`), so anything that opens it from outside the list must call `openDetail()`.
+- Checked with a static mock at 390 px (the three css files + mock cards), not in the game on a phone.

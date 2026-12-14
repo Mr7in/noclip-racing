@@ -1859,6 +1859,7 @@ function openPolt() {
 	const I = career.poltInfo(), p = vehicle.pos, eur = v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €';
 	const near = [ ...career.food ].sort( ( a, b ) => Math.hypot( a.x - p.x, a.z - p.z ) - Math.hypot( b.x - p.x, b.z - p.z ) )[ 0 ];
 	if ( ! near ) return;
+	openDetail(); // on a phone the detail pane is a page of its own: without this the tile did nothing there
 	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt · ' + I.slogan, board: 'polt.shift',
 		text: t( 'Polt on linna toidukuller. Peatu söögikoha ees, võta tellimus peale ja vii see kliendi ukse ette enne, kui toit jahtub. Hüpped, kokkupõrked ja järsud pidurdused rikuvad toitu ja võtavad tärne. Iga tellimus toob tasu: põhitasu, kilomeetrid ja jootraha tärnide järgi. Pärast igat tellimust pakub Polt kohe järgmise ja järjest tehtud head tellimused kasvatavad vahetuse boonust. Tellimused tõstavad kulleri taset ja iga päev on uus väljakutse.' ) + ' ' + t( 'Tänane väljakutse' ) + ': ' + I.day.text + '.',
 		stats: [ [ I.level, t( 'Kulleri tase' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ],

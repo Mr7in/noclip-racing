@@ -390,10 +390,16 @@ body.nrw .disc, body.nrw #ev-tabs .disc.tab { flex:0 0 8.6rem; height:4.6rem; pa
 body.nrw .disc .ic { width:1.6rem; height:1.6rem; right:.5rem; top:.4rem; }
 body.nrw .disc b { font-size:1.2rem; }
 body.nrw .disc small { font-size:.8rem; }
+/* rows keep their content's height: body.touch gives .ev a min-height, which made it the row's minimum, so a long list squeezed
+   every row into the screen and the cards ran over each other instead of scrolling (Martin's phone, 14 Dec 2026) */
+.md-list > .scroll, #ev-list { grid-auto-rows:max-content; }
 body.nrw #ev-list { grid-template-columns:1fr 1fr; gap:.5rem; }
 body.nrw #ev-list .ev { padding:.6rem; }
 body.nrw #ev-list .ev .thumb { height:4.4rem; } body.nrw #ev-list .ev .thumb svg { height:3.6rem; }
 body.nrw #ev-list .ev b { font-size:1.15rem; white-space:normal; }
+/* two cards across a phone: the name gets the card's whole width, the result sits on its own line under it */
+body.nrw #ev-list .ev b, body.nrw #ev-list .ev em { grid-column:1/-1; }
+body.nrw #ev-list .ev em { text-align:left; }
 body.short .md { grid-template-columns:minmax(0,1fr) 24rem; }
 body.short .md-list { padding:.5rem var(--ui-s4) 0; gap:.5rem; }
 body.short .disc, body.short #ev-tabs .disc.tab { height:3.4rem; padding:.4rem .6rem; }
