@@ -702,21 +702,21 @@ async function warmGarage() {
 // the part of the screen the menu leaves free: the column right of the panel, or the part above the sheet on a portrait phone
 function menuContent() {
 
-	const W = innerWidth, H = innerHeight, tb = $( 'topbar' ).offsetHeight;
+	const M = $( 'menu' ).getBoundingClientRect(), W = M.right, H = innerHeight, tb = $( 'topbar' ).offsetHeight; // W: the menu's right edge (a centred 16:9 box on ultrawide)
 	const scr = document.querySelector( '#menu .screen.on' ), pan = scr && scr.querySelector( '.panel' );
 	if ( menuView === 'home' && scr ) {
 
 		// the hub: right of the buttons and above the tiles (a phone: above the sheet)
 		const m = scr.querySelector( '.hub-main' ).getBoundingClientRect(), tl = $( 'hub-tiles' ).getBoundingClientRect(), hb = scr.querySelector( '.hub' ).getBoundingClientRect();
-		if ( document.body.classList.contains( 'nrw' ) ) return { x: 0, y: tb, w: W, h: Math.max( 120, hb.top - tb ) };
+		if ( document.body.classList.contains( 'nrw' ) ) return { x: M.left, y: tb, w: W - M.left, h: Math.max( 120, hb.top - tb ) };
 		const bottom = tl.height && tl.top > m.top ? tl.top : H;
 		return { x: m.right, y: tb, w: Math.max( 160, W - m.right ), h: Math.max( 160, bottom - tb ) };
 
 	}
 
-	if ( ! pan || ! pan.offsetWidth ) return { x: 0, y: tb, w: W, h: Math.max( 120, H - tb ) };
+	if ( ! pan || ! pan.offsetWidth ) return { x: M.left, y: tb, w: W - M.left, h: Math.max( 120, H - tb ) };
 	const r = pan.getBoundingClientRect(), gc = menuView === 'garage' ? $( 'gcars' ).getBoundingClientRect() : null, gi = menuView === 'garage' ? $( 'gi' ).getBoundingClientRect() : null;
-	if ( r.width >= W - 2 ) {
+	if ( r.width >= M.width - 2 ) {
 
 		// phone: below the title (and the car's name in the garage), above the car strip and the sheet
 		let top = tb, bottom = r.top;
@@ -1499,6 +1499,63 @@ setStTab( 'drive' );
 // Back (B, ESC, the arrow) returns to the screen a tile, a card or the player chip brought you from (viewStack);
 // picking a section in the top bar starts afresh.
 const viewStack = [];
+// ---------- Menu v4 (14 Dec 2026): picture panels ----------
+// Martin's references: slanted panels with a frame from the game, the focused one in colour with a yellow name bar, the rest grey.
+// The frames are public/menu/*.webp (live game shots, stylised); Polt uses its own picture.
+const DISC_IMG = { free: 'laagna', circuit: 'pirita', sprint: 'sopruse', drift: 'vanasadam', gym: 'oismae', jump: 'nomme', find: 'toompea', polt: '/polt/kebab.webp', patrol: 'kristiine' };
+const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
+function discImages( tabs ) {
+
+	for ( const b of tabs.children ) { const k = b.dataset.t || 'free', im = b.querySelector( '.dimg' ); if ( im && DISC_IMG[ k ] ) im.style.backgroundImage = `url(${menuImg( DISC_IMG[ k ] )})`; }
+
+}
+const HOME_PANELS = [
+	{ id: 'free', img: 'laagna', name: 'Vaba sõit', go: () => $( 'go' ).click() },
+	{ id: 'modes', img: 'pirita', name: 'Võistlused', go: () => showView( 'modes', { push: true } ) },
+	{ id: 'live', img: 'vabaduse', name: 'Live linn', badge: 'LIVE', go: () => $( 'go' ).click() },
+	{ id: 'polt', img: '/polt/kebab.webp', name: 'Polt', go: () => { evCat = 'polt'; store.set( 'evcat', 'polt' ); showView( 'modes', { push: true } ); } },
+];
+let homeOn = 0;
+function buildHomePanels() {
+
+	const box = $( 'hpanels' );
+	if ( ! box || box.children.length ) return;
+	HOME_PANELS.forEach( ( P, i ) => {
+
+		const b = document.createElement( 'button' );
+		b.className = 'hp nav'; b.dataset.p = P.id;
+		b.innerHTML = `<span class="hp-img"></span><span class="hp-bar"><b></b><small></small></span>${P.badge ? '<em></em>' : ''}`;
+		b.querySelector( '.hp-img' ).style.backgroundImage = `url(${menuImg( P.img )})`;
+		b.querySelector( 'b' ).textContent = t( P.name );
+		if ( P.badge ) b.querySelector( 'em' ).textContent = P.badge;
+		const on = () => { if ( homeOn === i ) return; homeOn = i; for ( const x of box.children ) x.classList.toggle( 'on', x === b ); };
+		b.addEventListener( 'mouseenter', on ); b.addEventListener( 'focus', on );
+		// the pad's focus box marks an item with .focus: follow it when it arrives (not on our own .on changes)
+		let had = false;
+		new MutationObserver( () => { const f = b.classList.contains( 'focus' ); if ( f && ! had ) on(); had = f; } ).observe( b, { attributes: true, attributeFilter: [ 'class' ] } );
+		b.onclick = P.go;
+		box.append( b );
+
+	} );
+	box.children[ homeOn ].classList.add( 'on' );
+
+}
+function paintHomePanels() {
+
+	buildHomePanels();
+	const box = $( 'hpanels' );
+	if ( ! box ) return;
+	let I = {}; try { I = career.poltInfo(); } catch { /* before the career exists */ }
+	const on = $( 'hub-online' ), sub = {
+		free: $( 'go-sub' ).textContent || t( 'Kogu linn on sinu' ),
+		modes: t( 'Ringrajad · Sprint · Drift · Vigursõit · Hüpped' ),
+		live: on && ! on.hidden && $( 'hub-online-t' ).textContent ? $( 'hub-online-t' ).textContent : t( 'Teised sõitjad samas Tallinnas' ),
+		polt: I.rated ? `${I.level} · ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Kulleri vahetus: vii toit kohale' ),
+	};
+	for ( const b of box.children ) b.querySelector( 'small' ).textContent = sub[ b.dataset.p ] || '';
+
+}
+
 function showView( v, o = {} ) {
 
 	if ( v !== 'garage' ) syncCar();
@@ -1515,6 +1572,7 @@ function showView( v, o = {} ) {
 	if ( v !== 'modes' ) intro = null;
 	if ( v === 'modes' ) buildModeList( true );
 	if ( v === 'boards' ) buildBoards();
+	if ( v === 'home' ) paintHomePanels();
 	if ( v === 'home' && hub ) hub.home();
 	if ( v === 'career' && hub ) hub.career();
 	if ( v === 'emblem' ) emblemEd.open();
@@ -1951,8 +2009,9 @@ function buildEvTabs() {
 		drift: `${P.zones}/${P.zonesAll}`, jump: J.dist ? `${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : '–',
 		find: `${P.tokens + P.views + P.cams + P.fuel}/${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll}`,
 	};
-	const tile = ( icon, name, line, n ) => { const b = document.createElement( 'button' ); b.className = 'disc nav'; b.innerHTML = `<span class="ic">${icon}</span><b></b><em></em><small></small>`; b.children[ 1 ].textContent = name; b.children[ 2 ].textContent = n || ''; b.children[ 3 ].textContent = line; b.title = line; tabs.append( b ); return b; };
+	const tile = ( icon, name, line, n ) => { const b = document.createElement( 'button' ); b.className = 'disc nav'; b.innerHTML = `<span class="ic">${icon}</span><b></b><em></em><small></small><span class="dimg"></span>`; b.children[ 1 ].textContent = name; b.children[ 2 ].textContent = n || ''; b.children[ 3 ].textContent = line; b.title = line; tabs.append( b ); return b; };
 	tile( DISC_ICON.free, t( 'Vaba sõit' ), t( 'Kogu linn on sinu' ), '' ).onclick = () => $( 'go' ).click();
+	// menu v4 (14 Dec 2026): every discipline carries a stylised frame from the game, grey until picked or focused (discImages)
 	for ( const [ id, name ] of EV_CATS ) {
 
 		const b = tile( { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, find: ICON.view }[ id ], t( name ), sub[ id ], num[ id ] );
@@ -1980,6 +2039,8 @@ function buildEvTabs() {
 		b.onclick = () => { evCat = 'patrol'; store.set( 'evcat', 'patrol' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
 
 	}
+
+	discImages( tabs );
 
 }
 
@@ -4955,6 +5016,7 @@ async function liveCount() {
 		$( 'hub-online-t' ).textContent = j.level >= 2 ? t( 'Live linn puhkab kuni' ) + ' ' + new Date( j.until ).toLocaleTimeString( getLang() === 'en' ? 'en-GB' : 'et-EE', { hour: '2-digit', minute: '2-digit' } )
 			: n === 1 ? t( '1 sõitja linnas' ) : n + ' ' + t( 'sõitjat linnas' );
 		el.hidden = false;
+		if ( menuView === 'home' ) paintHomePanels();
 
 	} catch { el.hidden = true; }
 

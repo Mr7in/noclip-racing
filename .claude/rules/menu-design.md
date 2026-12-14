@@ -202,3 +202,22 @@ paths:
   in main.js; call `feedTop()` whenever something new shows there. At most three feed lines.
 - The Boonusklass counts only in free roam and on Polt courier jobs: any `game.run` (circuit, sprint, gymkhana, drift, ski
   jump) and the Harku stunt park are neutral, so no penalty lines show in them.
+
+## Menu v4: picture panels, ultrawide box (14 Dec 2026)
+- Martin approved the clickable prototype (Design canvas "Tallinn Racing menüü prototüüp", project doc `claude/menuu-v4-prototuup.md`)
+  and said "pane live". Colours and the wordmark are unchanged. Stylised frames from the game live in `public/menu/*.webp`
+  (960 x 540, ~30 KB each; Polt uses `/polt/kebab.webp`); `DISC_IMG` / `menuImg` in main.js.
+- Avaleht: `#hpanels` (index.html, first in `.hub`), built by `buildHomePanels`, subtitles by `paintHomePanels` (on showView
+  'home' and after the live count): Vaba sõit (`#go`), Võistlused (Sõida), Live linn (free roam, the live count as its line),
+  Polt (Sõida on Polt's page). Slanted (`skewX(-9deg)`), the one in focus (`.on`, follows hover and the pad's `.focus`) is wider,
+  in colour, with the yellow name bar; the rest grey. `#go` and the second big button are hidden (the panels replace them);
+  `.hub-side` is hidden; the day's bonus, the place option and the tiles sit in the row under the panels. Phones and short
+  screens: the panels stack, all in colour.
+- Sõida: every discipline tile has its frame (`.dimg`, last child: buildEvTabs reads children by index), grey until picked,
+  hovered or focused; desktop two rows of five, the long line only in the tooltip.
+- Ultrawide (aspect over 17:9): `#menu`, `#pause`, `#results` are a 16:9 box in the middle (ui-v2.css), the city fills the sides.
+  `menuContent()` frames the garage / home camera inside the menu box (`M` = #menu's rect), so the car stays in the box.
+- Checked in the running game (dist + city data proxied from tallinn.racing, Playwright with SwiftShader) at 1440 x 810,
+  2560 x 1080 and 390 x 844: home, hover, Sõida, garage. `npm test` cannot run here (no public/city data).
+- Not built yet from the prototype: GT5-style picture cards for circuits, the sign-in explainer and progress merge step,
+  per-mode hero pictures on the landing pages.

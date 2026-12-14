@@ -3,6 +3,8 @@
 // Static markup is translated in place by localize(): every text node keeps its Estonian original.
 
 const EN = {
+	// menu v4 picture panels (14 Dec 2026)
+	"Võistlused": "Races", "Live linn": "Live city", "Teised sõitjad samas Tallinnas": "Other drivers in the same Tallinn", "Kulleri vahetus: vii toit kohale": "A courier shift: get the food there",
 	// player emblems (14 Dec 2026)
 	"Kihid": "Layers", "Lohista kujundeid ruudul": "Drag the shapes on the square", "Lisa kujund": "Add a shape", "Oma värv": "Own colour",
 	"Valitud kujund": "Selected shape", "Nii näevad teised": "How others see it", "Sama pilt on kleebisena sinu auto juhiuksel peegli all.": "The same picture is a sticker on your car's driver door, under the mirror.",

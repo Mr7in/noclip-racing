@@ -806,3 +806,70 @@ body.nrw .em-right { grid-template-columns:1fr; }
 body.nrw .emblem { padding:.8rem; }
 body.nrw .em-sw { grid-template-columns:repeat(9, 1fr); }
 body.nrw .em-cv { max-height:none; }
+
+/* ==========================================================================
+   Menu v4 (14 Dec 2026): picture panels (Martin's references: slanted panels, one in colour with a yellow name bar, the rest
+   grey; the frames are stylised shots from the game, public/menu/*.webp). Prototype: Design canvas "Tallinn Racing menüü
+   prototüüp". Colours and the wordmark stay as they are.
+   ========================================================================== */
+/* ultrawide: the menu, pause and results stay a 16:9 box in the middle, the city fills the sides */
+@media (min-aspect-ratio:17/9) { #menu, #pause, #results { left:calc(50vw - 88.889vh); right:calc(50vw - 88.889vh); } }
+
+/* Avaleht: four panels on top, the day's bonus, the start place and the tiles under them */
+.hub { grid-template-rows:minmax(0,1fr) auto; }
+.hpanels { grid-column:1 / -1; grid-row:1; display:flex; gap:1rem; min-height:18rem; padding:0 .8rem; pointer-events:auto; }
+.hub-main { grid-row:2; align-self:end; }
+.hub-tiles { grid-row:2; grid-column:2 / -1; grid-template-columns:repeat(4,minmax(0,1fr)); align-self:end; }
+.hub-side, #go, .hub-main .ui-cta2 { display:none !important; }
+.hub-tiles .ui-tile { min-height:0; }
+.hub-tiles img { height:4.6rem; }
+.hp { all:unset; box-sizing:border-box; position:relative; flex:1 1 0; min-width:0; overflow:hidden; cursor:pointer; transform:skewX(-9deg); border:2px solid var(--ui-line); border-radius:var(--ui-r-md); background:#000; transition:flex-grow 350ms var(--ui-ease), border-color var(--ui-fast) var(--ui-ease); }
+.hp.on { flex-grow:2.5; border-color:var(--ui-focus); }
+.hp-img { position:absolute; top:0; bottom:0; left:-30%; right:-30%; background:center / cover no-repeat; transform:skewX(9deg); filter:grayscale(1) brightness(.55) contrast(1.1); transition:filter 350ms var(--ui-ease); }
+.hp.on .hp-img { filter:none; }
+.hp::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(11,14,21,0) 45%,rgba(11,14,21,.85)); }
+.hp-bar { position:absolute; left:-3rem; right:0; bottom:0; z-index:1; padding:1.1rem 1.2rem 1.1rem 4.6rem; display:flex; flex-direction:column; gap:.35rem; }
+.hp-bar b, .hp-bar small { transform:skewX(9deg); transform-origin:left bottom; }
+.hp-bar b { font:600 1.86rem/1 var(--ui-display); letter-spacing:.06em; text-transform:uppercase; color:var(--ui-ink); white-space:nowrap; text-shadow:0 2px 8px rgba(0,0,0,.8); }
+.hp-bar small { display:none; font:500 1.07rem/1.2 var(--ui-body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hp.on .hp-bar { background:var(--ui-focus); }
+.hp.on .hp-bar b { font:italic 700 3.43rem/1 var(--ui-display); letter-spacing:.02em; color:var(--ui-on-focus); text-shadow:none; }
+.hp.on .hp-bar small { display:block; color:var(--ui-on-focus); }
+.hp em { position:absolute; right:1rem; top:.9rem; z-index:1; transform:skewX(9deg); padding:.2rem .55rem; border-radius:var(--ui-r-sm); background:rgba(11,14,21,.82); font:600 .93rem/1.2 var(--ui-display); font-style:normal; letter-spacing:.1em; color:var(--ui-ink); }
+#home.on .hpanels > * { animation:v2-rise var(--ui-base) var(--ui-ease) both; }
+#home.on .hpanels > :nth-child(2) { animation-delay:40ms; } #home.on .hpanels > :nth-child(3) { animation-delay:80ms; } #home.on .hpanels > :nth-child(4) { animation-delay:120ms; }
+@media (prefers-reduced-motion:reduce) { .hp, .hp-img { transition:none; } #home.on .hpanels > * { animation:none !important; } }
+/* phones and short screens: the panels stack, all in colour (touch has no focus to show) */
+body.nrw .hub { overflow-y:auto; }
+body.nrw .hpanels, body.short .hpanels { flex-direction:column; flex:none; min-height:0; gap:.57rem; padding:0; }
+body.nrw .hp, body.short .hp { flex:none; height:7.4rem; transform:none; }
+body.short .hp { height:4.6rem; }
+body.nrw .hp-img, body.short .hp-img { left:0; right:0; transform:none; filter:none; }
+body.nrw .hp-bar, body.short .hp-bar { left:0; padding:.8rem 1rem; background:none !important; }
+body.nrw .hp-bar b, body.nrw .hp-bar small, body.nrw .hp em, body.short .hp-bar b, body.short .hp em { transform:none; }
+body.nrw .hp .hp-bar b, body.short .hp .hp-bar b { font:italic 700 1.9rem/1 var(--ui-display); color:var(--ui-ink); text-shadow:0 2px 8px rgba(0,0,0,.8); }
+body.nrw .hp .hp-bar small { display:block; color:var(--ui-ink-2); }
+body.nrw .hp.on, body.short .hp.on { border-color:var(--ui-line); }
+body.nrw .hp.focus, body.short .hp.focus { border-color:var(--ui-focus); }
+
+/* Sõida: every discipline tile carries its frame, grey until picked, hovered or focused */
+#ev-tabs .disc { overflow:hidden; background:#000; }
+#ev-tabs .disc .dimg { position:absolute; inset:0; z-index:0; background:center / cover no-repeat; filter:grayscale(1) brightness(.42); transition:filter 300ms var(--ui-ease); }
+#ev-tabs .disc::after { content:''; position:absolute; inset:0; z-index:0; background:linear-gradient(180deg,rgba(11,14,21,.15) 25%,rgba(11,14,21,.88)); }
+#ev-tabs .disc b, #ev-tabs .disc em, #ev-tabs .disc small { position:relative; z-index:1; }
+#ev-tabs .disc .ic { position:relative; z-index:1; }
+#ev-tabs .disc[data-k]::before { z-index:2; }
+#ev-tabs .disc:hover .dimg, #ev-tabs .disc.focus .dimg, #ev-tabs .disc[aria-selected=true] .dimg { filter:none; }
+#ev-tabs .disc[aria-selected=true], #ev-tabs .disc[aria-selected=true]:hover { background:#000; color:var(--ui-ink); border-color:var(--ui-focus); border-bottom:.36rem solid var(--ui-focus); }
+#ev-tabs .disc[aria-selected=true] .ic, #ev-tabs .disc[data-k][aria-selected=true] .ic { color:var(--ui-focus); }
+#ev-tabs .disc[aria-selected=true] small { color:var(--ui-ink-2); }
+#ev-tabs .disc b { text-shadow:0 2px 8px rgba(0,0,0,.8); }
+/* the discipline tiles in two rows of five: name and count, the long line stays in the tooltip */
+body:not(.nrw):not(.short) #ev-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); gap:.57rem; }
+body:not(.nrw):not(.short) #ev-tabs .disc { height:6.2rem; padding:.7rem .8rem; }
+body:not(.nrw):not(.short) #ev-tabs .disc small { display:none; }
+#ev-tabs .disc b { font-size:1.36rem; }
+#ev-tabs .disc .ic, #ev-tabs .disc em { align-self:start; }
+#ev-tabs .disc em { color:var(--ui-ink); text-shadow:0 1px 4px rgba(0,0,0,.9); }
+body.nrw #ev-tabs .disc small, body.short #ev-tabs .disc small { display:none; }
+body.nrw .disc, body.nrw #ev-tabs .disc.tab { flex:0 0 9.4rem; height:4.6rem; }
