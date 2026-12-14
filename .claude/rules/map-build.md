@@ -207,3 +207,12 @@ paths:
 - Gymkhana lanes clear of the map's furniture (mxna6mbt: a street lamp of the Vanasadam yard stood, or lay knocked over, in the
   Sadama vigursõit lane): vigur.js `corridor`, vanasadam.js `sadamClear` and airport.js `gymClear` (6.5 m of the driving line)
   in main.js placeClear (props, streetkit, trees).
+- (14 Dec 2026, 17:21 run) A ramp on an embankment that the base map merged with the ground street beside it (mxn6ui89,
+  Haabersti, Paldiski mnt viaduct's SW ramp, way 16212): the flat base map's carriageway polygon held the ramp and the ground
+  street 1140 in one, so prepare-extra moved the ramp's axis 4 m onto 1140 and made it 18.6 m wide; its retaining wall stood
+  across 1140's lanes (drive-check: 55 blocked points). 1 m lidar: the ramp's top is 10 m wide, from 1 m off the old axis.
+  roads.js `rampOffGround`: a ground car road (half width 6 m or more) whose band holds another ground car road 1.5 m or more
+  below it for 3+ points is narrowed to 10 m and moved off the low street (near edge 1.2 m from its edge), easing in over 20 m
+  from an end that meets another piece (the deck); its `rw` walls move to the new edges. A whole-map scan of the chunk files
+  found this one case. After: 10 blocked points left, all within 8 m of the deck joint (the deck end keeps its place), no
+  steps or holes. Open there: mxmcvlc9 (NE end, the twin decks "shifted"), lane line marks mxnawsov / mxnaxhm7, mxnax4i9.

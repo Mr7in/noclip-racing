@@ -534,6 +534,79 @@ function runs( pts, keep, step = 1 ) {
 // and for each end of the way a taper: its length, the width of the neighbouring way, that way's lanes.
 const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * ( 3 - 2 * t );
 // width of the way at distance s from its start, or null when it is the same all along
+// A street on an embankment that the base map widened over a street beside it on the ground (Kaardipatrull mxn6ui89,
+// Haabersti, 14 Dec 2026): the city's base map is flat, so the carriageway polygon under Paldiski mnt's viaduct ramp held the
+// ramp and the ground street 1140 beside it in one, prepare-extra moved the ramp's axis 4 m onto the ground street and made it
+// 18.6 m wide, and its retaining wall stood across the ground street's lanes. The 1 m lidar has the ramp's top 10 m wide,
+// starting 1 m from the old axis. Test: a ground car road whose band holds another ground car road 1.5 m or more below it for 3
+// points or more (the whole map has this one case). The ramp is narrowed to 10 m (lanes kept) and moved off the low street so
+// its near edge keeps 1.2 m from that street's edge, easing in over 20 m from an end that meets another piece (the deck); its
+// retaining walls move with it to its new edges.
+function rampOffGround( d ) {
+
+	const W = d.w, NEW = 10;
+	for ( const w of W ) {
+
+		if ( w[ 0 ] > 2 || w[ 4 ] !== 0 || ! Array.isArray( w[ 9 ] ) || w[ 1 ] / 2 < 6 ) continue;
+		const f = w[ 7 ], ys = w[ 9 ], hw = w[ 1 ] / 2, n = f.length / 2;
+		if ( n < 3 ) continue;
+		// per point: the unit normal (right of the way's direction) and the distance along it
+		const NX = [], NZ = [], S = [ 0 ];
+		for ( let i = 0; i < n; i ++ ) {
+
+			const a = Math.max( 0, i - 1 ), b = Math.min( n - 1, i + 1 ), dx = f[ b * 2 ] - f[ a * 2 ], dz = f[ b * 2 + 1 ] - f[ a * 2 + 1 ], l = Math.hypot( dx, dz ) || 1;
+			NX.push( dz / l ); NZ.push( - dx / l );
+			if ( i ) S.push( S[ i - 1 ] + Math.hypot( f[ i * 2 ] - f[ i * 2 - 2 ], f[ i * 2 + 1 ] - f[ i * 2 - 1 ] ) );
+
+		}
+		const near = ( px, pz ) => { let bi = 0, bd = 1e9; for ( let i = 0; i < n; i ++ ) { const e = Math.hypot( px - f[ i * 2 ], pz - f[ i * 2 + 1 ] ); if ( e < bd ) { bd = e; bi = i; } } return bi; };
+		let side = 0, lims = [];
+		for ( const o of W ) {
+
+			if ( o === w || o[ 12 ] === w[ 12 ] || o[ 0 ] > 2 || o[ 4 ] !== 0 || ! Array.isArray( o[ 9 ] ) ) continue;
+			const g = o[ 7 ], oh = o[ 1 ] / 2, L = [];
+			let run = 0, best = 0, sd = 0;
+			for ( let k = 0; k < g.length; k += 2 ) {
+
+				const i = near( g[ k ], g[ k + 1 ] ), off = ( g[ k ] - f[ i * 2 ] ) * NX[ i ] + ( g[ k + 1 ] - f[ i * 2 + 1 ] ) * NZ[ i ];
+				const along = Math.abs( ( g[ k ] - f[ i * 2 ] ) * NZ[ i ] - ( g[ k + 1 ] - f[ i * 2 + 1 ] ) * NX[ i ] );
+				if ( Math.abs( off ) < hw - 0.5 && along < 8 && ys[ i ] - o[ 9 ][ k / 2 ] > 1.5 ) { run ++; best = Math.max( best, run ); sd += Math.sign( off ); L.push( Math.abs( off ) - oh - 1.2 ); } else run = 0;
+
+			}
+			if ( best >= 3 ) { side = Math.sign( sd ); lims = lims.concat( L ); }
+
+		}
+		if ( ! side || ! lims.length ) continue;
+		lims.sort( ( a, b ) => a - b );
+		const lim = lims[ Math.floor( lims.length / 2 ) ], nh = Math.min( NEW / 2, hw );
+		// move the centre away from the low street (- side) so that the near edge lies at lim from the old axis
+		const shift = Math.max( 0, Math.min( hw - nh, nh - lim ) );
+		if ( shift < 0.5 ) continue;
+		// an end that meets another piece (a deck, the next street) keeps its place and the shift eases in over 20 m
+		const joined = i => W.some( o => o !== w && o[ 0 ] <= 3 && [ 0, o[ 7 ].length - 2 ].some( k => Math.hypot( o[ 7 ][ k ] - f[ i * 2 ], o[ 7 ][ k + 1 ] - f[ i * 2 + 1 ] ) < 1 ) );
+		const j0 = joined( 0 ), j1 = joined( n - 1 ), T = 20, L = S[ n - 1 ];
+		const sh = i => { let e = 1; if ( j0 ) e = Math.min( e, S[ i ] / T ); if ( j1 ) e = Math.min( e, ( L - S[ i ] ) / T ); e = Math.max( 0, Math.min( 1, e ) ); return - side * shift * e * e * ( 3 - 2 * e ); };
+		const old = f.slice();
+		for ( let i = 0; i < n; i ++ ) { const q = sh( i ); f[ i * 2 ] += NX[ i ] * q; f[ i * 2 + 1 ] += NZ[ i ] * q; }
+		w[ 1 ] = nh * 2;
+		if ( w[ 11 ] ) { const X = w[ 11 ]; if ( X[ 4 ] > w[ 1 ] ) X[ 4 ] = w[ 1 ]; if ( X[ 8 ] > w[ 1 ] ) X[ 8 ] = w[ 1 ]; }
+		// its retaining walls: a wall point within the old half width + 1.5 m and lying along it goes to the new edge on its side
+		if ( d.rw ) for ( let k = 0; k < d.rw.length; k += 8 ) for ( const e of [ 0, 3 ] ) {
+
+			const px = d.rw[ k + e ], pz = d.rw[ k + e + 1 ];
+			let bi = 0, bd = 1e9;
+			for ( let i = 0; i < n; i ++ ) { const q = Math.hypot( px - old[ i * 2 ], pz - old[ i * 2 + 1 ] ); if ( q < bd ) { bd = q; bi = i; } }
+			const off = ( px - old[ bi * 2 ] ) * NX[ bi ] + ( pz - old[ bi * 2 + 1 ] ) * NZ[ bi ], along = Math.abs( ( px - old[ bi * 2 ] ) * NZ[ bi ] - ( pz - old[ bi * 2 + 1 ] ) * NX[ bi ] );
+			if ( Math.abs( off ) > hw + 1.5 || along > 6 ) continue;
+			const ea = Math.abs( sh( bi ) ) / shift, target = sh( bi ) + Math.sign( off || 1 ) * ( Math.abs( off ) + ( nh + 0.2 - Math.abs( off ) ) * ea ), dm = target - off;
+			d.rw[ k + e ] += NX[ bi ] * dm; d.rw[ k + e + 1 ] += NZ[ bi ] * dm;
+
+		}
+
+	}
+
+}
+
 function widthFn( w ) {
 
 	const X = w[ 11 ];
@@ -991,6 +1064,7 @@ export class Roads {
 			if ( d && d.b ) for ( let k = 0; k < d.b.length; k += 5 ) if ( d.b[ k ] === 9 && this.world.harbourWater( d.b[ k + 1 ], d.b[ k + 2 ] ) !== null ) d.b[ k ] = 32;
 			// junction discs and caps of a dropped ramp hang where its top was (a black disc in the sky over the D-terminal yard)
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
+			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing
 			// on flat ground, with a dip between them where they shaped the ground (Vanasadam D-terminal yard, mark mxna5whi).
