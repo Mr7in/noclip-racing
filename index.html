@@ -230,6 +230,15 @@
   /* the mission arrow on the minimap (main.js renderMinimap): where to drive in a sprint, a delivery, an onboarding step */
   #mm-goal { position:absolute; left:50%; top:50%; width:34px; height:34px; margin:-17px 0 0 -17px; pointer-events:none; display:none; will-change:transform; z-index:3; }
   #mm-goal.on { display:block; }
+  .mm-live { position:absolute; left:50%; top:50%; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px #2c9bff, 0 0 4px rgba(0,0,0,.8); pointer-events:none; will-change:transform; z-index:2; }
+  #live-tags { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
+  #live-tags .lt { position:absolute; left:0; top:0; display:flex; align-items:center; gap:6px; padding:3px 8px 3px 7px; border-left:3px solid #2c9bff; background:rgba(12,14,18,.72); color:#fff; font:600 14px/1.1 'Barlow Condensed',sans-serif; letter-spacing:.02em; white-space:nowrap; will-change:transform; }
+  #live-tags .lt i { font-style:normal; font-size:12px; padding:1px 5px; border-radius:3px; background:#ffd400; color:#111; }
+  .hub-online { display:flex; align-items:center; gap:8px; margin-top:10px; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.02em; color:rgba(255,255,255,.82); }
+  .hub-online[hidden] { display:none; }
+  .hub-online i { width:8px; height:8px; border-radius:50%; background:#3ecf6a; box-shadow:0 0 0 3px rgba(62,207,106,.25); animation:hol 2s ease-in-out infinite; }
+  .hub-online.off i { background:#8a8f98; box-shadow:none; animation:none; }
+  @keyframes hol { 50% { box-shadow:0 0 0 6px rgba(62,207,106,0); } }
   #mm-goal svg { width:100%; height:100%; filter:drop-shadow(0 0 3px rgba(0,0,0,.8)); animation:mmg 1s ease-in-out infinite; }
   @keyframes mmg { 50% { transform:scale(1.18); } }
   #mm-goal em { position:absolute; left:50%; top:100%; transform:translateX(-50%); font:700 11px 'Barlow Condensed',sans-serif; font-style:normal; color:#ffd400; text-shadow:0 0 3px #000,0 0 3px #000; white-space:nowrap; }
@@ -398,6 +407,7 @@
       <div class="hub-main">
         <button class="ui-cta nav" id="go"><span class="tx"><b id="go-b">Sõida</b><small id="go-sub"></small></span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
         <button class="ui-cta2 nav" data-view="modes"><span class="tx"><b>Vali võidusõit</b><small>Ringrajad · Sprint · Drift · Vigursõit · Hüpped</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <div class="hub-online" id="hub-online" hidden><i></i><span id="hub-online-t"></span></div>
         <div class="ui-tile hub-daily" id="hub-daily"><div><span class="ui-label">Päeva boonus</span><b id="hd-txt"></b></div><em id="hd-xp"></em></div>
         <div id="hopts"></div>
       </div>

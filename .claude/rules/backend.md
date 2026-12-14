@@ -4,6 +4,7 @@ paths:
   - "migrations/**"
   - "src/account.js"
   - "src/telemetry.js"
+  - "src/live.js"
   - "wrangler.jsonc"
 ---
 
@@ -70,3 +71,36 @@ paths:
 - `?ids=a,b,c` (up to 200 board ids): the overall points (25, 18, 15 ... for each top ten place) counted over only those boards,
   ranked; `{ n, rows (top 20), me }`. The game sends a discipline's boards (main.js `disciplineBoards`) for its mode page.
   The ids go to SQLite as one JSON array (`json_each`), not as bound parameters (D1 allows 100).
+
+## Live city: other drivers in Tallinn (multiplayer stage 2, 14 Dec 2026)
+- Plan and Martin's decisions: project doc `claude/multiplayer-skoop.md`. Only signed-in players are seen (a guest sees the
+  others and is unseen), no collisions, no chat; every live car is see-through during the player's own timed run and within 6 m.
+- Martin (14 Dec 2026): **64 players a room** (`CAP` in worker/live.js). New players go to the fullest room with space (a living
+  city, and fewer rooms cost less: a busy room bills Durable Object time all the time it is awake).
+- worker/live.js: `LiveLobby` (one object, 'lobby': rooms, the day's usage, the limit guard) and `LiveRoom` (one object per
+  room 'r1', 'r2' ..., WebSockets on the hibernation API, no timers, SQLite-backed as the free plan needs). GET /api/live is the
+  WebSocket (the lobby picks the room, a friend's `?room=r3` is honoured when it has space; 40 connects / 10 min per IP), GET
+  /api/live/count the menu's number (edge cache 20 s). The room does no physics: it passes each state on to players within
+  800 m and every 5 s sends the sender the dots of everyone in the room. Checks: 24-byte states only, a jump over 130 m/s + 30 m
+  is ignored unless the teleport flag is set, more than 90 messages in 10 s closes the socket (1008), a player silent 90 s is
+  dropped, the same account in a second tab drops the first (4003). Message layout: the header of worker/live.js.
+- Limit guard: rooms report usage to the lobby every 2000 messages or 5 min and on every join and leave (DO requests: an incoming
+  WebSocket message counts 1/20; GB-s: awake time x 128 MB). Over 80 % of the day's budget the room says level 1 (clients send 2
+  instead of 4 Hz), over 95 % level 2: everyone gets `bye` and 4002, /api/live answers 503 `live_paused` until 00:00 UTC. Budgets
+  are wrangler vars `LIVE_REQ_DAY` (1 000 000) and `LIVE_GBS_DAY` (40 000): Martin has Workers Paid (1M requests and 400k GB-s a
+  month included), these caps keep the worst month at roughly 15 $ on top. The free plan's own limits would be 100 000 / 13 000.
+- src/live.js `Live`: sends 4 Hz with anyone within 1 km (2 Hz at level 1), else every 5 s, by the clock not by frames; draws
+  others ~300 ms in the past (one send interval x 1.15 + 60 ms), Catmull-Rom between states, slerp of yaw/pitch/roll, half a
+  second of run-on past the newest state. Full model (buildCar, wheels turn and steer, brake / reverse lamps, nitro flame) for the
+  6 nearest within 150 m (3 on phones), a light copy (LOD_CARS' buildStill, else a box in the paint) to 800 m, past that a dot.
+  One full model is built per frame, two kept per car|paint for reuse. Name labels are HTML (#live-tags), over the car between 9 and
+  150 m: a canvas sprite with depthTest off did not show in this renderer (the ghost's tag in modes.js is built the same way: check it).
+- Maps: minimap dots are DOM (`.mm-live`, moved every frame like the mission arrow), the big map draws `big.live` with names
+  when zoomed in. Home screen: `#hub-online` "23 sõitjat linnas", every 30 s in the menu. Settings > Graafika: "Teised sõitjad
+  linnas" Näha / Peidus (store `live`; Peidus closes the socket). A hidden tab closes the socket; sign-in or out reconnects.
+- After a failed connect the client asks /api/live/count first (cached), so a paused city is not knocked on by every player;
+  back-off 3 s .. 5 min. Telemetry: one `live` event per session (room, seen / guest, head count).
+- Tested: worker with wrangler dev and node WebSocket clients (join, guest unseen, 800 m filter, jump check, car change, flood,
+  second tab, pause at a tiny budget, 503); the game in software Chrome with two signed-in pages (each sees the other's car 22 m
+  ahead with its label, see-through in a run, minimap and big-map dots). Not yet: real phones, a pad, real network jitter.
+- Not done (stage 3): engine sound of the two nearest, tyre smoke and marks of live cars, teleport to a friend, the friend link UI.

@@ -31,6 +31,8 @@
 //   POST /api/ev       { pid, sid, device, input, lang, ev: [ [ name, a, b, n, v ] ] }  -> 204   anonymous game events
 
 import { sendMail } from './email.js';
+import { LiveLobby, LiveRoom } from './live.js';
+export { LiveLobby, LiveRoom };
 
 const DAY = 86400000;
 const SESSION_TTL = 180 * DAY, CONFIRM_TTL = 2 * DAY, RESET_TTL = 3600000;
@@ -557,6 +559,36 @@ async function events( request, env ) {
 }
 
 const routes = {
+
+	// ---- Live city (multiplayer stage 2, worker/live.js) ----
+	// the WebSocket: the lobby picks the room (a friend's ?room=, else the fullest with space), the room takes the socket
+	async 'GET /api/live'( request, env, ctx, ip ) {
+
+		if ( ! env.LOBBY || ! env.ROOM ) throw new ApiError( 'not_found', 404 );
+		if ( request.headers.get( 'Upgrade' ) !== 'websocket' ) throw new ApiError( 'bad_request', 426 );
+		const url = new URL( request.url ), o = request.headers.get( 'Origin' );
+		if ( o && o !== url.origin && ! /^https?:\/\/localhost(:\d+)?$/.test( o ) ) throw new ApiError( 'bad_request', 403 );
+		await rateLimit( env, 'live:' + ip, 40, 600000 );
+		const lobby = env.LOBBY.get( env.LOBBY.idFromName( 'lobby' ) );
+		const P = await lobby.pick( url.searchParams.get( 'room' ) );
+		if ( P.paused ) return json( { code: 'live_paused', until: P.until }, 503 );
+		const to = new URL( url ); to.pathname = '/room'; to.search = '?room=' + P.room;
+		return env.ROOM.get( env.ROOM.idFromName( P.room ) ).fetch( new Request( to, request ) );
+
+	},
+
+	// how many drive live right now (the menu): kept 20 s at the edge, so the menu costs the lobby next to nothing
+	async 'GET /api/live/count'( request, env, ctx ) {
+
+		if ( ! env.LOBBY ) return json( { n: 0, off: true } );
+		const url = new URL( request.url ), ck = new Request( url.origin + '/api/live/count' ), hit = await caches.default.match( ck );
+		if ( hit ) return hit;
+		const r = await env.LOBBY.get( env.LOBBY.idFromName( 'lobby' ) ).count();
+		const res = new Response( JSON.stringify( { n: r.n, rooms: r.rooms, level: r.level, until: r.until } ), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=20' } } );
+		ctx.waitUntil( caches.default.put( ck, res.clone() ) );
+		return res;
+
+	},
 
 	// robot 4: which targets are done and judged
 	async 'GET /api/robot/state'( request, env ) {

@@ -311,6 +311,17 @@ export class TileMap {
 
 		}
 
+		// the live city's other drivers (src/live.js): a white dot in a blue ring, the name once zoomed in
+		for ( const q of this.live || [] ) {
+
+			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
+			if ( Math.abs( x ) > this.w / 2 + 12 || Math.abs( y ) > this.h / 2 + 12 ) continue;
+			ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2c9bff'; ctx.lineWidth = 3;
+			ctx.beginPath(); ctx.arc( x, y, 5.5, 0, 7 ); ctx.fill(); ctx.stroke();
+			if ( q.name && this.mpp < 8 ) { ctx.font = '600 13px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText( q.name, x, y - 11 ); ctx.fillStyle = '#bfe3ff'; ctx.fillText( q.name, x, y - 11 ); }
+
+		}
+
 		// the car: an arrow with a short tail along its heading (Martin, 7 Dec 2026: the plain triangle did not say which way was forward)
 		if ( this.car ) {
 

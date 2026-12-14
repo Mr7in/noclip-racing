@@ -52,6 +52,7 @@ const keep = j => { session = { token: j.token, username: j.username, email: j.e
 export const account = {
 	enabled: true,
 	get user() { return session ? session.username || session.email : null; },
+	get token() { return session ? session.token : null; }, // the live city's room checks it (worker/live.js)
 	// is the signed-in account joined to a Google account (known after `me()`)
 	get linked() { return !! ( session && session.google ); },
 	// the signed-in account's state from the server: { google, password }

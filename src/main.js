@@ -23,6 +23,7 @@ import { Smoke } from './smoke.js';
 import { ShopSigns } from './shopsigns.js';
 import { Ads } from './ads.js';
 import { TileMap, worldToEN, enToWorld, tileGen, warmOverview } from './map.js';
+import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
 import { areaAt, wallGeometry } from './area.js';
 import { Game, fmtTime, DRIFT_SECS } from './modes.js';
@@ -775,6 +776,7 @@ const CAM_ORDER = isTouch ? [ 4, 1, 0, 5, 7, 2, 3 ] : [ 4, 1, 0, 5, 7, 2, 6, 3 ]
 if ( ! CAMS[ S.cam ] || ! CAM_ORDER.includes( S.cam ) ) S.cam = CAMS[ S.cam ] && CAMS[ S.cam ].cockpit ? 2 : 0;
 
 // ---------- options (shared by the main menu and the pause menu) ----------
+var liveRef = null; // the live city (src/live.js), made after the game
 const OPTS = {
 	model: { label: 'Sõidumudel', values: [ 'arcade', 'drive' ], names: [ 'Arkaad', 'Simulatsioon' ], get: () => S.model, set: v => { S.model = v; store.set( 'model', v ); vehicle.model = v; track( 'set', 'model', v ); prefsChanged(); } },
 	aid: { label: 'Juhiabid', values: [ 'easy', 'medium', 'pro', 'custom' ], cycle: [ 'easy', 'medium', 'pro' ], names: [ 'Algaja', 'Keskmine', 'Pro', 'Kohandatud' ], get: () => presetOf( S.aid ), set: v => setAid( ASSIST_PRESETS[ v ] ) },
@@ -803,6 +805,7 @@ const OPTS = {
 	engsnd: { label: 'Mootorihääl', values: [ 'synth', 'rec' ], names: [ 'Mootorimudel', 'Salvestis' ], get: () => S.engsnd, set: v => { S.engsnd = v; store.set( 'engsnd3', v ); audio.setCar( S.car ); } },
 	turbo: { label: 'Turbohääl', values: [ 0, 1, 2 ], names: [ 'Vaikne', 'Tavaline', 'Valju' ], get: () => S.turbo, set: v => { S.turbo = v; store.set( 'turbosnd', v ); } },
 	sfx: { label: 'Mänguheli', values: [ 0, 0.25, 0.5, 0.75, 1 ], names: [ 'Väljas', '25%', '50%', '75%', '100%' ], get: () => S.sfx, set: v => { S.sfx = v; store.set( 'sfx', v ); audio.unlock(); audio.sfxLevel(); } },
+	live: { label: 'Teised sõitjad linnas', values: [ 1, 0 ], names: [ 'Näha', 'Peidus' ], get: () => store.get( 'live', 1 ) !== 0 ? 1 : 0, set: v => { store.set( 'live', v ); if ( liveRef ) liveRef.setOn( !! v ); liveCount(); } },
 	music: { label: 'Muusika', values: [ 0, 0.25, 0.5, 0.75, 1 ], names: [ 'Väljas', '25%', '50%', '75%', '100%' ], get: () => S.music, set: v => { S.music = v; store.set( 'music', v ); audio.unlock(); audio.musicLevel(); } },
 };
 // analytics: every settings change by hand (the aids, car and colour report themselves)
@@ -939,11 +942,11 @@ const AIDS = [ 'model', 'aid', 'abs', 'tc', 'esc', 'steer', 'brake', 'box' ];
 buildOpts( $( 'maids' ), AIDS );
 buildOpts( $( 'mopts' ), isTouch ? [ 'cam', 'tilt', 'susp', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho' ] );
 buildOpts( $( 'msound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
-buildOpts( $( 'mgfx' ), [ 'lang', 'detail', 'fps' ] );
+buildOpts( $( 'mgfx' ), [ 'lang', 'detail', 'fps', 'live' ] );
 buildOpts( $( 'paids' ), AIDS );
 buildOpts( $( 'pdrive' ), isTouch ? [ 'cam', 'tilt', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'rush', 'tacho' ] );
 buildOpts( $( 'popts' ), [ 'car', 'color', 'rim', 'height', 'susp', 'exhaust' ] );
-buildOpts( $( 'pgfx' ), [ 'lang', 'detail', 'fps' ] );
+buildOpts( $( 'pgfx' ), [ 'lang', 'detail', 'fps', 'live' ] );
 buildOpts( $( 'psound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
 buildOpts( $( 'hopts' ), [ 'place' ] );
 buildOpts( $( 'gopts-c' ), [ 'color' ] );
@@ -4028,6 +4031,7 @@ const audio = {
 // ---------- spawning ----------
 function spawnAt( v, exact = false ) {
 
+	if ( liveRef ) liveRef.teleported();
 	spawning = { at: v.clone(), t: 0, p: 0, exact }; // exact: the car goes exactly there (the ski jump's start deck), no search for open asphalt
 	// a trip never starts under the pause menu: a paused frame returns before trySpawn, so the trip screen stood at 0 %
 	// until the player found the pause key (the results screen holds the game on purpose and starts no trips)
@@ -4803,6 +4807,31 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	onScore: ( board, v, car ) => { if ( ! /^(speed|drift)$/.test( board ) ) track( 'record', board, car, v ); account.score( board, v, car, presetOf( S.aid ) ); },
 	el: { mode: $( 'mode' ), pop: $( 'pop' ), count: $( 'count' ), card: $( 'card' ), flash: $( 'flash' ) } } );
 gameRef = game;
+// ---------- the live city (multiplayer stage 2, src/live.js + worker/live.js): other drivers in Tallinn right now ----------
+const live = liveRef = new Live( { scene, camera, hud: $( 'hud' ), account, store, isTouch, specOf, worldToEN, ground: ( x, z, y ) => world.ready ? world.ground( x, z, y ) : y, setEnv: c => setEnv( c, envTex, 0.9 ) } );
+addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'hidden' ) live.close(); else live.retryAt( 0 ); } );
+// the home screen: how many drive in the city right now (GET /api/live/count, kept 20 s at the edge); every 30 s in the menu
+let liveCountT = 0;
+async function liveCount() {
+
+	const el = $( 'hub-online' );
+	if ( ! el ) return;
+	if ( store.get( 'live', 1 ) === 0 ) { el.hidden = true; return; }
+	try {
+
+		const j = await ( await fetch( '/api/live/count' ) ).json();
+		if ( ! j || j.off ) { el.hidden = true; return; }
+		const n = Math.max( j.n || 0, live.state === 'on' ? live.others + 1 : 0 );
+		el.classList.toggle( 'off', j.level >= 2 );
+		$( 'hub-online-t' ).textContent = j.level >= 2 ? t( 'Live linn puhkab kuni' ) + ' ' + new Date( j.until ).toLocaleTimeString( getLang() === 'en' ? 'en-GB' : 'et-EE', { hour: '2-digit', minute: '2-digit' } )
+			: n === 1 ? t( '1 sõitja linnas' ) : n + ' ' + t( 'sõitjat linnas' );
+		el.hidden = false;
+
+	} catch { el.hidden = true; }
+
+}
+setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && performance.now() - liveCountT > 29000 ) { liveCountT = performance.now(); liveCount(); } }, 5000 );
+const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.stunt = stuntpark;
 hub = initHub( { $, game, xp, account, store, badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
@@ -5209,6 +5238,7 @@ function districtBadges() {
 const miniCar = $( 'minicar' );
 let miniE = 0, miniN = 0, miniGen = - 1, miniDrawT = 0, miniFW = 0;
 let miniN_el = null, miniG_el = null, miniGoalKey = '';
+const miniLive = [];
 // event starts and viewpoints for the maps, in their kind's colours (src/kinds.js); the big map names them when zoomed in
 const KIND_OF = { step: 'view', courier: 'courier' };
 function mapEvents( x, z, R, named = false ) {
@@ -5258,6 +5288,24 @@ function renderMinimap( dt ) {
 	// compass: an N that rides the edge of the frame on the side where north is
 	if ( ! miniN_el ) { miniN_el = document.createElement( 'div' ); miniN_el.textContent = 'N'; miniN_el.style.cssText = 'position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(13,16,22,.82);border:1px solid rgba(255,255,255,.35);color:#ff5a48;font:700 12px/17px "Barlow Condensed",sans-serif;text-align:center;pointer-events:none;will-change:transform'; $( 'mapframe' ).appendChild( miniN_el ); }
 	{ const nx = - Math.sin( h ), ny = - Math.cos( h ), R = miniFW / 2 - 12, k = R / Math.max( Math.abs( nx ), Math.abs( ny ), 1e-3 ); miniN_el.style.transform = `translate(${ ( nx * k ).toFixed( 1 )}px,${ ( ny * k ).toFixed( 1 )}px)`; }
+	// the live city's other drivers (src/live.js): white dots with a blue ring, moved every frame like the arrow below
+	{
+
+		let L = []; try { L = started ? live.dots() : []; } catch { /* never break the minimap */ }
+		const R = miniFW / 2 - 6, a = - h;
+		while ( miniLive.length < Math.min( 24, L.length ) ) { const d = document.createElement( 'i' ); d.className = 'mm-live'; $( 'mapframe' ).appendChild( d ); miniLive.push( d ); }
+		miniLive.forEach( ( el, i ) => {
+
+			const q = L[ i ];
+			if ( ! q ) { el.style.display = 'none'; return; }
+			const dx = ( q.E - E ) / mini.mpp, dy = ( N - q.N ) / mini.mpp, x = dx * Math.cos( a ) - dy * Math.sin( a ), y = dx * Math.sin( a ) + dy * Math.cos( a );
+			if ( Math.abs( x ) > R || Math.abs( y ) > R ) { el.style.display = 'none'; return; }
+			el.style.display = ''; el.style.transform = `translate(${ x.toFixed( 1 )}px,${ y.toFixed( 1 )}px)`;
+
+		} );
+
+	}
+
 	// mission arrow (career.js missionTarget): a pulsing yellow arrow on the edge of the minimap pointing at the target, or a
 	// marker on the target itself once it is on the map
 	if ( ! miniG_el ) { miniG_el = document.createElement( 'div' ); miniG_el.id = 'mm-goal'; miniG_el.innerHTML = '<svg viewBox="0 0 34 34"><path d="M17 2 L30.5 16 L21.5 16 L21.5 31 L12.5 31 L12.5 16 L3.5 16 Z" fill="#ffd400" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/></svg><em></em>'; $( 'mapframe' ).appendChild( miniG_el ); }
@@ -5397,6 +5445,7 @@ function updateBigMap( dt ) {
 	const px = ( k( 'ArrowLeft' ) || k( 'KeyA' ) ? 1 : 0 ) - ( k( 'ArrowRight' ) || k( 'KeyD' ) ? 1 : 0 );
 	const py = ( k( 'ArrowUp' ) || k( 'KeyW' ) ? 1 : 0 ) - ( k( 'ArrowDown' ) || k( 'KeyS' ) ? 1 : 0 );
 	if ( px || py ) big.pan( px * 600 * dt, py * 600 * dt );
+	try { big.live = live.dots(); } catch { big.live = []; }
 	big.draw();
 
 }
@@ -6313,6 +6362,11 @@ function frame( now ) {
 	} );
 	smoke.update( dt );
 	const gy = world.ready ? world.ground( vehicle.pos.x, vehicle.pos.z, vehicle.pos.y ) : 0;
+	stage( 'live' );
+	{ const m = liveMe, rev = vehicle.gear === - 1; m.pos = vehicle.vpos; m.quat = vehicle.quat; m.speed = vehicle.speed; m.steer = vehicle.steer; m.rpm = vehicle.rpm;
+		m.brake = inMenu ? 0 : rev ? ctl.throttle : ctl.brake; m.reverse = ! inMenu && rev; m.nitro = NOS.on; m.run = !! game.run;
+		m.car = S.car; m.paint = S.colors[ S.car ] || 0; m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo;
+		try { live.update( dt, m ); } catch ( e ) { if ( ! live.err ) { live.err = 1; console.warn( 'live', e ); track( 'error', 'live', String( e && e.message ).slice( 0, 80 ) ); } } }
 	car.shadow.position.set( vehicle.vpos.x, gy + 0.1, vehicle.vpos.z );
 	car.shadow.rotation.z = vehicle.yaw;
 	car.shadow.material.opacity = 0.7 * Math.max( 0, 1 - ( vehicle.pos.y - gy - 0.6 ) / 6 );
@@ -6374,7 +6428,7 @@ if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stunt
 boot();
 
 // test hooks
-window.__game = { carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { live, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

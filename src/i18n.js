@@ -3,6 +3,13 @@
 // Static markup is translated in place by localize(): every text node keeps its Estonian original.
 
 const EN = {
+	// live city (14 Dec 2026)
+	"Teised sõitjad linnas": "Other drivers in town",
+	"Näha": "Shown",
+	"Peidus": "Hidden",
+	"Live linn puhkab kuni": "The live city rests until",
+	"1 sõitja linnas": "1 driver in town",
+	"sõitjat linnas": "drivers in town",
 	// Kaardipatrull (14 Dec 2026)
 	"Mis on valesti (võib mitu)": "What is wrong (pick any)",
 	"Kui hull": "How bad",
