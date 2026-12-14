@@ -3,142 +3,103 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Polt · Keerame kohale. Sõida Tallinnas kullerina</title>
-<meta name="description" content="Polt otsib Tallinnasse kullereid. Oma tempo, oma vahetused, tasu iga kilomeetri eest. Polt on väljamõeldud kullerifirma.">
+<title>Polt · Keerame kohale.</title>
+<meta name="description" content="Polt otsib Tallinnasse kullereid. Oma vahetused, tasu iga kilomeetri eest, parimatele firmaauto. Polt on väljamõeldud kullerifirma.">
 <meta property="og:title" content="Polt otsib kullereid. Keerame kohale.">
-<meta property="og:description" content="Oma vahetused, tasu iga kilomeetri eest, parimatele firmaauto.">
+<meta property="og:description" content="Oma vahetused, tasu iga kilomeetri eest, parimatele Golf R32.">
+<meta property="og:image" content="https://tallinn.racing/polt/viru.webp">
 <meta property="og:url" content="https://polt.fyi/">
 <meta name="theme-color" content="#ff7a1a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 2h14l9 14-9 14H9L0 16z' fill='%23ff7a1a'/%3E%3Crect x='8' y='14' width='16' height='4' rx='1' fill='%2312151b' transform='rotate(-22 16 16)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="https://tallinn.racing/polt/viru.webp">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
 <style>
-:root { --o:#ff7a1a; --o2:#ff9a4d; --ink:#12151b; --ink2:#1d2027; --paper:#fff8f2; --mute:#6b6f78; --line:#ead9c9; }
+:root { --o:#ff7a1a; --o2:#ff9a4d; --ink:#12151b; --ink2:#1d2027; --paper:#fff8f2; --mute:#6b6f78; }
 * { box-sizing:border-box; margin:0; padding:0; }
-html { -webkit-text-size-adjust:100%; }
-body { font:400 17px/1.55 'Barlow', system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+body { font:400 17px/1.5 'Barlow', system-ui, sans-serif; color:var(--ink); background:var(--ink); }
 a { color:inherit; }
-.wrap { width:min(1120px, 100% - 40px); margin:0 auto; }
-.cond { font-family:'Barlow Condensed', sans-serif; }
+img { display:block; max-width:100%; }
+.wrap { width:min(1180px, 100% - 40px); margin:0 auto; }
 
-/* the wordmark: lowercase, a hex bolt head for the o */
 .polt { display:inline-flex; align-items:center; font:800 italic 1em/1 'Barlow Condensed', sans-serif; letter-spacing:.01em; text-transform:lowercase; }
 .polt i { display:inline-block; width:.62em; height:.62em; margin:.1em .04em 0; background:var(--o); clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%); position:relative; }
 .polt i::after { content:''; position:absolute; left:22%; right:22%; top:42%; height:16%; background:var(--ink); transform:rotate(-22deg); border-radius:1px; }
 
-header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; }
-header .wrap { display:flex; align-items:center; justify-content:space-between; height:64px; }
-header .polt { font-size:34px; }
-header nav { display:flex; gap:28px; align-items:center; font:600 15px/1 'Barlow Condensed', sans-serif; letter-spacing:.06em; text-transform:uppercase; }
-header nav a { text-decoration:none; opacity:.8; }
-header nav a:hover { opacity:1; }
-.btn { display:inline-flex; align-items:center; gap:10px; padding:16px 26px; border-radius:999px; background:var(--o); color:var(--ink); font:700 19px/1 'Barlow Condensed', sans-serif; letter-spacing:.04em; text-transform:uppercase; text-decoration:none; border:0; cursor:pointer; transition:transform .12s, background .12s; }
+.btn { display:inline-flex; align-items:center; gap:10px; padding:17px 28px; border-radius:999px; background:var(--o); color:var(--ink); font:700 20px/1 'Barlow Condensed', sans-serif; letter-spacing:.05em; text-transform:uppercase; text-decoration:none; border:0; cursor:pointer; transition:transform .12s, background .12s; }
 .btn:hover { background:var(--o2); }
 .btn:active { transform:scale(.98); }
-.btn.sm { padding:10px 18px; font-size:15px; opacity:1 !important; }
-.btn svg { width:18px; height:18px; }
+.btn svg { width:19px; height:19px; }
+.btn.sm { padding:10px 18px; font-size:15px; }
+.btn.dark { background:var(--ink); color:#fff; }
+.btn.dark:hover { background:#2a2e37; }
+.lang { background:none; border:1.5px solid rgba(255,255,255,.35); color:#fff; border-radius:999px; padding:8px 13px; font:700 14px/1 'Barlow Condensed', sans-serif; letter-spacing:.08em; cursor:pointer; }
+.lang:hover { border-color:#fff; }
 
-.hero { background:var(--ink); color:#fff; overflow:hidden; }
-.hero .wrap { display:grid; grid-template-columns:1.15fr .85fr; gap:40px; align-items:center; padding:72px 0 88px; }
-.kick { display:inline-flex; gap:10px; align-items:center; font:700 14px/1 'Barlow Condensed', sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--o); }
-.kick::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--o); box-shadow:0 0 0 4px rgba(255,122,26,.25); }
-h1 { font:800 italic clamp(52px, 8vw, 104px)/.9 'Barlow Condensed', sans-serif; letter-spacing:-.01em; margin:18px 0 22px; text-transform:uppercase; }
+header { position:absolute; inset:0 0 auto; z-index:5; color:#fff; }
+header .wrap { display:flex; align-items:center; justify-content:space-between; height:76px; }
+header .polt { font-size:38px; }
+header nav { display:flex; gap:12px; align-items:center; }
+
+/* hero: the car at Viru gate, full bleed */
+.hero { position:relative; min-height:min(92vh, 860px); display:flex; align-items:flex-end; color:#fff; background:#2a2e37 center 60% / cover no-repeat; }
+.hero::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(18,21,27,.55) 0%, rgba(18,21,27,0) 22%, rgba(18,21,27,0) 45%, rgba(18,21,27,.88) 100%); }
+.hero .wrap { position:relative; padding:0 0 64px; }
+.kick { display:inline-flex; gap:10px; align-items:center; font:700 15px/1 'Barlow Condensed', sans-serif; letter-spacing:.16em; text-transform:uppercase; color:var(--o); background:rgba(18,21,27,.7); padding:9px 14px; border-radius:999px; }
+.kick::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--o); }
+h1 { font:800 italic clamp(64px, 11vw, 150px)/.86 'Barlow Condensed', sans-serif; text-transform:uppercase; margin:18px 0 18px; letter-spacing:-.01em; }
 h1 em { color:var(--o); font-style:inherit; }
-.lead { font-size:20px; max-width:30em; color:#d6d8dd; margin-bottom:32px; }
-.hero .row { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
-.hero .note { font-size:14px; color:#9a9ea7; }
+.lead { font:500 clamp(19px, 2.2vw, 24px)/1.35 'Barlow', sans-serif; max-width:26em; margin-bottom:28px; }
 
-/* the order ticket */
-.ticket { background:#fff; color:var(--ink); border-radius:18px; padding:22px; transform:rotate(2.2deg); max-width:380px; justify-self:center; width:100%; }
-.ticket .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
-.ticket .top .polt { font-size:28px; }
-.ticket .tag { font:700 13px/1 'Barlow Condensed', sans-serif; letter-spacing:.1em; text-transform:uppercase; background:var(--o); padding:6px 10px; border-radius:999px; }
-.ticket .route { display:grid; grid-template-columns:18px 1fr; gap:4px 12px; margin:6px 0 16px; }
-.ticket .dot { width:12px; height:12px; border-radius:50%; border:3px solid var(--o); margin-top:5px; }
-.ticket .dot.b { background:var(--ink); border-color:var(--ink); border-radius:3px; }
-.ticket .bar { width:3px; height:18px; background:var(--line); margin-left:4.5px; }
-.ticket b { font-weight:600; }
-.ticket small { display:block; color:var(--mute); font-size:14px; }
-.ticket .sum { display:flex; justify-content:space-between; align-items:baseline; border-top:2px dashed var(--line); padding-top:14px; }
-.ticket .sum strong { font:800 40px/1 'Barlow Condensed', sans-serif; }
-.ticket .stars { color:var(--o); letter-spacing:2px; }
+/* pay strip */
+.pay { background:var(--o); }
+.pay .wrap { display:grid; grid-template-columns:repeat(3, 1fr) auto; gap:20px; align-items:center; padding:26px 0; }
+.pay div { display:flex; flex-direction:column; }
+.pay strong { font:800 clamp(38px, 5vw, 58px)/1 'Barlow Condensed', sans-serif; }
+.pay span { font:700 14px/1.2 'Barlow Condensed', sans-serif; letter-spacing:.12em; text-transform:uppercase; }
 
-section { padding:96px 0; }
-h2 { font:800 italic clamp(38px, 5vw, 60px)/.95 'Barlow Condensed', sans-serif; text-transform:uppercase; margin-bottom:16px; }
-.sub { font-size:19px; color:var(--mute); max-width:34em; }
+/* the photos */
+.shots { background:var(--ink); padding:18px 0; }
+.grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:18px; }
+.ph { position:relative; overflow:hidden; border-radius:18px; background:#222; }
+.ph.wide { grid-column:1 / -1; aspect-ratio:16 / 7; }
+.ph:not(.wide) { aspect-ratio:4 / 3; }
+.ph img { width:100%; height:100%; object-fit:cover; transition:transform .6s ease; }
+.ph:hover img { transform:scale(1.03); }
+.ph figcaption { position:absolute; left:16px; bottom:16px; display:flex; gap:8px; align-items:center; padding:9px 14px; border-radius:999px; background:rgba(18,21,27,.82); color:#fff; font:700 15px/1 'Barlow Condensed', sans-serif; letter-spacing:.08em; text-transform:uppercase; }
+.ph figcaption b { color:var(--o); font-weight:800; }
 
-.pay { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:44px; }
-.pay div { background:#fff; border:1px solid var(--line); border-radius:16px; padding:26px; }
-.pay strong { display:block; font:800 54px/1 'Barlow Condensed', sans-serif; color:var(--o); margin-bottom:8px; }
-.pay span { font-weight:600; }
-.pay p { color:var(--mute); font-size:15px; margin-top:4px; }
-.calc { margin-top:16px; background:var(--ink); color:#fff; border-radius:16px; padding:26px; display:grid; grid-template-columns:1fr auto; gap:20px; align-items:center; }
-.calc label { font:700 14px/1 'Barlow Condensed', sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#9a9ea7; display:block; margin-bottom:12px; }
-.calc input { width:100%; accent-color:var(--o); }
-.calc .out { text-align:right; }
-.calc .out strong { font:800 56px/1 'Barlow Condensed', sans-serif; color:var(--o); display:block; }
-.calc .out small { color:#9a9ea7; font-size:14px; }
+/* levels */
+.levels { background:var(--ink); color:#fff; padding:80px 0 90px; }
+h2 { font:800 italic clamp(40px, 6vw, 72px)/.92 'Barlow Condensed', sans-serif; text-transform:uppercase; margin-bottom:30px; }
+h2 em { color:var(--o); font-style:inherit; }
+.ladder { display:flex; gap:10px; flex-wrap:wrap; }
+.ladder span { padding:14px 20px; border-radius:14px; background:var(--ink2); border:1px solid #2e323b; font:800 italic 24px/1 'Barlow Condensed', sans-serif; text-transform:uppercase; }
+.ladder span small { display:block; margin-top:6px; font:600 14px/1 'Barlow', sans-serif; font-style:normal; text-transform:none; opacity:.65; }
+.ladder span.pro { border-color:var(--o); }
+.ladder span.leg { background:var(--o); color:var(--ink); border-color:var(--o); }
 
-.steps { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-top:44px; counter-reset:s; }
-.steps li { list-style:none; border-top:4px solid var(--ink); padding-top:18px; }
-.steps li::before { counter-increment:s; content:'0' counter(s); display:block; font:800 italic 44px/1 'Barlow Condensed', sans-serif; color:var(--o); margin-bottom:10px; }
-.steps b { display:block; font:700 22px/1.1 'Barlow Condensed', sans-serif; text-transform:uppercase; margin-bottom:6px; }
-.steps p { color:var(--mute); font-size:16px; }
+.final { background:var(--o); text-align:center; padding:84px 0 92px; }
+.final h2 { margin-bottom:28px; color:var(--ink); }
 
-.dark { background:var(--ink); color:#fff; }
-.dark .sub { color:#a8acb4; }
-.ladder { margin-top:44px; display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; align-items:end; }
-.ladder div { background:var(--ink2); border-radius:14px; padding:18px 16px; border:1px solid #2e323b; }
-.ladder div:nth-child(1) { min-height:120px; } .ladder div:nth-child(2) { min-height:150px; } .ladder div:nth-child(3) { min-height:180px; }
-.ladder div:nth-child(4) { min-height:210px; border-color:var(--o); } .ladder div:nth-child(5) { min-height:240px; background:var(--o); color:var(--ink); border-color:var(--o); }
-.ladder b { display:block; font:800 italic 26px/1 'Barlow Condensed', sans-serif; text-transform:uppercase; margin-bottom:8px; }
-.ladder small { font-size:14px; opacity:.75; display:block; }
-.car { margin-top:56px; display:grid; grid-template-columns:auto 1fr; gap:28px; align-items:center; border-top:1px solid #2e323b; padding-top:40px; }
-.car svg { width:240px; height:auto; }
-.car h3 { font:800 italic 34px/1 'Barlow Condensed', sans-serif; text-transform:uppercase; margin-bottom:8px; }
-.car h3 em { color:var(--o); font-style:inherit; }
-.car p { color:#a8acb4; max-width:36em; }
-
-.zones { display:flex; flex-wrap:wrap; gap:10px; margin-top:32px; }
-.zones span { padding:10px 16px; border-radius:999px; border:1.5px solid var(--ink); font:600 17px/1 'Barlow Condensed', sans-serif; letter-spacing:.03em; }
-.zones span.hot { background:var(--o); border-color:var(--o); }
-
-.faq { margin-top:36px; border-top:1px solid var(--line); }
-.faq details { border-bottom:1px solid var(--line); padding:20px 0; }
-.faq summary { cursor:pointer; font:700 22px/1.2 'Barlow Condensed', sans-serif; text-transform:uppercase; list-style:none; display:flex; justify-content:space-between; gap:16px; }
-.faq summary::after { content:'+'; color:var(--o); font-size:28px; line-height:.8; }
-.faq details[open] summary::after { content:'–'; }
-.faq p { color:var(--mute); margin-top:10px; max-width:44em; }
-
-.final { background:var(--o); text-align:center; }
-.final h2 { font-size:clamp(46px, 7vw, 88px); }
-.final p { font-size:20px; margin:8px auto 32px; max-width:28em; }
-.final .btn { background:var(--ink); color:#fff; }
-.final .btn:hover { background:#2a2e37; }
-
-footer { background:var(--ink); color:#9a9ea7; font-size:14px; padding:36px 0; }
+footer { background:var(--ink); color:#9a9ea7; font-size:14px; padding:30px 0; }
 footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:center; }
 footer .polt { font-size:26px; color:#fff; }
-.lang { background:none; border:1px solid #3a3e47; color:#d6d8dd; border-radius:999px; padding:6px 12px; font:600 13px/1 'Barlow Condensed', sans-serif; letter-spacing:.08em; cursor:pointer; }
 
-@media (max-width: 900px) {
-	.hero .wrap { grid-template-columns:1fr; padding:48px 0 64px; }
-	.ticket { transform:rotate(1.2deg); }
-	.pay, .steps { grid-template-columns:1fr 1fr; }
-	.ladder { grid-template-columns:1fr; }
-	.ladder div { min-height:0 !important; }
-	.car { grid-template-columns:1fr; }
-	header nav a:not(.btn) { display:none; }
-	section { padding:72px 0; }
-}
-@media (max-width: 560px) {
-	.pay, .steps { grid-template-columns:1fr; }
-	.calc { grid-template-columns:1fr; }
-	.calc .out { text-align:left; }
+@media (max-width: 760px) {
+	header .wrap { height:64px; } header .polt { font-size:32px; }
+	header nav .btn { display:none; }
+	.hero { min-height:88vh; background-position:64% center; }
+	.hero .wrap { padding-bottom:40px; }
+	.pay .wrap { grid-template-columns:repeat(3, 1fr); }
+	.pay .btn { grid-column:1 / -1; justify-content:center; }
+	.grid { grid-template-columns:1fr; gap:12px; }
+	.ph.wide { aspect-ratio:4 / 3; }
+	.levels { padding:56px 0 64px; }
+	.ladder span { font-size:20px; padding:12px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
-[data-en] { }
 </style>
 </head>
 <body>
@@ -147,152 +108,85 @@ footer .polt { font-size:26px; color:#fff; }
 	<div class="wrap">
 		<a href="#" aria-label="Polt"><span class="polt">p<i></i>lt</span></a>
 		<nav>
-			<a href="#tasu" data-t="Tasu|Pay">Tasu</a>
-			<a href="#kuidas" data-t="Kuidas|How">Kuidas</a>
-			<a href="#tasemed" data-t="Tasemed|Levels">Tasemed</a>
-			<a class="btn sm go" href="https://tallinn.racing/?polt=1" data-t="Alusta|Start">Alusta</a>
+			<button class="lang" id="lang" type="button" aria-label="Language">EN</button>
+			<a class="btn sm go" href="https://tallinn.racing/?polt=1&amp;lang=et" data-t="Alusta|Start">Alusta</a>
 		</nav>
 	</div>
 </header>
 
 <main>
-<div class="hero">
-	<div class="wrap">
-		<div>
+	<section class="hero" style="background-image:url(https://tallinn.racing/polt/viru.webp)">
+		<div class="wrap">
 			<span class="kick" data-t="Otsime kullereid · Tallinn|Couriers wanted · Tallinn">Otsime kullereid · Tallinn</span>
 			<h1 data-h="Keerame<br><em>kohale.</em>|Bolted to<br><em>your door.</em>">Keerame<br><em>kohale.</em></h1>
-			<p class="lead" data-t="Sõida Poltiga ja teeni iga kilomeetriga. Sina valid, millal sõidad, kui kaua ja millises linnaosas. Parimad kullerid saavad firmaauto.|Ride with Polt and earn with every kilometre. You choose when you drive, for how long and in which district. The best couriers get a company car.">Sõida Poltiga ja teeni iga kilomeetriga. Sina valid, millal sõidad, kui kaua ja millises linnaosas. Parimad kullerid saavad firmaauto.</p>
-			<div class="row">
-				<a class="btn go" href="https://tallinn.racing/?polt=1"><span data-t="Alusta esimest vahetust|Start your first shift">Alusta esimest vahetust</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-				<span class="note" data-t="Avaldust ega CV-d pole vaja.|No application, no CV.">Avaldust ega CV-d pole vaja.</span>
+			<p class="lead" data-t="Sõida Poltiga. Teeni iga kilomeetriga. Parimad saavad Golf R32.|Ride with Polt. Earn with every kilometre. The best get a Golf R32.">Sõida Poltiga. Teeni iga kilomeetriga. Parimad saavad Golf R32.</p>
+			<a class="btn go" href="https://tallinn.racing/?polt=1&amp;lang=et"><span data-t="Alusta esimest vahetust|Start your first shift">Alusta esimest vahetust</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+		</div>
+	</section>
+
+	<section class="pay">
+		<div class="wrap">
+			<div><strong data-v="2,50 €|€2.50">2,50 €</strong><span data-t="iga tellimus|every order">iga tellimus</span></div>
+			<div><strong data-v="0,90 €|€0.90">0,90 €</strong><span data-t="iga kilomeeter|every km">iga kilomeeter</span></div>
+			<div><strong data-v="+3 €|+€3">+3 €</strong><span data-t="jootraha|tips">jootraha</span></div>
+			<a class="btn dark go" href="https://tallinn.racing/?polt=1&amp;lang=et" data-t="Alusta|Start">Alusta</a>
+		</div>
+	</section>
+
+	<section class="shots">
+		<div class="wrap grid">
+			<figure class="ph wide"><img src="https://tallinn.racing/polt/laagna.webp" alt="" loading="lazy" width="1600" height="893"><figcaption><b>14:02</b> Laagna tee</figcaption></figure>
+			<figure class="ph"><img src="https://tallinn.racing/polt/kalamaja.webp" alt="" loading="lazy" width="1200" height="896"><figcaption><b>★★★★★</b> Kalamaja</figcaption></figure>
+			<figure class="ph"><img src="https://tallinn.racing/polt/kebab.webp" alt="" loading="lazy" width="1200" height="896"><figcaption><b data-t="Pitsa &amp; kebab|Pizza &amp; kebab">Pitsa &amp; kebab</b> <span data-t="Vanalinn|Old Town">Vanalinn</span></figcaption></figure>
+		</div>
+	</section>
+
+	<section class="levels">
+		<div class="wrap">
+			<h2 data-h="Proovipäev täna.<br><em>Golf R32</em> homme.|Trial day today.<br><em>Golf R32</em> tomorrow.">Proovipäev täna.<br><em>Golf R32</em> homme.</h2>
+			<div class="ladder">
+				<span data-h="Proovipäev<small>1 tellimus</small>|Trial day<small>1 order</small>">Proovipäev<small>1 tellimus</small></span>
+				<span data-h="Kuller<small>3 tellimust</small>|Courier<small>3 orders</small>">Kuller<small>3 tellimust</small></span>
+				<span data-h="Kiirkuller<small>10 tellimust</small>|Express<small>10 orders</small>">Kiirkuller<small>10 tellimust</small></span>
+				<span class="pro" data-h="Polt Pro<small>25 · firmaauto</small>|Polt Pro<small>25 · company car</small>">Polt Pro<small>25 · firmaauto</small></span>
+				<span class="leg" data-h="Polt Legend<small>50 tellimust</small>|Polt Legend<small>50 orders</small>">Polt Legend<small>50 tellimust</small></span>
 			</div>
 		</div>
-		<div class="ticket" aria-hidden="true">
-			<div class="top"><span class="polt">p<i></i>lt</span><span class="tag" data-t="Uus tellimus|New order">Uus tellimus</span></div>
-			<div class="route">
-				<span class="dot"></span><div><b>Kebab Kristiine</b><small data-t="Dürüm, kola, kaste|Dürüm, cola, dip">Dürüm, kola, kaste</small></div>
-				<span class="bar"></span><span></span>
-				<span class="dot b"></span><div><b>Mustamäe tee 16</b><small data-t="3,4 km · toit on kuum veel 3 min|3.4 km · food stays hot for 3 min">3,4 km · toit on kuum veel 3 min</small></div>
-			</div>
-			<div class="sum"><div><small data-t="Selle tellimuse eest|For this order">Selle tellimuse eest</small><span class="stars">★★★★★</span></div><strong>8,56 €</strong></div>
-		</div>
-	</div>
-</div>
+	</section>
 
-<section id="tasu">
-	<div class="wrap">
-		<h2 data-t="Selge tasu|Clear pay">Selge tasu</h2>
-		<p class="sub" data-t="Iga tellimus maksab kolmest osast. Ei mingit peenes kirjas trikki.|Every order pays in three parts. No small print.">Iga tellimus maksab kolmest osast. Ei mingit peenes kirjas trikki.</p>
-		<div class="pay">
-			<div><strong>2,50 €</strong><span data-t="Iga tellimus|Every order">Iga tellimus</span><p data-t="Põhitasu kohe, kui toit on kliendi käes.|Base pay as soon as the food is handed over.">Põhitasu kohe, kui toit on kliendi käes.</p></div>
-			<div><strong>0,90 €</strong><span data-t="Iga kilomeeter|Every kilometre">Iga kilomeeter</span><p data-t="Mida kaugemale, seda rohkem.|The further, the more.">Mida kaugemale, seda rohkem.</p></div>
-			<div><strong>+3 €</strong><span data-t="Jootraha|Tips">Jootraha</span><p data-t="Kuum toit ja terve pakk toovad klientidelt viis tärni.|Hot food and an intact bag earn five stars.">Kuum toit ja terve pakk toovad klientidelt viis tärni.</p></div>
+	<section class="final">
+		<div class="wrap">
+			<h2 data-t="Vahetus ootab|Your shift is waiting">Vahetus ootab</h2>
+			<a class="btn dark go" href="https://tallinn.racing/?polt=1&amp;lang=et"><span data-t="Alusta esimest vahetust|Start your first shift">Alusta esimest vahetust</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 		</div>
-		<div class="calc">
-			<div>
-				<label for="km"><span data-t="Arvuta: tellimusi vahetuses|Work it out: orders per shift">Arvuta: tellimusi vahetuses</span> · <span id="kmv">8</span></label>
-				<input id="km" type="range" min="1" max="20" value="8">
-			</div>
-			<div class="out"><strong id="sum">–</strong><small data-t="umbes, 3 km tellimuse kohta, järjest tehtud boonusega|about, 3 km per order, with the streak bonus">umbes, 3 km tellimuse kohta, järjest tehtud boonusega</small></div>
-		</div>
-	</div>
-</section>
-
-<section id="kuidas" style="padding-top:0">
-	<div class="wrap">
-		<h2 data-t="Neli sammu|Four steps">Neli sammu</h2>
-		<ol class="steps">
-			<li><b data-t="Peatu söögikoha ees|Stop at the place">Peatu söögikoha ees</b><p data-t="Pitsa, burger, kebab või grill. Tellimus tuleb sinna, kus sa oled.|Pizza, burger, kebab or grill. The order comes to where you are.">Pitsa, burger, kebab või grill. Tellimus tuleb sinna, kus sa oled.</p></li>
-			<li><b data-t="Võta tellimus|Take the order">Võta tellimus</b><p data-t="Aadress on alati tänava ääres. Ei mingeid sisehoove.|The address is always on a street. No courtyards.">Aadress on alati tänava ääres. Ei mingeid sisehoove.</p></li>
-			<li><b data-t="Sõida sujuvalt|Drive smooth">Sõida sujuvalt</b><p data-t="Hüpped ja äkkpidurdused raputavad kotti. Klient märkab.|Jumps and hard braking shake the bag. The customer notices.">Hüpped ja äkkpidurdused raputavad kotti. Klient märkab.</p></li>
-			<li><b data-t="Järgmine!|Next!">Järgmine!</b><p data-t="Uus tellimus tuleb lähedalt. Iga järjest tehtud tellimus tõstab boonust kuni +50 %.|The next order comes from nearby. Every one in a row lifts the bonus up to +50 %.">Uus tellimus tuleb lähedalt. Iga järjest tehtud tellimus tõstab boonust kuni +50 %.</p></li>
-		</ol>
-	</div>
-</section>
-
-<section id="tasemed" class="dark">
-	<div class="wrap">
-		<h2 data-t="Kasva Polti legendiks|Grow into a Polt legend">Kasva Polti legendiks</h2>
-		<p class="sub" data-t="Iga tellimus viib sind järgmisele tasemele. Tipus ootab firmaauto.|Every order takes you up a level. A company car waits at the top.">Iga tellimus viib sind järgmisele tasemele. Tipus ootab firmaauto.</p>
-		<div class="ladder">
-			<div><b data-t="Proovipäev|Trial day">Proovipäev</b><small data-t="Esimene tellimus|First order">Esimene tellimus</small></div>
-			<div><b data-t="Kuller|Courier">Kuller</b><small data-t="3 tellimust|3 orders">3 tellimust</small></div>
-			<div><b data-t="Kiirkuller|Express">Kiirkuller</b><small data-t="10 tellimust|10 orders">10 tellimust</small></div>
-			<div><b>Polt Pro</b><small data-t="25 tellimust · reiting 4,0 · firmaauto|25 orders · rating 4.0 · company car">25 tellimust · reiting 4,0 · firmaauto</small></div>
-			<div><b>Polt Legend</b><small data-t="50 tellimust · reiting 4,5|50 orders · rating 4.5">50 tellimust · reiting 4,5</small></div>
-		</div>
-		<div class="car">
-			<svg viewBox="0 0 240 90" aria-hidden="true">
-				<path d="M14 62c0-8 4-14 12-16l30-7 26-20c5-4 11-6 17-6h58c7 0 12 3 16 8l14 18 24 5c8 2 13 8 13 16v8c0 3-2 5-5 5H19c-3 0-5-2-5-5z" fill="#ff7a1a"/>
-				<path d="M92 23c3-3 7-4 11-4h22v22H74zM133 19h21c4 0 8 2 10 5l13 17h-44z" fill="#12151b" opacity=".85"/>
-				<circle cx="60" cy="70" r="15" fill="#12151b"/><circle cx="60" cy="70" r="7" fill="#9a9ea7"/>
-				<circle cx="186" cy="70" r="15" fill="#12151b"/><circle cx="186" cy="70" r="7" fill="#9a9ea7"/>
-				<path d="M104 52h44l-6 9h-44z" fill="#12151b"/>
-			</svg>
-			<div>
-				<h3 data-h="Firmaauto: <em>Golf R32</em>|Company car: <em>Golf R32</em>">Firmaauto: <em>Golf R32</em></h3>
-				<p data-t="3,2-liitrine VR6, 241 hobujõudu, nelikvedu. Polt Pro tasemel saad võtmed. Toit jõuab kohale kuumalt, sina naeratusega.|3.2 litre VR6, 241 hp, all-wheel drive. Reach Polt Pro and the keys are yours. The food arrives hot, you arrive smiling.">3,2-liitrine VR6, 241 hobujõudu, nelikvedu. Polt Pro tasemel saad võtmed. Toit jõuab kohale kuumalt, sina naeratusega.</p>
-			</div>
-		</div>
-	</div>
-</section>
-
-<section>
-	<div class="wrap">
-		<h2 data-t="Kogu Tallinn|All of Tallinn">Kogu Tallinn</h2>
-		<p class="sub" data-t="Söögikohti on üle linna. Kõige rohkem tellimusi tuleb praegu siit:|Food places all over town. Most orders come from here right now:">Söögikohti on üle linna. Kõige rohkem tellimusi tuleb praegu siit:</p>
-		<div class="zones">
-			<span class="hot">Kesklinn</span><span class="hot">Kristiine</span><span>Mustamäe</span><span class="hot">Lasnamäe</span><span>Põhja-Tallinn</span><span>Haabersti</span><span>Nõmme</span><span>Pirita</span><span>Ülemiste</span><span>Õismäe</span>
-		</div>
-		<div class="faq">
-			<details><summary data-t="Kas mul on oma autot vaja?|Do I need my own car?">Kas mul on oma autot vaja?</summary><p data-t="Ei. Auto saad garaažist kohe esimesel vahetusel. Polt Pro tasemel lisandub firmaauto.|No. You get a car from the garage on your very first shift. The company car comes at Polt Pro.">Ei. Auto saad garaažist kohe esimesel vahetusel. Polt Pro tasemel lisandub firmaauto.</p></details>
-			<details><summary data-t="Kui pikk on vahetus?|How long is a shift?">Kui pikk on vahetus?</summary><p data-t="Nii pikk, kui tahad. Vahetus kestab, kuni võtad nelja minuti jooksul uue tellimuse peale.|As long as you like. It lasts while you take a new order within four minutes.">Nii pikk, kui tahad. Vahetus kestab, kuni võtad nelja minuti jooksul uue tellimuse peale.</p></details>
-			<details><summary data-t="Mis juhtub, kui toit jahtub?|What if the food goes cold?">Mis juhtub, kui toit jahtub?</summary><p data-t="Klient annab vähem tärne ja jootraha jääb väiksemaks. Tellimuse tasu saad ikka.|The customer gives fewer stars and the tip is smaller. You still get paid for the order.">Klient annab vähem tärne ja jootraha jääb väiksemaks. Tellimuse tasu saad ikka.</p></details>
-			<details><summary data-t="Kas on edetabel?|Is there a leaderboard?">Kas on edetabel?</summary><p data-t="Jah. Parim vahetus, teenitud kokku ja kulleri reiting. Esikolmik paistab kaugele.|Yes. Best shift, total earned and courier rating. The top three stand out.">Jah. Parim vahetus, teenitud kokku ja kulleri reiting. Esikolmik paistab kaugele.</p></details>
-		</div>
-	</div>
-</section>
-
-<section class="final">
-	<div class="wrap">
-		<h2 data-t="Esimene vahetus ootab|Your first shift is waiting">Esimene vahetus ootab</h2>
-		<p data-t="Vaba koht, kuumad tellimused ja terve linn sõitmiseks.|Open spot, hot orders and a whole city to drive.">Vaba koht, kuumad tellimused ja terve linn sõitmiseks.</p>
-		<a class="btn go" href="https://tallinn.racing/?polt=1"><span data-t="Alusta esimest vahetust|Start your first shift">Alusta esimest vahetust</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-	</div>
-</section>
+	</section>
 </main>
 
 <footer>
 	<div class="wrap">
 		<span class="polt">p<i></i>lt</span>
 		<span data-t="Polt on väljamõeldud kullerifirma. Vahetused toimuvad tallinn.racing linnas.|Polt is a made-up courier firm. Shifts take place in the city of tallinn.racing.">Polt on väljamõeldud kullerifirma. Vahetused toimuvad tallinn.racing linnas.</span>
-		<button class="lang" id="lang" type="button">EN</button>
 	</div>
 </footer>
 
 <script>
 ( () => {
-	// Estonian by default, English for a browser that asks for it (the switch in the footer flips it)
-	let en = ! /^et\b/i.test( navigator.language || 'et' ) && ! /[?&]lang=et/.test( location.search );
-	if ( /[?&]lang=en/.test( location.search ) ) en = true;
-	const eur = v => en ? '€' + v.toFixed( 2 ) : v.toFixed( 2 ).replace( '.', ',' ) + ' €';
+	// Estonian by default; the switch (and ?lang=en) gives English, and the choice is kept
+	let en = false;
+	try { en = localStorage.getItem( 'polt.lang' ) === 'en'; } catch {}
+	const q = new URLSearchParams( location.search ).get( 'lang' );
+	if ( q === 'en' || q === 'et' ) en = q === 'en';
+	const pick = s => s.split( '|' )[ en ? 1 : 0 ];
 	const paint = () => {
 		document.documentElement.lang = en ? 'en' : 'et';
-		for ( const e of document.querySelectorAll( '[data-t]' ) ) e.textContent = e.dataset.t.split( '|' )[ en ? 1 : 0 ];
-		for ( const e of document.querySelectorAll( '[data-h]' ) ) e.innerHTML = e.dataset.h.split( '|' )[ en ? 1 : 0 ];
-		for ( const a of document.querySelectorAll( 'a.go' ) ) a.href = 'https://tallinn.racing/?polt=1' + ( en ? '&lang=en' : '' );
-		document.getElementById( 'lang' ).textContent = en ? 'ET' : 'EN';
-		calc();
+		document.title = en ? 'Polt · Bolted to your door.' : 'Polt · Keerame kohale.';
+		for ( const e of document.querySelectorAll( '[data-t]' ) ) e.textContent = pick( e.dataset.t );
+		for ( const e of document.querySelectorAll( '[data-v]' ) ) e.textContent = pick( e.dataset.v );
+		for ( const e of document.querySelectorAll( '[data-h]' ) ) e.innerHTML = pick( e.dataset.h );
+		for ( const a of document.querySelectorAll( 'a.go' ) ) a.href = 'https://tallinn.racing/?polt=1&lang=' + ( en ? 'en' : 'et' );
+		const l = document.getElementById( 'lang' ); l.textContent = en ? 'ET' : 'EN'; l.setAttribute( 'aria-label', en ? 'Eesti keel' : 'English' );
 	};
-	// the same pay the shift gives: 2.50 + 0.90 / km + a tip, times the streak bonus (+10 % per order in a row, up to +50 %)
-	const calc = () => {
-		const n = + document.getElementById( 'km' ).value; let s = 0;
-		for ( let i = 0; i < n; i ++ ) s += ( 2.5 + 0.9 * 3 + 1.5 ) * ( 1 + Math.min( 0.5, i * 0.1 ) );
-		document.getElementById( 'kmv' ).textContent = n;
-		document.getElementById( 'sum' ).textContent = eur( s );
-	};
-	document.getElementById( 'km' ).addEventListener( 'input', calc );
-	document.getElementById( 'lang' ).addEventListener( 'click', () => { en = ! en; paint(); } );
+	document.getElementById( 'lang' ).addEventListener( 'click', () => { en = ! en; try { localStorage.setItem( 'polt.lang', en ? 'en' : 'et' ); } catch {} paint(); } );
 	paint();
 } )();
 </script>

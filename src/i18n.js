@@ -318,6 +318,8 @@ const EN = {
 
 let lang = 'et';
 try { lang = localStorage.getItem( 'tsoit2.lang' ) || ( ( navigator.language || 'et' ).toLowerCase().startsWith( 'et' ) ? 'et' : 'en' ); } catch { /* private mode */ }
+// ?lang=et|en in the link (polt.fyi sends the language its page was read in): that language, and it is kept
+try { const q = new URLSearchParams( location.search ).get( 'lang' ); if ( q === 'et' || q === 'en' ) { lang = q; localStorage.setItem( 'tsoit2.lang', q ); } } catch { /* private mode */ }
 
 export const getLang = () => lang;
 export const t = s => lang === 'en' && EN[ s ] !== undefined ? EN[ s ] : s;
