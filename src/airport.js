@@ -49,7 +49,7 @@ const planeFeet = () => PLANES.filter( p => p[ 3 ] === 0 ).flatMap( ( [ px, pz ]
 const COURSES = {
 	kymkaana: {
 		tid: 'vigur-tll', name: 'Lennujaama vigursõit', start: [ 6765, 2799 ], label: [ 'TLL VIGURSÕIT', 6880, 2812 ], gw: 12,
-		intro: 'Vigursõit Tallinna lennujaama lõunapoolsel betoonplatsil. Türkiissinised nooled maas näitavad sõidujoont. Slaalom koonuste vahelt, tagasipööre, kaheksa ümber kahe täispuhutava posti (üks ühtpidi, teine teistpidi), väike trampliin kaare all ja finišis peatu kollases STOP-kastis: kell käib, kuni auto seisab. Iga maha sõidetud koonus lisab ajale ühe sekundi.',
+		intro: 'Järgi türkiissiniseid nooli maas\nSlaalom, tagasipööre, kaheksa ümber kahe posti, väike trampliin\nFinišis peatu kollases STOP-kastis: kell käib, kuni auto seisab\nIga maha sõidetud koonus: +1 sekund',
 		slalom: [ 6790, 6815, 6840, 6865, 6890 ].map( x => [ x, 2790 ] ),
 		donuts: [ [ 6960, 2818, 10 ], [ 6925, 2841, 11 ] ], // the figure eight: round the north pillar one way, the south one the other
 		kickers: [ kicker( 6862, 2829, - 1, 0 ) ],
@@ -73,7 +73,7 @@ const COURSES = {
 	},
 	terminal: {
 		tid: 'vigur-terminal', name: 'Terminali vigursõit', start: [ 3685, 2320 ], label: [ 'TERMINALI VIGURSÕIT', 3860, 2291 ], gw: 11, gh: 1.6,
-		intro: 'Pikk vigursõidurada otse Tallinna lennujaama terminali ees. Türkiissinised nooled maas näitavad sõidujoont. Slaalom, tagasipööre lennukite sabade taga, siis Eesti lennuki tiiva alt läbi ja kõigi kolme Balti lennuki ninade alt. Põhjaküljel täisring ümber täispuhutava posti ja väike trampliin kaare all, lõpuks veel üks slaalom ja finišis peatu kollases STOP-kastis: kell käib, kuni auto seisab. Iga maha sõidetud koonus lisab ajale ühe sekundi.',
+		intro: 'Järgi türkiissiniseid nooli maas\nSlaalom, lennukite tiibade ja ninade alt läbi, täisring ümber posti, trampliin\nFinišis peatu kollases STOP-kastis: kell käib, kuni auto seisab\nIga maha sõidetud koonus: +1 sekund',
 		kickers: [ kicker( 3765, 2120, - 1, 0 ) ],
 		labels: [ { text: '180°', x: 3945, z: 2320, dx: 1, dz: 0 }, { text: '360°', x: 3900, z: 2120, dx: - 1, dz: 0 }, { text: 'HÜPE', x: 3788, z: 2120, dx: - 1, dz: 0 }, { text: 'SLAALOM', x: 3660, z: 2150, dx: 0, dz: 1 } ],
 		slalom: [ ...[ 3715, 3740, 3765, 3790, 3815, 3840 ].map( x => [ x, 2320 ] ), ...[ 3660, 3660, 3660, 3660, 3660 ].map( ( x, i ) => [ x, 2265 - i * 25 ] ) ],

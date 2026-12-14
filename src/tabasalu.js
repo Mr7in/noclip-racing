@@ -119,7 +119,7 @@ export class Tabasalu {
 
 		const L = this.L, T = L.T, pts = [], H = this.world;
 		for ( let i = 0; i < T.n; i += 2 ) pts.push( + T.P[ i ][ 0 ].toFixed( 2 ), + T.P[ i ][ 1 ].toFixed( 2 ), + H.height( T.P[ i ][ 0 ], T.P[ i ][ 1 ] ).toFixed( 2 ) );
-		this.T = { id: 'tabasalu', name: 'Tabasalu kardirada', len: Math.round( T.len ), pts, gates: L.gates.map( g => Math.round( g / 2 ) ), gw: 12, gh: 5.5, intro: 'Tabasalu kardirada Harku teel: umbes kilomeetri pikkune ring seitsme kurviga, punavalgete teekividega kurvide sees ja kolme tihedama pöörde järel pikk tagasiminek. Teekivid, rehvimüürid ja koonused on päris rajalt. Paddockis seisavad võistlusmeeskondade telgid ja autod. Sõida väravatest nende järjekorras läbi; start ja finiš on pikal sirgel.' };
+		this.T = { id: 'tabasalu', name: 'Tabasalu kardirada', len: Math.round( T.len ), pts, gates: L.gates.map( g => Math.round( g / 2 ) ), gw: 12, gh: 5.5, intro: 'Tabasalu kardirada: umbes 1 km, seitse kurvi\nSõida väravatest läbi nende järjekorras\nStart ja finiš on pikal sirgel' };
 		return this.T;
 
 	}

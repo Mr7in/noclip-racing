@@ -126,3 +126,12 @@ paths:
   On `nrw` a card's name and result each take the full card width. Cause 2: `openPolt` did not call `openDetail()`; on `nrw`
   the detail pane is its own page (`body.detail-open`), so anything that opens it from outside the list must call `openDetail()`.
 - Checked with a static mock at 390 px (the three css files + mock cards), not in the game on a phone.
+
+## Descriptions are short points, never a paragraph (14 Dec 2026)
+- Martin: the event descriptions were good but far too much text; a player must get it in 2 seconds. Every description in the
+  detail pane (`showDetail`, #in-text) is now 3 to 5 short lines: `o.text` holds one point per line (`\n`), drawn as a list with
+  the kind's colour as the bullet. Write a new event's text (and a track's `intro`, also in scripts/tracks/*.py) the same way:
+  what to do, how it is scored, what costs you; no history, no scenery. The English sits in i18n.js under the same whole string.
+- `o.day` (Polt) puts the day's challenge as a card above the points (label + XP, the task, a bar, progress); `o.cta` is the
+  start button's own words ("Alusta vahetust"), otherwise "Alusta".
+- Checked with a static mock at 390 px and `npx vite build`; not played on a phone.

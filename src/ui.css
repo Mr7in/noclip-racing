@@ -468,3 +468,13 @@ body.navkeys .opt.focus { box-shadow:none; background:var(--ui-surface-2); }
 /* the garage: A held for 2 s drives off; the drive button fills while it is held */
 #g-go { position:relative; overflow:hidden; }
 #g-go.holding::after { content:''; position:absolute; left:0; bottom:0; height:.32rem; width:var(--hold, 0%); background:var(--ui-on-focus); opacity:.55; }
+
+/* Descriptions as short points, the day's challenge card (Martin, 14 Dec 2026: "the player gets it in 2 seconds") */
+#in-text ul { margin:0; padding:0; list-style:none; display:grid; gap:.64rem; }
+#in-text li { position:relative; padding-left:1.14rem; font:400 1.07rem/1.35 var(--ui-body); color:var(--ui-ink); }
+#in-text li::before { content:''; position:absolute; left:0; top:.5em; width:.43rem; height:.43rem; border-radius:50%; background:var(--k, var(--ui-focus)); }
+.in-day { display:grid; gap:.43rem; padding:.86rem 1rem; margin-bottom:1rem; background:var(--ui-surface-2); border:1px solid var(--k, var(--ui-focus)); border-radius:var(--ui-r-md); }
+.in-day b { font:700 1.43rem/1.15 var(--ui-display); letter-spacing:.02em; color:var(--ui-ink); }
+.in-day small { font:600 .93rem/1.2 var(--ui-mono); color:var(--ui-ink-2); }
+.in-day .ui-bar i { background:var(--k, var(--ui-focus)); }
+.in-day.done { border-color:var(--ui-line); }

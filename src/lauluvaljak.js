@@ -199,7 +199,7 @@ export class Lauluvaljak {
 		for ( let i = 0; i < NL; i += 2 ) pts.push( LAP[ i ][ 0 ], LAP[ i ][ 1 ], + W.height( LAP[ i ][ 0 ], LAP[ i ][ 1 ] ).toFixed( 2 ) );
 		this.T = {
 			id: 'lauluvaljak', name: 'Lauluväljaku ring', len: DATA.lap.len, pts, gates: DATA.lap.gates.map( g => Math.round( g / 2 ) % ( pts.length / 3 ) ), gw: 10, gh: 5, by: 'lauluvaljak',
-			intro: 'Lauluväljaku ring: lauluväljaku enda teedel ja platsidel ümber laulukaare ja lauluvälja. Start on põhjapromenaadil, siis mööda välja idakaart ja lõunaserva tagasi, laululava lõunajala juurest kaare taha ja üle platsi stardisirgele. Teed on kitsad ja kurvid järsud. Sõida väravatest nende järjekorras läbi.',
+			intro: 'Ring lauluväljaku teedel ümber laulukaare\nTeed on kitsad ja kurvid järsud\nSõida väravatest läbi nende järjekorras',
 		};
 		return this.T;
 

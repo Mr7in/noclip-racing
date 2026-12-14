@@ -61,7 +61,7 @@ function arc( out, cu, cv, r, a0, a1, step = 3 ) {
 const SHIP_SL = [ 30, 45, 60, 75 ]; // slalom pylons on the car deck, metres forward of the transom, on the in-lane
 export const SADAM_COURSE = {
 	id: 'vigur-sadam', name: 'Sadama vigursõit', label: 'SADAMA VIGURSÕIT', gw: 11, // (ids before 13 Dec 2026: sadam, sadam-laev; their boards stay)
-	intro: 'Vigursõit Vanasadamas. Türkiissinised nooled maas näitavad sõidujoont kogu raja ulatuses, ka laevas. D-terminali ootealal slaalom ja täisring ümber täispuhutava posti, siis üle linkspani Silja Europa autotekile: slaalom koonuste vahelt, teki eesotsas tagasipööre ümber posti ja teist poolt laevast välja. Kail väike trampliin kaare all ja finišis peatu kollases STOP-kastis: kell käib, kuni auto seisab. Iga maha sõidetud koonus lisab ajale ühe sekundi.',
+	intro: 'Järgi türkiissiniseid nooli maas, ka laevas\nSlaalom ja täisring kail, siis Silja Europa autotekile ja tagasi\nFinišis peatu kollases STOP-kastis: kell käib, kuni auto seisab\nIga maha sõidetud koonus: +1 sekund',
 	slalom: [ - 6, 6, 18 ].map( u => [ u, 26 ] ), // (the pylon at -18 stood in what is now the stop box)
 	kickers: [ kicker( 1830, - 754.3, 1, - 0.033 ) ], // on the quay, on the way back from the ship
 	donuts: [ [ - 8, - 8, 10 ] ],

@@ -141,9 +141,7 @@ T = { k: F[ k ] for k in ( 'len', 'pts', 'gates', 'gws' ) }
 gp = [ ( F[ 'pts' ][ g * 3 ], F[ 'pts' ][ g * 3 + 1 ], w, 'u' ) if w else ( F[ 'pts' ][ g * 3 ], F[ 'pts' ][ g * 3 + 1 ], 0 ) for g, w in zip( F[ 'gates' ], F[ 'gws' ] ) ]
 R = lap( fw, gp[ 4: ] + gp[ :4 ] )
 T[ 'r' ] = { k: R[ k ] for k in ( 'len', 'pts', 'gates', 'gws' ) }
-INTRO = ( 'Tondi tänav edasi-tagasi. Start Pöialpoisi ja Kajaka ringi vahel, tribüünid muru peal raja ääres. Üle Kajaka ringi '
-	'Linnu tee suure ringini, seal tagasipööre ümber terve ringi, tagasi alla Tondit üle Kajaka ja Pöialpoisi ringi ning Selveri juures '
-	'Tondi ringil teine tagasipööre. Ringe sõidetakse nagu liikluses, vastupäeva ja omal poolel; saartel on punavalged äärekivid.' )
+INTRO = 'Tondi tänav edasi-tagasi\nTagasipöörded Linnu tee ja Tondi (Selveri) ringil\nRinge sõidad nagu liikluses: vastupäeva ja omal poolel'
 new = { 'id': 'tondiringid2', 'name': 'Tondiringid', 'by': 'tondiringid.py', 'intro': INTRO, **T }
 OUTF = os.path.join( ROOT, 'src', 'tracks-data.json' )
 old = [ t for t in json.load( open( OUTF ) ) if t[ 'id' ] not in ( 'tondiringid', 'tondiringid2' ) ]

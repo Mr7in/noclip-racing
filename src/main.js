@@ -1614,7 +1614,27 @@ function showDetail( o ) {
 
 	intro = o;
 	{ const k = o.k || boardKind( o.board ); if ( k ) $( 'in-kind' ).dataset.k = k; else delete $( 'in-kind' ).dataset.k; }
-	$( 'in-kind' ).textContent = o.kind; $( 'in-title' ).textContent = o.title; $( 'in-text' ).textContent = o.text;
+	$( 'in-kind' ).textContent = o.kind; $( 'in-title' ).textContent = o.title;
+	// the description is read in two seconds (Martin, 14 Dec 2026): short points, one per line of o.text, never a paragraph to read through.
+	// o.day (Polt): the day's challenge as a card above them; o.cta: the start button's own words
+	{
+
+		const T = $( 'in-text' ), k = o.k || boardKind( o.board ), mk = ( tag, cls, txt ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( txt != null ) e.textContent = txt; return e; };
+		T.innerHTML = ''; if ( k ) T.dataset.k = k; else delete T.dataset.k;
+		if ( o.day ) {
+
+			const D = o.day, c = mk( 'div', 'in-day' + ( D.done ? ' done' : '' ) ), bar = mk( 'div', 'ui-bar' ), fill = mk( 'i' );
+			fill.style.width = Math.round( Math.min( 1, D.p / D.goal ) * 100 ) + '%'; bar.append( fill );
+			c.append( mk( 'span', 'ui-label', `${t( 'Tänane väljakutse' )} · +${D.xp} XP` ), mk( 'b', '', D.text ), bar, mk( 'small', '', D.done ? t( 'Tehtud' ) : D.note ) );
+			T.append( c );
+
+		}
+
+		const L = String( o.text || '' ).split( '\n' ).filter( x => x.trim() );
+		if ( L.length > 1 ) { const ul = mk( 'ul' ); for ( const x of L ) ul.append( mk( 'li', '', x ) ); T.append( ul ); } else if ( L.length ) T.append( mk( 'p', '', L[ 0 ] ) );
+		$( 'in-go' ).textContent = o.cta || t( 'Alusta' );
+
+	}
 	$( 'in-stats' ).innerHTML = '';
 	for ( const [ v, l ] of o.stats || [] ) { const d = document.createElement( 'div' ); d.innerHTML = '<b></b><small></small>'; d.children[ 0 ].textContent = v; d.children[ 1 ].textContent = l; $( 'in-stats' ).append( d ); }
 	$( 'in-dir' ).style.display = o.dir ? '' : 'none';
@@ -1715,12 +1735,12 @@ $( 'in-go' ).onclick = () => { const o = intro; if ( ! o ) return; document.body
 	c.addEventListener( 'wheel', e => { e.preventDefault(); const r = c.getBoundingClientRect(); introMap.zoomAt( e.deltaY > 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top ); }, { passive: false } );
 
 }
-const STUNT_TEXT = 'Harku paekarjäär Harku tee ääres on stuntpark: Harku teelt keerad läbi lippudega värava ja üle valli alla karjääri põhja. All on kolmteist hüpet: kikkerid 1,2 kuni 8 meetrit (konteinerite, bussi ja autoromude kohal, megahüpe üle konteinerimüüri ja hüpe üle maja) ning neli hüpet karjääri enda kuhjadelt. Suurtelt lendab üle saja meetri, maandud lagedale põhjale. Lisaks rull-lainete rida, kaks kaldkurvi, sambad, mille ümber driftida, ja tribüünid. Igal hüppel on oma rekord: kaugus mõõdetakse hüppe servast maandumiskohani. Freestyle: sõida paddocki ees roosasse ringi ja peata auto, siis 3, 2, 1 ja neli minutit. Punkte annavad driftid ja hüpped koos: hüpe lisab punkte käimasolevale kombole ja kordajale, drift kohe pärast maandumist hoiab kombo elus. Kukkumine kaotab kombo.';
+const STUNT_TEXT = '13 hüpet: kikkerid 1,2 kuni 8 m, megahüpe ja hüpe üle maja\nIgal hüppel on oma rekord: kaugus servast maandumiseni\nFreestyle: 4 minutit, punkte annavad driftid ja hüpped koos\nHüpe kasvatab kombot, drift pärast maandumist hoiab selle elus\nKukkumine kaotab kombo';
 const JUMP_TEXT = {
-	kick: 'Kikker Harku stuntpargis: mullast rada, mille lõpus on terasest serv. Sõida otse ja kiirusega peale, maandud karjääri põhjale. Suurtelt lendab üle saja meetri. Kaugus mõõdetakse serva kollasest triibust maandumiskohani, põhjal on joon iga viie meetri tagant. Hüpe läheb kirja, kui maandud ratastele.',
-	table: 'Laud Harku stuntpargis: üles kikker, pealt lame laud ja teisel pool laskumine. Liiga aeglaselt maandud lauale, õige kiirusega laskumisele ja liiga kiiresti põhjale. Kaugus mõõdetakse serva kollasest triibust maandumiskohani. Hüpe läheb kirja, kui maandud ratastele.',
-	mound: 'Künkahüpe Harku stuntpargis: karjääri enda kuhja otsa kaevatud rada, harjal mullast serv. Sõida mäest üles ja lenda üle serva karjääri põhjale. Kaugus mõõdetakse serva kollasest triibust maandumiskohani. Hüpe läheb kirja, kui maandud ratastele.',
-	gap: 'Hüpe üle augu Harku stuntpargis: kikker, siis tühimik, mille keskel on takistus, ja teisel pool maandumismägi. Liiga aeglaselt jääd lühikeseks ja sõidad maandumismäe nõlva sisse. Õhus tõstab gaas nina ja pidur langetab. Kaugus mõõdetakse serva kollasest triibust maandumiskohani. Hüpe läheb kirja, kui maandud ratastele.',
+	kick: 'Sõida otse ja kiirusega peale\nKaugus mõõdetakse serva kollasest triibust maandumiseni\nHüpe läheb kirja, kui maandud ratastele',
+	table: 'Kikker, lame laud ja laskumine\nÕige kiirusega maandud laskumisele\nKaugus mõõdetakse serva kollasest triibust maandumiseni\nHüpe läheb kirja, kui maandud ratastele',
+	mound: 'Sõida kuhjast üles ja lenda üle serva karjääri põhjale\nKaugus mõõdetakse serva kollasest triibust maandumiseni\nHüpe läheb kirja, kui maandud ratastele',
+	gap: 'Kikker, tühimik takistusega ja maandumismägi\nLiiga aeglaselt sõidad maandumismäe nõlva sisse\nÕhus tõstab gaas nina ja pidur langetab\nHüpe läheb kirja, kui maandud ratastele',
 };
 function evCatalog() {
 
@@ -1742,7 +1762,7 @@ function evCatalog() {
 				const U = rev ? game.reverseOf( T ) : T, bb = game.best( U.id ), ukm = ( U.len / 1000 ).toFixed( 1 ) + ' km';
 				const route = []; for ( let k = 0; k < U.pts.length; k += 3 ) route.push( ...EN_( U.pts[ k ], U.pts[ k + 1 ] ) );
 				route.push( route[ 0 ], route[ 1 ] );
-				openIntro( { kind: t( T.gym ? 'Vigursõit' : 'Ringrada' ), title: t( T.name ), board: U.id, text: T.intro ? t( T.intro ) : T.gym ? t( T.id === 'terminal' ? 'Pikk koonustega rada otse Tallinna lennujaama terminali ees. Slaalom, tagasipööre lennukite sabade taga, siis Eesti lennuki tiiva alt läbi ja kõigi kolme Balti lennuki ninade alt, nina- ja peatelikute vahelt. Põhjaküljel täisring ümber posti ja lõpuks veel üks slaalom. Iga maha sõidetud koonus lisab ajale ühe sekundi.' : 'Koonustega rada Tallinna lennujaama lõunapoolsel betoonplatsil. Sõida läbi väravate: slaalom koonuste vahelt, tagasipööre, täisring ümber posti ja uus tagasipööre. Valged jooned näitavad rada. Iga maha sõidetud koonus lisab ajale ühe sekundi. Käsipidur (tühik) aitab pöördeid driftiga võtta.' ) : t( 'Sõida läbi kollaste väravate nende järjekorras. Punane värav on start ja finiš. Kollane nool ristmiku kohal näitab, kuhu pöörata, ja rada on sinise joonena minikaardil. Ringe võid sõita nii palju kui tahad: iga ringi aeg läheb kirja ja kummitusauto sõidab sinuga kaasa: vaikimisi rivaal, kes on edetabelis sinust kohe eespool. Edetabelist saad valida ka kellegi teise kummituse. Vastase alistamine annab lisa-XP-d.' ),
+				openIntro( { kind: t( T.gym ? 'Vigursõit' : 'Ringrada' ), title: t( T.name ), board: U.id, text: T.intro ? t( T.intro ) : T.gym ? t( T.id === 'terminal' ? 'Sõida läbi väravate nende järjekorras\nSlaalom, lennukite alt läbi, täisring ümber posti\nIga maha sõidetud koonus: +1 sekund' : 'Sõida läbi väravate nende järjekorras, valged jooned näitavad rada\nSlaalom, tagasipöörded, täisring ümber posti\nIga maha sõidetud koonus: +1 sekund\nKäsipidur (tühik) aitab pöördeid driftiga võtta' ) : t( 'Sõida läbi kollaste väravate nende järjekorras\nPunane värav on start ja finiš\nRingid jooksevad järjest, iga ringi aeg läheb kirja\nKummitusauto sõidab kaasa: alista ta ja saad lisa-XP-d' ),
 					stats: [ [ ukm, t( 'pikkus' ) ], [ String( U.gates.length ), t( 'väravat' ) ], [ bb ? fmtTime( bb.t ) : '-:--', t( 'parim' ) ] ], route,
 					dir: T.gym ? null : { rev, flip: () => show( ! rev ) }, rival: true, // a vigursõit has one way round: its kickers and stop box
 					marks: [ mk( U.pts[ 0 ], U.pts[ 1 ], '#e0442e', t( 'START' ) + ' / ' + t( 'FINIŠ' ), 10, true ) ], go: () => { startGame(); game.startCircuit( i, rev ); } } );
@@ -1758,7 +1778,7 @@ function evCatalog() {
 	d.sprints.forEach( ( s, i ) => {
 
 		const sid = s.id || 'sprint.' + i, b = game.best( sid ), km = ( s.air / 1000 ).toFixed( 1 ) + ' km';
-		row( s.name, b ? fmtTime( b.t ) : '-:--', `${km} ${t( 'linnulennult' )}`, () => openIntro( { kind: t( 'Sprint' ), title: s.name, board: sid, text: t( 'Sõida stardist finišisse nii kiiresti kui saad. Tee valid ise, väravaid ei ole, aga sõita tuleb mööda tänavaid: murul, hoovis ja platsil jookseb kell kolm korda kiiremini. Finiš on punane märk minikaardil ja punane värav tänaval. Kaardi saad lahti M-klahviga.' ),
+		row( s.name, b ? fmtTime( b.t ) : '-:--', `${km} ${t( 'linnulennult' )}`, () => openIntro( { kind: t( 'Sprint' ), title: s.name, board: sid, text: t( 'Stardist finišisse nii kiiresti kui saad, tee valid ise\nPüsi tänavatel: murul, hoovis ja platsil jookseb kell 3 korda kiiremini\nFiniš: punane märk minikaardil ja punane värav tänaval\nKaart avaneb M-klahviga' ),
 			stats: [ [ km, t( 'linnulennult' ) ], [ b ? fmtTime( b.t ) : '-:--', t( 'parim' ) ] ], rival: true,
 			marks: [ mk( s.a[ 0 ], s.a[ 1 ], '#3ecf6a', t( 'START' ), 13, true ), mk( s.b[ 0 ], s.b[ 1 ], '#e0442e', t( 'FINIŠ' ), 13, true ) ], go: () => { startGame(); game.startSprint( i ); } } ) );
 
@@ -1767,20 +1787,20 @@ function evCatalog() {
 	// the drift areas: a four-minute session each, started here or by stopping inside the area in free roam
 	const fmtP = n => n ? Math.round( n ).toLocaleString( 'et-EE' ) : '-';
 	const areaTxt = a => a > 99000 ? ( a / 1e6 ).toFixed( 2 ).replace( '.', ',' ) + ' km²' : Math.round( a / 100 ) * 100 + ' m²';
-	d.zones.forEach( ( z, i ) => row( z.name, fmtP( game.dzBest[ z.id ] ), `${Math.round( DRIFT_SECS / 60 )} min · ${areaTxt( z.area )}`, () => openIntro( { kind: t( z.stunt ? 'Stuntpark' : 'Driftiväljak' ), title: z.name, board: 'zone.dz.' + z.id, text: z.stunt ? t( STUNT_TEXT ) : t( 'Neli minutit, et koguda võimalikult palju driftipunkte. Sõida roosale alale ja peata auto (või vajuta siin Alusta), siis 3, 2, 1 ja kell käib. Punkte annab ainult ala sees lõpetatud kombo: nurk korda kiirus, kordaja kasvab hea drifti ja stiiliga (kiire sisenemine, üleminek, suur nurk, kiire drift, saba lähedal autodele või seinale). Alast välja sõites kaob pooleli kombo ja kui oled väljas üle 20 sekundi, sessioon lõpeb. Puudutus poolitab kordaja, kokkupõrge või spinn kaotab kombo.' ),
+	d.zones.forEach( ( z, i ) => row( z.name, fmtP( game.dzBest[ z.id ] ), `${Math.round( DRIFT_SECS / 60 )} min · ${areaTxt( z.area )}`, () => openIntro( { kind: t( z.stunt ? 'Stuntpark' : 'Driftiväljak' ), title: z.name, board: 'zone.dz.' + z.id, text: z.stunt ? t( STUNT_TEXT ) : t( '4 minutit: kogu nii palju driftipunkte kui saad\nPunkte annab ainult ala sees lõpetatud kombo\nNurk × kiirus, hea stiil kasvatab kordajat\nPuudutus poolitab kordaja, kokkupõrge või spinn kaotab kombo\nAlast väljas üle 20 sekundi: sessioon lõpeb' ),
 		stats: [ [ fmtP( game.dzBest[ z.id ] ), t( 'rekord' ) ], [ Math.round( DRIFT_SECS / 60 ) + ' min', t( 'aega' ) ], [ areaTxt( z.area ), t( 'ala' ) ] ], marks: [ mk( z.start[ 0 ], z.start[ 1 ], '#ff9a2e', t( 'START' ), 7, true ) ], zones: true, focus: [ z.c[ 0 ], z.c[ 1 ], z.r * 1.25 + 40 ], go: () => { game.stop(); startGame(); game.startDrift( i ); } } ) ) );
 	head();
 	{
 
 		const B = game.jumpBest, f = ( r, n, u ) => r ? r.v.toFixed( n ) + ' ' + u : '-';
-		row( t( 'Hüppe rekordid' ), f( B.dist, 1, 'm' ), `${t( 'õhus' )} ${f( B.air, 2, 's' )} · ${t( 'kõrgus' )} ${f( B.h, 1, 'm' )}`, () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Hüppe rekordid' ), text: t( 'Hüpped on sõites alati sees. Kui auto kõik neli ratast on maast lahti, hakkab mõõtmine: pikkus stardipunktist maandumiseni, aeg õhus ja suurim kõrgus maapinnast. Hüpe läheb kirja, kui maandud ratastele. Katusele või seina sisse lõppenud hüpe ei loe. Kolm rekordit on eraldi ja iga rekordi juures on auto, millega see sõideti. Otsi künkaid, kaldteid ja parkimismaju.' ),
+		row( t( 'Hüppe rekordid' ), f( B.dist, 1, 'm' ), `${t( 'õhus' )} ${f( B.air, 2, 's' )} · ${t( 'kõrgus' )} ${f( B.h, 1, 'm' )}`, () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Hüppe rekordid' ), text: t( 'Hüpped on sõites alati sees\nKolm rekordit: pikkus, aeg õhus ja kõrgus\nHüpe läheb kirja, kui maandud ratastele\nOtsi künkaid, kaldteid ja parkimismaju' ),
 			stats: [ [ f( B.dist, 1, 'm' ), t( 'pikkus' ) ], [ f( B.air, 2, 's' ), t( 'õhus' ) ], [ f( B.h, 1, 'm' ), t( 'kõrgus' ) ] ], marks: [ mk( vehicle.pos.x, vehicle.pos.z, '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); } } ) );
 		const ru = airport.runUp(), rp = airport.rd;
-		row( t( 'Lennujaama hüppemägi' ), f( B.dist, 1, 'm' ), t( 'Hoovõtt mööda lennurada, hüppemägi raja idaotsas' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Lennujaama hüppemägi' ), text: t( 'Tallinna lennujaama stardiraja idapoolses otsas, Ülemiste järvest eemal, on suur hüppemägi. Alustad raja peal, mägi on otse ees: üle kilomeetri hoovõttu, nii et anna täis gaasi ja hoia auto sirge. Kollased jooned raja peal näitavad maandumise kaugust iga 25 meetri tagant. Hüpe läheb kirja ainult siis, kui maandud ratastele.' ),
+		row( t( 'Lennujaama hüppemägi' ), f( B.dist, 1, 'm' ), t( 'Hoovõtt mööda lennurada, hüppemägi raja idaotsas' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Lennujaama hüppemägi' ), text: t( 'Suur hüppemägi lennuraja idaotsas\nÜle kilomeetri hoovõttu: täisgaas ja hoia auto sirge\nKollased jooned näitavad kaugust iga 25 m tagant\nHüpe läheb kirja, kui maandud ratastele' ),
 			stats: [ [ f( B.dist, 1, 'm' ), t( 'pikkus' ) ], [ f( B.air, 2, 's' ), t( 'õhus' ) ], [ '3,2 m', t( 'mäe kõrgus' ) ] ], marks: [ mk( ru.x, ru.z, '#3ecf6a', t( 'START' ), 9, true ), mk( rp.lx, rp.lz, '#ffb400', t( 'Hüppemägi' ), 9, true ) ], focus: [ ( ru.x + rp.lx ) / 2, ( ru.z + rp.lz ) / 2, 1900 ], go: () => { game.stop(); startGame(); game.goTo( ru.x, ru.z, ru.yaw ); } } ) );
 		// the Nõmme ski jump (src/skijump.js): its board is jump.nomme (evItems)
 		const SB = game.sjBest, sp = skijump.start(), pl = skijump.pillar;
-		row( t( 'Nõmme suusahüppemägi' ), SB ? SB.v.toFixed( 1 ) + ' m' : '-', t( 'K50 · HS60, mõõdetakse mööda mäge' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Nõmme suusahüppemägi' ), board: 'jump.nomme', text: t( 'Mustamäe nõlval Vana-Mustamäe tänaval seisab Nõmme suusahüppemägi K50: 35 meetri kõrgune torn, 31-kraadine hooväli ja päris maandumismägi rohelise mattidega. Sõida hüppemäe all oranži valgussamba sisse ja jää seisma: auto viiakse torni tippu stardiplatvormile. Kui tuli läheb roheliseks, sõida hoovälja mööda alla. Mida rohkem gaasi ja mida kiirem auto, seda kaugemale lendad, aga seda kõvem on maandumine. Õhus tõstab gaas nina ja pidur langetab. Hüppe pikkus mõõdetakse nagu suusahüpetes mööda mäge hüppelaua servast maandumiskohani, poole meetri täpsusega. Punane joon on K-punkt (50 m), sinine HS (60 m). Hüpe läheb kirja, kui maandud ratastele.' ),
+		row( t( 'Nõmme suusahüppemägi' ), SB ? SB.v.toFixed( 1 ) + ' m' : '-', t( 'K50 · HS60, mõõdetakse mööda mäge' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Nõmme suusahüppemägi' ), board: 'jump.nomme', text: t( 'Peatu hüppemäe all oranžis valgussambas: auto viiakse torni tippu\nRohelise tulega sõida hoovälja mööda alla\nÕhus tõstab gaas nina ja pidur langetab\nPikkus mõõdetakse mööda mäge: punane joon K-punkt (50 m), sinine HS (60 m)\nHüpe läheb kirja, kui maandud ratastele' ),
 			stats: [ [ SB ? SB.v.toFixed( 1 ) + ' m' : '-', t( 'rekord' ) ], [ '50 m', t( 'K-punkt' ) ], [ '35 m', t( 'torni kõrgus' ) ] ], marks: [ mk( sp.x, sp.z, '#3ecf6a', t( 'START' ), 9, true ), mk( pl.x, pl.z, '#ff7a1a', t( 'Valgussammas' ), 8, true ) ], focus: [ ( sp.x + pl.x ) / 2, ( sp.z + pl.z ) / 2, 500 ], go: () => { game.stop(); startGame(); game.startSkiJump(); } } ) );
 		// the Harku stuntpark (src/stuntpark.js): the park itself (in through the gate on Harku tee) and every jump with its own board
 		{
@@ -1806,7 +1826,7 @@ function evCatalog() {
 	row( t( 'Kiiruskaamerad' ), `${P.cams}/${P.camsAll}`, top ? `${t( 'Suurim kiirus' )}: ${top} km/h` : '', () => {
 
 		const i = Math.max( 0, d.cams.findIndex( ( _, k ) => ! game.camBest[ k ] ) ), c = d.cams[ i ];
-		openIntro( { kind: t( 'Avastused' ), title: t( 'Kiiruskaamerad' ), text: t( 'Linnas on kiiruskaamerad. Sõida kaamerast mööda nii kiiresti kui julged: kirja läheb sinu suurim kiirus iga kaamera all. Kaamerad on kaardil punased täpid. Alustad esimese kaamera lähedalt, mille all sa veel käinud ei ole.' ),
+		openIntro( { kind: t( 'Avastused' ), title: t( 'Kiiruskaamerad' ), text: t( 'Sõida kaamerast mööda nii kiiresti kui julged\nKirja läheb sinu suurim kiirus iga kaamera all\nKaamerad on kaardil punased täpid\nAlustad esimese käimata kaamera juurest' ),
 			stats: [ [ `${P.cams}/${P.camsAll}`, t( 'leitud' ) ], [ top ? top + ' km/h' : '-', t( 'rekord' ) ] ],
 			marks: d.cams.map( ( q, k ) => mk( q[ 0 ], q[ 1 ], game.camBest[ k ] ? '#8a8f98' : '#e0442e', k === i ? t( 'START' ) : game.camBest[ k ] ? game.camBest[ k ] + '' : '', k === i ? 9 : 6 ) ), go: () => { game.stop(); startGame(); game.goTo( c[ 0 ], c[ 1 ] ); } } );
 
@@ -1814,19 +1834,19 @@ function evCatalog() {
 	row( t( 'Vaatekohad' ), `${P.views}/${P.viewsAll}`, '', () => {
 
 		const i = Math.max( 0, d.views.findIndex( ( _, k ) => ! game.found.views.has( k ) ) ), v = d.views[ i ];
-		openIntro( { k: 'view', kind: t( 'Avastused' ), title: t( 'Vaatekohad' ), text: t( 'Sinised valgussambad on vaatekohad: 19 paika üle linna ja selle ümbruse, sambad paistavad kaugele. Sõida ketta sisse ja jää keskele seisma, siis tõuseb kaamera droonina õhku ja näitab vaadet. Koht, kus oled käinud, läheb halliks. Kaardil on leitud kohad hallid ja leidmata sinised.' ),
+		openIntro( { k: 'view', kind: t( 'Avastused' ), title: t( 'Vaatekohad' ), text: t( 'Sinised valgussambad on vaatekohad: 19 paika\nSõida ketta sisse ja jää seisma: kaamera tõuseb droonina õhku\nKäidud koht läheb halliks, ka kaardil' ),
 			stats: [ [ `${P.views}/${P.viewsAll}`, t( 'leitud' ) ] ], marks: d.views.map( ( q, k ) => mk( q[ 1 ], q[ 2 ], kindCol( 'view', game.found.views.has( k ) ), ( k + 1 ) + '. ' + q[ 0 ], k === i ? 10 : 7, k === i ) ), go: () => { game.stop(); startGame(); game.goTo( v[ 1 ], v[ 2 ] ); } } );
 
 	} );
 	row( t( 'Tanklad' ), `${P.fuel}/${P.fuelAll}`, Object.keys( CHAIN_TOTAL ).filter( c => CHAIN_TOTAL[ c ] > 1 ).map( c => `${c} ${STATIONS.filter( q => q.chain === c && game.found.fuel.has( q.k ) ).length}/${CHAIN_TOTAL[ c ]}` ).slice( 0, 4 ).join( ' · ' ), () => {
 
 		const near = STATIONS.filter( q => ! game.found.fuel.has( q.k ) ).sort( ( a, b ) => Math.hypot( a.x - vehicle.pos.x, a.z - vehicle.pos.z ) - Math.hypot( b.x - vehicle.pos.x, b.z - vehicle.pos.z ) )[ 0 ] || STATIONS[ 0 ];
-		openIntro( { k: 'fuel', kind: t( 'Avastused' ), title: t( 'Tanklad' ), text: t( 'Linnas ja selle ümber on ligi sada tanklat. Vabasõidus kulub kütust: täis paak kestab umbes 35 kilomeetrit, võidusõidus kütust ei kulu. Kui paak saab tühjaks, roomab auto varuga 30 km/h, kuni tangid. Sõida varikatuse alla tankuri kõrvale ja jää hetkeks seisma: paak saab täis. Uus tankla läheb kogusse ja annab XP-d, terve keti kõik tanklad annavad lisaboonuse. Iga tankimine teeb viieks minutiks kogu teenitava XP veerandi võrra suuremaks. Kaardil on käimata tanklad kollased ja käidud hallid.' ),
+		openIntro( { k: 'fuel', kind: t( 'Avastused' ), title: t( 'Tanklad' ), text: t( 'Ligi sada tanklat, kaardil kollased (käidud hallid)\nVabasõidus kulub kütust: täis paak kestab umbes 35 km\nTankimiseks peatu varikatuse all tankuri kõrval\nUus tankla annab XP-d, terve kett lisaboonuse\nIga tankimine: +25 % XP viieks minutiks' ),
 			stats: [ [ `${P.fuel}/${P.fuelAll}`, t( 'leitud' ) ], [ '+25 %', t( 'XP 5 minutiks' ) ] ],
 			marks: STATIONS.map( q => mk( q.x, q.z, game.found.fuel.has( q.k ) ? '#8a8f98' : '#ffb400', q === near ? t( 'START' ) : '', q === near ? 9 : 5, q === near ) ), go: () => { game.stop(); startGame(); game.goTo( near.x, near.z ); } } );
 
 	} );
-	row( t( 'Tallinna märgid' ), `${P.tokens}/${P.tokensAll}`, '', () => openIntro( { k: 'token', kind: t( 'Avastused' ), title: t( 'Tallinna märgid' ), text: t( 'Üle kogu mängualal hõljub 100 Tallinna logo kujulist sinivalget hologrammi, peamiselt suurtel teedel. Märk ilmub minikaardile, kui oled sellest umbes 300 meetri kaugusel, ja suurel kaardil näed linnaosade kaupa, mitu on veel leidmata. Sõida märgist läbi, et see kokku korjata. 25 märki avab Toyota Celica GT-Four WRC, 50 Nissan Skyline GT-R R34, 75 Toyota GR Yaris Rally1 ja kõik 100 Ferrari F40 LB-Works.' ),
+	row( t( 'Tallinna märgid' ), `${P.tokens}/${P.tokensAll}`, '', () => openIntro( { k: 'token', kind: t( 'Avastused' ), title: t( 'Tallinna märgid' ), text: t( '100 Tallinna logo kujulist märki, peamiselt suurtel teedel\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n25 märki: Celica GT-Four · 50: Skyline R34 · 75: GR Yaris Rally1 · 100: Ferrari F40 LB-Works' ),
 		stats: [ [ `${P.tokens}/${P.tokensAll}`, t( 'leitud' ) ] ], marks: [ mk( vehicle.pos.x, vehicle.pos.z, '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); } } ) );
 
 	return cats;
@@ -1861,7 +1881,8 @@ function openPolt() {
 	if ( ! near ) return;
 	openDetail(); // on a phone the detail pane is a page of its own: without this the tile did nothing there
 	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt · ' + I.slogan, board: 'polt.shift',
-		text: t( 'Polt on linna toidukuller. Peatu söögikoha ees, võta tellimus peale ja vii see kliendi ukse ette enne, kui toit jahtub. Hüpped, kokkupõrked ja järsud pidurdused rikuvad toitu ja võtavad tärne. Iga tellimus toob tasu: põhitasu, kilomeetrid ja jootraha tärnide järgi. Pärast igat tellimust pakub Polt kohe järgmise ja järjest tehtud head tellimused kasvatavad vahetuse boonust. Tellimused tõstavad kulleri taset ja iga päev on uus väljakutse.' ) + ' ' + t( 'Tänane väljakutse' ) + ': ' + I.day.text + '.',
+		text: t( 'Peatu söögikoha ees ja võta tellimus peale\nVii see kliendile enne, kui toit jahtub\nHüpped, kokkupõrked ja järsud pidurdused võtavad tärne\nTasu: põhitasu + kilomeetrid + jootraha tärnide järgi\nJärjest tehtud tellimused kasvatavad vahetuse boonust' ),
+		day: { ...I.day, note: I.day.eur ? `${eur( I.day.p )} / ${eur( I.day.goal )}` : `${I.day.p} / ${I.day.goal}` }, cta: t( 'Alusta vahetust' ),
 		stats: [ [ I.level, t( 'Kulleri tase' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ],
 		marks: career.food.map( f => mk( f.x, f.z, f === near ? '#ff7a1a' : '#c96a2a', f === near ? t( 'START' ) : '', f === near ? 9 : 5, f === near ) ),
 		go: () => { game.stop(); startGame(); game.goTo( near.x, near.z ); career.startShiftAt( near ); } } );
