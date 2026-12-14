@@ -198,12 +198,15 @@ export function initHub( c ) {
 		// who you are: avatar, name, level and title, one bar to the next level
 		const head = el( 'div', 'cr-head' ), col = el( 'div', 'col' ), av = el( 'span', 'ui-av xl' ), sub = el( 'div', 'sub' ), ends = el( 'div', 'ends' );
 		av.innerHTML = avatarSVG( avatarOf( account.user, c.store ) );
+		// the avatar is the player's emblem: it opens the editor (src/emblem-editor.js)
+		const avb = el( 'button', 'cr-av nav' ); avb.setAttribute( 'aria-label', t( 'Muuda embleemi' ) );
+		avb.append( av, el( 'span', 'ed', t( 'Muuda' ) ) ); avb.onclick = () => c.openEmblem && c.openEmblem();
 		sub.append( el( 'b', '', `${t( 'Tase' )} ${L}` ), el( 'span', '', t( titleOf( L ) ) ) );
 		ends.append( el( 'span', '', num( xp.total ) + ' XP' ), el( 'span', '', L < MAX_LEVEL ? t( '%n XP tasemeni %l' ).replace( '%n', num( xpFor( L + 1 ) - xp.total ) ).replace( '%l', L + 1 ) : t( 'Kõrgeim tase' ) ) );
 		col.append( el( 'h1', '', account.user || t( 'Külaline' ) ), sub, bar( levelFrac( xp.total ), 'lg' ), ends );
 		// top three places on the leaderboards as badges under the name (main.js podiumBadges)
 		if ( account.user && c.badges ) c.badges( account.user ).then( b => { if ( b && col.isConnected ) col.append( b ); } ).catch( () => {} );
-		head.append( av, col );
+		head.append( avb, col );
 		// v3: the right of the banner shows the next car the XP opens and how far it is
 		{
 

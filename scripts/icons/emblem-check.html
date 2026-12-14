@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><base href="/"><title>emblem sticker check</title><body style="margin:0;background:#12151a">
+<script type="module">
+// The emblem sticker on each car (14 Dec 2026): the driver's side and a close-up of the door.
+// Run: npx vite --port 5199, then python3 scripts/icons/emblem-check.py outdir [id ...]
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildCar, carModel } from '/src/car.js';
+import { defaultEmblem } from '/src/emblem.js';
+const W = 900, H = 340;
+const renderer = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true } );
+renderer.setSize( W, H ); renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.append( renderer.domElement );
+const scene = new THREE.Scene(); scene.background = new THREE.Color( 0x8a9099 );
+scene.environment = new THREE.PMREMGenerator( renderer ).fromScene( new RoomEnvironment(), 0.03 ).texture; scene.environmentIntensity = 0.5;
+const sun = new THREE.DirectionalLight( 0xffffff, 2.2 ); sun.position.set( 4, 6, 2 ); scene.add( sun );
+scene.add( new THREE.HemisphereLight( 0xcfe0ff, 0x30343c, 0.9 ) );
+const L = [ { s: 0, x: 128, y: 128, k: 220, r: 0, c: '#111111', f: false }, { s: 1, x: 128, y: 128, k: 220, r: 0, c: '#f5b041', f: false }, { s: 8, x: 128, y: 128, k: 150, r: 10, c: '#00a6e0', f: false } ];
+let car = null;
+window.shot = async ( id ) => {
+
+	await carModel( id );
+	if ( car ) scene.remove( car.root );
+	car = buildCar( id, 0 ); scene.add( car.root ); car.root.position.y = 0.56;
+	car.setEmblem( L );
+	await new Promise( r => setTimeout( r, 300 ) ); // the emblem canvas draws
+	car.root.updateMatrixWorld( true );
+	const box = new THREE.Box3().setFromObject( car.body ), c = box.getCenter( new THREE.Vector3() );
+	const out = document.createElement( 'canvas' ); out.width = W * 2; out.height = H; const x = out.getContext( '2d' );
+	const cam = new THREE.PerspectiveCamera( 30, W / H, 0.1, 50 );
+	cam.position.set( 9, c.y + 0.3, c.z ); cam.lookAt( c ); renderer.render( scene, cam ); x.drawImage( renderer.domElement, 0, 0 );
+	let st = null; car.body.traverse( o => { if ( o.isMesh && o.renderOrder === 7 && o.visible ) st = o; } );
+	if ( st ) { st.geometry.computeBoundingBox(); const p = st.geometry.boundingBox.getCenter( new THREE.Vector3() ).applyMatrix4( st.matrixWorld ); cam.position.set( p.x + 1.6, p.y + 0.25, p.z + 0.5 ); cam.lookAt( p ); renderer.render( scene, cam ); x.drawImage( renderer.domElement, W, 0 ); }
+	x.fillStyle = '#fff'; x.font = '20px sans-serif'; x.fillText( id + ( st ? '' : '  (no sticker)' ), 10, 24 );
+	return out.toDataURL( 'image/jpeg', 0.85 );
+
+};
+window.ready = true;
+</script>

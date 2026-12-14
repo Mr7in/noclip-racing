@@ -459,6 +459,24 @@ async function has( env, name ) {
 
 }
 
+// ---- Player emblems (14 Dec 2026, src/emblem.js): "s,x,y,k,r,rrggbb,f" layers joined by ';', at most 24 ----
+const EMBLEM_LAYER = /^(\d{1,2}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),[0-9a-f]{6},[01]$/;
+const emblemOk = c => {
+
+	if ( typeof c !== 'string' || ! c || c.length > 800 ) return false;
+	const L = c.split( ';' );
+	return L.length <= 24 && L.every( l => { const m = EMBLEM_LAYER.exec( l ); return m && + m[ 1 ] < 12 && + m[ 2 ] <= 256 && + m[ 3 ] <= 256 && + m[ 4 ] >= 10 && + m[ 4 ] <= 250 && + m[ 5 ] < 360; } );
+
+};
+let emblemMade = false;
+async function emblemTable( env ) {
+
+	if ( emblemMade ) return;
+	await env.DB.prepare( 'create table if not exists emblems (user_id text primary key references users (id) on delete cascade, code text not null, updated_at integer not null)' ).run();
+	emblemMade = true;
+
+}
+
 let prefsMade = false;
 async function prefsTable( env ) {
 
@@ -1349,6 +1367,44 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 	},
 
 	// one player's page: their best on every board and their place there
+	// ---- Player emblems ----
+	// several players' emblems at once: ?u=name1,name2 (up to 60) -> { emblems: { name: code } }; players without one are left out
+	async 'GET /api/emblems'( request, env ) {
+
+		const names = [ ...new Set( ( new URL( request.url ).searchParams.get( 'u' ) || '' ).split( ',' ).map( s => s.trim().toLowerCase() ).filter( s => s && s.length <= 20 ) ) ].slice( 0, 60 );
+		if ( ! names.length ) return json( { emblems: {} } );
+		await emblemTable( env );
+		const { results } = await env.DB.prepare( `select u.username, e.code from emblems e join users u on u.id = e.user_id where u.username_lower in (select value from json_each(?))` ).bind( JSON.stringify( names ) ).all();
+		const emblems = {};
+		for ( const r of results ) emblems[ r.username ] = r.code;
+		return new Response( JSON.stringify( { emblems } ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30' } } );
+
+	},
+
+	// the signed-in player's own emblem: GET reads it, POST { code } keeps it ('' takes it off)
+	async 'GET /api/emblem'( request, env ) {
+
+		const user = await signedIn( env, request );
+		await emblemTable( env );
+		const row = await env.DB.prepare( 'select code from emblems where user_id = ?' ).bind( user.id ).first();
+		return json( { code: row ? row.code : '' } );
+
+	},
+
+	async 'POST /api/emblem'( request, env ) {
+
+		const user = await signedIn( env, request );
+		const j = await body( request );
+		const code = typeof j.code === 'string' ? j.code : null;
+		if ( code === null || ( code && ! emblemOk( code ) ) ) throw new ApiError( 'bad_request' );
+		await rateLimit( env, 'emblem:' + user.id, 120, 3600000 );
+		await emblemTable( env );
+		if ( ! code ) await env.DB.prepare( 'delete from emblems where user_id = ?' ).bind( user.id ).run();
+		else await env.DB.prepare( 'insert into emblems (user_id, code, updated_at) values (?1, ?2, ?3) on conflict (user_id) do update set code = excluded.code, updated_at = excluded.updated_at' ).bind( user.id, code, Date.now() ).run();
+		return json( { ok: true } );
+
+	},
+
 	async 'GET /api/player'( request, env ) {
 
 		const name = ( new URL( request.url ).searchParams.get( 'u' ) || '' ).toLowerCase();

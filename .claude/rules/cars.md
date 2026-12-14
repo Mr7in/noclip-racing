@@ -406,3 +406,14 @@ paths:
   grip `wheelR( id )`, the rim's centre line. The eye stays where it was (from the data's wheel centre, not the offset one).
 - A new car: add its wheel to `WHEELS` from photos of the real one, then look at it: `npx vite --port 5199` and
   `python3 scripts/cockpit/pose.py <id> /tmp/w_ '{"views":[{"a":0},{"a":0,"close":34}]}'` (`close`: a close-up of the wheel, driver hidden).
+
+## The emblem sticker (14 Dec 2026)
+- Every car with a real model can carry the player's emblem (src/emblem.js) as a sticker on the driver's door under the mirror
+  (Martin: the fixed place where tuning stickers go). car.js `setEmblem( L )` (null takes it off); the placement is found once
+  per car id (`STICK`): rays from the left (+X, the driver's side) at a third of the wheelbase behind the front axle, 0.3..1.5 m
+  in 2.5 cm steps; the door's width is the widest point under 0.85 m that is not a spike (a row 4 cm past the rows 12 cm under and
+  over it: the mirror); the belt line is the top of the full-width band, the sticker's middle 4 rows under it (Supra 8: its
+  mirror's foot comes down over the door). A `DecalGeometry` 17 cm square on the panel hit, in the body frame with the plates (it
+  drops with the shell in the garage). Textures are shared per emblem (`EMB_TEX`).
+- Shown: the player's own car and the garage when they have made an emblem, live-city cars of players who have one (live.js).
+  Not on parked city cars, ghosts or the procedural stand-ins. Look a new car over: `python3 scripts/icons/emblem-check.py out <id>`.

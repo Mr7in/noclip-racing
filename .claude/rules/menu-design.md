@@ -10,6 +10,8 @@ paths:
   - "src/beacons.js"
   - "index.html"
   - "scripts/avatars-sheet.mjs"
+  - "src/emblem.js"
+  - "src/emblem-editor.js"
 ---
 
 # Design system, menu, kind colours
@@ -80,9 +82,7 @@ paths:
   neighbours' models, then the rest of the group one at a time while the garage is open.
 - After Martin's first play (5 Dec): every car icon is rendered by scripts/icons/render.py at ONE angle (nose to the right); run it
   for all cars after the models change. Locked cars are black and white (colour = yours), no red level square any more: the
-  player is an avatar (src/avatar.js `avatarSVG( n )`: a cartoon racing driver put together from vector parts, see the lists
-  there; look them over with `node scripts/avatars-sheet.mjs 60 > sheet.svg`; `avatarOf`: hash of the user name, a stored random
-  one for a guest) + name + "Tase N · tiitel". The header has no language switch (Seaded > Üldine > Keel) and no gear icon (Martin read
+  player is an avatar (since 14 Dec 2026 the player's emblem, see "Player emblems" below; the cartoon faces are gone) + name + "Tase N · tiitel". The header has no language switch (Seaded > Üldine > Keel) and no gear icon (Martin read
   it as a sun): a text button "Seaded". Back returns to where a tile, card or the chip took you from (`viewStack`, `{ push: true }`);
   a section tab clears it. Selecting a car in the garage does not rebuild the street car (`carStale`, `syncCar()` on the way
   out): that rebuild was the 1-2 s wait. The badges are called "Tallinna märgid" in the menu (not "TLN-märgid").
@@ -173,3 +173,24 @@ paths:
   the district the car is in). The detail pane (`openPatrol( false )`) shows the heat map as a glow on the intro map
   (`introMap.heat`). While patrolling the minimap and the big map draw the heat glow and the check tasks as "?" pins
   (`patrolMapMarks` -> map.js `heat`, `tasks`).
+
+## Player emblems: the avatar and the car sticker (14 Dec 2026)
+- Martin: the cartoon faces did not fit the game ("too cartoon"); helmet, race number and duotone portrait options were rejected too.
+  He picked a Battlefield 4 style emblem: a tiny MS Paint-like editor where the player builds a picture from simple shapes, and the
+  same picture rides on the car as a sticker. 12 shapes, every rainbow colour plus a colour picker, one fixed sticker place.
+- src/emblem.js: SHAPES (12; the index is stored, add new ones at the END), SWATCHES (rainbow in two strengths, white, greys,
+  black), the format `"s,x,y,k,r,rrggbb,f;..."` (up to 24 layers on a 256 grid; worker `emblemOk` checks the same), `emblemSVG`,
+  `defaultEmblem( n )` (a plate, maybe a ring and a stripe, a mark: what a player without their own emblem shows; look them over
+  with `node scripts/avatars-sheet.mjs 60 > sheet.svg`), `emblemCanvas` (the sticker texture).
+- src/avatar.js: `avatarOf( user )` / `avatarSVG( a )` as before, now emblems. Own emblem: store `emblem` (+ the account,
+  main.js `emblemSync` at sign-in: the server's wins, a guest's goes up when the account has none). Other players' come from
+  GET /api/emblems?u=a,b,c in batches of 60 (`want`/`flush`); every avatar SVG carries `data-emb` = the lower-case name and is
+  swapped in place when the emblem arrives. `onEmblem( f )` tells live.js.
+- The editor (src/emblem-editor.js, view `emblem`, #v-emblem; opened from the avatar in Karjäär, `.cr-av` with a "Muuda" tag):
+  the square (drag with mouse / touch, wheel turns, Shift + wheel sizes), the layers under it, then Lisa kujund, Värv (swatches +
+  "Oma värv" picker), Valitud kujund (sliders Suurus, Pööre, Vasak – parem, Üles – alla with `_side` for the pad; Peegelda,
+  Kopeeri, Ette, Taha, Kustuta), and on the right how others see it (avatar, name chip, a car side) with Võta tagasi, Juhuslik,
+  Tühjenda and the one primary "Valmis" (= Back). Every change is kept at once (`setOwnEmblem`), the account a second later
+  (POST /api/emblem, debounced); the player's car and the garage's cars get the new sticker (`emblemOnCars`).
+- Checked: a static mock of the editor at 1440 x 810 and 390 x 844; the sticker on all 27 car models with
+  `scripts/icons/emblem-check.py` (needs `npx vite --port 5199`). Not seen in the running game (no city data in the session).

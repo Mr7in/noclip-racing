@@ -3,6 +3,14 @@
 // Static markup is translated in place by localize(): every text node keeps its Estonian original.
 
 const EN = {
+	// player emblems (14 Dec 2026)
+	"Kihid": "Layers", "Lohista kujundeid ruudul": "Drag the shapes on the square", "Lisa kujund": "Add a shape", "Oma värv": "Own colour",
+	"Valitud kujund": "Selected shape", "Nii näevad teised": "How others see it", "Sama pilt on kleebisena sinu auto juhiuksel peegli all.": "The same picture is a sticker on your car's driver door, under the mirror.",
+	"Valmis": "Done", "Võta tagasi": "Undo", "Juhuslik": "Random", "Tühjenda": "Clear", "Suurus": "Size", "Pööre": "Rotation",
+	"Vasak – parem": "Left – right", "Üles – alla": "Up – down", "Peegelda": "Mirror", "Kopeeri": "Copy", "Ette": "Forward", "Taha": "Back",
+	"Kustuta": "Delete", "Embleem": "Emblem", "Muuda embleemi": "Edit emblem", "Muuda": "Edit",
+	"Ring": "Circle", "Rõngas": "Ring", "Ruut": "Square", "Kolmnurk": "Triangle", "Romb": "Diamond", "Täht": "Star", "Triip": "Stripe",
+	"Nool üles": "Chevron", "Välk": "Bolt", "Poolring": "Half circle", "Tiib": "Wing", "Nool": "Arrow",
 	// live city (14 Dec 2026)
 	"Teised sõitjad linnas": "Other drivers in town",
 	"Näha": "Shown",

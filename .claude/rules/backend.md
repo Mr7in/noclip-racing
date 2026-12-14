@@ -104,3 +104,9 @@ paths:
   second tab, pause at a tiny budget, 503); the game in software Chrome with two signed-in pages (each sees the other's car 22 m
   ahead with its label, see-through in a run, minimap and big-map dots). Not yet: real phones, a pad, real network jitter.
 - Not done (stage 3): engine sound of the two nearest, tyre smoke and marks of live cars, teleport to a friend, the friend link UI.
+
+## Player emblems (14 Dec 2026)
+- Table `emblems` (user_id, code, updated_at; migrations/0014_emblems.sql, also made on first use by `emblemTable`).
+  GET /api/emblems?u=name1,name2 (public, up to 60 names, cached 30 s) -> { emblems: { username: code } }, players without one
+  left out. GET /api/emblem (signed in) -> { code }, POST /api/emblem { code } ('' deletes; 120 an hour). The code format is
+  checked by `emblemOk` (src/emblem.js has the same: 24 layers, shape < 12, x y 0..256, size 10..250, turn < 360, rrggbb, 0/1).

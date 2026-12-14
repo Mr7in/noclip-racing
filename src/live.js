@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { track } from './telemetry.js';
 import { buildCar, carModel, hasCarModel, carLod, buildStill, LOD_CARS, carColors } from './car.js';
+import { emblemOf, hasEmblem, onEmblem } from './avatar.js';
 
 // Live city (multiplayer stage 2, Dec 2026): other drivers in Tallinn at the same time. The worker's rooms
 // (worker/live.js) pass on the states of the players within 800 m; this file sends our own state, keeps a short buffer of
@@ -28,6 +29,8 @@ export class Live {
 
 		Object.assign( this, o );
 		this.group = new THREE.Group(); this.group.name = 'live';
+		// a player's emblem sticker on their car arrives with their emblem (src/avatar.js asks the server in batches)
+		onEmblem( ( name, L ) => { const k = ( name || '' ).toLowerCase(); for ( const r of this.R.values() ) if ( r.obj && r.obj.car && ( r.u || '' ).toLowerCase() === k ) r.obj.car.setEmblem( L ); } );
 		this.scene.add( this.group );
 		this.R = new Map();          // id -> remote player
 		this.ws = null; this.state = 'off'; // off | connecting | on | paused | full
@@ -367,6 +370,7 @@ export class Live {
 		}
 
 		this.drop( r );
+		o.car.setEmblem( r.u && hasEmblem( r.u ) ? emblemOf( r.u ) : null );
 		r.obj = o; r.kind = 'full';
 		this.group.add( o.root ); if ( o.shadow ) this.group.add( o.shadow );
 		return true;

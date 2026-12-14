@@ -746,3 +746,63 @@ body.nrw .mlp-txt h3 { font-size:1.86rem; }
 .pbadge small { font:600 .86rem/1 var(--ui-mono); color:var(--ui-muted); }
 
 #pv-dev .sec[hidden] { display:none; }
+
+/* ---------- Emblem editor (14 Dec 2026, src/emblem-editor.js): Karjäär > the avatar ---------- */
+body.view-emblem #v-emblem { display:block; }
+#v-emblem { background:var(--ui-scrim); }
+.emblem { position:absolute; inset:0; overflow:auto; padding:1.14rem var(--ui-s6); }
+.em-wrap { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(16rem,.8fr); gap:var(--ui-s3); align-items:start; max-width:110rem; margin:0 auto; }
+.em-mid, .em-right { display:flex; flex-direction:column; gap:var(--ui-s3); }
+.em-box, .em-board { padding:1.14rem; display:flex; flex-direction:column; gap:.71rem; }
+.em-cv { width:100%; aspect-ratio:1; max-height:min(34rem, calc(100vh - 20rem)); margin:0 auto; touch-action:none; cursor:grab; }
+.em-cv svg { display:block; width:100%; height:100%; border-radius:var(--ui-r-md); border:1px solid var(--ui-line); }
+.em-cv:active { cursor:grabbing; }
+.em-head { display:flex; align-items:baseline; gap:.57rem; }
+.em-head .em-n { font:600 1rem var(--ui-mono); color:var(--ui-ink); }
+.em-head small { margin-left:auto; font:400 .93rem var(--ui-body); color:var(--ui-muted); }
+.em-layers { display:grid; grid-template-columns:repeat(auto-fill, minmax(3rem, 1fr)); gap:.43rem; }
+.em-layer { all:unset; box-sizing:border-box; position:relative; aspect-ratio:1; cursor:pointer; background:var(--ui-surface-2); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); }
+.em-layer svg { display:block; width:100%; height:100%; }
+.em-layer small { position:absolute; left:.2rem; top:.1rem; font:600 .86rem var(--ui-mono); color:var(--ui-muted); }
+.em-layer[aria-pressed=true] { border-color:var(--ui-focus); background:var(--ui-surface-3); }
+.em-shapes { display:grid; grid-template-columns:repeat(6, 1fr); gap:.43rem; }
+.em-shape { all:unset; box-sizing:border-box; aspect-ratio:1; display:grid; place-items:center; cursor:pointer; background:var(--ui-surface-2); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); color:var(--ui-ink); transition:transform var(--ui-fast) var(--ui-ease); }
+.em-shape svg { width:62%; height:62%; }
+.em-shape:hover { background:var(--ui-surface-3); }
+.em-shape:active, .em-layer:active, .em-swatch:active { transform:scale(.96); }
+.em-sw { display:grid; grid-template-columns:repeat(13, 1fr); gap:.29rem; }
+.em-swatch { all:unset; box-sizing:border-box; aspect-ratio:1; cursor:pointer; border-radius:var(--ui-r-sm); border:2px solid var(--ui-line); }
+.em-swatch[aria-pressed=true] { border-color:var(--ui-ink); outline:2px solid var(--ui-focus); outline-offset:1px; }
+.em-own { display:flex; align-items:center; justify-content:space-between; gap:.57rem; min-height:2.3rem; padding:0 .43rem; border-radius:var(--ui-r-md); background:var(--ui-surface-2); border:1px solid var(--ui-line); font:600 1.07rem var(--ui-display); letter-spacing:.04em; text-transform:uppercase; color:var(--ui-ink-2); cursor:pointer; }
+.em-own input { width:3.4rem; height:1.8rem; padding:0; border:0; background:none; cursor:pointer; }
+.em-sliders { display:flex; flex-direction:column; gap:.14rem; }
+.em-sl { display:grid; grid-template-columns:minmax(6.5rem,1fr) minmax(7rem,2fr) 3.6rem; gap:.57rem; align-items:center; min-height:2.3rem; padding:0 .29rem; border-radius:var(--ui-r-md); font:400 1rem var(--ui-body); color:var(--ui-ink-2); }
+.em-sl em { font:600 1rem var(--ui-mono); font-style:normal; color:var(--ui-ink); text-align:right; }
+.em-sl.off { opacity:.4; pointer-events:none; }
+.em-sl input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:2rem; margin:0; background:transparent; cursor:pointer; touch-action:none; }
+.em-sl input[type=range]::-webkit-slider-runnable-track { height:.4rem; border-radius:.2rem; background:var(--ui-surface-3); }
+.em-sl input[type=range]::-moz-range-track { height:.4rem; border-radius:.2rem; background:var(--ui-surface-3); }
+.em-sl input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:1.2rem; height:1.2rem; margin-top:-.4rem; border-radius:50%; background:var(--ui-focus); border:0; }
+.em-sl input[type=range]::-moz-range-thumb { width:1.2rem; height:1.2rem; border-radius:50%; background:var(--ui-focus); border:0; }
+.em-acts { display:flex; flex-wrap:wrap; gap:.43rem; }
+.em-acts .ui-btn.sm { padding:.57rem .86rem; font-size:1.07rem; }
+.em-acts .ui-btn.off { opacity:.45; }
+.em-prow { display:flex; align-items:center; gap:1.14rem; }
+.em-prev .ui-av.xl { width:6.57rem; height:6.57rem; border:2px solid var(--ui-focus); }
+.em-chip { display:flex; align-items:center; gap:.57rem; padding:.43rem .71rem .43rem .43rem; background:var(--ui-surface-2); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); min-width:0; }
+.em-chip .ui-av { width:2.14rem; height:2.14rem; }
+.em-chip b { font:600 1.14rem var(--ui-display); letter-spacing:.03em; color:var(--ui-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.em-car svg { display:block; width:100%; height:auto; }
+.em-note { font:400 .93rem/1.35 var(--ui-body); color:var(--ui-muted); }
+.em-do { display:flex; flex-direction:column; gap:.71rem; margin-top:var(--ui-s3); }
+.em-do .ui-btn.primary { width:100%; }
+/* the avatar in Karjäär opens the editor */
+.cr-av { all:unset; position:relative; flex:none; cursor:pointer; }
+.cr-av .ui-av.xl { width:5.71rem; height:5.71rem; border:2px solid var(--ui-focus); }
+.cr-av .ed { position:absolute; left:50%; bottom:-.6rem; transform:translateX(-50%); padding:.1rem .5rem; background:var(--ui-focus); color:var(--ui-on-focus); border-radius:var(--ui-r-sm); font:700 .86rem/1.3 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+@media (max-width:1180px) { .em-wrap { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .em-right { grid-column:1 / -1; display:grid !important; grid-template-columns:1fr 1fr; gap:var(--ui-s3); } .em-do { margin-top:0; } }
+body.nrw .em-wrap { grid-template-columns:1fr; }
+body.nrw .em-right { grid-template-columns:1fr; }
+body.nrw .emblem { padding:.8rem; }
+body.nrw .em-sw { grid-template-columns:repeat(9, 1fr); }
+body.nrw .em-cv { max-height:none; }

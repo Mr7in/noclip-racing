@@ -65,6 +65,11 @@ export const account = {
 	async patrolTasks( x, z, d ) { if ( ! session ) return []; try { return ( await call( `patrol/tasks?x=${Math.round( x )}&z=${Math.round( z )}${d ? '&d=' + encodeURIComponent( d ) : ''}`, { auth: true } ) ).tasks || []; } catch { return []; } },
 	async patrolCheck( id, ok ) { return call( 'patrol/check', { method: 'POST', auth: true, body: { id, ok } } ); },
 
+	// player emblems (src/emblem.js, src/avatar.js): several players' at once ( names -> { name: code } ), and this player's own
+	async emblems( names ) { const j = await call( 'emblems?u=' + names.map( encodeURIComponent ).join( ',' ) ); return ( j && j.emblems ) || {}; },
+	async emblemGet() { if ( ! session ) return null; try { return ( await call( 'emblem', { auth: true } ) ).code || ''; } catch { return null; } },
+	async emblemSet( code ) { if ( ! session ) return false; try { await call( 'emblem', { method: 'POST', auth: true, body: { code } } ); return true; } catch { return false; } },
+
 	async me() {
 
 		if ( ! session ) return null;

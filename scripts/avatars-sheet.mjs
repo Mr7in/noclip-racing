@@ -1,5 +1,5 @@
 // A contact sheet of avatars for looking them over: node scripts/avatars-sheet.mjs [count] [first] > sheet.svg
-// (rsvg-convert sheet.svg -o sheet.png). The parts live in src/avatar.js.
+// (rsvg-convert sheet.svg -o sheet.png). Avatars are emblems now: these are the default ones (src/emblem.js defaultEmblem).
 import { avatarSVG } from '../src/avatar.js';
 
 const n = + process.argv[ 2 ] || 60, first = + process.argv[ 3 ] || 0, cols = 10, s = 96, gap = 8;

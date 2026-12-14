@@ -14,7 +14,9 @@ import './menu.css';
 import './ui.css';
 import './ui-v2.css';
 import { initHub } from './hub.js';
-import { avatarSVG, avatarOf } from './avatar.js';
+import { avatarSVG, avatarOf, initEmblems, ownEmblem, ownCode, setOwnEmblem } from './avatar.js';
+import { decode as decodeEmblem, layerSVG } from './emblem.js';
+import { initEmblemEditor } from './emblem-editor.js';
 import { toLest } from './lest.js';
 import { Roads } from './roads.js';
 import { Facades } from './facades.js';
@@ -80,6 +82,8 @@ const store = {
 	get( k, d ) { try { const v = localStorage.getItem( 'tsoit2.' + k ); return v === null ? d : JSON.parse( v ); } catch { return d; } },
 	set( k, v ) { try { localStorage.setItem( 'tsoit2.' + k, JSON.stringify( v ) ); } catch { /* private mode */ } },
 };
+// player emblems (src/emblem.js, src/avatar.js): this device's own, other players' from the server
+initEmblems( { store, fetch: names => account.emblems( names ), who: () => account.user } );
 
 // ---------- places ----------
 const PLACES = [
@@ -536,6 +540,7 @@ function makeCar( id ) {
 	if ( car ) { scene.remove( car.root, car.shadow ); car.dispose(); }
 	car = buildCar( id, S.colors[ id ] || 0 );
 	car.id = id; car.real = hasCarModel( id );
+	car.setEmblem( ownEmblem() );
 	setEnv( car, envTex, 0.9 );
 	car.setRim( RIMS[ S.rims[ id ] || 0 ] );
 	scene.add( car.root, car.shadow );
@@ -619,6 +624,7 @@ function buildShow( id ) {
 
 	const c = buildCar( id, S.colors[ id ] || 0 );
 	c.id = id; c.real = true;
+	c.setEmblem( ownEmblem() );
 	setEnv( c, studioEnv, 0.55 );
 	c.root.position.y = 0.56;
 	c.setRim( RIMS[ S.rims[ id ] || 0 ] );
@@ -1477,9 +1483,9 @@ $( 'pbtn' ).onclick = () => { setPaused( ! paused ); $( 'pbtn' ).blur(); }; // t
 
 // ---------- main menu: the car parked in the city. Drive, Races, Leaderboards, Garage, Settings ----------
 let menuView = 'home', menuAng = 0.6, stTab = 'drive';
-const VIEWS = [ 'home', 'modes', 'garage', 'career', 'boards', 'settings' ];
+const VIEWS = [ 'home', 'modes', 'garage', 'career', 'boards', 'settings', 'emblem' ];
 const SECTIONS = [ 'home', 'modes', 'garage', 'career', 'boards' ]; // LB / RB and Q / E walk these; settings is the gear
-const SCREEN = { home: 'home', modes: 'v-modes', boards: 'v-boards', garage: 'v-garage', career: 'v-career', settings: 'v-settings' };
+const SCREEN = { home: 'home', modes: 'v-modes', boards: 'v-boards', garage: 'v-garage', career: 'v-career', settings: 'v-settings', emblem: 'v-emblem' };
 const setStTab = initTabs( $( 'st-tabs' ), { drive: $( 'st-drive' ), sound: $( 'st-sound' ), gfx: $( 'st-gfx' ), acct: $( 'st-acct' ), ctrl: $( 'st-ctrl' ) }, id => { stTab = id; document.body.classList.toggle( 'st-drive', id === 'drive' ); document.body.classList.toggle( 'st-ctrl', id === 'ctrl' ); } );
 setStTab( 'drive' );
 // Back (B, ESC, the arrow) returns to the screen a tile, a card or the player chip brought you from (viewStack);
@@ -1503,6 +1509,7 @@ function showView( v, o = {} ) {
 	if ( v === 'boards' ) buildBoards();
 	if ( v === 'home' && hub ) hub.home();
 	if ( v === 'career' && hub ) hub.career();
+	if ( v === 'emblem' ) emblemEd.open();
 	if ( v !== 'garage' ) garageFromDrive = false;
 	if ( v === 'garage' ) { showIdle = 99; sortGarage(); refreshUI(); warmGarage(); }
 	if ( v === 'settings' ) { setStTab( o.tab || stTab ); placeWidgets(); } // the rev counter is on screen here as a preview
@@ -2251,6 +2258,49 @@ function prefsChanged() {
 	prefsT = setTimeout( () => account.putPrefs( prefsNow() ), 1500 );
 
 }
+// ---------- player emblems (src/emblem.js, src/emblem-editor.js; Karjäär > the avatar) ----------
+// the account keeps the emblem: at sign-in the server's wins, and one made as a guest goes up when the account has none
+async function emblemSync() {
+
+	if ( ! account.user ) return;
+	const code = await account.emblemGet();
+	if ( code === null ) return;
+	if ( code ) { const L = decodeEmblem( code ); if ( L ) { setOwnEmblem( L ); emblemOnCars(); } }
+	else if ( ownCode() ) account.emblemSet( ownCode() );
+	paintPlayer();
+
+}
+// the sticker on the player's car and on every car the garage keeps
+function emblemOnCars() {
+
+	const L = ownEmblem();
+	if ( car && car.setEmblem ) car.setEmblem( L );
+	for ( const c of showCache.values() ) if ( c.setEmblem ) c.setEmblem( L );
+
+}
+let emblemT = 0;
+const emblemEd = initEmblemEditor( {
+	root: $( 'emblem' ), t, user: () => account.user, back: () => menuBack(),
+	changed() {
+
+		emblemOnCars(); paintPlayer();
+		clearTimeout( emblemT );
+		if ( account.user ) emblemT = setTimeout( () => account.emblemSet( ownCode() ), 1200 );
+
+	},
+	// the driver's side of a car, nose to the left, with the sticker under the mirror (the real one is on the car in the garage)
+	carPreview( L ) {
+
+		const v = S.colors[ S.car ], C = carColors( S.car ), hex = typeof v === 'string' ? v : C && C.length ? '#' + new THREE.Color( C[ ( v || 0 ) % C.length ] ).getHexString() : '#9aa4ad';
+		const st = L.map( l => layerSVG( l ) ).join( '' );
+		return `<svg viewBox="0 0 320 120" aria-hidden="true"><path d="M302 88 L296 66 Q270 60 240 54 Q214 30 176 24 Q128 18 98 30 L58 50 Q24 54 16 66 L14 88 Z" fill="${hex}" stroke="#0b0e15" stroke-width="2"/>`
+			+ `<path d="M106 34 Q130 25 170 28 L174 52 L92 52 Z M182 29 Q208 34 228 54 L186 54 Z" fill="#1a2430"/>`
+			+ `<circle cx="70" cy="90" r="20" fill="#0c0d0f"/><circle cx="70" cy="90" r="9" fill="#8a919c"/><circle cx="250" cy="90" r="20" fill="#0c0d0f"/><circle cx="250" cy="90" r="9" fill="#8a919c"/>`
+			+ `<path d="M98 50 l-10 -6 l-6 8 z" fill="#1a1c22"/><svg x="96" y="54" width="22" height="22" viewBox="0 0 256 256">${st}</svg></svg>`;
+
+	},
+} );
+
 async function prefsSync() {
 
 	if ( ! account.user ) return;
@@ -2303,6 +2353,7 @@ async function syncRecords() {
 	await resetReady;
 
 	prefsSync();
+	emblemSync();
 
 	const d = game.data;
 	if ( ! account.user || ! d ) return;
@@ -4866,7 +4917,7 @@ setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( !
 const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.stunt = stuntpark;
-hub = initHub( { $, game, xp, account, store, badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
+hub = initHub( { $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
 	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car,
 	setupLine: () => [ 'height', 'susp', 'exhaust' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' · ' ),
 	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
