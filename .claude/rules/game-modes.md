@@ -7,6 +7,8 @@ paths:
   - "src/driftscore.js"
   - "src/driftzones-data.json"
   - "src/xp.js"
+  - "src/boonus.js"
+  - "scripts/boonus/**"
   - "src/map.js"
   - "scripts/drift/**"
   - "scripts/courier/**"
@@ -166,3 +168,25 @@ paths:
   again with the ghost stored on the device. POST /api/ghost is a no-op left for old pages. Times already on the boards stay.
 - GET /api/ghost?track=[&u=name|&rival=1] and GET /api/ghosts?track= (names). A local test of the worker: node:sqlite as D1
   (session `tokens.hash` = sha256 hex of the token) and a Map as R2.
+
+## Boonusklass: clean driving in every mode (14 Dec 2026)
+- Martin: a score for how cleanly the player drives, named after the insurance bonus-malus class (M3 .. B0 start .. B10), each class
+  with a monthly premium (95 .. 40 .. 7 EUR) so it reads to young players too. Titles: B10 "Eeskujulik juht", M3 "Kaskofirma
+  õudusunenägu". Scope doc: claude/boonusklass-skoop.md. Speeding never costs (speed cameras give XP).
+- src/boonus.js `Boonus`: +0.5 per 100 m on a carriageway on the right side over 20 km/h, x the clean streak multiplier (1 / 1.5 at
+  2 km / 2 at 5 km / 3 at 10 km); a hit costs base x (dv / 10)^1.5 within 0.3..3 (dv = vehicle.impact x 15; bases by `hitKind`:
+  building 40, rail 5, post / shelter / bench 15, tree / parked car / roof 25); the wrong side and lawn / raised pavement drain per
+  metre after 1 s. Class = points per km over the last 50 km (B0 until 5 km). Any incident ends the streak, also in neutral areas
+  (drift sessions, gymkhana, ski jump, Harku: main.js `bkNeutral`), where no points move. In circuits and sprints the lane side is
+  not tested. Clean km are worth 1.5 x XP (`xp.mult`). Store key `bk`.
+- Lane test: roads.js `laneAt( x, z, y, hx, hz )` on the chunk's car way pieces (right-hand traffic, two-way ways 6 m and wider,
+  0.8 m past the centre is wrong; one-way: against the piece). OSM oneway=-1 is not in the chunks: such ways would read backwards.
+  Checked on the real map: `python3 scripts/boonus/lane-check.py "x,z" ...` (dev server on 5173); Kesklinn, Kristiine, Lasnamäe
+  52/53 two-way and 45/45 one-way pieces right.
+- Nothing stays on screen while driving (Martin: "B7 · 13 €/kuus · 4,2 km" was too confusing): a hit shows in the XP feed in red
+  (`xpPenalty`, "−16 POST"), a class change in the centre with the premium change. The card is on the career page (hub.js `bk-card`):
+  class, title, "Kindlustuse kuumakse: 13 €", streaks, this week's km.
+- Boards (worker SCORE_BOARDS, kept out of the overall standings): `bk.w.<yyyyww>` the week's class (needs 25 km in the week),
+  `bk.seeria` longest streak in km, `bk.d.<district index>` cleanest driver per district (5 km there). Week and district boards
+  hold the latest value, not the best (`SET_BOARD`, `setScore`: one row per player). Value (rate + 50) x 10. Sent every 3 min.
+- Not done: the courier's care bonus from a clean streak, the premium change on the results screen.

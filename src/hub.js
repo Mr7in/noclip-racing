@@ -9,6 +9,7 @@ import { XP, xpFor, levelOf, levelFrac, titleOf, TITLES, MAX_LEVEL } from './xp.
 import { UNLOCKS, XP_UNLOCKS, needFor, POLT_CARS } from './badges.js';
 import { avatarSVG, avatarOf } from './avatar.js';
 import { poltLogo } from './courier.js';
+import { CLASSES, PREMIUM, titleOfClass } from './boonus.js';
 
 const el = ( tag, cls, text ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( text !== undefined && text !== null ) e.textContent = text; return e; };
 const num = n => Math.round( n ).toLocaleString( 'et-EE' );
@@ -246,6 +247,28 @@ export function initHub( c ) {
 			pillar( 'courier', 'Polt', R.length ? `${rate.toFixed( 1 ).replace( '.', ',' )} ★ · ${cour.n || 0}` : `${cour.n || 0}`, rate / 5, () => c.showView( 'boards' ) );
 			pil.append( ptop, grid );
 			box.append( pil );
+			// Boonusklass (src/boonus.js): the class, its title, the monthly insurance premium in plain words, the clean streak.
+			// Only here and in the leaderboards: nothing stays on screen while driving (Martin, 14 Dec 2026)
+			const B = c.boonus && c.boonus();
+			if ( B ) {
+
+				const kmF = m => ( m / 1000 ).toFixed( 1 ).replace( '.', ',' ) + ' km';
+				const bk = el( 'div', 'ui-tile cr-box bk-card' ), top = el( 'div', 'top' ), ttl = titleOfClass( B.cls );
+				top.append( el( 'span', 'ui-label', t( 'Boonusklass' ) ), el( 'small', '', t( 'Puhas sõit õigel pool teed tõstab klassi, kokkupõrked ja vastassuund langetavad' ) ) );
+				const head = el( 'div', 'bk-head' );
+				head.append( el( 'b', 'bk-cls', CLASSES[ B.cls ] ), el( 'span', 'bk-ttl', ttl ? t( ttl ) : '' ) );
+				const stats = el( 'div', 'bk-stats' ), cell = ( k, v ) => { const d = el( 'div' ); d.append( el( 'span', 'ui-label', k ), el( 'b', '', v ) ); stats.append( d ); };
+				cell( t( 'Kindlustuse kuumakse' ), PREMIUM[ B.cls ] + ' €' );
+				cell( t( 'Puhas seeria' ), kmF( B.streak ) );
+				cell( t( 'Pikim seeria' ), kmF( B.best ) );
+				cell( t( 'Sel nädalal' ), kmF( B.wk.m ) );
+				const left = 5 - B.km();
+				bk.append( top, head, stats );
+				if ( left > 0 ) bk.append( el( 'small', 'cr-sub', t( 'Klass selgub pärast 5 km sõitu' ) + ` · ${t( 'veel' )} ${left.toFixed( 1 ).replace( '.', ',' )} km` ) );
+				bk.onclick = () => c.showView && c.showView( 'boards' );
+				box.append( bk );
+
+			}
 			// Polt, the courier firm (career.js poltInfo): the courier's level, rating, pay and the day's challenge, in the firm's own look
 			if ( cr && cr.poltInfo ) {
 

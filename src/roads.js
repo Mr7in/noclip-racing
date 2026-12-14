@@ -3232,6 +3232,50 @@ export class Roads {
 
 	}
 
+	// Boonusklass (src/boonus.js): is the car on a carriageway, and on its right side? (hx, hz) is the car's heading.
+	// The nearest car way piece of the chunk (kind 1..3, no tram) whose half width reaches the car and whose height is within
+	// 3 m (a bridge over a street is a different road). Two-way ways of 6 m or more: right-hand traffic, so going along the
+	// piece the car must be right of its centre line (left normal is ( dz, -dx )); wrong once 0.8 m over it. One-way ways:
+	// wrong when driving against the piece (OSM oneway=-1 ways are not marked in the chunks; they are rare in Tallinn).
+	// Returns { on, wrong, off } or null when no chunk is there.
+	laneAt( x, z, y, hx, hz ) {
+
+		const man = this.world.manifest;
+		if ( ! man ) return null;
+		const cx = Math.floor( ( x + ORIGIN_E - man.gridE ) / 250 ), cy = Math.floor( ( - z + ORIGIN_N - man.gridN ) / 250 );
+		const c = this.chunks.get( cx + '_' + cy );
+		if ( ! c || ! c.data ) return null;
+		const s = this.surface( x, z ), up = this.raised( x, z );
+		let best = null, bd = 1e9;
+		for ( const w of c.data.w || [] ) {
+
+			if ( w[ 0 ] > 3 || w[ 10 ] ) continue;
+			const f = w[ 7 ], ys = w[ 9 ], hw = w[ 1 ] / 2 + 0.3;
+			for ( let k = 0; k + 3 < f.length; k += 2 ) {
+
+				const ax = f[ k ], az = f[ k + 1 ], dx = f[ k + 2 ] - ax, dz = f[ k + 3 ] - az, l2 = dx * dx + dz * dz;
+				if ( l2 < 1e-4 ) continue;
+				const t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) );
+				const px = ax + dx * t, pz = az + dz * t, d = Math.hypot( x - px, z - pz );
+				if ( d > hw || d >= bd ) continue;
+				if ( ys && ys.length > ( k >> 1 ) + 1 && y !== undefined ) { const yy = ys[ k >> 1 ] + ( ys[ ( k >> 1 ) + 1 ] - ys[ k >> 1 ] ) * t; if ( Math.abs( y - yy ) > 3 ) continue; }
+				const l = Math.sqrt( l2 );
+				bd = d; best = { w, ux: dx / l, uz: dz / l, o: ( ( x - ax ) * dz - ( z - az ) * dx ) / l };
+
+			}
+
+		}
+
+		const off = s === 0 || up; // lawn or a raised pavement / island
+		if ( ! best ) return { on: false, wrong: false, off };
+		const along = hx * best.ux + hz * best.uz, oneway = best.w[ 3 ], width = best.w[ 1 ], lanes = best.w[ 2 ];
+		let wrong = false;
+		if ( oneway ) wrong = along < - 0.5;
+		else if ( width >= 6 && lanes !== 1 && Math.abs( along ) > 0.5 ) wrong = along * best.o > 0.8;
+		return { on: ! off && s % 7 !== 0, wrong: wrong && ! off, off };
+
+	}
+
 	// a raised pavement or traffic island under (x, z)
 	raised( x, z ) {
 
