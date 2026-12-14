@@ -1214,6 +1214,16 @@ function moveDir( dx, dy ) {
 	if ( ! cur || ! cur.classList.contains( 'focus' ) ) return moveFocus( 0 );
 	// the garage: up from the car grid goes straight to the drive button (Martin, 9 Dec 2026: changing car must be quick)
 	if ( dy < 0 && cur.dataset.car && menuView === 'garage' && isShown( $( 'g-go' ) ) ) return focusOn( $( 'g-go' ) );
+	// the pause menu's button list wraps round: up from the top goes to the bottom, down from the bottom to the top (Martin, 14 Dec 2026)
+	const acts = dy && cur.closest( '#p-main .acts' );
+	if ( acts ) {
+
+		const list = [ ...acts.querySelectorAll( '.nav' ) ].filter( isShown ), i = list.indexOf( cur );
+		if ( dy < 0 && i === 0 ) return focusOn( list[ list.length - 1 ] );
+		if ( dy > 0 && i === list.length - 1 ) return focusOn( list[ 0 ] );
+
+	}
+
 	const a = cur.getBoundingClientRect();
 	let best = null, bc = Infinity;
 	for ( const el of items ) {
