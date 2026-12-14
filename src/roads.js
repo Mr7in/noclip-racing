@@ -542,6 +542,15 @@ const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * ( 3 - 2 * t );
 // points or more (the whole map has this one case). The ramp is narrowed to 10 m (lanes kept) and moved off the low street so
 // its near edge keeps 1.2 m from that street's edge, easing in over 20 m from an end that meets another piece (the deck); its
 // retaining walls move with it to its new edges.
+// a way with a point within 50 m of a port's flat quays (the flat zone of harbour.json)
+function nearFlat( W, f ) {
+
+	for ( let k = 0; k < f.length; k += 2 ) for ( const r of [ 0, 25, 50 ] ) for ( let a = 0; a < ( r ? 8 : 1 ); a ++ )
+		if ( W.harbourFlat( f[ k ] + r * Math.cos( a * Math.PI / 4 ), f[ k + 1 ] + r * Math.sin( a * Math.PI / 4 ) ) ) return true;
+	return false;
+
+}
+
 function rampOffGround( d ) {
 
 	const W = d.w, NEW = 10;
@@ -1055,6 +1064,17 @@ export class Roads {
 					let n = 0;
 					for ( let k = 0; k < f.length; k += 2 ) if ( this.world.harbourFlat( f[ k ], f[ k + 1 ] ) ) n ++;
 					if ( n * 2 >= f.length / 2 ) p[ 9 ] = 0;
+					// nor do streets in a port whose map heights lie well under the ground: the D-terminal yard's queue lanes kept
+					// 0.0..0.5 m from the map while the yard is at 1.8..2.0 m (lidar, terrain), a 1.7 m pit with a step at the flat
+					// zone's edge (mark mxm0xrcf). By the quays no ground street runs in a cutting, so they lie on the ground (only
+					// within 50 m of the flat zone: Linnahall's paths keep the map's heights)
+					else if ( Array.isArray( p[ 9 ] ) && this.world.harbourWater( f[ 0 ], f[ 1 ] ) !== null && nearFlat( this.world, f ) ) {
+
+						let low = 0;
+						for ( let k = 0; k < f.length; k += 2 ) if ( p[ 9 ][ k / 2 ] < this.world.smoothAt( f[ k ], f[ k + 1 ] ) - 0.6 ) low ++;
+						if ( low * 2 >= f.length / 2 ) p[ 9 ] = 0;
+
+					}
 
 				}
 
@@ -1073,6 +1093,20 @@ export class Roads {
 			// on a port's flat quays the streets lie on the quay (FLAT_WAYS, the flat zone above), so do their junction discs and caps:
 			// they kept the lidar's heights of the dropped D-terminal ramp and hung 1 to 2 m over the yard as black slabs (mark mxna4str)
 			if ( d ) { for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0; k < d[ K ].length; k += 5 ) if ( this.world.harbourFlat( d[ K ][ k ], d[ K ][ k + 1 ] ) ) d[ K ][ k + 3 ] = this.world.height( d[ K ][ k ], d[ K ][ k + 1 ] ); if ( d.jp ) for ( const h of d.jp ) if ( this.world.harbourFlat( h[ 1 ], h[ 2 ] ) ) h[ 0 ] = this.world.height( h[ 1 ], h[ 2 ] ); }
+			// and those of the streets laid on the ground beside the quays (above, mark mxm0xrcf): a disc sunk under the ground goes onto it
+			if ( d ) {
+
+				const W = this.world, sunk = ( x, z, y ) => W.harbourWater( x, z ) !== null && y < W.smoothAt( x, z ) - 0.6 && nearFlat( W, [ x, z ] );
+				for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0; k < d[ K ].length; k += 5 ) if ( sunk( d[ K ][ k ], d[ K ][ k + 1 ], d[ K ][ k + 3 ] ) ) d[ K ][ k + 3 ] = W.smoothAt( d[ K ][ k ], d[ K ][ k + 1 ] );
+				if ( d.jp ) for ( const h of d.jp ) if ( sunk( h[ 1 ], h[ 2 ], h[ 0 ] ) ) h[ 0 ] = W.smoothAt( h[ 1 ], h[ 2 ] );
+				// the neighbours' pieces reaching into this chunk (ghosts, 10 numbers: ax, az, ay, bx, bz, by, half width, type, ...)
+				if ( d.g ) for ( let k = 0; k < d.g.length; k += 10 ) if ( ! d.g[ k + 7 ] && ( sunk( d.g[ k ], d.g[ k + 1 ], d.g[ k + 2 ] ) || sunk( d.g[ k + 3 ], d.g[ k + 4 ], d.g[ k + 5 ] ) ) ) {
+
+					d.g[ k + 2 ] = W.smoothAt( d.g[ k ], d.g[ k + 1 ] ); d.g[ k + 5 ] = W.smoothAt( d.g[ k + 3 ], d.g[ k + 4 ] );
+
+				}
+
+			}
 			if ( d && d.jp && DROP_PIERS.length ) d.jp = d.jp.filter( h => ! ( h[ 0 ] > 5 && DROP_PIERS.some( f => f( h[ 1 ], h[ 2 ] ) ) ) );
 			if ( d && d.pr && DROP_PIERS.length ) { const q = []; for ( let k = 0; k < d.pr.length; k += 7 ) if ( ! DROP_PIERS.some( f => f( d.pr[ k ], d.pr[ k + 1 ] ) ) ) for ( let e = 0; e < 7; e ++ ) q.push( d.pr[ k + e ] ); d.pr = q; }
 			if ( d && d.d && DROP_DECKS.length ) d.d = d.d.filter( p => ! DROP_DECKS.some( f => f( p[ 4 ] ) ) ); // decks built by hand elsewhere (Admirali sild)

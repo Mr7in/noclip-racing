@@ -67,3 +67,12 @@ paths:
   (a black disc over the yard): roads.js `DROP_PIERS` tests ( x, z ) and drops pier rows there and junction discs / caps / hulls
   higher than 5 m; silja.js drops the decks along the ramp's line. Found by hiding scene groups one by one in view.py `PRE`.
 - drive-view.py takes `LAP=<json of x, z, y>` for a lap built in the game (dump it from `__game.game.data.tracks`).
+
+## Streets sunk beside the flat quays (Kaardipatrull, 14 Dec 2026, night)
+- Mark mxm0xrcf (D-terminal yard, 1689,-691): the queue lanes just south of the flat zone (ways 16494..16500, 18583,
+  37507..37609) kept map heights of 0.0..0.5 m while the yard is 1.8..2.0 m (1 m lidar and the terrain agree): a 1.7 m pit with
+  a 2 m step at the flat zone's edge. roads.js: in a harbour zone and within 50 m of the flat zone (`nearFlat`; Linnahall's paths
+  keep theirs), a ground way whose heights lie 0.6 m+ under smoothAt at half its points or more lies on the ground (ys 0), and
+  junction discs, caps, hulls and the neighbours' ghost pieces (`d.g`, which seed the ground raster too) sunk that much go onto
+  the ground. Checked: ground 2 m grid over x 1600..1820, z -800..-640 (only the basin tip's water left), pictures from the mark
+  camera before / after, npm test.
