@@ -44,7 +44,7 @@ import { Tabasalu } from './tabasalu.js';
 import { Lauluvaljak, clearAt as songGroundsClear, asphaltAt as songGroundsAsphalt } from './lauluvaljak.js';
 import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn } from './vabaduse.js';
 import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
-import { StuntPark, clearAt as stuntClear } from './stuntpark.js';
+import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
@@ -1735,12 +1735,12 @@ $( 'in-go' ).onclick = () => { const o = intro; if ( ! o ) return; document.body
 	c.addEventListener( 'wheel', e => { e.preventDefault(); const r = c.getBoundingClientRect(); introMap.zoomAt( e.deltaY > 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top ); }, { passive: false } );
 
 }
-const STUNT_TEXT = '13 hüpet: kikkerid 1,2 kuni 8 m, megahüpe ja hüpe üle maja\nIgal hüppel on oma rekord: kaugus servast maandumiseni\nFreestyle: 4 minutit, punkte annavad driftid ja hüpped koos\nHüpe kasvatab kombot, drift pärast maandumist hoiab selle elus\nKukkumine kaotab kombo';
+const STUNT_TEXT = '14 hüpet: kikkerid 0,8 kuni 8 m, kolm vahehüpet, megahüpe ja hüpe üle maja\nIgal hüppel on oma rekord: kaugus servast maandumiseni\nFreestyle: 4 minutit, punkte annavad driftid ja hüpped koos\nHüpe kasvatab kombot, drift pärast maandumist hoiab selle elus\nKukkumine kaotab kombo';
 const JUMP_TEXT = {
 	kick: 'Sõida otse ja kiirusega peale\nKaugus mõõdetakse serva kollasest triibust maandumiseni\nHüpe läheb kirja, kui maandud ratastele',
 	table: 'Kikker, lame laud ja laskumine\nÕige kiirusega maandud laskumisele\nKaugus mõõdetakse serva kollasest triibust maandumiseni\nHüpe läheb kirja, kui maandud ratastele',
 	mound: 'Sõida kuhjast üles ja lenda üle serva karjääri põhjale\nKaugus mõõdetakse serva kollasest triibust maandumiseni\nHüpe läheb kirja, kui maandud ratastele',
-	gap: 'Kikker, tühimik takistusega ja maandumismägi\nLiiga aeglaselt sõidad maandumismäe nõlva sisse\nÕhus tõstab gaas nina ja pidur langetab\nHüpe läheb kirja, kui maandud ratastele',
+	gap: 'Kikker, tühimik ja pikk maandumismägi\nLiiga aeglaselt sõidad maandumismäe nõlva sisse\nÕhus tõstab gaas nina ja pidur langetab\nHüpe läheb kirja, kui maandud ratastele',
 };
 function evCatalog() {
 
@@ -1796,7 +1796,7 @@ function evCatalog() {
 		row( t( 'Hüppe rekordid' ), f( B.dist, 1, 'm' ), `${t( 'õhus' )} ${f( B.air, 2, 's' )} · ${t( 'kõrgus' )} ${f( B.h, 1, 'm' )}`, () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Hüppe rekordid' ), text: t( 'Hüpped on sõites alati sees\nKolm rekordit: pikkus, aeg õhus ja kõrgus\nHüpe läheb kirja, kui maandud ratastele\nOtsi künkaid, kaldteid ja parkimismaju' ),
 			stats: [ [ f( B.dist, 1, 'm' ), t( 'pikkus' ) ], [ f( B.air, 2, 's' ), t( 'õhus' ) ], [ f( B.h, 1, 'm' ), t( 'kõrgus' ) ] ], marks: [ mk( vehicle.pos.x, vehicle.pos.z, '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); } } ) );
 		const ru = airport.runUp(), rp = airport.rd;
-		row( t( 'Lennujaama hüppemägi' ), f( B.dist, 1, 'm' ), t( 'Hoovõtt mööda lennurada, hüppemägi raja idaotsas' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Lennujaama hüppemägi' ), text: t( 'Suur hüppemägi lennuraja idaotsas\nÜle kilomeetri hoovõttu: täisgaas ja hoia auto sirge\nKollased jooned näitavad kaugust iga 25 m tagant\nHüpe läheb kirja, kui maandud ratastele' ),
+		row( t( 'Lennujaama hüppemägi' ), f( B.dist, 1, 'm' ), t( 'Neli hüppemäge mööda lennurada, suurim idaotsas' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Lennujaama hüppemägi' ), text: t( 'Neli hüppemäge mööda lennurada, iga 800 m tagant, suurim idaotsas\nTäisgaas ja hoia auto sirge, pärast maandumist tuleb järgmine\nKollased jooned näitavad kaugust iga 25 m tagant\nHüpe läheb kirja, kui maandud ratastele' ),
 			stats: [ [ f( B.dist, 1, 'm' ), t( 'pikkus' ) ], [ f( B.air, 2, 's' ), t( 'õhus' ) ], [ '3,2 m', t( 'mäe kõrgus' ) ] ], marks: [ mk( ru.x, ru.z, '#3ecf6a', t( 'START' ), 9, true ), mk( rp.lx, rp.lz, '#ffb400', t( 'Hüppemägi' ), 9, true ) ], focus: [ ( ru.x + rp.lx ) / 2, ( ru.z + rp.lz ) / 2, 1900 ], go: () => { game.stop(); startGame(); game.goTo( ru.x, ru.z, ru.yaw ); } } ) );
 		// the Nõmme ski jump (src/skijump.js): its board is jump.nomme (evItems)
 		const SB = game.sjBest, sp = skijump.start(), pl = skijump.pillar;
@@ -1806,7 +1806,7 @@ function evCatalog() {
 		{
 
 			const en = stuntpark.entrance, zi = d.zones.findIndex( z => z.stunt ), Z = d.zones[ zi ];
-			row( t( 'Harku stuntpark' ), Z ? fmtP( game.dzBest[ Z.id ] ) : '-', t( 'Karjäär Harku tee ääres: 13 hüpet, kaldkurvid, freestyle' ), () => openIntro( { kind: t( 'Stuntpark' ), title: t( 'Harku stuntpark' ), board: Z ? 'zone.dz.' + Z.id : undefined, text: t( STUNT_TEXT ),
+			row( t( 'Harku stuntpark' ), Z ? fmtP( game.dzBest[ Z.id ] ) : '-', t( 'Karjäär Harku tee ääres: 14 hüpet, vigursõit, freestyle' ), () => openIntro( { kind: t( 'Stuntpark' ), title: t( 'Harku stuntpark' ), board: Z ? 'zone.dz.' + Z.id : undefined, text: t( STUNT_TEXT ),
 				stats: [ [ String( stuntpark.jumps.length ), t( 'hüpet' ) ], [ Z ? fmtP( game.dzBest[ Z.id ] ) : '-', t( 'freestyle rekord' ) ], [ Object.keys( game.hpBest ).length + '/' + stuntpark.jumps.length, t( 'hüppel tulemus' ) ] ],
 				marks: [ mk( en.x, en.z, '#3ecf6a', t( 'VÄRAV' ), 9, true ), ...stuntpark.jumps.map( f => { const [ x, z ] = f.at( f.L, 0 ); return mk( x, z, '#f4f7fb', t( f.name ), 6 ); } ) ], focus: [ stuntpark.cx, stuntpark.cz, 1100 ], go: () => { game.stop(); startGame(); game.goTo( en.x, en.z, en.yaw ); } } ) );
 			for ( const f of stuntpark.jumps ) {
@@ -5910,7 +5910,7 @@ async function boot() {
 		// Tabasalu karting circuit: the circuit joins the list (with the other circuits, ahead of the gymkhana courses), the kerbs, cones and the paddock are built when you get near
 		// (Lauluväljaku ring was taken out of the game on 11 Dec 2026: the grounds stay, the circuit and its gantry, tyres and flags are gone)
 		game.data.tracks.push( tabasalu.track() );
-		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ) );
+		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ), ...stuntTracks( ( x, z ) => world.height( x, z ) ) );
 		// the hand-set points of interest: viewpoints, sprints, TLN tokens and the drift areas (src/poi.js; the map's round
 		// drift zones, the airport's and the car meet's are gone since 6 Dec 2026)
 		applyPoi( game.data );

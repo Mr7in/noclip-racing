@@ -98,6 +98,7 @@ export class Raceway {
 		}
 
 		for ( const v of R.chev || [] ) put( 'chev', v[ 0 ], v[ 1 ], v );
+		for ( const v of R.marks || [] ) put( 'marks', v[ 0 ], v[ 1 ], v ); // single tyre stacks marking things: [ x, z, colour 0..3 ]
 		for ( const key of [ 'tsign', 'bol', 'lgate', 'isl', 'lflag' ] ) for ( const v of R[ key ] || [] ) put( key, v[ 0 ], v[ 1 ], v );
 		for ( const key of [ 'boards', 'brake', 'posts', 'flags', 'grid', 'tents', 'cars', 'lorries', 'stands' ] ) for ( const v of R[ key ] || [] ) put( key, v[ 0 ], v[ 1 ], v );
 		for ( const p of R.pads || [] ) put( 'pads', p[ 0 ][ 0 ], p[ 0 ][ 1 ], p );
@@ -334,6 +335,8 @@ export class Raceway {
 
 		// ---- tyre walls: three tyres high, black with white and red runs ----
 		const spots = [];
+		const TC = [ 0x1b1b1c, 0xe9e9e4, 0x1b1b1c, 0xc3231c ];
+		for ( const [ x, z, k ] of I.marks || [] ) spots.push( [ x, z, TC[ k & 3 ] ] );
 		for ( const l of I.tyres || [] ) { let n = 0; for ( let i = 0; i + 3 < l.length; i += 2 ) { const ax = l[ i ], az = l[ i + 1 ], bx = l[ i + 2 ], bz = l[ i + 3 ], d = Math.hypot( bx - ax, bz - az ), m = Math.max( 1, Math.round( d / 0.68 ) ); for ( let q = 0; q < m; q ++, n ++ ) spots.push( [ ax + ( bx - ax ) * q / m, az + ( bz - az ) * q / m, [ 0x1b1b1c, 0xe9e9e4, 0x1b1b1c, 0xc3231c ][ Math.floor( n / 4 ) % 4 ] ] ); } }
 		if ( spots.length ) {
 

@@ -75,7 +75,7 @@ NOCLASS.needsUpdate = true;
 // of a lawn or a yard are not rows of square metres.
 // Grip of each class (codes of vehicle.js GRIP): 0 grass, 1 asphalt, 2 paving, 3 gravel, 4 setts, 5 sand / earth, 7 hard ground
 const HARBOUR_ASPHALT = [ 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1 ]; // lawn, meadow, sand, gravel, paving, setts, earth, concrete
-export const CLASS_GRIP = Uint8Array.from( [ 0, 0, 0, 5, 5, 3, 1, 2, 4, 0, 5, 0, 7 ] );
+export const CLASS_GRIP = Uint8Array.from( [ 0, 0, 0, 5, 5, 3, 1, 2, 4, 0, 5, 0, 7, 3, 3 ] ); // (13 packed dark gravel, 14 limestone dust: driven as gravel)
 const GROUND_GLSL = `
 	vec3 groundColour( float cl, vec2 p, float dn, float big ) {
 
@@ -95,7 +95,7 @@ const GROUND_GLSL = `
 		if ( cl < 2.5 ) return mix( vec3( 0.06, 0.08, 0.03 ), vec3( 0.11, 0.1, 0.045 ), big ) * ( 0.75 + dn * 0.5 ); // forest floor
 		if ( cl < 3.5 ) { float row = 0.85 + 0.15 * sin( p.x * 2.1 + p.y * 0.4 ); return vec3( 0.2, 0.15, 0.085 ) * row * ( 0.85 + dn * 0.3 ); } // field
 		if ( cl < 4.5 ) return vec3( 0.42, 0.36, 0.24 ) * ( 0.9 + dn * 0.2 ); // sand
-		if ( cl < 5.5 ) return vec3( 0.26, 0.245, 0.215 ) * ( 0.7 + dn * 0.6 ); // gravel
+		if ( cl < 5.5 ) return mix( vec3( 0.245, 0.232, 0.203 ), vec3( 0.285, 0.27, 0.235 ), big ) * ( 0.7 + dn * 0.6 ); // gravel (slow tone shifts: 14 Dec 2026, a big gravel floor read as one flat grey)
 		if ( cl < 6.5 ) return vec3( 0.1155, 0.1145, 0.104 ) * ( 0.93 + dn * 0.14 ) * ( 0.96 + big * 0.08 ); // asphalt: even, with slow tone shifts (no blotches); measured against the streets' asphalt (roads.js), so a yard drawn here does not show as a patch beside one drawn there
 		if ( cl < 7.5 ) { // pavement slabs, 0.5 m
 			vec2 f = abs( fract( p * 2.0 ) - 0.5 ); float j = smoothstep( 0.47, 0.5, max( f.x, f.y ) );
@@ -107,6 +107,8 @@ const GROUND_GLSL = `
 		if ( cl < 9.5 ) return mix( vec3( 0.06, 0.1, 0.04 ), vec3( 0.12, 0.14, 0.06 ), big ) * ( 0.8 + dn * 0.4 ); // marsh
 		if ( cl < 10.5 ) return vec3( 0.19, 0.155, 0.1 ) * ( 0.8 + dn * 0.4 ); // bare earth
 		if ( cl < 11.5 ) return mix( vec3( 0.05, 0.11, 0.03 ), vec3( 0.09, 0.15, 0.04 ), big ) * ( 0.75 + dn * 0.5 ); // scrub
+		if ( cl > 13.5 ) return mix( vec3( 0.315, 0.302, 0.272 ), vec3( 0.34, 0.326, 0.292 ), big ) * ( 0.78 + dn * 0.44 ); // limestone dust, lighter (the Harku quarry floor)
+		if ( cl > 12.5 ) return mix( vec3( 0.198, 0.19, 0.17 ), vec3( 0.222, 0.212, 0.19 ), big ) * ( 0.76 + dn * 0.48 ); // packed dark gravel (the Harku quarry floor, src/stuntpark.js)
 		vec2 f = abs( fract( p / 3.0 ) - 0.5 ); // concrete yard, 3 m slabs
 		return vec3( 0.2, 0.198, 0.19 ) * ( 0.88 + dn * 0.24 ) * ( 1.0 - smoothstep( 0.493, 0.5, max( f.x, f.y ) ) * 0.3 );
 
@@ -160,7 +162,7 @@ function groundMaterial( offset, ox = 0, oz = 0, mask = null, cls = null ) {
 				if ( c2 != cl ) gcol = mix( groundColour( c2, vGW.xz, dn, big ), gcol, smoothstep( 0.0, 0.12, best - sec ) * 0.5 + 0.5 );
 				diffuseColor.rgb = diffuse * gcol;
 				// the asphalt's sheen on the drawn ground as on the streets (streetfx.js): asphalt in full, slabs and concrete less
-				float fxGK = cl > 5.5 && cl < 6.5 ? 1.0 : ( ( cl > 6.5 && cl < 7.5 ) || cl > 11.5 ? 0.45 : 0.0 );` );
+				float fxGK = cl > 5.5 && cl < 6.5 ? 1.0 : ( ( cl > 6.5 && cl < 7.5 ) || ( cl > 11.5 && cl < 12.5 ) ? 0.45 : 0.0 );` );
 		fxPatch( s, { pos: 'vGW', k: 'fxGK' } );
 
 	};

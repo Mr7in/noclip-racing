@@ -47,6 +47,8 @@ paths:
   set and the clock runs on until the car's centre stands still (under 0.9 m/s) in the stop box (vigur.js `STOP`, `inStop`); then the
   time is saved like a lap and `onFinish( { kind: 'gym' } )` opens the results (main.js `circuitResult`, with `cones`). A cone is
   +1 s (main.js `airport.onCone`), shown big: `game.pop( '+1 s', 'pen' )`, #pop.pen in index.html. No reverse direction.
+- (14 Dec 2026) a fourth: `vigur-harku`, Karjääri vigursõit in the Harku stunt park (places/stuntpark.md); its tyre stacks are not
+  penalised like cones (they are raceway stacks and fly).
 - Three courses, new board ids because the courses and the rules changed (old boards stay in the database, unlisted): `vigur-tll`
   (airport south apron, was `kymkaana`), `vigur-terminal` (was `terminal`), `vigur-sadam` (was `sadam-laev`).
 - What a course is drawn with (src/vigur.js `buildVigur`, called from airport.js `buildCourse` and vanasadam.js `buildCourse`):
@@ -194,3 +196,12 @@ paths:
   `bk.seeria` longest streak in km, `bk.d.<district index>` cleanest driver per district (5 km there). Week and district boards
   hold the latest value, not the best (`SET_BOARD`, `setScore`: one row per player). Value (rate + 50) x 10. Sent every 3 min.
 - Not done: the courier's care bonus from a clean streak, the premium change on the results screen.
+
+## Airport runway: four kickers (14 Dec 2026)
+- Martin: the one kicker near the runway's east end was too long a drive away; about three more along the whole runway. airport.js
+  `RAMPS`: x 4330 / 5130 / 5950 (1.6 / 1.9 / 2.2 m high, 24..28 m long, lip 8..9 deg) and the old big one (`RAMP`, 6880, the plane
+  past it). `rampH` takes all of them, `buildOneRamp` builds each, yellow landing lines after each (numbers every 50 m on the small
+  ones). `runUp( dist = 380, k = 0 )` starts before the first one; `rd` is still the big one's frame (the menu marker).
+- A car meets them at 170..230 km/h. Measured headless: with a 14 deg lip at 180 km/h it flew 136 m, 11 m up, and the landing
+  bottomed the car (body contact > 6.75 m/s: impact 1, a crash), so the new lips are flat: at 183 km/h 77 m and 3.9 m up, landed;
+  at 202 km/h 110 m, landed.

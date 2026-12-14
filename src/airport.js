@@ -21,6 +21,12 @@ const BUILD_R = 2600, SHOW_R = 3600;
 
 // the kicker: on the runway centre line, lip 420 m before the end of the runway
 export const RAMP = { x: 6880, len: 33, back: 5, h: 4.8, w: 24 };
+// (14 Dec 2026, Martin: the one kicker at the far end was too long a drive away; about three more along the whole runway)
+// kickers on the runway from the west, growing; RAMP stays the last and biggest, with the airBaltic plane past it.
+// About 800 m apart: a car lands, gets going again and meets the next one.
+// A car meets them at 170..220 km/h: their lips are flat (8..9 deg) so it flies long and low (measured headless with 14 deg at
+// 180 km/h: 136 m and 11 m up, and the landing bottomed the car out: a crash).
+const RAMPS = [ { x: 4330, len: 24, back: 4, h: 1.6, w: 20, marks: 150 }, { x: 5130, len: 26, back: 4, h: 1.9, w: 22, marks: 200 }, { x: 5950, len: 28, back: 4.5, h: 2.2, w: 22, marks: 200 }, { ...RAMP, marks: 300 } ];
 const RAMP_PLANE = 45; // nose of the airBaltic plane this far past the back of the kicker
 // the three planes on the west part of apron K, noses north
 export const ZONES = [ [ 'Lennujaama plats', 6820, 2826, 250 ], [ 'Terminali plats', 3840, 2215, 230 ] ];
@@ -226,48 +232,56 @@ export class Airport {
 		// the airport's paving lies 4 cm above the ground it is built on: the map's own paved areas (roads.js, 5 to 6 cm up) cover
 		// part of the south apron and showed through the concrete in patches at the same height
 		this.hY = ( x, z ) => world.smoothAt( x, z ) + 0.04;
-		const rd = this.rampDir();
-		this.rd = rd;
+		this.ramps = RAMPS.map( R => ( { ...R, ...this.dirAt( R.x ) } ) );
+		this.rd = this.ramps[ this.ramps.length - 1 ];
 		this.hook();
 
 	}
 
-	// runway direction at the ramp and its centre
-	rampDir() {
+	// runway direction at x and its centre line there
+	dirAt( X ) {
 
 		const L = DATA.runway;
 		for ( let i = 0; i + 1 < L.length; i ++ ) {
 
 			const a = L[ i ], b = L[ i + 1 ];
-			if ( a[ 0 ] <= RAMP.x && b[ 0 ] >= RAMP.x ) {
+			if ( a[ 0 ] <= X && b[ 0 ] >= X ) {
 
-				const t = ( RAMP.x - a[ 0 ] ) / ( b[ 0 ] - a[ 0 ] ), l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] );
-				return { dx: ( b[ 0 ] - a[ 0 ] ) / l, dz: ( b[ 1 ] - a[ 1 ] ) / l, lx: RAMP.x, lz: a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t };
+				const t = ( X - a[ 0 ] ) / ( b[ 0 ] - a[ 0 ] ), l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] );
+				return { dx: ( b[ 0 ] - a[ 0 ] ) / l, dz: ( b[ 1 ] - a[ 1 ] ) / l, lx: X, lz: a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t };
 
 			}
 
 		}
 
-		return { dx: 1, dz: 0, lx: RAMP.x, lz: 2541 };
+		return { dx: 1, dz: 0, lx: X, lz: 2541 };
 
 	}
 
-	// where to start a run-up for the kicker: on the runway, facing it
-	runUp( dist = 1300 ) {
+	// the big kicker's frame (main.js reads it for the menu): direction, lip
+	rampDir() { return this.dirAt( RAMP.x ); }
 
-		const r = this.rd;
-		return { x: r.lx - r.dx * ( RAMP.len + dist ), z: r.lz - r.dz * ( RAMP.len + dist ), yaw: Math.atan2( r.dx, r.dz ) };
+	// where to start a run-up: on the runway, facing east, dist before the first kicker's toe (k picks another kicker)
+	runUp( dist = 380, k = 0 ) {
+
+		const r = this.ramps[ k ];
+		return { x: r.lx - r.dx * ( r.len + dist ), z: r.lz - r.dz * ( r.len + dist ), yaw: Math.atan2( r.dx, r.dz ) };
 
 	}
 
-	// height of the kicker above the runway at (x, z), or null off it
+	// height of a kicker above the runway at (x, z), or null off them
 	rampH( x, z ) {
 
-		const r = this.rd;
-		const u = ( x - r.lx ) * r.dx + ( z - r.lz ) * r.dz + RAMP.len, v = - ( x - r.lx ) * r.dz + ( z - r.lz ) * r.dx;
-		if ( u < 0 || u > RAMP.len + RAMP.back || Math.abs( v ) > RAMP.w / 2 ) return null;
-		if ( u <= RAMP.len ) { const s = u / RAMP.len; return RAMP.h * s * s; }
-		return RAMP.h * ( 1 - ( u - RAMP.len ) / RAMP.back );
+		for ( const r of this.ramps ) {
+
+			const u = ( x - r.lx ) * r.dx + ( z - r.lz ) * r.dz + r.len, v = - ( x - r.lx ) * r.dz + ( z - r.lz ) * r.dx;
+			if ( u < 0 || u > r.len + r.back || Math.abs( v ) > r.w / 2 ) continue;
+			if ( u <= r.len ) { const s = u / r.len; return r.h * s * s; }
+			return r.h * ( 1 - ( u - r.len ) / r.back );
+
+		}
+
+		return null;
 
 	}
 
@@ -449,16 +463,16 @@ export class Airport {
 		// taxiway centre lines
 		for ( const t of DATA.twy ) Yb.strip( resample( t, 3 ), - 0.18, 0.18, 0.09, 4, hY );
 		// landing marks after the kicker: a yellow line across the runway every 25 m
-		const r = this.rd;
 		this.marks = [];
-		for ( let m = 25; m <= 300; m += 25 ) {
+		for ( const r of this.ramps ) for ( let m = 25; m <= r.marks; m += 25 ) {
 
-			const cx = r.lx + r.dx * ( RAMP.back + m ), cz = r.lz + r.dz * ( RAMP.back + m );
+			const cx = r.lx + r.dx * ( r.back + m ), cz = r.lz + r.dz * ( r.back + m );
 			if ( ! this.paved( cx, cz ) ) break;
 			Yb.strip( [ [ cx - r.dz * 21, cz + r.dx * 21 ], [ cx + r.dz * 21, cz - r.dx * 21 ] ], - 0.3, 0.3, 0.1, 4, hY );
-			this.marks.push( [ m, cx, cz ] );
+			if ( r === this.rd || m % 50 === 0 ) this.marks.push( [ m, cx, cz ] ); // (the smaller kickers: a number every 50 m)
 
 		}
+		const r = this.rd;
 
 		for ( const [ B, mat ] of [ [ Wb, white ], [ Yb, yellow ] ] ) { const m = up( B.mesh( mat, 5 ) ); if ( m ) this.group.add( m ); }
 		// painted numbers: runway designators and the landing distances
@@ -481,9 +495,11 @@ export class Airport {
 
 	}
 
-	buildRamp() {
+	buildRamp() { for ( const r of this.ramps ) this.buildOneRamp( r ); }
 
-		const r = this.rd, hY = this.hY, N = 24;
+	buildOneRamp( r ) {
+
+		const RAMP = r, hY = this.hY, N = 24;
 		const P = [], UV = [], I = [];
 		const at = ( u, v, up ) => {
 

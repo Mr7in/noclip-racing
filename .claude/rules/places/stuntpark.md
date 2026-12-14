@@ -50,3 +50,37 @@ paths:
   jumps. Measured (rally, keys flat out): maja 90 m, mega 101.7 m, m2 95.8 m.
 - Test drive headless: put the car on a jump's run-up with `stuntpark.runUp( f, back )` and
   `game.goTo( x, z, yaw, true )`, hold KeyW, read `game.jump`, `game.hpBest`).
+
+## Third pass: ground, gaps, the vigursõit, tape and tyres (14 Dec 2026)
+- Martin, after a player's feedback: the floor was one flat colour, you could not see where a heap is; more jumps, short and long
+  gaps, landings further out because cars arrive fast across the big floor; no jump that climbs a heap to a flat deck and a kicker
+  at its end (the heap jumps m1..m4 were exactly that: `moundProfile` filled the heap to a plateau); a kicker built as one hill of
+  earth is fine. A gymkhana in the same area over the same jumps; tape along the quarry's edges; tyres to mark elements and courses.
+- **Ground**: plan.py writes `public/stuntpark-ground.bin` (zlib, 1 m cells over the floor's box, `DATA.gc` = x, z of the north-west
+  corner, w, h; 255 off the floor) from the lidar: gravel 5 on the flat, bare earth 10 on slopes and heaps, scrub 11 / meadow 1 on
+  heap tops and along the faces, wide patches of packed dark gravel 13 and light limestone dust 14 (two new ground classes in
+  world.js `groundColour`, grip as gravel in `CLASS_GRIP`; class 4 sand was too yellow). stuntpark.js `loadGround` fetches it when
+  the park is built (DecompressionStream 'deflate') and redraws the class maps already loaded (`patchOwn`, tex.needsUpdate); before
+  that the floor is plain gravel. Not in the JS bundle on purpose (57 kB).
+- **Jumps** (14): m1..m4 removed. Gaps v1 Lühike vahe (gap 22 m), v2 Keskmine vahe (30), v3 Pikk vahe (44, one container in the gap,
+  `what: 'box1'`): kicker at 14..18 deg, a landing 0.4 m higher than the lip with a short deck and a 10 deg slope down. Measured
+  headless (rally car, flat out): a car flies about 25 % further than v^2 sin 2th / g and reaches the toe at 90..125 km/h from
+  40..110 m of floor; v1 at 95 km/h 43 m, v2 at 100..111 km/h 49..54 m, v3 at 100..115 km/h 46..73 m, all landed. A car that
+  overshoots lands on the floor: low lip angles keep it low enough. The search for free lanes was a one-off script (every floor
+  point and heading, the approach and runout clear of other jumps' lanes, pillars, the bay, the house). plan.py's checks know gaps
+  and tables now (`endU`: the runout starts after the landing).
+- **Headless jump test gotchas**: hold the throttle in the air (without it the nose drops and the landing counts as a crash: the
+  game's own air control), decay `vehicle.impact` every step as main.js does (`*= exp(-6 dt)`), else one hard hit marks every later
+  jump lost, and do not start a run-up past the floor's edge (a start 100+ m back can be on the rim: the car falls into the quarry).
+- **Vigursõit "Karjääri vigursõit"** (`vigur-harku`, gym, 782 m) in the south bay: plan.py `course` (control points, start, slalom
+  tyre posts, the pillar, painted words), stuntpark.js `coursePath` / `stuntTracks` (main.js pushes it with the airport's and the
+  harbour's) and `buildCourse` (src/vigur.js: chevrons, words SLAALOM / LAUD / 360° / KALDKURV / LAINED / HÜPE, the pillar, the stop
+  box). Order: slalom east round four tyre stacks, right turn, south over the table t1 (Laud, 1.4 m, 12 deg), a full circle round
+  the pillar, the banked U-turn b1, north over the rollers r1, left, west over the small kicker k0 (Rajakikker, 0.8 m), U-turn back.
+  t1 and k0 are park jumps with records but no distance lines (`nl`: they crossed the course). The pillar is solid through a
+  `world.treesNear` hook. The bot (scripts/bot circuits.js filtered to this id, nearest-point search only 6 points ahead or it cuts
+  the circle and misses gate 8): every gate, stops in the box, 62 s.
+- **Tape** along the floor's edge: 5 m in from the faces, a post every 7 m, broken at the way in, beside jumps and berms, over heaps
+  (`site.tape`, about 380 posts). **Tyres**: raceway sites take `marks` = single stacks [ x, z, colour 0..3 ] (raceway.js: black,
+  white, black, red); they fly like every tyre stack. A white stack each side of every toe, a red one beside every lip, the slalom
+  posts and the inside of the course's turns.

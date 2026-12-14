@@ -4,6 +4,7 @@ import { stagger } from './reveal.js';
 import { DROP_WAYS } from './roads.js';
 import { carLod, buildStill } from './car.js';
 import DATA from './stuntpark-data.json';
+import { buildVigur } from './vigur.js';
 
 // Harku stuntpark (Martin, 9 Dec 2026): the Harku limestone quarry west of Tallinn as a freestyle stunt park, entered from Harku tee.
 // The plan (scripts/stuntpark/plan.py -> src/stuntpark-data.json) was read off the 1 m lidar terrain: the quarry floor lies at
@@ -21,6 +22,35 @@ import DATA from './stuntpark-data.json';
 // pillar in front of the paddock), and every jump keeps its own record (`jump.harku.<id>`, kickerAt / distance).
 
 DATA.drop.forEach( id => DROP_WAYS.add( id ) ); // the old haul tracks across the floor: the park lays its own ground there
+
+// ---------- the vigursõit in the south bay (14 Dec 2026): plan.py's control points, smoothed and resampled at 3 m ----------
+let coursePts = null;
+function coursePath() {
+
+	if ( coursePts ) return coursePts;
+	const P = DATA.course.p;
+	let Q = []; for ( let i = 0; i < P.length; i += 2 ) Q.push( [ P[ i ], P[ i + 1 ] ] );
+	for ( let it = 0; it < 2; it ++ ) { const R = []; for ( let i = 0; i < Q.length; i ++ ) { const a = Q[ i ], b = Q[ ( i + 1 ) % Q.length ]; R.push( [ a[ 0 ] * 0.75 + b[ 0 ] * 0.25, a[ 1 ] * 0.75 + b[ 1 ] * 0.25 ], [ a[ 0 ] * 0.25 + b[ 0 ] * 0.75, a[ 1 ] * 0.25 + b[ 1 ] * 0.75 ] ); } Q = R; }
+	const st = DATA.course.start; let k0 = 0, bd = Infinity;
+	Q.forEach( ( q, i ) => { const d = ( q[ 0 ] - st[ 0 ] ) ** 2 + ( q[ 1 ] - st[ 1 ] ) ** 2; if ( d < bd ) { bd = d; k0 = i; } } );
+	Q = Q.slice( k0 ).concat( Q.slice( 0, k0 ) );
+	const out = []; let carry = 0;
+	for ( let i = 0; i < Q.length; i ++ ) { const a = Q[ i ], b = Q[ ( i + 1 ) % Q.length ], L = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ); let s = carry; while ( s < L ) { out.push( [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * s / L, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * s / L ] ); s += 3; } carry = s - L; }
+	return ( coursePts = out );
+
+}
+export const COURSE = { id: 'vigur-harku', name: 'Karjääri vigursõit', gw: 13,
+	intro: 'Järgi türkiissiniseid nooli kruusal\nSlaalom rehvide vahel, laud, täisring ümber posti, kaldkurv, rull-lained, väike kikker\nFinišis peatu kollases STOP-kastis: kell käib, kuni auto seisab' };
+// the course for the game's circuit machinery (gates, ghost, leaderboards), like airport.js gymkhanaTracks
+export function stuntTracks( hY ) {
+
+	const C = coursePath(), pts = [];
+	for ( const [ x, z ] of C ) pts.push( + x.toFixed( 2 ), + z.toFixed( 2 ), + ( hY ? hY( x, z ) : 18 ).toFixed( 2 ) );
+	let len = 0; for ( let i = 0; i < C.length; i ++ ) { const a = C[ i ], b = C[ ( i + 1 ) % C.length ]; len += Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ); }
+	const gates = []; for ( let k = 0; k < C.length; k += 12 ) if ( C.length - k > 6 ) gates.push( k );
+	return [ { id: COURSE.id, name: COURSE.name, intro: COURSE.intro, len: Math.round( len ), pts, gates, gw: COURSE.gw, noArrows: true, gym: true } ];
+
+}
 
 const D2R = Math.PI / 180, SIDE = 1.0; // earth banks at 45 degrees
 const NEAR = 1500, SHOW = 2300;
@@ -361,7 +391,15 @@ export class StuntPark {
 	hook() {
 
 		const W = this.world, me = this;
-		const ground = W.ground.bind( W ), surface = W.surface.bind( W ), closest = W.closest.bind( W ), raycast = W.raycast.bind( W );
+		const ground = W.ground.bind( W ), surface = W.surface.bind( W ), closest = W.closest.bind( W ), raycast = W.raycast.bind( W ), treesNear = W.treesNear.bind( W );
+		// the vigursõit's inflatable pillar is solid (src/vigur.js posts), as at the airport
+		W.treesNear = ( x, z, r, out = [] ) => {
+
+			treesNear( x, z, r, out );
+			if ( me.posts && inBox( x, z ) ) for ( const c of me.posts ) if ( Math.abs( c.x - x ) < r + c.r && Math.abs( c.z - z ) < r + c.r ) out.push( c );
+			return out;
+
+		};
 		const plane = W.plane, airUp = W.airUp;
 		this.base = ( x, z ) => ground( x, z, W.height( x, z ) + 20 ); // (the walls lift the quarry's heaps metres over the 5 m terrain)
 		W.ground = ( x, z, yRef ) => {
@@ -450,20 +488,67 @@ export class StuntPark {
 		const wants = W.wantsClass;
 		W.wantsClass = ( e0, n0 ) => ( wants && wants( e0, n0 ) ) || ! ( e0 - 542000 > BX1 || e0 - 542000 + 250 < BX0 || 6589000 - n0 < BZ0 || 6589000 - n0 - 250 > BZ1 );
 		const patch = W.patchClass;
-		W.patchClass = ( key, arr, e0, n0 ) => {
+		W.patchClass = ( key, arr, e0, n0 ) => { if ( patch ) patch( key, arr, e0, n0 ); me.patchOwn( arr, e0, n0 ); };
 
-			if ( patch ) patch( key, arr, e0, n0 );
-			const x0 = e0 - 542000, z1 = 6589000 - n0, S = arr.size, f = 250 / S;
-			if ( x0 > BX1 || x0 + 250 < BX0 || z1 < BZ0 || z1 - 250 > BZ1 ) return;
-			for ( let b = 0; b < S; b ++ ) for ( let a = 0; a < S; a ++ ) {
+	}
 
-				const x = x0 + ( a + 0.5 ) * f, z = z1 - ( b + 0.5 ) * f;
-				if ( ! inBox( x, z ) || ! ( onFloor( x, z ) || onWayIn( x, z, 1 ) ) ) continue;
-				const q = b * S + a; arr[ q ] = 5; arr.rgba[ q * 4 ] = 5; arr.rgba[ q * 4 + 1 ] = 5; arr.rgba[ q * 4 + 2 ] = 255;
+	// the floor's ground class at a point: plan.py's 1 m raster (gravel, sand, packed gravel, bare earth on the heaps, grass on
+	// their tops and along the faces: Martin, 14 Dec 2026, the floor was one flat grey and the heaps did not show), gravel until
+	// the raster has come
+	classAt( x, z ) {
 
-			}
+		const G = DATA.gc, R = this.gcls;
+		if ( ! R ) return 5;
+		const i = Math.floor( x - G.x ), j = Math.floor( z - G.z );
+		if ( i < 0 || j < 0 || i >= G.w || j >= G.h ) return 5;
+		const v = R[ j * G.w + i ];
+		return v === 255 ? 5 : v;
 
-		};
+	}
+
+	// the quarry floor and the way in on a chunk's class map (0.5 m cells, row 0 at the south edge)
+	patchOwn( arr, e0, n0 ) {
+
+		const x0 = e0 - 542000, z1 = 6589000 - n0, S = arr.size, f = 250 / S;
+		if ( x0 > BX1 || x0 + 250 < BX0 || z1 < BZ0 || z1 - 250 > BZ1 ) return false;
+		for ( let b = 0; b < S; b ++ ) for ( let a = 0; a < S; a ++ ) {
+
+			const x = x0 + ( a + 0.5 ) * f, z = z1 - ( b + 0.5 ) * f;
+			if ( ! inBox( x, z ) ) continue;
+			const fl = onFloor( x, z );
+			if ( ! fl && ! onWayIn( x, z, 1 ) ) continue;
+			const c = fl ? this.classAt( x, z ) : 5, q = b * S + a;
+			arr[ q ] = c; arr.rgba[ q * 4 ] = c; arr.rgba[ q * 4 + 1 ] = c; arr.rgba[ q * 4 + 2 ] = 255;
+
+		}
+
+		return true;
+
+	}
+
+	// fetch the raster (public/stuntpark-ground.bin, zlib) and draw it on the class maps already there
+	async loadGround() {
+
+		try {
+
+			const r = await fetch( './stuntpark-ground.bin' );
+			if ( ! r.ok || typeof DecompressionStream === 'undefined' ) return;
+			const buf = new Uint8Array( await new Response( r.body.pipeThrough( new DecompressionStream( 'deflate' ) ) ).arrayBuffer() );
+			if ( buf.length !== DATA.gc.w * DATA.gc.h ) return;
+			this.gcls = buf;
+
+		} catch ( e ) { return; }
+
+		const W = this.world, m = W.manifest;
+		if ( ! m ) return;
+		for ( const [ key, g ] of W.gclass ) {
+
+			const [ cx, cy ] = key.split( '_' ).map( Number );
+			if ( ! g || ! g.arr || ! g.arr.rgba ) continue;
+			if ( this.patchOwn( g.arr, m.gridE + cx * m.chunk, m.gridN + cy * m.chunk ) ) g.tex.needsUpdate = true;
+			await idle();
+
+		}
 
 	}
 
@@ -527,6 +612,8 @@ export class StuntPark {
 		stagger( this.group );
 		this.state = 2;
 		this.fillClass();
+		this.loadGround();
+		this.buildCourse();
 		this.wrecks(); // the wrecked cars come in on their own (light parked copies, one at a time)
 
 	}
@@ -698,6 +785,7 @@ export class StuntPark {
 		const gy = ( x, z ) => W.ground( x, z, W.height( x, z ) + 12 );
 		for ( const f of this.jumps ) {
 
+			if ( f.nl ) continue; // (the vigursõit's table and kicker: their lines would cross the course)
 			// the lines run as far as a car can fly off it (they are paint on the gravel: not over a heap, the house or another jump)
 			const max = f.t === 'mound' ? 70 : f.H < 1.5 ? 40 : f.H < 2.5 ? 60 : f.H < 3.5 ? 90 : f.H < 5 ? 120 : 160, hw = f.w / 2 + 2.5;
 			const [ fx, fz ] = f.at( f.L + 6, 0 ), floor0 = gy( fx, fz );
@@ -793,6 +881,7 @@ export class StuntPark {
 			if ( ! f.what || ! f.ob ) continue;
 			const um = f.L + f.ob, [ x, z ] = f.at( um, 0 ), yaw = Math.atan2( f.lx, f.lz ), y = this.base( x, z );
 			if ( f.what === 'containers' ) { container( x, z, yaw, 1 ); const [ bx, bz ] = f.at( um + 2.6, 0 ); container( bx, bz, yaw, 2 ); }
+			else if ( f.what === 'box1' ) container( x, z, yaw, 3 ); // one container in the middle of a gap
 			else if ( f.what === 'pit' ) {
 
 				// the mega jump: a wall of containers two high and three deep across the lane
@@ -891,6 +980,21 @@ export class StuntPark {
 			await idle();
 
 		}
+
+	}
+
+	// ---------- the vigursõit (src/vigur.js): chevrons along the line, the words, the pillar, the stop box ----------
+	buildCourse() {
+
+		const W = this.world, C = coursePath(), K = DATA.course, gy = ( x, z ) => W.ground( x, z, W.height( x, z ) + 12 );
+		const V = buildVigur( { path: C, y0: ( x, z ) => this.base( x, z ), yAt: gy,
+			stop: { x: C[ 0 ][ 0 ], z: C[ 0 ][ 1 ], yaw: Math.atan2( C[ 1 ][ 0 ] - C[ 0 ][ 0 ], C[ 1 ][ 1 ] - C[ 0 ][ 1 ] ) },
+			pillars: K.pillars.map( ( [ x, z ] ) => [ x, z, 1.2, 3.4 ] ), kickers: [],
+			labels: K.labels.map( ( [ text, x, z, dx, dz ] ) => ( { text, x, z, dx, dz, h: text.length > 6 ? 4.6 : 5.5 } ) ),
+			// no chevrons on the steep parts (the table's lip and its slope down, the rollers' backs): only on the gravel and the berm
+			noChev: ( x, z ) => { const y = this.featY( x, z ); return y > - Infinity && this.lines.some( f => f.t !== 'roll' && f.box && x > f.box[ 0 ] && x < f.box[ 2 ] && z > f.box[ 1 ] && z < f.box[ 3 ] && f.y( x, z ) > - Infinity ); } } );
+		this.posts = V.posts;
+		this.group.add( V.group );
 
 	}
 
