@@ -303,6 +303,11 @@ paths:
   get a v by height for the chest band (`suitBand`). `EYE.f108` [ 0, -0.1, -0.04 ]: he lies low, which also lowers the
   cockpit camera. car.js HELM (the drawn helmet and body) is only the stand-in: garage, ghosts, until driver.glb is in.
   Pictures: scripts/cockpit/pose.py views `{"out":[dx,dy,dz]}` (camera offset from the eye, head shown).
+- How he sits (Martin, 14 Dec 2026: "he sits too high, look how a real F1 driver sits"): cockpit.js `SEAT.f108`, read in
+  `Driver.pose` (set by setSuit): back 0.9 rad from upright (road cars 0.3), head held upright by itself (0.12), heels 10 cm
+  above the hips and further forward, knees up under the scuttle. `EYE.f108` now [ 0, -0.17, -0.04 ]: from the side only the
+  top half of the helmet stands over the cockpit's rim, shoulders inside; the cockpit camera looks just over the wheel.
+  Other cars use `SEAT0` (unchanged numbers). car.js HELM stand-in lowered with it (y 0.63).
 - Front wheels (Martin: "they look put on backwards, no spokes, brake parts go round inside"): the model's front wheels
   wear the 2008 car's static wheel covers, modelled in the suspension mesh, and the calipers were in the wheel meshes.
   build-cars.mjs `frontFromRear` (front wheels = the open rear wheels narrowed), `wheelClear` (body triangles inside a

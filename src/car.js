@@ -857,7 +857,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		// band down behind the ear, a white chin, a dark blue band at the bottom of the sides. No sponsor marks (rule of 7 Dec).
 		// This drawn helmet and body are the stand-in (garage, ghosts, until driver.glb is in): the car the player drives gets
 		// the posed driver figure in the same overalls and helmet (cockpit.js Driver.setSuit; main.js updateCockpit hides this).
-		const HELM = { f108: { at: [ 0, 0.7, 0.1 ] } }[ id ];
+		const HELM = { f108: { at: [ 0, 0.63, 0.1 ] } }[ id ];
 		if ( HELM ) {
 
 			const g = new THREE.Group();

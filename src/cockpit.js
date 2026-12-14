@@ -23,7 +23,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 const EYE = {
 	f40: [ 0, - 0.02, 0.02 ],
 	gryaris: [ 0, - 0.04, 0 ],
-	f108: [ 0, - 0.1, - 0.04 ], // an F1 driver lies low in the tub: only the helmet and the tops of the shoulders stand over its rim
+	f108: [ 0, - 0.17, - 0.04 ], // an F1 driver lies low in the tub: only the helmet and the tops of the shoulders stand over its rim
 };
 
 // ---------- the steering wheel ----------
@@ -145,6 +145,12 @@ export function makeSteer( id, model, body, meshes, shift ) {
 	};
 
 }
+
+// how the driver sits: the back's lean and the head's (radians from upright), the heels from the hips (up, forward).
+// An F1 driver lies in the tub: back about 50 degrees from upright, heels above his hips, knees up under the scuttle,
+// head upright; only the helmet stands over the cockpit's rim.
+const SEAT0 = { recline: 0.3, head: 0.3, heel: - 0.13, reach: 0.7 };
+const SEAT = { f108: { recline: 0.9, head: 0.12, heel: 0.1, reach: 0.78 } };
 
 // ---------- the driver ----------
 // Sketchfab "Race Car Driver - Low Poly" (tomkart), built by scripts/cockpit/build-driver.mjs into public/models/driver.glb:
@@ -352,6 +358,8 @@ export class Driver {
 	// overalls, white gloves and dark boots (Martin, 13 Dec 2026, after the photographs of Marko Asmer). null = as it came.
 	setSuit( id ) {
 
+		this.seat = SEAT[ id ] || SEAT0;
+
 		const S = SUITS[ id ] || null;
 		if ( this.suitId === ( S ? id : null ) ) return;
 		this.suitId = S ? id : null;
@@ -390,13 +398,15 @@ export class Driver {
 	pose( p ) {
 
 		const J = this.J, R = this.rest, b = this.bones;
-		const recline = 0.3; // back leaning 17 degrees
+		// a road car's back leans 17 degrees; a single-seater's driver lies in the tub (SEAT), his head held upright
+		const seat = this.seat || SEAT0, recline = seat.recline;
 		const qSpine = new THREE.Quaternion().setFromAxisAngle( _u.set( 1, 0, 0 ), - recline );
+		const qHead = new THREE.Quaternion().setFromAxisAngle( _u.set( 1, 0, 0 ), - seat.head ); // world lean of the head
 		// the pelvis where the eye comes to the car's eye point
-		const pel = p.eye.clone().sub( J.eye.clone().sub( J.pelvis ).applyQuaternion( qSpine ) );
+		const pel = p.eye.clone().sub( J.eye.clone().sub( J.neck ).applyQuaternion( qHead ) ).sub( J.neck.clone().sub( J.pelvis ).applyQuaternion( qSpine ) );
 		b[ 0 ].position.copy( pel ); b[ 0 ].quaternion.identity();
 		b[ BI.spine ].quaternion.copy( qSpine );
-		b[ BI.head ].quaternion.identity();
+		b[ BI.head ].quaternion.copy( qSpine ).invert().multiply( qHead );
 		const W = J0 => J0.clone().sub( J.pelvis ).applyQuaternion( qSpine ).add( pel ); // a point fixed to the torso -> body frame
 
 		// ---- arms: the hands on the rim at a quarter to three, turning with the wheel up to 110 degrees ----
@@ -446,7 +456,7 @@ export class Driver {
 			const right = ( s === 'r' ) === ( p.side > 0 );
 			const press = right ? Math.max( p.thr, p.brk ) : p.clu;
 			const across = right ? ( p.brk > p.thr ? - 0.02 : - 0.12 ) * p.side : 0.1 * p.side;
-			const A = new THREE.Vector3( C.x + across - ( right ? 0 : 0 ), H.y - 0.13 + press * 0.02, H.z + 0.7 + press * 0.05 );
+			const A = new THREE.Vector3( C.x + across - ( right ? 0 : 0 ), H.y + seat.heel + press * 0.02, H.z + seat.reach + press * 0.05 );
 			const restT = J[ 'knee_' + s ].clone().sub( J[ 'hip_' + s ] ), restS = J[ 'ankle_' + s ].clone().sub( J[ 'knee_' + s ] ), restF = J[ 'toe_' + s ].clone().sub( J[ 'ankle_' + s ] );
 			const L1 = restT.length(), L2 = restS.length();
 			const toA = A.clone().sub( H ); let dist = Math.min( toA.length(), ( L1 + L2 ) * 0.995 ); toA.setLength( dist );
