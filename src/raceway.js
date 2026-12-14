@@ -59,6 +59,16 @@ const SPONSORS = [ 'TALLINN RACING', 'LINNARING', 'PAEKIVI RACING', 'ACE RIKER',
 const ADS = id => id.startsWith( 'linnaring' ) ? SPONSORS.map( ( s, i ) => i ) : [ 0, 2, 3, 5, 6, 7 ];
 const SPONSOR_BG = [ '#c8102e', '#111317', '#f26a1b', '#1b3d8f', '#f2c200', '#c8102e', '#111317', '#0b2a6f' ];
 
+// items [ x, z, ... ] standing on a carriageway as the game draws it move to the kerb (roads.toKerb) or are left out
+function outOfLanes( roads, list ) {
+
+	if ( ! roads || ! roads.toKerb ) return list;
+	const out = [];
+	for ( const v of list ) { const k = roads.toKerb( v[ 0 ], v[ 1 ] ); if ( k === null ) continue; if ( k ) { v[ 0 ] = + k[ 0 ].toFixed( 2 ); v[ 1 ] = + k[ 1 ].toFixed( 2 ); } out.push( v ); }
+	return out;
+
+}
+
 export class Raceway {
 
 	constructor( world, scene, setEnv, warm ) {
@@ -406,6 +416,7 @@ export class Raceway {
 
 		// ---- traffic signs: a grey pole, the plate (and the roundabout disc under a give-way sign), knocked flat when hit ----
 		const ts = new Batch();
+		if ( I.tsign ) I.tsign = outOfLanes( this.world.roads, I.tsign );
 		for ( const v of I.tsign || [] ) {
 
 			const [ x, z, yaw, type ] = v, y = this.ground( x, z ), it = item( x, y, z );
@@ -569,6 +580,10 @@ export class Raceway {
 		if ( I.bol ) I.bol = I.bol.filter( v => ! decked( v[ 0 ], v[ 1 ] ) );
 		if ( I.isl ) I.isl = I.isl.filter( v => ! decked( v[ 0 ], v[ 1 ] ) );
 		if ( I.lgate ) I.lgate = I.lgate.filter( v => ! decked( v[ 0 ], v[ 1 ] ) );
+		// nothing stands in a street's lane (Kaardipatrull mxmd2rqm, Tabasalu: a row of bollards on the asphalt): bollards,
+		// blocks and planters go to the kerb or are left out; an island post only goes when it stands in a lane as drawn
+		if ( I.bol ) I.bol = outOfLanes( W.roads, I.bol );
+		if ( I.isl && W.roads ) I.isl = I.isl.filter( v => ! ( W.roads.laneDepth( v[ 0 ], v[ 1 ] ) > 0.3 ) );
 
 		// bollards: a dark steel post with two reflective bands; concrete blocks; flower planters
 		for ( const v of I.bol || [] ) {

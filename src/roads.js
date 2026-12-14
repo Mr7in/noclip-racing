@@ -2838,6 +2838,8 @@ export class Roads {
 			}
 
 			if ( this.clearAt && this.clearAt( x, z ) ) continue; // a place that lays its own ground (the Lauluväljak circuit)
+			// nothing but the signal poles stands in a lane: to the kerb, or left out (toKerb)
+			if ( type !== 2 && type !== 3 ) { const k = this.toKerb( x, z ); if ( k === null ) continue; if ( k ) { x = k[ 0 ]; z = k[ 1 ]; } }
 			let y = W.height( x, z );
 			// a lamp over water stands on the bridge deck (Pirita bridge's median lamps stood in the river)
 			if ( type === 1 && W.heightRaw( x, z ) < - 0.35 ) { const d = W.ground( x, z, y + 20 ); if ( d > y + 1.5 ) y = d; }
@@ -2849,6 +2851,7 @@ export class Roads {
 
 			const type = B[ k ], x = B[ k + 1 ], z = B[ k + 2 ];
 			if ( this.clearAt && this.clearAt( x, z ) ) continue;
+			if ( this.laneDepth( x, z ) > 0.3 ) continue; // a fence or hedge panel across a lane
 			( byType[ type ] || ( byType[ type ] = [] ) ).push( { type, x, z, y: W.height( x, z ), yaw: B[ k + 3 ], len: B[ k + 4 ], h: M[ type ][ 1 ], r: M[ type ][ 2 ], fallen: false } );
 
 		}
@@ -3222,6 +3225,80 @@ export class Roads {
 		if ( c === c ) { const q = ( 1 - ax ) * ay; s += c * q; w += q; }
 		if ( d === d ) { const q = ax * ay; s += d * q; w += q; }
 		return w > 0.25 ? s / w : NaN;
+
+	}
+
+	// Street furniture in the lane (Kaardipatrull, 14 Dec 2026: lamps, signs and posts stood in the road: OSM puts them on islands
+	// and kerb edges the game draws as carriageway). laneDepth: how deep ( x, z ) is inside a kind 1 / 2 street's drawn width
+	// (> 0 = in it; null = no chunk). onCarriage: in a lane, or on flat asphalt (not a raised pavement) within 4 m of one.
+	// toKerb: where such an item can stand instead: the nearest clear point within `max` m, or null = leave it out;
+	// 0 = it stands clear already (or the streets are not there to ask).
+	laneDepth( x, z ) {
+
+		const man = this.world.manifest;
+		if ( ! man ) return null;
+		const cx = Math.floor( ( x + ORIGIN_E - man.gridE ) / 250 ), cy = Math.floor( ( - z + ORIGIN_N - man.gridN ) / 250 );
+		let worst = - 1e9, any = false;
+		for ( let j = - 1; j <= 1; j ++ ) for ( let i = - 1; i <= 1; i ++ ) {
+
+			const c = this.chunks.get( ( cx + i ) + '_' + ( cy + j ) );
+			if ( ! c || ! c.data ) continue;
+			if ( ! i && ! j ) any = true;
+			let L = c.propLanes;
+			if ( ! L ) {
+
+				L = c.propLanes = [];
+				for ( const w of c.data.w || [] ) {
+
+					if ( w[ 0 ] > 2 || w[ 4 ] || w[ 6 ] || w[ 10 ] || ! w[ 7 ] ) continue;
+					const f = w[ 7 ];
+					for ( let k = 0; k + 3 < f.length; k += 2 ) L.push( f[ k ], f[ k + 1 ], f[ k + 2 ] - f[ k ], f[ k + 3 ] - f[ k + 1 ], w[ 1 ] / 2 );
+
+				}
+
+			}
+
+			for ( let k = 0; k < L.length; k += 5 ) {
+
+				const ax = L[ k ], az = L[ k + 1 ];
+				if ( Math.abs( x - ax ) > 80 || Math.abs( z - az ) > 80 ) continue;
+				const dx = L[ k + 2 ], dz = L[ k + 3 ], l2 = dx * dx + dz * dz;
+				const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
+				const e = L[ k + 4 ] - Math.hypot( x - ax - dx * t, z - az - dz * t );
+				if ( e > worst ) worst = e;
+
+			}
+
+		}
+
+		return any ? worst : null;
+
+	}
+
+	onCarriage( x, z ) {
+
+		const d = this.laneDepth( x, z );
+		if ( d === null ) return null;
+		if ( d > - 0.15 ) return true;
+		return d > - 4 && this.surface( x, z ) === 1 && ! this.raised( x, z );
+
+	}
+
+	toKerb( x, z, max = 3.5 ) {
+
+		const on = this.onCarriage( x, z );
+		if ( ! on ) return 0;
+		for ( let r = 0.5; r <= max + 1e-6; r += 0.5 ) for ( let a = 0; a < 24; a ++ ) {
+
+			const nx = x + Math.cos( a * Math.PI / 12 ) * r, nz = z + Math.sin( a * Math.PI / 12 ) * r;
+			if ( this.onCarriage( nx, nz ) || ! this.surface( nx, nz ) && this.laneDepth( nx, nz ) > - 0.6 ) continue;
+			// keep a little room: the post's neighbourhood must be clear too
+			if ( this.onCarriage( nx + 0.3, nz ) || this.onCarriage( nx - 0.3, nz ) || this.onCarriage( nx, nz + 0.3 ) || this.onCarriage( nx, nz - 0.3 ) ) continue;
+			return [ nx, nz ];
+
+		}
+
+		return null;
 
 	}
 

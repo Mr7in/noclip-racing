@@ -176,3 +176,13 @@ paths:
 - Fix runs: read `state = 'uus'` rows as before; players' rows carry `uid` and `d` (district). Set 'parandatud' when live.
 - No free text for players (Martin, 14 Dec 2026): the note field (#dv-notebox) shows only for ROBOT_USERS, and the worker
   drops a player's note.
+
+## Kaardipatrull fixes: furniture in the lane (14 Dec 2026)
+- Nothing but signal poles (type 2) and shelters stands in a street's lane. roads.js `laneDepth` (depth inside a kind 1 / 2
+  way piece's drawn width), `onCarriage` (in a lane, or on flat unraised asphalt within 4 m of one: OSM islands and kerb
+  edges the game draws as carriageway), `toKerb` (nearest clear point within 3.5 m, else null = left out). Used by
+  buildProps (lamps, signs, bins, benches; fence / hedge panels more than 0.3 m into a lane go) and raceway.js `outOfLanes`
+  (streetkit bollards, blocks, planters; roadsigns.json signs; island posts only when in a lane). Marks mxmd2rqm (Tabasalu),
+  mxmboxgd, mxmbn35j (Vigursõit). Cost ~10 ms on the densest chunk, a few items moved and ~1 dropped per chunk.
+- vabaduse.js: no granite bollards across Harju tänav's mouth, and `onHarju` (3.8 m of its axis) in `clearAt`: no benches,
+  trees or posts on the street (mxme0xkb).

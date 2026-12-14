@@ -13,7 +13,7 @@ import { buildFlags } from './flags.js';
 //   - the glass hall and the bus stop "Vabaduse väljak" along its street front (OSM shelter 1091322874)
 //   - Jaani kirik (St John's, 1867): every part OSM maps (heights, roofs), yellow plaster, white trim, the tower and its spire
 //   - the Estonian and Ukrainian flag on the front of Vabaduse väljak 10 (a banner since 2022, ERR 11 Jun 2026)
-//   - the mouth of Harju tänav: setts, granite bollards, the low walls of the ruin garden
+//   - the mouth of Harju tänav: setts, the low walls of the ruin garden
 //   - the underground car park's ramp in its trench, the stair well of the passage under the terrace
 // The terrace, the stairs, the stair well and the ramp lay their own ground (hook on world.ground, the world's ground is masked
 // there: Malls.addMask); the map's block of the church is cut away (CUTS, world.js passages).
@@ -117,11 +117,25 @@ function ownY( x, z ) {
 	return null;
 
 }
+// Harju tänav's carriageway (3.8 m either side of its axis): no benches, trees or posts on it (Kaardipatrull mxme0xkb)
+function onHarju( x, z ) {
+
+	if ( x < 194 || x > 214 || z < 210 || z > 284 ) return false;
+	for ( let k = 0; k < HJ.length - 1; k ++ ) {
+
+		const a = HJ[ k ], c = HJ[ k + 1 ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz ) ) );
+		if ( Math.hypot( x - a[ 0 ] - dx * t, z - a[ 1 ] - dz * t ) < 3.8 ) return true;
+
+	}
+	return false;
+
+}
 const inLawn = ( x, z ) => x > 155 && x < 185 && z > 310 && z < 342 && inPoly( LAWN, x, z );
 
 // trees and street furniture: none on the terrace, in the trench, inside the church, under the masts and in the glass hall
 export function clearAt( x, z ) {
 
+	if ( onHarju( x, z ) ) return true;
 	if ( x < 150 || x > 340 || z < 270 || z > 400 ) return false;
 	if ( ownY( x, z ) !== null ) return true;
 	if ( x > 270 && inPoly( CHURCH_HULL, x, z ) ) return true;
@@ -902,7 +916,7 @@ export class Vabaduse {
 	// ---------- Harju tänav from the square: setts, granite bollards, the ruin garden's low walls ----------
 	buildHarju() {
 
-		const g = new Geo(), b = new Geo(), S = this.solid;
+		const g = new Geo(), S = this.solid;
 		const P = [], U = [], I = [];
 		for ( let k = 0; k < HJ.length - 1; k ++ ) {
 
@@ -918,9 +932,7 @@ export class Vabaduse {
 		}
 		const sg = new THREE.BufferGeometry(); sg.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); sg.setAttribute( 'uv', new THREE.Float32BufferAttribute( U, 2 ) ); sg.setIndex( I ); sg.computeVertexNormals();
 		this.add( sg, this.mats.sett, false );
-		// granite bollards across the street's mouth (no cars into the Old Town)
-		for ( let x = 197.8; x <= 207.2; x += 1.55 ) { const z = 279.6 + ( x - 197 ) * - 0.02, y = this.base( x, z ); b.cyl( x, z, y, 0.75, 0.22, 0.2, 10, C( 0x8a8781 ) ); b.cyl( x, z, y + 0.75, 0.12, 0.2, 0.02, 10, C( 0x8a8781 ) ); S.box( x, z, y, 1, 0, 0.42, 0.42, 0.85, WHITE ); }
-		this.add( b.build(), this.mats.granite );
+		// no bollards across the mouth: Harju is driven in the game (Kaardipatrull mxme0xkb)
 		// the ruin garden's walls (the houses bombed in March 1944): limestone, knee to waist high
 		for ( const R of RUINS ) { const Q = pairs( R ); for ( let i = 0; i < Q.length - 1; i ++ ) { const a = Q[ i ], c = Q[ i + 1 ], ya = this.base( a[ 0 ], a[ 1 ] ), yc = this.base( c[ 0 ], c[ 1 ] ); g.strip( a, c, ya - 0.3, ya + 0.9, yc - 0.3, yc + 0.9, 0.55, WHITE, 2.5 ); S.strip( a, c, ya - 0.3, ya + 0.9, yc - 0.3, yc + 0.9, 0.55, WHITE ); } }
 		this.add( g.build(), this.mats.lime );
