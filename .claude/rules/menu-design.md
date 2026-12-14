@@ -160,5 +160,9 @@ paths:
   väljamõeldud kullerifirma. Vahetused toimuvad tallinn.racing linnas.", Martin agreed: nobody should take it for a real job
   ad); no form, no data collected. Every button goes to `https://tallinn.racing/?polt=1`, which opens Sõida on Polt's page
   (main.js after `openDare`, event `polt-link`).
+- polt.fyi, second pass (14 Dec 2026, Martin: less text, cool pictures, Estonian by default): four AI pictures of the Polt Golf
+  R32 in Tallinn (Kling, Nano Banana Pro: Viru gate, Laagna tee, Kalamaja, a kebab place by the Old Town) live in `public/polt/`
+  (webp, served from tallinn.racing; the page links them there). The page is Estonian whatever the browser says; EN is a switch,
+  kept in localStorage `polt.lang`. The buttons send `?polt=1&lang=et|en`; i18n.js takes `?lang=` and keeps it.
 - Checked with a static mock (the three css files + the functions above with stubbed data) at 1440 x 810 and 390 x 844;
   the game itself could not load here (no city data in the session), so not seen in the running game.
