@@ -27,12 +27,13 @@ window.pose=async(id,o={})=>{
     D.pose({eye:st.eye,C:st.C,N:st.N,R:st.R,side:st.side,angle:st.angle,shift:v.shift||0,knob,thr:0.3,brk:0,clu:v.shift||0});
     car.root.updateMatrixWorld(true);
     let cam; const planes=[];
-    if(v.out){ D.showHead(true); cam=new THREE.PerspectiveCamera(30,W/H,0.05,100); const e=st.eye.clone(); cam.position.copy(car.body.localToWorld(new THREE.Vector3(e.x+v.out[0],e.y+v.out[1],e.z+v.out[2]))); cam.lookAt(car.body.localToWorld(new THREE.Vector3(e.x,e.y-0.12,e.z+0.15))); }
+    if(v.close){ D.group.visible=false; cam=new THREE.PerspectiveCamera(v.close,W/H,0.02,100); const q=new THREE.Quaternion(); car.body.getWorldQuaternion(q); const up=new THREE.Vector3(0,1,0); const p0=st.C.clone().addScaledVector(st.N,0.55).add(new THREE.Vector3(0,0.06,0)); cam.position.copy(car.body.localToWorld(p0)); cam.up.copy(up.applyQuaternion(q)); cam.lookAt(car.body.localToWorld(st.C.clone())); }
+    else if(v.out){ D.showHead(true); cam=new THREE.PerspectiveCamera(30,W/H,0.05,100); const e=st.eye.clone(); cam.position.copy(car.body.localToWorld(new THREE.Vector3(e.x+v.out[0],e.y+v.out[1],e.z+v.out[2]))); cam.lookAt(car.body.localToWorld(new THREE.Vector3(e.x,e.y-0.12,e.z+0.15))); }
     else if(v.side){ D.showHead(true); cam=new THREE.PerspectiveCamera(40,W/H,0.05,100); const e=st.eye.clone(); cam.position.copy(car.body.localToWorld(new THREE.Vector3(e.x+st.side*2.6,e.y+0.2,e.z+0.3))); cam.lookAt(car.body.localToWorld(new THREE.Vector3(e.x,e.y-0.35,e.z+0.3)));
       planes.push(new THREE.Plane(new THREE.Vector3(-st.side,0,0),st.side*e.x+0.25)); }
     else { D.showHead(false); cam=new THREE.PerspectiveCamera(o.fov||62,W/H,0.06,500); cam.position.copy(car.body.localToWorld(st.eye.clone())); const q=new THREE.Quaternion(); car.body.getWorldQuaternion(q); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI)); cam.rotateX(-0.06); }
     car.root.traverse(x=>{ if(x.isMesh && !mine.has(x)){ const ms=Array.isArray(x.material)?x.material:[x.material]; ms.forEach(m=>{m.clippingPlanes=planes;}); }});
-    R.render(scene,cam); out.push(R.domElement.toDataURL('image/jpeg',0.85));
+    R.render(scene,cam); D.group.visible=true; out.push(R.domElement.toDataURL('image/jpeg',0.85));
   }
   car.body.remove(D.group); scene.remove(car.root); return out;
 };

@@ -386,3 +386,18 @@ paths:
 - Cluster (clusters.js `golf4`): the Mk4's blue-lit pair, rev counter left to 8 with the water gauge, speedometer right to 300
   with the fuel gauge, red needles and display; cockpit-dash.json from dash-rects.json r [ 287, 205, 513, 303 ], off 0.015.
 - Checked on the check sheets (six views, lamps, plates) and the icon; not in the real garage or on a drive, not by ear.
+
+## Steering wheels from the real cars (14 Dec 2026)
+- Martin: every car's steering wheel in the cockpit view must be high detail and as on the real car (the models' wheels were
+  8..12-sided low-poly rims; "the Ford rally car's wheel" = the Fiesta WRC). Only the F1 car keeps its model wheel (detailed, carries the display).
+- src/steering.js `WHEELS`: per car the real wheel looked up online (Nardi on the 22B, Momo on the Evo VI / F40 / Delta, M-Technic
+  II on the E30, M tricolour stitching on the E36 / E39, Volvo 850 / 300ZX / Supra / Porsche 930 / 190E four-spoke pads, Sparco
+  R383 + M-Sport button module on the Fiesta, rally suede rims with the 12 o'clock stripe, the 'Cuda's woodgrain Rallye wheel ...):
+  D (diameter), rim section, material, stitching, dish, spokes [ angle, widths, thickness, slots ], hub pad or boss, badge
+  (drawn on a canvas), lettering on the bottom spoke, spoke button pods, rally button panel. `off` [ up, forward ] moves a wheel
+  that would sink into a crude dash (Porsche).
+- cockpit.js `makeSteer` hangs `buildWheel( id )` on the pivot (frame: +z = N, +y up, +x the driver's right); `splitWheel` now
+  cuts the model's leftovers out of the wheel's cylinder for every car with a built wheel (Celica's and Quattro's too). The hands
+  grip `wheelR( id )`, the rim's centre line. The eye stays where it was (from the data's wheel centre, not the offset one).
+- A new car: add its wheel to `WHEELS` from photos of the real one, then look at it: `npx vite --port 5199` and
+  `python3 scripts/cockpit/pose.py <id> /tmp/w_ '{"views":[{"a":0},{"a":0,"close":34}]}'` (`close`: a close-up of the wheel, driver hidden).

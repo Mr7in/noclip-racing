@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import DATA from './cockpit-data.json';
 import DASH from './cockpit-dash.json';
 import { makeCluster } from './clusters.js';
+import { buildWheel, wheelR, hasWheel, wheelOff } from './steering.js';
 
 export const COCKPIT = DATA;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -33,7 +34,8 @@ export function splitWheel( scene, id ) {
 
 	const d = DATA[ id ];
 	const body = scene.children.find( c => c.name === 'body' );
-	if ( ! d || ! d.own || ! body ) return;
+	// a car with a built wheel (steering.js) has whatever its model kept in the wheel's place cut out too
+	if ( ! d || ! ( d.own || hasWheel( id ) ) || ! body ) return;
 	const C = new THREE.Vector3( ...d.c ), N = new THREE.Vector3( ...d.n ).normalize();
 	const R2 = ( d.R + 0.012 ) ** 2, [ s0, s1 ] = d.slab;
 	const inside = p => { _u.copy( p ).sub( C ); const a = _u.dot( N ); if ( a < s0 || a > s1 ) return false; _u.addScaledVector( N, - a ); return _u.lengthSq() <= R2; };
@@ -104,12 +106,24 @@ export function makeSteer( id, model, body, meshes, shift ) {
 
 	const d = DATA[ id ];
 	if ( ! d ) return null;
-	const C = new THREE.Vector3( ...d.c ).add( shift ), N = new THREE.Vector3( ...d.n ).normalize();
+	const N = new THREE.Vector3( ...d.n ).normalize(), C0 = new THREE.Vector3( ...d.c ).add( shift );
+	// a built wheel bigger than the model's may need to sit lower or nearer the driver to clear the dash (wheelOff: body
+	// frame metres [ up, forward ])
+	const o = wheelOff( id ), C = C0.clone().add( new THREE.Vector3( 0, o[ 0 ], o[ 1 ] ) );
 	const pivot = new THREE.Group();
 	pivot.position.copy( C );
 	const base = new THREE.Quaternion().setFromUnitVectors( new THREE.Vector3( 0, 0, 1 ), N ); // the wheel's frame: +z = N
 	const inner = new THREE.Group(); pivot.add( inner );
-	if ( d.own ) {
+	// the real car's wheel, built high-detail (steering.js); the model's own wheel stays cut out of the shell and unused
+	const real = buildWheel( id );
+	if ( real ) {
+
+		// the wheel's frame: +z = N towards the driver, +y up (as near the car's up as the column allows), +x his right
+		const Y = new THREE.Vector3( 0, 1, 0 ).addScaledVector( N, - N.y ).normalize(), X = new THREE.Vector3().crossVectors( Y, N );
+		real.quaternion.setFromRotationMatrix( new THREE.Matrix4().makeBasis( X, Y, N ) );
+		inner.add( real );
+
+	} else if ( d.own ) {
 
 		const parts = model && model.userData.steer;
 		if ( ! parts || ! parts.length ) return null;
@@ -136,9 +150,9 @@ export function makeSteer( id, model, body, meshes, shift ) {
 	body.add( pivot );
 	const turnMax = d.turns * Math.PI; // either way from the middle
 	const e = EYE[ id ] || [ 0, 0, 0 ];
-	const eye = C.clone().add( new THREE.Vector3( e[ 0 ], 0.31 + e[ 1 ], - 0.56 + e[ 2 ] ) );
+	const eye = C0.clone().add( new THREE.Vector3( e[ 0 ], 0.31 + e[ 1 ], - 0.56 + e[ 2 ] ) );
 	return {
-		pivot, inner, C, N, R: d.R, turnMax, eye, side: Math.sign( C.x ), digi: d.digi || null, paddle: !! d.paddle, shift: shift.clone(),
+		pivot, inner, C, N, R: real ? wheelR( id ) : d.R, turnMax, eye, side: Math.sign( C.x ), digi: d.digi || null, paddle: !! d.paddle, shift: shift.clone(),
 		angle: 0,
 		// k: the front wheels' angle over the lock (-1..1, + = to the left)
 		set( k ) { this.angle = k * turnMax; inner.quaternion.setFromAxisAngle( N, this.angle ); },
