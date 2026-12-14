@@ -35,9 +35,11 @@ function send( useBeacon ) {
 const str = x => x === undefined || x === null ? '' : String( x ).slice( 0, 60 );
 const num = x => Number.isFinite( + x ) ? + x : 0;
 
-export function track( name, a, b, n, v ) {
+export function track( name, a, b, n, v, c ) {
 
-	queue.push( [ str( name ), str( a ), str( b ), num( n ), num( v ) ] );
+	const e = [ str( name ), str( a ), str( b ), num( n ), num( v ) ];
+	if ( c ) e.push( String( c ).slice( 0, 160 ) ); // a longer third text (blob10), for events that must arrive whole (dip)
+	queue.push( e );
 	if ( queue.length >= MAX_QUEUE ) send( false );
 	else if ( ! timer ) timer = setTimeout( () => send( false ), FLUSH_MS );
 

@@ -554,7 +554,7 @@ async function suggestName( env, email ) {
 // ---------- routes ----------
 // Anonymous game events (src/telemetry.js) into Workers Analytics Engine, dataset tallinn_racing_events.
 // One data point per event: index = random player id; blobs = event, a, b, country, city, device, input, lang, session;
-// doubles = n, v. Free plan: 100 000 data points a day; past that writes are dropped, nothing is billed.
+// doubles = n, v; blob10 = an optional longer text e[5] (dip: everything about the drop in one point, 14 Dec 2026). Free plan: 100 000 data points a day; past that writes are dropped, nothing is billed.
 const clip = ( x, n = 60 ) => String( x ?? '' ).slice( 0, n );
 async function events( request, env ) {
 
@@ -568,7 +568,9 @@ async function events( request, env ) {
 
 		if ( ! Array.isArray( e ) || typeof e[ 0 ] !== 'string' ) continue;
 		const n = + e[ 3 ], v = + e[ 4 ];
-		env.EV.writeDataPoint( { indexes: [ pid ], blobs: [ clip( e[ 0 ], 20 ), clip( e[ 1 ] ), clip( e[ 2 ] ), ...base ], doubles: [ Number.isFinite( n ) ? n : 0, Number.isFinite( v ) ? v : 0 ] } );
+		const blobs = [ clip( e[ 0 ], 20 ), clip( e[ 1 ] ), clip( e[ 2 ] ), ...base ];
+		if ( typeof e[ 5 ] === 'string' && e[ 5 ] ) blobs.push( clip( e[ 5 ], 160 ) );
+		env.EV.writeDataPoint( { indexes: [ pid ], blobs, doubles: [ Number.isFinite( n ) ? n : 0, Number.isFinite( v ) ? v : 0 ] } );
 
 	}
 

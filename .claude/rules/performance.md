@@ -246,3 +246,18 @@ paths:
   never finishes); `w` stuck above 0 = compileAsync not resolving.
 - Checked headless (software renderer, local build + live map): the pair fires, stage split reads `tag` / `rev`.
 
+
+## The first dip caught: meshes held for a shader went round for ever (14 Dec 2026, midday)
+- Martin, R34, 39 FPS: dipx `rev15.0 ren5.6 ... | q0 h307 w0`, 17 min after the last trip, heap 1.28 GB. The `dip` half of the
+  pair never arrived: the dataset is sampled (`_sample_interval` 3 on that flush), so a pair can lose a half.
+- Cause (reproduced in node with reveal.js alone): a held mesh came back when its key was known, but `keyOf` was taken again
+  and had changed (a material's version climbing, or the shadow flags tagShadows sets), so it was held and compiled again. Each
+  `compileAsync` walks the WHOLE scene for its lights (three's `compile`), once per new key a frame. Old code, 300 meshes, one
+  material whose version climbs: 121 warms in 120 frames and 150 meshes never shown; new code: 2 warms, all shown.
+- Now: a mesh is warmed once (`userData.rw`, reset by `stagger`); the second time it is let in and three compiles whatever is
+  left on first draw. At most `WARMS` (4) new compiles a frame. Held meshes that were unloaded are dropped. The release step is
+  one pass, not splice + unshift per mesh.
+- `dip` is one data point now: `track( name, a, b, n, v, c )` sends c as blob10 (worker, up to 160 chars) with the stages and
+  `q h w W r s m g x p H T` (W = compiles started, r = meshes let in whose key had changed, both since the previous dip).
+  `r` above 0 says some material keeps changing its version: find it before it costs a recompile on every draw.
+- Query: `SELECT blob2, blob3, blob10, double1 FROM tallinn_racing_events WHERE blob1 = 'dip'`.

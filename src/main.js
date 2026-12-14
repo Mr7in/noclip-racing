@@ -6133,11 +6133,12 @@ function spentLine() {
 }
 // A drop in the frame rate, caught where it happens (14 Dec 2026, Martin: 34 FPS out of nowhere by Tulika / Sõle on a Polt
 // shift; the minute's fps / fpsx events said how slow and which stage, not where or what was loaded). Five seconds of
-// driving under 80 % of the rate aimed for send two events, at most six pairs a session and a minute apart:
+// driving under 80 % of the rate aimed for send one event, at most six a session and a minute apart:
 //   dip   a = '<x>,<z> <km/h> <mode>'  b = 'j<frame JS avg> g<GPU ms> p<pacer> t<tier> c<draw calls> k<triangles, thousands>'
-//   dipx  a = the five biggest stages (as fpsx)  b = 'q<reveal queue> h<held for shaders> w<compiling> s<streamed chunks>
-//         m<meshes in the scene> g<geometries> x<textures> p<programs> H<heap MB>'
-//   n = the FPS of those five seconds, v = minutes driven (dip) / seconds since the last trip (dipx).
+//   c (blob10) = '<five biggest stages, as fpsx> | q<reveal queue> h<held for shaders> w<compiling> W<compiles started>
+//         r<let in with a changed key> s<streamed chunks> m<meshes in the scene> g<geometries> x<textures> p<programs>
+//         H<heap MB> T<s since the last trip>'   (W, r count since the session's previous dip)
+//   n = the FPS of those five seconds, v = minutes driven. Until 14 Dec 2026 midday the second half went as its own `dipx`.
 // x, z are world metres: L-EST97 E = x + 542000, N = 6589000 - z.
 const DIP = { t: 0, f: 0, n: 0, js: 0, st: {}, sent: 0, cool: 0 };
 function dipFrame( dt, on ) {
@@ -6159,9 +6160,10 @@ function dipFrame( dt, on ) {
 			let meshes = 0, chunks = 0; scene.traverse( o => { if ( o.isMesh ) meshes ++; } ); for ( const g of STREAMED ) chunks += g.children.length;
 			const rs = revealStats();
 			const mins = Math.round( telemetry.drive.secs / 60 );
+			// one data point: the dataset is sampled, and of the first pair (14 Dec 2026) only `dipx` arrived
+			const x = `${top} | q${rs[ 0 ]} h${rs[ 1 ]} w${rs[ 2 ]} W${rs[ 3 ]} r${rs[ 4 ]} s${chunks} m${meshes} g${m.geometries} x${m.textures} p${I.programs ? I.programs.length : 0} H${heap} T${Math.min( 9999, Math.round( ( performance.now() - teleT ) / 1000 ) )}`;
 			track( 'dip', `${Math.round( p.x )},${Math.round( p.z )} ${Math.round( Math.abs( vehicle.speed ) * 3.6 )} ${mode}`,
-				`j${( D.js / D.n ).toFixed( 1 )}${gpuTimer.ok ? ' g' + gpuTimer.median().toFixed( 1 ) : ''} p${Math.round( pacer.fps )} t${S.detail} c${drawn.calls} k${Math.round( drawn.tris / 1000 )}`, Math.round( fps ), mins );
-			track( 'dipx', top, `q${rs[ 0 ]} h${rs[ 1 ]} w${rs[ 2 ]} s${chunks} m${meshes} g${m.geometries} x${m.textures} p${I.programs ? I.programs.length : 0} H${heap}`, Math.round( fps ), Math.min( 9999, Math.round( ( performance.now() - teleT ) / 1000 ) ) );
+				`j${( D.js / D.n ).toFixed( 1 )}${gpuTimer.ok ? ' g' + gpuTimer.median().toFixed( 1 ) : ''} p${Math.round( pacer.fps )} t${S.detail} c${drawn.calls} k${Math.round( drawn.tris / 1000 )}`, Math.round( fps ), mins, x );
 			console.warn( 'dip', Math.round( fps ) + ' FPS', top );
 
 		} catch { /* never break the game for a measurement */ }

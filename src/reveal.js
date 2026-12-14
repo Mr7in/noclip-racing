@@ -19,7 +19,8 @@ const queue = [], seen = new WeakSet();
 // program on the frame it first shows, tens to hundreds of ms on Windows. A mesh whose material is new is held back while
 // `warm( mesh )` (renderer.compileAsync, set by main.js) compiles it in the background; meshes with known materials go on.
 let warm = null;
-const known = new Set(), compiling = new Map(), held = [];
+const known = new Set(), compiling = new Map(), held = [], stats = { warms: 0, again: 0 };
+const WARMS = 4;
 export function setWarm( fn ) { warm = fn; }
 const keyOf = o => { let k = ''; for ( const m of Array.isArray( o.material ) ? o.material : [ o.material ] ) k += ( m && m.uuid ) + ( m && m.version ) + ','; return k + ( o.isInstancedMesh ? 'i' : '' ) + ( o.castShadow ? 's' : '' ) + ( o.receiveShadow ? 'r' : '' ); };
 
@@ -53,6 +54,7 @@ export function stagger( obj ) {
 
 		if ( ! ( o.isMesh || o.isLine || o.isPoints ) || o.userData.rv !== undefined ) return;
 		o.userData.rv = o.layers.mask;
+		o.userData.rw = 0;
 		o.layers.mask = 0;
 		queue.push( o );
 
@@ -65,32 +67,59 @@ export function stagger( obj ) {
 // returns that count, else how many came in
 export function tickReveal( budget, most = Infinity, test = null ) {
 
-	let spent = 0, n = 0, hit = 0;
-	// meshes whose programs have finished compiling go back to the front of the queue
-	for ( let i = held.length - 1; i >= 0; i -- ) if ( known.has( held[ i ].k ) ) { queue.unshift( held[ i ].o ); held.splice( i, 1 ); }
+	let spent = 0, n = 0, hit = 0, warms = 0;
+	// meshes whose programs have finished compiling go back to the front of the queue; meshes unloaded while they waited
+	// are dropped (they used to stay in `held` and be checked every frame)
+	if ( held.length ) {
+
+		const back = [];
+		let j = 0;
+		for ( const h of held ) {
+
+			if ( h.o.userData.rv === undefined || ! h.o.parent ) { if ( h.o.userData.rv !== undefined ) { h.o.layers.mask = h.o.userData.rv; h.o.userData.rv = undefined; } continue; }
+			if ( known.has( h.k ) ) back.push( h.o ); else held[ j ++ ] = h;
+
+		}
+
+		held.length = j;
+		if ( back.length ) queue.unshift( ...back );
+
+	}
+
 	if ( budget === Infinity ) most = Infinity;
 	while ( queue.length && spent < budget && n < most ) {
 
-		const o = queue.shift();
-		if ( o.userData.rv === undefined ) continue;
-		if ( warm && budget !== Infinity && o.parent ) {
+		const o = queue[ 0 ];
+		if ( o.userData.rv === undefined ) { queue.shift(); continue; }
+		// A mesh is warmed once (14 Dec 2026, Martin's dip on the R34: dipx 'rev15.0 ... q0 h307 w0'). When its key had
+		// changed by the time it came back (a material's version or the shadow flags tagShadows sets), it was held and
+		// compiled again, every frame, and each compileAsync walks the whole scene for its lights: 307 meshes going round
+		// that loop were 15 ms a frame. Now the second time it is simply let in; three compiles what is left on first draw.
+		if ( warm && budget !== Infinity && o.parent && ! o.userData.rw ) {
 
 			const k = keyOf( o );
 			if ( ! known.has( k ) ) {
 
 				if ( ! compiling.has( k ) ) {
 
+					// at most WARMS new compiles a frame: each one is a walk over the scene
+					if ( warms >= WARMS ) break;
+					warms ++; stats.warms ++;
 					let p; try { p = Promise.resolve( warm( o ) ); } catch { p = Promise.resolve(); }
 					compiling.set( k, p.catch( () => {} ).then( () => { known.add( k ); compiling.delete( k ); } ) );
 
 				}
 
+				queue.shift();
+				o.userData.rw = 1;
 				held.push( { o, k } );
 				continue;
 
 			}
 
-		} else if ( budget === Infinity ) known.add( keyOf( o ) );
+		} else if ( o.userData.rw && warm && ! known.has( keyOf( o ) ) ) stats.again ++;
+		else if ( budget === Infinity ) known.add( keyOf( o ) );
+		queue.shift();
 		o.layers.mask = o.userData.rv;
 		o.userData.rv = undefined;
 		if ( ! o.parent ) continue; // unloaded before its turn
@@ -106,7 +135,9 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 }
 
 export const revealPending = () => queue.length + held.length;
-export const revealStats = () => [ queue.length, held.length, compiling.size ]; // waiting, held for a shader, shaders compiling (main.js `dipx`)
+// waiting, held for a shader, shaders compiling, compiles started and meshes let in after their key changed since the last call
+// (main.js `dipx`)
+export const revealStats = () => { const r = [ queue.length, held.length, compiling.size, stats.warms, stats.again ]; stats.warms = 0; stats.again = 0; return r; };
 
 const M = new THREE.Matrix4(), I = new THREE.Matrix4();
 
