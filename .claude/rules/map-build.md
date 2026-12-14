@@ -186,3 +186,7 @@ paths:
   mxmboxgd, mxmbn35j (Vigursõit). Cost ~10 ms on the densest chunk, a few items moved and ~1 dropped per chunk.
 - vabaduse.js: no granite bollards across Harju tänav's mouth, and `onHarju` (3.8 m of its axis) in `clearAt`: no benches,
   trees or posts on the street (mxme0xkb).
+- Speed limit signs: the map signs each way leaving a fork 12 m in, so where a slip road parts from the main road two
+  different limits stood side by side facing the same way (50 + 70 Laagna, 40 + 50, 50 + 90 Tallinn ring road). roads.js
+  buildProps drops both signs of such a pair (types 23..29, different limits, within 8 m, facing within 60 deg): mxmes95e,
+  mxmeqba9, mxm0mhpe. Proper fix at the next map build: prepare-extra signs a fork after the split, one per branch.

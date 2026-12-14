@@ -2803,10 +2803,28 @@ export class Roads {
 
 		const M = models(), W = this.world;
 		const byType = {};
+		// two speed limit signs with different limits side by side, facing the same way (the map signs the limit of each
+		// way that leaves a fork 12 m in, so where a slip road parts from the main road both stood together: 50 and 70,
+		// 40 and 50, 50 and 90; Kaardipatrull mxmes95e, mxmeqba9, mxm0mhpe): they contradict each other, neither stays
+		const noSign = new Set();
+		for ( let k = 0; k < P.length; k += 4 ) {
+
+			if ( P[ k ] < 23 || P[ k ] > 29 ) continue;
+			for ( let j = k + 4; j < P.length; j += 4 ) {
+
+				if ( P[ j ] < 23 || P[ j ] > 29 || P[ j ] === P[ k ] ) continue;
+				if ( Math.hypot( P[ j + 1 ] - P[ k + 1 ], P[ j + 2 ] - P[ k + 2 ] ) > 8 ) continue;
+				const dy = Math.abs( ( ( P[ j + 3 ] - P[ k + 3 ] ) % ( 2 * Math.PI ) + 3 * Math.PI ) % ( 2 * Math.PI ) - Math.PI );
+				if ( dy < Math.PI / 3 ) { noSign.add( k ); noSign.add( j ); }
+
+			}
+
+		}
+
 		for ( let k = 0; k < P.length; k += 4 ) {
 
 			const type = P[ k ];
-			if ( ! M[ type ] ) continue;
+			if ( ! M[ type ] || noSign.has( k ) ) continue;
 			let x = P[ k + 1 ], z = P[ k + 2 ];
 			let yaw = P[ k + 3 ];
 			if ( type === 3 ) { x -= Math.sin( yaw ) * 1.4; z -= Math.cos( yaw ) * 1.4; } // shelter sits back from the kerb
