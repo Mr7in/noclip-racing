@@ -18,6 +18,7 @@ import { CUTS as VV_CUTS } from './vabaduse.js';
 import { CUTS as SJ_CUTS } from './skijump.js';
 import { chunkBin } from './packs.js';
 import { AO, aoSkirt } from './ao.js';
+const SEA_NODE = - 6; // the terrain model's sea, in decimetres (-0.6 m)
 const RAISE = 0.045; // raised pavements (src/roads.js RAISE)
 
 // World frame: X = east, Y = up, Z = south (metres, L-EST97 shifted to ORIGIN).
@@ -497,6 +498,7 @@ export class World {
 		const t = this.manifest.terrain;
 		this.t = t;
 		this.coarse = new Int16Array( await ( await fetch( './city/coarse.bin' ) ).arrayBuffer() );
+		await this.loadShallows();
 		await this.loadHarbour();
 		this.hasBuildings = new Set( this.manifest.chunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		this.hasTrees = new Set( this.manifest.treeChunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
@@ -504,6 +506,28 @@ export class World {
 		this.manifest.passages = ( this.manifest.passages || [] ).concat( [ KRISTIINE_CUT ], STATION_CUTS, MALL_CUTS, LV_CUTS, VV_CUTS, SJ_CUTS, DECK_CUTS ); // (and the old ski jump's blocks in Nõmme, src/skijump.js) // ... and Jaani kirik on Vabaduse väljak (src/vabaduse.js) // the song stage and its tower (src/lauluvaljak.js), the shop of the hand-built fuel station, roofs the map drew into a building, the hand-built shopping centres
 		this.ready = true;
 		this.treesReady = this.foliage.load().catch( e => console.warn( 'tree models', e ) );
+
+	}
+
+	// shallow sea the terrain model has above water (public/sea-shallows.json, scripts/sea/shallows.py): those nodes are
+	// sea (-0.6 m, as the model marks it), so the sea sheet is not broken by green islands (Maarjamäe, flight lines in the bay)
+	async loadShallows() {
+
+		this.shallows = null;
+		try { this.shallows = await ( await fetch( './sea-shallows.json' ) ).json(); } catch ( e ) { console.warn( 'shallows', e ); return; }
+		const t = this.t, S = t.tile + 1, step = t.coarse / t.cell, per = t.tile / step;
+		for ( const [ k, l ] of Object.entries( this.shallows ) ) {
+
+			const [ tx, ty ] = k.split( '_' ).map( Number );
+			for ( let i = 0; i < l.length; i += 2 ) for ( let n = l[ i ]; n < l[ i ] + l[ i + 1 ]; n ++ ) {
+
+				const gy = Math.floor( n / S ), gx = n % S;
+				if ( gx % step || gy % step ) continue;
+				this.coarse[ ( ty * per + gy / step ) * t.coarseW + tx * per + gx / step ] = SEA_NODE;
+
+			}
+
+		}
 
 	}
 
@@ -631,6 +655,8 @@ export class World {
 					const data = new Int16Array( b );
 					// smoothed heights come from the build (blurred across tile borders, 5 cm steps); stored here in decimetres
 					if ( sb ) { const q = new Int16Array( sb ), f = new Float32Array( q.length ); for ( let i = 0; i < q.length; i ++ ) f[ i ] = q[ i ] / 2; e.smooth = f; } else e.smooth = blur( data, t.tile + 1 );
+					const sh = this.shallows && this.shallows[ key ];
+					if ( sh ) for ( let i = 0; i < sh.length; i += 2 ) for ( let n = sh[ i ]; n < sh[ i ] + sh[ i + 1 ]; n ++ ) { data[ n ] = SEA_NODE; e.smooth[ n ] = Math.min( e.smooth[ n ], SEA_NODE ); }
 					e.data = data;
 					const hl = this.harbour && this.harbour.nodes[ key ];
 					if ( hl ) for ( let i = 0; i < hl.length; i += 3 ) { if ( hl[ i + 1 ] !== - 9999 ) data[ hl[ i ] ] = hl[ i + 1 ]; e.smooth[ hl[ i ] ] = hl[ i + 2 ]; }

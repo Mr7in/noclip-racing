@@ -216,3 +216,11 @@ paths:
   from an end that meets another piece (the deck); its `rw` walls move to the new edges. A whole-map scan of the chunk files
   found this one case. After: 10 blocked points left, all within 8 m of the deck joint (the deck end keeps its place), no
   steps or holes. Open there: mxmcvlc9 (NE end, the twin decks "shifted"), lane line marks mxnawsov / mxnaxhm7, mxnax4i9.
+
+## Shallow sea above water: green islands off the coast (Kaardipatrull, 14 Dec 2026)
+- Mark mxn9y7uw (Maarjamäe, Pirita tee): green land showed through the sea. The terrain model marks the sea as -0.6 m, but
+  in shallows and along lidar flight lines it kept the water surface or sea bed at 0.0..0.3 m, over the sea sheet (-0.14 m):
+  islands and speckles all over the bay (5.5 km2 in all, also wedges in the Kopli basins).
+- Fix without a map rebuild: `python3 scripts/sea/shallows.py` -> public/sea-shallows.json (terrain nodes at most 0.3 m joined
+  to the marked sea through nodes of at most 0.3 m, runs per h_ tile). world.js `loadShallows` sets them to sea (-6 dm) in
+  the raw and smoothed tiles as they load and in coarse.bin; harbour nodes still win. Run it again after a map build.
