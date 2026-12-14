@@ -174,3 +174,5 @@ paths:
   with patrolOn: patrolTick fetches check tasks (every 600 m / minute) and says "press B" within 45 m; the form then asks
   "is it fixed?" first (#dv-task).
 - Fix runs: read `state = 'uus'` rows as before; players' rows carry `uid` and `d` (district). Set 'parandatud' when live.
+- No free text for players (Martin, 14 Dec 2026): the note field (#dv-notebox) shows only for ROBOT_USERS, and the worker
+  drops a player's note.

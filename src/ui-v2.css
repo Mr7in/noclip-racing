@@ -741,3 +741,5 @@ body.nrw .mlp-txt h3 { font-size:1.86rem; }
 .pbadge.p1 { --m:var(--ui-gold); } .pbadge.p2 { --m:var(--ui-silver); } .pbadge.p3 { --m:var(--ui-bronze); }
 .pbadge i { width:1.43rem; height:1.43rem; border-radius:50%; background:var(--m); color:#1a1408; font:700 .86rem/1.43rem var(--ui-mono); font-style:normal; text-align:center; }
 .pbadge small { font:600 .86rem/1 var(--ui-mono); color:var(--ui-muted); }
+
+#pv-dev .sec[hidden] { display:none; }

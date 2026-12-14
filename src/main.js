@@ -6428,6 +6428,7 @@ function devOpen() {
 	if ( ! paused ) setPaused( true );
 	devKinds = new Set(); devSev = 2; devTags(); devPick( 'dv-sev', 's', devSev );
 	$( 'dv-note' ).value = '';
+	$( 'dv-notebox' ).hidden = ! devRobot; // free text only for ROBOT_USERS (Martin, 14 Dec 2026: players would write rubbish there)
 	$( 'dv-pic' ).src = devShot.pic;
 	// a fixed fault close by: ask about it first
 	const p = vehicle.pos, task = ( patrolTasks || [] ).find( q => Math.hypot( q.x - p.x, q.z - p.z ) < 60 );
@@ -6447,7 +6448,7 @@ async function devSave() {
 	try {
 
 		const d = career.districtOf( devShot.x, devShot.z ), { task, ...shot } = devShot;
-		const r = await account.devMark( { ...shot, d, kinds: devKinds.size ? [ ...devKinds ] : [ 'muu' ], sev: devSev, note: $( 'dv-note' ).value.trim() } );
+		const r = await account.devMark( { ...shot, d, kinds: devKinds.size ? [ ...devKinds ] : [ 'muu' ], sev: devSev, note: devRobot ? $( 'dv-note' ).value.trim() : '' } );
 		devShot = null;
 		setPaused( false );
 		if ( r && r.xp ) xp.add( r.xp, t( r.dup ? 'Kaardipatrull: mina ka' : 'Kaardiviga märgitud' ), 'patrol' );

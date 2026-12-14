@@ -697,7 +697,7 @@ const routes = {
 		await env.DB.batch( [
 			env.DB.prepare( 'insert into devmarks (id, user, x, y, z, yaw, cam, kind, sev, note, state, pic, src, ver, at, upd, wide, uid, d) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?15, ?16, ?17, ?18)' ).bind(
 				id, user.username, x, j.y == null ? null : num( j.y, -1e3, 1e3 ), z, j.yaw == null ? null : num( j.yaw, -10, 10 ),
-				j.cam == null ? null : str( JSON.stringify( j.cam ), 400 ), kind, Math.round( num( j.sev == null ? 2 : j.sev, 1, 3 ) ), str( j.note == null ? '' : String( j.note ), 2000 ),
+				j.cam == null ? null : str( JSON.stringify( j.cam ), 400 ), kind, Math.round( num( j.sev == null ? 2 : j.sev, 1, 3 ) ), robot ? str( j.note == null ? '' : String( j.note ), 2000 ) : '', // players: quick tags only, no free text
 				'uus', pic, str( j.src == null ? 'mäng' : String( j.src ), 20 ), j.ver == null ? null : str( String( j.ver ), 40 ), now, j.wide === 0 ? 0 : 1, user.id, d ),
 			...( xp ? patrolBoards( env, user.id, xp, d, now ) : [] ),
 		] );
