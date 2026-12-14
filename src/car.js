@@ -284,6 +284,29 @@ const PLATES = { rally: { f: [ 0.47, 1.882 ], r: [ 0.37, - 2.369, 0, 0.093 ] }, 
 // puts a plate on its spot: [ y, z, x, tilt ] in the body frame; tilt = atan2( z of the panel at the plate's top edge - z at its
 // bottom edge, their height apart ), the lean of the panel it is bolted to, so it lies flat on it
 const _pb = new THREE.Matrix4(), _px = new THREE.Vector3(), _py = new THREE.Vector3(), _pz = new THREE.Vector3();
+// drops the upright triangles facing the driver in a box above the Volvo's cluster (body frame, before BODY_SHIFT) from a
+// glass mesh's index; the geometry is shared by every copy of the model, so once per geometry
+function dropPane( o ) {
+
+	const g = o.geometry;
+	if ( g.userData.paneDropped || ! g.index ) return;
+	g.userData.paneDropped = true;
+	const pos = g.attributes.position, idx = g.index, M = o.matrixWorld, keep = [];
+	const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
+	for ( let t = 0; t < idx.count; t += 3 ) {
+
+		const i0 = idx.getX( t ), i1 = idx.getX( t + 1 ), i2 = idx.getX( t + 2 );
+		a.fromBufferAttribute( pos, i0 ).applyMatrix4( M ); b.fromBufferAttribute( pos, i1 ).applyMatrix4( M ); c.fromBufferAttribute( pos, i2 ).applyMatrix4( M );
+		n.subVectors( c, b ).cross( e.subVectors( a, b ) ).normalize();
+		const x = ( a.x + b.x + c.x ) / 3, y = ( a.y + b.y + c.y ) / 3, z = ( a.z + b.z + c.z ) / 3;
+		const pane = Math.abs( n.z ) > 0.8 && x > 0.15 && x < 0.55 && y > 1.05 && y < 1.26 && z > 0.15 && z < 0.3;
+		if ( ! pane ) keep.push( i0, i1, i2 );
+
+	}
+	g.setIndex( keep );
+
+}
+
 function placePlate( m, [ y, z, x = 0, tilt = 0 ], back ) {
 
 	m.position.set( x, y, z );
@@ -752,6 +775,9 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			if ( o.material.name === 'paint_inner' && id !== 'fiesta' ) inners.push( { m: o.material, color: o.material.color.clone(), map: o.material.map } );
 
 			if ( o.material.transparent ) o.castShadow = false;
+			// the Volvo's glass carries a stray upright pane (28 triangles, 25 cm wide) half a metre in front of the driver's
+			// eyes, above the cluster: from the cockpit it read as a dark smudge on the windscreen (Martin, 14 Dec 2026)
+			if ( id === 'touring' && o.material.name === 'Volvo850R_glass' ) dropPane( o );
 			// the BMW's tailpipes came out pale grey
 			if ( id === 'coupe' ) {
 

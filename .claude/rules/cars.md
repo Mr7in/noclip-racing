@@ -204,6 +204,10 @@ paths:
 - Pictures without the game: `npx vite --port 5199`, `python3 scripts/cockpit/pose.py id,id /tmp/p_ '{"views":[{"a":0},{"a":1.2},{"a":0,"shift":1},{"side":1}]}'`
   (eye view straight / turned / shifting, side cut-away). Gotcha: THREE.Raycaster keeps the vectors it is given; pass clones.
 
+- Volvo windscreen smudge (14 Dec 2026, Martin: "a dark patch on the windscreen from inside"): the 850's glass mesh holds a
+  stray upright pane (28 triangles, 25 cm wide, about 50 cm ahead of the eye over the cluster). car.js `dropPane` removes it
+  from the glass index when the model is built. Found by casting rays from the eye: a second glass hit facing the driver.
+
 ## Estonian rally cars: Virves' Fabia, Tänak's i20 (13 Dec 2026)
 - Martin, 13 Dec 2026: add the vecarz "Skoda Fabia RS WRC" in Robert Virves' 2026 livery and the vecarz "Hyundai i20 Wrc" in Ott
   Tänak's livery (he sent a photo of the 2025 car, #8, Estonian flag on the roof). Both files say CC BY 4.0. The third car he
