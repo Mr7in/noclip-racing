@@ -446,6 +446,7 @@ body.nrw #v-garage .panel { max-height:none; }
 .disc, #ev-tabs .disc.tab { height:4rem; padding:.57rem .71rem; display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:1fr auto; column-gap:.43rem; row-gap:.29rem; align-items:center; justify-content:stretch; border:1px solid var(--ui-line); background:var(--ui-surface); }
 .disc .ic { position:static; grid-column:1; grid-row:1; width:1.14rem; height:1.14rem; color:var(--k, var(--ui-focus)); }
 .disc b, #ev-tabs .disc b { grid-column:1 / -1; grid-row:2; font:700 1.14rem/1 var(--ui-display); letter-spacing:.06em; }
+#ev-tabs .disc[data-k=patrol] b { letter-spacing:.01em; font-size:1.02rem; } /* Kaardipatrull: the longest name fits the chip */
 .disc em { grid-column:3; grid-row:1; font:600 1.07rem/1 var(--ui-mono); font-style:normal; font-variant-numeric:tabular-nums; color:var(--ui-ink-2); white-space:nowrap; }
 .disc small, #ev-tabs .disc small { display:none; }
 #ev-tabs .disc[aria-selected=true] { background:var(--ui-surface-2); color:var(--ui-ink); border:1px solid var(--k, var(--ui-focus)); box-shadow:inset 0 0 0 1px var(--k, var(--ui-focus)); }
@@ -706,7 +707,9 @@ body.nrw .lbinvite .ui-btn { grid-column:1 / -1; }
 .mlp-tabs button { all:unset; box-sizing:border-box; cursor:pointer; padding:.43rem .86rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-md); background:var(--ui-surface-low); font:600 .93rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
 .mlp-tabs button[aria-pressed=true] { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
 /* Polt */
-#ev-list > .polt-page { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); }
+#ev-list > .polt-page, #ev-list > .patrol-page { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); }
+.patrol-page .pt-go { align-self:flex-start; margin-top:.57rem; }
+.patrol-page .pt-dist { margin:0; }
 .polt-ad { grid-column:1 / -1; position:relative; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:center; gap:1rem; min-height:13rem; padding:1.43rem 1.71rem; overflow:hidden; border-radius:var(--ui-r-md); background:var(--k-courier, #ff7a1a); color:#12151b; }
 .polt-ad .pa-txt { display:flex; flex-direction:column; align-items:flex-start; gap:.43rem; position:relative; z-index:1; }
 .polt-ad .polt.lg { color:#12151b; font-size:2.86rem; }
@@ -730,7 +733,7 @@ body.nrw .lbinvite .ui-btn { grid-column:1 / -1; }
 .polt-next .ui-bar i { background:var(--k, var(--ui-focus)); }
 .polt-next small { font:500 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
 .polt-me .in-day { margin:0; }
-body.nrw #ev-list > .mlp, body.nrw #ev-list > .polt-page { grid-template-columns:1fr; padding:.86rem; }
+body.nrw #ev-list > .mlp, body.nrw #ev-list > .polt-page, body.nrw #ev-list > .patrol-page { grid-template-columns:1fr; padding:.86rem; }
 body.nrw .polt-ad { grid-template-columns:1fr; padding:1.14rem; }
 body.nrw .pa-car { position:absolute; right:-2rem; top:.57rem; width:11rem; opacity:.35; }
 body.nrw .pa-slogan { display:none; }

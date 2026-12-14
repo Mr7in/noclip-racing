@@ -1684,7 +1684,7 @@ function showDetail( o ) {
 
 	}
 	introMap.zones = o.zones ? big.zones : null;
-	introMap.route = o.route || null; introMap.marks = o.marks || [];
+	introMap.route = o.route || null; introMap.marks = o.marks || []; introMap.heat = o.heat || null; // heat: Kaardipatrull
 	const pts = [ ...( o.route || [] ) ]; for ( const m of o.marks || [] ) pts.push( m.E, m.N );
 	introMap.fit( pts, 1.35 );
 	if ( o.focus ) { const [ E, N ] = EN_( o.focus[ 0 ], o.focus[ 1 ] ); pts.length = 0; pts.push( E - o.focus[ 2 ], N - o.focus[ 2 ], E + o.focus[ 2 ], N + o.focus[ 2 ] ); introMap.fit( pts, 1 ); }
@@ -1866,7 +1866,7 @@ function evCatalog() {
 // ---------- the list ----------
 function evItems( cat ) {
 
-	if ( cat === 'polt' ) return []; // Polt's page is its landing alone (modeLanding)
+	if ( cat === 'polt' || cat === 'patrol' ) return []; // Polt's and Kaardipatrull's pages are their landings alone (modeLanding)
 	const d = game.data, C = evCatalog()[ cat ], out = [];
 	const P = game.progress();
 	const add = ( it, i, thumb, board, extra = {} ) => out.push( { ...it, key: cat + ':' + i, thumb, board, ...extra } );
@@ -1944,7 +1944,14 @@ function buildEvTabs() {
 
 	}
 	// Kaardipatrull (14 Dec 2026): mark map faults for XP; its tile opens the patrol's page (guide, heat map, districts, board)
-	{ const b = tile( kindIcon( 'patrol' ), t( 'Kaardipatrull' ), t( 'Leia kaardivead, saa XP-d' ), '' ); b.dataset.k = 'patrol'; b.onclick = openPatrol; }
+	// a tab like Polt's: its landing page (patrolLanding) is the whole list
+	{
+
+		const b = tile( kindIcon( 'patrol' ), t( 'Kaardipatrull' ), t( 'Leia kaardivead, saa XP-d' ), patrolMine ? String( patrolMine.marks ) : '' );
+		b.dataset.k = 'patrol'; b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'patrol'; b.setAttribute( 'aria-selected', evCat === 'patrol' );
+		b.onclick = () => { evCat = 'patrol'; store.set( 'evcat', 'patrol' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
+
+	}
 
 }
 
@@ -1995,6 +2002,7 @@ let mlpGen = 0;
 function modeLanding( cat ) {
 
 	if ( cat === 'polt' ) return poltLanding();
+	if ( cat === 'patrol' ) return patrolLanding();
 	const M = MODE_PAGE[ cat ];
 	if ( ! M ) return null;
 	const name = t( ( EV_CATS.find( c => c[ 0 ] === cat ) || [ 0, cat ] )[ 1 ] ), k = DISC_KIND[ cat ];
@@ -2102,6 +2110,7 @@ function renderEvList( focusSel ) {
 	el.innerHTML = '';
 	{ const L = modeLanding( evCat ); if ( L ) el.append( L ); }
 	if ( evCat === 'polt' ) { if ( ! isNarrow() ) openPolt( false ); if ( focusSel ) focusOn( el.querySelector( '.polt-ad .ui-btn' ) ); return; }
+	if ( evCat === 'patrol' ) { if ( ! isNarrow() ) openPatrol( false ); if ( focusSel ) focusOn( el.querySelector( '.pt-go' ) ); return; }
 	let pick = null, first = null;
 	for ( const it of items ) {
 
@@ -5286,6 +5295,7 @@ function renderMinimap( dt ) {
 		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < 420 && Math.abs( f.z - vehicle.pos.z ) < 420 ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 		const G = career.goal; mini.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ) } : null;
 		mini.events = mapEvents( vehicle.pos.x, vehicle.pos.z, 650 );
+		{ const P = patrolMapMarks( vehicle.pos.x, vehicle.pos.z, 520 ); mini.heat = P.heat; mini.tasks = P.tasks; }
 		mini.draw();
 		miniDrawT = 0.25;
 
@@ -5353,6 +5363,7 @@ function openMap() {
 	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 	big.fuel = fuelMarks( E, N, 1e9 );
 	big.events = mapEvents( 0, 0, 1e9, true );
+	{ const P = patrolMapMarks( 0, 0, 0 ); big.heat = P.heat; big.tasks = P.tasks; } // Kaardipatrull: the heat map while patrolling
 	// the goal on the big map too (Martin, 14 Dec 2026: the minimap had Polt's address and its arrow, the big map nothing):
 	// the mission target (a delivery's customer, the food place to pick up from, a sprint's finish) or else the career's goal
 	{
@@ -6592,6 +6603,7 @@ function patrolTick() {
 
 		patrolAt = { x: p.x, z: p.z, t: performance.now() };
 		account.patrolTasks( p.x, p.z ).then( L => { patrolTasks = L; } );
+		patrolHeatNow();
 
 	}
 
@@ -6605,6 +6617,7 @@ setInterval( patrolTick, 1500 );
 function patrolStart( task ) {
 
 	patrolOn = true; patrolAt = null; patrolSaid = null;
+	patrolHeatNow(); // the minimap's heat map
 	if ( task ) {
 
 		const yaw = task.yaw != null ? task.yaw : 0;
@@ -6618,35 +6631,91 @@ function patrolStart( task ) {
 
 }
 
-// Sõida > Kaardipatrull: the guide, the heat map of open faults, your numbers, the districts and their check tasks, the board
-async function openPatrol() {
+// Kaardipatrull's landing page on Sõida (Martin, 14 Dec 2026: every mode gets its landing page in the main menu): what it is and
+// what to do, the start button, your numbers, the districts with their open faults and checks, and the patrol board on tabs
+// (all of it, your district). The detail pane beside it (openPatrol) shows the heat map.
+var patrolMine = null, patrolHeat = null, patrolHeatT = 0, patrolBoardTab = 'patrol';
+async function patrolHeatNow() {
 
-	openDetail();
-	const signed = !! account.user, heat = { cells: [], dist: {}, tot: { open: 0, fixed: 0, check: 0 } }, me = { marks: 0, fixed: 0, votes: 0, checks: 0 };
-	const o = { k: 'patrol', kind: t( 'Kaardipatrull' ), title: t( 'Leia kaardivead' ), board: 'patrol',
-		text: t( 'Näed sõites viga? Vajuta B või pausimenüüs "Märgi kaardiviga"\nVali kiirvalikust, mis valesti on: pilt ja koht salvestuvad ise\n+10 XP kohe, +5 XP kui keegi oli sama juba märkinud\n+100 XP, kui viga parandatakse või kolm mängijat seda kinnitavad\nParandused tulevad automaatselt, kaardil on ainult vigade tihedus\nKontrolli parandusi: sõida kohale ja vasta, kas on korras (+20 XP)' ),
-		cta: signed ? t( 'Alusta patrulli' ) : t( 'Logi sisse ja alusta' ),
-		stats: [ [ '…', t( 'Lahtisi vigu' ) ], [ '…', t( 'Parandatud' ) ], [ signed ? '…' : '–', t( 'Sinu märked' ) ], [ signed ? '…' : '–', t( 'Sinu parandatud' ) ] ],
-		marks: [],
-		go: () => { if ( ! account.user ) { showView( 'settings', { tab: 'acct', push: true } ); return; } game.stop(); startGame(); patrolStart( null ); } };
-	showDetail( o );
-	const [ H, M ] = await Promise.all( [ account.patrolHeat(), signed ? patrolClaim() : null ] );
-	if ( intro !== o ) return;
-	Object.assign( heat, H || {} ); if ( M ) Object.assign( me, M );
-	// the heat map: one dot per 50 m cell with open faults, bigger and redder the more there are
-	const cell = heat.cell || 50;
-	o.marks = ( heat.cells || [] ).map( ( [ cx, cz, n ] ) => mk( cx * cell, cz * cell, n >= 6 ? '#ff2a2a' : n >= 3 ? '#e5484d' : '#f08a8d', '', n >= 6 ? 9 : n >= 3 ? 6 : 4 ) );
-	o.stats = [ [ String( heat.tot.open || 0 ), t( 'Lahtisi vigu' ) ], [ String( heat.tot.fixed || 0 ), t( 'Parandatud' ) ], [ signed ? String( me.marks ) : '–', t( 'Sinu märked' ) ], [ signed ? String( me.fixed ) : '–', t( 'Sinu parandatud' ) ] ];
-	showDetail( o );
-	// the districts: open faults and fixes waiting for a check; "Kontrolli" drives to the nearest one there
-	const box = document.createElement( 'div' ); box.className = 'pt-dist';
-	const cellOf = ( tag, cls, txt ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( txt != null ) e.textContent = txt; box.append( e ); return e; };
-	cellOf( 'span', 'h', t( 'Linnaosa' ) ); cellOf( 'span', 'h', t( 'Lahtised' ) ); cellOf( 'span', 'h', t( 'Kontrolli' ) );
+	if ( patrolHeat && performance.now() - patrolHeatT < 300000 ) return patrolHeat;
+	const H = await account.patrolHeat();
+	if ( H ) { patrolHeat = H; patrolHeatT = performance.now(); }
+	return patrolHeat;
+
+}
+
+function patrolGo() {
+
+	if ( ! account.user ) { showView( 'settings', { tab: 'acct', push: true } ); return; }
+	game.stop(); startGame(); patrolStart( null );
+
+}
+
+function patrolLanding() {
+
+	const signed = !! account.user, sec = mkEl( 'section', 'mlp patrol-page' ); sec.dataset.k = 'patrol';
+	const left = mkEl( 'div', 'polt-me' ), hero = mkEl( 'div', 'mlp-hero' ), ic = mkEl( 'span', 'mlp-ic' ), txt = mkEl( 'div', 'mlp-txt' );
+	ic.innerHTML = kindIcon( 'patrol' );
+	txt.append( mkEl( 'span', 'ui-label', t( 'Mängumood' ) ), mkEl( 'h3', '', t( 'Kaardipatrull' ) ), mkEl( 'p', '', t( 'Sõida linnas, leia kaardivead ja märgi need. Iga märge teeb Tallinna paremaks ja annab XP-d.' ) ) );
+	const ul = mkEl( 'ul', 'mlp-pts' );
+	for ( const x of t( 'Näed viga? Vajuta B või pausimenüüs "Märgi kaardiviga"\nVali kiirvalikust, mis valesti on: pilt ja koht lähevad ise kaasa\n+10 XP kohe, +100 XP kui viga parandatakse või kolm mängijat seda kinnitavad\nParandatud kohtades vasta "kas on korras?": +20 XP' ).split( '\n' ) ) ul.append( mkEl( 'li', '', x ) );
+	const go = mkEl( 'button', 'ui-btn primary nav pt-go', signed ? t( 'Alusta patrulli' ) : t( 'Logi sisse ja alusta' ) ); go.onclick = patrolGo;
+	txt.append( ul, go );
+	hero.append( ic, txt );
+	// your numbers (after GET /api/patrol/me) and the city's (the heat map's counts)
+	const stats = mkEl( 'div', 'polt-stats' ), cell = ( v, l ) => { const c = mkEl( 'div' ); c.append( mkEl( 'b', '', v ), mkEl( 'small', '', l ) ); stats.append( c ); return c.firstChild; };
+	const sMarks = cell( signed ? '…' : '–', t( 'Sinu märked' ) ), sFixed = cell( signed ? '…' : '–', t( 'Sinu parandatud' ) ), sOpen = cell( '…', t( 'Lahtisi vigu linnas' ) ), sAll = cell( '…', t( 'Parandatud kokku' ) );
+	const dist = mkEl( 'div', 'pt-dist' );
+	left.append( hero, stats, mkEl( 'span', 'ui-label', t( 'Linnaosad' ) ), dist );
+	// the board: all patrol XP, or the district the car is in
+	const side = mkEl( 'div', 'mlp-board' ), tabs = mkEl( 'div', 'mlp-tabs' ), box = mkEl( 'div' );
+	const here = career.districtOf( vehicle.pos.x, vehicle.pos.z ), hereId = 'patrol.' + patrolSlug( here );
+	const load = id => {
+
+		patrolBoardTab = id;
+		for ( const b of tabs.children ) b.setAttribute( 'aria-pressed', b.dataset.id === id );
+		box.innerHTML = ''; box.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
+		const gen = ++ mlpGen, info = boardInfo( id );
+		account.boardFull( id ).then( B => {
+
+			if ( gen !== mlpGen ) return;
+			box.innerHTML = '';
+			if ( ! B ) { box.append( mkEl( 'div', 'lbnote', t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ) ); return; }
+			podiumBoard( box, { limit: 10, rows: B.rows.map( r => ( { rank: r.rank, username: r.username, value: info.fmt( r.v ), sub: '', mine: r.mine, fn: () => gotoBoard( id ) } ) ),
+				me: B.me && { rank: B.me.rank, value: info.fmt( B.me.v ), sub: '' }, invite: { text: t( 'Märgi esimene kaardiviga ja oled tabelis' ), cta: t( 'Alusta patrulli' ), go: patrolGo } } );
+
+		} );
+
+	};
+	for ( const [ id, l ] of [ [ 'patrol', t( 'Kogu linn' ) ], [ hereId, here ] ] ) { const b = mkEl( 'button', 'nav', l ); b.dataset.id = id; b.onclick = () => load( id ); tabs.append( b ); }
+	side.append( mkEl( 'span', 'ui-label', t( 'Kaardipatrull' ) + ' · ' + t( 'Edetabel' ) ), tabs, box );
+	sec.append( left, side );
+	load( patrolBoardTab === 'patrol' ? 'patrol' : hereId );
+	// the numbers come in after the page is drawn
+	const gen = mlpGen;
+	Promise.all( [ patrolHeatNow(), signed ? patrolClaim() : null ] ).then( ( [ H, M ] ) => {
+
+		if ( ! sec.isConnected ) return;
+		if ( M ) { patrolMine = M; sMarks.textContent = String( M.marks ); sFixed.textContent = String( M.fixed ); }
+		sOpen.textContent = H ? String( H.tot.open || 0 ) : '–'; sAll.textContent = H ? String( H.tot.fixed || 0 ) : '–';
+		patrolDistricts( dist, H );
+
+	} );
+	return sec;
+
+}
+
+// the districts: open faults and fixes waiting for a check; "Kontrolli" drives to the nearest one there
+function patrolDistricts( box, heat ) {
+
+	box.innerHTML = '';
+	const signed = !! account.user, add = ( tag, cls, txt ) => { const e = mkEl( tag, cls, txt ); box.append( e ); return e; };
+	add( 'span', 'h', t( 'Linnaosa' ) ); add( 'span', 'h', t( 'Lahtised' ) ); add( 'span', 'h', t( 'Kontrolli' ) );
 	for ( const D of DISTRICTS ) {
 
-		const v = ( heat.dist || {} )[ D.name ] || { open: 0, check: 0 };
-		cellOf( 'span', '', D.name ); cellOf( 'em', '', String( v.open ) );
-		const b = cellOf( 'button', 'nav', v.check ? `${v.check} ›` : '0' );
+		const v = ( ( heat && heat.dist ) || {} )[ D.name ] || { open: 0, check: 0 };
+		add( 'span', '', D.name ); add( 'em', '', String( v.open ) );
+		const b = add( 'button', 'nav', v.check ? `${v.check} ›` : '0' );
 		b.disabled = ! v.check || ! signed;
 		b.onclick = async () => {
 
@@ -6658,7 +6727,50 @@ async function openPatrol() {
 
 	}
 
-	$( 'in-text' ).append( box );
+}
+
+// the heat map on the minimap (and the big map) while patrolling: open faults within reach, red where they gather;
+// fixed faults to check as pins in the patrol colour
+function patrolMapMarks( x, z, R ) {
+
+	if ( ! patrolOn || ! patrolHeat ) return { heat: null, tasks: null };
+	const c = patrolHeat.cell || 50, heat = [];
+	for ( const [ cx, cz, n ] of patrolHeat.cells || [] ) {
+
+		const wx = cx * c, wz = cz * c;
+		if ( R && ( Math.abs( wx - x ) > R || Math.abs( wz - z ) > R ) ) continue;
+		const p = worldToEN( wx, wz ); heat.push( { E: p.E, N: p.N, n, r: c } );
+
+	}
+
+	const tasks = ( patrolTasks || [] ).map( q => worldToEN( q.x, q.z ) );
+	return { heat, tasks };
+
+}
+
+// Sõida > Kaardipatrull: the guide, the heat map of open faults, your numbers, the districts and their check tasks, the board
+async function openPatrol( page ) {
+
+	if ( page ) openDetail(); // on a phone the detail pane is a page of its own
+	const signed = !! account.user, heat = { cells: [], dist: {}, tot: { open: 0, fixed: 0, check: 0 } }, me = { marks: 0, fixed: 0, votes: 0, checks: 0 };
+	const o = { k: 'patrol', kind: t( 'Kaardipatrull' ), title: t( 'Leia kaardivead' ), board: 'patrol',
+		text: t( 'Näed sõites viga? Vajuta B või pausimenüüs "Märgi kaardiviga"\nVali kiirvalikust, mis valesti on: pilt ja koht salvestuvad ise\n+10 XP kohe, +5 XP kui keegi oli sama juba märkinud\n+100 XP, kui viga parandatakse või kolm mängijat seda kinnitavad\nParandused tulevad automaatselt, kaardil on ainult vigade tihedus\nKontrolli parandusi: sõida kohale ja vasta, kas on korras (+20 XP)' ),
+		cta: signed ? t( 'Alusta patrulli' ) : t( 'Logi sisse ja alusta' ),
+		stats: [ [ '…', t( 'Lahtisi vigu' ) ], [ '…', t( 'Parandatud' ) ], [ signed ? '…' : '–', t( 'Sinu märked' ) ], [ signed ? '…' : '–', t( 'Sinu parandatud' ) ] ],
+		marks: [],
+		go: () => patrolGo() };
+	showDetail( o );
+	const [ H, M ] = await Promise.all( [ patrolHeatNow(), signed ? patrolClaim() : null ] );
+	if ( intro !== o ) return;
+	Object.assign( heat, H || {} ); if ( M ) Object.assign( me, M );
+	// the heat map: one dot per 50 m cell with open faults, bigger and redder the more there are
+	const cell = heat.cell || 50;
+	o.marks = ( heat.cells || [] ).map( ( [ cx, cz, n ] ) => mk( cx * cell, cz * cell, n >= 6 ? '#ff2a2a' : n >= 3 ? '#e5484d' : '#f08a8d', '', n >= 6 ? 4 : 3 ) );
+	o.heat = ( heat.cells || [] ).map( ( [ cx, cz, n ] ) => { const p = worldToEN( cx * cell, cz * cell ); return { E: p.E, N: p.N, n, r: cell * 4 }; } ); // a glow big enough to read at city scale
+	o.stats = [ [ String( heat.tot.open || 0 ), t( 'Lahtisi vigu' ) ], [ String( heat.tot.fixed || 0 ), t( 'Parandatud' ) ], [ signed ? String( me.marks ) : '–', t( 'Sinu märked' ) ], [ signed ? String( me.fixed ) : '–', t( 'Sinu parandatud' ) ] ];
+	showDetail( o );
+	// on a phone the detail page has no landing beside it: the districts go under the text
+	if ( isNarrow() ) { const box = mkEl( 'div', 'pt-dist' ); patrolDistricts( box, heat ); $( 'in-text' ).append( box ); }
 
 }
 

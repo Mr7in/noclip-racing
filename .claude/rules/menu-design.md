@@ -166,3 +166,10 @@ paths:
   kept in localStorage `polt.lang`. The buttons send `?polt=1&lang=et|en`; i18n.js takes `?lang=` and keeps it.
 - Checked with a static mock (the three css files + the functions above with stubbed data) at 1440 x 810 and 390 x 844;
   the game itself could not load here (no city data in the session), so not seen in the running game.
+- Standing rule (Martin, 14 Dec 2026): every game mode, new ones included, gets its landing page on Sõida (a tab in
+  #ev-tabs + `modeLanding( cat )`): what it is, what to do, the start button, your numbers and its leaderboard.
+- Kaardipatrull's page (`patrolLanding`, evCat 'patrol', `.patrol-page`): hero with the points and "Alusta patrulli" (`patrolGo`),
+  your marks / fixed, the city's open / fixed, the districts with "Kontrolli" (`patrolDistricts`), the board on tabs (Kogu linn,
+  the district the car is in). The detail pane (`openPatrol( false )`) shows the heat map as a glow on the intro map
+  (`introMap.heat`). While patrolling the minimap and the big map draw the heat glow and the check tasks as "?" pins
+  (`patrolMapMarks` -> map.js `heat`, `tasks`).

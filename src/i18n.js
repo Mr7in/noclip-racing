@@ -11,6 +11,12 @@ const EN = {
 	"1 sõitja linnas": "1 driver in town",
 	"sõitjat linnas": "drivers in town",
 	// Kaardipatrull (14 Dec 2026)
+	"Sõida linnas, leia kaardivead ja märgi need. Iga märge teeb Tallinna paremaks ja annab XP-d.": "Drive the city, find map faults and mark them. Every mark makes Tallinn better and earns XP.",
+	"Näed viga? Vajuta B või pausimenüüs \"Märgi kaardiviga\"\nVali kiirvalikust, mis valesti on: pilt ja koht lähevad ise kaasa\n+10 XP kohe, +100 XP kui viga parandatakse või kolm mängijat seda kinnitavad\nParandatud kohtades vasta \"kas on korras?\": +20 XP": "See a fault? Press B, or \"Mark a map fault\" in the pause menu\nPick what is wrong from the quick tags: the picture and the place come along by themselves\n+10 XP at once, +100 XP when the fault is fixed or three players back it\nAt fixed places answer \"is it right now?\": +20 XP",
+	"Lahtisi vigu linnas": "Open faults in the city",
+	"Parandatud kokku": "Fixed in all",
+	"Kogu linn": "Whole city",
+	"Märgi esimene kaardiviga ja oled tabelis": "Mark your first map fault and you are on the board",
 	"Mis on valesti (võib mitu)": "What is wrong (pick any)",
 	"Kui hull": "How bad",
 	"Kosmeetika": "Cosmetic",

@@ -183,6 +183,35 @@ export class TileMap {
 
 		}
 
+		// Kaardipatrull's heat map (main.js patrolMapMarks, only while patrolling): a soft red glow per 50 m cell of open faults,
+		// stronger where more of them gather; the fixed faults to check as patrol-red pins with a question mark
+		if ( this.heat && this.heat.length ) {
+
+			ctx.save(); ctx.globalCompositeOperation = 'lighter';
+			for ( const q of this.heat ) {
+
+				const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k, r = Math.max( 9, q.r * 1.1 * k );
+				if ( Math.abs( x ) > ( this.rotate ? Math.hypot( this.w, this.h ) : this.w ) / 2 + r || Math.abs( y ) > ( this.rotate ? Math.hypot( this.w, this.h ) : this.h ) / 2 + r ) continue;
+				const a = Math.min( 0.75, 0.28 + 0.12 * q.n ), g = ctx.createRadialGradient( x, y, 0, x, y, r );
+				g.addColorStop( 0, `rgba(255,60,50,${a})` ); g.addColorStop( 0.55, `rgba(229,72,77,${a * 0.5})` ); g.addColorStop( 1, 'rgba(229,72,77,0)' );
+				ctx.fillStyle = g; ctx.beginPath(); ctx.arc( x, y, r, 0, 7 ); ctx.fill();
+
+			}
+
+			ctx.restore();
+
+		}
+
+		for ( const q of this.tasks || [] ) {
+
+			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
+			if ( Math.abs( x ) > Math.hypot( this.w, this.h ) / 2 + 12 || Math.abs( y ) > Math.hypot( this.w, this.h ) / 2 + 12 ) continue;
+			ctx.fillStyle = '#e5484d'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+			ctx.beginPath(); ctx.arc( x, y, 7, 0, 7 ); ctx.fill(); ctx.stroke();
+			ctx.font = '700 11px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText( '?', x, y + 4 );
+
+		}
+
 		// the route of the running mode: blue, so it stands out from the yellow streets of the map,
 		// with white dashes that flow the way you drive
 		const now = performance.now() / 1000;
