@@ -42,9 +42,13 @@ const SCORE_BOARDS = [
 	[ /^jump\.dist$/, 8, 3000 ], [ /^jump\.nomme$/, 5, 200 ], [ /^jump\.harku\.[a-z0-9]{1,8}$/, 1, 400 ], [ /^jump\.air$/, 0.45, 30 ], [ /^jump\.h$/, 0, 500 ],
 	[ /^drift$/, 300, 1e7 ], [ /^zone\.[^\u0000-\u001f]{1,34}$/, 300, 1e7 ], [ /^speed$/, 40, 700 ], [ /^courier$/, 1, 5 ],
 	[ /^polt\.shift$/, 1, 2000 ], [ /^polt\.eur$/, 1, 1e6 ], // Polt's pay in euros: the best shift, everything earned (career.js)
+	// Boonusklass (src/boonus.js, 14 Dec 2026): the longest clean streak in km; the week's and each district's points per km
+	// (shifted: (rate + 50) x 10). Those two hold the current value, not the best: they go down too (SET_BOARD)
+	[ /^bk\.seeria$/, 0.1, 5000 ], [ /^bk\.w\.20[0-9]{4}$/, 1, 1500 ], [ /^bk\.d\.[0-9]{1,2}$/, 1, 1500 ],
 ];
+const SET_BOARD = /^bk\.(w|d)\./;
 const scoreBoard = b => typeof b === 'string' && b.length <= 40 && SCORE_BOARDS.find( ( [ re ] ) => re.test( b ) );
-const isScoreBoard = b => /^(jump\.|drift$|zone\.|speed$|courier$|polt\.)/.test( b );
+const isScoreBoard = b => /^(jump\.|drift$|zone\.|speed$|courier$|polt\.|bk\.)/.test( b );
 // overall standings: points for every top ten place on every board
 const POINTS = 'case r.rk when 1 then 25 when 2 then 18 when 3 then 15 when 4 then 12 when 5 then 10 when 6 then 8 when 7 then 6 when 8 then 4 when 9 then 2 when 10 then 1 else 0 end';
 // every player's best on every board, ranked (ties share a place); time boards hold milliseconds
@@ -56,7 +60,7 @@ r as (
   union all
   select board, user_id, v, car, assist, rank() over (partition by board order by v desc) as rk, count(*) over (partition by board) as n from sb
 )`;
-const OVERALL = `${RANKED}, o as (select r.user_id, sum(${POINTS}) as pts, sum(r.rk = 1) as wins, sum(r.rk <= 3) as podiums, count(*) as boards from r group by r.user_id),
+const OVERALL = `${RANKED}, o as (select r.user_id, sum(${POINTS}) as pts, sum(r.rk = 1) as wins, sum(r.rk <= 3) as podiums, count(*) as boards from r where r.board not like 'bk.%' group by r.user_id),
 ro as (select user_id, pts, wins, podiums, boards, rank() over (order by pts desc, wins desc, podiums desc) as rank from o)`;
 
 const MSG = {
@@ -344,6 +348,11 @@ async function bestOf( env, user, track ) {
 
 const UPSERT_TIME = 'insert into times (user_id, track, car, ms, assist, set_at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id, track, car) do update set ms = excluded.ms, assist = excluded.assist, set_at = excluded.set_at where excluded.ms < times.ms';
 const UPSERT_SCORE = 'insert into scores (user_id, board, car, v, assist, set_at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id, board, car) do update set v = excluded.v, assist = excluded.assist, set_at = excluded.set_at where excluded.v > scores.v';
+// a Boonusklass week or district board: one row per player (any car), always the latest value
+const setScore = ( env, uid, b, car, v, assist, now ) => SET_BOARD.test( b )
+	? [ env.DB.prepare( 'delete from scores where user_id = ?1 and board = ?2 and car <> ?3' ).bind( uid, b, car ),
+		env.DB.prepare( 'insert into scores (user_id, board, car, v, assist, set_at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id, board, car) do update set v = excluded.v, assist = excluded.assist, set_at = excluded.set_at' ).bind( uid, b, car, v, assist, now ) ]
+	: [ env.DB.prepare( UPSERT_SCORE ).bind( uid, b, car, v, assist, now ) ];
 
 // the holder of a street record hears when it is taken, at most once a day
 async function beatenMail( env, was, by, track, ms, lang, origin, street ) {
@@ -849,7 +858,7 @@ const routes = {
 		const user = await signedIn( env, request );
 		const [ b, car, v, assist ] = cleanScore( await body( request ) );
 		await rateLimit( env, 'score:' + user.id, 300, 3600000 );
-		await env.DB.prepare( UPSERT_SCORE ).bind( user.id, b, car, v, assist, Date.now() ).run();
+		await env.DB.batch( setScore( env, user.id, b, car, v, assist, Date.now() ) );
 		return json( { ok: true } );
 
 	},
@@ -910,7 +919,7 @@ const routes = {
 
 		}
 
-		for ( const e of S ) { try { if ( e && typeof e === 'object' ) q.push( env.DB.prepare( UPSERT_SCORE ).bind( user.id, ...cleanScore( e ), now ) ); } catch { /* skip */ } }
+		for ( const e of S ) { try { if ( e && typeof e === 'object' ) { const [ b, car, v, a ] = cleanScore( e ); q.push( ...setScore( env, user.id, b, car, v, a, now ) ); } } catch { /* skip */ } }
 		if ( q.length ) await env.DB.batch( q );
 		return json( { ok: true, n: q.length, need } );
 

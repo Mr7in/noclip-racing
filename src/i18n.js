@@ -62,6 +62,12 @@ const EN = {
 	'tellimus ootab kullerit': 'an order is waiting for a courier', 'TELLIMUS PEAL': 'ORDER ON BOARD', 'reiting': 'rating', 'vahetus': 'shift', 'boonus': 'bonus', 'UUS TASE': 'NEW LEVEL',
 	'päeva väljakutse': "the day's challenge", 'päeva väljakutse tehtud': "the day's challenge done", 'uus tellimus': 'new order', 'Võtan': 'Take it', 'VAHETUS LÄBI': 'SHIFT OVER',
 	'Peatu söögikoha ees ja võta tellimus peale': 'Stop in front of the place and pick the order up', 'Kulleri tase': 'Courier level', 'reiting vähemalt': 'rating at least', 'Reiting': 'Rating',
+	// Boonusklass (src/boonus.js)
+	'Boonusklass': 'Bonus class', 'Kindlustuse kuumakse': 'Monthly insurance premium', 'Puhas seeria': 'Clean streak', 'Pikim seeria': 'Longest streak', 'Sel nädalal': 'This week',
+	'Pikim puhas seeria': 'Longest clean streak', 'Nädala boonusklass': "Week's bonus class", 'nädal': 'week', 'Puhtaim juht': 'Cleanest driver',
+	'Eeskujulik juht': 'Model driver', 'Kaskofirma õudusunenägu': "The insurer's nightmare", 'Klass selgub pärast 5 km sõitu': 'Your class shows after 5 km of driving', 'veel': 'to go',
+	'Puhas sõit õigel pool teed tõstab klassi, kokkupõrked ja vastassuund langetavad': 'Clean driving on the right side raises the class, crashes and the wrong side lower it',
+	'Maja': 'Building', 'Piire': 'Barrier', 'Post': 'Post', 'Ootekoda': 'Bus shelter', 'Pink': 'Bench', 'Tahvel': 'Board', 'Puu': 'Tree', 'Pargitud auto': 'Parked car', 'Katus': 'Roof', 'Teine auto': 'Another car', 'Kokkupõrge': 'Crash', 'Vastassuund': 'Wrong side', 'Kõnnitee': 'Pavement',
 	'Tellimusi': 'Orders', 'Teenitud': 'Earned', 'Parim vahetus': 'Best shift', 'Teenitud kokku': 'Earned in all', 'Päeva väljakutse': "Day's challenge", 'Tehtud': 'Done', 'Polti edetabelid': 'Polt leaderboards',
 	'Vii toit kliendile enne, kui see jahtub. Hüpped, kokkupõrked ja järsud pidurdused rikuvad toitu. Mida parem hinne, seda suurem jootraha, ja järjest tehtud tellimused kasvatavad vahetuse boonust.': 'Get the food to the customer before it goes cold. Jumps, hits and hard braking spoil it. The better the stars, the bigger the tip, and orders done one after another grow the shift bonus.',
 	'Sõida söögikohta ja peatu selle ees. Vahetus kestab, kuni võtad järgmise tellimuse peale nelja minuti jooksul.': 'Drive to the place and stop in front of it. The shift goes on as long as you pick up the next order within four minutes.',

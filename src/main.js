@@ -26,6 +26,7 @@ import { TileMap, worldToEN, enToWorld, tileGen, warmOverview } from './map.js';
 import { StreetFinder } from './streetfinder.js';
 import { areaAt, wallGeometry } from './area.js';
 import { Game, fmtTime, DRIFT_SECS } from './modes.js';
+import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
 import { t, getLang, setLang, localize } from './i18n.js';
 import { account } from './account.js';
 import { Airport, gymkhanaTracks } from './airport.js';
@@ -1604,6 +1605,7 @@ function boardKind( id ) {
 	if ( id.startsWith( 'sprint.' ) || id.startsWith( 'daily.' ) ) return 'sprint';
 	if ( id === 'drift' || id.startsWith( 'zone.' ) ) return 'drift';
 	if ( id === 'courier' || id.startsWith( 'polt.' ) ) return 'courier';
+	if ( id.startsWith( 'bk.' ) ) return null;
 	if ( /^(jump|st)\.|^speed$/.test( id ) ) return null;
 	const T = game.data.tracks.find( x => x.id === id.replace( /\.r$/, '' ) );
 	return T ? ( T.gym ? 'gym' : 'circuit' ) : null;
@@ -2146,6 +2148,7 @@ async function syncRecords() {
 	if ( top ) scores.push( { board: 'speed', v: top, car: S.car } );
 	{ const cb = store.get( 'courBest', 0 ); if ( cb >= 1 ) scores.push( { board: 'courier', v: cb, car: S.car } ); }
 	{ const P = store.get( 'polt', null ); if ( P && P.eur >= 1 ) scores.push( { board: 'polt.eur', v: P.eur, car: S.car } ); if ( P && P.best >= 1 ) scores.push( { board: 'polt.shift', v: P.best, car: S.car } ); }
+	for ( const q of boonus.scores( i => DISTRICTS[ i ] ) ) scores.push( { ...q, car: S.car } );
 	account.sync( { times, scores } ).then( r => {
 
 		// new bests the server has not seen need their recording (the ghost kept on this device with the best)
@@ -2192,6 +2195,16 @@ function boardInfo( id ) {
 	if ( id === 'courier' ) return { group: 'courier', name: 'Polt · ' + t( 'Kulleri reiting' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' ★' };
 	// Polt's pay (career.js delivered): the best shift and everything earned
 	if ( id === 'polt.shift' || id === 'polt.eur' ) return { group: 'courier', name: 'Polt · ' + t( id === 'polt.shift' ? 'Parim vahetus' : 'Teenitud kokku' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €' };
+	// Boonusklass (src/boonus.js): the week's class, the longest clean streak, each district's cleanest driver
+	if ( id.startsWith( 'bk.' ) ) {
+
+		const cls = v => { const i = classOf( rateOfV( v ) ); return `${CLASSES[ i ]} · ${PREMIUM[ i ]} €`; };
+		if ( id === 'bk.seeria' ) return { group: 'bk', name: t( 'Pikim puhas seeria' ), fmt: v => v.toFixed( 1 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' km' };
+		if ( id.startsWith( 'bk.w.' ) ) return { group: 'bk', name: t( 'Nädala boonusklass' ) + ' · ' + t( 'nädal' ) + ' ' + Number( id.slice( 9 ) ), fmt: cls };
+		if ( id.startsWith( 'bk.d.' ) ) { const D = DISTRICTS[ Number( id.slice( 5 ) ) ]; return { group: 'bk', name: t( 'Puhtaim juht' ) + ' · ' + ( D ? D.name : id.slice( 5 ) ), fmt: cls }; }
+
+	}
+
 	const ms = v => fmtTime( v / 1000 );
 	// career.js: street records ('st.<street>.a|b') and the daily drive ('daily.<yyyymmdd>')
 	if ( id.startsWith( 'st.' ) ) return { group: 'street', name: career.streetName( id ), fmt: ms };
@@ -2215,6 +2228,7 @@ function allBoards() {
 		[ t( 'Drift' ), [ 'drift', ...d.zones.map( z => 'zone.dz.' + z.id ) ] ],
 		[ t( 'Kiirus' ), [ 'speed' ] ],
 		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],
+		[ t( 'Boonusklass' ), [ 'bk.w.' + weekId(), 'bk.seeria', ...DISTRICTS.map( ( q, i ) => 'bk.d.' + i ) ] ],
 	];
 
 }
@@ -4544,7 +4558,7 @@ game.stunt = stuntpark;
 hub = initHub( { $, game, xp, account, store, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
 	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car,
 	setupLine: () => [ 'height', 'susp', 'exhaust' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' · ' ),
-	career: () => career, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
+	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
 
 // ---------- the career (src/career.js): districts, the next goal, onboarding, food, courier, street records, daily drive ----------
 kindCSS();
@@ -4558,7 +4572,36 @@ const career = new Career( { store, game, xp, account, vehicle, worldToEN, toLes
 	onFound: ( kind, k ) => account.found( [], [], [], { [ kind ]: [ k ] } ),
 	score: ( board, v ) => account.score( board, v, S.car, presetOf( S.aid ) ),
 	onPolt: () => { checkUnlocks(); refreshUI(); } } );
-xp.mult = () => career.mult();
+// Boonusklass (src/boonus.js, Martin 14 Dec 2026): clean driving in every mode. A hit or the wrong side shows in the XP feed in
+// red, a class change in the centre with the monthly premium; clean kilometres are worth 1.5 x XP.
+const boonus = new Boonus( store, {
+	hit: ( n, label ) => xpPenalty( n, label ),
+	cls: ( i, b ) => game.pop( `${t( 'Boonusklass' )} ${CLASSES[ i ]}`, i > b ? 'good' : 'bad', 3, `${t( 'Kindlustuse kuumakse' )}: ${PREMIUM[ i ]} € (${i > b ? '−' : '+'}${Math.abs( PREMIUM[ i ] - PREMIUM[ b ] )} €)` ),
+} );
+xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
+// neutral ground for the Boonusklass: drift sessions, gymkhana, the ski jump, the Harku stunt park (no lanes there)
+const bkNeutral = () => { const r = game.run; return !! ( r && ( r.type === 'drift' || r.type === 'skijump' || ( r.type === 'circuit' && r.T && r.T.gym ) ) ) || !! ( game.zone && game.zone.stunt ); };
+const bkDistrict = ( x, z ) => { const n = career.districtOf( x, z ); return DISTRICTS.findIndex( q => q.name === n ); };
+let bkLaneT = 0, bkLane = null, bkDist = - 1, bkSendT = 60;
+const bkSent = {};
+function boonusTick( dt ) {
+
+	const v = vehicle, sp = Math.hypot( v.vel.x, v.vel.z );
+	bkLaneT -= dt;
+	if ( bkLaneT <= 0 ) { // the lane test 10 times a second is plenty
+		bkLaneT = 0.1;
+		bkLane = sp > 0.5 && roads.laneAt ? roads.laneAt( v.pos.x, v.pos.z, v.pos.y, v.vel.x / sp, v.vel.z / sp ) : null;
+		bkDist = bkDistrict( v.pos.x, v.pos.z );
+	}
+	boonus.update( { dt, speed: sp, ground: v.wheels.some( w => w.contact ), lane: bkLane, neutral: bkNeutral(), race: !! game.run, district: bkDist } );
+	// the boards: every three minutes what changed (the week and district boards hold the latest value, not the best)
+	bkSendT -= dt;
+	if ( bkSendT <= 0 ) {
+		bkSendT = 180;
+		if ( account.user ) for ( const q of boonus.scores( i => DISTRICTS[ i ] ) ) if ( bkSent[ q.board ] !== q.v ) { bkSent[ q.board ] = q.v; account.score( q.board, q.v, S.car, presetOf( S.aid ) ); }
+	}
+
+}
 
 // ---------- XP: the bar under the level chip, the +XP lines, the level-up banner, the sync with the account ----------
 // The ghost car: a see-through copy of a car model, one per car id
@@ -4663,6 +4706,17 @@ function xpGain( n, label ) {
 	box.prepend( e ); xpFloats.push( e );
 	while ( box.children.length > 4 ) box.lastChild.remove();
 	setTimeout( () => { e.classList.add( 'out' ); setTimeout( () => e.remove(), 600 ); }, 2600 );
+
+}
+
+// a Boonusklass penalty in the same feed, in red: "−32 POST"; n = 0 for the wrong side / the pavement (only the label)
+function xpPenalty( n, label ) {
+
+	const box = $( 'xpfeed' ), e = document.createElement( 'div' );
+	e.innerHTML = '<b class="neg"></b><span></span>'; e.firstChild.textContent = n ? '−' + n : '!'; e.lastChild.textContent = t( label );
+	box.prepend( e ); xpFloats.push( e );
+	while ( box.children.length > 4 ) box.lastChild.remove();
+	setTimeout( () => { e.classList.add( 'out' ); setTimeout( () => e.remove(), 600 ); }, 2200 );
 
 }
 
@@ -5845,7 +5899,7 @@ function frame( now ) {
 	}
 
 	stage( 'game' );
-	if ( ! inMenu ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); }
+	if ( ! inMenu ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning && ! paused ) boonusTick( dt ); }
 	stage( 'tag' ); // shadow flags apart from the reveal (14 Dec 2026: `rev` read 10 ms a frame and nothing said which half)
 	shadowT -= dt;
 	if ( shadowT <= 0 ) { tagShadows(); shadowT = 1; }
@@ -6006,7 +6060,7 @@ function frame( now ) {
 	updateCockpit( dt );
 
 	stage( 'audio' );
-	if ( vehicle.impact > 0.15 && ! lastBang ) { audio.bang( vehicle.impact, vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); }
+	if ( vehicle.impact > 0.15 && ! lastBang ) { audio.bang( vehicle.impact, vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); if ( started && ! inMenu && ! spawning ) boonus.hit( vehicle.hitKind, vehicle.impact, bkNeutral(), bkDist ); }
 	lastBang = vehicle.impact > 0.15;
 	vehicle.impact *= Math.exp( - dt * 6 );
 	// what the tyres sound like: wheelspin and lock-up, and the slide angle of a drift
@@ -6057,7 +6111,7 @@ if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stunt
 boot();
 
 // test hooks
-window.__game = { carEnv, FX, career, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026): B or the pause menu's "Märgi kaardiviga" freezes the drive, takes a screenshot
 // and the place (car, camera), and the form sends kind, severity and a note to D1 (POST /api/dev/mark, worker devmarks).

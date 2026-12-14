@@ -623,3 +623,12 @@ body.nrw .polt-card .pc-how, body.nrw .polt-card .ui-btn { grid-column:1; justif
 .polt-card .pc-prize.got img { filter:none; }
 .polt-card .pc-prize div { display:flex; flex-direction:column; gap:.21rem; }
 .polt-card .pc-prize b { font:700 1.15rem/1.1 var(--ui-display); }
+
+/* Boonusklass card (hub.js, src/boonus.js) */
+.bk-card { cursor:pointer; }
+.bk-card .bk-head { display:flex; align-items:baseline; gap:.86rem; margin:.57rem 0 .71rem; }
+.bk-card .bk-cls { font:700 2.6rem/1 var(--ui-mono); color:var(--ui-accent, #ffb400); }
+.bk-card .bk-ttl { font:600 1rem/1.2 var(--ui-body); color:var(--ui-muted); text-transform:uppercase; letter-spacing:.08em; }
+.bk-card .bk-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.57rem; }
+.bk-card .bk-stats > div { padding:.57rem .86rem; background:var(--ui-surface-low); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); display:flex; flex-direction:column; gap:.29rem; }
+.bk-card .bk-stats b { font:700 1.29rem/1 var(--ui-mono); font-variant-numeric:tabular-nums; }
