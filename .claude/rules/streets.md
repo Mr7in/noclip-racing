@@ -88,3 +88,12 @@ paths:
   11 Dec, `wearMat`, have no hard edge anywhere).
 - Looking for such things: in the page, set a street material's colour (`__game.roads.mats.<name>.color`) to something loud, put
   the camera above (`scripts/bridges/view.py "top:x,z,size"`), compare. `gl.readPixels` on the canvas gives numbers.
+
+## Kerbs inside the base map's carriageway (Kaardipatrull, 14 Dec 2026)
+- Mark mxnax4i9 (Haabersti, Paldiski mnt at -4977, 1394): pale lines ran slanting across the lanes. They were not paint but
+  the kerb strips of OSM way edges: the road is mapped as several one-way one-lane ways of the default 3.4 m inside a 30 m
+  base map carriageway (type 4), so every way edge got a flat kerb strip on open asphalt.
+- roads.js now builds `A4` (cells of base map type 4, bit 1; islands and footways types 2, 5, 6, bit 2) next to `AM`, and the
+  way-edge kerb (and its pavement strip) is left out where 0.6 m and 1.5 m beyond the edge are type-4-only cells and not
+  raised pavement (`roadOn` in keepK). The real kerb is the raised `sw` pavement's own kerb wall, which is unchanged.
+  Outside Tallinn (no base map) nothing changes.

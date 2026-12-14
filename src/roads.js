@@ -1643,6 +1643,27 @@ export class Roads {
 		}
 
 		let AM = null;
+		// A4: cells of the base map's carriageway (type 4, bit 1) and of its islands and footways (bit 2), for the kerbs below
+		const A4 = d.a && d.a.length ? new Uint8Array( N * N ) : null;
+		if ( A4 ) for ( const [ type, flat ] of d.a ) {
+
+			if ( type !== 4 && type !== 2 && type !== 5 && type !== 6 ) continue;
+			const P = [];
+			let j0 = N, j1 = 0;
+			for ( let k = 0; k < flat.length; k += 2 ) { const q = cell( flat[ k ], flat[ k + 1 ] ); P.push( q ); j0 = Math.min( j0, q[ 1 ] ); j1 = Math.max( j1, q[ 1 ] ); }
+			const xs = [], bit = type === 4 ? 1 : 2;
+			for ( let j = Math.max( 0, Math.floor( j0 ) ); j <= Math.min( N - 1, Math.ceil( j1 ) ); j ++ ) {
+
+				const py = j + 0.5;
+				xs.length = 0;
+				for ( let a = 0, b = P.length - 1; a < P.length; b = a ++ ) if ( ( P[ a ][ 1 ] > py ) !== ( P[ b ][ 1 ] > py ) ) xs.push( ( P[ b ][ 0 ] - P[ a ][ 0 ] ) * ( py - P[ a ][ 1 ] ) / ( P[ b ][ 1 ] - P[ a ][ 1 ] ) + P[ a ][ 0 ] );
+				xs.sort( ( p, q ) => p - q );
+				for ( let m = 0; m + 1 < xs.length; m += 2 ) for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 ); i ++ ) A4[ j * N + i ] |= bit;
+
+			}
+
+		}
+
 		if ( ( d.a && d.a.length || SO.length ) && LV[ 0 ] ) {
 
 			AM = new Uint8Array( N * N );
@@ -2393,7 +2414,11 @@ export class Roads {
 
 				// each side on its own: at a T the kerb across from the side street runs on
 				// and no kerb where another carriageway goes on beyond this one (two ways on one carriageway, a side street)
-				const keepK = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) + 0.12 ), o2 = sg * ( hwAt( s ) + 0.45 ); return ! inBox( x + uz * o, z - ux * o, 0.6 ) && ! covered( x + uz * o2, z - ux * o2, ux, uz, 99, 0, w[ 12 ] ); } : ( x, z ) => ! nearJ( x, z, 1.5 );
+				// nor where the base map's carriageway goes on beyond the edge, flat (Haabersti, 14 Dec 2026: Paldiski mnt is mapped as
+				// one-lane ways of 3.4 m inside a 30 m carriageway, and the kerbs of their edges lay as pale lines across the real lanes)
+				const roadOn = ( x, z, s, ux, uz ) => { for ( const e of [ 0.6, 1.5 ] ) { const o = sg * ( hwAt( s ) + e ), q = cell( x + uz * o, z - ux * o ), i = Math.floor( q[ 0 ] ), j = Math.floor( q[ 1 ] ); if ( i < 0 || j < 0 || i >= N || j >= N ) return false; const k = j * N + i; if ( A4[ k ] !== 1 || raisedMask && raisedMask[ k ] ) return false; } return true; };
+				const keepK0 = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) + 0.12 ), o2 = sg * ( hwAt( s ) + 0.45 ); return ! inBox( x + uz * o, z - ux * o, 0.6 ) && ! covered( x + uz * o2, z - ux * o2, ux, uz, 99, 0, w[ 12 ] ); } : ( x, z ) => ! nearJ( x, z, 1.5 );
+				const keepK = A4 && ! type ? ( x, z, s, ux, uz ) => keepK0( x, z, s, ux, uz ) && ! roadOn( x, z, s, ux, uz ) : keepK0;
 				for ( const r of runs( pts, keepK ) ) {
 
 					if ( sg > 0 ) { B.kerb.strip( r, HW, add( HW, 0.25 ), 0.064, 2 ); if ( side & 1 ) B.paving.strip( r, add( HW, 0.25 ), add( HW, 2.6 ), 0.062, 3 ); }
