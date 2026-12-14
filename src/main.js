@@ -1604,6 +1604,7 @@ function boardKind( id ) {
 	if ( id.startsWith( 'sprint.' ) || id.startsWith( 'daily.' ) ) return 'sprint';
 	if ( id === 'drift' || id.startsWith( 'zone.' ) ) return 'drift';
 	if ( id === 'courier' || id.startsWith( 'polt.' ) ) return 'courier';
+	if ( id === 'patrol' || id.startsWith( 'patrol.' ) ) return 'patrol';
 	if ( /^(jump|st)\.|^speed$/.test( id ) ) return null;
 	const T = game.data.tracks.find( x => x.id === id.replace( /\.r$/, '' ) );
 	return T ? ( T.gym ? 'gym' : 'circuit' ) : null;
@@ -1926,6 +1927,8 @@ function buildEvTabs() {
 
 	// Polt, the courier firm (career.js): not a list of events, its tile opens the firm's page and "start" drops you by a food place
 	{ const I = career.poltInfo(), b = tile( kindIcon( 'courier' ), 'Polt', I.rated ? `${I.level} · ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Hakka kulleriks' ), I.n ? String( I.n ) : '' ); b.dataset.k = 'courier'; b.onclick = openPolt; }
+	// Kaardipatrull (14 Dec 2026): mark map faults for XP; its tile opens the patrol's page (guide, heat map, districts, board)
+	{ const b = tile( kindIcon( 'patrol' ), t( 'Kaardipatrull' ), t( 'Leia kaardivead, saa XP-d' ), '' ); b.dataset.k = 'patrol'; b.onclick = openPatrol; }
 
 }
 
@@ -2171,7 +2174,9 @@ let lbSub = null; // { board } | { player } | { overall } | null
 let lbGen = 0, lbListGen = 0, lbPrev = null, pendingBoard = null, lbT = 0;
 let lbGroup = store.get( 'lbgroup', 'overall' );
 
-const carName = id => { const c = CAR_SPECS.find( s => s.id === id ); return c ? c.name : id || ''; };
+const carName = id => { if ( id === 'patrol' ) return ''; const c = CAR_SPECS.find( s => s.id === id ); return c ? c.name : id || ''; };
+// the board id of a district (worker districtSlug: lower case, no diacritics, letters only)
+const patrolSlug = d => d.toLowerCase().replace( /õ/g, 'o' ).replace( /ä/g, 'a' ).replace( /ö/g, 'o' ).replace( /ü/g, 'u' ).replace( /[^a-z]/g, '' );
 function boardInfo( id ) {
 
 	const d = game.data || { tracks: [], sprints: [] };
@@ -2191,6 +2196,8 @@ function boardInfo( id ) {
 	if ( id === 'speed' ) return { group: 'speed', name: t( 'Suurim kiirus kaamera all' ), fmt: v => Math.round( v ) + ' km/h' };
 	if ( id === 'courier' ) return { group: 'courier', name: 'Polt · ' + t( 'Kulleri reiting' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' ★' };
 	// Polt's pay (career.js delivered): the best shift and everything earned
+	// Kaardipatrull: patrol XP, all of it and per district (worker patrolBoards)
+	if ( id === 'patrol' || id.startsWith( 'patrol.' ) ) { const D = DISTRICTS.find( q => patrolSlug( q.name ) === id.slice( 7 ) ); return { group: 'patrol', name: t( 'Kaardipatrull' ) + ( D ? ' · ' + D.name : '' ), fmt: v => Math.round( v ).toLocaleString( 'et-EE' ) + ' XP' }; }
 	if ( id === 'polt.shift' || id === 'polt.eur' ) return { group: 'courier', name: 'Polt · ' + t( id === 'polt.shift' ? 'Parim vahetus' : 'Teenitud kokku' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €' };
 	const ms = v => fmtTime( v / 1000 );
 	// career.js: street records ('st.<street>.a|b') and the daily drive ('daily.<yyyymmdd>')
@@ -2215,6 +2222,7 @@ function allBoards() {
 		[ t( 'Drift' ), [ 'drift', ...d.zones.map( z => 'zone.dz.' + z.id ) ] ],
 		[ t( 'Kiirus' ), [ 'speed' ] ],
 		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],
+		[ t( 'Kaardipatrull' ), [ 'patrol', ...DISTRICTS.map( q => 'patrol.' + patrolSlug( q.name ) ) ] ],
 	];
 
 }
@@ -4332,7 +4340,7 @@ function showStatus( a, b ) {
 function hideStatus() { $( 'status' ).style.display = 'none'; }
 
 let toastT = 0;
-function toast( t ) { const el = $( 'toast' ); el.textContent = t; el.style.opacity = 1; clearTimeout( toastT ); toastT = setTimeout( () => { el.style.opacity = 0; }, 1300 ); }
+function toast( t, ms = 1300 ) { const el = $( 'toast' ); el.textContent = t; el.style.opacity = 1; clearTimeout( toastT ); toastT = setTimeout( () => { el.style.opacity = 0; }, ms ); }
 
 const tctx = $( 'tacho' ).getContext( '2d' );
 const FONT = '"Barlow Condensed", sans-serif';
@@ -6059,47 +6067,67 @@ boot();
 // test hooks
 window.__game = { carEnv, FX, career, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
-// ---------- map faults (Martin, 11 Dec 2026): B or the pause menu's "Märgi kaardiviga" freezes the drive, takes a screenshot
-// and the place (car, camera), and the form sends kind, severity and a note to D1 (POST /api/dev/mark, worker devmarks).
-// Only accounts on the worker's ROBOT_USERS list see the key or the button. The list of faults is the page /map/dev/.
-var devOn, devFor, devShot, devKinds, devSev, devBusy, devWide; // var, no values: refreshAccount() may run devCheck() before this line
+// ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
+// freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note
+// (POST /api/dev/mark, worker devmarks). Every signed-in player may; the answer carries the XP (10 new, 5 "me too"). Later XP
+// (+100 when the fault is fixed or 3 players back it) comes from GET /api/patrol/me (patrolClaim). A fixed fault near the car
+// is a check task: the same form asks "is it fixed?" first. Nobody confirms anything by hand. The list of faults stays
+// /map/dev/ for ROBOT_USERS; players see only the heat map (Sõida > Kaardipatrull).
+var devOn, devFor, devShot, devKinds, devSev, devBusy, devRobot; // var, no values: refreshAccount() may run devCheck() before this line
+var patrolOn, patrolTasks, patrolAt, patrolHere, patrolSaid, patrolClaimT; // the patrol mode and its check tasks (see patrolTick)
 function devCheck() {
 
+	CTL.dev.on = true; devOn = true; // the key and the pause button are everyone's now
 	const u = account.user || null;
 	if ( u === devFor ) return;
-	devFor = u;
-	const set = v => { devOn = v; CTL.dev.on = v; $( 'p-dev' ).style.display = v ? '' : 'none'; };
-	if ( ! u ) { set( false ); return; }
-	account.devOk().then( v => { if ( devFor === u ) set( v ); } );
+	devFor = u; devRobot = false;
+	if ( u ) { account.devOk().then( v => { if ( devFor === u ) devRobot = v; } ); patrolClaim(); }
 
 }
 
 function devCapture() {
 
 	present( scene, camera );
-	const W = Math.min( 1280, canvasEl.width ), c = document.createElement( 'canvas' );
+	const W = Math.min( devRobot ? 1280 : 960, canvasEl.width ), c = document.createElement( 'canvas' );
 	c.width = W; c.height = Math.max( 1, Math.round( canvasEl.height * W / canvasEl.width ) );
 	c.getContext( '2d' ).drawImage( canvasEl, 0, 0, c.width, c.height );
 	const d = new THREE.Vector3(); camera.getWorldDirection( d );
 	const r = v => Math.round( v * 100 ) / 100, p = vehicle.pos;
-	devShot = { pic: c.toDataURL( 'image/jpeg', 0.8 ), x: r( p.x ), y: r( p.y ), z: r( p.z ), yaw: r( vehicle.yaw ),
+	devShot = { pic: c.toDataURL( 'image/jpeg', devRobot ? 0.8 : 0.7 ), x: r( p.x ), y: r( p.y ), z: r( p.z ), yaw: r( vehicle.yaw ),
 		cam: { x: r( camera.position.x ), y: r( camera.position.y ), z: r( camera.position.z ), dx: r( d.x ), dy: r( d.y ), dz: r( d.z ), fov: camera.fov } };
 
 }
 
 function devPick( row, attr, v ) { for ( const b of $( row ).querySelectorAll( 'button' ) ) b.classList.toggle( 'on', b.dataset[ attr ] === String( v ) ); }
 
+const PATROL_TAG = { post: 'Post / puu teel', auto: 'Auto teel', jooned: 'Jooned kõverad / topelt', ulekaik: 'Ülekäik liiga pikk', viadukt: 'Viadukt / sild vigane', hupe: 'Hüpe / aste teel', tee: 'Tee artefakt / laik', hangub: 'Hangub / kukub läbi', hoone: 'Hoone', objekt: 'Objekt / puu', muu: 'Muu' };
+const patrolTagText = k => String( k || 'muu' ).split( ',' ).map( x => t( PATROL_TAG[ x ] || x ) ).join( ', ' );
+
 function devOpen() {
 
 	if ( ! devOn || ! started || inMenu || spawning || mapOpen || photo || ( hub && hub.open ) ) return;
+	if ( ! account.user ) {
+
+		if ( paused ) setPaused( false );
+		toast( t( 'Logi sisse, et kaardivigu märkida ja XP-d saada' ), 3500 );
+		career.askAccount( 'patrol' );
+		return;
+
+	}
+
 	devCapture();
 	if ( ! paused ) setPaused( true );
-	devKinds = new Set(); devSev = 2; devWide = false; devTags(); devPick( 'dv-sev', 's', devSev ); $( 'dv-wide' ).classList.remove( 'on' );
+	devKinds = new Set(); devSev = 2; devTags(); devPick( 'dv-sev', 's', devSev );
 	$( 'dv-note' ).value = '';
 	$( 'dv-pic' ).src = devShot.pic;
+	// a fixed fault close by: ask about it first
+	const p = vehicle.pos, task = ( patrolTasks || [] ).find( q => Math.hypot( q.x - p.x, q.z - p.z ) < 60 );
+	devShot.task = task || null;
+	$( 'dv-task' ).hidden = ! task;
+	if ( task ) $( 'dv-task-t' ).textContent = t( 'Siin parandati: %s. Kas on korras?' ).replace( '%s', patrolTagText( task.kind ) );
 	const en = worldToEN( devShot.x, devShot.z );
-	$( 'dv-where' ).textContent = `x ${devShot.x.toFixed( 0 )}  z ${devShot.z.toFixed( 0 )}  ·  E ${en.E.toFixed( 0 )}  N ${en.N.toFixed( 0 )}`;
-	pauseView( 'dev', 'dv-save' );
+	$( 'dv-where' ).textContent = `${career.districtOf( devShot.x, devShot.z )}  ·  x ${devShot.x.toFixed( 0 )}  z ${devShot.z.toFixed( 0 )}  ·  E ${en.E.toFixed( 0 )}  N ${en.N.toFixed( 0 )}`;
+	pauseView( 'dev', task ? 'dv-yes' : null ); // the first quick tag, so the form opens at its top
 
 }
 
@@ -6109,23 +6137,46 @@ async function devSave() {
 	devBusy = true; $( 'dv-save' ).disabled = true;
 	try {
 
-		await account.devMark( { ...devShot, kinds: devKinds.size ? [ ...devKinds ] : [ 'muu' ], wide: devWide ? 1 : 0, sev: devSev, note: $( 'dv-note' ).value.trim() } );
+		const d = career.districtOf( devShot.x, devShot.z ), { task, ...shot } = devShot;
+		const r = await account.devMark( { ...shot, d, kinds: devKinds.size ? [ ...devKinds ] : [ 'muu' ], sev: devSev, note: $( 'dv-note' ).value.trim() } );
 		devShot = null;
 		setPaused( false );
-		toast( t( 'Kaardiviga märgitud' ) );
+		if ( r && r.xp ) xp.add( r.xp, t( r.dup ? 'Kaardipatrull: mina ka' : 'Kaardiviga märgitud' ), 'patrol' );
+		toast( r && r.own ? t( 'Sa oled selle vea juba märkinud' ) : r && r.again ? t( 'See viga on sinult juba kirjas' ) : r && r.dup ? t( 'Juba teada, aitäh! Märkijaid: %n' ).replace( '%n', r.n ) : t( 'Kaardiviga märgitud. Parandus tuleb automaatselt.' ), 2600 );
+		track( 'patrol', r && r.dup ? 'dup' : 'new', d );
 
-	} catch ( e ) { toast( e.message || t( 'Ei saanud salvestada' ) ); }
+	} catch ( e ) { toast( e.message || t( 'Ei saanud salvestada' ), 3000 ); }
 	devBusy = false; $( 'dv-save' ).disabled = false;
+
+}
+
+async function devAnswer( ok ) {
+
+	const task = devShot && devShot.task;
+	if ( ! task || devBusy ) return;
+	devBusy = true;
+	try {
+
+		const r = await account.patrolCheck( task.id, ok );
+		patrolTasks = ( patrolTasks || [] ).filter( q => q.id !== task.id );
+		devShot = null;
+		setPaused( false );
+		if ( r && r.xp ) xp.add( r.xp, t( 'Kaardipatrull: kontrollitud' ), 'patrol' );
+		toast( ok ? t( 'Aitäh! Märgitud korras olevaks.' ) : t( 'Aitäh! Viga läheb uuesti parandusse.' ), 2600 );
+		track( 'patrol', ok ? 'check-ok' : 'check-no', task.d || '' );
+
+	} catch ( e ) { toast( e.message || t( 'Ei saanud salvestada' ), 3000 ); }
+	devBusy = false;
 
 }
 
 // tags: any number of them (Martin, 13 Dec 2026); none picked = 'muu'
 function devTags() { for ( const b of $( 'dv-kind' ).querySelectorAll( 'button' ) ) b.classList.toggle( 'on', devKinds.has( b.dataset.k ) ); }
 for ( const b of $( 'dv-kind' ).querySelectorAll( 'button' ) ) b.onclick = () => { devKinds.has( b.dataset.k ) ? devKinds.delete( b.dataset.k ) : devKinds.add( b.dataset.k ); devTags(); };
-// wide: Claude looks for the same fault over the whole map and fixes the cause, not only this place
-$( 'dv-wide' ).onclick = () => { devWide = ! devWide; $( 'dv-wide' ).classList.toggle( 'on', devWide ); };
 for ( const b of $( 'dv-sev' ).querySelectorAll( 'button' ) ) b.onclick = () => { devSev = + b.dataset.s; devPick( 'dv-sev', 's', devSev ); };
 $( 'dv-save' ).onclick = devSave;
+$( 'dv-yes' ).onclick = () => devAnswer( true );
+$( 'dv-no' ).onclick = () => devAnswer( false );
 $( 'dv-cancel' ).onclick = () => { devShot = null; setPaused( false ); };
 $( 'p-dev' ).onclick = () => devOpen();
 $( 'dv-note' ).onclick = () => $( 'dv-note' ).focus();
@@ -6136,6 +6187,106 @@ $( 'dv-note' ).onkeydown = e => {
 	e.stopPropagation();
 
 };
+
+// XP that waited on the server (the +100s): into the ledger, once; then again every ten minutes while signed in
+async function patrolClaim() {
+
+	clearTimeout( patrolClaimT );
+	patrolClaimT = setTimeout( patrolClaim, 600000 );
+	if ( ! account.user || document.hidden ) return null;
+	const r = await account.patrolMe();
+	if ( ! r ) return null;
+	for ( const o of r.owed || [] ) {
+
+		xp.add( o.n, t( o.why === 'crowd' ? 'Sinu kaardiviga kinnitati' : 'Sinu kaardiviga parandati' ), 'patrol' );
+		toast( t( o.why === 'crowd' ? 'Kolm mängijat kinnitasid sinu kaardivea: +%n XP' : 'Sinu märgitud kaardiviga on parandatud: +%n XP' ).replace( '%n', o.n ), 3200 );
+
+	}
+
+	return r;
+
+}
+
+// the patrol mode: check tasks near the car (fixed faults); close to one, a note says to press B. Fetched when the car has
+// moved 600 m or a minute has passed, only while the mode is on and the player drives freely.
+function patrolTick() {
+
+	if ( ! patrolOn || ! started || inMenu || paused ) return;
+	if ( game.run || ! account.user ) { patrolOn = false; return; }
+	const p = vehicle.pos;
+	if ( ! patrolAt || Math.hypot( p.x - patrolAt.x, p.z - patrolAt.z ) > 600 || performance.now() - patrolAt.t > 60000 ) {
+
+		patrolAt = { x: p.x, z: p.z, t: performance.now() };
+		account.patrolTasks( p.x, p.z ).then( L => { patrolTasks = L; } );
+
+	}
+
+	const near = ( patrolTasks || [] ).find( q => Math.hypot( q.x - p.x, q.z - p.z ) < 45 );
+	if ( near && near.id !== patrolSaid ) { patrolSaid = near.id; patrolHere = near; toast( t( 'Siin parandati viga (%s). Vaata ringi ja vajuta B: kas on korras?' ).replace( '%s', patrolTagText( near.kind ) ), 5000 ); }
+
+}
+setInterval( patrolTick, 1500 );
+
+// start patrolling: free roam with the mode on; with a task, the car starts 20 m before the fixed fault, facing it
+function patrolStart( task ) {
+
+	patrolOn = true; patrolAt = null; patrolSaid = null;
+	if ( task ) {
+
+		const yaw = task.yaw != null ? task.yaw : 0;
+		patrolTasks = [ task, ...( patrolTasks || [] ).filter( q => q.id !== task.id ) ];
+		game.goTo( task.x - Math.sin( yaw ) * 20, task.z - Math.cos( yaw ) * 20, yaw );
+
+	}
+
+	toast( t( task ? 'Kaardipatrull: sõida edasi ja vaata, kas viga on parandatud. Vajuta B.' : 'Kaardipatrull: näed viga? Vajuta B (pausimenüüs "Märgi kaardiviga").' ), 5000 );
+	track( 'patrol', 'start', task ? 'check' : 'free' );
+
+}
+
+// Sõida > Kaardipatrull: the guide, the heat map of open faults, your numbers, the districts and their check tasks, the board
+async function openPatrol() {
+
+	openDetail();
+	const signed = !! account.user, heat = { cells: [], dist: {}, tot: { open: 0, fixed: 0, check: 0 } }, me = { marks: 0, fixed: 0, votes: 0, checks: 0 };
+	const o = { k: 'patrol', kind: t( 'Kaardipatrull' ), title: t( 'Leia kaardivead' ), board: 'patrol',
+		text: t( 'Näed sõites viga? Vajuta B või pausimenüüs "Märgi kaardiviga"\nVali kiirvalikust, mis valesti on: pilt ja koht salvestuvad ise\n+10 XP kohe, +5 XP kui keegi oli sama juba märkinud\n+100 XP, kui viga parandatakse või kolm mängijat seda kinnitavad\nParandused tulevad automaatselt, kaardil on ainult vigade tihedus\nKontrolli parandusi: sõida kohale ja vasta, kas on korras (+20 XP)' ),
+		cta: signed ? t( 'Alusta patrulli' ) : t( 'Logi sisse ja alusta' ),
+		stats: [ [ '…', t( 'Lahtisi vigu' ) ], [ '…', t( 'Parandatud' ) ], [ signed ? '…' : '–', t( 'Sinu märked' ) ], [ signed ? '…' : '–', t( 'Sinu parandatud' ) ] ],
+		marks: [],
+		go: () => { if ( ! account.user ) { showView( 'settings', { tab: 'acct', push: true } ); return; } game.stop(); startGame(); patrolStart( null ); } };
+	showDetail( o );
+	const [ H, M ] = await Promise.all( [ account.patrolHeat(), signed ? patrolClaim() : null ] );
+	if ( intro !== o ) return;
+	Object.assign( heat, H || {} ); if ( M ) Object.assign( me, M );
+	// the heat map: one dot per 50 m cell with open faults, bigger and redder the more there are
+	const cell = heat.cell || 50;
+	o.marks = ( heat.cells || [] ).map( ( [ cx, cz, n ] ) => mk( cx * cell, cz * cell, n >= 6 ? '#ff2a2a' : n >= 3 ? '#e5484d' : '#f08a8d', '', n >= 6 ? 9 : n >= 3 ? 6 : 4 ) );
+	o.stats = [ [ String( heat.tot.open || 0 ), t( 'Lahtisi vigu' ) ], [ String( heat.tot.fixed || 0 ), t( 'Parandatud' ) ], [ signed ? String( me.marks ) : '–', t( 'Sinu märked' ) ], [ signed ? String( me.fixed ) : '–', t( 'Sinu parandatud' ) ] ];
+	showDetail( o );
+	// the districts: open faults and fixes waiting for a check; "Kontrolli" drives to the nearest one there
+	const box = document.createElement( 'div' ); box.className = 'pt-dist';
+	const cellOf = ( tag, cls, txt ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( txt != null ) e.textContent = txt; box.append( e ); return e; };
+	cellOf( 'span', 'h', t( 'Linnaosa' ) ); cellOf( 'span', 'h', t( 'Lahtised' ) ); cellOf( 'span', 'h', t( 'Kontrolli' ) );
+	for ( const D of DISTRICTS ) {
+
+		const v = ( heat.dist || {} )[ D.name ] || { open: 0, check: 0 };
+		cellOf( 'span', '', D.name ); cellOf( 'em', '', String( v.open ) );
+		const b = cellOf( 'button', 'nav', v.check ? `${v.check} ›` : '0' );
+		b.disabled = ! v.check || ! signed;
+		b.onclick = async () => {
+
+			const p = vehicle.pos, L = await account.patrolTasks( p.x, p.z, D.name );
+			if ( ! L.length ) { toast( t( 'Siin pole praegu midagi kontrollida' ), 2500 ); return; }
+			patrolTasks = L; game.stop(); startGame(); patrolStart( L[ 0 ] );
+
+		};
+
+	}
+
+	$( 'in-text' ).append( box );
+
+}
 
 // /?goto=x,z[,yaw] (the "drive there" link of /map/dev/): the car starts at that place
 {

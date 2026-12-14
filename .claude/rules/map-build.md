@@ -149,3 +149,28 @@ paths:
 - Open, with what is known (project doc claude/kaardivead-dev.md has the list): Rohu tn rail viaduct missing; Endla viaduct bank;
   the zebra at (-2585, 2075) is twice the real length (the slip road's crossing is ~5 m, the game's 10.5 m: the stripes of a
   crossing are laid across the piece's full width, and the piece is as wide as the junction mouth); crooked / wrong lane lines.
+
+## Kaardipatrull: every player marks faults, all on autopilot (14 Dec 2026)
+- Martin: the fault marking is public and a game mode; nobody confirms anything by hand, spam is fine, load is throttled.
+  Scope doc in the project: claude/kaardipatrull-skoop.md.
+- Every signed-in player: B / pause "Märgi kaardiviga" (main.js devOpen; signed out = account prompt `askAccount('patrol')`).
+  Quick tags (index.html #dv-kind, worker DEV_KINDS): post, auto, jooned, ulekaik, viadukt, hupe, tee, hangub, muu (hoone,
+  objekt only on old rows). The "whole map" toggle is gone: `wide` is 1 by default, looking for the same fault over the whole
+  map is part of every fix. Players' pictures are 960 px JPEG q 0.7 (ROBOT_USERS keep 1280 px).
+- Worker (index.js, "Kaardipatrull" block): POST /api/dev/mark is for every signed-in player. Within 25 m of an open mark with a
+  shared tag (not 'muu') it becomes a vote (devmark_votes) on that mark, no row, no picture. XP: 10 new, 5 vote, +100 to the
+  first marker when 3 players stand behind it or it reaches 'parandatud' (devmarks.paid, paid once; the fixed case is paid
+  lazily by GET /api/patrol/me, so setting the state straight in D1 is enough). Waiting XP sits in patrol_xp until /patrol/me
+  hands it to the game's ledger (main.js patrolClaim, kind 'patrol', no boost).
+- Boards: scores rows with car 'patrol', board 'patrol' and 'patrol.<district slug>', v adds up (worker patrolBoards). The
+  client cannot post them (isScoreBoard covers 'patrol').
+- Checks: GET /api/patrol/tasks lists 'parandatud' marks near the car the player did not mark or check; POST /api/patrol/check:
+  20 XP; 3 yes = 'kontrollitud', 2 no = back to 'uus' (its checks are wiped for the next fix).
+- Limits: 1 mark / 20 s and 60 a day a player, XP for the first 20 a day, checks XP 30 a day, 2 000 marks an hour over everyone
+  (counters in table `rate`); ROBOT_USERS have none. GET /api/patrol/heat (50 m cells of open marks, per district open / to
+  check) is computed at most once in 5 min per data centre (edge cache).
+- The game: Sõida > tile "Kaardipatrull" (main.js openPatrol, kind colour 'patrol' red #e5484d): guide, heat map on the intro
+  map, the districts with "Kontrolli" (drives to the nearest fixed mark there), board 'patrol'. "Alusta patrulli" = free roam
+  with patrolOn: patrolTick fetches check tasks (every 600 m / minute) and says "press B" within 45 m; the form then asks
+  "is it fixed?" first (#dv-task).
+- Fix runs: read `state = 'uus'` rows as before; players' rows carry `uid` and `d` (district). Set 'parandatud' when live.

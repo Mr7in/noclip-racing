@@ -595,8 +595,18 @@ body:not(.nrw) #v-settings #st-ctrl.on { grid-template-columns:minmax(0,52rem); 
 #pv-dev .dv-row .ui-chip.on { background:var(--ui-focus); color:var(--ui-on-focus); border-color:var(--ui-focus); }
 #dv-note { width:100%; box-sizing:border-box; padding:.6rem; font:1.15rem/1.35 var(--ui-body); color:var(--ui-ink); background:#12151b; border:1px solid var(--ui-line); border-radius:0; resize:vertical; }
 #dv-where { color:var(--ui-muted); font:1rem var(--ui-mono); }
-#pv-dev .dv-check i { display:inline-block; width:1.1em; margin-right:.4em; font-style:normal; opacity:0; }
-#pv-dev .dv-check.on i { opacity:1; }
+#pv-dev .dv-tip { margin:0; color:var(--ui-muted); font:1.05rem/1.35 var(--ui-body); }
+#pv-dev .dv-check-task { display:flex; flex-direction:column; gap:.4rem; padding:.7rem .8rem; border:1px solid var(--k-patrol,#e5484d); background:var(--ui-surface-2); }
+#pv-dev .dv-check-task[hidden] { display:none; }
+#pv-dev .dv-check-task .ui-label { color:var(--k-patrol,#e5484d); }
+#pv-dev .dv-check-task b { font:600 1.2rem/1.3 var(--ui-body); color:var(--ui-ink); }
+/* Kaardipatrull's page: the districts, how many faults are open and how many wait for a check */
+.pt-dist { display:grid; grid-template-columns:1fr auto auto; gap:.15rem .9rem; align-items:center; margin:.6rem 0 0; }
+.pt-dist .h { color:var(--ui-muted); font:600 .9rem var(--ui-body); text-transform:uppercase; letter-spacing:.06em; }
+.pt-dist span { font:1.05rem var(--ui-body); color:var(--ui-ink); }
+.pt-dist em { font:1rem var(--ui-mono); font-style:normal; color:var(--ui-muted); text-align:right; }
+.pt-dist button { font:1rem var(--ui-mono); color:var(--k-patrol,#e5484d); background:none; border:1px solid currentColor; padding:.1rem .5rem; cursor:pointer; }
+.pt-dist button:disabled { color:var(--ui-muted); border-color:transparent; cursor:default; }
 
 /* Polt, the courier firm's card on the career page (hub.js; the wordmark's own rules are in index.html) */
 .polt-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.86rem 1.14rem; border-top:3px solid var(--k-courier); }

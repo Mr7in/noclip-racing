@@ -15,6 +15,7 @@ export const KINDS = {
 	food: { col: '#ff7a1a', name: 'Söögikoht', act: 'Peatu söögikoha ees' },
 	courier: { col: '#ff7a1a', name: 'Polt', act: 'Vii toit kliendile' }, // the courier firm (courier.js POLT)
 	token: { col: '#3b9dff', name: 'Tallinna märk', act: 'Sõida märgist läbi' },
+	patrol: { col: '#e5484d', name: 'Kaardipatrull', act: 'Vajuta B: kas viga on parandatud?' }, // map faults (main.js patrol, 14 Dec 2026)
 };
 
 export const DONE_COL = '#9aa3ae'; // a place you have already been to (viewpoints, fuel stations, food places): grey, not green
@@ -33,6 +34,7 @@ const P = {
 	food: '<path d="M8 22a16 11 0 0 1 32 0z"/><path d="M7 27h34M9 33h30a3 3 0 0 1-3 4H12a3 3 0 0 1-3-4z"/>',
 	courier: '<rect x="8" y="14" width="22" height="18" rx="2"/><path d="M30 20h6l5 6v6H30M14 36a3 3 0 1 0 0.1 0M34 36a3 3 0 1 0 0.1 0"/>',
 	token: '<path d="M10 8h28v14c0 10-6 16-14 20C16 38 10 32 10 22z"/>',
+	patrol: '<circle cx="21" cy="21" r="12"/><path d="M30 30l11 11M21 14v8M21 27v1"/>',
 };
 P.step = P.view;
 

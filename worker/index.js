@@ -44,7 +44,7 @@ const SCORE_BOARDS = [
 	[ /^polt\.shift$/, 1, 2000 ], [ /^polt\.eur$/, 1, 1e6 ], // Polt's pay in euros: the best shift, everything earned (career.js)
 ];
 const scoreBoard = b => typeof b === 'string' && b.length <= 40 && SCORE_BOARDS.find( ( [ re ] ) => re.test( b ) );
-const isScoreBoard = b => /^(jump\.|drift$|zone\.|speed$|courier$|polt\.)/.test( b );
+const isScoreBoard = b => /^(jump\.|drift$|zone\.|speed$|courier$|polt\.|patrol)/.test( b );
 // overall standings: points for every top ten place on every board
 const POINTS = 'case r.rk when 1 then 25 when 2 then 18 when 3 then 15 when 4 then 12 when 5 then 10 when 6 then 8 when 7 then 6 when 8 then 4 when 9 then 2 when 10 then 1 else 0 end';
 // every player's best on every board, ranked (ties share a place); time boards hold milliseconds
@@ -79,6 +79,10 @@ const MSG = {
 	google_taken: [ 'See Google\'i konto on juba seotud teise Tallinn Racingu kontoga.', 'This Google account is already linked to another Tallinn Racing account.' ],
 	need_pass: [ 'Sellel kontol pole salasõna. Tee enne salasõna (Logi välja > Unustasid salasõna?), siis saad Google\'i seose eemaldada.', 'This account has no password. Set one first (Sign out > Forgot your password?), then you can unlink Google.' ],
 	server: [ 'Midagi läks valesti', 'Something went wrong' ],
+	patrol_wait: [ 'Oota natuke, enne kui järgmise vea märgid.', 'Wait a moment before marking the next fault.' ],
+	patrol_day: [ 'Tänaseks aitab märkimisest, puhka natuke. Homme saad jälle.', 'That is enough marking for today, take a break. Tomorrow you can again.' ],
+	patrol_full: [ 'Patrull on hetkel täis. Proovi natukese aja pärast uuesti.', 'The patrol is full right now. Try again in a little while.' ],
+	patrol_own: [ 'Enda märget ei saa kontrollida.', 'You cannot check your own mark.' ],
 };
 
 class ApiError extends Error {
@@ -153,7 +157,7 @@ async function robotUser( env, request ) {
 // A mark: where the car stood (x, y, z, yaw), the camera, kind, severity 1..3, a note, a screenshot in R2 (devmarks/<id>.jpg)
 // and a state: uus -> parandamisel -> parandatud -> kontrollitud (or vale). Claude reads them from D1 with the Cloudflare connector.
 let devMade = false;
-const DEV_KINDS = [ 'viadukt', 'tee', 'jooned', 'hoone', 'hangub', 'objekt', 'muu' ], DEV_STATES = [ 'uus', 'parandamisel', 'parandatud', 'kontrollitud', 'vale' ];
+const DEV_KINDS = [ 'post', 'auto', 'jooned', 'ulekaik', 'viadukt', 'hupe', 'tee', 'hangub', 'hoone', 'objekt', 'muu' ], DEV_STATES = [ 'uus', 'parandamisel', 'parandatud', 'kontrollitud', 'vale' ];
 async function devUser( env, request ) {
 
 	const user = await robotUser( env, request );
@@ -170,6 +174,66 @@ async function devUser( env, request ) {
 	return user;
 
 }
+
+// ---------- Kaardipatrull (Martin, 14 Dec 2026): every signed-in player marks map faults; all on autopilot, nobody confirms by hand ----------
+// XP: 10 for a new mark, 5 for "me too" (a mark within 25 m that shares a tag), +100 to the first marker once 3 different players
+// stand behind a mark or the fix run sets it 'parandatud' (paid once, column paid). Checks: a fixed mark near you, "is it fixed?":
+// 20 XP; 3 yes = 'kontrollitud', 2 no = back to 'uus'. Patrol XP also goes on the boards 'patrol' and 'patrol.<district>'
+// (scores table, car 'patrol', v adds up). The game adds the XP to its own ledger: the answers carry it, and later XP
+// (the +100) waits in patrol_xp until GET /api/patrol/me hands it out.
+// Load: one mark per 20 s and 60 a day per player, XP for the first 20 sends a day, 2 000 marks an hour over everyone;
+// the heat map and the per-district counts come from the edge cache (5 min). ROBOT_USERS have no per-player limits.
+const PATROL = { mark: 10, me2: 5, fixed: 100, check: 20, crowd: 3, near: 25, xpDay: 20, perDay: 60, gapMs: 20000, hour: 2000, checksDay: 30 };
+const PATROL_KINDS = [ 'post', 'auto', 'jooned', 'ulekaik', 'viadukt', 'hupe', 'tee', 'hangub', 'hoone', 'objekt', 'muu' ];
+const PATROL_DISTRICTS = [ 'Kesklinn', 'Põhja-Tallinn', 'Haabersti', 'Kristiine', 'Mustamäe', 'Nõmme', 'Lasnamäe', 'Pirita', 'Viimsi', 'Maardu', 'Rae', 'Saue', 'Harku' ];
+const districtSlug = d => d.toLowerCase().replace( /õ/g, 'o' ).replace( /ä/g, 'a' ).replace( /ö/g, 'o' ).replace( /ü/g, 'u' ).replace( /[^a-z]/g, '' );
+let patrolMade = false;
+async function patrolTables( env ) {
+
+	if ( patrolMade ) return;
+	await env.DB.batch( [
+		env.DB.prepare( 'create table if not exists devmarks (id text primary key, user text not null, x real not null, y real, z real not null, yaw real, cam text, kind text not null, sev integer not null, note text, state text not null, pic integer not null default 0, src text, ver text, at integer not null, upd integer not null, wide integer not null default 0)' ),
+		env.DB.prepare( 'create index if not exists devmarks_state on devmarks (state)' ),
+		env.DB.prepare( 'create table if not exists devmark_votes (mark text not null, user_id text not null, at integer not null, primary key (mark, user_id))' ),
+		env.DB.prepare( 'create table if not exists devmark_checks (mark text not null, user_id text not null, ok integer not null, at integer not null, primary key (mark, user_id))' ),
+		env.DB.prepare( 'create table if not exists patrol_xp (id integer primary key autoincrement, user_id text not null, n integer not null, why text not null, mark text, at integer not null, claimed integer not null default 0)' ),
+		env.DB.prepare( 'create index if not exists patrol_xp_user on patrol_xp (user_id, claimed)' ),
+	] );
+	// columns added for the patrol (migrations/0013): who marked it (user id), the district, the +100 paid
+	for ( const c of [ 'uid text', 'd text', 'paid integer not null default 0' ] ) { try { await env.DB.prepare( 'alter table devmarks add column ' + c ).run(); } catch { /* already there */ } }
+	patrolMade = true;
+
+}
+
+// a counter that does not throw: how many hits on `key` in this window (this one included)
+async function bump( env, key, windowMs ) {
+
+	const now = Date.now();
+	const row = await env.DB.prepare( 'insert into rate (key, n, reset_at) values (?1, 1, ?2) on conflict (key) do update set n = case when reset_at < ?3 then 1 else n + 1 end, reset_at = case when reset_at < ?3 then ?2 else reset_at end returning n' ).bind( key, now + windowMs, now ).first();
+	return row ? row.n : 1;
+
+}
+
+const isRobot = ( env, user ) => String( env.ROBOT_USERS || '' ).split( ',' ).map( s => s.trim().toLowerCase() ).filter( Boolean ).includes( String( user.username || '' ).toLowerCase() );
+
+// patrol XP on the boards: everything, and the district's own (statements, run in the caller's batch)
+function patrolBoards( env, uid, n, d, now ) {
+
+	const up = 'insert into scores (user_id, board, car, v, assist, set_at) values (?1, ?2, \'patrol\', ?3, \'\', ?4) on conflict (user_id, board, car) do update set v = scores.v + excluded.v, set_at = excluded.set_at';
+	const q = [ env.DB.prepare( up ).bind( uid, 'patrol', n, now ) ];
+	if ( d && PATROL_DISTRICTS.includes( d ) ) q.push( env.DB.prepare( up ).bind( uid, 'patrol.' + districtSlug( d ), n, now ) );
+	return q;
+
+}
+
+// XP that waits for its player (the +100): on the boards at once, in the game's ledger when GET /api/patrol/me hands it out
+function patrolOwe( env, uid, n, why, mark, d, now ) {
+
+	return [ env.DB.prepare( 'insert into patrol_xp (user_id, n, why, mark, at) values (?1, ?2, ?3, ?4, ?5)' ).bind( uid, n, why, mark, now ), ...patrolBoards( env, uid, n, d, now ) ];
+
+}
+
+const tagsOf = k => String( k || 'muu' ).split( ',' ).filter( x => x && x !== 'muu' );
 
 const num = ( v, lo, hi ) => { const n = Number( v ); if ( ! Number.isFinite( n ) || n < lo || n > hi ) throw new ApiError( 'bad_request' ); return n; };
 
@@ -557,32 +621,169 @@ const routes = {
 
 	},
 
-	// map faults: a new one, with its screenshot (JPEG data URL, up to ~600 kB)
+	// map faults: a new one, with its screenshot. Every signed-in player (Kaardipatrull); a fault already marked close by with a
+	// shared tag becomes a "me too" on that one instead (no second row, no picture kept). The answer carries the XP it earned.
 	async 'POST /api/dev/mark'( request, env ) {
 
-		const user = await devUser( env, request );
-		const j = await body( request );
+		const user = await signedIn( env, request );
+		await patrolTables( env );
+		const robot = isRobot( env, user ), j = await body( request ), now = Date.now();
 		// one or more tags: kinds [ ... ] or kind 'a,b'; stored as a comma list in DEV_KINDS order
-		const want = new Set( ( Array.isArray( j.kinds ) ? j.kinds : String( j.kind == null ? '' : j.kind ).split( ',' ) ).map( k => String( k ).trim() ) );
+		const want = new Set( ( Array.isArray( j.kinds ) ? j.kinds.slice( 0, 12 ) : String( j.kind == null ? '' : j.kind ).split( ',' ) ).map( k => String( k ).trim() ) );
 		const kind = DEV_KINDS.filter( k => want.has( k ) ).join( ',' ) || 'muu';
-		const wide = j.wide ? 1 : 0;
+		const x = num( j.x, -1e5, 1e5 ), z = num( j.z, -1e5, 1e5 ), d = PATROL_DISTRICTS.includes( j.d ) ? j.d : null;
+		if ( ! robot ) {
+
+			if ( await bump( env, 'pm.all', 3600000 ) > PATROL.hour ) throw new ApiError( 'patrol_full', 503 );
+			if ( await bump( env, 'pm.gap:' + user.id, PATROL.gapMs ) > 1 ) throw new ApiError( 'patrol_wait', 429 );
+			if ( await bump( env, 'pm.day:' + user.id, 86400000 ) > PATROL.perDay ) throw new ApiError( 'patrol_day', 429 );
+
+		}
+
+		const earn = async n => robot || await bump( env, 'pm.xp:' + user.id, 86400000 ) <= PATROL.xpDay ? n : 0;
+
+		// already known? the nearest open mark within 25 m that shares a tag ('muu' alone never merges). Martin's own marks always stand alone.
+		const tags = tagsOf( kind );
+		let dup = null;
+		if ( ! robot && tags.length ) {
+
+			const r = await env.DB.prepare( "select id, kind, uid, user, d, paid, x, z from devmarks where state in ('uus', 'parandamisel') and x between ?1 and ?2 and z between ?3 and ?4 limit 60" ).bind( x - PATROL.near, x + PATROL.near, z - PATROL.near, z + PATROL.near ).all();
+			dup = r.results.map( m => ( { m, r: Math.hypot( m.x - x, m.z - z ) } ) ).filter( o => o.r <= PATROL.near && tagsOf( o.m.kind ).some( k => tags.includes( k ) ) ).sort( ( a, b ) => a.r - b.r ).map( o => o.m )[ 0 ] || null;
+
+		}
+
+		if ( dup ) {
+
+			if ( dup.uid === user.id || dup.user === user.username ) return json( { ok: true, id: dup.id, dup: true, own: true, xp: 0 } );
+			const v = await env.DB.prepare( 'insert or ignore into devmark_votes (mark, user_id, at) values (?1, ?2, ?3)' ).bind( dup.id, user.id, now ).run();
+			if ( ! v.meta || ! v.meta.changes ) return json( { ok: true, id: dup.id, dup: true, again: true, xp: 0 } );
+			const xp = await earn( PATROL.me2 ), q = xp ? patrolBoards( env, user.id, xp, d || dup.d, now ) : [];
+			const c = await env.DB.prepare( 'select count(*) as n from devmark_votes where mark = ?' ).bind( dup.id ).first();
+			const n = 1 + ( c ? c.n : 0 );
+			if ( n >= PATROL.crowd && ! dup.paid && dup.uid ) {
+
+				const p = await env.DB.prepare( 'update devmarks set paid = 1 where id = ? and paid = 0' ).bind( dup.id ).run();
+				if ( p.meta && p.meta.changes ) q.push( ...patrolOwe( env, dup.uid, PATROL.fixed, 'crowd', dup.id, dup.d, now ) );
+
+			}
+
+			if ( q.length ) await env.DB.batch( q );
+			return json( { ok: true, id: dup.id, dup: true, n, xp } );
+
+		}
+
 		const id = Date.now().toString( 36 ) + '-' + [ ...crypto.getRandomValues( new Uint8Array( 3 ) ) ].map( b => b.toString( 16 ).padStart( 2, '0' ) ).join( '' );
 		let pic = 0;
 		if ( j.pic != null && env.R2 ) {
 
-			const p = str( j.pic, 900000 );
+			const p = str( j.pic, robot ? 900000 : 220000 ); // a player's picture is a 960 px JPEG, ~80..150 kB
 			if ( ! p.startsWith( 'data:image/jpeg;base64,' ) ) throw new ApiError( 'bad_request' );
 			await env.R2.put( 'devmarks/' + id + '.jpg', b64.dec( p.slice( 23 ) ), { httpMetadata: { contentType: 'image/jpeg' } } );
 			pic = 1;
 
 		}
 
+		const xp = await earn( PATROL.mark );
+		await env.DB.batch( [
+			env.DB.prepare( 'insert into devmarks (id, user, x, y, z, yaw, cam, kind, sev, note, state, pic, src, ver, at, upd, wide, uid, d) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?15, ?16, ?17, ?18)' ).bind(
+				id, user.username, x, j.y == null ? null : num( j.y, -1e3, 1e3 ), z, j.yaw == null ? null : num( j.yaw, -10, 10 ),
+				j.cam == null ? null : str( JSON.stringify( j.cam ), 400 ), kind, Math.round( num( j.sev == null ? 2 : j.sev, 1, 3 ) ), str( j.note == null ? '' : String( j.note ), 2000 ),
+				'uus', pic, str( j.src == null ? 'mäng' : String( j.src ), 20 ), j.ver == null ? null : str( String( j.ver ), 40 ), now, j.wide === 0 ? 0 : 1, user.id, d ),
+			...( xp ? patrolBoards( env, user.id, xp, d, now ) : [] ),
+		] );
+		return json( { ok: true, id, xp } );
+
+	},
+
+	// Kaardipatrull: XP waiting for this player (+100 for a fault fixed or backed by 3 players), handed out once, and their numbers
+	async 'GET /api/patrol/me'( request, env ) {
+
+		const user = await signedIn( env, request );
+		await patrolTables( env );
 		const now = Date.now();
-		await env.DB.prepare( 'insert into devmarks (id, user, x, y, z, yaw, cam, kind, sev, note, state, pic, src, ver, at, upd, wide) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?15, ?16)' ).bind(
-			id, user.username, num( j.x, -1e5, 1e5 ), j.y == null ? null : num( j.y, -1e3, 1e3 ), num( j.z, -1e5, 1e5 ), j.yaw == null ? null : num( j.yaw, -10, 10 ),
-			j.cam == null ? null : str( JSON.stringify( j.cam ), 400 ), kind, Math.round( num( j.sev == null ? 2 : j.sev, 1, 3 ) ), str( j.note == null ? '' : String( j.note ), 2000 ),
-			'uus', pic, str( j.src == null ? 'mäng' : String( j.src ), 20 ), j.ver == null ? null : str( String( j.ver ), 40 ), now, wide ).run();
-		return json( { ok: true, id } );
+		// marks the fix run set 'parandatud' (straight in D1, or on /map/dev) are paid here, once
+		const fixed = await env.DB.prepare( "select id, d from devmarks where uid = ? and paid = 0 and state in ('parandatud', 'kontrollitud')" ).bind( user.id ).all();
+		for ( const m of fixed.results ) {
+
+			const p = await env.DB.prepare( 'update devmarks set paid = 1 where id = ? and paid = 0' ).bind( m.id ).run();
+			if ( p.meta && p.meta.changes ) await env.DB.batch( patrolOwe( env, user.id, PATROL.fixed, 'fixed', m.id, m.d, now ) );
+
+		}
+
+		const [ O, M, V, C ] = await env.DB.batch( [
+			env.DB.prepare( 'update patrol_xp set claimed = 1 where user_id = ? and claimed = 0 returning n, why' ).bind( user.id ),
+			env.DB.prepare( "select count(*) as n, sum(state in ('parandatud', 'kontrollitud')) as fixed from devmarks where uid = ?" ).bind( user.id ),
+			env.DB.prepare( 'select count(*) as n from devmark_votes where user_id = ?' ).bind( user.id ),
+			env.DB.prepare( 'select count(*) as n from devmark_checks where user_id = ?' ).bind( user.id ),
+		] );
+		const m = M.results[ 0 ] || {};
+		return json( { owed: O.results.map( r => ( { n: r.n, why: r.why } ) ), marks: m.n || 0, fixed: m.fixed || 0, votes: ( V.results[ 0 ] || {} ).n || 0, checks: ( C.results[ 0 ] || {} ).n || 0 } );
+
+	},
+
+	// Kaardipatrull's public picture: open faults on a 50 m grid, and per district how many are open and how many wait for a check.
+	// Computed at most once in 5 minutes per data centre (edge cache), never per player.
+	async 'GET /api/patrol/heat'( request, env, ctx ) {
+
+		const url = new URL( request.url ), cache = caches.default, ck = new Request( url.origin + '/api/patrol/heat?v=1' );
+		const hit = await cache.match( ck );
+		if ( hit ) return hit;
+		await patrolTables( env );
+		const [ H, D ] = await env.DB.batch( [
+			env.DB.prepare( "select cast(round(x / 50) as integer) as cx, cast(round(z / 50) as integer) as cz, count(*) as n from devmarks where state in ('uus', 'parandamisel') group by cx, cz order by n desc limit 2500" ),
+			env.DB.prepare( 'select d, state, count(*) as n from devmarks group by d, state' ),
+		] );
+		const dist = {}, tot = { open: 0, fixed: 0, check: 0, all: 0 };
+		for ( const r of D.results ) {
+
+			const k = r.d || '', o = dist[ k ] || ( dist[ k ] = { open: 0, check: 0, fixed: 0 } );
+			if ( r.state === 'uus' || r.state === 'parandamisel' ) { o.open += r.n; tot.open += r.n; }
+			if ( r.state === 'parandatud' ) { o.check += r.n; tot.check += r.n; }
+			if ( r.state === 'parandatud' || r.state === 'kontrollitud' ) { o.fixed += r.n; tot.fixed += r.n; }
+			tot.all += r.n;
+
+		}
+
+		delete dist[ '' ];
+		const res = new Response( JSON.stringify( { cell: 50, cells: H.results.map( r => [ r.cx, r.cz, r.n ] ), dist, tot, at: Date.now() } ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } } );
+		ctx.waitUntil( cache.put( ck, res.clone() ) );
+		return res;
+
+	},
+
+	// Kaardipatrull's check tasks: fixed faults near (x, z) this player did not mark and has not checked yet (no pictures, no notes)
+	async 'GET /api/patrol/tasks'( request, env ) {
+
+		const user = await signedIn( env, request );
+		await patrolTables( env );
+		const u = new URL( request.url ).searchParams, x = num( u.get( 'x' ) || 0, -1e5, 1e5 ), z = num( u.get( 'z' ) || 0, -1e5, 1e5 ), d = u.get( 'd' );
+		const inD = PATROL_DISTRICTS.includes( d );
+		const r = await env.DB.prepare( `select id, x, z, yaw, kind, d from devmarks where state = 'parandatud' and (uid is null or uid != ?1) and user != ?2 and id not in (select mark from devmark_checks where user_id = ?1)${inD ? ' and d = ?5' : ''} order by (x - ?3) * (x - ?3) + (z - ?4) * (z - ?4) limit 8` ).bind( user.id, user.username, x, z, ...( inD ? [ d ] : [] ) ).all();
+		return json( { tasks: r.results } );
+
+	},
+
+	// Kaardipatrull: "is it fixed?" at a fixed fault. 3 yes = 'kontrollitud', 2 no = back to 'uus' for the next fix run.
+	async 'POST /api/patrol/check'( request, env ) {
+
+		const user = await signedIn( env, request );
+		await patrolTables( env );
+		const j = await body( request ), id = str( j.id, 40 ), ok = j.ok ? 1 : 0, now = Date.now();
+		const m = await env.DB.prepare( 'select id, uid, user, d, state from devmarks where id = ?' ).bind( id ).first();
+		if ( ! m ) throw new ApiError( 'not_found', 404 );
+		if ( m.uid === user.id || m.user === user.username ) throw new ApiError( 'patrol_own', 403 );
+		if ( m.state !== 'parandatud' ) return json( { ok: true, xp: 0, state: m.state } );
+		const v = await env.DB.prepare( 'insert or ignore into devmark_checks (mark, user_id, ok, at) values (?1, ?2, ?3, ?4)' ).bind( id, user.id, ok, now ).run();
+		if ( ! v.meta || ! v.meta.changes ) return json( { ok: true, xp: 0, state: m.state, again: true } );
+		const xp = isRobot( env, user ) || await bump( env, 'pc.day:' + user.id, 86400000 ) <= PATROL.checksDay ? PATROL.check : 0;
+		const c = await env.DB.prepare( 'select sum(ok) as yes, sum(1 - ok) as no from devmark_checks where mark = ?' ).bind( id ).first();
+		let state = m.state;
+		if ( c && c.yes >= 3 ) state = 'kontrollitud'; else if ( c && c.no >= 2 ) state = 'uus';
+		const q = xp ? patrolBoards( env, user.id, xp, m.d, now ) : [];
+		if ( state !== m.state ) q.push( env.DB.prepare( 'update devmarks set state = ?1, upd = ?2 where id = ?3' ).bind( state, now, id ) );
+		if ( state === 'uus' ) q.push( env.DB.prepare( 'delete from devmark_checks where mark = ?' ).bind( id ) ); // the next fix is checked afresh
+		if ( q.length ) await env.DB.batch( q );
+		return json( { ok: true, xp, state } );
 
 	},
 

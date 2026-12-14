@@ -58,6 +58,11 @@ export const account = {
 	// map faults (src/devmarks.js): only accounts on the worker's ROBOT_USERS list get true
 	async devOk() { if ( ! session ) return false; try { return !! ( await call( 'dev/me', { auth: true } ) ).ok; } catch { return false; } },
 	async devMark( m ) { return call( 'dev/mark', { method: 'POST', auth: true, body: m } ); },
+	// Kaardipatrull (worker: /api/patrol/*): XP waiting for this player and their numbers; the public heat map; check tasks near a place
+	async patrolMe() { if ( ! session ) return null; try { return await call( 'patrol/me', { auth: true } ); } catch { return null; } },
+	async patrolHeat() { try { return await call( 'patrol/heat' ); } catch { return null; } },
+	async patrolTasks( x, z, d ) { if ( ! session ) return []; try { return ( await call( `patrol/tasks?x=${Math.round( x )}&z=${Math.round( z )}${d ? '&d=' + encodeURIComponent( d ) : ''}`, { auth: true } ) ).tasks || []; } catch { return []; } },
+	async patrolCheck( id, ok ) { return call( 'patrol/check', { method: 'POST', auth: true, body: { id, ok } } ); },
 
 	async me() {
 

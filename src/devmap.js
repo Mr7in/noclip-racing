@@ -4,7 +4,8 @@
 
 const ORIGIN_E = 542000, ORIGIN_N = 6589000;
 const TMS = 'https://tiles.maaamet.ee/tm/tms/1.0.0/', GRID_E = 40500, GRID_N = 5993000, RES0 = 4000, MAXZ = 14;
-const KINDS = { viadukt: 'Viadukt / sild', tee: 'Tee / maapind', jooned: 'Jooned', hoone: 'Hoone', hangub: 'Hangub / kukub läbi', objekt: 'Objekt / puu', muu: 'Muu' };
+// the quick tags of Kaardipatrull (14 Dec 2026); hoone and objekt are the older tags of marks made before
+const KINDS = { post: 'Post / puu teel', auto: 'Auto teel', jooned: 'Jooned kõverad / topelt', ulekaik: 'Ülekäik liiga pikk', viadukt: 'Viadukt / sild vigane', hupe: 'Hüpe / aste teel', tee: 'Tee artefakt / laik', hangub: 'Hangub / kukub läbi', hoone: 'Hoone', objekt: 'Objekt / puu', muu: 'Muu' };
 const STATES = { uus: 'Uus', parandamisel: 'Parandamisel', parandatud: 'Parandatud', kontrollitud: 'Kontrollitud', vale: 'Pole viga' };
 const SEV = { 1: 'Kosmeetika', 2: 'Häirib', 3: 'Katki' };
 const COL = { uus: '#f5b041', parandamisel: '#00a6e0', parandatud: '#7ccf6a', kontrollitud: '#5d636e', vale: '#5d636e' };
@@ -248,10 +249,9 @@ async function setState( m, state, note ) {
 let fk = new Set(), fs = 2, fw = false;
 function formChips() {
 
-	$( 'f-kind' ).innerHTML = Object.entries( KINDS ).map( ( [ k, v ] ) => `<button class="chip${fk.has( k ) ? ' on' : ''}" data-k="${k}">${v}</button>` ).join( '' ) + `<button class="chip${fw ? ' on' : ''}" id="f-wide">${fw ? '✓ ' : ''}Kogu kaardilt</button>`;
+	$( 'f-kind' ).innerHTML = Object.entries( KINDS ).map( ( [ k, v ] ) => `<button class="chip${fk.has( k ) ? ' on' : ''}" data-k="${k}">${v}</button>` ).join( '' );
 	$( 'f-sev' ).innerHTML = Object.entries( SEV ).map( ( [ k, v ] ) => `<button class="chip${+ k === fs ? ' on' : ''}" data-s="${k}">${v}</button>` ).join( '' );
 	for ( const b of $( 'f-kind' ).children ) if ( b.dataset.k ) b.onclick = () => { fk.has( b.dataset.k ) ? fk.delete( b.dataset.k ) : fk.add( b.dataset.k ); formChips(); };
-	$( 'f-wide' ).onclick = () => { fw = ! fw; formChips(); };
 	for ( const b of $( 'f-sev' ).children ) b.onclick = () => { fs = + b.dataset.s; formChips(); };
 
 }
@@ -270,7 +270,7 @@ $( 'f-save' ).onclick = async () => {
 	if ( ! adding || adding.x == null ) { $( 'f-where' ).textContent = 'Klõpsa enne kaardil kohta'; return; }
 	try {
 
-		const j = await api( 'dev/mark', { body: { x: adding.x, z: adding.z, kinds: fk.size ? [ ...fk ] : [ 'muu' ], wide: fw ? 1 : 0, sev: fs, note: $( 'f-note' ).value.trim(), src: 'kaart' } } );
+		const j = await api( 'dev/mark', { body: { x: adding.x, z: adding.z, kinds: fk.size ? [ ...fk ] : [ 'muu' ], sev: fs, note: $( 'f-note' ).value.trim(), src: 'kaart' } } );
 		closeForm();
 		await load();
 		choose( j.id, false );
