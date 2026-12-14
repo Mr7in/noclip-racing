@@ -18,17 +18,20 @@ const D2R = Math.PI / 180;
 // D: outer diameter (m). rim: [ half width in the wheel plane, half depth along the axis ] of the grip.
 // mat: leather | suede | wood | plastic. st: stitching colour (null: none), m: BMW M tricolour at the bottom.
 // spokes: [ angle deg (0 = 3 o'clock, 90 = 12, -90 = 6), width at the hub, width at the rim, thickness, slots ].
-// hub: { k: 'pad' w h r d | 'boss' r d }.
+// hub: { k: 'pad' w h r d (wb: width at the foot, a trapezoid; y: centre below the axis; arch: top edge bowed up) | 'boss' r d }.
 // thumb: rest bumps above the side spokes. mark: 12 o'clock stripe colour. panel: rally button panel. pods: spoke buttons.
 export const WHEELS = {
 	// Subaru 22B STi: Nardi three-spoke (the 22B's own), black leather, red thread, round STi pad
 	rally: { D: 0.365, rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x9a1b22, dish: 0.035, thumb: 0.22,
 		spokes: [ [ - 4, 0.05, 0.034, 0.012 ], [ 184, 0.05, 0.034, 0.012 ], [ - 90, 0.05, 0.04, 0.012 ] ], spokeCol: 0x151517,
 		hub: { k: 'boss', r: 0.048, d: 0.035 } },
-	// Volvo 850 T-5R: the 850's four-spoke airbag wheel, big rounded pad with VOLVO lettering, leather rim
-	touring: { D: 0.38, rim: [ 0.014, 0.017 ], mat: 'leather', st: 0x2a2a2c, dish: 0.05, thumb: 0.12,
-		spokes: [ [ - 12, 0.07, 0.04, 0.014 ], [ 192, 0.07, 0.04, 0.014 ], [ - 72, 0.05, 0.034, 0.014 ], [ - 108, 0.05, 0.034, 0.014 ] ], spokeCol: 0x1b1b1d,
-		hub: { k: 'pad', w: 0.15, h: 0.115, r: 0.03, d: 0.045 } },
+	// Volvo 850 T-5R (Martin's photo of a real 850, 14 Dec 2026): the 850's four-spoke airbag wheel. One black moulding:
+	// a big padded cover shaped like a rounded trapezoid (wide at the top, its top edge level with the wheel's centre),
+	// two broad side spokes from its upper corners dropping a little to the rim, two lower spokes from its foot to about
+	// 5 and 7 o'clock; plain leather rim, no stitching showing.
+	touring: { D: 0.38, rim: [ 0.0135, 0.0165 ], mat: 'leather', st: null, dish: 0.045, thumb: 0.06,
+		spokes: [ [ - 7, 0.085, 0.05, 0.016 ], [ 187, 0.085, 0.05, 0.016 ], [ - 62, 0.07, 0.042, 0.016 ], [ - 118, 0.07, 0.042, 0.016 ] ], spokeCol: 0x1a1a1c,
+		hub: { k: 'pad', w: 0.172, wb: 0.112, h: 0.142, r: 0.03, d: 0.05, y: - 0.05, arch: 0.008 } },
 	// BMW M3 E30: M-Technic II three-spoke, thick leather rim, M tricolour stitching, round pad with the M badge
 	coupe: { D: 0.37, rim: [ 0.0145, 0.018 ], mat: 'leather', st: 0x1c1c1e, m: true, dish: 0.04, thumb: 0.18,
 		spokes: [ [ - 6, 0.075, 0.045, 0.014 ], [ 186, 0.075, 0.045, 0.014 ], [ - 90, 0.06, 0.042, 0.014 ] ], spokeCol: 0x18181a,
@@ -262,6 +265,18 @@ function roundRect( w, h, r ) {
 
 }
 
+// a pad shaped like a rounded trapezoid: w wide at the top, wb at the foot, the top edge bowed up by `arch`
+function trapRect( w, wb, h, r, arch = 0 ) {
+
+	const s = new THREE.Shape(), t = h / 2, a = w / 2, b = wb / 2;
+	s.moveTo( - b + r, - t ); s.lineTo( b - r, - t ); s.quadraticCurveTo( b, - t, b + ( a - b ) * r / h, - t + r );
+	s.lineTo( a - ( a - b ) * r / h, t - r ); s.quadraticCurveTo( a, t, a - r, t );
+	s.quadraticCurveTo( 0, t + arch * 2, - a + r, t );
+	s.quadraticCurveTo( - a, t, - a + ( a - b ) * r / h, t - r ); s.lineTo( - b - ( a - b ) * r / h, - t + r ); s.quadraticCurveTo( - b, - t, - b + r, - t );
+	return s;
+
+}
+
 // ---------- the wheel ----------
 export function hasWheel( id ) { return !! WHEELS[ id ]; }
 // the rim's centre-line radius (where the hands hold it)
@@ -371,16 +386,17 @@ export function buildWheel( id ) {
 	let front = hz;
 	if ( S.hub.k === 'pad' ) {
 
-		const { w, h, r, d } = S.hub;
-		const geo = new THREE.ExtrudeGeometry( roundRect( w, h, r ), { depth: d - 0.012, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 5, curveSegments: 18 } );
-		geo.translate( 0, - h * 0.06, hz - 0.012 );
+		const { w, h, r, d } = S.hub, wb = S.hub.wb, py = S.hub.y ?? - h * 0.06, arch = S.hub.arch || 0;
+		const shape = k => wb ? trapRect( w * k, wb * k, h * k, r * k, arch * k ) : roundRect( w * k, h * k, r * k );
+		const geo = new THREE.ExtrudeGeometry( shape( 1 ), { depth: d - 0.012, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 5, curveSegments: 18 } );
+		geo.translate( 0, py, hz - 0.012 );
 		g.add( new THREE.Mesh( geo, padMat ) );
 		front = hz + d;
 		// the seam round the airbag cover
-		const seam = new THREE.Mesh( new THREE.ExtrudeGeometry( roundRect( w * 0.82, h * 0.78, r * 0.8 ), { depth: 0.0008, bevelEnabled: false, curveSegments: 18 } ), new THREE.MeshStandardMaterial( { color: 0x0c0c0d, roughness: 0.9 } ) );
-		seam.position.set( 0, - h * 0.06, front - 0.0004 ); seam.scale.setScalar( 1 ); g.add( seam );
-		const inner = new THREE.Mesh( new THREE.ExtrudeGeometry( roundRect( w * 0.8, h * 0.76, r * 0.78 ), { depth: 0.0012, bevelEnabled: false, curveSegments: 18 } ), padMat );
-		inner.position.set( 0, - h * 0.06, front - 0.0004 ); g.add( inner );
+		const seam = new THREE.Mesh( new THREE.ExtrudeGeometry( wb ? shape( 0.84 ) : roundRect( w * 0.82, h * 0.78, r * 0.8 ), { depth: 0.0008, bevelEnabled: false, curveSegments: 18 } ), new THREE.MeshStandardMaterial( { color: 0x0c0c0d, roughness: 0.9 } ) );
+		seam.position.set( 0, py, front - 0.0004 ); g.add( seam );
+		const inner = new THREE.Mesh( new THREE.ExtrudeGeometry( wb ? shape( 0.82 ) : roundRect( w * 0.8, h * 0.76, r * 0.78 ), { depth: 0.0012, bevelEnabled: false, curveSegments: 18 } ), padMat );
+		inner.position.set( 0, py, front - 0.0004 ); g.add( inner );
 		front += 0.0008;
 
 	} else {

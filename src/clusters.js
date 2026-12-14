@@ -102,6 +102,46 @@ function clock( x, cx, cy, r, now, col = '#ff5a1e', ink = INK ) {
 const clockFace = ( cx, cy, r, o = {} ) => ( { cx, cy, r, min: 0, max: 12, a0: 0, a1: 360, major: 1, minor: 5, numFrom: 3, numStep: 3, fs: 0.2, numR: 0.66, ...o } );
 const NEEDLE = '#ff5a1e', RED = '#d8281e';
 
+// Volvo 850: the three dark grey faces with a thin light ring, and the combination dial's pump and thermometer
+function volvoFaces( x ) {
+
+	for ( const [ cx, cy, r ] of [ [ 172, 178, 122 ], [ 512, 166, 152 ], [ 852, 178, 126 ] ] ) {
+
+		x.beginPath(); x.arc( cx, cy, r * 1.04, 0, 7 ); x.fillStyle = '#3a3c40'; x.fill();
+		x.beginPath(); x.arc( cx, cy, r, 0, 7 ); x.fillStyle = '#1e1f22'; x.fill();
+
+	}
+
+	x.fillStyle = INK; x.strokeStyle = INK; x.lineWidth = 2.5;
+	// pump, left of the fuel arc
+	x.fillRect( 98, 180, 13, 18 ); x.fillStyle = '#1e1f22'; x.fillRect( 101, 183, 7, 5 ); x.fillStyle = INK; x.fillRect( 96, 197, 17, 3 );
+	x.beginPath(); x.moveTo( 111, 184 ); x.lineTo( 117, 188 ); x.lineTo( 117, 198 ); x.stroke();
+	// thermometer, right of the water arc
+	x.fillRect( 234, 176, 4, 16 ); x.beginPath(); x.arc( 236, 195, 5, 0, 7 ); x.fill();
+	for ( let i = 0; i < 3; i ++ ) x.fillRect( 240, 178 + i * 5, 5, 2 );
+	// 0 and 1 at the fuel arc's ends
+	x.font = `600 15px ${ F }`; x.textAlign = 'center'; x.textBaseline = 'middle';
+	x.fillText( '0', 122, 238 ); x.fillText( '1', 103, 141 );
+
+}
+
+// drum counter figures in black windows (`inv` last figures white with dark ink, a trip meter's tenths)
+function drums( x, cx, cy, text, h, inv ) {
+
+	const w = h * 0.72, n = text.length, x0 = cx - n * w / 2;
+	x.fillStyle = '#050505'; rrect( x, x0 - 3, cy - h / 2 - 3, n * w + 6, h + 6, 2 ); x.fill();
+	x.font = `600 ${ h * 0.86 }px ${ F }`; x.textAlign = 'center'; x.textBaseline = 'middle';
+	for ( let i = 0; i < n; i ++ ) {
+
+		const last = inv && i >= n - inv;
+		if ( last ) { x.fillStyle = '#e6e6e0'; x.fillRect( x0 + i * w + 1, cy - h / 2, w - 2, h ); }
+		x.fillStyle = last ? '#111' : '#e6e6e0'; x.fillText( text[ i ], x0 + ( i + 0.5 ) * w, cy + 1 );
+		if ( i ) { x.fillStyle = '#2a2a2a'; x.fillRect( x0 + i * w - 0.5, cy - h / 2, 1, h ); }
+
+	}
+
+}
+
 // ---------- the rally cars' screens ----------
 // gear large, a row of shift lights, speed and revs; `o` is the look of one car's display
 function screen( x, s, W, H, o ) {
@@ -142,18 +182,35 @@ export const CLUSTERS = {
 		over( x ) { lcd( x, 800, 305, 90, 26, '022400', '#c9cdb8' ); },
 	},
 
-	// Volvo 850 T-5R: fuel, boost and water in one dial on the left, the speedometer in the middle, the rev counter right
+	// Volvo 850 T-5R (Martin's photo of a real 850 and the T-5R's own cluster, 14 Dec 2026): dark grey faces with white
+	// figures, orange-red needles on big dark hub caps. Left the combination dial: fuel on its left arc (pump), the boost
+	// gauge over the top ("Turbo", a red end), water on its right arc (thermometer). The speedometer in the middle, 0..260
+	// km/h over 270 degrees, the trip meter and the odometer in its foot. The rev counter right, 0..7 with red from 6.
+	// Under the speedometer the olive LCD strip: clock and outside temperature.
 	touring: {
 		W: 1024, H: 350,
-		bg: '#101113', rad: 26,
+		bg: '#141517', rad: 26,
+		plate( x ) { volvoFaces( x ); },
 		dials: [
-			{ cx: 175, cy: 185, r: 125, min: 0, max: 1, a0: - 120, a1: - 50, major: 0.5, minor: 2, num: v => v === 0 ? '10' : v === 1 ? '70' : '', fs: 0.13, numR: 0.66, val: s => s.fuel, needle: NEEDLE, len: 0.8, hub: 0 },
-			{ cx: 175, cy: 185, r: 125, noFace: true, min: 0, max: 1, a0: - 28, a1: 28, major: 0.5, minor: 2, num: false, zones: [ [ 0, 1, '#d8281e', 0.05, 0.9 ] ], text: [ [ 'Turbo', 0, - 0.52, 0.12, 500 ] ], val: s => s.boost, needle: NEEDLE, len: 0.8, hub: 0 },
-			{ cx: 175, cy: 185, r: 125, noFace: true, min: 0, max: 1, a0: 120, a1: 50, major: 0.5, minor: 2, num: false, zones: [ [ 0.85, 1, '#d8281e', 0.05, 0.9 ] ], val: () => TEMP, needle: NEEDLE, len: 0.8, hub: 0.13 },
-			speedo( { cx: 512, cy: 165, r: 150, max: 260, needle: NEEDLE, text: [ [ 'km/h', 0, 0.62, 0.1, 500 ] ] } ),
-			tacho( { cx: 850, cy: 185, r: 122, max: 7, a0: - 120, a1: 120, needle: NEEDLE, zones: [ [ 6.2, 7, RED, 0.08 ] ], fs: 0.2 } ),
+			{ cx: 172, cy: 178, r: 122, noFace: true, min: 0, max: 1, a0: - 140, a1: - 62, major: 0.5, minor: 4, num: false, tickR: 0.95, zones: [ [ 0, 0.12, RED, 0.05, 0.9 ] ], val: s => s.fuel, needle: NEEDLE, len: 0.84, nw: 0.045, hub: 0 },
+			{ cx: 172, cy: 178, r: 122, noFace: true, min: 0, max: 1, a0: - 36, a1: 40, major: 0.25, minor: 2, num: false, tickR: 0.95, zones: [ [ 0.78, 1, RED, 0.06, 0.9 ] ], text: [ [ 'Turbo', 0, - 0.38, 0.13, 500 ] ], val: s => s.boost, needle: NEEDLE, len: 0.84, nw: 0.045, hub: 0 },
+			{ cx: 172, cy: 178, r: 122, noFace: true, min: 0, max: 1, a0: 140, a1: 62, major: 0.5, minor: 4, num: false, tickR: 0.95, zones: [ [ 0.86, 1, RED, 0.05, 0.9 ] ], val: () => TEMP, needle: NEEDLE, len: 0.84, nw: 0.045, hub: 0.17, hubCol: '#2c2d31' },
+			speedo( { cx: 512, cy: 166, r: 152, max: 260, a0: - 135, a1: 135, minor: 2, face: '#1e1f22', fs: 0.13, numR: 0.7, needle: NEEDLE, len: 0.9, nw: 0.03, hub: 0.15, hubCol: '#2c2d31', text: [ [ 'km/h', 0, 0.47, 0.085, 500 ] ] } ),
+			tacho( { cx: 852, cy: 178, r: 126, max: 7, a0: - 130, a1: 130, minor: 2, face: '#1e1f22', fs: 0.2, numR: 0.68, needle: NEEDLE, len: 0.88, nw: 0.035, hub: 0.16, hubCol: '#2c2d31', numCol: v => v >= 6 ? RED : null, zones: [ [ 6, 7, RED, 0.09, 0.92 ] ], text: [ [ '×1000 r/min', 0, 0.45, 0.075, 500 ] ] } ),
 		],
-		over( x ) { lcd( x, 420, 318, 184, 26, '12:40    18.5 °C', '#20241d', '#c7d6a2' ); lcd( x, 462, 210, 100, 24, '247944', '#141516', '#d9d9d2' ); },
+		over( x ) {
+
+			// the trip meter (last figure white) and the odometer, drum figures in black windows
+			drums( x, 512, 166 + 152 * 0.3, '3106', 17, 1 );
+			drums( x, 512, 166 + 152 * 0.66, '247944', 17, 0 );
+
+		},
+		live( x, s ) {
+
+			const t = s.now || new Date(), hh = String( t.getHours() ).padStart( 2, '0' ), mm = String( t.getMinutes() ).padStart( 2, '0' );
+			lcd( x, 392, 318, 240, 28, `${ hh }:${ mm }    18°C`, '#a9ad7c', '#1d2016' );
+
+		},
 	},
 
 	// BMW M3 E30: fuel, speedometer to 260, rev counter to 8 with the oil thermometer in it, water; red needles

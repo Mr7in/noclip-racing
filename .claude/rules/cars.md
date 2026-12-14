@@ -417,3 +417,15 @@ paths:
   drops with the shell in the garage). Textures are shared per emblem (`EMB_TEX`).
 - Shown: the player's own car and the garage when they have made an emblem, live-city cars of players who have one (live.js).
   Not on parked city cars, ghosts or the procedural stand-ins. Look a new car over: `python3 scripts/icons/emblem-check.py out <id>`.
+
+## Volvo 850 interior from Martin's photo (14 Dec 2026)
+- Martin sent a photo of a real 850's dash and asked for the wheel and the cluster "exactly as in the picture"; the T-5R's own
+  cluster was looked up in the app's browser (forum.vccn.no T-5R close-up, matthewsvolvosite 850 cluster).
+- Wheel (steering.js `touring`): one black moulding, the airbag cover a rounded trapezoid (pad `wb` foot width, `y` centre
+  below the axis, `arch` top edge; `trapRect`), its top edge about level with the wheel centre; broad side spokes from its
+  upper corners dropping 7 deg, lower spokes to about 5 and 7 o'clock; no visible stitching. The VOLVO badge on the real pad
+  is left off by the no-badges rule.
+- Cluster (clusters.js `touring`): dark grey faces with a light ring (`volvoFaces`), combination dial with pump and
+  thermometer marks and the "Turbo" arc, speedometer 0..260 over 270 deg with drum trip meter (last figure white) and odometer
+  (`drums`), rev counter 0..7 red from 6, olive LCD strip with the live clock under the speedometer (`live`).
+
