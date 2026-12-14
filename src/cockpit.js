@@ -407,6 +407,66 @@ export class Driver {
 
 	}
 
+	// Where each hand is on the rim (14 Dec 2026, Martin: "the wheel turns far more than the hands; the hands must turn with it,
+	// no slipping. The rim may only slide through the hands in a power slide on opposite lock, or when the wheel is let go and
+	// winds back by itself, as in real life"). Before, the hands followed the wheel 1 rad either way and the rim slid through
+	// them beyond that; a road car turns its wheel 1.2..1.9 turns each way.
+	// Now a hand holds its place on the rim (`rel`, the angle in the wheel's own frame) and turns with it. When a hand has
+	// gone `REACH` round from its home (a quarter to three), it lets go and moves over (shuffle steering): lifted a few
+	// centimetres towards the driver, to its home plus a lead in the way the wheel is turning, in `MOVE` s, and grips there.
+	// One hand at a time; the other holds. Back near the middle the hands walk back home the same way. The rim slides through
+	// the hands only when p.slide says so (main.js: the steering let go and the wheel winding back, or a fast flick in a
+	// drift), or when the wheel turns faster than two hands can keep up with (`HARD`: a hand never goes further than that).
+	handsOn( p ) {
+
+		const REACH = 1.1, HARD = 2.4, MOVE = 0.12, LEAD = 0.55, dt = Math.min( 0.1, p.dt || 1 / 60 );
+		const A = p.angle, H = this.hands || ( this.hands = { l: { home: 0.17, rel: 0.17 - A, mode: 0, t: 0 }, r: { home: Math.PI - 0.17, rel: Math.PI - 0.17 - A, mode: 0, t: 0 }, A } );
+		const dA = A - H.A; H.A = A;
+		const lev = ( p.side > 0 ? 'r' : 'l' );
+		for ( const s of [ 'l', 'r' ] ) {
+
+			const h = H[ s ], o = H[ s === 'l' ? 'r' : 'l' ];
+			if ( s === lev && p.shift > 0.01 ) { h.mode = 2; h.phi = h.home; h.lift = 0; continue; } // at the lever
+			if ( h.mode === 2 ) { h.mode = 0; h.rel = h.home - A; } // back from the lever: it takes the rim at home
+			if ( h.mode === 1 ) {
+
+				// moving over: from where it let go to its new grip, which turns on with the rim meanwhile
+				h.t += dt;
+				const k = Math.min( 1, h.t / MOVE ), e = k * k * ( 3 - 2 * k );
+				h.to += dA;
+				h.phi = h.from + ( h.to - h.from ) * e;
+				h.lift = Math.sin( Math.PI * k ) * 0.05;
+				if ( k >= 1 ) { h.mode = 0; h.rel = h.to - A; h.lift = 0; }
+				continue;
+
+			}
+
+			h.lift = 0;
+			let phi = h.rel + A;
+			if ( p.slide ) {
+
+				// the rim slides through a loose hand, which drifts back home
+				phi = ( h.phi ?? phi ) + ( h.home - ( h.phi ?? phi ) ) * Math.min( 1, dt * 6 );
+				h.rel = phi - A;
+
+			}
+
+			const off = phi - h.home;
+			// too far round: let go and move over, if the other hand is holding
+			const free = o.mode === 0 || o.mode === 2;
+			if ( free && Math.abs( off ) > REACH ) { h.mode = 1; h.t = 0; h.from = phi; h.to = h.home + Math.sign( dA || - off ) * LEAD; h.phi = phi; continue; }
+			// back near the middle with the wheel still: walk home
+			if ( free && ! p.slide && Math.abs( A ) < 0.35 && Math.abs( dA ) < 0.004 && Math.abs( off ) > 0.45 ) { h.mode = 1; h.t = 0; h.from = phi; h.to = h.home; h.phi = phi; continue; }
+			// the hard limit: the rim slides rather than the arm twisting off
+			if ( Math.abs( off ) > HARD ) { phi = h.home + Math.sign( off ) * HARD; h.rel = phi - A; }
+			h.phi = phi;
+
+		}
+
+		return H;
+
+	}
+
 	// lay the driver into a car. p: { eye, C, N, R, side (+1 = he sits on the left), angle (the wheel's turn), shift (0..1 hand
 	// at the lever), thr, brk, clu (0..1) }
 	pose( p ) {
@@ -427,12 +487,13 @@ export class Driver {
 		const N = p.N, C = p.C;
 		const U = _u.set( 1, 0, 0 ).addScaledVector( N, - N.x ).normalize().clone(); // the wheel's "left" in its plane
 		const V = new THREE.Vector3().crossVectors( U, N ).negate(); // its "up": U x N points down
-		const th = THREE.MathUtils.clamp( p.angle, - 1.0, 1.0 ); // further round the hands let the rim slide through them
+		const hands = this.handsOn( p );
 		for ( const s of [ 'l', 'r' ] ) {
 
 			const sg = s === 'l' ? 1 : - 1; // the driver's left hand is on the wheel's +x side
-			const phi = ( s === 'l' ? 0.17 : Math.PI - 0.17 ) + th;
+			const phi = hands[ s ].phi;
 			let G = C.clone().addScaledVector( U, Math.cos( phi ) * p.R ).addScaledVector( V, Math.sin( phi ) * p.R );
+			if ( hands[ s ].lift > 0 ) G.addScaledVector( N, hands[ s ].lift ); // off the rim while it moves to grip again
 			const lever = ( p.side > 0 ? 'r' : 'l' ) === s ? p.shift : 0; // the hand nearer the middle works the lever
 			if ( lever > 0 ) G.lerp( p.knob, lever );
 			const S = W( J[ 'shoulder_' + s ] );

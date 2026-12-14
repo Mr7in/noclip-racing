@@ -796,6 +796,10 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			// the Volvo's glass carries a stray upright pane (28 triangles, 25 cm wide) half a metre in front of the driver's
 			// eyes, above the cluster: from the cockpit it read as a dark smudge on the windscreen (Martin, 14 Dec 2026)
 			if ( id === 'touring' && o.material.name === 'Volvo850R_glass' ) dropPane( o );
+			// the Celica's cabin (roll cage, dash, floor) holds every face twice, front and back, with normals smoothed apart:
+			// the two copies lit differently and fought, so the dash read as a patchwork of grey triangles and the cage as
+			// stripes (Martin, 14 Dec 2026: "all one colour"). Shaded flat, both copies light the same.
+			if ( id === 'celica' && /^(dgray|dgray1|metal|metal1|black|blk_refl)$/.test( o.material.name ) ) { o.material.flatShading = true; o.material.needsUpdate = true; }
 			// the BMW's tailpipes came out pale grey
 			if ( id === 'coupe' ) {
 

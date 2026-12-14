@@ -8,6 +8,8 @@ paths:
   - "src/skids.js"
   - "src/smoke.js"
   - "src/facades.js"
+  - "src/farcity.js"
+  - "scripts/far/**"
 ---
 
 # Visual upgrade, trees, tyre marks, smoke, grounding
@@ -163,3 +165,15 @@ paths:
 - Stage 4's far skyline: the sky shader already draws roofs and treetops in the haze all round; Reidi tee and Laagna tee end in
   it, nothing was added.
 - Still open from stage 0: Mini at 60 on the laptop in real Chrome, and reading the `fps` / `fpsx` events before and after.
+
+## The far city: land and blocks to the horizon (14 Dec 2026)
+- Martin: on a long straight and above all at the viewpoints the distance ended in a pale blue band like sky. Cause: the
+  chunks stop at ~0.6..0.9 km (radius 3) and the sky dome showed through below the horizon. Games put a cheap far LOD of the
+  whole world beyond the streamed part, under the same haze; that is what src/farcity.js does.
+- Data: `python3 scripts/far/build-far.py` (after a map build; needs public/city and public/ground) -> public/far/blocks.bin
+  (25 m cells the roofs cover >= 30 %, height = the cell's 80th percentile roof, ~94 000 cells) and public/far/ground.webp
+  (the ground images at ~31 m a pixel; sea / plain land outside them). Run it again when the map changes.
+- Client: ground every 125 m from the coarse terrain (1 m sunk), blocks with walls only towards lower neighbours, 4 km tiles,
+  ~0.73 M triangles + 0.17 M ground. Drawn only where the chunk is not fully loaded (a 32 x 32 mask round the car, sampled per
+  pixel), so no overlap and no gap. Tiers Kõrge / Täis only (`farCity.set( q.id >= 3 )`); with it the fog is `FAR_FOG`
+  [ 320, 4600 ] instead of the tier's (the light tiers keep their short fog). Not measured on real hardware yet.

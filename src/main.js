@@ -3,6 +3,7 @@ import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { World, toWorld } from './world.js';
+import { FarCity } from './farcity.js';
 import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from './vehicle.js';
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { voiceFor } from './engine-voices.js';
@@ -31,6 +32,7 @@ import { areaAt, wallGeometry } from './area.js';
 import { Game, fmtTime, DRIFT_SECS } from './modes.js';
 import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
 import { t, getLang, setLang, localize } from './i18n.js';
+import { Launch } from './launch.js';
 import { account } from './account.js';
 import { Airport, gymkhanaTracks } from './airport.js';
 import { Structures } from './structures.js';
@@ -467,6 +469,12 @@ scene.add( wall );
 
 // ---------- world, car ----------
 const world = new World( scene );
+// the far city beyond the loaded chunks (src/farcity.js): ground and blocks to the horizon on the upper tiers
+const farCity = new FarCity( world, SKY_SUN );
+scene.add( farCity.group );
+// with the far city drawn the haze reaches further: it fades kilometres of city instead of ending the world at 1.2 km
+const FAR_FOG = [ 320, 4600 ];
+farCity.onReady = () => { if ( TIERS[ S.detail ].id >= 3 ) { scene.fog.near = FAR_FOG[ 0 ]; scene.fog.far = FAR_FOG[ 1 ]; } };
 const vehicle = new Vehicle( world );
 vehicle.setAssist( S.aid ); vehicle.model = S.model;
 vehicle.tune = S.tune[ S.car ] || {};
@@ -1999,9 +2007,9 @@ function evKindOf( it ) {
 // overall scoring: 25, 18, 15 ... for every top ten place); Avastused shows the overall standings. Polt has a page of its own
 // (poltLanding): the firm's recruiting banner, your courier profile, the day's challenge and its three boards on tabs.
 const MODE_PAGE = {
-	circuit: { line: 'Päris tänavad, suletud ring. Sõida ringe nii kaua kui jaksad.', pts: 'Parim ringiaeg läheb raja edetabelisse\nKummitus näitab vahet rivaaliga\nEdetabel: punktid iga raja esikümne eest' },
-	gym: { line: 'Koonuste vahelt, tagurpidi ja ümber posti. Täpsus enne kiirust.', pts: 'Iga koonus maksab lisaaega\nVale külg või vahelejäänud värav: trahv\nEdetabel: punktid iga raja esikümne eest' },
-	sprint: { line: 'Punktist punkti läbi linna. Tee vali ise.', pts: 'Kiireim aeg finišini võidab\nOtseteed on lubatud\nEdetabel: punktid iga sprindi esikümne eest' },
+	circuit: { line: 'Päris tänavad, suletud ring. Sõida ringe nii kaua kui jaksad.', pts: 'Parim ringiaeg läheb raja edetabelisse\nKummitus näitab vahet rivaaliga\nStardis hoia pöörded rohelises: ideaalne start annab XP-d\nEdetabel: punktid iga raja esikümne eest' },
+	gym: { line: 'Koonuste vahelt, tagurpidi ja ümber posti. Täpsus enne kiirust.', pts: 'Iga koonus maksab lisaaega\nVale külg või vahelejäänud värav: trahv\nStardis hoia pöörded rohelises: ideaalne start annab XP-d\nEdetabel: punktid iga raja esikümne eest' },
+	sprint: { line: 'Punktist punkti läbi linna. Tee vali ise.', pts: 'Kiireim aeg finišini võidab\nOtseteed on lubatud\nStardis hoia pöörded rohelises: ideaalne start annab XP-d\nEdetabel: punktid iga sprindi esikümne eest' },
 	drift: { line: 'Neli minutit, üks väljak, nii palju punkte kui saad.', pts: 'Ainult väljaku sees lõpetatud kombo läheb arvesse\nVäljakult välja sõit kaotab pooleli kombo\nEdetabel: punktid iga väljaku esikümne eest' },
 	jump: { line: 'Trampliinid, künkad ja Nõmme suusahüppemägi.', pts: 'Pikim hüpe, kauem õhus, kõrgeim hüpe\nHarku stuntpargis iga hüpe eraldi\nEdetabel: punktid iga hüppe esikümne eest' },
 	find: { line: 'Märgid, vaatekohad, tanklad ja kiiruskaamerad üle linna.', pts: 'Leia kõik Tallinna märgid ja ava autod\nVaatekohad annavad XP-d\nEdetabel: üldarvestus' },
@@ -3148,7 +3156,13 @@ function readInput( dt ) {
 	ctl.nitro = nitroStep( dt, nos );
 	ctl.analog = analog; // pad stick or touch slider (keys and touch buttons are all-or-nothing)
 	ctl.wheel = wheelOn; // a real wheel: no extra softening of small inputs at speed (drive.js hsExpo is for the stick)
-	if ( game.hold ) { ctl.throttle = 0; ctl.handbrake = true; ctl.nitro = 0; }
+	// the start of a circuit or a sprint: through the countdown the clutch is held out on the handbrake, so the throttle revs
+	// the engine and the revs at LÄKS decide the start (src/launch.js). Everything else held on a line keeps the throttle cut.
+	const lr = game.run, racing = lr && ( lr.type === 'circuit' || lr.type === 'sprint' ) && ! game.cine;
+	if ( game.hold && racing && lr.state === 'count' ) { ctl.clutch = true; ctl.handbrake = true; ctl.nitro = 0; ctl.brake = 0; launch.hold( dt, vehicle ); }
+	else if ( game.hold ) { ctl.throttle = 0; ctl.handbrake = true; ctl.nitro = 0; launch.reset(); }
+	else { if ( launch.on ) { if ( racing ) launch.go(); else launch.reset(); } launch.step( dt ); }
+	ctl.launchSpin = launch.spin; ctl.launchBog = launch.bog; ctl.launchBoost = launch.boost;
 	// at a viewpoint the car just stands on the handbrake. No brake input: standing still it would select reverse and the engine
 	// would rev against the handbrake (what used to be heard); the engine is also muted for the length of the shot
 	if ( game.cine ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; }
@@ -4477,7 +4491,13 @@ function updateCockpit( dt ) {
 	D.group.visible = true; cp.gauges.mesh.visible = on || !! st.digi; D.showHead( ! on ); // (the head is the camera in the cockpit view)
 	const sh = st.paddle ? 0 : shiftCurve( cp.shiftT ); // paddles on the wheel (the F1 car): both hands stay on it, no clutch foot
 	const knob = new THREE.Vector3( st.C.x - st.side * 0.34, st.C.y - 0.3, st.C.z - 0.16 );
-	D.pose( { eye: seatEye(), C: st.C, N: st.N, R: st.R, side: st.side, angle: st.angle, shift: sh, knob, thr: ctl.throttle, brk: ctl.brake, clu: Math.max( sh, ctl.clutch ? 1 : 0 ) } );
+	// the rim may slide through the hands only when the wheel winds back with the steering let go, or in a quick flick of
+	// opposite lock in a slide (Martin, 14 Dec 2026); otherwise the hands turn with it (cockpit.js handsOn)
+	const dAng = st.angle - ( cp.angle0 ?? st.angle ); cp.angle0 = st.angle;
+	const rate = Math.abs( dAng ) / Math.max( dt, 1e-3 );
+	const letGo = Math.abs( ctl.steer ) < 0.12 && Math.abs( st.angle ) > 0.05 && Math.sign( dAng ) === - Math.sign( st.angle );
+	const flick = ( vehicle.drift || 0 ) > 0.4 && rate > 7;
+	D.pose( { dt, slide: letGo || flick, eye: seatEye(), C: st.C, N: st.N, R: st.R, side: st.side, angle: st.angle, shift: sh, knob, thr: ctl.throttle, brk: ctl.brake, clu: Math.max( sh, ctl.clutch ? 1 : 0 ) } );
 	cp.gauges.update( dt, { rpm: vehicle.rpm, redline: vehicle.redline || 7000, kmh: Math.abs( vehicle.speed ) * 3.6, gear: vehicle.gear === - 1 ? 'R' : vehicle.gear === 0 ? 'N' : String( vehicle.gear ), thr: ctl.throttle, boost: vehicle.boost || 0, fuel: game.tank ?? 0.7 } );
 
 }
@@ -4901,6 +4921,7 @@ big.places = PLACES.map( p => { const { E, N } = toLest( p.lat, p.lon ); return 
 big.cursor = true;
 big.bound = mini.bound = 1; // in colour: where you can drive and teleport; grey: outside the game
 let mapOpen = false;
+const launch = new Launch( { xp, el: $( 'launch' ), t } );
 const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, xp,
 	makeGhost: ( id, paint ) => makeGhostCar( id, paint ),
 	paintOf: id => S.colors[ id ] || 0,
@@ -5948,7 +5969,9 @@ function applyDetail() {
 	facades.sharp = ! light; // the sharpening costs four extra texture reads: the full look only
 	facades.maxTex = q.facTex; // photo facades at full resolution on computers; phones a quarter of the pixels (upload + mipmaps)
 	facades.lite = light;
-	scene.fog.near = q.fog[ 0 ]; scene.fog.far = q.fog[ 1 ];
+	farCity.set( q.id >= 3 );
+	const fog = q.id >= 3 && farCity.ready ? FAR_FOG : q.fog;
+	scene.fog.near = fog[ 0 ]; scene.fog.far = fog[ 1 ];
 	world.setAO( q.ao, Math.min( 420, q.fog[ 1 ] * 0.6 ) );
 	// shadows: none at all on the lowest tier (the shadow pass draws every caster a second time: 0.9 M triangles a frame
 	// around Kristiine), else the tier's map size and reach. The blob under the car stays either way.
@@ -6322,6 +6345,7 @@ function frame( now ) {
 		if ( chunkT <= 0 ) { chunkT = 0.25; chunkPhase = 3; }
 		if ( chunkPhase === 3 ) world.update( vehicle.pos.x, vehicle.pos.z ); else if ( chunkPhase === 2 ) roads.update( vehicle.pos.x, vehicle.pos.z ); else if ( chunkPhase === 1 ) facades.update( vehicle.pos.x, vehicle.pos.z );
 		if ( chunkPhase ) chunkPhase --;
+		farCity.update();
 
 	}
 
@@ -6543,7 +6567,7 @@ if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stunt
 boot();
 
 // test hooks
-window.__game = { live, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { farCity, live, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

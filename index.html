@@ -358,6 +358,15 @@
   #pop.pen b { color:#ff4a3a; font-size:clamp(56px,10vw,128px); line-height:1; text-shadow:0 4px 24px rgba(120,0,0,.7); animation:penhit .35s cubic-bezier(.2,1.6,.4,1); } #pop.pen small { color:#ffd0c8; font-size:20px; }
   @keyframes penhit { from { transform:skewX(-8deg) scale(2.1); opacity:.2; } to { transform:skewX(-8deg) scale(1); opacity:1; } }
   #count { position:absolute; left:50%; top:36%; transform:translate(-50%,-50%) skewX(-8deg); display:none; font:400 clamp(60px,12vw,150px) 'Michroma',sans-serif; color:#fff; text-shadow:6px 6px 0 #0b0c10; }
+  #launch { position:absolute; left:50%; top:calc(36% + clamp(60px,9vw,110px)); transform:translateX(-50%); width:min(340px,70vw); display:none; text-align:center; pointer-events:none; }
+  #launch.on, #launch.done { display:block; }
+  #launch .lc-bar { position:relative; height:12px; background:rgba(11,12,16,.72); border:1px solid rgba(255,255,255,.22); transform:skewX(-8deg); }
+  #launch .lc-zone { position:absolute; top:0; bottom:0; background:rgba(74,222,128,.45); border-left:2px solid #4ade80; border-right:2px solid #4ade80; }
+  #launch .lc-needle { position:absolute; top:-5px; bottom:-5px; width:3px; margin-left:-1px; background:#fff; box-shadow:0 0 6px rgba(0,0,0,.8); transition:left .05s linear; }
+  #launch.in .lc-zone { background:rgba(74,222,128,.8); } #launch.hi .lc-needle { background:#ff6a5a; }
+  #launch small { display:block; margin-top:8px; font:600 14px 'Barlow Condensed',sans-serif; letter-spacing:.24em; text-transform:uppercase; color:#dfe3e8; text-shadow:0 2px 10px rgba(0,0,0,.9); }
+  #launch.done .lc-bar { display:none; } #launch.done small { font-size:18px; }
+  #launch.perfect small { color:#4ade80; } #launch.good small { color:var(--acc2); } #launch.high small, #launch.low small { color:#ff8a7a; }
   #card { position:absolute; left:32px; bottom:36%; opacity:0; transition:opacity .8s; border-left:3px solid var(--acc2); padding:4px 16px; text-shadow:0 2px 14px rgba(0,0,0,.9); }
   #card small { display:block; font:600 13px 'Barlow Condensed',sans-serif; letter-spacing:.3em; color:var(--acc2); }
   #card b { display:block; font:400 clamp(24px,4vw,46px) 'Michroma',sans-serif; text-transform:uppercase; }
@@ -655,6 +664,7 @@
   <div id="mode"></div>
   <div id="pop"></div>
   <div id="count"></div>
+  <div id="launch"></div>
   <div id="xpchip"><span class="lv" id="xp-lv">1</span><div class="bx"><div class="tr"><i id="xp-fill"></i></div><small id="xp-tot">0 XP</small><b id="xp-boost"></b></div></div>
   <div id="goal"><small id="goal-l"></small><b id="goal-t"></b><span id="goal-s"></span><div class="dir"><i id="goal-a"><svg viewBox="-12 -15 24 29" width="1em" height="1.2em" style="display:block"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="currentColor" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg></i><em id="goal-d"></em></div></div>
   <div id="cprompt" role="status" aria-live="polite"><div class="tx"><b id="cp-t"></b><p id="cp-d"></p></div><button id="cp-go" type="button"><kbd id="cp-k"></kbd><span id="cp-s"></span></button></div>

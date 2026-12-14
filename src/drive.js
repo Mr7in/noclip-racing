@@ -293,11 +293,14 @@ export function driveStep( sim, J, dt, inp ) {
 	const spinAt = ( calm + ( spinMax - calm ) * k.ask ) * Math.min( ...driven.map( i => W[ i ].mu || 1 ) ); // earlier on a slippery surface
 	// the wheelspin button (11 Dec 2026, a player: "a button for wheelspin, otherwise grippy traction control"): while held,
 	// neither traction control nor the soft wheelspin limit touches the throttle
-	v.spinFree = !! inp.spin;
-	const tcT = inp.spin ? 1 : v.gear > 0 && AS.tc && spin > tcAt ? clamp( 1 - ( spin - tcAt ) * 6, 0.15, 1 )
+	// a launch over the zone (src/launch.js): the tyres are let spin the same way while it lasts
+	const lSpin = inp.launchSpin || 0;
+	v.spinFree = !! inp.spin || lSpin > 0.05;
+	const tcT = inp.spin || lSpin > 0.05 ? 1 : v.gear > 0 && AS.tc && spin > tcAt ? clamp( 1 - ( spin - tcAt ) * 6, 0.15, 1 )
 		: v.gear > 0 && ! AS.tc && spin > spinAt && vF > 4 ? clamp( 1 - ( spin / spinAt - 1 ) * 0.9, 0.08, 1 ) : 1;
 	k.tcK += clamp( tcT - k.tcK, - dt * 20, dt * 5 );
-	let fwdIn = throttle * ( spec.turbo ? 0.7 + 0.3 * sim.boost : 1 ) * k.tcK;
+	// the start (src/launch.js): a launch under the zone bogs (less torque for a moment), one in it gets a small push
+	let fwdIn = throttle * ( spec.turbo ? 0.7 + 0.3 * sim.boost : 1 ) * k.tcK * ( 1 - ( inp.launchBog || 0 ) ) * ( 1 + ( inp.launchBoost || 0 ) );
 	if ( AS.tc && k.tcK < 0.95 ) v.aids.tc = 1;
 	let brakeIn = brake;
 	if ( AS.box !== 'manual' && throttle < 0.05 && Math.abs( vF ) < 0.4 && v.gear !== 0 ) brakeIn = Math.max( brakeIn, 0.25 );
@@ -451,6 +454,8 @@ export function driveStep( sim, J, dt, inp ) {
 	const h = dt / SUB, Ie = spec.engineI || DM.engineI, Iw = DM.wheelI; // spec.engineI: the F1 V8 (a tenth of a road engine, on gearing half as tall again)
 	const absAt = DM.abs[ AS.abs ? 0 : 1 ];
 	const lonK = P.cls.lon;
+	// a launch over the zone: the driven tyres hold less along the road for a moment, so they spin up on the spot
+	const lonSpin = lonK * ( 1 - 0.55 * lSpin ), dRear = spec.drive !== 'fwd', dFront = spec.drive !== 'rwd';
 	const idleW = ( spec.idle || IDLE ) / RPM, limW = spec.limit / RPM;
 	const shiftCut = spec.shiftT && v.shiftT > 0 && v.gear > 0; // a seamless box cuts the ignition for the change: no flare
 	const Td = [ 0, 0, 0, 0 ];
@@ -519,7 +524,7 @@ export function driveStep( sim, J, dt, inp ) {
 			if ( c.on && c.Fz > 1 ) {
 
 				const kap = ( om * R - c.vx ) / vref;
-				[ Fx, Fy ] = TY( c, kap, k.al[ i ], lonK );
+				[ Fx, Fy ] = TY( c, kap, k.al[ i ], ( i > 1 ? dRear : dFront ) ? lonSpin : lonK );
 				g = Math.abs( kap ) > 1e-4 ? Math.max( 0, Fx / kap ) * R * R / vref : c.Fz * 3 * c.mus / c.sxs * R * R / vref; // d( Fx R ) / d( omega ), secant
 				k.kap[ i ] = kap;
 
@@ -543,7 +548,7 @@ export function driveStep( sim, J, dt, inp ) {
 			om1 = Math.abs( om1 ) <= dB ? 0 : om1 - Math.sign( om1 ) * dB;
 			if ( c.on && c.Fz > 1 ) {
 
-				[ Fx, Fy ] = TY( c, ( om1 * R - c.vx ) / vref, k.al[ i ], lonK );
+				[ Fx, Fy ] = TY( c, ( om1 * R - c.vx ) / vref, k.al[ i ], ( i > 1 ? dRear : dFront ) ? lonSpin : lonK );
 				c.Fx += Fx / SUB; c.Fy += Fy / SUB;
 
 			}

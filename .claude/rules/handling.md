@@ -10,6 +10,8 @@ paths:
   - "scripts/drive-test.mjs"
   - "scripts/arcade-test.mjs"
   - "scripts/controls-test.mjs"
+  - "src/launch.js"
+  - "scripts/launch-test.mjs"
   - "scripts/flip-test.mjs"
   - "scripts/jolt-route/**"
 ---
@@ -180,3 +182,18 @@ paths:
 - Martin, 13 Dec 2026: the nose lift / dive and the lean stay in full only on the purpose-built rally cars (`RALLY` in
   src/bodymotion.js: celica, gryaris, quattro, pikes, fiesta, fabia, i20); every other car gets 40 % of it (`ROAD_K`), on all
   three Vedrustus settings. The 22B, Evo VI and Delta count as road cars. A new competition rally car is added to `RALLY`.
+
+## Launch control at a race start (14 Dec 2026)
+- Martin: through 3-2-1 the player revs the engine; too high = wheelspin on the spot, too low = it bogs, a sweet spot in between,
+  with XP "like the acceleration games". src/launch.js (`Launch`, `launchZone`), main.js readInput.
+- Only circuits (vigursõit too) and sprints, while `game.run.state === 'count'`: clutch held out (`ctl.clutch`), handbrake on,
+  brake 0, nitro 0, the throttle free. Every other hold (drift, ski jump, spawn) cuts the throttle as before.
+- The zone: by drive layout, a share of the redline (awd 0.6, fwd 0.46, rwd 0.44) +- 7.5 % of the redline; the F1 car (spec.bite)
+  just over its bite point; `spec.launch [ lo, hi ]` overrides. Revs read at LÄKS, smoothed 0.15 s.
+- Grades: in the zone "Ideaalne start" (+6 % torque for 1.2 s, 40 XP), up to 1.6 half-widths off "Hea start" (10 XP), above
+  it the driven tyres lose up to 55 % of their grip along the road for 0.8..1.8 s and TC / the soft spin limit let go
+  (`launchSpin`), below it up to 70 % less torque for 0.6..1.3 s (`launchBog`). drive.js reads `inp.launchSpin / launchBog /
+  launchBoost`. XP at most once in 120 s (restarting must not farm). HUD: `#launch` under the count (bar, green zone, needle).
+- `node scripts/launch-test.mjs [cars]` (in npm test): every car held idle / under / in / flat out, the zone start must cover
+  the most ground in 2.5 s. Measured 14 Dec: coupe 19.0 m in the zone vs 10.9 idle / 11.6 flat out; rally 26.7 vs 10.7 / 19.5.
+- The landing pages of Ringrajad, Vigursõit and Sprint say it (MODE_PAGE).

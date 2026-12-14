@@ -429,3 +429,15 @@ paths:
   thermometer marks and the "Turbo" arc, speedometer 0..260 over 270 deg with drum trip meter (last figure white) and odometer
   (`drums`), rev counter 0..7 red from 6, olive LCD strip with the live clock under the speedometer (`live`).
 
+## Hands turn with the wheel, the Celica's cabin (14 Dec 2026)
+- Martin: "the wheel turns far more than the hands; the hands must turn with it. Slipping only in a power slide on opposite
+  lock, or when the wheel is let go and winds back". cockpit.js `Driver.handsOn`: each hand holds its place on the rim (`rel`)
+  and turns with it; 1.1 rad from home it lets go and moves over (0.12 s, lifted 5 cm towards the driver, home + 0.55 rad
+  ahead in the turning direction), one hand at a time (shuffle steering). Back near the middle the hands walk home. The rim
+  slides only when main.js passes `slide`: steering under 0.12 with the wheel winding back, or drift > 0.4 and the rim turning
+  faster than 7 rad/s; and past 2.4 rad from home (a key's full-lock flick is faster than any hands). Tuned in Node on steady
+  turns of 3 / 5 / 7 rad/s: 9 slipping frames in all.
+- Celica GT-Four (Martin called it the Corolla): the cabin's materials (dgray, metal, black ...) hold every face twice with
+  normals smoothed apart, so the dash read as grey triangles and the cage as stripes. car.js shades them flat for `celica`.
+- Thin cockpits (14 Dec survey, pose.py): Sierra (half the dash missing), Porsche (dash a flat box), Delta, 300ZX, Quattro S1
+  (bare). Replacement candidates are listed in the project doc `claude/salongivaade-asendusmudelid.md`; Martin picks.
