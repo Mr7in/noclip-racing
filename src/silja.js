@@ -4,6 +4,8 @@ import { DROP_WAYS, FLAT_WAYS, DROP_DECKS, DROP_PIERS } from './roads.js';
 // the D-terminal's upper vehicle ramp (OSM ways 16487 and 16501, a bridge up to 11 m) ends in the air at the stern: the ship
 // here is loaded over its lower linkspan, so the upper ramp is left out
 DROP_WAYS.add( 16487 ); DROP_WAYS.add( 16501 );
+// and its foot on the quay (bridge pieces 37525, 37526): two parapets on the yard leading nowhere (mark mxna5whi)
+DROP_WAYS.add( 37525 ); DROP_WAYS.add( 37526 );
 // the quay roads under it took the deck's heights from the lidar: they lie on the quay
 FLAT_WAYS.add( 16498 ); FLAT_WAYS.add( 37506 );
 // and its deck slabs (they hung in the air over the course): every point within 12 m of the ramp's line and up off the quay
