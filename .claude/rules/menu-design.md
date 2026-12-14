@@ -250,3 +250,17 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
   three (records, challenges, titles), then Boonusklass, Polt, districts. Old XP strip and records box are `.cr-old` (hidden).
 - Edetabelid: chips + boards left, title + one plain table right (no podium on this page; `podiumBoard` checks
   `#v-boards`). Seaded: vertical section list left. Paus: tall card, PAUS big, player right.
+
+## Menu v4 media and the last screens (14 Dec 2026, evening)
+- Key art from Kling (Image 3.0, 1K, summer noon, no text or logos): `public/loading.webp` (first loading screen and the
+  trip screen when there is no event) and `public/menu/k/<mode>.webp` (circuit, sprint, drift, gym, jump, find, patrol,
+  free, live) for the home panels, the discipline panels and the mode bands (`DISC_IMG`, `RACE`, `HOME_PANELS`). The old
+  stylised frames stay in `public/menu`; the per-event frames in `public/menu/t` are still used for cards, event pages,
+  the trip screen and the results (`eventPic( id, kind )`).
+- Songs: two shared covers `public/music/art/cover-1.jpg`, `cover-2.jpg`, alternating in `MUSIC` order (`trackArt`); a new
+  song needs no art. The old per-song crops are unused.
+- First loading screen: the art full bleed, logo and tagline top left, the bar along the foot (inline CSS in index.html,
+  it shows before the bundle). Trip screen (`#travel`) = prototype "Laadimine": event picture, kind, name big, a tip.
+- Tulemused: event picture dimmed behind, place and time big on the left with laps and board, XP and next car right.
+- Ostmine: the garage pay button opens `#buy` (what you get, the price); "Maksa Stripe'iga" starts `account.pay()`,
+  a guest gets the sign-in card first.

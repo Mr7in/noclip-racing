@@ -306,3 +306,55 @@ body:not(.nrw) #pause .act.primary { font-style:italic; font-weight:700; font-si
 #home .hub-tiles .ui-tile:not(:has(> img, > .map, > .h-polt)) { padding-left:1.14rem; }
 body.nrw #home .hub { padding:.6rem .86rem; grid-template-rows:auto auto; overflow-y:auto; }
 body.nrw #home .hub-tiles { grid-template-columns:1fr; }
+
+/* ---------- Tulemused (prototype "Tulemused"): the event's picture dimmed behind; left: kind, the place huge, the name,
+   the time and the record chip, the laps and the board; right: XP lines, the total, the next car, the buttons ---------- */
+#results.on { display:grid; }
+#results { grid-template-columns:minmax(0,1fr) 34rem; grid-template-rows:auto minmax(0,1fr); column-gap:3.4rem; row-gap:1.4rem; padding:2.86rem 4.3rem 2.4rem; background:linear-gradient(90deg,rgba(11,14,21,.95) 0%,rgba(11,14,21,.6) 55%,rgba(11,14,21,.92) 100%), var(--rs-img, none) center / cover no-repeat, #0b0e15; }
+#results .rs-banner { grid-column:1; grid-row:1; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-areas:"head head" "pos boxes"; align-items:end; gap:1rem 2.1rem; padding:0; background:none; border:0; box-shadow:none; }
+#results .rs-head { grid-area:head; }
+#results .rs-head h2 { font:italic 700 3.43rem/1 var(--ui-display); text-transform:uppercase; }
+#results .rs-pos { grid-area:pos; flex-direction:row; align-items:baseline; gap:.6rem; padding:0; border:0; min-width:0; }
+#results .rs-pos .ui-label { display:none; }
+#results .rs-pos b { font:italic 700 9rem/.8 var(--ui-display); color:var(--ui-focus); }
+#results .rs-boxes { grid-area:boxes; gap:1.6rem; }
+#results .rs-boxes > div { padding:0; background:none; border:0; min-width:0; }
+#results .rs-boxes b { font:700 4.3rem/1 var(--ui-mono); }
+#results .rs-boxes > div:first-child b { color:var(--ui-ink); }
+#results #rs-pb { background:#00a6e0; border-color:#00a6e0; color:#0b0e15; font:700 1.21rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; }
+#results .rs-cols { display:contents; }
+#results .rs-left { grid-column:1; grid-row:2; background:rgba(25,27,35,.85); }
+#results .rs-right { grid-column:2; grid-row:1 / 3; background:none; border:0; padding:0; }
+#results .rs-right .rs-lh { padding-bottom:.57rem; border-bottom:1px solid var(--ui-line); }
+#results .rs-right .rs-lh .ui-label { font-size:1rem; }
+#results #rs-xpl > div { height:3.14rem; align-items:center; border-bottom:1px solid #1d2027; font-size:1.5rem; }
+#results .rs-lh .xp { font-size:3.14rem; color:#ffd193; }
+#results .rs-next { margin-top:1.1rem; padding:.86rem 1.14rem .86rem .43rem; background:var(--ui-surface); border:1px solid var(--ui-focus); border-radius:var(--ui-r-md); }
+#results .rs-next img { width:10.7rem; height:5.7rem; object-fit:contain; }
+#results .rs-acts { grid-template-columns:1.3fr 1fr 1fr !important; }
+#results .rs-acts #rs-again { grid-column:auto !important; }
+#results .rs-acts #rs-free { display:none; }
+#results .rs-acts button { height:4.3rem; font-size:1.29rem; }
+#results .rs-acts #rs-again { font:italic 700 1.71rem/1 var(--ui-display); }
+body.nrw #results.on { display:flex; }
+body.nrw #results { flex-direction:column; padding:1rem .86rem; overflow-y:auto; }
+body.nrw #results .rs-pos b { font-size:5rem; } body.nrw #results .rs-boxes b { font-size:2.6rem; }
+body.nrw #results .rs-head h2 { font-size:2.1rem; }
+
+/* ---------- Ostmine (prototype "Ostmine"): one card over the dimmed menu before Stripe ---------- */
+#buy { position:fixed; inset:0; z-index:60; display:none; place-items:center; background:rgba(11,14,21,.72); }
+#buy.on { display:grid; }
+#buy .buy-card { width:min(35.7rem,92vw); box-sizing:border-box; padding:2rem 2.14rem; display:flex; flex-direction:column; gap:.6rem; background:#191b23; border:1px solid var(--ui-line); border-radius:var(--ui-r-lg); font-family:var(--ui-body); }
+#buy .ui-label { color:#ffd193; }
+#buy h2 { margin:0; font:italic 700 3.14rem/1 var(--ui-display); text-transform:uppercase; color:var(--ui-ink); }
+#buy .buy-cars { display:flex; gap:.3rem; margin:.7rem 0; }
+#buy .buy-cars img { width:33%; height:5rem; object-fit:contain; }
+#buy ul { margin:0; padding:0 0 0 1.3rem; color:#c3c6d0; font:400 1.14rem/1.6 var(--ui-body); }
+#buy .buy-price { display:flex; justify-content:space-between; align-items:baseline; margin-top:.86rem; padding-top:1rem; border-top:1px solid var(--ui-line); }
+#buy .buy-price b { font:700 2.57rem/1 var(--ui-mono); color:var(--ui-ink); }
+#buy button { width:100%; height:3.6rem; margin-top:.3rem; }
+#buy #buy-go { height:4rem; margin-top:.86rem; font:italic 700 1.57rem/1 var(--ui-display); }
+#buy small { font:400 .93rem/1.4 var(--ui-body); color:#a9abb5; margin-top:.4rem; }
+body.nrw #results .rs-acts { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+body.nrw #results .rs-acts button { height:3.4rem; font-size:1rem; padding:0 .3rem; white-space:normal; line-height:1.1; }
+body.nrw #results .rs-acts #rs-again { font-size:1.3rem; }

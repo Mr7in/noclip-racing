@@ -1517,12 +1517,12 @@ const viewStack = [];
 // Vaba sõit and Live linn are pages too: the start places, then Sõida. The old detail pane (#ev-detail) and its logic
 // (openIntro / showDetail / in-go) do the work on every page; this only lays the pages out.
 const RACE = {
-	circuit: { img: 'pirita', name: 'Ringrajad' }, sprint: { img: 'sopruse', name: 'Sprint' }, drift: { img: 'vanasadam', name: 'Drift' },
-	gym: { img: 'oismae', name: 'Vigursõit' }, jump: { img: 'nomme', name: 'Hüpped' }, find: { img: 'toompea', name: 'Avastused' },
+	circuit: { img: 'k/circuit', name: 'Ringrajad' }, sprint: { img: 'k/sprint', name: 'Sprint' }, drift: { img: 'k/drift', name: 'Drift' },
+	gym: { img: 'k/gym', name: 'Vigursõit' }, jump: { img: 'k/jump', name: 'Hüpped' }, find: { img: 'k/find', name: 'Avastused' },
 	polt: { img: '/polt/kebab.webp', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
-	patrol: { img: 'kristiine', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
-	free: { img: 'laagna', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
-	live: { img: 'vabaduse', name: 'Live linn', pts: [ 'Teised sõitjad samas Tallinnas', 'Võistlused töötavad nagu tavaliselt', 'Sinu embleem on auto uksel' ] },
+	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
+	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
+	live: { img: 'k/live', name: 'Live linn', pts: [ 'Teised sõitjad samas Tallinnas', 'Võistlused töötavad nagu tavaliselt', 'Sinu embleem on auto uksel' ] },
 };
 const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'polt', 'find', 'patrol' ];
 const racePts = cat => ( RACE[ cat ].pts || t( ( MODE_PAGE[ cat ] || { pts: '' } ).pts ).split( '\n' ).slice( 0, 3 ) ).map( x => t( x ) );
@@ -1695,19 +1695,21 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // ---------- Menu v4 (14 Dec 2026): picture panels ----------
 // Martin's references: slanted panels with a frame from the game, the focused one in colour with a yellow name bar, the rest grey.
 // The frames are public/menu/*.webp (live game shots, stylised); Polt uses its own picture.
-const DISC_IMG = { free: 'laagna', circuit: 'pirita', sprint: 'sopruse', drift: 'vanasadam', gym: 'oismae', jump: 'nomme', find: 'toompea', polt: '/polt/kebab.webp', patrol: 'kristiine' };
+// v4 media (14 Dec 2026): Kling key art per mode, public/menu/k/<mode>.webp (the old stylised game frames stay in public/menu)
+const DISC_IMG = { free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', find: 'k/find', polt: '/polt/kebab.webp', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
 const EV_IMG = new Set( [ 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-tll', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
+const eventPic = ( id, kind ) => { id = String( id || '' ).replace( /\.r$/, '' ); return EV_IMG.has( id ) ? '/menu/t/' + id + '.webp' : menuImg( DISC_IMG[ kind ] || DISC_IMG.circuit ); };
 function discImages( tabs ) {
 
 	for ( const b of tabs.children ) { const k = b.dataset.t || 'free', im = b.querySelector( '.dimg' ); if ( im && DISC_IMG[ k ] ) im.style.backgroundImage = `url(${menuImg( DISC_IMG[ k ] )})`; }
 
 }
 const HOME_PANELS = [
-	{ id: 'free', img: 'laagna', name: 'Vaba sõit', go: () => showView( 'modes', { push: true, race: 'free' } ) },
-	{ id: 'modes', img: 'pirita', name: 'Võistlused', go: () => showView( 'modes', { push: true } ) },
-	{ id: 'live', img: 'vabaduse', name: 'Live linn', badge: 'LIVE', go: () => showView( 'modes', { push: true, race: 'live' } ) },
+	{ id: 'free', img: 'k/free', name: 'Vaba sõit', go: () => showView( 'modes', { push: true, race: 'free' } ) },
+	{ id: 'modes', img: 'k/circuit', name: 'Võistlused', go: () => showView( 'modes', { push: true } ) },
+	{ id: 'live', img: 'k/live', name: 'Live linn', badge: 'LIVE', go: () => showView( 'modes', { push: true, race: 'live' } ) },
 	{ id: 'polt', img: '/polt/kebab.webp', name: 'Polt', go: () => showView( 'modes', { push: true, race: 'polt' } ) },
 ];
 let homeOn = 0;
@@ -3528,7 +3530,10 @@ const ARTIST = 'Ace Riker';
 // tracks by other artists; everything else is Ace Riker
 const artistOf = f => f.startsWith( 'sumin-exe-' ) ? 'sumin.exe' : f.startsWith( 'kopli-co-pilot-' ) ? 'Kopli Co-Pilot' : ARTIST;
 const TRACK_NAMES = { 'tln447-1.mp3': 'Ülemiste Overdrive', 'tln447-2.mp3': 'Kristiine Sunset', 'tln447-3.mp3': 'Mustamäe Static', 'tln447-4.mp3': 'Kesklinna Cruise', 'tln447-5.mp3': 'Kalamaja Neon', 'tln-racing-1.mp3': 'Lasnamäe Midnight', 'tln-racing-2.mp3': 'Pirita Afterglow', 'tln-racing-3.mp3': 'Viru Rush', 'tln-racing-4.mp3': 'Kadriorg Chrome', 'tln-racing-5.mp3': 'Old Town Redline', 'tln-racing-6.mp3': 'Noblessner Wave', 'tln-racing-7.mp3': 'Olympia Skyline', 'tln-racing-8.mp3': 'Laagri Exit', 'tln-racing-9.mp3': 'Sõpruse Boulevard', 'tln-racing-10.mp3': 'Järvevana Tunnel', 'tln-racing-11.mp3': 'Lilleküla After Hours', 'tln-racing-12.mp3': 'Õismäe Ring', 'sumin-exe-r100.mp3': 'R100', 'sumin-exe-superkuul.mp3': 'Superkuul', 'sumin-exe-gj.mp3': 'GJ', 'sumin-exe-bisness.mp3': 'Bisness', 'sumin-exe-juustuke.mp3': 'Juustuke', 'sumin-exe-vaata-mind.mp3': 'Vaata mind', 'sumin-exe-nagu-fkn-loom.mp3': 'Nagu fkn loom', 'kopli-co-pilot-mersu-tagaiste.mp3': 'Mersu tagaiste', 'kopli-co-pilot-65.mp3': '65' };
-const trackArt = f => './music/art/' + f.replace( '.mp3', '.jpg' );
+// v4 media (14 Dec 2026): two shared covers (Kling, public/music/art/cover-1.jpg, cover-2.jpg) for every song, alternating in
+// the order of MUSIC, so a new song needs no art of its own. The old per-song crops stay in public/music/art unused.
+const COVERS = [ './music/art/cover-1.jpg', './music/art/cover-2.jpg' ];
+const trackArt = f => COVERS[ Math.max( 0, MUSIC.indexOf( f ) ) % COVERS.length ];
 let npT = 0;
 // now-playing card: slides in, stays ~5 s, then fades out slowly
 function showNowPlaying( f ) {
@@ -4510,6 +4515,16 @@ function travelShow() {
 	el.style.display = 'grid';
 	const r = game.run, d = r && ( r.T || r.S );
 	$( 'travelto' ).textContent = d && d.name ? t( d.name ) : t( 'Laen linna' );
+	// v4 (prototype "Laadimine"): the event's own picture, its kind, one tip
+	{
+
+		const kind = r && r.T ? ( r.T.gym ? 'gym' : 'circuit' ) : r && r.S ? 'sprint' : null, id = d && d.id;
+		$( 'travelart' ).src = kind ? eventPic( id, kind ) : '/loading.webp';
+		$( 'travelkind' ).textContent = kind ? [ t( kind === 'gym' ? 'Vigursõit' : kind === 'sprint' ? 'Sprint' : 'Ringrada' ), specOf( S.car ).name ].join( ' · ' ) : specOf( S.car ).name;
+		const TIPS = [ 'Stardis hoia pöörded rohelises: ideaalne start annab XP-d.', 'Kummitus sõidab kaasa: alista ta ja saad lisa-XP-d.', 'Murul ja platsil jookseb kell kiiremini. Püsi teel.', 'M avab kaardi. Valgussambad linnas alustavad võistlusi.', 'Seadistus on iga auto kohta eraldi: vaata garaažis.' ];
+		$( 'traveltip' ).textContent = kind ? t( TIPS[ Math.floor( Math.random() * TIPS.length ) ] ) : '';
+
+	}
 	$( 'travelmsg' ).textContent = t( 'Maa-ameti 3D-majad ja ortofoto' );
 	$( 'travelbar' ).style.width = '0%';
 	$( 'travelpct' ).textContent = '0 %';
@@ -5231,7 +5246,7 @@ setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( !
 const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.stunt = stuntpark;
-hub = initHub( { $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
+hub = initHub( { eventPic, $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
 	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car,
 	setupLine: () => [ 'height', 'susp', 'exhaust' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' · ' ),
 	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
@@ -5478,18 +5493,36 @@ function paidSeen() {
 	refreshUI();
 
 }
-$( 'gl-pay' ).onclick = async () => {
+// v4 (prototype "Ostmine"): the garage's pay button opens a card that says what you get and the price; Stripe after it
+function openBuy() {
 
-	if ( ! account.user ) { showView( 'settings', { tab: 'acct', push: true } ); refreshAccount( t( 'Logi sisse või tee konto: ost jääb sinu kontole ja kehtib igas seadmes.' ) ); return; }
-	const b = $( 'gl-pay' );
+	const locked = CAR_SPECS.filter( c => ! isHidden( c.id ) && ! carOpen( c.id ) );
+	$( 'buy-h' ).textContent = t( 'Ava kõik %n autot' ).replace( '%n', locked.length );
+	const box = $( 'buy-cars' ); box.innerHTML = '';
+	for ( const c of locked.slice( -3 ) ) { const i = document.createElement( 'img' ); i.src = `./cars/${c.id}.webp`; i.alt = c.name; box.append( i ); }
+	$( 'buy-price' ).textContent = payPrice || '';
+	$( 'buy-go' ).disabled = false;
+	$( 'buy' ).classList.add( 'on' );
+	focusOn( $( 'buy-go' ) );
+
+}
+const closeBuy = () => $( 'buy' ).classList.remove( 'on' );
+$( 'buy-no' ).onclick = closeBuy;
+$( 'buy' ).addEventListener( 'click', e => { if ( e.target === $( 'buy' ) ) closeBuy(); } );
+addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Backspace' ) && $( 'buy' ).classList.contains( 'on' ) && ! /INPUT|TEXTAREA/.test( document.activeElement?.tagName || '' ) ) { e.stopImmediatePropagation(); e.preventDefault(); closeBuy(); } }, true );
+$( 'buy-go' ).onclick = async () => {
+
+	if ( ! account.user ) { closeBuy(); openSignAsk( 'ask' ); return; }
+	const b = $( 'buy-go' );
 	b.disabled = true;
 	track( 'pay', 'start', viewId() );
 	const r = await account.pay();
-	if ( r === 'paid' ) { paidSeen(); toast( t( 'Kõik autod on avatud' ) ); }
+	if ( r === 'paid' ) { closeBuy(); paidSeen(); toast( t( 'Kõik autod on avatud' ) ); }
 	else if ( ! r ) toast( t( 'Makset ei saanud alustada. Proovi uuesti.' ) );
 	if ( r !== true ) b.disabled = false;   // true = the page is leaving for Stripe
 
 };
+$( 'gl-pay' ).onclick = () => openBuy();
 // back from Stripe (/?paid=1): the webhook may land a moment after the player, so ask a few times
 if ( new URLSearchParams( location.search ).get( 'paid' ) ) {
 

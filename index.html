@@ -24,7 +24,7 @@
 <meta name="twitter:title" content="Tallinn Racing">
 <meta name="twitter:description" content="Päris Tallinn. Linn on tühi, tänavad on sinu.">
 <meta name="twitter:image" content="https://tallinn.racing/og.jpg">
-<link rel="preload" as="image" href="/loading-cars.jpg">
+<link rel="preload" as="image" href="/loading.webp">
 <link rel="stylesheet" href="/fonts/fonts.css" vite-ignore>
 <style>
   :root { --bg:rgba(13,16,22,.82); --bg2:rgba(26,31,40,.88); --line:rgba(255,255,255,.13); --txt:#eef0f2; --dim:#949cab; --acc:#e0442e; --acc2:#f4c27a; }
@@ -311,26 +311,39 @@
   }
 
   /* ---------- home, views, loading ---------- */
-  #loading { position:fixed; inset:0; z-index:40; background:#0b0d12; display:grid; place-content:center; justify-items:center; gap:26px; transition:opacity .6s; }
-  #loading img { display:block; width:min(960px,94vw); height:auto; opacity:0; transition:opacity 1s ease;
-    -webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 72%,transparent); -webkit-mask-composite:source-in;
-    mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 72%,transparent); mask-composite:intersect; }
-  #loading img.on { opacity:1; }
-  #loading h2 { margin:0; font:400 clamp(20px,3.4vw,34px)/1.1 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); color:#eef0f2; }
-  #loading .bar { width:min(320px,70vw); height:3px; background:rgba(255,255,255,.12); margin-top:-4px; }
-  #loading .bar i { display:block; height:100%; width:5%; background:var(--acc); transition:width .4s; }
-  #loading.gate .bar { display:none; }
-  #loading.gate small { color:var(--txt); letter-spacing:.3em; text-transform:uppercase; animation:gateblink 1.6s ease-in-out infinite; }
+  /* the first loading screen (menu v4, 14 Dec 2026): key art full bleed (public/loading.webp, Kling), the logo bottom left, the bar along the foot */
+  #loading { position:fixed; inset:0; z-index:40; background:#0b0d12; overflow:hidden; transition:opacity .6s; }
+  #loading img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 70%; opacity:0; transform:scale(1.04); transition:opacity 1.2s ease, transform 8s ease-out; }
+  #loading img.on { opacity:1; transform:scale(1); }
+  #loading::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,rgba(11,14,21,.9) 0%,rgba(11,14,21,0) 18%),linear-gradient(180deg,rgba(11,14,21,.55) 0%,rgba(11,14,21,0) 40%); }
+  #loading .ld-txt { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); top:clamp(28px,8vh,80px); display:flex; flex-direction:column; gap:12px; }
+  #loading h2 { margin:0; font:400 clamp(26px,4.6vw,64px)/1.05 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); transform-origin:left bottom; color:#eef0f2; text-shadow:0 2px 20px rgba(0,0,0,.6); }
+  #loading .ld-tag { font:600 clamp(13px,1.3vw,18px)/1.2 'Barlow Condensed',sans-serif; letter-spacing:.2em; text-transform:uppercase; color:#f5b041; }
+  #loading .ld-foot { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); right:clamp(20px,4.2vw,60px); bottom:clamp(24px,5vh,50px); display:flex; align-items:center; gap:18px; }
+  #loading .bar { flex:1; height:4px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; }
+  #loading .bar i { display:block; height:100%; width:5%; background:#f5b041; transition:width .4s; }
+  #loading small { font:500 15px/1 'Barlow',sans-serif; color:#a9abb5; white-space:nowrap; }
+  #loading.gate .bar { visibility:hidden; }
+  #loading.gate small { color:#eef0f2; font:600 16px/1 'Barlow Condensed',sans-serif; letter-spacing:.3em; text-transform:uppercase; animation:gateblink 1.6s ease-in-out infinite; }
+  @media (min-aspect-ratio:17/9) { #loading .ld-txt, #loading .ld-foot { left:calc(50vw - 88.889vh + 60px); } #loading .ld-foot { right:calc(50vw - 88.889vh + 60px); } }
   @keyframes gateblink { 50% { opacity:.35; } }
   /* a trip somewhere far (a race, the map): a calm screen with a progress bar instead of the half-built city spinning behind */
-  #travel { position:fixed; inset:0; z-index:39; background:#0b0d12; display:none; place-content:center; justify-items:center; gap:22px; opacity:0; transition:opacity .35s; }
+  /* the trip screen (prototype "Laadimine", 14 Dec 2026): the event's picture, its kind and name big, a tip, the bar along the foot */
+  #travel { position:fixed; inset:0; z-index:39; background:#0b0d12; display:none; overflow:hidden; opacity:0; transition:opacity .35s; }
   #travel.on { opacity:1; }
-  #travel img { display:block; width:min(760px,90vw); height:auto; opacity:.85; }
-  #travel h2 { margin:0; font:400 clamp(18px,2.8vw,28px)/1.1 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); color:#eef0f2; text-align:center; }
-  #travel .bar { width:min(360px,72vw); height:3px; background:rgba(255,255,255,.12); }
-  #travel .bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .25s linear; }
-  #travel small { font:500 12px 'Barlow',sans-serif; color:var(--dim); letter-spacing:.04em; text-align:center; }
-  #travel b { font:600 13px 'Barlow Condensed',sans-serif; letter-spacing:.2em; color:var(--txt); }
+  #travel img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.55); }
+  #travel::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(11,14,21,.92) 0%,rgba(11,14,21,.3) 70%),linear-gradient(0deg,rgba(11,14,21,.85),rgba(11,14,21,0) 35%); }
+  #travel .tv-txt { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); bottom:clamp(90px,15vh,140px); max-width:min(620px,88vw); }
+  #travel .tv-kind { font:600 clamp(13px,1.1vw,16px)/1.2 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; color:#ffd193; }
+  #travel h2 { margin:8px 0 0; font:italic 700 clamp(40px,5.4vw,76px)/.95 'Barlow Condensed',sans-serif; text-transform:uppercase; color:#eef0f2; }
+  #travel .tv-tip { margin:24px 0 0; font:400 clamp(14px,1.2vw,17px)/1.45 'Barlow',sans-serif; color:#c3c6d0; }
+  #travel .tv-tip:empty { display:none; }
+  #travel .tv-foot { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); right:clamp(20px,4.2vw,60px); bottom:clamp(24px,7vh,56px); display:flex; align-items:center; gap:16px; }
+  #travel .bar { flex:1; height:4px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; }
+  #travel .bar i { display:block; height:100%; width:0; background:#f5b041; transition:width .25s linear; }
+  #travel small { font:500 15px 'Barlow',sans-serif; color:#a9abb5; white-space:nowrap; }
+  #travel b { font:600 16px 'Barlow Condensed',sans-serif; letter-spacing:.08em; color:#eef0f2; }
+  @media (min-aspect-ratio:17/9) { #travel .tv-txt, #travel .tv-foot { left:calc(50vw - 88.889vh + 60px); } #travel .tv-foot { right:calc(50vw - 88.889vh + 60px); } }
   #loading small { font:500 12px 'Barlow',sans-serif; color:var(--dim); }
   /* ---------- mode HUD ---------- */
   #mode { position:absolute; left:50%; top:12px; transform:translateX(-50%); display:none; background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--acc2); padding:6px 20px 8px; text-align:center; min-width:220px; }
@@ -581,7 +594,7 @@
   <footer id="hintbar"><span><kbd>↑</kbd><kbd>↓</kbd> Vali</span><span><kbd>←</kbd><kbd>→</kbd> Muuda</span><span><kbd>Q</kbd><kbd>E</kbd> Jaotis</span><span><kbd>ENTER</kbd> Kinnita</span><span><kbd>ESC</kbd> Tagasi</span><span class="sp"></span><span id="hb-song" aria-live="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><b></b></span></footer>
 </div>
 
-<div id="loading"><img src="/loading-cars.jpg" alt="" width="1200" height="234" decoding="async" onload="this.classList.add('on')"><h2>Tallinn Racing</h2><div class="bar"><i id="loadbar"></i></div><small id="loadmsg">Laen linna</small></div>
+<div id="loading"><img src="/loading.webp" alt="" width="1552" height="656" decoding="async" onload="this.classList.add('on')"><div class="ld-txt"><h2>Tallinn Racing</h2><span class="ld-tag">Päris Tallinn. Päris tänavad.</span></div><div class="ld-foot"><div class="bar"><i id="loadbar"></i></div><small id="loadmsg">Laen linna</small></div></div>
 
 <div id="pause">
   <div class="panel">
@@ -658,9 +671,19 @@
   </div>
 </div>
 
+<div id="buy" role="dialog" aria-modal="true" aria-labelledby="buy-h"><div class="buy-card">
+  <span class="ui-label">Kõik autod</span><h2 id="buy-h">Ava kõik autod</h2>
+  <div class="buy-cars" id="buy-cars"></div>
+  <ul><li>Üks makse, mitte tellimus</li><li>Edenemine ja XP jäävad samaks</li><li>Autod on sinu kontol kõigis seadmetes</li></ul>
+  <div class="buy-price"><span class="ui-label">Hind koos käibemaksuga</span><b id="buy-price"></b></div>
+  <button class="ui-btn primary nav" id="buy-go">Maksa Stripe'iga</button>
+  <button class="ui-btn nav" id="buy-no">Mitte praegu</button>
+  <small id="buy-note">Makse avaneb Stripe'i turvalisel lehel. Ostmiseks pead olema sisse logitud.</small>
+</div></div>
+
 <div id="focusbox" aria-hidden="true"></div>
 
-<div id="travel"><img src="/loading-cars.jpg" alt="" width="1200" height="234" decoding="async"><h2 id="travelto"></h2><div class="bar"><i id="travelbar"></i></div><b id="travelpct">0 %</b><small id="travelmsg"></small></div>
+<div id="travel"><img id="travelart" src="/loading.webp" alt="" decoding="async"><div class="tv-txt"><span class="tv-kind" id="travelkind"></span><h2 id="travelto"></h2><p class="tv-tip" id="traveltip"></p></div><div class="tv-foot"><div class="bar"><i id="travelbar"></i></div><b id="travelpct">0 %</b><small id="travelmsg"></small></div></div>
 <div id="status" style="display:none">Laen linna<small>Maa-ameti 3D-majad ja ortofoto</small></div>
 
 <div id="hud">

@@ -445,6 +445,8 @@ export function initHub( c ) {
 		const D = o.kind === 'drift';
 		$( 'rs-kind' ).textContent = [ t( D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' · ' );
 		$( 'rs-title' ).textContent = o.name;
+		// v4 (prototype "Tulemused"): the event's picture behind, dimmed
+		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, D ? 'drift' : o.gym ? 'gym' : o.kind )}")` );
 		$( 'rs-tl' ).textContent = t( D ? 'Punktid' : o.kind === 'circuit' && ! o.gym ? 'Parim ring' : 'Sinu aeg' );
 		$( 'rs-time' ).textContent = D ? num( o.score ) : c.fmtTime( o.t );
 		const pb = $( 'rs-pb' ), dl = $( 'rs-delta' );
