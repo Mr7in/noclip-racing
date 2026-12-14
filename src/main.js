@@ -1502,10 +1502,59 @@ setStTab( 'drive' );
 // Back (B, ESC, the arrow) returns to the screen a tile, a card or the player chip brought you from (viewStack);
 // picking a section in the top bar starts afresh.
 const viewStack = [];
+// ---------- Sign-in, asked first (menu v4, 14 Dec 2026) ----------
+// A guest's "Logi sisse" opens a short card before the account form: why an account helps, Google first, e-mail, or stay a guest.
+// After a sign-in the same card says hello and that this device's progress went to the account (XP adds up, records and the
+// emblem sync on their own: xp.js, syncRecords, emblemSync), and which name the others see.
+const G_MARK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+let saPrev = null;
+function closeSignAsk() { const el = $( 'signask' ); if ( el.hidden ) return; el.hidden = true; el.innerHTML = ''; if ( saPrev && saPrev.isConnected ) focusOn( saPrev ); }
+function openSignAsk( mode = 'ask' ) {
+
+	const el = $( 'signask' );
+	if ( mode === 'ask' && account.user ) return showView( 'settings', { tab: 'acct', push: true } );
+	if ( ! inMenu ) { if ( started && ! paused ) setPaused( true ); }
+	saPrev = document.querySelector( '.nav.focus' );
+	el.innerHTML = '';
+	const card = mkEl( 'div', 'sa-card' ), btns = mkEl( 'div', 'sa-acts' );
+	const btn = ( txt, cls, fn ) => { const b = mkEl( 'button', 'nav ' + cls ); b.type = 'button'; b.textContent = txt; b.onclick = fn; btns.append( b ); return b; };
+	const pts = L => { const ul = mkEl( 'ul', 'sa-pts' ); for ( const x of L ) ul.append( mkEl( 'li', '', x ) ); return ul; };
+	if ( mode === 'welcome' ) {
+
+		const lab = mkEl( 'span', 'ui-label sa-ok', t( 'Sisse logitud' ) ), h = mkEl( 'h3', '', t( 'Tere' ) + ', ' + ( account.user || '' ) ); h.id = 'sa-h';
+		card.append( lab, h, pts( [ t( 'Selle seadme XP, rekordid ja autod on nüüd sinu kontol. Midagi ei kadunud.' ), t( 'Teised näevad edetabelites sinu nime ja embleemi. E-posti ei näe keegi.' ), t( 'Logi samamoodi sisse ka teises seadmes: edenemine liitub.' ) ] ) );
+		btn( t( 'Valmis' ), 'ui-btn primary', closeSignAsk );
+		btn( t( 'Muuda embleemi' ), 'ui-btn', () => { closeSignAsk(); if ( ! inMenu ) openMenu(); showView( 'emblem', { push: true } ); } );
+
+	} else {
+
+		const lab = mkEl( 'span', 'ui-label', t( 'Konto' ) ), h = mkEl( 'h3', '', t( 'Salvesta oma sõidud' ) ); h.id = 'sa-h';
+		card.append( lab, h, pts( [ t( 'XP, autod ja rekordid kõigis seadmetes' ), t( 'Sinu nimi ja embleem edetabelites' ), t( 'Teised näevad sind Live linnas ja kummitusena' ) ] ) );
+		if ( acGoogle ) { const g = btn( t( 'Jätka Google\'iga' ), 'sa-google', () => { closeSignAsk(); $( 'ac-google' ).click(); } ); g.insertAdjacentHTML( 'afterbegin', G_MARK ); }
+		btn( t( 'Logi sisse e-postiga' ), 'ui-btn' + ( acGoogle ? '' : ' primary' ), () => { closeSignAsk(); if ( ! inMenu ) openMenu(); showView( 'settings', { tab: 'acct', push: true } ); setAcMode( 'in', 'ac-mail' ); } );
+		btn( t( 'Mängi külalisena' ), 'ui-btn sa-guest', closeSignAsk );
+		const note = mkEl( 'p', 'sa-note' );
+		note.append( t( 'Külalisena jääb edenemine sellesse brauserisse. Google\'ist saame ainult e-posti aadressi, parooli me ei näe.' ) + ' ' );
+		const a = mkEl( 'a', '', t( 'Privaatsus' ) ); a.href = '/privacy.html'; a.target = '_blank'; a.rel = 'noopener'; note.append( a );
+		card.append( btns, note );
+
+	}
+
+	if ( mode === 'welcome' ) card.append( btns );
+	el.append( card );
+	el.hidden = false;
+	el.onclick = e => { if ( e.target === el ) closeSignAsk(); };
+	focusOn( btns.querySelector( 'button' ) );
+
+}
+addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Backspace' ) && ! $( 'signask' ).hidden ) { e.preventDefault(); e.stopImmediatePropagation(); closeSignAsk(); } }, true );
+
 // ---------- Menu v4 (14 Dec 2026): picture panels ----------
 // Martin's references: slanted panels with a frame from the game, the focused one in colour with a yellow name bar, the rest grey.
 // The frames are public/menu/*.webp (live game shots, stylised); Polt uses its own picture.
 const DISC_IMG = { free: 'laagna', circuit: 'pirita', sprint: 'sopruse', drift: 'vanasadam', gym: 'oismae', jump: 'nomme', find: 'toompea', polt: '/polt/kebab.webp', patrol: 'kristiine' };
+// frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
+const EV_IMG = new Set( [ 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-tll', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
 function discImages( tabs ) {
 
@@ -1629,7 +1678,7 @@ function peekCar( id ) { showView( 'garage', { push: true } ); garagePick( id );
 function openEvent( cat, i ) { if ( cat === 'circuit' && game.data && game.data.tracks[ i ] && game.data.tracks[ i ].gym ) { evCat = 'gym'; store.set( 'evcat', 'gym' ); evKey = 'circuit:' + i; return showView( 'modes', { push: true } ); } evCat = cat; store.set( 'evcat', cat ); evKey = cat + ':' + i; showView( 'modes', { push: true } ); }
 
 $( 'u-sound' ).onclick = () => showView( 'settings', { tab: 'sound' } );
-$( 'u-acct' ).onclick = () => showView( 'settings', { tab: 'acct' } );
+$( 'u-acct' ).onclick = () => account.user ? showView( 'settings', { tab: 'acct' } ) : openSignAsk();
 // back: a detail page on a phone closes, a player goes back to its board, anything else to the main menu
 function menuBack() {
 
@@ -2102,7 +2151,11 @@ function modeLanding( cat ) {
 	const hero = mkEl( 'div', 'mlp-hero' ), ic = mkEl( 'span', 'mlp-ic' );
 	ic.innerHTML = { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, find: ICON.view }[ cat ] || '';
 	const txt = mkEl( 'div', 'mlp-txt' );
-	txt.append( mkEl( 'span', 'ui-label', t( 'Mängumood' ) ), mkEl( 'h3', '', name ), mkEl( 'p', '', t( M.line ) ) );
+	// menu v4: the mode's picture as a banner over the page, the name on it
+	const pic = mkEl( 'div', 'mlp-pic' );
+	if ( DISC_IMG[ cat ] ) pic.style.backgroundImage = `url(${menuImg( DISC_IMG[ cat ] )})`;
+	pic.append( mkEl( 'span', 'ui-label', t( 'Mängumood' ) ), mkEl( 'h3', '', name ) );
+	txt.append( mkEl( 'p', '', t( M.line ) ) );
 	const ul = mkEl( 'ul', 'mlp-pts' ); for ( const x of t( M.pts ).split( '\n' ) ) ul.append( mkEl( 'li', '', x ) );
 	txt.append( ul );
 	hero.append( ic, txt );
@@ -2110,7 +2163,7 @@ function modeLanding( cat ) {
 	side.append( mkEl( 'span', 'ui-label', cat === 'find' ? t( 'Üldarvestus' ) : t( 'Edetabel' ) + ' · ' + name ) );
 	const box = mkEl( 'div' ); side.append( box );
 	box.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
-	sec.append( hero, side );
+	sec.append( pic, hero, side );
 	// the board after the cards are drawn (one request; the page does not wait for it)
 	const gen = ++ mlpGen, ids = disciplineBoards( cat );
 	const sub = r => `${r.wins} × 1. · ${r.podiums} × ${t( 'poodium' )}`;
@@ -2212,6 +2265,8 @@ function renderEvList( focusSel ) {
 		{ const k = evKindOf( it ); if ( k ) b.dataset.k = k; }
 		b.innerHTML = `<span class="thumb">${it.thumb}</span><b></b><em></em><small></small>`;
 		b.children[ 1 ].textContent = it.title; b.children[ 2 ].textContent = it.right; b.children[ 3 ].textContent = it.sub;
+		// menu v4: GT5-style cards, a frame from the event's own start under its map line
+		if ( it.board && EV_IMG.has( it.board ) ) { b.classList.add( 'pic' ); b.children[ 0 ].style.backgroundImage = `url(/menu/t/${it.board}.webp)`; }
 		b.onclick = () => { openDetail(); selectEvent( b, it ); focusOn( $( 'in-go' ) ); };
 		b._peek = () => selectEvent( b, it );
 		b._it = it;
@@ -2286,10 +2341,10 @@ function setAcMode( m, focus ) {
 
 const acBusy = on => { for ( const id of [ 'ac-in', 'ac-up', 'ac-gok', 'ac-google' ] ) $( id ).disabled = on; };
 for ( const id of [ 'ac-user', 'ac-mail', 'ac-pass' ] ) $( id ).onkeydown = e => { if ( e.code === 'Enter' || e.code === 'NumpadEnter' ) { e.stopPropagation(); e.preventDefault(); $( acMode === 'name' ? 'ac-gok' : acMode === 'up' ? 'ac-up' : 'ac-in' ).click(); return; } fieldKey( e ); };
-$( 'ac-in' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'in' ) { setAcMode( 'in', 'ac-mail' ); return refreshAccount(); } acBusy( true ); try { await account.signIn( $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
+$( 'ac-in' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'in' ) { setAcMode( 'in', 'ac-mail' ); return refreshAccount(); } acBusy( true ); try { await account.signIn( $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-up' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'up' ) { setAcMode( 'up', 'ac-user' ); return refreshAccount( t( 'Vali kasutajanimi, kirjuta e-post ja salasõna ning vajuta Loo konto.' ) ); } acBusy( true ); try { const r = await account.signUp( $( 'ac-user' ).value, $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; setAcMode( 'in' ); refreshAccount( r === 'confirm' ? t( 'Saatsime sulle kinnituskirja. Ava kiri ja kinnita oma e-post.' ) : undefined ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-google' ).onclick = async () => { acBusy( true ); refreshAccount( t( 'Viime sind Google\'isse…' ) ); if ( ! await account.googleStart() ) { acBusy( false ); refreshAccount( t( 'Google\'iga sisselogimine ei õnnestunud. Proovi uuesti.' ) ); } };
-$( 'ac-gok' ).onclick = async () => { acBusy( true ); try { await account.googleName( $( 'ac-user' ).value ); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
+$( 'ac-gok' ).onclick = async () => { acBusy( true ); try { await account.googleName( $( 'ac-user' ).value ); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-gno' ).onclick = () => { account.googleCancel(); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); };
 $( 'ac-off' ).onclick = () => { account.signOut(); refreshAccount(); if ( ! carOpen( S.car ) ) selectCar( CAR_SPECS.find( c => carOpen( c.id ) ).id ); refreshUI(); };
 $( 'ac-glink' ).onclick = async () => {
@@ -2314,7 +2369,7 @@ account.fromLink().then( r => {
 	if ( r === 'linked' ) { showView( 'settings', { tab: 'acct' } ); refreshAccount( t( 'Google\'i konto on seotud. Nüüd saad sisse logida ka Google\'iga.' ) ); return; }
 	if ( r === 'name' ) { $( 'ac-user' ).value = account.pending.suggest; setAcMode( 'name' ); showView( 'settings', { tab: 'acct' } ); setAcMode( 'name', 'ac-user' ); refreshAccount( '' ); return; }
 	refreshAccount( typeof r === 'string' ? r : undefined );
-	if ( r === true ) { resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); }
+	if ( r === true ) { resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); }
 	else if ( typeof r === 'string' ) showView( 'settings', { tab: 'acct' } );
 
 } );
@@ -2628,7 +2683,7 @@ function podiumBoard( box, o ) {
 		const txt = mk( 'span', 'txt' );
 		txt.append( mk( 'b', '', account.user || t( 'Sina' ) ), mk( 'small', '', account.user ? ( o.invite && o.invite.text ) || t( 'Sinu tulemust siin veel ei ole.' ) : t( 'Logi sisse ja jõua edetabelisse' ) ) );
 		inv.append( mk( 'i', '', '–' ), av, txt );
-		if ( ! account.user ) { const go = mk( 'button', 'ui-btn nav', t( 'Logi sisse' ) ); go.onclick = () => showView( 'settings', { tab: 'acct', push: true } ); inv.append( go ); }
+		if ( ! account.user ) { const go = mk( 'button', 'ui-btn nav', t( 'Logi sisse' ) ); go.onclick = () => openSignAsk(); inv.append( go ); }
 		else if ( o.invite && o.invite.go ) { const go = mk( 'button', 'ui-btn nav', o.invite.cta || t( 'Alusta' ) ); go.onclick = o.invite.go; inv.append( go ); }
 		wrap.append( inv );
 
@@ -2689,7 +2744,7 @@ async function renderBoardList( focusSel, autoOpen ) {
 
 	const gen = ++ lbListGen, el = $( 'lb-list' );
 	el.innerHTML = '';
-	if ( ! account.user ) lbNote( t( 'Logi sisse, et ka sinu tulemused edetabelisse jõuaksid.' ) + ' ›', () => showView( 'settings', { tab: 'acct' } ), el );
+	if ( ! account.user ) lbNote( t( 'Logi sisse, et ka sinu tulemused edetabelisse jõuaksid.' ) + ' ›', () => openSignAsk(), el );
 	const wait = lbNote( t( 'Laen edetabeleid…' ), null, el );
 	const L = await leadersNow();
 	if ( gen !== lbListGen ) return;

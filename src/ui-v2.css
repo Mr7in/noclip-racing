@@ -873,3 +873,39 @@ body:not(.nrw):not(.short) #ev-tabs .disc small { display:none; }
 #ev-tabs .disc em { color:var(--ui-ink); text-shadow:0 1px 4px rgba(0,0,0,.9); }
 body.nrw #ev-tabs .disc small, body.short #ev-tabs .disc small { display:none; }
 body.nrw .disc, body.nrw #ev-tabs .disc.tab { flex:0 0 9.4rem; height:4.6rem; }
+
+/* Sign-in asked first (menu v4): a card over everything, Google first in Google's own button style */
+.sa { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(11,14,21,.72); padding:1rem; }
+.sa[hidden] { display:none; }
+.sa-card { width:min(32rem,100%); box-sizing:border-box; padding:2rem 2rem 1.6rem; background:var(--ui-surface-low); border:1px solid var(--ui-line); border-radius:var(--ui-r-lg); color:var(--ui-ink); font-family:var(--ui-body); }
+.sa-card .ui-label { color:var(--ui-focus-hi); }
+.sa-card .sa-ok { color:var(--ui-good); }
+.sa-card h3 { margin:.43rem 0 0; font:italic 700 2.86rem/1.02 var(--ui-display); text-transform:uppercase; }
+.sa-pts { margin:1.14rem 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:.57rem; font:400 1.07rem/1.4 var(--ui-body); color:var(--ui-ink-2); }
+.sa-pts li { display:flex; gap:.7rem; }
+.sa-pts li::before { content:''; flex:none; width:.43rem; height:.43rem; margin-top:.5rem; background:var(--ui-focus); transform:rotate(45deg); }
+.sa-acts { display:flex; flex-direction:column; gap:.57rem; margin-top:1.6rem; }
+.sa-acts .ui-btn { width:100%; justify-content:center; }
+.sa-google { all:unset; box-sizing:border-box; width:100%; height:3.43rem; display:flex; align-items:center; justify-content:center; gap:.86rem; background:#fff; color:#1f1f1f; border:1px solid #dadce0; border-radius:var(--ui-r-md); font:500 1.14rem/1 var(--ui-body); cursor:pointer; }
+.sa-google svg { width:1.43rem; height:1.43rem; }
+.sa-google:hover { background:#f8f9fa; }
+.sa-note { margin:1rem 0 0; font:400 .93rem/1.45 var(--ui-body); color:var(--ui-muted); }
+.sa-note a { color:var(--ui-focus-hi); }
+
+/* mode landing pages (menu v4): the mode's frame as a banner across the page, its name on it */
+.mlp-pic { grid-column:1 / -1; position:relative; height:8.6rem; margin:-1.14rem -1.14rem 0; display:flex; flex-direction:column; justify-content:flex-end; gap:.29rem; padding:1rem 1.3rem; background:#000 center 60% / cover no-repeat; border-radius:var(--ui-r-sm) var(--ui-r-sm) 0 0; overflow:hidden; }
+.mlp-pic::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(11,14,21,.92) 0%,rgba(11,14,21,.45) 55%,rgba(11,14,21,.05) 100%); }
+.mlp-pic > * { position:relative; }
+.mlp-pic .ui-label { color:var(--ui-focus-hi); }
+.mlp-pic h3 { margin:0; font:italic 700 3.14rem/1 var(--ui-display); letter-spacing:.02em; text-transform:uppercase; color:var(--ui-ink); }
+body.nrw .mlp-pic { height:6.4rem; } body.nrw .mlp-pic h3 { font-size:2.3rem; }
+body.nrw .mlp-pic { margin:-.86rem -.86rem 0; }
+
+/* GT5-style event cards (menu v4): the frame from the event's own start, the map line in white over it */
+#ev-list .ev.pic .thumb { position:relative; height:8.6rem; overflow:hidden; background:#000 center / cover no-repeat; color:#fff; place-items:center start; }
+#ev-list .ev.pic .thumb::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(11,14,21,.66),rgba(11,14,21,.08) 80%); }
+#ev-list .ev.pic .thumb svg { position:relative; height:7.2rem; margin-left:.6rem; filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(0,0,0,.8)); }
+#ev-list .ev.pic[data-k] .thumb, #ev-list .ev.pic[data-k][aria-pressed=true] .thumb { color:#fff; }
+#ev-list .ev.pic:not([aria-pressed=true]):not(:hover):not(.focus) .thumb { filter:saturate(.45) brightness(.72); }
+body.nrw #ev-list .ev.pic .thumb { height:6.6rem; } body.nrw #ev-list .ev.pic .thumb svg { height:5.4rem; }
+#ev-list .ev.pic[data-k=drift] .thumb svg { height:3.4rem; margin-left:1rem; }

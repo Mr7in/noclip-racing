@@ -219,5 +219,15 @@ paths:
   `menuContent()` frames the garage / home camera inside the menu box (`M` = #menu's rect), so the car stays in the box.
 - Checked in the running game (dist + city data proxied from tallinn.racing, Playwright with SwiftShader) at 1440 x 810,
   2560 x 1080 and 390 x 844: home, hover, Sõida, garage. `npm test` cannot run here (no public/city data).
-- Not built yet from the prototype: GT5-style picture cards for circuits, the sign-in explainer and progress merge step,
-  per-mode hero pictures on the landing pages.
+- GT5-style event cards (14 Dec 2026, second pass): a frame shot at every circuit, gymkhana, sprint and drift area start
+  (40 m down the track from gate 0 / the sprint's `a` / the area's `start`, in the running game, stylised like the panels)
+  in `public/menu/t/<board id>.webp` (480 x 270); `EV_IMG` lists them, a card with one gets `.pic` (map line in white over the
+  frame, grey until picked). A NEW circuit, course, sprint or drift area needs its frame shot and added to `EV_IMG`, else its
+  card stays the plain map line.
+- Mode landing pages carry the discipline's frame as a banner (`.mlp-pic`, the name on it).
+- Sign-in asked first (`openSignAsk`, #signask): a guest's "Logi sisse" (top bar, the board's invite rows) opens a card: why
+  (XP, cars and records on every device; name and emblem on the boards; seen in the live city), "Jätka Google'iga" in
+  Google's own white button style (it clicks #ac-google: the redirect flow stays), "Logi sisse e-postiga" (the account form),
+  "Mängi külalisena", and a note on what Google gives us. After any sign-in (Google, a new Google name, e-mail) the same card
+  says hello (`openSignAsk( 'welcome' )`): this device's XP, records and cars are on the account now (they merge on their own:
+  xp.js adds, syncRecords, emblemSync), the name others see, "Muuda embleemi". Esc / Backspace / a click outside close it.
