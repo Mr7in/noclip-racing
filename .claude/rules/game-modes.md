@@ -167,6 +167,9 @@ paths:
   finds the paint materials by giving them a colour nothing else has). A name tag sprite rides over it (`ghostTag`).
 - Live gap (`ghostGap`): the time the ghost passed the recorded point nearest the car against the run's clock; shown in the HUD
   line (+ behind, orange; − ahead, green) and at every gate while racing someone else.
+- Live timing (14 Dec 2026, Martin: "nagu racing mängudes"): the gap is also a big delta pill under the timer in #mode
+  (`.delta`, green with − when ahead, red with + when behind, hundredths). `ghostGap` projects the car onto the recorded
+  segment either side of the nearest point, so the delta moves smoothly instead of in 0.1 s steps.
 - New bests need their recording (Martin): POST /api/times takes `data` (the run's base64 Float32 recording) and `paint`; a time
   that would be the player's new best on a lap or sprint board is refused without a recording that passes `ghostOk` (length
   against the time, no jumps over 90 m or more than five over 12 m, average speed under 95 m/s); the ghost is kept with it.

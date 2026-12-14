@@ -275,7 +275,20 @@ export class Game {
 		}
 
 		r.gi = bi;
-		r.gd = best < 25 * 25 ? r.t - bi * 0.1 : null;
+		if ( best >= 25 * 25 ) { r.gd = null; return; }
+		// between recorded points: project the car onto the segment either side of the nearest one, so the gap moves
+		// smoothly in hundredths instead of jumping in 0.1 s steps
+		let tt = bi, bd = Infinity;
+		for ( const a of [ bi - 1, bi ] ) {
+
+			if ( a < 0 || a + 1 >= cnt ) continue;
+			const ax = G0[ a * 7 ], az = G0[ a * 7 + 2 ], dx = G0[ ( a + 1 ) * 7 ] - ax, dz = G0[ ( a + 1 ) * 7 + 2 ] - az, L = dx * dx + dz * dz;
+			const s = L > 1e-6 ? Math.min( 1, Math.max( 0, ( ( p.x - ax ) * dx + ( p.z - az ) * dz ) / L ) ) : 0;
+			const d = ( ax + dx * s - p.x ) ** 2 + ( az + dz * s - p.z ) ** 2;
+			if ( d < bd ) { bd = d; tt = a + s; }
+
+		}
+		r.gd = r.t - tt * 0.1;
 
 	}
 
@@ -1162,8 +1175,15 @@ export class Game {
 
 			const x = document.createElement( 'em' ); x.className = 'rival';
 			const gap = r.gd !== null && r.gd !== undefined && r.state === 'run' ? ' · ' + ( r.gd <= 0 ? '−' : '+' ) + Math.abs( r.gd ).toFixed( 1 ) : '';
-			x.textContent = ( r.rival ? t( 'VASTANE' ) + ' · ' + r.rival.name + ' · ' + fmtTime( r.rival.t ) : t( 'SINU PARIM' ) ) + gap;
-			if ( gap ) x.classList.add( r.gd <= 0 ? 'ahead' : 'behind' );
+			x.textContent = r.rival ? t( 'VASTANE' ) + ' · ' + r.rival.name + ' · ' + fmtTime( r.rival.t ) : t( 'SINU PARIM' );
+			if ( gap ) {
+
+				// live timing: a big delta against the ghost, green when you are ahead, red when behind
+				const d = document.createElement( 'div' ); d.className = 'delta ' + ( r.gd <= 0 ? 'ahead' : 'behind' );
+				d.textContent = ( r.gd <= 0 ? '−' : '+' ) + Math.abs( r.gd ).toFixed( 2 );
+				e.append( d );
+
+			}
 			e.append( x );
 
 		}
