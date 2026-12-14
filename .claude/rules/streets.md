@@ -97,3 +97,14 @@ paths:
   way-edge kerb (and its pavement strip) is left out where 0.6 m and 1.5 m beyond the edge are type-4-only cells and not
   raised pavement (`roadOn` in keepK). The real kerb is the raised `sw` pavement's own kerb wall, which is unchanged.
   Outside Tallinn (no base map) nothing changes.
+
+## Pedestrian streets lie level across (Kaardipatrull, 15 Dec 2026)
+- Marks mxmdy6jx (Pikk jalg "viltu") and mxmdxdnu (its gate passage at Pikk tn: "viltu, ei saa läbi"). A footway piece (kind 4)
+  has no heights, so it lay on the smoothed terrain: beside the Toompea wall Pikk jalg tipped 1..3 m across its 4 m (1 m lidar:
+  level within 0.2 m) and in the gate passage stood 2 m over the real street, into the passage's ceiling.
+- roads.js `pedLevels` (pass 1, after the footbridges): kind 4 pieces 3.5 m wide or more (OSM pedestrian streets; park paths
+  are 2.4 m; 113 pieces on the map), joined end to end into chains, get a level profile: every 2 m the lowest of
+  smoothAt + TC across the width, smoothed, humps above any chord over 15 m cut, eased onto a street already in LV[ 0 ] over
+  30 m from where the chain leaves its cells (at most 14 % away from it). Written into LV[ 0 ] only where no other street
+  is (nearest pedestrian axis wins), so the ground takes its shape and driveY stands on it. Pikk jalg after: level across,
+  0.0..0.5 m off the lidar along (was 2.2 m in the passage).

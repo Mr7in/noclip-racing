@@ -551,6 +551,146 @@ function nearFlat( W, f ) {
 
 }
 
+// Pedestrian streets (Kaardipatrull, 15 Dec 2026, marks mxmdy6jx Pikk jalg, mxmdxdnu its gate passage): a footway piece
+// 3.5 m wide or more (OSM pedestrian streets; park paths are 2.4 m) has no heights of its own, so it lay on the smoothed
+// terrain, which beside a wall or a steep bank tips it sideways: Pikk jalg tilted 1..3 m across its 4 m (1 m lidar: level
+// within 0.2 m) and in the gate passage stood 2 m over the real street, into the passage's ceiling. Such a piece gets a level
+// profile: at each 2 m along it the lowest of the walled ground ( smoothAt + TC ) across its width, smoothed along, its ends
+// eased over 30 m to a street already laid there; written only into cells no other street holds (LV[ 0 ]), so the ground
+// takes its shape like a street's and the car stands on it. Car streets, decks and park paths are not touched.
+const PED_W = 3.5, EASE = 30, HUMP = 15, GRADE = 0.14;
+function pedLevels( d, LV, level, cell, ox, oz, N, W, TC ) {
+
+	let FW = null, FD = null;
+	// pieces of one street meeting end to end (and no third one there) are one chain, so the profile runs on across the joints
+	const ped = ( d.w || [] ).filter( w => w[ 0 ] === 4 && w[ 4 ] === 0 && ! w[ 9 ] && ! w[ 10 ] && w[ 1 ] >= PED_W );
+	if ( ! ped.length ) return;
+	const key = ( x, z ) => Math.round( x * 2 ) + ',' + Math.round( z * 2 ), ends = new Map();
+	for ( const w of ped ) { const f = w[ 7 ]; for ( const e of [ 0, f.length - 2 ] ) { const k = key( f[ e ], f[ e + 1 ] ); ends.set( k, ( ends.get( k ) || [] ).concat( [ w ] ) ); } }
+	const used = new Set(), chains = [];
+	for ( const w0 of ped ) {
+
+		if ( used.has( w0 ) ) continue;
+		used.add( w0 );
+		let pts = Array.from( w0[ 7 ] ), wd = w0[ 1 ];
+		for ( const back of [ false, true ] ) for ( ;; ) {
+
+			const ex = back ? pts[ 0 ] : pts[ pts.length - 2 ], ez = back ? pts[ 1 ] : pts[ pts.length - 1 ];
+			const at = ends.get( key( ex, ez ) ) || [], nx = at.filter( w => ! used.has( w ) );
+			if ( at.length !== 2 || nx.length !== 1 ) break;
+			const w = nx[ 0 ], f = Array.from( w[ 7 ] );
+			used.add( w ); wd = Math.min( wd, w[ 1 ] );
+			const fw = key( f[ 0 ], f[ 1 ] ) === key( ex, ez ) ? f : ( () => { const r = []; for ( let k = f.length - 2; k >= 0; k -= 2 ) r.push( f[ k ], f[ k + 1 ] ); return r; } )();
+			if ( back ) { const r = []; for ( let k = fw.length - 2; k >= 2; k -= 2 ) r.push( fw[ k ], fw[ k + 1 ] ); pts = r.concat( pts ); } else pts = pts.concat( fw.slice( 2 ) );
+
+		}
+		chains.push( [ pts, wd ] );
+
+	}
+
+	for ( const [ f, wd ] of chains ) {
+
+		const half = wd / 2, P = [];
+		for ( let k = 0; k + 3 < f.length; k += 2 ) {
+
+			const ax = f[ k ], az = f[ k + 1 ], bx = f[ k + 2 ], bz = f[ k + 3 ], L = Math.hypot( bx - ax, bz - az );
+			if ( L < 1e-3 ) continue;
+			const nx = - ( bz - az ) / L, nz = ( bx - ax ) / L, n = Math.max( 1, Math.ceil( L / 2 ) );
+			for ( let q = 0; q < n; q ++ ) P.push( ax + ( bx - ax ) * q / n, az + ( bz - az ) * q / n, nx, nz );
+			if ( k + 4 >= f.length - 1 ) P.push( bx, bz, nx, nz );
+
+		}
+
+		const n = P.length / 4;
+		if ( n < 2 ) continue;
+		// the piece must touch this chunk
+		let inside = false;
+		for ( let q = 0; q < n && ! inside; q ++ ) { const [ i, j ] = cell( P[ q * 4 ], P[ q * 4 + 1 ] ); inside = i > - half && i < N + half && j > - half && j < N + half; }
+		if ( ! inside ) continue;
+		const at = ( x, z ) => { const [ i, j ] = cell( x, z ), ii = Math.floor( i ), jj = Math.floor( j ); return W.smoothAt( x, z ) + ( TC && ii >= 0 && ii < N && jj >= 0 && jj < N ? TC[ jj * N + ii ] : 0 ); };
+		let Y = new Float32Array( n );
+		for ( let q = 0; q < n; q ++ ) {
+
+			const x = P[ q * 4 ], z = P[ q * 4 + 1 ], nx = P[ q * 4 + 2 ], nz = P[ q * 4 + 3 ];
+			let m = Infinity;
+			for ( const o of [ - 1, - 0.5, 0, 0.5, 1 ] ) m = Math.min( m, at( x + nx * o * half, z + nz * o * half ) );
+			Y[ q ] = m;
+
+		}
+
+		// smoothed along (2 passes over 5 points: about 8 m)
+		for ( let pass = 0; pass < 2; pass ++ ) {
+
+			const S = new Float32Array( n );
+			for ( let q = 0; q < n; q ++ ) { let s = 0, c = 0; for ( let r = - 2; r <= 2; r ++ ) { const t = q + r; if ( t >= 0 && t < n ) { s += Y[ t ]; c ++; } } S[ q ] = s / c; }
+			Y = S;
+
+		}
+
+		// humps the smoothing of a wall or bank beside the street pushed up are cut: the profile is not above any chord over
+		// 15 m either side (a street has no lumps; a real crest loses a few centimetres)
+		{
+
+			const S = Y.slice(), K = Math.round( HUMP / 2 );
+			for ( let q = 1; q + 1 < n; q ++ ) for ( let a = Math.max( 0, q - K ); a < q; a ++ ) for ( let b = q + 1; b <= Math.min( n - 1, q + K ); b ++ ) {
+
+				const y = Y[ a ] + ( Y[ b ] - Y[ a ] ) * ( q - a ) / ( b - a );
+				if ( y < S[ q ] ) S[ q ] = y;
+
+			}
+			Y = S;
+
+		}
+
+		// the ends meet a street already in the raster: from where the piece leaves that street's cells it is eased onto the
+		// street's height there over 30 m
+		const G0 = LV[ 0 ];
+		if ( G0 ) for ( const e of [ 0, n - 1 ] ) {
+
+			const step = e ? - 1 : 1, gv = q => { const [ i, j ] = cell( P[ q * 4 ], P[ q * 4 + 1 ] ), ii = Math.floor( i ), jj = Math.floor( j ); if ( ii < 0 || ii >= N || jj < 0 || jj >= N ) return NaN; const k = jj * N + ii; return FW && FW[ k ] ? NaN : G0[ k ]; };
+			let last = - 1, v = NaN;
+			for ( let q = e; q >= 0 && q < n; q += step ) { const y = gv( q ); if ( y !== y ) break; last = q; v = y; }
+			if ( last < 0 || Math.abs( v - Y[ last ] ) > 5 ) continue;
+			const dv = v - Y[ last ];
+			let s = 0;
+			for ( let q = last; q >= 0 && q < n; q += step ) {
+
+				if ( q !== last ) s += Math.hypot( P[ q * 4 ] - P[ ( q - step ) * 4 ], P[ q * 4 + 1 ] - P[ ( q - step ) * 4 + 1 ] );
+				if ( s >= EASE ) break;
+				Y[ q ] += dv * ( 1 - s / EASE );
+				// (no steeper than GRADE away from the street: the smoothed bank beside a street's mouth is not its slope)
+				if ( q !== last ) { const p = Y[ q - step ], ds = Math.hypot( P[ q * 4 ] - P[ ( q - step ) * 4 ], P[ q * 4 + 1 ] - P[ ( q - step ) * 4 + 1 ] ) * GRADE; Y[ q ] = Math.max( p - ds, Math.min( p + ds, Y[ q ] ) ); }
+
+			}
+
+		}
+
+		const V = level( 0 );
+		if ( ! FW ) { FW = new Uint8Array( N * N ); FD = new Float32Array( N * N ); }
+		for ( let q = 0; q + 1 < n; q ++ ) {
+
+			const [ ai, aj ] = cell( P[ q * 4 ], P[ q * 4 + 1 ] ), [ bi, bj ] = cell( P[ q * 4 + 4 ], P[ q * 4 + 5 ] );
+			const i0 = Math.max( 0, Math.floor( Math.min( ai, bi ) - half ) ), i1 = Math.min( N - 1, Math.ceil( Math.max( ai, bi ) + half ) );
+			const j0 = Math.max( 0, Math.floor( Math.min( aj, bj ) - half ) ), j1 = Math.min( N - 1, Math.ceil( Math.max( aj, bj ) + half ) );
+			const dx = bi - ai, dy = bj - aj, l2 = dx * dx + dy * dy || 1;
+			for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) {
+
+				const px = i + 0.5, py = j + 0.5, t = Math.max( 0, Math.min( 1, ( ( px - ai ) * dx + ( py - aj ) * dy ) / l2 ) );
+				const ex = ai + dx * t - px, ey = aj + dy * t - py;
+				const e2 = ex * ex + ey * ey;
+				if ( e2 > half * half ) continue;
+				const k = j * N + i;
+				if ( V[ k ] === V[ k ] && ( ! FW[ k ] || e2 >= FD[ k ] ) ) continue; // another street's cell, or nearer another pedestrian street's axis
+				V[ k ] = Y[ q ] + ( Y[ q + 1 ] - Y[ q ] ) * t; FW[ k ] = 1; FD[ k ] = e2;
+
+			}
+
+		}
+
+	}
+
+}
+
 function rampOffGround( d ) {
 
 	const W = d.w, NEW = 10;
@@ -1498,6 +1638,7 @@ export class Roads {
 		for ( let k = 0; k < J.length; k += JS ) fillSeg( J[ k ], J[ k + 1 ], J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, 1, LEVEL[ J[ k + 4 ] ], J[ k + 3 ], J[ k + 3 ] );
 		// footbridges
 		for ( const [ , width, , , flat ] of d.d || [] ) for ( let k = 0; k + 5 < flat.length; k += 3 ) fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 3 ], flat[ k + 4 ], width / 2 + 0.3, 0, 1, flat[ k + 2 ], flat[ k + 5 ] );
+		pedLevels( d, LV, level, cell, ox, oz, N, W, TC );
 
 		// The round end of a deck (or a raised junction disc) where a ramp on the ground goes on from it: the ground street
 		// carries the car there. The flat cap, half the slab wide, lay over the ramp's slope and made a 0.3 m step on it
