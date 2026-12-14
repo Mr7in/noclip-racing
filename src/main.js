@@ -57,7 +57,7 @@ import { initScatter, tickScatter } from './tyrescatter.js';
 import { applyPoi } from './poi.js';
 import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
-import { tickReveal, setWarm, revealStats } from './reveal.js';
+import { tickReveal, setWarm, setPrep, revealStats } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
 import { slot as idleSlot, starved, idleStats } from './idle.js';
 import { CarShadow } from './carshadow.js';
@@ -510,6 +510,7 @@ roads.parked.skip = isMeetLot;
 // the picture for 50 to 80 ms a program on Windows, 0.4 s for a car with five new kinds). Compiled for the target the city is
 // drawn into (`present`): a program is specific to it.
 const warmUp = root => { renderer.setRenderTarget( lite ? null : lookRT ); let p; try { p = renderer.compileAsync( root, camera, scene ); } catch { p = Promise.resolve(); } renderer.setRenderTarget( null ); return p; };
+setPrep( o => tagOne( o ) );
 setWarm( o => { const v = o.layers.mask; o.layers.mask = o.userData.rv; const p = warmUp( o ); o.layers.mask = v; return p; } );
 const cityCars = new CityCars( roads.parked, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the game's own cars among the parked ones
 // secret cars standing somewhere on the map (src/secret.js): drive up to one and it is yours (the unlock notice offers it)
@@ -4754,6 +4755,9 @@ function updateCockpit( dt ) {
 	// own overalls and helmet (Martin, 14 Dec 2026); the drawn stand-in helmet (car.js HELM) only shows until the figure is in.
 	const seen = ! on && driverSeen( car.id );
 	if ( car.body.userData.helmet ) car.body.userData.helmet.visible = ! on && ! ( seen && cp.driver && cp.body === car.body );
+	// the detailed steering wheel (steering.js, 8..14 k triangles) is only seen from inside or through an open cockpit; behind
+	// a closed car's glass on the light tiers it is not worth its triangles (14 Dec 2026, Martin's laptop)
+	car.steer.pivot.visible = on || seen || S.detail >= 2;
 	if ( vehicle.gear !== cp.gear ) { if ( cp.gear !== 0 || vehicle.gear !== 0 ) cp.shiftT = 0; cp.gear = vehicle.gear; if ( on ) audio.clunk(); }
 	cp.shiftT += dt;
 	if ( ! on && ! seen ) { if ( cp.driver ) cp.driver.group.visible = false; cp.gauges.mesh.visible = false; return; }
@@ -6263,6 +6267,7 @@ function applyDetail() {
 	roads.radius = q.roads;
 	roads.fence = q.fence; roads.propRing = q.propRing; roads.propLod();
 	roads.parked.phone = q.parked;
+	roads.parked.drawR = q.parkR || Infinity; // parked cars drawn only this near on the light tiers (14 Dec 2026)
 	cityCars.max = q.cityCars;
 	smoke.setMax( q.smoke );
 	roads.parked.clear = vehicle.pos;

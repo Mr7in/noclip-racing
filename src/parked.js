@@ -108,6 +108,7 @@ export class ParkedCars {
 		this.world = roads.world;
 		this.mesh = null;
 		this.phone = false;
+		this.drawR = Infinity; // cars further than this are not drawn (main.js applyDetail, tier knob parkR)
 		this.clear = null; // { x, z }: keep this spot free (the player's car)
 		this.t = 0;
 
@@ -446,7 +447,7 @@ export class ParkedCars {
 			this.dirty = false;
 			const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), Y = new THREE.Vector3( 0, 1, 0 ), ONE = new THREE.Vector3( 1, 1, 1 );
 			let n = 0;
-			for ( const c of this.roads.chunks.values() ) for ( const car of c.cars || [] ) { if ( n >= this.shadows.instanceMatrix.count ) break; this.shadows.setMatrixAt( n ++, m4.compose( p.set( car.x, car.y + 0.09, car.z ), q.setFromAxisAngle( Y, car.yaw ), ONE ) ); }
+			for ( const c of this.roads.chunks.values() ) for ( const car of c.cars || [] ) { if ( n >= this.shadows.instanceMatrix.count ) break; if ( car.vis === false ) continue; this.shadows.setMatrixAt( n ++, m4.compose( p.set( car.x, car.y + 0.09, car.z ), q.setFromAxisAngle( Y, car.yaw ), ONE ) ); }
 			// contact shade for the street furniture (12 Dec 2026): the same soft patch, small, at the foot of every lamp post,
 			// signal, sign, bin and bench and under every bus shelter, nearest chunks first. No draw call of its own; on the
 			// light tiers, where furniture casts no shadow, it is all that ties a post to the pavement.
@@ -470,10 +471,14 @@ export class ParkedCars {
 
 		}
 
-		const near = ( this.phone ? 18 : 60 ) ** 2;
+		const near = ( this.phone ? 18 : 60 ) ** 2, far = this.drawR * this.drawR;
 		for ( const c of this.roads.chunks.values() ) for ( const car of c.cars || [] ) {
 
-			const hi = ( car.x - x ) ** 2 + ( car.z - z ) ** 2 < near;
+			const d2 = ( car.x - x ) ** 2 + ( car.z - z ) ** 2;
+			// the light tiers draw the parked cars near the car only (Mini 14 Dec 2026: 143 k triangles of a 724 k frame)
+			const vis = d2 < far;
+			if ( vis !== car.vis ) { car.vis = vis; this.mesh.setVisibleAt( car.id, vis ); this.dirty = true; }
+			const hi = d2 < near;
 			if ( hi !== car.hi ) { car.hi = hi; this.mesh.setGeometryIdAt( car.id, hi ? car.model.hiId : car.model.loId ); }
 
 		}

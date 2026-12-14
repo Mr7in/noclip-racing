@@ -22,6 +22,11 @@ let warm = null;
 const known = new Set(), compiling = new Map(), held = [], stats = { warms: 0, again: 0 };
 const WARMS = 4;
 export function setWarm( fn ) { warm = fn; }
+// `prep( mesh )` (main.js tagOne) gives a mesh the shadow flags it will be drawn with before its key is taken and it is
+// warmed: the once-a-second sweep used to set them only after the warm-up, so the program actually drawn was a different
+// one and compiled on the frame the mesh came in (the `r` count of the dip event, 36 on Martin's laptop, 14 Dec 2026)
+let prep = null;
+export function setPrep( fn ) { prep = fn; }
 const keyOf = o => { let k = ''; for ( const m of Array.isArray( o.material ) ? o.material : [ o.material ] ) k += ( m && m.uuid ) + ( m && m.version ) + ','; return k + ( o.isInstancedMesh ? 'i' : '' ) + ( o.castShadow ? 's' : '' ) + ( o.receiveShadow ? 'r' : '' ); };
 
 function bytesOf( o ) {
@@ -95,6 +100,7 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 		// changed by the time it came back (a material's version or the shadow flags tagShadows sets), it was held and
 		// compiled again, every frame, and each compileAsync walks the whole scene for its lights: 307 meshes going round
 		// that loop were 15 ms a frame. Now the second time it is simply let in; three compiles what is left on first draw.
+		if ( prep && o.parent ) prep( o );
 		if ( warm && budget !== Infinity && o.parent && ! o.userData.rw ) {
 
 			const k = keyOf( o );

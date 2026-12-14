@@ -18,11 +18,11 @@
 
 export const TIERS = [
 	// 0 Mini: integrated graphics that cannot do more. No shadow pass, plain fences and tree blobs, near fog.
-	{ id: 0, cards: [ 128, 192 ], shade: 0.5, name: 'Mini', wallAO: 1, fx: [ 0, 0, 0 ], ao: 0.46, smoke: 60, lite: true, aa: false, px: 0.9e6, prMax: 1, prMin: 0.5, shadow: 0, shadowExt: 0, world: 2, roads: 1, fog: [ 170, 560 ], fence: 0, propRing: 1, crown: 0, foliage: [ 0, 0 ], parked: true, cityCars: 0, facR: 0, facTex: 512, msaa: 0 },
+	{ id: 0, cards: [ 128, 192 ], shade: 0.5, name: 'Mini', parkR: 90, wallAO: 1, fx: [ 0, 0, 0 ], ao: 0.46, smoke: 60, lite: true, aa: false, px: 0.9e6, prMax: 1, prMin: 0.5, shadow: 0, shadowExt: 0, world: 2, roads: 1, fog: [ 170, 560 ], fence: 0, propRing: 1, crown: 0, foliage: [ 0, 0 ], parked: true, cityCars: 0, facR: 0, facTex: 512, msaa: 0 },
 	// 1 Madal: a small shadow map for the car and the houses beside the street
-	{ id: 1, cards: [ 128, 192 ], shade: 0.5, name: 'Madal', wallAO: 1, fx: [ 0.45, 0, 0 ], ao: 0.44, smoke: 100, lite: true, aa: false, px: 1.4e6, prMax: 1.25, prMin: 0.6, shadow: 1024, shadowExt: 38, world: 2, roads: 1, fog: [ 240, 700 ], fence: 0, propRing: 1, crown: 0, foliage: [ 60, 70 ], parked: true, cityCars: 1, facR: 120, facTex: 512, msaa: 0 },
+	{ id: 1, cards: [ 128, 192 ], shade: 0.5, name: 'Madal', parkR: 130, wallAO: 1, fx: [ 0.45, 0, 0 ], ao: 0.44, smoke: 100, lite: true, aa: false, px: 1.4e6, prMax: 1.25, prMin: 0.6, shadow: 1024, shadowExt: 38, world: 2, roads: 1, fog: [ 240, 700 ], fence: 0, propRing: 1, crown: 0, foliage: [ 60, 70 ], parked: true, cityCars: 1, facR: 120, facTex: 512, msaa: 0 },
 	// 2 Kerge: the phone path as it was (no look pass, no instanced shadow casters)
-	{ id: 2, cards: [ 128, 192 ], shade: 0.5, name: 'Kerge', wallAO: 1, fx: [ 0.45, 0.2, 0 ], ao: 0.42, smoke: 140, lite: true, aa: true, px: 2.2e6, prMax: 1.5, prMin: 0.8, shadow: 1024, shadowExt: 55, world: 2, roads: 1, fog: [ 300, 850 ], fence: 1, propRing: 9, crown: 1, foliage: [ 80, 260 ], parked: true, cityCars: 2, facR: 170, facTex: 512, msaa: 0 },
+	{ id: 2, cards: [ 128, 192 ], shade: 0.5, name: 'Kerge', parkR: 200, wallAO: 1, fx: [ 0.45, 0.2, 0 ], ao: 0.42, smoke: 140, lite: true, aa: true, px: 2.2e6, prMax: 1.5, prMin: 0.8, shadow: 1024, shadowExt: 55, world: 2, roads: 1, fog: [ 300, 850 ], fence: 1, propRing: 9, crown: 1, foliage: [ 80, 260 ], parked: true, cityCars: 2, facR: 170, facTex: 512, msaa: 0 },
 	// 3 Kõrge: the full look with 2x MSAA and a little less of everything far away
 	{ id: 3, cards: [ 192, 288 ], shade: 0.5, name: 'Kõrge', wallAO: 1, fx: [ 0.45, 0.2, 0.06 ], ao: 0.38, smoke: 240, lite: false, aa: true, px: 5.0e6, prMax: 1.75, prMin: 0.8, shadow: 2048, shadowExt: 70, world: 3, roads: 2, fog: [ 240, 1150 ], fence: 1, propRing: 9, crown: 1, foliage: [ 110, 420 ], parked: false, cityCars: 4, facR: 300, facTex: 2048, msaa: 2 },
 	// 4 Täis: everything, as the desktop game was before the tiers
@@ -39,6 +39,8 @@ export const TIERS = [
 // smoke: how many tyre smoke puffs may be alive (smoke.js; fewer are drawn bigger)
 // propRing: street furniture is drawn in chunks at most this many chunks away
 // foliage: [ radius m, most trees ] of the detailed tree models near the car
+// parkR: parked cars are drawn within this many metres of the car (parked.js drawR; the upper tiers: all of them).
+//   Mini 14 Dec 2026: 143 k of the 724 k triangles of a frame were parked cars, on a chip that does ~23 ms a million
 // fx: [ asphalt sheen, cloud shadows' share of the sun, the sheen's fine grain ] (streetfx.js; 0 = that block is skipped)
 // cards: pixels of one tree picture in the far trees' atlas (treecards.js: 9 pictures x 10 species), shade: darkness of the
 //   leaf shadow under a tree that is not in the shadow map (0 = none)
@@ -78,7 +80,7 @@ export function guessTier( gpu, isTouch ) {
 	if ( /rtx|radeon rx|radeon pro|geforce gtx (9[5-9]0|10[5-9]0|16[5-9]0)|quadro (rtx|p[2-9]|t[12])|arc\(tm\) a[3-9]|arc a[3-9]|apple m\d/.test( r ) ) return 4;
 	if ( /apple/.test( r ) ) return 3;
 	if ( /iris\(r\) xe|iris xe|radeon\(tm\) (6|7|8)\d\dm|radeon (6|7|8)\d\dm/.test( r ) ) return 2;
-	if ( /intel/.test( r ) ) return 1; // HD / UHD Graphics, older Iris
+	if ( /intel/.test( r ) ) return 0; // HD / UHD Graphics, older Iris: Madal ran at 47..50 on Martin's UHD 630 (14 Dec 2026)
 	if ( /radeon\(tm\) graphics|radeon graphics|vega|geforce (mx|gt)\b|geforce \d{3}m/.test( r ) ) return 2;
 	return 3;
 
