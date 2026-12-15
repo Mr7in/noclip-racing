@@ -155,4 +155,6 @@ paths:
   packs plus the hand list (one 5 km DTM sheet is enough, scripts/walls/fetch-dtm.py names them). `CHECK=1` leaves the hand
   walls out and must report no difference to the packs (it did for 543_6586 and 543_6587).
 - Before adding a hand wall look at the map's own `rw` there (chunk `rw` rows): a hand wall beside an `rw` gives a face with no
-  step (check.py `no step`). Checked: pictures from the mark's camera, check.py 0 steps / 0 solid, no new flat segments.
+  step (check.py `no step`); so does one where the map draws the edge elsewhere (Espak: the map's yard edge south of z 1981 lies
+  4..6 m east of the real one, the hand wall stops there). Checked: pictures from the mark's camera, check.py 0 steps / 0 solid,
+  `no step` 8 -> 7 segments round the yard.
