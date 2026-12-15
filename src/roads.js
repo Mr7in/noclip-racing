@@ -2231,24 +2231,69 @@ export class Roads {
 
 		if ( c.wallRwb && c.wallRwb.length ) c.rwb = ( c.rwb || [] ).concat( c.wallRwb );
 
+		// Twin tunnels: two one-way tubes side by side (OSM maps each carriageway) are one box in real life, with one portal
+		// and a dividing wall (Ülemiste tunnel, marks mxn6q5qp / mxoinj4y: the game drew two 7 m tubes with earth between them,
+		// green spikes in the portal). tunGap: how far off the axis the cells of another tunnel at this level begin (null: none
+		// within 10 m); the roof and the head wall then reach halfway over the gap and a concrete face closes it at the mouth.
+		const tunGap = ( x, z, nx, nz, y, hw ) => {
+
+			const V = LV[ 2 ];
+			if ( ! V ) return null;
+			for ( let e = hw + 0.8; e <= hw + 10; e += 0.5 ) {
+
+				const i = Math.floor( x + nx * e - ox ), j = Math.floor( oz - z - nz * e );
+				if ( i < 0 || j < 0 || i >= N || j >= N ) return null;
+				const v = V[ j * N + i ];
+				if ( v === v && Math.abs( v - y ) < 1.5 ) return e;
+
+			}
+
+			return null;
+
+		};
+
 		// tunnel mouths: the head wall over the opening, from the tunnel roof up to the ground above it
 		for ( let k = 0, M = d.tm || []; k < M.length; k += 6 ) {
 
 			const x = M[ k ], z = M[ k + 1 ], y = M[ k + 2 ], ux = M[ k + 3 ], uz = M[ k + 4 ], hw = M[ k + 5 ];
 			const g = Math.max( W.smoothAt( x + ux * 4, z + uz * 4 ), W.smoothAt( x - ux * 2, z - uz * 2 ) );
-			if ( g < y + 5.1 ) continue;
-			const lx = uz, lz = - ux, T = B.rwall, top = g + 0.4;
+			const lx = uz, lz = - ux, T = B.rwall;
+			// reach to the left (+l) and right (-l) of the axis: halfway to a twin tube (sampled 2 and 5 m either side of the mouth)
+			const reach = s => {
+
+				let e = null;
+				for ( const o of [ 2, - 2, 5, - 5 ] ) { e = tunGap( x + ux * o, z + uz * o, lx * s, lz * s, y, hw - 0.3 ); if ( e !== null ) break; }
+				return e === null ? hw + 0.4 : ( hw + 0.1 + e ) / 2;
+
+			};
+			const rL = reach( 1 ), rR = reach( - 1 ), twin = rL > hw + 0.4 || rR > hw + 0.4;
+			if ( g < y + 5.1 && ! twin ) continue;
+			const top = Math.max( g, y + 5.5 ) + 0.4;
 			for ( const o of [ 0, 0.5 ] ) {
 
-				const p0 = T.v( x + lx * ( hw + 0.4 ) + ux * o, z + lz * ( hw + 0.4 ) + uz * o, 0, y + 4.9 ), p1 = T.v( x - lx * ( hw + 0.4 ) + ux * o, z - lz * ( hw + 0.4 ) + uz * o, 0, y + 4.9 );
-				const q0 = T.v( x + lx * ( hw + 0.4 ) + ux * o, z + lz * ( hw + 0.4 ) + uz * o, 0, top ), q1 = T.v( x - lx * ( hw + 0.4 ) + ux * o, z - lz * ( hw + 0.4 ) + uz * o, 0, top );
+				const p0 = T.v( x + lx * rL + ux * o, z + lz * rL + uz * o, 0, y + 4.9 ), p1 = T.v( x - lx * rR + ux * o, z - lz * rR + uz * o, 0, y + 4.9 );
+				const q0 = T.v( x + lx * rL + ux * o, z + lz * rL + uz * o, 0, top ), q1 = T.v( x - lx * rR + ux * o, z - lz * rR + uz * o, 0, top );
 				T.quad( p0, p1, q1, q0 );
 
 			}
 
-			const c0 = T.v( x + lx * ( hw + 0.4 ), z + lz * ( hw + 0.4 ), 0, top ), c1 = T.v( x - lx * ( hw + 0.4 ), z - lz * ( hw + 0.4 ), 0, top );
-			const d0 = T.v( x + lx * ( hw + 0.4 ) + ux * 0.5, z + lz * ( hw + 0.4 ) + uz * 0.5, 0, top ), d1 = T.v( x - lx * ( hw + 0.4 ) + ux * 0.5, z - lz * ( hw + 0.4 ) + uz * 0.5, 0, top );
+			const c0 = T.v( x + lx * rL, z + lz * rL, 0, top ), c1 = T.v( x - lx * rR, z - lz * rR, 0, top );
+			const d0 = T.v( x + lx * rL + ux * 0.5, z + lz * rL + uz * 0.5, 0, top ), d1 = T.v( x - lx * rR + ux * 0.5, z - lz * rR + uz * 0.5, 0, top );
 			T.quad( c0, c1, d1, d0 );
+			// the face of the dividing wall at the mouth, from below the floor to the roof
+			for ( const [ s, r ] of [ [ 1, rL ], [ - 1, rR ] ] ) {
+
+				if ( r <= hw + 0.4 ) continue;
+				const a = hw + 0.3;
+				for ( const o of [ 0, 0.5 ] ) {
+
+					const f0 = T.v( x + lx * s * a + ux * o, z + lz * s * a + uz * o, 0, y - 0.6 ), f1 = T.v( x + lx * s * r + ux * o, z + lz * s * r + uz * o, 0, y - 0.6 );
+					const h0 = T.v( x + lx * s * a + ux * o, z + lz * s * a + uz * o, 0, y + 4.9 ), h1 = T.v( x + lx * s * r + ux * o, z + lz * s * r + uz * o, 0, y + 4.9 );
+					if ( ( s > 0 ) === ( o === 0 ) ) T.quad( f0, f1, h1, h0 ); else T.quad( f0, h0, h1, f1 );
+
+				}
+
+			}
 
 		}
 
@@ -2704,7 +2749,16 @@ export class Roads {
 
 				// tunnel: walls and a ceiling; near the mouths the box stands out of the ground as the portal
 				for ( const sd of [ - 1, 1 ] ) B.tunnel.wall( pts, sd * ( hw + 0.3 ), ys, - 0.2, 5.0 );
-				B.tunnel.strip( pts, - hw - 0.3, hw + 0.3, 5.0, 4, ys );
+				// the roof reaches halfway to a twin tube beside it (see tunGap)
+				const roofTo = sd => p => {
+
+					const k = pts.indexOf( p ), a = pts[ Math.max( 0, k - 1 ) ], b = pts[ Math.min( pts.length - 1, k + 1 ) ];
+					const dx = b[ 0 ] - a[ 0 ], dz = b[ 1 ] - a[ 1 ], l = Math.hypot( dx, dz ) || 1;
+					const e = tunGap( p[ 0 ], p[ 1 ], sd * dz / l, - sd * dx / l, ys ? ys[ k ] : p[ 2 ], hw );
+					return sd * ( e === null ? hw + 0.3 : ( hw + 0.3 + e ) / 2 + 0.05 );
+
+				};
+				B.tunnel.strip( pts, roofTo( - 1 ), roofTo( 1 ), 5.0, 4, ys );
 				B.mark.strip( pts, - 0.2, 0.2, 4.97, 4, ys ); // a strip of lights along the ceiling
 
 			}
