@@ -3,6 +3,18 @@
 // Static markup is translated in place by localize(): every text node keeps its Estonian original.
 
 const EN = {
+	// benchmark (15 Dec 2026)
+	'Jõudlustest': 'Benchmark', '90 sekundit, sama sõit igas seadmes': '90 seconds, the same drive on every device', 'Mõõdab keskmist FPS-i ja 1% low näitu': 'Measures average FPS and the 1% low', 'Tulemus läheb seadmete edetabelisse': 'The result goes on the device leaderboard',
+	'Vali level': 'Pick a level', 'Sinu seadme level': "Your device's level", 'Mõõtmata': 'Not measured', 'Test lukustab leveli ja eraldusvõime, et seadmeid saaks omavahel võrrelda.': 'The test locks the level and the resolution so devices can be compared.',
+	'Mõõda oma seadet': 'Measure your device', 'ESC katkestab': 'ESC stops it', 'Laen linna': 'Loading the city', 'Jõudlustest katkestatud': 'Benchmark stopped',
+	'Koht seadmete edetabelis': 'Place on the device leaderboard', 'Kristiine, Sõpruse pst, Mustamäe': 'Kristiine, Sõpruse pst, Mustamäe', 'punkti': 'points', 'Sinu parim': 'Your best', 'Keskmine FPS': 'Average FPS', 'Eraldusvõime': 'Resolution',
+	'kaadri JS': 'frame JS', 'joonistuskäsku': 'draw calls', 'kolmnurka': 'triangles', 'pikka kaadrit': 'long frames',
+	'Kaadrisagedus jõudis ekraani värskendussageduseni. Proovi kõrgemat levelit.': "The frame rate reached the screen's refresh rate. Try a higher level.", 'Seda tulemust edetabelisse ei saadeta.': 'This result is not sent to the leaderboard.',
+	'Seadmete edetabel': 'Device leaderboard', 'Uuesti': 'Again', 'Kopeeri tulemus': 'Copy result', 'Tulemus kopeeritud': 'Result copied', 'Sõida edasi': 'Drive on',
+	'Auto sõidab ise: 90 sekundit Kristiinest mööda Sõpruse puiesteed Mustamäele, kuni 130 km/h\nLevel ja eraldusvõime on testi ajaks lukus, kaadrilimiit on maas\nPunktid: FPS × leveli kaal × pikslite hulk\nSulge teised kaardid ja programmid, sülearvuti pane laadima': 'The car drives itself: 90 seconds from Kristiine down Sõpruse puiestee to Mustamäe, up to 130 km/h\nThe level and resolution are locked for the test, the frame limit is off\nPoints: FPS × level weight × pixel count\nClose other tabs and programs, plug a laptop in',
+	'kestus': 'duration', 'pikkus': 'length', 'FINIŠ': 'FINISH', 'Käivita test': 'Run the test', 'Kõik seadmed': 'All devices', 'Arvutid': 'Computers', 'Telefonid': 'Phones',
+	'Seade': 'Device', 'Ekraan': 'Screen', 'Punktid': 'Points', 'Sellel levelil pole veel ühtegi tulemust. Ole esimene.': 'No results on this level yet. Be the first.', 'Arvuti': 'Computer', 'Telefon': 'Phone', 'Tahvel': 'Tablet', 'Külaline': 'Guest',
+	'Sinu seade': 'Your device', 'seadet': 'devices', 'seadet sellel levelil': 'devices on this level', 'Käivita test ja vaata, kuhu sinu seade teiste seas jääb.': 'Run the test and see where your device lands among the others.', 'Kopeeri testi link': 'Copy the test link',
 	'Ruumid': 'Rooms',
 	'Külalised sõidavad': 'Guests driving',
 	'Tühi, liitu esimesena': 'Empty, be the first',

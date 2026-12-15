@@ -72,6 +72,7 @@ import { BodyMotion, SUSP } from './bodymotion.js';
 import { loadDriver, Driver, Gauges, driverSeen } from './cockpit.js';
 import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
+import { Bench, BENCH_SECS, BENCH_VER, points as benchPoints } from './bench.js';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -844,6 +845,11 @@ function renderShowroom( dt ) {
 // ---------- state ----------
 let spawning = null; // { at: Vector3, t }
 let started = false, paused = false, inMenu = true;
+// the benchmark (src/bench.js; the glue is "benchmark" further down): declared here because the pause and menu code above
+// the loop ask `bench.on`
+let benchRes = null, benchKeep = null;
+const benchTmp = { e: new THREE.Euler() };
+const bench = new Bench( { t, onDone: R => benchDone( R ) } );
 const CAMS = [
 	{ name: 'Taga', back: 8.5, up: 2.7, look: 4 },
 	{ name: 'Kaugel', back: 14, up: 5, look: 3 },
@@ -1247,6 +1253,7 @@ const isShown = el => el.offsetParent !== null;
 function navRoot() {
 
 	if ( hub && hub.open ) return $( 'results' );
+	if ( benchRes && ! benchRes.hidden ) return benchRes;
 	if ( paused ) return $( 'pause' );
 	if ( ! inMenu ) return null;
 	if ( document.body.classList.contains( 'detail-open' ) ) return $( menuView === 'boards' ? 'lb-detail' : 'ev-detail' );
@@ -1491,6 +1498,8 @@ document.addEventListener( 'click', e => {
 function setPaused( on ) {
 
 	if ( hub && hub.open ) { if ( ! on ) resultsEnd(); return; } // the results screen holds the game; leaving it is free roam
+	if ( on && bench.on ) { benchStop(); return; } // ESC / Start during the benchmark ends it
+	if ( benchRes && ! benchRes.hidden ) { if ( ! on ) benchClose(); return; } // its result card holds the game like the results screen
 	if ( ! started || inMenu || spawning && on ) return;
 	paused = on;
 	if ( on ) { rumbleStop(); nitroOff(); }
@@ -1613,8 +1622,10 @@ const RACE = {
 	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
 	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
 	live: { img: 'k/live', name: 'Live linn', pts: [ 'Teised sõitjad samas Tallinnas', 'Võistlused töötavad nagu tavaliselt', 'Sinu embleem on auto ustel' ] },
+	// the benchmark (src/bench.js, 15 Dec 2026): one fixed drive, the device's frame rate, the board of devices
+	bench: { img: 'k/sprint', name: 'Jõudlustest', pts: [ '90 sekundit, sama sõit igas seadmes', 'Mõõdab keskmist FPS-i ja 1% low näitu', 'Tulemus läheb seadmete edetabelisse' ] },
 };
-const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'polt', 'find', 'patrol' ];
+const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'polt', 'find', 'patrol', 'bench' ];
 const racePts = cat => ( RACE[ cat ].pts || t( ( MODE_PAGE[ cat ] || { pts: '' } ).pts ).split( '\n' ).slice( 0, 3 ) ).map( x => t( x ) );
 const raceSub = cat => { const b = document.querySelector( `#ev-tabs [data-t="${cat}"] small` ); return b ? b.textContent : ''; };
 let racePage = 'pick', rpOn = 0;
@@ -1655,6 +1666,7 @@ function openRaceMode( cat, focus ) {
 	if ( cat === 'free' ) cat = 'live'; // one city, always online (Martin, 15 Dec 2026): Vaba sõit is Live linn
 	if ( cat === 'live' ) liveCount();
 	evCat = cat; if ( RACE_PICK.includes( cat ) ) store.set( 'evcat', cat );
+	if ( cat === 'bench' && ! String( evKey ).startsWith( 'bench:' ) ) evKey = 'bench:' + S.detail;
 	$( 'v-modes' ).dataset.cat = cat;
 	buildModeList( focus );
 	setRacePage( 'mode' );
@@ -1789,7 +1801,7 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // The frames are public/menu/*.webp (live game shots, stylised); Polt uses its own picture.
 // v4 media (14 Dec 2026): one frame per mode shot in the game itself (srv shoot.py: photo mode, top tier, the real cars and
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
-const DISC_IMG = { free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', find: 'k/find', polt: '/polt/kebab.webp', patrol: 'k/patrol', live: 'k/live' };
+const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', find: 'k/find', polt: '/polt/kebab.webp', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
 const EV_IMG = new Set( [ 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-tll', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
@@ -2277,6 +2289,20 @@ function evItems( cat ) {
 		return out;
 
 	}
+	if ( cat === 'bench' ) {
+
+		// one row per graphics level, the heaviest first; the level this device runs on is marked
+		const B = store.get( 'bench', {} ), out = [ { head: t( 'Vali level' ) } ];
+		for ( let i = TIERS.length - 1; i >= 0; i -- ) {
+
+			const mine = B[ i ] && B[ i ].ver === BENCH_VER ? B[ i ] : null;
+			out.push( { key: 'bench:' + i, title: t( TIER_NAMES[ i ] ), right: mine ? fmtPts( mine.pts ) : '', sub: ( i === S.detail ? t( 'Sinu seadme level' ) + ' | ' : '' ) + ( mine ? `${mine.avg.toFixed( 0 )} FPS, 1% low ${mine.low.toFixed( 0 )}` : t( 'Mõõtmata' ) ), thumb: BENCH_ICON, board: '', pic: menuImg( 'k/sprint' ), fn: () => openBench( i ) } );
+
+		}
+		out.push( { note: t( 'Test lukustab leveli ja eraldusvõime, et seadmeid saaks omavahel võrrelda.' ) } );
+		return out;
+
+	}
 	const d = game.data, C = evCatalog()[ cat ], out = [];
 	const P = game.progress();
 	const add = ( it, i, thumb, board, extra = {} ) => out.push( { ...it, key: cat + ':' + i, thumb, board, ...extra } );
@@ -2313,6 +2339,8 @@ function openPolt( page ) {
 // The disciplines: picture tiles across the top of Sõida (free roam first, it starts at once), each with how far you are in it.
 const DISC_ICON = { free: SVG( '<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="4.5"/><path d="M24 28.5V41M19.8 22.5 8.5 19M28.2 22.5 39.5 19"/>' ), gym: SVG( '<path d="M19 9h10l8 27H11zM15.5 21h17M13 30h22M6 40h36"/>' ) };
 // the colour of each discipline (src/kinds.js); jumps have no pillar and keep the plain look
+const BENCH_ICON = SVG( '<path d="M7 35a17 17 0 1 1 34 0"/><path d="M24 35l9-13"/><circle cx="24" cy="35" r="2.6"/><path d="M12 35h3M33 35h3M24 18v3"/>' );
+const fmtPts = v => String( Math.round( v ) ).replace( /\B(?=(\d{3})+$)/g, ' ' ) + ' p';
 const DISC_KIND = { circuit: 'circuit', gym: 'gym', sprint: 'sprint', drift: 'drift', find: 'view' };
 function buildEvTabs() {
 
@@ -2361,6 +2389,16 @@ function buildEvTabs() {
 		const b = tile( kindIcon( 'patrol' ), t( 'Kaardipatrull' ), t( 'Leia kaardivead, saa XP-d' ), patrolMine ? String( patrolMine.marks ) : '' );
 		b.dataset.k = 'patrol'; b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'patrol'; b.setAttribute( 'aria-selected', evCat === 'patrol' );
 		b.onclick = () => { evCat = 'patrol'; store.set( 'evcat', 'patrol' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
+
+	}
+
+	// the benchmark: a tab like Polt's, its rows are the graphics levels
+	{
+
+		const B = store.get( 'bench', {} ), best = Object.values( B ).filter( r => r && r.ver === BENCH_VER ).sort( ( a, b ) => b.pts - a.pts )[ 0 ];
+		const b = tile( BENCH_ICON, t( 'Jõudlustest' ), best ? fmtPts( best.pts ) : t( 'Mõõda oma seadet' ), '' );
+		b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'bench'; b.setAttribute( 'aria-selected', evCat === 'bench' );
+		b.onclick = () => { evCat = 'bench'; store.set( 'evcat', 'bench' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
 
 	}
 
@@ -6274,6 +6312,8 @@ function frameStats( dt, playing ) {
 	}
 
 	governor.frame( dt, playing );
+	// the benchmark: the level's best resolution for this screen, held (devices are compared at the same settings)
+	if ( bench.on ) { MAX_PR = maxPR(); setPR( MAX_PR ); adaptT = 0; adaptDt.length = 0; return; }
 	if ( ! playing ) { adaptT = 0; adaptDt.length = 0; return; }
 	adaptT += dt;
 	if ( adaptT < 0 ) return; // held back after a trip (trySpawn): those frames are loading
@@ -6541,11 +6581,179 @@ function setTier( v, why ) {
 
 }
 
+// ---------- benchmark (src/bench.js; Martin, 15 Dec 2026: the game as a tech demo and a performance demo) ----------
+// Sõida > Võistlused > Jõudlustest: a row per graphics level, the board of devices for that level, "Käivita test". The run
+// locks the level (the governor's `auto` is off while bench.on), the resolution (frameStats) and takes the frame limit off;
+// benchRestore puts the player's own settings back. The car is carried along the route by bench.drive in the loop; modes,
+// the career, Kindlustuse riskihinnang and the telemetry's fps / dip events stand still meanwhile. The result goes to
+// POST /api/bench (not from a software renderer, localhost or ?notrack) and into store 'bench' (the best per level).
+const gpuShort = () => { let g = GPU; const m = /^ANGLE \((.*)\)$/.exec( g ); if ( m ) { const a = m[ 1 ].split( ',' ); g = ( a[ 1 ] || a[ 0 ] ).trim(); } return g.replace( /^ANGLE Metal Renderer:\s*/i, '' ).replace( /\(0x[0-9a-f]+\)/ig, '' ).replace( /\s+(Direct3D|D3D|OpenGL)\w*.*$/i, '' ).replace( /\s+/g, ' ' ).trim().slice( 0, 60 ) || 'GPU'; };
+const benchDev = isTouch ? ( Math.min( screen.width, screen.height ) >= 700 ? 'tablet' : 'phone' ) : 'desktop';
+const benchPid = () => { try { return localStorage.getItem( 'tsoit2.pid' ) || ''; } catch { return ''; } };
+const benchQuiet = /[?&]notrack\b/.test( location.search ) || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || guessTier( GPU, false ) === 0 && /swiftshader|llvmpipe|softpipe|software|basic render/i.test( GPU );
+function benchStart( tier ) {
+
+	if ( ! started || bench.on ) return;
+	benchClose( true );
+	if ( hub && hub.open ) closeResults();
+	if ( paused ) setPaused( false );
+	game.stop();
+	benchKeep = { gfx: S.gfx, tier: S.detail, cam: S.cam };
+	S.gfx = tier; governor.cap = 0; governor.trial = null; setTier( tier, 'hand' );
+	S.cam = 0; // every device films it the same way: the chase camera
+	pacer.setLimit( 0 );
+	bench.begin( tier );
+	startGame( { bench: true } );
+	game.goTo( bench.start.x, bench.start.z, bench.start.yaw, true );
+	track( 'bench', 'start', String( tier ) );
+
+}
+
+function benchRestore() {
+
+	const k = benchKeep; benchKeep = null;
+	if ( ! k ) return;
+	S.gfx = k.gfx; S.cam = k.cam; pacer.setLimit( S.fps );
+	setTier( k.gfx === 'auto' ? k.tier : k.gfx, 'hand' ); governor.settle( 6 );
+	// the car stands where the run left it, on its wheels, as after a trip
+	vehicle.place( vehicle.pos.x, vehicle.pos.z, vehicle.yaw, vehicle.pos.y + 1 ); bodyMotion.reset(); skids.lift(); last = performance.now();
+
+}
+
+function benchStop() {
+
+	if ( ! bench.on ) return;
+	const wasLoading = bench.state === 'load';
+	bench.abort();
+	if ( wasLoading ) { const k = benchKeep; benchKeep = null; if ( k ) { S.gfx = k.gfx; S.cam = k.cam; pacer.setLimit( S.fps ); setTier( k.gfx === 'auto' ? k.tier : k.gfx, 'hand' ); } }
+	else benchRestore();
+	track( 'bench', 'stop' );
+	toast( t( 'Jõudlustest katkestatud' ), 2200 );
+
+}
+
+addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'hidden' ) benchStop(); } );
+
+function benchDone( R ) {
+
+	const size = renderer.getDrawingBufferSize( new THREE.Vector2() );
+	benchRestore();
+	if ( ! R ) { toast( t( 'Jõudlustest katkestatud' ), 2200 ); return; }
+	R.w = Math.round( size.x ); R.h = Math.round( size.y ); R.hz = pacer.hz; R.gpuName = gpuShort(); R.dev = benchDev; R.car = S.car;
+	R.pts = benchPoints( R.avg, R.low, R.tier, R.w * R.h );
+	track( 'bench', 'done', `t${R.tier} ${R.w}x${R.h}`, R.avg, R.low, `p${R.pts} p99:${R.p99} j${R.js} g${R.gpu} c${R.calls} k${Math.round( R.tris / 1000 )} s${R.stalls} hz${R.hz} ${R.gpuName}` );
+	// the best per level stays on this device
+	const B = store.get( 'bench', {} ), old = B[ R.tier ];
+	R.best = ! old || old.ver !== BENCH_VER || R.pts > old.pts;
+	if ( R.best ) { B[ R.tier ] = { ver: BENCH_VER, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, at: Date.now() }; store.set( 'bench', B ); }
+	benchShow( R );
+	if ( ! benchQuiet ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car } ).then( A => {
+
+		if ( ! A || ! benchRes || benchRes.hidden ) return;
+		benchRes.querySelector( '.br-place' ).textContent = A.rank ? `${t( 'Koht seadmete edetabelis' )}: ${A.rank}. / ${A.n} (${t( TIER_NAMES[ R.tier ] )})` : '';
+
+	} );
+
+}
+
+// the result card: the points big, the four numbers that matter, the detail line, what to do next
+function benchShow( R ) {
+
+	if ( ! benchRes ) { benchRes = mkEl( 'div' ); benchRes.id = 'bench-res'; document.body.append( benchRes ); }
+	const el = benchRes; el.innerHTML = ''; el.hidden = false;
+	const card = mkEl( 'div', 'br-card' );
+	card.append( mkEl( 'span', 'ui-label', t( 'Jõudlustest' ) + ' | ' + t( 'Kristiine, Sõpruse pst, Mustamäe' ) ) );
+	const big = mkEl( 'div', 'br-big' ); big.append( mkEl( 'b', '', fmtPts( R.pts ).replace( ' p', '' ) ), mkEl( 'span', '', t( 'punkti' ) + ( R.best ? ' | ' + t( 'Sinu parim' ) : '' ) ) ); card.append( big );
+	const row = mkEl( 'div', 'br-row' );
+	for ( const [ v, l ] of [ [ R.avg.toFixed( 0 ), t( 'Keskmine FPS' ) ], [ R.low.toFixed( 0 ), '1% low' ], [ t( TIER_NAMES[ R.tier ] ), t( 'Level' ) ], [ `${R.w} × ${R.h}`, t( 'Eraldusvõime' ) ] ] ) { const d = mkEl( 'div' ); d.append( mkEl( 'b', '', v ), mkEl( 'small', '', l ) ); row.append( d ); }
+	card.append( row );
+	const det = [ R.gpuName, `${R.hz} Hz`, `${t( 'kaadri JS' )} ${R.js} ms`, R.gpu ? `GPU ${R.gpu} ms` : '', `${R.calls} ${t( 'joonistuskäsku' )}`, `${Math.round( R.tris / 1000 )}k ${t( 'kolmnurka' )}`, `${R.stalls} ${t( 'pikka kaadrit' )}` ].filter( Boolean );
+	card.append( mkEl( 'p', 'br-det', det.join( ' | ' ) ) );
+	// a screen that could not show more: say so (the frame rate hit the refresh rate, the device has room left)
+	if ( R.avg > R.hz * 0.97 ) card.append( mkEl( 'p', 'br-note', t( 'Kaadrisagedus jõudis ekraani värskendussageduseni. Proovi kõrgemat levelit.' ) ) );
+	card.append( mkEl( 'p', 'br-place', benchQuiet ? t( 'Seda tulemust edetabelisse ei saadeta.' ) : '' ) );
+	const btns = mkEl( 'div', 'br-btns' );
+	const btn = ( txt, fn, cls ) => { const b = mkEl( 'button', 'ui-btn nav' + ( cls || '' ), txt ); b.onclick = fn; btns.append( b ); return b; };
+	const first = btn( t( 'Seadmete edetabel' ), () => { benchClose( true ); openMenu(); evKey = 'bench:' + R.tier; showView( 'modes', { push: true, race: 'bench' } ); }, ' primary' );
+	btn( t( 'Uuesti' ), () => benchStart( R.tier ) );
+	btn( t( 'Kopeeri tulemus' ), () => { const txt = `Tallinn Racing ${t( 'Jõudlustest' )}: ${fmtPts( R.pts )} | ${R.avg.toFixed( 0 )} FPS (1% low ${R.low.toFixed( 0 )}) | ${t( TIER_NAMES[ R.tier ] )}, ${R.w}×${R.h} | ${R.gpuName} | https://tallinn.racing/?bench=1`; ( navigator.clipboard ? navigator.clipboard.writeText( txt ) : Promise.reject() ).then( () => toast( t( 'Tulemus kopeeritud' ) ) ).catch( () => toast( txt, 6000 ) ); } );
+	btn( t( 'Sõida edasi' ), () => benchClose() );
+	card.append( btns ); el.append( card );
+	paused = true; keys.clear(); rumbleStop();
+	if ( document.pointerLockElement ) document.exitPointerLock();
+	focusOn( first );
+
+}
+
+function benchClose() {
+
+	if ( ! benchRes || benchRes.hidden ) return;
+	benchRes.hidden = true;
+	paused = false; last = performance.now();
+
+}
+
+// the page's detail: the route on the map, the points, the board of devices for the level and your own result on it
+let benchDevF = '';
+function openBench( tier ) {
+
+	const B = store.get( 'bench', {} ), mine = B[ tier ] && B[ tier ].ver === BENCH_VER ? B[ tier ] : null;
+	const R0 = bench.line, a = EN_( R0[ 0 ], R0[ 1 ] ), z = EN_( R0[ R0.length - 2 ], R0[ R0.length - 1 ] ), route = [];
+	for ( let i = 0; i < R0.length; i += 2 ) route.push( ...EN_( R0[ i ], R0[ i + 1 ] ) );
+	const o = { k: null, kind: t( 'Jõudlustest' ), title: t( 'Seadmete edetabel' ) + ' | ' + t( TIER_NAMES[ tier ] ),
+		text: t( 'Auto sõidab ise: 90 sekundit Kristiinest mööda Sõpruse puiesteed Mustamäele, kuni 130 km/h\nLevel ja eraldusvõime on testi ajaks lukus, kaadrilimiit on maas\nPunktid: FPS × leveli kaal × pikslite hulk\nSulge teised kaardid ja programmid, sülearvuti pane laadima' ),
+		stats: mine ? [ [ fmtPts( mine.pts ), t( 'Sinu parim' ) ], [ mine.avg.toFixed( 0 ), t( 'Keskmine FPS' ) ], [ mine.low.toFixed( 0 ), '1% low' ] ] : [ [ '1:30', t( 'kestus' ) ], [ '3,1 km', t( 'pikkus' ) ], [ t( TIER_NAMES[ tier ] ), t( 'Level' ) ] ],
+		route, marks: [ { E: a[ 0 ], N: a[ 1 ], color: '#3ecf6a', label: t( 'START' ), r: 9, pulse: true }, { E: z[ 0 ], N: z[ 1 ], color: '#e0442e', label: t( 'FINIŠ' ), r: 8 } ],
+		cta: t( 'Käivita test' ), go: () => benchStart( tier ),
+		table: ( tab, side, filt ) => benchBoard( tab, side, filt, tier ) };
+	openIntro( o );
+	// the page may not be laid out yet when the detail is filled (the map's canvas has no size): fit the route again a frame later
+	requestAnimationFrame( () => { if ( intro === o ) introMap.fit( route, 1.6 ); } );
+
+}
+
+let benchGen = 0;
+async function benchBoard( tab, side, filt, tier ) {
+
+	const gen = ++ benchGen;
+	filt.innerHTML = '';
+	for ( const [ k, name ] of [ [ '', 'Kõik seadmed' ], [ 'desktop', 'Arvutid' ], [ 'phone', 'Telefonid' ] ] ) { const c = mkEl( 'button', 'chip nav', t( name ) ); c.setAttribute( 'aria-pressed', k === benchDevF ); c.onclick = () => { benchDevF = k; benchBoard( tab, side, filt, tier ); }; filt.append( c ); }
+	tab.innerHTML = ''; side.innerHTML = '';
+	tab.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
+	const G = await account.benchBoard( tier, BENCH_VER, benchDevF, benchPid() );
+	if ( gen !== benchGen ) return;
+	tab.innerHTML = '';
+	if ( ! G ) { tab.append( mkEl( 'div', 'lbnote', t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ) ); return; }
+	const sheet = mkEl( 'div', 'lbtab bntab' ); tab.append( sheet );
+	const head = mkEl( 'div', 'lbtab-h' );
+	[ '#', t( 'Seade' ), t( 'Ekraan' ), 'FPS', '1% low', t( 'Punktid' ) ].forEach( ( h, i ) => head.append( mkEl( 'span', 'h' + i, h ) ) );
+	sheet.append( head );
+	if ( ! G.rows.length ) sheet.append( mkEl( 'div', 'lbnote', t( 'Sellel levelil pole veel ühtegi tulemust. Ole esimene.' ) ) );
+	const DEVN = { desktop: 'Arvuti', phone: 'Telefon', tablet: 'Tahvel' };
+	for ( const r of G.rows ) {
+
+		const b = mkEl( 'div', 'lbr' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' ) );
+		const nm = mkEl( 'b', '', r.gpu ); nm.append( mkEl( 'small', 'bn-sub', ( r.username || t( 'Külaline' ) ) + ', ' + t( DEVN[ r.dev ] || 'Arvuti' ) ) );
+		b.append( mkEl( 'i', '', r.rank ), nm, mkEl( 'span', '', `${r.w}×${r.h}` ), mkEl( 'u', '', Math.round( r.avg ) ), mkEl( 'u', '', Math.round( r.low ) ), mkEl( 'em', '', fmtPts( r.pts ).replace( ' p', '' ) ) );
+		sheet.append( b );
+
+	}
+
+	const card = mkEl( 'div', 'lbme ui-tile' );
+	card.append( mkEl( 'span', 'ui-label', t( 'Sinu seade' ) + ' | ' + t( TIER_NAMES[ tier ] ) ) );
+	const big = mkEl( 'div', 'big' ); big.append( mkEl( 'b', '', G.me ? G.me.rank + '.' : '–' ), mkEl( 'span', '', G.me ? fmtPts( G.me.pts ) : `${G.n} ${t( 'seadet' )}` ) ); card.append( big );
+	card.append( mkEl( 'p', '', G.me ? `${gpuShort()} | ${G.n} ${t( 'seadet sellel levelil' )}` : t( 'Käivita test ja vaata, kuhu sinu seade teiste seas jääb.' ) ) );
+	const a = mkEl( 'button', 'ui-btn nav', t( 'Kopeeri testi link' ) );
+	a.onclick = () => { const u = 'https://tallinn.racing/?bench=1'; ( navigator.clipboard ? navigator.clipboard.writeText( u ) : Promise.reject() ).then( () => toast( t( 'Link kopeeritud' ) ) ).catch( () => toast( u ) ); };
+	card.append( a ); side.append( card );
+
+}
+
 const governor = new Governor( {
 	get: () => S.detail, set: setTier, store,
 	// cpu: the GPU's clock says the frame is not slow because of the pixels, so lowering the resolution cannot help
 	pr: () => ( { pr, min: minPR(), max: MAX_PR, cpu: gpuTimer.ok && ! gpuBound } ),
-	auto: () => S.gfx === 'auto',
+	auto: () => S.gfx === 'auto' && ! bench.on,
 	calm: () => ! game.run,
 	top: isTouch ? 2 : 4,
 	floor: isTouch ? 0 : Math.max( 0, guessTier( GPU, isTouch ) - 1 ),
@@ -6589,6 +6797,7 @@ async function boot() {
 	if ( inMenu && menuView === 'home' ) hub.home(); // the tiles need the tracks, which have just arrived
 	openDare();
 	// polt.fyi's "Alusta esimest vahetust" (https://tallinn.racing/?polt=1): Sõida opens on Polt's page
+	if ( new URLSearchParams( location.search ).has( 'bench' ) ) { history.replaceState( null, '', location.pathname ); track( 'bench', 'link', document.referrer ? new URL( document.referrer ).hostname : '' ); showView( 'modes', { push: true, race: 'bench' } ); }
 	if ( new URLSearchParams( location.search ).has( 'polt' ) ) { history.replaceState( null, '', location.pathname ); track( 'polt-link', document.referrer ? new URL( document.referrer ).hostname : '' ); evCat = 'polt'; store.set( 'evcat', 'polt' ); showView( 'modes', { push: true } ); }
 	// parked cars load after the city is up, so they never hold back the start
 	setTimeout( () => roads.parked.load().catch( e => console.warn( 'parked cars', e ) ), 2500 );
@@ -6604,11 +6813,15 @@ function startGame( o = {} ) {
 	syncCar();
 	audio.unlock();
 	// the song playing in the menu plays on into the drive (Martin, 9 Dec 2026: no new song when a drive starts)
-	track( 'drive', S.car, presetOf( S.aid ), o.resume ? 'garage' : S.place );
+	if ( ! o.bench ) track( 'drive', S.car, presetOf( S.aid ), o.resume ? 'garage' : S.place );
 	// the first drive of a new player is the onboarding (career.js); a third visit without an account gets the account card
-	career.startOnboarding( isNewPlayer() && xp.total === 0 && ! store.get( 'played', false ) );
-	if ( career.sess >= 3 ) setTimeout( () => career.askAccount( 'session' ), 90000 );
-	store.set( 'played', true );
+	if ( ! o.bench ) {
+
+		career.startOnboarding( isNewPlayer() && xp.total === 0 && ! store.get( 'played', false ) );
+		if ( career.sess >= 3 ) setTimeout( () => career.askAccount( 'session' ), 90000 );
+		store.set( 'played', true );
+
+	}
 	inMenu = false;
 	document.body.classList.remove( 'sub', 'detail-open', 'st-drive', 'st-ctrl', ...VIEWS.map( n => 'view-' + n ) );
 	menuView = 'home'; intro = null;
@@ -6620,7 +6833,7 @@ function startGame( o = {} ) {
 	vehicle.setAssist( S.aid );
 	orbit.yaw = 0; orbit.pitch = 0;
 	last = performance.now();
-	ctlHint();
+	if ( ! o.bench ) ctlHint();
 
 }
 
@@ -6768,6 +6981,7 @@ function loop( now ) {
 			lastFrameJS = stall.end - frameT0;
 			SPENT.n ++; if ( SPENT.js.length < 8000 ) SPENT.js.push( lastFrameJS );
 			DIP.n ++; DIP.js += lastFrameJS;
+			if ( bench.state === 'run' ) bench.frame( frameT0, lastFrameJS, gpuTimer.ok ? gpuTimer.last : 0, drawn.calls, drawn.tris );
 			frameT0 = 0;
 			// the time until the next frame the pacer draws goes to the loading (idle.js)
 			idleSlot( pacer.lastDraw, pacer.n * pacer.vs );
@@ -6793,6 +7007,9 @@ function frame( now ) {
 
 
 	if ( inMenu && menuView === 'modes' && intro && isShown( $( 'introc' ) ) ) introMap.draw();
+
+	if ( bench.on && ( inMenu || mapOpen || photo ) ) benchStop(); // the benchmark runs on the road only
+	if ( bench.state === 'load' && ! spawning ) bench.arrived( performance.now() );
 
 	if ( inMenu && menuView === 'garage' ) {
 
@@ -6820,8 +7037,8 @@ function frame( now ) {
 	let input = IDLE_IN;
 	if ( inMenu ) pollPad( dt ); else input = readInput( dt );
 	frameStats( dt, ! paused && ! spawning && ! inMenu );
-	if ( ! paused && ! spawning && ! inMenu ) telemetry.frame( dt );
-	dipFrame( dt, ! paused && ! spawning && ! inMenu && ! photo );
+	if ( ! paused && ! spawning && ! inMenu && ! bench.on ) telemetry.frame( dt );
+	dipFrame( dt, ! paused && ! spawning && ! inMenu && ! photo && ! bench.on );
 	if ( paused ) {
 
 		if ( audio.ctx ) audio.update( vehicle.rpm, 0, 0, 0, 0, true );
@@ -6843,7 +7060,8 @@ function frame( now ) {
 	} else {
 
 		stage( 'physics' );
-		vehicle.update( dt, input );
+		// the benchmark puts the car on its route by the clock (bench.js); nothing is driven
+		if ( bench.on ) bench.drive( vehicle, world, performance.now(), dt, benchTmp ); else vehicle.update( dt, input );
 		stage( 'world' );
 		updateWater( dt );
 		trail( dt );
@@ -6875,7 +7093,7 @@ function frame( now ) {
 	}
 
 	stage( 'game' );
-	if ( ! inMenu ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning && ! paused ) boonusTick( dt ); }
+	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning && ! paused ) boonusTick( dt ); }
 	stage( 'tag' ); // shadow flags apart from the reveal (14 Dec 2026: `rev` read 10 ms a frame and nothing said which half)
 	shadowT -= dt;
 	if ( shadowT <= 0 ) { tagShadows(); shadowT = 1; }
@@ -7028,7 +7246,7 @@ function frame( now ) {
 	const gy = world.ready ? world.ground( vehicle.pos.x, vehicle.pos.z, vehicle.pos.y ) : 0;
 	stage( 'live' );
 	{ const m = liveMe, rev = vehicle.gear === - 1; m.pos = vehicle.vpos; m.quat = vehicle.quat; m.speed = vehicle.speed; m.steer = vehicle.steer; m.rpm = vehicle.rpm;
-		m.brake = inMenu ? 0 : rev ? ctl.throttle : ctl.brake; m.reverse = ! inMenu && rev; m.nitro = NOS.on; m.run = !! game.run;
+		m.brake = inMenu ? 0 : rev ? ctl.throttle : ctl.brake; m.reverse = ! inMenu && rev; m.nitro = NOS.on; m.run = !! game.run || bench.on;
 		m.car = S.car; m.paint = S.colors[ S.car ] || 0; m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo;
 		try { live.update( dt, m ); } catch ( e ) { if ( ! live.err ) { live.err = 1; console.warn( 'live', e ); track( 'error', 'live', String( e && e.message ).slice( 0, 80 ) ); } } }
 	car.shadow.position.set( vehicle.vpos.x, gy + 0.1, vehicle.vpos.z );
@@ -7078,7 +7296,7 @@ function frame( now ) {
 	// the words on the light pillars (src/beacons.js): what each one is and what to do there
 	// the career's three numbers (prototype "Karjäär", 15 Dec 2026): kilometres driven and time played, counted here, kept on
 	// this device (store 'life'); races are counted when the results open
-	if ( ! spawning && ! inMenu && ! paused && started && dt > 0 && dt < 0.5 ) { life.ms += dt * 1000; life.km += Math.min( 120, Math.abs( vehicle.speed || 0 ) ) * dt / 1000; if ( ( life.dirty += dt ) > 15 ) saveLife(); }
+	if ( ! spawning && ! inMenu && ! paused && started && ! bench.on && dt > 0 && dt < 0.5 ) { life.ms += dt * 1000; life.km += Math.min( 120, Math.abs( vehicle.speed || 0 ) ) * dt / 1000; if ( ( life.dirty += dt ) > 15 ) saveLife(); }
 	if ( ! spawning && ! inMenu && ! mapOpen && ! paused && started && game.beacons ) beaconLabels.frame( camera, game.beacons.labelItems(), career.keyName(), dt ); else beaconLabels.hide();
 	updateBadges( dt );
 	if ( ! inMenu || menuView === 'settings' ) drawTacho(); // settings: the rev counter shows as a live preview
@@ -7095,7 +7313,7 @@ if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stunt
 boot();
 
 // test hooks
-window.__game = { goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

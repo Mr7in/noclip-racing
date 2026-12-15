@@ -119,3 +119,13 @@ paths:
   also made on first use by `renameAt`). 429 { code: 'rename_wait', until }, 409 username_taken, 400 rename_same. GET /api/me
   carries `renameAt`. Settings > Konto: "Uus kasutajanimi" + "Vaheta kasutajanime"; the live socket reconnects with the new name.
   Boards, ghosts, emblems and the live city read names through users, so nothing else changes. Tested on wrangler dev --local.
+
+## Benchmark: the board of devices (15 Dec 2026)
+- Table `bench` (migrations/0016_bench.sql, also made on first use by `benchTable`): one row per pid (the browser's anonymous
+  id of telemetry.js), level and `BENCH_VER`, the device's best run; `user_id` when the sender was signed in (the name on the row).
+- POST /api/bench { pid, tier, ver, avg, low, w, h, gpu, dev, p99, js, gpums, calls, tris, stalls, hz, car } -> { ok, pts, best,
+  rank, n }: 30 an hour per IP, the points are counted in the worker (`benchPoints`, the same sum as src/bench.js), the row
+  changes only when the points beat the old ones. GET /api/bench?tier=0..4[&dev=desktop|phone|tablet][&pid=] -> { rows (top 50:
+  rank, username, dev, gpu, w, h, avg, low, pts, mine), n, me }.
+- The frame rates are taken on trust: a toy board, nothing is won. Tested on wrangler dev --local (good, worse run, low over
+  avg, bad pid, half level, the dev filter, `mine` by pid).

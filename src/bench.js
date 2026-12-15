@@ -1,0 +1,154 @@
+// Benchmark (15 Dec 2026, Martin: the game as a tech demo that runs well on a phone, a mid laptop and a gaming PC).
+// One fixed drive every device does the same way: 90 s from Kristiine down Sõpruse pst to Mustamäe at up to 130 km/h. The car
+// is not driven by the physics: it is put on the route by the clock (place = time), so a slow device sees the same streets
+// at the same second as a fast one and only its frames differ. While it runs the graphics level is locked (no governor),
+// the resolution sits at the level's best for the screen (no scaler) and the frame limit is off (main.js does those).
+//
+//   const bench = new Bench( { t, onDone } )
+//   bench.begin( tier )          state 'load': main.js takes the car to bench.start (x, z, yaw)
+//   bench.arrived( nowMs )       the trip is over: 'settle' (the car stands, the city streams in), then 'run'
+//   bench.drive( vehicle, world, nowMs, dt )   every frame instead of vehicle.update
+//   bench.frame( nowMs, jsMs, gpuMs, calls, tris )   after every drawn frame
+//   bench.abort()
+// The result (onDone( R )): avg = frames drawn / seconds, low = the 1 % low (the rate of the slowest 1 % of the frames),
+// p99 = the 99th percentile frame in ms, js / gpu = median frame JS and GPU ms (gpu 0 without the timer), calls / tris =
+// the scene pass's averages, stalls = frames over 100 ms, pts = the points (see `points`).
+import ROUTE from './bench-route.json';
+import './bench.css';
+
+export const BENCH_VER = 1; // the route, speed or scoring changed: a new number starts the device board afresh
+export const BENCH_SECS = 90;
+const SETTLE = 5, VMAX = 36, RAMP = 8, STEP = 4; // seconds standing at the start; m/s; seconds to reach it; metres between route points
+const N = ROUTE.length / 2;
+// how heavy a level is to draw, for the points: the same frame rate is worth more on a higher level
+export const TIER_K = [ 0.35, 0.5, 0.65, 0.85, 1 ];
+
+// points: the frame rate (three parts average, one part 1 % low) x the level's weight x the root of the megapixels drawn
+// (against 1920 x 1080). 60 FPS on Täis at 1080p = 6000.
+export function points( avg, low, tier, px ) {
+
+	return Math.round( ( 0.75 * avg + 0.25 * low ) * ( TIER_K[ tier ] || 0.35 ) * Math.sqrt( Math.max( 0.1, px / 2073600 ) ) * 100 );
+
+}
+
+// metres driven t seconds into the run
+const distAt = t => t < RAMP ? VMAX * t * t / ( 2 * RAMP ) : VMAX * ( t - RAMP / 2 );
+const speedAt = t => t < RAMP ? VMAX * t / RAMP : VMAX;
+
+export class Bench {
+
+	constructor( o ) {
+
+		this.o = o;
+		this.state = ''; // '', 'load', 'settle', 'run'
+		this.tier = 0; this.t0 = 0; this.y = null; this.pitch = 0; this.yaw = 0;
+		this.iv = []; this.js = []; this.gpu = []; this.calls = 0; this.tris = 0; this.n = 0; this.last = 0; this.stalls = 0;
+		this.hud = document.createElement( 'div' ); this.hud.id = 'bench-hud'; this.hud.hidden = true;
+		this.hud.innerHTML = '<b></b><span class="bh-bar"><i></i></span><em></em><small></small>';
+		document.body.append( this.hud );
+		const p = this.at( 0 ); this.start = { x: p[ 0 ], z: p[ 1 ], yaw: p[ 2 ] };
+		// the route as a flat [ x, z, ... ] for the menu's map (every 10th point)
+		this.line = []; for ( let i = 0; i < N; i += 10 ) if ( i * STEP <= distAt( BENCH_SECS ) ) this.line.push( ROUTE[ i * 2 ], ROUTE[ i * 2 + 1 ] );
+
+	}
+
+	get on() { return this.state !== ''; }
+
+	// the place and heading s metres along the route
+	at( s ) {
+
+		const k = Math.max( 0, Math.min( N - 1.001, s / STEP ) ), i = Math.floor( k ), f = k - i;
+		const x = ROUTE[ i * 2 ] + ( ROUTE[ i * 2 + 2 ] - ROUTE[ i * 2 ] ) * f, z = ROUTE[ i * 2 + 1 ] + ( ROUTE[ i * 2 + 3 ] - ROUTE[ i * 2 + 1 ] ) * f;
+		// the heading over 12 m, so the nose does not twitch at every route point
+		const j = Math.min( N - 1, i + 3 ), h = Math.max( 0, i - 1 );
+		return [ x, z, Math.atan2( ROUTE[ j * 2 ] - ROUTE[ h * 2 ], ROUTE[ j * 2 + 1 ] - ROUTE[ h * 2 + 1 ] ) ];
+
+	}
+
+	begin( tier ) {
+
+		this.state = 'load'; this.tier = tier; this.y = null; this.pitch = 0;
+		this.iv.length = 0; this.js.length = 0; this.gpu.length = 0; this.calls = 0; this.tris = 0; this.n = 0; this.last = 0; this.stalls = 0;
+		this.shown = null; this.hud.hidden = false; this.paint( this.o.t( 'Laen linna' ), 0, '' );
+
+	}
+
+	arrived( now ) { if ( this.state === 'load' ) { this.state = 'settle'; this.t0 = now; } }
+
+	abort() { this.state = ''; this.hud.hidden = true; }
+
+	paint( head, k, fps ) {
+
+		const c = this.hud.children;
+		c[ 0 ].textContent = head; c[ 1 ].firstChild.style.width = Math.round( k * 100 ) + '%'; c[ 2 ].textContent = fps;
+		c[ 3 ].textContent = this.o.t( 'Jõudlustest' ) + ' | ' + this.o.t( 'ESC katkestab' );
+
+	}
+
+	// the car on the route by the clock; q, up, side: scratch objects of main.js (THREE is not imported here)
+	drive( v, world, now, dt, tmp ) {
+
+		if ( this.state === 'settle' && now - this.t0 >= SETTLE * 1000 ) { this.state = 'run'; this.t0 = now; this.last = 0; }
+		const run = this.state === 'run', t = run ? Math.min( BENCH_SECS, ( now - this.t0 ) / 1000 ) : 0;
+		const s = distAt( t ), sp = run ? speedAt( t ) : 0, [ x, z, yaw ] = this.at( s );
+		const g = world.ground( x, z, this.y === null ? world.height( x, z ) + 3 : this.y + 1.5 );
+		const was = this.y === null ? g : this.y;
+		this.y = this.y === null ? g : this.y + ( g - this.y ) * Math.min( 1, dt * 10 );
+		// nose up and down with the road (bridges, the dip under the railway), eased
+		const want = sp > 1 && dt > 0 ? Math.max( - 0.2, Math.min( 0.2, - Math.atan2( this.y - was, sp * dt ) ) ) : 0;
+		this.pitch += ( want - this.pitch ) * Math.min( 1, dt * 4 );
+		let dy = yaw - this.yaw; while ( dy > Math.PI ) dy -= 2 * Math.PI; while ( dy < - Math.PI ) dy += 2 * Math.PI;
+		this.yaw = yaw;
+		v.pos.set( x, this.y + 0.62, z ); v.vpos.copy( v.pos );
+		tmp.e.set( this.pitch, yaw, 0, 'YXZ' ); v.quat.setFromEuler( tmp.e );
+		v.vel.set( Math.sin( yaw ) * sp, 0, Math.cos( yaw ) * sp ); v.angVel.set( 0, 0, 0 );
+		for ( const w of v.wheels ) { w.omega = sp / ( v.radius || 0.32 ); w.kappa = 0; w.rho = 0; w.slide = 0; w.alpha = 0; }
+		v.steer = Math.max( - 0.3, Math.min( 0.3, dt > 0 ? dy / dt * 0.25 : 0 ) );
+		v.drift = 0; v.slide = 0; v.throttle = run ? ( t < RAMP ? 0.9 : 0.45 ) : 0; v.boost = 0; v.impact = 0;
+		v.gear = sp < 15 ? 2 : sp < 24 ? 3 : sp < 31 ? 4 : 5;
+		v.rpm = ! run ? 900 : sp >= VMAX ? 3800 : Math.min( 6200, 1800 + 115 * sp ); // up through the revs, then one shift into the cruise
+		// the bar on screen
+		if ( run ) {
+
+			const left = Math.ceil( BENCH_SECS - t );
+			if ( left !== this.shown ) { this.shown = left; const fps = this.live(); this.paint( Math.floor( left / 60 ) + ':' + String( left % 60 ).padStart( 2, '0' ), t / BENCH_SECS, fps ? Math.round( fps ) + ' FPS' : '' ); }
+			if ( t >= BENCH_SECS ) this.finish();
+
+		} else { const left = Math.ceil( SETTLE - ( now - this.t0 ) / 1000 ); if ( left !== this.shown ) { this.shown = left; this.paint( this.o.t( 'Valmis' ) + ' ' + Math.max( 1, left ), 0, '' ); } }
+
+	}
+
+	// the frame rate of the last two seconds (the bar)
+	live() { let n = 0, s = 0; for ( let i = this.iv.length - 1; i >= 0 && s < 2000; i -- ) { s += this.iv[ i ]; n ++; } return s > 0 ? n * 1000 / s : 0; }
+
+	frame( now, js, gpu, calls, tris ) {
+
+		if ( this.state !== 'run' ) return;
+		if ( this.last ) { const d = now - this.last; this.iv.push( d ); if ( d > 100 ) this.stalls ++; }
+		this.last = now;
+		this.js.push( js ); if ( gpu > 0 ) this.gpu.push( gpu );
+		this.calls += calls; this.tris += tris; this.n ++;
+
+	}
+
+	result() {
+
+		const iv = this.iv.slice().sort( ( a, b ) => a - b ), n = iv.length;
+		if ( n < 30 ) return null;
+		const sum = iv.reduce( ( a, b ) => a + b, 0 ), med = a => { const s = a.slice().sort( ( x, y ) => x - y ); return s.length ? s[ s.length >> 1 ] : 0; };
+		const k = Math.max( 1, Math.round( n * 0.01 ) ); let worst = 0; for ( let i = n - k; i < n; i ++ ) worst += iv[ i ];
+		const r1 = v => Math.round( v * 10 ) / 10;
+		return { ver: BENCH_VER, tier: this.tier, avg: r1( n * 1000 / sum ), low: r1( k * 1000 / worst ), p99: r1( iv[ Math.min( n - 1, Math.floor( n * 0.99 ) ) ] ),
+			js: r1( med( this.js ) ), gpu: r1( med( this.gpu ) ), calls: Math.round( this.calls / this.n ), tris: Math.round( this.tris / this.n ), stalls: this.stalls, frames: n, secs: r1( sum / 1000 ) };
+
+	}
+
+	finish() {
+
+		const R = this.result();
+		this.state = ''; this.hud.hidden = true;
+		this.o.onDone( R );
+
+	}
+
+}

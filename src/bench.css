@@ -1,0 +1,48 @@
+/* Benchmark (src/bench.js): the bar while it runs, the result card, the board of devices on its mode page */
+#bench-hud { position:fixed; left:50%; top:max(1rem, env(safe-area-inset-top)); transform:translateX(-50%); z-index:30; display:grid; grid-template-columns:auto minmax(9rem,18rem) auto; align-items:center; gap:.2rem .86rem; padding:.6rem 1rem .5rem; background:rgba(21,23,29,.82); border:1px solid var(--ui-line,#32353d); border-radius:var(--ui-r-sm,4px); color:var(--ui-ink,#f4f7fb); pointer-events:none; }
+#bench-hud[hidden] { display:none; }
+#bench-hud b { font:italic 800 1.71rem/1 var(--ui-display,sans-serif); min-width:3.2rem; }
+#bench-hud em { font:700 1.29rem/1 var(--ui-mono,monospace); font-style:normal; color:var(--ui-focus,#f5b041); min-width:4.6rem; text-align:right; }
+#bench-hud .bh-bar { height:.43rem; background:rgba(255,255,255,.14); overflow:hidden; }
+#bench-hud .bh-bar i { display:block; height:100%; width:0; background:var(--ui-focus,#f5b041); }
+#bench-hud small { grid-column:1 / -1; font:600 .79rem/1 var(--ui-display,sans-serif); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted,#8d93a3); text-align:center; }
+
+#bench-res { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(10,11,15,.62); }
+#bench-res[hidden] { display:none; }
+#bench-res .br-card { width:min(46rem,100%); max-height:100%; overflow:auto; padding:1.71rem 2rem 1.57rem; background:#191b23; border:1px solid var(--ui-line,#32353d); border-top:4px solid var(--ui-focus,#f5b041); color:var(--ui-ink,#f4f7fb); display:flex; flex-direction:column; gap:.86rem; }
+#bench-res .br-big { display:flex; align-items:baseline; gap:.86rem; flex-wrap:wrap; }
+#bench-res .br-big b { font:italic 800 5.4rem/0.9 var(--ui-display,sans-serif); color:var(--ui-focus,#f5b041); }
+#bench-res .br-big span { font:700 1.43rem/1 var(--ui-display,sans-serif); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2,#c3c6d0); }
+#bench-res .br-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.57rem; }
+#bench-res .br-row div { padding:.86rem .86rem .7rem; background:#1d2027; display:flex; flex-direction:column; gap:.3rem; min-width:0; }
+#bench-res .br-row b { font:700 1.86rem/1 var(--ui-mono,monospace); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#bench-res .br-row small { font:600 .86rem/1 var(--ui-display,sans-serif); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted,#8d93a3); }
+#bench-res p { margin:0; font:400 1rem/1.4 var(--ui-body,sans-serif); color:var(--ui-ink-2,#c3c6d0); }
+#bench-res .br-note { color:#ffd193; }
+#bench-res .br-place:empty { display:none; }
+#bench-res .br-place { font-weight:600; color:var(--ui-ink,#f4f7fb); }
+#bench-res .br-btns { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.57rem; margin-top:.3rem; }
+#bench-res .br-btns .ui-btn { height:3.4rem; font-size:1.07rem; padding:0 .5rem; }
+body.nrw #bench-res .br-card { padding:1.14rem 1.14rem 1rem; }
+body.nrw #bench-res .br-big b { font-size:4rem; }
+body.nrw #bench-res .br-row, body.nrw #bench-res .br-btns { grid-template-columns:repeat(2,minmax(0,1fr)); }
+body.nrw #bench-res .br-row b { font-size:1.43rem; }
+
+/* the board of devices: place, device (GPU, who and what kind under it), screen, FPS, 1 % low, points */
+#v-modes .bntab .lbtab-h, #v-modes .bntab .lbr { grid-template-columns:3.14rem minmax(0,1fr) 8.6rem 4.3rem 5rem 6.4rem !important; }
+#v-modes .bntab .lbr { cursor:default; height:3.14rem !important; }
+#v-modes .bntab .lbtab-h .h2 { text-align:left !important; }
+#v-modes .bntab .lbtab-h .h3, #v-modes .bntab .lbtab-h .h4, #v-modes .bntab .lbtab-h .h5 { text-align:right !important; }
+#v-modes .bntab .lbr b { display:flex; flex-direction:column; align-items:flex-start; gap:.2rem; font-size:1.07rem; min-width:0; }
+#v-modes .bntab .lbr b .bn-sub { font:400 .86rem/1 var(--ui-body,sans-serif); color:var(--ui-muted,#8d93a3); }
+#v-modes .bntab .lbr u { text-decoration:none; text-align:right; font:600 1.14rem/1 var(--ui-mono,monospace); color:var(--ui-ink-2,#c3c6d0); }
+#v-modes .bntab .lbr em { font-style:normal; text-align:right; font-weight:700; }
+body.nrw #v-modes .bntab .lbtab-h, body.nrw #v-modes .bntab .lbr { grid-template-columns:2rem minmax(0,1fr) 3.4rem 5rem !important; }
+body.nrw #v-modes .bntab .lbtab-h span { display:none !important; }
+body.nrw #v-modes .bntab .lbtab-h .h0, body.nrw #v-modes .bntab .lbtab-h .h1, body.nrw #v-modes .bntab .lbtab-h .h3, body.nrw #v-modes .bntab .lbtab-h .h5 { display:block !important; }
+body.nrw #v-modes .bntab .lbr span, body.nrw #v-modes .bntab .lbr u:nth-of-type(2) { display:none; }
+body.nrw #v-modes .bntab .lbr u { display:block; }
+body.nrw #v-modes .bntab .lbr b .bn-sub { display:block !important; }
+/* nine discipline panels on Võistlused (the benchmark is the ninth): the resting names a size down so they fit */
+.rp-row { gap:.6rem; }
+.rp-row .hp:not(.on) .hp-bar b { font-size:1.29rem; letter-spacing:0; }

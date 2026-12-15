@@ -29,6 +29,8 @@
 //   GET  /api/found                                         (Bearer) -> { views: [ k ], tokens: [ k ], fuel: [ k ] }
 //   POST /api/found    { views: [ k ], tokens: [ k ], fuel: [ k ] } (Bearer) -> { ok: true, views, tokens, fuel }   viewpoints, TLN tokens, fuel stations found
 //   POST /api/ev       { pid, sid, device, input, lang, ev: [ [ name, a, b, n, v ] ] }  -> 204   anonymous game events
+//   POST /api/bench    { pid, tier, ver, avg, low, w, h, gpu, dev, ... } (Bearer optional) -> { ok, pts, rank, n }   a benchmark run (src/bench.js)
+//   GET  /api/bench?tier=0..4[&dev=][&pid=]                 (Bearer optional) -> { rows, n, me }   the board of devices for a level
 
 import { sendMail } from './email.js';
 import { LiveLobby, LiveRoom, CAP } from './live.js';
@@ -489,6 +491,25 @@ async function emblemTable( env ) {
 	if ( emblemMade ) return;
 	await env.DB.prepare( 'create table if not exists emblems (user_id text primary key references users (id) on delete cascade, code text not null, updated_at integer not null)' ).run();
 	emblemMade = true;
+
+}
+
+// ---- Benchmark: the board of devices (src/bench.js, 15 Dec 2026) ----
+// A device = a browser's anonymous id (telemetry.js pid). One row per device, graphics level and benchmark version: its best
+// run. The points are counted here from the frame rates, the level and the pixels (the same sum as bench.js `points`), so a
+// client cannot simply send a number; the frame rates themselves are taken on trust (it is a toy board, nothing is won).
+const BENCH_VER = 1, BENCH_K = [ 0.35, 0.5, 0.65, 0.85, 1 ];
+const benchPoints = ( avg, low, tier, px ) => Math.round( ( 0.75 * avg + 0.25 * low ) * BENCH_K[ tier ] * Math.sqrt( Math.max( 0.1, px / 2073600 ) ) * 100 );
+let benchMade = false;
+async function benchTable( env ) {
+
+	if ( benchMade ) return;
+	// also in migrations/0016_bench.sql
+	await env.DB.batch( [
+		env.DB.prepare( 'create table if not exists bench (pid text not null, tier integer not null, ver integer not null, user_id text, dev text not null, gpu text not null, w integer not null, h integer not null, hz integer, avg real not null, low real not null, p99 real, js real, gpums real, calls integer, tris integer, stalls integer, pts integer not null, car text, at integer not null, primary key (pid, tier, ver))' ),
+		env.DB.prepare( 'create index if not exists bench_board on bench (ver, tier, pts desc)' ),
+	] );
+	benchMade = true;
 
 }
 
@@ -1405,6 +1426,47 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 
 	// one player's page: their best on every board and their place there
 	// ---- Player emblems ----
+	// a benchmark run: { pid, tier, ver, avg, low, p99, js, gpums, calls, tris, stalls, w, h, hz, gpu, dev, car } -> { ok, pts, rank, n }
+	// (kept when it beats the device's best on that level; a signed-in player's name goes on the row)
+	async 'POST /api/bench'( request, env, ctx, ip ) {
+
+		const j = await body( request );
+		const pid = str( j.pid, 16 ), dev = str( j.dev, 10 ), gpu = str( j.gpu, 80 ).replace( /[\u0000-\u001f<>]/g, '' ).trim() || 'GPU';
+		if ( ! /^[a-z0-9]{4,16}$/.test( pid ) || ! [ 'desktop', 'phone', 'tablet' ].includes( dev ) ) throw new ApiError( 'bad_request' );
+		const tier = num( j.tier, 0, 4 ), ver = num( j.ver, 1, 99 );
+		if ( ! Number.isInteger( tier ) || ver !== BENCH_VER ) throw new ApiError( 'bad_request' );
+		const avg = num( j.avg, 1, 400 ), low = num( j.low, 0.1, 400 ), w = Math.round( num( j.w, 100, 16000 ) ), h = Math.round( num( j.h, 100, 16000 ) );
+		if ( low > avg + 0.5 ) throw new ApiError( 'bad_request' );
+		const opt = ( v, hi ) => { const n = Number( v ); return Number.isFinite( n ) && n >= 0 && n <= hi ? n : null; };
+		await rateLimit( env, 'bench:' + ip, 30, 3600000 );
+		await benchTable( env );
+		const me = await maybeUser( env, request ), pts = benchPoints( avg, low, tier, w * h ), now = Date.now();
+		await env.DB.prepare( `insert into bench (pid, tier, ver, user_id, dev, gpu, w, h, hz, avg, low, p99, js, gpums, calls, tris, stalls, pts, car, at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)
+			on conflict (pid, tier, ver) do update set user_id = coalesce(excluded.user_id, bench.user_id), dev = excluded.dev, gpu = excluded.gpu, w = excluded.w, h = excluded.h, hz = excluded.hz, avg = excluded.avg, low = excluded.low, p99 = excluded.p99, js = excluded.js, gpums = excluded.gpums, calls = excluded.calls, tris = excluded.tris, stalls = excluded.stalls, pts = excluded.pts, car = excluded.car, at = excluded.at
+			where excluded.pts > bench.pts` )
+			.bind( pid, tier, ver, me ? me.id : null, dev, gpu, w, h, opt( j.hz, 1000 ), avg, low, opt( j.p99, 60000 ), opt( j.js, 60000 ), opt( j.gpums, 60000 ), opt( j.calls, 1e6 ), opt( j.tris, 1e9 ), opt( j.stalls, 1e5 ), pts, typeof j.car === 'string' ? j.car.slice( 0, 24 ) : null, now ).run();
+		const r = await env.DB.prepare( 'select (select count(*) from bench where ver = ?1 and tier = ?2) as n, (select count(*) from bench b where b.ver = ?1 and b.tier = ?2 and b.pts > m.pts) + 1 as rank, m.pts as best from bench m where m.pid = ?3 and m.tier = ?2 and m.ver = ?1' ).bind( ver, tier, pid ).first();
+		return json( { ok: true, pts, best: r ? r.best : pts, rank: r ? r.rank : 0, n: r ? r.n : 0 } );
+
+	},
+
+	// one level's board of devices: ?tier=0..4[&ver=][&dev=desktop|phone|tablet][&pid=] -> { rows: [ { rank, username, dev, gpu, w, h, avg, low, pts, mine } ] (top 50), n, me }
+	async 'GET /api/bench'( request, env ) {
+
+		const q = new URL( request.url ).searchParams;
+		const tier = num( q.get( 'tier' ), 0, 4 ), ver = q.get( 'ver' ) ? num( q.get( 'ver' ), 1, 99 ) : BENCH_VER, dev = q.get( 'dev' ) || '', pid = q.get( 'pid' ) || '';
+		if ( dev && ! [ 'desktop', 'phone', 'tablet' ].includes( dev ) ) throw new ApiError( 'bad_request' );
+		if ( pid && ! /^[a-z0-9]{4,16}$/.test( pid ) ) throw new ApiError( 'bad_request' );
+		await benchTable( env );
+		const me = await maybeUser( env, request ), uid = me ? me.id : '';
+		const base = `with r as (select b.*, rank() over (order by b.pts desc) as rank, count(*) over () as n from bench b where b.ver = ?1 and b.tier = ?2 and (?3 = '' or b.dev = ?3))`;
+		const { results } = await env.DB.prepare( `${base} select r.rank, r.n, u.username, r.dev, r.gpu, r.w, r.h, r.avg, r.low, r.pts, (r.pid = ?4 or (?5 <> '' and r.user_id = ?5)) as mine from r left join users u on u.id = r.user_id order by r.rank, r.at limit 50` ).bind( ver, tier, dev, pid, uid ).all();
+		const mine = pid || uid ? await env.DB.prepare( `${base} select r.rank, r.pts, r.avg, r.low from r where r.pid = ?4 or (?5 <> '' and r.user_id = ?5) order by r.rank limit 1` ).bind( ver, tier, dev, pid, uid ).first() : null;
+		const n = results.length ? results[ 0 ].n : 0;
+		return json( { tier, ver, n, rows: results.map( r => ( { rank: r.rank, username: r.username || '', dev: r.dev, gpu: r.gpu, w: r.w, h: r.h, avg: r.avg, low: r.low, pts: r.pts, mine: !! r.mine } ) ), me: mine ? { rank: mine.rank, pts: mine.pts, avg: mine.avg, low: mine.low } : null } );
+
+	},
+
 	// several players' emblems at once: ?u=name1,name2 (up to 60) -> { emblems: { name: code } }; players without one are left out
 	async 'GET /api/emblems'( request, env ) {
 

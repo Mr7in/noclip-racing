@@ -188,6 +188,9 @@ export const account = {
 	// the leaderboards page: { boards, me, overall, myOverall }, or null
 	async leaders() { try { return harvest( await call( 'leaders', { auth: !! session } ) ); } catch { return null; } },
 	// one full board: { id, n, rows: [ { rank, username, v, car, mine, xp } ], me }, or null
+	// the benchmark (src/bench.js): send a result -> { ok, pts, rank, n }; one level's board of devices -> { rows, n, me }
+	async benchSend( r ) { try { return await call( 'bench', { method: 'POST', auth: !! session, body: r } ); } catch { return null; } },
+	async benchBoard( tier, ver, dev, pid ) { try { return await call( `bench?tier=${tier}&ver=${ver}&dev=${encodeURIComponent( dev || '' )}&pid=${encodeURIComponent( pid || '' )}`, { auth: !! session } ); } catch { return null; } },
 	async group( ids ) { try { return harvest( await call( 'group?ids=' + encodeURIComponent( ids.join( ',' ) ), { auth: !! session } ) ); } catch { return null; } },
 	async boardFull( id, since ) { try { return harvest( await call( 'board?id=' + encodeURIComponent( id ) + ( since ? '&since=' + since : '' ), { auth: !! session } ) ); } catch { return null; } },
 	// one player's records: { username, rows: [ { board, v, car, rank, n } ], overall, xp }, or null

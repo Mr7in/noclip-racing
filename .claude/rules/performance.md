@@ -6,6 +6,8 @@ paths:
   - "src/pool.js"
   - "src/idle.js"
   - "src/carshadow.js"
+  - "src/bench.js"
+  - "src/bench.css"
   - "scripts/perf/**"
 ---
 
@@ -272,3 +274,31 @@ paths:
   warmGarage used to compile for the screen while the garage draws into lookRT (every warmed program was compiled again on
   first use): it uses compileShow now. Headless: the garage's first frame went from ~27 new programs to 5.
 - Not measured on a real GPU: the app's browser pane was hidden (timers and rAF throttled). Watch the `stall` events.
+
+## Benchmark: one fixed drive, the board of devices (15 Dec 2026)
+- Martin (15 Dec 2026): the game makes no money; the goal is the biggest tech demo a browser can carry and a performance demo
+  on a phone, a mid laptop and a gaming PC. Plan: project doc `claude/mootor-2-ja-benchmark-skoop.md` (benchmark, engine pass,
+  WebGPU trial, an Ultra tier where post-processing is allowed). **Every engine or look change from now on is shown with the
+  benchmark's numbers before and after.**
+- src/bench.js `Bench`: 90 s from Kristiine down Sõpruse pst to Mustamäe (src/bench-route.json, made by
+  `node scripts/perf/bench-route.mjs` from scripts/jolt-route/sopruse.json: corners rounded, a point every 4 m), 8 s up to 130 km/h,
+  then held. The car is not driven: `bench.drive` puts it on the route by the clock (place = time), so every device sees the
+  same streets at the same second. 5 s standing at the start first (`settle`), so the trip's loading is not in the numbers.
+- While `bench.on` (main.js, "benchmark"): the level is locked (governor `auto()` false), the resolution is held at the level's
+  best for the screen (frameStats), the frame limit is off (`pacer.setLimit( 0 )`), the camera is Taga; `game.update`,
+  `career.update`, boonusTick, `telemetry.frame` and `dipFrame` do not run. Pause, the map, a hidden tab = `benchStop()`.
+  `benchRestore` puts the player's level, limit and camera back and stands the car on its wheels.
+- The result: avg (frames / seconds), low (the 1 % low: the rate of the slowest 1 % of frames), p99, median frame JS and GPU
+  ms, the scene pass's average draw calls and triangles, frames over 100 ms. Points (`points`, the same sum in
+  worker/index.js `benchPoints`): (0.75 avg + 0.25 low) x the level's weight (0.35, 0.5, 0.65, 0.85, 1) x sqrt( megapixels /
+  1920x1080 ) x 100; 60 FPS on Täis at 1080p = 6000. A browser cannot draw faster than the screen refreshes: a result at the
+  refresh rate says "try a higher level" on the card. Change the route, the speed or the sum = raise `BENCH_VER` (bench.js and
+  the worker): the board starts afresh.
+- Menu: Sõida > Võistlused > Jõudlustest (`RACE.bench`, a tab in buildEvTabs, rows = the five levels in evItems, `openBench`:
+  the route on the map, the board of devices in the middle via `o.table`, "Käivita test" = `benchStart( tier )`). The result
+  card is `#bench-res` (it holds the game like the results screen; navRoot and setPaused know it). `https://tallinn.racing/?bench=1`
+  opens the page. The best per level stays in store `bench`. Event `bench` (start / stop / done with the numbers in blob10).
+- Nothing is sent from a software renderer, localhost or `?notrack` (`benchQuiet`): Claude's cloud sessions stay off the board.
+- Test hooks: `__game.benchStart( tier )`, `__game.bench` (state, n). Headless (software renderer) a run is 2..3 FPS and still
+  ends after 90 s, the car on Sõpruse pst's own carriageway the whole way (checked 15 Dec 2026, Mini).
+- Not measured yet: any real device. Martin's three (desktop, laptop, phone) are the first rows the board needs.
