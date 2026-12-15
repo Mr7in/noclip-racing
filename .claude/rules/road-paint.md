@@ -114,3 +114,9 @@ paths:
   grey on both sides) did not separate good from bad; check by eye.
 - First run, sheets 538..544 x 6586..6589: 35 candidates, 10 kept (0.84 km), list in scripts/paint/lane-lines-2026-12-15.json.
   Other sheets not done yet.
+- Hand line (marks mxlvb06a / mxlvb6cc, -1007,2008, 15 Dec 2026, late night): the east half's lane line started 14 m late and
+  was 3 m on / 1 m off; the photo has 3 m on / 3 m off from s 88 (where the parking lane with bay ticks ends). Neither the
+  fresh plan nor add-lane-lines.py found it (the lane line is a continuation of a line the pack already has). Line 6 of chunk
+  540750_6586750 in q_540_6586.json was replaced by one read off the photo (dash centres found as bright blobs, 0.12 m,
+  300 / 600, phase 0). Checked over the photo (every dash on a painted dash) and from the mark's camera. A rebuilt sheet
+  would lose it; plan-paint's own reading there is the old line.
