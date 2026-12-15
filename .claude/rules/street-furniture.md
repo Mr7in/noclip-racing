@@ -69,3 +69,11 @@ paths:
   1.5 m/s across the rail dents a bell of stations (about 3 cm per m/s, at most 0.75 m, sigma 1.1 m), the vertices follow
   (`flush()` once a frame) and the car loses speed in proportion to the new dent. `node scripts/rail-test.mjs` (in npm test):
   square hits dent and stop without bouncing back, a 6 degree brush at 144 km/h keeps ~90 % of its speed.
+
+## Fence panels never stand on a way (Kaardipatrull, 15 Dec 2026)
+- Mark mxme4cu7 (Katariina käik, "tee korda ja sõidetavaks"): the cadastre's yard fences (prepare-extra, types 12 board fence
+  and 10 hedge, drawn round every small residential plot) ran across the old town's alley under the Vene 12 arch; the build only
+  kept them off car roads (`nearestRoad`), and the client only off painted lanes (`laneDepth`).
+- roads.js `panelOnWay`: a panel of any fence / hedge / wall kind whose whole length comes within the drawn half width - 0.1 m
+  of a way of kind 1..6 (footways, paths, tracks, cycleways, streets; pieces and ghosts, not decks or tunnels) is left out:
+  where a mapped way passes a fence line there is a gate. Offline count on map 2026-12-05a: about 16 000 of 1.9 M panels.

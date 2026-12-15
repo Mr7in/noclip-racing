@@ -3216,11 +3216,17 @@ export class Roads {
 
 		}
 
+		// a fence, hedge or wall panel standing on a way the game draws (a footway, path, track or street, its pieces and
+		// ghosts here): where a mapped way goes through a fence line there is a gate, so the panel is left out. The cadastre's
+		// yard fences (12, 10) ran across lanes and alleys: Katariina käik in the old town was shut by a board fence across it
+		// (Kaardipatrull mxme4cu7, 15 Dec 2026). The test is the panel's whole length against the way's drawn half width.
+		const onWay = B.length ? this.panelOnWay( c.data ) : null;
 		for ( let k = 0; k < B.length; k += 5 ) {
 
 			const type = B[ k ], x = B[ k + 1 ], z = B[ k + 2 ];
 			if ( this.clearAt && this.clearAt( x, z ) ) continue;
 			if ( this.laneDepth( x, z ) > 0.3 ) continue; // a fence or hedge panel across a lane
+			if ( onWay && onWay( x, z, B[ k + 3 ], B[ k + 4 ] ) ) continue;
 			( byType[ type ] || ( byType[ type ] = [] ) ).push( { type, x, z, y: W.height( x, z ), yaw: B[ k + 3 ], len: B[ k + 4 ], h: M[ type ][ 1 ], r: M[ type ][ 2 ], fallen: false } );
 
 		}
@@ -3343,6 +3349,72 @@ export class Roads {
 		for ( const im of [ mast, arm, hm ] ) { im.userData.sh = 1; im.userData.prop = 2; im.computeBoundingSphere(); g.add( im ); }
 		c.armMeshes = { mast, arm, hm, heads };
 		return heads;
+
+	}
+
+	// panelOnWay( chunk data ) -> ( x, z, yaw, len ) => true when a fence panel (1 m along +X turned by yaw, scaled to len)
+	// comes closer to a way's axis than its drawn half width less 0.1 m. Ways on decks and in tunnels (w[ 4 ]) do not count.
+	panelOnWay( d ) {
+
+		const S = [];
+		for ( const w of ( d && d.w ) || [] ) {
+
+			const f = w[ 7 ];
+			if ( ! f || w[ 4 ] || w[ 0 ] > 6 ) continue;
+			for ( let q = 0; q + 3 < f.length; q += 2 ) S.push( f[ q ], f[ q + 1 ], f[ q + 2 ], f[ q + 3 ], w[ 1 ] / 2 - 0.1 );
+
+		}
+
+		const G = ( d && d.g ) || [];
+		for ( let k = 0; k < G.length; k += 10 ) if ( ! G[ k + 7 ] && G[ k + 8 ] <= 6 ) S.push( G[ k ], G[ k + 1 ], G[ k + 3 ], G[ k + 4 ], G[ k + 6 ] / 2 - 0.1 );
+		if ( ! S.length ) return null;
+		// 16 m buckets of the segments' boxes
+		const cell = new Map(), C = 16, key = ( i, j ) => i * 65536 + j;
+		for ( let s = 0; s < S.length; s += 5 ) {
+
+			const r = S[ s + 4 ];
+			const i0 = Math.floor( ( Math.min( S[ s ], S[ s + 2 ] ) - r ) / C ), i1 = Math.floor( ( Math.max( S[ s ], S[ s + 2 ] ) + r ) / C );
+			const j0 = Math.floor( ( Math.min( S[ s + 1 ], S[ s + 3 ] ) - r ) / C ), j1 = Math.floor( ( Math.max( S[ s + 1 ], S[ s + 3 ] ) + r ) / C );
+			for ( let i = i0; i <= i1; i ++ ) for ( let j = j0; j <= j1; j ++ ) { const kk = key( i, j ); let a = cell.get( kk ); if ( ! a ) cell.set( kk, a = [] ); a.push( s ); }
+
+		}
+
+		const pd = ( px, pz, ax, az, bx, bz ) => {
+
+			const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz;
+			const t = l2 < 1e-9 ? 0 : Math.max( 0, Math.min( 1, ( ( px - ax ) * vx + ( pz - az ) * vz ) / l2 ) );
+			return Math.hypot( ax + vx * t - px, az + vz * t - pz );
+
+		};
+		const cross = ( ax, az, bx, bz, cx, cz, dx, dz ) => {
+
+			const o = ( px, pz, qx, qz, rx, rz ) => ( rz - pz ) * ( qx - px ) - ( qz - pz ) * ( rx - px );
+			return ( o( ax, az, bx, bz, cx, cz ) > 0 ) !== ( o( ax, az, bx, bz, dx, dz ) > 0 ) && ( o( cx, cz, dx, dz, ax, az ) > 0 ) !== ( o( cx, cz, dx, dz, bx, bz ) > 0 );
+
+		};
+		return ( x, z, yaw, len ) => {
+
+			const ux = Math.cos( yaw ) * len / 2, uz = - Math.sin( yaw ) * len / 2;
+			const ax = x - ux, az = z - uz, bx = x + ux, bz = z + uz;
+			const seen = new Set();
+			for ( let i = Math.floor( Math.min( ax, bx ) / C ); i <= Math.floor( Math.max( ax, bx ) / C ); i ++ ) for ( let j = Math.floor( Math.min( az, bz ) / C ); j <= Math.floor( Math.max( az, bz ) / C ); j ++ ) {
+
+				for ( const s of cell.get( key( i, j ) ) || [] ) {
+
+					if ( seen.has( s ) ) continue;
+					seen.add( s );
+					const cx = S[ s ], cz = S[ s + 1 ], dx = S[ s + 2 ], dz = S[ s + 3 ], r = S[ s + 4 ];
+					if ( r <= 0 ) continue;
+					if ( cross( ax, az, bx, bz, cx, cz, dx, dz ) ) return true;
+					if ( Math.min( pd( ax, az, cx, cz, dx, dz ), pd( bx, bz, cx, cz, dx, dz ), pd( cx, cz, ax, az, bx, bz ), pd( dx, dz, ax, az, bx, bz ) ) < r ) return true;
+
+				}
+
+			}
+
+			return false;
+
+		};
 
 	}
 
