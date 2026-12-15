@@ -135,6 +135,9 @@ paths:
 - `STATION_CUTS` (fuel-stations.js) are added to the map's passages in world.js: the map's building is cut away under such a roof.
   The tenth number of a box marks an open cut (passages.js `passageCaps`): no ceiling, and a wall on each side of the box where
   the building goes on (the shop), as high as what was removed. shopFront then finds that wall as usual.
-- Still without a station (roof not sure from the photo, or mapped as a point only): Olerex Kivila, Punane, Betooni, Tondi and
+- Still without a station (roof not sure from the photo, or mapped as a point only): Olerex Kivila, Punane, Betooni and
   three more Olerex points, Alexela x 2 points, Jetoil Pilvetee, Neste (7257, 2175), Paljassaare, Terminal Oil Maardu.
   To add one: its outline into ROOFS, `python3 scripts/ground/fuel.py $CITY_CACHE`, a picture with the proxy server.
+- Olerex Tondi (Pärnu mnt, -63, 2453; Martin's mark mxn6hj82, 15 Dec 2026): roof read off the 2023 photo (yellow rim, 30.8 x 12.2 m,
+  shop on its north-west end), pylon on the yellow box at the corner (-35.5, 2444). Without the OSM cache the item was appended to
+  src/fuel-data.json by hand (fuel_fix.rect + apply); ROOFS has it too, so the next fuel.py run makes the same station.
