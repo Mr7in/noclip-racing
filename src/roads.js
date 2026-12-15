@@ -756,6 +756,46 @@ function rampOffGround( d ) {
 
 }
 
+// A retaining wall with a hole in it (Kaardipatrull mxn6or74, Ülemiste, 1859, 1626): prepare-extra left an 8 m gap in the
+// cutting wall where a ramp piece starts beside it, so the 33 m ground came down through the gap into the 26 m street as a
+// grey pyramid. Where one wall segment ends and the next one goes on along the same line within 14 m (same side, top
+// within 1.5 m, both ends at least 1.5 m from the top: a real wall), and no way passes through the gap, the gap is walled.
+// A whole-map scan of the chunk files found 4 such gaps (Ülemiste x2, 1532, 1895; 2677, 1369).
+function closeWallGaps( d ) {
+
+	const R = d.rw, n = R.length / 8, add = [];
+	const starts = new Set();
+	for ( let s = 0; s < n; s ++ ) starts.add( Math.round( R[ s * 8 ] * 10 ) + ',' + Math.round( R[ s * 8 + 1 ] * 10 ) );
+	const cross = ( ax, az, bx, bz, cx, cz, ex, ez ) => { const o = ( px, pz, qx, qz, rx, rz ) => ( rx - px ) * ( qz - pz ) - ( rz - pz ) * ( qx - px ); return o( cx, cz, ex, ez, ax, az ) * o( cx, cz, ex, ez, bx, bz ) < 0 && o( ax, az, bx, bz, cx, cz ) * o( ax, az, bx, bz, ex, ez ) < 0; };
+	const cos25 = Math.cos( 25 * Math.PI / 180 );
+	for ( let s = 0; s < n; s ++ ) {
+
+		const a = s * 8, bx = R[ a + 3 ], bz = R[ a + 4 ];
+		if ( starts.has( Math.round( bx * 10 ) + ',' + Math.round( bz * 10 ) ) || Math.abs( R[ a + 5 ] - R[ a + 6 ] ) < 1.5 ) continue;
+		const l = Math.hypot( bx - R[ a ], bz - R[ a + 1 ] ) || 1, ux = ( bx - R[ a ] ) / l, uz = ( bz - R[ a + 1 ] ) / l;
+		let best = - 1, bg = 14;
+		for ( let t = 0; t < n; t ++ ) {
+
+			const b = t * 8, g = Math.hypot( R[ b ] - bx, R[ b + 1 ] - bz );
+			if ( t === s || g <= 1 || g >= bg ) continue;
+			if ( Math.abs( R[ b + 6 ] - R[ a + 6 ] ) > 1.5 || ( R[ b + 7 ] > 0 ) !== ( R[ a + 7 ] > 0 ) || Math.abs( R[ b + 2 ] - R[ b + 6 ] ) < 1.5 ) continue;
+			const vl = Math.hypot( R[ b + 3 ] - R[ b ], R[ b + 4 ] - R[ b + 1 ] ) || 1;
+			if ( ( ux * ( R[ b + 3 ] - R[ b ] ) + uz * ( R[ b + 4 ] - R[ b + 1 ] ) ) / vl < cos25 ) continue;
+			if ( ( ux * ( R[ b ] - bx ) + uz * ( R[ b + 1 ] - bz ) ) / g < cos25 ) continue;
+			best = t; bg = g;
+
+		}
+		if ( best < 0 ) continue;
+		const b = best * 8, tx = R[ b ], tz = R[ b + 1 ];
+		let through = false;
+		for ( const w of d.w || [] ) { const P = w[ 7 ]; for ( let i = 0; i + 3 < P.length && ! through; i += 2 ) through = cross( bx, bz, tx, tz, P[ i ], P[ i + 1 ], P[ i + 2 ], P[ i + 3 ] ); if ( through ) break; }
+		if ( ! through ) add.push( bx, bz, R[ a + 5 ], tx, tz, R[ b + 2 ], ( R[ a + 6 ] + R[ b + 6 ] ) / 2, R[ a + 7 ] );
+
+	}
+	if ( add.length ) d.rw = R.concat( add );
+
+}
+
 function widthFn( w ) {
 
 	const X = w[ 11 ];
@@ -1230,6 +1270,7 @@ export class Roads {
 			// on flat ground, with a dip between them where they shaped the ground (Vanasadam D-terminal yard, mark mxna5whi).
 			// Nor in a port: the quays' ground was laid anew (harbour.json), the level the map read outside the wall is the old one
 			if ( d && d.rw && d.rw.length ) { const q = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ( Math.abs( d.rw[ k + 2 ] - d.rw[ k + 6 ] ) >= 0.3 || Math.abs( d.rw[ k + 5 ] - d.rw[ k + 6 ] ) >= 0.3 ) && this.world.harbourWater( d.rw[ k ], d.rw[ k + 1 ] ) === null && this.world.harbourWater( d.rw[ k + 3 ], d.rw[ k + 4 ] ) === null ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] ); d.rw = q; }
+			if ( d && d.rw && d.rw.length ) closeWallGaps( d );
 			// on a port's flat quays the streets lie on the quay (FLAT_WAYS, the flat zone above), so do their junction discs and caps:
 			// they kept the lidar's heights of the dropped D-terminal ramp and hung 1 to 2 m over the yard as black slabs (mark mxna4str)
 			if ( d ) { for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0; k < d[ K ].length; k += 5 ) if ( this.world.harbourFlat( d[ K ][ k ], d[ K ][ k + 1 ] ) ) d[ K ][ k + 3 ] = this.world.height( d[ K ][ k ], d[ K ][ k + 1 ] ); if ( d.jp ) for ( const h of d.jp ) if ( this.world.harbourFlat( h[ 1 ], h[ 2 ] ) ) h[ 0 ] = this.world.height( h[ 1 ], h[ 2 ] ); }
@@ -2008,7 +2049,12 @@ export class Roads {
 
 			const data = c.mask ? c.mask.image.data : new Uint8Array( N * N * 4 ), XM = W.ownMask ? W.ownMask( key ) : null;
 			c.wallMat = W.groundMat( key, c.gcTex || null );
-			const it = buildWalls( TW, { A: c.vadj || c.adj, data, skip: ( k, x, z ) => ( XM && XM[ k ] ) || ( this.own && this.own( x, z ) ) || ( this.bare && this.bare( x, z ) ), smoothAt: ( x, z ) => W.smoothAt( x, z ), pae: B.pae, rwall: B.rwall, mat: c.wallMat, tick } );
+			// In a cutting (corr 2) the picture's offsets (vadj) are not the floor: those cells are cut away, and vadj there
+			// spreads from the ground outside, up to the rock's top. A wall of public/walls along the cutting (Ülemiste, Laagna)
+			// took its foot from vadj and stood a grey pyramid 4..5 m high on the floor (mark mxn6or74): its foot is the floor.
+			let WA = c.vadj || c.adj;
+			if ( c.vadj && c.corr && c.adj ) { WA = c.vadj.slice(); for ( let k = 0; k < N * N; k ++ ) if ( c.corr[ k ] === 2 ) WA[ k ] = c.adj[ k ]; }
+			const it = buildWalls( TW, { A: WA, data, skip: ( k, x, z ) => ( XM && XM[ k ] ) || ( this.own && this.own( x, z ) ) || ( this.bare && this.bare( x, z ) ), smoothAt: ( x, z ) => W.smoothAt( x, z ), pae: B.pae, rwall: B.rwall, mat: c.wallMat, tick } );
 			let r = it.next();
 			while ( ! r.done ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); r = it.next(); }
 			const res = r.value;
@@ -3707,7 +3753,36 @@ export class Roads {
 		const c = this.at( x, z );
 		if ( ! c ) return 0;
 		let A = c.vadj || c.adj;
-		if ( cut && c.corr ) { const i = Math.max( 0, Math.min( 249, Math.floor( this._fx ) ) ), j = Math.max( 0, Math.min( 249, Math.floor( this._fy ) ) ); if ( c.corr[ j * 250 + i ] === 2 ) A = c.adj; }
+		if ( cut && c.corr ) {
+
+			const fx = this._fx, fy = this._fy, i = Math.max( 0, Math.min( 249, Math.floor( fx ) ) ), j = Math.max( 0, Math.min( 249, Math.floor( fy ) ) );
+			if ( c.corr[ j * 250 + i ] === 2 ) A = c.adj;
+			else {
+
+				// A street drawn as wide as its cutting has its edge on the wall line, a hair outside the floor's cells: there it
+				// took the ground's height on top of the wall, and the asphalt climbed the wall as a grey pyramid (Ülemiste,
+				// mark mxn6or74). Within 0.6 m of a floor cell the drape stands on the floor, read at that cell.
+				let best = 0.6, bi = - 1, bj = - 1;
+				for ( let dj = - 1; dj <= 1; dj ++ ) for ( let di = - 1; di <= 1; di ++ ) {
+
+					const ii = i + di, jj = j + dj;
+					if ( ( di || dj ) && ii >= 0 && jj >= 0 && ii < 250 && jj < 250 && c.corr[ jj * 250 + ii ] === 2 ) {
+
+						const e = Math.hypot( Math.max( ii - fx, 0, fx - ii - 1 ), Math.max( jj - fy, 0, fy - jj - 1 ) );
+						if ( e < best ) { best = e; bi = ii; bj = jj; }
+
+					}
+
+				}
+				if ( bi >= 0 ) {
+
+					return c.adj[ bj * 250 + bi ];
+
+				}
+
+			}
+
+		}
 		return A ? c.tw ? sampleW( c.tw, A, this._fx, this._fy ) + edgeFix( c.tw, this._fx, this._fy ) : this.sample( A, this._fx, this._fy ) : 0;
 
 	}
