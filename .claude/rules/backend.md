@@ -130,3 +130,8 @@ paths:
 - Both routes are for ROBOT_USERS only (`robotUser`; Martin, 15 Dec 2026: the benchmark is his own tool for now).
 - The frame rates are taken on trust: a toy board, nothing is won. Tested on wrangler dev --local (good, worse run, low over
   avg, bad pid, half level, the dev filter, `mine` by pid).
+
+## ROBOT_USERS follows the account's name (15 Dec 2026, night)
+- Martin's account is now `MR7IN` (it was `--MR7IN--`; a player may change the name once a week). ROBOT_USERS in wrangler.jsonc
+  still held the old name, so everything behind `robotUser` answered 403 for him: the benchmark, /?robot, the /map/dev/ list.
+  When he says a dev-only thing is missing, check `select username from users` against ROBOT_USERS first.
