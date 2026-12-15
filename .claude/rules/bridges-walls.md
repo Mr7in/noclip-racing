@@ -133,3 +133,12 @@ paths:
   street the viaduct read as one solid block. src/structures.js now keeps only the part of a row inside the outline (0.3 m in
   from its edge, rows under 1.5 m dropped). 15 of 41 rows got shorter, one (1452,-1332, outside its outline) is gone.
   Checked: view.py before / after, drive-check.py 10495,-1240,90 the same as before, npm test.
+
+## Tunnel mouths and twin tubes (Kaardipatrull, 15 Dec 2026)
+- The only car tunnel on the map is Ülemiste (ways 7533 / 7537, two one-way tubes under Tartu mnt). Mark mxoimzmw: a base map
+  carriageway piece reached a few metres past the portal and, draped on the ground, climbed from the floor over the roof as a
+  grey ramp filling the opening. roads.js `inMouth` / `areaCut`: an area piece within 2 m of a tunnel where the ground lies
+  1 m+ over its floor is cut (edges tested like `wallCut`). Commit 1cb2166.
+- `tunGap`: a second tube at the same level within 10 m of a tube's side makes them one box (aerial photo: one 24 m portal):
+  the roof reaches halfway over the gap, the head wall (`d.tm`) spans both, a concrete face closes the gap at the mouth; the
+  head wall is drawn at a twin mouth even where the ground is low. Commit bdd9c66.
