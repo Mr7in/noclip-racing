@@ -243,3 +243,20 @@ paths:
   ground class asphalt / paving (ETAK traffic area of the road on the embankment), not road meshes. A test that draws
   6 / 7 / 8 as lawn out of town where the raw terrain rises over 1 in 3 (2 m grid, in useClass) greened the lower banks,
   but the aprons beside the deck at embankment height stay. Not shipped (not checked elsewhere).
+
+## Map health, check 1: the drawn surface against the lidar (15 Dec 2026)
+- Why: the sweep's `clean` was 99.6 % (9 Dec) while Martin still saw a broken map. The sweep rolls only the centre lines of car
+  roads on the physics surface; wedges, banks laid over a street, yards on a slope where a wall stands and misplaced decks are
+  beside the line or only in the drawn meshes. The health score has to measure what the eye sees against a truth source.
+- `python3 scripts/health/lidar-diff.py "x,z" [half=250]` (vite on :5173; 45 s for a 500 m box on 2 cores, lidar sheets cached in
+  .cache/dsm, result in .cache/health). In the page (topo.js) every visible, unrotated mesh is rasterised from above on a 1 m
+  grid: top height + material. Paved cells (asphalt, parking, paving, footway, kerb) are compared with the 1 m DSM:
+  `above` = the game is 0.7 m+ over the highest lidar cell in 3 x 3 m, `below` = 1 m+ under a smooth lidar surface (trees, cars
+  and roofs only ever make the lidar higher, so `below` needs a smooth 3 x 3). Clusters of 12 m2+ are finds.
+- First runs: Ülemiste (1500, 1800) 11 finds, three of them on the Espak yard edge Martin marked (mxoilvoy, the left over noted
+  in claude/kaardivead-dev.md); Haabersti (-5300, 1600) 13 finds, the biggest a 96 m2 piece of asphalt 7.5 m over the lidar by
+  the viaduct (mark mxmcvlc9 "viadukt nihkes" is 80 m away); Laagna tee west end (3000, 300) 1 047 m2 of asphalt 1 m over the
+  lidar at the median crossing of mark mxnlg9fx. About 72 % of paved cells lie within 0.3 m of the lidar in the first two.
+  The finds are candidates: look at each (view.py, orthophoto) before fixing; roof car parks and anything built after the
+  lidar flight will show up too.
+- Plan and scope of the whole map agent: project doc claude/kaardiagent-skoop.md.
