@@ -108,3 +108,9 @@ paths:
   30 m from where the chain leaves its cells (at most 14 % away from it). Written into LV[ 0 ] only where no other street
   is (nearest pedestrian axis wins), so the ground takes its shape and driveY stands on it. Pikk jalg after: level across,
   0.0..0.5 m off the lidar along (was 2.2 m in the passage).
+- Street-side parking (Kaardipatrull mxnajun1, Telliskivi -641,-374, 15 Dec 2026): a pale slanted strip of pavement stood
+  in the lane at the Telliskivi junction. It was the way's own pavement strip (w[ 5 ] side), drawn under the OSM street-side
+  parking polygon (area type 3, 7.4 cm) along the street and showing in a 1.5 m gap where the parking ended before the corner
+  footway. `A4` now counts type 3 as carriageway (no kerb between a lane and its parking lane), and when that test takes out
+  more than half of a side, runs under 12 m left between the dropped stretches go too. Checked: top view at the mark before /
+  after (strip gone), three other type 3 places before / after (only the kerb line along the parking went), npm test.

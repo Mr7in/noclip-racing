@@ -1956,15 +1956,17 @@ export class Roads {
 		}
 
 		let AM = null;
-		// A4: cells of the base map's carriageway (type 4, bit 1) and of its islands and footways (bit 2), for the kerbs below
+		// A4: cells of the base map's carriageway (type 4, bit 1) and of its islands and footways (bit 2), for the kerbs below.
+		// OSM street-side parking (type 3) counts as carriageway: there is no kerb between the lane and the parking lane
+		// (Telliskivi, Kaardipatrull mxnajun1)
 		const A4 = d.a && d.a.length ? new Uint8Array( N * N ) : null;
 		if ( A4 ) for ( const [ type, flat ] of d.a ) {
 
-			if ( type !== 4 && type !== 2 && type !== 5 && type !== 6 ) continue;
+			if ( type !== 4 && type !== 3 && type !== 2 && type !== 5 && type !== 6 ) continue;
 			const P = [];
 			let j0 = N, j1 = 0;
 			for ( let k = 0; k < flat.length; k += 2 ) { const q = cell( flat[ k ], flat[ k + 1 ] ); P.push( q ); j0 = Math.min( j0, q[ 1 ] ); j1 = Math.max( j1, q[ 1 ] ); }
-			const xs = [], bit = type === 4 ? 1 : 2;
+			const xs = [], bit = type === 4 || type === 3 ? 1 : 2;
 			for ( let j = Math.max( 0, Math.floor( j0 ) ); j <= Math.min( N - 1, Math.ceil( j1 ) ); j ++ ) {
 
 				const py = j + 0.5;
@@ -2814,7 +2816,20 @@ export class Roads {
 				const roadOn = ( x, z, s, ux, uz ) => { for ( const e of [ 0.6, 1.5 ] ) { const o = sg * ( hwAt( s ) + e ), q = cell( x + uz * o, z - ux * o ), i = Math.floor( q[ 0 ] ), j = Math.floor( q[ 1 ] ); if ( i < 0 || j < 0 || i >= N || j >= N ) return false; const k = j * N + i; if ( A4[ k ] !== 1 || raisedMask && raisedMask[ k ] ) return false; } return true; };
 				const keepK0 = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) + 0.12 ), o2 = sg * ( hwAt( s ) + 0.45 ); return ! inBox( x + uz * o, z - ux * o, 0.6 ) && ! covered( x + uz * o2, z - ux * o2, ux, uz, 99, 0, w[ 12 ] ); } : ( x, z ) => ! nearJ( x, z, 1.5 );
 				const keepK = A4 && ! type ? ( x, z, s, ux, uz ) => keepK0( x, z, s, ux, uz ) && ! roadOn( x, z, s, ux, uz ) : keepK0;
-				for ( const r of runs( pts, keepK ) ) {
+				// where the base map's carriageway goes on beyond most of this side (a parking lane, Telliskivi), a short run left
+				// between the dropped stretches and a junction is not a kerb either: a slanted pale strip of pavement stood in the
+				// parking lane at the Telliskivi / Kopli junction (Kaardipatrull mxnajun1, 15 Dec 2026). Runs under 12 m go when
+				// the base map test took out more than half of what the junction cut leaves.
+				let R = runs( pts, keepK );
+				if ( keepK !== keepK0 ) {
+
+					const len = rr => { let L = 0; for ( let k = 1; k < rr.length; k ++ ) L += Math.hypot( rr[ k ][ 0 ] - rr[ k - 1 ][ 0 ], rr[ k ][ 1 ] - rr[ k - 1 ][ 1 ] ); return L; };
+					const kept = R.reduce( ( a, rr ) => a + len( rr ), 0 ), all = runs( pts, keepK0 ).reduce( ( a, rr ) => a + len( rr ), 0 );
+					if ( all > 0 && kept < all * 0.5 ) R = R.filter( rr => len( rr ) >= 12 );
+
+				}
+
+				for ( const r of R ) {
 
 					if ( sg > 0 ) { B.kerb.strip( r, HW, add( HW, 0.25 ), 0.064, 2 ); if ( side & 1 ) B.paving.strip( r, add( HW, 0.25 ), add( HW, 2.6 ), 0.062, 3 ); }
 					else { B.kerb.strip( r, add( HW, 0.25, - 1 ), add( HW, 0, - 1 ), 0.064, 2 ); if ( side & 2 ) B.paving.strip( r, add( HW, 2.6, - 1 ), add( HW, 0.25, - 1 ), 0.062, 3 ); }
