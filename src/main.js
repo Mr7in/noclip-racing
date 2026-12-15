@@ -1499,7 +1499,7 @@ function setPaused( on ) {
 
 	if ( hub && hub.open ) { if ( ! on ) resultsEnd(); return; } // the results screen holds the game; leaving it is free roam
 	if ( on && bench.on ) { benchStop(); return; } // ESC / Start during the benchmark ends it
-	if ( benchRes && ! benchRes.hidden ) { if ( ! on ) benchClose(); return; } // its result card holds the game like the results screen
+	if ( benchRes && ! benchRes.hidden ) { benchClose(); return; } // its result card holds the game like the results screen
 	if ( ! started || inMenu || spawning && on ) return;
 	paused = on;
 	if ( on ) { rumbleStop(); nitroOff(); }
@@ -1799,6 +1799,7 @@ function openSignAsk( mode = 'ask' ) {
 	focusOn( btns.querySelector( 'button' ) );
 
 }
+addEventListener( 'keydown', e => { if ( e.key === 'Escape' && benchRes && ! benchRes.hidden ) { e.preventDefault(); e.stopImmediatePropagation(); benchClose(); } }, true );
 addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Backspace' ) && ! $( 'signask' ).hidden ) { e.preventDefault(); e.stopImmediatePropagation(); closeSignAsk(); } }, true );
 
 // ---------- Menu v4 (14 Dec 2026): picture panels ----------
@@ -6644,7 +6645,16 @@ function benchDone( R ) {
 
 	const size = renderer.getDrawingBufferSize( new THREE.Vector2() );
 	benchRestore();
-	if ( ! R ) { toast( t( 'Jõudlustest katkestatud' ), 2200 ); return; }
+	// the run is over: back to the benchmark's page in the menu, the result card on top of it (Martin, 15 Dec 2026: the car
+	// just stopped on the road and nothing said whether the test was done)
+	const home = tier => { openMenu(); evKey = 'bench:' + tier; showView( 'modes', { push: true, race: 'bench' } ); };
+	if ( ! R ) { home( S.detail ); toast( t( 'Jõudlustest katkestatud' ), 2200 ); return; }
+	try { benchResult( R, size ); } catch ( e ) { console.error( 'bench', e ); track( 'bench', 'err', String( e && e.message || e ).slice( 0, 120 ) ); home( R.tier ); toast( t( 'Tulemuse näitamine ebaõnnestus' ), 4000 ); }
+
+}
+
+function benchResult( R, size ) {
+
 	R.w = Math.round( size.x ); R.h = Math.round( size.y ); R.hz = pacer.hz; R.gpuName = gpuShort(); R.dev = benchDev; R.car = S.car;
 	R.pts = benchPoints( R.avg, R.low, R.tier, R.w * R.h );
 	track( 'bench', 'done', `t${R.tier} ${R.w}x${R.h}`, R.avg, R.low, `p${R.pts} p99:${R.p99} j${R.js} g${R.gpu} c${R.calls} k${Math.round( R.tris / 1000 )} s${R.stalls} hz${R.hz} ${R.gpuName}` );
@@ -6652,6 +6662,9 @@ function benchDone( R ) {
 	const B = store.get( 'bench', {} ), old = B[ R.tier ];
 	R.best = ! old || old.ver !== BENCH_VER || R.pts > old.pts;
 	if ( R.best ) { B[ R.tier ] = { ver: BENCH_VER, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, at: Date.now() }; store.set( 'bench', B ); }
+	// the last run per level too: the page shows it even when the card is closed
+	const L = store.get( 'benchLast', {} ); L[ R.tier ] = { ver: BENCH_VER, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, gpu: R.gpuName, at: Date.now() }; store.set( 'benchLast', L );
+	openMenu(); evKey = 'bench:' + R.tier; showView( 'modes', { push: true, race: 'bench' } );
 	benchShow( R );
 	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car } ).then( A => {
 
@@ -6680,12 +6693,12 @@ function benchShow( R ) {
 	card.append( mkEl( 'p', 'br-place', benchQuiet || ! devRobot ? t( 'Seda tulemust edetabelisse ei saadeta.' ) : '' ) );
 	const btns = mkEl( 'div', 'br-btns' );
 	const btn = ( txt, fn, cls ) => { const b = mkEl( 'button', 'ui-btn nav' + ( cls || '' ), txt ); b.onclick = fn; btns.append( b ); return b; };
-	const first = btn( t( 'Seadmete edetabel' ), () => { benchClose( true ); openMenu(); evKey = 'bench:' + R.tier; showView( 'modes', { push: true, race: 'bench' } ); }, ' primary' );
-	btn( t( 'Uuesti' ), () => benchStart( R.tier ) );
+	const first = btn( t( 'Vaata edetabelit' ), () => { benchClose(); openBench( R.tier ); }, ' primary' );
+	btn( t( 'Uuesti' ), () => { benchClose(); benchStart( R.tier ); } );
 	btn( t( 'Kopeeri tulemus' ), () => { const txt = `Tallinn Racing ${t( 'Jõudlustest' )}: ${fmtPts( R.pts )} | ${R.avg.toFixed( 0 )} FPS (1% low ${R.low.toFixed( 0 )}) | ${t( TIER_NAMES[ R.tier ] )}, ${R.w}×${R.h} | ${R.gpuName} | https://tallinn.racing/?bench=1`; ( navigator.clipboard ? navigator.clipboard.writeText( txt ) : Promise.reject() ).then( () => toast( t( 'Tulemus kopeeritud' ) ) ).catch( () => toast( txt, 6000 ) ); } );
-	btn( t( 'Sõida edasi' ), () => benchClose() );
+	btn( t( 'Sulge' ), () => benchClose() );
 	card.append( btns ); el.append( card );
-	paused = true; keys.clear(); rumbleStop();
+	keys.clear(); rumbleStop(); // over the menu: nothing to pause
 	if ( document.pointerLockElement ) document.exitPointerLock();
 	focusOn( first );
 
@@ -6695,7 +6708,8 @@ function benchClose() {
 
 	if ( ! benchRes || benchRes.hidden ) return;
 	benchRes.hidden = true;
-	paused = false; last = performance.now();
+	last = performance.now();
+	if ( inMenu && menuView === 'modes' ) { const f = document.querySelector( '#ev-list .ev[aria-selected="true"], #ev-list .ev' ); if ( f ) focusOn( f ); }
 
 }
 
@@ -6704,11 +6718,12 @@ let benchDevF = '';
 function openBench( tier ) {
 
 	const B = store.get( 'bench', {} ), mine = B[ tier ] && B[ tier ].ver === BENCH_VER ? B[ tier ] : null;
+	const L = store.get( 'benchLast', {} ), last = L[ tier ] && L[ tier ].ver === BENCH_VER ? L[ tier ] : null;
 	const R0 = bench.line, a = EN_( R0[ 0 ], R0[ 1 ] ), z = EN_( R0[ R0.length - 2 ], R0[ R0.length - 1 ] ), route = [];
 	for ( let i = 0; i < R0.length; i += 2 ) route.push( ...EN_( R0[ i ], R0[ i + 1 ] ) );
 	const o = { k: null, kind: t( 'Jõudlustest' ), title: t( 'Seadmete edetabel' ) + ' | ' + t( TIER_NAMES[ tier ] ),
 		text: t( 'Auto sõidab ise: 90 sekundit Kristiinest mööda Sõpruse puiesteed Mustamäele, kuni 130 km/h\nLevel ja eraldusvõime on testi ajaks lukus, kaadrilimiit on maas\nPunktid: FPS × leveli kaal × pikslite hulk\nSulge teised kaardid ja programmid, sülearvuti pane laadima' ),
-		stats: mine ? [ [ fmtPts( mine.pts ), t( 'Sinu parim' ) ], [ mine.avg.toFixed( 0 ), t( 'Keskmine FPS' ) ], [ mine.low.toFixed( 0 ), '1% low' ] ] : [ [ '1:30', t( 'kestus' ) ], [ '3,1 km', t( 'pikkus' ) ], [ t( TIER_NAMES[ tier ] ), t( 'Level' ) ] ],
+		stats: last ? [ [ fmtPts( last.pts ), t( 'Viimane tulemus' ) ], [ last.avg.toFixed( 0 ), t( 'Keskmine FPS' ) ], [ last.low.toFixed( 0 ), '1% low' ] ] : mine ? [ [ fmtPts( mine.pts ), t( 'Sinu parim' ) ], [ mine.avg.toFixed( 0 ), t( 'Keskmine FPS' ) ], [ mine.low.toFixed( 0 ), '1% low' ] ] : [ [ '1:30', t( 'kestus' ) ], [ '3,1 km', t( 'pikkus' ) ], [ t( TIER_NAMES[ tier ] ), t( 'Level' ) ] ],
 		route, marks: [ { E: a[ 0 ], N: a[ 1 ], color: '#3ecf6a', label: t( 'START' ), r: 9, pulse: true }, { E: z[ 0 ], N: z[ 1 ], color: '#e0442e', label: t( 'FINIŠ' ), r: 8 } ],
 		cta: t( 'Käivita test' ), go: () => benchStart( tier ),
 		table: ( tab, side, filt ) => benchBoard( tab, side, filt, tier ) };

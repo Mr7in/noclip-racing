@@ -18,7 +18,7 @@ import './bench.css';
 
 export const BENCH_VER = 1; // the route, speed or scoring changed: a new number starts the device board afresh
 export const BENCH_SECS = 90;
-const SETTLE = 5, VMAX = 36, RAMP = 8, STEP = 4; // seconds standing at the start; m/s; seconds to reach it; metres between route points
+const SETTLE = 5, VMAX = 36, RAMP = 8, STEP = 4, STOP = 2.5; // ... ; seconds braking to a stand at the end (not measured) // seconds standing at the start; m/s; seconds to reach it; metres between route points
 const N = ROUTE.length / 2;
 // how heavy a level is to draw, for the points: the same frame rate is worth more on a higher level
 export const TIER_K = [ 0.35, 0.5, 0.65, 0.85, 1 ];
@@ -40,7 +40,7 @@ export class Bench {
 	constructor( o ) {
 
 		this.o = o;
-		this.state = ''; // '', 'load', 'settle', 'run'
+		this.state = ''; // '', 'load', 'settle', 'run', 'end' (the 90 s are over: the car brakes to a stand, 'VALMIS' on the bar, then onDone)
 		this.tier = 0; this.t0 = 0; this.y = null; this.pitch = 0; this.yaw = 0;
 		this.iv = []; this.js = []; this.gpu = []; this.calls = 0; this.tris = 0; this.n = 0; this.last = 0; this.stalls = 0;
 		this.hud = document.createElement( 'div' ); this.hud.id = 'bench-hud'; this.hud.hidden = true;
@@ -75,7 +75,7 @@ export class Bench {
 
 	arrived( now ) { if ( this.state === 'load' ) { this.state = 'settle'; this.t0 = now; } }
 
-	abort() { this.state = ''; this.hud.hidden = true; }
+	abort() { this.state = ''; this.R = null; this.hud.hidden = true; this.hud.classList.remove( 'done' ); }
 
 	paint( head, k, fps ) {
 
@@ -89,8 +89,11 @@ export class Bench {
 	drive( v, world, now, dt, tmp ) {
 
 		if ( this.state === 'settle' && now - this.t0 >= SETTLE * 1000 ) { this.state = 'run'; this.t0 = now; this.last = 0; }
-		const run = this.state === 'run', t = run ? Math.min( BENCH_SECS, ( now - this.t0 ) / 1000 ) : 0;
-		const s = distAt( t ), sp = run ? speedAt( t ) : 0, [ x, z, yaw ] = this.at( s );
+		// the end: the numbers are taken at 90 s, then the car brakes to a stand on the route and the bar says so (Martin, 15 Dec
+		// 2026: the car just stopped and he could not tell whether the test was over)
+		const end = this.state === 'end', te = end ? Math.min( STOP, ( now - this.tEnd ) / 1000 ) : 0;
+		const run = this.state === 'run', t = run ? Math.min( BENCH_SECS, ( now - this.t0 ) / 1000 ) : end ? BENCH_SECS : 0;
+		const s = distAt( t ) + VMAX * te - VMAX * te * te / ( 2 * STOP ), sp = run ? speedAt( t ) : end ? VMAX * ( 1 - te / STOP ) : 0, [ x, z, yaw ] = this.at( s );
 		const g = world.ground( x, z, this.y === null ? world.height( x, z ) + 3 : this.y + 1.5 );
 		const was = this.y === null ? g : this.y;
 		this.y = this.y === null ? g : this.y + ( g - this.y ) * Math.min( 1, dt * 10 );
@@ -106,13 +109,17 @@ export class Bench {
 		v.steer = Math.max( - 0.3, Math.min( 0.3, dt > 0 ? dy / dt * 0.25 : 0 ) );
 		v.drift = 0; v.slide = 0; v.throttle = run ? ( t < RAMP ? 0.9 : 0.45 ) : 0; v.boost = 0; v.impact = 0;
 		v.gear = sp < 15 ? 2 : sp < 24 ? 3 : sp < 31 ? 4 : 5;
-		v.rpm = ! run ? 900 : sp >= VMAX ? 3800 : Math.min( 6200, 1800 + 115 * sp ); // up through the revs, then one shift into the cruise
+		v.rpm = end ? Math.max( 900, 3800 * ( 1 - te / STOP ) ) : ! run ? 900 : sp >= VMAX ? 3800 : Math.min( 6200, 1800 + 115 * sp ); // up through the revs, then one shift into the cruise
 		// the bar on screen
 		if ( run ) {
 
 			const left = Math.ceil( BENCH_SECS - t );
 			if ( left !== this.shown ) { this.shown = left; const fps = this.live(); this.paint( Math.floor( left / 60 ) + ':' + String( left % 60 ).padStart( 2, '0' ), t / BENCH_SECS, fps ? Math.round( fps ) + ' FPS' : '' ); }
-			if ( t >= BENCH_SECS ) this.finish();
+			if ( t >= BENCH_SECS ) { this.R = this.result(); this.state = 'end'; this.tEnd = now; this.shown = null; this.hud.classList.add( 'done' ); this.paint( this.o.t( 'VALMIS' ), 1, this.R ? Math.round( this.R.avg ) + ' FPS' : '' ); }
+
+		} else if ( end ) {
+
+			if ( te >= STOP ) this.finish();
 
 		} else { const left = Math.ceil( SETTLE - ( now - this.t0 ) / 1000 ); if ( left !== this.shown ) { this.shown = left; this.paint( this.o.t( 'Valmis' ) + ' ' + Math.max( 1, left ), 0, '' ); } }
 
@@ -145,8 +152,8 @@ export class Bench {
 
 	finish() {
 
-		const R = this.result();
-		this.state = ''; this.hud.hidden = true;
+		const R = this.R; this.R = null;
+		this.state = ''; this.hud.hidden = true; this.hud.classList.remove( 'done' );
 		this.o.onDone( R );
 
 	}

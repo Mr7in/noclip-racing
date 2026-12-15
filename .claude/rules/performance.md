@@ -306,3 +306,9 @@ paths:
 - Test hooks: `__game.benchStart( tier )`, `__game.bench` (state, n). Headless (software renderer) a run is 2..3 FPS and still
   ends after 90 s, the car on Sõpruse pst's own carriageway the whole way (checked 15 Dec 2026, Mini).
 - Not measured yet: any real device. Martin's three (desktop, laptop, phone) are the first rows the board needs.
+- The end (Martin, 15 Dec 2026, after his first run: the car just stopped and nothing said whether it was over): at 90 s the
+  numbers are taken, the bar turns green and says VALMIS while the car brakes to a stand for 2.5 s (`end` state, not measured),
+  then `benchDone` stands the car, opens the menu on the benchmark's page (that level's row) and puts the result card over it
+  (Vaata edetabelit, Uuesti, Kopeeri tulemus, Sulge; ESC closes the card). The page shows the last run (store `benchLast`).
+  An error while showing the result still lands on the page (track `bench err`). A stop (ESC, map, hidden tab) lands there too,
+  with the toast "Jõudlustest katkestatud".

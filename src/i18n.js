@@ -4,6 +4,7 @@
 
 const EN = {
 	// benchmark (15 Dec 2026)
+	'VALMIS': 'DONE', 'Viimane tulemus': 'Last result', 'Vaata edetabelit': 'See the leaderboard', 'Tulemuse näitamine ebaõnnestus': 'Could not show the result',
 	'Jõudlustest': 'Benchmark', '90 sekundit, sama sõit igas seadmes': '90 seconds, the same drive on every device', 'Mõõdab keskmist FPS-i ja 1% low näitu': 'Measures average FPS and the 1% low', 'Tulemus läheb seadmete edetabelisse': 'The result goes on the device leaderboard',
 	'Vali level': 'Pick a level', 'Sinu seadme level': "Your device's level", 'Mõõtmata': 'Not measured', 'Test lukustab leveli ja eraldusvõime, et seadmeid saaks omavahel võrrelda.': 'The test locks the level and the resolution so devices can be compared.',
 	'Mõõda oma seadet': 'Measure your device', 'ESC katkestab': 'ESC stops it', 'Laen linna': 'Loading the city', 'Jõudlustest katkestatud': 'Benchmark stopped',

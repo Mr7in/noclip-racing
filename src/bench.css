@@ -46,3 +46,7 @@ body.nrw #v-modes .bntab .lbr b .bn-sub { display:block !important; }
 /* nine discipline panels on Võistlused (the benchmark is the ninth): the resting names a size down so they fit */
 .rp-row.n9 { gap:.6rem; }
 .rp-row.n9 .hp:not(.on) .hp-bar b { font-size:1.29rem; letter-spacing:0; }
+/* the end: the bar turns green and says VALMIS while the car brakes */
+#bench-hud.done { border-color:#3ecf6a; }
+#bench-hud.done b { color:#3ecf6a; }
+#bench-hud.done .bh-bar i { background:#3ecf6a; }
