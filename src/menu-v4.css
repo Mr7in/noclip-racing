@@ -524,3 +524,10 @@ body.nrw #v-boards #lb-tabs.lbgt .tab { flex:none !important; font-size:.93rem; 
 body.nrw #v-boards .md { top:3.2rem !important; }
 body.nrw.detail-open #v-boards .md-list { visibility:hidden; }
 body.nrw #v-boards .md-detail { background:#0b0e15 !important; z-index:5; }
+/* 15 Dec 2026 (Martin): no "#1" stamp on the list (the place is on the right); the level after the name in words; a long
+   board name wraps instead of running under the time chips */
+#v-boards #lb-list .ev.mine b::after { content:none !important; display:none !important; }
+#v-boards .lbr b .lvl { order:2; margin-left:.43rem; padding:0; background:none !important; font:500 .86rem/1 var(--ui-body) !important; letter-spacing:0; text-transform:none; color:var(--ui-muted) !important; }
+#v-boards.lbc .md-detail .dhead > div:not(.lbrv) { min-width:0; flex:1 1 auto; }
+#v-boards.lbc #lb-h { white-space:normal !important; overflow:visible; text-overflow:clip; font-size:2.57rem !important; line-height:1; }
+#v-boards .md-detail .dhead .lbfilt { flex:none !important; margin-left:1rem !important; }

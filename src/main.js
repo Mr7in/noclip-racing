@@ -3099,7 +3099,7 @@ async function openBoard( id, quiet ) {
 	lbMark( id );
 	if ( ! quiet ) openDetail();
 	const mk = ( tag, cls, txt ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( txt != null ) e.textContent = txt; return e; };
-	for ( const [ k, name ] of [ [ '', t( 'Kõik aeg' ) ], [ 'week', t( 'Nädal' ) ], [ 'day', t( 'Täna' ) ] ] ) {
+	for ( const [ k, name ] of [ [ '', t( 'Üldine' ) ], [ 'week', t( 'Nädal' ) ], [ 'day', t( 'Täna' ) ] ] ) {
 
 		const c = mk( 'button', 'chip nav', name ); c.setAttribute( 'aria-pressed', k === lbSince );
 		c.onclick = () => { lbSince = k; openBoard( id, true ); };
@@ -3126,8 +3126,9 @@ async function openBoard( id, quiet ) {
 
 		const b = mk( 'button', 'lbr nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' ) );
 		b.append( mk( 'i', '', r.rank ), mk( 'b', '', r.username ), mk( 'span', '', carName( r.car ) ), mk( 'em', '', info.fmt( r.v ) ), mk( 'small', '', titleFor( r ) ) );
+		// the driver's level after the name, in words (Martin, 15 Dec 2026: a bare number in front read as part of the name)
 		const lv = account.levelOf( r.username );
-		if ( lv ) { const c = mk( 'small', 'lvl', lv ); c.title = t( 'Tase' ) + ' ' + lv; b.children[ 1 ].prepend( c ); }
+		if ( lv ) b.children[ 1 ].append( mk( 'small', 'lvl', `${t( 'tase' )} ${lv}` ) );
 		b.onclick = () => openPlayer( r.username );
 		return b;
 
