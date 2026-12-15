@@ -77,3 +77,14 @@ paths:
   Spot checks: about 1 in 14 drops was a real zebra (a white car on it), most of those got the map's crossing back.
 - Run it after plan-paint.py (before trim-crossings.py). Batch: download sheets per 24 packs, run, delete (11 GB otherwise).
   Better at the source: the same test inside detect.py `zebras()` at the next plan-paint run.
+
+## Zebras that were one lane line (Kaardipatrull, 15 Dec 2026, morning)
+- Martin's mark mxnalspd (Kristiine, -1472, 346): nine stripes across a lane where the photo has one bus bay's dashed edge and
+  bare tree shadows. The old test passed it (the line runs along the stripes, so rows line up and the box is bright).
+- check-zebras.py `stripes()`: per row, pixels 12+ over the 1.5 m median across; a column is paint in 40 % of rows; bands of
+  20 cm+ are counted. One band, or two with 5+ stripes drawn, is not a zebra. Shadowed real zebras keep their bands (a first try
+  with one threshold per box dropped 15 real zebras half in building shadow). Applied on 22 sheets (538..544, 6586..6589): 384
+  photo zebras, 9 dropped, all 9 checked on the photo as fakes (cars, a bus, a bridge rail, shadows, one lane line). Other sheets
+  at the next run (needs their 10 cm sheets).
+- A dropped zebra now lays back only the map crossing it stood in for (within 12 m). Before, every bare map crossing in the
+  250 m cell was laid; that may be where some doubled crossings came from (Kristiine ristmik, mxnal6gz).
