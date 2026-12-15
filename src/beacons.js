@@ -25,11 +25,17 @@ const VIEW_SHOW = 2500;
 const LABEL = { view: 110, event: 110, goal: 110 }; // labels beyond these distances are not drawn
 const NEAR_FULL = 110; // closer than this: the full label (kind, distance, name, what to do)
 const MAX_LABELS = 2;
+// Draw calls (Mootor 2.0, 16 Dec 2026; the benchmark on Martin's RTX 4060 and phone): the pillars were ~240 of a frame's ~470 draw
+// calls. Every pillar within 1.5 / 2.5 km drew beam, disc and ring with culling off, and three.js draws a transparent DoubleSide
+// material twice (back faces, then front). Now: culled to the view like everything else, one pass per material
+// (`forceSinglePass`: the beam has no depth write, so the order of its two sides does not show), and the disc and ring on the
+// ground only within FLOOR m (from further away they are a few pixels under the beam).
+const FLOOR = 350;
 
 function beamMat( col ) {
 
 	return new THREE.ShaderMaterial( {
-		uniforms: { uColor: { value: new THREE.Color( col ) }, uTime: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+		uniforms: { uColor: { value: new THREE.Color( col ) }, uTime: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false,
 		vertexShader: `varying float vH; varying vec3 vN; varying vec3 vV; void main() { vH = position.y / ${BEAM_H.toFixed( 1 )}; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); vN = normalize( normalMatrix * normal ); vV = normalize( - mv.xyz ); gl_Position = projectionMatrix * mv; }`,
 		fragmentShader: `uniform vec3 uColor; uniform float uTime; uniform float uA; varying float vH; varying vec3 vN; varying vec3 vV;
 			void main() { float f = pow( 1.0 - abs( dot( normalize( vN ), normalize( vV ) ) ), 1.3 ); float a = pow( 1.0 - vH, 1.5 ) * 0.5 + 0.08; a *= 0.88 + 0.12 * sin( vH * 90.0 - uTime * 2.2 ); gl_FragColor = vec4( uColor + vec3( 0.25 ) * f, clamp( a * ( 0.55 + 0.9 * f ), 0.0, 0.9 ) * uA );
@@ -40,7 +46,7 @@ function beamMat( col ) {
 
 }
 
-const flat = ( col, o ) => new THREE.MeshBasicMaterial( { color: col, transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 2 } );
+const flat = ( col, o ) => new THREE.MeshBasicMaterial( { color: col, transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 2 } );
 
 export const EVENT_KINDS = [ 'circuit', 'gym', 'sprint', 'drift', 'jump' ];
 
@@ -78,7 +84,7 @@ export class Beacons {
 		const beam = new THREE.Mesh( this.geo.beam, m.beam ), disc = new THREE.Mesh( this.geo.disc, m.disc ), ring = new THREE.Mesh( this.geo.ring, m.ring );
 		disc.position.y = 0.2; ring.position.y = 0.22;
 		g.add( beam, disc, ring );
-		g.traverse( o => { o.userData.sh = 1; o.renderOrder = 9; o.frustumCulled = false; } );
+		g.traverse( o => { o.userData.sh = 1; o.renderOrder = 9; } ); // culled to the view (see FLOOR)
 		g.position.set( x, y, z ); g.scale.set( s, 1, s );
 		this.g.group.add( g );
 		return { g, beam, disc, ring, kind, done };
@@ -146,12 +152,14 @@ export class Beacons {
 
 		const G = this.g, p = G.vehicle.pos, t = G.t, run = !! G.run;
 		for ( const m of Object.values( this.mats ) ) m.beam.uniforms.uTime.value = t;
-		for ( const v of this.views ) v.g.visible = Math.hypot( v.x - p.x, v.z - p.z ) < VIEW_SHOW;
+		const floor = ( P, d ) => { const f = d < FLOOR; if ( P.disc.visible !== f ) { P.disc.visible = f; P.ring.visible = f; } };
+		for ( const v of this.views ) { const d = Math.hypot( v.x - p.x, v.z - p.z ); v.g.visible = d < VIEW_SHOW; if ( v.g.visible ) floor( v, d ); }
 		for ( const e of this.events ) {
 
 			const d = Math.hypot( e.x - p.x, e.z - p.z );
 			e.g.visible = ! run && d < EV_SHOW;
 			if ( ! e.g.visible ) continue;
+			floor( e, d );
 			// a start with no height in the data sits on the ground once the streets there are in
 			if ( ! e.yOk && ( t - ( e.yt || - 9 ) ) > 2 ) { e.yt = t; e.g.position.y = G.world.ground( e.x, e.z, G.world.height( e.x, e.z ) + 30 ); }
 			const s = this.isHot( e ) ? 1 : 0.78;
@@ -160,6 +168,7 @@ export class Beacons {
 		}
 
 		if ( this.goalG && run ) this.goalG.g.visible = false;
+		if ( this.goalG && this.goalG.g.visible ) floor( this.goalG, Math.hypot( this.goalG.g.position.x - p.x, this.goalG.g.position.z - p.z ) );
 
 	}
 

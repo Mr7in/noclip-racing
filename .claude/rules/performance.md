@@ -312,3 +312,18 @@ paths:
   (Vaata edetabelit, Uuesti, Kopeeri tulemus, Sulge; ESC closes the card). The page shows the last run (store `benchLast`).
   An error while showing the result still lands on the page (track `bench err`). A stop (ESC, map, hidden tab) leaves the car
   on the road with the toast "Jõudlustest katkestatud".
+
+## Mootor 2.0, step 1: draw calls (16 Dec 2026, night)
+- Martin's benchmark baseline (15 Dec): RTX 4060 Täis 5120x1305: 126 FPS, 1 % low 57, 762 draw calls, frame JS 7 ms; phone Adreno
+  722 Kerge: 44 FPS, 1 % low 21, 490 draw calls, frame JS 20 ms (the phone is held back by the CPU). Plan and numbers: project doc
+  `claude/mootor-2-ja-benchmark-skoop.md`.
+- Probe (headless, renderBufferDirect wrapped, calls grouped by the scene child and its first group, per frame of the main
+  camera): the light pillars (beacons.js) were ~240 of ~470 calls a frame on Täis: every pillar within 1.5 / 2.5 km drew beam,
+  disc and ring with culling off, and three.js draws a transparent DoubleSide material in two passes. Now culled, one pass
+  (`forceSinglePass`) and the ground disc / ring only within 350 m (`FLOOR`): 12..19 calls. Frame totals on the route:
+  Täis ~470..525 -> 243..345, Kerge -> 202..306.
+- Car: a wheel well's half disc is in the liner's geometry (one call a well); the detailed steering wheel behind closed glass
+  only from Kõrge up (was Kerge up). Täis car 62 -> 58 calls, Kerge 50.
+- What is left on the route, per frame on Täis: street chunk surfaces (textured Lambert, `rv rw`) 30..52, the pooled furniture /
+  trees (`pooled`) 19..41 with ~1..1.4 M triangles, the car body's 22 parts (one per material, already baked), fuel stations 17..82
+  and malls ~56 when close, far city 8.

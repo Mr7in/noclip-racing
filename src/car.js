@@ -709,10 +709,14 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 		}
 
+		// the half disc goes into the liner's own geometry: one draw call a well, not two (Mootor 2.0, 16 Dec 2026)
+		const dg = new THREE.CircleGeometry( r, 14, 0, Math.PI ).rotateY( Math.PI / 2 ).translate( - sx * w / 2, 0, 0 );
+		const base = P.length / 3, dp = dg.attributes.position.array, di = dg.index.array;
+		for ( let k = 0; k < dp.length; k ++ ) P.push( dp[ k ] );
+		for ( let k = 0; k < di.length; k ++ ) I.push( base + di[ k ] );
+		dg.dispose();
 		g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); g.setIndex( I );
 		const m = new THREE.Mesh( g, wellMat ); m.position.set( hx, hy, hz );
-		const d = new THREE.Mesh( new THREE.CircleGeometry( r, 14, 0, Math.PI ).rotateY( Math.PI / 2 ), wellMat );
-		d.position.set( - sx * w / 2, 0, 0 ); m.add( d );
 		m.userData.sh = 1;
 		body.add( m ); wells.push( m );
 
