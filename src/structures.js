@@ -272,9 +272,19 @@ export class Structures {
 		// The rows are planned with the map (scripts/prepare-extra.mjs, b.p: x, z, direction, half length): they run along the
 		// street below, so on a skew crossing they are skew to the deck and never stand across a lane.
 		const piers = [];
-		for ( const [ x, z, yaw, half ] of b.p || [] ) {
+		// A row runs along the street below, so on a skew crossing of a narrow deck its planned length reaches far out from
+		// under the deck: keep only the part under the outline (robot 4, 15 Dec 2026: the Rail Baltica viaduct at 10462,-1249
+		// stood on 28 m dark walls that read as one solid block from the street).
+		const inO = ( x, z ) => { let c = false; for ( let i = 0, j = O.length - 1; i < O.length; j = i ++ ) if ( ( O[ i ][ 1 ] > z ) !== ( O[ j ][ 1 ] > z ) && x < ( O[ j ][ 0 ] - O[ i ][ 0 ] ) * ( z - O[ i ][ 1 ] ) / ( O[ j ][ 1 ] - O[ i ][ 1 ] ) + O[ i ][ 0 ] ) c = ! c; return c; };
+		for ( const [ x0, z0, yaw, half0 ] of b.p || [] ) {
 
-			const PT = 1.0, CAP = 0.75, tt = top( x, z ), ux = Math.sin( yaw ), uz = Math.cos( yaw );
+			const ux = Math.sin( yaw ), uz = Math.cos( yaw );
+			let e0 = Infinity, e1 = - Infinity;
+			for ( let e = - half0; e <= half0 + 1e-6; e += 0.5 ) if ( inO( x0 + ux * e, z0 + uz * e ) ) { e0 = Math.min( e0, e ); e1 = Math.max( e1, e ); }
+			if ( e1 - e0 < 1.5 ) continue;
+			e0 += 0.3; e1 -= 0.3;
+			const half = ( e1 - e0 ) / 2, x = x0 + ux * ( e0 + e1 ) / 2, z = z0 + uz * ( e0 + e1 ) / 2;
+			const PT = 1.0, CAP = 0.75, tt = top( x, z );
 			let g = Infinity;
 			for ( const e of [ - half, 0, half ] ) g = Math.min( g, h( x + ux * e, z + uz * e ) );
 			const y0 = g - 0.6, y1 = tt - TH - CAP;

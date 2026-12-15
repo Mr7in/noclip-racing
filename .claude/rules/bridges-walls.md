@@ -126,3 +126,10 @@ paths:
 - Run find-walls and build-walls again after every new map version (the masks and the road points come from public/city).
 - Known: the top of a wall follows the ground behind it (no levelled coping); natural cliffs are found in pieces (Rannamõisa);
   on a chunk's edge the fine ground of two chunks can differ by a few centimetres.
+
+## Railway viaduct pier rows clipped to the deck (15 Dec 2026)
+- Robot 4 (10462,-1249, the Rail Baltica viaduct by Ülemiste-Väo): the planned rows (`p`) run along the street below, so on a
+  skew crossing of a narrow deck they were up to 29 m long and stood as dark walls far out from under the 5 m slab; from the
+  street the viaduct read as one solid block. src/structures.js now keeps only the part of a row inside the outline (0.3 m in
+  from its edge, rows under 1.5 m dropped). 15 of 41 rows got shorter, one (1452,-1332, outside its outline) is gone.
+  Checked: view.py before / after, drive-check.py 10495,-1240,90 the same as before, npm test.
