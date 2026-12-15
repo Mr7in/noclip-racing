@@ -23,7 +23,7 @@ JS = """async ([spec, W, H]) => {
   cam.fov = 60; cam.aspect = W / H; cam.near = 0.3; cam.far = 4000; cam.up.set(0, 1, 0);
   cam.position.set(x + Math.sin(az) * Math.cos(el) * d, y0 + dy + Math.sin(el) * d, z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(x, y0 + dy, z); }
  cam.updateProjectionMatrix();
- if (window.__pre) (new Function('g', window.__pre))(g);
+ if (window.__pre) { window.__T = await import("/node_modules/three/build/three.module.js"); } if (window.__pre) (new Function('g', window.__pre))(g);
  g.renderer.setSize(W, H, false); g.renderer.render(g.scene, cam);
  return g.renderer.domElement.toDataURL('image/jpeg', 0.9);
 }"""
@@ -33,6 +33,7 @@ async def main():
         pg = await b.new_page(viewport={'width': W, 'height': H})
         pg.on('pageerror', lambda e: print('PAGEERROR', e))
         pg.on('console', lambda m: print(m.text[5:], flush=True) if m.text.startswith('VIEW ') else None)
+        if os.environ.get('INIT'): await pg.add_init_script(os.environ['INIT'])
         await pg.goto(os.environ.get('URL', 'http://127.0.0.1:5173/') + '?notrack')
         for i in range(240):
             await pg.wait_for_timeout(1000)

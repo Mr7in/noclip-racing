@@ -1372,6 +1372,11 @@ export class Roads {
 					}
 
 				}
+				// out of town, ETAK's traffic area takes in the embankments of a big road and the slopes down to a road under its
+				// bridge: drawn as asphalt / paving they were dark grey wedges on grass slopes (Kaardipatrull mxm0nza3, 15 Dec 2026;
+				// the 2023 photo has grass and concrete wing walls). A paved cell on ground drawn steeper than 1 : 3, off every road
+				// and deck the chunk draws (half width + 0.5 m), is lawn. Again once the chunk is built (work), when the cut is known
+				this.slopeLawn( arr, d, c );
 				if ( this.world.patchClass ) this.world.patchClass( key, arr, c.e0, c.n0 ); // places that draw their ground as another class (the Harku quarry's gravel, src/stuntpark.js)
 				const tex = new THREE.DataTexture( arr.rgba, arr.size, arr.size, THREE.RGBAFormat );
 				tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
@@ -1397,6 +1402,56 @@ export class Roads {
 
 	// A chunk is built in slices (a generator): each yield hands the frame back, so a new chunk never stalls the drive.
 	build( c, d ) { for ( const _ of this.buildSteps( c, d ) ) { /* all at once */ } }
+
+	// paved ground class on steep slopes out of town -> lawn (see useClass, mark mxm0nza3)
+	slopeLawn( arr, d, c ) {
+
+		const S = arr.size, f = 250 / S, x0 = c.e0 - ORIGIN_E, z1 = - ( c.n0 - ORIGIN_N ), W = this.world;
+		if ( inTown( x0, z1 ) && inTown( x0 + 250, z1 ) && inTown( x0, z1 - 250 ) && inTown( x0 + 250, z1 - 250 ) ) return 0;
+		const SEG = [], SY = []; // ax, az, bx, bz, half width; the lower height of the piece (ground more than 2 m under it is not on it: the slopes under a bridge)
+		for ( const w of ( d && d.w ) || [] ) { const F = w[ 7 ], H = w[ 9 ]; for ( let k = 0; k + 3 < F.length; k += 2 ) { SEG.push( F[ k ], F[ k + 1 ], F[ k + 2 ], F[ k + 3 ], w[ 1 ] / 2 + 0.5 ); SY.push( H && H.length ? Math.min( H[ k / 2 ], H[ k / 2 + 1 ] ) : - 1e9 ); } }
+		for ( const p of ( d && d.d ) || [] ) { const F = p[ 4 ]; for ( let k = 0; k + 5 < F.length; k += 3 ) { SEG.push( F[ k ], F[ k + 1 ], F[ k + 3 ], F[ k + 4 ], p[ 1 ] / 2 + 0.5 ); SY.push( Math.min( F[ k + 2 ], F[ k + 5 ] ) ); } }
+		const onRoad = ( x, z, y ) => {
+
+			for ( let k = 0; k < SEG.length; k += 5 ) {
+
+				if ( y < SY[ k / 5 ] - 2 ) continue;
+
+				const ax = SEG[ k ], az = SEG[ k + 1 ], dx = SEG[ k + 2 ] - ax, dz = SEG[ k + 3 ] - az, r = SEG[ k + 4 ];
+				if ( Math.min( ax, ax + dx ) - r > x || Math.max( ax, ax + dx ) + r < x || Math.min( az, az + dz ) - r > z || Math.max( az, az + dz ) + r < z ) continue;
+				const l2 = dx * dx + dz * dz, t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
+				if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < r ) return true;
+
+			}
+
+			return false;
+
+		};
+		let n = 0;
+		const G = ( x, z ) => W.visGround( x, z ), QC = new Map();
+		for ( let b = 0; b < S; b ++ ) for ( let a = 0; a < S; a ++ ) {
+
+			const q = b * S + a, o = arr.rgba[ q * 4 + 1 ];
+			if ( arr[ q ] !== 6 && arr[ q ] !== 7 && o !== 6 && o !== 7 ) continue;
+			const x = x0 + ( a + 0.5 ) * f, z = z1 - ( b + 0.5 ) * f;
+			// the slope of the ground mesh as drawn (not the raw lidar, which still has the embankment's top where the map dug the
+			// road under the bridge): 5 m squares (world.js loadChunk, 51 x 51), corners on visGround. Finer than
+			// that the cut under a bridge is flat at the street's level while the mesh already climbs the embankment over it
+			const i = Math.floor( a * f / 5 ), j = Math.floor( b * f / 5 ), key = j * 64 + i;
+			let Q = QC.get( key );
+			if ( ! Q ) { const xa = x0 + i * 5, za = z1 - j * 5; Q = [ G( xa, za ), G( xa + 5, za ), G( xa, za - 5 ), G( xa + 5, za - 5 ) ]; QC.set( key, Q ); }
+			const gx = ( Q[ 1 ] - Q[ 0 ] + Q[ 3 ] - Q[ 2 ] ) / 10, gz = ( Q[ 2 ] - Q[ 0 ] + Q[ 3 ] - Q[ 1 ] ) / 10;
+			if ( gx * gx + gz * gz < 1 / 9 || inTown( x, z ) || onRoad( x, z, ( Q[ 0 ] + Q[ 1 ] + Q[ 2 ] + Q[ 3 ] ) / 4 ) ) continue;
+			if ( arr[ q ] === 6 || arr[ q ] === 7 ) { arr[ q ] = 0; arr.rgba[ q * 4 ] = 0; } // the cell's other class (where two meet) too
+			if ( o === 6 || o === 7 ) arr.rgba[ q * 4 + 1 ] = arr.rgba[ q * 4 ];
+			if ( arr.rgba[ q * 4 + 1 ] === arr.rgba[ q * 4 ] ) arr.rgba[ q * 4 + 2 ] = 255;
+			n ++;
+
+		}
+
+		return n;
+
+	}
 
 	*buildSteps( c, d ) {
 
@@ -4066,13 +4121,20 @@ export class Roads {
 
 				}
 				const c = this.queue.splice( bi, 1 )[ 0 ];
-				if ( c.alive && ! c.group ) this.job = this.buildSteps( c, c.data );
+				if ( c.alive && ! c.group ) { this.job = this.buildSteps( c, c.data ); this.jobC = c; }
 				continue;
 
 			}
 
 			this.deadline = until; // the builder's loops hand the time back at this moment
-			if ( this.job.next().done ) this.job = null;
+			if ( this.job.next().done ) {
+
+				this.job = null;
+				// the slopes are known once the chunk is built (its cut raster shapes the ground): paved class on them goes again
+				const c = this.jobC; this.jobC = null;
+				if ( c && c.alive && c.gcls && c.gcTex && ! ( this.world.wantsClass && this.world.wantsClass( c.e0, c.n0 ) ) && this.slopeLawn( c.gcls, c.data, c ) ) c.gcTex.needsUpdate = true;
+
+			}
 
 		}
 
