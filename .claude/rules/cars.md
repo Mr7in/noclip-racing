@@ -455,3 +455,8 @@ paths:
 - Emblem: on both front doors now (`stickerGeo( s )`, s = +1 driver, - 1 passenger, cached as id and id:p), at the door's top front
   corner under the mirror: z = front axle - archR - 0.28 m. `STICK_ADJ` per car [ back m, rows lower, fixed height ]: cuda, touring,
   delta, sierra. emblem-check.py shows the passenger side as a third panel. All 26 cars looked over.
+- golf4 tail lamps (15 Dec 2026, Martin: "tagatuled on katki"): the kit's lamps are ~35 flat triangles in white (Golf4_sho), orange
+  (Golf4_FR / FL) and black with the upper half of the lens missing, so the cabin showed through as shards. scripts/models/golf4-lamps.mjs
+  (run on the built glb) moves the lamp triangles to `taillamp` (red lens) / `taillamp_ind`, turns the rear white strip
+  (material_0) into `taillamp_rev` (clear glass, the reversing lamp) and puts a dark red back plate (`lampback`) 2 cm inside each
+  lamp, built from rays against the shell so it never shows outside the body.
