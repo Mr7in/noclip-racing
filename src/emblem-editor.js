@@ -37,8 +37,7 @@ export function initEmblemEditor( c ) {
 	const pBig = el( 'span', 'ui-av xl' ), pChip = el( 'div', 'em-chip' ), pSmall = el( 'span', 'ui-av' ), pName = el( 'b' );
 	pChip.append( pSmall, pName );
 	const pRow = el( 'div', 'em-prow' ); pRow.append( pBig, pChip );
-	const pCar = el( 'div', 'em-car' );
-	tPrev.append( el( 'span', 'ui-label', t( 'Nii näevad teised' ) ), pRow, pCar, el( 'small', 'em-note', t( 'Sama pilt on kleebisena sinu auto esiustel peeglite all.' ) ) );
+	tPrev.append( el( 'span', 'ui-label', t( 'Nii näevad teised' ) ), pRow );
 	const tDo = el( 'div', 'em-do' ), done = el( 'button', 'ui-btn primary nav', t( 'Valmis' ) );
 	const undo = el( 'button', 'ui-btn sm nav', t( 'Võta tagasi' ) ), rnd = el( 'button', 'ui-btn sm nav', t( 'Juhuslik' ) ), clr = el( 'button', 'ui-btn sm nav', t( 'Tühjenda' ) );
 	const tSmall = el( 'div', 'em-acts' ); tSmall.append( undo, rnd, clr );
@@ -158,7 +157,6 @@ export function initEmblemEditor( c ) {
 		const me = { u: c.user() || '', L: L.length ? L : emblemOf( c.user() ) };
 		pBig.innerHTML = emblemSVG( me.L ); pSmall.innerHTML = emblemSVG( me.L );
 		pName.textContent = c.user() || t( 'Külaline' );
-		pCar.innerHTML = c.carPreview ? c.carPreview( me.L ) : '';
 		undo.classList.toggle( 'off', ! hist.length );
 
 	}

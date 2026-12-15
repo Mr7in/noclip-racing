@@ -460,3 +460,13 @@ paths:
   (run on the built glb) moves the lamp triangles to `taillamp` (red lens) / `taillamp_ind`, turns the rear white strip
   (material_0) into `taillamp_rev` (clear glass, the reversing lamp) and puts a dark red back plate (`lampback`) 2 cm inside each
   lamp, built from rays against the shell so it never shows outside the body.
+
+## i20 livery redone, the R32 plate (15 Dec 2026)
+- Martin: "the i20 livery is broken, use the one in the picture" (a 1:43 model of Tänak's #8 at Rallye Monte-Carlo 2025). The first
+  paint-i20.py put red and white patches over the bonnet and the front corners (masks on the small front islands). Rewritten:
+  navy body, light blue bonnet, red-orange front bumper / arch lips / rear bumper, the white "N" sweep on the doors with a light
+  blue wedge ahead of it, a navy diagonal through it and a red-orange line over it, a gold roof with the flag at the front and the
+  white number square (red edge) at the back, an orange 8 on a black panel under each front door window. No sponsor marks.
+  Looked over from four sides and the icon redone; the black shapes on the bonnet are still the carbon vents (another material).
+- "The R32's plate is mirrored": the Polt banner's car picture (.pa-car, the golf4 icon) was flipped with scaleX(-1), which
+  mirrored its plate. The flip is gone; the car in the game was never mirrored.

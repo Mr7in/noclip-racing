@@ -297,3 +297,10 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
   dashed line. No podium on this page. The time filter is `GET /api/board?id=..&since=day|week` (worker `rankedSince`:
   each driver's best whose set_at falls in the window).
 - No middle dots in UI text (Martin, 15 Dec 2026): use " | ".
+## Picture panels follow the pad, the emblem page (15 Dec 2026)
+- Martin: with the pad Ringrajad, Sprint and Drift did not grow. The panels (.hp, home and the race pick) also grew on
+  `mouseenter`, so a mouse resting over the row took the big panel back whenever the panels moved under it. Now mouseenter does
+  nothing while the keys / pad steer (`navOn`), and trackFocus makes the focused .hp the big one every frame (`el._on`). The
+  Ringrajad cards' info bar ignores mouseenter the same way.
+- Emblem editor: the car side drawing and the "Sama pilt on kleebisena ..." note under "Nii näevad teised" are gone (Martin);
+  main.js `carPreview` removed.

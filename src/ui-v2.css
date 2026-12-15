@@ -722,7 +722,7 @@ body.nrw .lbinvite .ui-btn { grid-column:1 / -1; }
 .pa-pay small { font:600 .86rem/1.2 var(--ui-body); text-transform:uppercase; letter-spacing:.06em; opacity:.75; }
 .polt-ad .ui-btn.primary { background:#12151b; color:#fff; font-size:1.43rem; padding:.86rem 1.71rem; }
 .polt-ad .ui-btn.primary:hover { background:#2a2e37; }
-.pa-car { width:100%; max-width:26rem; justify-self:end; transform:scaleX(-1); }
+.pa-car { width:100%; max-width:26rem; justify-self:end; }
 .pa-slogan { position:absolute; right:1.71rem; bottom:.86rem; font:800 italic 1.29rem/1 var(--ui-display); text-transform:uppercase; letter-spacing:.04em; opacity:.6; }
 .polt-me { display:flex; flex-direction:column; gap:.86rem; min-width:0; }
 .polt-stats { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:.57rem; }
@@ -792,8 +792,6 @@ body.view-emblem #v-emblem { display:block; }
 .em-chip { display:flex; align-items:center; gap:.57rem; padding:.43rem .71rem .43rem .43rem; background:var(--ui-surface-2); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); min-width:0; }
 .em-chip .ui-av { width:2.14rem; height:2.14rem; }
 .em-chip b { font:600 1.14rem var(--ui-display); letter-spacing:.03em; color:var(--ui-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.em-car svg { display:block; width:100%; height:auto; }
-.em-note { font:400 .93rem/1.35 var(--ui-body); color:var(--ui-muted); }
 .em-do { display:flex; flex-direction:column; gap:.71rem; margin-top:var(--ui-s3); }
 .em-do .ui-btn.primary { width:100%; }
 /* the avatar in Karjäär opens the editor */

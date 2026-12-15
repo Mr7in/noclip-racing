@@ -261,3 +261,14 @@ paths:
   `q h w W r s m g x p H T` (W = compiles started, r = meshes let in whose key had changed, both since the previous dip).
   `r` above 0 says some material keeps changing its version: find it before it costs a recompile on every draw.
 - Query: `SELECT blob2, blob3, blob10, double1 FROM tallinn_racing_events WHERE blob1 = 'dip'`.
+
+## First menu and first garage: shaders compiled ahead (15 Dec 2026)
+- Martin: the menu's and the garage's first load are slow. Analytics `stall` events on his desktop: `render` frames of 1.8 .. 3.5 s
+  5 .. 10 s after the start (the first menu frames) and 1.9 .. 2.6 s later on (the garage's first frame: its spot light, rim light
+  and floor mirror make every car material a new program). Boot median from `start` events: 8.5 s, p90 16.7 s (3 days, 25 starts).
+- finishLoading: the loading screen waits for `warmUp( scene )` (compileAsync, at most 4 s) before it goes.
+- `warmShowroom` (1.5 s after the loading screen): the player's car built for the turntable into showCache, textures sent,
+  the show scene compiled in the background (`compileShow`: for lookRT, and on the light path also the mirror's own target).
+  warmGarage used to compile for the screen while the garage draws into lookRT (every warmed program was compiled again on
+  first use): it uses compileShow now. Headless: the garage's first frame went from ~27 new programs to 5.
+- Not measured on a real GPU: the app's browser pane was hidden (timers and rAF throttled). Watch the `stall` events.

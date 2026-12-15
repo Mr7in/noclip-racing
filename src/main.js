@@ -18,7 +18,7 @@ import './ui-v2.css';
 import './menu-v4.css';
 import { initHub } from './hub.js';
 import { avatarSVG, avatarOf, initEmblems, ownEmblem, ownCode, setOwnEmblem } from './avatar.js';
-import { decode as decodeEmblem, layerSVG } from './emblem.js';
+import { decode as decodeEmblem } from './emblem.js';
 import { initEmblemEditor } from './emblem-editor.js';
 import { toLest } from './lest.js';
 import { Roads } from './roads.js';
@@ -702,9 +702,52 @@ async function warmGarage() {
 		const c = buildShow( id ), keep = [ ...showCache ];
 		showCache.clear(); showCache.set( id, c ); for ( const [ k, v ] of keep ) showCache.set( k, v ); // oldest: the first to go when the cache is full
 		c.root.traverse( o => { const m = o.material; if ( m ) for ( const k of [ 'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap' ] ) if ( m[ k ] && m[ k ].image ) renderer.initTexture( m[ k ] ); } );
-		try { if ( renderer.compileAsync ) await renderer.compileAsync( c.root, showCam, show ); } catch { /* compiled on first use instead */ }
+		try { if ( renderer.compileAsync ) await compileShow( c.root ); } catch { /* compiled on first use instead */ }
 
 	}
+
+}
+
+// The garage's first opening (Martin, 15 Dec 2026: slow): it lights the cars with its own spot light, rim light and floor
+// mirror, so every material of the shown car was a new program, all compiled on the garage's first frame (1.9 .. 2.6 s
+// stalls in the analytics). Once the menu stands, the player's car is built for the turntable ahead of time, its textures
+// sent to the card and its programs and the floor's compiled in the background, so the first garage frame only draws.
+// A program is specific to the target it draws into: the screen or lookRT (`present`), and the floor mirror's own target.
+function compileShow( root ) {
+
+	const ps = [];
+	for ( const rt of [ lite ? null : lookRT, lite && showMirror.getRenderTarget ? showMirror.getRenderTarget() : undefined ] ) {
+
+		if ( rt === undefined ) continue;
+		renderer.setRenderTarget( rt );
+		try { ps.push( renderer.compileAsync( root, showCam, show ) ); } catch { /* compiled on first use */ } finally { renderer.setRenderTarget( null ); }
+
+	}
+
+	return Promise.all( ps );
+
+}
+let showWarmed = false;
+async function warmShowroom() {
+
+	if ( showWarmed ) return;
+	const id = viewId();
+	if ( ! hasCarModel( id ) ) { if ( await carModel( id ) ) setTimeout( warmShowroom, 500 ); return; }
+	showWarmed = true;
+	try {
+
+		await idle();
+		let c = showCache.get( id );
+		if ( ! c ) { c = buildShow( id ); showCache.set( id, c ); }
+		c.root.traverse( o => { const m = o.material; if ( m ) for ( const k of [ 'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap' ] ) if ( m[ k ] && m[ k ].image ) renderer.initTexture( m[ k ] ); } );
+		if ( ! renderer.compileAsync ) return;
+		const on = c.root.parent === turntable;
+		if ( ! on ) turntable.add( c.root );
+		const p = compileShow( show );
+		if ( ! on && showCar !== c ) turntable.remove( c.root );
+		await p;
+
+	} catch { /* compiled on first use instead */ }
 
 }
 
@@ -1224,6 +1267,9 @@ addEventListener( 'pointerdown', () => navKeys( false ) );
 	requestAnimationFrame( trackFocus );
 	const root = navOn && ( inMenu || paused ) ? navRoot() : null, el = root && root.querySelector( '.nav.focus' );
 	if ( ! el ) { focusBox.classList.remove( 'on' ); return; }
+	// a slanted picture panel under the frame is always the big one (Martin, 15 Dec 2026: with the pad Ringrajad, Sprint and
+	// Drift stayed small: a mouse resting over the row took the big panel back whenever the panels moved under it)
+	if ( el._on && ! el.classList.contains( 'on' ) ) el._on();
 	// the frame takes the item's own shape (Martin, 15 Dec 2026: on the slanted mode panels of the main menu it stood as an
 	// upright box round them): its untransformed size, its skew or turn about its centre, its corner radius
 	const r = el.getBoundingClientRect(), g = Math.max( 3, innerHeight * 0.005 ), cs = getComputedStyle( el );
@@ -1627,7 +1673,7 @@ function buildRacePick() {
 		b.querySelector( '.hp-img' ).style.backgroundImage = `url(${menuImg( RACE[ cat ].img )})`;
 		b.querySelector( 'b' ).textContent = t( RACE[ cat ].name ); b.querySelector( 'small' ).textContent = raceSub( cat );
 		const on = () => { rpOn = i; for ( const x of row.children ) x.classList.toggle( 'on', x === b ); paintPickInfo( cat ); };
-		b.addEventListener( 'mouseenter', on ); b.addEventListener( 'focus', on );
+		b._on = on; b.addEventListener( 'mouseenter', () => { if ( ! navOn ) on(); } ); b.addEventListener( 'focus', on );
 		let had = false; new MutationObserver( () => { const f = b.classList.contains( 'focus' ); if ( f && ! had ) on(); had = f; } ).observe( b, { attributes: true, attributeFilter: [ 'class' ] } );
 		b.onclick = () => openRaceMode( cat, true );
 		row.append( b );
@@ -1772,8 +1818,8 @@ function buildHomePanels() {
 		b.querySelector( '.hp-img' ).style.backgroundImage = `url(${menuImg( P.img )})`;
 		b.querySelector( 'b' ).textContent = t( P.name );
 		if ( P.badge ) b.querySelector( 'em' ).textContent = P.badge;
-		const on = () => { if ( homeOn === i ) return; homeOn = i; for ( const x of box.children ) x.classList.toggle( 'on', x === b ); };
-		b.addEventListener( 'mouseenter', on ); b.addEventListener( 'focus', on );
+		const on = () => { homeOn = i; for ( const x of box.children ) x.classList.toggle( 'on', x === b ); };
+		b._on = on; b.addEventListener( 'mouseenter', () => { if ( ! navOn ) on(); } ); b.addEventListener( 'focus', on );
 		// the pad's focus box marks an item with .focus: follow it when it arrives (not on our own .on changes)
 		let had = false;
 		new MutationObserver( () => { const f = b.classList.contains( 'focus' ); if ( f && ! had ) on(); had = f; } ).observe( b, { attributes: true, attributeFilter: [ 'class' ] } );
@@ -2478,7 +2524,7 @@ function renderEvList( focusSel ) {
 		if ( it.board && EV_IMG.has( it.board ) ) { b.classList.add( 'pic' ); b.children[ 0 ].style.backgroundImage = `url(/menu/t/${it.board}.webp)`; }
 		b.onclick = () => { if ( evCat === 'circuit' ) { selectEvent( b, it ); setRacePage( 'event' ); focusOn( $( 'in-go' ) ); return; } openDetail(); selectEvent( b, it ); focusOn( $( 'in-go' ) ); };
 		b._peek = () => { if ( evCat === 'circuit' ) { raceInfo( it ); return; } selectEvent( b, it ); };
-		b.addEventListener( 'mouseenter', () => { if ( evCat === 'circuit' ) raceInfo( it ); } );
+		b.addEventListener( 'mouseenter', () => { if ( evCat === 'circuit' && ! navOn ) raceInfo( it ); } );
 		b._it = it;
 		el.append( b );
 		first = first || b;
@@ -2637,17 +2683,6 @@ const emblemEd = initEmblemEditor( {
 		emblemOnCars(); paintPlayer();
 		clearTimeout( emblemT );
 		if ( account.user ) emblemT = setTimeout( () => account.emblemSet( ownCode() ), 1200 );
-
-	},
-	// the driver's side of a car, nose to the left, with the sticker under the mirror (the real one is on the car in the garage)
-	carPreview( L ) {
-
-		const v = S.colors[ S.car ], C = carColors( S.car ), hex = typeof v === 'string' ? v : C && C.length ? '#' + new THREE.Color( C[ ( v || 0 ) % C.length ] ).getHexString() : '#9aa4ad';
-		const st = L.map( l => layerSVG( l ) ).join( '' );
-		return `<svg viewBox="0 0 320 120" aria-hidden="true"><path d="M302 88 L296 66 Q270 60 240 54 Q214 30 176 24 Q128 18 98 30 L58 50 Q24 54 16 66 L14 88 Z" fill="${hex}" stroke="#0b0e15" stroke-width="2"/>`
-			+ `<path d="M106 34 Q130 25 170 28 L174 52 L92 52 Z M182 29 Q208 34 228 54 L186 54 Z" fill="#1a2430"/>`
-			+ `<circle cx="70" cy="90" r="20" fill="#0c0d0f"/><circle cx="70" cy="90" r="9" fill="#8a919c"/><circle cx="250" cy="90" r="20" fill="#0c0d0f"/><circle cx="250" cy="90" r="9" fill="#8a919c"/>`
-			+ `<path d="M98 50 l-10 -6 l-6 8 z" fill="#1a1c22"/><svg x="96" y="54" width="22" height="22" viewBox="0 0 256 256">${st}</svg></svg>`;
 
 	},
 } );
@@ -4673,7 +4708,11 @@ addEventListener( 'gamepadconnected', () => telemetry.setInput( 'pad' ) );
 
 function finishLoading() {
 
-	physReady.then( loaded ); // the city is ready: the car's physics must be too
+	// the city is ready: the car's physics must be too. Before the loading screen goes, the shaders of everything the menu
+	// shows are compiled off the frame (Martin, 15 Dec 2026: "the menu's first load is slow"; the analytics showed one frame
+	// of 1.8 .. 3.5 s just after the start on his desktop: every program compiled on the first menu frame). Four seconds at
+	// most: what is not ready by then compiles on first use as before.
+	physReady.then( () => Promise.race( [ warmUp( scene ), new Promise( r => setTimeout( r, 4000 ) ) ] ).catch( () => {} ) ).then( loaded );
 
 }
 
@@ -4681,6 +4720,7 @@ function loaded() {
 
 	trackStart();
 	const l = $( 'loading' );
+	setTimeout( warmShowroom, 1500 ); // the garage's first opening: its car and lights compiled while the menu idles
 	const hide = () => { l.style.opacity = 0; setTimeout( () => { l.style.display = 'none'; }, 700 ); };
 	if ( audio.muted || S.music <= 0 || audio.running() ) { hide(); return; }
 	gating = true;
