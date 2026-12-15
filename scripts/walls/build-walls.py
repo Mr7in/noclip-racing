@@ -32,7 +32,7 @@ R1, R2 = 22, 32
 def hand_walls():
 	"""walls find-walls.py misses, kept by hand (scripts/walls/hand-walls.json; patch-walls.py builds single tiles with them)"""
 	f = os.path.join( HERE, 'hand-walls.json' )
-	return [ { 'p': [ tuple( q ) for q in w[ 'p' ] ], 'h': w[ 'h' ], 'wild': w.get( 'wild', False ), 'hand': w[ 'id' ] } for w in json.load( open( f ) ) ] if os.path.exists( f ) else []
+	return [ { 'p': [ tuple( q ) for q in w[ 'p' ] ], 'h': w[ 'h' ], 'wild': w.get( 'wild', False ), 'hand': w[ 'id' ], **( { 'stone': w[ 'stone' ] } if 'stone' in w else {} ) } for w in json.load( open( f ) ) ] if os.path.exists( f ) else []
 
 # ---- join the loose ends: a wall cut at a tile edge or at a junction of the skeleton must not leave a gap the ground leaks through ----
 def join( W ):
@@ -158,7 +158,7 @@ def segs( W ):
 	S = []
 	for w in W:
 		P = [ ( nd( x ), nd( z ) ) for x, z in w[ 'p' ] ]
-		fl = ( 1 if ( w.get( 'st' ) or w.get( 'wild' ) or w[ 'h' ] >= 3.5 ) else 0 ) | ( 2 if w.get( 'wild' ) else 0 ) | ( 4 if w.get( 'hand' ) else 0 ) # tall faces in Tallinn are limestone (bastions, the klint, quarries)
+		fl = ( 1 if ( w[ 'stone' ] if 'stone' in w else ( w.get( 'st' ) or w.get( 'wild' ) or w[ 'h' ] >= 3.5 ) ) else 0 ) | ( 2 if w.get( 'wild' ) else 0 ) | ( 4 if w.get( 'hand' ) else 0 ) # tall faces in Tallinn are limestone (bastions, the klint, quarries); a hand wall may say (`stone`: a gap closed takes its neighbours' face)
 		for a, b in zip( P, P[ 1: ] ):
 			if math.hypot( a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] ) > 0.04: S.append( ( a[ 0 ], a[ 1 ], b[ 0 ], b[ 1 ], fl ) )
 	return S

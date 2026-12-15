@@ -158,3 +158,17 @@ paths:
   step (check.py `no step`); so does one where the map draws the edge elsewhere (Espak: the map's yard edge south of z 1981 lies
   4..6 m east of the real one, the hand wall stops there). Checked: pictures from the mark's camera, check.py 0 steps / 0 solid,
   `no step` 8 -> 7 segments round the yard.
+
+## Gaps in walls closed from the lidar (Kaardipatrull, 15 Dec 2026)
+- Mark mxoqqo19 (1344,1931, Ülemiste, Peterburi tee by the Depo car park): the car park (30 m) stands on a continuous
+  retaining wall over the street (25..26 m, aerial photo 2023: one concrete wall along the car park's edge). find-walls kept it
+  in pieces with 10 m and 23 m gaps (the 1 m lidar smears the face over 2..3 cells there, the 49 degree test fails), so the
+  18 m piece between them stood alone as a grey rounded slab beside the road and the rest was the game's smooth bank.
+- `python3 scripts/walls/close-gaps.py <dtm> [WRITE=1]`: where a wall of the packs ends and another begins within 25 m along
+  the same line (25 degrees, same high side), nowhere on a carriageway, water or a `built` place (terr.masks), and the lidar
+  shows a step of 1.5 m+ every metre along the gap (one metre in eight may miss, never two in a row), the gap goes into
+  hand-walls.json as `gap-<x>-<z>`, its points on the face read from the lidar. `stone` (new hand wall key, build-walls.py
+  `segs`): limestone only where both pieces are. Then patch-walls.py on the tiles it touches (+80 m). Run it on the original
+  packs: once patched, the gaps are walls and it finds nothing. 97 gaps on the map, 55 packs.
+- Checked: pictures from the mark's camera (slab gone, one wall), check.py at the mark, the Ülemiste ring, Iru and four more
+  places: 0 steps (the garage's known 18 at 2976,1286), 0 solid; `no step` 4 -> 4 at the mark, 7 -> 5 and 11 -> 14 elsewhere. npm test.
