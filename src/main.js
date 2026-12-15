@@ -1517,7 +1517,11 @@ function circuitResult( r ) {
 
 }
 
+const life = Object.assign( { km: 0, races: 0, ms: 0 }, store.get( 'life', {} ) || {}, { dirty: 0 } );
+function saveLife() { life.dirty = 0; store.set( 'life', { km: life.km, races: life.races, ms: life.ms } ); }
+addEventListener( 'pagehide', saveLife );
 function openResults( o ) {
+	life.races ++; saveLife();
 
 	if ( ! started || inMenu || ( hub && hub.open ) ) return;
 	if ( paused ) setPaused( false );
@@ -2922,7 +2926,7 @@ function lbStart( title, sub, kind ) {
 	$( 'lb-h' ).textContent = title;
 	$( 'lb-kind' ).textContent = kind || t( 'Edetabel' );
 	{ const k = sub && sub.board ? boardKind( sub.board ) : null; if ( k ) $( 'lb-kind' ).dataset.k = k; else delete $( 'lb-kind' ).dataset.k; }
-	lbEl().innerHTML = '';
+	lbEl().innerHTML = ''; $( 'lb-rival' ).innerHTML = ''; $( 'lb-filt' ).innerHTML = '';
 	$( 'lb-detail' ).querySelector( '.dbody' ).scrollTop = 0;
 	return ++ lbGen;
 
@@ -2988,7 +2992,7 @@ async function renderBoardList( focusSel, autoOpen ) {
 	if ( lbGroup === 'overall' ) {
 
 		const o1 = L.overall[ 0 ], mo = L.myOverall;
-		rows.push( row( 'overall', GICON.overall, t( 'Üldarvestus' ), o1 ? `${o1.username} | ${o1.pts} p` : '-', ( mo ? `${t( 'Sina' )}: ${mo.rank}. | ${mo.pts} p | ` : '' ) + t( 'Punktid iga edetabeli kümne parima koha eest' ), mo && mo.rank === 1, q => openOverall( q ) ) );
+		rows.push( row( 'overall', GICON.overall, t( 'Üldarvestus' ), mo ? '#' + mo.rank : '—', ( mo ? `${t( 'Sina' )}: ${mo.rank}. | ${mo.pts} p | ` : '' ) + t( 'Punktid iga edetabeli kümne parima koha eest' ), mo && mo.rank === 1, q => openOverall( q ) ) );
 
 	} else {
 
@@ -2999,7 +3003,7 @@ async function renderBoardList( focusSel, autoOpen ) {
 			const sub = [ top ? `${top.username} | ${carName( top.car )}` : t( 'Veel tulemusi ei ole' ) ];
 			if ( top ) sub.push( `${top.n} ${t( top.n === 1 ? 'mängija' : 'mängijat' )}` );
 			if ( me ) sub.push( `${t( 'Sina' )}: ${me.rank}. | ${info.fmt( me.v )}` );
-			rows.push( row( id, GICON[ LB_ICONS[ gi ] ] || GICON.circuit, info.name, top ? info.fmt( top.v ) : '-', sub.join( ' | ' ), me && me.rank === 1, q => openBoard( id, q ) ) );
+			rows.push( row( id, GICON[ LB_ICONS[ gi ] ] || GICON.circuit, info.name, me ? '#' + me.rank : '—', sub.join( ' | ' ), me && me.rank === 1, q => openBoard( id, q ) ) );
 
 		}
 
@@ -3030,107 +3034,102 @@ function gotoBoard( id ) {
 
 }
 
+// Menu v4 (prototype "Edetabelid", 15 Dec 2026): the group's name over the board's name, the driver just ahead of you
+// with their ghost on the right, two filters (time: all, this week, today; driver aids), then one plain table
+// (place, driver, car, result) and your own row under a dashed line
+let lbSince = '';
+// the career's "Sinu kohad" (15 Dec 2026): your five best places over every board, each opening its board
+async function myPlaces() {
+
+	if ( ! account.user ) return null;
+	const L = await leadersNow();
+	if ( ! L || ! L.me ) return [];
+	return Object.entries( L.me ).filter( ( [ id ] ) => ! id.startsWith( 'bk.' ) ).sort( ( a, b ) => a[ 1 ].rank - b[ 1 ].rank ).slice( 0, 5 ).map( ( [ id, m ] ) => {
+
+		const info = boardInfo( id ), top = L.boards[ id ];
+		return { rank: m.rank, name: info.name, note: m.rank === 1 ? t( 'esikoht' ) : top ? `${top.username} ${info.fmt( top.v )}` : '', lead: m.rank === 1, go: () => gotoBoard( id ) };
+
+	} );
+
+}
 async function openBoard( id, quiet ) {
 
-	const info = boardInfo( id ), gen = lbStart( info.name, { board: id } );
+	const info = boardInfo( id ), grp = allBoards().find( g => g[ 1 ].includes( id ) );
+	const gen = lbStart( info.name, { board: id }, grp ? grp[ 0 ] : null );
 	lbMark( id );
 	if ( ! quiet ) openDetail();
+	// the filters first, so they stay put while the board loads
+	const F = $( 'lb-filt' ), chips = ( label, list, cur, pick ) => {
+
+		const g = document.createElement( 'div' ); g.className = 'lbf';
+		const l = document.createElement( 'span' ); l.className = 'ui-label'; l.textContent = label; g.append( l );
+		for ( const [ k, name ] of list ) { const c = document.createElement( 'button' ); c.className = 'chip nav'; c.textContent = name; c.setAttribute( 'aria-pressed', k === cur() ); c.onclick = () => { pick( k ); for ( const x of g.querySelectorAll( 'button' ) ) x.setAttribute( 'aria-pressed', x === c ); }; g.append( c ); }
+		F.append( g );
+
+	};
+	let draw = () => {};
+	chips( t( 'Aeg' ), [ [ '', t( 'Kõik aeg' ) ], [ 'week', t( 'Nädal' ) ], [ 'day', t( 'Täna' ) ] ], () => lbSince, k => { lbSince = k; openBoard( id, true ); } );
+	chips( t( 'Juhiabid' ), [ [ 'all', t( 'Kõik' ) ], [ 'pro', t( 'Pro' ) ], [ 'medium', t( 'Keskmine' ) ], [ 'easy', t( 'Algaja' ) ] ], () => lbAid, k => { lbAid = k; draw(); } );
 	const wait = lbNote( t( 'Laen edetabelit…' ) );
-	const B = await account.boardFull( id );
+	const B = await account.boardFull( id, lbSince );
 	if ( gen !== lbGen ) return;
 	wait.remove();
 	if ( ! B ) { lbNote( t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ); return; }
-	// v3 (11 Dec 2026): your place in the title row, the rival just ahead (or just behind) with a button to race their
-	// ghost, a filter by driver aids, and the board as a timing sheet (place, driver and car, aids, gap, result)
-	$( 'lb-best' ).textContent = B.me ? `${t( 'SINU PARIM' )}: ${B.me.rank}.` : '';
-	const timed = [ 'circuit', 'sprint', 'street', 'daily' ].includes( info.group );
+	$( 'lb-best' ).textContent = '';
 	const ghosts = B.rows.length && ghostBoard( id ) ? new Set( await Promise.resolve( account.ghosts( id ) ).catch( () => [] ) || [] ) : new Set();
 	if ( gen !== lbGen ) return;
-	const gap = ( r, lead ) => r === lead ? '—' : timed ? '+' + ( ( r.v - lead.v ) / 1000 ).toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' s' : '−' + info.fmt( Math.abs( lead.v - r.v ) );
+	// the driver just ahead of you (or just behind when you lead), with a button to race their ghost
 	if ( B.me && B.rows.length > 1 ) {
 
 		const mi = B.rows.findIndex( r => r.mine ), other = mi > 0 ? B.rows[ mi - 1 ] : mi === 0 ? B.rows[ 1 ] : null;
 		if ( other ) {
 
-			const box = document.createElement( 'div' ); box.className = 'lbrival';
-			const me = B.rows[ mi ], ahead = mi > 0;
-			box.innerHTML = '<span class="ui-label collect"></span><b></b><small></small>';
-			box.children[ 0 ].textContent = t( ahead ? 'Lähim rivaal' : 'Sinu jälitaja' );
-			box.children[ 1 ].textContent = other.username;
-			box.children[ 2 ].textContent = ahead ? `${gap( me, other )} ${t( 'sinust ees' )} | ${carName( other.car )}` : `${gap( other, me )} ${t( 'sinust taga' )} | ${carName( other.car )}`;
+			const box = $( 'lb-rival' ), tx = document.createElement( 'div' );
+			tx.innerHTML = '<span class="ui-label"></span><b></b>';
+			tx.children[ 0 ].textContent = t( mi > 0 ? 'Sinust eespool' : 'Sinu jälitaja' );
+			tx.children[ 1 ].textContent = `${other.username} | #${other.rank} | ${info.fmt( other.v )}`;
+			box.append( tx );
 			if ( ghosts.has( other.username ) ) { const go = document.createElement( 'button' ); go.className = 'ui-btn primary nav'; go.textContent = t( 'Sõida kummituse vastu' ); go.onclick = () => raceGhostOn( id, other.username ); box.append( go ); }
-			lbEl().append( box );
 
 		}
 
 	}
 
-	if ( ! B.rows.length ) { lbNote( t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) ); const ge = ghostBoard( id ); podiumBoard( lbEl(), { bare: true, me: null, invite: ge ? { text: t( 'Sõida see läbi ja oled tabelis' ), cta: t( 'Sõida' ), go: () => openEvent( ge[ 0 ], ge[ 1 ] ) } : null } ); return; }
-	const aids = [ ...new Set( B.rows.map( r => r.assist ).filter( Boolean ) ) ];
-	let rowsBox = null;
-	const draw = () => {
+	const ge = ghostBoard( id ), invite = ge ? { text: t( 'Sõida see läbi ja oled tabelis' ), cta: t( 'Sõida' ), go: () => openEvent( ge[ 0 ], ge[ 1 ] ) } : null;
+	const sheet = document.createElement( 'div' ); sheet.className = 'lbtab ui-tile'; lbEl().append( sheet );
+	draw = () => {
 
-		rowsBox.innerHTML = '';
-		const head = document.createElement( 'div' ); head.className = 'lbsheet-h';
-		for ( const h of [ '#', t( 'Sõitja' ), t( 'Abid' ), t( 'Vahe' ), t( 'Tulemus' ) ] ) { const c = document.createElement( 'span' ); c.textContent = h; head.append( c ); }
-		rowsBox.append( head );
+		sheet.innerHTML = '';
+		const head = document.createElement( 'div' ); head.className = 'lbtab-h';
+		for ( const h of [ '#', t( 'Sõitja' ), t( 'Auto' ), t( 'Tulemus' ) ] ) { const c = document.createElement( 'span' ); c.textContent = h; head.append( c ); }
+		sheet.append( head );
 		const list = lbAid === 'all' ? B.rows : B.rows.filter( r => r.assist === lbAid );
-		podBox.innerHTML = ''; rowsBox.style.display = '';
-		if ( ! list.length ) { lbNote( t( 'Selliste abidega tulemusi ei ole.' ), null, rowsBox ); return; }
-		// the top three stand on the podium above the sheet (Martin, 14 Dec 2026); the sheet goes on from the fourth
-		const podium = lbAid === 'all' ? list.filter( r => r.rank <= 3 ) : [];
-		if ( podium.length ) podiumBoard( podBox, { limit: 3, rows: podium.map( r => ( { rank: r.rank, username: r.username, value: info.fmt( r.v ), sub: carName( r.car ), mine: r.mine, fn: () => openPlayer( r.username ) } ) ), noMe: true } );
-		if ( podium.length === list.length ) { rowsBox.style.display = 'none'; return; }
+		if ( ! list.length ) lbNote( B.rows.length ? t( 'Selliste abidega tulemusi ei ole.' ) : lbSince ? t( 'Selles ajavahemikus tulemusi ei ole.' ) : t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ), null, sheet );
 		for ( const r of list ) {
 
-			if ( podium.includes( r ) ) continue;
-
-			const b = document.createElement( 'button' ); b.className = 'lbline sheet nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' );
-			b.innerHTML = '<i></i><span class="who"><b></b><small></small></span><span class="aid"></span><span class="gap"></span><em></em>';
-			b.children[ 0 ].textContent = String( r.rank ).padStart( 2, '0' );
-			b.querySelector( '.who b' ).textContent = r.username; b.querySelector( '.who small' ).textContent = carName( r.car );
+			const b = document.createElement( 'button' ); b.className = 'lbr nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' );
+			b.innerHTML = '<i></i><b></b><span></span><em></em>';
+			b.children[ 0 ].textContent = r.rank; b.children[ 1 ].textContent = r.username; b.children[ 2 ].textContent = carName( r.car ); b.children[ 3 ].textContent = info.fmt( r.v );
 			const lv = account.levelOf( r.username );
-			if ( lv ) { const c = document.createElement( 'span' ); c.className = 'lvl'; c.textContent = lv; c.title = t( 'Tase' ) + ' ' + lv; b.querySelector( '.who b' ).prepend( c ); }
-			if ( r.assist ) b.querySelector( '.aid' ).innerHTML = aidBadge( r.assist );
-			b.querySelector( '.gap' ).textContent = gap( r, list[ 0 ] );
-			b.children[ 4 ].textContent = info.fmt( r.v );
+			if ( lv ) { const c = document.createElement( 'small' ); c.className = 'lvl'; c.textContent = lv; c.title = t( 'Tase' ) + ' ' + lv; b.children[ 1 ].prepend( c ); }
 			b.onclick = () => openPlayer( r.username );
-			rowsBox.append( b );
+			sheet.append( b );
 
 		}
+
+		// your own row under a dashed line: always shown, an invitation when you have no place yet
+		const cut = document.createElement( 'div' ); cut.className = 'lbtab-cut'; sheet.append( cut );
+		if ( B.me ) {
+
+			const b = document.createElement( 'div' ); b.className = 'lbr mine';
+			b.innerHTML = '<i></i><b></b><span></span><em></em>';
+			b.children[ 0 ].textContent = B.me.rank; b.children[ 1 ].textContent = account.user; b.children[ 2 ].textContent = carName( B.me.car ); b.children[ 3 ].textContent = info.fmt( B.me.v );
+			sheet.append( b );
+
+		} else podiumBoard( sheet, { bare: true, me: null, invite } );
 
 	};
-	if ( aids.length > 1 ) {
-
-		const bar = document.createElement( 'div' ); bar.className = 'lbaids';
-		const lab = document.createElement( 'span' ); lab.className = 'ui-label'; lab.textContent = t( 'Juhiabid' ); bar.append( lab );
-		for ( const k of [ 'all', 'pro', 'medium', 'easy', 'custom' ] ) {
-
-			if ( k !== 'all' && ! aids.includes( k ) ) continue;
-			const c = document.createElement( 'button' ); c.className = 'nav'; c.dataset.a = k;
-			c.textContent = k === 'all' ? t( 'Kõik' ) : t( AID_TAG[ k ][ 1 ] ) + ' (' + ( getLang() === 'en' ? AID_TAG_EN[ k ] : AID_TAG[ k ][ 0 ] ) + ')';
-			c.setAttribute( 'aria-pressed', k === lbAid );
-			c.onclick = () => { lbAid = k; for ( const x of bar.querySelectorAll( 'button' ) ) x.setAttribute( 'aria-pressed', x === c ); draw(); };
-			bar.append( c );
-
-		}
-
-		lbEl().append( bar );
-
-	}
-
-	if ( ! aids.includes( lbAid ) ) lbAid = 'all';
-	const podBox = document.createElement( 'div' ); lbEl().append( podBox );
-	rowsBox = document.createElement( 'div' ); rowsBox.className = 'lbsheet'; lbEl().append( rowsBox );
 	draw();
-	// your own row: pinned at the bottom when you are not on the sheet (it holds the top 50), an invitation when you have no place
-	{
-
-		const ge = ghostBoard( id );
-		podiumBoard( lbEl(), { bare: true, onSheet: 50, me: B.me && { rank: B.me.rank, value: info.fmt( B.me.v ), sub: carName( B.me.car ), assist: B.me.assist },
-			invite: ge ? { text: t( 'Sõida see läbi ja oled tabelis' ), cta: t( 'Sõida' ), go: () => openEvent( ge[ 0 ], ge[ 1 ] ) } : null } );
-
-	}
 
 }
 
@@ -5358,7 +5357,7 @@ setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( !
 const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.stunt = stuntpark;
-hub = initHub( { eventPic, $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
+hub = initHub( { life: () => life, myPlaces, eventPic, $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
 	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car,
 	setupLine: () => [ 'height', 'susp', 'exhaust' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' | ' ),
 	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
@@ -6966,6 +6965,9 @@ function frame( now ) {
 	stage( 'hud' );
 	if ( ! spawning && ! inMenu ) { renderMinimap( dt ); updateStreet( dt ); }
 	// the words on the light pillars (src/beacons.js): what each one is and what to do there
+	// the career's three numbers (prototype "Karjäär", 15 Dec 2026): kilometres driven and time played, counted here, kept on
+	// this device (store 'life'); races are counted when the results open
+	if ( ! spawning && ! inMenu && ! paused && started && dt > 0 && dt < 0.5 ) { life.ms += dt * 1000; life.km += Math.min( 120, Math.abs( vehicle.speed || 0 ) ) * dt / 1000; if ( ( life.dirty += dt ) > 15 ) saveLife(); }
 	if ( ! spawning && ! inMenu && ! mapOpen && ! paused && started && game.beacons ) beaconLabels.frame( camera, game.beacons.labelItems(), career.keyName(), dt ); else beaconLabels.hide();
 	updateBadges( dt );
 	if ( ! inMenu || menuView === 'settings' ) drawTacho(); // settings: the rev counter shows as a live preview

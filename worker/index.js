@@ -22,7 +22,7 @@
 //   POST /api/score    { board, v, car }                    (Bearer) -> { ok: true }   more is better: jumps, drift, speed
 //   POST /api/sync     { times: [...], scores: [...] }      (Bearer) -> { ok: true, need: [ track ] }   records set before signing in;
 //                      `need`: new bests that came without a recording (send them again through /api/times with `data`)
-//   GET  /api/board?id=...                                  (Bearer optional) -> { rows: [ { rank, username, v, car } ], n, me }
+//   GET  /api/board?id=...[&since=day|week]                 (Bearer optional) -> { rows: [ { rank, username, v, car } ], n, me }
 //   GET  /api/leaders                                       (Bearer optional) -> { boards, me, overall, myOverall }
 //   GET  /api/group?ids=a,b,...                             (Bearer optional) -> { rows: [ { rank, username, pts, wins, podiums } ], n, me }   a discipline's standings
 //   GET  /api/player?u=...                                  -> { username, rows: [ { board, v, car, rank, n } ], overall, found: { views, tokens } }
@@ -72,6 +72,10 @@ r as (
   union all
   select board, user_id, v, car, assist, rank() over (partition by board order by v desc) as rk, count(*) over (partition by board) as n from sb
 )`;
+// the same ranking over the results set since a moment (?since=day|week on GET /api/board, the boards page's time filter,
+// 15 Dec 2026): each driver's best that was set in the window (times and scores keep the best per car with its set_at)
+const rankedSince = cut => RANKED.replace( 'from times group by', `from times where set_at >= ${ Math.floor( cut ) } group by` ).replace( 'from scores group by', `from scores where set_at >= ${ Math.floor( cut ) } group by` );
+const SINCE = { day: 864e5, week: 6048e5 };
 const OVERALL = `${RANKED}, o as (select r.user_id, sum(${POINTS}) as pts, sum(r.rk = 1) as wins, sum(r.rk <= 3) as podiums, count(*) as boards from r where r.board not like 'bk.%' group by r.user_id),
 ro as (select user_id, pts, wins, podiums, boards, rank() over (order by pts desc, wins desc, podiums desc) as rank from o)`;
 
@@ -1351,7 +1355,8 @@ const routes = {
 		const id = u.searchParams.get( 'id' ) || '';
 		if ( ! id || id.length > 40 ) throw new ApiError( 'bad_request' );
 		const me = await maybeUser( env, request ), [ xc, xj ] = xpCols( await has( env, 'xp' ), 'r' );
-		const { results } = await env.DB.prepare( `${RANKED} select r.rk as rank, u.username, r.v, r.car, r.assist, r.n, r.user_id = ?2 as mine${xc} from r join users u on u.id = r.user_id${xj} where r.board = ?1 and (r.rk <= 50 or r.user_id = ?2) order by r.rk, u.username_lower` ).bind( id, me ? me.id : '' ).all();
+		const since = SINCE[ u.searchParams.get( 'since' ) ], R = since ? rankedSince( Date.now() - since ) : RANKED;
+		const { results } = await env.DB.prepare( `${R} select r.rk as rank, u.username, r.v, r.car, r.assist, r.n, r.user_id = ?2 as mine${xc} from r join users u on u.id = r.user_id${xj} where r.board = ?1 and (r.rk <= 50 or r.user_id = ?2) order by r.rk, u.username_lower` ).bind( id, me ? me.id : '' ).all();
 		const mine = results.find( r => r.mine ) || null;
 		const rows = results.filter( r => r.rank <= 50 ).map( ( { rank, username, v, car, assist, mine, xp } ) => ( { rank, username, v, car, assist, mine: !! mine, xp } ) );
 		return board( { id, n: results.length ? results[ 0 ].n : 0, rows, me: mine && { rank: mine.rank, v: mine.v, car: mine.car, assist: mine.assist } }, !! me );

@@ -285,3 +285,15 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
 - The middle dot (U+00B7) is gone from the whole game (Martin: AI slop): " | " between items. Do not bring it back.
 - Left / right on the slanted picture panels (home and the race pick, `.hp`): navSide walks them in their order, keys and pad
   alike (15 Dec 2026: they did nothing there, the frame never left the first panel).
+
+## Karjäär and Edetabelid to the prototype (15 Dec 2026)
+- Karjäär numbers: kilometres driven, races, time played, counted on this device in main.js `life` (store `life`; km and
+  time in the frame loop while driving, races when the results open). Tiles: "Sinu kohad" (your five best places from
+  /api/leaders, each opens its board), five challenges (circuits, drift areas, badges, viewpoints, Polt; the other
+  counters stay built but hidden, `.cr-x`), a window of seven titles around your level.
+- Edetabelid: the left list shows a board's name and your place only; the right pane is the group over the board's name,
+  the driver ahead with "Sõida kummituse vastu" (`#lb-rival`), two filter rows (`#lb-filt`: time all / week / today, driver
+  aids all / pro / medium / easy, always shown), then one plain table (place, driver, car, result) and your row under a
+  dashed line. No podium on this page. The time filter is `GET /api/board?id=..&since=day|week` (worker `rankedSince`:
+  each driver's best whose set_at falls in the window).
+- No middle dots in UI text (Martin, 15 Dec 2026): use " | ".

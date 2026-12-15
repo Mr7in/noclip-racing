@@ -189,7 +189,7 @@ export const account = {
 	async leaders() { try { return harvest( await call( 'leaders', { auth: !! session } ) ); } catch { return null; } },
 	// one full board: { id, n, rows: [ { rank, username, v, car, mine, xp } ], me }, or null
 	async group( ids ) { try { return harvest( await call( 'group?ids=' + encodeURIComponent( ids.join( ',' ) ), { auth: !! session } ) ); } catch { return null; } },
-	async boardFull( id ) { try { return harvest( await call( 'board?id=' + encodeURIComponent( id ), { auth: !! session } ) ); } catch { return null; } },
+	async boardFull( id, since ) { try { return harvest( await call( 'board?id=' + encodeURIComponent( id ) + ( since ? '&since=' + since : '' ), { auth: !! session } ) ); } catch { return null; } },
 	// one player's records: { username, rows: [ { board, v, car, rank, n } ], overall, xp }, or null
 	async player( name ) { try { return harvest( await call( 'player?u=' + encodeURIComponent( name ) ) ); } catch { return null; } },
 	// the XP level next to a name on the boards (0 = not known)

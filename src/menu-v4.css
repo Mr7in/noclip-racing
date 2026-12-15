@@ -364,3 +364,80 @@ body.nrw #results .rs-acts #rs-again { font-size:1.3rem; }
 #menu #v-garage.turning { cursor:grabbing; }
 #menu #v-garage button, #menu #v-garage .panel { cursor:auto; }
 #menu #v-garage button { cursor:pointer; }
+
+/* ---------- Edetabelid, second pass (15 Dec 2026, the prototype exactly): left 320 px of chips and boards with your place;
+   right the group over the board's name, the driver ahead with the ghost button, two filter rows, one plain table ---------- */
+body:not(.nrw) #v-boards .md { inset:1.43rem 2.86rem .6rem; grid-template-columns:22.9rem minmax(0,1fr); gap:2.29rem; }
+#v-boards #lb-list { gap:.29rem; }
+#v-boards #lb-list .ev { display:flex !important; align-items:center; justify-content:space-between; height:3.29rem; min-height:0; padding:0 1rem; background:#1d2027; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); box-shadow:none; }
+#v-boards #lb-list .ev::before { display:none; }
+#v-boards #lb-list .ev .thumb, #v-boards #lb-list .ev small { display:none !important; }
+#v-boards #lb-list .ev b { font:600 1.29rem/1 var(--ui-display); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-boards #lb-list .ev em { font:500 1.07rem/1 var(--ui-mono); color:var(--ui-ink-2); font-style:normal; margin-left:.8rem; }
+#v-boards #lb-list .ev[aria-pressed=true] { border-color:var(--ui-focus); background:rgba(245,176,65,.08); }
+#v-boards #lb-list .ev.focus, #v-boards #lb-list .ev:hover { border-color:var(--ui-focus); }
+#v-boards #lb-list .lbnote { font-size:1rem; }
+body:not(.nrw) #v-boards .md-detail { position:relative; inset:auto; display:flex; flex-direction:column; background:none; border:0; border-radius:0; overflow:hidden; }
+body:not(.nrw) #v-boards .md-detail .dhead { display:flex; align-items:flex-end; justify-content:flex-start; gap:1.43rem; padding:0; border:0; background:none; text-align:left; }
+body:not(.nrw) #v-boards .md-detail .dhead > div:not(.lbrv) { flex:1; min-width:0; text-align:left; }
+body:not(.nrw) #v-boards .md-detail .dhead .dback { display:none; }
+#v-boards #lb-kind { font:600 1rem/1.25 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); }
+#v-boards #lb-kind::before { display:none; }
+#v-boards #lb-h { margin:0; font:italic 700 3.14rem/1 var(--ui-display); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left; }
+#v-boards #lb-best { display:none; }
+#v-boards .lbrv:empty { display:none; }
+#v-boards .lbrv { flex:none; display:flex; align-items:center; gap:1rem; padding:.7rem 1rem; background:var(--ui-surface); border:1px solid var(--ui-focus); border-radius:var(--ui-r-md); }
+#v-boards .lbrv > div { display:flex; flex-direction:column; gap:.15rem; }
+#v-boards .lbrv .ui-label { font-size:.86rem; }
+#v-boards .lbrv b { font:500 1.29rem/1.1 var(--ui-mono); color:var(--ui-ink); white-space:nowrap; }
+#v-boards .lbrv button { height:auto; padding:.7rem 1rem; font-size:1.07rem; }
+#v-boards .lbfilt { display:flex; flex-wrap:wrap; gap:.6rem 1.29rem; margin:1.14rem 0 .7rem; }
+#v-boards .lbfilt:empty { display:none; }
+#v-boards .lbf { display:flex; align-items:center; gap:.29rem; }
+#v-boards .lbf .ui-label { margin-right:.29rem; }
+#v-boards .chip { height:auto; padding:.43rem .7rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface); color:var(--ui-ink-2); font:600 .93rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+#v-boards .chip[aria-pressed=true] { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
+#v-boards .chip.focus, #v-boards .chip:hover { border-color:var(--ui-focus); }
+body:not(.nrw) #v-boards .md-detail .dbody { flex:1 1 auto; min-height:0; padding:0; background:none; border:0; overflow-y:auto; }
+#v-boards .lbtab { padding:.29rem .43rem; display:flex; flex-direction:column; }
+#v-boards .lbtab-h, #v-boards .lbr { display:grid; grid-template-columns:2.6rem minmax(0,1fr) 9rem 7rem; gap:.86rem; align-items:center; padding:0 .7rem; }
+#v-boards .lbtab-h { height:2.29rem; font:600 .86rem/1 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); }
+#v-boards .lbtab-h span:last-child { text-align:right; }
+#v-boards .lbr { all:unset; box-sizing:border-box; display:grid; grid-template-columns:2.6rem minmax(0,1fr) 9rem 7rem; gap:.86rem; align-items:center; height:2.57rem; padding:0 .7rem; border-radius:var(--ui-r-sm); font:500 1.29rem/1 var(--ui-mono); color:var(--ui-ink); cursor:pointer; }
+#v-boards .lbr:nth-of-type(even) { background:rgba(255,255,255,.02); }
+#v-boards .lbr i { font-style:normal; font-weight:700; color:var(--ui-ink-2); }
+#v-boards .lbr.p1 i { color:var(--ui-focus); } #v-boards .lbr.p2 i { color:#c9ccd6; } #v-boards .lbr.p3 i { color:#d99a6c; }
+#v-boards .lbr b { font:600 1.29rem/1 var(--ui-body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:.43rem; }
+#v-boards .lbr b .lvl { flex:none; padding:.1rem .3rem; border-radius:2px; background:var(--ui-surface-3); font:700 .79rem/1 var(--ui-display); color:var(--ui-ink-2); }
+#v-boards .lbr span { font:400 1.07rem/1 var(--ui-body); color:var(--ui-ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-boards .lbr em { font-style:normal; text-align:right; }
+#v-boards .lbr.mine { background:rgba(245,176,65,.1); box-shadow:inset 3px 0 0 var(--ui-focus); height:2.86rem; }
+#v-boards .lbr.mine i, #v-boards .lbr.mine em { color:var(--ui-focus-hi); }
+#v-boards .lbr:hover, #v-boards .lbr.focus { background:var(--ui-surface-2); }
+#v-boards .lbtab-cut { height:.7rem; border-bottom:1px dashed var(--ui-line); margin:0 .43rem .29rem; }
+#v-boards .lbtab .lbnote { padding:1rem .7rem; }
+body.nrw #v-boards .lbtab-h, body.nrw #v-boards .lbr { grid-template-columns:2rem minmax(0,1fr) 5.5rem; }
+body.nrw #v-boards .lbtab-h span:nth-child(3), body.nrw #v-boards .lbr span { display:none; }
+body.nrw #v-boards .lbrv { width:100%; box-sizing:border-box; justify-content:space-between; }
+body.nrw #v-boards .md-detail .dhead { flex-wrap:wrap; }
+#v-boards #lb-list .ev { flex:none; }
+body:not(.nrw) #v-boards #lb-detail .dhead > div:not(.lbrv) { margin:0 !important; text-align:left !important; display:flex; flex-direction:column; align-items:flex-start; }
+body:not(.nrw) #v-boards #lb-detail .dhead { flex-direction:row !important; }
+
+/* ---------- Karjäär, second pass (15 Dec 2026, the prototype): five challenges, your places, a window of titles ---------- */
+.cr4-tri .cr-pill.cr-x { display:none !important; }
+.cr4-rec .tr b { width:3.14rem; flex:none; font:700 1.36rem/1 var(--ui-mono); color:#ffd193; }
+.cr4-rec .tr span { flex:1; font:500 1.36rem/1 var(--ui-mono); color:var(--ui-ink); }
+.cr4-rec .tr small { flex:none; max-width:11rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 1rem/1 var(--ui-mono); color:var(--ui-ink-2); }
+.cr4-rec .tr small.up { color:#4ade80; }
+.cr4-rec { padding:.86rem .43rem .43rem; }
+.cr4-rec .ui-label { padding:0 .7rem; }
+.cr4-titles .tr { font-size:1.14rem; }
+.cr4-nums b { font-size:2.14rem; }
+#v-boards #lb-list .ev b, #v-boards #lb-list .ev em { margin:0 !important; padding:0 !important; align-self:center !important; position:static !important; transform:none !important; }
+#v-boards #lb-list .ev { padding-top:0 !important; padding-bottom:0 !important; }
+#v-career .cr-head .col > .ui-bar { display:none; }
+#v-boards #lb-list { display:flex !important; flex-direction:column; gap:.29rem !important; }
+body.nrw #v-boards .md-detail { background:var(--ui-bg) !important; }
+body.nrw #v-boards #lb-h { font-size:2.1rem; white-space:normal; }
+body.nrw #v-boards .lbfilt { margin:.7rem 0 .5rem; }
