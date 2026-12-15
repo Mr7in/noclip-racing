@@ -943,7 +943,7 @@ export class Career {
 			time: [ t( 'See aeg võiks olla edetabelis' ), t( 'Logi sisse ja su ajad lähevad sinu nimega tabelisse. Kõik siin seadmes sõidetu tuleb kaasa.' ) ],
 			car: [ t( 'Uus auto on sinu' ), t( 'Salvesta oma progress, et see ootaks sind ka telefonis ja teises arvutis.' ) ],
 			district: [ t( 'Linnaosa vallutatud' ), t( 'Salvesta oma progress, et keegi seda sult ära ei võtaks.' ) ],
-			session: [ t( 'Tere tulemast tagasi' ), t( 'Loo konto: sinu tase, autod ja leiud on igas seadmes sinuga.' ) ],
+			session: [ t( 'Tere tulemast tagasi' ), t( 'Loo konto: sinu level, autod ja leiud on igas seadmes sinuga.' ) ],
 			patrol: [ t( 'Kaardipatrull' ), t( 'Logi sisse, siis saad kaardivigu märkida, XP-d teenida ja patrulli edetabelisse.' ) ],
 		}[ why ];
 		if ( ! T ) return;

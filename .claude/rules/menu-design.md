@@ -315,3 +315,14 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
 - Right (`#lb-side`, boards only, `.lbc`): Tippsõitjad, the top three as medal cards with their car picture, then your card
   (place, result, the driver ahead) with one button: log in, race the ghost ahead, or drive the event.
 - Driver aids filter left out (variant C has none). Phones: tabs scroll, the side column is hidden.
+
+## Level, not "tase"; titles only on the career page; Karjäär v5 (15 Dec 2026)
+- Martin: the UI says "Level" in Estonian too (t( 'Level' ), t( 'level' ), "Kõrgeim level", "Level %l: veel %n XP",
+  "Kulleri level", "Avaneb levelil 19"...). Never "tase" in new text.
+- Titles (titleOf) show only on the career page head. Not in the top bar account chip, not on the boards.
+- Boards table columns: #, Sõitja, Level, Auto, Tulemus. Always rows and columns.
+- Karjäär v5 (hub.js career(), the boards' variant C look): head (emblem, name, Level big, title small, one XP bar; km,
+  races, play time right), then three columns: Sinu kohad (left, the boards list's rows: picture, name, place), one
+  table in bands (middle: XP autod with Level | Auto | Olek, Märgiautod with Märke | Auto | Olek, Väljakutsed), cards
+  right (Järgmine auto medal card, Kindlustuse riskihinnang, Polt). The podium badges row, the XP road, districts,
+  titles list and the big Polt card are gone from this page.

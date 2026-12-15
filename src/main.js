@@ -190,7 +190,7 @@ const tokensFound = () => gameRef ? gameRef.found.tokens.size : store.get( 'toke
 function paintPlayer() {
 
 	$( 'ux-name' ).textContent = account.user || t( 'Külaline' );
-	$( 'ux-title' ).textContent = `${t( 'Tase' )} ${xp.level} | ${t( titleOf( xp.level ) )}`;
+	$( 'ux-title' ).textContent = `${t( 'Level' )} ${xp.level}`; // the title stays on the career page only (Martin, 15 Dec 2026)
 	$( 'ux-av' ).innerHTML = avatarSVG( avatarOf( account.user, store ) );
 
 }
@@ -1105,7 +1105,7 @@ const TAGS = { rally: '4WD | Turbo | Boxer 2.2', touring: 'Esivedu | Turbo | 5 s
 	celica: '4WD | Turbo | 3S-GTE 2.0', r34: '4WD | Biturbo | RB26DETT 2.6', gryaris: '4WD | Turbo + hübriid | 1.6', f40: 'Tagavedu | Biturbo | V8 2.9',
 	fabia: '4WD | Turbo | Rally2 1.6', i20: '4WD | Turbo | Rally1 1.6', f108: 'Tagavedu | V8 2.4 | 19 000 p/min', golf4: '4WD | VR6 3.2 | Polti kulleriauto' };
 const DESCS = {
-	golf4: 'Neljanda põlvkonna Golfi tipp 2002. aastast: 3,2-liitrine VR6, 241 hj, Haldexi nelikvedu ja kuuekäiguline käsikast. Eesti tänavapildi legend ja Polti kiireim kulleriauto: toit jõuab kohale soojalt ja VR6 ulgumise saatel. Avaneb, kui jõuad Poltis tasemele Polt Pro.',
+	golf4: 'Neljanda põlvkonna Golfi tipp 2002. aastast: 3,2-liitrine VR6, 241 hj, Haldexi nelikvedu ja kuuekäiguline käsikast. Eesti tänavapildi legend ja Polti kiireim kulleriauto: toit jõuab kohale soojalt ja VR6 ulgumise saatel. Avaneb, kui jõuad Poltis levelile Polt Pro.',
 	rally: 'Ralli MM-i tiitlite auks tehtud piiratud seeria 1998. aastast. Lai WRC-kere, kuldsed veljed ja 2,2-liitrine turbo-boxer. Nelikvedu haarab igal pinnal, kõige kodusem kitsastel vanalinna tänavatel.',
 	touring: 'Tolle aja kõige kiirem Volvo universaal (1995), mille arendusse panustas ka Porsche. 2,3-liitrine viiesilindriline turbo. Esivedu ja suur pöördemoment teevad temast sirgete kuninga, aga kurvi tuleb sõita ettevaatlikult.',
 	coupe: 'Ringrajasõidu jaoks sündinud homologatsiooniauto: kastilised poritiivad ja kõrgete pööretega neljasilindriline S14. Kerge, täpne ja tagaveoline, ehk loodud driftimiseks.',
@@ -1117,9 +1117,9 @@ const DESCS = {
 	r34: 'Briani hõbe-sinine Skyline filmist 2 Fast 2 Furious. Legendaarne RB26DETT kaksikturbo ja ATTESA nelikvedu, mis saadab jõu tavaliselt taha ja aitab alles libisedes ette. Raske, aga pidamatult kiire. Avaneb 50 Tallinna märgiga.',
 	gryaris: 'Toyota 2023. aasta Rally1 tehaseauto: 1,6-liitrine turbo pluss hübriidvõimendus, kokku üle 500 hj, nelikvedu ja järjestikkast. Mängu kõige teravam ja haardvam auto. Avaneb 75 Tallinna märgiga.',
 	f40: 'Liberty Walki laiakereline Ferrari F40: 2,9-liitrine kaksikturbo V8, umbes 1250 kg ja tagavedu. Turbo tuleb sisse nagu lüliti, nii et gaasipedaaliga tuleb olla õrn. Mängu tipp, avaneb kõigi 100 Tallinna märgiga.',
-	fabia: 'Robert Virvese ja Jakko Viilo 2026. aasta WRC2 maailmameistriauto Toksporti värvides. 1,6-liitrine turbo, 289 hj, nelikvedu ja viiekäiguline järjestikkast. Kerge, täpne ja andestav. Avaneb tasemel 19.',
-	i20: 'Ott Tänaku ja Martin Järveoja 2025. aasta Hyundai tehaseauto numbriga 8, katusel Eesti lipp. 1,6-liitrine turbo, umbes 380 hj, nelikvedu ja järjestikkast. Rally1 tippklass: haarab nagu liim. Avaneb tasemel 29.',
-	f108: 'BMW Sauberi 2008. aasta vormel-1 auto. Sel hooajal oli tiimi testisõitja Marko Asmer, esimene eestlane vormel-1 roolis, ja kokpiti küljel on tema nimi. 2,4-liitrine V8 pöörleb 19 000 pöördeni, umbes 750 hj ja ainult 605 kg. Mängu kõige kiirem auto: kõrguskardetavatele ei soovita. Avaneb tasemel 28.',
+	fabia: 'Robert Virvese ja Jakko Viilo 2026. aasta WRC2 maailmameistriauto Toksporti värvides. 1,6-liitrine turbo, 289 hj, nelikvedu ja viiekäiguline järjestikkast. Kerge, täpne ja andestav. Avaneb levelil 19.',
+	i20: 'Ott Tänaku ja Martin Järveoja 2025. aasta Hyundai tehaseauto numbriga 8, katusel Eesti lipp. 1,6-liitrine turbo, umbes 380 hj, nelikvedu ja järjestikkast. Rally1 tippklass: haarab nagu liim. Avaneb levelil 29.',
+	f108: 'BMW Sauberi 2008. aasta vormel-1 auto. Sel hooajal oli tiimi testisõitja Marko Asmer, esimene eestlane vormel-1 roolis, ja kokpiti küljel on tema nimi. 2,4-liitrine V8 pöörleb 19 000 pöördeni, umbes 750 hj ja ainult 605 kg. Mängu kõige kiirem auto: kõrguskardetavatele ei soovita. Avaneb levelil 28.',
 };
 const hex6 = n => '#' + n.toString( 16 ).padStart( 6, '0' );
 function refreshUI() {
@@ -1167,7 +1167,7 @@ function refreshUI() {
 		// the progression the car belongs to, on every card, open or not
 		const g = groupOf( id ), tk = b.querySelector( '.gtrk' );
 		tk.className = 'gtrk ' + g + ( open ? ' open' : '' );
-		tk.textContent = g === 'xp' ? `XP | ${t( 'tase' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
+		tk.textContent = g === 'xp' ? `XP | ${t( 'level' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
 		b.title = `${sp.name} | ${sp.hp} ${t( 'hj' )} | ${DRIVE[ sp.drive ]}`;
 		// the next car to open in its group shows how far it is
 		const nextUp = ! open && ! poltFor( id ) && ( levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
@@ -1190,7 +1190,7 @@ function refreshUI() {
 	if ( lockv && levelFor( vid ) ) {
 
 		const L = levelFor( vid ), need = xpFor( L );
-		$( 'gl-txt' ).textContent = `${t( 'Tase' )} ${xp.level} / ${L}`;
+		$( 'gl-txt' ).textContent = `${t( 'Level' )} ${xp.level} / ${L}`;
 		$( 'gl-bar' ).style.width = Math.min( 100, xp.total / need * 100 ) + '%';
 		$( 'gl-sub' ).textContent = t( 'Veel %n XP-d. XP-d annavad sõidetud kilomeetrid, driftid, hüpped, võidusõidud, rekordid, märgid ja vaatekohad.' ).replace( '%n', ( need - xp.total ).toLocaleString( 'et-EE' ) );
 
@@ -2252,7 +2252,7 @@ function evItems( cat ) {
 		const intro = ( title, text, extra = [] ) => openIntro( { kind: t( 'Live linn' ), title, text, stats: [ [ String( liveWho.n || 0 ), t( 'sõitjat linnas' ) ] ], marks: [ ...dots, ...extra ], cta: t( 'Liitu linnaga' ), go: () => startGame() } );
 		const out = [ { head: W.length ? t( 'Praegu linnas' ) + ` (${W.length})` : t( 'Praegu linnas' ) } ];
 		if ( ! W.length ) out.push( { key: 'live:none', title: t( 'Hetkel pole sisseloginud sõitjaid' ), right: '', sub: t( 'Liitu ja oled esimene' ), thumb: DISC_ICON.free, board: '', fn: () => intro( t( 'Live linn' ), RACE.live.pts.map( x => t( x ) ).join( '\n' ) ) } );
-		W.forEach( ( q, i ) => out.push( { key: 'live:p' + i, title: q.u, right: q.lv ? t( 'Tase' ) + ' ' + q.lv : '', sub: ( specOf( q.car ) || {} ).name || '', thumb: DISC_ICON.free, board: '',
+		W.forEach( ( q, i ) => out.push( { key: 'live:p' + i, title: q.u, right: q.lv ? t( 'Level' ) + ' ' + q.lv : '', sub: ( specOf( q.car ) || {} ).name || '', thumb: DISC_ICON.free, board: '',
 			fn: () => intro( q.u, ( specOf( q.car ) || {} ).name || '', [ mk( q.x, q.z, '#ffb400', q.u, 9, true ) ] ) } ) );
 		out.push( { head: t( 'Alguskoht' ) } );
 		PLACES.forEach( ( p, i ) => out.push( { key: 'live:' + i, title: t( p.name ), right: i === S.place ? t( 'Valitud' ) : '', sub: t( 'Alguskoht' ), thumb: DISC_ICON.free, board: '',
@@ -2287,7 +2287,7 @@ function openPolt( page ) {
 	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt | ' + I.slogan, board: 'polt.shift',
 		text: t( 'Peatu söögikoha ees ja võta tellimus peale\nVii see kliendile enne, kui toit jahtub\nHüpped, kokkupõrked ja järsud pidurdused võtavad tärne\nTasu: põhitasu + kilomeetrid + jootraha tärnide järgi\nJärjest tehtud tellimused kasvatavad vahetuse boonust' ),
 		day: { ...I.day, note: I.day.eur ? `${eur( I.day.p )} / ${eur( I.day.goal )}` : `${I.day.p} / ${I.day.goal}` }, cta: t( 'Alusta vahetust' ),
-		stats: [ [ I.level, t( 'Kulleri tase' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ],
+		stats: [ [ I.level, t( 'Kulleri level' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ],
 		marks: career.food.map( f => mk( f.x, f.z, f === near ? '#ff7a1a' : '#c96a2a', f === near ? t( 'START' ) : '', f === near ? 9 : 5, f === near ) ),
 		go: () => { game.stop(); startGame(); game.goTo( near.x, near.z ); career.startShiftAt( near ); } } );
 
@@ -2456,13 +2456,13 @@ function poltLanding() {
 	ad.append( at, car, mkEl( 'em', 'pa-slogan', I.slogan ) );
 	// you as a courier: level, rating, orders, earned, the road to the next level and the Golf
 	const me = mkEl( 'div', 'polt-me' ), stats = mkEl( 'div', 'polt-stats' );
-	for ( const [ v, l ] of [ [ I.level, t( 'Kulleri tase' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ] ) { const c = mkEl( 'div' ); c.append( mkEl( 'b', '', v ), mkEl( 'small', '', l ) ); stats.append( c ); }
+	for ( const [ v, l ] of [ [ I.level, t( 'Kulleri level' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ] ) { const c = mkEl( 'div' ); c.append( mkEl( 'b', '', v ), mkEl( 'small', '', l ) ); stats.append( c ); }
 	me.append( stats );
 	if ( I.next ) {
 
 		const nx = mkEl( 'div', 'polt-next' ), bar = mkEl( 'div', 'ui-bar' ), f = mkEl( 'i' );
 		f.style.width = Math.round( I.next.frac * 100 ) + '%'; bar.append( f );
-		nx.append( mkEl( 'span', 'ui-label', `${t( 'Järgmine tase' )}: ${I.next.name}` ), bar, mkEl( 'small', '', `${I.n} / ${I.next.n} ${t( 'tellimust' )}` + ( I.next.rate ? ` | ${t( 'reiting' )} ${I.next.rate.toFixed( 1 ).replace( '.', ',' )}` : '' ) + ( I.lvl < 3 ? ` | ${t( 'Polt Pro tasemel avaneb Golf R32' )}` : '' ) ) );
+		nx.append( mkEl( 'span', 'ui-label', `${t( 'Järgmine level' )}: ${I.next.name}` ), bar, mkEl( 'small', '', `${I.n} / ${I.next.n} ${t( 'tellimust' )}` + ( I.next.rate ? ` | ${t( 'reiting' )} ${I.next.rate.toFixed( 1 ).replace( '.', ',' )}` : '' ) + ( I.lvl < 3 ? ` | ${t( 'Polt Pro levelil avaneb Golf R32' )}` : '' ) ) );
 		me.append( nx );
 
 	}
@@ -2581,7 +2581,7 @@ function refreshAccount( msg ) {
 	$( 'u-acct' ).textContent = account.user || t( 'Logi sisse' ); $( 'u-acct' ).classList.toggle( 'on', !! account.user );
 	paintPlayer();
 	if ( hub && inMenu && menuView === 'home' ) hub.home();
-	let fnd = ''; try { if ( account.user && game.data ) fnd = `${t( 'Tase' )} ${xp.level} | ${t( titleOf( xp.level ) )} | ${xp.total.toLocaleString( 'et-EE' )} XP | ${t( 'Vaatekohad' )} ${game.found.views.size}/${game.views.length} | ${t( 'Tallinna märgid' )} ${game.found.tokens.size}/${game.data.tokens.length} | ${t( 'Tanklad' )} ${game.progress().fuel}/${STATIONS.length}`; } catch { /* game not ready */ }
+	let fnd = ''; try { if ( account.user && game.data ) fnd = `${t( 'Level' )} ${xp.level} | ${t( titleOf( xp.level ) )} | ${xp.total.toLocaleString( 'et-EE' )} XP | ${t( 'Vaatekohad' )} ${game.found.views.size}/${game.views.length} | ${t( 'Tallinna märgid' )} ${game.found.tokens.size}/${game.data.tokens.length} | ${t( 'Tanklad' )} ${game.progress().fuel}/${STATIONS.length}`; } catch { /* game not ready */ }
 	$( 'ac-msg' ).textContent = msg !== undefined ? msg : account.enabled ? ( account.user ? fnd : t( 'Logi sisse, et sinu ajad läheksid edetabelisse.' ) ) : t( 'Kontod ei ole veel sisse lülitatud.' );
 
 }
@@ -2874,7 +2874,7 @@ function lbLine( rank, name, value, sub, mine, fn, assist, into = lbEl() ) {
 	b.innerHTML = '<i></i><b></b><em></em><small></small>';
 	b.children[ 0 ].textContent = rank; b.children[ 1 ].textContent = name; b.children[ 2 ].textContent = value; b.children[ 3 ].textContent = sub;
 	const lv = account.levelOf( name );
-	if ( lv ) { const c = document.createElement( 'span' ); c.className = 'lvl'; c.textContent = lv; c.title = t( 'Tase' ) + ' ' + lv; b.children[ 1 ].prepend( c ); }
+	if ( lv ) { const c = document.createElement( 'span' ); c.className = 'lvl'; c.textContent = lv; c.title = t( 'Level' ) + ' ' + lv; b.children[ 1 ].prepend( c ); }
 	if ( assist ) b.children[ 2 ].insertAdjacentHTML( 'afterbegin', aidBadge( assist ) );
 	if ( fn ) b.onclick = fn;
 	into.append( b ); return b;
@@ -2905,7 +2905,7 @@ function podiumBoard( box, o ) {
 			const av = mk( 'span', 'pod-av' ); av.innerHTML = avatarSVG( avatarOf( r.username, store ) );
 			const medal = mk( 'span', 'medal', String( r.rank ) );
 			const nm = mk( 'b' ); nm.textContent = r.username;
-			const lv = account.levelOf( r.username ); if ( lv ) { const l = mk( 'span', 'lvl', String( lv ) ); l.title = t( 'Tase' ) + ' ' + lv; nm.prepend( l ); }
+			const lv = account.levelOf( r.username ); if ( lv ) { const l = mk( 'span', 'lvl', String( lv ) ); l.title = t( 'Level' ) + ' ' + lv; nm.prepend( l ); }
 			c.append( av, medal, nm, mk( 'em', '', r.value ), mk( 'small', '', r.sub || '' ) );
 			if ( r.ghost ) { c.classList.add( 'ghost' ); c.dataset.u = r.username; }
 			if ( r.fn ) c.onclick = r.fn;
@@ -3078,10 +3078,10 @@ async function myPlaces() {
 	if ( ! account.user ) return null;
 	const L = await leadersNow();
 	if ( ! L || ! L.me ) return [];
-	return Object.entries( L.me ).filter( ( [ id ] ) => ! id.startsWith( 'bk.' ) ).sort( ( a, b ) => a[ 1 ].rank - b[ 1 ].rank ).slice( 0, 5 ).map( ( [ id, m ] ) => {
+	return Object.entries( L.me ).filter( ( [ id ] ) => ! id.startsWith( 'bk.' ) ).sort( ( a, b ) => a[ 1 ].rank - b[ 1 ].rank ).slice( 0, 8 ).map( ( [ id, m ] ) => {
 
 		const info = boardInfo( id ), top = L.boards[ id ];
-		return { rank: m.rank, name: info.name, note: m.rank === 1 ? t( 'esikoht' ) : top ? `${top.username} ${info.fmt( top.v )}` : '', lead: m.rank === 1, go: () => gotoBoard( id ) };
+		return { id, img: eventPic( id, boardKind( id ) || 'circuit' ), rank: m.rank, name: info.name, note: m.rank === 1 ? t( 'esikoht' ) : top ? `${top.username} ${info.fmt( top.v )}` : '', lead: m.rank === 1, go: () => gotoBoard( id ) };
 
 	} );
 
@@ -3115,20 +3115,17 @@ async function openBoard( id, quiet ) {
 	const ghosts = B.rows.length && ghostBoard( id ) ? new Set( await Promise.resolve( account.ghosts( id ) ).catch( () => [] ) || [] ) : new Set();
 	if ( gen !== lbGen ) return;
 	const ge = ghostBoard( id ), rows = B.rows, me = B.me, mi = rows.findIndex( r => r.mine );
-	const titleFor = r => { const lv = account.levelOf( r.username ); return lv ? t( titleOf( lv ) ) : ''; };
 
 	// the table in bands
 	const sheet = mk( 'div', 'lbtab' ); lbEl().append( sheet );
 	const head = mk( 'div', 'lbtab-h' );
-	for ( const h of [ '#', t( 'Sõitja' ), t( 'Auto' ), t( 'Tulemus' ), t( 'Tiitel' ) ] ) head.append( mk( 'span', '', h ) );
+	// columns (Martin, 15 Dec 2026): place, driver, level, car, result; no titles on the boards (they live on the career page)
+	for ( const h of [ '#', t( 'Sõitja' ), t( 'Level' ), t( 'Auto' ), t( 'Tulemus' ) ] ) head.append( mk( 'span', '', h ) );
 	sheet.append( head );
 	const line = r => {
 
 		const b = mk( 'button', 'lbr nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' ) );
-		b.append( mk( 'i', '', r.rank ), mk( 'b', '', r.username ), mk( 'span', '', carName( r.car ) ), mk( 'em', '', info.fmt( r.v ) ), mk( 'small', '', titleFor( r ) ) );
-		// the driver's level after the name, in words (Martin, 15 Dec 2026: a bare number in front read as part of the name)
-		const lv = account.levelOf( r.username );
-		if ( lv ) b.children[ 1 ].append( mk( 'small', 'lvl', `${t( 'tase' )} ${lv}` ) );
+		b.append( mk( 'i', '', r.rank ), mk( 'b', '', r.username ), mk( 'u', '', account.levelOf( r.username ) || '–' ), mk( 'span', '', carName( r.car ) ), mk( 'em', '', info.fmt( r.v ) ) );
 		b.onclick = () => openPlayer( r.username );
 		return b;
 

@@ -53,8 +53,8 @@ export function initHub( c ) {
 		car.onclick = () => c.showView( 'garage' );
 		const rank = el( 'button', 'ui-tile hs-rank nav' ), rt = el( 'div', 'hs-top' );
 		rt.append( el( 'span', 'ui-label collect', t( 'Karjäär' ) ), el( 'span', 'mono', num( xp.total ) + ' XP' ) );
-		rank.append( rt, el( 'h4', '', `${t( 'Tase' )} ${L} | ${t( titleOf( L ) )}` ), bar( levelFrac( xp.total ), 'collect' ),
-			el( 'small', '', L < MAX_LEVEL ? t( '%n XP tasemeni %l' ).replace( '%n', num( xpFor( L + 1 ) - xp.total ) ).replace( '%l', L + 1 ) : t( 'Kõrgeim tase' ) ) );
+		rank.append( rt, el( 'h4', '', `${t( 'Level' )} ${L} | ${t( titleOf( L ) )}` ), bar( levelFrac( xp.total ), 'collect' ),
+			el( 'small', '', L < MAX_LEVEL ? t( 'Level %l: veel %n XP' ).replace( '%n', num( xpFor( L + 1 ) - xp.total ) ).replace( '%l', L + 1 ) : t( 'Kõrgeim level' ) ) );
 		rank.onclick = () => c.showView( 'career' );
 		box.append( car, rank );
 
@@ -100,12 +100,12 @@ export function initHub( c ) {
 		const nx = nextXpCar( xp.level );
 		if ( nx ) {
 
-			const need = xpFor( nx.lv ), left = Math.max( 0, need - xp.total ), b = tile( `${t( 'Järgmine auto' )} | ${t( 'tase' )} ${nx.lv}`, () => c.peekCar( nx.id ) );
+			const need = xpFor( nx.lv ), left = Math.max( 0, need - xp.total ), b = tile( `${t( 'Järgmine auto' )} | ${t( 'level' )} ${nx.lv}`, () => c.peekCar( nx.id ) );
 			const img = el( 'img' ); img.src = carImg( nx.id ); img.alt = '';
 			b.append( img, el( 'h4', '', c.specOf( nx.id ).name ), bar( xp.total / need ), el( 'small', '', t( 'Veel %n XP, umbes %m minutit sõitu' ).replace( '%n', num( left ) ).replace( '%m', Math.max( 5, Math.ceil( left / 50 / 5 ) * 5 ) ) ) );
 			box.append( b );
 
-		} else { const b = tile( t( 'XP autod' ), () => c.showView( 'career' ) ); b.append( el( 'h4', 'lg', t( 'Kõik XP autod on avatud' ) ), el( 'div', 'sp' ), el( 'small', '', `${t( 'Tase' )} ${xp.level} | ${t( titleOf( xp.level ) )}` ) ); box.append( b ); }
+		} else { const b = tile( t( 'XP autod' ), () => c.showView( 'career' ) ); b.append( el( 'h4', 'lg', t( 'Kõik XP autod on avatud' ) ), el( 'div', 'sp' ), el( 'small', '', `${t( 'Level' )} ${xp.level} | ${t( titleOf( xp.level ) )}` ) ); box.append( b ); }
 
 		// v4 (prototype "Avaleht", 14 Dec 2026): Polt's challenge of the day, one click to its page
 		if ( cr && cr.poltInfo ) {
@@ -205,231 +205,129 @@ export function initHub( c ) {
 
 	}
 
+	// ---------- Karjäär v5 (Martin, 15 Dec 2026): the leaderboards' variant C look, no noise. A head (emblem, name, level,
+	// the title as the profile's one flourish, one XP bar; km, races, play time on the right), then three columns: your
+	// places on the boards (left, as on the boards page), one table in bands (middle: the next XP cars, the badge cars,
+	// the challenges; rows and columns), and cards on the right (the next car, the insurance score, Polt).
 	function career() {
 
-		const box = $( 'career' ), P = game.progress(), L = xp.level;
-		box.innerHTML = '';
-		// who you are: avatar, name, level and title, one bar to the next level
-		const head = el( 'div', 'cr-head' ), col = el( 'div', 'col' ), av = el( 'span', 'ui-av xl' ), sub = el( 'div', 'sub' ), ends = el( 'div', 'ends' );
+		const box = $( 'career' ), P = game.progress(), L = xp.level, cr = c.career && c.career();
+		box.innerHTML = ''; box.classList.add( 'c5' );
+		const head = el( 'div', 'c5-head' ), avb = el( 'button', 'c5-av nav' ), av = el( 'span', 'ui-av xl' );
 		av.innerHTML = avatarSVG( avatarOf( account.user, c.store ) );
-		// the avatar is the player's emblem: it opens the editor (src/emblem-editor.js)
-		const avb = el( 'button', 'cr-av nav' ); avb.setAttribute( 'aria-label', t( 'Muuda embleemi' ) );
-		avb.append( av, el( 'span', 'ed', t( 'Muuda' ) ) ); avb.onclick = () => c.openEmblem && c.openEmblem();
-		sub.append( el( 'b', '', `${t( 'Tase' )} ${L}` ), el( 'span', '', t( titleOf( L ) ) ) );
-		ends.append( el( 'span', '', num( xp.total ) + ' XP' ), el( 'span', '', L < MAX_LEVEL ? t( '%n XP tasemeni %l' ).replace( '%n', num( xpFor( L + 1 ) - xp.total ) ).replace( '%l', L + 1 ) : t( 'Kõrgeim tase' ) ) );
-		col.append( el( 'h1', '', account.user || t( 'Külaline' ) ), sub, bar( levelFrac( xp.total ), 'lg' ), ends );
-		// v4 (prototype "Karjäär", 14 Dec 2026): the level big in the accent colour, the title beside it, one line of XP
-		{
+		avb.setAttribute( 'aria-label', t( 'Muuda embleemi' ) ); avb.append( av, el( 'span', 'ed', t( 'Muuda' ) ) ); avb.onclick = () => c.openEmblem && c.openEmblem();
+		const who = el( 'div', 'c5-who' ), lv = el( 'div', 'c5-lv' ), xb = el( 'div', 'c5-xp' );
+		lv.append( el( 'b', '', `${t( 'Level' )} ${L}` ), el( 'span', '', t( titleOf( L ) ) ) );
+		xb.append( bar( levelFrac( xp.total ) ), el( 'small', '', L < MAX_LEVEL ? `${num( xp.total )} / ${num( xpFor( L + 1 ) )} XP` : t( 'Kõrgeim level' ) ) );
+		who.append( el( 'span', 'ui-label', account.user || t( 'Külaline' ) ), lv, xb );
+		const LF = c.life ? c.life() : { km: 0, races: 0, ms: 0 }, mins = Math.floor( LF.ms / 60000 ), nums = el( 'div', 'c5-nums' );
+		const n = ( v, k ) => { const d = el( 'div' ); d.append( el( 'b', '', v ), el( 'span', 'ui-label', k ) ); nums.append( d ); };
+		n( `${num( Math.floor( LF.km ) )} km`, t( 'Sõidetud' ) ); n( num( LF.races ), t( 'Võistlust' ) ); n( mins >= 60 ? `${Math.floor( mins / 60 )} h ${mins % 60} min` : `${mins} min`, t( 'Mänguaeg' ) );
+		head.append( avb, who, nums );
+		box.append( head );
 
-			const nt = TITLES.find( ( [ l ] ) => l > L ), v4 = el( 'div', 'cr4' ), big = el( 'div', 'cr4-lv' );
-			big.append( el( 'b', '', String( L ) ), el( 'span', '', t( titleOf( L ) ) ) );
-			v4.append( el( 'span', 'ui-label', `${account.user || t( 'Külaline' )} | ${t( 'tase' )}` ), big,
-				el( 'small', '', `${num( xp.total )} / ${num( xpFor( Math.min( MAX_LEVEL, L + 1 ) ) )} XP` + ( nt ? ` | ${t( 'järgmine tiitel' )} ${t( nt[ 1 ] )} (${t( 'tase' )} ${nt[ 0 ]})` : '' ) ) );
-			col.prepend( v4 );
+		const cols = el( 'div', 'c5-cols' ), left = el( 'div', 'c5-left' ), mid = el( 'div', 'c5-mid' ), right = el( 'div', 'c5-right' );
+		cols.append( left, mid, right ); box.append( cols );
+
+		// left: your places on the boards, the same rows as on the boards page
+		left.append( el( 'div', 'ui-label c5-cap', t( 'Sinu kohad' ) ) );
+		const pl = el( 'div', 'c5-places' ); left.append( pl );
+		const prow = ( img, name, place, fn, cls ) => { const b = el( 'button', 'c5-pl nav' + ( cls ? ' ' + cls : '' ) ); if ( img ) { const i = el( 'img' ); i.src = img; i.alt = ''; i.loading = 'lazy'; b.append( i ); } b.append( el( 'b', '', name ), el( 'em', '', place ) ); b.onclick = fn; pl.append( b ); };
+		if ( c.myPlaces ) c.myPlaces().then( Pl => {
+
+			if ( Pl === null ) { prow( null, t( 'Logi sisse ja jõua edetabelitesse' ), '›', () => c.showView( 'boards' ), 'empty' ); return; }
+			if ( ! Pl.length ) { prow( null, t( 'Sõida võistlus läbi ja saad koha' ), '›', () => c.showView( 'modes' ), 'empty' ); return; }
+			for ( const q of Pl ) prow( q.img, q.name, q.rank + '.', q.go, q.rank === 1 ? 'lead' : '' );
+
+		} ).catch( () => {} );
+		left.append( el( 'div', 'ui-label c5-hint', t( 'Number paremal on sinu koht' ) ) );
+
+		// middle: one table in bands
+		const tab = el( 'div', 'c5-tab' ); mid.append( tab );
+		const band = ( name, cls, cols3 ) => { tab.append( el( 'div', 'c5-band ' + cls, name ) ); const h = el( 'div', 'c5-h' ); for ( const x of cols3 ) h.append( el( 'span', '', x ) ); tab.append( h ); };
+		const crow = ( a, id, name, right, frac, open, fn ) => {
+
+			const r = el( 'button', 'c5-r nav' + ( open ? ' open' : '' ) ), cell = el( 'span', 'car' );
+			if ( id ) { const i = el( 'img' ); i.src = carImg( id ); i.alt = ''; i.loading = 'lazy'; cell.append( i ); }
+			cell.append( el( 'b', '', name ) );
+			const st = el( 'span', 'st' ); st.append( el( 'small', '', right ) ); if ( frac != null ) st.append( bar( Math.max( 0, Math.min( 1, frac ) ) ) );
+			r.append( el( 'i', '', a ), cell, st ); r.onclick = fn; tab.append( r );
+
+		};
+		// the XP cars: the last one you opened and the next four
+		const xc = XP_UNLOCKS.filter( u => c.specOf( u.id ) ), ni = xc.findIndex( u => u.lv > L );
+		const shown = ni < 0 ? xc.slice( -3 ) : xc.slice( Math.max( 0, ni - 1 ), ni + 4 );
+		band( t( 'XP autod' ), 'b1', [ t( 'Level' ), t( 'Auto' ), t( 'Olek' ) ] );
+		for ( const u of shown ) {
+
+			const open = L >= u.lv, prev = ( [ ...xc ].reverse().find( q => q.lv < u.lv ) || { lv: 1 } ).lv, a = xpFor( prev ), b = xpFor( u.lv );
+			crow( u.lv, u.id, c.specOf( u.id ).name, open ? t( 'Avatud' ) : `${t( 'veel' )} ${num( Math.max( 0, b - xp.total ) )} XP`, open ? null : ( b > a ? ( xp.total - a ) / ( b - a ) : 0 ), open, () => c.peekCar( u.id ) );
 
 		}
-		// top three places on the leaderboards as badges under the name (main.js podiumBadges)
-		if ( account.user && c.badges ) c.badges( account.user ).then( b => { if ( b && col.isConnected ) col.append( b ); } ).catch( () => {} );
-		head.append( avb, col );
-		// v3: the right of the banner shows the next car the XP opens and how far it is
+		// the badge cars
+		const bc = UNLOCKS.filter( u => c.specOf( u.id ) );
+		if ( bc.length ) {
+
+			band( t( 'Märgiautod' ), 'b2', [ t( 'Märke' ), t( 'Auto' ), t( 'Olek' ) ] );
+			for ( const u of bc ) { const need = needFor( u.id, P.tokensAll ), open = P.tokens >= need; crow( need, u.id, c.specOf( u.id ).name, open ? t( 'Avatud' ) : `${P.tokens} / ${need}`, open ? null : P.tokens / need, open, () => c.peekCar( u.id ) ); }
+
+		}
+		// the challenges
+		{
+
+			const d = game.data || { tracks: [], sprints: [] }, tracks = d.tracks.filter( T => ! T.gym ), drivenT = tracks.filter( T => game.best( T.id ) || game.best( T.id + '.r' ) ).length;
+			const sprints = d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length;
+			band( t( 'Väljakutsed' ), 'b3', [ '', t( 'Väljakutse' ), t( 'Edenemine' ) ] );
+			const ch = ( name, have, all, fn ) => crow( '', null, name, `${have} / ${all}`, all ? have / all : 0, all && have >= all, fn );
+			ch( t( 'Ringrajad' ), drivenT, tracks.length, () => c.openEvent( 'circuit', 0 ) );
+			ch( t( 'Sprindid' ), sprints, d.sprints.length, () => c.openEvent( 'sprint', 0 ) );
+			ch( t( 'Driftiväljakud' ), P.zones, P.zonesAll, () => c.openEvent( 'drift', 0 ) );
+			ch( t( 'Tallinna märgid' ), P.tokens, P.tokensAll, () => c.openEvent( 'find', 3 ) );
+			ch( t( 'Vaatekohad' ), P.views, P.viewsAll, () => c.openEvent( 'find', 1 ) );
+			ch( t( 'Tanklad' ), P.fuel, P.fuelAll, () => c.openEvent( 'find', 2 ) );
+			if ( cr ) { const all = cr.districts(), full = all.filter( D => D.done === D.n ).length; ch( t( 'Linnaosad' ), full, all.length, () => c.showView( 'modes' ) ); }
+
+		}
+
+		// right: cards
+		right.append( el( 'div', 'c5-rh', t( 'Järgmine auto' ) ) );
 		{
 
 			const nx = nextXpCar( L );
 			if ( nx ) {
 
 				const prev = ( [ ...XP_UNLOCKS ].reverse().find( u => u.lv <= L ) || { lv: 1 } ).lv, a = xpFor( prev ), b = xpFor( nx.lv );
-				const nc = el( 'button', 'cr-next nav' ), img = el( 'img' ); img.src = carImg( nx.id ); img.alt = '';
-				const tx = el( 'div', 'tx' );
-				tx.append( el( 'span', 'ui-label', `${t( 'Järgmine auto' )} | ${t( 'tase' )} ${nx.lv}` ), el( 'b', '', c.specOf( nx.id ).name ), bar( b > a ? ( xp.total - a ) / ( b - a ) : 0 ), el( 'small', '', t( 'Veel %n XP uue autoni' ).replace( '%n', num( Math.max( 0, b - xp.total ) ) ) ) );
-				nc.append( img, tx ); nc.onclick = () => c.peekCar( nx.id );
-				head.append( nc );
+				const k = el( 'button', 'c5-next nav' ), img = el( 'img' ); img.src = carImg( nx.id ); img.alt = '';
+				const tx = el( 'div', 'tx' ); tx.append( el( 'i', '', `${t( 'Level' )} ${nx.lv}` ), el( 'b', '', c.specOf( nx.id ).name ), el( 'span', '', `${t( 'veel' )} ${num( Math.max( 0, b - xp.total ) )} XP` ) );
+				k.append( img, tx, bar( b > a ? ( xp.total - a ) / ( b - a ) : 0 ) ); k.onclick = () => c.peekCar( nx.id );
+				right.append( k );
 
-			}
-
-		}
-
-		box.append( head );
-		{
-
-			const Pn = game.progress(), xc = XP_UNLOCKS.filter( u => c.specOf( u.id ) ), st = el( 'div', 'cr4-nums' );
-			const n = ( v, k ) => { const d = el( 'div' ); d.append( el( 'b', '', v ), el( 'span', 'ui-label', k ) ); st.append( d ); };
-			// the prototype's three: kilometres driven, races, time played (counted on this device, main.js `life`)
-			const LF = c.life ? c.life() : { km: 0, races: 0, ms: 0 }, mins = Math.floor( LF.ms / 60000 );
-			n( `${num( Math.floor( LF.km ) )} km`, t( 'Sõidetud' ) );
-			n( num( LF.races ), t( 'Võistlust' ) );
-			n( mins >= 60 ? `${Math.floor( mins / 60 )} h ${mins % 60} min` : `${mins} min`, t( 'Mänguaeg' ) );
-			void Pn;
-			head.append( st );
-			// the XP road: every car the levels open, on one line, alternately above and below; the dot marks where you are
-			const road = el( 'div', 'cr4-road' ), line = el( 'div', 'ln' ), fill = el( 'div', 'fl' ), me = el( 'div', 'me', String( L ) );
-			road.append( el( 'span', 'ui-label', t( 'XP rada | autod avanevad tasemetega' ) ), line, fill );
-			const x = lv => ( ( lv - 1 ) / ( MAX_LEVEL - 1 ) * 100 ).toFixed( 2 ) + '%';
-			fill.style.width = x( Math.min( MAX_LEVEL, L + levelFrac( xp.total ) ) ); me.style.left = x( L );
-			xc.forEach( ( u, k ) => {
-
-				const it = el( 'button', 'it nav ' + ( k % 2 ? 'dn' : 'up' ) + ( L >= u.lv ? ' open' : L + 1 >= u.lv ? ' next' : '' ) ), img = el( 'img' );
-				img.src = carImg( u.id ); img.alt = ''; img.loading = 'lazy';
-				const tx = el( 'span', 'tx' ); tx.append( el( 'b', '', c.specOf( u.id ).name ), el( 'small', '', `${t( 'Tase' )} ${u.lv}` ) );
-				it.append( img, tx, el( 'i', 'dot' ) ); it.style.left = x( u.lv );
-				it.onclick = () => c.peekCar( u.id );
-				road.append( it );
-
-			} );
-			road.append( me );
-			box.append( road );
+			} else right.append( el( 'div', 'ui-tile c5-card', t( 'Kõik XP autod on avatud' ) ) );
 
 		}
+		const B = c.boonus && c.boonus();
+		if ( B ) {
 
-		// v3: the challenges, one counter a kind of place or race in its kind's colour, the same colours as on the map
-		{
-
-			const d = game.data || { tracks: [], sprints: [] }, cr = c.career && c.career(), J = game.jumpBest || {};
-			const tracks = d.tracks.filter( T => ! T.gym ), drivenT = tracks.filter( T => game.best( T.id ) || game.best( T.id + '.r' ) ).length;
-			const sprints = d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length;
-			const R = c.store.get( 'courR', [] ), rate = R.length ? R.reduce( ( a, b ) => a + b, 0 ) / R.length : 0, cour = c.store.get( 'cour', { n: 0 } );
-			const D = cr && cr.dailyOf();
-			const pil = el( 'div', 'ui-tile cr-box cr-pillars' ), ptop = el( 'div', 'top' ), grid = el( 'div', 'cr-pgrid' );
-			ptop.append( el( 'span', 'ui-label', t( 'Väljakutsed' ) ), el( 'small', '', t( 'Samad värvid nagu kaardil ja valgussammastel' ) ) );
-			// the prototype shows five: circuits, drift, badges, viewpoints, Polt; the rest stay built for the keys but hidden
-			const KEEP = [ t( 'Ringrajad' ), t( 'Driftiväljakud' ), t( 'Tallinna märgid' ), t( 'Vaatekohad' ), 'Polt' ];
-			const pillar = ( kind, name, val, frac, fn ) => { const b = el( 'button', 'cr-pill nav' + ( KEEP.includes( name ) ? '' : ' cr-x' ) ); b.style.order = KEEP.includes( name ) ? KEEP.indexOf( name ) : 9; b.dataset.k = kind; b.append( el( 'span', 'nm', name ), el( 'b', '', val ), bar( Math.max( 0, Math.min( 1, frac ) ) ) ); b.onclick = fn; grid.append( b ); };
-			pillar( 'circuit', t( 'Ringrajad' ), `${drivenT} / ${tracks.length}`, tracks.length ? drivenT / tracks.length : 0, () => c.openEvent( 'circuit', 0 ) );
-			pillar( 'sprint', t( 'Sprindid' ), `${sprints} / ${d.sprints.length}`, d.sprints.length ? sprints / d.sprints.length : 0, () => c.openEvent( 'sprint', 0 ) );
-			if ( D ) pillar( 'sprint', t( 'Päeva sõit' ), `${D.left} / 3 ${t( 'katset' )}`, D.left / 3, () => c.startDaily && c.startDaily() );
-			pillar( 'drift', t( 'Driftiväljakud' ), `${P.zones} / ${P.zonesAll}`, P.zonesAll ? P.zones / P.zonesAll : 0, () => c.openEvent( 'drift', 0 ) );
-			pillar( 'jump', t( 'Hüpped' ), J.dist ? J.dist.v.toFixed( 1 ).replace( '.', ',' ) + ' m' : '–', J.dist ? Math.min( 1, J.dist.v / 100 ) : 0, () => c.showView( 'modes' ) );
-			pillar( 'token', t( 'Tallinna märgid' ), `${P.tokens} / ${P.tokensAll}`, P.tokensAll ? P.tokens / P.tokensAll : 0, () => c.openEvent( 'find', 3 ) );
-			pillar( 'view', t( 'Vaatekohad' ), `${P.views} / ${P.viewsAll}`, P.viewsAll ? P.views / P.viewsAll : 0, () => c.openEvent( 'find', 1 ) );
-			pillar( 'fuel', t( 'Tanklad' ), `${P.fuel} / ${P.fuelAll}`, P.fuelAll ? P.fuel / P.fuelAll : 0, () => c.openEvent( 'find', 2 ) );
-			pillar( 'view', t( 'Kiiruskaamerad' ), `${P.cams} / ${P.camsAll}`, P.camsAll ? P.cams / P.camsAll : 0, () => c.openEvent( 'find', 0 ) );
-			if ( cr ) { const mine = cr.streets.filter( q => game.best( q.id + '.a' ) || game.best( q.id + '.b' ) ).length; pillar( 'sprint', t( 'Tänavarekordid' ), `${mine} / ${cr.streets.length}`, cr.streets.length ? mine / cr.streets.length : 0, () => c.showView( 'boards' ) ); }
-			if ( cr ) { const nv = ( d.views && d.views.length ) || 0; pillar( 'view', t( 'Fotod' ), `${cr.found.photo.size} / ${nv}`, nv ? cr.found.photo.size / nv : 0, () => c.openEvent( 'find', 1 ) ); }
-			if ( cr ) pillar( 'food', t( 'Söögikohad' ), `${cr.found.food.size} / ${cr.food.length}`, cr.food.length ? cr.found.food.size / cr.food.length : 0, () => c.showView( 'modes' ) );
-			pillar( 'courier', 'Polt', R.length ? `${rate.toFixed( 1 ).replace( '.', ',' )} ★ | ${cour.n || 0}` : `${cour.n || 0}`, rate / 5, () => c.showView( 'boards' ) );
-			pil.append( ptop, grid );
-			const tri = el( 'div', 'cr4-tri' ), tt = el( 'div', 'ui-tile cr-box cr4-titles' );
-			tt.append( el( 'span', 'ui-label', t( 'Tiitlid' ) ) );
-			const ti = Math.max( 0, TITLES.findIndex( ( [ q ] ) => q > L ) - 2 );
-			for ( const [ l, nm ] of TITLES.slice( Math.min( ti, TITLES.length - 7 ), Math.min( ti, TITLES.length - 7 ) + 7 ) ) { const r = el( 'div', 'tr' + ( L >= l ? ' got' : TITLES.find( ( [ q ] ) => q > L )?.[ 0 ] === l ? ' nx' : '' ) ); r.append( el( 'span', '', t( nm ) ), el( 'span', '', `${t( 'Tase' )} ${l}` ) ); tt.append( r ); }
-			// "Sinu kohad": your five best places on the boards (prototype), each opening its board; filled when the leaders arrive
-			const rec = el( 'div', 'ui-tile cr-box cr4-rec' );
-			rec.append( el( 'span', 'ui-label', t( 'Sinu kohad' ) ) );
-			const rr = ( a, b, note, cls, fn ) => { const r = el( 'button', 'tr nav' ); r.append( el( 'b', '', a ), el( 'span', '', b ), el( 'small', cls || '', note || '' ), el( 'i', '', '›' ) ); r.onclick = fn; rec.append( r ); };
-			if ( c.myPlaces ) c.myPlaces().then( Pl => {
-
-				if ( ! rec.isConnected && ! rec.parentNode ) return;
-				if ( Pl === null ) { rr( '–', t( 'Logi sisse ja jõua edetabelitesse' ), '', '', () => c.showView( 'boards' ) ); return; }
-				if ( ! Pl.length ) { rr( '–', t( 'Sõida võistlus läbi ja saad koha' ), '', '', () => c.showView( 'modes' ) ); return; }
-				for ( const q of Pl ) rr( '#' + q.rank, q.name, q.note, q.lead ? 'up' : '', q.go );
-
-			} ).catch( () => {} );
-			tri.append( rec, pil, tt );
-			box.append( tri );
-			// Boonusklass (src/boonus.js): the class, its title, the monthly insurance premium in plain words, the clean streak.
-			// Only here and in the leaderboards: nothing stays on screen while driving (Martin, 14 Dec 2026)
-			const B = c.boonus && c.boonus();
-			if ( B ) {
-
-				const kmF = m => ( m / 1000 ).toFixed( 1 ).replace( '.', ',' ) + ' km';
-				const bk = el( 'div', 'ui-tile cr-box bk-card' ), top = el( 'div', 'top' ), ttl = titleOfClass( B.cls );
-				top.append( el( 'span', 'ui-label', t( 'Kindlustuse riskihinnang' ) ), el( 'small', '', t( 'Puhas sõit õigel pool teed parandab hinnangut, kokkupõrked ja vastassuund halvendavad' ) ) );
-				const head = el( 'div', 'bk-head' );
-				head.append( el( 'b', 'bk-cls', CLASSES[ B.cls ] ), el( 'span', 'bk-ttl', ttl ? t( ttl ) : '' ) );
-				const stats = el( 'div', 'bk-stats' ), cell = ( k, v ) => { const d = el( 'div' ); d.append( el( 'span', 'ui-label', k ), el( 'b', '', v ) ); stats.append( d ); };
-				cell( t( 'Kindlustuse kuumakse' ), PREMIUM[ B.cls ] + ' €' );
-				cell( t( 'Puhas seeria' ), kmF( B.streak ) );
-				cell( t( 'Pikim seeria' ), kmF( B.best ) );
-				cell( t( 'Sel nädalal' ), kmF( B.wk.m ) );
-				const left = 5 - B.km();
-				bk.append( top, head, stats );
-				if ( left > 0 ) bk.append( el( 'small', 'cr-sub', t( 'Hinnang selgub pärast 5 km sõitu' ) + ` | ${t( 'veel' )} ${left.toFixed( 1 ).replace( '.', ',' )} km` ) );
-				bk.onclick = () => c.showView && c.showView( 'boards' );
-				box.append( bk );
-
-			}
-			// Polt, the courier firm (career.js poltInfo): the courier's level, rating, pay and the day's challenge, in the firm's own look
-			if ( cr && cr.poltInfo ) {
-
-				const I = cr.poltInfo(), eur = v => v.toFixed( 2 ).replace( '.', ',' ) + ' €', pc = el( 'div', 'ui-tile cr-box polt-card' );
-				const hd = el( 'div', 'pc-head' ), lg = el( 'div', 'pc-logo' ); lg.innerHTML = poltLogo( 'lg' ); lg.append( el( 'small', '', I.slogan ) );
-				const lv = el( 'div', 'pc-lvl' );
-				lv.append( el( 'span', 'ui-label', t( 'Kulleri tase' ) ), el( 'b', '', I.level ), bar( I.next ? I.next.frac : 1 ),
-					el( 'small', '', I.next ? `${t( 'Järgmine' )}: ${I.next.name} | ${I.n} / ${I.next.n} ${t( 'tellimust' )}${I.next.rate ? ` | ${t( 'reiting vähemalt' )} ${I.next.rate.toFixed( 1 ).replace( '.', ',' )} ★` : ''}` : t( 'Kõrgeim tase' ) ) );
-				hd.append( lg, lv );
-				const stats = el( 'div', 'pc-stats' ), cell = ( k, v ) => { const d = el( 'div' ); d.append( el( 'span', 'ui-label', k ), el( 'b', '', v ) ); stats.append( d ); };
-				cell( t( 'Reiting' ), I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–' );
-				cell( t( 'Tellimusi' ), String( I.n ) );
-				cell( t( 'Teenitud' ), eur( I.eur ) );
-				cell( t( 'Parim vahetus' ), I.best ? eur( I.best ) : '–' );
-				const day = el( 'div', 'pc-day' + ( I.day.done ? ' done' : '' ) );
-				day.append( el( 'span', 'ui-label', `${t( 'Päeva väljakutse' )} | +${I.day.xp} XP` ), el( 'b', '', I.day.text ), bar( I.day.p / I.day.goal ),
-					el( 'small', '', I.day.done ? t( 'Tehtud' ) : I.day.eur ? `${eur( I.day.p )} / ${eur( I.day.goal )}` : `${I.day.p} / ${I.day.goal}` ) );
-				const how = el( 'p', 'pc-how', t( 'Peatu söögikoha ees, võta tellimus ja vii see kliendile. Pärast igat tellimust pakub Polt järgmise: mida pikem vahetus ja parem hinne, seda suurem tasu.' ) );
-				const go = el( 'button', 'ui-btn nav', t( 'Polti edetabelid' ) ); go.onclick = () => c.showView( 'boards' );
-				pc.dataset.k = 'courier';
-				// the car Polt gives its couriers (badges.js POLT_CARS): its picture, the level it comes with, a look at it in the garage
-				const prize = Object.keys( POLT_CARS ).find( id => c.specOf( id ) );
-				if ( prize ) {
-
-					const got = I.lvl >= POLT_CARS[ prize ], pz = el( 'button', 'pc-prize nav' + ( got ? ' got' : '' ) ), img = el( 'img' ), tx = el( 'div' ); img.src = carImg( prize ); img.alt = '';
-					tx.append( el( 'span', 'ui-label', got ? t( 'Polti kulleriauto on sinu' ) : `${t( 'Auhind tasemel' )} ${I.prize}` ), el( 'b', '', c.specOf( prize ).name ) );
-					pz.append( img, tx ); pz.onclick = () => c.peekCar( prize );
-					hd.append( pz );
-
-				}
-
-				pc.append( hd, stats, day, how, go );
-				box.append( pc );
-
-			}
+			const k = el( 'button', 'ui-tile c5-card nav' ), r1 = el( 'div', 'r1' );
+			r1.append( el( 'b', '', CLASSES[ B.cls ] ), el( 'span', '', `${PREMIUM[ B.cls ]} € / ${t( 'kuu' )}` ) );
+			k.append( el( 'span', 'ui-label', t( 'Kindlustuse riskihinnang' ) ), r1, el( 'small', '', `${t( 'Puhas seeria' )} ${( B.streak / 1000 ).toFixed( 1 ).replace( '.', ',' )} km` ) );
+			k.onclick = () => c.showView( 'boards' );
+			right.append( k );
 
 		}
+		if ( cr && cr.poltInfo ) {
 
-		// Tallinn district by district (career.js): every collectible and event belongs to a district; 100 % takes it
-		const cr = c.career && c.career();
-		if ( cr ) {
+			try {
 
-			const ds = el( 'div', 'ui-tile cr-box cr-dist' ), top = el( 'div', 'top' );
-			const all = cr.districts(), full = all.filter( D => D.done === D.n ).length;
-			top.append( el( 'span', 'ui-label', `${t( 'Linnaosad' )} | ${full} / ${all.length} ${t( 'vallutatud' )}` ), el( 'small', '', t( 'Märgid, vaatekohad, tanklad, söögikohad, rajad ja driftialad: kõik tehtud, linnaosa on sinu' ) ) );
-			const body = el( 'div' ); body.innerHTML = cr.html();
-			ds.append( top, body );
-			box.append( ds );
+				const I = cr.poltInfo(), k = el( 'button', 'ui-tile c5-card c5-polt nav' ), r1 = el( 'div', 'r1' ), lg = el( 'span', 'lg' ); lg.innerHTML = poltLogo( 'sm' );
+				r1.append( lg, el( 'span', '', I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–' ) );
+				k.append( el( 'span', 'ui-label', `${t( 'Kulleri level' )} | ${I.level}` ), r1, el( 'small', '', `${I.n} ${t( 'tellimust' )} | ${t( 'Päeva väljakutse' )}: ${I.day.done ? t( 'Tehtud' ) : `${I.day.p} / ${I.day.goal}`}` ) );
+				k.onclick = () => c.showView( 'modes', { race: 'polt' } );
+				right.append( k );
+
+			} catch { /* no Polt data yet */ }
 
 		}
-
-		// the cars that open with XP: the road at the top shows them now (v4); the strip stays built but hidden (cr-old)
-		const xc = XP_UNLOCKS.filter( u => c.specOf( u.id ) ), nOpen = xc.filter( u => L >= u.lv ).length;
-		const xb = el( 'div', 'ui-tile cr-box' ), top = el( 'div', 'top' ), cars = el( 'div', 'cr-cars' );
-		top.append( el( 'span', 'ui-label', `${t( 'XP autod' )} | ${nOpen} / ${xc.length} ${t( 'avatud' )}` ), el( 'small', '', t( 'XP tuleb kõigest: kilomeetrid, driftid, hüpped, rajad, rekordid, avastused' ) ) );
-		cars.style.gridTemplateColumns = `repeat(${xc.length},minmax(0,1fr))`;
-		for ( const u of xc ) cars.append( carCard( u.id, `${t( 'Tase' )} ${u.lv}`, L >= u.lv ) );
-		xb.append( top, cars, bar( xp.total / xpFor( MAX_LEVEL ) ) ); xb.classList.add( 'cr-old' );
-		box.append( xb );
-
-		// badge cars and the collections
-		const row = el( 'div', 'cr-row' ), bb = el( 'div', 'ui-tile cr-box' ), bcars = el( 'div', 'cr-cars' ), grid = el( 'div', 'cr-grid' );
-		const bc = UNLOCKS.filter( u => c.specOf( u.id ) );
-		bcars.style.gridTemplateColumns = `repeat(${bc.length},minmax(0,1fr))`;
-		for ( const u of bc ) { const need = needFor( u.id, P.tokensAll ); bcars.append( carCard( u.id, `${need} ${t( 'märki' )}`, P.tokens >= need ) ); }
-		bb.append( el( 'span', 'ui-label', `${t( 'Märgiautod' )} | ${P.tokens} / ${P.tokensAll} ${t( 'märki' )}` ), bcars, bar( P.tokensAll ? P.tokens / P.tokensAll : 0, 'collect' ) );
-		const d = game.data || { tracks: [], sprints: [] };
-		const driven = d.tracks.filter( T => game.best( T.id ) || game.best( T.id + '.r' ) ).length + d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length, all = d.tracks.length + d.sprints.length;
-		const dist = c.districts().filter( x => x.all ).sort( ( a, b ) => b.all - a.all ).slice( 0, 3 ).map( x => `${x.name} ${x.all - x.left}/${x.all}` ).join( ' | ' );
-		void grid; void driven; void all;
-		if ( dist ) bb.append( el( 'small', 'cr-sub', dist ) );
-		row.append( bb );
-		box.append( row );
-
-		// records kept on this device
-		const J = game.jumpBest || {}, st = el( 'div', 'ui-tile cr-stats' );
-		const stat = ( a, b ) => { const x = el( 'div' ); x.append( el( 'span', 'ui-label', a ), el( 'b', '', b ) ); st.append( x ); };
-		stat( t( 'Parim driftikombo' ), game.driftBest ? num( game.driftBest.v ) : '-' );
-		stat( t( 'Pikim hüpe' ), J.dist ? J.dist.v.toFixed( 1 ).replace( '.', ',' ) + ' m' : '-' );
-		stat( t( 'Kauem õhus' ), J.air ? J.air.v.toFixed( 2 ).replace( '.', ',' ) + ' s' : '-' );
-		stat( t( 'Driftiväljakud' ), `${P.zones} / ${P.zonesAll}` );
-		stat( t( 'Praegune auto' ), c.specOf( c.carId() ).name );
-		st.classList.add( 'cr-old' ); box.append( st );
 		box.scrollTop = 0;
 
 	}
@@ -503,9 +401,9 @@ export function initHub( c ) {
 		const f = v => b > a ? Math.max( 0, Math.min( 1, ( v - a ) / ( b - a ) ) ) : 1;
 		$( 'rs-nimg' ).style.display = nx ? '' : 'none';
 		if ( nx ) $( 'rs-nimg' ).src = carImg( nx.id );
-		$( 'rs-lv' ).textContent = L1 > L0 ? `${t( 'Tase' )} ${L0} → ${L1}` : `${t( 'Tase' )} ${L1}`;
-		$( 'rs-ncar' ).textContent = nx ? `${c.specOf( nx.id ).name} | ${t( 'tase' )} ${nx.lv}` : t( titleOf( L1 ) );
-		$( 'rs-left' ).textContent = nx ? t( 'Veel %n XP uue autoni' ).replace( '%n', num( b - xp.total ) ) : L1 < MAX_LEVEL ? t( 'veel %n XP tasemeni %l' ).replace( '%n', num( b - xp.total ) ).replace( '%l', L1 + 1 ) : '';
+		$( 'rs-lv' ).textContent = L1 > L0 ? `${t( 'Level' )} ${L0} → ${L1}` : `${t( 'Level' )} ${L1}`;
+		$( 'rs-ncar' ).textContent = nx ? `${c.specOf( nx.id ).name} | ${t( 'level' )} ${nx.lv}` : t( titleOf( L1 ) );
+		$( 'rs-left' ).textContent = nx ? t( 'Veel %n XP uue autoni' ).replace( '%n', num( b - xp.total ) ) : L1 < MAX_LEVEL ? t( 'Level %l: veel %n XP' ).replace( '%n', num( b - xp.total ) ).replace( '%l', L1 + 1 ) : '';
 		const i = $( 'rs-bar' ), u = $( 'rs-bar2' );
 		i.style.width = ( f( run.start ) * 100 ).toFixed( 1 ) + '%'; u.style.transition = 'none'; u.style.width = '0%';
 		requestAnimationFrame( () => requestAnimationFrame( () => { u.style.transition = ''; u.style.width = ( ( f( xp.total ) - f( run.start ) ) * 100 ).toFixed( 1 ) + '%'; } ) );
