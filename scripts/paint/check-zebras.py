@@ -78,7 +78,19 @@ def measure( R, g ):
 		ok = ( qx >= 0 ) & ( qy >= 0 ) & ( qx < S.shape[ 1 ] ) & ( qy < S.shape[ 0 ] )
 		ring += list( S[ qy[ ok ], qx[ ok ] ] )
 	b90 = float( np.percentile( A, 90 ) ); r50, r90 = ( float( np.percentile( ring, 50 ) ), float( np.percentile( ring, 90 ) ) ) if len( ring ) > 50 else ( 255, 255 )
-	return amp / max( res, 1.0 ), b90 - r50, b90 - r90
+	return amp / max( res, 1.0 ), b90 - r50, b90 - r90, stripes( A )
+
+def stripes( A ):
+	"""white bands across the box: a pixel is paint where it is 12+ brighter than the median of the 1.5 m across it in its
+	own row (so a shadow edge through the box does not matter), a column is paint where 40 % of its rows are, and the paint
+	columns are counted as bands of 20 cm or more. A zebra shows one band per stripe; one lane line or a bus bay's edge running
+	through the box with tree shadows beside it shows one or two (Kristiine mxnalspd, 15 Dec 2026: nine stripes drawn across a
+	lane where the photo has one dashed line)"""
+	from scipy.ndimage import median_filter
+	D = A - median_filter( A, size = ( 1, 15 ), mode = 'nearest' )
+	col = ( D > 12 ).mean( 0 )
+	w = np.concatenate( ( [ 0 ], ( col > 0.4 ).astype( int ), [ 0 ] ) ); d = np.diff( w )
+	return int( np.sum( ( np.where( d < 0 )[ 0 ] - np.where( d > 0 )[ 0 ] ) >= 2 ) )
 
 def chunks():
 	for f in sorted( glob.glob( CITY + '/pk_o_*.txt' ) ):
@@ -100,16 +112,16 @@ def main():
 		for key, ch in P.items():
 			Q = ch.get( 'q', [] )
 			if not Q: continue
-			gs, R = clusters( Q ); drop = set()
+			gs, R = clusters( Q ); drop = set(); dc = []
 			for g in gs:
 				if all( abs( R[ i ][ 2 ] - 4.0 ) < 0.02 and abs( R[ i ][ 3 ] - 0.5 ) < 0.02 for i in g ): continue # the map's own
 				tot += 1; m = measure( R, g )
 				if m is None: nos += 1; continue
-				ok = m[ 0 ] >= RMIN or ( m[ 1 ] >= 40 and m[ 2 ] >= 28 )
+				ok = ( m[ 0 ] >= RMIN or ( m[ 1 ] >= 40 and m[ 2 ] >= 28 ) ) and not ( m[ 3 ] <= 1 or ( m[ 3 ] <= 2 and len( g ) >= 5 ) )
 				c = np.mean( [ R[ i ][ 0 ] for i in g ], 0 )
 				if VERB: print( pk, key, 'zebra', round( c[ 0 ], 1 ), round( c[ 1 ], 1 ), len( g ), [ round( x, 2 ) for x in m ], 'KEEP' if ok else 'DROP' )
 				if ok: kept += 1
-				else: gone += 1; drop |= set( g )
+				else: gone += 1; drop |= set( g ); dc.append( c )
 			if drop:
 				changed = True; ch[ 'q' ] = Q = [ q for i, q in enumerate( Q ) if i not in drop ]
 				# the map's crossings that the fake one had stood in for
@@ -118,7 +130,11 @@ def main():
 				for x, z, yaw, w in X:
 					if not ( x0 <= x < x0 + 250 and z1 - 250 < z <= z1 ): continue
 					if any( math.hypot( x - c[ 0 ], z - c[ 1 ] ) < 9 for c in cen ): continue
+					# only a crossing the dropped zebra stood in for: a map crossing elsewhere in the cell with no paint near
+					# it was left out on purpose by plan-paint.py / trim-crossings.py
+					if not any( math.hypot( x - c[ 0 ], z - c[ 1 ] ) < 12 for c in dc ): continue
 					ax_, az = math.sin( yaw ), math.cos( yaw ); n = max( 2, int( ( w - 0.6 ) // 1.0 ) ); added += 1
+					if VERB: print( pk, key, 'lay', round( x, 1 ), round( z, 1 ) )
 					for s_ in range( n ):
 						o = ( s_ - ( n - 1 ) / 2 ) * 1.0; mx, mz = x + az * o, z - ax_ * o
 						pts = [ [ mx + ax_ * 2 + az * 0.25, mz + az * 2 - ax_ * 0.25 ], [ mx + ax_ * 2 - az * 0.25, mz + az * 2 + ax_ * 0.25 ], [ mx - ax_ * 2 - az * 0.25, mz - az * 2 + ax_ * 0.25 ], [ mx - ax_ * 2 + az * 0.25, mz - az * 2 - ax_ * 0.25 ] ]
