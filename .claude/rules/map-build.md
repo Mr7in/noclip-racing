@@ -260,3 +260,10 @@ paths:
   The finds are candidates: look at each (view.py, orthophoto) before fixing; roof car parks and anything built after the
   lidar flight will show up too.
 - Plan and scope of the whole map agent: project doc claude/kaardiagent-skoop.md.
+- Whole map (15 Dec 2026, evening): `python3 scripts/health/scan.py [N]` runs the same check over 500 m boxes in one browser
+  (25 s a box on 2 cores, 1 853 boxes with car roads), boxes with the most bridge / tunnel road first, resumable; a box given
+  as "x,z" is scanned again (do that after a fix). Results live in the repo: scripts/health/latest/boxes.json (per box: paved m2,
+  share within 0.3 / 0.5 m, finds [ kind, m2, x, z, diff, material ]) and summary.json (`clean` = 1 - bad m2 / paved m2, `worst`).
+  The lock for a fix: scan the touched boxes again, `bad` must not rise in any of them. Verdicts on finds (real / not a fault,
+  with the reason) go to scripts/health/latest/verdicts.json keyed "x_z" so a later run does not judge them again.
+  The nightly scheduled task "Tallinn Racing: öine kaardiskanner" runs it (replaced the night photo robot).
