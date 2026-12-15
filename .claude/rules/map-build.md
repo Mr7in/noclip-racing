@@ -267,3 +267,8 @@ paths:
   The lock for a fix: scan the touched boxes again, `bad` must not rise in any of them. Verdicts on finds (real / not a fault,
   with the reason) go to scripts/health/latest/verdicts.json keyed "x_z" so a later run does not judge them again.
   The nightly scheduled task "Tallinn Racing: öine kaardiskanner" runs it (replaced the night photo robot).
+- 'roof' finds (15 Dec 2026, night run): a 'below' cluster over 2.5 m whose lidar cell lies on a stepless DSM patch closed by
+  walls (scan.py `roof`) is a roof over drawn paving: a hall the game lacks or that was pulled down after the flight, a roof car
+  park, a ship, the Vanasadam galleries. Kind 'roof', kept per box (`roof` m2) and left out of `bad` / `clean`; `scan.py roofs`
+  marks stored finds without a browser. It misses roofs with several levels or a house beside: triage those by hand
+  (verdicts.json has many). Triage helper idea: orthophoto + lidar side by side per find (fetch-ortho.sh, .cache/dsm).

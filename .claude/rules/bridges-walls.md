@@ -172,3 +172,15 @@ paths:
   packs: once patched, the gaps are walls and it finds nothing. 97 gaps on the map, 55 packs.
 - Checked: pictures from the mark's camera (slab gone, one wall), check.py at the mark, the Ülemiste ring, Iru and four more
   places: 0 steps (the garage's known 18 at 2976,1286), 0 solid; `no step` 4 -> 4 at the mark, 7 -> 5 and 11 -> 14 elsewhere. npm test.
+
+## Twin viaducts keep their gap (map health scan, 15 Dec 2026)
+- Find -5263,1536 (box -11_3, 96 m2 of asphalt 7.5 m over the lidar; mark mxmcvlc9 "viadukt nihkes" at Haabersti): the two
+  one-way Paldiski mnt viaducts (16146 / 16353) are separate slabs 1..6 m apart (lidar, photo), but roads.js's gap filler
+  ("close the gaps of up to 6 m between their decks") laid a deck-high asphalt floor over the gap and left out the parapets.
+- roads.js `SLABS` / `markSeen`: beside a measured slab edge (w[13], not joined, not cut back by deckX) up to 6 m out, the filler
+  closes only a crack of up to 2 m (a slab the lidar read a little short); cells inside any measured slab or 2 m past its ends
+  (a chunk seam) are never held open. 16 boxes have such twin decks (Haabersti, Iru / Väo 9250..9750,-750, Pirita tee 5250,-3250,
+  Rannamõisa / Tabasalu z 13250..13750 and others). The first version without the slab test opened a seam hole on the Tabasalu
+  bypass deck (-5999,13615): the lock caught it (box -12_27, 0 -> 14 m2).
+- Checked: scan.py lock on all 16 boxes (bad 353 -> 244, 416 -> 297, 395 -> 307, 21 -> 0, 12 -> 0, none rose), drive-check at
+  Haabersti (blocked 10 = the known rampOffGround joint, 0 steps, 0 holes) and 9750,-750 (same as before), pictures, npm test.

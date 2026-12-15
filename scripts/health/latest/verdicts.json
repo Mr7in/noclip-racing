@@ -1,0 +1,132 @@
+{
+ "3851_1630": {
+  "verdict": "not_a_fault",
+  "why": "hall by T1 on the lidar and the 2023 photo; the game has the open car park of the newer map (hall gone)",
+  "date": "2026-12-15"
+ },
+ "3762_1630": {
+  "verdict": "not_a_fault",
+  "why": "same hall by T1 as 3851_1630",
+  "date": "2026-12-15"
+ },
+ "1372_-727": {
+  "verdict": "not_a_fault",
+  "why": "Vanasadam passenger gallery roof over the paving (a structure, not a street)",
+  "date": "2026-12-15"
+ },
+ "1609_-844": {
+  "verdict": "not_a_fault",
+  "why": "Vanasadam passenger gallery roof over the yard",
+  "date": "2026-12-15"
+ },
+ "908_210": {
+  "verdict": "not_a_fault",
+  "why": "roof over the drawn paving (scanner roof test misses roofs with several levels or a house beside): a building, not a street fault",
+  "date": "2026-12-15"
+ },
+ "2264_1165": {
+  "verdict": "not_a_fault",
+  "why": "roof over the drawn paving (scanner roof test misses roofs with several levels or a house beside): a building, not a street fault",
+  "date": "2026-12-15"
+ },
+ "1527_680": {
+  "verdict": "not_a_fault",
+  "why": "industrial hall roof; the game draws open paving there (missing building, not a street fault)",
+  "date": "2026-12-15"
+ },
+ "-4404_2939": {
+  "verdict": "not_a_fault",
+  "why": "roof over the drawn paving (scanner roof test misses roofs with several levels or a house beside): a building, not a street fault",
+  "date": "2026-12-15"
+ },
+ "-3631_2599": {
+  "verdict": "not_a_fault",
+  "why": "roof over the drawn paving (scanner roof test misses roofs with several levels or a house beside): a building, not a street fault",
+  "date": "2026-12-15"
+ },
+ "392_2015": {
+  "verdict": "not_a_fault",
+  "why": "hall roof; the game has a yard there",
+  "date": "2026-12-15"
+ },
+ "407_1053": {
+  "verdict": "not_a_fault",
+  "why": "roof car park on a building",
+  "date": "2026-12-15"
+ },
+ "4100_-216": {
+  "verdict": "not_a_fault",
+  "why": "courtyard on a garage podium, 3 m over the ground",
+  "date": "2026-12-15"
+ },
+ "3016_1846": {
+  "verdict": "not_a_fault",
+  "why": "roof over the drawn paving (scanner roof test misses roofs with several levels or a house beside): a building, not a street fault",
+  "date": "2026-12-15"
+ },
+ "2083_-918": {
+  "verdict": "not_a_fault",
+  "why": "long hall roof (harbour), not a street",
+  "date": "2026-12-15"
+ },
+ "1149_277": {
+  "verdict": "not_a_fault",
+  "why": "roof over the drawn paving (scanner roof test misses roofs with several levels or a house beside): a building, not a street fault",
+  "date": "2026-12-15"
+ },
+ "-2171_-1101": {
+  "verdict": "not_a_fault",
+  "why": "structure on the lidar, empty paved lot on the 2023 photo: pulled down after the flight",
+  "date": "2026-12-15"
+ },
+ "3372_2032": {
+  "verdict": "not_a_fault",
+  "why": "station building roof (Ülemiste), not a street",
+  "date": "2026-12-15"
+ },
+ "-2508_1752": {
+  "verdict": "not_a_fault",
+  "why": "roof over the drawn paving (scanner roof test misses roofs with several levels or a house beside): a building, not a street fault",
+  "date": "2026-12-15"
+ },
+ "377_1850": {
+  "verdict": "not_a_fault",
+  "why": "new quarter regraded since the game terrain; roads and ground agree with each other, nothing looks broken",
+  "date": "2026-12-15"
+ },
+ "398_1798": {
+  "verdict": "not_a_fault",
+  "why": "as 377_1850",
+  "date": "2026-12-15"
+ },
+ "355_1785": {
+  "verdict": "not_a_fault",
+  "why": "as 377_1850",
+  "date": "2026-12-15"
+ },
+ "13115_-5424": {
+  "verdict": "real",
+  "why": "Muuga: the road beside the railway lies 3 m under the lidar on a flat paved plain (embankment flattened); out of town",
+  "date": "2026-12-15"
+ },
+ "12950_-5559": {
+  "verdict": "real",
+  "why": "Muuga, same road as 13115_-5424, 2.2 m under the lidar",
+  "date": "2026-12-15"
+ },
+ "6727_7378": {
+  "verdict": "real",
+  "why": "grey asphalt-class band across the fields beside the motorway, 3 m over the lidar (out of town)",
+  "date": "2026-12-15"
+ },
+ "5894_6464": {
+  "verdict": "real",
+  "why": "junction 2 m under the lidar; looks right in the game (ground goes with it), low priority",
+  "date": "2026-12-15"
+ },
+ "-5263_1536": {
+  "verdict": "known",
+  "why": "mark mxmcvlc9 (Lahtised): deck-high asphalt floor over the gap between the twin Paldiski mnt viaducts; fixed this run (roads.js gap filler, SEEN)",
+  "date": "2026-12-15"
+ }
+}

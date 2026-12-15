@@ -1688,6 +1688,38 @@ export class Roads {
 		// what the tyres stand on: 1 asphalt, 2 paving, 3 gravel, 4 setts, 5 sand and bare earth, 6 a grass track (0 is off the roads)
 		const codeOf = ( kind, surf ) => surf === 4 ? 6 : surf === 3 ? 5 : surf === 2 ? 3 : surf === 1 ? 4 : kind === 5 ? 3 : kind === 4 ? 2 : 1;
 		const LEVEL = [ 0, 1, 2 ]; // road type -> level: ground, deck, tunnel
+		// Beside a deck whose slab edge the lidar measured (w[13], not joined to another deck on that side, not cut back by deckX)
+		// the ground was seen: the gap filler below closes only a crack of up to 2 m there, not the gap between twin bridges. The twin one-way viaducts of Paldiski mnt at Haabersti
+		// stand 3..5 m apart; the filler laid a deck-high asphalt floor over the gap (map health scan, -5263, 1536, 7.5 m over
+		// the lidar; mark mxmcvlc9 "viadukt nihkes").
+		let SEEN = null;
+		const SLABS = []; // measured slabs: ax, az, bx, bz, half width, open left, open right
+		const seenEdge = ( ax, az, bx, bz, hs, X, Y ) => SLABS.push( [ ax, az, bx, bz, hs, ! X[ 2 ] && Y[ 0 ] === X[ 0 ], ! X[ 3 ] && Y[ 1 ] === X[ 1 ] ] );
+		const markSeen = () => { // after every deck is in: the band beside an open edge, less every cell inside another slab (or its seam)
+
+			const each = ( S, R, f ) => {
+
+				const [ ax, az, bx, bz ] = S, l = Math.hypot( bx - ax, bz - az ) || 1, ux = ( bx - ax ) / l, uz = ( bz - az ) / l;
+				const [ ai, aj ] = cell( ax, az ), [ bi, bj ] = cell( bx, bz );
+				const i0 = Math.max( 0, Math.floor( Math.min( ai, bi ) - R ) ), i1 = Math.min( N - 1, Math.ceil( Math.max( ai, bi ) + R ) );
+				const j0 = Math.max( 0, Math.floor( Math.min( aj, bj ) - R ) ), j1 = Math.min( N - 1, Math.ceil( Math.max( aj, bj ) + R ) );
+				for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) {
+
+					const px = ox + i + 0.5 - ax, pz = oz - j - 0.5 - az, t = px * ux + pz * uz;
+					f( j * N + i, t, l, px * uz - pz * ux ); // o > 0: left of the way (X[ 0 ])
+
+				}
+
+			};
+			for ( const S of SLABS ) if ( S[ 5 ] || S[ 6 ] ) each( S, S[ 4 ] + 6, ( k, t, l, o ) => {
+
+				if ( t < 0 || t > l ) return;
+				if ( ( S[ 5 ] && o > S[ 4 ] + 0.05 && o <= S[ 4 ] + 6 ) || ( S[ 6 ] && - o > S[ 4 ] + 0.05 && - o <= S[ 4 ] + 6 ) ) ( SEEN || ( SEEN = new Uint8Array( N * N ) ) )[ k ] = 1;
+
+			} );
+			if ( SEEN ) for ( const S of SLABS ) each( S, S[ 4 ] + 2, ( k, t, l, o ) => { if ( t >= - 2 && t <= l + 2 && Math.abs( o ) <= S[ 4 ] + 0.05 ) SEEN[ k ] = 0; } );
+
+		};
 		const walls = []; // bridge and tunnel edges the car cannot cross: ax, az, ay, bx, bz, by, half width, type
 
 		// ---- pass 1: heights and surface types (own roads, and the neighbours' roads that reach into this chunk) ----
@@ -1711,6 +1743,7 @@ export class Roads {
 					const X = deckX( w ), l = Math.hypot( flat[ k + 2 ] - flat[ k ], flat[ k + 3 ] - flat[ k + 1 ] ) || 1, o = ( X[ 0 ] - X[ 1 ] ) / 2;
 					const sx = ( flat[ k + 3 ] - flat[ k + 1 ] ) / l * o, sz = - ( flat[ k + 2 ] - flat[ k ] ) / l * o, hs = ( X[ 0 ] + X[ 1 ] ) / 2 - ( X[ 2 ] && X[ 3 ] ? 0 : 0.3 );
 					fillSeg( flat[ k ] + sx, flat[ k + 1 ] + sz, flat[ k + 2 ] + sx, flat[ k + 3 ] + sz, hs + 0.05, code, 1, ys[ q ], ys[ q + 1 ] );
+					seenEdge( flat[ k ] + sx, flat[ k + 1 ] + sz, flat[ k + 2 ] + sx, flat[ k + 3 ] + sz, ( X[ 0 ] + X[ 1 ] ) / 2, w[ 13 ], X );
 					walls.push( flat[ k ] + sx, flat[ k + 1 ] + sz, ys[ q ], flat[ k + 2 ] + sx, flat[ k + 3 ] + sz, ys[ q + 1 ], hs, 1 );
 
 				} else if ( ys ) {
@@ -1755,6 +1788,7 @@ export class Roads {
 
 			// one viaduct is often mapped as several parallel ways: close the gaps of up to 6 m between their decks
 			const V = LV[ 1 ], GAP = [ 1, N, N + 1, 1 - N ]; // the four directions as cell offsets
+			markSeen();
 			for ( let pass = 0; pass < 2; pass ++ ) {
 
 				const add = [];
@@ -1763,13 +1797,15 @@ export class Roads {
 					if ( i === 3 && ( j & 1 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; }
 					const k = j * N + i;
 					if ( V[ k ] === V[ k ] ) continue;
+					const seen = SEEN && SEEN[ k ];
 					let best = NaN;
 					for ( const o of GAP ) {
 
-						let a = NaN, b = NaN;
-						for ( let s = 1; s <= 3 && a !== a; s ++ ) a = V[ k + o * s ];
-						for ( let s = 1; s <= 3 && b !== b; s ++ ) b = V[ k - o * s ];
-						if ( a === a && b === b && Math.abs( a - b ) < 1.2 ) { best = ( a + b ) / 2; break; }
+						let a = NaN, b = NaN, sa = 0, sb = 0;
+						for ( let s = 1; s <= 3 && a !== a; s ++ ) { a = V[ k + o * s ]; sa = s; }
+						for ( let s = 1; s <= 3 && b !== b; s ++ ) { b = V[ k - o * s ]; sb = s; }
+						// beside a measured slab edge only a crack of up to 2 m closes (one slab the lidar read a little short)
+						if ( a === a && b === b && Math.abs( a - b ) < 1.2 && ( ! seen || sa + sb <= 3 ) ) { best = ( a + b ) / 2; break; }
 
 					}
 
