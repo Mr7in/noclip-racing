@@ -234,3 +234,12 @@ paths:
   strip as wide + 1 m at the far edge). 11 of 457 boxes split. Proper fix at the next map build: merge only pieces whose edges
   are under ~3 m apart.
 - Still open: the low block at the Rataskaevu curve (mxmdsju6, 157, -40) stands at the kerb, smaller than before.
+
+## Benches on Raekoja plats; banks drawn as asphalt (Kaardipatrull, 15 Dec 2026)
+- Mark mxmdubtp: OSM's benches on Raekoja plats (two on the open setts, three among the café terraces) are not there
+  (orthophoto 2023, Martin). roads.js `OPEN_SQUARES` (rectangles, x 250..336, z -112..-44) drops benches (type 5) only;
+  lamps and the rest stay. No whole-map rule: OSM's other benches could not be told from real ones without the photo.
+- Open: mxm0nza3 (7664, 8497, road under a motorway bridge out of town): the dark grey wedges on the cutting's banks are
+  ground class asphalt / paving (ETAK traffic area of the road on the embankment), not road meshes. A test that draws
+  6 / 7 / 8 as lawn out of town where the raw terrain rises over 1 in 3 (2 m grid, in useClass) greened the lower banks,
+  but the aprons beside the deck at embankment height stay. Not shipped (not checked elsewhere).
