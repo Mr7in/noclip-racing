@@ -64,3 +64,16 @@ paths:
   243 stripes gone. Both ends at a kerb = left alone (the road is drawn that wide). Run it after plan-paint.py and fix-crossings.py.
 - The same over-wide pieces are behind other marks of that day (lanes that do not match, a lane that narrows and widens): the
   width is the base map's carriageway with bays, mouths and lay-bys in it, the lanes come from OSM. Not solved.
+
+## Zebras that were tree shadows (Kaardipatrull, 15 Dec 2026)
+- Martin's mark mxnake0g (Telliskivi, -777, -234): four zebras in 60 m, none real. The 2023 sheets are April photos with bare
+  trees: trunk and branch shadows lie across a street as even dark bars and the sunlit asphalt between them passed `zebras()`.
+- `python3 scripts/paint/check-zebras.py` (OF = 10 cm sheets, SHEETS = packs, DRY=1, VERB=1; in place on public/paint) reads
+  every photo zebra (3+ parallel stripes; the map's own 4 x 0.5 m crossings are left alone) off the photo again: paint stripes
+  line up row after row along their length (column profile std / mean std along the stripes >= 1.1; branch shadows 0.2..1.0,
+  paint 1.14..4.4), or the box's 90th percentile is 40+ over the median and 28+ over the 90th percentile of the lanes past the
+  stripes' ends (white paint in shadow, skew crossings). A crossing that fails goes; a map (OSM) crossing with no zebra left
+  within 9 m is then laid as plan-paint.py does. Whole map: 2 665 photo zebras, 1 133 dropped, 702 map crossings laid.
+  Spot checks: about 1 in 14 drops was a real zebra (a white car on it), most of those got the map's crossing back.
+- Run it after plan-paint.py (before trim-crossings.py). Batch: download sheets per 24 packs, run, delete (11 GB otherwise).
+  Better at the source: the same test inside detect.py `zebras()` at the next plan-paint run.
