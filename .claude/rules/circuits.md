@@ -158,6 +158,17 @@ paths:
   and no road leaves the floor through the gap (a kind 1 / 2 way, or one more than 1.5 m off the floor): the rock goes 4 m
   behind the measured foot, inside the building, so the facade meets the floor. Two gaps on the map: x 5919..5973 and an 8 m
   one at 3339..3347. The slip road gaps stay open.
+- (15 Dec 2026, Kaardipatrull mxmeudja, Smuuli tee north side) A run of rock that stops short of a walls.js face on its own
+  line: laagna.py cut the run where the deceleration lane 333 leaves the carriageway (x 5027), and find-walls leaves the
+  cutting out, so its limestone face ended at 5011.5: 16 m of grey wedges (terrain and base map surfaces climbing) and a
+  buttress across the shoulder between them. facades.py now also joins a cutting run end to a free walls.js end 3..30 m
+  along the run's line (3 m sideways, same way round, lidar risen 3 m+ along 60 %, no road crossing the gap) with one
+  straight rock segment; roads.js `cutEnds` counts a walls.js end that coincides with a cutting end, so no buttress stands
+  at the joint. Six joins on the map (5011, 5268, 5280, 5750, 5752, 6011..6027), all ~16 m. Checked: pictures from the mark's
+  camera and at the joins before / after (wedges and buttresses gone at 5011 and 5268; at 5296,-371 in the Smuuli
+  interchange a smaller wedge stays at the joint and two walls.js segments there lose their step), walls/check.py 0 steps,
+  0 solid, npm test. Left: the walls.js face west of 5011 is drawn lower than the rock (its ground behind is the smoothed
+  terrain; lidar top ~40 m).
 - Kerbs (dress.py): one need flag per metre and side, joined into runs, eased, resampled at exactly 1 m with an even number
   of blocks; never per corner (two corners' kerbs overlapped). raceway.js draws one profile (`PROF`) along the run.
 - Knock-down scenery: src/knock.js. Boards, braking boards, marshal huts and flag poles are built into a `Batch` with an `item`;

@@ -1860,6 +1860,9 @@ export class Roads {
 		// how many cutting segments meet at each end point (1: the rock ends there)
 		const cutEnds = new Map();
 		for ( let k = CUT0; RW && k < RW.length; k += 8 ) for ( const q of [ 0, 3 ] ) { const e = Math.round( RW[ k + q ] * 10 ) + ',' + Math.round( RW[ k + q + 1 ] * 10 ); cutEnds.set( e, ( cutEnds.get( e ) || 0 ) + 1 ); }
+		// a cutting run joined to a walls.js face (facades.py) carries on as that wall: no buttress there
+		const WLS = c.wl && c.wl.s;
+		for ( let k = 0; WLS && k < WLS.length; k += 5 ) for ( const q of [ 0, 2 ] ) { const e = Math.round( WLS[ k + q ] * 10 ) + ',' + Math.round( WLS[ k + q + 1 ] * 10 ); if ( cutEnds.has( e ) ) cutEnds.set( e, cutEnds.get( e ) + 1 ); }
 		let seedRW = null, seedY = null, corr = null, corrY = null, seedP = null, seedPY = null, seedPO = null;
 		if ( RW && LV[ 0 ] ) {
 
