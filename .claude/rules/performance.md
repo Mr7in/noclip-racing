@@ -298,6 +298,10 @@ paths:
   the route on the map, the board of devices in the middle via `o.table`, "Käivita test" = `benchStart( tier )`). The result
   card is `#bench-res` (it holds the game like the results screen; navRoot and setPaused know it). `https://tallinn.racing/?bench=1`
   opens the page. The best per level stays in store `bench`. Event `bench` (start / stop / done with the numbers in blob10).
+- **Martin's own tool for now** (15 Dec 2026, an hour after it went live: "only I see it, no other user"): the panel, the tab, the
+  page, `?bench=1` and `benchStart` exist only when `benchOpen()` (main.js): the signed-in account is in the worker's ROBOT_USERS
+  (`devRobot`), or the host is localhost (test tools). POST and GET /api/bench ask for the same account (`robotUser`, 403
+  otherwise). Do not open it to players without his word.
 - Nothing is sent from a software renderer, localhost or `?notrack` (`benchQuiet`): Claude's cloud sessions stay off the board.
 - Test hooks: `__game.benchStart( tier )`, `__game.bench` (state, n). Headless (software renderer) a run is 2..3 FPS and still
   ends after 90 s, the car on Sõpruse pst's own carriageway the whole way (checked 15 Dec 2026, Mini).

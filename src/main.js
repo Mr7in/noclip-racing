@@ -1625,7 +1625,11 @@ const RACE = {
 	// the benchmark (src/bench.js, 15 Dec 2026): one fixed drive, the device's frame rate, the board of devices
 	bench: { img: 'k/sprint', name: 'Jõudlustest', pts: [ '90 sekundit, sama sõit igas seadmes', 'Mõõdab keskmist FPS-i ja 1% low näitu', 'Tulemus läheb seadmete edetabelisse' ] },
 };
-const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'polt', 'find', 'patrol', 'bench' ];
+const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'polt', 'find', 'patrol' ];
+// the benchmark is Martin's own tool for now (15 Dec 2026: "only I see it, no other user"): its panel, tab, page and link exist
+// only for an account in the worker's ROBOT_USERS (`devRobot`, set by devCheck), and on localhost for the test tools
+const benchOpen = () => !! devRobot || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+const racePick = () => benchOpen() ? [ ...RACE_PICK, 'bench' ] : RACE_PICK;
 const racePts = cat => ( RACE[ cat ].pts || t( ( MODE_PAGE[ cat ] || { pts: '' } ).pts ).split( '\n' ).slice( 0, 3 ) ).map( x => t( x ) );
 const raceSub = cat => { const b = document.querySelector( `#ev-tabs [data-t="${cat}"] small` ); return b ? b.textContent : ''; };
 let racePage = 'pick', rpOn = 0;
@@ -1665,6 +1669,7 @@ function openRaceMode( cat, focus ) {
 	if ( ! game.data ) return;
 	if ( cat === 'free' ) cat = 'live'; // one city, always online (Martin, 15 Dec 2026): Vaba sõit is Live linn
 	if ( cat === 'live' ) liveCount();
+	if ( cat === 'bench' && ! benchOpen() ) cat = 'circuit';
 	evCat = cat; if ( RACE_PICK.includes( cat ) ) store.set( 'evcat', cat );
 	if ( cat === 'bench' && ! String( evKey ).startsWith( 'bench:' ) ) evKey = 'bench:' + S.detail;
 	$( 'v-modes' ).dataset.cat = cat;
@@ -1677,8 +1682,8 @@ function buildRacePick() {
 
 	if ( ! game.data ) return;
 	buildEvTabs(); // the counts the panels show come from the discipline tiles (kept, hidden)
-	const row = $( 'rp-row' ); row.innerHTML = '';
-	RACE_PICK.forEach( ( cat, i ) => {
+	const row = $( 'rp-row' ), PICK = racePick(); row.innerHTML = ''; row.classList.toggle( 'n9', PICK.length > 8 );
+	PICK.forEach( ( cat, i ) => {
 
 		const b = mkEl( 'button', 'hp nav' ); b.dataset.c = cat;
 		b.innerHTML = '<span class="hp-img"></span><span class="hp-bar"><b></b><small></small></span>';
@@ -1691,8 +1696,8 @@ function buildRacePick() {
 		row.append( b );
 
 	} );
-	rpOn = Math.max( 0, Math.min( rpOn, RACE_PICK.length - 1 ) );
-	row.children[ rpOn ].classList.add( 'on' ); paintPickInfo( RACE_PICK[ rpOn ] );
+	rpOn = Math.max( 0, Math.min( rpOn, PICK.length - 1 ) );
+	row.children[ rpOn ].classList.add( 'on' ); paintPickInfo( PICK[ rpOn ] );
 
 }
 function paintPickInfo( cat ) {
@@ -2392,8 +2397,8 @@ function buildEvTabs() {
 
 	}
 
-	// the benchmark: a tab like Polt's, its rows are the graphics levels
-	{
+	// the benchmark: a tab like Polt's, its rows are the graphics levels (Martin's account only: benchOpen)
+	if ( benchOpen() ) {
 
 		const B = store.get( 'bench', {} ), best = Object.values( B ).filter( r => r && r.ver === BENCH_VER ).sort( ( a, b ) => b.pts - a.pts )[ 0 ];
 		const b = tile( BENCH_ICON, t( 'Jõudlustest' ), best ? fmtPts( best.pts ) : t( 'Mõõda oma seadet' ), '' );
@@ -2603,6 +2608,7 @@ function poltLanding() {
 
 function renderEvList( focusSel ) {
 
+	if ( evCat === 'bench' && ! benchOpen() ) evCat = 'circuit';
 	const el = $( 'ev-list' ), items = evItems( evCat );
 	el.innerHTML = '';
 	{ const L = evCat === 'polt' || evCat === 'patrol' ? modeLanding( evCat ) : null; if ( L ) el.append( L ); } // v4: the hero band (paintRaceHero) is every other page's landing
@@ -6593,7 +6599,7 @@ const benchPid = () => { try { return localStorage.getItem( 'tsoit2.pid' ) || ''
 const benchQuiet = /[?&]notrack\b/.test( location.search ) || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || guessTier( GPU, false ) === 0 && /swiftshader|llvmpipe|softpipe|software|basic render/i.test( GPU );
 function benchStart( tier ) {
 
-	if ( ! started || bench.on ) return;
+	if ( ! started || bench.on || ! benchOpen() ) return;
 	benchClose( true );
 	if ( hub && hub.open ) closeResults();
 	if ( paused ) setPaused( false );
@@ -6647,7 +6653,7 @@ function benchDone( R ) {
 	R.best = ! old || old.ver !== BENCH_VER || R.pts > old.pts;
 	if ( R.best ) { B[ R.tier ] = { ver: BENCH_VER, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, at: Date.now() }; store.set( 'bench', B ); }
 	benchShow( R );
-	if ( ! benchQuiet ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car } ).then( A => {
+	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car } ).then( A => {
 
 		if ( ! A || ! benchRes || benchRes.hidden ) return;
 		benchRes.querySelector( '.br-place' ).textContent = A.rank ? `${t( 'Koht seadmete edetabelis' )}: ${A.rank}. / ${A.n} (${t( TIER_NAMES[ R.tier ] )})` : '';
@@ -6671,7 +6677,7 @@ function benchShow( R ) {
 	card.append( mkEl( 'p', 'br-det', det.join( ' | ' ) ) );
 	// a screen that could not show more: say so (the frame rate hit the refresh rate, the device has room left)
 	if ( R.avg > R.hz * 0.97 ) card.append( mkEl( 'p', 'br-note', t( 'Kaadrisagedus jõudis ekraani värskendussageduseni. Proovi kõrgemat levelit.' ) ) );
-	card.append( mkEl( 'p', 'br-place', benchQuiet ? t( 'Seda tulemust edetabelisse ei saadeta.' ) : '' ) );
+	card.append( mkEl( 'p', 'br-place', benchQuiet || ! devRobot ? t( 'Seda tulemust edetabelisse ei saadeta.' ) : '' ) );
 	const btns = mkEl( 'div', 'br-btns' );
 	const btn = ( txt, fn, cls ) => { const b = mkEl( 'button', 'ui-btn nav' + ( cls || '' ), txt ); b.onclick = fn; btns.append( b ); return b; };
 	const first = btn( t( 'Seadmete edetabel' ), () => { benchClose( true ); openMenu(); evKey = 'bench:' + R.tier; showView( 'modes', { push: true, race: 'bench' } ); }, ' primary' );
@@ -6797,7 +6803,8 @@ async function boot() {
 	if ( inMenu && menuView === 'home' ) hub.home(); // the tiles need the tracks, which have just arrived
 	openDare();
 	// polt.fyi's "Alusta esimest vahetust" (https://tallinn.racing/?polt=1): Sõida opens on Polt's page
-	if ( new URLSearchParams( location.search ).has( 'bench' ) ) { history.replaceState( null, '', location.pathname ); track( 'bench', 'link', document.referrer ? new URL( document.referrer ).hostname : '' ); showView( 'modes', { push: true, race: 'bench' } ); }
+	// ?bench=1 opens the benchmark's page, for the account that may see it (the answer of devCheck comes a moment after the start)
+	if ( new URLSearchParams( location.search ).has( 'bench' ) ) { history.replaceState( null, '', location.pathname ); account.devOk().then( ok => { if ( ( ok || benchOpen() ) && inMenu ) { devRobot = devRobot || ok; showView( 'modes', { push: true, race: 'bench' } ); } } ); }
 	if ( new URLSearchParams( location.search ).has( 'polt' ) ) { history.replaceState( null, '', location.pathname ); track( 'polt-link', document.referrer ? new URL( document.referrer ).hostname : '' ); evCat = 'polt'; store.set( 'evcat', 'polt' ); showView( 'modes', { push: true } ); }
 	// parked cars load after the city is up, so they never hold back the start
 	setTimeout( () => roads.parked.load().catch( e => console.warn( 'parked cars', e ) ), 2500 );
@@ -7329,7 +7336,7 @@ function devCheck() {
 	const u = account.user || null;
 	if ( u === devFor ) return;
 	devFor = u; devRobot = false;
-	if ( u ) { account.devOk().then( v => { if ( devFor === u ) devRobot = v; } ); patrolClaim(); }
+	if ( u ) { account.devOk().then( v => { if ( devFor !== u ) return; devRobot = v; if ( v && inMenu && menuView === 'modes' && racePage === 'pick' ) buildRacePick(); } ); patrolClaim(); } // (the benchmark's panel shows for this account: benchOpen)
 
 }
 

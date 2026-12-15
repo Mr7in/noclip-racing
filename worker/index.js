@@ -1438,9 +1438,10 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 		const avg = num( j.avg, 1, 400 ), low = num( j.low, 0.1, 400 ), w = Math.round( num( j.w, 100, 16000 ) ), h = Math.round( num( j.h, 100, 16000 ) );
 		if ( low > avg + 0.5 ) throw new ApiError( 'bad_request' );
 		const opt = ( v, hi ) => { const n = Number( v ); return Number.isFinite( n ) && n >= 0 && n <= hi ? n : null; };
+		const me = await robotUser( env, request ); // Martin's own tool for now (15 Dec 2026): ROBOT_USERS only
 		await rateLimit( env, 'bench:' + ip, 30, 3600000 );
 		await benchTable( env );
-		const me = await maybeUser( env, request ), pts = benchPoints( avg, low, tier, w * h ), now = Date.now();
+		const pts = benchPoints( avg, low, tier, w * h ), now = Date.now();
 		await env.DB.prepare( `insert into bench (pid, tier, ver, user_id, dev, gpu, w, h, hz, avg, low, p99, js, gpums, calls, tris, stalls, pts, car, at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)
 			on conflict (pid, tier, ver) do update set user_id = coalesce(excluded.user_id, bench.user_id), dev = excluded.dev, gpu = excluded.gpu, w = excluded.w, h = excluded.h, hz = excluded.hz, avg = excluded.avg, low = excluded.low, p99 = excluded.p99, js = excluded.js, gpums = excluded.gpums, calls = excluded.calls, tris = excluded.tris, stalls = excluded.stalls, pts = excluded.pts, car = excluded.car, at = excluded.at
 			where excluded.pts > bench.pts` )
@@ -1457,8 +1458,8 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 		const tier = num( q.get( 'tier' ), 0, 4 ), ver = q.get( 'ver' ) ? num( q.get( 'ver' ), 1, 99 ) : BENCH_VER, dev = q.get( 'dev' ) || '', pid = q.get( 'pid' ) || '';
 		if ( dev && ! [ 'desktop', 'phone', 'tablet' ].includes( dev ) ) throw new ApiError( 'bad_request' );
 		if ( pid && ! /^[a-z0-9]{4,16}$/.test( pid ) ) throw new ApiError( 'bad_request' );
+		const me = await robotUser( env, request ), uid = me.id;
 		await benchTable( env );
-		const me = await maybeUser( env, request ), uid = me ? me.id : '';
 		const base = `with r as (select b.*, rank() over (order by b.pts desc) as rank, count(*) over () as n from bench b where b.ver = ?1 and b.tier = ?2 and (?3 = '' or b.dev = ?3))`;
 		const { results } = await env.DB.prepare( `${base} select r.rank, r.n, u.username, r.dev, r.gpu, r.w, r.h, r.avg, r.low, r.pts, (r.pid = ?4 or (?5 <> '' and r.user_id = ?5)) as mine from r left join users u on u.id = r.user_id order by r.rank, r.at limit 50` ).bind( ver, tier, dev, pid, uid ).all();
 		const mine = pid || uid ? await env.DB.prepare( `${base} select r.rank, r.pts, r.avg, r.low from r where r.pid = ?4 or (?5 <> '' and r.user_id = ?5) order by r.rank limit 1` ).bind( ver, tier, dev, pid, uid ).first() : null;

@@ -127,5 +127,6 @@ paths:
   rank, n }: 30 an hour per IP, the points are counted in the worker (`benchPoints`, the same sum as src/bench.js), the row
   changes only when the points beat the old ones. GET /api/bench?tier=0..4[&dev=desktop|phone|tablet][&pid=] -> { rows (top 50:
   rank, username, dev, gpu, w, h, avg, low, pts, mine), n, me }.
+- Both routes are for ROBOT_USERS only (`robotUser`; Martin, 15 Dec 2026: the benchmark is his own tool for now).
 - The frame rates are taken on trust: a toy board, nothing is won. Tested on wrangler dev --local (good, worse run, low over
   avg, bad pid, half level, the dev filter, `mine` by pid).
