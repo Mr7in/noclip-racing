@@ -2961,7 +2961,7 @@ function lbStart( title, sub, kind ) {
 	$( 'lb-h' ).textContent = title;
 	$( 'lb-kind' ).textContent = kind || t( 'Edetabel' );
 	{ const k = sub && sub.board ? boardKind( sub.board ) : null; if ( k ) $( 'lb-kind' ).dataset.k = k; else delete $( 'lb-kind' ).dataset.k; }
-	lbEl().innerHTML = ''; $( 'lb-rival' ).innerHTML = ''; $( 'lb-filt' ).innerHTML = '';
+	lbEl().innerHTML = ''; $( 'lb-rival' ).innerHTML = ''; $( 'lb-filt' ).innerHTML = ''; $( 'lb-side' ).innerHTML = ''; $( 'v-boards' ).classList.toggle( 'lbc', !! ( sub && sub.board ) );
 	$( 'lb-detail' ).querySelector( '.dbody' ).scrollTop = 0;
 	return ++ lbGen;
 
@@ -3017,6 +3017,8 @@ async function renderBoardList( focusSel, autoOpen ) {
 		{ const k = boardKind( key ); if ( k ) b.dataset.k = k; }
 		b.innerHTML = `<span class="thumb">${thumb}</span><b></b><em></em><small></small>`;
 		b.children[ 1 ].textContent = title; b.children[ 2 ].textContent = right; b.children[ 3 ].textContent = sub;
+		// v4 C (15 Dec 2026): the board's picture in front
+		{ const k = boardKind( key ), im = document.createElement( 'img' ); im.className = 'lbpic'; im.alt = ''; im.loading = 'lazy'; im.src = key === 'overall' ? '/menu/k/circuit.webp' : eventPic( key, k || 'circuit' ); b.prepend( im ); }
 		b.onclick = () => { open( false ); focusOn( $( 'lb-detail' ).querySelector( '.nav:not(.dback)' ) || b ); };
 		b._peek = () => { clearTimeout( lbT ); lbT = setTimeout( () => open( true ), 150 ); };
 		el.append( b ); return b;
@@ -3026,19 +3028,20 @@ async function renderBoardList( focusSel, autoOpen ) {
 	const rows = [];
 	if ( lbGroup === 'overall' ) {
 
-		const o1 = L.overall[ 0 ], mo = L.myOverall;
-		rows.push( row( 'overall', GICON.overall, t( 'Üldarvestus' ), mo ? '#' + mo.rank : '—', ( mo ? `${t( 'Sina' )}: ${mo.rank}. | ${mo.pts} p | ` : '' ) + t( 'Punktid iga edetabeli kümne parima koha eest' ), mo && mo.rank === 1, q => openOverall( q ) ) );
+		const o1 = L.overall[ 0 ], mo = L.myOverall; $( 'lb-gname' ).textContent = t( 'Üldarvestus' );
+		rows.push( row( 'overall', GICON.overall, t( 'Üldarvestus' ), mo ? mo.rank + '.' : '–', ( mo ? `${t( 'Sina' )}: ${mo.rank}. | ${mo.pts} p | ` : '' ) + t( 'Punktid iga edetabeli kümne parima koha eest' ), mo && mo.rank === 1, q => openOverall( q ) ) );
 
 	} else {
 
-		const gi = + lbGroup, [ , ids ] = allBoards()[ gi ] || [ '', [] ];
+		const gi = + lbGroup, [ gname, ids ] = allBoards()[ gi ] || [ '', [] ];
+		$( 'lb-gname' ).textContent = gname;
 		for ( const id of ids ) {
 
 			const info = boardInfo( id ), top = L.boards[ id ], me = L.me && L.me[ id ];
 			const sub = [ top ? `${top.username} | ${carName( top.car )}` : t( 'Veel tulemusi ei ole' ) ];
 			if ( top ) sub.push( `${top.n} ${t( top.n === 1 ? 'mängija' : 'mängijat' )}` );
 			if ( me ) sub.push( `${t( 'Sina' )}: ${me.rank}. | ${info.fmt( me.v )}` );
-			rows.push( row( id, GICON[ LB_ICONS[ gi ] ] || GICON.circuit, info.name, me ? '#' + me.rank : '—', sub.join( ' | ' ), me && me.rank === 1, q => openBoard( id, q ) ) );
+			rows.push( row( id, GICON[ LB_ICONS[ gi ] ] || GICON.circuit, info.name, me ? me.rank + '.' : '–', sub.join( ' | ' ), me && me.rank === 1, q => openBoard( id, q ) ) );
 
 		}
 
@@ -3069,10 +3072,6 @@ function gotoBoard( id ) {
 
 }
 
-// Menu v4 (prototype "Edetabelid", 15 Dec 2026): the group's name over the board's name, the driver just ahead of you
-// with their ghost on the right, two filters (time: all, this week, today; driver aids), then one plain table
-// (place, driver, car, result) and your own row under a dashed line
-let lbSince = '';
 // the career's "Sinu kohad" (15 Dec 2026): your five best places over every board, each opening its board
 async function myPlaces() {
 
@@ -3087,84 +3086,83 @@ async function myPlaces() {
 	} );
 
 }
+
+// Menu v4, variant C (Martin's pick, 15 Dec 2026; Carnado-style results board): the board's name big with the time
+// filter beside it, the table in bands (Poodium, Top 10, Sinu ümbrus) with each driver's title, and on the right the
+// top three as cards with their cars, then your own card with the driver ahead and the ghost button
+let lbSince = '';
+const LB_MED = [ '#f2c14e', '#c9ced8', '#d0905c' ];
 async function openBoard( id, quiet ) {
 
 	const info = boardInfo( id ), grp = allBoards().find( g => g[ 1 ].includes( id ) );
 	const gen = lbStart( info.name, { board: id }, grp ? grp[ 0 ] : null );
 	lbMark( id );
 	if ( ! quiet ) openDetail();
-	// the filters first, so they stay put while the board loads
-	const F = $( 'lb-filt' ), chips = ( label, list, cur, pick ) => {
+	const mk = ( tag, cls, txt ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( txt != null ) e.textContent = txt; return e; };
+	for ( const [ k, name ] of [ [ '', t( 'Kõik aeg' ) ], [ 'week', t( 'Nädal' ) ], [ 'day', t( 'Täna' ) ] ] ) {
 
-		const g = document.createElement( 'div' ); g.className = 'lbf';
-		const l = document.createElement( 'span' ); l.className = 'ui-label'; l.textContent = label; g.append( l );
-		for ( const [ k, name ] of list ) { const c = document.createElement( 'button' ); c.className = 'chip nav'; c.textContent = name; c.setAttribute( 'aria-pressed', k === cur() ); c.onclick = () => { pick( k ); for ( const x of g.querySelectorAll( 'button' ) ) x.setAttribute( 'aria-pressed', x === c ); }; g.append( c ); }
-		F.append( g );
+		const c = mk( 'button', 'chip nav', name ); c.setAttribute( 'aria-pressed', k === lbSince );
+		c.onclick = () => { lbSince = k; openBoard( id, true ); };
+		$( 'lb-filt' ).append( c );
 
-	};
-	let draw = () => {};
-	chips( t( 'Aeg' ), [ [ '', t( 'Kõik aeg' ) ], [ 'week', t( 'Nädal' ) ], [ 'day', t( 'Täna' ) ] ], () => lbSince, k => { lbSince = k; openBoard( id, true ); } );
-	chips( t( 'Juhiabid' ), [ [ 'all', t( 'Kõik' ) ], [ 'pro', t( 'Pro' ) ], [ 'medium', t( 'Keskmine' ) ], [ 'easy', t( 'Algaja' ) ] ], () => lbAid, k => { lbAid = k; draw(); } );
+	}
+
 	const wait = lbNote( t( 'Laen edetabelit…' ) );
 	const B = await account.boardFull( id, lbSince );
 	if ( gen !== lbGen ) return;
 	wait.remove();
 	if ( ! B ) { lbNote( t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ); return; }
-	$( 'lb-best' ).textContent = '';
 	const ghosts = B.rows.length && ghostBoard( id ) ? new Set( await Promise.resolve( account.ghosts( id ) ).catch( () => [] ) || [] ) : new Set();
 	if ( gen !== lbGen ) return;
-	// the driver just ahead of you (or just behind when you lead), with a button to race their ghost
-	if ( B.me && B.rows.length > 1 ) {
+	const ge = ghostBoard( id ), rows = B.rows, me = B.me, mi = rows.findIndex( r => r.mine );
+	const titleFor = r => { const lv = account.levelOf( r.username ); return lv ? t( titleOf( lv ) ) : ''; };
 
-		const mi = B.rows.findIndex( r => r.mine ), other = mi > 0 ? B.rows[ mi - 1 ] : mi === 0 ? B.rows[ 1 ] : null;
-		if ( other ) {
+	// the table in bands
+	const sheet = mk( 'div', 'lbtab' ); lbEl().append( sheet );
+	const head = mk( 'div', 'lbtab-h' );
+	for ( const h of [ '#', t( 'Sõitja' ), t( 'Auto' ), t( 'Tulemus' ), t( 'Tiitel' ) ] ) head.append( mk( 'span', '', h ) );
+	sheet.append( head );
+	const line = r => {
 
-			const box = $( 'lb-rival' ), tx = document.createElement( 'div' );
-			tx.innerHTML = '<span class="ui-label"></span><b></b>';
-			tx.children[ 0 ].textContent = t( mi > 0 ? 'Sinust eespool' : 'Sinu jälitaja' );
-			tx.children[ 1 ].textContent = `${other.username} | #${other.rank} | ${info.fmt( other.v )}`;
-			box.append( tx );
-			if ( ghosts.has( other.username ) ) { const go = document.createElement( 'button' ); go.className = 'ui-btn primary nav'; go.textContent = t( 'Sõida kummituse vastu' ); go.onclick = () => raceGhostOn( id, other.username ); box.append( go ); }
-
-		}
-
-	}
-
-	const ge = ghostBoard( id ), invite = ge ? { text: t( 'Sõida see läbi ja oled tabelis' ), cta: t( 'Sõida' ), go: () => openEvent( ge[ 0 ], ge[ 1 ] ) } : null;
-	const sheet = document.createElement( 'div' ); sheet.className = 'lbtab ui-tile'; lbEl().append( sheet );
-	draw = () => {
-
-		sheet.innerHTML = '';
-		const head = document.createElement( 'div' ); head.className = 'lbtab-h';
-		for ( const h of [ '#', t( 'Sõitja' ), t( 'Auto' ), t( 'Tulemus' ) ] ) { const c = document.createElement( 'span' ); c.textContent = h; head.append( c ); }
-		sheet.append( head );
-		const list = lbAid === 'all' ? B.rows : B.rows.filter( r => r.assist === lbAid );
-		if ( ! list.length ) lbNote( B.rows.length ? t( 'Selliste abidega tulemusi ei ole.' ) : lbSince ? t( 'Selles ajavahemikus tulemusi ei ole.' ) : t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ), null, sheet );
-		for ( const r of list ) {
-
-			const b = document.createElement( 'button' ); b.className = 'lbr nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' );
-			b.innerHTML = '<i></i><b></b><span></span><em></em>';
-			b.children[ 0 ].textContent = r.rank; b.children[ 1 ].textContent = r.username; b.children[ 2 ].textContent = carName( r.car ); b.children[ 3 ].textContent = info.fmt( r.v );
-			const lv = account.levelOf( r.username );
-			if ( lv ) { const c = document.createElement( 'small' ); c.className = 'lvl'; c.textContent = lv; c.title = t( 'Tase' ) + ' ' + lv; b.children[ 1 ].prepend( c ); }
-			b.onclick = () => openPlayer( r.username );
-			sheet.append( b );
-
-		}
-
-		// your own row under a dashed line: always shown, an invitation when you have no place yet
-		const cut = document.createElement( 'div' ); cut.className = 'lbtab-cut'; sheet.append( cut );
-		if ( B.me ) {
-
-			const b = document.createElement( 'div' ); b.className = 'lbr mine';
-			b.innerHTML = '<i></i><b></b><span></span><em></em>';
-			b.children[ 0 ].textContent = B.me.rank; b.children[ 1 ].textContent = account.user; b.children[ 2 ].textContent = carName( B.me.car ); b.children[ 3 ].textContent = info.fmt( B.me.v );
-			sheet.append( b );
-
-		} else podiumBoard( sheet, { bare: true, me: null, invite } );
+		const b = mk( 'button', 'lbr nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' ) );
+		b.append( mk( 'i', '', r.rank ), mk( 'b', '', r.username ), mk( 'span', '', carName( r.car ) ), mk( 'em', '', info.fmt( r.v ) ), mk( 'small', '', titleFor( r ) ) );
+		const lv = account.levelOf( r.username );
+		if ( lv ) { const c = mk( 'small', 'lvl', lv ); c.title = t( 'Tase' ) + ' ' + lv; b.children[ 1 ].prepend( c ); }
+		b.onclick = () => openPlayer( r.username );
+		return b;
 
 	};
-	draw();
+	const band = ( name, cls, list ) => { if ( ! list.length ) return; sheet.append( mk( 'div', 'lbband ' + cls, name ) ); for ( const r of list ) sheet.append( line( r ) ); };
+	if ( ! rows.length ) lbNote( lbSince ? t( 'Selles ajavahemikus tulemusi ei ole.' ) : t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ), null, sheet );
+	band( t( 'Poodium' ), 'b1', rows.slice( 0, 3 ) );
+	band( t( 'Top 10' ), 'b2', rows.slice( 3, 10 ) );
+	if ( mi >= 10 ) band( t( 'Sinu ümbrus' ), 'b3', rows.slice( mi - 1, mi + 2 ) );
+	else if ( rows.length > 10 ) band( t( 'Edasi' ), 'b4', rows.slice( 10 ) );
+
+	// the right column: the top three as cards, then your card
+	const side = $( 'lb-side' );
+	side.append( mk( 'div', 'lbs-h', t( 'Tippsõitjad' ) ) );
+	rows.slice( 0, 3 ).forEach( ( r, i ) => {
+
+		const c = mk( 'button', 'lbtop nav' ); c.style.setProperty( '--m', LB_MED[ i ] );
+		const im = mk( 'img' ); im.alt = ''; im.loading = 'lazy'; im.src = `./cars/${r.car}.webp`; im.onerror = () => im.remove();
+		const tx = mk( 'div', 'tx' ); tx.append( mk( 'b', '', r.username ), mk( 'span', '', info.fmt( r.v ) ) );
+		c.append( im, mk( 'i', '', ( i + 1 ) + '.' ), tx );
+		c.onclick = () => openPlayer( r.username );
+		side.append( c );
+
+	} );
+	const card = mk( 'div', 'lbme ui-tile' );
+	card.append( mk( 'span', 'ui-label', t( 'Sinu koht' ) ) );
+	const big = mk( 'div', 'big' ); big.append( mk( 'b', '', me ? me.rank + '.' : '–' ), mk( 'span', '', me ? info.fmt( me.v ) : '' ) ); card.append( big );
+	const other = mi > 0 ? rows[ mi - 1 ] : null;
+	card.append( mk( 'p', '', ! account.user ? t( 'Logi sisse ja jõua edetabelisse' ) : ! me ? t( 'Sinu tulemust siin veel ei ole' ) : other ? `${t( 'Ees' )}: ${other.username}, ${info.fmt( other.v )}` : t( 'Sa oled esimene!' ) ) );
+	let act = null;
+	if ( ! account.user ) { act = mk( 'button', 'ui-btn primary nav', t( 'Logi sisse' ) ); act.onclick = () => openSignAsk(); }
+	else if ( other && ghosts.has( other.username ) ) { act = mk( 'button', 'ui-btn primary nav', t( 'Sõida kummituse vastu' ) ); act.onclick = () => raceGhostOn( id, other.username ); }
+	else if ( ge ) { act = mk( 'button', 'ui-btn primary nav', t( me ? 'Sõida uuesti' : 'Sõida' ) ); act.onclick = () => openEvent( ge[ 0 ], ge[ 1 ] ); }
+	if ( act ) card.append( act );
+	side.append( card );
 
 }
 

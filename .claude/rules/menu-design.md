@@ -304,3 +304,14 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
   Ringrajad cards' info bar ignores mouseenter the same way.
 - Emblem editor: the car side drawing and the "Sama pilt on kleebisena ..." note under "Nii näevad teised" are gone (Martin);
   main.js `carPreview` removed.
+
+## Edetabelid: variant C (Martin's pick, 15 Dec 2026)
+Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A (Dakar timing sheet) and B (Denshattack).
+- The disciplines are full-width tabs under the top bar (`#lb-tabs.lbgt`, moved out of the list column).
+- Left: the group's name, the boards with a picture (`eventPic`), the name and your place as "12." (never "#12"; the
+  same number as in the table, both from the server), a hint "Number paremal on sinu koht".
+- Middle: the board's name big, the time chips (all, week, today) beside it, then the table in bands: Poodium (amber),
+  Top 10 (blue), Sinu ümbrus (white, when you are below 10th) or Edasi; columns place, driver with level, car, result, title.
+- Right (`#lb-side`, boards only, `.lbc`): Tippsõitjad, the top three as medal cards with their car picture, then your card
+  (place, result, the driver ahead) with one button: log in, race the ghost ahead, or drive the event.
+- Driver aids filter left out (variant C has none). Phones: tabs scroll, the side column is hidden.
