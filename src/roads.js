@@ -2333,10 +2333,33 @@ export class Roads {
 			return r > h && r - h < 0.6 ? r : h;
 
 		} : null;
+		// Tunnel mouths: the base map's surfaces of the open cutting reach a few metres past the portal, and laid on the ground
+		// they climbed from the tunnel floor up over its roof as a grey ramp filling the opening (Ülemiste tunnel, mark
+		// mxoimzmw, 15 Dec 2026). A piece of an area within 2 m of a tunnel whose ground lies 1 m+ over the tunnel floor is
+		// left out (the tunnel lays its own floor); edges are tested like the wall cut, so the area ends in a fine saw at the mouth.
+		const TV = LV[ 2 ];
+		const inMouth = TV ? ( x, z ) => {
+
+			const ri = Math.floor( x - ox ), rj = Math.floor( oz - z );
+			let v = Infinity;
+			for ( let dj = - 2; dj <= 2; dj += 2 ) for ( let di = - 2; di <= 2; di += 2 ) {
+
+				const ii = ri + di, jj = rj + dj;
+				if ( ii < 0 || jj < 0 || ii >= N || jj >= N ) continue;
+				const t = TV[ jj * N + ii ];
+				if ( t === t && t < v ) v = t;
+
+			}
+
+			return v < Infinity && W.heightSmooth( x, z ) > v + 1;
+
+		} : null;
+		const areaCut = inMouth ? ( ax, az, bx, bz ) => ( wallCut && wallCut( ax, az, bx, bz ) ) || inMouth( ax, az ) || inMouth( bx, bz ) || inMouth( ( ax + bx ) / 2, ( az + bz ) / 2 ) : wallCut;
 		for ( const [ type, flat ] of d.a || [] ) {
 
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
+			const wallCut = areaCut;
 			const fy = SH ? cutSide : null, cy = SH ? cutY : ( type === 4 || type === 0 || type === 3 ) ? null : topY;
 			// a place that lays its own ground (Vabaduse väljak's terrace and the car park's ramp): the base map's pieces there go
 			if ( this.own && ( () => { let x = 0, z = 0; for ( let k = 0; k < flat.length; k += 2 ) { x += flat[ k ]; z += flat[ k + 1 ]; } return this.own( x * 2 / flat.length, z * 2 / flat.length ); } )() ) continue;
