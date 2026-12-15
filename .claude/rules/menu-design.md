@@ -283,3 +283,5 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
   (GET /api/live/who via liveCount) and every intro's map carries their dots. Results button "Tagasi linna".
 - Boonusklass is shown as "Kindlustuse riskihinnang" / "Insurance Risk Score" (the code and boards keep `bk`, boonus.js).
 - The middle dot (U+00B7) is gone from the whole game (Martin: AI slop): " | " between items. Do not bring it back.
+- Left / right on the slanted picture panels (home and the race pick, `.hp`): navSide walks them in their order, keys and pad
+  alike (15 Dec 2026: they did nothing there, the frame never left the first panel).

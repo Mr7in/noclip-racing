@@ -1337,6 +1337,14 @@ function navSide( d ) {
 	}
 
 	if ( el.classList.contains( 'disc' ) ) return moveDir( d, 0 ); // the free-roam tile beside the discipline tabs
+	// the slanted picture panels (home: Live linn, Võistlused, Polt; the race pick): left / right walk them in their order
+	// (Martin, 15 Dec 2026: the arrows and the pad did nothing there); past the ends the frame moves on to whatever is beside
+	if ( el.classList.contains( 'hp' ) ) {
+
+		const ps = [ ...el.parentElement.querySelectorAll( '.hp' ) ].filter( isShown ), n = ps[ ps.indexOf( el ) + d ];
+		return n ? focusOn( n ) : moveDir( d, 0 );
+
+	}
 	// the car grid: left / right walk the cars in their order, on into the next row and round from the last to the first
 	// (Martin, 14 Dec 2026); the card reached shows its car (_peek)
 	if ( el.dataset.car ) {
