@@ -483,7 +483,7 @@ export class Raceway {
 			parts.push( box( 2.8, 0.6, 0.3, 0, 4.9, - 0.2, 0x101012 ) );
 			for ( let i = 0; i < 5; i ++ ) parts.push( box( 0.32, 0.32, 0.12, - 1.1 + i * 0.55, 4.9, - 0.38, 0x7a1612 ) );
 			solid.push( local( parts, x, y, z, yaw ) );
-			const tex = canvasTex( 2048, 160, ( q, w, h ) => { q.fillStyle = '#111317'; q.fillRect( 0, 0, w, h ); for ( let i = 0; i < 8; i ++ ) for ( let j = 0; j < 4; j ++ ) { q.fillStyle = ( i + j ) % 2 ? '#f3f3ef' : '#111317'; q.fillRect( i * 40, j * 40, 40, 40 ); q.fillRect( w - 320 + i * 40, j * 40, 40, 40 ); } q.fillStyle = '#f2c200'; q.font = 'bold 104px Arial'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText( c.R.name + '  ·  TALLINN RACING', w / 2, h / 2 + 6, w - 720 ); } );
+			const tex = canvasTex( 2048, 160, ( q, w, h ) => { q.fillStyle = '#111317'; q.fillRect( 0, 0, w, h ); for ( let i = 0; i < 8; i ++ ) for ( let j = 0; j < 4; j ++ ) { q.fillStyle = ( i + j ) % 2 ? '#f3f3ef' : '#111317'; q.fillRect( i * 40, j * 40, 40, 40 ); q.fillRect( w - 320 + i * 40, j * 40, 40, 40 ); } q.fillStyle = '#f2c200'; q.font = 'bold 104px Arial'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText( c.R.name + '  |  TALLINN RACING', w / 2, h / 2 + 6, w - 720 ); } );
 			for ( const back of [ 0, 1 ] ) { const p = new THREE.PlaneGeometry( hw * 2 - 0.6, 1.0 ); p.rotateY( back ? 0 : Math.PI ); p.translate( 0, 5.9, back ? 0.27 : - 0.27 ); p.rotateY( yaw ); p.translate( x, y, z ); this.mesh( c, p, new THREE.MeshLambertMaterial( { map: tex } ), false ); }
 			const cs = Math.cos( yaw ), sn = Math.sin( yaw );
 			for ( const sx of [ - 1, 1 ] ) this.post( x + cs * sx * hw, z - sn * sx * hw, y, 6.6, 0.4 );

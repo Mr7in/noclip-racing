@@ -38,7 +38,7 @@ export function initEmblemEditor( c ) {
 	pChip.append( pSmall, pName );
 	const pRow = el( 'div', 'em-prow' ); pRow.append( pBig, pChip );
 	const pCar = el( 'div', 'em-car' );
-	tPrev.append( el( 'span', 'ui-label', t( 'Nii näevad teised' ) ), pRow, pCar, el( 'small', 'em-note', t( 'Sama pilt on kleebisena sinu auto juhiuksel peegli all.' ) ) );
+	tPrev.append( el( 'span', 'ui-label', t( 'Nii näevad teised' ) ), pRow, pCar, el( 'small', 'em-note', t( 'Sama pilt on kleebisena sinu auto esiustel peeglite all.' ) ) );
 	const tDo = el( 'div', 'em-do' ), done = el( 'button', 'ui-btn primary nav', t( 'Valmis' ) );
 	const undo = el( 'button', 'ui-btn sm nav', t( 'Võta tagasi' ) ), rnd = el( 'button', 'ui-btn sm nav', t( 'Juhuslik' ) ), clr = el( 'button', 'ui-btn sm nav', t( 'Tühjenda' ) );
 	const tSmall = el( 'div', 'em-acts' ); tSmall.append( undo, rnd, clr );

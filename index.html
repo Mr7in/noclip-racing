@@ -24,7 +24,7 @@
 <meta name="twitter:title" content="Tallinn Racing">
 <meta name="twitter:description" content="Päris Tallinn. Linn on tühi, tänavad on sinu.">
 <meta name="twitter:image" content="https://tallinn.racing/og.jpg">
-<link rel="preload" as="image" href="/loading.webp">
+<link rel="preload" as="image" href="/loading-cars.jpg">
 <link rel="stylesheet" href="/fonts/fonts.css" vite-ignore>
 <style>
   :root { --bg:rgba(13,16,22,.82); --bg2:rgba(26,31,40,.88); --line:rgba(255,255,255,.13); --txt:#eef0f2; --dim:#949cab; --acc:#e0442e; --acc2:#f4c27a; }
@@ -295,7 +295,7 @@
   #mode .delta { display:block; margin:6px auto 0; width:max-content; min-width:120px; padding:3px 14px 4px; border-radius:4px; font:700 30px/1 'Barlow Condensed',sans-serif; letter-spacing:.04em; font-variant-numeric:tabular-nums; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); transition:background-color .25s; }
   #mode .delta.ahead { background:#1fa84f; } #mode .delta.behind { background:#d8342a; }
   body.touch #mode .delta { font-size:22px; min-width:90px; }
-  #in-lb .lbline.ghost small::after { content:' · ' attr(data-g); color:#9fd0ff; }
+  #in-lb .lbline.ghost small::after { content:' | ' attr(data-g); color:#9fd0ff; }
   #in-lb .lbline.ghost.picked { outline:2px solid #9fd0ff; outline-offset:-2px; }
   body.touch #xpchip { top:66px; width:150px; }
   body.touch #xpchip small { display:none; }
@@ -311,10 +311,13 @@
   }
 
   /* ---------- home, views, loading ---------- */
-  /* the first loading screen (menu v4, 14 Dec 2026): a frame from the game full bleed (public/loading.webp: the Impreza in the Laagna tee cutting), the logo bottom left, the bar along the foot */
+  /* the first loading screen (menu v4, 14 Dec 2026): the logo top left, the bar along the foot; the picture: public/loading-cars.jpg (15 Dec 2026; trips still use public/loading.webp) */
   #loading { position:fixed; inset:0; z-index:40; background:#0b0d12; overflow:hidden; transition:opacity .6s; }
-  #loading img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 70%; opacity:0; transform:scale(1.04); transition:opacity 1.2s ease, transform 8s ease-out; }
-  #loading img.on { opacity:1; transform:scale(1); }
+  /* the boot screen's picture is the old Volvo, Impreza and E30 strip again (Martin, 15 Dec 2026), a wide band across the middle */
+  #loading img { position:absolute; left:50%; top:50%; width:min(1200px,94vw); height:auto; transform:translate(-50%,-46%) scale(1.02); opacity:0; transition:opacity 1.2s ease, transform 8s ease-out;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 72%,transparent); -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 72%,transparent); mask-composite:intersect; }
+  #loading img.on { opacity:1; transform:translate(-50%,-46%) scale(1); }
   #loading::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,rgba(11,14,21,.9) 0%,rgba(11,14,21,0) 18%),linear-gradient(180deg,rgba(11,14,21,.55) 0%,rgba(11,14,21,0) 40%); }
   #loading .ld-txt { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); top:clamp(28px,8vh,80px); display:flex; flex-direction:column; gap:12px; }
   #loading h2 { margin:0; font:400 clamp(26px,4.6vw,64px)/1.05 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); transform-origin:left bottom; color:#eef0f2; text-shadow:0 2px 20px rgba(0,0,0,.6); }
@@ -431,7 +434,7 @@
       <div class="hpanels" id="hpanels"></div>
       <div class="hub-main">
         <button class="ui-cta nav" id="go"><span class="tx"><b id="go-b">Sõida</b><small id="go-sub"></small></span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
-        <button class="ui-cta2 nav" data-view="modes"><span class="tx"><b>Vali võidusõit</b><small>Ringrajad · Sprint · Drift · Vigursõit · Hüpped</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <button class="ui-cta2 nav" data-view="modes"><span class="tx"><b>Vali võidusõit</b><small>Ringrajad | Sprint | Drift | Vigursõit | Hüpped</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
         <div class="hub-online" id="hub-online" hidden><i></i><span id="hub-online-t"></span></div>
         <div class="ui-tile hub-daily" id="hub-daily"><div><span class="ui-label">Päeva boonus</span><b id="hd-txt"></b></div><em id="hd-xp"></em></div>
         <div id="hopts"></div>
@@ -519,7 +522,7 @@
       </div>
     </div>
     <div id="gi">
-      <div class="tag" id="ci-tag">4WD · TURBO</div>
+      <div class="tag" id="ci-tag">4WD | TURBO</div>
       <h2 id="ci-name">Rally 4WD</h2>
       <p id="ci-desc"></p>
       <div id="glock"><b class="lk">Lukus</b><span id="gl-txt"></span><i><u id="gl-bar"></u></i><small id="gl-sub"></small><button class="ui-btn primary nav" id="gl-pay" hidden></button></div>
@@ -577,7 +580,7 @@
               <div class="acts two" data-m="name"><button class="act nav" id="ac-gok">Valmis</button><button class="act nav" id="ac-gno">Katkesta</button></div>
               <button id="ac-forgot" class="nav" type="button" data-m="in">Unustasid salasõna?</button>
             </div>
-            <div id="ac-on" style="display:none"><div class="opt row"><span>Sisse logitud</span><b id="ac-name"></b></div><div class="opt row" id="ac-grow" hidden><span>Google</span><b id="ac-gstat"></b></div><div class="acts"><button class="act nav" id="ac-glink" type="button" hidden>Seo Google'i kontoga</button><button class="act nav" id="ac-off">Logi välja</button></div></div>
+            <div id="ac-on" style="display:none"><div class="opt row"><span>Sisse logitud</span><b id="ac-name"></b></div><label class="opt row nav" id="ac-rnrow"><span>Uus kasutajanimi</span><input type="text" id="ac-rename" maxlength="20" autocomplete="off" spellcheck="false"></label><div class="acts"><button class="act nav" id="ac-rnok" type="button">Vaheta kasutajanime</button></div><div class="ac-lead" id="ac-rnnote"></div><div class="opt row" id="ac-grow" hidden><span>Google</span><b id="ac-gstat"></b></div><div class="acts"><button class="act nav" id="ac-glink" type="button" hidden>Seo Google'i kontoga</button><button class="act nav" id="ac-off">Logi välja</button></div></div>
             <div class="ac-legal"><a href="/privacy" target="_blank" rel="noopener">Privaatsus</a><a href="/terms" target="_blank" rel="noopener">Tingimused</a></div>
             <div class="msg" id="ac-msg"></div>
           </div>
@@ -585,7 +588,7 @@
         <div class="stp" id="st-ctrl">
           <div class="sec"><div class="ctlpage" id="ctlpage"></div></div>
           <div class="hint">Tahhomeetrit ja minikaarti saab hiirega lohistada, minikaarti nurgast suurendada. Topeltklikk viib tagasi algsesse kohta.</div>
-          <div class="hint" id="credits">Majad, fassaadid, kõrgusmudel, puud, ortofoto: Maa- ja Ruumiamet · Tänavad: © OpenStreetMap · Helid: CC0 · Autod (Sketchfab): ddiaz-design, szymonpasterczyk, Lexyc16 · Pargitud autod (Sketchfab, CC BY 4.0): Ruletă, Black Snow, homicivan53, Fratzica, tonielpro520, Armored Wave, krkika · Puud: Deni S., Gravel Rally tree pack (CC BY 4.0)</div>
+          <div class="hint" id="credits">Majad, fassaadid, kõrgusmudel, puud, ortofoto: Maa- ja Ruumiamet | Tänavad: © OpenStreetMap | Helid: CC0 | Autod (Sketchfab): ddiaz-design, szymonpasterczyk, Lexyc16 | Pargitud autod (Sketchfab, CC BY 4.0): Ruletă, Black Snow, homicivan53, Fratzica, tonielpro520, Armored Wave, krkika | Puud: Deni S., Gravel Rally tree pack (CC BY 4.0)</div>
         </div>
       </div>
     </div>
@@ -594,7 +597,7 @@
   <footer id="hintbar"><span><kbd>↑</kbd><kbd>↓</kbd> Vali</span><span><kbd>←</kbd><kbd>→</kbd> Muuda</span><span><kbd>Q</kbd><kbd>E</kbd> Jaotis</span><span><kbd>ENTER</kbd> Kinnita</span><span><kbd>ESC</kbd> Tagasi</span><span class="sp"></span><span id="hb-song" aria-live="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><b></b></span></footer>
 </div>
 
-<div id="loading"><img src="/loading.webp" alt="" width="1552" height="656" decoding="async" onload="this.classList.add('on')"><div class="ld-txt"><h2>Tallinn Racing</h2><span class="ld-tag">Päris Tallinn. Päris tänavad.</span></div><div class="ld-foot"><div class="bar"><i id="loadbar"></i></div><small id="loadmsg">Laen linna</small></div></div>
+<div id="loading"><img src="/loading-cars.jpg" alt="" width="1200" height="234" decoding="async" onload="this.classList.add('on')"><div class="ld-txt"><h2>Tallinn Racing</h2><span class="ld-tag">Päris Tallinn. Päris tänavad.</span></div><div class="ld-foot"><div class="bar"><i id="loadbar"></i></div><small id="loadmsg">Laen linna</small></div></div>
 
 <div id="pause">
   <div class="panel">
@@ -629,7 +632,7 @@
         <div class="sec"><div class="ctlpage" id="pctlpage"></div></div>
       </div>
       <div class="pview" id="pv-dev" style="display:none">
-        <div class="dv-check-task" id="dv-task" hidden><span class="ui-label">Kontrolli · +20 XP</span><b id="dv-task-t"></b><div class="dv-row"><button class="ui-chip nav" id="dv-yes">Jah, on korras</button><button class="ui-chip nav" id="dv-no">Ei, endiselt katki</button></div></div>
+        <div class="dv-check-task" id="dv-task" hidden><span class="ui-label">Kontrolli | +20 XP</span><b id="dv-task-t"></b><div class="dv-row"><button class="ui-chip nav" id="dv-yes">Jah, on korras</button><button class="ui-chip nav" id="dv-no">Ei, endiselt katki</button></div></div>
         <img id="dv-pic" alt="">
         <p class="dv-tip" id="dv-tip">Märgi, mis siin valesti on. +10 XP kohe, +100 XP kui viga parandatakse või kolm mängijat seda kinnitavad.</p>
         <div class="sec"><h3>Mis on valesti (võib mitu)</h3><div class="dv-row" id="dv-kind">
@@ -665,7 +668,7 @@
         <button class="ui-btn primary nav" id="rs-again">Uuesti</button>
         <button class="ui-btn nav" id="rs-races">Vali võidusõit</button>
         <button class="ui-btn nav" id="rs-garage">Vaheta autot</button>
-        <button class="ui-btn nav" id="rs-free">Vaba sõit</button>
+        <button class="ui-btn nav" id="rs-free">Tagasi linna</button>
       </div>
     </div>
   </div>
@@ -714,7 +717,7 @@
 <div id="acprompt" role="dialog" aria-labelledby="acp-t"><button id="acp-x" type="button" aria-label="Sulge">×</button><b id="acp-t"></b><p id="acp-s"></p><div class="row"><button id="acp-go" type="button">Jätka Google'iga</button><button id="acp-mail" type="button">E-postiga</button></div></div>
 <div id="unlock" role="status" aria-live="polite"><img id="ul-img" alt=""><div class="tx"><small>Uus auto avatud</small><b id="ul-name"></b><span id="ul-sub">Ootab garaažis</span></div><button id="ul-try"><kbd id="ul-key"></kbd><span>Proovi kohe</span></button><i id="ul-bar"></i></div>
 <div id="flash"></div>
-<div id="photo"><span>Lohista hiirega · rullik suumib · <b>ENTER</b> salvestab · <b>ESC</b> sulgeb</span><button id="ph-save">Salvesta pilt</button><button id="ph-x">Sulge</button></div>
+<div id="photo"><span>Lohista hiirega | rullik suumib | <b>ENTER</b> salvestab | <b>ESC</b> sulgeb</span><button id="ph-save">Salvesta pilt</button><button id="ph-x">Sulge</button></div>
 
 <div id="bigmap">
   <canvas id="bigc"></canvas>
@@ -726,7 +729,7 @@
     <button id="bm-out" aria-label="Suumi välja">−</button>
     <button id="bm-x" aria-label="Sulge">✕</button>
   </div>
-  <div class="tip" id="bm-tip">Lohista · rullik suumib · kliki = teleport · <b>M</b> sulgeb</div>
+  <div class="tip" id="bm-tip">Lohista | rullik suumib | kliki = teleport | <b>M</b> sulgeb</div>
 </div>
 
 <div id="touch">

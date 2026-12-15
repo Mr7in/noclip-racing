@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><base href="/"><title>emblem sticker check</title><body style="margin:0;background:#12151a">
 <script type="module">
-// The emblem sticker on each car (14 Dec 2026): the driver's side and a close-up of the door.
+// The emblem sticker on each car (14 Dec 2026): the driver's side, a close-up of the door and (15 Dec 2026) the passenger's side.
 // Run: npx vite --port 5199, then python3 scripts/icons/emblem-check.py outdir [id ...]
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -25,11 +25,12 @@ window.shot = async ( id ) => {
 	await new Promise( r => setTimeout( r, 300 ) ); // the emblem canvas draws
 	car.root.updateMatrixWorld( true );
 	const box = new THREE.Box3().setFromObject( car.body ), c = box.getCenter( new THREE.Vector3() );
-	const out = document.createElement( 'canvas' ); out.width = W * 2; out.height = H; const x = out.getContext( '2d' );
+	const out = document.createElement( 'canvas' ); out.width = W * 3; out.height = H; const x = out.getContext( '2d' );
 	const cam = new THREE.PerspectiveCamera( 30, W / H, 0.1, 50 );
 	cam.position.set( 9, c.y + 0.3, c.z ); cam.lookAt( c ); renderer.render( scene, cam ); x.drawImage( renderer.domElement, 0, 0 );
-	let st = null; car.body.traverse( o => { if ( o.isMesh && o.renderOrder === 7 && o.visible ) st = o; } );
+	let st = null; car.body.traverse( o => { if ( o.isMesh && o.renderOrder === 7 && o.visible ) { o.geometry.computeBoundingBox(); if ( o.geometry.boundingBox.max.x > 0 ) st = o; } } );
 	if ( st ) { st.geometry.computeBoundingBox(); const p = st.geometry.boundingBox.getCenter( new THREE.Vector3() ).applyMatrix4( st.matrixWorld ); cam.position.set( p.x + 1.6, p.y + 0.25, p.z + 0.5 ); cam.lookAt( p ); renderer.render( scene, cam ); x.drawImage( renderer.domElement, W, 0 ); }
+	cam.position.set( - 9, c.y + 0.3, c.z ); cam.lookAt( c ); renderer.render( scene, cam ); x.drawImage( renderer.domElement, W * 2, 0 );
 	x.fillStyle = '#fff'; x.font = '20px sans-serif'; x.fillText( id + ( st ? '' : '  (no sticker)' ), 10, 24 );
 	return out.toDataURL( 'image/jpeg', 0.85 );
 

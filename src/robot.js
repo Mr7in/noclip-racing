@@ -264,7 +264,7 @@ function panel() {
 
 export async function startRobot( g ) {
 
-	const box = panel(), say = s => { box.textContent = 'Robot 4 · tänavafotod\n' + s; };
+	const box = panel(), say = s => { box.textContent = 'Robot 4 | tänavafotod\n' + s; };
 	if ( ! bearer() ) { say( 'Logi mängu sisse (konto), siis ava /?robot uuesti.' ); return; }
 	say( 'Ootan kaarti…' );
 	for ( let i = 0; i < 300 && ! ( g.world && g.world.ready && ! g.spawning ); i ++ ) { g.loadBudget = 400; await sleep( 1000 ); }
@@ -278,7 +278,7 @@ export async function startRobot( g ) {
 	while ( todo.length ) {
 
 		const t = todo.shift();
-		say( `Siht ${t.id} (${t.kind}) · ${done.size + n} / ${T.length} tehtud\nSel korral: ${n} sihti, ${shots} fotot, halvim skoor ${worst}` );
+		say( `Siht ${t.id} (${t.kind}) | ${done.size + n} / ${T.length} tehtud\nSel korral: ${n} sihti, ${shots} fotot, halvim skoor ${worst}` );
 		let S = [];
 		try { S = await shotsFor( t ); fails = 0; } catch ( e ) {
 

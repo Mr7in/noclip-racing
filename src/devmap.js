@@ -195,9 +195,9 @@ function render() {
 
 	chips();
 	const list = shown();
-	$( 'count' ).textContent = `${marks.filter( m => m.state === 'uus' ).length} uut · ${marks.length} kokku · näha ${list.length}`;
+	$( 'count' ).textContent = `${marks.filter( m => m.state === 'uus' ).length} uut | ${marks.length} kokku | näha ${list.length}`;
 	$( 'list' ).innerHTML = list.map( m => `<div class="row${m.id === sel ? ' sel' : ''}" data-id="${m.id}"><span class="dot" style="background:${COL[ m.state ]}"></span>
-		<div><b>${esc( tagText( m ) )}</b> <small>· ${SEV[ m.sev ] || ''}${m.wide ? ' · kogu kaart' : ''}</small><p>${esc( m.note ) || '<i>kommentaarita</i>'}</p></div>
+		<div><b>${esc( tagText( m ) )}</b> <small>| ${SEV[ m.sev ] || ''}${m.wide ? ' | kogu kaart' : ''}</small><p>${esc( m.note ) || '<i>kommentaarita</i>'}</p></div>
 		<small>${when( m.at )}<br>${STATES[ m.state ]}</small></div>` ).join( '' ) || '<div class="row"><span></span><div class="sub">Siin pole midagi. Mängus vajuta B või pausimenüüs "Märgi kaardiviga".</div></div>';
 	for ( const r of $( 'list' ).querySelectorAll( '.row[data-id]' ) ) r.onclick = () => choose( r.dataset.id, true );
 	dirty = true;
@@ -217,9 +217,9 @@ async function choose( id, center ) {
 	D.style.display = 'block';
 	const go = `/?goto=${m.x},${m.z}${m.yaw != null ? ',' + m.yaw : ''}`;
 	D.innerHTML = `${m.pic ? '<img id="d-pic" alt="">' : ''}
-		<h2>${esc( tagText( m ) )} · ${SEV[ m.sev ] || ''}</h2>
+		<h2>${esc( tagText( m ) )} | ${SEV[ m.sev ] || ''}</h2>
 		<div class="meta">${m.wide ? 'Paranda sama viga kogu kaardil' : 'Paranda ainult see koht'}</div>
-		<div class="meta">${when( m.at )} · ${esc( m.user )} · x ${Math.round( m.x )} z ${Math.round( m.z )}${m.y != null ? ' y ' + m.y.toFixed( 1 ) : ''} · ${esc( m.id )}</div>
+		<div class="meta">${when( m.at )} | ${esc( m.user )} | x ${Math.round( m.x )} z ${Math.round( m.z )}${m.y != null ? ' y ' + m.y.toFixed( 1 ) : ''} | ${esc( m.id )}</div>
 		<div class="note">${esc( m.note ) || '<i>kommentaarita</i>'}</div>
 		<div class="btns">${Object.entries( STATES ).map( ( [ k, v ] ) => `<button class="btn${m.state === k ? ' cur' : ''}" data-st="${k}">${v}</button>` ).join( '' )}</div>
 		<div class="btns"><a class="btn primary" href="${go}">Sõida sinna</a><button class="btn" id="d-edit">Muuda kommentaari</button></div>`;

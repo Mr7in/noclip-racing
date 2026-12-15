@@ -177,7 +177,7 @@ function drawBoard( c, last, best, name ) {
 	x.fillStyle = '#0d1014'; x.fillRect( 0, 0, w, h );
 	x.fillStyle = '#ff7a1a'; x.fillRect( 0, 0, w, 8 );
 	x.fillStyle = '#e8eaee'; x.font = 'bold 30px Arial'; x.textAlign = 'left'; x.textBaseline = 'top';
-	x.fillText( 'NÕMME  K50 · HS60', 22, 22 );
+	x.fillText( 'NÕMME  K50 | HS60', 22, 22 );
 	x.fillStyle = '#ffd34d'; x.font = 'bold 92px Arial'; x.fillText( last ? last.toFixed( 1 ) + ' m' : '--.- m', 22, 70 );
 	x.fillStyle = '#9aa4b0'; x.font = 'bold 26px Arial';
 	x.fillText( name ? name.slice( 0, 30 ) : '', 22, 176 );

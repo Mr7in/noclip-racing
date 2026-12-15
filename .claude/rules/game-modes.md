@@ -208,3 +208,9 @@ paths:
 - A car meets them at 170..230 km/h. Measured headless: with a 14 deg lip at 180 km/h it flew 136 m, 11 m up, and the landing
   bottomed the car (body contact > 6.75 m/s: impact 1, a crash), so the new lips are flat: at 183 km/h 77 m and 3.9 m up, landed;
   at 202 km/h 110 m, landed.
+
+## XP curve, slower (15 Dec 2026)
+- Martin: the cars opened too fast and a level meant nothing. xp.js: TOP 90 000 (was 30 000), exponent 1.7 (was 1.6): level 2
+  ~294 XP (about ten minutes), level 5 ~3 100, level 30 ~30 hours. A car opened under the old curve stays open on that device:
+  store `xpkeep` = levelOfV1( total ) taken once, carOpen uses max( level, xpkeep ). A player on a new device starts from the new
+  curve (the server keeps no floor).

@@ -277,13 +277,13 @@ export class BeaconLabels {
 			if ( text || ! L.w ) {
 
 				const kn = t( ( KINDS[ q.kind ] || KINDS.circuit ).name ).toUpperCase();
-				L.sm.textContent = kn + ' · ' + fmtD( q.d ) + ( q.done ? ' · ✓' : '' );
+				L.sm.textContent = kn + ' | ' + fmtD( q.d ) + ( q.done ? ' | ✓' : '' );
 				let act = '';
 				if ( full ) {
 
-					if ( q.sub ) act = q.sub + ( q.act ? ' · ' + q.act : '' );
+					if ( q.sub ) act = q.sub + ( q.act ? ' | ' + q.act : '' );
 					else if ( q.act ) act = t( q.act );
-					else act = t( 'Sõida ringi, alusta: %k' ).replace( '%k', keyName ) + ( q.best ? ' · ' + t( 'Sinu parim' ) + ' ' + fmtT( q.best ) : '' );
+					else act = t( 'Sõida ringi, alusta: %k' ).replace( '%k', keyName ) + ( q.best ? ' | ' + t( 'Sinu parim' ) + ' ' + fmtT( q.best ) : '' );
 
 				}
 

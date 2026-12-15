@@ -48,7 +48,7 @@ function tyreMesh() {
 	const W = 0.124, R = TR, r = 0.232, sec = [];
 	// half the section from the inner bead over the tread to the outer bead: [ x, radius ]
 	const pts = [ [ - W * 0.86, r ], [ - W * 0.98, r + 0.018 ], [ - W, r + 0.045 ], [ - W * 0.97, R - 0.028 ], [ - W * 0.88, R - 0.01 ], [ - W * 0.7, R ], [ W * 0.7, R ], [ W * 0.88, R - 0.01 ], [ W * 0.97, R - 0.028 ], [ W, r + 0.045 ], [ W * 0.98, r + 0.018 ], [ W * 0.86, r ] ];
-	const N = 48, pos = [], nor = [], idx = [];
+	const N = 64, pos = [], nor = [], idx = [];
 	for ( let i = 0; i <= N; i ++ ) {
 
 		const a = i / N * Math.PI * 2, c = Math.cos( a ), s = Math.sin( a );
@@ -64,7 +64,7 @@ function tyreMesh() {
 	}
 
 	const M = pts.length;
-	for ( let i = 0; i < N; i ++ ) for ( let k = 0; k < M - 1; k ++ ) { const a = i * M + k, b = a + M; idx.push( a, a + 1, b, a + 1, b + 1, b ); }
+	for ( let i = 0; i < N; i ++ ) for ( let k = 0; k < M - 1; k ++ ) { const a = i * M + k, b = a + M; idx.push( a, b, a + 1, a + 1, b, b + 1 ); } // outward-facing winding (15 Dec 2026: it was inside out, the tyres drew as grey barrels)
 	const buf = root.listBuffers()[ 0 ];
 	const prim = doc.createPrimitive().setMaterial( tyreMat )
 		.setAttribute( 'POSITION', doc.createAccessor().setType( 'VEC3' ).setArray( new Float32Array( pos ) ).setBuffer( buf ) )

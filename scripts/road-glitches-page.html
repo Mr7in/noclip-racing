@@ -91,7 +91,7 @@ function kpis(){
  $('title').textContent=real.toLocaleString('et')+' kohta, kus tee laius või ridade arv hüppab keset teed, rampide või sissesõitude juures';
  $('sub').textContent='Mängu enda teeandmetest leitud kohad, kus kaks teelõiku jätkuvad teineteist, aga joonistatud laius erineb üle '+D.limit+' m (või ridade jooned nihkuvad) ilma sujuva üleminekuta. Ristmikel on laiuse muutus sageli loomulik, need on vaikimisi peidus. Seis '+D.made+'.';
  const k=[[n(0),'keset teed',nm(0)+' magistraalil'],[n(3),'sissesõidu juures',nm(3)+' magistraalil'],[n(1),'mahasõidu või pealesõidu juures',nm(1)+' magistraalil'],[n(2),'ristmikel',nm(2)+' magistraalil'],[R.filter(r=>r[1]!==2&&r[12]).length,'sildadel','viaduktid ja sillad']];
- $('kpis').innerHTML=k.map(x=>'<div class="k"><b>'+x[0].toLocaleString('et')+'</b><span>'+esc(x[1])+' · '+esc(x[2])+'</span></div>').join('');
+ $('kpis').innerHTML=k.map(x=>'<div class="k"><b>'+x[0].toLocaleString('et')+'</b><span>'+esc(x[1])+' | '+esc(x[2])+'</span></div>').join('');
 }
 function list(){
  const m=new Map();for(const r of filt()){const nm=D.names[r[9]];m.set(nm,(m.get(nm)||0)+1)}
@@ -101,7 +101,7 @@ function list(){
 }
 function pick(q){sel=q;const t=$('tip');if(!q){t.style.display='none';draw();return}
  t.style.borderLeftColor=col(q[0]);
- t.innerHTML='<b>'+esc(D.names[q[9]])+'</b> · '+esc(TYPE[q[0]])+', '+esc(WH[q[1]])+(q[12]?', sillal':'')+(q[13]?' (rida lõpeb rampi)':'')+'<br>laius '+q[5]+' m → '+q[6]+' m · read '+q[7]+' → '+q[8]+(q[2]?' · magistraal':'')+'<br><a href="https://www.google.com/maps/@'+q[10]+','+q[11]+',19z" target="_blank" rel="noopener">Ava Google Mapsis</a> · mängus x '+q[3]+', z '+q[4];
+ t.innerHTML='<b>'+esc(D.names[q[9]])+'</b> | '+esc(TYPE[q[0]])+', '+esc(WH[q[1]])+(q[12]?', sillal':'')+(q[13]?' (rida lõpeb rampi)':'')+'<br>laius '+q[5]+' m → '+q[6]+' m | read '+q[7]+' → '+q[8]+(q[2]?' | magistraal':'')+'<br><a href="https://www.google.com/maps/@'+q[10]+','+q[11]+',19z" target="_blank" rel="noopener">Ava Google Mapsis</a> | mängus x '+q[3]+', z '+q[4];
  t.style.display='block';draw()}
 // interaction
 let drag=null,moved=false;const pts=new Map();

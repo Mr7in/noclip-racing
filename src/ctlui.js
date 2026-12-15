@@ -121,7 +121,7 @@ export function initCtlUI( { t, toast, padKind } ) {
 		const devs = [ ...new Set( Object.values( w.ax ).filter( Boolean ).map( x => x.d ) ) ];
 		const live = devs.every( d => pads().some( g => C.devKey( g ) === d ) );
 		h += `<div class="ctl-sl nav ctl-on" tabindex="0"><span class="ctl-l">${t( 'Rool kasutusel' )}</span><b class="cur">${t( w.on ? 'Sees' : 'Väljas' )}</b></div>`;
-		h += `<p class="ctl-tip top">${devs.map( d => esc( d.replace( /\s*\(.*$/, '' ) ) ).join( ' + ' )}${live ? '' : ' · <b class="warn">' + t( 'pole ühendatud' ) + '</b>'}</p>`;
+		h += `<p class="ctl-tip top">${devs.map( d => esc( d.replace( /\s*\(.*$/, '' ) ) ).join( ' + ' )}${live ? '' : ' | <b class="warn">' + t( 'pole ühendatud' ) + '</b>'}</p>`;
 		h += `<h4 class="ctl-g">${t( 'Proovi' )}</h4>`;
 		h += meter( 'wsteer', 'Rool', true ) + meter( 'wgas', 'Gaas' ) + meter( 'wbrake', 'Pidur' );
 		if ( w.ax.clutch ) h += meter( 'wclutch', 'Sidur' );

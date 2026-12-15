@@ -197,3 +197,8 @@ paths:
 - `node scripts/launch-test.mjs [cars]` (in npm test): every car held idle / under / in / flat out, the zone start must cover
   the most ground in 2.5 s. Measured 14 Dec: coupe 19.0 m in the zone vs 10.9 idle / 11.6 flat out; rally 26.7 vs 10.7 / 19.5.
 - The landing pages of Ringrajad, Vigursõit and Sprint say it (MODE_PAGE).
+
+## Keyboard steering, calmer (15 Dec 2026)
+- A player found the car twitchy on keys. main.js readInput: a key winds the wheel in at 3.2/s (was 7), back at 7 (was 9), across
+  at 8 (was 12), and at speed only so far: full lock to 40 km/h, 55 % from 140 km/h. Handbrake held or a slide on (vehicle.drift >
+  0.3) gives full lock. Pad, touch slider and wheel are untouched (analog).

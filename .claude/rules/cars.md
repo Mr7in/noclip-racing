@@ -441,3 +441,17 @@ paths:
   normals smoothed apart, so the dash read as grey triangles and the cage as stripes. car.js shades them flat for `celica`.
 - Thin cockpits (14 Dec survey, pose.py): Sierra (half the dash missing), Porsche (dash a flat box), Delta, 300ZX, Quattro S1
   (bare). Replacement candidates are listed in the project doc `claude/salongivaade-asendusmudelid.md`; Martin picks.
+
+## Fixes from Martin's list (15 Dec 2026)
+- golf4 tyres were inside out (golf4-prep.mjs wound the section inwards, so every face pointed into the tyre and they drew as grey
+  barrels). The prep now winds outwards with 64 segments; the shipped public/models/golf4.glb was patched in place (the raw kit is
+  in Martin's Downloads, not here): the four `tire` primitives replaced by the same tyre, re-encoded with meshopt.
+- golf4 cockpit: a stray upright pane in the `glass` material 30 cm behind the windscreen at eye height (a pale rounded rectangle in
+  the view). car.js `dropPane` now takes a per-car box (`PANES`: touring, golf4). The front `material_0` primitive is LINES (white
+  outlines inside the cabin) and became `cabin_trim` (dark) in the glb.
+- Rims colour: the wheel's tread is now found by shape (a mesh reaching 95 % of the wheel's outer radius is tyre), not only by the
+  material's name: the 'Cuda's tyre (material_28, mid grey) took the rim colour. gryaris, i20, sierra have one atlas material for the
+  whole wheel: `car.hasRims` is false and the garage hides the Veljed row for them (they used to paint the tyre too).
+- Emblem: on both front doors now (`stickerGeo( s )`, s = +1 driver, - 1 passenger, cached as id and id:p), at the door's top front
+  corner under the mirror: z = front axle - archR - 0.28 m. `STICK_ADJ` per car [ back m, rows lower, fixed height ]: cuda, touring,
+  delta, sierra. emblem-check.py shows the passenger side as a third panel. All 26 cars looked over.

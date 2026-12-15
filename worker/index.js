@@ -38,6 +38,15 @@ const DAY = 86400000;
 const SESSION_TTL = 180 * DAY, CONFIRM_TTL = 2 * DAY, RESET_TTL = 3600000;
 const PBKDF2_ITERATIONS = 100000;   // the most Workers allow
 const USERNAME = /^[A-Za-z0-9_.õäöüÕÄÖÜ-]{3,20}$/;
+const RENAME_WAIT = 7 * 86400000; // a user name can change once a week (15 Dec 2026)
+// when this player may next change the name (0: now)
+async function renameAt( env, id ) {
+
+	await env.DB.prepare( 'create table if not exists renames (user_id text primary key, at integer not null, old text)' ).run();
+	const r = await env.DB.prepare( 'select at from renames where user_id = ?' ).bind( id ).first();
+	return r ? r.at + RENAME_WAIT : 0;
+
+}
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
 // boards where more is better, with the values a real run can give
@@ -72,6 +81,8 @@ const MSG = {
 	email: [ 'See e-posti aadress ei sobi', 'That email address does not look right' ],
 	password: [ 'Salasõna peab olema vähemalt 8 märki', 'The password must be at least 8 characters' ],
 	username_taken: [ 'See kasutajanimi on juba võetud', 'That username is already taken' ],
+	rename_wait: [ 'Kasutajanime saab vahetada kord nädalas', 'You can change your username once a week' ],
+	rename_same: [ 'See on juba sinu kasutajanimi', 'That is already your username' ],
 	email_taken: [ 'Selle e-postiga konto on juba olemas. Logi sisse.', 'An account with this email already exists. Sign in.' ],
 	credentials: [ 'Vale e-post või salasõna', 'Wrong email or password' ],
 	unconfirmed: [ 'Kinnita enne oma e-post. Saatsime sulle kirja.', 'Confirm your email first. We sent you a message.' ],
@@ -610,6 +621,22 @@ const routes = {
 
 	},
 
+	// who drives live right now and where (the menu's Live linn page and its map, 15 Dec 2026, Martin: "show who is online and
+	// put them on the map"): every room's signed-in players, kept 15 s at the edge like the count
+	async 'GET /api/live/who'( request, env, ctx ) {
+
+		if ( ! env.LOBBY || ! env.ROOM ) return json( { n: 0, players: [], off: true } );
+		const url = new URL( request.url ), ck = new Request( url.origin + '/api/live/who' ), hit = await caches.default.match( ck );
+		if ( hit ) return hit;
+		const L = await env.LOBBY.get( env.LOBBY.idFromName( 'lobby' ) ).roomNames();
+		const lists = await Promise.all( ( L.rooms || [] ).slice( 0, 20 ).map( r => env.ROOM.get( env.ROOM.idFromName( r ) ).roster().catch( () => [] ) ) );
+		const players = lists.flat().slice( 0, 300 );
+		const res = new Response( JSON.stringify( { n: players.length, level: L.level, until: L.until, players } ), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=15' } } );
+		ctx.waitUntil( caches.default.put( ck, res.clone() ) );
+		return res;
+
+	},
+
 	// robot 4: which targets are done and judged
 	async 'GET /api/robot/state'( request, env ) {
 
@@ -1028,7 +1055,7 @@ const routes = {
 		// a progress reset done by hand (table resets, made on first use): the game wipes the device's progress once
 		await env.DB.prepare( 'create table if not exists resets (user_id text primary key, at integer not null)' ).run();
 		const r = await env.DB.prepare( 'select at from resets where user_id = ?' ).bind( user.id ).first();
-		return json( { username: user.username, email: user.email, google: !! user.google, password: ! user.nopass, reset: r ? r.at : 0, paid: await paidFor( env, user.id ) } );
+		return json( { username: user.username, email: user.email, google: !! user.google, password: ! user.nopass, reset: r ? r.at : 0, paid: await paidFor( env, user.id ), renameAt: await renameAt( env, user.id ) } );
 
 	},
 
@@ -1393,6 +1420,32 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 
 	},
 
+	// a new user name (Martin, 15 Dec 2026): once a week. Boards, ghosts and the live city read the name through users, so the
+	// old name is gone everywhere at once. Table renames (made on first use): the last change per player.
+	async 'POST /api/username'( request, env ) {
+
+		const user = await signedIn( env, request );
+		const j = await body( request );
+		const username = str( j.username, 40 ).trim(), lower = username.toLowerCase();
+		if ( ! USERNAME.test( username ) ) throw new ApiError( 'username' );
+		if ( username === user.username ) throw new ApiError( 'rename_same' );
+		await rateLimit( env, 'rename:' + user.id, 20, 3600000 );
+		const next = await renameAt( env, user.id ), now = Date.now();
+		if ( next > now ) return json( { code: 'rename_wait', until: next, error: MSG.rename_wait[ j.lang === 'en' ? 1 : 0 ] }, 429 );
+		const other = await env.DB.prepare( 'select id from users where username_lower = ?' ).bind( lower ).first();
+		if ( other && other.id !== user.id ) throw new ApiError( 'username_taken', 409 );
+		try {
+
+			await env.DB.batch( [
+				env.DB.prepare( 'update users set username = ?, username_lower = ? where id = ?' ).bind( username, lower, user.id ),
+				env.DB.prepare( 'insert into renames (user_id, at, old) values (?1, ?2, ?3) on conflict (user_id) do update set at = excluded.at, old = excluded.old' ).bind( user.id, now, user.username ),
+			] );
+
+		} catch { throw new ApiError( 'username_taken', 409 ); }
+		return json( { username, renameAt: now + RENAME_WAIT } );
+
+	},
+
 	async 'POST /api/emblem'( request, env ) {
 
 		const user = await signedIn( env, request );
@@ -1460,7 +1513,7 @@ button:disabled{opacity:.5;cursor:default}
 <img src="/logo.png" width="600" height="150" alt="Tallinn Racing">
 <h1>${T.title}</h1>
 <form id="f">
-<label for="p">${T.label} · ${T.hint}</label>
+<label for="p">${T.label} | ${T.hint}</label>
 <input id="p" type="password" autocomplete="new-password" minlength="8" maxlength="200" required autofocus>
 <button id="b">${T.save}</button>
 <div id="msg" role="alert"></div>

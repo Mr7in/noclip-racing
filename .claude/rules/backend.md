@@ -110,3 +110,11 @@ paths:
   GET /api/emblems?u=name1,name2 (public, up to 60 names, cached 30 s) -> { emblems: { username: code } }, players without one
   left out. GET /api/emblem (signed in) -> { code }, POST /api/emblem { code } ('' deletes; 120 an hour). The code format is
   checked by `emblemOk` (src/emblem.js has the same: 24 layers, shape < 12, x y 0..256, size 10..250, turn < 360, rrggbb, 0/1).
+
+## Who is in the city, user names (15 Dec 2026)
+- GET /api/live/who: the lobby's live rooms (`roomNames`), each room's `roster()` (signed-in players with a position: u, car, lv,
+  x, z rounded), at most 20 rooms / 300 players, edge cache 15 s. The menu asks it with the count every 30 s (liveCount).
+- POST /api/username { username } (signed in): once a week (`RENAME_WAIT`), table renames (user_id, at, old; migrations/0015,
+  also made on first use by `renameAt`). 429 { code: 'rename_wait', until }, 409 username_taken, 400 rename_same. GET /api/me
+  carries `renameAt`. Settings > Konto: "Uus kasutajanimi" + "Vaheta kasutajanime"; the live socket reconnects with the new name.
+  Boards, ghosts, emblems and the live city read names through users, so nothing else changes. Tested on wrangler dev --local.

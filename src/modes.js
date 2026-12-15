@@ -239,7 +239,7 @@ export class Game {
 		const pick = this.ghostPick && this.ghostPick.track === id ? this.ghostPick : null;
 		r.ghost = this.rivalMode === 'off' && ! pick ? null : own; r.rival = null; r.gi = 0; r.gd = null;
 		this.ghostAs( r.ghost ? ( r.best && r.best.car ) || this.vehicle.spec.id : null, r.ghost ? this.paintOf && this.paintOf( ( r.best && r.best.car ) || this.vehicle.spec.id ) : null );
-		this.ghostTag( r.ghost && r.best ? tr( 'Sinu parim' ) + ' · ' + fmtTime( r.best.t ) : '' );
+		this.ghostTag( r.ghost && r.best ? tr( 'Sinu parim' ) + ' | ' + fmtTime( r.best.t ) : '' );
 		if ( ! this.fetchRival || ( ! pick && ( this.rivalMode === 'off' || this.rivalMode === 'own' ) ) ) return;
 		const R = await this.fetchRival( id, pick ? { u: pick.u } : this.rivalMode === 'rival' ? { rival: true } : undefined );
 		if ( this.run !== r || ! R || ! R.data ) return;
@@ -248,7 +248,7 @@ export class Game {
 		try { r.ghost = b64.dec( R.data ); } catch { return; }
 		r.rival = { name: R.username, t, car: R.car }; r.gi = 0; r.gd = null;
 		this.ghostAs( R.car, R.paint );
-		this.ghostTag( R.username + ' · ' + fmtTime( t ) );
+		this.ghostTag( R.username + ' | ' + fmtTime( t ) );
 		this.panel();
 
 	}
@@ -389,7 +389,7 @@ export class Game {
 		const prev = this.dzBest[ r.Z.id ] || 0, isBest = r.score > prev;
 		if ( isBest ) { this.dzBest[ r.Z.id ] = r.score; this.store.set( 'dz1', this.dzBest ); this.onScore && this.onScore( r.id, r.score, this.vehicle.spec.id ); if ( prev ) this.xp && this.xp.award( 'record', 1, 'Drifti rekord' ); }
 		const o = { kind: 'drift', id: r.id, idx: r.idx, name: r.Z.name, score: r.score, prev, isBest, combos: r.combos, top: r.top, why, t: Math.min( r.t, r.dur ) };
-		this.pop( why === 'away' ? t( 'DRIFTIVÄLJAKULT LAHKUSID' ) : t( 'AEG LÄBI' ), isBest ? 'good' : '', 3, `${Math.round( r.score ).toLocaleString( 'et-EE' )} ${t( 'punkti' )}${isBest && prev ? ' · ' + t( 'UUS REKORD' ) : ''}` );
+		this.pop( why === 'away' ? t( 'DRIFTIVÄLJAKULT LAHKUSID' ) : t( 'AEG LÄBI' ), isBest ? 'good' : '', 3, `${Math.round( r.score ).toLocaleString( 'et-EE' )} ${t( 'punkti' )}${isBest && prev ? ' | ' + t( 'UUS REKORD' ) : ''}` );
 		this.onFinish && this.onFinish( o );
 		setTimeout( () => { if ( this.run === r ) this.stop(); }, 1600 );
 		return o;
@@ -454,7 +454,7 @@ export class Game {
 		const fmt = n => n.toFixed( 1 ) + ' m';
 		if ( ! ok ) {
 
-			this.pop( t( 'KUKKUSID' ), 'bad', 3, `${fmt( d )} · ${t( 'hüpe ei loe, maandu ratastele' )}` );
+			this.pop( t( 'KUKKUSID' ), 'bad', 3, `${fmt( d )} | ${t( 'hüpe ei loe, maandu ratastele' )}` );
 			if ( r ) this.skiEnd( r );
 			return;
 
@@ -473,7 +473,7 @@ export class Game {
 		if ( r ) { r.last = d; r.best = this.sjBest; this.skiEnd( r ); }
 		if ( S ) S.show( d, this.sjBest.v, v.spec.name || v.spec.id );
 		const note = d >= 60 ? t( 'üle HS-i!' ) : d >= 50 ? t( 'üle K-punkti' ) : '';
-		this.pop( `${t( 'HÜPE' )} · ${fmt( d )}`, isBest ? 'good' : '', 3.5, [ isBest && B ? t( 'UUS REKORD' ) : isBest ? t( 'esimene tulemus' ) : `${t( 'rekord' )} ${fmt( B.v )}`, note ].filter( Boolean ).join( ' · ' ) );
+		this.pop( `${t( 'HÜPE' )} | ${fmt( d )}`, isBest ? 'good' : '', 3.5, [ isBest && B ? t( 'UUS REKORD' ) : isBest ? t( 'esimene tulemus' ) : `${t( 'rekord' )} ${fmt( B.v )}`, note ].filter( Boolean ).join( ' | ' ) );
 		this.audio.bov && isBest && this.audio.bov( 0.6 );
 
 	}
@@ -715,14 +715,14 @@ export class Game {
 			r.best = { t: lap, splits: r.splits.slice(), car: v.spec.id, total3: r.best ? r.best.total3 : null };
 			const f = this.saveGhost( r.T.id, r.rec, lap, v.spec.id );
 			// your own new best becomes the ghost unless a faster rival is still out there
-			if ( f && ( this.rivalMode !== 'off' || this.ghostPick ) && ! r.rival ) { r.ghost = f; this.ghostAs( v.spec.id, this.paintOf && this.paintOf( v.spec.id ) ); this.ghostTag( tr( 'Sinu parim' ) + ' · ' + fmtTime( lap ) ); }
+			if ( f && ( this.rivalMode !== 'off' || this.ghostPick ) && ! r.rival ) { r.ghost = f; this.ghostAs( v.spec.id, this.paintOf && this.paintOf( v.spec.id ) ); this.ghostTag( tr( 'Sinu parim' ) + ' | ' + fmtTime( lap ) ); }
 
 		}
 
 		if ( r.laps.length >= 3 ) { const t3 = r.laps.slice( - 3 ).reduce( ( a, b ) => a + b ); if ( ! r.best.total3 || t3 < r.best.total3 ) r.best.total3 = t3; }
 		this.store.set( 'best.' + r.T.id, r.best );
 		this.onTime && this.onTime( r.T.id, lap, this.vehicle.spec.id, this.recData( r.rec ) );
-		this.pop( r.T.gym ? `${t( 'FINIŠ' )} · ${fmtTime( lap )}` : `${t( 'RING' )} ${r.lap} · ${fmtTime( lap )}`, isBest ? 'good' : '', 3, isBest ? t( 'UUS PARIM' ) : t( 'parim' ) + ' ' + fmtTime( r.best.t ) );
+		this.pop( r.T.gym ? `${t( 'FINIŠ' )} | ${fmtTime( lap )}` : `${t( 'RING' )} ${r.lap} | ${fmtTime( lap )}`, isBest ? 'good' : '', 3, isBest ? t( 'UUS PARIM' ) : t( 'parim' ) + ' ' + fmtTime( r.best.t ) );
 		this.audio.bov && this.audio.bov( 1 );
 		// a vigursõit is over here: the results screen (main.js onFinish), "again" starts the next run from the line
 		if ( r.T.gym ) { r.state = 'done'; this.onFinish && this.onFinish( { kind: 'gym' } ); return; }
@@ -750,7 +750,7 @@ export class Game {
 		if ( ! X ) return;
 		X.award( 'lap', km, r.type === 'sprint' ? 'Sprint läbitud' : r.T && r.T.gym ? 'Vigursõit läbitud' : 'Ring läbitud' );
 		if ( isBest && r.hadBest ) X.award( 'best' );
-		if ( r.rival && t < r.rival.t ) { X.award( 'rival', 1, tr( 'Vastane alistatud' ) + ' · ' + r.rival.name ); this.pop( tr( 'VASTANE ALISTATUD' ), 'good', 3, r.rival.name + ' · ' + fmtTime( r.rival.t ) ); r.rival = null; }
+		if ( r.rival && t < r.rival.t ) { X.award( 'rival', 1, tr( 'Vastane alistatud' ) + ' | ' + r.rival.name ); this.pop( tr( 'VASTANE ALISTATUD' ), 'good', 3, r.rival.name + ' | ' + fmtTime( r.rival.t ) ); r.rival = null; }
 
 	}
 
@@ -782,7 +782,7 @@ export class Game {
 			this.finishXp( r, t, ( r.S.air || 1000 ) * 1.3 / 1000, isBest );
 			if ( isBest ) { r.best = { t, car: this.vehicle.spec.id }; this.store.set( 'best.' + r.id, r.best ); this.saveGhost( r.id, r.rec, t, this.vehicle.spec.id ); }
 			this.onTime && this.onTime( r.id, t, this.vehicle.spec.id, this.recData( r.rec ) );
-			this.pop( `${tr( 'FINIŠ' )} · ${fmtTime( t )}`, isBest ? 'good' : '', 4, isBest ? tr( 'UUS PARIM' ) : tr( 'parim' ) + ' ' + fmtTime( r.best.t ) );
+			this.pop( `${tr( 'FINIŠ' )} | ${fmtTime( t )}`, isBest ? 'good' : '', 4, isBest ? tr( 'UUS PARIM' ) : tr( 'parim' ) + ' ' + fmtTime( r.best.t ) );
 			this.audio.bov && this.audio.bov( 1 );
 			r.state = 'done';
 			this.result = { name: r.S.name, t, best: r.best.t };
@@ -825,7 +825,7 @@ export class Game {
 			if ( this.xp ) { this.xp.award( 'cam' ); if ( rec ) this.xp.award( 'record', 1, 'Kaamera rekord' ); }
 			if ( sp > top ) this.onScore && this.onScore( 'speed', sp, v.spec.id );
 			this.flash();
-			this.pop( `${t( 'KAAMERA' )} · ${sp} km/h`, rec ? 'good' : '', 2.4, rec ? t( 'UUS REKORD' ) : t( 'rekord' ) + ' ' + this.camBest[ i ] + ' km/h' );
+			this.pop( `${t( 'KAAMERA' )} | ${sp} km/h`, rec ? 'good' : '', 2.4, rec ? t( 'UUS REKORD' ) : t( 'rekord' ) + ' ' + this.camBest[ i ] + ' km/h' );
 
 		}
 
@@ -850,7 +850,7 @@ export class Game {
 				this.xp && this.xp.award( 'drift', s );
 				if ( ! this.driftBest || s > this.driftBest.v ) { this.driftBest = { v: s, car: v.spec.id }; this.store.set( 'drift', this.driftBest ); this.onScore && this.onScore( 'drift', s, v.spec.id ); this.xp && this.xp.award( 'record', 1, 'Drifti rekord' ); }
 				if ( R && this.zone === R.Z ) subs.unshift( t( 'kokku' ) + ' ' + Math.round( R.score ).toLocaleString( 'et-EE' ) );
-				this.pop( `${this.zone && this.zone.stunt ? t( 'KOMBO' ) : 'DRIFT'} · ${s}`, 'good', 2.6, subs.join( ' · ' ) );
+				this.pop( `${this.zone && this.zone.stunt ? t( 'KOMBO' ) : 'DRIFT'} | ${s}`, 'good', 2.6, subs.join( ' | ' ) );
 
 			} else if ( res.end === 'lost' && s >= 300 ) this.pop( res.why === 'SPIN' ? t( 'SPIN' ) : t( 'DRIFT KATKES' ), 'bad', 1.4, s + ' ' + t( 'punkti kadus' ) );
 
@@ -865,7 +865,7 @@ export class Game {
 			this.xp && this.xp.award( 'token' );
 			this.group.remove( m ); this.near.tokens.delete( i );
 			this.audio.bov && this.audio.bov( 0.6 );
-			this.pop( `${t( 'TLN-MÄRK' )} · ${this.found.tokens.size}/${d.tokens.length}`, 'good', 2.6 );
+			this.pop( `${t( 'TLN-MÄRK' )} | ${this.found.tokens.size}/${d.tokens.length}`, 'good', 2.6 );
 
 		}
 
@@ -889,7 +889,7 @@ export class Game {
 			this.cine = { t: 0, dur: 10, x: p.x, y: p.y, z: p.z, lx: w[ 4 ], lz: w[ 5 ], name: w[ 0 ], k: 1 };
 			document.body.classList.add( 'cine' );
 			const c = this.el.card;
-			c.innerHTML = `<small>${t( first ? 'AVASTATUD' : 'VAATEKOHT' )} · ${this.found.views.size}/${d.views.length}</small><b></b>`;
+			c.innerHTML = `<small>${t( first ? 'AVASTATUD' : 'VAATEKOHT' )} | ${this.found.views.size}/${d.views.length}</small><b></b>`;
 			c.lastChild.textContent = w[ 0 ];
 			c.style.opacity = 1;
 			break;
@@ -971,7 +971,7 @@ export class Game {
 		if ( body || up.y < 0.55 || K.hit > 0.45 ) {
 
 			if ( inStunt && this.combo.on ) this.combo.reset(); // a crash loses the combo the jump was part of
-			if ( ski !== null ) this.skiResult( ski, false ); else this.pop( t( 'HÜPE KATKES' ), 'bad', 1.8, `${K.kick ? t( K.kick.name ) + ' · ' : ''}${K.d.toFixed( 1 )} m · ${t( 'maandu ratastele' )}` );
+			if ( ski !== null ) this.skiResult( ski, false ); else this.pop( t( 'HÜPE KATKES' ), 'bad', 1.8, `${K.kick ? t( K.kick.name ) + ' | ' : ''}${K.d.toFixed( 1 )} m | ${t( 'maandu ratastele' )}` );
 			return;
 
 		}
@@ -985,7 +985,7 @@ export class Game {
 		if ( recs.length ) this.store.set( 'jumps', B );
 		if ( this.xp ) { this.xp.award( 'jump', K.t ); if ( recs.length ) this.xp.award( 'record', 1, 'Hüppe rekord' ); }
 		if ( ski !== null ) { this.skiResult( ski, true ); return; }
-		const sub = `${t( 'õhus' )} ${K.t.toFixed( 2 )} s · ${t( 'kõrgus' )} ${Math.max( 0, K.h ).toFixed( 1 )} m`;
+		const sub = `${t( 'õhus' )} ${K.t.toFixed( 2 )} s | ${t( 'kõrgus' )} ${Math.max( 0, K.h ).toFixed( 1 )} m`;
 		// the stunt park: a jump scores in the drift combo (one running carries on, else the jump starts one: a drift right after the
 		// landing keeps it going), and a jump off one of the park's kickers is measured from its lip for that jump's own record
 		if ( inStunt ) {
@@ -997,7 +997,7 @@ export class Game {
 		}
 
 		if ( K.kick ) { this.stuntResult( K.kick, this.stunt.distance( K.kick, p.x, p.z ), K, sub ); return; }
-		this.pop( `${t( 'HÜPE' )} · ${K.d.toFixed( 1 )} m`, recs.length ? 'good' : '', 3, recs.length ? `${t( 'UUS REKORD' )}: ${recs.join( ', ' )} · ${sub}` : sub );
+		this.pop( `${t( 'HÜPE' )} | ${K.d.toFixed( 1 )} m`, recs.length ? 'good' : '', 3, recs.length ? `${t( 'UUS REKORD' )}: ${recs.join( ', ' )} | ${sub}` : sub );
 		this.audio.bov && recs.length && this.audio.bov( 0.6 );
 
 	}
@@ -1016,7 +1016,7 @@ export class Game {
 		}
 
 		const fmt = n => n.toFixed( 1 ) + ' m';
-		this.pop( `${t( f.name ).toUpperCase()} · ${fmt( d )}`, isBest ? 'good' : '', 3.2, [ isBest && B ? t( 'UUS REKORD' ) : isBest ? t( 'esimene tulemus' ) : `${t( 'rekord' )} ${fmt( B.v )}`, sub ].join( ' · ' ) );
+		this.pop( `${t( f.name ).toUpperCase()} | ${fmt( d )}`, isBest ? 'good' : '', 3.2, [ isBest && B ? t( 'UUS REKORD' ) : isBest ? t( 'esimene tulemus' ) : `${t( 'rekord' )} ${fmt( B.v )}`, sub ].join( ' | ' ) );
 		this.audio.bov && isBest && this.audio.bov( 0.6 );
 
 	}
@@ -1096,7 +1096,7 @@ export class Game {
 		this.onMap && this.onMap(); // the station's mark on the minimap turns grey
 		this.xp && this.xp.boost();
 		this.audio.bov && this.audio.bov( 0.6 );
-		this.pop( `${t( first ? 'UUS TANKLA' : 'TÄISPAAK' )} · ${have()}/${STATIONS.length}`, 'good', 3.2, `${st.chain} ${have( st.chain )}/${CHAIN_TOTAL[ st.chain ]} · +25 % XP 5 min` );
+		this.pop( `${t( first ? 'UUS TANKLA' : 'TÄISPAAK' )} | ${have()}/${STATIONS.length}`, 'good', 3.2, `${st.chain} ${have( st.chain )}/${CHAIN_TOTAL[ st.chain ]} | +25 % XP 5 min` );
 
 	}
 
@@ -1125,7 +1125,7 @@ export class Game {
 
 				// off one of the stunt park's kickers: measured from its lip, with that jump's record
 				const k = J.kick, p = this.vehicle.pos, B = k && this.hpBest[ k.id ], d = k ? this.stunt.distance( k, p.x, p.z ) : J.d;
-				e.style.display = 'block'; e.innerHTML = `<small>${k ? t( 'HÜPE' ) + ' · ' + t( k.name ) : t( 'HÜPE' )}</small><b>${d.toFixed( 1 )} m</b><i>${t( 'õhus' )} ${J.t.toFixed( 1 )} s · ${t( 'kõrgus' )} ${Math.max( 0, J.h ).toFixed( 1 )} m${B ? ' · ' + t( 'rekord' ) + ' ' + B.v.toFixed( 1 ) + ' m' : ''}</i>`;
+				e.style.display = 'block'; e.innerHTML = `<small>${k ? t( 'HÜPE' ) + ' | ' + t( k.name ) : t( 'HÜPE' )}</small><b>${d.toFixed( 1 )} m</b><i>${t( 'õhus' )} ${J.t.toFixed( 1 )} s | ${t( 'kõrgus' )} ${Math.max( 0, J.h ).toFixed( 1 )} m${B ? ' | ' + t( 'rekord' ) + ' ' + B.v.toFixed( 1 ) + ' m' : ''}</i>`;
 
 			}
 			else if ( C.on && C.score > 120 ) {
@@ -1133,11 +1133,11 @@ export class Game {
 				const v = this.vehicle, deg = Math.round( Math.abs( v.slide ) * 57.3 ), kmh = Math.round( v.vel.length() * 3.6 );
 				const tag = C.tagT > 0 ? `<em class="dtag">${t( C.tag )}</em>` : C.prox > 0.3 ? `<em class="dtag">${t( 'LÄHEDAL' )}</em>` : '';
 				e.style.display = 'block';
-				e.innerHTML = `<small>${this.zone ? t( 'DRIFTIVÄLJAK' ) + ' · ' + this.zone.name : 'DRIFT'}</small><b>${Math.round( C.score / 10 ) * 10}<span class="dmul">×${C.mult.toFixed( 1 )}</span></b><i>${deg}° · ${kmh} km/h</i>${tag}`;
+				e.innerHTML = `<small>${this.zone ? t( 'DRIFTIVÄLJAK' ) + ' | ' + this.zone.name : 'DRIFT'}</small><b>${Math.round( C.score / 10 ) * 10}<span class="dmul">×${C.mult.toFixed( 1 )}</span></b><i>${deg}° | ${kmh} km/h</i>${tag}`;
 
 			}
-			else if ( this.zone && this.zone.stunt ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'STUNTPARK' )} · ${this.zone.name}</small><i>${t( 'Hüpped ja drift annavad punkte koos' )} · ${t( 'Freestyle: peatu roosas ringis paddocki ees' )}${b ? ' · ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
-			else if ( this.zone ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'DRIFTIVÄLJAK' )} · ${this.zone.name}</small><i>${t( 'Alusta: peatu roosas valgussambas' )} · ${Math.round( DRIFT_SECS / 60 )} min${b ? ' · ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
+			else if ( this.zone && this.zone.stunt ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'STUNTPARK' )} | ${this.zone.name}</small><i>${t( 'Hüpped ja drift annavad punkte koos' )} | ${t( 'Freestyle: peatu roosas ringis paddocki ees' )}${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
+			else if ( this.zone ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'DRIFTIVÄLJAK' )} | ${this.zone.name}</small><i>${t( 'Alusta: peatu roosas valgussambas' )} | ${Math.round( DRIFT_SECS / 60 )} min${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
 			else e.style.display = 'none';
 			return;
 
@@ -1149,7 +1149,7 @@ export class Game {
 			const J = this.jump, p = this.vehicle.pos, S = this.skijump;
 			const live = J.air && S && S.fromTable( J.x, J.z ) ? S.distance( p.x, p.z ) : null, best = r.best ? r.best.v.toFixed( 1 ) + ' m' : '-';
 			const big = live !== null ? live.toFixed( 1 ) + ' m' : r.last !== undefined ? r.last.toFixed( 1 ) + ' m' : 'K50';
-			e.innerHTML = `<small>${t( 'SUUSAHÜPE' )} · Nõmme</small><b>${big}</b><i>${t( 'rekord' )} ${best} · K 50 m · HS 60 m${r.state === 'run' && live === null && r.last === undefined ? ' · ' + t( 'hoia auto sirge' ) : ''}</i>`;
+			e.innerHTML = `<small>${t( 'SUUSAHÜPE' )} | Nõmme</small><b>${big}</b><i>${t( 'rekord' )} ${best} | K 50 m | HS 60 m${r.state === 'run' && live === null && r.last === undefined ? ' | ' + t( 'hoia auto sirge' ) : ''}</i>`;
 			return;
 
 		}
@@ -1157,8 +1157,8 @@ export class Game {
 		if ( r.type === 'drift' ) {
 
 			const left = Math.max( 0, r.dur - r.t ), out = this.zone !== r.Z && r.state === 'run';
-			const live = C.on && C.score > 50 ? ` · ${t( 'kombo' )} ${Math.round( C.score / 10 ) * 10} ×${C.mult.toFixed( 1 )}` : '';
-			e.innerHTML = `<small>${r.Z.stunt ? 'FREESTYLE' : 'DRIFT'} · ${r.Z.name}</small><b>${Math.round( r.score ).toLocaleString( 'et-EE' )}</b><i>${fmtTime( left ).replace( /\.\d$/, '' )} · ${t( 'rekord' )} ${r.best ? r.best.toLocaleString( 'et-EE' ) : '-'}${live}</i>${out ? `<em class="dtag">${t( 'TAGASI ALASSE' )} · ${Math.ceil( DRIFT_AWAY - r.out )} s</em>` : C.on && C.tagT > 0 ? `<em class="dtag">${t( C.tag )}</em>` : ''}`;
+			const live = C.on && C.score > 50 ? ` | ${t( 'kombo' )} ${Math.round( C.score / 10 ) * 10} ×${C.mult.toFixed( 1 )}` : '';
+			e.innerHTML = `<small>${r.Z.stunt ? 'FREESTYLE' : 'DRIFT'} | ${r.Z.name}</small><b>${Math.round( r.score ).toLocaleString( 'et-EE' )}</b><i>${fmtTime( left ).replace( /\.\d$/, '' )} | ${t( 'rekord' )} ${r.best ? r.best.toLocaleString( 'et-EE' ) : '-'}${live}</i>${out ? `<em class="dtag">${t( 'TAGASI ALASSE' )} | ${Math.ceil( DRIFT_AWAY - r.out )} s</em>` : C.on && C.tagT > 0 ? `<em class="dtag">${t( C.tag )}</em>` : ''}`;
 			return;
 
 		}
@@ -1167,15 +1167,15 @@ export class Game {
 		if ( r.type === 'circuit' ) {
 
 			const n = r.gates.length;
-			if ( r.T.gym ) e.innerHTML = `<small>${t( 'VIGURSÕIT' )} · ${t( r.T.name )} · ${r.box ? 'STOP' : t( 'värav' ) + ' ' + ( ( ( r.next - 1 ) % n ) + 1 ) + '/' + n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.cones ? ' · ' + t( 'koonused' ) + ' +' + r.cones + ' s' : ''}</i>${r.box && r.state === 'run' ? `<em class="dtag">${t( r.inBox ? 'JÄÄ SEISMA' : 'PEATU KOLLASES KASTIS' )}</em>` : ''}`;
-			else e.innerHTML = `<small>${r.T.name} · ${t( 'ring' )} ${r.lap + 1} · ${t( 'värav' )} ${( ( r.next - 1 ) % n ) + 1}/${n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.laps.length ? ' · ' + t( 'eelmine' ) + ' ' + fmtTime( r.laps[ r.laps.length - 1 ] ) : ''} · ${dist}</i>`;
+			if ( r.T.gym ) e.innerHTML = `<small>${t( 'VIGURSÕIT' )} | ${t( r.T.name )} | ${r.box ? 'STOP' : t( 'värav' ) + ' ' + ( ( ( r.next - 1 ) % n ) + 1 ) + '/' + n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.cones ? ' | ' + t( 'koonused' ) + ' +' + r.cones + ' s' : ''}</i>${r.box && r.state === 'run' ? `<em class="dtag">${t( r.inBox ? 'JÄÄ SEISMA' : 'PEATU KOLLASES KASTIS' )}</em>` : ''}`;
+			else e.innerHTML = `<small>${r.T.name} | ${t( 'ring' )} ${r.lap + 1} | ${t( 'värav' )} ${( ( r.next - 1 ) % n ) + 1}/${n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.laps.length ? ' | ' + t( 'eelmine' ) + ' ' + fmtTime( r.laps[ r.laps.length - 1 ] ) : ''} | ${dist}</i>`;
 
-		} else e.innerHTML = `<small>SPRINT · ${r.S.name}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'} · ${t( 'finišini' )} ${dist}${r.pen ? ' · +' + r.pen.toFixed( 1 ) + ' s' : ''}</i>`;
+		} else e.innerHTML = `<small>SPRINT | ${r.S.name}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'} | ${t( 'finišini' )} ${dist}${r.pen ? ' | +' + r.pen.toFixed( 1 ) + ' s' : ''}</i>`;
 		if ( r.rival || ( r.ghost && r.gd !== null && r.gd !== undefined ) ) {
 
 			const x = document.createElement( 'em' ); x.className = 'rival';
-			const gap = r.gd !== null && r.gd !== undefined && r.state === 'run' ? ' · ' + ( r.gd <= 0 ? '−' : '+' ) + Math.abs( r.gd ).toFixed( 1 ) : '';
-			x.textContent = r.rival ? t( 'VASTANE' ) + ' · ' + r.rival.name + ' · ' + fmtTime( r.rival.t ) : t( 'SINU PARIM' );
+			const gap = r.gd !== null && r.gd !== undefined && r.state === 'run' ? ' | ' + ( r.gd <= 0 ? '−' : '+' ) + Math.abs( r.gd ).toFixed( 1 ) : '';
+			x.textContent = r.rival ? t( 'VASTANE' ) + ' | ' + r.rival.name + ' | ' + fmtTime( r.rival.t ) : t( 'SINU PARIM' );
 			if ( gap ) {
 
 				// live timing: a big delta against the ghost, green when you are ahead, red when behind

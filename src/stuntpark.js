@@ -836,7 +836,7 @@ export class StuntPark {
 				x.fillStyle = '#f4f4ef'; x.font = 'bold 40px Arial'; x.textBaseline = 'top'; x.textAlign = 'left';
 				x.fillText( f.name.toUpperCase(), 30, y + 10, w - 40 );
 				x.fillStyle = '#9aa4b0'; x.font = 'bold 26px Arial';
-				x.fillText( `${ ( f.H ).toFixed( 1 ).replace( '.', ',' ) } m · ${ f.th }°${ f.gap ? ' · ' + f.gap + ' m' : '' }`, 30, y + 58 );
+				x.fillText( `${ ( f.H ).toFixed( 1 ).replace( '.', ',' ) } m | ${ f.th }°${ f.gap ? ' | ' + f.gap + ' m' : '' }`, 30, y + 58 );
 
 			} );
 
@@ -941,7 +941,7 @@ export class StuntPark {
 
 			x.fillStyle = '#121418'; x.fillRect( 0, 0, w, h ); x.fillStyle = '#f2c200'; x.fillRect( 0, h - 14, w, 14 );
 			x.fillStyle = '#f4f4ef'; x.font = 'bold 92px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText( 'HARKU STUNTPARK', w / 2, 72 );
-			x.fillStyle = '#9aa4b0'; x.font = 'bold 34px Arial'; x.fillText( 'FREESTYLE · HÜPPED · DRIFT', w / 2, 146 );
+			x.fillStyle = '#9aa4b0'; x.font = 'bold 34px Arial'; x.fillText( 'FREESTYLE | HÜPPED | DRIFT', w / 2, 146 );
 
 		}, false );
 		// the banner reads the right way from both sides (one face towards Harku tee, one towards the quarry)

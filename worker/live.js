@@ -133,6 +133,9 @@ export class LiveLobby extends DurableObject {
 
 	}
 
+	// the rooms with players in them (GET /api/live/who asks each for its roster)
+	async roomNames() { return { rooms: this.live().map( ( [ k ] ) => k ), ...this.level() }; }
+
 	async save() { await this.ctx.storage.put( { rooms: this.rooms, day: this.day } ); }
 
 }
@@ -292,6 +295,15 @@ export class LiveRoom extends DurableObject {
 		v.setUint8( 0, 3 ); v.setUint8( 1, this.level ); v.setUint16( 2, list.length, true );
 		list.forEach( ( q, i ) => { v.setUint16( 4 + i * 10, q.id, true ); v.setFloat32( 6 + i * 10, q.x, true ); v.setFloat32( 10 + i * 10, q.z, true ); } );
 		this.send( ws, b );
+
+	}
+
+	// who is in this room and where (the menu's Live linn page, GET /api/live/who): signed-in players with a position
+	roster() {
+
+		const out = [];
+		for ( const q of this.P.values() ) if ( q.id && q.vis && q.u && Number.isFinite( q.x ) ) out.push( { u: q.u, car: q.car, lv: q.lv, x: Math.round( q.x ), z: Math.round( q.z ) } );
+		return out;
 
 	}
 

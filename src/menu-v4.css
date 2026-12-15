@@ -358,3 +358,9 @@ body.nrw #results .rs-head h2 { font-size:2.1rem; }
 body.nrw #results .rs-acts { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
 body.nrw #results .rs-acts button { height:3.4rem; font-size:1rem; padding:0 .3rem; white-space:normal; line-height:1.1; }
 body.nrw #results .rs-acts #rs-again { font-size:1.3rem; }
+
+/* the car turns under a drag on the garage's free space (main.js, 15 Dec 2026) */
+#menu #v-garage { cursor:grab; }
+#menu #v-garage.turning { cursor:grabbing; }
+#menu #v-garage button, #menu #v-garage .panel { cursor:auto; }
+#menu #v-garage button { cursor:pointer; }

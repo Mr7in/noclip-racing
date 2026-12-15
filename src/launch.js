@@ -107,7 +107,7 @@ export class Launch {
 		if ( this.el ) {
 
 			this.el.className = 'done ' + kind;
-			this.label.textContent = text + ( kind === 'high' ? ' · ' + this.t( 'rattad käivad ringi' ) : kind === 'low' ? ' · ' + this.t( 'mootor vajus' ) : '' );
+			this.label.textContent = text + ( kind === 'high' ? ' | ' + this.t( 'rattad käivad ringi' ) : kind === 'low' ? ' | ' + this.t( 'mootor vajus' ) : '' );
 			this.showT = 1.8;
 
 		}

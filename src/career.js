@@ -505,7 +505,7 @@ export class Career {
 			const have = ch => this.food.filter( q => q.chain === ch && this.found.food.has( q.k ) ).length;
 			if ( have( f.chain ) === this.foodTotal[ f.chain ] && this.foodTotal[ f.chain ] > 1 ) c.xp.add( CAREER_XP.foodChain, f.chain + ' ' + t( 'täis' ), 'food' );
 			if ( this.found.food.size === this.food.length ) c.xp.add( CAREER_XP.foodAll, t( 'Kõik söögikohad' ), 'food' );
-			g.pop( t( 'KÕHT TÄIS' ) + ` · ${this.found.food.size}/${this.food.length}`, 'good', 3, f.name );
+			g.pop( t( 'KÕHT TÄIS' ) + ` | ${this.found.food.size}/${this.food.length}`, 'good', 3, f.name );
 			c.track( 'food', f.chain, f.name, this.found.food.size );
 
 		} else if ( ( this.foodCool[ f.k ] || 0 ) < performance.now() ) { this.foodCool[ f.k ] = performance.now() + 600000; g.pop( t( 'TELLIMUS VÕETUD' ), '', 2, f.name ); }
@@ -514,7 +514,7 @@ export class Career {
 		if ( this.courier ) return;
 		this.loadAddr();
 		if ( this.pickup === f ) { this.pickup = null; this.startCourier( f ); return; }
-		this.showOffer( { kind: 'courier', f, t: 10 }, `${POLT.name} · ${f.name}: ${t( 'tellimus ootab kullerit' )}`, t( 'Võta tellimus' ), t( 'Vii toit kliendile enne, kui see jahtub. Hüpped, kokkupõrked ja järsud pidurdused rikuvad toitu. Mida parem hinne, seda suurem jootraha, ja järjest tehtud tellimused kasvatavad vahetuse boonust.' ) );
+		this.showOffer( { kind: 'courier', f, t: 10 }, `${POLT.name} | ${f.name}: ${t( 'tellimus ootab kullerit' )}`, t( 'Võta tellimus' ), t( 'Vii toit kliendile enne, kui see jahtub. Hüpped, kokkupõrked ja järsud pidurdused rikuvad toitu. Mida parem hinne, seda suurem jootraha, ja järjest tehtud tellimused kasvatavad vahetuse boonust.' ) );
 
 	}
 
@@ -564,7 +564,7 @@ export class Career {
 			slideT: 0, cool: { jump: 0, crash: 0, brake: 0, kerb: 0, drift: 0 }, landT: 9, crashT: 9 };
 		this.pickup = null; this.lastFood = f;
 		if ( this.shift ) this.shift.idle = 0;
-		c.game.pop( `${POLT.name.toUpperCase()} · ${t( 'TELLIMUS PEAL' )}`, '', 4, `${f.name} → ${to} (${KIND_NAME[ q.k ][ en ? 1 : 0 ]}) · ${bagText( bag )} · ${limit} s` );
+		c.game.pop( `${POLT.name.toUpperCase()} | ${t( 'TELLIMUS PEAL' )}`, '', 4, `${f.name} → ${to} (${KIND_NAME[ q.k ][ en ? 1 : 0 ]}) | ${bagText( bag )} | ${limit} s` );
 		c.track( 'courier', 'start', f.chain, Math.round( d ), q.k );
 
 	}
@@ -642,7 +642,7 @@ export class Career {
 		C.msgT -= dt;
 		const now = this.stars( C, left );
 		E.classList.add( 'on' );
-		E.innerHTML = `<small>${poltLogo()} <span>→ ${esc( C.to )}</span></small><b>${Math.max( 0, Math.ceil( left ) )} s · ${starText( now )}</b><span class="bars"><i style="width:${( warm * 100 ).toFixed( 0 )}%"></i></span><em>${esc( C.msgT > 0 ? C.msg : left < 0 ? t( 'Toit on külm, klient ootab' ) : t( 'Toit soe' ) + ' · ' + bagText( C.bag ) )}</em>`;
+		E.innerHTML = `<small>${poltLogo()} <span>→ ${esc( C.to )}</span></small><b>${Math.max( 0, Math.ceil( left ) )} s | ${starText( now )}</b><span class="bars"><i style="width:${( warm * 100 ).toFixed( 0 )}%"></i></span><em>${esc( C.msgT > 0 ? C.msg : left < 0 ? t( 'Toit on külm, klient ootab' ) : t( 'Toit soe' ) + ' | ' + bagText( C.bag ) )}</em>`;
 
 		if ( Math.hypot( C.x - p.x, C.z - p.z ) < 22 && kmh < 12 ) {
 
@@ -655,7 +655,7 @@ export class Career {
 			c.store.set( 'cour', st );
 			const eur = this.delivered( C, now, warm > HOT, st.n, R );
 			const S = this.shift;
-			c.game.pop( ( left > 0 ? t( 'KOHAL!' ) : t( 'HILJA, AGA KOHAL' ) ) + '  ' + starText( now ) + '  +' + eurText( eur ), now >= 4 ? 'good' : '', 4.5, `${POLT.name} · ${t( 'reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★ · ${t( 'vahetus' )} ${S.n} ${t( 'tellimust' )}, ${eurText( S.eur )}${S.streak > 0 ? ` · ${t( 'boonus' )} +${Math.min( 5, S.streak ) * 10} %` : ''}` );
+			c.game.pop( ( left > 0 ? t( 'KOHAL!' ) : t( 'HILJA, AGA KOHAL' ) ) + '  ' + starText( now ) + '  +' + eurText( eur ), now >= 4 ? 'good' : '', 4.5, `${POLT.name} | ${t( 'reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★ | ${t( 'vahetus' )} ${S.n} ${t( 'tellimust' )}, ${eurText( S.eur )}${S.streak > 0 ? ` | ${t( 'boonus' )} +${Math.min( 5, S.streak ) * 10} %` : ''}` );
 			c.track( 'courier', 'done', String( now ), Math.round( C.t ), Math.round( R.avg * 100 ) );
 			setTimeout( () => this.nextOrder(), 3500 );
 
@@ -663,7 +663,7 @@ export class Career {
 
 			this.courier = null; E.classList.remove( 'on' );
 			const R = this.rate( 1 );
-			c.game.pop( `${POLT.name.toUpperCase()} · ${t( 'TELLIMUS TÜHISTATI' )}`, '', 3, `${starText( 1 )} · ${t( 'Kulleri reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★` );
+			c.game.pop( `${POLT.name.toUpperCase()} | ${t( 'TELLIMUS TÜHISTATI' )}`, '', 3, `${starText( 1 )} | ${t( 'Kulleri reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★` );
 			this.endShift();
 			c.track( 'courier', 'cancel', '', Math.round( C.t ), Math.round( R.avg * 100 ) );
 
@@ -712,7 +712,7 @@ export class Career {
 
 			let xp = 0; for ( let i = ( P.lvl || 0 ) + 1; i <= lvl; i ++ ) xp += LEVELS[ i ].xp || 0;
 			P.lvl = lvl;
-			setTimeout( () => { c.xp.add( xp, POLT.name + ': ' + levelName( lvl ), 'courier' ); c.game.pop( `${POLT.name.toUpperCase()} · ${t( 'UUS TASE' )}`, 'good', 4, levelName( lvl ) ); }, 4700 );
+			setTimeout( () => { c.xp.add( xp, POLT.name + ': ' + levelName( lvl ), 'courier' ); c.game.pop( `${POLT.name.toUpperCase()} | ${t( 'UUS TASE' )}`, 'good', 4, levelName( lvl ) ); }, 4700 );
 			c.track( 'courier', 'level', String( lvl ), n );
 
 		}
@@ -724,7 +724,7 @@ export class Career {
 
 			const add = D.on( { stars, eur, hot, knocks: C.n, shiftN: S.n } );
 			P.d.p = D.max ? Math.max( P.d.p, add ) : Math.round( ( P.d.p + add ) * 100 ) / 100;
-			if ( P.d.p >= D.goal ) { P.d.done = true; setTimeout( () => { c.xp.add( DAY_XP, POLT.name + ': ' + t( 'päeva väljakutse' ), 'courier' ); c.toast && c.toast( `${POLT.name}: ${t( 'päeva väljakutse tehtud' )} · ${D.text[ getLang() === 'en' ? 1 : 0 ]}` ); }, 2200 ); }
+			if ( P.d.p >= D.goal ) { P.d.done = true; setTimeout( () => { c.xp.add( DAY_XP, POLT.name + ': ' + t( 'päeva väljakutse' ), 'courier' ); c.toast && c.toast( `${POLT.name}: ${t( 'päeva väljakutse tehtud' )} | ${D.text[ getLang() === 'en' ? 1 : 0 ]}` ); }, 2200 ); }
 
 		}
 
@@ -743,7 +743,7 @@ export class Career {
 		const near = this.food.filter( f => f !== this.lastFood ).map( f => [ Math.hypot( f.x - p.x, f.z - p.z ), f ] ).filter( q => q[ 0 ] > 150 && q[ 0 ] < 2500 ).sort( ( a, b ) => a[ 0 ] - b[ 0 ] ).slice( 0, 3 );
 		if ( ! near.length ) return;
 		const [ d, f ] = near[ Math.floor( Math.random() * near.length ) ];
-		this.showOffer( { kind: 'pickup', f, t: 14 }, `${POLT.name} · ${t( 'uus tellimus' )}: ${f.name}, ${fmtD( d )}`, t( 'Võtan' ), t( 'Sõida söögikohta ja peatu selle ees. Vahetus kestab, kuni võtad järgmise tellimuse peale nelja minuti jooksul.' ) );
+		this.showOffer( { kind: 'pickup', f, t: 14 }, `${POLT.name} | ${t( 'uus tellimus' )}: ${f.name}, ${fmtD( d )}`, t( 'Võtan' ), t( 'Sõida söögikohta ja peatu selle ees. Vahetus kestab, kuni võtad järgmise tellimuse peale nelja minuti jooksul.' ) );
 
 	}
 
@@ -754,7 +754,7 @@ export class Career {
 
 		const S = this.shift, c = this.c;
 		this.shift = null; this.pickup = null;
-		if ( S && S.n > 1 && ! c.game.run ) c.game.pop( `${POLT.name.toUpperCase()} · ${t( 'VAHETUS LÄBI' )}`, '', 4, `${S.n} ${t( 'tellimust' )} · ${eurText( S.eur )}` );
+		if ( S && S.n > 1 && ! c.game.run ) c.game.pop( `${POLT.name.toUpperCase()} | ${t( 'VAHETUS LÄBI' )}`, '', 4, `${S.n} ${t( 'tellimust' )} | ${eurText( S.eur )}` );
 		if ( S ) c.track( 'courier', 'shift', '', S.n, Math.round( S.eur * 100 ) );
 
 	}
@@ -819,8 +819,8 @@ export class Career {
 
 			E.classList.add( 'on' ); R.shown = true;
 			const left = Math.max( 0, s.len - done ), leftTxt = left < 1000 ? Math.round( left / 10 ) * 10 + ' m' : ( left / 1000 ).toFixed( 1 ).replace( '.', ',' ) + ' km';
-			const recTxt = R.rec ? `${t( 'Rekord' )} ${c.fmtTime( R.rec.ms / 1000 )} · ${esc( R.rec.username )}` : R.best ? `${t( 'Sinu parim' )} ${c.fmtTime( R.best.t )}` : t( 'Rekord on veel võtmata' );
-			E.innerHTML = `<small>${t( 'Tänavarekord' )} · ${esc( s.name )} · ${t( 'finišini' )} ${leftTxt}</small><b>${c.fmtTime( R.t )}</b><span class="bars"><i style="width:${( frac * 100 ).toFixed( 1 )}%"></i></span><em>${recTxt}</em>`;
+			const recTxt = R.rec ? `${t( 'Rekord' )} ${c.fmtTime( R.rec.ms / 1000 )} | ${esc( R.rec.username )}` : R.best ? `${t( 'Sinu parim' )} ${c.fmtTime( R.best.t )}` : t( 'Rekord on veel võtmata' );
+			E.innerHTML = `<small>${t( 'Tänavarekord' )} | ${esc( s.name )} | ${t( 'finišini' )} ${leftTxt}</small><b>${c.fmtTime( R.t )}</b><span class="bars"><i style="width:${( frac * 100 ).toFixed( 1 )}%"></i></span><em>${recTxt}</em>`;
 
 		}
 
@@ -839,7 +839,7 @@ export class Career {
 		const beat = R.rec && secs * 1000 < R.rec.ms;
 		c.xp.add( CAREER_XP.street, t( 'Tänav läbitud' ), 'street' );
 		if ( isBest && prev ) c.xp.add( CAREER_XP.streetRec, t( 'Uus parim aeg' ), 'street' );
-		g.pop( beat ? t( 'TÄNAVAREKORD!' ) : t( 'TÄNAV LÄBITUD' ), beat || isBest ? 'good' : '', 4, `${R.s.name} · ${c.fmtTime( secs )}${prev ? ' · ' + t( 'parim' ) + ' ' + c.fmtTime( Math.min( secs, prev.t ) ) : ''}` );
+		g.pop( beat ? t( 'TÄNAVAREKORD!' ) : t( 'TÄNAV LÄBITUD' ), beat || isBest ? 'good' : '', 4, `${R.s.name} | ${c.fmtTime( secs )}${prev ? ' | ' + t( 'parim' ) + ' ' + c.fmtTime( Math.min( secs, prev.t ) ) : ''}` );
 		c.submit( R.id, secs );
 		c.track( 'street', R.id, c.carId(), secs, beat ? 1 : 0 );
 		if ( ! c.account.user ) this.askAccount( 'time' );
@@ -918,7 +918,7 @@ export class Career {
 			this.found.photo.add( i ); c.store.set( 'photo1', [ ...this.found.photo ] );
 			c.onFound( 'photo', i );
 			c.xp.add( CAREER_XP.photo, t( 'Foto' ) + ': ' + v[ 0 ], 'photo' );
-			c.toast( t( 'Foto' ) + ` · ${this.found.photo.size}/${d.views.length}` );
+			c.toast( t( 'Foto' ) + ` | ${this.found.photo.size}/${d.views.length}` );
 
 		} );
 
@@ -963,7 +963,7 @@ export class Career {
 
 		const c = this.c, Ds = this.districts().sort( ( a, b ) => b.pct - a.pct || a.name.localeCompare( b.name ) );
 		const KN = { token: t( 'märgid' ), view: t( 'vaatekohad' ), fuel: t( 'tanklad' ), food: t( 'söögikohad' ), circuit: t( 'rajad' ), sprint: t( 'sprindid' ), drift: t( 'driftialad' ) };
-		const rows = Ds.map( D => `<div class="ds-row${D.done === D.n ? ' full' : ''}"><div class="ds-h"><b>${esc( D.name )}</b><em>${Math.floor( D.pct * 100 )} %</em></div><span class="ui-bar collect"><i style="width:${( D.pct * 100 ).toFixed( 1 )}%"></i></span><small>${Object.entries( D.kinds ).map( ( [ k, a ] ) => `${KN[ k ] || k} ${a[ 0 ]}/${a[ 1 ]}` ).join( ' · ' )}</small>${D.done === D.n ? `<small class="ttl">${esc( titleOfDistrict( D.name ) )}</small>` : ''}</div>` ).join( '' );
+		const rows = Ds.map( D => `<div class="ds-row${D.done === D.n ? ' full' : ''}"><div class="ds-h"><b>${esc( D.name )}</b><em>${Math.floor( D.pct * 100 )} %</em></div><span class="ui-bar collect"><i style="width:${( D.pct * 100 ).toFixed( 1 )}%"></i></span><small>${Object.entries( D.kinds ).map( ( [ k, a ] ) => `${KN[ k ] || k} ${a[ 0 ]}/${a[ 1 ]}` ).join( ' | ' )}</small>${D.done === D.n ? `<small class="ttl">${esc( titleOfDistrict( D.name ) )}</small>` : ''}</div>` ).join( '' );
 		const st = c.store.get( 'cour', { n: 0 } ), D = this.dailyOf();
 		const mine = this.streets.filter( s => c.game.best( s.id + '.a' ) || c.game.best( s.id + '.b' ) ).length;
 		return `<div class="ds-grid">${rows}</div>

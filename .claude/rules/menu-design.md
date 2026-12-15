@@ -265,3 +265,21 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
 - Tulemused: event picture dimmed behind, place and time big on the left with laps and board, XP and next car right.
 - Ostmine: the garage pay button opens `#buy` (what you get, the price); "Maksa Stripe'iga" starts `account.pay()`,
   a guest gets the sign-in card first.
+
+## Martin's list, 15 Dec 2026
+- Focus box (keyboard / pad): takes the item's own shape: its untransformed size, its transform (the home panels' skewX) about
+  its centre and its corner radius (main.js trackFocus). It was an upright box round the slanted panels.
+- Garage: a drag on the screen's free space turns the car (the v4 garage screen lay over the canvas, so the canvas drag never
+  fired); `#v-garage` shows a grab cursor. The ride height is seen on the turntable: main.js `showRide` puts the wheels where the
+  game holds them at rest (0.265 + sit in the body frame) plus the drop (never past `lowRoom`) and lowers the whole car with them,
+  tyres on the floor. The old shell-only drop (`showRoom`) was 0 for most cars, so nothing moved.
+- Songs: every song its own cover again, public/music/art/<song>.jpg, one of the game's cars each (26 songs, 26 cars, the
+  Batmobile left out), shot on the garage turntable in software Chrome (script: garage, `__game.turn`, 800 px crop, 512 px with a
+  dark vignette). The AI-looking per-song crops are gone. cover-1 / cover-2 are the fallback for a song with no file.
+- Boot screen: public/loading-cars.jpg (the old Volvo 850, Impreza, E30 strip) again as a band across the middle, Martin's
+  call (15 Dec 2026). Trips still show public/loading.webp. Menu pictures: Martin sends his own; use those when they come.
+- One city: Vaba sõit is gone from the home panels (Live linn first and wide); `race: 'free'` opens Live linn; the setting
+  "Teised sõitjad linnas" is gone and store `live` is forced to 1. The Live linn page lists who is in the city now
+  (GET /api/live/who via liveCount) and every intro's map carries their dots. Results button "Tagasi linna".
+- Boonusklass is shown as "Kindlustuse riskihinnang" / "Insurance Risk Score" (the code and boards keep `bk`, boonus.js).
+- The middle dot (U+00B7) is gone from the whole game (Martin: AI slop): " | " between items. Do not bring it back.

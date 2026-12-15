@@ -11,7 +11,7 @@ import { voiceFor } from './engine-voices.js';
 import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carModel, hasCarModel } from './car.js';
 import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor } from './badges.js';
 import { Secrets } from './secret.js';
-import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL } from './xp.js';
+import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL, levelOfV1 } from './xp.js';
 import './menu.css';
 import './ui.css';
 import './ui-v2.css';
@@ -190,7 +190,7 @@ const tokensFound = () => gameRef ? gameRef.found.tokens.size : store.get( 'toke
 function paintPlayer() {
 
 	$( 'ux-name' ).textContent = account.user || t( 'Külaline' );
-	$( 'ux-title' ).textContent = `${t( 'Tase' )} ${xp.level} · ${t( titleOf( xp.level ) )}`;
+	$( 'ux-title' ).textContent = `${t( 'Tase' )} ${xp.level} | ${t( titleOf( xp.level ) )}`;
 	$( 'ux-av' ).innerHTML = avatarSVG( avatarOf( account.user, store ) );
 
 }
@@ -205,7 +205,11 @@ setSecretCheck( id => ( store.get( 'secret1', [] ) || [] ).includes( id ) );
 // Polt's cars (badges.js POLT_CARS) open with the courier level, which the store keeps (career.js poltState)
 setPoltLevel( () => ( store.get( 'polt', null ) || {} ).lvl || 0 );
 // the full garage bought once (account.paid, see "Paid unlock" in .claude/rules/backend.md) opens every car but the secret ones
-const carOpen = id => ( account.paid && ! isHidden( id ) ) || isOpen( id, tokensFound(), tokensAll(), xp.level );
+// the XP curve got slower on 15 Dec 2026: a car a player had already opened by level under the old curve stays open
+// (store 'xpkeep': the level reached then, taken once on this device)
+if ( store.get( 'xpkeep', null ) === null ) store.set( 'xpkeep', levelOfV1( xp.total ) );
+const xpKeep = store.get( 'xpkeep', 1 ) || 1;
+const carOpen = id => ( account.paid && ! isHidden( id ) ) || isOpen( id, tokensFound(), tokensAll(), Math.max( xp.level, xpKeep ) );
 // its price as the server words it ('' = nothing for sale: the button is never drawn)
 let payPrice = '';
 if ( ! carOpen( S.car ) ) S.car = isNewPlayer() ? STARTERS[ 0 ] : 'rally';
@@ -755,12 +759,31 @@ function frameContent( cam, dt ) {
 
 function unframe( cam ) { if ( cam.view && cam.view.enabled ) { cam.clearViewOffset(); cam.userData.fx = undefined; } }
 
+// The garage shows the ride height the car will have on the street (Martin, 15 Dec 2026: changing the height did nothing to
+// the car on the turntable). The wheels stand where the suspension holds them at rest in the game (0.265 up in the body
+// frame, car.js lowRoom), a lower setting pulls them that much further up into the arches (never past lowRoom, so the tyres
+// do not come through the wings) and the whole car comes down with them, the tyres staying on the floor.
+function showRide( c, d ) {
+
+	if ( ! c.wheels || ! c.wheels.length ) return;
+	const dd = Math.min( d, c.real ? c.lowRoom : d );
+	let lift = 0;
+	c.wheels.forEach( ( w, i ) => {
+
+		const y = Math.min( c.wheelTop ? c.wheelTop[ i ] : Infinity, 0.265 + ( c.sit || 0 ) + dd );
+		w.pivot.position.y = y; lift += y - w.baseY;
+
+	} );
+	c.root.position.y = 0.56 - lift / c.wheels.length;
+
+}
+
 function renderShowroom( dt ) {
 
 		showIdle += dt;
 	// the ride height is seen at once: the shell settles onto the wheels
 	showDropNow += ( showDrop - showDropNow ) * Math.min( 1, dt * 6 );
-	if ( showCar && showCar.setDrop ) showCar.setDrop( Math.min( showDropNow, showCar.showRoom ?? showDropNow ) );
+	if ( showCar ) showRide( showCar, showDropNow );
 	if ( window.__game && window.__game.turn !== undefined ) turntable.rotation.y = window.__game.turn;
 	else { if ( showIdle > 3 ) showTurn += dt * 0.25; turntable.rotation.y += ( showTurn - turntable.rotation.y ) * Math.min( 1, dt * 12 ); }
 	if ( showIdle > 3 ) showPitch *= 1 - Math.min( 1, dt * 1.5 );
@@ -820,9 +843,9 @@ const OPTS = {
 	rush: { label: 'Kiiruseefektid', values: [ 0, 1, 2 ], names: [ 'Väljas', 'Kerge', 'Tugev' ], get: () => S.rush, set: v => { S.rush = v; store.set( 'rush', v ); } },
 	tacho: { label: 'Tahhomeeter', values: [ 0, 1 ], names: [ 'Analoog', 'Digiriba' ], get: () => S.tacho, set: v => { S.tacho = v; store.set( 'tacho', v ); applyTacho(); } },
 	lang: { label: 'Keel', values: [ 'et', 'en' ], names: [ 'Eesti', 'English' ], get: () => getLang(), set: v => { setLang( v ); applyLang(); } },
-	fps: { label: 'Kaadrilimiit', values: [ 'auto', 0, 120, 60 ], get names() { return [ t( 'Auto' ) + ' · ' + Math.round( pacer.fps ), 'Piiramata', '120', '60' ]; }, get: () => S.fps, set: v => { S.fps = v; store.set( 'fps', v ); pacer.setLimit( v ); } },
-	// Auto: the governor (quality.js) moves the tier to hold 60 FPS; the row shows the tier in use ("Auto · Madal")
-	detail: { label: 'Graafika', values: [ 'auto', 0, 1, 2, 3, 4 ], get names() { return [ t( 'Auto' ) + ' · ' + t( TIER_NAMES[ S.detail ] ), ...TIER_NAMES ]; }, get: () => S.gfx, set: v => { S.gfx = v; store.set( 'gfx', v ); governor.cap = 0; governor.trial = null; if ( v !== 'auto' ) setTier( v, 'hand' ); else { const k = store.get( 'gfxtier', null ); setTier( TIERS[ k ] ? k : guessTier( GPU, isTouch ), 'hand' ); governor.settle( 2 ); } } },
+	fps: { label: 'Kaadrilimiit', values: [ 'auto', 0, 120, 60 ], get names() { return [ t( 'Auto' ) + ' | ' + Math.round( pacer.fps ), 'Piiramata', '120', '60' ]; }, get: () => S.fps, set: v => { S.fps = v; store.set( 'fps', v ); pacer.setLimit( v ); } },
+	// Auto: the governor (quality.js) moves the tier to hold 60 FPS; the row shows the tier in use ("Auto | Madal")
+	detail: { label: 'Graafika', values: [ 'auto', 0, 1, 2, 3, 4 ], get names() { return [ t( 'Auto' ) + ' | ' + t( TIER_NAMES[ S.detail ] ), ...TIER_NAMES ]; }, get: () => S.gfx, set: v => { S.gfx = v; store.set( 'gfx', v ); governor.cap = 0; governor.trial = null; if ( v !== 'auto' ) setTier( v, 'hand' ); else { const k = store.get( 'gfxtier', null ); setTier( TIERS[ k ] ? k : guessTier( GPU, isTouch ), 'hand' ); governor.settle( 2 ); } } },
 	engsnd: { label: 'Mootorihääl', values: [ 'synth', 'rec' ], names: [ 'Mootorimudel', 'Salvestis' ], get: () => S.engsnd, set: v => { S.engsnd = v; store.set( 'engsnd3', v ); audio.setCar( S.car ); } },
 	turbo: { label: 'Turbohääl', values: [ 0, 1, 2 ], names: [ 'Vaikne', 'Tavaline', 'Valju' ], get: () => S.turbo, set: v => { S.turbo = v; store.set( 'turbosnd', v ); } },
 	sfx: { label: 'Mänguheli', values: [ 0, 0.25, 0.5, 0.75, 1 ], names: [ 'Väljas', '25%', '50%', '75%', '100%' ], get: () => S.sfx, set: v => { S.sfx = v; store.set( 'sfx', v ); audio.unlock(); audio.sfxLevel(); } },
@@ -963,11 +986,11 @@ const AIDS = [ 'model', 'aid', 'abs', 'tc', 'esc', 'steer', 'brake', 'box' ];
 buildOpts( $( 'maids' ), AIDS );
 buildOpts( $( 'mopts' ), isTouch ? [ 'cam', 'tilt', 'susp', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho' ] );
 buildOpts( $( 'msound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
-buildOpts( $( 'mgfx' ), [ 'lang', 'detail', 'fps', 'live' ] );
+buildOpts( $( 'mgfx' ), [ 'lang', 'detail', 'fps' ] );
 buildOpts( $( 'paids' ), AIDS );
 buildOpts( $( 'pdrive' ), isTouch ? [ 'cam', 'tilt', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'rush', 'tacho' ] );
 buildOpts( $( 'popts' ), [ 'car', 'color', 'rim', 'height', 'susp', 'exhaust' ] );
-buildOpts( $( 'pgfx' ), [ 'lang', 'detail', 'fps', 'live' ] );
+buildOpts( $( 'pgfx' ), [ 'lang', 'detail', 'fps' ] );
 buildOpts( $( 'psound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
 buildOpts( $( 'hopts' ), [ 'place' ] );
 buildOpts( $( 'gopts-c' ), [ 'color' ] );
@@ -1035,9 +1058,9 @@ function garagePick( id ) {
 
 }
 const DRIVE = { awd: '4WD', fwd: 'FWD', rwd: 'RWD' };
-const TAGS = { rally: '4WD · Turbo · Boxer 2.2', touring: 'Esivedu · Turbo · 5 silindrit', coupe: 'Tagavedu · S14 2.3', sierra: 'Tagavedu · Turbo · Cosworth YB 2.0', porsche: 'Tagavedu · Turbo · Bokser-6 3.0', evo: '4WD · Turbo · 4G63 2.0', zx: 'Tagavedu · Biturbo · V6 3.0',
-	celica: '4WD · Turbo · 3S-GTE 2.0', r34: '4WD · Biturbo · RB26DETT 2.6', gryaris: '4WD · Turbo + hübriid · 1.6', f40: 'Tagavedu · Biturbo · V8 2.9',
-	fabia: '4WD · Turbo · Rally2 1.6', i20: '4WD · Turbo · Rally1 1.6', f108: 'Tagavedu · V8 2.4 · 19 000 p/min', golf4: '4WD · VR6 3.2 · Polti kulleriauto' };
+const TAGS = { rally: '4WD | Turbo | Boxer 2.2', touring: 'Esivedu | Turbo | 5 silindrit', coupe: 'Tagavedu | S14 2.3', sierra: 'Tagavedu | Turbo | Cosworth YB 2.0', porsche: 'Tagavedu | Turbo | Bokser-6 3.0', evo: '4WD | Turbo | 4G63 2.0', zx: 'Tagavedu | Biturbo | V6 3.0',
+	celica: '4WD | Turbo | 3S-GTE 2.0', r34: '4WD | Biturbo | RB26DETT 2.6', gryaris: '4WD | Turbo + hübriid | 1.6', f40: 'Tagavedu | Biturbo | V8 2.9',
+	fabia: '4WD | Turbo | Rally2 1.6', i20: '4WD | Turbo | Rally1 1.6', f108: 'Tagavedu | V8 2.4 | 19 000 p/min', golf4: '4WD | VR6 3.2 | Polti kulleriauto' };
 const DESCS = {
 	golf4: 'Neljanda põlvkonna Golfi tipp 2002. aastast: 3,2-liitrine VR6, 241 hj, Haldexi nelikvedu ja kuuekäiguline käsikast. Eesti tänavapildi legend ja Polti kiireim kulleriauto: toit jõuab kohale soojalt ja VR6 ulgumise saatel. Avaneb, kui jõuad Poltis tasemele Polt Pro.',
 	rally: 'Ralli MM-i tiitlite auks tehtud piiratud seeria 1998. aastast. Lai WRC-kere, kuldsed veljed ja 2,2-liitrine turbo-boxer. Nelikvedu haarab igal pinnal, kõige kodusem kitsastel vanalinna tänavatel.',
@@ -1061,6 +1084,7 @@ function refreshUI() {
 	for ( const row of document.querySelectorAll( '.opt[data-opt]' ) ) {
 
 		const k = row.dataset.opt, o = OPTS[ k ], ui = UI[ k ] || 'cyc', cur = o.get(), idx = o.values.indexOf( cur );
+		if ( k === 'rim' ) row.hidden = !! ( showCar && showCar.id === S.car && showCar.hasRims === false );
 		row.firstElementChild.textContent = t( o.label );
 		if ( ui === 'cyc' ) row.querySelector( 'em' ).textContent = t( o.names[ idx ] ?? '' );
 		else if ( ui === 'seg' ) row.querySelectorAll( '.sg' ).forEach( ( b, i ) => { b.textContent = t( o.names[ i ] ); b.setAttribute( 'aria-pressed', i === idx ); } );
@@ -1100,8 +1124,8 @@ function refreshUI() {
 		// the progression the car belongs to, on every card, open or not
 		const g = groupOf( id ), tk = b.querySelector( '.gtrk' );
 		tk.className = 'gtrk ' + g + ( open ? ' open' : '' );
-		tk.textContent = g === 'xp' ? `XP · ${t( 'tase' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} · ${needFor( id, nAll )}` : g === 'polt' ? `Polt · ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
-		b.title = `${sp.name} · ${sp.hp} ${t( 'hj' )} · ${DRIVE[ sp.drive ]}`;
+		tk.textContent = g === 'xp' ? `XP | ${t( 'tase' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
+		b.title = `${sp.name} | ${sp.hp} ${t( 'hj' )} | ${DRIVE[ sp.drive ]}`;
 		// the next car to open in its group shows how far it is
 		const nextUp = ! open && ! poltFor( id ) && ( levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
 		const br = b.querySelector( '.ui-bar' );
@@ -1131,7 +1155,7 @@ function refreshUI() {
 
 		// a Polt car: the courier level it comes with, how many deliveries are done and the rating it asks for
 		const L = POLT_LEVELS[ poltFor( vid ) ], I = career.poltInfo(), en = getLang() === 'en' ? 1 : 0;
-		$( 'gl-txt' ).textContent = `Polt · ${L.name[ en ]} · ${Math.min( I.n, L.n )} / ${L.n} ${t( 'tellimust' )}`;
+		$( 'gl-txt' ).textContent = `Polt | ${L.name[ en ]} | ${Math.min( I.n, L.n )} / ${L.n} ${t( 'tellimust' )}`;
 		$( 'gl-bar' ).style.width = Math.min( 100, I.n / L.n * 100 ) + '%';
 		$( 'gl-sub' ).textContent = t( 'Polti kulleri auto. Vii kohale %n tellimust ja hoia kulleri reiting vähemalt %r tärni peal. Tellimuse saad, kui peatud söögikoha ees, või lehelt Sõida > Polt.' ).replace( '%n', L.n ).replace( '%r', ( L.rate || 0 ).toFixed( 1 ).replace( '.', en ? '.' : ',' ) );
 
@@ -1145,7 +1169,7 @@ function refreshUI() {
 	}
 
 	$( 'gl-pay' ).hidden = ! ( lockv && payPrice && ! account.paid );
-	if ( payPrice ) $( 'gl-pay' ).textContent = `${t( 'Ava kõik autod' )} · ${payPrice}`;
+	if ( payPrice ) $( 'gl-pay' ).textContent = `${t( 'Ava kõik autod' )} | ${payPrice}`;
 
 	const sp = specOf( vid );
 	$( 'ci-name' ).textContent = sp.name;
@@ -1160,7 +1184,7 @@ function refreshUI() {
 	$( 'ci-cmp' ).textContent = vid === S.car ? '' : `${t( 'Võrreldes sinu autoga' )} (${mine.name}): ${sg( sp.hp - mine.hp )} ${t( 'hj' )}, ${sg( sp.mass - mine.mass )} kg${sp.drive !== mine.drive ? ', ' + DRIVE[ sp.drive ] : ''}`;
 	const mx = k => Math.max( ...CAR_SPECS.map( c => c[ k ] ) );
 	$( 'cb-hp' ).style.width = sp.hp / mx( 'hp' ) * 100 + '%'; $( 'cb-kg' ).style.width = sp.mass / mx( 'mass' ) * 100 + '%'; $( 'cb-rpm' ).style.width = sp.redline / mx( 'redline' ) * 100 + '%';
-	$( 'go-sub' ).textContent = sp.name + ' · ' + t( PLACES[ S.place ].name );
+	$( 'go-sub' ).textContent = sp.name + ' | ' + t( PLACES[ S.place ].name );
 	$( 'u-sound' ).classList.toggle( 'off', S.music <= 0 && S.sfx <= 0 );
 	for ( const v of document.querySelectorAll( '[data-mp] .vl' ) ) { v.value = Math.round( S.music * 100 ); v.style.setProperty( '--p', S.music * 100 + '%' ); }
 	if ( inMenu && ( menuView === 'garage' || showCar ) && ( ! showCar || showCar.id !== viewId() ) ) makeShowCar();
@@ -1200,9 +1224,16 @@ addEventListener( 'pointerdown', () => navKeys( false ) );
 	requestAnimationFrame( trackFocus );
 	const root = navOn && ( inMenu || paused ) ? navRoot() : null, el = root && root.querySelector( '.nav.focus' );
 	if ( ! el ) { focusBox.classList.remove( 'on' ); return; }
-	const r = el.getBoundingClientRect(), g = Math.max( 3, innerHeight * 0.005 );
-	focusBox.style.transform = `translate(${( r.left - g ).toFixed( 1 )}px,${( r.top - g ).toFixed( 1 )}px)`;
-	focusBox.style.width = ( r.width + g * 2 ).toFixed( 1 ) + 'px'; focusBox.style.height = ( r.height + g * 2 ).toFixed( 1 ) + 'px';
+	// the frame takes the item's own shape (Martin, 15 Dec 2026: on the slanted mode panels of the main menu it stood as an
+	// upright box round them): its untransformed size, its skew or turn about its centre, its corner radius
+	const r = el.getBoundingClientRect(), g = Math.max( 3, innerHeight * 0.005 ), cs = getComputedStyle( el );
+	const tf = cs.transform && cs.transform !== 'none' && el.offsetWidth ? cs.transform : '';
+	const w = ( tf ? el.offsetWidth : r.width ) + g * 2, h = ( tf ? el.offsetHeight : r.height ) + g * 2;
+	const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+	focusBox.style.transform = `translate(${( cx - w / 2 ).toFixed( 1 )}px,${( cy - h / 2 ).toFixed( 1 )}px)${tf ? ' ' + tf : ''}`;
+	focusBox.style.width = w.toFixed( 1 ) + 'px'; focusBox.style.height = h.toFixed( 1 ) + 'px';
+	const rad = parseFloat( cs.borderTopLeftRadius ) || 0;
+	focusBox.style.borderRadius = rad ? ( rad + g ).toFixed( 1 ) + 'px' : '2px';
 	if ( ! focusBox.classList.contains( 'on' ) ) { focusBox.style.transition = 'none'; focusBox.classList.add( 'on' ); void focusBox.offsetWidth; focusBox.style.transition = ''; }
 
 } )();
@@ -1466,7 +1497,7 @@ $( 'p-resume' ).onclick = () => setPaused( false );
 $( 'p-reset' ).onclick = () => { setPaused( false ); resetCar(); };
 $( 'p-menu' ).onclick = () => { setPaused( false ); openMenu(); };
 $( 'p-garage' ).onclick = () => { setPaused( false ); game.stop(); openGarageFromDrive(); };
-$( 'p-stop' ).onclick = () => { if ( game.run && game.run.type === 'drift' && game.run.state === 'run' ) { setPaused( false ); game.endDrift( 'stop' ); return; } const o = circuitResult( game.run ); game.stop(); setPaused( false ); if ( o ) openResults( o ); else toast( t( 'Vaba sõit' ) ); };
+$( 'p-stop' ).onclick = () => { if ( game.run && game.run.type === 'drift' && game.run.state === 'run' ) { setPaused( false ); game.endDrift( 'stop' ); return; } const o = circuitResult( game.run ); game.stop(); setPaused( false ); if ( o ) openResults( o ); else toast( t( 'Live linn' ) ); };
 
 // ---------- results: after a sprint's finish line, or when a circuit session is ended from the pause menu ----------
 // The screen holds the game like the pause menu does (paused = true) and has its own focus list (navRoot).
@@ -1474,7 +1505,7 @@ function circuitResult( r ) {
 
 	if ( ! r || r.type !== 'circuit' || ! r.laps.length ) return null;
 	const best = Math.min( ...r.laps ), idx = r.idx, rev = r.rev;
-	return { kind: 'circuit', gym: !! r.T.gym, id: r.T.id, name: t( game.data.tracks[ idx ].name ) + ( rev ? ' · ' + t( 'tagurpidi' ) : '' ), t: best, prev: r.pb0, isBest: r.pb0 === null || best < r.pb0, laps: r.laps.length, lapList: r.laps.slice(), cones: r.cones || 0, car: vehicle.spec.id, again: () => game.startCircuit( idx, rev ) };
+	return { kind: 'circuit', gym: !! r.T.gym, id: r.T.id, name: t( game.data.tracks[ idx ].name ) + ( rev ? ' | ' + t( 'tagurpidi' ) : '' ), t: best, prev: r.pb0, isBest: r.pb0 === null || best < r.pb0, laps: r.laps.length, lapList: r.laps.slice(), cones: r.cones || 0, car: vehicle.spec.id, again: () => game.startCircuit( idx, rev ) };
 
 }
 
@@ -1492,7 +1523,7 @@ function openResults( o ) {
 }
 
 function closeResults() { document.body.classList.remove( 'rs-open' ); hub.close(); paused = false; last = performance.now(); }
-function resultsEnd() { closeResults(); game.stop(); toast( t( 'Vaba sõit' ) ); }
+function resultsEnd() { closeResults(); game.stop(); toast( t( 'Live linn' ) ); }
 $( 'rs-again' ).onclick = () => { const again = hub.again; closeResults(); skids.lift(); pendingPlace = null; again && again(); };
 $( 'rs-races' ).onclick = () => { closeResults(); game.stop(); openMenu(); showView( 'modes' ); };
 $( 'rs-garage' ).onclick = () => { closeResults(); game.stop(); openGarageFromDrive(); };
@@ -1523,7 +1554,7 @@ const RACE = {
 	polt: { img: '/polt/kebab.webp', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
 	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
 	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
-	live: { img: 'k/live', name: 'Live linn', pts: [ 'Teised sõitjad samas Tallinnas', 'Võistlused töötavad nagu tavaliselt', 'Sinu embleem on auto uksel' ] },
+	live: { img: 'k/live', name: 'Live linn', pts: [ 'Teised sõitjad samas Tallinnas', 'Võistlused töötavad nagu tavaliselt', 'Sinu embleem on auto ustel' ] },
 };
 const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'polt', 'find', 'patrol' ];
 const racePts = cat => ( RACE[ cat ].pts || t( ( MODE_PAGE[ cat ] || { pts: '' } ).pts ).split( '\n' ).slice( 0, 3 ) ).map( x => t( x ) );
@@ -1563,6 +1594,8 @@ function raceBack() {
 function openRaceMode( cat, focus ) {
 
 	if ( ! game.data ) return;
+	if ( cat === 'free' ) cat = 'live'; // one city, always online (Martin, 15 Dec 2026): Vaba sõit is Live linn
+	if ( cat === 'live' ) liveCount();
 	evCat = cat; if ( RACE_PICK.includes( cat ) ) store.set( 'evcat', cat );
 	$( 'v-modes' ).dataset.cat = cat;
 	buildModeList( focus );
@@ -1606,7 +1639,7 @@ function paintRaceHero() {
 	if ( ! R ) return;
 	h.style.backgroundImage = `url(${menuImg( R.img )})`;
 	const box = mkEl( 'div', 'rh-txt' ), sub = raceSub( cat );
-	box.append( mkEl( 'span', 'rh-chip', t( R.name ) + ( sub ? ' · ' + sub : '' ) ) );
+	box.append( mkEl( 'span', 'rh-chip', t( R.name ) + ( sub ? ' | ' + sub : '' ) ) );
 	const h2 = mkEl( 'h2' ); if ( cat === 'polt' ) h2.innerHTML = '<span class="polt">p<i></i>lt</span> <small>' + t( 'Keerame kohale.' ) + '</small>'; else h2.textContent = t( R.name );
 	box.append( h2 );
 	const ul = mkEl( 'div', 'rh-pts' ); for ( const x of racePts( cat ) ) ul.append( mkEl( 'span', '', x ) );
@@ -1619,7 +1652,7 @@ function raceInfo( it ) {
 
 	const el = $( 'rinfo' ); el.innerHTML = '';
 	el.append( mkEl( 'b', '', it.title ) );
-	for ( const x of String( it.sub || '' ).split( ' · ' ) ) el.append( mkEl( 'span', '', x ) );
+	for ( const x of String( it.sub || '' ).split( ' | ' ) ) el.append( mkEl( 'span', '', x ) );
 	el.append( mkEl( 'i', 'sp' ) );
 	const me = mkEl( 'span', 'best' ); me.append( mkEl( 'small', '', t( 'Sinu parim' ) + ' ' ), document.createTextNode( it.right || '-:--' ) ); el.append( me );
 
@@ -1709,9 +1742,9 @@ function discImages( tabs ) {
 
 }
 const HOME_PANELS = [
-	{ id: 'free', img: 'k/free', name: 'Vaba sõit', go: () => showView( 'modes', { push: true, race: 'free' } ) },
-	{ id: 'modes', img: 'k/circuit', name: 'Võistlused', go: () => showView( 'modes', { push: true } ) },
+	// Vaba sõit and Live linn were the same drive, offline and online (Martin, 15 Dec 2026: keep only the online one)
 	{ id: 'live', img: 'k/live', name: 'Live linn', badge: 'LIVE', go: () => showView( 'modes', { push: true, race: 'live' } ) },
+	{ id: 'modes', img: 'k/circuit', name: 'Võistlused', go: () => showView( 'modes', { push: true } ) },
 	{ id: 'polt', img: '/polt/kebab.webp', name: 'Polt', go: () => showView( 'modes', { push: true, race: 'polt' } ) },
 ];
 let homeOn = 0;
@@ -1747,9 +1780,9 @@ function paintHomePanels() {
 	let I = {}; try { I = career.poltInfo(); } catch { /* before the career exists */ }
 	const on = $( 'hub-online' ), sub = {
 		free: $( 'go-sub' ).textContent || t( 'Kogu linn on sinu' ),
-		modes: t( 'Ringrajad · Sprint · Drift · Vigursõit · Hüpped' ),
-		live: on && ! on.hidden && $( 'hub-online-t' ).textContent ? $( 'hub-online-t' ).textContent : t( 'Teised sõitjad samas Tallinnas' ),
-		polt: I.rated ? `${I.level} · ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Kulleri vahetus: vii toit kohale' ),
+		modes: t( 'Ringrajad | Sprint | Drift | Vigursõit | Hüpped' ),
+		live: [ $( 'go-sub' ).textContent, on && ! on.hidden && $( 'hub-online-t' ).textContent ? $( 'hub-online-t' ).textContent : t( 'Teised sõitjad samas Tallinnas' ) ].filter( Boolean ).join( ' | ' ),
+		polt: I.rated ? `${I.level} | ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Kulleri vahetus: vii toit kohale' ),
 	};
 	for ( const b of box.children ) b.querySelector( 'small' ).textContent = sub[ b.dataset.p ] || '';
 
@@ -1927,7 +1960,7 @@ function showDetail( o ) {
 
 			const D = o.day, c = mk( 'div', 'in-day' + ( D.done ? ' done' : '' ) ), bar = mk( 'div', 'ui-bar' ), fill = mk( 'i' );
 			fill.style.width = Math.round( Math.min( 1, D.p / D.goal ) * 100 ) + '%'; bar.append( fill );
-			c.append( mk( 'span', 'ui-label', `${t( 'Tänane väljakutse' )} · +${D.xp} XP` ), mk( 'b', '', D.text ), bar, mk( 'small', '', D.done ? t( 'Tehtud' ) : D.note ) );
+			c.append( mk( 'span', 'ui-label', `${t( 'Tänane väljakutse' )} | +${D.xp} XP` ), mk( 'b', '', D.text ), bar, mk( 'small', '', D.done ? t( 'Tehtud' ) : D.note ) );
 			T.append( c );
 
 		}
@@ -2051,7 +2084,7 @@ function evCatalog() {
 
 		const b = game.best( T.id ), km = ( T.len / 1000 ).toFixed( 1 ) + ' km';
 		const br = game.best( T.id + '.r' );
-		row( t( T.name ), b ? fmtTime( b.t ) : '-:--', `${T.gym ? Math.round( T.len ) + ' m' : km} · ${T.gates.length} ${t( 'väravat' )}${br ? ' · ' + t( 'tagurpidi' ) + ' ' + fmtTime( br.t ) : ''}`, () => {
+		row( t( T.name ), b ? fmtTime( b.t ) : '-:--', `${T.gym ? Math.round( T.len ) + ' m' : km} | ${T.gates.length} ${t( 'väravat' )}${br ? ' | ' + t( 'tagurpidi' ) + ' ' + fmtTime( br.t ) : ''}`, () => {
 
 			const show = rev => {
 
@@ -2083,20 +2116,20 @@ function evCatalog() {
 	// the drift areas: a four-minute session each, started here or by stopping inside the area in free roam
 	const fmtP = n => n ? Math.round( n ).toLocaleString( 'et-EE' ) : '-';
 	const areaTxt = a => a > 99000 ? ( a / 1e6 ).toFixed( 2 ).replace( '.', ',' ) + ' km²' : Math.round( a / 100 ) * 100 + ' m²';
-	d.zones.forEach( ( z, i ) => row( z.name, fmtP( game.dzBest[ z.id ] ), `${Math.round( DRIFT_SECS / 60 )} min · ${areaTxt( z.area )}`, () => openIntro( { kind: t( z.stunt ? 'Stuntpark' : 'Driftiväljak' ), title: z.name, board: 'zone.dz.' + z.id, text: z.stunt ? t( STUNT_TEXT ) : t( '4 minutit: kogu nii palju driftipunkte kui saad\nPunkte annab ainult ala sees lõpetatud kombo\nNurk × kiirus, hea stiil kasvatab kordajat\nPuudutus poolitab kordaja, kokkupõrge või spinn kaotab kombo\nAlast väljas üle 20 sekundi: sessioon lõpeb' ),
+	d.zones.forEach( ( z, i ) => row( z.name, fmtP( game.dzBest[ z.id ] ), `${Math.round( DRIFT_SECS / 60 )} min | ${areaTxt( z.area )}`, () => openIntro( { kind: t( z.stunt ? 'Stuntpark' : 'Driftiväljak' ), title: z.name, board: 'zone.dz.' + z.id, text: z.stunt ? t( STUNT_TEXT ) : t( '4 minutit: kogu nii palju driftipunkte kui saad\nPunkte annab ainult ala sees lõpetatud kombo\nNurk × kiirus, hea stiil kasvatab kordajat\nPuudutus poolitab kordaja, kokkupõrge või spinn kaotab kombo\nAlast väljas üle 20 sekundi: sessioon lõpeb' ),
 		stats: [ [ fmtP( game.dzBest[ z.id ] ), t( 'rekord' ) ], [ Math.round( DRIFT_SECS / 60 ) + ' min', t( 'aega' ) ], [ areaTxt( z.area ), t( 'ala' ) ] ], marks: [ mk( z.start[ 0 ], z.start[ 1 ], '#ff9a2e', t( 'START' ), 7, true ) ], zones: true, focus: [ z.c[ 0 ], z.c[ 1 ], z.r * 1.25 + 40 ], go: () => { game.stop(); startGame(); game.startDrift( i ); } } ) ) );
 	head();
 	{
 
 		const B = game.jumpBest, f = ( r, n, u ) => r ? r.v.toFixed( n ) + ' ' + u : '-';
-		row( t( 'Hüppe rekordid' ), f( B.dist, 1, 'm' ), `${t( 'õhus' )} ${f( B.air, 2, 's' )} · ${t( 'kõrgus' )} ${f( B.h, 1, 'm' )}`, () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Hüppe rekordid' ), text: t( 'Hüpped on sõites alati sees\nKolm rekordit: pikkus, aeg õhus ja kõrgus\nHüpe läheb kirja, kui maandud ratastele\nOtsi künkaid, kaldteid ja parkimismaju' ),
+		row( t( 'Hüppe rekordid' ), f( B.dist, 1, 'm' ), `${t( 'õhus' )} ${f( B.air, 2, 's' )} | ${t( 'kõrgus' )} ${f( B.h, 1, 'm' )}`, () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Hüppe rekordid' ), text: t( 'Hüpped on sõites alati sees\nKolm rekordit: pikkus, aeg õhus ja kõrgus\nHüpe läheb kirja, kui maandud ratastele\nOtsi künkaid, kaldteid ja parkimismaju' ),
 			stats: [ [ f( B.dist, 1, 'm' ), t( 'pikkus' ) ], [ f( B.air, 2, 's' ), t( 'õhus' ) ], [ f( B.h, 1, 'm' ), t( 'kõrgus' ) ] ], marks: [ mk( vehicle.pos.x, vehicle.pos.z, '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); } } ) );
 		const ru = airport.runUp(), rp = airport.rd;
 		row( t( 'Lennujaama hüppemägi' ), f( B.dist, 1, 'm' ), t( 'Neli hüppemäge mööda lennurada, suurim idaotsas' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Lennujaama hüppemägi' ), text: t( 'Neli hüppemäge mööda lennurada, iga 800 m tagant, suurim idaotsas\nTäisgaas ja hoia auto sirge, pärast maandumist tuleb järgmine\nKollased jooned näitavad kaugust iga 25 m tagant\nHüpe läheb kirja, kui maandud ratastele' ),
 			stats: [ [ f( B.dist, 1, 'm' ), t( 'pikkus' ) ], [ f( B.air, 2, 's' ), t( 'õhus' ) ], [ '3,2 m', t( 'mäe kõrgus' ) ] ], marks: [ mk( ru.x, ru.z, '#3ecf6a', t( 'START' ), 9, true ), mk( rp.lx, rp.lz, '#ffb400', t( 'Hüppemägi' ), 9, true ) ], focus: [ ( ru.x + rp.lx ) / 2, ( ru.z + rp.lz ) / 2, 1900 ], go: () => { game.stop(); startGame(); game.goTo( ru.x, ru.z, ru.yaw ); } } ) );
 		// the Nõmme ski jump (src/skijump.js): its board is jump.nomme (evItems)
 		const SB = game.sjBest, sp = skijump.start(), pl = skijump.pillar;
-		row( t( 'Nõmme suusahüppemägi' ), SB ? SB.v.toFixed( 1 ) + ' m' : '-', t( 'K50 · HS60, mõõdetakse mööda mäge' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Nõmme suusahüppemägi' ), board: 'jump.nomme', text: t( 'Peatu hüppemäe all oranžis valgussambas: auto viiakse torni tippu\nRohelise tulega sõida hoovälja mööda alla\nÕhus tõstab gaas nina ja pidur langetab\nPikkus mõõdetakse mööda mäge: punane joon K-punkt (50 m), sinine HS (60 m)\nHüpe läheb kirja, kui maandud ratastele' ),
+		row( t( 'Nõmme suusahüppemägi' ), SB ? SB.v.toFixed( 1 ) + ' m' : '-', t( 'K50 | HS60, mõõdetakse mööda mäge' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Nõmme suusahüppemägi' ), board: 'jump.nomme', text: t( 'Peatu hüppemäe all oranžis valgussambas: auto viiakse torni tippu\nRohelise tulega sõida hoovälja mööda alla\nÕhus tõstab gaas nina ja pidur langetab\nPikkus mõõdetakse mööda mäge: punane joon K-punkt (50 m), sinine HS (60 m)\nHüpe läheb kirja, kui maandud ratastele' ),
 			stats: [ [ SB ? SB.v.toFixed( 1 ) + ' m' : '-', t( 'rekord' ) ], [ '50 m', t( 'K-punkt' ) ], [ '35 m', t( 'torni kõrgus' ) ] ], marks: [ mk( sp.x, sp.z, '#3ecf6a', t( 'START' ), 9, true ), mk( pl.x, pl.z, '#ff7a1a', t( 'Valgussammas' ), 8, true ) ], focus: [ ( sp.x + pl.x ) / 2, ( sp.z + pl.z ) / 2, 500 ], go: () => { game.stop(); startGame(); game.startSkiJump(); } } ) );
 		// the Harku stuntpark (src/stuntpark.js): the park itself (in through the gate on Harku tee) and every jump with its own board
 		{
@@ -2108,7 +2141,7 @@ function evCatalog() {
 			for ( const f of stuntpark.jumps ) {
 
 				const b = game.hpBest[ f.id ], ru = stuntpark.runUp( f ), [ lx, lz ] = f.at( f.L, 0 );
-				row( t( f.name ), b ? b.v.toFixed( 1 ) + ' m' : '-', `Harku · ${f.H.toFixed( 1 ).replace( '.', ',' )} m · ${f.th}°`, () => openIntro( { kind: t( 'Hüpped' ), title: t( f.name ), board: 'jump.harku.' + f.id, text: t( JUMP_TEXT[ f.t ] ),
+				row( t( f.name ), b ? b.v.toFixed( 1 ) + ' m' : '-', `Harku | ${f.H.toFixed( 1 ).replace( '.', ',' )} m | ${f.th}°`, () => openIntro( { kind: t( 'Hüpped' ), title: t( f.name ), board: 'jump.harku.' + f.id, text: t( JUMP_TEXT[ f.t ] ),
 					stats: [ [ b ? b.v.toFixed( 1 ) + ' m' : '-', t( 'rekord' ) ], [ f.H.toFixed( 1 ).replace( '.', ',' ) + ' m', t( 'hüppe kõrgus' ) ], [ f.th + '°', t( 'hüppenurk' ) ] ],
 					marks: [ mk( ru.x, ru.z, '#3ecf6a', t( 'START' ), 9, true ), mk( lx, lz, '#ffb400', t( f.name ), 9, true ) ], focus: [ ( ru.x + lx ) / 2, ( ru.z + lz ) / 2, 260 ], go: () => { game.stop(); startGame(); game.goTo( ru.x, ru.z, ru.yaw, true ); } } ), 'jump.harku.' + f.id );
 
@@ -2134,7 +2167,7 @@ function evCatalog() {
 			stats: [ [ `${P.views}/${P.viewsAll}`, t( 'leitud' ) ] ], marks: d.views.map( ( q, k ) => mk( q[ 1 ], q[ 2 ], kindCol( 'view', game.found.views.has( k ) ), ( k + 1 ) + '. ' + q[ 0 ], k === i ? 10 : 7, k === i ) ), go: () => { game.stop(); startGame(); game.goTo( v[ 1 ], v[ 2 ] ); } } );
 
 	} );
-	row( t( 'Tanklad' ), `${P.fuel}/${P.fuelAll}`, Object.keys( CHAIN_TOTAL ).filter( c => CHAIN_TOTAL[ c ] > 1 ).map( c => `${c} ${STATIONS.filter( q => q.chain === c && game.found.fuel.has( q.k ) ).length}/${CHAIN_TOTAL[ c ]}` ).slice( 0, 4 ).join( ' · ' ), () => {
+	row( t( 'Tanklad' ), `${P.fuel}/${P.fuelAll}`, Object.keys( CHAIN_TOTAL ).filter( c => CHAIN_TOTAL[ c ] > 1 ).map( c => `${c} ${STATIONS.filter( q => q.chain === c && game.found.fuel.has( q.k ) ).length}/${CHAIN_TOTAL[ c ]}` ).slice( 0, 4 ).join( ' | ' ), () => {
 
 		const near = STATIONS.filter( q => ! game.found.fuel.has( q.k ) ).sort( ( a, b ) => Math.hypot( a.x - vehicle.pos.x, a.z - vehicle.pos.z ) - Math.hypot( b.x - vehicle.pos.x, b.z - vehicle.pos.z ) )[ 0 ] || STATIONS[ 0 ];
 		openIntro( { k: 'fuel', kind: t( 'Avastused' ), title: t( 'Tanklad' ), text: t( 'Ligi sada tanklat, kaardil kollased (käidud hallid)\nVabasõidus kulub kütust: täis paak kestab umbes 35 km\nTankimiseks peatu varikatuse all tankuri kõrval\nUus tankla annab XP-d, terve kett lisaboonuse\nIga tankimine: +25 % XP viieks minutiks' ),
@@ -2142,7 +2175,7 @@ function evCatalog() {
 			marks: STATIONS.map( q => mk( q.x, q.z, game.found.fuel.has( q.k ) ? '#8a8f98' : '#ffb400', q === near ? t( 'START' ) : '', q === near ? 9 : 5, q === near ) ), go: () => { game.stop(); startGame(); game.goTo( near.x, near.z ); } } );
 
 	} );
-	row( t( 'Tallinna märgid' ), `${P.tokens}/${P.tokensAll}`, '', () => openIntro( { k: 'token', kind: t( 'Avastused' ), title: t( 'Tallinna märgid' ), text: t( '100 Tallinna logo kujulist märki, peamiselt suurtel teedel\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n25 märki: Celica GT-Four · 50: Skyline R34 · 75: GR Yaris Rally1 · 100: Ferrari F40 LB-Works' ),
+	row( t( 'Tallinna märgid' ), `${P.tokens}/${P.tokensAll}`, '', () => openIntro( { k: 'token', kind: t( 'Avastused' ), title: t( 'Tallinna märgid' ), text: t( '100 Tallinna logo kujulist märki, peamiselt suurtel teedel\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n25 märki: Celica GT-Four | 50: Skyline R34 | 75: GR Yaris Rally1 | 100: Ferrari F40 LB-Works' ),
 		stats: [ [ `${P.tokens}/${P.tokensAll}`, t( 'leitud' ) ] ], marks: [ mk( vehicle.pos.x, vehicle.pos.z, '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); } } ) );
 
 	return cats;
@@ -2153,8 +2186,22 @@ function evCatalog() {
 function evItems( cat ) {
 
 	if ( cat === 'polt' || cat === 'patrol' ) return []; // Polt's and Kaardipatrull's pages are their landings alone (modeLanding)
-	if ( cat === 'free' || cat === 'live' ) return PLACES.map( ( p, i ) => ( { key: cat + ':' + i, title: t( p.name ), right: i === S.place ? t( 'Valitud' ) : '', sub: cat === 'live' ? t( 'Alguskoht' ) : t( 'Alguskoht' ), thumb: DISC_ICON.free, board: '',
-		fn: () => openIntro( { kind: t( cat === 'live' ? 'Live linn' : 'Vaba sõit' ), title: t( p.name ), text: t( cat === 'live' ? RACE.live.pts.join( '\n' ) : RACE.free.pts.join( '\n' ) ), stats: [], cta: t( cat === 'live' ? 'Liitu linnaga' : 'Sõida' ), go: () => { OPTS.place.set( i ); startGame(); } } ) } ) );
+	if ( cat === 'free' || cat === 'live' ) {
+
+		// Live linn (15 Dec 2026, Martin: show who is online and put them on the map): the signed-in drivers in the city now
+		// (GET /api/live/who, liveCount), then the start places. Every page's map carries their dots.
+		const W = liveWho.players || [], dots = W.map( q => mk( q.x, q.z, '#3fd0ff', q.u, 5 ) );
+		const intro = ( title, text, extra = [] ) => openIntro( { kind: t( 'Live linn' ), title, text, stats: [ [ String( liveWho.n || 0 ), t( 'sõitjat linnas' ) ] ], marks: [ ...dots, ...extra ], cta: t( 'Liitu linnaga' ), go: () => startGame() } );
+		const out = [ { head: W.length ? t( 'Praegu linnas' ) + ` (${W.length})` : t( 'Praegu linnas' ) } ];
+		if ( ! W.length ) out.push( { key: 'live:none', title: t( 'Hetkel pole sisseloginud sõitjaid' ), right: '', sub: t( 'Liitu ja oled esimene' ), thumb: DISC_ICON.free, board: '', fn: () => intro( t( 'Live linn' ), RACE.live.pts.map( x => t( x ) ).join( '\n' ) ) } );
+		W.forEach( ( q, i ) => out.push( { key: 'live:p' + i, title: q.u, right: q.lv ? t( 'Tase' ) + ' ' + q.lv : '', sub: ( specOf( q.car ) || {} ).name || '', thumb: DISC_ICON.free, board: '',
+			fn: () => intro( q.u, ( specOf( q.car ) || {} ).name || '', [ mk( q.x, q.z, '#ffb400', q.u, 9, true ) ] ) } ) );
+		out.push( { head: t( 'Alguskoht' ) } );
+		PLACES.forEach( ( p, i ) => out.push( { key: 'live:' + i, title: t( p.name ), right: i === S.place ? t( 'Valitud' ) : '', sub: t( 'Alguskoht' ), thumb: DISC_ICON.free, board: '',
+			fn: () => openIntro( { kind: t( 'Live linn' ), title: t( p.name ), text: RACE.live.pts.map( x => t( x ) ).join( '\n' ), stats: [ [ String( liveWho.n || 0 ), t( 'sõitjat linnas' ) ] ], marks: dots, cta: t( 'Liitu linnaga' ), go: () => { OPTS.place.set( i ); startGame(); } } ) } ) );
+		return out;
+
+	}
 	const d = game.data, C = evCatalog()[ cat ], out = [];
 	const P = game.progress();
 	const add = ( it, i, thumb, board, extra = {} ) => out.push( { ...it, key: cat + ':' + i, thumb, board, ...extra } );
@@ -2179,7 +2226,7 @@ function openPolt( page ) {
 	const near = [ ...career.food ].sort( ( a, b ) => Math.hypot( a.x - p.x, a.z - p.z ) - Math.hypot( b.x - p.x, b.z - p.z ) )[ 0 ];
 	if ( ! near ) return;
 	if ( page ) openDetail(); // on a phone the detail pane is a page of its own (the landing's "Alusta vahetust" opens it)
-	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt · ' + I.slogan, board: 'polt.shift',
+	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt | ' + I.slogan, board: 'polt.shift',
 		text: t( 'Peatu söögikoha ees ja võta tellimus peale\nVii see kliendile enne, kui toit jahtub\nHüpped, kokkupõrked ja järsud pidurdused võtavad tärne\nTasu: põhitasu + kilomeetrid + jootraha tärnide järgi\nJärjest tehtud tellimused kasvatavad vahetuse boonust' ),
 		day: { ...I.day, note: I.day.eur ? `${eur( I.day.p )} / ${eur( I.day.goal )}` : `${I.day.p} / ${I.day.goal}` }, cta: t( 'Alusta vahetust' ),
 		stats: [ [ I.level, t( 'Kulleri tase' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ],
@@ -2212,7 +2259,7 @@ function buildEvTabs() {
 		find: `${P.tokens + P.views + P.cams + P.fuel}/${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll}`,
 	};
 	const tile = ( icon, name, line, n ) => { const b = document.createElement( 'button' ); b.className = 'disc nav'; b.innerHTML = `<span class="ic">${icon}</span><b></b><em></em><small></small><span class="dimg"></span>`; b.children[ 1 ].textContent = name; b.children[ 2 ].textContent = n || ''; b.children[ 3 ].textContent = line; b.title = line; tabs.append( b ); return b; };
-	tile( DISC_ICON.free, t( 'Vaba sõit' ), t( 'Kogu linn on sinu' ), '' ).onclick = () => $( 'go' ).click();
+	tile( DISC_ICON.free, t( 'Live linn' ), t( 'Teised sõitjad samas Tallinnas' ), '' ).onclick = () => openRaceMode( 'live', true );
 	// menu v4 (14 Dec 2026): every discipline carries a stylised frame from the game, grey until picked or focused (discImages)
 	for ( const [ id, name ] of EV_CATS ) {
 
@@ -2227,7 +2274,7 @@ function buildEvTabs() {
 	// Polt, the courier firm (career.js): not a list of events, its tile opens the firm's page and "start" drops you by a food place
 	{
 
-		const I = career.poltInfo(), b = tile( kindIcon( 'courier' ), 'Polt', I.rated ? `${I.level} · ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Hakka kulleriks' ), I.n ? String( I.n ) : '' );
+		const I = career.poltInfo(), b = tile( kindIcon( 'courier' ), 'Polt', I.rated ? `${I.level} | ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Hakka kulleriks' ), I.n ? String( I.n ) : '' );
 		b.dataset.k = 'courier'; b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'polt'; b.setAttribute( 'aria-selected', evCat === 'polt' );
 		b.onclick = () => { evCat = 'polt'; store.set( 'evcat', 'polt' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
 
@@ -2310,13 +2357,13 @@ function modeLanding( cat ) {
 	txt.append( ul );
 	hero.append( ic, txt );
 	const side = mkEl( 'div', 'mlp-board' );
-	side.append( mkEl( 'span', 'ui-label', cat === 'find' ? t( 'Üldarvestus' ) : t( 'Edetabel' ) + ' · ' + name ) );
+	side.append( mkEl( 'span', 'ui-label', cat === 'find' ? t( 'Üldarvestus' ) : t( 'Edetabel' ) + ' | ' + name ) );
 	const box = mkEl( 'div' ); side.append( box );
 	box.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
 	sec.append( pic, hero, side );
 	// the board after the cards are drawn (one request; the page does not wait for it)
 	const gen = ++ mlpGen, ids = disciplineBoards( cat );
-	const sub = r => `${r.wins} × 1. · ${r.podiums} × ${t( 'poodium' )}`;
+	const sub = r => `${r.wins} × 1. | ${r.podiums} × ${t( 'poodium' )}`;
 	( ids ? account.group( ids ) : leadersNow().then( L => L && { rows: L.overall, me: L.myOverall } ) ).then( G => {
 
 		if ( gen !== mlpGen ) return;
@@ -2357,7 +2404,7 @@ function poltLanding() {
 
 		const nx = mkEl( 'div', 'polt-next' ), bar = mkEl( 'div', 'ui-bar' ), f = mkEl( 'i' );
 		f.style.width = Math.round( I.next.frac * 100 ) + '%'; bar.append( f );
-		nx.append( mkEl( 'span', 'ui-label', `${t( 'Järgmine tase' )}: ${I.next.name}` ), bar, mkEl( 'small', '', `${I.n} / ${I.next.n} ${t( 'tellimust' )}` + ( I.next.rate ? ` · ${t( 'reiting' )} ${I.next.rate.toFixed( 1 ).replace( '.', ',' )}` : '' ) + ( I.lvl < 3 ? ` · ${t( 'Polt Pro tasemel avaneb Golf R32' )}` : '' ) ) );
+		nx.append( mkEl( 'span', 'ui-label', `${t( 'Järgmine tase' )}: ${I.next.name}` ), bar, mkEl( 'small', '', `${I.n} / ${I.next.n} ${t( 'tellimust' )}` + ( I.next.rate ? ` | ${t( 'reiting' )} ${I.next.rate.toFixed( 1 ).replace( '.', ',' )}` : '' ) + ( I.lvl < 3 ? ` | ${t( 'Polt Pro tasemel avaneb Golf R32' )}` : '' ) ) );
 		me.append( nx );
 
 	}
@@ -2366,7 +2413,7 @@ function poltLanding() {
 
 		const D = I.day, c = mkEl( 'div', 'in-day' + ( D.done ? ' done' : '' ) ), bar = mkEl( 'div', 'ui-bar' ), fill = mkEl( 'i' );
 		fill.style.width = Math.round( Math.min( 1, D.p / D.goal ) * 100 ) + '%'; bar.append( fill );
-		c.append( mkEl( 'span', 'ui-label', `${t( 'Tänane väljakutse' )} · +${D.xp} XP` ), mkEl( 'b', '', D.text ), bar, mkEl( 'small', '', D.done ? t( 'Tehtud' ) : D.eur ? `${eur( D.p )} / ${eur( D.goal )}` : `${D.p} / ${D.goal}` ) );
+		c.append( mkEl( 'span', 'ui-label', `${t( 'Tänane väljakutse' )} | +${D.xp} XP` ), mkEl( 'b', '', D.text ), bar, mkEl( 'small', '', D.done ? t( 'Tehtud' ) : D.eur ? `${eur( D.p )} / ${eur( D.goal )}` : `${D.p} / ${D.goal}` ) );
 		me.append( c );
 
 	}
@@ -2392,7 +2439,7 @@ function poltLanding() {
 
 	};
 	for ( const [ id, l ] of TABS ) { const b = mkEl( 'button', 'nav', t( l ) ); b.dataset.id = id; b.onclick = () => load( id ); tabs.append( b ); }
-	side.append( mkEl( 'span', 'ui-label', 'Polt · ' + t( 'Edetabel' ) ), tabs, box );
+	side.append( mkEl( 'span', 'ui-label', 'Polt | ' + t( 'Edetabel' ) ), tabs, box );
 	sec.append( ad, me, side );
 	load( poltTab );
 	return sec;
@@ -2466,13 +2513,17 @@ function refreshAccount( msg ) {
 	$( 'ac-out' ).style.display = account.user ? 'none' : '';
 	$( 'ac-on' ).style.display = account.user ? '' : 'none';
 	$( 'ac-name' ).textContent = account.user || '';
+	// a new user name once a week (15 Dec 2026): the field and button wait until the week is over
+	{ const at = account.renameAt, wait = at > Date.now();
+		$( 'ac-rename' ).disabled = $( 'ac-rnok' ).disabled = wait;
+		$( 'ac-rnnote' ).textContent = wait ? t( 'Kasutajanime saab uuesti vahetada' ) + ' ' + new Date( at ).toLocaleString( getLang() === 'en' ? 'en-GB' : 'et-EE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' } ) : t( 'Kasutajanime saab vahetada kord nädalas. Ajad ja rekordid jäävad sulle.' ); }
 	$( 'ac-grow' ).hidden = $( 'ac-glink' ).hidden = ! ( account.user && acGoogle );
 	$( 'ac-gstat' ).textContent = account.linked ? t( 'Seotud' ) : t( 'Sidumata' );
 	$( 'ac-glink' ).textContent = account.linked ? t( 'Eemalda Google\'i seos' ) : t( 'Seo Google\'i kontoga' );
 	$( 'u-acct' ).textContent = account.user || t( 'Logi sisse' ); $( 'u-acct' ).classList.toggle( 'on', !! account.user );
 	paintPlayer();
 	if ( hub && inMenu && menuView === 'home' ) hub.home();
-	let fnd = ''; try { if ( account.user && game.data ) fnd = `${t( 'Tase' )} ${xp.level} · ${t( titleOf( xp.level ) )} · ${xp.total.toLocaleString( 'et-EE' )} XP · ${t( 'Vaatekohad' )} ${game.found.views.size}/${game.views.length} · ${t( 'Tallinna märgid' )} ${game.found.tokens.size}/${game.data.tokens.length} · ${t( 'Tanklad' )} ${game.progress().fuel}/${STATIONS.length}`; } catch { /* game not ready */ }
+	let fnd = ''; try { if ( account.user && game.data ) fnd = `${t( 'Tase' )} ${xp.level} | ${t( titleOf( xp.level ) )} | ${xp.total.toLocaleString( 'et-EE' )} XP | ${t( 'Vaatekohad' )} ${game.found.views.size}/${game.views.length} | ${t( 'Tallinna märgid' )} ${game.found.tokens.size}/${game.data.tokens.length} | ${t( 'Tanklad' )} ${game.progress().fuel}/${STATIONS.length}`; } catch { /* game not ready */ }
 	$( 'ac-msg' ).textContent = msg !== undefined ? msg : account.enabled ? ( account.user ? fnd : t( 'Logi sisse, et sinu ajad läheksid edetabelisse.' ) ) : t( 'Kontod ei ole veel sisse lülitatud.' );
 
 }
@@ -2497,6 +2548,16 @@ $( 'ac-up' ).onclick = async () => { if ( ! account.enabled ) return refreshAcco
 $( 'ac-google' ).onclick = async () => { acBusy( true ); refreshAccount( t( 'Viime sind Google\'isse…' ) ); if ( ! await account.googleStart() ) { acBusy( false ); refreshAccount( t( 'Google\'iga sisselogimine ei õnnestunud. Proovi uuesti.' ) ); } };
 $( 'ac-gok' ).onclick = async () => { acBusy( true ); try { await account.googleName( $( 'ac-user' ).value ); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-gno' ).onclick = () => { account.googleCancel(); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); };
+$( 'ac-rename' ).onkeydown = e => { if ( e.code === 'Enter' || e.code === 'NumpadEnter' ) { e.stopPropagation(); e.preventDefault(); $( 'ac-rnok' ).click(); return; } fieldKey( e ); };
+$( 'ac-rnok' ).onclick = async () => {
+
+	const v = $( 'ac-rename' ).value.trim();
+	if ( ! v ) { focusOn( $( 'ac-rnrow' ) ); $( 'ac-rename' ).focus(); return refreshAccount( t( 'Kirjuta uus kasutajanimi' ) ); }
+	$( 'ac-rnok' ).disabled = true;
+	try { const u = await account.rename( v ); $( 'ac-rename' ).value = ''; refreshAccount( t( 'Sinu uus kasutajanimi on' ) + ' ' + u ); track( 'account', 'rename' ); if ( liveRef && liveRef.reconnect ) liveRef.reconnect(); }
+	catch ( e ) { refreshAccount( e.message ); account.me().then( () => refreshAccount( e.message ) ); }
+
+};
 $( 'ac-off' ).onclick = () => { account.signOut(); refreshAccount(); if ( ! carOpen( S.car ) ) selectCar( CAR_SPECS.find( c => carOpen( c.id ) ).id ); refreshUI(); };
 $( 'ac-glink' ).onclick = async () => {
 
@@ -2682,7 +2743,7 @@ function boardInfo( id ) {
 	const d = game.data || { tracks: [], sprints: [] };
 	const fmtN = n => Math.round( n ).toLocaleString( 'et-EE' );
 	if ( id === 'jump.nomme' ) return { group: 'jump', name: t( 'Nõmme suusahüppemägi' ), fmt: v => v.toFixed( 1 ) + ' m' };
-	if ( id.startsWith( 'jump.harku.' ) ) { const f = stuntpark.jumps.find( q => q.id === id.slice( 11 ) ); return { group: 'jump', name: 'Harku · ' + ( f ? t( f.name ) : id.slice( 11 ) ), fmt: v => v.toFixed( 1 ) + ' m' }; }
+	if ( id.startsWith( 'jump.harku.' ) ) { const f = stuntpark.jumps.find( q => q.id === id.slice( 11 ) ); return { group: 'jump', name: 'Harku | ' + ( f ? t( f.name ) : id.slice( 11 ) ), fmt: v => v.toFixed( 1 ) + ' m' }; }
 	if ( id.startsWith( 'jump.' ) ) {
 
 		const k = id.slice( 5 );
@@ -2694,18 +2755,18 @@ function boardInfo( id ) {
 	if ( id.startsWith( 'zone.dz.' ) ) { const z = ( d.zones || [] ).find( q => 'zone.dz.' + q.id === id ); return { group: 'drift', name: z ? z.name : id.slice( 8 ), fmt: fmtN }; }
 	if ( id.startsWith( 'zone.' ) ) return { group: 'drift', name: id.slice( 5 ), fmt: fmtN };
 	if ( id === 'speed' ) return { group: 'speed', name: t( 'Suurim kiirus kaamera all' ), fmt: v => Math.round( v ) + ' km/h' };
-	if ( id === 'courier' ) return { group: 'courier', name: 'Polt · ' + t( 'Kulleri reiting' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' ★' };
+	if ( id === 'courier' ) return { group: 'courier', name: 'Polt | ' + t( 'Kulleri reiting' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' ★' };
 	// Polt's pay (career.js delivered): the best shift and everything earned
 	// Kaardipatrull: patrol XP, all of it and per district (worker patrolBoards)
-	if ( id === 'patrol' || id.startsWith( 'patrol.' ) ) { const D = DISTRICTS.find( q => patrolSlug( q.name ) === id.slice( 7 ) ); return { group: 'patrol', name: t( 'Kaardipatrull' ) + ( D ? ' · ' + D.name : '' ), fmt: v => Math.round( v ).toLocaleString( 'et-EE' ) + ' XP' }; }
-	if ( id === 'polt.shift' || id === 'polt.eur' ) return { group: 'courier', name: 'Polt · ' + t( id === 'polt.shift' ? 'Parim vahetus' : 'Teenitud kokku' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €' };
+	if ( id === 'patrol' || id.startsWith( 'patrol.' ) ) { const D = DISTRICTS.find( q => patrolSlug( q.name ) === id.slice( 7 ) ); return { group: 'patrol', name: t( 'Kaardipatrull' ) + ( D ? ' | ' + D.name : '' ), fmt: v => Math.round( v ).toLocaleString( 'et-EE' ) + ' XP' }; }
+	if ( id === 'polt.shift' || id === 'polt.eur' ) return { group: 'courier', name: 'Polt | ' + t( id === 'polt.shift' ? 'Parim vahetus' : 'Teenitud kokku' ), fmt: v => v.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' €' };
 	// Boonusklass (src/boonus.js): the week's class, the longest clean streak, each district's cleanest driver
 	if ( id.startsWith( 'bk.' ) ) {
 
-		const cls = v => { const i = classOf( rateOfV( v ) ); return `${CLASSES[ i ]} · ${PREMIUM[ i ]} €`; };
+		const cls = v => { const i = classOf( rateOfV( v ) ); return `${CLASSES[ i ]} | ${PREMIUM[ i ]} €`; };
 		if ( id === 'bk.seeria' ) return { group: 'bk', name: t( 'Pikim puhas seeria' ), fmt: v => v.toFixed( 1 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' km' };
-		if ( id.startsWith( 'bk.w.' ) ) return { group: 'bk', name: t( 'Nädala boonusklass' ) + ' · ' + t( 'nädal' ) + ' ' + Number( id.slice( 9 ) ), fmt: cls };
-		if ( id.startsWith( 'bk.d.' ) ) { const D = DISTRICTS[ Number( id.slice( 5 ) ) ]; return { group: 'bk', name: t( 'Puhtaim juht' ) + ' · ' + ( D ? D.name : id.slice( 5 ) ), fmt: cls }; }
+		if ( id.startsWith( 'bk.w.' ) ) return { group: 'bk', name: t( 'Nädala riskihinnang' ) + ' | ' + t( 'nädal' ) + ' ' + Number( id.slice( 9 ) ), fmt: cls };
+		if ( id.startsWith( 'bk.d.' ) ) { const D = DISTRICTS[ Number( id.slice( 5 ) ) ]; return { group: 'bk', name: t( 'Puhtaim juht' ) + ' | ' + ( D ? D.name : id.slice( 5 ) ), fmt: cls }; }
 
 	}
 
@@ -2715,7 +2776,7 @@ function boardInfo( id ) {
 	if ( id.startsWith( 'daily.' ) ) return { group: 'daily', name: t( 'Päeva sõit' ) + ' ' + id.slice( 12, 14 ) + '.' + id.slice( 10, 12 ), fmt: ms };
 	if ( id.startsWith( 'sprint.' ) ) { const s = d.sprints.find( ( q, i ) => ( q.id || 'sprint.' + i ) === id ); return { group: 'sprint', name: s ? s.name : id, fmt: ms }; }
 	const rev = id.endsWith( '.r' ), T = d.tracks.find( x => x.id === ( rev ? id.slice( 0, - 2 ) : id ) );
-	return { group: 'circuit', name: ( T ? T.name : id ) + ( rev ? ' · ' + t( 'tagurpidi' ) : '' ), fmt: ms };
+	return { group: 'circuit', name: ( T ? T.name : id ) + ( rev ? ' | ' + t( 'tagurpidi' ) : '' ), fmt: ms };
 
 }
 
@@ -2733,7 +2794,7 @@ function allBoards() {
 		[ t( 'Kiirus' ), [ 'speed' ] ],
 		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],
 		[ t( 'Kaardipatrull' ), [ 'patrol', ...DISTRICTS.map( q => 'patrol.' + patrolSlug( q.name ) ) ] ],
-		[ t( 'Boonusklass' ), [ 'bk.w.' + weekId(), 'bk.seeria', ...DISTRICTS.map( ( q, i ) => 'bk.d.' + i ) ] ],
+		[ t( 'Kindlustuse riskihinnang' ), [ 'bk.w.' + weekId(), 'bk.seeria', ...DISTRICTS.map( ( q, i ) => 'bk.d.' + i ) ] ],
 	];
 
 }
@@ -2919,7 +2980,7 @@ async function renderBoardList( focusSel, autoOpen ) {
 	if ( lbGroup === 'overall' ) {
 
 		const o1 = L.overall[ 0 ], mo = L.myOverall;
-		rows.push( row( 'overall', GICON.overall, t( 'Üldarvestus' ), o1 ? `${o1.username} · ${o1.pts} p` : '-', ( mo ? `${t( 'Sina' )}: ${mo.rank}. · ${mo.pts} p · ` : '' ) + t( 'Punktid iga edetabeli kümne parima koha eest' ), mo && mo.rank === 1, q => openOverall( q ) ) );
+		rows.push( row( 'overall', GICON.overall, t( 'Üldarvestus' ), o1 ? `${o1.username} | ${o1.pts} p` : '-', ( mo ? `${t( 'Sina' )}: ${mo.rank}. | ${mo.pts} p | ` : '' ) + t( 'Punktid iga edetabeli kümne parima koha eest' ), mo && mo.rank === 1, q => openOverall( q ) ) );
 
 	} else {
 
@@ -2927,10 +2988,10 @@ async function renderBoardList( focusSel, autoOpen ) {
 		for ( const id of ids ) {
 
 			const info = boardInfo( id ), top = L.boards[ id ], me = L.me && L.me[ id ];
-			const sub = [ top ? `${top.username} · ${carName( top.car )}` : t( 'Veel tulemusi ei ole' ) ];
+			const sub = [ top ? `${top.username} | ${carName( top.car )}` : t( 'Veel tulemusi ei ole' ) ];
 			if ( top ) sub.push( `${top.n} ${t( top.n === 1 ? 'mängija' : 'mängijat' )}` );
-			if ( me ) sub.push( `${t( 'Sina' )}: ${me.rank}. · ${info.fmt( me.v )}` );
-			rows.push( row( id, GICON[ LB_ICONS[ gi ] ] || GICON.circuit, info.name, top ? info.fmt( top.v ) : '-', sub.join( ' · ' ), me && me.rank === 1, q => openBoard( id, q ) ) );
+			if ( me ) sub.push( `${t( 'Sina' )}: ${me.rank}. | ${info.fmt( me.v )}` );
+			rows.push( row( id, GICON[ LB_ICONS[ gi ] ] || GICON.circuit, info.name, top ? info.fmt( top.v ) : '-', sub.join( ' | ' ), me && me.rank === 1, q => openBoard( id, q ) ) );
 
 		}
 
@@ -2988,7 +3049,7 @@ async function openBoard( id, quiet ) {
 			box.innerHTML = '<span class="ui-label collect"></span><b></b><small></small>';
 			box.children[ 0 ].textContent = t( ahead ? 'Lähim rivaal' : 'Sinu jälitaja' );
 			box.children[ 1 ].textContent = other.username;
-			box.children[ 2 ].textContent = ahead ? `${gap( me, other )} ${t( 'sinust ees' )} · ${carName( other.car )}` : `${gap( other, me )} ${t( 'sinust taga' )} · ${carName( other.car )}`;
+			box.children[ 2 ].textContent = ahead ? `${gap( me, other )} ${t( 'sinust ees' )} | ${carName( other.car )}` : `${gap( other, me )} ${t( 'sinust taga' )} | ${carName( other.car )}`;
 			if ( ghosts.has( other.username ) ) { const go = document.createElement( 'button' ); go.className = 'ui-btn primary nav'; go.textContent = t( 'Sõida kummituse vastu' ); go.onclick = () => raceGhostOn( id, other.username ); box.append( go ); }
 			lbEl().append( box );
 
@@ -3076,7 +3137,7 @@ async function openOverall( quiet ) {
 	wait.remove();
 	if ( ! L ) { lbNote( t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ); return; }
 	lbNote( t( 'Iga edetabeli kümme parimat saavad punkte: 25, 18, 15, 12, 10, 8, 6, 4, 2 ja 1.' ) );
-	const ptsSub = r => `${r.wins} × 1. · ${r.podiums} × ${t( 'poodium' )} · ${r.boards} ${t( 'edetabelit' )}`;
+	const ptsSub = r => `${r.wins} × 1. | ${r.podiums} × ${t( 'poodium' )} | ${r.boards} ${t( 'edetabelit' )}`;
 	podiumBoard( lbEl(), { limit: 20, rows: L.overall.map( r => ( { rank: r.rank, username: r.username, value: r.pts + ' p', sub: ptsSub( r ), mine: r.mine, fn: () => openPlayer( r.username ) } ) ),
 		me: L.myOverall && { rank: L.myOverall.rank, value: L.myOverall.pts + ' p', sub: ptsSub( L.myOverall ) }, invite: { text: t( 'Iga koht mõne edetabeli esikümnes annab punkte' ) } } );
 
@@ -3095,7 +3156,7 @@ function podiumBadges( P ) {
 		const got = ids.filter( id => at.has( id ) ).map( id => at.get( id ) );
 		if ( ! got.length ) continue;
 		const best = Math.min( ...got ), b = mkEl( 'span', 'pbadge p' + best );
-		b.append( mkEl( 'i', '', String( best ) ), mkEl( 'span', '', `${best === 1 ? t( '1. koht' ) : 'Top 3'} · ${group}` ) );
+		b.append( mkEl( 'i', '', String( best ) ), mkEl( 'span', '', `${best === 1 ? t( '1. koht' ) : 'Top 3'} | ${group}` ) );
 		if ( got.length > 1 ) b.append( mkEl( 'small', '', '× ' + got.length ) );
 		box.append( b );
 
@@ -3119,7 +3180,7 @@ async function openPlayer( name, quiet ) {
 	wait.remove();
 	if ( lbPrev ) lbNote( '‹ ' + t( 'Tagasi' ), () => lbPrev() );
 	if ( ! P ) { lbNote( t( 'Mängijat ei leitud.' ) ); return; }
-	if ( P.overall ) lbNote( `${t( 'Üldarvestus' )}: ${P.overall.rank}. · ${P.overall.pts} p · ${P.overall.wins} × 1.` );
+	if ( P.overall ) lbNote( `${t( 'Üldarvestus' )}: ${P.overall.rank}. | ${P.overall.pts} p | ${P.overall.wins} × 1.` );
 	{ const B = podiumBadges( P ); if ( B ) lbEl().append( B ); }
 	const rows = new Map( P.rows.map( r => [ r.board, r ] ) );
 	let any = false;
@@ -3128,7 +3189,7 @@ async function openPlayer( name, quiet ) {
 		const mine = ids.filter( id => rows.has( id ) );
 		if ( ! mine.length ) continue;
 		lbHead( group ); any = true;
-		for ( const id of mine ) { const r = rows.get( id ), info = boardInfo( id ); lbLine( r.rank, info.name, info.fmt( r.v ), `${carName( r.car )} · ${r.rank}/${r.n}`, P.username === account.user, () => openBoard( id ), r.assist ); }
+		for ( const id of mine ) { const r = rows.get( id ), info = boardInfo( id ); lbLine( r.rank, info.name, info.fmt( r.v ), `${carName( r.car )} | ${r.rank}/${r.n}`, P.username === account.user, () => openBoard( id ), r.assist ); }
 
 	}
 
@@ -3420,7 +3481,17 @@ function readInput( dt ) {
 	const rate = ( cur, target, up, down ) => cur + Math.max( - down * dt, Math.min( up * dt, target - cur ) );
 	ctl.throttle = rate( ctl.throttle, gas, 4, 8 );
 	ctl.brake = rate( ctl.brake, brk, 5, 10 );
-	ctl.steer = analog ? steer : rate( ctl.steer, steer, Math.sign( steer ) && Math.sign( steer ) !== Math.sign( ctl.steer ) ? 12 : 7, 9 );
+	// keys are all or nothing: a player found the car twitchy on the keyboard (Martin, 15 Dec 2026). A key now winds the
+	// wheel in over about a third of a second (was a seventh) and, at speed, only so far: full lock up to 40 km/h, 55 % from
+	// 140 km/h. Held handbrake or a slide that is on gives the full lock back, so drifts and counter-steer keep their range.
+	let kbSteer = steer;
+	if ( ! analog ) {
+
+		const kmh = Math.abs( vehicle.speed || 0 ) * 3.6, sliding = hand || ( vehicle.drift || 0 ) > 0.3;
+		kbSteer = steer * ( sliding ? 1 : 1 - 0.45 * Math.min( 1, Math.max( 0, ( kmh - 40 ) / 100 ) ) );
+
+	}
+	ctl.steer = analog ? steer : rate( ctl.steer, kbSteer, Math.sign( kbSteer ) && Math.sign( kbSteer ) !== Math.sign( ctl.steer ) ? 8 : 3.2, 7 );
 	ctl.handbrake = hand;
 	ctl.spin = spin; // wheelspin: traction control and the soft wheelspin limit let go while held (drive.js)
 	ctl.clutch = clutch; // the clutch pedal: the engine revs free, let go from high revs = a clutch kick
@@ -3496,6 +3567,20 @@ canvasEl.addEventListener( 'pointerdown', e => {
 const endDrag = e => { if ( e.pointerId === drag.id ) drag.id = null; };
 canvasEl.addEventListener( 'pointerup', endDrag );
 canvasEl.addEventListener( 'pointercancel', endDrag );
+// the v4 garage screen lies over the canvas, so a drag on the car never reached it (Martin, 15 Dec 2026: "turn the car in the
+// garage with the mouse"): a press on the garage's free space (no button, panel, card or field under it) turns the car too
+addEventListener( 'pointerdown', e => {
+
+	if ( ! inMenu || menuView !== 'garage' || e.button > 0 || drag.id !== null ) return;
+	const g = e.target.closest && e.target.closest( '#v-garage' );
+	if ( ! g || e.target.closest( 'button, a, input, select, textarea, label, .panel, #gcars, #glock, #g-go, .opt, [role=button], [tabindex]' ) ) return;
+	drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
+	g.classList.add( 'turning' );
+	e.preventDefault();
+
+} );
+addEventListener( 'pointerup', e => { endDrag( e ); const g = $( 'v-garage' ); if ( g ) g.classList.remove( 'turning' ); } );
+addEventListener( 'pointercancel', e => { endDrag( e ); const g = $( 'v-garage' ); if ( g ) g.classList.remove( 'turning' ); } );
 // the right button is the look button, so it must not open the browser's menu over the game
 addEventListener( 'contextmenu', e => { if ( ! e.target.closest || ! e.target.closest( 'input, textarea' ) ) e.preventDefault(); } );
 for ( const ev of [ 'pointerdown', 'pointerup', 'pointercancel' ] ) addEventListener( ev, e => { if ( e.pointerType === 'mouse' ) lookHeld = ( e.buttons & 2 ) !== 0; } );
@@ -3532,10 +3617,11 @@ const ARTIST = 'Ace Riker';
 // tracks by other artists; everything else is Ace Riker
 const artistOf = f => f.startsWith( 'sumin-exe-' ) ? 'sumin.exe' : f.startsWith( 'kopli-co-pilot-' ) ? 'Kopli Co-Pilot' : ARTIST;
 const TRACK_NAMES = { 'tln447-1.mp3': 'Ülemiste Overdrive', 'tln447-2.mp3': 'Kristiine Sunset', 'tln447-3.mp3': 'Mustamäe Static', 'tln447-4.mp3': 'Kesklinna Cruise', 'tln447-5.mp3': 'Kalamaja Neon', 'tln-racing-1.mp3': 'Lasnamäe Midnight', 'tln-racing-2.mp3': 'Pirita Afterglow', 'tln-racing-3.mp3': 'Viru Rush', 'tln-racing-4.mp3': 'Kadriorg Chrome', 'tln-racing-5.mp3': 'Old Town Redline', 'tln-racing-6.mp3': 'Noblessner Wave', 'tln-racing-7.mp3': 'Olympia Skyline', 'tln-racing-8.mp3': 'Laagri Exit', 'tln-racing-9.mp3': 'Sõpruse Boulevard', 'tln-racing-10.mp3': 'Järvevana Tunnel', 'tln-racing-11.mp3': 'Lilleküla After Hours', 'tln-racing-12.mp3': 'Õismäe Ring', 'sumin-exe-r100.mp3': 'R100', 'sumin-exe-superkuul.mp3': 'Superkuul', 'sumin-exe-gj.mp3': 'GJ', 'sumin-exe-bisness.mp3': 'Bisness', 'sumin-exe-juustuke.mp3': 'Juustuke', 'sumin-exe-vaata-mind.mp3': 'Vaata mind', 'sumin-exe-nagu-fkn-loom.mp3': 'Nagu fkn loom', 'kopli-co-pilot-mersu-tagaiste.mp3': 'Mersu tagaiste', 'kopli-co-pilot-65.mp3': '65' };
-// v4 media (14 Dec 2026): two shared covers shot in the game (public/music/art/cover-1.jpg, cover-2.jpg) for every song, alternating in
-// the order of MUSIC, so a new song needs no art of its own. The old per-song crops stay in public/music/art unused.
+// Every song its own cover (Martin, 15 Dec 2026): public/music/art/<song>.jpg, one of the game's own cars each, shot on the
+// garage turntable (512 px, a soft dark vignette). A new song without one gets the shared cover-1 / cover-2 until it has its own.
 const COVERS = [ './music/art/cover-1.jpg', './music/art/cover-2.jpg' ];
-const trackArt = f => COVERS[ Math.max( 0, MUSIC.indexOf( f ) ) % COVERS.length ];
+const OWN_ART = new Set( MUSIC );
+const trackArt = f => OWN_ART.has( f ) ? './music/art/' + f.replace( /\.mp3$/, '.jpg' ) : COVERS[ Math.max( 0, MUSIC.indexOf( f ) ) % COVERS.length ];
 let npT = 0;
 // now-playing card: slides in, stays ~5 s, then fades out slowly
 function showNowPlaying( f ) {
@@ -3580,7 +3666,7 @@ function updateMiniPlayer() {
 
 	const f = audio.track, playing = !! audio.mel && ! audio.mel.paused;
 	const hs = $( 'hb-song' );
-	if ( hs ) { hs.querySelector( 'b' ).textContent = f ? `${artistOf( f )} · ${TRACK_NAMES[ f ] || f}` : ''; hs.classList.toggle( 'on', !! f && playing ); }
+	if ( hs ) { hs.querySelector( 'b' ).textContent = f ? `${artistOf( f )} | ${TRACK_NAMES[ f ] || f}` : ''; hs.classList.toggle( 'on', !! f && playing ); }
 	for ( const el of document.querySelectorAll( '[data-mp]' ) ) {
 
 		if ( f ) { el.querySelector( 'img' ).src = trackArt( f ); el.querySelector( 'small' ).textContent = artistOf( f ); el.querySelector( 'b' ).textContent = TRACK_NAMES[ f ] || f; }
@@ -4522,7 +4608,7 @@ function travelShow() {
 
 		const kind = r && r.T ? ( r.T.gym ? 'gym' : 'circuit' ) : r && r.S ? 'sprint' : null, id = d && d.id;
 		$( 'travelart' ).src = kind ? eventPic( id, kind ) : '/loading.webp';
-		$( 'travelkind' ).textContent = kind ? [ t( kind === 'gym' ? 'Vigursõit' : kind === 'sprint' ? 'Sprint' : 'Ringrada' ), specOf( S.car ).name ].join( ' · ' ) : specOf( S.car ).name;
+		$( 'travelkind' ).textContent = kind ? [ t( kind === 'gym' ? 'Vigursõit' : kind === 'sprint' ? 'Sprint' : 'Ringrada' ), specOf( S.car ).name ].join( ' | ' ) : specOf( S.car ).name;
 		const TIPS = [ 'Stardis hoia pöörded rohelises: ideaalne start annab XP-d.', 'Kummitus sõidab kaasa: alista ta ja saad lisa-XP-d.', 'Murul ja platsil jookseb kell kiiremini. Püsi teel.', 'M avab kaardi. Valgussambad linnas alustavad võistlusi.', 'Seadistus on iga auto kohta eraldi: vaata garaažis.' ];
 		$( 'traveltip' ).textContent = kind ? t( TIPS[ Math.floor( Math.random() * TIPS.length ) ] ) : '';
 
@@ -5224,10 +5310,11 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	el: { mode: $( 'mode' ), pop: $( 'pop' ), count: $( 'count' ), card: $( 'card' ), flash: $( 'flash' ) } } );
 gameRef = game;
 // ---------- the live city (multiplayer stage 2, src/live.js + worker/live.js): other drivers in Tallinn right now ----------
+store.set( 'live', 1 ); // one city, always online (15 Dec 2026): the old Peidus setting is gone, so it cannot stay switched off
 const live = liveRef = new Live( { scene, camera, hud: $( 'hud' ), account, store, isTouch, specOf, worldToEN, ground: ( x, z, y ) => world.ready ? world.ground( x, z, y ) : y, setEnv: c => setEnv( c, envTex, 0.9 ) } );
 addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'hidden' ) live.close(); else live.retryAt( 0 ); } );
 // the home screen: how many drive in the city right now (GET /api/live/count, kept 20 s at the edge); every 30 s in the menu
-let liveCountT = 0;
+let liveCountT = 0, liveWho = { n: 0, players: [] };
 async function liveCount() {
 
 	const el = $( 'hub-online' );
@@ -5243,6 +5330,18 @@ async function liveCount() {
 			: n === 1 ? t( '1 sõitja linnas' ) : n + ' ' + t( 'sõitjat linnas' );
 		el.hidden = false;
 		if ( menuView === 'home' ) paintHomePanels();
+		try {
+
+			const w = await ( await fetch( '/api/live/who' ) ).json();
+			if ( w && Array.isArray( w.players ) ) {
+
+				const was = liveWho.players.map( q => q.u ).join();
+				liveWho = { n: n, players: w.players.filter( q => q && typeof q.u === 'string' && Number.isFinite( q.x ) && Number.isFinite( q.z ) ) };
+				if ( menuView === 'modes' && evCat === 'live' && liveWho.players.map( q => q.u ).join() !== was ) buildModeList( false );
+
+			}
+
+		} catch { /* older worker: names come with the next deploy */ }
 
 	} catch { el.hidden = true; }
 
@@ -5253,7 +5352,7 @@ game.skijump = skijump;
 game.stunt = stuntpark;
 hub = initHub( { eventPic, $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
 	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car,
-	setupLine: () => [ 'height', 'susp', 'exhaust' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' · ' ),
+	setupLine: () => [ 'height', 'susp', 'exhaust' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' | ' ),
 	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
 
 // ---------- the career (src/career.js): districts, the next goal, onboarding, food, courier, street records, daily drive ----------
@@ -5272,7 +5371,7 @@ const career = new Career( { store, game, xp, account, vehicle, worldToEN, toLes
 // red, a class change in the centre with the monthly premium; clean kilometres are worth 1.5 x XP.
 const boonus = new Boonus( store, {
 	hit: ( n, label ) => xpPenalty( n, label ),
-	cls: ( i, b ) => game.pop( `${t( 'Boonusklass' )} ${CLASSES[ i ]}`, i > b ? 'good' : 'bad', 3, `${t( 'Kindlustuse kuumakse' )}: ${PREMIUM[ i ]} € (${i > b ? '−' : '+'}${Math.abs( PREMIUM[ i ] - PREMIUM[ b ] )} €)` ),
+	cls: ( i, b ) => game.pop( `${t( 'Kindlustuse riskihinnang' )} ${CLASSES[ i ]}`, i > b ? 'good' : 'bad', 3, `${t( 'Kindlustuse kuumakse' )}: ${PREMIUM[ i ]} € (${i > b ? '−' : '+'}${Math.abs( PREMIUM[ i ] - PREMIUM[ b ] )} €)` ),
 } );
 xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
 // neutral ground for the Boonusklass: the Boonusklass counts only in free roam and on Polt courier jobs (Martin, 14 Dec 2026);
@@ -5307,7 +5406,7 @@ const ghostCars = new Map();
 function shareDare( board, title, secs ) {
 
 	const url = location.origin + '/?ghost=' + encodeURIComponent( board + '~' + account.user );
-	const text = t( 'Proovi mu aega' ) + ': ' + title + ' · ' + fmtTime( secs );
+	const text = t( 'Proovi mu aega' ) + ': ' + title + ' | ' + fmtTime( secs );
 	track( 'dare', board );
 	if ( navigator.share && isTouch ) { navigator.share( { title: 'Tallinn Racing', text, url } ).catch( () => {} ); return; }
 	( navigator.clipboard ? navigator.clipboard.writeText( text + '  ' + url ) : Promise.reject() ).then( () => toast( t( 'Väljakutse link on kopeeritud' ) ), () => toast( url ) );
@@ -5392,7 +5491,7 @@ function xpChanged() {
 
 }
 
-// a gain: "+150 XP · Ring läbitud" above the chip (the kilometre ticks only move the bar)
+// a gain: "+150 XP | Ring läbitud" above the chip (the kilometre ticks only move the bar)
 function xpGain( n, label ) {
 
 	const chip = $( 'xpchip' );
@@ -5424,7 +5523,7 @@ function xpLevelUp( L ) {
 	track( 'level', String( L ) );
 	const el = $( 'lvlup' ), ttl = titleAt( L ), car = XP_UNLOCKS.find( u => u.lv === L && specOf( u.id ) );
 	$( 'lu-n' ).textContent = L;
-	$( 'lu-sub' ).textContent = [ ttl ? t( 'Uus tiitel' ) + ': ' + t( ttl ) : '', car ? t( 'Uus auto' ) + ': ' + specOf( car.id ).name : '' ].filter( Boolean ).join( ' · ' ) || t( titleOf( L ) );
+	$( 'lu-sub' ).textContent = [ ttl ? t( 'Uus tiitel' ) + ': ' + t( ttl ) : '', car ? t( 'Uus auto' ) + ': ' + specOf( car.id ).name : '' ].filter( Boolean ).join( ' | ' ) || t( titleOf( L ) );
 	el.classList.toggle( 'mini', !! game.run ); el.style.top = game.run ? hudSlot() + 'px' : '';
 	el.classList.add( 'on' ); clearTimeout( xpLvT ); xpLvT = setTimeout( () => el.classList.remove( 'on' ), 4200 );
 	ulWait = performance.now() + 4500;
@@ -5796,7 +5895,7 @@ function openMap() {
 	}
 	clearTimeout( mapNoteT ); delete $( 'bm-tip' ).dataset.was; $( 'bm-tip' ).classList.remove( 'warn' );
 	$( 'bigmap' ).querySelector( '.title small' ).textContent = t( isTouch ? 'Puuduta kohta, kuhu tahad sõita' : 'Kliki kohta, kuhu tahad sõita' );
-	$( 'bm-tip' ).innerHTML = t( isTouch ? 'Lohista · näpista suumiks · <b>puuduta kohta</b> = teleport' : padSeen ? 'Kang liigutab · RT/LT suumib · <b>A</b> = teleport · <b>B</b> sulgeb' : 'Lohista · rullik suumib · <b>kliki</b> = teleport · <b>M</b> sulgeb' );
+	$( 'bm-tip' ).innerHTML = t( isTouch ? 'Lohista | näpista suumiks | <b>puuduta kohta</b> = teleport' : padSeen ? 'Kang liigutab | RT/LT suumib | <b>A</b> = teleport | <b>B</b> sulgeb' : 'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb' );
 
 }
 
@@ -6364,7 +6463,7 @@ async function boot() {
 	}
 
 	// a cone down in a vigursõit run: one second, shown big (Martin, 13 Dec 2026: it must be plain that the cone cost a second)
-	airport.onCone = () => { const r = game.run; if ( r && r.T && r.T.gym && r.state === 'run' ) { r.t += 1; r.cones = ( r.cones || 0 ) + 1; game.pop( '+1 s', 'pen', 1.5, t( 'KOONUS' ) + ( r.cones > 1 ? ` · ${t( 'kokku' )} +${r.cones} s` : '' ) ); audio.clack && audio.clack( 1 ); } };
+	airport.onCone = () => { const r = game.run; if ( r && r.T && r.T.gym && r.state === 'run' ) { r.t += 1; r.cones = ( r.cones || 0 ) + 1; game.pop( '+1 s', 'pen', 1.5, t( 'KOONUS' ) + ( r.cones > 1 ? ` | ${t( 'kokku' )} +${r.cones} s` : '' ) ); audio.clack && audio.clack( 1 ); } };
 	vanasadam.onCone = airport.onCone;
 	game.onGymStart = () => { airport.resetCones(); vanasadam.resetCones(); };
 	syncRecords();
@@ -6421,7 +6520,7 @@ function ctlHint() {
 		const el = $( 'ctlhint' ), kind = CTL.padKind( padLast );
 		const k = id => padSeen ? CTL.padNameOf( id, kind ) : t( CTL.keyName( CTL.keyOf( id ).find( Boolean ) || '' ) ) || '—';
 		el.innerHTML = [ `<kbd>${k( 'nitro' )}</kbd> ${t( 'nitro' )}`, `<kbd>${k( 'spin' )}</kbd> ${t( 'rattad lahti' )}`, `<kbd>${k( 'clutch' )}</kbd> ${t( 'sidur' )}`,
-			padSeen ? `<kbd>${CTL.padNameOf( 'pause', kind )}</kbd> › ${t( 'Kontroller' )}` : `<kbd>F1</kbd> ${t( 'kõik nupud' )}` ].join( ' · ' );
+			padSeen ? `<kbd>${CTL.padNameOf( 'pause', kind )}</kbd> › ${t( 'Kontroller' )}` : `<kbd>F1</kbd> ${t( 'kõik nupud' )}` ].join( ' | ' );
 		el.classList.add( 'on' );
 		ctlHintT = setTimeout( () => el.classList.remove( 'on' ), 9000 );
 
@@ -6937,7 +7036,7 @@ function devOpen() {
 	$( 'dv-task' ).hidden = ! task;
 	if ( task ) $( 'dv-task-t' ).textContent = t( 'Siin parandati: %s. Kas on korras?' ).replace( '%s', patrolTagText( task.kind ) );
 	const en = worldToEN( devShot.x, devShot.z );
-	$( 'dv-where' ).textContent = `${career.districtOf( devShot.x, devShot.z )}  ·  x ${devShot.x.toFixed( 0 )}  z ${devShot.z.toFixed( 0 )}  ·  E ${en.E.toFixed( 0 )}  N ${en.N.toFixed( 0 )}`;
+	$( 'dv-where' ).textContent = `${career.districtOf( devShot.x, devShot.z )}  |  x ${devShot.x.toFixed( 0 )}  z ${devShot.z.toFixed( 0 )}  |  E ${en.E.toFixed( 0 )}  N ${en.N.toFixed( 0 )}`;
 	pauseView( 'dev', task ? 'dv-yes' : null ); // the first quick tag, so the form opens at its top
 
 }
@@ -7114,7 +7213,7 @@ function patrolLanding() {
 
 	};
 	for ( const [ id, l ] of [ [ 'patrol', t( 'Kogu linn' ) ], [ hereId, here ] ] ) { const b = mkEl( 'button', 'nav', l ); b.dataset.id = id; b.onclick = () => load( id ); tabs.append( b ); }
-	side.append( mkEl( 'span', 'ui-label', t( 'Kaardipatrull' ) + ' · ' + t( 'Edetabel' ) ), tabs, box );
+	side.append( mkEl( 'span', 'ui-label', t( 'Kaardipatrull' ) + ' | ' + t( 'Edetabel' ) ), tabs, box );
 	sec.append( left, side );
 	load( patrolBoardTab === 'patrol' ? 'patrol' : hereId );
 	// the numbers come in after the page is drawn

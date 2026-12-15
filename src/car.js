@@ -288,7 +288,12 @@ const PLATES = { rally: { f: [ 0.47, 1.882 ], r: [ 0.37, - 2.369, 0, 0.093 ] }, 
 const _pb = new THREE.Matrix4(), _px = new THREE.Vector3(), _py = new THREE.Vector3(), _pz = new THREE.Vector3();
 // drops the upright triangles facing the driver in a box above the Volvo's cluster (body frame, before BODY_SHIFT) from a
 // glass mesh's index; the geometry is shared by every copy of the model, so once per geometry
-function dropPane( o ) {
+// PANES: per car, the box ( x, y, z ranges in the body frame ) the stray pane sits in
+const PANES = { touring: [ 0.15, 0.55, 1.05, 1.26, 0.15, 0.3 ],
+	// the Golf R32's glass has the same kind of upright pane at the driver's eye line, a rounded rectangle 30 cm behind the
+	// windscreen: from the cockpit it read as a pale smudge in the middle of the view (Martin, 15 Dec 2026)
+	golf4: [ 0.05, 0.65, 0.92, 1.22, 0.28, 0.46 ] };
+function dropPane( o, B = PANES.touring ) {
 
 	const g = o.geometry;
 	if ( g.userData.paneDropped || ! g.index ) return;
@@ -301,7 +306,7 @@ function dropPane( o ) {
 		a.fromBufferAttribute( pos, i0 ).applyMatrix4( M ); b.fromBufferAttribute( pos, i1 ).applyMatrix4( M ); c.fromBufferAttribute( pos, i2 ).applyMatrix4( M );
 		n.subVectors( c, b ).cross( e.subVectors( a, b ) ).normalize();
 		const x = ( a.x + b.x + c.x ) / 3, y = ( a.y + b.y + c.y ) / 3, z = ( a.z + b.z + c.z ) / 3;
-		const pane = Math.abs( n.z ) > 0.8 && x > 0.15 && x < 0.55 && y > 1.05 && y < 1.26 && z > 0.15 && z < 0.3;
+		const pane = Math.abs( n.z ) > 0.8 && x > B[ 0 ] && x < B[ 1 ] && y > B[ 2 ] && y < B[ 3 ] && z > B[ 4 ] && z < B[ 5 ];
 		if ( ! pane ) keep.push( i0, i1, i2 );
 
 	}
@@ -523,6 +528,10 @@ function geo( arr ) {
 const SURF = new Map();
 // per car id: the emblem sticker's geometry (body frame), or null where no panel was found
 const STICK = new Map();
+// per car: the sticker [ further back (m), rows lower (2.5 cm each) ] where the front door starts further back than the arch
+// says (the 'Cuda's long wing) or the mirror's foot covers the door's corner (looked over with scripts/icons/emblem-check.py)
+// [ 2 ]: a height (m, body frame) to put it at instead, where the widest band is the Sierra's flared sill and not the door
+const STICK_ADJ = { cuda: [ 0.32, 0 ], touring: [ 0.08, 3 ], delta: [ 0.04, 3 ], sierra: [ 0.02, 0, 0.8 ] };
 // emblem code -> its texture (the sticker); kept small, every car with the same emblem shares one
 const EMB_TEX = new Map();
 function emblemTex( L ) {
@@ -796,6 +805,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			// the Volvo's glass carries a stray upright pane (28 triangles, 25 cm wide) half a metre in front of the driver's
 			// eyes, above the cluster: from the cockpit it read as a dark smudge on the windscreen (Martin, 14 Dec 2026)
 			if ( id === 'touring' && o.material.name === 'Volvo850R_glass' ) dropPane( o );
+			if ( id === 'golf4' && o.material.name === 'glass' ) dropPane( o, PANES.golf4 );
 			// the Celica's cabin (roll cage, dash, floor) holds every face twice, front and back, with normals smoothed apart:
 			// the two copies lit differently and fought, so the dash read as a patchwork of grey triangles and the cage as
 			// stripes (Martin, 14 Dec 2026: "all one colour"). Shaded flat, both copies light the same.
@@ -836,16 +846,22 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			// the hub is the centre of the wheel's bounds (the node transform also carries mesh quantization)
 			const hub = new THREE.Box3().setFromObject( w ).getCenter( new THREE.Vector3() );
 			pivot.position.copy( hub );
+			// the tread is whatever reaches the wheel's outer radius: the 'Cuda's tyre is a mid grey material named
+			// material_28 and took the garage's rim colour with the rims (Martin, 15 Dec 2026). Rims stop short of it.
+			const wsz = new THREE.Box3().setFromObject( w ).getSize( new THREE.Vector3() ), outer = Math.max( wsz.y, wsz.z ) / 2, tread = [];
+			w.traverse( o => { if ( o.isMesh ) { const s = new THREE.Box3().setFromObject( o ).getSize( new THREE.Vector3() ); tread.push( Math.max( s.y, s.z ) / 2 > outer * 0.95 ); } } );
+			let ti = 0;
 			const wm = w.clone(); wm.position.sub( hub );
 			wm.traverse( o => {
 
 				if ( ! o.isMesh ) return;
+				const isTread = tread[ ti ++ ];
 				o.castShadow = true; o.material = o.material.clone();
 				// the bright parts of a wheel are the rim: they take the garage's rim colour. The tyre never does,
 				// whatever its material looks like (the Subaru's tyre is a white material under a dark texture, so
 				// it used to be taken for a rim and was painted along with it).
 				const c = o.material.color, lum = c.r * 0.3 + c.g * 0.5 + c.b * 0.2;
-				if ( /tire|tyre|rubber/i.test( o.material.name ) ) return;
+				if ( isTread || /tire|tyre|rubber/i.test( o.material.name ) ) return;
 				if ( lum > 0.12 || o.material.metalness > 0.6 ) rims.push( { m: o.material, color: c.clone(), map: o.material.map } );
 
 			} );
@@ -1044,23 +1060,27 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 	// Found once per car id with rays from the driver's side (+X: the driver sits on the left): a third of the wheelbase
 	// behind the front axle, just under the belt line (the highest point where the door is still at its full width; above
 	// it the glass leans in). The decal is projected onto the panel the ray hit, kept in the body frame with the plates.
-	let sticker = null;
-	const stickerGeo = () => {
+	// 15 Dec 2026 (Martin): moved forward to the front door's top front corner, under the mirror, and put on the passenger's
+	// door too. s = +1 the driver's side (+X), - 1 the passenger's; rays come in from that side.
+	const stickers = [];
+	const stickerGeo = ( s = 1 ) => {
 
-		if ( STICK.has( id ) ) return STICK.get( id );
+		const key = id + ( s > 0 ? '' : ':p' );
+		if ( STICK.has( key ) ) return STICK.get( key );
 		if ( ! model || ! shell ) return null;
 		let out = null;
 		try {
 
 			hit( new THREE.Vector3( 0, 0.5, 0 ), back ); // builds the bounds trees
-			const q = new THREE.Raycaster(), side = new THREE.Vector3( - 1, 0, 0 ).transformDirection( body.matrixWorld );
-			const z = D.axle[ 0 ] - 0.34 * ( D.axle[ 0 ] - D.axle[ 1 ] ), rows = [];
+			const q = new THREE.Raycaster(), side = new THREE.Vector3( - s, 0, 0 ).transformDirection( body.matrixWorld );
+			// the door's front edge stands about 12 cm behind the front arch; the sticker's middle 16 cm behind that
+			const adj = STICK_ADJ[ id ] || [ 0, 0 ], z = D.axle[ 0 ] - ( D.archR || 0.4 ) - 0.28 - adj[ 0 ], rows = [];
 			const solid = k => k.object.isMesh && ! k.object.material.transparent && ! /glass|window|chrome|tyre|tire|wheel/i.test( k.object.material.name + ' ' + k.object.name );
 			for ( let y = 0.3; y <= 1.5; y += 0.025 ) {
 
-				q.set( new THREE.Vector3( 3, y, z ).applyMatrix4( body.matrixWorld ), side ); q.far = 6;
+				q.set( new THREE.Vector3( 3 * s, y, z ).applyMatrix4( body.matrixWorld ), side ); q.far = 6;
 				const h = q.intersectObject( shell, true ).find( solid );
-				rows.push( h ? { y, x: h.point.clone().applyMatrix4( inv ).x, h } : null );
+				rows.push( h ? { y, x: s * h.point.clone().applyMatrix4( inv ).x, h } : null );
 
 			}
 
@@ -1076,11 +1096,11 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 				let bot = best; while ( ok( bot - 1 ) ) bot --;
 				// the sticker's middle 9 cm under the belt line, inside the full-width band
 				// per car: rows lower where the mirror's foot reaches down over the door (looked over with scripts/icons/emblem-check.py)
-				const want = Math.max( bot + 3, top - 4 - ( { supra: 4 }[ id ] || 0 ) ), r = rows[ Math.min( top, want ) ];
+				const want = Math.max( bot + 3, top - 4 - ( { supra: 4 }[ id ] || 0 ) - adj[ 1 ] ), r = adj[ 2 ] ? rows.reduce( ( a, b ) => b && ( ! a || Math.abs( b.y - adj[ 2 ] ) < Math.abs( a.y - adj[ 2 ] ) ) ? b : a, null ) : rows[ Math.min( top, want ) ];
 				if ( r && xmax > 0.4 ) {
 
 					const n = r.h.face.normal.clone().transformDirection( r.h.object.matrixWorld );
-					if ( n.x < 0 ) n.negate();
+					if ( n.x * s < 0 ) n.negate();
 					const helper = new THREE.Object3D(); helper.position.copy( r.h.point ); helper.lookAt( r.h.point.clone().add( n ) );
 					const g = new DecalGeometry( r.h.object, r.h.point, helper.rotation, new THREE.Vector3( 0.17, 0.17, 0.12 ) );
 					g.applyMatrix4( inv );
@@ -1091,7 +1111,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			}
 
 		} catch ( e ) { out = null; }
-		STICK.set( id, out );
+		STICK.set( key, out );
 		return out;
 
 	};
@@ -1263,6 +1283,8 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 		},
 				// rim colour: null = as the model came
+		// false when the model's wheels are one texture (rims and tyre in one material): nothing to recolour without the tyre
+		get hasRims() { return rims.length > 0; },
 		setRim( hex ) {
 
 			for ( const r of rims ) { if ( hex === null || hex === undefined ) { r.m.color.copy( r.color ); r.m.map = r.map; } else { r.m.color.setHex( hex ); r.m.map = null; } r.m.needsUpdate = true; }
@@ -1279,19 +1301,24 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		// the emblem sticker on the driver's door (layers from src/emblem.js; null takes it off)
 		setEmblem( L ) {
 
-			if ( ! L || ! L.length ) { if ( sticker ) sticker.visible = false; return; }
-			const g = stickerGeo();
-			if ( ! g ) return;
-			if ( ! sticker ) {
+			if ( ! L || ! L.length ) { for ( const k of stickers ) if ( k ) k.visible = false; return; }
+			[ 1, - 1 ].forEach( ( s, i ) => {
 
-				sticker = new THREE.Mesh( g, new THREE.MeshStandardMaterial( { transparent: true, depthWrite: false, roughness: 0.45, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: - 4, polygonOffsetUnits: - 8 } ) );
-				sticker.userData.sh = 1; sticker.userData.shared = true; sticker.userData.y0 = 0; sticker.renderOrder = 7;
-				body.add( sticker ); plates.push( sticker );
+				const g = stickerGeo( s );
+				if ( ! g ) return;
+				let k = stickers[ i ];
+				if ( ! k ) {
 
-			}
+					k = stickers[ i ] = new THREE.Mesh( g, new THREE.MeshStandardMaterial( { transparent: true, depthWrite: false, roughness: 0.45, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: - 4, polygonOffsetUnits: - 8 } ) );
+					k.userData.sh = 1; k.userData.shared = true; k.userData.y0 = 0; k.renderOrder = 7;
+					body.add( k ); plates.push( k );
 
-			sticker.material.map = emblemTex( L ); sticker.material.needsUpdate = true;
-			sticker.visible = true;
+				}
+
+				k.material.map = emblemTex( L ); k.material.needsUpdate = true;
+				k.visible = true;
+
+			} );
 
 		},
 		nextColor() { return car.setColor( ci + 1 ); },

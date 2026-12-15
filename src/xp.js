@@ -1,15 +1,20 @@
 // Experience points (XP): one ledger for everything you do while driving. Every mode reports events with
 // xp.award( kind, n ) and this file decides what they are worth, so a new mode only has to send its events.
-// Levels 1..30 on a curve that gets steeper: about 10 hours of normal play to reach 30. Cars open on levels
+// Levels 1..30 on a curve that gets steeper: about 30 hours of normal play to reach 30 (since 15 Dec 2026). Cars open on levels
 // (src/badges.js XP_UNLOCKS), and so do titles. The total is kept in the browser and, for a signed-in player, on
 // the server (POST /api/xp adds what this device earned since the last sync, so two devices add up).
 
 export const MAX_LEVEL = 30;
-const TOP = 30000; // XP for level 30
-const K = TOP / Math.pow( MAX_LEVEL - 1, 1.6 );
+// 15 Dec 2026 (Martin: the cars opened too fast and a level meant nothing): three times the XP to the top and a steeper
+// curve. Level 2 takes about ten minutes of driving instead of three, level 5 an evening, level 30 some thirty hours.
+const TOP = 90000; // XP for level 30 (was 30 000)
+const EXP = 1.7; // was 1.6
+const K = TOP / Math.pow( MAX_LEVEL - 1, EXP );
+// the curve before 15 Dec 2026: what a player had reached then (main.js keeps the cars they had opened)
+export const levelOfV1 = total => { const K1 = 30000 / Math.pow( MAX_LEVEL - 1, 1.6 ); let L = 1; while ( L < MAX_LEVEL && total >= Math.round( K1 * Math.pow( L, 1.6 ) ) ) L ++; return L; };
 
 // total XP needed to reach a level (level 1 = 0)
-export const xpFor = L => L <= 1 ? 0 : Math.round( K * Math.pow( Math.min( L, MAX_LEVEL ) - 1, 1.6 ) );
+export const xpFor = L => L <= 1 ? 0 : Math.round( K * Math.pow( Math.min( L, MAX_LEVEL ) - 1, EXP ) );
 export const levelOf = total => { let L = 1; while ( L < MAX_LEVEL && total >= xpFor( L + 1 ) ) L ++; return L; };
 // 0..1 of the way from this level to the next
 export const levelFrac = total => { const L = levelOf( total ); if ( L >= MAX_LEVEL ) return 1; const a = xpFor( L ), b = xpFor( L + 1 ); return ( total - a ) / ( b - a ); };
