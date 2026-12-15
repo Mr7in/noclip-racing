@@ -310,5 +310,5 @@ paths:
   numbers are taken, the bar turns green and says VALMIS while the car brakes to a stand for 2.5 s (`end` state, not measured),
   then `benchDone` stands the car, opens the menu on the benchmark's page (that level's row) and puts the result card over it
   (Vaata edetabelit, Uuesti, Kopeeri tulemus, Sulge; ESC closes the card). The page shows the last run (store `benchLast`).
-  An error while showing the result still lands on the page (track `bench err`). A stop (ESC, map, hidden tab) lands there too,
-  with the toast "Jõudlustest katkestatud".
+  An error while showing the result still lands on the page (track `bench err`). A stop (ESC, map, hidden tab) leaves the car
+  on the road with the toast "Jõudlustest katkestatud".
