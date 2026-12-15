@@ -142,3 +142,17 @@ paths:
 - `tunGap`: a second tube at the same level within 10 m of a tube's side makes them one box (aerial photo: one 24 m portal):
   the roof reaches halfway over the gap, the head wall (`d.tm`) spans both, a concrete face closes the gap at the mouth; the
   head wall is drawn at a twin mouth even where the ground is low. Commit bdd9c66.
+
+## Hand walls: walls find-walls misses (Kaardipatrull, 15 Dec 2026)
+- Mark mxoilvoy (1393,1958, Ülemiste, Espak's yard under the railway viaducts): the yard (31 m) stands on a curved retaining
+  wall over the street (25 m); find-walls kept only its top 9 m (dropped at the bridge), the map's own `rw` along the yard's
+  north-west edge ended 6 m short of it, and between them the yard's paving lay on a smoothed bank as a grey mound.
+- scripts/walls/hand-walls.json: walls kept by hand ({ id, h, why, p: [ [ x, z ], ... ] }, high ground on the left as in
+  find-walls, i.e. ( px - ax ) * dz - ( pz - az ) * dx > 0 on the high side; `wild` for a natural face). build-walls.py reads
+  them in every full build; their segments carry flag 4, and within 14 m of one (none from 22 m) the correction is applied even
+  beside a bridge or other `built` mask.
+- `python3 scripts/walls/patch-walls.py <dtm> Ekm,Nkm ...` rebuilds single tiles without walls.json: the walls already in the
+  packs plus the hand list (one 5 km DTM sheet is enough, scripts/walls/fetch-dtm.py names them). `CHECK=1` leaves the hand
+  walls out and must report no difference to the packs (it did for 543_6586 and 543_6587).
+- Before adding a hand wall look at the map's own `rw` there (chunk `rw` rows): a hand wall beside an `rw` gives a face with no
+  step (check.py `no step`). Checked: pictures from the mark's camera, check.py 0 steps / 0 solid, no new flat segments.

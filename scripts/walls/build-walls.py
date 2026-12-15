@@ -29,6 +29,11 @@ OE, ON = terr.OE, terr.ON; MAN = terr.MAN; gE, gN, CH = MAN[ 'gridE' ], MAN[ 'gr
 MG = 72; ITER = 125; ALPHA = 0.2 # variance 2 * ALPHA * ITER = 50 m2, as the game's own smoothing
 R1, R2 = 22, 32
 
+def hand_walls():
+	"""walls find-walls.py misses, kept by hand (scripts/walls/hand-walls.json; patch-walls.py builds single tiles with them)"""
+	f = os.path.join( HERE, 'hand-walls.json' )
+	return [ { 'p': [ tuple( q ) for q in w[ 'p' ] ], 'h': w[ 'h' ], 'wild': w.get( 'wild', False ), 'hand': w[ 'id' ] } for w in json.load( open( f ) ) ] if os.path.exists( f ) else []
+
 # ---- join the loose ends: a wall cut at a tile edge or at a junction of the skeleton must not leave a gap the ground leaks through ----
 def join( W ):
 	G = {}
@@ -153,7 +158,7 @@ def segs( W ):
 	S = []
 	for w in W:
 		P = [ ( nd( x ), nd( z ) ) for x, z in w[ 'p' ] ]
-		fl = ( 1 if ( w.get( 'st' ) or w.get( 'wild' ) or w[ 'h' ] >= 3.5 ) else 0 ) | ( 2 if w.get( 'wild' ) else 0 ) # tall faces in Tallinn are limestone (bastions, the klint, quarries)
+		fl = ( 1 if ( w.get( 'st' ) or w.get( 'wild' ) or w[ 'h' ] >= 3.5 ) else 0 ) | ( 2 if w.get( 'wild' ) else 0 ) | ( 4 if w.get( 'hand' ) else 0 ) # tall faces in Tallinn are limestone (bastions, the klint, quarries)
 		for a, b in zip( P, P[ 1: ] ):
 			if math.hypot( a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] ) > 0.04: S.append( ( a[ 0 ], a[ 1 ], b[ 0 ], b[ 1 ], fl ) )
 	return S
@@ -166,11 +171,12 @@ def tile( args ):
 	if not np.isfinite( T ).any(): return {}
 	T = np.where( np.isfinite( T ), T, np.where( np.isfinite( G ), G, 0 ) ); G = np.where( np.isfinite( G ), G, T )
 	bx = np.zeros( ( H, W ), bool ); by = np.zeros( ( H, W ), bool ) # the link from a cell to its east / south neighbour is cut
-	line = Image.new( 'L', ( W, H ), 0 ); dl = ImageDraw.Draw( line )
+	line = Image.new( 'L', ( W, H ), 0 ); dl = ImageDraw.Draw( line ); hand = Image.new( 'L', ( W, H ), 0 ); dh = ImageDraw.Draw( hand )
 	uo = OE - E0; vo = - ( ON - N1 ) # world -> ( u, v ) = ( col, row ) in cells
 	for ax, az, bx_, bz, fl in S:
 		u1, v1, u2, v2 = ax + uo, az + vo, bx_ + uo, bz + vo
 		dl.line( [ ( u1 - 0.5, v1 - 0.5 ), ( u2 - 0.5, v2 - 0.5 ) ], fill = 255 )
+		if fl & 4: dh.line( [ ( u1 - 0.5, v1 - 0.5 ), ( u2 - 0.5, v2 - 0.5 ) ], fill = 255 )
 		if v1 != v2:
 			lo, hi = min( v1, v2 ), max( v1, v2 )
 			for r in range( max( 0, math.ceil( lo - 0.5 ) ), min( H, math.ceil( hi - 0.5 ) ) ):
@@ -195,6 +201,9 @@ def tile( args ):
 	db = ndi.distance_transform_edt( ~ built ).astype( np.float32 )
 	t = np.clip( ( R2 - dw ) / ( R2 - R1 ), 0, 1 ); t = t * t * ( 3 - 2 * t )
 	tb = np.clip( ( db - 2 ) / 12, 0, 1 ); tb = tb * tb * ( 3 - 2 * tb )
+	hand = np.array( hand ) > 0
+	if hand.any(): # a hand wall (flag 4) is corrected even beside a bridge: within 14 m of it fully, none from 22 m
+		th = np.clip( ( 22 - ndi.distance_transform_edt( ~ hand ) ) / 8, 0, 1 ); tb = np.maximum( tb, th * th * ( 3 - 2 * th ) )
 	# What the game's own smoothing makes of the same lidar ground: 5 m nodes (block means), [ 1 4 6 4 1 ] twice each way as
 	# prepare-city.mjs does it, read between the nodes as the game reads its terrain. B minus that is the walls' share alone:
 	# where the lidar and the map's 5 m model disagree (a quarry dug deeper since, a filled site) nothing is "corrected".
@@ -245,6 +254,7 @@ def bare( packs ):
 
 if __name__ == '__main__':
 	if DBG: os.makedirs( DBG, exist_ok = True )
+	WALLS = WALLS + hand_walls()
 	print( 'joined', join( WALLS ), 'ends' )
 	WALLS, MOVES = roads( WALLS ); S = segs( WALLS )
 	MV = {} # per chunk: the road points to move, for every chunk within 30 m
