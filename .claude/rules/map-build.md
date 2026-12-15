@@ -234,6 +234,10 @@ paths:
   strip as wide + 1 m at the far edge). 11 of 457 boxes split. Proper fix at the next map build: merge only pieces whose edges
   are under ~3 m apart.
 - Still open: the low block at the Rataskaevu curve (mxmdsju6, 157, -40) stands at the kerb, smaller than before.
+- Regression fixed (mark mxp8mlu8, 15 Dec 2026, Martin: "kaubamaja alt ei saa läbi sõita, enne sai"): the Gonsiori underpass
+  under Kaubamaja (box origin 919.86,143.14) has a footway as its origin piece and both carriageways in the "gap", so it was
+  split and the building closed over the road. `KEEP_WHOLE` in passages.js keeps it whole; `node scripts/passages/check-split.mjs`
+  lists every split box with car ways (kind 1..3) running along it in the gap (now none besides Kaubamaja); rerun after a map build.
 
 ## Benches on Raekoja plats; banks drawn as asphalt (Kaardipatrull, 15 Dec 2026)
 - Mark mxmdubtp: OSM's benches on Raekoja plats (two on the open setts, three among the café terraces) are not there

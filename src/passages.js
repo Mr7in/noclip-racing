@@ -72,12 +72,20 @@ export function makePassageBoxes( segs ) {
 // over 27 m and 13 m, with the cut's ceiling hanging over an open square. The box's origin piece (the longest) lies at
 // c = 0 with its half width on both sides; when it is a footway (half width up to 2.6 m) and the box reaches more than
 // 3 m of solid gap beyond a second piece of the same width, the box becomes two: that piece and the far one.
+// Boxes kept whole: a car carriageway runs along the box between its footway and the far piece, so the gap is the
+// street itself. The Gonsiori underpass under Kaubamaja (origin 919.86, 143.14: footway at c = 0, both carriageways
+// of Gonsiori and the far pavement out to c = -28) was split into two pavements and the building closed over the
+// road (Kaardipatrull mxp8mlu8, 15 Dec 2026). scripts/passages/check-split.mjs lists every split box with car ways
+// (kind 1..3) running along it inside the gap; rerun it after a map build and copy its KEEP list here.
+const KEEP_WHOLE = [ [ 919.86, 143.14 ] ];
+const keepWhole = b => KEEP_WHOLE.some( ( [ x, z ] ) => Math.abs( b[ 0 ] - x ) < 0.5 && Math.abs( b[ 1 ] - z ) < 0.5 );
+
 export function splitPassages( boxes ) {
 
 	const out = [];
 	for ( const b of boxes ) {
 
-		if ( b[ 0 ] === 'P' || b.length > 9 ) { out.push( b ); continue; }
+		if ( b[ 0 ] === 'P' || b.length > 9 || keepWhole( b ) ) { out.push( b ); continue; }
 		const c0 = b[ 6 ], c1 = b[ 7 ], h = Math.min( - c0, c1 ), F = Math.max( - c0, c1 );
 		const w = 2 * h + 1; // the far piece: as wide as the origin piece, half a metre spare each side
 		if ( h <= 0.5 || h > 2.6 || F - h - w < 3 ) { out.push( b ); continue; }
