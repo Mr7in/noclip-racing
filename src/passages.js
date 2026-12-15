@@ -65,6 +65,31 @@ export function makePassageBoxes( segs ) {
 
 }
 
+// ---------- run time: merged boxes of two separate passages ----------
+// makePassageBoxes joins parallel pieces up to 18 m apart into one box (the carriageways and pavements under one bridge).
+// Two footway passages through two different houses joined that way hollowed out everything between them: the old town
+// at Rataskaevu kaev (Kaardipatrull mxmdtm35, mxmdszql, mxmdsju6, 15 Dec 2026) lost the ground floor of whole houses
+// over 27 m and 13 m, with the cut's ceiling hanging over an open square. The box's origin piece (the longest) lies at
+// c = 0 with its half width on both sides; when it is a footway (half width up to 2.6 m) and the box reaches more than
+// 3 m of solid gap beyond a second piece of the same width, the box becomes two: that piece and the far one.
+export function splitPassages( boxes ) {
+
+	const out = [];
+	for ( const b of boxes ) {
+
+		if ( b[ 0 ] === 'P' || b.length > 9 ) { out.push( b ); continue; }
+		const c0 = b[ 6 ], c1 = b[ 7 ], h = Math.min( - c0, c1 ), F = Math.max( - c0, c1 );
+		const w = 2 * h + 1; // the far piece: as wide as the origin piece, half a metre spare each side
+		if ( h <= 0.5 || h > 2.6 || F - h - w < 3 ) { out.push( b ); continue; }
+		out.push( [ ...b.slice( 0, 6 ), - h, h, b[ 8 ] ] );
+		out.push( [ ...b.slice( 0, 6 ), ...( c1 > - c0 ? [ c1 - w, c1 ] : [ c0, c0 + w ] ), b[ 8 ] ] );
+
+	}
+
+	return out;
+
+}
+
 // ---------- run time: cut the boxes out of a triangle mesh ----------
 // world-space AABB of each box, for a quick reject
 export function boxBounds( b ) {

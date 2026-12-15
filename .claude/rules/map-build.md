@@ -224,3 +224,13 @@ paths:
 - Fix without a map rebuild: `python3 scripts/sea/shallows.py` -> public/sea-shallows.json (terrain nodes at most 0.3 m joined
   to the marked sea through nodes of at most 0.3 m, runs per h_ tile). world.js `loadShallows` sets them to sea (-6 dm) in
   the raw and smoothed tiles as they load and in coarse.bin; harbour nodes still win. Run it again after a map build.
+
+## Passage boxes that joined two houses (Kaardipatrull, 15 Dec 2026)
+- Marks mxmdtm35, mxmdszql (Rataskaevu kaev / Dunkri): the ground floor of whole houses was gone over 27 m and 13 m, the cut's
+  ceiling hung over an open square. Cause: makePassageBoxes joins parallel covered pieces up to 18 m apart into one box, so two
+  footway passages through two different houses hollowed out everything between them.
+- passages.js `splitPassages` (world.js, on the map's own boxes only): when the box's origin piece is a footway (half width up
+  to 2.6 m) and there are 3 m+ of solid gap before a second piece at the far edge, the box becomes two (the origin piece, and a
+  strip as wide + 1 m at the far edge). 11 of 457 boxes split. Proper fix at the next map build: merge only pieces whose edges
+  are under ~3 m apart.
+- Still open: the low block at the Rataskaevu curve (mxmdsju6, 157, -40) stands at the kerb, smaller than before.
