@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCar, carModelsReady } from './car.js';
+import { buildCar, buildStill, carLod, carModelsReady } from './car.js';
 import { parkRows } from './paint.js';
 
 // Thursday car meet on the Ülemiste centre car park (OpenStreetMap way 48915225): the game's own cars, the BMW
@@ -51,12 +51,14 @@ export class CarMeet {
 	update( x, z ) {
 
 		const d = Math.hypot( x - CX, z - CZ );
-		if ( this.state === 0 && d < 700 ) { this.state = 1; Promise.all( [ carModelsReady, parkRows( 2795, 1500, 2960, 1765 ) ] ).then( ( [ , rows ] ) => this.build( rows ) ).catch( e => { console.warn( 'car meet', e ); this.state = 0; } ); }
+		if ( this.state === 0 && d < 700 ) { this.state = 1; Promise.all( [ carModelsReady, parkRows( 2795, 1500, 2960, 1765 ), Promise.all( LINEUP.map( ( [ id ] ) => carLod( id ) ) ) ] ).then( ( [ , rows, light ] ) => this.build( rows, light ) ).catch( e => { console.warn( 'car meet', e ); this.state = 0; } ); }
 		this.group.visible = d < 900;
 
 	}
 
-	build( rows ) {
+	// light[ i ]: LINEUP[ i ] has its parked copy (public/models/lod): 48 full models were 2..4 M triangles and thousands of
+	// draw calls on this one lot (Kaardipatrull mark mxm0uugl, 15 Dec 2026); the copies are a tenth to a third of that
+	build( rows, light = [] ) {
 
 		const W = this.world;
 		// the lot's own stalls (the map's parking plan); without a plan a grid along the lot's long axis
@@ -94,9 +96,9 @@ export class CarMeet {
 		const ground = ( x, z ) => W.ground( x, z, W.height( x, z ) + 3 );
 		chosen.forEach( ( [ x, z, yaw0 ], i ) => {
 
-			const [ id, cols ] = LINEUP[ i % LINEUP.length ];
+			const k = i % LINEUP.length, [ id, cols ] = LINEUP[ k ];
 			const color = cols[ Math.floor( hash( x, i ) * cols.length ) ];
-			const car = buildCar( id, color, { still: true } );
+			const car = light[ k ] ? buildStill( id, color ) : buildCar( id, color, { still: true } );
 			if ( this.setEnv ) this.setEnv( car );
 			// nose out of the stall towards the lane, now and then the other way, a little off straight
 			const yaw = yaw0 + ( hash( z, x ) < 0.25 ? Math.PI : 0 ) + ( hash( x + 1, z ) - 0.5 ) * 0.12;
