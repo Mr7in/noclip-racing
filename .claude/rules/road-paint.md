@@ -103,3 +103,14 @@ paths:
   Steps are in its header (LISTW, OUT). Checked: plan over the photo on 5 sheets (lines on the photo's dashes), game picture
   before / after at the mark (new dashes on both carriageways), npm test.
 - Still open: streets OSM calls unmarked but painted (the service road beside it, way 16676, has a dashed centre on the photo).
+
+## Lane lines the packs lost beside painted lines (Kaardipatrull, 15 Dec 2026, night)
+- Martin's mark mxnamom5 (Sõle tn, -1952, -500): a 2 + 2 street, the photo has a dashed lane line in both halves, the pack had
+  the NE half's dashes only on its last 60 m. Today's plan-paint.py reads the whole line (faint paint), the packs are older.
+- `scripts/paint/add-lane-lines.py <fresh plan dir>` (steps in its header): from a fresh plan it takes the stretches (30 m+)
+  that lie 2.5 m+ from every pack line and run 2.4 .. 4.2 m beside a pack line in the same direction, i.e. a missing lane line
+  on a carriageway already painted. Candidates are not all right (kerbs, parking lane edges, tree-shaded streets where lanes
+  were computed): write LIST, check each over the photo, run again with ONLY=<kept list>. Photo score tests (paint contrast,
+  grey on both sides) did not separate good from bad; check by eye.
+- First run, sheets 538..544 x 6586..6589: 35 candidates, 10 kept (0.84 km), list in scripts/paint/lane-lines-2026-12-15.json.
+  Other sheets not done yet.
