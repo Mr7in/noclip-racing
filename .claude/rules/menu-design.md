@@ -326,3 +326,11 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
   table in bands (middle: XP autod with Level | Auto | Olek, Märgiautod with Märke | Auto | Olek, Väljakutsed), cards
   right (Järgmine auto medal card, Kindlustuse riskihinnang, Polt). The podium badges row, the XP road, districts,
   titles list and the big Polt card are gone from this page.
+
+## Mode pages in variant C, Live linn as the mockup (15 Dec 2026)
+- Martin: every mode page in the boards' variant C style; Live linn like the prototype's LiveLinn artboard (the rooms and the players in them); the start place list took too much room.
+- Every discipline page (Ringrajad too: no GT5 grid, no event page any more) is the same: a lower picture band (11.4rem), then the events on the left (20rem, the boards' rows: picture, name and line, your place "12." over the best), the event's board in the middle (`#ev-board` inside `#ev-detail`: kind chip, name, time chips Üldine/Nädal/Täna or, for Polt, its three boards via `o.boards`; the banded table), and on the right the map, the points, the top three cards, your card and the options above Alusta.
+- `boardTableC` / `boardSideC` (main.js) draw the table and the side for both Edetabelid (openBoard) and the mode pages (loadDetailBoard). A row with a ghost (KUMMITUS tag) picks that ghost, any other row opens the full board. The table CSS for #v-modes is a copy of the #v-boards lines (menu-v4.css, "Mode pages in variant C").
+- An intro without a board (Avastused' rows, jump records) gets `.nob`: the map fills the middle. `o.table( tab, side, filt )` lets a page draw its own middle (Live linn).
+- Live linn: rooms on the left from GET /api/live/who `rooms` (Tallinn 1, 2 ... with n/64 and the districts of its drivers), the chosen room's signed-in drivers in the middle (#, Sõitja, Level, Auto, Asukoht = career.districtOf); a row drives you to that driver (live.join(room), game.goTo). The side card says whether others see you and copies the room's invite link (?room=rN). The start place is one button (`#in-place`, cycles "Kus olid" and PLACES), applied only on Liitu linnaga.
+- Phones: the pane is a page of its own only when opened (detail-open), one column: map, board, points, cards, sticky Alusta.

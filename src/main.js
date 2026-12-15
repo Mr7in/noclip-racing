@@ -2028,6 +2028,15 @@ function showDetail( o ) {
 		$( 'in-go' ).textContent = o.cta || t( 'Alusta' );
 
 	}
+	// variant C: the middle column's head, and what fills it (a board, the page's own table, or the map when neither)
+	$( 'eb-kind' ).textContent = o.kind; $( 'eb-title' ).textContent = o.title;
+	{ const k = o.k || boardKind( o.board ); if ( k ) $( 'eb-kind' ).dataset.k = k; else delete $( 'eb-kind' ).dataset.k; }
+	$( 'ev-detail' ).classList.toggle( 'nob', ! o.board && ! o.table );
+	$( 'eb-tab' ).innerHTML = ''; $( 'in-side' ).innerHTML = ''; $( 'eb-filt' ).innerHTML = '';
+	if ( o.table ) o.table( $( 'eb-tab' ), $( 'in-side' ), $( 'eb-filt' ) );
+	// the start place, one button (Live linn, 15 Dec 2026: the list of places took half the page)
+	$( 'in-place' ).style.display = o.place ? '' : 'none';
+	if ( o.place ) { const paint = () => { $( 'in-place' ).textContent = t( 'Alguskoht' ) + ': ' + ( livePlace < 0 ? t( 'Kus olid' ) : t( PLACES[ livePlace ].name ) ) + '  ⇄'; }; paint(); $( 'in-place' ).onclick = () => { livePlace = livePlace + 1 >= PLACES.length ? - 1 : livePlace + 1; paint(); }; }
 	$( 'in-stats' ).innerHTML = '';
 	for ( const [ v, l ] of o.stats || [] ) { const d = document.createElement( 'div' ); d.innerHTML = '<b></b><small></small>'; d.children[ 0 ].textContent = v; d.children[ 1 ].textContent = l; $( 'in-stats' ).append( d ); }
 	$( 'in-dir' ).style.display = o.dir ? '' : 'none';
@@ -2042,7 +2051,7 @@ function showDetail( o ) {
 
 			const u = picked();
 			$( 'in-rival' ).textContent = t( 'Kummitus' ) + ': ' + ( u || t( ( MODES.find( m => m[ 0 ] === game.rivalMode ) || MODES[ 0 ] )[ 1 ] ) ) + '  ⇄';
-			for ( const b of $( 'in-lb' ).querySelectorAll( '.lbline.ghost' ) ) b.classList.toggle( 'picked', b.dataset.u === u );
+			for ( const b of $( 'eb-tab' ).querySelectorAll( '.lbr.ghost' ) ) b.classList.toggle( 'picked', b.dataset.u === u );
 
 		};
 		o.paintRival = paint;
@@ -2076,26 +2085,33 @@ function showDetail( o ) {
 
 }
 
+// the mode pages in variant C (15 Dec 2026, Martin: every mode page in the boards' style): the event's board fills the
+// middle (#ev-board: its name, the time chips or the event's other boards, the banded table), the right column has the
+// map, the points, the top three and your card above Alusta. A row with a ghost picks that ghost; any other row opens the board.
+let evSince = '';
 async function loadDetailBoard( o, gen ) {
 
-	const box = $( 'in-lb' ), info = boardInfo( o.board );
-	box.textContent = '';
-	const note = document.createElement( 'div' ); note.className = 'lbnote'; note.textContent = t( 'Laen edetabelit…' ); box.append( note );
-	const B = await account.boardFull( o.board );
+	const id = o.boardNow || o.board, info = boardInfo( id ), tab = $( 'eb-tab' ), side = $( 'in-side' ), filt = $( 'eb-filt' );
+	tab.innerHTML = ''; side.innerHTML = ''; filt.innerHTML = '';
+	const chip = ( name, on, fn ) => { const c = mkEl( 'button', 'chip nav', name ); c.setAttribute( 'aria-pressed', on ); c.onclick = fn; filt.append( c ); };
+	if ( o.boards ) for ( const [ b, l ] of o.boards ) chip( t( l ), b === id, () => { o.boardNow = b; loadDetailBoard( o, ++ detGen ); } );
+	else for ( const [ k, name ] of [ [ '', 'Üldine' ], [ 'week', 'Nädal' ], [ 'day', 'Täna' ] ] ) chip( t( name ), k === evSince, () => { evSince = k; loadDetailBoard( o, ++ detGen ); } );
+	const since = o.boards ? '' : evSince;
+	tab.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
+	const B = await account.boardFull( id, since );
 	if ( gen !== detGen || intro !== o ) return;
-	box.innerHTML = '';
-	if ( ! B ) { const n = document.createElement( 'div' ); n.className = 'lbnote'; n.textContent = t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ); box.append( n ); return; }
-	// players with a ghost on this board can be raced: pick one off the list
-	const ghosts = o.rival ? new Set( await account.ghosts( o.board ) ) : new Set();
+	tab.innerHTML = '';
+	if ( ! B ) { tab.append( mkEl( 'div', 'lbnote', t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ) ); return; }
+	// players with a ghost on this board can be raced: pick one off the table
+	const ghosts = o.rival && B.rows.length ? new Set( await Promise.resolve( account.ghosts( id ) ).catch( () => [] ) || [] ) : new Set();
 	if ( gen !== detGen || intro !== o ) return;
-	const race = name => () => { game.pickGhostOf( o.board, name ); o.paintRival && o.paintRival(); toast( t( 'Kummitus' ) + ': ' + name ); };
-	podiumBoard( box, {
-		rows: B.rows.slice( 0, 10 ).map( r => { const g = ghosts.has( r.username ) && ! r.mine; return { rank: r.rank, username: r.username, value: info.fmt( r.v ), sub: carName( r.car ), mine: r.mine, assist: r.assist, fn: g ? race( r.username ) : null, ghost: g }; } ),
-		me: B.me && { rank: B.me.rank, value: info.fmt( B.me.v ), sub: carName( B.me.car ), assist: B.me.assist },
-		invite: { text: t( 'Sõida see läbi ja oled tabelis' ), cta: o.cta || t( 'Alusta' ), go: () => $( 'in-go' ).click() },
-	} );
+	const canRace = r => ghosts.has( r.username ) && ! r.mine;
+	const pick = r => { if ( canRace( r ) ) { game.pickGhostOf( id, r.username ); o.paintRival && o.paintRival(); toast( t( 'Kummitus' ) + ': ' + r.username ); } else gotoBoard( id ); };
+	const rows = B.rows, mi = rows.findIndex( r => r.mine );
+	boardTableC( tab, info, rows, mi, pick, since, ( b, r ) => { if ( canRace( r ) ) { b.classList.add( 'ghost' ); b.title = t( 'Vali kummituseks' ); } } );
+	const all = mkEl( 'button', 'lbnote lball nav', t( 'Ava täielik edetabel' ) + ' ›' ); all.onclick = () => gotoBoard( id ); tab.append( all );
+	boardSideC( side, info, rows, B.me, mi, null, pick );
 	o.paintRival && o.paintRival();
-	const all = document.createElement( 'button' ); all.className = 'lbnote nav'; all.textContent = t( 'Ava täielik edetabel' ) + ' ›'; all.onclick = () => gotoBoard( o.board ); box.append( all );
 
 }
 
@@ -2246,17 +2262,18 @@ function evItems( cat ) {
 	if ( cat === 'polt' || cat === 'patrol' ) return []; // Polt's and Kaardipatrull's pages are their landings alone (modeLanding)
 	if ( cat === 'free' || cat === 'live' ) {
 
-		// Live linn (15 Dec 2026, Martin: show who is online and put them on the map): the signed-in drivers in the city now
-		// (GET /api/live/who, liveCount), then the start places. Every page's map carries their dots.
-		const W = liveWho.players || [], dots = W.map( q => mk( q.x, q.z, '#3fd0ff', q.u, 5 ) );
-		const intro = ( title, text, extra = [] ) => openIntro( { kind: t( 'Live linn' ), title, text, stats: [ [ String( liveWho.n || 0 ), t( 'sõitjat linnas' ) ] ], marks: [ ...dots, ...extra ], cta: t( 'Liitu linnaga' ), go: () => startGame() } );
-		const out = [ { head: W.length ? t( 'Praegu linnas' ) + ` (${W.length})` : t( 'Praegu linnas' ) } ];
-		if ( ! W.length ) out.push( { key: 'live:none', title: t( 'Hetkel pole sisseloginud sõitjaid' ), right: '', sub: t( 'Liitu ja oled esimene' ), thumb: DISC_ICON.free, board: '', fn: () => intro( t( 'Live linn' ), RACE.live.pts.map( x => t( x ) ).join( '\n' ) ) } );
-		W.forEach( ( q, i ) => out.push( { key: 'live:p' + i, title: q.u, right: q.lv ? t( 'Level' ) + ' ' + q.lv : '', sub: ( specOf( q.car ) || {} ).name || '', thumb: DISC_ICON.free, board: '',
-			fn: () => intro( q.u, ( specOf( q.car ) || {} ).name || '', [ mk( q.x, q.z, '#ffb400', q.u, 9, true ) ] ) } ) );
-		out.push( { head: t( 'Alguskoht' ) } );
-		PLACES.forEach( ( p, i ) => out.push( { key: 'live:' + i, title: t( p.name ), right: i === S.place ? t( 'Valitud' ) : '', sub: t( 'Alguskoht' ), thumb: DISC_ICON.free, board: '',
-			fn: () => openIntro( { kind: t( 'Live linn' ), title: t( p.name ), text: RACE.live.pts.map( x => t( x ) ).join( '\n' ), stats: [ [ String( liveWho.n || 0 ), t( 'sõitjat linnas' ) ] ], marks: dots, cta: t( 'Liitu linnaga' ), go: () => { OPTS.place.set( i ); startGame(); } } ) } ) );
+		// Live linn (15 Dec 2026, Martin: "the same as the mockup, the room and the players in it"): the rooms on the left
+		// (GET /api/live/who: each room's head count and its signed-in drivers), the chosen room's drivers in the middle
+		const R = liveWho.rooms && liveWho.rooms.length ? liveWho.rooms : [ { id: 'r1', n: 0, cap: 64, players: [] } ];
+		const out = [ { head: t( 'Ruumid' ) } ];
+		for ( const r of R ) {
+
+			const ds = [ ...new Set( r.players.map( q => career.districtOf( q.x, q.z ) ) ) ].slice( 0, 2 );
+			const sub = ( ds.length ? ds.join( ', ' ) : r.n ? t( 'Külalised sõidavad' ) : t( 'Tühi, liitu esimesena' ) ) + ( live.room === r.id && live.state === 'on' ? ' | ' + t( 'Sina oled siin' ) : '' );
+			out.push( { key: 'live:' + r.id, title: roomName( r.id ), right: `${r.n}/${r.cap || 64}`, sub, thumb: DISC_ICON.free, board: '', pic: menuImg( 'k/live' ), fn: () => openLiveRoom( r ) } );
+
+		}
+		out.push( { note: t( 'Ruumid täituvad automaatselt. Kui ruum on täis, avaneb uus.' ) } );
 		return out;
 
 	}
@@ -2284,7 +2301,7 @@ function openPolt( page ) {
 	const near = [ ...career.food ].sort( ( a, b ) => Math.hypot( a.x - p.x, a.z - p.z ) - Math.hypot( b.x - p.x, b.z - p.z ) )[ 0 ];
 	if ( ! near ) return;
 	if ( page ) openDetail(); // on a phone the detail pane is a page of its own (the landing's "Alusta vahetust" opens it)
-	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt | ' + I.slogan, board: 'polt.shift',
+	openIntro( { k: 'courier', kind: 'Polt', title: 'Polt | ' + I.slogan, board: 'polt.shift', boards: [ [ 'polt.shift', 'Parim vahetus' ], [ 'polt.eur', 'Teenitud kokku' ], [ 'courier', 'Reiting' ] ],
 		text: t( 'Peatu söögikoha ees ja võta tellimus peale\nVii see kliendile enne, kui toit jahtub\nHüpped, kokkupõrked ja järsud pidurdused võtavad tärne\nTasu: põhitasu + kilomeetrid + jootraha tärnide järgi\nJärjest tehtud tellimused kasvatavad vahetuse boonust' ),
 		day: { ...I.day, note: I.day.eur ? `${eur( I.day.p )} / ${eur( I.day.goal )}` : `${I.day.p} / ${I.day.goal}` }, cta: t( 'Alusta vahetust' ),
 		stats: [ [ I.level, t( 'Kulleri level' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ],
@@ -2351,6 +2368,48 @@ function buildEvTabs() {
 
 }
 
+const roomName = id => 'Tallinn ' + String( id || 'r1' ).slice( 1 );
+let livePlace = - 1; // the Live linn page's start place: -1 where the car is now, else PLACES[ i ]
+function openLiveRoom( r ) {
+
+	const W = r.players || [], dots = W.map( q => mk( q.x, q.z, '#3fd0ff', q.u, 6, true ) );
+	// the start places as small grey pins under the drivers, so the map shows the city even when the room is empty
+	for ( const p of PLACES ) { const v = placeVec( p ); dots.unshift( mk( v.x, v.z, '#8d93a3', W.length ? '' : t( p.name ), 3 ) ); }
+	// a driver's row: drive to them (their room, a start next to them)
+	const toThem = q => { track( 'live', 'goto', r.id ); live.join( r.id ); game.stop(); startGame(); game.goTo( q.x, q.z ); };
+	const join = () => { live.join( r.id ); if ( livePlace >= 0 && livePlace !== S.place ) { S.place = livePlace; store.set( 'place', livePlace ); game.stop(); goPlace( livePlace ); } startGame(); };
+	openIntro( { k: 'free', kind: t( 'Live linn' ), title: t( 'Ruumis praegu' ) + ' | ' + roomName( r.id ), text: '',
+		marks: dots, cta: t( 'Liitu linnaga' ), place: true, go: join,
+		table: ( tab, side ) => {
+
+			const sheet = mkEl( 'div', 'lbtab lvtab' ); tab.append( sheet );
+			const head = mkEl( 'div', 'lbtab-h' );
+			for ( const h of [ '#', t( 'Sõitja' ), t( 'Level' ), t( 'Auto' ), t( 'Asukoht' ) ] ) head.append( mkEl( 'span', '', h ) );
+			sheet.append( head );
+			const L = [ ...W ].sort( ( a, b ) => ( b.lv || 0 ) - ( a.lv || 0 ) );
+			if ( ! L.length ) sheet.append( mkEl( 'div', 'lbnote', r.n ? t( 'Siin sõidavad praegu külalised. Sisseloginud sõitjad on nimega.' ) : t( 'Ruumis pole praegu kedagi. Liitu ja oled esimene.' ) ) );
+			L.forEach( ( q, i ) => {
+
+				const b = mkEl( 'button', 'lbr nav' + ( q.u === account.user ? ' mine' : '' ) );
+				b.append( mkEl( 'i', '', i + 1 ), mkEl( 'b', '', q.u ), mkEl( 'u', '', q.lv || '–' ), mkEl( 'span', '', carName( q.car ) ), mkEl( 'em', '', career.districtOf( q.x, q.z ) ) );
+				b.title = t( 'Sõida tema juurde' );
+				b.onclick = () => { if ( q.u !== account.user ) toThem( q ); };
+				sheet.append( b );
+
+			} );
+			const all = mkEl( 'button', 'lbnote lball nav', t( 'Kogu edetabel' ) + ' ›' ); all.onclick = () => showView( 'boards' ); tab.append( all );
+			// the side: who you are in the city, and the invite link of this room
+			const card = mkEl( 'div', 'lbme ui-tile' );
+			card.append( mkEl( 'span', 'ui-label', t( 'Sina linnas' ) ) );
+			const big = mkEl( 'div', 'big' ); big.append( mkEl( 'b', '', `${r.n}/${r.cap || 64}` ), mkEl( 'span', '', roomName( r.id ) ) ); card.append( big );
+			card.append( mkEl( 'p', '', account.user ? t( 'Teised näevad sind nime ja embleemiga. Kliki sõitjal, et sõita tema juurde.' ) : t( 'Külalisena näed teisi, aga sind ei näe keegi. Logi sisse, et olla linnas nähtav.' ) ) );
+			const a = mkEl( 'button', 'ui-btn nav', account.user ? t( 'Kutsu sõber siia' ) : t( 'Logi sisse' ) );
+			a.onclick = () => { if ( ! account.user ) return openSignAsk(); const u = location.origin + '/?room=' + r.id; ( navigator.clipboard ? navigator.clipboard.writeText( u ) : Promise.reject() ).then( () => toast( t( 'Link kopeeritud' ) ) ).catch( () => toast( u ) ); };
+			card.append( a ); side.append( card );
+
+		} } );
+
+}
 function buildModeList( focusSel ) {
 
 	if ( ! game.data ) return;
@@ -2515,16 +2574,16 @@ function renderEvList( focusSel ) {
 	for ( const it of items ) {
 
 		if ( it.head ) { const h = document.createElement( 'div' ); h.className = 'mhead'; h.textContent = it.head; el.append( h ); continue; }
+		if ( it.note ) { el.append( mkEl( 'div', 'mnote', it.note ) ); continue; }
 		const b = document.createElement( 'button' );
 		b.className = 'ev nav'; b.dataset.key = it.key; b.dataset.board = it.board || '';
 		{ const k = evKindOf( it ); if ( k ) b.dataset.k = k; }
 		b.innerHTML = `<span class="thumb">${it.thumb}</span><b></b><em></em><small></small>`;
 		b.children[ 1 ].textContent = it.title; b.children[ 2 ].textContent = it.right; b.children[ 3 ].textContent = it.sub;
-		// menu v4: GT5-style cards, a frame from the event's own start under its map line
-		if ( it.board && EV_IMG.has( it.board ) ) { b.classList.add( 'pic' ); b.children[ 0 ].style.backgroundImage = `url(/menu/t/${it.board}.webp)`; }
-		b.onclick = () => { if ( evCat === 'circuit' ) { selectEvent( b, it ); setRacePage( 'event' ); focusOn( $( 'in-go' ) ); return; } openDetail(); selectEvent( b, it ); focusOn( $( 'in-go' ) ); };
-		b._peek = () => { if ( evCat === 'circuit' ) { raceInfo( it ); return; } selectEvent( b, it ); };
-		b.addEventListener( 'mouseenter', () => { if ( evCat === 'circuit' && ! navOn ) raceInfo( it ); } );
+		// variant C (15 Dec 2026): the event's picture in front, as on the boards' list; the right side is your place when you have one
+		{ const im = document.createElement( 'img' ); im.className = 'lbpic'; im.alt = ''; im.loading = 'lazy'; im.src = it.pic || eventPic( it.board, evKindOf( it ) || ( evCat === 'gym' ? 'gym' : evCat ) ); b.prepend( im ); }
+		b.onclick = () => { openDetail(); selectEvent( b, it ); focusOn( $( 'in-go' ) ); };
+		b._peek = () => selectEvent( b, it );
 		b._it = it;
 		el.append( b );
 		first = first || b;
@@ -2534,7 +2593,7 @@ function renderEvList( focusSel ) {
 
 	pick = pick || first;
 	for ( const b of el.querySelectorAll( '.ev' ) ) b.setAttribute( 'aria-pressed', b === pick );
-	if ( pick ) { evKey = pick._it.key; if ( ! isNarrow() ) pick._it.fn(); if ( evCat === 'circuit' ) raceInfo( pick._it ); }
+	if ( pick ) { evKey = pick._it.key; if ( ! isNarrow() ) pick._it.fn(); }
 	if ( focusSel && pick ) focusOn( pick );
 	paintRanks();
 
@@ -2558,7 +2617,7 @@ async function paintRanks() {
 		const m = b.dataset.board && L.me && L.me[ b.dataset.board ];
 		b.classList.toggle( 'mine', !! m );
 		const old = b.querySelector( '.rk' ); if ( old ) old.remove();
-		if ( m ) { const r = document.createElement( 'i' ); r.className = 'rk' + ( m.rank === 1 ? ' p1' : '' ); r.textContent = '#' + m.rank; b.children[ 2 ].append( r ); }
+		if ( m ) { const r = document.createElement( 'i' ); r.className = 'rk' + ( m.rank === 1 ? ' p1' : '' ); r.textContent = m.rank + '.'; b.querySelector( 'em' ).append( r ); }
 
 	}
 
@@ -3087,6 +3146,57 @@ async function myPlaces() {
 
 }
 
+// variant C pieces (15 Dec 2026), shared by Edetabelid and every mode page: the table in bands (Poodium, Top 10, Sinu ümbrus
+// or Edasi) with the columns place, driver, level, car, result, and the side: the top three as cards, then your card
+function boardTableC( box, info, rows, mi, onRow, since, mark ) {
+
+	const sheet = mkEl( 'div', 'lbtab' ); box.append( sheet );
+	const head = mkEl( 'div', 'lbtab-h' );
+	for ( const h of [ '#', t( 'Sõitja' ), t( 'Level' ), t( 'Auto' ), t( 'Tulemus' ) ] ) head.append( mkEl( 'span', '', h ) );
+	sheet.append( head );
+	const line = r => {
+
+		const b = mkEl( 'button', 'lbr nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' ) );
+		b.append( mkEl( 'i', '', r.rank ), mkEl( 'b', '', r.username ), mkEl( 'u', '', account.levelOf( r.username ) || '–' ), mkEl( 'span', '', carName( r.car ) ), mkEl( 'em', '', info.fmt( r.v ) ) );
+		b.dataset.u = r.username;
+		if ( mark ) mark( b, r );
+		b.onclick = () => onRow( r );
+		return b;
+
+	};
+	const band = ( name, cls, list ) => { if ( ! list.length ) return; sheet.append( mkEl( 'div', 'lbband ' + cls, name ) ); for ( const r of list ) sheet.append( line( r ) ); };
+	if ( ! rows.length ) sheet.append( mkEl( 'div', 'lbnote', since ? t( 'Selles ajavahemikus tulemusi ei ole.' ) : t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) ) );
+	band( t( 'Poodium' ), 'b1', rows.slice( 0, 3 ) );
+	band( t( 'Top 10' ), 'b2', rows.slice( 3, 10 ) );
+	if ( mi >= 10 ) band( t( 'Sinu ümbrus' ), 'b3', rows.slice( mi - 1, mi + 2 ) );
+	else if ( rows.length > 10 ) band( t( 'Edasi' ), 'b4', rows.slice( 10 ) );
+	return sheet;
+
+}
+function boardSideC( side, info, rows, me, mi, act, onTop ) {
+
+	side.innerHTML = '';
+	if ( rows.length ) side.append( mkEl( 'div', 'lbs-h', t( 'Tippsõitjad' ) ) );
+	rows.slice( 0, 3 ).forEach( ( r, i ) => {
+
+		const c = mkEl( 'button', 'lbtop nav' ); c.style.setProperty( '--m', LB_MED[ i ] );
+		const im = mkEl( 'img' ); im.alt = ''; im.loading = 'lazy'; im.src = `./cars/${r.car}.webp`; im.onerror = () => im.remove();
+		const tx = mkEl( 'div', 'tx' ); tx.append( mkEl( 'b', '', r.username ), mkEl( 'span', '', info.fmt( r.v ) ) );
+		c.append( im, mkEl( 'i', '', ( i + 1 ) + '.' ), tx );
+		c.onclick = () => onTop( r );
+		side.append( c );
+
+	} );
+	const card = mkEl( 'div', 'lbme ui-tile' );
+	card.append( mkEl( 'span', 'ui-label', t( 'Sinu koht' ) ) );
+	const big = mkEl( 'div', 'big' ); big.append( mkEl( 'b', '', me ? me.rank + '.' : '–' ), mkEl( 'span', '', me ? info.fmt( me.v ) : '' ) ); card.append( big );
+	const other = mi > 0 ? rows[ mi - 1 ] : null;
+	card.append( mkEl( 'p', '', ! account.user ? t( 'Logi sisse ja jõua edetabelisse' ) : ! me ? t( 'Sinu tulemust siin veel ei ole' ) : other ? `${t( 'Ees' )}: ${other.username}, ${info.fmt( other.v )}` : t( 'Sa oled esimene!' ) ) );
+	if ( act ) card.append( act );
+	side.append( card );
+
+}
+
 // Menu v4, variant C (Martin's pick, 15 Dec 2026; Carnado-style results board): the board's name big with the time
 // filter beside it, the table in bands (Poodium, Top 10, Sinu ümbrus) with each driver's title, and on the right the
 // top three as cards with their cars, then your own card with the driver ahead and the ghost button
@@ -3116,51 +3226,13 @@ async function openBoard( id, quiet ) {
 	if ( gen !== lbGen ) return;
 	const ge = ghostBoard( id ), rows = B.rows, me = B.me, mi = rows.findIndex( r => r.mine );
 
-	// the table in bands
-	const sheet = mk( 'div', 'lbtab' ); lbEl().append( sheet );
-	const head = mk( 'div', 'lbtab-h' );
-	// columns (Martin, 15 Dec 2026): place, driver, level, car, result; no titles on the boards (they live on the career page)
-	for ( const h of [ '#', t( 'Sõitja' ), t( 'Level' ), t( 'Auto' ), t( 'Tulemus' ) ] ) head.append( mk( 'span', '', h ) );
-	sheet.append( head );
-	const line = r => {
-
-		const b = mk( 'button', 'lbr nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' ) );
-		b.append( mk( 'i', '', r.rank ), mk( 'b', '', r.username ), mk( 'u', '', account.levelOf( r.username ) || '–' ), mk( 'span', '', carName( r.car ) ), mk( 'em', '', info.fmt( r.v ) ) );
-		b.onclick = () => openPlayer( r.username );
-		return b;
-
-	};
-	const band = ( name, cls, list ) => { if ( ! list.length ) return; sheet.append( mk( 'div', 'lbband ' + cls, name ) ); for ( const r of list ) sheet.append( line( r ) ); };
-	if ( ! rows.length ) lbNote( lbSince ? t( 'Selles ajavahemikus tulemusi ei ole.' ) : t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ), null, sheet );
-	band( t( 'Poodium' ), 'b1', rows.slice( 0, 3 ) );
-	band( t( 'Top 10' ), 'b2', rows.slice( 3, 10 ) );
-	if ( mi >= 10 ) band( t( 'Sinu ümbrus' ), 'b3', rows.slice( mi - 1, mi + 2 ) );
-	else if ( rows.length > 10 ) band( t( 'Edasi' ), 'b4', rows.slice( 10 ) );
-
-	// the right column: the top three as cards, then your card
-	const side = $( 'lb-side' );
-	side.append( mk( 'div', 'lbs-h', t( 'Tippsõitjad' ) ) );
-	rows.slice( 0, 3 ).forEach( ( r, i ) => {
-
-		const c = mk( 'button', 'lbtop nav' ); c.style.setProperty( '--m', LB_MED[ i ] );
-		const im = mk( 'img' ); im.alt = ''; im.loading = 'lazy'; im.src = `./cars/${r.car}.webp`; im.onerror = () => im.remove();
-		const tx = mk( 'div', 'tx' ); tx.append( mk( 'b', '', r.username ), mk( 'span', '', info.fmt( r.v ) ) );
-		c.append( im, mk( 'i', '', ( i + 1 ) + '.' ), tx );
-		c.onclick = () => openPlayer( r.username );
-		side.append( c );
-
-	} );
-	const card = mk( 'div', 'lbme ui-tile' );
-	card.append( mk( 'span', 'ui-label', t( 'Sinu koht' ) ) );
-	const big = mk( 'div', 'big' ); big.append( mk( 'b', '', me ? me.rank + '.' : '–' ), mk( 'span', '', me ? info.fmt( me.v ) : '' ) ); card.append( big );
 	const other = mi > 0 ? rows[ mi - 1 ] : null;
-	card.append( mk( 'p', '', ! account.user ? t( 'Logi sisse ja jõua edetabelisse' ) : ! me ? t( 'Sinu tulemust siin veel ei ole' ) : other ? `${t( 'Ees' )}: ${other.username}, ${info.fmt( other.v )}` : t( 'Sa oled esimene!' ) ) );
+	boardTableC( lbEl(), info, rows, mi, r => openPlayer( r.username ), lbSince );
 	let act = null;
 	if ( ! account.user ) { act = mk( 'button', 'ui-btn primary nav', t( 'Logi sisse' ) ); act.onclick = () => openSignAsk(); }
 	else if ( other && ghosts.has( other.username ) ) { act = mk( 'button', 'ui-btn primary nav', t( 'Sõida kummituse vastu' ) ); act.onclick = () => raceGhostOn( id, other.username ); }
 	else if ( ge ) { act = mk( 'button', 'ui-btn primary nav', t( me ? 'Sõida uuesti' : 'Sõida' ) ); act.onclick = () => openEvent( ge[ 0 ], ge[ 1 ] ); }
-	if ( act ) card.append( act );
-	side.append( card );
+	boardSideC( $( 'lb-side' ), info, rows, me, mi, act, r => openPlayer( r.username ) );
 
 }
 
@@ -5357,7 +5429,7 @@ store.set( 'live', 1 ); // one city, always online (15 Dec 2026): the old Peidus
 const live = liveRef = new Live( { scene, camera, hud: $( 'hud' ), account, store, isTouch, specOf, worldToEN, ground: ( x, z, y ) => world.ready ? world.ground( x, z, y ) : y, setEnv: c => setEnv( c, envTex, 0.9 ) } );
 addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'hidden' ) live.close(); else live.retryAt( 0 ); } );
 // the home screen: how many drive in the city right now (GET /api/live/count, kept 20 s at the edge); every 30 s in the menu
-let liveCountT = 0, liveWho = { n: 0, players: [] };
+let liveCountT = 0, liveWho = { n: 0, players: [], rooms: [] }, liveWhoKey = '';
 async function liveCount() {
 
 	const el = $( 'hub-online' );
@@ -5378,9 +5450,11 @@ async function liveCount() {
 			const w = await ( await fetch( '/api/live/who' ) ).json();
 			if ( w && Array.isArray( w.players ) ) {
 
-				const was = liveWho.players.map( q => q.u ).join();
-				liveWho = { n: n, players: w.players.filter( q => q && typeof q.u === 'string' && Number.isFinite( q.x ) && Number.isFinite( q.z ) ) };
-				if ( menuView === 'modes' && evCat === 'live' && liveWho.players.map( q => q.u ).join() !== was ) buildModeList( false );
+								const ok = q => q && typeof q.u === 'string' && Number.isFinite( q.x ) && Number.isFinite( q.z );
+				liveWho = { n: n, players: w.players.filter( ok ), rooms: ( Array.isArray( w.rooms ) ? w.rooms : [] ).map( r => ( { id: String( r.id ), n: r.n | 0, cap: r.cap || 64, players: ( r.players || [] ).filter( ok ) } ) ) };
+				const now = JSON.stringify( liveWho.rooms.map( r => [ r.id, r.n, r.players.map( q => q.u ) ] ) );
+				if ( menuView === 'modes' && evCat === 'live' && now !== liveWhoKey ) buildModeList( false );
+				liveWhoKey = now;
 
 			}
 
@@ -5880,8 +5954,9 @@ function renderMinimap( dt ) {
 			const q = L[ i ];
 			if ( ! q ) { el.style.display = 'none'; return; }
 			const dx = ( q.E - E ) / mini.mpp, dy = ( N - q.N ) / mini.mpp, x = dx * Math.cos( a ) - dy * Math.sin( a ), y = dx * Math.sin( a ) + dy * Math.cos( a );
-			if ( Math.abs( x ) > R || Math.abs( y ) > R ) { el.style.display = 'none'; return; }
-			el.style.display = ''; el.style.transform = `translate(${ x.toFixed( 1 )}px,${ y.toFixed( 1 )}px)`;
+			// a driver off the minimap sits on its edge, smaller, on the side where they are (15 Dec 2026: far drivers were nowhere)
+			const k = Math.max( Math.abs( x ), Math.abs( y ) ) / R, far = k > 1;
+			el.style.display = ''; el.classList.toggle( 'far', far ); el.style.transform = `translate(${ ( far ? x / k : x ).toFixed( 1 )}px,${ ( far ? y / k : y ).toFixed( 1 )}px)`;
 
 		} );
 
@@ -7020,7 +7095,7 @@ if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stunt
 boot();
 
 // test hooks
-window.__game = { goPlace, photoMode, get photo() { return photo; }, skijump, farCity, live, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

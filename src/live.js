@@ -73,7 +73,7 @@ export class Live {
 
 		this.asked = false;
 		const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-		const q = room || new URLSearchParams( location.search ).get( 'room' );
+		const q = room || this.wantRoom || new URLSearchParams( location.search ).get( 'room' );
 		let ws;
 		try { ws = new WebSocket( `${proto}//${location.host}/api/live${q && /^r\d{1,5}$/.test( q ) ? '?room=' + q : ''}` ); } catch { this.retry(); return; }
 		ws.binaryType = 'arraybuffer';
@@ -107,6 +107,9 @@ export class Live {
 	retryAt( t ) { this.retryT = t; }
 
 	close() { const ws = this.ws; this.ws = null; if ( ws ) try { ws.close( 1000 ); } catch { /* closed */ } this.clear(); this.state = 'off'; }
+
+	// the Live linn page's pick (15 Dec 2026): that room next time we connect (now, if we are in another)
+	join( room ) { this.wantRoom = /^r\d{1,5}$/.test( room || '' ) ? room : null; if ( this.ws && this.room && this.wantRoom && this.room !== this.wantRoom ) { this.close(); this.retryT = 0; } }
 
 	// a new sign-in (or out): the room has to hear who we are again
 	reconnect() { if ( this.ws ) { this.close(); this.retryT = Date.now() + 300; } }

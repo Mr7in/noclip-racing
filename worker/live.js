@@ -301,9 +301,10 @@ export class LiveRoom extends DurableObject {
 	// who is in this room and where (the menu's Live linn page, GET /api/live/who): signed-in players with a position
 	roster() {
 
+		// n: everyone in the room, guests too (the page's room list shows how full each is)
 		const out = [];
-		for ( const q of this.P.values() ) if ( q.id && q.vis && q.u && Number.isFinite( q.x ) ) out.push( { u: q.u, car: q.car, lv: q.lv, x: Math.round( q.x ), z: Math.round( q.z ) } );
-		return out;
+		for ( const q of this.P.values() ) if ( q.id && q.vis && q.u && Number.isFinite( q.x ) ) out.push( { u: q.u, car: q.car, lv: q.lv, x: Math.round( q.x ), z: Math.round( q.z ), room: this.name } );
+		return { n: this.headcount(), players: out };
 
 	}
 

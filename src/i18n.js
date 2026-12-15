@@ -3,6 +3,26 @@
 // Static markup is translated in place by localize(): every text node keeps its Estonian original.
 
 const EN = {
+	'Ruumid': 'Rooms',
+	'Külalised sõidavad': 'Guests driving',
+	'Tühi, liitu esimesena': 'Empty, be the first',
+	'Sina oled siin': 'You are here',
+	'Ruumid täituvad automaatselt. Kui ruum on täis, avaneb uus.': 'Rooms fill up on their own. When one is full, a new one opens.',
+	'Ruumis praegu': 'In the room now',
+	'Asukoht': 'Location',
+	'Siin sõidavad praegu külalised. Sisseloginud sõitjad on nimega.': 'Only guests are driving here now. Signed-in drivers show with their names.',
+	'Ruumis pole praegu kedagi. Liitu ja oled esimene.': 'Nobody is in this room now. Join and be the first.',
+	'Sõida tema juurde': 'Drive to them',
+	'Kogu edetabel': 'All leaderboards',
+	'Sina linnas': 'You in the city',
+	'Teised näevad sind nime ja embleemiga. Kliki sõitjal, et sõita tema juurde.': 'Others see you with your name and emblem. Click a driver to drive to them.',
+	'Külalisena näed teisi, aga sind ei näe keegi. Logi sisse, et olla linnas nähtav.': 'As a guest you see the others but nobody sees you. Sign in to be seen in the city.',
+	'Kutsu sõber siia': 'Invite a friend here',
+	'Link kopeeritud': 'Link copied',
+	'Kus olid': 'Where you were',
+	'Vali kummituseks': 'Pick as ghost',
+	'Alguskoht': 'Start place',
+	'Liitu linnaga': 'Join the city',
 	// 15 Dec 2026 (Martin): "level" in Estonian too, never "tase"
 	'Level': 'Level', 'level': 'level', 'Olek': 'Status', 'Märke': 'Badges', 'Edenemine': 'Progress', 'kuu': 'month', 'Kõrgeim level': 'Top level', 'Level %l: veel %n XP': 'Level %l: %n XP to go', 'Kulleri level': 'Courier level', 'Järgmine level': 'Next level',
 	'Auhind levelil': 'Prize at level', 'Polt Pro levelil avaneb Golf R32': 'Polt Pro level opens the Golf R32', 'Loo konto: sinu level, autod ja leiud on igas seadmes sinuga.': 'Make an account: your level, cars and finds come with you to every device.', 'Uus level': 'New level',

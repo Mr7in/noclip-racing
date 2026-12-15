@@ -615,3 +615,157 @@ body.nrw .c5-nums b { font-size:1.4rem; }
 body.nrw .c5-cols { display:flex; flex-direction:column; }
 body.nrw .c5-left, body.nrw .c5-mid, body.nrw .c5-right { overflow:visible; }
 body.nrw .c5-h, body.nrw .c5-r { grid-template-columns:3rem minmax(0,1fr) 7rem; }
+
+/* ---- Mode pages in variant C (15 Dec 2026, Martin: every mode page in the boards' style; Live linn as the mockup) ----
+   The table and the side cards are the boards' own rules, copied for #v-modes (generated from the #v-boards lines above). */
+#v-modes .lbtab { padding:.29rem .43rem; display:flex; flex-direction:column; }
+#v-modes .lbtab-h, #v-modes .lbr { display:grid; grid-template-columns:2.6rem minmax(0,1fr) 9rem 7rem; gap:.86rem; align-items:center; padding:0 .7rem; }
+#v-modes .lbtab-h { height:2.29rem; font:600 .86rem/1 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); }
+#v-modes .lbtab-h span:last-child { text-align:right; }
+#v-modes .lbr { all:unset; box-sizing:border-box; display:grid; grid-template-columns:2.6rem minmax(0,1fr) 9rem 7rem; gap:.86rem; align-items:center; height:2.57rem; padding:0 .7rem; border-radius:var(--ui-r-sm); font:500 1.29rem/1 var(--ui-mono); color:var(--ui-ink); cursor:pointer; }
+#v-modes .lbr:nth-of-type(even) { background:rgba(255,255,255,.02); }
+#v-modes .lbr i { font-style:normal; font-weight:700; color:var(--ui-ink-2); }
+#v-modes .lbr.p1 i { color:var(--ui-focus); } #v-modes .lbr.p2 i { color:#c9ccd6; } #v-modes .lbr.p3 i { color:#d99a6c; }
+#v-modes .lbr b { font:600 1.29rem/1 var(--ui-body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:.43rem; }
+#v-modes .lbr b .lvl { flex:none; padding:.1rem .3rem; border-radius:2px; background:var(--ui-surface-3); font:700 .79rem/1 var(--ui-display); color:var(--ui-ink-2); }
+#v-modes .lbr span { font:400 1.07rem/1 var(--ui-body); color:var(--ui-ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-modes .lbr em { font-style:normal; text-align:right; }
+#v-modes .lbr.mine { background:rgba(245,176,65,.1); box-shadow:inset 3px 0 0 var(--ui-focus); height:2.86rem; }
+#v-modes .lbr.mine i, #v-modes .lbr.mine em { color:var(--ui-focus-hi); }
+#v-modes .lbr:hover, #v-modes .lbr.focus { background:var(--ui-surface-2); }
+#v-modes .lbtab-cut { height:.7rem; border-bottom:1px dashed var(--ui-line); margin:0 .43rem .29rem; }
+#v-modes .lbtab .lbnote { padding:1rem .7rem; }
+body.nrw #v-modes .lbtab-h, body.nrw #v-modes .lbr { grid-template-columns:2rem minmax(0,1fr) 5.5rem; }
+body.nrw #v-modes .lbtab-h span:nth-child(3), body.nrw #v-modes .lbr span { display:none; }
+#v-modes .lbtab { padding:0; background:none; border:0; }
+#v-modes .lbtab-h, #v-modes .lbr { grid-template-columns:3.14rem minmax(0,1fr) 10.7rem 6.6rem 10.7rem !important; }
+#v-modes .lbtab-h span:nth-child(4), #v-modes .lbtab-h span:nth-child(5) { text-align:right; }
+#v-modes .lbtab-h span:nth-child(3) { text-align:left; }
+#v-modes .lbband { height:1.86rem; display:flex; align-items:center; padding:0 .86rem; margin:.57rem 0 .2rem; color:#15171d; font:700 1.07rem/1 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; clip-path:polygon(0 0,100% 0,99.2% 100%,0 100%); }
+#v-modes .lbband.b1 { background:#f5b041; } #v-modes .lbband.b2 { background:#00a6e0; } #v-modes .lbband.b3 { background:#e0e2ec; } #v-modes .lbband.b4 { background:#32353d; color:var(--ui-ink); }
+#v-modes .lbr { height:2.43rem !important; margin-bottom:.14rem; background:#1d2027; border-radius:0 !important; font-size:1.21rem !important; }
+#v-modes .lbr:nth-of-type(even) { background:#191b23; }
+#v-modes .lbr span { font-size:.93rem !important; }
+#v-modes .lbr small:not(.lvl) { text-align:right; font:600 .93rem/1 var(--ui-display); letter-spacing:.06em; text-transform:uppercase; color:var(--ui-ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-modes .lbr.mine { background:rgba(245,176,65,.2) !important; box-shadow:none; }
+#v-modes .lbr.mine b, #v-modes .lbr.mine span, #v-modes .lbr.mine small:not(.lvl) { color:#ffd193; }
+#v-modes .lbr.p1 i { color:#f2c14e; } #v-modes .lbr.p2 i { color:#c9ced8; } #v-modes .lbr.p3 i { color:#d0905c; }
+/* the right column */
+#v-modes .lbs-h { font:italic 700 1.71rem/1 var(--ui-display); text-transform:uppercase; color:#ffd193; margin-bottom:.1rem; }
+#v-modes .lbtop { all:unset; box-sizing:border-box; cursor:pointer; position:relative; flex:none; height:7.86rem; overflow:hidden; border-radius:var(--ui-r-sm); background:linear-gradient(90deg,var(--m) 0%,var(--m) 55%,rgba(255,255,255,.55) 100%); clip-path:polygon(0 0,100% 0,100% 100%,5% 100%); }
+#v-modes .lbtop img { position:absolute; right:-.6rem; bottom:-.3rem; width:12.1rem; height:6.4rem; object-fit:contain; }
+#v-modes .lbtop i { position:absolute; left:1.57rem; top:.57rem; font:italic 800 2.43rem/1 var(--ui-display); color:#15171d; }
+#v-modes .lbtop .tx { position:absolute; left:1.57rem; bottom:.7rem; display:flex; flex-direction:column; gap:.1rem; color:#15171d; }
+#v-modes .lbtop .tx b { font:700 1.36rem/1 var(--ui-body); max-width:11rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-modes .lbtop .tx span { font:700 1.43rem/1 var(--ui-display); }
+#v-modes .lbtop:hover, #v-modes .lbtop.focus { outline:2px solid var(--ui-ink); outline-offset:-2px; }
+#v-modes .lbme { flex:none; margin-top:.43rem; padding:1rem 1.14rem; border-color:var(--ui-focus); display:flex; flex-direction:column; gap:.3rem; }
+#v-modes .lbme .big { display:flex; align-items:baseline; justify-content:space-between; }
+#v-modes .lbme .big b { font:italic 800 3.14rem/1 var(--ui-display); color:var(--ui-focus); }
+#v-modes .lbme .big span { font:700 1.71rem/1 var(--ui-display); }
+#v-modes .lbme p { margin:0 0 .5rem; font:400 1rem/1.35 var(--ui-body); color:#c3c6d0; }
+#v-modes .lbme .ui-btn { width:100%; height:3.4rem; font-size:1.21rem; }
+body.nrw #v-modes .lbtab-h, body.nrw #v-modes .lbr { grid-template-columns:2rem minmax(0,1fr) 5.5rem !important; }
+body.nrw #v-modes .lbtab-h span:nth-child(3), body.nrw #v-modes .lbtab-h span:nth-child(5), body.nrw #v-modes .lbr span, body.nrw #v-modes .lbr small:not(.lvl) { display:none; }
+#v-modes .lbme .big { border:0; padding:0; background:none; min-height:0; }
+#v-modes .lbr b .lvl { order:2; margin-left:.43rem; padding:0; background:none !important; font:500 .86rem/1 var(--ui-body) !important; letter-spacing:0; text-transform:none; color:var(--ui-muted) !important; }
+#v-modes .lbtab-h, #v-modes .lbr { grid-template-columns:3.14rem minmax(0,1fr) 4.6rem 12.9rem 7.1rem !important; }
+#v-modes .lbtab-h span:nth-child(3) { text-align:center; }
+#v-modes .lbtab-h span:nth-child(4) { text-align:left; }
+#v-modes .lbtab-h span:nth-child(5) { text-align:right; }
+#v-modes .lbr u { text-decoration:none; text-align:center; font:600 1.07rem/1 var(--ui-mono); color:var(--ui-ink-2); }
+#v-modes .lbr.mine u { color:#ffd193; }
+body.nrw #v-modes .lbtab-h, body.nrw #v-modes .lbr { grid-template-columns:2rem minmax(0,1fr) 2.6rem 5.5rem !important; }
+body.nrw #v-modes .lbtab-h span:nth-child(3) { display:block; }
+body.nrw #v-modes .lbtab-h span:nth-child(4) { display:none; }
+body.nrw #v-modes .lbtab-h span:nth-child(5) { display:block; }
+/* the band is lower so the table gets the room; Ringrajad joins the common layout (no GT5 grid) */
+#v-modes[data-page=mode][data-cat] .rhero { display:block; height:11.4rem; }
+#v-modes[data-page=mode][data-cat] .rh-txt { top:2.3rem; }
+#v-modes[data-page=mode][data-cat] .rhero h2 { font-size:3.86rem; margin-top:.5rem; }
+#v-modes[data-page=mode][data-cat] .rh-pts { margin-top:.6rem; font-size:1.14rem; }
+#v-modes[data-page=mode][data-cat] .rinfo { display:none; }
+#v-modes[data-page=mode][data-cat] .md { inset:11.9rem 2.86rem .3rem 2.86rem; grid-template-columns:20rem minmax(0,1fr); gap:1.6rem; }
+/* the events: one column, the boards' rows (picture, name and line, your place) */
+#v-modes[data-page=mode][data-cat] .md-list { display:flex; flex-direction:column; min-height:0; }
+#v-modes[data-page=mode][data-cat] #ev-list { display:flex !important; flex-direction:column; gap:.43rem; padding:0 .3rem 1rem 0; overflow-y:auto; }
+#v-modes[data-page=mode][data-cat] #ev-list .ev { flex:none; display:grid; grid-template-columns:4.57rem minmax(0,1fr) auto; grid-template-rows:1fr auto auto 1fr; column-gap:.7rem; align-items:center; height:3.86rem; min-height:0; padding:0 .86rem 0 0; overflow:hidden; background:var(--ui-surface); border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); }
+#v-modes[data-page=mode][data-cat] #ev-list .ev .lbpic { grid-row:1 / -1; grid-column:1; width:4.57rem; height:100%; object-fit:cover; filter:grayscale(.85) brightness(.6); }
+#v-modes[data-page=mode][data-cat] #ev-list .ev[aria-pressed=true] .lbpic, #v-modes[data-page=mode][data-cat] #ev-list .ev:hover .lbpic { filter:none; }
+#v-modes[data-page=mode][data-cat] #ev-list .ev .thumb { display:none; }
+#v-modes[data-page=mode][data-cat] #ev-list .ev b { grid-column:2; grid-row:2; font:600 1.14rem/1.1 var(--ui-display) !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-modes[data-page=mode][data-cat] #ev-list .ev small { display:block !important; grid-column:2; grid-row:3; font-size:.86rem; color:var(--ui-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-modes[data-page=mode][data-cat] #ev-list .ev em { grid-column:3; grid-row:1 / -1; font:600 1rem/1 var(--ui-mono) !important; color:var(--ui-ink-2); text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:.2rem; }
+#v-modes[data-page=mode][data-cat] #ev-list .ev em .rk { font:700 1.29rem/1 var(--ui-display) !important; color:var(--ui-ink); }
+#v-modes[data-page=mode][data-cat] #ev-list .ev em .rk.p1 { color:var(--ui-focus); }
+#v-modes[data-page=mode][data-cat] #ev-list .mhead { flex:none; margin:.3rem 0 .1rem; }
+#v-modes #ev-list .mnote { flex:none; padding:.6rem .2rem; font:400 .93rem/1.35 var(--ui-body); color:var(--ui-muted); }
+/* the pane: the board in the middle, the map, points, top three, your card and Alusta on the right */
+#v-modes[data-page=mode][data-cat] .md-detail { display:grid !important; grid-template-columns:minmax(0,1fr) 24rem; grid-template-rows:auto minmax(0,1fr) auto; grid-template-areas:'board map' 'board body' 'board act'; column-gap:1.6rem; background:none; border:0; border-radius:0; overflow:hidden; }
+#v-modes[data-page=mode][data-cat] .evb { display:flex; grid-area:board; flex-direction:column; min-height:0; }
+#v-modes[data-page=mode][data-cat] .dmap { display:block !important; grid-area:map; height:10.7rem; border-radius:var(--ui-r-sm); overflow:hidden; border:1px solid var(--ui-line); }
+#v-modes[data-page=mode][data-cat] .dmap .dover { display:none; }
+#v-modes[data-page=mode][data-cat] .dbody { grid-area:body; padding:.86rem 0 0 !important; overflow-y:auto; scrollbar-width:none; }
+#v-modes[data-page=mode][data-cat] .dact { grid-area:act; padding:.6rem 0 0; }
+#v-modes[data-page=mode][data-cat] #in-lb { display:none !important; }
+#v-modes[data-page=mode][data-cat] #in-text { display:block !important; }
+#v-modes[data-page=mode][data-cat] .lbside { display:flex; flex-direction:column; gap:.6rem; margin-top:.86rem; }
+#v-modes[data-page=mode][data-cat] .lbside:empty { display:none; }
+#v-modes[data-page=mode][data-cat] .lbtop { height:6.4rem; }
+#v-modes[data-page=mode][data-cat] .lbtop img { width:10rem; height:5.3rem; }
+#v-modes[data-page=mode][data-cat] .lbs-h { font-size:1.36rem; }
+/* no board (Avastused' rows): the map takes the middle */
+#v-modes[data-page=mode][data-cat] .md-detail.nob .evb { display:none; }
+#v-modes[data-page=mode][data-cat] .md-detail.nob .dmap { grid-area:board; height:auto; }
+#v-modes[data-page=mode][data-cat] .md-detail.nob { grid-template-areas:'board body' 'board body' 'board act'; }
+.evb-h { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; padding:0 0 .86rem; }
+.evb-h > div:first-child { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:.3rem; }
+.evb-h .kind { padding:.2rem .55rem; border-radius:2px; background:var(--k, var(--ui-focus)); color:#15171d; font:700 .86rem/1.2 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; }
+.evb-h h2 { margin:0; font:italic 700 2.43rem/1 var(--ui-display); text-transform:uppercase; color:var(--ui-ink); }
+.evb-f { flex:none; display:flex; gap:.29rem; }
+.evb-f .chip { all:unset; cursor:pointer; padding:.5rem .9rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); font:600 .93rem/1 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); white-space:nowrap; }
+.evb-f .chip[aria-pressed=true] { background:var(--ui-focus); border-color:var(--ui-focus); color:#15171d; }
+.evb-f .chip:hover, .evb-f .chip.focus { border-color:var(--ui-focus); }
+#eb-tab { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; }
+#v-modes .lball { all:unset; display:block; cursor:pointer; padding:.86rem .7rem; font:600 1rem/1 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
+#v-modes .lball:hover, #v-modes .lball.focus { color:var(--ui-focus-hi); }
+#v-modes .lbr.ghost { cursor:pointer; }
+#v-modes .lbr.ghost b::after { content:'KUMMITUS'; margin-left:.6rem; padding:.12rem .3rem; border:1px solid currentColor; border-radius:2px; font:700 .64rem/1 var(--ui-display); letter-spacing:.1em; color:var(--ui-muted); }
+#v-modes .lbr.ghost.picked { outline:2px solid var(--ui-focus); outline-offset:-2px; }
+#v-modes .lbr.ghost.picked b::after { color:var(--ui-focus); }
+/* Live linn: the location column is text, left-aligned, the driver's row drives you to them */
+#v-modes .lvtab .lbr em { font:400 .93rem/1 var(--ui-body); color:var(--ui-ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#v-modes .lvtab .lbr:not(.mine):hover em::after { content:'  ›'; color:var(--ui-focus); }
+#v-modes .lbme .ui-btn:not(.primary) { height:3rem; }
+/* phones: one column; the pane is a page of its own with the board under the map */
+body.nrw #v-modes[data-page=mode][data-cat] .rhero { height:9rem; }
+body.nrw #v-modes[data-page=mode][data-cat] .rhero h2 { font-size:2.57rem; }
+body.nrw #v-modes[data-page=mode][data-cat] .rh-pts { display:none; }
+body.nrw #v-modes[data-page=mode][data-cat] .md { inset:9.4rem .86rem 0 .86rem; grid-template-columns:1fr; }
+body.nrw #v-modes[data-page=mode][data-cat] .md-detail { grid-template-columns:1fr; grid-template-rows:auto auto auto auto; grid-template-areas:'map' 'board' 'body' 'act'; overflow-y:auto; background:#0b0e15; z-index:5; padding:0 .86rem; }
+body.nrw #v-modes[data-page=mode][data-cat] .md-detail.nob { grid-template-areas:'board' 'body' 'act'; }
+body.nrw #v-modes[data-page=mode][data-cat] .md-detail.nob .dmap { height:14rem; }
+body.nrw #v-modes[data-page=mode][data-cat] #eb-tab { overflow:visible; }
+body.nrw #v-modes[data-page=mode][data-cat] .evb-h { flex-direction:column; align-items:flex-start; padding-top:.86rem; }
+body.nrw #v-modes[data-page=mode][data-cat] .evb-h h2 { font-size:1.86rem; }
+body.nrw #v-modes[data-page=mode][data-cat] .dbody { overflow:visible; }
+/* the right column stays short: smaller points, the two option buttons side by side above Alusta */
+#v-modes[data-page=mode][data-cat] #in-text li, #v-modes[data-page=mode][data-cat] #in-text p { font-size:.93rem; line-height:1.3; }
+#v-modes[data-page=mode][data-cat] #in-text ul { margin:0; }
+#v-modes[data-page=mode][data-cat] #in-text:empty { display:none !important; }
+#v-modes[data-page=mode][data-cat] .dact { display:flex; flex-wrap:wrap; gap:.43rem; }
+#v-modes[data-page=mode][data-cat] .dact .act:not(.primary) { flex:1 1 40%; min-width:0; height:2.86rem; font-size:.93rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 .5rem; }
+#v-modes[data-page=mode][data-cat] .dact #in-go { flex:1 1 100%; }
+#v-modes[data-page=mode][data-cat] .dact #in-car { display:none !important; }
+/* Polt's and Kaardipatrull's own profile on the left needs more room */
+#v-modes[data-page=mode][data-cat=polt] .md, #v-modes[data-page=mode][data-cat=patrol] .md { grid-template-columns:25rem minmax(0,1fr); }
+#v-modes .lbme .big { flex-wrap:wrap; gap:.3rem 1rem; }
+/* phones (fix): the pane is a page only when opened, and it flows as one column (map, board, points, cards, Alusta) */
+body.nrw:not(.detail-open) #v-modes[data-page=mode][data-cat] .md-detail { display:none !important; }
+body.nrw #v-modes[data-page=mode][data-cat] .md-detail { display:flex !important; flex-direction:column; }
+body.nrw #v-modes[data-page=mode][data-cat] .md-detail > * { flex:none; }
+body.nrw #v-modes[data-page=mode][data-cat] .dmap { order:1; height:11rem; margin-top:.6rem; }
+body.nrw #v-modes[data-page=mode][data-cat] .evb { order:2; }
+body.nrw #v-modes[data-page=mode][data-cat] .dbody { order:3; }
+body.nrw #v-modes[data-page=mode][data-cat] .dact { order:4; position:sticky; bottom:0; background:#0b0e15; padding:.6rem 0 .86rem; z-index:2; }
+body.nrw #v-modes[data-page=mode][data-cat] .md-detail.nob .dmap { height:16rem; }

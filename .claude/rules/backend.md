@@ -103,6 +103,7 @@ paths:
 - Tested: worker with wrangler dev and node WebSocket clients (join, guest unseen, 800 m filter, jump check, car change, flood,
   second tab, pause at a tiny budget, 503); the game in software Chrome with two signed-in pages (each sees the other's car 22 m
   ahead with its label, see-through in a run, minimap and big-map dots). Not yet: real phones, a pad, real network jitter.
+- 15 Dec 2026, "Live linn does not show the other drivers": the server and the drawing work (checked: a guest socket on production gets the signed-in player in `w`, injected states draw full models and labels). What was missing is finding them: past 800 m a driver is only a minimap dot, and the dot was hidden once off the minimap. Now a far driver sits on the minimap's edge (`.mm-live.far`), and the Live linn page lists each room's drivers with a "drive to them" row. GET /api/live/who also returns `rooms: [{ id, n (head count, guests too), cap, players }]`; LiveRoom.roster() returns `{ n, players }`. `live.join( room )` picks the room for the next connect.
 - Not done (stage 3): engine sound of the two nearest, tyre smoke and marks of live cars, teleport to a friend, the friend link UI.
 
 ## Player emblems (14 Dec 2026)
