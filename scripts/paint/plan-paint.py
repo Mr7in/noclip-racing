@@ -43,7 +43,58 @@ def _pieces():
 				tram = w[ 10 ] if len( w ) > 10 else 0, mark = X[ 0 ] if X else 0, pts = np.array( f, float ).reshape( -1, 2 ), ys = np.array( w[ 9 ], float ) if len( w ) > 9 and w[ 9 ] else None ) )
 	return out
 P = _pieces()
+# carriageway polygons of the base map, by chunk
+AREAS = collections.defaultdict( list )
+for cx, cy, d in RAW:
+	for a in d.get( 'a', [] ):
+		if a[ 0 ] == 4: AREAS[ ( cx, cy ) ].append( np.array( a[ 1 ], float ).reshape( -1, 2 ) )
+def areas_near( q, pad = 40 ):
+	out = []; x0, z0 = q.min( 0 ) - pad; x1, z1 = q.max( 0 ) + pad
+	for cx in range( int( ( x0 + C.OE - GE ) // CH ), int( ( x1 + C.OE - GE ) // CH ) + 1 ):
+		for cy in range( int( ( C.ON - z1 - GN ) // CH ), int( ( C.ON - z0 - GN ) // CH ) + 1 ): out += AREAS.get( ( cx, cy ), [] )
+	return out
+# One-way carriageways that OSM gives no width or lanes (Paldiski mnt at Haabersti: two 3-lane carriageways mapped as one-lane
+# ways, 3.3 .. 3.5 m) were left out of the plan as too narrow for paint (under 4.6 m): about 70 km of marked road had no lines
+# at all (Kaardipatrull mxnawsov, 15 Dec 2026). Such a piece takes the base map's carriageway around its axis as its width
+# (median over the piece of the farther edge, 4.6 .. 13 m), when the carriageway there is clearly wider than the way; only
+# main roads (kind 1), runs of 60 m+ that are nearly straight.
+def _measured_hw( p ):
+	q = p[ 'pts' ]; ar = areas_near( q, 20 )
+	if not ar: return None
+	R = 4.0; x0, z0 = q.min( 0 ) - 12; x1, z1 = q.max( 0 ) + 12
+	w, h = int( ( x1 - x0 ) * R ) + 1, int( ( z1 - z0 ) * R ) + 1
+	if w * h > 4e7: return None
+	m = np.zeros( ( h, w ), np.uint8 )
+	for a in ar:
+		if a[ :, 0 ].max() < x0 or a[ :, 0 ].min() > x1 or a[ :, 1 ].max() < z0 or a[ :, 1 ].min() > z1: continue
+		cv2.fillPoly( m, [ np.round( ( a - [ x0, z0 ] ) * R ).astype( np.int32 ) ], 1 )
+	d = np.r_[ 0, np.cumsum( np.linalg.norm( np.diff( q, axis = 0 ), axis = 1 ) ) ]
+	if d[ -1 ] < 60 or np.linalg.norm( q[ -1 ] - q[ 0 ] ) < 0.98 * d[ -1 ]: return None # long, nearly straight runs only: on slip roads and loops the photo strip read kerbs and islands as lines
+	s_ = np.arange( 2, d[ -1 ] - 2 + 1e-6, 3.0 ); c = np.stack( [ np.interp( s_, d, q[ :, 0 ] ), np.interp( s_, d, q[ :, 1 ] ) ], 1 )
+	t = np.stack( [ np.interp( s_ + 1, d, q[ :, 0 ] ) - np.interp( s_ - 1, d, q[ :, 0 ] ), np.interp( s_ + 1, d, q[ :, 1 ] ) - np.interp( s_ - 1, d, q[ :, 1 ] ) ], 1 )
+	t /= np.linalg.norm( t, axis = 1 )[ :, None ] + 1e-9; nr = np.stack( [ t[ :, 1 ], -t[ :, 0 ] ], 1 )
+	vv = np.arange( 0, 10.01, 0.25 ); ext = []
+	for ci_, ni in zip( c, nr ):
+		e2 = []
+		for sg in ( 1, -1 ):
+			P_ = ci_ + sg * ni * vv[ :, None ]; ix = ( ( P_[ :, 0 ] - x0 ) * R ).astype( int ); iz = ( ( P_[ :, 1 ] - z0 ) * R ).astype( int )
+			ok = ( ix >= 0 ) & ( iz >= 0 ) & ( ix < w ) & ( iz < h ); inn = np.zeros( len( vv ), bool ); inn[ ok ] = m[ iz[ ok ], ix[ ok ] ] > 0
+			if not inn[ 0 ]: e2 = None; break
+			k = np.flatnonzero( ~inn ); e2.append( vv[ k[ 0 ] ] if len( k ) else vv[ -1 ] )
+		if e2: ext.append( e2 )
+	if len( ext ) < max( 3, len( s_ ) // 2 ): return None
+	ext = np.array( ext ); full = float( np.median( ext.sum( 1 ) ) )
+	if full < 5.5: return None
+	return float( np.clip( np.median( ext.max( 1 ) ), 2.3, 6.5 ) )
+NW = 0; WIDE = []
+for p in P:
+	if p[ 'mark' ] and not p[ 'surf' ] and p[ 'oneway' ] and p[ 'width' ] < 4.6 and p[ 'type' ] == 0 and p[ 'kind' ] == 1:
+		hw = _measured_hw( p )
+		if hw:
+			p[ 'width' ] = 2 * hw; p[ 'wide' ] = 1; NW += 1
+			WIDE.append( dict( hw = hw, pts = p[ 'pts' ].round( 2 ).tolist() ) )
 CHAINS = A.chains( P, lambda p: p[ 'mark' ] and not p[ 'surf' ] and p[ 'width' ] >= 4.6 )
+if os.environ.get( 'LISTW' ): json.dump( WIDE, open( os.environ[ 'LISTW' ], 'w' ) ); print( NW, 'widened' ); sys.exit()
 # Bridge decks: the photo shows the deck, not the street under it. Samples of every deck piece (2 m apart) with its half width
 # and height; a chain point that lies under a deck (2.5 m or more below it) is not read from the photo. Tunnels neither.
 def _decks():
@@ -76,17 +127,7 @@ def hidden( ax, ch ):
 			out[ i ] = bool( ( ( d < H[ nb ] + 0.5 ) & ( Y[ nb ] > y[ i ] + 2.5 ) & ~np.isin( I[ nb ], list( own ) ) ).any() )
 	return out
 
-# carriageway polygons of the base map, by chunk
-AREAS = collections.defaultdict( list )
-for cx, cy, d in RAW:
-	for a in d.get( 'a', [] ):
-		if a[ 0 ] == 4: AREAS[ ( cx, cy ) ].append( np.array( a[ 1 ], float ).reshape( -1, 2 ) )
-def areas_near( q, pad = 40 ):
-	out = []; x0, z0 = q.min( 0 ) - pad; x1, z1 = q.max( 0 ) + pad
-	for cx in range( int( ( x0 + C.OE - GE ) // CH ), int( ( x1 + C.OE - GE ) // CH ) + 1 ):
-		for cy in range( int( ( C.ON - z1 - GN ) // CH ), int( ( C.ON - z0 - GN ) // CH ) + 1 ): out += AREAS.get( ( cx, cy ), [] )
-	return out
-print( len( P ), 'pieces,', len( CHAINS ), 'painted chains', round( time.time() - t0 ), 's', flush = True )
+print( len( P ), 'pieces,', NW, 'narrow one-ways widened,', len( CHAINS ), 'painted chains', round( time.time() - t0 ), 's', flush = True )
 
 AX = [ None ] * len( CHAINS )
 def chain_axis( ci ):
@@ -112,6 +153,7 @@ def lanes_by_width( W, n, f, oneway ):
 	return m, g
 def lane_lines( p ):
 	"""[ ( offset, type ) ]: 0 lane line, 1 dashed centre, 2 solid centre, 3 double solid, 4 edge line"""
+	if p.get( 'wide' ): return [] # a widened one-way (above) has only what the photo shows: its width is the carriageway's, not its lanes'
 	W = p[ 'width' ]; n, f = lanes_by_width( W, max( 1, p[ 'lanes' ] ), p[ 'lanesF' ], p[ 'oneway' ] ); hw = W / 2; out = []
 	lw = laneW( W, n )
 	if p[ 'oneway' ]: out += [ ( hw - lw * k, 0 ) for k in range( 1, n ) ]
@@ -587,9 +629,9 @@ def write( final, quads, arrows ):
 		for key, c in json.load( open( f ) ).items():
 			e0, n0 = map( int, key.split( '_' ) )
 			if c.get( 'c' ) and inbox( ( ( e0 - GE ) // CH, ( n0 - GN ) // CH ) ): packs[ f'q_{e0 // 1000}_{n0 // 1000}' ][ key ][ 'c' ] = c[ 'c' ]
-	os.makedirs( 'public/paint', exist_ok = True ); tot = 0
+	OUT = os.environ.get( 'OUT', 'public/paint' ); os.makedirs( OUT, exist_ok = True ); tot = 0
 	for pk, Pk in packs.items():
-		s = json.dumps( Pk, separators = ( ',', ':' ) ); open( f'public/paint/{pk}.json', 'w' ).write( s ); tot += len( s )
+		s = json.dumps( Pk, separators = ( ',', ':' ) ); open( f'{OUT}/{pk}.json', 'w' ).write( s ); tot += len( s )
 	if BOX is None: json.dump( { 'v': 2, 'packs': sorted( packs ) }, open( 'public/paint/index.json', 'w' ), separators = ( ',', ':' ) )
 	print( nl, 'line pieces,', len( packs ), 'packs,', round( tot / 1e6, 1 ), 'MB' )
 

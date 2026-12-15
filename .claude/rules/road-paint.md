@@ -88,3 +88,18 @@ paths:
   at the next run (needs their 10 cm sheets).
 - A dropped zebra now lays back only the map crossing it stood in for (within 12 m). Before, every bare map crossing in the
   250 m cell was laid; that may be where some doubled crossings came from (Kristiine ristmik, mxnal6gz).
+
+## One-way carriageways with no paint (Kaardipatrull, 15 Dec 2026, evening)
+- Martin's mark mxnawsov (Haabersti, Paldiski mnt, -5155, 1486): "jooned puudu". Both 3-lane main carriageways of Paldiski mnt
+  are one-way ways with no width or lanes in OSM (3.3 .. 3.5 m in the map), and plan-paint.py left out every piece under 4.6 m:
+  no lines at all, although the photo has them. Map-wide 1 300 such marked pieces, ~70 km (most outside the 10 cm sheets).
+- plan-paint.py `_measured_hw`: a marked one-way main road piece (kind 1, ground, 60 m+, nearly straight) under 4.6 m takes the
+  base map's carriageway around its axis (median of the farther edge, 4.6 .. 13 m) when that is 5.5 m+ wide, and is planned
+  like any other; such a piece gets no computed lanes (`lane_lines` returns none: only what the photo shows). Slip roads and
+  loops are left out on purpose: there the wide strip read kerbs and islands as lines (tried, Ülemiste-Kadaka loop).
+- The packs were not re-planned (the planner has moved on since they were made: ~1 km of line per sheet would change, and
+  check-zebras / trim-crossings would be undone). `scripts/paint/add-wide-lines.py` only adds the new plan's lines that lie on
+  a widened carriageway and keep MINLAT (2.5 m) from every line already in the pack: 23 pieces, 13 packs, 50 lines, 1.3 km.
+  Steps are in its header (LISTW, OUT). Checked: plan over the photo on 5 sheets (lines on the photo's dashes), game picture
+  before / after at the mark (new dashes on both carriageways), npm test.
+- Still open: streets OSM calls unmarked but painted (the service road beside it, way 16676, has a dashed centre on the photo).
