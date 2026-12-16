@@ -211,3 +211,15 @@ paths:
   the lidar, against parked cars and trees) and `rows` (a profile by hand: service road 18093 down the cutting's side).
 - Checked: pictures before / after (bridge, rails cut, street in the cutting), world.height along the street within 0.1 m of the
   lidar, drive-check.py -822,64,70: 0 blocked, 0 low, 0 steps, 0 holes; npm test.
+
+## Map retaining walls where there is a grass bank (Kaardipatrull, 16 Dec 2026)
+- Mark mxjl05of (Martin, -823,4609, Pärnu mnt by the car park: "siin ei ole silda, ainult sile tee"): a 22 m concrete face, 3 m
+  high, stood at the road's west edge like a bridge abutment, and a 1.3 m one in the median inside the lanes 20 m east. Both are
+  the map's `rw`; the 1 m lidar and the 2023 photo have grass banks (39.6 -> 42 m over 5 m; the median a swale rising 1 m over 8 m).
+- roads.js `NO_WALLS` (boxes x0, z0, x1, z1): an `rw` segment with both ends in a box is dropped at load, before any shaping.
+  Drop both sides of a walled street together: with only the cutting-side wall left, the street's cells stayed "walled" (corr 2)
+  and the 5 m ground was cut away past the road edge (sky through a gap).
+- A map-wide test of all 667 `rw` segments (4.8 km) against the 1 m DSM across the wall (scratch, not in the repo) was too noisy
+  to act on (walls a few metres off the line, trees); a real rule needs the 1 m DTM (walls/fetch-dtm.py) and the photo.
+- Checked: pictures from the mark's camera and two more angles (walls gone, no gap), walls/check.py -815,4640 the same as before
+  (6 old steps at -1035,4846), npm test.

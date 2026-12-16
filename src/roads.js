@@ -85,6 +85,18 @@ function wayLevels( d ) {
 
 }
 
+// The map's retaining walls (`rw`) where there is none: the lidar and the aerial photo have a grass bank. Boxes x0, z0, x1, z1; a wall
+// segment goes when both its ends are inside one. Pärnu mnt by the car park at -820,4637 (Kaardipatrull mxjl05of, 16 Dec 2026): a
+// 22 m concrete face 3 m high stood at the road's edge like a bridge abutment (the lidar: 39.6 -> 42 m over 5 m of grass), and a
+// 1.3 m one in the median 20 m east, inside the lanes (the lidar: a grass swale rising 1 m over 8 m).
+const NO_WALLS = [ [ - 828, 4624, - 815, 4660 ], [ - 806, 4630, - 799, 4658 ] ];
+function noWall( x, z ) {
+
+	for ( const b of NO_WALLS ) if ( x >= b[ 0 ] && x <= b[ 2 ] && z >= b[ 1 ] && z <= b[ 3 ] ) return true;
+	return false;
+
+}
+
 // Railway bridges added by hand (src/structures-hand.json, structures.js builds the deck and its tracks): the land rails are cut
 // at the outline, as the map build does for its own bridges, else they crossed the street at its level under the deck (Rohu tn,
 // Kaardipatrull mxjji28q, 16 Dec 2026: the map ran the street up over the tracks on a level crossing).
@@ -1403,6 +1415,8 @@ export class Roads {
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing
 			// on flat ground, with a dip between them where they shaped the ground (Vanasadam D-terminal yard, mark mxna5whi).
 			// Nor in a port: the quays' ground was laid anew (harbour.json), the level the map read outside the wall is the old one
+			// and a retaining wall the map put where the lidar and the photo have a grass bank (hand list `NO_WALLS`)
+			if ( d && d.rw && d.rw.length ) { const q = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ! noWall( d.rw[ k ], d.rw[ k + 1 ] ) || ! noWall( d.rw[ k + 3 ], d.rw[ k + 4 ] ) ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] ); d.rw = q; }
 			if ( d && d.rw && d.rw.length ) { const q = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ( Math.abs( d.rw[ k + 2 ] - d.rw[ k + 6 ] ) >= 0.3 || Math.abs( d.rw[ k + 5 ] - d.rw[ k + 6 ] ) >= 0.3 ) && this.world.harbourWater( d.rw[ k ], d.rw[ k + 1 ] ) === null && this.world.harbourWater( d.rw[ k + 3 ], d.rw[ k + 4 ] ) === null ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] ); d.rw = q; }
 			if ( d && d.rw && d.rw.length ) closeWallGaps( d );
 			// on a port's flat quays the streets lie on the quay (FLAT_WAYS, the flat zone above), so do their junction discs and caps:
