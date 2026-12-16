@@ -163,3 +163,10 @@ paths:
   1.5 m+ wider); many are real lane drops, so each needs the photo before it goes into the list.
 - Checked: pictures from both marks' cameras before / after, top views of the three stretches, surface codes and heights across
   the road every 1 m (asphalt to +-4.9 m, no step), npm test.
+- Same run, mark mxmd1h4i (Tabasalu, Klooga mnt at -10181,737, "the road goes narrow"): a stretch mapped as two one-way ways
+  5..8 m apart (northbound 23665, 6.6 m; southbound 39908, 3.3 m, with 3.3 m tapers on the ways at its ends) with ground drawn
+  as paving between them; the photo is one ~13 m carriageway with a flush hatched median. 39908 is in `WAY_WIDTHS` at 10 m (closes
+  the gap; its outer edge ends 2..3 m past the real one, where the map had paving anyway) and in src/way-levels.json at the
+  northbound way's heights (it lay up to 0.23 m under it; the lidar has both at one height): rows by hand in way-levels.py FIX,
+  eased in over 12 m from its ends. Checked: material raycasts across every 4 m (asphalt edge to edge), heights across (<= 0.06 m
+  per 0.5 m on the road), the mark's camera before / after, npm test.

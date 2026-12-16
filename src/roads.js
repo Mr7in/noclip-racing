@@ -107,7 +107,11 @@ const WAY_WIDTHS = [
 	[ 39913, 9.9, - 11089.21, 908.85, - 11073.13, 910.65 ],
 	[ 39912, 9.9, - 11073.13, 910.65, - 10996.5, 916.71 ],
 	[ 13313, 9.9, - 10799.83, 913.22, - 10725.2, 902.06 ],
-	[ 35274, 9.9, - 10725.2, 902.06, - 10714.39, 900.43 ]
+	[ 35274, 9.9, - 10725.2, 902.06, - 10714.39, 900.43 ],
+	// Tabasalu, Klooga mnt at -10185,745 (mxmd1h4i): the southbound one-lane carriageway (3.3 m) of a stretch mapped as two one-way
+	// ways 5..8 m apart, with ground between them; the photo: one ~13 m carriageway, a hatched median flush with the lanes. 10 m closes
+	// the gap (the outer edge ends up 2..3 m past the real one, where the map had paving); the 3.3 m tapers at its two ends go
+	[ 39908, 10, - 10208.36, 787.02, - 10157.97, 709.96 ]
 ];
 const WW = new Map( WAY_WIDTHS.map( r => [ r[ 0 ], r[ 1 ] ] ) );
 function wwEnd( x, z ) {

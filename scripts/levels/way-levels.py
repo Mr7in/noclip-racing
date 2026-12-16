@@ -20,7 +20,11 @@ FIX = [ [ 3972, 2822, 337, 2946, 249 ],
 	[ [ 3013, 3014, 278 ], -855, 32, -781, 104, { 'deck': [ [ -833.0, 53.5, -809.3, 76.8 ] ], 'median': 1 } ],
 	# (by hand: trees over the path along the cutting's top read 0.5..0.9 m high; 1 m lidar 3 x 3 m p20 on the slope, the end
 	# at the street's new height)
-	[ 18093, -839.2, 32.0, -847.4, 39.8, { 'rows': [ [ -839.2, 32.0, 8.94, 0 ], [ -842.5, 35.3, 8.77, 0.37 ], [ -847.4, 39.8, 8.5, 1.16 ] ] } ] ]
+	[ 18093, -839.2, 32.0, -847.4, 39.8, { 'rows': [ [ -839.2, 32.0, 8.94, 0 ], [ -842.5, 35.3, 8.77, 0.37 ], [ -847.4, 39.8, 8.5, 1.16 ] ] } ],
+	# Tabasalu, Klooga mnt (Kaardipatrull mxmd1h4i): the southbound carriageway 39908, widened to meet the northbound one (roads.js
+	# WAY_WIDTHS), lay up to 0.23 m under it; the 1 m lidar has both at one height across the flush median. Its heights take the
+	# northbound way's beside it (nearest two points), eased in over 12 m from its two ends (by hand, no lidar read)
+	[ 39908, -10208.36, 787.02, -10157.97, 709.96, { 'rows': [ [ -10208.36, 787.02, 7.77, 0.0], [ -10204.13, 780.9, 7.57, -0.01], [ -10199.91, 774.78, 7.32, -0.03], [ -10195.68, 768.66, 7.04, -0.06], [ -10191.46, 762.54, 6.78, -0.13], [ -10187.23, 756.42, 6.41, -0.07], [ -10183.01, 750.31, 6.29, -0.22], [ -10178.78, 744.19, 5.94, -0.11], [ -10174.56, 738.07, 5.9, -0.27], [ -10171.24, 732.45, 5.73, -0.23], [ -10167.92, 726.82, 5.58, -0.17], [ -10164.61, 721.2, 5.45, -0.11], [ -10161.29, 715.58, 5.3, -0.03], [ -10157.97, 709.96, 5.2, 0.0] ] } ] ]
 # (left out: 35273 (0.13 m step at its junction with 1634: the end eased over one point), 967, 1218, 37035, 27748: the way ends at a junction while still 0.5 m+ off, a step would come there)
 DSM = sys.argv[ 1 ]; os.makedirs( DSM, exist_ok = True )
 C = 'public/city/'
