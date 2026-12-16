@@ -58,6 +58,19 @@ function levelShift( x, z, y ) {
 	return 0;
 
 }
+// a way lying mostly (80 %, every 1 m) on ground a place lays itself
+function ownWay( own, f ) {
+
+	let n = 0, m = 0;
+	for ( let k = 0; k + 3 < f.length; k += 2 ) {
+
+		const L = Math.hypot( f[ k + 2 ] - f[ k ], f[ k + 3 ] - f[ k + 1 ] ), s = Math.max( 1, Math.ceil( L ) );
+		for ( let i = 0; i < s; i ++ ) { const t = ( i + 0.5 ) / s; n ++; if ( own( f[ k ] + ( f[ k + 2 ] - f[ k ] ) * t, f[ k + 1 ] + ( f[ k + 3 ] - f[ k + 1 ] ) * t ) ) m ++; }
+
+	}
+	return n > 0 && m >= 0.8 * n;
+
+}
 function wayLevels( d ) {
 
 	if ( ! WLV.size || d.levelled ) return;
@@ -3207,6 +3220,8 @@ export class Roads {
 			// a way that a place draws itself (the Tabasalu kart track's raceway under its own resurfaced ribbon) is left out of the
 			// picture; its raster stays, so the physics and the map are unchanged
 			if ( this.hidden && hiddenWay( this.hidden, flat, 2 ) ) continue;
+			// a footway on ground a place lays itself (the Harjumägi stairs at Vabaduse väljak) is not drawn over it
+			if ( kind >= 4 && this.own && ownWay( this.own, flat ) ) continue;
 			if ( kind >= 4 ) {
 
 				// footways, cycleways, paths, tracks

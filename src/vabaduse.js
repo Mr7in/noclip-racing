@@ -46,6 +46,13 @@ const COLUMN = [ 168.2, 299.3 ];
 const TER_Y = 21.35, SQ_Y = 18.4, WELL_Y = 14.5, P2_Y = 21.9;
 const TERRACE = [ [ 161.4, 310.3 ], [ 167.4, 289.2 ], [ 189.6, 288.9 ], [ 189.6, 298.4 ], [ 187.5, 297.8 ], [ 182.8, 313.6 ], [ 178.9, 312.4 ], [ 178.2, 315.0 ], [ 173.0, 313.6 ], [ 171.3, 313.1 ] ];
 const STAIRS = [ [ 194.2, 299.8 ], [ 191.7, 307.8 ], [ 189.4, 315.6 ], [ 182.8, 313.6 ], [ 185.1, 305.7 ], [ 187.5, 297.8 ] ];
+// the stairs from Komandandi tee's end on Harjumägi down to the square, north of the terrace (OSM footway along z 283..285; the
+// 2023 orthophoto: 26.8 x 4.8 m, three flights with landings at the lamp posts; 1 m lidar under the trees, Kaardipatrull mxmdzir1).
+// The map had a 2.4 m path on the sloping ground there. ST2_P: the profile along x (the bottom joins the square's cover, set in hook())
+const STAIRS2 = [ [ 166.0, 280.8 ], [ 194.4, 280.6 ], [ 194.4, 285.4 ], [ 166.0, 285.6 ] ];
+const ST2_P = [ [ 166.0, 24.3 ], [ 167.6, 24.3 ], [ 175.6, 22.1 ], [ 179.6, 22.05 ], [ 181.8, 21.05 ], [ 185.6, 20.95 ], [ 187.2, 20.25 ], [ 189.2, 20.2 ], [ 194.4, 18.1 ] ];
+const st2Y = x => { const P = ST2_P; if ( x <= P[ 0 ][ 0 ] ) return P[ 0 ][ 1 ]; for ( let k = 0; k + 1 < P.length; k ++ ) if ( x <= P[ k + 1 ][ 0 ] ) return P[ k ][ 1 ] + ( P[ k + 1 ][ 1 ] - P[ k ][ 1 ] ) * ( x - P[ k ][ 0 ] ) / ( P[ k + 1 ][ 0 ] - P[ k ][ 0 ] ); return P[ P.length - 1 ][ 1 ]; };
+const st2Z = x => { const t = ( x - 167.6 ) / 26.8; return [ 280.8 - 0.2 * t, 285.6 - 0.2 * t ]; }; // its north and south edges
 const WELL = [ [ 189.6, 288.9 ], [ 194.2, 288.9 ], [ 194.2, 299.8 ], [ 189.6, 298.4 ] ];
 const TRENCH = [ [ 181.8, 315.2 ], [ 189.4, 315.6 ], [ 193.7, 317.0 ], [ 193.7, 327.8 ], [ 168.0, 342.2 ], [ 165.6, 339.6 ], [ 179.6, 328.8 ], [ 180.6, 321.0 ] ];
 const LAWN = [ [ 171.3, 313.1 ], [ 173.0, 313.6 ], [ 178.2, 315.0 ], [ 178.9, 312.4 ], [ 182.8, 313.6 ], [ 181.8, 315.2 ], [ 180.6, 321.0 ], [ 179.6, 328.8 ], [ 165.6, 339.6 ], [ 159.0, 332.0 ], [ 158.0, 318.0 ] ];
@@ -109,7 +116,8 @@ export const CUTS = [ CHURCH_HULL, [ [ 184.4, 288.4 ], [ 194.8, 288.4 ], [ 194.8
 // the places that lay their own ground
 function ownY( x, z ) {
 
-	if ( x < 155 || x > 196 || z < 286 || z > 345 ) return null;
+	if ( x < 155 || x > 196 || z < 280 || z > 345 ) return null;
+	if ( z < 286 && x > 165 && inPoly( STAIRS2, x, z ) ) return st2Y( x );
 	if ( inPoly( STAIRS, x, z ) ) { const t = ( ( x - ST_B[ 0 ] ) * ST_N[ 0 ] + ( z - ST_B[ 1 ] ) * ST_N[ 1 ] ) / ST_RUN; return SQ_Y + ( TER_Y - SQ_Y ) * Math.max( 0, Math.min( 1, t ) ); }
 	if ( inPoly( TERRACE, x, z ) ) return TER_Y;
 	if ( inPoly( WELL, x, z ) ) return WELL_Y;
@@ -465,7 +473,7 @@ export class Vabaduse {
 	maskCells( lawn = true, own = true ) {
 
 		const out = [], touch = ( x, z ) => [ [ 0.5, 0.5 ], [ 0.05, 0.05 ], [ 0.95, 0.05 ], [ 0.05, 0.95 ], [ 0.95, 0.95 ] ].some( ( [ a, b ] ) => ownY( x + a, z + b ) !== null );
-		for ( let x = 155; x < 197; x ++ ) for ( let z = 285; z < 346; z ++ ) {
+		for ( let x = 155; x < 197; x ++ ) for ( let z = 279; z < 346; z ++ ) {
 
 			if ( touch( x, z ) ) { if ( own ) out.push( [ x + 0.5, z + 0.5 ] ); continue; }
 			if ( lawn && inLawn( x + 0.5, z + 0.5 ) && this.world.height( x + 0.5, z + 0.5 ) < P2_Y + 0.2 ) out.push( [ x + 0.5, z + 0.5 ] );
@@ -533,6 +541,8 @@ export class Vabaduse {
 		};
 		this.solid = new Geo();
 		if ( this.onMask ) this.onMask( this.maskCells( true, false ) ); // the lawn's cells, now that the terrain is known
+		// the Harjumägi stairs end on the square's cover as the game lays it there (the lidar's 18.1 is a little under it)
+		{ const P = ST2_P[ ST2_P.length - 1 ], [ zn, zs ] = st2Z( P[ 0 ] ); let y = - Infinity; for ( let z = zn; z <= zs; z += 1.2 ) y = Math.max( y, this.base( P[ 0 ] + 0.8, z ), this.world.height( P[ 0 ] + 0.8, z ) + 0.03 ); if ( y > 15 && y < 21 ) P[ 1 ] = y + 0.035; }
 		this.buildSquare(); await idle();
 		this.buildTerrace(); await idle();
 		this.buildColumn(); await idle();
@@ -564,7 +574,7 @@ export class Vabaduse {
 
 			const x = x0 + i + 0.5, z = z0 + j + 0.5;
 			if ( ! inPoly( SQ, x, z ) && ! masked.has( ( x0 + i ) + ',' + ( z0 + j ) ) && ! inLawn( x, z ) ) continue;
-			if ( inPoly( WELL, x, z ) || inPoly( TRENCH, x, z ) || inPoly( STAIRS, x, z ) ) continue; // they have their own floors and steps
+			if ( inPoly( WELL, x, z ) || inPoly( TRENCH, x, z ) || inPoly( STAIRS, x, z ) || inPoly( STAIRS2, x, z ) ) continue; // they have their own floors and steps
 			if ( z > HALL_N[ 0 ][ 1 ] + ( x - HALL_N[ 0 ][ 0 ] ) * 0.093 && x > 205 && x < 254 ) continue; // under the glass hall
 			const a = vert( i, j ), b = vert( i + 1, j ), c = vert( i + 1, j + 1 ), d = vert( i, j + 1 );
 			I.push( a, d, c, a, c, b );
@@ -616,6 +626,7 @@ export class Vabaduse {
 		// the stair well of the passage under the terrace, and the stair's sides
 		wall( WELL[ 1 ], WELL[ 2 ] ); wall( WELL[ 0 ], WELL[ 1 ] );
 		wall( STAIRS[ 0 ], STAIRS[ 5 ] ); wall( STAIRS[ 2 ], STAIRS[ 3 ] );
+		wall( STAIRS2[ 0 ], STAIRS2[ 1 ], 0.4 ); wall( STAIRS2[ 3 ], STAIRS2[ 2 ], 0.4 ); // the Harjumägi stairs' sides
 		// the trench: its far wall (with the inscription along its top), the square's side, the north end
 		ring( TRENCH, [ 0, 4 ] ); // (its north edge is the stair's side)
 		this.add( G.build(), this.mats.granite );
@@ -632,6 +643,31 @@ export class Vabaduse {
 			const a = A( t0, s0 ), b = A( t0, s1 ), c = A( t1, s1 ), d = A( t1, s0 ), yb = y - ( TER_Y - SQ_Y ) / 21;
 			st.quad( [ a[ 0 ], y, a[ 1 ] ], [ d[ 0 ], y, d[ 1 ] ], [ c[ 0 ], y, c[ 1 ] ], [ b[ 0 ], y, b[ 1 ] ], C( 0xa4a6a8 ), [ [ 0, 0 ], [ 0, 0.5 ], [ 4, 0.5 ], [ 4, 0 ] ] );
 			st.quad( [ a[ 0 ], yb - 0.02, a[ 1 ] ], [ a[ 0 ], y, a[ 1 ] ], [ b[ 0 ], y, b[ 1 ] ], [ b[ 0 ], yb - 0.02, b[ 1 ] ], C( 0x86888b ), [ [ 0, 0 ], [ 0, 0.1 ], [ 4, 0.1 ], [ 4, 0 ] ] );
+
+		}
+		// the Harjumägi stairs north of the terrace: a riser every ~15 cm on the flights, flat landings (ST2_P), the sides walled
+		for ( let i = 0; i + 1 < ST2_P.length; i ++ ) {
+
+			const [ xa, ya ] = ST2_P[ i ], [ xb, yb ] = ST2_P[ i + 1 ], d = ya - yb, n = d > 0.2 ? Math.max( 1, Math.round( d / 0.15 ) ) : 1, run = ( xb - xa ) / n;
+			for ( let k = 0; k < n; k ++ ) {
+
+				const x0 = xa + run * k, x1 = xa + run * ( k + 1 ), y = d > 0.2 ? ya - d * k / n : ya, y1 = d > 0.2 ? ya - d * ( k + 1 ) / n : yb;
+				const [ n0, s0 ] = st2Z( x0 ), [ n1, s1 ] = st2Z( x1 );
+				const xe = d > 0.2 ? x1 - 0.07 : x1, [ ne, se ] = st2Z( xe );
+				st.quad( [ x0, y, s0 ], [ xe, d > 0.2 ? y : y1, se ], [ xe, d > 0.2 ? y : y1, ne ], [ x0, y, n0 ], C( 0xa4a6a8 ), [ [ 0, 0 ], [ 0, 0.5 ], [ 4, 0.5 ], [ 4, 0 ] ] );
+				if ( d > 0.2 ) {
+
+					// the step's nosing, a darker band so the flight reads from the top too
+					st.quad( [ xe, y, se ], [ x1, y, s1 ], [ x1, y, n1 ], [ xe, y, ne ], C( 0x6a6c70 ), [ [ 0, 0 ], [ 0, 0.1 ], [ 4, 0.1 ], [ 4, 0 ] ] );
+
+					// the riser on the tread's down side (both faces: it is seen from the square)
+					const A = [ x1, y1 - 0.02, s1 ], B = [ x1, y, s1 ], Cq = [ x1, y, n1 ], D = [ x1, y1 - 0.02, n1 ];
+					st.quad( A, B, Cq, D, C( 0x86888b ), [ [ 0, 0 ], [ 0, 0.1 ], [ 4, 0.1 ], [ 4, 0 ] ] );
+					st.quad( D, Cq, B, A, C( 0x86888b ), [ [ 0, 0 ], [ 0, 0.1 ], [ 4, 0.1 ], [ 4, 0 ] ] );
+
+				}
+
+			}
 
 		}
 		this.add( st.build(), this.mats.vc, false );

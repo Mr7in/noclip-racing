@@ -32,7 +32,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/backend.md` | `worker/**`, `migrations/**`, `src/account.js`, `src/telemetry.js` ... | Analytics (Dec 2026); Accounts: Google sign-in and the sign-in form (5 Dec 2026, night); Paid unlock: the full garage (13 Dec 2026); Discipline standings: GET /api/group (14 Dec 2026); Live city: other drivers in Tallinn (multiplayer stage 2, 14 Dec 2026) |
 | `.claude/rules/places/lauluvaljak.md` | `src/lauluvaljak.js`, `src/lauluvaljak-data.json`, `scripts/lauluvaljak/**` | Tallinna lauluväljak: the song stage and its tower (6 Dec 2026) |
 | `.claude/rules/places/harbours.md` | `src/harbour.js`, `src/vanasadam.js`, `src/silja.js`, `scripts/harbour/**` ... | Harbours: water at the quays, Vanasadam (6 Dec 2026); Harbours, second pass: flat quays, straight edges, Silja's car deck, yard paint (6 Dec 2026, afternoon) |
-| `.claude/rules/places/vabaduse-valjak.md` | `src/vabaduse.js` | Vabaduse väljak (7 Dec 2026) |
+| `.claude/rules/places/vabaduse-valjak.md` | `src/vabaduse.js` | Vabaduse väljak (7 Dec 2026); The Harjumägi stairs north of the terrace (16 Dec 2026, night) |
 | `.claude/rules/places/skijump.md` | `src/skijump.js`, `src/skijump-profile.js`, `scripts/skijump/**` | Nõmme ski jump: the K50 hill and the jump challenge (9 Dec 2026) |
 | `.claude/rules/places/stuntpark.md` | `src/stuntpark.js`, `src/stuntpark-data.json`, `scripts/stuntpark/**` | Harku stuntpark (9 Dec 2026) |
 
