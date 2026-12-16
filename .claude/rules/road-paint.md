@@ -120,3 +120,9 @@ paths:
   540750_6586750 in q_540_6586.json was replaced by one read off the photo (dash centres found as bright blobs, 0.12 m,
   300 / 600, phase 0). Checked over the photo (every dash on a painted dash) and from the mark's camera. A rebuilt sheet
   would lose it; plan-paint's own reading there is the old line.
+- Tartu mnt by Ülemiste lake / Kangru (marks mxm0sngg, mxm0se52, mxm0rpuh, 16 Dec 2026): the packs' lines there crossed lanes
+  diagonally and wandered across the median bar strip. A fresh plan (`OF=<sheets> OUT=<dir> python3 scripts/paint/plan-paint.py
+  545500 6584750 546500 6586250`, 16 s) lies straight on the photo; only `l` of 9 chunks along the road was swapped in
+  (545500_6585750, 545750_6585500, 545750_6585750, 545500_6586000, 546000_6584750, 546000_6585000/250/500, 546250_6585000),
+  `q` (zebras after check-zebras / trim-crossings) and `a` kept. 546250_6584750 was left old: the fresh plan has no lines on
+  the north-east carriageway there. Checked: old / new over the photo, the marks' cameras before / after.
