@@ -268,7 +268,9 @@ export class Foliage {
 		for ( const k in this.lib ) {
 
 			const sp = this.lib[ k ];
-			for ( const im of sp.ims ) { im.count = sp.n; im.instanceMatrix.needsUpdate = true; }
+			// a species with no tree near the car is not drawn at all: with a count of 0 the renderer still set its program and
+			// uniforms up, 21 times a frame on Mini where there are no tree models (Mootor 2.0, 16 Dec 2026)
+			for ( const im of sp.ims ) { im.count = sp.n; im.visible = sp.n > 0; im.instanceMatrix.needsUpdate = true; }
 
 		}
 

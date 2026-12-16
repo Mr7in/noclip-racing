@@ -7,6 +7,9 @@ import { splitWheel, makeSteer, helmetMap } from './cockpit.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { encode, emblemCanvas } from './emblem.js';
 
+// a part the model has no triangles for (a material slot left empty) was still a draw call, twice when transparent
+const noTris = g => ( g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0 ) < 3;
+
 // Low-poly cars built from real-car proportions (lengths, wheelbase, belt/roof lines, glasshouse):
 //   rally   - 90s 4WD turbo rally sedan (GC8-era proportions): blue, yellow stripe, gold wheels, scoop, tall wing
 //   touring - 90s boxy touring-car estate (850-era proportions): white race livery, splitter, tailgate spoiler
@@ -400,7 +403,7 @@ export function carModel( id ) {
 	if ( MODELS[ id ] ) return Promise.resolve( true );
 	return loading[ id ] = loading[ id ] || loader.loadAsync( `./models/${id}.glb` ).then( g => {
 
-		g.scene.traverse( o => { if ( o.isMesh ) { o.userData.shared = true; if ( o.material.map ) o.material.map.anisotropy = 8; } } );
+		g.scene.traverse( o => { if ( o.isMesh ) { o.userData.shared = true; if ( noTris( o.geometry ) ) o.visible = false; if ( o.material.map ) o.material.map.anisotropy = 8; } } );
 		g.scene.updateMatrixWorld( true );
 		// the steering wheel out of the shell, once per model and before anything builds a bounds tree on it (cockpit.js)
 		try { splitWheel( g.scene, id ); } catch ( e ) { console.warn( 'steering wheel', id, e ); }
@@ -697,7 +700,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 	// ---- wheel wells: a dark liner over each wheel and a half disc on its inner side, so the arch reads dark at
 	// noon instead of showing sky or the street through the body (the sun and sky light reach in there otherwise)
 	const wellMat = new THREE.MeshBasicMaterial( { color: 0x060606, side: THREE.DoubleSide } );
-	const wells = [];
+	const wells = [], WP = [], WI = [];
 	const well = ( hx, hy, hz, r, w ) => {
 
 		const g = new THREE.BufferGeometry(), P = [], I = [], N = 14, a0 = - 0.25, a1 = Math.PI + 0.25, sx = Math.sign( hx );
@@ -715,10 +718,14 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		for ( let k = 0; k < dp.length; k ++ ) P.push( dp[ k ] );
 		for ( let k = 0; k < di.length; k ++ ) I.push( base + di[ k ] );
 		dg.dispose();
-		g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); g.setIndex( I );
-		const m = new THREE.Mesh( g, wellMat ); m.position.set( hx, hy, hz );
-		m.userData.sh = 1;
-		body.add( m ); wells.push( m );
+		g.dispose();
+		// all four wells are one mesh in the body's frame: one draw call, not four (Mootor 2.0, 16 Dec 2026)
+		const b0 = WP.length / 3;
+		for ( let k = 0; k < P.length; k += 3 ) WP.push( P[ k ] + hx, P[ k + 1 ] + hy, P[ k + 2 ] + hz );
+		for ( let k = 0; k < I.length; k ++ ) WI.push( b0 + I[ k ] );
+		if ( ! wells.length ) { const m = new THREE.Mesh( new THREE.BufferGeometry(), wellMat ); m.userData.sh = 1; body.add( m ); wells.push( m ); }
+		const wg = new THREE.BufferGeometry(); wg.setAttribute( 'position', new THREE.Float32BufferAttribute( WP, 3 ) ); wg.setIndex( WI );
+		wells[ 0 ].geometry.dispose(); wells[ 0 ].geometry = wg;
 
 	};
 	// ---- wheels ----
@@ -842,7 +849,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 				body.add( src );
 		shell = src;
 		wheels.length = 0;
-		for ( const m of wells.splice( 0 ) ) body.remove( m );
+		for ( const m of wells.splice( 0 ) ) { body.remove( m ); m.geometry.dispose(); } WP.length = 0; WI.length = 0;
 		for ( let i = 0; i < 4; i ++ ) {
 
 			const w = model.children.find( c => c.name === 'wheel_' + i ); // top level only: sub-meshes of a wheel are named wheel_1, wheel_2 too
@@ -974,7 +981,11 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 	// brake lights: two soft red glows at the rear corners
 	const glowTex = ( () => { const c = document.createElement( 'canvas' ); c.width = c.height = 64; const x = c.getContext( '2d' ), g = x.createRadialGradient( 32, 32, 1, 32, 32, 31 ); g.addColorStop( 0, 'rgba(255,255,255,1)' ); g.addColorStop( 0.35, 'rgba(255,255,255,0.45)' ); g.addColorStop( 1, 'rgba(255,255,255,0)' ); x.fillStyle = g; x.fillRect( 0, 0, 64, 64 ); return new THREE.CanvasTexture( c ); } )();
-	const brakeMat = new THREE.MeshBasicMaterial( { map: glowTex, color: 0xff2414, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide } );
+	// forceSinglePass: additive and no depth written, so the two faces need no pass each
+	const brakeMat = new THREE.MeshBasicMaterial( { map: glowTex, color: 0xff2414, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide, forceSinglePass: true } );
+	// a glow that is out is not drawn: the four of them were 8 draw calls a frame at opacity 0. Each stays in the scene until
+	// it has been drawn once, so its shader is compiled with the car and not at the first touch of the brake
+	const glows = new Map(), glowShow = mat => { const on = mat.opacity > 0.01; for ( const b of glows.get( mat ) || [] ) b.visible = on || ! b.userData.drawn; };
 	// brake glows sit on the tail lamps themselves. Lamp boxes are measured from the models (the red lens of each
 	// car, body frame): centre x, centre y, width, height. The Subaru's lamps are low, level with the number
 	// plate (y 0.62 to 0.78); its glow used to be drawn 23 cm higher, on the boot lid, where the body hid it.
@@ -1162,6 +1173,8 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		g.computeBoundingSphere();
 		const b = new THREE.Mesh( g, mat );
 		b.userData.sh = 1; b.renderOrder = 8; body.add( b );
+		b.onAfterRender = () => { b.userData.drawn = true; };
+		if ( ! glows.has( mat ) ) glows.set( mat, [] ); glows.get( mat ).push( b );
 
 	} };
 	if ( ! opt.still ) { glow( LAMPS, brakeMat ); if ( ! D.noRev ) glow( REV, revMat ); }
@@ -1258,8 +1271,8 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 	const car = {
 		// garage: the shell drops over the wheels by this much (metres)
 		setDrop( d ) { if ( shell ) { if ( shell.userData.y0 === undefined ) shell.userData.y0 = shell.position.y; shell.position.y = shell.userData.y0 - d; for ( const m of plates ) m.position.y = m.userData.y0 - d; } },
-		setBrake( k ) { brakeMat.opacity += ( Math.min( 1, k * 1.6 ) * 0.95 - brakeMat.opacity ) * 0.4; },
-		setReverse( k ) { revMat.opacity += ( k * 0.9 - revMat.opacity ) * 0.4; },
+		setBrake( k ) { brakeMat.opacity += ( Math.min( 1, k * 1.6 ) * 0.95 - brakeMat.opacity ) * 0.4; glowShow( brakeMat ); },
+		setReverse( k ) { revMat.opacity += ( k * 0.9 - revMat.opacity ) * 0.4; glowShow( revMat ); },
 		id, root, body, wheels, shadow, colors: D.colors, steer,
 		// wheelTop[ i ]: the highest wheel i's centre may be drawn (body frame); lowRoom: how far the ride height may come
 		// down in the game (the wheels then stand 0.265 up in the body frame at rest, measured on all cars), showRoom: how
@@ -1364,7 +1377,7 @@ export function carLod( id ) {
 	if ( ! LOD_CARS.has( id ) ) return Promise.resolve( false );
 	return lodLoading[ id ] = lodLoading[ id ] || loader.loadAsync( `./models/lod/${id}.glb` ).then( g => {
 
-		g.scene.traverse( o => { if ( o.isMesh ) { o.userData.shared = true; if ( o.material.map ) o.material.map.anisotropy = 4; } } );
+		g.scene.traverse( o => { if ( o.isMesh ) { o.userData.shared = true; if ( noTris( o.geometry ) ) o.visible = false; if ( o.material.map ) o.material.map.anisotropy = 4; } } );
 		g.scene.updateMatrixWorld( true );
 		LODS[ id ] = g.scene;
 		return true;

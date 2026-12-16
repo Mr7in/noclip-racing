@@ -385,3 +385,24 @@ paths:
   the harbour lookups too. Garbage on the drive (sampling heap profiler, 40 s): 21.7 -> 18.5 MB a second. Still there:
   world `pump` 3.9 (aoSkirt, PlaneGeometry, makeBuildings), sinkStep 2.8 (computeVertexNormals, visGround), the builder's
   rasterisers (arrays of [ x, y ] pairs: `cell()`), render 1.8.
+
+## Mootor 2.0, step 3: draws that drew nothing (16 Dec 2026)
+- A probe that names every draw by its material (16 Dec, the benchmark route): on Mini 23 of about 270 draws a frame had no
+  instance or no triangle in them, on Täis 9. three.js sets the program and uniforms up before it finds the count is 0.
+  - tree models (foliage.js `write`): a species with no tree near the car is `visible = false` (Mini has no tree models at
+    all: 21 draws a frame for nothing);
+  - car models (car.js `noTris`): a part the GLB has no triangles for is hidden at load (the 22B has two, one transparent
+    and so drawn twice);
+  - brake and reversing glows: hidden while their opacity is 0 (8 draws a frame), after each has been drawn once so the
+    shader is compiled with the car; `forceSinglePass` (additive, no depth written);
+  - the four wheel wells are one mesh in the body's frame.
+  The player's car: 58 -> 47 draws on Täis, 50 -> 39 on Mini (headless, same build otherwise).
+- **Street surfaces were looked at and left.** A chunk draws one mesh a material (asphalt, parking, walk, paving, kerb,
+  mark: about 7 chunks of each on Täis, 4.5 on Mini), and they are separate materials because each layer has its own
+  polygon offset and render order. Folding them into one needs real height steps instead of polygon offset on every
+  street of the map: a job of its own with a z-fighting risk, for at most 20 draws a frame. iron / rail / sleeper / wear
+  are already hidden beyond the first ring (8 and 11 Dec).
+- Martin's laptop (Intel UHD, Mini, 1352 x 665, 15 Dec): 48 FPS, JS 10.6 ms + GPU 16.8 ms, 295 draws, 0.33 M triangles. The
+  JS side is mostly `render` (the cost of submitting draws), so fewer draws help it twice. Not measured again after this step.
+- Testing: the probe's "SH" label means the shadow pass only where the tier has a shadow map (Mini has none, there it is
+  the main pass).
