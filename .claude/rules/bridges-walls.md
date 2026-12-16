@@ -223,3 +223,14 @@ paths:
   to act on (walls a few metres off the line, trees); a real rule needs the 1 m DTM (walls/fetch-dtm.py) and the photo.
 - Checked: pictures from the mark's camera and two more angles (walls gone, no gap), walls/check.py -815,4640 the same as before
   (6 old steps at -1035,4846), npm test.
+
+## Inside a tunnel: lit wall panels, lamp rows, no slits (Kaardipatrull, 16 Dec 2026)
+- Marks mxn6q5qp ("tunnel ei ole reaalne") and mxoinj4y (Ülemiste tunnel, 1650..1675, 1730..1775): the tunnel box lies in the
+  sun's shadow, so its grey walls and roof came out near black, one thin white strip on the ceiling. A real road tunnel is lit.
+- roads.js tunnel pieces (type 2): `tunpanel` (light grey, emissive) wall panels 0.25..3.8 m over the floor, 0.08 m inside the
+  structural wall and 0.4 m past each piece's end; `tunlamp` (unlit) two rows of 1.5 m lamp fittings every 4 m under the
+  roof at +-min(2.2, 0.55 half width), in place of the old `mark` strip; the box itself slightly lighter (emissive 0x403f3a).
+- Walls run on `mitred()` offset lines: a wall offset square to each segment left a slit on the outer side of every bend,
+  which showed the sky as a thin pole of light in the wall.
+- Checked: both marks' cameras before / after, both portals from outside, W.ground along both tubes at three offsets
+  (max 0.044 m per 0.5 m, headroom 4.93 m), npm test. The jump of mxoinj4y did not reproduce (as on 15 Dec).

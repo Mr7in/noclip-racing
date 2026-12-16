@@ -490,6 +490,32 @@ class Grow {
 
 }
 
+// a polyline moved sideways by off (left positive, x east / z south), mitred at the bends as Builder.strip does, so a wall
+// along it has no slit on the outer side of a bend; the points keep their height (index 2) if they have one
+function mitred( pts, off ) {
+
+	const n = pts.length, out = [];
+	for ( let k = 0; k < n; k ++ ) {
+
+		const a = pts[ Math.max( 0, k - 1 ) ], b = pts[ k ], c = pts[ Math.min( n - 1, k + 1 ) ];
+		let d1x = b[ 0 ] - a[ 0 ], d1z = b[ 1 ] - a[ 1 ], d2x = c[ 0 ] - b[ 0 ], d2z = c[ 1 ] - b[ 1 ];
+		const l1 = Math.hypot( d1x, d1z ) || 1, l2 = Math.hypot( d2x, d2z ) || 1;
+		d1x /= l1; d1z /= l1; d2x /= l2; d2z /= l2;
+		if ( k === 0 ) { d1x = d2x; d1z = d2z; }
+		if ( k === n - 1 ) { d2x = d1x; d2z = d1z; }
+		let nx = d1z + d2z, nz = - d1x - d2x;
+		const nl = Math.hypot( nx, nz ) || 1;
+		nx /= nl; nz /= nl;
+		const miter = Math.min( 2, 1 / Math.max( 0.3, nx * d1z - nz * d1x ) );
+		const q = b.slice(); q[ 0 ] = b[ 0 ] + nx * off * miter; q[ 1 ] = b[ 1 ] + nz * off * miter;
+		out.push( q );
+
+	}
+
+	return out;
+
+}
+
 export class Builder {
 
 	constructor( world, repeatM ) {
@@ -1242,7 +1268,12 @@ export class Roads {
 		this.mats.rail = new THREE.MeshLambertMaterial( { color: 0xc4c8cc, emissive: 0x2a2c2e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 1, polygonOffsetUnits: - 8 } );
 		this.mats.sleeper = new THREE.MeshLambertMaterial( { color: 0x5b4b3d, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.5, polygonOffsetUnits: - 4 } );
 		world.barrier = ( p, n ) => this.barrier( p, n );
-		this.mats.tunnel =  new THREE.MeshLambertMaterial( { color: 0x8d8f8c, emissive: 0x23221f, side: THREE.DoubleSide } );
+		this.mats.tunnel =  new THREE.MeshLambertMaterial( { color: 0x8d8f8c, emissive: 0x403f3a, side: THREE.DoubleSide } );
+		// inside a tunnel (Kaardipatrull mxn6q5qp "tunnel ei ole reaalne", mxoinj4y, 16 Dec 2026): the box lies in the sun's
+		// shadow, so its grey walls came out near black. A real road tunnel is lit: light wall panels up to ~3.8 m over the
+		// kerb and rows of lamp fittings along the ceiling. Both glow on their own (emissive / unlit), like the lit tunnel does.
+		this.mats.tunpanel = new THREE.MeshLambertMaterial( { color: 0xd4d5d0, emissive: 0x77776f, side: THREE.DoubleSide } );
+		this.mats.tunlamp = new THREE.MeshBasicMaterial( { color: 0xfff3d6, side: THREE.DoubleSide } );
 		this.mats.rwall = new THREE.MeshLambertMaterial( { color: 0xb4b2ab, emissive: 0x34332f, side: THREE.DoubleSide } ); // retaining walls: light concrete
 		this.mats.pae = new THREE.MeshLambertMaterial( { map: T.pae, emissive: 0x1c1b18, side: THREE.DoubleSide } ); // limestone faces of a rock cutting
 		// the concrete shoulder between the outer lane and the rock
@@ -1680,7 +1711,7 @@ export class Roads {
 		const B = {
 			asphalt: new Builder( W, 4 ), parking: new Builder( W, 4 ), walk: new Builder( W, 4 ), paving: new Builder( W, 2.4 ), cobble: new Builder( W, 2 ),
 			gravel: new Builder( W, 3 ), sand: new Builder( W, 3.4 ), turf: new Builder( W, 3 ), kerb: Object.assign( new Builder( W, 1 ), { alongUV: true } ), mark: new Builder( W, 1 ), iron: new Builder( W, 1 ),
-			rail: new Builder( W, 1 ), sleeper: new Builder( W, 1 ), tunnel: new Builder( W, 3 ), rwall: new Builder( W, 3 ), wear: new Builder( W, 2 ), pae: new Builder( W, 8 ), verge: new Builder( W, 4 ),
+			rail: new Builder( W, 1 ), sleeper: new Builder( W, 1 ), tunnel: new Builder( W, 3 ), tunpanel: new Builder( W, 3 ), tunlamp: new Builder( W, 1 ), rwall: new Builder( W, 3 ), wear: new Builder( W, 2 ), pae: new Builder( W, 8 ), verge: new Builder( W, 4 ),
 		};
 		// junction lookup (this chunk); markings and kerbs stop short of junctions
 		const J = d.j || [], JS = 5;
@@ -3151,8 +3182,10 @@ export class Roads {
 			if ( type === 1 ) deckBody( pts, ys, hw, width, deckX( w ), kind, w[ 5 ] );
 			if ( type === 2 ) {
 
-				// tunnel: walls and a ceiling; near the mouths the box stands out of the ground as the portal
-				for ( const sd of [ - 1, 1 ] ) B.tunnel.wall( pts, sd * ( hw + 0.3 ), ys, - 0.2, 5.0 );
+				// tunnel: walls and a ceiling; near the mouths the box stands out of the ground as the portal. The walls run on
+				// mitred offset lines (`mitred`): offset square to each segment, the outer side of every bend left a slit
+				// that showed the sky as a thin pole of light in the wall (Ülemiste tunnel, 16 Dec 2026)
+				for ( const sd of [ - 1, 1 ] ) B.tunnel.wall( mitred( pts, sd * ( hw + 0.3 ) ), 0, ys, - 0.2, 5.0 );
 				// the roof reaches halfway to a twin tube beside it (see tunGap)
 				const roofTo = sd => p => {
 
@@ -3163,7 +3196,38 @@ export class Roads {
 
 				};
 				B.tunnel.strip( pts, roofTo( - 1 ), roofTo( 1 ), 5.0, 4, ys );
-				B.mark.strip( pts, - 0.2, 0.2, 4.97, 4, ys ); // a strip of lights along the ceiling
+				// light wall panels on both sides, a hand's breadth inside the structural wall
+				// (0.4 m past each end of the piece, so two pieces meeting at a bend leave no slit between their panels)
+				for ( const sd of [ - 1, 1 ] ) {
+
+					const ext = mitred( pts, sd * ( hw + 0.22 ) ), ne = ext.length;
+					if ( ne > 1 ) for ( const [ e, f ] of [ [ 0, 1 ], [ ne - 1, ne - 2 ] ] ) {
+
+						const dx = ext[ e ][ 0 ] - ext[ f ][ 0 ], dz = ext[ e ][ 1 ] - ext[ f ][ 1 ], l = Math.hypot( dx, dz ) || 1;
+						ext[ e ][ 0 ] += dx / l * 0.4; ext[ e ][ 1 ] += dz / l * 0.4;
+
+					}
+					B.tunpanel.wall( ext, 0, ys, 0.25, 3.8 );
+
+				}
+				// two rows of lamp fittings under the ceiling, 1.5 m long every 4 m
+				const tl = [ 0 ];
+				for ( let k = 1; k < pts.length; k ++ ) tl.push( tl[ k - 1 ] + Math.hypot( pts[ k ][ 0 ] - pts[ k - 1 ][ 0 ], pts[ k ][ 1 ] - pts[ k - 1 ][ 1 ] ) );
+				const tAt = s => {
+
+					let k = 1; while ( k < pts.length - 1 && tl[ k ] < s ) k ++;
+					const a = pts[ k - 1 ], b = pts[ k ], t = Math.min( 1, Math.max( 0, ( s - tl[ k - 1 ] ) / ( ( tl[ k ] - tl[ k - 1 ] ) || 1 ) ) );
+					const ya = ys ? ys[ k - 1 ] : a[ 2 ], yb = ys ? ys[ k ] : b[ 2 ];
+					return [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t, ya === undefined ? undefined : ya + ( yb - ya ) * t ];
+
+				};
+				const lo = Math.min( 2.2, hw * 0.55 );
+				for ( let s = 1; s + 1.5 < tl[ tl.length - 1 ]; s += 4 ) {
+
+					const p0 = tAt( s ), p1 = tAt( s + 1.5 ), seg = [ p0.slice( 0, 2 ), p1.slice( 0, 2 ) ], sy = p0[ 2 ] === undefined ? null : [ p0[ 2 ], p1[ 2 ] ];
+					for ( const o of [ - lo, lo ] ) B.tunlamp.strip( seg, o - 0.15, o + 0.15, 4.96, 2, sy );
+
+				}
 
 			}
 
@@ -3604,7 +3668,7 @@ export class Roads {
 		}
 
 		yield; if ( ! c.alive ) return;
-		const order = { parking: 1, walk: 1, iron: 5, gravel: 1, sand: 1, turf: 1, paving: 2, cobble: 2, asphalt: 3, wear: 4, kerb: 4, mark: 5, rail: 5, sleeper: 2, tunnel: 4, rwall: 4, pae: 4, verge: 2 };
+		const order = { parking: 1, walk: 1, iron: 5, gravel: 1, sand: 1, turf: 1, paving: 2, cobble: 2, asphalt: 3, wear: 4, kerb: 4, mark: 5, rail: 5, sleeper: 2, tunnel: 4, tunpanel: 4, tunlamp: 5, rwall: 4, pae: 4, verge: 2 };
 		for ( const k in B ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
