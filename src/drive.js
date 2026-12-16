@@ -84,6 +84,13 @@ export const AM = {
 	// that put the car straight (capK, rateD, carry / carryMax, straight) are 75 % weaker. Keys keep them in full: all-or-
 	// nothing steering cannot hold a counter-steer (the keys-flat-out checks spun to 90 deg without them).
 	stickHold: 0.25,
+	// keys (16 Dec 2026, Martin: after the handbrake, on the throttle, the car pulled its nose straight instead of going on in
+	// a power slide; "some aid is too strong, take it down"). Keys used to get the four pulls in full. Now: a steering key
+	// held = the stick's hold (keyHold); let go, keyOff of them rising back to the full pull over keyBack s (keys are all or
+	// nothing and the throttle is flat, so the car must still come straight on its own, only not at once); keyGas: share of
+	// the wind-back left on the throttle. keyCap: the angle cap stays firmer than the stick's, or full lock and full throttle
+	// on keys goes round to 90 deg.
+	keyHold: 0.25, keyOff: 0.6, keyBack: 1, keyGas: 1, keyCap: 0.6,
 	steerYaw: 1.4, // rad/s2 of yaw the stick gives in a slide (steers the angle)
 	// by drive layout (9 Dec 2026, players: four-wheel drive let go far too easily, rear drive too hard). power: share of
 	// powerLoss the driven rear tyres give up, + ask while the driver asks for a slide (steering held, a slide that is on:
@@ -98,7 +105,7 @@ export const AM = {
 	//    the front wheels ask for (a bump, a lift, the tail stepping out a degree) is damped away on the body, 1/s
 	hsKmh: [ 70, 140 ], hsExpo: 0.9, hsDamp: 7,
 	cls: {
-		rwd: { power: 1, ask: 0.5, rear: 1, spin: 0.55, donut: 1.6 },
+		rwd: { power: 1, ask: 0.75, rear: 1, spin: 0.75, donut: 2.2, dBite: 2600, dSide: 0.6, dRate: 3.2 },
 		fwd: { power: 0, ask: 0, rear: 1, spin: 0.4, donut: 0.4 },
 		awd: { power: 0.3, ask: 0, rear: 1.05, spin: 0.3, donut: 0.6 },
 	},
@@ -207,6 +214,8 @@ export function driveStep( sim, J, dt, inp ) {
 	v.handT = hand ? Math.min( 1, v.handT + dt / 0.12 ) : Math.max( 0, v.handT - dt / 0.08 );
 	v.escCut = 1; v.uCut = 1;
 
+	// a donut (arcade): a lot of lock and the throttle at walking pace; rear drive gets a clutch dump and loose rear tyres
+	const donutK = ARC ? clamp( ( 11 - sp ) / 5, 0, 1 ) * clamp( ( Math.abs( inp.steer ) - 0.6 ) / 0.3, 0, 1 ) * clamp( inp.throttle * 2 - 1, 0, 1 ) : 0;
 	// ---------- gearbox ----------
 	v.shiftT = Math.max( 0, v.shiftT - dt );
 	const GS = v.gearSet, FIN = S.final;
@@ -216,7 +225,7 @@ export function driveStep( sim, J, dt, inp ) {
 		v.sinceShift = ( v.sinceShift || 0 ) + dt;
 		const roadRpm = Math.abs( vF ) / R * GS[ v.gear ] * FIN * RPM;
 		const lowerRpm = v.gear > 1 ? roadRpm * GS[ v.gear - 1 ] / GS[ v.gear ] : Infinity;
-		const upRpm = v.drift > 0.2 ? roadRpm : Math.max( roadRpm, v.rpm );
+		const upRpm = v.drift > 0.2 || donutK > 0.3 ? roadRpm : Math.max( roadRpm, v.rpm ); // (a slide or a donut: by the road speed, not the spinning tyres)
 		const upAt = v.redline - 150 - ( 1 - throttle ) * 2600;
 		// spec.shiftT (s): how long a gear change takes (0.12 up, 0.1 down for a road car's box; the F1 car's seamless box 0.025:
 		// on Martin's on-board clip the revs step down in about 26 ms with no gap in the sound). spec.down [ rpm, rpm ]: the
@@ -224,7 +233,10 @@ export function driveStep( sim, J, dt, inp ) {
 		// idles at 4 000 and lives above 10 000 has to go down far earlier). spec.shiftGap: the least time between changes.
 		const sT = spec.shiftT, dn = spec.down || DOWN_AT, gap = spec.shiftGap || 0;
 		if ( upRpm > upAt && v.gear < spec.gears.length && v.sinceShift > ( gap || 0.5 ) ) { v.gear ++; v.shiftT = sT || 0.12; v.sinceShift = 0; v.events.push( [ 'shift', 1 ] ); }
-		else if ( v.gear > 1 && lowerRpm < v.redline - 1300 - ( 1 - throttle ) * 1800 && roadRpm < dn[ 0 ] + throttle * dn[ 1 ] && v.sinceShift > ( gap || 0.4 ) ) { v.gear --; v.shiftT = sT || 0.1; v.sinceShift = 0; v.events.push( [ 'shift', 1 ] ); }
+		// in a slide the road speed along the nose drops while the car is still moving: never down to first then (16 Dec 2026,
+		// Martin, keys: after the handbrake the box went down to first, the revs hit the limiter as the car swung back, the
+		// rear tyres bit and the nose was pulled straight; a power slide lives in second)
+		else if ( v.gear > 1 && ( v.drift < 0.2 || v.gear > 2 ) && lowerRpm < v.redline - 1300 - ( 1 - throttle ) * 1800 && roadRpm < dn[ 0 ] + throttle * dn[ 1 ] && v.sinceShift > ( gap || 0.4 ) ) { v.gear --; v.shiftT = sT || 0.1; v.sinceShift = 0; v.events.push( [ 'shift', 1 ] ); }
 
 	}
 
@@ -286,7 +298,7 @@ export function driveStep( sim, J, dt, inp ) {
 	const ask = Math.max( Math.abs( inp.steer ), v.handT, ARC && inp.analog !== false ? v.drift : 0 ); // arcade: a slide that is on stays on
 	k.ask += clamp( ask - k.ask, - dt / 0.35, dt / 0.12 );
 	const AC = ARC ? AM.cls[ spec.drive ] || AM.cls.rwd : null;
-	const spinMax = ! ARC ? DM.spin : AC.spin + ( AC.donut - AC.spin ) * clamp( ( 11 - sp ) / 5, 0, 1 ) * clamp( ( Math.abs( inp.steer ) - 0.6 ) / 0.3, 0, 1 );
+	const spinMax = ! ARC ? DM.spin : AC.spin + ( AC.donut - AC.spin ) * donutK;
 	// spec.calm (the F1 car, 0.5): its engine out-pulls its rear tyres up to 300 km/h (the game has no downforce), so with the
 	// steering let go the tyres are held nearer their peak, or a slide never ends under a throttle held flat
 	const calm = DM.spinCalm * ( spec.calm || 1 );
@@ -440,7 +452,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 			c.sys = Math.tan( ( AM.slipA + AM.slipK * c.Fz / 1000 ) * Math.PI / 180 );
 			if ( w.surf % 6 !== 0 ) c.muk = c.mus * AM.slideMu;
-			c.hk = i > 1 ? ( 1 - ( 1 - AM.handGrip ) * v.handT ) * ( 1 - AM.powerLoss * fwdIn * ( AC.power + AC.ask * k.ask ) ) * AC.rear : 1;
+			c.hk = i > 1 ? ( 1 - ( 1 - AM.handGrip ) * v.handT ) * ( 1 - AM.powerLoss * fwdIn * ( AC.power + AC.ask * k.ask ) ) * ( 1 - ( AC.dSide || 0 ) * donutK * fwdIn ) * AC.rear : 1;
 
 		}
 
@@ -477,7 +489,11 @@ export function driveStep( sim, J, dt, inp ) {
 			// spec.bite (rpm): how far above idle the clutch bites on full throttle (2 400 for a road engine; the F1 car pulls away
 			// slipping its clutch at about 11 000, and with its light engine a low bite point made the revs hunt at every start)
 			const bite = idleW * 0.85 + ( spec.bite ? throttle : fwdIn ) * ( spec.bite ? spec.bite / RPM : Math.min( 2400 / RPM, Math.abs( G ) > 0 ? 3200 / RPM : 0 ) );
-			const cap = P.peak * S.power / 100 * 1.7 * k.clutch * clamp( ( k.we - bite ) / ( idleW * 0.5 ), 0, 1 );
+			// arcade, a lot of lock and full throttle at walking pace (AC.dBite, rear drive): the clutch bites higher, a dump, so
+			// the rear tyres break loose and the tail comes round (16 Dec 2026, Martin: from a standstill the tail stepped out a
+			// little and the car pulled itself straight)
+			const biteD = ARC && AC.dBite && ! spec.bite ? donutK * fwdIn * AC.dBite / RPM : 0;
+			const cap = P.peak * S.power / 100 * 1.7 * k.clutch * clamp( ( k.we - bite - biteD ) / ( idleW * 0.5 ), 0, 1 );
 			const Kc = 0.5 / ( h * ( 1 / Ie + G * G / ( Iw * driven.length ) ) );
 			Tc = clamp( ( k.we - wOut * G ) * Kc, - cap, cap );
 
@@ -596,20 +612,31 @@ export function driveStep( sim, J, dt, inp ) {
 	// the arcade model's drift layer
 	if ( ARC && onGround >= 3 && vF > 5 ) {
 
-		const act = Math.min( 1, a / 0.12 ), m = spec.mass, hk = inp.analog === false ? 1 : AM.stickHold;
+		const act = Math.min( 1, a / 0.12 ), m = spec.mass, hk = inp.analog === false ? keyHk( k, inp, dt ) : AM.stickHold;
 		let T = - Iy0( v ) * AM.rateD * hk * v.slideRate * act;
 		const st = clamp( inp.steer, - 1, 1 );
 		T += Iy0( v ) * AM.steerYaw * st * act * ( 0.4 + 0.6 * fwdIn ) * clamp( 1 - a / 1.2, 0, 1 );
-		T -= Iy0( v ) * AM.straight * hk * sig * ( 1 - Math.abs( st ) ) ** 2 * ( inp.analog === false ? 1 : 1 - fwdIn ) * act;
+		T -= Iy0( v ) * AM.straight * hk * sig * ( 1 - Math.abs( st ) ) ** 2 * ( inp.analog === false ? Math.max( AM.keyGas, 1 - fwdIn ) : 1 - fwdIn ) * act;
 		// stick or touch slider: only off the throttle, on it the slide holds (Martin, 7 Dec 2026: let go of the handbrake and
 		// press the throttle, the car must stay in the power slide). Keys are all-or-nothing, the throttle is always flat:
 		// there the slide still winds back with the key let go, or the car could not be got straight (5 Dec 2026).
-		if ( a > AM.capA ) T -= Iy0( v ) * AM.capK * hk * ( a - AM.capA ) * Math.sign( sig );
+		if ( a > AM.capA ) T -= Iy0( v ) * AM.capK * ( inp.analog === false ? Math.max( hk, AM.keyCap ) : hk ) * ( a - AM.capA ) * Math.sign( sig );
 		sim.tv.Set( up.x * T, up.y * T, up.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
 		const kc = AM.carry * hk * ( 0.3 + 0.7 * fwdIn ) * act;
 		const Fl = clamp( - m * kc * vL, - m * AM.carryMax * hk, m * AM.carryMax * hk ), Fp = m * AM.push * fwdIn * act * ( v.gear > 0 ? 1 : 0 );
 		sim.tv.Set( left.x * Fl + fwd.x * Fp, left.y * Fl + fwd.y * Fp, left.z * Fl + fwd.z * Fp );
 		bi.AddForce( id, sim.tv, J.EActivation_Activate );
+
+	}
+
+	// the arcade model's donut (rear drive, AC.dRate rad/s): at walking pace on a lot of lock and full throttle the spinning
+	// rear tyres push the tail round the front wheels. A yaw pull up to that rate, only ever into the steered side (16 Dec 2026,
+	// Martin: from a standstill, wheel to the stop and the throttle flat, the tail stepped out a little and came back straight)
+	if ( ARC && AC.dRate && donutK > 0 && onGround >= 3 && v.gear > 0 ) {
+
+		const r = v.angVel.dot( up ), want = AC.dRate * clamp( inp.steer, - 1, 1 );
+		const e = want > 0 ? Math.max( 0, want - r ) : Math.min( 0, want - r );
+		if ( e ) { const T = Iy0( v ) * 5 * e * donutK * fwdIn; sim.tv.Set( up.x * T, up.y * T, up.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate ); }
 
 	}
 
@@ -761,6 +788,17 @@ export function driveStep( sim, J, dt, inp ) {
 }
 
 const Iy0 = v => v.inertia.y;
+
+// keys: how much of the drift layer's pulls put the car straight (see AM.keyHold): a held key = keyHold, after the key is let
+// go keyOff, rising back to the full pull over keyBack s (the slide carries on a moment, then the car comes straight)
+function keyHk( k, inp, dt ) {
+
+	const st = Math.abs( clamp( inp.steer, - 1, 1 ) );
+	k.keyIdle = st > 0.2 ? 0 : ( k.keyIdle || 0 ) + dt;
+	const off = AM.keyOff + ( 1 - AM.keyOff ) * clamp( k.keyIdle / AM.keyBack, 0, 1 );
+	return off + ( AM.keyHold - off ) * st;
+
+}
 
 // The arcade tyre: rises to its peak a little later than the brush tyre, keeps 94 % past it, side grip first when the
 // friction budget runs out, and a spinning or locked tyre keeps part of its side grip (the throttle sets the slide).

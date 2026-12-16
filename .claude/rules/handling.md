@@ -202,3 +202,23 @@ paths:
 - A player found the car twitchy on keys. main.js readInput: a key winds the wheel in at 3.2/s (was 7), back at 7 (was 9), across
   at 8 (was 12), and at speed only so far: full lock to 40 km/h, 55 % from 140 km/h. Handbrake held or a slide on (vehicle.drift >
   0.3) gives full lock. Pad, touch slider and wheel are untouched (analog).
+
+## Keys drift on, rear-drive donuts (16 Dec 2026)
+- Martin (keyboard): after the handbrake, let go and on the throttle, the car pulled its nose straight instead of going on in
+  a power slide; from a standstill, full lock and full throttle on a rear-drive car, the tail stepped out a little and the
+  car came straight again. "Some aid is too strong, take it down; it is too arcade, too easy."
+- Causes found (drive.js, arcade model): (1) keys got the drift layer's straightening pulls in full; (2) the automatic box
+  changed down on the road speed along the nose, which drops in a slide: it went to first, the revs hit the limiter as the car
+  swung back, the rear tyres bit and pulled it straight; (3) at walking pace the clutch slipped at ~3 300 rpm and nothing
+  pushed the tail round.
+- Now: keys hold like the stick while a steering key is held (`AM.keyHold` 0.25), let go they start at `keyOff` 0.6 and come
+  back to the full pull over `keyBack` 1 s (`keyHk`), so the slide carries on a moment and the car still comes straight on its
+  own; the angle cap keeps `keyCap` 0.6 on keys (or full lock + throttle went round to 90 deg). Gearbox: in a slide
+  (v.drift > 0.2) never down to first; in a slide or a donut it changes up on the road speed, not the spinning tyres.
+  Rear drive (`AM.cls.rwd`): ask 0.75, spin 0.75 (were 0.5 / 0.55); donut: `donutK` (walking pace, lock over 0.6, throttle over
+  half), clutch bites 2 600 rpm higher (`dBite`), rear side grip x (1 - 0.6 donutK) (`dSide`), and a yaw pull towards 3.2 rad/s
+  into the steered side only (`dRate`). Measured: full lock + full throttle from a standstill = a steady donut at ~160 deg/s,
+  tail ~85 deg out, in all rear-drive cars (the 'Cuda lifts its nose instead, as before); keys, handbrake at 80 km/h then flat,
+  counter-key held: supra holds 39..49 deg for 3 s (was pulled to ~15). Pad changed little (arcade-test).
+- drive-test (arcade) has the same two failures as before this change: golf2 0-100 with TC, cuda's key tap at 85 km/h (3.3 s,
+  was 3.2 s).
