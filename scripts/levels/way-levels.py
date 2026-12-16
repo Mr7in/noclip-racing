@@ -12,7 +12,15 @@ FIX = [ [ 3972, 2822, 337, 2946, 249 ],
 	# 16 Dec 2026: the scan's runs where the map's street floats 0.65 m+ over the ground for 50 m+ and the 1 m lidar agrees with
 	# the terrain (so no deck there), no junction inside the run, not by a deck, viaduct or cutting
 	[ 1634, -10894, 416, -10709, 564 ],
-	[ 15438, 9505, -4428, 9476, -4407 ] ]
+	[ 15438, 9505, -4428, 9476, -4407 ],
+	# Rohu tn under the railway (Kaardipatrull mxjji28q, 16 Dec 2026): the street (ways 3013, 3014, 278 end to end) goes under
+	# the tracks in a cutting at 8.4..9.1 m, the map ran it up over them at 12.9 m. One profile for the three ways; under the
+	# deck (src/structures-hand.json) the lidar has the tracks, so the street is drawn straight between the two portals.
+	# The service road 18093 comes down the cutting's side to it (its end at the street was 1.3 m high).
+	[ [ 3013, 3014, 278 ], -855, 32, -781, 104, { 'deck': [ [ -833.0, 53.5, -809.3, 76.8 ] ], 'median': 1 } ],
+	# (by hand: trees over the path along the cutting's top read 0.5..0.9 m high; 1 m lidar 3 x 3 m p20 on the slope, the end
+	# at the street's new height)
+	[ 18093, -839.2, 32.0, -847.4, 39.8, { 'rows': [ [ -839.2, 32.0, 8.94, 0 ], [ -842.5, 35.3, 8.77, 0.37 ], [ -847.4, 39.8, 8.5, 1.16 ] ] } ] ]
 # (left out: 35273 (0.13 m step at its junction with 1634: the end eased over one point), 967, 1218, 37035, 27748: the way ends at a junction while still 0.5 m+ off, a step would come there)
 DSM = sys.argv[ 1 ]; os.makedirs( DSM, exist_ok = True )
 C = 'public/city/'
@@ -36,7 +44,8 @@ def road( x, z ):
 	w = a[ max( 0, j - 3 ): j + 4, max( 0, i - 3 ): i + 4 ]
 	return float( np.percentile( w, 20 ) )
 pts = {}
-ids = { f[ 0 ] for f in FIX }
+ids = set()
+for f in FIX: ids |= set( f[ 0 ] if isinstance( f[ 0 ], list ) else [ f[ 0 ] ] )
 for f in glob.glob( C + 'pk_o_*.txt' ):
 	for line in open( f ):
 		d = json.loads( line.split( '\t', 1 )[ 1 ] )
@@ -53,11 +62,22 @@ def chain( P ):
 		q = min( P, key = lambda p: ( p[ 0 ] - ch[ -1 ][ 0 ] ) ** 2 + ( p[ 1 ] - ch[ -1 ][ 1 ] ) ** 2 ); P.remove( q ); ch.append( q )
 	return ch
 out = json.load( open( 'src/way-levels.json' ) )[ 'ways' ] if os.path.exists( 'src/way-levels.json' ) and os.environ.get( 'KEEP' ) else {}
-for wid, ax, az, bx, bz in FIX:
-	ch = chain( pts[ wid ] )
+for f in FIX:
+	wid, ax, az, bx, bz = f[ :5 ]; opt = f[ 5 ] if len( f ) > 5 else {}
+	if 'rows' in opt: out[ str( wid ) ] = opt[ 'rows' ]; continue
+	# (several ways end to end: one chain, the profile stored under each)
+	W = wid if isinstance( wid, list ) else [ wid ]
+	P = {}
+	for w in W: P.update( pts[ w ] )
+	ch = chain( P )
 	near = lambda x, z: min( range( len( ch ) ), key = lambda k: ( ch[ k ][ 0 ] - x ) ** 2 + ( ch[ k ][ 1 ] - z ) ** 2 )
 	i0, i1 = sorted( [ near( ax, az ), near( bx, bz ) ] )
 	L = [ road( x, z ) for x, z, y in ch ]
+	if opt.get( 'median' ): L = [ sorted( L[ max( 0, k - 2 ): k + 3 ] )[ len( L[ max( 0, k - 2 ): k + 3 ] ) // 2 ] for k in range( len( L ) ) ] # parked cars, trees
+	for dax, daz, dbx, dbz in opt.get( 'deck', [] ):
+		# under a deck the lidar has the tracks: straight between the street's heights at the portals
+		d0, d1 = sorted( [ near( dax, daz ), near( dbx, dbz ) ] )
+		for k in range( d0 + 1, d1 ): L[ k ] = L[ d0 ] + ( L[ d1 ] - L[ d0 ] ) * ( k - d0 ) / ( d1 - d0 )
 	off = lambda k: abs( ch[ k ][ 2 ] - L[ k ] ) >= 0.3
 	s0 = i0
 	while s0 > 0 and ( math.hypot( ch[ s0 ][ 0 ] - ch[ i0 ][ 0 ], ch[ s0 ][ 1 ] - ch[ i0 ][ 1 ] ) < 30 or off( s0 ) ) and math.hypot( ch[ s0 ][ 0 ] - ch[ i0 ][ 0 ], ch[ s0 ][ 1 ] - ch[ i0 ][ 1 ] ) < 80: s0 -= 1
@@ -65,6 +85,10 @@ for wid, ax, az, bx, bz in FIX:
 	while s1 < len( ch ) - 1 and ( math.hypot( ch[ s1 ][ 0 ] - ch[ i1 ][ 0 ], ch[ s1 ][ 1 ] - ch[ i1 ][ 1 ] ) < 30 or off( s1 ) ) and math.hypot( ch[ s1 ][ 0 ] - ch[ i1 ][ 0 ], ch[ s1 ][ 1 ] - ch[ i1 ][ 1 ] ) < 80: s1 += 1
 	seg, Ls = ch[ s0: s1 + 1 ], L[ s0: s1 + 1 ]
 	S = [ ( Ls[ max( 0, k - 1 ) ] + 2 * Ls[ k ] + Ls[ min( len( Ls ) - 1, k + 1 ) ] ) / 4 for k in range( len( Ls ) ) ]
+	if opt.get( 'deck' ):
+		for dax, daz, dbx, dbz in opt[ 'deck' ]:
+			d0, d1 = sorted( [ near( dax, daz ), near( dbx, dbz ) ] )
+			for k in range( max( 0, d0 - s0 ), min( len( S ), d1 - s0 + 1 ) ): S[ k ] = Ls[ k ]
 	S[ 0 ], S[ -1 ] = seg[ 0 ][ 2 ], seg[ -1 ][ 2 ]
 	rows = []
 	for ( x, z, y ), s in zip( seg, S ):
@@ -72,5 +96,5 @@ for wid, ax, az, bx, bz in FIX:
 		rows.append( [ round( x, 2 ), round( z, 2 ), round( s, 2 ), round( y - s, 2 ) ] )
 	ends = [ abs( Ls[ 1 ] - seg[ 1 ][ 2 ] ), abs( Ls[ -2 ] - seg[ -2 ][ 2 ] ) ] if len( seg ) > 2 else [ 9, 9 ]
 	print( wid, 'points', len( seg ), 'max', max( abs( r[ 3 ] ) for r in rows ), 'next to the ends', [ round( e, 2 ) for e in ends ] )
-	out[ str( wid ) ] = rows
+	for w in W: out[ str( w ) ] = rows
 json.dump( { 'ways': out }, open( 'src/way-levels.json', 'w' ), separators = ( ',', ':' ) )

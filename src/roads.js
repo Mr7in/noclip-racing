@@ -1,6 +1,7 @@
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
 import STRUCT from './structures-data.json';
+import STRUCT_HAND from './structures-hand.json';
 import { stagger } from './reveal.js';
 import { Pools, View } from './pool.js';
 import { ParkedCars } from './parked.js';
@@ -81,6 +82,62 @@ function wayLevels( d ) {
 	if ( ! any ) return;
 	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) { const A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) A[ k + 3 ] -= levelShift( A[ k ], A[ k + 1 ], A[ k + 3 ] ); }
 	if ( d.jp ) for ( const h of d.jp ) { let sx = 0, sz = 0, n = 0; for ( let k = 1; k + 1 < h.length; k += 2 ) { sx += h[ k ]; sz += h[ k + 1 ]; n ++; } if ( n ) h[ 0 ] -= levelShift( sx / n, sz / n, h[ 0 ] ); }
+
+}
+
+// Railway bridges added by hand (src/structures-hand.json, structures.js builds the deck and its tracks): the land rails are cut
+// at the outline, as the map build does for its own bridges, else they crossed the street at its level under the deck (Rohu tn,
+// Kaardipatrull mxjji28q, 16 Dec 2026: the map ran the street up over the tracks on a level crossing).
+function handRails( d ) {
+
+	if ( ! STRUCT_HAND.b.length || ! d.r || ! d.r.length || d.railsCut ) return;
+	d.railsCut = true;
+	const out = [];
+	for ( const piece of d.r ) {
+
+		const pts = [];
+		for ( let k = 2; k + 1 < piece.length; k += 2 ) pts.push( [ piece[ k ], piece[ k + 1 ] ] );
+		// parameter intervals of each segment inside an outline (convex, Cyrus-Beck), and the runs between them
+		let cur = null, cut = false;
+		const flush = () => { if ( cur && cur.length >= 4 ) out.push( [ piece[ 0 ], piece[ 1 ], ...cur ] ); cur = null; };
+		for ( let k = 0; k + 1 < pts.length; k ++ ) {
+
+			const [ ax, az ] = pts[ k ], [ bx, bz ] = pts[ k + 1 ];
+			const ins = [];
+			for ( const b of STRUCT_HAND.b ) {
+
+				const O = b.o; let t0 = 0, t1 = 1, ok = true;
+				const cx = O.reduce( ( a, p ) => a + p[ 0 ], 0 ) / O.length, cz = O.reduce( ( a, p ) => a + p[ 1 ], 0 ) / O.length;
+				for ( let i = 0, j = O.length - 1; i < O.length && ok; j = i ++ ) {
+
+					// inward normal of edge j -> i (towards the middle)
+					const ex = O[ i ][ 0 ] - O[ j ][ 0 ], ez = O[ i ][ 1 ] - O[ j ][ 1 ], sg = ( cx - O[ j ][ 0 ] ) * - ez + ( cz - O[ j ][ 1 ] ) * ex > 0 ? 1 : - 1, nx = - ez * sg, nz = ex * sg;
+					const num = ( ax - O[ j ][ 0 ] ) * nx + ( az - O[ j ][ 1 ] ) * nz, den = ( bx - ax ) * nx + ( bz - az ) * nz;
+					if ( Math.abs( den ) < 1e-9 ) { if ( num < 0 ) ok = false; continue; }
+					const t = - num / den;
+					if ( den > 0 ) t0 = Math.max( t0, t ); else t1 = Math.min( t1, t );
+
+				}
+				if ( ok && t1 > t0 ) ins.push( [ t0, t1 ] );
+
+			}
+			ins.sort( ( p, q ) => p[ 0 ] - q[ 0 ] );
+			let t = 0;
+			const at = u => [ ax + ( bx - ax ) * u, az + ( bz - az ) * u ];
+			for ( const [ t0, t1 ] of ins ) {
+
+				if ( t0 > t ) { if ( ! cur ) cur = [ ...at( t ) ]; cur.push( ...at( t0 ) ); }
+				flush(); cut = true; t = Math.max( t, t1 );
+
+			}
+			if ( t < 1 ) { if ( ! cur ) cur = [ ...at( t ) ]; cur.push( bx, bz ); }
+
+		}
+		flush();
+		if ( ! cut ) { out.pop(); out.push( piece ); } // (untouched: as it was)
+
+	}
+	d.r = out;
 
 }
 
@@ -1340,6 +1397,7 @@ export class Roads {
 			// junction discs and caps of a dropped ramp hang where its top was (a black disc in the sky over the D-terminal yard)
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
 			if ( d ) wayLevels( d );
+			if ( d ) handRails( d );
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing
@@ -2040,7 +2098,7 @@ export class Roads {
 		// lane edge and the lanes beside it ran on the bank. Under a deck the ground is open and level with the street up to
 		// the abutment walls (structures.js takes them down deep enough), so the outline counts as street too.
 		const SO = [];
-		for ( const b of STRUCT.b ) {
+		for ( const b of [ ...STRUCT.b, ...STRUCT_HAND.b ] ) {
 
 			if ( b.g || ! b.o || b.o.length < 3 ) continue;
 			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;

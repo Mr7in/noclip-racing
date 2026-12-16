@@ -196,3 +196,18 @@ paths:
 - Lock: 18 boxes with the most walled banks scanned again: 5_2 751 -> 423, 0_4 150 -> 90, 10_-1 686 -> 668, none rose
   (5_0 and 11_-1 read 1290 / 1070 with and without the change: the old stored values were from older code). Pictures before /
   after (slot gone, no sheets), npm test. Physics is unchanged (visAdjAt only feeds drawn surfaces).
+
+## Railway bridges by hand: Rohu tn under the tracks (Kaardipatrull, 16 Dec 2026)
+- Mark mxjji28q (Martin, -823,65, "veadukt puudub"): Rohu tn (ways 3013, 3014, 278, one way) goes under the Tallinn - Tapa /
+  Paldiski tracks in a cutting (1 m lidar: street 8.4..9.1 m, top of the tracks 14.4 m, deck ~29 m along the street, opening
+  ~13 m). OSM has no bridge or tunnel there, so the map ran the street up over the six tracks on a level crossing at 12.9 m.
+- src/structures-hand.json: railway bridges the map has no outline for, same format as structures-data.json (o, r, s, y),
+  read by structures.js (deck, abutments, tracks) and roads.js (ground under the outline at street level, as for the map's own
+  railway bridges). prepare-structures.mjs never writes it. roads.js `handRails` cuts the land rails (`d.r`) at a hand outline,
+  as the map build does for its own bridges. The outline here: a rectangle round the deck read off the lidar (u along the rails
+  +-6.5 m, 30 m along the street); `r` = the land rails clipped to it.
+- Street heights: src/way-levels.json (way-levels.py) can now take several ways as one chain (`[ ids ]`, the profile stored
+  under each), `deck` spans where the lidar has the bridge (heights straight between the portals), `median` (5-point median of
+  the lidar, against parked cars and trees) and `rows` (a profile by hand: service road 18093 down the cutting's side).
+- Checked: pictures before / after (bridge, rails cut, street in the cutting), world.height along the street within 0.1 m of the
+  lidar, drive-check.py -822,64,70: 0 blocked, 0 low, 0 steps, 0 holes; npm test.
