@@ -3517,6 +3517,21 @@ function pollPad( dt ) {
 	padLast = gp;
 	if ( ctlUI.pad( gp ) ) return null; // the controls page waits for a button: nothing else reads the pad meanwhile
 
+	// photo mode (16 Dec 2026): either stick orbits, LT / RT zoom, A saves, B / Start / the photo button close
+	if ( photo ) {
+
+		const dz = v => Math.abs( v ) < 0.15 ? 0 : v;
+		const sx = dz( gp.axes[ 0 ] || 0 ) + dz( gp.axes[ 2 ] || 0 ), sy = dz( gp.axes[ 1 ] || 0 ) + dz( gp.axes[ 3 ] || 0 );
+		photo.yaw -= sx * dt * 1.6;
+		photo.pitch = Math.max( - 0.05, Math.min( 1.4, photo.pitch - sy * dt * 1.0 ) );
+		const zi = ( gp.buttons[ 7 ] || { value: 0 } ).value, zo = ( gp.buttons[ 6 ] || { value: 0 } ).value;
+		if ( zi > 0.05 || zo > 0.05 ) photo.dist = Math.max( 3.2, Math.min( 60, photo.dist * Math.exp( ( zo - zi ) * dt * 1.4 ) ) );
+		if ( ev[ 0 ] ) photoSave();
+		else if ( ev[ 1 ] || ev[ 9 ] || CTL.padPressed( ev, 'photo' ) ) photoMode( false );
+		return null;
+
+	}
+
 	if ( mapOpen ) {
 
 		const lx = gp.axes[ 0 ] || 0, ly = gp.axes[ 1 ] || 0;
@@ -6512,6 +6527,15 @@ function photoSave() {
 	canvasEl.toBlob( b => {
 
 		if ( ! b ) return;
+		const name = 'tallinn-racing-' + new Date().toISOString().slice( 0, 19 ).replace( /[:T]/g, '-' ) + '.png';
+		// phones: the share sheet (save to photos, send on); computers: a download
+		if ( isTouch && navigator.canShare ) {
+
+			const f = new File( [ b ], name, { type: 'image/png' } );
+			if ( navigator.canShare( { files: [ f ] } ) ) { navigator.share( { files: [ f ], title: 'Tallinn Racing' } ).catch( () => {} ); return; }
+
+		}
+
 		const a = document.createElement( 'a' );
 		a.href = URL.createObjectURL( b );
 		a.download = 'tallinn-racing-' + new Date().toISOString().slice( 0, 19 ).replace( /[:T]/g, '-' ) + '.png';
@@ -6524,6 +6548,8 @@ function photoSave() {
 
 $( 'ph-save' ).onclick = photoSave;
 $( 'ph-x' ).onclick = () => photoMode( false );
+$( 'ph-in' ).onclick = () => { if ( photo ) photo.dist = Math.max( 3.2, photo.dist / 1.25 ); };
+$( 'ph-out' ).onclick = () => { if ( photo ) photo.dist = Math.min( 60, photo.dist * 1.25 ); };
 canvasEl.addEventListener( 'wheel', e => { if ( photo ) { e.preventDefault(); photo.dist = Math.max( 3.2, Math.min( 60, photo.dist * Math.exp( e.deltaY * 0.0012 ) ) ); } }, { passive: false } );
 
 // ---------- start ----------
@@ -7100,7 +7126,7 @@ function frame( now ) {
 
 	}
 
-	if ( photo ) { if ( audio.ctx ) audio.update( vehicle.rpm, 0, 0, 0, 0, true ); photoFrame( dt ); return; }
+	if ( photo ) { if ( audio.ctx ) audio.update( vehicle.rpm, 0, 0, 0, 0, true ); pollPad( dt ); if ( photo ) photoFrame( dt ); return; }
 
 	stage( 'input' );
 	let input = IDLE_IN;
@@ -7497,6 +7523,7 @@ $( 'dv-yes' ).onclick = () => devAnswer( true );
 $( 'dv-no' ).onclick = () => devAnswer( false );
 $( 'dv-cancel' ).onclick = () => { devShot = null; setPaused( false ); };
 $( 'p-dev' ).onclick = () => devOpen();
+$( 'p-photo' ).onclick = () => photoMode( true );
 $( 'dv-note' ).onclick = () => $( 'dv-note' ).focus();
 $( 'dv-note' ).onkeydown = e => {
 

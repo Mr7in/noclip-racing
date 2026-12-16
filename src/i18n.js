@@ -133,6 +133,7 @@ const EN = {
 	"Kommentaar (ei pea)": "Comment (optional)",
 	"Saada": "Send",
 	"Kaardiviga": "Map fault",
+	"Fotorežiim": "Photo mode",
 	"Märgi kaardiviga": "Mark a map fault",
 	// leaderboards, mode pages, Polt's page (14 Dec 2026)
 	'sõitjat vahel': 'drivers in between',

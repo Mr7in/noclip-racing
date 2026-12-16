@@ -392,6 +392,8 @@
   #photo button { all:unset; cursor:pointer; background:var(--bg); border:1px solid var(--line); padding:9px 16px; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.16em; text-transform:uppercase; }
   #photo #ph-save { background:var(--acc); }
   body.touch #photo span { display:none; }
+  #photo .ph-z { display:none; padding:9px 14px; font-size:20px; letter-spacing:0; }
+  body.touch #photo .ph-z { display:block; }
   #flash { position:fixed; inset:0; z-index:7; background:#fff; opacity:0; pointer-events:none; }
   #status { position:fixed; z-index:9; }
   /* steering: the touch area stays tall (invisible), only the left-right track the knob travels in is drawn */
@@ -618,6 +620,7 @@
           <button class="act nav" id="p-garage">Garaaž</button>
           <button class="act nav" id="p-menu">Peamenüü</button>
           <button class="act nav" id="p-reset">Tagasi teele</button>
+          <button class="act nav" id="p-photo">Fotorežiim</button>
           <button class="act nav" id="p-settings">Seaded</button>
           <button class="act nav" id="p-sound">Heli</button>
           <button class="act nav" id="p-ctl">Kontroller</button>
@@ -723,7 +726,7 @@
 <div id="acprompt" role="dialog" aria-labelledby="acp-t"><button id="acp-x" type="button" aria-label="Sulge">×</button><b id="acp-t"></b><p id="acp-s"></p><div class="row"><button id="acp-go" type="button">Jätka Google'iga</button><button id="acp-mail" type="button">E-postiga</button></div></div>
 <div id="unlock" role="status" aria-live="polite"><img id="ul-img" alt=""><div class="tx"><small>Uus auto avatud</small><b id="ul-name"></b><span id="ul-sub">Ootab garaažis</span></div><button id="ul-try"><kbd id="ul-key"></kbd><span>Proovi kohe</span></button><i id="ul-bar"></i></div>
 <div id="flash"></div>
-<div id="photo"><span>Lohista hiirega | rullik suumib | <b>ENTER</b> salvestab | <b>ESC</b> sulgeb</span><button id="ph-save">Salvesta pilt</button><button id="ph-x">Sulge</button></div>
+<div id="photo"><span>Lohista hiirega | rullik suumib | <b>ENTER</b> salvestab | <b>ESC</b> sulgeb</span><button id="ph-out" class="ph-z">−</button><button id="ph-in" class="ph-z">+</button><button id="ph-save">Salvesta pilt</button><button id="ph-x">Sulge</button></div>
 
 <div id="bigmap">
   <canvas id="bigc"></canvas>
