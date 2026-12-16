@@ -3320,17 +3320,102 @@ export class Roads {
 
 		}
 
-		// junction caps (fill the corners of crossings): the hull of the arms where the map has it, a disc on bridges
+		// the street raster's level at a point (NaN off it or off the chunk): junction hulls and joint caps lie on it (below)
+		const R0 = LV[ 0 ];
+		const rasY = ( x, z ) => {
+
+			if ( ! R0 ) return NaN;
+			const fi = x - ox - 0.5, fj = oz - z - 0.5, i = Math.floor( fi ), j = Math.floor( fj );
+			if ( i < 0 || j < 0 || i >= N - 1 || j >= N - 1 ) return NaN;
+			const a = R0[ j * N + i ], b = R0[ j * N + i + 1 ], c2 = R0[ ( j + 1 ) * N + i ], e = R0[ ( j + 1 ) * N + i + 1 ];
+			if ( ! ( a === a && b === b && c2 === c2 && e === e ) ) return NaN;
+			const u = fi - i, v = fj - j;
+			return ( a * ( 1 - u ) + b * u ) * ( 1 - v ) + ( c2 * ( 1 - u ) + e * u ) * v;
+
+		};
 		if ( d.jp ) {
 
+			// The hull lies on the streets under it (Kaardipatrull mxoil9hq, 16 Dec 2026): drawn flat at its node's level it stood up
+			// to 0.2 m over a street that climbs through the junction (Depo's entrance on Peterburi tee), and since the car drives on
+			// what is drawn (9828564) that edge was a step it jumped on. The fan is cut into ~2 m triangles, each corner at the street
+			// raster's level where that is within 1 m of the node (else the node's level: a street passing under or over).
+			// A hull reaching past the chunk (it is listed in one chunk only) takes a plane fitted to its own corners inside the raster.
+			let plane = null;
+			const capY = ( x, z, y ) => {
+
+				let l = rasY( x, z );
+				if ( l !== l && plane ) l = plane[ 0 ] + plane[ 1 ] * ( x - plane[ 3 ] ) + plane[ 2 ] * ( z - plane[ 4 ] );
+				return l === l && Math.abs( l - y ) < 1 ? l : y;
+
+			};
 			for ( const h of d.jp ) {
 
 				const y = h[ 0 ], n = ( h.length - 1 ) / 2;
 				let cx = 0, cz = 0;
 				for ( let k = 1; k < h.length; k += 2 ) { cx += h[ k ]; cz += h[ k + 1 ]; }
-				const c = B.asphalt.v( cx / n, cz / n, 0.071, y ), first = B.asphalt.p.length / 3;
-				for ( let k = 1; k < h.length; k += 2 ) B.asphalt.v( h[ k ], h[ k + 1 ], 0.071, y );
-				for ( let k = 0; k < n; k ++ ) B.asphalt.i.push( c, first + ( k + 1 ) % n, first + k );
+				cx /= n; cz /= n;
+				// the plane: least squares over 1 m samples of the raster inside the hull's box (within 1 m of the node's level)
+				plane = null;
+				{
+
+					let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+					for ( let k = 1; k < h.length; k += 2 ) { x0 = Math.min( x0, h[ k ] ); x1 = Math.max( x1, h[ k ] ); z0 = Math.min( z0, h[ k + 1 ] ); z1 = Math.max( z1, h[ k + 1 ] ); }
+					let S = 0, Sx = 0, Sz = 0, Sxx = 0, Szz = 0, Sxz = 0, Sy = 0, Sxy = 0, Szy = 0;
+					for ( let x = x0; x <= x1; x += 1 ) for ( let z = z0; z <= z1; z += 1 ) {
+
+						const l = rasY( x, z );
+						if ( l !== l || Math.abs( l - y ) >= 1 ) continue;
+						const X = x - cx, Z = z - cz;
+						S ++; Sx += X; Sz += Z; Sxx += X * X; Szz += Z * Z; Sxz += X * Z; Sy += l; Sxy += X * l; Szy += Z * l;
+
+					}
+					if ( S >= 6 ) {
+
+						// solve [ S Sx Sz; Sx Sxx Sxz; Sz Sxz Szz ] [ a b c ] = [ Sy Sxy Szy ]
+						const M = [ [ S, Sx, Sz, Sy ], [ Sx, Sxx, Sxz, Sxy ], [ Sz, Sxz, Szz, Szy ] ];
+						let ok = true;
+						for ( let col = 0; col < 3 && ok; col ++ ) {
+
+							let piv = col;
+							for ( let r = col + 1; r < 3; r ++ ) if ( Math.abs( M[ r ][ col ] ) > Math.abs( M[ piv ][ col ] ) ) piv = r;
+							if ( Math.abs( M[ piv ][ col ] ) < 1e-6 ) { ok = false; break; }
+							[ M[ col ], M[ piv ] ] = [ M[ piv ], M[ col ] ];
+							for ( let r = 0; r < 3; r ++ ) if ( r !== col ) { const f = M[ r ][ col ] / M[ col ][ col ]; for ( let q = col; q < 4; q ++ ) M[ r ][ q ] -= f * M[ col ][ q ]; }
+
+						}
+						// a plane steeper than 10 % is a misfit (a few cells beside a wall), not a street
+						if ( ok ) { const a = M[ 0 ][ 3 ] / M[ 0 ][ 0 ], b = M[ 1 ][ 3 ] / M[ 1 ][ 1 ], c3 = M[ 2 ][ 3 ] / M[ 2 ][ 2 ]; if ( Math.hypot( b, c3 ) < 0.1 ) plane = [ a, b, c3, cx, cz ]; }
+
+					}
+
+				}
+				for ( let k = 0; k < n; k ++ ) {
+
+					const ax = h[ 1 + 2 * k ], az = h[ 2 + 2 * k ], bx = h[ 1 + 2 * ( ( k + 1 ) % n ) ], bz = h[ 2 + 2 * ( ( k + 1 ) % n ) ];
+					const m = Math.max( 1, Math.min( 12, Math.ceil( Math.max( Math.hypot( ax - cx, az - cz ), Math.hypot( bx - cx, bz - cz ), Math.hypot( bx - ax, bz - az ) ) / 2 ) ) );
+					// rows from the centre (r = 0) to the edge (r = m), row r has r + 1 points from the a side to the b side
+					const row = [];
+					for ( let r = 0; r <= m; r ++ ) {
+
+						const ids = [];
+						for ( let q = 0; q <= r; q ++ ) {
+
+							const ta = r ? ( r - q ) / m : 0, tb = r ? q / m : 0;
+							const x = cx + ( ax - cx ) * ta + ( bx - cx ) * tb, z = cz + ( az - cz ) * ta + ( bz - cz ) * tb;
+							ids.push( B.asphalt.v( x, z, 0.071, capY( x, z, y ) ) );
+
+						}
+						row.push( ids );
+
+					}
+					for ( let r = 0; r < m; r ++ ) for ( let q = 0; q <= r; q ++ ) {
+
+						B.asphalt.i.push( row[ r ][ q ], row[ r + 1 ][ q + 1 ], row[ r + 1 ][ q ] );
+						if ( q < r ) B.asphalt.i.push( row[ r ][ q ], row[ r ][ q + 1 ], row[ r + 1 ][ q + 1 ] );
+
+					}
+
+				}
 
 			}
 
@@ -3354,7 +3439,9 @@ export class Roads {
 
 		// where one way of a street runs into the next: a cap of the same surface, so a bend at the joint leaves no wedge open
 		const JC = d.jc || [];
-		for ( let k = 0; k < JC.length; k += 5 ) ( [ B.asphalt, B.cobble, B.gravel, B.sand, B.turf ][ JC[ k + 4 ] ] || B.asphalt ).disc( JC[ k ], JC[ k + 1 ], JC[ k + 2 ], 0.07, 12, JC[ k + 3 ] );
+		// (on the street raster where that is within 1 m of the cap's level, as the hulls: flat, a cap on a climbing street stood up
+		// to 0.1 m over it at the joint and the car jumped on it, mxoil9hq)
+		for ( let k = 0; k < JC.length; k += 5 ) { const y = JC[ k + 3 ]; ( [ B.asphalt, B.cobble, B.gravel, B.sand, B.turf ][ JC[ k + 4 ] ] || B.asphalt ).disc( JC[ k ], JC[ k + 1 ], JC[ k + 2 ], 0.07, 12, ( x, z ) => { const l = rasY( x, z ); return l === l && Math.abs( l - y ) < 1 ? l : y; } ); }
 		// zebra crossings: stripes parallel to the road, across its full width
 		const X = PT ? [] : d.x || [];
 		for ( let k = 0; k < X.length; k += 4 ) {

@@ -201,3 +201,16 @@ paths:
 - Checked: the mark's camera before / after (wedges gone), driveY on every 0.25 m of floor vs the floor level: Ülemiste 584 points
   0.3 m+ over (max 1.03 m) -> 35 (max 0.38, the crude reference), Laagna Smuuli 94 -> 72, Ülemiste tunnel mouth 662 -> 477,
   mxn6or74's spot 53 -> 0; pictures at Laagna and the tunnel same as before; npm test.
+
+## Junction hulls and joint caps lie on the streets (Kaardipatrull, 16 Dec 2026, evening)
+- Mark mxoil9hq (Martin, 1243,1971, Depo's entrance on Peterburi tee, "hüpe"): walls/check.py found a 0.22 m step on way 23439 13 m
+  from the mark. The junction hull (`jp`) was drawn flat at its node's level (h[ 0 ]) while the entrance climbs 5 % through the
+  junction, so its edge stood 0.2 m over the street; since the car drives on what is drawn (9828564) that edge was a jump.
+- roads.js: the hull's fan is cut into ~2 m triangles, every corner at the street raster's level (LV[ 0 ], bilinear, `rasY`)
+  where that is within 1 m of the node (else the node's level: a street passing over or under); a hull reaches past its chunk
+  (each hull is listed in one chunk only), so outside the raster a plane fitted to the raster inside the hull's box is used (not
+  steeper than 10 %). Joint caps (`jc`) are draped the same way. Base map carriageway polygons (type 4) still drape on
+  heightSmooth and keep a 0.13 m step at this mark's node (flat junction disc in heightSmooth): not touched.
+- walls/check.py steps (> 12 cm along every car road), before -> after: 1243,1971 20 -> 11, Kristiine 20 -> 17, Haabersti 22 -> 15,
+  Ülemiste 1892,1603 52 -> 23, vanalinn 300,-67 41 -> 22, Laagna west 2908,258 27 -> 17; none rose. Pictures at the mark and two
+  junctions (no holes), npm test.
