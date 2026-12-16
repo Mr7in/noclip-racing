@@ -214,3 +214,15 @@ paths:
 - walls/check.py steps (> 12 cm along every car road), before -> after: 1243,1971 20 -> 11, Kristiine 20 -> 17, Haabersti 22 -> 15,
   Ülemiste 1892,1603 52 -> 23, vanalinn 300,-67 41 -> 22, Laagna west 2908,258 27 -> 17; none rose. Pictures at the mark and two
   junctions (no holes), npm test.
+
+## Footways on another level: tunnels and footbridges (Kaardipatrull, 16 Dec 2026, night)
+- Mark mxoik1n5 (Martin, Ülemiste roundabout 651,2017, "jooned, viadukt, tee"): four light bands ran across the ring's lanes.
+  They were the base map's asphalt footways (type 5) of the four pedestrian tunnels under the ring: the city's base map draws
+  every level, so a footway in a tunnel (or on a footbridge) lies on top of the carriageway polygon (type 4) it crosses.
+- roads.js `otherLevelOf` (area loop): a footway piece (5, 6) whose outline crosses into a base map carriageway polygon that an
+  OSM car way on the ground (kind 1..3, w[ 4 ] 0) runs through (axis and lines at +-0.45 / 0.85 of the half width) leaves out its
+  part inside that polygon (Builder.polygon `under`, triangles split to ~1.3 m) and does not raise or code those cells (fillPoly
+  `skip`). Map-wide list: `python3 scripts/paint/check-levels.py` (~440 pieces, ~4 000 m², most of them slivers that stay).
+  Seen before / after: Ülemiste ring, Tartu mnt at 1105,2550, Paldiski mnt -5800,1369, Balti jaam tunnel -70,-360 (islands
+  keep a sawtooth edge), 9973,70, a zebra at 484,1548; Laagna footbridges unchanged (the cutting already hid them).
+- Not covered: where the base map's carriageway polygon has a notch for the footway (no overlap), e.g. 7587,-790: the band stays.
