@@ -436,7 +436,9 @@ export class Builder {
 	// both sides is left out
 	// cut( ax, az, bx, bz ): true when that edge crosses a vertical wall (src/walls.js): such a triangle is split down to
 	// about a metre and what still crosses is left out, so the surface ends at the wall on both levels
-	polygon( flat, lift, side = null, yAt = null, cut = null, e2 = 36 ) {
+	// under( x, z ): true where another surface that wins is drawn (overlapping areas): triangles wholly there are left out,
+	// triangles across its edge are split down like a cut (so only a ~1 m rim overlaps)
+	polygon( flat, lift, side = null, yAt = null, cut = null, e2 = 36, under = null ) {
 
 		const pts = [];
 		for ( let k = 0; k < flat.length; k += 2 ) pts.push( new THREE.Vector2( flat[ k ], flat[ k + 1 ] ) );
@@ -462,6 +464,20 @@ export class Builder {
 			const ab = d2( a, b ), bc = d2( b, c ), ca = d2( c, a ), m = Math.max( ab, bc, ca );
 			const X = cut && ( cut( a[ 0 ], a[ 1 ], b[ 0 ], b[ 1 ] ) || cut( b[ 0 ], b[ 1 ], c[ 0 ], c[ 1 ] ) || cut( c[ 0 ], c[ 1 ], a[ 0 ], a[ 1 ] ) );
 			if ( X && ( m < 1.7 || depth > 15 || idx.length > 60000 ) ) return;
+			if ( under && ! X ) {
+
+				const n = ( under( a[ 0 ], a[ 1 ] ) ? 1 : 0 ) + ( under( b[ 0 ], b[ 1 ] ) ? 1 : 0 ) + ( under( c[ 0 ], c[ 1 ] ) ? 1 : 0 ) + ( under( ( a[ 0 ] + b[ 0 ] + c[ 0 ] ) / 3, ( a[ 1 ] + b[ 1 ] + c[ 1 ] ) / 3 ) ? 1 : 0 );
+				if ( n === 4 ) return;
+				if ( n > 0 && m >= 1.7 && depth <= 15 && idx.length <= 60000 ) {
+
+					if ( m === ab ) { const q = mid( a, b ); split( a, q, c, depth + 1 ); split( q, b, c, depth + 1 ); }
+					else if ( m === bc ) { const q = mid( b, c ); split( a, b, q, depth + 1 ); split( a, q, c, depth + 1 ); }
+					else { const q = mid( c, a ); split( a, b, q, depth + 1 ); split( q, b, c, depth + 1 ); }
+					return;
+
+				}
+
+			}
 			if ( ! X && ( m < e2 || depth > 11 || idx.length > 60000 ) ) {
 
 				if ( side ) { const sa = side( a[ 0 ], a[ 1 ] ), sb = side( b[ 0 ], b[ 1 ] ), sc = side( c[ 0 ], c[ 1 ] ); if ( Math.min( sa, sb, sc ) < 0 && Math.max( sa, sb, sc ) > 0 ) return; }
@@ -2441,11 +2457,49 @@ export class Roads {
 
 		} : null;
 		const areaCut = inMouth ? ( ax, az, bx, bz ) => ( wallCut && wallCut( ax, az, bx, bz ) ) || inMouth( ax, az ) || inMouth( bx, bz ) || inMouth( ( ax + bx ) / 2, ( az + bz ) / 2 ) : wallCut;
+		// Overlapping areas of different surfaces: the base map's pieces sometimes lie on top of each other (an island and an
+		// asphalt footway with one outline), and OSM's parking polygons (type 3) reach over the base map's paved yards. Laid
+		// a centimetre apart on grids of different sizes, the two fought: blotches of dark asphalt in the light paving
+		// (Kaardipatrull mxlvrkho, a car park at -2300,1612; mxnalfo3, an island at the Kristiine junction). The surface that
+		// wins (paving > asphalt footway > OSM parking) is drawn whole, the other is left out under it.
+		const RANK = { 1: 3, 2: 3, 6: 3, 5: 2, 3: 1 };
+		const ARV = [];
+		for ( const [ type, flat ] of d.a || [] ) {
+
+			if ( ! RANK[ type ] || flat.length < 6 ) continue;
+			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+			for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
+			ARV.push( { r: RANK[ type ], flat, x0, x1, z0, z1 } );
+
+		}
+		const inFlat = ( flat, x, z ) => {
+
+			let o = false;
+			for ( let i = 0, j = flat.length - 2; i < flat.length; j = i, i += 2 ) {
+
+				const xi = flat[ i ], zi = flat[ i + 1 ], xj = flat[ j ], zj = flat[ j + 1 ];
+				if ( ( zi > z ) !== ( zj > z ) && x < ( xj - xi ) * ( z - zi ) / ( zj - zi ) + xi ) o = ! o;
+
+			}
+			return o;
+
+		};
+		const underOf = ( type, flat ) => {
+
+			const r = RANK[ type ];
+			if ( ! r || r >= 3 ) return null;
+			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+			for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
+			const over = ARV.filter( q => q.r > r && q.flat !== flat && q.x0 < x1 && q.x1 > x0 && q.z0 < z1 && q.z1 > z0 );
+			if ( ! over.length ) return null;
+			return ( x, z ) => { for ( const q of over ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return true; return false; };
+
+		};
 		for ( const [ type, flat ] of d.a || [] ) {
 
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
-			const wallCut = areaCut;
+			const wallCut = areaCut, under = underOf( type, flat );
 			const fy = SH ? cutSide : null, cy = SH ? cutY : ( type === 4 || type === 0 || type === 3 ) ? null : topY;
 			// a place that lays its own ground (Vabaduse väljak's terrace and the car park's ramp): the base map's pieces there go
 			if ( this.own && ( () => { let x = 0, z = 0; for ( let k = 0; k < flat.length; k += 2 ) { x += flat[ k ]; z += flat[ k + 1 ]; } return this.own( x * 2 / flat.length, z * 2 / flat.length ); } )() ) continue;
@@ -2457,9 +2511,9 @@ export class Roads {
 			// dark asphalt showed through the light islands): the junction caps (hulls of the arms, 7.1 cm) and the carriageway
 			// strips (6.8..6.9 cm) reach over them where the junction is not a neat hull, and they were drawn at 5.5..6 cm. The base
 			// map is kerb-exact, the hulls are not: the base map wins (7.3 cm, and a stronger polygon offset in paving / walk).
-			if ( type === 5 ) { B.walk.polygon( flat, 0.073, fy, cy, wallCut ); fillPoly( flat, 1 ); continue; } // asphalt footway (Tallinn base map)
+			if ( type === 5 ) { B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under ); fillPoly( flat, 1 ); continue; } // asphalt footway (Tallinn base map)
 			if ( type === 6 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut ); fillPoly( flat, 2 ); continue; } // paved footway (Tallinn base map)
-			if ( type === 0 || type === 3 ) { B.parking.polygon( flat, type === 3 ? 0.074 : 0.05, fy, cy, wallCut ); fillPoly( flat, 1 ); }
+			if ( type === 0 || type === 3 ) { B.parking.polygon( flat, type === 3 ? 0.074 : 0.05, fy, cy, wallCut, 36, under ); fillPoly( flat, 1 ); }
 			else if ( type === 1 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut ); fillPoly( flat, 2 ); }
 			else { B.paving.polygon( flat, 0.0735, fy, cy, wallCut ); fillPoly( flat, 2 ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
 

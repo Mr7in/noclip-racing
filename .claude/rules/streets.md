@@ -114,3 +114,14 @@ paths:
   footway. `A4` now counts type 3 as carriageway (no kerb between a lane and its parking lane), and when that test takes out
   more than half of a side, runs under 12 m left between the dropped stretches go too. Checked: top view at the mark before /
   after (strip gone), three other type 3 places before / after (only the kerb line along the parking went), npm test.
+
+## Overlapping surfaces: the winner is drawn alone (Kaardipatrull, 16 Dec 2026)
+- Marks mxlvrkho (-2300,1612, a shop's car park: dark blotches in the light paving) and mxnalfo3 (-1385,455, an island at the
+  Kristiine junction, the same blotches). Two area pieces lay on top of each other: an OSM parking polygon (type 3, 7.4 cm,
+  parking builder on a 4 m grid) over a base map paved yard (type 1, 7.3 cm, 2.4 m grid), and at Kristiine an asphalt footway
+  (type 5) and an island (type 2) with one outline. Draped on grids of different sizes the two surfaces cross each other by a
+  few cm, so a 1 cm lift or a polygon offset cannot pick a winner. Map-wide 1 384 pieces (631 type 3, 753 type 5), ~11 ha.
+- roads.js area loop: `RANK` paving (1, 2, 6) > asphalt footway (5) > OSM parking (3); Builder.polygon's `under( x, z )` leaves
+  out a lower piece's triangles lying wholly inside a higher one (4 samples) and splits the ones across its edge to ~1.3 m, so only
+  a thin rim overlaps. Carriageway (4) and yards (0) are not touched. Triangles of walk / parking +3..17 % in the two places measured.
+- Still at mxlvrkho: the stall lines of that car park (plan-parking read the photo as painted; the 2023 photo shows none).
