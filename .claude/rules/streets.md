@@ -170,3 +170,23 @@ paths:
   northbound way's heights (it lay up to 0.23 m under it; the lidar has both at one height): rows by hand in way-levels.py FIX,
   eased in over 12 m from its ends. Checked: material raycasts across every 4 m (asphalt edge to edge), heights across (<= 0.06 m
   per 0.5 m on the road), the mark's camera before / after, npm test.
+
+## The car drives on what is drawn: pavements, medians, footways (16 Dec 2026)
+- Martin: the car sank through every footway and median ("auto vajub läbi igalt poolt"); pavements are higher than the road
+  and the car must drive up onto them. Measured headless (raycast from above vs world.ground, 1.3 m grid): at Kristiine
+  (-1362,1279) the base map footways (walk) sank in 36 of 38 samples, paving 48 of 141, parking 55 of 860, by 5..20 cm; at
+  Haabersti (-4977,1394) walk 479 of 497, asphalt 383 of 3 597. Causes: driveY took the street raster (LV[ 0 ]) under a raised
+  pavement and ignored RAISE; raisedMask was only set on cells no street held; every other drawn surface (base map footways,
+  squares, car parks, park paths, junction caps) lay on topY / heightSmooth plus its lift while the physics off the streets
+  took the raw terrain 7 cm down.
+- Now (roads.js, just before the meshes are made): every triangle of asphalt, parking, walk, paving, cobble, gravel, sand,
+  turf and verge is rasterised into `c.upY`, the highest drawn top on a 0.5 m grid with a 12 m margin round the chunk (PM),
+  so a pavement one chunk draws over its edge is found from the next. Faces steeper than 1 : 2 and triangles at a deck
+  raster's level are left out (on a deck the deck raster serves; under it the street below). `paveIn` / `paveOne`: the
+  sub-cell under the wheel (or one within 0.25 m) must be drawn; neighbours smooth it only within 3 cm, so a kerb stays a
+  step. driveY returns max( street, drawn top ), or the drawn top off the streets; null as before where nothing is drawn.
+  The base map's footways (5, 6) and islands (2) and the `sw` pavements over street cells now set raisedMask too.
+- After: Kristiine sinks over 6 cm walk 0, parking 0, paving 4 (edges), asphalt 3; Haabersti walk 3, asphalt 1. A car pushed
+  at 4 m/s at a 6.6 cm kerb (-1414,1296 -> 1302) climbs it and stays 0.6 m over the ground. Cost: ~13 ms per 20 000 triangles
+  (node, this box), in the chunk's slices; 1.2 MB a chunk. Still sinking and not touched: the "?" meshes (bridges and
+  structures outside R.mats) at Haabersti.

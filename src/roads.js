@@ -1047,6 +1047,8 @@ function widthFn( w ) {
 // the points of a piece with their height and distance along the way (p.s); finer inside a taper so it curves
 // pavements stand this much over the street (Martin, 2.12.2026: a low kerb, felt but no fall)
 export const RAISE = 0.045;
+const OFF4 = [ [ 0.5, 0 ], [ - 0.5, 0 ], [ 0, 0.5 ], [ 0, - 0.5 ] ];
+const PM = 24; // margin of the drawn-surface raster round a chunk, in 0.5 m sub-cells (12 m)
 
 // the ground class map of a chunk: a base64 PNG (RGB, north row first, 0.5 m cells) -> main class per cell (south row first), plus the RGBA pixels
 async function decodeClass( b64 ) {
@@ -1843,7 +1845,7 @@ export class Roads {
 		// 1 m rasters of this chunk: surface type (grip), and the height of the driving surface on three levels:
 		// streets on the ground, bridge decks, tunnels. Where roads overlap, the one whose centre line is nearest wins.
 		const N = 250, ras = new Uint8Array( N * N ), ox = c.e0 - ORIGIN_E, oz = - ( c.n0 - ORIGIN_N );
-		const raisedMask = d.sw || d.swa ? new Uint8Array( N * N ) : null; // cells of raised pavement (filled further down, with the drawing)
+		const raisedMask = new Uint8Array( N * N ); // cells of raised pavement and islands (filled further down, with the drawing)
 		const cell = ( x, z ) => [ x - ox, oz - z ]; // metres east / north inside the chunk
 		// Vertical walls (src/walls.js): TC is how far the smoothed terrain is off beside them, cell by cell. Everything below
 		// that asks for the terrain under the chunk gets terrain + TC, and the streets' own heights move with it first.
@@ -1920,8 +1922,9 @@ export class Roads {
 					for ( let i = Math.max( ia, Math.ceil( xs[ m ] - 0.5 ) ); i <= e; i ++ ) {
 
 						const q = j * N + i;
-						if ( mark ) { if ( ras[ q ] === 0 || ras[ q ] === code ) { ras[ q ] = code; mark[ q ] = 1; } continue; }
-						if ( ras[ q ] === 0 || code === 1 ) ras[ q ] = code;
+						// raised pavement: the grip of a street cell stays, but the cell is raised wherever the pavement is drawn over it
+						if ( mark ) { if ( ras[ q ] === 0 || ras[ q ] === code || code === 1 ) ras[ q ] = code; mark[ q ] = 1; }
+						else if ( ras[ q ] === 0 || code === 1 ) ras[ q ] = code;
 
 					}
 
@@ -2767,11 +2770,11 @@ export class Roads {
 			// dark asphalt showed through the light islands): the junction caps (hulls of the arms, 7.1 cm) and the carriageway
 			// strips (6.8..6.9 cm) reach over them where the junction is not a neat hull, and they were drawn at 5.5..6 cm. The base
 			// map is kerb-exact, the hulls are not: the base map wins (7.3 cm, and a stronger polygon offset in paving / walk).
-			if ( type === 5 ) { B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under ); fillPoly( flat, 1 ); continue; } // asphalt footway (Tallinn base map)
-			if ( type === 6 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut ); fillPoly( flat, 2 ); continue; } // paved footway (Tallinn base map)
+			if ( type === 5 ) { B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under ); fillPoly( flat, 1, raisedMask ); continue; } // asphalt footway (Tallinn base map)
+			if ( type === 6 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut ); fillPoly( flat, 2, raisedMask ); continue; } // paved footway (Tallinn base map)
 			if ( type === 0 || type === 3 ) { B.parking.polygon( flat, type === 3 ? 0.074 : 0.05, fy, cy, wallCut, 36, under ); fillPoly( flat, 1 ); }
 			else if ( type === 1 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut ); fillPoly( flat, 2 ); }
-			else { B.paving.polygon( flat, 0.0735, fy, cy, wallCut ); fillPoly( flat, 2 ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
+			else { B.paving.polygon( flat, 0.0735, fy, cy, wallCut ); fillPoly( flat, 2, raisedMask ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
 
 		}
 
@@ -3668,6 +3671,54 @@ export class Roads {
 		}
 
 		yield; if ( ! c.alive ) return;
+		// What the car drives on is what is drawn (Martin, 16 Dec 2026: "auto vajub läbi igalt poolt"). Pavements, islands and
+		// medians were drawn 4.5 cm up on the street's crown, footways, squares, car parks and park paths on the smoothed terrain
+		// plus their lift, while the physics took the street's raster or the raw terrain 7 cm down: the wheels sank 5..20 cm
+		// into every footway and median, and the kerb was only a picture. Every flat surface drawn here is rasterised on a 0.5 m
+		// grid (top of the highest one, read off its triangles); driveY stands the car on it where it is above the street.
+		// Decks are left out (a car under a viaduct keeps the street below; on it the deck raster serves), and so are walls.
+		{
+			// with a margin of PM sub-cells round the chunk: a pavement this chunk draws over its edge is found from the next one
+			const G = 2 * N + 2 * PM, TOP = new Float32Array( G * G ).fill( NaN );
+			const DK = LV[ 1 ];
+			let any = false, n = 0;
+			for ( const k of [ 'asphalt', 'parking', 'walk', 'paving', 'cobble', 'gravel', 'sand', 'turf', 'verge' ] ) {
+
+				const b = B[ k ], P = b.p.a, I = b.i.a, IL = b.i.length;
+				for ( let t = 0; t + 2 < IL; t += 3 ) {
+
+					if ( ( ++ n & 2047 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
+					const a = I[ t ] * 3, e = I[ t + 1 ] * 3, f = I[ t + 2 ] * 3;
+					// in sub-cells: u east, v north of the chunk's corner
+					const ua = ( P[ a ] - ox ) * 2 + PM, va = ( oz - P[ a + 2 ] ) * 2 + PM, ub = ( P[ e ] - ox ) * 2 + PM, vb = ( oz - P[ e + 2 ] ) * 2 + PM, uc = ( P[ f ] - ox ) * 2 + PM, vc = ( oz - P[ f + 2 ] ) * 2 + PM;
+					const ya = P[ a + 1 ], yb = P[ e + 1 ], yc = P[ f + 1 ];
+					const det = ( vb - vc ) * ( ua - uc ) + ( uc - ub ) * ( va - vc );
+					if ( Math.abs( det ) < 1e-6 ) continue; // seen edge on: a wall or a kerb face
+					const u0 = Math.max( 0, Math.ceil( Math.min( ua, ub, uc ) - 0.5 ) ), u1 = Math.min( G - 1, Math.floor( Math.max( ua, ub, uc ) - 0.5 ) );
+					const v0 = Math.max( 0, Math.ceil( Math.min( va, vb, vc ) - 0.5 ) ), v1 = Math.min( G - 1, Math.floor( Math.max( va, vb, vc ) - 0.5 ) );
+					if ( u0 > u1 || v0 > v1 ) continue;
+					// steeper than 1 : 2 is a face, not a surface (4 sub-cells = 2 m: a rise of 1 m)
+					const gx = ( ( yb - yc ) * ( va - vc ) - ( ya - yc ) * ( vb - vc ) ) / det, gz = ( ( ya - yc ) * ( ub - uc ) - ( yb - yc ) * ( ua - uc ) ) / det;
+					if ( gx * gx + gz * gz > 0.0625 ) continue;
+					// a deck: at the deck raster's level there (its cells are its own drawn width)
+					if ( DK ) { const ci = Math.floor( ( ua + ub + uc ) / 6 - PM / 2 ), cj = Math.floor( ( va + vb + vc ) / 6 - PM / 2 ); if ( ci >= 0 && cj >= 0 && ci < N && cj < N ) { const dv = DK[ cj * N + ci ]; if ( dv === dv && ( ya + yb + yc ) / 3 > dv - 0.6 ) continue; } }
+					for ( let v = v0; v <= v1; v ++ ) for ( let u = u0; u <= u1; u ++ ) {
+
+						const px = u + 0.5, py = v + 0.5;
+						const l1 = ( ( vb - vc ) * ( px - uc ) + ( uc - ub ) * ( py - vc ) ) / det, l2 = ( ( vc - va ) * ( px - uc ) + ( ua - uc ) * ( py - vc ) ) / det, l3 = 1 - l1 - l2;
+						if ( l1 < - 1e-6 || l2 < - 1e-6 || l3 < - 1e-6 ) continue;
+						const y = l1 * ya + l2 * yb + l3 * yc, q = v * G + u;
+						if ( ! ( TOP[ q ] >= y ) ) { TOP[ q ] = y; any = true; }
+
+					}
+
+				}
+
+			}
+			c.upY = any ? TOP : null;
+		}
+
+		yield; if ( ! c.alive ) return;
 		const order = { parking: 1, walk: 1, iron: 5, gravel: 1, sand: 1, turf: 1, paving: 2, cobble: 2, asphalt: 3, wear: 4, kerb: 4, mark: 5, rail: 5, sleeper: 2, tunnel: 4, tunpanel: 4, tunlamp: 5, rwall: 4, pae: 4, verge: 2 };
 		for ( const k in B ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
@@ -4524,14 +4575,59 @@ export class Roads {
 
 		}
 
+		const p = this.paveIn( c, fx, fy, yRef );
 		if ( c.roadY ) {
 
 			const v = this.sample( c.roadY, fx, fy );
-			if ( v === v ) return v + 0.065 + this.railBump( x, z );
+			if ( v === v ) return p !== null ? Math.max( p, v + 0.065 ) : v + 0.065 + this.railBump( x, z );
 
 		}
 
+		return p;
+
+	}
+
+	// the drawn top of the surface under ( fx, fy ) of chunk c (null: nothing drawn there), from c's raster or from the
+	// margin of a neighbour that drew over the edge
+	paveIn( c, fx, fy, yRef ) {
+
+		let v = this.paveOne( c, fx, fy, yRef );
+		if ( v !== null || ! c.key ) return v;
+		const ex = fx < PM / 2 ? - 1 : fx > 250 - PM / 2 ? 1 : 0, ny = fy < PM / 2 ? - 1 : fy > 250 - PM / 2 ? 1 : 0; // fy runs north
+		if ( ! ex && ! ny ) return null;
+		const u = c.key.indexOf( '_' ), cx = + c.key.slice( 0, u ), cy = + c.key.slice( u + 1 );
+		for ( const [ dx, dy ] of [ [ ex, 0 ], [ 0, ny ], [ ex, ny ] ] ) {
+
+			if ( ! dx && ! dy ) continue;
+			const n = this.chunks.get( ( cx + dx ) + '_' + ( cy + dy ) );
+			if ( ! n || ! n.upY ) continue;
+			v = this.paveOne( n, fx - dx * 250, fy - dy * 250, yRef );
+			if ( v !== null ) return v;
+
+		}
 		return null;
+
+	}
+
+	paveOne( c, fx, fy, yRef ) {
+
+		const T = c.upY;
+		if ( ! T ) return null;
+		// 0.5 m sub-cells with a margin of PM round the chunk; the sub-cell under the wheel must be drawn, its neighbours only
+		// smooth the value
+		const G = 500 + 2 * PM, gx = fx * 2 + PM, gy = fy * 2 + PM;
+		if ( gx < 0 || gy < 0 || gx >= G || gy >= G ) return null;
+		let v = T[ Math.floor( gy ) * G + Math.floor( gx ) ];
+		// a surface's edge cuts its edge sub-cells at their centres: within 0.25 m of a drawn one counts too (the max of those)
+		if ( v !== v ) for ( const [ ex, ey ] of OFF4 ) { const ux = Math.floor( gx + ex ), uy = Math.floor( gy + ey ); if ( ux >= 0 && uy >= 0 && ux < G && uy < G ) { const w = T[ uy * G + ux ]; if ( w === w && ! ( v >= w ) ) v = w; } }
+		if ( v !== v ) return null;
+		const sx = gx - 0.5, sy = gy - 0.5, i0 = Math.max( 0, Math.min( G - 2, Math.floor( sx ) ) ), j0 = Math.max( 0, Math.min( G - 2, Math.floor( sy ) ) );
+		const ax = Math.max( 0, Math.min( 1, sx - i0 ) ), ay = Math.max( 0, Math.min( 1, sy - j0 ) ), q = j0 * G + i0;
+		const A = T[ q ], Bv = T[ q + 1 ], C = T[ q + G ], D = T[ q + G + 1 ];
+		// only from neighbours within 3 cm of it: across a kerb the step stays a step
+		if ( Math.abs( A - v ) < 0.03 && Math.abs( Bv - v ) < 0.03 && Math.abs( C - v ) < 0.03 && Math.abs( D - v ) < 0.03 ) v = ( A * ( 1 - ax ) + Bv * ax ) * ( 1 - ay ) + ( C * ( 1 - ax ) + D * ax ) * ay;
+		if ( yRef !== undefined && yRef < v - 1.5 ) return null; // not for a car in a cutting or tunnel below
+		return v;
 
 	}
 
