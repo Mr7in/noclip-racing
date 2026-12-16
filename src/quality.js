@@ -27,6 +27,10 @@ export const TIERS = [
 	{ id: 3, cards: [ 192, 288 ], shade: 0.5, name: 'Kõrge', wallAO: 1, fx: [ 0.45, 0.2, 0.06 ], ao: 0.38, smoke: 240, lite: false, aa: true, px: 5.0e6, prMax: 1.75, prMin: 0.8, shadow: 2048, shadowExt: 70, world: 3, roads: 2, fog: [ 240, 1150 ], fence: 1, propRing: 9, crown: 1, foliage: [ 110, 420 ], parked: false, cityCars: 4, facR: 300, facTex: 2048, msaa: 2 },
 	// 4 Täis: everything, as the desktop game was before the tiers
 	{ id: 4, cards: [ 192, 288 ], shade: 0.5, name: 'Täis', wallAO: 1, fx: [ 0.45, 0.2, 0.06 ], ao: 0.38, smoke: 320, lite: false, aa: true, px: 8.3e6, prMax: 1.75, prMin: 0.8, shadow: 2048, shadowExt: 85, world: 3, roads: 2, fog: [ 260, 1250 ], fence: 1, propRing: 9, crown: 1, foliage: [ 130, 650 ], parked: false, cityCars: 5, facR: 400, facTex: 4096, msaa: 4 },
+	// 5 Ultra (16 Dec 2026, src/ultra.js): never picked by the game itself (the governor's top is Täis), only by hand or by the
+	// benchmark. No MSAA: more pixels than the screen (ss) and FXAA; ambient occlusion and bloom in the post passes; a 4096
+	// shadow map over the same reach (twice as sharp), more detailed trees near the car, more of the game's cars parked
+	{ id: 5, ultra: true, ss: 1.3, cards: [ 256, 384 ], shade: 0.5, name: 'Ultra', wallAO: 1, fx: [ 0.45, 0.2, 0.06 ], ao: 0.3, smoke: 420, lite: false, aa: true, px: 12.5e6, prMax: 2.6, prMin: 0.8, shadow: 4096, shadowExt: 85, world: 3, roads: 2, fog: [ 260, 1250 ], fence: 1, propRing: 9, crown: 1, foliage: [ 170, 900 ], parked: false, cityCars: 8, facR: 520, facTex: 4096, msaa: 0 },
 ];
 // px (8 Dec 2026): the pixel budget is a ceiling now; where the GPU's clock can be read (pacing.js GpuTimer) the resolution
 // follows the GPU's time, so the upper tiers may go up to a 5120 x 1440 screen's own resolution (7.4 M) when there is room.

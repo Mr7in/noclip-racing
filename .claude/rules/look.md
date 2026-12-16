@@ -194,3 +194,23 @@ paths:
   foot (0.58 at the base -> 1 at 3.5 m) and low in a tall block (0.84 -> 1 over 70 % of its height, up to 40 m), from aBT;
   not on roofs or passage ceilings. Tier knob `wallAO` (all 1 now; 0 = off; `?nowallao` at load for A/B), a shared uniform: no recompile. Photo facades
   carry their own baked light and are untouched.
+
+## Ultra: the level above Täis (16 Dec 2026)
+- Martin, 15 Dec 2026: on Ultra everything is allowed, post-processing too. **The rule "no extra post passes" still holds for
+  Mini..Täis.** Ultra is tier 5 in quality.js (`ultra: true`), chosen by hand only (settings, the benchmark): the governor's
+  top stays Täis, `guessTier` never answers 5, and it is not offered on touch devices.
+- The picture (src/ultra.js, handed the frame in main.js `presentNow`): the look target loses MSAA and gets a depth texture
+  (`ultra.depth`, depth + stencil: the car's projected shadow still has its stencil, and there is no multisampled depth to
+  resolve, the 40 ms of 9 Dec). Then: ambient occlusion from the depth at half size (12 taps, depth-aware blur), bloom at a
+  quarter and an eighth, the usual tone curve and grade (`postFrag( true )`: AO multiplies and bloom adds before the curve),
+  FXAA onto the screen. Edges: `ss` 1.3 draws more pixels than the screen has (maxPR), FXAA does the rest.
+- Beside the passes the tier has a 4096 shadow map over the same 85 m, tree models to 170 m, bigger tree cards, 8 city cars,
+  photo facades to 520 m.
+- Strength lives in `ULTRA` (ultra.js) and can be changed live: `__game.ultra.set.aoK = 3`. `__game.ultra.dbg = 1..5` puts
+  one target on the screen (frame, AO, bloom 1/4, bloom 1/8, graded). The first values were picked headless on software
+  rendering: bloomT 1.0 left the bloom target black on a sunlit street (nothing is that bright before the curve).
+- **Not measured on a real GPU yet.** The cost is unknown until Martin runs the benchmark on Ultra; the board's points
+  weight for the level is 1.3 (bench.js `TIER_K`, worker `BENCH_K`).
+- Testing headless: the chase camera needs about 70 frames to settle after the benchmark clock is moved, and Ultra draws
+  under 1 frame a second on SwiftShader. A screenshot taken sooner shows sky or the road from above; that is the camera,
+  not the level.

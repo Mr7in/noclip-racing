@@ -73,6 +73,7 @@ import { loadDriver, Driver, Gauges, driverSeen } from './cockpit.js';
 import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
 import { Bench, BENCH_SECS, BENCH_VER, points as benchPoints } from './bench.js';
+import { Ultra } from './ultra.js';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -174,6 +175,7 @@ if ( S.gfx !== 'auto' && ! TIERS[ S.gfx ] ) S.gfx = 'auto';
 // above as out of reach for a week: a desktop with a real graphics card had ended up on Kerge.)
 if ( store.get( 'gfxv', 0 ) < 1 ) { store.set( 'gfxtier', null ); store.set( 'gfxceil', null ); store.set( 'gfxv', 1 ); }
 { const kept = store.get( 'gfxtier', null ); S.detail = S.gfx !== 'auto' ? S.gfx : TIERS[ kept ] ? kept : guessTier( GPU, isTouch ); }
+if ( isTouch && TIERS[ S.detail ] && TIERS[ S.detail ].ultra ) S.detail = S.gfx = 4; // Ultra is for computers (a setting carried over from one)
 // the old on/off sound switch became two levels (game sound, music): "off" there means both at zero
 if ( store.get( 'muted', false ) ) { S.sfx = 0; S.music = 0; store.set( 'sfx', 0 ); store.set( 'music', 0 ); store.set( 'muted', false ); }
 if ( store.get( 'fpsv', 0 ) < 2 ) { store.set( 'fps', 'auto' ); store.set( 'fpsv', 2 ); }
@@ -336,11 +338,9 @@ camera.layers.enable( 2 );
 // of a multisampled stencil took the scene pass from ~11 to ~53 ms of GPU time. The post pass reads the colour only.
 const lookRT = new THREE.WebGLRenderTarget( 1, 1, { type: THREE.HalfFloatType, samples: TIERS[ S.detail ].msaa || 4, stencilBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false } );
 const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera( - 1, 1, 1, - 1, 0, 1 );
-const postMat = new THREE.ShaderMaterial( {
-	depthTest: false, depthWrite: false,
-	uniforms: { tSrc: { value: lookRT.texture }, uRush: { value: 0 } },
-	vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
-	fragmentShader: `uniform sampler2D tSrc; uniform float uRush; varying vec2 vUv;
+// the tone curve and the grade; `ultra`: with the occlusion and the bloom of src/ultra.js mixed in before the curve
+const postFrag = ultra => `uniform sampler2D tSrc; uniform float uRush; varying vec2 vUv;
+		${ ultra ? 'uniform sampler2D tAO, tB4, tB8; uniform float uBloom;' : '' }
 		// ACES fitted (Hill): the filmic roll-off of the PS3/X360-era games, punchy mids, soft highlights
 		vec3 aces( vec3 c ) {
 			c = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * c;
@@ -358,6 +358,7 @@ const postMat = new THREE.ShaderMaterial( {
 					h = ( h + texture2D( tSrc, vUv - d * 0.25 ).rgb + texture2D( tSrc, vUv - d * 0.5 ).rgb + texture2D( tSrc, vUv - d * 0.75 ).rgb + texture2D( tSrc, vUv - d ).rgb ) * 0.2;
 				}
 			}
+			${ ultra ? '// Ultra (src/ultra.js): the occlusion darkens, the bloom adds, both before the tone curve\n\t\t\th = h * texture2D( tAO, vUv ).r + ( texture2D( tB4, vUv ).rgb * 0.6 + texture2D( tB8, vUv ).rgb ) * uBloom;' : '' }
 			vec3 c = aces( max( h, 0.0 ) * 1.22 ); // exposure: the Nano Banana targets (11 Dec 2026) were ~25 % brighter overall
 			// summer grade: a little more colour, shade a touch cool (sky light), sun a touch warm
 			float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -367,8 +368,23 @@ const postMat = new THREE.ShaderMaterial( {
 			c = srgb( clamp( c, 0.0, 1.0 ) );
 			vec2 q = vUv - 0.5; c *= 1.0 - dot( q, q ) * 0.22;
 			gl_FragColor = vec4( c, 1.0 );
-		}`,
+		}`;
+const postMat = new THREE.ShaderMaterial( {
+	depthTest: false, depthWrite: false,
+	uniforms: { tSrc: { value: lookRT.texture }, uRush: { value: 0 } },
+	vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+	fragmentShader: postFrag( false ),
 } );
+// Ultra: made when the level is first chosen (applyDetail)
+let ultra = null, ultraOn = false, ultraMat = null;
+function ultraSetup() {
+
+	if ( ultra ) return;
+	ultra = new Ultra( renderer );
+	ultraMat = new THREE.ShaderMaterial( { depthTest: false, depthWrite: false, vertexShader: postMat.vertexShader, fragmentShader: postFrag( true ),
+		uniforms: { tSrc: { value: null }, uRush: postMat.uniforms.uRush, tAO: { value: null }, tB4: { value: null }, tB8: { value: null }, uBloom: { value: 0 } } } );
+
+}
 { const q = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), postMat ); q.frustumCulled = false; postScene.add( q ); }
 const _db = new THREE.Vector2();
 // Light graphics (phones): no half-float target with 4x MSAA and no full-screen post pass, the costliest thing a phone
@@ -409,6 +425,7 @@ function presentNow( scn, cam ) {
 	renderer.clear();
 	renderer.render( scn, cam );
 	drawn.calls = renderer.info.render.calls; drawn.tris = renderer.info.render.triangles; // the scene pass (the post pass resets the counters)
+	if ( ultraOn ) { ultra.render( lookRT, cam, ultraMat, innerWidth, innerHeight ); return; }
 	renderer.setRenderTarget( null );
 	renderer.setViewport( 0, 0, innerWidth, innerHeight );
 	renderer.render( postScene, postCam );
@@ -895,7 +912,7 @@ const OPTS = {
 	lang: { label: 'Keel', values: [ 'et', 'en' ], names: [ 'Eesti', 'English' ], get: () => getLang(), set: v => { setLang( v ); applyLang(); } },
 	fps: { label: 'Kaadrilimiit', values: [ 'auto', 0, 120, 60 ], get names() { return [ t( 'Auto' ) + ' | ' + Math.round( pacer.fps ), 'Piiramata', '120', '60' ]; }, get: () => S.fps, set: v => { S.fps = v; store.set( 'fps', v ); pacer.setLimit( v ); } },
 	// Auto: the governor (quality.js) moves the tier to hold 60 FPS; the row shows the tier in use ("Auto | Madal")
-	detail: { label: 'Graafika', values: [ 'auto', 0, 1, 2, 3, 4 ], get names() { return [ t( 'Auto' ) + ' | ' + t( TIER_NAMES[ S.detail ] ), ...TIER_NAMES ]; }, get: () => S.gfx, set: v => { S.gfx = v; store.set( 'gfx', v ); governor.cap = 0; governor.trial = null; if ( v !== 'auto' ) setTier( v, 'hand' ); else { const k = store.get( 'gfxtier', null ); setTier( TIERS[ k ] ? k : guessTier( GPU, isTouch ), 'hand' ); governor.settle( 2 ); } } },
+	detail: { label: 'Graafika', values: isTouch ? [ 'auto', 0, 1, 2, 3, 4 ] : [ 'auto', 0, 1, 2, 3, 4, 5 ], get names() { return [ t( 'Auto' ) + ' | ' + t( TIER_NAMES[ S.detail ] ), ...TIER_NAMES ]; }, get: () => S.gfx, set: v => { S.gfx = v; store.set( 'gfx', v ); governor.cap = 0; governor.trial = null; if ( v !== 'auto' ) setTier( v, 'hand' ); else { const k = store.get( 'gfxtier', null ); setTier( TIERS[ k ] ? k : guessTier( GPU, isTouch ), 'hand' ); governor.settle( 2 ); } } },
 	engsnd: { label: 'Mootorihääl', values: [ 'synth', 'rec' ], names: [ 'Mootorimudel', 'Salvestis' ], get: () => S.engsnd, set: v => { S.engsnd = v; store.set( 'engsnd3', v ); audio.setCar( S.car ); } },
 	turbo: { label: 'Turbohääl', values: [ 0, 1, 2 ], names: [ 'Vaikne', 'Tavaline', 'Valju' ], get: () => S.turbo, set: v => { S.turbo = v; store.set( 'turbosnd', v ); } },
 	sfx: { label: 'Mänguheli', values: [ 0, 0.25, 0.5, 0.75, 1 ], names: [ 'Väljas', '25%', '50%', '75%', '100%' ], get: () => S.sfx, set: v => { S.sfx = v; store.set( 'sfx', v ); audio.unlock(); audio.sfxLevel(); } },
@@ -2301,6 +2318,8 @@ function evItems( cat ) {
 		// one row per graphics level, the heaviest first; the level this device runs on is marked
 		const B = store.get( 'bench', {} ), out = [ { head: t( 'Vali level' ) } ];
 		for ( let i = TIERS.length - 1; i >= 0; i -- ) {
+
+			if ( TIERS[ i ].ultra && isTouch ) continue; // Ultra is for computers
 
 			const mine = B[ i ] && B[ i ].ver === BENCH_VER ? B[ i ] : null;
 			out.push( { key: 'bench:' + i, title: t( TIER_NAMES[ i ] ), right: mine ? fmtPts( mine.pts ) : '', sub: ( i === S.detail ? t( 'Sinu seadme level' ) + ' | ' : '' ) + ( mine ? `${mine.avg.toFixed( 0 )} FPS, 1% low ${mine.low.toFixed( 0 )}` : t( 'Mõõtmata' ) ), thumb: BENCH_ICON, board: '', pic: menuImg( 'k/sprint' ), fn: () => openBench( i ) } );
@@ -6297,7 +6316,8 @@ function updateStreet( dt ) {
 // ---------- frame rate: counter, and render resolution that follows the device ----------
 // The range comes from the graphics tier (quality.js): a pixel budget and a ceiling, and a floor below which the tier
 // itself is the thing to change (the governor steps a tier down once the resolution sits on the floor and 60 is not held).
-const maxPR = () => { const q = TIERS[ S.detail ]; return Math.min( window.devicePixelRatio, q.prMax, Math.sqrt( q.px / ( innerWidth * innerHeight ) ) ); };
+// (ss: Ultra draws more pixels than the screen has, its anti-aliasing)
+const maxPR = () => { const q = TIERS[ S.detail ]; return Math.min( window.devicePixelRatio * ( q.ss || 1 ), q.prMax, Math.sqrt( q.px / ( innerWidth * innerHeight ) ) ); };
 // The floor: a phone on its own path never goes below 0.9 (0.55 turned the picture to mush and did not cure the stutter,
 // which was never the GPU), the full look not below 80 % of its best; the two low tiers go to 0.5 / 0.6 of a CSS pixel.
 const minPR = () => { const q = TIERS[ S.detail ]; return Math.min( MAX_PR, q.id >= 3 ? MAX_PR * 0.8 : q.id === 2 && isTouch ? 0.9 : q.prMin ); };
@@ -6522,7 +6542,15 @@ function cardSetup( q ) {
 function applyDetail() {
 
 	const q = TIERS[ S.detail ], light = q.id <= 2;
-	if ( ! q.lite && lookRT.samples !== q.msaa ) { lookRT.samples = q.msaa; lookRT.dispose(); }
+	// Ultra (src/ultra.js): the look target without MSAA and with a depth texture the post passes read
+	if ( q.ultra ) ultraSetup();
+	ultraOn = !! q.ultra;
+	if ( ! q.lite ) {
+
+		const dt = q.ultra ? ultra.depth : null;
+		if ( lookRT.samples !== q.msaa || lookRT.depthTexture !== dt ) { lookRT.samples = q.msaa; lookRT.depthTexture = dt; lookRT.dispose(); }
+
+	}
 	setLite( q.lite );
 	carEnv.setTier( q.id );
 	FX.v.value.set( q.fx[ 0 ], q.fx[ 1 ], q.fx[ 2 ], 0 );
@@ -7353,7 +7381,7 @@ if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stunt
 boot();
 
 // test hooks
-window.__game = { bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { get ultra() { return ultra; }, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

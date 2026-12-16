@@ -498,7 +498,7 @@ async function emblemTable( env ) {
 // A device = a browser's anonymous id (telemetry.js pid). One row per device, graphics level and benchmark version: its best
 // run. The points are counted here from the frame rates, the level and the pixels (the same sum as bench.js `points`), so a
 // client cannot simply send a number; the frame rates themselves are taken on trust (it is a toy board, nothing is won).
-const BENCH_VER = 1, BENCH_K = [ 0.35, 0.5, 0.65, 0.85, 1 ];
+const BENCH_VER = 1, BENCH_K = [ 0.35, 0.5, 0.65, 0.85, 1, 1.3 ];
 const benchPoints = ( avg, low, tier, px ) => Math.round( ( 0.75 * avg + 0.25 * low ) * BENCH_K[ tier ] * Math.sqrt( Math.max( 0.1, px / 2073600 ) ) * 100 );
 let benchMade = false;
 async function benchTable( env ) {
@@ -1435,7 +1435,7 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 		const j = await body( request );
 		const pid = str( j.pid, 16 ), dev = str( j.dev, 10 ), gpu = str( j.gpu, 80 ).replace( /[\u0000-\u001f<>]/g, '' ).trim() || 'GPU';
 		if ( ! /^[a-z0-9]{4,16}$/.test( pid ) || ! [ 'desktop', 'phone', 'tablet' ].includes( dev ) ) throw new ApiError( 'bad_request' );
-		const tier = num( j.tier, 0, 4 ), ver = num( j.ver, 1, 99 );
+		const tier = num( j.tier, 0, 5 ), ver = num( j.ver, 1, 99 );
 		if ( ! Number.isInteger( tier ) || ver !== BENCH_VER ) throw new ApiError( 'bad_request' );
 		const avg = num( j.avg, 1, 400 ), low = num( j.low, 0.1, 400 ), w = Math.round( num( j.w, 100, 16000 ) ), h = Math.round( num( j.h, 100, 16000 ) );
 		if ( low > avg + 0.5 ) throw new ApiError( 'bad_request' );
@@ -1461,7 +1461,7 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 	async 'GET /api/bench'( request, env ) {
 
 		const q = new URL( request.url ).searchParams;
-		const tier = num( q.get( 'tier' ), 0, 4 ), ver = q.get( 'ver' ) ? num( q.get( 'ver' ), 1, 99 ) : BENCH_VER, dev = q.get( 'dev' ) || '', pid = q.get( 'pid' ) || '';
+		const tier = num( q.get( 'tier' ), 0, 5 ), ver = q.get( 'ver' ) ? num( q.get( 'ver' ), 1, 99 ) : BENCH_VER, dev = q.get( 'dev' ) || '', pid = q.get( 'pid' ) || '';
 		if ( dev && ! [ 'desktop', 'phone', 'tablet' ].includes( dev ) ) throw new ApiError( 'bad_request' );
 		if ( pid && ! /^[a-z0-9]{4,16}$/.test( pid ) ) throw new ApiError( 'bad_request' );
 		const me = await robotUser( env, request ), uid = me.id;

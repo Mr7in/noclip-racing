@@ -21,7 +21,7 @@ export const BENCH_SECS = 90;
 const SETTLE = 5, VMAX = 36, RAMP = 8, STEP = 4, STOP = 2.5; // ... ; seconds braking to a stand at the end (not measured) // seconds standing at the start; m/s; seconds to reach it; metres between route points
 const N = ROUTE.length / 2;
 // how heavy a level is to draw, for the points: the same frame rate is worth more on a higher level
-export const TIER_K = [ 0.35, 0.5, 0.65, 0.85, 1 ];
+export const TIER_K = [ 0.35, 0.5, 0.65, 0.85, 1, 1.3 ];
 
 // points: the frame rate (three parts average, one part 1 % low) x the level's weight x the root of the megapixels drawn
 // (against 1920 x 1080). 60 FPS on Täis at 1080p = 6000.
