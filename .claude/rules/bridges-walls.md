@@ -184,3 +184,15 @@ paths:
   bypass deck (-5999,13615): the lock caught it (box -12_27, 0 -> 14 m2).
 - Checked: scan.py lock on all 16 boxes (bad 353 -> 244, 416 -> 297, 395 -> 307, 21 -> 0, 12 -> 0, none rose), drive-check at
   Haabersti (blocked 10 = the known rampOffGround joint, 0 steps, 0 holes) and 9750,-750 (same as before), pictures, npm test.
+
+## Medians on a walled bank drawn at the bank's level (map health scan, 16 Dec 2026)
+- Find 2716,1356 (box 5_2, 170 m2 of paving 5.8 m under the lidar): two one-way ramp carriageways (8.1 / 8.2 m) share one bank
+  with map `rw` walls on both outer sides. The ground mesh inside a walled street lies at the walls' foot (c.vadj), and areas
+  were draped on it with visAdjAt( cut ), so the median and islands between the carriageways lay at the foot in a 5.8 m slot.
+- roads.js: the band pass keeps `corrW` (within 1.5 m of a wall line) and `corrS` (a cell inside two walls facing each other,
+  angle over 2.3 rad apart); visAdjAt( cut ) takes the physics `adj` on corr 1 cells with corrS and not corrW. Tried first and
+  dropped: every corr 1 cell (a lower street's surface over the wall line stood up the face as a slanted sheet), and "a street
+  within 4 m" (patchy median; with V cells counted it lifted the car park at Laagna tee's west end, 2980,153).
+- Lock: 18 boxes with the most walled banks scanned again: 5_2 751 -> 423, 0_4 150 -> 90, 10_-1 686 -> 668, none rose
+  (5_0 and 11_-1 read 1290 / 1070 with and without the change: the old stored values were from older code). Pictures before /
+  after (slot gone, no sheets), npm test. Physics is unchanged (visAdjAt only feeds drawn surfaces).

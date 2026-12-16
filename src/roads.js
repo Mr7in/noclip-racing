@@ -1879,11 +1879,11 @@ export class Roads {
 		// a cutting run joined to a walls.js face (facades.py) carries on as that wall: no buttress there
 		const WLS = c.wl && c.wl.s;
 		for ( let k = 0; WLS && k < WLS.length; k += 5 ) for ( const q of [ 0, 2 ] ) { const e = Math.round( WLS[ k + q ] * 10 ) + ',' + Math.round( WLS[ k + q + 1 ] * 10 ); if ( cutEnds.has( e ) ) cutEnds.set( e, cutEnds.get( e ) + 1 ); }
-		let seedRW = null, seedY = null, corr = null, corrY = null, seedP = null, seedPY = null, seedPO = null;
+		let seedRW = null, seedY = null, corr = null, corrW = null, corrS = null, corrA = null, corrY = null, seedP = null, seedPY = null, seedPO = null;
 		if ( RW && LV[ 0 ] ) {
 
 			const V = LV[ 0 ];
-			seedRW = new Uint8Array( N * N ); seedY = new Float32Array( N * N ); corr = new Uint8Array( N * N ); corrY = new Float32Array( N * N ).fill( 1e9 ); seedP = new Uint8Array( N * N ); seedPY = new Float32Array( N * N ); seedPO = new Float32Array( N * N ); // corr: 1 walled street, 2 walled street in a cutting
+			seedRW = new Uint8Array( N * N ); seedY = new Float32Array( N * N ); corr = new Uint8Array( N * N ); corrW = new Uint8Array( N * N ); corrS = new Uint8Array( N * N ); corrA = new Float32Array( N * N ).fill( NaN ); corrY = new Float32Array( N * N ).fill( 1e9 ); seedP = new Uint8Array( N * N ); seedPY = new Float32Array( N * N ); seedPO = new Float32Array( N * N ); // corr: 1 walled street, 2 walled street in a cutting
 			const band = ( ax, az, bx, bz, o0, o1, fn ) => {
 
 				// cells between lateral offsets o0..o1 (outside positive) of the wall segment a -> b
@@ -1941,7 +1941,15 @@ export class Roads {
 
 					}
 					// corr: 1 walled street (on a bank or beside a lower one), 2 in a cutting
-					if ( o > - 1.2 || Math.abs( y - fy ) > 0.8 ) { corr[ q ] = Math.max( corr[ q ], y < fy - 0.5 ? 2 : 1 ); corrY[ q ] = Math.min( corrY[ q ], fy ); }
+					if ( o > - 1.2 || Math.abs( y - fy ) > 0.8 ) { corr[ q ] = Math.max( corr[ q ], y < fy - 0.5 ? 2 : 1 ); corrY[ q ] = Math.min( corrY[ q ], fy ); if ( o > - 1.5 ) corrW[ q ] = 1; else if ( ! corrS[ q ] ) {
+
+						// up on a bank walled on both sides (a wall facing this one also has the cell inside): its carriageways,
+						// the median between them, the verges. A car park in the 16 m band of one wall stays at the foot
+						const ang = Math.atan2( bz - az, bx - ax );
+						if ( corrA[ q ] !== corrA[ q ] ) corrA[ q ] = ang;
+						else if ( Math.abs( Math.atan2( Math.sin( ang - corrA[ q ] ), Math.cos( ang - corrA[ q ] ) ) ) > 2.3 ) corrS[ q ] = 1;
+
+					} }
 					if ( own && Math.abs( yw - fy ) > 0.8 && ( ! seedP[ q ] || o > seedPO[ q ] ) ) { seedP[ q ] = 1; seedPO[ q ] = o; seedPY[ q ] = yw - W.smoothAt( x, z ) - ( TC ? TC[ q ] : 0 ); }
 
 				} );
@@ -2126,7 +2134,7 @@ export class Roads {
 				// under a walled street the ground lies at the lowest foot of its walls: a mesh vertex in there must not stand
 				// higher than the ground outside, or its triangles show past the wall
 				for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) { const k = j * N + i; if ( corr[ k ] === 1 && corrY[ k ] < 1e8 ) A[ k ] = corrY[ k ] - W.smoothAt( ox + i + 0.5, oz - j - 0.5 ); }
-				c.vadj = A; c.corr = corr;
+				c.vadj = A; c.corr = corr; c.corrW = corrW; c.corrS = corrS;
 
 			}
 
@@ -4073,7 +4081,14 @@ export class Roads {
 		if ( cut && c.corr ) {
 
 			const fx = this._fx, fy = this._fy, i = Math.max( 0, Math.min( 249, Math.floor( fx ) ) ), j = Math.max( 0, Math.min( 249, Math.floor( fy ) ) );
-			if ( c.corr[ j * 250 + i ] === 2 ) A = c.adj;
+			// On a walled bank (corr 1) the ground mesh lies at the walls' foot, but the street, its median and islands are up
+			// on the bank: drawn on vadj the median between two raised carriageways lay 5.8 m down in a slot (map health find
+			// 2716,1356, the ramps east of Ülemiste). Areas and paths there take the street's level, as the physics does.
+			// Only on a bank walled on both sides (c.corrS) and not within 1.5 m of a wall line (c.corrW): a lower street's
+			// surface reaching over the wall line stood up the wall face as a slanted sheet, and a car park in the 16 m band of
+			// one wall (Laagna tee's west end, 2980,153) rose with the bank's top.
+			const cr = c.corr[ j * 250 + i ];
+			if ( cr === 2 || cr === 1 && c.corrS && c.corrS[ j * 250 + i ] && ! c.corrW[ j * 250 + i ] ) A = c.adj;
 			else {
 
 				// A street drawn as wide as its cutting has its edge on the wall line, a hair outside the floor's cells: there it
