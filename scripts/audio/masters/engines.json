@@ -1926,6 +1926,9 @@
   "batmobile": {
    "like": "cuda"
   },
+  "roadster": {
+   "ev": true
+  },
   "fabia": {
    "sr": 32000,
    "fIdle": 32.583,

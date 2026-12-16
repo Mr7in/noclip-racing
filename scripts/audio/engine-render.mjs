@@ -18,6 +18,8 @@ fs.mkdirSync( '.cache/engine', { recursive: true } );
 const CHECK = !! process.env.CHECK, bad = [];
 for ( const id of ids ) {
 
+	// an electric car has no engine voice: its motors' whine is made in main.js (audio.evSet)
+	if ( CAR_SPECS.find( s => s.id === id ).ev ) continue;
 	const spec = CAR_SPECS.find( s => s.id === id ), v = new EngineVoice( SR ), cfg = voiceFor( id, spec );
 	v.config( cfg );
 	const ev = []; let T = 0;

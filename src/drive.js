@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { IDLE, GRIP, DRAG } from './vehicle.js';
 
 // The driving model (Dec 2026; since 5 Dec 2026 the game's only handling model): the car's body and suspension are Jolt's, but the tyres,
@@ -162,6 +163,83 @@ export function driveReset( sim, roll = 0 ) {
 
 // nitro (main.js nitroStep): engine torque x ( 1 + NOS_TQ ) while it flows
 export const NOS_TQ = 0.45;
+
+// ---------- thrusters (Martin, 16 Dec 2026: the Tesla Roadster's SpaceX package; scope: project doc claude/tesla-roadster-skoop.md) ----------
+// Cold gas out of four nozzles in the tail. inp.jet 0..1 (main.js, the nitro button and tank): spec.jets.F newtons along the
+// car, on top of the tyres (it is not traction: 0-100 under a second). inp.hopGo (one press, main.js checks the tank): the
+// jump. The car leaves the ground at spec.jets.hop m/s (about 5 m up), turns once round its length (a barrel roll, always
+// to the right) between JUMP.roll[ 0 ] and [ 1 ] s, and on the way down the thrusters fire down and set it on its wheels
+// (JUMP.land m/s at touch-down). While it flies the body is held on a target attitude by a spring-damper torque (the
+// heading it took off with, level, the roll angle of the moment), so it never tumbles and always lands upright.
+export const JUMP = { roll: [ 0.12, 1.2 ], land: 1.6, kp: 70, kd: 16, maxG: 3.2, low: 4.5 };
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3(), _Z = new THREE.Vector3( 0, 0, 1 ), _Y = new THREE.Vector3( 0, 1, 0 );
+function jetStep( v, sim, J, dt, inp, up, fwd, onGround ) {
+
+	const id = sim.body.GetID(), bi = sim.bi, m = v.spec.mass, jets = v.spec.jets;
+	v.jetDown = 0;
+	// rear thrust: only with the nose roughly where the car goes (no shove sideways in a slide) and not mid-jump
+	const jt = clamp( inp.jet || 0, 0, 1 );
+	if ( jt > 0 && ! v.hop ) { const F = jets.F * jt; sim.tv.Set( fwd.x * F, fwd.y * F, fwd.z * F ); bi.AddForce( id, sim.tv, J.EActivation_Activate ); }
+	// the take-off
+	if ( inp.hopGo ) {
+
+		inp.hopGo = false;
+		if ( ! v.hop && onGround >= 2 ) {
+
+			const dv = Math.max( 0, jets.hop - v.vel.y ), F = m * dv / dt;
+			sim.tv.Set( 0, F, 0 ); bi.AddForce( id, sim.tv, J.EActivation_Activate );
+			_f.set( fwd.x, 0, fwd.z ); if ( _f.lengthSq() < 1e-4 ) _f.set( 0, 0, 1 );
+			v.hop = { t: 0, yaw: Math.atan2( _f.x, _f.z ), dir: - 1, lit: 0 };
+			v.events.push( [ 'hop', 1 ] );
+
+		}
+
+	}
+
+	const H = v.hop;
+	if ( ! H ) return;
+	H.t += dt;
+	// the attitude it is held on: its heading, level, rolled by the angle of the moment (an eased 0..2 pi)
+	const [ r0, r1 ] = JUMP.roll, u = clamp( ( H.t - r0 ) / ( r1 - r0 ), 0, 1 );
+	const ease = u * u * ( 3 - 2 * u ), phi = H.dir * 2 * Math.PI * ease;
+	const rate = H.dir * 2 * Math.PI * ( 6 * u * ( 1 - u ) ) / ( r1 - r0 ) * ( u > 0 && u < 1 ? 1 : 0 );
+	_q.setFromAxisAngle( _Y, H.yaw ).multiply( _q2.setFromAxisAngle( _Z, phi ) );
+	// error: the rotation from where the body is to the target, as an axis times angle (the short way round)
+	_q2.copy( v.quat ).invert(); _q2.premultiply( _q );
+	if ( _q2.w < 0 ) { _q2.x = - _q2.x; _q2.y = - _q2.y; _q2.z = - _q2.z; _q2.w = - _q2.w; }
+	const sa = Math.hypot( _q2.x, _q2.y, _q2.z ), ang = 2 * Math.atan2( sa, _q2.w );
+	if ( sa > 1e-6 ) _e.set( _q2.x, _q2.y, _q2.z ).multiplyScalar( ang / sa ); else _e.set( 0, 0, 0 );
+	// wanted angular velocity: the roll rate about the car's length now (its nose, level)
+	_f.set( Math.sin( H.yaw ), 0, Math.cos( H.yaw ) );
+	_w.copy( v.angVel ).addScaledVector( _f, - rate );
+	// torque = inertia (in the body's frame) x ( kp e - kd dw )
+	_e.multiplyScalar( JUMP.kp ).addScaledVector( _w, - JUMP.kd );
+	_q2.copy( v.quat ).invert(); _e.applyQuaternion( _q2 ); _e.multiply( v.inertia ).applyQuaternion( v.quat );
+	sim.tv.Set( _e.x, _e.y, _e.z ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
+	// on the way down, once the roll is done: the thrusters fire down and bring it to JUMP.land m/s at the wheels
+	if ( u >= 1 && v.vel.y < - 0.5 ) {
+
+		const g0 = v.world.ground( v.pos.x, v.pos.z, v.pos.y );
+		const h = Math.max( 0.15, v.pos.y - g0 - 0.62 );
+		if ( h < JUMP.low ) {
+
+			const vy = - v.vel.y, need = ( vy * vy - JUMP.land * JUMP.land ) / ( 2 * h );
+			if ( need > 0 ) {
+
+				const a = Math.min( JUMP.maxG * 9.81, need + 9.81 * 0.6 ), F = m * a;
+				sim.tv.Set( 0, F, 0 ); bi.AddForce( id, sim.tv, J.EActivation_Activate );
+				v.jetDown = Math.min( 1, a / ( JUMP.maxG * 9.81 ) * 1.4 );
+
+			}
+
+		}
+
+	}
+
+	// down: on its wheels again (after the climb), or never more than 6 s
+	if ( ( H.t > 0.5 && onGround >= 3 && u >= 1 ) || H.t > 6 ) { v.hop = null; v.events.push( [ 'land', 1 ] ); }
+
+}
 
 export function driveStep( sim, J, dt, inp ) {
 
@@ -609,6 +687,9 @@ export function driveStep( sim, J, dt, inp ) {
 	sim.tv.Set( v.vel.x * kd, v.vel.y * kd, v.vel.z * kd );
 	bi.AddForce( id, sim.tv, J.EActivation_Activate );
 
+	// the thrusters (spec.jets, the Tesla Roadster's SpaceX package): rear thrust and the jump with its barrel roll
+	if ( spec.jets ) jetStep( v, sim, J, dt, inp, up, fwd, onGround );
+
 	// the arcade model's drift layer
 	if ( ARC && onGround >= 3 && vF > 5 ) {
 
@@ -673,7 +754,7 @@ export function driveStep( sim, J, dt, inp ) {
 		const T = Ix * ( ( Math.abs( roll ) > lim ? 20 * ( Math.abs( roll ) - lim ) * Math.sign( roll ) : 0 ) - 4 * rr );
 		sim.tv.Set( fwd.x * T, fwd.y * T, fwd.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
 
-	} else if ( ! v.rightOn ) {
+	} else if ( ! v.rightOn && ! v.hop ) {
 
 		// in the air: ease the car level so jumps land on the wheels
 		// (over the ski jump's landing hill the car is eased parallel to the hill under it instead, as a jumper lands)

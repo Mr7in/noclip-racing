@@ -10,7 +10,7 @@ const ctl = () => ( { throttle: 0, brake: 0, steer: 0, handbrake: false, analog:
 const kmh = v => v.speed * 3.6, sig = v => Math.abs( v.slide ) * 180 / Math.PI, yawd = v => v.angVel.y * 180 / Math.PI;
 const finite = v => [ v.pos.x, v.pos.y, v.pos.z, v.vel.x, v.angVel.y ].every( Number.isFinite );
 const upTo = ( v, c, k ) => { let t = 0; c.throttle = 1; while ( kmh( v ) < k && t < 40 ) { v.update( DT, c ); t += DT; } c.throttle = 0; return t; };
-const REAL = { rally: 4.7, touring: 6.9, coupe: 6.7, sierra: 6.2, porsche: 5.5, evo: 4.7, zx: 5.6, celica: 4.6, r34: 4.9, gryaris: 3.6, f40: 4.4, golf2: 8.3, m3e36: 6.0, evo190: 7.1, rs2: 4.8, m5e39: 5.3, supra: 5.1, delta: 4.8, quattro: 3.6, pikes: 3.0, fiesta: 3.8, cuda: 5.8, batmobile: 6.5, fabia: 4.2, i20: 3.6, f108: 2.6, golf4: 6.6 };
+const REAL = { rally: 4.7, touring: 6.9, coupe: 6.7, sierra: 6.2, porsche: 5.5, evo: 4.7, zx: 5.6, celica: 4.6, r34: 4.9, gryaris: 3.6, f40: 4.4, golf2: 8.3, m3e36: 6.0, evo190: 7.1, rs2: 4.8, m5e39: 5.3, supra: 5.1, delta: 4.8, quattro: 3.6, pikes: 3.0, fiesta: 3.8, cuda: 5.8, batmobile: 6.5, fabia: 4.2, i20: 3.6, f108: 2.6, golf4: 6.6, roadster: 2.1 };
 const VMAX = {};
 let fail = 0;
 const check = ( ok, msg ) => { console.log( ( ok ? '  ok   ' : '  FAIL ' ) + msg ); if ( ! ok ) fail ++; };
@@ -50,7 +50,9 @@ for ( const spec of CAR_SPECS ) {
 	// a long car slides less for the same turn (the slip angle is taken at the centre of mass): the bar comes down with the
 	// wheelbase beyond 2.9 m (Batmobile, 4.2 m)
 	const wb = Math.min( 1, 2.9 / ( spec.axle[ 0 ] - spec.axle[ 1 ] ) );
-	check( mx > ( spec.drive === 'fwd' ? 10 : spec.drive === 'awd' ? 14 : 20 ) * wb && finite( v ), `pro: handbrake turn from 50 km/h: peak slide ${mx.toFixed( 0 )} deg, turned ${turned.toFixed( 0 )} deg` );
+	// (an electric four-wheel drive car, the Roadster: with the handbrake on its front motor alone pulls the nose round at
+	// 1 800 Nm, so it turns more than it slides: it must turn past 100 deg instead)
+	check( ( spec.ev ? turned > 100 : mx > ( spec.drive === 'fwd' ? 10 : spec.drive === 'awd' ? 14 : 20 ) * wb ) && finite( v ), `pro: handbrake turn from 50 km/h: peak slide ${mx.toFixed( 0 )} deg, turned ${turned.toFixed( 0 )} deg` );
 	// keyboard, throttle held flat the whole time (Martin, 5 Dec: "the throttle is always down and the car cannot be got
 	// straight"): after a key press the car must come straight by itself, and a held key is a slide that ends when let go
 	for ( const [ sp, hold, label ] of [ [ 85, 0.5, 'a tap' ], [ 60, 2, 'a held key' ] ] ) {

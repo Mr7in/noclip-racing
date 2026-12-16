@@ -21,6 +21,8 @@ export const ACTIONS = [
 	{ id: 'up', label: 'Käik üles', g: 'drive', key: [ 'KeyE', '' ], pad: 3 },
 	{ id: 'down', label: 'Käik alla', g: 'drive', key: [ 'KeyQ', '' ], pad: 2 },
 	{ id: 'box', label: 'Käigukast (auto / käsi)', g: 'drive', key: [ 'KeyG', '' ], pad: - 1 },
+	// the thrusters' jump (16 Dec 2026, the Tesla Roadster only): J and L3 (V is the photo mode, L3 had no action)
+	{ id: 'hop', label: 'Hüpe (thrusteriga autod)', g: 'drive', key: [ 'KeyJ', '' ], pad: 10 },
 	{ id: 'cam', label: 'Kaamera', g: 'other', key: [ 'KeyC', '' ], pad: 5 },
 	{ id: 'reset', label: 'Tagasi teele', g: 'other', key: [ 'KeyR', '' ], pad: 12 },
 	{ id: 'map', label: 'Kaart', g: 'other', key: [ 'KeyM', '' ], pad: 8 },

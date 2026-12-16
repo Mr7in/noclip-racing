@@ -192,6 +192,10 @@ Object.assign( DEFS, {
 	// noRev: a Formula 1 car has no reversing lamp; its one red lamp is the rain light in the middle of the tail.
 	// open: open wheels, no arch liners. sit: the physics body rests 5.5 cm over the height the model is drawn for.
 	f108: stand( 'coupe', { name: 'BMW Sauber F1.08', fixed: true, noRev: true, open: true, sit: 0.055, colors: [ 0xf2f2f0 ], accent: 0x0c1c4a, zR: - 1.957, zF: 2.673, axle: [ 1.72, - 1.41 ], track: 0.72, tyreR: 0.332, archR: 0.42, sill: 0.1, rim: 0x1a1a1c, spokes: 7, exhaust: [ [ 0.25, 0.47 ], [ - 0.25, 0.47 ] ] } ),
+	// Tesla Roadster (2nd generation) with the SpaceX package (Martin, 16 Dec 2026). jets: four cold-gas nozzles in the tail
+	// (Tesla hides them behind the rear plate): white jets of gas in place of nitro flames, pointed down for the jump's
+	// take-off and landing (car.jets). Until its model is in, the stand-in is the coupe's profile stretched to its length.
+	roadster: stand( 'coupe', { name: 'Tesla Roadster', jets: true, colors: [ 0xb3121b, 0xf1f1ee, 0x101114, 0x9aa1a8, 0x1f3f8f ], accent: 0x111111, zR: - 2.12, zF: 2.08, axle: [ 1.25, - 1.35 ], track: 0.82, tyreR: 0.345, archR: 0.43, sill: 0.13, rim: 0x2a2b2e, spokes: 10, exhaust: [ [ 0.42, 0.42 ], [ 0.16, 0.42 ], [ - 0.16, 0.42 ], [ - 0.42, 0.42 ] ] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
@@ -393,7 +397,7 @@ function plateTexture( text ) {
 }
 // The cars opened with XP levels load on demand (garage peek, unlock, ghost): about 17 MB nobody needs at the start.
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4' ] );
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};
@@ -776,7 +780,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		return f;
 
 	} );
-	let flameT = 0, nosK = 0;
+	let flameT = 0, nosK = 0, downK = 0, blastT = 0, hopWas = false;
 
 	// ---- the real car model replaces the procedural body and wheels when it has loaded ----
 	const model = MODELS[ id ];
@@ -1342,9 +1346,28 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		pop( k = 1 ) { buzz( k ); flameT = 0.07 + 0.05 * k; for ( const f of flames ) f.scale.set( 0.8 + Math.random() * 0.6, 0.8 + Math.random() * 0.6, 0.6 + k * ( 0.6 + Math.random() ) ); },
 		// nitro (11 Dec 2026): a steady blue flame out of every tailpipe while it flows, flickering in length
 		nitro( k ) { nosK = k; },
+		// the thrusters' jets pointed down (k 0..1: the landing burn, drive.js v.jetDown) and the take-off blast (a jump starts)
+		jets: D.jets ? ( k, hop ) => { if ( hop && ! hopWas ) blastT = 0.35; hopWas = hop; downK = k; } : null,
 		animate( dt ) {
 
 			flameT = Math.max( 0, flameT - dt );
+			if ( D.jets ) {
+
+				// cold gas: white, see-through, long; down for the jump (take-off blast, landing burn), else out of the back
+				blastT = Math.max( 0, blastT - dt );
+				const dn = Math.max( downK, blastT / 0.35 ), o = Math.max( nosK, dn );
+				for ( const f of flames ) {
+
+					f.visible = o > 0.02;
+					f.rotation.x += ( ( dn > 0.02 ? - Math.PI / 2 : 0 ) - f.rotation.x ) * Math.min( 1, dt * 30 );
+					f.scale.set( 1.3 + Math.random() * 0.5, 1.3 + Math.random() * 0.5, ( dn > 0.02 ? 1.2 + 1.6 * dn : 2.2 ) + Math.random() * 1.2 );
+
+				}
+				flameMat.color.setHex( 0xe6eef7 ); coreMat.color.setHex( 0xffffff );
+				flameMat.opacity = o * 0.42; coreMat.opacity = o * 0.55;
+				return;
+
+			}
 			let o = Math.min( 1, flameT * 12 );
 			if ( nosK > 0.02 && flameT <= 0 ) {
 

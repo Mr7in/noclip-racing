@@ -123,6 +123,16 @@ export const CAR_SPECS = [
 	// down: the automatic changes down below 12 000 rpm (the clip's driver keeps it above that through the braking zones).
 	{ id: 'f108', name: 'BMW Sauber F1.08 (Asmer)', drive: 'rwd', split: 0, mass: 605, axle: [ 1.72, - 1.41 ], track: 0.72, r: 0.332, turbo: false, redline: 18500, limit: 19000, final: 4.0, gears: [ 4.45, 3.55, 2.95, 2.5, 2.2, 1.98, 1.81 ],
 		curve: [ [ 800, 110 ], [ 4000, 170 ], [ 8000, 225 ], [ 12000, 265 ], [ 15000, 288 ], [ 17000, 292 ], [ 18000, 286 ], [ 19000, 268 ] ], hp: 750, grip: 1.3, lsd: 0.6, cda: 0.72, engineI: 0.04, calm: 0.3, idle: 4000, bite: 6500, popRpm: 1e9, bodyK: 0.1, shiftT: 0.025, shiftGap: 0.18, clutchT: [ 0.012, 0.02 ], down: [ 12000, 0 ], arb: [ 16000, 12000 ], arc: { aGrip: 21, aDrift: 12, b0: 27, b1: 21, power: 1.0, powerDrift: 1 } },
+	// ---- Tesla Roadster with the SpaceX package (Martin, 16 Dec 2026; scope: project doc claude/tesla-roadster-skoop.md) ----
+	// Tesla's figures: three motors (one front, two rear), four-wheel drive with torque vectoring, 0-60 mph in 1.9 s on the tyres
+	// alone (0-100 mph 4.2 s, the quarter mile 8.8 s) and under 1 s with the cold-gas thrusters (0.81 s measured at the
+	// October 2026 reveal), top speed over 230 mph. Weight not published: about 2 000 kg (200 kWh pack).
+	// One fixed reduction (7.03: 20 000 motor rpm at 370 km/h), flat torque to 5 300 rpm then about 1 000 kW (10 000 Nm at the wheels, as Tesla said in 2017). ev: no engine
+	// voice and no recording, the motor whine is synthesised (main.js audio.evSet). jets: the thrusters (main.js JETS,
+	// drive.js `jets`): F the rear thrust in N with the tank open, hop the jump's take-off speed (m/s, ~5 m up).
+	{ id: 'roadster', name: 'Tesla Roadster (SpaceX)', drive: 'awd', split: 0.36, mass: 2000, axle: [ 1.25, - 1.35 ], track: 0.82, r: 0.345, turbo: false, redline: 20000, limit: 20500, final: 1.0, gears: [ 7.03 ],
+		curve: [ [ 0, 1800 ], [ 5300, 1800 ], [ 7500, 1273 ], [ 10000, 955 ], [ 12500, 764 ], [ 15000, 637 ], [ 17500, 546 ], [ 20000, 477 ], [ 20500, 466 ] ], hp: 1340, grip: 1.4, lsd: 0.6, cda: 0.32, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true,
+		jets: { F: 36000, hop: 9.9 }, arb: [ 18000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 0 } },
 ];
 // The driver aids, each one separate (the handling itself is drive.js):
 //   abs    - the brakes never lock

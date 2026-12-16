@@ -49,7 +49,9 @@ for ( const id of ids ) {
 	const row = ( n, r ) => `${n} ${r.g.kind.padEnd( 7 )} ${String( r.g.rpm ).padStart( 5 )} rpm  ${r.d.toFixed( 1 ).padStart( 5 )} m  ${r.kmh.toFixed( 0 ).padStart( 3 )} km/h  slip ${r.spin.toFixed( 2 )}`;
 	console.log( `${id} (${spec.drive}) zone ${Math.round( a )}..${Math.round( b )}` );
 	for ( const [ n, r ] of [ [ 'idle', idle ], [ 'low ', lo ], [ 'zone', ok ], [ 'max ', hi ] ] ) console.log( '   ' + row( n, r ) );
-	const good = ok.g.kind === 'perfect' && ok.d > lo.d && ok.d > hi.d && ok.d > idle.d;
+	// an electric car (spec.ev, the Roadster) has its full torque from a standstill: its zone runs from the bite point up
+	// (launchZone), so a start on the brake at idle is as good as one in the zone; flat out still spins the tyres
+	const good = spec.ev ? ok.g.kind === 'perfect' && ok.d > hi.d && Math.abs( ok.d - idle.d ) < 1 : ok.g.kind === 'perfect' && ok.d > lo.d && ok.d > hi.d && ok.d > idle.d;
 	if ( ! good ) { console.log( '  FAIL the zone start is not the best' ); fail ++; }
 
 }

@@ -79,6 +79,7 @@ if __name__ == '__main__':
     amb = write_sprite('amb', fx_segments(sources, 'amb'), 64)  # ambience: long loops, its own file, loaded after the start
     out = dict(fx=dict(file='fx.mp3', sr=SR, seg=fx), amb=dict(file='amb.mp3', sr=SR, seg=amb), pops=[k for k in fx if k.startswith('pop')], engines={})
     for cid, e in engines.items():
+        if e.get('ev'): out['engines'][cid] = dict(ev=True); continue  # an electric car: its motor whine is synthesised in the game (main.js audio.evSet)
         if 'like' in e: continue
         idx = write_sprite('engine-' + cid, engine_segments(cid, e), 112)
         out['engines'][cid] = dict(file=f'engine-{cid}.mp3', sr=SR, fIdle=e['fIdle'], fTop=e['fTop'],

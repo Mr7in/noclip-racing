@@ -3469,6 +3469,20 @@ function keyAction( a ) {
 	else if ( a === 'prev' ) audio.prevTrack();
 	else if ( a === 'play' ) audio.togglePlay();
 	else if ( a === 'bug' ) devOpen();
+	else if ( a === 'hop' ) hopTry();
+
+}
+// the thrusters' jump (Martin, 16 Dec 2026, the Tesla Roadster): up about 5 m, a barrel roll, down on the thrusters (drive.js
+// jetStep). It shares the thrusters' air tank with the rear thrust and takes HOP_COST of it; on the ground only.
+const HOP_COST = 0.45;
+let hopToast = 0, tpHopOn = false;
+function hopTry() {
+
+	if ( ! vehicle.spec.jets || ! started || inMenu || paused || mapOpen || photo || game.hold || game.cine || vehicle.hop ) return;
+	if ( vehicle.wheels.filter( w => w.contact ).length < 2 ) return;
+	if ( NOS.tank < HOP_COST ) { if ( performance.now() - hopToast > 2500 ) { hopToast = performance.now(); toast( t( 'Õhupaagis pole hüppeks küllalt: driftimine ja hüpped täidavad' ) ); } return; }
+	NOS.tank -= HOP_COST;
+	ctl.hopGo = true;
 
 }
 // F1: the controls page, from anywhere (driving: the pause menu's "Kontroller"; menu: Seaded > Kontroller)
@@ -3577,7 +3591,7 @@ function pollPad( dt ) {
 	// RB camera, R3 clutch, D-pad up back on the road, D-pad left / right music, Back map, Start pause (D-pad down: the offer below)
 	if ( CTL.padPressed( ev, 'pause' ) ) { setPaused( true ); return null; }
 	if ( CTL.padPressed( ev, 'map' ) ) { openMap(); return null; }
-	for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'photo', 'fps', 'next', 'prev', 'play', 'bug' ] ) if ( CTL.padPressed( ev, a ) ) keyAction( a );
+	for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'photo', 'fps', 'next', 'prev', 'play', 'bug', 'hop' ] ) if ( CTL.padPressed( ev, a ) ) keyAction( a );
 	if ( ev[ 13 ] && ulId && ulAct ) tryUnlock(); // D-pad down: try the car that was just unlocked (free roam only)
 	else if ( ev[ 13 ] && career.hasOffer() ) career.act(); // or take what the career offers (start an event, a delivery)
 	return gp;
@@ -3663,7 +3677,7 @@ function readInput( dt ) {
 		if ( wh.pressed( 'pause' ) ) setPaused( ! paused );
 		else if ( paused || mapOpen ) { /* the rest only while driving */ }
 		else if ( wh.pressed( 'map' ) ) openMap();
-		else for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'next', 'prev' ] ) if ( wh.pressed( a ) ) keyAction( a );
+		else for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'next', 'prev', 'hop' ] ) if ( wh.pressed( a ) ) keyAction( a );
 
 	}
 
@@ -3697,6 +3711,9 @@ function readInput( dt ) {
 	// at a viewpoint the car just stands on the handbrake. No brake input: standing still it would select reverse and the engine
 	// would rev against the handbrake (what used to be heard); the engine is also muted for the length of the shot
 	if ( game.cine ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; }
+	// a car with thrusters (the Tesla Roadster, spec.jets): the nitro button and tank drive the rear thrust (drive.js jetStep)
+	// instead of extra engine torque
+	if ( vehicle.spec.jets ) { ctl.jet = ctl.nitro; ctl.nitro = 0; } else ctl.jet = 0;
 	// an empty tank (free roam only): the car creeps on its reserve, 30 km/h at most, so the next station can always be reached
 	if ( game.empty && ! game.run && vehicle.gear !== - 1 ) ctl.throttle = Math.abs( vehicle.speed ) * 3.6 > 30 ? 0 : Math.min( ctl.throttle, 0.45 );
 	game.gas = ctl.throttle;
@@ -3714,6 +3731,7 @@ for ( const pad of document.querySelectorAll( '#touch .pad' ) ) {
 		audio.unlock();
 		if ( k === 'up' ) vehicle.shift( 1 );
 		else if ( k === 'down' ) vehicle.shift( - 1 );
+		else if ( k === 'hop' ) hopTry();
 		else touch[ k ] = true;
 
 	};
@@ -4264,6 +4282,7 @@ const audio = {
 		}
 
 		if ( this.voice ) this.voiceSet( rpm, throttle, mute );
+		this.evSet( rpm, throttle, speed, mute );
 		if ( this.tyre ) {
 
 			// slide 0..1: the slide angle of a drift and the slip of a spinning or locked wheel (main loop)
@@ -4459,8 +4478,71 @@ const audio = {
 	// a car with its own recorded sound (audio.json engines.<id>.clip: the Batmobile's turbine and backfire, Martin's clip of
 	// 13 Dec 2026, scripts/audio/batmobile-clip.py) always plays its recording, whatever the setting says
 	clipOn() { return !! ( this.am && this.am.engines[ S.car ] && this.am.engines[ S.car ].clip ); },
-	synthOn() { return !! this.voice && S.engsnd !== 'rec' && ! this.clipOn(); },
-	recOn() { return S.engsnd === 'rec' || !! this.voiceFail || this.clipOn(); },
+	// an electric car (audio.json engines.<id>.ev, the Tesla Roadster): no engine voice and no recording, the motors' whine
+	// is made here (evSet), whatever the setting says
+	evOn() { return !! ( this.am && this.am.engines[ S.car ] && this.am.engines[ S.car ].ev ); },
+	synthOn() { return !! this.voice && S.engsnd !== 'rec' && ! this.clipOn() && ! this.evOn(); },
+	recOn() { return ( S.engsnd === 'rec' || !! this.voiceFail || this.clipOn() ) && ! this.evOn(); },
+	// The electric motors (Martin, 16 Dec 2026: "an electric car's hum"). Three tones that follow the motor speed: the
+	// motor's own electrical note (4 pole pairs), its second harmonic, and the reduction gear's mesh whine higher up; at
+	// low speed the inverter's switching tone sings over them (the rising "tram" note of an electric car pulling away),
+	// and a soft hum of current under load. Louder pulling hard, a thinner whine on regeneration (the overrun).
+	evSet( rpm, throttle, speed, mute ) {
+
+		const on = this.evOn();
+		if ( ! on && ! this.ev ) return;
+		const c = this.ctx, t = c.currentTime;
+		if ( ! this.ev ) {
+
+			const bus = c.createGain(); bus.gain.value = 0; bus.connect( this.carBus || this.master );
+			const osc = ( type, g0 ) => { const o = c.createOscillator(); o.type = type; const g = c.createGain(); g.gain.value = g0; o.connect( g ).connect( bus ); o.start(); return { o, g }; };
+			const pwmF = c.createBiquadFilter(); pwmF.type = 'bandpass'; pwmF.frequency.value = 2200; pwmF.Q.value = 2.2;
+			const pwm = c.createOscillator(); pwm.type = 'sawtooth'; const pwmG = c.createGain(); pwmG.gain.value = 0; pwm.connect( pwmF ).connect( pwmG ).connect( bus ); pwm.start();
+			const hs = c.createBufferSource(); hs.buffer = this.noiseBuf; hs.loop = true; const hf = c.createBiquadFilter(); hf.type = 'bandpass'; hf.frequency.value = 340; hf.Q.value = 1.4;
+			const hg = c.createGain(); hg.gain.value = 0; hs.connect( hf ).connect( hg ).connect( bus ); hs.start();
+			this.ev = { bus, m: osc( 'sine', 0 ), h2: osc( 'triangle', 0 ), gear: osc( 'sine', 0 ), pwm, pwmG, hg, hf };
+
+		}
+		const E = this.ev;
+		E.bus.gain.setTargetAtTime( on ? 1.6 * mute : 0, t, 0.05 );
+		if ( ! on ) return;
+		const r = Math.max( 0, rpm ), f = r / 60 * 4, thr = Math.max( 0, Math.min( 1, throttle ) ), ld = Math.max( 0, Math.min( 1, vehicle.load ?? thr ) );
+		const mov = Math.min( 1, r / 1200 ), regen = thr < 0.1 && speed > 3 ? 1 : 0;
+		const lv = mov * ( 0.12 + 0.55 * ld + 0.12 * regen );
+		E.m.o.frequency.setTargetAtTime( Math.max( 20, f ), t, 0.02 ); E.m.g.gain.setTargetAtTime( 0.05 * lv, t, 0.04 );
+		E.h2.o.frequency.setTargetAtTime( Math.max( 40, f * 2 ), t, 0.02 ); E.h2.g.gain.setTargetAtTime( 0.022 * lv, t, 0.04 );
+		E.gear.o.frequency.setTargetAtTime( Math.max( 60, r / 60 * 9 ), t, 0.02 ); E.gear.g.gain.setTargetAtTime( 0.03 * mov * ( 0.3 + 0.5 * ld + 0.4 * regen ), t, 0.05 );
+		// the inverter: steps up through a few notes below ~70 km/h, gone above
+		const lowK = Math.max( 0, 1 - speed / 20 ) * mov;
+		const step = 600 * ( 1 + Math.floor( Math.min( 4, speed / 4 ) ) * 0.25 );
+		E.pwm.frequency.setTargetAtTime( step + f * 0.5, t, 0.03 ); E.pwmG.gain.setTargetAtTime( 0.03 * lowK * ( 0.3 + 0.7 * thr ), t, 0.05 );
+		E.hg.gain.setTargetAtTime( 0.05 * ld * mov, t, 0.08 ); E.hf.frequency.setTargetAtTime( 300 + f * 0.3, t, 0.1 );
+
+	},
+	// the thrusters: a burst of cold gas at the jump's take-off (and a smaller one as it touches down), and a steady rush
+	// while they fire down to land it (k 0..1)
+	jetBurst( k ) {
+
+		if ( ! this.ctx || this.muted ) return;
+		this.vary( 'bov', 0.75 * k, 0.05, { rate: 0.55, lp: 6500 } );
+		this.noise( 0.5 + 0.4 * k, 'bandpass', 3000, 700, 0.6, 0.45 * k );
+		this.noise( 0.35, 'lowpass', 900, 120, 0.7, 0.35 * k );
+
+	},
+	jetDown( k ) {
+
+		if ( ! this.ctx ) return;
+		if ( ! this.jdG ) {
+
+			if ( k <= 0 ) return;
+			const c = this.ctx, src = c.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+			const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.5;
+			this.jdG = c.createGain(); this.jdG.gain.value = 0; src.connect( f ).connect( this.jdG ).connect( this.carBus || this.master ); src.start();
+
+		}
+		this.jdG.gain.setTargetAtTime( this.muted ? 0 : 0.2 * k, this.ctx.currentTime, 0.04 );
+
+	},
 	// from the voice: a bang went off in the exhaust (flames, the pad, and for a big one a recorded shot on top with its
 	// own tail), or the blow-off opened
 	voiceEvent( kind, k ) {
@@ -5382,7 +5464,7 @@ function drawTachoBar() {
 	// nitro: the tank under the rev segments
 	c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect( 424, 112, 400, 8 );
 	c.fillStyle = NOS.on > 0 ? '#9fd4ff' : '#3d8bff'; c.fillRect( 424, 112, 400 * NOS.tank, 8 );
-	c.textAlign = 'left'; c.font = `600 20px ${FONT}`; c.fillStyle = NOS.on > 0 ? '#9fd4ff' : '#8d939c'; c.fillText( 'NOS', 834, 117 );
+	c.textAlign = 'left'; c.font = `600 20px ${FONT}`; c.fillStyle = NOS.on > 0 ? '#9fd4ff' : '#8d939c'; c.fillText( vehicle.spec.jets ? 'ÕHK' : 'NOS', 834, 117 );
 
 }
 
@@ -7365,6 +7447,8 @@ function frame( now ) {
 
 		if ( inMenu ) break;
 		if ( kind === 'shift' ) audio.shift( 1 );
+		else if ( kind === 'hop' ) { audio.jetBurst( 1 ); rumble( 0.6, 0.4, 220 ); }
+		else if ( kind === 'land' ) { audio.jetBurst( 0.35 ); rumble( 0.3, 0.5, 140 ); }
 		else if ( audio.synthOn() ) continue; // the engine voice hears the lift itself and makes the blow-off and the afterfire (audio.voiceEvent)
 		else if ( kind === 'bov' ) audio.bov( k );
 		else { const r = audio.pop( k ); if ( r !== true ) car.pop( r === 'bang' ? Math.max( 0.85, k ) : k ); } // a clip car's bang throws a big flame; a skipped one none
@@ -7372,6 +7456,8 @@ function frame( now ) {
 	}
 
 	vehicle.events.length = 0;
+	if ( car.jets ) { car.jets( vehicle.jetDown || 0, !! vehicle.hop ); audio.jetDown( inMenu ? 0 : vehicle.jetDown || 0 ); }
+	{ const j = !! vehicle.spec.jets; if ( j !== tpHopOn ) { tpHopOn = j; $( 'tpHop' ).style.display = j ? '' : 'none'; } } // the touch jump button: thruster cars only
 	car.animate( dt );
 
 	updateCamera( dt );
