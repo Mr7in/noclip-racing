@@ -7,6 +7,7 @@ import { ParkedCars } from './parked.js';
 import { StreetNames } from './streetnames.js';
 import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
+import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import SIGNS from './signs-data.json'; // town limit signs: the hull of them is the town (outside it big road decks carry no footway)
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
 import { paintFor, parkFor } from './paint.js';
@@ -27,6 +28,61 @@ import { onReplacedRamp, replacedRampY } from './malls.js';
 export const DROP_DECKS = [];
 // ways dropped from the map because a module builds what stands there (the upper linkspan at the D-terminal: src/silja.js)
 export const DROP_WAYS = new Set(), FLAT_WAYS = new Set(), DROP_PIERS = []; // DROP_PIERS: tests ( x, z ) on pier rows // FLAT_WAYS: ways laid on the ground whatever heights the map gave them
+
+// Ground streets whose map heights are wrong, re-read off the 1 m lidar (src/way-levels.json, scripts/levels/way-levels.py):
+// [ x, z, y, dy ] along the way, dy = the map's height minus the lidar's. Laagna tee's south carriageway (way 3972) stood up to
+// 1.4 m over the road for 150 m (x 2810..2950) while the north one beside it was right, so the median crossover between them
+// at x 2905 ended 1.2 m under the south lanes in a black step (Kaardipatrull mxnlg9fx, 16 Dec 2026). Every piece of the way,
+// in every chunk, takes the profile's heights (no seams at chunk edges); junction discs, caps, ghost pieces and the rock
+// cutting's floor within 12 m that stood at the old level move down by the same dy.
+const WLV = new Map( Object.entries( WAY_LEVELS.ways || {} ).map( ( [ id, P ] ) => [ + id, P ] ) );
+function levelOn( P, x, z ) {
+
+	// nearest point of the profile: [ y, dy, distance ]; past its ends dy is the end's (0)
+	let best = null;
+	for ( let k = 0; k + 1 < P.length; k ++ ) {
+
+		const a = P[ k ], b = P[ k + 1 ], dx = b[ 0 ] - a[ 0 ], dz = b[ 1 ] - a[ 1 ], l = dx * dx + dz * dz || 1;
+		const t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / l ) ), e = Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z );
+		if ( ! best || e < best[ 2 ] ) best = [ a[ 2 ] + ( b[ 2 ] - a[ 2 ] ) * t, a[ 3 ] + ( b[ 3 ] - a[ 3 ] ) * t, e ];
+
+	}
+	return best;
+
+}
+// the drop for something else at ( x, z, y ): within 12 m of a fixed way and at its old level (0.6 m), else 0
+function levelShift( x, z, y ) {
+
+	for ( const P of WLV.values() ) { const L = levelOn( P, x, z ); if ( L && L[ 2 ] < 12 && Math.abs( L[ 1 ] ) > 0.02 && Math.abs( y - ( L[ 0 ] + L[ 1 ] ) ) < 0.6 ) return L[ 1 ]; }
+	return 0;
+
+}
+function wayLevels( d ) {
+
+	if ( ! WLV.size || d.levelled ) return;
+	d.levelled = true; // once per chunk's data (the discs move by a difference)
+	let any = false;
+	for ( const w of d.w || [] ) {
+
+		const P = WLV.get( w[ 12 ] );
+		if ( ! P || ! Array.isArray( w[ 9 ] ) ) continue;
+		const F = w[ 7 ];
+		for ( let k = 0; k < w[ 9 ].length; k ++ ) { const L = levelOn( P, F[ 2 * k ], F[ 2 * k + 1 ] ); if ( L && L[ 2 ] < 1 ) { w[ 9 ][ k ] = L[ 0 ]; any = true; } }
+
+	}
+	const G = d.g;
+	if ( G && d.gi ) for ( let k = 0, q = 0; k < G.length; k += 10, q ++ ) {
+
+		const P = WLV.get( d.gi[ q ] );
+		if ( ! P ) continue;
+		for ( const e of [ 0, 3 ] ) { const L = levelOn( P, G[ k + e ], G[ k + e + 1 ] ); if ( L && L[ 2 ] < 1 ) { G[ k + e + 2 ] = L[ 0 ]; any = true; } }
+
+	}
+	if ( ! any ) return;
+	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) { const A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) A[ k + 3 ] -= levelShift( A[ k ], A[ k + 1 ], A[ k + 3 ] ); }
+	if ( d.jp ) for ( const h of d.jp ) { let sx = 0, sz = 0, n = 0; for ( let k = 1; k + 1 < h.length; k += 2 ) { sx += h[ k ]; sz += h[ k + 1 ]; n ++; } if ( n ) h[ 0 ] -= levelShift( sx / n, sz / n, h[ 0 ] ); }
+
+}
 
 // squares kept open (x0, z0, x1, z1): OSM's benches there are not on the ground (orthophoto 2023, Martin). Raekoja plats:
 // five benches stood on the open setts and among the café terraces (Kaardipatrull mxmdubtp, 15 Dec 2026); lamps and the rest stay.
@@ -1283,6 +1339,7 @@ export class Roads {
 			if ( d && d.b ) for ( let k = 0; k < d.b.length; k += 5 ) if ( d.b[ k ] === 9 && this.world.harbourWater( d.b[ k + 1 ], d.b[ k + 2 ] ) !== null ) d.b[ k ] = 32;
 			// junction discs and caps of a dropped ramp hang where its top was (a black disc in the sky over the D-terminal yard)
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
+			if ( d ) wayLevels( d );
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing
@@ -1867,7 +1924,7 @@ export class Roads {
 			if ( X && X.length ) {
 
 				RW = RW ? RW.slice() : []; SH = [];
-				for ( let k = 0; k < X.length; k += 12 ) { for ( let q = 0; q < 8; q ++ ) RW.push( X[ k + q ] ); SH.push( X[ k + 8 ], X[ k + 9 ], X[ k + 10 ], X[ k + 11 ] ); }
+				for ( let k = 0; k < X.length; k += 12 ) { const r = RW.length; for ( let q = 0; q < 8; q ++ ) RW.push( X[ k + q ] ); SH.push( X[ k + 8 ], X[ k + 9 ], X[ k + 10 ], X[ k + 11 ] ); if ( WLV.size ) { RW[ r + 2 ] -= levelShift( RW[ r ], RW[ r + 1 ], RW[ r + 2 ] ); RW[ r + 5 ] -= levelShift( RW[ r + 3 ], RW[ r + 4 ], RW[ r + 5 ] ); } } // (a cutting's floor moves with a way-levels fix beside it)
 
 			}
 
@@ -1925,18 +1982,32 @@ export class Roads {
 						// edges climbed it as grey shards (clash robot, 10 Dec 2026). A median cell is one with the other carriageway
 						// beyond it within 25 m, at the floor's level; it seeds the picture's ground too (seedP 2), not only the physics.
 						if ( k < CUT0 || V[ q ] === V[ q ] || ( seedP[ q ] && o <= seedPO[ q ] ) ) return;
-						let other = false;
+						let other = false, vo = 0, eo = 0;
 						const L = Math.hypot( bx - ax, bz - az ) || 1, lx = ( bz - az ) / L, lz = - ( bx - ax ) / L;
 						for ( let e = 1; e <= 25 && ! other; e ++ ) {
 
 							const i = Math.floor( x - lx * e - ox ), j = Math.floor( oz - ( z - lz * e ) );
 							if ( i < 0 || j < 0 || i >= N || j >= N ) break;
 							const v = V[ j * N + i ];
-							if ( v === v ) { if ( Math.abs( v - yw ) < 1.5 ) other = true; else break; }
+							if ( v === v ) { if ( Math.abs( v - yw ) < 1.5 ) { other = true; vo = v; eo = e; } else break; }
 
 						}
 						if ( ! other ) return;
-						seedP[ q ] = 2; seedPO[ q ] = o; seedPY[ q ] = yw - 0.05 - W.smoothAt( x, z ) - ( TC ? TC[ q ] : 0 );
+						// (Kaardipatrull mxnlg9fx, 16 Dec 2026) the median's level: between the two carriageways straight across it, not
+						// the wall's floor where the cell projects onto it: at a cutting's mouth the wall turns away, the cell projected
+						// onto it 15 m along, and on a climbing road the crossover lay 0.5 m under both carriageways. The other side's
+						// street across and this side's street (towards the wall), by distance; the wall's floor only when this side
+						// leaves the chunk.
+						let yo = vo;
+						for ( let e = 1; e <= 25; e ++ ) {
+
+							const i = Math.floor( x + lx * e - ox ), j = Math.floor( oz - ( z + lz * e ) );
+							if ( i < 0 || j < 0 || i >= N || j >= N ) { yo = ( vo + yw ) / 2; break; }
+							const v = V[ j * N + i ];
+							if ( v === v ) { if ( Math.abs( v - yw ) < 1.5 ) yo = v + ( vo - v ) * e / ( e + eo ); break; }
+
+						}
+						seedP[ q ] = 2; seedPO[ q ] = o; seedPY[ q ] = yo - 0.05 - W.smoothAt( x, z ) - ( TC ? TC[ q ] : 0 );
 						return;
 
 					}
