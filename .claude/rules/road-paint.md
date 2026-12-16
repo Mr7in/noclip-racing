@@ -126,3 +126,14 @@ paths:
   (545500_6585750, 545750_6585500, 545750_6585750, 545500_6586000, 546000_6584750, 546000_6585000/250/500, 546250_6585000),
   `q` (zebras after check-zebras / trim-crossings) and `a` kept. 546250_6584750 was left old: the fresh plan has no lines on
   the north-east carriageway there. Checked: old / new over the photo, the marks' cameras before / after.
+
+## Crossings by hand: zebras the photo does not have (Kaardipatrull, 16 Dec 2026)
+- Marks mxmdj7zh (-1288,1166, "siin ei ole ülekäigurada") and mxnal6gz (Kristiine junction, Sõpruse pst / Endla, -1323,448):
+  both zebras were the map's own OSM crossings, laid where the photo has no zebra within 9 m. At the yard mouth the 2023 photo
+  has no paint at all; at Kristiine every crossing is a signal crossing marked by two dashed edge lines, the packs had 10 zebras.
+- `scripts/paint/hand-crossings.json` + `python3 scripts/paint/hand-crossings.py` (DRY=1): each entry takes the zebra nearest to
+  `at` (stripes chained within 2.2 m) out of its pack; "edges" puts two dashed edge lines (0.4 m, 0.4 / 1.0 m) at the stripes'
+  ends in its place. Running it again changes nothing; after a rebuilt sheet run it again.
+- The edge lines follow the old zebra, which was the OSM node, not the photo: some sit up to ~1 m off the real dash rows and
+  cover only the carriageway the zebra covered. Map-wide rule (OSM crossing at traffic signals = edges, not a zebra) not done:
+  the packs do not keep the crossing's tags. Checked: both marks' cameras after (zebras gone, dashed edges), npm test.
