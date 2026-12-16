@@ -14,7 +14,7 @@
 	// GOOGLE_CLIENT_ID: the OAuth client id of "Sign in with Google" (public, no secret is used); empty = the button is not shown
 	"vars": { "GOOGLE_CLIENT_ID": "695499653556-5h03mshlob6pb2ndalep930odjpl2mka.apps.googleusercontent.com", "MAIL_FROM": "Tallinn Racing <racing@noclip.ee>", "ROBOT_USERS": "MR7IN", "R2_UPLOAD_SHA": "2f620f764d6760ab1c26df8f43e62282d2457857ee130489f073ac4a30348e3d",
 		// the paid full garage: one Stripe Payment Link (noclip OÜ account); both empty or the secret missing = the offer is not shown
-		"STRIPE_PAY_LINK": "https://buy.stripe.com/7sYfZid67c5f51KajE3ks00", "STRIPE_PAY_LINK_ID": "plink_1UmJBPK17JmrX2T0vusK1iOy",
+		"STRIPE_PAY_LINK": "https://buy.stripe.com/dRmeVeb5D0Au6eA7Nv48000", "STRIPE_PAY_LINK_ID": "plink_1UnFrKKDkEcwa3ZY4SYfF8oS",
 		// the live city's limit guard (worker/live.js): Durable Object requests and GB-s a day before live slows (80 %) and
 		// pauses until 00:00 UTC (95 %). Workers Paid (Martin has it): 1M requests and 400k GB-s a month are included; these
 		// caps keep the worst month at about 15 $ on top. The free plan's own limits are 100000 and 13000.
