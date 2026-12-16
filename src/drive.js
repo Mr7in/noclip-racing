@@ -171,12 +171,16 @@ export const NOS_TQ = 0.45;
 // to the right) between JUMP.roll[ 0 ] and [ 1 ] s, and on the way down the thrusters fire down and set it on its wheels
 // (JUMP.land m/s at touch-down). While it flies the body is held on a target attitude by a spring-damper torque (the
 // heading it took off with, level, the roll angle of the moment), so it never tumbles and always lands upright.
-export const JUMP = { roll: [ 0.12, 1.2 ], land: 1.6, kp: 70, kd: 16, maxG: 3.2, low: 4.5 };
+export const JUMP = { roll: [ 0.12, 1.2 ], land: 1.6, kp: 70, kd: 16, maxG: 3.2, low: 4.5, yawRate: 1.2 };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3(), _Z = new THREE.Vector3( 0, 0, 1 ), _Y = new THREE.Vector3( 0, 1, 0 );
 function jetStep( v, sim, J, dt, inp, up, fwd, onGround ) {
 
 	const id = sim.body.GetID(), bi = sim.bi, m = v.spec.mass, jets = v.spec.jets;
 	v.jetDown = 0;
+	// which nozzles fire this step, for the picture and the sound (main.js -> car.jets): the four corner thrusters that point
+	// down out of the floor (jetC: FL, FR, RL, RR) and the two at the nose that point out sideways for yaw (jetY: left, right)
+	const C = v.jetC || ( v.jetC = [ 0, 0, 0, 0 ] ), Yw = v.jetY || ( v.jetY = [ 0, 0 ] );
+	C[ 0 ] = C[ 1 ] = C[ 2 ] = C[ 3 ] = 0; Yw[ 0 ] = Yw[ 1 ] = 0;
 	// rear thrust: only with the nose roughly where the car goes (no shove sideways in a slide) and not mid-jump
 	const jt = clamp( inp.jet || 0, 0, 1 );
 	if ( jt > 0 && ! v.hop ) { const F = jets.F * jt; sim.tv.Set( fwd.x * F, fwd.y * F, fwd.z * F ); bi.AddForce( id, sim.tv, J.EActivation_Activate ); }
@@ -199,6 +203,12 @@ function jetStep( v, sim, J, dt, inp, up, fwd, onGround ) {
 	const H = v.hop;
 	if ( ! H ) return;
 	H.t += dt;
+	// the take-off: all four corner thrusters fire down
+	if ( H.t < 0.18 ) C[ 0 ] = C[ 1 ] = C[ 2 ] = C[ 3 ] = 1;
+	// in the air the stick turns the nose with the two front thrusters (Tesla: two at the front for yaw): the heading held
+	// turns with it, and the nozzle on the far side blows (turning left blows out to the right)
+	const ys = clamp( inp.steer || 0, - 1, 1 );
+	if ( Math.abs( ys ) > 0.05 ) { H.yaw += ys * JUMP.yawRate * dt; Yw[ ys > 0 ? 1 : 0 ] = Math.min( 1, Math.abs( ys ) * 1.4 ); }
 	// the attitude it is held on: its heading, level, rolled by the angle of the moment (an eased 0..2 pi)
 	const [ r0, r1 ] = JUMP.roll, u = clamp( ( H.t - r0 ) / ( r1 - r0 ), 0, 1 );
 	const ease = u * u * ( 3 - 2 * u ), phi = H.dir * 2 * Math.PI * ease;
@@ -216,6 +226,12 @@ function jetStep( v, sim, J, dt, inp, up, fwd, onGround ) {
 	_e.multiplyScalar( JUMP.kp ).addScaledVector( _w, - JUMP.kd );
 	_q2.copy( v.quat ).invert(); _e.applyQuaternion( _q2 ); _e.multiply( v.inertia ).applyQuaternion( v.quat );
 	sim.tv.Set( _e.x, _e.y, _e.z ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
+	// the roll is made by the corner thrusters of one side (Tesla: a down-pointing thruster at each corner): a torque that lifts
+	// the left side is the left pair firing, one that lifts the right side the right pair; the pair that stops the roll fires
+	// on the other side. (Lifting the left side is a positive turn about the nose.)
+	const rT = _e.dot( fwd );
+	const rk = Math.min( 1, Math.abs( rT ) / ( v.inertia.z * JUMP.kp * 0.35 ) );
+	if ( rk > 0.08 && H.t >= 0.18 ) { if ( rT > 0 ) { C[ 0 ] = Math.max( C[ 0 ], rk ); C[ 2 ] = Math.max( C[ 2 ], rk ); } else { C[ 1 ] = Math.max( C[ 1 ], rk ); C[ 3 ] = Math.max( C[ 3 ], rk ); } }
 	// on the way down, once the roll is done: the thrusters fire down and bring it to JUMP.land m/s at the wheels
 	if ( u >= 1 && v.vel.y < - 0.5 ) {
 
@@ -229,6 +245,7 @@ function jetStep( v, sim, J, dt, inp, up, fwd, onGround ) {
 				const a = Math.min( JUMP.maxG * 9.81, need + 9.81 * 0.6 ), F = m * a;
 				sim.tv.Set( 0, F, 0 ); bi.AddForce( id, sim.tv, J.EActivation_Activate );
 				v.jetDown = Math.min( 1, a / ( JUMP.maxG * 9.81 ) * 1.4 );
+				for ( let i = 0; i < 4; i ++ ) C[ i ] = Math.max( C[ i ], v.jetDown );
 
 			}
 

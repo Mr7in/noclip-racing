@@ -120,7 +120,7 @@ export class Smoke {
 		scene.add( this.mesh );
 		this.g = g;
 		this.t = 0; this.next = 0; this.lastBorn = - 1e6; this.cap = 220;
-		this.acc = [ 0, 0, 0, 0 ];
+		this.acc = [ 0, 0, 0, 0, 0 ]; // four tyres and the Roadster's down thrusters (main.js)
 		this.lo = - 1; this.hi = - 1; this.wrap = false;
 		this.count = 0; // puffs since the page loaded (test tools)
 

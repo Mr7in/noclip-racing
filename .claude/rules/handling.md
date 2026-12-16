@@ -231,6 +231,11 @@ paths:
   The normal air levelling is off during a hop. On the way down, once the roll is done and below JUMP.low 4.5 m, an upward
   force (at most 3.2 g) brings it to JUMP.land 1.6 m/s at the wheels (`v.jetDown` for the jets and the sound). It ends on three
   wheels or after 6 s; vehicle.place clears it.
+- Which nozzles fire (second pass, Martin: "the barrel roll must show the thrusters that roll the car, as on the real one"):
+  `v.jetC` (corners FL FR RL RR, pointing down) all at take-off (first 0.18 s) and in the landing burn; during the roll the
+  pair on the side the controller's torque lifts (left pair for a positive turn about the nose), then the other pair as it
+  stops the roll. `v.jetY` (nose, out sideways): the stick in the air turns the held heading (JUMP.yawRate 1.2 rad/s) and the
+  far side's nozzle blows. main.js lays a ground cloud (smoke slot 4) under the down jets within 4 m of the ground.
 - main.js: the nitro button and tank drive the thrusters for a `jets` car (`ctl.jet`, no extra torque); `hopTry` (action 'hop':
   J and L3 by default, V is the photo mode; the touch button #tpHop shows for jet cars) costs HOP_COST 0.45 of the tank, on the
   ground only. The tacho calls the tank ÕHK.

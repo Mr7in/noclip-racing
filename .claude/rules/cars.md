@@ -478,14 +478,21 @@ paths:
   `marti`: save to C:\Users\marti\Downloads\tallinn-racing-cars\ (the device bridge's own home is another user, and the MCP
   cannot write there), then grant that folder read-only and stage it. -> raw/tr-roadster2028.glb.
 - One textured mesh (50 000 triangles, a quarter of real size), staggered wheels. `python3 roadster-prep.py raw/tr-roadster2028.glb
-  raw/tr-roadster2028-prep.glb` cuts the wheels out by cylinder (TOL 1.1 of the fitted tread ring: at 1.04 a jagged band of tyre
-  stayed on the body) and scales both to the front tyre's size (FIT 0.0785: the front arch is tight, a bigger front tyre stood
-  through the wing). Then `CARS=roadster node build-cars.mjs`. Wheelbase 2.85 m (Tesla publishes none): 4.55 x 1.91 x 1.12 m,
-  tyres 0.314 m.
-- car.js DEFS `roadster`: `fixed` (the atlas is the silver livery), `noRev`, `jets` (white gas jets in place of nitro flames,
-  `car.jets( down, hop )` points them down for the jump), `frontWell: false` (new: no drawn liner at the front, its top stood
-  through the low front wings as black boxes; the rear ones stay), LAMPS the thin red bars under the wing [ 0.52, 0.815 ],
-  the four nozzles in the black tail panel at x +-0.17 / +-0.35, y 0.38 (lamp sheet).
+  raw/tr-roadster2028-prep.glb`, then `CARS=roadster node build-cars.mjs`. Wheelbase 2.85 m (Tesla publishes none):
+  4.55 x 1.91 x 1.12 m, tyres 0.308 m, track 0.785.
+- Second pass (Martin, 16 Dec 2026 evening: "the model is hairy / low poly, at least fix the tyres, they are broken"): the prep
+  now drops everything in each wheel's cylinder (TOL 1.1 of the fitted tread ring) except the rim's face (inside RIM 0.74, outer
+  side: material 'rim', the model's picture) and makes a new tyre (64 segments, rounded shoulders, 'tyre') plus a dark barrel and
+  back plate ('tyre_inner'), all FIT 0.0785 (the front arch is tight). The body's normals are made again with a 38 deg crease
+  (`creased`: split where faces meet sharper), so the wedge's panels shade flat with crisp edges instead of in blotches.
+- car.js DEFS `roadster`: `fixed` (the atlas is the silver livery), `noRev`, `jets`, `frontWell: false` (new: no drawn liner at
+  the front, its top stood through the low front wings as black boxes; the rear ones stay), LAMPS the thin red bars under the
+  wing [ 0.52, 0.815 ], the four tail nozzles in the black panel at x +-0.17 / +-0.35, y 0.38 (lamp sheet).
+- The ten thrusters (Tesla, Oct 2026: four in the tail, one pointing down at each corner, two at the front for yaw): car.js
+  builds the six others (corners at track + 0.06, 0.3 up, 0.36 / 0.38 in from the ends; nose ones 0.56 out, pointing out
+  sideways) and `car.jets( C, Y )` sets them from drive.js `v.jetC` / `v.jetY`. Every jet is `jetGeo` (an open tube 1 m
+  long, 7 cm across at the nozzle, 0.84 m at the end) with `jetTex` (fades along the length in streaks), white, additive.
+  Check: `python3 /tmp/jshot.py`-style calls of icons.html `jets( id, [ { roll, C, Y, nos, y, dir } ] )`.
 - No cabin in the model (the glass is a brown picture): no cockpit-data / clusters entry, the cockpit view falls back to the bonnet.
 - Sound: no engine at all. audio.json engines.roadster `{ ev: true }` (pack.py writes it for an `ev` entry in masters/engines.json);
   audio `evOn` turns the engine voice and the recordings off and `evSet` synthesises the motors: the electrical note (rpm / 60

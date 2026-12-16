@@ -3476,6 +3476,7 @@ function keyAction( a ) {
 // jetStep). It shares the thrusters' air tank with the rear thrust and takes HOP_COST of it; on the ground only.
 const HOP_COST = 0.45;
 let hopToast = 0, tpHopOn = false;
+const _jetP = new THREE.Vector3();
 function hopTry() {
 
 	if ( ! vehicle.spec.jets || ! started || inMenu || paused || mapOpen || photo || game.hold || game.cine || vehicle.hop ) return;
@@ -7456,7 +7457,19 @@ function frame( now ) {
 	}
 
 	vehicle.events.length = 0;
-	if ( car.jets ) { car.jets( vehicle.jetDown || 0, !! vehicle.hop ); audio.jetDown( inMenu ? 0 : vehicle.jetDown || 0 ); }
+	if ( car.jets ) {
+
+		// the Roadster's corner and nose thrusters (drive.js jetStep), their rush, and a cloud of dust and vapour where the down
+		// jets hit the ground (the reveal's landing came down "in a cloud of smoke")
+		const C = vehicle.hop ? vehicle.jetC : null, Y = vehicle.hop ? vehicle.jetY : null;
+		car.jets( C, Y );
+		const dk = C ? Math.max( C[ 0 ], C[ 1 ], C[ 2 ], C[ 3 ], Y[ 0 ] * 0.5, Y[ 1 ] * 0.5 ) : 0;
+		audio.jetDown( inMenu ? 0 : dk );
+		const gy = C ? world.ground( vehicle.pos.x, vehicle.pos.z, vehicle.pos.y ) : 0, hgt = vehicle.pos.y - gy;
+		if ( C && hgt < 4 && ! inMenu ) { _jetP.set( vehicle.pos.x, gy + 0.05, vehicle.pos.z ); smoke.emit( 4, Math.max( C[ 0 ], C[ 1 ], C[ 2 ], C[ 3 ] ) * ( 1 - hgt / 4 ), _jetP, vehicle.vel, dt ); }
+		else smoke.emit( 4, 0, _jetP, vehicle.vel, dt );
+
+	}
 	{ const j = !! vehicle.spec.jets; if ( j !== tpHopOn ) { tpHopOn = j; $( 'tpHop' ).style.display = j ? '' : 'none'; } } // the touch jump button: thruster cars only
 	car.animate( dt );
 

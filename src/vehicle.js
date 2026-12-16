@@ -127,10 +127,10 @@ export const CAR_SPECS = [
 	// Tesla's figures: three motors (one front, two rear), four-wheel drive with torque vectoring, 0-60 mph in 1.9 s on the tyres
 	// alone (0-100 mph 4.2 s, the quarter mile 8.8 s) and under 1 s with the cold-gas thrusters (0.81 s measured at the
 	// October 2026 reveal), top speed over 230 mph. Weight not published: about 2 000 kg (200 kWh pack).
-	// One fixed reduction (6.4: 20 000 motor rpm at 370 km/h on 0.314 m tyres), flat torque to 5 300 rpm then about 1 000 kW (10 000 Nm at the wheels, as Tesla said in 2017). ev: no engine
+	// One fixed reduction (6.28: 20 000 motor rpm at 370 km/h on 0.308 m tyres), flat torque to 5 300 rpm then about 1 000 kW (10 000 Nm at the wheels, as Tesla said in 2017). ev: no engine
 	// voice and no recording, the motor whine is synthesised (main.js audio.evSet). jets: the thrusters (main.js JETS,
 	// drive.js `jets`): F the rear thrust in N with the tank open, hop the jump's take-off speed (m/s, ~5 m up).
-	{ id: 'roadster', name: 'Tesla Roadster (SpaceX)', drive: 'awd', split: 0.36, mass: 2000, axle: [ 1.37, - 1.48 ], track: 0.759, r: 0.314, turbo: false, redline: 20000, limit: 20500, final: 1.0, gears: [ 6.4 ],
+	{ id: 'roadster', name: 'Tesla Roadster (SpaceX)', drive: 'awd', split: 0.36, mass: 2000, axle: [ 1.37, - 1.48 ], track: 0.785, r: 0.308, turbo: false, redline: 20000, limit: 20500, final: 1.0, gears: [ 6.28 ],
 		curve: [ [ 0, 1800 ], [ 5300, 1800 ], [ 7500, 1273 ], [ 10000, 955 ], [ 12500, 764 ], [ 15000, 637 ], [ 17500, 546 ], [ 20000, 477 ], [ 20500, 466 ] ], hp: 1340, grip: 1.4, lsd: 0.6, cda: 0.32, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true,
 		jets: { F: 36000, hop: 9.9 }, arb: [ 18000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 0 } },
 ];

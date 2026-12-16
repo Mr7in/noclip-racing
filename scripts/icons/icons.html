@@ -80,5 +80,25 @@ window.look = async ( id, at, dist, dirs ) => {
 	return sheet.toDataURL( 'image/jpeg', 0.9 );
 
 };
+// jets( id, [ { roll, C, Y, nos } ... ] ): the Roadster's thrusters as they fire (car.jets / car.nitro), one 3/4 view per state,
+// the body rolled about its length by `roll` rad (16 Dec 2026)
+window.jets = async ( id, states ) => {
+
+	await carModel( id );
+	const car = buildCar( id, 0 ); scene.add( car.root );
+	const sheet = document.createElement( 'canvas' ); sheet.width = states.length * 710; sheet.height = 396; const g = sheet.getContext( '2d' );
+	for ( const [ k, st ] of states.entries() ) {
+
+		car.root.rotation.set( 0, 0, st.roll || 0 ); car.root.position.set( 0, st.y || 0, 0 ); car.root.updateMatrixWorld( true );
+		car.nitro( st.nos || 0 ); car.jets( st.C || null, st.Y || null ); car.animate( 0.016 );
+		const c = new THREE.Vector3( 0, 0.6 + ( st.y || 0 ), 0 ), dir = new THREE.Vector3( ...( st.dir || [ - 0.7, 0.3, - 0.65 ] ) ).normalize();
+		cam.position.copy( c ).addScaledVector( dir, st.dist || 11 ); cam.lookAt( c ); cam.updateMatrixWorld( true );
+		renderer.setClearColor( 0x9aa3ad, 1 ); renderer.render( scene, cam ); renderer.setClearColor( 0, 0 ); g.drawImage( renderer.domElement, k * 710, 0, 710, 396 );
+
+	}
+	scene.remove( car.root );
+	return sheet.toDataURL( 'image/jpeg', 0.9 );
+
+};
 window.ready = true;
 </script>

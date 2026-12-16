@@ -187,12 +187,12 @@ const CARS = [
 	// ---- Tesla Roadster with the SpaceX package (Martin, 16 Dec 2026) ----
 	// "Tesla Roadster (2028)." by morolucky (Sketchfab, CC BY), fetched with the Sketchfab MCP to Martin's
 	// Downloads\tallinn-racing-cars\tesla-roadster-2028.glb -> raw/tr-roadster2028.glb: one textured mesh, wheels and all, about
-	// a quarter of real size. raw/tr-roadster2028-prep.glb is that split by roadster-prep.py (wheels 'tyre', the same radius
-	// front and rear). Tesla has published no wheelbase: 2.85 m gives 4.55 x 1.91 m and 0.65 m tyres. The four cold-gas nozzles
+	// a quarter of real size. raw/tr-roadster2028-prep.glb is that readied by roadster-prep.py (the model's rims, tyres made new,
+	// the same radius front and rear, normals creased). Tesla has published no wheelbase: 2.85 m gives 4.55 x 1.91 m and 0.65 m tyres. The four cold-gas nozzles
 	// are in the black tail panel. Its one atlas is the livery (silver): no repaint.
 	{ id: 'roadster', src: 'raw/tr-roadster2028-prep.glb', wheelbase: 2.85, axle: [ 1.37, - 1.48 ], tris: 60000, err: 0.02, paint: [],
-		wheelVol: ( n, m ) => m === 'tyre', skinWheels: /^tyre$/,
-		pbr: { paint: /^Material\.001$/, tyre: /^tyre$/, metal: /^$/ } },
+		wheelVol: ( n, m ) => m === 'tyre', skinWheels: /^(tyre|rim|tyre_inner)$/,
+		pbr: { paint: /^Material\.001$/, tyre: /^tyre(_inner)?$/, metal: /^$/ } },
 	// ---- the secret car (Martin, 11 Dec 2026) ----
 	// "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY): a print model (STL in a GLB), one black material, real metres,
 	// length along x with the nose at -x. raw/tr-batmobile89k-prep.glb is that file split by scripts/models/batmobile-prep.py:

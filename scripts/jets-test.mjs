@@ -37,7 +37,7 @@ for ( const sp of [ 0, 100 ] ) {
 	const v = mk( id ), c = ctl();
 	if ( sp ) { upTo( v, c, sp ); c.throttle = 0.3; }
 	c.hopGo = true;
-	let top = 0, rollSum = 0, lastRoll = null, t = 0, landed = - 1, vyLand = 0, minUp = 1;
+	let top = 0, rollSum = 0, lastRoll = null, t = 0, landed = - 1, vyLand = 0, minUp = 1, both = 0, nL = 0, nR = 0;
 	const fwd = new THREE.Vector3(), left = new THREE.Vector3(), up = new THREE.Vector3();
 	const y0 = v.pos.y;
 	while ( t < 5 ) {
@@ -49,7 +49,7 @@ for ( const sp of [ 0, 100 ] ) {
 		const r = Math.atan2( left.y, up.y );
 		if ( lastRoll !== null ) { let d = r - lastRoll; if ( d > Math.PI ) d -= 2 * Math.PI; if ( d < - Math.PI ) d += 2 * Math.PI; rollSum += d; }
 		lastRoll = r;
-		if ( v.hop ) { minUp = Math.min( minUp, up.y ); vyLand = v.vel.y; }
+		if ( v.hop ) { minUp = Math.min( minUp, up.y ); vyLand = v.vel.y; const C = v.jetC; if ( C[ 0 ] > 0.3 && C[ 1 ] > 0.3 ) both ++; else if ( C[ 0 ] > 0.1 ) nL ++; else if ( C[ 1 ] > 0.1 ) nR ++; }
 		else if ( landed < 0 && t > 0.3 ) landed = t;
 
 	}
@@ -59,6 +59,7 @@ for ( const sp of [ 0, 100 ] ) {
 	check( top > 4.2 && top < 6.2, `highest: ${top.toFixed( 2 )} m (5 m)` );
 	check( Math.abs( Math.abs( rollSum ) - 2 * Math.PI ) < 0.5 && minUp < - 0.9, `barrel roll: ${( rollSum * 180 / Math.PI ).toFixed( 0 )} deg, upside down at the top (up.y ${minUp.toFixed( 2 )})` );
 	check( landed > 1.2 && landed < 3.2, `on its wheels after ${landed.toFixed( 2 )} s` );
+	check( both > 10 && nL > 10 && nR > 10, `corner thrusters: all four ${both} steps (take-off, landing), left pair ${nL}, right pair ${nR} (the roll and its stop)` );
 	check( vyLand > - 3.5, `touch-down speed ${( - vyLand ).toFixed( 1 )} m/s down (thrusters aim for 1.6)` );
 	check( up.y > 0.97 && v.wheels.every( w => w.contact ), `upright on four wheels after: up.y ${up.y.toFixed( 3 )}` );
 	if ( sp ) check( kmh( v ) > 60, `drives on at ${kmh( v ).toFixed( 0 )} km/h` );

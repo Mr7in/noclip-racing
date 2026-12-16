@@ -195,11 +195,40 @@ Object.assign( DEFS, {
 	// Tesla Roadster (2nd generation) with the SpaceX package (Martin, 16 Dec 2026). jets: four cold-gas nozzles in the tail
 	// (Tesla hides them behind the rear plate): white jets of gas in place of nitro flames, pointed down for the jump's
 	// take-off and landing (car.jets). Until its model is in, the stand-in is the coupe's profile stretched to its length.
-	roadster: stand( 'coupe', { name: 'Tesla Roadster', jets: true, fixed: true, frontWell: false, noRev: true, colors: [ 0xd8dadd ], accent: 0x111111, zR: - 2.261, zF: 2.289, axle: [ 1.37, - 1.48 ], track: 0.759, tyreR: 0.314, archR: 0.42, sill: 0.13, rim: 0x2a2b2e, spokes: 10, exhaust: [ [ 0.35, 0.38 ], [ 0.17, 0.38 ], [ - 0.17, 0.38 ], [ - 0.35, 0.38 ] ] } ),
+	roadster: stand( 'coupe', { name: 'Tesla Roadster', jets: true, fixed: true, frontWell: false, noRev: true, colors: [ 0xd8dadd ], accent: 0x111111, zR: - 2.261, zF: 2.289, axle: [ 1.37, - 1.48 ], track: 0.785, tyreR: 0.308, archR: 0.42, sill: 0.13, rim: 0x2a2b2e, spokes: 10, exhaust: [ [ 0.35, 0.38 ], [ 0.17, 0.38 ], [ - 0.17, 0.38 ], [ - 0.35, 0.38 ] ] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
 export const CAR_IDS = Object.keys( DEFS );
+// the Roadster's thruster plume (buildCar, D.jets): an open tube 1 m long along -Z from its nozzle at 0, 7 cm across there and
+// 0.42 m at the end; its picture fades along the length (v) in streaks round it (u)
+let JET_GEO = null, JET_TEX = null;
+function jetGeo() {
+
+	if ( JET_GEO ) return JET_GEO;
+	return JET_GEO = new THREE.CylinderGeometry( 0.42, 0.035, 1, 20, 6, true ).rotateX( - Math.PI / 2 ).translate( 0, 0, - 0.5 );
+
+}
+function jetTex() {
+
+	if ( JET_TEX ) return JET_TEX;
+	const W = 64, H = 128, c = document.createElement( 'canvas' ); c.width = W; c.height = H;
+	const g = c.getContext( '2d' ), img = g.createImageData( W, H ), d = img.data;
+	let seed = 11; const rnd = () => ( seed = ( seed * 16807 ) % 2147483647 ) / 2147483647;
+	const streak = Array.from( { length: W }, () => 0.55 + 0.45 * rnd() );
+	for ( let y = 0; y < H; y ++ ) for ( let x = 0; x < W; x ++ ) {
+
+		// row 0 is the far end (v = 1), the last row the nozzle: bright at the nozzle, gone by the end
+		const t = y / ( H - 1 ), fade = Math.pow( t, 1.6 ), s = streak[ x ] * 0.7 + streak[ ( x + 1 ) % W ] * 0.3;
+		const a = Math.min( 1, fade * ( 0.35 + 0.65 * s ) * ( 0.8 + 0.2 * rnd() ) ), i = ( y * W + x ) * 4;
+		d[ i ] = d[ i + 1 ] = d[ i + 2 ] = 255 * a; d[ i + 3 ] = 255;
+
+	}
+	g.putImageData( img, 0, 0 );
+	JET_TEX = new THREE.CanvasTexture( c ); JET_TEX.colorSpace = THREE.SRGBColorSpace;
+	return JET_TEX;
+
+}
 export const carColors = id => ( DEFS[ id ] || DEFS.rally ).colors; // the factory paints, for the garage swatches
 export const carFixed = id => !! ( DEFS[ id ] && DEFS[ id ].fixed ); // livery and wheels as the model came: no paint or rim choice
 
@@ -780,7 +809,32 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		return f;
 
 	} );
-	let flameT = 0, nosK = 0, downK = 0, blastT = 0, hopWas = false;
+	let flameT = 0, nosK = 0;
+	// the Roadster's ten cold-gas thrusters (Tesla, Oct 2026): four in the tail push it along (the flames above, nitro), one at
+	// each corner points down (lift, the roll, the landing) and two at the nose point out sideways (yaw). Each jet is the
+	// flame cone in white, its own material so it fades on its own.
+	const jetK = [ 0, 0, 0, 0, 0, 0 ], jetM = [];
+	if ( D.jets ) {
+
+		// a plume of cold gas, not a flame: narrow at the nozzle, opening out to about six times as wide, fading out along its
+		// length in streaks (an open tube, additive: it reads as a soft white rush). The tail's four use it too.
+		const geo = jetGeo();
+		for ( const f of flames ) { f.geometry = geo; f.children[ 0 ].geometry = geo; }
+
+		const zf = D.zF - 0.36, zr = D.zR + 0.38, xc = D.track + 0.06;
+		const at = [ [ xc, 0.3, zf, - Math.PI / 2, 0 ], [ - xc, 0.3, zf, - Math.PI / 2, 0 ], [ xc, 0.3, zr, - Math.PI / 2, 0 ], [ - xc, 0.3, zr, - Math.PI / 2, 0 ],
+			[ 0.56, 0.42, D.zF - 0.16, 0, - Math.PI / 2 ], [ - 0.56, 0.42, D.zF - 0.16, 0, Math.PI / 2 ] ];
+		for ( const [ x, y, z, rx, ry ] of at ) {
+
+			const m = new THREE.MeshBasicMaterial( { color: 0xe6eef7, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false } );
+			m.map = jetTex(); m.alphaMap = null;
+			const f = new THREE.Mesh( geo, m ); f.position.set( x, y, z ); f.rotation.set( rx, ry, 0, 'YXZ' ); f.visible = false;
+			const core = new THREE.Mesh( geo, m ); core.scale.set( 0.45, 0.45, 0.6 ); f.add( core );
+			body.add( f ); flames.push( f ); jetM.push( { f, m } );
+
+		}
+
+	}
 
 	// ---- the real car model replaces the procedural body and wheels when it has loaded ----
 	const model = MODELS[ id ];
@@ -890,7 +944,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		}
 
 		const box = new THREE.Box3().setFromObject( src );
-		flames.forEach( ( f, i ) => f.position.set( D.exhaust[ i ][ 0 ], D.exhaust[ i ][ 1 ], box.min.z - 0.02 ) );
+		flames.forEach( ( f, i ) => { if ( i < D.exhaust.length ) f.position.set( D.exhaust[ i ][ 0 ], D.exhaust[ i ][ 1 ], box.min.z - 0.02 ); } ); // (the Roadster's other thrusters after them keep their places)
 		const P = PLATES[ id ];
 		if ( P ) {
 
@@ -1348,25 +1402,31 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		pop( k = 1 ) { buzz( k ); flameT = 0.07 + 0.05 * k; for ( const f of flames ) f.scale.set( 0.8 + Math.random() * 0.6, 0.8 + Math.random() * 0.6, 0.6 + k * ( 0.6 + Math.random() ) ); },
 		// nitro (11 Dec 2026): a steady blue flame out of every tailpipe while it flows, flickering in length
 		nitro( k ) { nosK = k; },
-		// the thrusters' jets pointed down (k 0..1: the landing burn, drive.js v.jetDown) and the take-off blast (a jump starts)
-		jets: D.jets ? ( k, hop ) => { if ( hop && ! hopWas ) blastT = 0.35; hopWas = hop; downK = k; } : null,
+		// the other six thrusters (drive.js jetStep): C the four corner ones that point down out of the floor (FL, FR, RL, RR),
+		// Y the two at the nose that point out sideways (left, right), each 0..1
+		jets: D.jets ? ( C, Y ) => { for ( let i = 0; i < 4; i ++ ) jetK[ i ] = C ? C[ i ] : 0; jetK[ 4 ] = Y ? Y[ 0 ] : 0; jetK[ 5 ] = Y ? Y[ 1 ] : 0; } : null,
 		animate( dt ) {
 
 			flameT = Math.max( 0, flameT - dt );
 			if ( D.jets ) {
 
-				// cold gas: white, see-through, long; down for the jump (take-off blast, landing burn), else out of the back
-				blastT = Math.max( 0, blastT - dt );
-				const dn = Math.max( downK, blastT / 0.35 ), o = Math.max( nosK, dn );
-				for ( const f of flames ) {
-
-					f.visible = o > 0.02;
-					f.rotation.x += ( ( dn > 0.02 ? - Math.PI / 2 : 0 ) - f.rotation.x ) * Math.min( 1, dt * 30 );
-					f.scale.set( 1.3 + Math.random() * 0.5, 1.3 + Math.random() * 0.5, ( dn > 0.02 ? 1.2 + 1.6 * dn : 2.2 ) + Math.random() * 1.2 );
-
-				}
+				// cold gas: white, see-through, long, flickering. The tail's four with the nitro button, the others as drive.js
+				// fires them
+				const nr = D.exhaust.length;
+				for ( let i = 0; i < nr; i ++ ) { const f = flames[ i ]; f.visible = nosK > 0.02; const b = 0.8 + Math.random() * 0.3; f.scale.set( b, b, 2.2 + Math.random() * 0.8 ); }
+				if ( ! flameMat.map ) { flameMat.map = jetTex(); coreMat.map = flameMat.map; flameMat.needsUpdate = coreMat.needsUpdate = true; }
 				flameMat.color.setHex( 0xe6eef7 ); coreMat.color.setHex( 0xffffff );
-				flameMat.opacity = o * 0.42; coreMat.opacity = o * 0.55;
+				flameMat.opacity = nosK * 0.55; coreMat.opacity = nosK * 0.6;
+				jetM.forEach( ( { f, m }, i ) => {
+
+					const k = jetK[ i ], side = i >= 4;
+					f.visible = k > 0.03;
+					if ( ! f.visible ) return;
+					m.opacity = Math.min( 0.7, 0.25 + 0.5 * k );
+					const b = 0.75 + 0.35 * k + Math.random() * 0.2;
+					f.scale.set( b, b, ( side ? 0.7 + 0.9 * k : 0.9 + 1.6 * k ) + Math.random() * 0.4 );
+
+				} );
 				return;
 
 			}
