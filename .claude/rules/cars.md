@@ -470,3 +470,25 @@ paths:
   Looked over from four sides and the icon redone; the black shapes on the bonnet are still the carbon vents (another material).
 - "The R32's plate is mirrored": the Polt banner's car picture (.pa-car, the golf4 icon) was flipped with scaleX(-1), which
   mirrored its plate. The flip is gone; the car in the game was never mirrored.
+
+## Tesla Roadster with the SpaceX package (16 Dec 2026)
+- Martin: the 2nd-generation Roadster with its cold-gas thrusters, open to everyone at once, real specs. Scope: project doc
+  `claude/tesla-roadster-skoop.md`. Handling side (thrusters, jump, barrel roll) is in handling.md under the same date.
+- Model: morolucky's "Tesla Roadster (2028)." (Sketchfab, CC BY), fetched with the Sketchfab MCP. The MCP runs as the Windows user
+  `marti`: save to C:\Users\marti\Downloads\tallinn-racing-cars\ (the device bridge's own home is another user, and the MCP
+  cannot write there), then grant that folder read-only and stage it. -> raw/tr-roadster2028.glb.
+- One textured mesh (50 000 triangles, a quarter of real size), staggered wheels. `python3 roadster-prep.py raw/tr-roadster2028.glb
+  raw/tr-roadster2028-prep.glb` cuts the wheels out by cylinder (TOL 1.1 of the fitted tread ring: at 1.04 a jagged band of tyre
+  stayed on the body) and scales both to the front tyre's size (FIT 0.0785: the front arch is tight, a bigger front tyre stood
+  through the wing). Then `CARS=roadster node build-cars.mjs`. Wheelbase 2.85 m (Tesla publishes none): 4.55 x 1.91 x 1.12 m,
+  tyres 0.314 m.
+- car.js DEFS `roadster`: `fixed` (the atlas is the silver livery), `noRev`, `jets` (white gas jets in place of nitro flames,
+  `car.jets( down, hop )` points them down for the jump), `frontWell: false` (new: no drawn liner at the front, its top stood
+  through the low front wings as black boxes; the rear ones stay), LAMPS the thin red bars under the wing [ 0.52, 0.815 ],
+  the four nozzles in the black tail panel at x +-0.17 / +-0.35, y 0.38 (lamp sheet).
+- No cabin in the model (the glass is a brown picture): no cockpit-data / clusters entry, the cockpit view falls back to the bonnet.
+- Sound: no engine at all. audio.json engines.roadster `{ ev: true }` (pack.py writes it for an `ev` entry in masters/engines.json);
+  audio `evOn` turns the engine voice and the recordings off and `evSet` synthesises the motors: the electrical note (rpm / 60
+  x 4 pole pairs), its 2nd harmonic, the reduction gear's whine (rpm / 60 x 9), the inverter's stepping tone under ~70 km/h, a
+  hum of current under load; louder on load, thin on regen. Thrusters: `jetBurst` (take-off, touch-down), `jetDown` (the landing
+  burn), the rear thrust reuses the nitro hiss. engine-render.mjs skips `ev` cars.

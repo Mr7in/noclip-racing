@@ -222,3 +222,20 @@ paths:
   counter-key held: supra holds 39..49 deg for 3 s (was pulled to ~15). Pad changed little (arcade-test).
 - drive-test (arcade) has the same two failures as before this change: golf2 0-100 with TC, cuda's key tap at 85 km/h (3.3 s,
   was 3.2 s).
+
+## Thrusters and the jump: the Tesla Roadster (16 Dec 2026)
+- spec `jets` { F, hop } (vehicle.js `roadster`), drive.js `jetStep` (called after the aero drag): `inp.jet` 0..1 pushes F N
+  along the car (not through the tyres); `inp.hopGo` (one press) gives the body hop m/s upwards and starts `v.hop`. While it
+  flies a spring-damper torque (JUMP.kp / kd, in the body's own inertia) holds it on a target attitude: the heading it took off
+  with, level, rolled by an eased 0..2 pi between JUMP.roll 0.12 and 1.2 s (always to the right) with the roll rate fed forward.
+  The normal air levelling is off during a hop. On the way down, once the roll is done and below JUMP.low 4.5 m, an upward
+  force (at most 3.2 g) brings it to JUMP.land 1.6 m/s at the wheels (`v.jetDown` for the jets and the sound). It ends on three
+  wheels or after 6 s; vehicle.place clears it.
+- main.js: the nitro button and tank drive the thrusters for a `jets` car (`ctl.jet`, no extra torque); `hopTry` (action 'hop':
+  J and L3 by default, V is the photo mode; the touch button #tpHop shows for jet cars) costs HOP_COST 0.45 of the tank, on the
+  ground only. The tacho calls the tank ÕHK.
+- Numbers (Tesla: 0-60 mph 1.9 s on the tyres, under 1 s with the thrusters, 0.81 measured; 0-100 mph 4.2 s; over 370 km/h):
+  1 800 Nm to 5 300 rpm then ~1 000 kW, one gear 6.4, grip 1.4, F 36 kN. `node scripts/jets-test.mjs` (in npm test) measures
+  2.2 / 0.9 / 4.2 s, 372 km/h, and the jump at 0 and 100 km/h: 4.9 m up, 360 deg, on its wheels after 2.5 s at 2 m/s.
+- drive-test: an `ev` car passes the handbrake turn by turning past 100 deg (its front motor pulls the nose round, it hardly
+  slides); launch-test: its zone starts at the bite point, so an idle start counts as good as one in the zone.

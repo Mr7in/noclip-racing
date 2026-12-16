@@ -195,7 +195,7 @@ Object.assign( DEFS, {
 	// Tesla Roadster (2nd generation) with the SpaceX package (Martin, 16 Dec 2026). jets: four cold-gas nozzles in the tail
 	// (Tesla hides them behind the rear plate): white jets of gas in place of nitro flames, pointed down for the jump's
 	// take-off and landing (car.jets). Until its model is in, the stand-in is the coupe's profile stretched to its length.
-	roadster: stand( 'coupe', { name: 'Tesla Roadster', jets: true, colors: [ 0xb3121b, 0xf1f1ee, 0x101114, 0x9aa1a8, 0x1f3f8f ], accent: 0x111111, zR: - 2.12, zF: 2.08, axle: [ 1.25, - 1.35 ], track: 0.82, tyreR: 0.345, archR: 0.43, sill: 0.13, rim: 0x2a2b2e, spokes: 10, exhaust: [ [ 0.42, 0.42 ], [ 0.16, 0.42 ], [ - 0.16, 0.42 ], [ - 0.42, 0.42 ] ] } ),
+	roadster: stand( 'coupe', { name: 'Tesla Roadster', jets: true, fixed: true, frontWell: false, noRev: true, colors: [ 0xd8dadd ], accent: 0x111111, zR: - 2.261, zF: 2.289, axle: [ 1.37, - 1.48 ], track: 0.759, tyreR: 0.314, archR: 0.42, sill: 0.13, rim: 0x2a2b2e, spokes: 10, exhaust: [ [ 0.35, 0.38 ], [ 0.17, 0.38 ], [ - 0.17, 0.38 ], [ - 0.35, 0.38 ] ] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
@@ -883,7 +883,9 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			spin.add( wm ); pivot.add( spin ); body.add( pivot );
 			const sz = new THREE.Box3().setFromObject( w ).getSize( new THREE.Vector3() );
 			wheels.push( { pivot, spin, baseY: hub.y, r: sz.y / 2, w: sz.x } );
-			if ( ! D.open ) well( hub.x - Math.sign( hub.x ) * 0.03, hub.y, hub.z, sz.y / 2 + 0.06, sz.x + 0.04 ); // open wheels (the F1 car) have no arches to line
+			// open wheels (the F1 car) have no arches to line; frontWell false: none at the front (the Roadster's front wings are
+			// lower than a liner's top and it stood out through them as black boxes)
+			if ( ! D.open && ( D.frontWell !== false || hub.z < 0 ) ) well( hub.x - Math.sign( hub.x ) * 0.03, hub.y, hub.z, sz.y / 2 + 0.06, sz.x + 0.04 );
 
 		}
 
@@ -1001,7 +1003,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		celica: [ 0.47, 0.76, 0.25, 0.14 ], r34: [ 0.57, 0.84, 0.35, 0.18 ], gryaris: [ 0.64, 0.99, 0.18, 0.15 ], f40: [ 0.567, 0.593, 0.14, 0.14 ],
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
-		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ] }[ id ] || [ 0.56, 0.9, 0.46, 0.26 ];
+		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ] }[ id ] || [ 0.56, 0.9, 0.46, 0.26 ];
 	// Each glow is a small grid that follows the lamp: a ray from behind finds the body under every point of the
 	// grid, so the glow wraps round the corner with the lens and floats 3 cm clear of it, never inside the body.
 	body.updateMatrixWorld( true );
