@@ -137,3 +137,16 @@ paths:
 - The edge lines follow the old zebra, which was the OSM node, not the photo: some sit up to ~1 m off the real dash rows and
   cover only the carriageway the zebra covered. Map-wide rule (OSM crossing at traffic signals = edges, not a zebra) not done:
   the packs do not keep the crossing's tags. Checked: both marks' cameras after (zebras gone, dashed edges), npm test.
+
+## Hatched medians by hand (Kaardipatrull, 16 Dec 2026, evening)
+- Martin's mark mxlvsvkc (Mustamäe, -2539,2001, "sõidurajad ei vasta päriselule"): the photo has 2 + 2 lanes with a 1.4 m
+  hatched median (solid edges, stripes every 3 m) for 111 m north of the junction; the pack had the band's two edges as dashed
+  lane lines, so the game showed one more lane. The pack format has no hatched area and plan-paint does not read one.
+- `scripts/paint/hand-hatch.json` + `python3 scripts/paint/hand-hatch.py` (DRY=1): each band (centre line a -> b, width,
+  stripe period, skew) cuts every pack line out of the band (remainders of 6 m+ keep their dash phase) and draws two solid
+  12 cm edge lines (flag 64) and 0.5 m stripe quads; a second run gives the same packs, a rebuilt sheet needs it run again.
+  Band read off the photo unrolled along the road (edges from the column profile, period and skew from the stripe
+  autocorrelation). Checked: plan over the photo, the mark's camera and a top view after, npm test.
+- Same run, mark mxlvv12d (-3288,2080, "two lanes, then suddenly three"): vale, the photo has the third lane from the same
+  junction (a short-dash turn lane line).
+- Other hatched medians (e.g. mxm0l4lu's chevrons at the motorway exit) can go in the same list once read off the photo.
