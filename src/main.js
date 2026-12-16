@@ -57,7 +57,7 @@ import { initScatter, tickScatter } from './tyrescatter.js';
 import { applyPoi } from './poi.js';
 import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
-import { tickReveal, setWarm, setPrep, revealStats, revealPeek } from './reveal.js';
+import { tickReveal, setWarm, setPrep, revealStats, revealPeek, setWarmLimit } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
 import { slot as idleSlot, starved, idleStats } from './idle.js';
 import { CarShadow } from './carshadow.js';
@@ -516,6 +516,7 @@ roads.parked.skip = isMeetLot;
 // drawn into (`present`): a program is specific to it.
 const warmUp = root => { renderer.setRenderTarget( lite ? null : lookRT ); let p; try { p = renderer.compileAsync( root, camera, scene ); } catch { p = Promise.resolve(); } renderer.setRenderTarget( null ); return p; };
 setPrep( o => tagOne( o ) );
+if ( isTouch ) setWarmLimit( 1, 1 ); // phones: one shader compile at a time (reveal.js)
 setWarm( o => { const v = o.layers.mask; o.layers.mask = o.userData.rv; const p = warmUp( o ); o.layers.mask = v; return p; } );
 const cityCars = new CityCars( roads.parked, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the game's own cars among the parked ones
 // secret cars standing somewhere on the map (src/secret.js): drive up to one and it is yours (the unlock notice offers it)
@@ -6667,7 +6668,7 @@ function benchResult( R, size ) {
 	const L = store.get( 'benchLast', {} ); L[ R.tier ] = { ver: BENCH_VER, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, gpu: R.gpuName, at: Date.now() }; store.set( 'benchLast', L );
 	openMenu(); evKey = 'bench:' + R.tier; showView( 'modes', { push: true, race: 'bench' } );
 	benchShow( R );
-	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit, loaf: R.loaf } } ).then( A => {
+	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit, loaf: R.loaf, cal: R.cal, progs: R.progs, warms: R.warms } } ).then( A => {
 
 		if ( ! A || ! benchRes || benchRes.hidden ) return;
 		benchRes.querySelector( '.br-place' ).textContent = A.rank ? `${t( 'Koht seadmete edetabelis' )}: ${A.rank}. / ${A.n} (${t( TIER_NAMES[ R.tier ] )})` : '';
@@ -6906,7 +6907,7 @@ addEventListener( 'visibilitychange', () => { stall.hid = true; } );
 // <stage><avg ms>' for the three biggest stages, the loading done between frames per drawn frame ('i' ms) and how often
 // it ran past the next frame's start ('o').
 const SPENT = { n: 0, js: [], st: {} };
-const BF = { on: false, st: {}, idle0: 0, idle1: 0, sh0: 0, w0: 0, l0: 0, sh: 0, warm: 0, lets: 0, heap: 0 }; // one frame's account while the benchmark runs
+const BF = { on: false, cal: 0, st: {}, idle0: 0, idle1: 0, sh0: 0, w0: 0, l0: 0, sh: 0, warm: 0, lets: 0, heap: 0 }; // one frame's account while the benchmark runs
 window.__spent = SPENT; // (test tools)
 function spentLine() {
 
@@ -7036,6 +7037,9 @@ function frame( now ) {
 	pacer.cap = governor.cap;
 	if ( ! pacer.tick( now ) ) return;
 	frameT0 = performance.now(); BF.idle0 = idleStats.all;
+	// the benchmark's yardstick: the same small sum every frame. When it takes several times its usual, the whole thread was slow
+	// (another thread had the core, the phone throttled), not the game's own work that frame (bench.js flag `x`).
+	if ( BF.on ) { let a = 0; for ( let i = 0; i < 2000; i ++ ) a += Math.sqrt( i * 1.0001 + a ) % 3; BF.cal = performance.now() - frameT0 + a * 0; }
 	const dt = Math.min( 0.1, ( now - last ) / 1000 );
 	last = now;
 

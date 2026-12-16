@@ -353,3 +353,20 @@ paths:
 - Second version, same day: flags T / G / P (textures, geometries, programs new on the card that frame), the reflection pass
   as its own stage `env`, and `loaf`: the browser's Long Animation Frame entries (over 50 ms): [ s, ms, script ms, style +
   layout ms, longest script's invoker ].
+
+## Hitches, what the second list said (16 Dec 2026, 10:01; `bench_run` ids 4, 5)
+- Desktop Täis, Fabia: 141.6 FPS (the best so far; the 107 an hour before was not the engine), frame JS 4.8 ms, 501 calls, 1 %
+  low 40.5. 114 hitches of ~12 700 frames, nearly all `?`: gaps of 36..46 ms (one of 140) around frames with 4..5 ms of JS and
+  6..7 ms GPU; the browser's own long-frame entry for the 140 ms one has 6 ms of script and no layout. Outside the game's
+  code; what, is not known (the GPU process, the compositor, another program). Two frames had 34..37 ms inside `render` with
+  one new geometry (L1G1, L3G2).
+- Phone Kerge: 57 FPS, 1 % low 13.7, 13 frames over 100 ms, and ALL twelve longest lie between 47.9 and 51.2 s of the run
+  (Sõpruse pst by the fuel station at about -1800, 2600): every stage of the loop long at once (render 40..80 ms, the audio
+  stage 30..50 ms, stream 24..30 ms), W4 on a third of them. Headless on Kerge the drive compiles 28 new programs (the fuel
+  station's baked materials, a parked game car's paint) and calls the warm-up 355 times.
+- Done on that: phones start ONE shader compile at a time (reveal.js `setWarmLimit( 1, 1 )`, main.js by `isTouch`; elsewhere
+  four a frame as before). Not proven to be the cause: the next phone run says (flag `x<n>` = the frame's yardstick sum took
+  n times its usual, so the whole thread was slow; `progs`, `warms` = the run's totals; `cal` = the yardstick's usual ms).
+- Also measured headless (Kerge, 40 s of the drive, sampling heap profiler): 21 MB of garbage a second, 8.4 of it the street
+  chunk builder (roads.js buildSteps: polygon, mesh, strip, buildProps, put), 2.7 world.js sinkStep (computeVertexNormals,
+  visGround); the heap runs 350..450 MB. A candidate for the phone's long frames (GC), untouched so far.

@@ -20,7 +20,12 @@ const queue = [], seen = new WeakSet();
 // `warm( mesh )` (renderer.compileAsync, set by main.js) compiles it in the background; meshes with known materials go on.
 let warm = null;
 const known = new Set(), compiling = new Map(), held = [], stats = { warms: 0, again: 0 };
-const WARMS = 4;
+let WARMS = 4;
+// How many compiles may start in a frame, and how many may run at once (main.js sets it by the device). On a phone each compile
+// is a driver thread beside the game's own: Martin's Adreno 722, 16 Dec 2026, benchmark: three seconds by a fuel station where
+// frames with four compiles started (W4) had every stage of the loop four to fifteen times its usual length. One at a time there.
+let ATONCE = Infinity;
+export function setWarmLimit( perFrame, atOnce = Infinity ) { WARMS = perFrame; ATONCE = atOnce; }
 export function setWarm( fn ) { warm = fn; }
 // `prep( mesh )` (main.js tagOne) gives a mesh the shadow flags it will be drawn with before its key is taken and it is
 // warmed: the once-a-second sweep used to set them only after the warm-up, so the program actually drawn was a different
@@ -109,7 +114,7 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 				if ( ! compiling.has( k ) ) {
 
 					// at most WARMS new compiles a frame: each one is a walk over the scene
-					if ( warms >= WARMS ) break;
+					if ( warms >= WARMS || compiling.size >= ATONCE ) break;
 					warms ++; stats.warms ++; stats.allWarms = ( stats.allWarms || 0 ) + 1;
 					let p; try { p = Promise.resolve( warm( o ) ); } catch { p = Promise.resolve(); }
 					compiling.set( k, p.catch( () => {} ).then( () => { known.add( k ); compiling.delete( k ); } ) );
