@@ -1897,7 +1897,7 @@ export class Roads {
 
 		};
 
-		const fillPoly = ( flat, code, mark = null ) => {
+		const fillPoly = ( flat, code, mark = null, skip = null ) => {
 
 			let i0 = N, i1 = 0, j0 = N, j1 = 0;
 			const P = [];
@@ -1922,6 +1922,7 @@ export class Roads {
 					for ( let i = Math.max( ia, Math.ceil( xs[ m ] - 0.5 ) ); i <= e; i ++ ) {
 
 						const q = j * N + i;
+						if ( skip && skip( ox + i + 0.5, oz - j - 0.5 ) ) continue; // a footway on another level (tunnel, footbridge)
 						// raised pavement: the grip of a street cell stays, but the cell is raised wherever the pavement is drawn over it
 						if ( mark ) { if ( ras[ q ] === 0 || ras[ q ] === code || code === 1 ) ras[ q ] = code; mark[ q ] = 1; }
 						else if ( ras[ q ] === 0 || code === 1 ) ras[ q ] = code;
@@ -2754,11 +2755,73 @@ export class Roads {
 			return ( x, z ) => { for ( const q of over ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return true; return false; };
 
 		};
+		// Footways on another level: the base map draws every level, so a footway in a tunnel under a street (the four
+		// pedestrian tunnels under the Ülemiste roundabout, Kaardipatrull mxoik1n5) or on a footbridge over a cutting (Laagna
+		// tee) lies on top of the carriageway polygon (type 4) it crosses. Laid on the ground it drew a light band across the
+		// lanes. Where a footway piece (5, 6) lies inside a base map carriageway AND an OSM car way on the ground (kind 1..3)
+		// runs there within its drawn half width, the footway is on the other level: that part is left out (a footbridge OSM
+		// maps is drawn as its own deck). Map-wide 72 such overlaps, ~2 000 m² (scripts/paint/check-levels.py).
+		const CW4 = ( d.a || [] ).filter( ( [ t, f ] ) => t === 4 && f.length >= 6 ).map( ( [ , flat ] ) => {
+
+			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+			for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
+			return { flat, x0, x1, z0, z1 };
+
+		} );
+		const CWS = [];
+		if ( CW4.length ) for ( const w of d.w || [] ) {
+
+			if ( w[ 0 ] > 3 || w[ 4 ] !== 0 ) continue;
+			const f = w[ 7 ], hw = w[ 1 ] / 2;
+			for ( let k = 0; k + 3 < f.length; k += 2 ) {
+
+				// the axis and four lines beside it inside the drawn width (a carriageway polygon of the base map may hold
+				// only the turn lanes or one side of the road, which the axis does not run through)
+				const dx = f[ k + 2 ] - f[ k ], dz = f[ k + 3 ] - f[ k + 1 ], l = Math.hypot( dx, dz ) || 1, nx = dz / l, nz = - dx / l;
+				for ( const o of [ 0, - 0.85, - 0.45, 0.45, 0.85 ] ) CWS.push( f[ k ] + nx * o * hw, f[ k + 1 ] + nz * o * hw, f[ k + 2 ] + nx * o * hw, f[ k + 3 ] + nz * o * hw, hw );
+
+			}
+
+		}
+		const otherLevelOf = ( type, flat ) => {
+
+			if ( ( type !== 5 && type !== 6 ) || ! CWS.length ) return null;
+			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+			for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
+			// the carriageway polygons a car way on the ground runs through (a point of it, or a segment's middle, inside)
+			const polys = CW4.filter( q => {
+
+				if ( ! ( q.x0 < x1 && q.x1 > x0 && q.z0 < z1 && q.z1 > z0 ) ) return false;
+				if ( q.car !== undefined ) return q.car;
+				q.car = false;
+				for ( let k = 0; k < CWS.length && ! q.car; k += 5 ) {
+
+					for ( const s of [ 0, 0.5, 1 ] ) {
+
+						const x = CWS[ k ] + ( CWS[ k + 2 ] - CWS[ k ] ) * s, z = CWS[ k + 1 ] + ( CWS[ k + 3 ] - CWS[ k + 1 ] ) * s;
+						if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) { q.car = true; break; }
+
+					}
+
+				}
+				return q.car;
+
+			} );
+			if ( ! polys.length ) return null;
+			const f = ( x, z ) => { for ( const q of polys ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return true; return false; };
+			// only when the piece really crosses: some of its own outline points must test inside (a footway beside the
+			// street shares the carriageway's edge, its points sit on it and test either way: that is not enough)
+			let n = 0;
+			for ( let k = 0; k + 3 < flat.length; k += 2 ) for ( let s = 0.25; s < 1; s += 0.25 ) if ( f( flat[ k ] + ( flat[ k + 2 ] - flat[ k ] ) * s, flat[ k + 1 ] + ( flat[ k + 3 ] - flat[ k + 1 ] ) * s ) ) n ++;
+			return n >= 2 ? f : null;
+
+		};
 		for ( const [ type, flat ] of d.a || [] ) {
 
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
-			const wallCut = areaCut, under = underOf( type, flat );
+			const wallCut = areaCut, under0 = underOf( type, flat ), other = otherLevelOf( type, flat );
+			const under = other ? ( under0 ? ( x, z ) => under0( x, z ) || other( x, z ) : other ) : under0;
 			const fy = SH ? cutSide : null, cy = SH ? cutY : ( type === 4 || type === 0 || type === 3 ) ? null : topY;
 			// a place that lays its own ground (Vabaduse väljak's terrace and the car park's ramp): the base map's pieces there go
 			if ( this.own && ( () => { let x = 0, z = 0; for ( let k = 0; k < flat.length; k += 2 ) { x += flat[ k ]; z += flat[ k + 1 ]; } return this.own( x * 2 / flat.length, z * 2 / flat.length ); } )() ) continue;
@@ -2770,8 +2833,8 @@ export class Roads {
 			// dark asphalt showed through the light islands): the junction caps (hulls of the arms, 7.1 cm) and the carriageway
 			// strips (6.8..6.9 cm) reach over them where the junction is not a neat hull, and they were drawn at 5.5..6 cm. The base
 			// map is kerb-exact, the hulls are not: the base map wins (7.3 cm, and a stronger polygon offset in paving / walk).
-			if ( type === 5 ) { B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under ); fillPoly( flat, 1, raisedMask ); continue; } // asphalt footway (Tallinn base map)
-			if ( type === 6 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut ); fillPoly( flat, 2, raisedMask ); continue; } // paved footway (Tallinn base map)
+			if ( type === 5 ) { B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under ); fillPoly( flat, 1, raisedMask, other ); continue; } // asphalt footway (Tallinn base map)
+			if ( type === 6 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, other ); fillPoly( flat, 2, raisedMask, other ); continue; } // paved footway (Tallinn base map)
 			if ( type === 0 || type === 3 ) { B.parking.polygon( flat, type === 3 ? 0.074 : 0.05, fy, cy, wallCut, 36, under ); fillPoly( flat, 1 ); }
 			else if ( type === 1 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut ); fillPoly( flat, 2 ); }
 			else { B.paving.polygon( flat, 0.0735, fy, cy, wallCut ); fillPoly( flat, 2, raisedMask ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
