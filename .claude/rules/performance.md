@@ -341,3 +341,15 @@ paths:
 - Headless (software renderer) every one of the twelve longest frames on Kerge drew the shadow map; that proves nothing for
   a real card. Read Martin's runs before changing the shadows. Test tools: never leave `__game.loadBudget` set when measuring
   (400 ms of loading inside a frame reads as `stream` hitches).
+- Martin's three runs with the first hitch list (16 Dec, 09:31..09:35; `bench_run` ids 1..3): the shadow map is NOT it (desktop
+  118 of the hitches on a shadow frame, none of the twelve longest; phone 34 of 570). Phone Kerge 61 FPS, 1 % low 23: the long
+  frames are 45..60 ms INSIDE the render stage's JS (ren53, ren58, ren44; few or no meshes let in), once `aud30.8`, twice a
+  gap with W4 and ordinary JS. Laptop UHD Mini: gaps of 85..145 ms with 9..18 ms of JS and ~18 ms GPU, half with L1..L5.
+  Desktop Täis: gaps of 28..43 ms with 8..14 ms JS and 6..10 ms GPU. So on the PCs the time is outside the game's JS.
+  That first list took the run's fastest gap as the usual one (4.3 ms at 240 Hz: 4952 "hitches", every cause `render`); now the
+  usual gap is the median of the last 240 (`typ`). Desktop read 107 FPS / low 43 against 126 / 57 the evening before, with
+  433 calls against 762: unexplained (other car, other load, or the list's own cost; it now does its sorting only for a row
+  that makes the twelve).
+- Second version, same day: flags T / G / P (textures, geometries, programs new on the card that frame), the reflection pass
+  as its own stage `env`, and `loaf`: the browser's Long Animation Frame entries (over 50 ms): [ s, ms, script ms, style +
+  layout ms, longest script's invoker ].

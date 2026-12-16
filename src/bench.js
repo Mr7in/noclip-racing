@@ -43,7 +43,27 @@ export class Bench {
 		this.state = ''; // '', 'load', 'settle', 'run', 'end' (the 90 s are over: the car brakes to a stand, 'VALMIS' on the bar, then onDone)
 		this.tier = 0; this.t0 = 0; this.y = null; this.pitch = 0; this.yaw = 0;
 		this.iv = []; this.js = []; this.gpu = []; this.calls = 0; this.tris = 0; this.n = 0; this.last = 0; this.stalls = 0;
-		this.hit = []; this.prev = null; this.why = {};
+		this.hit = []; this.prev = null; this.why = {}; this.loaf = [];
+		// The browser's own account of a long frame (Long Animation Frames, Chrome 123+; frames over 50 ms): how long it was, how
+		// much of it was the page's scripts and how much style and layout after them, and what started the longest script. The
+		// eight longest of a run: [ s into the run, ms, script ms, style + layout ms, the longest script's invoker ].
+		try {
+
+			new PerformanceObserver( L => {
+
+				if ( this.state !== 'run' ) return;
+				for ( const e of L.getEntries() ) {
+
+					let sc = 0, top = null; for ( const x of e.scripts || [] ) { sc += x.duration; if ( ! top || x.duration > top.duration ) top = x; }
+					const lay = e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0;
+					this.loaf.push( [ Math.round( ( e.startTime - this.t0 ) / 100 ) / 10, Math.round( e.duration ), Math.round( sc ), Math.round( lay ), top ? String( top.invoker || top.name || '' ).replace( /^https?:\/\/[^/]+/, '' ).slice( 0, 48 ) + ' ' + Math.round( top.duration ) : '' ] );
+					this.loaf.sort( ( a, b ) => b[ 1 ] - a[ 1 ] ); if ( this.loaf.length > 8 ) this.loaf.length = 8;
+
+				}
+
+			} ).observe( { type: 'long-animation-frame', buffered: false } );
+
+		} catch { /* not in this browser */ }
 		this.hud = document.createElement( 'div' ); this.hud.id = 'bench-hud'; this.hud.hidden = true;
 		this.hud.innerHTML = '<b></b><span class="bh-bar"><i></i></span><em></em><small></small>';
 		document.body.append( this.hud );
@@ -70,7 +90,7 @@ export class Bench {
 
 		this.state = 'load'; this.tier = tier; this.y = null; this.pitch = 0;
 		this.iv.length = 0; this.js.length = 0; this.gpu.length = 0; this.calls = 0; this.tris = 0; this.n = 0; this.last = 0; this.stalls = 0;
-		this.hit.length = 0; this.prev = null; this.why = {}; this.hitN = 0; this.hitS = 0; this.fast = 0;
+		this.hit.length = 0; this.prev = null; this.why = {}; this.hitN = 0; this.hitS = 0; this.typ = 0; this.jsTyp = 0; this.loaf.length = 0;
 		this.shown = null; this.hud.hidden = false; this.paint( this.o.t( 'Laen linna' ), 0, '' );
 
 	}
@@ -132,37 +152,48 @@ export class Bench {
 
 	// Hitches (16 Dec 2026: the 1 % low was half the average or worse on all three of Martin's devices, and nothing said why).
 	// `now` is the frame's START, so the gap to the frame before is that frame's doing: its JS, the loading done in the idle
-	// time after it, the card. The frame's own account comes in `F` (main.js): st = ms per loop stage, idle = idle.js busy ms
-	// so far, sh = shadow maps drawn so far, warm / lets = shaders warmed and meshes let in so far (reveal.js), heap = JS heap MB.
-	// A gap over 1.6 x the run's fastest pace so far is a hitch: counted by its cause in `why` (ms over the pace, summed), and
-	// the twelve longest are kept whole in `hit`: [ s into the run, gap ms, JS ms, idle ms, GPU ms, cause, top stages, flags ].
-	// hitS = hitches whose frame also drew the shadow map.
-	// Causes: a loop stage's name (the biggest one, when the JS alone was over the pace), 'idle' (loading between the frames),
-	// 'gpu' (the card's time over the pace), 'gc' (the heap fell by 8 MB or more), else '?' (the browser: compositor, another tab).
+	// time after it, the card, or the browser's own work after the frame (style, layout, paint: see `loaf`). The frame's own
+	// account comes in `F` (main.js `BF`): st = ms per loop stage, idle = idle.js busy ms so far, sh = shadow maps drawn, warm /
+	// lets = shaders warmed and meshes let in (reveal.js), tex / geo / prog = textures, geometries and programs the card got.
+	// A gap over 1.7 x the usual one (`typ`: the median of the last 240 gaps, taken every 60 frames) + 2 ms is a hitch. Its
+	// cause: the biggest loop stage when the frame's JS explains most of what the gap is over the usual, else 'idle' (loading
+	// between the frames), else 'gpu' (the card's time over the usual gap), else '?' (outside the game's own code).
+	// `why` sums the ms over the usual gap by cause; hitS counts hitches whose frame drew the shadow map; the twelve longest are
+	// kept whole in `hit`: [ s into the run, gap ms, JS ms, idle ms, GPU ms, cause, top stages, flags ], flags: S shadow map,
+	// W<n> shaders warmed, L<n> meshes let in, T<n> textures, G<n> geometries, P<n> programs new on the card.
+	// (The first version, that morning, took the run's FASTEST gap as the usual one: on the 240 Hz desktop that was one refresh,
+	// 4.3 ms, every frame was a "hitch" and every cause read `render`.)
 	frame( now, js, gpu, calls, tris, F ) {
 
 		if ( this.state !== 'run' ) return;
 		const P = this.prev;
 		if ( this.last ) {
 
-			const d = now - this.last; this.iv.push( d ); if ( d > 100 ) this.stalls ++;
-			this.fast = Math.min( this.fast || 1e9, Math.max( 4, d ) );
-			if ( P && F && this.iv.length > 20 && d > this.fast * 1.6 + 2 ) {
+			const d = now - this.last, n = this.iv.push( d ); if ( d > 100 ) this.stalls ++;
+			if ( n >= 60 && n % 60 === 0 ) { const a = this.iv.slice( - 240 ).sort( ( x, y ) => x - y ); this.typ = a[ a.length >> 1 ]; }
+			const typ = this.typ;
+			if ( P && F && typ && d > typ * 1.7 + 2 ) {
 
-				const pace = this.fast, idle = F.idle0 - P.idle1, over = d - pace;
+				const idle = F.idle0 - P.idle1, over = d - typ;
 				let top = '', tv = 0; for ( const k in P.st ) if ( P.st[ k ] > tv ) { tv = P.st[ k ]; top = k; }
-				const cause = P.js > pace * 1.15 ? top || 'js' : idle > pace * 0.6 ? 'idle' : P.gpu > pace * 1.15 ? 'gpu' : P.heap - F.heap >= 8 ? 'gc' : '?';
-				this.why[ cause ] = ( this.why[ cause ] || 0 ) + over; this.hitN = ( this.hitN || 0 ) + 1; if ( P.sh ) this.hitS = ( this.hitS || 0 ) + 1;
-				const st = Object.entries( P.st ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 3 ).map( ( [ k, v ] ) => k.slice( 0, 3 ) + v.toFixed( 1 ) ).join( ' ' );
-				const fl = ( P.sh ? 'S' : '' ) + ( P.warm ? 'W' + P.warm : '' ) + ( P.lets ? 'L' + P.lets : '' );
-				const row = [ Math.round( ( this.last - this.t0 ) / 100 ) / 10, Math.round( d * 10 ) / 10, Math.round( P.js * 10 ) / 10, Math.round( idle * 10 ) / 10, Math.round( P.gpu * 10 ) / 10, cause, st, fl ];
-				const H = this.hit; H.push( row ); H.sort( ( a, b ) => b[ 1 ] - a[ 1 ] ); if ( H.length > 12 ) H.length = 12;
+				const cause = P.js - this.jsTyp > over * 0.5 ? top || 'js' : idle > over * 0.5 ? 'idle' : P.gpu > typ * 1.3 ? 'gpu' : '?';
+				this.why[ cause ] = ( this.why[ cause ] || 0 ) + over; this.hitN ++; if ( P.sh ) this.hitS ++;
+				const H = this.hit;
+				if ( H.length < 12 || d > H[ H.length - 1 ][ 1 ] ) {
+
+					const st = Object.entries( P.st ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 3 ).map( ( [ k, v ] ) => k.slice( 0, 3 ) + v.toFixed( 1 ) ).join( ' ' );
+					const fl = ( P.sh ? 'S' : '' ) + ( P.warm ? 'W' + P.warm : '' ) + ( P.lets ? 'L' + P.lets : '' ) + ( P.tex ? 'T' + P.tex : '' ) + ( P.geo ? 'G' + P.geo : '' ) + ( P.prog ? 'P' + P.prog : '' );
+					H.push( [ Math.round( ( this.last - this.t0 ) / 100 ) / 10, Math.round( d * 10 ) / 10, Math.round( P.js * 10 ) / 10, Math.round( idle * 10 ) / 10, Math.round( P.gpu * 10 ) / 10, cause, st, fl ] );
+					H.sort( ( a, b ) => b[ 1 ] - a[ 1 ] ); if ( H.length > 12 ) H.length = 12;
+
+				}
 
 			}
 
 		}
 
-		if ( F ) this.prev = { js, gpu, st: { ...F.st }, idle1: F.idle1, sh: F.sh, warm: F.warm, lets: F.lets, heap: F.heap };
+		if ( F ) { const p = this.prev || ( this.prev = { st: {} } ); p.js = js; p.gpu = gpu; p.idle1 = F.idle1; p.sh = F.sh; p.warm = F.warm; p.lets = F.lets; p.tex = F.tex; p.geo = F.geo; p.prog = F.prog; for ( const k in p.st ) p.st[ k ] = 0; for ( const k in F.st ) p.st[ k ] = F.st[ k ]; }
+		if ( this.n % 60 === 59 ) { const a = this.js.slice( - 240 ).sort( ( x, y ) => x - y ); this.jsTyp = a[ a.length >> 1 ]; }
 		this.last = now;
 		this.js.push( js ); if ( gpu > 0 ) this.gpu.push( gpu );
 		this.calls += calls; this.tris += tris; this.n ++;
@@ -177,7 +208,7 @@ export class Bench {
 		const k = Math.max( 1, Math.round( n * 0.01 ) ); let worst = 0; for ( let i = n - k; i < n; i ++ ) worst += iv[ i ];
 		const r1 = v => Math.round( v * 10 ) / 10;
 		return { ver: BENCH_VER, tier: this.tier, avg: r1( n * 1000 / sum ), low: r1( k * 1000 / worst ), p99: r1( iv[ Math.min( n - 1, Math.floor( n * 0.99 ) ) ] ),
-			hitN: this.hitN || 0, hitS: this.hitS || 0, why: Object.fromEntries( Object.entries( this.why ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 6 ).map( ( [ k, v ] ) => [ k, Math.round( v ) ] ) ), hit: this.hit.slice(), pace: r1( this.fast || 0 ),
+			hitN: this.hitN || 0, hitS: this.hitS || 0, why: Object.fromEntries( Object.entries( this.why ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 6 ).map( ( [ k, v ] ) => [ k, Math.round( v ) ] ) ), hit: this.hit.slice(), loaf: this.loaf.slice(), pace: r1( this.typ || 0 ),
 			js: r1( med( this.js ) ), gpu: r1( med( this.gpu ) ), calls: Math.round( this.calls / this.n ), tris: Math.round( this.tris / this.n ), stalls: this.stalls, frames: n, secs: r1( sum / 1000 ) };
 
 	}

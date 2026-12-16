@@ -6667,7 +6667,7 @@ function benchResult( R, size ) {
 	const L = store.get( 'benchLast', {} ); L[ R.tier ] = { ver: BENCH_VER, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, gpu: R.gpuName, at: Date.now() }; store.set( 'benchLast', L );
 	openMenu(); evKey = 'bench:' + R.tier; showView( 'modes', { push: true, race: 'bench' } );
 	benchShow( R );
-	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit } } ).then( A => {
+	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit, loaf: R.loaf } } ).then( A => {
 
 		if ( ! A || ! benchRes || benchRes.hidden ) return;
 		benchRes.querySelector( '.br-place' ).textContent = A.rank ? `${t( 'Koht seadmete edetabelis' )}: ${A.rank}. / ${A.n} (${t( TIER_NAMES[ R.tier ] )})` : '';
@@ -7011,9 +7011,11 @@ function loop( now ) {
 
 				// the frame's own account for the benchmark's hitch list (bench.js `frame`)
 				const rp = revealPeek(), F = BF;
-				F.idle1 = idleStats.all; F.sh = shadowCache.n - F.sh0; F.warm = rp[ 3 ] - F.w0; F.lets = rp[ 4 ] - F.l0; F.heap = performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0;
+				const im = renderer.info.memory, np = renderer.info.programs ? renderer.info.programs.length : 0;
+				F.idle1 = idleStats.all; F.sh = shadowCache.n - F.sh0; F.warm = rp[ 3 ] - F.w0; F.lets = rp[ 4 ] - F.l0;
+				F.tex = Math.max( 0, im.textures - F.t0 ); F.geo = Math.max( 0, im.geometries - F.g0 ); F.prog = Math.max( 0, np - F.p0 );
 				bench.frame( frameT0, lastFrameJS, gpuTimer.ok ? gpuTimer.last : 0, drawn.calls, drawn.tris, F );
-				F.on = true; F.st = {}; F.sh0 = shadowCache.n; F.w0 = rp[ 3 ]; F.l0 = rp[ 4 ];
+				F.on = true; for ( const k in F.st ) F.st[ k ] = 0; F.sh0 = shadowCache.n; F.w0 = rp[ 3 ]; F.l0 = rp[ 4 ]; F.t0 = im.textures; F.g0 = im.geometries; F.p0 = np;
 
 			} else BF.on = false;
 			frameT0 = 0;
@@ -7323,7 +7325,7 @@ function frame( now ) {
 	stage( 'render' );
 	// the city in the paint (carenv.js): a side of the reflection cube, not while a trip loads or the shadow map is due
 	// (in the menu too: the pass's shaders are compiled before the drive starts)
-	if ( ! spawning ) { ENV_O.world = world; ENV_O.pos = vehicle.pos; ENV_O.dt = dt; carEnv.update( ENV_O ); }
+	if ( ! spawning ) { stage( 'env' ); ENV_O.world = world; ENV_O.pos = vehicle.pos; ENV_O.dt = dt; carEnv.update( ENV_O ); stage( 'render' ); }
 	if ( ! ( spawning && booted && ( ++ travelFrame % 8 ) ) ) present( scene, camera );
 	stage( 'hud' );
 	if ( ! spawning && ! inMenu ) { renderMinimap( dt ); updateStreet( dt ); }
