@@ -114,7 +114,8 @@ export class Bench {
 		// the end: the numbers are taken at 90 s, then the car brakes to a stand on the route and the bar says so (Martin, 15 Dec
 		// 2026: the car just stopped and he could not tell whether the test was over)
 		const end = this.state === 'end', te = end ? Math.min( STOP, ( now - this.tEnd ) / 1000 ) : 0;
-		const run = this.state === 'run', t = run ? Math.min( BENCH_SECS, ( now - this.t0 ) / 1000 ) : end ? BENCH_SECS : 0;
+		// (hold: tests stop the clock at a second of the run, __game.bench.hold = 49)
+		const run = this.state === 'run', t = run ? ( this.hold ?? Math.min( BENCH_SECS, ( now - this.t0 ) / 1000 ) ) : end ? BENCH_SECS : 0;
 		const s = distAt( t ) + VMAX * te - VMAX * te * te / ( 2 * STOP ), sp = run ? speedAt( t ) : end ? VMAX * ( 1 - te / STOP ) : 0, [ x, z, yaw ] = this.at( s );
 		const g = world.ground( x, z, this.y === null ? world.height( x, z ) + 3 : this.y + 1.5 );
 		const was = this.y === null ? g : this.y;

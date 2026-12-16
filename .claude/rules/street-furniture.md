@@ -77,3 +77,12 @@ paths:
 - roads.js `panelOnWay`: a panel of any fence / hedge / wall kind whose whole length comes within the drawn half width - 0.1 m
   of a way of kind 1..6 (footways, paths, tracks, cycleways, streets; pieces and ghosts, not decks or tunnels) is left out:
   where a mapped way passes a fence line there is a gate. Offline count on map 2026-12-05a: about 16 000 of 1.9 M panels.
+
+## Shop boards do not lie over each other (16 Dec 2026)
+- Martin: a long shop name ran over the next shop's board. shopsigns.js `build`: two boards share a wall when they face
+  the same way within a metre of one plane at one height. Where they do not fit side by side with a 20 cm gap both are
+  shortened by their share (the name is squeezed, never under 1.5 m); where even that does not fit (shops behind one
+  door) the later one hangs a row higher.
+- Counted as cells are built (`__game.shopSigns.stats`): in four of the densest areas (Kesklinn, Ülemiste; 452 boards)
+  131 pairs overlapped, 0 after the rule (35 shortened, 105 raised). Not looked at on a wall yet: a centre with many
+  shops at one point becomes a stack of boards. Boards of two different 200 m cells on one wall are not compared.

@@ -6686,6 +6686,7 @@ function benchDone( R ) {
 function benchResult( R, size ) {
 
 	R.w = Math.round( size.x ); R.h = Math.round( size.y ); R.hz = pacer.hz; R.gpuName = gpuShort(); R.dev = benchDev; R.car = S.car;
+	R.fac = facades.summary( performance.now() - 100000 ); // the photo facades of the run: how late and how near they came in
 	R.pts = benchPoints( R.avg, R.low, R.tier, R.w * R.h );
 	track( 'bench', 'done', `t${R.tier} ${R.w}x${R.h}`, R.avg, R.low, `p${R.pts} p99:${R.p99} j${R.js} g${R.gpu} c${R.calls} k${Math.round( R.tris / 1000 )} s${R.stalls} hz${R.hz} ${R.gpuName}` );
 	// the best per level stays on this device
@@ -6696,7 +6697,7 @@ function benchResult( R, size ) {
 	const L = store.get( 'benchLast', {} ); L[ R.tier ] = { ver: BENCH_VER, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, gpu: R.gpuName, at: Date.now() }; store.set( 'benchLast', L );
 	openMenu(); evKey = 'bench:' + R.tier; showView( 'modes', { push: true, race: 'bench' } );
 	benchShow( R );
-	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit, loaf: R.loaf, cal: R.cal, progs: R.progs, warms: R.warms } } ).then( A => {
+	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit, loaf: R.loaf, cal: R.cal, progs: R.progs, warms: R.warms, fac: R.fac } } ).then( A => {
 
 		if ( ! A || ! benchRes || benchRes.hidden ) return;
 		benchRes.querySelector( '.br-place' ).textContent = A.rank ? `${t( 'Koht seadmete edetabelis' )}: ${A.rank}. / ${A.n} (${t( TIER_NAMES[ R.tier ] )})` : '';

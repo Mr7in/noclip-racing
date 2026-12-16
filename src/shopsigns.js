@@ -9,6 +9,7 @@ import { stagger } from './reveal.js';
 // (never a logo), one texture and one mesh per 200 m cell, built near the car and dropped far away.
 
 const CELL = 200, BUILD_R = 260, DROP_R = 420, ROW = 64, MAXN = 64;
+const HGT = 0.75, GAP = 0.2, MINLEN = 1.5; // a board's height, the gap between two on one wall, the shortest a board is squeezed to
 // [ board, letters, line ] per style; 0 = a plain dark board. Chains as on their own fronts (colours only, plain type).
 export const STYLES = [
 	[ '#1d2024', '#f2f2ee', null ], // 0 default
@@ -60,6 +61,7 @@ export class ShopSigns {
 	constructor( world, scene ) {
 
 		this.world = world; this.scene = scene; this.cells = new Map(); this.busy = false; this.t = 0;
+		this.stats = { boards: 0, overlaps: 0, shortened: 0, raised: 0, left: 0 }; // counted as cells are built (__game.shopSigns.stats)
 		this.group = new THREE.Group(); this.group.name = 'shopsigns'; scene.add( this.group );
 		fetch( './shopsigns.json' ).then( r => r.ok ? r.json() : [] ).then( d => {
 
@@ -123,17 +125,57 @@ export class ShopSigns {
 		// one atlas a cell: a row of 64 px per board, the text fitted to its row
 		const cv = document.createElement( 'canvas' ); cv.width = 1024; cv.height = ROW * Math.max( 1, boards.length );
 		const g = cv.getContext( '2d' );
+		g.font = 'bold 40px Arial, Helvetica, sans-serif';
+		for ( const b of boards ) { b.pw = Math.max( 180, Math.min( 960, g.measureText( b.name ).width ) + 64 ); b.len = HGT * b.pw / ROW; }
+		// Boards of neighbouring shops on one wall must not lie over each other (Martin, 16 Dec 2026: a long name ran over
+		// the next shop's board). Two boards share a wall when they face the same way within a metre of one plane. Where
+		// their lengths do not fit side by side with a 20 cm gap both are shortened (the name is squeezed into what is
+		// left, never under 1.5 m); where even that does not fit (two shops behind one door) the second hangs a row higher.
+		const S = this.stats;
+		S.boards += boards.length;
+		for ( let pass = 0; pass < 3; pass ++ ) {
+
+			let moved = 0;
+			for ( let i = 0; i < boards.length; i ++ ) for ( let j = i + 1; j < boards.length; j ++ ) {
+
+				const a = boards[ i ], b = boards[ j ];
+				if ( a.nx * b.nx + a.nz * b.nz < 0.9 || Math.abs( a.y - b.y ) > HGT ) continue;
+				const ex = b.x - a.x, ez = b.z - a.z;
+				if ( Math.abs( ex * a.nx + ez * a.nz ) > 1 ) continue;
+				const d = Math.abs( ex * a.nz - ez * a.nx ), need = ( a.len + b.len ) / 2 + GAP;
+				if ( d >= need ) continue;
+				if ( ! pass ) S.overlaps ++;
+				moved ++;
+				const room = 2 * ( d - GAP );
+				if ( room >= 2 * MINLEN ) {
+
+					// each keeps its share of the room, neither under the shortest board
+					let la = room * a.len / ( a.len + b.len ), lb = room - la;
+					if ( la < MINLEN ) { la = MINLEN; lb = room - la; } else if ( lb < MINLEN ) { lb = MINLEN; la = room - lb; }
+					a.len = Math.min( a.len, la ); b.len = Math.min( b.len, lb ); S.shortened ++;
+
+				} else { b.y += HGT + 0.1; S.raised ++; }
+
+			}
+
+			if ( ! moved ) break;
+
+		}
+		for ( let i = 0; i < boards.length; i ++ ) for ( let j = i + 1; j < boards.length; j ++ ) { // what is still over another board after that
+			const a = boards[ i ], b = boards[ j ], ex = b.x - a.x, ez = b.z - a.z;
+			if ( a.nx * b.nx + a.nz * b.nz >= 0.9 && Math.abs( a.y - b.y ) < HGT && Math.abs( ex * a.nx + ez * a.nz ) <= 1 && Math.abs( ex * a.nz - ez * a.nx ) < ( a.len + b.len ) / 2 ) S.left ++;
+		}
 		const pos = [], uv = [], idx = [];
 		boards.forEach( ( b, i ) => {
 
 			const [ bg, fg, line ] = STYLES[ b.st ] || STYLES[ 0 ];
-			g.font = 'bold 40px Arial, Helvetica, sans-serif';
-			const tw = Math.min( 960, g.measureText( b.name ).width ), pw = Math.max( 180, tw + 64 ), y0 = i * ROW;
+			// (a shortened board keeps the 64 px row: its picture is narrower and the name is squeezed to fit it)
+			const pw = Math.max( 96, Math.round( b.len / HGT * ROW ) ), y0 = i * ROW;
 			g.fillStyle = bg; g.fillRect( 0, y0, pw, ROW );
 			if ( line ) { g.fillStyle = line; g.fillRect( 0, y0 + ROW - 7, pw, 4 ); }
-			g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText( b.name, pw / 2, y0 + ROW / 2 + 2, 960 );
-			// the board: 0.7 m high, as long as the name needs
-			const hgt = 0.75, len = hgt * pw / ROW, sx = b.nz, sz = - b.nx; // along the wall, left to right for someone facing it
+			g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText( b.name, pw / 2, y0 + ROW / 2 + 2, Math.min( 960, pw - 28 ) );
+			// the board: 0.75 m high, as long as the name needs (or as the wall has room for)
+			const hgt = HGT, len = b.len, sx = b.nz, sz = - b.nx; // along the wall, left to right for someone facing it
 			const a = len / 2, n = pos.length / 3;
 			pos.push( b.x - sx * a, b.y - hgt / 2, b.z - sz * a, b.x + sx * a, b.y - hgt / 2, b.z + sz * a, b.x + sx * a, b.y + hgt / 2, b.z + sz * a, b.x - sx * a, b.y + hgt / 2, b.z - sz * a );
 			const u1 = pw / 1024, v0 = 1 - ( y0 + ROW ) / cv.height, v1 = 1 - y0 / cv.height;

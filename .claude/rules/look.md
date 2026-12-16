@@ -214,3 +214,26 @@ paths:
 - Testing headless: the chase camera needs about 70 frames to settle after the benchmark clock is moved, and Ultra draws
   under 1 frame a second on SwiftShader. A screenshot taken sooner shows sky or the road from above; that is the camera,
   not the level.
+
+## Photo facades in motion: the pull, the order, the dissolve (16 Dec 2026)
+- Martin, 16 Dec 2026: the photo walls and the drawn blocks under them flicker through each other while driving, and at
+  speed he sees the blocks first and the photo land on them later. Faults that only show when the picture moves are not
+  found from still pictures.
+- **The pull is measured off the wall now** (facades.js, `FAC.uPull` = 0.45 m, 1). It was 0.45 m along the line of sight:
+  square on that is 0.45 m in front of the drawn wall, down a street (walls seen at 5..15 degrees) only 4..12 cm, so
+  wherever the two models differ by more the drawn wall came through, and which won changed as the car moved. Now
+  0.45 / cos( wall normal, ray ), at most 60 % of the way to the eye. Shop boards hang 0.55 m out and stay in front.
+  **This is geometry, not a measured fix**: headless (software rendering loads four photo chunks in 100 s) the old and
+  the new picture could not be told apart. `__game.facades.FAC.uPull.value.set( 0.45, 0 )` is the old behaviour for A/B.
+- **Ahead first**: the load queue counts a chunk straight ahead of the car as 45 % nearer and one straight behind as 45 %
+  further (it was by distance alone). The radius (`facR`) is unchanged.
+- **A page dissolves in** over 0.7 s (`FAC.fade`, a screen-door discard from the first frame it is drawn) instead of
+  appearing between two frames.
+- **Measured on real devices by the benchmark**: `facades.shown` keeps, per chunk, the seconds from wanted to first drawn
+  and the metres from the car then; `facades.summary()` (count, median wait, median distance, how many came in nearer
+  than 150 m ahead) goes into the run's `hit.fac` in `bench_run`.
+- Not done, the real cure for "block first, photo later": the photo only exists inside `facR` (400 m on Täis) while the
+  block is seen to the fog (1250 m). Low-resolution photo packs out to the fog, one atlas and one mesh a square
+  kilometre, would make the change happen where it cannot be seen. Packs are 0.03..7.5 MB a chunk today (1 933 chunks).
+- Testing: `__game.bench.hold = 49` stops the benchmark's clock at that second of the route (keep `bench.t0` fresh from the
+  test or the run ends after 90 s).

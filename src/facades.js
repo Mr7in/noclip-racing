@@ -14,24 +14,41 @@ import { ROOF_CUTS } from './fuel-stations.js';
 
 const PACK = './api/r2/facades/v1/';
 const Q = 0.02; // metres per unit of the packed positions
-const nextFrame = () => new Promise( r => requestAnimationFrame( r ) );
+const nextFrame = () => new Promise( r => requestAnimationFrame( r ) ), NOOP = () => {};
+// how far the photo wall is drawn in front of the drawn wall behind it (shared by every facade material; open to tests:
+// __game.facades.FAC). pull: metres; graze 1: measured off the wall, 0: along the line of sight as it was until 16 Dec 2026
+export const FAC = { uPull: { value: new THREE.Vector2( 0.45, 1 ) }, fade: 700 };
 
 function facadeMaterial( tex, sharp ) {
 
 	const m = new THREE.MeshLambertMaterial( { map: tex, side: THREE.DoubleSide } );
 	m.defines = { SHARP: sharp ? 1 : 0 };
+	m.userData.uIn = { value: 0 };
 	m.onBeforeCompile = s => {
 
+		s.uniforms.uPull = FAC.uPull; s.uniforms.uIn = m.userData.uIn;
 		s.vertexShader = s.vertexShader
-			.replace( '#include <common>', '#include <common>\nattribute vec4 uvRegion;\nvarying vec4 vRegion;' )
+			.replace( '#include <common>', '#include <common>\nattribute vec4 uvRegion;\nvarying vec4 vRegion;\nuniform vec2 uPull;' )
 			.replace( '#include <uv_vertex>', '#include <uv_vertex>\nvRegion = uvRegion;' )
-			// The photo wall always wins over the drawn wall of the plain building behind it: every vertex is pulled
-			// 0.45 m towards the eye along its own line of sight. It lands on the same pixel, only nearer in depth,
-			// so the two walls can no longer flicker through each other at any angle or distance.
-			.replace( '#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz *= 1.0 - 0.45 / max( 1.5, length( mvPosition.xyz ) );\ngl_Position = projectionMatrix * mvPosition;' );
+			// The photo wall always wins over the drawn wall of the plain building behind it: every vertex is pulled towards
+			// the eye along its own line of sight. It lands on the same pixel, only nearer in depth.
+			// 16 Dec 2026 (Martin: the two walls flicker through each other while driving): the pull was a flat 0.45 m along the
+			// line of sight, which is 0.45 m off the wall only when the wall is seen square on. Down a street the walls are
+			// seen at 5..15 degrees and 0.45 m along the ray is 4..12 cm off the wall: wherever the two models differ by more,
+			// the drawn wall came through, and which one won changed with every metre driven. The pull is now 0.45 m measured
+			// off the wall at any angle (0.45 / the cosine between the wall's normal and the ray), at most 60 % of the way.
+			.replace( '#include <project_vertex>', `#include <project_vertex>
+				{
+					float fl = max( 1.5, length( mvPosition.xyz ) ), fk = uPull.x;
+					if ( uPull.y > 0.5 ) fk = uPull.x / max( abs( dot( normalize( transformedNormal ), mvPosition.xyz / fl ) ), 0.03 );
+					mvPosition.xyz *= 1.0 - min( fk, 0.6 * fl ) / fl;
+					gl_Position = projectionMatrix * mvPosition;
+				}` );
 		s.fragmentShader = s.fragmentShader
-			.replace( '#include <common>', '#include <common>\nvarying vec4 vRegion;' )
+			.replace( '#include <common>', '#include <common>\nvarying vec4 vRegion;\nuniform float uIn;' )
 			.replace( '#include <map_fragment>', `
+				// a photo comes in over the drawn wall as a dissolve, not from one frame to the next
+				if ( uIn < 1.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) > uIn ) discard;
 				vec2 fuv = vRegion.xy + fract( vMapUv ) * ( vRegion.zw - vRegion.xy );
 				vec2 gx = dFdx( vMapUv ) * ( vRegion.zw - vRegion.xy ), gy = dFdy( vMapUv ) * ( vRegion.zw - vRegion.xy );
 				vec4 sampledDiffuseColor = textureGrad( map, fuv, gx, gy );
@@ -75,6 +92,11 @@ export class Facades {
 		this.failures = 0;
 		this.sharp = true;
 		this.lite = false;
+		this.FAC = FAC;
+		// when each chunk's photos came: [ key, seconds from wanted to first drawn, metres from the car to the chunk's near edge
+		// then, 1 = ahead of the car ] (the benchmark sends a summary: how late and how near the photos appear on a real device)
+		this.shown = [];
+		this.px = 0; this.pz = 0; this.hx = 0; this.hz = 0; // the car and its heading (from one update to the next)
 
 	}
 
@@ -90,6 +112,7 @@ export class Facades {
 
 		if ( ! this.enabled || ! this.world.manifest || ! this.world.manifest.facadeChunks ) return;
 		const has = this.hasSet || ( this.hasSet = new Set( this.world.manifest.facadeChunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) ) );
+		{ const dx = x - this.px, dz = z - this.pz, l = Math.hypot( dx, dz ); if ( l > 0.5 && l < 80 ) { this.hx += ( dx / l - this.hx ) * 0.3; this.hz += ( dz / l - this.hz ) * 0.3; } if ( l > 0.5 ) { this.px = x; this.pz = z; } }
 		const [ cx, cy ] = this.world.chunkOf( x, z );
 		const R = this.radius, half = this.world.manifest.chunk * 0.71, span = Math.ceil( ( R + half ) / this.world.manifest.chunk ), want = new Map();
 		for ( let dy = - span; dy <= span; dy ++ ) for ( let dx = - span; dx <= span; dx ++ ) {
@@ -97,7 +120,10 @@ export class Facades {
 			const key = ( cx + dx ) + '_' + ( cy + dy );
 			if ( ! has.has( key ) ) continue;
 			const [ wx, wz ] = this.centre( cx + dx, cy + dy ), dist = Math.hypot( wx - x, wz - z ) - half;
-			if ( dist < R ) want.set( key, dist );
+			// the chunks ahead of the car first: a chunk straight ahead counts as 45 % nearer, one straight behind as 45 % further
+			// (16 Dec 2026: the queue was by distance alone, so at speed the photos behind the car loaded before the ones it
+			// was driving at). The radius itself is unchanged.
+			if ( dist < R ) { const l = Math.hypot( wx - x, wz - z ) || 1; want.set( key, dist * ( 1 - 0.45 * ( ( wx - x ) * this.hx + ( wz - z ) * this.hz ) / l ) ); }
 
 		}
 
@@ -122,7 +148,7 @@ export class Facades {
 
 			const [ , key ] = this.queue.shift();
 			if ( this.chunks.has( key ) ) continue;
-			const c = { alive: true, meshes: [] };
+			const c = { alive: true, meshes: [], t0: performance.now(), key };
 			this.chunks.set( key, c );
 			this.active ++;
 			this.load( key, c ).catch( () => {
@@ -225,9 +251,41 @@ export class Facades {
 			mesh.scale.setScalar( scale );
 			mesh.layers.enable( REFL ); // in the car's reflections (carenv.js)
 			c.meshes.push( mesh );
+			// the first time a page is drawn its dissolve starts, and the chunk's first page is written down
+			mesh.onBeforeRender = () => {
+
+				const now = performance.now(), U = mesh.material.userData.uIn;
+				if ( ! mesh.userData.in0 ) {
+
+					mesh.userData.in0 = now;
+					if ( ! c.seen ) { c.seen = true; this.note( c, now ); }
+
+				}
+				U.value = Math.min( 1, ( now - mesh.userData.in0 ) / FAC.fade );
+				if ( U.value >= 1 ) mesh.onBeforeRender = NOOP;
+
+			};
 			stagger( mesh ); this.group.add( mesh );
 
 		}
+
+	}
+
+	note( c, now ) {
+
+		const [ kx, ky ] = c.key.split( '_' ).map( Number ), [ wx, wz ] = this.centre( kx, ky ), half = this.world.manifest.chunk * 0.71;
+		const dx = wx - this.px, dz = wz - this.pz, l = Math.hypot( dx, dz );
+		this.shown.push( [ c.key, Math.round( ( now - c.t0 ) / 100 ) / 10, Math.round( Math.max( 0, l - half ) ), ( dx * this.hx + dz * this.hz ) > 0 ? 1 : 0, now ] );
+		if ( this.shown.length > 400 ) this.shown.splice( 0, 100 );
+
+	}
+
+	// the photos that came in since `t` (performance.now): how many, the median wait and distance, how many came nearer
+	// than 150 m ahead of the car (those are the ones a driver sees change)
+	summary( t = 0 ) {
+
+		const A = this.shown.filter( r => r[ 4 ] >= t ), med = k => { const v = A.map( r => r[ k ] ).sort( ( a, b ) => a - b ); return v.length ? v[ v.length >> 1 ] : 0; };
+		return { n: A.length, wait: med( 1 ), dist: med( 2 ), near: A.filter( r => r[ 3 ] && r[ 2 ] < 150 ).length, r: this.radius };
 
 	}
 
