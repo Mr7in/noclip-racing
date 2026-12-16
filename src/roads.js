@@ -465,12 +465,37 @@ function kerbMat( m ) {
 
 }
 
+// A growing typed array with an array's `push` and `length` (16 Dec 2026, Mootor 2.0). The Builder's positions, texture
+// coordinates and indices were plain arrays: a street chunk pushed a few hundred thousand numbers into them, each array grew
+// by copying itself, and mesh() then copied every number once more into a Float32Array. Measured on the benchmark's drive
+// (headless, sampling heap profiler): 8.4 MB of garbage a second from the chunk builder, the biggest single source.
+class Grow {
+
+	constructor( T ) { this.a = new T( 512 ); this.length = 0; }
+
+	push( a, b, c, d, e, f ) {
+
+		const n = arguments.length, L = this.length;
+		if ( L + n > this.a.length ) { const na = new this.a.constructor( Math.max( this.a.length * 2, L + n ) ); na.set( this.a ); this.a = na; }
+		const A = this.a;
+		A[ L ] = a;
+		if ( n > 1 ) { A[ L + 1 ] = b; if ( n > 2 ) { A[ L + 2 ] = c; if ( n > 3 ) { A[ L + 3 ] = d; if ( n > 4 ) { A[ L + 4 ] = e; if ( n > 5 ) { A[ L + 5 ] = f; for ( let k = 6; k < n; k ++ ) A[ L + k ] = arguments[ k ]; } } } } }
+		this.length = L + n;
+		return this.length;
+
+	}
+
+	// the filled part, as its own array of exactly that size
+	done() { return this.a.slice( 0, this.length ); }
+
+}
+
 export class Builder {
 
 	constructor( world, repeatM ) {
 
 		this.w = world; this.rep = repeatM;
-		this.p = []; this.uv = []; this.i = [];
+		this.p = new Grow( Float32Array ); this.uv = new Grow( Float32Array ); this.i = new Grow( Uint32Array );
 		this.dk = null; // kerbs: darkness per vertex (0 = none), set where a vertex is pushed with one (aDk, see kerbMat)
 
 	}
@@ -668,10 +693,11 @@ export class Builder {
 
 		if ( ! this.i.length ) return null;
 		const g = new THREE.BufferGeometry();
-		g.setAttribute( 'position', new THREE.Float32BufferAttribute( this.p, 3 ) );
-		g.setAttribute( 'uv', new THREE.Float32BufferAttribute( this.uv, 2 ) );
+		g.setAttribute( 'position', new THREE.BufferAttribute( this.p.done(), 3 ) );
+		g.setAttribute( 'uv', new THREE.BufferAttribute( this.uv.done(), 2 ) );
 		if ( this.dk ) { const d = new Float32Array( this.p.length / 3 ); for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
-		g.setIndex( this.i );
+		// 16-bit indices where they fit, as three.js picked for the plain array
+		g.setIndex( new THREE.BufferAttribute( this.p.length / 3 > 65535 ? this.i.done() : new Uint16Array( this.i.a.subarray( 0, this.i.length ) ), 1 ) );
 		g.computeVertexNormals();
 		g.computeBoundingSphere();
 		const m = new THREE.Mesh( g, mat );
@@ -2165,6 +2191,7 @@ export class Roads {
 			SO.push( [ 9, b.o.flat() ] );
 
 		}
+		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 		let AM = null;
 		// A4: cells of the base map's carriageway (type 4, bit 1) and of its islands and footways (bit 2), for the kerbs below.
@@ -2188,6 +2215,7 @@ export class Roads {
 				for ( let m = 0; m + 1 < xs.length; m += 2 ) for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 ); i ++ ) A4[ j * N + i ] |= bit;
 
 			}
+			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 		}
 
@@ -2668,6 +2696,7 @@ export class Roads {
 			ARV.push( { r: RANK[ type ], flat, x0, x1, z0, z1 } );
 
 		}
+		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 		const inFlat = ( flat, x, z ) => {
 
 			let o = false;
@@ -2780,6 +2809,7 @@ export class Roads {
 			for ( let k = 0; k + 3 < f.length; k += 2 ) lanesSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], half );
 		
 		}
+		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 		const inLane = ( x, z ) => {
 
@@ -2816,6 +2846,7 @@ export class Roads {
 			}
 
 		}
+		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 		const onShoulder = ( x, z, more = 0 ) => {
 
@@ -2905,6 +2936,7 @@ export class Roads {
 			return true;
 
 		};
+		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 		for ( const [ SW, P ] of [ [ d.sw, B.paving ], [ d.swa, B.walk ] ] ) {
 
 			if ( ! SW ) continue;
@@ -3582,7 +3614,8 @@ export class Roads {
 		}
 
 		yield; if ( ! c.alive ) return;
-		this.buildProps( c, d.p || [], g, d.b || [] );
+		// street furniture in slices too (16 Dec 2026, benchmark: this one call was up to 42 ms, the longest single step of a chunk)
+		for ( const _ of this.buildProps( c, d.p || [], g, d.b || [] ) ) if ( tick() ) { yield; if ( ! c.alive ) return; }
 		yield; if ( ! c.alive ) return;
 		for ( const _ of this.parked.fillSteps( c ) ) if ( tick() ) { yield; if ( ! c.alive ) return; }
 		// rows of piers under the decks, where the map build found room for them between the roads below (d.pr: x, z,
@@ -3670,7 +3703,8 @@ export class Roads {
 
 	}
 
-	buildProps( c, P, g, B = [] ) {
+	// a generator: it yields between pieces of work and the caller (buildSteps) decides whether the frame's time is up
+	*buildProps( c, P, g, B = [] ) {
 
 		const M = models(), W = this.world;
 		const byType = {};
@@ -3694,6 +3728,7 @@ export class Roads {
 
 		for ( let k = 0; k < P.length; k += 4 ) {
 
+			if ( ( k & 63 ) === 60 ) yield;
 			const type = P[ k ];
 			if ( ! M[ type ] || noSign.has( k ) ) continue;
 			let x = P[ k + 1 ], z = P[ k + 2 ];
@@ -3742,8 +3777,10 @@ export class Roads {
 		// yard fences (12, 10) ran across lanes and alleys: Katariina käik in the old town was shut by a board fence across it
 		// (Kaardipatrull mxme4cu7, 15 Dec 2026). The test is the panel's whole length against the way's drawn half width.
 		const onWay = B.length ? this.panelOnWay( c.data ) : null;
+		yield;
 		for ( let k = 0; k < B.length; k += 5 ) {
 
+			if ( k % 80 === 75 ) yield;
 			const type = B[ k ], x = B[ k + 1 ], z = B[ k + 2 ];
 			if ( this.clearAt && this.clearAt( x, z ) ) continue;
 			if ( this.laneDepth( x, z ) > 0.3 ) continue; // a fence or hedge panel across a lane
@@ -3756,6 +3793,7 @@ export class Roads {
 		c.pviews = c.pviews || [];
 		for ( const type in byType ) {
 
+			yield;
 			const list = byType[ type ];
 			// adverts on bus shelters and stickers on litter bins (src/ads.js), shown with their furniture
 			if ( this.ads && ( + type === 3 || + type === 6 ) ) this.ads.furniture( this, c, + type, list, g );

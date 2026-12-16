@@ -591,7 +591,8 @@ export class World {
 		if ( ! this.harbour || ! this.manifest ) return null;
 		const { gridE, gridN, chunk } = this.manifest;
 		const fe = x + ORIGIN_E - gridE, fn = - z + ORIGIN_N - gridN, cx = Math.floor( fe / chunk ), cy = Math.floor( fn / chunk );
-		const hb = this.harbour.chunks.get( cx + '_' + cy );
+		if ( cx !== this._hcx || cy !== this._hcy ) { this._hcx = cx; this._hcy = cy; this._hk = cx + '_' + cy; }
+		const hb = this.harbour.chunks.get( this._hk );
 		if ( ! hb ) return null;
 		const k = Math.floor( fn - cy * chunk ) * 250 + Math.floor( fe - cx * chunk );
 		if ( ! ( hb[ 7813 + ( k >> 3 ) ] & ( 128 >> ( k & 7 ) ) ) ) return null;
@@ -605,7 +606,8 @@ export class World {
 		if ( ! this.harbour || ! this.manifest ) return false;
 		const { gridE, gridN, chunk } = this.manifest;
 		const fe = x + ORIGIN_E - gridE, fn = - z + ORIGIN_N - gridN, cx = Math.floor( fe / chunk ), cy = Math.floor( fn / chunk );
-		const hb = this.harbour.chunks.get( cx + '_' + cy );
+		if ( cx !== this._hcx || cy !== this._hcy ) { this._hcx = cx; this._hcy = cy; this._hk = cx + '_' + cy; }
+		const hb = this.harbour.chunks.get( this._hk );
 		if ( ! hb ) return false;
 		const k = Math.floor( fn - cy * chunk ) * 250 + Math.floor( fe - cx * chunk );
 		return !! ( hb[ 2 * 7813 + ( k >> 3 ) ] & ( 128 >> ( k & 7 ) ) );
@@ -717,7 +719,10 @@ export class World {
 		const E = x + ORIGIN_E, N = - z + ORIGIN_N;
 		const span = t.tile * t.cell;
 		const tx = Math.floor( ( E - t.e0 ) / span ), ty = Math.floor( ( N - t.n0 ) / span );
-		const e = this.tiles.get( tx + '_' + ty );
+		// the key string is kept while the tile stays the same: this is the game's height lookup, asked thousands of times a chunk
+		// and several times a wheel a frame, and it made a new string every time (Mootor 2.0, 16 Dec 2026)
+		if ( tx !== this._stx || ty !== this._sty ) { this._stx = tx; this._sty = ty; this._sk = tx + '_' + ty; }
+		const e = this.tiles.get( this._sk );
 		let d, w, gx, gy, nx;
 		if ( e && e.data ) {
 

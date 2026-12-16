@@ -370,3 +370,18 @@ paths:
 - Also measured headless (Kerge, 40 s of the drive, sampling heap profiler): 21 MB of garbage a second, 8.4 of it the street
   chunk builder (roads.js buildSteps: polygon, mesh, strip, buildProps, put), 2.7 world.js sinkStep (computeVertexNormals,
   visGround); the heap runs 350..450 MB. A candidate for the phone's long frames (GC), untouched so far.
+
+## Mootor 2.0, step 2: loading in shorter steps, less garbage (16 Dec 2026, late morning)
+- Phone after "one compile at a time" (`bench_run` 6): 58 FPS, 1 % low 23, no frame over 100 ms (13 before), longest 80 ms
+  (166), the three seconds by the fuel station gone. One run against one. No `x` flag: single frames now, among them
+  `str33..35` (a builder step far past its slice).
+- How a builder step is timed (test build only, /tmp script: every bare `yield;` in roads.js gives its line number and
+  work() records each next()'s ms; headless Kerge on the benchmark's drive): the longest steps were buildProps (one call,
+  up to 42 ms, mean 10.6), the ground section before the first rasteriser yield (32 ms), the surfaces' setup loops (20 ms),
+  buildWater (20 ms, rare). Now buildProps is a generator (yields every 16 props, every 16 panels and per type) and the
+  other sections check the clock between their loops. Longest step after: ~20 ms, a different one each run (the box is noisy).
+- Builder's p / uv / i are growing typed arrays (`Grow`, with an array's push and length) and mesh() hands them over without
+  a second copy; world.sample keeps its tile key string while the tile is the same (it made a string per height lookup),
+  the harbour lookups too. Garbage on the drive (sampling heap profiler, 40 s): 21.7 -> 18.5 MB a second. Still there:
+  world `pump` 3.9 (aoSkirt, PlaneGeometry, makeBuildings), sinkStep 2.8 (computeVertexNormals, visGround), the builder's
+  rasterisers (arrays of [ x, y ] pairs: `cell()`), render 1.8.
