@@ -30,8 +30,7 @@ paths:
   packs through the tidying again without the photos.
 - Game: src/paint.js `parkFor` / `parkRows`; roads.js draws the lines of painted rows (flag 1) and the shared line of two rows
   back to back (flag 4); parked.js fills the stalls (row fill from the photo, cap 110 a chunk on desktop) and, with a plan,
-  lays no rows of its own (kerbside bays without planned stalls keep the old row). The Ülemiste car meet takes its spots
-  from the same rows. Only lots OSM maps as amenity=parking have stalls: courtyards without one stay empty.
+  lays no rows of its own (kerbside bays without planned stalls keep the old row). Only lots OSM maps as amenity=parking have stalls: courtyards without one stay empty.
 - The game's own cars among the parked ones: src/citycars.js. Street cars about one parked car in 45 (`COMMON` weights), put up
   only within 130 m, five at a time (two on phones). They are light parked copies, not the full car: public/models/lod/<id>.glb
   from `npm run cars:lod` (scripts/models/build-lod.mjs: one piece, 12 000 to 30 000 triangles, 5 to 17 draw calls, colours in the
@@ -141,3 +140,16 @@ paths:
 - Olerex Tondi (Pärnu mnt, -63, 2453; Martin's mark mxn6hj82, 15 Dec 2026): roof read off the 2023 photo (yellow rim, 30.8 x 12.2 m,
   shop on its north-west end), pylon on the yellow box at the corner (-35.5, 2444). Without the OSM cache the item was appended to
   src/fuel-data.json by hand (fuel_fix.rect + apply); ROOFS has it too, so the next fuel.py run makes the same station.
+
+## Ülemiste keskus car park as on the photo (16 Dec 2026)
+- Martin: the car meet's cars there made the picture stutter and drop resolution. The Thursday car meet's 48 cars (src/carmeet.js)
+  are gone; the lot has the city's everyday parked cars (parked.js, no `skip` any more). The meet itself (double XP on Thursday
+  evenings, career.js) is unchanged.
+- src/ulemiste-lot.js + src/ulemiste-lot-data.json, measured off the 10 cm orthophoto (kaart.maaamet.ee WMS `EESTIFOTO`,
+  E = x + 542000, N = 6589000 - z): kerbed islands at the ends of every block (grass, shrubs, half-round ends where the photo has
+  arches), 6 trolley shelters (glass on three sides, open to the aisle, nested wire trolleys, solid through `treesNear` posts),
+  the zebra across the lot towards the entrance and the ones across the blocks, two black and yellow rubber speed bumps across the
+  north half. Hooks `world.ground`: islands a kerb high (0.15 m), bumps 5 cm, so the wheels feel them. What is laid on the lot
+  starts `LIFT` (7.5 cm) over the physics ground: the car park's asphalt is drawn that high (roads.js), at 0 the bumps were buried.
+- `python3 scripts/parking/ulemiste.py` takes the stalls under islands, shelters and zebras out of public/park (rows split, lines
+  stay straight; 54 stalls on 16 Dec). Run it again after every plan-parking.py run.

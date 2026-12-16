@@ -43,7 +43,7 @@ import { Malls } from './malls.js';
 import { Signs } from './signs.js';
 import { Harbour } from './harbour.js';
 import { Vanasadam, sadamTracks, sadamClear } from './vanasadam.js';
-import { CarMeet, isMeetLot } from './carmeet.js';
+import { UlemisteLot } from './ulemiste-lot.js';
 import { CityCars } from './citycars.js';
 import { STATIONS, CHAIN_TOTAL, nearestStation } from './fuel-stations.js';
 import { Tabasalu } from './tabasalu.js';
@@ -526,8 +526,7 @@ const malls = new Malls( world, scene ); // the big shopping centres, their roof
 const signs = new Signs( world, scene ); // town signs and distance boards at the city limit
 const harbour = new Harbour( world, scene ); // quay decks and walls in the harbours
 const vanasadam = new Vanasadam( world, scene ); // Admirali sild and the gymkhana on the D-terminal yard
-const carMeet = new CarMeet( world, scene, c => setEnv( c, envTex, 0.9 ) );
-roads.parked.skip = isMeetLot;
+const ulemisteLot = new UlemisteLot( world, scene ); // Ülemiste keskus car park as on the photo: islands, trolley shelters, zebras, speed bumps (src/ulemiste-lot.js)
 // Shaders of something about to appear while driving are compiled ahead, off the frame (a new kind of material used to stop
 // the picture for 50 to 80 ms a program on Windows, 0.4 s for a car with five new kinds). Compiled for the target the city is
 // drawn into (`present`): a program is specific to it.
@@ -4703,7 +4702,7 @@ function trySpawn( dt ) {
 	signs.update( spawning.at.x, spawning.at.z );
 	harbour.update( spawning.at.x, spawning.at.z );
 	vanasadam.update( 0, spawning.at.x, spawning.at.z );
-	carMeet.update( spawning.at.x, spawning.at.z );
+	ulemisteLot.update( spawning.at.x, spawning.at.z );
 	cityCars.update( spawning.at.x, spawning.at.z );
 	tabasalu.update( 0, spawning.at.x, spawning.at.z );
 	lauluvaljak.update( 0, spawning.at.x, spawning.at.z );
@@ -7243,7 +7242,7 @@ function frame( now ) {
 		signs.update( at.x, at.z );
 		harbour.update( at.x, at.z );
 		vanasadam.update( dt, at.x, at.z );
-		carMeet.update( at.x, at.z );
+		ulemisteLot.update( at.x, at.z );
 		cityCars.update( at.x, at.z );
 		secrets.update( dt, at.x, vehicle.pos.y, at.z, S.car, ! game.run );
 		tabasalu.update( dt, at.x, at.z );
@@ -7404,7 +7403,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, harbour, structures, carMeet, cityCars, tabasalu, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, harbour, structures, ulemisteLot, cityCars, tabasalu, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks
