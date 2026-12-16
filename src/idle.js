@@ -22,14 +22,15 @@ const ch = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null;
 // task, its continuation runs, and the next task looks at the clock again.
 let turn = 0; // promise or workers: they alternate task by task
 let resolved = 0;// when the last task resolved a promise: the time until the next task is its continuation
-export const idleStats = { ms: 0, late: 0 }; // busy ms in idle time, and tasks that ended past the frame's deadline
+export const idleStats = { ms: 0, late: 0, all: 0 }; // (all: never reset, for the benchmark's per-frame account)
+// // busy ms in idle time, and tasks that ended past the frame's deadline
 function again() { if ( ch && ! posted ) { posted = true; ch.port2.postMessage( 0 ); } }
 
 function run() {
 
 	posted = false;
 	let t = performance.now();
-	if ( resolved ) { idleStats.ms += t - resolved; if ( t > deadline + 1.2 ) idleStats.late ++; resolved = 0; }
+	if ( resolved ) { idleStats.ms += t - resolved; idleStats.all += t - resolved; if ( t > deadline + 1.2 ) idleStats.late ++; resolved = 0; }
 	if ( deadline - t < 0.6 ) return;
 	if ( deadline - t >= 2 ) lastIdle = t;
 	// Promises (a facade strip, a shop sign cell, a raceway piece) and workers (the street chunk builder, the world's job
@@ -45,7 +46,7 @@ function run() {
 
 	}
 	const e = performance.now();
-	idleStats.ms += e - t; if ( e > deadline + 1.2 ) idleStats.late ++;
+	idleStats.ms += e - t; idleStats.all += e - t; if ( e > deadline + 1.2 ) idleStats.late ++;
 	if ( waiting.length ) again(); // the promise's turn, if time is left
 
 }

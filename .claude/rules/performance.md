@@ -327,3 +327,17 @@ paths:
 - What is left on the route, per frame on Täis: street chunk surfaces (textured Lambert, `rv rw`) 30..52, the pooled furniture /
   trees (`pooled`) 19..41 with ~1..1.4 M triangles, the car body's 22 parts (one per material, already baked), fuel stations 17..82
   and malls ~56 when close, far city 8.
+
+## Benchmark: hitches and every run kept (16 Dec 2026)
+- After step 1 the phone went 44 -> 59 FPS (frame JS 20 -> 14 ms, 490 -> 253 calls), but the 1 % low stayed low everywhere
+  (phone 24, laptop UHD Mini 12 with 9 frames over 100 ms, desktop 57 of 126) and nothing said why.
+- bench.js `frame` now gets the frame's own account (main.js `BF`: ms per loop stage, idle.js busy ms `idleStats.all`, shadow
+  maps drawn, shaders warmed and meshes let in `revealPeek`, heap). A gap over 1.6 x the run's fastest pace + 2 ms is a hitch,
+  blamed on the frame before it: the biggest stage when its JS was over the pace, else `idle`, `gpu`, `gc` (heap fell 8 MB), `?`.
+  Result: hitN, hitS (hitches on a shadow map frame), why { cause: ms over the pace }, hit = the twelve longest
+  [ s, gap, JS, idle, GPU, cause, top stages, flags S / W<n> / L<n> ]. One line of it on the result card.
+- Worker: table `bench_run` keeps EVERY run (the board's `bench` keeps a device's best only, so a slower run after a change
+  never showed) with the hitch list as JSON in `hit`. `select * from bench_run order by at desc`.
+- Headless (software renderer) every one of the twelve longest frames on Kerge drew the shadow map; that proves nothing for
+  a real card. Read Martin's runs before changing the shadows. Test tools: never leave `__game.loadBudget` set when measuring
+  (400 ms of loading inside a frame reads as `stream` hitches).

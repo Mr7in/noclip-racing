@@ -57,7 +57,7 @@ import { initScatter, tickScatter } from './tyrescatter.js';
 import { applyPoi } from './poi.js';
 import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
-import { tickReveal, setWarm, setPrep, revealStats } from './reveal.js';
+import { tickReveal, setWarm, setPrep, revealStats, revealPeek } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
 import { slot as idleSlot, starved, idleStats } from './idle.js';
 import { CarShadow } from './carshadow.js';
@@ -6667,7 +6667,7 @@ function benchResult( R, size ) {
 	const L = store.get( 'benchLast', {} ); L[ R.tier ] = { ver: BENCH_VER, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, gpu: R.gpuName, at: Date.now() }; store.set( 'benchLast', L );
 	openMenu(); evKey = 'bench:' + R.tier; showView( 'modes', { push: true, race: 'bench' } );
 	benchShow( R );
-	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car } ).then( A => {
+	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit } } ).then( A => {
 
 		if ( ! A || ! benchRes || benchRes.hidden ) return;
 		benchRes.querySelector( '.br-place' ).textContent = A.rank ? `${t( 'Koht seadmete edetabelis' )}: ${A.rank}. / ${A.n} (${t( TIER_NAMES[ R.tier ] )})` : '';
@@ -6689,6 +6689,8 @@ function benchShow( R ) {
 	card.append( row );
 	const det = [ R.gpuName, `${R.hz} Hz`, `${t( 'kaadri JS' )} ${R.js} ms`, R.gpu ? `GPU ${R.gpu} ms` : '', `${R.calls} ${t( 'joonistuskäsku' )}`, `${Math.round( R.tris / 1000 )}k ${t( 'kolmnurka' )}`, `${R.stalls} ${t( 'pikka kaadrit' )}` ].filter( Boolean );
 	card.append( mkEl( 'p', 'br-det', det.join( ' | ' ) ) );
+	// the hitches and what they were (bench.js `frame`): the three biggest causes by the ms they cost
+	if ( R.hitN ) { const N = { gpu: 'videokaart', idle: 'laadimine', stream: 'laadimine', render: 'joonistamine', reveal: 'uued majad', gc: 'mälukoristus', '?': 'brauser', physics: 'füüsika', hud: 'HUD' }; card.append( mkEl( 'p', 'br-det', `${t( 'Nõkse' )} ${R.hitN} (${t( 'varjukaardi kaadris' )} ${R.hitS}): ` + Object.entries( R.why ).slice( 0, 3 ).map( ( [ k, v ] ) => `${t( N[ k ] || k )} ${v} ms` ).join( ', ' ) ) ); }
 	// a screen that could not show more: say so (the frame rate hit the refresh rate, the device has room left)
 	if ( R.avg > R.hz * 0.97 ) card.append( mkEl( 'p', 'br-note', t( 'Kaadrisagedus jõudis ekraani värskendussageduseni. Proovi kõrgemat levelit.' ) ) );
 	card.append( mkEl( 'p', 'br-place', benchQuiet || ! devRobot ? t( 'Seda tulemust edetabelisse ei saadeta.' ) : '' ) );
@@ -6904,6 +6906,7 @@ addEventListener( 'visibilitychange', () => { stall.hid = true; } );
 // <stage><avg ms>' for the three biggest stages, the loading done between frames per drawn frame ('i' ms) and how often
 // it ran past the next frame's start ('o').
 const SPENT = { n: 0, js: [], st: {} };
+const BF = { on: false, st: {}, idle0: 0, idle1: 0, sh0: 0, w0: 0, l0: 0, sh: 0, warm: 0, lets: 0, heap: 0 }; // one frame's account while the benchmark runs
 window.__spent = SPENT; // (test tools)
 function spentLine() {
 
@@ -6961,7 +6964,7 @@ function dipFrame( dt, on ) {
 function stage( name ) {
 
 	const now = performance.now();
-	if ( stall.name && frameT0 ) { SPENT.st[ stall.name ] = ( SPENT.st[ stall.name ] || 0 ) + now - stall.at; DIP.st[ stall.name ] = ( DIP.st[ stall.name ] || 0 ) + now - stall.at; }
+	if ( stall.name && frameT0 ) { SPENT.st[ stall.name ] = ( SPENT.st[ stall.name ] || 0 ) + now - stall.at; DIP.st[ stall.name ] = ( DIP.st[ stall.name ] || 0 ) + now - stall.at; if ( BF.on ) BF.st[ stall.name ] = ( BF.st[ stall.name ] || 0 ) + now - stall.at; }
 	if ( stall.name && now - stall.at > stall.ms ) { stall.ms = now - stall.at; stall.worst = stall.name; }
 	stall.name = name; stall.at = now;
 
@@ -7004,7 +7007,15 @@ function loop( now ) {
 			lastFrameJS = stall.end - frameT0;
 			SPENT.n ++; if ( SPENT.js.length < 8000 ) SPENT.js.push( lastFrameJS );
 			DIP.n ++; DIP.js += lastFrameJS;
-			if ( bench.state === 'run' ) bench.frame( frameT0, lastFrameJS, gpuTimer.ok ? gpuTimer.last : 0, drawn.calls, drawn.tris );
+			if ( bench.state === 'run' ) {
+
+				// the frame's own account for the benchmark's hitch list (bench.js `frame`)
+				const rp = revealPeek(), F = BF;
+				F.idle1 = idleStats.all; F.sh = shadowCache.n - F.sh0; F.warm = rp[ 3 ] - F.w0; F.lets = rp[ 4 ] - F.l0; F.heap = performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0;
+				bench.frame( frameT0, lastFrameJS, gpuTimer.ok ? gpuTimer.last : 0, drawn.calls, drawn.tris, F );
+				F.on = true; F.st = {}; F.sh0 = shadowCache.n; F.w0 = rp[ 3 ]; F.l0 = rp[ 4 ];
+
+			} else BF.on = false;
 			frameT0 = 0;
 			// the time until the next frame the pacer draws goes to the loading (idle.js)
 			idleSlot( pacer.lastDraw, pacer.n * pacer.vs );
@@ -7022,7 +7033,7 @@ function frame( now ) {
 	// found that the lowest graphics tier cannot hold 60 on this device)
 	pacer.cap = governor.cap;
 	if ( ! pacer.tick( now ) ) return;
-	frameT0 = performance.now();
+	frameT0 = performance.now(); BF.idle0 = idleStats.all;
 	const dt = Math.min( 0.1, ( now - last ) / 1000 );
 	last = now;
 

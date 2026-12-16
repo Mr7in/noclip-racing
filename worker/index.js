@@ -508,6 +508,8 @@ async function benchTable( env ) {
 	await env.DB.batch( [
 		env.DB.prepare( 'create table if not exists bench (pid text not null, tier integer not null, ver integer not null, user_id text, dev text not null, gpu text not null, w integer not null, h integer not null, hz integer, avg real not null, low real not null, p99 real, js real, gpums real, calls integer, tris integer, stalls integer, pts integer not null, car text, at integer not null, primary key (pid, tier, ver))' ),
 		env.DB.prepare( 'create index if not exists bench_board on bench (ver, tier, pts desc)' ),
+		// every run, not only a device's best: the before / after of each engine step, and the run's hitch list (bench.js `hit`)
+		env.DB.prepare( 'create table if not exists bench_run (id integer primary key autoincrement, pid text not null, tier integer not null, ver integer not null, dev text, gpu text, w integer, h integer, hz integer, avg real, low real, p99 real, js real, gpums real, calls integer, tris integer, stalls integer, pts integer, car text, hit text, at integer not null)' ),
 	] );
 	benchMade = true;
 
@@ -1446,6 +1448,10 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 			on conflict (pid, tier, ver) do update set user_id = coalesce(excluded.user_id, bench.user_id), dev = excluded.dev, gpu = excluded.gpu, w = excluded.w, h = excluded.h, hz = excluded.hz, avg = excluded.avg, low = excluded.low, p99 = excluded.p99, js = excluded.js, gpums = excluded.gpums, calls = excluded.calls, tris = excluded.tris, stalls = excluded.stalls, pts = excluded.pts, car = excluded.car, at = excluded.at
 			where excluded.pts > bench.pts` )
 			.bind( pid, tier, ver, me ? me.id : null, dev, gpu, w, h, opt( j.hz, 1000 ), avg, low, opt( j.p99, 60000 ), opt( j.js, 60000 ), opt( j.gpums, 60000 ), opt( j.calls, 1e6 ), opt( j.tris, 1e9 ), opt( j.stalls, 1e5 ), pts, typeof j.car === 'string' ? j.car.slice( 0, 24 ) : null, now ).run();
+		// the run itself, kept whatever its points (hit: { pace, hitN, why, hit } as JSON, at most 4 kB)
+		let hit = null; try { if ( j.hit && typeof j.hit === 'object' ) { hit = JSON.stringify( j.hit ); if ( hit.length > 4000 ) hit = null; } } catch { hit = null; }
+		await env.DB.prepare( 'insert into bench_run (pid, tier, ver, dev, gpu, w, h, hz, avg, low, p99, js, gpums, calls, tris, stalls, pts, car, hit, at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)' )
+			.bind( pid, tier, ver, dev, gpu, w, h, opt( j.hz, 1000 ), avg, low, opt( j.p99, 60000 ), opt( j.js, 60000 ), opt( j.gpums, 60000 ), opt( j.calls, 1e6 ), opt( j.tris, 1e9 ), opt( j.stalls, 1e5 ), pts, typeof j.car === 'string' ? j.car.slice( 0, 24 ) : null, hit, now ).run();
 		const r = await env.DB.prepare( 'select (select count(*) from bench where ver = ?1 and tier = ?2) as n, (select count(*) from bench b where b.ver = ?1 and b.tier = ?2 and b.pts > m.pts) + 1 as rank, m.pts as best from bench m where m.pid = ?3 and m.tier = ?2 and m.ver = ?1' ).bind( ver, tier, pid ).first();
 		return json( { ok: true, pts, best: r ? r.best : pts, rank: r ? r.rank : 0, n: r ? r.n : 0 } );
 

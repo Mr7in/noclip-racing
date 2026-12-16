@@ -110,7 +110,7 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 
 					// at most WARMS new compiles a frame: each one is a walk over the scene
 					if ( warms >= WARMS ) break;
-					warms ++; stats.warms ++;
+					warms ++; stats.warms ++; stats.allWarms = ( stats.allWarms || 0 ) + 1;
 					let p; try { p = Promise.resolve( warm( o ) ); } catch { p = Promise.resolve(); }
 					compiling.set( k, p.catch( () => {} ).then( () => { known.add( k ); compiling.delete( k ); } ) );
 
@@ -125,7 +125,7 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 
 		} else if ( o.userData.rw && warm && ! known.has( keyOf( o ) ) ) stats.again ++;
 		else if ( budget === Infinity ) known.add( keyOf( o ) );
-		queue.shift();
+		queue.shift(); stats.lets = ( stats.lets || 0 ) + 1;
 		o.layers.mask = o.userData.rv;
 		o.userData.rv = undefined;
 		if ( ! o.parent ) continue; // unloaded before its turn
@@ -143,6 +143,7 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 export const revealPending = () => queue.length + held.length;
 // waiting, held for a shader, shaders compiling, compiles started and meshes let in after their key changed since the last call
 // (main.js `dipx`)
+export const revealPeek = () => [ queue.length, held.length, compiling.size, stats.allWarms || 0, stats.lets || 0 ]; // nothing reset (the benchmark)
 export const revealStats = () => { const r = [ queue.length, held.length, compiling.size, stats.warms, stats.again ]; stats.warms = 0; stats.again = 0; return r; };
 
 const M = new THREE.Matrix4(), I = new THREE.Matrix4();
