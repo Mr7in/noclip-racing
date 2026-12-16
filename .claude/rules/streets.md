@@ -190,3 +190,14 @@ paths:
   at 4 m/s at a 6.6 cm kerb (-1414,1296 -> 1302) climbs it and stays 0.6 m over the ground. Cost: ~13 ms per 20 000 triangles
   (node, this box), in the chunk's slices; 1.2 MB a chunk. Still sinking and not touched: the "?" meshes (bridges and
   structures outside R.mats) at Haabersti.
+
+## The floor's last cell before a cutting wall (Kaardipatrull, 16 Dec 2026, afternoon)
+- Mark mxq4qb02 (Martin, Ülemiste cutting at 1892,1603, "hüpe, tee"): grey asphalt wedges 1..1.5 m high along the foot of the
+  cutting wall (x 1850..1890), and the car jumped on them (it drives on what is drawn since 9828564). In a floor cell (corr 2)
+  next to a cell up on the rock, `visAdjAt( cut )` blended bilinearly with that cell 7 m higher, so the drape rose in the last
+  half metre before the wall.
+- Now: in a floor cell whose bilinear neighbours are not all floor, the drape blends only the floor cells' absolute levels
+  (adj + smoothAt at each cell centre) and subtracts smoothAt at the point. Inside the floor nothing changes.
+- Checked: the mark's camera before / after (wedges gone), driveY on every 0.25 m of floor vs the floor level: Ülemiste 584 points
+  0.3 m+ over (max 1.03 m) -> 35 (max 0.38, the crude reference), Laagna Smuuli 94 -> 72, Ülemiste tunnel mouth 662 -> 477,
+  mxn6or74's spot 53 -> 0; pictures at Laagna and the tunnel same as before; npm test.

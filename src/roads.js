@@ -4509,7 +4509,34 @@ export class Roads {
 			// surface reaching over the wall line stood up the wall face as a slanted sheet, and a car park in the 16 m band of
 			// one wall (Laagna tee's west end, 2980,153) rose with the bank's top.
 			const cr = c.corr[ j * 250 + i ];
-			if ( cr === 2 || cr === 1 && c.corrS && c.corrS[ j * 250 + i ] && ! c.corrW[ j * 250 + i ] ) A = c.adj;
+			if ( cr === 2 ) {
+
+				// (Kaardipatrull mxq4qb02, 16 Dec 2026) On the floor's last cell before the wall the bilinear blend reached the
+				// cell beyond, up on the rock 7 m higher: the asphalt's edge rose 1..1.5 m up the wall's foot as grey wedges along
+				// the whole cutting (Ülemiste, x 1850..1890), and since the car drives on what is drawn it jumped on them. Next to
+				// a cell that is not floor, the drape blends the floor cells' own levels only (absolute, so the smoothed rock's
+				// rise between cell centres does not come in either).
+				const gx = fx - 0.5, gy = fy - 0.5, i0 = Math.max( 0, Math.min( 248, Math.floor( gx ) ) ), j0 = Math.max( 0, Math.min( 248, Math.floor( gy ) ) );
+				const k0 = j0 * 250 + i0;
+				if ( c.corr[ k0 ] !== 2 || c.corr[ k0 + 1 ] !== 2 || c.corr[ k0 + 250 ] !== 2 || c.corr[ k0 + 251 ] !== 2 ) {
+
+					const ax = Math.max( 0, Math.min( 1, gx - i0 ) ), ay = Math.max( 0, Math.min( 1, gy - j0 ) ), W = this.world;
+					const ox = c.e0 - ORIGIN_E, oz = - ( c.n0 - ORIGIN_N );
+					let s = 0, w = 0;
+					for ( const [ di, dj, q ] of [ [ 0, 0, ( 1 - ax ) * ( 1 - ay ) ], [ 1, 0, ax * ( 1 - ay ) ], [ 0, 1, ( 1 - ax ) * ay ], [ 1, 1, ax * ay ] ] ) {
+
+						const kk = k0 + dj * 250 + di;
+						if ( q < 1e-5 || c.corr[ kk ] !== 2 ) continue;
+						s += ( c.adj[ kk ] + W.smoothAt( ox + i0 + di + 0.5, oz - j0 - dj - 0.5 ) ) * q; w += q;
+
+					}
+					if ( w > 1e-4 ) return s / w - W.smoothAt( x, z );
+					return c.adj[ j * 250 + i ];
+
+				}
+				A = c.adj;
+
+			} else if ( cr === 1 && c.corrS && c.corrS[ j * 250 + i ] && ! c.corrW[ j * 250 + i ] ) A = c.adj;
 			else {
 
 				// A street drawn as wide as its cutting has its edge on the wall line, a hair outside the floor's cells: there it
