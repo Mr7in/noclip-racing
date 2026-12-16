@@ -149,4 +149,14 @@ paths:
   autocorrelation). Checked: plan over the photo, the mark's camera and a top view after, npm test.
 - Same run, mark mxlvv12d (-3288,2080, "two lanes, then suddenly three"): vale, the photo has the third lane from the same
   junction (a short-dash turn lane line).
-- Other hatched medians (e.g. mxm0l4lu's chevrons at the motorway exit) can go in the same list once read off the photo.
+- Chevrons and hatched shoulders (Kaardipatrull mxm0l4lu, 16 Dec 2026, evening: the motorway exit at 8012,9271, "jooned"):
+  the photo has six chevrons in the gore between the two branches and a hatched band on the right branch's outer side (thin
+  solid lane line, stripes every ~2.7 m at ~30 degrees to the road, out to the edge); the game had a bare gore and the lane line
+  as dashes, so the branch read as two lanes. hand-hatch.json takes two more kinds of entry: `tip` / `l` / `r` / `apex`
+  (a gore: apexes on the centre line, arms at 45 degrees to `inset` m inside the edges; no edge lines, the game's own kerbs
+  or edge lines stand there) and `left` / `right` / `line_n` / `ang` (a band beside a lane line: dashed pack lines lying on
+  `left` go, the line is drawn solid, stripes run from it to `right`). Their quads carry a ninth number (64 / 65) so a second
+  run finds them; roads.js reads only the first eight. Where the game's carriageway is narrower than the real one, take
+  `right` from the game (kerb rays less 0.3 m), not the photo, or the stripes lie on the verge. Checked: the mark's camera and
+  top views after, a second run gives the same pack, npm test. The gore's north part (z 9183..9228) has a base map island
+  (area type 2) that the 2023 photo does not show: left alone, the base map may be newer than the photo.

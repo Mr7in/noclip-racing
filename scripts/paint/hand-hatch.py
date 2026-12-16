@@ -40,7 +40,111 @@ def resample( P, step = 0.25 ):
 		s += L
 	return out
 
+def chevrons( e ):
+	# a gore's chevrons (mxm0l4lu): tip -> the nose's two corners (l, r) are the area's edges (the game's own edge lines or kerbs
+	# stand there, so no edge line is drawn); a chevron's apex lies on the centre line at each `apex` (m from the tip), its two
+	# arms run at 45 degrees away from the tip to `inset` m inside the edges, `th` m thick
+	T, Lp, Rp = e[ 'tip' ], e[ 'l' ], e[ 'r' ]
+	M = ( ( Lp[ 0 ] + Rp[ 0 ] ) / 2, ( Lp[ 1 ] + Rp[ 1 ] ) / 2 ); Lc = math.hypot( M[ 0 ] - T[ 0 ], M[ 1 ] - T[ 1 ] )
+	ux, uz = ( M[ 0 ] - T[ 0 ] ) / Lc, ( M[ 1 ] - T[ 1 ] ) / Lc
+	th, ins = e.get( 'th', 0.5 ), e.get( 'inset', 0.25 )
+	along = th * math.sqrt( 2 )
+	# take out this script's own quads in the area first (a second run redraws them)
+	xs = [ T[ 0 ], Lp[ 0 ], Rp[ 0 ] ]; zs = [ T[ 1 ], Lp[ 1 ], Rp[ 1 ] ]
+	def inbox( x, z ): return min( xs ) - 0.5 <= x <= max( xs ) + 0.5 and min( zs ) - 0.5 <= z <= max( zs ) + 0.5
+	for x in ( min( xs ), max( xs ) ):
+		for z in ( min( zs ), max( zs ) ):
+			ch = chunk( x, z )
+			ch[ 'q' ] = [ q for q in ch[ 'q' ] if not ( len( q ) == 9 and q[ 8 ] == HAND and inbox( sum( q[ 0:8:2 ] ) / 400, sum( q[ 1:8:2 ] ) / 400 ) ) ]
+	n = 0
+	for s in e[ 'apex' ]:
+		A = ( T[ 0 ] + ux * s, T[ 1 ] + uz * s )
+		for P in ( Lp, Rp ):
+			# the edge T -> P moved `ins` towards the centre line
+			ex, ez = P[ 0 ] - T[ 0 ], P[ 1 ] - T[ 1 ]; el = math.hypot( ex, ez ); ex, ez = ex / el, ez / el
+			nx, nz = - ez, ex
+			if ( M[ 0 ] - T[ 0 ] ) * nx + ( M[ 1 ] - T[ 1 ] ) * nz < 0: nx, nz = - nx, - nz
+			Q0 = ( T[ 0 ] + nx * ins, T[ 1 ] + nz * ins )
+			sx, sz = P[ 0 ] - M[ 0 ], P[ 1 ] - M[ 1 ]; sl = math.hypot( sx, sz ); sx, sz = sx / sl, sz / sl
+			dx, dz = ( ux + sx ) / math.sqrt( 2 ), ( uz + sz ) / math.sqrt( 2 ) # 45 degrees out and on
+			# A + t d = Q0 + k e
+			det = dx * ( - ez ) - dz * ( - ex )
+			t = ( ( Q0[ 0 ] - A[ 0 ] ) * ( - ez ) - ( Q0[ 1 ] - A[ 1 ] ) * ( - ex ) ) / det
+			if t <= 0.2: continue
+			E = ( A[ 0 ] + dx * t, A[ 1 ] + dz * t )
+			c = [ ( A[ 0 ] - ux * along / 2, A[ 1 ] - uz * along / 2 ), ( A[ 0 ] + ux * along / 2, A[ 1 ] + uz * along / 2 ),
+				( E[ 0 ] + ux * along / 2, E[ 1 ] + uz * along / 2 ), ( E[ 0 ] - ux * along / 2, E[ 1 ] - uz * along / 2 ) ]
+			cx, cz = sum( p[ 0 ] for p in c ) / 4, sum( p[ 1 ] for p in c ) / 4
+			chunk( cx, cz )[ 'q' ].append( [ round( v * 100 ) for p in c for v in p ] + [ HAND ] ); n += 1
+	print( f"{e.get( 'mark', '' )} chevrons: {n} arms" )
+
+def side_band( e ):
+	# a hatched band between a lane line and the carriageway's edge (mxm0l4lu): `left` is the lane line (pack dashes there are
+	# taken out and the line is drawn solid, as on the photo), `right` the band's outer edge (the game's kerb less 0.3 m, so no
+	# stripe lies on the verge); stripes every `per` m along `left`, `th` m thick, at `ang` degrees to the road, leaning back
+	# (their outer end `per`-wards behind their inner end, as read off the photo)
+	Lp, Rp = e[ 'left' ], e[ 'right' ]
+	per, th, ang = e.get( 'per', 2.7 ), e.get( 'th', 0.35 ), math.radians( e.get( 'ang', 30 ) )
+	def near_left( x, z, m ):
+		for k in range( len( Lp ) - 1 ):
+			a, b = Lp[ k ], Lp[ k + 1 ]; vx, vz = b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ]; L2 = vx * vx + vz * vz
+			t = max( 0, min( 1, ( ( x - a[ 0 ] ) * vx + ( z - a[ 1 ] ) * vz ) / L2 ) )
+			if math.hypot( a[ 0 ] + vx * t - x, a[ 1 ] + vz * t - z ) < m: return True
+		return False
+	xs = [ p[ 0 ] for p in Lp + Rp ]; zs = [ p[ 1 ] for p in Lp + Rp ]
+	keys = { key_of( x, z ) for x in range( int( min( xs ) ) - 2, int( max( xs ) ) + 3, 5 ) for z in range( int( min( zs ) ) - 2, int( max( zs ) ) + 3, 5 ) }
+	dropped = 0
+	for f, key in keys:
+		if f not in packs: packs[ f ] = json.load( open( f ) ) if os.path.exists( f ) else {}
+		ch = packs[ f ].get( key )
+		if not ch: continue
+		# this script's own paint first, then pack lines lying wholly on the lane line (the dashes)
+		inband = lambda x, z: min( xs ) - 0.5 <= x <= max( xs ) + 0.5 and min( zs ) - 0.5 <= z <= max( zs ) + 0.5
+		ch[ 'q' ] = [ q for q in ch.get( 'q', [] ) if not ( len( q ) == 9 and q[ 8 ] == HAND + 1 and inband( sum( q[ 0:8:2 ] ) / 400, sum( q[ 1:8:2 ] ) / 400 ) ) ]
+		keep = []
+		for l in ch.get( 'l', [] ):
+			P = [ ( l[ k ] / 100, l[ k + 1 ] / 100 ) for k in range( 5, len( l ) - 1, 2 ) ]
+			if l[ 4 ] & HAND and near_left( *P[ 0 ], 0.05 ): continue
+			if not l[ 4 ] & HAND and l[ 2 ] and all( near_left( x, z, 0.8 ) for x, z in P ): dropped += 1; continue
+			keep.append( l )
+		ch[ 'l' ] = keep
+	# the lane line, solid, cut at chunk borders (one piece per segment is enough: segments are a few metres)
+	for k in range( e.get( 'line_n', len( Lp ) ) - 1 ): # (`line_n`: only the first points; the rest of the line is in the pack already)
+		a, b = Lp[ k ], Lp[ k + 1 ]
+		chunk( ( a[ 0 ] + b[ 0 ] ) / 2, ( a[ 1 ] + b[ 1 ] ) / 2 )[ 'l' ].append( [ 12, 0, 0, 0, HAND ] + [ round( v * 100 ) for q in ( a, b ) for v in q ] )
+	# stripes
+	R = resample( Lp, 0.05 ); total = R[ -1 ][ 2 ]; n = 0
+	s = per / 2; i = 0
+	while s < total - 0.5:
+		while R[ i + 1 ][ 2 ] < s: i += 1
+		P0 = R[ i ]; P1 = R[ min( i + 20, len( R ) - 1 ) ]; P_ = R[ max( i - 20, 0 ) ]
+		dx, dz = P1[ 0 ] - P_[ 0 ], P1[ 1 ] - P_[ 1 ]; dl = math.hypot( dx, dz ); dx, dz = dx / dl, dz / dl
+		nx, nz = dz, - dx
+		# which side the outer edge is
+		bx, bz = min( Rp, key = lambda q: math.hypot( q[ 0 ] - P0[ 0 ], q[ 1 ] - P0[ 1 ] ) )
+		if ( bx - P0[ 0 ] ) * nx + ( bz - P0[ 1 ] ) * nz < 0: nx, nz = - nx, - nz
+		sx, sz = - math.cos( ang ) * dx + math.sin( ang ) * nx, - math.cos( ang ) * dz + math.sin( ang ) * nz
+		best = None
+		for k in range( len( Rp ) - 1 ):
+			a, b = Rp[ k ], Rp[ k + 1 ]; ex, ez = b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ]
+			det = sx * ( - ez ) - sz * ( - ex )
+			if abs( det ) < 1e-9: continue
+			t = ( ( a[ 0 ] - P0[ 0 ] ) * ( - ez ) - ( a[ 1 ] - P0[ 1 ] ) * ( - ex ) ) / det
+			u = ( sx * ( a[ 1 ] - P0[ 1 ] ) - sz * ( a[ 0 ] - P0[ 0 ] ) ) / det
+			if 0 <= u <= 1 and t > 0.3 and ( best is None or t < best ): best = t
+		if best is not None and best < 10:
+			# start 0.1 m off the line, end at the edge; thickness square to the stripe
+			ox, oz = sz * th / 2, - sx * th / 2
+			A = ( P0[ 0 ] + sx * 0.1, P0[ 1 ] + sz * 0.1 ); B = ( P0[ 0 ] + sx * best, P0[ 1 ] + sz * best )
+			c = [ ( A[ 0 ] - ox, A[ 1 ] - oz ), ( A[ 0 ] + ox, A[ 1 ] + oz ), ( B[ 0 ] + ox, B[ 1 ] + oz ), ( B[ 0 ] - ox, B[ 1 ] - oz ) ]
+			cx, cz = sum( p[ 0 ] for p in c ) / 4, sum( p[ 1 ] for p in c ) / 4
+			chunk( cx, cz )[ 'q' ].append( [ round( v * 100 ) for p in c for v in p ] + [ HAND + 1 ] ); n += 1
+		s += per
+	print( f"{e.get( 'mark', '' )} side band {total:.1f} m: {dropped} dashed lines replaced, {n} stripes" )
+
 for e in LIST:
+	if 'left' in e: side_band( e ); continue
+	if 'tip' in e: chevrons( e ); continue
 	ax, az = e[ 'a' ]; bx, bz = e[ 'b' ]; L = math.hypot( bx - ax, bz - az )
 	ux, uz = ( bx - ax ) / L, ( bz - az ) / L
 	lx, lz = uz, - ux # left of a -> b (x east, z south)
