@@ -1974,15 +1974,16 @@ export class Roads {
 		let AM = null;
 		// A4: cells of the base map's carriageway (type 4, bit 1) and of its islands and footways (bit 2), for the kerbs below.
 		// OSM street-side parking (type 3) counts as carriageway: there is no kerb between the lane and the parking lane
-		// (Telliskivi, Kaardipatrull mxnajun1)
+		// (Telliskivi, Kaardipatrull mxnajun1). So does a base map yard or car park (type 0) lying right against the carriageway
+		// with no footway between: the car park is flush with the street (Kristiine, Kaardipatrull mxn52trx)
 		const A4 = d.a && d.a.length ? new Uint8Array( N * N ) : null;
 		if ( A4 ) for ( const [ type, flat ] of d.a ) {
 
-			if ( type !== 4 && type !== 3 && type !== 2 && type !== 5 && type !== 6 ) continue;
+			if ( type !== 4 && type !== 3 && type !== 0 && type !== 2 && type !== 5 && type !== 6 ) continue;
 			const P = [];
 			let j0 = N, j1 = 0;
 			for ( let k = 0; k < flat.length; k += 2 ) { const q = cell( flat[ k ], flat[ k + 1 ] ); P.push( q ); j0 = Math.min( j0, q[ 1 ] ); j1 = Math.max( j1, q[ 1 ] ); }
-			const xs = [], bit = type === 4 || type === 3 ? 1 : 2;
+			const xs = [], bit = type === 4 || type === 3 || type === 0 ? 1 : 2;
 			for ( let j = Math.max( 0, Math.floor( j0 ) ); j <= Math.min( N - 1, Math.ceil( j1 ) ); j ++ ) {
 
 				const py = j + 0.5;

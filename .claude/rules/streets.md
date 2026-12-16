@@ -125,3 +125,7 @@ paths:
   out a lower piece's triangles lying wholly inside a higher one (4 samples) and splits the ones across its edge to ~1.3 m, so only
   a thin rim overlaps. Carriageway (4) and yards (0) are not touched. Triangles of walk / parking +3..17 % in the two places measured.
 - Still at mxlvrkho: the stall lines of that car park (plan-parking read the photo as painted; the 2023 photo shows none).
+- Same day, mark mxn52trx (Kristiine, -1362,1279, "hüpe"): a pale kerb and pavement strip ran between the lanes and a car park
+  that lies flush with the street (photo: no kerb). The car park is a base map yard (type 0), which `A4` did not count. Now
+  type 0 is carriageway for `roadOn` too: a way-edge kerb with a yard or car park right behind it (no footway, island or raised
+  pavement) is left out. No step was ever measured there (bump probe 0.03 m); the strip was the only thing to see.
