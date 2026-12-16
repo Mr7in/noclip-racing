@@ -129,3 +129,21 @@ paths:
   that lies flush with the street (photo: no kerb). The car park is a base map yard (type 0), which `A4` did not count. Now
   type 0 is carriageway for `roadOn` too: a way-edge kerb with a yard or car park right behind it (no footway, island or raised
   pavement) is left out. No step was ever measured there (bump probe 0.03 m); the strip was the only thing to see.
+
+## Way heights re-read off the lidar (Kaardipatrull, 16 Dec 2026)
+- Mark mxnlg9fx (player T2heke, 2908,258, Laagna tee's west end, the linnaring hairpin through the median crossover): a black
+  1.2 m step at the edge of the crossover. The map gave the south carriageway (way 3972) heights up to 1.4 m over the road for
+  150 m (x 2810..2950; 1 m lidar and the terrain agree, the north carriageway 11894 is right), and the median between them took
+  the north wall's floor 15 m along (where the wall turns away at the cutting's mouth), so the crossover lay under both.
+- src/way-levels.json (`python3 scripts/levels/way-levels.py <dsm dir>`, FIX = [ id, ax, az, bx, bz ] runs; p20 of the 1 m
+  lidar 7 x 7 m round each way point, smoothed, the run's end points keep the map's height): roads.js `wayLevels` puts the
+  profile on every piece and ghost of the way in every chunk (no chunk seams) and moves junction discs, caps and the cutting's
+  floor (CUT rows) within 12 m that stood at the old level by the same amount. Once per chunk's data (`d.levelled`).
+- Median in a cutting (`seedP 2`): between the carriageway straight across and this side's carriageway towards the wall, by
+  distance (the wall's floor only when this side leaves the chunk). Medians elsewhere in the canal moved <= 0.24 m.
+- Map-wide scan (way heights vs terrain h_*.bin, runs of 30 m+ off by 0.6 m+): 115 runs. Kept only streets floating over the
+  ground where the 1 m lidar agrees with the terrain (no deck), no junction inside, the way's ends within 0.3 m: 1634 (Tabasalu)
+  and 15438. Streets lying under the terrain are left alone: an underpass under an unmapped rail bridge looks the same
+  (Rohu tn, mark mxjji28q: the street is ~8.5..9 m under three rail decks at 14.4 m, the map runs it over the tracks at 12.9 m).
+- Checked: 1 m grid of world.height at the mark against the lidar (step 1.1 m -> 0.13 m, crossover within 0.15 m of both
+  carriageways), walls/check.py at the mark and the scan places (same as before), pictures from the mark, npm test.
