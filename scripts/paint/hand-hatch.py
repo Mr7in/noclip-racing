@@ -66,7 +66,8 @@ def chevrons( e ):
 			if ( M[ 0 ] - T[ 0 ] ) * nx + ( M[ 1 ] - T[ 1 ] ) * nz < 0: nx, nz = - nx, - nz
 			Q0 = ( T[ 0 ] + nx * ins, T[ 1 ] + nz * ins )
 			sx, sz = P[ 0 ] - M[ 0 ], P[ 1 ] - M[ 1 ]; sl = math.hypot( sx, sz ); sx, sz = sx / sl, sz / sl
-			dx, dz = ( ux + sx ) / math.sqrt( 2 ), ( uz + sz ) / math.sqrt( 2 ) # 45 degrees out and on
+			bk = - 1 if e.get( 'back' ) else 1 # `back`: the arms run back towards the tip (a merge's gore: the chevrons point downstream, mxm0j6o4)
+			dx, dz = ( bk * ux + sx ) / math.sqrt( 2 ), ( bk * uz + sz ) / math.sqrt( 2 ) # 45 degrees out and on
 			# A + t d = Q0 + k e
 			det = dx * ( - ez ) - dz * ( - ex )
 			t = ( ( Q0[ 0 ] - A[ 0 ] ) * ( - ez ) - ( Q0[ 1 ] - A[ 1 ] ) * ( - ex ) ) / det

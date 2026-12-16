@@ -255,5 +255,60 @@
   "ang": 30,
   "mark": "mxm0l4lu",
   "why": "the same exit's right branch (8011..8059, 9258..9345): on the 2023 photo its outer side is a hatched band, thin solid lane line, stripes every ~2.7 m at ~30 degrees to the road (read off the photo: 27 stripes), out to the edge; the pack had the lane line as dashes from 9258 to 9306 and no stripes, so the game showed two lanes. The game's carriageway is 1..2 m narrower than the real one there, so the band's outer edge is the game's kerb less 0.3 m (rays every 4 m), not the photo's"
+ },
+ {
+  "tip": [
+   -3633.7,
+   13500.2
+  ],
+  "l": [
+   -3606.0,
+   13501.3
+  ],
+  "r": [
+   -3606.0,
+   13506.6
+  ],
+  "apex": [
+   7.3,
+   10.5,
+   13.9,
+   17.3,
+   20.9,
+   24.5
+  ],
+  "th": 0.5,
+  "inset": 0.3,
+  "back": 1,
+  "mark": "mxm0j6o4",
+  "why": "motorway on-ramp merge at -3620,13503 (E 538380, N 6575497): the 2023 photo has six chevrons pointing downstream (apexes every ~3.5 m from x -3626 to -3609) in the gore between the ramp and the main carriageway; the game had it bare. Tip and nose corners are the game's own edge lines (the game's tip is ~3 m west of the photo's)"
+ },
+ {
+  "tip": [
+   -3680.0,
+   13510.6
+  ],
+  "l": [
+   -3654.0,
+   13516.5
+  ],
+  "r": [
+   -3654.0,
+   13522.4
+  ],
+  "apex": [
+   3.6,
+   6.5,
+   9.3,
+   12.1,
+   14.9,
+   17.7,
+   20.5,
+   23.3
+  ],
+  "th": 0.5,
+  "inset": 0.3,
+  "mark": "mxm0j6o4",
+  "why": "motorway exit at -3667,13515 (E 538333, N 6575485), across from the merge: eight chevrons (apexes every ~2.8 m from x -3676 to -3658) in the gore between the main carriageway and the exit; the game had it bare"
  }
 ]

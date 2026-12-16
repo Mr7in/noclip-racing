@@ -160,3 +160,9 @@ paths:
   `right` from the game (kerb rays less 0.3 m), not the photo, or the stripes lie on the verge. Checked: the mark's camera and
   top views after, a second run gives the same pack, npm test. The gore's north part (z 9183..9228) has a base map island
   (area type 2) that the 2023 photo does not show: left alone, the base map may be newer than the photo.
+- Merge gores (Kaardipatrull mxm0j6o4, 16 Dec 2026, night: the motorway on- and off-ramps at -3640,13505, "kiirtee peale ja
+  mahasõidud on valesti"): the photo has chevrons in both gores (six in the on-ramp's, pointing downstream: their apex is the
+  far end; eight in the exit's), the game had both bare. A `tip` entry takes `back: 1` for a merge: the arms run from the apex
+  back towards the tip. The on-ramp's tip and corners are the game's own edge lines (its tip lies ~3 m west of the photo's), the
+  exit's are the photo's (within 0.5 m of the game's lines). Checked: the mark's camera and top views of both gores, a second run
+  gives the same packs, npm test. The game's guard rail starts in both gores ~15 m before the photo's (left alone).
