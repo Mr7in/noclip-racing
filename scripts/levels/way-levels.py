@@ -3,10 +3,17 @@
 # the north one beside it is right. src/roads.js `wayLevels` puts these heights on every piece of the way, in every chunk
 # (so no seams), and moves the junction discs, caps and rock cutting floors beside them by the same amount.
 # Usage: python3 scripts/levels/way-levels.py DSM_DIR      (DSM_DIR: <sheet>_dsm_1m.tif, sheet as fetch-ortho.sh; fetched if missing)
-# Add a way to FIX as [id, x0, x1] (game x range), run, check the printed table against the photo / lidar.
-import json, glob, os, sys, subprocess, numpy as np
+# FIX: [ id, ax, az, bx, bz ] a run of the way whose heights are off (game x, z of its two ends, e.g. from a scan of way heights
+# against the terrain), taken 30 m further at both ends (more while the map and the lidar still differ by 0.3 m+), whose end
+# points keep the map's height. Run it, check the printed table against the photo / lidar.
+import json, glob, os, sys, subprocess, math, numpy as np
 from PIL import Image
-FIX = [ [ 3972, 2780, 2970 ] ]
+FIX = [ [ 3972, 2822, 337, 2946, 249 ],
+	# 16 Dec 2026: the scan's runs where the map's street floats 0.65 m+ over the ground for 50 m+ and the 1 m lidar agrees with
+	# the terrain (so no deck there), no junction inside the run, not by a deck, viaduct or cutting
+	[ 1634, -10894, 416, -10709, 564 ],
+	[ 15438, 9505, -4428, 9476, -4407 ] ]
+# (left out: 35273 (0.13 m step at its junction with 1634: the end eased over one point), 967, 1218, 37035, 27748: the way ends at a junction while still 0.5 m+ off, a step would come there)
 DSM = sys.argv[ 1 ]; os.makedirs( DSM, exist_ok = True )
 C = 'public/city/'
 def sheet( x, z ):
@@ -29,29 +36,41 @@ def road( x, z ):
 	w = a[ max( 0, j - 3 ): j + 4, max( 0, i - 3 ): i + 4 ]
 	return float( np.percentile( w, 20 ) )
 pts = {}
+ids = { f[ 0 ] for f in FIX }
 for f in glob.glob( C + 'pk_o_*.txt' ):
 	for line in open( f ):
 		d = json.loads( line.split( '\t', 1 )[ 1 ] )
 		for w in d.get( 'w', [] ):
-			for wid, x0, x1 in FIX:
-				if len( w ) < 13 or w[ 12 ] != wid or not isinstance( w[ 9 ], list ): continue
-				F = w[ 7 ]
-				for k in range( len( w[ 9 ] ) ):
-					if x0 <= F[ 2 * k ] <= x1: pts[ ( wid, round( F[ 2 * k ], 2 ), round( F[ 2 * k + 1 ], 2 ) ) ] = w[ 9 ][ k ]
-out = {}
-for wid, x0, x1 in FIX:
-	P = sorted( [ ( x, z, y ) for ( i, x, z ), y in pts.items() if i == wid ] )
-	# chain along the way from its westmost point
-	ch = [ P.pop( 0 ) ]
+			if len( w ) < 13 or w[ 12 ] not in ids or not isinstance( w[ 9 ], list ): continue
+			F = w[ 7 ]
+			for k in range( len( w[ 9 ] ) ): pts.setdefault( w[ 12 ], {} )[ ( round( F[ 2 * k ], 2 ), round( F[ 2 * k + 1 ], 2 ) ) ] = w[ 9 ][ k ]
+def chain( P ):
+	# the way's points in order, from one end (the point farthest from the middle)
+	P = [ ( x, z, y ) for ( x, z ), y in P.items() ]
+	cx, cz = sum( p[ 0 ] for p in P ) / len( P ), sum( p[ 1 ] for p in P ) / len( P )
+	cur = max( P, key = lambda p: ( p[ 0 ] - cx ) ** 2 + ( p[ 1 ] - cz ) ** 2 ); P.remove( cur ); ch = [ cur ]
 	while P:
 		q = min( P, key = lambda p: ( p[ 0 ] - ch[ -1 ][ 0 ] ) ** 2 + ( p[ 1 ] - ch[ -1 ][ 1 ] ) ** 2 ); P.remove( q ); ch.append( q )
+	return ch
+out = json.load( open( 'src/way-levels.json' ) )[ 'ways' ] if os.path.exists( 'src/way-levels.json' ) and os.environ.get( 'KEEP' ) else {}
+for wid, ax, az, bx, bz in FIX:
+	ch = chain( pts[ wid ] )
+	near = lambda x, z: min( range( len( ch ) ), key = lambda k: ( ch[ k ][ 0 ] - x ) ** 2 + ( ch[ k ][ 1 ] - z ) ** 2 )
+	i0, i1 = sorted( [ near( ax, az ), near( bx, bz ) ] )
 	L = [ road( x, z ) for x, z, y in ch ]
-	S = [ ( L[ max( 0, k - 1 ) ] + 2 * L[ k ] + L[ min( len( L ) - 1, k + 1 ) ] ) / 4 for k in range( len( L ) ) ]
-	# the ends keep the map's height (they agree there), eased in over the first and last points
-	S[ 0 ], S[ -1 ] = ch[ 0 ][ 2 ], ch[ -1 ][ 2 ]
+	off = lambda k: abs( ch[ k ][ 2 ] - L[ k ] ) >= 0.3
+	s0 = i0
+	while s0 > 0 and ( math.hypot( ch[ s0 ][ 0 ] - ch[ i0 ][ 0 ], ch[ s0 ][ 1 ] - ch[ i0 ][ 1 ] ) < 30 or off( s0 ) ) and math.hypot( ch[ s0 ][ 0 ] - ch[ i0 ][ 0 ], ch[ s0 ][ 1 ] - ch[ i0 ][ 1 ] ) < 80: s0 -= 1
+	s1 = i1
+	while s1 < len( ch ) - 1 and ( math.hypot( ch[ s1 ][ 0 ] - ch[ i1 ][ 0 ], ch[ s1 ][ 1 ] - ch[ i1 ][ 1 ] ) < 30 or off( s1 ) ) and math.hypot( ch[ s1 ][ 0 ] - ch[ i1 ][ 0 ], ch[ s1 ][ 1 ] - ch[ i1 ][ 1 ] ) < 80: s1 += 1
+	seg, Ls = ch[ s0: s1 + 1 ], L[ s0: s1 + 1 ]
+	S = [ ( Ls[ max( 0, k - 1 ) ] + 2 * Ls[ k ] + Ls[ min( len( Ls ) - 1, k + 1 ) ] ) / 4 for k in range( len( Ls ) ) ]
+	S[ 0 ], S[ -1 ] = seg[ 0 ][ 2 ], seg[ -1 ][ 2 ]
 	rows = []
-	for ( x, z, y ), s in zip( ch, S ):
-		print( f'{wid} {x:8.1f} {z:7.1f}  map {y:6.2f}  lidar {s:6.2f}  {y - s:+.2f}' )
+	for ( x, z, y ), s in zip( seg, S ):
+		print( f'{wid} {x:8.1f} {z:8.1f}  map {y:6.2f}  lidar {s:6.2f}  {y - s:+.2f}' )
 		rows.append( [ round( x, 2 ), round( z, 2 ), round( s, 2 ), round( y - s, 2 ) ] )
+	ends = [ abs( Ls[ 1 ] - seg[ 1 ][ 2 ] ), abs( Ls[ -2 ] - seg[ -2 ][ 2 ] ) ] if len( seg ) > 2 else [ 9, 9 ]
+	print( wid, 'points', len( seg ), 'max', max( abs( r[ 3 ] ) for r in rows ), 'next to the ends', [ round( e, 2 ) for e in ends ] )
 	out[ str( wid ) ] = rows
 json.dump( { 'ways': out }, open( 'src/way-levels.json', 'w' ), separators = ( ',', ':' ) )
