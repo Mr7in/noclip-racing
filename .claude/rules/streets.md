@@ -147,3 +147,19 @@ paths:
   (Rohu tn, mark mxjji28q: the street is ~8.5..9 m under three rail decks at 14.4 m, the map runs it over the tracks at 12.9 m).
 - Checked: 1 m grid of world.height at the mark against the lidar (step 1.1 m -> 0.13 m, crossover within 0.15 m of both
   carriageways), walls/check.py at the mark and the scan places (same as before), pictures from the mark, npm test.
+
+## Ways the map drew narrower than the road: hand widths (Kaardipatrull, 16 Dec 2026)
+- Marks mxlx1hmo and mxmd3nte (Tabasalu, Klooga mnt at -11200,890): "the right lane goes half as wide and then wide again".
+  Outside Tallinn a way's width is OSM lanes x 3.3 m, and OSM tags `lanes=3` (a turn lane) on some pieces of this road and
+  `lanes=2` on the pieces between, so the carriageway went 9.9 -> 6.6 -> 9.9 m with tapers. The 2023 photo: one ~10..11 m
+  carriageway all along, a hatched median where there is no turn lane. ETAK's traffic area beside the narrow pieces came out
+  as raised paving (`sw`) where the real lanes are.
+- roads.js `WAY_WIDTHS` (hand list: id, width, the way's two ends): the way's pieces and ghosts (ghosts carry the half width) take
+  the width, a neighbour's taper towards the old width at a listed end goes, and in the `sw` loop the pavement inside the new
+  width is cut away (`wwClip`, triangles split to ~1 m), its kerb rings are drawn in runs outside it (`wwRing`) and a kerb runs
+  along the new edge where the pavement goes on outside. Five ways (39914, 39913, 39912, 13313, 35274), x -11205..-10714.
+  Lanes stay OSM's (2 lanes of 3.6 m, the spare room unpainted at the kerb).
+- The same lanes 3-2-3 pattern is on ~30 more short ways (scan: a way under 120 m between two ways of one kind and one width
+  1.5 m+ wider); many are real lane drops, so each needs the photo before it goes into the list.
+- Checked: pictures from both marks' cameras before / after, top views of the three stretches, surface codes and heights across
+  the road every 1 m (asphalt to +-4.9 m, no step), npm test.

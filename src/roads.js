@@ -97,6 +97,45 @@ function noWall( x, z ) {
 
 }
 
+// Ways the map drew narrower than the road is (hand list: id, width, and the way's two ends x, z, x, z). Outside Tallinn the width
+// is OSM lanes x 3.3 m, and OSM puts a turn lane's `lanes=3` on some pieces of one road and `lanes=2` on the pieces between, so the
+// carriageway jumped 9.9 -> 6.6 -> 9.9 m with tapers, while the real road (2023 photo) is one ~10..11 m carriageway with a hatched
+// median where there is no turn lane. Tabasalu, Klooga mnt x -11205..-10714 (Kaardipatrull mxlx1hmo, mxmd3nte, 16 Dec 2026).
+// The way's pieces and ghosts take the width; a neighbour's taper that narrowed towards the old width at a listed end goes.
+const WAY_WIDTHS = [
+	[ 39914, 9.9, - 11204.81, 894.97, - 11173.59, 899.29 ],
+	[ 39913, 9.9, - 11089.21, 908.85, - 11073.13, 910.65 ],
+	[ 39912, 9.9, - 11073.13, 910.65, - 10996.5, 916.71 ],
+	[ 13313, 9.9, - 10799.83, 913.22, - 10725.2, 902.06 ],
+	[ 35274, 9.9, - 10725.2, 902.06, - 10714.39, 900.43 ]
+];
+const WW = new Map( WAY_WIDTHS.map( r => [ r[ 0 ], r[ 1 ] ] ) );
+function wwEnd( x, z ) {
+
+	for ( const r of WAY_WIDTHS ) for ( const e of [ 2, 4 ] ) if ( Math.abs( r[ e ] - x ) < 1 && Math.abs( r[ e + 1 ] - z ) < 1 ) return r[ 1 ];
+	return 0;
+
+}
+function wayWidths( d ) {
+
+	if ( d.widened ) return;
+	d.widened = true;
+	for ( const w of d.w || [] ) {
+
+		const nw = WW.get( w[ 12 ] ), X = w[ 11 ];
+		if ( nw && nw > w[ 1 ] ) { w[ 1 ] = nw; if ( Array.isArray( X ) ) { if ( X[ 4 ] < nw ) X[ 4 ] = nw; if ( X[ 8 ] < nw ) X[ 8 ] = nw; } }
+		if ( ! Array.isArray( X ) ) continue;
+		const f = w[ 7 ];
+		// a taper towards a listed way's old width, at the end of this way that meets it
+		if ( X[ 3 ] && ! X[ 1 ] ) { const e = wwEnd( f[ 0 ], f[ 1 ] ); if ( e && X[ 4 ] < e ) { X[ 4 ] = Math.min( e, w[ 1 ] ); if ( X[ 4 ] >= w[ 1 ] ) X[ 3 ] = 0; } }
+		if ( X[ 7 ] ) { const e = wwEnd( f[ f.length - 2 ], f[ f.length - 1 ] ); if ( e && X[ 8 ] < e ) { X[ 8 ] = Math.min( e, w[ 1 ] ); if ( X[ 8 ] >= w[ 1 ] ) X[ 7 ] = 0; } }
+
+	}
+	const G = d.g;
+	if ( G && d.gi ) for ( let k = 0, q = 0; k < G.length; k += 10, q ++ ) { const nw = WW.get( d.gi[ q ] ); if ( nw ) G[ k + 6 ] = Math.max( G[ k + 6 ], nw / 2 ); } // (a ghost carries the half width)
+
+}
+
 // Railway bridges added by hand (src/structures-hand.json, structures.js builds the deck and its tracks): the land rails are cut
 // at the outline, as the map build does for its own bridges, else they crossed the street at its level under the deck (Rohu tn,
 // Kaardipatrull mxjji28q, 16 Dec 2026: the map ran the street up over the tracks on a level crossing).
@@ -1409,6 +1448,7 @@ export class Roads {
 			// junction discs and caps of a dropped ramp hang where its top was (a black disc in the sky over the D-terminal yard)
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
 			if ( d ) wayLevels( d );
+			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
@@ -2804,6 +2844,63 @@ export class Roads {
 
 		};
 		const flatQ = W.harbourBits( key ) ? ( x, z ) => W.harbourFlat( x, z ) : null;
+		// ways widened by hand (WAY_WIDTHS): the base map's pavement that lay in the new width is cut away, triangles split to ~1 m
+		const wwSeg = [];
+		if ( WW.size ) for ( const w of d.w || [] ) { if ( ! WW.has( w[ 12 ] ) ) continue; const f = w[ 7 ]; for ( let k = 0; k + 3 < f.length; k += 2 ) wwSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], w[ 1 ] / 2 ); }
+		const wwIn = wwSeg.length ? ( x, z ) => {
+
+			for ( let k = 0; k < wwSeg.length; k += 5 ) {
+
+				const ax = wwSeg[ k ], az = wwSeg[ k + 1 ], dx = wwSeg[ k + 2 ] - ax, dz = wwSeg[ k + 3 ] - az, l2 = dx * dx + dz * dz;
+				const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
+				if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < wwSeg[ k + 4 ] ) return true;
+
+			}
+			return false;
+
+		} : null;
+		const wwClip = ( ax, az, bx, bz, qx, qz, put, depth ) => {
+
+			const ia = wwIn( ax, az ), ib = wwIn( bx, bz ), iq = wwIn( qx, qz ), ic = wwIn( ( ax + bx + qx ) / 3, ( az + bz + qz ) / 3 );
+			const m = Math.max( ( bx - ax ) ** 2 + ( bz - az ) ** 2, ( qx - bx ) ** 2 + ( qz - bz ) ** 2, ( ax - qx ) ** 2 + ( az - qz ) ** 2 );
+			if ( ! ia && ! ib && ! iq && ! ic && ( m < 4 || depth > 6 ) ) { put( ax, az, bx, bz, qx, qz ); return; }
+			if ( m < 1 || depth > 7 ) { if ( ! ic ) put( ax, az, bx, bz, qx, qz ); return; }
+			const abx = ( ax + bx ) / 2, abz = ( az + bz ) / 2, bqx = ( bx + qx ) / 2, bqz = ( bz + qz ) / 2, qax = ( qx + ax ) / 2, qaz = ( qz + az ) / 2;
+			wwClip( ax, az, abx, abz, qax, qaz, put, depth + 1 ); wwClip( abx, abz, bx, bz, bqx, bqz, put, depth + 1 );
+			wwClip( qax, qaz, bqx, bqz, qx, qz, put, depth + 1 ); wwClip( abx, abz, bqx, bqz, qax, qaz, put, depth + 1 );
+
+		};
+		const inSW = ( I, V, x, z ) => {
+
+			for ( let k = 0; k < I.length; k += 3 ) {
+
+				const a = I[ k ] * 2, b = I[ k + 1 ] * 2, q = I[ k + 2 ] * 2;
+				const d1 = ( x - V[ b ] ) * ( V[ a + 1 ] - V[ b + 1 ] ) - ( V[ a ] - V[ b ] ) * ( z - V[ b + 1 ] ), d2 = ( x - V[ q ] ) * ( V[ b + 1 ] - V[ q + 1 ] ) - ( V[ b ] - V[ q ] ) * ( z - V[ q + 1 ] ), d3 = ( x - V[ a ] ) * ( V[ q + 1 ] - V[ a + 1 ] ) - ( V[ q ] - V[ a ] ) * ( z - V[ a + 1 ] );
+				if ( ! ( ( d1 < 0 || d2 < 0 || d3 < 0 ) && ( d1 > 0 || d2 > 0 || d3 > 0 ) ) ) return true;
+
+			}
+			return false;
+
+		};
+		// a kerb ring that enters the widened way is drawn here in runs outside it (points every metre); true when done
+		const wwRing = ( e ) => {
+
+			let hit = false;
+			for ( let k = 0; k < e.length && ! hit; k += 2 ) { const j = ( k + 2 ) % e.length; for ( let t = 0; t <= 1 && ! hit; t += 0.25 ) hit = wwIn( e[ k ] + ( e[ j ] - e[ k ] ) * t, e[ k + 1 ] + ( e[ j + 1 ] - e[ k + 1 ] ) * t ); }
+			if ( ! hit ) return false;
+			const swY = SH ? cutY : topY;
+			let run = [];
+			const flush = () => { if ( run.length > 1 ) B.kerb.wall( run, 0, null, 0.055, RAISE + 0.07 ); run = []; };
+			for ( let k = 0; k < e.length; k += 2 ) {
+
+				const j = ( k + 2 ) % e.length, n = Math.max( 1, Math.ceil( Math.hypot( e[ j ] - e[ k ], e[ j + 1 ] - e[ k + 1 ] ) ) );
+				for ( let i = 0; i < n || ( j === 0 && i === n ); i ++ ) { const x = e[ k ] + ( e[ j ] - e[ k ] ) * i / n, z = e[ k + 1 ] + ( e[ j + 1 ] - e[ k + 1 ] ) * i / n; if ( wwIn( x, z ) ) flush(); else run.push( swY ? [ x, z, swY( x, z ) ] : [ x, z ] ); }
+
+			}
+			flush();
+			return true;
+
+		};
 		for ( const [ SW, P ] of [ [ d.sw, B.paving ], [ d.swa, B.walk ] ] ) {
 
 			if ( ! SW ) continue;
@@ -2867,14 +2964,37 @@ export class Roads {
 				if ( SH ) { const s0 = cutSide( V[ a * 2 ], V[ a * 2 + 1 ] ), s1 = cutSide( V[ b * 2 ], V[ b * 2 + 1 ] ), s2 = cutSide( V[ q * 2 ], V[ q * 2 + 1 ] ); if ( Math.min( s0, s1, s2 ) < 0 && Math.max( s0, s1, s2 ) > 0 ) continue; } // not up the face of a rock cutting
 				if ( wallCut && ( wallCut( V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ] ) || wallCut( V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ] ) || wallCut( V[ q * 2 ], V[ q * 2 + 1 ], V[ a * 2 ], V[ a * 2 + 1 ] ) ) ) continue; // nor up a wall
 				const cr = ( V[ b * 2 ] - V[ a * 2 ] ) * ( V[ q * 2 + 1 ] - V[ a * 2 + 1 ] ) - ( V[ b * 2 + 1 ] - V[ a * 2 + 1 ] ) * ( V[ q * 2 ] - V[ a * 2 ] );
-				if ( this.asphaltAt && this.asphaltAt( ( V[ a * 2 ] + V[ b * 2 ] + V[ q * 2 ] ) / 3, ( V[ a * 2 + 1 ] + V[ b * 2 + 1 ] + V[ q * 2 + 1 ] ) / 3 ) ) {
+				const put = ( ax, az, bx, bz, qx, qz ) => {
 
-					emit( B.asphalt, seenA, V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ], cr < 0, 0 );
+					if ( this.asphaltAt && this.asphaltAt( ( ax + bx + qx ) / 3, ( az + bz + qz ) / 3 ) ) emit( B.asphalt, seenA, ax, az, bx, bz, qx, qz, cr < 0, 0 );
+					else emit( P, seenP, ax, az, bx, bz, qx, qz, cr < 0, 0 );
+					// raster: paving, raised (cells a street already holds stay street)
+					fillPoly( [ ax, az, bx, bz, qx, qz ], 2, raisedMask );
 
-				} else emit( P, seenP, V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ], cr < 0, 0 );
-				// raster: paving, raised (cells a street already holds stay street)
-				const tri = [ V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ] ];
-				fillPoly( tri, 2, raisedMask );
+				};
+				if ( wwIn ) wwClip( V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ], put, 0 );
+				else put( V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ] );
+
+			}
+			// a pavement cut by a widened way (WAY_WIDTHS) gets its kerb along the way's new edge, where it goes on outside
+			if ( wwIn ) for ( let k = 0; k < wwSeg.length; k += 5 ) {
+
+				const ax = wwSeg[ k ], az = wwSeg[ k + 1 ], dx = wwSeg[ k + 2 ] - ax, dz = wwSeg[ k + 3 ] - az, l = Math.hypot( dx, dz ) || 1, h = wwSeg[ k + 4 ];
+				for ( const sd of [ - 1, 1 ] ) {
+
+					let run = [];
+					const flush = () => { if ( run.length > 1 ) B.kerb.wall( run, 0, null, 0.055, RAISE + 0.07 ); run = []; };
+					const n = Math.max( 1, Math.ceil( l ) );
+					for ( let i = 0; i <= n; i ++ ) {
+
+						const t = i / n, ox = - dz / l * sd, oz = dx / l * sd, x = ax + dx * t + ox * h, z = az + dz * t + oz * h;
+						if ( ! wwIn( x - ox * 0.05, z - oz * 0.05 ) || wwIn( x + ox * 0.3, z + oz * 0.3 ) || ! inSW( I, V, x + ox * 0.3, z + oz * 0.3 ) ) { flush(); continue; }
+						run.push( swY ? [ x, z, swY( x, z ) ] : [ x, z ] );
+
+					}
+					flush();
+
+				}
 
 			}
 
@@ -2886,6 +3006,7 @@ export class Roads {
 				const rd = ringDrop ? ringDrop( e ) : false;
 				if ( rd || ( rd === null && lanesSeg.length && pts.length && inLane( mx / pts.length, mz / pts.length ) ) ) continue;
 				if ( flatQ && pts.length && flatQ( mx / pts.length, mz / pts.length ) ) continue;
+				if ( wwIn && wwRing( e ) ) continue;
 				pts.push( pts[ 0 ] );
 				// the kerb follows the pavement's top: a point every 3 m where an edge is not straight, each with its own height
 				if ( swY ) {
