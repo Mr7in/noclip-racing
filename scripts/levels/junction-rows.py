@@ -1,9 +1,12 @@
-# Rows for way-levels.py PEETRI_ROWS (map health scan find 5894,6464, 18 Dec 2026): the 18 ways round the Peetri underpass under
-# Tartu mnt re-read off the 1 m lidar. Run from the repo root with the DSM sheets 582547 / 582548 in .cache/dsm (scripts/health/lidar-diff.py
-# fetches them); writes the rows to peetri_rows.json. See the comment at PEETRI_ROWS.
+# Rows for way-levels.py (PEETRI_ROWS, RAE_ROWS): a set of ways round a junction or an underpass the map laid off the 1 m lidar,
+# re-read off it (map health scan finds 5894,6464 and 7589,8545, 18 Dec 2026). Run from the repo root with the DSM sheets in .cache/dsm
+# (scripts/health/lidar-diff.py fetches them). Env: SET (JSON list of way ids), C (x,z of the place), DECKWAY (JSON list: the ways
+# that pass under a deck, one chain), OUT (file). Defaults: Peetri. Rae: SET='[33662,33663,36138,36139]' C=7630,8520 DECKWAY='[36138,33663]'.
 import json,glob,math,numpy as np
 from PIL import Image
-SET={3839,26332,38848,8807,38734,13412,26333,27162,33857,33858,38538,38539,38540,39306,39307,39308,39309,9546}
+import os
+CX,CZ=map(float,os.environ.get("C","5950,6420").split(","))
+SET=set(json.loads(os.environ["SET"])) if os.environ.get("SET") else {3839,26332,38848,8807,38734,13412,26333,27162,33857,33858,38538,38539,38540,39306,39307,39308,39309,9546}
 cache={}
 def road(x,z,h=3,p=20):
   E,N=x+542000,6589000-z; n,e=int(N//1000)-6000,int(E//1000); s=f'{n}{e}'
@@ -19,10 +22,10 @@ for f in glob.glob('public/city/pk_o_*.txt'):
       F=w[7]
       for k in range(len(w[9])):
         key=(round(F[2*k],1),round(F[2*k+1],1))
-        if 5000<key[0]<7000 and 5600<key[1]<7400:
+        if abs(key[0]-CX)<1000 and abs(key[1]-CZ)<1000:
           nodes.setdefault(key,set()).add(w[12])
         if w[12] in SET: pts.setdefault(w[12],{})[key]=w[9][k]
-C=(5950,6420); OUT='peetri_rows.json'
+C=(CX,CZ)
 def chain(P):
   P=[(x,z,y) for (x,z),y in P.items()]
   cx,cz=sum(p[0] for p in P)/len(P),sum(p[1] for p in P)/len(P)
@@ -38,7 +41,7 @@ Lr={k:road(*k) for k in M}
 deck={k for k in M if Lr[k]-M[k]>3}
 print('deck nodes',sorted(deck))
 # under the deck: straight between the portal nodes of 8807
-ch8807=chain(pts[8807]); idx=[i for i,(x,z,y) in enumerate(ch8807) if (x,z) in deck]
+ch8807=chain({k:v for w in json.loads(os.environ.get('DECKWAY','[8807]')) for k,v in pts[w].items()}); idx=[i for i,(x,z,y) in enumerate(ch8807) if (x,z) in deck]
 a,b=idx[0]-1,idx[-1]+1
 for i in idx:
   t=(i-a)/(b-a); k=ch8807[i][:2]; Lr[k]=Lr[ch8807[a][:2]]+(Lr[ch8807[b][:2]]-Lr[ch8807[a][:2]])*t
@@ -63,7 +66,7 @@ for w in sorted(SET):
   i0,i1=max(0,ch_i[0]-1),min(len(rows)-1,ch_i[-1]+1)
   out[str(w)]=rows[i0:i1+1]
   print(w,len(rows[i0:i1+1]),'max',max(abs(r[3]) for r in rows))
-json.dump(out,open(OUT,'w'),separators=(',',':'))
+json.dump(out,open(os.environ.get('OUT','peetri_rows.json'),'w'),separators=(',',':'))
 # consistency: shared node values per way
 vals={}
 for w,R in out.items():

@@ -172,11 +172,15 @@ paths:
   laid the T junction west of the bridge, the roundabout east of it and all arms between 1.5..2.4 m under the 1 m lidar (smooth
   asphalt, the 2023 photo has the same layout at grade) and the road under the deck 1.3 m over it; the 5 m terrain round them agrees
   with the lidar, so it was the street shaping that dug the ground down. 18 ways in src/way-levels.json (way-levels.py
-  `PEETRI_ROWS`, made by scripts/levels/peetri.py): lidar p20 7 x 7 m, 1-2-1 along each way, nodes shared by two of the ways raw
+  `PEETRI_ROWS`, made by scripts/levels/junction-rows.py): lidar p20 7 x 7 m, 1-2-1 along each way, nodes shared by two of the ways raw
   (all arms meet at one height), under the deck (lidar - map > 3 m) straight between the portals, the change eased to 0 within
   30 m of a node shared with a way left alone and from 160 to 220 m out.
 - Lock: 11_12 1855 -> 0, 12_12 1120 -> 41, 11_13 0 -> 0; walls/check.py 5950,6420 2 -> 0 steps; drive-check 5950,6420,160
-  0 / 0 / 0 / 0; pictures; npm test. peetri.py is a pattern for the next sunk junction: a node set, the lidar, the taper.
+  0 / 0 / 0 / 0; pictures; npm test. junction-rows.py (env SET, C, DECKWAY) is the tool for the next sunk junction.
+- Same pattern at Rae (find 7589,8545, the road under the ring road east of Jüri tee, `RAE_ROWS`, 4 ways): the approaches
+  1.2..1.9 m under the lidar, the road under the deck 1.2..1.4 m over it. Lock: 15_17 632 -> 0, 15_16 515 -> 0; walls/check.py
+  7630,8520 38 -> 35 steps (the rest on service way 40159 at a truck park, old); drive-check 0 / 0 / 0 / 0. The map seems to put
+  roads under motorway decks too high and dig their approaches: more such underpasses out of town are likely.
 
 ## Ways the map drew narrower than the road: hand widths (Kaardipatrull, 16 Dec 2026)
 - Marks mxlx1hmo and mxmd3nte (Tabasalu, Klooga mnt at -11200,890): "the right lane goes half as wide and then wide again".
