@@ -97,6 +97,12 @@ paths:
   way-edge kerb (and its pavement strip) is left out where 0.6 m and 1.5 m beyond the edge are type-4-only cells and not
   raised pavement (`roadOn` in keepK). The real kerb is the raised `sw` pavement's own kerb wall, which is unchanged.
   Outside Tallinn (no base map) nothing changes.
+- Second case (Kaardipatrull mxnafgys, Kalaranna by Kultuurikatel 12,-567, 17 Dec 2026): way 327 is drawn 5.1 m inside a 7.4 m
+  base map carriageway, so 0.6 m past its edge is still carriageway but 1.5 m past it is the base map's footway (type 5): the
+  way's kerb and its pavement strip lay in the parking lane and showed as pale broken lines between the asphalt and the walk
+  polygon. `roadOn` now also drops the edge when the 1.5 m sample is a base map footway / island (A4 bit 2) and the 0.6 m one is
+  carriageway; kerb scraps under 3 m left between dropped stretches go too. Seen before / after at Telliskivi, Kesklinn,
+  Mustamäe and Kadriorg (only scraps changed), the mark's camera (strips gone), npm test.
 
 ## Pedestrian streets lie level across (Kaardipatrull, 15 Dec 2026)
 - Marks mxmdy6jx (Pikk jalg "viltu") and mxmdxdnu (its gate passage at Pikk tn: "viltu, ei saa läbi"). A footway piece (kind 4)

@@ -3321,7 +3321,10 @@ export class Roads {
 				// and no kerb where another carriageway goes on beyond this one (two ways on one carriageway, a side street)
 				// nor where the base map's carriageway goes on beyond the edge, flat (Haabersti, 14 Dec 2026: Paldiski mnt is mapped as
 				// one-lane ways of 3.4 m inside a 30 m carriageway, and the kerbs of their edges lay as pale lines across the real lanes)
-				const roadOn = ( x, z, s, ux, uz ) => { for ( const e of [ 0.6, 1.5 ] ) { const o = sg * ( hwAt( s ) + e ), q = cell( x + uz * o, z - ux * o ), i = Math.floor( q[ 0 ] ), j = Math.floor( q[ 1 ] ); if ( i < 0 || j < 0 || i >= N || j >= N ) return false; const k = j * N + i; if ( A4[ k ] !== 1 || raisedMask && raisedMask[ k ] ) return false; } return true; };
+				// also where the base map's carriageway goes on 0.6 m beyond the edge and its own footway or island begins before 1.5 m:
+				// the real kerb is the base map's edge there, and the way's kerb and pavement strip lay as pale broken lines in the
+				// parking lane between them (Kalaranna by Kultuurikatel, Kaardipatrull mxnafgys, 17 Dec 2026)
+				const roadOn = ( x, z, s, ux, uz ) => { for ( const e of [ 0.6, 1.5 ] ) { const o = sg * ( hwAt( s ) + e ), q = cell( x + uz * o, z - ux * o ), i = Math.floor( q[ 0 ] ), j = Math.floor( q[ 1 ] ); if ( i < 0 || j < 0 || i >= N || j >= N ) return false; const k = j * N + i; if ( e > 1 && ( A4[ k ] & 2 ) ) return true; if ( A4[ k ] !== 1 || raisedMask && raisedMask[ k ] ) return false; } return true; };
 				const keepK0 = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) + 0.12 ), o2 = sg * ( hwAt( s ) + 0.45 ); return ! inBox( x + uz * o, z - ux * o, 0.6 ) && ! covered( x + uz * o2, z - ux * o2, ux, uz, 99, 0, w[ 12 ] ); } : ( x, z ) => ! nearJ( x, z, 1.5 );
 				const keepK = A4 && ! type ? ( x, z, s, ux, uz ) => keepK0( x, z, s, ux, uz ) && ! roadOn( x, z, s, ux, uz ) : keepK0;
 				// where the base map's carriageway goes on beyond most of this side (a parking lane, Telliskivi), a short run left
@@ -3334,6 +3337,7 @@ export class Roads {
 					const len = rr => { let L = 0; for ( let k = 1; k < rr.length; k ++ ) L += Math.hypot( rr[ k ][ 0 ] - rr[ k - 1 ][ 0 ], rr[ k ][ 1 ] - rr[ k - 1 ][ 1 ] ); return L; };
 					const kept = R.reduce( ( a, rr ) => a + len( rr ), 0 ), all = runs( pts, keepK0 ).reduce( ( a, rr ) => a + len( rr ), 0 );
 					if ( all > 0 && kept < all * 0.5 ) R = R.filter( rr => len( rr ) >= 12 );
+					else if ( kept < all - 0.5 ) R = R.filter( rr => len( rr ) >= 3 ); // a scrap left between dropped stretches (mxnafgys)
 
 				}
 
