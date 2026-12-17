@@ -229,8 +229,7 @@
  "5855_1811": {
   "verdict": "real",
   "why": "footway beside a ramp lies 1.4 m up the embankment slope; low. 17 Dec 2026 (evening) looked: the cycle path (no way id, no heights) runs along the foot of the road's 1:2 embankment, lidar 43.1..43.3 flat at the toe; the game's terrain (smoothAt, the 5 m model) is itself 1.4..1.6 m high there (the bank smeared over ~28 m instead of ~11), street shaping adds 0. Not a shaping bug: needs heights for paths off the lidar (way-levels has only car ways with ids) or a terrain correction at bank toes; open",
-  "date": "2026-12-16",
-  "v_extra": "cause: terrain model smooths steep banks; path levels mechanism needed"
+  "date": "2026-12-16"
  },
  "2716_1356": {
   "verdict": "real",
@@ -317,10 +316,9 @@
  },
  "5851_-488": {
   "verdict": "real",
-  "why": "Laagna tee north side: footway drawn on the cliff top 5.7 m over the real ramp down to the road; cutting family. 17 Dec 2026: tree-walls.py flags the cutting segment at 5855,-480 too (rock top 5.7 m over the 5 m terrain); not changed yet, needs the photo",
+  "why": "Laagna tee north side: footway drawn on the cliff top 5.7 m over the real ramp down to the road; cutting family. 17 Dec 2026: tree-walls.py flags the cutting segment at 5855,-480 too (rock top 5.7 m over the 5 m terrain); not changed yet, needs the photo. 17 Dec 2026 (evening): laagna.py had put the rock 10..14 m in front of the real wall at the bus stop pocket (x 5811..5891; it looks at most ~11 m out and took the shelter / stairs for the foot), so the pocket lay on the cliff top. scripts/cuttings/recessed.py moves 4 wall ends back to the lidar foot; roads.js fills the floor past a convex joint of two rock segments. Box 11_-1 1004 -> 831 (the find gone), Laagna boxes none rose, walls/check.py 18 -> 18",
   "date": "2026-12-16",
-  "state": "fixing",
-  "at": 1797539699731
+  "state": "fixed"
  },
  "1533_-822": {
   "verdict": "not_a_fault",

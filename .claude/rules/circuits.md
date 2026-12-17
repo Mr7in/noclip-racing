@@ -240,3 +240,20 @@ paths:
 - Map-wide the test also flags single segments at 4246,-132 and 5855,-480 (find 5851,-488, a footway on the "cliff top" over a real
   ramp) and the shallow east end (x 6476..6827, tops 2.3..3.3 m over the ground): not changed, look at each with the photo first.
 - Lock: 5_0 bad 243 -> 62, 6_0 609 -> 609; walls/check.py 2908,258 17 -> 7 steps (solid 16 -> 16); pictures before / after; npm test.
+
+## Cutting walls in front of a bus stop pocket (map health scan, 17 Dec 2026, evening)
+- Find 5851,-488 (box 11_-1, a footway 5.7 m over the lidar, Laagna tee's north side): at the bus stop pocket (x 5811..5891) the real
+  rock stands 14..25 m beyond the carriageway's edge, but laagna.py looks for the foot only up to ~11 m out and took the shelter,
+  the stairs and the hedge (1.5 m+ on the floor) for it, so the wall ran through the pocket and the footway, the shelter (half in
+  the rock) and the grass lay on the "cliff top".
+- `python3 scripts/cuttings/recessed.py <lidar sheet folder> x0 z0 x1 z1 [WRITE=1]` (after laagna.py, facades.py, tree-walls.py): an
+  end with a third of the lidar 1..3 m behind it (4 m either way along) within 1.2 m of the floor has no rock there; it moves back
+  to the first 3.5 m run within 30 m standing over the floor by 60 % of the rock's height (2 m+ moves only; the shoulder grows by
+  as much); an end left standing between two moved ends moves with them. Run on 5780,-520 .. 5960,-440: 4 ends, 7..12.5 m.
+- Map-wide (dry run, 2600,-1000 .. 7100,1000) it flags 44 ends, among them the facades.py gaps at 5919 / 5973 (rock deliberately
+  inside a building) and the Smuuli interchange: not written, look at each with the photo first.
+- roads.js: at a convex joint of two rock segments (the rock turns 10 deg+ away from the floor, `joint`) the inside band goes on
+  6 m past the end, over cells no wall's outside holds and no street off the floor's level: the ground there stood up through
+  the asphalt in 1 m steps. (Without the street test a drive climbing out of the cutting at 5970,-428 got a 0.25 m step.)
+- Lock: 11_-1 1004 -> 831, the other ten Laagna boxes none rose; walls/check.py 5851,-488 18 -> 18 (same steps), 2908,258 7,
+  5296,-371 40, 6500,-500 40 unchanged; pictures before / after (shelter on the floor, the wall at the pocket's back); npm test.

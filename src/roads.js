@@ -2248,22 +2248,44 @@ export class Roads {
 
 			const V = LV[ 0 ];
 			seedRW = new Uint8Array( N * N ); seedY = new Float32Array( N * N ); corr = new Uint8Array( N * N ); corrW = new Uint8Array( N * N ); corrS = new Uint8Array( N * N ); corrA = new Float32Array( N * N ).fill( NaN ); corrY = new Float32Array( N * N ).fill( 1e9 ); seedP = new Uint8Array( N * N ); seedPY = new Float32Array( N * N ); seedPO = new Float32Array( N * N ); // corr: 1 walled street, 2 walled street in a cutting
-			const band = ( ax, az, bx, bz, o0, o1, fn ) => {
+			const band = ( ax, az, bx, bz, o0, o1, fn, ea = 0, eb = 0 ) => {
 
 				// cells between lateral offsets o0..o1 (outside positive) of the wall segment a -> b
 				const l = Math.hypot( bx - ax, bz - az ) || 1, ux = ( bx - ax ) / l, uz = ( bz - az ) / l, lx = uz, lz = - ux;
-				const xs = [ ax + lx * o0, ax + lx * o1, bx + lx * o0, bx + lx * o1 ], zs = [ az + lz * o0, az + lz * o1, bz + lz * o0, bz + lz * o1 ];
+				const xs = [ ax + lx * o0 - ux * ea, ax + lx * o1 - ux * ea, bx + lx * o0 + ux * eb, bx + lx * o1 + ux * eb ], zs = [ az + lz * o0 - uz * ea, az + lz * o1 - uz * ea, bz + lz * o0 + uz * eb, bz + lz * o1 + uz * eb ];
 				const [ i0, j1 ] = cell( Math.min( ...xs ), Math.min( ...zs ) ), [ i1, j0 ] = cell( Math.max( ...xs ), Math.max( ...zs ) );
 				for ( let j = Math.max( 0, Math.floor( j0 ) ); j <= Math.min( N - 1, Math.ceil( j1 ) ); j ++ ) for ( let i = Math.max( 0, Math.floor( i0 ) ); i <= Math.min( N - 1, Math.ceil( i1 ) ); i ++ ) {
 
 					const x = ox + i + 0.5, z = oz - j - 0.5, t = ( x - ax ) * ux + ( z - az ) * uz, o = ( x - ax ) * lx + ( z - az ) * lz;
-					if ( t < - 0.5 || t > l + 0.5 || o < o0 || o > o1 ) continue;
+					if ( t < - 0.5 - ea || t > l + 0.5 + eb || o < o0 || o > o1 ) continue;
 					fn( j * N + i, x, z, o, t / l );
 
 				}
 
 			};
 
+			// (map health scan find 5851,-488, 17 Dec 2026) Where two rock segments meet at a convex corner (the rock turning back
+			// from the road, a bus stop pocket), the cells on the floor side beyond both ends were in neither inside band: the
+			// ground there stood up through the asphalt in 1 m steps. At a joint of two cutting segments the inside band goes on
+			// 6 m past the end, over cells no wall's outside holds (at a concave corner those are the other segment's rock), ground or
+			// a street at the floor's level (not a drive climbing out of the cutting: that took a 0.25 m step at 5970,-428).
+			const joint = ( k, e ) => { // a convex joint (the rock turns away from the floor by 10 deg or more) at end e (0: a, 3: b) of segment k
+
+				const ux = RW[ k + 3 ] - RW[ k ], uz = RW[ k + 4 ] - RW[ k + 1 ], ul = Math.hypot( ux, uz ) || 1, px = RW[ k + e ], pz = RW[ k + e + 1 ];
+				for ( let m = CUT0; m < RW.length; m += 8 ) {
+
+					if ( m === k ) continue;
+					const f = e === 0 ? 3 : 0; // the other segment's end that meets this one
+					if ( Math.abs( RW[ m + f ] - px ) > 0.05 || Math.abs( RW[ m + f + 1 ] - pz ) > 0.05 ) continue;
+					const vx = RW[ m + 3 ] - RW[ m ], vz = RW[ m + 4 ] - RW[ m + 1 ], vl = Math.hypot( vx, vz ) || 1;
+					// the later segment turned to the rock's side (left: lx = uz, lz = - ux) of the earlier one
+					const s = e === 3 ? ( vx * uz - vz * ux ) / vl / ul : ( ux * vz - uz * vx ) / vl / ul;
+					if ( s > 0.17 ) return true;
+
+				}
+				return false;
+
+			};
 			// outside first (all walls), then inside, where no wall's outside is
 			for ( let pass = 0; pass < 2; pass ++ ) for ( let k = 0; k < RW.length; k += 8 ) {
 
@@ -2275,6 +2297,8 @@ export class Roads {
 				// bank) the ground is at the street's own level, for driving and for what lies on the ground
 				else band( ax, az, bx, bz, k >= CUT0 ? - 40 : - 22, 0.3, ( q, x, z, o, t ) => {
 
+					const lk = Math.hypot( bx - ax, bz - az ) || 1;
+					if ( t < - 0.5 / lk || t > 1 + 0.5 / lk ) { if ( seedRW[ q ] || o > - 0.5 || Math.abs( V[ q ] - ( t < 0 ? ay : by ) ) > 0.3 ) return; t = t < 0 ? 0 : 1; } // past a joint's end (above)
 					// (a street up beside the cutting may have a map wall of its own, whose outside reaches down here: the cutting's floor wins)
 					if ( seedRW[ q ] ) { if ( k < CUT0 ) return; seedRW[ q ] = 0; }
 					// (a rock cutting: its shoulder and the edge of the lanes are floor; the median beyond the carriageway stays ground)
@@ -2330,7 +2354,7 @@ export class Roads {
 					} }
 					if ( own && Math.abs( yw - fy ) > 0.8 && ( ! seedP[ q ] || o > seedPO[ q ] ) ) { seedP[ q ] = 1; seedPO[ q ] = o; seedPY[ q ] = yw - W.smoothAt( x, z ) - ( TC ? TC[ q ] : 0 ); }
 
-				} );
+				}, k >= CUT0 && joint( k, 0 ) ? 6 : 0, k >= CUT0 && joint( k, 3 ) ? 6 : 0 );
 				if ( ( k / 8 & 3 ) === 3 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 			}
