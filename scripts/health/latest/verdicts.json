@@ -123,8 +123,8 @@
   "verdict": "real",
   "why": "junction 2 m under the lidar; looks right in the game (ground goes with it), low priority",
   "date": "2026-12-15",
-  "state": "fixing",
-  "at": 1797545748344
+  "state": "fixed",
+  "commit": "19a07e8"
  },
  "-5263_1536": {
   "verdict": "known",
@@ -215,8 +215,10 @@
  },
  "5963_6363": {
   "verdict": "real",
-  "why": "Peetri: service road 1.7 m under the lidar, same family as 5894_6464; out of town, low",
-  "date": "2026-12-16"
+  "why": "Peetri: service road 1.7 m under the lidar, same family as 5894_6464; out of town, low. 18 Dec 2026: same cause as 5894_6464 (the whole Peetri interchange under the lidar), fixed with it",
+  "date": "2026-12-16",
+  "state": "fixed",
+  "commit": "19a07e8"
  },
  "7589_8545": {
   "verdict": "real",
