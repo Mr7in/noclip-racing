@@ -106,17 +106,13 @@
  },
  "13115_-5424": {
   "verdict": "real",
-  "why": "Muuga: the road beside the railway lies 3 m under the lidar on a flat paved plain (embankment flattened); out of town",
-  "date": "2026-12-15",
-  "state": "fixing",
-  "at": 1797534144323
+  "why": "Muuga: the road beside the railway lies 3 m under the lidar on a flat paved plain (embankment flattened); out of town. 17 Dec 2026 looked again: the road itself (way 4371) is within 0.1 m of the lidar; the find is the ground drawn as asphalt class over the whole area (game view: one grey plain across the fields, the railway and the bank), the 2023 photo has grass fields on both sides of the road and the port yard paved only north of the ditch. The ground class map (build-ground.py, ETAK land cover) needs a fix or a client override like slopeLawn; same family as 6727_7378",
+  "date": "2026-12-15"
  },
  "12950_-5559": {
   "verdict": "real",
   "why": "Muuga, same road as 13115_-5424, 2.2 m under the lidar",
-  "date": "2026-12-15",
-  "state": "fixing",
-  "at": 1797534144323
+  "date": "2026-12-15"
  },
  "6727_7378": {
   "verdict": "real",
