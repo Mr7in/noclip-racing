@@ -181,6 +181,10 @@ paths:
   1.2..1.9 m under the lidar, the road under the deck 1.2..1.4 m over it. Lock: 15_17 632 -> 0, 15_16 515 -> 0; walls/check.py
   7630,8520 38 -> 35 steps (the rest on service way 40159 at a truck park, old); drive-check 0 / 0 / 0 / 0. The map seems to put
   roads under motorway decks too high and dig their approaches: more such underpasses out of town are likely.
+- Väo quarry (find 7440,197, `VAO_ROWS`): the haul road on the ridge between the pits lay 1..4.4 m under the lidar (no deck:
+  the map simply dug it), with 1 m steps where its two ways part. junction-rows.py with DECKWAY='[]' and R=380,440 (the offset
+  runs out only at the junction 350 m east). Lock: 14_0 1176 -> 111, 15_0 896 -> 130, 14_-1 68 -> 68; walls/check.py 7420,190
+  11 -> 3 steps (the 1 m ones gone); drive-check 0; pictures (the road on the ridge, the quarry face below it, as on the photo).
 
 ## Ways the map drew narrower than the road: hand widths (Kaardipatrull, 16 Dec 2026)
 - Marks mxlx1hmo and mxmd3nte (Tabasalu, Klooga mnt at -11200,890): "the right lane goes half as wide and then wide again".

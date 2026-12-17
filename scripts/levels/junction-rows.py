@@ -41,13 +41,15 @@ Lr={k:road(*k) for k in M}
 deck={k for k in M if Lr[k]-M[k]>3}
 print('deck nodes',sorted(deck))
 # under the deck: straight between the portal nodes of 8807
-ch8807=chain({k:v for w in json.loads(os.environ.get('DECKWAY','[8807]')) for k,v in pts[w].items()}); idx=[i for i,(x,z,y) in enumerate(ch8807) if (x,z) in deck]
-a,b=idx[0]-1,idx[-1]+1
-for i in idx:
-  t=(i-a)/(b-a); k=ch8807[i][:2]; Lr[k]=Lr[ch8807[a][:2]]+(Lr[ch8807[b][:2]]-Lr[ch8807[a][:2]])*t
+DW=json.loads(os.environ.get('DECKWAY','[8807]'))
+if DW:
+  ch8807=chain({k:v for w in DW for k,v in pts[w].items()}); idx=[i for i,(x,z,y) in enumerate(ch8807) if (x,z) in deck]
+  a,b=idx[0]-1,idx[-1]+1
+  for i in idx:
+    t=(i-a)/(b-a); k=ch8807[i][:2]; Lr[k]=Lr[ch8807[a][:2]]+(Lr[ch8807[b][:2]]-Lr[ch8807[a][:2]])*t
 shared={k for k in M if len(nodes.get(k,set())&SET)>1}
 def taper(k):
-  d=math.hypot(k[0]-C[0],k[1]-C[1]); f=1 if d<160 else max(0,1-(d-160)/60)
+  d=math.hypot(k[0]-C[0],k[1]-C[1]); R0,R1=map(float,os.environ.get('R','160,220').split(',')); f=1 if d<R0 else max(0,1-(d-R0)/(R1-R0))
   for e in EXT: f=min(f,math.hypot(k[0]-e[0],k[1]-e[1])/30)
   return max(0,min(1,f))
 D={k:(Lr[k]-M[k]) for k in M}
