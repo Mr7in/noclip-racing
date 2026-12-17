@@ -229,7 +229,9 @@
  "5855_1811": {
   "verdict": "real",
   "why": "footway beside a ramp lies 1.4 m up the embankment slope; low",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixing",
+  "at": 1797539472704
  },
  "2716_1356": {
   "verdict": "real",
