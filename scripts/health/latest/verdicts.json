@@ -335,7 +335,9 @@
  "11891_8173": {
   "verdict": "real",
   "why": "gap between the road bridge and the footbridge over the river filled at deck height (outside Tallinn, Jõelähtme)",
-  "date": "2026-12-17"
+  "date": "2026-12-17",
+  "state": "fixing",
+  "at": 1797538523507
  },
  "6403_1063": {
   "verdict": "not_a_fault",
