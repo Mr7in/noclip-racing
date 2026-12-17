@@ -4197,7 +4197,11 @@ const audio = {
 	async setCar( id ) {
 
 		// the recorded loops are only fetched when they are what plays (the old-recordings setting, or no AudioWorklet)
-		if ( ! this.ctx || ! this.am || ! this.recOn() || ( this.car && this.car.id === id ) ) return;
+		if ( ! this.ctx || ! this.am ) return;
+		// a car that plays no recording (an engine voice, the Roadster's synthesised motors): the last car's loops stop. They
+		// used to play on: from the F1 car (a clip car, always recorded) to the Roadster you heard the F1 car (17 Dec 2026)
+		if ( ! this.recOn() ) { this.dropCar(); return; }
+		if ( this.car && this.car.id === id ) return;
 		this.want = id;
 		const e = this.am.engines[ id ];
 		if ( ! e ) return;
@@ -4222,6 +4226,16 @@ const audio = {
 		const on = set( 'on' ), off = set( 'off' );
 		this.car = { id, e, loops, on, off, offTop: off[ off.length - 1 ].f };
 		this.syn.gain.value = 0;
+
+	},
+	dropCar() {
+
+		this.want = null;
+		if ( ! this.car ) return;
+		const t = this.ctx.currentTime;
+		for ( const l of this.car.loops ) if ( l.src ) { l.g.gain.setTargetAtTime( 0, t, 0.05 ); l.src.stop( t + 0.4 ); }
+		if ( this.grain ) this.grain.port.postMessage( { mix: [] } );
+		this.car = null;
 
 	},
 	mixSet( L, fT, share ) {

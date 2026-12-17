@@ -105,3 +105,9 @@ paths:
     0.13 s of real bangs, played faster and low-passed by strength). Flames for k over 0.25.
   - scripts/audio/fx.json takes `hp` (Hz) now: the cut keeps only what lies above it (pack.py).
   - Still thin: one flutter take, no trumpet-valve recording. Better clips would be Martin's own (as with the first engines).
+
+## A car without a recording stops the last car's loops (17 Dec 2026)
+- Martin: the Tesla Roadster played the F1 car's sound. audio.setCar returned early when the new car plays no recording (recOn
+  false: an engine voice, or the Roadster's synthesised motors), so the loops of the car before (the F1 car is a clip car,
+  always recorded; the Batmobile too) kept playing. setCar now calls `dropCar` then: the loops fade out, the grain player gets
+  an empty mix, `this.car` is null.
