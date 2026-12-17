@@ -305,7 +305,8 @@
   "verdict": "real",
   "why": "was read as a railway viaduct narrower than the lidar; it is a level crossing (2023 photo: crossing panels, cars on the tracks; lidar: street at the tracks' level 24.6). The map built a bridge and dug the street and the junction west of it 1.5..5.9 m down. Fixed: structures-hand.json `lc` (bridge not built, rails joined), way-levels.json for 21 ways",
   "date": "2026-12-16",
-  "state": "fixing"
+  "state": "fixed",
+  "commit": "ed9d9f1"
  },
  "5851_-488": {
   "verdict": "real",
