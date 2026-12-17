@@ -53,6 +53,7 @@ import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
 import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
 import { ViruGate, clearAt as viruClear } from './virugate.js';
+import { TammsaareRamp, clearAt as rampClear, ownAt as rampOwn } from './tammsaare-ramp.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
@@ -559,9 +560,10 @@ malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill 
 const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's stands and walls from the lidar (Pirita tee)
 malls.addMask( maarjamae.maskCells() );
 const viruGate = new ViruGate( world, scene ); // the Viru gate's two round towers at the head of Viru tänav (src/virugate.js)
-const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+const tammRamp = new TammsaareRamp( world, scene ); // the Tammsaare tee footbridge's spiral ramp (src/tammsaare-ramp.js)
+const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = placeClear; roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
-roads.own = ( x, z ) => freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z );
+roads.own = ( x, z ) => freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)
 const ads = new Ads( world, scene ); roads.ads = ads; // outdoor adverts: billboards, LED screens, shelters (ads.js, public/ads)
@@ -4809,10 +4811,11 @@ function trySpawn( dt ) {
 	skijump.update( 0, spawning.at.x, spawning.at.z );
 	maarjamae.update( 0, spawning.at.x, spawning.at.z );
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
+	tammRamp.update( 0, spawning.at.x, spawning.at.z );
 	stuntpark.update( 0, spawning.at.x, spawning.at.z );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! airport.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! airport.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z );
 	if ( booted ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 
@@ -7352,6 +7355,7 @@ function frame( now ) {
 		skijump.update( dt, at.x, at.z );
 		maarjamae.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z );
+		tammRamp.update( dt, at.x, at.z );
 		stuntpark.update( dt, at.x, at.z );
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );
 

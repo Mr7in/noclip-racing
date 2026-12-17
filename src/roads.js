@@ -28,6 +28,8 @@ import { onIdle } from './idle.js';
 import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
 export const DROP_DECKS = [];
+// ( flat, kind ) => void: moves the heights of a deck piece's points in place (src/tammsaare-ramp.js)
+export const DECK_LEVELS = [];
 // ways dropped from the map because a module builds what stands there (the upper linkspan at the D-terminal: src/silja.js)
 export const DROP_WAYS = new Set(), FLAT_WAYS = new Set(), DROP_PIERS = []; // DROP_PIERS: tests ( x, z ) on pier rows // FLAT_WAYS: ways laid on the ground whatever heights the map gave them
 
@@ -1629,6 +1631,7 @@ export class Roads {
 			if ( d && d.jp && DROP_PIERS.length ) d.jp = d.jp.filter( h => ! ( h[ 0 ] > 5 && DROP_PIERS.some( f => f( h[ 1 ], h[ 2 ] ) ) ) );
 			if ( d && d.pr && DROP_PIERS.length ) { const q = []; for ( let k = 0; k < d.pr.length; k += 7 ) if ( ! DROP_PIERS.some( f => f( d.pr[ k ], d.pr[ k + 1 ] ) ) ) for ( let e = 0; e < 7; e ++ ) q.push( d.pr[ k + e ] ); d.pr = q; }
 			if ( d && d.d && DROP_DECKS.length ) d.d = d.d.filter( p => ! DROP_DECKS.some( f => f( p[ 4 ] ) ) ); // decks built by hand elsewhere (Admirali sild)
+			if ( d && d.d ) for ( const f of DECK_LEVELS ) for ( const p of d.d ) f( p[ 4 ], p[ 0 ] ); // deck heights a place sets itself (the Tammsaare footbridge's end on its spiral ramp)
 			// a footway / cycleway bridge OSM maps beside a road deck is the deck's own footway (drawn on its slab, `walkNear`):
 			// as a footbridge of its own it took its heights off the lidar beside the deck (trees, the ground) and waved 8 m up and
 			// down along the Pärnu mnt viaduct (Martin, 10 Dec 2026)
