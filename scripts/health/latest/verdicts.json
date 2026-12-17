@@ -81,7 +81,7 @@
  },
  "3372_2032": {
   "verdict": "not_a_fault",
-  "why": "station building roof (\u00dclemiste), not a street",
+  "why": "station building roof (Ülemiste), not a street",
   "date": "2026-12-15"
  },
  "-2508_1752": {
@@ -232,7 +232,9 @@
  "2716_1356": {
   "verdict": "real",
   "why": "median between the two walled ramp carriageways drawn at the walls' foot, 5.8 m down in a slot; FIXED 16 Dec (roads.js visAdjAt on a bank walled on both sides)",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixed",
+  "commit": "df1ee94"
  },
  "5248_10751": {
   "verdict": "not_a_fault",
@@ -302,7 +304,9 @@
  "-317_2783": {
   "verdict": "real",
   "why": "railway viaduct over the street is drawn narrower than the lidar slab (24.5 m plateau ~25 m wide): the street under its east half is open sky; missing deck width",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixing",
+  "at": 1797531648338
  },
  "5851_-488": {
   "verdict": "real",
@@ -326,7 +330,7 @@
  },
  "11891_8173": {
   "verdict": "real",
-  "why": "gap between the road bridge and the footbridge over the river filled at deck height (outside Tallinn, J\u00f5el\u00e4htme)",
+  "why": "gap between the road bridge and the footbridge over the river filled at deck height (outside Tallinn, Jõelähtme)",
   "date": "2026-12-17"
  },
  "6403_1063": {
@@ -337,7 +341,9 @@
  "-1549_3987": {
   "verdict": "real",
   "why": "car park at Viking Motors: the ramp way into the spiral car park (21068, 31953, 23326) climbs on the ground from 3997, a 3..4 m asphalt mound in the open lot; lidar flat 26.2 up to the spiral at z 3975",
-  "date": "2026-12-17"
+  "date": "2026-12-17",
+  "state": "fixed",
+  "commit": "f601b7c"
  },
  "-906_-1040": {
   "verdict": "not_a_fault",
@@ -391,7 +397,7 @@
  },
  "7440_197": {
   "verdict": "real",
-  "why": "road on the bank by the V\u00e4o quarry 1.8 m under the lidar (outside Tallinn)",
+  "why": "road on the bank by the Väo quarry 1.8 m under the lidar (outside Tallinn)",
   "date": "2026-12-17"
  },
  "-6105_3569": {
