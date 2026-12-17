@@ -206,10 +206,9 @@
  },
  "12732_-6088": {
   "verdict": "real",
-  "why": "Muuga port: passenger gangway / link span drawn as an asphalt deck 4.8 m over the quay; out of town",
+  "why": "Muuga port: passenger gangway / link span drawn as an asphalt deck 4.8 m over the quay; out of town. 17 Dec 2026 (evening): way 36160 is a flat deck at 8 m that meets no road at either end and lies 10..15 m off the real covered gangway (lidar: quay at 3.2 m under its line); dropped in harbour.js (DROP_WAYS). Box 25_-13 261 -> 0 m2; walls/check.py 2 -> 1 steps (the gone one was the deck end on 36161)",
   "date": "2026-12-16",
-  "state": "fixing",
-  "at": 1797539168382
+  "state": "fixed"
  },
  "5963_6363": {
   "verdict": "real",

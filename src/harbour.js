@@ -1,5 +1,11 @@
 import * as THREE from 'three';
-import { SEA_LEVEL } from './roads.js';
+import { SEA_LEVEL, DROP_WAYS } from './roads.js';
+
+// Muuga, the passenger terminal's gangway (OSM way 36160, a service road bridge, flat at 8 m): the map built it as an open
+// asphalt deck that meets no road at either end and lies 10..15 m off the real covered walkway (2023 photo; 1 m lidar: the quay at
+// 3.2 m under its line). A car could never reach it and it hung over the yard: left out (map health scan find 12732,-6088,
+// 17 Dec 2026), like the D-terminal's upper ramp (silja.js).
+DROP_WAYS.add( 36160 );
 
 // Quay edges in the harbours (Vanasadam, Muuga). public/harbour.json (scripts/harbour/build-harbour.py) gives the water's
 // edge read off the orthophoto, land on the left walking along. The terrain is 5 m nodes, so on its own the ground would
