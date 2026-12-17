@@ -14,5 +14,7 @@ paths:
   south tower stay free.
 - Checked: the mark's camera and two views along Viru tänav, a car driven at each tower stops 5.2 m from its centre, a car down
   the street passes, npm test, vite build.
-- Not built: the flower stalls (red-roofed row along the terrace wall south-east of the gate, x 580..644, z ~19..24; the game has
-  the terrace wall only) and the third roofed tower behind the south one under the trees (x ~573, z 25..34).
+- The flower stalls (Viru väravate lilleturg), same file `STALLS`: one row x 581..643 along the terrace wall (its face measured by
+  rays: z 21.7 -> 17.7, front laid 0.15 m before it), 25 bays of 2.5 m (canvas texture: fascia, open front with flowers, counter),
+  red tile roof 2.7 -> 3.4 m with 0.6 m overhang, solid boxes per bay.
+- Not built: the third roofed tower behind the south one under the trees (x ~573, z 25..34).

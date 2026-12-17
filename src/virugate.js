@@ -12,9 +12,31 @@ const TOWERS = [
 	{ x: 576.0, z: 5.3, r: 2.9, eave: 11.0, apex: 16.0 },
 	{ x: 573.4, z: 20.0, r: 3.0, eave: 10.5, apex: 15.0 },
 ];
+// the flower stalls (Viru väravate lilleturg): one red-roofed row against the terrace wall south-east of the gate, x 581..643 (2023
+// photo: the roof band; its front laid 0.15 m in front of the game's terrace wall face, measured by rays). Bays of 2.5 m, open
+// fronts with flowers, the roof rising from 2.7 m at the front (0.6 m overhang) to 3.4 m at the back.
+const STALLS = { a: [ 581, 21.73 ], b: [ 643, 17.67 ], off: - 0.15, depth: 3.6, eave: 2.7, back: 3.4, bay: 2.5 };
 const CX = 575, CZ = 12, NEAR = 700, SHOW = 1600;
 
 export const clearAt = ( x, z ) => TOWERS.some( T => Math.hypot( x - T.x, z - T.z ) < T.r + 0.6 ); // no lamps, benches or trees in a tower
+
+// one stall bay: a green fascia with the name band, the open front with buckets of flowers, a counter
+function bayTex() {
+
+	const c = document.createElement( 'canvas' ); c.width = 256; c.height = 256;
+	const g = c.getContext( '2d' );
+	g.fillStyle = '#e9e4d8'; g.fillRect( 0, 0, 256, 256 );
+	g.fillStyle = '#2f5d3a'; g.fillRect( 0, 0, 256, 34 ); g.fillStyle = '#f2efe6'; g.fillRect( 40, 12, 176, 8 );
+	g.fillStyle = '#1f1d1b'; g.fillRect( 14, 40, 228, 140 );
+	const F = [ '#e0384c', '#f4c430', '#f7f2f5', '#e86aa8', '#8b3fbf', '#ff7f2a', '#d9e85a' ];
+	for ( let k = 0; k < 380; k ++ ) { g.fillStyle = F[ Math.random() * F.length | 0 ]; const x = 18 + Math.random() * 220, y = 70 + Math.random() * 145; g.beginPath(); g.arc( x, y, 3 + Math.random() * 4, 0, 6.3 ); g.fill(); }
+	for ( let k = 0; k < 120; k ++ ) { g.fillStyle = '#3f7a32'; g.fillRect( 18 + Math.random() * 220, 90 + Math.random() * 120, 2, 8 ); }
+	g.fillStyle = '#8a8378'; g.fillRect( 0, 214, 256, 42 ); g.fillStyle = '#6f685e'; g.fillRect( 0, 214, 256, 4 );
+	g.fillStyle = '#d8d2c4'; g.fillRect( 0, 34, 14, 222 ); g.fillRect( 242, 34, 14, 222 );
+	const t = new THREE.CanvasTexture( c ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+	return t;
+
+}
 
 // limestone render: rough off-white with a little noise; tiles: red rows (v runs up the cone)
 function stoneTex() {
@@ -144,6 +166,36 @@ export class ViruGate {
 			}
 			this.group.add( new THREE.Mesh( mergeGeometries( slits ), dark ) );
 			solid.push( new THREE.CylinderGeometry( T.r * 1.06, T.r * 1.06, H, 24 ).translate( T.x, base + H / 2, T.z ) );
+
+		}
+		// the flower stalls: bay by bay along the wall, each on the ground at its front
+		{
+
+			const S = STALLS, [ ax, az ] = S.a, [ bx, bz ] = S.b, L = Math.hypot( bx - ax, bz - az ), dx = ( bx - ax ) / L, dz = ( bz - az ) / L;
+			const px = - dz, pz = dx; // towards the wall (+z side)
+			const n = Math.round( L / S.bay ), fronts = [], roofs = [], ends = [];
+			const q = ( P, A, B, C, D ) => P.push( ...A, ...B, ...C, ...A, ...C, ...D );
+			const uvs = [], ruv = [];
+			for ( let k = 0; k < n; k ++ ) {
+
+				const t0 = k * L / n, t1 = ( k + 1 ) * L / n;
+				const x0 = ax + dx * t0 + px * S.off, z0 = az + dz * t0 + pz * S.off, x1 = ax + dx * t1 + px * S.off, z1 = az + dz * t1 + pz * S.off;
+				const yb = W.ground( ( x0 + x1 ) / 2, ( z0 + z1 ) / 2, W.height( x0, z0 ) + 3 );
+				const y0 = yb - 0.3, ye = yb + S.eave, yk = yb + S.back, o = 0.6, D = S.depth;
+				q( fronts, [ x0, y0, z0 ], [ x1, y0, z1 ], [ x1, ye, z1 ], [ x0, ye, z0 ] );
+				uvs.push( 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1 );
+				q( roofs, [ x0 - px * o, ye - 0.15, z0 - pz * o ], [ x1 - px * o, ye - 0.15, z1 - pz * o ], [ x1 + px * D, yk, z1 + pz * D ], [ x0 + px * D, yk, z0 + pz * D ] );
+				ruv.push( 0, 0, 1.2, 0, 1.2, 2.6, 0, 0, 1.2, 2.6, 0, 2.6 );
+				if ( k === 0 || k === n - 1 ) { const [ ex, ez ] = k === 0 ? [ x0, z0 ] : [ x1, z1 ]; q( ends, [ ex, y0, ez ], [ ex + px * D, y0, ez + pz * D ], [ ex + px * D, yk, ez + pz * D ], [ ex, ye, ez ] ); }
+				solid.push( new THREE.BoxGeometry( L / n, S.eave + 0.3, D ).translate( 0, ( S.eave + 0.3 ) / 2, D / 2 ).rotateY( Math.atan2( - dz, dx ) ).translate( x0 + ( x1 - x0 ) / 2, y0, z0 + ( z1 - z0 ) / 2 ) );
+
+			}
+			const geo = ( P, U ) => { const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); if ( U ) g.setAttribute( 'uv', new THREE.Float32BufferAttribute( U, 2 ) ); g.computeVertexNormals(); return g; };
+			const bay = new THREE.MeshStandardMaterial( { map: bayTex(), roughness: 0.9, metalness: 0, side: THREE.DoubleSide, emissive: 0x161514 } );
+			const mf = new THREE.Mesh( geo( fronts, uvs ), bay ); mf.receiveShadow = true; this.group.add( mf );
+			const roofM = new THREE.MeshStandardMaterial( { map: tileTex(), roughness: 0.8, metalness: 0, side: THREE.DoubleSide } );
+			const mr = new THREE.Mesh( geo( roofs, ruv ), roofM ); mr.castShadow = mr.receiveShadow = true; this.group.add( mr );
+			const me = new THREE.Mesh( geo( ends ), new THREE.MeshStandardMaterial( { color: 0xd8d2c4, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x2a2925 } ) ); this.group.add( me );
 
 		}
 		const sg = mergeGeometries( solid.map( g => { const n = g.index ? g.toNonIndexed() : g; for ( const k of Object.keys( n.attributes ) ) if ( k !== 'position' ) n.deleteAttribute( k ); return n; } ) );
