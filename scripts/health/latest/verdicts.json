@@ -303,10 +303,9 @@
  },
  "-317_2783": {
   "verdict": "real",
-  "why": "railway viaduct over the street is drawn narrower than the lidar slab (24.5 m plateau ~25 m wide): the street under its east half is open sky; missing deck width",
+  "why": "was read as a railway viaduct narrower than the lidar; it is a level crossing (2023 photo: crossing panels, cars on the tracks; lidar: street at the tracks' level 24.6). The map built a bridge and dug the street and the junction west of it 1.5..5.9 m down. Fixed: structures-hand.json `lc` (bridge not built, rails joined), way-levels.json for 21 ways",
   "date": "2026-12-16",
-  "state": "fixing",
-  "at": 1797531648338
+  "state": "fixing"
  },
  "5851_-488": {
   "verdict": "real",
@@ -428,6 +427,11 @@
  "-5431_2459": {
   "verdict": "not_a_fault",
   "why": "building wing the game lacks",
+  "date": "2026-12-17"
+ },
+ "-285_2777": {
+  "verdict": "real",
+  "why": "yard north-east of the Kitseküla level crossing lies flat at 21.2 (lidar) while the street climbs to the crossing; the yard paving is shaped to the street's level (1.8 m over the lidar, 0.9 before the street was raised). Needs a bank / retaining edge between the street and the yard",
   "date": "2026-12-17"
  }
 }

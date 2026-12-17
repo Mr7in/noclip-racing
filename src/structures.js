@@ -4,7 +4,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import DATA from './structures-data.json';
 import HAND from './structures-hand.json'; // railway bridges the map has no outline for, by hand (Kaardipatrull)
-import { Builder } from './roads.js';
+import { Builder, levelCrossing } from './roads.js';
 
 // Bridges the street renderer leaves out (scripts/prepare-structures.mjs): railway viaducts over streets and
 // bridge outlines with no road on them (the Rail Baltica bridges at Ülemiste). Each is a concrete deck on its
@@ -23,7 +23,7 @@ export class Structures {
 		scene.add( this.group );
 		// (g: the map build measured this one lying on the ground, nothing to build)
 		// (the stair from Vabaduse väljak up to the Victory Column's terrace, mapped as a bridge, is built by src/vabaduse.js)
-		this.items = [ ...DATA.b, ...HAND.b ].filter( b => ! b.g && ! ownAt( b.o.reduce( ( a, p ) => a + p[ 0 ], 0 ) / b.o.length, b.o.reduce( ( a, p ) => a + p[ 1 ], 0 ) / b.o.length ) ).map( b => {
+		this.items = [ ...DATA.b, ...HAND.b ].filter( b => ! b.g && ! levelCrossing( b ) && ! ownAt( b.o.reduce( ( a, p ) => a + p[ 0 ], 0 ) / b.o.length, b.o.reduce( ( a, p ) => a + p[ 1 ], 0 ) / b.o.length ) ).map( b => {
 
 			const cx = b.o.reduce( ( a, p ) => a + p[ 0 ], 0 ) / b.o.length, cz = b.o.reduce( ( a, p ) => a + p[ 1 ], 0 ) / b.o.length;
 			const r = Math.max( ...b.o.map( p => Math.hypot( p[ 0 ] - cx, p[ 1 ] - cz ) ) );

@@ -234,3 +234,20 @@ paths:
   which showed the sky as a thin pole of light in the wall.
 - Checked: both marks' cameras before / after, both portals from outside, W.ground along both tubes at three offsets
   (max 0.044 m per 0.5 m, headroom 4.93 m), npm test. The jump of mxoinj4y did not reproduce (as on 15 Dec).
+
+## Level crossings the map built as bridges (map health scan, 17 Dec 2026)
+- Find -317,2783 (box -1_5, 130 m2 of asphalt 5.2 m under the lidar, Kitseküla): the street crosses the Tallinn - Keila tracks on a
+  level crossing (2023 photo: crossing panels, cars on the tracks; 1 m lidar: the street at the tracks' level, 24.6 m), but the
+  map built a railway viaduct there (structures-data.json, deck 24.4 m) and dug the street under it to 18.8 m, and the small
+  junction west of it 1.5..2.5 m down with it.
+- src/structures-hand.json `lc` ({ id, why, at, rails }): a map bridge whose outline holds `at` is not built (structures.js; roads.js
+  `levelCrossing` also leaves it out of the ground shaping), and `rails` ([ ax, az, bx, bz ] from the end of a land rail the map
+  build cut at the outline to the next one) join the tracks across the street (roads.js `crossingRails`). Street heights:
+  way-levels.py `LC_ROWS` (21 ways, 5 x 5 m p10 of the lidar; the mini roundabout's nodes on its treed island held at one level).
+- roads.js `levelShift`: a junction disc / cap takes the shift of the nearest fixed way, not the first listed (where several fixed
+  ways meet at different shifts the first one left 1.1..1.6 m steps).
+- Lock: -1_5 bad 1042 -> 883; walls/check.py -320,2785 22 -> 22 steps (max 0.41 -> 0.44, both at the mini roundabout's discs);
+  Pidu -4454,5629 7 -> 7; the car stands upright at four points on the new street; pictures before / after; npm test.
+- Left: the yard north-east of the crossing (-285,2777) is flat at 21.2 while the street climbs to the crossing; its paving is shaped
+  to the street (1.8 m over the lidar, was 0.9). Other bridges in structures-data.json may be level crossings too: a candidate is a
+  railway bridge whose streets were dug under it while the lidar has the street at the deck's level.

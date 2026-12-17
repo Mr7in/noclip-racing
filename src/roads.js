@@ -57,8 +57,11 @@ function levelOn( P, x, z ) {
 // the drop for something else at ( x, z, y ): within 12 m of a fixed way and at its old level (0.6 m), else 0
 function levelShift( x, z, y ) {
 
-	for ( const P of WLV.values() ) { const L = levelOn( P, x, z ); if ( L && L[ 2 ] < 12 && Math.abs( L[ 1 ] ) > 0.02 && Math.abs( y - ( L[ 0 ] + L[ 1 ] ) ) < 0.6 ) return L[ 1 ]; }
-	return 0;
+	// (the nearest such way: where several fixed ways meet, a junction disc takes the shift of the way it lies on, not of the
+	// first one listed; Kitseküla level crossing, 17 Dec 2026)
+	let best = null;
+	for ( const P of WLV.values() ) { const L = levelOn( P, x, z ); if ( L && L[ 2 ] < 12 && Math.abs( L[ 1 ] ) > 0.02 && Math.abs( y - ( L[ 0 ] + L[ 1 ] ) ) < 0.6 && ( ! best || L[ 2 ] < best[ 2 ] ) ) best = L; }
+	return best ? best[ 1 ] : 0;
 
 }
 // a way lying mostly (80 %, every 1 m) on ground a place lays itself
@@ -225,6 +228,37 @@ function wayWidths( d ) {
 	}
 	const G = d.g;
 	if ( G && d.gi ) for ( let k = 0, q = 0; k < G.length; k += 10, q ++ ) { const nw = WW.get( d.gi[ q ] ); if ( nw ) G[ k + 6 ] = Math.max( G[ k + 6 ], nw / 2 ); } // (a ghost carries the half width)
+
+}
+
+// a map bridge that is really a level crossing (structures-hand.json `lc`: its outline holds `at`) is not built
+export function levelCrossing( b ) {
+
+	if ( ! STRUCT_HAND.lc || ! b.o ) return false;
+	for ( const l of STRUCT_HAND.lc ) {
+
+		const [ x, z ] = l.at, O = b.o;
+		let inside = false;
+		for ( let i = 0, j = O.length - 1; i < O.length; j = i ++ ) if ( ( O[ i ][ 1 ] > z ) !== ( O[ j ][ 1 ] > z ) && x < ( O[ j ][ 0 ] - O[ i ][ 0 ] ) * ( z - O[ i ][ 1 ] ) / ( O[ j ][ 1 ] - O[ i ][ 1 ] ) + O[ i ][ 0 ] ) inside = ! inside;
+		if ( inside ) return true;
+
+	}
+	return false;
+
+}
+
+// Level crossings the map built as railway bridges (src/structures-hand.json `lc`, map health scan find -317,2783, 17 Dec 2026): the
+// map build cut the land rails at the bridge's outline; the rails across the street join them again (at the street's level).
+function crossingRails( d ) {
+
+	if ( ! STRUCT_HAND.lc || ! d.r || ! d.r.length || d.crossed ) return;
+	d.crossed = true;
+	for ( const l of STRUCT_HAND.lc ) for ( const [ ax, az, bx, bz ] of l.rails ) {
+
+		const src = d.r.find( p => [ 2, p.length - 2 ].some( k => Math.abs( p[ k ] - ax ) < 0.1 && Math.abs( p[ k + 1 ] - az ) < 0.1 ) );
+		if ( src && ! d.r.some( p => p.length === 6 && p[ 2 ] === ax && p[ 3 ] === az && p[ 4 ] === bx ) ) d.r.push( [ src[ 0 ], src[ 1 ], ax, az, bx, bz ] );
+
+	}
 
 }
 
@@ -1605,6 +1639,7 @@ export class Roads {
 			if ( d ) wayLevels( d );
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
+			if ( d ) crossingRails( d );
 			if ( d ) handIslands( d, c.e0, c.n0 );
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
@@ -2314,7 +2349,7 @@ export class Roads {
 		const SO = [];
 		for ( const b of [ ...STRUCT.b, ...STRUCT_HAND.b ] ) {
 
-			if ( b.g || ! b.o || b.o.length < 3 ) continue;
+			if ( b.g || ! b.o || b.o.length < 3 || levelCrossing( b ) ) continue;
 			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
 			for ( const p of b.o ) { x0 = Math.min( x0, p[ 0 ] ); x1 = Math.max( x1, p[ 0 ] ); z0 = Math.min( z0, p[ 1 ] ); z1 = Math.max( z1, p[ 1 ] ); }
 			if ( x1 < ox || x0 > ox + N || z1 < oz - N || z0 > oz ) continue;
