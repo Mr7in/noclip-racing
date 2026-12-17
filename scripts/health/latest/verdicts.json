@@ -122,7 +122,9 @@
  "5894_6464": {
   "verdict": "real",
   "why": "junction 2 m under the lidar; looks right in the game (ground goes with it), low priority",
-  "date": "2026-12-15"
+  "date": "2026-12-15",
+  "state": "fixing",
+  "at": 1797545748344
  },
  "-5263_1536": {
   "verdict": "known",
