@@ -47,6 +47,15 @@ if DW:
   a,b=idx[0]-1,idx[-1]+1
   for i in idx:
     t=(i-a)/(b-a); k=ch8807[i][:2]; Lr[k]=Lr[ch8807[a][:2]]+(Lr[ch8807[b][:2]]-Lr[ch8807[a][:2]])*t
+if os.environ.get('MEDIAN'):
+  # parked wagons, trucks, trees: the median of 2 MEDIAN + 1 points along each way (the lowest where ways share a node)
+  L2={}
+  for w in SET:
+    ch=chain(pts[w])
+    for i,(x,z,y) in enumerate(ch):
+      h=int(os.environ['MEDIAN']); win=sorted(Lr[c[:2]] for c in ch[max(0,i-h):i+h+1]); m=win[len(win)//2]
+      L2[(x,z)]=min(L2.get((x,z),m),m)
+  Lr.update(L2)
 shared={k for k in M if len(nodes.get(k,set())&SET)>1}
 def taper(k):
   d=math.hypot(k[0]-C[0],k[1]-C[1]); R0,R1=map(float,os.environ.get('R','160,220').split(',')); f=1 if d<R0 else max(0,1-(d-R0)/(R1-R0))
