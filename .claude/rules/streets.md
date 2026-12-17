@@ -153,6 +153,9 @@ paths:
   (Rohu tn, mark mxjji28q: the street is ~8.5..9 m under three rail decks at 14.4 m, the map runs it over the tracks at 12.9 m).
 - Checked: 1 m grid of world.height at the mark against the lidar (step 1.1 m -> 0.13 m, crossover within 0.15 m of both
   carriageways), walls/check.py at the mark and the scan places (same as before), pictures from the mark, npm test.
+- (17 Dec 2026, mxn0bvhe) way-levels.py rows can come from the 5 m terrain model where pines cover the 1 m lidar: Pidu / Seljaku
+  (3282, 17788, 17856, 981, 24992) by hand, 1-2-1 smoothed but for the junction point, so all arms meet at one height. walls/check.py
+  there 8 -> 7 steps; the junction cap (`jp`) stays a 2 m flat plateau, 0.2 m above the steepest arm's edge (was 0.13).
 
 ## A car park ramp that climbed on the ground (map health scan, 17 Dec 2026)
 - Find -1549,3987 (box -4_7, 223 m2 of parking 2.3 m over the lidar, Viking Motors by Tammsaare tee): the service way into the

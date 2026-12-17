@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/modes.js"
+  - "src/street-jumps.json"
   - "src/vigur.js"
   - "src/career.js"
   - "src/courier.js"
@@ -214,3 +215,15 @@ paths:
   ~294 XP (about ten minutes), level 5 ~3 100, level 30 ~30 hours. A car opened under the old curve stays open on that device:
   store `xpkeep` = levelOfV1( total ) taken once, carOpen uses max( level, xpkeep ). A player on a new device starts from the new
   curve (the server keeps no floor).
+
+## Street jumps: crests on real streets with their own record (Kaardipatrull mxn0bvhe, 17 Dec 2026)
+- Martin: "tee ristmik korda ja lisa siis hüppe challenge" at Pidu / Seljaku in Nõmme (-4455, 5626). The crossing is a real crest:
+  Pidu climbs 6.7 m from the north (17788, up to 17 %) and drops 12..15 % to the south (17856, 981). The map had the junction 1.2 m
+  under the crest in a pit (fixed in src/way-levels.json, see streets.md "Way heights"), now the car flies 35..55 m.
+- `src/street-jumps.json`: { id, name, where, x, z (the crest), ax, az (the street's axis, either way counts), r, start [ x, z, yaw ],
+  rise }. modes.js `streetJumpAt` tags a take-off within r of the crest, moving along the axis (35 degrees), outside timed runs;
+  `streetResult` measures crest to landing, keeps the record in store `sjs1` and sends board `jump.street.<id>` (worker SCORE_BOARDS
+  1..400 m). main.js: a row in the jump events (intro, START at the run-up), board names, the score sync; beacons.js: a white
+  jump pillar at the run-up's start (stopping in it does nothing, the jump counts whenever the crest is driven over).
+- Checked by driving the physics in the page (vehicle.update + game.jumps at 120 Hz from the run-up at 60..140 km/h, both ways):
+  35..58 m, 1.3..1.6 s in the air, lands upright; the pop and the record work. A new street jump: add a row, test it the same way.

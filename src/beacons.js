@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { t } from './i18n.js';
+import SJ from './street-jumps.json';
 import { KINDS, kindCol, kindIcon } from './kinds.js';
 
 // Light pillars and their labels (Martin, 9 Dec 2026: "every pillar was yellow or blue and empty, you could not tell what it
@@ -117,6 +118,8 @@ export class Beacons {
 		( d.zones || [] ).forEach( ( Z, i ) => { if ( Z.start ) ev.push( { kind: 'drift', i, id: Z.id, name: Z.name, x: Z.start[ 0 ], z: Z.start[ 1 ], y: null, ids: [], act: Z.stunt ? 'Peatu ringis: freestyle, 4 minutit' : null } ); } );
 		// the ski jump (src/skijump.js): its pillar at the outrun; stopping in it puts the car on the start deck (modes.js)
 		if ( G.skijump ) { const P = G.skijump.pillar; ev.push( { kind: 'jump', i: 0, id: 'jump.nomme', name: t( 'Nõmme suusahüppemägi' ), x: P.x, z: P.z, y: null, ids: [] } ); }
+		// the street jumps (src/street-jumps.json): a pillar at the foot of the run-up; the jump counts whenever the crest is driven over
+		SJ.jumps.forEach( ( S, i ) => ev.push( { kind: 'jump', i: i + 1, id: 'jump.street.' + S.id, name: t( S.name ), x: S.start[ 0 ], z: S.start[ 1 ], y: null, ids: [], act: t( 'Kiirenda mäest üles: hüpe harjalt' ) } ) );
 		this.events = ev.map( e => ( { ...e, ...this.pillar( e.kind, false, e.x, e.y === null || e.y === undefined ? 0 : e.y, e.z, 0.78 ), yOk: e.y !== null && e.y !== undefined } ) );
 
 	}

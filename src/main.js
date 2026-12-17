@@ -31,7 +31,7 @@ import { TileMap, worldToEN, enToWorld, tileGen, warmOverview } from './map.js';
 import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
 import { areaAt, wallGeometry } from './area.js';
-import { Game, fmtTime, DRIFT_SECS } from './modes.js';
+import { Game, fmtTime, DRIFT_SECS, STREET_JUMPS } from './modes.js';
 import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
 import { t, getLang, setLang, localize } from './i18n.js';
 import { Launch } from './launch.js';
@@ -2243,6 +2243,15 @@ function evCatalog() {
 		const SB = game.sjBest, sp = skijump.start(), pl = skijump.pillar;
 		row( t( 'Nõmme suusahüppemägi' ), SB ? SB.v.toFixed( 1 ) + ' m' : '-', t( 'K50 | HS60, mõõdetakse mööda mäge' ), () => openIntro( { kind: t( 'Hüpped' ), title: t( 'Nõmme suusahüppemägi' ), board: 'jump.nomme', text: t( 'Peatu hüppemäe all oranžis valgussambas: auto viiakse torni tippu\nRohelise tulega sõida hoovälja mööda alla\nÕhus tõstab gaas nina ja pidur langetab\nPikkus mõõdetakse mööda mäge: punane joon K-punkt (50 m), sinine HS (60 m)\nHüpe läheb kirja, kui maandud ratastele' ),
 			stats: [ [ SB ? SB.v.toFixed( 1 ) + ' m' : '-', t( 'rekord' ) ], [ '50 m', t( 'K-punkt' ) ], [ '35 m', t( 'torni kõrgus' ) ] ], marks: [ mk( sp.x, sp.z, '#3ecf6a', t( 'START' ), 9, true ), mk( pl.x, pl.z, '#ff7a1a', t( 'Valgussammas' ), 8, true ) ], focus: [ ( sp.x + pl.x ) / 2, ( sp.z + pl.z ) / 2, 500 ], go: () => { game.stop(); startGame(); game.startSkiJump(); } } ) );
+		// the street jumps (src/street-jumps.json): crests on real streets, each with its own board jump.street.<id>
+		for ( const S of STREET_JUMPS ) {
+
+			const b = game.sjsBest[ S.id ], [ sx, sz, sy ] = S.start;
+			row( t( S.name ), b ? b.v.toFixed( 1 ) + ' m' : '-', `${S.where} | ${t( 'tänavahüpe' )}`, () => openIntro( { kind: t( 'Hüpped' ), title: t( S.name ), board: 'jump.street.' + S.id, text: t( 'Päris tänav, mis tõuseb harjale ja kukub teisel pool järsult alla\nKiirenda mäest üles: mida kiiremini harjale jõuad, seda kaugemale lendad (üle 50 m)\nKaugus mõõdetakse harjast maandumiseni\nHüpe läheb kirja, kui maandud ratastele' ),
+				stats: [ [ b ? b.v.toFixed( 1 ) + ' m' : '-', t( 'rekord' ) ], [ S.rise.toFixed( 1 ).replace( '.', ',' ) + ' m', t( 'tõus harjani' ) ] ],
+				marks: [ mk( sx, sz, '#3ecf6a', t( 'START' ), 9, true ), mk( S.x, S.z, '#ffb400', t( 'Hari' ), 9, true ) ], focus: [ ( sx + S.x ) / 2, ( sz + S.z ) / 2, 300 ], go: () => { game.stop(); startGame(); game.goTo( sx, sz, sy ); } } ), 'jump.street.' + S.id );
+
+		}
 		// the Harku stuntpark (src/stuntpark.js): the park itself (in through the gate on Harku tee) and every jump with its own board
 		{
 
@@ -2513,7 +2522,7 @@ function disciplineBoards( cat ) {
 	if ( cat === 'circuit' || cat === 'gym' ) return d.tracks.filter( T => !! T.gym === ( cat === 'gym' ) ).flatMap( T => [ T.id, T.id + '.r' ] );
 	if ( cat === 'sprint' ) return d.sprints.map( ( q, i ) => q.id || 'sprint.' + i );
 	if ( cat === 'drift' ) return [ 'drift', ...( d.zones || [] ).map( z => 'zone.dz.' + z.id ) ];
-	if ( cat === 'jump' ) return [ 'jump.nomme', ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ];
+	if ( cat === 'jump' ) return [ 'jump.nomme', ...STREET_JUMPS.map( S => 'jump.street.' + S.id ), ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ];
 	return null;
 
 }
@@ -2876,6 +2885,7 @@ async function syncRecords() {
 	for ( const k of [ 'dist', 'air', 'h' ] ) { const b = game.jumpBest[ k ]; if ( b ) scores.push( { board: 'jump.' + k, v: b.v, car: carId( b.car ) } ); }
 	if ( game.sjBest ) scores.push( { board: 'jump.nomme', v: game.sjBest.v, car: carId( game.sjBest.car ) } );
 	for ( const id in game.hpBest ) { const b = game.hpBest[ id ]; if ( b && /^[a-z0-9]{1,8}$/.test( id ) ) scores.push( { board: 'jump.harku.' + id, v: b.v, car: carId( b.car ) } ); }
+	for ( const id in game.sjsBest ) { const b = game.sjsBest[ id ]; if ( b && /^[a-z0-9]{1,12}$/.test( id ) ) scores.push( { board: 'jump.street.' + id, v: b.v, car: carId( b.car ) } ); }
 	if ( game.driftBest ) scores.push( { board: 'drift', v: game.driftBest.v, car: carId( game.driftBest.car ) } );
 	for ( const z of d.zones ) { const v = game.dzBest[ z.id ]; if ( v ) scores.push( { board: 'zone.dz.' + z.id, v, car: S.car } ); }
 	const top = Math.max( 0, ...Object.values( game.camBest ) );
@@ -2916,6 +2926,7 @@ function boardInfo( id ) {
 	const d = game.data || { tracks: [], sprints: [] };
 	const fmtN = n => Math.round( n ).toLocaleString( 'et-EE' );
 	if ( id === 'jump.nomme' ) return { group: 'jump', name: t( 'Nõmme suusahüppemägi' ), fmt: v => v.toFixed( 1 ) + ' m' };
+	if ( id.startsWith( 'jump.street.' ) ) { const S = STREET_JUMPS.find( q => q.id === id.slice( 12 ) ); return { group: 'jump', name: S ? t( S.name ) : id.slice( 12 ), fmt: v => v.toFixed( 1 ) + ' m' }; }
 	if ( id.startsWith( 'jump.harku.' ) ) { const f = stuntpark.jumps.find( q => q.id === id.slice( 11 ) ); return { group: 'jump', name: 'Harku | ' + ( f ? t( f.name ) : id.slice( 11 ) ), fmt: v => v.toFixed( 1 ) + ' m' }; }
 	if ( id.startsWith( 'jump.' ) ) {
 
@@ -2962,7 +2973,7 @@ function allBoards() {
 		[ t( 'Päeva sõit' ), career.dailyOf() ? [ career.dailyOf().id ] : [] ],
 		// the street records: the ones you have driven, then the longest streets
 		[ t( 'Tänavarekordid' ), [ ...new Set( [ ...career.streets.flatMap( q => [ q.id + '.a', q.id + '.b' ] ).filter( id => game.best( id ) ), ...career.streets.slice( 0, 12 ).map( q => q.id + '.a' ) ] ) ] ],
-		[ t( 'Hüpped' ), [ 'jump.nomme', ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ] ],
+		[ t( 'Hüpped' ), [ 'jump.nomme', ...STREET_JUMPS.map( S => 'jump.street.' + S.id ), ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ] ],
 		[ t( 'Drift' ), [ 'drift', ...d.zones.map( z => 'zone.dz.' + z.id ) ] ],
 		[ t( 'Kiirus' ), [ 'speed' ] ],
 		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],

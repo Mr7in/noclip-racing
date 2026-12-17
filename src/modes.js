@@ -7,6 +7,9 @@ import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-station
 import { inZone } from './poi.js';
 import { inStop } from './vigur.js';
 import { Beacons } from './beacons.js';
+import SJ from './street-jumps.json';
+// street jumps: crests on real streets with their own record (src/street-jumps.json, Kaardipatrull mxn0bvhe, 17 Dec 2026)
+export const STREET_JUMPS = SJ.jumps;
 
 // The drift challenge (Martin, 6 Dec 2026): stop inside a drift area (or start it from the menu), 3-2-1, then four minutes to
 // score as much as you can inside the area. Only combos banked inside count; leaving the area loses the running combo and
@@ -76,6 +79,8 @@ export class Game {
 		this.sjArmed = true; this.sjStill = 0; this.skijump = null;
 		// the Harku stuntpark (src/stuntpark.js): every jump's own record, the longest flight off its lip { id: { v, car } }
 		this.hpBest = this.store.get( 'hp1', {} ); this.stunt = null;
+		// the street jumps (src/street-jumps.json): each one's longest jump from its crest to the landing { id: { v, car } }
+		this.sjsBest = this.store.get( 'sjs1', {} );
 		this.jump = { air: false };
 		this.camCool = new Map();
 		this.near = { tokens: new Map(), views: new Map(), cams: new Map() };
@@ -951,7 +956,7 @@ export class Game {
 		if ( ! K.air ) {
 
 			if ( onW ) { K.base = K.base === undefined ? clr : K.base + ( clr - K.base ) * Math.min( 1, dt * 8 ); K.gx = p.x; K.gz = p.z; }
-			else if ( kmh > 20 && K.gx !== undefined ) Object.assign( K, { air: true, t: 0, x: K.gx, z: K.gz, h: 0, d: 0, hit: 0, kick: this.stunt ? this.stunt.kickerAt( K.gx, K.gz ) : null } );
+			else if ( kmh > 20 && K.gx !== undefined ) Object.assign( K, { air: true, t: 0, x: K.gx, z: K.gz, h: 0, d: 0, hit: 0, kick: this.stunt ? this.stunt.kickerAt( K.gx, K.gz ) : null, sj: this.streetJumpAt( K.gx, K.gz ) } );
 			return;
 
 		}
@@ -971,7 +976,7 @@ export class Game {
 		if ( body || up.y < 0.55 || K.hit > 0.45 ) {
 
 			if ( inStunt && this.combo.on ) this.combo.reset(); // a crash loses the combo the jump was part of
-			if ( ski !== null ) this.skiResult( ski, false ); else this.pop( t( 'HÜPE KATKES' ), 'bad', 1.8, `${K.kick ? t( K.kick.name ) + ' | ' : ''}${K.d.toFixed( 1 )} m | ${t( 'maandu ratastele' )}` );
+			if ( ski !== null ) this.skiResult( ski, false ); else this.pop( t( 'HÜPE KATKES' ), 'bad', 1.8, `${K.kick ? t( K.kick.name ) + ' | ' : K.sj ? t( K.sj.name ) + ' | ' : ''}${K.d.toFixed( 1 )} m | ${t( 'maandu ratastele' )}` );
 			return;
 
 		}
@@ -997,8 +1002,40 @@ export class Game {
 		}
 
 		if ( K.kick ) { this.stuntResult( K.kick, this.stunt.distance( K.kick, p.x, p.z ), K, sub ); return; }
+		if ( K.sj ) { this.streetResult( K.sj, Math.hypot( p.x - K.sj.x, p.z - K.sj.z ), sub ); return; }
 		this.pop( `${t( 'HÜPE' )} | ${K.d.toFixed( 1 )} m`, recs.length ? 'good' : '', 3, recs.length ? `${t( 'UUS REKORD' )}: ${recs.join( ', ' )} | ${sub}` : sub );
 		this.audio.bov && recs.length && this.audio.bov( 0.6 );
+
+	}
+
+	// a street jump (src/street-jumps.json) the take-off at ( x, z ) belongs to: within r of its crest, driving along its axis
+	// (either way, within 35 degrees), not in a timed run
+	streetJumpAt( x, z ) {
+
+		if ( this.run ) return null;
+		const v = this.vehicle.vel, sp = Math.hypot( v.x, v.z );
+		if ( sp < 5 ) return null;
+		for ( const S of STREET_JUMPS ) if ( Math.hypot( x - S.x, z - S.z ) < S.r && Math.abs( v.x * S.ax + v.z * S.az ) / sp > 0.82 ) return S;
+		return null;
+
+	}
+
+	// a street jump came down on its wheels: d = metres from the crest to the landing, the jump's own record (board jump.street.<id>)
+	streetResult( S, d, sub ) {
+
+		const v = this.vehicle, B = this.sjsBest[ S.id ], isBest = d > 1 && ( ! B || d > B.v );
+		if ( isBest ) {
+
+			this.sjsBest[ S.id ] = { v: Math.round( d * 10 ) / 10, car: v.spec.id };
+			this.store.set( 'sjs1', this.sjsBest );
+			this.onScore && this.onScore( 'jump.street.' + S.id, this.sjsBest[ S.id ].v, v.spec.id );
+			if ( B && this.xp ) this.xp.award( 'record', 1, 'Hüppe rekord' );
+
+		}
+
+		const fmt = n => n.toFixed( 1 ) + ' m';
+		this.pop( `${t( S.name ).toUpperCase()} | ${fmt( d )}`, isBest ? 'good' : '', 3.2, [ isBest && B ? t( 'UUS REKORD' ) : isBest ? t( 'esimene tulemus' ) : `${t( 'rekord' )} ${fmt( B.v )}`, sub ].join( ' | ' ) );
+		this.audio.bov && isBest && this.audio.bov( 0.6 );
 
 	}
 
@@ -1124,7 +1161,7 @@ export class Game {
 			if ( J.air && J.t > 0.3 && J.d > 4 ) {
 
 				// off one of the stunt park's kickers: measured from its lip, with that jump's record
-				const k = J.kick, p = this.vehicle.pos, B = k && this.hpBest[ k.id ], d = k ? this.stunt.distance( k, p.x, p.z ) : J.d;
+				const k = J.kick || J.sj, p = this.vehicle.pos, B = k && ( J.kick ? this.hpBest : this.sjsBest )[ k.id ], d = J.kick ? this.stunt.distance( k, p.x, p.z ) : J.sj ? Math.hypot( p.x - k.x, p.z - k.z ) : J.d;
 				e.style.display = 'block'; e.innerHTML = `<small>${k ? t( 'HÜPE' ) + ' | ' + t( k.name ) : t( 'HÜPE' )}</small><b>${d.toFixed( 1 )} m</b><i>${t( 'õhus' )} ${J.t.toFixed( 1 )} s | ${t( 'kõrgus' )} ${Math.max( 0, J.h ).toFixed( 1 )} m${B ? ' | ' + t( 'rekord' ) + ' ' + B.v.toFixed( 1 ) + ' m' : ''}</i>`;
 
 			}
