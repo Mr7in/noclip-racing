@@ -76,7 +76,7 @@
 <h2>Kui lood konto</h2>
 <table>
   <tr><th>Andmed</th><th>Milleks</th></tr>
-  <tr><td>E-posti aadress</td><td>Sisselogimine, konto kinnitamine, salasõna vahetamine. Ei ole teistele nähtav.</td></tr>
+  <tr><td>E-posti aadress</td><td>Sisselogimine, konto kinnitamine, salasõna vahetamine ja teade, kui keegi sõidab edetabelis sinu esikohast üle (kõige rohkem üks kiri edetabeli kohta päevas, iga kirja all on link nende väljalülitamiseks). Ei ole teistele nähtav.</td></tr>
   <tr><td>Kasutajanimi</td><td>Sinu nimi edetabelites. Avalik.</td></tr>
   <tr><td>Salasõna</td><td>Hoitakse ainult räsina (PBKDF2), mitte loetaval kujul.</td></tr>
   <tr><td>Google'i konto tunnus</td><td>Ainult siis, kui logid sisse Google'iga. Google annab mängule sinu e-posti aadressi ja konto tunnuse, mitte salasõna, kontakte ega muud.</td></tr>
@@ -87,12 +87,12 @@
 <p>Õiguslik alus on mängu pakkumine sulle (leping) ning mängu turvalisena hoidmine ja paremaks tegemine (õigustatud huvi).</p>
 
 <h2>Google'i kasutajaandmed</h2>
-<p>Kui valid "Jätka Google'iga", küsib mäng ainult õigusi <b>openid</b> ja <b>email</b>. Sinu e-posti aadressi ja Google'i konto tunnust kasutatakse ainult konto loomiseks ja sisselogimiseks. Neid ei jagata kolmandatele isikutele ega kasutata reklaamiks või muuks otstarbeks.</p>
+<p>Kui valid "Jätka Google'iga", küsib mäng ainult õigusi <b>openid</b> ja <b>email</b>. Sinu e-posti aadressi ja Google'i konto tunnust kasutatakse ainult konto loomiseks, sisselogimiseks ja edetabeli teadeteks (vt eespool, saad need iga kirja alt välja lülitada). Neid ei jagata kolmandatele isikutele ega kasutata reklaamiks või muuks otstarbeks.</p>
 
 <h2>Kes andmeid meie nimel töötlevad</h2>
 <ul>
   <li><b>Cloudflare</b>: mängu majutus, andmebaas, failid ja statistika.</li>
-  <li><b>Resend</b>: konto kinnitamise ja salasõna vahetamise kirjade saatmine.</li>
+  <li><b>Resend</b>: konto kinnitamise, salasõna vahetamise ja edetabeli kirjade saatmine.</li>
   <li><b>Stripe</b>: makse, kui ostad tasulise lisa. Stripe saab sinu e-posti ja makseandmed; meie hoiame ainult märget, et sinu konto on ostu teinud.</li>
   <li><b>Google</b>: Google'iga sisselogimine, kui selle valid, ja kirjatüübid (Google Fonts), mille laadimisel näeb Google sinu IP-aadressi.</li>
 </ul>
@@ -137,7 +137,7 @@
 <h2>If you create an account</h2>
 <table>
   <tr><th>Data</th><th>Purpose</th></tr>
-  <tr><td>Email address</td><td>Signing in, confirming the account, resetting the password. Not visible to others.</td></tr>
+  <tr><td>Email address</td><td>Signing in, confirming the account, resetting the password and telling you when someone beats your first place on a leaderboard (at most one email a day per leaderboard; every email has a link to turn them off). Not visible to others.</td></tr>
   <tr><td>Username</td><td>Your name on the leaderboards. Public.</td></tr>
   <tr><td>Password</td><td>Stored only as a hash (PBKDF2), never in readable form.</td></tr>
   <tr><td>Google account identifier</td><td>Only if you sign in with Google. Google gives the game your email address and account identifier, not your password, contacts or anything else.</td></tr>
@@ -148,12 +148,12 @@
 <p>The legal basis is providing the game to you (contract) and keeping the game secure and improving it (legitimate interest).</p>
 
 <h2>Google user data</h2>
-<p>When you choose "Continue with Google", the game requests only the <b>openid</b> and <b>email</b> scopes. It uses your email address and Google account identifier solely to create your account and sign you in. This data is not shared with third parties, not used for advertising and not used for any other purpose.</p>
+<p>When you choose "Continue with Google", the game requests only the <b>openid</b> and <b>email</b> scopes. It uses your email address and Google account identifier solely to create your account, sign you in and send leaderboard notices (see above; you can turn them off from any of those emails). This data is not shared with third parties, not used for advertising and not used for any other purpose.</p>
 
 <h2>Who processes data on our behalf</h2>
 <ul>
   <li><b>Cloudflare</b>: hosting, database, files and statistics.</li>
-  <li><b>Resend</b>: sending account confirmation and password reset emails.</li>
+  <li><b>Resend</b>: sending account confirmation, password reset and leaderboard emails.</li>
   <li><b>Stripe</b>: the payment, if you buy the paid extra. Stripe receives your email and payment details; we only keep a note that your account has made the purchase.</li>
   <li><b>Google</b>: Google sign-in, if you choose it, and fonts (Google Fonts); loading them shows Google your IP address.</li>
 </ul>

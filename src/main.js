@@ -2968,6 +2968,9 @@ function boardInfo( id ) {
 
 }
 
+// the record mails name the board the way the leaderboards do (account.js lbl)
+account.label = boardInfo;
+
 function allBoards() {
 
 	const d = game.data || { tracks: [], sprints: [], zones: [] };

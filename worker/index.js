@@ -438,17 +438,62 @@ const setScore = ( env, uid, b, car, v, assist, now ) => SET_BOARD.test( b )
 		env.DB.prepare( 'insert into scores (user_id, board, car, v, assist, set_at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id, board, car) do update set v = excluded.v, assist = excluded.assist, set_at = excluded.set_at' ).bind( uid, b, car, v, assist, now ) ]
 	: [ env.DB.prepare( UPSERT_SCORE ).bind( uid, b, car, v, assist, now ) ];
 
-// the holder of a street record hears when it is taken, at most once a day
-async function beatenMail( env, was, by, track, ms, lang, origin, street ) {
+// ---- "Your time was beaten" mails (17 Dec 2026, Martin) ----
+// The player in first place on a board (any time board: circuits, sprints, street records, the daily drive; any best-value
+// score board: jumps, drift, speed, Polt) gets a mail when someone else goes past them. Only to a confirmed address (a
+// Google account's is its Gmail), at most one mail a board a day and three a day in all, never once they turned it off.
+// Table mailprefs (migrations/0017_mail.sql, also made on first use): on/off, the unsubscribe key, the mail language.
+let mailMade = false;
+async function mailTable( env ) {
+
+	if ( mailMade ) return;
+	await env.DB.prepare( "create table if not exists mailprefs (user_id text primary key references users (id) on delete cascade, beaten integer not null default 1, key text not null, lang text not null default 'et')" ).run();
+	mailMade = true;
+
+}
+
+async function mailPrefs( env, uid ) {
+
+	await mailTable( env );
+	await env.DB.prepare( 'insert or ignore into mailprefs (user_id, key) values (?, ?)' ).bind( uid, newToken() ).run();
+	return env.DB.prepare( 'select beaten, key, lang from mailprefs where user_id = ?' ).bind( uid ).first();
+
+}
+
+// the language a player's mails go out in: the one their game last sent a record in
+async function keepLang( env, uid, lang ) {
 
 	try {
 
-		await rateLimit( env, 'beaten:' + was.user_id, 1, 86400000 );
-		const s = Math.floor( ms / 1000 ), time = Math.floor( s / 60 ) + ':' + String( s % 60 ).padStart( 2, '0' ) + ',' + String( Math.floor( ms % 1000 / 10 ) ).padStart( 2, '0' );
-		const name = typeof street === 'string' && street.length < 60 ? street : track.slice( 3 ).replace( /\.(a|b)$/, '' );
-		await sendMail( env, 'beaten', lang, was.email, origin + '/', origin, { street: name, by, time } );
+		await mailTable( env );
+		await env.DB.prepare( "insert into mailprefs (user_id, key, lang) values (?1, ?2, ?3) on conflict (user_id) do update set lang = excluded.lang where mailprefs.lang <> excluded.lang" ).bind( uid, newToken(), lang === 'en' ? 'en' : 'et' ).run();
 
-	} catch { /* over the daily limit: no mail */ }
+	} catch { /* not worth failing a record for */ }
+
+}
+
+const fmtMs = ms => { const s = Math.floor( ms / 1000 ); return Math.floor( s / 60 ) + ':' + String( s % 60 ).padStart( 2, '0' ) + ',' + String( Math.floor( ms % 1000 / 10 ) ).padStart( 2, '0' ); };
+// a board's name or a shown value as the game sent it; anything odd falls back to `fb`
+const cleanLabel = ( s, fb ) => typeof s === 'string' && s.length > 0 && s.length <= 60 && ! /[\u0000-\u001f<>]/.test( s ) ? s : fb;
+
+// who is first on a board right now (best per player, any car): { user_id, best, email, username, confirmed } or null
+const firstOnTimes = ( env, track ) => env.DB.prepare( 'select t.user_id, min(t.ms) as best, u.email, u.username, u.confirmed from times t join users u on u.id = t.user_id where t.track = ? group by t.user_id order by best asc limit 1' ).bind( track ).first();
+const firstOnScores = ( env, b ) => env.DB.prepare( 'select s.user_id, max(s.v) as best, u.email, u.username, u.confirmed from scores s join users u on u.id = s.user_id where s.board = ? group by s.user_id order by best desc limit 1' ).bind( b ).first();
+
+async function beatenMail( env, was, by, board, shown, name, link, origin ) {
+
+	try {
+
+		if ( ! was.confirmed ) return;
+		const p = await mailPrefs( env, was.user_id );
+		if ( ! p || ! p.beaten ) return;
+		await rateLimit( env, 'beaten:' + was.user_id + ':' + board, 1, 86400000 );
+		await rateLimit( env, 'beaten:' + was.user_id, 3, 86400000 );
+		const kind = board.startsWith( 'st.' ) ? 'beaten' : isScoreBoard( board ) ? 'beaten_score' : 'beaten_time';
+		const unsub = origin + '/api/unsub?u=' + encodeURIComponent( was.user_id ) + '&k=' + p.key;
+		await sendMail( env, kind, p.lang, was.email, link, origin, { street: name, board: name, by, time: shown }, unsub );
+
+	} catch { /* over a limit: no mail */ }
 
 }
 
@@ -1109,6 +1154,26 @@ const routes = {
 
 	},
 
+	// the record mails' off switch (link in every mail, and List-Unsubscribe one-click). GET shows the state and a button,
+	// so a link scanner opening the page changes nothing; POST without `on` (the one-click) turns them off, on=1 back on.
+	async 'GET /api/unsub'( request, env ) {
+
+		const r = await unsubRow( env, new URL( request.url ) );
+		return new Response( unsubPage( r ), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' } } );
+
+	},
+
+	async 'POST /api/unsub'( request, env, ctx, ip ) {
+
+		await rateLimit( env, 'unsub:' + ip, 30, 3600000 );
+		const url = new URL( request.url ), r = await unsubRow( env, url );
+		if ( ! r ) throw new ApiError( 'link', 410 );
+		const on = url.searchParams.get( 'on' ) === '1' ? 1 : 0;
+		await env.DB.prepare( 'update mailprefs set beaten = ? where user_id = ?' ).bind( on, r.user_id ).run();
+		return json( { ok: true, on: !! on } );
+
+	},
+
 	async 'GET /api/reset'( request ) {
 
 		const u = new URL( request.url );
@@ -1140,8 +1205,8 @@ const routes = {
 		const j = await body( request );
 		const [ track, car, ms, assist ] = cleanTime( j );
 		await rateLimit( env, 'times:' + user.id, 120, 3600000 );
-		// a street record (career.js): who held it before this time
-		const was = track.startsWith( 'st.' ) ? await env.DB.prepare( 'select t.user_id, min(t.ms) as ms, u.email, u.username from times t join users u on u.id = t.user_id where t.track = ? group by t.user_id order by ms asc limit 1' ).bind( track ).first() : null;
+		// who was first on this board before this time (they get a mail if it goes past them)
+		const was = await firstOnTimes( env, track );
 		// a new best on a lap or sprint board goes on the board only with a recording that holds up (it becomes the ghost)
 		let data = null;
 		if ( needsGhost( track ) ) {
@@ -1158,18 +1223,32 @@ const routes = {
 
 		await env.DB.prepare( UPSERT_TIME ).bind( user.id, track, car, ms, assist, Date.now() ).run();
 		const kept = data ? await keepGhost( env, user, track, ms, car, cleanPaint( j.paint ), data ) : false;
-		if ( was && was.user_id !== user.id && ms < was.ms ) ctx.waitUntil( beatenMail( env, was, user.username, track, ms, j.lang, origin, j.street ) );
+		ctx.waitUntil( keepLang( env, user.id, j.lang ) );
+		if ( was && was.user_id !== user.id && ms < was.best ) {
+
+			// a lap or sprint with a kept ghost: the mail's button opens the event against the new leader's ghost
+			const link = kept ? origin + '/?ghost=' + encodeURIComponent( track + '~' + user.username ) : origin + '/';
+			const fb = track.startsWith( 'st.' ) ? track.slice( 3 ).replace( /\.(a|b)$/, '' ) : track;
+			ctx.waitUntil( beatenMail( env, was, user.username, track, fmtMs( ms ), cleanLabel( j.name, cleanLabel( j.street, fb ) ), link, origin ) );
+
+		}
+
 		return json( { ok: true, kept } );
 
 	},
 
 	// a jump, a drift combo or a speed camera record: the best value per player, board and car is kept
-	async 'POST /api/score'( request, env ) {
+	async 'POST /api/score'( request, env, ctx, ip, origin ) {
 
 		const user = await signedIn( env, request );
-		const [ b, car, v, assist ] = cleanScore( await body( request ) );
+		const j = await body( request );
+		const [ b, car, v, assist ] = cleanScore( j );
 		await rateLimit( env, 'score:' + user.id, 300, 3600000 );
+		// boards that hold the latest value (Boonusklass week and districts) do not mail: they go down as well as up
+		const was = SET_BOARD.test( b ) ? null : await firstOnScores( env, b );
 		await env.DB.batch( setScore( env, user.id, b, car, v, assist, Date.now() ) );
+		ctx.waitUntil( keepLang( env, user.id, j.lang ) );
+		if ( was && was.user_id !== user.id && v > was.best ) ctx.waitUntil( beatenMail( env, was, user.username, b, cleanLabel( j.shown, String( v ) ), cleanLabel( j.name, b ), origin + '/', origin ) );
 		return json( { ok: true } );
 
 	},
@@ -1556,6 +1635,65 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 	},
 
 };
+
+// ---------- the record mails' off switch ----------
+async function unsubRow( env, url ) {
+
+	const u = url.searchParams.get( 'u' ), k = url.searchParams.get( 'k' );
+	if ( ! u || ! k || u.length > 100 || k.length > 100 ) return null;
+	await mailTable( env );
+	return env.DB.prepare( 'select user_id, beaten, lang from mailprefs where user_id = ? and key = ?' ).bind( u, k ).first();
+
+}
+
+function unsubPage( r ) {
+
+	const lang = r && r.lang === 'en' ? 'en' : 'et';
+	const T = lang === 'en'
+		? { title: 'Leaderboard emails', on: 'You get an email when someone beats your first place on a leaderboard.', off: 'Leaderboard emails are off. You will not get them any more.', stop: 'Turn off', start: 'Turn back on', bad: 'This link does not work any more.', back: 'Back to the game' }
+		: { title: 'Edetabeli kirjad', on: 'Sa saad kirja, kui keegi sõidab edetabelis sinu esikohast üle.', off: 'Edetabeli kirjad on välja lülitatud. Neid sulle enam ei tule.', stop: 'Lülita välja', start: 'Lülita uuesti sisse', bad: 'See link enam ei tööta.', back: 'Tagasi mängu' };
+	return `<!DOCTYPE html>
+<html lang="${lang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tallinn Racing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0c10;color:#eef0f2;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:16px}
+main{width:100%;max-width:420px;background:#12151b;padding:0 0 28px}
+img{display:block;width:100%;height:auto}
+h1{font-size:22px;margin:12px 28px 16px}
+p{margin:0 28px 8px}
+button,a.btn{display:inline-block;margin-top:16px;margin-right:8px;padding:14px 28px;font:bold 16px/20px inherit;letter-spacing:2px;text-transform:uppercase;color:#fff;background:#e0442e;border:0;cursor:pointer;text-decoration:none}
+a.btn{background:#2a2f3a}
+button:disabled{opacity:.5;cursor:default}
+</style>
+</head>
+<body>
+<main>
+<img src="/logo.png" width="600" height="150" alt="Tallinn Racing">
+<h1>${T.title}</h1>
+${ r ? `<p id="s">${ r.beaten ? T.on : T.off }</p>
+<p><button id="b">${ r.beaten ? T.stop : T.start }</button><a class="btn" href="/">${T.back}</a></p>
+<script>
+let on = ${ r.beaten ? 1 : 0 };
+const b = document.getElementById( 'b' ), s = document.getElementById( 's' );
+b.onclick = async () => {
+	b.disabled = true;
+	try {
+		const q = new URLSearchParams( location.search ); q.set( 'on', on ? '0' : '1' );
+		const r = await fetch( '/api/unsub?' + q, { method: 'POST' } );
+		if ( r.ok ) { on = on ? 0 : 1; s.textContent = on ? ${JSON.stringify( T.on )} : ${JSON.stringify( T.off )}; b.textContent = on ? ${JSON.stringify( T.stop )} : ${JSON.stringify( T.start )}; }
+	} finally { b.disabled = false; }
+};
+</script>` : `<p>${T.bad}</p><p><a class="btn" href="/">${T.back}</a></p>` }
+</main>
+</body>
+</html>`;
+
+}
 
 // ---------- the new password page (opened from the reset email) ----------
 function resetPage( lang ) {

@@ -137,3 +137,20 @@ paths:
 - Martin's account is now `MR7IN` (it was `--MR7IN--`; a player may change the name once a week). ROBOT_USERS in wrangler.jsonc
   still held the old name, so everything behind `robotUser` answered 403 for him: the benchmark, /?robot, the /map/dev/ list.
   When he says a dev-only thing is missing, check `select username from users` against ROBOT_USERS first.
+
+## "Your time was beaten" mails (17 Dec 2026)
+- Martin: when someone goes past the player in **first place** on a leaderboard, that player gets a mail ("tule pane paremaks").
+  Every time board (circuits, sprints, street records, the daily drive) and every best-value score board (jumps, drift, speed,
+  Polt). Not the Boonusklass week and district boards (`SET_BOARD`, they go down too), not Kaardipatrull, not /api/sync
+  (old records brought in at sign-in).
+- worker `firstOnTimes` / `firstOnScores` read the leader before the write; `beatenMail` sends `beaten` (streets),
+  `beaten_time` or `beaten_score` (email.js). Only a confirmed address (a Google account's is its Gmail). Limits: one mail per
+  holder per board a day (`beaten:<user>:<board>`) and three a day in all (`beaten:<user>`).
+- The board's name and the shown value come from the game (account.js `lbl`, main.js `account.label = boardInfo`, in the
+  sender's language), checked by `cleanLabel` (60 chars, no < > or control characters), else the board id.
+- The button opens `/?ghost=<board>~<new leader>` when a ghost was kept, else the game.
+- Table `mailprefs` (migrations/0017_mail.sql, also made on first use by `mailTable`): `beaten` on/off, `key` of the
+  unsubscribe link, `lang` (the language the player's game last sent a record in, `keepLang`).
+- Off switch: footer link and List-Unsubscribe + List-Unsubscribe-Post headers -> `/api/unsub?u=<id>&k=<key>`. GET shows the
+  state and a button (a link scanner changes nothing); POST without `on` (Gmail's one-click) turns mails off, `on=1` back on.
+- The privacy page (/privacy) names these mails; keep it in step if what is sent changes.

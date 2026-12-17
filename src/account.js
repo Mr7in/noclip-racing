@@ -47,10 +47,15 @@ const nameOk = u => { if ( ! NAME.test( u ) ) throw new Error( getLang() === 'en
 let config = null, pending = null;
 const GN = 'tsoit2.gnonce', GL = 'tsoit2.glink';
 
+// a board's name and a value as the leaderboards show them (main.js boardInfo), for the "your time was beaten" mail
+const lbl = ( id, v ) => { try { const b = account.label && account.label( id ); return b ? { name: String( b.name ).slice( 0, 60 ), shown: v === undefined ? undefined : String( b.fmt( v ) ).slice( 0, 60 ) } : {}; } catch { return {}; } };
+
 const keep = j => { session = { token: j.token, username: j.username, email: j.email }; save(); };
 
 export const account = {
 	enabled: true,
+	label: null, // id -> { name, fmt }, set by main.js
+
 	get user() { return session ? session.username || session.email : null; },
 	get token() { return session ? session.token : null; }, // the live city's room checks it (worker/live.js)
 	// is the signed-in account joined to a Google account (known after `me()`)
@@ -160,14 +165,15 @@ export const account = {
 	async submit( track, seconds, car, assist, street, data, paint ) {
 
 		if ( ! session ) return false;
-		try { const r = await call( 'times', { method: 'POST', auth: true, body: { track, ms: Math.round( seconds * 1000 ), car, assist, street, data: data || undefined, paint } } ); return !! ( r && r.ok !== false ); } catch { return false; }
+		try { const r = await call( 'times', { method: 'POST', auth: true, body: { track, ms: Math.round( seconds * 1000 ), car, assist, street, name: street || lbl( track ).name, data: data || undefined, paint } } ); return !! ( r && r.ok !== false ); } catch { return false; }
 
 	},
 	// a jump, drift combo or speed camera record (more is better); the server keeps the best per board and car
 	async score( board, v, car, assist ) {
 
 		if ( ! session ) return false;
-		try { await call( 'score', { method: 'POST', auth: true, body: { board, v, car, assist } } ); return true; } catch { return false; }
+		const L = lbl( board, v );
+		try { await call( 'score', { method: 'POST', auth: true, body: { board, v, car, assist, name: L.name, shown: L.shown } } ); return true; } catch { return false; }
 
 	},
 	// records set on this device before signing in: { times: [ { track, ms, car } ], scores: [ { board, v, car } ] }

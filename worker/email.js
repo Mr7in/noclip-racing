@@ -1,4 +1,4 @@
-// The two emails the game sends, through Resend. Estonian or English by the player's language.
+// The emails the game sends, through Resend. Estonian or English by the player's language.
 
 const TEXT = {
 	confirm: {
@@ -11,14 +11,25 @@ const TEXT = {
 	},
 	// a street record taken from its holder (Dec 2026, career.js "Tänavarekordid"); %street, %by and %time are filled in
 	beaten: {
-		et: { subject: 'Sinu rekord tänaval %street on läinud', title: '%by võttis su rekordi', body: '%by sõitis tänava %street läbi ajaga %time ja on nüüd sinust kiirem. Tänav ootab sind tagasi.', button: 'VÕTA REKORD TAGASI', foot: 'Sa said selle kirja, sest sinu nimi oli selle tänava rekordi juures. Kirju tuleb kõige rohkem üks päevas.' },
-		en: { subject: 'Your record on %street is gone', title: '%by took your record', body: '%by drove %street in %time and is now faster than you. The street is waiting for you.', button: 'TAKE IT BACK', foot: 'You got this email because your name was on this street record. At most one email a day.' },
+		et: { subject: 'Sinu rekord tänaval %street on läinud', title: '%by võttis su rekordi', body: '%by sõitis tänava %street läbi ajaga %time ja on nüüd sinust kiirem. Tänav ootab sind tagasi.', button: 'VÕTA REKORD TAGASI', foot: 'Sa said selle kirja, sest sinu nimi oli selle tänava rekordi juures. Iga tänava kohta tuleb kõige rohkem üks kiri päevas.' },
+		en: { subject: 'Your record on %street is gone', title: '%by took your record', body: '%by drove %street in %time and is now faster than you. The street is waiting for you.', button: 'TAKE IT BACK', foot: 'You got this email because your name was on this street record. At most one email a day per street.' },
+	},
+	// first place on any other board taken (17 Dec 2026, worker beatenMail); %board, %by and %time are filled in
+	beaten_time: {
+		et: { subject: 'Sinu aeg on üle sõidetud: %board', title: '%by sõitis sinu ajast üle', body: '%by sõitis edetabelis „%board“ aja %time ja on nüüd esimene. Sinu esikoht on läinud. Tule ja pane paremaks.', button: 'PANE PAREMAKS', foot: 'Said selle kirja, sest olid selles edetabelis esimene. Iga edetabeli kohta tuleb kõige rohkem üks kiri päevas.' },
+		en: { subject: 'Your time was beaten: %board', title: '%by beat your time', body: '%by drove %time on the %board leaderboard and is now first. Your top spot is gone. Come back and beat it.', button: 'BEAT IT', foot: 'You got this email because you were first on this leaderboard. At most one email a day per leaderboard.' },
+	},
+	beaten_score: {
+		et: { subject: 'Sinu rekord on ületatud: %board', title: '%by ületas sinu rekordi', body: '%by tegi edetabelis „%board“ tulemuse %time ja on nüüd esimene. Sinu esikoht on läinud. Tule ja pane paremaks.', button: 'PANE PAREMAKS', foot: 'Said selle kirja, sest olid selles edetabelis esimene. Iga edetabeli kohta tuleb kõige rohkem üks kiri päevas.' },
+		en: { subject: 'Your record was beaten: %board', title: '%by beat your record', body: '%by set %time on the %board leaderboard and is now first. Your top spot is gone. Come back and beat it.', button: 'BEAT IT', foot: 'You got this email because you were first on this leaderboard. At most one email a day per leaderboard.' },
 	},
 };
 
 const esc = s => String( s ).replace( /[&<>"]/g, c => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } )[ c ] );
 
-function html( m, lang, link, origin ) {
+const STOP = { et: 'Ära saada mulle enam edetabeli kirju', en: 'Stop leaderboard emails' };
+
+function html( m, lang, link, origin, unsub ) {
 
 	const cell = 'font-family:Arial,Helvetica,sans-serif;padding-left:36px;padding-right:36px;';
 	return `<!DOCTYPE html>
@@ -56,7 +67,7 @@ function html( m, lang, link, origin ) {
           </td>
         </tr>
         <tr>
-          <td style="${cell}padding-top:0;padding-bottom:28px;font-size:13px;line-height:20px;color:#8a8f98;">${esc( m.foot )}</td>
+          <td style="${cell}padding-top:0;padding-bottom:28px;font-size:13px;line-height:20px;color:#8a8f98;">${esc( m.foot )}${ unsub ? `<br><a href="${esc( unsub )}" style="color:#8a8f98;text-decoration:underline;">${STOP[ lang ]}</a>` : '' }</td>
         </tr>
       </table>
     </td>
@@ -67,8 +78,9 @@ function html( m, lang, link, origin ) {
 
 }
 
-// kind: 'confirm' or 'reset'. Returns true when Resend took the email.
-export async function sendMail( env, kind, lang, to, link, origin, vars = null ) {
+// kind: a key of TEXT. `unsub`: the off-switch page of the record mails (a footer link and the List-Unsubscribe headers,
+// so Gmail shows its own unsubscribe button). Returns true when Resend took the email.
+export async function sendMail( env, kind, lang, to, link, origin, vars = null, unsub = null ) {
 
 	if ( ! env.RESEND_API_KEY ) return false;
 	let m = TEXT[ kind ][ lang === 'en' ? 'en' : 'et' ];
@@ -76,7 +88,8 @@ export async function sendMail( env, kind, lang, to, link, origin, vars = null )
 	const r = await fetch( 'https://api.resend.com/emails', {
 		method: 'POST',
 		headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-		body: JSON.stringify( { from: env.MAIL_FROM, to: [ to ], subject: m.subject, html: html( m, lang === 'en' ? 'en' : 'et', link, origin ), text: m.title + '\n\n' + m.body + '\n\n' + link + '\n\n' + m.foot } ),
+		body: JSON.stringify( { from: env.MAIL_FROM, to: [ to ], subject: m.subject, html: html( m, lang === 'en' ? 'en' : 'et', link, origin, unsub ), text: m.title + '\n\n' + m.body + '\n\n' + link + '\n\n' + m.foot + ( unsub ? '\n' + STOP[ lang === 'en' ? 'en' : 'et' ] + ': ' + unsub : '' ),
+			...( unsub ? { headers: { 'List-Unsubscribe': '<' + unsub + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {} ) } ),
 	} );
 	if ( ! r.ok ) console.error( 'resend', r.status, await r.text() );
 	return r.ok;
