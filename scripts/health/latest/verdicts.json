@@ -363,7 +363,9 @@
  "-1413_3690": {
   "verdict": "real",
   "why": "footway ramps down into a pedestrian underpass under the road (lidar), game keeps it at street level",
-  "date": "2026-12-17"
+  "date": "2026-12-17",
+  "state": "fixing",
+  "at": 1797533261321
  },
  "-3229_2717": {
   "verdict": "not_a_fault",
