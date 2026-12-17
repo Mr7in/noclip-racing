@@ -1,0 +1,71 @@
+# Rows for way-levels.py PEETRI_ROWS (map health scan find 5894,6464, 18 Dec 2026): the 18 ways round the Peetri underpass under
+# Tartu mnt re-read off the 1 m lidar. Run from the repo root with the DSM sheets 582547 / 582548 in .cache/dsm (scripts/health/lidar-diff.py
+# fetches them); writes the rows to peetri_rows.json. See the comment at PEETRI_ROWS.
+import json,glob,math,numpy as np
+from PIL import Image
+SET={3839,26332,38848,8807,38734,13412,26333,27162,33857,33858,38538,38539,38540,39306,39307,39308,39309,9546}
+cache={}
+def road(x,z,h=3,p=20):
+  E,N=x+542000,6589000-z; n,e=int(N//1000)-6000,int(E//1000); s=f'{n}{e}'
+  if s not in cache: cache[s]=np.array(Image.open(f'.cache/dsm/{s}.tif')).astype(float)
+  a=cache[s]; i,j=int(E-e*1000),int((n+6000)*1000+1000-N)
+  return float(np.percentile(a[max(0,j-h):j+h+1,max(0,i-h):i+h+1],p))
+pts={}; nodes={}
+for f in glob.glob('public/city/pk_o_*.txt'):
+  for line in open(f):
+    d=json.loads(line.split('\t',1)[1])
+    for w in d.get('w',[]):
+      if len(w)<13 or not isinstance(w[9],list): continue
+      F=w[7]
+      for k in range(len(w[9])):
+        key=(round(F[2*k],1),round(F[2*k+1],1))
+        if 5000<key[0]<7000 and 5600<key[1]<7400:
+          nodes.setdefault(key,set()).add(w[12])
+        if w[12] in SET: pts.setdefault(w[12],{})[key]=w[9][k]
+C=(5950,6420); OUT='peetri_rows.json'
+def chain(P):
+  P=[(x,z,y) for (x,z),y in P.items()]
+  cx,cz=sum(p[0] for p in P)/len(P),sum(p[1] for p in P)/len(P)
+  cur=max(P,key=lambda p:(p[0]-cx)**2+(p[1]-cz)**2); P.remove(cur); ch=[cur]
+  while P:
+    q=min(P,key=lambda p:(p[0]-ch[-1][0])**2+(p[1]-ch[-1][1])**2); P.remove(q); ch.append(q)
+  return ch
+M={}  # node -> map height
+for w in SET:
+  for k,y in pts[w].items(): M[k]=y
+EXT=[k for k in M if nodes.get(k,set())-SET]
+Lr={k:road(*k) for k in M}
+deck={k for k in M if Lr[k]-M[k]>3}
+print('deck nodes',sorted(deck))
+# under the deck: straight between the portal nodes of 8807
+ch8807=chain(pts[8807]); idx=[i for i,(x,z,y) in enumerate(ch8807) if (x,z) in deck]
+a,b=idx[0]-1,idx[-1]+1
+for i in idx:
+  t=(i-a)/(b-a); k=ch8807[i][:2]; Lr[k]=Lr[ch8807[a][:2]]+(Lr[ch8807[b][:2]]-Lr[ch8807[a][:2]])*t
+shared={k for k in M if len(nodes.get(k,set())&SET)>1}
+def taper(k):
+  d=math.hypot(k[0]-C[0],k[1]-C[1]); f=1 if d<160 else max(0,1-(d-160)/60)
+  for e in EXT: f=min(f,math.hypot(k[0]-e[0],k[1]-e[1])/30)
+  return max(0,min(1,f))
+D={k:(Lr[k]-M[k]) for k in M}
+out={}
+# smooth raw lidar 1-2-1 along each way (shared nodes keep raw), then taper the delta
+for w in sorted(SET):
+  ch=chain(pts[w]); L=[Lr[(x,z)] for x,z,y in ch]
+  S=[L[i] if (ch[i][:2] in shared or i in (0,len(L)-1)) else (L[i-1]+2*L[i]+L[i+1])/4 for i in range(len(L))]
+  rows=[]
+  for (x,z,y),s in zip(ch,S):
+    f=taper((x,z)); ny=y+(s-y)*f
+    rows.append([round(x,2),round(z,2),round(ny,2),round(y-ny,2)])
+  # keep only the span where it changes (plus one unchanged point each side)
+  ch_i=[i for i,r in enumerate(rows) if abs(r[3])>=0.03]
+  if not ch_i: continue
+  i0,i1=max(0,ch_i[0]-1),min(len(rows)-1,ch_i[-1]+1)
+  out[str(w)]=rows[i0:i1+1]
+  print(w,len(rows[i0:i1+1]),'max',max(abs(r[3]) for r in rows))
+json.dump(out,open(OUT,'w'),separators=(',',':'))
+# consistency: shared node values per way
+vals={}
+for w,R in out.items():
+  for r in R: vals.setdefault((r[0],r[1]),set()).add(r[2])
+print('inconsistent',[ (k,v) for k,v in vals.items() if len(v)>1])

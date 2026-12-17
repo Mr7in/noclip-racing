@@ -167,6 +167,17 @@ paths:
 - Lock: -4_7 306 -> 176, -4_8 620 -> 620; drive-check -1549,3980,40: 0 blocked, 0 steps, 0 holes; walls/check.py the same steps
   as before (the two big ones on 23326 are the roll meeting the spiral building's roof, old), pictures before / after, npm test.
 
+## A whole interchange the map laid under the lidar: Peetri (map health scan, 18 Dec 2026)
+- Find 5894,6464 (box 11_12, with 5963,6363 and 6019,6429; out of town, the road under the Tartu mnt bridge at Peetri): the map
+  laid the T junction west of the bridge, the roundabout east of it and all arms between 1.5..2.4 m under the 1 m lidar (smooth
+  asphalt, the 2023 photo has the same layout at grade) and the road under the deck 1.3 m over it; the 5 m terrain round them agrees
+  with the lidar, so it was the street shaping that dug the ground down. 18 ways in src/way-levels.json (way-levels.py
+  `PEETRI_ROWS`, made by scripts/levels/peetri.py): lidar p20 7 x 7 m, 1-2-1 along each way, nodes shared by two of the ways raw
+  (all arms meet at one height), under the deck (lidar - map > 3 m) straight between the portals, the change eased to 0 within
+  30 m of a node shared with a way left alone and from 160 to 220 m out.
+- Lock: 11_12 1855 -> 0, 12_12 1120 -> 41, 11_13 0 -> 0; walls/check.py 5950,6420 2 -> 0 steps; drive-check 5950,6420,160
+  0 / 0 / 0 / 0; pictures; npm test. peetri.py is a pattern for the next sunk junction: a node set, the lidar, the taper.
+
 ## Ways the map drew narrower than the road: hand widths (Kaardipatrull, 16 Dec 2026)
 - Marks mxlx1hmo and mxmd3nte (Tabasalu, Klooga mnt at -11200,890): "the right lane goes half as wide and then wide again".
   Outside Tallinn a way's width is OSM lanes x 3.3 m, and OSM tags `lanes=3` (a turn lane) on some pieces of this road and
