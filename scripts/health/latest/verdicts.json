@@ -280,13 +280,15 @@
   "verdict": "real",
   "why": "Laagna tee west end: park car park drawn 11 m up (world.height 31.9, raw terrain 20.2): the cutting / wall seed lifts the ground; family of mxnlg9fx. Cause: laagna.py read the tree crowns on the bank's edge as a rock face (scripts/cuttings/tree-walls.py)",
   "date": "2026-12-16",
-  "state": "fixing"
+  "state": "fixed",
+  "commit": "728f166"
  },
  "2963_160": {
   "verdict": "real",
   "why": "as 2900_196. Cause: laagna.py read the tree crowns on the bank's edge as a rock face (scripts/cuttings/tree-walls.py)",
   "date": "2026-12-16",
-  "state": "fixing"
+  "state": "fixed",
+  "commit": "728f166"
  },
  "-5348_7851": {
   "verdict": "not_a_fault",
