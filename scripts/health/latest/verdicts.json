@@ -207,7 +207,9 @@
  "12732_-6088": {
   "verdict": "real",
   "why": "Muuga port: passenger gangway / link span drawn as an asphalt deck 4.8 m over the quay; out of town",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixing",
+  "at": 1797539168382
  },
  "5963_6363": {
   "verdict": "real",
