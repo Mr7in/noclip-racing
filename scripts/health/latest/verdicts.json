@@ -107,12 +107,16 @@
  "13115_-5424": {
   "verdict": "real",
   "why": "Muuga: the road beside the railway lies 3 m under the lidar on a flat paved plain (embankment flattened); out of town",
-  "date": "2026-12-15"
+  "date": "2026-12-15",
+  "state": "fixing",
+  "at": 1797534144323
  },
  "12950_-5559": {
   "verdict": "real",
   "why": "Muuga, same road as 13115_-5424, 2.2 m under the lidar",
-  "date": "2026-12-15"
+  "date": "2026-12-15",
+  "state": "fixing",
+  "at": 1797534144323
  },
  "6727_7378": {
   "verdict": "real",
