@@ -86,3 +86,16 @@ paths:
 - Counted as cells are built (`__game.shopSigns.stats`): in four of the densest areas (Kesklinn, Ülemiste; 452 boards)
   131 pairs overlapped, 0 after the rule (35 shortened, 105 raised). Not looked at on a wall yet: a centre with many
   shops at one point becomes a stack of boards. Boards of two different 200 m cells on one wall are not compared.
+
+## Crash barriers that fell off the bridge (Kaardipatrull mxrqnw5f, 17 Dec 2026)
+- Mark mxrqnw5f (Martin, Väo interchange at 9549,-817, under the Tallinna ringtee bridges, "viadukt, tee", sev 3): OSM guard rails
+  along the highway (streetkit `rails`) run on over the bridges; laid with raceway `ground()` they dropped off the embankment,
+  down the abutment slopes under the deck to the street below, and one (the median rail) lay across the street in the gap
+  between the two decks.
+- raceway.js `railLevels` (only plans `tanavad` and `maanteed`; `self.__noRailCut = 1` in the page skips it for comparisons):
+  stations every 1 m; a station goes when it is 1 m+ inside a lane of a ground street (`laneDepth`), 1.5 m+ under the run's
+  highest station within 10 m, or 2 m+ under it within 40 m with a deck over it or within 5 m. Runs are cut there, scraps
+  under 3 m go. Rails along the street under a bridge keep their level and stay.
+- Checked: the mark's camera before / after (the rails climbing the slopes gone, the ones along the street under stay), the
+  Iru interchange 13790,-2320 before / after (only the rails diving under the deck went), rail metres cut within 120 m: Väo
+  ~100 m, Iru 85 of 3 627, three other interchanges 0..6 m; npm test.

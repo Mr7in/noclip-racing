@@ -373,6 +373,7 @@ export class Raceway {
 
 		// ---- forest stage: crash barrier, tape on posts, curve chevrons, pads round the trees by the road ----
 		// galvanised W-beam on posts every 2 m that dents where a car hits it and takes the speed off (src/guardrail.js)
+		if ( I.rails && I.rails.length && ( c.id === 'tanavad' || c.id === 'maanteed' ) && ! self.__noRailCut ) I.rails = this.railLevels( I.rails );
 		if ( I.rails && I.rails.length ) { const m = this.rails.build( I.rails, ( x, z ) => this.ground( x, z ), M.rail ); if ( m ) c.group.add( m ); }
 
 		// red and white plastic tape between thin posts: each post is knocked flat on its own and takes the tape after it down
@@ -569,6 +570,48 @@ export class Raceway {
 		stagger( c.group ); // buffers and textures go to the card with the reveal budget (reveal.js)
 		this.scene.add( c.group ); c.state = 2;
 		this.cars( c ); // on their own: the next piece of the circuit does not wait for car models
+
+	}
+
+	// Crash barriers of the streets and highways that the map has no level for (Kaardipatrull mxrqnw5f, Väo, 9549,-817): an
+	// OSM guard rail along a road on a bridge was laid on the ground under the deck, so it ran down the abutment's slope to
+	// the street below and across it. The deck's own parapet is the barrier there. A rail goes where it lies 1 m+ inside a lane
+	// of a street on the ground, where it drops 1.5 m+ under its own run within 10 m (falling off an embankment), and where it
+	// is 2 m+ under its own run within 40 m with a deck over it or within 5 m (the bridge's rail in the gap between two decks).
+	// A rail along the street under the bridge keeps its level and stays. Runs are cut there; scraps under 3 m go.
+	railLevels( runs ) {
+
+		const W = this.world, R = W.roads, out = [];
+		for ( const l of runs ) {
+
+			const S = [];
+			for ( let i = 0; i + 3 < l.length; i += 2 ) {
+
+				const ax = l[ i ], az = l[ i + 1 ], bx = l[ i + 2 ], bz = l[ i + 3 ], m = Math.max( 1, Math.round( Math.hypot( bx - ax, bz - az ) ) );
+				for ( let q = S.length ? 1 : 0; q <= m; q ++ ) S.push( [ ax + ( bx - ax ) * q / m, az + ( bz - az ) * q / m ] );
+
+			}
+			if ( S.length < 2 ) continue;
+			const Y = S.map( ( [ x, z ] ) => this.ground( x, z ) );
+			const top = ( k, r ) => { let t = - Infinity; for ( let q = Math.max( 0, k - r ); q <= Math.min( S.length - 1, k + r ); q ++ ) t = Math.max( t, Y[ q ] ); return t; };
+			const decked = ( x, z, y ) => { const h = W.height( x, z ); return W.ground( x, z, Math.max( h, y ) + 15 ) > Math.max( h, y ) + 2; };
+			const keep = S.map( ( [ x, z ], k ) => {
+
+				const d = R && R.laneDepth ? R.laneDepth( x, z ) : null;
+				if ( d !== null && d > 1 ) return false; // across a street's lane
+				const y = Y[ k ];
+				if ( top( k, 10 ) - y >= 1.5 ) return false; // falling off an embankment
+				// beside or under a deck, well under where the run comes from: the rail is the bridge's, laid on the ground below
+				return ! ( top( k, 40 ) - y >= 2 && [ [ 0, 0 ], [ 5, 0 ], [ - 5, 0 ], [ 0, 5 ], [ 0, - 5 ] ].some( ( [ a, b ] ) => decked( x + a, z + b, y ) ) );
+
+			} );
+			let run = [];
+			const flush = () => { if ( run.length >= 8 ) { let L = 0; for ( let i = 2; i < run.length; i += 2 ) L += Math.hypot( run[ i ] - run[ i - 2 ], run[ i + 1 ] - run[ i - 1 ] ); if ( L >= 3 ) out.push( run ); } run = []; };
+			for ( let k = 0; k < S.length; k ++ ) { if ( keep[ k ] ) run.push( S[ k ][ 0 ], S[ k ][ 1 ] ); else flush(); }
+			flush();
+
+		}
+		return out;
 
 	}
 
