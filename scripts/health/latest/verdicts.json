@@ -278,17 +278,15 @@
  },
  "2900_196": {
   "verdict": "real",
-  "why": "Laagna tee west end: park car park drawn 11 m up (world.height 31.9, raw terrain 20.2): the cutting / wall seed lifts the ground; family of mxnlg9fx",
+  "why": "Laagna tee west end: park car park drawn 11 m up (world.height 31.9, raw terrain 20.2): the cutting / wall seed lifts the ground; family of mxnlg9fx. Cause: laagna.py read the tree crowns on the bank's edge as a rock face (scripts/cuttings/tree-walls.py)",
   "date": "2026-12-16",
-  "state": "fixing",
-  "at": 1797533470935
+  "state": "fixing"
  },
  "2963_160": {
   "verdict": "real",
-  "why": "as 2900_196",
+  "why": "as 2900_196. Cause: laagna.py read the tree crowns on the bank's edge as a rock face (scripts/cuttings/tree-walls.py)",
   "date": "2026-12-16",
-  "state": "fixing",
-  "at": 1797533470935
+  "state": "fixing"
  },
  "-5348_7851": {
   "verdict": "not_a_fault",
@@ -314,10 +312,8 @@
  },
  "5851_-488": {
   "verdict": "real",
-  "why": "Laagna tee north side: footway drawn on the cliff top 5.7 m over the real ramp down to the road; cutting family",
-  "date": "2026-12-16",
-  "state": "fixing",
-  "at": 1797533470935
+  "why": "Laagna tee north side: footway drawn on the cliff top 5.7 m over the real ramp down to the road; cutting family. 17 Dec 2026: tree-walls.py flags the cutting segment at 5855,-480 too (rock top 5.7 m over the 5 m terrain); not changed yet, needs the photo",
+  "date": "2026-12-16"
  },
  "1533_-822": {
   "verdict": "not_a_fault",

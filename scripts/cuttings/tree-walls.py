@@ -1,0 +1,42 @@
+# Cutting walls laagna.py read off tree crowns (map health scan finds 2900,196 and 2963,160, 17 Dec 2026).
+# laagna.py takes the rock top off the 1 m lidar surface model (DSM), which carries the trees: at Laagna tee's west end the road
+# runs on a bank 5..7 m over a wooded park, and the crowns along the bank's edge (30..37 m) read as a rock face over a floor at
+# 19..31 m. roads.js then laid a limestone wall there and shaped the ground behind it up to the "rock top": an 11 m plateau over
+# the park, the kindergarten half buried.
+# The test: the map's own 5 m terrain (public/city/h_*.bin, bare ground) 8..12 m out from the wall on either side. A segment whose
+# rock top stands more than 4 m over that ground is clamped to the ground + 0.5 m (both ends and the ground value); a segment
+# left under 1 m over its floor is dropped, so a run ends where the real rock does and tapers into it.
+# Usage: python3 scripts/cuttings/tree-walls.py x0 z0 x1 z1 [WRITE=1]   (a box: only segments with their middle inside are judged)
+import json, math, os, sys, functools, numpy as np
+ROOT = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..' )
+OUT = os.path.join( ROOT, 'src', 'cuttings-data.json' )
+x0, z0, x1, z1 = map( float, sys.argv[ 1:5 ] )
+@functools.lru_cache( None )
+def tile( tx, tz ): return np.fromfile( os.path.join( ROOT, 'public', 'city', f'h_{tx}_{tz}.bin' ), dtype = '<i2' ).reshape( 401, 401 ) / 10
+def ground( x, z ):
+	E, N = x + 542000, 6589000 - z
+	tx, tz = int( ( E - 526000 ) // 2000 ), int( ( N - 6570000 ) // 2000 )
+	c, r = ( E - 526000 - tx * 2000 ) / 5, ( N - 6570000 - tz * 2000 ) / 5
+	return float( tile( tx, tz )[ min( 400, int( round( r ) ) ), min( 400, int( round( c ) ) ) ] )
+def beside( x, z, nx, nz ): return max( max( ground( x + nx * o, z + nz * o ), ground( x - nx * o, z - nz * o ) ) for o in ( 8, 10, 12 ) )
+D = json.load( open( OUT ) )
+done = {}
+for key, arr in D.items():
+	out = []
+	for i in range( 0, len( arr ), 12 ):
+		s = arr[ i: i + 12 ]
+		ax, az, ay, bx, bz, by = s[ :6 ]
+		mx, mz = ( ax + bx ) / 2, ( az + bz ) / 2
+		if not ( x0 <= mx <= x1 and z0 <= mz <= z1 ): out += s; continue
+		L = math.hypot( bx - ax, bz - az ) or 1; nx, nz = - ( bz - az ) / L, ( bx - ax ) / L
+		ga, gb, gm = beside( ax, az, nx, nz ), beside( bx, bz, nx, nz ), beside( mx, mz, nx, nz )
+		if s[ 6 ] - gm <= 4: out += s; continue
+		t = s[ :]
+		t[ 10 ], t[ 11 ], t[ 6 ] = min( t[ 10 ], ga + 0.5 ), min( t[ 11 ], gb + 0.5 ), min( t[ 6 ], gm + 0.5 )
+		drop = t[ 6 ] < ( ay + by ) / 2 + 1
+		done[ tuple( round( v, 1 ) for v in s[ :6 ] ) ] = ( round( s[ 6 ], 1 ), round( t[ 6 ], 1 ), drop )
+		if not drop: out += [ round( v, 2 ) if isinstance( v, float ) else v for v in t ]
+	D[ key ] = out
+for k, v in sorted( done.items() ): print( k[ :2 ], 'top', v[ 0 ], '->', v[ 1 ], 'dropped' if v[ 2 ] else 'clamped' )
+print( len( done ), 'segments,', sum( 1 for v in done.values() if v[ 2 ] ), 'dropped' )
+if os.environ.get( 'WRITE' ): json.dump( D, open( OUT, 'w' ), separators = ( ',', ':' ) )

@@ -227,3 +227,16 @@ paths:
   a solid post. `node scripts/tyrewall-test.mjs` (part of `npm test`) drives a wall at six speeds and angles.
   Not tyres: the dark collar round the stunt park's concrete drift pillars is part of the pillar and stays solid.
 - tabasalu.js `buildTyres` leaves a gap where the two paddock aprons (PAVED[ 1 ], PAVED[ 2 ]) meet the track.
+
+## Cutting walls read off tree crowns (map health scan, 17 Dec 2026)
+- Finds 2900,196 and 2963,160 (box 5_0, a park car park 11 m and paving 9.6 m over the lidar, Laagna tee's west end): laagna.py reads
+  the rock top off the 1 m DSM, which carries the trees. West of x ~3035 the north carriageway runs on a bank 5..7 m over a wooded
+  park, and the crowns along the bank's edge (30..37 m) read as a rock face: roads.js laid a limestone wall and shaped the ground
+  behind it to the "rock top", an 11 m plateau over the park with the kindergarten half buried.
+- `python3 scripts/cuttings/tree-walls.py x0 z0 x1 z1 [WRITE=1]`: a segment whose rock top stands more than 4 m over the map's own
+  5 m terrain (h_*.bin, bare ground) 8..12 m out on either side is clamped to that ground + 0.5 m, and dropped when left under 1 m
+  over its floor. Run on 2600,100 .. 3100,450: 29 segments, 24 dropped (x 2700..3018), the run's ends tapered. Run it after
+  laagna.py (the better fix is the same test inside laagna.py, or reading the 1 m DTM there instead of the DSM).
+- Map-wide the test also flags single segments at 4246,-132 and 5855,-480 (find 5851,-488, a footway on the "cliff top" over a real
+  ramp) and the shallow east end (x 6476..6827, tops 2.3..3.3 m over the ground): not changed, look at each with the photo first.
+- Lock: 5_0 bad 243 -> 62, 6_0 609 -> 609; walls/check.py 2908,258 17 -> 7 steps (solid 16 -> 16); pictures before / after; npm test.
