@@ -318,7 +318,8 @@
   "verdict": "real",
   "why": "Laagna tee north side: footway drawn on the cliff top 5.7 m over the real ramp down to the road; cutting family. 17 Dec 2026: tree-walls.py flags the cutting segment at 5855,-480 too (rock top 5.7 m over the 5 m terrain); not changed yet, needs the photo. 17 Dec 2026 (evening): laagna.py had put the rock 10..14 m in front of the real wall at the bus stop pocket (x 5811..5891; it looks at most ~11 m out and took the shelter / stairs for the foot), so the pocket lay on the cliff top. scripts/cuttings/recessed.py moves 4 wall ends back to the lidar foot; roads.js fills the floor past a convex joint of two rock segments. Box 11_-1 1004 -> 831 (the find gone), Laagna boxes none rose, walls/check.py 18 -> 18",
   "date": "2026-12-16",
-  "state": "fixed"
+  "state": "fixed",
+  "commit": "7861cd1"
  },
  "1533_-822": {
   "verdict": "not_a_fault",
