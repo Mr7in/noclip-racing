@@ -179,7 +179,7 @@ Object.assign( DEFS, {
 	pikes: stand( 'rally', { name: '205 T16 Pikes Peak', fixed: true, colors: [ 0xf2c200 ], accent: 0x111111, zR: - 1.73, zF: 2.42, axle: [ 1.4, - 1.14 ], track: 0.75, tyreR: 0.32, archR: 0.42, sill: 0.17, rim: 0xe8e8e8, spokes: 8, exhaust: [ [ 0, 0.3 ] ] } ),
 	fiesta: stand( 'rally', { name: 'Fiesta WRC', livery: 'tanak', colors: [ 0xf1f1ee, 0x111214, 0x0a2f6b, 0xc8102e, 0x6f7377 ], accent: 0xc8102e, zR: - 2.19, zF: 1.91, axle: [ 1.05, - 1.44 ], track: 0.8, tyreR: 0.32, archR: 0.42, sill: 0.17, rim: 0x151517, spokes: 8, exhaust: [ [ 0.008, 0.37 ] ] } ),
 	// Estonian rally cars (Martin, 13 Dec 2026): fixed liveries painted into the models' atlases (scripts/models/livery/paint-*.py)
-	fabia: stand( 'rally', { name: 'Fabia RS Rally2', fixed: true, colors: [ 0xf2f2f0 ], accent: 0x0e3a2f, zR: - 2.1, zF: 1.9, axle: [ 1.06, - 1.41 ], track: 0.77, tyreR: 0.325, archR: 0.42, sill: 0.17, rim: 0x151517, spokes: 8, exhaust: [ [ 0, 0.25 ] ] } ),
+	fabia: stand( 'rally', { name: 'Fabia RS Rally2', fixed: true, wells: false, colors: [ 0xf2f2f0 ], accent: 0x0e3a2f, zR: - 2.1, zF: 1.9, axle: [ 1.06, - 1.41 ], track: 0.77, tyreR: 0.325, archR: 0.42, sill: 0.17, rim: 0x151517, spokes: 8, exhaust: [ [ 0, 0.25 ] ] } ),
 	i20: stand( 'rally', { name: 'i20 N Rally1', fixed: true, colors: [ 0x1c4fa0 ], accent: 0xe4002b, zR: - 2.14, zF: 1.98, axle: [ 1.12, - 1.415 ], track: 0.8, tyreR: 0.34, archR: 0.44, sill: 0.17, rim: 0x151517, spokes: 8, exhaust: [ [ 0, 0.27 ] ] } ),
 	// "Plymouth Hemi Cuda 1971 | www.vecarz.com" (ddiaz-design): replaced the crosskart (Martin, 9 Dec 2026). High-impact
 	// paints of 1971: Vitamin C orange (the model's), Plum Crazy, Lemon Twist, Sassy Grass Green, B5 Blue, black
@@ -938,8 +938,9 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			const sz = new THREE.Box3().setFromObject( w ).getSize( new THREE.Vector3() );
 			wheels.push( { pivot, spin, baseY: hub.y, r: sz.y / 2, w: sz.x } );
 			// open wheels (the F1 car) have no arches to line; frontWell false: none at the front (the Roadster's front wings are
-			// lower than a liner's top and it stood out through them as black boxes)
-			if ( ! D.open && ( D.frontWell !== false || hub.z < 0 ) ) well( hub.x - Math.sign( hub.x ) * 0.03, hub.y, hub.z, sz.y / 2 + 0.06, sz.x + 0.04 );
+			// lower than a liner's top and it stood out through them as black boxes); wells false: none at all (the Fabia's own arch
+			// tubs are dark since 17 Dec 2026 and the drawn liners hung below its flared arches like loose mud flaps)
+			if ( ! D.open && D.wells !== false && ( D.frontWell !== false || hub.z < 0 ) ) well( hub.x - Math.sign( hub.x ) * 0.03, hub.y, hub.z, sz.y / 2 + 0.06, sz.x + 0.04 );
 
 		}
 

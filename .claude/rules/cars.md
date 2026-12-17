@@ -499,3 +499,31 @@ paths:
   x 4 pole pairs), its 2nd harmonic, the reduction gear's whine (rpm / 60 x 9), the inverter's stepping tone under ~70 km/h, a
   hum of current under load; louder on load, thin on regen. Thrusters: `jetBurst` (take-off, touch-down), `jetDown` (the landing
   burn), the rear thrust reuses the nitro hiss. engine-render.mjs skips `ev` cars.
+
+## Fabia redone: livery, arch tubs, no drawn liners (17 Dec 2026)
+- Martin: "the colours are out of place, the wheel arches have flaps hanging loose from the body and body paint inside them,
+  the livery is of very poor quality; look the car over from every angle". What was wrong: (1) the first paint-fabia.py
+  picked old-livery texels by colour inside each triangle and turned old lettering black, leaving black blots and ragged half
+  triangles of the old paint; (2) the inside of every arch (the flares' inner faces, the tub walls) is mapped on the body
+  atlases and showed white and green; (3) car.js's drawn liners (`well`) hung below the flared arches as black flaps;
+  (4) the atlas was cut to 1024, so the bars went soft; (5) the bonnet and roof carry an underside skin at the same place
+  (it z-fought white through the bars), and some faces (the door shut faces, ...) are mapped onto other faces' texels.
+- Pipeline now (raw file in Martin's Downloads\tallinn-racing-cars\fabia-rs.glb -> raw/tr-fabia_rs.glb):
+  `python3 -I livery/paint-fabia.py raw/tr-fabia_rs.glb raw/tr-fabia_rs-livery.glb` (writes $TMP/fabia-livery/orphans.json),
+  `node fabia-prep.mjs raw/tr-fabia_rs-livery.glb raw/tr-fabia_rs-prep.glb $TMP/fabia-livery/orphans.json`,
+  `CARS=fabia node build-cars.mjs` (src is the prep file). DEBUG=1 on the painter: livery / trim split in flat colours,
+  DEBUG=3: 2 cm height stripes with 0.5 / 0.6 / 0.65 / 0.7 m lines and non-side faces yellow, DEBUG=4: unpainted base magenta.
+- paint-fabia.py: whole triangles are livery (repainted from scratch at 4096, saved 2048) or trim (kept as the file drew
+  it: window frames above a belt rising 0.69 -> 0.82 m to the tail, splitter, diffuser, tailgate glass surround, road-facing
+  faces, the roof scoop, small dark atlas islands = bonnet pins, hooks, the grille). Design in the forward frame: a mint line
+  under the belt, five emerald bars on the doors with raked, stepped ends, emerald sills / lower bumpers whose edge runs round
+  each arch 0.34 m from the hub, mint lines over them, black intake round the front mesh, four bars on the bonnet and roof
+  (driver's side, short of the bonnet pins), 21 on black plates on the front doors and big on the roof, spoiler black (its old
+  maker's name gone). "Orphan" faces (owning under 90 % of their own texels) under the belt get a plain material in the
+  design's colour there, snapped to the four livery colours (Fabia_r5_2018_external_plain, four extra materials).
+- fabia-prep.mjs: faces round each axle facing it (arch skin) and the upright tub walls inboard of the tyre get `arch_liner`
+  (near black, rough); it names the livery picture 'livery'. build-cars.mjs `bigTex` (new): pictures by that name stay at
+  2048 (the URI is set to the name so the second, 1024 pass skips it). 3.2 MB.
+- car.js DEFS `wells: false` (new): no drawn liners at all for that car (the Fabia's own tubs are dark now).
+- Checked from every side in pictures (.cache/look style: perspective views, overview, wheel close-ups from low, bonnet, roof,
+  rear 3/4) and the icon redone. Not checked in the real garage or on a drive.
