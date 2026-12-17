@@ -71,7 +71,11 @@ def roof( x, z ): # True when game point x, z lies on a roof: a stepless patch o
 	if area > 40000 or area < 30 or c[ 0 ].any() or c[ -1 ].any() or c[ :, 0 ].any() or c[ :, -1 ].any(): return False
 	ring = nd.binary_dilation( c, np.ones( ( 5, 5 ) ) ) & ~nd.binary_dilation( c, np.ones( ( 3, 3 ) ) )
 	h = float( np.median( Lf[ c ] ) ); r = Lf[ ring ] # walls round it: mostly drops, a taller house beside it is fine, little ground at roof level
-	return ( r < h - 2.0 ).mean() >= 0.4 and ( np.abs( r - h ) < 1.0 ).mean() < 0.15
+	dr = ( r < h - 2.0 ).mean(); lv = ( np.abs( r - h ) < 1.0 ).mean()
+	# a small closed patch (a hall, a row of parked trailers, a canopy): its ring is mixed (parapets, gaps between trailers read 1..2 m
+	# down), so allow more of it at roof level. Every 'real' below find judged so far lay on a patch over 2 500 m2 or open to the window
+	# edge (a sunk street runs on); 17 Dec 2026
+	return ( dr >= 0.4 and lv < 0.15 ) or ( area <= 2500 and dr >= 0.3 and lv < 0.4 )
 def compare( d ):
 	N, X0, Z0, names = d[ 'N' ], d[ 'X0' ], d[ 'Z0' ], d[ 'names' ]
 	top = np.array( d[ 'top' ], np.float32 ).reshape( N, N ); cls = np.array( d[ 'cls' ] ).reshape( N, N ); L = lidar( X0, Z0, N )
