@@ -67,6 +67,14 @@ paths:
   the ground at its middle is over 1.5 cm off the chord. Find such things with a top-down list of every surface under a point.
 - Checked with headless Chrome: scripted run through every gate and into the box on all three (the results open), pictures of
   each element. Not driven by hand: the kickers' feel, the pillars' bounce.
+- (17 Dec 2026, Martin) **The south apron's kicker did nothing**: the map's own paved area (roads.js driveY) lies under it and the
+  airport ground hook asked the streets first, so the car drove through it. airport.js `hook` now asks `kickAt( KICKS )` before the
+  streets (probed: 0.55 m at the lip, the terminal kicker too). **Slalom gates**: the slalom was easy to cheat, the gates every 36 m
+  (12 m wide) let a straight line through the cones pass. gymkhanaTracks now puts one gate per slalom cone (`D.slalom`), square to
+  the driving line where it passes the cone, `SL_OUT` 6 m out on that side, width 8 (catch = w/2 + 1.5 ends 0.5 m past the cone's
+  centre); the regular gates within 6 path points of one are dropped. Off-line positions go to modes.js as `T.gxz` (per gate
+  [x, z] or null). Checked: a straight line stops at the first slalom gate, the real line passes all. New boards `vigur-tll2`,
+  `vigur-terminal2` (the old ones held cheated times; menu pictures copied).
 
 ## The career: districts, next goal, onboarding and the new modes (7 Dec 2026)
 - From Martin's gamification audit ("too many mini challenges, the player is lost"; doc "Tallinn Racing: gamification audit"

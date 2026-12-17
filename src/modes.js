@@ -333,6 +333,8 @@ export class Game {
 		// T.gws (scripts/tracks/linnaring.py): a gate with a width of its own stands ON a U-turn and is only as wide as the turn,
 		// so the turn cannot be cut across the median
 		const gates = T.gates.map( ( k, i ) => { const a = Math.max( 0, k - 1 ), b = Math.min( n - 1, k + 1 ); return { x: P[ k * 3 ], z: P[ k * 3 + 1 ], y: P[ k * 3 + 2 ], yaw: Math.atan2( P[ b * 3 ] - P[ a * 3 ], P[ b * 3 + 1 ] - P[ a * 3 + 1 ] ), w: ( T.gws && T.gws[ i ] ) || 0 }; } );
+		// T.gxz (airport.js gymkhanaTracks): a gate that stands off the line, beside a slalom cone
+		if ( T.gxz ) gates.forEach( ( g, i ) => { const q = T.gxz[ i ]; if ( q ) { g.x = q[ 0 ]; g.z = q[ 1 ]; } } );
 		const b = this.best( T.id );
 		if ( T.gym && this.onGymStart ) this.onGymStart();
 		this.run = { type: 'circuit', idx: i, rev: reverse, T, gates, next: 1, lap: 0, t: 0, total: 0, laps: [], splits: [], best: b, pb0: b ? b.t : null, ghost: null, rival: null, rec: [], recT: 0, state: 'spawn', count: 0, side: null, last: 0, turns: this.turnsOf( T ), prog: 0 };

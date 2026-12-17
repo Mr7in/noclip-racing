@@ -54,7 +54,7 @@ const planeFeet = () => PLANES.filter( p => p[ 3 ] === 0 ).flatMap( ( [ px, pz ]
 // the noses of all three, between their nose gear and engines.
 const COURSES = {
 	kymkaana: {
-		tid: 'vigur-tll', name: 'Lennujaama vigursõit', start: [ 6765, 2799 ], label: [ 'TLL VIGURSÕIT', 6880, 2812 ], gw: 12,
+		tid: 'vigur-tll2', name: 'Lennujaama vigursõit', start: [ 6765, 2799 ], label: [ 'TLL VIGURSÕIT', 6880, 2812 ], gw: 12,
 		intro: 'Järgi türkiissiniseid nooli maas\nSlaalom, tagasipööre, kaheksa ümber kahe posti, väike trampliin\nFinišis peatu kollases STOP-kastis: kell käib, kuni auto seisab\nIga maha sõidetud koonus: +1 sekund',
 		slalom: [ 6790, 6815, 6840, 6865, 6890 ].map( x => [ x, 2790 ] ),
 		donuts: [ [ 6960, 2818, 10 ], [ 6925, 2841, 11 ] ], // the figure eight: round the north pillar one way, the south one the other
@@ -78,7 +78,7 @@ const COURSES = {
 		},
 	},
 	terminal: {
-		tid: 'vigur-terminal', name: 'Terminali vigursõit', start: [ 3685, 2320 ], label: [ 'TERMINALI VIGURSÕIT', 3860, 2291 ], gw: 11, gh: 1.6,
+		tid: 'vigur-terminal2', name: 'Terminali vigursõit', start: [ 3685, 2320 ], label: [ 'TERMINALI VIGURSÕIT', 3860, 2291 ], gw: 11, gh: 1.6,
 		intro: 'Järgi türkiissiniseid nooli maas\nSlaalom, lennukite tiibade ja ninade alt läbi, täisring ümber posti, trampliin\nFinišis peatu kollases STOP-kastis: kell käib, kuni auto seisab\nIga maha sõidetud koonus: +1 sekund',
 		kickers: [ kicker( 3765, 2120, - 1, 0 ) ],
 		labels: [ { text: '180°', x: 3945, z: 2320, dx: 1, dz: 0 }, { text: '360°', x: 3900, z: 2120, dx: - 1, dz: 0 }, { text: 'HÜPE', x: 3788, z: 2120, dx: - 1, dz: 0 }, { text: 'SLAALOM', x: 3660, z: 2150, dx: 0, dz: 1 } ],
@@ -112,6 +112,7 @@ const COURSES = {
 	},
 };
 const KICKS = Object.values( COURSES ).flatMap( D => D.kickers );
+const SL_OUT = 6; // a slalom gate's centre this far from its cone, on the side the line passes it
 // smooth (Chaikin) and resample at 3 m, starting at the start line
 const pathCache = {};
 function coursePath( id ) {
@@ -164,9 +165,26 @@ export function gymkhanaTracks( hY ) {
 		for ( const [ x, z ] of C ) pts.push( + x.toFixed( 2 ), + z.toFixed( 2 ), + ( hY ? hY( x, z ) : 39 ).toFixed( 2 ) );
 		let len = 0;
 		for ( let i = 0; i < C.length; i ++ ) { const a = C[ i ], b = C[ ( i + 1 ) % C.length ]; len += Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ); }
-		const gates = [];
-		for ( let k = 0; k < C.length; k += 12 ) if ( C.length - k > 6 ) gates.push( k );
-		return { id: D.tid, name: D.name, intro: D.intro, len: Math.round( len ), pts, gates, gw: D.gw, gh: D.gh, noArrows: true, gym: true };
+		// slalom gates (Martin, 17 Dec 2026: the slalom was easy to cheat, a straight line through the cones passed every gate).
+		// One gate per cone at the point where the line passes it, moved out to the cone's other side of the line: its catch
+		// (half width + 1.5 m, modes.js crossed) ends at the cone, so only a car that goes round the cone on that side passes.
+		const sg = ( D.slalom || [] ).map( ( [ cx, cz ] ) => {
+
+			let k = 0, bd = Infinity;
+			C.forEach( ( [ x, z ], i ) => { const d = ( x - cx ) ** 2 + ( z - cz ) ** 2; if ( d < bd ) { bd = d; k = i; } } );
+			// square to the line there (the gate's across), towards the side the line passes the cone
+			const a = C[ Math.max( 0, k - 1 ) ], b = C[ Math.min( C.length - 1, k + 1 ) ], L = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) || 1;
+			let nx = - ( b[ 1 ] - a[ 1 ] ) / L, nz = ( b[ 0 ] - a[ 0 ] ) / L;
+			if ( ( C[ k ][ 0 ] - cx ) * nx + ( C[ k ][ 1 ] - cz ) * nz < 0 ) { nx = - nx; nz = - nz; }
+			return { k, x: cx + nx * SL_OUT, z: cz + nz * SL_OUT, w: 2 * ( SL_OUT - 2 ) }; // the catch stops 0.5 m past the cone's centre
+
+		} );
+		const gates = [], gws = [], gxz = [];
+		for ( let k = 0; k < C.length; k += 12 ) if ( C.length - k > 6 && ( k === 0 || ! sg.some( g => Math.abs( g.k - k ) < 6 ) ) ) gates.push( { k, w: 0, xz: null } );
+		for ( const g of sg ) gates.push( { k: g.k, w: g.w, xz: [ + g.x.toFixed( 2 ), + g.z.toFixed( 2 ) ] } );
+		gates.sort( ( a, b ) => a.k - b.k );
+		for ( const g of gates ) { gws.push( g.w ); gxz.push( g.xz ); }
+		return { id: D.tid, name: D.name, intro: D.intro, len: Math.round( len ), pts, gates: gates.map( g => g.k ), gws, gxz, gw: D.gw, gh: D.gh, noArrows: true, gym: true };
 
 	} );
 
@@ -310,7 +328,11 @@ export class Airport {
 
 				const r = me.rampH( x, z );
 				if ( r !== null ) return me.hY( x, z ) + 0.065 + r;
-				if ( me.paved( x, z ) && ( ! W.roads || W.roads.driveY( x, z, yRef ) === null ) ) return me.hY( x, z ) + 0.065 + ( kickAt( KICKS, x, z ) || 0 ); // the courses' small kickers stand on the aprons
+				// the courses' small kickers stand on the aprons. Asked before the map's streets: the map's own paved area lies under
+				// the south apron's kicker, so it used to answer first and the car drove straight through the kicker (Martin, 17 Dec 2026)
+				const k = kickAt( KICKS, x, z );
+				if ( k !== null ) return me.hY( x, z ) + 0.065 + k;
+				if ( me.paved( x, z ) && ( ! W.roads || W.roads.driveY( x, z, yRef ) === null ) ) return me.hY( x, z ) + 0.065;
 
 			}
 
