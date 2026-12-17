@@ -154,6 +154,16 @@ paths:
 - Checked: 1 m grid of world.height at the mark against the lidar (step 1.1 m -> 0.13 m, crossover within 0.15 m of both
   carriageways), walls/check.py at the mark and the scan places (same as before), pictures from the mark, npm test.
 
+## A car park ramp that climbed on the ground (map health scan, 17 Dec 2026)
+- Find -1549,3987 (box -4_7, 223 m2 of parking 2.3 m over the lidar, Viking Motors by Tammsaare tee): the service way into the
+  spiral ramp of the roof car park (21068's end, 31953, 23326, then the deck 23327) rose on the ground from 27.1 to 30.5 m over
+  the 34 m before the deck, and the street shaping heaped a 3..4 m asphalt mound into the open lot. The 1 m lidar: the lot is
+  flat at 26.2..26.6 up to the spiral's mouth (z ~3975).
+- src/way-levels.json `rows` by hand for the three ways (way-levels.py `V_RAMP`): the lot's level to 3997, then 12..19 % up to the
+  deck's first point (kept). Each way id needs its own FIX entry with `rows` (a list of ids with `rows` is not supported).
+- Lock: -4_7 306 -> 176, -4_8 620 -> 620; drive-check -1549,3980,40: 0 blocked, 0 steps, 0 holes; walls/check.py the same steps
+  as before (the two big ones on 23326 are the roll meeting the spiral building's roof, old), pictures before / after, npm test.
+
 ## Ways the map drew narrower than the road: hand widths (Kaardipatrull, 16 Dec 2026)
 - Marks mxlx1hmo and mxmd3nte (Tabasalu, Klooga mnt at -11200,890): "the right lane goes half as wide and then wide again".
   Outside Tallinn a way's width is OSM lanes x 3.3 m, and OSM tags `lanes=3` (a turn lane) on some pieces of this road and
