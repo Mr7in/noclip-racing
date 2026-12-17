@@ -411,7 +411,9 @@
  "-3956_-1842": {
   "verdict": "real",
   "why": "port yard (stockpiles) drawn 1.1 m over a flat lidar yard, small",
-  "date": "2026-12-17"
+  "date": "2026-12-17",
+  "state": "fixing",
+  "at": 1797548421235
  },
  "7440_197": {
   "verdict": "real",
