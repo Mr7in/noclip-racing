@@ -228,11 +228,9 @@
   "commit": "7d74e9e"
  },
  "1725_8826": {
-  "verdict": "real",
-  "why": "field track drawn as asphalt 5.6 m under the lidar (old pit in the game terrain?); out of town, low",
-  "date": "2026-12-16",
-  "state": "fixing",
-  "at": 1797548319036
+  "verdict": "not_a_fault",
+  "why": "18 Dec 2026 (was real): not a field track. The map has a new grade-separated interchange here (one-way kind 1 carriageways 33498, 33504, 38839, 38840 5..6.8 m under the lidar for 250 m, a bridge over them); the lidar and the 2023 photo still show the old two-lane road at grade with no bridge: built after the lidar flight",
+  "date": "2026-12-18"
  },
  "5855_1811": {
   "verdict": "real",
