@@ -410,10 +410,9 @@
  },
  "-3956_-1842": {
   "verdict": "real",
-  "why": "port yard (stockpiles) drawn 1.1 m over a flat lidar yard, small",
+  "why": "port yard (stockpiles) drawn 1.1 m over a flat lidar yard, small. 18 Dec 2026 looked: the paved yard drapes the 5 m terrain model, which has round 1..2 m heaps (stockpiles of an older survey) where the 1 m lidar is flat; the lidar has its own heaps elsewhere (blue \"below\" blobs), the 2023 photo has heaps in still other places. Same at -4025,-1870 (+1.6), -4023,-1771 (+2.1), -3864,-1984 (+1.5). A fix needs a new mechanism: the ground under a paved yard polygon laid on a plane fitted to the lidar (heaps left out); not one run",
   "date": "2026-12-17",
-  "state": "fixing",
-  "at": 1797548421235
+  "state": "blocked"
  },
  "7440_197": {
   "verdict": "real",
