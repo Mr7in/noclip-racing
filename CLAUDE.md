@@ -36,6 +36,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/skijump.md` | `src/skijump.js`, `src/skijump-profile.js`, `scripts/skijump/**` | Nõmme ski jump: the K50 hill and the jump challenge (9 Dec 2026) |
 | `.claude/rules/places/stuntpark.md` | `src/stuntpark.js`, `src/stuntpark-data.json`, `scripts/stuntpark/**` | Harku stuntpark (9 Dec 2026) |
 | `.claude/rules/places/maarjamae.md` | `src/maarjamae.js`, `src/maarjamae-data.json`, `scripts/maarjamae/**` | The stands, the wedge and the walls from the lidar (Kaardipatrull mxn9ttet, 17 Dec 2026) |
+| `.claude/rules/places/virugate.md` | `src/virugate.js` | The two round towers at the head of Viru tänav (Kaardipatrull mxmdvche, 17 Dec 2026) |
 
 ## Sounds (always)
 - **The engine a player hears is the engine voice** (public/engine-worklet.js + src/engine-voices.js, see "Engine voice, second
