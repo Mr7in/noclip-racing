@@ -444,6 +444,8 @@
  "-285_2777": {
   "verdict": "real",
   "why": "yard north-east of the Kitseküla level crossing lies flat at 21.2 (lidar) while the street climbs to the crossing; the yard paving is shaped to the street's level (1.8 m over the lidar, 0.9 before the street was raised). Needs a bank / retaining edge between the street and the yard",
-  "date": "2026-12-17"
+  "date": "2026-12-17",
+  "state": "fixing",
+  "at": 1797541981918
  }
 }
