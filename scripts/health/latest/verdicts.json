@@ -445,6 +445,7 @@
   "verdict": "real",
   "why": "yard north-east of the Kitseküla level crossing lies flat at 21.2 (lidar) while the street climbs to the crossing; the yard paving is shaped to the street's level (1.8 m over the lidar, 0.9 before the street was raised). Needs a bank / retaining edge between the street and the yard. 17 Dec 2026 (evening): the terrain model under the crossing street is ~3 m low (19.5 under a 22.5 street), and three base map polygons beside the yard (the paved walk along the siding, type 6; the walk along the building, type 5; an island, type 2) took the street's +3 m offset as ground sources (AM) and held the whole yard up. roads.js AM_SKIP (a point inside each): they keep the 12 m blend. Box -1_5 883 -> 682, the find 220 -> 0 m2 (49 m2 left at the bank's foot, +1.2 m); walls/check.py -320,2785 22 -> 22",
   "date": "2026-12-17",
-  "state": "fixed"
+  "state": "fixed",
+  "commit": "687b66b"
  }
 }
