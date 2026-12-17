@@ -279,12 +279,16 @@
  "2900_196": {
   "verdict": "real",
   "why": "Laagna tee west end: park car park drawn 11 m up (world.height 31.9, raw terrain 20.2): the cutting / wall seed lifts the ground; family of mxnlg9fx",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixing",
+  "at": 1797533470935
  },
  "2963_160": {
   "verdict": "real",
   "why": "as 2900_196",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixing",
+  "at": 1797533470935
  },
  "-5348_7851": {
   "verdict": "not_a_fault",
@@ -311,7 +315,9 @@
  "5851_-488": {
   "verdict": "real",
   "why": "Laagna tee north side: footway drawn on the cliff top 5.7 m over the real ramp down to the road; cutting family",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixing",
+  "at": 1797533470935
  },
  "1533_-822": {
   "verdict": "not_a_fault",
@@ -362,10 +368,9 @@
  },
  "-1413_3690": {
   "verdict": "real",
-  "why": "footway ramps down into a pedestrian underpass under the road (lidar), game keeps it at street level",
+  "why": "footway ramps down into a pedestrian underpass under the road (lidar), game keeps it at street level. 17 Dec 2026: the road over it is mapped as two decks (40594, 40596, w4 1), but the map has no footway under them and the ground under the decks lies at road level (22..23 m); the 1 m lidar has the path ramping from 22 down to 20 m south of the road (x -1414..-1400, z 3678..3694) and a stair down on the north side (2023 photo). A fix is a hand-built underpass (trench, walls, the path through, the decks' open underside), like src/tammsaare-ramp.js: not a one-run change",
   "date": "2026-12-17",
-  "state": "fixing",
-  "at": 1797533261321
+  "state": "blocked"
  },
  "-3229_2717": {
   "verdict": "not_a_fault",
