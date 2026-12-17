@@ -230,7 +230,9 @@
  "1725_8826": {
   "verdict": "real",
   "why": "field track drawn as asphalt 5.6 m under the lidar (old pit in the game terrain?); out of town, low",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixing",
+  "at": 1797548319036
  },
  "5855_1811": {
   "verdict": "real",
