@@ -51,6 +51,7 @@ import { Lauluvaljak, clearAt as songGroundsClear, asphaltAt as songGroundsAspha
 import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn } from './vabaduse.js';
 import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
 import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
+import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
@@ -554,9 +555,11 @@ const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory 
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
-const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || gymClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's stands and walls from the lidar (Pirita tee)
+malls.addMask( maarjamae.maskCells() );
+const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = placeClear; roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
-roads.own = ( x, z ) => freedomOwn( x, z ) || skiOwn( x, z );
+roads.own = ( x, z ) => freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)
 const ads = new Ads( world, scene ); roads.ads = ads; // outdoor adverts: billboards, LED screens, shelters (ads.js, public/ads)
@@ -4791,10 +4794,11 @@ function trySpawn( dt ) {
 	lauluvaljak.update( 0, spawning.at.x, spawning.at.z );
 	vabaduse.update( 0, spawning.at.x, spawning.at.z );
 	skijump.update( 0, spawning.at.x, spawning.at.z );
+	maarjamae.update( 0, spawning.at.x, spawning.at.z );
 	stuntpark.update( 0, spawning.at.x, spawning.at.z );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! airport.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! airport.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z );
 	if ( booted ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 
@@ -7332,6 +7336,7 @@ function frame( now ) {
 		lauluvaljak.update( dt, at.x, at.z );
 		vabaduse.update( dt, at.x, at.z );
 		skijump.update( dt, at.x, at.z );
+		maarjamae.update( dt, at.x, at.z );
 		stuntpark.update( dt, at.x, at.z );
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );
 
@@ -7502,7 +7507,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, harbour, structures, ulemisteLot, cityCars, tabasalu, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, harbour, structures, ulemisteLot, cityCars, tabasalu, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks
