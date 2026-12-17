@@ -287,6 +287,10 @@ function handRails( d ) {
 // squares kept open (x0, z0, x1, z1): OSM's benches there are not on the ground (orthophoto 2023, Martin). Raekoja plats:
 // five benches stood on the open setts and among the café terraces (Kaardipatrull mxmdubtp, 15 Dec 2026); lamps and the rest stay.
 const OPEN_SQUARES = [ [ 250, - 112, 336, - 44 ] ];
+// places without traffic lights (x0, z0, x1, z1): OSM maps the crossings as crossing=traffic_signals, the photo (2023) and
+// Martin say there are none, so the signal poles (with their blue crossing signs) are left out. Rannamõisa tee roundabout
+// (Kaardipatrull mxrrq5j7, 17 Dec 2026): seven poles on the splitter islands' crossings.
+const NO_SIGNALS = [ [ - 10110, 500, - 10030, 605 ] ];
 const PIER = new THREE.BoxGeometry( 1, 1, 1 );
 const COLUMN = new THREE.CylinderGeometry( 0.5, 0.5, 1, 12 );
 const GLOW = new THREE.BoxGeometry( 0.3, 0.05, 0.56 ).translate( 0, 8.045, 1.21 );
@@ -4105,6 +4109,7 @@ export class Roads {
 			let x = P[ k + 1 ], z = P[ k + 2 ];
 			let yaw = P[ k + 3 ];
 			if ( type === 3 ) { x -= Math.sin( yaw ) * 1.4; z -= Math.cos( yaw ) * 1.4; } // shelter sits back from the kerb
+			if ( type === 2 && NO_SIGNALS.some( r => x > r[ 0 ] && x < r[ 2 ] && z > r[ 1 ] && z < r[ 3 ] ) ) continue; // (NO_SIGNALS)
 			if ( type === 5 && OPEN_SQUARES.some( r => x > r[ 0 ] && x < r[ 2 ] && z > r[ 1 ] && z < r[ 3 ] ) ) continue; // (OPEN_SQUARES)
 			// a bench stands along the nearest path or street and looks onto it (the map gives every bench yaw 0, so on a path that
 			// runs at a slant they stood askew; Martin, 13 Dec 2026)
