@@ -115,6 +115,11 @@ function inHandPoly( p, x, z ) {
 
 }
 const HAND_LAWNS = HAND_ISLANDS.filter( h => h.lawn );
+// Base map footways and islands that lie below the street beside them (a point inside each): they do not take the street's level
+// for the ground (AM below), the ground under them keeps its 12 m blend from the street. Kitseküla (map health scan find -285,2777,
+// 17 Dec 2026): the paved walk along the siding in the yard south-east of the level crossing (lidar 21.2, flat) took the crossing
+// street's level and lifted the yard beside it 1.8..2.6 m; the photo has a grass bank with stairs down from the pavement.
+const AM_SKIP = [ [ -290, 2770 ], [ -281, 2785 ], [ -279.5, 2770 ] ];
 function handLawnAt( x, z ) { for ( const h of HAND_LAWNS ) if ( inHandPoly( h.p, x, z ) ) return true; return false; }
 // any hand island or lawn: the base map's carriageway and the junction hulls are not drawn under them (drawn on another drape, the
 // asphalt came through the islands' paving in strips)
@@ -2414,6 +2419,7 @@ export class Roads {
 			for ( const [ type, flat ] of ( d.a || [] ).concat( SO ) ) {
 
 				if ( type !== 4 && type !== 2 && type !== 5 && type !== 6 && type !== 9 ) continue;
+				if ( type !== 9 && AM_SKIP.some( q => Math.abs( q[ 0 ] - flat[ 0 ] ) < 150 && Math.abs( q[ 1 ] - flat[ 1 ] ) < 150 && inHandPoly( flat, q[ 0 ], q[ 1 ] ) ) ) continue;
 				const P = [];
 				let j0 = N, j1 = 0;
 				for ( let k = 0; k < flat.length; k += 2 ) { const q = cell( flat[ k ], flat[ k + 1 ] ); P.push( q ); j0 = Math.min( j0, q[ 1 ] ); j1 = Math.max( j1, q[ 1 ] ); }

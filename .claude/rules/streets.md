@@ -261,3 +261,13 @@ paths:
   is r 13.7 and 1.3 m inside the base map's island edge, the rest inside the apron is paving; splitter islands traced off the photo
   (east one = base map piece). Checked: top view against the photo, the mark's camera before / after, walls/check.py at the mark
   (11 steps before and after, all at the arms' entries, none new), npm test.
+
+## Base map footways below the street: no street level for the ground (map health scan, 17 Dec 2026, evening)
+- Find -285,2777 (box -1_5, 220 m2 of paving 1.8 m over the lidar, the yard south-east of the Kitseküla level crossing): the 5 m
+  terrain under the raised crossing street is ~3 m low (19.5 under 22.5), so the street's ground offset is +3 m, and the base map
+  polygons along the yard (the paved walk beside the siding, type 6; the walk along the building, type 5; an island, type 2) are
+  ground sources within 6 / 18 m of a street (`AM`) and took that offset: the whole yard stood 1.8..2.6 m over the lidar (21.2,
+  flat). The 2023 photo: a grass bank with stairs down from the pavement to the yard.
+- roads.js `AM_SKIP` ([ x, z ] inside each polygon, hand list): those polygons are not AM sources, the ground under them keeps
+  the 12 m blend from the street. After: the yard 20.7..21.0 (lidar 21.2), the bank 1.6 m over 6 m like the real one.
+- Lock: -1_5 883 -> 682; walls/check.py -320,2785 22 -> 22 steps; pictures; npm test.
