@@ -334,10 +334,10 @@
  },
  "11891_8173": {
   "verdict": "real",
-  "why": "gap between the road bridge and the footbridge over the river filled at deck height (outside Tallinn, Jõelähtme)",
+  "why": "gap between the road bridge and the footbridge over the river filled at deck height (outside Tallinn, Jõelähtme). 17 Dec 2026 (evening): box 23_16 scanned again at a223baa: 0 finds (was 139 m2 at d5eddf6). The deck gap filler change of 38413d2 (only a 2 m crack beside a measured slab edge) had already opened the gap; the old find was from the scan before it. Seen in the game: road deck 5176 and the cycle bridge stand apart. Note: the river under them is not drawn (flat grass), not a paved-surface fault",
   "date": "2026-12-17",
-  "state": "fixing",
-  "at": 1797538523507
+  "state": "fixed",
+  "commit": "38413d2"
  },
  "6403_1063": {
   "verdict": "not_a_fault",
