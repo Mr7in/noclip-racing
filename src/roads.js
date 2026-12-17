@@ -8,6 +8,7 @@ import { ParkedCars } from './parked.js';
 import { StreetNames } from './streetnames.js';
 import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
+import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import SIGNS from './signs-data.json'; // town limit signs: the hull of them is the town (outside it big road decks carry no footway)
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
@@ -71,6 +72,69 @@ function ownWay( own, f ) {
 	return n > 0 && m >= 0.8 * n;
 
 }
+// hand islands (src/hand-islands.json): each goes into the data of the chunk holding its first point as a base map island
+// (area type 2: light paving, raised, driveable), drawn over the ways' asphalt (Rannamõisa roundabout, Kaardipatrull mxmd0ep7)
+function handIslands( d, e0, n0 ) {
+
+	if ( ! HAND_ISLANDS.length || d.handIsl ) return;
+	d.handIsl = true;
+	const x0 = e0 - 542000, z1 = 6589000 - n0;
+	for ( const h of HAND_ISLANDS ) {
+
+		const x = h.p[ 0 ], z = h.p[ 1 ];
+		if ( h.lawn ) {
+
+			// junction discs drawn round the lawn's edge stop at it (a ring's discs were 10 m round: a way 20 m wide)
+			for ( const K of [ 'j', 'jc' ] ) { const A = d[ K ]; if ( A ) for ( let k = 0; k < A.length; k += 5 ) {
+
+				let m = Infinity;
+				for ( let i = 0; i < h.p.length; i += 2 ) m = Math.min( m, Math.hypot( h.p[ i ] - A[ k ], h.p[ i + 1 ] - A[ k + 1 ] ) );
+				if ( A[ k + 2 ] > m - 0.3 ) A[ k + 2 ] = Math.max( 0.5, m - 0.3 );
+
+			} }
+			continue;
+
+		}
+		if ( x < x0 || x >= x0 + 250 || z <= z1 - 250 || z > z1 ) continue;
+		( d.a || ( d.a = [] ) ).push( [ 2, h.p.slice() ] );
+
+	}
+
+}
+// hand lawns (hand-islands.json entries with lawn: 1): ground class cells inside are lawn (main and other class)
+function inHandPoly( p, x, z ) {
+
+	let a = false;
+	for ( let i = 0, j = p.length - 2; i < p.length; j = i, i += 2 ) if ( ( p[ i + 1 ] > z ) !== ( p[ j + 1 ] > z ) && x < ( p[ j ] - p[ i ] ) * ( z - p[ i + 1 ] ) / ( p[ j + 1 ] - p[ i + 1 ] ) + p[ i ] ) a = ! a;
+	return a;
+
+}
+const HAND_LAWNS = HAND_ISLANDS.filter( h => h.lawn );
+function handLawnAt( x, z ) { for ( const h of HAND_LAWNS ) if ( inHandPoly( h.p, x, z ) ) return true; return false; }
+// any hand island or lawn: the base map's carriageway and the junction hulls are not drawn under them (drawn on another drape, the
+// asphalt came through the islands' paving in strips)
+const HAND_BOX = HAND_ISLANDS.map( h => { let a = Infinity, b = - Infinity, c = Infinity, e = - Infinity; for ( let k = 0; k < h.p.length; k += 2 ) { a = Math.min( a, h.p[ k ] ); b = Math.max( b, h.p[ k ] ); c = Math.min( c, h.p[ k + 1 ] ); e = Math.max( e, h.p[ k + 1 ] ); } return [ a, b, c, e ]; } );
+function handAt( x, z ) { for ( let i = 0; i < HAND_ISLANDS.length; i ++ ) { const B = HAND_BOX[ i ]; if ( x >= B[ 0 ] && x <= B[ 1 ] && z >= B[ 2 ] && z <= B[ 3 ] && inHandPoly( HAND_ISLANDS[ i ].p, x, z ) ) return true; } return false; }
+function handLawn( arr, c ) {
+
+	const S = arr.size, f = 250 / S, x0 = c.e0 - 542000, z1 = 6589000 - c.n0;
+	for ( const h of HAND_ISLANDS ) {
+
+		if ( ! h.lawn ) continue;
+		let xa = Infinity, xb = - Infinity, za = Infinity, zb = - Infinity;
+		for ( let k = 0; k < h.p.length; k += 2 ) { xa = Math.min( xa, h.p[ k ] ); xb = Math.max( xb, h.p[ k ] ); za = Math.min( za, h.p[ k + 1 ] ); zb = Math.max( zb, h.p[ k + 1 ] ); }
+		if ( xb < x0 || xa > x0 + 250 || zb < z1 - 250 || za > z1 ) continue;
+		for ( let b = Math.max( 0, Math.floor( ( z1 - zb ) / f ) ); b < Math.min( S, Math.ceil( ( z1 - za ) / f ) ); b ++ ) for ( let a = Math.max( 0, Math.floor( ( xa - x0 ) / f ) ); a < Math.min( S, Math.ceil( ( xb - x0 ) / f ) ); a ++ ) {
+
+			if ( ! inHandPoly( h.p, x0 + ( a + 0.5 ) * f, z1 - ( b + 0.5 ) * f ) ) continue;
+			const q = b * S + a;
+			arr[ q ] = 0; arr.rgba[ q * 4 ] = 0; arr.rgba[ q * 4 + 1 ] = 0; arr.rgba[ q * 4 + 2 ] = 255;
+
+		}
+
+	}
+
+}
 function wayLevels( d ) {
 
 	if ( ! WLV.size || d.levelled ) return;
@@ -124,7 +188,16 @@ const WAY_WIDTHS = [
 	// Tabasalu, Klooga mnt at -10185,745 (mxmd1h4i): the southbound one-lane carriageway (3.3 m) of a stretch mapped as two one-way
 	// ways 5..8 m apart, with ground between them; the photo: one ~13 m carriageway, a hatched median flush with the lanes. 10 m closes
 	// the gap (the outer edge ends up 2..3 m past the real one, where the map had paving); the 3.3 m tapers at its two ends go
-	[ 39908, 10, - 10208.36, 787.02, - 10157.97, 709.96 ]
+	[ 39908, 10, - 10208.36, 787.02, - 10157.97, 709.96 ],
+	// Rannamõisa tee roundabout at -10069,552 (mxmd0ep7): the ring's five pieces were 11.5..20.3 m wide (the base map's width across
+	// where an arm flares in), so the asphalt covered the central island's edge and the splitter islands. Photo 2023: ring 8.2 m
+	// between the island's apron (r 16.3) and the outer kerb (r 24), the base map's carriageway draws all of it; the mapped ring runs at
+	// r 18..19, so the ways keep 6 m: wider they reach over the island's lawn (hand-islands.json)
+	[ 23542, 6, - 10088.6, 562.1, - 10073.5, 570.3 ],
+	[ 23543, 6, - 10073.5, 570.3, - 10051.5, 539.9 ],
+	[ 23544, 6, - 10051.5, 539.9, - 10068.9, 532.9 ],
+	[ 23672, 6, - 10068.9, 532.9, - 10090.9, 556.9 ],
+	[ 37790, 6, - 10090.9, 556.9, - 10088.6, 562.1 ]
 ];
 const WW = new Map( WAY_WIDTHS.map( r => [ r[ 0 ], r[ 1 ] ] ) );
 function wwEnd( x, z ) {
@@ -1526,6 +1599,7 @@ export class Roads {
 			if ( d ) wayLevels( d );
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
+			if ( d ) handIslands( d, c.e0, c.n0 );
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing
@@ -1638,6 +1712,7 @@ export class Roads {
 				// the 2023 photo has grass and concrete wing walls). A paved cell on ground drawn steeper than 1 : 3, off every road
 				// and deck the chunk draws (half width + 0.5 m), is lawn. Again once the chunk is built (work), when the cut is known
 				this.slopeLawn( arr, d, c );
+				handLawn( arr, c );
 				if ( this.world.patchClass ) this.world.patchClass( key, arr, c.e0, c.n0 ); // places that draw their ground as another class (the Harku quarry's gravel, src/stuntpark.js)
 				const tex = new THREE.DataTexture( arr.rgba, arr.size, arr.size, THREE.RGBAFormat );
 				tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
@@ -2841,7 +2916,7 @@ export class Roads {
 			// a place whose paths and squares are all one asphalt (the Song Festival Grounds): the base map's footways and
 			// squares are laid with the street asphalt, so they do not show a second, lighter layer beside the mapped paths
 			if ( type !== 4 && type !== 0 && type !== 3 && this.asphaltAt && ( () => { let x = 0, z = 0; for ( let k = 0; k < flat.length; k += 2 ) { x += flat[ k ]; z += flat[ k + 1 ]; } return this.asphaltAt( x * 2 / flat.length, z * 2 / flat.length ); } )() ) { B.asphalt.polygon( flat, 0.069, fy, cy, wallCut ); fillPoly( flat, 1 ); continue; }
-			if ( type === 4 ) { B.asphalt.polygon( flat, 0.069, fy, cy, wallCut ); fillPoly( flat, 1 ); continue; } // between the two carriageways of one road
+			if ( type === 4 ) { B.asphalt.polygon( flat, 0.069, fy, cy, wallCut, 36, HAND_ISLANDS.length ? handAt : null ); fillPoly( flat, 1 ); continue; } // between the two carriageways of one road
 			// The base map's footways, squares and islands lie OVER the asphalt the game lays along the OSM ways (8 Dec 2026, Martin:
 			// dark asphalt showed through the light islands): the junction caps (hulls of the arms, 7.1 cm) and the carriageway
 			// strips (6.8..6.9 cm) reach over them where the junction is not a neat hull, and they were drawn at 5.5..6 cm. The base
@@ -3476,24 +3551,33 @@ export class Roads {
 					const ax = h[ 1 + 2 * k ], az = h[ 2 + 2 * k ], bx = h[ 1 + 2 * ( ( k + 1 ) % n ) ], bz = h[ 2 + 2 * ( ( k + 1 ) % n ) ];
 					const m = Math.max( 1, Math.min( 12, Math.ceil( Math.max( Math.hypot( ax - cx, az - cz ), Math.hypot( bx - cx, bz - cz ), Math.hypot( bx - ax, bz - az ) ) / 2 ) ) );
 					// rows from the centre (r = 0) to the edge (r = m), row r has r + 1 points from the a side to the b side
-					const row = [];
+					const row = [], rowP = [];
 					for ( let r = 0; r <= m; r ++ ) {
 
-						const ids = [];
+						const ids = [], ps = [];
 						for ( let q = 0; q <= r; q ++ ) {
 
 							const ta = r ? ( r - q ) / m : 0, tb = r ? q / m : 0;
 							const x = cx + ( ax - cx ) * ta + ( bx - cx ) * tb, z = cz + ( az - cz ) * ta + ( bz - cz ) * tb;
-							ids.push( B.asphalt.v( x, z, 0.071, capY( x, z, y ) ) );
+							ids.push( B.asphalt.v( x, z, 0.071, capY( x, z, y ) ) ); ps.push( x, z );
 
 						}
-						row.push( ids );
+						row.push( ids ); rowP.push( ps );
 
 					}
+					// not on a hand lawn (a roundabout's central island the hull reached into, mxmd0ep7)
+					// (a triangle with any corner on it goes: those across the edge lie under the island's paved apron)
+					// (under the islands' paving: a triangle wholly inside one)
+					const lawn = HAND_ISLANDS.length ? ( r0, q0, r1, q1, r2, q2 ) => {
+
+						const P = [ rowP[ r0 ][ 2 * q0 ], rowP[ r0 ][ 2 * q0 + 1 ], rowP[ r1 ][ 2 * q1 ], rowP[ r1 ][ 2 * q1 + 1 ], rowP[ r2 ][ 2 * q2 ], rowP[ r2 ][ 2 * q2 + 1 ] ];
+						return handLawnAt( P[ 0 ], P[ 1 ] ) || handLawnAt( P[ 2 ], P[ 3 ] ) || handLawnAt( P[ 4 ], P[ 5 ] ) || ( handAt( P[ 0 ], P[ 1 ] ) && handAt( P[ 2 ], P[ 3 ] ) && handAt( P[ 4 ], P[ 5 ] ) );
+
+					} : () => false;
 					for ( let r = 0; r < m; r ++ ) for ( let q = 0; q <= r; q ++ ) {
 
-						B.asphalt.i.push( row[ r ][ q ], row[ r + 1 ][ q + 1 ], row[ r + 1 ][ q ] );
-						if ( q < r ) B.asphalt.i.push( row[ r ][ q ], row[ r ][ q + 1 ], row[ r + 1 ][ q + 1 ] );
+						if ( ! lawn( r, q, r + 1, q + 1, r + 1, q ) ) B.asphalt.i.push( row[ r ][ q ], row[ r + 1 ][ q + 1 ], row[ r + 1 ][ q ] );
+						if ( q < r && ! lawn( r, q, r, q + 1, r + 1, q + 1 ) ) B.asphalt.i.push( row[ r ][ q ], row[ r ][ q + 1 ], row[ r + 1 ][ q + 1 ] );
 
 					}
 

@@ -232,3 +232,19 @@ paths:
   Seen before / after: Ülemiste ring, Tartu mnt at 1105,2550, Paldiski mnt -5800,1369, Balti jaam tunnel -70,-360 (islands
   keep a sawtooth edge), 9973,70, a zebra at 484,1548; Laagna footbridges unchanged (the cutting already hid them).
 - Not covered: where the base map's carriageway polygon has a notch for the footway (no overlap), e.g. 7587,-790: the band stays.
+
+## Hand islands and lawns: a roundabout the map drew as one asphalt blob (Kaardipatrull, 17 Dec 2026)
+- Mark mxmd0ep7 (Martin, Rannamõisa tee roundabout at -10069,552, "tee ringtee korda: jooned, ülekäigurajad, äärekivid, murualad"):
+  the ring's five ways were 11.5..20.3 m wide (base map width where the arms flare in), their junction discs 10 m round and the
+  junction hulls reached into the central island, so asphalt covered the island's edge; the south, east and west splitter islands
+  were not drawn at all (the base map has holes there but no island polygon); the island's paved apron and its paved north-west
+  side and notches were lawn or asphalt.
+- src/hand-islands.json (new): `{ id, why, p: [ x, z, ... ] }` islands go into the data of the chunk holding their first point as
+  base map islands (area type 2: light paving, raised 7 cm, driveable); `lawn: 1` entries make the ground class lawn inside
+  (`handLawn`, after slopeLawn) and shrink any junction disc (`j`, `jc`) that reached into them. The base map's carriageway (type 4)
+  is not drawn under any hand island (`handAt` as Builder.polygon's `under`), junction hull triangles go when a corner is on a lawn
+  or all three are on an island. The ring's ways are in `WAY_WIDTHS` at 6 m (the base map draws the ring; wider they reach the lawn).
+- Measured on the 2023 photo (10 cm) with the base map polygons laid over it: apron r 13.6..15.6 round (-10069.75, 553.0), the lawn
+  is r 13.7 and 1.3 m inside the base map's island edge, the rest inside the apron is paving; splitter islands traced off the photo
+  (east one = base map piece). Checked: top view against the photo, the mark's camera before / after, walls/check.py at the mark
+  (11 steps before and after, all at the arms' entries, none new), npm test.
