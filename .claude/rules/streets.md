@@ -335,3 +335,12 @@ paths:
   Read the new axis off the 2023 photo and the lidar's plateau side by side. Vertices at chunk edges are shared by two chunks: give both pieces the same row (one entry serves all).
 - Not for a way with paint of its own far off: the paint pack stays where it was planned (it was read off the photo, so it fits the new axis better).
 - Lock: steps.py 3 squares, the three steps gone, none over 18 cm new; boxes 0_2 141 -> 123, 4_2 187 -> 187, -11_3 142 -> 142; pictures before / after; npm test.
+
+## Two ways drawn over each other at different heights: overlaps.py (map health steps, 18 Dec 2026, afternoon)
+- Where a slip road, a turn lane or a second carriageway joins a road the two ribbons overlap for 20..100 m before the shared node, and the map gave each its own height: up to
+  0.7 m of step along the lane (2068,8931; -9696,13864; 1460,1769). `python3 scripts/levels/overlaps.py OUT.json` (WRITE=1) finds every such pair on the map (nearly parallel, 1 m+ shared,
+  0.15 m+ apart, no `rw` wall between) and solves their heights together (least squares over the vertices within 60 m: one height per shared node, a way the lidar shows as bare
+  road holds, decks / tunnels / railway viaducts fixed). First run: 961 overlapping points in 131 places, 3 left; about 450 ways in scripts/levels/overlap-rows.json -> src/way-levels.json.
+- `two levels` lines (over 0.9 m apart) are not evened out: one of the two is drawn beside its place (way-moves.json). `HOLD` = a way that keeps its height, `SKIP` = not looked at.
+- Run it after hill-ways.py and humps.py: its rows start from theirs and replace them for the same way.
+- Lock: steps.py on the 16 squares with the biggest ones 67 -> 52 places (two new of 0.16 m); 22 health boxes, none rose; two looked at in the game, the rest measured only. npm test.

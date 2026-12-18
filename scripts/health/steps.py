@@ -26,7 +26,8 @@ def listing():
 JS = """async ( [ x, z ] ) => {
  const g = window.__game, R = g.roads, W = g.world; g.freeze = false; g.teleport( x + 542000, 6589000 - z ); g.loadBudget = 400;
  const ready = () => { const c = [ ...R.chunks.values() ].filter( c => Math.abs( c.e0 + 125 - x - 542000 ) < 450 && Math.abs( c.n0 + 125 - 6589000 + z ) < 450 ); return c.length && c.every( c => c.group ); };
- for ( let k = 0; k < 1000 && ! ready(); k ++ ) await new Promise( r => setTimeout( r, 200 ) );
+ const near = () => [ ...R.chunks.values() ].some( c => Math.abs( c.e0 + 125 - x - 542000 ) < 300 && Math.abs( c.n0 + 125 - 6589000 + z ) < 300 );
+ for ( let k = 0; k < 1000 && ! ready(); k ++ ) { await new Promise( r => setTimeout( r, 200 ) ); if ( k > 60 && ! near() ) return { ways: 0, steps: [] }; } // (the square's middle lies outside the game: no teleport there)
  await new Promise( r => setTimeout( r, 3000 ) );
  const inside = ( px, pz ) => Math.abs( px - x ) < 375 && Math.abs( pz - z ) < 375, seam = v => Math.abs( v / 250 - Math.round( v / 250 ) ) < 0.004, o = { ways: 0, steps: [] };
  for ( const c of R.chunks.values() ) for ( const w of ( c.group && c.data && c.data.w ) || [] ) {

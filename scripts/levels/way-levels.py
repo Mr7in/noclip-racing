@@ -77,6 +77,8 @@ FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in VAO_ROWS.items() ]
 FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/hill-rows.json' ) ).items() ]
 # streets with a vehicle or a tree crown read into their height (humps.py)
 FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/hump-rows.json' ) ).items() ]
+# two ways drawn over each other at different heights, evened out together (overlaps.py; after the two above: its rows start from theirs)
+FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/overlap-rows.json' ) ).items() ]
 DSM = sys.argv[ 1 ]; os.makedirs( DSM, exist_ok = True )
 C = 'public/city/'
 def sheet( x, z ):
