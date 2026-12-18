@@ -319,3 +319,9 @@ paths:
 - The scan counts paved ground only, most of which lies at its street's own height, so it moved less: 80 boxes (24 worst, 56 at random) 39 621 -> 38 122 m2, 24 down, 13 up by at most
   42 m2 (finds round the 0.7 m limit). Where a box went up, a street or car park there took its height from the shifted terrain: run hill-ways.py again over the map.
 - Crisp zones that "did not help" were tried again with the right model, and 40 more: the ones whose find did not shrink are "off" again.
+
+## Map health, check 2: jumps on the lanes (18 Dec 2026)
+- `python3 scripts/health/steps.py [N]` rolls every car way on the ground over the drawn driving surface (centre line and 0.9 m to both sides, 0.5 m steps) and keeps every place that
+  jumps 15 cm+ in half a metre: scripts/health/latest/steps.json, 750 m squares, most road first, ~6..9 s a square, resumable (MINUTES=, STEPS_OUT= for a trial, "x,z" again after a
+  fix, `list`). The lidar comparison cannot see these (its limit is 0.7 m). Chunk seams are left out. Kinds 1 and 2 first: service ways (kind 3) run into garages and over docks.
+- The lock for a street fix: the squares it touches again with STEPS_OUT, no new place. To find which drawn piece makes a step, raycast down at both sides and look at the triangle.

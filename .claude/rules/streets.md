@@ -253,6 +253,16 @@ paths:
   Ülemiste 1892,1603 52 -> 23, vanalinn 300,-67 41 -> 22, Laagna west 2908,258 27 -> 17; none rose. Pictures at the mark and two
   junctions (no holes), npm test.
 
+## A wide street's end lay level over the street it meets: kerbs across the lanes (map health steps, 18 Dec 2026)
+- `python3 scripts/health/steps.py` (map-build.md "Map health, check 2") found 434 places in 99 squares where the surface the car drives on jumps 15 cm+ on a lane.
+  Over half were one fault: a carriageway ribbon is level across at its axis' height, so where a 10..19 m wide street ends in a junction its far edge lay 5..10 m
+  out over the street it meets, which has climbed or fallen 0.2..0.9 m by there (10.7,539.5; 1741,1577; 20,670; 2217,1064).
+- roads.js: near a junction node and near a way's own ends the carriageway is laid on the street raster in ~2.5 m pieces across (`Builder.stripLaid`, `laid`), everywhere else it
+  is the same two-corner strip. The raster is taken only within 0.25 m + 9 % of the distance from the axis (more is the bank or the wall beside the street: a 0.4 m step at
+  -5392,1632 without that). Junction discs (`j`, drawn flat up to 10 m wide) are laid the same way (`layDisc`), and at the raster's ragged edge the nearest street cell counts.
+- 18 squares: 230 -> 122 places, none new; ten health boxes unchanged; drive-check 0 steps; pictures; npm test. Left: raised pavements and islands across a way's axis (real
+  kerbs), service ways (garage mouths, loading docks, car park decks), ramps with their own causes. A few ends of painted lines that were buried now show in junctions.
+
 ## Footways on another level: tunnels and footbridges (Kaardipatrull, 16 Dec 2026, night)
 - Mark mxoik1n5 (Martin, Ülemiste roundabout 651,2017, "jooned, viadukt, tee"): four light bands ran across the ring's lanes.
   They were the base map's asphalt footways (type 5) of the four pedestrian tunnels under the ring: the city's base map draws

@@ -750,6 +750,35 @@ export class Builder {
 
 	}
 
+	// a carriageway hw to both sides of pts ([ x, z, y? ]), level across as strip() lays it, but within reach of a junction node
+	// (near( x, z, r )) or of its own ends in ~2.5 m pieces across at yOn( x, z, axis height )
+	stripLaid( pts, hw, lift, step, near, yOn ) {
+
+		const n = pts.length, HW = typeof hw === 'function' ? hw : () => hw, ends = [ pts[ 0 ], pts[ n - 1 ] ], hasY = pts[ 0 ].length > 2;
+		const N1 = mitred( pts, 1 ), rows = [];
+		const row = ( k, t ) => {
+
+			const e = Math.min( n - 1, k + 1 ), a = pts[ k ], b = pts[ e ], ha = HW( a ), hb = HW( b ), mix = ( p, q ) => p + ( q - p ) * t;
+			const x = mix( a[ 0 ], b[ 0 ] ), z = mix( a[ 1 ], b[ 1 ] ), dx = mix( ( N1[ k ][ 0 ] - a[ 0 ] ) * ha, ( N1[ e ][ 0 ] - b[ 0 ] ) * hb ), dz = mix( ( N1[ k ][ 1 ] - a[ 1 ] ) * ha, ( N1[ e ][ 1 ] - b[ 1 ] ) * hb );
+			const h = mix( ha, hb ), on = near( x, z, h + 2 ) || ends.some( q => ( q[ 0 ] - x ) ** 2 + ( q[ 1 ] - z ) ** 2 < ( h + 3 ) ** 2 );
+			rows.push( { x, z, dx, dz, h, on, y: hasY ? mix( a[ 2 ], b[ 2 ] ) : this.w.heightSmooth( x, z ) } );
+
+		};
+		row( 0, 0 );
+		for ( let k = 0; k + 1 < n; k ++ ) { const l = Math.hypot( pts[ k + 1 ][ 0 ] - pts[ k ][ 0 ], pts[ k + 1 ][ 1 ] - pts[ k ][ 1 ] ), m = Math.max( 1, Math.ceil( l / step ) ); for ( let s = 1; s <= m; s ++ ) row( k, s / m ); }
+		const put = ( r, c, on ) => { const o = []; for ( let q = 0; q <= c; q ++ ) { const f = 1 - 2 * q / c, x = r.x + r.dx * f, z = r.z + r.dz * f; o.push( this.v( x, z, lift, on ? yOn( x, z, r.y, r.h * Math.abs( f ) ) : hasY ? r.y : null ) ); } return o; };
+		let prev = null, pc = 0;
+		for ( let k = 0; k + 1 < rows.length; k ++ ) {
+
+			const A = rows[ k ], E = rows[ k + 1 ], c = A.on || E.on ? Math.max( 2, Math.ceil( Math.max( A.h, E.h ) * 2 / 2.5 ) ) : 1;
+			const ra = prev && pc === c ? prev : put( A, c, A.on ), re = put( E, c, E.on );
+			for ( let q = 0; q < c; q ++ ) this.quad( ra[ q + 1 ], ra[ q ], re[ q ], re[ q + 1 ] );
+			prev = re; pc = c;
+
+		}
+
+	}
+
 	// the same wall with texture coordinates along it (metres from its start) and up it: kerb stones show their joints
 	wallAlong( pts, off, ys, h0, h1 ) {
 
@@ -3477,6 +3506,96 @@ export class Roads {
 
 		}
 
+		// the street raster's level at a point (NaN off it or off the chunk): the carriageways' ends, junction hulls and joint caps lie on it (below)
+		const R0 = LV[ 0 ];
+		const rasY = ( x, z ) => {
+
+			if ( ! R0 ) return NaN;
+			const fi = x - ox - 0.5, fj = oz - z - 0.5, i = Math.floor( fi ), j = Math.floor( fj );
+			if ( i < 0 || j < 0 || i >= N - 1 || j >= N - 1 ) return NaN;
+			const a = R0[ j * N + i ], b = R0[ j * N + i + 1 ], c2 = R0[ ( j + 1 ) * N + i ], e = R0[ ( j + 1 ) * N + i + 1 ];
+			if ( ! ( a === a && b === b && c2 === c2 && e === e ) ) return NaN;
+			const u = fi - i, v = fj - j;
+			return ( a * ( 1 - u ) + b * u ) * ( 1 - v ) + ( c2 * ( 1 - u ) + e * u ) * v;
+
+		};
+		// the plane: least squares over 1 m samples of the raster inside a hull's or disc's box (within 1 m of the node's level)
+		let plane = null;
+		const fitPlane = ( x0, x1, z0, z1, cx, cz, y ) => {
+
+			let S = 0, Sx = 0, Sz = 0, Sxx = 0, Szz = 0, Sxz = 0, Sy = 0, Sxy = 0, Szy = 0;
+			for ( let x = x0; x <= x1; x += 1 ) for ( let z = z0; z <= z1; z += 1 ) {
+
+				const l = rasY( x, z );
+				if ( l !== l || Math.abs( l - y ) >= 1 ) continue;
+				const X = x - cx, Z = z - cz;
+				S ++; Sx += X; Sz += Z; Sxx += X * X; Szz += Z * Z; Sxz += X * Z; Sy += l; Sxy += X * l; Szy += Z * l;
+
+			}
+			if ( S >= 6 ) {
+
+				// solve [ S Sx Sz; Sx Sxx Sxz; Sz Sxz Szz ] [ a b c ] = [ Sy Sxy Szy ]
+				const M = [ [ S, Sx, Sz, Sy ], [ Sx, Sxx, Sxz, Sxy ], [ Sz, Sxz, Szz, Szy ] ];
+				let ok = true;
+				for ( let col = 0; col < 3 && ok; col ++ ) {
+
+					let piv = col;
+					for ( let r = col + 1; r < 3; r ++ ) if ( Math.abs( M[ r ][ col ] ) > Math.abs( M[ piv ][ col ] ) ) piv = r;
+					if ( Math.abs( M[ piv ][ col ] ) < 1e-6 ) { ok = false; break; }
+					[ M[ col ], M[ piv ] ] = [ M[ piv ], M[ col ] ];
+					for ( let r = 0; r < 3; r ++ ) if ( r !== col ) { const f = M[ r ][ col ] / M[ col ][ col ]; for ( let q = col; q < 4; q ++ ) M[ r ][ q ] -= f * M[ col ][ q ]; }
+
+				}
+				// a plane steeper than 10 % is a misfit (a few cells beside a wall), not a street
+				if ( ok ) { const a = M[ 0 ][ 3 ] / M[ 0 ][ 0 ], b = M[ 1 ][ 3 ] / M[ 1 ][ 1 ], c3 = M[ 2 ][ 3 ] / M[ 2 ][ 2 ]; if ( Math.hypot( b, c3 ) < 0.1 ) return [ a, b, c3, cx, cz ]; }
+
+			}
+			return null;
+
+		};
+		const capY = ( x, z, y ) => {
+
+			let l = rasY( x, z );
+			if ( l !== l && R0 ) { // at the raster's ragged edge: the nearest street cell within 1.5 m
+
+				const i = Math.floor( x - ox ), j = Math.floor( oz - z );
+				let bd = 2.6;
+				for ( let b = - 1; b <= 1; b ++ ) for ( let a = - 1; a <= 1; a ++ ) {
+
+					if ( i + a < 0 || j + b < 0 || i + a >= N || j + b >= N ) continue;
+					const v = R0[ ( j + b ) * N + i + a ], e = ( ox + i + a + 0.5 - x ) ** 2 + ( oz - j - b - 0.5 - z ) ** 2;
+					if ( v === v && e < bd && Math.abs( v - y ) < 1 ) { bd = e; l = v; }
+
+				}
+
+			}
+			if ( l !== l && plane ) l = plane[ 0 ] + plane[ 1 ] * ( x - plane[ 3 ] ) + plane[ 2 ] * ( z - plane[ 4 ] );
+			return l === l && Math.abs( l - y ) < 1 ? l : y;
+
+		};
+		// a junction disc lies on the streets the same way (map health steps, 18 Dec 2026): flat at its node's level, up to 10 m
+		// wide, it stood 0.2..0.9 m over every street that climbs through the junction, a kerb across the lanes
+		const layDisc = ( x, z, r, y ) => {
+
+			plane = fitPlane( x - r, x + r, z - r, z + r, x, z, y );
+			const A = B.asphalt, rings = Math.max( 1, Math.ceil( r / 2 ) ), c0 = A.v( x, z, 0.071, capY( x, z, y ) );
+			let prev = null;
+			for ( let q = 1; q <= rings; q ++ ) {
+
+				const R = r * q / rings, sn = 14, ids = [];
+				for ( let k = 0; k < sn; k ++ ) { const px = x + Math.cos( k / sn * 6.283 ) * R, pz = z + Math.sin( k / sn * 6.283 ) * R; ids.push( A.v( px, pz, 0.071, capY( px, pz, y ) ) ); }
+				for ( let k = 0; k < sn; k ++ ) { const e = ( k + 1 ) % sn; if ( ! prev ) A.i.push( c0, ids[ e ], ids[ k ] ); else A.i.push( prev[ k ], prev[ e ], ids[ e ], prev[ k ], ids[ e ], ids[ k ] ); }
+				prev = ids;
+
+			}
+
+		};
+		// (map health steps, 18 Dec 2026) A wide carriageway is level across at its axis' height, and in a junction its end lies over the
+		// street it meets: 5..10 m out from the node that street has climbed or fallen 0.2..0.9 m, and the car drives on what is
+		// drawn, so the ribbon's edge was a kerb across the lanes (every fourth step on the map's car roads). Near a junction node
+		// and near a way's own ends the carriageway is laid on the street raster, as the hulls are, in ~2.5 m pieces across.
+		const nearNode = ( x, z, r ) => { for ( let k = 0; k < J.length; k += JS ) if ( ( J[ k ] - x ) ** 2 + ( J[ k + 1 ] - z ) ** 2 < ( J[ k + 2 ] + r ) ** 2 ) return true; return false; };
+		const laid = ( x, z, y, o ) => { plane = null; const l = capY( x, z, y ); return Math.abs( l - y ) < 0.25 + 0.09 * o ? l : y; }; // (o metres off the axis: more than a street falls there is the bank or the wall beside it)
 		for ( const w of d.w || [] ) {
 
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
@@ -3527,7 +3646,8 @@ export class Roads {
 			const add = ( f, a, sg = 1 ) => typeof f === 'function' ? p => sg * ( f( p ) + a ) : sg * ( f + a );
 			// tram tracks on a bridge (prepare-extra makes them deck pieces, w[ 10 ] = no cars): their bed is concrete, not the
 			// road's asphalt (Pärnu mnt viaduct, 10 Dec 2026: the tram corridor read as more carriageway)
-			( w[ 10 ] && type === 1 ? B.verge : [ B.asphalt, B.cobble, B.gravel, B.sand, B.turf ][ surf ] || B.asphalt ).strip( pts, add( HW, 0, - 1 ), HW, 0.07, 4 );
+			const top = w[ 10 ] && type === 1 ? B.verge : [ B.asphalt, B.cobble, B.gravel, B.sand, B.turf ][ surf ] || B.asphalt;
+			if ( type === 0 && R0 && pts.length > 1 ) top.stripLaid( pts, HW, 0.07, 4, nearNode, laid ); else top.strip( pts, add( HW, 0, - 1 ), HW, 0.07, 4 );
 			if ( type === 1 ) deckBody( pts, ys, hw, width, deckX( w ), kind, w[ 5 ] );
 			if ( type === 2 ) {
 
@@ -3726,19 +3846,6 @@ export class Roads {
 
 		}
 
-		// the street raster's level at a point (NaN off it or off the chunk): junction hulls and joint caps lie on it (below)
-		const R0 = LV[ 0 ];
-		const rasY = ( x, z ) => {
-
-			if ( ! R0 ) return NaN;
-			const fi = x - ox - 0.5, fj = oz - z - 0.5, i = Math.floor( fi ), j = Math.floor( fj );
-			if ( i < 0 || j < 0 || i >= N - 1 || j >= N - 1 ) return NaN;
-			const a = R0[ j * N + i ], b = R0[ j * N + i + 1 ], c2 = R0[ ( j + 1 ) * N + i ], e = R0[ ( j + 1 ) * N + i + 1 ];
-			if ( ! ( a === a && b === b && c2 === c2 && e === e ) ) return NaN;
-			const u = fi - i, v = fj - j;
-			return ( a * ( 1 - u ) + b * u ) * ( 1 - v ) + ( c2 * ( 1 - u ) + e * u ) * v;
-
-		};
 		if ( d.jp ) {
 
 			// The hull lies on the streets under it (Kaardipatrull mxoil9hq, 16 Dec 2026): drawn flat at its node's level it stood up
@@ -3746,55 +3853,15 @@ export class Roads {
 			// what is drawn (9828564) that edge was a step it jumped on. The fan is cut into ~2 m triangles, each corner at the street
 			// raster's level where that is within 1 m of the node (else the node's level: a street passing under or over).
 			// A hull reaching past the chunk (it is listed in one chunk only) takes a plane fitted to its own corners inside the raster.
-			let plane = null;
-			const capY = ( x, z, y ) => {
-
-				let l = rasY( x, z );
-				if ( l !== l && plane ) l = plane[ 0 ] + plane[ 1 ] * ( x - plane[ 3 ] ) + plane[ 2 ] * ( z - plane[ 4 ] );
-				return l === l && Math.abs( l - y ) < 1 ? l : y;
-
-			};
 			for ( const h of d.jp ) {
 
 				const y = h[ 0 ], n = ( h.length - 1 ) / 2;
 				let cx = 0, cz = 0;
 				for ( let k = 1; k < h.length; k += 2 ) { cx += h[ k ]; cz += h[ k + 1 ]; }
 				cx /= n; cz /= n;
-				// the plane: least squares over 1 m samples of the raster inside the hull's box (within 1 m of the node's level)
-				plane = null;
-				{
-
-					let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
-					for ( let k = 1; k < h.length; k += 2 ) { x0 = Math.min( x0, h[ k ] ); x1 = Math.max( x1, h[ k ] ); z0 = Math.min( z0, h[ k + 1 ] ); z1 = Math.max( z1, h[ k + 1 ] ); }
-					let S = 0, Sx = 0, Sz = 0, Sxx = 0, Szz = 0, Sxz = 0, Sy = 0, Sxy = 0, Szy = 0;
-					for ( let x = x0; x <= x1; x += 1 ) for ( let z = z0; z <= z1; z += 1 ) {
-
-						const l = rasY( x, z );
-						if ( l !== l || Math.abs( l - y ) >= 1 ) continue;
-						const X = x - cx, Z = z - cz;
-						S ++; Sx += X; Sz += Z; Sxx += X * X; Szz += Z * Z; Sxz += X * Z; Sy += l; Sxy += X * l; Szy += Z * l;
-
-					}
-					if ( S >= 6 ) {
-
-						// solve [ S Sx Sz; Sx Sxx Sxz; Sz Sxz Szz ] [ a b c ] = [ Sy Sxy Szy ]
-						const M = [ [ S, Sx, Sz, Sy ], [ Sx, Sxx, Sxz, Sxy ], [ Sz, Sxz, Szz, Szy ] ];
-						let ok = true;
-						for ( let col = 0; col < 3 && ok; col ++ ) {
-
-							let piv = col;
-							for ( let r = col + 1; r < 3; r ++ ) if ( Math.abs( M[ r ][ col ] ) > Math.abs( M[ piv ][ col ] ) ) piv = r;
-							if ( Math.abs( M[ piv ][ col ] ) < 1e-6 ) { ok = false; break; }
-							[ M[ col ], M[ piv ] ] = [ M[ piv ], M[ col ] ];
-							for ( let r = 0; r < 3; r ++ ) if ( r !== col ) { const f = M[ r ][ col ] / M[ col ][ col ]; for ( let q = col; q < 4; q ++ ) M[ r ][ q ] -= f * M[ col ][ q ]; }
-
-						}
-						// a plane steeper than 10 % is a misfit (a few cells beside a wall), not a street
-						if ( ok ) { const a = M[ 0 ][ 3 ] / M[ 0 ][ 0 ], b = M[ 1 ][ 3 ] / M[ 1 ][ 1 ], c3 = M[ 2 ][ 3 ] / M[ 2 ][ 2 ]; if ( Math.hypot( b, c3 ) < 0.1 ) plane = [ a, b, c3, cx, cz ]; }
-
-					}
-
-				}
+				let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+				for ( let k = 1; k < h.length; k += 2 ) { x0 = Math.min( x0, h[ k ] ); x1 = Math.max( x1, h[ k ] ); z0 = Math.min( z0, h[ k + 1 ] ); z1 = Math.max( z1, h[ k + 1 ] ); }
+				plane = fitPlane( x0, x1, z0, z1, cx, cz, y );
 				for ( let k = 0; k < n; k ++ ) {
 
 					const ax = h[ 1 + 2 * k ], az = h[ 2 + 2 * k ], bx = h[ 1 + 2 * ( ( k + 1 ) % n ) ], bz = h[ 2 + 2 * ( ( k + 1 ) % n ) ];
@@ -3834,9 +3901,9 @@ export class Roads {
 
 			}
 
-			for ( let k = 0; k < J.length; k += JS ) if ( J[ k + 4 ] ) B.asphalt.disc( J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, 0.071, 14, J[ k + 3 ] );
+			for ( let k = 0; k < J.length; k += JS ) if ( J[ k + 4 ] ) layDisc( J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, J[ k + 3 ] );
 
-		} else for ( let k = 0; k < J.length; k += JS ) B.asphalt.disc( J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, 0.071, 14, J[ k + 3 ] );
+		} else for ( let k = 0; k < J.length; k += JS ) layDisc( J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, J[ k + 3 ] );
 		// one road drawn as two carriageways: a double line between them, or a solid line along each where they are further apart
 		for ( const [ wide, A, Bq ] of PT ? [] : d.ml || [] ) {
 
