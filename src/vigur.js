@@ -210,7 +210,7 @@ export function buildVigur( o ) {
 	for ( const [ x, z, r = 1.2, h = 3.4 ] of o.pillars || [] ) pillar( x, z, r, h );
 	for ( const k of o.kickers || [] ) {
 
-		G.push( kickerGeo( k, y0 ) );
+		if ( ! k.own ) G.push( kickerGeo( k, y0 ) ); // `own`: the site draws the ramp itself (bussipark.js: trailers)
 		if ( k.arch === false ) continue;
 		const v = k.w / 2 + 1.5, ax = k.x - k.dz * v, az = k.z + k.dx * v, bx = k.x + k.dz * v, bz = k.z - k.dx * v, ah = k.archH || 4.6;
 		pillar( ax, az, 0.7, ah ); pillar( bx, bz, 0.7, ah );

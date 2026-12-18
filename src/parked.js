@@ -111,6 +111,7 @@ export class ParkedCars {
 		this.phone = false;
 		this.drawR = Infinity; // cars further than this are not drawn (main.js applyDetail, tier knob parkR)
 		this.clear = null; // { x, z }: keep this spot free (the player's car)
+		this.keepOut = null; // ( x, z ) => true where no parked car may stand (main.js: the bus depot's course and its buses)
 		this.t = 0;
 
 	}
@@ -206,6 +207,7 @@ export class ParkedCars {
 				if ( ! hero && this.offLane( c, x, z ) !== 0 ) continue; // a stall mapped on a street's lane
 				if ( this.skip && this.skip( [ x, z, x + 1, z, x, z + 1 ] ) ) continue;
 				if ( this.clear && Math.hypot( x - this.clear.x, z - this.clear.z ) < 10 ) continue;
+				if ( this.keepOut && this.keepOut( x, z ) ) continue;
 				const y = W.height( x, z );
 				if ( ! hero && ( W.treesNear( x, z, 1.5 ).length || W.closest( probe.set( x, y + 1, z ), 1.7 ) ) ) continue; // trees, posts, walls
 				// nose in, now and then backed in; along a kerb all one way
@@ -235,6 +237,7 @@ export class ParkedCars {
 				const [ cx, cz, cy ] = c.paint.c[ k ], x = cx / 100, z = cz / 100, yaw = cy / 1000;
 				if ( this.skip && this.skip( [ x, z, x + 1, z, x, z + 1 ] ) ) continue;
 				if ( this.clear && Math.hypot( x - this.clear.x, z - this.clear.z ) < 10 ) continue;
+				if ( this.keepOut && this.keepOut( x, z ) ) continue;
 				if ( c.stalls && c.stalls.some( s => Math.abs( s[ 0 ] - x ) < 3.2 && Math.abs( s[ 1 ] - z ) < 3.2 ) ) continue; // a planned stall is here
 				if ( this.offLane( c, x, z ) !== 0 ) continue;
 				const y = W.height( x, z );
@@ -309,6 +312,7 @@ export class ParkedCars {
 					for ( const [ a, b ] of [ [ - 1.1, - 2.4 ], [ 1.1, - 2.4 ], [ - 1.1, 2.4 ], [ 1.1, 2.4 ] ] ) ok = ok && inPoly( P, x + a * ux + b * vx, z + a * uz + b * vz );
 					if ( ! ok ) continue;
 					if ( this.clear && Math.hypot( x - this.clear.x, z - this.clear.z ) < 10 ) continue;
+					if ( this.keepOut && this.keepOut( x, z ) ) continue;
 					if ( W.treesNear( x, z, 2.6 ).length ) continue; // trees, lamp posts, other props, other cars
 					const y = W.height( x, z );
 					if ( W.closest( probe.set( x, y + 1, z ), 2.8 ) ) continue; // buildings
@@ -411,6 +415,7 @@ export class ParkedCars {
 			if ( hash( x, z, 2 ) > 0.55 || ! inPoly( P, x, z ) ) continue;
 			{ const o = this.offLane( c, x, z ); if ( o === null ) continue; if ( o ) { x += o[ 0 ]; z += o[ 1 ]; } }
 			if ( this.clear && Math.hypot( x - this.clear.x, z - this.clear.z ) < 10 ) continue;
+			if ( this.keepOut && this.keepOut( x, z ) ) continue;
 			if ( W.treesNear( x, z, 2.2 ).length ) continue;
 			const y = W.height( x, z );
 			if ( W.closest( probe.set( x, y + 1, z ), 2.2 ) ) continue;
