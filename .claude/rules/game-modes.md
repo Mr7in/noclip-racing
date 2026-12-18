@@ -51,6 +51,7 @@ paths:
   +1 s (main.js `airport.onCone`), shown big: `game.pop( '+1 s', 'pen' )`, #pop.pen in index.html. No reverse direction.
 - (14 Dec 2026) a fourth: `vigur-harku`, Karjääri vigursõit in the Harku stunt park (places/stuntpark.md); its tyre stacks are not
   penalised like cones (they are raceway stacks and fly).
+- (18 Dec 2026, late) the depot course is the first that is not a loop (`open: true`, board `vigur-bussipark2`): start and finish apart, see places/bussipark.md.
 - (18 Dec 2026) a fifth: `vigur-bussipark`, Bussipargi vigursõit in TLT's Kadaka tee depot (places/bussipark.md): parked buses to
   jump over on trailer ramps (`own` kickers, drawn by the site), circle and drive an eight round, the wash hall to drive through.
 - Three courses, new board ids because the courses and the rules changed (old boards stay in the database, unlisted): `vigur-tll`

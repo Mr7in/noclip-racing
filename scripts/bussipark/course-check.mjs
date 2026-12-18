@@ -1,5 +1,5 @@
 // node scripts/bussipark/course-check.mjs > /tmp/course.json : the lap, the course's own buses and ramps for a drawing
-import { coursePath, COURSE, bussiparkTracks, keepBus, WASH, w } from '../../src/bussipark-course.js';
+import { coursePath, COURSE, bussiparkTracks, keepBus, WASH, w, f } from '../../src/bussipark-course.js';
 import fs from 'fs';
 const D = JSON.parse( fs.readFileSync( new URL( '../../src/bussipark-data.json', import.meta.url ) ) );
 const T = bussiparkTracks()[ 0 ];

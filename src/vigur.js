@@ -146,7 +146,7 @@ export function buildVigur( o ) {
 		const quad = ( a, b, c, d, q ) => { for ( const p of [ a, b, c, a, c, d ] ) { P.push( p[ 0 ], yAt( p[ 0 ], p[ 1 ] ) + lift, p[ 1 ] ); K.push( ...q ); } };
 		for ( let i = 2; i < n; i += 3 ) {
 
-			const p = C[ i ], a = C[ ( i - 1 + n ) % n ], b = C[ ( i + 1 ) % n ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) || 1;
+			const p = C[ i ], a = C[ ( i - 1 + n ) % n ], b = C[ o.open ? Math.min( n - 1, i + 1 ) : ( i + 1 ) % n ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) || 1; // (o.open: the line is not a loop)
 			if ( onWord( p[ 0 ], p[ 1 ] ) || ( o.noChev && o.noChev( p[ 0 ], p[ 1 ] ) ) ) continue;
 			const dx = ( b[ 0 ] - a[ 0 ] ) / l, dz = ( b[ 1 ] - a[ 1 ] ) / l, at = ( u, v ) => [ p[ 0 ] + dx * u - dz * v, p[ 1 ] + dz * u + dx * v ];
 			for ( const s of [ - 1, 1 ] ) quad( at( 1.25, 0 ), at( - 0.25, 1.35 * s ), at( - 0.95, 1.35 * s ), at( 0.5, 0 ), cy );
