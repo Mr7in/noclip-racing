@@ -381,7 +381,7 @@ paths:
 - A street with a real wall on one side and a false one on the other (2893,314): the whole width counted as a walled bank and the 5 m ground under it went down to the wall's foot, which showed as 9 m
   pits past the far edge. `d.rwGone` / `one` in the raster: only 2.5 m along the real wall go down there.
 - Checked: 12 boxes none up by it (5_2 369 -> 321, 11_-1 392 -> 379, 14_0 12 -> 0), steps.py 8 squares 9 -> 8, none new; pictures of all places before / after; npm test.
-- Not done: the service road through the Ülemiste rail yard (4451,1455), walls 1..1.8 m beside a road the photo does not show; 371,1071 has a real terrace.
+- Added the same night: the service road through the Ülemiste rail yard (4451,1455): 50 segments on both sides of a road the lidar shows level with the tracks. 371,1071 has a real terrace: left.
 
 ## Curved sunk ramps (map health steps 1537,1104; 1770,-449, 18 Dec 2026, late evening)
 - `src/garage-ramps.json` takes a bent ramp now: `l` and `r` = its two walls from the mouth down (as many points each), `h` = the floor at each pair (instead of `p` / `y`). src/pits.js makes one four-cornered

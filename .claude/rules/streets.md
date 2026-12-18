@@ -352,3 +352,9 @@ paths:
   6 health boxes none up; sweep/paving-overlap.js the same counts at 3 places; pictures; npm test.
 - Same night: on a street's own cell `topY` counts only the cells that are one surface with it (within 8 cm + 13 % of the distance): where a lane meets a street 0.2..0.5 m higher, the paving over the lane
   took the street's level. The 45 squares with the most steps 131 -> 110, none new; -13_2 and -6_5 the same with and without it.
+
+## Lanes sunk beside the road they belong to: rows by hand (map health steps, 18 Dec 2026, late evening)
+- Motorway bus lanes 36073 (5082,5188) and 36069 (9259,10537) sagged 0.3 m under the carriageway they are part of (1 m bare ground: level with it), its edge lay in them as shards; 5005 ran 0.36 m under the edge of
+  8455 in the junction at 2290,860; 1795 (-2437,3418) climbed 0.3 m over a row of parked cars. scripts/levels/hand-rows.json. A scan of every one-way lane beside a kind 1 road (way height less the bare
+  ground, against its two ends) gave 15 runs over 0.2 m; the rest are within 0.26 m, under a bridge (3566) or outside the play area.
+- steps.py: 0.36 -> gone, 0.31 -> gone, 0.33 -> 0.16; six boxes: none up against the same boxes scanned with the old code; npm test.

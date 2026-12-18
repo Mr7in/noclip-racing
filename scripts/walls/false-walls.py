@@ -15,6 +15,7 @@ PLACES = [
 	[ 7335, 155, 7416, 187, 'all' ],     # Väo quarry road (7377,169): one level road on a bank, walls along and between its two lanes
 	[ 4233.5, -57, 4259, -33, 'all' ],   # the street past the garage ramp at 4233,-53: grass verges
 	[ -5485, 5575, -5455, 5590, 'all' ], # Nõmme, the street through the wood (-5470,5583)
+	[ 4360, 1436, 4556, 1475, 'all' ],   # the service road through the Ülemiste rail yard (4451,1455): the 1 m lidar is level across it
 	[ 2945, 1247, 3005, 1279, 'all' ],   # Peterburi tee's north edge by T1 (2986,1269): a low grass bank
 ]
 def height( x, z ):

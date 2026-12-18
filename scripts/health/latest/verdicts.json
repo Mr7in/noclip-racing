@@ -952,8 +952,8 @@
   "verdict": "real",
   "why": "steps.py: step on the lane: 0.83 m. Curved cellar ramp against the house front: the mouth does not show on the photo, the outline is not convex",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797620501352
+  "state": "fixed",
+  "commit": "65dac93"
  },
  "3151_477": {
   "verdict": "real",
@@ -1049,21 +1049,21 @@
   "verdict": "real",
   "date": "2026-12-18",
   "why": "steps.py 0.63 m: curved sunk garage ramp drawn level",
-  "state": "fixing",
-  "at": 1797620501352
+  "state": "fixed",
+  "commit": "65dac93"
  },
  "2679_-485": {
   "verdict": "real",
   "date": "2026-12-18",
   "why": "steps.py 0.38 m: curved sunk ramp along the house drawn level, with loose wall shards",
-  "state": "fixing",
-  "at": 1797620501352
+  "state": "fixed",
+  "commit": "65dac93"
  },
  "1352_23": {
   "verdict": "real",
   "date": "2026-12-18",
   "why": "steps.py 0.32 m: curved sunk ramp drawn level",
-  "state": "fixing",
-  "at": 1797620501352
+  "state": "fixed",
+  "commit": "65dac93"
  }
 }
