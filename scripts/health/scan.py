@@ -150,4 +150,4 @@ async def main():
 			done += 1; r.update( x = x, z = z, at = time.strftime( '%Y-%m-%d', time.gmtime() ), rev = rev ); DB[ '%d_%d' % ( bx, bz ) ] = r; save( DB )
 			print( '%3d / %d  box %d,%d  paved %d  finds %d (%d m2)' % ( i + 1, len( todo ), x, z, r[ 'paved' ], len( r[ 'finds' ] ), r[ 'bad' ] ), flush = True )
 		if b: await b.close()
-asyncio.run( main() )
+if __name__ == '__main__': asyncio.run( main() )

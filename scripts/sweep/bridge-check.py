@@ -5,7 +5,7 @@
 #   kink      a deck whose height bends more than 4 % within 10 m (a hump or a dip in the slab)
 #   steep     a deck steeper than 8 % over 20 m
 # Writes .cache/sweep/bridges.json.
-import json, glob, os, math, collections
+import json, glob, os, sys, math, collections
 import numpy as np
 from scipy.spatial import cKDTree
 ROOT = os.path.join( os.path.dirname( __file__ ), '..', '..' )
@@ -19,40 +19,58 @@ for f in sorted( glob.glob( os.path.join( ROOT, 'public/city/pk_o_*.txt' ) ) ):
 			fl, ys = w[ 7 ], w[ 9 ] if len( w ) > 9 and isinstance( w[ 9 ], list ) else None
 			pts = np.array( fl, float ).reshape( -1, 2 )
 			for e in ( 0, -1 ): ends_all.append( ( pts[ e, 0 ], pts[ e, 1 ], ys[ e ] if ys else np.nan, w[ 12 ], w[ 4 ] ) )
-			if w[ 4 ] != 1 or not ys: continue
+			if w[ 4 ] != 1 or not ys or len( pts ) < 2: continue
 			decks.setdefault( w[ 12 ], [] ).append( ( pts, np.array( ys, float ), w[ 0 ], w[ 1 ] ) )
 		pr = d.get( 'pr', [] )
 		for k in range( 0, len( pr ) - 6, 7 ): piers.append( pr[ k: k + 7 ] )
 print( 'deck ways', len( decks ), 'pier rows', len( piers ) )
 PT = cKDTree( np.array( [ ( p[ 0 ], p[ 1 ] ) for p in piers ] ) ) if piers else None
 EA = np.array( [ ( e[ 0 ], e[ 1 ] ) for e in ends_all ] ); ET = cKDTree( EA )
-T = json.load( open( os.path.join( ROOT, 'public/city/manifest.json' ) ) )[ 'terrain' ]; TC = {}
+sys.path.insert( 0, os.path.join( ROOT, 'scripts', 'terrain' ) )
+from model import tile
+T = json.load( open( os.path.join( ROOT, 'public/city/manifest.json' ) ) )[ 'terrain' ]
 def terrain( x, z ):
 	E, N = x + 542000, 6589000 - z; span = T[ 'tile' ] * T[ 'cell' ]
-	tx, ty = int( ( E - T[ 'e0' ] ) // span ), int( ( N - T[ 'n0' ] ) // span ); k = f'{tx}_{ty}'
-	if k not in TC:
-		f = os.path.join( ROOT, f'public/city/h_{k}.bin' )
-		TC[ k ] = np.fromfile( f, np.int16 ).reshape( T[ 'tile' ] + 1, -1 ) if os.path.exists( f ) else None
-	d = TC[ k ]
+	tx, ty = int( ( E - T[ 'e0' ] ) // span ), int( ( N - T[ 'n0' ] ) // span )
+	d = tile( 'h', tx, ty )
 	if d is None: return np.nan
 	gx, gy = ( E - T[ 'e0' ] - tx * span ) / T[ 'cell' ], ( N - T[ 'n0' ] - ty * span ) / T[ 'cell' ]
-	return float( d[ int( round( gy ) ), int( round( gx ) ) ] ) / 10
+	i, j = min( int( gx ), d.shape[1] - 2 ), min( int( gy ), d.shape[0] - 2 )
+	u, v = gx - i, gy - j
+	return float( (1-v)*((1-u)*d[j,i] + u*d[j,i+1]) + v*((1-u)*d[j+1,i] + u*d[j+1,i+1]) )
+def chains(pieces):
+	# A curved ramp can turn back along its chord. Follow actual endpoints,
+	# reversing fragments when needed. Never bridge a missing span with a chord.
+	remaining = {}
+	for pts, ys, kind, width in pieces:
+		key = tuple(map(tuple, np.round(pts, 2)))
+		remaining.setdefault(min(key, key[::-1]), (pts, ys, kind, width))
+	while remaining:
+		pts, ys, kind, width = remaining.popitem()[1]
+		for _ in range(2):
+			while remaining:
+				options = []
+				for key,(p,h,_,_) in remaining.items():
+					for end in (0,-1):
+						dist = np.linalg.norm(pts[-1]-p[end])
+						if dist <= 0.16:
+							a, b = pts[-1]-pts[-2], p[1 if end == 0 else -2]-p[end]
+							cos = (a @ b) / max(1e-8, np.linalg.norm(a)*np.linalg.norm(b))
+							options.append((dist + 0.1*(1-cos), key, end))
+				if not options: break
+				_, key, end = min(options)
+				p,h,_,_ = remaining.pop(key)
+				if end == -1: p,h = p[::-1],h[::-1]
+				pts,ys = np.concatenate((pts,p)),np.concatenate((ys,h))
+			pts,ys = pts[::-1],ys[::-1]
+		yield pts,ys,kind
+
 finds = []
-for wid, pieces in decks.items():
-	# one polyline per way: join the pieces in chunk order by their ends
-	seen = set(); uniq = []
-	for p in pieces:
-		k = ( round( p[ 0 ][ 0, 0 ], 1 ), round( p[ 0 ][ 0, 1 ], 1 ), round( p[ 0 ][ -1, 0 ], 1 ) )
-		if k not in seen: seen.add( k ); uniq.append( p )
-	pieces = uniq
-	pts = np.concatenate( [ p[ 0 ] for p in pieces ] ); ys = np.concatenate( [ p[ 1 ] for p in pieces ] )
-	o = np.argsort( np.arctan2( 0, 1 ) + ( pts - pts[ 0 ] ) @ ( ( pts[ -1 ] - pts[ 0 ] ) / ( np.linalg.norm( pts[ -1 ] - pts[ 0 ] ) + 1e-9 ) ) )
-	pts, ys = pts[ o ], ys[ o ]
+for wid, (pts, ys, kind) in ((wid, chain) for wid, parts in decks.items() for chain in chains(parts)):
 	keep = np.r_[ True, np.linalg.norm( np.diff( pts, axis = 0 ), axis = 1 ) > 0.05 ]; pts, ys = pts[ keep ], ys[ keep ]
 	if len( pts ) < 2: continue
 	s = np.r_[ 0, np.cumsum( np.linalg.norm( np.diff( pts, axis = 0 ), axis = 1 ) ) ]; L = s[ -1 ]
 	if L < 8: continue
-	kind = pieces[ 0 ][ 2 ]
 	# supports along the deck
 	sup = [ 0, L ]
 	if PT is not None:

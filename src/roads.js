@@ -1,3 +1,5 @@
+import YARD from './ulemiste-yard.json';
+import { widthFn, reachesDeck, bankHeight, yardHeight } from './road-profile.js';
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
 import STRUCT from './structures-data.json';
@@ -45,7 +47,7 @@ export const DROP_WAYS = new Set(), FLAT_WAYS = new Set(), DROP_PIERS = []; // D
 // at x 2905 ended 1.2 m under the south lanes in a black step (Kaardipatrull mxnlg9fx, 16 Dec 2026). Every piece of the way,
 // in every chunk, takes the profile's heights (no seams at chunk edges); junction discs, caps, ghost pieces and the rock
 // cutting's floor within 12 m that stood at the old level move down by the same dy.
-const WLV = new Map( Object.entries( WAY_LEVELS.ways || {} ).map( ( [ id, P ] ) => [ + id, P ] ) );
+const WLV = new Map( Object.entries( { ...WAY_LEVELS.ways, ...YARD } ).map( ( [ id, P ] ) => [ + id, P ] ) );
 // each profile's box + 12 m: most of them are nowhere near a given point
 const WLB = new Map( [ ...WLV.values() ].map( P => { let a = Infinity, b = - Infinity, c = Infinity, e = - Infinity; for ( const q of P ) { a = Math.min( a, q[ 0 ] ); b = Math.max( b, q[ 0 ] ); c = Math.min( c, q[ 1 ] ); e = Math.max( e, q[ 1 ] ); } return [ P, [ a - 12, b + 12, c - 12, e + 12 ] ]; } ) );
 function levelOn( P, x, z ) {
@@ -1421,14 +1423,6 @@ function closeWallGaps( d ) {
 
 }
 
-function widthFn( w ) {
-
-	const X = w[ 11 ];
-	if ( ! X || ! ( X[ 3 ] || X[ 7 ] ) ) return null;
-	const W = w[ 1 ], L = X[ 2 ], T0 = X[ 3 ], d0 = X[ 4 ] - W, T1 = X[ 7 ], d1 = X[ 8 ] - W;
-	return s => W + ( T0 ? d0 * ( 1 - ease( s / T0 ) ) : 0 ) + ( T1 ? d1 * ( 1 - ease( ( L - s ) / T1 ) ) : 0 );
-
-}
 
 // the points of a piece with their height and distance along the way (p.s); finer inside a taper so it curves
 // pavements stand this much over the street (Martin, 2.12.2026: a low kerb, felt but no fall)
@@ -2273,7 +2267,8 @@ export class Roads {
 		// cells of a raised level laid by the round end of a deck or a raised junction disc (bit 1 deck, 2 tunnel)
 		const CAP = new Uint8Array( N * N );
 		const level = t => LV[ t ] || ( LD[ t ] = new Float32Array( N * N ).fill( 1e9 ), LA[ t ] = new Float32Array( N * N ).fill( NaN ), LV[ t ] = new Float32Array( N * N ).fill( NaN ) );
-		const fillSeg = ( ax, az, bx, bz, hw, code, lv, ya, yb ) => {
+		let foot = null;
+		const fillSeg = ( ax, az, bx, bz, hw, code, lv, ya, yb, taper = null, isFoot = false ) => {
 
 			const [ ai, aj ] = cell( ax, az ), [ bi, bj ] = cell( bx, bz );
 			const i0 = Math.max( 0, Math.floor( Math.min( ai, bi ) - hw ) ), i1 = Math.min( N - 1, Math.ceil( Math.max( ai, bi ) + hw ) );
@@ -2291,6 +2286,8 @@ export class Roads {
 				const t0 = ( ( px - ai ) * dx + ( py - aj ) * dy ) / l2, t = Math.max( 0, Math.min( 1, t0 ) );
 				const ex = ai + dx * t - px, ey = aj + dy * t - py, e2 = ex * ex + ey * ey;
 				if ( e2 > hw * hw ) continue;
+				// hw bounds the search. Use the same width as the mesh at this station.
+				if ( taper && e2 > taper( t ) ** 2 ) continue;
 				// (a street running along the foot of a wall is drawn a little wider than it is: its cells beyond the wall are not street)
 				if ( wallCut && e2 > 0.2 && wallCut( ox + px, oz - py, ox + px + ex, oz - py - ey ) ) continue;
 				const k = j * N + i;
@@ -2305,7 +2302,7 @@ export class Roads {
 
 					}
 
-					if ( cross ? y > o : e2 < D[ k ] ) { D[ k ] = e2; V[ k ] = y; A[ k ] = dir; if ( lv ) CAP[ k ] = ( dir !== dir || t0 < 0 || t0 > 1 ) ? CAP[ k ] | lv : CAP[ k ] & ~ lv; }
+					if ( cross ? y > o : e2 < D[ k ] ) { if ( foot && lv === 1 ) foot[ k ] = + isFoot; D[ k ] = e2; V[ k ] = y; A[ k ] = dir; if ( lv ) CAP[ k ] = ( dir !== dir || t0 < 0 || t0 > 1 ) ? CAP[ k ] | lv : CAP[ k ] & ~ lv; }
 
 				}
 				if ( code && ( ras[ k ] === 0 || code === 1 ) ) ras[ k ] = code;
@@ -2401,7 +2398,7 @@ export class Roads {
 			for ( let k = 0, q = 0; k + 3 < flat.length; k += 2, q ++ ) {
 
 				// the way is as wide here as it is drawn (it may be narrowing to the next way)
-				const sB = sAt + Math.hypot( flat[ k + 2 ] - flat[ k ], flat[ k + 3 ] - flat[ k + 1 ] );
+				const sA = sAt, sB = sAt + Math.hypot( flat[ k + 2 ] - flat[ k ], flat[ k + 3 ] - flat[ k + 1 ] );
 				const half = ( wAt ? Math.max( wAt( sAt ), wAt( sB ) ) : width ) / 2, hw = half + ( kind >= 4 ? 0 : 0.25 );
 				sAt = sB;
 				if ( ys && type === 1 && w[ 13 ] ) {
@@ -2416,7 +2413,8 @@ export class Roads {
 
 				} else if ( ys ) {
 
-					fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 2 ], flat[ k + 3 ], hw + ( type ? 0.05 : 0 ), code, LEVEL[ type ], ys[ q ], ys[ q + 1 ] );
+					const taper = wAt && ! type && kind <= 3 ? t => wAt( sA + t * ( sB - sA ) ) / 2 + 0.25 : null;
+					fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 2 ], flat[ k + 3 ], hw + ( type ? 0.05 : 0 ), code, LEVEL[ type ], ys[ q ], ys[ q + 1 ], taper );
 					if ( type ) walls.push( flat[ k ], flat[ k + 1 ], ys[ q ], flat[ k + 2 ], flat[ k + 3 ], ys[ q + 1 ], half, type );
 
 				} else fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 2 ], flat[ k + 3 ], hw, code );
@@ -2437,7 +2435,8 @@ export class Roads {
 
 		for ( let k = 0; k < J.length; k += JS ) fillSeg( J[ k ], J[ k + 1 ], J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, 1, LEVEL[ J[ k + 4 ] ], J[ k + 3 ], J[ k + 3 ] );
 		// footbridges
-		for ( const [ , width, , , flat ] of d.d || [] ) for ( let k = 0; k + 5 < flat.length; k += 3 ) fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 3 ], flat[ k + 4 ], width / 2 + 0.3, 0, 1, flat[ k + 2 ], flat[ k + 5 ] );
+		if ( d.d?.length ) foot = new Uint8Array( N * N );
+		for ( const [ , width, , , flat ] of d.d || [] ) for ( let k = 0; k + 5 < flat.length; k += 3 ) fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 3 ], flat[ k + 4 ], width / 2 + 0.3, 0, 1, flat[ k + 2 ], flat[ k + 5 ], null, true );
 		pedLevels( d, LV, level, cell, ox, oz, N, W, TC );
 
 		// The round end of a deck (or a raised junction disc) where a ramp on the ground goes on from it: the ground street
@@ -2528,7 +2527,7 @@ export class Roads {
 			for ( let j = Math.max( 0, Math.floor( mj - R ) ); j <= Math.min( N - 1, mj + R ); j ++ ) for ( let i = Math.max( 0, Math.floor( mi - R ) ); i <= Math.min( N - 1, mi + R ); i ++ ) if ( ( ox + i + 0.5 - M[ k ] ) * M[ k + 3 ] + ( oz - j - 0.5 - M[ k + 1 ] ) * M[ k + 4 ] < - 0.3 ) LV[ 2 ][ j * N + i ] = NaN;
 
 		}
-		c.surf = ras; c.up = raisedMask; c.roadY = LV[ 0 ]; c.deck = LV[ 1 ]; c.tun = LV[ 2 ]; c.tunH = TH; c.walls = walls.length ? walls : null;
+		c.surf = ras; c.up = raisedMask; c.roadY = LV[ 0 ]; c.deck = LV[ 1 ]; c.footDeck = foot; c.tun = LV[ 2 ]; c.tunH = TH; c.walls = walls.length ? walls : null;
 		yield; if ( ! c.alive ) return;
 		// ---- the ground takes the shape of the streets: raised or cut to the road, blending out over 12 m ----
 		// Retaining walls (d.rw, prepare-extra): a street on an embankment or in a cutting with no room for a bank. Outside a
@@ -2860,6 +2859,24 @@ export class Roads {
 
 			const adj = new Float32Array( N * N );
 			for ( let k = 0; k < N * N; k ++ ) { if ( ( k & 8191 ) === 8191 && tick() ) { yield; if ( ! c.alive ) return null; } const t = Math.min( 1, Math.max( 0, dist[ k ] - pad ) / 12 ); adj[ k ] = del[ k ] * ( 1 - t * t * ( 3 - 2 * t ) ) + ( TC ? TC[ k ] : 0 ); }
+			// Limit the correction to the two surveyed sites and leave road cells
+			// alone. Apply it in both the physics and the visual pass.
+			const bank = ox < 5235 && ox + N > 5163 && oz > -3369 && oz - N < -3299;
+			const yard = ox < 4500 && ox + N > 3790 && oz > 1380 && oz - N < 1480;
+			if ( bank || yard ) for ( let j = 0; j < N; j ++ ) {
+
+				const z = oz - j - 0.5;
+				if ( bank ? z < -3369 || z > -3299 : z < 1380 || z > 1480 ) continue;
+				for ( let i = 0; i < N; i ++ ) {
+
+					const k = j * N + i, x = ox + i + 0.5;
+					if ( Number.isFinite( V[ k ] ) || ( bank ? x < 5163 || x > 5235 : x < 3790 || x > 4500 ) ) continue;
+					const base = W.smoothAt( x, z ), y = base + adj[ k ];
+					adj[ k ] = ( bank ? bankHeight( x, z, y ) : yardHeight( YARD, x, z, y ) ) - base;
+
+				}
+
+			}
 			return adj;
 
 		};
@@ -5224,14 +5241,17 @@ export class Roads {
 		for ( const w of c.data.w || [] ) {
 
 			if ( w[ 0 ] > 3 || w[ 10 ] ) continue;
-			const f = w[ 7 ], ys = w[ 9 ], hw = w[ 1 ] / 2 + 0.3;
+			const f = w[ 7 ], ys = w[ 9 ], wAt = widthFn( w );
+			let sAt = w[ 11 ]?.[ 1 ] || 0;
 			for ( let k = 0; k + 3 < f.length; k += 2 ) {
 
 				const ax = f[ k ], az = f[ k + 1 ], dx = f[ k + 2 ] - ax, dz = f[ k + 3 ] - az, l2 = dx * dx + dz * dz;
 				if ( l2 < 1e-4 ) continue;
 				const t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) );
 				const px = ax + dx * t, pz = az + dz * t, d = Math.hypot( x - px, z - pz );
-				if ( d > hw || d >= bd ) continue;
+				const width = wAt ? wAt( sAt + t * Math.sqrt( l2 ) ) : w[ 1 ];
+				if ( wAt ) sAt += Math.sqrt( l2 );
+				if ( d > width / 2 + 0.3 || d >= bd ) continue;
 				if ( ys && ys.length > ( k >> 1 ) + 1 && y !== undefined ) { const yy = ys[ k >> 1 ] + ( ys[ ( k >> 1 ) + 1 ] - ys[ k >> 1 ] ) * t; if ( Math.abs( y - yy ) > 3 ) continue; }
 				const l = Math.sqrt( l2 );
 				bd = d; best = { w, ux: dx / l, uz: dz / l, o: ( ( x - ax ) * dz - ( z - az ) * dx ) / l };
@@ -5380,7 +5400,7 @@ export class Roads {
 
 			const v = this.sample( c.deck, fx, fy );
 			// a deck counts only for a car near its level: under a viaduct the street below is the ground
-			if ( v === v && ( yRef === undefined || yRef > v - 1.5 ) ) return v + 0.065;
+			if ( reachesDeck( v, yRef, this.onFootDeck( c, fx, fy ) ) ) return v + 0.065;
 
 		}
 
@@ -5447,12 +5467,22 @@ export class Roads {
 
 	}
 
+	onFootDeck( c, fx, fy ) {
+
+		if ( ! c.footDeck ) return false;
+		// The deck sampler borrows an adjacent cell at the very edge of a strip.
+		const i = Math.max( 0, Math.min( 248, Math.floor( fx - 0.5 ) ) ), j = Math.max( 0, Math.min( 248, Math.floor( fy - 0.5 ) ) );
+		const k = j * 250 + i, a = c.footDeck;
+		return a[ k ] || a[ k + 1 ] || a[ k + 250 ] || a[ k + 251 ];
+
+	}
+
 	deckY( x, z, yRef ) {
 
 		const c = this.at( x, z );
 		if ( ! c || ! c.deck ) return null;
 		const v = this.sample( c.deck, this._fx, this._fy );
-		return v === v && ( yRef === undefined || yRef > v - 1.5 ) ? v : null;
+		return reachesDeck( v, yRef, this.onFootDeck( c, this._fx, this._fy ) ) ? v : null;
 
 	}
 

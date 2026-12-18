@@ -1,0 +1,104 @@
+name: Map regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/roads.js'
+      - 'src/road-profile.js'
+      - 'src/ulemiste-yard.json'
+      - 'src/world.js'
+      - 'src/paint.js'
+      - 'public/paint/**'
+      - 'scripts/health/**'
+      - 'scripts/paint/**'
+      - 'scripts/road-profile-test.mjs'
+      - 'scripts/paint-test.mjs'
+      - 'scripts/city.json'
+      - 'scripts/sweep/bridge-check.py'
+  schedule:
+    - cron: '35 1 * * *'
+concurrency:
+  group: map-regression-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node scripts/paint/paint-audit.mjs --check > paint-review.json
+      - run: npm ci
+      - run: node scripts/fetch-city.mjs
+      - run: python3 -m pip install numpy scipy pillow playwright
+      - run: python3 scripts/sweep/bridge-check.py
+      - name: Check crossings and bridge approaches
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > "$RUNNER_TEMP/map-vite.log" 2>&1 &
+          for i in {1..30}; do curl -sf http://127.0.0.1:5173/ >/dev/null && break; sleep 1; done
+          WAIT=4500 python3 -u scripts/health/approaches.py
+      - name: Render compact review sheet for the two bridge sites
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          import base64, io
+          sheet = Image.new("RGB",(480,540))
+          for i,name in enumerate(("pirita","yard")):
+              frame = Image.open(".cache/approaches/"+name+".jpg")
+              sheet.paste(frame.resize((480,270)),(0,i*270))
+          sheet.save(".cache/approaches/bridges.jpg", quality=78)
+          # Text-only CI clients can read the preview without downloading the full map archive.
+          print("::group::Bridge review sheet (JPEG)")
+          data=base64.b64encode(open(".cache/approaches/bridges.jpg","rb").read()).decode()
+          for start in range(0,len(data),1024): print('PREVIEW',data[start:start+1024])
+          print("::endgroup::")
+          PY
+      - name: Scan changed roads and compare the drawn surfaces to LiDAR
+        env:
+          STEPS_OUT: .cache/lanes.json
+          HEALTH_OUT: .cache/health-ci
+          WAIT: '5000'
+        run: |
+          python3 scripts/health/scan.py 5200,-3335 3750,1250 4250,1250 4750,1250
+          python3 scripts/health/lanes.py 5200,-3335 4269,1414
+          python3 scripts/health/check-sites.py
+      - name: Rotate through the full road network
+        if: github.event_name == 'schedule'
+        env:
+          STEPS_OUT: .cache/nightly.json
+          MINUTES: '20'
+        run: python3 scripts/health/lanes.py --nightly
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map-review
+          path: |
+            .cache/approaches/
+            .cache/sweep/bridges.json
+            paint-review.json
+            .cache/lanes.json
+            .cache/health-ci/
+            .cache/nightly.json
+          include-hidden-files: true
+          retention-days: 7
+  game:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node scripts/fetch-city.mjs
+      - run: npm test
+      - run: npm run build
