@@ -81,7 +81,7 @@
  },
  "3372_2032": {
   "verdict": "not_a_fault",
-  "why": "station building roof (\u00dclemiste), not a street",
+  "why": "station building roof (Ülemiste), not a street",
   "date": "2026-12-15"
  },
  "-2508_1752": {
@@ -316,7 +316,7 @@
  },
  "4269_1414": {
   "verdict": "real",
-  "why": "rail yard service track 1.5 m under the lidar; low. 18 Dec 2026: the two service roads along the \u00dclemiste rail yard (38717, 38718, with 38720, 34107) lie 1..2.6 m under the lidar for 1 km (x 3580..4650; also the unjudged finds 3708,1422 and 3928,1425) and the street shaping sinks the band of tracks between them. Tried their heights off the lidar (junction-rows.py SET=[38717,38718,38720,34107] C=4269,1425 R=800,860 DECKWAY=[] MEDIAN=4): boxes 7_2 1404 -> 289, 8_2 1007 -> 0, 9_2 99 -> 0, but the rails and sleepers keep their own low heights (half buried in the raised ground) and the footbridge over the yard at 4476,1432 came within reach of driveY (a 3.8 m spike, walls/check.py). Needs the rail heights raised with it and the footbridge kept out of driveY; not shipped",
+  "why": "rail yard service track 1.5 m under the lidar; low. 18 Dec 2026: the two service roads along the Ülemiste rail yard (38717, 38718, with 38720, 34107) lie 1..2.6 m under the lidar for 1 km (x 3580..4650; also the unjudged finds 3708,1422 and 3928,1425) and the street shaping sinks the band of tracks between them. Tried their heights off the lidar (junction-rows.py SET=[38717,38718,38720,34107] C=4269,1425 R=800,860 DECKWAY=[] MEDIAN=4): boxes 7_2 1404 -> 289, 8_2 1007 -> 0, 9_2 99 -> 0, but the rails and sleepers keep their own low heights (half buried in the raised ground) and the footbridge over the yard at 4476,1432 came within reach of driveY (a 3.8 m spike, walls/check.py). Needs the rail heights raised with it and the footbridge kept out of driveY; not shipped",
   "date": "2026-12-16",
   "state": "blocked"
  },
@@ -351,7 +351,7 @@
  },
  "11891_8173": {
   "verdict": "real",
-  "why": "gap between the road bridge and the footbridge over the river filled at deck height (outside Tallinn, J\u00f5el\u00e4htme). 17 Dec 2026 (evening): box 23_16 scanned again at a223baa: 0 finds (was 139 m2 at d5eddf6). The deck gap filler change of 38413d2 (only a 2 m crack beside a measured slab edge) had already opened the gap; the old find was from the scan before it. Seen in the game: road deck 5176 and the cycle bridge stand apart. Note: the river under them is not drawn (flat grass), not a paved-surface fault",
+  "why": "gap between the road bridge and the footbridge over the river filled at deck height (outside Tallinn, Jõelähtme). 17 Dec 2026 (evening): box 23_16 scanned again at a223baa: 0 finds (was 139 m2 at d5eddf6). The deck gap filler change of 38413d2 (only a 2 m crack beside a measured slab edge) had already opened the gap; the old find was from the scan before it. Seen in the game: road deck 5176 and the cycle bridge stand apart. Note: the river under them is not drawn (flat grass), not a paved-surface fault",
   "date": "2026-12-17",
   "state": "fixed",
   "commit": "38413d2"
@@ -425,7 +425,7 @@
  },
  "7440_197": {
   "verdict": "real",
-  "why": "road on the bank by the V\u00e4o quarry 1.8 m under the lidar (outside Tallinn)",
+  "why": "road on the bank by the Väo quarry 1.8 m under the lidar (outside Tallinn)",
   "date": "2026-12-17",
   "state": "fixed",
   "commit": "7241eae"
@@ -464,7 +464,7 @@
  },
  "-285_2777": {
   "verdict": "real",
-  "why": "yard north-east of the Kitsek\u00fcla level crossing lies flat at 21.2 (lidar) while the street climbs to the crossing; the yard paving is shaped to the street's level (1.8 m over the lidar, 0.9 before the street was raised). Needs a bank / retaining edge between the street and the yard. 17 Dec 2026 (evening): the terrain model under the crossing street is ~3 m low (19.5 under a 22.5 street), and three base map polygons beside the yard (the paved walk along the siding, type 6; the walk along the building, type 5; an island, type 2) took the street's +3 m offset as ground sources (AM) and held the whole yard up. roads.js AM_SKIP (a point inside each): they keep the 12 m blend. Box -1_5 883 -> 682, the find 220 -> 0 m2 (49 m2 left at the bank's foot, +1.2 m); walls/check.py -320,2785 22 -> 22",
+  "why": "yard north-east of the Kitseküla level crossing lies flat at 21.2 (lidar) while the street climbs to the crossing; the yard paving is shaped to the street's level (1.8 m over the lidar, 0.9 before the street was raised). Needs a bank / retaining edge between the street and the yard. 17 Dec 2026 (evening): the terrain model under the crossing street is ~3 m low (19.5 under a 22.5 street), and three base map polygons beside the yard (the paved walk along the siding, type 6; the walk along the building, type 5; an island, type 2) took the street's +3 m offset as ground sources (AM) and held the whole yard up. roads.js AM_SKIP (a point inside each): they keep the 12 m blend. Box -1_5 883 -> 682, the find 220 -> 0 m2 (49 m2 left at the bank's foot, +1.2 m); walls/check.py -320,2785 22 -> 22",
   "date": "2026-12-17",
   "state": "fixed",
   "commit": "687b66b"
@@ -473,7 +473,7 @@
   "verdict": "real",
   "state": "fixed",
   "date": "2026-12-18",
-  "why": "Tallinn Airport (not \u00dclemiste centre): the departures deck at 44.8 with its car park and two ramps; the map had its streets on the ground and drew deck and terminal as one solid house with a photo roof. Built as an open deck on columns: src/airport-deck.json (scripts/airport/deck.py), malls.js openDeck / buildBank. Box 6_4 554 -> 236 (left: the slip road into the lower level, 1.5 m under the lidar)"
+  "why": "Tallinn Airport (not Ülemiste centre): the departures deck at 44.8 with its car park and two ramps; the map had its streets on the ground and drew deck and terminal as one solid house with a photo roof. Built as an open deck on columns: src/airport-deck.json (scripts/airport/deck.py), malls.js openDeck / buildBank. Box 6_4 554 -> 236 (left: the slip road into the lower level, 1.5 m under the lidar)"
  },
  "272_-371": {
   "verdict": "not_a_fault",
@@ -534,7 +534,7 @@
  },
  "4113_-2048": {
   "verdict": "real",
-  "why": "Maarjam\u00e4e memorial: the paved walk lies in a 1.9 m deep straight ditch, the 5 m terrain smooths it, paving 1 m too high",
+  "why": "Maarjamäe memorial: the paved walk lies in a 1.9 m deep straight ditch, the 5 m terrain smooths it, paving 1 m too high",
   "date": "2026-12-18",
   "state": "fixed",
   "commit": "d9acead"
@@ -705,7 +705,9 @@
  "-631_-1589": {
   "verdict": "real",
   "why": "the low lane and yard north of the raised street (lidar 4.5 m) are drawn 2.5 m up on its smoothed slope, in grey shards beside the underpass at -690,-1600; also -725,-1603. The photo has a retaining wall along the street",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797581709600
  },
  "-1439_8046": {
   "verdict": "not_a_fault",
