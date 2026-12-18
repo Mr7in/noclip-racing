@@ -338,16 +338,14 @@
   "date": "2026-12-17"
  },
  "-6401_9969": {
-  "verdict": "real",
-  "why": "yard drawn 1 m over a flat lidar yard (outside Tallinn), small",
+  "verdict": "not_a_fault",
+  "why": "yard drawn 1 m over a flat lidar yard (outside Tallinn), small. 18 Dec 2026: the lidar has a bare construction pad where the 2023 photo has the finished yard and roads; built after the flight",
   "date": "2026-12-17"
  },
  "-6710_945": {
-  "verdict": "real",
-  "why": "footway drawn ~1 m over the lidar along the main road, small, not visible as a step",
-  "date": "2026-12-17",
-  "state": "fixing",
-  "at": 1797553747619
+  "verdict": "not_a_fault",
+  "why": "footway drawn ~1 m over the lidar along the main road, small, not visible as a step. 18 Dec 2026: the lidar was flown before Paldiski mnt was rebuilt here: it has the old ditch where the 2023 photo has the new cycle path, as the game draws it",
+  "date": "2026-12-17"
  },
  "11891_8173": {
   "verdict": "real",
@@ -395,11 +393,9 @@
   "date": "2026-12-17"
  },
  "-7098_844": {
-  "verdict": "real",
-  "why": "footway 1.4 m over the lidar beside the main road (same road as -6710_945), small",
-  "date": "2026-12-17",
-  "state": "fixing",
-  "at": 1797553747595
+  "verdict": "not_a_fault",
+  "why": "footway 1.4 m over the lidar beside the main road (same road as -6710_945), small. 18 Dec 2026: the lidar was flown before Paldiski mnt was rebuilt here: it has the old ditch where the 2023 photo has the new cycle path, as the game draws it",
+  "date": "2026-12-17"
  },
  "5242_1086": {
   "verdict": "not_a_fault",
@@ -409,7 +405,9 @@
  "6414_-2692": {
   "verdict": "real",
   "why": "road 1.3 m over the lidar on a slope (Pirita, Kloostrimetsa), not visible",
-  "date": "2026-12-17"
+  "date": "2026-12-17",
+  "state": "fixing",
+  "at": 1797554048819
  },
  "262_-387": {
   "verdict": "not_a_fault",
@@ -442,7 +440,9 @@
  "6871_-7932": {
   "verdict": "real",
   "why": "path junction in the wood 2.4 m over a smooth slope (outside Tallinn), small",
-  "date": "2026-12-17"
+  "date": "2026-12-17",
+  "state": "fixing",
+  "at": 1797554048842
  },
  "3929_315": {
   "verdict": "not_a_fault",
