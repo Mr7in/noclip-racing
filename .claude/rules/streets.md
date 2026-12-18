@@ -302,3 +302,7 @@ paths:
 - 69 runs tried, 102 ways kept: a run steeper than 1 : 5 afterwards is the bank beside the road, not the road, and is left out; `SKIP` /
   `HOLD` by hand. Check of 38 scanned boxes: bad 17 003 -> 10 979 m2, none up. Open: the 1 : 4 hill road 25692 in Viimsi (trees, the true
   grade is not readable), 863,1171 (grade 0.29), and the quarry edge road 28513 (walls.js shapes it again after way-levels).
+
+## Streets smoothed off their hill, second run on the right terrain (18 Dec 2026, morning)
+- hill-ways.py again once the terrain stood at its true place (map-build.md "The whole terrain stood 2.5 m too far north-east"): the model and the lidar now agree on 42 more runs
+  (30 m+, 0.7..3.2 m off), 78 ways added to hill-rows.json. 36 boxes: -5_-7 338 -> 84, -21_1 258 -> 26, 14_-6 194 -> 0, 0_0 294 -> 157. Left out: 15196 (the car park beside it sank with it).

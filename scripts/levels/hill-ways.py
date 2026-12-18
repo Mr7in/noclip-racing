@@ -70,7 +70,7 @@ print( 'points', len( Y ), 'runs off the terrain', len( comps ) )
 # (under trees the lidar lies over the terrain: a street drawn UNDER the terrain there is still wrong, one over it may be a bank)
 # left out by hand: the interchange south of Järveküla built after the lidar flight (verdict 1725_8826)
 # the service road on the quarry's edge 8473,-144 (walls.js shapes it again), Narva mnt's lane 3422 and 4254 (health score did not gain)
-SKIP = { 21164, 22142, 28513, 29472, 3422, 4254, 33487, 33504, 37182, 38840, 33498, 33501, 37425, 38839 }
+SKIP = { 21164, 22142, 28513, 29472, 3422, 4254, 33487, 33504, 37182, 38840, 33498, 33501, 37425, 38839, 15196 }
 HOLD = { 25692, 25564, 35457 } # keep the map's heights (under trees, the terrain model has the bank: 1 : 4), what joins them eases to them
 NEW = {}; rep = []
 for C, L in sorted( comps, key = lambda c: - max( abs( D0[ p ] ) for p in c[ 0 ] ) * c[ 1 ] ):

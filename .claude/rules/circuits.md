@@ -257,3 +257,12 @@ paths:
   the asphalt in 1 m steps. (Without the street test a drive climbing out of the cutting at 5970,-428 got a 0.25 m step.)
 - Lock: 11_-1 1004 -> 831, the other ten Laagna boxes none rose; walls/check.py 5851,-488 18 -> 18 (same steps), 2908,258 7,
   5296,-371 40, 6500,-500 40 unchanged; pictures before / after (shelter on the floor, the wall at the pocket's back); npm test.
+
+## Cutting walls with a slip road behind them (18 Dec 2026, morning)
+- walls/check.py showed steps of 1.6..2.3 m ON Laagna tee's slip roads at Smuuli (ways 13157, 444, 448), seen in the game as grey shards across the lane. laagna.py reads a wall's
+  top off the rock up to 20 m behind it; where a slip road climbs out between the wall and the rock, the ground behind the wall is the slip road's verge. roads.js raised all
+  of it to the rock's top, the road ran in a slot, and the base map's asphalt laid over that ground (which the car drives on) stood over the lane.
+- `python3 scripts/cuttings/ramp-walls.py [WRITE=1]` (after laagna, facades, tree-walls, recessed): an end's top comes down to the lowest car way 0.5..15 m behind it.
+  33 segments along the whole cutting; most ends are now within 0.5 m of the lidar behind the wall (5336,-430: lidar 35.1, was 39.0, is 35.1).
+- Lock: walls/check.py 5553,-440 43 -> 3 steps; 2930,270 7; boxes 11_-1 671 -> 463, 12_-1 345 -> 247, 10_-1 640 -> 558, 12_-2 312 -> 244, 9_-1 25 -> 0, none of ten rose; pictures; npm test.
+- Open: the short wall that closes a cutting's end still stands across the grass beside these slip roads; way 11073 at 6400,-441 has 0.5 m steps.
