@@ -98,6 +98,12 @@ paths:
   mouse or touch. Everything a player can use must carry `.nav` (form rows too: Enter on a row focuses its field, `fieldKey`
   lets up / down leave a text field). In the top bar left / right only move the frame; A / Enter opens the section. The stick
   and a held D-pad repeat (0.38 s, then every 0.13 s). Do not style focus per component any more: the box is the focus.
+- Garage grid arrows (19 Dec 2026, Martin: "the focus box moves completely at random"): the old "up from a card goes to #g-go"
+  shortcut (from the one-row strip) is gone. In `moveDir` up / down on a `.gcard` go to the card above / below in the same column
+  (also one scrolled out of the list; under a short last row the last card), past the bottom row to #g-go, up from the top row
+  to the tabs. Right on #g-go returns to the picked card (`navSide`). Left / right still walk the cars in order and wrap.
+  `scrolledOut`: `moveDir` never targets an item scrolled out of sight in a list the focus is not in. Checked on a mock grid
+  (4 columns, scrolling panel) with Playwright, not in the game.
 - Still to do (plan in the project doc `claude/menuu-overhaul-skoop.md`): the setup tab for Jolt tuning in the garage, camera
   travel between sections, menu sounds, phone polish, the pause menu on the same components.
 

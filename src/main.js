@@ -1400,8 +1400,29 @@ function moveDir( dx, dy ) {
 
 	const items = navItems(), cur = focusNow( items );
 	if ( ! cur || ! cur.classList.contains( 'focus' ) ) return moveFocus( 0 );
-	// the garage: up from the car grid goes straight to the drive button (Martin, 9 Dec 2026: changing car must be quick)
-	if ( dy < 0 && cur.dataset.car && menuView === 'garage' && isShown( $( 'g-go' ) ) ) return focusOn( $( 'g-go' ) );
+	// the garage's car grid: up / down go to the card straight above / below in the same column, also one scrolled out of the
+	// list (Martin, 19 Dec 2026: up from any card jumped to the drive button in the far corner and there was no way back, the
+	// frame "moved at random"; that shortcut dated from the one-row strip of 9 Dec). Below a short last row: the last card.
+	// Past the bottom row: the drive button. Up from the top row falls through to the tabs above the grid.
+	if ( dy && cur.dataset.car && menuView === 'garage' ) {
+
+		const a = cur.getBoundingClientRect(), cards = [ ...cur.parentElement.querySelectorAll( '.gcard' ) ].filter( isShown );
+		let n = null, ng = Infinity;
+		for ( const el of cards ) {
+
+			if ( el === cur ) continue;
+			const b = el.getBoundingClientRect();
+			if ( Math.min( a.right, b.right ) - Math.max( a.left, b.left ) < Math.min( a.width, b.width ) * 0.5 ) continue; // another column
+			const gap = dy > 0 ? b.top - a.bottom : a.top - b.bottom;
+			if ( gap > - a.height * 0.5 && gap < ng ) { ng = gap; n = el; }
+
+		}
+		const last = cards[ cards.length - 1 ];
+		if ( ! n && dy > 0 && last && last !== cur && last.getBoundingClientRect().top > a.bottom - a.height * 0.5 ) n = last;
+		if ( n ) { focusOn( n ); if ( n._peek && ! isNarrow() ) n._peek(); return; }
+		if ( dy > 0 && isShown( $( 'g-go' ) ) ) return focusOn( $( 'g-go' ) );
+
+	}
 	// the pause menu's button list wraps round: up from the top goes to the bottom, down from the bottom to the top (Martin, 14 Dec 2026)
 	const acts = dy && cur.closest( '#p-main .acts' );
 	if ( acts ) {
@@ -1419,6 +1440,7 @@ function moveDir( dx, dy ) {
 		if ( el === cur ) continue;
 		const b = el.getBoundingClientRect();
 		if ( ! b.width || ! b.height ) continue;
+		if ( scrolledOut( el, b, cur ) ) continue;
 		const gap = dx > 0 ? b.left - a.right : dx < 0 ? a.left - b.right : dy > 0 ? b.top - a.bottom : a.top - b.bottom;
 		if ( gap < - Math.min( dx ? a.width : a.height, dx ? b.width : b.height ) * 0.5 ) continue; // not in that direction
 		const off = dx ? Math.max( 0, Math.max( a.top, b.top ) - Math.min( a.bottom, b.bottom ) ) : Math.max( 0, Math.max( a.left, b.left ) - Math.min( a.right, b.right ) );
@@ -1431,6 +1453,25 @@ function moveDir( dx, dy ) {
 	if ( ! best ) return;
 	focusOn( best );
 	if ( best._peek && ! isNarrow() ) best._peek();
+
+}
+
+// An item scrolled out of sight in a list the focus is not in: no target for the arrows (down from the garage's drive button
+// landed on a car card hidden below the list's edge, 19 Dec 2026). Inside the focus's own list such items stay targets, the
+// list scrolls to them.
+function scrolledOut( el, b, cur ) {
+
+	for ( let p = el.parentElement; p && p !== document.body; p = p.parentElement ) {
+
+		if ( p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1 ) continue;
+		const cs = getComputedStyle( p );
+		if ( ! /auto|scroll|hidden/.test( cs.overflowX + cs.overflowY ) ) continue;
+		if ( p.contains( cur ) ) return false;
+		const r = p.getBoundingClientRect();
+		if ( b.bottom <= r.top + 1 || b.top >= r.bottom - 1 || b.right <= r.left + 1 || b.left >= r.right - 1 ) return true;
+
+	}
+	return false;
 
 }
 
@@ -1464,6 +1505,8 @@ function navSide( d ) {
 	}
 
 	if ( el.classList.contains( 'disc' ) ) return moveDir( d, 0 ); // the free-roam tile beside the discipline tabs
+	// the garage's drive button: right goes back to the car picked in the grid (it stands alone under the car, nothing beside it)
+	if ( el.id === 'g-go' ) { const c = d > 0 && document.querySelector( '#gcars .gcard[aria-pressed=true]' ); return c && isShown( c ) ? focusOn( c ) : moveDir( d, 0 ); }
 	// the slanted picture panels (home: Live linn, Võistlused, Polt; the race pick): left / right walk them in their order
 	// (Martin, 15 Dec 2026: the arrows and the pad did nothing there); past the ends the frame moves on to whatever is beside
 	if ( el.classList.contains( 'hp' ) ) {
