@@ -75,6 +75,8 @@ FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in VAO_ROWS.items() ]
 # (left out: 35273 (0.13 m step at its junction with 1634: the end eased over one point), 967, 1218, 37035, 27748: the way ends at a junction while still 0.5 m+ off, a step would come there)
 # every street the map build smoothed off its hill (map health finds 6871,-7932 and 6414,-2692, 18 Dec 2026): made by hill-ways.py
 FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/hill-rows.json' ) ).items() ]
+# streets with a vehicle or a tree crown read into their height (humps.py)
+FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/hump-rows.json' ) ).items() ]
 DSM = sys.argv[ 1 ]; os.makedirs( DSM, exist_ok = True )
 C = 'public/city/'
 def sheet( x, z ):

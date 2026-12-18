@@ -263,6 +263,16 @@ paths:
 - 18 squares: 230 -> 122 places, none new; ten health boxes unchanged; drive-check 0 steps; pictures; npm test. Left: raised pavements and islands across a way's axis (real
   kerbs), service ways (garage mouths, loading docks, car park decks), ramps with their own causes. A few ends of painted lines that were buried now show in junctions.
 
+## Vehicles and tree crowns read into a street's height: humps on a straight road (18 Dec 2026)
+- Find 669,1972: way 3691 climbed 0.7 m and came down again over 28 m beside lanes that are flat. The map build took way heights off the lidar surface model, so a bus, a row
+  of cars or a crown over the lane became the road. `python3 scripts/levels/humps.py OUT.json` (WRITE=1) finds them map-wide without a browser: 0.25 m+ over the straight
+  line between two points of the way 12..45 m apart, the 5 m bare ground without such a hump, the line's ends on that ground, and bare road on the 1 m lidar at the line's
+  height within 6 m across. First run: 297 humps up to 1.4 m, 176 ways straightened (scripts/levels/hump-rows.json, merged into way-levels.json; way-levels.py reads it too).
+- Left out: 56 that hold a junction (all arms must come down together: junction-rows.py), 58 where the lidar shows no bare road at that height ("rise?").
+- Lock: the 14 biggest kind 1 / 2 places: 11 health boxes none rose (0_-2 218 -> 174), the share within 0.3 m not lower in any; steps.py 13 squares, no new step; four looked at on the photo
+  (cars, a lorry, crowns), one in the game. The other ways are measured by the script only.
+- Still open at 2472,1432 (way 7540 / 24371): the slip road's axis is 4 m north of the real one and 11.4 m wide (real ~7), so it lies under the carriageway beside it: geometry, not heights.
+
 ## Footways on another level: tunnels and footbridges (Kaardipatrull, 16 Dec 2026, night)
 - Mark mxoik1n5 (Martin, Ülemiste roundabout 651,2017, "jooned, viadukt, tee"): four light bands ran across the ring's lanes.
   They were the base map's asphalt footways (type 5) of the four pedestrian tunnels under the ring: the city's base map draws
