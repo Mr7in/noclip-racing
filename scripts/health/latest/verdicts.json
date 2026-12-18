@@ -791,7 +791,8 @@
   "why": "a vehicle in the lidar read as a 0.7 m hump (humps.py)",
   "date": "2026-12-18",
   "state": "fixed",
-  "at": 1797593848076
+  "at": 1797593850650,
+  "commit": "4e4440f"
  },
  "2472_1432": {
   "verdict": "real",
