@@ -755,7 +755,9 @@
   "verdict": "real",
   "why": "the lane down into the walled sunk yard: 54 m2 1.2 m over the lidar (2.8 m) beside its wall, was 75; crisp model zone helps only in part, needs the yard wall as a hand wall",
   "date": "2026-12-18",
-  "at": 1797587786490
+  "at": 1797604961492,
+  "state": "fixed",
+  "commit": "c5c3f34"
  },
  "6400_-441": {
   "verdict": "real",
@@ -847,18 +849,44 @@
   "verdict": "real",
   "why": "2.2 m step on way 37799 where the footbridge 37809 over the motorway comes down across the street: the lidar has the bridge at about 52 m over the street (46.7), the game drops its end to 48.8 on the lane",
   "date": "2026-12-18",
-  "at": 1797601345223
+  "at": 1797604599732,
+  "state": "fixed",
+  "commit": "434beeb"
  },
  "-7156_836": {
   "verdict": "real",
-  "why": "0.6 m step: turn lane 28409 lies under carriageway 39864 (junction rebuilt after the lidar flight)",
+  "why": "0.6 m step: turn lane 28409 lies under carriageway 39864 (junction rebuilt after the lidar flight). 18 Dec 2026: its heights on the carriageway (5.96, 5.95, 5.87, 5.82, 5.77, 5.62, 5.4 ... off the edge) take the step away, but box -15_1 goes 946 -> 1011 m2: the lidar still has the old ground 1 m lower there, so any right height counts as bad and the lock does not let it through. Needs a decision: places rebuilt after the flight out of the scan (as verdict -7098_844)",
   "date": "2026-12-18",
-  "at": 1797601345223
+  "at": 1797604961492,
+  "state": "blocked"
  },
  "-1033_4846": {
   "verdict": "real",
   "why": "0.85 m step: the ramp 2769 at Järve keskus crosses yard street 21258 at 0.8 m under it",
   "date": "2026-12-18",
-  "at": 1797601345223
+  "at": 1797604599732,
+  "state": "fixed",
+  "commit": "434beeb"
+ },
+ "6785_-634": {
+  "verdict": "real",
+  "why": "1.15 m steps and a torn bank on service road 4333: laagna.py read the power lines over the level verge as a 3 m rock face",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "0b1c649",
+  "at": 1797605432591
+ },
+ "3185_1615": {
+  "verdict": "not_a_fault",
+  "why": "steps.py: ways of the storeys inside T1 Mall and its garage (also 3163,1538; 3137,1563; 3118,1538)",
+  "date": "2026-12-18",
+  "at": 1797606767778
+ },
+ "2928_1345": {
+  "verdict": "real",
+  "why": "way 11036 sank 0.85 m at the sunk ramp south of the T1 junction; really a road tunnel under the junction",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "at": 1797606767778
  }
 }

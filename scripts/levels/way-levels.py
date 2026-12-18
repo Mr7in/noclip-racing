@@ -81,6 +81,8 @@ FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 's
 FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/underpass-rows.json' ) ).items() ]
 # two ways drawn over each other at different heights, evened out together (overlaps.py; after the two above: its rows start from theirs)
 FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/overlap-rows.json' ) ).items() ]
+# single ways by hand: 17138 (lane down into a walled yard, -222,-1524)
+FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/hand-rows.json' ) ).items() ]
 DSM = sys.argv[ 1 ]; os.makedirs( DSM, exist_ok = True )
 C = 'public/city/'
 def sheet( x, z ):

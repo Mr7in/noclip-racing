@@ -195,10 +195,11 @@ export class GarageRamps {
 			for ( let k = 0; k < N; k ++ ) {
 
 				const u = at( k ), v = at( k + 1 );
-				quad( [ u.x, u.f - 0.3, u.z ], [ v.x, v.f - 0.3, v.z ], [ v.x, v.t, v.z ], [ u.x, u.t, u.z ], WALL, - e[ 2 ], 0, - e[ 3 ] );
+				const low = P.open && i === 2 ? P.open : - 0.3; // `open`: the end wall is a lintel over a tunnel's mouth (src/hand-tunnels.json), so many metres up
+				quad( [ u.x, u.f + low, u.z ], [ v.x, v.f + low, v.z ], [ v.x, v.t, v.z ], [ u.x, u.t, u.z ], WALL, - e[ 2 ], 0, - e[ 3 ] );
 				quad( [ u.x, u.t, u.z ], [ v.x, v.t, v.z ], [ v.X, v.t, v.Z ], [ u.X, u.t, u.Z ], CAP );
 				quad( [ u.X, u.t - 0.7, u.Z ], [ v.X, v.t - 0.7, v.Z ], [ v.X, v.t, v.Z ], [ u.X, u.t, u.Z ], CAP, e[ 2 ], 0, e[ 3 ] );
-				sq( [ u.x, u.f - 0.3, u.z ], [ v.x, v.f - 0.3, v.z ], [ v.x, v.t + RAIL, v.z ], [ u.x, u.t + RAIL, u.z ] );
+				sq( [ u.x, u.f + low, u.z ], [ v.x, v.f + low, v.z ], [ v.x, v.t + RAIL, v.z ], [ u.x, u.t + RAIL, u.z ] );
 				if ( P.bare ) continue; // (a house wall stands there, no railing)
 				const mx = ( u.x + u.X ) / 2, mz = ( u.z + u.Z ) / 2, w = 0.025;
 				for ( const h of [ 0.55, RAIL ] ) for ( const [ o, r ] of [ [ - w, 0 ], [ w, 0 ], [ 0, w ], [ 0, - w ] ] ) { // two rails, thin crossed strips
@@ -211,6 +212,13 @@ export class GarageRamps {
 				if ( k % 2 === 0 ) box( mx, mz, dx, dz, w, w, u.t, u.t + RAIL, STEEL, false );
 
 			}
+
+		}
+		// beside a tunnel's mouth: the end wall goes on 0.8 m past the ramp's corners, where the tunnel is wider than the ramp
+		if ( P.open ) for ( const [ a, b ] of [ [ q[ 2 ], q[ 3 ] ], [ q[ 3 ], q[ 2 ] ] ] ) {
+
+			const e = P.e[ 2 ], l = Math.hypot( a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] ), x = a[ 0 ] + ( a[ 0 ] - b[ 0 ] ) / l * 0.8, z = a[ 1 ] + ( a[ 1 ] - b[ 1 ] ) / l * 0.8, y = this.floor( P, a[ 0 ], a[ 1 ] );
+			const Q = [ [ a[ 0 ], y - 0.3, a[ 1 ] ], [ x, y - 0.3, z ], [ x, y + P.open + 0.1, z ], [ a[ 0 ], y + P.open + 0.1, a[ 1 ] ] ]; quad( ...Q, WALL, e[ 2 ], 0, e[ 3 ] ); sq( ...Q );
 
 		}
 		// a shut roller door in the end wall (the ramp goes on inside the house: that is not in the map)

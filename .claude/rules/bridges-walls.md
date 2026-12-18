@@ -333,3 +333,27 @@ paths:
   3..5 m (way-moves.json): the motorway's bank lay over the mouths.
 - Checked: both mouths of all three in pictures, no step and nothing solid in either lane through them, steps.py 3 squares, boxes 19_0 820 -> 526, 20_-3 232 -> 45; the third box's
   middle lies outside the game, so scan.py cannot load it. Left: ragged ground beside the cut walls at the mouths, a grey lump of asphalt on the bank right of 17412's north mouth.
+
+## Footbridges that sagged to the ground at their ends: foot-levels (map health steps, 18 Dec 2026, evening)
+- Find 2283,12329: the end of the footbridge over the motorway lay across the lanes of the street beside it (2.3 m step). The map build eased every footbridge's ends onto the
+  smoothed 5 m terrain, which has no 6 m wide bank, so the deck came down 1.5..8 m early. Worst: the footbridge over the Ülemiste rail yard (4478,1440) lay on the tracks (4.5 m step on a
+  service road).
+- `python3 scripts/levels/foot-levels.py find` lists footbridge decks 1 m+ under the lidar; a place goes into `PLACES`, the script reads deck and paths off the 1 m lidar -> `src/foot-levels.json`.
+  roads.js `footLevels`: deck points take the line's heights; the paths up to it go to the raster as ghost pieces with heights (kind 6), so the ground makes the bank under them.
+  Mode 'stairs' (a bridge up in the air at both ends): the mapped stairs hang on the deck's end as a slope, piers about every 18 m clear of roads and tracks (places not from the photo).
+- Left out by eye: footways on a road's own deck (deckwalks-data.json, not drawn as bridges), the Vanasadam gallery, boardwalks under trees, 9888,-1070 (the path west of it is not in the map).
+- Checked: steps.py 6 squares (-2.29, 4.49 and -0.85 m gone, none new), boxes 4_24 68 -> 0, 9_22 26 -> 0, 8_3 145 -> 141, 8_2 1007 same; ground profile up and over two of the bridges (no step over
+  0.06 m, stairs slope 0.41 per 0.5 m); drive-check 0; pictures; npm test.
+- Järve keskus (-1033,4846): the ramp down under the mall was a hump across the car park's lane. Now a sunk ramp (`jarve-keskus` in garage-ramps.json) with a shut door; new option `drop`
+  (way ids that run on inside the house, with their `rw` walls), `NO_WALLS` for the rest of the map's walls there, crisp zones "set" at the yard's level. Box -3_9 337 -> 217.
+- Same evening: a footbridge whose end lies in a street's lane takes the street's height there (roads.js `footEnds`, eased over 8 m; -10330,328 was a 0.4 m pit; about 25 ends map-wide within 1.5 m
+  of the street). Single street rows by hand: scripts/levels/hand-rows.json (17138, 10617).
+- Laagna tee's east end (6785,-634): laagna.py took power lines over a level verge for a 3 m rock face, which tore up the car park road behind it: 13 segments out (tree-walls.py `BANK`). Box 13_-2 320 -> 0.
+- steps.py rolls from the car's own level now: from 3 m up it took a low ramp's deck beside a way for the way's road (about 15 false places).
+
+## A road tunnel between two sunk ramps: T1 Mall (map health steps 2928,1345, 18 Dec 2026, evening)
+- The road into T1's garage dives in a sunk ramp south of the Peterburi tee junction (x 2928, z 1404..1348, floor 34.8 on the lidar), runs under the junction and comes up in the ramp in the median (`t1-mall`, which had a
+  shut door there). The map ran way 11036 over the junction and sank it 1.1 m at the ramp. Now: garage-ramps.json `t1-south`, and a tunnel between the two in hand-tunnels.json (no `h` = a road tunnel's 5 m).
+- garage-ramps.json option `open` (metres): the end wall is a lintel over a tunnel's mouth, with jambs 0.8 m past the corners. The lane on top (11036) stays, 7.5 m wide and level: it closes the ground cut away round the box.
+- Checked: ground profile and solids along the whole drive, three lines (no step over 0.11 m per 0.5 m, nothing solid), pictures of both mouths and the junction, steps.py 3 squares (the 5.6 and 0.85 m places gone, none new),
+  boxes 5_2 369 -> 369, 6_2 83 -> 62, npm test.

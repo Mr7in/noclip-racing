@@ -43,7 +43,7 @@ export function rollLanes( R, W, x, z, widthFn, radius = 375 ) {
 					const px = cx + uz * offset, pz = cz - ux * offset;
 					if ( ! inside( px, pz ) ) { previous.delete( id ); continue; }
 					if ( ! counted ) { counted = true; result.ways ++; result.levels[ w[ 4 ] ] ++; }
-					const a = previous.get( id ), b = sample( px, pz, ( a?.h ?? y ) + 0.65 );
+					const a = previous.get( id ), b = sample( px, pz, ( a?.h ?? y ) + 0.4 );
 					check( a, b, w, offset );
 					previous.set( id, b );
 					// Packed ways stop at the seam. Probe both sides even when the next
@@ -54,8 +54,8 @@ export function rollLanes( R, W, x, z, widthFn, radius = 375 ) {
 						if ( Math.abs( dir ) < 0.01 || Math.abs( delta / dir ) > 0.26 || checked.has( id + ':' + axis ) ) continue;
 						checked.add( id + ':' + axis );
 						const sx = px - delta / dir * ux, sz = pz - delta / dir * uz;
-						const lo = sample( sx - ux * 0.24, sz - uz * 0.24, y + 0.65 );
-						const hi = sample( sx + ux * 0.24, sz + uz * 0.24, ( lo?.h ?? y ) + 0.65 );
+						const lo = sample( sx - ux * 0.24, sz - uz * 0.24, y + 0.4 );
+						const hi = sample( sx + ux * 0.24, sz + uz * 0.24, ( lo?.h ?? y ) + 0.4 );
 						if ( lo && hi && ( tile( lo.x ) !== tile( hi.x ) || tile( lo.z ) !== tile( hi.z ) ) ) {
 
 							result.seams ++;

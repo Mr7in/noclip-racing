@@ -14,6 +14,7 @@ import { near as pitNear, outside as pitOutside, dropWays as pitWays } from './p
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
+import FOOT_LEVELS from './foot-levels.json'; // footbridges and the paths up to them, heights off the lidar (scripts/levels/foot-levels.py)
 import WAY_TUNNELS from './way-tunnels.json'; // streets that pass under a road the map drew over them on the ground (scripts/levels/underpass.py)
 import WAY_MOVES from './way-moves.json'; // ways the map drew beside their real place: axis, width by hand off the photo and the lidar (map health steps)
 import SIGNS from './signs-data.json'; // town limit signs: the hull of them is the town (outside it big road decks carry no footway)
@@ -102,7 +103,7 @@ function handTunnels( d, e0, n0 ) {
 		for ( let k = 0; k < n; k += 3 ) { flat.push( p[ k ], p[ k + 1 ] ); ys.push( p[ k + 2 ] ); }
 		( d.w || ( d.w = [] ) ).push( [ 3, h.w, 0, 0, 2, 0, 0, flat, 0, ys ] );
 		for ( const [ a, b ] of [ [ 0, 3 ], [ n - 3, n - 6 ] ] ) { const dx = p[ b ] - p[ a ], dz = p[ b + 1 ] - p[ a + 1 ], l = Math.hypot( dx, dz ) || 1; ( d.tm || ( d.tm = [] ) ).push( p[ a ], p[ a + 1 ], p[ a + 2 ], dx / l, dz / l, h.w / 2 + 0.3 ); }
-		d.tunH = h.h;
+		if ( h.h ) d.tunH = h.h; // (none: a road tunnel's 5 m)
 
 	}
 
@@ -253,12 +254,82 @@ function wayLevels( d ) {
 
 }
 
+// Footbridges the map build eased down to the smoothed ground at their ends, 1.5..8 m early (src/foot-levels.json, scripts/levels/foot-levels.py;
+// map health steps 2283,12329, 18 Dec 2026: a deck's end lay across the lanes of the street beside the motorway). `p[ 0 ]` is the deck's line,
+// the others the paths up to it: they go to the raster as ghost pieces with heights, so the ground makes the bank under them. `tails`:
+// stairs the map has on the ground, hung on the deck's end as a slope; `piers`: x, z, y, direction of the row.
+const FOOT = FOOT_LEVELS.map( h => { const b = [ Infinity, Infinity, - Infinity, - Infinity ]; for ( const r of [ ...h.p, ...( h.tails || [] ) ] ) for ( let k = 0; k < r.length; k += 3 ) { b[ 0 ] = Math.min( b[ 0 ], r[ k ] ); b[ 1 ] = Math.min( b[ 1 ], r[ k + 1 ] ); b[ 2 ] = Math.max( b[ 2 ], r[ k ] ); b[ 3 ] = Math.max( b[ 3 ], r[ k + 1 ] ); } return { h, b }; } );
+function footLevels( d, e0, n0 ) {
+
+	if ( d.footed ) return;
+	d.footed = true;
+	const x0 = e0 - 542000, z1 = 6589000 - n0, R = 15;
+	for ( const { h, b } of FOOT ) {
+
+		if ( b[ 0 ] > x0 + 250 + R || b[ 2 ] < x0 - R || b[ 1 ] > z1 + R || b[ 3 ] < z1 - 250 - R ) continue;
+		const D = h.p[ 0 ], n = D.length, at = ( x, z ) => { let m = 1.5, y = null; for ( let k = 0; k + 5 < n; k += 3 ) { const dx = D[ k + 3 ] - D[ k ], dz = D[ k + 4 ] - D[ k + 1 ], t = Math.max( 0, Math.min( 1, ( ( x - D[ k ] ) * dx + ( z - D[ k + 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ), q = Math.hypot( D[ k ] + dx * t - x, D[ k + 1 ] + dz * t - z ); if ( q < m ) { m = q; y = D[ k + 2 ] + ( D[ k + 5 ] - D[ k + 2 ] ) * t; } } return y; };
+		for ( const p of d.d || [] ) {
+
+			const f = p[ 4 ];
+			if ( p[ 0 ] < 4 || at( f[ 0 ], f[ 1 ] ) === null || at( f[ f.length - 3 ], f[ f.length - 2 ] ) === null ) continue;
+			for ( let k = 0; k + 2 < f.length; k += 3 ) { const y = at( f[ k ], f[ k + 1 ] ); if ( y !== null ) f[ k + 2 ] = y; }
+			for ( const [ e, q ] of [ [ n - 3, 0 ], [ 0, 1 ] ] ) { // the stairs at the line's two ends: tails[ 0 ] at its start, [ 1 ] at its end
+
+				const T = h.tails && h.tails[ q ^ 1 ]; if ( ! T ) continue;
+				if ( Math.hypot( f[ 0 ] - D[ e ], f[ 1 ] - D[ e + 1 ] ) < 0.5 ) { const r = []; for ( let k = T.length - 3; k >= 0; k -= 3 ) r.push( T[ k ], T[ k + 1 ], T[ k + 2 ] ); p[ 4 ] = [ ...r, ...p[ 4 ] ]; }
+				else if ( Math.hypot( f[ f.length - 3 ] - D[ e ], f[ f.length - 2 ] - D[ e + 1 ] ) < 0.5 ) p[ 4 ] = [ ...p[ 4 ], ...T ];
+
+			}
+
+		}
+		if ( h.tails && d.w ) d.w = d.w.filter( w => { if ( w[ 0 ] < 4 || w[ 4 ] ) return true; const f = w[ 7 ]; return ! h.tails.some( T => { const on = ( x, z ) => { for ( let k = 0; k < T.length; k += 3 ) if ( Math.hypot( T[ k ] - x, T[ k + 1 ] - z ) < 0.5 ) return true; return false; }; return on( f[ 0 ], f[ 1 ] ) && ( on( f[ f.length - 2 ], f[ f.length - 1 ] ) || at( f[ f.length - 2 ], f[ f.length - 1 ] ) !== null ) || on( f[ f.length - 2 ], f[ f.length - 1 ] ) && at( f[ 0 ], f[ 1 ] ) !== null; } ); } );
+		for ( const r of h.p.slice( 1 ) ) for ( let k = 0; k + 5 < r.length; k += 3 ) {
+
+			if ( Math.max( r[ k ], r[ k + 3 ] ) < x0 - R || Math.min( r[ k ], r[ k + 3 ] ) > x0 + 250 + R || Math.max( r[ k + 1 ], r[ k + 4 ] ) < z1 - 250 - R || Math.min( r[ k + 1 ], r[ k + 4 ] ) > z1 + R ) continue;
+			( d.g || ( d.g = [] ) ).push( r[ k ], r[ k + 1 ], r[ k + 2 ], r[ k + 3 ], r[ k + 4 ], r[ k + 5 ], 1.5, 0, 6, 0 );
+			if ( d.gi ) d.gi.push( - 1 ); if ( d.gn ) d.gn.push( 1 );
+
+		}
+		for ( const q of h.piers || [] ) if ( q[ 0 ] >= x0 && q[ 0 ] < x0 + 250 && q[ 1 ] > z1 - 250 && q[ 1 ] <= z1 ) ( d.pr || ( d.pr = [] ) ).push( q[ 0 ], q[ 1 ], q[ 3 ], 1.5, q[ 2 ] - 7, q[ 2 ] - 0.45, 0 );
+
+	}
+
+}
+
+// a footbridge whose end lies in a street's lane at the bank's level, not the street's (-10330,328: 0.4 m pit across the lane, 18 Dec 2026):
+// the end takes the street's height, eased out over 8 m of the deck
+function footEnds( d ) {
+
+	for ( const p of d.d || [] ) {
+
+		const f = p[ 4 ], n = f.length; if ( p[ 0 ] < 4 || n < 6 ) continue;
+		for ( const e of [ 0, n - 3 ] ) {
+
+			let m = Infinity, y = 0;
+			for ( const w of d.w || [] ) {
+
+				if ( w[ 0 ] > 3 || w[ 4 ] || ! Array.isArray( w[ 9 ] ) ) continue;
+				const q = w[ 7 ], h = w[ 9 ];
+				for ( let k = 0; k + 3 < q.length; k += 2 ) { const dx = q[ k + 2 ] - q[ k ], dz = q[ k + 3 ] - q[ k + 1 ], t = Math.max( 0, Math.min( 1, ( ( f[ e ] - q[ k ] ) * dx + ( f[ e + 1 ] - q[ k + 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ), r = Math.hypot( q[ k ] + dx * t - f[ e ], q[ k + 1 ] + dz * t - f[ e + 1 ] ); if ( r < w[ 1 ] / 2 + 0.3 && r < m ) { m = r; y = h[ k / 2 ] + ( h[ k / 2 + 1 ] - h[ k / 2 ] ) * t; } }
+
+			}
+			const dy = y - f[ e + 2 ]; if ( m === Infinity || Math.abs( dy ) < 0.08 || Math.abs( dy ) > 1.5 ) continue;
+			const st = e ? - 3 : 3; let s = 0;
+			for ( let k = e; k >= 0 && k < n && s < 8; k += st ) { f[ k + 2 ] += dy * ( 1 - s / 8 ); const j = k + st; if ( j >= 0 && j < n ) s += Math.hypot( f[ j ] - f[ k ], f[ j + 1 ] - f[ k + 1 ] ); }
+
+		}
+
+	}
+
+}
+
 // The map's retaining walls (`rw`) where there is none: the lidar and the aerial photo have a grass bank. Boxes x0, z0, x1, z1; a wall
 // segment goes when both its ends are inside one. Pärnu mnt by the car park at -820,4637 (Kaardipatrull mxjl05of, 16 Dec 2026): a
 // 22 m concrete face 3 m high stood at the road's edge like a bridge abutment (the lidar: 39.6 -> 42 m over 5 m of grass), and a
 // 1.3 m one in the median 20 m east, inside the lanes (the lidar: a grass swale rising 1 m over 8 m).
 // (2459..2478: a grass bank south of slip road 7540 at Ülemiste, photo 2023)
-const NO_WALLS = [ [ 2459, 1434.5, 2478, 1444 ], [ - 828, 4624, - 815, 4660 ], [ - 806, 4630, - 799, 4658 ] ];
+// (-1090..-995: Järve keskus, walls along the sunk ramp the map drew through the car park's lanes; the yard is level on the lidar)
+const NO_WALLS = [ [ - 1090, 4795, - 995, 4885 ], [ 2459, 1434.5, 2478, 1444 ], [ - 828, 4624, - 815, 4660 ], [ - 806, 4630, - 799, 4658 ] ];
 function noWall( x, z ) {
 
 	for ( const b of NO_WALLS ) if ( x >= b[ 0 ] && x <= b[ 2 ] && z >= b[ 1 ] && z <= b[ 3 ] ) return true;
@@ -272,6 +343,8 @@ function noWall( x, z ) {
 // median where there is no turn lane. Tabasalu, Klooga mnt x -11205..-10714 (Kaardipatrull mxlx1hmo, mxmd3nte, 16 Dec 2026).
 // The way's pieces and ghosts take the width; a neighbour's taper that narrowed towards the old width at a listed end goes.
 const WAY_WIDTHS = [
+	// over the tunnel between T1 Mall's two sunk ramps (hand-tunnels.json t1-mall): the lane over it closes the ground cut away round its box
+	[ 11036, 7.5, 2948.63, 1293.53, 2928.51, 1347.66 ],
 	[ 39914, 9.9, - 11204.81, 894.97, - 11173.59, 899.29 ],
 	[ 39913, 9.9, - 11089.21, 908.85, - 11073.13, 910.65 ],
 	[ 39912, 9.9, - 11073.13, 910.65, - 10996.5, 916.71 ],
@@ -1819,6 +1892,7 @@ export class Roads {
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
 			if ( d && WAY_MOVES.length ) wayMoves( d );
 			if ( d ) wayLevels( d );
+			if ( d && ! d.footed ) { footLevels( d, c.e0, c.n0 ); footEnds( d ); }
 			if ( d ) wayTunnels( d );
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
