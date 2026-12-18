@@ -31,5 +31,8 @@ for f in sorted( glob.glob( 'public/walls/w_*.json' ) ):
 				w = np.cumsum( run[ 2: ] ); m = len( w )
 				while m and w[ m - 1 ] == 0: m -= 1
 				if m: C.append( run[ :2 + m ] )
+		# the road points build-walls pushed off those walls (up to 11 m, out of the ramp and over its wall: 3141.66,482.81) go back to the map's place
+		M = [ v[ 'm' ][ i:i + 4 ] for i in range( 0, len( v.get( 'm', [] ) ), 4 ) ]; stay = [ m for m in M if ramp( m[ 0 ], m[ 1 ] ) > 8 ]
+		if len( stay ) < len( M ): hit = True; print( f, key, len( M ) - len( stay ), 'road points back' ); v[ 'm' ] = [ q for m in stay for q in m ]
 		if len( keep ) < len( S ) or cut: hit = True; print( f, key, len( S ) - len( keep ), 'walls,', cut, 'cells' ); v[ 's' ] = [ q for s in keep for q in s ]; v[ 'c' ] = C
 	if hit: json.dump( D, open( f, 'w' ), separators = ( ',', ':' ) )

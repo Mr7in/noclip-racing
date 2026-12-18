@@ -117,4 +117,5 @@ for id, at, why, mode in PLACES:
 	if tails: # up in the air end to end: piers about every 18 m, where no road or track runs (their real places do not show on the photo)
 		o[ 'tails' ] = tails; o[ 'piers' ] = pierrow( rows[ 0 ], ROADS )
 	print( id, 'deck %d points' % n, 'railings', [ round( b, 2 ) for b in bias ], 'levels', [ round( y, 1 ) for y in Y ][ ::4 ], tails ); out.append( o )
+out += [ o for o in json.load( open( 'src/foot-levels.json' ) ) if o.get( 'hand' ) ] # entries written by hand stay
 open( 'src/foot-levels.json', 'w' ).write( '[\n' + ',\n'.join( json.dumps( o ) for o in out ) + '\n]\n' )

@@ -359,3 +359,14 @@ paths:
   boxes 5_2 369 -> 369, 6_2 83 -> 62, npm test.
 - foot-levels.py `NETS` (18 Dec 2026, evening): every deck joined to a point goes up to the lidar, joints at one height, a free end near the ground eases onto it, piers where 3 m+ up. First one: the passenger gallery of
   Vanasadam (1291,-1212), 750 m that lay on the quay like a wall across the service ways. Box 2_-3 657 -> 623, 3_-3 210 (before: 210); drive-check 0.
+
+## walls.js pushed a garage ramp's road over its own wall; 14 more sunk ramps (map health steps, 18 Dec 2026, night)
+- find-walls read the closed end of a sunk garage ramp as a U-shaped wall across the way, and build-walls' `roads()` then moved the way's points to the wall's other side: up to
+  11 m, neighbouring points to opposite sides (`m` in public/walls: 92 points over the map, 38 over 2 m). On the street that is a step of 0.4..1.4 m and a wall round a level lawn.
+- 14 of them are cut as real ramps now (garage-ramps.json: Lasnamäe 5368,-1742 and 5523,-1711, Mustamäe -1888,3137 and -1889,4330, Nõmme -2715,4538, Haabersti -5490,2080, Laagna 3112,636 and
+  3152,481, centre 25,1118, Kopli -3647,-2683, cellar -2384,3301): outline off the 2023 photo, checked over the 1 m lidar, floor = the lidar's p25 across 2.4 m every metre along the axis.
+- `drop-walls.py` also puts the road points within 8 m of a ramp back (run it after every new ramp). Still pushed: curved or bent ramps (1895,832; 1553,1120; 307,1091; -5950,2620; -5482,2105:
+  garage-ramps.json wants a convex outline), the ones under houses (1425,1014; 333,-1199). List them: the `m` entries longer than 1.5 m.
+- `src/way-moves.json` has `cut` now ([ x, z, ... ] vertices at a way's end that are no road; `disc: 1` = its junction disc too).
+- A wide slab (`w[ 13 ]`, or a deck ghost over 3 m half width) ends square, 2 m past its last point: its round end was a half disc up to 11 m across, unseen but driven on
+  (the linkspan at 1250,-968: a 0.9 m platform in the port yard). roads.js `fillSeg` `flat`.

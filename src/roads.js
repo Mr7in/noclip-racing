@@ -396,11 +396,32 @@ function wayWidths( d ) {
 // p: [ [ old x, old z, new x, new z, level? ], ... ] }`: each vertex of the way (its pieces, its ghosts in the neighbours, joint caps and
 // junction discs on it) goes to its new place, `w` is the new width; the way's retaining walls keep their distance from its edge.
 const MOVES = new Map( WAY_MOVES.map( m => [ m.id, m ] ) );
-function movedTo( m, x, z ) { for ( const r of m.p ) if ( Math.abs( r[ 0 ] - x ) < 0.12 && Math.abs( r[ 1 ] - z ) < 0.12 ) return r; return null; }
+function movedTo( m, x, z ) { for ( const r of m.p || [] ) if ( Math.abs( r[ 0 ] - x ) < 0.12 && Math.abs( r[ 1 ] - z ) < 0.12 ) return r; return null; }
+// does a deck of the next chunk (a ghost) end here? (the linkspan at 1250,-968: its street lies in the chunk before it)
+function ghostDeck( d, x, z ) { const G = d.g || []; for ( let k = 0; k < G.length; k += 10 ) if ( G[ k + 7 ] === 1 ) for ( const e of [ 0, 3 ] ) if ( Math.hypot( G[ k + e ] - x, G[ k + e + 1 ] - z ) < 0.3 ) return true; return false; }
 function wayMoves( d ) {
 
 	if ( d.moved ) return;
 	d.moved = true;
+	// `cut`: vertices at an end of the way that are not a road (it stops at the next one): out of its pieces, its ghosts and end discs
+	const cutAt = ( m, x, z ) => { for ( let k = 0; k < m.cut.length; k += 2 ) if ( Math.abs( m.cut[ k ] - x ) < 0.12 && Math.abs( m.cut[ k + 1 ] - z ) < 0.12 ) return true; return false; };
+	for ( const m of WAY_MOVES ) if ( m.cut ) {
+
+		d.w = ( d.w || [] ).filter( w => {
+
+			if ( w[ 12 ] !== m.id ) return true;
+			const f = w[ 7 ], ys = Array.isArray( w[ 9 ] ) ? w[ 9 ] : null, X = w[ 11 ];
+			let n = 0; while ( f.length > 2 * n && cutAt( m, f[ 2 * n ], f[ 2 * n + 1 ] ) ) n ++;
+			if ( n && X ) for ( let i = 0; i < n && 2 * i + 3 < f.length; i ++ ) X[ 1 ] += Math.hypot( f[ 2 * i + 2 ] - f[ 2 * i ], f[ 2 * i + 3 ] - f[ 2 * i + 1 ] );
+			f.splice( 0, 2 * n ); if ( ys ) ys.splice( 0, n );
+			while ( f.length && cutAt( m, f[ f.length - 2 ], f[ f.length - 1 ] ) ) { f.length -= 2; if ( ys ) ys.length --; }
+			return f.length > 3;
+
+		} );
+		if ( d.g && d.gi ) for ( let q = d.gi.length - 1; q >= 0; q -- ) if ( d.gi[ q ] === m.id && ( cutAt( m, d.g[ 10 * q ], d.g[ 10 * q + 1 ] ) || cutAt( m, d.g[ 10 * q + 3 ], d.g[ 10 * q + 4 ] ) ) ) { d.g.splice( 10 * q, 10 ); d.gi.splice( q, 1 ); if ( d.gn ) d.gn.splice( q, 1 ); }
+		if ( m.disc ) for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = d[ K ].length - 5; k >= 0; k -= 5 ) if ( cutAt( m, d[ K ][ k ], d[ K ][ k + 1 ] ) ) d[ K ].splice( k, 5 );
+
+	}
 	const E = []; // [ old x, old z, dx, dz, normal x, z, old half width, new half width, level ] per vertex of a moved way
 	for ( const w of d.w || [] ) {
 
@@ -1876,7 +1897,7 @@ export class Roads {
 						const W = this.world, m = f.length / 2, ys = Array.from( { length: m }, ( _, q ) => W.height( f[ q * 2 ], f[ q * 2 + 1 ] ) ); let up = false;
 						for ( const e of [ 0, m - 1 ] ) {
 
-							const hinge = d.w.find( q => q[ 4 ] === 1 && Array.isArray( q[ 9 ] ) && [ 0, q[ 7 ].length - 2 ].some( r => Math.hypot( q[ 7 ][ r ] - f[ e * 2 ], q[ 7 ][ r + 1 ] - f[ e * 2 + 1 ] ) < 0.3 ) );
+							const hinge = d.w.find( q => q[ 4 ] === 1 && Array.isArray( q[ 9 ] ) && [ 0, q[ 7 ].length - 2 ].some( r => Math.hypot( q[ 7 ][ r ] - f[ e * 2 ], q[ 7 ][ r + 1 ] - f[ e * 2 + 1 ] ) < 0.3 ) ) || ghostDeck( d, f[ e * 2 ], f[ e * 2 + 1 ] );
 							const dy = p[ 9 ][ e ] - ys[ e ]; if ( ! hinge || dy < 0.15 || dy > 1.5 ) continue;
 							up = true; let l = 0;
 							for ( let q = e; q >= 0 && q < m && l < 15; q += e ? - 1 : 1 ) { ys[ q ] += dy * ( 1 - l / 15 ); const r = e ? q - 1 : q + 1; if ( r >= 0 && r < m ) l += Math.hypot( f[ r * 2 ] - f[ q * 2 ], f[ r * 2 + 1 ] - f[ q * 2 + 1 ] ); }
@@ -2268,7 +2289,7 @@ export class Roads {
 		const CAP = new Uint8Array( N * N );
 		const level = t => LV[ t ] || ( LD[ t ] = new Float32Array( N * N ).fill( 1e9 ), LA[ t ] = new Float32Array( N * N ).fill( NaN ), LV[ t ] = new Float32Array( N * N ).fill( NaN ) );
 		let foot = null;
-		const fillSeg = ( ax, az, bx, bz, hw, code, lv, ya, yb, taper = null, isFoot = false ) => {
+		const fillSeg = ( ax, az, bx, bz, hw, code, lv, ya, yb, taper = null, isFoot = false, flat = false ) => { // (flat: a wide slab ends square, 2 m past its last point for a bend)
 
 			const [ ai, aj ] = cell( ax, az ), [ bi, bj ] = cell( bx, bz );
 			const i0 = Math.max( 0, Math.floor( Math.min( ai, bi ) - hw ) ), i1 = Math.min( N - 1, Math.ceil( Math.max( ai, bi ) + hw ) );
@@ -2289,6 +2310,7 @@ export class Roads {
 				// hw bounds the search. Use the same width as the mesh at this station.
 				if ( taper && e2 > taper( t ) ** 2 ) continue;
 				// (a street running along the foot of a wall is drawn a little wider than it is: its cells beyond the wall are not street)
+				if ( flat && Math.max( - t0, t0 - 1 ) * Math.sqrt( l2 ) > 2 ) continue;
 				if ( wallCut && e2 > 0.2 && wallCut( ox + px, oz - py, ox + px + ex, oz - py - ey ) ) continue;
 				const k = j * N + i;
 				if ( V ) {
@@ -2407,7 +2429,7 @@ export class Roads {
 					// (the footways beside the carriageway, the shared middle of a viaduct mapped as two ways)
 					const X = deckX( w ), l = Math.hypot( flat[ k + 2 ] - flat[ k ], flat[ k + 3 ] - flat[ k + 1 ] ) || 1, o = ( X[ 0 ] - X[ 1 ] ) / 2;
 					const sx = ( flat[ k + 3 ] - flat[ k + 1 ] ) / l * o, sz = - ( flat[ k + 2 ] - flat[ k ] ) / l * o, hs = ( X[ 0 ] + X[ 1 ] ) / 2 - ( X[ 2 ] && X[ 3 ] ? 0 : 0.3 );
-					fillSeg( flat[ k ] + sx, flat[ k + 1 ] + sz, flat[ k + 2 ] + sx, flat[ k + 3 ] + sz, hs + 0.05, code, 1, ys[ q ], ys[ q + 1 ] );
+					fillSeg( flat[ k ] + sx, flat[ k + 1 ] + sz, flat[ k + 2 ] + sx, flat[ k + 3 ] + sz, hs + 0.05, code, 1, ys[ q ], ys[ q + 1 ], null, false, true );
 					seenEdge( flat[ k ] + sx, flat[ k + 1 ] + sz, flat[ k + 2 ] + sx, flat[ k + 3 ] + sz, ( X[ 0 ] + X[ 1 ] ) / 2, w[ 13 ], X );
 					walls.push( flat[ k ] + sx, flat[ k + 1 ] + sz, ys[ q ], flat[ k + 2 ] + sx, flat[ k + 3 ] + sz, ys[ q + 1 ], hs, 1 );
 
@@ -2428,7 +2450,7 @@ export class Roads {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 			const type = G[ k + 7 ], hw = G[ k + 6 ];
-			fillSeg( G[ k ], G[ k + 1 ], G[ k + 3 ], G[ k + 4 ], hw + 0.25 + ( type ? 0.05 : 0 ), codeOf( G[ k + 8 ], G[ k + 9 ] ), LEVEL[ type ], G[ k + 2 ], G[ k + 5 ] );
+			fillSeg( G[ k ], G[ k + 1 ], G[ k + 3 ], G[ k + 4 ], hw + 0.25 + ( type ? 0.05 : 0 ), codeOf( G[ k + 8 ], G[ k + 9 ] ), LEVEL[ type ], G[ k + 2 ], G[ k + 5 ], null, false, type === 1 && hw > 3 );
 			if ( type ) walls.push( G[ k ], G[ k + 1 ], G[ k + 2 ], G[ k + 3 ], G[ k + 4 ], G[ k + 5 ], hw, type );
 
 		}
