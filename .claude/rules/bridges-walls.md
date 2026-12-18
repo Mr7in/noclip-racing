@@ -346,3 +346,7 @@ paths:
   0.06 m, stairs slope 0.41 per 0.5 m); drive-check 0; pictures; npm test.
 - Järve keskus (-1033,4846): the ramp down under the mall was a hump across the car park's lane. Now a sunk ramp (`jarve-keskus` in garage-ramps.json) with a shut door; new option `drop`
   (way ids that run on inside the house, with their `rw` walls), `NO_WALLS` for the rest of the map's walls there, crisp zones "set" at the yard's level. Box -3_9 337 -> 217.
+- Same evening: a footbridge whose end lies in a street's lane takes the street's height there (roads.js `footEnds`, eased over 8 m; -10330,328 was a 0.4 m pit; about 25 ends map-wide within 1.5 m
+  of the street). Single street rows by hand: scripts/levels/hand-rows.json (17138, 10617).
+- Laagna tee's east end (6785,-634): laagna.py took power lines over a level verge for a 3 m rock face, which tore up the car park road behind it: 13 segments out (tree-walls.py `BANK`). Box 13_-2 320 -> 0.
+- steps.py rolls from the car's own level now: from 3 m up it took a low ramp's deck beside a way for the way's road (about 15 false places).

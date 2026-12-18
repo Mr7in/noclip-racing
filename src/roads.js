@@ -294,6 +294,33 @@ function footLevels( d, e0, n0 ) {
 
 }
 
+// a footbridge whose end lies in a street's lane at the bank's level, not the street's (-10330,328: 0.4 m pit across the lane, 18 Dec 2026):
+// the end takes the street's height, eased out over 8 m of the deck
+function footEnds( d ) {
+
+	for ( const p of d.d || [] ) {
+
+		const f = p[ 4 ], n = f.length; if ( p[ 0 ] < 4 || n < 6 ) continue;
+		for ( const e of [ 0, n - 3 ] ) {
+
+			let m = Infinity, y = 0;
+			for ( const w of d.w || [] ) {
+
+				if ( w[ 0 ] > 3 || w[ 4 ] || ! Array.isArray( w[ 9 ] ) ) continue;
+				const q = w[ 7 ], h = w[ 9 ];
+				for ( let k = 0; k + 3 < q.length; k += 2 ) { const dx = q[ k + 2 ] - q[ k ], dz = q[ k + 3 ] - q[ k + 1 ], t = Math.max( 0, Math.min( 1, ( ( f[ e ] - q[ k ] ) * dx + ( f[ e + 1 ] - q[ k + 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ), r = Math.hypot( q[ k ] + dx * t - f[ e ], q[ k + 1 ] + dz * t - f[ e + 1 ] ); if ( r < w[ 1 ] / 2 + 0.3 && r < m ) { m = r; y = h[ k / 2 ] + ( h[ k / 2 + 1 ] - h[ k / 2 ] ) * t; } }
+
+			}
+			const dy = y - f[ e + 2 ]; if ( m === Infinity || Math.abs( dy ) < 0.08 || Math.abs( dy ) > 1.5 ) continue;
+			const st = e ? - 3 : 3; let s = 0;
+			for ( let k = e; k >= 0 && k < n && s < 8; k += st ) { f[ k + 2 ] += dy * ( 1 - s / 8 ); const j = k + st; if ( j >= 0 && j < n ) s += Math.hypot( f[ j ] - f[ k ], f[ j + 1 ] - f[ k + 1 ] ); }
+
+		}
+
+	}
+
+}
+
 // The map's retaining walls (`rw`) where there is none: the lidar and the aerial photo have a grass bank. Boxes x0, z0, x1, z1; a wall
 // segment goes when both its ends are inside one. Pärnu mnt by the car park at -820,4637 (Kaardipatrull mxjl05of, 16 Dec 2026): a
 // 22 m concrete face 3 m high stood at the road's edge like a bridge abutment (the lidar: 39.6 -> 42 m over 5 m of grass), and a
@@ -1869,7 +1896,7 @@ export class Roads {
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
 			if ( d && WAY_MOVES.length ) wayMoves( d );
 			if ( d ) wayLevels( d );
-			if ( d ) footLevels( d, c.e0, c.n0 );
+			if ( d && ! d.footed ) { footLevels( d, c.e0, c.n0 ); footEnds( d ); }
 			if ( d ) wayTunnels( d );
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
