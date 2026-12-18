@@ -755,7 +755,8 @@
   "verdict": "real",
   "why": "the lane down into the walled sunk yard: 54 m2 1.2 m over the lidar (2.8 m) beside its wall, was 75; crisp model zone helps only in part, needs the yard wall as a hand wall",
   "date": "2026-12-18",
-  "at": 1797587786490
+  "at": 1797604599732,
+  "state": "fixing"
  },
  "6400_-441": {
   "verdict": "real",
@@ -847,20 +848,23 @@
   "verdict": "real",
   "why": "2.2 m step on way 37799 where the footbridge 37809 over the motorway comes down across the street: the lidar has the bridge at about 52 m over the street (46.7), the game drops its end to 48.8 on the lane",
   "date": "2026-12-18",
-  "at": 1797603331686,
-  "state": "fixing"
+  "at": 1797604599732,
+  "state": "fixed",
+  "commit": "434beeb"
  },
  "-7156_836": {
   "verdict": "real",
   "why": "0.6 m step: turn lane 28409 lies under carriageway 39864 (junction rebuilt after the lidar flight)",
   "date": "2026-12-18",
-  "at": 1797601345223
+  "at": 1797604599732,
+  "state": "fixing"
  },
  "-1033_4846": {
   "verdict": "real",
   "why": "0.85 m step: the ramp 2769 at Järve keskus crosses yard street 21258 at 0.8 m under it",
   "date": "2026-12-18",
-  "at": 1797603331686,
-  "state": "fixing"
+  "at": 1797604599732,
+  "state": "fixed",
+  "commit": "434beeb"
  }
 }
