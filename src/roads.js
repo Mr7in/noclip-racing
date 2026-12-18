@@ -12,6 +12,7 @@ import { near as pitNear, outside as pitOutside, dropWays as pitWays } from './p
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
+import WAY_TUNNELS from './way-tunnels.json'; // streets that pass under a road the map drew over them on the ground (scripts/levels/underpass.py)
 import WAY_MOVES from './way-moves.json'; // ways the map drew beside their real place: axis, width by hand off the photo and the lidar (map health steps)
 import SIGNS from './signs-data.json'; // town limit signs: the hull of them is the town (outside it big road decks carry no footway)
 import WIDEDECKS from './widedecks-data.json'; // slabs the lidar shows over 4 m wider than the carriageway (scripts/bridges/wide-decks.py)
@@ -102,6 +103,57 @@ function handTunnels( d, e0, n0 ) {
 		d.tunH = h.h;
 
 	}
+
+}
+// Streets that pass under a motorway which the map has on the ground, so that the street climbed over its lanes (a 3 m cliff on both
+// sides; map health steps 9985,62; -10180,14030; 10482,-1234, 18 Dec 2026): the listed ways (src/way-tunnels.json, each from portal to
+// portal) become road tunnels, with a mouth where the way begins and ends. Their heights and the approaches' are in way-levels.json.
+const UNDER = new Set( WAY_TUNNELS.map( t => t.id ) );
+function wayTunnels( d ) {
+
+	if ( d.under ) return;
+	d.under = true;
+	for ( const w of d.w || [] ) {
+
+		if ( ! UNDER.has( w[ 12 ] ) || w[ 4 ] || ! Array.isArray( w[ 9 ] ) ) continue;
+		w[ 4 ] = 2;
+		const f = w[ 7 ], X = w[ 11 ], n = f.length, m = w[ 9 ].length;
+		let L = 0;
+		for ( let k = 2; k < n; k += 2 ) L += Math.hypot( f[ k ] - f[ k - 2 ], f[ k + 1 ] - f[ k - 1 ] );
+		const ends = [];
+		if ( X[ 1 ] < 0.5 ) ends.push( [ 0, 2, 0 ] );
+		if ( X[ 1 ] + L > X[ 2 ] - 0.5 ) ends.push( [ n - 2, n - 4, m - 1 ] );
+		for ( const [ a, b, y ] of ends ) { const dx = f[ b ] - f[ a ], dz = f[ b + 1 ] - f[ a + 1 ], l = Math.hypot( dx, dz ) || 1; ( d.tm || ( d.tm = [] ) ).push( f[ a ], f[ a + 1 ], w[ 9 ][ y ], dx / l, dz / l, w[ 1 ] / 2 + 0.3 ); }
+
+	}
+	if ( d.g && d.gi ) for ( let k = 0, q = 0; k < d.g.length; k += 10, q ++ ) if ( UNDER.has( d.gi[ q ] ) ) d.g[ k + 7 ] = 2;
+
+}
+// The lidar walls (walls.js) know no opening: the motorway's side ran across the street's mouth as one wall. The stretch of it within the
+// tunnel's width (and 12 m before each mouth) is taken out, and the pack's shifts of the street's own vertices away from that wall.
+function underWalls( d, wl ) {
+
+	const A = [], P = [], own = [];
+	for ( const w of d.w ) if ( UNDER_HOLD.has( w[ 12 ] ) ) { const f = w[ 7 ], u = UNDER.has( w[ 12 ] ); for ( let k = 0; k < f.length; k += 2 ) { own.push( f[ k ], f[ k + 1 ] ); if ( u ) P.push( f[ k ], f[ k + 1 ] ); } for ( let k = 0; k + 3 < f.length; k += 2 ) A.push( [ f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], w[ 1 ] / 2 + 0.7, u ] ); }
+	if ( d.g && d.gi ) for ( let k = 0, q = 0, G = d.g; k < G.length; k += 10, q ++ ) if ( UNDER_HOLD.has( d.gi[ q ] ) ) { const u = UNDER.has( d.gi[ q ] ); A.push( [ G[ k ], G[ k + 1 ], G[ k + 3 ], G[ k + 4 ], G[ k + 6 ] + 0.7, u ] ); if ( u ) P.push( G[ k ], G[ k + 1 ], G[ k + 3 ], G[ k + 4 ] ); }
+	if ( ! P.length ) return wl;
+	const hit = ( x, z ) => A.some( ( [ ax, az, bx, bz, h, u ] ) => { const dx = bx - ax, dz = bz - az, t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ); if ( Math.hypot( ax + dx * t - x, az + dz * t - z ) > h ) return false; if ( u ) return true; for ( let k = 0; k < P.length; k += 2 ) if ( Math.hypot( P[ k ] - x, P[ k + 1 ] - z ) < 12 ) return true; return false; } );
+	const S = [], M = [];
+	for ( let k = 0, W = wl.s || []; k < W.length; k += 5 ) { let h = false; for ( let t = 0; t <= 1 && ! h; t += 0.125 ) h = hit( W[ k ] + ( W[ k + 2 ] - W[ k ] ) * t, W[ k + 1 ] + ( W[ k + 3 ] - W[ k + 1 ] ) * t ); if ( ! h ) for ( let e = 0; e < 5; e ++ ) S.push( W[ k + e ] ); }
+	for ( let k = 0, W = wl.m || []; k < W.length; k += 4 ) { let o = false; for ( let q = 0; q < own.length && ! o; q += 2 ) o = Math.hypot( own[ q ] - W[ k ], own[ q + 1 ] - W[ k + 1 ] ) < 0.1; if ( ! o ) for ( let e = 0; e < 4; e ++ ) M.push( W[ k + e ] ); }
+	return Object.assign( {}, wl, { s: S, m: M } );
+
+}
+// The walls of such an underpass stand right beside the street, and the correction of the ground at a wall (liftData) took the
+// street's end up to the motorway: the street under the road and its two approaches (`hold`) keep the lidar's heights.
+const UNDER_HOLD = new Set( WAY_TUNNELS.flatMap( t => [ t.id, ...( t.hold || [] ) ] ) );
+function underLevels( d ) {
+
+	const at = ( id, x, z ) => { const P = UNDER_HOLD.has( id ) && WLV.get( id ), L = P && levelOn( P, x, z ); return L && L[ 2 ] < 4 ? L[ 0 ] : null; }, V = [];
+	for ( const w of d.w || [] ) if ( UNDER_HOLD.has( w[ 12 ] ) && Array.isArray( w[ 9 ] ) ) for ( let k = 0; k < w[ 9 ].length; k ++ ) { const x = w[ 7 ][ 2 * k ], z = w[ 7 ][ 2 * k + 1 ], y = at( w[ 12 ], x, z ); if ( y !== null ) { w[ 9 ][ k ] = y; V.push( x, z, y ); } }
+	const G = d.g;
+	if ( G && d.gi ) for ( let k = 0, q = 0; k < G.length; k += 10, q ++ ) for ( const e of [ 0, 3 ] ) { const y = at( d.gi[ q ], G[ k + e ], G[ k + e + 1 ] ); if ( y !== null ) G[ k + e + 2 ] = y; }
+	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0, A = d[ K ]; k < A.length; k += 5 ) for ( let q = 0; q < V.length; q += 3 ) if ( Math.hypot( A[ k ] - V[ q ], A[ k + 1 ] - V[ q + 1 ] ) < 1 ) { A[ k + 3 ] = V[ q + 2 ]; break; }
 
 }
 // hand islands (src/hand-islands.json): each goes into the data of the chunk holding its first point as a base map island
@@ -1700,7 +1752,7 @@ export class Roads {
 
 			}
 
-			c.wl = wl;
+			c.wl = wl && d && d.w && UNDER.size ? underWalls( d, wl ) : wl;
 			if ( ! d ) { if ( ! wl ) return; d = {}; } // a quarry or a cliff far from every street: the chunk holds its walls only
 
 			// the map's own pieces of a ramp malls.js builds are left out where their heights are not the ramp's. (They used to be
@@ -1773,6 +1825,7 @@ export class Roads {
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
 			if ( d && WAY_MOVES.length ) wayMoves( d );
 			if ( d ) wayLevels( d );
+			if ( d ) wayTunnels( d );
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
 			if ( d ) crossingRails( d );
@@ -2125,6 +2178,7 @@ export class Roads {
 		// that asks for the terrain under the chunk gets terrain + TC, and the streets' own heights move with it first.
 		const TW = c.wl && ( ( c.wl.s && c.wl.s.length ) || ( c.wl.c && c.wl.c.length ) || ( c.wl.m && c.wl.m.length ) || ( c.wl.cx && c.wl.cx.length ) ) ? prepWalls( c, c.wl, ox, oz ) : null, TC = TW ? TW.C : null;
 		if ( TW ) liftData( d, TW, ( x, z ) => W.smoothAt( x, z ) );
+		if ( TW && UNDER.size ) underLevels( d );
 		const wallCut = TW && TW.n ? ( ax, az, bx, bz ) => crossW( TW, ax, az, bx, bz ) : null;
 		const LV = [ null, null, null ], LD = [ null, null, null ], LA = [ null, null, null ];
 		// cells of a raised level laid by the round end of a deck or a raised junction disc (bit 1 deck, 2 tunnel)

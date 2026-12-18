@@ -323,3 +323,13 @@ paths:
   (corr 2) and the base map's areas do not quite meet the ways there (a way tapering at a joint, or moved onto its lanes). roads.js lays a plain asphalt
   sheet 4 cm under the floor's level over every such cell that is not deep inside the ways' own asphalt; not in chunks with a rock cutting (`SH`,
   Laagna has its own floor strips). Boxes with such cuttings: none rose by it (8_-1 894 -> 905 is the same without the change: it dates from 17 Dec).
+
+## Streets under a motorway the map has on the ground: way-tunnels (map health steps, 18 Dec 2026, afternoon)
+- Three streets climbed over a motorway's lanes at grade (2..6 m cliffs on both sides) where they really pass under it: 9985,62 (way 17412), -10180,14030 (24560), 10482,-1234
+  (4855, Maardu). The map has neither a deck nor a tunnel there. Found map-wide as two ground ways (kinds 1, 2) that cross with no shared node: of the 18 hits only these are real.
+- `src/way-tunnels.json` ({ id, hold: the approach ways }): roads.js `wayTunnels` makes the way a road tunnel (type 2) with mouths at its two ends; `underWalls` takes the lidar walls
+  (walls.js) out of the mouth and drops their shifts of the street's own vertices; `underLevels` puts the lidar heights back after `liftData`, which had lifted the street's end to the motorway.
+- Heights: `python3 scripts/levels/underpass.py` (the lidar beside the road, straight between the portals) -> underpass-rows.json -> way-levels.json. The ends of 17412 are moved out
+  3..5 m (way-moves.json): the motorway's bank lay over the mouths.
+- Checked: both mouths of all three in pictures, no step and nothing solid in either lane through them, steps.py 3 squares, boxes 19_0 820 -> 526, 20_-3 232 -> 45; the third box's
+  middle lies outside the game, so scan.py cannot load it. Left: ragged ground beside the cut walls at the mouths, a grey lump of asphalt on the bank right of 17412's north mouth.

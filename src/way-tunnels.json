@@ -1,0 +1,5 @@
+[
+	{ "id": 17412, "hold": [ 23210, 23201 ], "why": "street 23210 under the motorway's two carriageways 345 and 17379 (9985,62)" },
+	{ "id": 24560, "hold": [ 24541, 24548 ], "why": "street 24541 under the western ring road (13889, 29359, 24543; -10180,14030)" },
+	{ "id": 4855, "hold": [ 8234, 4854 ], "why": "street under the motorway (39060, 6066) and slip road 6222 at Maardu (10482,-1234)" }
+]

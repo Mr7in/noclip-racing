@@ -810,5 +810,55 @@
   "at": 1797596133389,
   "state": "fixed",
   "fix": "way-moves.json: axis and width by hand off the photo and lidar"
+ },
+ "9985_62": {
+  "verdict": "real",
+  "why": "3.4 m cliff: the street passes under the motorway, the map had it climb over the lanes at grade",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "at": 1797601345223,
+  "fix": "way-tunnels.json"
+ },
+ "-10180_14030": {
+  "verdict": "real",
+  "why": "6 m climb over the western ring road at grade: an underpass in reality",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "at": 1797601345223,
+  "fix": "way-tunnels.json"
+ },
+ "10482_-1234": {
+  "verdict": "real",
+  "why": "street under the motorway at Maardu climbed over it (2 m steps)",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "at": 1797601345223,
+  "fix": "way-tunnels.json"
+ },
+ "2068_8931": {
+  "verdict": "real",
+  "why": "0.7 m step: two ribbons over each other at different heights (one of 131 places)",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "at": 1797601345223,
+  "fix": "overlaps.py (b38afd8)"
+ },
+ "2283_12329": {
+  "verdict": "real",
+  "why": "2.2 m step on way 37799 where the footbridge 37809 over the motorway comes down across the street: the lidar has the bridge at about 52 m over the street (46.7), the game drops its end to 48.8 on the lane",
+  "date": "2026-12-18",
+  "at": 1797601345223
+ },
+ "-7156_836": {
+  "verdict": "real",
+  "why": "0.6 m step: turn lane 28409 lies under carriageway 39864 (junction rebuilt after the lidar flight)",
+  "date": "2026-12-18",
+  "at": 1797601345223
+ },
+ "-1033_4846": {
+  "verdict": "real",
+  "why": "0.85 m step: the ramp 2769 at Järve keskus crosses yard street 21258 at 0.8 m under it",
+  "date": "2026-12-18",
+  "at": 1797601345223
  }
 }
