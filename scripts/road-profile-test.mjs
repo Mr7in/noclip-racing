@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { widthFn, reachesDeck, bankHeight, yardHeight } from '../src/road-profile.js';
+import { rollLanes } from './health/roll-lanes.js';
+
+import yard from '../src/ulemiste-yard.json' with { type: 'json' };
+
+for ( const [x,z] of [[5215,-3319],[5183,-3349],[5199,-3334]] ) assert.equal( bankHeight( x, z, 4.9 ), 1.5 );
+assert.equal( bankHeight( 5199, -3334, -0.6 ), -0.6 );
+assert.equal( bankHeight( 5200, -3355, 5.4 ), 5.4 );
+for ( const line of Object.values( yard ) ) {
+
+	assert.equal( line[ 0 ][ 3 ], 0 );
+	assert.equal( line.at( -1 )[ 3 ], 0 );
+	for ( let i = 1; i < line.length; i ++ ) {
+
+		const dx = line[ i ][ 0 ] - line[ i - 1 ][ 0 ];
+		assert.ok( dx > 0 && dx < 12 );
+		assert.ok( Math.abs( line[ i ][ 2 ] - line[ i - 1 ][ 2 ] ) < 0.06 * dx );
+
+	}
+
+}
+assert.ok( Math.abs( yardHeight( yard, 4269, 1425, 45 ) - 46.46 ) < 0.08 );
+assert.equal( yardHeight( yard, 4269, 1480, 45 ), 45 );
+
+const w = [ 1, 10.5, 3, 1, 0, 0, 0, [ 240, 16, 250, 16 ], 0, [ 10, 10 ], 0, [ 1, 0, 50, 10, 7, 2, 0, 10, 7 ], 91 ];
+const width = widthFn( w );
+assert.deepEqual( [0,5,10,40,45,50].map( width ), [ 7, 8.75, 10.5, 10.5, 8.75, 7 ] );
+assert.equal( reachesDeck( 13.8, 13, true ), false );
+assert.equal( reachesDeck( 13.8, 14.4, true ), true );
+assert.equal( reachesDeck( 13.8, 13, false ), true );
+assert.equal( reachesDeck( NaN, 0, false ), false );
+const chunk = { group: {}, data: { w: [ w ] } };
+const R = { chunks: new Map( [ [ 'test', chunk ] ] ), at: () => chunk };
+for ( const layer of [ 0, 1, 2 ] ) {
+
+	w[ 4 ] = layer;
+	const flat = rollLanes( R, { ground: () => 10 }, 250, 16, widthFn );
+	assert.equal( flat.steps.length, 0 );
+	assert.equal( flat.levels[ layer ], 1 );
+	assert.equal( flat.seams, 9 );
+	const bad = rollLanes( R, { ground: ( x, z ) => x >= 250 && z < 13 ? 10.4 : 10 }, 250, 16, widthFn );
+	assert.ok( bad.steps.some( s => s[ 2 ] === 0.4 && s[ 7 ] === layer ) );
+
+}
+R.at = x => x >= 250 ? null : chunk;
+assert.ok( rollLanes( R, { ground: () => 10 }, 250, 16, widthFn ).missing );
+console.log( 'Tapers, bridge selection, outer wheel tracks and seams passed' );

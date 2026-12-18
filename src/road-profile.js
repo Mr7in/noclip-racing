@@ -1,0 +1,63 @@
+// Kept free of Three.js for use by the map health sweep and its tests.
+export function widthFn( w ) {
+
+	const X = w[ 11 ];
+	if ( ! X || ! ( X[ 3 ] || X[ 7 ] ) ) return null;
+	const W = w[ 1 ], L = X[ 2 ], T0 = X[ 3 ], d0 = X[ 4 ] - W, T1 = X[ 7 ], d1 = X[ 8 ] - W;
+	const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * ( 3 - 2 * t );
+	return s => W + ( T0 ? d0 * ( 1 - ease( s / T0 ) ) : 0 ) + ( T1 ? d1 * ( 1 - ease( ( L - s ) / T1 ) ) : 0 );
+
+}
+
+// A footbridge above a street must not catch the car below. Its own ramp
+// and vehicles already on the path remain supported. Other decks keep the
+// usual landing tolerance. yRef is the body or wheel height, in metres.
+export function reachesDeck( y, yRef, foot ) {
+
+	return Number.isFinite( y ) && ( yRef === undefined || yRef > y - ( foot ? 0.35 : 1.5 ) );
+
+}
+
+// Pirita, north bank. Along and across the path between the two surveyed
+// points. The smoothed hillside contains the high road even before spreading.
+// Cap the off-road surface at the path and taper back into the existing bank.
+// Never raise the shoreline or change cells occupied by a road.
+export function bankHeight( x, z, y ) {
+
+	const dx = x - 5199, dz = z + 3334, len = Math.hypot( 32, 30 );
+	const along = Math.abs( ( dx * 32 + dz * 30 ) / len );
+	const across = ( dx * 30 - dz * 32 ) / len;
+	const t = Math.max( 0, ( along - 24 ) / 10, ( across - 1.8 ) / 5, ( -across - 2 ) / 5 );
+	if ( t >= 1 || y <= 1.5 ) return y;
+	return 1.5 + ( y - 1.5 ) * t * t * ( 3 - 2 * t );
+
+}
+
+// Both survey profiles run west to east. Interpolate by distance along x
+// first, then between the service roads. Tracks, sleepers and their collision
+// surface all use this same adjustment through the terrain grid.
+function section( rows, x ) {
+
+	let i = 0, j = rows.length - 1;
+	if ( x < rows[ i ][ 0 ] || x > rows[ j ][ 0 ] ) return null;
+	while ( j - i > 1 ) {
+
+		const k = ( i + j ) >> 1;
+		if ( rows[ k ][ 0 ] <= x ) i = k; else j = k;
+
+	}
+	const a = rows[ i ], b = rows[ j ], t = ( x - a[ 0 ] ) / ( b[ 0 ] - a[ 0 ] );
+	return [ a[ 1 ] + t * ( b[ 1 ] - a[ 1 ] ), a[ 2 ] + t * ( b[ 2 ] - a[ 2 ] ) ];
+
+}
+
+export function yardHeight( rows, x, z, y ) {
+
+	const a = section( rows[ 38718 ], x ), b = section( rows[ 38717 ], x );
+	if ( ! a || ! b || z <= a[ 0 ] || z >= b[ 0 ] ) return y;
+	const f = ( z - a[ 0 ] ) / ( b[ 0 ] - a[ 0 ] );
+	const t = Math.min( 1, ( z - a[ 0 ] ) / 6, ( b[ 0 ] - z ) / 6, ( x - 3790 ) / 90, ( 4535 - x ) / 55 );
+	if ( t <= 0 ) return y;
+	return y + ( a[ 1 ] + f * ( b[ 1 ] - a[ 1 ] ) - y ) * t * t * ( 3 - 2 * t );
+
+}

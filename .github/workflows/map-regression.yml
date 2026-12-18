@@ -9,25 +9,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: node scripts/paint/paint-audit.mjs > paint-review.json
+      - run: node scripts/paint/paint-audit.mjs --check > paint-review.json
       - run: npm ci
       - run: node scripts/fetch-city.mjs
       - run: python3 -m pip install numpy scipy pillow playwright
+      - run: python3 scripts/sweep/bridge-check.py
       - name: Check crossings and bridge approaches
         run: |
           npm run dev -- --host 127.0.0.1 --port 5173 --strictPort &
           for i in {1..30}; do curl -sf http://127.0.0.1:5173/ >/dev/null && break; sleep 1; done
           WAIT=4500 python3 -u scripts/health/approaches.py
-      - name: Record reference heights
-        run: |
-          PYTHONPATH=scripts/health python3 -c 'from scan import sheet; print([sheet(6587, e) is not None for e in (545,546)])'
-          SET='[38717,38718,38720,34107]' C=4269,1425 R=800,860 DECKWAY='[]' MEDIAN=4 OUT=yard.json python3 scripts/levels/junction-rows.py
-          python3 -c 'import json; d=json.load(open("yard.json")); [print("YARD",k,json.dumps(v,separators=(",",":"))) for k,v in d.items()]'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map-review
+          path: |
+            .cache/approaches/
+            .cache/sweep/bridges.json
+            paint-review.json
+          include-hidden-files: true
+          retention-days: 7
       - run: npm test
       - run: npm run build
