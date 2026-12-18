@@ -7,28 +7,40 @@ import asyncio, json, os, sys
 
 PLACES = { 'kristiine': 'start', 'kesklinn': '920,143,90', 'ulemiste': '3750,1250,0' }
 TIERS = [ 0, 4 ]
-WAIT = int( os.environ.get( 'WAIT', '25' ) )
-# Allowed over main: ratio plus absolute slack. Two runs of one build agree within 1 % (median frame, measured 18 Dec 2026),
-# so 3 % on the phone tier is a real change. Raising these is the integrator's call (AGENTS.md).
+WAIT = int( os.environ.get( 'WAIT', '150' ) )   # the longest a place may take to load, seconds
+# Allowed over main: ratio plus absolute slack. Two runs of one build agree exactly on tier 0 and within 2.5 % on tier 4
+# (traffic, shadows; measured 18 Dec 2026), so 3 % on the phone tier is a real change. Raising these is the integrator's call (AGENTS.md).
 ALLOW = { 0: { 'calls': ( 1.03, 5 ), 'tris': ( 1.03, 10000 ) }, 4: { 'calls': ( 1.05, 8 ), 'tris': ( 1.05, 30000 ) } }
 
 JS = """async ([spec, tier, wait]) => {
  const g = window.__game, R = g.renderer;
  if (g.setTier) g.setTier(tier, 'hand');
  if (spec !== 'start') { const [x, z, yaw] = spec.split(',').map(Number); g.vehicle.place(x, z, yaw * Math.PI / 180); }
- g.loadBudget = 400;
- await new Promise(r => setTimeout(r, wait * 1000));
- g.loadBudget = 0;
- // every draw call of a frame, shadow pass included; the median frame of up to 24, so one frame with a shadow update or a chunk landing does not decide
- let calls = 0; const C = [], T = [];
+ // every draw call of a frame, shadow pass included
+ let calls = 0, C = [], T = [];
  const orig = R.renderBufferDirect.bind(R), ren = R.render;
  R.renderBufferDirect = (cam, sc, geo, mat, obj, grp) => { calls++; return orig(cam, sc, geo, mat, obj, grp); };
  R.render = function (sc, cam) { const r = ren.call(this, sc, cam); if (sc === g.scene) { C.push(calls); T.push(R.info.render.triangles); calls = 0; } return r; };
- const t0 = performance.now();
- while (C.length < 24 && performance.now() - t0 < 30000) await new Promise(r => setTimeout(r, 100));
- R.renderBufferDirect = orig; R.render = ren;
  const mid = a => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0;
- return { calls: mid(C), tris: mid(T), frames: C.length };
+ const sleep = ms => new Promise(r => setTimeout(r, ms));
+ // Load until the place has stopped changing, not for a fixed time: a slow machine was still streaming Ülemiste in after
+ // 25 s and read 22 % low (first CI run, 18 Dec 2026). Settled = the median frame within 0.5 % four readings in a row.
+ g.loadBudget = 400;
+ const seen = []; let waited = 0;
+ for (const t0 = performance.now(); (waited = (performance.now() - t0) / 1000) < wait; ) {
+  T = []; C = []; await sleep(4000);
+  if (T.length < 2) continue;
+  seen.push(mid(T));
+  const last = seen.slice(-4);
+  if (waited > 12 && last.length === 4 && Math.max(...last) - Math.min(...last) <= 0.005 * Math.max(...last)) break;
+ }
+ const settled = waited < wait;
+ // then the median frame of up to 24 with loading off, so one frame with a shadow update does not decide
+ g.loadBudget = 0; C = []; T = [];
+ const t1 = performance.now();
+ while (C.length < 24 && performance.now() - t1 < 30000) await sleep(100);
+ R.renderBufferDirect = orig; R.render = ren;
+ return { calls: mid(C), tris: mid(T), frames: C.length, settled, waited: Math.round(waited) };
 }"""
 
 async def measure( out ):
@@ -52,8 +64,9 @@ async def measure( out ):
             for tier in TIERS:
                 r = await pg.evaluate( JS, [ spec, tier, WAIT ] )
                 if not r[ 'frames' ]: sys.exit( 'no frame drawn at ' + name )
+                if not r[ 'settled' ]: sys.exit( '%s tier %d was still loading after %d s: no fair count, run again' % ( name, tier, WAIT ) )
                 res[ '%s t%d' % ( name, tier ) ] = r
-                print( '%-14s calls %4d  triangles %8d  (%d frames)' % ( name + ' t' + str( tier ), r[ 'calls' ], r[ 'tris' ], r[ 'frames' ] ), flush = True )
+                print( '%-14s calls %4d  triangles %8d  (%d frames, loaded in %d s)' % ( name + ' t' + str( tier ), r[ 'calls' ], r[ 'tris' ], r[ 'frames' ], r[ 'waited' ] ), flush = True )
         await b.close()
     json.dump( res, open( out, 'w' ), indent = 1 )
 
