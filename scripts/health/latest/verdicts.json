@@ -747,8 +747,9 @@
   "verdict": "real",
   "why": "asphalt 1.5 m over the lidar: the service way 41055 had its map heights off an old spoil heap (terrain model 12 m, lidar and photo flat gravel at 2.2 m); its heights are off the lidar now (hill-rows.json)",
   "date": "2026-12-18",
-  "at": 1797587786473,
-  "state": "fixed"
+  "at": 1797587788611,
+  "state": "fixed",
+  "commit": "357ce69"
  },
  "-222_-1524": {
   "verdict": "real",
