@@ -764,5 +764,40 @@
   "at": 1797590207947,
   "state": "fixed",
   "commit": "ef6b5fb"
+ },
+ "378_1071": {
+  "verdict": "real",
+  "why": "jump on a lane (steps.py)",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797592370541
+ },
+ "2947_1294": {
+  "verdict": "real",
+  "why": "jump on a lane (steps.py)",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797592370573
+ },
+ "3118_1568": {
+  "verdict": "real",
+  "why": "jump on a lane (steps.py)",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797592370603
+ },
+ "669_1972": {
+  "verdict": "real",
+  "why": "jump on a lane (steps.py)",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797592370631
+ },
+ "2472_1432": {
+  "verdict": "real",
+  "why": "jump on a lane (steps.py)",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797592370659
  }
 }
