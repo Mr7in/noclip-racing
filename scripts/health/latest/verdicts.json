@@ -583,10 +583,9 @@
  },
  "1564_12793": {
   "verdict": "real",
-  "why": "gap between the two halves of a motorway bridge deck, 7.9 m down (out of town)",
+  "why": "gap beside a motorway overpass, 7.9 m down: the bridge's own cycle path was left out (deckX cut the slab); 18 Dec 2026: 44 deck pieces got their slab back (widedecks-data.json)",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797567313245
+  "state": "fixed"
  },
  "-911_7375": {
   "verdict": "real",

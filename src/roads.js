@@ -11,6 +11,7 @@ import CUT from './cuttings-data.json';
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import SIGNS from './signs-data.json'; // town limit signs: the hull of them is the town (outside it big road decks carry no footway)
+import WIDEDECKS from './widedecks-data.json'; // slabs the lidar shows over 4 m wider than the carriageway (scripts/bridges/wide-decks.py)
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
 import { paintFor, parkFor } from './paint.js';
 import { wallsFor, wallBare, prepWalls, sampleW, edgeFix, crossW, liftData, buildWalls } from './walls.js'; // vertical walls the smoothed terrain cannot show (scripts/walls)
@@ -1974,12 +1975,20 @@ export class Roads {
 		// The slab width read off the lidar (w[13]) runs into whatever stands beside a bridge: the twin bridge, trees, a ramp.
 		// 9 m of "footway" on the Haabersti viaduct came from that. Beyond 4 m on a side (no footway on a Tallinn road bridge
 		// is wider) it is a misreading: a 0.9 m concrete edge to the parapet instead (7 Dec 2026).
+		// Except where the lidar shows one flat slab out to a clean edge, or OSM maps a footway bridge in the band (WIDEDECKS,
+		// 18 Dec 2026): the cut took the cycle path or hard shoulder off 44 deck pieces. Y[ 4 ], Y[ 5 ]: the walk's own line.
 		const deckX = w => {
 
 			const X = w[ 13 ];
 			if ( ! X ) return X;
-			const hw = w[ 1 ] / 2, Y = X.slice();
-			for ( const s of [ 0, 1 ] ) if ( ! Y[ 2 + s ] && Y[ s ] - hw > 4.0 ) Y[ s ] = hw + 0.9;
+			const hw = w[ 1 ] / 2, Y = X.slice(), V = WIDEDECKS[ w[ 7 ][ 0 ].toFixed( 1 ) + '_' + w[ 7 ][ 1 ].toFixed( 1 ) ];
+			for ( const s of [ 0, 1 ] ) if ( ! Y[ 2 + s ] && Y[ s ] - hw > 4.0 ) {
+
+				if ( V && V[ s ] ) { Y[ s ] = V[ s ]; Y[ 4 + s ] = V[ 2 + s ] || 0; Y[ 6 + s ] = 1; } else Y[ s ] = hw + 0.9;
+
+			}
+
+
 			return Y;
 
 		};
@@ -2085,7 +2094,7 @@ export class Roads {
 		// the lidar; mark mxmcvlc9 "viadukt nihkes").
 		let SEEN = null;
 		const SLABS = []; // measured slabs: ax, az, bx, bz, half width, open left, open right
-		const seenEdge = ( ax, az, bx, bz, hs, X, Y ) => SLABS.push( [ ax, az, bx, bz, hs, ! X[ 2 ] && Y[ 0 ] === X[ 0 ], ! X[ 3 ] && Y[ 1 ] === X[ 1 ] ] );
+		const seenEdge = ( ax, az, bx, bz, hs, X, Y ) => SLABS.push( [ ax, az, bx, bz, hs, ! X[ 2 ] && ( Y[ 0 ] === X[ 0 ] || !! Y[ 6 ] ), ! X[ 3 ] && ( Y[ 1 ] === X[ 1 ] || !! Y[ 7 ] ) ] );
 		const markSeen = () => { // after every deck is in: the band beside an open edge, less every cell inside another slab (or its seam)
 
 			const each = ( S, R, f ) => {
@@ -3045,9 +3054,12 @@ export class Roads {
 				}
 				if ( room > 1.1 && ! isJoined && ( ( ! open && width >= 6 && room < 3.4 ) || walkIn > ( pts.length - 1 ) * 0.5 ) ) {
 
-					const a = side * ( hw + 0.02 ), b = side * ( e - 0.3 );
+					// a wide band with a mapped walk in it: the hard shoulder first, then the walk (3.8 m or so) up to the parapet
+					const wl = X ? X[ side > 0 ? 4 : 5 ] || 0 : 0, h0 = wl - 1.9 > hw + 0.9 ? wl - 1.9 : hw;
+					if ( h0 > hw ) B.asphalt.strip( pts, Math.min( side * hw, side * h0 ), Math.max( side * hw, side * h0 ), 0.068, 4, ys );
+					const a = side * ( h0 + 0.02 ), b = side * ( e - 0.3 );
 					B.paving.strip( pts, Math.min( a, b ), Math.max( a, b ), 0.2, 4, ys );
-					B.kerb.wall( pts, side * ( hw + 0.02 ), ys, 0.05, 0.2 );
+					B.kerb.wall( pts, side * ( h0 + 0.02 ), ys, 0.05, 0.2 );
 
 				} else if ( room > 0.05 ) { const a = side * hw, b = side * ( e - ( isJoined ? 0 : 0.3 ) ); B.asphalt.strip( pts, Math.min( a, b ), Math.max( a, b ), 0.068, 4, ys ); }
 				if ( isJoined ) continue;

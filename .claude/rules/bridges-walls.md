@@ -251,3 +251,16 @@ paths:
 - Left: the yard north-east of the crossing (-285,2777) is flat at 21.2 while the street climbs to the crossing; its paving is shaped
   to the street (1.8 m over the lidar, was 0.9). Other bridges in structures-data.json may be level crossings too: a candidate is a
   railway bridge whose streets were dug under it while the lidar has the street at the deck's level.
+
+## Decks that lost their footway or hard shoulder: widedecks (map health scan, 18 Dec 2026)
+- Find 1564,12793 (box 3_25, 82 m2 "gap" beside a motorway overpass, 7.9 m down): not a gap between two halves but the bridge's cycle
+  path. `deckX` (7 Dec) takes a slab edge over 4 m past the carriageway for a misreading and draws a 0.9 m edge; the footway bridge
+  OSM maps there is left out as "the deck's own footway" (`walkNear`), so the path was nowhere and the piers stuck out bare.
+- `python3 scripts/bridges/wide-decks.py` (1 min, lidar sheets in .cache/dsm) reads the 1 m lidar across every such side again and writes
+  src/widedecks-data.json, keyed by the deck piece's first point: kept when the slab is flat to an edge with a 2.5 m drop, or when OSM
+  maps a walk in the band. 44 deck pieces on the map (81..127,1790..2000, the Laagna overpass at 3307,150, 9920,-1000, the overpass over the rail
+  yard at 5755,1600, 8075,9060 ...). Readings that run into the ground or a twin deck are still cut. `HAND` in the script holds one reading by hand.
+- `deckX` returns Y[ 4 ], Y[ 5 ] = the walk's line from the centre (the band is drawn as hard shoulder up to 1.9 m short of it, then the raised
+  walk) and Y[ 6 ], Y[ 7 ] = measured, so the gap filler keeps off that edge as it does for other measured slabs (SLABS).
+- Checked: 33 boxes before / after (5 238 -> 5 045 m2 bad, none rose; 3_25 82 -> 0, 17_13 54 -> 0, 27_-4 29 -> 0), drive-check at
+  1566,12785 and 5760,1600 (0 / 0 / 0 / 0), pictures of 8 bridges, npm test. Redo wide-decks.py after a map build.
