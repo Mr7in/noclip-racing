@@ -28,8 +28,10 @@ export function bankHeight( x, z, y ) {
 	const along = Math.abs( ( dx * 32 + dz * 30 ) / len );
 	const across = ( dx * 30 - dz * 32 ) / len;
 	const t = Math.max( 0, ( along - 24 ) / 10, ( across - 1.8 ) / 5, ( -across - 2 ) / 5 );
-	if ( t >= 1 || y <= 1.5 ) return y;
-	return 1.5 + ( y - 1.5 ) * t * t * ( 3 - 2 * t );
+	// The raised pavement and its drape add 12 to 26 cm to the supporting bed.
+	const bed = 1.36;
+	if ( t >= 1 || y <= bed ) return y;
+	return bed + ( y - bed ) * t * t * ( 3 - 2 * t );
 
 }
 

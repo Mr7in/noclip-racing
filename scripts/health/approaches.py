@@ -44,6 +44,13 @@ async def main():
                         failures.append('Pirita path elevation')
                     if rows[2][6] is None or rows[2][6]-rows[2][4]<3:
                         failures.append('Pirita deck clearance')
+                if name in ('motorway','ring','maardu'):
+                    row = rows[0]
+                    if row[7] is None or row[5] is None or row[5]-row[7]<3:
+                        failures.append(name+' missing lower road')
+                if name in ('haabersti','ramp','slip'):
+                    if abs(rows[0][4] - {'haabersti':9.67,'ramp':22.13,'slip':43.02}[name])>0.15:
+                        failures.append(name+' road changed height')
                 if name == 'yard':
                     if abs(rows[0][4]-46.1)>0.3 or abs(rows[2][4]-46.5)>0.3:
                         failures.append('Ülemiste service road profile')

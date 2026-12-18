@@ -73,7 +73,7 @@ async def main():
 			x, z = k[ 0 ] * S + S // 2, k[ 1 ] * S + S // 2
 			try: r = await pg.evaluate( JS, [ x, z ] )
 			except Exception as e: print( 'square', k, 'failed', str( e )[ :100 ], flush = True ); await b.close(); b = None; continue
-			if not r['ways'] or r['missing']:
+			if not r['ways'] or r.get('missing',0):
 				print('incomplete square', k, flush=True)
 				continue
 			n += 1; C = cluster( r['steps'] )

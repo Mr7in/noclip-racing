@@ -4,7 +4,7 @@ import { rollLanes } from './health/roll-lanes.js';
 
 import yard from '../src/ulemiste-yard.json' with { type: 'json' };
 
-for ( const [x,z] of [[5215,-3319],[5183,-3349],[5199,-3334]] ) assert.equal( bankHeight( x, z, 4.9 ), 1.5 );
+for ( const [x,z] of [[5215,-3319],[5183,-3349],[5199,-3334]] ) assert.equal( bankHeight( x, z, 4.9 ), 1.36 );
 assert.equal( bankHeight( 5199, -3334, -0.6 ), -0.6 );
 assert.equal( bankHeight( 5200, -3355, 5.4 ), 5.4 );
 for ( const line of Object.values( yard ) ) {
