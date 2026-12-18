@@ -671,8 +671,9 @@
   "verdict": "real",
   "why": "Ulemiste trench: a 1..1.5 m wide slit with the sky showing between the lanes and the median's paving (x 1845..1885), seen in the game view, not a scan find",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797577849036
+  "state": "fixed",
+  "at": 1797577849036,
+  "commit": "33e74b4"
  },
  "-6320_3889": {
   "verdict": "not_a_fault",
@@ -692,7 +693,9 @@
  "5215_-3319": {
   "verdict": "real",
   "why": "Pirita bridge, north bank: the walk down to the path under the bridge lies at 1.6 m on the lidar, the game has it 2.3 m higher on the embankment's smoothed slope; also 5183,-3350 on the other side",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797578510551
  },
  "5553_-456": {
   "verdict": "real",
