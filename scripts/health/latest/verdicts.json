@@ -477,11 +477,6 @@
   "why": "old town courtyard being excavated at the flight / photo",
   "date": "2026-12-18"
  },
- "-912_7376": {
-  "verdict": "not_a_fault",
-  "why": "gravel stockpiles moved between the terrain survey and the flight",
-  "date": "2026-12-18"
- },
  "4109_1962": {
   "verdict": "not_a_fault",
   "why": "canopy over the loading docks of a warehouse",
@@ -549,10 +544,10 @@
  },
  "-8384_2848": {
   "verdict": "real",
-  "why": "street bend drawn 1.2 m over the lidar (smooth asphalt on the 2023 photo). 18 Dec 2026: way 1591, the same cause as 6871,-7932; hill-ways.py, box -17_5 654 -> 22",
-  "date": "2026-12-18",
   "state": "fixed",
-  "commit": "b714e40"
+  "commit": "b714e40",
+  "date": "2026-12-18",
+  "why": "street bend (way 1591) drawn 1.2 m over the lidar; fixed with the hill-ways class fix of the parallel run"
  },
  "-3518_-2734": {
   "verdict": "real",
