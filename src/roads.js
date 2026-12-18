@@ -3678,6 +3678,30 @@ export class Roads {
 
 		}
 
+		// The floor of a walled cutting (corr 2, no rock): the ground mesh is cut away there, and the base map's areas do not quite meet the
+		// ways (a way moved onto its lanes, or tapering at a joint): slits up to 1.5 m wide with the sky in them between the lanes and the
+		// median in the Ülemiste trench (1862,1616; 18 Dec 2026). A plain sheet under everything, left out deep inside the ways' own asphalt.
+		if ( c.corr && LV[ 0 ] && ! SH ) {
+
+			const CO = c.corr, V = LV[ 0 ], T2 = LV[ 2 ];
+			const open = k => { if ( CO[ k ] !== 2 || ( T2 && T2[ k ] === T2[ k ] ) ) return false; const i = k % N, j = ( k - i ) / N; for ( let b = - 3; b <= 3; b += 2 ) for ( let a = - 3; a <= 3; a += 2 ) { const ii = i + a, jj = j + b; if ( ii >= 0 && jj >= 0 && ii < N && jj < N ) { const v = V[ jj * N + ii ]; if ( v !== v ) return true; } } return false; };
+			for ( let j = 0; j < N; j ++ ) {
+
+				if ( ( j & 15 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
+				for ( let i = 0; i < N; i ++ ) {
+
+					if ( ! open( j * N + i ) ) continue;
+					let e = i + 1; while ( e < N && e < i + 4 && open( j * N + e ) ) e ++;
+					const x0 = ox + i, x1 = ox + e, z1 = oz - j, z0 = z1 - 1, A = B.asphalt;
+					A.quad( A.v( x0, z0, - 0.04 ), A.v( x1, z0, - 0.04 ), A.v( x1, z1, - 0.04 ), A.v( x0, z1, - 0.04 ) );
+					i = e - 1;
+
+				}
+
+			}
+
+		}
+
 		// the street raster's level at a point (NaN off it or off the chunk): junction hulls and joint caps lie on it (below)
 		const R0 = LV[ 0 ];
 		const rasY = ( x, z ) => {

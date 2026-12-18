@@ -673,5 +673,35 @@
   "date": "2026-12-18",
   "state": "fixing",
   "at": 1797577849036
+ },
+ "-6320_3889": {
+  "verdict": "not_a_fault",
+  "why": "building site on the 2023 photo, built after the lidar flight (also -6295,3945)",
+  "date": "2026-12-18"
+ },
+ "-2686_2446": {
+  "verdict": "not_a_fault",
+  "why": "building pit on the lidar, a new block on the 2023 photo",
+  "date": "2026-12-18"
+ },
+ "5055_-990": {
+  "verdict": "not_a_fault",
+  "why": "the street was rebuilt after the lidar flight (rough ground on the lidar, new asphalt on the 2023 photo)",
+  "date": "2026-12-18"
+ },
+ "5215_-3319": {
+  "verdict": "real",
+  "why": "Pirita bridge, north bank: the walk down to the path under the bridge lies at 1.6 m on the lidar, the game has it 2.3 m higher on the embankment's smoothed slope; also 5183,-3350 on the other side",
+  "date": "2026-12-18"
+ },
+ "5553_-456": {
+  "verdict": "real",
+  "why": "Laagna tee north side by the car park wall: walk scraps 5 m up over the recessed verge at the wall's foot (lidar 35.9), the family of 5851,-488 (scripts/cuttings/recessed.py)",
+  "date": "2026-12-18"
+ },
+ "-631_-1589": {
+  "verdict": "real",
+  "why": "the low lane and yard north of the raised street (lidar 4.5 m) are drawn 2.5 m up on its smoothed slope, in grey shards beside the underpass at -690,-1600; also -725,-1603. The photo has a retaining wall along the street",
+  "date": "2026-12-18"
  }
 }

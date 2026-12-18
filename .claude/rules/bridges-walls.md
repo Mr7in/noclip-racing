@@ -317,3 +317,9 @@ paths:
   1.5 cm down, so the deck's drawn edge leaves no row of small holes. Checked: 6 boxes with twin decks unchanged, drive-check 0, pictures of 4 bridges.
 - A yard fence or hedge panel standing in water (heightRaw < -0.35) is left out: a fence line crossed the river under that bridge.
 - Open there: the real median is raised red paving with flower tubs, the game has flat asphalt.
+
+## Slits with the sky in them on a walled cutting's floor (18 Dec 2026)
+- Ülemiste trench (1862,1616): up to 1.5 m wide slits between the lanes and the median's paving. The 5 m ground is cut away on a cutting's floor
+  (corr 2) and the base map's areas do not quite meet the ways there (a way tapering at a joint, or moved onto its lanes). roads.js lays a plain asphalt
+  sheet 4 cm under the floor's level over every such cell that is not deep inside the ways' own asphalt; not in chunks with a rock cutting (`SH`,
+  Laagna has its own floor strips). Boxes with such cuttings: none rose by it (8_-1 894 -> 905 is the same without the change: it dates from 17 Dec).
