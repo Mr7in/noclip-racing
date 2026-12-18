@@ -276,3 +276,19 @@ paths:
   park, a ship, the Vanasadam galleries. Kind 'roof', kept per box (`roof` m2) and left out of `bad` / `clean`; `scan.py roofs`
   marks stored finds without a browser. It misses roofs with several levels or a house beside: triage those by hand
   (verdicts.json has many). Triage helper idea: orthophoto + lidar side by side per find (fetch-ortho.sh, .cache/dsm).
+
+## Steps the smoothed terrain washed out: terrain-crisp (18 Dec 2026)
+- Everything lies on the 5 m terrain model smoothed over ~15 m (s_ tiles). At a wall, a sunk walk or the toe of a bank that made a
+  ~30 m slope, and the yard or walk beside it stood 1..2 m off the lidar. The 5 m model itself (h_ tiles) is right there. About 417 of
+  the map health finds (23 000 m2 over the 674 boxes scanned so far) had this cause.
+- `scripts/terrain/crisp.py` + `scripts/terrain/zones.json` ([ x, z, radius, mode, cap, why ]) -> `public/terrain-crisp.json`, read by
+  world.js `loadCrisp`: inside a zone the smoothed nodes go back to the model (20 m feather). Mode "lidar": the 1 m lidar's
+  flat open ground instead, where the model keeps an old stockpile or a filled pit (port yard -3956,-1842; yard 942,480).
+  Mode "low": the lowest lidar ground within 4 m, for a sunk walk narrower than two nodes (Maarjamäe); it made the foot of the
+  retaining wall at -3518,-2734 worse, so look at the scan. `cap` = how far over the model such ground may lie (so a flat roof is not taken for ground).
+- The walls.js correction is made for the smoothed terrain, so it is subtracted first; nodes within 8 m of a wall, rock
+  cuttings and ports are left alone. Streets keep their own heights (walls/check.py: not one step changed at 20 places).
+- Going on: `crisp.py find` lists what is left, `add N` takes the N worst, `build`; scan the touched boxes
+  (HEALTH_OUT=<folder> for a trial) and take out every zone whose find did not shrink. First round: 47 of 52 stayed, 45 boxes went from about 22 300 to 12 000 m2 bad, none rose. It does not help
+  where the street's own map height is off, or where the model has a newer building site's heap.
+- The car park at 863,1172 was the street's own height (14802..14804, 0.4..1.4 m over the lidar): rows in scripts/levels/hill-rows.json.

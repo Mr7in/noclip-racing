@@ -498,7 +498,7 @@ export class World {
 		const t = this.manifest.terrain;
 		this.t = t;
 		this.coarse = new Int16Array( await ( await fetch( './city/coarse.bin' ) ).arrayBuffer() );
-		await this.loadShallows();
+		await Promise.all( [ this.loadShallows(), this.loadCrisp() ] );
 		await this.loadHarbour();
 		this.hasBuildings = new Set( this.manifest.chunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		this.hasTrees = new Set( this.manifest.treeChunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
@@ -528,6 +528,15 @@ export class World {
 			}
 
 		}
+
+	}
+
+	// places where the smoothed terrain washed a step out (a retaining wall, a sunk walk, the toe of a bank): the 5 m model's own
+	// heights there (public/terrain-crisp.json, scripts/terrain/crisp.py)
+	async loadCrisp() {
+
+		this.crisp = null;
+		try { this.crisp = await ( await fetch( './terrain-crisp.json' ) ).json(); } catch ( e ) { console.warn( 'crisp', e ); }
 
 	}
 
@@ -659,6 +668,8 @@ export class World {
 					if ( sb ) { const q = new Int16Array( sb ), f = new Float32Array( q.length ); for ( let i = 0; i < q.length; i ++ ) f[ i ] = q[ i ] / 2; e.smooth = f; } else e.smooth = blur( data, t.tile + 1 );
 					const sh = this.shallows && this.shallows[ key ];
 					if ( sh ) for ( let i = 0; i < sh.length; i += 2 ) for ( let n = sh[ i ]; n < sh[ i ] + sh[ i + 1 ]; n ++ ) { data[ n ] = SEA_NODE; e.smooth[ n ] = Math.min( e.smooth[ n ], SEA_NODE ); }
+					const cr = this.crisp && this.crisp[ key ];
+					if ( cr ) for ( let i = 0; i < cr.length; i += 3 ) { if ( cr[ i + 1 ] !== - 9999 ) data[ cr[ i ] ] = cr[ i + 1 ]; e.smooth[ cr[ i ] ] = cr[ i + 2 ]; }
 					e.data = data;
 					const hl = this.harbour && this.harbour.nodes[ key ];
 					if ( hl ) for ( let i = 0; i < hl.length; i += 3 ) { if ( hl[ i + 1 ] !== - 9999 ) data[ hl[ i ] ] = hl[ i + 1 ]; e.smooth[ hl[ i ] ] = hl[ i + 2 ]; }

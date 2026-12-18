@@ -7,6 +7,7 @@
 #   python3 scripts/health/scan.py roofs              mark stored 'below' finds that lie on a roof (kind 'roof', not counted in bad)
 # 'roof' finds: paved ground drawn where the lidar has a roof (a hall the game lacks or that was pulled down after the flight, a roof
 # car park, a ship at a quay). They are not street faults, so `bad` and `clean` leave them out; `roof` m2 is kept per box.
+# HEALTH_OUT=<folder> writes the results there instead (two scans side by side, a trial; copy the boxes over when it ships).
 # MINUTES=50 stops starting new boxes after that long. A box is 45 s on 2 cores without a GPU.
 import asyncio, glob, json, os, sys, time, urllib.request
 import numpy as np
@@ -14,7 +15,7 @@ from PIL import Image
 from scipy import ndimage as nd
 from playwright.async_api import async_playwright
 HERE = os.path.dirname( os.path.abspath( __file__ ) ); ROOT = os.path.normpath( os.path.join( HERE, '..', '..' ) )
-CACHE = os.path.join( ROOT, '.cache', 'dsm' ); LATEST = os.path.join( HERE, 'latest' ); os.makedirs( CACHE, exist_ok = True ); os.makedirs( LATEST, exist_ok = True )
+CACHE = os.path.join( ROOT, '.cache', 'dsm' ); LATEST = os.environ.get( 'HEALTH_OUT', os.path.join( HERE, 'latest' ) ); os.makedirs( CACHE, exist_ok = True ); os.makedirs( LATEST, exist_ok = True )
 BOX = 500; HALF = BOX // 2; T0 = time.time(); MINUTES = float( os.environ.get( 'MINUTES', 1e9 ) )
 TOPO = 'const HALF=%d; ' % HALF + open( os.path.join( HERE, 'topo.js' ) ).read()
 _S = {}
