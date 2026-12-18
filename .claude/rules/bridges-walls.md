@@ -253,6 +253,7 @@ paths:
 - Left: the yard north-east of the crossing (-285,2777) is flat at 21.2 while the street climbs to the crossing; its paving is shaped
   to the street (1.8 m over the lidar, was 0.9). Other bridges in structures-data.json may be level crossings too: a candidate is a
   railway bridge whose streets were dug under it while the lidar has the street at the deck's level.
+- This place is the Tondi viaduct, not a level crossing: see "Tondi viaduct" below (18 Dec 2026). The `lc` entry and `LC_ROWS` are gone.
 
 ## Decks that lost their footway or hard shoulder: widedecks (map health scan, 18 Dec 2026)
 - Find 1564,12793 (box 3_25, 82 m2 "gap" beside a motorway overpass, 7.9 m down): not a gap between two halves but the bridge's cycle
@@ -392,3 +393,14 @@ paths:
 - `half()` in pits.js lost a corner that lay on an edge's line within rounding, from both halves: small holes with the sky or sea in them at a ramp's bends (46 cells, also at the Kadaka ramps), gone.
 - Checked: ground and solids along three lines down each (no step over 0.2 m per 0.5 m but at the two mouths under houses), pictures beside the photo, 10 boxes and 8 steps squares, npm test.
 - Left: 4222,-58 (a ramp round a corner beside a second one, its walls are the map's), 1425,1014 and 333,-1199 (under houses).
+
+## Tondi viaduct: the street goes under the railway again (18 Dec 2026)
+- Find -327,2789 (Tondi tn / Kotka tn). The map build already had the railway deck (structures-data.json, outline 14 x 49 m, top of
+  the tracks 24.4..24.9 m) and had dug Tondi tänav under it to 18.8 m on a 6 % ramp. On 17 Dec that was read as the Kitseküla level
+  crossing and undone (`lc`, `LC_ROWS`): the 1 m lidar and the 2023 photo still show the old hump, because the viaduct opened in
+  November 2024. Two 51 m flyovers were slid into the old track line, so the deck height stands; cars, bikes and people pass underneath.
+- The client no longer hides that deck or lifts the 21 ways back onto the hump. The land rails stay cut at the outline; the deck
+  carries the tracks. No new map build. Roundabout arm 39975 overlapped 19980 while already 0.3 m lower (a 15 cm seam at
+  -353,2802): it stays with 19980 until that way ends, then takes the ramp.
+- The published 1 m surface model still has the hump, so a lidar scan of the underpass floor will keep reading it as low. Drivability
+  is steps.py and drive-check, not that scan.
