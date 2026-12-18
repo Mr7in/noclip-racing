@@ -20,6 +20,10 @@ export const DIRT_M = 25000; // metres of asphalt from clean to as dirty as it g
 const RATE = [ 6, 1, 1, 5, 1, 8, 6, 1.5 ];
 // what each surface leaves on the car: grey road film, light gravel dust, brown mud, pale sand (linear-ish sRGB)
 const TONE = [ [ 0.2, 0.15, 0.09 ], [ 0.3, 0.29, 0.27 ], [ 0.3, 0.29, 0.27 ], [ 0.46, 0.42, 0.35 ], [ 0.3, 0.29, 0.27 ], [ 0.5, 0.42, 0.29 ], [ 0.2, 0.15, 0.09 ], [ 0.36, 0.34, 0.3 ] ];
+// what a hit leaves, by vehicle.hitKind: [ how much at a middling hit, its colour ]. A tree is bark, leaves and earth; wood is
+// fences and benches; a wall is plaster dust; the rest (posts, rails, shelters, boards, parked cars) a little grey.
+const HIT = { tree: [ 0.08, [ 0.19, 0.16, 0.08 ] ], wood: [ 0.06, [ 0.24, 0.18, 0.11 ] ], wall: [ 0.05, [ 0.44, 0.42, 0.39 ] ], rail: [ 0.025, [ 0.3, 0.29, 0.27 ] ], metal: [ 0.02, [ 0.3, 0.29, 0.27 ] ],
+	glass: [ 0.02, [ 0.3, 0.29, 0.27 ] ], plastic: [ 0.02, [ 0.3, 0.29, 0.27 ] ], car: [ 0.03, [ 0.3, 0.29, 0.27 ] ], robot: [ 0.03, [ 0.3, 0.29, 0.27 ] ], ground: [ 0.05, [ 0.2, 0.15, 0.09 ] ] };
 const MW = 64, MH = 32;
 
 const GLSL_V = `
@@ -127,6 +131,21 @@ export class Dirt {
 		for ( let i = 0; i < 3; i ++ ) this.col[ i ] += ( T[ i ] - this.col[ i ] ) * Math.min( 1, k );
 		this.lvl = Math.min( 1, this.lvl + d );
 		this.push(); this.save();
+		if ( this.lvl > 0.85 && ! this.warned ) { this.warned = true; return true; }
+		return false;
+
+	}
+
+	// a hit (main.js, the rising edge of vehicle.impact): driving through trees, fences, benches, posts and into walls leaves its
+	// own dirt at once, more for a harder hit. Returns like add().
+	bump( kind, impact ) {
+
+		const H = HIT[ kind ] || HIT.metal, d = H[ 0 ] * ( 0.5 + Math.min( 1, impact ) );
+		if ( this.lvl >= 1 ) return false;
+		const k = Math.min( 1, d / ( this.lvl + d ) );
+		for ( let i = 0; i < 3; i ++ ) this.col[ i ] += ( H[ 1 ][ i ] - this.col[ i ] ) * k;
+		this.lvl = Math.min( 1, this.lvl + d );
+		this.push(); this.save( true );
 		if ( this.lvl > 0.85 && ! this.warned ) { this.warned = true; return true; }
 		return false;
 

@@ -18,7 +18,9 @@ the surface; reward = collecting the washes and a clean-car XP boost. Scope and 
 - **Dirt** (src/dirt.js): one level a car id (0..1) and a colour, store `dirt1` (browser only, like the tank). main.js adds
   the metres driven with `vehicle.wheels[ 2 ].surf` (world.surface): `DIRT_M` 25 000 m on asphalt (70 km at first; Martin the same night: "it must get dirty faster"), `RATE` times faster on
   gravel 5, grass 6, sand / earth 8; races too, never in the air. `TONE` is what each surface leaves (grey film, pale gravel
-  dust, brown mud, sand). At 85 % one pop-up; there is no gauge (the car is the gauge).
+  dust, brown mud, sand). A hit adds dirt at once (`bump`, table `HIT` by vehicle.hitKind, from main.js beside boonus.hit:
+  a tree 8 %, wood (fences, benches) 6 %, a wall 5 %, posts and rails 2 to 3 %, x 0.5..1.5 by the impact; Martin, 18 Dec:
+  "through trees, fences and so on makes the car dirtier too"). At 85 % one pop-up; there is no gauge (the car is the gauge).
 - **Look**: no textures. `attach( car )` (main.js makeCar) patches every opaque standard material of the driven car: the dirt
   sits low first, more on the tail and behind the wheels, value noise breaks it up, roughness up, clearcoat / metal / lamp
   glow down. Skipped: transparent materials, names with glass / light / lamp, and dark mirror-smooth ones (glazing painted

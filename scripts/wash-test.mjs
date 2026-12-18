@@ -34,4 +34,8 @@ dirt.setCar( 'a' ); assert.ok( Math.abs( dirt.lvl - 0.5 ) < 0.01, 'each car keep
 dirt.wipe( 0.5 ); assert.ok( Math.abs( dirt.left() - 0.5 ) < 0.05, 'half wiped' );
 dirt.settle(); assert.ok( Math.abs( dirt.lvl - 0.25 ) < 0.03, 'a wash left half done leaves half the dirt' );
 dirt.clean(); assert.equal( dirt.lvl, 0 ); assert.equal( mem.dirt1.a, undefined, 'a clean car is not kept' );
+// hits: a tree leaves more than a post, a harder hit more than a light one, and it is brown
+dirt.setCar( 'c' ); dirt.bump( 'tree', 0.5 ); const tree = dirt.lvl; assert.ok( tree > 0.06 && tree < 0.1, 'a tree at a middling hit: ' + tree );
+dirt.setCar( 'd' ); dirt.bump( 'metal', 0.5 ); assert.ok( dirt.lvl < tree / 2, 'a post leaves less than a tree' );
+dirt.setCar( 'e' ); dirt.bump( 'tree', 1 ); assert.ok( dirt.lvl > tree && dirt.col[ 2 ] < 0.1, 'harder: more; bark is brown' );
 console.log( 'wash-test ok:', D.length, 'washes' );

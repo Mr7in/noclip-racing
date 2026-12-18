@@ -7527,7 +7527,7 @@ function frame( now ) {
 	updateCockpit( dt );
 
 	stage( 'audio' );
-	if ( vehicle.impact > 0.15 && ! lastBang ) { audio.bang( vehicle.impact, vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); if ( started && ! inMenu && ! spawning ) boonus.hit( vehicle.hitKind, vehicle.impact, bkNeutral(), bkDist ); }
+	if ( vehicle.impact > 0.15 && ! lastBang ) { audio.bang( vehicle.impact, vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); if ( started && ! inMenu && ! spawning ) { boonus.hit( vehicle.hitKind, vehicle.impact, bkNeutral(), bkDist ); if ( ! wash.busy && ! wash.gun && dirt.bump( vehicle.hitKind, vehicle.impact ) ) game.pop( t( 'AUTO ON MUST' ), '', 3.5, t( 'Pesulad on kaardil helesinised' ) ); } } // (a hit dirties the car too: trees, fences, walls)
 	lastBang = vehicle.impact > 0.15;
 	vehicle.impact *= Math.exp( - dt * 6 );
 	// what the tyres sound like: wheelspin and lock-up, and the slide angle of a drift
