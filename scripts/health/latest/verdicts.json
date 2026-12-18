@@ -745,8 +745,21 @@
  },
  "-276_-1745": {
   "verdict": "real",
-  "why": "asphalt 1.5 m over the lidar where the terrain model keeps a spoil heap (12 m) beside an old pit; the photo shows flat gravel. 18 Dec 2026 (morning): -285,-1567 is gone and the sunk yard -222,-1524 is 75 -> 54 m2 with the terrain at its true place (ac08c3b); this one stays 90 m2: the street piece there has its own map height (way-levels needed)",
+  "why": "asphalt 1.5 m over the lidar: the service way 41055 had its map heights off an old spoil heap (terrain model 12 m, lidar and photo flat gravel at 2.2 m); its heights are off the lidar now (hill-rows.json)",
   "date": "2026-12-18",
-  "at": 1797587507776
+  "at": 1797587786473,
+  "state": "fixed"
+ },
+ "-222_-1524": {
+  "verdict": "real",
+  "why": "the lane down into the walled sunk yard: 54 m2 1.2 m over the lidar (2.8 m) beside its wall, was 75; crisp model zone helps only in part, needs the yard wall as a hand wall",
+  "date": "2026-12-18",
+  "at": 1797587786490
+ },
+ "6400_-441": {
+  "verdict": "real",
+  "why": "Laagna tee slip road 11073: steps of 0.2..0.5 m on the lane (walls/check.py), family of ramp-walls.py",
+  "date": "2026-12-18",
+  "at": 1797587786507
  }
 }
