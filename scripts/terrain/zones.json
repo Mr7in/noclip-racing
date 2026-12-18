@@ -126,5 +126,17 @@
 [-2144.0, -3245.0, 39, "model", 0, "find in box -5_-7"],
 [-10412.7, 857.2, 37, "model", 0, "find in box -21_1"],
 [-2129.1, 5221.7, 35, "model", 0, "find in box -5_10"],
-[17802.3, -4927.2, 38, "off", 0, "find in box 35_-10, did not help"]
+[17802.3, -4927.2, 38, "off", 0, "find in box 35_-10, did not help"],
+[-2330, -3850, 62, "lidar", 0.5, "drying fields of the sewage works: the model keeps an old fill, the lidar is flat"],
+[-2260, -3850, 62, "lidar", 0.5, "drying fields of the sewage works: the model keeps an old fill, the lidar is flat"],
+[-2190, -3850, 62, "lidar", 0.5, "drying fields of the sewage works: the model keeps an old fill, the lidar is flat"],
+[-2120, -3850, 62, "lidar", 0.5, "drying fields of the sewage works: the model keeps an old fill, the lidar is flat"],
+[-2324, -3727, 50, "lidar", 0.5, "drying fields of the sewage works: the model keeps an old fill, the lidar is flat"],
+[-8424, 9226, 60, "model", 0, "path on a river bank"],
+[-8390, 9290, 55, "model", 0, "path on a river bank"],
+[-3267, 4583, 24, "low", 0, "sunk ramp into an underground garage"],
+[-3224, 4646, 24, "low", 0, "sunk ramp into an underground garage"],
+[-3392, 4652, 24, "low", 0, "sunk ramp into an underground garage"],
+[-3246, 4617, 24, "low", 0, "sunk ramp into an underground garage"],
+[-3392, 4615, 24, "low", 0, "sunk ramp into an underground garage"]
 ]
