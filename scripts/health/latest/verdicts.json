@@ -902,86 +902,97 @@
  },
  "-1423_1304": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: lane beside a ramp, 1.4 m",
+  "why": "steps.py: step on the lane: lane beside a ramp, 1.4 m. no road between the garages and the ramp foot: way cut",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "-2388_3302": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: sunk garage lane drawn on the ground, 1.1 m",
+  "why": "steps.py: step on the lane: sunk garage lane drawn on the ground, 1.1 m. cut as a sunk ramp",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "1252_-157": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: lane beside a ramp has the ramp height, 1 m",
+  "why": "steps.py: step on the lane: lane beside a ramp has the ramp height, 1 m. own axis and floor off the lidar",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "982_694": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: sunk lane under a tower laid up on the car park bank, 1 m",
+  "why": "steps.py: step on the lane: sunk lane under a tower laid up on the car park bank, 1 m. the gallery over the lane hangs at 15 m; 0.47 m left at 1009,672 (bank of the way down from the car park)",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "1243_-960": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: port yard, 0.96 m",
+  "why": "steps.py: step on the lane: port yard, 0.96 m. unseen deck end over the yard gone, the street climbs to the linkspan",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "-4846_1045": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: 0.84 m",
+  "why": "steps.py: step on the lane: 0.84 m. Rocca al Mare ramp starts 14 m further west (lidar)",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "1770_-449": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: 0.83 m",
+  "why": "steps.py: step on the lane: 0.83 m. Curved cellar ramp against the house front: the mouth does not show on the photo, the outline is not convex",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "blocked",
+  "at": 1797613459912
  },
  "3151_477": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: 0.8 m",
+  "why": "steps.py: step on the lane: 0.8 m. garage ramp cut; walls.js had pushed the way 8 m out",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "-3650_-2684": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: 0.74 m",
+  "why": "steps.py: step on the lane: 0.74 m. cut as a sunk ramp under the footbridge",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "-1319_-2093": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: 0.68 m",
+  "why": "steps.py: step on the lane: 0.68 m. lanes end at the garages above",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "-5485_5579": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: 0.68 m",
+  "why": "steps.py: step on the lane: 0.68 m. track meets the road at its edge",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  },
  "2195_1265": {
   "verdict": "real",
-  "why": "steps.py: step on the lane: 0.66 m",
+  "why": "steps.py: step on the lane: 0.66 m. both lanes on the lidar up to their fork",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797610845531
+  "state": "fixed",
+  "at": 1797613459912,
+  "commit": "5e54db6"
  }
 }
