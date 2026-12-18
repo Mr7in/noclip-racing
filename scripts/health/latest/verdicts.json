@@ -847,7 +847,8 @@
   "verdict": "real",
   "why": "2.2 m step on way 37799 where the footbridge 37809 over the motorway comes down across the street: the lidar has the bridge at about 52 m over the street (46.7), the game drops its end to 48.8 on the lane",
   "date": "2026-12-18",
-  "at": 1797601345223
+  "at": 1797603331686,
+  "state": "fixing"
  },
  "-7156_836": {
   "verdict": "real",
@@ -859,6 +860,7 @@
   "verdict": "real",
   "why": "0.85 m step: the ramp 2769 at Järve keskus crosses yard street 21258 at 0.8 m under it",
   "date": "2026-12-18",
-  "at": 1797601345223
+  "at": 1797603331686,
+  "state": "fixing"
  }
 }
