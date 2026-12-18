@@ -1,21 +1,11 @@
 {
-<<<<<<< HEAD
- "at": "2026-12-18T01:37:36Z",
- "boxes": 637,
- "paved_m2": 32592411,
- "bad_m2": 89653,
- "finds": 1713,
+ "at": "2026-12-18T01:44:33Z",
+ "boxes": 674,
+ "paved_m2": 32919672,
+ "bad_m2": 86650,
+ "finds": 1696,
  "within_0_3m": 0.6242,
- "clean": 0.99725,
-=======
- "at": "2026-12-18T01:43:59Z",
- "boxes": 538,
- "paved_m2": 28230445,
- "bad_m2": 76129,
- "finds": 1523,
- "within_0_3m": 0.6229,
- "clean": 0.9973,
->>>>>>> a9b982e (Map health finds 6414,-2692 and 6871,-7932: streets the map build smoothed off their hills lie on the ground again, over the whole map (102 ways, scripts/levels/hill-ways.py))
+ "clean": 0.99737,
  "worst": [
   {
    "box": "10_21",
@@ -193,13 +183,6 @@
    "finds": 9
   },
   {
-   "box": "-16_6",
-   "x": -7750,
-   "z": 3250,
-   "bad_m2": 692,
-   "finds": 3
-  },
-  {
    "box": "-1_5",
    "x": -250,
    "z": 2750,
@@ -221,14 +204,6 @@
    "finds": 20
   },
   {
-<<<<<<< HEAD
-   "box": "-5_-7",
-   "x": -2250,
-   "z": -3250,
-   "bad_m2": 668,
-   "finds": 10
-  },
-  {
    "box": "2_-3",
    "x": 1250,
    "z": -1250,
@@ -236,15 +211,6 @@
    "finds": 12
   },
   {
-   "box": "-17_5",
-   "x": -8250,
-   "z": 2750,
-   "bad_m2": 654,
-   "finds": 2
-  },
-  {
-=======
->>>>>>> a9b982e (Map health finds 6414,-2692 and 6871,-7932: streets the map build smoothed off their hills lie on the ground again, over the whole map (102 ways, scripts/levels/hill-ways.py))
    "box": "11_-10",
    "x": 5750,
    "z": -4750,
@@ -280,13 +246,6 @@
    "finds": 9
   },
   {
-<<<<<<< HEAD
-   "box": "-21_1",
-   "x": -10250,
-   "z": 750,
-   "bad_m2": 603,
-   "finds": 14
-=======
    "box": "-11_-6",
    "x": -5250,
    "z": -2750,
@@ -308,13 +267,6 @@
    "finds": 7
   },
   {
-   "box": "6_4",
-   "x": 3250,
-   "z": 2250,
-   "bad_m2": 554,
-   "finds": 12
-  },
-  {
    "box": "0_0",
    "x": 250,
    "z": 250,
@@ -322,47 +274,18 @@
    "finds": 12
   },
   {
+   "box": "13_4",
+   "x": 6750,
+   "z": 2250,
+   "bad_m2": 527,
+   "finds": 7
+  },
+  {
    "box": "-2_-4",
    "x": -750,
    "z": -1750,
    "bad_m2": 527,
    "finds": 8
-  },
-  {
-   "box": "0_-1",
-   "x": 250,
-   "z": -250,
-   "bad_m2": 522,
-   "finds": 8
-  },
-  {
-   "box": "3_3",
-   "x": 1750,
-   "z": 1750,
-   "bad_m2": 509,
-   "finds": 10
-  },
-  {
-   "box": "10_-7",
-   "x": 5250,
-   "z": -3250,
-   "bad_m2": 508,
-   "finds": 8
-  },
-  {
-   "box": "10_-2",
-   "x": 5250,
-   "z": -750,
-   "bad_m2": 505,
-   "finds": 7
-  },
-  {
-   "box": "11_3",
-   "x": 5750,
-   "z": 1750,
-   "bad_m2": 483,
-   "finds": 13
->>>>>>> a9b982e (Map health finds 6414,-2692 and 6871,-7932: streets the map build smoothed off their hills lie on the ground again, over the whole map (102 ways, scripts/levels/hill-ways.py))
   }
  ]
 }

@@ -409,7 +409,7 @@
   "why": "road 1.3 m over the lidar on a slope (Pirita, Kloostrimetsa), not visible. 18 Dec 2026: the map build eased the hill's grade; hill-ways.py",
   "date": "2026-12-17",
   "state": "fixed",
-  "commit": "3b454b2"
+  "commit": "b714e40"
  },
  "262_-387": {
   "verdict": "not_a_fault",
@@ -444,7 +444,7 @@
   "why": "path junction in the wood 2.4 m over a smooth slope (outside Tallinn), small. 18 Dec 2026: same cause; the top of the junction stays 1.6 m over the ground, eased to the hill road 25692 (under trees, its true grade is not readable)",
   "date": "2026-12-17",
   "state": "fixed",
-  "commit": "3b454b2"
+  "commit": "b714e40"
  },
  "3929_315": {
   "verdict": "not_a_fault",
@@ -577,11 +577,6 @@
  "-3517_-2734": {
   "verdict": "real",
   "why": "yard in front of a bunker in Kopli drawn 2 m up: the 5 m terrain model smears the bunker's 3..6 m retaining wall over the yard (lidar 6.3 flat to the wall); needs the wall and the ground of the yard off the lidar",
-  "date": "2026-12-18"
- },
- "3353_2099": {
-  "verdict": "real",
-  "why": "Tallinn airport departures ramp: the road climbs to the upper forecourt (lidar 42.5 -> 44.9 m), the game keeps it at 41.5 and has a building box over the forecourt; needs the terminal's upper deck built by hand",
   "date": "2026-12-18"
  },
  "863_1171": {
