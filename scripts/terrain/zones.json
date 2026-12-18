@@ -176,5 +176,7 @@
 [-285.4, -1567.3, 36, "off", 0, "find in box -1_-4"],
 [-225, -1690, 125, "fill", 7, "a pit (-2..-3 m) and its spoil heap by the Seaplane Harbour, filled since: the game had a lake there"],
 [-9942, 250, 85, "fill", 8, "a false pond in a wood (the model has -1.3 m; photo: trees, lidar 3.2 m)"],
-[-9045, -729, 40, "fill", 5, "a false pond on a meadow (the model has -1.8 m; lidar 1.9 m)"]
+[-9045, -729, 40, "fill", 5, "a false pond on a meadow (the model has -1.8 m; lidar 1.9 m)"],
+[-625, -1586, 62, "model", 0, "bank of the raised street, box -2_-4"],
+[-735, -1602, 52, "model", 0, "bank of the raised street, box -2_-4"]
 ]
