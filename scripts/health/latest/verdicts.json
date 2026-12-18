@@ -625,23 +625,19 @@
  },
  "-2134_-3852": {
   "verdict": "real",
-  "why": "sewage works' drying fields 1.4 m over the lidar: the 5 m terrain model keeps an old fill, the beds are flat on the lidar",
+  "why": "sewage works drying fields 1.4 m over the lidar (old fill in the terrain model): terrain-crisp lidar zones, box -5_-8 8168 -> 793",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797571474599
+  "state": "fixed"
  },
  "-8424_9226": {
   "verdict": "real",
-  "why": "path on the river bank 1.5 m under the lidar: the smoothed terrain pulls it down the bank",
+  "why": "path on the river bank 1.5 m under the lidar: terrain-crisp, box -17_18 451 -> 90",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797571474599
+  "state": "fixed"
  },
  "-3267_4583": {
   "verdict": "real",
-  "why": "sunk ramps into an underground garage drawn 1.4..1.9 m high, level with the lawn (also -3224,4646; -3392,4652)",
-  "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797571474599
+  "why": "sunk ramps into an underground garage (lidar 1.4..1.9 m under the lawn, 6 m wide) drawn level with the lawn; also -3224,4646, -3392,4652, -3246,4617, -3392,4615. 18 Dec 2026: terrain-crisp 'low' and 'model' zones change nothing there (walls.js walls within 8 m hold the nodes); needs the ramps' ground from the lidar between their walls",
+  "date": "2026-12-18"
  }
 }

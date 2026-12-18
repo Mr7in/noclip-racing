@@ -296,3 +296,6 @@ paths:
   (quarry, 7747,354): in mode "model" a node the lidar surface is 0.6 m+ under takes the lidar ("raw" = without that).
 - The quarry road at -7775,3205 (6367, 25407, 25408) ran 1.7 m over and under its own slope: rows in hill-rows.json (682 -> 108 m2).
   It showed up as a box that rose although nothing near it was touched: check such a box with the change switched off first.
+- Third round (18 Dec, morning): 36 zones tried, 21 stayed, 20 boxes 15 369 -> about 7 000 m2. The biggest is the sewage works' drying
+  fields at -2200,-3850 (mode "lidar", cap 0.5: the model keeps an old fill over flat beds), box -5_-8 8 168 -> 793. Sunk garage
+  ramps beside walls.js walls (-3267,4583) do not move with any mode: their nodes are within 8 m of a wall.
