@@ -244,3 +244,17 @@ paths:
   2.2 / 0.9 / 4.2 s, 372 km/h, and the jump at 0 and 100 km/h: 4.9 m up, 360 deg, on its wheels after 2.5 s at 2 m/s.
 - drive-test: an `ev` car passes the handbrake turn by turning past 100 deg (its front motor pulls the nose round, it hardly
   slides); launch-test: its zone starts at the bite point, so an idle start counts as good as one in the zone.
+
+## Drift tuning sliders (18 Dec 2026)
+- Martin (keys, third time): handbrake into a bend, handbrake off, on the throttle, and the nose still pulls straight along the
+  car's momentum; he wants it to stay sideways in a power slide and pull itself where the nose points. He asked for sliders to
+  find the values himself, "then we hard-code them".
+- drive.js `DRIFT0` / `DTUNE` / `driftTune()`: hold (x the yaw pulls rateD, straight, capK), gas (keys: x keyGas, the wind-back
+  left on the throttle), spin (keys: a slide that is on keeps the wheelspin allowance open with the key let go; the stick always
+  had it), cap (capA, rad), carry (x carry / carryMax), push (x AM.push). At DRIFT0 the model is unchanged. Arcade model only.
+- Menu: Seaded > Sõit > Triivi häälestus and the pause menu's Seaded > Sõit (first section), main.js OPTS `dt*`, UI kind
+  'tune' (a slider with its own range and step), store `dtune` (this device only, not the account), "Taasta algväärtused".
+- `node scripts/drift-tune-test.mjs [cars] ['{"hold":0.3,"gas":0.2,"spin":1}']` prints the slide angle every 0.5 s (80 km/h,
+  key + handbrake 0.5 s, then flat; key let go / held), stock against the tune. Stock coupe, key off: 38 deg at 1 s, straight
+  by 2.5 s.
+- To do once Martin has his values: write them into AM (and the key constants), then remove the sliders or keep them for dev.

@@ -373,3 +373,9 @@ body.carfixed #pause [data-opt=color], body.carfixed #pause [data-opt=rim] { dis
 .gcard.locked { border-top-color:#2c6fb3; opacity:.82; }
 .gcard.locked b::before { content:'🔒 '; font-size:.85em; }
 .gcard.locked small { color:#9fd0ff; }
+
+/* drift tuning sliders (18 Dec 2026) */
+.dtnote { margin:0 0 .5rem; font-size:.85rem; color:var(--dim); }
+.act.dtreset { margin-top:.6rem; padding:.6rem 1rem; width:auto; font-size:.9rem; }
+#pause .pview, #pause .pview .stp { min-height:0; }
+#pause #pv-settings .stp { overflow-y:auto; }

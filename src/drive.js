@@ -112,6 +112,20 @@ export const AM = {
 	},
 };
 
+// Drift tuning by hand (18 Dec 2026, Martin, keys: after the handbrake, on the throttle, the nose still pulled straight along
+// the car's momentum; he asked for sliders in the menu to find the values himself, to be hard-coded into AM afterwards).
+// Seaded > Sõit > Triivi häälestus (main.js OPTS dt*, store `dtune`, this device only). Arcade model only. At DRIFT0 the
+// model is exactly as it was.
+//  hold:  x the yaw pulls that put the car straight (rateD, straight, capK)
+//  gas:   keys: share of the wind-back left on the throttle (x AM.keyGas; the stick has none on the throttle)
+//  spin:  keys: how much a slide that is on keeps the wheelspin allowance open with the steering key let go (the stick has 1)
+//  cap:   slide angle the cap starts at, rad (AM.capA)
+//  carry: x the side force that swings the car's path round to its nose (carry, carryMax)
+//  push:  x the push along the nose on the throttle (AM.push)
+export const DRIFT0 = { hold: 1, gas: 1, spin: 0, cap: AM.capA, carry: 1, push: 1 };
+export const DTUNE = { ...DRIFT0 };
+export function driftTune( o ) { for ( const k in DRIFT0 ) if ( o && Number.isFinite( + o[ k ] ) ) DTUNE[ k ] = + o[ k ]; return DTUNE; }
+
 export const tyreTempGrip = T => Math.max( DM.tMin, 1 - DM.tLoss * ( ( T - DM.tOpt ) / DM.tWide ) ** 2 );
 
 const clamp = ( v, a, b ) => Math.max( a, Math.min( b, v ) );
@@ -390,7 +404,7 @@ export function driveStep( sim, J, dt, inp ) {
 	// A tyre spinning far past its peak has almost no side grip left, so with the throttle held flat (a key is all or
 	// nothing) the tail stayed out for good and the car could not be driven straight. So how much spin is allowed follows
 	// what the driver asks for: steering held = a power slide, steering let go = the tyres bite again and the car straightens.
-	const ask = Math.max( Math.abs( inp.steer ), v.handT, ARC && inp.analog !== false ? v.drift : 0 ); // arcade: a slide that is on stays on
+	const ask = Math.max( Math.abs( inp.steer ), v.handT, ARC ? v.drift * ( inp.analog !== false ? 1 : DTUNE.spin ) : 0 ); // arcade: a slide that is on stays on
 	k.ask += clamp( ask - k.ask, - dt / 0.35, dt / 0.12 );
 	const AC = ARC ? AM.cls[ spec.drive ] || AM.cls.rwd : null;
 	const spinMax = ! ARC ? DM.spin : AC.spin + ( AC.donut - AC.spin ) * donutK;
@@ -710,18 +724,18 @@ export function driveStep( sim, J, dt, inp ) {
 	// the arcade model's drift layer
 	if ( ARC && onGround >= 3 && vF > 5 ) {
 
-		const act = Math.min( 1, a / 0.12 ), m = spec.mass, hk = inp.analog === false ? keyHk( k, inp, dt ) : AM.stickHold;
+		const act = Math.min( 1, a / 0.12 ), m = spec.mass, hk0 = inp.analog === false ? keyHk( k, inp, dt ) : AM.stickHold, hk = hk0 * DTUNE.hold;
 		let T = - Iy0( v ) * AM.rateD * hk * v.slideRate * act;
 		const st = clamp( inp.steer, - 1, 1 );
 		T += Iy0( v ) * AM.steerYaw * st * act * ( 0.4 + 0.6 * fwdIn ) * clamp( 1 - a / 1.2, 0, 1 );
-		T -= Iy0( v ) * AM.straight * hk * sig * ( 1 - Math.abs( st ) ) ** 2 * ( inp.analog === false ? Math.max( AM.keyGas, 1 - fwdIn ) : 1 - fwdIn ) * act;
+		T -= Iy0( v ) * AM.straight * hk * sig * ( 1 - Math.abs( st ) ) ** 2 * ( inp.analog === false ? Math.max( AM.keyGas * DTUNE.gas, 1 - fwdIn ) : 1 - fwdIn ) * act;
 		// stick or touch slider: only off the throttle, on it the slide holds (Martin, 7 Dec 2026: let go of the handbrake and
 		// press the throttle, the car must stay in the power slide). Keys are all-or-nothing, the throttle is always flat:
 		// there the slide still winds back with the key let go, or the car could not be got straight (5 Dec 2026).
-		if ( a > AM.capA ) T -= Iy0( v ) * AM.capK * ( inp.analog === false ? Math.max( hk, AM.keyCap ) : hk ) * ( a - AM.capA ) * Math.sign( sig );
+		if ( a > DTUNE.cap ) T -= Iy0( v ) * AM.capK * ( inp.analog === false ? Math.max( hk0, AM.keyCap ) * DTUNE.hold : hk ) * ( a - DTUNE.cap ) * Math.sign( sig );
 		sim.tv.Set( up.x * T, up.y * T, up.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
-		const kc = AM.carry * hk * ( 0.3 + 0.7 * fwdIn ) * act;
-		const Fl = clamp( - m * kc * vL, - m * AM.carryMax * hk, m * AM.carryMax * hk ), Fp = m * AM.push * fwdIn * act * ( v.gear > 0 ? 1 : 0 );
+		const hc = hk0 * DTUNE.carry, kc = AM.carry * hc * ( 0.3 + 0.7 * fwdIn ) * act;
+		const Fl = clamp( - m * kc * vL, - m * AM.carryMax * hc, m * AM.carryMax * hc ), Fp = m * AM.push * DTUNE.push * fwdIn * act * ( v.gear > 0 ? 1 : 0 );
 		sim.tv.Set( left.x * Fl + fwd.x * Fp, left.y * Fl + fwd.y * Fp, left.z * Fl + fwd.z * Fp );
 		bi.AddForce( id, sim.tv, J.EActivation_Activate );
 

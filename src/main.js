@@ -7,6 +7,7 @@ import { World, toWorld, WALL_AO, WALL_AO_OFF } from './world.js';
 import { FarCity } from './farcity.js';
 import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from './vehicle.js';
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
+import { driftTune, DRIFT0, DTUNE } from './drive.js';
 import { voiceFor } from './engine-voices.js';
 import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carModel, hasCarModel } from './car.js';
 import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor } from './badges.js';
@@ -908,10 +909,25 @@ const CAM_ORDER = isTouch ? [ 4, 1, 0, 5, 7, 2, 3 ] : [ 4, 1, 0, 5, 7, 2, 6, 3 ]
 if ( ! CAMS[ S.cam ] || ! CAM_ORDER.includes( S.cam ) ) S.cam = CAMS[ S.cam ] && CAMS[ S.cam ].cockpit ? 2 : 0;
 
 // ---------- options (shared by the main menu and the pause menu) ----------
+driftTune( store.get( 'dtune', null ) );
+function dtOpt( key, label, min, max, step, k, unit ) {
+
+	return { label, values: [], tune: { min, max, step, text: v => Math.round( v * k ) + unit + ( Math.abs( v - DRIFT0[ key ] ) < 1e-6 ? '' : ' *' ) }, get: () => DTUNE[ key ],
+		set: v => { driftTune( { [ key ]: Math.round( Math.max( min, Math.min( max, v ) ) / step ) * step } ); store.set( 'dtune', { ...DTUNE } ); } };
+
+}
+
 var liveRef = null; // the live city (src/live.js), made after the game
 const OPTS = {
 	model: { label: 'Sõidumudel', values: [ 'arcade', 'drive' ], names: [ 'Arkaad', 'Simulatsioon' ], get: () => S.model, set: v => { S.model = v; store.set( 'model', v ); vehicle.model = v; track( 'set', 'model', v ); prefsChanged(); } },
 	aid: { label: 'Juhiabid', values: [ 'easy', 'medium', 'pro', 'custom' ], cycle: [ 'easy', 'medium', 'pro' ], names: [ 'Algaja', 'Keskmine', 'Pro', 'Kohandatud' ], get: () => presetOf( S.aid ), set: v => setAid( ASSIST_PRESETS[ v ] ) },
+	// drift tuning by hand (18 Dec 2026, see DRIFT0 in drive.js): sliders, kept on this device (store `dtune`)
+	dthold: dtOpt( 'hold', 'Sirgeks tõmbamine', 0, 1.5, 0.05, 100, '%' ),
+	dtgas: dtOpt( 'gas', 'Sirgeks tõmbamine gaasi all (klahvid)', 0, 1, 0.05, 100, '%' ),
+	dtspin: dtOpt( 'spin', 'Rattad käivad libisemises ringi (klahvid)', 0, 1, 0.05, 100, '%' ),
+	dtcap: dtOpt( 'cap', 'Suurim külglibisemise nurk', 0.5, 1.6, 0.05, 180 / Math.PI, '°' ),
+	dtcarry: dtOpt( 'carry', 'Trajektoor pöördub nina suunas', 0, 2, 0.05, 100, '%' ),
+	dtpush: dtOpt( 'push', 'Tõuge nina suunas gaasiga', 0, 2, 0.05, 100, '%' ),
 	abs: { label: 'ABS', values: [ true, false ], names: [ 'Sees', 'Väljas' ], get: () => S.aid.abs, set: v => setAid( { abs: v } ) },
 	tc: { label: 'Veojõukontroll', values: [ true, false ], names: [ 'Sees', 'Väljas' ], get: () => S.aid.tc, set: v => setAid( { tc: v } ) },
 	esc: { label: 'Stabiilsuskontroll', values: [ 2, 1, 0 ], names: [ 'Täis', 'Sport', 'Väljas' ], get: () => S.aid.esc, set: v => setAid( { esc: v } ) },
@@ -1008,7 +1024,7 @@ function applyTune() {
 }
 
 // How each option is drawn: cyc = value with arrows, seg = every value as a button, sw = colour chips, slider = a volume slider.
-const UI = { model: 'seg', phys: 'seg', aid: 'seg', abs: 'seg', tc: 'seg', esc: 'seg', steer: 'seg', brake: 'seg', box: 'seg', car: 'cyc', color: 'sw', rim: 'sw', height: 'seg', exhaust: 'seg', place: 'cyc', cam: 'cyc', cfov: 'cyc', tilt: 'seg', susp: 'seg', rush: 'seg', tacho: 'seg', fps: 'seg', detail: 'cyc', sfx: 'slider', music: 'slider' };
+const UI = { model: 'seg', phys: 'seg', aid: 'seg', abs: 'seg', tc: 'seg', esc: 'seg', steer: 'seg', brake: 'seg', box: 'seg', car: 'cyc', color: 'sw', rim: 'sw', height: 'seg', exhaust: 'seg', place: 'cyc', cam: 'cyc', cfov: 'cyc', tilt: 'seg', susp: 'seg', rush: 'seg', tacho: 'seg', fps: 'seg', detail: 'cyc', sfx: 'slider', music: 'slider', dthold: 'tune', dtgas: 'tune', dtspin: 'tune', dtcap: 'tune', dtcarry: 'tune', dtpush: 'tune' };
 const muteMem = {};
 const pctText = v => v <= 0 ? t( 'Väljas' ) : Math.round( v * 100 ) + '%';
 
@@ -1016,6 +1032,7 @@ function cycle( key, d ) {
 
 	const o = OPTS[ key ];
 	if ( UI[ key ] === 'slider' ) { o.set( Math.max( 0, Math.min( 1, Math.round( ( o.get() + d * 0.1 ) * 20 ) / 20 ) ) ); refreshUI(); return; }
+	if ( UI[ key ] === 'tune' ) { o.set( o.get() + d * o.tune.step ); refreshUI(); return; }
 	const vals = o.cycle || o.values;
 	const i = vals.indexOf( o.get() );
 	o.set( vals[ i < 0 ? ( d > 0 ? 0 : vals.length - 1 ) : ( i + d + vals.length ) % vals.length ] );
@@ -1037,6 +1054,7 @@ function rowClick( key, e ) {
 	const o = OPTS[ key ], b = e.target.closest( '[data-i]' ), a = e.target.closest( '[data-d]' );
 	if ( b ) { o.set( o.values[ + b.dataset.i ] ); refreshUI(); return; }
 	if ( UI[ key ] === 'slider' ) { toggleMute( key ); return; }
+	if ( UI[ key ] === 'tune' ) { if ( a ) cycle( key, + a.dataset.d ); return; }
 	cycle( key, a ? + a.dataset.d : 1 );
 
 }
@@ -1053,12 +1071,13 @@ function buildOpts( el, keys ) {
 		if ( ui === 'cyc' ) row.innerHTML = '<span></span><div class="val"><i data-d="-1">‹</i><em></em><i data-d="1">›</i></div>';
 		else if ( ui === 'seg' ) row.innerHTML = '<span></span><div class="seg">' + o.values.map( ( _, i ) => `<button class="sg" data-i="${i}"></button>` ).join( '' ) + '</div>';
 		else if ( ui === 'sw' ) row.innerHTML = '<span></span><b class="cur"></b><div class="sws">' + o.values.map( ( _, i ) => `<button class="swc" data-i="${i}"></button>` ).join( '' ) + '</div>';
+		else if ( ui === 'tune' ) row.innerHTML = `<span></span><em class="pct"></em><input type="range" min="${o.tune.min}" max="${o.tune.max}" step="${o.tune.step}">`;
 		else row.innerHTML = '<span></span><em class="pct"></em><input type="range" min="0" max="100" step="5">';
 		row.onclick = e => rowClick( k, e );
-		if ( ui === 'slider' ) {
+		if ( ui === 'slider' || ui === 'tune' ) {
 
 			const inp = row.querySelector( 'input' );
-			inp.oninput = () => { o.set( inp.value / 100 ); refreshUI(); };
+			inp.oninput = () => { o.set( ui === 'tune' ? + inp.value : inp.value / 100 ); refreshUI(); };
 			inp.onclick = e => e.stopPropagation();
 			inp.onkeydown = e => e.stopPropagation();
 
@@ -1076,6 +1095,9 @@ buildOpts( $( 'mopts' ), isTouch ? [ 'cam', 'tilt', 'susp', 'rush', 'tacho' ] : 
 buildOpts( $( 'msound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
 buildOpts( $( 'mgfx' ), [ 'lang', 'detail', 'fps' ] );
 buildOpts( $( 'paids' ), AIDS );
+const DTUNES = [ 'dthold', 'dtgas', 'dtspin', 'dtcap', 'dtcarry', 'dtpush' ];
+buildOpts( $( 'mdtune' ), DTUNES ); buildOpts( $( 'pdtune' ), DTUNES );
+for ( const id of [ 'mdtune-reset', 'pdtune-reset' ] ) $( id ).onclick = () => { driftTune( DRIFT0 ); store.set( 'dtune', { ...DTUNE } ); refreshUI(); };
 buildOpts( $( 'pdrive' ), isTouch ? [ 'cam', 'tilt', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'rush', 'tacho' ] );
 buildOpts( $( 'popts' ), [ 'car', 'color', 'rim', 'height', 'susp', 'exhaust' ] );
 buildOpts( $( 'pgfx' ), [ 'lang', 'detail', 'fps' ] );
@@ -1189,6 +1211,14 @@ function refreshUI() {
 
 			} );
 			row.querySelector( '.cur' ).textContent = t( o.names[ idx ] ?? '' );
+
+		} else if ( ui === 'tune' ) {
+
+			const inp = row.querySelector( 'input' );
+			if ( document.activeElement !== inp || Math.abs( + inp.value - cur ) > 1e-6 ) inp.value = cur;
+			inp.style.setProperty( '--p', ( cur - o.tune.min ) / ( o.tune.max - o.tune.min ) * 100 + '%' );
+			inp.setAttribute( 'aria-label', t( o.label ) );
+			row.querySelector( '.pct' ).textContent = o.tune.text( cur );
 
 		} else {
 
