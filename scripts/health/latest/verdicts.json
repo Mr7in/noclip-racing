@@ -647,19 +647,23 @@
   "verdict": "real",
   "why": "the sunk ramp into T1 Mall's car park in the median of Peterburi tee (1 m lidar 40 -> 34.9, 4 m wide, walls): the map ran a lane level over it, in shreds of wall and paving",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797576193342
+  "state": "fixed",
+  "at": 1797576193342,
+  "commit": "d780fb0"
  },
  "3966_-126": {
   "verdict": "real",
   "why": "the lane between the rows of garages south of Laagna tee goes down from 45 to 40.9 m between their walls (lidar, photo); the map has it level at 43.8",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797576193342
+  "state": "fixed",
+  "at": 1797576193342,
+  "commit": "d780fb0"
  },
  "5175_-3328": {
   "verdict": "real",
   "why": "Pirita tee bridge: the paving of the median between the two decks is drawn as a checker of holes with the water showing through (seen in the game view, not a scan find)",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797577204708
  }
 }
