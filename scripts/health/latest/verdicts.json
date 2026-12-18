@@ -1100,5 +1100,52 @@
   "why": "steps.py 0.62 m: the pier's asphalt 2.8 m over the quay's 2.2 under the Linnahall walkway; 1 m bare ground level at 2.5",
   "state": "fixed",
   "commit": "917d4f3"
+ },
+ "-3374_5216": {
+  "verdict": "real",
+  "why": "pedestrian tunnel under the main road (photo: both mouths, lidar paths at 33.5 m, road at 39.5): the map has no tunnel, the footway lies up the bank and across the lanes (also -3353,5182)",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797626495423
+ },
+ "-4008_-2077": {
+  "verdict": "real",
+  "why": "port yard 1.2 m over the lidar: old stockpile in the terrain model (also -4212,-2060)",
+  "date": "2026-12-18"
+ },
+ "-945_7829": {
+  "verdict": "real",
+  "why": "level gravel lot 0.8 m over the lidar: terrain model (also -929,7859)",
+  "date": "2026-12-18"
+ },
+ "8293_-3992": {
+  "verdict": "real",
+  "why": "TV tower: the concrete entrance ramp climbs 24.5 -> 29 m to the tower between walls (lidar, photo), the game has flat paving on the lawn (also 8300,-3970)",
+  "date": "2026-12-18"
+ },
+ "-8663_409": {
+  "verdict": "not_a_fault",
+  "why": "car park finished after the lidar flight (no car or kerb in it, the blocks beside it stand)",
+  "date": "2026-12-18"
+ },
+ "8514_-6609": {
+  "verdict": "not_a_fault",
+  "why": "street under construction on the 2023 photo, lidar older",
+  "date": "2026-12-18"
+ },
+ "-6929_11493": {
+  "verdict": "not_a_fault",
+  "why": "hall and yard built after the lidar flight",
+  "date": "2026-12-18"
+ },
+ "-4318_-2198": {
+  "verdict": "not_a_fault",
+  "why": "ships and barges stored on the quay (2.4 m)",
+  "date": "2026-12-18"
+ },
+ "-3415_5020": {
+  "verdict": "not_a_fault",
+  "why": "shed and building material on a works yard",
+  "date": "2026-12-18"
  }
 }
