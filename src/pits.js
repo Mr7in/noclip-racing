@@ -13,7 +13,7 @@ export const PITS = LIST.map( r => {
 	const e = q.map( ( u, i ) => { const v = q[ ( i + 1 ) % q.length ], dx = v[ 0 ] - u[ 0 ], dz = v[ 1 ] - u[ 1 ], l = Math.hypot( dx, dz ); return [ u[ 0 ], u[ 1 ], sg * dz / l, - sg * dx / l ]; } );
 	const mx = ( q[ 0 ][ 0 ] + q[ 1 ][ 0 ] ) / 2, mz = ( q[ 0 ][ 1 ] + q[ 1 ][ 1 ] ) / 2, n = q.length;
 	let ux = ( q[ 2 ][ 0 ] + q[ n - 1 ][ 0 ] ) / 2 - mx, uz = ( q[ 2 ][ 1 ] + q[ n - 1 ][ 1 ] ) / 2 - mz; const l = Math.hypot( ux, uz ); ux /= l; uz /= l;
-	return { id: r.id, q, e, y: r.y, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
+	return { id: r.id, q, e, y: r.y, vents: r.vents, door: r.door, bare: r.bare, flat: r.flat, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
 
 } );
 
@@ -79,12 +79,43 @@ export function outside( poly ) {
 // is any cut near this bounding box (so a polygon that meets none is not touched)
 export const near = ( x0, x1, z0, z1 ) => PITS.some( P => x0 <= P.x1 && x1 >= P.x0 && z0 <= P.z1 && z1 >= P.z0 );
 
-// the map's own way down the middle of a ramp goes out of the chunk data, with its pieces in the neighbours' lists: it lay level
+// the map's own way down a ramp goes out of the chunk data, with its pieces in the neighbours' lists: it lay level. A way that
+// runs on to the mouth ends there; a scrap under 15 m past the closed end goes too
 export function dropWays( d ) {
 
 	if ( d.pits ) return; d.pits = true;
+	const len = f => { let l = 0; for ( let k = 2; k < f.length; k += 2 ) l += Math.hypot( f[ k ] - f[ k - 2 ], f[ k + 1 ] - f[ k - 1 ] ); return l; };
 	const inn = f => { let n = 0; for ( let k = 0; k < f.length; k += 2 ) if ( pitAt( f[ k ], f[ k + 1 ], 1.5 ) ) n ++; return n >= f.length / 2 * 0.8; };
-	if ( d.w ) d.w = d.w.filter( w => ! inn( w[ 7 ] ) );
+	const bb = f => { let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity; for ( let k = 0; k < f.length; k += 2 ) { x0 = Math.min( x0, f[ k ] ); x1 = Math.max( x1, f[ k ] ); z0 = Math.min( z0, f[ k + 1 ] ); z1 = Math.max( z1, f[ k + 1 ] ); } return near( x0, x1, z0, z1 ); };
+	const cut = w => { // the part of a ground way outside the cut, to its edge; null = nothing left
+
+		const f = w[ 7 ], n = f.length / 2, ys = Array.isArray( w[ 9 ] ) ? w[ 9 ] : null, pit = k => pitAt( f[ k * 2 ], f[ k * 2 + 1 ] );
+		let a = 0; while ( a < n && ! pit( a ) ) a ++;
+		if ( a === n ) return w;
+		let b = n - 1; while ( ! pit( b ) ) b --;
+		const part = ( from, to, step ) => { // points from .. to (outside), then the point on the edge towards the next one
+
+			const g = [], y = [];
+			for ( let k = from; k !== to + step; k += step ) { g.push( [ f[ k * 2 ], f[ k * 2 + 1 ] ] ); y.push( ys ? ys[ k ] : 0 ); }
+			const p = g[ g.length - 1 ], q = [ f[ ( to + step ) * 2 ], f[ ( to + step ) * 2 + 1 ] ];
+			let t0 = 0, t1 = 1; for ( let i = 0; i < 12; i ++ ) { const t = ( t0 + t1 ) / 2; if ( pitAt( p[ 0 ] + ( q[ 0 ] - p[ 0 ] ) * t, p[ 1 ] + ( q[ 1 ] - p[ 1 ] ) * t ) ) t1 = t; else t0 = t; }
+			if ( t0 > 0.02 ) { g.push( [ p[ 0 ] + ( q[ 0 ] - p[ 0 ] ) * t0, p[ 1 ] + ( q[ 1 ] - p[ 1 ] ) * t0 ] ); y.push( ys ? ys[ to ] + ( ys[ to + step ] - ys[ to ] ) * t0 : 0 ); }
+			return { f: g.flat(), y };
+
+		};
+		const H = a > 0 ? part( 0, a - 1, 1 ) : null, T = b < n - 1 ? part( n - 1, b + 1, - 1 ) : null;
+		if ( T ) { const r = []; for ( let k = T.f.length - 2; k >= 0; k -= 2 ) r.push( T.f[ k ], T.f[ k + 1 ] ); T.f = r; T.y.reverse(); }
+		const lh = H ? len( H.f ) : 0, lt = T ? len( T.f ) : 0, K = lh >= lt ? H : T;
+		if ( ! K || K.f.length < 4 || Math.max( lh, lt ) < 3 ) return null;
+		const v = w.slice(); v[ 7 ] = K.f; if ( ys ) v[ 9 ] = K.y.map( ( y, k ) => lift( K.f[ k * 2 ], K.f[ k * 2 + 1 ], y ) );
+		if ( K === T && v[ 11 ] ) { v[ 11 ] = v[ 11 ].slice(); v[ 11 ][ 1 ] += len( f ) - lt; }
+		return v;
+
+	};
+	// `flat`: the map let the way sink towards the ramp: up to the mouth it keeps the mouth's level
+	const lift = ( x, z, y ) => { for ( const P of PITS ) if ( P.flat ) { const s = along( P, x, z ); if ( s > - 45 && s <= 0.5 && Math.abs( ( x - P.mx ) * P.uz - ( z - P.mz ) * P.ux ) < 2 - s * 0.05 ) return Math.max( y, P.y[ 1 ] ); } return y; };
+	if ( d.w ) d.w = d.w.map( w => w[ 4 ] || ! bb( w[ 7 ] ) ? w : inn( w[ 7 ] ) ? null : cut( w ) ).filter( w => w );
+	if ( d.rw ) { const r = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ! pitAt( ( d.rw[ k ] + d.rw[ k + 3 ] ) / 2, ( d.rw[ k + 1 ] + d.rw[ k + 4 ] ) / 2, 2.5 ) ) for ( let e = 0; e < 8; e ++ ) r.push( d.rw[ k + e ] ); d.rw = r; } // (the cut has its own walls)
 	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) { const A = d[ K ], r = []; for ( let k = 0; k < A.length; k += 5 ) if ( ! pitAt( A[ k ], A[ k + 1 ], 1.5 ) ) for ( let e = 0; e < 5; e ++ ) r.push( A[ k + e ] ); d[ K ] = r; } // the round ends of those ways
 	if ( d.g ) {
 
@@ -93,6 +124,7 @@ export function dropWays( d ) {
 
 			if ( inn( [ d.g[ k ], d.g[ k + 1 ], d.g[ k + 3 ], d.g[ k + 4 ] ] ) ) continue;
 			for ( let e = 0; e < 10; e ++ ) g.push( d.g[ k + e ] );
+			const m = g.length - 10; g[ m + 2 ] = lift( g[ m ], g[ m + 1 ], g[ m + 2 ] ); g[ m + 5 ] = lift( g[ m + 3 ], g[ m + 4 ], g[ m + 5 ] );
 			if ( gi ) gi.push( d.gi[ q ] ); if ( gn ) gn.push( d.gn[ q ] );
 
 		}

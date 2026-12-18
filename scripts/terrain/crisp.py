@@ -9,6 +9,7 @@
 # keeps stockpiles or a pit of an older survey: flat open ground only, at most `cap` m over the model, so not a roof; heaps, cars and houses take the nearest such ground).
 # Mode "low" = the lowest open lidar ground within 4 m, never over the model: the foot of a wall or a sunk walk narrower than two
 # nodes, so the step stands behind the paving's edge and not on it (the later zone wins where two overlap).
+# Mode "set" = level ground at `cap` metres (round a sunk ramp, src/garage-ramps.json: the cut lays its own floor, the model has only a blurred hollow).
 # Near walls.js walls the game adds a correction made for the smoothed terrain: it is taken off the node first, and nodes within
 # 8 m of a wall (where the correction jumps), rock cuttings, ports and the sea stay as they are.
 # world.js `loadCrisp` reads the result: per terrain tile [ node, height dm or -9999, smoothed dm ] as public/harbour.json's nodes.
@@ -88,6 +89,7 @@ for x, z, R, mode, cap, *_ in Z:
 				if lo is not None and hi - lo < 0.5 and lo - r < cap: T[ j, i ] = lid( px, pz, 2, 40 )
 				else: T[ j, i ] = np.nan
 			if mode == 'model' and ( l := lid( px, pz, 2, 90 ) ) is not None and r - l > 0.6: T[ j, i ] = l # the surface model is never under the ground: an old heap
+			if mode == 'set': T[ j, i ] = cap
 			if mode == 'low': T[ j, i ] = min( r, min( ( l for a in ( -4, 0, 4 ) for b in ( -4, 0, 4 ) if ( l := lid( px + a, pz + b, 1, 90 ) ) is not None ), default = r ) )
 			key = '%d_%d' % ( gx // 400, gy // 400 ); C, dw = walled( px, pz ); T[ j, i ] -= C; H[ j, i ] = r < 0.4 or dw < 8 or ( gy % 400 * S + gx % 400 ) in HN.get( key, () ) or held( px, pz ) < 0
 	if mode == 'lidar': # a car, a tree or a house on the yard: from the open ground round it

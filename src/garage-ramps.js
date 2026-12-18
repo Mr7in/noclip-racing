@@ -190,7 +190,8 @@ export class GarageRamps {
 		for ( let i = 1; i < n; i ++ ) {
 
 			const a = q[ i ], b = q[ ( i + 1 ) % n ], e = P.e[ i ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), N = Math.ceil( l ), dx = ( b[ 0 ] - a[ 0 ] ) / l, dz = ( b[ 1 ] - a[ 1 ] ) / l;
-			const at = k => { const s = l * k / N, x = a[ 0 ] + dx * s, z = a[ 1 ] + dz * s, X = x + e[ 2 ] * COPE, Z = z + e[ 3 ] * COPE; return { x, z, X, Z, f: this.floor( P, x, z ), t: Math.max( vis( X, Z ), this.base( X, Z ) ) + 0.2 }; };
+			const at = k => { const s = l * k / N, x = a[ 0 ] + dx * s, z = a[ 1 ] + dz * s, cope = P.bare ? 1.2 : COPE, X = x + e[ 2 ] * cope, Z = z + e[ 3 ] * cope; // (wider along house walls: the ground is not drawn under the houses)
+				 return { x, z, X, Z, f: this.floor( P, x, z ), t: Math.max( vis( X, Z ), this.base( X, Z ) ) + 0.2 }; };
 			for ( let k = 0; k < N; k ++ ) {
 
 				const u = at( k ), v = at( k + 1 );
@@ -198,6 +199,7 @@ export class GarageRamps {
 				quad( [ u.x, u.t, u.z ], [ v.x, v.t, v.z ], [ v.X, v.t, v.Z ], [ u.X, u.t, u.Z ], CAP );
 				quad( [ u.X, u.t - 0.7, u.Z ], [ v.X, v.t - 0.7, v.Z ], [ v.X, v.t, v.Z ], [ u.X, u.t, u.Z ], CAP, e[ 2 ], 0, e[ 3 ] );
 				sq( [ u.x, u.f - 0.3, u.z ], [ v.x, v.f - 0.3, v.z ], [ v.x, v.t + RAIL, v.z ], [ u.x, u.t + RAIL, u.z ] );
+				if ( P.bare ) continue; // (a house wall stands there, no railing)
 				const mx = ( u.x + u.X ) / 2, mz = ( u.z + u.Z ) / 2, w = 0.025;
 				for ( const h of [ 0.55, RAIL ] ) for ( const [ o, r ] of [ [ - w, 0 ], [ w, 0 ], [ 0, w ], [ 0, - w ] ] ) { // two rails, thin crossed strips
 
@@ -211,10 +213,18 @@ export class GarageRamps {
 			}
 
 		}
+		// a shut roller door in the end wall (the ramp goes on inside the house: that is not in the map)
+		if ( P.door ) {
+
+			const a = q[ 2 ], b = q[ 3 ], e = P.e[ 2 ], y = this.floor( P, ( a[ 0 ] + b[ 0 ] ) / 2, ( a[ 1 ] + b[ 1 ] ) / 2 ), pt = ( t, h, o ) => [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t - e[ 2 ] * o, y + h, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t - e[ 3 ] * o ];
+			quad( pt( 0.06, 0, 0.04 ), pt( 0.94, 0, 0.04 ), pt( 0.94, P.door, 0.04 ), pt( 0.06, P.door, 0.04 ), STEEL, - e[ 2 ], 0, - e[ 3 ] );
+			for ( let h = 0.3; h < P.door; h += 0.3 ) quad( pt( 0.06, h, 0.05 ), pt( 0.94, h, 0.05 ), pt( 0.94, h + 0.03, 0.05 ), pt( 0.06, h + 0.03, 0.05 ), DARK, - e[ 2 ], 0, - e[ 3 ] );
+
+		}
 		// the vent shafts on the edge: one at the point of the end, one by each long wall (2023 photo; about 2 m high on the lidar)
 		const vent = ( x, z, e ) => { const X = x + e[ 0 ] * 1.1, Z = z + e[ 1 ] * 1.1, y = this.base( X, Z ); box( X, Z, e[ 0 ], e[ 1 ], 0.75, 0.75, y - 0.4, y + 1.9, WALL, true ); box( X, Z, e[ 0 ], e[ 1 ], 0.85, 0.85, y + 1.9, y + 2.02, CAP, false ); };
-		{ const t = q[ 3 ]; vent( t[ 0 ], t[ 1 ], [ P.ux, P.uz ] ); }
-		for ( const [ i, j, k ] of [ [ 2, 1, 1 ], [ 4, 0, 4 ] ] ) { const a = q[ i ], b = q[ j ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), s = 6.5 / l; vent( a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * s, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * s, [ P.e[ k ][ 2 ], P.e[ k ][ 3 ] ] ); }
+		if ( P.vents ) { const t = q[ 3 ]; vent( t[ 0 ], t[ 1 ], [ P.ux, P.uz ] ); }
+		if ( P.vents ) for ( const [ i, j, k ] of [ [ 2, 1, 1 ], [ 4, 0, 4 ] ] ) { const a = q[ i ], b = q[ j ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), s = 6.5 / l; vent( a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * s, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * s, [ P.e[ k ][ 2 ], P.e[ k ][ 3 ] ] ); }
 
 		const geo = ( p, c ) => { const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( p, 3 ) ); if ( c ) g.setAttribute( 'color', new THREE.Float32BufferAttribute( c, 3 ) ); g.computeVertexNormals(); return g; };
 		for ( const [ key, S ] of strips ) if ( S.length ) { const me = new THREE.Mesh( geo( S ), W.groundMat( key ) ); me.receiveShadow = true; it.group.add( me ); }

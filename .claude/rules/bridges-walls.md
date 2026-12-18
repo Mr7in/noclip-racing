@@ -302,3 +302,10 @@ paths:
 - Checked: the car driven down, stopped by the end wall and driven up again on three ramps with the game's physics; ground profile on all six (no step over
   0.19 m in 0.25 m, at the mouths); walls/check.py 5 steps before and after, box -7_9 319 -> 0 m2 (the concrete floor is not a class the scan counts: its heights
   are the lidar's own). Not known: where the garage doors are, so the end is a plain wall.
+- Two more the same morning: the ramp into T1 Mall's car park in the median of Peterburi tee (`t1-mall`, 2959,1290) and the lane down between the garage
+  rows south of Laagna tee (`laagna-garages`, 3966,-126). Options in the json: `vents` (shafts), `door` (a shut roller door in the end wall, metres high),
+  `bare` (between house walls: wide coping, no railing), `flat` (the map let the way sink before the mouth: kept at the mouth's level for 45 m).
+  `dropWays` now cuts a way at the mouth and drops the map's `rw` walls at the cut; raceway.js leaves OSM guard rails out within 2 m (the ramp has its own).
+  `python3 scripts/walls/drop-walls.py` takes walls.js walls and their terrain correction off every ramp (after build-walls / patch-walls), then
+  `crisp.py build` (new zone mode "set": level ground at `cap` m, the blurred hollow round the T1 ramp). Boxes 5_2 416 -> 365, 7_-1 212 -> 74.
+  Left: the paving on the T1 ramp's north side sags up to 1 m (the carriageway's retaining wall north of it makes a sunk band of the street).

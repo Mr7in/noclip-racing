@@ -1,3 +1,4 @@
+import { pitAt } from './pits.js';
 import * as THREE from 'three';
 import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
@@ -596,6 +597,8 @@ export class Raceway {
 			const top = ( k, r ) => { let t = - Infinity; for ( let q = Math.max( 0, k - r ); q <= Math.min( S.length - 1, k + r ); q ++ ) t = Math.max( t, Y[ q ] ); return t; };
 			const decked = ( x, z, y ) => { const h = W.height( x, z ); return W.ground( x, z, Math.max( h, y ) + 15 ) > Math.max( h, y ) + 2; };
 			const keep = S.map( ( [ x, z ], k ) => {
+
+				if ( pitAt( x, z, 2 ) ) return false; // along a sunk ramp: it has its own railing (garage-ramps.js)
 
 				const d = R && R.laneDepth ? R.laneDepth( x, z ) : null;
 				if ( d !== null && d > 1 ) return false; // across a street's lane
