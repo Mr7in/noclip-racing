@@ -359,3 +359,11 @@ paths:
   ground, against its two ends) gave 15 runs over 0.2 m; the rest are within 0.26 m, under a bridge (3566) or outside the play area.
 - steps.py: 0.36 -> gone, 0.31 -> gone, 0.33 -> 0.16; six boxes: none up against the same boxes scanned with the old code; npm test.
 - Same list: 15978, the pier behind Linnahall (1319,-1262): the map let it dip to 1.1 m and end 0.6 m over the quay; now 2.5 m all along (1 m bare ground), down to the game's quay over the last 35 m. Box 2_-3 623 -> 587.
+
+## Yard lanes off their own ground at a street's edge: lane-ends.py (map health steps, 18 Dec 2026, night)
+- Of the 222 places left in steps.json a third were service ways (kind 3) whose height came off the surface model: a parked car, a hedge or a crown at the yard's gate stood in the lane as 0.15..0.5 m.
+  `python3 scripts/levels/lane-ends.py OUT.json` (DTM = folder of scripts/walls/fetch-dtm.py, needs rasterio; WRITE=1) gives the kind 3 ways round every place of steps.json the 1 m bare ground,
+  full within 8 m and gone at 22 m; streets and nodes on them hold, a place over 1 m off (garage, passage, ramp) is left out. Rows: scripts/levels/lane-rows.json -> src/way-levels.json.
+- Then steps.py on the squares: a place that stays or makes a new one goes into scripts/levels/lane-off.json and the rows are made again from the way-levels.json BEFORE the first write.
+  First run: 113 tried, 60 kept, 222 -> 156 places, none new; 13 health boxes none up (2250,750 475 -> 410, 8250,-1750 418 -> 277). Four looked at in the game, the rest measured only. npm test.
+- What is left is mostly real kerbs of islands, raised paving across a lane's axis and garage mouths.
