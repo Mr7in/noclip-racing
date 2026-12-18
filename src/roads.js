@@ -2847,7 +2847,7 @@ export class Roads {
 			// Limit the correction to the two surveyed sites and leave road cells
 			// alone. Apply it in both the physics and the visual pass.
 			const bank = ox < 5235 && ox + N > 5163 && oz > -3369 && oz - N < -3299;
-			const yard = ox < 4535 && ox + N > 3790 && oz > 1380 && oz - N < 1480;
+			const yard = ox < 4500 && ox + N > 3790 && oz > 1380 && oz - N < 1480;
 			if ( bank || yard ) for ( let j = 0; j < N; j ++ ) {
 
 				const z = oz - j - 0.5;
@@ -2855,7 +2855,7 @@ export class Roads {
 				for ( let i = 0; i < N; i ++ ) {
 
 					const k = j * N + i, x = ox + i + 0.5;
-					if ( Number.isFinite( V[ k ] ) || ( bank ? x < 5163 || x > 5235 : x < 3790 || x > 4535 ) ) continue;
+					if ( Number.isFinite( V[ k ] ) || ( bank ? x < 5163 || x > 5235 : x < 3790 || x > 4500 ) ) continue;
 					const base = W.smoothAt( x, z ), y = base + adj[ k ];
 					adj[ k ] = ( bank ? bankHeight( x, z, y ) : yardHeight( YARD, x, z, y ) ) - base;
 

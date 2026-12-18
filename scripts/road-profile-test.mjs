@@ -10,6 +10,7 @@ assert.equal( bankHeight( 5200, -3355, 5.4 ), 5.4 );
 for ( const line of Object.values( yard ) ) {
 
 	assert.equal( line[ 0 ][ 3 ], 0 );
+	assert.ok( line.filter( p => p[ 0 ] >= 4500 ).every( p => p[ 3 ] === 0 ) );
 	assert.equal( line.at( -1 )[ 3 ], 0 );
 	for ( let i = 1; i < line.length; i ++ ) {
 

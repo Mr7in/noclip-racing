@@ -58,7 +58,7 @@ export function yardHeight( rows, x, z, y ) {
 	const a = section( rows[ 38718 ], x ), b = section( rows[ 38717 ], x );
 	if ( ! a || ! b || z <= a[ 0 ] || z >= b[ 0 ] ) return y;
 	const f = ( z - a[ 0 ] ) / ( b[ 0 ] - a[ 0 ] );
-	const t = Math.min( 1, ( z - a[ 0 ] ) / 6, ( b[ 0 ] - z ) / 6, ( x - 3790 ) / 90, ( 4535 - x ) / 55 );
+	const t = Math.min( 1, ( z - a[ 0 ] ) / 6, ( b[ 0 ] - z ) / 6, ( x - 3790 ) / 90, ( 4500 - x ) / 24 );
 	if ( t <= 0 ) return y;
 	return y + ( a[ 1 ] + f * ( b[ 1 ] - a[ 1 ] ) - y ) * t * t * ( 3 - 2 * t );
 

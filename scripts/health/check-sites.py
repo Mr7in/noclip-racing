@@ -12,6 +12,7 @@ for k,(limit,covered) in limits.items():
     b = boxes.get(k, {})
     print('LiDAR',k,'before',limit,'after',b.get('bad'),'paved',b.get('paved'))
     if b.get('paved',0) < covered * 0.9 or b.get('bad',limit+1) > limit:
+        print('Surface clusters', b.get('finds',[])[:10])
         problems.append(k)
 for k in ('6_-5','5_1'):
     rec = lanes.get(k,{})
