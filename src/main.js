@@ -1692,7 +1692,7 @@ const viewStack = [];
 const RACE = {
 	circuit: { img: 'k/circuit', name: 'Ringrajad' }, sprint: { img: 'k/sprint', name: 'Sprint' }, drift: { img: 'k/drift', name: 'Drift' },
 	gym: { img: 'k/gym', name: 'Vigursõit' }, jump: { img: 'k/jump', name: 'Hüpped' }, find: { img: 'k/find', name: 'Avastused' },
-	polt: { img: '/polt/kebab.webp', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
+	polt: { img: 'k/polt', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
 	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
 	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
 	live: { img: 'k/live', name: 'Live linn', pts: [ 'Teised sõitjad samas Tallinnas', 'Võistlused töötavad nagu tavaliselt', 'Sinu embleem on auto ustel' ] },
@@ -1812,8 +1812,8 @@ function paintRaceEvent() {
 	const el = $( 'evpic' ), o = intro;
 	el.innerHTML = '';
 	if ( ! o ) return;
-	const id = String( o.board || '' ).replace( /\.r$/, '' );
-	el.style.backgroundImage = `url(${EV_IMG.has( id ) ? '/menu/t/' + id + '.webp' : menuImg( ( RACE[ evCat ] || RACE.circuit ).img )})`;
+	const id = String( o.board || '' ).replace( /\.r$/, '' ), pid = evImgId( id );
+	el.style.backgroundImage = `url(${EV_IMG.has( pid ) ? '/menu/t/' + pid + '.webp' : menuImg( ( RACE[ evCat ] || RACE.circuit ).img )})`;
 	const T = game.data && game.data.tracks.find( x => x.id === id );
 	if ( T ) { const m = mkEl( 'div', 'ep-map' ); m.innerHTML = pathThumb( T.pts ); el.append( m ); }
 	const box = mkEl( 'div', 'ep-txt' );
@@ -1881,11 +1881,13 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // The frames are public/menu/*.webp (live game shots, stylised); Polt uses its own picture.
 // v4 media (14 Dec 2026): one frame per mode shot in the game itself (srv shoot.py: photo mode, top tier, the real cars and
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
-const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', find: 'k/find', polt: '/polt/kebab.webp', patrol: 'k/patrol', live: 'k/live' };
+const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
-const EV_IMG = new Set( [ 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
+const EV_IMG = new Set( [ 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
-const eventPic = ( id, kind ) => { id = String( id || '' ).replace( /\.r$/, '' ); return EV_IMG.has( id ) ? '/menu/t/' + id + '.webp' : menuImg( DISC_IMG[ kind ] || DISC_IMG.circuit ); };
+// boards that share a frame: the runway kickers' three boards, every Harku ramp the stunt park's
+const evImgId = id => /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
+const eventPic = ( id, kind ) => { id = evImgId( String( id || '' ).replace( /\.r$/, '' ) ); return EV_IMG.has( id ) ? '/menu/t/' + id + '.webp' : menuImg( DISC_IMG[ kind ] || DISC_IMG.circuit ); };
 function discImages( tabs ) {
 
 	for ( const b of tabs.children ) { const k = b.dataset.t || 'free', im = b.querySelector( '.dimg' ); if ( im && DISC_IMG[ k ] ) im.style.backgroundImage = `url(${menuImg( DISC_IMG[ k ] )})`; }
@@ -1894,8 +1896,8 @@ function discImages( tabs ) {
 const HOME_PANELS = [
 	// Vaba sõit and Live linn were the same drive, offline and online (Martin, 15 Dec 2026: keep only the online one)
 	{ id: 'live', img: 'k/live', name: 'Live linn', badge: 'LIVE', go: () => showView( 'modes', { push: true, race: 'live' } ) },
-	{ id: 'modes', img: 'k/circuit', name: 'Võistlused', go: () => showView( 'modes', { push: true } ) },
-	{ id: 'polt', img: '/polt/kebab.webp', name: 'Polt', go: () => showView( 'modes', { push: true, race: 'polt' } ) },
+	{ id: 'modes', img: 'k/modes', name: 'Võistlused', go: () => showView( 'modes', { push: true } ) },
+	{ id: 'polt', img: 'k/polt', name: 'Polt', go: () => showView( 'modes', { push: true, race: 'polt' } ) },
 ];
 let homeOn = 0;
 function buildHomePanels() {

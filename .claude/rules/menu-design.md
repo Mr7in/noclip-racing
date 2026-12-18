@@ -252,7 +252,13 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
   `#v-boards`). Seaded: vertical section list left. Paus: tall card, PAUS big, player right.
 
 ## Menu v4 media and the last screens (14 Dec 2026, evening)
-- Menu pictures are frames from the game itself, never AI art (Martin, 14 Dec 2026: the cars must be 100 % the game's
+- Menu pictures, 19 Dec 2026 (Martin: "pane live kõik 17"): game frames (photo mode, top tier, 1920 x 1080) repainted by Gemini with
+  the camera, cars and geography locked; prompts, places and view directions in the project doc `menuu-pildid-gemini-promptid.md`.
+  k/ at 1264 x 711, t/ at 960 x 540 for the events that got one (the rest stay 480 x 270). New: k/modes (home, Võistlused), k/polt
+  (home and the Polt band; /polt/kebab.webp stays for polt.fyi), t/jump.nomme, t/jump.tll (the runway boards jump.dist / air / h)
+  and every jump.harku.* board shows t/zone.dz.harku (`evImgId`). Seven of the 17 have things Gemini made up (text on the
+  Peugeot and the ship, decals on the R34, the Volvo's fog lamps): Martin knows, replace the file when a better one comes.
+- Before that: menu pictures were frames from the game itself, never AI art (Martin, 14 Dec 2026: the cars must be 100 % the game's
   cars). `public/loading.webp` and `public/menu/k/<mode>.webp` (circuit, sprint, drift, gym, jump, find, patrol, free,
   live) are shot with photo mode at the top tier (local proxy + Playwright, `window.__game.goPlace / photoMode / photo`,
   light pillars hidden), then only graded (contrast, colour, vignette). They feed the home panels, the discipline panels
