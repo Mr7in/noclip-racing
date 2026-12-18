@@ -23,16 +23,20 @@ JS = """async ([spec, tier, wait]) => {
  R.render = function (sc, cam) { const r = ren.call(this, sc, cam); if (sc === g.scene) { C.push(calls); T.push(R.info.render.triangles); calls = 0; } return r; };
  const mid = a => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0;
  const sleep = ms => new Promise(r => setTimeout(r, ms));
- // Load until the place has stopped changing, not for a fixed time: a slow machine was still streaming Ülemiste in after
- // 25 s and read 22 % low (first CI run, 18 Dec 2026). Settled = the median frame within 0.5 % four readings in a row.
+ // Load until the place is finished, not for a fixed time: a slow machine was still streaming Ülemiste in after 25 s and
+ // read 22 % low, and the triangle count alone sits still for 15 s in the middle of loading the centre (CI, 18 Dec 2026).
+ // Finished = the build queues of the world and the roads empty, every road chunk built, and the median frame within
+ // 0.5 %, for four readings 4 s apart.
+ const W = g.world, Rd = g.roads;
+ const idle = () => ! W.jobs.length && ! W.making.size && ! ( Rd.queue && Rd.queue.length ) && [ ...Rd.chunks.values() ].every( c => c.group );
  g.loadBudget = 400;
  const seen = []; let waited = 0;
  for (const t0 = performance.now(); (waited = (performance.now() - t0) / 1000) < wait; ) {
   T = []; C = []; await sleep(4000);
-  if (T.length < 2) continue;
+  if (T.length < 2 || ! idle()) { seen.length = 0; continue; }
   seen.push(mid(T));
   const last = seen.slice(-4);
-  if (waited > 12 && last.length === 4 && Math.max(...last) - Math.min(...last) <= 0.005 * Math.max(...last)) break;
+  if (last.length === 4 && Math.max(...last) - Math.min(...last) <= 0.005 * Math.max(...last)) break;
  }
  const settled = waited < wait;
  // then the median frame of up to 24 with loading off, so one frame with a shadow update does not decide
