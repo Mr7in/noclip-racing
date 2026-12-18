@@ -40,6 +40,8 @@ export const DROP_WAYS = new Set(), FLAT_WAYS = new Set(), DROP_PIERS = []; // D
 // in every chunk, takes the profile's heights (no seams at chunk edges); junction discs, caps, ghost pieces and the rock
 // cutting's floor within 12 m that stood at the old level move down by the same dy.
 const WLV = new Map( Object.entries( WAY_LEVELS.ways || {} ).map( ( [ id, P ] ) => [ + id, P ] ) );
+// each profile's box + 12 m: most of them are nowhere near a given point
+const WLB = new Map( [ ...WLV.values() ].map( P => { let a = Infinity, b = - Infinity, c = Infinity, e = - Infinity; for ( const q of P ) { a = Math.min( a, q[ 0 ] ); b = Math.max( b, q[ 0 ] ); c = Math.min( c, q[ 1 ] ); e = Math.max( e, q[ 1 ] ); } return [ P, [ a - 12, b + 12, c - 12, e + 12 ] ]; } ) );
 function levelOn( P, x, z ) {
 
 	// nearest point of the profile: [ y, dy, distance ]; past its ends dy is the end's (0)
@@ -60,7 +62,7 @@ function levelShift( x, z, y ) {
 	// (the nearest such way: where several fixed ways meet, a junction disc takes the shift of the way it lies on, not of the
 	// first one listed; Kitseküla level crossing, 17 Dec 2026)
 	let best = null;
-	for ( const P of WLV.values() ) { const L = levelOn( P, x, z ); if ( L && L[ 2 ] < 12 && Math.abs( L[ 1 ] ) > 0.02 && Math.abs( y - ( L[ 0 ] + L[ 1 ] ) ) < 0.6 && ( ! best || L[ 2 ] < best[ 2 ] ) ) best = L; }
+	for ( const [ P, B ] of WLB ) { if ( x < B[ 0 ] || x > B[ 1 ] || z < B[ 2 ] || z > B[ 3 ] ) continue; const L = levelOn( P, x, z ); if ( L && L[ 2 ] < 12 && Math.abs( L[ 1 ] ) > 0.02 && Math.abs( y - ( L[ 0 ] + L[ 1 ] ) ) < 0.6 && ( ! best || L[ 2 ] < best[ 2 ] ) ) best = L; }
 	return best ? best[ 1 ] : 0;
 
 }

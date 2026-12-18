@@ -290,3 +290,15 @@ paths:
 - roads.js `AM_SKIP` ([ x, z ] inside each polygon, hand list): those polygons are not AM sources, the ground under them keeps
   the 12 m blend from the street. After: the yard 20.7..21.0 (lidar 21.2), the bank 1.6 m over 6 m like the real one.
 - Lock: -1_5 883 -> 682; walls/check.py -320,2785 22 -> 22 steps; pictures; npm test.
+
+## Streets smoothed off their hill: the whole map (18 Dec 2026)
+- Map health finds 6871,-7932 and 6414,-2692: the map build eased steep grades (~8 %), so on a short steep hill the street ran
+  1..4 m over or under its own road, and the street shaping heaped or dug the ground with it. `python3 scripts/levels/hill-ways.py
+  OUT.json` finds every ground run of 30 m+ that lies 0.7 m+ off BOTH the 5 m terrain model and the 1 m lidar, and writes the run and
+  what joins it (shared nodes one height, eased over 30 m towards decks, railway viaducts, cuttings, `rw` walls, flat quays, ways
+  already in way-levels.json). Result: `scripts/levels/hill-rows.json`, read by way-levels.py into src/way-levels.json.
+  Runs it prints as `lidar differs` are roads newer (or older) than the flight: judge them on the photo. `SKIP` = left out by hand.
+- roads.js `levelShift` tests each profile's box first (WLB): the list is long now.
+- 69 runs tried, 102 ways kept: a run steeper than 1 : 5 afterwards is the bank beside the road, not the road, and is left out; `SKIP` /
+  `HOLD` by hand. Check of 38 scanned boxes: bad 17 003 -> 10 979 m2, none up. Open: the 1 : 4 hill road 25692 in Viimsi (trees, the true
+  grade is not readable), 863,1171 (grade 0.29), and the quarry edge road 28513 (walls.js shapes it again after way-levels).
