@@ -893,7 +893,8 @@
   "verdict": "real",
   "why": "steps.py 1.9 m (also 1319,-1262): the Vanasadam passenger gallery (footbridge decks 1253,-1213 .. 1975,-1427) lies at 2.5 m across the service ways; the lidar has it at 9.2 m. foot-levels.py is the tool (several branches, ramps to the ground only at its west end)",
   "date": "2026-12-18",
-  "at": 1797607950163,
-  "state": "fixing"
+  "at": 1797608480257,
+  "state": "fixed",
+  "commit": "eddc108"
  }
 }
