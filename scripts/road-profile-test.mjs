@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { widthFn, reachesDeck, bankHeight, yardHeight } from '../src/road-profile.js';
+import { widthFn, reachesDeck, bankHeight, yardHeight, nearJunction } from '../src/road-profile.js';
 import { rollLanes } from './health/roll-lanes.js';
 
 import yard from '../src/ulemiste-yard.json' with { type: 'json' };
@@ -47,3 +47,10 @@ for ( const layer of [ 0, 1, 2 ] ) {
 R.at = x => x >= 250 ? null : chunk;
 assert.ok( rollLanes( R, { ground: () => 10 }, 250, 16, widthFn ).missing );
 console.log( 'Tapers, bridge selection, outer wheel tracks and seams passed' );
+
+const junctions = [0,0,4,12,1, 0,0,3,-4,2, 20,0,3,0,0];
+assert.equal(nearJunction(junctions,0,0,1.5,0),false);
+assert.equal(nearJunction(junctions,0,0,1.5,1),true);
+assert.equal(nearJunction(junctions,0,0,1.5,2),true);
+assert.equal(nearJunction(junctions,20,0,1.5,0),true);
+assert.equal(nearJunction(junctions,25,0,1.5,0),false);

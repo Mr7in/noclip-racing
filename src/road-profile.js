@@ -63,3 +63,13 @@ export function yardHeight( rows, x, z, y ) {
 	return y + ( a[ 1 ] + f * ( b[ 1 ] - a[ 1 ] ) - y ) * t * t * ( 3 - 2 * t );
 
 }
+// Junction records are [x,z,radius,height,level]. A bridge or tunnel above
+// a surface road must not cut its kerb or fallback markings.
+export function nearJunction( junctions, x, z, pad, level ) {
+  for (let k=0;k+4<junctions.length;k+=5) {
+    if (junctions[k+4] !== level) continue;
+    const r=junctions[k+2]+pad;
+    if (Math.hypot(junctions[k]-x,junctions[k+1]-z)<r) return true;
+  }
+  return false;
+}

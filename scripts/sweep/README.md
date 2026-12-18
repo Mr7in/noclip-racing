@@ -35,3 +35,18 @@ not covered by a cluster scoring 1 or more: the number to push towards 90 % and 
 Known false finds: narrow / solid on service roads that run along a wall in OSM (yards, garage mouths) score low on purpose;
 crest values next to a deck end can be the probe reading the ramp. Look at a cluster before fixing it:
 `python3 scripts/bridges/view.py PREFIX "x,z,40,40,20"`.
+## Sprint 2 quality dashboard
+
+With the packed city and paint files present, run:
+
+    node scripts/paint/paint-audit.mjs --check > paint-review.json
+    python3 scripts/sweep/bridge-check.py
+    node scripts/sweep/quality-test.mjs
+    node scripts/sweep/quality-audit.mjs --scan
+    node scripts/sweep/quality-dashboard.mjs
+
+Open .cache/sweep/quality/dashboard.html. The map-regression CI artifact contains the report and machine-readable findings. Filter by category, severity or coordinates. Select a paint pair and load the Maa- ja Ruumiamet WMS orthophoto with its two polygon outlines. A failed photo request is explicitly unavailable. The screenshot for the three near-identical marking pairs in chunk 534750_6588000 is in evidence/534750_6588000-ortho.jpg (WMS EESTIFOTO, 18 Dec 2026, BBOX centred at E 534751.57 N 6588167.79, 20 m square). The retained polygons are the first three; the removed copies differ by at most 5 cm in each coordinate and cover the same paint. No other paint is removed.
+
+The sweep applies packed deck extension and matching walkfix indices. It detects pavement triangle centroids and boundary edges intruding into nominal ground-road footprints, plus junction height disagreement. It does not evaluate arbitrary client overrides or prove that a pavement boundary became a physical kerb. Zero-area triangles are counted rather than reported as road defects. The bridge sweep is supplemented by a nearest-segment check, not an automatic bridge repair. Muuga way 36160 has an explicit DROP_WAYS runtime override noted in the report. Intersection and sidewalk candidates require rendered screenshots, aerial images and drive tests before geometry edits. Do not equate candidate count with confirmed defects.
+
+The junction fallback now checks level before suppressing kerbs or fallback lines. A ground road keeps its kerb when the only disc at that position belongs to a bridge or tunnel.

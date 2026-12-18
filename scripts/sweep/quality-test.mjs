@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {project,triangle} from './quality-audit.mjs';
+assert.deepEqual(project(5,2,[0,0],[10,0]),{t:0.5,d:2});
+assert.deepEqual(project(-1,0,[0,0],[10,0]),{t:0,d:1});
+assert.deepEqual(project(11,0,[0,0],[10,0]),{t:1,d:1});
+assert.equal(triangle([0,0,4,0,0,3],[0,1,2]).area,6);
+assert.equal(triangle([0,0,4,0,0,3],[0,2,1]).area,6);
+assert.equal(triangle([0,0,4,0,0,3],[0,1,1]).area,0);
+assert.equal(triangle([0,0,4,0,0,3],[0,1,3]),null);
+console.log('Quality audit geometry tests passed');
