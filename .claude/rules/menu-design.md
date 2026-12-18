@@ -350,3 +350,8 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
 - An intro without a board (Avastused' rows, jump records) gets `.nob`: the map fills the middle. `o.table( tab, side, filt )` lets a page draw its own middle (Live linn).
 - Live linn: rooms on the left from GET /api/live/who `rooms` (Tallinn 1, 2 ... with n/64 and the districts of its drivers), the chosen room's signed-in drivers in the middle (#, Sõitja, Level, Auto, Asukoht = career.districtOf); a row drives you to that driver (live.join(room), game.goTo). The side card says whether others see you and copies the room's invite link (?room=rN). The start place is one button (`#in-place`, cycles "Kus olid" and PLACES), applied only on Liitu linnaga.
 - Phones: the pane is a page of its own only when opened (detail-open), one column: map, board, points, cards, sticky Alusta.
+
+## Garage grid on a phone did not scroll (19 Dec 2026)
+- Martin's phone: the car grid could not be dragged up or down. ui.css still had the old one-row phone strip (`body.nrw #gcars, body.short #gcars`: `touch-action:pan-x`, `grid-auto-flow:column`) under the v4 grid, and `touch-action` is the intersection with the scrolling parent (pan-y), so no drag was allowed at all. menu-v4.css now sets `touch-action:pan-y; grid-auto-flow:row` on #gcars.
+- When a list changes its scroll direction, change its `touch-action` too. A wheel or `scrollTop` test does not see this: send a real touch drag (CDP `Input.dispatchTouchEvent`).
+- Checked with a static mock at 390 x 760 and 844 x 390 (swipe 0 px before, 114 px after), not on a real phone.

@@ -143,7 +143,8 @@ body.nrw #v-modes[data-page=event] .md-detail { position:static; display:flex; b
 #menu #v-garage.lockv .panel .sec.gcarsec:not(.gc-off) { display:flex; }
 #menu #v-garage #gfleet { position:static; max-height:none; padding:.57rem 1.14rem 1.14rem; background:none; border:0; border-radius:0; }
 #menu #v-garage #gfleet.gc-off { display:none; }
-#menu #v-garage #gcars { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; overflow:visible; max-height:none; }
+/* touch-action + auto-flow: undo ui.css's old one-row phone strip (pan-x), or a finger cannot scroll the panel (19 Dec 2026) */
+#menu #v-garage #gcars { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-flow:row; gap:.43rem; overflow:visible; max-height:none; touch-action:pan-y; }
 #menu #v-garage .gcard { padding:0 0 .29rem; gap:.14rem; border-width:2px; }
 #menu #v-garage .gcard img { height:4.43rem; }
 #menu #v-garage .gcard b { font:600 .93rem/1.15 var(--ui-display); }
