@@ -88,3 +88,4 @@ Each rule file names the paths it belongs to and loads by itself when a matching
   limes (hornbeam model) and maples (plane model) first, then birch, oak, poplar.
 - Street details: blue crossing signs (prop 13) at zebras without lights, speed limit signs (props 23..29 = 30..90 km/h)
   where the OSM `maxspeed` changes along a street (untagged = 50), manhole covers and kerb gratings (roads.js, `iron`).
+
