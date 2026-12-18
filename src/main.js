@@ -39,7 +39,7 @@ import { account } from './account.js';
 import { Airport, gymkhanaTracks, gymClear } from './airport.js';
 import { Structures } from './structures.js';
 import { Fuel } from './fuel.js';
-import { Malls } from './malls.js';
+import { Malls, deckClear } from './malls.js';
 import { Signs } from './signs.js';
 import { Harbour } from './harbour.js';
 import { Vanasadam, sadamTracks, sadamClear } from './vanasadam.js';
@@ -561,7 +561,7 @@ const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's st
 malls.addMask( maarjamae.maskCells() );
 const viruGate = new ViruGate( world, scene ); // the Viru gate's two round towers at the head of Viru tänav (src/virugate.js)
 const tammRamp = new TammsaareRamp( world, scene ); // the Tammsaare tee footbridge's spiral ramp (src/tammsaare-ramp.js)
-const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || deckClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = placeClear; roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks

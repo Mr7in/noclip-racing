@@ -468,10 +468,9 @@
  },
  "3353_2100": {
   "verdict": "real",
-  "why": "Ülemiste centre: the ramp up onto the car park deck (26386, 26387) stays on the ground in the game, lidar climbs 42.6 -> 44.8 between walls (2023 photo: walled ramp)",
+  "state": "fixed",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797555185430
+  "why": "Tallinn Airport (not Ülemiste centre): the departures deck at 44.8 with its car park and two ramps; the map had its streets on the ground and drew deck and terminal as one solid house with a photo roof. Built as an open deck on columns: src/airport-deck.json (scripts/airport/deck.py), malls.js openDeck / buildBank. Box 6_4 554 -> 236 (left: the slip road into the lower level, 1.5 m under the lidar)"
  },
  "272_-371": {
   "verdict": "not_a_fault",
@@ -511,6 +510,66 @@
  "1725_8786": {
   "verdict": "not_a_fault",
   "why": "new interchange, built after the flight (same as 1725_8826)",
+  "date": "2026-12-18"
+ },
+ "1687_12442": {
+  "verdict": "not_a_fault",
+  "why": "car park of a new hall, filled after the flight (building site on the 2023 photo)",
+  "date": "2026-12-18"
+ },
+ "1200_-1120": {
+  "verdict": "not_a_fault",
+  "why": "open canopy over the port road, roof on the lidar, the road runs under it",
+  "date": "2026-12-18"
+ },
+ "1323_-1236": {
+  "verdict": "not_a_fault",
+  "why": "cruise terminal roof walkway over the car park",
+  "date": "2026-12-18"
+ },
+ "-7760_3197": {
+  "verdict": "not_a_fault",
+  "why": "quarry / building site, ground moved since the terrain survey",
+  "date": "2026-12-18"
+ },
+ "4113_-2048": {
+  "verdict": "real",
+  "why": "Maarjamäe memorial: the paved walk lies in a 1.9 m deep straight ditch, the 5 m terrain smooths it, paving 1 m too high",
+  "date": "2026-12-18"
+ },
+ "4024_-2070": {
+  "verdict": "real",
+  "why": "same sunk walk as 4113_-2048",
+  "date": "2026-12-18"
+ },
+ "4024_-2128": {
+  "verdict": "real",
+  "why": "same sunk walk as 4113_-2048",
+  "date": "2026-12-18"
+ },
+ "-8384_2848": {
+  "verdict": "real",
+  "why": "street bend drawn 1.2 m over the lidar (smooth asphalt on the 2023 photo)",
+  "date": "2026-12-18"
+ },
+ "-3518_-2734": {
+  "verdict": "real",
+  "why": "car park under a retaining wall drawn 2 m over the lidar: the 5 m terrain smooths the wall",
+  "date": "2026-12-18"
+ },
+ "863_1172": {
+  "verdict": "real",
+  "why": "car park at the foot of a slope 1.1 m over the lidar: the 5 m terrain smooths the slope",
+  "date": "2026-12-18"
+ },
+ "942_480": {
+  "verdict": "real",
+  "why": "yard behind the building 2.1 m under a flat lidar yard",
+  "date": "2026-12-18"
+ },
+ "1564_12793": {
+  "verdict": "real",
+  "why": "gap between the two halves of a motorway bridge deck, 7.9 m down (out of town)",
   "date": "2026-12-18"
  }
 }

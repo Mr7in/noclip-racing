@@ -3,6 +3,8 @@ paths:
   - "src/malls.js"
   - "src/malls-data.json"
   - "scripts/malls/**"
+  - "src/airport-deck.json"
+  - "scripts/airport/**"
 ---
 
 # Shopping centres and big stores
@@ -41,3 +43,18 @@ paths:
   (Selver red, K-Rauta blue). A board's terrace is the one 1.2 m inside its wall; malls.js judges a board's facing by its bottom
   edge (a board on a low entrance block showed its black back).
 - A big store that looks like a blurred photo block: check that OSM names it; if not, add it to SITES with ONLY.
+
+## Tallinn Airport's departures deck (map health scan, 18 Dec 2026)
+- Find 3353,2100: the lidar has a flat deck at 44.8 (car park in four fingers, the kerb in front of the terminal, a ramp at each
+  end). The map had every street of it on the ground (39) and drew deck and terminal as one solid house with a photo roof,
+  the parked cars as lumps on it.
+- `python3 scripts/airport/deck.py` -> src/airport-deck.json: one more site of malls.js (pushed into DATA.sites), outline by hand off
+  the 2023 photo and the 1 m lidar. `open` block = openDeck: slab, parapets (`n` per edge: 1 none, 2 the terminal's glass front to
+  `house`), columns clear of the streets under it, painted rows, the canopy. Ramp kind `bank` = buildBank: solid ground between
+  walls, strips across. Ramp.at fills the wedge outside a bend for `bank` (a wide ramp dropped 0.8 m there).
+- The map's house is cut off at x 3359 by one prism (`cut`). `deckClear` keeps the map's lamps, signs and trees off the deck and ramps.
+- The south ramp starts at 2360, above the slip road into the lower level. That slip road stays 1.5 m under the lidar (the real
+  garage has a middle level, not built).
+- Checked: box 6_4 554 -> 236 m2, share within 0.3 m 0.787; both ramps in seven lanes, the deck and the streets under it on the ground hook (steps
+  under 0.25 m, no wall in the way); drive-check 3330,2220,170 0 / 0 / 0; malls/drive-check; pictures before / after; npm test.
+  walls/check.py shows 3.4 m 'steps' where the lower street ends in the ramp's end wall (2115, 2335): it asks the ground 3 m up.

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import DATA from './malls-data.json';
+import DECK from './airport-deck.json';
 import { stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 
@@ -16,6 +17,10 @@ import { nextIdle } from './idle.js';
 //   - underground car parks (Mustika, Ülemiste): in through a portal in the wall, down a ramp inside the building.
 // World hooks (like the airport and fuel stations): ground() returns the deck or ramp under a car at its level, surface()
 // says asphalt there, closest() / raycast() know the walls, columns and parapets, roads.ceiling() the slab over a car.
+
+// the airport's departures deck (scripts/airport/deck.py) is one more site: an open deck on columns over the map's own streets
+// (`open` block, openDeck) with two ramps on solid ground (kind 'bank')
+for ( const s of DECK.sites ) if ( ! DATA.sites.includes( s ) ) DATA.sites.push( s );
 
 // the map's own decks for the ramps built here (OSM bridge ways): left out of the streets (src/roads.js), or two decks and two
 // pairs of parapets would lie over each other a little apart
@@ -53,6 +58,21 @@ export function replacedRampY( x, z, margin = 0 ) {
 }
 
 export const CUTS = DATA.sites.flatMap( s => s.cut.map( c => [ 'P', 1000, ...c ] ) );
+
+// no lamps, signs or trees of the map under an open deck (they would stick up through it) or on its ramps
+export function deckClear( x, z ) {
+
+	for ( const s of DECK.sites ) {
+
+		if ( Math.hypot( x - s.c[ 0 ], z - s.c[ 1 ] ) > s.r ) continue;
+		for ( const b of s.blocks ) if ( inPoly( b.p, x, z ) ) return true;
+		for ( const r of s.ramps ) if ( new Ramp( r.pts, r.w + 1, r.kind ).at( x, z ) !== null ) return true;
+
+	}
+
+	return false;
+
+}
 
 const NEAR = 1300; // built within this distance (more than the map's own building radius, so no hole ever shows)
 const PARAPET = 1.1, ROOF_RIM = 0.55, SLAB = 0.45;
@@ -134,15 +154,17 @@ const roofTex = () => canvasTex( 'mroof', 128, 128, ( g ) => {
 } );
 
 // deck: dark asphalt with white parking bays, 2.5 m pitch, two rows of 5 m back to back and a 6.5 m aisle (16.5 m period)
-const deckTex = () => canvasTex( 'mdeck', 160, 1056, ( g, W, H ) => {
+// (light: the same bays on pale concrete, no arrows)
+const deckTex = light => canvasTex( light ? 'mdeckl' : 'mdeck', 160, 1056, ( g, W, H ) => {
 
-	g.fillStyle = '#55585b'; g.fillRect( 0, 0, W, H );
-	for ( let i = 0; i < 2500; i ++ ) { const v = 60 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 2},0.5)`; g.fillRect( Math.random() * W, Math.random() * H, 2, 2 ); }
-	g.fillStyle = '#e8e8e4';
+	g.fillStyle = light ? '#b3b1aa' : '#55585b'; g.fillRect( 0, 0, W, H );
+	for ( let i = 0; i < 2500; i ++ ) { const v = ( light ? 150 : 60 ) + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 2},0.5)`; g.fillRect( Math.random() * W, Math.random() * H, 2, 2 ); }
+	g.fillStyle = light ? '#f6f6f2' : '#e8e8e4';
 	// 64 px a metre across (u), 64 px a metre along (v): bays are 2.5 m = 160 px wide
 	const m = 64;
 	g.fillRect( 0, 0, 6, 10 * m ); // bay line, both rows
 	g.fillRect( 0, 5 * m - 3, W, 6 ); // shared back line
+	if ( light ) return;
 	// aisle arrows
 	g.fillStyle = 'rgba(232,232,228,0.8)'; g.beginPath(); g.moveTo( 80, 13.6 * m ); g.lineTo( 60, 14.2 * m ); g.lineTo( 100, 14.2 * m ); g.fill();
 
@@ -339,7 +361,15 @@ class Ramp {
 			let t = ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / L2;
 			// the ends reach 0.3 m past the first and last point, so a ramp meets the street and the deck without a gap
 			const L = Math.sqrt( L2 ), lo = i === 0 ? - 0.3 / L : 0, hi = i + 2 === n ? 1 + 0.3 / L : 1;
-			if ( t < lo || t > hi ) continue;
+			if ( t < lo || t > hi ) {
+
+				// a wide ramp on solid ground bends: the wedge outside a bend belongs to no piece, it lies at the bend's own level
+				const o = t > hi && i + 2 < n ? c : null;
+				if ( this.kind === 'bank' && o && ( x - o[ 0 ] ) ** 2 + ( z - o[ 1 ] ) ** 2 <= this.w * this.w / 4 && L * ( t - 1 ) < 1 ) { if ( ! out ) return o[ 2 ]; out.push( o[ 2 ] ); if ( first === null ) first = o[ 2 ]; }
+				continue;
+
+			}
+
 			const ex = x - a[ 0 ] - dx * t, ez = z - a[ 1 ] - dz * t;
 			if ( ex * ex + ez * ez > this.w * this.w / 4 ) continue;
 			t = Math.max( 0, Math.min( 1, t ) );
@@ -663,6 +693,10 @@ export class Malls {
 			concIn: std( { map: conc, color: 0xd8d6cf, side: THREE.DoubleSide, emissive: 0x6d6b64, emissiveMap: conc, emissiveIntensity: 0.55 } ),
 			udeck: std( { map: deck, roughness: 0.95, emissive: 0x5a5a5a, emissiveMap: deck, emissiveIntensity: 0.6 } ),
 			ramp: std( { map: ramp, roughness: 0.95 } ),
+			ldeck: std( { map: deckTex( true ), roughness: 0.95 } ),
+			lconc: std( { map: conc, color: 0xf2f0ea } ),
+			pink: std( { color: 0xb3938a, roughness: 0.95 } ),
+			paint: std( { color: 0xe8e8e4, roughness: 0.9 } ),
 			stripe: std( { color: 0xf2c200, roughness: 0.6 } ),
 			lamp: new THREE.MeshBasicMaterial( { color: 0xfff7e6 } ),
 			board: new THREE.MeshBasicMaterial( { color: 0xffffff } ),
@@ -683,6 +717,7 @@ export class Malls {
 		const rampEnds = d.ramps.filter( r => r.kind !== 'down' ).flatMap( r => [ r.pts[ 0 ], r.pts[ r.pts.length - 1 ] ].map( p => ( { p, w: r.w } ) ) );
 		for ( const b of d.blocks ) {
 
+			if ( b.open ) { this.openDeck( B, b, gy ); continue; }
 			const rings = [ b.p, ...b.h ], upper = [];
 			rings.forEach( ( R, ri ) => {
 
@@ -852,7 +887,7 @@ export class Malls {
 		}
 
 		// --- ramps
-		for ( const r of d.ramps ) this.buildRamp( B, r, gy, d );
+		for ( const r of d.ramps ) if ( r.kind === 'bank' ) this.buildBank( B, r ); else this.buildRamp( B, r, gy, d );
 		for ( const u of d.under ) this.buildUnder( B, u, d );
 		for ( const g of d.garages ) this.buildGarage( B, g, gy, d.style );
 		// --- a blue P over every car park portal
@@ -887,6 +922,84 @@ export class Malls {
 		}
 
 		S.state = 2;
+
+	}
+
+	// an open deck on columns (the airport's departures level): the streets of the map run on under it. b.n: 1 = no parapet on the
+	// edge that starts at that corner, 2 = a house stands there; b.cols: columns clear of those streets; b.bays: painted rows along b.u; b.canopy: a roof on posts
+	openDeck( B, b, gy ) {
+
+		const y = b.y, [ ux, uz ] = b.u;
+		flat( B, 'lconc', b.p, b.h, y, ( x, z ) => [ x / 4, z / 4 ] );
+		flat( B, 'concIn', b.p, b.h, y - SLAB, ( x, z ) => [ x / 4, z / 4 ] );
+		for ( const q of b.bays ) flat( B, 'ldeck', q.p, [], y + 0.02, ( x, z ) => [ ( x * ux + z * uz ) / 2.5, ( 5 + ( z * ux - x * uz - q.v ) * 33 / q.w ) / 16.5 ] );
+		for ( const [ x0, z0, x1, z1, w, dash ] of b.lines || [] ) { // painted lines: width, dash length (0: solid)
+
+			const L = Math.hypot( x1 - x0, z1 - z0 ), dx = ( x1 - x0 ) / L, dz = ( z1 - z0 ) / L, ox = - dz * w / 2, oz = dx * w / 2;
+			for ( let t = 0; t < L; t += dash ? dash * 3 : L ) { const e = Math.min( L, t + ( dash || L ) ), p = ( q, s ) => [ x0 + dx * q + ox * s, y + 0.03, z0 + dz * q + oz * s ]; B.quad( 'paint', p( t, 1 ), p( e, 1 ), p( e, - 1 ), p( t, - 1 ), [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ], [ 0, 1 ] ], false ); }
+
+		}
+
+		for ( const R of [ b.p, ...b.h ] ) for ( let i = 0; i < R.length; i ++ ) {
+
+			let [ ax, az ] = R[ i ], [ bx, bz ] = R[ ( i + 1 ) % R.length ];
+			const L = Math.hypot( bx - ax, bz - az ), none = R === b.p && b.n[ i ], top = none ? y : y + 1.0;
+			const ins = ( x, z ) => inPoly( b.p, x, z ) && ! b.h.some( h => inPoly( h, x, z ) );
+			if ( ins( ( ax + bx ) / 2 - ( bz - az ) / L * 0.3, ( az + bz ) / 2 + ( bx - ax ) / L * 0.3 ) ) [ ax, az, bx, bz ] = [ bx, bz, ax, az ];
+			const nx = ( az - bz ) / L, nz = ( bx - ax ) / L, t = 0.25; // outwards
+			B.wall( 'concIn', ax, az, bx, bz, y - 0.9, y - 0.9, top, top, 3, 0, null, true );
+			if ( none === 2 ) { // the house the deck runs up to: a plain wall under the deck, glass from the deck to its roof (b.house)
+
+				for ( const f of [ 1, 0 ] ) { const [ x0, z0, x1, z1 ] = f ? [ ax, az, bx, bz ] : [ bx, bz, ax, az ]; B.wall( 'clad', x0, z0, x1, z1, gy( x0, z0 ) - 1, gy( x1, z1 ) - 1, y - 0.9, y - 0.9, 6, 0, null, !! f ); }
+				B.wall( 'curt', bx, bz, ax, az, y, y, b.house - 0.5, b.house - 0.5, 6, 0, null, true );
+				B.wall( 'band', bx, bz, ax, az, b.house - 0.5, b.house - 0.5, b.house, b.house, 1, 0, null, false );
+
+			}
+			if ( none ) continue;
+			B.wall( 'concIn', bx - nx * t, bz - nz * t, ax - nx * t, az - nz * t, y, y, top, top, 3, 0, null, true );
+			B.quad( 'concIn', [ ax, top, az ], [ bx, top, bz ], [ bx - nx * t, top, bz - nz * t ], [ ax - nx * t, top, az - nz * t ], [ [ 0, 0 ], [ 1, 0 ], [ 1, 0.1 ], [ 0, 0.1 ] ], false );
+
+		}
+
+		for ( const [ x, z ] of b.cols ) { const g = gy( x, z ) - 0.6, h = y - SLAB - g; B.box( 'concIn', x, g + h / 2, z, 0.5, h, 0.5, 0, true ); }
+		// lamps under the slab
+		b.cols.forEach( ( [ x, z ], k ) => { if ( k % 2 ) return; B.box( 'lamp', x, y - SLAB - 0.06, z, 1.4, 0.08, 0.25, 0, false ); } );
+		const c = b.canopy;
+		if ( c ) {
+
+			flat( B, 'roof', c.p, [], c.y, ( x, z ) => [ x / 8, z / 8 ] );
+			flat( B, 'concIn', c.p, [], c.y - 0.5, ( x, z ) => [ x / 4, z / 4 ] );
+			for ( let i = 0; i < c.p.length; i ++ ) { const a = c.p[ i ], e = c.p[ ( i + 1 ) % c.p.length ]; B.wall( 'band', e[ 0 ], e[ 1 ], a[ 0 ], a[ 1 ], c.y - 0.55, c.y - 0.55, c.y + 0.15, c.y + 0.15, 1, 0, null, true ); B.wall( 'band', a[ 0 ], a[ 1 ], e[ 0 ], e[ 1 ], c.y - 0.55, c.y - 0.55, c.y + 0.15, c.y + 0.15, 1, 0, null, false ); }
+			const [ , z0, , z1 ] = [ 0, Math.max( c.p[ 0 ][ 1 ], c.p[ 1 ][ 1 ] ) + 2, 0, Math.min( c.p[ 2 ][ 1 ], c.p[ 3 ][ 1 ] ) - 2 ], n = Math.round( ( z1 - z0 ) / 10 );
+			for ( let k = 0; k <= n; k ++ ) for ( const x of [ c.p[ 0 ][ 0 ] + 1, c.p[ 1 ][ 0 ] - 1 ] ) B.box( 'band', x, ( y + c.y - 0.5 ) / 2, z0 + ( z1 - z0 ) * k / n, 0.35, c.y - 0.5 - y, 0.35, 0, true );
+
+		}
+
+	}
+
+	// a ramp on solid ground between two walls (foot first), its top end against a deck: strips of asphalt and paving across it
+	// (metres left of the centre line), walls down into the ground on both sides and under the deck's edge, a parapet on the walls
+	buildBank( B, r ) {
+
+		const P = r.pts, hw = r.w / 2, n = P.length;
+		const at = ( k, o ) => { const p = P[ Math.max( 0, k - 1 ) ], q = P[ Math.min( n - 1, k + 1 ) ], l = Math.hypot( q[ 0 ] - p[ 0 ], q[ 1 ] - p[ 1 ] ); return [ P[ k ][ 0 ] - ( q[ 1 ] - p[ 1 ] ) / l * o, P[ k ][ 2 ], P[ k ][ 1 ] + ( q[ 0 ] - p[ 0 ] ) / l * o ]; };
+		const up = ( p, h ) => [ p[ 0 ], p[ 1 ] + h, p[ 2 ] ];
+		for ( let k = 0; k + 1 < n; k ++ ) {
+
+			const L = Math.hypot( P[ k + 1 ][ 0 ] - P[ k ][ 0 ], P[ k + 1 ][ 1 ] - P[ k ][ 1 ] );
+			for ( const [ s0, s1, mat ] of r.strips ) B.quad( mat, at( k, s0 ), at( k + 1, s0 ), at( k + 1, s1 ), at( k, s1 ), [ [ 0, 0 ], [ 0, L / 4 ], [ 1, L / 4 ], [ 1, 0 ] ], false );
+			for ( const s of [ 1, - 1 ] ) {
+
+				const a = at( k, hw * s ), b = at( k + 1, hw * s ), a1 = at( k, ( hw - 0.25 ) * s ), b1 = at( k + 1, ( hw - 0.25 ) * s ), h0 = k === 0 ? 0.15 : 1, uv = [ [ 0, 0 ], [ L / 3, 0 ], [ L / 3, 2 ], [ 0, 2 ] ];
+				B.quad( 'concIn', up( a, - 5 ), up( b, - 5 ), up( b, 1 ), up( a, h0 ), uv, true );
+				B.quad( 'concIn', up( b1, 0 ), up( a1, 0 ), up( a1, h0 ), up( b1, 1 ), uv, true );
+				B.quad( 'concIn', up( a, h0 ), up( b, 1 ), up( b1, 1 ), up( a1, h0 ), uv, false );
+
+			}
+
+		}
+		const a = at( n - 1, hw ), b = at( n - 1, - hw );
+		B.quad( 'concIn', up( a, - 7 ), up( b, - 7 ), up( b, - 0.06 ), up( a, - 0.06 ), [ [ 0, 0 ], [ r.w / 3, 0 ], [ r.w / 3, 2 ], [ 0, 2 ] ], true );
 
 	}
 

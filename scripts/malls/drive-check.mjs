@@ -5,10 +5,11 @@
 import { readFileSync } from 'fs';
 globalThis.document = { createElement: () => ( { getContext: () => ( {} ) } ) };
 const DATA = JSON.parse( readFileSync( new URL( '../../src/malls-data.json', import.meta.url ) ) );
+const DECK = JSON.parse( readFileSync( new URL( '../../src/airport-deck.json', import.meta.url ) ) );
 const src = readFileSync( new URL( '../../src/malls.js', import.meta.url ), 'utf8' )
 	.replace( /^import .*$/mg, '' ).replace( /^export /mg, '' );
 const THREE = { Group: class { add() {} }, Vector3: class { constructor() {} }, Raycaster: class {} };
-const Malls = new Function( 'THREE', 'DATA', 'mergeGeometries', 'MeshBVH', src + '\nreturn Malls;' )( THREE, DATA, null, null );
+const Malls = new Function( 'THREE', 'DATA', 'DECK', 'mergeGeometries', 'MeshBVH', src + '\nreturn Malls;' )( THREE, DATA, DECK, null, null );
 let fails = 0;
 const base = ( x, z ) => { // flat ground at the foot of each ramp (the terrain is not loaded here)
 	return 0;
@@ -81,7 +82,7 @@ for ( const S of M.sites ) {
 	const { mergeGeometries: mg } = await import( 'three/examples/jsm/utils/BufferGeometryUtils.js' );
 	const fake = () => new Proxy( {}, { get: ( t, k ) => k === 'measureText' ? () => ( { width: 10 } ) : k === 'createLinearGradient' ? () => ( { addColorStop() {} } ) : () => {} } );
 	globalThis.document = { createElement: () => ( { width: 1, height: 1, getContext: fake } ) };
-	const Real = new Function( 'THREE', 'DATA', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', src + '\nreturn Malls;' )( T3, DATA, mg, MeshBVH, () => {}, () => Promise.resolve() );
+	const Real = new Function( 'THREE', 'DATA', 'DECK', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', src + '\nreturn Malls;' )( T3, DATA, DECK, mg, MeshBVH, () => {}, () => Promise.resolve() );
 	// the game's terrain (smoothed), as world.smoothAt
 	const TT = {};
 	const smoothAt = ( x, z ) => {
