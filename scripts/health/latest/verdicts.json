@@ -239,7 +239,9 @@
  "5855_1811": {
   "verdict": "real",
   "why": "footway beside a ramp lies 1.4 m up the embankment slope; low. 17 Dec 2026 (evening) looked: the cycle path (no way id, no heights) runs along the foot of the road's 1:2 embankment, lidar 43.1..43.3 flat at the toe; the game's terrain (smoothAt, the 5 m model) is itself 1.4..1.6 m high there (the bank smeared over ~28 m instead of ~11), street shaping adds 0. Not a shaping bug: needs heights for paths off the lidar (way-levels has only car ways with ids) or a terrain correction at bank toes; open",
-  "date": "2026-12-16"
+  "date": "2026-12-16",
+  "state": "fixing",
+  "at": 1797560159850
  },
  "2716_1356": {
   "verdict": "real",
@@ -418,7 +420,8 @@
   "verdict": "real",
   "why": "port yard (stockpiles) drawn 1.1 m over a flat lidar yard, small. 18 Dec 2026 looked: the paved yard drapes the 5 m terrain model, which has round 1..2 m heaps (stockpiles of an older survey) where the 1 m lidar is flat; the lidar has its own heaps elsewhere (blue \"below\" blobs), the 2023 photo has heaps in still other places. Same at -4025,-1870 (+1.6), -4023,-1771 (+2.1), -3864,-1984 (+1.5). A fix needs a new mechanism: the ground under a paved yard polygon laid on a plane fitted to the lidar (heaps left out); not one run",
   "date": "2026-12-17",
-  "state": "blocked"
+  "state": "fixing",
+  "at": 1797560159850
  },
  "7440_197": {
   "verdict": "real",
@@ -530,17 +533,23 @@
  "4113_-2048": {
   "verdict": "real",
   "why": "Maarjamäe memorial: the paved walk lies in a 1.9 m deep straight ditch, the 5 m terrain smooths it, paving 1 m too high",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797560159850
  },
  "4024_-2070": {
   "verdict": "real",
   "why": "same sunk walk as 4113_-2048",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797560159850
  },
  "4024_-2128": {
   "verdict": "real",
   "why": "same sunk walk as 4113_-2048",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797560159850
  },
  "-8384_2848": {
   "verdict": "real",
@@ -552,17 +561,23 @@
  "-3518_-2734": {
   "verdict": "real",
   "why": "car park under a retaining wall drawn 2 m over the lidar: the 5 m terrain smooths the wall",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797560159850
  },
  "863_1172": {
   "verdict": "real",
   "why": "car park at the foot of a slope 1.1 m over the lidar: the 5 m terrain smooths the slope",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797560159850
  },
  "942_480": {
   "verdict": "real",
   "why": "yard behind the building 2.1 m under a flat lidar yard",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797560159850
  },
  "1564_12793": {
   "verdict": "real",
@@ -573,6 +588,7 @@
   "verdict": "real",
   "why": "paved yard on the 5 m terrain model's old stockpile, 1.4 m over the flat lidar yard; same family as -3956_-1842",
   "date": "2026-12-18",
-  "state": "blocked"
+  "state": "fixing",
+  "at": 1797560159850
  }
 }
