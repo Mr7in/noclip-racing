@@ -1,5 +1,5 @@
 import YARD from './ulemiste-yard.json';
-import { widthFn, reachesDeck, bankHeight, yardHeight } from './road-profile.js';
+import { widthFn, reachesDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
 import STRUCT from './structures-data.json';
@@ -2161,18 +2161,7 @@ export class Roads {
 		};
 		// junction lookup (this chunk); markings and kerbs stop short of junctions
 		const J = d.j || [], JS = 5;
-		const nearJ = ( x, z, pad ) => {
-
-			for ( let k = 0; k < J.length; k += JS ) {
-
-				const dx = J[ k ] - x, dz = J[ k + 1 ] - z, r = J[ k + 2 ] + pad;
-				if ( dx * dx + dz * dz < r * r ) return true;
-
-			}
-
-			return false;
-
-		};
+		const nearJ = ( x, z, pad, level ) => nearJunction( J, x, z, pad, level );
 
 		// junction boxes (map 2026-12-03 on): where the carriageways of a junction's arms overlap. Lane lines, edge lines and
 		// kerbs stop at the box, tested where the line itself lies (not on the centre line); a road that runs straight
@@ -4020,7 +4009,7 @@ export class Roads {
 				// the real kerb is the base map's edge there, and the way's kerb and pavement strip lay as pale broken lines in the
 				// parking lane between them (Kalaranna by Kultuurikatel, Kaardipatrull mxnafgys, 17 Dec 2026)
 				const roadOn = ( x, z, s, ux, uz ) => { for ( const e of [ 0.6, 1.5 ] ) { const o = sg * ( hwAt( s ) + e ), q = cell( x + uz * o, z - ux * o ), i = Math.floor( q[ 0 ] ), j = Math.floor( q[ 1 ] ); if ( i < 0 || j < 0 || i >= N || j >= N ) return false; const k = j * N + i; if ( e > 1 && ( A4[ k ] & 2 ) ) return true; if ( A4[ k ] !== 1 || raisedMask && raisedMask[ k ] ) return false; } return true; };
-				const keepK0 = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) + 0.12 ), o2 = sg * ( hwAt( s ) + 0.45 ); return ! inBox( x + uz * o, z - ux * o, 0.6 ) && ! covered( x + uz * o2, z - ux * o2, ux, uz, 99, 0, w[ 12 ] ); } : ( x, z ) => ! nearJ( x, z, 1.5 );
+				const keepK0 = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) + 0.12 ), o2 = sg * ( hwAt( s ) + 0.45 ); return ! inBox( x + uz * o, z - ux * o, 0.6 ) && ! covered( x + uz * o2, z - ux * o2, ux, uz, 99, 0, w[ 12 ] ); } : ( x, z ) => ! nearJ( x, z, 1.5, type );
 				const keepK = A4 && ! type ? ( x, z, s, ux, uz ) => keepK0( x, z, s, ux, uz ) && ! roadOn( x, z, s, ux, uz ) : keepK0;
 				// where the base map's carriageway goes on beyond most of this side (a parking lane, Telliskivi), a short run left
 				// between the dropped stretches and a junction is not a kerb either: a slanted pale strip of pavement stood in the
@@ -4070,7 +4059,7 @@ export class Roads {
 				const solid = l.t >= 2 ? () => true : l.t === 1 || oneway ? s => nearEnd( s ) || nearStart( s ) : l.d === 1 ? nearEnd : nearStart;
 				const offAt = typeof off === 'function' ? s => off( { s } ) : () => off;
 				const keep = boxed ? ( x, z, s, ux, uz ) => { if ( ! there( s ) || ! ( solid( s ) || ( s % per ) < on ) ) return false; const o = offAt( s ), lx = x + uz * o, lz = z - ux * o; return ! inBox( lx, lz, 0.4, ux, uz, w[ 12 ] ?? - 1 ) && ! covered( lx, lz, ux, uz, kind, hwAt( s ), w[ 12 ], lanes ); }
-					: ( x, z, s ) => there( s ) && ( solid( s ) || ( s % per ) < on ) && ! nearJ( x, z, 3 );
+					: ( x, z, s ) => there( s ) && ( solid( s ) || ( s % per ) < on ) && ! nearJ( x, z, 3, type );
 				if ( l.t === 3 ) { draw( add( off, - 0.11 ), keep, 0.1 ); draw( add( off, 0.11 ), keep, 0.1 ); }
 				else draw( off, keep, l.t === 1 && width < 5.5 ? 0.1 : lw );
 
@@ -4079,7 +4068,7 @@ export class Roads {
 			// edge lines on the highways
 			if ( mark === 2 ) for ( const sg of [ 1, - 1 ] ) {
 
-				const edge = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) - 0.3 ), lx = x + uz * o, lz = z - ux * o; return ! inBox( lx, lz, 0.4 ) && ! covered( lx, lz, ux, uz, kind, hwAt( s ), w[ 12 ], lanes ); } : ( x, z ) => ! nearJ( x, z, 3 );
+				const edge = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) - 0.3 ), lx = x + uz * o, lz = z - ux * o; return ! inBox( lx, lz, 0.4 ) && ! covered( lx, lz, ux, uz, kind, hwAt( s ), w[ 12 ], lanes ); } : ( x, z ) => ! nearJ( x, z, 3, type );
 				draw( add( HW, - 0.3, sg ), edge );
 
 			}

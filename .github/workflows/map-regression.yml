@@ -14,7 +14,8 @@ on:
       - 'scripts/road-profile-test.mjs'
       - 'scripts/paint-test.mjs'
       - 'scripts/city.json'
-      - 'scripts/sweep/bridge-check.py'
+      - 'scripts/sweep/**'
+      - '.github/workflows/map-regression.yml'
   schedule:
     - cron: '35 1 * * *'
 concurrency:
@@ -38,6 +39,11 @@ jobs:
       - run: node scripts/fetch-city.mjs
       - run: python3 -m pip install numpy scipy pillow playwright
       - run: python3 scripts/sweep/bridge-check.py
+      - name: Validate packed sidewalks, kerb boundaries and junctions
+        run: |
+          node scripts/sweep/quality-test.mjs
+          node scripts/sweep/quality-audit.mjs --scan
+          node scripts/sweep/quality-dashboard.mjs
       - name: Check crossings and bridge approaches
         run: |
           npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > "$RUNNER_TEMP/map-vite.log" 2>&1 &
@@ -81,6 +87,7 @@ jobs:
           path: |
             .cache/approaches/
             .cache/sweep/bridges.json
+            .cache/sweep/quality/
             paint-review.json
             .cache/lanes.json
             .cache/health-ci/
