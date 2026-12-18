@@ -16,7 +16,7 @@ reads it. His picks: self-service = wash it yourself with the gun; about 70 km o
 the surface; reward = collecting the washes and a clean-car XP boost. Scope and open ends: project doc `claude/autopesu-skoop.md`.
 
 - **Dirt** (src/dirt.js): one level a car id (0..1) and a colour, store `dirt1` (browser only, like the tank). main.js adds
-  the metres driven with `vehicle.wheels[ 2 ].surf` (world.surface): `DIRT_M` 70 000 m on asphalt, `RATE` times faster on
+  the metres driven with `vehicle.wheels[ 2 ].surf` (world.surface): `DIRT_M` 25 000 m on asphalt (70 km at first; Martin the same night: "it must get dirty faster"), `RATE` times faster on
   gravel 5, grass 6, sand / earth 8; races too, never in the air. `TONE` is what each surface leaves (grey film, pale gravel
   dust, brown mud, sand). At 85 % one pop-up; there is no gauge (the car is the gauge).
 - **Look**: no textures. `attach( car )` (main.js makeCar) patches every opaque standard material of the driven car: the dirt

@@ -15,7 +15,7 @@ import * as THREE from 'three';
 //     the brushes of a drive-through wipe it from nose to tail (wipe()).
 // Only the car the player drives has it: parked cars, other players' cars and the garage's car are never dirty.
 
-export const DIRT_M = 70000; // metres of asphalt from clean to as dirty as it gets (Martin: about 70 km)
+export const DIRT_M = 25000; // metres of asphalt from clean to as dirty as it gets (Martin, 18 Dec late: 70 km was too slow; now 25 km, less than a tank)
 // world.surface: 0 grass, 1 asphalt, 2 paving, 3 gravel road, 4 setts, 5 sand or earth road, 6 grass track, 7 hard ground
 const RATE = [ 6, 1, 1, 5, 1, 8, 6, 1.5 ];
 // what each surface leaves on the car: grey road film, light gravel dust, brown mud, pale sand (linear-ish sRGB)

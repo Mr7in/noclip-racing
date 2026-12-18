@@ -25,10 +25,10 @@ for ( const t of [ 0, 1, 2 ] ) assert.ok( D.filter( d => d.t === t ).length >= 1
 const mem = {}, store = { get: ( k, d ) => k in mem ? mem[ k ] : d, set: ( k, v ) => { mem[ k ] = v; } };
 const dirt = new Dirt( store ); dirt.setCar( 'a' );
 for ( let m = 0; m < DIRT_M / 2; m += 20 ) dirt.add( 20, 1 );
-assert.ok( Math.abs( dirt.lvl - 0.5 ) < 0.01, 'half dirty after 35 km of asphalt: ' + dirt.lvl );
+assert.ok( Math.abs( dirt.lvl - 0.5 ) < 0.01, 'half dirty after half of DIRT_M on asphalt: ' + dirt.lvl );
 dirt.setCar( 'b' ); assert.equal( dirt.lvl, 0, 'another car starts clean' );
 let km = 0; while ( dirt.lvl < 1 && km < 100 ) { dirt.add( 100, 0 ); km += 0.1; }
-assert.ok( km > 10 && km < 13, 'grass: full in about 12 km, was ' + km.toFixed( 1 ) );
+assert.ok( Math.abs( km - DIRT_M / 6000 ) < 0.5, 'grass: six times faster than asphalt, was ' + km.toFixed( 1 ) );
 assert.ok( dirt.col[ 0 ] < 0.25 && dirt.col[ 2 ] < 0.12, 'mud is brown' );
 dirt.setCar( 'a' ); assert.ok( Math.abs( dirt.lvl - 0.5 ) < 0.01, 'each car keeps its own dirt' );
 dirt.wipe( 0.5 ); assert.ok( Math.abs( dirt.left() - 0.5 ) < 0.05, 'half wiped' );
