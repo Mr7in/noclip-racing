@@ -85,3 +85,7 @@ paths:
   harbour.json back to the real port (4.1 -> 1.8 km2: within 300 m of real water and on paved / concrete class land; dunes and the
   beach east of the port stay sand), returns the levelled terrain nodes to the terrain model (25 m blend); build-harbour.py is fixed too.
 - roads.js `inPort`: the port's rules for fences (prop 32) and dropped map walls (`rw`) hold at Muuga only within 50 m of the flat quays.
+
+## A street onto a linkspan climbs from the quay (map health steps, 18 Dec 2026, evening)
+- Streets on the flat quays lost their map heights, the linkspans kept theirs: a 0.6..1.2 m step across the lane at the ramp's hinge (12949,-6042; 1900,-968; 1262,-913; 1740,-777). roads.js now lets such a street
+  climb to the hinge over its last 15 m (only where a deck starts there, up to 1.5 m). steps.py 3 squares: those gone, none new; boxes 3_-2, 25_-13 unchanged.

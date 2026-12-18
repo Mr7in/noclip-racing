@@ -1,4 +1,4 @@
-// Sample all mapped lanes. Run in the same game page as steps.py.
+// Sample all mapped lanes. Run in the same game page as lanes.py.
 export function rollLanes( R, W, x, z, widthFn, radius = 375 ) {
 
 	const result = { ways: 0, samples: 0, seams: 0, levels: [ 0, 0, 0 ], steps: [], missing: 0 };

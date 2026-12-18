@@ -64,14 +64,14 @@ jobs:
           WAIT: '5000'
         run: |
           python3 scripts/health/scan.py 5200,-3335 3750,1250 4250,1250 4750,1250
-          python3 scripts/health/steps.py 5200,-3335 4269,1414
+          python3 scripts/health/lanes.py 5200,-3335 4269,1414
           python3 scripts/health/check-sites.py
       - name: Rotate through the full road network
         if: github.event_name == 'schedule'
         env:
           STEPS_OUT: .cache/nightly.json
           MINUTES: '20'
-        run: python3 scripts/health/steps.py --nightly
+        run: python3 scripts/health/lanes.py --nightly
       - uses: actions/upload-artifact@v4
         if: always()
         with:

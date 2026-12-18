@@ -1869,7 +1869,22 @@ export class Roads {
 					const f = p[ 7 ];
 					let n = 0;
 					for ( let k = 0; k < f.length; k += 2 ) if ( this.world.harbourFlat( f[ k ], f[ k + 1 ] ) ) n ++;
-					if ( n * 2 >= f.length / 2 ) p[ 9 ] = 0;
+					if ( n * 2 >= f.length / 2 ) {
+
+						// but a street that runs onto a linkspan climbs to it from the quay over its last 15 m: the quays' level is 0.6..1.2 m under
+						// the ramp's hinge, a step across the lane (12949,-6042; 1900,-968; map health steps, 18 Dec 2026)
+						const W = this.world, m = f.length / 2, ys = Array.from( { length: m }, ( _, q ) => W.height( f[ q * 2 ], f[ q * 2 + 1 ] ) ); let up = false;
+						for ( const e of [ 0, m - 1 ] ) {
+
+							const hinge = d.w.find( q => q[ 4 ] === 1 && Array.isArray( q[ 9 ] ) && [ 0, q[ 7 ].length - 2 ].some( r => Math.hypot( q[ 7 ][ r ] - f[ e * 2 ], q[ 7 ][ r + 1 ] - f[ e * 2 + 1 ] ) < 0.3 ) );
+							const dy = p[ 9 ][ e ] - ys[ e ]; if ( ! hinge || dy < 0.15 || dy > 1.5 ) continue;
+							up = true; let l = 0;
+							for ( let q = e; q >= 0 && q < m && l < 15; q += e ? - 1 : 1 ) { ys[ q ] += dy * ( 1 - l / 15 ); const r = e ? q - 1 : q + 1; if ( r >= 0 && r < m ) l += Math.hypot( f[ r * 2 ] - f[ q * 2 ], f[ r * 2 + 1 ] - f[ q * 2 + 1 ] ); }
+
+						}
+						p[ 9 ] = up ? ys : 0;
+
+					}
 					// nor do streets in a port whose map heights lie well under the ground: the D-terminal yard's queue lanes kept
 					// 0.0..0.5 m from the map while the yard is at 1.8..2.0 m (lidar, terrain), a 1.7 m pit with a step at the flat
 					// zone's edge (mark mxm0xrcf). By the quays no ground street runs in a cutting, so they lie on the ground (only
