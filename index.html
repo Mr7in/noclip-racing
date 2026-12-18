@@ -399,6 +399,17 @@
   body.touch #replay, body.nrw #replay { flex-wrap:wrap; justify-content:center; bottom:8px; gap:5px; width:calc(100vw - 16px); }
   body.touch #replay button, body.nrw #replay button { padding:9px 9px; letter-spacing:.06em; font-size:14px; }
   body.touch #replay #rp-seek, body.nrw #replay #rp-seek { order:-1; flex:1 0 100%; width:auto; height:28px; }
+  #replay #rp-share { background:var(--acc); }
+  #rp-recui { position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:9; display:none; gap:10px; align-items:center; background:var(--bg); border:1px solid var(--line); padding:8px 12px; font:600 14px 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; }
+  #rp-recui i { display:block; width:120px; height:4px; background:#333; } #rp-recui i b { display:block; height:100%; width:0; background:var(--acc); }
+  #rp-recui button, #rp-done button { all:unset; cursor:pointer; border:1px solid var(--line); padding:6px 12px; font:600 14px 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; }
+  body.rp-rec #rp-recui { display:flex; } body.rp-rec #replay { visibility:hidden; }
+  #rp-done { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; background:rgba(6,8,12,.82); }
+  #rp-done .box { display:flex; flex-direction:column; gap:12px; align-items:center; background:var(--bg); border:1px solid var(--line); padding:18px; max-width:min(92vw,560px); max-height:92vh; box-sizing:border-box; }
+  #rp-done b { font:700 20px 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; }
+  #rp-done video { max-width:100%; max-height:56vh; background:#000; }
+  #rp-done small { font:500 13px 'Barlow',sans-serif; color:#c9cdd3; text-align:center; } #rp-done small:empty { display:none; }
+  #rp-done .row { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; } #rp-done #rp-send { background:var(--acc); padding:10px 22px; font-size:16px; } #rp-done button { padding:10px 16px; }
   #rp-offer { all:unset; position:fixed; left:50%; top:12px; z-index:17; transform:translate(-50%,-.6rem); display:flex; align-items:center; gap:.6rem; padding:.5rem .9rem; background:var(--bg); border:1px solid var(--line); color:#fff; font:600 16px 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; }
   #rp-offer.on { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
   #rp-offer b { color:var(--acc); } #rp-offer kbd { font:inherit; border:1px solid var(--line); padding:0 .4em; opacity:.8; }
@@ -746,7 +757,9 @@
 <div id="unlock" role="status" aria-live="polite"><img id="ul-img" alt=""><div class="tx"><small>Uus auto avatud</small><b id="ul-name"></b><span id="ul-sub">Ootab garaažis</span></div><button id="ul-try"><kbd id="ul-key"></kbd><span>Proovi kohe</span></button><i id="ul-bar"></i></div>
 <div id="flash"></div>
 <button id="rp-offer" type="button"><b>▶</b><span>Vaata kordust</span><kbd>K</kbd></button>
-<div id="replay"><button id="rp-play" aria-label="Peata">❚❚</button><input id="rp-seek" type="range" min="0" max="2000" step="1" value="0" aria-label="Kordus"><span id="rp-time"></span><button id="rp-rate">1×</button><button id="rp-cam">Järel</button><button id="rp-frame">Täisekraan</button><button id="rp-x">Sulge</button></div>
+<div id="replay"><button id="rp-play" aria-label="Peata">❚❚</button><input id="rp-seek" type="range" min="0" max="2000" step="1" value="0" aria-label="Kordus"><span id="rp-time"></span><button id="rp-rate">1×</button><button id="rp-cam">Järel</button><button id="rp-frame">Täisekraan</button><button id="rp-share">Jaga</button><button id="rp-x">Sulge</button></div>
+<div id="rp-recui"><span>Salvestan klippi</span><i><b id="rp-recbar"></b></i><button id="rp-recx">Katkesta</button></div>
+<div id="rp-done"><div class="box"><b>Klipp on valmis</b><video id="rp-vid" controls playsinline loop></video><small id="rp-note"></small><div class="row"><button id="rp-send">Jaga</button><button id="rp-save">Laadi alla</button><button id="rp-back">Tagasi</button></div></div></div>
 <div id="photo"><span>Lohista hiirega | rullik suumib | <b>ENTER</b> salvestab | <b>ESC</b> sulgeb</span><button id="ph-out" class="ph-z">−</button><button id="ph-in" class="ph-z">+</button><button id="ph-save">Salvesta pilt</button><button id="ph-x">Sulge</button></div>
 
 <div id="bigmap">

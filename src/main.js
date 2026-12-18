@@ -3639,7 +3639,7 @@ addEventListener( 'keydown', e => {
 
 }, true );
 addEventListener( 'keyup', e => keys.delete( e.code ) );
-addEventListener( 'blur', () => { keys.clear(); rumbleStop(); if ( started && ! inMenu && ! paused && ! mapOpen && ! photo && ! replay ) setPaused( true ); } );
+addEventListener( 'blur', () => { if ( rpRec ) replayRecStop( false ); keys.clear(); rumbleStop(); if ( started && ! inMenu && ! paused && ! mapOpen && ! photo && ! replay ) setPaused( true ); } );
 
 // the garage: A held for 2 s drives off with the car on the turntable, wherever the focus is (Martin, 9 Dec 2026).
 // The drive button fills up while it is held; letting go before that does nothing more than the press did.
@@ -6867,6 +6867,7 @@ function replayOpen( src ) {
 function replayClose() {
 
 	if ( ! replay ) return;
+	replayRecStop( false ); replayDoneClose();
 	replay = null;
 	fitView();
 	document.body.classList.remove( 'rp-open' );
@@ -6876,9 +6877,9 @@ function replayClose() {
 
 }
 
-function replaySeek( tt ) { const P = replay; if ( ! P ) return; P.t = Math.max( rbuf.t0, Math.min( rbuf.t1, tt ) ); P.a = Math.min( P.t, rbuf.t1 - 1 ); P.R.cut = true; P.idle = 0; }
+function replaySeek( tt ) { const P = replay; if ( ! P || rpRec ) return; P.t = Math.max( rbuf.t0, Math.min( rbuf.t1, tt ) ); P.a = Math.min( P.t, rbuf.t1 - 1 ); P.R.cut = true; P.idle = 0; }
 // the free camera: turned by dragging on the picture, the right stick, zoomed by the wheel, the triggers, Q / E
-function replayOrbit( dyaw, dpitch, zoom = 1 ) { const P = replay; if ( ! P || P.cam !== 'free' ) return; const O = P.R.orb; O.yaw += dyaw; O.pitch = Math.max( - 0.05, Math.min( 1.4, O.pitch + dpitch ) ); O.dist = Math.max( 3.2, Math.min( 30, O.dist * zoom ) ); P.idle = 0; }
+function replayOrbit( dyaw, dpitch, zoom = 1 ) { const P = replay; if ( ! P || P.cam !== 'free' || rpClip ) return; const O = P.R.orb; O.yaw += dyaw; O.pitch = Math.max( - 0.05, Math.min( 1.4, O.pitch + dpitch ) ); O.dist = Math.max( 3.2, Math.min( 30, O.dist * zoom ) ); P.idle = 0; }
 function replayUI() {
 
 	const P = replay; if ( ! P ) return;
@@ -6892,6 +6893,8 @@ function replayKey( code ) {
 
 	const P = replay; if ( ! P ) return;
 	P.idle = 0;
+	if ( rpRec ) { if ( code === 'Escape' ) replayRecStop( false ); return; } // while the clip is filmed nothing changes under it
+	if ( rpClip ) { if ( code === 'Escape' ) replayDoneClose(); return; }
 	if ( code === 'Escape' || code === 'KeyK' ) return replayClose();
 	if ( code === 'Space' || code === 'Enter' ) { P.play = ! P.play; if ( P.play && P.t >= rbuf.t1 - 0.05 ) { P.t = P.a; P.R.cut = true; } }
 	else if ( code === 'KeyC' ) { P.cam = REPLAY_CAMS[ ( REPLAY_CAMS.indexOf( P.cam ) + 1 ) % REPLAY_CAMS.length ]; P.R.cut = true; track( 'replay', 'cam', P.cam ); }
@@ -6906,7 +6909,7 @@ function replayKey( code ) {
 function replayFrame( dt ) {
 
 	const P = replay;
-	if ( P.play && ! P.drag ) { P.t += dt * P.rate; if ( P.t >= rbuf.t1 ) { P.t = P.a; P.R.cut = true; } }
+	if ( P.play && ! P.drag ) { P.t += dt * P.rate; if ( P.t >= rbuf.t1 ) { if ( rpRec ) P.t = rbuf.t1; else { P.t = P.a; P.R.cut = true; } } }
 	const st = rbuf.at( P.t, rpSt ), moving = P.play && ! P.drag;
 	// the wheels turn with the film: slowly in slow motion, so the rim is seen going round (replay.js wheelRate)
 	if ( moving ) { P.wF += wheelRate( st.omF, P.rate ) * dt; P.wR += wheelRate( st.omR, P.rate ) * dt; }
@@ -6948,6 +6951,7 @@ function replayFrame( dt ) {
 	// the bar: where the film is; it goes away while the film runs untouched (a screen recording wants a clean picture)
 	if ( ! P.drag ) $( 'rp-seek' ).value = Math.round( ( P.t - rbuf.t0 ) * 100 );
 	$( 'rp-time' ).textContent = '−' + Math.max( 0, rbuf.t1 - P.t ).toFixed( 1 ).replace( '.', ',' ) + ' s';
+	replayRecTick();
 	P.idle = moving ? P.idle + dt : 0;
 	$( 'replay' ).classList.toggle( 'idle', P.idle > 2.6 );
 
@@ -6979,6 +6983,78 @@ function replayHigh( kind, back ) {
 	rpCool = 45; rpOffer = { t: 0, on: false, kind };
 
 }
+
+// ---- the clip (19 Dec 2026, Martin: "peaks olema lihtsalt share nupp"): "Jaga" films the picture itself, from the start mark
+// to the end of the film (10 s of it at most) at the speed and with the camera and frame that are set, with the game's sound,
+// and then offers the phone's share sheet (or a download). MediaRecorder on the canvas' own stream: what is seen is what is
+// filmed, in real time, bar and buttons not in it (they are the page, not the canvas). Notes: game-modes.md "Replay".
+let rpRec = null;
+const RP_MIME = [ 'video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm' ];
+function replayCanRec() { return typeof MediaRecorder !== 'undefined' && !! canvasEl.captureStream && RP_MIME.some( m => MediaRecorder.isTypeSupported( m ) ); }
+function replayRecStart() {
+
+	const P = replay; if ( ! P || rpRec ) return;
+	if ( ! replayCanRec() ) { toast( t( 'See brauser ei oska klippi salvestada. Kasuta ekraanisalvestust.' ), 3200 ); track( 'replay', 'share-no' ); return; }
+	replayDoneClose();
+	// the clip is as sharp as the canvas: for the time it is filmed the picture's short side is at least 720 pixels (a phone
+	// that plays at a low pixel ratio would hand TikTok a 400 pixel film)
+	const pr0 = pr, need = 720 / Math.min( viewW || innerWidth, viewH || innerHeight ); if ( need > pr ) setPR( Math.min( 2, need ) );
+	const mime = RP_MIME.find( m => MediaRecorder.isTypeSupported( m ) ), stream = canvasEl.captureStream( 60 );
+	let tap = null;
+	try { if ( audio.ctx && audio.comp ) { tap = audio.ctx.createMediaStreamDestination(); audio.comp.connect( tap ); for ( const a of tap.stream.getAudioTracks() ) stream.addTrack( a ); } } catch ( e ) { tap = null; }
+	const px = canvasEl.width * canvasEl.height, rec = new MediaRecorder( stream, { mimeType: mime, videoBitsPerSecond: Math.round( Math.max( 6e6, Math.min( 16e6, px * 6 ) ) ), audioBitsPerSecond: 128000 } );
+	const R = rpRec = { rec, tap, stream, mime, pr0, chunks: [], t0: P.a, t1: Math.min( rbuf.t1, P.a + 10 ), stop: false, ok: false };
+	rec.ondataavailable = e => { if ( e.data && e.data.size ) R.chunks.push( e.data ); };
+	rec.onstop = () => {
+
+		try { if ( tap ) audio.comp.disconnect( tap ); } catch ( e ) { /* gone */ }
+		for ( const tr of stream.getTracks() ) tr.stop();
+		if ( rpRec === R ) rpRec = null;
+		setPR( R.pr0 );
+		document.body.classList.remove( 'rp-rec' );
+		if ( ! R.ok || ! R.chunks.length ) return;
+		const type = mime.split( ';' )[ 0 ], ext = type === 'video/mp4' ? 'mp4' : 'webm', blob = new Blob( R.chunks, { type } );
+		replayDone( blob, 'tallinn-racing-' + new Date().toISOString().slice( 0, 19 ).replace( /[:T]/g, '-' ) + '.' + ext, type );
+
+	};
+	P.t = R.t0; P.play = true; P.drag = false; P.R.cut = true; P.wF = P.wR = 0;
+	document.body.classList.add( 'rp-rec' );
+	rec.start( 500 );
+	track( 'replay', 'rec', P.cam + ' ' + P.frame + ' ' + P.rate );
+	replayUI();
+
+}
+
+// each frame of the film while it is being filmed: the bar's progress, and the end
+function replayRecTick() {
+
+	const R = rpRec, P = replay; if ( ! R ) return;
+	if ( ! P ) return replayRecStop( false );
+	$( 'rp-recbar' ).style.width = Math.round( 100 * Math.min( 1, ( P.t - R.t0 ) / Math.max( 0.1, R.t1 - R.t0 ) ) ) + '%';
+	if ( P.t >= R.t1 - 0.02 || ! P.play ) replayRecStop( P.play );
+
+}
+
+function replayRecStop( ok ) { const R = rpRec; if ( ! R || R.stop ) return; R.stop = true; R.ok = ok; if ( replay ) replay.play = false; try { R.rec.stop(); } catch ( e ) { rpRec = null; document.body.classList.remove( 'rp-rec' ); } replayUI(); }
+let rpClip = null;
+function replayDone( blob, name, type ) {
+
+	rpClip = { blob, name, type, url: URL.createObjectURL( blob ), file: null };
+	try { rpClip.file = new File( [ blob ], name, { type } ); } catch ( e ) { /* very old */ }
+	const can = rpClip.file && navigator.canShare && navigator.canShare( { files: [ rpClip.file ] } );
+	$( 'rp-vid' ).src = rpClip.url; $( 'rp-send' ).style.display = can ? '' : 'none';
+	$( 'rp-note' ).textContent = can ? '' : t( 'See brauser ei ava jagamisakent. Laadi klipp alla ja postita sealt.' );
+	$( 'rp-done' ).style.display = 'flex';
+	track( 'replay', 'clip', type + ' ' + Math.round( blob.size / 1e5 ) / 10 + 'MB' + ( can ? ' share' : '' ) );
+
+}
+
+function replayDoneClose() { if ( ! rpClip ) return; $( 'rp-done' ).style.display = 'none'; $( 'rp-vid' ).pause(); $( 'rp-vid' ).removeAttribute( 'src' ); URL.revokeObjectURL( rpClip.url ); rpClip = null; }
+$( 'rp-share' ).onclick = replayRecStart;
+$( 'rp-recx' ).onclick = () => replayRecStop( false );
+$( 'rp-back' ).onclick = replayDoneClose;
+$( 'rp-send' ).onclick = () => { if ( ! rpClip ) return; track( 'replay', 'share' ); navigator.share( { files: [ rpClip.file ], title: 'Tallinn Racing', text: 'Tallinn Racing | https://tallinn.racing/c/' + ( replay ? replay.code : '' ) } ).then( () => track( 'replay', 'shared' ) ).catch( () => {} ); };
+$( 'rp-save' ).onclick = () => { if ( ! rpClip ) return; const a = document.createElement( 'a' ); a.href = rpClip.url; a.download = rpClip.name; a.click(); track( 'replay', 'save' ); };
 
 function replayOfferOff() { rpOffer = null; $( 'rp-offer' ).classList.remove( 'on' ); }
 $( 'rp-offer' ).onclick = () => replayOpen( 'offer' );
