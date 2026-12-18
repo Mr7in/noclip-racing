@@ -761,6 +761,7 @@
   "verdict": "real",
   "why": "Laagna tee slip road 11073: steps of 0.2..0.5 m on the lane (walls/check.py), family of ramp-walls.py",
   "date": "2026-12-18",
-  "at": 1797587786507
+  "at": 1797588934738,
+  "state": "fixing"
  }
 }
