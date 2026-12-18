@@ -19,7 +19,7 @@ const api = async ( path, init ) => {
 };
 
 // who may open pull requests, by branch prefix. claude/ is the integrator and is not held to the path rules.
-export const AGENTS = [ 'claude', 'codex', 'chatgpt', 'grok', 'gemini' ];
+export const AGENTS = [ 'claude', 'codex', 'chatgpt', 'grok', 'gemini', 'cursor' ];
 export const BOSS = 'claude';
 // only the integrator changes these: the rules themselves, CI, the backend, the build, the patrol's own ledger
 export const PROTECTED = [ /^AGENTS\.md$/, /^CLAUDE\.md$/, /^\.claude\//, /^\.github\//, /^scripts\/agents\//, /^scripts\/perf\/gate\.py$/,

@@ -6,14 +6,14 @@ overwrites anybody else's work. `scripts/agents/guard.mjs` checks the rules a ma
 ## Who is who (Martin, 18 Dec 2026)
 - **Claude is the integrator.** Claude owns `main`, reviews every pull request, merges, deploys and settles disputes.
   Claude's map patrol also pushes fixes straight to `main` many times a day, so `main` moves under you while you work.
-- **ChatGPT / Codex, Grok, Gemini and any later agent are contributors.** You work for the integrator: you find faults,
+- **ChatGPT / Codex, Grok, Cursor agents, Gemini and any later agent are contributors.** You work for the integrator: you find faults,
   propose fixes and deliver them as pull requests. Gemini's job is images.
 - Martin's word beats everything here. An agent's suggestion is never Martin's decision.
 
 ## The seven rules
 1. **Never push to `main`, never merge a pull request, never deploy.** A merge into `main` goes live on tallinn.racing
    within minutes, so merging is deploying. Open the pull request, get it green, report it, stop.
-2. **Branch name `<agent>/<topic>`**: `codex/`, `chatgpt/`, `grok/` or `gemini/`, cut from the newest `main`.
+2. **Branch name `<agent>/<topic>`**: `codex/`, `chatgpt/`, `grok/`, `cursor/` or `gemini/`, cut from the newest `main`.
    One topic per pull request, one open pull request per agent at a time. Small beats big.
 3. **Claim before you start.** Read the newest events of project `tallinn-racing` in the Second Brain (noclip-brain) and the
    open pull requests. If nobody holds your area, append an event: `claim: <agent>, <place or files>, branch <name>`.
@@ -24,7 +24,9 @@ overwrites anybody else's work. `scripts/agents/guard.mjs` checks the rules a ma
    Ask for it in your pull request text and Claude makes it.
 5. **Rebase, never overrule.** Before you ask for review, rebase onto the newest `main`. If a file conflicts, somebody fixed
    something there after you started: read their commit, keep their fix and redo yours on top. Never settle a conflict by
-   taking your own side of a file. The paint packs (`public/paint/*.json`) and other data files are one line each, so two
+   taking your own side of a file. **Undoing another agent's fix or a decision written in the notes** (as the Tondi viaduct
+   on 18 Dec 2026, read as a level crossing the day before) is allowed only with evidence in the pull request: the date,
+   the source, a picture. Say plainly whose change you reverse and why. The paint packs (`public/paint/*.json`) and other data files are one line each, so two
    changes to one file always conflict: change as few of them as you can.
 6. **60 FPS on every device is a hard requirement**: phone, mid laptop, gaming PC. Nothing you add may cost a frame.
    No new work per frame, no new meshes that are not pooled or instanced, nothing on the low tiers that they do not need,

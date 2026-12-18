@@ -42,7 +42,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 
 ## Other AI agents (always; Martin, 18 Dec 2026)
 - **You are the integrator.** ChatGPT / Codex, Grok and Gemini work on this repo too, through Martin's GitHub account, as
-  contributors: branches `codex/`, `chatgpt/`, `grok/`, `gemini/`, pull requests only. Their rules are `AGENTS.md`; keep it
+  contributors: branches `codex/`, `chatgpt/`, `grok/`, `cursor/`, `gemini/`, pull requests only. Their rules are `AGENTS.md`; keep it
   and this section in step. Only you merge, deploy and change the protected files listed there.
 - **At the start of a session** look at the open pull requests and at open issues titled "Unreviewed merge" (a pull request
   that reached main without the `boss-ok` label, raised by .github/workflows/agent-guard.yml). Review those first: AGENTS.md,

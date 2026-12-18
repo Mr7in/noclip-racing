@@ -4,6 +4,7 @@ import { judge, agentOf, isProtected } from './guard.mjs';
 const ok = { branch: 'codex/pirita-kerbs', files: [ 'src/roads.js', 'public/paint/q_534_6588.json' ], added: [], sizes: {}, behind: 3, conflicts: [], others: [] };
 assert.deepEqual( judge( ok ).fail, [] );
 assert.equal( agentOf( 'grok/fix' ), 'grok' );
+assert.equal( agentOf( 'cursor/tondi-viaduct-4d19' ), 'cursor' );
 assert.equal( agentOf( 'malls-fix' ), null );
 assert.equal( agentOf( 'evil/claude/x' ), null );
 assert.ok( isProtected( '.github/workflows/agent-guard.yml' ) && isProtected( 'package.json' ) && isProtected( 'scripts/health/latest/verdicts.json' ) );
