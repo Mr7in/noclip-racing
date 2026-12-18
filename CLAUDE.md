@@ -41,7 +41,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/tammsaare-ramp.md` | `src/tammsaare-ramp.js` | The footbridge's spiral ramp (Kaardipatrull mxjky4q9, 17 Dec 2026) |
 
 ## Other AI agents (always; Martin, 18 Dec 2026)
-- **You are the integrator.** ChatGPT / Codex, Grok and Gemini work on this repo too, through Martin's GitHub account, as
+- **You are the integrator.** ChatGPT / Codex, Grok, Cursor agents and Gemini work on this repo too, through Martin's GitHub account, as
   contributors: branches `codex/`, `chatgpt/`, `grok/`, `cursor/`, `gemini/`, pull requests only. Their rules are `AGENTS.md`; keep it
   and this section in step. Only you merge, deploy and change the protected files listed there.
 - **At the start of a session** look at the open pull requests and at open issues titled "Unreviewed merge" (a pull request
