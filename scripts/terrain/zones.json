@@ -229,5 +229,6 @@
 [-4008, -2077, 60, "lidar", 1.5, "port yard, old stockpile in the model"],
 [-4212, -2060, 45, "lidar", 1.5, "port yard, old stockpile in the model"],
 [-944.5, 7828.7, 50, "off", 0, "gravel lot, heap in the model"],
-[-929.3, 7858.7, 40, "off", 0, "gravel lot, heap in the model"]
+[-929.3, 7858.7, 40, "off", 0, "gravel lot, heap in the model"],
+[8297, -4008, 50, "set", 24.6, "TV tower: a heap of the old survey under the entrance gallery (src/teletorn.js)"]
 ]
