@@ -952,6 +952,57 @@ const routes = {
 	},
 
 	// map faults: all of them (newest first), without the pictures
+	// Map health (migrations/0018, scripts/health/store.mjs): the map agents read their results here with plain curl; they
+	// write through the D1 connector. Nothing private: squares, finds and the day's score.
+	async 'GET /api/map/health'( request, env ) {
+
+		const u = new URL( request.url ), det = ( u.searchParams.get( 'd' ) || '' ).slice( 0, 24 );
+		if ( det === 'verdicts' ) return json( { rows: ( await env.DB.prepare( 'select key, det, verdict, why, day from map_verdicts' ).all() ).results } );
+		if ( ! /^[a-z0-9-]+$/.test( det ) ) throw new ApiError( 'bad_request', 400 );
+		return json( { rows: ( await env.DB.prepare( 'select key, x, z, at, rev, city, n, data from map_squares where det = ?' ).bind( det ).all() ).results } );
+
+	},
+
+	// writes: scripts/health/store.mjs with the key that lives in D1 itself (table map_kv, k = 'key': whoever can read the
+	// database with the D1 connector may write map health; the key is in no file and no variable)
+	async 'POST /api/map/health'( request, env ) {
+
+		const key = ( request.headers.get( 'Authorization' ) || '' ).replace( /^Bearer\s+/i, '' );
+		const row = await env.DB.prepare( "select v from map_kv where k = 'key'" ).first();
+		if ( ! row || ! key || key.length < 24 || key !== row.v ) throw new ApiError( 'bad_request', 403 );
+		const j = await request.json(), st = [], now = Date.now(), out = { ok: true };
+		const det = String( j.det || '' );
+		if ( j.rows && ! /^[a-z0-9-]{1,24}$/.test( det ) ) throw new ApiError( 'bad_request', 400 );
+		for ( const r of ( j.rows || [] ).slice( 0, 400 ) ) st.push( env.DB.prepare( 'insert into map_squares (det, key, x, z, at, rev, city, n, data) values (?,?,?,?,?,?,?,?,?) on conflict (det, key) do update set x = excluded.x, z = excluded.z, at = excluded.at, rev = excluded.rev, city = excluded.city, n = excluded.n, data = excluded.data' )
+			.bind( det, String( r.key ).slice( 0, 40 ), + r.x || 0, + r.z || 0, String( r.at || '' ).slice( 0, 30 ), r.rev ? String( r.rev ).slice( 0, 16 ) : null, r.city ? String( r.city ).slice( 0, 70 ) : null, r.n | 0, String( r.data ).slice( 0, 60000 ) ) );
+		for ( const v of ( j.verdicts || [] ).slice( 0, 400 ) ) st.push( env.DB.prepare( 'insert into map_verdicts (key, det, verdict, why, day) values (?,?,?,?,?) on conflict (key) do update set det = excluded.det, verdict = excluded.verdict, why = excluded.why, day = excluded.day' )
+			.bind( String( v.key ).slice( 0, 40 ), v.det ? String( v.det ).slice( 0, 24 ) : null, String( v.verdict ).slice( 0, 24 ), String( v.why || '' ).slice( 0, 4000 ), String( v.day || '' ).slice( 0, 12 ) ) );
+		if ( j.score ) { const c = j.score; st.push( env.DB.prepare( 'insert or replace into map_score (day, at, rev, tested_km, clean_km, total_km, city_km, places, squares, squares_all, extra) values (?,?,?,?,?,?,?,?,?,?,?)' )
+			.bind( String( c.day ).slice( 0, 10 ), new Date( now ).toISOString(), c.rev ? String( c.rev ).slice( 0, 16 ) : null, + c.tested_km || 0, + c.clean_km || 0, + c.total_km || 0, + c.city_km || 0, c.places | 0, c.squares | 0, c.squares_all | 0, JSON.stringify( c.extra || {} ).slice( 0, 8000 ) ) ); }
+		for ( let i = 0; i < st.length; i += 90 ) await env.DB.batch( st.slice( i, i + 90 ) );
+		// the lease: one run at a time ships map changes; a holder silent for 150 min has gone
+		if ( j.lease ) {
+
+			const h = String( j.lease.holder || '' ).slice( 0, 60 ), cur = await env.DB.prepare( 'select holder, what, at from map_lease where id = 1' ).first();
+			if ( j.lease.release ) { if ( cur && cur.holder === h ) await env.DB.prepare( 'delete from map_lease where id = 1' ).run(); out.lease = null; }
+			else if ( cur && cur.holder !== h && now - cur.at < 150 * 60e3 ) { out.ok = false; out.lease = cur; }
+			else { await env.DB.prepare( 'insert or replace into map_lease (id, holder, what, at) values (1, ?, ?, ?)' ).bind( h, String( j.lease.what || '' ).slice( 0, 200 ), now ).run(); out.lease = { holder: h, at: now }; }
+
+		}
+
+		out.written = st.length;
+		return json( out );
+
+	},
+
+	async 'GET /api/map/score'( request, env ) {
+
+		const r = await env.DB.batch( [ env.DB.prepare( 'select * from map_score order by day desc limit 90' ), env.DB.prepare( 'select holder, what, at from map_lease where id = 1' ),
+			env.DB.prepare( 'select det, count(*) c, sum(n) n, max(at) at from map_squares group by det' ) ] );
+		return json( { days: r[ 0 ].results, lease: r[ 1 ].results[ 0 ] || null, detectors: r[ 2 ].results } );
+
+	},
+
 	async 'GET /api/dev/marks'( request, env ) {
 
 		await devUser( env, request );
