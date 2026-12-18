@@ -25,15 +25,15 @@ REV = subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT,
 CITY = json.load(open(os.path.join(ROOT,'scripts','city.json')))['sha256']
 PROFILE = open(os.path.join(ROOT,'src','road-profile.js')).read().replace('export function ', 'function ')
 LANES = open(os.path.join(HERE,'roll-lanes.js')).read().replace('export function ', 'function ')
-JS = """async ( [ x, z ] ) => {
+JS = """async ( [ x, z, radius ] ) => {
  const g = window.__game, R = g.roads, W = g.world; g.freeze = false; g.teleport( x + 542000, 6589000 - z ); g.loadBudget = 400;
- const ready = () => { const c = [ ...R.chunks.values() ].filter( c => Math.abs( c.e0 + 125 - x - 542000 ) < 450 && Math.abs( c.n0 + 125 - 6589000 + z ) < 450 ); return c.length && c.every( c => c.group ); };
+ const ready = () => { const c = [ ...R.chunks.values() ].filter( c => Math.abs( c.e0 + 125 - x - 542000 ) < radius + 100 && Math.abs( c.n0 + 125 - 6589000 + z ) < radius + 100 ); return c.length && c.every( c => c.group ); };
  const near = () => [ ...R.chunks.values() ].some( c => Math.abs( c.e0 + 125 - x - 542000 ) < 300 && Math.abs( c.n0 + 125 - 6589000 + z ) < 300 );
- for ( let k = 0; k < 1000 && ! ready(); k ++ ) { await new Promise( r => setTimeout( r, 200 ) ); if ( k > 60 && ! near() ) return { ways: 0, steps: [] }; } // (the square's middle lies outside the game: no teleport there)
+ for ( let k = 0; k < 1000 && ! ready(); k ++ ) { await new Promise( r => setTimeout( r, 200 ) ); if ( k > 60 && ! near() ) return { ways: 0, steps: [], missing: 1 }; } // (the square's middle lies outside the game: no teleport there)
  await new Promise( r => setTimeout( r, 3000 ) );
  if (!ready()) throw Error('road tiles not ready');
  """ + PROFILE + LANES + """
- return rollLanes(R,W,x,z,widthFn);
+ return rollLanes(R,W,x,z,widthFn,radius);
 }"""
 def cluster( A ):
 	out = []
@@ -52,6 +52,21 @@ async def page( p ):
 		await pg.evaluate( "() => window.__game.startGame()" ); await pg.wait_for_timeout( 1000 )
 		if not await pg.evaluate( "() => window.__game.inMenu || !!window.__game.spawning" ): break
 	return b, pg
+async def measure(pg,x,z):
+	# A 750 m square straddles the streaming radius on smaller machines.
+	# Retest its four overlapping quarters, including both sides of the seams.
+	r = await pg.evaluate(JS,[x,z,375])
+	if r['ways'] and not r['missing']: return r
+	print('retry in quarters',x,z,r['ways'],r['missing'],flush=True)
+	out = dict(ways=0,steps=[],levels=[0,0,0],missing=0,samples=0,seams=0)
+	for dx in (-187.5,187.5):
+		for dz in (-187.5,187.5):
+			q = await pg.evaluate(JS,[x+dx,z+dz,188])
+			for name in ('ways','samples','seams','missing'): out[name] += q.get(name,0)
+			for i,count in enumerate(q.get('levels',[])): out['levels'][i] += count
+			out['steps'].extend(q['steps'])
+	return out
+
 async def main():
 	pts = [ a for a in sys.argv[ 1: ] if ',' in a ]
 	if '--nightly' in sys.argv:
@@ -71,10 +86,10 @@ async def main():
 				if b: await b.close()
 				b, pg = await page( p )
 			x, z = k[ 0 ] * S + S // 2, k[ 1 ] * S + S // 2
-			try: r = await pg.evaluate( JS, [ x, z ] )
+			try: r = await measure(pg,x,z)
 			except Exception as e: print( 'square', k, 'failed', str( e )[ :100 ], flush = True ); await b.close(); b = None; continue
 			if not r['ways'] or r.get('missing',0):
-				print('incomplete square', k, flush=True)
+				print('incomplete square', k, r['ways'], r.get('missing'), flush=True)
 				continue
 			n += 1; C = cluster( r['steps'] )
 			DB['%d_%d' % k] = dict(r, x=x, z=z, at=time.strftime('%Y-%m-%d', time.gmtime()), rev=REV, city=CITY, steps=C)
