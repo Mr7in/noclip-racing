@@ -264,3 +264,10 @@ paths:
   walk) and Y[ 6 ], Y[ 7 ] = measured, so the gap filler keeps off that edge as it does for other measured slabs (SLABS).
 - Checked: 33 boxes before / after (5 238 -> 5 045 m2 bad, none rose; 3_25 82 -> 0, 17_13 54 -> 0, 27_-4 29 -> 0), drive-check at
   1566,12785 and 5760,1600 (0 / 0 / 0 / 0), pictures of 8 bridges, npm test. Redo wide-decks.py after a map build.
+
+## Two walls find-walls left out, and the garage under the lawn (map health scan, 18 Dec 2026)
+- Find -3518,-2734: a car park (6.4 m), a lane over it (9.3 m) and a lawn over that (12.1 m), with a retaining wall at each step (1 m
+  lidar terrain, 2023 photo). hand-walls.json `kopli-carpark-lower` / `-upper`, patch-walls.py on 538,6591, then `crisp.py build` again
+  (its zone there takes the walls' correction off the nodes first: rebuild it after every patch-walls run beside a zone).
+- The lawn is the roof of an underground garage the map has as a house (top level with the ground behind): it lay in the lawn with
+  a photo roof. Cut out whole with a prism in src/deckcuts-data.json (`P`, top 1000). patch-walls.py needs `pip install rasterio`.

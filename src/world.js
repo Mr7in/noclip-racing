@@ -8,7 +8,7 @@ import { REFL } from './carenv.js';
 import { fxPatch } from './streetfx.js';
 import { Foliage, patchHide, hiddenDepth, patchWind, windTick, treeFade } from './foliage.js';
 import { TreeCards } from './treecards.js';
-import DECK_CUTS from './deckcuts-data.json'; // map buildings that stand up through a bridge deck: cut out above it (open boxes, src/passages.js)
+import DECK_CUTS from './deckcuts-data.json'; // map buildings that stand up through a bridge deck: cut out above it (open boxes, src/passages.js); and the grass roof of the underground garage at -3518,-2716, which is the lawn behind its retaining walls
 import { cutMesh, boxBounds, passageCaps, splitPassages } from './passages.js';
 import { CUT as KRISTIINE_CUT } from './fuel-kristiine.js';
 import { CUTS as MALL_CUTS } from './malls.js';

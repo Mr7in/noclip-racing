@@ -562,10 +562,9 @@
  },
  "-3518_-2734": {
   "verdict": "real",
-  "why": "car park under a retaining wall drawn 2 m over the lidar: the 5 m terrain smooths the wall. 18 Dec 2026 (d9acead): 269 -> 151 m2 (terrain-crisp); the last 5 m at the wall's foot need a hand wall (scripts/walls/hand-walls.json), line about z -2731.5, x -3537..-3500",
+  "why": "car park under a retaining wall: terrain-crisp (d9acead) and, 18 Dec 2026, two hand walls off the lidar (kopli-carpark-lower / -upper); the underground garage under the lawn is no longer drawn as a house. Box -8_-6 491 -> 390",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797567313245
+  "state": "fixed"
  },
  "863_1172": {
   "verdict": "real",
