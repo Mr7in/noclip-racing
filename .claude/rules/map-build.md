@@ -325,3 +325,36 @@ paths:
   jumps 15 cm+ in half a metre: scripts/health/latest/steps.json, 750 m squares, most road first, ~6..9 s a square, resumable (MINUTES=, STEPS_OUT= for a trial, "x,z" again after a
   fix, `list`). The lidar comparison cannot see these (its limit is 0.7 m). Chunk seams are left out. Kinds 1 and 2 first: service ways (kind 3) run into garages and over docks.
 - The lock for a street fix: the squares it touches again with STEPS_OUT, no new place. To find which drawn piece makes a step, raycast down at both sides and look at the triangle.
+
+## Map health, framework 2: D1, lane kilometres, one lease (19 Dec 2026)
+- Why: the lidar scanner's `clean` stood at 99.6..99.8 % while Martin saw a broken city, two agent runs wrote the same score
+  files in git and conflicted, and the per-box lidar lock blocked right fixes where the world was rebuilt after the survey.
+  Martin convened the council (ChatGPT, Gemini, Grok, Claude; 18 Dec, Second Brain event 28) and said go. The whole plan, the
+  detector specs and the run diary: project doc `claude/kaardiagent-skoop.md`, "Raamistik 2".
+- **Results live in D1** (migrations/0018): `map_squares` (det, key "ix_iz", the detector's own JSON for that square),
+  `map_verdicts` (key "x_z" of a place; the whole verdict as JSON in `why`), `map_score` (one row a day), `map_lease` (row 1),
+  `map_kv` (the write key). `scripts/health/store.mjs pull | push | lease | release` moves them to and from
+  `scripts/health/latest/*.json`, which the detectors read and write as before and which are **no longer tracked: never
+  `git add` them**. Reading is public (GET /api/map/health?d=lidar|steps|lanes|holes|verdicts, GET /api/map/score). Writing
+  is POST /api/map/health with the key that was made inside D1 and is read with the D1 connector
+  (`select v from map_kv where k = 'key'`), kept in /home/claude/.mapkey, never in the repo.
+- **One lease**: a run that will push map changes takes it first (`store.mjs lease <who> <what>`, exit 3 = held) and releases
+  it at the end. A holder silent for 150 min has gone. The nightly measurer takes none: it pushes nothing.
+- **The headline** (`node scripts/health/score.mjs`): jumps per 100 km of rolled lane inside the city, with the jump-free
+  kilometres, the share of the city's car ways that was rolled, and the map's total car way kilometres. The unit is the 750 m
+  square of steps.py / lanes.py (lanes.py's result wins). The city = squares nearest one of the eight district centres. A place
+  with the verdict `not_a_fault` or `stale` does not count. What was not rolled is not counted as healthy. First number,
+  19 Dec: 5.0 jumps / 100 km (120 places in 2 384 km, 98 % of the city's 2 429 km rolled by steps.py: ground level, the axis
+  and 0.9 m either side only). The share of jump-free kilometres (99.87 %) is as blunt as `clean` was: never lead with it.
+- **The gate** (`score.mjs --json > before.json` before a change, `score.mjs --gate before.json` after rolling the touched
+  squares again): the map's car way kilometres have not shrunk (nobody fixes a jump by dropping the road), no square rolled both
+  times has more places (`--allow key,key` with the reason in the commit), the jump-free kilometres have not fallen. **The lidar
+  comparison (scan.py) is advice only**: it neither blocks nor passes a change.
+- `stale`: a verdict for a place where the real world was rebuilt after the lidar flight (or the detector measures against
+  something gone). Such a place is out of the lidar comparison and the score; every other check still applies to it.
+- Every shipped cause leaves a test: a check in `scripts/health/invariants.mjs` (plain Node, in `npm test`) or, where only the
+  browser can tell, the place in `scripts/health/golden.json`. Neither file exists yet: the fixer task makes them with its first
+  fix under this framework.
+- Detectors still to build, in this order, specs in the project doc: 2 holes and pokes in the carriageway, 3 generator
+  invariants, 4 near-coplanar surfaces (facade flicker, asphalt slivers), 5 the game's own motion log (nightly on Martin's RTX
+  desktop and sampled from players), then street furniture clearance.

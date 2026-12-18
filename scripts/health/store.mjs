@@ -5,10 +5,12 @@
 //   node scripts/health/store.mjs lease <who> <what>   take the one lease for shipping map changes (exit 3: someone else holds it)
 //   node scripts/health/store.mjs release <who>
 // Reading needs nothing. Writing needs MAP_KEY: `select v from map_kv where k = 'key'` with the D1 connector
-// (database ba73ec4c-9fea-49b5-8ac8-edd3e8273211), then `export MAP_KEY=...`. Never write the key into a file of the repo.
+// (database ba73ec4c-9fea-49b5-8ac8-edd3e8273211), then write it to /home/claude/.mapkey (or set MAP_KEY). Never write the key into a file of the repo.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const HERE = path.dirname( fileURLToPath( import.meta.url ) ), LATEST = path.join( HERE, 'latest' ), SNAP = path.join( HERE, '..', '..', '.cache', 'health' );
 const BASE = process.env.MAP_BASE || 'https://tallinn.racing';
+// the write key: MAP_KEY, or the file /home/claude/.mapkey (outside the repo; a shell variable does not last between an agent's commands)
+export const mapKey = () => process.env.MAP_KEY || ( fs.existsSync( process.env.MAP_KEY_FILE || '/home/claude/.mapkey' ) ? fs.readFileSync( process.env.MAP_KEY_FILE || '/home/claude/.mapkey', 'utf8' ).trim() : '' );
 export const DETS = { lidar: 'boxes.json', steps: 'steps.json', lanes: 'lanes.json', holes: 'holes.json' }; // detector -> its file { "ix_iz": { x, z, at, ... } }
 const read = f => fs.existsSync( f ) ? JSON.parse( fs.readFileSync( f, 'utf8' ) ) : {};
 const write = ( f, d ) => { fs.mkdirSync( path.dirname( f ), { recursive: true } ); fs.writeFileSync( f, JSON.stringify( d ) ); };
@@ -16,8 +18,8 @@ const count = ( det, v ) => det === 'lidar' ? ( v.finds || [] ).length : ( v.ste
 async function get( q ) { const r = await fetch( BASE + '/api/map/' + q ); if ( ! r.ok ) throw Error( q + ' ' + r.status ); return r.json(); }
 async function post( body ) {
 
-	if ( ! process.env.MAP_KEY ) throw Error( 'MAP_KEY is not set (see the head of scripts/health/store.mjs)' );
-	const r = await fetch( BASE + '/api/map/health', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.MAP_KEY }, body: JSON.stringify( body ) } );
+	if ( ! mapKey() ) throw Error( 'no write key: MAP_KEY or /home/claude/.mapkey (see the head of scripts/health/store.mjs)' );
+	const r = await fetch( BASE + '/api/map/health', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + mapKey() }, body: JSON.stringify( body ) } );
 	if ( ! r.ok ) throw Error( 'POST ' + r.status + ' ' + ( await r.text() ).slice( 0, 200 ) );
 	return r.json();
 

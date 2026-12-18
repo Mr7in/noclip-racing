@@ -14,3 +14,7 @@ The game tests run with npm test. The paint checker uses only Node and the repos
 Pirita uses the two north bank path reference points in scripts/health/latest/verdicts.json (5215_-3319). The correction caps the low corridor where it is clear of road cells. The bridge and road heights stay independent.
 
 src/ulemiste-yard.json holds [x,z,height,old minus new] samples for the two continuous service road sections. The source is scripts/levels/junction-rows.py with SET='[38717,38718,38720,34107]' C=4269,1425 R=800,860 DECKWAY='[]' MEDIAN=4 and the 1 m DSM sheets 587545 and 587546. Retain the two long ways between x 3780 and 4545, sorted by x. Apply a smoothstep over x 3790 to 3880 on the west. On the east, taper the northern road’s 1.29 m lift to zero from x 4476 to 4500. Stop the southern correction at the first zero after 4471. Keep the unmodified elevations east of the tile edge. Check for gaps before regenerating. The western and eastern junctions outside this interval need separate validation.
+
+### Results live in D1 (19 Dec 2026)
+
+Run node scripts/health/store.mjs pull before any detector and node scripts/health/store.mjs push after it. The files in scripts/health/latest are a working copy and are no longer committed. node scripts/health/score.mjs prints the headline (jumps per 100 km of rolled lane in the city) and --gate compares against numbers taken before a change. See .claude/rules/map-build.md, "Map health, framework 2".

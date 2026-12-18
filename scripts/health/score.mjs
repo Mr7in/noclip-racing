@@ -13,6 +13,7 @@
 // are the rest). That is not the administrative border, it is the same split the game's district boards use.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { execSync } from 'node:child_process';
 import { toLest } from '../../src/lest.js';
+import { mapKey } from './store.mjs';
 const HERE = path.dirname( fileURLToPath( import.meta.url ) ), ROOT = path.join( HERE, '..', '..' ), S = 750, PER_PLACE = 0.025;
 const CITY = [ [ 59.4355, 24.7545 ], [ 59.4495, 24.6975 ], [ 59.4265, 24.6215 ], [ 59.4225, 24.7115 ], [ 59.4045, 24.6735 ], [ 59.3785, 24.6845 ], [ 59.4335, 24.8435 ], [ 59.4655, 24.8495 ] ];
 const AROUND = [ [ 59.5025, 24.8335 ], [ 59.4715, 24.9985 ], [ 59.3615, 24.8815 ], [ 59.3515, 24.6215 ], [ 59.4155, 24.5465 ] ];
@@ -99,7 +100,7 @@ if ( process.argv[ 1 ] === fileURLToPath( import.meta.url ) ) {
 	if ( arg.includes( '--push' ) ) {
 
 		const { per, ...row } = o; let rev = ''; try { rev = execSync( 'git rev-parse --short HEAD', { cwd: ROOT } ).toString().trim(); } catch { /* no git */ }
-		const r = await fetch( ( process.env.MAP_BASE || 'https://tallinn.racing' ) + '/api/map/health', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ( process.env.MAP_KEY || '' ) }, body: JSON.stringify( { score: { ...row, day: new Date().toISOString().slice( 0, 10 ), rev } } ) } );
+		const r = await fetch( ( process.env.MAP_BASE || 'https://tallinn.racing' ) + '/api/map/health', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + mapKey() }, body: JSON.stringify( { score: { ...row, day: new Date().toISOString().slice( 0, 10 ), rev } } ) } );
 		console.log( 'D1:', r.status ); if ( ! r.ok ) process.exit( 1 );
 
 	}
