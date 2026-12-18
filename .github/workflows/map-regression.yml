@@ -36,6 +36,19 @@ jobs:
       - run: node scripts/fetch-city.mjs
       - run: python3 -m pip install numpy scipy pillow playwright
       - run: python3 scripts/sweep/bridge-check.py
+      - uses: actions/checkout@v6
+        with:
+          ref: 958e35a250cb2aab1c37366b37265e4712d2815e
+          path: .cache/control
+          persist-credentials: false
+      - name: Measure reference surfaces with identical map tiles and scanner
+        run: |
+          ln -s "$PWD/public/city" .cache/control/public/city
+          ln -s "$PWD/node_modules" .cache/control/node_modules
+          (cd .cache/control && npm run dev -- --host 127.0.0.1 --port 5183 --strictPort) > "$RUNNER_TEMP/map-control.log" 2>&1 &
+          for i in {1..30}; do curl -sf http://127.0.0.1:5183/ >/dev/null && break; sleep 1; done
+          URL=http://127.0.0.1:5183/ WAIT=5000 HEALTH_OUT=.cache/control-scan python3 scripts/health/scan.py 4750,1250 5200,-3335 3750,1250 4250,1250
+          python3 -c "import json; print('East reference',json.load(open('.cache/control-scan/boxes.json'))['9_2'])"
       - name: Check crossings and bridge approaches
         run: |
           npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > "$RUNNER_TEMP/map-vite.log" 2>&1 &
