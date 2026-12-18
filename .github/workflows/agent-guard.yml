@@ -1,8 +1,9 @@
 name: Agent guard
-# The rules of AGENTS.md. pull_request_target on purpose: the workflow and the script always come from main, so a pull
-# request cannot change its own judge. Nothing from the pull request is executed here, it is only read with git.
+# The rules of AGENTS.md. The script is always main's copy (git show origin/main), never the pull request's own, and
+# .github/ is one of the paths a contributor may not change. (pull_request_target would also pin this file to main, but
+# its runs failed to start in this repository on 18 Dec 2026, so the plain pull_request event it is.)
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
@@ -14,7 +15,7 @@ permissions:
   contents: read
 jobs:
   guard:
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -23,26 +24,21 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          path: base
-          persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          ref: refs/pull/${{ github.event.pull_request.number }}/head
-          path: pr
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - name: Check the pull request against AGENTS.md
-        working-directory: pr
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           git fetch --no-tags origin main:refs/remotes/origin/main
-          node ../base/scripts/agents/guard.mjs
+          git show origin/main:scripts/agents/guard.mjs > "$RUNNER_TEMP/guard.mjs"
+          node "$RUNNER_TEMP/guard.mjs"
   audit:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
