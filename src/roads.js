@@ -921,6 +921,10 @@ function nearFlat( W, f ) {
 
 }
 
+// in a port: inside a harbour zone's box, and at Muuga (whose box also holds villages, woods and the railway viaducts' ramps)
+// only within 50 m of the flat quays (map health find 12950,-5559, 18 Dec 2026)
+const inPort = ( W, x, z ) => W.harbourWater( x, z ) !== null && ( x < 10000 || nearFlat( W, [ x, z ] ) );
+
 // Pedestrian streets (Kaardipatrull, 15 Dec 2026, marks mxmdy6jx Pikk jalg, mxmdxdnu its gate passage): a footway piece
 // 3.5 m wide or more (OSM pedestrian streets; park paths are 2.4 m) has no heights of its own, so it lay on the smoothed
 // terrain, which beside a wall or a steep bank tips it sideways: Pikk jalg tilted 1..3 m across its 4 m (1 m lidar: level
@@ -1638,7 +1642,7 @@ export class Roads {
 			}
 
 			// fences in a port are security fences, not garden pickets
-			if ( d && d.b ) for ( let k = 0; k < d.b.length; k += 5 ) if ( d.b[ k ] === 9 && this.world.harbourWater( d.b[ k + 1 ], d.b[ k + 2 ] ) !== null ) d.b[ k ] = 32;
+			if ( d && d.b ) for ( let k = 0; k < d.b.length; k += 5 ) if ( d.b[ k ] === 9 && inPort( this.world, d.b[ k + 1 ], d.b[ k + 2 ] ) ) d.b[ k ] = 32;
 			// junction discs and caps of a dropped ramp hang where its top was (a black disc in the sky over the D-terminal yard)
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
 			if ( d ) wayLevels( d );
@@ -1653,7 +1657,7 @@ export class Roads {
 			// Nor in a port: the quays' ground was laid anew (harbour.json), the level the map read outside the wall is the old one
 			// and a retaining wall the map put where the lidar and the photo have a grass bank (hand list `NO_WALLS`)
 			if ( d && d.rw && d.rw.length ) { const q = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ! noWall( d.rw[ k ], d.rw[ k + 1 ] ) || ! noWall( d.rw[ k + 3 ], d.rw[ k + 4 ] ) ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] ); d.rw = q; }
-			if ( d && d.rw && d.rw.length ) { const q = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ( Math.abs( d.rw[ k + 2 ] - d.rw[ k + 6 ] ) >= 0.3 || Math.abs( d.rw[ k + 5 ] - d.rw[ k + 6 ] ) >= 0.3 ) && this.world.harbourWater( d.rw[ k ], d.rw[ k + 1 ] ) === null && this.world.harbourWater( d.rw[ k + 3 ], d.rw[ k + 4 ] ) === null ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] ); d.rw = q; }
+			if ( d && d.rw && d.rw.length ) { const q = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ( Math.abs( d.rw[ k + 2 ] - d.rw[ k + 6 ] ) >= 0.3 || Math.abs( d.rw[ k + 5 ] - d.rw[ k + 6 ] ) >= 0.3 ) && ! inPort( this.world, d.rw[ k ], d.rw[ k + 1 ] ) && ! inPort( this.world, d.rw[ k + 3 ], d.rw[ k + 4 ] ) ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] ); d.rw = q; }
 			if ( d && d.rw && d.rw.length ) closeWallGaps( d );
 			// on a port's flat quays the streets lie on the quay (FLAT_WAYS, the flat zone above), so do their junction discs and caps:
 			// they kept the lidar's heights of the dropped D-terminal ramp and hung 1 to 2 m over the yard as black slabs (mark mxna4str)

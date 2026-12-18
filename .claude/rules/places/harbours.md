@@ -76,3 +76,12 @@ paths:
   junction discs, caps, hulls and the neighbours' ghost pieces (`d.g`, which seed the ground raster too) sunk that much go onto
   the ground. Checked: ground 2 m grid over x 1600..1820, z -800..-640 (only the basin tip's water left), pictures from the mark
   camera before / after, npm test.
+
+## Muuga's flat zone was a 300 m band round its box (18 Dec 2026)
+- Map health finds 13115,-5424 and 12950,-5559: woods, villages and fields round Muuga drawn as one grey asphalt plain, and both
+  railway viaducts (ways 4373, 4812) ended in a 4..7 m cliff because their ramps (4371, 4811) were pressed onto the "quay".
+  Cause: build-harbour.py measured "within 300 m of the water" while a 1 m line of false water still ran round the zone's box;
+  clean-water.py took the line away on 9 Dec, the flat zone it had made stayed. `scripts/harbour/clean-flat.py` takes the published
+  harbour.json back to the real port (4.1 -> 1.8 km2: within 300 m of real water and on paved / concrete class land; dunes and the
+  beach east of the port stay sand), returns the levelled terrain nodes to the terrain model (25 m blend); build-harbour.py is fixed too.
+- roads.js `inPort`: the port's rules for fences (prop 32) and dropped map walls (`rw`) hold at Muuga only within 50 m of the flat quays.

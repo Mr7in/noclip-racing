@@ -183,7 +183,10 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 	M &= nd.binary_dilation( nd.binary_opening( M, np.ones( ( 3, 3 ) ) ), np.ones( ( 3, 3 ) ) )
 	# ---- flat quays: every node of the port's land within 300 m of the water is laid on a smooth surface (a robust median over
 	# 45 m, then smoothed over 20 m): the quays are flat asphalt, the terrain model had humps and the old shore in them
-	flatzone = ( nd.distance_transform_edt( ~ M ) < 300 ) & ~ M
+	# (the zone's border cells are not water to measure from: a line of false water there levelled a 300 m band of villages and
+	# woods round Muuga's box and the ramps of its viaducts; scripts/harbour/clean-flat.py, 18 Dec 2026)
+	Mq = M.copy(); Mq[ :3 ] = Mq[ -3: ] = False; Mq[ :, :3 ] = Mq[ :, -3: ] = False; Mq = nd.binary_opening( Mq, np.ones( ( 3, 3 ) ) )
+	flatzone = ( nd.distance_transform_edt( ~ Mq ) < 300 ) & ~ M
 	if name in FLAT:
 		fp = Polygon( [ ( 542000 + x, 6589000 + y ) for x, y in FLAT[ name ] ] )
 		flatzone &= rfeatures.rasterize( [ ( fp, 1 ) ], out_shape = M.shape, transform = rasterio.transform.Affine( 1, 0, E0, 0, - 1, N1 ), fill = 0 ) == 1
