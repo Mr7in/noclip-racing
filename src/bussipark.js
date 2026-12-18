@@ -414,15 +414,15 @@ export class Bussipark {
 		const C = coursePath(), n = C.length, D = COURSE, hY = ( x, z ) => this.hY( x, z ), y0 = ( x, z ) => this.y0( x, z );
 		const idx = ( x, z ) => { let k = 0, bd = Infinity; C.forEach( ( p, i ) => { const d = ( p[ 0 ] - x ) ** 2 + ( p[ 1 ] - z ) ** 2; if ( d < bd ) { bd = d; k = i; } } ); return k; };
 		// a word on the line `back` metres before the path point nearest ( x, z ), read in the driving direction
-		const word = ( text, x, z, back, h ) => { const k = ( idx( x, z ) - Math.round( back / 3 ) + n ) % n, p = C[ k ], q = C[ ( k + 1 ) % n ]; return { text, x: p[ 0 ], z: p[ 1 ], dx: q[ 0 ] - p[ 0 ], dz: q[ 1 ] - p[ 1 ], h }; };
+		const word = ( text, x, z, back, h ) => { const k = Math.max( 0, idx( x, z ) - Math.round( back / 3 ) ), p = C[ k ], q = C[ Math.min( n - 1, k + 1 ) ]; return { text, x: p[ 0 ], z: p[ 1 ], dx: q[ 0 ] - p[ 0 ], dz: q[ 1 ] - p[ 1 ], h }; };
 		const K = D.kickers, toe = k => [ k.x - k.dx * k.len, k.z - k.dz * k.len ];
 		const inWash = ( x, z ) => { const dx = x - WASH.o[ 0 ], dz = z - WASH.o[ 1 ], a = dx * WU[ 0 ] + dz * WU[ 1 ]; return a > - 1 && a < WASH.len + 1 && Math.abs( dx * WASH.n[ 0 ] + dz * WASH.n[ 1 ] - 10 ) < 10; };
 		const flat = this.y0( ...w( WASH.len / 2, 10 ) );
 		const V = buildVigur( { path: C, y0: ( x, z ) => inWash( x, z ) ? flat + 0.04 : y0( x, z ), yAt: ( x, z ) => inWash( x, z ) ? flat + 0.04 : hY( x, z ),
-			stop: { x: C[ 0 ][ 0 ], z: C[ 0 ][ 1 ], yaw: Math.atan2( C[ 1 ][ 0 ] - C[ 0 ][ 0 ], C[ 1 ][ 1 ] - C[ 0 ][ 1 ] ) },
+			open: true, stop: { x: C[ n - 1 ][ 0 ], z: C[ n - 1 ][ 1 ], yaw: Math.atan2( C[ n - 1 ][ 0 ] - C[ n - 2 ][ 0 ], C[ n - 1 ][ 1 ] - C[ n - 2 ][ 1 ] ) },
 			kickers: K,
-			labels: [ word( 'SLAALOM', ...D.slalom[ 0 ], 24 ), word( 'SLAALOM', ...D.slalom[ 4 ], 16, 3.6 ), word( 'HÜPE', ...toe( K[ 0 ] ), 14 ), word( '360°', ...D.posts.x1, 26 ), word( 'PESULA', ...w( - 34, WASH.lanes[ 1 ] ), 0 ),
-				word( 'HÜPE', ...toe( K[ 1 ] ), 14 ), word( 'KAHEKSA', - 4452, 2852, 6 ), word( 'FINAAL', ...toe( K[ 2 ] ), 16 ) ] } );
+			labels: [ { text: 'START', x: C[ 2 ][ 0 ], z: C[ 2 ][ 1 ], dx: C[ 3 ][ 0 ] - C[ 2 ][ 0 ], dz: C[ 3 ][ 1 ] - C[ 2 ][ 1 ] }, word( 'SLAALOM', ...D.slalom[ 0 ], 24 ), word( 'HÜPE', ...toe( K[ 0 ] ), 14 ), word( '360°', ...D.posts.x1, 26 ), word( 'PESULA', ...w( - 34, WASH.lanes[ 1 ] ), 0 ),
+				word( 'HÜPE', ...toe( K[ 1 ] ), 14 ), word( 'SÕÕRIK', - 4447, 2851, 4 ), word( 'FINAAL', ...toe( K[ 2 ] ), 16 ) ] } );
 		this.group.add( V.group );
 		this.posts.push( ...V.posts );
 		// the start line (chequered) across the lane
@@ -436,10 +436,10 @@ export class Bussipark {
 		const spots = D.slalom.map( p => p.slice() ), hwG = D.gw / 2 + 0.9;
 		for ( const k of K ) for ( const sd of [ - 1, 1 ] ) for ( const u of [ 0, 6 ] ) spots.push( [ k.x - k.dx * ( k.len + u ) - k.dz * sd * ( k.w / 2 + 0.5 ), k.z - k.dz * ( k.len + u ) + k.dx * sd * ( k.w / 2 + 0.5 ) ] );
 		const busNear = ( x, z, r ) => this.buses.some( q => Math.hypot( q[ 0 ] - x, q[ 1 ] - z ) < r );
-		const lineNear = ( x, z, r, skip ) => { for ( let i = 0; i < n; i ++ ) { if ( Math.min( ( i - skip + n ) % n, ( skip - i + n ) % n ) < 14 ) continue; const p = C[ i ]; if ( ( p[ 0 ] - x ) ** 2 + ( p[ 1 ] - z ) ** 2 < r * r ) return true; } return false; };
+		const lineNear = ( x, z, r, skip ) => { for ( let i = 0; i < n; i ++ ) { if ( Math.abs( i - skip ) < 14 ) continue; const p = C[ i ]; if ( ( p[ 0 ] - x ) ** 2 + ( p[ 1 ] - z ) ** 2 < r * r ) return true; } return false; };
 		for ( let i = 10; i < n - 6; i += 10 ) for ( const sd of [ - 1, 1 ] ) {
 
-			const p = C[ i ], q = C[ ( i - 1 + n ) % n ], r = C[ ( i + 1 ) % n ], L = Math.hypot( r[ 0 ] - q[ 0 ], r[ 1 ] - q[ 1 ] ) || 1;
+			const p = C[ i ], q = C[ Math.max( 0, i - 1 ) ], r = C[ Math.min( n - 1, i + 1 ) ], L = Math.hypot( r[ 0 ] - q[ 0 ], r[ 1 ] - q[ 1 ] ) || 1;
 			const x = p[ 0 ] + ( r[ 1 ] - q[ 1 ] ) / L * hwG * sd, z = p[ 1 ] - ( r[ 0 ] - q[ 0 ] ) / L * hwG * sd;
 			if ( inWash( x, z ) || busNear( x, z, 9 ) || lineNear( x, z, hwG - 0.5, i ) || kickAt( K, x, z ) !== null || K.some( k => Math.hypot( k.x - x, k.z - z ) < 30 ) ) continue;
 			if ( spots.some( s => ( s[ 0 ] - x ) ** 2 + ( s[ 1 ] - z ) ** 2 < 36 ) ) continue;

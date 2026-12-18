@@ -667,6 +667,9 @@ export class Game {
 
 		const v = this.vehicle, p = v.pos, G = r.gates, n = G.length;
 		const g = G[ r.next % n ];
+		// T.open (Bussipargi vigursõit): the run is not a loop. It starts before gate 0 as ever, but the finish line and its stop
+		// box are the LAST gate, somewhere else, so the start does not run through the box (Martin, 18 Dec 2026)
+		const F = r.T.open ? n - 1 : 0, isF = r.next % n === F;
 		// vigursõit (r.T.gym): one run, not laps. Past the finish line the clock runs on until the car stands still in the stop
 		// box painted there (src/vigur.js `STOP`); `r.box` = the line is crossed, the box is what is left
 		if ( r.state === 'done' || r.box ) {
@@ -674,19 +677,19 @@ export class Game {
 			this.gateF.visible = this.gateA.visible = this.gateB.visible = false; this.ghost.visible = false;
 			if ( r.state === 'done' ) return;
 
-		} else this.placeGate( r.next % n === 0 ? this.gateF : this.gateA, g, g.w || r.T.gw || 16, r.T.gh );
+		} else this.placeGate( isF ? this.gateF : this.gateA, g, g.w || r.T.gw || 16, r.T.gh );
 		if ( ! r.box ) {
 
-			( r.next % n === 0 ? this.gateA : this.gateF ).visible = false;
+			( isF ? this.gateA : this.gateF ).visible = false;
 			const g2 = G[ ( r.next + 1 ) % n ];
-			if ( r.T.gym && ( r.next + 1 ) % n === 0 ) this.gateB.visible = false; // nothing comes after a vigursõit's finish
+			if ( r.T.gym && ( ( r.next + 1 ) % n === F || ( r.T.open && isF ) ) ) this.gateB.visible = false; // nothing comes after a vigursõit's finish
 			else this.placeGate( this.gateB, g2, g2.w || r.T.gw || 16, r.T.gh );
 
 		}
 
 		this.showArrows( r );
 		r.dist = Math.hypot( p.x - g.x, p.z - g.z );
-		for ( const m of [ this.mini, this.big ] ) m.marks = [ { E: g.x + ORIGIN_E, N: - g.z + ORIGIN_N, color: r.next % n === 0 ? '#e0442e' : '#f4c27a' } ];
+		for ( const m of [ this.mini, this.big ] ) m.marks = [ { E: g.x + ORIGIN_E, N: - g.z + ORIGIN_N, color: isF ? '#e0442e' : '#f4c27a' } ];
 		// the ghost: your best lap or the rival's
 		if ( r.ghost && ! r.box ) this.showGhost( r ); else this.ghost.visible = false;
 
@@ -694,13 +697,13 @@ export class Game {
 		this.record( r, dt );
 		if ( r.box ) {
 
-			r.dist = Math.hypot( p.x - G[ 0 ].x, p.z - G[ 0 ].z );
-			r.inBox = inStop( G[ 0 ], p.x, p.z );
+			r.dist = Math.hypot( p.x - G[ F ].x, p.z - G[ F ].z );
+			r.inBox = inStop( G[ F ], p.x, p.z );
 			if ( ! r.inBox || Math.hypot( v.vel.x, v.vel.z ) > 0.9 ) return;
 
 		} else if ( ! this.crossed( r, g, p ) ) return;
 		r.side = null;
-		const at = r.box ? 0 : r.next % n;
+		const at = r.box ? 0 : isF ? 0 : r.next % n || n;
 		if ( at === 0 && r.T.gym && ! r.box ) { r.box = true; r.next = n; this.pop( t( 'PEATU KASTIS' ), '', 2.2, t( 'kell käib, kuni auto seisab' ) ); this.audio.clack && this.audio.clack( 1 ); return; }
 		if ( at !== 0 ) {
 

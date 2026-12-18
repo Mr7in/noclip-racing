@@ -54,3 +54,23 @@ paths:
   A scripted drive (pure pursuit along the line, 60 Hz) passed all 39 gates and stopped in the box: 113 s with 6 cones.
 - Not checked: a drive by hand, slow cars over the buses (under about 55 km/h at the lip the car meets the last bus), a real
   GPU, a phone. The lane beside the fence (9 m) is the tightest place.
+
+## The course, second layout: a run, not a loop (18 Dec 2026, late)
+Martin drove the first layout: "the course is very good otherwise", four things wrong. What changed and the rules out of it:
+- **Start and finish are different places.** The first layout was a loop, so the start ran through the finish's stop box
+  ("very confusing"). A track may now say `open: true` (bussiparkTracks): the run starts 14 m before gate 0 as ever, the
+  finish line and its stop box are the LAST gate (modes.js `circuit`, `F`), the intro map marks START and FINIŠ apart and
+  does not close the line, vigur.js `buildVigur` takes `open` so the chevrons do not wrap. `coursePath()` is an open line
+  and nothing in bussipark.js may index it modulo n. Start: the lane south of the hall, driven east. Finish: beside the
+  hall's north-west wall after the last jump, driven south. The other courses are loops still.
+- **More buses behind every ramp**: five (was three), three (was one), six (was four); `over( k, n )` lays them from 4.3 m
+  past the lip, 3.15 m apart. The ramps kept their first size on purpose (20 m / 3.3, 18 m / 2.9, 22 m / 3.3): raising
+  them for the longer rows made the jumps as easy as before. Scripted rally car: 69, 65 and 80 km/h at the lips, landing
+  36, 31 and 45 m past them; the rows end 18, 12 and 21 m past them.
+- **No figure eight** ("a cool idea, but confusing seen from the ground"): one bus by the gate, a turn and a half round it,
+  the word SÕÕRIK. A figure only reads from the ground when it is one circle round one thing.
+- **Gates on straights only, fewer bends.** Gates were every 36 m wherever that fell, so some stood in corners and inside
+  circles. Now: a gate where the line turns under 0.06 rad over 18 m, about every 42 m, none from a ramp's foot to 45 m past
+  its lip, one at each ramp's foot, one on the far side of each circle (`must`), the slalom's four. 24 gates, 1.19 km.
+  The two slalom cones in the wash's exit and the wiggle past the gate house are gone: the hall is driven straight.
+- New board `vigur-bussipark2` (the course changed); the first evening's times stay under `vigur-bussipark`, unlisted.

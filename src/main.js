@@ -1878,7 +1878,7 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
 const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', find: 'k/find', polt: '/polt/kebab.webp', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
-const EV_IMG = new Set( [ 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
+const EV_IMG = new Set( [ 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
 const eventPic = ( id, kind ) => { id = String( id || '' ).replace( /\.r$/, '' ); return EV_IMG.has( id ) ? '/menu/t/' + id + '.webp' : menuImg( DISC_IMG[ kind ] || DISC_IMG.circuit ); };
 function discImages( tabs ) {
@@ -2252,11 +2252,12 @@ function evCatalog() {
 
 				const U = rev ? game.reverseOf( T ) : T, bb = game.best( U.id ), ukm = ( U.len / 1000 ).toFixed( 1 ) + ' km';
 				const route = []; for ( let k = 0; k < U.pts.length; k += 3 ) route.push( ...EN_( U.pts[ k ], U.pts[ k + 1 ] ) );
-				route.push( route[ 0 ], route[ 1 ] );
+				if ( ! T.open ) route.push( route[ 0 ], route[ 1 ] );
 				openIntro( { kind: t( T.gym ? 'Vigursõit' : 'Ringrada' ), title: t( T.name ), board: U.id, text: T.intro ? t( T.intro ) : T.gym ? t( T.id === 'terminal' ? 'Sõida läbi väravate nende järjekorras\nSlaalom, lennukite alt läbi, täisring ümber posti\nIga maha sõidetud koonus: +1 sekund' : 'Sõida läbi väravate nende järjekorras, valged jooned näitavad rada\nSlaalom, tagasipöörded, täisring ümber posti\nIga maha sõidetud koonus: +1 sekund\nKäsipidur (tühik) aitab pöördeid driftiga võtta' ) : t( 'Sõida läbi kollaste väravate nende järjekorras\nPunane värav on start ja finiš\nRingid jooksevad järjest, iga ringi aeg läheb kirja\nKummitusauto sõidab kaasa: alista ta ja saad lisa-XP-d' ),
 					stats: [ [ ukm, t( 'pikkus' ) ], [ String( U.gates.length ), t( 'väravat' ) ], [ bb ? fmtTime( bb.t ) : '-:--', t( 'parim' ) ] ], route,
 					dir: T.gym ? null : { rev, flip: () => show( ! rev ) }, rival: true, // a vigursõit has one way round: its kickers and stop box
-					marks: [ mk( U.pts[ 0 ], U.pts[ 1 ], '#e0442e', t( 'START' ) + ' / ' + t( 'FINIŠ' ), 10, true ) ], go: () => { startGame(); game.startCircuit( i, rev ); } } );
+					marks: T.open ? [ mk( U.pts[ 0 ], U.pts[ 1 ], '#e0442e', t( 'START' ), 10, true ), mk( U.pts[ U.pts.length - 3 ], U.pts[ U.pts.length - 2 ], '#e0442e', t( 'FINIŠ' ), 10, true ) ]
+						: [ mk( U.pts[ 0 ], U.pts[ 1 ], '#e0442e', t( 'START' ) + ' / ' + t( 'FINIŠ' ), 10, true ) ], go: () => { startGame(); game.startCircuit( i, rev ); } } );
 
 			};
 
