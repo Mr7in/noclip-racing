@@ -1022,6 +1022,8 @@
  "3352_2081": {
   "verdict": "real",
   "why": "steps.py: 0.85 m across service way 26386 at the foot of the airport deck bank (src/airport-deck.json); not looked at yet",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797617718910
  }
 }
