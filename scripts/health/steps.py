@@ -29,7 +29,7 @@ JS = """async ( [ x, z ] ) => {
  const near = () => [ ...R.chunks.values() ].some( c => Math.abs( c.e0 + 125 - x - 542000 ) < 300 && Math.abs( c.n0 + 125 - 6589000 + z ) < 300 );
  for ( let k = 0; k < 1000 && ! ready(); k ++ ) { await new Promise( r => setTimeout( r, 200 ) ); if ( k > 60 && ! near() ) return { ways: 0, steps: [] }; } // (the square's middle lies outside the game: no teleport there)
  await new Promise( r => setTimeout( r, 3000 ) );
- // (the first square after the page opens: some chunks come in late, and the square came back with two thirds of its ways and no finds)
+ // (the first square after the page opens sometimes came back without finds, seen at 1875,-1125 in the port: 0 places, then 4 on the next roll. Waiting for late chunks did not cure it there: roll a port square twice)
  const count = () => [ ...R.chunks.values() ].filter( c => c.group && c.data ).length; for ( let k = 0, n = count(); k < 30; k ++ ) { await new Promise( r => setTimeout( r, 1500 ) ); const m = count(); if ( m === n && ready() ) break; n = m; }
  const inside = ( px, pz ) => Math.abs( px - x ) < 375 && Math.abs( pz - z ) < 375, seam = v => Math.abs( v / 250 - Math.round( v / 250 ) ) < 0.004, o = { ways: 0, steps: [] };
  for ( const c of R.chunks.values() ) for ( const w of ( c.group && c.data && c.data.w ) || [] ) {
