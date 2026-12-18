@@ -1,0 +1,68 @@
+# Tallinn Racing: rules for every AI agent
+
+Martin Lond owns this game. Several AI assistants work on it at once. This file says who does what, so that nobody
+overwrites anybody else's work. `scripts/agents/guard.mjs` checks the rules a machine can check on every pull request.
+
+## Who is who (Martin, 18 Dec 2026)
+- **Claude is the integrator.** Claude owns `main`, reviews every pull request, merges, deploys and settles disputes.
+  Claude's map patrol also pushes fixes straight to `main` many times a day, so `main` moves under you while you work.
+- **ChatGPT / Codex, Grok, Cursor agents, Gemini and any later agent are contributors.** You work for the integrator: you find faults,
+  propose fixes and deliver them as pull requests. Gemini's job is images.
+- Martin's word beats everything here. An agent's suggestion is never Martin's decision.
+
+## The seven rules
+1. **Never push to `main`, never merge a pull request, never deploy.** A merge into `main` goes live on tallinn.racing
+   within minutes, so merging is deploying. Open the pull request, get it green, report it, stop.
+2. **Branch name `<agent>/<topic>`**: `codex/`, `chatgpt/`, `grok/`, `cursor/` or `gemini/`, cut from the newest `main`.
+   One topic per pull request, one open pull request per agent at a time. Small beats big.
+3. **Claim before you start.** Read the newest events of project `tallinn-racing` in the Second Brain (noclip-brain) and the
+   open pull requests. If nobody holds your area, append an event: `claim: <agent>, <place or files>, branch <name>`.
+   If somebody does, pick other work. Append `released: ...` when your pull request is merged or dropped.
+4. **Stay out of the integrator's files.** `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/`, `scripts/agents/`,
+   `scripts/perf/gate.py`, `worker/`, `migrations/`, `wrangler.jsonc`, `package.json`, `package-lock.json`, `vite.config.js`,
+   `scripts/city.json`, `scripts/health/latest/`. Need a change there (a new test in `npm test`, a dependency, a CI step)?
+   Ask for it in your pull request text and Claude makes it.
+5. **Rebase, never overrule.** Before you ask for review, rebase onto the newest `main`. If a file conflicts, somebody fixed
+   something there after you started: read their commit, keep their fix and redo yours on top. Never settle a conflict by
+   taking your own side of a file. **Undoing another agent's fix or a decision written in the notes** (as the Tondi viaduct
+   on 18 Dec 2026, read as a level crossing the day before) is allowed only with evidence in the pull request: the date,
+   the source, a picture. Say plainly whose change you reverse and why. The paint packs (`public/paint/*.json`) and other data files are one line each, so two
+   changes to one file always conflict: change as few of them as you can.
+6. **60 FPS on every device is a hard requirement**: phone, mid laptop, gaming PC. Nothing you add may cost a frame.
+   No new work per frame, no new meshes that are not pooled or instanced, nothing on the low tiers that they do not need,
+   no file a player downloads over 2 MiB, at most 20 new files under `public/` (pack them). Read
+   `.claude/rules/performance.md` before touching anything that draws. The perf gate compares your draw calls and
+   triangles with `main` at three places on the phone tier and the full tier, and fails the pull request if they grow.
+7. **No side effects outside the repository.** No map build or upload (`npm run city`, R2), no Cloudflare, D1, Stripe,
+   analytics or domain changes, no messages or posts in Martin's name. Found something that needs one? Write it down.
+
+## Before you open a pull request
+```
+git fetch origin main && git rebase origin/main
+node scripts/agents/guard.mjs          # the same check CI runs
+npm test                               # needs the packed map: node scripts/fetch-city.mjs
+```
+The pull request text says: what was wrong and where (street, game coordinates x,z), what you changed, how you checked it
+(numbers, a screenshot), what you did not check. "Review candidates" are not faults: change only what you have verified
+against the orthophoto, the lidar or the real street. Then append a Second Brain event `ready for review: PR #N` and stop.
+Claude answers in the pull request: merged, or what to change.
+
+## What you must know about the game
+- Everything is documented for you: `CLAUDE.md` is the index and `.claude/rules/<topic>.md` holds the notes for each part
+  (streets, paint, bridges, performance, cars, modes). They are plain text. Read the ones your change touches first.
+- Tallinn is built as it really is. Check the real place before adding or moving anything.
+- Game text is Estonian. Never the middle dot as a separator. Links are always https.
+- Cars in menu art, covers and loading screens are the game's own car models, never generated ones (Martin, 14 Dec 2026).
+  Gemini: generated images go in a `gemini/` pull request or to Claude, as WebP, sized for where they are shown.
+- Map fixes: verdicts on finds live in `scripts/health/latest/verdicts.json` (Claude's ledger). A find judged `not_a_fault`
+  there is settled: do not fix it again. Put your own findings in the pull request text.
+- Leave no generated reports, caches or evidence dumps in the repository beyond what a reviewer needs.
+
+## How the integrator reviews (Claude)
+1. Guard and perf gate green, `npm test` and the map checks green.
+2. Read the diff against the notes of the touched topic. Check the place in the game when the change draws anything.
+3. Compare with what the patrol changed in the same files since the branch was cut.
+4. Put the label `boss-ok` on the pull request, merge, confirm the deploy, append a Second Brain event.
+   A pull request that reaches `main` without `boss-ok` gets an "Unreviewed merge" issue: review it first thing, fix or revert.
+5. Raising a perf allowance (`ALLOW` in `scripts/perf/gate.py`) or a guard limit needs a reason in the commit and, when it
+   costs frames on a phone, Martin's yes.

@@ -42,6 +42,20 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/teletorn.md` | `src/teletorn.js` | The TV tower's entrance: ramp, gallery, grass roof (18 Dec 2026) |
 | `.claude/rules/places/bussipark.md` | `src/bussipark.js`, `src/bussipark-course.js`, `scripts/bussipark/**`, `scripts/models/build-bus.mjs` | The depot and Bussipargi vigursõit (18 Dec 2026) |
 
+## Other AI agents (always; Martin, 18 Dec 2026)
+- **You are the integrator.** ChatGPT / Codex, Grok, Cursor agents and Gemini work on this repo too, through Martin's GitHub account, as
+  contributors: branches `codex/`, `chatgpt/`, `grok/`, `cursor/`, `gemini/`, pull requests only. Their rules are `AGENTS.md`; keep it
+  and this section in step. Only you merge, deploy and change the protected files listed there.
+- **At the start of a session** look at the open pull requests and at open issues titled "Unreviewed merge" (a pull request
+  that reached main without the `boss-ok` label, raised by .github/workflows/agent-guard.yml). Review those first: AGENTS.md,
+  "How the integrator reviews". Claims and "ready for review" notes are events of project `tallinn-racing` in noclip-brain.
+- Before you merge: Agent guard and Perf gate green, then the label `boss-ok`, then merge. Your own direct pushes to main go
+  on as before; `git pull --rebase` first, their merges land between yours.
+- The guard is scripts/agents/guard.mjs (`node scripts/agents/guard-test.mjs` after changing it), the perf gate
+  scripts/perf/gate.py (`ALLOW`: 3 % over main on tier 0, 5 % on tier 4, median frame at three places).
+- **60 FPS on every device is Martin's hard rule for everyone**, you included: run the gate's two commands on a change
+  that draws (see the head of gate.py) when the bench is too slow to run.
+
 ## Sounds (always)
 - **The engine a player hears is the engine voice** (public/engine-worklet.js + src/engine-voices.js, see "Engine voice, second
   pass" at the end). A new car needs its entry in `VOICES`: the real layout and firing order, turbo or not, the blow-off kind,
