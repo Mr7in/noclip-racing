@@ -54,7 +54,14 @@ async def page( p ):
 	return b, pg
 async def main():
 	pts = [ a for a in sys.argv[ 1: ] if ',' in a ]
-	if pts: todo = list( dict.fromkeys( ( int( float( a.split( ',' )[ 0 ] ) // S ), int( float( a.split( ',' )[ 1 ] ) // S ) ) for a in pts ) )
+	if '--nightly' in sys.argv:
+		# Interleave dense and quiet areas, one of 21 partitions per UTC day.
+		day = int(time.time() // 86400)
+		todo = squares()[day % 21::21]
+		# Rotate the start as well so a time limit does not always exclude the tail.
+		offset = (day // 21 * 17) % max(1,len(todo))
+		todo = todo[offset:] + todo[:offset]
+	elif pts: todo = list( dict.fromkeys( ( int( float( a.split( ',' )[ 0 ] ) // S ), int( float( a.split( ',' )[ 1 ] ) // S ) ) for a in pts ) )
 	else: todo = [ k for k in squares() if DB.get('%d_%d' % k, {}).get('city') != CITY ]; print( len( todo ), 'squares left', flush = True ); todo = todo[ :int( sys.argv[ 1 ] ) if len( sys.argv ) > 1 else 60 ]
 	async with async_playwright() as p:
 		b = None; n = 0
@@ -74,5 +81,7 @@ async def main():
 			json.dump( DB, open( OUT, 'w' ), separators = ( ',', ':' ), sort_keys = True )
 			print( '%d / %d  %d,%d  ways %d  places %d' % ( i + 1, len( todo ), x, z, r[ 'ways' ], len( C ) ), C[ :3 ], flush = True )
 		if b: await b.close()
+		if todo and (not n or (pts and n < len(todo))):
+			raise RuntimeError('Incomplete map sweep, see missing squares above')
 if sys.argv[ 1: ] == [ 'list' ]: listing()
 else: asyncio.run( main() )

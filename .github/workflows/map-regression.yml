@@ -1,13 +1,29 @@
 name: Map regression
 on:
-  push:
-    branches: [codex/road-and-bridge-levels]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/roads.js'
+      - 'src/road-profile.js'
+      - 'src/ulemiste-yard.json'
+      - 'src/world.js'
+      - 'src/paint.js'
+      - 'public/paint/**'
+      - 'scripts/health/**'
+      - 'scripts/paint/**'
+      - 'scripts/city.json'
+      - 'scripts/sweep/bridge-check.py'
+  schedule:
+    - cron: '35 1 * * *'
+concurrency:
+  group: map-regression-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
         with:
@@ -22,9 +38,24 @@ jobs:
       - run: python3 scripts/sweep/bridge-check.py
       - name: Check crossings and bridge approaches
         run: |
-          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort &
+          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > "$RUNNER_TEMP/map-vite.log" 2>&1 &
           for i in {1..30}; do curl -sf http://127.0.0.1:5173/ >/dev/null && break; sleep 1; done
           WAIT=4500 python3 -u scripts/health/approaches.py
+      - name: Scan changed roads and compare the drawn surfaces to LiDAR
+        env:
+          STEPS_OUT: .cache/lanes.json
+          HEALTH_OUT: .cache/health-ci
+          WAIT: '5000'
+        run: |
+          python3 scripts/health/steps.py 5200,-3335 4269,1414
+          python3 scripts/health/scan.py 5200,-3335 3750,1250 4250,1250 4750,1250
+          python3 scripts/health/check-sites.py
+      - name: Rotate through the full road network
+        if: github.event_name == 'schedule'
+        env:
+          STEPS_OUT: .cache/nightly.json
+          MINUTES: '20'
+        run: python3 scripts/health/steps.py --nightly
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -33,7 +64,23 @@ jobs:
             .cache/approaches/
             .cache/sweep/bridges.json
             paint-review.json
+            .cache/lanes.json
+            .cache/health-ci/
+            .cache/nightly.json
           include-hidden-files: true
           retention-days: 7
+  game:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node scripts/fetch-city.mjs
       - run: npm test
       - run: npm run build
