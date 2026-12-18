@@ -1127,8 +1127,8 @@
   "verdict": "real",
   "why": "TV tower: the concrete entrance ramp climbs 24.5 -> 29 m to the tower between walls (lidar, photo), the game has flat paving on the lawn (also 8300,-3970)",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797627725643
+  "state": "fixed",
+  "commit": "96c12a9"
  },
  "-8663_409": {
   "verdict": "not_a_fault",
@@ -1154,5 +1154,12 @@
   "verdict": "not_a_fault",
   "why": "shed and building material on a works yard",
   "date": "2026-12-18"
+ },
+ "-953_72": {
+  "verdict": "real",
+  "why": "steps.py: steps of 0.15..0.45 m where a yard lane meets a street or its neighbour: the lane's own height is off the 1 m bare ground (cars, crowns); all places of steps.json with this cause in one pass",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797628235504
  }
 }
