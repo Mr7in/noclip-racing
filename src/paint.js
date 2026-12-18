@@ -6,9 +6,37 @@
 const packs = new Map();
 let index = null;
 
+// Retry transient network / JSON failures once. A failed request must not poison
+// the shared cache. An unlisted chunk, on the other hand, genuinely has no paint.
+async function readPlan( url, valid ) {
+
+	for ( let attempt = 0; attempt < 2; attempt ++ ) {
+
+		try {
+
+			const r = await fetch( url, attempt ? { cache: 'reload' } : undefined );
+			if ( r.ok ) {
+
+				const data = await r.json();
+				if ( valid( data ) ) return data;
+
+			}
+
+		} catch { /* use the procedural fallback after the second attempt */ }
+
+	}
+	return null;
+
+}
+
 function loadIndex() {
 
-	if ( ! index ) index = fetch( './paint/index.json' ).then( r => r.ok ? r.json() : { packs: [] } ).then( I => ( { set: new Set( I.packs || [] ) } ) ).catch( () => ( { set: new Set() } ) );
+	if ( ! index ) index = readPlan( './paint/index.json', I => Array.isArray( I?.packs ) ).then( I => {
+
+		if ( ! I ) index = null;
+		return new Set( I?.packs || [] );
+
+	} );
 	return index;
 
 }
@@ -18,20 +46,27 @@ const EMPTY = { l: [], q: [], c: null };
 export async function paintFor( e0, n0 ) {
 
 	const I = await loadIndex();
-	if ( ! I.set.size ) return null;
+	if ( ! I.size ) return null;
 	const id = `q_${Math.floor( e0 / 1000 )}_${Math.floor( n0 / 1000 )}`;
-	if ( ! I.set.has( id ) ) return EMPTY;
+	if ( ! I.has( id ) ) return EMPTY;
 	let p = packs.get( id );
 	if ( ! p ) {
 
-		p = fetch( `./paint/${id}.json` ).then( r => r.ok ? r.json() : null ).catch( () => null );
+		p = readPlan( `./paint/${id}.json`, data => data && typeof data === 'object' && ! Array.isArray( data ) &&
+			Object.values( data ).every( c => Array.isArray( c?.l ) && Array.isArray( c?.q ) ) );
 		packs.set( id, p );
 		if ( packs.size > 24 ) packs.delete( packs.keys().next().value );
 
 	}
 
 	const P = await p;
-	return P && P[ `${e0}_${n0}` ] || EMPTY;
+	if ( ! P ) {
+
+		if ( packs.get( id ) === p ) packs.delete( id );
+		return null;
+
+	}
+	return P[ `${e0}_${n0}` ] || EMPTY;
 
 }
 

@@ -1,6 +1,6 @@
 // Tallinn Racing. Run from repository root with Node 20+.
-// node paint-audit.mjs > paint-review.json
-// node paint-audit.mjs --sample --preview=paint-preview > sample.json
+// node scripts/paint/paint-audit.mjs > paint-review.json
+// node scripts/paint/paint-audit.mjs --sample --preview=paint-preview > sample.json
 // Preview creates a NEW directory of changed files only. It never writes into public/paint.
 // All indices are zero-based. Partial overlaps are review candidates only.
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -103,3 +103,7 @@ if(out) {
   }
 }
 console.log(JSON.stringify(report,null,2));
+if (process.argv.includes('--check') && report.exactCount) {
+  console.error(report.exactCount, 'duplicate paint polygons');
+  process.exitCode = 1;
+}
