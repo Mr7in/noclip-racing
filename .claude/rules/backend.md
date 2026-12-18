@@ -154,3 +154,6 @@ paths:
 - Off switch: footer link and List-Unsubscribe + List-Unsubscribe-Post headers -> `/api/unsub?u=<id>&k=<key>`. GET shows the
   state and a button (a link scanner changes nothing); POST without `on` (Gmail's one-click) turns mails off, `on=1` back on.
 - The privacy page (/privacy) names these mails; keep it in step if what is sent changes.
+
+## Football board (19 Dec 2026)
+- `fb.<id>` is a score board (SCORE_BOARDS 1..120, isScoreBoard): goals in two minutes, `fb.alecoq` so far (places/football.md).

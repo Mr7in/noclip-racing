@@ -32,7 +32,7 @@ import { TileMap, worldToEN, enToWorld, tileGen, warmOverview } from './map.js';
 import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
 import { areaAt, wallGeometry } from './area.js';
-import { Game, fmtTime, DRIFT_SECS, STREET_JUMPS } from './modes.js';
+import { Game, fmtTime, DRIFT_SECS, FB_SECS, STREET_JUMPS } from './modes.js';
 import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
 import { t, getLang, setLang, localize } from './i18n.js';
 import { Launch } from './launch.js';
@@ -56,6 +56,7 @@ import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn } from './vabadu
 import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
 import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
+import { Football, clearAt as footballClear, ownAt as footballOwn, PITCHES } from './football.js';
 import { ViruGate, clearAt as viruClear } from './virugate.js';
 import { GarageRamps } from './garage-ramps.js';
 import { pitAt, clearAt as pitClear } from './pits.js';
@@ -575,13 +576,15 @@ const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inru
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
 const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's stands and walls from the lidar (Pirita tee)
 malls.addMask( maarjamae.maskCells() );
+const football = new Football( world, scene ); // football pitches: lines, goals, a ball; A. Le Coq Arena and its car football (src/football.js)
+malls.addMask( football.maskCells() );
 const viruGate = new ViruGate( world, scene ); // the Viru gate's two round towers at the head of Viru tänav (src/virugate.js)
 const tammRamp = new TammsaareRamp( world, scene ); // the Tammsaare tee footbridge's spiral ramp (src/tammsaare-ramp.js)
 const teletorn = new Teletorn( world, scene ); malls.addMask( teletorn.maskCells() ); // the TV tower's entrance ramp, gallery and grass roof (src/teletorn.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
-const placeClear = ( x, z ) => songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || deckClear( x, z ) || pitClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || deckClear( x, z ) || pitClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = placeClear; roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
-roads.own = ( x, z ) => freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || !! pitAt( x, z );
+roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || !! pitAt( x, z );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)
 const ads = new Ads( world, scene ); roads.ads = ads; // outdoor adverts: billboards, LED screens, shelters (ads.js, public/ads)
@@ -1693,7 +1696,7 @@ $( 'p-resume' ).onclick = () => setPaused( false );
 $( 'p-reset' ).onclick = () => { setPaused( false ); resetCar(); };
 $( 'p-menu' ).onclick = () => { setPaused( false ); openMenu(); };
 $( 'p-garage' ).onclick = () => { setPaused( false ); game.stop(); openGarageFromDrive(); };
-$( 'p-stop' ).onclick = () => { if ( game.run && game.run.type === 'drift' && game.run.state === 'run' ) { setPaused( false ); game.endDrift( 'stop' ); return; } const o = circuitResult( game.run ); game.stop(); setPaused( false ); if ( o ) openResults( o ); else toast( t( 'Live linn' ) ); };
+$( 'p-stop' ).onclick = () => { if ( game.run && game.run.type === 'fb' && game.run.state === 'run' ) { setPaused( false ); game.endFootball( 'stop' ); return; } if ( game.run && game.run.type === 'drift' && game.run.state === 'run' ) { setPaused( false ); game.endDrift( 'stop' ); return; } const o = circuitResult( game.run ); game.stop(); setPaused( false ); if ( o ) openResults( o ); else toast( t( 'Live linn' ) ); };
 
 // ---------- results: after a sprint's finish line, or when a circuit session is ended from the pause menu ----------
 // The screen holds the game like the pause menu does (paused = true) and has its own focus list (navRoot).
@@ -1750,7 +1753,7 @@ const viewStack = [];
 // (openIntro / showDetail / in-go) do the work on every page; this only lays the pages out.
 const RACE = {
 	circuit: { img: 'k/circuit', name: 'Ringrajad' }, sprint: { img: 'k/sprint', name: 'Sprint' }, drift: { img: 'k/drift', name: 'Drift' },
-	gym: { img: 'k/gym', name: 'Vigursõit' }, jump: { img: 'k/jump', name: 'Hüpped' }, find: { img: 'k/find', name: 'Avastused' },
+	gym: { img: 'k/gym', name: 'Vigursõit' }, jump: { img: 'k/jump', name: 'Hüpped' }, find: { img: 'k/find', name: 'Avastused' }, fb: { img: 'k/fb', name: 'Jalgpall' },
 	polt: { img: 'k/polt', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
 	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
 	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
@@ -1758,7 +1761,7 @@ const RACE = {
 	// the benchmark (src/bench.js, 15 Dec 2026): one fixed drive, the device's frame rate, the board of devices
 	bench: { img: 'k/sprint', name: 'Jõudlustest', pts: [ '90 sekundit, sama sõit igas seadmes', 'Mõõdab keskmist FPS-i ja 1% low näitu', 'Tulemus läheb seadmete edetabelisse' ] },
 };
-const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'polt', 'find', 'patrol' ];
+const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'fb', 'polt', 'find', 'patrol' ];
 // the benchmark is Martin's own tool for now (15 Dec 2026: "only I see it, no other user"): its panel, tab, page and link exist
 // only for an account in the worker's ROBOT_USERS (`devRobot`, set by devCheck), and on localhost for the test tools
 const benchOpen = () => !! devRobot || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
@@ -1940,9 +1943,9 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // The frames are public/menu/*.webp (live game shots, stylised); Polt uses its own picture.
 // v4 media (14 Dec 2026): one frame per mode shot in the game itself (srv shoot.py: photo mode, top tier, the real cars and
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
-const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
+const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', fb: 'k/fb', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
-const EV_IMG = new Set( [ 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
+const EV_IMG = new Set( [ 'fb.alecoq', 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
 // boards that share a frame: the runway kickers' three boards, every Harku ramp the stunt park's
 const evImgId = id => /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
@@ -2127,7 +2130,7 @@ function sprintThumb( s ) {
 
 }
 
-const EV_CATS = [ [ 'circuit', 'Ringrajad' ], [ 'sprint', 'Sprint' ], [ 'drift', 'Drift' ], [ 'gym', 'Vigursõit' ], [ 'jump', 'Hüpped' ], [ 'find', 'Avastused' ] ];
+const EV_CATS = [ [ 'circuit', 'Ringrajad' ], [ 'sprint', 'Sprint' ], [ 'drift', 'Drift' ], [ 'gym', 'Vigursõit' ], [ 'jump', 'Hüpped' ], [ 'fb', 'Jalgpall' ], [ 'find', 'Avastused' ] ];
 let evCat = store.get( 'evcat', 'circuit' ), evKey = null, detGen = 0, detT = 0;
 const leadersCache = { t: 0, v: null };
 async function leadersNow() {
@@ -2149,6 +2152,7 @@ function boardKind( id ) {
 	if ( id.startsWith( 'sprint.' ) || id.startsWith( 'daily.' ) ) return 'sprint';
 	if ( id === 'drift' || id.startsWith( 'zone.' ) ) return 'drift';
 	if ( id === 'courier' || id.startsWith( 'polt.' ) ) return 'courier';
+	if ( id.startsWith( 'fb.' ) ) return 'fb';
 	if ( id === 'patrol' || id.startsWith( 'patrol.' ) ) return 'patrol';
 	if ( id.startsWith( 'bk.' ) ) return null;
 	if ( /^(jump|st)\.|^speed$/.test( id ) ) return null;
@@ -2301,7 +2305,7 @@ const JUMP_TEXT = {
 };
 function evCatalog() {
 
-	const d = game.data, cats = { circuit: [], sprint: [], drift: [], jump: [], find: [] }, ORDER = [ 'circuit', 'sprint', 'drift', 'jump', 'find' ];
+	const d = game.data, cats = { circuit: [], sprint: [], drift: [], jump: [], find: [], fb: [] }, ORDER = [ 'circuit', 'sprint', 'drift', 'jump', 'find' ];
 	let cur = cats.circuit, hi = 0;
 	const row = ( title, right, sub, fn, board ) => cur.push( { title, right, sub, fn, board } );
 	const head = () => { cur = cats[ ORDER[ hi ++ ] ]; };
@@ -2424,6 +2428,19 @@ function evCatalog() {
 
 	} );
 
+	// car football in A. Le Coq Arena (src/football.js, modes.js startFootball): board fb.alecoq
+	{
+
+		const FB = game.fbBest, st = football.start(), pl = football.pillar, gt = football.gate();
+		cats.fb.push( { title: 'A. Le Coq Arena', right: FB ? String( FB.v ) : '-', sub: `${Math.round( FB_SECS / 60 )} min | ${t( 'löö autoga palli väravasse' )}`, board: 'fb.alecoq', fn: () => openIntro( { k: 'fb', kind: t( 'Jalgpall' ), title: 'A. Le Coq Arena', board: 'fb.alecoq',
+			text: t( '2 minutit: löö autoga pall väravasse nii mitu korda kui jõuad\nLoevad mõlemad väravad\nPärast väravat tuleb pall keskringi tagasi\nÜle tribüüni lennanud pall tuleb samuti keskele\nAreenile saab sisse kirdenurgast või valgussambast väljaku taga' ),
+			stats: [ [ FB ? String( FB.v ) : '-', t( 'rekord' ) ], [ Math.round( FB_SECS / 60 ) + ' min', t( 'aega' ) ], [ '105 × 68 m', t( 'väljak' ) ] ], marks: [ mk( st.x, st.z, '#3ecf6a', t( 'START' ), 9, true ), mk( gt.x, gt.z, '#ffb400', t( 'Sissesõit' ), 8, true ) ], focus: [ pl.x, pl.z, 420 ], go: () => { game.stop(); startGame(); game.startFootball(); } } ) } );
+		cats.fb.push( { title: t( 'Linna väljakud' ), right: String( PITCHES.length ), sub: t( 'Igal väljakul on pall: löö niisama' ), board: '', fn: () => openIntro( { k: 'fb', kind: t( 'Jalgpall' ), title: t( 'Linna väljakud' ),
+			text: t( 'Igal Tallinna jalgpalliväljakul on väravad ja pall\nSõida väljakule ja löö: aega ega punkte ei loeta\nVäljakult kaugele veerenud pall tuleb keskele tagasi\nJooned on seal, kus need on päriselt maha joonistatud' ),
+			stats: [ [ String( PITCHES.length ), t( 'väljakut' ) ], [ String( PITCHES.filter( P => P.m ).length ), t( 'joontega' ) ] ], marks: PITCHES.map( P => mk( P.x, P.z, '#c8f03c', '', 5 ) ), go: () => { game.stop(); startGame(); game.goTo( gt.x, gt.z, gt.yaw ); } } ) } );
+
+	}
+
 	return cats;
 
 }
@@ -2475,6 +2492,7 @@ function evItems( cat ) {
 
 	} else if ( cat === 'sprint' ) C.forEach( ( it, i ) => add( it, i, sprintThumb( d.sprints[ i ] ), d.sprints[ i ].id || 'sprint.' + i ) );
 	else if ( cat === 'drift' ) { C.forEach( ( it, i ) => add( it, i, ICON.zone, 'zone.dz.' + d.zones[ i ].id ) ); }
+	else if ( cat === 'fb' ) C.forEach( ( it, i ) => add( it, i, kindIcon( 'fb' ), it.board ) );
 	else if ( cat === 'jump' ) C.forEach( ( it, i ) => add( it, i, ICON.jump, it.board || ( i === 2 ? 'jump.nomme' : 'jump.dist' ) ) );
 	else C.forEach( ( it, i ) => add( it, i, [ ICON.cam, ICON.view, ICON.fuel, ICON.token, ICON.wash ][ i ] || ICON.view, i === 0 ? 'speed' : '' ) );
 	return out;
@@ -2503,7 +2521,7 @@ const DISC_ICON = { free: SVG( '<circle cx="24" cy="24" r="17"/><circle cx="24" 
 // the colour of each discipline (src/kinds.js); jumps have no pillar and keep the plain look
 const BENCH_ICON = SVG( '<path d="M7 35a17 17 0 1 1 34 0"/><path d="M24 35l9-13"/><circle cx="24" cy="35" r="2.6"/><path d="M12 35h3M33 35h3M24 18v3"/>' );
 const fmtPts = v => String( Math.round( v ) ).replace( /\B(?=(\d{3})+$)/g, ' ' ) + ' p';
-const DISC_KIND = { circuit: 'circuit', gym: 'gym', sprint: 'sprint', drift: 'drift', find: 'view' };
+const DISC_KIND = { circuit: 'circuit', gym: 'gym', sprint: 'sprint', drift: 'drift', find: 'view', fb: 'fb' };
 function buildEvTabs() {
 
 	const tabs = $( 'ev-tabs' ), d = game.data, P = game.progress();
@@ -2513,14 +2531,14 @@ function buildEvTabs() {
 	const sub = {
 		circuit: `${drivenT( false )} / ${allT( false )} ${t( 'sõidetud' )}`, gym: `${drivenT( true )} / ${allT( true )} ${t( 'sõidetud' )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length} / ${d.sprints.length} ${t( 'sõidetud' )}`,
-		drift: `${P.zones} / ${P.zonesAll} ${t( 'väljakut' )}`, jump: J.dist ? `${t( 'Parim' )} ${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : t( 'Rekordit pole' ),
+		drift: `${P.zones} / ${P.zonesAll} ${t( 'väljakut' )}`, fb: game.fbBest ? `${t( 'Rekord' )} ${game.fbBest.v} ${t( 'väravat' )}` : t( 'A. Le Coq Arena ja linna väljakud' ), jump: J.dist ? `${t( 'Parim' )} ${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : t( 'Rekordit pole' ),
 		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash} / ${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll} ${t( 'leitud' )}`,
 	};
 	// v3: a compact chip, the count in the corner (the long line stays for the tooltip and the phone layout)
 	const num = {
 		circuit: `${drivenT( false )}/${allT( false )}`, gym: `${drivenT( true )}/${allT( true )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length}/${d.sprints.length}`,
-		drift: `${P.zones}/${P.zonesAll}`, jump: J.dist ? `${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : '–',
+		drift: `${P.zones}/${P.zonesAll}`, fb: game.fbBest ? String( game.fbBest.v ) : '–', jump: J.dist ? `${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : '–',
 		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash}/${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll}`,
 	};
 	const tile = ( icon, name, line, n ) => { const b = document.createElement( 'button' ); b.className = 'disc nav'; b.innerHTML = `<span class="ic">${icon}</span><b></b><em></em><small></small><span class="dimg"></span>`; b.children[ 1 ].textContent = name; b.children[ 2 ].textContent = n || ''; b.children[ 3 ].textContent = line; b.title = line; tabs.append( b ); return b; };
@@ -2528,7 +2546,7 @@ function buildEvTabs() {
 	// menu v4 (14 Dec 2026): every discipline carries a stylised frame from the game, grey until picked or focused (discImages)
 	for ( const [ id, name ] of EV_CATS ) {
 
-		const b = tile( { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, find: ICON.view }[ id ], t( name ), sub[ id ], num[ id ] );
+		const b = tile( { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, fb: kindIcon( 'fb' ), find: ICON.view }[ id ], t( name ), sub[ id ], num[ id ] );
 		b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = id;
 		if ( DISC_KIND[ id ] ) b.dataset.k = DISC_KIND[ id ];
 		b.setAttribute( 'aria-selected', id === evCat );
@@ -2647,6 +2665,7 @@ function disciplineBoards( cat ) {
 	if ( cat === 'circuit' || cat === 'gym' ) return d.tracks.filter( T => !! T.gym === ( cat === 'gym' ) ).flatMap( T => [ T.id, T.id + '.r' ] );
 	if ( cat === 'sprint' ) return d.sprints.map( ( q, i ) => q.id || 'sprint.' + i );
 	if ( cat === 'drift' ) return [ 'drift', ...( d.zones || [] ).map( z => 'zone.dz.' + z.id ) ];
+	if ( cat === 'fb' ) return [ 'fb.alecoq' ];
 	if ( cat === 'jump' ) return [ 'jump.nomme', ...STREET_JUMPS.map( S => 'jump.street.' + S.id ), ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ];
 	return null;
 
@@ -2972,7 +2991,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
+const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -3009,6 +3028,7 @@ async function syncRecords() {
 	for ( const id of ids ) { const b = game.best( id ); if ( b && isFinite( b.t ) ) times.push( { track: id, ms: Math.round( b.t * 1000 ), car: carId( b.car ) } ); }
 	for ( const k of [ 'dist', 'air', 'h' ] ) { const b = game.jumpBest[ k ]; if ( b ) scores.push( { board: 'jump.' + k, v: b.v, car: carId( b.car ) } ); }
 	if ( game.sjBest ) scores.push( { board: 'jump.nomme', v: game.sjBest.v, car: carId( game.sjBest.car ) } );
+	if ( game.fbBest ) scores.push( { board: 'fb.alecoq', v: game.fbBest.v, car: carId( game.fbBest.car ) } );
 	for ( const id in game.hpBest ) { const b = game.hpBest[ id ]; if ( b && /^[a-z0-9]{1,8}$/.test( id ) ) scores.push( { board: 'jump.harku.' + id, v: b.v, car: carId( b.car ) } ); }
 	for ( const id in game.sjsBest ) { const b = game.sjsBest[ id ]; if ( b && /^[a-z0-9]{1,12}$/.test( id ) ) scores.push( { board: 'jump.street.' + id, v: b.v, car: carId( b.car ) } ); }
 	if ( game.driftBest ) scores.push( { board: 'drift', v: game.driftBest.v, car: carId( game.driftBest.car ) } );
@@ -3050,6 +3070,7 @@ function boardInfo( id ) {
 
 	const d = game.data || { tracks: [], sprints: [] };
 	const fmtN = n => Math.round( n ).toLocaleString( 'et-EE' );
+	if ( id === 'fb.alecoq' ) return { group: 'fb', name: 'A. Le Coq Arena | ' + t( 'autojalgpall' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
 	if ( id === 'jump.nomme' ) return { group: 'jump', name: t( 'Nõmme suusahüppemägi' ), fmt: v => v.toFixed( 1 ) + ' m' };
 	if ( id.startsWith( 'jump.street.' ) ) { const S = STREET_JUMPS.find( q => q.id === id.slice( 12 ) ); return { group: 'jump', name: S ? t( S.name ) : id.slice( 12 ), fmt: v => v.toFixed( 1 ) + ' m' }; }
 	if ( id.startsWith( 'jump.harku.' ) ) { const f = stuntpark.jumps.find( q => q.id === id.slice( 11 ) ); return { group: 'jump', name: 'Harku | ' + ( f ? t( f.name ) : id.slice( 11 ) ), fmt: v => v.toFixed( 1 ) + ' m' }; }
@@ -3106,6 +3127,7 @@ function allBoards() {
 		[ t( 'Kiirus' ), [ 'speed' ] ],
 		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],
 		[ t( 'Kaardipatrull' ), [ 'patrol', ...DISTRICTS.map( q => 'patrol.' + patrolSlug( q.name ) ) ] ],
+		[ t( 'Jalgpall' ), [ 'fb.alecoq' ] ],
 		[ t( 'Kindlustuse riskihinnang' ), [ 'bk.w.' + weekId(), 'bk.seeria', ...DISTRICTS.map( ( q, i ) => 'bk.d.' + i ) ] ],
 	];
 
@@ -4966,13 +4988,14 @@ function trySpawn( dt ) {
 	vabaduse.update( 0, spawning.at.x, spawning.at.z );
 	skijump.update( 0, spawning.at.x, spawning.at.z );
 	maarjamae.update( 0, spawning.at.x, spawning.at.z );
+	football.update( 0, spawning.at.x, spawning.at.z );
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
 	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z );
 	garageRamps.update( 0, spawning.at.x, spawning.at.z );
 	stuntpark.update( 0, spawning.at.x, spawning.at.z );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
 	if ( booted ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 
@@ -5761,7 +5784,7 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	goTo: ( x, z, yaw, exact ) => { keepYaw = yaw === undefined ? null : yaw; spawnAt( new THREE.Vector3( x, 0, z ), exact ); },
 		onMap: () => { miniFW = 0; },
 	onRun: () => hub && hub.runReset(),
-	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
+	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'fb' ? game.startFootball() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
 	onTime: ( id, secs, car, data ) => { track( 'finish', id, car, secs, presetOf( S.aid ) === 'pro' ? 1 : 0 ); account.submit( id, secs, car, presetOf( S.aid ), undefined, data, S.colors[ car ] || 0 ); if ( career ) { career.onTime( id, secs ); if ( ! account.user ) career.askAccount( 'time' ); } },
 	onFound: ( kind, i ) => { if ( kind === 'view' ) account.found( [ i ], [] ); else if ( kind === 'wash' ) { account.found( [], [], [], { wash: [ i ] } ); const q = WASHES.find( q => q.k === i ); track( 'wash', q ? q.ch : '', q ? WASH_KIND[ q.t ] : '', game.found.wash.size ); } else if ( kind === 'fuel' ) { account.found( [], [], [ i ] ); const st = STATIONS.find( q => q.k === i ); track( 'fuel', st ? st.chain : '', '', game.found.fuel.size ); } else { account.found( [], [ i ] ); badgeClaimed(); } },
 	onScore: ( board, v, car ) => { if ( ! /^(speed|drift)$/.test( board ) ) track( 'record', board, car, v ); account.score( board, v, car, presetOf( S.aid ) ); },
@@ -5809,6 +5832,7 @@ async function liveCount() {
 setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( ! liveCountT || performance.now() - liveCountT > 29000 ) ) { liveCountT = performance.now(); liveCount(); } }, 5000 );
 const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
+game.football = football; football.onGoal = ( L, e, who, age ) => game.fbGoal( L, e, who, age );
 game.stunt = stuntpark;
 hub = initHub( { life: () => life, myPlaces, eventPic, $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
 	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car,
@@ -6394,7 +6418,7 @@ function teleport( E, N ) {
 	// game there with its results screen, in the middle of whatever the player was doing by then
 	if ( game.run && game.run.type === 'drift' ) game.stop();
 	// a teleport never starts a mode: landing on a drift pillar or the ski jump's pillar leaves it unarmed until the car drives off
-	game.dzArmed = false; game.sjArmed = false;
+	game.dzArmed = false; game.sjArmed = false; game.fbArmed = false;
 	spawnAt( new THREE.Vector3( x, 0, z ) );
 	toast( t( 'Teleport' ) );
 
@@ -7716,6 +7740,7 @@ function frame( now ) {
 	}
 
 	stage( 'game' );
+	if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) football.step( dt, vehicle ); // the balls (src/ball.js)
 	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning && ! paused && ! wash.busy ) boonusTick( dt ); }
 	if ( ( inMenu || spawning || bench.on || game.run ) && ( wash.busy || wash.gun ) ) wash.cancel( vehicle );
 	else if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) wash.tick( dt, vehicle, ! game.run && ! game.cine && ! game.hold, washRaw );
@@ -7783,6 +7808,7 @@ function frame( now ) {
 		vabaduse.update( dt, at.x, at.z );
 		skijump.update( dt, at.x, at.z );
 		maarjamae.update( dt, at.x, at.z );
+		football.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z );
 		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
@@ -7958,7 +7984,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, harbour, structures, ulemisteLot, cityCars, tabasalu, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { football, maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, harbour, structures, ulemisteLot, cityCars, tabasalu, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

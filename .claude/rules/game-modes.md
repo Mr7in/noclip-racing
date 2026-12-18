@@ -296,3 +296,6 @@ paths:
 - **The mark shows `tallinn.racing` only** (Martin, 19 Dec, 01:42); the clip's link `https://tallinn.racing/c/<code>` is the text of the share ("Proovi ise samas kohas: ..."), where it can be tapped. A downloaded clip carries no link.
 - Test: `node scripts/replay-test.mjs` (in `npm test`). Seen in a headless browser at 960 x 540 and 390 x 844: all three cameras,
   both frames, the bar. **Not seen on a real phone or with a pad.**
+
+## Car football in A. Le Coq Arena (19 Dec 2026)
+- Run type `fb` (modes.js `startFootball`, `fbRun`, `fbGoal`, `endFootball`), board `fb.alecoq`, discipline `fb` on Sõida: see places/football.md.

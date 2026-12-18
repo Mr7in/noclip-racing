@@ -49,7 +49,7 @@ function beamMat( col ) {
 
 const flat = ( col, o ) => new THREE.MeshBasicMaterial( { color: col, transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 2 } );
 
-export const EVENT_KINDS = [ 'circuit', 'gym', 'sprint', 'drift', 'jump' ];
+export const EVENT_KINDS = [ 'circuit', 'gym', 'sprint', 'drift', 'jump', 'fb' ];
 
 export class Beacons {
 
@@ -118,9 +118,13 @@ export class Beacons {
 		( d.zones || [] ).forEach( ( Z, i ) => { if ( Z.start ) ev.push( { kind: 'drift', i, id: Z.id, name: Z.name, x: Z.start[ 0 ], z: Z.start[ 1 ], y: null, ids: [], act: Z.stunt ? 'Peatu ringis: freestyle, 4 minutit' : null } ); } );
 		// the ski jump (src/skijump.js): its pillar at the outrun; stopping in it puts the car on the start deck (modes.js)
 		if ( G.skijump ) { const P = G.skijump.pillar; ev.push( { kind: 'jump', i: 0, id: 'jump.nomme', name: t( 'Nõmme suusahüppemägi' ), x: P.x, z: P.z, y: null, ids: [] } ); }
+		// car football (src/football.js): a small pillar inside A. Le Coq Arena, behind the south goal line; it ends under the roof, so
+		// it is not one more pillar over the city (Martin, 13 Dec 2026: the city is full of them already)
+		if ( G.football ) { const P = G.football.pillar; ev.push( { kind: 'fb', i: 0, id: 'fb.alecoq', name: 'A. Le Coq Arena', x: P.x, z: P.z, y: P.y, ids: [], small: true, act: KINDS.fb.act } ); }
 		// the street jumps (src/street-jumps.json): a pillar at the foot of the run-up; the jump counts whenever the crest is driven over
 		SJ.jumps.forEach( ( S, i ) => ev.push( { kind: 'jump', i: i + 1, id: 'jump.street.' + S.id, name: t( S.name ), x: S.start[ 0 ], z: S.start[ 1 ], y: null, ids: [], act: t( 'Kiirenda mäest üles: hüpe harjalt' ) } ) );
-		this.events = ev.map( e => ( { ...e, ...this.pillar( e.kind, false, e.x, e.y === null || e.y === undefined ? 0 : e.y, e.z, 0.78 ), yOk: e.y !== null && e.y !== undefined } ) );
+		this.events = ev.map( e => ( { ...e, ...this.pillar( e.kind, false, e.x, e.y === null || e.y === undefined ? 0 : e.y, e.z, e.small ? 0.42 : 0.78 ), yOk: e.y !== null && e.y !== undefined } ) );
+		for ( const e of this.events ) if ( e.small ) e.g.scale.y = 0.058; // 18.5 m: under the arena's roof
 
 	}
 
@@ -165,8 +169,8 @@ export class Beacons {
 			floor( e, d );
 			// a start with no height in the data sits on the ground once the streets there are in
 			if ( ! e.yOk && ( t - ( e.yt || - 9 ) ) > 2 ) { e.yt = t; e.g.position.y = G.world.ground( e.x, e.z, G.world.height( e.x, e.z ) + 30 ); }
-			const s = this.isHot( e ) ? 1 : 0.78;
-			if ( e.g.scale.x !== s ) e.g.scale.set( s, 1, s );
+			const s = e.small ? 0.42 : this.isHot( e ) ? 1 : 0.78;
+			if ( e.g.scale.x !== s ) e.g.scale.set( s, e.small ? 0.058 : 1, s );
 
 		}
 

@@ -350,12 +350,12 @@ export function initHub( c ) {
 
 		const gen = ++ R.gen;
 		R.open = true; R.again = o.again;
-		const D = o.kind === 'drift';
-		$( 'rs-kind' ).textContent = [ t( D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' | ' );
+		const F = o.kind === 'fb', D = o.kind === 'drift' || F; // a score, not a time
+		$( 'rs-kind' ).textContent = [ t( F ? 'Autojalgpall' : D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' | ' );
 		$( 'rs-title' ).textContent = o.name;
 		// v4 (prototype "Tulemused"): the event's picture behind, dimmed
-		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, D ? 'drift' : o.gym ? 'gym' : o.kind )}")` );
-		$( 'rs-tl' ).textContent = t( D ? 'Punktid' : o.kind === 'circuit' && ! o.gym ? 'Parim ring' : 'Sinu aeg' );
+		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, F ? 'fb' : D ? 'drift' : o.gym ? 'gym' : o.kind )}")` );
+		$( 'rs-tl' ).textContent = t( F ? 'Väravad' : D ? 'Punktid' : o.kind === 'circuit' && ! o.gym ? 'Parim ring' : 'Sinu aeg' );
 		$( 'rs-time' ).textContent = D ? num( o.score ) : c.fmtTime( o.t );
 		const pb = $( 'rs-pb' ), dl = $( 'rs-delta' );
 		pb.style.display = o.isBest ? '' : 'none';
@@ -365,7 +365,13 @@ export function initHub( c ) {
 		dl.textContent = ! o.prev ? '' : D ? ( o.isBest ? pts( o.score - o.prev ) : `${pts( o.score - o.prev )} ${t( 'isiklikust parimast' )}` ) : ( o.isBest ? secs( o.t - o.prev, true ) : `${secs( o.t - o.prev, true )} ${t( 'isiklikust parimast' )}` );
 		const st = $( 'rs-stats' ); st.innerHTML = '';
 		const srow = ( a, b ) => { const x = el( 'div' ); x.append( el( 'span', '', a ), el( 'b', '', b ) ); st.append( x ); };
-		if ( D ) {
+		if ( F ) {
+
+			srow( t( 'Isiklik parim' ), num( o.isBest ? o.score : o.prev ) );
+			srow( t( 'Aeg' ), c.fmtTime( o.t ) );
+			if ( o.why === 'away' ) srow( t( 'Lõppes' ), t( 'areenilt lahkusid' ) );
+
+		} else if ( D ) {
 
 			srow( t( 'Isiklik parim' ), num( o.isBest ? o.score : o.prev ) );
 			srow( t( 'Kombosid' ), num( o.combos ) );
@@ -431,7 +437,7 @@ export function initHub( c ) {
 		if ( ! near.some( r => r.mine ) ) near.push( { rank: me.rank, username: account.user, v: me.v, mine: true } );
 		for ( const r of near ) { const x = el( 'div', r.mine ? 'me' : '' ); x.append( el( 'span', '', `${r.rank}. ${r.username}` ), el( 'span', '', info.fmt( r.v ) ) ); rows.append( x ); }
 		const up = B.rows.find( r => r.rank === me.rank - 1 );
-		note.textContent = me.rank === 1 ? t( 'Sa juhid seda edetabelit.' ) : up ? t( '%n puudu %r. kohast' ).replace( '%n', o.kind === 'drift' ? num( up.v - me.v ) + ' ' + t( 'punkti' ) : secs( ( me.v - up.v ) / 1000 ) ).replace( '%r', up.rank ) : '';
+		note.textContent = me.rank === 1 ? t( 'Sa juhid seda edetabelit.' ) : up ? t( '%n puudu %r. kohast' ).replace( '%n', o.kind === 'fb' ? num( up.v - me.v ) + ' ' + t( 'väravat' ) : o.kind === 'drift' ? num( up.v - me.v ) + ' ' + t( 'punkti' ) : secs( ( me.v - up.v ) / 1000 ) ).replace( '%r', up.rank ) : '';
 
 	}
 

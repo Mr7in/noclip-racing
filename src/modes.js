@@ -16,6 +16,7 @@ export const STREET_JUMPS = SJ.jumps;
 // score as much as you can inside the area. Only combos banked inside count; leaving the area loses the running combo and
 // after DRIFT_AWAY seconds outside the session ends with what it has.
 export const DRIFT_SECS = 240;
+export const FB_SECS = 120; // car football in A. Le Coq Arena (src/football.js): two minutes, goals counted
 const DRIFT_AWAY = 20, DRIFT_STILL = 1, DRIFT_PAD = 7; // DRIFT_PAD: metres round an area's pink pillar where stopping starts the session
 
 // The tank: a full one lasts about 35 km of free roam (more when you lift, less flat out). Races never burn fuel.
@@ -79,6 +80,8 @@ export class Game {
 		// once the car has left it
 		this.sjBest = this.store.get( 'sj1', null );
 		this.sjArmed = true; this.sjStill = 0; this.skijump = null;
+		// car football in A. Le Coq Arena (src/football.js): the most goals in two minutes { v, car }; its pillar is armed like the ski jump's
+		this.fbBest = this.store.get( 'fb1', null ); this.fbArmed = true; this.fbStill = 0; this.football = null;
 		// the Harku stuntpark (src/stuntpark.js): every jump's own record, the longest flight off its lip { id: { v, car } }
 		this.hpBest = this.store.get( 'hp1', {} ); this.stunt = null;
 		// the street jumps (src/street-jumps.json): each one's longest jump from its crest to the landing { id: { v, car } }
@@ -488,6 +491,66 @@ export class Game {
 
 	}
 
+	// ---------- car football in A. Le Coq Arena (src/football.js) ----------
+	// Martin, 19 Dec 2026: alone it is two minutes of scoring, any goal counts, the ball goes back to the centre spot after each
+	// (with others it will be team against team, stage 3). Started from the pillar behind the south goal or from the menu.
+	startFootball() {
+
+		const F = this.football;
+		if ( ! F ) return;
+		this.stop();
+		this.run = { type: 'fb', id: 'fb.alecoq', name: 'A. Le Coq Arena', t: 0, dur: FB_SECS, score: 0, best: this.fbBest ? this.fbBest.v : 0, state: 'spawn', count: 0, out: 0 };
+		this.onRun && this.onRun();
+		const st = F.start();
+		this.goTo( st.x, st.z, st.yaw, true );
+		this.setRoute( null );
+		this.hold = true;
+		this.fbArmed = false;
+		F.match( true );
+		this.panel();
+
+	}
+
+	fbRun( r, dt ) {
+
+		if ( r.state !== 'run' ) return;
+		const p = this.vehicle.pos;
+		r.out = this.football.near( p.x, p.z ) ? 0 : r.out + dt;
+		if ( r.t >= r.dur ) this.endFootball( 'time' ); else if ( r.out > 15 ) this.endFootball( 'away' );
+
+	}
+
+	// a ball went into a goal (football.js onGoal): in a game on the arena it is a point, on any other pitch only a cheer
+	fbGoal( L ) {
+
+		const r = this.run;
+		if ( r && r.type === 'fb' ) {
+
+			if ( ! L.P.arena || r.state !== 'run' ) return;
+			r.score ++;
+			this.pop( t( 'VÄRAV!' ), 'good', 2.2, `${r.score} | ${t( 'pall tuleb keskele tagasi' )}` );
+			this.audio.bov && this.audio.bov( 0.7 );
+
+		} else if ( ! r ) this.pop( t( 'VÄRAV!' ), 'good', 1.8, L.P.n || '' );
+
+	}
+
+	endFootball( why = 'time' ) {
+
+		const r = this.run;
+		if ( ! r || r.type !== 'fb' || r.state === 'done' ) return null;
+		r.state = 'done';
+		const prev = this.fbBest ? this.fbBest.v : 0, isBest = r.score > prev;
+		if ( isBest ) { this.fbBest = { v: r.score, car: this.vehicle.spec.id }; this.store.set( 'fb1', this.fbBest ); this.onScore && this.onScore( r.id, r.score, this.vehicle.spec.id ); if ( prev && this.xp ) this.xp.award( 'record', 1, 'Jalgpalli rekord' ); }
+		const o = { kind: 'fb', id: r.id, name: r.name, score: r.score, prev, isBest, why, t: Math.min( r.t, r.dur ) };
+		this.pop( why === 'away' ? t( 'LAHKUSID AREENILT' ) : t( 'AEG LÄBI' ), isBest ? 'good' : '', 3, `${r.score} ${t( r.score === 1 ? 'värav' : 'väravat' )}${isBest && prev ? ' | ' + t( 'UUS REKORD' ) : ''}` );
+		this.football.match( false );
+		this.onFinish && this.onFinish( o );
+		setTimeout( () => { if ( this.run === r ) this.stop(); }, 1600 );
+		return o;
+
+	}
+
 	// the pause menu's "start again": back on the start line, clock at zero, countdown from the top
 	restart() {
 
@@ -496,6 +559,7 @@ export class Game {
 		if ( r.type === 'sprint' ) this.startSprint( this.data.sprints.indexOf( r.S ) );
 		else if ( r.type === 'drift' ) this.startDrift( r.idx );
 		else if ( r.type === 'skijump' ) this.startSkiJump();
+		else if ( r.type === 'fb' ) this.startFootball();
 		else this.startCircuit( r.idx, r.rev );
 		return true;
 
@@ -505,6 +569,7 @@ export class Game {
 
 		this.run = null; this.hold = false;
 		if ( this.skijump ) this.skijump.setLight( 'off' );
+		if ( this.football ) this.football.match( false );
 		this.gateA.visible = this.gateB.visible = this.gateF.visible = this.ghost.visible = false;
 		for ( const m of this.arrows ) m.visible = false;
 		this.setRoute( null );
@@ -622,7 +687,7 @@ export class Game {
 			}
 
 			if ( ! this.hold ) r.t += dt;
-			if ( r.type === 'circuit' ) this.circuit( r, dt ); else if ( r.type === 'drift' ) this.driftRun( r, dt ); else if ( r.type === 'skijump' ) this.skiRun( r, dt ); else this.sprint( r, dt );
+			if ( r.type === 'circuit' ) this.circuit( r, dt ); else if ( r.type === 'drift' ) this.driftRun( r, dt ); else if ( r.type === 'skijump' ) this.skiRun( r, dt ); else if ( r.type === 'fb' ) this.fbRun( r, dt ); else this.sprint( r, dt );
 			if ( r.type === 'skijump' && this.skijump ) this.skijump.setLight( r.state === 'count' && this.hold ? 'red' : r.state === 'done' ? 'off' : 'green' );
 
 		}
@@ -932,6 +997,16 @@ export class Game {
 
 		} else this.dzStill = 0;
 
+		// ---- the football pillar inside A. Le Coq Arena: stop in it and the game starts ----
+		if ( this.football ) {
+
+			const P = this.football.pillar, dP = Math.hypot( p.x - P.x, p.z - P.z );
+			if ( dP > 9 ) this.fbArmed = true;
+			if ( ! this.run && ! this.cine && this.fbArmed && dP < 3.2 && kmh <= 4 ) { this.fbStill += dt; if ( this.fbStill >= 0.8 ) { this.fbStill = 0; this.startFootball(); } }
+			else this.fbStill = 0;
+
+		}
+
 		// ---- the ski jump's pillar: stop in it and the car is put on the start deck ----
 		if ( this.skijump ) {
 
@@ -1215,6 +1290,14 @@ export class Game {
 		}
 
 		e.style.display = 'block';
+		if ( r.type === 'fb' ) {
+
+			const left = Math.max( 0, r.dur - r.t );
+			e.innerHTML = `<small>${t( 'AUTOJALGPALL' )} | A. Le Coq Arena</small><b>${r.score}</b><i>${fmtTime( left ).replace( /\.\d+$/, '' )} | ${t( 'rekord' )} ${r.best || '-'}</i>${r.out > 3 && r.state === 'run' ? `<em class="dtag">${t( 'TAGASI AREENILE' )} | ${Math.ceil( 15 - r.out )} s</em>` : ''}`;
+			return;
+
+		}
+
 		if ( r.type === 'skijump' ) {
 
 			const J = this.jump, p = this.vehicle.pos, S = this.skijump;
