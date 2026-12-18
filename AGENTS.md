@@ -55,8 +55,11 @@ Claude answers in the pull request: merged, or what to change.
 - Game text is Estonian. Never the middle dot as a separator. Links are always https.
 - Cars in menu art, covers and loading screens are the game's own car models, never generated ones (Martin, 14 Dec 2026).
   Gemini: generated images go in a `gemini/` pull request or to Claude, as WebP, sized for where they are shown.
-- Map fixes: verdicts on finds live in `scripts/health/latest/verdicts.json` (Claude's ledger). A find judged `not_a_fault`
-  there is settled: do not fix it again. Put your own findings in the pull request text.
+- Map fixes: verdicts on finds are Claude's ledger. Since 19 Dec 2026 the map health results live in the database, not in git:
+  run `node scripts/health/store.mjs pull` to get them into `scripts/health/latest/` (not tracked: never commit that folder), or read
+  https://tallinn.racing/api/map/health?d=verdicts . A find judged `not_a_fault` or `stale` there is settled: do not fix it again.
+  Put your own findings in the pull request text. The headline number is `node scripts/health/score.mjs` (jumps per 100 km of
+  rolled lane); a map change must pass `node scripts/health/score.mjs --gate before.json` (see its head).
 - Leave no generated reports, caches or evidence dumps in the repository beyond what a reviewer needs.
 
 ## How the integrator reviews (Claude)
