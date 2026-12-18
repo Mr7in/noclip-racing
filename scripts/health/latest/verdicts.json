@@ -769,8 +769,9 @@
   "verdict": "real",
   "why": "2.4 m step: the upper service ramp 19766 (25.4 m on the lidar) and street 19765 below it (21.7 m, drawn 8.5 m wide) overlap by ~3 m at the retaining wall; needs the width by hand",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797596133389
+  "state": "fixed",
+  "at": 1797596133389,
+  "fix": "way-moves.json: axis and width by hand off the photo and lidar"
  },
  "2947_1294": {
   "verdict": "not_a_fault",
@@ -798,14 +799,16 @@
   "verdict": "real",
   "why": "0.6 m step: slip road 7540 / 24371 drawn 4 m north of its real axis and 11.4 m wide (photo and lidar: ~7 m at z 1439), so it lies under carriageway 12881 beside it; needs the axis and width by hand",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797596133389
+  "state": "fixed",
+  "at": 1797596133389,
+  "fix": "way-moves.json: axis and width by hand off the photo and lidar"
  },
  "-5482_1741": {
   "verdict": "real",
   "date": "2026-12-18",
   "why": "0.8 m step: the edge of Haabersti ramp 16212 (moved by rampOffGround) lies 1 m over the lane of 16227 beside it at the foot of the ramp",
   "at": 1797596133389,
-  "state": "fixing"
+  "state": "fixed",
+  "fix": "way-moves.json: axis and width by hand off the photo and lidar"
  }
 }

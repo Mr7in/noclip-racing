@@ -12,6 +12,7 @@ import { near as pitNear, outside as pitOutside, dropWays as pitWays } from './p
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
+import WAY_MOVES from './way-moves.json'; // ways the map drew beside their real place: axis, width by hand off the photo and the lidar (map health steps)
 import SIGNS from './signs-data.json'; // town limit signs: the hull of them is the town (outside it big road decks carry no footway)
 import WIDEDECKS from './widedecks-data.json'; // slabs the lidar shows over 4 m wider than the carriageway (scripts/bridges/wide-decks.py)
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
@@ -202,7 +203,8 @@ function wayLevels( d ) {
 // segment goes when both its ends are inside one. Pärnu mnt by the car park at -820,4637 (Kaardipatrull mxjl05of, 16 Dec 2026): a
 // 22 m concrete face 3 m high stood at the road's edge like a bridge abutment (the lidar: 39.6 -> 42 m over 5 m of grass), and a
 // 1.3 m one in the median 20 m east, inside the lanes (the lidar: a grass swale rising 1 m over 8 m).
-const NO_WALLS = [ [ - 828, 4624, - 815, 4660 ], [ - 806, 4630, - 799, 4658 ] ];
+// (2459..2478: a grass bank south of slip road 7540 at Ülemiste, photo 2023)
+const NO_WALLS = [ [ 2459, 1434.5, 2478, 1444 ], [ - 828, 4624, - 815, 4660 ], [ - 806, 4630, - 799, 4658 ] ];
 function noWall( x, z ) {
 
 	for ( const b of NO_WALLS ) if ( x >= b[ 0 ] && x <= b[ 2 ] && z >= b[ 1 ] && z <= b[ 3 ] ) return true;
@@ -259,6 +261,71 @@ function wayWidths( d ) {
 	}
 	const G = d.g;
 	if ( G && d.gi ) for ( let k = 0, q = 0; k < G.length; k += 10, q ++ ) { const nw = WW.get( d.gi[ q ] ); if ( nw ) G[ k + 6 ] = Math.max( G[ k + 6 ], nw / 2 ); } // (a ghost carries the half width)
+
+}
+
+// Ways whose axis the map drew metres beside the real one, so that two streets at different levels lie over each other and the car
+// meets a step on its lane (map health steps 378,1071; 2472,1432; -5482,1741, 18 Dec 2026). src/way-moves.json: `{ id, w?, why,
+// p: [ [ old x, old z, new x, new z, level? ], ... ] }`: each vertex of the way (its pieces, its ghosts in the neighbours, joint caps and
+// junction discs on it) goes to its new place, `w` is the new width; the way's retaining walls keep their distance from its edge.
+const MOVES = new Map( WAY_MOVES.map( m => [ m.id, m ] ) );
+function movedTo( m, x, z ) { for ( const r of m.p ) if ( Math.abs( r[ 0 ] - x ) < 0.12 && Math.abs( r[ 1 ] - z ) < 0.12 ) return r; return null; }
+function wayMoves( d ) {
+
+	if ( d.moved ) return;
+	d.moved = true;
+	const E = []; // [ old x, old z, dx, dz, normal x, z, old half width, new half width, level ] per vertex of a moved way
+	for ( const w of d.w || [] ) {
+
+		const m = MOVES.get( w[ 12 ] );
+		if ( ! m ) continue;
+		const f = w[ 7 ], o = f.slice(), n = f.length / 2, wide = () => { const F = widthFn( w ), W0 = w[ 1 ]; let s = ( w[ 11 ] && w[ 11 ][ 1 ] ) || 0; return Array.from( { length: n }, ( _, i ) => { if ( i ) s += Math.hypot( o[ 2 * i ] - o[ 2 * i - 2 ], o[ 2 * i + 1 ] - o[ 2 * i - 1 ] ); return ( F ? F( s ) : W0 ) / 2; } ); };
+		const H0 = wide(), ys = Array.isArray( w[ 9 ] ) ? w[ 9 ] : [];
+		if ( m.w ) { w[ 1 ] = m.w; const X = w[ 11 ]; if ( Array.isArray( X ) ) for ( const k of [ 4, 8 ] ) if ( X[ k ] > m.w ) X[ k ] = m.w; }
+		const H1 = wide();
+		for ( let i = 0; i < n; i ++ ) {
+
+			const r = movedTo( m, o[ 2 * i ], o[ 2 * i + 1 ] ), a = Math.max( 0, i - 1 ), b = Math.min( n - 1, i + 1 ), dx = o[ 2 * b ] - o[ 2 * a ], dz = o[ 2 * b + 1 ] - o[ 2 * a + 1 ], l = Math.hypot( dx, dz ) || 1;
+			E.push( [ o[ 2 * i ], o[ 2 * i + 1 ], r ? r[ 2 ] - r[ 0 ] : 0, r ? r[ 3 ] - r[ 1 ] : 0, dz / l, - dx / l, H0[ i ], H1[ i ], ys[ i ] ] );
+			if ( ! r ) continue;
+			f[ 2 * i ] = r[ 2 ]; f[ 2 * i + 1 ] = r[ 3 ];
+			if ( r.length > 4 && Array.isArray( w[ 9 ] ) ) w[ 9 ][ i ] = r[ 4 ];
+
+		}
+	}
+	const G = d.g;
+	if ( G && d.gi ) for ( let k = 0, q = 0; k < G.length; k += 10, q ++ ) {
+
+		const m = MOVES.get( d.gi[ q ] );
+		if ( ! m ) continue;
+		for ( const e of [ 0, 3 ] ) { const r = movedTo( m, G[ k + e ], G[ k + e + 1 ] ); if ( r ) { G[ k + e ] = r[ 2 ]; G[ k + e + 1 ] = r[ 3 ]; if ( r.length > 4 ) G[ k + e + 2 ] = r[ 4 ]; } }
+		if ( m.w ) G[ k + 6 ] = Math.min( G[ k + 6 ], m.w / 2 );
+
+	}
+	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0, A = d[ K ]; k < A.length; k += 5 ) for ( const m of WAY_MOVES ) {
+
+		const r = movedTo( m, A[ k ], A[ k + 1 ] );
+		if ( ! r ) continue;
+		A[ k ] = r[ 2 ]; A[ k + 1 ] = r[ 3 ]; if ( r.length > 4 ) A[ k + 3 ] = r[ 4 ]; if ( m.w ) A[ k + 2 ] = Math.min( A[ k + 2 ], m.w / 2 );
+		break;
+
+	}
+	// a wall point at the way's own level within 2 m of a moved way's old edge goes with that edge
+	if ( d.rw && E.length ) for ( let k = 0; k < d.rw.length; k += 8 ) for ( const e of [ 0, 3 ] ) {
+
+		const px = d.rw[ k + e ], pz = d.rw[ k + e + 1 ];
+		let best = null, bd = 2;
+		for ( const v of E ) {
+
+			const off = ( px - v[ 0 ] ) * v[ 4 ] + ( pz - v[ 1 ] ) * v[ 5 ], along = Math.abs( ( px - v[ 0 ] ) * v[ 5 ] - ( pz - v[ 1 ] ) * v[ 4 ] ), q = Math.abs( Math.abs( off ) - v[ 6 ] ) + along * 0.1 + ( v[ 8 ] === undefined ? 0 : Math.abs( d.rw[ k + e + 2 ] - v[ 8 ] ) * 5 );
+			if ( along < 5 && q < bd ) { bd = q; best = [ v, off ]; }
+
+		}
+		if ( ! best ) continue;
+		const v = best[ 0 ], s = Math.sign( best[ 1 ] || 1 ) * ( v[ 7 ] - v[ 6 ] );
+		d.rw[ k + e ] += v[ 2 ] + v[ 4 ] * s; d.rw[ k + e + 1 ] += v[ 3 ] + v[ 5 ] * s;
+
+	}
 
 }
 
@@ -1704,6 +1771,7 @@ export class Roads {
 			if ( d && d.b ) for ( let k = 0; k < d.b.length; k += 5 ) if ( d.b[ k ] === 9 && inPort( this.world, d.b[ k + 1 ], d.b[ k + 2 ] ) ) d.b[ k ] = 32;
 			// junction discs and caps of a dropped ramp hang where its top was (a black disc in the sky over the D-terminal yard)
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
+			if ( d && WAY_MOVES.length ) wayMoves( d );
 			if ( d ) wayLevels( d );
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );

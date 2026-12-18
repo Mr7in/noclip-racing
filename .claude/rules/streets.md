@@ -326,3 +326,12 @@ paths:
 ## Streets smoothed off their hill, second run on the right terrain (18 Dec 2026, morning)
 - hill-ways.py again once the terrain stood at its true place (map-build.md "The whole terrain stood 2.5 m too far north-east"): the model and the lidar now agree on 42 more runs
   (30 m+, 0.7..3.2 m off), 78 ways added to hill-rows.json. 36 boxes: -5_-7 338 -> 84, -21_1 258 -> 26, 14_-6 194 -> 0, 0_0 294 -> 157. Left out: 15196 (the car park beside it sank with it).
+
+## Ways drawn beside their real place: way-moves (map health steps, 18 Dec 2026, afternoon)
+- Where the map ran a street or ramp metres beside the real one, two streets at different levels lay over each other and the car met a step on its lane: 378,1071 (service ramp
+  19766 over street 19765, 2.4 m), 2472,1432 (slip road 7540 under carriageway 12881, 0.6 m), -5482,1741 (Haabersti ramp 16212 over 16227, 0.8 m).
+- `src/way-moves.json` ({ id, w?, why, p: [ [ old x, z, new x, z, level? ] ] }), roads.js `wayMoves` (before way-levels and rampOffGround): the listed vertices go to their new place in
+  the way's pieces, its ghosts, joint caps and discs on them, `w` is the new width, and the way's `rw` walls (at the way's own level, within 2 m of its old edge) go with the edge.
+  Read the new axis off the 2023 photo and the lidar's plateau side by side. Vertices at chunk edges are shared by two chunks: give both pieces the same row (one entry serves all).
+- Not for a way with paint of its own far off: the paint pack stays where it was planned (it was read off the photo, so it fits the new axis better).
+- Lock: steps.py 3 squares, the three steps gone, none over 18 cm new; boxes 0_2 141 -> 123, 4_2 187 -> 187, -11_3 142 -> 142; pictures before / after; npm test.
