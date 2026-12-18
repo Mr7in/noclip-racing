@@ -238,8 +238,10 @@
  },
  "5855_1811": {
   "verdict": "real",
-  "why": "footway beside a ramp lies 1.4 m up the embankment slope; low. 17 Dec 2026 (evening) looked: the cycle path (no way id, no heights) runs along the foot of the road's 1:2 embankment, lidar 43.1..43.3 flat at the toe; the game's terrain (smoothAt, the 5 m model) is itself 1.4..1.6 m high there (the bank smeared over ~28 m instead of ~11), street shaping adds 0. Not a shaping bug: needs heights for paths off the lidar (way-levels has only car ways with ids) or a terrain correction at bank toes; open. 18 Dec 2026 (d9acead): the path at the toe is right now (370 -> 52 m2, terrain-crisp); left: 138 m2 of paving at the ramp end 5845,1790, +1.7 m",
-  "date": "2026-12-16"
+  "why": "footway beside a ramp lies 1.4 m up the embankment slope; low. 17 Dec 2026 (evening) looked: the cycle path (no way id, no heights) runs along the foot of the road's 1:2 embankment, lidar 43.1..43.3 flat at the toe; the game's terrain (smoothAt, the 5 m model) is itself 1.4..1.6 m high there (the bank smeared over ~28 m instead of ~11), street shaping adds 0. Not a shaping bug: needs heights for paths off the lidar (way-levels has only car ways with ids) or a terrain correction at bank toes; open. 18 Dec 2026 (d9acead): the path at the toe is right now (370 -> 52 m2, terrain-crisp); left: 138 m2 of paving at the ramp end 5845,1790, +1.7 m (a real stair up the bank on the 2023 photo, 1 m out of place: not a fault to fix)",
+  "date": "2026-12-16",
+  "state": "fixed",
+  "commit": "d9acead"
  },
  "2716_1356": {
   "verdict": "real",
@@ -524,9 +526,11 @@
   "date": "2026-12-18"
  },
  "-7760_3197": {
-  "verdict": "not_a_fault",
-  "why": "quarry / building site, ground moved since the terrain survey",
-  "date": "2026-12-18"
+  "verdict": "real",
+  "why": "quarry road 1.3 m over the lidar: the map smoothed its slope; heights off the lidar (hill-rows.json)",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "see git log of this line"
  },
  "4113_-2048": {
   "verdict": "real",

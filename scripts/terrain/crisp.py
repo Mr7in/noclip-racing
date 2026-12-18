@@ -5,7 +5,7 @@
 #   python3 scripts/terrain/crisp.py find [N]        finds of scripts/health/latest/boxes.json with this cause, worst first
 #   python3 scripts/terrain/crisp.py add N           the N worst of them not in a zone yet -> zones.json
 #   python3 scripts/terrain/crisp.py build           scripts/terrain/zones.json -> public/terrain-crisp.json
-# zones.json: [ x, z, radius, mode, cap, why ]; mode "model" = the 5 m model, "lidar" = the 1 m lidar (a paved yard where the model
+# zones.json: [ x, z, radius, mode, cap, why ]; mode "model" = the 5 m model (the lidar where that is lower: a heap gone since; "raw" = without that), "lidar" = the 1 m lidar (a paved yard where the model
 # keeps stockpiles or a pit of an older survey: flat open ground only, at most `cap` m over the model, so not a roof; heaps, cars and houses take the nearest such ground).
 # Mode "low" = the lowest open lidar ground within 4 m, never over the model: the foot of a wall or a sunk walk narrower than two
 # nodes, so the step stands behind the paving's edge and not on it (the later zone wins where two overlap).
@@ -87,6 +87,7 @@ for x, z, R, mode, cap, *_ in Z:
 				lo, hi = lid( px, pz, 2, 10 ), lid( px, pz, 2, 90 )
 				if lo is not None and hi - lo < 0.5 and lo - r < cap: T[ j, i ] = lid( px, pz, 2, 40 )
 				else: T[ j, i ] = np.nan
+			if mode == 'model' and ( l := lid( px, pz, 2, 90 ) ) is not None and r - l > 0.6: T[ j, i ] = l # the surface model is never under the ground: an old heap
 			if mode == 'low': T[ j, i ] = min( r, min( ( l for a in ( -4, 0, 4 ) for b in ( -4, 0, 4 ) if ( l := lid( px + a, pz + b, 1, 90 ) ) is not None ), default = r ) )
 			key = '%d_%d' % ( gx // 400, gy // 400 ); C, dw = walled( px, pz ); T[ j, i ] -= C; H[ j, i ] = r < 0.4 or dw < 8 or ( gy % 400 * S + gx % 400 ) in HN.get( key, () ) or held( px, pz ) < 0
 	if mode == 'lidar': # a car, a tree or a house on the yard: from the open ground round it

@@ -292,3 +292,7 @@ paths:
   (HEALTH_OUT=<folder> for a trial) and set every zone whose find did not shrink to mode "off". First round: 47 of 52 stayed, 43 boxes went from about 22 300 to 13 000 m2 bad, none rose. It does not help
   where the street's own map height is off, or where the model has a newer building site's heap.
 - The car park at 863,1172 was the street's own height (14802..14804, 0.4..1.4 m over the lidar): rows in scripts/levels/hill-rows.json.
+- Second round the same night: 70 more finds tried, 49 stayed, 65 boxes 19 500 -> 15 900 m2. A heap the model still has came out sharper
+  (quarry, 7747,354): in mode "model" a node the lidar surface is 0.6 m+ under takes the lidar ("raw" = without that).
+- The quarry road at -7775,3205 (6367, 25407, 25408) ran 1.7 m over and under its own slope: rows in hill-rows.json (682 -> 108 m2).
+  It showed up as a box that rose although nothing near it was touched: check such a box with the change switched off first.
