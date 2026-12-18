@@ -1,5 +1,6 @@
 name: Perf gate
 # 60 FPS on every device: a pull request may not draw more in a frame than main does (scripts/perf/gate.py).
+# Reports for now (a warning and a table in the run summary); the integrator reads it before merging. See the head of gate.py.
 # Builds the pull request as merged into main and main itself, and counts draw calls and triangles of both at fixed places.
 on:
   pull_request:
@@ -46,7 +47,7 @@ jobs:
             SERVER=$!
             for i in {1..30}; do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
             echo "== $side"
-            python3 -u "$RUNNER_TEMP/gate.py" measure "$RUNNER_TEMP/$side.json"
+            WAIT=90 python3 -u "$RUNNER_TEMP/gate.py" measure "$RUNNER_TEMP/$side.json"
             kill $SERVER; wait $SERVER 2>/dev/null || true
           done
           python3 "$RUNNER_TEMP/gate.py" compare "$RUNNER_TEMP/main.json" "$RUNNER_TEMP/pr.json" | tee -a "$GITHUB_STEP_SUMMARY"

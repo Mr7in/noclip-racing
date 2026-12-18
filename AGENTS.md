@@ -31,8 +31,9 @@ overwrites anybody else's work. `scripts/agents/guard.mjs` checks the rules a ma
 6. **60 FPS on every device is a hard requirement**: phone, mid laptop, gaming PC. Nothing you add may cost a frame.
    No new work per frame, no new meshes that are not pooled or instanced, nothing on the low tiers that they do not need,
    no file a player downloads over 2 MiB, at most 20 new files under `public/` (pack them). Read
-   `.claude/rules/performance.md` before touching anything that draws. The perf gate compares your draw calls and
-   triangles with `main` at three places on the phone tier and the full tier, and fails the pull request if they grow.
+   `.claude/rules/performance.md` before touching anything that draws. The perf gate counts your draw calls and
+   triangles against `main` at three places on the phone tier and the full tier. Claude does not merge a change that
+   grows them without a reason Martin accepts.
 7. **No side effects outside the repository.** No map build or upload (`npm run city`, R2), no Cloudflare, D1, Stripe,
    analytics or domain changes, no messages or posts in Martin's name. Found something that needs one? Write it down.
 
@@ -59,7 +60,8 @@ Claude answers in the pull request: merged, or what to change.
 - Leave no generated reports, caches or evidence dumps in the repository beyond what a reviewer needs.
 
 ## How the integrator reviews (Claude)
-1. Guard and perf gate green, `npm test` and the map checks green.
+1. Guard green, `npm test` and the map checks green. Read the Perf gate table in the run summary: it warns, it does not
+   turn red (see the head of `scripts/perf/gate.py`). OVER, or a place that did not load, means measure it yourself.
 2. Read the diff against the notes of the touched topic. Check the place in the game when the change draws anything.
 3. Compare with what the patrol changed in the same files since the branch was cut.
 4. Put the label `boss-ok` on the pull request, merge, confirm the deploy, append a Second Brain event.

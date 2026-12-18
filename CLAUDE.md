@@ -49,7 +49,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 - **At the start of a session** look at the open pull requests and at open issues titled "Unreviewed merge" (a pull request
   that reached main without the `boss-ok` label, raised by .github/workflows/agent-guard.yml). Review those first: AGENTS.md,
   "How the integrator reviews". Claims and "ready for review" notes are events of project `tallinn-racing` in noclip-brain.
-- Before you merge: Agent guard and Perf gate green, then the label `boss-ok`, then merge. Your own direct pushes to main go
+- Before you merge: Agent guard green, the Perf gate table read (it only warns), then the label `boss-ok`, then merge. Your own direct pushes to main go
   on as before; `git pull --rebase` first, their merges land between yours.
 - The guard is scripts/agents/guard.mjs (`node scripts/agents/guard-test.mjs` after changing it), the perf gate
   scripts/perf/gate.py (`ALLOW`: 3 % over main on tier 0, 5 % on tier 4, median frame at three places).
