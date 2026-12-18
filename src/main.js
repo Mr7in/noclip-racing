@@ -1531,7 +1531,23 @@ function navSide( d ) {
 
 }
 
-function navOk() { const el = focusNow( navItems() ); if ( el ) el.click(); }
+// A / Enter on the focused item. On a car card in the garage it takes that car and moves the frame to the drive button, the
+// next A drives off (Martin, 19 Dec 2026); a locked car's card goes to its unlock button when there is one.
+function navOk() {
+
+	const el = focusNow( navItems() );
+	if ( ! el ) return;
+	if ( el.dataset.car && menuView === 'garage' && inMenu && ! paused ) {
+
+		garagePick( el.dataset.car );
+		const go = [ $( 'g-go' ), $( 'gl-pay' ) ].find( isShown );
+		if ( go ) focusOn( go );
+		return;
+
+	}
+	el.click();
+
+}
 
 // Q / E, LB / RB: the next tab of the screen (race kind, leaderboard group, settings page)
 function cycleTabs( d ) {

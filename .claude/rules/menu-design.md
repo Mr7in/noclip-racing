@@ -103,7 +103,11 @@ paths:
   (also one scrolled out of the list; under a short last row the last card), past the bottom row to #g-go, up from the top row
   to the tabs. Right on #g-go returns to the picked card (`navSide`). Left / right still walk the cars in order and wrap.
   `scrolledOut`: `moveDir` never targets an item scrolled out of sight in a list the focus is not in. Checked on a mock grid
-  (4 columns, scrolling panel) with Playwright, not in the game.
+  (4 columns, scrolling panel) with Playwright.
+- A on a car card (19 Dec 2026, Martin): `navOk` takes the car (`garagePick`) and moves the frame to #g-go (a locked car: to
+  #gl-pay when shown); the next A drives off. A mouse click is as before (a second click on the picked card drives).
+  Checked in the built game (vite preview, swiftshader) with the keyboard and a faked standard gamepad
+  (`navigator.getGamepads` overridden in an init script): D-pad up / down / left / right on the grid, A, A.
 - Still to do (plan in the project doc `claude/menuu-overhaul-skoop.md`): the setup tab for Jolt tuning in the garage, camera
   travel between sections, menu sounds, phone polish, the pause menu on the same components.
 
