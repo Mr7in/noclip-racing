@@ -271,3 +271,17 @@ paths:
   (its zone there takes the walls' correction off the nodes first: rebuild it after every patch-walls run beside a zone).
 - The lawn is the roof of an underground garage the map has as a house (top level with the ground behind): it lay in the lawn with
   a photo roof. Cut out whole with a prism in src/deckcuts-data.json (`P`, top 1000). patch-walls.py needs `pip install rasterio`.
+
+## Hand tunnels: pedestrian underpasses you can go through (map health scan, 18 Dec 2026)
+- Find -1413,3690 (Tammsaare tee by Selver, Martin's decision of 15 Dec: underpasses must be real): the map has the two road decks
+  (40594, 40596) and nothing under them. `src/hand-tunnels.json` ({ id, why, w, h, p: [ x, z, floor, ... ] }, all in one chunk; floor
+  heights off the 1 m lidar, the ends at the game's ground there): roads.js `handTunnels` puts a tunnel piece (kind 3, type 2) and
+  its two mouths (`d.tm`) into the chunk, so the road tunnel's box, lamps, raster, walls and ceiling all apply. `d.tunH` / `c.tunH`
+  = the chunk's clear height (2.3 m there; 5 m, as before, for road tunnels).
+- What a low underpass needed besides: driveY asks for the tunnel before the deck (the deck counts from 1.5 m under it); the raster
+  ends square at the mouths; the 5 m ground is masked a cell wider; base map areas, raised pavements and kerbs are cut on its
+  floor (`inMouth`, `emit`, the ring kerbs); an asphalt apron lies along the walls and before the mouths, a sill under the floor's end.
+- Checked: ground along the axis and 1.7 m off it (0.1..0.2 m per metre at the mouths, no step), solid only at the walls, the deck above
+  unchanged, drive-check 0 / 0 / 0 / 0, box -3_7 144 -> 137, Ülemiste's road tunnel box 3_3 487 -> 487, pictures from both mouths and inside.
+- Open: the real one has an open slot between the carriageways and stairs; the pedestrian tunnels under the Ülemiste roundabout
+  (651,2017) can be built the same way.

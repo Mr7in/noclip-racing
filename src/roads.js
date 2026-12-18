@@ -8,6 +8,7 @@ import { ParkedCars } from './parked.js';
 import { StreetNames } from './streetnames.js';
 import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
+import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import SIGNS from './signs-data.json'; // town limit signs: the hull of them is the town (outside it big road decks carry no footway)
@@ -78,6 +79,27 @@ function ownWay( own, f ) {
 
 	}
 	return n > 0 && m >= 0.8 * n;
+
+}
+// Hand tunnels (src/hand-tunnels.json: w width, h clear height, p = x, z, floor height, ...): a pedestrian underpass the map has
+// nothing for goes into the chunk holding its first point as a tunnel piece (kind 3, type 2) with its two mouths; `d.tunH` is the
+// chunk's clear height under the tunnel roof (5 m for road tunnels). One tunnel lies in one chunk. (map health scan, 18 Dec 2026)
+function handTunnels( d, e0, n0 ) {
+
+	if ( d.handTun ) return;
+	d.handTun = true;
+	const x0 = e0 - 542000, z1 = 6589000 - n0;
+	for ( const h of HAND_TUNNELS ) {
+
+		const p = h.p, n = p.length;
+		if ( p[ 0 ] < x0 || p[ 0 ] >= x0 + 250 || p[ 1 ] <= z1 - 250 || p[ 1 ] > z1 ) continue;
+		const flat = [], ys = [];
+		for ( let k = 0; k < n; k += 3 ) { flat.push( p[ k ], p[ k + 1 ] ); ys.push( p[ k + 2 ] ); }
+		( d.w || ( d.w = [] ) ).push( [ 3, h.w, 0, 0, 2, 0, 0, flat, 0, ys ] );
+		for ( const [ a, b ] of [ [ 0, 3 ], [ n - 3, n - 6 ] ] ) { const dx = p[ b ] - p[ a ], dz = p[ b + 1 ] - p[ a + 1 ], l = Math.hypot( dx, dz ) || 1; ( d.tm || ( d.tm = [] ) ).push( p[ a ], p[ a + 1 ], p[ a + 2 ], dx / l, dz / l, h.w / 2 + 0.3 ); }
+		d.tunH = h.h;
+
+	}
 
 }
 // hand islands (src/hand-islands.json): each goes into the data of the chunk holding its first point as a base map island
@@ -1652,7 +1674,7 @@ export class Roads {
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
 			if ( d ) crossingRails( d );
-			if ( d ) handIslands( d, c.e0, c.n0 );
+			if ( d ) { handIslands( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); }
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing
@@ -2120,6 +2142,7 @@ export class Roads {
 			if ( SEEN ) for ( const S of SLABS ) each( S, S[ 4 ] + 2, ( k, t, l, o ) => { if ( t >= - 2 && t <= l + 2 && Math.abs( o ) <= S[ 4 ] + 0.05 ) SEEN[ k ] = 0; } );
 
 		};
+		const TH = d.tunH || 5; // clear height under a tunnel's roof (a pedestrian underpass is lower)
 		const walls = []; // bridge and tunnel edges the car cannot cross: ax, az, ay, bx, bz, by, half width, type
 
 		// ---- pass 1: heights and surface types (own roads, and the neighbours' roads that reach into this chunk) ----
@@ -2235,7 +2258,14 @@ export class Roads {
 
 		}
 
-		c.surf = ras; c.up = raisedMask; c.roadY = LV[ 0 ]; c.deck = LV[ 1 ]; c.tun = LV[ 2 ]; c.walls = walls.length ? walls : null;
+		// a hand tunnel ends square at its mouths: the raster's round cap reached 2.5 m out, where no floor is drawn (a hole to the sky)
+		if ( d.tunH && LV[ 2 ] ) for ( let k = 0, M = d.tm; k < M.length; k += 6 ) {
+
+			const [ mi, mj ] = cell( M[ k ], M[ k + 1 ] ), R = M[ k + 5 ] + 2;
+			for ( let j = Math.max( 0, Math.floor( mj - R ) ); j <= Math.min( N - 1, mj + R ); j ++ ) for ( let i = Math.max( 0, Math.floor( mi - R ) ); i <= Math.min( N - 1, mi + R ); i ++ ) if ( ( ox + i + 0.5 - M[ k ] ) * M[ k + 3 ] + ( oz - j - 0.5 - M[ k + 1 ] ) * M[ k + 4 ] < - 0.3 ) LV[ 2 ][ j * N + i ] = NaN;
+
+		}
+		c.surf = ras; c.up = raisedMask; c.roadY = LV[ 0 ]; c.deck = LV[ 1 ]; c.tun = LV[ 2 ]; c.tunH = TH; c.walls = walls.length ? walls : null;
 		yield; if ( ! c.alive ) return;
 		// ---- the ground takes the shape of the streets: raised or cut to the road, blending out over 12 m ----
 		// Retaining walls (d.rw, prepare-extra): a street on an embankment or in a cutting with no room for a bank. Outside a
@@ -2573,18 +2603,20 @@ export class Roads {
 
 			const V = LV[ 2 ] || new Float32Array( 0 ), data = new Uint8Array( N * N * 4 );
 			let any = false;
+			const beyondMouth = ( x, z ) => { for ( let k = 0, M = d.tm; k < M.length; k += 6 ) if ( ( x - M[ k ] ) * M[ k + 3 ] + ( z - M[ k + 1 ] ) * M[ k + 4 ] < 0 && Math.hypot( x - M[ k ], z - M[ k + 1 ] ) < 8 ) return true; return false; };
 			if ( corr ) for ( let k = 0; k < N * N; k ++ ) if ( corr[ k ] >= 2 ) { data[ k * 4 ] = 255; any = true; }
 			for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) {
 
 				if ( i === 0 && ( j & 7 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
-				const k = j * N + i, v = V[ k ];
+				const k = j * N + i; let v = V[ k ];
+				if ( d.tunH && v !== v && ! beyondMouth( ox + i + 0.5, oz - j - 0.5 ) ) for ( let jj = Math.max( 0, j - 1 ); jj <= Math.min( N - 1, j + 1 ); jj ++ ) for ( let ii = Math.max( 0, i - 1 ); ii <= Math.min( N - 1, i + 1 ); ii ++ ) { const t = V[ jj * N + ii ]; if ( t === t ) v = t; } // a cell more, or the ground pokes through the walls
 				if ( v === undefined || v !== v ) continue;
 				// the ground mesh is a 5 m grid: between a point down in the cutting and one up on the surface it slopes through
 				// the tunnel box. So the lowest ground within a grid step decides, not the ground right here.
 				const gx = ox + i + 0.5, gz = oz - j - 0.5;
 				const low = Math.min( W.height( gx, gz ), W.heightSmooth( gx, gz ), W.height( gx - 5, gz ), W.height( gx + 5, gz ), W.height( gx, gz - 5 ), W.height( gx, gz + 5 ),
 					W.height( gx - 5, gz - 5 ), W.height( gx + 5, gz - 5 ), W.height( gx - 5, gz + 5 ), W.height( gx + 5, gz + 5 ) );
-				if ( low < v + 5.4 ) { data[ k * 4 ] = 255; any = true; }
+				if ( low < v + TH + 0.4 ) { data[ k * 4 ] = 255; any = true; }
 
 			}
 
@@ -2758,11 +2790,11 @@ export class Roads {
 
 			};
 			const rL = reach( 1 ), rR = reach( - 1 ), twin = rL > hw + 0.4 || rR > hw + 0.4;
-			if ( g < y + 5.1 && ! twin ) continue;
-			const top = Math.max( g, y + 5.5 ) + 0.4;
+			if ( g < y + 5.1 && ! twin && ! d.tunH ) continue;
+			const top = d.tunH ? y + TH + 0.6 : Math.max( g, y + 5.5 ) + 0.4;
 			for ( const o of [ 0, 0.5 ] ) {
 
-				const p0 = T.v( x + lx * rL + ux * o, z + lz * rL + uz * o, 0, y + 4.9 ), p1 = T.v( x - lx * rR + ux * o, z - lz * rR + uz * o, 0, y + 4.9 );
+				const p0 = T.v( x + lx * rL + ux * o, z + lz * rL + uz * o, 0, y + TH - 0.1 ), p1 = T.v( x - lx * rR + ux * o, z - lz * rR + uz * o, 0, y + TH - 0.1 );
 				const q0 = T.v( x + lx * rL + ux * o, z + lz * rL + uz * o, 0, top ), q1 = T.v( x - lx * rR + ux * o, z - lz * rR + uz * o, 0, top );
 				T.quad( p0, p1, q1, q0 );
 
@@ -2779,7 +2811,7 @@ export class Roads {
 				for ( const o of [ 0, 0.5 ] ) {
 
 					const f0 = T.v( x + lx * s * a + ux * o, z + lz * s * a + uz * o, 0, y - 0.6 ), f1 = T.v( x + lx * s * r + ux * o, z + lz * s * r + uz * o, 0, y - 0.6 );
-					const h0 = T.v( x + lx * s * a + ux * o, z + lz * s * a + uz * o, 0, y + 4.9 ), h1 = T.v( x + lx * s * r + ux * o, z + lz * s * r + uz * o, 0, y + 4.9 );
+					const h0 = T.v( x + lx * s * a + ux * o, z + lz * s * a + uz * o, 0, y + TH - 0.1 ), h1 = T.v( x + lx * s * r + ux * o, z + lz * s * r + uz * o, 0, y + TH - 0.1 );
 					if ( ( s > 0 ) === ( o === 0 ) ) T.quad( f0, f1, h1, h0 ); else T.quad( f0, h0, h1, f1 );
 
 				}
@@ -2878,6 +2910,12 @@ export class Roads {
 
 			const ri = Math.floor( x - ox ), rj = Math.floor( oz - z );
 			let v = Infinity;
+			if ( d.tunH ) { // nothing else is drawn on a hand underpass's own floor, nor within a metre of it (it has its own apron)
+
+				for ( let jj = Math.max( 0, rj - 1 ); jj <= Math.min( N - 1, rj + 1 ); jj ++ ) for ( let ii = Math.max( 0, ri - 1 ); ii <= Math.min( N - 1, ri + 1 ); ii ++ ) { const t = TV[ jj * N + ii ]; if ( t === t ) return true; }
+				return false;
+
+			}
 			for ( let dj = - 2; dj <= 2; dj += 2 ) for ( let di = - 2; di <= 2; di += 2 ) {
 
 				const ii = ri + di, jj = rj + dj;
@@ -2890,7 +2928,7 @@ export class Roads {
 			return v < Infinity && W.heightSmooth( x, z ) > v + 1;
 
 		} : null;
-		const areaCut = inMouth ? ( ax, az, bx, bz ) => ( wallCut && wallCut( ax, az, bx, bz ) ) || inMouth( ax, az ) || inMouth( bx, bz ) || inMouth( ( ax + bx ) / 2, ( az + bz ) / 2 ) : wallCut;
+		const areaCut = inMouth ? ( ax, az, bx, bz ) => ( wallCut && wallCut( ax, az, bx, bz ) ) || inMouth( ax, az ) || inMouth( bx, bz ) || inMouth( ( ax + bx ) / 2, ( az + bz ) / 2 ) || ( d.tunH && Math.hypot( bx - ax, bz - az ) > 1.5 && [ 0.125, 0.25, 0.375, 0.625, 0.75, 0.875 ].some( t => inMouth( ax + ( bx - ax ) * t, az + ( bz - az ) * t ) ) ) : wallCut; // (a hand underpass is narrower than half a triangle)
 		// Overlapping areas of different surfaces: the base map's pieces sometimes lie on top of each other (an island and an
 		// asphalt footway with one outline), and OSM's parking polygons (type 3) reach over the base map's paved yards. Laid
 		// a centimetre apart on grids of different sizes, the two fought: blotches of dark asphalt in the light paving
@@ -3224,7 +3262,10 @@ export class Roads {
 				const ab = ( bx - ax ) ** 2 + ( bz - az ) ** 2, bq = ( qx - bx ) ** 2 + ( qz - bz ) ** 2, qa = ( ax - qx ) ** 2 + ( az - qz ) ** 2, m = Math.max( ab, bq, qa );
 				// only where the flat triangle would leave the surface by more than 2.5 cm, half the raise (most pavements stay as they were)
 				const bend = () => { const ya = hY( ax, az ), yb = hY( bx, bz ), yq = hY( qx, qz ); return Math.abs( hY( ( ax + bx ) / 2, ( az + bz ) / 2 ) - ( ya + yb ) / 2 ) > 0.025 || Math.abs( hY( ( bx + qx ) / 2, ( bz + qz ) / 2 ) - ( yb + yq ) / 2 ) > 0.025 || Math.abs( hY( ( qx + ax ) / 2, ( qz + az ) / 2 ) - ( yq + ya ) / 2 ) > 0.025 || Math.abs( hY( ( ax + bx + qx ) / 3, ( az + bz + qz ) / 3 ) - ( ya + yb + yq ) / 3 ) > 0.025; };
-				if ( m > 9 && depth < 8 && bend() ) {
+				// a hand underpass goes through: split to ~1.3 m along its edge, nothing on its floor
+				const inT = d.tunH && areaCut && ( areaCut( ax, az, bx, bz ) || areaCut( bx, bz, qx, qz ) || areaCut( qx, qz, ax, az ) );
+				if ( inT && m <= 1.7 ) return;
+				if ( ( inT && depth < 14 ) || ( m > 9 && depth < 8 && bend() ) ) {
 
 					if ( m === ab ) { const mx = ( ax + bx ) / 2, mz = ( az + bz ) / 2; emit( T, seen, ax, az, mx, mz, qx, qz, flip, depth + 1 ); emit( T, seen, mx, mz, bx, bz, qx, qz, flip, depth + 1 ); }
 					else if ( m === bq ) { const mx = ( bx + qx ) / 2, mz = ( bz + qz ) / 2; emit( T, seen, ax, az, bx, bz, mx, mz, flip, depth + 1 ); emit( T, seen, ax, az, mx, mz, qx, qz, flip, depth + 1 ); }
@@ -3356,6 +3397,21 @@ export class Roads {
 
 				}
 
+				if ( d.tunH && areaCut ) { // nor through a hand underpass
+
+					let run = [ pts[ 0 ] ];
+					const flush = () => { if ( run.length > 1 ) B.kerb.wall( run, 0, null, 0.055, RAISE + 0.07 ); run = []; };
+					for ( let k = 1; k < pts.length; k ++ ) {
+
+						const a = pts[ k - 1 ], b = pts[ k ], m = Math.max( 1, Math.ceil( Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) ) );
+						for ( let q = 1; q <= m; q ++ ) { const e = a.map( ( v, i ) => v + ( b[ i ] - v ) * q / m ); if ( areaCut( e[ 0 ], e[ 1 ], e[ 0 ], e[ 1 ] ) ) flush(); else run.push( e ); }
+
+					}
+					flush();
+					continue;
+
+				}
+
 				B.kerb.wall( pts, 0, null, 0.055, RAISE + 0.07 );
 
 			}
@@ -3431,7 +3487,7 @@ export class Roads {
 				// tunnel: walls and a ceiling; near the mouths the box stands out of the ground as the portal. The walls run on
 				// mitred offset lines (`mitred`): offset square to each segment, the outer side of every bend left a slit
 				// that showed the sky as a thin pole of light in the wall (Ülemiste tunnel, 16 Dec 2026)
-				for ( const sd of [ - 1, 1 ] ) B.tunnel.wall( mitred( pts, sd * ( hw + 0.3 ) ), 0, ys, - 0.2, 5.0 );
+				for ( const sd of [ - 1, 1 ] ) B.tunnel.wall( mitred( pts, sd * ( hw + 0.3 ) ), 0, ys, - 0.2, TH + ( d.tunH ? 0.6 : 0 ) );
 				// the roof reaches halfway to a twin tube beside it (see tunGap)
 				const roofTo = sd => p => {
 
@@ -3441,7 +3497,24 @@ export class Roads {
 					return sd * ( e === null ? hw + 0.3 : ( hw + 0.3 + e ) / 2 + 0.05 );
 
 				};
-				B.tunnel.strip( pts, roofTo( - 1 ), roofTo( 1 ), 5.0, 4, ys );
+				B.tunnel.strip( pts, roofTo( - 1 ), roofTo( 1 ), TH, 4, ys );
+				if ( d.tunH ) {
+
+					B.tunnel.strip( pts, roofTo( - 1 ), roofTo( 1 ), TH + 0.6, 4, ys ); // the slab's top, seen at the mouths beyond the road
+					// an asphalt apron on the ground along the walls and before the mouths, where the ground is cut away round the box
+					const P2 = pts.map( p => [ p[ 0 ], p[ 1 ] ] ), n2 = P2.length;
+					const PE = P2.map( p => p.slice() ); // 0.6 m past the ends, over the mouths' own aprons
+					for ( const [ a, b ] of [ [ PE[ 0 ], P2[ 1 ] ], [ PE[ n2 - 1 ], P2[ n2 - 2 ] ] ] ) { const l = Math.hypot( a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] ) || 1; a[ 0 ] += ( a[ 0 ] - b[ 0 ] ) / l * 0.6; a[ 1 ] += ( a[ 1 ] - b[ 1 ] ) / l * 0.6; }
+					for ( const sd of [ - 1, 1 ] ) B.asphalt.strip( PE, Math.min( sd * ( hw + 0.3 ), sd * ( hw + 2.4 ) ), Math.max( sd * ( hw + 0.3 ), sd * ( hw + 2.4 ) ), 0.055, 1 );
+					for ( const [ a, b ] of [ [ P2[ 0 ], P2[ 1 ] ], [ P2[ n2 - 1 ], P2[ n2 - 2 ] ] ] ) {
+
+						const dx = a[ 0 ] - b[ 0 ], dz = a[ 1 ] - b[ 1 ], l = Math.hypot( dx, dz ) || 1, e = hw + 2.4, ya = ys[ a === P2[ 0 ] ? 0 : n2 - 1 ];
+						for ( const o of [ 0, 0.05 ] ) B.tunnel.wall( [ [ a[ 0 ] + dz / l * hw + dx / l * o, a[ 1 ] - dx / l * hw + dz / l * o ], [ a[ 0 ] - dz / l * hw + dx / l * o, a[ 1 ] + dx / l * hw + dz / l * o ] ], 0, [ ya, ya ], - 0.8, 0.07 ); // the sill under the floor's end
+						for ( let o = - e; o < e - 0.1; o += e / 4 ) B.asphalt.strip( [ [ a[ 0 ], a[ 1 ] ], [ a[ 0 ] + dx / l * 2.4, a[ 1 ] + dz / l * 2.4 ] ], o, o + e / 4, 0.06, 0.8 );
+
+					}
+
+				}
 				// light wall panels on both sides, a hand's breadth inside the structural wall
 				// (0.4 m past each end of the piece, so two pieces meeting at a bend leave no slit between their panels)
 				for ( const sd of [ - 1, 1 ] ) {
@@ -3453,7 +3526,7 @@ export class Roads {
 						ext[ e ][ 0 ] += dx / l * 0.4; ext[ e ][ 1 ] += dz / l * 0.4;
 
 					}
-					B.tunpanel.wall( ext, 0, ys, 0.25, 3.8 );
+					B.tunpanel.wall( ext, 0, ys, 0.25, Math.min( 3.8, TH - 0.25 ) );
 
 				}
 				// two rows of lamp fittings under the ceiling, 1.5 m long every 4 m
@@ -3471,7 +3544,7 @@ export class Roads {
 				for ( let s = 1; s + 1.5 < tl[ tl.length - 1 ]; s += 4 ) {
 
 					const p0 = tAt( s ), p1 = tAt( s + 1.5 ), seg = [ p0.slice( 0, 2 ), p1.slice( 0, 2 ) ], sy = p0[ 2 ] === undefined ? null : [ p0[ 2 ], p1[ 2 ] ];
-					for ( const o of [ - lo, lo ] ) B.tunlamp.strip( seg, o - 0.15, o + 0.15, 4.96, 2, sy );
+					for ( const o of [ - lo, lo ] ) B.tunlamp.strip( seg, o - 0.15, o + 0.15, TH - 0.04, 2, sy );
 
 				}
 
@@ -4931,6 +5004,13 @@ export class Roads {
 		const c = this.at( x, z );
 		if ( ! c ) return null;
 		const fx = this._fx, fy = this._fy;
+		if ( c.tun && c.tunH < 5 && yRef !== undefined ) { // a low underpass: its floor is less than 1.5 m + a car under the deck over it
+
+			const v = this.sample( c.tun, fx, fy );
+			if ( v === v && yRef < v + c.tunH - 0.3 ) return v + 0.065;
+
+		}
+
 		if ( c.deck ) {
 
 			const v = this.sample( c.deck, fx, fy );
@@ -4942,7 +5022,7 @@ export class Roads {
 		if ( c.tun ) {
 
 			const v = this.sample( c.tun, fx, fy );
-			if ( v === v && yRef !== undefined && yRef < v + 4.2 ) return v + 0.065;
+			if ( v === v && yRef !== undefined && yRef < v + c.tunH - 0.8 ) return v + 0.065;
 
 		}
 
@@ -5017,7 +5097,7 @@ export class Roads {
 		const c = this.at( x, z );
 		if ( ! c ) return Infinity;
 		let top = Infinity;
-		if ( c.tun ) { const v = this.sample( c.tun, this._fx, this._fy ); if ( v === v && y < v + 5 && y > v - 2 ) top = v + 5; }
+		if ( c.tun ) { const v = this.sample( c.tun, this._fx, this._fy ); if ( v === v && y < v + c.tunH && y > v - 2 ) top = v + c.tunH; }
 		if ( c.deck ) { const v = this.sample( c.deck, this._fx, this._fy ); if ( v === v && y < v - 1.6 ) top = Math.min( top, v - 0.9 ); }
 		return top;
 
@@ -5067,7 +5147,7 @@ export class Roads {
 			const t = ( ( p.x - ax ) * dx + ( p.z - az ) * dz ) / l2;
 			if ( t < 0 || t > 1 ) continue;
 			const y = Wl[ k + 2 ] + ( Wl[ k + 5 ] - Wl[ k + 2 ] ) * t;
-			if ( p.y < y - 0.6 || p.y > y + ( Wl[ k + 7 ] === 2 ? 5 : 2.2 ) ) continue;
+			if ( p.y < y - 0.6 || p.y > y + ( Wl[ k + 7 ] === 2 ? c.tunH : 2.2 ) ) continue;
 			const l = Math.sqrt( l2 ), sx = dz / l, sz = - dx / l; // unit normal to the segment
 			const dl = ( p.x - ax ) * sx + ( p.z - az ) * sz, hw = Wl[ k + 6 ];
 			const pen = Math.abs( dl ) + 0.62 - ( hw + 0.25 );
