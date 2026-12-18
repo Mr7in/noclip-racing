@@ -2365,7 +2365,31 @@ export class Roads {
 				const ax = RW[ k ], az = RW[ k + 1 ], ay = RW[ k + 2 ], bx = RW[ k + 3 ], bz = RW[ k + 4 ], by = RW[ k + 5 ], fy = RW[ k + 6 ], room = RW[ k + 7 ];
 				// outside: the ground at the level found there (a street beside a ramp, the ground over a cutting), 15 m out at
 				// least: the smoothed terrain model spreads a bank about that far
-				if ( pass === 0 ) band( ax, az, bx, bz, 0.3, Math.max( 15, Math.abs( room ) + 6 ), ( q, x, z ) => { if ( V[ q ] !== V[ q ] ) { seedRW[ q ] = 1; seedY[ q ] = fy - W.smoothAt( x, z ) - ( TC ? TC[ q ] : 0 ); } } );
+				if ( pass === 0 ) band( ax, az, bx, bz, 0.3, Math.max( 15, Math.abs( room ) + 6 ), ( q, x, z, o ) => {
+
+					if ( V[ q ] === V[ q ] ) return;
+					let yo = fy;
+					// (map health scan find 6400,-441, 18 Dec 2026) over a rock cutting a street may run higher than the rock's edge
+					// (Laagna tee's slip roads, 1..3 m): level ground at the edge's height right up to it left the street on a dam with its
+					// pavements sunk beside it. The ground climbs from the rock's edge to the first street behind it
+					if ( k >= CUT0 ) {
+
+						const L = Math.hypot( bx - ax, bz - az ) || 1, lx = ( bz - az ) / L, lz = - ( bx - ax ) / L;
+						for ( let e = 1; e <= 26; e ++ ) {
+
+							const i = Math.floor( x + lx * ( e - o ) - ox ), j = Math.floor( oz - ( z + lz * ( e - o ) ) );
+							if ( i < 0 || j < 0 || i >= N || j >= N ) continue;
+							const v = V[ j * N + i ];
+							if ( v !== v ) continue;
+							if ( v > fy + 0.3 && v < fy + 4 ) { if ( o > e + 4 && o > 15 ) return; yo = fy + ( v - fy ) * Math.min( 1, Math.max( 0, o - 1 ) / Math.max( 1, e - 2 ) ); }
+							break;
+
+						}
+
+					}
+					seedRW[ q ] = 1; seedY[ q ] = yo - W.smoothAt( x, z ) - ( TC ? TC[ q ] : 0 );
+
+				} );
 				// inside: the walled street. Between its kerb and the wall (and between two carriageways in one cutting or on one
 				// bank) the ground is at the street's own level, for driving and for what lies on the ground
 				else band( ax, az, bx, bz, k >= CUT0 ? - 40 : - 22, 0.3, ( q, x, z, o, t ) => {

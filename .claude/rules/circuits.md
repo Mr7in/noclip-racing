@@ -265,4 +265,14 @@ paths:
 - `python3 scripts/cuttings/ramp-walls.py [WRITE=1]` (after laagna, facades, tree-walls, recessed): an end's top comes down to the lowest car way 0.5..15 m behind it.
   33 segments along the whole cutting; most ends are now within 0.5 m of the lidar behind the wall (5336,-430: lidar 35.1, was 39.0, is 35.1).
 - Lock: walls/check.py 5553,-440 43 -> 3 steps; 2930,270 7; boxes 11_-1 671 -> 463, 12_-1 345 -> 247, 10_-1 640 -> 558, 12_-2 312 -> 244, 9_-1 25 -> 0, none of ten rose; pictures; npm test.
-- Open: the short wall that closes a cutting's end still stands across the grass beside these slip roads; way 11073 at 6400,-441 has 0.5 m steps.
+- Open: the short wall that closes a cutting's end still stands across the grass beside these slip roads.
+
+## The ground between a cutting's rock and a higher street behind it (map health find 6400,-441, 18 Dec 2026, midday)
+- Slip road 11073 (steps up to 0.5 m on the lane, grey and pale shards across it): the "rock top" beside it, 42.5 m, was birch crowns; the ground is a 1 : 4 wooded bank
+  (36.3 -> 39.2 m, model and photo). tree-walls.py has a `BANK` list for such places (photo + bare ground looked at): 14 segments out, x 6325..6508, the end tapered.
+  OVER=0.8 lists walls that stand less than 4 m over the bare ground; look at the photo before adding one.
+- The opposite fault along the whole canal (42 wall ends): roads.js laid the ground level at the rock's top up to 26 m back, also where the street behind it runs 1..3 m
+  higher: the street stood on a dam, its pavements and junction corners sunk beside it. Now the outside band of a cutting wall climbs from the rock's edge to the first
+  street behind it (0.3..4 m higher) and stops 4 m past that street. ramp-walls.py stays the answer for a street LOWER than the rock's top.
+- Lock: 13 boxes 4 658 -> 3 701 m2, none rose (12_-1 247 -> 0, 10_-1 558 -> 398, 6_0 537 -> 347); walls/check.py at 9 places: 13 steps gone, none new; pictures; npm test.
+- tree-walls.py did not start since the terrain change of this morning (a decorator had landed on the wrong line); fixed.
