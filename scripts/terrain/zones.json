@@ -218,5 +218,8 @@
 [-1780.3, 4752.6, 37, "off", 0, "find in box -4_9, tried on the right model too"],
 [-2535.3, 2639.7, 37, "model", 0, "find in box -6_5"],
 [8451.0, -2071.8, 36, "model", 0, "find in box 16_-5"],
-[-8496.0, -1470.3, 37, "model", 0, "find in box -17_-3"]
+[-8496.0, -1470.3, 37, "model", 0, "find in box -17_-3"],
+[-1030, 4843, 18, "set", 43.75, "Järve keskus ramp"],
+[-1018, 4836, 18, "set", 43.75, "Järve keskus ramp"],
+[-1007, 4831, 18, "set", 43.75, "Järve keskus ramp"]
 ]

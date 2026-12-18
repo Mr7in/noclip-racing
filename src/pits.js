@@ -13,7 +13,7 @@ export const PITS = LIST.map( r => {
 	const e = q.map( ( u, i ) => { const v = q[ ( i + 1 ) % q.length ], dx = v[ 0 ] - u[ 0 ], dz = v[ 1 ] - u[ 1 ], l = Math.hypot( dx, dz ); return [ u[ 0 ], u[ 1 ], sg * dz / l, - sg * dx / l ]; } );
 	const mx = ( q[ 0 ][ 0 ] + q[ 1 ][ 0 ] ) / 2, mz = ( q[ 0 ][ 1 ] + q[ 1 ][ 1 ] ) / 2, n = q.length;
 	let ux = ( q[ 2 ][ 0 ] + q[ n - 1 ][ 0 ] ) / 2 - mx, uz = ( q[ 2 ][ 1 ] + q[ n - 1 ][ 1 ] ) / 2 - mz; const l = Math.hypot( ux, uz ); ux /= l; uz /= l;
-	return { id: r.id, q, e, y: r.y, vents: r.vents, door: r.door, bare: r.bare, flat: r.flat, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
+	return { id: r.id, q, e, y: r.y, vents: r.vents, door: r.door, bare: r.bare, flat: r.flat, drop: r.drop, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
 
 } );
 
@@ -114,6 +114,15 @@ export function dropWays( d ) {
 	};
 	// `flat`: the map let the way sink towards the ramp: up to the mouth it keeps the mouth's level
 	const lift = ( x, z, y ) => { for ( const P of PITS ) if ( P.flat ) { const s = along( P, x, z ); if ( s > - 45 && s <= 0.5 && Math.abs( ( x - P.mx ) * P.uz - ( z - P.mz ) * P.ux ) < 2 - s * 0.05 ) return Math.max( y, P.y[ 1 ] ); } return y; };
+	// `drop`: ways that run on from the closed end inside the house or under the yard (the map had them on the ground), with their walls
+	const L = PITS.flatMap( P => P.drop || [] ), gone = ( d.w || [] ).filter( w => L.includes( w[ 12 ] ) );
+	if ( gone.length ) {
+
+		const on = ( x, z, r ) => gone.some( w => { const f = w[ 7 ]; for ( let k = 0; k + 3 < f.length; k += 2 ) { const dx = f[ k + 2 ] - f[ k ], dz = f[ k + 3 ] - f[ k + 1 ], t = Math.max( 0, Math.min( 1, ( ( x - f[ k ] ) * dx + ( z - f[ k + 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ); if ( Math.hypot( f[ k ] + dx * t - x, f[ k + 1 ] + dz * t - z ) < w[ 1 ] / 2 + r ) return true; } return false; } );
+		d.w = d.w.filter( w => ! gone.includes( w ) );
+		if ( d.rw ) { const r = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ! on( ( d.rw[ k ] + d.rw[ k + 3 ] ) / 2, ( d.rw[ k + 1 ] + d.rw[ k + 4 ] ) / 2, 1 ) ) for ( let e = 0; e < 8; e ++ ) r.push( d.rw[ k + e ] ); d.rw = r; }
+
+	}
 	if ( d.w ) d.w = d.w.map( w => w[ 4 ] || ! bb( w[ 7 ] ) ? w : inn( w[ 7 ] ) ? null : cut( w ) ).filter( w => w );
 	if ( d.rw ) { const r = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ! pitAt( ( d.rw[ k ] + d.rw[ k + 3 ] ) / 2, ( d.rw[ k + 1 ] + d.rw[ k + 4 ] ) / 2, 2.5 ) ) for ( let e = 0; e < 8; e ++ ) r.push( d.rw[ k + e ] ); d.rw = r; } // (the cut has its own walls)
 	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) { const A = d[ K ], r = []; for ( let k = 0; k < A.length; k += 5 ) if ( ! pitAt( A[ k ], A[ k + 1 ], 1.5 ) ) for ( let e = 0; e < 5; e ++ ) r.push( A[ k + e ] ); d[ K ] = r; } // the round ends of those ways

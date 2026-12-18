@@ -333,3 +333,16 @@ paths:
   3..5 m (way-moves.json): the motorway's bank lay over the mouths.
 - Checked: both mouths of all three in pictures, no step and nothing solid in either lane through them, steps.py 3 squares, boxes 19_0 820 -> 526, 20_-3 232 -> 45; the third box's
   middle lies outside the game, so scan.py cannot load it. Left: ragged ground beside the cut walls at the mouths, a grey lump of asphalt on the bank right of 17412's north mouth.
+
+## Footbridges that sagged to the ground at their ends: foot-levels (map health steps, 18 Dec 2026, evening)
+- Find 2283,12329: the end of the footbridge over the motorway lay across the lanes of the street beside it (2.3 m step). The map build eased every footbridge's ends onto the
+  smoothed 5 m terrain, which has no 6 m wide bank, so the deck came down 1.5..8 m early. Worst: the footbridge over the Ülemiste rail yard (4478,1440) lay on the tracks (4.5 m step on a
+  service road).
+- `python3 scripts/levels/foot-levels.py find` lists footbridge decks 1 m+ under the lidar; a place goes into `PLACES`, the script reads deck and paths off the 1 m lidar -> `src/foot-levels.json`.
+  roads.js `footLevels`: deck points take the line's heights; the paths up to it go to the raster as ghost pieces with heights (kind 6), so the ground makes the bank under them.
+  Mode 'stairs' (a bridge up in the air at both ends): the mapped stairs hang on the deck's end as a slope, piers about every 18 m clear of roads and tracks (places not from the photo).
+- Left out by eye: footways on a road's own deck (deckwalks-data.json, not drawn as bridges), the Vanasadam gallery, boardwalks under trees, 9888,-1070 (the path west of it is not in the map).
+- Checked: steps.py 6 squares (-2.29, 4.49 and -0.85 m gone, none new), boxes 4_24 68 -> 0, 9_22 26 -> 0, 8_3 145 -> 141, 8_2 1007 same; ground profile up and over two of the bridges (no step over
+  0.06 m, stairs slope 0.41 per 0.5 m); drive-check 0; pictures; npm test.
+- Järve keskus (-1033,4846): the ramp down under the mall was a hump across the car park's lane. Now a sunk ramp (`jarve-keskus` in garage-ramps.json) with a shut door; new option `drop`
+  (way ids that run on inside the house, with their `rw` walls), `NO_WALLS` for the rest of the map's walls there, crisp zones "set" at the yard's level. Box -3_9 337 -> 217.
