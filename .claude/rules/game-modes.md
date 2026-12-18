@@ -293,5 +293,6 @@ paths:
   `canShare( files )` is false only the download shows. Events `replay` `rec`, `clip` (type, MB), `share`, `shared`, `save`, `share-no`.
   Not built: frame-stepped WebCodecs export (a slow device drops frames in a real-time clip), trimming the end.
   Seen headless: an 8 s mp4 comes out and plays. **Not tried: the share sheet on a phone, the sound in the clip.**
+- **The mark shows `tallinn.racing` only** (Martin, 19 Dec, 01:42); the clip's link `https://tallinn.racing/c/<code>` is the text of the share ("Proovi ise samas kohas: ..."), where it can be tapped. A downloaded clip carries no link.
 - Test: `node scripts/replay-test.mjs` (in `npm test`). Seen in a headless browser at 960 x 540 and 390 x 844: all three cameras,
   both frames, the bar. **Not seen on a real phone or with a pad.**

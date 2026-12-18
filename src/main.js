@@ -6853,7 +6853,7 @@ function replayOpen( src ) {
 	const mid = rbuf.at( m ? m.t : rbuf.t1, rpSt );
 	_rf.set( 0, 0, 1 ).applyQuaternion( mid.quat );
 	replay.code = clipCode( mid.pos.x, mid.pos.z, Math.atan2( _rf.x, _rf.z ), Math.max( 0, CAR_SPECS.findIndex( c => c.id === S.car ) ) );
-	rpMark.set( 'tallinn.racing/c/' + replay.code );
+	rpMark.set( 'tallinn.racing' ); // (Martin, 19 Dec: the address alone in the picture; the clip's own link goes into the share text, where it can be tapped)
 	keys.clear();
 	if ( document.pointerLockElement ) document.exitPointerLock();
 	$( 'hud' ).style.display = 'none'; $( 'touch' ).style.display = 'none'; $( 'replay' ).style.display = 'flex';
@@ -7053,7 +7053,7 @@ function replayDoneClose() { if ( ! rpClip ) return; $( 'rp-done' ).style.displa
 $( 'rp-share' ).onclick = replayRecStart;
 $( 'rp-recx' ).onclick = () => replayRecStop( false );
 $( 'rp-back' ).onclick = replayDoneClose;
-$( 'rp-send' ).onclick = () => { if ( ! rpClip ) return; track( 'replay', 'share' ); navigator.share( { files: [ rpClip.file ], title: 'Tallinn Racing', text: 'Tallinn Racing | https://tallinn.racing/c/' + ( replay ? replay.code : '' ) } ).then( () => track( 'replay', 'shared' ) ).catch( () => {} ); };
+$( 'rp-send' ).onclick = () => { if ( ! rpClip ) return; track( 'replay', 'share' ); navigator.share( { files: [ rpClip.file ], title: 'Tallinn Racing', text: t( 'Proovi ise samas kohas:' ) + ' https://tallinn.racing/c/' + ( replay ? replay.code : '' ) } ).then( () => track( 'replay', 'shared' ) ).catch( () => {} ); };
 $( 'rp-save' ).onclick = () => { if ( ! rpClip ) return; const a = document.createElement( 'a' ); a.href = rpClip.url; a.download = rpClip.name; a.click(); track( 'replay', 'save' ); };
 
 function replayOfferOff() { rpOffer = null; $( 'rp-offer' ).classList.remove( 'on' ); }
