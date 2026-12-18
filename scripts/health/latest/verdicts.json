@@ -724,9 +724,19 @@
  },
  "-164_-1700": {
   "verdict": "real",
-  "why": "a paved square by a long hall (playground beside it) lies at 2.8 m on the lidar, 1.6 m lower in the game; with it -276,-1745 (yard 1.5 m too high), -222,-1524 (walled sunk yard, 2.8 m), -248,-1620, -285,-1567",
+  "why": "a paved square by a long hall, lidar 2.8 m, 1.6 m lower in the game: 80 -> 31 m2 (with -248,-1620 gone) by terrain-crisp",
   "date": "2026-12-18",
   "state": "fixing",
   "at": 1797579997158
+ },
+ "-228_-1689": {
+  "verdict": "real",
+  "why": "a 10 000 m2 false lake by the Seaplane Harbour (an old building pit in the terrain model, filled since), also ponds at -9948,265 and -9045,-729; seen in the game view",
+  "date": "2026-12-18"
+ },
+ "-276_-1745": {
+  "verdict": "real",
+  "why": "yards 1..1.5 m too high in box -1_-4, terrain-crisp did not move them (zones off): also -285,-1567 and the walled sunk yard -222,-1524 (lidar 2.8 m)",
+  "date": "2026-12-18"
  }
 }

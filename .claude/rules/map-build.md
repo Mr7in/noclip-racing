@@ -299,3 +299,8 @@ paths:
 - Third round (18 Dec, morning): 36 zones tried, 21 stayed, 20 boxes 15 369 -> about 7 000 m2. The biggest is the sewage works' drying
   fields at -2200,-3850 (mode "lidar", cap 0.5: the model keeps an old fill over flat beds), box -5_-8 8 168 -> 793. Sunk garage
   ramps beside walls.js walls (-3267,4583) do not move with any mode: their nodes are within 8 m of a wall.
+- False lakes (18 Dec 2026): the 5 m model keeps building pits of the old survey below sea level, and the game fills everything under -0.35 m with
+  water: a 10 000 m2 lake by the Seaplane Harbour (-228,-1689; lidar 3 m, grass on the photo), ponds at -9948,265 and -9045,-729. New mode "fill" in
+  zones.json (= "lidar", allowed under sea level). The marked sea is exactly -0.6 m, so `h_` nodes at -0.8 m or lower are such pits: the whole map had five
+  patches of 300 m2+, these three, one under a house (913,-869) and one that is sea (-5021,-2638).
+- A box that comes back with `paved 0` did not load (seen once right after crisp.py build): scan it again, it is no result.

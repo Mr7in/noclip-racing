@@ -168,5 +168,13 @@
 [2975, 1286.2, 18, "set", 40.2, "T1 Mall ramp"],
 [2988, 1282.6, 18, "set", 40.2, "T1 Mall ramp"],
 [3001, 1279.0, 18, "set", 40.1, "T1 Mall ramp"],
-[3012, 1276.0, 18, "set", 40.0, "T1 Mall ramp"]
+[3012, 1276.0, 18, "set", 40.0, "T1 Mall ramp"],
+[-164.3, -1700.2, 40, "lidar", 2.5, "paved square, box -1_-4"],
+[-275.7, -1744.7, 45, "off", 0.5, "yard, box -1_-4"],
+[-222.3, -1523.7, 30, "off", 0, "walled sunk yard, box -1_-4"],
+[-248.5, -1620, 36, "lidar", 2.5, "find in box -1_-4"],
+[-285.4, -1567.3, 36, "off", 0, "find in box -1_-4"],
+[-225, -1690, 125, "fill", 7, "a pit (-2..-3 m) and its spoil heap by the Seaplane Harbour, filled since: the game had a lake there"],
+[-9942, 250, 85, "fill", 8, "a false pond in a wood (the model has -1.3 m; photo: trees, lidar 3.2 m)"],
+[-9045, -729, 40, "fill", 5, "a false pond on a meadow (the model has -1.8 m; lidar 1.9 m)"]
 ]
