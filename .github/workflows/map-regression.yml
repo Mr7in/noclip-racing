@@ -1,0 +1,22 @@
+name: Map regression
+on:
+  push:
+    branches: [codex/road-and-bridge-levels]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/paint/paint-audit.mjs > paint-review.json
+      - run: npm ci
+      - run: node scripts/fetch-city.mjs
+      - run: npm test
+      - run: npm run build
