@@ -270,5 +270,18 @@ paths:
   45 s). Never during a run: the pause menu's "Kordus" is there.
 - Events: `replay` `offer` (kind), `open` (pause | offer | key + kind), `cam`, `frame`. The council's stop rule, 30 days from the day
   it went live: at least 5 % of sessions with an `offer` also have an `open`, and `clip-link` brings at least 50 new sessions.
+- **Second pass the same night** (Martin tried it on his computer, 19 Dec, 00:49): two more cameras. `tv` ("Tele"): stands at the
+  roadside where the car will be in 1.8 s (9 m off the line, 2.4 m up, a place that sees the car now and then), turns and zooms
+  with the car, moves on when the car is 45 m past or a house has been between for a third of a second; alternate sides. `free`
+  ("Vaba"): the photo mode's orbit, by dragging, the right stick, the wheel / triggers / Q E, 3.2..30 m (the "no free camera" of
+  the council meant a flying one; this one cannot leave the car).
+- The cameras fixed to the car (`low`, `side`) no longer trail: a look that trailed sat 2 m behind at 110 km/h and the side camera
+  showed the tail. `side` in a tall frame stands 12.5 m off so the whole car is in the middle.
+- **Wheels in slow motion** (Martin: "ülioluline"): the film keeps each sample's wheel speed, not an angle; `wheelRate` turns the
+  rim at that speed slowed with the film and never over 30 rad/s on screen, so at 0.25 and 0.5 the spokes are seen going round.
+- **Sound**: in slow motion the engine voice gets the revs times the speed (lower and slower), the tyres and wind the car's speed
+  times it. A film that stands is silent and is given at least 0.2 throttle: the voice worklet answers a lift with afterfire that
+  the page plays past the mute (that was the exhaust banging on pause). The old-recordings engine setting does not follow the
+  film's revs (audio.update reads the live car there).
 - Test: `node scripts/replay-test.mjs` (in `npm test`). Seen in a headless browser at 960 x 540 and 390 x 844: all three cameras,
   both frames, the bar. **Not seen on a real phone or with a pad.**

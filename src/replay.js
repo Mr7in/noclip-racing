@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 
 export const REPLAY_SECS = 20, REPLAY_HZ = 30;
-const N = REPLAY_SECS * REPLAY_HZ, F = 20; // fields a sample: t, pos 3, quat 4, steer, rpm, speed, throttle, slide, len 4, spin front / rear, smoke
-export const REPLAY_CAMS = [ 'chase', 'low', 'side' ], REPLAY_RATES = [ 1, 0.5, 0.25 ], REPLAY_FRAMES = [ 'full', 'tall', 'wide' ];
+const N = REPLAY_SECS * REPLAY_HZ, F = 20; // fields a sample: t, pos 3, quat 4, steer, rpm, speed, throttle, slide, len 4, front / rear wheel speed (rad/s, the sample's mean), smoke
+export const REPLAY_CAMS = [ 'chase', 'low', 'side', 'tv', 'free' ], REPLAY_RATES = [ 1, 0.5, 0.25 ], REPLAY_FRAMES = [ 'full', 'tall', 'wide' ];
 
 // ---- the link in the picture: /c/<code> = the place, the heading and the car (36 bits in base 36) ----
 export function clipCode( x, z, yaw, carIndex ) {
@@ -34,7 +34,7 @@ export class ReplayBuffer {
 	constructor() {
 
 		this.d = new Float32Array( N * F ); this.n = 0; this.head = 0; // head: the slot the next sample goes to
-		this.clock = 0; this.acc = 0; this.car = ''; this.spinF = 0; this.spinR = 0; this.smoke = 0;
+		this.clock = 0; this.acc = 0; this.car = ''; this.spinF = 0; this.spinR = 0; this.spinT = 0; this.smoke = 0;
 		this.marks = []; // highlights: { t, kind }
 
 	}
@@ -46,7 +46,7 @@ export class ReplayBuffer {
 	record( dt, v, carId, throttle, smokeK ) {
 
 		this.clock += dt; this.acc += dt;
-		this.spinF += v.wheels[ 0 ].omega * dt; this.spinR += v.wheels[ 2 ].omega * dt;
+		this.spinF += v.wheels[ 0 ].omega * dt; this.spinR += v.wheels[ 2 ].omega * dt; this.spinT += dt;
 		if ( smokeK > this.smoke ) this.smoke = smokeK;
 		if ( this.acc < 1 / REPLAY_HZ ) return;
 		this.acc = Math.min( this.acc - 1 / REPLAY_HZ, 1 / REPLAY_HZ );
@@ -58,8 +58,9 @@ export class ReplayBuffer {
 		d[ o + 4 ] = q.x; d[ o + 5 ] = q.y; d[ o + 6 ] = q.z; d[ o + 7 ] = q.w;
 		d[ o + 8 ] = v.steer; d[ o + 9 ] = v.rpm; d[ o + 10 ] = v.speed; d[ o + 11 ] = throttle; d[ o + 12 ] = v.slide || 0;
 		for ( let i = 0; i < 4; i ++ ) d[ o + 13 + i ] = v.wheels[ i ].len;
-		d[ o + 17 ] = this.spinF; d[ o + 18 ] = this.spinR; d[ o + 19 ] = this.smoke;
-		this.smoke = 0;
+		// how fast the wheels turned over this sample (the angle itself would run into millions of radians in a long drive, past what a float keeps)
+		d[ o + 17 ] = this.spinF / Math.max( 1e-3, this.spinT ); d[ o + 18 ] = this.spinR / Math.max( 1e-3, this.spinT ); d[ o + 19 ] = this.smoke;
+		this.smoke = 0; this.spinF = this.spinR = this.spinT = 0;
 		this.head = ( this.head + 1 ) % N; if ( this.n < N ) this.n ++;
 		while ( this.n > 2 && d[ this.slot( 0 ) ] < this.clock - REPLAY_SECS ) this.n --; // (a slow device samples less often: still 20 s, not 600 samples)
 
@@ -85,7 +86,7 @@ export class ReplayBuffer {
 		out.quat.copy( _qa ).slerp( _qb, k );
 		out.steer = L( 8 ); out.rpm = L( 9 ); out.speed = L( 10 ); out.throttle = L( 11 ); out.slide = L( 12 );
 		for ( let i = 0; i < 4; i ++ ) out.len[ i ] = L( 13 + i );
-		out.spinF = L( 17 ); out.spinR = L( 18 ); out.smoke = Math.max( d[ a + 19 ], d[ b + 19 ] );
+		out.omF = L( 17 ); out.omR = L( 18 ); out.smoke = Math.max( d[ a + 19 ], d[ b + 19 ] );
 		out.vel.set( d[ b + 1 ] - d[ a + 1 ], d[ b + 2 ] - d[ a + 2 ], d[ b + 3 ] - d[ a + 3 ] ).divideScalar( Math.max( 1e-3, tb - ta ) );
 		return out;
 
@@ -94,22 +95,76 @@ export class ReplayBuffer {
 }
 
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
-export const replayState = () => ( { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), len: [ 0, 0, 0, 0 ], steer: 0, rpm: 900, speed: 0, throttle: 0, slide: 0, spinF: 0, spinR: 0, smoke: 0 } );
+export const replayState = () => ( { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), len: [ 0, 0, 0, 0 ], steer: 0, rpm: 900, speed: 0, throttle: 0, slide: 0, omF: 0, omR: 0, smoke: 0 } );
 
 // ---- the three cameras: all ride with the car, none further than 8 m from it (what the car drove past is loaded; the
 // rest of the city may not be, and a free camera would film that) ----
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _f = new THREE.Vector3(), _s = new THREE.Vector3(), _want = new THREE.Vector3(), _look = new THREE.Vector3();
-export function replayCamera( camera, mode, st, ground, R, dt, tall, ray ) {
+// How far a wheel turns on screen in a second. At full speed it is the wheel's own speed. In slow motion it is that speed
+// slowed with the film, and held under 30 rad/s: past that a five-spoke rim turns more than half a spoke gap a frame at
+// 60 frames a second and reads as a blur or as turning backwards, and the point of slow motion is to see the rim go round.
+export const wheelRate = ( omega, rate ) => rate >= 1 ? omega : Math.max( - 30, Math.min( 30, omega * rate ) );
+
+// `ahead`: the car a little later in the film (the spectator camera stands where the car is going)
+export function replayCamera( camera, mode, st, ground, R, dt, tall, ray, ahead ) {
 
 	_f.set( 0, 0, 1 ).applyQuaternion( st.quat ); _f.y = 0; if ( _f.lengthSq() < 1e-4 ) _f.set( 0, 0, 1 ); _f.normalize();
 	_s.set( _f.z, 0, - _f.x );
 	const p = st.pos, k = tall ? 1.18 : 1; // a tall frame is narrow: a little further back
+	if ( mode === 'free' ) {
+
+		// the photo mode's camera: round the car where the player turns it (mouse, finger, the right stick), never further than 30 m
+		const O = R.orb, c = Math.cos( O.pitch );
+		_want.set( p.x + Math.sin( O.yaw ) * c * O.dist, p.y + 0.5 + Math.sin( O.pitch ) * O.dist, p.z + Math.cos( O.yaw ) * c * O.dist );
+		const gy = ground( _want.x, _want.z, p.y + 3 ) + 0.25; if ( _want.y < gy ) _want.y = gy;
+		camera.position.copy( _want ); R.look.set( p.x, p.y + 0.35, p.z ); camera.lookAt( R.look ); R.cut = false;
+		if ( camera.fov !== 44 ) { camera.fov = 44; camera.updateProjectionMatrix(); }
+		return;
+
+	}
+	if ( mode === 'tv' ) {
+
+		// a camera at the roadside, as in a broadcast: it stands still, turns with the car and zooms on it. A new place when the
+		// car has gone 45 m past, when a house has come between for a third of a second, or on a cut.
+		const T = R.tv, see = () => { if ( ! ray ) return true; _o.copy( p ); _o.y += 1; _d.subVectors( T.pos, _o ); const l = _d.length(); _d.divideScalar( l || 1 ); const h = ray( _o, _d, l ); return ! h || h.distance > l - 0.5; };
+		let d = Math.hypot( T.pos.x - p.x, T.pos.z - p.z );
+		const away = ( T.pos.x - p.x ) * st.vel.x + ( T.pos.z - p.z ) * st.vel.z < 0;
+		T.blind = T.set && ! see() ? T.blind + dt : 0;
+		if ( R.cut || ! T.set || d > 45 && away || d > 90 || T.blind > 0.33 ) {
+
+			const a = ahead || st, q = a.pos; let best = null, bestK = - 1;
+			_f.copy( a.vel ); _f.y = 0; if ( _f.lengthSq() < 1 ) _f.set( 0, 0, 1 ).applyQuaternion( a.quat ), _f.y = 0; _f.normalize(); _s.set( _f.z, 0, - _f.x );
+			for ( const side of [ T.side, - T.side ] ) for ( const off of [ 9, 6, 13 ] ) for ( const fwd of [ 6, 0, 14 ] ) {
+
+				_want.copy( q ).addScaledVector( _s, off * side ).addScaledVector( _f, fwd );
+				const gy = ground( _want.x, _want.z, q.y + 3 ); if ( Math.abs( gy - q.y ) > 5 ) continue;
+				_want.y = gy + 2.4;
+				// the place must see the car where it is now and where it will be
+				let k = 1;
+				if ( ray ) for ( const from of [ p, q ] ) { _o.copy( from ); _o.y += 1; _d.subVectors( _want, _o ); const l = _d.length(); _d.divideScalar( l || 1 ); const h = ray( _o, _d, l ); if ( h && h.distance < l - 0.5 ) k -= 0.5; }
+				if ( k > bestK ) { bestK = k; best = _look.copy( _want ); T.side = side; }
+				if ( k === 1 ) break;
+
+			}
+			if ( best ) { T.pos.copy( best ); T.set = true; T.blind = 0; T.side = - T.side; R.cut = true; } // (the next one from the other side of the road)
+			d = Math.hypot( T.pos.x - p.x, T.pos.z - p.z );
+
+		}
+		camera.position.copy( T.pos );
+		_look.set( p.x, p.y + 0.5, p.z ); if ( R.cut ) R.look.copy( _look ); else R.look.lerp( _look, Math.min( 1, dt * 12 ) ); // a hand on the pan handle: a little behind a fast car
+		camera.lookAt( R.look ); R.cut = false;
+		const fov = Math.max( 9, Math.min( 46, 2 * Math.atan( ( tall ? 3.4 : 5.2 ) / Math.max( 4, d ) ) * 57.3 * ( tall ? 16 / 9 : 1 ) ) );
+		T.fov += ( fov - T.fov ) * ( T.fov ? Math.min( 1, dt * 3 ) : 1 );
+		if ( Math.abs( camera.fov - T.fov ) > 0.01 ) { camera.fov = T.fov; camera.updateProjectionMatrix(); }
+		return;
+
+	}
 	if ( mode === 'low' ) { _want.copy( p ).addScaledVector( _f, - 4.6 * k ).addScaledVector( _s, 1.7 * R.side ); _want.y = p.y + 0.42; _look.copy( p ).addScaledVector( _f, 2.2 ); _look.y = p.y + 0.5; }
 	else if ( mode === 'side' ) {
 
 		// on a cut: the side that has room (a wall on the left: film from the right)
 		if ( R.cut && ray ) { _o.copy( p ); _o.y += 1; const free = s => { _d.copy( _s ).multiplyScalar( s ); const h = ray( _o, _d, 9 ); return h ? h.distance : 9; }; R.side = free( R.side ) >= free( - R.side ) - 0.5 ? R.side : - R.side; }
-		_want.copy( p ).addScaledVector( _s, 7.4 * k * R.side ).addScaledVector( _f, 1.2 ); _want.y = p.y + 1.15; _look.copy( p ); _look.y = p.y + 0.45;
+		_want.copy( p ).addScaledVector( _s, ( tall ? 12.5 : 7.4 ) * R.side ); _want.y = p.y + 1.15; // (a tall frame shows 6 m across at this distance: the whole car, in the middle) _look.copy( p ); _look.y = p.y + 0.45;
 
 	}
 	else {
@@ -132,7 +187,9 @@ export function replayCamera( camera, mode, st, ground, R, dt, tall, ray ) {
 	const gy = ground( _want.x, _want.z, p.y + 3 ) + 0.3;
 	if ( _want.y < gy ) _want.y = gy;
 	if ( R.cut ) { camera.position.copy( _want ); R.look.copy( _look ); R.cut = false; }
-	else { const a = mode === 'chase' ? Math.min( 1, dt * 9 ) : Math.min( 1, dt * 14 ); camera.position.lerp( _want, a ); R.look.lerp( _look, Math.min( 1, dt * 16 ) ); }
+	// only the chase camera trails; the two fixed to the car ride with it exactly, and every camera looks at the car itself
+	// (a look that trailed was 2 m behind at 110 km/h: the side camera showed the tail and an empty road)
+	else { if ( mode === 'chase' ) camera.position.lerp( _want, Math.min( 1, dt * 9 ) ); else camera.position.copy( _want ); R.look.copy( _look ); }
 	camera.lookAt( R.look );
 	const fov = tall ? 58 : mode === 'low' ? 52 : 46;
 	if ( camera.fov !== fov ) { camera.fov = fov; camera.updateProjectionMatrix(); }

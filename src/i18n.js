@@ -134,7 +134,7 @@ const EN = {
 	"Saada": "Send",
 	"Kaardiviga": "Map fault",
 	"Fotorežiim": "Photo mode",
-	"Kordus": "Replay", "Vaata kordust": "Watch replay", "Kordust veel pole. Sõida natuke.": "No replay yet. Drive a little.", "Järel": "Chase", "Madal": "Low", "Kõrvalt": "Side", "Täisekraan": "Full screen", "Peata": "Pause", "Mängi": "Play",
+	"Kordus": "Replay", "Vaata kordust": "Watch replay", "Kordust veel pole. Sõida natuke.": "No replay yet. Drive a little.", "Järel": "Chase", "Madal": "Low", "Kõrvalt": "Side", "Tele": "TV", "Vaba": "Free", "Täisekraan": "Full screen", "Peata": "Pause", "Mängi": "Play",
 	"Märgi kaardiviga": "Mark a map fault",
 	// leaderboards, mode pages, Polt's page (14 Dec 2026)
 	'sõitjat vahel': 'drivers in between',

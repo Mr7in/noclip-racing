@@ -84,7 +84,7 @@ import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
 import { Bench, BENCH_SECS, BENCH_VER, points as benchPoints } from './bench.js';
 import { Ultra } from './ultra.js';
-import { ReplayBuffer, ReplayMark, replayState, replayCamera, frameSize, clipCode, clipPlace, REPLAY_CAMS, REPLAY_RATES, REPLAY_FRAMES } from './replay.js';
+import { ReplayBuffer, ReplayMark, replayState, replayCamera, wheelRate, frameSize, clipCode, clipPlace, REPLAY_CAMS, REPLAY_RATES, REPLAY_FRAMES } from './replay.js';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -3621,6 +3621,7 @@ function pollPad( dt ) {
 
 		const ax = Math.abs( gp.axes[ 0 ] || 0 ) > 0.25 ? gp.axes[ 0 ] : ( gp.buttons[ 15 ] && gp.buttons[ 15 ].pressed ? 1 : 0 ) - ( gp.buttons[ 14 ] && gp.buttons[ 14 ].pressed ? 1 : 0 );
 		if ( ax ) replaySeek( replay.t + ax * dt * 4 );
+		{ const dz = v => Math.abs( v ) < 0.15 ? 0 : v, zi = ( gp.buttons[ 7 ] || { value: 0 } ).value, zo = ( gp.buttons[ 6 ] || { value: 0 } ).value; replayOrbit( - dz( gp.axes[ 2 ] || 0 ) * dt * 1.6, - dz( gp.axes[ 3 ] || 0 ) * dt, Math.exp( ( zo - zi ) * dt * 1.4 ) ); }
 		if ( ev[ 0 ] ) replayKey( 'Space' ); else if ( ev[ 2 ] ) replayKey( 'KeyS' ); else if ( ev[ 3 ] ) replayKey( 'KeyF' ); else if ( ev[ 4 ] || ev[ 5 ] ) replayKey( 'KeyC' ); else if ( ev[ 1 ] || ev[ 9 ] ) replayClose();
 		return null;
 
@@ -3907,6 +3908,7 @@ addEventListener( 'pointermove', e => {
 
 	}
 
+	if ( replay ) { if ( e.pointerId !== drag.id && ! mouse ) return; if ( mouse && ! e.buttons ) return; replayOrbit( - dx * 0.006, dy * 0.004 ); return; }
 	if ( photo ) { if ( e.pointerId !== drag.id && ! mouse ) return; if ( mouse && ! e.buttons ) return; photo.yaw -= dx * 0.006; photo.pitch = Math.max( - 0.05, Math.min( 1.4, photo.pitch + dy * 0.004 ) ); return; }
 	if ( paused || ! started ) return;
 	// driving: moving the mouse alone does nothing; hold the right button and move to look around the car.
@@ -6759,9 +6761,9 @@ function photoSave() {
 // ---------- replay (19 Dec 2026, step 1): the last 20 s again, three cameras, slow motion, a frame for the phone ----------
 // The world stands as it was left (nothing streams while the film runs, so what the car drove past stays loaded) and only the
 // player's car moves, from the transforms kept in `rbuf`. Notes: .claude/rules/game-modes.md "Replay".
-const rbuf = new ReplayBuffer(), rpSt = replayState(), rpMark = new ReplayMark(), _rv = new THREE.Vector3(), _rf = new THREE.Vector3();
+const rbuf = new ReplayBuffer(), rpSt = replayState(), rpAhead = replayState(), rpMark = new ReplayMark(), _rv = new THREE.Vector3(), _rf = new THREE.Vector3();
 let rpSmoke = 0, rpCool = 0, rpAir = null, rpDrift = 0, rpOffer = null;
-const RP_NAMES = { chase: 'Järel', low: 'Madal', side: 'Kõrvalt', full: 'Täisekraan', tall: '9:16', wide: '16:9' };
+const RP_NAMES = { chase: 'Järel', low: 'Madal', side: 'Kõrvalt', tv: 'Tele', free: 'Vaba', full: 'Täisekraan', tall: '9:16', wide: '16:9' };
 function fitView() {
 
 	const [ w, h ] = replay ? frameSize( replay.frame, innerWidth, innerHeight ) : [ innerWidth, innerHeight ], whole = w === innerWidth && h === innerHeight;
@@ -6786,7 +6788,7 @@ function replayOpen( src ) {
 	const m = rbuf.marks.filter( m => m.t > rbuf.t0 + 0.5 && m.t <= rbuf.t1 ).pop();
 	const a = Math.max( rbuf.t0, Math.min( rbuf.t1 - 2, m ? m.t - 5 : rbuf.t1 - 8 ) );
 	replay = { t: a, a, play: true, rate: 1, cam: 'chase', frame: REPLAY_FRAMES.includes( S.rpFrame ) ? S.rpFrame : 'full', idle: 0, drag: false,
-		R: { side: 1, dir: new THREE.Vector3(), look: new THREE.Vector3(), cut: true } };
+		wF: 0, wR: 0, R: { side: 1, dir: new THREE.Vector3(), look: new THREE.Vector3(), cut: true, orb: { yaw: camYaw + Math.PI + 0.6, pitch: 0.18, dist: 8 }, tv: { pos: new THREE.Vector3(), set: false, side: 1, blind: 0, fov: 0 } } };
 	rbuf.at( a, rpSt );
 	_rf.set( 0, 0, 1 ).applyQuaternion( rpSt.quat ); replay.R.dir.set( _rf.x, 0, _rf.z );
 	const mid = rbuf.at( m ? m.t : rbuf.t1, rpSt );
@@ -6816,6 +6818,8 @@ function replayClose() {
 }
 
 function replaySeek( tt ) { const P = replay; if ( ! P ) return; P.t = Math.max( rbuf.t0, Math.min( rbuf.t1, tt ) ); P.a = Math.min( P.t, rbuf.t1 - 1 ); P.R.cut = true; P.idle = 0; }
+// the free camera: turned by dragging on the picture, the right stick, zoomed by the wheel, the triggers, Q / E
+function replayOrbit( dyaw, dpitch, zoom = 1 ) { const P = replay; if ( ! P || P.cam !== 'free' ) return; const O = P.R.orb; O.yaw += dyaw; O.pitch = Math.max( - 0.05, Math.min( 1.4, O.pitch + dpitch ) ); O.dist = Math.max( 3.2, Math.min( 30, O.dist * zoom ) ); P.idle = 0; }
 function replayUI() {
 
 	const P = replay; if ( ! P ) return;
@@ -6835,6 +6839,7 @@ function replayKey( code ) {
 	else if ( code === 'KeyS' ) { P.rate = REPLAY_RATES[ ( REPLAY_RATES.indexOf( P.rate ) + 1 ) % REPLAY_RATES.length ]; }
 	else if ( code === 'KeyF' ) { P.frame = REPLAY_FRAMES[ ( REPLAY_FRAMES.indexOf( P.frame ) + 1 ) % REPLAY_FRAMES.length ]; S.rpFrame = P.frame; store.set( 'rpFrame', P.frame ); fitView(); track( 'replay', 'frame', P.frame ); }
 	else if ( code === 'ArrowLeft' ) replaySeek( P.t - 0.5 ); else if ( code === 'ArrowRight' ) replaySeek( P.t + 0.5 );
+	else if ( code === 'KeyQ' || code === 'KeyE' ) replayOrbit( 0, 0, code === 'KeyQ' ? 1.15 : 1 / 1.15 );
 	replayUI();
 
 }
@@ -6844,13 +6849,15 @@ function replayFrame( dt ) {
 	const P = replay;
 	if ( P.play && ! P.drag ) { P.t += dt * P.rate; if ( P.t >= rbuf.t1 ) { P.t = P.a; P.R.cut = true; } }
 	const st = rbuf.at( P.t, rpSt ), moving = P.play && ! P.drag;
+	// the wheels turn with the film: slowly in slow motion, so the rim is seen going round (replay.js wheelRate)
+	if ( moving ) { P.wF += wheelRate( st.omF, P.rate ) * dt; P.wR += wheelRate( st.omR, P.rate ) * dt; }
 	car.root.position.copy( st.pos ); car.root.quaternion.copy( st.quat );
 	vehicle.wheels.forEach( ( w, i ) => {
 
 		const v = car.wheels[ i ];
 		v.pivot.position.y = Math.min( car.wheelTop ? car.wheelTop[ i ] : Infinity, 0.56 + ( car.sit || 0 ) + ( - 0.05 - st.len[ i ] ) );
 		v.pivot.rotation.y = w.front ? st.steer : 0;
-		v.spin.rotation.x = w.front ? st.spinF : st.spinR;
+		v.spin.rotation.x = w.front ? P.wF : P.wR;
 
 	} );
 	car.root.updateMatrixWorld();
@@ -6871,9 +6878,12 @@ function replayFrame( dt ) {
 	_up.set( 0, 1, 0 ); if ( st.pos.y - gy < 1.2 ) _up.applyQuaternion( st.quat );
 	carShadow.update( car.root, gy, _up, sun.castShadow, 0.42 * Math.max( 0, 1 - ( st.pos.y - gy - 0.6 ) / 8 ) );
 	const [ w, h ] = [ viewW || innerWidth, viewH || innerHeight ];
-	replayCamera( camera, P.cam, st, ( x, z, y ) => world.ground( x, z, y ), P.R, moving ? dt : 1, h > w, ( o, d, far ) => world.raycast( o, d, far ) );
+	replayCamera( camera, P.cam, st, ( x, z, y ) => world.ground( x, z, y ), P.R, moving ? dt : 1, h > w, ( o, d, far ) => world.raycast( o, d, far ), P.cam === 'tv' ? rbuf.at( Math.min( rbuf.t1, P.t + 1.8 ), rpAhead ) : null );
 	sky.position.copy( camera.position );
-	if ( audio.ctx ) audio.update( st.rpm, moving ? st.throttle : 0, moving ? Math.min( 1, Math.abs( st.slide ) * 2 ) : 0, Math.abs( st.speed ), 0, ! moving );
+	// Sound. In slow motion the engine turns slower with the film (a quarter of the revs at 0.25: lower and slower, as slowed
+	// tape), and so do the tyres and the wind. A film that stands is silent, and its throttle is held open a little: a lift is what
+	// the engine voice answers with bangs in the pipe (its afterfire is played by the page, past the mute), and a pause is no lift.
+	if ( audio.ctx ) audio.update( Math.max( 320, st.rpm * P.rate ), moving ? st.throttle : Math.max( 0.2, st.throttle ), moving ? Math.min( 1, Math.abs( st.slide ) * 2 ) : 0, Math.abs( st.speed ) * P.rate, 0, ! moving );
 	present( scene, camera );
 	rpMark.draw( renderer, w, h );
 	// the bar: where the film is; it goes away while the film runs untouched (a screen recording wants a clean picture)
@@ -6928,7 +6938,7 @@ $( 'ph-save' ).onclick = photoSave;
 $( 'ph-x' ).onclick = () => photoMode( false );
 $( 'ph-in' ).onclick = () => { if ( photo ) photo.dist = Math.max( 3.2, photo.dist / 1.25 ); };
 $( 'ph-out' ).onclick = () => { if ( photo ) photo.dist = Math.min( 60, photo.dist * 1.25 ); };
-canvasEl.addEventListener( 'wheel', e => { if ( photo ) { e.preventDefault(); photo.dist = Math.max( 3.2, Math.min( 60, photo.dist * Math.exp( e.deltaY * 0.0012 ) ) ); } }, { passive: false } );
+canvasEl.addEventListener( 'wheel', e => { if ( replay ) { e.preventDefault(); replayOrbit( 0, 0, Math.exp( e.deltaY * 0.0012 ) ); return; } if ( photo ) { e.preventDefault(); photo.dist = Math.max( 3.2, Math.min( 60, photo.dist * Math.exp( e.deltaY * 0.0012 ) ) ); } }, { passive: false } );
 
 // ---------- start ----------
 // Far trees as pictures of the near models (treecards.js): the atlas is drawn once the tree models are in, at the tier's

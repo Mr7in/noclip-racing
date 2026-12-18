@@ -2,7 +2,7 @@
 // between samples, and a clip's link code goes to the place and back.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { ReplayBuffer, replayState, clipCode, clipPlace, frameSize, REPLAY_SECS } from '../src/replay.js';
+import { ReplayBuffer, replayState, clipCode, clipPlace, frameSize, wheelRate, REPLAY_SECS } from '../src/replay.js';
 
 const car = ( x ) => ( { vpos: new THREE.Vector3( x, 1, 0 ), quat: new THREE.Quaternion(), steer: 0.1, rpm: 3000 + x, speed: 20, slide: 0, wheels: [ 0, 1, 2, 3 ].map( () => ( { len: 0.2, omega: 60 } ) ) } );
 for ( const fps of [ 240, 60, 12 ] ) {
@@ -13,6 +13,7 @@ for ( const fps of [ 240, 60, 12 ] ) {
 	const st = b.at( b.t1 - 5, replayState() );
 	assert.ok( Math.abs( st.pos.x - ( x - 100 ) ) < 1.5, `${ fps } fps: 5 s back is 100 m back (${ ( x - st.pos.x ).toFixed( 1 ) })` );
 	assert.ok( Math.abs( st.vel.x - 20 ) < 0.5, 'speed from the samples' );
+	assert.ok( Math.abs( st.omF - 60 ) < 0.5 && Math.abs( st.omR - 60 ) < 0.5, 'wheel speed kept (' + st.omF + ')' );
 	assert.equal( b.at( b.t0 - 3, replayState() ).pos.x, b.at( b.t0, replayState() ).pos.x, 'before the film: its first frame' );
 	// a trip: the car is somewhere else, the film starts again
 	b.record( 1 / 10, car( x + 500 ), 'rally', 0, 0 ); b.record( 1 / 10, car( x + 501 ), 'rally', 0, 0 );
@@ -31,4 +32,6 @@ for ( const [ x, z, yaw, c ] of [ [ 0, 0, 0, 0 ], [ - 5300, 1600, 1.2, 17 ], [ 1
 }
 assert.equal( clipPlace( 'not a code!' ), null ); assert.equal( clipPlace( '' ), null ); assert.equal( clipPlace( 'zzzzzzzzz' ), null );
 assert.deepEqual( frameSize( 'tall', 1920, 1080 ), [ 608, 1080 ] ); assert.deepEqual( frameSize( 'wide', 390, 844 ), [ 390, 219 ] ); assert.deepEqual( frameSize( 'full', 390, 844 ), [ 390, 844 ] );
+// slow motion: the rim goes round slowly, never faster on screen than 30 rad/s
+assert.equal( wheelRate( 150, 1 ), 150 ); assert.equal( wheelRate( 80, 0.25 ), 20 ); assert.equal( wheelRate( 200, 0.5 ), 30 ); assert.equal( wheelRate( - 200, 0.25 ), - 30 );
 console.log( 'replay: ok' );
