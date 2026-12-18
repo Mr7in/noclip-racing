@@ -952,8 +952,8 @@
   "verdict": "real",
   "why": "steps.py: step on the lane: 0.83 m. Curved cellar ramp against the house front: the mouth does not show on the photo, the outline is not convex",
   "date": "2026-12-18",
-  "state": "blocked",
-  "at": 1797613459912
+  "state": "fixing",
+  "at": 1797620501352
  },
  "3151_477": {
   "verdict": "real",
@@ -1023,5 +1023,47 @@
   "verdict": "not_a_fault",
   "why": "steps.py artefact: the map's way 26386 starts halfway up the airport deck's bank, so the roll began on the ground hidden under it. Rolled from the street (38225) up the bank to the deck on three lines: no step over 0.12 m per 0.5 m; picture clean",
   "date": "2026-12-18"
+ },
+ "2906_322": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "steps.py: 0.34 m; 1 m walls of the map across a level car park",
+  "state": "fixed",
+  "commit": "9dc81f5"
+ },
+ "5491_-451": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "car park by Laagna tee: the map wall ran 8 m inside it, its asphalt a heap of 7 m shards (also 5554,-391)",
+  "state": "fixed",
+  "commit": "9dc81f5"
+ },
+ "7377_169": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "Väo quarry road: walls and an 8 m pit between its two lanes",
+  "state": "fixed",
+  "commit": "9dc81f5"
+ },
+ "1537_1104": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "steps.py 0.63 m: curved sunk garage ramp drawn level",
+  "state": "fixing",
+  "at": 1797620501352
+ },
+ "2679_-485": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "steps.py 0.38 m: curved sunk ramp along the house drawn level, with loose wall shards",
+  "state": "fixing",
+  "at": 1797620501352
+ },
+ "1352_23": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "steps.py 0.32 m: curved sunk ramp drawn level",
+  "state": "fixing",
+  "at": 1797620501352
  }
 }
