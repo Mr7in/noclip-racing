@@ -3,6 +3,8 @@ paths:
   - "scripts/bridges/**"
   - "scripts/walls/**"
   - "src/walls.js"
+  - "src/pits.js"
+  - "src/garage-ramps*"
   - "src/structures.js"
   - "src/structures-data.json"
   - "src/deckwalks-data.json"
@@ -285,3 +287,18 @@ paths:
   unchanged, drive-check 0 / 0 / 0 / 0, box -3_7 144 -> 137, Ülemiste's road tunnel box 3_3 487 -> 487, pictures from both mouths and inside.
 - Open: the real one has an open slot between the carriageways and stairs; the pedestrian tunnels under the Ülemiste roundabout
   (651,2017) can be built the same way.
+
+## Sunk ramps into underground garages (map health scan, 18 Dec 2026)
+- Find -3267,4583 (Kadaka, the garage under the lawn and its roof): six concrete ramps, 9 m wide, 2.5..3.2 m down between walls to a
+  pointed end, lay level with the lawn (the 5 m terrain cannot hold them; walls.js had half a wall round two of them).
+- `src/garage-ramps.json` ({ id, p: outline, convex, first two points = the open mouth, y: [ metres in from the mouth, floor, ... ] }, off the
+  base map's outline and the 1 m lidar). A new ramp is one more line. `src/pits.js` is the geometry only (no three.js):
+  `Builder.polygon` cuts the base map's areas exactly along the outline (`outside`), `dropWays` takes the map's way down the middle, its ghosts and
+  end discs out of the chunk data, `clearAt` keeps props, fences, trees and parked cars off it and 5 m before the mouth.
+- `src/garage-ramps.js` (built within 500 m): floor hooked into world.ground / surface (eases off the street over 4 m), walls and a 1.05 m
+  railing (solid), three vent shafts, the ground strip between the outline and the masked 1 m cells, with an underlay 8 cm down.
+- public/walls/w_538_6584.json: the 13 half walls there are taken out of the pack by hand (patch-walls keeps that; after a full build-walls
+  roads.own skips them, but their terrain corrections return).
+- Checked: the car driven down, stopped by the end wall and driven up again on three ramps with the game's physics; ground profile on all six (no step over
+  0.19 m in 0.25 m, at the mouths); walls/check.py 5 steps before and after, box -7_9 319 -> 0 m2 (the concrete floor is not a class the scan counts: its heights
+  are the lidar's own). Not known: where the garage doors are, so the end is a plain wall.

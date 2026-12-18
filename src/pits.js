@@ -1,0 +1,103 @@
+// Sunk ramps into underground garages (src/garage-ramps.json, map health find -3267,4583, 18 Dec 2026). The map had them level
+// with the lawn: its 5 m terrain cannot hold a 9 m wide cut. `p` = the cut's outline, convex, the first two points its open mouth;
+// `y` = the floor along its axis from the mouth (metres, height; 1 m lidar). Geometry only, used by roads.js, parked.js and
+// garage-ramps.js (which lays the floor, the walls and the edge).
+import LIST from './garage-ramps.json';
+
+export const PITS = LIST.map( r => {
+
+	const q = []; for ( let k = 0; k < r.p.length; k += 2 ) q.push( [ r.p[ k ], r.p[ k + 1 ] ] );
+	let a = 0; q.forEach( ( u, i ) => { const v = q[ ( i + 1 ) % q.length ]; a += u[ 0 ] * v[ 1 ] - v[ 0 ] * u[ 1 ]; } );
+	const sg = Math.sign( a );
+	// each edge: a point, its outward normal
+	const e = q.map( ( u, i ) => { const v = q[ ( i + 1 ) % q.length ], dx = v[ 0 ] - u[ 0 ], dz = v[ 1 ] - u[ 1 ], l = Math.hypot( dx, dz ); return [ u[ 0 ], u[ 1 ], sg * dz / l, - sg * dx / l ]; } );
+	const mx = ( q[ 0 ][ 0 ] + q[ 1 ][ 0 ] ) / 2, mz = ( q[ 0 ][ 1 ] + q[ 1 ][ 1 ] ) / 2, n = q.length;
+	let ux = ( q[ 2 ][ 0 ] + q[ n - 1 ][ 0 ] ) / 2 - mx, uz = ( q[ 2 ][ 1 ] + q[ n - 1 ][ 1 ] ) / 2 - mz; const l = Math.hypot( ux, uz ); ux /= l; uz /= l;
+	return { id: r.id, q, e, y: r.y, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
+
+} );
+
+// metres outside the outline (below 0 inside)
+const out = ( P, x, z ) => { let m = - Infinity; for ( const [ a, b, nx, nz ] of P.e ) m = Math.max( m, ( x - a ) * nx + ( z - b ) * nz ); return m; };
+// the cut holding the point (grown by g metres), or null
+export function pitAt( x, z, g = 0 ) {
+
+	for ( const P of PITS ) if ( x > P.x0 - g && x < P.x1 + g && z > P.z0 - g && z < P.z1 + g && out( P, x, z ) <= g ) return P;
+	return null;
+
+}
+
+// no street furniture, fences, trees or parked cars here: the cut with a metre round it, and 5 m before its mouth
+export const clearAt = ( x, z ) => !! pitAt( x, z, 1 ) || PITS.some( P => { const s = along( P, x, z ); return s > - 5 && s <= 0 && Math.abs( ( x - P.mx ) * P.uz - ( z - P.mz ) * P.ux ) < 4.5; } );
+
+// metres in from the mouth along the axis, and the floor there
+export const along = ( P, x, z ) => ( x - P.mx ) * P.ux + ( z - P.mz ) * P.uz;
+export function floorAt( P, s ) {
+
+	const y = P.y; if ( s <= y[ 0 ] ) return y[ 1 ];
+	for ( let k = 2; k < y.length; k += 2 ) if ( s <= y[ k ] ) return y[ k - 1 ] + ( y[ k + 1 ] - y[ k - 1 ] ) * ( s - y[ k - 2 ] ) / ( y[ k ] - y[ k - 2 ] );
+	return y[ y.length - 1 ];
+
+}
+
+// the half of a convex polygon outside ( o = 1 ) or inside ( o = -1 ) an edge's line
+function half( T, e, o ) {
+
+	const r = [], d = T.map( p => o * ( ( p[ 0 ] - e[ 0 ] ) * e[ 2 ] + ( p[ 1 ] - e[ 1 ] ) * e[ 3 ] ) );
+	for ( let i = 0; i < T.length; i ++ ) {
+
+		const j = ( i + 1 ) % T.length;
+		if ( d[ i ] >= 0 ) r.push( T[ i ] );
+		if ( ( d[ i ] > 1e-6 && d[ j ] < - 1e-6 ) || ( d[ i ] < - 1e-6 && d[ j ] > 1e-6 ) ) { const t = d[ i ] / ( d[ i ] - d[ j ] ); r.push( [ T[ i ][ 0 ] + ( T[ j ][ 0 ] - T[ i ][ 0 ] ) * t, T[ i ][ 1 ] + ( T[ j ][ 1 ] - T[ i ][ 1 ] ) * t ] ); }
+
+	}
+	return r;
+
+}
+// a convex polygon ( [ [ x, z ], ... ] ) less the cuts: the convex pieces left, in the same winding
+export function outside( poly ) {
+
+	let L = [ poly ];
+	const x0 = Math.min( ...poly.map( p => p[ 0 ] ) ), x1 = Math.max( ...poly.map( p => p[ 0 ] ) ), z0 = Math.min( ...poly.map( p => p[ 1 ] ) ), z1 = Math.max( ...poly.map( p => p[ 1 ] ) );
+	for ( const P of PITS ) {
+
+		if ( x0 > P.x1 || x1 < P.x0 || z0 > P.z1 || z1 < P.z0 ) continue;
+		const R = [];
+		for ( let T of L ) for ( let k = 0; k <= P.e.length; k ++ ) {
+
+			if ( k === P.e.length || T.length < 3 ) break;
+			const o = half( T, P.e[ k ], 1 ); if ( o.length > 2 ) R.push( o );
+			T = half( T, P.e[ k ], - 1 );
+
+		}
+		L = R;
+
+	}
+	return L;
+
+}
+// is any cut near this bounding box (so a polygon that meets none is not touched)
+export const near = ( x0, x1, z0, z1 ) => PITS.some( P => x0 <= P.x1 && x1 >= P.x0 && z0 <= P.z1 && z1 >= P.z0 );
+
+// the map's own way down the middle of a ramp goes out of the chunk data, with its pieces in the neighbours' lists: it lay level
+export function dropWays( d ) {
+
+	if ( d.pits ) return; d.pits = true;
+	const inn = f => { let n = 0; for ( let k = 0; k < f.length; k += 2 ) if ( pitAt( f[ k ], f[ k + 1 ], 1.5 ) ) n ++; return n >= f.length / 2 * 0.8; };
+	if ( d.w ) d.w = d.w.filter( w => ! inn( w[ 7 ] ) );
+	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) { const A = d[ K ], r = []; for ( let k = 0; k < A.length; k += 5 ) if ( ! pitAt( A[ k ], A[ k + 1 ], 1.5 ) ) for ( let e = 0; e < 5; e ++ ) r.push( A[ k + e ] ); d[ K ] = r; } // the round ends of those ways
+	if ( d.g ) {
+
+		const g = [], gi = d.gi ? [] : null, gn = d.gn ? [] : null; // (the ways' numbers run beside the list)
+		for ( let k = 0, q = 0; k < d.g.length; k += 10, q ++ ) {
+
+			if ( inn( [ d.g[ k ], d.g[ k + 1 ], d.g[ k + 3 ], d.g[ k + 4 ] ] ) ) continue;
+			for ( let e = 0; e < 10; e ++ ) g.push( d.g[ k + e ] );
+			if ( gi ) gi.push( d.gi[ q ] ); if ( gn ) gn.push( d.gn[ q ] );
+
+		}
+		d.g = g; if ( gi ) d.gi = gi; if ( gn ) d.gn = gn;
+
+	}
+
+}

@@ -8,6 +8,7 @@ import { ParkedCars } from './parked.js';
 import { StreetNames } from './streetnames.js';
 import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
+import { near as pitNear, outside as pitOutside, dropWays as pitWays } from './pits.js'; // sunk garage ramps: the base map's areas are cut out of them
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
@@ -866,7 +867,11 @@ export class Builder {
 
 		};
 
-		for ( const t of tris ) split( P[ t[ 0 ] ], P[ t[ 1 ] ], P[ t[ 2 ] ], 0 );
+		// (a sunk garage ramp is cut out of the area exactly along its edge, src/pits.js)
+		let px0 = Infinity, px1 = - Infinity, pz0 = Infinity, pz1 = - Infinity;
+		for ( const p of P ) { px0 = Math.min( px0, p[ 0 ] ); px1 = Math.max( px1, p[ 0 ] ); pz0 = Math.min( pz0, p[ 1 ] ); pz1 = Math.max( pz1, p[ 1 ] ); }
+		if ( pitNear( px0, px1, pz0, pz1 ) ) { for ( const t of tris ) for ( const c of pitOutside( t.map( i => P[ i ] ) ) ) for ( let k = 2; k < c.length; k ++ ) split( c[ 0 ], c[ k - 1 ], c[ k ], 0 ); }
+		else for ( const t of tris ) split( P[ t[ 0 ] ], P[ t[ 1 ] ], P[ t[ 2 ] ], 0 );
 		for ( const i of idx ) this.i.push( i );
 
 	}
@@ -1674,7 +1679,7 @@ export class Roads {
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
 			if ( d ) crossingRails( d );
-			if ( d ) { handIslands( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); }
+			if ( d ) { handIslands( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); pitWays( d ); }
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing

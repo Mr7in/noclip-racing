@@ -1,3 +1,4 @@
+import { pitAt, clearAt as pitClear } from './pits.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -336,6 +337,8 @@ export class ParkedCars {
 	// draws, so a parked car took a whole lane of a 7 m street. Nothing stands in a lane: kind 1 / 2 streets with 0.75 m to spare,
 	// service ways only when the car's middle is on them.)
 	offLane( c, x, z ) {
+
+		if ( pitAt( x, z, 2 ) || pitClear( x, z ) ) return null; // nor on a sunk garage ramp, or half over its edge
 
 		let worst = 0, ox = 0, oz = 0;
 		for ( let j = - 1; j <= 1; j ++ ) for ( let i = - 1; i <= 1; i ++ ) {
