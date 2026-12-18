@@ -755,8 +755,9 @@
   "verdict": "real",
   "why": "the lane down into the walled sunk yard: 54 m2 1.2 m over the lidar (2.8 m) beside its wall, was 75; crisp model zone helps only in part, needs the yard wall as a hand wall",
   "date": "2026-12-18",
-  "at": 1797604599732,
-  "state": "fixing"
+  "at": 1797604961492,
+  "state": "fixed",
+  "commit": "c5c3f34"
  },
  "6400_-441": {
   "verdict": "real",
@@ -854,10 +855,10 @@
  },
  "-7156_836": {
   "verdict": "real",
-  "why": "0.6 m step: turn lane 28409 lies under carriageway 39864 (junction rebuilt after the lidar flight)",
+  "why": "0.6 m step: turn lane 28409 lies under carriageway 39864 (junction rebuilt after the lidar flight). 18 Dec 2026: its heights on the carriageway (5.96, 5.95, 5.87, 5.82, 5.77, 5.62, 5.4 ... off the edge) take the step away, but box -15_1 goes 946 -> 1011 m2: the lidar still has the old ground 1 m lower there, so any right height counts as bad and the lock does not let it through. Needs a decision: places rebuilt after the flight out of the scan (as verdict -7098_844)",
   "date": "2026-12-18",
-  "at": 1797604599732,
-  "state": "fixing"
+  "at": 1797604961492,
+  "state": "blocked"
  },
  "-1033_4846": {
   "verdict": "real",
