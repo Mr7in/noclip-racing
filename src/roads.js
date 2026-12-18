@@ -101,7 +101,7 @@ function handTunnels( d, e0, n0 ) {
 		for ( let k = 0; k < n; k += 3 ) { flat.push( p[ k ], p[ k + 1 ] ); ys.push( p[ k + 2 ] ); }
 		( d.w || ( d.w = [] ) ).push( [ 3, h.w, 0, 0, 2, 0, 0, flat, 0, ys ] );
 		for ( const [ a, b ] of [ [ 0, 3 ], [ n - 3, n - 6 ] ] ) { const dx = p[ b ] - p[ a ], dz = p[ b + 1 ] - p[ a + 1 ], l = Math.hypot( dx, dz ) || 1; ( d.tm || ( d.tm = [] ) ).push( p[ a ], p[ a + 1 ], p[ a + 2 ], dx / l, dz / l, h.w / 2 + 0.3 ); }
-		d.tunH = h.h;
+		if ( h.h ) d.tunH = h.h; // (none: a road tunnel's 5 m)
 
 	}
 
@@ -341,6 +341,8 @@ function noWall( x, z ) {
 // median where there is no turn lane. Tabasalu, Klooga mnt x -11205..-10714 (Kaardipatrull mxlx1hmo, mxmd3nte, 16 Dec 2026).
 // The way's pieces and ghosts take the width; a neighbour's taper that narrowed towards the old width at a listed end goes.
 const WAY_WIDTHS = [
+	// over the tunnel between T1 Mall's two sunk ramps (hand-tunnels.json t1-mall): the lane over it closes the ground cut away round its box
+	[ 11036, 7.5, 2948.63, 1293.53, 2928.51, 1347.66 ],
 	[ 39914, 9.9, - 11204.81, 894.97, - 11173.59, 899.29 ],
 	[ 39913, 9.9, - 11089.21, 908.85, - 11073.13, 910.65 ],
 	[ 39912, 9.9, - 11073.13, 910.65, - 10996.5, 916.71 ],

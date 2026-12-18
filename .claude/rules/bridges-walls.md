@@ -350,3 +350,10 @@ paths:
   of the street). Single street rows by hand: scripts/levels/hand-rows.json (17138, 10617).
 - Laagna tee's east end (6785,-634): laagna.py took power lines over a level verge for a 3 m rock face, which tore up the car park road behind it: 13 segments out (tree-walls.py `BANK`). Box 13_-2 320 -> 0.
 - steps.py rolls from the car's own level now: from 3 m up it took a low ramp's deck beside a way for the way's road (about 15 false places).
+
+## A road tunnel between two sunk ramps: T1 Mall (map health steps 2928,1345, 18 Dec 2026, evening)
+- The road into T1's garage dives in a sunk ramp south of the Peterburi tee junction (x 2928, z 1404..1348, floor 34.8 on the lidar), runs under the junction and comes up in the ramp in the median (`t1-mall`, which had a
+  shut door there). The map ran way 11036 over the junction and sank it 1.1 m at the ramp. Now: garage-ramps.json `t1-south`, and a tunnel between the two in hand-tunnels.json (no `h` = a road tunnel's 5 m).
+- garage-ramps.json option `open` (metres): the end wall is a lintel over a tunnel's mouth, with jambs 0.8 m past the corners. The lane on top (11036) stays, 7.5 m wide and level: it closes the ground cut away round the box.
+- Checked: ground profile and solids along the whole drive, three lines (no step over 0.11 m per 0.5 m, nothing solid), pictures of both mouths and the junction, steps.py 3 squares (the 5.6 and 0.85 m places gone, none new),
+  boxes 5_2 369 -> 369, 6_2 83 -> 62, npm test.

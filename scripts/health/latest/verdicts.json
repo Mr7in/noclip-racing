@@ -875,5 +875,18 @@
   "state": "fixed",
   "commit": "0b1c649",
   "at": 1797605432591
+ },
+ "3185_1615": {
+  "verdict": "not_a_fault",
+  "why": "steps.py: ways of the storeys inside T1 Mall and its garage (also 3163,1538; 3137,1563; 3118,1538)",
+  "date": "2026-12-18",
+  "at": 1797606767778
+ },
+ "2928_1345": {
+  "verdict": "real",
+  "why": "way 11036 sank 0.85 m at the sunk ramp south of the T1 junction; really a road tunnel under the junction",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "at": 1797606767778
  }
 }
