@@ -39,6 +39,8 @@ import { account } from './account.js';
 import { Airport, gymkhanaTracks, gymClear } from './airport.js';
 import { Structures } from './structures.js';
 import { Fuel } from './fuel.js';
+import { Wash, WASHES, WASH_TOTAL, WASH_KIND } from './wash.js';
+import { Dirt } from './dirt.js';
 import { Malls, deckClear } from './malls.js';
 import { Signs } from './signs.js';
 import { Harbour } from './harbour.js';
@@ -527,6 +529,10 @@ skids.lift = () => { liftMarks(); ruts.lift(); ruts2.lift(); };
 const airport = new Airport( world, scene );
 const structures = new Structures( world, scene );
 const fuel = new Fuel( world, scene ); // fuel station canopies you can drive under
+// dirt on the driven car and the car washes that take it off (src/dirt.js, src/wash.js; .claude/rules/carwash.md)
+const dirt = new Dirt( store );
+const washRaw = { throttle: 0, steer: 0, handbrake: false, lookX: 0, lookY: 0 }; // the controls as the player holds them (a wash takes the car over)
+const wash = new Wash( world, scene, { dirt, camera, get audio() { return audio; }, t, onDone: ( w, before, full ) => game.washed( w, before, full ) } );
 const malls = new Malls( world, scene ); // the big shopping centres, their roof decks, garages and underground car parks
 const signs = new Signs( world, scene ); // town signs and distance boards at the city limit
 const harbour = new Harbour( world, scene ); // quay decks and walls in the harbours
@@ -592,6 +598,7 @@ function makeCar( id ) {
 	// the car casts no shadow into the kept shadow map (it would stay behind as a ghost): it gets its projected one
 	car.root.traverse( o => { if ( o.isMesh ) { o.castShadow = false; o.receiveShadow = true; o.userData.sh = 1; } } );
 	carShadow.build( car.root, scene );
+	dirt.setCar( id ); dirt.attach( car ); // its own dirt, kept per car
 	applyRide(); // the ride height depends on the car's arches
 
 }
@@ -1997,6 +2004,7 @@ const ICON = {
 	cam: SVG( '<rect x="6" y="15" width="26" height="18" rx="2.5"/><circle cx="19" cy="24" r="4.5"/><path d="M32 21l10-5v16l-10-5"/>' ),
 	view: SVG( '<path d="M24 43C12 29 11 14 24 7c13 7 12 22 0 36z"/><circle cx="24" cy="21" r="5"/>' ),
 	token: SVG( '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M37.4 31.0L35.6 31.2L35.0 31.4L34.5 31.4L34.4 31.5L33.9 31.5L33.9 31.6L32.9 31.6L32.8 31.7L32.3 31.7L32.2 31.8L31.2 31.9L31.1 32.0L30.6 32.0L30.1 32.1L29.0 32.2L28.4 32.4L27.3 32.5L26.8 32.6L25.7 32.7L25.1 32.9L24.0 33.0L23.5 33.1L22.4 33.2L22.3 33.3L21.3 33.4L20.7 33.5L19.1 33.7L19.0 33.8L18.0 33.9L17.9 34.0L16.9 34.0L16.9 34.1L16.4 34.1L16.3 34.2L15.3 34.3L14.7 34.5L13.1 34.6L12.5 34.8L12.0 34.8L11.8 34.9L12.9 36.5L14.0 37.6L15.5 38.7L16.7 39.5L18.1 40.4L21.2 41.9L21.4 41.9L22.0 42.3L22.1 42.3L23.8 43.0L24.2 43.0L26.4 42.0L26.6 42.0L29.9 40.4L32.8 38.5L33.9 37.6L35.2 36.4L36.2 35.0L36.8 33.8L37.1 32.9L37.3 31.9L37.3 31.6L37.4 31.5ZM37.5 26.6L36.5 25.9L34.9 25.1L33.3 24.6L32.9 24.6L32.5 24.5L31.9 24.5L31.8 24.4L31.1 24.4L31.0 24.3L26.6 24.3L26.5 24.4L25.1 24.4L25.0 24.5L23.9 24.5L23.8 24.6L22.0 24.6L21.9 24.7L21.2 24.7L21.2 24.8L18.0 25.1L17.4 25.3L15.3 25.5L15.2 25.6L14.8 25.6L14.7 25.7L14.3 25.7L14.2 25.8L12.7 26.0L12.7 26.0L12.2 26.0L12.2 26.1L11.7 26.1L11.7 26.2L10.5 26.4L10.5 30.6L10.6 30.7L10.6 31.0L10.8 31.0L10.8 31.0L11.7 30.9L12.2 30.7L12.7 30.7L12.7 30.6L13.2 30.6L13.2 30.5L13.6 30.5L13.7 30.5L14.1 30.5L14.2 30.4L14.6 30.4L14.7 30.3L15.1 30.3L15.2 30.2L15.6 30.2L15.7 30.1L16.1 30.1L16.7 30.0L17.2 30.0L17.8 29.8L18.3 29.8L18.3 29.7L18.8 29.7L19.3 29.6L22.1 29.2L22.1 29.1L23.6 29.0L24.2 28.8L24.7 28.8L25.3 28.6L25.8 28.6L25.9 28.6L26.4 28.6L27.0 28.4L27.6 28.4L27.7 28.3L28.2 28.3L28.3 28.2L28.9 28.2L29.0 28.2L29.6 28.2L29.7 28.1L31.6 28.0L31.7 27.9L33.1 27.9L33.2 27.8L34.9 27.8L35.0 27.9L36.2 27.9L36.3 28.0L37.5 28.1ZM10.5 17.3L10.5 21.7L11.4 21.6L12.0 21.5L12.5 21.5L12.6 21.4L13.1 21.4L13.2 21.3L13.6 21.3L13.7 21.2L16.3 21.0L16.4 20.9L18.8 20.7L18.9 20.6L20.1 20.6L20.2 20.6L24.0 20.5L24.0 20.6L26.7 20.6L26.8 20.7L27.3 20.7L27.4 20.8L28.8 21.0L30.9 21.6L31.1 21.7L31.7 21.9L34.8 23.5L36.4 24.1L37.5 24.3L37.5 20.9L35.4 20.8L35.3 20.7L34.6 20.7L34.5 20.6L33.9 20.6L33.9 20.5L33.4 20.5L33.3 20.4L32.8 20.4L32.7 20.3L31.5 20.2L29.0 19.4L28.7 19.3L27.8 19.0L27.6 18.9L24.8 17.9L22.8 17.4L22.4 17.4L22.3 17.3L21.9 17.3L21.8 17.2L20.9 17.1L20.8 17.0L19.2 17.0L19.1 16.9L14.9 16.9L14.8 17.0L13.6 17.0L13.6 17.0L12.7 17.0L12.7 17.1L11.8 17.1L11.7 17.2L11.0 17.2L10.9 17.3ZM10.5 10.5L10.5 13.4L13.6 13.4L13.7 13.5L14.7 13.5L14.8 13.6L15.4 13.6L15.5 13.6L17.0 13.8L17.1 13.9L18.3 14.0L20.2 14.5L20.6 14.7L20.8 14.7L21.2 14.9L21.4 14.9L21.7 15.0L22.0 15.0L24.6 15.9L24.9 15.9L26.2 16.2L27.1 16.3L27.2 16.4L27.7 16.4L27.8 16.4L29.8 16.6L29.9 16.7L30.6 16.7L30.7 16.8L34.2 16.9L34.3 17.0L35.3 17.0L35.3 17.1L36.3 17.1L36.4 17.2L37.5 17.2L37.5 13.7L36.2 13.6L36.1 13.5L35.4 13.5L35.3 13.4L33.2 13.2L33.1 13.2L32.2 13.2L32.1 13.1L31.1 13.1L31.1 13.0L30.1 13.0L30.0 12.9L27.2 12.8L27.1 12.8L24.5 12.7L24.5 12.6L23.3 12.6L23.2 12.5L21.6 12.4L21.5 12.3L20.9 12.3L20.8 12.3L20.4 12.3L19.8 12.1L19.3 12.1L19.3 12.0L18.9 12.0L18.8 11.9L18.5 11.9L18.4 11.8L18.1 11.8L18.0 11.8L17.7 11.8L17.6 11.7L17.3 11.7L17.2 11.6L16.9 11.6L16.8 11.5L16.5 11.5L16.4 11.4L16.0 11.4L16.0 11.4L15.6 11.4L15.5 11.3L15.2 11.3L13.9 10.9L13.0 10.9L12.5 10.7L11.5 10.6L10.9 10.4ZM10.5 6.6L10.5 7.9L11.0 7.9L11.1 8.0L12.0 8.0L12.1 8.1L13.0 8.1L13.1 8.2L16.9 8.4L16.9 8.5L17.8 8.5L17.9 8.6L18.7 8.6L18.8 8.7L20.7 8.8L20.8 8.8L22.6 8.9L22.6 9.0L23.5 9.0L23.5 9.1L24.5 9.1L24.5 9.2L26.4 9.3L26.5 9.3L27.3 9.3L27.4 9.4L28.3 9.4L28.4 9.5L29.2 9.5L29.2 9.6L30.1 9.6L30.2 9.7L31.2 9.7L31.3 9.8L32.1 9.8L32.2 9.8L33.0 9.8L33.1 9.9L35.0 10.0L35.1 10.1L36.9 10.2L37.0 10.3L37.5 10.2L37.5 6.6L37.4 6.5L36.4 6.3L36.0 6.2L35.7 6.2L35.6 6.1L35.3 6.1L35.2 6.0L34.8 6.0L34.8 5.9L32.9 5.7L32.8 5.6L32.2 5.6L32.1 5.5L30.9 5.4L30.8 5.3L30.1 5.3L30.1 5.2L28.1 5.2L28.0 5.1L26.7 5.1L26.6 5.0L21.4 5.0L21.3 5.1L18.8 5.2L18.8 5.2L18.0 5.2L17.9 5.3L17.2 5.3L17.1 5.4L15.2 5.6L15.1 5.7L14.7 5.7L14.6 5.7L14.2 5.7L14.1 5.8L13.7 5.8L13.6 5.9L13.2 5.9L13.2 6.0L12.0 6.2L11.3 6.4L10.6 6.5Z"/>' ), // the Tallinn shield, from src/logo-data.json
+	wash: SVG( '<path d="M6 34h36M10 34l3-10h22l3 10M14 24l3-7h14l3 7"/><circle cx="15" cy="38" r="3"/><circle cx="33" cy="38" r="3"/><path d="M14 6v4M24 4v6M34 6v4"/>' ),
 	fuel: SVG( '<rect x="9" y="8" width="20" height="32" rx="2.5"/><path d="M13 14h12v8H13zM6 40h26M29 26h4a3 3 0 0 1 3 3v6a3 3 0 0 0 6 0V18l-5-5"/>' ),
 };
 function pathThumb( pts ) {
@@ -2305,6 +2313,14 @@ function evCatalog() {
 	} );
 	row( t( 'Tallinna märgid' ), `${P.tokens}/${P.tokensAll}`, '', () => openIntro( { k: 'token', kind: t( 'Avastused' ), title: t( 'Tallinna märgid' ), text: t( '100 Tallinna logo kujulist märki, peamiselt suurtel teedel\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n25 märki: Celica GT-Four | 50: Skyline R34 | 75: GR Yaris Rally1 | 100: Ferrari F40 LB-Works' ),
 		stats: [ [ `${P.tokens}/${P.tokensAll}`, t( 'leitud' ) ] ], marks: [ mk( vehicle.pos.x, vehicle.pos.z, '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); } } ) );
+	row( t( 'Pesulad' ), `${P.wash}/${P.washAll}`, Object.keys( WASH_TOTAL ).filter( c => WASH_TOTAL[ c ] > 2 ).map( c => `${c} ${WASHES.filter( q => q.ch === c && game.found.wash.has( q.k ) ).length}/${WASH_TOTAL[ c ]}` ).slice( 0, 4 ).join( ' | ' ), () => {
+
+		const near = WASHES.filter( q => ! game.found.wash.has( q.k ) ).sort( ( a, b ) => Math.hypot( a.x - vehicle.pos.x, a.z - vehicle.pos.z ) - Math.hypot( b.x - vehicle.pos.x, b.z - vehicle.pos.z ) )[ 0 ] || WASHES[ 0 ];
+		openIntro( { k: 'wash', kind: t( 'Avastused' ), title: t( 'Pesulad' ), text: t( 'Auto läheb sõites mustaks: asfaldil aeglaselt, murul, kruusal ja liival kiiresti\nAutomaatpesula: sõida uksest sisse, väljud teiselt poolt puhtana\nIseteenindus: peatu boksis ja pese ise survepesuriga\nKäsipesula: peatu märgitud kohal\nUus pesula annab XP-d, must auto puhtaks: +25 % XP viieks minutiks' ),
+			stats: [ [ `${P.wash}/${P.washAll}`, t( 'leitud' ) ], [ Math.round( dirt.lvl * 100 ) + ' %', t( 'auto mustus' ) ] ],
+			marks: WASHES.map( q => mk( q.x, q.z, kindCol( 'wash', game.found.wash.has( q.k ) ), q === near ? t( 'START' ) : '', q === near ? 9 : 5, q === near ) ), go: () => { game.stop(); startGame(); const a = q => [ q.x - q.ux * ( q.l / 2 + ( q.t === 0 ? 9 : 6 ) ), q.z - q.uz * ( q.l / 2 + ( q.t === 0 ? 9 : 6 ) ) ]; game.goTo( ...a( near ), Math.atan2( near.ux, near.uz ) ); } } );
+
+	} );
 
 	return cats;
 
@@ -2358,7 +2374,7 @@ function evItems( cat ) {
 	} else if ( cat === 'sprint' ) C.forEach( ( it, i ) => add( it, i, sprintThumb( d.sprints[ i ] ), d.sprints[ i ].id || 'sprint.' + i ) );
 	else if ( cat === 'drift' ) { C.forEach( ( it, i ) => add( it, i, ICON.zone, 'zone.dz.' + d.zones[ i ].id ) ); }
 	else if ( cat === 'jump' ) C.forEach( ( it, i ) => add( it, i, ICON.jump, it.board || ( i === 2 ? 'jump.nomme' : 'jump.dist' ) ) );
-	else C.forEach( ( it, i ) => add( it, i, [ ICON.cam, ICON.view, ICON.fuel, ICON.token ][ i ] || ICON.view, i === 0 ? 'speed' : '' ) );
+	else C.forEach( ( it, i ) => add( it, i, [ ICON.cam, ICON.view, ICON.fuel, ICON.token, ICON.wash ][ i ] || ICON.view, i === 0 ? 'speed' : '' ) );
 	return out;
 
 }
@@ -2396,14 +2412,14 @@ function buildEvTabs() {
 		circuit: `${drivenT( false )} / ${allT( false )} ${t( 'sõidetud' )}`, gym: `${drivenT( true )} / ${allT( true )} ${t( 'sõidetud' )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length} / ${d.sprints.length} ${t( 'sõidetud' )}`,
 		drift: `${P.zones} / ${P.zonesAll} ${t( 'väljakut' )}`, jump: J.dist ? `${t( 'Parim' )} ${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : t( 'Rekordit pole' ),
-		find: `${P.tokens + P.views + P.cams + P.fuel} / ${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll} ${t( 'leitud' )}`,
+		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash} / ${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll} ${t( 'leitud' )}`,
 	};
 	// v3: a compact chip, the count in the corner (the long line stays for the tooltip and the phone layout)
 	const num = {
 		circuit: `${drivenT( false )}/${allT( false )}`, gym: `${drivenT( true )}/${allT( true )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length}/${d.sprints.length}`,
 		drift: `${P.zones}/${P.zonesAll}`, jump: J.dist ? `${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : '–',
-		find: `${P.tokens + P.views + P.cams + P.fuel}/${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll}`,
+		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash}/${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll}`,
 	};
 	const tile = ( icon, name, line, n ) => { const b = document.createElement( 'button' ); b.className = 'disc nav'; b.innerHTML = `<span class="ic">${icon}</span><b></b><em></em><small></small><span class="dimg"></span>`; b.children[ 1 ].textContent = name; b.children[ 2 ].textContent = n || ''; b.children[ 3 ].textContent = line; b.title = line; tabs.append( b ); return b; };
 	tile( DISC_ICON.free, t( 'Live linn' ), t( 'Teised sõitjad samas Tallinnas' ), '' ).onclick = () => openRaceMode( 'live', true );
@@ -2505,7 +2521,7 @@ function evKindOf( it ) {
 
 	const [ cat, i ] = it.key.split( ':' );
 	if ( cat === 'circuit' ) { const T = game.data.tracks[ + i ]; return T && T.gym ? 'gym' : 'circuit'; }
-	if ( cat === 'find' ) return [ null, 'view', 'fuel', 'token' ][ + i ] || null;
+	if ( cat === 'find' ) return [ null, 'view', 'fuel', 'token', 'wash' ][ + i ] || null;
 	return DISC_KIND[ cat ] || null;
 
 }
@@ -2854,7 +2870,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
+const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -2912,7 +2928,7 @@ async function syncRecords() {
 
 	} );
 	// what this device has found goes up, what the account found elsewhere comes down
-	account.found( [ ...game.found.views ], [ ...game.found.tokens ], [ ...game.found.fuel ], career ? { food: [ ...career.found.food ], photo: [ ...career.found.photo ], secret: secrets.keys() } : null ).then( r => { if ( r ) { game.mergeFound( r.views, r.tokens, r.fuel ); career && career.mergeFound( r.more ); if ( r.more && secrets.merge( r.more.secret ) ) sortGarage(); refreshAccount(); checkUnlocks(); refreshUI(); } } );
+	account.found( [ ...game.found.views ], [ ...game.found.tokens ], [ ...game.found.fuel ], career ? { food: [ ...career.found.food ], photo: [ ...career.found.photo ], secret: secrets.keys(), wash: [ ...game.found.wash ] } : { wash: [ ...game.found.wash ] } ).then( r => { if ( r ) { game.mergeFound( r.views, r.tokens, r.fuel, r.more && r.more.wash ); career && career.mergeFound( r.more ); if ( r.more && secrets.merge( r.more.secret ) ) sortGarage(); refreshAccount(); checkUnlocks(); refreshUI(); } } );
 	xpSync().then( () => refreshAccount() );
 
 }
@@ -3671,7 +3687,8 @@ function readInput( dt ) {
 		// right stick: look around the car
 		const rx = gp.axes[ 2 ] || 0, ry = gp.axes[ 3 ] || 0, rd = 0.15;
 		const ra = v => Math.abs( v ) < rd ? 0 : Math.sign( v ) * ( ( Math.abs( v ) - rd ) / ( 1 - rd ) ) ** 1.5;
-		if ( ra( rx ) || ra( ry ) ) orbitBy( - ra( rx ) * 3.2 * dt, - ra( ry ) * 1.6 * dt );
+		washRaw.lookX = ra( rx ); washRaw.lookY = ra( ry ); // (the pressure gun's aim in a self-service wash)
+		if ( ( ra( rx ) || ra( ry ) ) && ! wash.gun ) orbitBy( - ra( rx ) * 3.2 * dt, - ra( ry ) * 1.6 * dt );
 		const b = i => gp.buttons[ i ] || { value: 0, pressed: false };
 		if ( b( 10 ).pressed || b( 11 ).pressed ) { orbit.yaw = 0; orbit.pitch = 0; }
 		const pv = id => CTL.padValue( gp, id );
@@ -3741,6 +3758,9 @@ function readInput( dt ) {
 	if ( vehicle.spec.jets ) { ctl.jet = ctl.nitro; ctl.nitro = 0; } else ctl.jet = 0;
 	// an empty tank (free roam only): the car creeps on its reserve, 30 km/h at most, so the next station can always be reached
 	if ( game.empty && ! game.run && vehicle.gear !== - 1 ) ctl.throttle = Math.abs( vehicle.speed ) * 3.6 > 30 ? 0 : Math.min( ctl.throttle, 0.45 );
+	// a self-service wash: the car stands while the player aims the gun; the steering turns the view, the throttle ends it
+	washRaw.throttle = ctl.throttle; washRaw.steer = ctl.steer; washRaw.handbrake = ctl.handbrake;
+	if ( wash.gun ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; }
 	game.gas = ctl.throttle;
 	return ctl;
 
@@ -4818,7 +4838,7 @@ function trySpawn( dt ) {
 	facades.update( spawning.at.x, spawning.at.z );
 	airport.update( 0, spawning.at.x, spawning.at.z );
 	structures.update( spawning.at.x, spawning.at.z );
-	fuel.update( spawning.at.x, spawning.at.z );
+	fuel.update( spawning.at.x, spawning.at.z ); wash.update( spawning.at.x, spawning.at.z );
 	malls.update( spawning.at.x, spawning.at.z );
 	signs.update( spawning.at.x, spawning.at.z );
 	harbour.update( spawning.at.x, spawning.at.z );
@@ -5227,6 +5247,8 @@ function updateCamera( dt ) {
 
 	}
 
+	if ( wash.gun ) { wash.camera( camera, vehicle, dt ); camPos.copy( camera.position ); camLook.copy( p ); return; } // a self-service wash: round the car, turned with the steering
+
 	if ( game.cine ) {
 
 		// viewpoint, in the manner of a checkpoint view in an open-world game: a slow drone shot. It starts low and wide behind
@@ -5625,7 +5647,7 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	onRun: () => hub && hub.runReset(),
 	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
 	onTime: ( id, secs, car, data ) => { track( 'finish', id, car, secs, presetOf( S.aid ) === 'pro' ? 1 : 0 ); account.submit( id, secs, car, presetOf( S.aid ), undefined, data, S.colors[ car ] || 0 ); if ( career ) { career.onTime( id, secs ); if ( ! account.user ) career.askAccount( 'time' ); } },
-	onFound: ( kind, i ) => { if ( kind === 'view' ) account.found( [ i ], [] ); else if ( kind === 'fuel' ) { account.found( [], [], [ i ] ); const st = STATIONS.find( q => q.k === i ); track( 'fuel', st ? st.chain : '', '', game.found.fuel.size ); } else { account.found( [], [ i ] ); badgeClaimed(); } },
+	onFound: ( kind, i ) => { if ( kind === 'view' ) account.found( [ i ], [] ); else if ( kind === 'wash' ) { account.found( [], [], [], { wash: [ i ] } ); const q = WASHES.find( q => q.k === i ); track( 'wash', q ? q.ch : '', q ? WASH_KIND[ q.t ] : '', game.found.wash.size ); } else if ( kind === 'fuel' ) { account.found( [], [], [ i ] ); const st = STATIONS.find( q => q.k === i ); track( 'fuel', st ? st.chain : '', '', game.found.fuel.size ); } else { account.found( [], [ i ] ); badgeClaimed(); } },
 	onScore: ( board, v, car ) => { if ( ! /^(speed|drift)$/.test( board ) ) track( 'record', board, car, v ); account.score( board, v, car, presetOf( S.aid ) ); },
 	el: { mode: $( 'mode' ), pop: $( 'pop' ), count: $( 'count' ), card: $( 'card' ), flash: $( 'flash' ) } } );
 gameRef = game;
@@ -6048,6 +6070,15 @@ function fuelMarks( E, N, r ) {
 
 }
 
+// car washes for the minimap and the big map: { E, N, done }
+function washMarks( E, N, r ) {
+
+	const out = [];
+	for ( const q of WASHES ) { const p = worldToEN( q.x, q.z ); if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( { E: p.E, N: p.N, done: game.found.wash.has( q.k ) } ); }
+	return out;
+
+}
+
 // the fuel gauge: how full, and when the tank is low the way to the nearest station (distance, an arrow turned towards it)
 setInterval( () => {
 
@@ -6067,9 +6098,9 @@ setInterval( () => {
 // the full-tank boost on the XP chip: what is left of it, once a second
 setInterval( () => {
 
-	const left = xp.boostLeft(), chip = $( 'xpchip' );
+	const a = xp.boostLeft(), b = xp.shineLeft(), left = Math.max( a, b ), chip = $( 'xpchip' ); // a full tank and a clean car: a quarter more each
 	chip.classList.toggle( 'boost', left > 0 );
-	if ( left > 0 ) $( 'xp-boost' ).textContent = `+25 % ${Math.floor( left / 60 )}:${String( Math.floor( left % 60 ) ).padStart( 2, '0' )}`;
+	if ( left > 0 ) $( 'xp-boost' ).textContent = `+${a > 0 && b > 0 ? 50 : 25} % ${Math.floor( left / 60 )}:${String( Math.floor( left % 60 ) ).padStart( 2, '0' )}`;
 
 }, 1000 );
 
@@ -6131,7 +6162,7 @@ function renderMinimap( dt ) {
 		mini.E = miniE = E; mini.N = miniN = N;
 		miniGen = tileGen();
 		mini.tokens = nearBadges( E, N, 300 );
-		mini.fuel = fuelMarks( E, N, 420 );
+		mini.fuel = fuelMarks( E, N, 420 ); mini.wash = washMarks( E, N, 420 );
 		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < 420 && Math.abs( f.z - vehicle.pos.z ) < 420 ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 		const G = career.goal; mini.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ) } : null;
 		mini.events = mapEvents( vehicle.pos.x, vehicle.pos.z, 650 );
@@ -6202,7 +6233,7 @@ function openMap() {
 	big.car = { E, N, yaw: vehicle.yaw };
 	big.districts = career.districts();
 	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
-	big.fuel = fuelMarks( E, N, 1e9 );
+	big.fuel = fuelMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 );
 	big.events = mapEvents( 0, 0, 1e9, true );
 	{ const P = patrolMapMarks( 0, 0, 0 ); big.heat = P.heat; big.tasks = P.tasks; } // Kaardipatrull: the heat map while patrolling
 	// the goal on the big map too (Martin, 14 Dec 2026: the minimap had Polt's address and its arrow, the big map nothing):
@@ -7280,7 +7311,9 @@ function frame( now ) {
 
 		stage( 'physics' );
 		// the benchmark puts the car on its route by the clock (bench.js); nothing is driven
-		if ( bench.on ) bench.drive( vehicle, world, performance.now(), dt, benchTmp ); else vehicle.update( dt, input );
+		if ( bench.on ) bench.drive( vehicle, world, performance.now(), dt, benchTmp ); else if ( wash.busy ) wash.drive( vehicle, world, dt, washRaw ); else vehicle.update( dt, input ); // (a drive-through wash takes the car along its lane)
+		// the car picks up dirt with the distance driven, by what is under the wheels (races too; never in the air)
+		if ( started && ! inMenu && ! bench.on && ! wash.busy && Math.abs( vehicle.speed ) > 1.4 && Math.abs( vehicle.speed ) < 110 && vehicle.wheels[ 2 ].contact && dirt.add( Math.abs( vehicle.speed ) * dt, vehicle.wheels[ 2 ].surf ?? 1 ) ) game.pop( t( 'AUTO ON MUST' ), '', 3.5, t( 'Pesulad on kaardil helesinised' ) );
 		stage( 'world' );
 		updateWater( dt );
 		trail( dt );
@@ -7312,7 +7345,10 @@ function frame( now ) {
 	}
 
 	stage( 'game' );
-	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning && ! paused ) boonusTick( dt ); }
+	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning && ! paused && ! wash.busy ) boonusTick( dt ); }
+	if ( ( inMenu || spawning || bench.on || game.run ) && ( wash.busy || wash.gun ) ) wash.cancel( vehicle );
+	else if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) wash.tick( dt, vehicle, ! game.run && ! game.cine && ! game.hold, washRaw );
+	wash.frame( dt ); dirt.frame();
 	stage( 'tag' ); // shadow flags apart from the reveal (14 Dec 2026: `rev` read 10 ms a frame and nothing said which half)
 	shadowT -= dt;
 	if ( shadowT <= 0 ) { tagShadows(); shadowT = 1; }
@@ -7362,7 +7398,7 @@ function frame( now ) {
 		stage( 'scenery' );
 		airport.update( dt, at.x, at.z );
 		structures.update( at.x, at.z );
-		fuel.update( at.x, at.z );
+		fuel.update( at.x, at.z ); wash.update( at.x, at.z );
 		malls.update( at.x, at.z );
 		signs.update( at.x, at.z );
 		harbour.update( at.x, at.z );
@@ -7552,7 +7588,7 @@ if ( import.meta.env.DEV ) window.__tr = { maarjamae, lauluvaljak, vabaduse, ski
 boot();
 
 // test hooks
-window.__game = { get ultra() { return ultra; }, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

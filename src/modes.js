@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { DriftScore } from './driftscore.js';
 import { makeLogoToken, logoTime } from './logo.js';
 import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-stations.js';
+import { WASHES, WASH_TOTAL } from './wash.js';
 import { inZone } from './poi.js';
 import { inStop } from './vigur.js';
 import { Beacons } from './beacons.js';
@@ -61,7 +62,8 @@ export class Game {
 		this.combo = new DriftScore();
 		this._v = [ new THREE.Vector3(), new THREE.Vector3() ]; this.wallT = 0; this.wallNear = null;
 		// the TLN tokens and the viewpoints found (new lists in Dec 2026, so new keys); a signed-in player's lists also live on the server
-		this.found = { tokens: new Set( this.store.get( 'tokens2', [] ) ), views: new Set( this.store.get( 'views3', [] ) ), fuel: new Set( this.store.get( 'fuel1', [] ) ) };
+		this.found = { tokens: new Set( this.store.get( 'tokens2', [] ) ), views: new Set( this.store.get( 'views3', [] ) ), fuel: new Set( this.store.get( 'fuel1', [] ) ), wash: new Set( this.store.get( 'wash1', [] ) ) };
+		this.washCool = {};
 		this.fuelT = 0; this.fuelAt = null; this.fuelDone = null; this.fuelCool = {};
 		{ const k = this.store.get( 'tank', 1 ); this.tank = Number.isFinite( k ) ? Math.max( 0, Math.min( 1, k ) ) : 1; }
 		this.empty = this.tank <= 0; this.gas = 0; this.tankSaved = this.tank; this.tankWarn = this.tank <= TANK_LOW;
@@ -160,14 +162,15 @@ export class Game {
 	paintViews() { if ( this.beacons ) this.beacons.paintViews(); }
 
 	// what a signed-in player has found on the server joins what this device has found (both lists only ever grow)
-	mergeFound( views, tokens, fuel ) {
+	mergeFound( views, tokens, fuel, wash ) {
 
 		let n = 0;
+		for ( const i of wash || [] ) if ( Number.isInteger( i ) && ! this.found.wash.has( i ) ) { this.found.wash.add( i ); n ++; }
 		for ( const i of views || [] ) if ( Number.isInteger( i ) && ! this.found.views.has( i ) ) { this.found.views.add( i ); n ++; }
 		for ( const i of tokens || [] ) if ( Number.isInteger( i ) && ! this.found.tokens.has( i ) ) { this.found.tokens.add( i ); n ++; }
 		for ( const i of fuel || [] ) if ( Number.isInteger( i ) && ! this.found.fuel.has( i ) ) { this.found.fuel.add( i ); n ++; }
 		if ( ! n ) return;
-		this.store.set( 'views3', [ ...this.found.views ] ); this.store.set( 'tokens2', [ ...this.found.tokens ] ); this.store.set( 'fuel1', [ ...this.found.fuel ] );
+		this.store.set( 'views3', [ ...this.found.views ] ); this.store.set( 'tokens2', [ ...this.found.tokens ] ); this.store.set( 'fuel1', [ ...this.found.fuel ] ); this.store.set( 'wash1', [ ...this.found.wash ] );
 		this.paintViews();
 		// holograms already standing on the road for a token that was found on another device
 		for ( const [ i, m ] of this.near.tokens ) if ( this.found.tokens.has( i ) ) { this.group.remove( m ); this.near.tokens.delete( i ); }
@@ -319,7 +322,7 @@ export class Game {
 	progress() {
 
 		const d = this.data || { tokens: [], views: [], cams: [], zones: [] };
-		return { fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: this.found.tokens.size, tokensAll: d.tokens.length, views: this.found.views.size, viewsAll: d.views.length, cams: Object.keys( this.camBest ).length, camsAll: d.cams.length, zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
+		return { wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: this.found.tokens.size, tokensAll: d.tokens.length, views: this.found.views.size, viewsAll: d.views.length, cams: Object.keys( this.camBest ).length, camsAll: d.cams.length, zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
 
 	}
 
@@ -1136,6 +1139,32 @@ export class Game {
 		this.xp && this.xp.boost();
 		this.audio.bov && this.audio.bov( 0.6 );
 		this.pop( `${t( first ? 'UUS TANKLA' : 'TÄISPAAK' )} | ${have()}/${STATIONS.length}`, 'good', 3.2, `${st.chain} ${have( st.chain )}/${CHAIN_TOTAL[ st.chain ]} | +25 % XP 5 min` );
+
+	}
+
+	// A wash done (src/wash.js): a wash new to the player goes into the collection (XP, more for a whole chain and for all of
+	// them). A car that came in really dirty (a quarter or more) and left clean earns the clean-car boost: XP worth a quarter
+	// more for five minutes, on top of a full tank's. `full` false: a self-service wash left half done (no boost).
+	washed( w, before, full ) {
+
+		const have = k => WASHES.filter( s => ( ! k || s.ch === k ) && this.found.wash.has( s.k ) ).length;
+		const first = ! this.found.wash.has( w.k ), dirty = before >= 0.25 && full;
+		if ( first ) {
+
+			this.found.wash.add( w.k ); this.store.set( 'wash1', [ ...this.found.wash ] ); this.onFound && this.onFound( 'wash', w.k );
+			if ( this.xp ) {
+
+				this.xp.award( 'wash' );
+				if ( have( w.ch ) === WASH_TOTAL[ w.ch ] && WASH_TOTAL[ w.ch ] > 1 ) this.xp.award( 'washchain', 1, t( 'Kett täis' ) + ': ' + w.ch );
+				if ( have() === WASHES.length ) this.xp.award( 'washall' );
+
+			}
+
+		} else if ( dirty && ( this.washCool[ w.k ] || 0 ) <= this.t ) this.xp && this.xp.award( 'rewash' );
+		if ( dirty ) { this.washCool[ w.k ] = this.t + 600; this.xp && this.xp.shine(); }
+		this.onMap && this.onMap();
+		this.audio.bov && this.audio.bov( 0.6 );
+		this.pop( `${t( first ? 'UUS PESULA' : full ? 'AUTO PUHAS' : 'PESU POOLELI' )} | ${have()}/${WASHES.length}`, 'good', 3.2, `${w.ch} ${have( w.ch )}/${WASH_TOTAL[ w.ch ]}${dirty ? ' | +25 % XP 5 min' : ''}` );
 
 	}
 

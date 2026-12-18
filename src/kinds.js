@@ -12,6 +12,7 @@ export const KINDS = {
 	view: { col: '#3b9dff', name: 'Vaatekoht', act: 'Peatu ringi keskel' },
 	jump: { col: '#f4f7fb', name: 'Hüpe', act: 'Peatu ringis: auto viiakse torni tippu' }, // white: the ski jump (src/skijump.js)
 	fuel: { col: '#ffc400', name: 'Tankla', act: 'Peatu katuse all' },
+	wash: { col: '#8ad8ff', name: 'Pesula', act: 'Sõida sisse või peatu boksis' }, // light blue: water (src/wash.js)
 	food: { col: '#ff7a1a', name: 'Söögikoht', act: 'Peatu söögikoha ees' },
 	courier: { col: '#ff7a1a', name: 'Polt', act: 'Vii toit kliendile' }, // the courier firm (courier.js POLT)
 	token: { col: '#3b9dff', name: 'Tallinna märk', act: 'Sõida märgist läbi' },
@@ -30,6 +31,7 @@ const P = {
 	drift: '<circle cx="24" cy="24" r="16" stroke-dasharray="4 3.5"/><path d="M13 32Q22 10 36 28"/><path d="M33 22l3 6-6 1"/>',
 	view: '<path d="M24 43C12 29 11 14 24 7c13 7 12 22 0 36z"/><circle cx="24" cy="21" r="5"/>',
 	jump: '<path d="M8 9v6l14 14h6M6 40c10-2 20-8 32-22"/><circle cx="38" cy="10" r="3"/>',
+	wash: '<path d="M6 34h36M10 34l3-10h22l3 10M14 24l3-7h14l3 7"/><circle cx="15" cy="38" r="3"/><circle cx="33" cy="38" r="3"/><path d="M14 6v4M24 4v6M34 6v4"/>',
 	fuel: '<rect x="9" y="8" width="20" height="32" rx="2.5"/><path d="M13 14h12v8H13zM6 40h26M29 26h4a3 3 0 0 1 3 3v6a3 3 0 0 0 6 0V18l-5-5"/>',
 	food: '<path d="M8 22a16 11 0 0 1 32 0z"/><path d="M7 27h34M9 33h30a3 3 0 0 1-3 4H12a3 3 0 0 1-3-4z"/>',
 	courier: '<rect x="8" y="14" width="22" height="18" rx="2"/><path d="M30 20h6l5 6v6H30M14 36a3 3 0 1 0 0.1 0M34 36a3 3 0 1 0 0.1 0"/>',

@@ -259,6 +259,17 @@ export class TileMap {
 
 		}
 
+		// car washes: a small light blue disc with a drop, grey once used
+		for ( const q of this.wash || [] ) {
+
+			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
+			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
+			ctx.fillStyle = q.done ? '#8a8f98' : '#8ad8ff'; ctx.strokeStyle = q.done ? 'rgba(255,255,255,.7)' : '#fff'; ctx.lineWidth = 2;
+			ctx.beginPath(); ctx.arc( x, y, 5.5, 0, 7 ); ctx.fill(); ctx.stroke();
+			ctx.fillStyle = q.done ? '#e6e8ec' : '#0b3a5c'; ctx.beginPath(); ctx.moveTo( x, y - 3.2 ); ctx.quadraticCurveTo( x + 3, y + 1, x, y + 2.8 ); ctx.quadraticCurveTo( x - 3, y + 1, x, y - 3.2 ); ctx.fill();
+
+		}
+
 		// food places (career.js "Kõht tühi"): an orange disc with a white bun, grey once ordered from
 		for ( const q of this.food || [] ) {
 

@@ -13,6 +13,7 @@ import { cutMesh, boxBounds, passageCaps, splitPassages } from './passages.js';
 import { CUT as KRISTIINE_CUT } from './fuel-kristiine.js';
 import { CUTS as MALL_CUTS } from './malls.js';
 import { STATION_CUTS } from './fuel-stations.js';
+import { WASH_CUTS } from './wash.js';
 import { CUTS as LV_CUTS } from './lauluvaljak.js';
 import { CUTS as VV_CUTS } from './vabaduse.js';
 import { CUTS as SJ_CUTS } from './skijump.js';
@@ -503,7 +504,7 @@ export class World {
 		this.hasBuildings = new Set( this.manifest.chunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		this.hasTrees = new Set( this.manifest.treeChunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		try { Object.assign( this.manifest, await ( await fetch( './city/extra.json' ) ).json() ); } catch { /* optional */ }
-		this.manifest.passages = splitPassages( this.manifest.passages || [] ).concat( [ KRISTIINE_CUT ], STATION_CUTS, MALL_CUTS, LV_CUTS, VV_CUTS, SJ_CUTS, DECK_CUTS ); // (and the old ski jump's blocks in Nõmme, src/skijump.js) // ... and Jaani kirik on Vabaduse väljak (src/vabaduse.js) // the song stage and its tower (src/lauluvaljak.js), the shop of the hand-built fuel station, roofs the map drew into a building, the hand-built shopping centres
+		this.manifest.passages = splitPassages( this.manifest.passages || [] ).concat( [ KRISTIINE_CUT ], STATION_CUTS, WASH_CUTS, MALL_CUTS, LV_CUTS, VV_CUTS, SJ_CUTS, DECK_CUTS ); // (and the old ski jump's blocks in Nõmme, src/skijump.js) // ... and Jaani kirik on Vabaduse väljak (src/vabaduse.js) // the song stage and its tower (src/lauluvaljak.js), the shop of the hand-built fuel station, roofs the map drew into a building, the hand-built shopping centres
 		this.ready = true;
 		this.treesReady = this.foliage.load().catch( e => console.warn( 'tree models', e ) );
 

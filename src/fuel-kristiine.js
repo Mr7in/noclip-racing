@@ -19,6 +19,9 @@ export const KRISTIINE = [ - 900.85, 1033.54 ]; // the roof's middle in fuel-dat
 const RED = 0xd3211c, ORANGE = 0xf28a1e, WHITE = 0xf3f2ee, DARK = 0x2b2d31, STEEL = 0xb4b8bc;
 const WALL_A = 9.32, WEST_C = 11.2, EAST_C = - 18.55, BACK_A = 21.25; // the shop's walls in the frame (map 2026-12-05a)
 // [ ox, oz, ux, uz, a0, a1, c0, c1, top ]: the map's shop building, all of it
+// the car wash in the east wing is a drive-through (src/wash.js, scripts/wash/wash_fix.py 'hand-kristiine'): its lane's middle
+// across the frame, the door's width and height
+export const WASH_C = - 14.4, WASH_W = 3.7, WASH_H = 3.0;
 export const CUT = [ KRISTIINE[ 0 ], KRISTIINE[ 1 ], 0.3774, 0.9261, WALL_A - 0.6, BACK_A + 0.6, EAST_C - 0.6, WEST_C + 0.6, 1000 ];
 
 const TEX = {};
@@ -284,13 +287,26 @@ export function buildKristiine( world, d, pump, slabMat ) {
 		// four walls and a flat roof with a low parapet (not one box: its lid would hide the cladding's own pattern)
 		const walls = [ [ sc, 0.02, WALL_A - E, cm, 0 ], [ sc, 0.02, BACK_A + E, cm, 0 ], [ 0.02, sa, am, WEST_C + E, 1 ], [ 0.02, sa, am, EAST_C - E, 1 ] ];
 		const WG = [];
+		// (the front and the back wall are open where the car wash's lane runs through the east wing, src/wash.js: WASH_C, 3 m high)
+		const wyl = ground( WALL_A - 0.3, WASH_C ) + WASH_H;
+		const piece = ( L, a, c, side, lo, hi ) => {
+
+			const g = new THREE.BoxGeometry( side ? 0.02 : L, hi - lo, side ? L : 0.02 );
+			const uvA = g.attributes.uv; for ( let i = 0; i < uvA.count; i ++ ) uvA.setXY( i, uvA.getX( i ) * L / 1.2, uvA.getY( i ) * ( hi - lo ) / 1.2 );
+			g.rotateY( yawA ); const [ x, z ] = at( a, c ); g.translate( x, ( hi + lo ) / 2, z ); WG.push( g ); solid.push( g );
+
+		};
 		for ( const [ w, dpt, a, c, side ] of walls ) {
 
-			const L = side ? dpt : w, g = new THREE.BoxGeometry( side ? 0.02 : L, top - base, side ? L : 0.02 );
-			const uvA = g.attributes.uv; for ( let i = 0; i < uvA.count; i ++ ) uvA.setXY( i, uvA.getX( i ) * L / 1.2, uvA.getY( i ) * ( top - base ) / 1.2 );
-			g.rotateY( yawA ); const [ x, z ] = at( a, c ); g.translate( x, ( top + base ) / 2, z ); WG.push( g ); solid.push( g );
+			if ( side ) { piece( dpt, a, c, 1, base, top ); continue; }
+			const c0 = c - w / 2, c1 = c + w / 2, g0 = WASH_C - WASH_W / 2, g1 = WASH_C + WASH_W / 2;
+			piece( g0 - c0, a, ( c0 + g0 ) / 2, 0, base, top ); piece( c1 - g1, a, ( g1 + c1 ) / 2, 0, base, top ); piece( WASH_W, a, WASH_C, 0, wyl, top );
 
 		}
+
+		// the lane's own walls and ceiling inside the shop, light sheet
+		for ( const s of [ - 1, 1 ] ) piece( sa, am, WASH_C + s * ( WASH_W / 2 + 0.05 ), 1, base, wyl + 0.3 );
+		box( WASH_W + 0.2, 0.1, sa, am, WASH_C, wyl + 0.2, mWhite );
 
 		const wm = new THREE.Mesh( mergeGeometries( WG ), mClad ); wm.castShadow = true; grp.add( wm );
 		box( sc + 0.1, 0.22, sa + 0.1, am, cm, top, std( 'cap', { color: 0x1d1e21, roughness: 0.8 } ) );
@@ -315,9 +331,9 @@ export function buildKristiine( world, d, pump, slabMat ) {
 		for ( const c of [ 9.7, - 9.6 ] ) { const y = ground( WALL_A - 0.3, c ); box( 1.25, 1.75, 0.08, F - 0.04, c, y + 0.75, mRed ); sheet( 1.05, 1.55, F - 0.09, c, y + 1.625, - 1, 0, std( 'poster' + ( c > 0 ), { color: c > 0 ? 0xf5a31c : 0xe9e4d6, roughness: 0.6 } ) ); }
 
 		// the car wash in the east wing: a red portal with the name, the sectional door, a raised front
-		const wc = - 14.4, wy = ground( WALL_A - 0.3, wc ), ww = 4.7, wh = 3.75;
-		box( ww, wh, 0.3, F - 0.1, wc, wy, mRed );
-		sheet( ww - 1.0, wh - 0.95, F - 0.26, wc, wy + ( wh - 0.95 ) / 2, - 1, 0, basic( 'wash', { map: washDoor() } ) );
+		const wc = WASH_C, wy = ground( WALL_A - 0.3, wc ), ww = 4.7, wh = 3.75;
+		box( ww, wh - WASH_H, 0.3, F - 0.1, wc, wy + WASH_H, mRed ); // the portal: a head over the open door and a leg either side
+		for ( const s of [ - 1, 1 ] ) box( ( ww - WASH_W ) / 2, WASH_H, 0.3, F - 0.1, wc + s * ( WASH_W + ww ) / 4, wy, mRed );
 		letters( 'AUTOPESU', '#ffffff', 3.3, F - 0.262, wc, wy + wh - 0.47, - 1, 0 );
 		// a wheel stop either side of the door
 		for ( const s of [ - 1, 1 ] ) box( 0.14, 0.9, 0.14, F - 0.5, wc + s * ( ww / 2 - 0.3 ), wy, std( 'bollard', { color: 0xf2c200, roughness: 0.5 } ), true );

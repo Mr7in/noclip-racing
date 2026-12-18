@@ -10,7 +10,9 @@ import { ORIGIN_E, ORIGIN_N } from './world.js';
 // 250 m chunk (scripts: the packs live in the R2 bucket under facades/v1). A pack holds a few 2048 px texture pages and
 // the walls that use each page, so a chunk is one request and a handful of draw calls. The plain LOD2 buildings stay
 // underneath for collisions and far away.
-import { ROOF_CUTS } from './fuel-stations.js';
+import { ROOF_CUTS as FUEL_ROOF_CUTS } from './fuel-stations.js';
+import { WASH_PHOTO_CUTS } from './wash.js';
+const ROOF_CUTS = FUEL_ROOF_CUTS.concat( WASH_PHOTO_CUTS ); // (and the car washes the game builds itself, src/wash.js)
 
 const PACK = './api/r2/facades/v1/';
 const Q = 0.02; // metres per unit of the packed positions

@@ -38,11 +38,14 @@ export const XP = {
 	refuel: 10, // any later fill (once in ten minutes a station)
 	chain: 300, // every station of one chain
 	fuelAll: 1000, // every station on the map
+	wash: 75, // a car wash used for the first time
+	rewash: 10, // a dirty car washed at a wash already found (once in ten minutes a wash)
+	washAll: 1000, // every wash on the map
 	boost: [ 1.25, 300 ], // a full tank: everything earned is worth a quarter more for five minutes
 	capPerMin: 450,
 };
 const CAPPED = new Set( [ 'km', 'drift', 'air', 'cam' ] );
-const NOBOOST = new Set( [ 'fuel', 'daily', 'patrol' ] ); // patrol: the server's number, the same on the patrol board
+const NOBOOST = new Set( [ 'fuel', 'wash', 'daily', 'patrol' ] ); // patrol: the server's number, the same on the patrol board
 
 // Titles shown in the profile and next to the name. The level where each one starts.
 export const TITLES = [
@@ -68,19 +71,22 @@ export class Ledger {
 		this.capMin = 0; this.capUsed = 0; this.kmAcc = 0; this.km = 0; this.dailyKm = 0;
 		this.level = levelOf( this.total );
 		this.boostT = 0; // performance.now() when the full-tank boost runs out (this session only)
+		this.shineT = 0; // ... and when the clean-car boost does (a dirty car washed, src/wash.js); the two add up: +25 % each
 
 	}
 
 	// a full tank: XP is worth more for a while
 	boost() { this.boostT = performance.now() + XP.boost[ 1 ] * 1000; this.on.changed && this.on.changed(); }
 	boostLeft() { return Math.max( 0, ( this.boostT - performance.now() ) / 1000 ); }
+	shine() { this.shineT = performance.now() + XP.boost[ 1 ] * 1000; this.on.changed && this.on.changed(); }
+	shineLeft() { return Math.max( 0, ( this.shineT - performance.now() ) / 1000 ); }
 
 	save() { this.store.set( 'xp', { t: this.total, s: this.sent, d: this.day } ); }
 
 	// add XP; returns what was actually given (after the cap)
 	add( n, label = '', kind = '' ) {
 
-		if ( this.boostT > performance.now() && ! NOBOOST.has( kind ) ) n *= XP.boost[ 0 ]; // a full tank
+		if ( ! NOBOOST.has( kind ) ) n *= 1 + ( XP.boost[ 0 ] - 1 ) * ( ( this.boostT > performance.now() ) + ( this.shineT > performance.now() ) ); // a full tank, a clean car: a quarter more each
 		if ( this.mult ) n *= this.mult( kind ); // career.js: double at the Thursday car meet
 		n = Math.round( n );
 		if ( ! ( n > 0 ) ) return 0;
@@ -129,6 +135,10 @@ export class Ledger {
 			case 'refuel': return this.add( XP.refuel, label || 'Tangitud', 'fuel' );
 			case 'chain': return this.add( XP.chain, label || 'Kett täis', 'fuel' );
 			case 'fuelall': return this.add( XP.fuelAll, label || 'Kõik tanklad', 'fuel' );
+			case 'wash': return this.add( XP.wash, label || 'Uus pesula', 'wash' );
+			case 'rewash': return this.add( XP.rewash, label || 'Auto pestud', 'wash' );
+			case 'washchain': return this.add( XP.chain, label || 'Kett täis', 'wash' );
+			case 'washall': return this.add( XP.washAll, label || 'Kõik pesulad', 'wash' );
 			default: return this.add( n, label, kind );
 
 		}

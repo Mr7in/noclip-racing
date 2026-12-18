@@ -92,6 +92,8 @@ paths:
   the map's block and its photo walls are cut away (photo walls are drawn 0.45 m towards the eye: they would show through any
   cladding laid over them) and the model's own walls are the collision. After a new map check the frame constants
   (`WALL_A`, `WEST_C`, `EAST_C`, `BACK_A`) against the building's walls.
+- 18 Dec 2026: the car wash in the east wing is a drive-through (`WASH_C`, `WASH_W`, `WASH_H`; the front and back walls are open
+  there, see .claude/rules/carwash.md). The red portal is a head and two legs round the open door, not a slab with a door picture.
 - Sheet colours carry a little emissive: plain red under the noon sun and the tone curve came out maroon.
 - Review of all 102 roofs over the photo: scripts/ground/fuel_fix.py holds the hand corrections and fuel.py applies them
   (`OPEN`: pumps under the sky, no roof drawn, `open` in fuel-data.json; `OUTLINE`: a roof redrawn where the map's outline took
