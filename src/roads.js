@@ -3211,18 +3211,30 @@ export class Roads {
 		// 10 Dec 2026, Sõpruse pst and the Kristiine start). Within 2 m of a street they are laid no lower than its highest
 		// cell there (a crowned road). Where two carriageways meet at different heights a few shards are left.
 		const RY0 = LV[ 0 ];
+		const TW_ = new Float64Array( 75 );
 		const topY = RY0 ? ( x, z ) => {
 
 			const h = W.heightSmooth( x, z ), ri = Math.round( x - ox - 0.5 ), rj = Math.round( oz - z - 0.5 );
-			let r = - 1e9;
+			let r = - 1e9, n = 0, sx = 0, sy = 0, sw = 0, xx = 0, yy = 0, xy = 0, xw = 0, yw = 0;
 			for ( let dj = - 2; dj <= 2; dj ++ ) for ( let di = - 2; di <= 2; di ++ ) {
 
 				const ii = ri + di, jj = rj + dj;
 				if ( ii < 0 || jj < 0 || ii >= N || jj >= N ) continue;
 				const w = RY0[ jj * N + ii ];
-				if ( w === w && w > r ) r = w;
+				if ( w !== w ) continue;
+				TW_[ n ++ ] = di; TW_[ n ++ ] = dj; TW_[ n ++ ] = w;
+				sx += di; sy += dj; sw += w; xx += di * di; yy += dj * dj; xy += di * dj; xw += di * w; yw += dj * w;
 
 			}
+			if ( ! n ) return h;
+			// its highest cell, less the street's own slope: on a hill the cell 2 m uphill lifted the paving 0.2..0.5 m over the lane
+			// (a step across it at -2269,4276; 1146,569; -821,410 and some 100 more; map health steps, 18 Dec 2026)
+			const m = n / 3, vx = xx - sx * sx / m + 3, vy = yy - sy * sy / m + 3, vc = xy - sx * sy / m, cx = xw - sx * sw / m, cy = yw - sy * sw / m, det = vx * vy - vc * vc;
+			const gx = Math.max( - 0.25, Math.min( 0.25, ( cx * vy - cy * vc ) / det ) ), gy = Math.max( - 0.25, Math.min( 0.25, ( cy * vx - cx * vc ) / det ) );
+			const fx = x - ox - 0.5 - ri, fy = oz - z - 0.5 - rj;
+			let top = - 1e9;
+			for ( let k = 0; k < n; k += 3 ) { top = Math.max( top, TW_[ k + 2 ] ); r = Math.max( r, TW_[ k + 2 ] - gx * ( TW_[ k ] - fx ) - gy * ( TW_[ k + 1 ] - fy ) ); }
+			r = Math.min( top, r + 0.06 ); // (some of the old margin stays: the paving's triangles are coarser than the street's cells, asphalt came through as shards)
 
 			return r > h && r - h < 0.6 ? r : h;
 

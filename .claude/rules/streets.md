@@ -344,3 +344,9 @@ paths:
 - `two levels` lines (over 0.9 m apart) are not evened out: one of the two is drawn beside its place (way-moves.json). `HOLD` = a way that keeps its height, `SKIP` = not looked at.
 - Run it after hill-ways.py and humps.py: its rows start from theirs and replace them for the same way.
 - Lock: steps.py on the 16 squares with the biggest ones 67 -> 52 places (two new of 0.16 m); 22 health boxes, none rose; two looked at in the game, the rest measured only. npm test.
+
+## Paving on a hill lifted by the cell 2 m uphill (map health steps, 18 Dec 2026, night)
+- Pavements and islands within 2 m of a street are laid no lower than its highest cell there (`topY`). On a 10..18 % street that cell lies 0.2..0.5 m over the spot, and where the paving crosses a
+  lane (a yard's way over the footway, an island over a one way lane) the car met a step: most of the places left in steps.json. roads.js takes the street's own slope off now (a plane fitted to the 25
+  cells) and keeps 6 cm of the old margin: with 2.5 cm, asphalt came through the paving as shards (1146,569). The 60 squares with the most steps: 270 -> 124 places, none new;
+  6 health boxes none up; sweep/paving-overlap.js the same counts at 3 places; pictures; npm test.
