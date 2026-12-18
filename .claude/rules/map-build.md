@@ -289,6 +289,6 @@ paths:
 - The walls.js correction is made for the smoothed terrain, so it is subtracted first; nodes within 8 m of a wall, rock
   cuttings and ports are left alone. Streets keep their own heights (walls/check.py: not one step changed at 20 places).
 - Going on: `crisp.py find` lists what is left, `add N` takes the N worst, `build`; scan the touched boxes
-  (HEALTH_OUT=<folder> for a trial) and take out every zone whose find did not shrink. First round: 47 of 52 stayed, 45 boxes went from about 22 300 to 12 000 m2 bad, none rose. It does not help
+  (HEALTH_OUT=<folder> for a trial) and set every zone whose find did not shrink to mode "off". First round: 47 of 52 stayed, 43 boxes went from about 22 300 to 13 000 m2 bad, none rose. It does not help
   where the street's own map height is off, or where the model has a newer building site's heap.
 - The car park at 863,1172 was the street's own height (14802..14804, 0.4..1.4 m over the lidar): rows in scripts/levels/hill-rows.json.

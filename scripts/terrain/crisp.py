@@ -75,6 +75,7 @@ def walled( x, z ): # the correction at a point, and the distance to the nearest
 	return float( wallC( e, n )[ 0 ][ max( 0, j - 1 ):j + 1, max( 0, i - 1 ):i + 1 ].mean() ), d
 OUT = {}; W = {}
 for x, z, R, mode, cap, *_ in Z:
+	if mode == 'off': continue # tried, did not help: kept so `add` does not take it again
 	g0x, g0y, n = round( ( x + 16000 ) / 5 ), round( ( 19000 - z ) / 5 ), int( R // 5 ) + 1; K = 2 * n + 1
 	A = np.full( ( K, K ), np.nan ); B = A.copy(); T = A.copy(); H = np.zeros( ( K, K ), bool )
 	for j in range( K ):

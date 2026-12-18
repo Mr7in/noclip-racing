@@ -51,5 +51,10 @@
 [4126, -2032, 40, "low", 0, "same walk, its end"],
 [4023, -2127, 35, "low", 0, "the plaza's edges"],
 [4196, -2243, 45, "model", 0, "round sunk plaza of the new memorial"],
-[4150, -2012, 30, "low", 0, "the walk's far end"]
+[4150, -2012, 30, "low", 0, "the walk's far end"],
+[-4590.5, 4213.6, 50, "off", 0, "the model has a building site heap"],
+[-2127.5, -3405.0, 50, "off", 0, "the street's own height"],
+[-10460.6, 840.6, 50, "off", 0, "did not help"],
+[-1144.0, 7639.5, 50, "off", 0, "the street's own height"],
+[5553.2, -455.8, 50, "off", 0, "Laagna, cutting"]
 ]
