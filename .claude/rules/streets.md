@@ -358,3 +358,4 @@ paths:
   8455 in the junction at 2290,860; 1795 (-2437,3418) climbed 0.3 m over a row of parked cars. scripts/levels/hand-rows.json. A scan of every one-way lane beside a kind 1 road (way height less the bare
   ground, against its two ends) gave 15 runs over 0.2 m; the rest are within 0.26 m, under a bridge (3566) or outside the play area.
 - steps.py: 0.36 -> gone, 0.31 -> gone, 0.33 -> 0.16; six boxes: none up against the same boxes scanned with the old code; npm test.
+- Same list: 15978, the pier behind Linnahall (1319,-1262): the map let it dip to 1.1 m and end 0.6 m over the quay; now 2.5 m all along (1 m bare ground), down to the game's quay over the last 35 m. Box 2_-3 623 -> 587.
