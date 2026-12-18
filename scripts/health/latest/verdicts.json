@@ -867,5 +867,13 @@
   "at": 1797604599732,
   "state": "fixed",
   "commit": "434beeb"
+ },
+ "6785_-634": {
+  "verdict": "real",
+  "why": "1.15 m steps and a torn bank on service road 4333: laagna.py read the power lines over the level verge as a 3 m rock face",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "0b1c649",
+  "at": 1797605432591
  }
 }
