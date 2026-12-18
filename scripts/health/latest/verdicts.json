@@ -663,8 +663,9 @@
   "verdict": "real",
   "why": "Pirita tee bridge: the paving of the median between the two decks is drawn as a checker of holes with the water showing through (seen in the game view, not a scan find)",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797577204708
+  "state": "fixed",
+  "at": 1797577204708,
+  "commit": "0d17dbe"
  },
  "1862_1616": {
   "verdict": "real",
