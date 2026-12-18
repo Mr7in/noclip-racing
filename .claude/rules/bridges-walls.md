@@ -357,3 +357,5 @@ paths:
 - garage-ramps.json option `open` (metres): the end wall is a lintel over a tunnel's mouth, with jambs 0.8 m past the corners. The lane on top (11036) stays, 7.5 m wide and level: it closes the ground cut away round the box.
 - Checked: ground profile and solids along the whole drive, three lines (no step over 0.11 m per 0.5 m, nothing solid), pictures of both mouths and the junction, steps.py 3 squares (the 5.6 and 0.85 m places gone, none new),
   boxes 5_2 369 -> 369, 6_2 83 -> 62, npm test.
+- foot-levels.py `NETS` (18 Dec 2026, evening): every deck joined to a point goes up to the lidar, joints at one height, a free end near the ground eases onto it, piers where 3 m+ up. First one: the passenger gallery of
+  Vanasadam (1291,-1212), 750 m that lay on the quay like a wall across the service ways. Box 2_-3 657 -> 623, 3_-3 210 (before: 210); drive-check 0.
