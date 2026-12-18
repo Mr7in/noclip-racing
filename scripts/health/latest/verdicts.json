@@ -1105,23 +1105,30 @@
   "verdict": "real",
   "why": "pedestrian tunnel under the main road (photo: both mouths, lidar paths at 33.5 m, road at 39.5): the map has no tunnel, the footway lies up the bank and across the lanes (also -3353,5182)",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797626495423
+  "state": "fixed",
+  "at": 1797626495423,
+  "commit": "c0d08e3"
  },
  "-4008_-2077": {
   "verdict": "real",
   "why": "port yard 1.2 m over the lidar: old stockpile in the terrain model (also -4212,-2060)",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "c0d08e3"
  },
  "-945_7829": {
   "verdict": "real",
   "why": "level gravel lot 0.8 m over the lidar: terrain model (also -929,7859)",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "c0d08e3"
  },
  "8293_-3992": {
   "verdict": "real",
   "why": "TV tower: the concrete entrance ramp climbs 24.5 -> 29 m to the tower between walls (lidar, photo), the game has flat paving on the lawn (also 8300,-3970)",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797627725643
  },
  "-8663_409": {
   "verdict": "not_a_fault",
