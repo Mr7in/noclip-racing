@@ -2245,6 +2245,24 @@ export class Roads {
 				for ( let q = 0; q < add.length; q += 2 ) { V[ add[ q ] ] = add[ q + 1 ]; fillers.push( add[ q ] ); if ( ! ras[ add[ q ] ] ) ras[ add[ q ] ] = 1; }
 
 			}
+			// a gap just on the limit, slanting across the cells, was closed on every second cell only: a chequerboard of holes in the
+			// Pirita bridge's median with the river showing through (18 Dec 2026). A cell with filled deck on three sides closes too
+			for ( let pass = 0, K = fillers.slice(); pass < 8 && K.length; pass ++ ) {
+
+				const next = [];
+				for ( const f of K ) for ( const o of [ 1, - 1, N, - N ] ) {
+
+					const k = f + o, i = k % N, j = ( k - i ) / N;
+					if ( V[ k ] === V[ k ] || i < 3 || j < 3 || i >= N - 3 || j >= N - 3 ) continue;
+					let n = 0, y = 0;
+					for ( const q of [ 1, - 1, N, - N ] ) if ( Math.abs( V[ k + q ] - V[ f ] ) < 0.6 ) { n ++; y += V[ k + q ]; }
+					if ( n < 3 || ( LV[ 0 ] && Math.abs( LV[ 0 ][ k ] - y / n ) < 0.6 ) ) continue;
+					V[ k ] = y / n; fillers.push( k ); next.push( k ); if ( ! ras[ k ] ) ras[ k ] = 1;
+
+				}
+				K = next;
+
+			}
 
 		}
 
@@ -3645,6 +3663,21 @@ export class Roads {
 
 		}
 
+		// and the deck cells beside them, a centimetre and a half down: a cell counts as deck by its middle, the deck's drawn edge runs
+		// across it (a row of small holes along both edges of the closed gap)
+		if ( fillers.length ) {
+
+			const F = new Set( fillers ), E = new Set(), V = LV[ 1 ];
+			for ( const k of fillers ) for ( const o of [ 1, - 1, N, - N, N + 1, N - 1, 1 - N, - N - 1 ] ) if ( ! F.has( k + o ) && Math.abs( V[ k + o ] - V[ k ] ) < 0.3 ) E.add( k + o );
+			for ( const k of E ) {
+
+				const i = k % N, j = ( k - i ) / N, y = V[ k ], x0 = ox + i - 0.05, z1 = oz - j + 0.05, x1 = x0 + 1.1, z0 = z1 - 1.1;
+				B.asphalt.quad( B.asphalt.v( x0, z0, 0.051, y ), B.asphalt.v( x1, z0, 0.051, y ), B.asphalt.v( x1, z1, 0.051, y ), B.asphalt.v( x0, z1, 0.051, y ) );
+
+			}
+
+		}
+
 		// the street raster's level at a point (NaN off it or off the chunk): junction hulls and joint caps lie on it (below)
 		const R0 = LV[ 0 ];
 		const rasY = ( x, z ) => {
@@ -4321,6 +4354,7 @@ export class Roads {
 			const type = B[ k ], x = B[ k + 1 ], z = B[ k + 2 ];
 			if ( this.clearAt && this.clearAt( x, z ) ) continue;
 			if ( this.laneDepth( x, z ) > 0.3 ) continue; // a fence or hedge panel across a lane
+			if ( W.heightRaw( x, z ) < - 0.35 ) continue; // nor in the water: a fence line ran across the Pirita river under the bridge (18 Dec 2026)
 			if ( onWay && onWay( x, z, B[ k + 3 ], B[ k + 4 ] ) ) continue;
 			( byType[ type ] || ( byType[ type ] = [] ) ).push( { type, x, z, y: W.height( x, z ), yaw: B[ k + 3 ], len: B[ k + 4 ], h: M[ type ][ 1 ], r: M[ type ][ 2 ], fallen: false } );
 

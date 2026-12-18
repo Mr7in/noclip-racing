@@ -309,3 +309,11 @@ paths:
   `python3 scripts/walls/drop-walls.py` takes walls.js walls and their terrain correction off every ramp (after build-walls / patch-walls), then
   `crisp.py build` (new zone mode "set": level ground at `cap` m, the blurred hollow round the T1 ramp). Boxes 5_2 416 -> 365, 7_-1 212 -> 74.
   Left: the paving on the T1 ramp's north side sags up to 1 m (the carriageway's retaining wall north of it makes a sunk band of the street).
+
+## Chequered holes between twin decks; fences in the river (18 Dec 2026)
+- Pirita tee bridge (5175,-3328): the median between the two decks was a chequerboard of holes, the river showing through and nothing to drive on. The gap
+  filler (`fillers` in roads.js) looks three cells each way; on a gap just on that limit, slanting across the grid, only every second cell passed.
+  Now a cell with filled deck on three sides closes too (up to 8 rounds), and the deck cells beside the filled ones get an asphalt sheet
+  1.5 cm down, so the deck's drawn edge leaves no row of small holes. Checked: 6 boxes with twin decks unchanged, drive-check 0, pictures of 4 bridges.
+- A yard fence or hedge panel standing in water (heightRaw < -0.35) is left out: a fence line crossed the river under that bridge.
+- Open there: the real median is raised red paving with flower tubs, the game has flat asphalt.

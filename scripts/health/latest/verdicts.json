@@ -665,5 +665,12 @@
   "date": "2026-12-18",
   "state": "fixing",
   "at": 1797577204708
+ },
+ "1862_1616": {
+  "verdict": "real",
+  "why": "Ulemiste trench: a 1..1.5 m wide slit with the sky showing between the lanes and the median's paving (x 1845..1885), seen in the game view, not a scan find",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797577849036
  }
 }
