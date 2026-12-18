@@ -994,5 +994,34 @@
   "state": "fixed",
   "at": 1797613459912,
   "commit": "5e54db6"
+ },
+ "-2269_4276": {
+  "verdict": "real",
+  "why": "steps.py: paving across a lane on a hill stood 0.52 m over it (topY took the highest street cell within 2 m)",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "1e2bc05",
+  "at": 1797616040850
+ },
+ "1146_569": {
+  "verdict": "real",
+  "why": "steps.py: paving across a lane on a hill stood 0.48 m over it (topY took the highest street cell within 2 m)",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "1e2bc05",
+  "at": 1797616040850
+ },
+ "126_881": {
+  "verdict": "real",
+  "why": "steps.py: paving across a lane on a hill stood 0.21 m, and some 140 more in 60 squares over it (topY took the highest street cell within 2 m)",
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "1e2bc05",
+  "at": 1797616040850
+ },
+ "3352_2081": {
+  "verdict": "real",
+  "why": "steps.py: 0.85 m across service way 26386 at the foot of the airport deck bank (src/airport-deck.json); not looked at yet",
+  "date": "2026-12-18"
  }
 }
