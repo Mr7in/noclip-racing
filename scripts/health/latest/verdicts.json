@@ -465,5 +465,52 @@
   "date": "2026-12-17",
   "state": "fixed",
   "commit": "687b66b"
+ },
+ "3353_2100": {
+  "verdict": "real",
+  "why": "Ülemiste centre: the ramp up onto the car park deck (26386, 26387) stays on the ground in the game, lidar climbs 42.6 -> 44.8 between walls (2023 photo: walled ramp)",
+  "date": "2026-12-18",
+  "state": "fixing",
+  "at": 1797555185430
+ },
+ "272_-371": {
+  "verdict": "not_a_fault",
+  "why": "old town courtyard being excavated at the flight / photo",
+  "date": "2026-12-18"
+ },
+ "-912_7376": {
+  "verdict": "not_a_fault",
+  "why": "gravel stockpiles moved between the terrain survey and the flight",
+  "date": "2026-12-18"
+ },
+ "4109_1962": {
+  "verdict": "not_a_fault",
+  "why": "canopy over the loading docks of a warehouse",
+  "date": "2026-12-18"
+ },
+ "-5254_4472": {
+  "verdict": "not_a_fault",
+  "why": "single storey annex roofs round a courtyard",
+  "date": "2026-12-18"
+ },
+ "8379_-534": {
+  "verdict": "not_a_fault",
+  "why": "parked trailers",
+  "date": "2026-12-18"
+ },
+ "1711_8873": {
+  "verdict": "not_a_fault",
+  "why": "new interchange, built after the flight (same as 1725_8826)",
+  "date": "2026-12-18"
+ },
+ "1713_8844": {
+  "verdict": "not_a_fault",
+  "why": "new interchange, built after the flight (same as 1725_8826)",
+  "date": "2026-12-18"
+ },
+ "1725_8786": {
+  "verdict": "not_a_fault",
+  "why": "new interchange, built after the flight (same as 1725_8826)",
+  "date": "2026-12-18"
  }
 }
