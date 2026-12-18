@@ -387,6 +387,23 @@
   #card { position:absolute; left:32px; bottom:36%; opacity:0; transition:opacity .8s; border-left:3px solid var(--acc2); padding:4px 16px; text-shadow:0 2px 14px rgba(0,0,0,.9); }
   #card small { display:block; font:600 13px 'Barlow Condensed',sans-serif; letter-spacing:.3em; color:var(--acc2); }
   #card b { display:block; font:400 clamp(24px,4vw,46px) 'Michroma',sans-serif; text-transform:uppercase; }
+  /* replay (src/replay.js): the bar under the film and the offer after a big moment */
+  body.rp-open { background:#000; }
+  #replay { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:8; display:none; gap:8px; align-items:center; max-width:calc(100vw - 20px); box-sizing:border-box; transition:opacity .35s; }
+  #replay.idle { opacity:0; }
+  #replay.under { bottom:10px; }
+  #replay button { all:unset; cursor:pointer; background:var(--bg); border:1px solid var(--line); padding:9px 14px; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; white-space:nowrap; min-width:1.4em; text-align:center; }
+  #replay #rp-play { background:var(--acc); min-width:2em; }
+  #replay #rp-time { background:var(--bg); border:1px solid var(--line); padding:9px 10px; font:600 15px 'Barlow Condensed',sans-serif; font-variant-numeric:tabular-nums; min-width:3.6em; text-align:right; white-space:nowrap; }
+  #replay #rp-seek { width:min(34vw,360px); accent-color:var(--acc); }
+  body.touch #replay, body.nrw #replay { flex-wrap:wrap; justify-content:center; bottom:8px; gap:5px; width:calc(100vw - 16px); }
+  body.touch #replay button, body.nrw #replay button { padding:9px 9px; letter-spacing:.06em; font-size:14px; }
+  body.touch #replay #rp-seek, body.nrw #replay #rp-seek { order:-1; flex:1 0 100%; width:auto; height:28px; }
+  #rp-offer { all:unset; position:fixed; left:50%; top:12px; z-index:17; transform:translate(-50%,-.6rem); display:flex; align-items:center; gap:.6rem; padding:.5rem .9rem; background:var(--bg); border:1px solid var(--line); color:#fff; font:600 16px 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; }
+  #rp-offer.on { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
+  #rp-offer b { color:var(--acc); } #rp-offer kbd { font:inherit; border:1px solid var(--line); padding:0 .4em; opacity:.8; }
+  body.touch #rp-offer kbd { display:none; }
+  @media (prefers-reduced-motion:reduce) { #replay, #rp-offer { transition:none; } }
   #photo { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:8; display:none; gap:8px; align-items:center; }
   #photo span { background:var(--bg); border:1px solid var(--line); padding:9px 14px; font:500 13px 'Barlow',sans-serif; color:#c9cdd3; white-space:nowrap; }
   #photo button { all:unset; cursor:pointer; background:var(--bg); border:1px solid var(--line); padding:9px 16px; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.16em; text-transform:uppercase; }
@@ -621,6 +638,7 @@
           <button class="act nav" id="p-garage">Garaaž</button>
           <button class="act nav" id="p-menu">Peamenüü</button>
           <button class="act nav" id="p-reset">Tagasi teele</button>
+          <button class="act nav" id="p-replay">Kordus</button>
           <button class="act nav" id="p-photo">Fotorežiim</button>
           <button class="act nav" id="p-settings">Seaded</button>
           <button class="act nav" id="p-sound">Heli</button>
@@ -727,6 +745,8 @@
 <div id="acprompt" role="dialog" aria-labelledby="acp-t"><button id="acp-x" type="button" aria-label="Sulge">×</button><b id="acp-t"></b><p id="acp-s"></p><div class="row"><button id="acp-go" type="button">Jätka Google'iga</button><button id="acp-mail" type="button">E-postiga</button></div></div>
 <div id="unlock" role="status" aria-live="polite"><img id="ul-img" alt=""><div class="tx"><small>Uus auto avatud</small><b id="ul-name"></b><span id="ul-sub">Ootab garaažis</span></div><button id="ul-try"><kbd id="ul-key"></kbd><span>Proovi kohe</span></button><i id="ul-bar"></i></div>
 <div id="flash"></div>
+<button id="rp-offer" type="button"><b>▶</b><span>Vaata kordust</span><kbd>K</kbd></button>
+<div id="replay"><button id="rp-play" aria-label="Peata">❚❚</button><input id="rp-seek" type="range" min="0" max="2000" step="1" value="0" aria-label="Kordus"><span id="rp-time"></span><button id="rp-rate">1×</button><button id="rp-cam">Järel</button><button id="rp-frame">Täisekraan</button><button id="rp-x">Sulge</button></div>
 <div id="photo"><span>Lohista hiirega | rullik suumib | <b>ENTER</b> salvestab | <b>ESC</b> sulgeb</span><button id="ph-out" class="ph-z">−</button><button id="ph-in" class="ph-z">+</button><button id="ph-save">Salvesta pilt</button><button id="ph-x">Sulge</button></div>
 
 <div id="bigmap">

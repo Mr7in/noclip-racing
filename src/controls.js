@@ -29,6 +29,7 @@ export const ACTIONS = [
 	{ id: 'pause', label: 'Pausimenüü', g: 'other', key: [ 'KeyP', '' ], pad: 9 },
 	{ id: 'horn', label: 'Signaal', g: 'other', key: [ 'KeyH', '' ], pad: - 1 },
 	{ id: 'photo', label: 'Fotorežiim', g: 'other', key: [ 'KeyV', '' ], pad: - 1 },
+	{ id: 'replay', label: 'Kordus', g: 'other', key: [ 'KeyK', '' ], pad: - 1 },
 	{ id: 'next', label: 'Järgmine lugu', g: 'music', key: [ 'KeyN', '' ], pad: 15 },
 	{ id: 'prev', label: 'Eelmine lugu', g: 'music', key: [ '', '' ], pad: 14 },
 	{ id: 'play', label: 'Muusika paus / mängi', g: 'music', key: [ '', '' ], pad: - 1 },

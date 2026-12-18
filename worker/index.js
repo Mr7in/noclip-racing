@@ -1794,6 +1794,8 @@ export default {
 	async fetch( request, env, ctx ) {
 
 		const url = new URL( request.url );
+		// a replay clip's link (src/replay.js): tallinn.racing/c/<code> opens the game at the clip's place
+		if ( url.pathname.startsWith( '/c/' ) || url.pathname === '/c' ) { const code = url.pathname.slice( 3 ).toLowerCase().replace( /[^0-9a-z]/g, '' ).slice( 0, 8 ); return Response.redirect( url.origin + '/' + ( code ? '?c=' + code : '' ), 302 ); }
 		if ( url.pathname.startsWith( '/api/r2/' ) ) return r2File( request, env, ctx, url );
 		const handler = routes[ request.method + ' ' + url.pathname ];
 		let lang = url.searchParams.get( 'lang' ) === 'en' ? 'en' : 'et';

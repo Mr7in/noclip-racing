@@ -84,6 +84,7 @@ import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
 import { Bench, BENCH_SECS, BENCH_VER, points as benchPoints } from './bench.js';
 import { Ultra } from './ultra.js';
+import { ReplayBuffer, ReplayMark, replayState, replayCamera, frameSize, clipCode, clipPlace, REPLAY_CAMS, REPLAY_RATES, REPLAY_FRAMES } from './replay.js';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -151,6 +152,7 @@ const S = {
 	gfx: store.get( 'gfx', 'auto' ),
 	detail: 2, // the tier in use (set below)
 	cam: store.get( 'camv', 0 ), // the camera last used (CAMS index; Lähedal is index 5, Eriti lähedal 7)
+	rpFrame: store.get( 'rpFrame', 'full' ), // the replay's frame: full | tall (9:16) | wide (16:9)
 	seat: store.get( 'seat', {} ), // the cockpit view's seat per car: [ up, forward ] in metres (seatMove)
 	cfov: store.get( 'cfov', 62 ), // the cockpit view's field of view (vertical degrees)
 	tilt: store.get( 'tilt', 1 ), // the chase camera's lean in a turn: 1 into the turn (11 Dec 2026), 0 off
@@ -409,6 +411,8 @@ function setLite( on ) {
 
 }
 
+// the picture's size in CSS pixels when it is not the whole window (the replay's 9:16 / 16:9 frame); 0 = the window
+let viewW = 0, viewH = 0, replay = null; // replay: the film that is open (further down, "replay")
 function present( scn, cam ) {
 
 	gpuTimer.begin();
@@ -435,9 +439,9 @@ function presentNow( scn, cam ) {
 	renderer.clear();
 	renderer.render( scn, cam );
 	drawn.calls = renderer.info.render.calls; drawn.tris = renderer.info.render.triangles; // the scene pass (the post pass resets the counters)
-	if ( ultraOn ) { ultra.render( lookRT, cam, ultraMat, innerWidth, innerHeight ); return; }
+	if ( ultraOn ) { ultra.render( lookRT, cam, ultraMat, viewW || innerWidth, viewH || innerHeight ); return; }
 	renderer.setRenderTarget( null );
-	renderer.setViewport( 0, 0, innerWidth, innerHeight );
+	renderer.setViewport( 0, 0, viewW || innerWidth, viewH || innerHeight );
 	renderer.render( postScene, postCam );
 
 }
@@ -470,6 +474,7 @@ addEventListener( 'resize', () => {
 
 	miniFW = 0;
 
+	if ( replay ) { fitView(); return; }
 	camera.aspect = innerWidth / innerHeight;
 	camera.updateProjectionMatrix();
 	showCam.aspect = innerWidth / innerHeight;
@@ -3478,6 +3483,7 @@ addEventListener( 'keydown', e => {
 
 	audio.unlock();
 	if ( gating ) { e.preventDefault(); return; }
+	if ( replay ) { replayKey( e.code ); e.preventDefault(); return; }
 	if ( photo ) {
 
 		if ( e.code === 'Escape' || e.code === 'KeyV' ) photoMode( false );
@@ -3540,6 +3546,7 @@ function keyAction( a ) {
 	else if ( a === 'fps' ) $( 'fps' ).style.display = $( 'fps' ).style.display === 'none' ? 'block' : 'none';
 	else if ( a === 'map' ) openMap();
 	else if ( a === 'photo' ) photoMode( true );
+	else if ( a === 'replay' ) replayOpen( 'key' );
 	else if ( a === 'next' ) audio.nextTrack( true );
 	else if ( a === 'prev' ) audio.prevTrack();
 	else if ( a === 'play' ) audio.togglePlay();
@@ -3570,7 +3577,7 @@ addEventListener( 'keydown', e => {
 
 }, true );
 addEventListener( 'keyup', e => keys.delete( e.code ) );
-addEventListener( 'blur', () => { keys.clear(); rumbleStop(); if ( started && ! inMenu && ! paused && ! mapOpen && ! photo ) setPaused( true ); } );
+addEventListener( 'blur', () => { keys.clear(); rumbleStop(); if ( started && ! inMenu && ! paused && ! mapOpen && ! photo && ! replay ) setPaused( true ); } );
 
 // the garage: A held for 2 s drives off with the car on the turntable, wherever the focus is (Martin, 9 Dec 2026).
 // The drive button fills up while it is held; letting go before that does nothing more than the press did.
@@ -3606,6 +3613,15 @@ function pollPad( dt ) {
 	padLast = gp;
 	if ( ctlUI.pad( gp ) ) return null; // the controls page waits for a button: nothing else reads the pad meanwhile
 
+	// replay: A plays / holds, X speed, Y the frame, LB / RB the camera, the stick or the D-pad winds, B / Start close
+	if ( replay ) {
+
+		const ax = Math.abs( gp.axes[ 0 ] || 0 ) > 0.25 ? gp.axes[ 0 ] : ( gp.buttons[ 15 ] && gp.buttons[ 15 ].pressed ? 1 : 0 ) - ( gp.buttons[ 14 ] && gp.buttons[ 14 ].pressed ? 1 : 0 );
+		if ( ax ) replaySeek( replay.t + ax * dt * 4 );
+		if ( ev[ 0 ] ) replayKey( 'Space' ); else if ( ev[ 2 ] ) replayKey( 'KeyS' ); else if ( ev[ 3 ] ) replayKey( 'KeyF' ); else if ( ev[ 4 ] || ev[ 5 ] ) replayKey( 'KeyC' ); else if ( ev[ 1 ] || ev[ 9 ] ) replayClose();
+		return null;
+
+	}
 	// photo mode (16 Dec 2026): either stick orbits, LT / RT zoom, A saves, B / Start / the photo button close
 	if ( photo ) {
 
@@ -5742,7 +5758,7 @@ const career = new Career( { store, game, xp, account, vehicle, worldToEN, toLes
 	selectCar: id => selectCar( id ), carId: () => S.car, fmtTime, hudSlot: () => hudSlot(),
 	openAccount: () => { if ( ! paused && started && ! inMenu ) setPaused( true ); showView( 'settings', { tab: 'acct', push: true } ); },
 	googleStart: () => account.googleStart(), googleOn: () => acGoogle,
-	kmh: () => Math.abs( vehicle.speed ) * 3.6, busy: () => !! ( spawning || paused || mapOpen || photo || inMenu ),
+	kmh: () => Math.abs( vehicle.speed ) * 3.6, busy: () => !! ( spawning || paused || mapOpen || photo || replay || inMenu ),
 	submit: ( id, secs ) => account.submit( id, secs, S.car, presetOf( S.aid ), id.startsWith( 'st.' ) ? career.streetName( id ) : undefined ),
 	onFound: ( kind, k ) => account.found( [], [], [], { [ kind ]: [ k ] } ),
 	score: ( board, v ) => account.score( board, v, S.car, presetOf( S.aid ) ),
@@ -6530,7 +6546,7 @@ const minPR = () => { const q = TIERS[ S.detail ]; return Math.min( MAX_PR, q.id
 let MAX_PR = maxPR();
 let gpuBound = false;
 let pr = Math.min( MAX_PR, isTouch ? 1.25 : 1.75 ), slowN = 0, fpsN = 0, fpsT = 0, fpsAvg = 60, adaptT = 0;
-function setPR( v ) { v = Math.max( 0.3, v ); if ( Math.abs( v - pr ) < 0.01 ) return; pr = v; renderer.setPixelRatio( pr ); renderer.setSize( innerWidth, innerHeight ); }
+function setPR( v ) { v = Math.max( 0.3, v ); if ( Math.abs( v - pr ) < 0.01 ) return; pr = v; renderer.setPixelRatio( pr ); renderer.setSize( viewW || innerWidth, viewH || innerHeight ); }
 const adaptDt = [];
 renderer.setPixelRatio( pr );
 function frameStats( dt, playing ) {
@@ -6676,7 +6692,7 @@ function photoMode( on ) {
 
 	if ( on ) {
 
-		if ( ! started || inMenu || spawning || mapOpen || photo ) return;
+		if ( ! started || inMenu || spawning || mapOpen || photo || replay ) return;
 		if ( paused ) setPaused( false );
 		photo = { yaw: camYaw + Math.PI + 0.6, pitch: 0.18, dist: 8 };
 		keys.clear();
@@ -6736,6 +6752,174 @@ function photoSave() {
 	}, 'image/png' );
 
 }
+
+// ---------- replay (19 Dec 2026, step 1): the last 20 s again, three cameras, slow motion, a frame for the phone ----------
+// The world stands as it was left (nothing streams while the film runs, so what the car drove past stays loaded) and only the
+// player's car moves, from the transforms kept in `rbuf`. Notes: .claude/rules/game-modes.md "Replay".
+const rbuf = new ReplayBuffer(), rpSt = replayState(), rpMark = new ReplayMark(), _rv = new THREE.Vector3(), _rf = new THREE.Vector3();
+let rpSmoke = 0, rpCool = 0, rpAir = null, rpDrift = 0, rpOffer = null;
+const RP_NAMES = { chase: 'Järel', low: 'Madal', side: 'Kõrvalt', full: 'Täisekraan', tall: '9:16', wide: '16:9' };
+function fitView() {
+
+	const [ w, h ] = replay ? frameSize( replay.frame, innerWidth, innerHeight ) : [ innerWidth, innerHeight ], whole = w === innerWidth && h === innerHeight;
+	viewW = whole ? 0 : w; viewH = whole ? 0 : h;
+	camera.aspect = w / h; camera.updateProjectionMatrix();
+	renderer.setSize( w, h );
+	const s = canvasEl.style;
+	s.left = whole ? '' : Math.round( ( innerWidth - w ) / 2 ) + 'px'; s.top = whole ? '' : Math.round( ( innerHeight - h ) / 2 ) + 'px'; s.right = s.bottom = whole ? '' : 'auto';
+	if ( whole ) { s.width = s.height = ''; }
+	// the bar sits under a frame that leaves room below it, else over its lower edge
+	if ( replay ) $( 'replay' ).classList.toggle( 'under', innerHeight - h > 120 );
+
+}
+
+function replayOpen( src ) {
+
+	if ( ! started || inMenu || spawning || mapOpen || photo || replay || bench.on || wash.busy || wash.gun || ( hub && hub.open ) ) return;
+	if ( rbuf.secs < 2 ) { toast( t( 'Kordust veel pole. Sõida natuke.' ), 1800 ); return; }
+	if ( paused ) setPaused( false );
+	replayOfferOff();
+	// the eight seconds round the last big moment, else the last eight
+	const m = rbuf.marks.filter( m => m.t > rbuf.t0 + 0.5 && m.t <= rbuf.t1 ).pop();
+	const a = Math.max( rbuf.t0, Math.min( rbuf.t1 - 2, m ? m.t - 5 : rbuf.t1 - 8 ) );
+	replay = { t: a, a, play: true, rate: 1, cam: 'chase', frame: REPLAY_FRAMES.includes( S.rpFrame ) ? S.rpFrame : 'full', idle: 0, drag: false,
+		R: { side: 1, dir: new THREE.Vector3(), look: new THREE.Vector3(), cut: true } };
+	rbuf.at( a, rpSt );
+	_rf.set( 0, 0, 1 ).applyQuaternion( rpSt.quat ); replay.R.dir.set( _rf.x, 0, _rf.z );
+	const mid = rbuf.at( m ? m.t : rbuf.t1, rpSt );
+	_rf.set( 0, 0, 1 ).applyQuaternion( mid.quat );
+	replay.code = clipCode( mid.pos.x, mid.pos.z, Math.atan2( _rf.x, _rf.z ), Math.max( 0, CAR_SPECS.findIndex( c => c.id === S.car ) ) );
+	rpMark.set( 'tallinn.racing/c/' + replay.code );
+	keys.clear();
+	if ( document.pointerLockElement ) document.exitPointerLock();
+	$( 'hud' ).style.display = 'none'; $( 'touch' ).style.display = 'none'; $( 'replay' ).style.display = 'flex';
+	document.body.classList.add( 'rp-open' );
+	$( 'rp-seek' ).min = 0; $( 'rp-seek' ).max = Math.round( rbuf.secs * 100 );
+	fitView(); replayUI();
+	track( 'replay', 'open', src + ( m ? ' ' + m.kind : '' ) );
+
+}
+
+function replayClose() {
+
+	if ( ! replay ) return;
+	replay = null;
+	fitView();
+	document.body.classList.remove( 'rp-open' );
+	$( 'hud' ).style.display = 'block'; if ( isTouch ) $( 'touch' ).style.display = 'block'; $( 'replay' ).style.display = 'none'; $( 'replay' ).classList.remove( 'idle' );
+	keys.clear();
+	last = performance.now();
+
+}
+
+function replaySeek( tt ) { const P = replay; if ( ! P ) return; P.t = Math.max( rbuf.t0, Math.min( rbuf.t1, tt ) ); P.a = Math.min( P.t, rbuf.t1 - 1 ); P.R.cut = true; P.idle = 0; }
+function replayUI() {
+
+	const P = replay; if ( ! P ) return;
+	$( 'rp-play' ).textContent = P.play ? '❚❚' : '▶'; $( 'rp-play' ).setAttribute( 'aria-label', t( P.play ? 'Peata' : 'Mängi' ) );
+	$( 'rp-rate' ).textContent = ( P.rate === 1 ? '1' : P.rate === 0.5 ? '0,5' : '0,25' ) + '×';
+	$( 'rp-cam' ).textContent = t( RP_NAMES[ P.cam ] ); $( 'rp-frame' ).textContent = t( RP_NAMES[ P.frame ] );
+
+}
+
+function replayKey( code ) {
+
+	const P = replay; if ( ! P ) return;
+	P.idle = 0;
+	if ( code === 'Escape' || code === 'KeyK' ) return replayClose();
+	if ( code === 'Space' || code === 'Enter' ) { P.play = ! P.play; if ( P.play && P.t >= rbuf.t1 - 0.05 ) { P.t = P.a; P.R.cut = true; } }
+	else if ( code === 'KeyC' ) { P.cam = REPLAY_CAMS[ ( REPLAY_CAMS.indexOf( P.cam ) + 1 ) % REPLAY_CAMS.length ]; P.R.cut = true; track( 'replay', 'cam', P.cam ); }
+	else if ( code === 'KeyS' ) { P.rate = REPLAY_RATES[ ( REPLAY_RATES.indexOf( P.rate ) + 1 ) % REPLAY_RATES.length ]; }
+	else if ( code === 'KeyF' ) { P.frame = REPLAY_FRAMES[ ( REPLAY_FRAMES.indexOf( P.frame ) + 1 ) % REPLAY_FRAMES.length ]; S.rpFrame = P.frame; store.set( 'rpFrame', P.frame ); fitView(); track( 'replay', 'frame', P.frame ); }
+	else if ( code === 'ArrowLeft' ) replaySeek( P.t - 0.5 ); else if ( code === 'ArrowRight' ) replaySeek( P.t + 0.5 );
+	replayUI();
+
+}
+
+function replayFrame( dt ) {
+
+	const P = replay;
+	if ( P.play && ! P.drag ) { P.t += dt * P.rate; if ( P.t >= rbuf.t1 ) { P.t = P.a; P.R.cut = true; } }
+	const st = rbuf.at( P.t, rpSt ), moving = P.play && ! P.drag;
+	car.root.position.copy( st.pos ); car.root.quaternion.copy( st.quat );
+	vehicle.wheels.forEach( ( w, i ) => {
+
+		const v = car.wheels[ i ];
+		v.pivot.position.y = Math.min( car.wheelTop ? car.wheelTop[ i ] : Infinity, 0.56 + ( car.sit || 0 ) + ( - 0.05 - st.len[ i ] ) );
+		v.pivot.rotation.y = w.front ? st.steer : 0;
+		v.spin.rotation.x = w.front ? st.spinF : st.spinR;
+
+	} );
+	car.root.updateMatrixWorld();
+	const gy = world.ground( st.pos.x, st.pos.z, st.pos.y );
+	// tyre smoke where the rear tyres smoked
+	vehicle.wheels.forEach( ( w, i ) => {
+
+		if ( w.front ) return;
+		if ( ! moving || st.smoke < 0.03 ) return smoke.emit( i, 0, null, null, 0 );
+		car.wheels[ i ].pivot.getWorldPosition( _rv ); _rv.y = gy + 0.05;
+		smoke.emit( i, st.smoke, _rv, st.vel, dt * P.rate );
+
+	} );
+	smoke.update( moving ? dt * P.rate : 0 );
+	_rf.set( 0, 0, 1 ).applyQuaternion( st.quat );
+	car.shadow.position.set( st.pos.x, gy + 0.1, st.pos.z ); car.shadow.rotation.z = Math.atan2( _rf.x, _rf.z );
+	car.shadow.material.opacity = 0.7 * Math.max( 0, 1 - ( st.pos.y - gy - 0.6 ) / 6 );
+	_up.set( 0, 1, 0 ); if ( st.pos.y - gy < 1.2 ) _up.applyQuaternion( st.quat );
+	carShadow.update( car.root, gy, _up, sun.castShadow, 0.42 * Math.max( 0, 1 - ( st.pos.y - gy - 0.6 ) / 8 ) );
+	const [ w, h ] = [ viewW || innerWidth, viewH || innerHeight ];
+	replayCamera( camera, P.cam, st, ( x, z, y ) => world.ground( x, z, y ), P.R, moving ? dt : 1, h > w, ( o, d, far ) => world.raycast( o, d, far ) );
+	sky.position.copy( camera.position );
+	if ( audio.ctx ) audio.update( st.rpm, moving ? st.throttle : 0, moving ? Math.min( 1, Math.abs( st.slide ) * 2 ) : 0, Math.abs( st.speed ), 0, ! moving );
+	present( scene, camera );
+	rpMark.draw( renderer, w, h );
+	// the bar: where the film is; it goes away while the film runs untouched (a screen recording wants a clean picture)
+	if ( ! P.drag ) $( 'rp-seek' ).value = Math.round( ( P.t - rbuf.t0 ) * 100 );
+	$( 'rp-time' ).textContent = '−' + Math.max( 0, rbuf.t1 - P.t ).toFixed( 1 ).replace( '.', ',' ) + ' s';
+	P.idle = moving ? P.idle + dt : 0;
+	$( 'replay' ).classList.toggle( 'idle', P.idle > 2.6 );
+
+}
+
+// big moments: a real jump or a long slide puts a mark in the film and, in free roam, offers the replay for a few seconds
+function replayWatch( dt ) {
+
+	rpCool -= dt;
+	const J = game.jump;
+	if ( J && J.air ) { rpAir = rpAir || { t: 0, d: 0 }; rpAir.t = J.t; rpAir.d = J.d; }
+	else if ( rpAir ) { if ( rpAir.t >= 1.1 || rpAir.d >= 18 ) replayHigh( 'jump', 0.2 ); rpAir = null; }
+	if ( vehicle.drift > 0.5 && Math.abs( vehicle.slide ) > 0.3 && Math.abs( vehicle.speed ) > 9 ) rpDrift += dt;
+	else { if ( rpDrift >= 3.5 ) replayHigh( 'drift', 0.3 ); rpDrift = 0; }
+	if ( rpOffer ) {
+
+		rpOffer.t += dt;
+		if ( ! rpOffer.on && rpOffer.t > 1.3 ) { rpOffer.on = true; const el = $( 'rp-offer' ); el.style.top = hudSlot() + 'px'; el.classList.add( 'on' ); track( 'replay', 'offer', rpOffer.kind ); }
+		if ( rpOffer.t > 8.5 || paused ) replayOfferOff();
+
+	}
+
+}
+
+function replayHigh( kind, back ) {
+
+	rbuf.mark( kind, back );
+	if ( rpCool > 0 || game.run || game.hold || game.cine ) return;
+	rpCool = 45; rpOffer = { t: 0, on: false, kind };
+
+}
+
+function replayOfferOff() { rpOffer = null; $( 'rp-offer' ).classList.remove( 'on' ); }
+$( 'rp-offer' ).onclick = () => replayOpen( 'offer' );
+$( 'rp-x' ).onclick = replayClose;
+$( 'rp-play' ).onclick = () => replayKey( 'Space' );
+$( 'rp-rate' ).onclick = () => replayKey( 'KeyS' );
+$( 'rp-cam' ).onclick = () => replayKey( 'KeyC' );
+$( 'rp-frame' ).onclick = () => replayKey( 'KeyF' );
+$( 'rp-seek' ).addEventListener( 'pointerdown', () => { if ( replay ) replay.drag = true; } );
+$( 'rp-seek' ).addEventListener( 'input', e => { if ( replay ) { replaySeek( rbuf.t0 + e.target.value / 100 ); replay.drag = true; } } );
+for ( const ev of [ 'pointerup', 'pointercancel', 'change' ] ) $( 'rp-seek' ).addEventListener( ev, () => { if ( replay ) replay.drag = false; } );
+addEventListener( 'pointermove', () => { if ( replay ) replay.idle = 0; } );
+addEventListener( 'pointerdown', () => { if ( replay ) replay.idle = 0; } );
 
 $( 'ph-save' ).onclick = photoSave;
 $( 'ph-x' ).onclick = () => photoMode( false );
@@ -7320,6 +7504,7 @@ function frame( now ) {
 	}
 
 	if ( photo ) { if ( audio.ctx ) audio.update( vehicle.rpm, 0, 0, 0, 0, true ); pollPad( dt ); if ( photo ) photoFrame( dt ); return; }
+	if ( replay ) { pollPad( dt ); if ( replay ) replayFrame( dt ); return; }
 
 	stage( 'input' );
 	let input = IDLE_IN;
@@ -7525,7 +7710,7 @@ function frame( now ) {
 		}
 
 		skids.add( i, mark > 0 ? w.cp : null, _side, mark, mark > 0 ? w.cp.y + 0.02 : 0, half, lat );
-		smoke.emit( i, smokeK, w.cp, vehicle.vel, dt );
+		smoke.emit( i, smokeK, w.cp, vehicle.vel, dt ); if ( smokeK > rpSmoke ) rpSmoke = smokeK;
 		// soft ground (lawn, grass track, gravel, sand, earth): every rolling tyre leaves a rut, a sliding one tears the turf
 		let rut = 0;
 		if ( ! spawning && w.contact && ! hard && w.cp && Math.abs( vehicle.speed ) > 2 ) {
@@ -7541,11 +7726,13 @@ function frame( now ) {
 
 	} );
 	smoke.update( dt );
+	// the replay's film: the last 20 s of driving (src/replay.js)
+	if ( started && ! inMenu && ! spawning && ! bench.on && ! wash.busy ) { rbuf.record( dt, vehicle, S.car, vehicle.throttle, rpSmoke ); replayWatch( dt ); } rpSmoke = 0;
 	const gy = world.ready ? world.ground( vehicle.pos.x, vehicle.pos.z, vehicle.pos.y ) : 0;
 	stage( 'live' );
 	{ const m = liveMe, rev = vehicle.gear === - 1; m.pos = vehicle.vpos; m.quat = vehicle.quat; m.speed = vehicle.speed; m.steer = vehicle.steer; m.rpm = vehicle.rpm;
 		m.brake = inMenu ? 0 : rev ? ctl.throttle : ctl.brake; m.reverse = ! inMenu && rev; m.nitro = NOS.on; m.run = !! game.run || bench.on;
-		m.car = S.car; m.paint = S.colors[ S.car ] || 0; m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo;
+		m.car = S.car; m.paint = S.colors[ S.car ] || 0; m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo || !! replay;
 		try { live.update( dt, m ); } catch ( e ) { if ( ! live.err ) { live.err = 1; console.warn( 'live', e ); track( 'error', 'live', String( e && e.message ).slice( 0, 80 ) ); } } }
 	car.shadow.position.set( vehicle.vpos.x, gy + 0.1, vehicle.vpos.z );
 	car.shadow.rotation.z = vehicle.yaw;
@@ -7627,7 +7814,7 @@ if ( import.meta.env.DEV ) window.__tr = { maarjamae, lauluvaljak, vabaduse, ski
 boot();
 
 // test hooks
-window.__game = { get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note
@@ -7743,6 +7930,7 @@ $( 'dv-no' ).onclick = () => devAnswer( false );
 $( 'dv-cancel' ).onclick = () => { devShot = null; setPaused( false ); };
 $( 'p-dev' ).onclick = () => devOpen();
 $( 'p-photo' ).onclick = () => photoMode( true );
+$( 'p-replay' ).onclick = () => replayOpen( 'pause' );
 $( 'dv-note' ).onclick = () => $( 'dv-note' ).focus();
 $( 'dv-note' ).onkeydown = e => {
 
@@ -7950,6 +8138,23 @@ async function openPatrol( page ) {
 	showDetail( o );
 	// on a phone the detail page has no landing beside it: the districts go under the text
 	if ( isNarrow() ) { const box = mkEl( 'div', 'pt-dist' ); patrolDistricts( box, heat ); $( 'in-text' ).append( box ); }
+
+}
+
+// /c/<code> (the link drawn into a replay, src/replay.js; the worker sends it on as /?c=<code>): the visitor starts at the clip's
+// place, facing its way, in its car when that car is open to them
+{
+
+	const code = new URLSearchParams( location.search ).get( 'c' ), v = clipPlace( code );
+	if ( code ) history.replaceState( null, '', location.pathname );
+	if ( v ) {
+
+		track( 'clip-link', code, document.referrer ? new URL( document.referrer ).hostname : '' );
+		const id = CAR_SPECS[ v.car ] && CAR_SPECS[ v.car ].id;
+		const go = () => { if ( ! started || inMenu ) return setTimeout( go, 500 ); if ( id && id !== S.car && carOpen( id ) ) selectCar( id ); keepYaw = v.yaw; spawnAt( new THREE.Vector3( v.x, 0, v.z ) ); };
+		setTimeout( go, 500 );
+
+	}
 
 }
 

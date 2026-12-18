@@ -1,5 +1,6 @@
 ---
 paths:
+  - "src/replay.js"
   - "src/modes.js"
   - "src/street-jumps.json"
   - "src/vigur.js"
@@ -237,3 +238,36 @@ paths:
   jump pillar at the run-up's start (stopping in it does nothing, the jump counts whenever the crest is driven over).
 - Checked by driving the physics in the page (vehicle.update + game.jumps at 120 Hz from the run-up at 60..140 km/h, both ways):
   35..58 m, 1.3..1.6 s in the air, lands upright; the pop and the record work. A new street jump: add a row, test it the same way.
+
+## Replay: the last 20 seconds again (19 Dec 2026, step 1)
+- Martin's idea (18 Dec), the council's decision (ChatGPT, Gemini, Grok, Claude; Second Brain event 29) and the scope: project doc
+  `claude/replay-skoop.md`. Step 1 is the framed view only; **nothing is encoded**. A phone's own screen recording of the view is
+  the clip. Step 2 (frame-stepped WebCodecs MP4, sound from the recorded rpm, share sheet) is built only after Martin has looked at
+  step 1 on his iPhone and it looks at least as good as live play.
+- src/replay.js `ReplayBuffer`: a ring of car transforms 30 times a second, 20 s (`REPLAY_SECS`; a slow device samples less often and
+  still keeps 20 s): position, quaternion, steer, rpm, speed, throttle, slide, the four suspension lengths, the front and rear wheels'
+  turned angle, the rear tyres' smoke. **Never inputs**: the physics is not the same on two devices. A car that moved 40 m in one
+  sample (a trip, a reset) or another car starts a new film. main.js records after the car stage of every driven frame (`rbuf.record`).
+- The film is played like photo mode holds the game: `frame()` returns into `replayFrame` before anything streams or updates, so
+  what the car drove past stays loaded and only the player's car moves (the body, the wheels, its shadow, tyre smoke). The live
+  city's cars and a ghost stand still. Other players' cars are not in the film.
+- Three cameras, all within 8 m of the car (`replayCamera`): `chase` (behind the way the car travels, so a slide shows), `low`
+  (behind a rear wheel at 0.4 m), `side` (7 m beside it, on the side that has room). A building between pulls the camera in
+  (`world.raycast`, as the driving camera). **No free camera**: it would film scenery that is not loaded.
+- Speeds 1 / 0.5 / 0.25. The bar (#replay): play, the seek line over the whole film, speed, camera, frame, close; it fades after
+  2.6 s of untouched play so a screen recording is clean. Keys: K opens (controls.js `replay`), Space plays, C camera, S speed,
+  F frame, arrows wind, Esc / K close. Pad: A, X, Y, LB / RB, stick or D-pad, B / Start.
+- The frame (`frameSize`, main.js `fitView`): full window, 9:16 or 16:9 inside it (kept in `rpFrame`). The canvas itself gets that
+  size (`viewW` / `viewH`: `presentNow`, `setPR` and the resize handler use them), black round it.
+- The mark (`ReplayMark`): "TALLINN RACING" and `tallinn.racing/c/<code>` drawn as a quad over the finished frame, in the canvas,
+  not in the page (step 2's export needs it there).
+- The link: `clipCode( x, z, yaw, car index )` = 36 bits in base 36 (4 m, 16 headings, the car's row in `CAR_SPECS`: **never reorder
+  `CAR_SPECS`**, old links would name another car). The worker sends `/c/<code>` on as `/?c=<code>` (wrangler `run_worker_first`);
+  the game starts the visitor at the place, facing that way, in that car when it is open to them. Event `clip-link` (code, referrer host).
+- Big moments (`replayWatch`): a jump of 1.1 s or 18 m, a slide held 3.5 s. Each puts a mark in the film (the film opens 5 s before
+  the last one, else on the last 8 s) and, in free roam only, offers "Vaata kordust" at the top for 7 s (#rp-offer, at most once in
+  45 s). Never during a run: the pause menu's "Kordus" is there.
+- Events: `replay` `offer` (kind), `open` (pause | offer | key + kind), `cam`, `frame`. The council's stop rule, 30 days from the day
+  it went live: at least 5 % of sessions with an `offer` also have an `open`, and `clip-link` brings at least 50 new sessions.
+- Test: `node scripts/replay-test.mjs` (in `npm test`). Seen in a headless browser at 960 x 540 and 390 x 844: all three cameras,
+  both frames, the bar. **Not seen on a real phone or with a pad.**
