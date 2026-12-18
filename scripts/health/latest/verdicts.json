@@ -1157,9 +1157,9 @@
  },
  "-953_72": {
   "verdict": "real",
-  "why": "steps.py: steps of 0.15..0.45 m where a yard lane meets a street or its neighbour: the lane's own height is off the 1 m bare ground (cars, crowns); all places of steps.json with this cause in one pass",
+  "why": "steps.py: steps of 0.15..0.45 m where a yard lane meets a street or its neighbour: the lane's own height is off the 1 m bare ground (cars, crowns); all places of steps.json with this cause in one pass. 66 of 222 gone (scripts/levels/lane-ends.py); this very place stays: kerb between two lanes at different heights, scripts/levels/lane-off.json",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797628235504
+  "state": "fixed",
+  "commit": "af461ee"
  }
 }
