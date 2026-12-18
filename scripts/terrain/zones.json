@@ -223,5 +223,11 @@
 [-1018, 4836, 18, "set", 43.75, "Järve keskus ramp"],
 [-1007, 4831, 18, "set", 43.75, "Järve keskus ramp"],
 [1769, -447, 12, "set", 1.55, "curved garage ramp under the house (was a pond)"],
-[1895, 831, 11, "set", 14.85, "curved garage ramp"]
+[1895, 831, 11, "set", 14.85, "curved garage ramp"],
+[-3375.5, 5218.2, 32, "low", 0, "mouth of the pedestrian tunnel -3374,5216, south"],
+[-3351.5, 5180.8, 32, "low", 0, "mouth of the pedestrian tunnel -3374,5216, north"],
+[-4008, -2077, 60, "lidar", 1.5, "port yard, old stockpile in the model"],
+[-4212, -2060, 45, "lidar", 1.5, "port yard, old stockpile in the model"],
+[-944.5, 7828.7, 50, "off", 0, "gravel lot, heap in the model"],
+[-929.3, 7858.7, 40, "off", 0, "gravel lot, heap in the model"]
 ]

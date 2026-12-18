@@ -1,4 +1,4 @@
-# Takes the walls.js walls round the sunk ramps of src/garage-ramps.json out of the packs, and the terrain correction that went with
+# Takes the walls.js walls round the sunk ramps of src/garage-ramps.json (and the mouths of covered hand tunnels) out of the packs, and the terrain correction that went with
 # them: the ramp has its own walls (src/garage-ramps.js). Run again after build-walls.py / patch-walls.py, then scripts/terrain/crisp.py build.
 #   python3 scripts/walls/drop-walls.py
 import json, glob, math, numpy as np
@@ -6,6 +6,12 @@ def pieces( r ): # (a curved ramp: one convex piece between every two pairs of w
 	if 'l' not in r: return [ r[ 'p' ] ]
 	a, b = r[ 'l' ], r[ 'r' ]; return [ a[ k:k + 2 ] + b[ k:k + 4 ] + a[ k + 2:k + 4 ] for k in range( 0, len( a ) - 2, 2 ) ]
 R = [ ( p[ ::2 ], p[ 1::2 ] ) for r in json.load( open( 'src/garage-ramps.json' ) ) for p in pieces( r ) ]
+# the mouths of a hand tunnel under an embankment (src/hand-tunnels.json `cover`): walls.js had the real portal's wing wall, but across the way in
+for t in json.load( open( 'src/hand-tunnels.json' ) ):
+	p = t[ 'p' ]; n = len( p )
+	for a, b in ( ( 0, 3 ), ( n - 3, n - 6 ) ) if t.get( 'cover' ) else ():
+		l = math.hypot( p[ b ] - p[ a ], p[ b + 1 ] - p[ a + 1 ] ); ux, uz = ( p[ b ] - p[ a ] ) / l, ( p[ b + 1 ] - p[ a + 1 ] ) / l; h = t[ 'w' ] / 2 + 1
+		Q = [ ( p[ a ] + ux * f + uz * g, p[ a + 1 ] + uz * f - ux * g ) for f, g in ( ( -6, -h ), ( -6, h ), ( 3, h ), ( 3, -h ) ) ]; R.append( ( [ q[ 0 ] for q in Q ], [ q[ 1 ] for q in Q ] ) )
 def seg( px, pz, a, b, c, d ):
 	l = ( c - a ) ** 2 + ( d - b ) ** 2 or 1; t = min( 1, max( 0, ( ( px - a ) * ( c - a ) + ( pz - b ) * ( d - b ) ) / l ) ); return math.hypot( a + t * ( c - a ) - px, b + t * ( d - b ) - pz )
 def ramp( x, z ): # metres outside the nearest ramp, 0 inside

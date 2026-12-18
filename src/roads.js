@@ -105,6 +105,7 @@ function handTunnels( d, e0, n0 ) {
 		( d.w || ( d.w = [] ) ).push( [ 3, h.w, 0, 0, 2, 0, 0, flat, 0, ys ] );
 		for ( const [ a, b ] of [ [ 0, 3 ], [ n - 3, n - 6 ] ] ) { const dx = p[ b ] - p[ a ], dz = p[ b + 1 ] - p[ a + 1 ], l = Math.hypot( dx, dz ) || 1; ( d.tm || ( d.tm = [] ) ).push( p[ a ], p[ a + 1 ], p[ a + 2 ], dx / l, dz / l, h.w / 2 + 0.3 ); }
 		if ( h.h ) d.tunH = h.h; // (none: a road tunnel's 5 m)
+		if ( h.cover ) d.tunCover = true; // (under an embankment, not a deck: see the lid below)
 
 	}
 
@@ -203,6 +204,8 @@ const HAND_LAWNS = HAND_ISLANDS.filter( h => h.lawn );
 // 17 Dec 2026): the paved walk along the siding in the yard south-east of the level crossing (lidar 21.2, flat) took the crossing
 // street's level and lifted the yard beside it 1.8..2.6 m; the photo has a grass bank with stairs down from the pavement.
 const AM_SKIP = [ [ -290, 2770 ], [ -281, 2785 ], [ -279.5, 2770 ] ];
+// (the paths before the mouths of a tunnel under an embankment: they took the road's level, 2.5 m over the tunnel's floor)
+for ( const h of HAND_TUNNELS ) if ( h.cover ) for ( const [ a, b ] of [ [ 0, 3 ], [ h.p.length - 3, h.p.length - 6 ] ] ) for ( const e of [ 4, 10 ] ) { const p = h.p, dx = p[ a ] - p[ b ], dz = p[ a + 1 ] - p[ b + 1 ], l = Math.hypot( dx, dz ); AM_SKIP.push( [ p[ a ] + dx / l * e, p[ a + 1 ] + dz / l * e ] ); }
 function handLawnAt( x, z ) { for ( const h of HAND_LAWNS ) if ( inHandPoly( h.p, x, z ) ) return true; return false; }
 // any hand island or lawn: the base map's carriageway and the junction hulls are not drawn under them (drawn on another drape, the
 // asphalt came through the islands' paving in strips)
@@ -3951,12 +3954,38 @@ export class Roads {
 					const P2 = pts.map( p => [ p[ 0 ], p[ 1 ] ] ), n2 = P2.length;
 					const PE = P2.map( p => p.slice() ); // 0.6 m past the ends, over the mouths' own aprons
 					for ( const [ a, b ] of [ [ PE[ 0 ], P2[ 1 ] ], [ PE[ n2 - 1 ], P2[ n2 - 2 ] ] ] ) { const l = Math.hypot( a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] ) || 1; a[ 0 ] += ( a[ 0 ] - b[ 0 ] ) / l * 0.6; a[ 1 ] += ( a[ 1 ] - b[ 1 ] ) / l * 0.6; }
-					for ( const sd of [ - 1, 1 ] ) B.asphalt.strip( PE, Math.min( sd * ( hw + 0.3 ), sd * ( hw + 2.4 ) ), Math.max( sd * ( hw + 0.3 ), sd * ( hw + 2.4 ) ), 0.055, 1 );
+					if ( d.tunCover ) { // under an embankment: a grass lid closes the ground cut away round the box, over its roof and down its sides
+
+						for ( const sd of [ - 1, 1 ] ) B.asphalt.strip( pts, Math.min( sd * ( hw - 0.1 ), sd * ( hw + 0.34 ) ), Math.max( sd * ( hw - 0.1 ), sd * ( hw + 0.34 ) ), 0.06, 4, ys ); // the floor runs to the walls
+						const EO = hw + 2.6, off = [ - EO, - hw - 1.4, - hw - 0.45, 0, hw + 0.45, hw + 1.4, EO ];
+						let prev = null;
+						for ( let q = 0; q + 1 < n2; q ++ ) {
+
+							const a = P2[ q ], b = P2[ q + 1 ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) || 1, ux = ( b[ 0 ] - a[ 0 ] ) / l, uz = ( b[ 1 ] - a[ 1 ] ) / l, m = Math.max( 1, Math.round( l ) );
+							for ( let s = q ? 1 : 0; s <= m; s ++ ) {
+
+								const x = a[ 0 ] + ux * l * s / m, z = a[ 1 ] + uz * l * s / m, yr = ys[ q ] + ( ys[ q + 1 ] - ys[ q ] ) * s / m + TH + 0.63;
+								const row = off.map( o => { const px = x + uz * o, pz = z - ux * o, yg = W.heightSmooth( px, pz ) + 0.02; return B.turf.v( px, pz, 0, Math.abs( o ) < hw + 1 ? Math.max( yg, yr ) : yg ); } );
+								if ( prev ) for ( let e = 0; e + 1 < off.length; e ++ ) B.turf.quad( prev[ e ], prev[ e + 1 ], row[ e + 1 ], row[ e ] );
+								prev = row;
+								// the lid's open end beside the mouth: a wing wall under it
+								if ( ( q === 0 && s === 0 ) || ( q + 2 === n2 && s === m ) ) for ( const sd of [ - 1, 1 ] ) {
+
+									const E = [ hw + 0.25, hw + 0.45, hw + 1.4, EO ], yb = yr - TH - 1.2, W0 = E.map( o => { const px = x + uz * o * sd, pz = z - ux * o * sd, yg = W.heightSmooth( px, pz ) + 0.03; return [ B.rwall.v( px, pz, 0, yb ), B.rwall.v( px, pz, 0, o < hw + 1 ? Math.max( yg, yr ) : yg ) ]; } );
+									for ( let e = 0; e < 3; e ++ ) { B.rwall.quad( W0[ e ][ 0 ], W0[ e + 1 ][ 0 ], W0[ e + 1 ][ 1 ], W0[ e ][ 1 ] ); B.rwall.quad( W0[ e ][ 1 ], W0[ e + 1 ][ 1 ], W0[ e + 1 ][ 0 ], W0[ e ][ 0 ] ); }
+
+								}
+
+							}
+
+						}
+
+					} else for ( const sd of [ - 1, 1 ] ) B.asphalt.strip( PE, Math.min( sd * ( hw + 0.3 ), sd * ( hw + 2.4 ) ), Math.max( sd * ( hw + 0.3 ), sd * ( hw + 2.4 ) ), 0.055, 1 );
 					for ( const [ a, b ] of [ [ P2[ 0 ], P2[ 1 ] ], [ P2[ n2 - 1 ], P2[ n2 - 2 ] ] ] ) {
 
 						const dx = a[ 0 ] - b[ 0 ], dz = a[ 1 ] - b[ 1 ], l = Math.hypot( dx, dz ) || 1, e = hw + 2.4, ya = ys[ a === P2[ 0 ] ? 0 : n2 - 1 ];
 						for ( const o of [ 0, 0.05 ] ) B.tunnel.wall( [ [ a[ 0 ] + dz / l * hw + dx / l * o, a[ 1 ] - dx / l * hw + dz / l * o ], [ a[ 0 ] - dz / l * hw + dx / l * o, a[ 1 ] + dx / l * hw + dz / l * o ] ], 0, [ ya, ya ], - 0.8, 0.07 ); // the sill under the floor's end
-						for ( let o = - e; o < e - 0.1; o += e / 4 ) B.asphalt.strip( [ [ a[ 0 ], a[ 1 ] ], [ a[ 0 ] + dx / l * 2.4, a[ 1 ] + dz / l * 2.4 ] ], o, o + e / 4, 0.06, 0.8 );
+						for ( let o = - e; o < e - 0.1; o += e / 4 ) B.asphalt.strip( [ [ a[ 0 ], a[ 1 ] ], [ a[ 0 ] + dx / l * 2.4, a[ 1 ] + dz / l * 2.4 ] ], o, o + e / 4, d.tunCover ? 0.13 : 0.06, 0.8 );
 
 					}
 

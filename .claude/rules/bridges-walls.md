@@ -289,6 +289,16 @@ paths:
 - Open: the real one has an open slot between the carriageways and stairs; the pedestrian tunnels under the Ülemiste roundabout
   (651,2017) can be built the same way.
 
+## A hand tunnel under an embankment: `cover` (map health scan, 18 Dec 2026, late evening)
+- Find -3374,5216 (box -7_10): the pedestrian and cycle tunnel under the main road on its 6 m embankment. The map has the paths and no tunnel, so their asphalt climbed the
+  bank and lay across the lanes. One more entry in `src/hand-tunnels.json` with `"cover": 1` (no road deck over it, but earth): roads.js closes the ground that is cut away
+  round the box with a grass lid (over the roof, down both sides), a wing wall under the lid's end at each mouth, and the floor reaches the walls.
+- What the mouths need: (1) `scripts/terrain/zones.json` mode "low" at both (the 5 m terrain slopes through the pit before a mouth); (2) the paths before the mouths are no
+  ground source (`AM_SKIP`, filled from `cover` tunnels: they carried the road's level down to the mouth, +2.5 m); (3) `python3 scripts/walls/drop-walls.py` takes walls.js walls
+  across a mouth away (it had the real portal's wing wall as a wall across the path), then `crisp.py build` again. (4) The end points where the game's ground meets the floor: read
+  `world.heightSmooth` along the axis, the mouth may stand a few metres further out than the real one.
+- Checked: ground along the axis and 1.5 m off it every 0.5 m (no step over 0.1 m on the axis, 0.24 m beside the wall), the Selver tunnel unchanged, steps.py 1 -> 0, box 72 -> 18, pictures. Not driven with physics.
+
 ## Sunk ramps into underground garages (map health scan, 18 Dec 2026)
 - Find -3267,4583 (Kadaka, the garage under the lawn and its roof): six concrete ramps, 9 m wide, 2.5..3.2 m down between walls to a
   pointed end, lay level with the lawn (the 5 m terrain cannot hold them; walls.js had half a wall round two of them).
