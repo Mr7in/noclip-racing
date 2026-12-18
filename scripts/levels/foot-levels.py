@@ -40,7 +40,32 @@ PLACES = [ # id, a point on the deck, why, stairs at its ends that the map has o
 	( 'kangru-footbridge', ( 4532, 11206 ), 'footbridge over the motorway, both ends 2.4 m low', None ),
 	( 'ulemiste-yard-bridge', ( 4470, 1380 ), 'footbridge over the rail yard and Suur-Sojamae: lay on the tracks, 4..8 m low', 'stairs' ),
 ]
+NETS = [ # id, a point on it, why: every deck joined to that one goes up to the lidar, with piers
+	( 'vanasadam-gallery', ( 1318.3, -1221.4 ), 'the passenger gallery of Vanasadam, 750 m: lay on the quay at 2.5 m across the service ways, 9.3..7.1 m on the lidar' ),
+]
 out = []
+def pierrow( D, ROADS ): # about every 18 m, where no road or track runs (their real places do not show on the photo)
+	o, last, L, best = [], 0, 0, None; R = [ r for r in ROADS if any( math.hypot( q[ 0 ] - D[ 0 ][ 0 ], q[ 1 ] - D[ 0 ][ 1 ] ) < 400 for q in r[ 1 ] ) ]
+	for a, b in zip( D, D[ 1: ] ):
+		L += math.dist( a[ :2 ], b[ :2 ] ); room = min( ( seg( b, u, v ) - h for h, r in R for u, v in zip( r, r[ 1: ] ) ), default = 9 ); v = min( room, 1 ) - abs( L - last - 18 ) * 0.1
+		if L - last > 9 and room > 0 and ( best is None or v > best[ 0 ] ): best = ( v, L, b, math.atan2( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) )
+		if L - last > 24 and best: last = best[ 1 ]; o.append( [ round( v, 2 ) for v in ( *best[ 2 ], best[ 3 ] + math.pi / 2 ) ] ); best = None
+	return o
+for id, at, why in NETS:
+	net, rest = [], [ [ p[ :2 ] for p in D ] for D in DECKS ]; todo = [ at ]
+	while todo: # decks that share an end, or end on another's side
+		a = todo.pop(); hit = [ D for D in rest if any( math.dist( p, a ) < 1 for p in D ) ]; rest = [ D for D in rest if D not in hit ]; net += hit
+		for D in hit: todo += D
+	node = lambda p: round( lid( *p, 2, 50 ), 2 )
+	for i, D in enumerate( net ):
+		n = len( D ); h = 8 if n > 30 else 3; Y = [ lid( *p, *( ( 3, 80 ) if n > 30 else ( 1, 50 ) ) ) for p in D ]; Y = [ float( np.median( Y[ max( 0, k - h ):k + h + 1 ] ) ) for k in range( n ) ]; # (a long one: the mapped line runs off the gallery's side here and there)
+		Y = [ float( np.mean( Y[ max( 0, k - 2 ):k + 3 ] ) ) for k in range( n ) ]
+		for e, st in ( ( 0, 1 ), ( n - 1, -1 ) ): # joints at one height (the lidar's there); a free end near the ground eases onto the game's
+			joint = any( math.dist( D[ e ], p ) < 1 for E in net if E is not D for p in E ); g = ter( *D[ e ] ); dy = node( D[ e ] ) - Y[ e ] if joint else g - Y[ e ] if abs( Y[ e ] - g ) < 2.6 else 0; l = 0; k = e
+			while 0 <= k < n and l < 15: Y[ k ] += dy * ( 1 - l / 15 ); l += math.dist( D[ k ], D[ k + st ] ) if 0 <= k + st < n else 99; k += st
+		R = [ ( *p, y ) for p, y in zip( D, Y ) ]; high = [ r for r in R if r[ 2 ] - ter( *r[ :2 ] ) > 3 ]
+		out.append( { 'id': '%s-%d' % ( id, i ), 'why': why, 'p': [ [ round( v, 2 ) for p in R for v in p ] ], 'piers': pierrow( high, ROADS ) if len( high ) > 6 else [] } )
+		print( id, i, n, [ round( y, 1 ) for y in Y ][ ::max( 1, n // 8 ) ], len( out[ -1 ][ 'piers' ] ), 'piers' )
 for id, at, why, mode in PLACES:
 	D = min( DECKS, key = lambda D: min( math.hypot( p[ 0 ] - at[ 0 ], p[ 1 ] - at[ 1 ] ) for p in D ) ); line = [ p[ :2 ] for p in D ]; more = True
 	near = lambda a, b, r = 1: math.hypot( a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] ) < r
@@ -90,10 +115,6 @@ for id, at, why, mode in PLACES:
 	rows = [ [ ( *p, y ) for p, y in zip( line, Y ) ] ] + runs
 	o = { 'id': id, 'why': why, 'p': [ [ round( v, 2 ) for p in R for v in p ] for R in rows ] }
 	if tails: # up in the air end to end: piers about every 18 m, where no road or track runs (their real places do not show on the photo)
-		o[ 'tails' ] = tails; o[ 'piers' ] = []; R = [ r for r in ROADS if any( near( q, line[ 0 ], 400 ) for q in r[ 1 ] ) ]; D = rows[ 0 ]; last = 0; L = 0; best = None
-		for a, b in zip( D, D[ 1: ] ):
-			L += math.dist( a[ :2 ], b[ :2 ] ); room = min( seg( b, u, v ) - h for h, r in R for u, v in zip( r, r[ 1: ] ) )
-			if L - last > 9 and ( best is None or min( room, 1 ) - abs( L - last - 18 ) * 0.1 > best[ 0 ] ) and room > 0: best = ( min( room, 1 ) - abs( L - last - 18 ) * 0.1, L, b, math.atan2( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) )
-			if L - last > 24 and best: last = best[ 1 ]; o[ 'piers' ].append( [ round( v, 2 ) for v in ( *best[ 2 ], best[ 3 ] + math.pi / 2 ) ] ); best = None
+		o[ 'tails' ] = tails; o[ 'piers' ] = pierrow( rows[ 0 ], ROADS )
 	print( id, 'deck %d points' % n, 'railings', [ round( b, 2 ) for b in bias ], 'levels', [ round( y, 1 ) for y in Y ][ ::4 ], tails ); out.append( o )
 open( 'src/foot-levels.json', 'w' ).write( '[\n' + ',\n'.join( json.dumps( o ) for o in out ) + '\n]\n' )
