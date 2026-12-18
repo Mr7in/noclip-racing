@@ -8,6 +8,7 @@
 # left under 1 m over its floor is dropped, so a run ends where the real rock does and tapers into it.
 # BANK: boxes where the photo and the bare ground show a wooded bank and no rock at all: every segment with its middle inside goes,
 # and the ends left standing beside it come down to TAPER m over the floor (6400,-441, 18 Dec 2026: a 4 m "cliff" of birches under slip road 11073).
+# (6715..6845: power lines over a level verge at Laagna tee's east end, read as a 3 m face on both sides; map health steps 6785,-634, 18 Dec 2026)
 # Usage: python3 scripts/cuttings/tree-walls.py x0 z0 x1 z1 [WRITE=1]   (a box: only segments with their middle inside are judged)
 import json, math, os, sys, functools, numpy as np
 ROOT = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..' )
@@ -24,7 +25,7 @@ def ground( x, z ):
 def beside( x, z, nx, nz ): return max( max( ground( x + nx * o, z + nz * o ), ground( x - nx * o, z - nz * o ) ) for o in ( 8, 10, 12 ) )
 OVER = float( os.environ.get( 'OVER', 4 ) ) # m over the ground; the slope's own crowns on a low bank need less (1.2 at 6440,-463)
 D = json.load( open( OUT ) )
-BANK = [ ( 6325, -480, 6510, -455 ) ]; TAPER = 1.2
+BANK = [ ( 6325, -480, 6510, -455 ), ( 6715, -630, 6845, -525 ) ]; TAPER = 1.2
 def bank( x, z ): return any( a <= x <= c and b <= z <= d for a, b, c, d in BANK )
 done = {}; cut = set()
 for key, arr in D.items():

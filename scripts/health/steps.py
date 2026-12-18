@@ -38,7 +38,7 @@ JS = """async ( [ x, z ] ) => {
     for ( let s = 0; s <= m; s ++ ) {
      const px = f[ k ] + ( f[ k + 2 ] - f[ k ] ) * s / m + uz * e, pz = f[ k + 1 ] + ( f[ k + 3 ] - f[ k + 1 ] ) * s / m - ux * e;
      if ( ! inside( px, pz ) ) { py = null; continue; }
-     const y = W.ground( px, pz, W.height( px, pz ) + 3 );
+     const y = W.ground( px, pz, ( py !== null ? py : w[ 9 ] ? w[ 9 ][ k / 2 ] : W.height( px, pz ) ) + 0.4 ); // (from the car's own level: from 3 m up a low ramp's deck beside the way was taken for its road)
      if ( py !== null && Math.abs( y - py ) > 0.15 && ! seam( px ) && ! seam( pz ) ) o.steps.push( [ + px.toFixed( 1 ), + pz.toFixed( 1 ), + ( y - py ).toFixed( 2 ), w[ 12 ], + e.toFixed( 1 ) ] );
      py = y;
     } } } }
