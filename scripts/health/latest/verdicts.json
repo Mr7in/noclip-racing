@@ -1098,7 +1098,7 @@
   "verdict": "real",
   "date": "2026-12-18",
   "why": "steps.py 0.62 m: the pier's asphalt 2.8 m over the quay's 2.2 under the Linnahall walkway; 1 m bare ground level at 2.5",
-  "state": "fixing",
-  "at": 1797623043389
+  "state": "fixed",
+  "commit": "917d4f3"
  }
 }
