@@ -367,3 +367,16 @@ paths:
 - Then steps.py on the squares: a place that stays or makes a new one goes into scripts/levels/lane-off.json and the rows are made again from the way-levels.json BEFORE the first write.
   First run: 113 tried, 60 kept, 222 -> 156 places, none new; 13 health boxes none up (2250,750 475 -> 410, 8250,-1750 418 -> 277). Four looked at in the game, the rest measured only. npm test.
 - What is left is mostly real kerbs of islands, raised paving across a lane's axis and garage mouths.
+
+## Streets on the 1 m bare ground: bare-ways.py and even-ways.py (map health, 19 Dec 2026)
+- hill-ways.py only took a street off the ground where the 5 m model AND the surface model agreed on 30 m+ and 0.7 m+. Against the 1 m bare ground (DTM, scripts/walls/fetch-dtm.py, 2.8 GB in
+  .cache/dtm, 1 minute) 47 km of ground ways lie 0.6 m+ off it: parked cars and crowns read into the way, steep streets smoothed, carriageways side by side at two levels (Tartu mnt / Peterburi tee 2414,607: 0.7 m).
+- `python3 scripts/levels/bare-ways.py OUT.json [x,z,R ...]` lists every run 0.45 m+ off for 12 m+ where the surface model shows open road (or trees) at the ground, and lays it and what joins it (and
+  any way within 7 m) on the ground, eased over 20 m towards decks, walls, cuttings, quays and hand-made places. KIND=2 streets only, AREA=9000 the city, WRITE=1 adds the rows to bare-rows.json and
+  src/way-levels.json. It prints `ramp?` (the surface model has a ramp or bank the ground model cut away: leave), `sunk` (a lane ending 0.9 m+ down = a garage ramp: src/garage-ramps.json), `steep`, `blocked`.
+- `even-ways.py` after it: humps and dips of 0.25 m+ within a street whose ground runs on evenly (a bus at 1465,1780: 0.65 m; a car at -2643,3040: 0.7 m), junctions with all their arms. It keeps the level the
+  street has as a whole. Rows even-rows.json. `bare-off.json` / `even-off.json` = places left out.
+- Both `thin` their rows (2 cm): way-levels.json goes to every player. way-levels.py reads both files last.
+- Not done: the same for streets outside the city (430 runs, 41 km, mostly 0.5..1 m low) and for service ways (KIND=3): run by area, steps.py and scan.py on what it touches.
+- First run (the city's streets): 98 runs + 26 humps, about 330 ways. steps.py 91 squares: 38 -> 36 places; new ones 0.15..0.17 m where two streets that now lie within 3 cm of the bare ground fork on a cross slope
+  (7513,-3769; 8134,-2094; 8240,-3423). 95 + 15 health boxes: 10 430 -> 8 979 m2, three up by 1..12 m2. Looked at 28 places on the photo with the numbers, the rest measured only. npm test.

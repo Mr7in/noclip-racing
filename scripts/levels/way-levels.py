@@ -82,6 +82,8 @@ FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 's
 LANE = json.load( open( 'scripts/levels/lane-rows.json' ) ); FIX = [ f for f in FIX if not ( isinstance( f[ 0 ], int ) and str( f[ 0 ] ) in LANE ) ] + [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in LANE.items() ] # lane-ends.py: its rows start from all the others'
 # single ways by hand: 17138 (lane down into a walled yard, -222,-1524)
 FIX += [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in json.load( open( 'scripts/levels/hand-rows.json' ) ).items() ]
+# bare-ways.py, then even-ways.py: ways on the 1 m bare ground, rows made from all the others'
+for f in ( 'bare', 'even' ): N = json.load( open( 'scripts/levels/%s-rows.json' % f ) ); FIX = [ f for f in FIX if not ( isinstance( f[ 0 ], int ) and str( f[ 0 ] ) in N ) ] + [ [ int( k ), 0, 0, 0, 0, { 'rows': v } ] for k, v in N.items() ]
 DSM = sys.argv[ 1 ]; os.makedirs( DSM, exist_ok = True )
 C = 'public/city/'
 def sheet( x, z ):

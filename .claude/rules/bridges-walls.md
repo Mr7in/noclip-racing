@@ -414,3 +414,10 @@ paths:
   -353,2802): it stays with 19980 until that way ends, then takes the ramp.
 - The published 1 m surface model still has the hump, so a lidar scan of the underpass floor will keep reading it as low. Drivability
   is steps.py and drive-check, not that scan.
+
+## Eleven more sunk garage ramps, found from the bare ground (map health, 19 Dec 2026)
+- `bare-ways.py` (streets.md) prints lanes that end 0.9 m+ down as `sunk`; KIND=3 near the city gave about 40, all real ramps on the photo that the game had level with the yard. Cut now: center 1549,1224;
+  Mustamäe -2600,3823; -3030,3605; -3795,2884; -2602,3722; Nõmme -1536,4368; Kadaka -4121,4559 and -3901,4499; Kristiine -1819,1034; Õismäe -6220,3677; Tehnika -1055,548. Outlines read off the 2023 photo with the
+  1 m bare ground written on it every 2 m; drop-walls.py after it.
+- Checked: ground along each (from 12 m before the mouth to the end wall, no step over 0.21 m per 0.5 m), pictures of all, steps.py 8 squares (no new place), their boxes none up. The car was not driven down.
+- Left, same list: 127,-1015; 1407,1300 (stadium tunnel); 4122,-736; -869,4434; -1861,2996; 1429,1014 and 5,868 (the way comes out of a house); -2693,4021; -4981,2054; -4272,3006; -1928,4640; 447,800; 4143,17.
