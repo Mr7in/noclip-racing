@@ -370,3 +370,15 @@ paths:
 - `src/way-moves.json` has `cut` now ([ x, z, ... ] vertices at a way's end that are no road; `disc: 1` = its junction disc too).
 - A wide slab (`w[ 13 ]`, or a deck ghost over 3 m half width) ends square, 2 m past its last point: its round end was a half disc up to 11 m across, unseen but driven on
   (the linkspan at 1250,-968: a 0.9 m platform in the port yard). roads.js `fillSeg` `flat`.
+
+## Walls of the map that the lidar does not have: false-walls (map health, 18 Dec 2026, late evening)
+- Found by a step at 2905,321: 1 m concrete walls stood across a level car park over Laagna tee's west end. The map build put a retaining wall (`rw`) wherever its street and the 5 m terrain
+  beside it disagreed; the 1 m bare ground (fetch-dtm.py) is level across about 290 of the 986 segments. Most of those are real all the same (ramps between walls that the terrain model
+  leaves out: Haabersti, 2748,1347, 62,2125), so the listing (`DTM=<folder> python3 scripts/walls/false-walls.py`) only says where to look: photo and surface model decide.
+- `PLACES` in the script -> src/no-walls.json (segment middles) -> roads.js `falseWall`. 78 segments in six places: 2906,322; the car parks on both sides of Laagna tee 5491,-451 and 5554,-391 (the cliff's
+  wall a second time, 8 m inside the car park: its asphalt was a heap of 7 m shards round it); the Väo quarry road 7377,169 (a wall and a 8 m pit between its two lanes); 4240,-50; the wood road -5470,5583;
+  Peterburi tee by T1 2986,1269.
+- A street with a real wall on one side and a false one on the other (2893,314): the whole width counted as a walled bank and the 5 m ground under it went down to the wall's foot, which showed as 9 m
+  pits past the far edge. `d.rwGone` / `one` in the raster: only 2.5 m along the real wall go down there.
+- Checked: 12 boxes none up by it (5_2 369 -> 321, 11_-1 392 -> 379, 14_0 12 -> 0), steps.py 8 squares 9 -> 8, none new; pictures of all places before / after; npm test.
+- Not done: the service road through the Ülemiste rail yard (4451,1455), walls 1..1.8 m beside a road the photo does not show; 371,1071 has a real terrace.

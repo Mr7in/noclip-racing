@@ -10,6 +10,7 @@ import { ParkedCars } from './parked.js';
 import { StreetNames } from './streetnames.js';
 import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
+import noWalls from './no-walls.json';
 import { near as pitNear, outside as pitOutside, dropWays as pitWays } from './pits.js'; // sunk garage ramps: the base map's areas are cut out of them
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
@@ -333,6 +334,14 @@ const NO_WALLS = [ [ - 1090, 4795, - 995, 4885 ], [ 2459, 1434.5, 2478, 1444 ], 
 function noWall( x, z ) {
 
 	for ( const b of NO_WALLS ) if ( x >= b[ 0 ] && x <= b[ 2 ] && z >= b[ 1 ] && z <= b[ 3 ] ) return true;
+	return false;
+
+}
+// and the single segments scripts/walls/false-walls.py picks (middles x, z): walls the 1 m lidar does not have
+const FALSE_WALLS = new Set(); for ( let k = 0; k < noWalls.length; k += 2 ) FALSE_WALLS.add( Math.round( noWalls[ k ] ) + ',' + Math.round( noWalls[ k + 1 ] ) );
+function falseWall( x, z ) {
+
+	for ( let a = - 0.5; a < 1; a += 0.5 ) for ( let b = - 0.5; b < 1; b += 0.5 ) if ( FALSE_WALLS.has( Math.round( x + a ) + ',' + Math.round( z + b ) ) ) return true;
 	return false;
 
 }
@@ -1940,7 +1949,19 @@ export class Roads {
 			// on flat ground, with a dip between them where they shaped the ground (Vanasadam D-terminal yard, mark mxna5whi).
 			// Nor in a port: the quays' ground was laid anew (harbour.json), the level the map read outside the wall is the old one
 			// and a retaining wall the map put where the lidar and the photo have a grass bank (hand list `NO_WALLS`)
-			if ( d && d.rw && d.rw.length ) { const q = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ! noWall( d.rw[ k ], d.rw[ k + 1 ] ) || ! noWall( d.rw[ k + 3 ], d.rw[ k + 4 ] ) ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] ); d.rw = q; }
+			if ( d && d.rw && d.rw.length ) {
+
+				const q = [], gone = [];
+				for ( let k = 0; k < d.rw.length; k += 8 ) {
+
+					const no = falseWall( ( d.rw[ k ] + d.rw[ k + 3 ] ) / 2, ( d.rw[ k + 1 ] + d.rw[ k + 4 ] ) / 2 );
+					if ( no ) gone.push( d.rw.slice( k, k + 8 ) );
+					else if ( ! noWall( d.rw[ k ], d.rw[ k + 1 ] ) || ! noWall( d.rw[ k + 3 ], d.rw[ k + 4 ] ) ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] );
+
+				}
+				d.rw = q; if ( gone.length ) d.rwGone = gone;
+
+			}
 			if ( d && d.rw && d.rw.length ) { const q = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ( Math.abs( d.rw[ k + 2 ] - d.rw[ k + 6 ] ) >= 0.3 || Math.abs( d.rw[ k + 5 ] - d.rw[ k + 6 ] ) >= 0.3 ) && ! inPort( this.world, d.rw[ k ], d.rw[ k + 1 ] ) && ! inPort( this.world, d.rw[ k + 3 ], d.rw[ k + 4 ] ) ) for ( let e = 0; e < 8; e ++ ) q.push( d.rw[ k + e ] ); d.rw = q; }
 			if ( d && d.rw && d.rw.length ) closeWallGaps( d );
 			// on a port's flat quays the streets lie on the quay (FLAT_WAYS, the flat zone above), so do their junction discs and caps:
@@ -2624,6 +2645,9 @@ export class Roads {
 			for ( let pass = 0; pass < 2; pass ++ ) for ( let k = 0; k < RW.length; k += 8 ) {
 
 				const ax = RW[ k ], az = RW[ k + 1 ], ay = RW[ k + 2 ], bx = RW[ k + 3 ], bz = RW[ k + 4 ], by = RW[ k + 5 ], fy = RW[ k + 6 ], room = RW[ k + 7 ];
+				// the wall across the street is none (false-walls.py): the land goes on level there, so only the strip along this wall goes
+				// down to its foot (the whole street did, and the 5 m ground showed pits past its far edge: 2893,314)
+				const one = k < CUT0 && d.rwGone && d.rwGone.some( w => ( w[ 3 ] - w[ 0 ] ) * ( bx - ax ) + ( w[ 4 ] - w[ 1 ] ) * ( bz - az ) < 0 && Math.hypot( w[ 0 ] + w[ 3 ] - ax - bx, w[ 1 ] + w[ 4 ] - az - bz ) < 32 );
 				// outside: the ground at the level found there (a street beside a ramp, the ground over a cutting), 15 m out at
 				// least: the smoothed terrain model spreads a bank about that far
 				if ( pass === 0 ) band( ax, az, bx, bz, 0.3, Math.max( 15, Math.abs( room ) + 6 ), ( q, x, z, o ) => {
@@ -2701,6 +2725,7 @@ export class Roads {
 
 					}
 					// corr: 1 walled street (on a bank or beside a lower one), 2 in a cutting
+					if ( one && o < - 2.5 ) return;
 					if ( o > - 1.2 || Math.abs( y - fy ) > 0.8 ) { corr[ q ] = Math.max( corr[ q ], y < fy - 0.5 ? 2 : 1 ); corrY[ q ] = Math.min( corrY[ q ], fy ); if ( o > - 1.5 ) corrW[ q ] = 1; else if ( ! corrS[ q ] ) {
 
 						// up on a bank walled on both sides (a wall facing this one also has the cell inside): its carriageways,
@@ -3215,13 +3240,16 @@ export class Roads {
 		const topY = RY0 ? ( x, z ) => {
 
 			const h = W.heightSmooth( x, z ), ri = Math.round( x - ox - 0.5 ), rj = Math.round( oz - z - 0.5 );
+			// on a street's own cell only what is one surface with it counts: a lane meeting a higher street got that street's paving over it
+			// (0.4 m steps at -1580,-1091; -115,598; -953,72; map health steps, 18 Dec 2026, night)
+			const own = ri >= 0 && rj >= 0 && ri < N && rj < N ? RY0[ rj * N + ri ] : NaN;
 			let r = - 1e9, n = 0, sx = 0, sy = 0, sw = 0, xx = 0, yy = 0, xy = 0, xw = 0, yw = 0;
 			for ( let dj = - 2; dj <= 2; dj ++ ) for ( let di = - 2; di <= 2; di ++ ) {
 
 				const ii = ri + di, jj = rj + dj;
 				if ( ii < 0 || jj < 0 || ii >= N || jj >= N ) continue;
 				const w = RY0[ jj * N + ii ];
-				if ( w !== w ) continue;
+				if ( w !== w || Math.abs( w - own ) > 0.08 + 0.13 * Math.hypot( di, dj ) ) continue;
 				TW_[ n ++ ] = di; TW_[ n ++ ] = dj; TW_[ n ++ ] = w;
 				sx += di; sy += dj; sw += w; xx += di * di; yy += dj * dj; xy += di * dj; xw += di * w; yw += dj * w;
 

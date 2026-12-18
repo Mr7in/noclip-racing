@@ -350,3 +350,5 @@ paths:
   lane (a yard's way over the footway, an island over a one way lane) the car met a step: most of the places left in steps.json. roads.js takes the street's own slope off now (a plane fitted to the 25
   cells) and keeps 6 cm of the old margin: with 2.5 cm, asphalt came through the paving as shards (1146,569). The 60 squares with the most steps: 270 -> 124 places, none new;
   6 health boxes none up; sweep/paving-overlap.js the same counts at 3 places; pictures; npm test.
+- Same night: on a street's own cell `topY` counts only the cells that are one surface with it (within 8 cm + 13 % of the distance): where a lane meets a street 0.2..0.5 m higher, the paving over the lane
+  took the street's level. The 45 squares with the most steps 131 -> 110, none new; -13_2 and -6_5 the same with and without it.
