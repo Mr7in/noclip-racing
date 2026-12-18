@@ -2,7 +2,10 @@
 # them: the ramp has its own walls (src/garage-ramps.js). Run again after build-walls.py / patch-walls.py, then scripts/terrain/crisp.py build.
 #   python3 scripts/walls/drop-walls.py
 import json, glob, math, numpy as np
-R = [ ( r[ 'p' ][ ::2 ], r[ 'p' ][ 1::2 ] ) for r in json.load( open( 'src/garage-ramps.json' ) ) ]
+def pieces( r ): # (a curved ramp: one convex piece between every two pairs of wall points, as src/pits.js)
+	if 'l' not in r: return [ r[ 'p' ] ]
+	a, b = r[ 'l' ], r[ 'r' ]; return [ a[ k:k + 2 ] + b[ k:k + 4 ] + a[ k + 2:k + 4 ] for k in range( 0, len( a ) - 2, 2 ) ]
+R = [ ( p[ ::2 ], p[ 1::2 ] ) for r in json.load( open( 'src/garage-ramps.json' ) ) for p in pieces( r ) ]
 def seg( px, pz, a, b, c, d ):
 	l = ( c - a ) ** 2 + ( d - b ) ** 2 or 1; t = min( 1, max( 0, ( ( px - a ) * ( c - a ) + ( pz - b ) * ( d - b ) ) / l ) ); return math.hypot( a + t * ( c - a ) - px, b + t * ( d - b ) - pz )
 def ramp( x, z ): # metres outside the nearest ramp, 0 inside

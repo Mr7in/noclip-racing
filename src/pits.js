@@ -2,9 +2,26 @@
 // with the lawn: its 5 m terrain cannot hold a 9 m wide cut. `p` = the cut's outline, convex, the first two points its open mouth;
 // `y` = the floor along its axis from the mouth (metres, height; 1 m lidar). Geometry only, used by roads.js, parked.js and
 // garage-ramps.js (which lays the floor, the walls and the edge).
+// A curved ramp: `l` and `r` = its two walls from the mouth down (as many points each) and `h` = the floor at each pair of points. It becomes one
+// four-cornered piece between every two pairs (each convex), joined open end to open end (`next`, `cont`).
 import LIST from './garage-ramps.json';
 
-export const PITS = LIST.map( r => {
+const pieces = r => {
+
+	if ( ! r.l ) return [ r ];
+	const n = r.l.length / 2, at = ( A, k ) => [ A[ k * 2 ], A[ k * 2 + 1 ] ], mid = k => [ ( r.l[ k * 2 ] + r.r[ k * 2 ] ) / 2, ( r.l[ k * 2 + 1 ] + r.r[ k * 2 + 1 ] ) / 2 ], R = [];
+	for ( let k = 0, s = 0; k + 1 < n; k ++ ) {
+
+		const a = mid( k ), b = mid( k + 1 ), s1 = s + Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), last = k + 2 === n;
+		R.push( { id: r.id + k, p: [ ...at( r.l, k ), ...at( r.r, k ), ...at( r.r, k + 1 ), ...at( r.l, k + 1 ) ], y: [ s, r.h[ k ], s1, r.h[ k + 1 ] ], bare: r.bare, door: last ? r.door : 0, cont: k > 0, next: ! last, drop: k ? null : r.drop, curve: true } );
+		s = s1;
+
+	}
+	return R;
+
+};
+
+export const PITS = LIST.flatMap( pieces ).map( r => {
 
 	const q = []; for ( let k = 0; k < r.p.length; k += 2 ) q.push( [ r.p[ k ], r.p[ k + 1 ] ] );
 	let a = 0; q.forEach( ( u, i ) => { const v = q[ ( i + 1 ) % q.length ]; a += u[ 0 ] * v[ 1 ] - v[ 0 ] * u[ 1 ]; } );
@@ -13,7 +30,7 @@ export const PITS = LIST.map( r => {
 	const e = q.map( ( u, i ) => { const v = q[ ( i + 1 ) % q.length ], dx = v[ 0 ] - u[ 0 ], dz = v[ 1 ] - u[ 1 ], l = Math.hypot( dx, dz ); return [ u[ 0 ], u[ 1 ], sg * dz / l, - sg * dx / l ]; } );
 	const mx = ( q[ 0 ][ 0 ] + q[ 1 ][ 0 ] ) / 2, mz = ( q[ 0 ][ 1 ] + q[ 1 ][ 1 ] ) / 2, n = q.length;
 	let ux = ( q[ 2 ][ 0 ] + q[ n - 1 ][ 0 ] ) / 2 - mx, uz = ( q[ 2 ][ 1 ] + q[ n - 1 ][ 1 ] ) / 2 - mz; const l = Math.hypot( ux, uz ); ux /= l; uz /= l;
-	return { id: r.id, q, e, y: r.y, vents: r.vents, door: r.door, bare: r.bare, flat: r.flat, drop: r.drop, open: r.open, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
+	return { id: r.id, q, e, y: r.y, vents: r.vents, door: r.door, bare: r.bare, flat: r.flat, drop: r.drop, open: r.open, cont: r.cont, next: r.next, curve: r.curve, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
 
 } );
 
@@ -22,16 +39,23 @@ const out = ( P, x, z ) => { let m = - Infinity; for ( const [ a, b, nx, nz ] of
 // the cut holding the point (grown by g metres), or null
 export function pitAt( x, z, g = 0 ) {
 
-	for ( const P of PITS ) if ( x > P.x0 - g && x < P.x1 + g && z > P.z0 - g && z < P.z1 + g && out( P, x, z ) <= g ) return P;
+	for ( const P of PITS ) if ( x >= P.x0 - g && x <= P.x1 + g && z >= P.z0 - g && z <= P.z1 + g && out( P, x, z ) <= g + 0.01 ) return P; // (a centimetre over: on the edge two pieces share neither had the point)
 	return null;
 
 }
 
 // no street furniture, fences, trees or parked cars here: the cut with a metre round it, and 5 m before its mouth
-export const clearAt = ( x, z ) => !! pitAt( x, z, 1 ) || PITS.some( P => { const s = along( P, x, z ); return s > - 5 && s <= 0 && Math.abs( ( x - P.mx ) * P.uz - ( z - P.mz ) * P.ux ) < 4.5; } );
+export const clearAt = ( x, z ) => !! pitAt( x, z, 1 ) || PITS.some( P => { if ( P.cont ) return false; const s = along( P, x, z ); return s > - 5 && s <= 0 && Math.abs( ( x - P.mx ) * P.uz - ( z - P.mz ) * P.ux ) < 4.5; } );
 
 // metres in from the mouth along the axis, and the floor there
-export const along = ( P, x, z ) => ( x - P.mx ) * P.ux + ( z - P.mz ) * P.uz;
+export const along = ( P, x, z ) => {
+
+	if ( ! P.curve ) return ( x - P.mx ) * P.ux + ( z - P.mz ) * P.uz;
+	// a piece of a curved ramp: by the distances from its two open edges, so two pieces agree all along the edge they share
+	const from = e => ( e[ 0 ] - x ) * e[ 2 ] + ( e[ 1 ] - z ) * e[ 3 ], a = from( P.e[ 0 ] ), b = from( P.e[ 2 ] ), s0 = P.y[ 0 ], s1 = P.y[ 2 ];
+	return a <= 0 ? s0 + a : b <= 0 ? s1 - b : s0 + ( s1 - s0 ) * a / ( a + b );
+
+};
 export function floorAt( P, s ) {
 
 	const y = P.y; if ( s <= y[ 0 ] ) return y[ 1 ];
@@ -47,7 +71,7 @@ function half( T, e, o ) {
 	for ( let i = 0; i < T.length; i ++ ) {
 
 		const j = ( i + 1 ) % T.length;
-		if ( d[ i ] >= 0 ) r.push( T[ i ] );
+		if ( d[ i ] >= - 1e-6 ) r.push( T[ i ] ); // (a corner on the line within rounding belongs to both halves: left out of both it made small holes at the bends)
 		if ( ( d[ i ] > 1e-6 && d[ j ] < - 1e-6 ) || ( d[ i ] < - 1e-6 && d[ j ] > 1e-6 ) ) { const t = d[ i ] / ( d[ i ] - d[ j ] ); r.push( [ T[ i ][ 0 ] + ( T[ j ][ 0 ] - T[ i ][ 0 ] ) * t, T[ i ][ 1 ] + ( T[ j ][ 1 ] - T[ i ][ 1 ] ) * t ] ); }
 
 	}

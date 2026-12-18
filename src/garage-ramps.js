@@ -160,9 +160,10 @@ export class GarageRamps {
 		};
 
 		// the floor in strips across the axis, 1 m long
-		const L = Math.max( ...q.map( v => along( P, v[ 0 ], v[ 1 ] ) ) ), S0 = Math.min( 0, ...q.map( v => along( P, v[ 0 ], v[ 1 ] ) ) );
+		const L = P.curve ? P.y[ 2 ] : Math.max( ...q.map( v => along( P, v[ 0 ], v[ 1 ] ) ) ), S0 = P.curve ? P.y[ 0 ] : Math.min( 0, ...q.map( v => along( P, v[ 0 ], v[ 1 ] ) ) );
 		const cut = s => { // where the line across at s leaves the outline
 
+			if ( P.curve ) { const t = Math.max( 0, Math.min( 1, ( s - P.y[ 0 ] ) / ( P.y[ 2 ] - P.y[ 0 ] ) ) ), m = ( a, b ) => [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t ]; return [ m( q[ 0 ], q[ 3 ] ), m( q[ 1 ], q[ 2 ] ) ]; }
 			const h = [];
 			for ( let i = 0; i < n; i ++ ) { const a = q[ i ], b = q[ ( i + 1 ) % n ], sa = along( P, ...a ), sb = along( P, ...b ); if ( ( sa - s ) * ( sb - s ) <= 0 && sa !== sb ) { const t = ( s - sa ) / ( sb - sa ); h.push( [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t ] ); } }
 			h.sort( ( a, b ) => ( a[ 0 ] - b[ 0 ] ) * - P.uz + ( a[ 1 ] - b[ 1 ] ) * P.ux );
@@ -170,11 +171,11 @@ export class GarageRamps {
 
 		};
 		const fy = p => [ p[ 0 ], this.floor( P, p[ 0 ], p[ 1 ] ) + 0.06 + 0.04 * Math.max( 0, 1 - Math.max( 0, along( P, p[ 0 ], p[ 1 ] ) ) / EASE ), p[ 1 ] ]; // (over the street's own lift at the mouth)
-		const stops = [ ...q.map( v => along( P, ...v ) ), ...Array.from( { length: Math.ceil( L ) }, ( _, k ) => k ) ].filter( s => s >= S0 && s <= L ).sort( ( a, b ) => a - b ).filter( ( s, k, A ) => ! k || s - A[ k - 1 ] > 1e-6 );
+		const stops = [ ...( P.curve ? [ S0, L ] : q.map( v => along( P, ...v ) ) ), ...Array.from( { length: Math.ceil( L ) }, ( _, k ) => k ) ].filter( s => s >= S0 && s <= L ).sort( ( a, b ) => a - b ).filter( ( s, k, A ) => ! k || s - A[ k - 1 ] > 1e-6 );
 		const cuts = stops.map( cut ); // (one set of points for the strips on both sides of a line: no cracks)
 		for ( let k = 0; k + 1 < stops.length; k ++ ) { const a = cuts[ k ], b = cuts[ k + 1 ]; if ( a && b ) quad( fy( a[ 0 ] ), fy( a[ 1 ] ), fy( b[ 1 ] ), fy( b[ 0 ] ), FLOOR ); }
 		// a lip before the mouth, on the street it meets, and a skirt under it
-		{
+		if ( ! P.cont ) {
 
 			const [ ex, ez, nx, nz ] = P.e[ 0 ], b = q[ 1 ], l = Math.hypot( b[ 0 ] - ex, b[ 1 ] - ez ), N = Math.ceil( l );
 			const at = ( k, o ) => { const t = k / N, x = ex + ( b[ 0 ] - ex ) * t + nx * o, z = ez + ( b[ 1 ] - ez ) * t + nz * o; return [ x, Math.max( this.base( x, z ), vis( x, z ) ) + 0.09, z ]; };
@@ -184,11 +185,12 @@ export class GarageRamps {
 
 		}
 		// the drain across the foot of the slope
-		{ const a = cut( P.y[ P.y.length - 2 ] - 0.2 ), b = cut( P.y[ P.y.length - 2 ] + 0.1 ), u = p => { const v = fy( p ); v[ 1 ] += 0.01; return v; }; if ( a && b ) quad( u( a[ 0 ] ), u( a[ 1 ] ), u( b[ 1 ] ), u( b[ 0 ] ), DARK ); }
+		if ( ! P.next ) { const a = cut( P.y[ P.y.length - 2 ] - 0.2 ), b = cut( P.y[ P.y.length - 2 ] + 0.1 ), u = p => { const v = fy( p ); v[ 1 ] += 0.01; return v; }; if ( a && b ) quad( u( a[ 0 ] ), u( a[ 1 ] ), u( b[ 1 ] ), u( b[ 0 ] ), DARK ); }
 
 		// the walls: every edge but the mouth, the coping outside them, the railing on it
 		for ( let i = 1; i < n; i ++ ) {
 
+			if ( P.next && i === 2 ) continue; // (a curved ramp goes on there)
 			const a = q[ i ], b = q[ ( i + 1 ) % n ], e = P.e[ i ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), N = Math.ceil( l ), dx = ( b[ 0 ] - a[ 0 ] ) / l, dz = ( b[ 1 ] - a[ 1 ] ) / l;
 			const at = k => { const s = l * k / N, x = a[ 0 ] + dx * s, z = a[ 1 ] + dz * s, cope = P.bare ? 1.2 : COPE, X = x + e[ 2 ] * cope, Z = z + e[ 3 ] * cope; // (wider along house walls: the ground is not drawn under the houses)
 				 return { x, z, X, Z, f: this.floor( P, x, z ), t: Math.max( vis( X, Z ), this.base( X, Z ) ) + 0.2 }; };

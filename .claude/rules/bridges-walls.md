@@ -382,3 +382,13 @@ paths:
   pits past the far edge. `d.rwGone` / `one` in the raster: only 2.5 m along the real wall go down there.
 - Checked: 12 boxes none up by it (5_2 369 -> 321, 11_-1 392 -> 379, 14_0 12 -> 0), steps.py 8 squares 9 -> 8, none new; pictures of all places before / after; npm test.
 - Not done: the service road through the Ülemiste rail yard (4451,1455), walls 1..1.8 m beside a road the photo does not show; 371,1071 has a real terrace.
+
+## Curved sunk ramps (map health steps 1537,1104; 1770,-449, 18 Dec 2026, late evening)
+- `src/garage-ramps.json` takes a bent ramp now: `l` and `r` = its two walls from the mouth down (as many points each), `h` = the floor at each pair (instead of `p` / `y`). src/pits.js makes one four-cornered
+  piece between every two pairs (each must come out convex: cross products of its corners, one sign), joined open end to open end (`cont`, `next`); along a piece the metres run by the distances from its two open
+  edges, so neighbours agree on the edge they share. `door`, `bare`, `drop` as before; `door` goes on the last piece.
+- Eight: the centre 1540,1110; 1345,24; 1895,832 and 1770,-447 (both start under a house: only the open part is built), Kadriorg 2676,-480, Tõnismäe 297,1088, Haabersti -5952,2611 and -5475,2099. Walls off the
+  2023 photo beside the 1 m bare ground (fetch-dtm.py; a sheet with both on a 5 m grid reads to 0.2 m). 1770,-447 was a pond: the sea's sheet (-0.14) fills any floor below it, so its floor stops at 0.0 (really -1.2).
+- `half()` in pits.js lost a corner that lay on an edge's line within rounding, from both halves: small holes with the sky or sea in them at a ramp's bends (46 cells, also at the Kadaka ramps), gone.
+- Checked: ground and solids along three lines down each (no step over 0.2 m per 0.5 m but at the two mouths under houses), pictures beside the photo, 10 boxes and 8 steps squares, npm test.
+- Left: 4222,-58 (a ramp round a corner beside a second one, its walls are the map's), 1425,1014 and 333,-1199 (under houses).

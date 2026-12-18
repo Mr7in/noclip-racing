@@ -221,5 +221,7 @@
 [-8496.0, -1470.3, 37, "model", 0, "find in box -17_-3"],
 [-1030, 4843, 18, "set", 43.75, "Järve keskus ramp"],
 [-1018, 4836, 18, "set", 43.75, "Järve keskus ramp"],
-[-1007, 4831, 18, "set", 43.75, "Järve keskus ramp"]
+[-1007, 4831, 18, "set", 43.75, "Järve keskus ramp"],
+[1769, -447, 12, "set", 1.55, "curved garage ramp under the house (was a pond)"],
+[1895, 831, 11, "set", 14.85, "curved garage ramp"]
 ]
