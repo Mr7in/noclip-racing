@@ -726,13 +726,16 @@
   "verdict": "real",
   "why": "a paved square by a long hall, lidar 2.8 m, 1.6 m lower in the game: 80 -> 31 m2 (with -248,-1620 gone) by terrain-crisp",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797579997158
+  "state": "fixed",
+  "at": 1797579997158,
+  "commit": "83c6421"
  },
  "-228_-1689": {
   "verdict": "real",
   "why": "a 10 000 m2 false lake by the Seaplane Harbour (an old building pit in the terrain model, filled since), also ponds at -9948,265 and -9045,-729; seen in the game view",
-  "date": "2026-12-18"
+  "date": "2026-12-18",
+  "state": "fixed",
+  "commit": "83c6421"
  },
  "-276_-1745": {
   "verdict": "real",
