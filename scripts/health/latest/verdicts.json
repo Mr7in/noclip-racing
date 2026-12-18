@@ -1065,5 +1065,40 @@
   "why": "steps.py 0.32 m: curved sunk ramp drawn level",
   "state": "fixed",
   "commit": "65dac93"
+ },
+ "4451_1455": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "service road of the rail yard between 1..1.8 m walls the lidar does not have",
+  "state": "fixed",
+  "commit": "c0c41c2"
+ },
+ "5082_5188": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "steps.py 0.33 m: bus lane 36073 sunk beside its carriageway",
+  "state": "fixed",
+  "commit": "c0c41c2"
+ },
+ "9259_10537": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "steps.py 0.31 m: bus lane 36069, as 5082,5188",
+  "state": "fixed",
+  "commit": "c0c41c2"
+ },
+ "2290_860": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "steps.py 0.36 m: lane 5005 under the edge of 8455",
+  "state": "fixed",
+  "commit": "c0c41c2"
+ },
+ "1319_-1262": {
+  "verdict": "real",
+  "date": "2026-12-18",
+  "why": "steps.py 0.62 m: the pier's asphalt 2.8 m over the quay's 2.2 under the Linnahall walkway; 1 m bare ground level at 2.5",
+  "state": "fixing",
+  "at": 1797623043389
  }
 }
