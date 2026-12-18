@@ -1,0 +1,53 @@
+name: Perf gate
+# 60 FPS on every device: a pull request may not draw more in a frame than main does (scripts/perf/gate.py).
+# Builds the pull request as merged into main and main itself, and counts draw calls and triangles of both at fixed places.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'scripts/perf/gate.py'
+      - '.github/workflows/perf-gate.yml'
+concurrency:
+  group: perf-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node scripts/fetch-city.mjs
+      - run: python3 -m pip install playwright
+      - name: Build the change and main
+        run: |
+          npx vite build --outDir "$RUNNER_TEMP/pr" --emptyOutDir
+          git worktree add "$RUNNER_TEMP/main-src" HEAD^1
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/main-src/node_modules"
+          cp -al public/city "$RUNNER_TEMP/main-src/public/city" || cp -r public/city "$RUNNER_TEMP/main-src/public/city"
+          ( cd "$RUNNER_TEMP/main-src" && npx vite build --outDir "$RUNNER_TEMP/main" --emptyOutDir )
+      - name: Count what a frame draws, main then the change
+        run: |
+          GATE="$RUNNER_TEMP/main-src/scripts/perf/gate.py"; [ -f "$GATE" ] || GATE=scripts/perf/gate.py
+          cp "$GATE" "$RUNNER_TEMP/gate.py"
+          for side in main pr; do
+            npx vite preview --outDir "$RUNNER_TEMP/$side" --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/$side.log" 2>&1 &
+            SERVER=$!
+            for i in {1..30}; do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+            echo "== $side"
+            python3 -u "$RUNNER_TEMP/gate.py" measure "$RUNNER_TEMP/$side.json"
+            kill $SERVER; wait $SERVER 2>/dev/null || true
+          done
+          python3 "$RUNNER_TEMP/gate.py" compare "$RUNNER_TEMP/main.json" "$RUNNER_TEMP/pr.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit ${PIPESTATUS[0]}
