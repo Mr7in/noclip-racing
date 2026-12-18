@@ -1,6 +1,7 @@
 # Shared readers for the wall scripts: the 1 m lidar terrain (fetch-dtm.py) and the game's own smoothed terrain (public/city/s_*.bin).
 # Arrays are [ row = north - 1 - N, col = E ] (row 0 at the north edge), 1 m cells, cell centre at +0.5.
-import os, json, math, numpy as np, rasterio
+import os, sys, json, math, numpy as np, rasterio
+sys.path.insert( 0, os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', 'terrain' ) ); import model
 from rasterio.windows import Window
 ROOT = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..' )
 CITY = os.path.join( ROOT, 'public', 'city' )
@@ -25,8 +26,7 @@ _T = {}
 def _tile( tx, ty, t ):
 	k = ( tx, ty )
 	if k not in _T:
-		f = '%s/s_%d_%d.bin' % ( CITY, tx, ty )
-		_T[ k ] = np.fromfile( f, np.int16 ).astype( np.float32 ).reshape( t[ 'tile' ] + 1, t[ 'tile' ] + 1 ) / 20 if os.path.exists( f ) else None # row 0 south; stored in 5 cm steps
+		d = model.tile( 's', tx, ty ); _T[ k ] = None if d is None else d.astype( np.float32 ) # row 0 south, at its true place (scripts/terrain/model.py)
 	return _T[ k ]
 def smooth( E0, N0, E1, N1 ):
 	"""the game's smoothed terrain (world.js sample( x, z, true )) at the centres of the same 1 m cells"""

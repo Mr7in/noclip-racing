@@ -84,7 +84,7 @@ function nearest( x, z, maxKind, maxD = 400 ) {
 const tiles = new Map();
 function terrain( x, z ) {
 
-	const E = x + OE, N = - z + ON, tx = Math.floor( ( E - 526000 ) / 2000 ), ty = Math.floor( ( N - 6570000 ) / 2000 ), key = tx + '_' + ty;
+	const E = x + OE + 2.5, N = - z + ON + 2.5 /* the files stand 2.5 m north-east: scripts/terrain/model.py */, tx = Math.floor( ( E - 526000 ) / 2000 ), ty = Math.floor( ( N - 6570000 ) / 2000 ), key = tx + '_' + ty;
 	if ( ! tiles.has( key ) ) { try { const b = readFileSync( DIR + 's_' + key + '.bin' ); tiles.set( key, new Int16Array( b.buffer, b.byteOffset, b.length / 2 ) ); } catch { tiles.set( key, null ); } }
 	const d = tiles.get( key );
 	if ( ! d ) return null;

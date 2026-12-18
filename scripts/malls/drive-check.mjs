@@ -86,7 +86,7 @@ for ( const S of M.sites ) {
 	// the game's terrain (smoothed), as world.smoothAt
 	const TT = {};
 	const smoothAt = ( x, z ) => {
-		const E = x + 542000, N = 6589000 - z, tx = Math.floor( ( E - 526000 ) / 2000 ), ty = Math.floor( ( N - 6570000 ) / 2000 ), k = tx + '_' + ty;
+		const E = x + 542002.5, N = 6589002.5 - z /* the files stand 2.5 m north-east: scripts/terrain/model.py */, tx = Math.floor( ( E - 526000 ) / 2000 ), ty = Math.floor( ( N - 6570000 ) / 2000 ), k = tx + '_' + ty;
 		if ( ! TT[ k ] ) { try { const b = readFileSync( new URL( `../../public/city/s_${k}.bin`, import.meta.url ) ); TT[ k ] = new Int16Array( b.buffer, b.byteOffset, b.length / 2 ); } catch { TT[ k ] = null; } }
 		const d = TT[ k ]; if ( ! d ) return 0;
 		const gx = ( E - 526000 - tx * 2000 ) / 5, gy = ( N - 6570000 - ty * 2000 ) / 5, x0 = Math.floor( gx ), y0 = Math.floor( gy ), ax = gx - x0, ay = gy - y0, w = 401;

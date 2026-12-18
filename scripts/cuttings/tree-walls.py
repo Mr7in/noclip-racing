@@ -12,7 +12,8 @@ ROOT = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..' 
 OUT = os.path.join( ROOT, 'src', 'cuttings-data.json' )
 x0, z0, x1, z1 = map( float, sys.argv[ 1:5 ] )
 @functools.lru_cache( None )
-def tile( tx, tz ): return np.fromfile( os.path.join( ROOT, 'public', 'city', f'h_{tx}_{tz}.bin' ), dtype = '<i2' ).reshape( 401, 401 ) / 10
+sys.path.insert( 0, os.path.join( ROOT, 'scripts', 'terrain' ) ); from model import tile as _tile
+def tile( tx, tz ): return _tile( 'h', tx, tz )
 def ground( x, z ):
 	E, N = x + 542000, 6589000 - z
 	tx, tz = int( ( E - 526000 ) // 2000 ), int( ( N - 6570000 ) // 2000 )

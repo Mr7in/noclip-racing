@@ -136,6 +136,20 @@ for ( let i = 0; i < H.length; i ++ ) if ( Number.isNaN( H[ i ] ) || H[ i ] === 
 	if ( n * T_CELL * T_CELL < 20e6 ) throw new Error( 'sea: only ' + ( n * T_CELL * T_CELL / 1e6 ).toFixed( 1 ) + ' km2 found, the flood did not reach the bay' );
 
 }
+// a pixel's centre lies half a cell off every node and was rounded up to the node north-east of it: put the terrain back by taking
+// each node as the mean of the four pixels round it (found 18 Dec 2026; until this map build world.js `centre` does it as a tile loads,
+// `terrain.centred` in the manifest tells it not to; the sea keeps its mark). See scripts/terrain/model.py
+{
+
+	const P = Float32Array.from( H ), sea = v => v <= - 0.599;
+	for ( let y = 0; y < TW - 1; y ++ ) for ( let x = 0; x < TW - 1; x ++ ) {
+
+		const i = y * TW + x, q = [ P[ i ], P[ i + 1 ], P[ i + TW ], P[ i + TW + 1 ] ], land = q.filter( v => ! sea( v ) );
+		H[ i ] = land.length <= 2 ? - 0.6 : land.reduce( ( a, b ) => a + b, 0 ) / land.length;
+
+	}
+
+}
 const terrainAt = ( E, N ) => {
 
 	const gx = ( E - T_E0 ) / T_CELL, gy = ( N - T_N0 ) / T_CELL;
@@ -457,7 +471,7 @@ try {
 writeFileSync( `${OUT}/manifest.json`, JSON.stringify( {
 	attribution: 'Hoonete 3D ruumiandmed, kõrgusmudel, puud ja rajatised: Maa- ja Ruumiamet',
 	gridE: GRID_E, gridN: GRID_N, chunk: CHUNK,
-	terrain: { e0: T_E0, n0: T_N0, cell: T_CELL, tile: T_TILE, tiles: T_TILES, coarse: COARSE, coarseW: CW, smooth: 1 },
+	terrain: { e0: T_E0, n0: T_N0, cell: T_CELL, tile: T_TILE, tiles: T_TILES, coarse: COARSE, coarseW: CW, smooth: 1, centred: 1 },
 	chunks, treeChunks,
 	area: AREA,
 } ) );

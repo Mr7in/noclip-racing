@@ -498,7 +498,7 @@ export class World {
 		const t = this.manifest.terrain;
 		this.t = t;
 		this.coarse = new Int16Array( await ( await fetch( './city/coarse.bin' ) ).arrayBuffer() );
-		await Promise.all( [ this.loadShallows(), this.loadCrisp() ] );
+		await Promise.all( [ this.loadShallows(), this.loadCrisp(), this.loadEdges() ] );
 		await this.loadHarbour();
 		this.hasBuildings = new Set( this.manifest.chunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		this.hasTrees = new Set( this.manifest.treeChunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
@@ -537,6 +537,43 @@ export class World {
 
 		this.crisp = null;
 		try { this.crisp = await ( await fetch( './terrain-crisp.json' ) ).json(); } catch ( e ) { console.warn( 'crisp', e ); }
+
+	}
+
+	// The map build put every height of the 5 m terrain on the node half a cell north-east of it: the whole terrain stood 2.5 m too
+	// far east and north, up to 1.5 m wrong on any bank (found 18 Dec 2026 against the 1 m lidar; scripts/terrain/model.py). `centre` puts
+	// it back as a tile loads: a node is the mean of the four heights round it. Those past the tile's east and north edge are the
+	// neighbours' (public/terrain-edges.bin: per tile [ h, s ] x 803 values, up the east edge, then west along the north one).
+	async loadEdges() {
+
+		this.edges = null;
+		if ( this.t.centred ) return; // a map built right
+		try {
+
+			const st = ( await fetch( './terrain-edges.bin' ) ).body.pipeThrough( new DecompressionStream( 'deflate' ) );
+			const b = new Uint8Array( await new Response( st ).arrayBuffer() ), n = b.length / 2, v = new Int16Array( n ), R = 2 * this.t.tile + 3;
+			for ( let i = 0, a = 0; i < n; i ++ ) { a = i % R ? a : 0; a += ( b[ i ] | b[ n + i ] << 8 ) << 16 >> 16; v[ i ] = a; }
+			this.edges = v;
+
+		} catch ( e ) { console.warn( 'terrain edges', e ); }
+
+	}
+
+	centre( key, a, smooth ) {
+
+		const t = this.t, S = t.tile + 1, R = 2 * S + 1, [ tx, ty ] = key.split( '_' ).map( Number ), o = ( ( ty * t.tiles + tx ) * 2 + ( smooth ? 1 : 0 ) ) * R, X = this.edges, f = smooth ? 0.5 : 1;
+		const out = smooth ? new Float32Array( a.length ) : new Int16Array( a.length );
+		for ( let j = 0, k = 0; j < S; j ++ ) for ( let i = 0; i < S; i ++, k ++ ) {
+
+			const e = i === t.tile, n = j === t.tile;
+			const p = a[ k ], q = e ? X[ o + j ] * f : a[ k + 1 ], r = n ? X[ o + R - 1 - i ] * f : a[ k + S ], s = n ? X[ o + R - 2 - i ] * f : e ? X[ o + j + 1 ] * f : a[ k + S + 1 ];
+			if ( smooth ) { out[ k ] = ( p + q + r + s ) / 4; continue; }
+			// the sea keeps its mark: two of the four; a single one does not pull the shore down
+			const w = ( p === SEA_NODE ) + ( q === SEA_NODE ) + ( r === SEA_NODE ) + ( s === SEA_NODE );
+			out[ k ] = w > 1 ? SEA_NODE : w ? Math.round( ( p + q + r + s - SEA_NODE ) / 3 ) : Math.round( ( p + q + r + s ) / 4 );
+
+		}
+		return out;
 
 	}
 
@@ -663,11 +700,12 @@ export class World {
 				? Promise.resolve()
 				: Promise.all( [ fetch( `./city/h_${key}.bin` ).then( r => r.arrayBuffer() ), t.smooth ? fetch( `./city/s_${key}.bin` ).then( r => r.arrayBuffer() ) : null ] ).then( ( [ b, sb ] ) => {
 
-					const data = new Int16Array( b );
+					let data = new Int16Array( b );
 					// smoothed heights come from the build (blurred across tile borders, 5 cm steps); stored here in decimetres
 					if ( sb ) { const q = new Int16Array( sb ), f = new Float32Array( q.length ); for ( let i = 0; i < q.length; i ++ ) f[ i ] = q[ i ] / 2; e.smooth = f; } else e.smooth = blur( data, t.tile + 1 );
 					const sh = this.shallows && this.shallows[ key ];
 					if ( sh ) for ( let i = 0; i < sh.length; i += 2 ) for ( let n = sh[ i ]; n < sh[ i ] + sh[ i + 1 ]; n ++ ) { data[ n ] = SEA_NODE; e.smooth[ n ] = Math.min( e.smooth[ n ], SEA_NODE ); }
+					if ( this.edges ) { data = this.centre( key, data, false ); e.smooth = this.centre( key, e.smooth, true ); }
 					const cr = this.crisp && this.crisp[ key ];
 					if ( cr ) for ( let i = 0; i < cr.length; i += 3 ) { if ( cr[ i + 1 ] !== - 9999 ) data[ cr[ i ] ] = cr[ i + 1 ]; e.smooth[ cr[ i ] ] = cr[ i + 2 ]; }
 					e.data = data;

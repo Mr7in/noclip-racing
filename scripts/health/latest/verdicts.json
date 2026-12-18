@@ -706,8 +706,9 @@
   "verdict": "real",
   "why": "the low lane and yard north of the raised street (lidar 4.5 m) are drawn 2.5 m up on its smoothed slope, in grey shards beside the underpass at -690,-1600; also -725,-1603. The photo has a retaining wall along the street",
   "date": "2026-12-18",
-  "state": "fixing",
-  "at": 1797581709600
+  "state": "fixed",
+  "at": 1797586129101,
+  "commit": "b5a40c0"
  },
  "-1439_8046": {
   "verdict": "not_a_fault",

@@ -9,10 +9,10 @@ import sys, os, json, glob, math, zlib, base64, heapq, numpy as np
 from collections import defaultdict
 SRC = open( 'scripts/health/scan.py' ).read().split( 'def boxes()' )[ 0 ].replace( 'os.path.abspath( __file__ )', repr( os.path.abspath( 'scripts/health/scan.py' ) ) ); exec( SRC )
 OUT = sys.argv[ 1 ]; PL = [ tuple( map( float, a.split( ',' ) ) ) for a in sys.argv[ 2: ] ]
-TT = {}
+TT = {}; sys.path.insert( 0, 'scripts/terrain' ); import model
 def dtm( x, z ):
 	E, N = x + 16000, 19000 - z; k = ( int( E // 2000 ), int( N // 2000 ) )
-	if k not in TT: f = 'public/city/h_%d_%d.bin' % k; TT[ k ] = np.fromfile( f, np.int16 ).reshape( 401, 401 ) / 10 if os.path.exists( f ) else None
+	if k not in TT: TT[ k ] = model.tile( 'h', *k )
 	a = TT[ k ]
 	if a is None: return None
 	u, v = ( E - k[ 0 ] * 2000 ) / 5, ( N - k[ 1 ] * 2000 ) / 5; i, j = int( u ), int( v ); u -= i; v -= j

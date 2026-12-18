@@ -304,3 +304,18 @@ paths:
   zones.json (= "lidar", allowed under sea level). The marked sea is exactly -0.6 m, so `h_` nodes at -0.8 m or lower are such pits: the whole map had five
   patches of 300 m2+, these three, one under a house (913,-869) and one that is sea (-5021,-2638).
 - A box that comes back with `paved 0` did not load (seen once right after crisp.py build): scan it again, it is no result.
+
+## The whole terrain stood 2.5 m too far north-east (map health scan, 18 Dec 2026, morning)
+- Found at -631,-1589 (the bank of a raised street 2.5 m over the yards): against the 1 m lidar terrain every slope on the map fitted only when moved by (-2.5, +2.5).
+  prepare-city.mjs rounds a 5 m pixel's centre, which lies half a cell off every node, up to the node north-east of it. On a 1:2 bank that is up to 1.7 m
+  of height; "the model disagrees with the lidar" in older notes (walls, cuttings, crisp zones that did not help) was mostly this.
+- Map-wide, without a map build: world.js `centre` takes each node as the mean of the four heights round it as a tile loads (the pixels past a tile's
+  edges: `public/terrain-edges.bin`, 163 kB), before crisp and harbour nodes go on (those are written at true places). prepare-city.mjs does the
+  same for the next build and says so in the manifest (`terrain.centred`), then the client leaves it alone.
+- Scripts must read the terrain through `scripts/terrain/model.py` `tile( 'h' | 's', tx, ty )`, never public/city/h_ / s_ .bin: crisp.py, terr.py, hill-ways.py and
+  tree-walls.py do. Still on the raw files: malls/build-malls.py, malls/drive-check.mjs, sweep/bridge-check.py, poi/build-poi.mjs, maarjamae/build.py, harbour/*.
+- The walls.js correction is the lidar's own share (B - A in build-walls.py), so it fits better now without a rebuild: in eight 1 km sheets the ground more than
+  0.5 m off the smoothed lidar went from 234 000 to 61 000 m2 (Ülemiste 27 000 -> 900, Laagna 30 800 -> 250; what is left is mostly pits and heaps changed since).
+- The scan counts paved ground only, most of which lies at its street's own height, so it moved less: 80 boxes (24 worst, 56 at random) 39 621 -> 38 122 m2, 24 down, 13 up by at most
+  42 m2 (finds round the 0.7 m limit). Where a box went up, a street or car park there took its height from the shifted terrain: run hill-ways.py again over the map.
+- Crisp zones that "did not help" were tried again with the right model, and 40 more: the ones whose find did not shrink are "off" again.

@@ -18,10 +18,7 @@ import sys, os, json, glob, math, functools, numpy as np
 from scipy import ndimage as nd
 SRC = open( 'scripts/health/scan.py' ).read().split( 'def boxes()' )[ 0 ].replace( 'os.path.abspath( __file__ )', repr( os.path.abspath( 'scripts/health/scan.py' ) ) ); exec( SRC )
 S = 401; FEATHER = 20.0
-@functools.lru_cache( 60 )
-def tile( p, tx, ty ):
-	f = 'public/city/%s_%d_%d.bin' % ( p, tx, ty )
-	return np.fromfile( f, np.int16 ).reshape( S, S ) / ( 10 if p == 'h' else 20 ) if os.path.exists( f ) else None
+sys.path.insert( 0, 'scripts/terrain' ); from model import tile # the 5 m terrain at its true place, as world.js has it
 def node( p, gx, gy ): # nodes by their place on the whole map, 5 m apart from x -16000, z 19000 (gy grows north)
 	a = tile( p, gx // 400, gy // 400 ); return float( a[ gy % 400, gx % 400 ] ) if a is not None else None
 def at( p, x, z ):
