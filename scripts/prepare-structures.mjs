@@ -1,13 +1,13 @@
 // Bridges the street renderer does not draw: railway viaducts over streets (Tartu mnt raudteeviadukt at Ülemiste,
 // the Paldiski and Pärnu mnt railway bridges) and bridge outlines without any road on them (the Rail Baltica
 // Ülemiste bridges). Street and foot bridges are left out: roads.js builds their decks.
-// Usage: node scripts/prepare-structures.mjs <Tallinn.osm.gz>  -> src/structures-data.json
+// Usage: node scripts/prepare-structures.mjs <Tallinn.osm.gz> [out.json]  -> src/structures-data.json
 //   { b: [ { o: outline [[x,z]...], r: [ rail polylines ], l: layer } ] }   (game metres, as world.js)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { toLest } from '../src/lest.js';
 
-const xml = gunzipSync( readFileSync( process.argv[ 2 ] ) ).toString();
+const raw = readFileSync( process.argv[ 2 ] ), xml = ( raw[ 0 ] === 0x1f ? gunzipSync( raw ) : raw ).toString(); // (plain XML too: the west extract)
 const OE = 542000, ON = 6589000;
 const nodes = new Map(), ways = [];
 let cur = null, tags = null;
@@ -60,5 +60,5 @@ for ( const r of rails ) {
 
 }
 
-writeFileSync( new URL( '../src/structures-data.json', import.meta.url ), JSON.stringify( { b: out } ) );
+writeFileSync( process.argv[ 3 ] || new URL( '../src/structures-data.json', import.meta.url ), JSON.stringify( { b: out } ) ); // argv[ 3 ]: another file (an added area)
 console.log( 'structures', out.length, 'with rails', out.filter( s => s.r.length ).length );

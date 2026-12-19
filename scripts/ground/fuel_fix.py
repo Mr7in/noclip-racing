@@ -19,6 +19,10 @@ OUTLINE = [
 # fuel.py takes them in as roofs before it plans anything, and marks them `cut`: the game cuts the map's building (which may
 # take in the roof) away under them.
 ROOFS = [
+	[ 'Circle K', [ [ -17072, 14133.1 ], [ -17045, 14140.6 ], [ -17047, 14148.5 ], [ -17072.5, 14140.1 ] ] ], # Keila, Tallinna mnt (19 Dec 2026, the west)
+	[ 'Olerex', [ [ -17622.5, 13992.8 ], [ -17600.6, 13999.6 ], [ -17608.1, 14015.2 ], [ -17630, 14008.4 ] ] ], # Keila, Olerex (19 Dec 2026, the west)
+	[ 'Neste', [ [ -19262.9, 13134.2 ], [ -19253.5, 13136.8 ], [ -19254.1, 13140.2 ], [ -19263.5, 13138 ] ] ], # Keila, Neste truck island (19 Dec 2026, the west)
+	[ 'Alexela', [ [ -36023.1, 11066.6 ], [ -36018.5, 11063.5 ], [ -36005.1, 11078.5 ], [ -36010, 11082.2 ] ] ], # Paldiski (25 cm TMS photo, no 10 cm sheet) (19 Dec 2026, the west)
 	[ 'Circle K', [ [ -3035.1, 3177.6 ], [ -3031.9, 3167.6 ], [ -3008.3, 3174.7 ], [ -3011.6, 3184.9 ] ] ], # Tammsaare tee / Mustamäe tee
 	[ 'Circle K', [ [ 3989.0, 49.4 ], [ 4003.4, 41.8 ], [ 4012.2, 58.3 ], [ 3997.6, 65.6 ] ] ], # Laagna tee
 	[ 'Circle K', [ [ 7666.7, -739.1 ], [ 7651.6, -732.7 ], [ 7659.2, -714.9 ], [ 7674.3, -721.3 ] ] ],

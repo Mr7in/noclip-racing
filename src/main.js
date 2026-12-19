@@ -70,6 +70,7 @@ import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
 import { Football, clearAt as footballClear, ownAt as footballOwn, PITCHES } from './football.js';
 import { ViruGate, clearAt as viruClear } from './virugate.js';
+import { KeilaJuga } from './keilajuga.js';
 import { GarageRamps } from './garage-ramps.js';
 import { pitAt, clearAt as pitClear } from './pits.js';
 import { TammsaareRamp, clearAt as rampClear, ownAt as rampOwn } from './tammsaare-ramp.js';
@@ -619,6 +620,7 @@ const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's st
 malls.addMask( maarjamae.maskCells() );
 const football = new Football( world, scene ); // football pitches: lines, goals, a ball; A. Le Coq Arena and its car football (src/football.js)
 malls.addMask( football.maskCells() );
+const keilaJuga = new KeilaJuga( world, scene ); // Keila juga, the waterfall at Keila-Joa (src/keilajuga.js)
 const viruGate = new ViruGate( world, scene ); // the Viru gate's two round towers at the head of Viru tänav (src/virugate.js)
 const tammRamp = new TammsaareRamp( world, scene ); // the Tammsaare tee footbridge's spiral ramp (src/tammsaare-ramp.js)
 const teletorn = new Teletorn( world, scene ); malls.addMask( teletorn.maskCells() ); // the TV tower's entrance ramp, gallery and grass roof (src/teletorn.js)
@@ -1920,6 +1922,8 @@ const viewStack = [];
 const RACE = {
 	circuit: { img: 'k/circuit', name: 'Ringrajad' }, sprint: { img: 'k/sprint', name: 'Sprint' }, drift: { img: 'k/drift', name: 'Drift' },
 	gym: { img: 'k/gym', name: 'Vigursõit' }, jump: { img: 'k/jump', name: 'Hüpped' }, find: { img: 'k/find', name: 'Avastused' }, fb: { img: 'k/fb', name: 'Jalgpall' },
+	// LaitseRallyPark (19 Dec 2026): its own page, the park's two tracks (laitseLanding)
+	laitse: { img: 'k/laitse', name: 'Laitse', pts: [ 'Ringrada 1,05 km ja rallikross 2,35 km', 'Asfalt ja kruus, viadukti alt läbi ja üle', 'Haapsalu maantee ääres, 35 km Tallinnast' ] },
 	polt: { img: 'k/polt', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
 	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
 	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
@@ -1927,7 +1931,7 @@ const RACE = {
 	// the benchmark (src/bench.js, 15 Dec 2026): one fixed drive, the device's frame rate, the board of devices
 	bench: { img: 'k/sprint', name: 'Jõudlustest', pts: [ '90 sekundit, sama sõit igas seadmes', 'Mõõdab keskmist FPS-i ja 1% low näitu', 'Tulemus läheb seadmete edetabelisse' ] },
 };
-const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'fb', 'polt', 'find', 'patrol' ];
+const RACE_PICK = [ 'circuit', 'laitse', 'sprint', 'drift', 'gym', 'jump', 'fb', 'polt', 'find', 'patrol' ];
 // the benchmark is Martin's own tool for now (15 Dec 2026: "only I see it, no other user"): its panel, tab, page and link exist
 // only for an account in the worker's ROBOT_USERS (`devRobot`, set by devCheck), and on localhost for the test tools
 const benchOpen = () => !! devRobot || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
@@ -2660,6 +2664,13 @@ function evItems( cat ) {
 	const d = game.data, C = evCatalog()[ cat ], out = [];
 	const P = game.progress();
 	const add = ( it, i, thumb, board, extra = {} ) => out.push( { ...it, key: cat + ':' + i, thumb, board, ...extra } );
+	if ( cat === 'laitse' ) { // the park's two tracks, as on Ringrajad
+
+		const d = game.data, out = [ { head: t( 'Rajad' ) } ];
+		evCatalog().circuit.forEach( ( it, i ) => { const T = d.tracks[ i ]; if ( /^laitse-/.test( T.id ) ) out.push( { ...it, key: 'circuit:' + i, thumb: pathThumb( T.pts ), board: T.id } ); } );
+		return out;
+
+	}
 	if ( cat === 'circuit' || cat === 'gym' ) {
 
 		// circuits and gymkhana courses are both tracks (keys 'circuit:<track index>'); each discipline lists its own
@@ -2735,6 +2746,15 @@ function buildEvTabs() {
 		const I = career.poltInfo(), b = tile( kindIcon( 'courier' ), 'Polt', I.rated ? `${I.level} | ${I.rate.toFixed( 1 ).replace( '.', ',' )} ★` : t( 'Hakka kulleriks' ), I.n ? String( I.n ) : '' );
 		b.dataset.k = 'courier'; b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'polt'; b.setAttribute( 'aria-selected', evCat === 'polt' );
 		b.onclick = () => { evCat = 'polt'; store.set( 'evcat', 'polt' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
+
+	}
+	// LaitseRallyPark (19 Dec 2026, Martin: the park gets its own landing page): its two tracks under the park's own page
+	{
+
+		const L = d.tracks.filter( T => /^laitse-/.test( T.id ) ), dn = L.filter( T => game.best( T.id ) || game.best( T.id + '.r' ) ).length;
+		const b = tile( GICON.circuit, 'LaitseRallyPark', t( 'Ringrada ja rallikross' ), `${dn}/${L.length}` );
+		b.dataset.k = 'circuit'; b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'laitse'; b.setAttribute( 'aria-selected', evCat === 'laitse' );
+		b.onclick = () => { evCat = 'laitse'; store.set( 'evcat', 'laitse' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
 
 	}
 	// Kaardipatrull (14 Dec 2026): mark map faults for XP; its tile opens the patrol's page (guide, heat map, districts, board)
@@ -2852,6 +2872,7 @@ function modeLanding( cat ) {
 
 	if ( cat === 'polt' ) return poltLanding();
 	if ( cat === 'patrol' ) return patrolLanding();
+	if ( cat === 'laitse' ) return laitseLanding();
 	const M = MODE_PAGE[ cat ];
 	if ( ! M ) return null;
 	const name = t( ( EV_CATS.find( c => c[ 0 ] === cat ) || [ 0, cat ] )[ 1 ] ), k = DISC_KIND[ cat ];
@@ -2957,12 +2978,61 @@ function poltLanding() {
 
 }
 
+// LaitseRallyPark's page (19 Dec 2026): the park at Hingu by the Haapsalu road, its two tracks with their numbers and a start
+// each, and the boards of both on tabs. The rows below are the tracks themselves (evItems 'laitse'), as on Ringrajad.
+let laitseTab = 'laitse-ring';
+function laitseLanding() {
+
+	const d = game.data, L = d.tracks.map( ( T, i ) => ( { T, i } ) ).filter( o => /^laitse-/.test( o.T.id ) );
+	const sec = mkEl( 'section', 'mlp laitse-page' ); sec.dataset.k = 'circuit';
+	const hero = mkEl( 'div', 'mlp-hero' ), ic = mkEl( 'span', 'mlp-ic' ), txt = mkEl( 'div', 'mlp-txt' );
+	ic.innerHTML = GICON.circuit;
+	txt.append( mkEl( 'p', '', t( 'Eesti rallikrossi kodu Haapsalu maantee ääres, Tallinnast 35 km. Kaks rada päris mõõtudes.' ) ) );
+	const ul = mkEl( 'ul', 'mlp-pts' );
+	for ( const x of [ t( 'Ringrada: 1,05 km asfalti, 15 kurvi, äärekivid ja rehvimüürid' ), t( 'Rallikross: 2,35 km asfalti ja kruusa, viadukti alt läbi ja üle' ), t( 'Neli ratast rajalt väljas: ring ei loe' ) ] ) ul.append( mkEl( 'li', '', x ) );
+	txt.append( ul );
+	const row = mkEl( 'div', 'laitse-go' );
+	for ( const { T, i } of L ) {
+
+		const best = game.best( T.id ), b = mkEl( 'button', 'ui-btn' + ( T.id === 'laitse-ring' ? ' primary' : '' ) + ' nav', `${T.name}${best ? ' | ' + fmtTime( best.t ) : ''}` );
+		b.onclick = () => { const it = evItems( 'laitse' ).find( q => q.key === 'circuit:' + i ); if ( ! it ) return; it.fn(); $( 'in-go' ).click(); };
+		row.append( b );
+
+	}
+	txt.append( row );
+	hero.append( ic, txt );
+	const side = mkEl( 'div', 'mlp-board' ), tabs = mkEl( 'div', 'mlp-tabs' ), box = mkEl( 'div' );
+	const load = id => {
+
+		laitseTab = id;
+		for ( const b of tabs.children ) b.setAttribute( 'aria-pressed', b.dataset.id === id );
+		box.innerHTML = ''; box.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
+		const gen = ++ mlpGen, info = boardInfo( id );
+		account.boardFull( id ).then( B => {
+
+			if ( gen !== mlpGen ) return;
+			box.innerHTML = '';
+			if ( ! B ) { box.append( mkEl( 'div', 'lbnote', t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ) ); return; }
+			podiumBoard( box, { limit: 8, rows: B.rows.map( r => ( { rank: r.rank, username: r.username, value: info.fmt( r.v ), sub: carName( r.car ), mine: r.mine, fn: () => gotoBoard( id ) } ) ),
+				me: B.me && { rank: B.me.rank, value: info.fmt( B.me.v ), sub: carName( B.me.car ) }, invite: { text: t( 'Sõida üks ring ja oled tabelis' ) } } );
+
+		} );
+
+	};
+	for ( const { T } of L ) { const b = mkEl( 'button', 'nav', T.name ); b.dataset.id = T.id; b.onclick = () => load( T.id ); tabs.append( b ); }
+	side.append( mkEl( 'span', 'ui-label', 'LaitseRallyPark | ' + t( 'Edetabel' ) ), tabs, box );
+	sec.append( hero, side ); // (the page's own band over it carries the picture and the name: paintRaceHero, RACE.laitse)
+	load( laitseTab );
+	return sec;
+
+}
+
 function renderEvList( focusSel ) {
 
 	if ( evCat === 'bench' && ! benchOpen() ) evCat = 'circuit';
 	const el = $( 'ev-list' ), items = evItems( evCat );
 	el.innerHTML = '';
-	{ const L = evCat === 'polt' || evCat === 'patrol' ? modeLanding( evCat ) : null; if ( L ) el.append( L ); } // v4: the hero band (paintRaceHero) is every other page's landing
+	{ const L = evCat === 'polt' || evCat === 'patrol' || evCat === 'laitse' ? modeLanding( evCat ) : null; if ( L ) el.append( L ); } // v4: the hero band (paintRaceHero) is every other page's landing
 	if ( evCat === 'polt' ) { if ( ! isNarrow() ) openPolt( false ); if ( focusSel ) focusOn( el.querySelector( '.polt-ad .ui-btn' ) ); return; }
 	if ( evCat === 'patrol' ) { if ( ! isNarrow() ) openPatrol( false ); if ( focusSel ) focusOn( el.querySelector( '.pt-go' ) ); return; }
 	let pick = null, first = null;
@@ -8238,7 +8308,7 @@ function frame( now ) {
 		skijump.update( dt, at.x, at.z );
 		maarjamae.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
-		viruGate.update( dt, at.x, at.z );
+		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
 		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
 		stuntpark.update( dt, at.x, at.z );
@@ -8413,7 +8483,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { karts: KARTS, football, maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { nav, karts: KARTS, football, maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

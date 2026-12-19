@@ -376,3 +376,9 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
 - Checked in the built game (scripts/perf/serve.mjs, swiftshader) at 412 x 736 with touch and at 844 x 390: every section, a mode
   page of each kind, an opened event, the garage tabs, the emblem editor, Seaded, the pause menu, the results screen. Not on a
   real phone. Still open on `short`: the results screen and the pause menu were not looked at sideways.
+
+## LaitseRallyPark's page (19 Dec 2026, night)
+- Martin: the park gets its own landing page. A tab on Sõida (`evCat` 'laitse', after Polt): `laitseLanding()` in main.js, the banner
+  public/menu/k/laitse.webp (a frame from the ring), the park's line and three points, a start button per track (it opens the track's
+  intro and presses Alusta), the two boards on tabs; below it the two tracks as rows (evItems 'laitse'), as on Ringrajad, where they stay
+  too. Track pictures public/menu/t/laitse-ring.webp, laitse-rx.webp; the new sprint's t/sprint.8.webp.

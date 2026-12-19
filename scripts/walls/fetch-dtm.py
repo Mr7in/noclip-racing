@@ -21,6 +21,9 @@ es = [ p[ 0 ] for p in P ]; ns = [ p[ 1 ] for p in P ]; todo = []
 for n in range( int( min( ns ) // 5000 ) * 5, int( max( ns ) // 1000 ) + 1, 5 ):
 	for e in range( int( min( es ) // 5000 ) * 5, int( max( es ) // 1000 ) + 1, 5 ):
 		if any( inside( e * 1000 + i * 250, n * 1000 + j * 250 ) for i in range( 21 ) for j in range( 21 ) ): todo.append( ( e, n ) )
+# BOX=E0,N0,E1,N1 (km): only the sheets that reach into that box (an added area: the west, 19 Dec 2026)
+if os.environ.get( 'BOX' ):
+	b = list( map( int, os.environ[ 'BOX' ].split( ',' ) ) ); todo = [ q for q in todo if q[ 0 ] + 5 > b[ 0 ] and q[ 0 ] < b[ 2 ] and q[ 1 ] + 5 > b[ 1 ] and q[ 1 ] < b[ 3 ] ]
 def get( q ):
 	s = name( *q ); f = '%s/%s.tif' % ( D, s )
 	if os.path.exists( f ) and os.path.getsize( f ) > 1e6: return

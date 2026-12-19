@@ -68,7 +68,9 @@ def roads( W ):
 	sys.path.insert( 0, os.path.join( ROOT, 'scripts', 'paint' ) )
 	import citydata
 	for w in W: w[ 'p' ] = [ ( q[ 0 ], q[ 1 ] ) for q in w[ 'p' ] ]
-	ways = { u: w for u, w in citydata.ways( terr.CITY ).items() if w[ 'kind' ] <= 3 and w[ 'type' ] == 0 and len( w[ 'pts' ] ) > 1 }
+	# with a box (km) only the ways of that box and 1 km round it: the whole map's ways took over 40 min (19 Dec 2026, the west)
+	B = [ int( v ) * 1000 for v in sys.argv[ 4:8 ] ] if len( sys.argv ) > 7 else None
+	ways = { u: w for u, w in citydata.ways( terr.CITY, [ B[ 0 ] - 1000, B[ 1 ] - 1000, B[ 2 ] + 1000, B[ 3 ] + 1000 ] if B else None ).items() if w[ 'kind' ] <= 3 and w[ 'type' ] == 0 and len( w[ 'pts' ] ) > 1 }
 	G = {}
 	for wi, w in enumerate( W ):
 		for k in range( len( w[ 'p' ] ) - 1 ):

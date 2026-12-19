@@ -8,6 +8,9 @@ import { unzipSync } from 'fflate';
 import { toLest } from '../src/lest.js';
 import { makePassageBoxes } from '../src/passages.js';
 
+// the viaducts' file: src/structures-data.json, or STRUCTS=<file> (an added area's own viaducts, built by prepare-structures.mjs first and
+// merged into the live file by scripts/bridges/merge-structures.py; 19 Dec 2026)
+const STRUCTS_FILE = process.env.STRUCTS || new URL( '../src/structures-data.json', import.meta.url );
 const OUT = process.env.CITY_OUT || 'public/city';
 const GRID_E = 40500, GRID_N = 5993000, CHUNK = 250;
 const OE = 542000, ON = 6589000;
@@ -1218,7 +1221,7 @@ try {
 			// ... but only where the terrain model cannot be right: under a deck (it has no ground points there and bridges the
 			// cutting from bank to bank), or more than 1.2 m off what the measured neighbours say (older than the ramp).
 			// Under a row of trees the terrain model is the better guide and stays.
-			const SB = []; try { for ( const b of JSON.parse( readFileSync( new URL( '../src/structures-data.json', import.meta.url ), 'utf8' ) ).b ) { const O = b.o0 || b.o; SB.push( [ Math.min( ...O.map( p => p[ 0 ] ) ) - 3, Math.min( ...O.map( p => p[ 1 ] ) ) - 3, Math.max( ...O.map( p => p[ 0 ] ) ) + 3, Math.max( ...O.map( p => p[ 1 ] ) ) + 3 ] ); } } catch ( e ) { /* no railway viaducts */ }
+			const SB = []; try { for ( const b of JSON.parse( readFileSync( STRUCTS_FILE, 'utf8' ) ).b ) { const O = b.o0 || b.o; SB.push( [ Math.min( ...O.map( p => p[ 0 ] ) ) - 3, Math.min( ...O.map( p => p[ 1 ] ) ) - 3, Math.max( ...O.map( p => p[ 0 ] ) ) + 3, Math.max( ...O.map( p => p[ 1 ] ) ) + 3 ] ); } } catch ( e ) { /* no railway viaducts */ }
 			const deckSeg = new Map();
 			for ( const r of car ) if ( r.type === 1 ) for ( let k = 0; k + 1 < r.chain.length; k ++ ) { const a = r.chain[ k ], b = r.chain[ k + 1 ], key = Math.floor( ( PX[ a ] + PX[ b ] ) / 2 / 30 ) + ',' + Math.floor( ( PZ[ a ] + PZ[ b ] ) / 2 / 30 ); let c = deckSeg.get( key ); if ( ! c ) deckSeg.set( key, c = [] ); c.push( a, b, r.width / 2 + 2.5 ); }
 			const underDeck = i => {
@@ -1253,7 +1256,7 @@ try {
 			try {
 
 				let dug = 0;
-				for ( const b of JSON.parse( readFileSync( new URL( '../src/structures-data.json', import.meta.url ), 'utf8' ) ).b ) {
+				for ( const b of JSON.parse( readFileSync( STRUCTS_FILE, 'utf8' ) ).b ) {
 
 					const O = b.o0 || b.o, x0 = Math.min( ...O.map( p => p[ 0 ] ) ), x1 = Math.max( ...O.map( p => p[ 0 ] ) ), z0 = Math.min( ...O.map( p => p[ 1 ] ) ), z1 = Math.max( ...O.map( p => p[ 1 ] ) );
 					const inO = ( x, z ) => { let c = false; for ( let i = 0, j = O.length - 1; i < O.length; j = i ++ ) if ( ( O[ i ][ 1 ] > z ) !== ( O[ j ][ 1 ] > z ) && x < ( O[ j ][ 0 ] - O[ i ][ 0 ] ) * ( z - O[ i ][ 1 ] ) / ( O[ j ][ 1 ] - O[ i ][ 1 ] ) + O[ i ][ 0 ] ) c = ! c; return c; };
@@ -1858,7 +1861,7 @@ try {
 	// Their deck height comes from the surface model too. Written back into the file: p = rows of piers, y = [ height at both ends ].
 	try {
 
-		const SF = new URL( '../src/structures-data.json', import.meta.url ), SD = JSON.parse( readFileSync( SF, 'utf8' ) );
+		const SF = STRUCTS_FILE, SD = JSON.parse( readFileSync( SF, 'utf8' ) );
 		let n = 0, withY = 0, widened = 0;
 		// the streets on the ground around each viaduct ( s: x, z, x, z, half width ... ): its banks stop at their kerbs.
 		// (The game cannot ask its own street raster for this: a viaduct may be built before the streets around it are loaded.)
@@ -1956,7 +1959,7 @@ try {
 		}
 
 		// (not from a build of an added area alone, CITY_OUT: it would write the whole map's viaducts from that area's streets; 19 Dec 2026)
-		if ( ! process.env.CITY_OUT ) writeFileSync( SF, JSON.stringify( SD ) );
+		if ( ! process.env.CITY_OUT || process.env.STRUCTS ) writeFileSync( SF, JSON.stringify( SD ) );
 		console.log( 'railway viaducts:', SD.b.length, 'with a measured deck', withY, 'pier rows', n, 'ends moved clear of the carriageway below', widened );
 
 	} catch ( e ) { console.log( 'structures: piers not planned', String( e ) ); }
@@ -3473,7 +3476,7 @@ try {
 
 		try {
 
-			for ( const b of JSON.parse( readFileSync( new URL( '../src/structures-data.json', import.meta.url ), 'utf8' ) ).b ) {
+			for ( const b of JSON.parse( readFileSync( STRUCTS_FILE, 'utf8' ) ).b ) {
 
 				// the outline as a fan of triangles would not be convex: its bounding quad along the tracks
 				const O = b.o; let ax = 1, az = 0;

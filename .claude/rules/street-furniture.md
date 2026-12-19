@@ -120,3 +120,11 @@ paths:
 - Not like the real ones yet: the real 571 stands at the first houses, often well inside the line; the village board's colour
   (blue, white letters) is a guess, check it against a photo. OSM has 41 `traffic_sign=city_limit` nodes in the west: not used.
 
+## Place signs at the first houses (19 Dec 2026, night)
+- Martin: put the asula signs in the right place. build-place-signs.py now takes `<lod2 folder> <west.osm>` too: from the settlement
+  line the road is followed into the town (the game's road pieces chained end to end, ends within 2 m join, the straightest piece
+  on) until the LOD2 buildings (every 2nd vertex) put 10 points within 40 m; the 571 / 572 pair stands 25 m before that. An OSM
+  traffic_sign=city_limit / EE:571 / EE:572 node within 12 m of the way in wins (19 in the area, 2 used). LOD2 zips of every vald
+  of the area in <cache>/lod2 (Viimsi, Maardu, Rae, Jõelähtme, Kiili fetched as prepare-city does). Of 488 pair places: 72 at
+  the houses, 92 with houses right at the line, 211 with no houses within 1.5 km on that road (Maardu's quarry land, roads
+  through fields), 56 where the road could not be followed; those stay on the line. The village boards stay blue (Martin).

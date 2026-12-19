@@ -28,7 +28,10 @@ nodes = {}; fuelNodes = []; ways = []; hways = []; pways = []; bways = []
 cur = None; tags = None; nid = None; kind = 0
 rx = lambda k: re.compile( ' ' + k + '="([^"]*)"' )
 RID, RLAT, RLON, RREF, RK, RV = rx( 'id' ), rx( 'lat' ), rx( 'lon' ), rx( 'ref' ), rx( 'k' ), rx( 'v' )
-for line in gzip.open( os.path.join( CACHE, 'Tallinn.osm.gz' ), 'rt', encoding = 'utf-8' ):
+# OSM_FILE=<plain XML> reads another extract (the west, 19 Dec 2026) and FUEL_OUT=<file> writes there: scripts/ground/merge-fuel.py adds
+# the stations outside the old area to src/fuel-data.json, so the old ones keep their keys
+OSMF = os.environ.get( 'OSM_FILE' )
+for line in ( open( OSMF, encoding = 'utf-8' ) if OSMF else gzip.open( os.path.join( CACHE, 'Tallinn.osm.gz' ), 'rt', encoding = 'utf-8' ) ):
 	s = line.strip()
 	if s.startswith( '<node' ):
 		nid = int( RID.search( s ).group( 1 ) ); nodes[ nid ] = ( float( RLON.search( s ).group( 1 ) ), float( RLAT.search( s ).group( 1 ) ) )
@@ -207,5 +210,5 @@ for i, it in enumerate( out ):
 	o = out[ lead ]; dv = ( o[ 'u' ] if not o[ 'lane' ] else ( - o[ 'u' ][ 1 ], o[ 'u' ][ 0 ] ) ) # the leader's driving direction
 	it[ 'lane' ] = 0 if abs( dv[ 0 ] * it[ 'u' ][ 0 ] + dv[ 1 ] * it[ 'u' ][ 1 ] ) > 0.707 else 1
 out = fuel_fix.apply( out ) # hand corrections from the photo review
-json.dump( out, open( os.path.join( os.path.dirname( __file__ ), '..', '..', 'src', 'fuel-data.json' ), 'w' ), separators = ( ',', ':' ) )
+json.dump( out, open( os.environ.get( 'FUEL_OUT' ) or os.path.join( os.path.dirname( __file__ ), '..', '..', 'src', 'fuel-data.json' ), 'w' ), separators = ( ',', ':' ) )
 print( 'fuel canopies', len( out ), 'stations', len( fuel ), 'in line', sum( 1 for i in out if i[ 'lane' ] == 0 ), 'pylons', sum( 1 for i in out if 't' in i ), 'unmanned', sum( 1 for i in out if i.get( 'auto' ) ), 'lane by', WHY )

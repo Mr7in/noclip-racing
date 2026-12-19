@@ -907,3 +907,5 @@ body.nrw .mlp-pic { margin:-.86rem -.86rem 0; }
 #ev-list .ev.pic:not([aria-pressed=true]):not(:hover):not(.focus) .thumb { filter:saturate(.45) brightness(.72); }
 body.nrw #ev-list .ev.pic .thumb { height:6.6rem; } body.nrw #ev-list .ev.pic .thumb svg { height:5.4rem; }
 #ev-list .ev.pic[data-k=drift] .thumb svg { height:3.4rem; margin-left:1rem; }
+/* LaitseRallyPark's page: a start button for each track under the points */
+.laitse-go { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.7rem; }

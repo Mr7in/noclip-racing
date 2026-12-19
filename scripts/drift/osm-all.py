@@ -6,7 +6,7 @@ A = re.compile( r' (\w+)="([^"]*)"' )
 T = re.compile( 'k="([^"]*)" v="([^"]*)"' )
 lon = {}; ways = []; rels = []; pts = []
 kind = 0; tags = None; cur = None; mem = None; wid = 0; nid = 0
-for line in gzip.open( sys.argv[ 1 ], 'rt', encoding = 'utf-8' ):
+for line in ( gzip.open( sys.argv[ 1 ], 'rt', encoding = 'utf-8' ) if sys.argv[ 1 ].endswith( '.gz' ) else open( sys.argv[ 1 ], encoding = 'utf-8' ) ): # (plain XML too: the west extract)
 	s = line.strip()
 	if s.startswith( '<node' ):
 		a = dict( A.findall( s ) ); nid = int( a[ 'id' ] ); lon[ nid ] = ( float( a[ 'lon' ] ), float( a[ 'lat' ] ) )

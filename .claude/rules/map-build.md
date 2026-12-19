@@ -424,3 +424,14 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
   as merge-city.py, a chunk inside the old area keeps its paint. 1 426 chunks, 745 packs in public/paint.
 - Still not there: the west's own structures-data (Keila's railway viaducts), town signs, hand finish of Keila and Paldiski.
 
+## Ground images of the first frame were 30..40 m off (19 Dec 2026, night)
+- Martin's question about the side finding. Measured against OSM's streets (mean greyness of the photo under the road lines over
+  shifts of ±16 px): the old images sat best at +14 px east, +10..14 px south (42 m, 30..42 m); the ones fetch-ground.py makes sit at 0.
+  The 230 images of tiles 0..17 were fetched again (`python3 scripts/ground/fetch-ground.py <keys>`, 6 min); 214 changed. Only the roofs
+  take their colour from them: in the old area a roof could take its neighbour's colour or the street's.
+
+## West: viewpoints and the Paldiski mnt sprint (19 Dec 2026, night)
+- Appended to src/poi-data.json by hand (not by build-poi.mjs: a rerun moves the 100 tokens and players' found keys go by index):
+  views 20..23 Türisalu pank, Keila-Joa juga, Pakri tuletorn, Muraste vaateplatvorm (OSM viewpoint / lighthouse nodes, y = 1 m lidar
+  + 1.6); sprint "Harku - Paldiski" (id sprint.8): Tallinn - Paldiski mnt westbound from E 529.8 km to the edge of Paldiski, 22.4 km
+  as the crow flies, top speed on the open road.

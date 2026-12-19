@@ -166,3 +166,10 @@ paths:
   19 Dec that takes 6 traced cars and 20 stalls of the whole map.
 - One car in the way somewhere else: its middle into `HAND` ([ x, z, radius ]) in nopark.js, never edit public/paint by hand.
   `node scripts/nopark-test.mjs` (in npm test) names both of Martin's cars and checks the stalls beside the washes stay.
+
+## Stations in the west (19 Dec 2026, night)
+- fuel.py reads another extract with OSM_FILE=<plain XML> and writes FUEL_OUT=<file>; scripts/ground/merge-fuel.py adds the roofs whose
+  middle lies outside the old area (scripts/area-2026-12-05.json), so the old stations keep their keys. 13 roofs added: Alexela x 7
+  (Keila, Harku, Saue, Paldiski), Neste x 2, Circle K Keila, Olerex Keila, Krooning (Laitse road). fuel_fix.py ROOFS has the four
+  read by hand: Circle K and Olerex Keila, Neste Keila's truck island (10 cm sheets), Alexela Paldiski (no 10 cm sheet there: the 25 cm
+  TMS tiles, foto@LEST level 14). Left out: Jetoil Keila (a diesel pump, no roof), Krooning by Harku (a tank, no station on the photo).

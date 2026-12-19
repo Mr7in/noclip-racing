@@ -427,3 +427,13 @@ paths:
   1 m bare ground, and the correction moved 928 right points 0.3 m and more off it (Peterburi tee 7996,-847: 35.65 -> 36.12, a 0.3 m jump in the lane).
 - Now only the points in `src/wall-streets.json` (own height 0.4 m+ off the bare ground, 603 of 3 269 points beside walls) take it. `DTM=.cache/dtm python3 scripts/walls/off-streets.py` writes it: run it after way-levels.json
   changed beside walls. Test: invariants.mjs block 3.
+
+## The west: railway viaducts and the klint (19 Dec 2026, night)
+- Viaducts: `node scripts/prepare-structures.mjs <cache>/west.osm out.json` (plain XML now, out file as argv 3), then prepare-extra with
+  `STRUCTS=out.json` and the west's CITY_OUT (heights, piers, streets round; it writes STRUCTS, never src/), then
+  `python3 scripts/bridges/merge-structures.py out.json`: 4 railway bridges in Keila and south of it added (no game street under them).
+- Walls: `BOX=499,6556,526,6595 python3 scripts/walls/fetch-dtm.py <cache>/dtm1` (33 sheets, 2.1 GB), `python3 scripts/drift/osm-all.py
+  <cache>/west.osm west-all.pkl` (plain XML now), `OSM=west-all.pkl python3 scripts/walls/find-walls.py <dtm1> walls-west.json - 499 6556
+  526 6595` (369 walls, 19.6 km: Türisalu pank 26 m, Pakri and Leetse pank 19..22 m, Lahepere, Keila-Joa), the Keila juga crest added by
+  hand (`juga: 1`, places/keilajuga.md), then build-walls.py with the same box: packs E < 526 km only (no old pack lies there), the index
+  merged. With a box build-walls reads only the ways of the box + 1 km (`roads`; the whole map took over 40 min): 2 min, 74 packs.
