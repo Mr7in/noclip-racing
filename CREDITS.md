@@ -57,6 +57,11 @@
   - Oval Aero: "Hoosier Tire on Aero Wheel" by grantdyer30, https://sketchfab.com/3d-models/999400c54aca44f399b5f4a3982a49f1
   - Ice Stud: "Studded Tyre [derivative]" by romullus, https://sketchfab.com/3d-models/8500728c373d4d269e84ed3c2360b3e8
   - Trail Six: "Wheel For Toyota Hilux Revo 2015 (SR5)" by Asadawut.Kaewma, https://sketchfab.com/3d-models/2dd024bf9a364b268cfcf3a1a6602ba5
+- Tuning shop spoilers (src/spoilers.js; all CC BY 4.0, made one size, joined per material, named by the game):
+  - Ducktail, Club Sport, Touring GT, Step GT, Twin Deck: from "Ultimate Car Spoiler Pack | Game-Ready" by DevPoly3D, https://sketchfab.com/3d-models/61834dfc0ef444e8a41e10477dd5318c
+  - Street Wing: "Universal Custom Car Spoiler" by JollyFox (materials recoloured), https://sketchfab.com/3d-models/bdbc8cc1ab344e59beba76c76184a11a
+  - Time Attack: "Big Country Labs Style Spoiler Wing" by Socksthecat, https://sketchfab.com/3d-models/a0e040a6c7aa40babe210e9e7637a846
+  - Circuit Type 1: "Voltex Type 1" by samceir (simplified), https://sketchfab.com/3d-models/9c12122a5c26405f940ca54fcb6528cc
 - Parked cars (Sketchfab, all CC BY 4.0, simplified and recoloured):
   - "Audi A4 B8", "Opel Astra G", "Volkswagen Passat B5", "Volkswagen Passat B6", "Skoda Octavia 2000", "Volvo S60 R" by Ruletă (romanian_guy_0069), https://sketchfab.com/romanian_guy_0069
   - "BMW E39 Free" by Black Snow (BlackSnow02), https://sketchfab.com/3d-models/bmw-e39-free-531a5a93da5d493d9918eb36f011c20d

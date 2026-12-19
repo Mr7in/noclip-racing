@@ -144,7 +144,7 @@ body.short .hub-side { display:none; }
 #v-garage .panel .sec.gc-off { display:none; }
 #v-garage .panel .sec:not(.gc-off) { animation:v2-fade var(--ui-base) var(--ui-ease) both; }
 #v-garage.fixed .gcat { grid-template-columns:1fr; }
-#v-garage.fixed .gcat [data-c=paint], #v-garage.notune .gcat [data-c=wheels] { display:none; }
+#v-garage.fixed .gcat [data-c=paint], #v-garage.notune .gcat [data-c=wheels], #v-garage.nowing .gcat [data-c=wings] { display:none; }
 /* a car with its own fixed livery has no paint page: its setup shows, the paint tab goes */
 #v-garage.lockv .gcat { display:none; }
 #v-garage .sec { padding:.57rem 1.14rem 1.14rem; border:0; }

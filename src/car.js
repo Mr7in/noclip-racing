@@ -7,6 +7,7 @@ import { splitWheel, makeSteer, helmetMap } from './cockpit.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { encode, emblemCanvas } from './emblem.js';
 import { tunedWheel, paintRims, wheelsReady, OFFSETS, CAMBERS } from './wheels.js';
+import { spoilerMesh, spoilersReady, SPOILER_DATA } from './spoilers.js';
 
 // a part the model has no triangles for (a material slot left empty) was still a draw call, twice when transparent
 const noTris = g => ( g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0 ) < 3;
@@ -589,6 +590,18 @@ function emblemTex( L ) {
 	return t;
 
 }
+// Where a tuning shop spoiler stands on each car (setSpoiler). Found by rays down onto the tail; this table corrects it per
+// car: false = the car takes no spoiler (it has a wing of its own that cannot come off, or no deck), else any of
+// { z: metres from the tail to the feet (default 0.2), y: metres up or down from the surface found, w: span in metres,
+// top: the surface is looked for from this height down (under a roof wing: the boot lid, not the wing) }.
+export const SPOILER_AT = {
+	// their own wing is part of the shell and cannot come off
+	rally: false, sierra: false, porsche: false, evo: false, celica: false, r34: false, gryaris: false, f40: false, evo190: false,
+	delta: false, quattro: false, pikes: false, fiesta: false, fabia: false, i20: false, ioniq5n: false, nvision74: false, batmobile: false,
+	touring: { roof: 1 }, golf2: { roof: 1 }, golf4: { roof: 1 }, rs2: { roof: 1 },
+};
+export const carSpoilers = id => !! ( DEFS[ id ] && ! DEFS[ id ].open && SPOILER_AT[ id ] !== false );
+const DECK = new Map(); // car id + spoiler id -> { y, z, w }
 const ROOM = new Map(); // per car id: the highest each wheel's centre may go into its arch (body frame)
 
 // opt.still: a car that only stands (parked in town, at the car meet, in the paddock): no brake or reversing lamp glows.
@@ -1337,7 +1350,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 	}
 
-		let ci = 0, tuned = null, rimHex = null;
+		let ci = 0, tuned = null, rimHex = null, wing = null;
 	const car = {
 		// garage: the shell drops over the wheels by this much (metres)
 		setDrop( d ) { if ( shell ) { if ( shell.userData.y0 === undefined ) shell.userData.y0 = shell.position.y; shell.position.y = shell.userData.y0 - d; for ( const m of plates ) m.position.y = m.userData.y0 - d; } },
@@ -1365,6 +1378,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			}
 
 			for ( const p of inners ) { if ( ci === 0 ) { p.m.color.copy( p.color ); p.m.map = p.map; } else { p.m.color.setHex( D.colors[ ci ] ).multiplyScalar( 0.6 ); p.m.map = null; } p.m.needsUpdate = true; }
+			if ( wing ) for ( const c of wing.paints ) c.color.copy( M.paint.color );
 
 			return ci;
 
@@ -1377,6 +1391,60 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			rimHex = hex ?? null;
 			if ( tuned ) paintRims( tuned.rims, rimHex );
 			for ( const r of rims ) { if ( hex === null || hex === undefined ) { r.m.color.copy( r.color ); r.m.map = r.map; } else { r.m.color.setHex( hex ); r.m.map = null; } r.m.needsUpdate = true; }
+
+		},
+		// ---- tuning shop spoiler (src/spoilers.js, 19 Dec 2026) ----
+		// sid null takes it off. Stands on the tail: rays straight down find the surface under the wing's feet and how wide
+		// the body is there (SPOILER_AT corrects a car). The blade of a paintable wing follows the body colour.
+		// Returns { at: { y, z, w } } (false when the file is not in yet: call again after spoilerPack()).
+		canSpoiler: !! model && carSpoilers( id ),
+		get spoilerId() { return wing ? wing.id : null; },
+		setSpoiler( sid ) {
+
+			if ( wing && wing.id === sid ) return wing;
+			if ( wing ) { wing.group.removeFromParent(); const i = plates.indexOf( wing.group ); if ( i >= 0 ) plates.splice( i, 1 ); for ( const m of wing.mats ) m.dispose(); wing = null; }
+			if ( ! sid || ! model || ! carSpoilers( id ) || ! SPOILER_DATA[ sid ] ) return true;
+			if ( ! spoilersReady() ) return false;
+			const S = SPOILER_DATA[ sid ], A = SPOILER_AT[ id ] || {}, key = id + ':' + sid;
+			const dropNow = () => shell.userData.y0 === undefined ? 0 : shell.userData.y0 - shell.position.y;
+			let at = DECK.get( key );
+			if ( ! at ) {
+
+				// in the body's frame as it stands now (on the street, on the garage's turntable), not as it was built
+				body.updateMatrixWorld( true );
+				const inv = new THREE.Matrix4().copy( body.matrixWorld ).invert(), rc = new THREE.Raycaster();
+				const hit = ( o, dir ) => { rc.set( o.applyMatrix4( body.matrixWorld ), dir ); rc.far = 4; const h = rc.intersectObject( shell, true ).find( q => q.object.isMesh && ! q.object.userData.sh ); return h ? h.point.applyMatrix4( inv ) : null; };
+				// the shell's box in the body's frame, mesh by mesh (a world box of a car turned on the turntable is far too big)
+				const box = new THREE.Box3(), mb = new THREE.Box3(), mm = new THREE.Matrix4(), down = new THREE.Vector3( 0, - 1, 0 ).transformDirection( body.matrixWorld );
+				shell.traverse( o => { if ( ! o.isMesh || o.userData.sh ) return; if ( ! o.geometry.boundingBox ) o.geometry.computeBoundingBox(); box.union( mb.copy( o.geometry.boundingBox ).applyMatrix4( mm.multiplyMatrices( inv, o.matrixWorld ) ) ); } );
+				const top = A.top ?? box.max.y + 0.5;
+				const yz = ( x, zz ) => { const h = hit( new THREE.Vector3( x, top, zz ), down.clone() ); return h ? h.y : null; };
+				let z = box.min.z + ( A.z ?? 0.2 );
+				// a hatchback or an estate has no boot lid: the wing stands on the roof's rear edge (roof: 1)
+				if ( A.roof ) { const ry = yz( 0, 0 ); if ( ry !== null ) for ( let q = box.min.z + 0.03; q < 0; q += 0.03 ) { const y = yz( 0, q ); if ( y !== null && y > ry - 0.08 ) { z = q + ( A.z ?? 0.07 ); break; } } }
+				const yAt = x => yz( x, z );
+				const yc = yAt( 0 );
+				// the body's half width at the feet: as far out as the surface stays within 10 cm of the middle's height
+				let hw = 0.3; if ( yc !== null ) for ( let x = 0.3; x < box.max.x; x += 0.03 ) { const y = yAt( x ); if ( y === null || y < yc - 0.1 ) break; hw = x; }
+				const w = A.w ?? ( A.roof ? ( box.max.x - box.min.x ) * 0.74 : Math.min( hw * 2 * 0.96, ( box.max.x - box.min.x ) * 0.92 ) );
+				if ( A.roof ) hw = Math.max( hw, w * 0.3 );
+				// the feet stand on the lower of the two sides (a wing does not lean); a lip without legs lies on the middle
+				const f = S.feet * w / 2, ys = [ yAt( Math.min( f, hw ) ), yAt( - Math.min( f, hw ) ), yc ].filter( v => v !== null );
+				// kept as with the shell at its own height (the garage drops it: setDrop)
+				at = { y: ( ys.length ? Math.min( ...ys ) : box.max.y * 0.7 ) + ( A.y || 0 ) - 0.004 + dropNow(), z, w };
+				DECK.set( key, at );
+
+			}
+			const m = spoilerMesh( sid );
+			if ( ! m ) return false;
+			m.group.scale.setScalar( at.w ); m.group.position.set( 0, at.y - dropNow(), at.z ); m.group.userData.y0 = at.y;
+			let ref = null; shell.traverse( o => { if ( o.isMesh && ! ref && o.material.isMeshStandardMaterial ) ref = o; } );
+			m.group.traverse( o => { if ( o.isMesh && ref ) { o.castShadow = ref.castShadow; o.receiveShadow = ref.receiveShadow; if ( ref.userData.sh ) o.userData.sh = 1; } } );
+			if ( ref ) for ( const c of m.mats ) { c.envMap = ref.material.envMap; c.envMapIntensity = ref.material.envMapIntensity; c.needsUpdate = true; }
+			body.add( m.group ); plates.push( m.group ); // bolted to the shell: it drops with it in the garage
+			wing = { id: sid, group: m.group, paints: m.paints, mats: m.mats, at };
+			for ( const c of wing.paints ) c.color.copy( M.paint.color );
+			return wing;
 
 		},
 		// ---- tuning shop wheels (src/wheels.js, 19 Dec 2026) ----
@@ -1428,6 +1496,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			M.paint.color.set( hex );
 			for ( const p of paints ) { p.m.color.set( hex ); p.m.map = p.tint ? p.map : null; if ( p.liv ) p.liv.value = 0; p.m.needsUpdate = true; }
 			for ( const p of inners ) { p.m.color.set( hex ).multiplyScalar( 0.6 ); p.m.map = null; p.m.needsUpdate = true; }
+			if ( wing ) for ( const c of wing.paints ) c.color.copy( M.paint.color );
 
 		},
 		// the emblem sticker on the driver's door (layers from src/emblem.js; null takes it off)

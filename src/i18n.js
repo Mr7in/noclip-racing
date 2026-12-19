@@ -304,6 +304,8 @@ const EN = {
 	'Velje värv': 'Rim colour', 'Velje suurus': 'Rim size', 'Rehvi laius': 'Tyre width', 'Rööbe': 'Track', 'Kalle': 'Camber', 'Lai': 'Wide', 'Väga lai': 'Very wide',
 	'Auto enda veljed': 'The car\'s own wheels', 'Jupikast linnas': 'Part crate in town', 'Ringraja rekord': 'Circuit record', 'Töökoja ülesanne': 'Workshop task', 'Live linna sündmus': 'Live city event',
 	'Lukus: avaneb levelil %l. Sul on level %n.': 'Locked: opens at level %l. You are level %n.', 'Lukus: %s. Tuleb mängu järgmise tuuninguuuendusega.': 'Locked: %s. Comes with the next tuning update.', 'Uus velg garaažis: %n': 'New wheel in the garage: %n',
+	'Tiivad': 'Wings', 'Ilma tiivata': 'No wing', 'Uus tiib garaažis: %n': 'New wing in the garage: %n', 'Jupikast': 'Part crate', 'Jupikast: velg %n on sinu': 'Part crate: the %n wheel is yours', 'Jupikast: tiib %n on sinu': 'Part crate: the %n wing is yours',
+	'Lukus: peidus jupikastis kuskil Tallinnas. Kast ilmub minikaardile, kui oled sellest 250 m kaugusel.': 'Locked: hidden in a part crate somewhere in Tallinn. The crate shows on the minimap within 250 m.',
 	'Tuuningumeister': 'Tuning master', 'Harjumaa kiireim': 'Fastest in Harjumaa', 'Eesti meister': 'Estonian champion', 'Tallinn Racingu legend': 'Tallinn Racing legend',
 	'Veljed': 'Rims', 'Mustad': 'Black', 'Kuldsed': 'Gold', 'Valged': 'White', 'Punased': 'Red', 'Sinised': 'Blue',
 	'Kõrgus': 'Ride height', 'Madal': 'Low', 'Väga madal': 'Very low',

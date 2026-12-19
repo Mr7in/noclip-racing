@@ -3,6 +3,11 @@ paths:
   - "src/wheels.js"
   - "src/wheels-data.json"
   - "src/tuning.js"
+  - "src/spoilers.js"
+  - "src/spoilers-data.json"
+  - "src/crates.js"
+  - "scripts/models/build-spoilers.mjs"
+  - "scripts/icons/spoilers.*"
   - "scripts/models/build-wheels.mjs"
   - "scripts/models/wheel-inspect.mjs"
   - "scripts/icons/wheels.html"
@@ -65,3 +70,37 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
   +36 mm track with the widest tyre may stand proud of narrow bodies), other players' wheels in the Live city (not sent yet).
 - Still to do (later stages): spoilers (8), the tuning pack payment, part crates, circuit and workshop unlocks, the workshops on
   the map, engine parts, wheels of other players in the Live city, the career page's level road showing the parts.
+
+## Stage 2: spoilers and part crates (19 Dec 2026)
+- **Eight spoilers** (src/spoilers.js, public/models/spoilers.glb 218 KB, src/spoilers-data.json), built by
+  scripts/models/build-spoilers.mjs from four CC BY files (raw: scripts/models/raw/spoilers/, from Martin's Downloads as the
+  wheels): five rows of DevPoly3D's pack (`P( id, name, z0, z1 )` picks a row by its z; `ALL=1` builds all ten to look at),
+  JollyFox's (its three materials are the same white in the file: `mat` makes carbon, metal and a body-colour blade),
+  Socksthecat's, samceir's (21 000 triangles, `tris: 6000`). Normalised: span 1 along X, feet at y 0, nose +Z, feet's middle at
+  z 0. Names are the game's own (Ducktail, Club Sport, Street Wing, Touring GT, Step GT, Time Attack, Twin Deck, Circuit Type 1).
+  `paint` in the data = material names that take the car's colour.
+- **Where a wing stands** (car.js `setSpoiler`, `SPOILER_AT`): rays straight down 0.2 m in from the tail find the deck and how
+  wide the body is there; the wing's span is 96 % of that, its feet stand on the lower side. `roof: 1` (Volvo estate, both
+  Golfs, RS2) scans forward from the tail for the roof's rear edge and stands the wing there, 74 % of the body wide.
+  `false` = no spoiler offered: **the 18 cars whose own wing is part of the shell** (22B, Sierra, 911 Turbo, Evo VI, Celica,
+  R34, Yaris, F40, 190E Evo, Delta, Quattro, 205 T16, Fiesta, Fabia, i20, Ioniq 5 N, N Vision 74, Batmobile) and the F1 car.
+  Eleven cars take one. Taking a car's own wing off needs the wing as its own mesh in the model's build: not done.
+  Everything is measured **in the body's own frame as it stands**: the garage car is turned on the turntable and its shell
+  dropped by the ride height (`setDrop`); a world box of a turned car put the wing a metre behind it, and the drop was
+  counted twice. The wing is in `plates`, so it drops with the shell. Check: `python3 scripts/icons/spoilers.py cars out.jpg
+  <spoiler> <car ids>` (the mount is printed over each car), `solo` for the wings alone, `tiles` -> public/spoilers.webp.
+- Garage: a tab of its own, **Tiivad** (`#gsp`, tiles as the wheels'), hidden for a car without (`nowing`). `S.spoilers` per
+  car, store `spoilers` (in cloudsave's SAVE_KEYS). A locked one can be looked at on the car (`gsPeek`).
+- Unlocks (tuning.js `SPOILER_UNLOCKS`, Martin's split): Ducktail level 4, Club Sport 10, Street Wing 18; Touring GT and
+  Step GT in crates; Time Attack a circuit, Twin Deck a workshop, Circuit Type 1 the Live city (those three and the ten
+  wheels of the same kinds still cannot be won: they come with the workshops and the later stages).
+- **Part crates** (src/crates.js): six, each one part (Deep Dish 13, Infinity M7, Comet FF, Pony 64, Touring GT, Step GT).
+  A dark box with a yellow band turning over the street; put up within 170 m, taken by driving up to it (4.2 m) outside a
+  race; 250 XP (kind `crate`), a toast with the count. No pillar, not on the big map; the minimap shows a yellow box within
+  250 m (map.js `crates`). The part goes into `partsOwned` / store `parts` (on the account's save; a progress reset clears it).
+  Places: Kalasadama tn beside Linnahall, the tip of Kopli peninsula, Kõrkja tee by the Pirita convent, Soone tn in Nõmme,
+  Silluse tn in Lasnamäe, Köömne tn in Lilleküla. They were found by spawning beside a place I named by its coordinates and
+  taking the street point the game put the car on, so two are not at the landmark I aimed for (the old airfield, the
+  hippodrome): move them when Martin names better hiding places. Seen in the game: the Nõmme and Lasnamäe crates; the pickup
+  was tested by calling `crates.update` at a crate's place, not by driving into one.
+- Not done: spoilers on other players' cars in the Live city, a spoiler's effect on the handling (none, it is cosmetic).

@@ -9,9 +9,11 @@ import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from 
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { driftTune, DRIFT0, DTUNE } from './drive.js';
 import { voiceFor } from './engine-voices.js';
-import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, carModel, hasCarModel } from './car.js';
+import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, carSpoilers, carModel, hasCarModel } from './car.js';
 import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
-import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen } from './tuning.js';
+import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, SPOILER_UNLOCKS, SPOILER_ORDER, spoilerOpen } from './tuning.js';
+import { spoilerPack, SPOILER_IDS, SPOILER_DATA } from './spoilers.js';
+import { Crates, CRATES } from './crates.js';
 import { cloudCheck, cloudFlush } from './cloudsave.js';
 import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor } from './badges.js';
 import { Secrets } from './secret.js';
@@ -174,6 +176,7 @@ const S = {
 	colors: store.get( 'colors', {} ),
 	height: store.get( 'height', 0 ),
 	rims: store.get( 'rims', {} ),
+	spoilers: store.get( 'spoilers', {} ), // tuning shop spoiler per car (spoilers.js id; none = no spoiler)
 	wheels: store.get( 'wheels', {} ), // tuning shop wheel per car (wheels.js id; none = the car's own)
 	stance: store.get( 'stance', {} ), // per car [ rim size, tyre width, track, camber ] steps (wheels.js)
 	exhaust: store.get( 'exhaust', 0 ),
@@ -243,6 +246,9 @@ const partsOwned = new Set( store.get( 'parts', [] ) ), TUNE_ALL = new URLSearch
 const wheelIsOpen = id => wheelOpen( id, xp.level, partsOwned, TUNE_ALL );
 const stanceOf = id => S.stance[ id ] || [ 1, 0, 0, 0 ];
 const wheelOf = id => { const w = S.wheels[ id ]; return w && WHEEL_DATA[ w ] && wheelIsOpen( w ) ? w : null; };
+const spoilerIsOpen = id => spoilerOpen( id, xp.level, partsOwned, TUNE_ALL );
+const spoilerOf = id => { const w = S.spoilers[ id ]; return w && SPOILER_DATA[ w ] && spoilerIsOpen( w ) && carSpoilers( id ) ? w : null; };
+let gsPeek = null; // a locked spoiler looked at on the turntable car
 let gwPeek = null; // a locked wheel looked at on the turntable car (never saved, never driven)
 // its price as the server words it ('' = nothing for sale: the button is never drawn)
 let payPrice = '';
@@ -574,6 +580,18 @@ setPrep( o => tagOne( o ) );
 if ( isTouch ) setWarmLimit( 1, 1 ); // phones: one shader compile at a time (reveal.js)
 setWarm( o => { const v = o.layers.mask; o.layers.mask = o.userData.rv; const p = warmUp( o ); o.layers.mask = v; return p; } );
 const cityCars = new CityCars( roads.parked, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the game's own cars among the parked ones
+// part crates hidden in town (src/crates.js): drive up to one and its tuning part is the account's, for every car
+const crates = new Crates( { scene, owned: partsOwned, onFind: c => {
+
+	store.set( 'parts', [ ...partsOwned ] );
+	const name = ( c.kind === 'wheel' ? WHEEL_DATA : SPOILER_DATA )[ c.part ].name;
+	shownParts && shownParts.add( c.part ); store.set( 'partsShown', [ ...( shownParts || [] ) ] );
+	track( 'crate', c.part, String( CRATES.length - crates.left() ) );
+	audio.vary( 'metal', 0.9, 0.2 ); xp.add( 250, t( 'Jupikast' ), 'crate' );
+	toast( ( c.kind === 'wheel' ? t( 'Jupikast: velg %n on sinu' ) : t( 'Jupikast: tiib %n on sinu' ) ).replace( '%n', name ) + ` (${ CRATES.length - crates.left() }/${ CRATES.length })`, 5000 );
+	carStale = true; refreshUI();
+
+} } );
 // secret cars standing somewhere on the map (src/secret.js): drive up to one and it is yours (the unlock notice offers it)
 const secrets = new Secrets( { scene, store, setEnv: c => setEnv( c, envTex, 0.9 ), warm: c => warmUp( c.root ), onOpen: () => { audio.vary( 'bov', 0.7, 0.1 ); audio.vary( 'metal', 0.9, 0.2 ); audio.vary( 'metal', 0.7, 0.2, { delay: 0.7 } ); }, onFind: ( id, s ) => {
 
@@ -632,7 +650,7 @@ function makeCar( id ) {
 	car.setEmblem( ownEmblem() );
 	setEnv( car, envTex, 0.9 );
 	car.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( car );
+	fitWheels( car ); fitSpoiler( car );
 	scene.add( car.root, car.shadow );
 	// the car casts no shadow into the kept shadow map (it would stay behind as a ghost): it gets its projected one
 	car.root.traverse( o => { if ( o.isMesh ) { o.castShadow = false; o.receiveShadow = true; o.userData.sh = 1; } } );
@@ -719,7 +737,7 @@ function buildShow( id ) {
 	setEnv( c, studioEnv, 0.55 );
 	c.root.position.y = 0.56;
 	c.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( c );
+	fitWheels( c ); fitSpoiler( c );
 	return c;
 
 }
@@ -746,7 +764,7 @@ function makeShowCar() {
 		// repainted or re-rimmed while it was put away
 		if ( ! carFixed( vid ) ) { const v = S.colors[ vid ] || 0; if ( typeof v === 'string' ) c.setHex( v ); else c.setColor( v ); }
 		c.setRim( RIMS[ S.rims[ vid ] || 0 ] );
-		fitWheels( c, vid === S.car && gwPeek || undefined );
+		fitWheels( c, vid === S.car && gwPeek || undefined ); fitSpoiler( c, vid === S.car && gsPeek || undefined );
 
 	}
 
@@ -1058,6 +1076,26 @@ function fitWheels( c, wid = wheelOf( c.id ) ) {
 	} );
 
 }
+// the same for the spoiler (src/spoilers.js): the file comes on demand
+// why a part is locked, in one line: its level, a crate to find, or a way that comes with a later tuning stage
+const lockText = u => u.src === 'xp' ? t( 'Lukus: avaneb levelil %l. Sul on level %n.' ).replace( '%l', u.lv ).replace( '%n', xp.level )
+	: u.src === 'crate' ? t( 'Lukus: peidus jupikastis kuskil Tallinnas. Kast ilmub minikaardile, kui oled sellest 250 m kaugusel.' )
+		: t( 'Lukus: %s. Tuleb mängu järgmise tuuninguuuendusega.' ).replace( '%s', t( SRC_NAME[ u.src ] ) );
+function fitSpoiler( c, sid = spoilerOf( c.id ) ) {
+
+	if ( ! c.setSpoiler || c.setSpoiler( sid ) ) return;
+	spoilerPack().then( ok => { if ( ok && ( c === car || showCache.get( c.id ) === c ) ) c.setSpoiler( c === showCar && c.id === S.car && gsPeek || spoilerOf( c.id ) ); } );
+
+}
+function pickSpoiler( id ) {
+
+	if ( id && ! spoilerIsOpen( id ) ) { gsPeek = id; track( 'set', 'spoilerpeek', id ); }
+	else { gsPeek = null; if ( id ) S.spoilers[ S.car ] = id; else delete S.spoilers[ S.car ]; store.set( 'spoilers', S.spoilers ); track( 'set', 'spoiler', id || 'none' ); }
+	if ( showCar && showCar.id === S.car ) fitSpoiler( showCar, gsPeek || undefined );
+	carStale = true;
+	refreshUI();
+
+}
 // a change in the garage: the turntable car at once, the street car is built again on the way out (carStale)
 function applyWheels() { if ( showCar && showCar.id === S.car ) fitWheels( showCar, gwPeek || undefined ); carStale = true; }
 function pickWheel( id ) {
@@ -1186,6 +1224,16 @@ for ( const id of [ null, ...WHEEL_ORDER ] ) {
 	$( 'gwh' ).append( b );
 
 }
+// the spoilers (19 Dec 2026): none, then every spoiler of src/spoilers.js; one strip of pictures, public/spoilers.webp
+for ( const id of [ null, ...SPOILER_ORDER ] ) {
+
+	const b = document.createElement( 'button' );
+	b.className = 'wcard nav'; b.dataset.s = id || '';
+	b.innerHTML = id ? `<i style="background-position:${ SPOILER_IDS.indexOf( id ) / ( SPOILER_IDS.length - 1 ) * 100 }% 0"></i><b>${ SPOILER_DATA[ id ].name }</b><em></em>` : '<i class="own"></i><b></b><em></em>';
+	b.onclick = () => { pickSpoiler( id ); focusOn( b ); };
+	$( 'gsp' ).append( b );
+
+}
 buildOpts( $( 'gopts' ), [ 'height', 'susp', 'exhaust' ] );
 
 // the garage: every car on one grid, no groups to open (Martin, 9 Dec 2026: the cars were hidden in three tabs). Each card
@@ -1217,10 +1265,11 @@ function setGarageCat( k ) {
 	// a car with its own livery has no paint or wheel page: its setup shows
 	// v4 (14 Dec 2026): the car list is the first page (Autod); Embleem opens the emblem editor; a locked car shows the list only
 	if ( k === 'emblem' ) { showView( 'emblem', { push: true } ); return; }
-	if ( ! [ 'cars', 'paint', 'wheels', 'setup' ].includes( k ) ) k = 'cars';
+	if ( ! [ 'cars', 'paint', 'wheels', 'wings', 'setup' ].includes( k ) ) k = 'cars';
 	if ( $( 'v-garage' ).classList.contains( 'lockv' ) ) k = 'cars';
 	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && k === 'paint' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'notune' ) && k === 'wheels' ) k = 'setup';
+	if ( $( 'v-garage' ).classList.contains( 'nowing' ) && k === 'wings' ) k = 'setup';
 	$( 'v-garage' ).dataset.gc = k;
 	for ( const b of $( 'g-cat' ).children ) { const on = b.dataset.c === k; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-selected', on ); }
 	for ( const sec of document.querySelectorAll( '#v-garage .panel .sec[data-c]' ) ) sec.classList.toggle( 'gc-off', sec.dataset.c !== k );
@@ -1244,7 +1293,7 @@ $( 'g-go' ).onclick = garageGo;
 // garage: an open car becomes the one you drive, a locked one is only shown (with what is still missing)
 function garagePick( id ) {
 
-	gwPeek = null;
+	gwPeek = null; gsPeek = null;
 	if ( carOpen( id ) ) selectCar( id );
 	else { gview = id; track( 'set', 'peek', id ); refreshUI(); }
 	warmGarage();
@@ -1322,7 +1371,7 @@ function refreshUI() {
 
 	}
 
-	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; }
+	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gsPeek = null; }
 	const vid = viewId(), nF = tokensFound(), nAll = tokensAll();
 	for ( const b of document.querySelectorAll( '.gcard' ) ) {
 
@@ -1351,10 +1400,27 @@ function refreshUI() {
 	$( 'v-garage' ).classList.toggle( 'lockv', lockv );
 	$( 'v-garage' ).classList.toggle( 'fixed', carFixed( vid ) );
 	$( 'v-garage' ).classList.toggle( 'notune', ! carTunable( vid ) );
+	$( 'v-garage' ).classList.toggle( 'nowing', ! carSpoilers( vid ) );
+	{
+
+		const cur = gsPeek || spoilerOf( S.car );
+		for ( const b of $( 'gsp' ).children ) {
+
+			const id = b.dataset.s || null, open = ! id || spoilerIsOpen( id ), u = id && SPOILER_UNLOCKS[ id ];
+			b.setAttribute( 'aria-pressed', id === ( cur || null ) );
+			b.classList.toggle( 'locked', ! open );
+			if ( ! id ) b.querySelector( 'b' ).textContent = t( 'Ilma tiivata' );
+			b.querySelector( 'em' ).textContent = ! id ? '' : u.src === 'xp' ? `${ t( 'Level' ) } ${ u.lv }` : t( SRC_NAME[ u.src ] );
+
+		}
+		const u = gsPeek && SPOILER_UNLOCKS[ gsPeek ];
+		$( 'gsp-info' ).textContent = ! u ? '' : lockText( u );
+
+	}
 	{
 
 		const cur = gwPeek || wheelOf( S.car );
-		for ( const b of document.querySelectorAll( '.wcard' ) ) {
+		for ( const b of $( 'gwh' ).children ) {
 
 			const id = b.dataset.w || null, open = ! id || wheelIsOpen( id ), u = id && WHEEL_UNLOCKS[ id ];
 			b.setAttribute( 'aria-pressed', id === ( cur || null ) );
@@ -1364,7 +1430,7 @@ function refreshUI() {
 
 		}
 		const u = gwPeek && WHEEL_UNLOCKS[ gwPeek ];
-		$( 'gwh-info' ).textContent = ! u ? '' : u.src === 'xp' ? t( 'Lukus: avaneb levelil %l. Sul on level %n.' ).replace( '%l', u.lv ).replace( '%n', xp.level ) : t( 'Lukus: %s. Tuleb mängu järgmise tuuninguuuendusega.' ).replace( '%s', t( SRC_NAME[ u.src ] ) );
+		$( 'gwh-info' ).textContent = ! u ? '' : lockText( u );
 
 	}
 	setGarageCat( $( 'v-garage' ).dataset.gc || 'cars' );
@@ -3099,7 +3165,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
+const PROGRESS = [ 'parts', 'partsShown', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -6249,13 +6315,16 @@ if ( new URLSearchParams( location.search ).get( 'paid' ) ) {
 }
 
 // every car the badge count has opened gets its card once (also for badges found earlier or on another device)
-let shownParts = null;
+let shownParts = null, firstParts = false;
 function checkUnlocks() {
 
 	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
 	// a wheel that opened (tuning.js): one line at the top. What is open the first time this runs is not news.
-	if ( ! shownParts ) shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) );
+	// (a save from before the spoilers knows no spoiler: what is open then is not news either)
+	if ( ! shownParts ) { shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) ); firstParts = ! SPOILER_ORDER.some( id => shownParts.has( id ) ); }
 	for ( const id of WHEEL_ORDER ) if ( wheelIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'wheel', id ); if ( ! TUNE_ALL ) toast( t( 'Uus velg garaažis: %n' ).replace( '%n', WHEEL_DATA[ id ].name ), 3500 ); }
+	for ( const id of SPOILER_ORDER ) if ( spoilerIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'spoiler', id ); if ( ! TUNE_ALL && ! firstParts ) toast( t( 'Uus tiib garaažis: %n' ).replace( '%n', SPOILER_DATA[ id ].name ), 3500 ); }
+	firstParts = false;
 	store.set( 'partsShown', [ ...shownParts ] );
 	store.set( 'unlocksShown', [ ...shownUnlocks ] );
 
@@ -6444,6 +6513,7 @@ function renderMinimap( dt ) {
 		mini.E = miniE = E; mini.N = miniN = N; mini.zoneNow = dzNow;
 		miniGen = tileGen();
 		mini.tokens = nearBadges( E, N, 300 );
+		mini.crates = crates.near( vehicle.pos.x, vehicle.pos.z, 250 ).map( c => worldToEN( c.x, c.z ) );
 		mini.fuel = game.ev ? [] : fuelMarks( E, N, 420 ); mini.charge = game.ev ? chargeMarks( E, N, 420 ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, 420 );
 		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < 420 && Math.abs( f.z - vehicle.pos.z ) < 420 ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 		const G = career.goal; mini.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ) } : null;
@@ -8026,6 +8096,7 @@ function frame( now ) {
 		ulemisteLot.update( at.x, at.z );
 		cityCars.update( at.x, at.z );
 		secrets.update( dt, at.x, vehicle.pos.y, at.z, S.car, ! game.run );
+		crates.update( dt, at.x, vehicle.pos.y, at.z, ! game.run );
 		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
 		lauluvaljak.update( dt, at.x, at.z );
 		vabaduse.update( dt, at.x, at.z );
@@ -8211,7 +8282,7 @@ if ( import.meta.env.DEV ) window.__tr = { karts: KARTS, football, maarjamae, la
 boot();
 
 // test hooks
-window.__game = { charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { crates, CRATES, spawnAt, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

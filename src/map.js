@@ -390,6 +390,15 @@ export class TileMap {
 
 		}
 
+		// part crates near the car (minimap, within 250 m): a yellow box
+		for ( const q of this.crates || [] ) {
+
+			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k, f = 0.5 + 0.5 * Math.sin( now * 4 );
+			ctx.globalAlpha = 0.3 + 0.3 * f; ctx.fillStyle = '#ffb400'; ctx.beginPath(); ctx.arc( x, y, 10 + f * 3, 0, 7 ); ctx.fill(); ctx.globalAlpha = 1;
+			ctx.fillStyle = '#ffb400'; ctx.strokeStyle = '#14161a'; ctx.lineWidth = 2; ctx.fillRect( x - 5.5, y - 5.5, 11, 11 ); ctx.strokeRect( x - 5.5, y - 5.5, 11, 11 );
+
+		}
+
 		// fuel stations: a small square, yellow until the player has filled up there, grey after
 		for ( const q of this.off.has( 'fuel' ) ? [] : this.fuel || [] ) {
 
