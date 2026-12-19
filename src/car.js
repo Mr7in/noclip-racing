@@ -6,6 +6,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { splitWheel, makeSteer, helmetMap } from './cockpit.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { encode, emblemCanvas } from './emblem.js';
+import { tunedWheel, paintRims, wheelsReady, OFFSETS, CAMBERS } from './wheels.js';
 
 // a part the model has no triangles for (a material slot left empty) was still a draw call, twice when transparent
 const noTris = g => ( g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0 ) < 3;
@@ -235,6 +236,7 @@ function jetTex() {
 
 }
 export const carColors = id => ( DEFS[ id ] || DEFS.rally ).colors; // the factory paints, for the garage swatches
+export const carTunable = id => !! ( DEFS[ id ] && ! DEFS[ id ].open ); // tuning shop wheels: every car with arches (not the F1 car)
 export const carFixed = id => !! ( DEFS[ id ] && DEFS[ id ].fixed ); // livery and wheels as the model came: no paint or rim choice
 
 // Sketchfab models (prepared by scripts/models/build-cars.mjs): body + four wheels in this file's body frame
@@ -941,7 +943,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			} );
 			spin.add( wm ); pivot.add( spin ); body.add( pivot );
 			const sz = new THREE.Box3().setFromObject( w ).getSize( new THREE.Vector3() );
-			wheels.push( { pivot, spin, baseY: hub.y, r: sz.y / 2, w: sz.x } );
+			wheels.push( { pivot, spin, baseY: hub.y, r: sz.y / 2, w: sz.x, own: wm, x0: hub.x } );
 			// open wheels (the F1 car) have no arches to line; frontWell false: none at the front (the Roadster's front wings are
 			// lower than a liner's top and it stood out through them as black boxes); wells false: none at all (the Fabia's own arch
 			// tubs are dark since 17 Dec 2026 and the drawn liners hung below its flared arches like loose mud flaps)
@@ -1335,7 +1337,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 	}
 
-		let ci = 0;
+		let ci = 0, tuned = null, rimHex = null;
 	const car = {
 		// garage: the shell drops over the wheels by this much (metres)
 		setDrop( d ) { if ( shell ) { if ( shell.userData.y0 === undefined ) shell.userData.y0 = shell.position.y; shell.position.y = shell.userData.y0 - d; for ( const m of plates ) m.position.y = m.userData.y0 - d; } },
@@ -1369,10 +1371,55 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		},
 				// rim colour: null = as the model came
 		// false when the model's wheels are one texture (rims and tyre in one material): nothing to recolour without the tyre
-		get hasRims() { return rims.length > 0; },
+		get hasRims() { return tuned ? tuned.rims.length > 0 : rims.length > 0; },
 		setRim( hex ) {
 
+			rimHex = hex ?? null;
+			if ( tuned ) paintRims( tuned.rims, rimHex );
 			for ( const r of rims ) { if ( hex === null || hex === undefined ) { r.m.color.copy( r.color ); r.m.map = r.map; } else { r.m.color.setHex( hex ); r.m.map = null; } r.m.needsUpdate = true; }
+
+		},
+		// ---- tuning shop wheels (src/wheels.js, 19 Dec 2026) ----
+		// Every car with a model and arches takes them (the F1 car's open wheels do not). wid null: the car's own wheels back.
+		// st = [ rim size, width, track, camber ] steps (wheels.js RIM_SIZE, WIDTHS, OFFSETS, CAMBERS); track and camber move
+		// the car's own wheels too. False when the wheel file is not in yet: call again when wheelPack() has resolved.
+		canTune: !! model && ! D.open,
+		get wheelId() { return tuned ? tuned.id : null; },
+		setWheels( wid, st ) {
+
+			if ( ! model || D.open ) return true;
+			st = st || [];
+			wheels.forEach( w => { const s = Math.sign( w.x0 ) || 1; w.pivot.position.x = w.x0 + s * ( OFFSETS[ st[ 2 ] ] || 0 ); w.pivot.rotation.z = w.pivot.userData.cam = s * ( CAMBERS[ st[ 3 ] ] || 0 ); if ( w.pivot.userData.x0 !== undefined ) w.pivot.userData.x0 = w.pivot.position.x; } ); // (userData: bodymotion.js sets the pivots while driving)
+			const key = wid ? [ wid, st[ 0 ] ?? 1, st[ 1 ] || 0 ].join() : '';
+			if ( ( tuned ? tuned.key : '' ) === key ) return true;
+			if ( tuned ) {
+
+				for ( const p of tuned.parts ) { p.spin.removeFromParent(); if ( p.still ) p.still.removeFromParent(); p.spin.traverse( o => { if ( o.isMesh && ! o.userData.shared ) o.geometry.dispose(); } ); }
+				for ( const m of tuned.mats.values() ) m.dispose();
+				for ( const w of wheels ) w.own.visible = true;
+				tuned = null;
+
+			}
+
+			if ( ! wid ) return true;
+			if ( ! wheelsReady() ) return false;
+			// lit and flagged like the wheels they replace (main.js sets the reflection and the shadow flags once, on the whole car)
+			let ref = null; wheels[ 0 ].own.traverse( o => { if ( o.isMesh && ! ref ) ref = o; } );
+			const mats = new Map(), parts = [], tr = [];
+			wheels.forEach( ( w, i ) => {
+
+				const t = tunedWheel( wid, { R: w.r, W: w.w, size: st[ 0 ] ?? 1, width: st[ 1 ] || 0, side: Math.sign( w.x0 ) || 1, front: i < 2, mats, brakes: id !== 'touring' } );
+				if ( ! t ) return;
+				for ( const g of [ t.spin, t.still ] ) if ( g ) g.traverse( o => { if ( o.isMesh && ref ) { o.castShadow = ref.castShadow; o.receiveShadow = ref.receiveShadow; if ( ref.userData.sh ) o.userData.sh = 1; } } );
+				w.own.visible = false; w.spin.add( t.spin ); if ( t.still ) w.pivot.add( t.still );
+				parts.push( t ); for ( const m of t.rims ) if ( ! tr.includes( m ) ) tr.push( m );
+
+			} );
+			if ( ! parts.length ) return false;
+			if ( ref ) for ( const m of mats.values() ) { m.envMap = ref.material.envMap; m.envMapIntensity = ref.material.envMapIntensity; m.needsUpdate = true; }
+			tuned = { id: wid, key, parts, mats, rims: tr };
+			paintRims( tr, rimHex );
+			return true;
 
 		},
 		// any paint colour (garage colour picker)

@@ -138,7 +138,24 @@ body.nrw #v-modes[data-page=event] .md-detail { position:static; display:flex; b
 #menu #v-garage .gcat button { flex:none; display:inline-flex !important; padding:.43rem .86rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface); font:600 1rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
 #menu #v-garage .gcat button.on { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
 #menu #v-garage .gcat button.focus, #menu #v-garage .gcat button:hover { border-color:var(--ui-focus); }
-#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.fixed .gcat [data-c=wheels] { display:none !important; }
+#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels] { display:none !important; }
+/* the wheel shop (19 Dec 2026): tiles as the car cards, the pictures one strip (public/wheels.webp) */
+#menu #v-garage #gwh { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; padding:.57rem 1.14rem .3rem; }
+body.nrw #menu #v-garage #gwh { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#v-garage .wcard { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:.14rem; padding:.29rem .2rem .36rem; background:var(--ui-surface); border:2px solid var(--ui-line); border-radius:var(--ui-r-md); transition:border-color var(--ui-fast) var(--ui-ease); }
+#v-garage .wcard:hover { border-color:var(--ui-focus); }
+#v-garage .wcard[aria-pressed=true] { background:var(--ui-surface-2); border-color:var(--ui-focus); }
+#v-garage .wcard i { display:block; width:4.43rem; height:4.43rem; background:url(/wheels.webp) 0 0 / 1600% 100% no-repeat; }
+#v-garage .wcard i.own { background-size:contain; background-position:center; }
+#v-garage .wcard b { font:600 .93rem/1.15 var(--ui-display); letter-spacing:.02em; text-align:center; color:var(--ui-ink); }
+#v-garage .wcard[aria-pressed=true] b { color:var(--ui-focus-hi); }
+#v-garage .wcard em { font:600 .79rem/1.1 var(--ui-mono); font-style:normal; text-align:center; color:var(--ui-ink-2); }
+#v-garage .wcard.locked i { filter:grayscale(1) brightness(.6); }
+#v-garage .wcard.locked b { color:var(--ui-ink-2); }
+#v-garage #gwh-info { margin:0; min-height:1.3rem; padding:.2rem 1.14rem .4rem; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
+#v-garage #gwh-info:empty { display:none; }
+/* a row main.js hides (rim colour on a one-picture wheel, rim size on a whole wheel): the rows' own display beat [hidden] */
+.opt[hidden] { display:none !important; }
 #menu #v-garage .panel .scroll { padding:0 .86rem; }
 #menu #v-garage.lockv .panel .sec.gcarsec:not(.gc-off) { display:flex; }
 #menu #v-garage #gfleet { position:static; max-height:none; padding:.57rem 1.14rem 1.14rem; background:none; border:0; border-radius:0; }

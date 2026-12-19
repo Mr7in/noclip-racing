@@ -368,7 +368,7 @@ body.nrw.sub #topbar { row-gap:0; }
 #glock i { display:block; height:.4rem; margin:.5rem 0 .35rem; background:rgba(255,255,255,.15); border-radius:.2rem; overflow:hidden; }
 #glock u { display:block; height:100%; background:linear-gradient(90deg,#1d5fd0,#2c9bff); text-decoration:none; transition:width .35s; }
 #glock small { font:500 .8rem var(--ui-body); color:#c9cdd3; }
-#v-garage.lockv .panel .sec, #v-garage.fixed .sec.gpaint, #v-garage.fixed [data-opt=rim], #v-garage.fixed .gplate { display:none; }
+#v-garage.lockv .panel .sec, #v-garage.fixed .sec.gpaint, #v-garage.fixed .gplate { display:none; }
 body.carfixed #pause [data-opt=color], body.carfixed #pause [data-opt=rim] { display:none; }
 .gcard.locked { border-top-color:#2c6fb3; opacity:.82; }
 .gcard.locked b::before { content:'🔒 '; font-size:.85em; }

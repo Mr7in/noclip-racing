@@ -1,17 +1,19 @@
 // Experience points (XP): one ledger for everything you do while driving. Every mode reports events with
 // xp.award( kind, n ) and this file decides what they are worth, so a new mode only has to send its events.
-// Levels 1..30 on a curve that gets steeper: about 30 hours of normal play to reach 30 (since 15 Dec 2026). Cars open on levels
+// Levels 1..50 on a curve that gets steeper: about 30 hours of normal play to reach 30 (since 15 Dec 2026) and some 70 to
+// reach 50 (the cap went from 30 to 50 on 19 Dec 2026 for the tuning parts, src/tuning.js: the curve to 30 is the same, it only goes on). Cars open on levels
 // (src/badges.js XP_UNLOCKS), and so do titles. The total is kept in the browser and, for a signed-in player, on
 // the server (POST /api/xp adds what this device earned since the last sync, so two devices add up).
 
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 50;
+const CURVE_LEVEL = 30; // the level the curve is fixed at (TOP), also the old cap
 // 15 Dec 2026 (Martin: the cars opened too fast and a level meant nothing): three times the XP to the top and a steeper
 // curve. Level 2 takes about ten minutes of driving instead of three, level 5 an evening, level 30 some thirty hours.
 const TOP = 90000; // XP for level 30 (was 30 000)
 const EXP = 1.7; // was 1.6
-const K = TOP / Math.pow( MAX_LEVEL - 1, EXP );
+const K = TOP / Math.pow( CURVE_LEVEL - 1, EXP );
 // the curve before 15 Dec 2026: what a player had reached then (main.js keeps the cars they had opened)
-export const levelOfV1 = total => { const K1 = 30000 / Math.pow( MAX_LEVEL - 1, 1.6 ); let L = 1; while ( L < MAX_LEVEL && total >= Math.round( K1 * Math.pow( L, 1.6 ) ) ) L ++; return L; };
+export const levelOfV1 = total => { const K1 = 30000 / Math.pow( CURVE_LEVEL - 1, 1.6 ); let L = 1; while ( L < CURVE_LEVEL && total >= Math.round( K1 * Math.pow( L, 1.6 ) ) ) L ++; return L; };
 
 // total XP needed to reach a level (level 1 = 0)
 export const xpFor = L => L <= 1 ? 0 : Math.round( K * Math.pow( Math.min( L, MAX_LEVEL ) - 1, EXP ) );
@@ -55,6 +57,7 @@ export const TITLES = [
 	[ 1, 'Õpilasjuht' ], [ 3, 'Pühapäevasõitja' ], [ 6, 'Linnasõitja' ], [ 9, 'Kristiine kulgur' ], [ 12, 'Tänavarebane' ],
 	[ 15, 'Laagna kanali kiirlane' ], [ 18, 'Ülemiste neljapäevane' ], [ 21, 'Smuuli kuningas' ], [ 24, 'Kloostrimetsa legend' ],
 	[ 27, 'Tallinna äss' ], [ 30, 'Linnaringi meister' ],
+	[ 35, 'Tuuningumeister' ], [ 40, 'Harjumaa kiireim' ], [ 45, 'Eesti meister' ], [ 50, 'Tallinn Racingu legend' ],
 ];
 export const titleOf = L => { let s = TITLES[ 0 ][ 1 ]; for ( const [ l, n ] of TITLES ) if ( L >= l ) s = n; return s; };
 export const titleAt = L => ( TITLES.find( ( [ l ] ) => l === L ) || [] )[ 1 ] || null;

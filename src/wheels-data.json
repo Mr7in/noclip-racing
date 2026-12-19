@@ -1,0 +1,100 @@
+{
+	"apex": {
+		"name": "Apex SW8",
+		"w": 1.213,
+		"paint": [
+			"Spoon"
+		]
+	},
+	"infinity": {
+		"name": "Infinity M7",
+		"w": 1.177,
+		"paint": [
+			"Mugen"
+		]
+	},
+	"werk": {
+		"name": "Werk Master L1",
+		"w": 1.198,
+		"paint": [
+			"Material.001"
+		]
+	},
+	"comet": {
+		"name": "Comet FF",
+		"w": 1.02,
+		"paint": [
+			"Material.001"
+		]
+	},
+	"rotary": {
+		"name": "Rotary Seven",
+		"w": 1.401
+	},
+	"mesh": {
+		"name": "Mesh RS",
+		"w": 1.196,
+		"paint": [
+			"SeconadryColor"
+		]
+	},
+	"basket": {
+		"name": "Basket Sport",
+		"w": 0.804,
+		"paint": [
+			"Wheel"
+		]
+	},
+	"rotor": {
+		"name": "Rotor USF",
+		"w": 1.012,
+		"paint": [
+			"Material.004"
+		]
+	},
+	"tourer": {
+		"name": "Grand Tourer V",
+		"w": 0.802,
+		"paint": [
+			"Material"
+		]
+	},
+	"dish": {
+		"name": "Deep Dish 13",
+		"w": 0.972,
+		"whole": 1
+	},
+	"tuner": {
+		"name": "Street Tuner",
+		"w": 1.023
+	},
+	"sideways": {
+		"name": "Sideways D1",
+		"w": 1.239,
+		"paint": [
+			"Main_color"
+		]
+	},
+	"pony": {
+		"name": "Pony 64",
+		"w": 0.638,
+		"whole": 1
+	},
+	"oval": {
+		"name": "Oval Aero",
+		"w": 0.962,
+		"whole": 1
+	},
+	"stud": {
+		"name": "Ice Stud",
+		"w": 0.666,
+		"whole": 1
+	},
+	"trail": {
+		"name": "Trail Six",
+		"w": 0.939,
+		"paint": [
+			"Material_236591"
+		]
+	}
+}

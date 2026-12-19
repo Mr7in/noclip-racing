@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><base href="/"><title>wheel views</title><body style="margin:0;background:#12151a">
+<script type="module">
+// Check sheets and garage tiles of the tuning wheels. Run: npx vite --port 5199, then python3 scripts/icons/wheels.py
+//   sheet( ids ): each wheel from the front 3/4, straight on, and from behind, on a tyre as the game makes it
+//   tiles( ids, px ): one strip of square tiles (the face straight on), transparent: public/wheels.webp
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { wheelPack, tunedWheel, WHEEL_IDS, WHEEL_DATA, paintRims } from '/src/wheels.js';
+const q = new URLSearchParams( location.search );
+const S = 420;
+const renderer = new THREE.WebGLRenderer( { antialias: true, alpha: true, preserveDrawingBuffer: true } );
+renderer.setSize( S, S ); renderer.setClearColor( 0, 0 );
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator( renderer ).fromScene( new RoomEnvironment(), 0.03 ).texture; scene.environmentIntensity = 0.7;
+const sun = new THREE.DirectionalLight( 0xffffff, 2.2 ); sun.position.set( 4, 5, 3 ); scene.add( sun );
+scene.add( new THREE.HemisphereLight( 0xcfe0ff, 0x30343c, 0.9 ) );
+const cam = new THREE.PerspectiveCamera( 22, 1, 0.1, 100 );
+const shot = ( id, dir, o = {} ) => {
+
+	const w = tunedWheel( id, { R: 0.32, W: 0.225, size: o.size ?? 1, width: 0, side: 1, front: true } );
+	if ( o.rim !== undefined ) paintRims( w.rims, o.rim );
+	scene.add( w.spin ); if ( w.still ) scene.add( w.still );
+	cam.position.set( ...dir ).normalize().multiplyScalar( 2.05 ); cam.lookAt( 0, 0, 0 );
+	renderer.render( scene, cam );
+	scene.remove( w.spin ); if ( w.still ) scene.remove( w.still );
+	return renderer.domElement;
+
+};
+window.sheet = ( ids = WHEEL_IDS, o ) => {
+
+	const c = document.createElement( 'canvas' ); c.width = S * 3; c.height = S * ids.length; const g = c.getContext( '2d' );
+	g.fillStyle = '#39404a'; g.fillRect( 0, 0, c.width, c.height );
+	ids.forEach( ( id, i ) => {
+
+		[ [ 1, 0.25, 0.75 ], [ 1, 0, 0.001 ], [ - 1, 0.25, 0.75 ] ].forEach( ( d, k ) => g.drawImage( shot( id, d, o ), k * S, i * S ) );
+		g.fillStyle = '#fff'; g.font = '22px sans-serif'; g.fillText( id + ' | ' + WHEEL_DATA[ id ].name + ( WHEEL_DATA[ id ].whole ? ' | whole' : '' ), 10, i * S + 26 );
+
+	} );
+	return c.toDataURL( 'image/jpeg', 0.9 );
+
+};
+window.tiles = ( ids = WHEEL_IDS, px = 160 ) => {
+
+	const c = document.createElement( 'canvas' ); c.width = px * ids.length; c.height = px; const g = c.getContext( '2d' );
+	ids.forEach( ( id, i ) => g.drawImage( shot( id, [ 1, 0.1, 0.32 ] ), i * px, 0, px, px ) );
+	return c.toDataURL( 'image/png' );
+
+};
+await wheelPack( q.get( 'pack' ) || '/scripts/models/out/wheels.glb' );
+window.ready = true;
+</script>

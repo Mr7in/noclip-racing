@@ -25,6 +25,7 @@ export const ROAD_K = 0.4;
 const D = Math.PI / 180, G = 9.81;
 const MAX_P = 6.5 * D, MAX_R = 8 * D;
 const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _a = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3( 0, 1, 0 );
+const _qc = new THREE.Quaternion(), FWD = new THREE.Vector3( 0, 0, 1 );
 
 export class BodyMotion {
 
@@ -115,6 +116,8 @@ export class BodyMotion {
 			// the wheel stays upright on the road while the shell leans over it
 			_qs.setFromAxisAngle( UP, vehicle.wheels[ i ] && vehicle.wheels[ i ].front ? steer : 0 );
 			pv.quaternion.copy( _qi ).multiply( _qs );
+			// camber from the tuning shop (car.js setWheels): the wheel leans in its own frame, under the steering
+			if ( pv.userData.cam ) pv.quaternion.multiply( _qc.setFromAxisAngle( FWD, pv.userData.cam ) );
 
 		} );
 

@@ -40,6 +40,23 @@
   - "2024 Hyundai Ioniq 5 N NPX1 Concept" by ddiaz-design (CC BY-NC-SA 4.0; simplified, wheels separated, paint made tintable), https://sketchfab.com/3d-models/2024-hyundai-ioniq-5-n-npx1-concept-357dc384d32342dea4be8f2511b969b3
   - "2023 Hyundai N Vision 74 Concept" by outpiston (CC BY-NC-SA 4.0; simplified, wheels separated, front wheels made the rear size, paint made tintable), https://sketchfab.com/3d-models/b2bd6b90d9364c76956ab04510cb94fe
   - "MAN Lion's City 12G (EfficiencyHybrid)" by KarpWorkz (CC BY 4.0; Made By KarpWorkz; thinned to one vertex-coloured mesh, repainted in TLT's livery), https://sketchfab.com/3d-models/f4910577387c491bb37832d4abb1b01e
+- Tuning shop wheels (Sketchfab, all CC BY 4.0; simplified, scaled to each car, tyres and brakes made by the game, makers' names and marks taken off):
+  - Apex SW8: "Spoon SW388 (Low&High Poly)" by TinoD2, https://sketchfab.com/3d-models/069b86d4b4a2492e92eb3349805479f9
+  - Infinity M7: "Mugen M7 Tuner Car Wheel" by TinoD2, https://sketchfab.com/3d-models/3efc6a0cb9cc44d9adf24e226991a261
+  - Werk Master L1: "Meister L1 3P" by mirz1911, https://sketchfab.com/3d-models/b4d1f40355b745049fe5990674b5910e
+  - Comet FF: "Kyusha Shoes Meteor FF" by jonver87, https://sketchfab.com/3d-models/79d3c95516dc4e3693ce0e1fcdaf7909
+  - Rotary Seven: "MAZDA_RX7_ Wheel" by namandeep444, https://sketchfab.com/3d-models/ac11fffbbb504d118d988f5f2dc438f9
+  - Mesh RS: "BBS RS16 Tuner Car Wheel" by TinoD2, https://sketchfab.com/3d-models/4e50d45e5ff04d00927a50c150e088c1
+  - Basket Sport: "BBS Wheel" by Serjogasan, https://sketchfab.com/3d-models/f7790f517f3e42fb91a00fb9a0405cd6
+  - Rotor USF: "Rotiform USF" by jonver87, https://sketchfab.com/3d-models/af96ede3c79849e0967017c7af56e1c4
+  - Grand Tourer V: "Aston Martin Tyre" by kryoxshade, https://sketchfab.com/3d-models/d66d6b0252e54e298fe685d023c8b2a2
+  - Deep Dish 13: "Stance Wheel R13x10"" by terllok, https://sketchfab.com/3d-models/6c8a9dc226b64454a3af8dc37f7359ec
+  - Street Tuner: "Tuner Wheel" by TinoD2, https://sketchfab.com/3d-models/8ea8e18f0c9a4044a694e2a03fc4beb1
+  - Sideways D1: "Racing Wheel - Work Emotion CR-KAI" by gordeykomark, https://sketchfab.com/3d-models/3025fa1677784df99abcf1cd2a30c5fa
+  - Pony 64: "1964 Ford Mustang Wheel" by KrStolorz, https://sketchfab.com/3d-models/a9ed408502d142b999cbfd77fca5420a
+  - Oval Aero: "Hoosier Tire on Aero Wheel" by grantdyer30, https://sketchfab.com/3d-models/999400c54aca44f399b5f4a3982a49f1
+  - Ice Stud: "Studded Tyre [derivative]" by romullus, https://sketchfab.com/3d-models/8500728c373d4d269e84ed3c2360b3e8
+  - Trail Six: "Wheel For Toyota Hilux Revo 2015 (SR5)" by Asadawut.Kaewma, https://sketchfab.com/3d-models/2dd024bf9a364b268cfcf3a1a6602ba5
 - Parked cars (Sketchfab, all CC BY 4.0, simplified and recoloured):
   - "Audi A4 B8", "Opel Astra G", "Volkswagen Passat B5", "Volkswagen Passat B6", "Skoda Octavia 2000", "Volvo S60 R" by Ruletă (romanian_guy_0069), https://sketchfab.com/romanian_guy_0069
   - "BMW E39 Free" by Black Snow (BlackSnow02), https://sketchfab.com/3d-models/bmw-e39-free-531a5a93da5d493d9918eb36f011c20d

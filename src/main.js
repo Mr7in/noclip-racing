@@ -9,7 +9,9 @@ import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from 
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { driftTune, DRIFT0, DTUNE } from './drive.js';
 import { voiceFor } from './engine-voices.js';
-import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carModel, hasCarModel } from './car.js';
+import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, carModel, hasCarModel } from './car.js';
+import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
+import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen } from './tuning.js';
 import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor } from './badges.js';
 import { Secrets } from './secret.js';
 import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL, levelOfV1 } from './xp.js';
@@ -170,6 +172,8 @@ const S = {
 	colors: store.get( 'colors', {} ),
 	height: store.get( 'height', 0 ),
 	rims: store.get( 'rims', {} ),
+	wheels: store.get( 'wheels', {} ), // tuning shop wheel per car (wheels.js id; none = the car's own)
+	stance: store.get( 'stance', {} ), // per car [ rim size, tyre width, track, camber ] steps (wheels.js)
 	exhaust: store.get( 'exhaust', 0 ),
 	// engine sound: 'synth' (the engine model in public/engine-worklet.js, the default since 9 Dec 2026: key engsnd3 moved
 	// everyone onto it once) or 'rec' (the old recorded loops). turbo: how loud the turbo is, 0 quiet / 1 normal / 2 loud
@@ -231,6 +235,13 @@ setPoltLevel( () => ( store.get( 'polt', null ) || {} ).lvl || 0 );
 if ( store.get( 'xpkeep', null ) === null ) store.set( 'xpkeep', levelOfV1( xp.total ) );
 const xpKeep = store.get( 'xpkeep', 1 ) || 1;
 const carOpen = id => ( account.paid && ! isHidden( id ) ) || isOpen( id, tokensFound(), tokensAll(), Math.max( xp.level, xpKeep ) );
+// ---- tuning (src/tuning.js, .claude/rules/tuning.md): a part opens once and fits every car ----
+// parts won in the game are kept in the store (`parts`: none can be won before stage 2); ?tuneall opens every part, to look
+const partsOwned = new Set( store.get( 'parts', [] ) ), TUNE_ALL = new URLSearchParams( location.search ).has( 'tuneall' );
+const wheelIsOpen = id => wheelOpen( id, xp.level, partsOwned, TUNE_ALL );
+const stanceOf = id => S.stance[ id ] || [ 1, 0, 0, 0 ];
+const wheelOf = id => { const w = S.wheels[ id ]; return w && WHEEL_DATA[ w ] && wheelIsOpen( w ) ? w : null; };
+let gwPeek = null; // a locked wheel looked at on the turntable car (never saved, never driven)
 // its price as the server words it ('' = nothing for sale: the button is never drawn)
 let payPrice = '';
 if ( ! carOpen( S.car ) ) S.car = isNewPlayer() ? STARTERS[ 0 ] : 'rally';
@@ -616,6 +627,7 @@ function makeCar( id ) {
 	car.setEmblem( ownEmblem() );
 	setEnv( car, envTex, 0.9 );
 	car.setRim( RIMS[ S.rims[ id ] || 0 ] );
+	fitWheels( car );
 	scene.add( car.root, car.shadow );
 	// the car casts no shadow into the kept shadow map (it would stay behind as a ghost): it gets its projected one
 	car.root.traverse( o => { if ( o.isMesh ) { o.castShadow = false; o.receiveShadow = true; o.userData.sh = 1; } } );
@@ -702,6 +714,7 @@ function buildShow( id ) {
 	setEnv( c, studioEnv, 0.55 );
 	c.root.position.y = 0.56;
 	c.setRim( RIMS[ S.rims[ id ] || 0 ] );
+	fitWheels( c );
 	return c;
 
 }
@@ -728,6 +741,7 @@ function makeShowCar() {
 		// repainted or re-rimmed while it was put away
 		if ( ! carFixed( vid ) ) { const v = S.colors[ vid ] || 0; if ( typeof v === 'string' ) c.setHex( v ); else c.setColor( v ); }
 		c.setRim( RIMS[ S.rims[ vid ] || 0 ] );
+		fitWheels( c, vid === S.car && gwPeek || undefined );
 
 	}
 
@@ -952,7 +966,12 @@ const OPTS = {
 	box: { label: 'Käigukast', values: [ 'auto', 'semi', 'manual' ], names: [ 'Automaat', 'Poolautomaat', 'Manuaal' ], get: () => S.aid.box, set: v => setAid( { box: v } ) },
 	car: { label: 'Auto', get values() { return CAR_SPECS.filter( c => carOpen( c.id ) ).map( c => c.id ); }, get names() { return CAR_SPECS.filter( c => carOpen( c.id ) ).map( c => c.name ); }, get: () => S.car, set: v => selectCar( v ) },
 	color: { label: 'Värv', values: [ 0, 1, 2, 3, 4, 'x' ], names: [ 'Tehase', 'Värv 2', 'Värv 3', 'Värv 4', 'Värv 5', 'Oma' ], get: () => typeof S.colors[ S.car ] === 'string' ? 'x' : S.colors[ S.car ] || 0, set: v => { setPaint( v === 'x' ? $( 'g-color' ).value : v ); } },
-	rim: { label: 'Veljed', values: [ 0, 1, 2, 3, 4, 5 ], names: [ 'Tehase', 'Mustad', 'Kuldsed', 'Valged', 'Punased', 'Sinised' ], get: () => S.rims[ S.car ] || 0, set: v => { S.rims[ S.car ] = v; store.set( 'rims', S.rims ); applyRims(); } },
+	rim: { label: 'Velje värv', values: [ 0, 1, 2, 3, 4, 5 ], names: [ 'Tehase', 'Mustad', 'Kuldsed', 'Valged', 'Punased', 'Sinised' ], get: () => S.rims[ S.car ] || 0, set: v => { S.rims[ S.car ] = v; store.set( 'rims', S.rims ); applyRims(); } },
+	// stance (19 Dec 2026): rim size and tyre width only on a tuning shop rim, track and camber on any wheel
+	wsize: stOpt( 0, 'Velje suurus', [ 'S', 'M', 'L', 'XL' ] ),
+	wwidth: stOpt( 1, 'Rehvi laius', [ 'Tehase', 'Lai', 'Väga lai' ] ),
+	woff: stOpt( 2, 'Rööbe', [ 'Tehase', '+12 mm', '+24 mm', '+36 mm' ] ),
+	wcam: stOpt( 3, 'Kalle', [ '0°', '2°', '4°', '6°' ] ),
 	height: { label: 'Kõrgus', values: [ 0, 1, 2 ], names: [ 'Tehase', 'Madal', 'Väga madal' ], get: () => S.height, set: v => { S.height = v; store.set( 'height', v ); applyTune(); } },
 	exhaust: { label: 'Summuti', values: [ 0, 1 ], names: [ 'Tehase', 'Sport' ], get: () => S.exhaust, set: v => { S.exhaust = v; store.set( 'exhaust', v ); applyTune(); } },
 	place: { label: 'Koht', values: PLACES.map( ( _, i ) => i ), names: PLACES.map( p => p.name ), get: () => S.place, set: v => { S.place = v; store.set( 'place', v ); if ( ! started ) return; if ( inMenu ) { game.stop(); goPlace( v ); } else pendingPlace = v; } },
@@ -973,7 +992,7 @@ const OPTS = {
 	music: { label: 'Muusika', values: [ 0, 0.25, 0.5, 0.75, 1 ], names: [ 'Väljas', '25%', '50%', '75%', '100%' ], get: () => S.music, set: v => { S.music = v; store.set( 'music', v ); audio.unlock(); audio.musicLevel(); } },
 };
 // analytics: every settings change by hand (the aids, car and colour report themselves)
-for ( const k of [ 'rim', 'height', 'exhaust', 'place', 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho', 'fps', 'detail', 'sfx', 'music', 'engsnd', 'turbo' ] ) {
+for ( const k of [ 'rim', 'wsize', 'wwidth', 'woff', 'wcam', 'height', 'exhaust', 'place', 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho', 'fps', 'detail', 'sfx', 'music', 'engsnd', 'turbo' ] ) {
 
 	const o = OPTS[ k ], set = o.set;
 	o.set = v => { set( v ); track( 'set', k, k === 'place' ? PLACES[ v ] && PLACES[ v ].name !== 'Kodu' ? PLACES[ v ].name : 'other' : v ); };
@@ -1020,6 +1039,36 @@ function setPaint( v ) {
 const RIMS = [ null, 0x141416, 0xc9a13b, 0xf0f0ee, 0xb81d24, 0x2456c8 ];
 function applyRims() { for ( const c of [ car, showCar ] ) if ( c && ( c !== car || c.id === S.car ) ) c.setRim( RIMS[ S.rims[ c.id || S.car ] || 0 ] ); }
 
+// The tuning shop wheel a car wears (and its stance), put on when the car is built. The wheel file comes on demand: the
+// street car is then built again with it (as when an XP car's model arrives), a garage car takes it where it stands.
+function fitWheels( c, wid = wheelOf( c.id ) ) {
+
+	if ( ! c.setWheels || c.setWheels( wid, stanceOf( c.id ) ) ) return;
+	wheelPack().then( ok => {
+
+		if ( ! ok ) return;
+		if ( c === car ) makeCar( c.id );
+		else if ( showCache.get( c.id ) === c ) { c.setWheels( c === showCar && c.id === S.car && gwPeek || wheelOf( c.id ), stanceOf( c.id ) ); refreshUI(); }
+
+	} );
+
+}
+// a change in the garage: the turntable car at once, the street car is built again on the way out (carStale)
+function applyWheels() { if ( showCar && showCar.id === S.car ) fitWheels( showCar, gwPeek || undefined ); carStale = true; }
+function pickWheel( id ) {
+
+	if ( id && ! wheelIsOpen( id ) ) { gwPeek = id; track( 'set', 'wheelpeek', id ); }
+	else { gwPeek = null; if ( id ) S.wheels[ S.car ] = id; else delete S.wheels[ S.car ]; store.set( 'wheels', S.wheels ); track( 'set', 'wheel', id || 'own' ); }
+	applyWheels();
+	refreshUI();
+
+}
+function stOpt( i, label, names ) {
+
+	return { label, values: names.map( ( _, k ) => k ), names, get: () => stanceOf( S.car )[ i ] ?? 0, set: v => { const st = [ ...stanceOf( S.car ) ]; st[ i ] = v; S.stance[ S.car ] = st; store.set( 'stance', S.stance ); applyWheels(); } };
+
+}
+
 const DROP = [ 0, 0.045, 0.08 ];
 let showDrop = 0, showDropNow = 0;
 function applyRide() {
@@ -1040,7 +1089,7 @@ function applyTune() {
 }
 
 // How each option is drawn: cyc = value with arrows, seg = every value as a button, sw = colour chips, slider = a volume slider.
-const UI = { model: 'seg', phys: 'seg', aid: 'seg', abs: 'seg', tc: 'seg', esc: 'seg', steer: 'seg', brake: 'seg', box: 'seg', car: 'cyc', color: 'sw', rim: 'sw', height: 'seg', exhaust: 'seg', place: 'cyc', cam: 'cyc', cfov: 'cyc', tilt: 'seg', susp: 'seg', rush: 'seg', tacho: 'seg', fps: 'seg', detail: 'cyc', sfx: 'slider', music: 'slider', dthold: 'tune', dtgas: 'tune', dtspin: 'tune', dtcap: 'tune', dtcarry: 'tune', dtpush: 'tune' };
+const UI = { model: 'seg', phys: 'seg', aid: 'seg', abs: 'seg', tc: 'seg', esc: 'seg', steer: 'seg', brake: 'seg', box: 'seg', car: 'cyc', color: 'sw', rim: 'sw', wsize: 'seg', wwidth: 'seg', woff: 'seg', wcam: 'seg', height: 'seg', exhaust: 'seg', place: 'cyc', cam: 'cyc', cfov: 'cyc', tilt: 'seg', susp: 'seg', rush: 'seg', tacho: 'seg', fps: 'seg', detail: 'cyc', sfx: 'slider', music: 'slider', dthold: 'tune', dtgas: 'tune', dtspin: 'tune', dtcap: 'tune', dtcarry: 'tune', dtpush: 'tune' };
 const muteMem = {};
 const pctText = v => v <= 0 ? t( 'Väljas' ) : Math.round( v * 100 ) + '%';
 
@@ -1120,7 +1169,18 @@ buildOpts( $( 'pgfx' ), [ 'lang', 'detail', 'fps' ] );
 buildOpts( $( 'psound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
 buildOpts( $( 'hopts' ), [ 'place' ] );
 buildOpts( $( 'gopts-c' ), [ 'color' ] );
-buildOpts( $( 'gopts-w' ), [ 'rim' ] );
+buildOpts( $( 'gopts-w' ), [ 'rim', 'wsize', 'wwidth', 'woff', 'wcam' ] );
+// the wheel shop (19 Dec 2026): the car's own wheels, then every wheel of src/wheels.js in the order they open. A locked
+// one can be looked at on the car (gwPeek). The pictures are one strip, public/wheels.webp (scripts/icons/wheels.py tiles).
+for ( const id of [ null, ...WHEEL_ORDER ] ) {
+
+	const b = document.createElement( 'button' );
+	b.className = 'wcard nav'; b.dataset.w = id || '';
+	b.innerHTML = id ? `<i style="background-position:${ WHEEL_IDS.indexOf( id ) / ( WHEEL_IDS.length - 1 ) * 100 }% 0"></i><b>${ WHEEL_DATA[ id ].name }</b><em></em>` : '<i class="own"></i><b></b><em></em>';
+	b.onclick = () => { pickWheel( id ); focusOn( b ); };
+	$( 'gwh' ).append( b );
+
+}
 buildOpts( $( 'gopts' ), [ 'height', 'susp', 'exhaust' ] );
 
 // the garage: every car on one grid, no groups to open (Martin, 9 Dec 2026: the cars were hidden in three tabs). Each card
@@ -1154,7 +1214,8 @@ function setGarageCat( k ) {
 	if ( k === 'emblem' ) { showView( 'emblem', { push: true } ); return; }
 	if ( ! [ 'cars', 'paint', 'wheels', 'setup' ].includes( k ) ) k = 'cars';
 	if ( $( 'v-garage' ).classList.contains( 'lockv' ) ) k = 'cars';
-	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && ( k === 'paint' || k === 'wheels' ) ) k = 'setup';
+	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && k === 'paint' ) k = 'setup';
+	if ( $( 'v-garage' ).classList.contains( 'notune' ) && k === 'wheels' ) k = 'setup';
 	$( 'v-garage' ).dataset.gc = k;
 	for ( const b of $( 'g-cat' ).children ) { const on = b.dataset.c === k; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-selected', on ); }
 	for ( const sec of document.querySelectorAll( '#v-garage .panel .sec[data-c]' ) ) sec.classList.toggle( 'gc-off', sec.dataset.c !== k );
@@ -1178,6 +1239,7 @@ $( 'g-go' ).onclick = garageGo;
 // garage: an open car becomes the one you drive, a locked one is only shown (with what is still missing)
 function garagePick( id ) {
 
+	gwPeek = null;
 	if ( carOpen( id ) ) selectCar( id );
 	else { gview = id; track( 'set', 'peek', id ); refreshUI(); }
 	warmGarage();
@@ -1213,7 +1275,11 @@ function refreshUI() {
 	for ( const row of document.querySelectorAll( '.opt[data-opt]' ) ) {
 
 		const k = row.dataset.opt, o = OPTS[ k ], ui = UI[ k ] || 'cyc', cur = o.get(), idx = o.values.indexOf( cur );
-		if ( k === 'rim' ) row.hidden = !! ( showCar && showCar.id === S.car && showCar.hasRims === false );
+		// rims: hidden when nothing on the wheel takes paint (one-picture wheels, a fixed-livery car on its own wheels)
+		const sc = showCar && showCar.id === S.car ? showCar : null, tw = sc && sc.wheelId;
+		if ( k === 'rim' ) row.hidden = !! ( sc && ( sc.hasRims === false || ( carFixed( S.car ) && ! tw ) ) );
+		if ( k === 'wsize' ) row.hidden = ! tw || !! WHEEL_DATA[ tw ].whole;
+		if ( k === 'wwidth' ) row.hidden = ! tw;
 		row.firstElementChild.textContent = t( o.label );
 		if ( ui === 'cyc' ) row.querySelector( 'em' ).textContent = t( o.names[ idx ] ?? '' );
 		else if ( ui === 'seg' ) row.querySelectorAll( '.sg' ).forEach( ( b, i ) => { b.textContent = t( o.names[ i ] ); b.setAttribute( 'aria-pressed', i === idx ); } );
@@ -1251,7 +1317,7 @@ function refreshUI() {
 
 	}
 
-	if ( menuView !== 'garage' ) gview = null;
+	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; }
 	const vid = viewId(), nF = tokensFound(), nAll = tokensAll();
 	for ( const b of document.querySelectorAll( '.gcard' ) ) {
 
@@ -1279,6 +1345,23 @@ function refreshUI() {
 	const lockv = ! carOpen( vid );
 	$( 'v-garage' ).classList.toggle( 'lockv', lockv );
 	$( 'v-garage' ).classList.toggle( 'fixed', carFixed( vid ) );
+	$( 'v-garage' ).classList.toggle( 'notune', ! carTunable( vid ) );
+	{
+
+		const cur = gwPeek || wheelOf( S.car );
+		for ( const b of document.querySelectorAll( '.wcard' ) ) {
+
+			const id = b.dataset.w || null, open = ! id || wheelIsOpen( id ), u = id && WHEEL_UNLOCKS[ id ];
+			b.setAttribute( 'aria-pressed', id === ( cur || null ) );
+			b.classList.toggle( 'locked', ! open );
+			if ( ! id ) { b.querySelector( 'b' ).textContent = t( 'Tehase' ); b.querySelector( 'i' ).style.backgroundImage = `url(./cars/${ S.car }.webp)`; }
+			b.querySelector( 'em' ).textContent = ! id ? t( 'Auto enda veljed' ) : u.src === 'xp' ? `${ t( 'Level' ) } ${ u.lv }` : t( SRC_NAME[ u.src ] );
+
+		}
+		const u = gwPeek && WHEEL_UNLOCKS[ gwPeek ];
+		$( 'gwh-info' ).textContent = ! u ? '' : u.src === 'xp' ? t( 'Lukus: avaneb levelil %l. Sul on level %n.' ).replace( '%l', u.lv ).replace( '%n', xp.level ) : t( 'Lukus: %s. Tuleb mängu järgmise tuuninguuuendusega.' ).replace( '%s', t( SRC_NAME[ u.src ] ) );
+
+	}
 	setGarageCat( $( 'v-garage' ).dataset.gc || 'cars' );
 	document.body.classList.toggle( 'carfixed', carFixed( S.car ) );
 	if ( lockv && levelFor( vid ) ) {
@@ -6153,9 +6236,14 @@ if ( new URLSearchParams( location.search ).get( 'paid' ) ) {
 }
 
 // every car the badge count has opened gets its card once (also for badges found earlier or on another device)
+let shownParts = null;
 function checkUnlocks() {
 
 	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
+	// a wheel that opened (tuning.js): one line at the top. What is open the first time this runs is not news.
+	if ( ! shownParts ) shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) );
+	for ( const id of WHEEL_ORDER ) if ( wheelIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'wheel', id ); if ( ! TUNE_ALL ) toast( t( 'Uus velg garaažis: %n' ).replace( '%n', WHEEL_DATA[ id ].name ), 3500 ); }
+	store.set( 'partsShown', [ ...shownParts ] );
 	store.set( 'unlocksShown', [ ...shownUnlocks ] );
 
 }
