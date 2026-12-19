@@ -9,5 +9,7 @@
  { "id": "haabersti-ramp-5475", "x": -5475, "z": 1719, "what": "lanes along both barriers of the viaduct's ramp drawn under it: 0.8..1.4 m", "check": "lanes.py: no place over 0.2 m within 40 m" },
  { "id": "wall-lift-8000", "x": 8000, "z": -850, "what": "a wall's ground correction lifted a right street 0.5 m", "check": "lanes.py: no place within 20 m" },
  { "id": "seam-7300", "x": 7300, "z": -750, "what": "chunk seam along the carriageway: 0.23 m", "check": "lanes.py: no place within 20 m" },
- { "id": "garage-pelguranna", "x": -3027, "z": -1570, "what": "sunk garage yard level with the lawn (src/garage-ramps.json)", "check": "lanes.py: no place within 20 m" }
+ { "id": "garage-pelguranna", "x": -3027, "z": -1570, "what": "sunk garage yard level with the lawn (src/garage-ramps.json)", "check": "lanes.py: no place within 20 m" },
+ { "id": "deck-end-4010", "x": 4010, "z": 12, "what": "the car fell 0.85 m into a deck's round end under the street drawn over it (driveY)", "check": "lanes.py: no place within 20 m" },
+ { "id": "deck-end-2316", "x": -2316, "z": 3312, "what": "the same at a ramp's foot: 0.19 m", "check": "lanes.py: no place over 0.15 m on way 17909 or 15146 within 20 m" }
 ]

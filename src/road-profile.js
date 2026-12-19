@@ -18,6 +18,14 @@ export function reachesDeck( y, yRef, foot ) {
 
 }
 
+// On a deck: the height that carries the car, the deck's or that of a street drawn up to 1.5 m over it (a deck's round end dips under
+// the street it runs into). `street` NaN: none there.
+export function overDeck( deck, street, yRef ) {
+
+	return street > deck && street < deck + 1.5 && ( yRef === undefined || yRef > street - 1.5 ) ? street : deck;
+
+}
+
 // Pirita, north bank. Along and across the path between the two surveyed
 // points. The smoothed hillside contains the high road even before spreading.
 // Cap the off-road surface at the path and taper back into the existing bank.

@@ -75,4 +75,14 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	setOffStreets( [ 20, 100, 60, 100, 100, 100 ] ); liftData( b, T, () => 5 ); assert.deepEqual( b.w[ 0 ][ 9 ], [ 7, 7, 7 ] );
 
 }
+// 4. Where a deck's end dips under the street it runs into the street carries the car (19 Dec 2026: 0.85 m down at 4010,12)
+{
+
+	const { overDeck } = await import( '../../src/road-profile.js' );
+	assert.equal( overDeck( 42.46, 43.3, 42.9 ), 43.3, 'the street over a deck\'s end' );
+	assert.equal( overDeck( 43.3, 37, 43.4 ), 43.3, 'the street under a viaduct leaves the deck alone' );
+	assert.equal( overDeck( 40, 46, 40.3 ), 40, 'a bank far above the deck does too' );
+	assert.equal( overDeck( 40, NaN, 40.3 ), 40, 'no street there' );
+
+}
 console.log( 'map invariants: ok' );

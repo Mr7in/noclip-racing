@@ -39,10 +39,12 @@ export async function pull() {
 		console.log( det, rows.length, 'squares in D1,', kept, 'newer here' );
 
 	}
-	const V = ( await get( 'health?d=verdicts' ) ).rows, f = path.join( LATEST, 'verdicts.json' ), local = read( f ), remote = {};
+	const V = ( await get( 'health?d=verdicts' ) ).rows, f = path.join( LATEST, 'verdicts.json' ), local = read( f ), remote = {}, last = read( path.join( SNAP, 'pulled-verdicts.json' ) );
 	for ( const r of V ) { try { remote[ r.key ] = JSON.parse( r.why ); } catch { remote[ r.key ] = { verdict: r.verdict, why: r.why, date: r.day }; } } // (`why` holds the whole verdict as the detectors wrote it)
 	write( path.join( SNAP, 'pulled-verdicts.json' ), remote );
-	for ( const [ k, v ] of Object.entries( remote ) ) if ( ! local[ k ] ) local[ k ] = v; // a verdict here that differs is this run's and wins until it is pushed
+	// a verdict changed here since the last pull is this run's and wins until it is pushed; one left as it was pulled gives way to D1's
+	// (it always won: a run that pulled over an older copy wrote 11 verdicts of the run before it back, 19 Dec 2026)
+	for ( const [ k, v ] of Object.entries( remote ) ) if ( ! local[ k ] || JSON.stringify( local[ k ] ) === JSON.stringify( last[ k ] ) ) local[ k ] = v;
 	if ( Object.keys( local ).length ) write( f, local );
 	console.log( 'verdicts', V.length, 'in D1,', Object.keys( local ).length, 'here' );
 

@@ -406,3 +406,16 @@ paths:
 - bare-ways.py KIND=3 AREA=9000 (the city's service lanes on the 1 m bare ground): 309 ways, 195 runs, 0.45..2.7 m off. 44 ways are in (the ones whose ground the 5 m terrain also has); the other 265 were looked at in five places
   and looked right in four, but their squares are not rolled yet: run it again, leave out 21101 (a wall's end stands in the lane), roll, ship.
 - **view.py: WAIT=12000 or more when a street's height changed.** The 5 m ground mesh is shaped to the streets a few seconds after they are in; before that a lane that went down lies hidden under the ground and looks like a fault.
+
+## A deck's end under a street; what was tried for the drawn lips (map health lanes, 19 Dec 2026, late morning)
+- `driveY` took the deck's raster before the street's even where the deck's round end dips under the street it runs into (4010,12: 0.85 m down; -2316,3312; nothing of it in the picture). The higher of the two
+  counts now, up to 1.5 m over the deck (`overDeck`, road-profile.js; test in invariants.mjs).
+- why.py looks at the place's own offset now (half the places lay outside its 0.9 m) and lists in `on` what driveY had to choose from (deck, street, drawn top, tunnel): a step only in `on` is not in the picture.
+- NOT in, ready on branch `claude/drawn-plane`: the car on the drawn triangle's plane. `c.upY` holds one height per 0.5 m sub-cell and `paveOne` smooths it only with neighbours within 3 cm, so every street steeper than
+  6 % is a staircase under the wheels. With the winning triangle's tilt kept per sub-cell (`c.upT`, Int8, +0.55 MB a chunk) the rms of the second difference at 0.1 m falls from 16.5 to 4.8 mm on streets of 6..10 % (100,-60)
+  and from 25 to 14 mm over 10 %. A triangle steeper than 1 : 5.5 must keep its centre height (slivers run on stood 0.1 m too high). The gate refused it: 57 -> 58 places in 40 squares, because real edges of 0.14 m now
+  read 0.15..0.17 (426,-622; 5804,-519; 5750,-421; 86,657; -0,984; -59,225). Ship it together with the next fix that takes the drawn lips away.
+- Tried, NOT in: about 20 of the open places are the base map's carriageway polygon (type 4), whose triangles up to 6 m long run straight from higher ground beside a street over its outer lane, 0.15..0.3 m over the
+  ribbon (2747,1359; -4339,5368; 7168,-682; 8117,-2120; 2242,915; 1927,1926; -1006,4773). It is not laid too high: heightSmooth IS the street's height on its cells, a clamp there changes nothing. Passing `street` to
+  its Builder.polygon and laying it 3.5 cm under the ribbon removed 7 of them but left small dark slivers in the asphalt (-5487,1729; -1006,4773), also with the slivers' normals set upright; splitting
+  by the edges that cross the street's outline made metre-long dark wedges. Next idea: cut the polygon along the ribbon's outline (as pits.js `outside` does) instead of splitting triangles.

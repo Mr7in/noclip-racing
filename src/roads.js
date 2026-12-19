@@ -1,5 +1,5 @@
 import YARD from './ulemiste-yard.json';
-import { widthFn, reachesDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
+import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
@@ -5597,7 +5597,13 @@ export class Roads {
 
 			const v = this.sample( c.deck, fx, fy );
 			// a deck counts only for a car near its level: under a viaduct the street below is the ground
-			if ( reachesDeck( v, yRef, this.onFootDeck( c, fx, fy ) ) ) return v + 0.065;
+			if ( reachesDeck( v, yRef, this.onFootDeck( c, fx, fy ) ) ) {
+
+				// where a deck's round end dips under the street it runs into, the street drawn over it carries the car (4010,12: 0.85 m down
+				// into the deck's end; map health 19 Dec 2026). Only a street within a car's reach over it, never a bank far above
+				return overDeck( v, c.roadY ? this.sample( c.roadY, fx, fy ) : NaN, yRef ) + 0.065;
+
+			}
 
 		}
 
