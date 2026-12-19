@@ -1,0 +1,9 @@
+[
+ { "id": "fork-hundipea", "x": -9316, "z": 13820, "what": "slip road beside the motorway stood 0.17 m under its ribbon's edge", "check": "steps.py: no place within 20 m" },
+ { "id": "fork-tabasalu", "x": -5843, "z": 13787, "what": "a loop that comes back beside itself: 0.21 m edge along the lane", "check": "steps.py: no place within 20 m" },
+ { "id": "fork-raudtee-slip", "x": -6392, "z": 9838, "what": "the main road's footway band lay 0.19 m over the slip road's lane", "check": "steps.py: no place within 20 m" },
+ { "id": "paving-hoov-1094", "x": 1094, "z": 503, "what": "yard lane over paving laid straight from the higher street: 0.24 m", "check": "steps.py: no place within 20 m" },
+ { "id": "paving-hoov-7044", "x": -7044, "z": 4758, "what": "yard lane over a footway on a slope: 0.22 m", "check": "steps.py: no place within 20 m" },
+ { "id": "cracks-haabersti", "x": -5487, "z": 1729, "what": "no dark cracks in the carriageway: the base map's carriageway polygon must not be split finer than its neighbours", "check": "view.py -5487,1729,30,60,35" },
+ { "id": "blade-2606", "x": 2604, "z": 505, "what": "no green blade of ground through the asphalt of a blended fork (dipAt)", "check": "view.py 2604,505,24,200,40" }
+]

@@ -353,8 +353,8 @@ paths:
 - `stale`: a verdict for a place where the real world was rebuilt after the lidar flight (or the detector measures against
   something gone). Such a place is out of the lidar comparison and the score; every other check still applies to it.
 - Every shipped cause leaves a test: a check in `scripts/health/invariants.mjs` (plain Node, in `npm test`) or, where only the
-  browser can tell, the place in `scripts/health/golden.json`. Neither file exists yet: the fixer task makes them with its first
-  fix under this framework.
+  browser can tell, the place in `scripts/health/golden.json`. First entries: the forks of 19 Dec 2026 (streets.md, src/forks.js).
+- `python3 scripts/health/why.py OUT.json` groups the open jumps by what is drawn on each side of them: start a fixer run with it.
 - Detectors still to build, in this order, specs in the project doc: 2 holes and pokes in the carriageway, 3 generator
   invariants, 4 near-coplanar surfaces (facade flicker, asphalt slivers), 5 the game's own motion log (nightly on Martin's RTX
   desktop and sampled from players), then street furniture clearance.

@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/roads.js"
+  - "src/forks.js"
   - "scripts/prepare-extra.mjs"
   - "scripts/tar/**"
   - "scripts/etak/**"
@@ -380,3 +381,16 @@ paths:
 - Not done: the same for streets outside the city (430 runs, 41 km, mostly 0.5..1 m low) and for service ways (KIND=3): run by area, steps.py and scan.py on what it touches.
 - First run (the city's streets): 98 runs + 26 humps, about 330 ways. steps.py 91 squares: 38 -> 36 places; new ones 0.15..0.17 m where two streets that now lie within 3 cm of the bare ground fork on a cross slope
   (7513,-3769; 8134,-2094; 8240,-3423). 95 + 15 health boxes: 10 430 -> 8 979 m2, three up by 1..12 m2. Looked at 28 places on the photo with the numbers, the rest measured only. npm test.
+
+## Streets lying over each other run into one surface: src/forks.js (map health steps, 19 Dec 2026, night)
+- `python3 scripts/health/why.py OUT.json` says for every open place of steps.json which drawn surface is on top on each side, so places group by cause. Of 154 open jumps about 80 were one cause: a fork, slip
+  lane or twin carriageway, where two ribbons lie over each other for 5..60 m, each level across at its own axis' height. On a cross slope the higher one's edge was a kerb of 0.15..0.35 m along the lanes of the lower.
+- roads.js calls `blendForks` (forks.js) right after pass 1 has filled the street raster: a cell under two or more nearly parallel streets (under ~45 deg, under 1 m apart, no wall between) takes their weighted
+  mean, each street's weight falling to nothing 0.6 m past its own edge. A way that comes back beside itself is cut in parts. `relax` then draws what is left between streets at an angle out to 1 : 5.5. The mask it
+  returns (`FORK`, `c.fork`) makes `stripLaid` lay both ribbons on the raster in finer pieces. overlaps.py (one height per place in the data) is still right for a long overlap; this takes care of the cross slope.
+- The base map's carriageway polygons are left out on such cells (`under4`: laid on coarse triangles they hid the paint), and the 5 m ground mesh goes down round them (`c.dip`, `dipAt`: a green blade came through at 2606,500).
+- capY off the raster is a mean of the street cells within 3 m, not the nearest one (the hull in the wedge of a fork stood over the lower lane).
+- Paving over a lane (48 more places): `topY` lies at most 6 cm over the street on the street's own cells, and Builder.polygon splits a paving / walk / parking triangle where its edge's middle is 4 cm off (`street`).
+  Every edge is judged by itself, or the triangles on its two sides disagree and a crack opens. Do not pass `street` for the base map's carriageway (type 4): it made dark cracks all over it (-5487,1729).
+- A way's own footway band (2.35 m) stops where it would lie on another street (`onStreet`).
+- Tests: scripts/health/invariants.mjs (no edge between blended streets on the whole packed map), scripts/health/golden.json.

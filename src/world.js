@@ -844,7 +844,7 @@ export class World {
 	// height of the ground photo: a little below the terrain, and well below any street drawn on top
 	visGround( x, z ) {
 
-		const h = ( this.roads ? this.sample( x, z, true ) + this.roads.visAdjAt( x, z ) : this.height( x, z ) ) - GROUND_SINK;
+		const h = ( this.roads ? this.sample( x, z, true ) + this.roads.visAdjAt( x, z ) - this.roads.dipAt( x, z ) : this.height( x, z ) ) - GROUND_SINK;
 		// under water the ground drops away, so the water surface always shows; only well inside the water
 		// does it drop deep (the ground mesh is coarse: a deep drop at the shore would show as a trench)
 		const R = this.roads;
