@@ -10,7 +10,8 @@ T = Transformer.from_crs( 4326, 3301, always_xy = True )
 BS = 50
 CARW = ( 'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link', 'unclassified', 'residential' )
 nodes, ways, cur = {}, [], None
-with gzip.open( CACHE + '/Tallinn.osm.gz', 'rt', encoding = 'utf8' ) as f:
+OSM = CACHE + '/' + os.environ.get( 'OSM_FILE', 'Tallinn.osm.gz' ) # OSM_FILE: another extract, gzipped or plain XML (see prepare-extra)
+with ( gzip.open( OSM, 'rt', encoding = 'utf8' ) if open( OSM, 'rb' ).read( 2 ) == b'\x1f\x8b' else open( OSM, encoding = 'utf8' ) ) as f:
 	for l in f:
 		l = l.strip()
 		if l.startswith( '<node ' ):
@@ -27,7 +28,7 @@ with gzip.open( CACHE + '/Tallinn.osm.gz', 'rt', encoding = 'utf8' ) as f:
 				# street tunnels too: their approaches run in cuttings (prepare-extra reads the cutting's floor)
 				elif t.get( 'tunnel' ) not in ( None, 'no', 'building_passage' ) and t.get( 'highway' ) in CARW: ways.append( cur )
 				cur = None
-area = [ ( 526000, 6570000 ), ( 562000, 6606000 ) ]
+area = [ ( 500000, 6556000 ), ( int( os.environ.get( 'E_MAX', 562000 ) ), 6606000 ) ] # the frame since the west expansion; E_MAX: an added area built by itself
 blocks = set()
 for w in ways:
 	t = w[ 't' ]
