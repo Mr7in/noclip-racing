@@ -363,3 +363,39 @@ paths:
 ## A new map version also needs the 2D map rebuilt (19 Dec 2026)
 - The minimap and the big map are drawn from public/map2d, cut from public/city: after a new map version run
   `python3 scripts/map2d/build.py` and commit public/map2d (map2d.md).
+## West expansion: Keila, the coast to Paldiski, Laitse (19 Dec 2026, branch `west-expansion`, NOT live)
+Scope and Martin's decisions: project doc `claude/laane-laiendus-keila-paldiski-skoop.md`. State on 19 Dec: the scripts below
+and an offline build of the new area only; nothing merged into the live map, nothing in R2, the client untouched.
+- **The area**: scripts/area-west.json = area.json with its west edge (points 1..9) replaced by the coast to Pakri, a south edge
+  below Paldiski mnt and the whole Laitse block (E 516..531.8, N 6557..6574.5). 1 229 km2 against 525 (about 80 km2 of it is sea in
+  the bays). area.json itself is not changed yet: the game reads it.
+- **The frame** is a rectangle now: E 500..562, N 6556..6606 (31 x 25 tiles). Tiles keep their numbers, the new ones are negative
+  (tx -13.., ty -7..); the manifest's terrain gets `tx0, ty0, nx, ny, coarseH` next to the old `e0, n0, tiles` (which stay 526000,
+  6570000, 18). Terrain sheets are found from the frame (`sheetName`), no list.
+- **The map is not rebuilt, the new area is added to it.** The live map is still 2026-12-05a and two weeks of hand fixes hang on its
+  ways and chunks; a rebuild from today's OSM would move them. So: build the new area by itself into another folder and lay it over.
+  ```
+  CENTRED=0 CITY_CACHE=<cache> CITY_OUT=<out> AREA_FILE=./area-west.json E_MAX=534000 FORCE_CITY=1 \
+    TOWNS_ONLY="Harku_vald,Saue_vald,Keila_linn,Lääne-Harju_vald" node --max-old-space-size=6000 scripts/prepare-city.mjs   # 2 min 45 s
+  CITY_CACHE=<cache> CITY_OUT=<out> AREA_FILE=./area-west.json OSM_FILE=west.osm E_MAX=534000 FORCE_CITY=1 \
+    node --max-old-space-size=6000 scripts/prepare-extra.mjs                                                                # 1 min 15 s
+  ```
+  `CENTRED=0` keeps the heights as 2026-12-05a has them (world.js centres them as a tile loads): checked, 594 of the 648 old tiles
+  come out byte for byte the same as live; the other 54 are the old frame's south row and west column, whose outermost node line
+  was "no data" and now holds the terrain (take the new files for those). terrain-edges.bin has to be made again for the new frame.
+- **OSM**: bbbike's Tallinn extract ends at 24.444 E. Geofabrik and overpass-api.de cannot be reached from a cloud session;
+  `https://overpass.openstreetmap.fr/api/interpreter` can. The west extract (278 MB XML, 30 s):
+  `[out:xml][timeout:600][maxsize:2000000000];(node(59.12,23.95,59.48,24.53);way(...);relation(...););(._;>;);out meta;` saved as
+  <cache>/west.osm. prepare-extra reads plain XML too (OSM_FILE).
+- What the offline build gave (E < 534 km, so it overlaps the old area's west fringe): 3 777 building chunks (18 MB), 5.10 mln trees
+  in 9 335 chunks (41 MB), 6 791 street chunks (37 MB), 32 bridges, 775 terrain tiles.
+- **Found, not fixed**: (1) the sea flood misses Lahepere bay (between Paldiski and Laulasmaa), the bay south-west of Paldiski and
+  strips off Vääna: those sheets hold the water surface above 0.12 m, so the bays come out as flat land (same family as
+  sea-shallows.json); (2) the lidar single trees have rectangular holes in Saue vald and stop at about N 6561.5, just north of
+  LaitseRallyPark: forest there needs another source (ETAK woods); (3) no 10 cm orthophoto on LaitseRallyPark's sheet (559520).
+- **Left to do, in order**: the merge (old chunk kept when its centre is inside the old polygon, new one otherwise; repack the km
+  squares on the seam; one manifest), prepare-names for the new area, the client (world.js tile and coarse indices, `centre`,
+  farcity.js, the big map and `warmOverview`, area.js), fetch-dsm + ETAK + build-ground for the new tiles, ground images, paint
+  plan, signs, fuel stations, then area.json, a new map version in R2, the seam driven with drive-check, Paldiski looked at from
+  the cockpit (float precision, see the project doc). Then Keila and Paldiski by hand, LaitseRallyPark with two tracks (the big
+  circuit and the rallycross track), the Paldiski mnt sprint, viewpoints, landmarks.

@@ -8,14 +8,16 @@ import { unzipSync } from 'fflate';
 import { toLest } from '../src/lest.js';
 import { makePassageBoxes } from '../src/passages.js';
 
-const OUT = 'public/city';
+const OUT = process.env.CITY_OUT || 'public/city';
 const GRID_E = 40500, GRID_N = 5993000, CHUNK = 250;
 const OE = 542000, ON = 6589000;
-const E0 = 526000, E1 = 562000, N0 = 6570000, N1 = 6606000; // the terrain frame of prepare-city
+const E0 = 500000, E1 = 562000, N0 = 6556000, N1 = 6606000; // the terrain frame of prepare-city (since the west expansion, Dec 2026)
+const E_MAX = + process.env.E_MAX || 1e9; // an added area built by itself: nothing east of this (see prepare-city)
 // the play area (scripts/area.json): streets are written for the chunks inside it and up to KEEP metres outside
-const AREA = JSON.parse( readFileSync( new URL( './area.json', import.meta.url ), 'utf8' ) ), KEEP = 600;
+const AREA = JSON.parse( readFileSync( new URL( process.env.AREA_FILE || './area.json', import.meta.url ), 'utf8' ) ), KEEP = 600;
 function inArea( E, N ) {
 
+	if ( E > E_MAX ) return false;
 	let inside = false, d2 = 1e18;
 	for ( let i = 0, j = AREA.length - 1; i < AREA.length; j = i ++ ) {
 
@@ -114,7 +116,7 @@ console.log( 'osm…' );
 try {
 
 	let gz;
-	const local = CACHE && CACHE + '/Tallinn.osm.gz';
+	const local = CACHE && CACHE + '/' + ( process.env.OSM_FILE || 'Tallinn.osm.gz' ); // OSM_FILE: another extract, gzipped or plain XML (an Overpass `out meta` answer has one element a line too)
 	if ( local && existsSync( local ) ) gz = readFileSync( local );
 	else {
 
@@ -132,7 +134,7 @@ try {
 	}
 
 	if ( ! gz ) throw new Error( 'no osm download' );
-	const xml = gunzipSync( gz ).toString( 'utf8' );
+	const xml = ( gz[ 0 ] === 0x1f && gz[ 1 ] === 0x8b ? gunzipSync( gz ) : gz ).toString( 'utf8' );
 	console.log( 'osm xml', ( xml.length / 1e6 ).toFixed( 0 ), 'MB' );
 
 	// ---- parse (osmium writes one element per line) ----

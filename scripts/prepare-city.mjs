@@ -11,19 +11,29 @@ import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { fromArrayBuffer } from 'geotiff';
 
-const OUT = 'public/city';
+const OUT = process.env.CITY_OUT || 'public/city';
 const GEO = 'https://geoportaal.maaruum.ee/index.php?lang_id=1&plugin_act=otsing';
 const GRID_E = 40500, GRID_N = 5993000; // Maa-amet L-EST tile grid origin (chunks align with z12 ortho tiles)
 const CHUNK = 250;
-const T_E0 = 526000, T_N0 = 6570000, T_CELL = 5, T_TILE = 400, T_TILES = 18; // DTM 5 m: 36 x 36 km, 2 km tiles
+const T_E0 = 526000, T_N0 = 6570000, T_CELL = 5, T_TILE = 400, T_TILES = 18; // the first frame (36 x 36 km, 2 km tiles): tile ( 0, 0 ) stays here for good
+// The frame since the west expansion (Dec 2026): 62 x 50 km, E 500..562, N 6556..6606. Tiles keep their old numbers, so the new ones
+// west and south of the first frame are negative (tx -13.., ty -7..); nothing made for the old tiles (ground images, hand data) moves.
+const T_TX0 = - 13, T_TY0 = - 7, T_NX = 31, T_NY = 25;
+const F_E0 = T_E0 + T_TX0 * T_TILE * T_CELL, F_N0 = T_N0 + T_TY0 * T_TILE * T_CELL;
 // Tallinn and the towns around it. Buildings and trees come per municipality (name of the building file, name and code of the tree file).
-const TOWNS = [ [ 'Tallinn', 'Tallinn-0784' ], [ 'Viimsi_vald', 'Viimsi_vald-0890' ], [ 'Maardu_linn', 'Maardu_linn-0446' ], [ 'Rae_vald', 'Rae_vald-0653' ], [ 'Harku_vald', 'Harku_vald-0198' ],
-	[ 'Jõelähtme_vald', 'Jõelähtme_vald-0245' ], [ 'Kiili_vald', 'Kiili_vald-0305' ], [ 'Saku_vald', 'Saku_vald-0719' ], [ 'Saue_vald', 'Saue_vald-0725' ] ];
+const ALL_TOWNS = [ [ 'Tallinn', 'Tallinn-0784' ], [ 'Viimsi_vald', 'Viimsi_vald-0890' ], [ 'Maardu_linn', 'Maardu_linn-0446' ], [ 'Rae_vald', 'Rae_vald-0653' ], [ 'Harku_vald', 'Harku_vald-0198' ],
+	[ 'Jõelähtme_vald', 'Jõelähtme_vald-0245' ], [ 'Kiili_vald', 'Kiili_vald-0305' ], [ 'Saku_vald', 'Saku_vald-0719' ], [ 'Saue_vald', 'Saue_vald-0725' ],
+	[ 'Keila_linn', 'Keila_linn-0296' ], [ 'Lääne-Harju_vald', 'Lääne-Harju_vald-0431' ] ];
+// TOWNS_ONLY=a,b builds the buildings and trees of those towns alone and E_MAX=<metres> drops what lies east of it: an added area is built
+// by itself (CITY_OUT elsewhere) and laid over the map that is live, so the old area's files stay byte for byte what they were
+const TOWNS = process.env.TOWNS_ONLY ? ALL_TOWNS.filter( t => process.env.TOWNS_ONLY.split( ',' ).includes( t[ 0 ] ) ) : ALL_TOWNS;
+const E_MAX = + process.env.E_MAX || 1e9;
 // The play area: a polygon of [ E, N ] (scripts/area.json). Buildings and trees are kept up to KEEP metres outside it, so the view over the border is not empty.
-const AREA = JSON.parse( readFileSync( new URL( './area.json', import.meta.url ), 'utf8' ) ), KEEP = 600;
+const AREA = JSON.parse( readFileSync( new URL( process.env.AREA_FILE || './area.json', import.meta.url ), 'utf8' ) ), KEEP = 600;
 const AB = AREA.reduce( ( b, [ e, n ] ) => [ Math.min( b[ 0 ], e ), Math.min( b[ 1 ], n ), Math.max( b[ 2 ], e ), Math.max( b[ 3 ], n ) ], [ 1e9, 1e9, - 1e9, - 1e9 ] );
 function inArea( E, N ) {
 
+	if ( E > E_MAX ) return false;
 	if ( E < AB[ 0 ] - KEEP || N < AB[ 1 ] - KEEP || E > AB[ 2 ] + KEEP || N > AB[ 3 ] + KEEP ) return false;
 	let inside = false, d2 = 1e18;
 	for ( let i = 0, j = AREA.length - 1; i < AREA.length; j = i ++ ) {
@@ -68,11 +78,15 @@ const loc = n => cache ? join( cache, n ) : null;
 
 // =============== terrain (DTM 10 m) ===============
 console.log( 'terrain…' );
-const TW = T_TILES * T_TILE + 1;
-const H = new Float32Array( TW * TW ).fill( NaN );
+const TW = T_NX * T_TILE + 1, TH = T_NY * T_TILE + 1;
+const H = new Float32Array( TW * TH ).fill( NaN );
 let sheets = 0;
 // the 5 m model comes in 1:10 000 sheets (5 x 5 km): four to each of the nine 1:20 000 sheets of the area
-for ( const s of [ 637, 638, 639, 730 ].flatMap( a => [ 2, 3, 4, 5, 6 ].map( b => a * 10 + b ) ).flatMap( s => [ 1, 2, 3, 4 ].map( q => s * 10 + q ) ) ) {
+// sheet "abcdq": N = 5900 + a * 100 + c * 10, E = 200 + b * 100 + d * 10 km, q 1 SW, 2 SE, 3 NW, 4 NE (see scripts/walls/fetch-dtm.py)
+const sheetName = ( e, n ) => '' + Math.floor( ( n - 5900 ) / 100 ) + Math.floor( ( e - 200 ) / 100 ) + Math.floor( ( n - 5900 ) % 100 / 10 ) + Math.floor( ( e - 200 ) % 100 / 10 ) + ( 1 + ( e % 10 >= 5 ? 1 : 0 ) + ( n % 10 >= 5 ? 2 : 0 ) );
+const SHEETS = [];
+for ( let n = Math.floor( F_N0 / 5000 ) * 5; n * 1000 < F_N0 + ( TH - 1 ) * T_CELL; n += 5 ) for ( let e = Math.floor( F_E0 / 5000 ) * 5; e * 1000 < F_E0 + ( TW - 1 ) * T_CELL; e += 5 ) SHEETS.push( sheetName( e, n ) );
+for ( const s of SHEETS ) {
 
 	const buf = await get( `${GEO}&kaardiruut=${s}&andmetyyp=dem_5m_geotiff&dl=1&f=${s}_dtm_5m.tif&page_id=614`, loc( `dtm5/${s}.tif` ) );
 	if ( ! buf ) { console.log( 'no terrain sheet', s, '(sea)' ); continue; }
@@ -86,8 +100,8 @@ for ( const s of [ 637, 638, 639, 730 ].flatMap( a => [ 2, 3, 4, 5, 6 ].map( b =
 
 		// pixel centre -> nearest grid node
 		const E = e0 + ( x + 0.5 ) * T_CELL, N = n1 - ( y + 0.5 ) * T_CELL;
-		const gx = Math.round( ( E - T_E0 ) / T_CELL ), gy = Math.round( ( N - T_N0 ) / T_CELL );
-		if ( gx < 0 || gy < 0 || gx >= TW || gy >= TW ) continue;
+		const gx = Math.round( ( E - F_E0 ) / T_CELL ), gy = Math.round( ( N - F_N0 ) / T_CELL );
+		if ( gx < 0 || gy < 0 || gx >= TW || gy >= TH ) continue;
 		const v = r[ y * w + x ];
 		H[ gy * TW + gx ] = v > - 100 ? v : - 0.4; // sea / nodata
 
@@ -95,7 +109,7 @@ for ( const s of [ 637, 638, 639, 730 ].flatMap( a => [ 2, 3, 4, 5, 6 ].map( b =
 
 }
 
-if ( sheets < 50 ) throw new Error( 'terrain: only ' + sheets + ' of 80 sheets arrived' );
+if ( sheets < SHEETS.length * 0.6 ) throw new Error( 'terrain: only ' + sheets + ' of ' + SHEETS.length + ' sheets arrived' );
 const noData = new Uint8Array( H.length );
 for ( let i = 0; i < H.length; i ++ ) if ( Number.isNaN( H[ i ] ) || H[ i ] === - 0.4 ) { H[ i ] = - 0.4; noData[ i ] = 1; }
 
@@ -110,20 +124,20 @@ for ( let i = 0; i < H.length; i ++ ) if ( Number.isNaN( H[ i ] ) || H[ i ] === 
 	for ( let i = 0; i < H.length; i ++ ) if ( noData[ i ] ) seed( i );
 	for ( const [ E, N ] of [ [ 543300, 6592000 ], [ 544500, 6594000 ], [ 537500, 6592800 ], [ 533500, 6592500 ], [ 548500, 6596500 ], [ 541000, 6593500 ] ] ) {
 
-		const gx = Math.round( ( E - T_E0 ) / T_CELL ), gy = Math.round( ( N - T_N0 ) / T_CELL );
-		if ( gx > 2 && gy > 2 && gx < TW - 3 && gy < TW - 3 ) for ( let dy = - 2; dy <= 2; dy ++ ) for ( let dx = - 2; dx <= 2; dx ++ ) seed( ( gy + dy ) * TW + gx + dx );
+		const gx = Math.round( ( E - F_E0 ) / T_CELL ), gy = Math.round( ( N - F_N0 ) / T_CELL );
+		if ( gx > 2 && gy > 2 && gx < TW - 3 && gy < TH - 3 ) for ( let dy = - 2; dy <= 2; dy ++ ) for ( let dx = - 2; dx <= 2; dx ++ ) seed( ( gy + dy ) * TW + gx + dx );
 
 	}
 
 	while ( st.length ) {
 
 		const i = st.pop(), x = i % TW, y = ( i - x ) / TW;
-		if ( x > 0 ) seed( i - 1 ); if ( x < TW - 1 ) seed( i + 1 ); if ( y > 0 ) seed( i - TW ); if ( y < TW - 1 ) seed( i + TW );
+		if ( x > 0 ) seed( i - 1 ); if ( x < TW - 1 ) seed( i + 1 ); if ( y > 0 ) seed( i - TW ); if ( y < TH - 1 ) seed( i + TW );
 
 	}
 
 	// close the specks: a low cell with sea on three sides is sea too
-	for ( let pass = 0; pass < 2; pass ++ ) for ( let y = 1; y < TW - 1; y ++ ) for ( let x = 1; x < TW - 1; x ++ ) {
+	for ( let pass = 0; pass < 2; pass ++ ) for ( let y = 1; y < TH - 1; y ++ ) for ( let x = 1; x < TW - 1; x ++ ) {
 
 		const i = y * TW + x;
 		if ( ! sea[ i ] && H[ i ] <= 0.3 && sea[ i - 1 ] + sea[ i + 1 ] + sea[ i - TW ] + sea[ i + TW ] >= 3 ) sea[ i ] = 1;
@@ -139,10 +153,13 @@ for ( let i = 0; i < H.length; i ++ ) if ( Number.isNaN( H[ i ] ) || H[ i ] === 
 // a pixel's centre lies half a cell off every node and was rounded up to the node north-east of it: put the terrain back by taking
 // each node as the mean of the four pixels round it (found 18 Dec 2026; until this map build world.js `centre` does it as a tile loads,
 // `terrain.centred` in the manifest tells it not to; the sea keeps its mark). See scripts/terrain/model.py
-{
+// CENTRED=0 leaves the heights as every map up to 2026-12-05a had them (world.js `centre` then does it as a tile loads, from
+// public/terrain-edges.bin): an area added to such a map must be built the same way, or its tiles would not meet the old ones
+const CENTRED = process.env.CENTRED !== '0';
+if ( CENTRED ) {
 
 	const P = Float32Array.from( H ), sea = v => v <= - 0.599;
-	for ( let y = 0; y < TW - 1; y ++ ) for ( let x = 0; x < TW - 1; x ++ ) {
+	for ( let y = 0; y < TH - 1; y ++ ) for ( let x = 0; x < TW - 1; x ++ ) {
 
 		const i = y * TW + x, q = [ P[ i ], P[ i + 1 ], P[ i + TW ], P[ i + TW + 1 ] ], land = q.filter( v => ! sea( v ) );
 		H[ i ] = land.length <= 2 ? - 0.6 : land.reduce( ( a, b ) => a + b, 0 ) / land.length;
@@ -152,18 +169,18 @@ for ( let i = 0; i < H.length; i ++ ) if ( Number.isNaN( H[ i ] ) || H[ i ] === 
 }
 const terrainAt = ( E, N ) => {
 
-	const gx = ( E - T_E0 ) / T_CELL, gy = ( N - T_N0 ) / T_CELL;
-	const x0 = Math.max( 0, Math.min( TW - 2, Math.floor( gx ) ) ), y0 = Math.max( 0, Math.min( TW - 2, Math.floor( gy ) ) );
+	const gx = ( E - F_E0 ) / T_CELL, gy = ( N - F_N0 ) / T_CELL;
+	const x0 = Math.max( 0, Math.min( TW - 2, Math.floor( gx ) ) ), y0 = Math.max( 0, Math.min( TH - 2, Math.floor( gy ) ) );
 	const ax = gx - x0, ay = gy - y0;
 	return ( H[ y0 * TW + x0 ] * ( 1 - ax ) + H[ y0 * TW + x0 + 1 ] * ax ) * ( 1 - ay ) + ( H[ ( y0 + 1 ) * TW + x0 ] * ( 1 - ax ) + H[ ( y0 + 1 ) * TW + x0 + 1 ] * ax ) * ay;
 
 };
 
-for ( let ty = 0; ty < T_TILES; ty ++ ) for ( let tx = 0; tx < T_TILES; tx ++ ) {
+for ( let ty = 0; ty < T_NY; ty ++ ) for ( let tx = 0; tx < T_NX; tx ++ ) {
 
 	const q = new Int16Array( ( T_TILE + 1 ) ** 2 );
 	for ( let y = 0; y <= T_TILE; y ++ ) for ( let x = 0; x <= T_TILE; x ++ ) q[ y * ( T_TILE + 1 ) + x ] = Math.round( H[ ( ty * T_TILE + y ) * TW + tx * T_TILE + x ] * 10 );
-	writeFileSync( `${OUT}/h_${tx}_${ty}.bin`, Buffer.from( q.buffer ) );
+	writeFileSync( `${OUT}/h_${tx + T_TX0}_${ty + T_TY0}.bin`, Buffer.from( q.buffer ) );
 
 }
 
@@ -174,24 +191,24 @@ for ( let ty = 0; ty < T_TILES; ty ++ ) for ( let tx = 0; tx < T_TILES; tx ++ ) 
 	const K = [ 1, 4, 6, 4, 1 ], B = new Float32Array( H.length ), S = Float32Array.from( H );
 	for ( let pass = 0; pass < 2; pass ++ ) {
 
-		for ( let y = 0; y < TW; y ++ ) for ( let x = 0; x < TW; x ++ ) { let s = 0, n = 0; for ( let k = - 2; k <= 2; k ++ ) { const xx = x + k; if ( xx < 0 || xx >= TW ) continue; s += S[ y * TW + xx ] * K[ k + 2 ]; n += K[ k + 2 ]; } B[ y * TW + x ] = s / n; }
-		for ( let y = 0; y < TW; y ++ ) for ( let x = 0; x < TW; x ++ ) { let s = 0, n = 0; for ( let k = - 2; k <= 2; k ++ ) { const yy = y + k; if ( yy < 0 || yy >= TW ) continue; s += B[ yy * TW + x ] * K[ k + 2 ]; n += K[ k + 2 ]; } S[ y * TW + x ] = s / n; }
+		for ( let y = 0; y < TH; y ++ ) for ( let x = 0; x < TW; x ++ ) { let s = 0, n = 0; for ( let k = - 2; k <= 2; k ++ ) { const xx = x + k; if ( xx < 0 || xx >= TW ) continue; s += S[ y * TW + xx ] * K[ k + 2 ]; n += K[ k + 2 ]; } B[ y * TW + x ] = s / n; }
+		for ( let y = 0; y < TH; y ++ ) for ( let x = 0; x < TW; x ++ ) { let s = 0, n = 0; for ( let k = - 2; k <= 2; k ++ ) { const yy = y + k; if ( yy < 0 || yy >= TH ) continue; s += B[ yy * TW + x ] * K[ k + 2 ]; n += K[ k + 2 ]; } S[ y * TW + x ] = s / n; }
 
 	}
 
-	for ( let ty = 0; ty < T_TILES; ty ++ ) for ( let tx = 0; tx < T_TILES; tx ++ ) {
+	for ( let ty = 0; ty < T_NY; ty ++ ) for ( let tx = 0; tx < T_NX; tx ++ ) {
 
 		const q = new Int16Array( ( T_TILE + 1 ) ** 2 );
 		for ( let y = 0; y <= T_TILE; y ++ ) for ( let x = 0; x <= T_TILE; x ++ ) q[ y * ( T_TILE + 1 ) + x ] = Math.round( S[ ( ty * T_TILE + y ) * TW + tx * T_TILE + x ] * 20 ); // 5 cm steps
-		writeFileSync( `${OUT}/s_${tx}_${ty}.bin`, Buffer.from( q.buffer ) );
+		writeFileSync( `${OUT}/s_${tx + T_TX0}_${ty + T_TY0}.bin`, Buffer.from( q.buffer ) );
 
 	}
 
 }
 
-const CW = ( T_TILES * T_TILE * T_CELL ) / COARSE + 1;
-const coarse = new Int16Array( CW * CW );
-for ( let y = 0; y < CW; y ++ ) for ( let x = 0; x < CW; x ++ ) coarse[ y * CW + x ] = Math.round( terrainAt( T_E0 + x * COARSE, T_N0 + y * COARSE ) * 10 );
+const CW = ( T_NX * T_TILE * T_CELL ) / COARSE + 1, CH = ( T_NY * T_TILE * T_CELL ) / COARSE + 1;
+const coarse = new Int16Array( CW * CH );
+for ( let y = 0; y < CH; y ++ ) for ( let x = 0; x < CW; x ++ ) coarse[ y * CW + x ] = Math.round( terrainAt( F_E0 + x * COARSE, F_N0 + y * COARSE ) * 10 );
 writeFileSync( `${OUT}/coarse.bin`, Buffer.from( coarse.buffer ) );
 
 // =============== simple OBJ reader (vertices with world-file offset, faces grouped by usemtl) ===============
@@ -471,7 +488,7 @@ try {
 writeFileSync( `${OUT}/manifest.json`, JSON.stringify( {
 	attribution: 'Hoonete 3D ruumiandmed, kõrgusmudel, puud ja rajatised: Maa- ja Ruumiamet',
 	gridE: GRID_E, gridN: GRID_N, chunk: CHUNK,
-	terrain: { e0: T_E0, n0: T_N0, cell: T_CELL, tile: T_TILE, tiles: T_TILES, coarse: COARSE, coarseW: CW, smooth: 1, centred: 1 },
+	terrain: { e0: T_E0, n0: T_N0, cell: T_CELL, tile: T_TILE, tiles: T_TILES, tx0: T_TX0, ty0: T_TY0, nx: T_NX, ny: T_NY, coarse: COARSE, coarseW: CW, coarseH: CH, smooth: 1, centred: CENTRED ? 1 : undefined },
 	chunks, treeChunks,
 	area: AREA,
 } ) );
