@@ -23,6 +23,7 @@
 
 import { DISTRICTS } from './badges.js';
 import { STATIONS } from './fuel-stations.js';
+import { nearestCharger } from './charge-stations.js';
 import { t, getLang } from './i18n.js';
 import { makeBag, bagText, mishap, LOSS, MAX_LOSS, COLD, HOT, LATE_S, LIMIT, TOL, RATED, BOARD_MIN, starText, eurText, KIND_NAME, POLT, poltLogo, pay, STREAK_MIN, SHIFT_IDLE, LEVELS, levelOf, levelName, DAY_XP, dayOf } from './courier.js';
 
@@ -246,7 +247,7 @@ export class Career {
 		if ( this.onb !== null ) return;
 		this.onb = isNew ? 0 : 99;
 		this.c.store.set( 'onb', this.onb );
-		if ( isNew ) { const g = this.c.game; g.tank = 0.2; g.tankSaved = 0.2; g.store.set( 'tank', 0.2 ); }
+		if ( isNew ) { const g = this.c.game; for ( const c of g.cells ) { c.lvl = c.saved = 0.2; g.store.set( c.key, 0.2 ); } } // (the tank and the battery alike)
 
 	}
 
@@ -257,7 +258,8 @@ export class Career {
 		if ( ! it ) return null;
 		switch ( s ) {
 
-			case 0: { const q = nearest( it.filter( q => q.kind === 'fuel' && ! this.done( q ) ) ); return q && { ...q, label: t( 'Paak on peaaegu tühi' ), sub: t( 'Sõida tanklasse ja peatu katuse all' ) }; }
+			case 0: if ( g.ev ) { const { s: q } = nearestCharger( p.x, p.z ); return { kind: 'charge', k: q.k, x: q.x, z: q.z, name: q.brand, label: t( 'Aku on peaaegu tühi' ), sub: t( 'Sõida laadija juurde ja peatu laadimiskohal' ) }; }
+				{ const q = nearest( it.filter( q => q.kind === 'fuel' && ! this.done( q ) ) ); return q && { ...q, label: t( 'Paak on peaaegu tühi' ), sub: t( 'Sõida tanklasse ja peatu katuse all' ) }; }
 			case 1: { const q = nearest( it.filter( q => q.kind === 'token' && ! this.done( q ) ) ); return q && { ...q, label: t( 'Leia Tallinna märk' ), sub: t( 'Sõida sinisest märgist läbi' ) }; }
 			case 2: { const q = nearest( it.filter( q => q.kind === 'view' && ! this.done( q ) ) ); return q && { ...q, label: t( 'Leia vaatekoht' ), sub: t( 'Peatu sinise valgussamba juures' ) }; }
 			case 3: { const q = nearest( it.filter( q => q.kind === 'sprint' ) ); return q && { ...q, label: t( 'Sõida sprint' ), sub: t( 'Starti jõudes vajuta %k' ).replace( '%k', this.keyName() ) }; }
@@ -336,6 +338,7 @@ export class Career {
 			case 'token': return t( 'Tallinna märk' );
 			case 'view': return t( 'Vaatekoht' ) + ': ' + q.name;
 			case 'fuel': return t( 'Tankla' ) + ': ' + q.name;
+			case 'charge': return t( 'Laadija' ) + ': ' + q.name;
 			case 'food': return t( 'Söögikoht' ) + ': ' + q.name;
 			case 'circuit': return t( 'Ringrada' ) + ': ' + t( q.name );
 			case 'gym': return t( 'Vigursõit' ) + ': ' + t( q.name );

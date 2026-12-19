@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { DriftScore } from './driftscore.js';
 import { makeLogoToken, logoTime } from './logo.js';
 import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-stations.js';
+import { CHARGERS, BRAND_TOTAL, chargerAt, nearestCharger, chargeSecs } from './charge-stations.js';
 import { WASHES, WASH_TOTAL } from './wash.js';
 import { inZone } from './poi.js';
 import { inStop } from './vigur.js';
@@ -23,7 +24,9 @@ const DRIFT_AWAY = 20, DRIFT_STILL = 1, DRIFT_PAD = 7; // DRIFT_PAD: metres roun
 
 // The tank: a full one lasts about 35 km of free roam (more when you lift, less flat out). Races never burn fuel.
 // Low at 15 %: a hint to the nearest station. Empty: the car creeps on its reserve at 30 km/h (main.js readInput), it never stops dead.
-const TANK_M = 38000, TANK_LOW = 0.15;
+// An electric car (spec.ev) has a battery instead (19 Dec 2026, .claude/rules/charging.md): its own level, shown in per cent,
+// filled at a charger and a little by braking. `tank` and `empty` below are whichever of the two the car runs on.
+const TANK_M = 38000, TANK_LOW = 0.15, REGEN = 4; // REGEN: full braking puts back four times what the same metres cost at cruise
 const tr = t;
 
 // Game modes on top of free roam. Every mode is there from the first second; everything you do earns XP (src/xp.js,
@@ -67,11 +70,13 @@ export class Game {
 		this.combo = new DriftScore();
 		this._v = [ new THREE.Vector3(), new THREE.Vector3() ]; this.wallT = 0; this.wallNear = null;
 		// the TLN tokens and the viewpoints found (new lists in Dec 2026, so new keys); a signed-in player's lists also live on the server
-		this.found = { tokens: new Set( this.store.get( 'tokens2', [] ) ), views: new Set( this.store.get( 'views3', [] ) ), fuel: new Set( this.store.get( 'fuel1', [] ) ), wash: new Set( this.store.get( 'wash1', [] ) ) };
+		this.found = { tokens: new Set( this.store.get( 'tokens2', [] ) ), views: new Set( this.store.get( 'views3', [] ) ), fuel: new Set( this.store.get( 'fuel1', [] ) ), wash: new Set( this.store.get( 'wash1', [] ) ), charge: new Set( this.store.get( 'charge1', [] ) ) };
 		this.washCool = {};
 		this.fuelT = 0; this.fuelAt = null; this.fuelDone = null; this.fuelCool = {};
-		{ const k = this.store.get( 'tank', 1 ); this.tank = Number.isFinite( k ) ? Math.max( 0, Math.min( 1, k ) ) : 1; }
-		this.empty = this.tank <= 0; this.gas = 0; this.tankSaved = this.tank; this.tankWarn = this.tank <= TANK_LOW;
+		const cell = key => { const k = this.store.get( key, 1 ), lvl = Number.isFinite( k ) ? Math.max( 0, Math.min( 1, k ) ) : 1; return { key, lvl, saved: lvl, warn: lvl <= TANK_LOW, dry: lvl <= 0 }; };
+		this.cells = [ cell( 'tank' ), cell( 'batt' ) ]; // the fuel tank (every combustion car), the battery (every electric one)
+		this.gas = 0; this.brk = 0;
+		this.plugT = 0; this.plugAt = null; this.plugDone = null; this.plugCool = {}; this.charging = null;
 		this.camBest = this.store.get( 'cams', {} );
 		// best score of a four-minute drift session per area (new areas and a new mode on 6 Dec 2026, so a new key)
 		this.dzBest = this.store.get( 'dz1', {} );
@@ -170,15 +175,16 @@ export class Game {
 	paintViews() { if ( this.beacons ) this.beacons.paintViews(); }
 
 	// what a signed-in player has found on the server joins what this device has found (both lists only ever grow)
-	mergeFound( views, tokens, fuel, wash ) {
+	mergeFound( views, tokens, fuel, wash, charge ) {
 
 		let n = 0;
+		for ( const i of charge || [] ) if ( Number.isInteger( i ) && ! this.found.charge.has( i ) ) { this.found.charge.add( i ); n ++; }
 		for ( const i of wash || [] ) if ( Number.isInteger( i ) && ! this.found.wash.has( i ) ) { this.found.wash.add( i ); n ++; }
 		for ( const i of views || [] ) if ( Number.isInteger( i ) && ! this.found.views.has( i ) ) { this.found.views.add( i ); n ++; }
 		for ( const i of tokens || [] ) if ( Number.isInteger( i ) && ! this.found.tokens.has( i ) ) { this.found.tokens.add( i ); n ++; }
 		for ( const i of fuel || [] ) if ( Number.isInteger( i ) && ! this.found.fuel.has( i ) ) { this.found.fuel.add( i ); n ++; }
 		if ( ! n ) return;
-		this.store.set( 'views3', [ ...this.found.views ] ); this.store.set( 'tokens2', [ ...this.found.tokens ] ); this.store.set( 'fuel1', [ ...this.found.fuel ] ); this.store.set( 'wash1', [ ...this.found.wash ] );
+		this.store.set( 'views3', [ ...this.found.views ] ); this.store.set( 'tokens2', [ ...this.found.tokens ] ); this.store.set( 'fuel1', [ ...this.found.fuel ] ); this.store.set( 'wash1', [ ...this.found.wash ] ); this.store.set( 'charge1', [ ...this.found.charge ] );
 		this.paintViews();
 		// holograms already standing on the road for a token that was found on another device
 		for ( const [ i, m ] of this.near.tokens ) if ( this.found.tokens.has( i ) ) { this.group.remove( m ); this.near.tokens.delete( i ); }
@@ -324,13 +330,22 @@ export class Game {
 
 	}
 
+	// what the car runs on: fuel or, in an electric car, the battery
+	get ev() { return !! ( this.vehicle.spec && this.vehicle.spec.ev ); }
+	get cell() { return this.cells[ this.ev ? 1 : 0 ]; }
+	get tank() { return this.cell.lvl; }
+	set tank( v ) { this.cell.lvl = v; }
+	get empty() { return this.cell.dry; }
+	set tankSaved( v ) { this.cell.saved = v; }
+	keepCell( force ) { const c = this.cell; if ( force || Math.abs( c.lvl - c.saved ) > 0.01 || c.lvl === 0 ) { c.saved = c.lvl; this.store.set( c.key, + c.lvl.toFixed( 3 ) ); } }
+
 	// ---------- records ----------
 	best( id ) { return this.store.get( 'best.' + id, null ); }
 
 	progress() {
 
 		const d = this.data || { tokens: [], views: [], cams: [], zones: [] };
-		return { wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: this.found.tokens.size, tokensAll: d.tokens.length, views: this.found.views.size, viewsAll: d.views.length, cams: Object.keys( this.camBest ).length, camsAll: d.cams.length, zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
+		return { charge: CHARGERS.filter( s => this.found.charge.has( s.k ) ).length, chargeAll: CHARGERS.length, wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: this.found.tokens.size, tokensAll: d.tokens.length, views: this.found.views.size, viewsAll: d.views.length, cams: Object.keys( this.camBest ).length, camsAll: d.cams.length, zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
 
 	}
 
@@ -785,10 +800,20 @@ export class Game {
 		// the tank empties with the distance driven, faster on a heavy foot; not in a race, not in the air
 		if ( ! spawning && ! this.hold && ! this.run && this.tank > 0 && kmh > 5 && kmh < 400 && v.wheels.some( w => w.contact ) ) {
 
-			this.tank = Math.max( 0, this.tank - Math.abs( v.speed ) * dt * ( 0.55 + 0.9 * ( this.gas || 0 ) ) / TANK_M );
-			if ( Math.abs( this.tank - this.tankSaved ) > 0.01 || this.tank === 0 ) { this.tankSaved = this.tank; this.store.set( 'tank', + this.tank.toFixed( 3 ) ); }
-			if ( this.tank <= TANK_LOW && ! this.tankWarn ) { this.tankWarn = true; const n = nearestStation( p.x, p.z ); this.pop( t( 'KÜTUS OTSAKORRAL' ), '', 3.5, n.s ? `${t( 'Lähim tankla' )}: ${n.s.chain}, ${Math.round( n.d / 10 ) * 10} m` : '' ); }
-			if ( this.tank <= 0 && ! this.empty ) { this.empty = true; this.pop( t( 'PAAK TÜHI' ), '', 4.5, t( 'Varuga saad roomata lähima tanklani' ) ); }
+			const c = this.cell, ev = this.ev, m = Math.abs( v.speed ) * dt;
+			// an electric car's motors brake it and put some back (forward only: the brake is the reverse gear's throttle too)
+			const back = ev && v.speed > 2 ? REGEN * ( this.brk || 0 ) : 0;
+			c.lvl = Math.max( 0, Math.min( 1, c.lvl - m * ( 0.55 + 0.9 * ( this.gas || 0 ) - back ) / TANK_M ) );
+			if ( c.lvl > TANK_LOW + 0.02 ) c.warn = false;
+			this.keepCell();
+			if ( c.lvl <= TANK_LOW && ! c.warn ) {
+
+				c.warn = true; const n = ev ? nearestCharger( p.x, p.z ) : nearestStation( p.x, p.z );
+				this.pop( t( ev ? 'AKU OTSAKORRAL' : 'KÜTUS OTSAKORRAL' ), '', 3.5, n.s ? `${t( ev ? 'Lähim laadija' : 'Lähim tankla' )}: ${ev ? n.s.brand : n.s.chain}, ${Math.round( n.d / 10 ) * 10} m` : '' );
+
+			}
+
+			if ( c.lvl <= 0 && ! c.dry ) { c.dry = true; this.pop( t( ev ? 'AKU TÜHI' : 'PAAK TÜHI' ), '', 4.5, t( ev ? 'Varuga saad roomata lähima laadijani' : 'Varuga saad roomata lähima tanklani' ) ); }
 
 		}
 
@@ -1073,12 +1098,41 @@ export class Game {
 
 		// ---- fuel stations: stop under the roof for a moment and the tank is full ----
 		const st = ! this.run && ! this.cine ? stationAt( p.x, p.z ) : null;
-		if ( st && kmh <= 3 ) {
+		if ( st && kmh <= 3 && this.ev ) {
+
+			// nothing for an electric car under this roof: say once where it charges (not when a charger stands right there)
+			if ( this.fuelDone !== st && ! chargerAt( p.x, p.z ) ) { this.fuelDone = st; const n = nearestCharger( p.x, p.z ); this.pop( t( 'SEE AUTO SÕIDAB ELEKTRIGA' ), '', 3.5, `${t( 'Lähim laadija' )}: ${n.s.brand}, ${Math.round( n.d / 10 ) * 10} m` ); }
+
+		} else if ( st && kmh <= 3 ) {
 
 			this.fuelT = this.fuelAt === st ? this.fuelT + dt : 0; this.fuelAt = st;
 			if ( this.fuelT >= 1.2 && this.fuelDone !== st ) { this.fuelDone = st; this.refuel( st ); }
 
 		} else { this.fuelT = 0; if ( ! st ) this.fuelDone = null; }
+
+		// ---- chargers: an electric car standing in a charging stall fills up, the faster the stronger the plug; leave any time ----
+		const pl = ! this.run && ! this.cine ? chargerAt( p.x, p.z ) : null;
+		this.charging = null;
+		if ( pl && kmh <= 3 && this.ev ) {
+
+			this.plugT = this.plugAt === pl ? this.plugT + dt : 0; this.plugAt = pl;
+			if ( this.plugT >= 1 && this.plugDone !== pl ) {
+
+				const c = this.cell;
+				if ( ! this.found.charge.has( pl.k ) ) this.plugged( pl );
+				c.lvl = Math.min( 1, c.lvl + dt / chargeSecs( pl.kw ) ); c.dry = false; if ( c.lvl > TANK_LOW ) c.warn = false;
+				this.charging = pl; this.keepCell();
+				if ( c.lvl >= 1 ) { this.plugDone = pl; this.charging = null; this.keepCell( true ); this.charged( pl ); }
+
+			}
+
+		} else {
+
+			if ( pl && kmh <= 3 && ! this.ev && ! this.plugHint ) { this.plugHint = true; this.pop( t( 'LAADIJA' ), '', 3, t( 'Siin laeb ainult elektriauto' ) ); }
+			if ( this.plugT > 1 ) this.keepCell( true );
+			this.plugT = 0; if ( ! pl ) this.plugDone = null;
+
+		}
 
 		// ---- drift areas: stop at an area's pink pillar for a moment and the four-minute drift session starts (3-2-1 first) ----
 		// Martin, 13 Dec 2026: a mode starts only from the menu or by driving into its pillar, never by stopping somewhere in the
@@ -1309,11 +1363,40 @@ export class Game {
 
 		} else if ( ( this.fuelCool[ st.k ] || 0 ) <= this.t ) this.xp && this.xp.award( 'refuel' );
 		this.fuelCool[ st.k ] = this.t + 600;
-		this.tank = 1; this.empty = false; this.tankWarn = false; this.tankSaved = 1; this.store.set( 'tank', 1 );
+		Object.assign( this.cell, { lvl: 1, warn: false, dry: false } ); this.keepCell( true );
 		this.onMap && this.onMap(); // the station's mark on the minimap turns grey
 		this.xp && this.xp.boost();
 		this.audio.bov && this.audio.bov( 0.6 );
 		this.pop( `${t( first ? 'UUS TANKLA' : 'TÄISPAAK' )} | ${have()}/${STATIONS.length}`, 'good', 3.2, `${st.chain} ${have( st.chain )}/${CHAIN_TOTAL[ st.chain ]} | +25 % XP 5 min` );
+
+	}
+
+	// An electric car plugged in at a station new to the player: into the collection (the same XP as a fuel station).
+	plugged( c ) {
+
+		this.found.charge.add( c.k ); this.store.set( 'charge1', [ ...this.found.charge ] ); this.onFound && this.onFound( 'charge', c.k );
+		const have = b => CHARGERS.filter( s => ( ! b || s.brand === b ) && this.found.charge.has( s.k ) ).length;
+		if ( this.xp ) {
+
+			this.xp.award( 'charge' );
+			if ( have( c.brand ) === BRAND_TOTAL[ c.brand ] && BRAND_TOTAL[ c.brand ] > 1 ) this.xp.award( 'chargechain', 1, t( 'Võrk täis' ) + ': ' + c.brand );
+			if ( have() === CHARGERS.length ) this.xp.award( 'chargeall' );
+
+		}
+
+		this.onMap && this.onMap();
+		this.pop( `${t( 'UUS LAADIJA' )} | ${have()}/${CHARGERS.length}`, 'good', 3.2, `${c.brand} ${have( c.brand )}/${BRAND_TOTAL[ c.brand ]} | ${c.kw} kW` );
+		this.plugNew = c;
+
+	}
+
+	// The battery is full: the full tank's boost, and a little XP at a station already found (once in ten minutes a station).
+	charged( c ) {
+
+		if ( this.plugNew !== c && ( this.plugCool[ c.k ] || 0 ) <= this.t ) this.xp && this.xp.award( 'recharge' );
+		this.plugNew = null; this.plugCool[ c.k ] = this.t + 600;
+		this.xp && this.xp.boost();
+		this.pop( t( 'AKU TÄIS' ), 'good', 3.2, `${c.brand} | +25 % XP 5 min` );
 
 	}
 

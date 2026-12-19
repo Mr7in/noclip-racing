@@ -223,6 +223,11 @@
   #fuelchip.low .tr i { background:#ffb400; }
   #fuelchip.low small, #fuelchip.low b { display:block; color:#ffb400; }
   #fuelchip.low .tr { flex:.6; }
+  #fuelchip em { display:none; flex:none; font:700 13px 'Barlow Condensed',sans-serif; color:#e6e8ec; white-space:nowrap; }
+  #fuelchip.ev em { display:block; }
+  #fuelchip.plug { opacity:1; border-color:#5fe08f; }
+  #fuelchip.plug .tr i { background:#5fe08f; }
+  #fuelchip.plug em { color:#8df0b2; }
   body.cine #fuelchip, body.rs-open #fuelchip { opacity:0 !important; }
   body.touch #fuelchip { top:106px; width:150px; }
   /* career.js: the next goal, the action prompt, the running task (courier, street record), the account card */
@@ -777,7 +782,7 @@
   <div id="goal"><small id="goal-l"></small><b id="goal-t"></b><span id="goal-s"></span><div class="dir"><i id="goal-a"><svg viewBox="-12 -15 24 29" width="1em" height="1.2em" style="display:block"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="currentColor" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg></i><em id="goal-d"></em></div></div>
   <div id="cprompt" role="status" aria-live="polite"><div class="tx"><b id="cp-t"></b><p id="cp-d"></p></div><button id="cp-go" type="button"><kbd id="cp-k"></kbd><span id="cp-s"></span></button></div>
   <div id="ctask" role="status"></div>
-  <div id="fuelchip"><span>Kütus</span><div class="tr"><i id="fuel-fill"></i></div><small id="fuel-tip"></small><b id="fuel-arrow"><svg viewBox="-12 -15 24 29" width="1em" height="1.2em" style="display:block"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="currentColor" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg></b></div>
+  <div id="fuelchip"><span id="fuel-name">Kütus</span><div class="tr"><i id="fuel-fill"></i></div><em id="fuel-pct"></em><small id="fuel-tip"></small><b id="fuel-arrow"><svg viewBox="-12 -15 24 29" width="1em" height="1.2em" style="display:block"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="currentColor" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg></b></div>
   <div id="xpfeed"></div>
   <div id="lvlup"><small>Uus level</small><b id="lu-n">2</b><p id="lu-sub"></p></div>
   <div id="card"></div>

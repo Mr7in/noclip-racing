@@ -502,7 +502,7 @@ async function foundOf( env, id ) {
 
 	const { results } = await env.DB.prepare( 'select kind, k from found where user_id = ? order by k' ).bind( id ).all();
 	const of = k => results.filter( r => r.kind === k ).map( r => r.k );
-	return { views: of( 'view' ), tokens: of( 'token' ), fuel: of( 'fuel' ), more: { food: of( 'food' ), photo: of( 'photo' ), secret: of( 'secret' ), wash: of( 'wash' ) } };
+	return { views: of( 'view' ), tokens: of( 'token' ), fuel: of( 'fuel' ), more: { food: of( 'food' ), photo: of( 'photo' ), secret: of( 'secret' ), wash: of( 'wash' ), charge: of( 'charge' ) } };
 
 }
 
@@ -1327,6 +1327,8 @@ const routes = {
 		for ( const k of keys( more.secret, 64, 64 ) ) q.push( env.DB.prepare( 'insert or ignore into found (user_id, kind, k, found_at) values (?, ?, ?, ?)' ).bind( user.id, 'secret', k, now ) );
 		// car washes (src/wash.js): a map key like the stations
 		for ( const k of keys( more.wash, 256, 16777216 ) ) q.push( env.DB.prepare( 'insert or ignore into found (user_id, kind, k, found_at) values (?, ?, ?, ?)' ).bind( user.id, 'wash', k, now ) );
+		// EV charging stations (src/charge-stations.js): a map key like the stations
+		for ( const k of keys( more.charge, 512, 16777216 ) ) q.push( env.DB.prepare( 'insert or ignore into found (user_id, kind, k, found_at) values (?, ?, ?, ?)' ).bind( user.id, 'charge', k, now ) );
 		if ( q.length ) await env.DB.batch( q );
 		return json( { ok: true, ...await foundOf( env, user.id ) } );
 

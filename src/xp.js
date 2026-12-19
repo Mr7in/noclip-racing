@@ -38,6 +38,9 @@ export const XP = {
 	refuel: 10, // any later fill (once in ten minutes a station)
 	chain: 300, // every station of one chain
 	fuelAll: 1000, // every station on the map
+	charge: 75, // an electric car plugged in at a charging station for the first time
+	recharge: 10, // a later full charge (once in ten minutes a station)
+	chargeAll: 1000, // every charging station on the map
 	wash: 75, // a car wash used for the first time
 	rewash: 10, // a dirty car washed at a wash already found (once in ten minutes a wash)
 	washAll: 1000, // every wash on the map
@@ -45,7 +48,7 @@ export const XP = {
 	capPerMin: 450,
 };
 const CAPPED = new Set( [ 'km', 'drift', 'air', 'cam' ] );
-const NOBOOST = new Set( [ 'fuel', 'wash', 'daily', 'patrol' ] ); // patrol: the server's number, the same on the patrol board
+const NOBOOST = new Set( [ 'fuel', 'charge', 'wash', 'daily', 'patrol' ] ); // patrol: the server's number, the same on the patrol board
 
 // Titles shown in the profile and next to the name. The level where each one starts.
 export const TITLES = [
@@ -135,6 +138,10 @@ export class Ledger {
 			case 'refuel': return this.add( XP.refuel, label || 'Tangitud', 'fuel' );
 			case 'chain': return this.add( XP.chain, label || 'Kett täis', 'fuel' );
 			case 'fuelall': return this.add( XP.fuelAll, label || 'Kõik tanklad', 'fuel' );
+			case 'charge': return this.add( XP.charge, label || 'Uus laadija', 'charge' );
+			case 'recharge': return this.add( XP.recharge, label || 'Laetud', 'charge' );
+			case 'chargechain': return this.add( XP.chain, label || 'Võrk täis', 'charge' );
+			case 'chargeall': return this.add( XP.chargeAll, label || 'Kõik laadijad', 'charge' );
 			case 'wash': return this.add( XP.wash, label || 'Uus pesula', 'wash' );
 			case 'rewash': return this.add( XP.rewash, label || 'Auto pestud', 'wash' );
 			case 'washchain': return this.add( XP.chain, label || 'Kett täis', 'wash' );
