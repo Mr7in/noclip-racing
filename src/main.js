@@ -34,6 +34,7 @@ import { Smoke } from './smoke.js';
 import { ShopSigns } from './shopsigns.js';
 import { Ads } from './ads.js';
 import { TileMap, worldToEN, enToWorld, tileGen, warmOverview, setMapTheme, mapTheme } from './map.js';
+import { Nav, navText, navIcon, fmtNavD } from './nav.js';
 import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
 import { areaAt, wallGeometry } from './area.js';
@@ -6497,13 +6498,135 @@ function mapEvents( x, z, R, named = false ) {
 
 }
 
+// ---------- navigation (src/nav.js, .claude/rules/nav.md; Martin, 19 Dec 2026) ----------
+// The route by the real traffic rules to the mission (Polt, an onboarding step) or to a place picked on the big map; a street
+// record shows its own street. Only a line on the minimap and the big map and one turn card at the top: nothing on the streets.
+const nav = new Nav();
+career.c.nav = nav; // Polt: the time limit and the pay by the route's length
+const NAV_CAR = { x: 0, z: 0, yaw: 0, speed: 0 };
+let navCardT = 0, navCardKey = '', navLineT = 0, navLine = null, navLineVer = - 1;
+function navMission() {
+
+	if ( game.run ) return null; // circuits, sprints, gymkhana, drift: their own gates and lines lead the way
+	const M = career.missionTarget();
+	if ( ! M || career.street && career.street.shown ) return null;
+	return { x: M.x, z: M.z, kind: M.kind };
+
+}
+
+// a street record under way: the street ahead of the car, in the order it is driven
+function navStreet() {
+
+	const R = career.street;
+	if ( ! R || ! R.shown || game.run ) return null;
+	const P = R.s.P, n = P.length / 2, out = [];
+	let bi = 0, bd = Infinity;
+	for ( let k = 0; k < n; k ++ ) { const d = Math.hypot( P[ k * 2 ] - vehicle.pos.x, P[ k * 2 + 1 ] - vehicle.pos.z ); if ( d < bd ) { bd = d; bi = k; } }
+	out.push( vehicle.pos.x, vehicle.pos.z );
+	if ( R.dir ) for ( let k = bi - 1; k >= 0; k -- ) out.push( P[ k * 2 ], P[ k * 2 + 1 ] );
+	else for ( let k = bi + 1; k < n; k ++ ) out.push( P[ k * 2 ], P[ k * 2 + 1 ] );
+	return out.length >= 4 ? out : null;
+
+}
+
+function navTick( dt ) {
+
+	NAV_CAR.x = vehicle.pos.x; NAV_CAR.z = vehicle.pos.z; NAV_CAR.yaw = vehicle.yaw; NAV_CAR.speed = vehicle.speed || 0;
+	const playing = ! paused && ! inMenu;
+	nav.update( playing ? dt : 0, NAV_CAR, navMission(), ( navLineT -= dt ) <= 0 ? ( navLineT = 0.25, navStreetLine = navStreet() ) : navStreetLine );
+	if ( nav.arrived ) { const A = nav.arrived; nav.arrived = null; game.pop( t( 'KOHAL' ), '', 2.5, A.label || '' ); track( 'nav', 'arrive', A.src || '' ); }
+	navCard( dt );
+
+}
+
+let navStreetLine = null;
+// the part of the line still ahead, as L-EST for the maps (rebuilt a few times a second)
+function navLineEN() {
+
+	const L = nav.ahead( NAV_CAR );
+	if ( ! L ) return null;
+	const out = new Array( L.length );
+	for ( let k = 0; k < L.length; k += 2 ) { const p = worldToEN( L[ k ], L[ k + 1 ] ); out[ k ] = p.E; out[ k + 1 ] = p.N; }
+	return out;
+
+}
+
+// the turn card (#navcard, top middle): the next turn's arrow, how far, onto which street; under it the way left
+function navCard( dt ) {
+
+	const el = $( 'navcard' );
+	const m = ! game.run && ! game.cine && ! paused && ! mapOpen && nav.target ? nav.next() : null;
+	el.classList.toggle( 'on', !! m );
+	if ( ! m ) { navCardKey = ''; return; }
+	if ( ( navCardT -= dt ) > 0 ) return;
+	navCardT = 0.15;
+	const near = m.type !== 'arrive' && m.d < 60;
+	const key = m.type + '|' + m.exit + '|' + m.name;
+	if ( key !== navCardKey ) { navCardKey = key; el.querySelector( '.ic' ).innerHTML = navIcon( m.type ); el.querySelector( '.tx' ).textContent = navText( m ); el.querySelector( '.st' ).textContent = m.type === 'arrive' ? ( nav.target.label || '' ) : m.name || ''; }
+	el.querySelector( '.d' ).textContent = fmtNavD( m.d );
+	el.querySelector( '.lf' ).textContent = m.type === 'arrive' ? '' : fmtNavD( m.left );
+	el.classList.toggle( 'near', near );
+
+}
+
+// the big map's navigation panel (#bm-nav): pick a place on the map (a click then sets the destination instead of a trip; a
+// right click always does), the nearest fuel station / charger, car wash or food place by road, or drop the destination
+let navPick = false, navPanelT = 0, navBusy = false;
+function navPanel() {
+
+	const el = $( 'bm-nav' );
+	if ( ! el ) return;
+	el.classList.toggle( 'has', !! nav.dest );
+	$( 'bm-pick' ).classList.toggle( 'on', navPick );
+	$( 'bm-pick' ).textContent = t( navPick ? 'Vali koht kaardil…' : 'Vali kaardilt' );
+	$( 'bm-n-fuel' ).textContent = t( game.ev ? 'Lähim laadija' : 'Lähim tankla' );
+	for ( const b of el.querySelectorAll( '#bm-n-fuel,#bm-n-wash,#bm-n-food' ) ) b.classList.toggle( 'busy', navBusy );
+	const m = nav.dest && nav.target && nav.target.src === 'dest' ? nav.next() : null;
+	$( 'bm-nav-s' ).textContent = m ? fmtNavD( m.left ) : nav.dest ? ( nav.target ? t( 'ootel' ) : '…' ) : ''; // ootel: a mission leads first, the pick waits
+	$( 'bm-tip' ).classList.toggle( 'warn', navPick );
+	if ( navPick ) $( 'bm-tip' ).innerHTML = t( isTouch ? '<b>Puuduta kohta</b>, kuhu tahad teekonda' : '<b>Kliki kohta</b>, kuhu tahad teekonda | parem klikk töötab alati' );
+
+}
+
+function navPickAt( E, N ) {
+
+	const { x, z } = enToWorld( E, N );
+	if ( ! areaAt( x, z ).inside ) { mapNote( t( 'See koht on mängualast väljas. Vali koht kaardi värvilisel osal.' ) ); return; }
+	const sn = streets.at( x, z );
+	nav.setDest( { x, z, label: sn || t( 'Sihtkoht' ) } );
+	navPick = false; navPanel();
+	$( 'bm-tip' ).classList.remove( 'warn' ); $( 'bm-tip' ).innerHTML = t( isTouch ? 'Lohista | näpista suumiks | <b>puuduta kohta</b> = teleport' : 'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb' );
+	mapNote( t( 'Teekond on minikaardil. Sõida!' ) );
+	track( 'nav', 'pick' );
+
+}
+
+async function navNearest( kind ) {
+
+	if ( navBusy ) return;
+	const p = vehicle.pos;
+	const all = kind === 'fuel' ? STATIONS.map( q => ( { x: q.x, z: q.z, label: q.chain } ) ) : kind === 'charge' ? CHARGERS.map( q => ( { x: q.x, z: q.z, label: q.brand } ) )
+		: kind === 'wash' ? WASHES.map( q => ( { x: q.x, z: q.z, label: q.n } ) ) : career.food.map( q => ( { x: q.x, z: q.z, label: q.name } ) );
+	const near = all.filter( q => areaAt( q.x, q.z ).inside ).sort( ( a, b ) => Math.hypot( a.x - p.x, a.z - p.z ) - Math.hypot( b.x - p.x, b.z - p.z ) ).slice( 0, 6 );
+	if ( ! near.length ) return;
+	navBusy = true; navPanel();
+	const r = await nav.nearest( { x: p.x, z: p.z, hx: Math.sin( vehicle.yaw ), hz: Math.cos( vehicle.yaw ) }, near );
+	navBusy = false;
+	const q = r ? near[ r.i ] : near[ 0 ];
+	nav.setDest( q ); navPick = false; navPanel();
+	if ( mapOpen ) { const T = worldToEN( q.x, q.z ), C = worldToEN( p.x, p.z ); big.fit( [ C.E, C.N, T.E, T.N ], 1.6 ); big.mpp = Math.max( 1.5, big.mpp ); }
+	mapNote( `${q.label}${r ? ' | ' + fmtNavD( r.len ) : ''}` );
+	track( 'nav', 'nearest', kind );
+
+}
+
 function renderMinimap( dt ) {
 
 	const { E, N } = worldToEN( vehicle.pos.x, vehicle.pos.z );
 	miniDrawT -= dt;
 	const dx = ( E - miniE ) / mini.mpp, dy = ( miniN - N ) / mini.mpp;
 	const dzNow = game.run && game.run.type === 'drift' && game.run.state !== 'done' ? game.run.Z.id : null; // the running drift session's area: its outline is the only one drawn
-	const goalKey = ( career.goal ? Math.round( career.goal.x ) + ',' + Math.round( career.goal.z ) : '' ) + '|' + ( dzNow || '' );
+	const goalKey = ( career.goal ? Math.round( career.goal.x ) + ',' + Math.round( career.goal.z ) : '' ) + '|' + ( dzNow || '' ) + '|' + nav.ver;
 	if ( Math.hypot( dx, dy ) > miniFW * 0.12 || ( miniDrawT <= 0 && ( miniGen !== tileGen() || goalKey !== miniGoalKey ) ) || miniFW === 0 ) {
 
 		miniGoalKey = goalKey;
@@ -6517,6 +6640,7 @@ function renderMinimap( dt ) {
 		mini.fuel = game.ev ? [] : fuelMarks( E, N, 420 ); mini.charge = game.ev ? chargeMarks( E, N, 420 ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, 420 );
 		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < 420 && Math.abs( f.z - vehicle.pos.z ) < 420 ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 		const G = career.goal; mini.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ) } : null;
+		mini.route = navLineEN();
 		mini.events = mapEvents( vehicle.pos.x, vehicle.pos.z, 650 );
 		{ const P = patrolMapMarks( vehicle.pos.x, vehicle.pos.z, 520 ); mini.heat = P.heat; mini.tasks = P.tasks; }
 		mini.draw();
@@ -6561,7 +6685,8 @@ function renderMinimap( dt ) {
 		const T = worldToEN( MT.x, MT.z ), a = - h, dx = ( T.E - E ) / mini.mpp, dy = ( N - T.N ) / mini.mpp;
 		const x = dx * Math.cos( a ) - dy * Math.sin( a ), y = dx * Math.sin( a ) + dy * Math.cos( a );
 		const R = miniFW / 2 - 18, m = Math.max( Math.abs( x ), Math.abs( y ) ), k = m > R ? R / m : 1;
-		const rot = Math.atan2( x, - y ) * 180 / Math.PI, d = Math.hypot( MT.x - vehicle.pos.x, MT.z - vehicle.pos.z );
+		const rot = Math.atan2( x, - y ) * 180 / Math.PI, dl = Math.hypot( MT.x - vehicle.pos.x, MT.z - vehicle.pos.z );
+		const nt = nav.target, nx = nt && nav.R && Math.hypot( nt.x - MT.x, nt.z - MT.z ) < 40 ? nav.next() : null, d = nx && dl > 60 ? nx.left : dl; // by road when the navigator leads there
 		miniG_el.style.transform = `translate(${ ( x * k ).toFixed( 1 )}px,${ ( y * k - ( k < 1 ? 0 : 16 ) ).toFixed( 1 )}px)`; // on the map: the arrow stands over the target, tip down
 		miniG_el.firstChild.style.rotate = ( k < 1 ? rot : 180 ) + 'deg';
 		miniG_el.lastChild.textContent = d < 1000 ? Math.round( d / 10 ) * 10 + ' m' : ( d / 1000 ).toFixed( 1 ).replace( '.', ',' ) + ' km';
@@ -6601,6 +6726,7 @@ function openMap() {
 		if ( big.goal && Math.hypot( big.goal.E - E, big.goal.N - N ) > 500 ) { big.fit( [ E, N, big.goal.E, big.goal.N ], 1.5 ); big.mpp = Math.max( 2.2, big.mpp ); }
 
 	}
+	navPick = false; navPanel();
 	clearTimeout( mapNoteT ); delete $( 'bm-tip' ).dataset.was; $( 'bm-tip' ).classList.remove( 'warn' );
 	$( 'bigmap' ).querySelector( '.title small' ).textContent = t( isTouch ? 'Puuduta kohta, kuhu tahad sõita' : 'Kliki kohta, kuhu tahad sõita' );
 	$( 'bm-tip' ).innerHTML = t( isTouch ? 'Lohista | näpista suumiks | <b>puuduta kohta</b> = teleport' : padSeen ? 'Kang liigutab | RT/LT suumib | <b>A</b> = teleport | <b>B</b> sulgeb' : 'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb' );
@@ -6703,18 +6829,24 @@ function teleport( E, N ) {
 		if ( had && e.type === 'pointerup' && moved < 8 && ! pinch && pts.size === 0 ) {
 
 			const r = c.getBoundingClientRect(), p = big.toEN( e.clientX - r.left, e.clientY - r.top );
-			teleport( p.E, p.N );
+			if ( navPick || e.button === 2 ) navPickAt( p.E, p.N ); else teleport( p.E, p.N );
 
 		}
 
 	};
 	c.addEventListener( 'pointerup', up );
 	c.addEventListener( 'pointercancel', up );
+	c.addEventListener( 'contextmenu', e => e.preventDefault() ); // a right click picks a destination (pointerup with button 2)
 	c.addEventListener( 'wheel', e => { e.preventDefault(); const r = c.getBoundingClientRect(); big.zoomAt( Math.exp( e.deltaY * 0.0015 ), e.clientX - r.left, e.clientY - r.top ); }, { passive: false } );
 	$( 'bm-in' ).onclick = () => big.zoomAt( 0.6 );
 	$( 'bm-out' ).onclick = () => big.zoomAt( 1 / 0.6 );
 	$( 'bm-x' ).onclick = () => closeMap();
 	$( 'bm-car' ).onclick = () => { const p = worldToEN( vehicle.pos.x, vehicle.pos.z ); big.E = p.E; big.N = p.N; };
+	$( 'bm-pick' ).onclick = () => { navPick = ! navPick; navPanel(); };
+	$( 'bm-n-fuel' ).onclick = () => navNearest( game.ev ? 'charge' : 'fuel' );
+	$( 'bm-n-wash' ).onclick = () => navNearest( 'wash' );
+	$( 'bm-n-food' ).onclick = () => navNearest( 'food' );
+	$( 'bm-n-x' ).onclick = () => { nav.setDest( null ); navPick = false; navPanel(); track( 'nav', 'clear' ); };
 	$( 'bm-lg' ).onclick = () => { LG.open = ! LG.open; store.set( 'maplg', LG ); mapLegend(); };
 	$( 'bm-th' ).onclick = () => { setMapTheme( mapTheme() === 'dark' ? 'light' : 'dark' ); store.set( 'mapth', mapTheme() ); miniFW = 0; track( 'map-theme', mapTheme() ); };
 
@@ -6727,6 +6859,9 @@ function updateBigMap( dt ) {
 	const py = ( k( 'ArrowUp' ) || k( 'KeyW' ) ? 1 : 0 ) - ( k( 'ArrowDown' ) || k( 'KeyS' ) ? 1 : 0 );
 	if ( px || py ) big.pan( px * 600 * dt, py * 600 * dt );
 	try { big.live = live.dots(); } catch { big.live = []; }
+	big.route = navLineEN();
+	big.marks = nav.dest ? [ { ...worldToEN( nav.dest.x, nav.dest.z ), color: '#19a3ff', r: 8, label: nav.dest.label || t( 'Sihtkoht' ) } ] : [];
+	if ( ( navPanelT -= dt ) <= 0 ) { navPanelT = 0.5; navPanel(); }
 	big.draw();
 
 }
@@ -8034,7 +8169,7 @@ function frame( now ) {
 
 	stage( 'game' );
 	if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) football.step( dt, vehicle ); // the balls (src/ball.js)
-	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning && ! paused && ! wash.busy ) boonusTick( dt ); }
+	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning ) navTick( dt ); if ( started && ! spawning && ! paused && ! wash.busy ) boonusTick( dt ); }
 	if ( ( inMenu || spawning || bench.on || game.run ) && ( wash.busy || wash.gun ) ) wash.cancel( vehicle );
 	else if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) wash.tick( dt, vehicle, ! game.run && ! game.cine && ! game.hold, washRaw );
 	wash.frame( dt ); dirt.frame();
@@ -8282,7 +8417,7 @@ if ( import.meta.env.DEV ) window.__tr = { karts: KARTS, football, maarjamae, la
 boot();
 
 // test hooks
-window.__game = { crates, CRATES, spawnAt, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

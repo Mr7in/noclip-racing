@@ -171,6 +171,8 @@ paths:
 - Big map (14 Dec 2026, Martin: the minimap had the address and arrow, the big map nothing): `openMap` sets `big.goal` from
   `career.missionTarget()` (the customer, the food place to pick up from, a sprint's finish) or the career goal, drawn bigger with
   a ring and its label (the address or the food place); a far goal opens the map zoomed out to show the car and the goal.
+- **By road (19 Dec 2026):** the order's time limit and pay go by the navigator's route length, the route shows on the maps
+  with a turn card: nav.md "In the game".
 - Store `polt`: { eur, best, lvl, d: { day, p, done } } (in PROGRESS). Boards: `courier` (the rating, as before), `polt.shift` (the
   best shift's pay) and `polt.eur` (earned in all); worker SCORE_BOARDS and isScoreBoard know `polt.`.
 

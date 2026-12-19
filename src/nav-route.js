@@ -333,11 +333,25 @@ function finish( G, arcs, from, to, lastAt, cost, turnRound = false ) {
 		if ( i > 0 ) {
 
 			const m = manoeuvre( G, arcs[ i - 1 ], a );
-			if ( m ) marks.push( { ...m, at: dist, i } );
+			if ( m ) {
+
+				// a ramp or link with no name of its own: say the street it leads onto (the next name within 400 m)
+				if ( ! m.name && m.type !== 'roundabout' ) { let L = 0; for ( let j = i; j < arcs.length && L < 400; j ++ ) { const nm = edgeName( G, arcs[ j ] >> 1 ); if ( nm ) { m.name = nm; break; } L += G.len[ arcs[ j ] >> 1 ]; } }
+				marks.push( { ...m, at: dist, i } );
+
+			}
 
 		}
 
 		cut( p, s, e, add );
+
+	}
+
+	// two turns the same way within 35 m (a dual carriageway's gap in the middle, two lefts round a block corner): one turn round
+	for ( let m = 0; m + 1 < marks.length; m ++ ) {
+
+		const a = marks[ m ], b = marks[ m + 1 ], side = q => /left/.test( q.type ) ? 'l' : /right/.test( q.type ) ? 'r' : '';
+		if ( side( a ) && side( a ) === side( b ) && b.at - a.at < 35 && /^(left|sharp_left|right|sharp_right)$/.test( a.type ) && /^(left|sharp_left|right|sharp_right)$/.test( b.type ) ) marks.splice( m, 2, { type: 'uturn', name: b.name, at: a.at, i: a.i } );
 
 	}
 

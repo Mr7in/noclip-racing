@@ -195,6 +195,15 @@
   #bm-legend i.goal { background:#ffd400; border-color:#111; border-radius:0; transform:rotate(45deg) scale(.8); }
   #bm-legend i.me { border:0; border-radius:0; background:#ffb400; clip-path:polygon(50% 0,100% 55%,68% 55%,68% 100%,32% 100%,32% 55%,0 55%); }
   #bm-legend i.edge { height:0; background:none; border:0; border-top:2.5px dashed #e0442e; border-radius:0; }
+  #bm-nav { position:absolute; right:14px; bottom:14px; width:210px; background:var(--bg); border:1px solid var(--line); border-top:3px solid #19a3ff; padding:8px 6px 6px; font:500 14px 'Barlow',sans-serif; color:var(--txt); }
+  #bm-nav h4 { margin:0 6px 6px; font:600 14px 'Barlow Condensed',sans-serif; letter-spacing:.18em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  #bm-nav h4 small { font:600 13px 'Barlow Condensed',sans-serif; letter-spacing:.06em; text-transform:none; color:#9fd6ff; white-space:nowrap; }
+  #bigmap #bm-nav button { all:unset; box-sizing:border-box; display:flex; align-items:center; width:100%; height:32px; padding:0 8px; cursor:pointer; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.06em; color:var(--txt); }
+  #bigmap #bm-nav button:hover { background:rgba(255,255,255,.07); }
+  #bigmap #bm-nav button.on { background:#19a3ff; color:#fff; }
+  #bigmap #bm-nav button.busy { opacity:.5; }
+  #bigmap #bm-n-x { color:#ff9a8a; display:none; } #bm-nav.has #bm-n-x { display:flex; }
+  body.touch #bm-nav { width:170px; bottom:62px; } body.touch #bigmap #bm-nav button { height:30px; font-size:14px; }
   #bigmap .tip.warn { border-color:var(--acc); color:#fff; }
   #bigmap .tip { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); background:var(--bg); border:1px solid var(--line); padding:8px 16px; font:500 13px 'Barlow',sans-serif; color:#c9cdd3; white-space:nowrap; }
   #attr { display:none; position:absolute; left:50%; bottom:3px; transform:translateX(-50%); font:11px 'Barlow',sans-serif; color:rgba(255,255,255,.75); text-shadow:0 1px 2px #000; white-space:nowrap; }
@@ -372,6 +381,23 @@
   #travel b { font:600 16px 'Barlow Condensed',sans-serif; letter-spacing:.08em; color:#eef0f2; }
   @media (min-aspect-ratio:17/9) { #travel .tv-txt, #travel .tv-foot { left:calc(50vw - 88.889vh + 60px); } #travel .tv-foot { right:calc(50vw - 88.889vh + 60px); } }
   #loading small { font:500 12px 'Barlow',sans-serif; color:var(--dim); }
+  /* ---------- the navigator's turn card (src/nav.js; Martin, 19 Dec 2026: only this card and the line on the maps) ---------- */
+  #navcard { position:absolute; left:50%; top:12px; transform:translateX(-50%); display:none; grid-template-columns:auto 1fr; align-items:center; gap:0 12px; min-width:250px; max-width:min(420px,60vw); padding:7px 16px 8px 10px; background:rgba(13,16,22,.86); border:1px solid rgba(255,255,255,.18); border-top:3px solid #19a3ff; border-radius:6px; pointer-events:none; box-sizing:border-box; transition:border-color .2s; }
+  #navcard.on { display:grid; }
+  #navcard .ic { grid-row:1 / span 2; width:46px; height:46px; display:grid; place-items:center; background:#19a3ff; color:#fff; border-radius:6px; }
+  #navcard .ic svg { width:34px; height:34px; }
+  #navcard .top { display:flex; align-items:baseline; gap:10px; min-width:0; }
+  #navcard .d { flex:none; font:700 30px/1 'Barlow Condensed',sans-serif; font-variant-numeric:tabular-nums; color:#fff; }
+  #navcard .tx { min-width:0; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#9fd6ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #navcard .bot { display:flex; align-items:baseline; gap:10px; min-width:0; }
+  #navcard .st { flex:1; min-width:0; font:600 17px 'Barlow',sans-serif; color:#eef0f2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #navcard .lf { flex:none; font:600 13px 'Barlow Condensed',sans-serif; letter-spacing:.08em; color:#a9abb5; }
+  #navcard.near { border-top-color:#ffd400; }
+  #navcard.near .ic { background:#ffd400; color:#111; }
+  body.cine #navcard, body.rs-open #navcard { opacity:0 !important; }
+  body.touch #navcard { left:auto; right:12px; top:166px; transform:none; min-width:0; width:168px; padding:5px 8px 6px 6px; gap:0 8px; } /* phone: under the minimap, beside the goal card */
+  body.touch #navcard .ic { width:36px; height:36px; } body.touch #navcard .ic svg { width:26px; height:26px; }
+  body.touch #navcard .d { font-size:22px; } body.touch #navcard .tx { display:none; } body.touch #navcard .st { font-size:14px; } body.touch #navcard .lf { display:none; } body.touch #navcard .tx { letter-spacing:.04em; }
   /* ---------- mode HUD ---------- */
   #mode { position:absolute; left:50%; top:12px; transform:translateX(-50%); display:none; background:var(--bg); border:1px solid var(--line); border-top:3px solid var(--acc2); padding:6px 20px 8px; text-align:center; min-width:220px; }
   #mode small { display:block; font:600 12px 'Barlow Condensed',sans-serif; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
@@ -784,6 +810,7 @@
   <div id="goal"><small id="goal-l"></small><b id="goal-t"></b><span id="goal-s"></span><div class="dir"><i id="goal-a"><svg viewBox="-12 -15 24 29" width="1em" height="1.2em" style="display:block"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="currentColor" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg></i><em id="goal-d"></em></div></div>
   <div id="cprompt" role="status" aria-live="polite"><div class="tx"><b id="cp-t"></b><p id="cp-d"></p></div><button id="cp-go" type="button"><kbd id="cp-k"></kbd><span id="cp-s"></span></button></div>
   <div id="ctask" role="status"></div>
+  <div id="navcard" role="status" aria-live="polite"><div class="ic"></div><div class="top"><b class="d"></b><span class="tx"></span></div><div class="bot"><span class="st"></span><span class="lf"></span></div></div>
   <div id="fuelchip"><span id="fuel-name">Kütus</span><div class="tr"><i id="fuel-fill"></i></div><em id="fuel-pct"></em><small id="fuel-tip"></small><b id="fuel-arrow"><svg viewBox="-12 -15 24 29" width="1em" height="1.2em" style="display:block"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="currentColor" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg></b></div>
   <div id="xpfeed"></div>
   <div id="lvlup"><small>Uus level</small><b id="lu-n">2</b><p id="lu-sub"></p></div>
@@ -817,6 +844,7 @@
     <button id="bm-x" aria-label="Sulge">✕</button>
   </div>
   <div id="bm-legend"></div>
+  <div id="bm-nav"><h4>Navigeeri<small id="bm-nav-s"></small></h4><button id="bm-pick">Vali kaardilt</button><button id="bm-n-fuel">Lähim tankla</button><button id="bm-n-wash">Lähim pesula</button><button id="bm-n-food">Lähim söögikoht</button><button id="bm-n-x">Tühista teekond</button></div>
   <div class="tip" id="bm-tip">Lohista | rullik suumib | kliki = teleport | <b>M</b> sulgeb</div>
 </div>
 

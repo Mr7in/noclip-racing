@@ -26,6 +26,9 @@ import { STATIONS } from './fuel-stations.js';
 import { nearestCharger } from './charge-stations.js';
 import { t, getLang } from './i18n.js';
 import { makeBag, bagText, mishap, LOSS, MAX_LOSS, COLD, HOT, LATE_S, LIMIT, TOL, RATED, BOARD_MIN, starText, eurText, KIND_NAME, POLT, poltLogo, pay, STREAK_MIN, SHIFT_IDLE, LEVELS, levelOf, levelName, DAY_XP, dayOf } from './courier.js';
+// a courier trip by road is about 1.45 times the straight line (median of 300 trips of 0.8..2.6 km, 19 Dec 2026); the limit keeps its old
+// difficulty on average: LIMIT[ 0 ] x straight = LIMIT[ 0 ] / ROAD_K x road
+const ROAD_K = 1.45;
 
 export const CAREER_XP = { district: 500, food: 75, foodChain: 300, foodAll: 1000, step: 40, courier: [ 60, 2.2, 260 ], photo: 100, daily: 150, street: 120, streetRec: 60 };
 // where the Thursday meet is (the Ülemiste keskus car park) and when (local time)
@@ -427,7 +430,9 @@ export class Career {
 		const d = Math.hypot( G.x - p.x, G.z - p.z );
 		E.gl.textContent = G.step ? t( 'Samm %n / 5' ).replace( '%n', G.step ) : G.kind === 'courier' ? t( 'Tellimus' ) : t( 'Järgmine' );
 		E.gt.textContent = G.label; E.gs.textContent = G.sub || '';
-		E.gd.textContent = fmtD( d );
+		// the way left by road when the navigator is leading to this goal (src/nav.js)
+		const N = c.nav, T = N && N.target, nx = T && N.R && Math.hypot( T.x - G.x, T.z - G.z ) < 40 ? N.next() : null;
+		E.gd.textContent = fmtD( nx && d > 60 ? nx.left : d );
 		const rel = Math.atan2( G.x - p.x, G.z - p.z ) - c.vehicle.yaw;
 		E.ga.style.transform = `rotate(${( - rel * 180 / Math.PI ).toFixed( 0 )}deg)`;
 		E.goal.classList.toggle( 'near', d < 60 );
@@ -554,21 +559,26 @@ export class Career {
 		if ( ! near.length ) { c.game.pop( t( 'Siin pole praegu tellimusi' ), '', 2 ); return; }
 		let r = Math.random(), want = r < 0.45 ? 0 : r < 0.8 ? 1 : 2, pool = near.filter( q => q.k === want );
 		if ( ! pool.length ) pool = near;
-		const q = pool[ Math.floor( Math.random() * pool.length ) ], d = Math.hypot( q.x - p.x, q.z - p.z );
+		const q = pool[ Math.floor( Math.random() * pool.length ) ], line = Math.hypot( q.x - p.x, q.z - p.z );
+		// the way by road (src/nav.js, 19 Dec 2026): the time limit and the pay go by the route's length, not the straight line
+		let road = null;
+		if ( c.nav ) { try { road = await c.nav.distance( { x: p.x, z: p.z, hx: Math.sin( c.vehicle.yaw ), hz: Math.cos( c.vehicle.yaw ) }, { x: q.x, z: q.z } ); } catch { road = null; } }
+		if ( this.courier || c.game.run ) return;
+		const d = road && road > line * 0.9 && road < line * 4 ? road : line * ROAD_K;
 		const en = getLang() === 'en';
 		let to = q.s + ' ' + q.n;
 		if ( q.k === 1 ) to += '-' + ( 1 + Math.floor( Math.random() * 60 ) );
 		if ( q.k === 2 && q.name ) to = q.name + ', ' + to;
 		const bag = makeBag( f.chain, f.name );
 		// the food is cold at the limit (courier.js LIMIT; eased on 13 Dec 2026)
-		const limit = Math.round( d * LIMIT[ 0 ] / LIMIT[ 1 ] + LIMIT[ 2 ] );
+		const limit = Math.round( d * LIMIT[ 0 ] / ROAD_K / LIMIT[ 1 ] + LIMIT[ 2 ] );
 		this.courier = { x: q.x, z: q.z, to, kind: KIND_NAME[ q.k ][ en ? 1 : 0 ], from: f.name, bag, t: 0, limit, d,
 			knock: 0, n: 0, used: new Set(), stage: 0, msg: '', msgT: 0, airT: 0, airVy: 0, prevVy: 0, lastImp: 0, hist: [],
 			slideT: 0, cool: { jump: 0, crash: 0, brake: 0, kerb: 0, drift: 0 }, landT: 9, crashT: 9 };
 		this.pickup = null; this.lastFood = f;
 		if ( this.shift ) this.shift.idle = 0;
 		c.game.pop( `${POLT.name.toUpperCase()} | ${t( 'TELLIMUS PEAL' )}`, '', 4, `${f.name} → ${to} (${KIND_NAME[ q.k ][ en ? 1 : 0 ]}) | ${bagText( bag )} | ${limit} s` );
-		c.track( 'courier', 'start', f.chain, Math.round( d ), q.k );
+		c.track( 'courier', 'start', f.chain, Math.round( d ), q.k, road ? 'road' : 'line' );
 
 	}
 

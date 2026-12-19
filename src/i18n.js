@@ -20,6 +20,12 @@ const EN = {
 	'Sinu seade': 'Your device', 'seadet': 'devices', 'seadet sellel levelil': 'devices on this level', 'Käivita test ja vaata, kuhu sinu seade teiste seas jääb.': 'Run the test and see where your device lands among the others.', 'Kopeeri testi link': 'Copy the test link',
 	'Vaatekoht': 'Viewpoint', 'Vigursõit': 'Gymkhana', 'Tankla': 'Fuel station', 'Söögikoht': 'Food place',
 	'Tume või hele kaart': 'Dark or light map',
+	// navigation (src/nav.js, 19 Dec 2026)
+	'Pööra vasakule': 'Turn left', 'Pööra paremale': 'Turn right', 'Hoia vasakule': 'Keep left', 'Hoia paremale': 'Keep right', 'Järsult vasakule': 'Sharp left', 'Järsult paremale': 'Sharp right',
+	'Otse edasi': 'Straight on', 'Keera ümber': 'Turn round', 'Sihtkoht': 'Destination', 'KOHAL': 'ARRIVED', 'Navigeeri': 'Navigate', 'Vali kaardilt': 'Pick on the map',
+	'Vali koht kaardil…': 'Pick a place…', 'Lähim tankla': 'Nearest fuel', 'Lähim laadija': 'Nearest charger', 'Lähim pesula': 'Nearest car wash', 'Lähim söögikoht': 'Nearest food',
+	'Tühista teekond': 'Clear the route', 'ootel': 'waiting', 'Teekond on minikaardil. Sõida!': 'The route is on the minimap. Drive!',
+	'<b>Puuduta kohta</b>, kuhu tahad teekonda': '<b>Tap the place</b> you want a route to', '<b>Kliki kohta</b>, kuhu tahad teekonda | parem klikk töötab alati': '<b>Click the place</b> you want a route to | a right click always works',
 	'Legend': 'Legend', 'kliki, et peita': 'click to hide', 'puuduta, et peita': 'tap to hide', 'Drifti start': 'Drift start', 'Linnaosa märgid': 'District badges', 'Teised sõitjad': 'Other drivers', 'Sina': 'You', 'Eesmärk': 'Goal', 'Juba käidud': 'Already visited', 'Mänguala piir': 'Edge of the play area',
 	'Ruumid': 'Rooms',
 	'Külalised sõidavad': 'Guests driving',

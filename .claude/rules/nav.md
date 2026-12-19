@@ -1,5 +1,6 @@
 ---
 paths:
+  - src/nav.js
   - src/nav-route.js
   - src/nav-worker.js
   - scripts/nav/**
@@ -57,5 +58,39 @@ big map plus one turn card at the top of the screen, **nothing is drawn on the s
   within 5 %. The three over: OSRM cuts through unnamed service lanes we leave out, or takes small residential streets where we
   keep to the main road at a similar time. None broke a rule.
 
-## Not done yet (stages 2..4 in the scope doc)
-- The worker, the line on the maps, the turn card, Polt's time and pay by the route's length, rerouting, the robot drive.
+## In the game: stages 2..4 (19 Dec 2026, evening)
+- src/nav-worker.js loads the graph the first time a route is wanted and answers `route` and `nearest` (the place reached
+  soonest by road among a few). src/nav.js `Nav` (main.js `nav`, `__game.nav`): one target at a time, **the mission first**
+  (career.missionTarget: Polt's food place or customer, an onboarding step), else the player's pick (`nav.dest`). Never during a
+  run (`game.run`): circuits, sprints, gymkhana and drift lead with their own gates and lines.
+- Following: the car is projected onto the route (a window of 60 segments ahead); more than 28 m off it for 1.6 s, or driving
+  against it for 2.5 s, routes again from where the car is and the way it faces (at most every 1.2 s). Leaving the route costs
+  nothing (Martin). A picked destination is done within 22 m at a stop ("KOHAL").
+- **A street record shows its own street** (navStreet in main.js: the chain ahead of the car in the way it is driven), not a route:
+  a route could leave the street and end the record.
+- Maps: `mini.route` / `big.route` get the line still ahead (map.js already drew a run's route: blue with flowing white dashes).
+  The minimap's redraw key carries `nav.ver`. The big map shows a picked destination as a blue pin.
+- The turn card #navcard (index.html, main.js navCard): the next manoeuvre's arrow (nav.js navIcon), metres to it, the street it
+  goes onto (a nameless link takes the next name within 400 m), the way left. Yellow under 60 m. Desktop: top middle. Phone:
+  right, under the minimap, beside the goal card (the top middle is the street sign and the minimap there), no words, the arrow
+  says it. Two turns the same way within 35 m (a dual carriageway's gap, a block) read as one "Keera ümber".
+- The minimap's mission arrow and the goal card give the distance **by road** when the navigator leads to that place.
+- Big map panel #bm-nav (bottom right): "Vali kaardilt" (the next click sets the destination instead of a trip; a right click
+  always does), "Lähim tankla" (laadija in an electric car), "Lähim pesula", "Lähim söögikoht" (six nearest in a line, the one
+  soonest by road), "Tühista teekond". While a mission leads, a picked destination waits ("ootel").
+- **Polt** (career.js startCourier): the order's time limit and pay go by the route's length. `ROAD_K` 1.45 (median road /
+  straight of 300 courier trips) keeps the limit's difficulty on average: limit = road x LIMIT[0] / ROAD_K / LIMIT[1] + LIMIT[2].
+  Pay is 0.90 EUR per km **of road**, so it is about 45 % more per order on average than before. Without a route in 2.5 s it falls
+  back to the straight line x ROAD_K. Event `courier start` carries `road` or `line`.
+- Events: `nav arrive|pick|nearest|clear`.
+
+## Checks in the game
+- `python3 scripts/nav/browser-check.py <folder>` (dev server on 5173): pictures of the card and the big map (1280 x 720,
+  390 x 844 touch), then a robot: ten trips, the car put every 8 m along each route while the chunks load, asking the game whether
+  the point is on a drawn carriageway (`roads.surface`) and whether every point across it reads wrong (`roads.laneAt`, the
+  Boonusklass lane test; a two-way street whose drawn middle lies beside OSM's line reads right somewhere across it). 19 Dec:
+  4 206 points, 0 off once the chunks had loaded (a first run had 6 at a trip's end before its chunk was in), 1 wrong (a single
+  point in the Narva mnt junction at 2807, -670, where the test hits the crossing street). Slow in swiftshader: about 25 min.
+- Hand list (node, routes through named places): Toompea (Toompuiestee > Wismari > Toompea > Lossi plats), Falgi tee one way,
+  Smuuli / Laagna, Haabersti ring, Kristiine, Tartu mnt's median gap as one turn round. Read as a driver would: they hold.
+- Not done: driving a route by hand; the card on a real phone.
