@@ -19,6 +19,7 @@ const EN = {
 	'Seade': 'Device', 'Ekraan': 'Screen', 'Punktid': 'Points', 'Sellel levelil pole veel ühtegi tulemust. Ole esimene.': 'No results on this level yet. Be the first.', 'Arvuti': 'Computer', 'Telefon': 'Phone', 'Tahvel': 'Tablet', 'Külaline': 'Guest',
 	'Sinu seade': 'Your device', 'seadet': 'devices', 'seadet sellel levelil': 'devices on this level', 'Käivita test ja vaata, kuhu sinu seade teiste seas jääb.': 'Run the test and see where your device lands among the others.', 'Kopeeri testi link': 'Copy the test link',
 	'Vaatekoht': 'Viewpoint', 'Vigursõit': 'Gymkhana', 'Tankla': 'Fuel station', 'Söögikoht': 'Food place',
+	'Tume või hele kaart': 'Dark or light map',
 	'Legend': 'Legend', 'kliki, et peita': 'click to hide', 'puuduta, et peita': 'tap to hide', 'Drifti start': 'Drift start', 'Linnaosa märgid': 'District badges', 'Teised sõitjad': 'Other drivers', 'Sina': 'You', 'Eesmärk': 'Goal', 'Juba käidud': 'Already visited', 'Mänguala piir': 'Edge of the play area',
 	'Ruumid': 'Rooms',
 	'Külalised sõidavad': 'Guests driving',

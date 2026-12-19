@@ -358,3 +358,7 @@ paths:
 - Detectors still to build, in this order, specs in the project doc: 2 holes and pokes in the carriageway, 3 generator
   invariants, 4 near-coplanar surfaces (facade flicker, asphalt slivers), 5 the game's own motion log (nightly on Martin's RTX
   desktop and sampled from players), then street furniture clearance.
+
+## A new map version also needs the 2D map rebuilt (19 Dec 2026)
+- The minimap and the big map are drawn from public/map2d, cut from public/city: after a new map version run
+  `python3 scripts/map2d/build.py` and commit public/map2d (map2d.md).

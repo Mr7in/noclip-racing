@@ -1,11 +1,61 @@
-// 2D map from the Maa- ja Ruumiamet tile service (orthophoto + street names), drawn on a canvas.
-// Used twice: the small heading-up minimap in the HUD, and the full-screen map (M) where a click teleports the car.
+// 2D map drawn on a canvas from the game's own map data (src/map2d.js; until 19 Dec 2026 the Maa- ja Ruumiamet photo tiles).
+// Used three times: the small heading-up minimap in the HUD, the full-screen map (M) where a click teleports the car, and the
+// menu's intro maps.
 import { ORIGIN_E, ORIGIN_N } from './world.js';
 import { AREA_EN, areaAt, inArea } from './area.js';
+import { THEMES, renderTile } from './map2d.js';
 
-const TMS = 'https://tiles.maaamet.ee/tm/tms/1.0.0/';
 const GRID_E = 40500, GRID_N = 5993000, RES0 = 4000; // L-EST tile grid: origin and m/px at zoom 0
-const MAXZ = 14;
+const MAXZ = 15; // 31 m tiles: the vector data stays sharp where the photo ended at 14
+
+// ---- theme: dark or light, for every map at once (main.js keeps the player's pick in store `mapth`) ----
+let theme = 'dark';
+export const mapTheme = () => theme;
+export function setMapTheme( name ) {
+
+	name = name === 'light' ? 'light' : 'dark';
+	if ( name === theme ) return;
+	theme = name;
+	for ( const t of cache.values() ) { t.dead = true; if ( t.img && t.img.close ) t.img.close(); }
+	cache.clear(); pending.length = 0; gen ++;
+
+}
+
+// ---- tiles: drawn by a worker, so a new tile never costs the game a frame; on the main thread, one at a time, only
+// where the browser has no OffscreenCanvas ----
+let worker = null, workerTried = false, nextId = 1;
+const waiting = new Map(); // id -> resolve
+function tileWorker() {
+
+	if ( workerTried ) return worker;
+	workerTried = true;
+	try {
+
+		if ( typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' ) return null;
+		worker = new Worker( new URL( './map2d-worker.js', import.meta.url ), { type: 'module' } );
+		worker.postMessage( { base: new URL( './map2d/', location.href ).href } );
+		worker.onmessage = e => { const r = waiting.get( e.data.id ); if ( r ) { waiting.delete( e.data.id ); r( e.data ); } };
+		worker.onerror = () => { // the worker did not start: every waiting tile is asked for again on the main thread
+			worker = null;
+			for ( const r of waiting.values() ) r( { fail: true } );
+			waiting.clear();
+		};
+
+	} catch { worker = null; }
+	return worker;
+
+}
+
+let slowChain = Promise.resolve();
+const slowTile = ( th, z, x, y ) => ( slowChain = slowChain.then( () => new Promise( r => setTimeout( r, 30 ) ) ).then( () => renderTile( th, z, x, y, ( w, h ) => Object.assign( document.createElement( 'canvas' ), { width: w, height: h } ) ) )
+	.then( r => r ? { bmp: r.canvas, nums: r.nums } : { bmp: null } ).catch( () => ( { fail: true } ) ) );
+function askTile( th, z, x, y ) {
+
+	const w = tileWorker();
+	if ( ! w ) return slowTile( th, z, x, y );
+	return new Promise( res => { const id = nextId ++; waiting.set( id, res ); w.postMessage( { id, theme: th, z, x, y } ); } ).then( r => r.fail && ! worker ? slowTile( th, z, x, y ) : r );
+
+}
 
 const cache = new Map();
 let gen = 0; // bumps whenever a tile becomes drawable, so cached maps know to redraw
@@ -15,7 +65,7 @@ function tile( layer, z, x, y, pin = false ) {
 	const key = layer + z + '/' + x + '/' + y;
 	const now = performance.now();
 	let t = cache.get( key );
-	// a tile that failed to load is asked for again after a moment (it used to stay blank for good)
+	// a tile that failed is asked for again after a moment
 	if ( t && t.fail && now - t.fail > 2500 ) { t.dead = true; cache.delete( key ); t = null; }
 	if ( ! t ) {
 
@@ -23,31 +73,84 @@ function tile( layer, z, x, y, pin = false ) {
 
 			// drop the least recently used third (never what was drawn in the last 2 s, never the pinned overview)
 			const list = [ ...cache.entries() ].filter( e => ! e[ 1 ].pin && now - e[ 1 ].used > 2000 ).sort( ( a, b ) => a[ 1 ].used - b[ 1 ].used ).slice( 0, 170 );
-			for ( const [ k, v ] of list ) { v.dead = true; v.img.removeAttribute( 'src' ); cache.delete( k ); }
+			for ( const [ k, v ] of list ) { v.dead = true; if ( v.img && v.img.close ) v.img.close(); v.img = null; cache.delete( k ); }
 
 		}
 
-		t = { img: new Image(), ok: false, used: now, dead: false, pin, fail: 0 };
-		t.img.crossOrigin = 'anonymous';
-		t.img.decoding = 'async';
-		const ready = () => { if ( ! t.dead && ! t.ok && t.img.naturalWidth ) { t.ok = true; gen ++; } };
-		// decode off the main thread before the first drawImage, otherwise each new tile stalls a frame.
-		// A decode() that is refused must not leave a loaded tile blank, so the load event counts as well.
-		t.img.onload = () => { if ( t.img.decode ) t.img.decode().then( ready, ready ); else ready(); };
-		t.img.onerror = () => { if ( ! t.dead ) t.fail = performance.now(); };
-		t.img.src = TMS + layer + '/' + z + '/' + x + '/' + y + ( layer === 'foto' ? '.jpg' : '.png' );
+		t = { img: null, ok: false, used: now, dead: false, pin, fail: 0, nums: null, key, z, x, y, seq: 0, ord: 0 };
 		cache.set( key, t );
+		pending.push( t );
 
 	}
 
 	if ( pin ) t.pin = true;
-	t.used = now;
+	t.used = now; t.seq = drawSeq; t.ord = drawOrd ++;
+	if ( pending.length ) pump();
 	return t;
 
 }
 
-// The whole play area as coarse photo tiles, kept for good: a map that opens over streets whose sharp tiles
-// are still on their way shows this overview at once instead of a blank green sheet.
+// Tiles wait here and go to the worker four at a time: the latest draw's first, nearest its centre first, so a map that is
+// zoomed or dragged fast does not wait behind tiles nobody looks at any more (those are dropped and asked for again if needed).
+const pending = [];
+let active = 0, drawSeq = 0, drawOrd = 0;
+function pump() {
+
+	while ( active < 4 && pending.length ) {
+
+		let bi = 0;
+		for ( let i = 1; i < pending.length; i ++ ) { const a = pending[ i ], b = pending[ bi ]; if ( a.seq > b.seq || ( a.seq === b.seq && a.ord < b.ord ) ) bi = i; }
+		const t = pending.splice( bi, 1 )[ 0 ];
+		if ( t.dead ) continue;
+		if ( ! t.pin && performance.now() - t.used > 4000 ) { t.dead = true; if ( cache.get( t.key ) === t ) cache.delete( t.key ); gen ++; continue; }
+		active ++;
+		const th = theme;
+		askTile( th, t.z, t.x, t.y ).then( r => {
+
+			active --;
+			if ( t.dead || th !== theme ) { if ( r.bmp && r.bmp.close ) r.bmp.close(); }
+			else if ( r.fail ) t.fail = performance.now();
+			else { t.img = r.bmp; t.nums = r.nums && r.nums.length ? r.nums : null; t.ok = true; gen ++; } // (no picture: nothing of the map lies under the tile)
+			pump();
+
+		} );
+
+	}
+
+}
+
+// ---- street names: drawn over the tiles (a name inside a tile would be cut at its edge); city/streets.json, one label at
+// the middle of each named line, the longest streets first ----
+let labels = null, labelsAsked = false;
+function streetLabels() {
+
+	if ( labels || labelsAsked ) return labels;
+	labelsAsked = true;
+	fetch( './city/streets.json' ).then( r => r.json() ).then( S => {
+
+		const out = [];
+		for ( const L of S.lines ) {
+
+			let len = 0; const seg = [];
+			for ( let i = 1; i + 3 < L.length; i += 2 ) { const l = Math.hypot( L[ i + 2 ] - L[ i ], L[ i + 3 ] - L[ i + 1 ] ); seg.push( l ); len += l; }
+			if ( len < 40 ) continue;
+			let at = len / 2, i = 0; while ( i < seg.length - 1 && at > seg[ i ] ) at -= seg[ i ++ ];
+			const a = 1 + i * 2, f = seg[ i ] ? at / seg[ i ] : 0;
+			let ang = Math.atan2( L[ a + 3 ] - L[ a + 1 ], L[ a + 2 ] - L[ a ] ); if ( ang > Math.PI / 2 ) ang -= Math.PI; if ( ang < - Math.PI / 2 ) ang += Math.PI;
+			out.push( { t: S.names[ L[ 0 ] ], E: L[ a ] + ( L[ a + 2 ] - L[ a ] ) * f + ORIGIN_E, N: ORIGIN_N - ( L[ a + 1 ] + ( L[ a + 3 ] - L[ a + 1 ] ) * f ), ang, len, w: 0 } );
+
+		}
+
+		out.sort( ( p, q ) => q.len - p.len );
+		labels = out; gen ++;
+
+	} ).catch( () => {} );
+	return null;
+
+}
+
+// The whole play area as coarse tiles, kept for good: a map that opens over streets whose sharp tiles
+// are still on their way shows this overview at once instead of a blank sheet.
 const OVERVIEW_Z = 8;
 export function warmOverview( E, N, R ) {
 
@@ -100,9 +203,10 @@ export class TileMap {
 	draw() {
 
 		this.resize();
+		drawSeq ++; drawOrd = 0;
 		const ctx = this.ctx, d = this.dpr, W = this.w, H = this.h;
 		ctx.setTransform( 1, 0, 0, 1, 0, 0 );
-		ctx.fillStyle = '#5d6a52';
+		ctx.fillStyle = THEMES[ theme ].bg;
 		ctx.fillRect( 0, 0, this.canvas.width, this.canvas.height );
 		// zoom level whose pixels are about the size of a screen pixel
 		const z = Math.max( 5, Math.min( MAXZ, Math.ceil( Math.log2( RES0 / ( this.mpp / d ) ) - 0.25 ) ) );
@@ -121,24 +225,22 @@ export class TileMap {
 		for ( let ty = ty0; ty <= ty1; ty ++ ) for ( let tx = tx0; tx <= tx1; tx ++ ) order.push( [ ( tx - fx ) ** 2 + ( ty - fy ) ** 2, tx, ty ] );
 		order.sort( ( a, b ) => a[ 0 ] - b[ 0 ] );
 		ctx.imageSmoothingEnabled = true;
-		for ( const layer of this.labels ? [ 'foto', 'hybriid' ] : [ 'foto' ] ) {
+		const numTiles = [];
+		for ( const layer of [ 'foto' ] ) {
 
 			for ( const [ , tx, ty ] of order ) {
 
 				const e0 = GRID_E + tx * tileM, n1 = GRID_N + ( ty + 1 ) * tileM;
 				const x = ( e0 - this.E ) * k, y = ( this.N - n1 ) * k, s = tileM * k;
-				// street names wait until the photo under them is asked for: the photo is what the map is read by
-				if ( layer === 'hybriid' ) { const f = cache.get( 'foto' + z + '/' + tx + '/' + ty ); if ( ! f || ! f.ok ) continue; }
 				const t = tile( layer, z, tx, ty );
-				if ( t.ok ) { ctx.drawImage( t.img, x, y, s + 0.6, s + 0.6 ); continue; }
-				if ( layer !== 'foto' ) continue;
+				if ( t.ok ) { if ( t.img ) ctx.drawImage( t.img, x, y, s + 0.6, s + 0.6 ); if ( t.nums ) numTiles.push( t.nums ); continue; }
 				// not loaded yet: a scaled-up parent tile keeps the map from flashing
 				for ( let up = 1; z - up >= 5; up ++ ) {
 
 					const pz = z - up, pM = RES0 / 2 ** pz * 256;
 					const px = Math.floor( ( e0 + 1 - GRID_E ) / pM ), py = Math.floor( ( n1 - 1 - GRID_N ) / pM );
 					const p = cache.get( 'foto' + pz + '/' + px + '/' + py );
-					if ( ! p || ! p.ok || p.dead ) { if ( up === 2 ) tile( 'foto', pz, px, py ); continue; } // one coarser level is fetched as a stand-in; the pinned overview is already there
+					if ( ! p || ! p.ok || p.dead || ! p.img ) { if ( up === 2 ) tile( 'foto', pz, px, py ); continue; } // one coarser level is fetched as a stand-in; the pinned overview is already there
 					p.used = performance.now();
 					const f = 256 / 2 ** up, sx = ( e0 - ( GRID_E + px * pM ) ) / pM * 256, sy = ( ( GRID_N + ( py + 1 ) * pM ) - n1 ) / pM * 256;
 					ctx.drawImage( p.img, sx, sy, f, f, x, y, s + 0.6, s + 0.6 );
@@ -147,6 +249,41 @@ export class TileMap {
 				}
 
 			}
+
+		}
+
+		// street names and, close up, house numbers: text over the tiles, in the theme's ink
+		if ( this.labels ) {
+
+			const T = THEMES[ theme ], L = streetLabels(), used = [], RW = ( this.rotate ? Math.hypot( W, H ) : W ) / 2 + 60, RH = ( this.rotate ? Math.hypot( W, H ) : H ) / 2 + 20;
+			const free = ( x, y, w, h ) => { for ( const u of used ) if ( Math.abs( u[ 0 ] - x ) < ( u[ 2 ] + w ) / 2 && Math.abs( u[ 1 ] - y ) < ( u[ 3 ] + h ) / 2 ) return false; used.push( [ x, y, w, h ] ); return true; };
+			ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+			if ( L && k > 0.05 ) {
+
+				const fs = this.w < 260 ? 11.5 : 13.5;
+				ctx.font = `600 ${fs}px "Barlow Condensed", sans-serif`;
+				for ( const q of L ) {
+
+					if ( q.len * k < 70 ) break; // sorted by length: the rest are shorter still
+					const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
+					if ( x < - RW || x > RW || y < - RH || y > RH ) continue;
+					if ( ! q.w ) q.w = ctx.measureText( q.t ).width / fs;
+					const w = q.w * fs; if ( w > q.len * k * 0.9 || ! free( x, y, w + 26, fs + 12 ) ) continue;
+					ctx.save(); ctx.translate( x, y ); ctx.rotate( q.ang );
+					ctx.lineWidth = 3.5; ctx.strokeStyle = T.halo; ctx.strokeText( q.t, 0, 0 ); ctx.fillStyle = T.txt; ctx.fillText( q.t, 0, 0 ); ctx.restore();
+
+				}
+
+			}
+
+			if ( k > 1.5 && numTiles.length ) {
+
+				ctx.font = '500 11px "Barlow", sans-serif'; ctx.fillStyle = T.num;
+				for ( const list of numTiles ) for ( const n of list ) { const x = ( n[ 0 ] - this.E ) * k, y = ( this.N - n[ 1 ] ) * k; if ( Math.abs( x ) > RW || Math.abs( y ) > RH || ! free( x, y, 20, 14 ) ) continue; ctx.fillText( n[ 2 ], x, y ); }
+
+			}
+
+			ctx.textBaseline = 'alphabetic';
 
 		}
 

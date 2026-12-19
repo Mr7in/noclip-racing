@@ -28,7 +28,7 @@ import { Skids } from './skids.js';
 import { Smoke } from './smoke.js';
 import { ShopSigns } from './shopsigns.js';
 import { Ads } from './ads.js';
-import { TileMap, worldToEN, enToWorld, tileGen, warmOverview } from './map.js';
+import { TileMap, worldToEN, enToWorld, tileGen, warmOverview, setMapTheme, mapTheme } from './map.js';
 import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
 import { areaAt, wallGeometry } from './area.js';
@@ -6416,6 +6416,7 @@ const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti sta
 	[ 'dist', 'Linnaosa märgid', 'pill' ], [ 'live', 'Teised sõitjad', 'live' ] ];
 const LG_INFO = [ [ 'Sina', 'me' ], [ 'Eesmärk', 'goal' ], [ 'Juba käidud', 'done' ], [ 'Mänguala piir', 'edge' ] ];
 big.off = mini.off = new Set( LG.off );
+setMapTheme( store.get( 'mapth', 'dark' ) ); // the map's own style, dark or light (src/map2d.js THEMES), for the minimap, the big map and the menu's maps
 function mapLegend() {
 
 	const el = $( 'bm-legend' );
@@ -6516,6 +6517,7 @@ function teleport( E, N ) {
 	$( 'bm-x' ).onclick = () => closeMap();
 	$( 'bm-car' ).onclick = () => { const p = worldToEN( vehicle.pos.x, vehicle.pos.z ); big.E = p.E; big.N = p.N; };
 	$( 'bm-lg' ).onclick = () => { LG.open = ! LG.open; store.set( 'maplg', LG ); mapLegend(); };
+	$( 'bm-th' ).onclick = () => { setMapTheme( mapTheme() === 'dark' ? 'light' : 'dark' ); store.set( 'mapth', mapTheme() ); miniFW = 0; track( 'map-theme', mapTheme() ); };
 
 }
 

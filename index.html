@@ -171,7 +171,7 @@
   #fps.low { color:#ff8a7a; }
 
   /* ---------- big map ---------- */
-  #bigmap { position:fixed; inset:0; z-index:18; display:none; background:#20241f; }
+  #bigmap { position:fixed; inset:0; z-index:18; display:none; background:#14171c; }
   #bigmap canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
   #bigmap .bar { position:absolute; left:14px; top:14px; right:14px; display:flex; gap:8px; align-items:center; pointer-events:none; }
   #bigmap .bar > * { pointer-events:auto; }
@@ -324,7 +324,7 @@
   body.touch #tacho { width:170px; height:170px; right:50%; transform:translateX(50%); bottom:4px; }
   @media (max-width:760px) {
     #tacho { width:180px; height:180px; } #mapframe { width:130px; height:130px; }
-    #bigmap .title small { display:none; } #bigmap .tip { font-size:12px; }
+    #bigmap .title { display:none; } #bigmap .tip { font-size:12px; }
     #bm-legend { bottom:58px; width:170px; max-height:calc(100% - 140px); } #bigmap .wide { padding:0 9px; font-size:13px; letter-spacing:.08em; }
     #tacho.bar { width:min(92vw,600px); height:auto; aspect-ratio:1200/132; }
   }
@@ -803,6 +803,7 @@
     <div class="title">Kaart<small>Kliki kohta, kuhu tahad sõita</small></div>
     <div class="sp"></div>
     <button id="bm-lg" class="wide">Legend</button>
+    <button id="bm-th" aria-label="Tume või hele kaart" title="Tume või hele kaart"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
     <button id="bm-car" class="wide">Minu auto</button>
     <button id="bm-in" aria-label="Suumi sisse">+</button>
     <button id="bm-out" aria-label="Suumi välja">−</button>
