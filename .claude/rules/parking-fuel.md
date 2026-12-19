@@ -8,6 +8,8 @@ paths:
   - "scripts/ground/fuel.py"
   - "scripts/ground/fuel_fix.py"
   - "src/parked.js"
+  - "src/nopark.js"
+  - "scripts/nopark-test.mjs"
   - "src/citycars.js"
   - "src/citycars-data.json"
   - "scripts/parking/**"
@@ -155,3 +157,12 @@ paths:
   starts `LIFT` (7.5 cm) over the physics ground: the car park's asphalt is drawn that high (roads.js), at 0 the bumps were buried.
 - `python3 scripts/parking/ulemiste.py` takes the stalls under islands, shelters and zebras out of public/park (rows split, lines
   stay straight; 54 stalls on 16 Dec). Run it again after every plan-parking.py run.
+
+## Places no parked car may stand: src/nopark.js (19 Dec 2026)
+- Martin: at the Circle K at Tammsaare / Sõpruse one car stood right before the car wash's way out and one in the way in from
+  Sõpruse pst. Both were traced cars (public/paint `c`): whatever stood or drove there on the photo's day, so a way in can hold one.
+- `noPark` (with the bus depot's `bussiparkKeepOut`, it is `roads.parked.keepOut`): free ground before every wash, along its
+  lanes: 10 m at a drive-through (the wash lets the car go 5.2 m outside), 6 m at a self-service, 1 m round a hand wash. On
+  19 Dec that takes 6 traced cars and 20 stalls of the whole map.
+- One car in the way somewhere else: its middle into `HAND` ([ x, z, radius ]) in nopark.js, never edit public/paint by hand.
+  `node scripts/nopark-test.mjs` (in npm test) names both of Martin's cars and checks the stalls beside the washes stay.

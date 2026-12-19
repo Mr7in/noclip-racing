@@ -47,6 +47,8 @@ import { Signs } from './signs.js';
 import { Harbour } from './harbour.js';
 import { Vanasadam, sadamTracks, sadamClear } from './vanasadam.js';
 import { Bussipark, bussiparkTracks, bussiparkClear, bussiparkKeepOut } from './bussipark.js';
+import { noPark } from './nopark.js';
+import WASH_DATA from './wash-data.json';
 import { UlemisteLot } from './ulemiste-lot.js';
 import { CityCars } from './citycars.js';
 import { STATIONS, CHAIN_TOTAL, nearestStation } from './fuel-stations.js';
@@ -7162,6 +7164,8 @@ function cardSetup( q ) {
 
 }
 
+// no parked car on the bus depot's course, before a car wash or in a way in (nopark.js)
+const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || noPark( WASH_DATA, x, z );
 function applyDetail() {
 
 	const q = TIERS[ S.detail ], light = q.id <= 2;
@@ -7189,7 +7193,7 @@ function applyDetail() {
 	cityCars.max = q.cityCars;
 	smoke.setMax( q.smoke );
 	roads.parked.clear = vehicle.pos;
-	roads.parked.keepOut = bussiparkKeepOut;
+	roads.parked.keepOut = keepOutOfTheWay;
 	facades.radius = q.facR; // photos stay on the walls further out, so the change to drawn walls happens in the distance (below zero: no photos)
 	facades.sharp = ! light; // the sharpening costs four extra texture reads: the full look only
 	facades.maxTex = q.facTex; // photo facades at full resolution on computers; phones a quarter of the pixels (upload + mipmaps)
