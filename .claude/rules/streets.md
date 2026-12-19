@@ -466,3 +466,15 @@ paths:
   does both and counts the neighbours' carriageways too. Test: invariants.mjs 2c (22 points over a seam, none at two heights).
 - A mark to come back to: -2262,4266 is a real open lane 3 m down beside the street, from the mouth at -2278,4282 (25.2) to 22.4 at -2240,4253 and up again at -2200,4220; its heights are right (34704, 14213), what is missing is the retaining wall
   between it and street 12791 (top 25.2), so forks.js runs the two into one. Wants a line in hand-walls.json. -7803,-1382: way 17980 is the garage door's stub inside a house; walls.js read the house's edge as a wall and moved its first point.
+
+## Dark wedges on level asphalt; open ground between walled streets: src/flat-normals.js, src/ground-gaps.js (map health holes, 19 Dec 2026, late night)
+- **The dark wedges were never a height fault**: a triangle of the base map's carriageway that hangs over an embankment's edge (8 m down) shares corners with the level ones, and `computeVertexNormals` gave those
+  corners its slope. `normalsOf` takes a corner's normal from the flat triangles (under 20 degrees) alone where it has any; used for every laid surface (`LAID`). Earlier fixes near walls were dropped because of such
+  wedges (see "NOT the way" and "Tried before the grid" above): they can be tried again now.
+- **Pits and slits**: under a walled street (`corr` 1) the ground mesh lies at the walls' foot, so wherever the base map has no polygon between two carriageways, or its polygon hangs down there, one looked metres down.
+  `groundGaps` runs after `c.upY`: a half metre cell with nothing drawn (or only a surface 0.5 m+ under its street), with drawn surfaces on two opposite sides at one level (12 m each way inside `corr`, 4.5 m outside it),
+  and the ground 0.3 m+ under them gets asphalt at their level, one cell on under its neighbours, and enters `c.upY`, so the car stands on it. Not on decks, tunnels, pits, water, by walls.js walls or at another module's place.
+  A deck counts as a side only inside `corr`: the opening between two bridges stays open.
+- Found: the 3 m pit at the south end of Pärnu mnt viaduct (57,2150), the hole in Peterburi tee (2515,1415), 2823,1327; 4242,-55; 4778,-266; 5471,-357. Count 41 -> 35 (9 gone, 3 new); the new ones at 57,2141 are the deck's seam (2..5 m2, places that only
+  count now because the pit round them is closed). Cost 0 triangles at the perf gate's places, up to 2 600 in the chunks at Laagna. Open: tram rails stop at that viaduct's south end; holes by walls.js walls (-4582,4575; -1010,3754; 7852,-2987).
+- holes.py / lanes.py: a place can come and go with the order in which the squares were loaded (6141,-498; 5500,-347). Roll the old code in the same order (git worktree, vite on 5174, `URL=`) before calling it new.

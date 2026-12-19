@@ -1,0 +1,79 @@
+// Where a street runs on an embankment between walls, or in a cutting, the 5 m ground mesh is laid at the foot of the walls or cut away (roads.js corr),
+// and only the base map's surfaces close the street's level between and beside the carriageways. Where the base map has no polygon there (its pieces end
+// at a bridge's end, or a triangle by a wall was left out or hangs down it) one looked 2..8 m down through the road: a black hole in the median of
+// Peterburi tee (2515,1415), a slit 30 m long between two streets at 4778,-266 (map health detector 2, 19 Dec 2026). Such cells get asphalt at the
+// level of what is drawn on both sides of them.
+// corr: 0 / 1 embankment / 2+ cutting (no ground is drawn), by metre cells ( j north ); G5( a, b ): the ground mesh at its node (5 m apart); top( u, v ): the drawn
+// surface on the half metre cell, NaN for none, also up to 12 m past the chunk (deck: a bridge's deck counts too; not between two bridges); out( i, j ): metre cells left alone (decks, tunnels, another place's
+// floor, water, the fine ground by a wall). A generator (yields when tick() says so); returns runs [ x0, z0 (north), x1, z1 (south), y at nw, ne, sw, se ], .f 3 = under a drawn surface.
+const LOW = 0.3, REACH = 24, SLIT = 9, LEVEL = 0.6, GROW = 6; // metres; half metre cells looked each way; the widest gap closed off a walled street (between two embankments lies real low ground); metres between the two sides; cells a low one reaches (beside it the mesh comes up as a saw)
+const DIRS = [ [ 1, 0, 1 ], [ 0, 1, 1 ], [ 1, 1, 1.414 ], [ 1, - 1, 1.414 ] ];
+export function* groundGaps( { N, ox, oz, corr, G5, top, out, tick = null } ) {
+
+	const M = N / 5, W = N * 2, R = [], Y = new Float32Array( W * W ).fill( NaN ), st = new Uint8Array( W * W ), low = []; // st: 1 may be filled, 2 filled; Y: its level
+	// the 5 m squares with a walled street in them or beside them
+	const on = new Uint8Array( M * M );
+	for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) if ( corr[ j * N + i ] ) { const a = Math.floor( i / 5 ), b = Math.floor( j / 5 ); for ( let q = Math.max( 0, b - 1 ); q <= Math.min( M - 1, b + 1 ); q ++ ) for ( let p = Math.max( 0, a - 1 ); p <= Math.min( M - 1, a + 1 ); p ++ ) on[ q * M + p ] = 1; i = a * 5 + 4; }
+	// the first surface in a direction: [ steps, height ] or null
+	const look = ( u, v, du, dv, n, deck ) => { for ( let k = 1; k <= n; k ++ ) { const y = top( u + du * k, v + dv * k, deck ); if ( y === y ) return [ k, y ]; } return null; };
+	for ( let b = 0; b < M; b ++ ) for ( let a = 0; a < M; a ++ ) {
+
+		if ( ! on[ b * M + a ] ) continue;
+		if ( tick && tick() ) yield;
+		let g = null;
+		for ( let v = b * 10; v < b * 10 + 10; v ++ ) for ( let u = a * 10; u < a * 10 + 10; u ++ ) {
+
+			const own = top( u, v );
+			if ( own === own ) continue;
+			const co = corr[ ( v >> 1 ) * N + ( u >> 1 ) ] > 0;
+			let best = 1e9, y = NaN;
+			for ( const [ du, dv, l ] of DIRS ) {
+
+				const n = Math.floor( ( co ? REACH : SLIT ) / l ), p = look( u, v, du, dv, n, co ), q = p && look( u, v, - du, - dv, n, co );
+				if ( ! q || Math.abs( p[ 1 ] - q[ 1 ] ) > LEVEL || ( p[ 0 ] + q[ 0 ] ) * l >= best ) continue;
+				best = ( p[ 0 ] + q[ 0 ] ) * l; y = ( p[ 1 ] * q[ 0 ] + q[ 1 ] * p[ 0 ] ) / ( p[ 0 ] + q[ 0 ] );
+
+			}
+			if ( y !== y || best > SLIT && ! co || out( u >> 1, v >> 1 ) ) continue;
+			const k = v * W + u;
+			st[ k ] = 1; Y[ k ] = y;
+			if ( corr[ ( v >> 1 ) * N + ( u >> 1 ) ] >= 2 ) { low.push( k ); continue; }
+			if ( ! g ) g = [ G5( a, b ), G5( a + 1, b ), G5( a, b + 1 ), G5( a + 1, b + 1 ) ];
+			// the mesh's two triangles over the square, whichever way they are split: the higher one
+			const s = ( u + 0.5 - a * 10 ) / 10, t = ( v + 0.5 - b * 10 ) / 10;
+			const p = s + t < 1 ? g[ 0 ] + ( g[ 1 ] - g[ 0 ] ) * s + ( g[ 2 ] - g[ 0 ] ) * t : g[ 3 ] + ( g[ 2 ] - g[ 3 ] ) * ( 1 - s ) + ( g[ 1 ] - g[ 3 ] ) * ( 1 - t );
+			const q = s > t ? g[ 0 ] + ( g[ 1 ] - g[ 0 ] ) * s + ( g[ 3 ] - g[ 1 ] ) * t : g[ 0 ] + ( g[ 3 ] - g[ 2 ] ) * s + ( g[ 2 ] - g[ 0 ] ) * t;
+			if ( Math.max( p, q ) < y - LOW ) low.push( k );
+
+		}
+
+	}
+	let F = low;
+	for ( const k of F ) st[ k ] = 2;
+	for ( let n = 0; n < GROW && F.length; n ++ ) { const next = []; for ( const k of F ) { const u = k % W; for ( const q of [ u ? k - 1 : - 1, u < W - 1 ? k + 1 : - 1, k - W, k + W ] ) if ( st[ q ] === 1 ) { st[ q ] = 2; next.push( q ); } } F = next; }
+	if ( ! low.length ) return R;
+	// one cell on under the surfaces beside them, 2 cm lower: those end on slanting lines, and between such a line and whole cells stood a row of pale teeth
+	const full = []; for ( let k = 0; k < W * W; k ++ ) if ( st[ k ] === 2 ) full.push( k );
+	// two cells side by side may have looked at different pairs of sides: run them into each other and into what is drawn (0.8 m between two of them at 57,2161)
+	for ( let n = 0; n < 12; n ++ ) for ( const k of full ) { const u = k % W, v = ( k - u ) / W; let s = 0, m = 0; for ( const [ a, b ] of [ [ 1, 0 ], [ - 1, 0 ], [ 0, 1 ], [ 0, - 1 ] ] ) { const p = u + a, q = v + b, y = p >= 0 && q >= 0 && p < W && q < W && st[ q * W + p ] === 2 ? Y[ q * W + p ] : top( p, q ); if ( Math.abs( y - Y[ k ] ) < 1 ) { s += y; m ++; } } if ( m > 1 ) Y[ k ] = s / m; }
+	for ( const k of full ) { const u = k % W, v = ( k - u ) / W; for ( let b = - 1; b <= 1; b ++ ) for ( let a = - 1; a <= 1; a ++ ) { const p = u + a, q = v + b, n = q * W + p; if ( p < 0 || q < 0 || p >= W || q >= W || st[ n ] > 1 ) continue; const y = st[ n ] ? Y[ n ] : top( p, q ); if ( Math.abs( y - Y[ k ] ) < 0.25 ) { st[ n ] = 3; Y[ n ] = y - 0.02; } } }
+	// a corner lies at the mean of the cells round it, filled or drawn, within 0.3 m of this one
+	const at = ( u, v ) => u >= 0 && v >= 0 && u < W && v < W && st[ v * W + u ] > 1 ? Y[ v * W + u ] : top( u, v );
+	const corner = ( u, v, y ) => { let s = 0, n = 0; for ( const [ a, b ] of [ [ 0, 0 ], [ - 1, 0 ], [ 0, - 1 ], [ - 1, - 1 ] ] ) { const q = at( u + a, v + b ); if ( Math.abs( q - y ) < 0.3 ) { s += q; n ++; } } return n ? s / n : y; };
+	for ( let v = 0; v < W; v ++ ) {
+
+		let run = null;
+		for ( let u = 0; u < W; u ++ ) {
+
+			const f = st[ v * W + u ];
+			if ( f < 2 ) { run = null; continue; }
+			const c = Y[ v * W + u ], y = [ corner( u, v + 1, c ), corner( u + 1, v + 1, c ), corner( u, v, c ), corner( u + 1, v, c ) ];
+			if ( run && run.n < 4 && run.f === f ) { run[ 2 ] = ox + ( u + 1 ) / 2; run[ 5 ] = y[ 1 ]; run[ 7 ] = y[ 3 ]; run.n ++; }
+			else { run = [ ox + u / 2, oz - ( v + 1 ) / 2, ox + ( u + 1 ) / 2, oz - v / 2, ...y ]; run.n = 1; run.f = f; R.push( run ); }
+
+		}
+
+	}
+	return R;
+
+}

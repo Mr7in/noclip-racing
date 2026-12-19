@@ -15,7 +15,7 @@ import { StreetNames } from './streetnames.js';
 import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
 import noWalls from './no-walls.json';
-import { near as pitNear, outside as pitOutside, dropWays as pitWays } from './pits.js'; // sunk garage ramps: the base map's areas are cut out of them
+import { near as pitNear, pitAt, outside as pitOutside, dropWays as pitWays } from './pits.js'; // sunk garage ramps: the base map's areas are cut out of them
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import OFF_STREETS from './wall-streets.json'; // street points beside a wall that take the wall's ground correction: their own height is off the bare ground (scripts/walls/off-streets.py)
@@ -29,6 +29,8 @@ import SIGNS from './signs-data.json'; // town limit signs: the hull of them is 
 import WIDEDECKS from './widedecks-data.json'; // slabs the lidar shows over 4 m wider than the carriageway (scripts/bridges/wide-decks.py)
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
 import { paintFor, parkFor } from './paint.js';
+import { groundGaps } from './ground-gaps.js';
+import { flatNormals, LAID } from './flat-normals.js';
 import { wallsFor, wallBare, prepWalls, sampleW, edgeFix, crossW, liftData, setOffStreets, buildWalls } from './walls.js'; // vertical walls the smoothed terrain cannot show (scripts/walls)
 // bridge decks made longer than the map built them (scripts/bridges/extend-decks.py -> public/deckext.json)
 let DECKEXT = null;
@@ -1183,7 +1185,8 @@ export class Builder {
 
 	}
 
-	mesh( mat, order ) {
+	// flat: a surface to drive or walk on (flatNormals)
+	mesh( mat, order, flat = false ) {
 
 		if ( ! this.i.length ) return null;
 		const g = new THREE.BufferGeometry();
@@ -1192,7 +1195,7 @@ export class Builder {
 		if ( this.dk ) { const d = new Float32Array( this.p.length / 3 ); for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
 		// 16-bit indices where they fit, as three.js picked for the plain array
 		g.setIndex( new THREE.BufferAttribute( this.p.length / 3 > 65535 ? this.i.done() : new Uint16Array( this.i.a.subarray( 0, this.i.length ) ), 1 ) );
-		g.computeVertexNormals();
+		if ( flat ) flatNormals( g ); else g.computeVertexNormals();
 		g.computeBoundingSphere();
 		const m = new THREE.Mesh( g, mat );
 		m.renderOrder = order;
@@ -4731,6 +4734,45 @@ export class Roads {
 				}
 
 			}
+			// nothing drawn and the ground metres below (src/ground-gaps.js)
+			if ( corr && c.vadj ) {
+
+				yield; if ( ! c.alive ) return; sliceT = performance.now();
+				const XM = W.ownMask ? W.ownMask( key ) : null, T2 = LV[ 2 ], at = ( i, j ) => [ ox + i + 0.5, oz - j - 0.5 ];
+				// per 5 m square: half a metre under the lowest street within 10 m
+				const sunk = new Float32Array( 2500 ).fill( Infinity );
+				for ( let k = 0; k < N * N; k ++ ) if ( R0[ k ] < sunk[ Math.floor( k / N / 5 ) * 50 + Math.floor( k % N / 5 ) ] ) sunk[ Math.floor( k / N / 5 ) * 50 + Math.floor( k % N / 5 ) ] = R0[ k ];
+				{ const S0 = sunk.slice(); for ( let b = 0; b < 50; b ++ ) for ( let a = 0; a < 50; a ++ ) { let m = Infinity; for ( let q = Math.max( 0, b - 2 ); q <= Math.min( 49, b + 2 ); q ++ ) for ( let p = Math.max( 0, a - 2 ); p <= Math.min( 49, a + 2 ); p ++ ) m = Math.min( m, S0[ q * 50 + p ] ); sunk[ b * 50 + a ] = m < Infinity ? m - 0.5 : - Infinity; } }
+				const gaps = yield* groundGaps( { N, ox, oz, corr, tick, G5: ( a, b ) => W.visGround( ox + Math.min( a * 5, 249.99 ), oz - Math.min( b * 5, 249.99 ) ),
+					// (a yard's polygon that hangs from a street's level down to the walls' foot closes nothing: 4242,-61; 2823,1327)
+					top: ( u, v, deck ) => {
+
+						const y = TOP[ ( v + PM ) * G + u + PM ];
+						if ( u < 0 || v < 0 || u >= 2 * N || v >= 2 * N ) return y;
+						const k = ( v >> 1 ) * N + ( u >> 1 ), r = R0[ k ];
+						if ( y === y && ! ( corr[ k ] === 1 && ( r === r ? y < r - 0.5 : y < corrY[ k ] + 0.35 || y < sunk[ Math.floor( v / 10 ) * 50 + Math.floor( u / 10 ) ] ) ) ) return y;
+						return deck && DK ? DK[ k ] + 0.07 : NaN;
+
+					},
+					out: ( i, j ) => { const k = j * N + i, [ x, z ] = at( i, j ); return DK && DK[ k ] === DK[ k ] || T2 && T2[ k ] === T2[ k ] || c.mask && corr[ k ] < 2 && c.mask.image.data[ k * 4 ] > 127 || XM && XM[ k ] || this.own && this.own( x, z ) || !! pitAt( x, z, 1 ) || this.waterLevel( x, z ) !== null || W.harbour && W.harbourWater( x, z ) === true; } } );
+				if ( ! c.alive ) return;
+				if ( gaps.length ) {
+
+					if ( TAG ) TAG( 'gap' );
+					const A = B.asphalt;
+					for ( const q of gaps ) {
+
+						const [ x0, z0, x1, z1, nw, ne, sw, se ] = q;
+						A.quad( A.v( x0, z1, - 0.005, sw ), A.v( x1, z1, - 0.005, se ), A.v( x1, z0, - 0.005, ne ), A.v( x0, z0, - 0.005, nw ) );
+						if ( q.f === 3 ) continue;
+						const v = Math.round( ( oz - z1 ) * 2 ) + PM; for ( let u = Math.round( ( x0 - ox ) * 2 ) + PM; u < Math.round( ( x1 - ox ) * 2 ) + PM; u ++ ) { TOP[ v * G + u ] = ( nw + ne + sw + se ) / 4; if ( SRC ) SRC[ v * G + u ] = 'asphalt:gap'; }
+
+					}
+					any = true; c.gaps = gaps.length;
+
+				}
+
+			}
 			c.upY = any ? TOP : null;
 		}
 
@@ -4739,7 +4781,7 @@ export class Roads {
 		for ( const k in B ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
-			const m = B[ k ].mesh( this.mats[ k ], order[ k ] );
+			const m = B[ k ].mesh( this.mats[ k ], order[ k ], LAID.has( k ) );
 			if ( m ) g.add( m );
 
 		}

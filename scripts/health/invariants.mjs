@@ -151,4 +151,29 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( Math.abs( sum - 30 - Math.abs( 10.8 * 11.7 - 0.9 * 1 ) / 2 ) < 0.1, `its area is covered once: ${ sum }` );
 
 }
+// 7. A triangle that hangs down an embankment does not darken the level asphalt it shares corners with (19 Dec 2026: dark wedges over the lanes of Peterburi tee, 2525,1415)
+{
+
+	const { normalsOf } = await import( '../../src/flat-normals.js' );
+	const P = [ 0, 0, 0, 5, 0, 0, 0, 0, 5, 5, 0, 5, 9, - 8, 0, 20, 0, 0, 20, 8, 0, 24, 0, 4 ], I = [ 0, 2, 1, 1, 2, 3, 1, 3, 4, 5, 7, 6 ], N3 = normalsOf( P, I );
+	for ( const k of [ 0, 1, 2, 3 ] ) assert.ok( N3[ k * 3 + 1 ] > 0.999, 'the level corners point straight up' );
+	for ( const k of [ 4, 5 ] ) assert.ok( Math.abs( N3[ k * 3 + 1 ] ) < 0.9 && Math.abs( Math.hypot( N3[ k * 3 ], N3[ k * 3 + 1 ], N3[ k * 3 + 2 ] ) - 1 ) < 1e-5, 'a corner with steep triangles only keeps their own' );
+	assert.ok( /mesh\( this\.mats\[ k \], order\[ k \], LAID\.has\( k \) \)/.test( fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ) ), 'roads.js builds the laid surfaces with them' );
+
+}
+// 8. Between two surfaces on a walled embankment nothing is left open down to the ground at its foot (19 Dec 2026: 2515,1415; 4778,-266)
+{
+
+	const { groundGaps } = await import( '../../src/ground-gaps.js' );
+	const N = 50, W = 100, corr = new Uint8Array( N * N ).fill( 1 ), yOf = u => 45 + u * 0.01; // carriageways v < 40 and v >= 50, the slit between them; a lower yard from v 80 on behind a wall
+	const top = ( u, v ) => v >= 80 ? 38 : v >= 40 && v < 50 || v >= 70 ? NaN : yOf( u );
+	const go = ( g, o = () => false, c = corr ) => run( groundGaps( { N, ox: 0, oz: 0, corr: c, G5: a => g + a * 0.1, top, out: o } ) );
+	const A = go( 37 ), own = A.filter( q => q.f === 2 ), m2 = L => L.reduce( ( s, q ) => s + ( q[ 2 ] - q[ 0 ] ) * ( q[ 3 ] - q[ 1 ] ), 0 );
+	assert.equal( m2( own ), 50 * 5, 'the whole slit is closed, and nothing over the wall towards the lower yard' );
+	assert.ok( A.every( q => q.slice( 4 ).every( ( y, k ) => Math.abs( y - yOf( ( k & 1 ? q[ 2 ] : q[ 0 ] ) * 2 ) ) < 0.05 ) ), 'at the level of its two sides' );
+	assert.equal( go( 44.9 ).length, 0, 'nothing is laid where the ground itself closes it' );
+	assert.equal( go( 37, () => true ).length, 0, 'nor on a deck, a tunnel or the fine ground by a wall' );
+	assert.equal( go( 37, undefined, new Uint8Array( N * N ) ).length, 0, 'nor away from walled streets' );
+
+}
 console.log( 'map invariants: ok' );
