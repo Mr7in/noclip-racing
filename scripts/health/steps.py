@@ -77,7 +77,7 @@ async def main():
 			x, z = k[ 0 ] * S + S // 2, k[ 1 ] * S + S // 2
 			try: r = await pg.evaluate( JS, [ x, z ] )
 			except Exception as e: print( 'square', k, 'failed', str( e )[ :100 ], flush = True ); await b.close(); b = None; continue
-			n += 1; C = cluster( r[ 'steps' ] ); DB[ '%d_%d' % k ] = { 'x': x, 'z': z, 'ways': r[ 'ways' ], 'at': time.strftime( '%Y-%m-%d', time.gmtime() ), 'steps': C }; json.dump( DB, open( OUT, 'w' ), separators = ( ',', ':' ), sort_keys = True )
+			n += 1; C = cluster( r[ 'steps' ] ); DB[ '%d_%d' % k ] = { 'x': x, 'z': z, 'ways': r[ 'ways' ], 'at': time.strftime( '%Y-%m-%dT%H:%M', time.gmtime() ), 'steps': C }; json.dump( DB, open( OUT, 'w' ), separators = ( ',', ':' ), sort_keys = True )
 			print( '%d / %d  %d,%d  ways %d  places %d' % ( i + 1, len( todo ), x, z, r[ 'ways' ], len( C ) ), C[ :3 ], flush = True )
 		if b: await b.close()
 if sys.argv[ 1: ] == [ 'list' ]: listing()

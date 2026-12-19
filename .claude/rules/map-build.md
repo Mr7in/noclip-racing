@@ -350,6 +350,7 @@ paths:
   squares again): the map's car way kilometres have not shrunk (nobody fixes a jump by dropping the road), no square rolled both
   times has more places (`--allow key,key` with the reason in the commit), the jump-free kilometres have not fallen. **The lidar
   comparison (scan.py) is advice only**: it neither blocks nor passes a change.
+- A square's `at` has the minute now (19 Dec 2026): with the day only, `store.mjs pull` took D1's older result of the same day over the one just rolled, and the public score went up by ten places for a minute.
 - `stale`: a verdict for a place where the real world was rebuilt after the lidar flight (or the detector measures against
   something gone). Such a place is out of the lidar comparison and the score; every other check still applies to it.
 - Every shipped cause leaves a test: a check in `scripts/health/invariants.mjs` (plain Node, in `npm test`) or, where only the

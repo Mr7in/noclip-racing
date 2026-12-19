@@ -94,7 +94,7 @@ async def main():
 				print('incomplete square', k, r['ways'], r.get('missing'), flush=True)
 				continue
 			n += 1; C = cluster( r['steps'] )
-			DB['%d_%d' % k] = dict(r, x=x, z=z, at=time.strftime('%Y-%m-%d', time.gmtime()), rev=REV, city=CITY, steps=C)
+			DB['%d_%d' % k] = dict(r, x=x, z=z, at=time.strftime( '%Y-%m-%dT%H:%M', time.gmtime() ), rev=REV, city=CITY, steps=C)
 			json.dump( DB, open( OUT, 'w' ), separators = ( ',', ':' ), sort_keys = True )
 			print( '%d / %d  %d,%d  ways %d  places %d' % ( i + 1, len( todo ), x, z, r[ 'ways' ], len( C ) ), C[ :3 ], flush = True )
 		if b: await b.close()
