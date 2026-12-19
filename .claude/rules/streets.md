@@ -2,6 +2,8 @@
 paths:
   - "src/roads.js"
   - "src/forks.js"
+  - "src/area-grid.js"
+  - "src/ribbons.js"
   - "scripts/prepare-extra.mjs"
   - "scripts/tar/**"
   - "scripts/etak/**"
@@ -415,7 +417,17 @@ paths:
   6 % is a staircase under the wheels. With the winning triangle's tilt kept per sub-cell (`c.upT`, Int8, +0.55 MB a chunk) the rms of the second difference at 0.1 m falls from 16.5 to 4.8 mm on streets of 6..10 % (100,-60)
   and from 25 to 14 mm over 10 %. A triangle steeper than 1 : 5.5 must keep its centre height (slivers run on stood 0.1 m too high). The gate refused it: 57 -> 58 places in 40 squares, because real edges of 0.14 m now
   read 0.15..0.17 (426,-622; 5804,-519; 5750,-421; 86,657; -0,984; -59,225). Ship it together with the next fix that takes the drawn lips away.
-- Tried, NOT in: about 20 of the open places are the base map's carriageway polygon (type 4), whose triangles up to 6 m long run straight from higher ground beside a street over its outer lane, 0.15..0.3 m over the
-  ribbon (2747,1359; -4339,5368; 7168,-682; 8117,-2120; 2242,915; 1927,1926; -1006,4773). It is not laid too high: heightSmooth IS the street's height on its cells, a clamp there changes nothing. Passing `street` to
-  its Builder.polygon and laying it 3.5 cm under the ribbon removed 7 of them but left small dark slivers in the asphalt (-5487,1729; -1006,4773), also with the slivers' normals set upright; splitting
-  by the edges that cross the street's outline made metre-long dark wedges. Next idea: cut the polygon along the ribbon's outline (as pits.js `outside` does) instead of splitting triangles.
+- Tried before the grid below and NOT the way: splitting the base map's carriageway triangles at the street's edge (by triangle, by edge, with normals set upright): every version left dark wedges.
+
+## The base map's carriageway lies on a grid: src/area-grid.js, src/ribbons.js (map health lanes, 19 Dec 2026, noon)
+- The carriageway polygon (type 4) was laid on triangles up to 6 m long. Beside a lower street they ran straight from the higher ground over its outer lane, 0.15..0.3 m over the ribbon (2242,915; 1927,1926;
+  -4339,5368; 7168,-682). Splitting by edges makes fans of slivers with steep normals = dark wedges. Now `polygonOn` cuts the area by world cells of 5 m, 1.25 m where 5 m miss the surface by 4..6 cm, 0.63 m at a
+  ribbon's edge, each along its diagonal. All pieces of a half cell lie in that half cell's plane, so slivers are harmless and neighbours agree. Edge nodes of a fine cell lie on the coarse neighbour's line.
+- `ribbonMask`: cells wholly inside a street's own drawn ribbon get no polygon. Every sub-cell is asked (`fullMask`): between two ribbons a crack of a few tenths slips through any set of points, and round joints
+  in the mask reached past a way's end: both left holes. Do not use the FORK mask there: blended cells reach past both ribbons (a hole at -5498,1740).
+- `near`: a node within 0.9 m outside a ribbon lies at most 4 cm over the ribbon's edge, or the bank's slope starts on the lane (971,445).
+- By a wall (cell edge crosses one, or 1.5 m range), a quay or in a cutting the old polygon() still lays it. Leaving the ribbon out of those wall pieces too made 4 new places at Laagna (7_-1, 3_0): do not.
+- Cost: road asphalt +30 % triangles in the chunks round four junctions, up to +2.8 % of the frame on tier 0 at the gate's three places, no draw call more.
+- **Hole test** for any change to what is drawn: compare, old server against new, the half metre cells inside type 4 areas where `c.upY` is NaN (36 chunks: 5 020 -> 5 039; nearly all are triangles steeper than 1 : 2 or under a
+  deck, which upY leaves out). It found the three holes above that pictures showed as small light spots. The start of detector 2 (holes).
+- Still open, other causes: ribbons' own lips at a fork or beside a wall (2747,1359: `capY` lifts an edge vertex 0.3 m; -1,543; 5750,-420) and paving over a lane (types 0, 1, 5, 6, about 15 places: the same grid could lay those).

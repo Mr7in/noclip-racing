@@ -85,4 +85,30 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.equal( overDeck( 40, NaN, 40.3 ), 40, 'no street there' );
 
 }
+// 5. The base map's carriageway beside a lower street follows the ground (19 Dec 2026: its 6 m triangles stood 0.15..0.3 m over the outer lanes of some 20 streets) and has no hole or sliver
+{
+
+	const { AreaGrid, layOnGrid } = await import( '../../src/area-grid.js' );
+	// a street at 5 m under x = 23, ground at 5.4 m from x = 24.5 on; the area: a concave outline at odd coordinates
+	const h = ( x, z ) => 5 + z * 0.02 + 0.4 * Math.max( 0, Math.min( 1, ( x - 23 ) / 1.5 ) ), tris = [ [ [ 3.1, 2.2 ], [ 61.3, 4.7 ], [ 30.2, 20.9 ] ], [ [ 3.1, 2.2 ], [ 30.2, 20.9 ], [ 7.7, 58.1 ] ], [ [ 30.2, 20.9 ], [ 61.3, 4.7 ], [ 66.6, 49.3 ] ] ];
+	const lay = ribbon => { const B = { p: [], i: [], v( x, z, l, y ) { this.p.push( [ x, y + l, z ] ); return this.p.length - 1; } }; run( layOnGrid( B, tris, 0, new AreaGrid( h, null, null, ribbon, ribbon && ( ( x, z, s ) => ribbon( x ) && ribbon( x + s ) ) ), () => assert.fail( 'no wall here' ) ) ); return B; };
+	const flat = ( a, b, c ) => ( ( b[ 2 ] - a[ 2 ] ) * ( c[ 0 ] - a[ 0 ] ) - ( b[ 0 ] - a[ 0 ] ) * ( c[ 2 ] - a[ 2 ] ) ) / 2, B = lay( null ), P = B.p;
+	let sum = 0, off = 0, steep = 0;
+	for ( let k = 0; k < B.i.length; k += 3 ) {
+
+		const a = P[ B.i[ k ] ], b = P[ B.i[ k + 1 ] ], c = P[ B.i[ k + 2 ] ], A = flat( a, b, c ), nx = ( b[ 1 ] - a[ 1 ] ) * ( c[ 2 ] - a[ 2 ] ) - ( b[ 2 ] - a[ 2 ] ) * ( c[ 1 ] - a[ 1 ] );
+		assert.ok( A > 0, 'every piece looks up' ); sum += A; steep = Math.max( steep, A > 1e-3 ? Math.abs( nx ) / 2 / A : 0 );
+		off = Math.max( off, Math.abs( ( a[ 1 ] + b[ 1 ] + c[ 1 ] ) / 3 - h( ( a[ 0 ] + b[ 0 ] + c[ 0 ] ) / 3, ( a[ 2 ] + b[ 2 ] + c[ 2 ] ) / 3 ) ) );
+
+	}
+	const want = tris.reduce( ( s, t ) => s + Math.abs( flat( ...t.map( p => [ p[ 0 ], 0, p[ 1 ] ] ) ) ), 0 );
+	assert.ok( Math.abs( sum - want ) < 0.1, `the area is covered once: ${ sum } of ${ want }` );
+	assert.ok( off < 0.12, `it follows the ground: ${ off }` );
+	assert.ok( steep < 0.4, `no steep sliver: ${ steep }` );
+	const R = lay( x => x < 23 ), x0 = Math.min( ...R.p.map( p => p[ 0 ] ) );
+	assert.ok( x0 > 21 && x0 <= 23, 'nothing is laid inside a street\'s own ribbon, and no gap is left beside it' );
+	assert.ok( R.p.every( p => p[ 0 ] > 23 || p[ 1 ] < h( p[ 0 ], p[ 2 ] ) + 0.06 ), 'the bank beside it starts at its edge, not on its lane' );
+	assert.ok( /polygonOn\( flat, 0\.069, GRID4/.test( fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ) ), 'roads.js lays area type 4 on the grid' );
+
+}
 console.log( 'map invariants: ok' );

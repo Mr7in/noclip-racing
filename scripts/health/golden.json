@@ -11,5 +11,9 @@
  { "id": "seam-7300", "x": 7300, "z": -750, "what": "chunk seam along the carriageway: 0.23 m", "check": "lanes.py: no place within 20 m" },
  { "id": "garage-pelguranna", "x": -3027, "z": -1570, "what": "sunk garage yard level with the lawn (src/garage-ramps.json)", "check": "lanes.py: no place within 20 m" },
  { "id": "deck-end-4010", "x": 4010, "z": 12, "what": "the car fell 0.85 m into a deck's round end under the street drawn over it (driveY)", "check": "lanes.py: no place within 20 m" },
- { "id": "deck-end-2316", "x": -2316, "z": 3312, "what": "the same at a ramp's foot: 0.19 m", "check": "lanes.py: no place over 0.15 m on way 17909 or 15146 within 20 m" }
+ { "id": "deck-end-2316", "x": -2316, "z": 3312, "what": "the same at a ramp's foot: 0.19 m", "check": "lanes.py: no place over 0.15 m on way 17909 or 15146 within 20 m" },
+ { "id": "carriageway-lip-2242", "x": 2242, "z": 915, "what": "the base map's carriageway ran over the outer lane on a 6 m triangle: 0.17 m", "check": "lanes.py: no place within 20 m" },
+ { "id": "carriageway-lip-1927", "x": 1927, "z": 1926, "what": "the same, 0.19 m; splitting the triangles instead of the grid gave dark wedges here", "check": "lanes.py: no place within 20 m; view.py 1927,1926,25,90,40: no dark wedge" },
+ { "id": "carriageway-hole-5498", "x": -5498, "z": 1740, "what": "no hole in the carriageway between two ribbons (light spots of ground)", "check": "view.py -5487,1729,25,20,40" },
+ { "id": "carriageway-hole-2982", "x": 2982, "z": 1436, "what": "no hole past a way's end", "check": "c.upY is not NaN there" }
 ]

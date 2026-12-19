@@ -1,4 +1,6 @@
 import YARD from './ulemiste-yard.json';
+import { ribbonMask, inMask, fullMask } from './ribbons.js';
+import { AreaGrid, layOnGrid } from './area-grid.js';
 import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
 import { FX, fxLit } from './streetfx.js';
@@ -1076,7 +1078,8 @@ export class Builder {
 	// about a metre and what still crosses is left out, so the surface ends at the wall on both levels
 	// under( x, z ): true where another surface that wins is drawn (overlapping areas): triangles wholly there are left out,
 	// triangles across its edge are split down like a cut (so only a ~1 m rim overlaps)
-	polygon( flat, lift, side = null, yAt = null, cut = null, e2 = 36, under = null, street = null ) {
+	// later: an object that gets the area's triangles ( tris ), the way to lay one ( old( a, b, c ) ) and what ends the work ( done() ) instead (polygonOn)
+	polygon( flat, lift, side = null, yAt = null, cut = null, e2 = 36, under = null, street = null, later = null ) {
 
 		const pts = [];
 		for ( let k = 0; k < flat.length; k += 2 ) pts.push( new THREE.Vector2( flat[ k ], flat[ k + 1 ] ) );
@@ -1149,11 +1152,31 @@ export class Builder {
 		};
 
 		// (a sunk garage ramp is cut out of the area exactly along its edge, src/pits.js)
+		if ( later && ! side && ! wet ) {
+
+			later.tris = tris.map( t => t.map( i => P[ i ] ) ); later.old = ( a, b, c ) => split( a, b, c, 0 ); later.done = () => { for ( const i of idx ) this.i.push( i ); };
+			return;
+
+		}
 		let px0 = Infinity, px1 = - Infinity, pz0 = Infinity, pz1 = - Infinity;
 		for ( const p of P ) { px0 = Math.min( px0, p[ 0 ] ); px1 = Math.max( px1, p[ 0 ] ); pz0 = Math.min( pz0, p[ 1 ] ); pz1 = Math.max( pz1, p[ 1 ] ); }
 		if ( pitNear( px0, px1, pz0, pz1 ) ) { for ( const t of tris ) for ( const c of pitOutside( t.map( i => P[ i ] ) ) ) for ( let k = 2; k < c.length; k ++ ) split( c[ 0 ], c[ k - 1 ], c[ k ], 0 ); }
 		else for ( const t of tris ) split( P[ t[ 0 ] ], P[ t[ 1 ] ], P[ t[ 2 ] ], 0 );
 		for ( const i of idx ) this.i.push( i );
+
+	}
+
+	// the same area laid on a grid of cells (area-grid.js), in slices of a frame; by a quay or in a rock cutting as polygon() does it
+	*polygonOn( flat, lift, grid, side, cut, under, tick ) {
+
+		const q = {};
+		this.polygon( flat, lift, side, null, cut, 36, under, null, q );
+		if ( ! q.tris ) return;
+		let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+		for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
+		const T = pitNear( x0, x1, z0, z1 ) ? q.tris.flatMap( t => pitOutside( t ) ).filter( c => c.length > 2 ) : q.tris;
+		yield* layOnGrid( this, T, lift, grid, q.old, tick );
+		q.done();
 
 	}
 
@@ -3354,6 +3377,9 @@ export class Roads {
 
 		} : null;
 		const areaCut = inMouth ? ( ax, az, bx, bz ) => ( wallCut && wallCut( ax, az, bx, bz ) ) || inMouth( ax, az ) || inMouth( bx, bz ) || inMouth( ( ax + bx ) / 2, ( az + bz ) / 2 ) || ( d.tunH && Math.hypot( bx - ax, bz - az ) > 1.5 && [ 0.125, 0.25, 0.375, 0.625, 0.75, 0.875 ].some( t => inMouth( ax + ( bx - ax ) * t, az + ( bz - az ) * t ) ) ) : wallCut; // (a hand underpass is narrower than half a triangle)
+		// (not inFork here: a blended cell may lie past both ribbons, and the cells cut it out exactly: a hole at -5498,1740)
+		const RIB = LV[ 0 ] ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null ) : null, inRib = RIB ? inMask( RIB, N ) : null;
+		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, HAND_ISLANDS.length ? handAt : null, inRib ? ( x, z ) => inRib( x - ox, oz - z ) : null, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null );
 		// Overlapping areas of different surfaces: the base map's pieces sometimes lie on top of each other (an island and an
 		// asphalt footway with one outline), and OSM's parking polygons (type 3) reach over the base map's paved yards. Laid
 		// a centimetre apart on grids of different sizes, the two fought: blotches of dark asphalt in the light paving
@@ -3466,7 +3492,7 @@ export class Roads {
 			// a place whose paths and squares are all one asphalt (the Song Festival Grounds): the base map's footways and
 			// squares are laid with the street asphalt, so they do not show a second, lighter layer beside the mapped paths
 			if ( type !== 4 && type !== 0 && type !== 3 && this.asphaltAt && ( () => { let x = 0, z = 0; for ( let k = 0; k < flat.length; k += 2 ) { x += flat[ k ]; z += flat[ k + 1 ]; } return this.asphaltAt( x * 2 / flat.length, z * 2 / flat.length ); } )() ) { B.asphalt.polygon( flat, 0.069, fy, cy, wallCut ); fillPoly( flat, 1 ); continue; }
-			if ( type === 4 ) { B.asphalt.polygon( flat, 0.069, fy, cy, wallCut, 36, under4 ); fillPoly( flat, 1 ); continue; } // between the two carriageways of one road
+			if ( type === 4 ) { yield* B.asphalt.polygonOn( flat, 0.069, GRID4, fy, wallCut, under4, tick ); if ( ! c.alive ) return; fillPoly( flat, 1 ); continue; } // between the two carriageways of one road
 			// The base map's footways, squares and islands lie OVER the asphalt the game lays along the OSM ways (8 Dec 2026, Martin:
 			// dark asphalt showed through the light islands): the junction caps (hulls of the arms, 7.1 cm) and the carriageway
 			// strips (6.8..6.9 cm) reach over them where the junction is not a neat hull, and they were drawn at 5.5..6 cm. The base
