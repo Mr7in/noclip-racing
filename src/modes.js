@@ -50,6 +50,8 @@ const b64 = {
 
 const AMBER = 0xf4c27a, RED = 0xe0442e, CYAN = 0x6fd6ff;
 
+const T_OFF = ( r, v ) => ! r.bad && r.state === 'run' && !! r.T.off && r.T.off( v );
+
 export class Game {
 
 	constructor( o ) {
@@ -351,7 +353,12 @@ export class Game {
 		this.pickGhost( this.run, T.id );
 		// start a little before the line
 		const g0 = gates[ 0 ];
-		this.goTo( g0.x - Math.sin( g0.yaw ) * 14, g0.z - Math.cos( g0.yaw ) * 14, g0.yaw );
+		if ( T.back ) { // a short track with a bend right behind the line (the Õismäe kart track): so many metres back along the lap itself
+
+			const k = ( T.gates[ 0 ] - Math.round( T.back / ( T.len / n ) ) + n ) % n, j = ( k + 1 ) % n;
+			this.goTo( P[ k * 3 ], P[ k * 3 + 1 ], Math.atan2( P[ j * 3 ] - P[ k * 3 ], P[ j * 3 + 1 ] - P[ k * 3 + 1 ] ), true );
+
+		} else this.goTo( g0.x - Math.sin( g0.yaw ) * 14, g0.z - Math.cos( g0.yaw ) * 14, g0.yaw );
 		this.setRoute( P );
 		this.hold = true;
 		this.panel();
@@ -840,6 +847,8 @@ export class Game {
 
 		if ( r.state !== 'run' && this.hold ) return;
 		this.record( r, dt );
+		// track limits (T.off, the Õismäe kart track; Martin, 19 Dec 2026): all four wheels beyond the edge and its kerbs, and this lap does not count
+		if ( T_OFF( r, v ) ) { r.bad = true; this.pop( tr( 'RING EI LOE' ), 'bad', 2.2, tr( 'neli ratast rajalt väljas' ) ); }
 		if ( r.box ) {
 
 			r.dist = Math.hypot( p.x - G[ F ].x, p.z - G[ F ].z );
@@ -864,6 +873,14 @@ export class Game {
 
 		// lap done
 		const lap = r.t;
+		if ( r.bad ) { // over the track limits: no time, no record, no XP; the next lap starts clean
+
+			this.pop( tr( 'RING EI LOE' ), 'bad', 2.5, tr( 'uus ring algas' ) );
+			r.t = 0; r.rec = []; r.recT = 0; r.splits = []; r.next = 1; r.gi = 0; r.gd = null; r.bad = false;
+			return;
+
+		}
+
 		r.laps.push( lap ); r.lap ++; r.total += lap;
 		const isBest = ! r.best || lap < r.best.t;
 		r.hadBest = !! r.best;
@@ -1410,7 +1427,7 @@ export class Game {
 
 			const n = r.gates.length;
 			if ( r.T.gym ) e.innerHTML = `<small>${t( 'VIGURSÕIT' )} | ${t( r.T.name )} | ${r.box ? 'STOP' : t( 'värav' ) + ' ' + ( ( ( r.next - 1 ) % n ) + 1 ) + '/' + n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.cones ? ' | ' + t( 'koonused' ) + ' +' + r.cones + ' s' : ''}</i>${r.box && r.state === 'run' ? `<em class="dtag">${t( r.inBox ? 'JÄÄ SEISMA' : 'PEATU KOLLASES KASTIS' )}</em>` : ''}`;
-			else e.innerHTML = `<small>${r.T.name} | ${t( 'ring' )} ${r.lap + 1} | ${t( 'värav' )} ${( ( r.next - 1 ) % n ) + 1}/${n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.laps.length ? ' | ' + t( 'eelmine' ) + ' ' + fmtTime( r.laps[ r.laps.length - 1 ] ) : ''} | ${dist}</i>`;
+			else e.innerHTML = `<small>${r.T.name} | ${t( 'ring' )} ${r.lap + 1} | ${t( 'värav' )} ${( ( r.next - 1 ) % n ) + 1}/${n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.laps.length ? ' | ' + t( 'eelmine' ) + ' ' + fmtTime( r.laps[ r.laps.length - 1 ] ) : ''} | ${dist}</i>${r.bad ? `<em class="dtag">${t( 'RING EI LOE' )}</em>` : ''}`;
 
 		} else e.innerHTML = `<small>SPRINT | ${r.S.name}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'} | ${t( 'finišini' )} ${dist}${r.pen ? ' | +' + r.pen.toFixed( 1 ) + ' s' : ''}</i>`;
 		if ( r.rival || ( r.ghost && r.gd !== null && r.gd !== undefined ) ) {

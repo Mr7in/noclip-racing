@@ -13,6 +13,8 @@ paths:
   - "src/flags.js"
   - "src/tabasalu.js"
   - "src/tabasalu-layout.js"
+  - "src/oismae-kart.js"
+  - "src/oismae-kart-data.json"
   - "src/tyrescatter.js"
   - "scripts/scatter-test.mjs"
 ---
@@ -276,3 +278,16 @@ paths:
   street behind it (0.3..4 m higher) and stops 4 m past that street. ramp-walls.py stays the answer for a street LOWER than the rock's top.
 - Lock: 13 boxes 4 658 -> 3 701 m2, none rose (12_-1 247 -> 0, 10_-1 558 -> 398, 6_0 537 -> 347); walls/check.py at 9 places: 13 steps gone, none new; pictures; npm test.
 - tree-walls.py did not start since the terrain change of this morning (a decorator had landed on the wrong line); fixed.
+
+## Õismäe kardirada (19 Dec 2026)
+- The real outdoor kart track at Paldiski mnt 229a, 1:1 (Martin: real shape, own cars, the same race mode as the other circuits, four wheels off = the lap
+  does not count). Id `oismae-kart`; it has nothing to do with the street lap `oismae` he removed on 11 Dec. Anticlockwise; forward and reverse.
+- `python3 scripts/tracks/oismae-kart.py [overlay.jpg]` -> src/oismae-kart-data.json. Both asphalt edges are the city base map's polygon (tar_maakate layer 47), east of the
+  hairpin the photo's rows of tyres. Middle line = as far from one edge as from the other; 698 m (the sports register says 730), 7.1..11.4 m wide. The racing line is the
+  least-curvature line inside the edges, and **kerbs lie only where that line touches an edge** (outside at turn-in and exit, inside at the apex). Use this for the next purpose-built track.
+- src/oismae-kart.js extends Tabasalu. Every "where on the track" question goes through `lane( x, z )` (0.5 m raster, made on first use near the site): metre of the lap, side, metres past the edge.
+  Kerbs are 1 m wide outside the edge, 6 cm at an apex and 4 cm at an exit, and the wheels feel them (`kerbH`).
+- modes.js: `T.off( vehicle )` (track limits: `r.bad`, no time, record or XP, the next lap starts clean) and `T.back` (start so many metres back ALONG the lap: a bend lies right behind the line).
+- OSM has the rows of tyres as guard rails (streetkit.json) and fence panels: `raceway.noRail` and `roads.clearAt` leave them out within 8 m of the asphalt. No manhole covers on a hidden way.
+- Check: `python3 scripts/tracks/kart-drive.py [car ...]` drives laps with the real physics and race mode: clean laps both ways must count, a cut lap must not. 19 Dec: 48.5 s (22B), 49.2 s (M3) by the autopilot.
+  Draw cost on tier 0: at most 19 draws, 78 k triangles. Not built: the pits' own furniture, paddock, boards (none without a paddock).

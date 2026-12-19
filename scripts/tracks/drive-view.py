@@ -28,6 +28,9 @@ JS = """async ([x, z, y, hx, hz, back, up, side, W, H, wait]) => {
 def lap():
     if tid == 'tabasalu':
         return None
+    if tid == 'oismae-kart': # the middle line of src/oismae-kart-data.json
+        P = json.load(open(os.path.join(ROOT, 'src', 'oismae-kart-data.json')))['P']
+        return [(p[0], p[1], None) for p in P + P[:1]]
     if os.environ.get('LAP'): # a lap built in the game (gymkhana courses): a json list of x, z, y as sadamTracks gives it
         f = json.load(open(os.environ['LAP']))
         return [(f[i], f[i + 1], f[i + 2]) for i in range(0, len(f), 3)]

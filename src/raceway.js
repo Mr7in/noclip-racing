@@ -97,6 +97,9 @@ export class Raceway {
 		for ( const k of R.kerbs || [] ) put( 'kerbs', k.p[ 0 ], k.p[ 1 ], k );
 		for ( const key of [ 'tyres', 'fences', 'rails', 'tape' ] ) for ( const l of R[ key ] || [] ) {
 
+			const mid = l.length >> 2 << 1;
+			if ( key === 'rails' && this.noRail && this.noRail( l[ mid ], l[ mid + 1 ] ) ) continue; // OSM has a kart track's rows of tyres as guard rails
+
 			// long runs (a forest stage's tape) are cut into the pieces they pass through, sharing the cut point
 			let cur = null, run = null;
 			for ( let i = 0; i < l.length; i += 2 ) {

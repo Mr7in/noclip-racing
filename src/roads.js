@@ -4345,6 +4345,7 @@ export class Roads {
 
 			const [ kind, wd, , oneway, type, , surf, flat ] = w;
 			if ( kind > 2 || type !== 0 || surf > 1 || ! flat || flat.length < 4 ) continue;
+			if ( this.hidden && hiddenWay( this.hidden, flat, 2 ) ) continue; // no covers on a kart track
 			let acc = 0;
 			for ( let k = 0; k + 3 < flat.length; k += 2 ) {
 

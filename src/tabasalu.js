@@ -25,7 +25,7 @@ const ACROSS = 8; // ribbon columns across the track, so the terrain cannot poke
 const idle = () => new Promise( r => setTimeout( r, 0 ) );
 const ONE = new THREE.Vector3( 1, 1, 1 );
 
-function canvasTex( w, h, draw, repeat = false ) {
+export function canvasTex( w, h, draw, repeat = false ) {
 
 	const c = document.createElement( 'canvas' );
 	c.width = w; c.height = h;
@@ -50,7 +50,7 @@ const pavingTex = () => canvasTex( 512, 512, ( x, s ) => {
 }, true );
 
 // the track surface: u across (0..1), v along (8 m). Worn grey asphalt, two darker rubbered lines and lighter dust at the edges
-const trackTex = () => canvasTex( 128, 256, ( x, w, h ) => {
+export const trackTex = () => canvasTex( 128, 256, ( x, w, h ) => {
 
 	x.fillStyle = '#5c5d61'; x.fillRect( 0, 0, w, h ); // (#3d3e42 drew nearly black under the noon sun's tone curve)
 	for ( let i = 0; i < 5200; i ++ ) { const v = ( Math.random() - 0.5 ) * 44; x.fillStyle = v > 0 ? `rgba(255,255,255,${ v / 255 })` : `rgba(0,0,0,${ - v / 255 })`; x.fillRect( Math.random() * w, Math.random() * h, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5 ); }
@@ -62,7 +62,7 @@ const trackTex = () => canvasTex( 128, 256, ( x, w, h ) => {
 const hash = ( a, b ) => { const h = Math.sin( a * 12.9898 + b * 78.233 ) * 43758.5453; return h - Math.floor( h ); };
 
 // a box with its own colour, as geometry in the group's local frame
-function box( w, h, d, x, y, z, color, ry = 0 ) {
+export function box( w, h, d, x, y, z, color, ry = 0 ) {
 
 	const g = new THREE.BoxGeometry( w, h, d ).toNonIndexed();
 	if ( ry ) g.rotateY( ry );
@@ -83,7 +83,7 @@ function paint( g, color ) {
 }
 
 // a stack of car tyres lying flat, as a lathe (ridges where the tyres meet), `n` tyres high
-function tyreStack( n ) {
+export function tyreStack( n ) {
 
 	const pts = [];
 	for ( let k = 0; k < n; k ++ ) { const y = k * 0.2; pts.push( new THREE.Vector2( 0.25, y ), new THREE.Vector2( 0.31, y + 0.035 ), new THREE.Vector2( 0.325, y + 0.1 ), new THREE.Vector2( 0.31, y + 0.165 ), new THREE.Vector2( 0.25, y + 0.2 ) ); }
@@ -95,10 +95,10 @@ function tyreStack( n ) {
 
 export class Tabasalu {
 
-	constructor( world, scene, setEnv ) {
+	constructor( world, scene, setEnv, L = layout() ) { // (src/oismae-kart.js passes its own layout)
 
 		this.world = world; this.scene = scene; this.setEnv = setEnv;
-		this.L = layout();
+		this.L = L;
 		const T = this.L.T;
 		this.cx = T.P.reduce( ( a, p ) => a + p[ 0 ], 0 ) / T.n; this.cz = T.P.reduce( ( a, p ) => a + p[ 1 ], 0 ) / T.n;
 		this.group = new THREE.Group();
