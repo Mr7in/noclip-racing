@@ -478,3 +478,15 @@ paths:
 - Found: the 3 m pit at the south end of Pärnu mnt viaduct (57,2150), the hole in Peterburi tee (2515,1415), 2823,1327; 4242,-55; 4778,-266; 5471,-357. Count 41 -> 35 (9 gone, 3 new); the new ones at 57,2141 are the deck's seam (2..5 m2, places that only
   count now because the pit round them is closed). Cost 0 triangles at the perf gate's places, up to 2 600 in the chunks at Laagna. Open: tram rails stop at that viaduct's south end; holes by walls.js walls (-4582,4575; -1010,3754; 7852,-2987).
 - holes.py / lanes.py: a place can come and go with the order in which the squares were loaded (6141,-498; 5500,-347). Roll the old code in the same order (git worktree, vite on 5174, `URL=`) before calling it new.
+
+## No laid surface over a lane, whatever layer and also by a wall: src/lane-cap.js (map health lanes, 20 Dec 2026, night)
+- area-grid.js and relay.js leave everything beside a wall as it was, and each looks at one layer. Now, with all layers laid, the pass that makes `c.upY` notes the half metre cells where any surface stands 6 cm+ over its own lift on a car
+  street's drawn asphalt (`overLane`); `ceiling` puts the street's level over the lanes there, rising 1 : 2.5 for 2 m outside them, and `capUnder` brings the surfaces under it. A triangle is cut only where the ceiling bends it, at the middle of an
+  edge, each edge judged by itself (no crack); corners that came down get a nearly upright normal (`upright`, flat-normals.js; keep the sign: some layers are wound to look down and turned black). Then those cells of `c.upY` are made again.
+- It works on the raster with its 6 m apron (`cellP`, the neighbours' ways from `d.g`): a surface a chunk draws over its edge lies on the next one's lane. Where the two chunks disagree on the lane's level (`rimFits`) each keeps to its own side.
+  Not under decks, not for a surface 0.95 m+ up (a wall's top), not where the street's own level falls off a ledge of 0.3 m (`LEDGE`: the high side bent down into the lane, -950,72).
+- `ribbonMask( ..., round )`: whole joints at bends; without it the outside of every bend was no lane (826,1161; 1109,344).
+- 30 squares with open places 44 -> 23, none new; 12 clean squares with many lanes stay clean; holes.py 12 squares the same; +94 triangles of 930 000 at the perf gate's Ülemiste. perf/gate.py there gives 250 or 317 calls for one and the same build,
+  by what has finished loading: measure twice before believing an OVER.
+- Open: the two chunks' own street levels differ at a seam (5500,-347: 37.40 / 37.75; -4500,2532; both 0.3 m, both worse than before by 0.07..0.16 since no car park hides the edge now): walls.js corrects each chunk by itself. Streets whose own raster is
+  a ledge: 400,1077; 355,1077; 7371,-2153; 8567,-1731; 1092,506; -88,82; -2262,4266.

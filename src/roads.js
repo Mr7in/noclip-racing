@@ -31,6 +31,7 @@ import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps besid
 import { paintFor, parkFor } from './paint.js';
 import { groundGaps } from './ground-gaps.js';
 import { flatNormals, LAID } from './flat-normals.js';
+import { ceiling, capUnder, STEP } from './lane-cap.js';
 import { wallsFor, wallBare, prepWalls, sampleW, edgeFix, crossW, liftData, setOffStreets, buildWalls } from './walls.js'; // vertical walls the smoothed terrain cannot show (scripts/walls)
 // bridge decks made longer than the map built them (scripts/bridges/extend-decks.py -> public/deckext.json)
 let DECKEXT = null;
@@ -1195,7 +1196,7 @@ export class Builder {
 		if ( this.dk ) { const d = new Float32Array( this.p.length / 3 ); for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
 		// 16-bit indices where they fit, as three.js picked for the plain array
 		g.setIndex( new THREE.BufferAttribute( this.p.length / 3 > 65535 ? this.i.done() : new Uint16Array( this.i.a.subarray( 0, this.i.length ) ), 1 ) );
-		if ( flat ) flatNormals( g ); else g.computeVertexNormals();
+		if ( flat ) flatNormals( g, this.up ); else g.computeVertexNormals();
 		g.computeBoundingSphere();
 		const m = new THREE.Mesh( g, mat );
 		m.renderOrder = order;
@@ -4701,37 +4702,74 @@ export class Roads {
 			const SRC = TAG ? c.upS = new Array( G * G ) : null;
 			const DK = LV[ 1 ];
 			let any = false, n = 0;
-			for ( const k of [ 'asphalt', 'parking', 'walk', 'paving', 'cobble', 'gravel', 'sand', 'turf', 'verge' ] ) {
+			// what stands over a lane (src/lane-cap.js): the cells where a surface lies more than its own lift and a bit over the street
+			const OVER = { paving: 0.07 + RAISE + 0.02, walk: 0.07 + RAISE + 0.02 }, S2 = 2 * ( N + 2 * PAD );
+			// (on the raster with its apron: a surface one chunk draws over its edge lay on the next one's lane, 5750,-420; the neighbours' ways are the ghosts d.g)
+			const cellP = ( x, z ) => [ x - ox + PAD, oz - z + PAD ], waysP = ( d.w || [] ).slice();
+			for ( let k = 0, G = d.g || []; k < G.length; k += 10 ) waysP.push( [ G[ k + 8 ], 2 * G[ k + 6 ], 1, 0, G[ k + 7 ], 0, 0, [ G[ k ], G[ k + 1 ], G[ k + 3 ], G[ k + 4 ] ], 0, [ G[ k + 2 ], G[ k + 5 ] ] ] );
+			const RIB1 = R0 ? ribbonMask( waysP, cellP, N + 2 * PAD, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0, true ) : null, onLane1 = RIB1 ? inMask( RIB1, N + 2 * PAD ) : null, cx = ox - PAD, cz = oz + PAD;
+			// (where the two chunks do not agree on the lane's level at the seam, -4500,2532, each keeps to its own side)
+			const rimFits = ( u, v ) => { const i = ( u >> 1 ) - PAD, j = ( v >> 1 ) - PAD, a = Math.min( N - 1, Math.max( 0, i ) ), b = Math.min( N - 1, Math.max( 0, j ) ); return a === i && b === j || ! ( Math.abs( cellY( i, j ) - cellY( a, b ) ) > 0.1 + 0.15 * Math.hypot( i - a, j - b ) ); };
+			const bad = [], hadBad = new Set();
+			const overLane = ( u, v, y, over ) => {
 
-				const b = B[ k ], P = b.p.a, I = b.i.a, IL = b.i.length;
-				for ( let t = 0; t + 2 < IL; t += 3 ) {
+				if ( u < 0 || v < 0 || u >= S2 || v >= S2 ) return;
+				const r = cellY( ( u >> 1 ) - PAD, ( v >> 1 ) - PAD ), e = y - r - over;
+				if ( ! ( e > STEP * 0.5 && e < 1.1 ) || ! onLane1( ( u + 0.5 ) / 2, ( v + 0.5 ) / 2 ) || hadBad.has( v * S2 + u ) ) return;
+				const l = laneY( cx + ( u + 0.5 ) / 2, cz - ( v + 0.5 ) / 2 );
+				if ( y - l - over > STEP && y - l - over < 0.9 ) { hadBad.add( v * S2 + u ); bad.push( u, v ); }
 
-					if ( ( ++ n & 2047 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
-					const a = I[ t ] * 3, e = I[ t + 1 ] * 3, f = I[ t + 2 ] * 3;
-					// in sub-cells: u east, v north of the chunk's corner
-					const ua = ( P[ a ] - ox ) * 2 + PM, va = ( oz - P[ a + 2 ] ) * 2 + PM, ub = ( P[ e ] - ox ) * 2 + PM, vb = ( oz - P[ e + 2 ] ) * 2 + PM, uc = ( P[ f ] - ox ) * 2 + PM, vc = ( oz - P[ f + 2 ] ) * 2 + PM;
-					const ya = P[ a + 1 ], yb = P[ e + 1 ], yc = P[ f + 1 ];
-					const det = ( vb - vc ) * ( ua - uc ) + ( uc - ub ) * ( va - vc );
-					if ( Math.abs( det ) < 1e-6 ) continue; // seen edge on: a wall or a kerb face
-					const u0 = Math.max( 0, Math.ceil( Math.min( ua, ub, uc ) - 0.5 ) ), u1 = Math.min( G - 1, Math.floor( Math.max( ua, ub, uc ) - 0.5 ) );
-					const v0 = Math.max( 0, Math.ceil( Math.min( va, vb, vc ) - 0.5 ) ), v1 = Math.min( G - 1, Math.floor( Math.max( va, vb, vc ) - 0.5 ) );
-					if ( u0 > u1 || v0 > v1 ) continue;
-					// steeper than 1 : 2 is a face, not a surface (4 sub-cells = 2 m: a rise of 1 m)
-					const gx = ( ( yb - yc ) * ( va - vc ) - ( ya - yc ) * ( vb - vc ) ) / det, gz = ( ( ya - yc ) * ( ub - uc ) - ( yb - yc ) * ( ua - uc ) ) / det;
-					if ( gx * gx + gz * gz > 0.0625 ) continue;
-					// a deck: at the deck raster's level there (its cells are its own drawn width)
-					if ( DK ) { const ci = Math.floor( ( ua + ub + uc ) / 6 - PM / 2 ), cj = Math.floor( ( va + vb + vc ) / 6 - PM / 2 ); if ( ci >= 0 && cj >= 0 && ci < N && cj < N ) { const dv = DK[ cj * N + ci ]; if ( dv === dv && ( ya + yb + yc ) / 3 > dv - 0.6 ) continue; } }
-					for ( let v = v0; v <= v1; v ++ ) for ( let u = u0; u <= u1; u ++ ) {
+			};
+			const raster = function* ( only = null ) {
 
-						const px = u + 0.5, py = v + 0.5;
-						const l1 = ( ( vb - vc ) * ( px - uc ) + ( uc - ub ) * ( py - vc ) ) / det, l2 = ( ( vc - va ) * ( px - uc ) + ( ua - uc ) * ( py - vc ) ) / det, l3 = 1 - l1 - l2;
-						if ( l1 < - 1e-6 || l2 < - 1e-6 || l3 < - 1e-6 ) continue;
-						const y = l1 * ya + l2 * yb + l3 * yc, q = v * G + u;
-						if ( ! ( TOP[ q ] >= y ) ) { TOP[ q ] = y; any = true; if ( SRC ) { let m = 0; while ( m + 1 < ( b.tg || [] ).length && b.tg[ m + 1 ][ 0 ] <= t ) m ++; SRC[ q ] = k + ':' + ( b.tg && b.tg[ 0 ] && b.tg[ 0 ][ 0 ] <= t ? b.tg[ m ][ 1 ] : 'early' ) + ' [' + [ a, e, f ].map( i => P[ i ].toFixed( 1 ) + ' ' + P[ i + 2 ].toFixed( 1 ) + ' ' + P[ i + 1 ].toFixed( 2 ) ).join( ' | ' ) + ']'; } }
+				for ( const k of [ 'asphalt', 'parking', 'walk', 'paving', 'cobble', 'gravel', 'sand', 'turf', 'verge' ] ) {
+
+					const b = B[ k ], P = b.p.a, I = b.i.a, IL = b.i.length, over = OVER[ k ] || 0.08;
+					for ( let t = 0; t + 2 < IL; t += 3 ) {
+
+						if ( ( ++ n & 2047 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
+						const a = I[ t ] * 3, e = I[ t + 1 ] * 3, f = I[ t + 2 ] * 3;
+						// in sub-cells: u east, v north of the chunk's corner
+						const ua = ( P[ a ] - ox ) * 2 + PM, va = ( oz - P[ a + 2 ] ) * 2 + PM, ub = ( P[ e ] - ox ) * 2 + PM, vb = ( oz - P[ e + 2 ] ) * 2 + PM, uc = ( P[ f ] - ox ) * 2 + PM, vc = ( oz - P[ f + 2 ] ) * 2 + PM;
+						const ya = P[ a + 1 ], yb = P[ e + 1 ], yc = P[ f + 1 ];
+						const det = ( vb - vc ) * ( ua - uc ) + ( uc - ub ) * ( va - vc );
+						if ( Math.abs( det ) < 1e-6 ) continue; // seen edge on: a wall or a kerb face
+						const u0 = Math.max( 0, Math.ceil( Math.min( ua, ub, uc ) - 0.5 ) ), u1 = Math.min( G - 1, Math.floor( Math.max( ua, ub, uc ) - 0.5 ) );
+						const v0 = Math.max( 0, Math.ceil( Math.min( va, vb, vc ) - 0.5 ) ), v1 = Math.min( G - 1, Math.floor( Math.max( va, vb, vc ) - 0.5 ) );
+						if ( u0 > u1 || v0 > v1 ) continue;
+						// steeper than 1 : 2 is a face, not a surface (4 sub-cells = 2 m: a rise of 1 m)
+						const gx = ( ( yb - yc ) * ( va - vc ) - ( ya - yc ) * ( vb - vc ) ) / det, gz = ( ( ya - yc ) * ( ub - uc ) - ( yb - yc ) * ( ua - uc ) ) / det;
+						if ( gx * gx + gz * gz > 0.0625 ) continue;
+						// a deck: at the deck raster's level there (its cells are its own drawn width)
+						if ( DK ) { const ci = Math.floor( ( ua + ub + uc ) / 6 - PM / 2 ), cj = Math.floor( ( va + vb + vc ) / 6 - PM / 2 ); if ( ci >= 0 && cj >= 0 && ci < N && cj < N ) { const dv = DK[ cj * N + ci ]; if ( dv === dv && ( ya + yb + yc ) / 3 > dv - 0.6 ) continue; } }
+						for ( let v = v0; v <= v1; v ++ ) for ( let u = u0; u <= u1; u ++ ) {
+
+							const px = u + 0.5, py = v + 0.5;
+							const l1 = ( ( vb - vc ) * ( px - uc ) + ( uc - ub ) * ( py - vc ) ) / det, l2 = ( ( vc - va ) * ( px - uc ) + ( ua - uc ) * ( py - vc ) ) / det, l3 = 1 - l1 - l2;
+							if ( l1 < - 1e-6 || l2 < - 1e-6 || l3 < - 1e-6 ) continue;
+							const y = l1 * ya + l2 * yb + l3 * yc, q = v * G + u;
+							if ( only ) { const a = u - PM + 2 * PAD, b = v - PM + 2 * PAD; if ( a < 0 || b < 0 || a >= S2 || b >= S2 || ! only[ b * S2 + a ] ) continue; }
+							else if ( RIB1 && k !== 'verge' ) overLane( u - PM + 2 * PAD, v - PM + 2 * PAD, y, over );
+							if ( ! ( TOP[ q ] >= y ) ) { TOP[ q ] = y; any = true; if ( SRC ) { let m = 0; while ( m + 1 < ( b.tg || [] ).length && b.tg[ m + 1 ][ 0 ] <= t ) m ++; SRC[ q ] = k + ':' + ( b.tg && b.tg[ 0 ] && b.tg[ 0 ][ 0 ] <= t ? b.tg[ m ][ 1 ] : 'early' ) + ' [' + [ a, e, f ].map( i => P[ i ].toFixed( 1 ) + ' ' + P[ i + 2 ].toFixed( 1 ) + ' ' + P[ i + 1 ].toFixed( 2 ) ).join( ' | ' ) + ']'; } }
+
+						}
 
 					}
 
 				}
+
+			}.bind( this );
+			yield* raster(); if ( ! c.alive ) return;
+			if ( bad.length ) {
+
+				if ( TAG ) TAG( 'cap' );
+				const top = ceiling( bad, S2, cx, cz, ( u, v ) => onLane1( ( u + 0.5 ) / 2, ( v + 0.5 ) / 2 ) && rimFits( u, v ) ? laneY( cx + ( u + 0.5 ) / 2, cz - ( v + 0.5 ) / 2 ) : NaN, DK ? ( u, v ) => { const i = ( u >> 1 ) - PAD, j = ( v >> 1 ) - PAD, a = i >= 0 && j >= 0 && i < N && j < N ? DK[ j * N + i ] : NaN; return a === a; } : null );
+				if ( TAG ) c.capDbg = { bad, top, laneY, inRib0: onLane1, ox: cx, oz: cz };
+				let down = 0;
+				for ( const k of LAID ) { down += yield* capUnder( B[ k ], OVER[ k ] || 0.08, top, S2, cx, cz, true, tick ); if ( ! c.alive ) return; }
+				down += yield* capUnder( B.kerb, OVER.paving, top, S2, cx, cz, false, tick ); if ( ! c.alive ) return;
+				c.capped = down;
+				if ( down ) { for ( let k = 0; k < S2 * S2; k ++ ) if ( top.near[ k ] ) { const u = k % S2 + PM - 2 * PAD, v = Math.floor( k / S2 ) + PM - 2 * PAD; if ( u >= 0 && v >= 0 && u < G && v < G ) TOP[ v * G + u ] = NaN; } yield* raster( top.near ); if ( ! c.alive ) return; }
 
 			}
 			// nothing drawn and the ground metres below (src/ground-gaps.js)

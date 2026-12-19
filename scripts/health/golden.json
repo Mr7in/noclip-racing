@@ -31,5 +31,9 @@
   {"id": "parnu-viaduct-pit", "x": 57, "z": 2150, "what": "an open pit 3 m deep and 25 m long between the carriageways at the south end of Pärnu mnt viaduct (ground at the walls' foot, src/ground-gaps.js)", "check": "holes.py: nothing over 6 m2 within 30 m; W.ground along x 57 without a step over 0.3 m"},
   {"id": "peterburi-hole", "x": 2515, "z": 1415, "what": "a black hole in the median of Peterburi tee and dark wedges over its lanes (src/ground-gaps.js, src/flat-normals.js)", "check": "holes.py: no hole within 60 m; in a picture from 20 m no dark triangles on the lanes"},
   {"id": "junction-slab-4242", "x": 4242, "z": -55, "what": "a slab falling 3 m into the junction beside a garage ramp", "check": "holes.py: no hole over 5 m2 within 25 m"},
-  {"id": "slit-4778", "x": 4778, "z": -266, "what": "a slit 30 m long between two streets on one embankment", "check": "holes.py: no hole within 30 m"}
+  {"id": "slit-4778", "x": 4778, "z": -266, "what": "a slit 30 m long between two streets on one embankment", "check": "holes.py: no hole within 30 m"},
+  {"id": "cap-5475", "x": -5475, "z": 1714, "what": "the base map's carriageway rose over the outer lane at the foot of Haabersti's ramp wall: 0.17 m (src/lane-cap.js)", "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"},
+  {"id": "cap-5614", "x": 5614, "z": -2, "what": "a yard by a wall over the lane: 0.33 m", "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"},
+  {"id": "cap-4783", "x": 4783, "z": -315, "what": "carriageway over a ramp's outer lane by a wall: 0.27 m", "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"},
+  {"id": "cap-seam-0", "x": 0, "z": 333, "what": "a car park one chunk draws over its edge on the next chunk's lane: 0.18 m", "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"}
 ]

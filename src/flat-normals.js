@@ -29,4 +29,6 @@ export function normalsOf( P, I, N = new Float32Array( P.length ) ) {
 	return N;
 
 }
-export const flatNormals = g => g.setAttribute( 'normal', new BufferAttribute( normalsOf( g.attributes.position.array, g.index.array ), 3 ) );
+// up: corners that came down to a lane (lane-cap.js): small pieces that bend by a wall's foot read as smudges, so those stand nearly upright (either way round: some layers are wound to look down)
+export const upright = ( N, up ) => { for ( const i of up ) { const q = i * 3, x = N[ q ], y = N[ q + 1 ] + ( N[ q + 1 ] < 0 ? - 4 : 4 ), z = N[ q + 2 ], l = Math.hypot( x, y, z ); N[ q ] = x / l; N[ q + 1 ] = y / l; N[ q + 2 ] = z / l; } return N; };
+export const flatNormals = ( g, up = null ) => { const N = normalsOf( g.attributes.position.array, g.index.array ); g.setAttribute( 'normal', new BufferAttribute( up ? upright( N, up ) : N, 3 ) ); };

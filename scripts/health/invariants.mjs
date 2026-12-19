@@ -176,4 +176,28 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.equal( go( 37, undefined, new Uint8Array( N * N ) ).length, 0, 'nor away from walled streets' );
 
 }
+// 9. With everything laid, no surface stands over a lane, whichever layer it came from and also beside a wall (19 Dec 2026, night: 0.15..0.35 m on some 20 lanes; src/lane-cap.js)
+{
+
+	const { ceiling, capUnder } = await import( '../../src/lane-cap.js' );
+	const arr = () => ( { a: [], length: 0, push( ...v ) { for ( const q of v ) this.a[ this.length ++ ] = q; return this.length; } } );
+	const B = { p: arr(), uv: arr(), i: arr(), v( x, z, l, y ) { this.p.push( x, y + l, z ); this.uv.push( x, z ); return this.p.length / 3 - 1; } };
+	// a lane east of x 20 at 5 m (climbing 2 % north) between z 0 and - 60; a surface comes down over it from the west: 2 m up at x 14, level with the lane at x 26; and a wall's top 4 m up
+	const S = 120, lane = ( u, v ) => u >= 40 && u < 56 ? 5 + ( v + 0.5 ) * 0.01 : NaN, Y = x => 5.08 + Math.max( 0, 26 - x ) * 0.1;
+	const ids = [ [ 14, - 10 ], [ 26, - 10 ], [ 26, - 22 ], [ 14, - 22 ] ].map( ( [ x, z ] ) => B.v( x, z, 0, Y( x ) - z * 0.02 ) ); B.i.push( ids[ 0 ], ids[ 1 ], ids[ 2 ], ids[ 0 ], ids[ 2 ], ids[ 3 ] );
+	const far = [ [ 21, - 12 ], [ 25, - 12 ], [ 25, - 20 ] ].map( ( [ x, z ] ) => B.v( x, z, 0, 9 ) ); B.i.push( ...far );
+	const bad = []; for ( let v = 20; v < 44; v ++ ) for ( let u = 40; u < 52; u ++ ) if ( Y( ( u + 0.5 ) / 2 ) - 5.08 > 0.06 ) bad.push( u, v );
+	const before = B.i.length, area = () => { let s = 0; for ( let t = 0; t < B.i.length; t += 3 ) { const [ a, b, c ] = [ 0, 1, 2 ].map( k => B.i.a[ t + k ] * 3 ), P = B.p.a; s += ( ( P[ b ] - P[ a ] ) * ( P[ c + 2 ] - P[ a + 2 ] ) - ( P[ c ] - P[ a ] ) * ( P[ b + 2 ] - P[ a + 2 ] ) ) / 2; } return s; }, A0 = area();
+	const top = ceiling( bad, S, 0, 0, lane ); run( capUnder( B, 0.08, top, S, 0, 0 ) );
+	assert.ok( B.i.length > before && Math.abs( area() - A0 ) < 1e-6, 'the surface is cut finer and covers what it did' );
+	let worst = 0, low = 0;
+	for ( let t = 0; t < B.i.length; t += 3 ) { const q = [ 0, 1, 2 ].map( k => B.i.a[ t + k ] * 3 ), x = q.reduce( ( s, k ) => s + B.p.a[ k ], 0 ) / 3, y = q.reduce( ( s, k ) => s + B.p.a[ k + 1 ], 0 ) / 3, z = q.reduce( ( s, k ) => s + B.p.a[ k + 2 ], 0 ) / 3; if ( y > 8 || x < 20.3 ) continue; worst = Math.max( worst, y - 5 + z * 0.02 ); low = Math.min( low, y - 5 + z * 0.02 ); }
+	assert.ok( worst < 0.16 && low >= 0, `over the lane it lies on the lane: ${ worst }` );
+	assert.ok( far.every( i => B.p.a[ i * 3 + 1 ] === 9 ), 'what stands on a wall metres above stays' );
+	// no crack: both sides of every edge in the middle of the surface are the same two corners
+	const E = new Map(); for ( let t = 0; t < B.i.length; t += 3 ) for ( let k = 0; k < 3; k ++ ) { const i = B.i.a[ t + k ], j = B.i.a[ t + ( k + 1 ) % 3 ], e = Math.min( i, j ) + '_' + Math.max( i, j ); E.set( e, ( E.get( e ) || 0 ) + 1 ); }
+	for ( const [ e, n ] of E ) if ( n === 1 ) { const [ i, j ] = e.split( '_' ).map( Number ), at = k => [ B.p.a[ k * 3 ], B.p.a[ k * 3 + 2 ] ], [ a, b ] = [ at( i ), at( j ) ]; assert.ok( B.p.a[ i * 3 + 1 ] === 9 || [ [ 0, 14 ], [ 0, 26 ], [ 1, - 10 ], [ 1, - 22 ] ].some( ( [ c, w ] ) => Math.abs( a[ c ] - w ) < 1e-6 && Math.abs( b[ c ] - w ) < 1e-6 ), 'an edge inside has a triangle on both sides' ); }
+	assert.ok( /capUnder\( B\[ k \]/.test( fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ) ), 'roads.js runs it over the laid surfaces' );
+
+}
 console.log( 'map invariants: ok' );
