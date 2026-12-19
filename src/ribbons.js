@@ -5,8 +5,8 @@ import { widthFn } from './road-profile.js';
 export const INSET = 0.3; // metres inside the ribbon's edge where the mask starts (a crack between two ribbons stays 0.6 m wide in it, so no cell misses it)
 const R = 2; // sub-cells a metre
 // the half metre cells of a chunk ( side N metres, cell( x, z ) -> [ i, j ] ) that lie inside the drawn asphalt of a car street on the ground; null: none.
-// skip( way ): true for a way that is not drawn
-export function ribbonMask( ways, cell, N, skip = null ) {
+// inset: metres inside the drawn edge; skip( way ): true for a way that is not drawn
+export function ribbonMask( ways, cell, N, skip = null, inset = INSET ) {
 
 	const M = N * R;
 	let out = null;
@@ -20,7 +20,7 @@ export function ribbonMask( ways, cell, N, skip = null ) {
 			const [ a0, b0 ] = cell( f[ k ], f[ k + 1 ] ), [ a1, b1 ] = cell( f[ k + 2 ], f[ k + 3 ] ), dx = a1 - a0, dy = b1 - b0, l = Math.hypot( dx, dy ), s0 = s;
 			s += l;
 			if ( l < 0.01 ) continue;
-			const hA = ( wAt ? wAt( s0 ) : w[ 1 ] ) / 2 - INSET, hB = ( wAt ? wAt( s ) : w[ 1 ] ) / 2 - INSET, h = Math.max( hA, hB );
+			const hA = ( wAt ? wAt( s0 ) : w[ 1 ] ) / 2 - inset, hB = ( wAt ? wAt( s ) : w[ 1 ] ) / 2 - inset, h = Math.max( hA, hB );
 			if ( h <= 0 ) continue;
 			const i0 = Math.max( 0, Math.floor( ( Math.min( a0, a1 ) - h ) * R ) ), i1 = Math.min( M - 1, Math.ceil( ( Math.max( a0, a1 ) + h ) * R ) );
 			const j0 = Math.max( 0, Math.floor( ( Math.min( b0, b1 ) - h ) * R ) ), j1 = Math.min( M - 1, Math.ceil( ( Math.max( b0, b1 ) + h ) * R ) );

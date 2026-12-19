@@ -111,4 +111,22 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( /polygonOn\( flat, 0\.069, GRID4/.test( fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ) ), 'roads.js lays area type 4 on the grid' );
 
 }
+// 6. A yard, footway or path laid from higher ground over a lane is laid again off it (19 Dec 2026: 0.15..0.35 m lips on some 30 lanes), and stays whole
+{
+
+	const { markOf, lips, relay } = await import( '../../src/relay.js' ), { AreaGrid } = await import( '../../src/area-grid.js' );
+	const arr = () => ( { a: [], length: 0, push( ...v ) { for ( const q of v ) this.a[ this.length ++ ] = q; return this.length; } } );
+	const make = () => ( { p: arr(), uv: arr(), i: arr(), v( x, z, l, y ) { this.p.push( x, y + l, z ); this.uv.push( x, z ); return this.p.length / 3 - 1; } } );
+	const h = x => 5 + 0.4 * Math.max( 0, Math.min( 1, ( x - 23 ) / 0.5 ) ), inRib = x => x < 23, street = x => x < 23 ? 5 : NaN;
+	const B = make(), put = ( ...P ) => B.i.push( ...P.map( ( [ x, z ] ) => B.v( x, z, 0.07, h( x ) ) ) );
+	put( [ 40, 1 ], [ 46, 1 ], [ 40, 6 ] ); // another yard, off the lane: stays as it is
+	const m = markOf( B ); put( [ 18.3, 2 ], [ 29.1, 3 ], [ 19.2, 13.7 ] ); put( [ 60, 1 ], [ 66, 1 ], [ 60, 6 ] );
+	const on = lips( B, m, inRib, street );
+	assert.ok( on && on( 3 ) && ! on( 6 ), 'the yard over the lane is found, the one beside it is not' );
+	run( relay( B, m, on, 0.07, new AreaGrid( h, null, null, inRib, null ) ) );
+	assert.equal( lips( B, { i: 0 }, inRib, street ), null, 'nothing of it stands over the lane any more' );
+	let sum = 0; for ( let t = 0; t < B.i.length; t += 3 ) { const [ a, b, c ] = [ 0, 1, 2 ].map( k => B.i.a[ t + k ] * 3 ), P = B.p.a; sum += Math.abs( ( P[ b ] - P[ a ] ) * ( P[ c + 2 ] - P[ a + 2 ] ) - ( P[ c ] - P[ a ] ) * ( P[ b + 2 ] - P[ a + 2 ] ) ) / 2; }
+	assert.ok( Math.abs( sum - 30 - Math.abs( 10.8 * 11.7 - 0.9 * 1 ) / 2 ) < 0.1, `its area is covered once: ${ sum }` );
+
+}
 console.log( 'map invariants: ok' );

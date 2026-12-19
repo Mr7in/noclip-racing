@@ -1,6 +1,7 @@
 import YARD from './ulemiste-yard.json';
 import { ribbonMask, inMask, fullMask } from './ribbons.js';
 import { AreaGrid, layOnGrid } from './area-grid.js';
+import { markOf, lips, relay } from './relay.js';
 import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
 import { FX, fxLit } from './streetfx.js';
@@ -3303,18 +3304,19 @@ export class Roads {
 		// cell there (a crowned road). Where two carriageways meet at different heights a few shards are left.
 		const RY0 = LV[ 0 ];
 		const TW_ = new Float64Array( 75 );
+		// (a street's cell, also in the 6 m behind the chunk's seam: without them the paving on the two sides of a seam lay 0.15 m apart, -227,1000; -4748,1250)
+		const cellY = ( i, j ) => { if ( i >= 0 && j >= 0 && i < N && j < N ) return RY0[ j * N + i ]; const M = RIM.N, p = i + PAD, q = j + PAD; return RIM.V && p >= 0 && q >= 0 && p < M && q < M ? RIM.V[ q * M + p ] : NaN; };
 		const topY = RY0 ? ( x, z ) => {
 
 			const h = W.heightSmooth( x, z ), ri = Math.round( x - ox - 0.5 ), rj = Math.round( oz - z - 0.5 );
 			// on a street's own cell only what is one surface with it counts: a lane meeting a higher street got that street's paving over it
 			// (0.4 m steps at -1580,-1091; -115,598; -953,72; map health steps, 18 Dec 2026, night)
-			const own = ri >= 0 && rj >= 0 && ri < N && rj < N ? RY0[ rj * N + ri ] : NaN;
+			const own = cellY( ri, rj );
 			let r = - 1e9, n = 0, sx = 0, sy = 0, sw = 0, xx = 0, yy = 0, xy = 0, xw = 0, yw = 0;
 			for ( let dj = - 2; dj <= 2; dj ++ ) for ( let di = - 2; di <= 2; di ++ ) {
 
 				const ii = ri + di, jj = rj + dj;
-				if ( ii < 0 || jj < 0 || ii >= N || jj >= N ) continue;
-				const w = RY0[ jj * N + ii ];
+				const w = cellY( ii, jj );
 				if ( w !== w || Math.abs( w - own ) > 0.08 + 0.13 * Math.hypot( di, dj ) ) continue;
 				TW_[ n ++ ] = di; TW_[ n ++ ] = dj; TW_[ n ++ ] = w;
 				sx += di; sy += dj; sw += w; xx += di * di; yy += dj * dj; xy += di * dj; xw += di * w; yw += dj * w;
@@ -3335,9 +3337,9 @@ export class Roads {
 			if ( own === own ) {
 
 				const i = Math.floor( x - ox - 0.5 ), j = Math.floor( oz - z - 0.5 );
-				if ( i >= 0 && j >= 0 && i < N - 1 && j < N - 1 ) {
+				{
 
-					const a = RY0[ j * N + i ], b = RY0[ j * N + i + 1 ], c2 = RY0[ ( j + 1 ) * N + i ], e = RY0[ ( j + 1 ) * N + i + 1 ], u = x - ox - 0.5 - i, v = oz - z - 0.5 - j;
+					const a = cellY( i, j ), b = cellY( i + 1, j ), c2 = cellY( i, j + 1 ), e = cellY( i + 1, j + 1 ), u = x - ox - 0.5 - i, v = oz - z - 0.5 - j;
 					if ( a === a && b === b && c2 === c2 && e === e ) { const l = ( a * ( 1 - u ) + b * u ) * ( 1 - v ) + ( c2 * ( 1 - u ) + e * u ) * v; if ( Math.abs( h - l ) < 0.6 ) return Math.min( Math.max( r, h ), l + 0.06 ); }
 
 				}
@@ -3347,6 +3349,25 @@ export class Roads {
 			return r > h && r - h < 0.6 ? r : h;
 
 		} : null;
+		// the street raster's level at a point (NaN off it or off the chunk): the carriageways' ends, junction hulls and joint caps lie on it (below)
+		const R0 = LV[ 0 ];
+		const rasY = ( x, z ) => {
+
+			if ( ! R0 ) return NaN;
+			const fi = x - ox - 0.5, fj = oz - z - 0.5, i = Math.floor( fi ), j = Math.floor( fj );
+			let a, b, c2, e;
+			if ( i < 0 || j < 0 || i >= N - 1 || j >= N - 1 ) { // a ribbon runs on over the seam: the same streets' raster round the chunk, or it bent up to its axis' height there (30 seams stood 0.15..0.3 m apart, 19 Dec 2026)
+
+				const M = RIM.N, p = i + PAD, q = j + PAD;
+				if ( ! RIM.V || p < 0 || q < 0 || p >= M - 1 || q >= M - 1 ) return NaN;
+				a = RIM.V[ q * M + p ]; b = RIM.V[ q * M + p + 1 ]; c2 = RIM.V[ ( q + 1 ) * M + p ]; e = RIM.V[ ( q + 1 ) * M + p + 1 ];
+
+			} else { a = R0[ j * N + i ]; b = R0[ j * N + i + 1 ]; c2 = R0[ ( j + 1 ) * N + i ]; e = R0[ ( j + 1 ) * N + i + 1 ]; }
+			if ( ! ( a === a && b === b && c2 === c2 && e === e ) || Math.max( a, b, c2, e ) - Math.min( a, b, c2, e ) > 1 ) return NaN; // (a street 4 m up the wall beside this one: between the two the edge stood 0.3..0.5 m over the lower lane, 2747,1359; 7644,8510)
+			const u = fi - i, v = fj - j;
+			return ( a * ( 1 - u ) + b * u ) * ( 1 - v ) + ( c2 * ( 1 - u ) + e * u ) * v;
+
+		};
 		// Tunnel mouths: the base map's surfaces of the open cutting reach a few metres past the portal, and laid on the ground
 		// they climbed from the tunnel floor up over its roof as a grey ramp filling the opening (Ülemiste tunnel, mark
 		// mxoimzmw, 15 Dec 2026). A piece of an area within 2 m of a tunnel whose ground lies 1 m+ over the tunnel floor is
@@ -3381,7 +3402,29 @@ export class Roads {
 		const areaCut = inMouth ? ( ax, az, bx, bz ) => ( wallCut && wallCut( ax, az, bx, bz ) ) || inMouth( ax, az ) || inMouth( bx, bz ) || inMouth( ( ax + bx ) / 2, ( az + bz ) / 2 ) || ( d.tunH && Math.hypot( bx - ax, bz - az ) > 1.5 && [ 0.125, 0.25, 0.375, 0.625, 0.75, 0.875 ].some( t => inMouth( ax + ( bx - ax ) * t, az + ( bz - az ) * t ) ) ) : wallCut; // (a hand underpass is narrower than half a triangle)
 		// (not inFork here: a blended cell may lie past both ribbons, and the cells cut it out exactly: a hole at -5498,1740)
 		const RIB = LV[ 0 ] ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null ) : null, inRib = RIB ? inMask( RIB, N ) : null;
-		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, HAND_ISLANDS.length ? handAt : null, inRib ? ( x, z ) => inRib( x - ox, oz - z ) : null, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null );
+		const ribXZ = inRib ? ( x, z ) => inRib( x - ox, oz - z ) : null;
+		// a lane's height, also at the raster's ragged edge: the cell the point is in, else the lowest one beside it
+		const laneY = ( x, z ) => {
+
+			const l = rasY( x, z );
+			if ( l === l ) return l;
+			const i = Math.round( x - ox - 0.5 ), j = Math.round( oz - z - 0.5 );
+			if ( i >= 0 && j >= 0 && i < N && j < N && R0[ j * N + i ] === R0[ j * N + i ] ) return R0[ j * N + i ];
+			let v = NaN;
+			for ( let b = Math.max( 0, j - 1 ); b <= Math.min( N - 1, j + 1 ); b ++ ) for ( let a = Math.max( 0, i - 1 ); a <= Math.min( N - 1, i + 1 ); a ++ ) { const q = R0[ b * N + a ]; if ( q === q && ! ( v <= q ) ) v = q; }
+			return v;
+
+		};
+		// on a lane a surface lies at most `more` over the street's own raster (the shaped ground beside it reaches 0.3 m up there: 975,450)
+		const onLane = ( h, more ) => ribXZ ? ( x, z ) => { const y = h( x, z ); if ( ! ribXZ( x, z ) ) return y; const l = laneY( x, z ) + more; return l < y && y - l < 0.8 ? l : y; } : h;
+		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, HAND_ISLANDS.length ? handAt : null, ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null );
+		// other surfaces that run over a lane are laid again on a grid like the base map's carriageway's (relay.js): GRIDS on the ground, nothing of it inside a
+		// ribbon; GRIDP paving and footways, which lie over the asphalt. In a rock cutting the rock's edge is a wall too
+		const cutSH = SH ? ( ax, az, bx, bz ) => areaCut && areaCut( ax, az, bx, bz ) || cutSide( ax, az ) * cutSide( bx, bz ) < 0 : areaCut;
+		const GRIDS = new AreaGrid( onLane( SH ? cutY : ( x, z ) => W.heightSmooth( x, z ), 0 ), cutSH, GRID4.under, ribXZ, GRID4.full, true ), GRIDP = new AreaGrid( onLane( SH ? cutY : topY || ( ( x, z ) => W.heightSmooth( x, z ) ), 0.06 ), cutSH, null, ribXZ, null, true );
+		const RIB0 = RIB ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0 ) : null, inRib0 = RIB0 ? inMask( RIB0, N ) : null;
+		const offLane = function* ( b, m, lift, g, walls = false ) { const on = RIB0 ? lips( b, m, ( x, z ) => inRib0( x - ox, oz - z ), laneY ) : null; if ( on ) yield* relay( b, m, on, lift, g, tick, walls ); };
+		if ( SH ) { yield* offLane( B.asphalt, { p: 0, uv: 0, i: 0 }, 0.004, GRIDS, true ); if ( ! c.alive ) return; } // the cutting's floor under the lanes: level along the rock's foot, 0.2 m over a lane at 3317,137
 		// Overlapping areas of different surfaces: the base map's pieces sometimes lie on top of each other (an island and an
 		// asphalt footway with one outline), and OSM's parking polygons (type 3) reach over the base map's paved yards. Laid
 		// a centimetre apart on grids of different sizes, the two fought: blotches of dark asphalt in the light paving
@@ -3482,9 +3525,12 @@ export class Roads {
 			return n >= 2 ? f : null;
 
 		};
+		// (scripts/health/why.py, only with __dbg: which step of the build laid a drawn triangle)
+		const TAG = globalThis.__dbg ? n => { for ( const k in B ) ( B[ k ].tg || ( B[ k ].tg = [] ) ).push( [ B[ k ].i.length, n ] ); } : null;
 		for ( const [ type, flat ] of d.a || [] ) {
 
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
+			if ( TAG ) TAG( 'area' + type );
 
 			const wallCut = areaCut, under0 = underOf( type, flat ), other = otherLevelOf( type, flat );
 			const under = other ? ( under0 ? ( x, z ) => under0( x, z ) || other( x, z ) : other ) : under0;
@@ -3499,11 +3545,11 @@ export class Roads {
 			// dark asphalt showed through the light islands): the junction caps (hulls of the arms, 7.1 cm) and the carriageway
 			// strips (6.8..6.9 cm) reach over them where the junction is not a neat hull, and they were drawn at 5.5..6 cm. The base
 			// map is kerb-exact, the hulls are not: the base map wins (7.3 cm, and a stronger polygon offset in paving / walk).
-			if ( type === 5 ) { B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under, onRoad ); fillPoly( flat, 1, raisedMask, other ); continue; } // asphalt footway (Tallinn base map)
-			if ( type === 6 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, other, onRoad ); fillPoly( flat, 2, raisedMask, other ); continue; } // paved footway (Tallinn base map)
-			if ( type === 0 || type === 3 ) { B.parking.polygon( flat, type === 3 ? 0.074 : 0.05, fy, cy, wallCut, 36, under, onRoad ); fillPoly( flat, 1 ); }
-			else if ( type === 1 ) { B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, null, onRoad ); fillPoly( flat, 2 ); }
-			else { B.paving.polygon( flat, 0.0735, fy, cy, wallCut, 36, null, onRoad ); fillPoly( flat, 2, raisedMask ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
+			if ( type === 5 ) { const m = markOf( B.walk ); B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under, onRoad ); yield* offLane( B.walk, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 1, raisedMask, other ); continue; } // asphalt footway (Tallinn base map)
+			if ( type === 6 ) { const m = markOf( B.paving ); B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, other, onRoad ); yield* offLane( B.paving, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, raisedMask, other ); continue; } // paved footway (Tallinn base map)
+			if ( type === 0 || type === 3 ) { const m = markOf( B.parking ), l = type === 3 ? 0.074 : 0.05; B.parking.polygon( flat, l, fy, cy, wallCut, 36, under, onRoad ); yield* offLane( B.parking, m, l, GRIDS ); if ( ! c.alive ) return; fillPoly( flat, 1 ); }
+			else if ( type === 1 ) { const m = markOf( B.paving ); B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, null, onRoad ); yield* offLane( B.paving, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2 ); }
+			else { const m = markOf( B.paving ); B.paving.polygon( flat, 0.0735, fy, cy, wallCut, 36, null, onRoad ); yield* offLane( B.paving, m, 0.0735, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, raisedMask ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
 
 		}
 
@@ -3706,8 +3752,9 @@ export class Roads {
 		for ( const [ SW, P ] of [ [ d.sw, B.paving ], [ d.swa, B.walk ] ] ) {
 
 			if ( ! SW ) continue;
+			if ( TAG ) TAG( 'sw' );
 			const { v: V, i: I, e: EG } = SW;
-			const swY = SH ? cutY : topY, hY = swY || ( ( x, z ) => W.heightSmooth( x, z ) );
+			const swY = SH ? cutY : topY && ( ( x, z ) => GRIDP.h( x, z ) ), hY = swY || ( ( x, z ) => W.heightSmooth( x, z ) );
 			// triangles are split (down to about 3 m, where they bend) and laid on swY vertex by vertex: the base map's pavement triangles are long
 			// slivers, and a flat sliver over a crowned street dipped under the asphalt between its corners
 			const emit = ( T, seen, ax, az, bx, bz, qx, qz, flip, depth ) => {
@@ -3731,7 +3778,7 @@ export class Roads {
 				if ( flip ) T.i.push( a, b, q ); else T.i.push( a, q, b );
 
 			};
-			const seenP = new Map(), seenA = new Map();
+			const seenP = new Map(), seenA = new Map(), m0 = markOf( P );
 			// in a painted lane or not is decided for a whole piece of pavement (triangles joined by their corners), by area:
 			// triangle by triangle it left saw-toothed shards of islands and medians standing in the road (Martin, 10 Dec 2026)
 			let dropT = null, ringDrop = null;
@@ -3784,6 +3831,8 @@ export class Roads {
 				else put( V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ] );
 
 			}
+			yield* offLane( P, m0, RAISE + 0.07, GRIDP );
+			if ( ! c.alive ) return;
 			// a pavement cut by a widened way (WAY_WIDTHS) gets its kerb along the way's new edge, where it goes on outside
 			if ( wwIn ) for ( let k = 0; k < wwSeg.length; k += 5 ) {
 
@@ -3877,6 +3926,7 @@ export class Roads {
 		}
 
 		for ( const [ kind, width, , , flat ] of d.d || [] ) {
+			if ( TAG ) TAG( 'deck' );
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 			const pts = [], ys = [];
@@ -3886,25 +3936,6 @@ export class Roads {
 
 		}
 
-		// the street raster's level at a point (NaN off it or off the chunk): the carriageways' ends, junction hulls and joint caps lie on it (below)
-		const R0 = LV[ 0 ];
-		const rasY = ( x, z ) => {
-
-			if ( ! R0 ) return NaN;
-			const fi = x - ox - 0.5, fj = oz - z - 0.5, i = Math.floor( fi ), j = Math.floor( fj );
-			let a, b, c2, e;
-			if ( i < 0 || j < 0 || i >= N - 1 || j >= N - 1 ) { // a ribbon runs on over the seam: the same streets' raster round the chunk, or it bent up to its axis' height there (30 seams stood 0.15..0.3 m apart, 19 Dec 2026)
-
-				const M = RIM.N, p = i + PAD, q = j + PAD;
-				if ( ! RIM.V || p < 0 || q < 0 || p >= M - 1 || q >= M - 1 ) return NaN;
-				a = RIM.V[ q * M + p ]; b = RIM.V[ q * M + p + 1 ]; c2 = RIM.V[ ( q + 1 ) * M + p ]; e = RIM.V[ ( q + 1 ) * M + p + 1 ];
-
-			} else { a = R0[ j * N + i ]; b = R0[ j * N + i + 1 ]; c2 = R0[ ( j + 1 ) * N + i ]; e = R0[ ( j + 1 ) * N + i + 1 ]; }
-			if ( ! ( a === a && b === b && c2 === c2 && e === e ) ) return NaN;
-			const u = fi - i, v = fj - j;
-			return ( a * ( 1 - u ) + b * u ) * ( 1 - v ) + ( c2 * ( 1 - u ) + e * u ) * v;
-
-		};
 		// the plane: least squares over 1 m samples of the raster inside a hull's or disc's box (within 1 m of the node's level)
 		let plane = null;
 		const fitPlane = ( x0, x1, z0, z1, cx, cz, y ) => {
@@ -3997,6 +4028,7 @@ export class Roads {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 			if ( ++ sliceN % 10 === 0 ) { yield; if ( ! c.alive ) return; }
+			if ( TAG ) TAG( 'way' + w[ 12 ] );
 
 			const [ kind, width, lanes, oneway, type, side, surf, flat ] = w, lanesF = w[ 8 ] || 0, X = w[ 11 ];
 			const hw = width / 2;
@@ -4031,7 +4063,10 @@ export class Roads {
 
 				}
 
+				const m = markOf( b );
 				b.strip( pts, - hw, hw, 0.06, 4 );
+				yield* offLane( b, m, 0.06, GRIDS );
+				if ( ! c.alive ) return;
 				continue;
 
 			}
@@ -4251,6 +4286,7 @@ export class Roads {
 		// The floor of a walled cutting (corr 2, no rock): the ground mesh is cut away there, and the base map's areas do not quite meet the
 		// ways (a way moved onto its lanes, or tapering at a joint): slits up to 1.5 m wide with the sky in them between the lanes and the
 		// median in the Ülemiste trench (1862,1616; 18 Dec 2026). A plain sheet under everything, left out deep inside the ways' own asphalt.
+		if ( TAG ) TAG( 'sheet' );
 		if ( c.corr && LV[ 0 ] && ! SH ) {
 
 			const CO = c.corr, V = LV[ 0 ], T2 = LV[ 2 ];
@@ -4262,8 +4298,10 @@ export class Roads {
 
 					if ( ! open( j * N + i ) ) continue;
 					let e = i + 1; while ( e < N && e < i + 4 && open( j * N + e ) ) e ++;
-					const x0 = ox + i, x1 = ox + e, z1 = oz - j, z0 = z1 - 1, A = B.asphalt;
-					A.quad( A.v( x0, z0, - 0.04 ), A.v( x1, z0, - 0.04 ), A.v( x1, z1, - 0.04 ), A.v( x0, z1, - 0.04 ) );
+					const x0 = ox + i, z1 = oz - j, z0 = z1 - 1, A = B.asphalt, H = ( x, z ) => GRIDS.h( x, z );
+					let x1 = ox + e, y = [ H( x0, z0 ), H( x1, z0 ), H( x1, z1 ), H( x0, z1 ) ];
+					if ( e > i + 1 && Math.max( ...y ) - Math.min( ...y ) > 0.2 ) { e = i + 1; x1 = x0 + 1; y = [ y[ 0 ], H( x1, z0 ), H( x1, z1 ), y[ 3 ] ]; } // (4 m pieces ran up the wall's foot over the lane, -11,333)
+					A.quad( A.v( x0, z0, - 0.04, y[ 0 ] ), A.v( x1, z0, - 0.04, y[ 1 ] ), A.v( x1, z1, - 0.04, y[ 2 ] ), A.v( x0, z1, - 0.04, y[ 3 ] ) );
 					i = e - 1;
 
 				}
@@ -4272,6 +4310,7 @@ export class Roads {
 
 		}
 
+		if ( TAG ) TAG( 'hull' );
 		if ( d.jp ) {
 
 			// The hull lies on the streets under it (Kaardipatrull mxoil9hq, 16 Dec 2026): drawn flat at its node's level it stood up
@@ -4327,6 +4366,7 @@ export class Roads {
 
 			}
 
+			if ( TAG ) TAG( 'disc' );
 			for ( let k = 0; k < J.length; k += JS ) if ( J[ k + 4 ] ) layDisc( J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, J[ k + 3 ] );
 
 		} else for ( let k = 0; k < J.length; k += JS ) layDisc( J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, J[ k + 3 ] );
@@ -4347,9 +4387,11 @@ export class Roads {
 
 		// where one way of a street runs into the next: a cap of the same surface, so a bend at the joint leaves no wedge open
 		const JC = d.jc || [];
+		if ( TAG ) TAG( 'cap' );
 		// (on the street raster where that is within 1 m of the cap's level, as the hulls: flat, a cap on a climbing street stood up
 		// to 0.1 m over it at the joint and the car jumped on it, mxoil9hq)
-		for ( let k = 0; k < JC.length; k += 5 ) { const y = JC[ k + 3 ]; ( [ B.asphalt, B.cobble, B.gravel, B.sand, B.turf ][ JC[ k + 4 ] ] || B.asphalt ).disc( JC[ k ], JC[ k + 1 ], JC[ k + 2 ], 0.07, 12, ( x, z ) => { const l = rasY( x, z ); return l === l && Math.abs( l - y ) < 1 ? l : y; } ); }
+		for ( let k = 0; k < JC.length; k += 5 ) { const y = JC[ k + 3 ]; ( [ B.asphalt, B.cobble, B.gravel, B.sand, B.turf ][ JC[ k + 4 ] ] || B.asphalt ).disc( JC[ k ], JC[ k + 1 ], JC[ k + 2 ], 0.07, 12, ( x, z ) => { plane = null; return capY( x, z, capY( JC[ k ], JC[ k + 1 ], y ) ); } ); } // (at the raster's ragged edge the cells beside it: at the cap's own level it stood over a climbing lane, 7644,8510)
+		if ( TAG ) TAG( 'late' );
 		// zebra crossings: stripes parallel to the road, across its full width
 		const X = PT ? [] : d.x || [];
 		for ( let k = 0; k < X.length; k += 4 ) {
@@ -4676,6 +4718,7 @@ export class Roads {
 		{
 			// with a margin of PM sub-cells round the chunk: a pavement this chunk draws over its edge is found from the next one
 			const G = 2 * N + 2 * PM, TOP = new Float32Array( G * G ).fill( NaN );
+			const SRC = TAG ? c.upS = new Array( G * G ) : null;
 			const DK = LV[ 1 ];
 			let any = false, n = 0;
 			for ( const k of [ 'asphalt', 'parking', 'walk', 'paving', 'cobble', 'gravel', 'sand', 'turf', 'verge' ] ) {
@@ -4704,7 +4747,7 @@ export class Roads {
 						const l1 = ( ( vb - vc ) * ( px - uc ) + ( uc - ub ) * ( py - vc ) ) / det, l2 = ( ( vc - va ) * ( px - uc ) + ( ua - uc ) * ( py - vc ) ) / det, l3 = 1 - l1 - l2;
 						if ( l1 < - 1e-6 || l2 < - 1e-6 || l3 < - 1e-6 ) continue;
 						const y = l1 * ya + l2 * yb + l3 * yc, q = v * G + u;
-						if ( ! ( TOP[ q ] >= y ) ) { TOP[ q ] = y; any = true; }
+						if ( ! ( TOP[ q ] >= y ) ) { TOP[ q ] = y; any = true; if ( SRC ) { let m = 0; while ( m + 1 < ( b.tg || [] ).length && b.tg[ m + 1 ][ 0 ] <= t ) m ++; SRC[ q ] = k + ':' + ( b.tg && b.tg[ 0 ] && b.tg[ 0 ][ 0 ] <= t ? b.tg[ m ][ 1 ] : 'early' ) + ' [' + [ a, e, f ].map( i => P[ i ].toFixed( 1 ) + ' ' + P[ i + 2 ].toFixed( 1 ) + ' ' + P[ i + 1 ].toFixed( 2 ) ).join( ' | ' ) + ']'; } }
 
 					}
 
@@ -5350,6 +5393,7 @@ export class Roads {
 		const ax = Math.max( 0, Math.min( 1, gx - i0 ) ), ay = Math.max( 0, Math.min( 1, gy - j0 ) );
 		const k = j0 * 250 + i0;
 		const a = V[ k ], b = V[ k + 1 ], c = V[ k + 250 ], d = V[ k + 251 ];
+		if ( a === a && b === b && c === c && d === d && Math.max( a, b, c, d ) - Math.min( a, b, c, d ) > 1 ) return V[ Math.min( 249, Math.floor( fy ) ) * 250 + Math.min( 249, Math.floor( fx ) ) ]; // two levels side by side: the one it is on (2 m up on the lane beside a bridge's abutment, 7633,8516)
 		if ( a === a && b === b && c === c && d === d ) return ( a * ( 1 - ax ) + b * ax ) * ( 1 - ay ) + ( c * ( 1 - ax ) + d * ax ) * ay;
 		// at the edge of a road: the nearest cell that has a value
 		const n = V[ Math.min( 249, Math.floor( fy ) ) * 250 + Math.min( 249, Math.floor( fx ) ) ];
@@ -5649,7 +5693,13 @@ export class Roads {
 		const p = this.paveIn( c, fx, fy, yRef );
 		if ( c.roadY ) {
 
-			const v = this.overSeam( c, fx, fy, this.sample( c.roadY, fx, fy ) );
+			let v = this.overSeam( c, fx, fy, this.sample( c.roadY, fx, fy ) );
+			if ( yRef !== undefined && v > yRef + 1.5 ) { // a street high above beside this lane (a bridge's abutment, 7633,8516): the lowest cell round the point carries the car
+
+				const i = Math.max( 0, Math.min( 248, Math.floor( fx - 0.5 ) ) ), j = Math.max( 0, Math.min( 248, Math.floor( fy - 0.5 ) ) ), k = j * 250 + i;
+				for ( const q of [ k, k + 1, k + 250, k + 251 ] ) if ( c.roadY[ q ] < v && c.roadY[ q ] > yRef - 1.5 ) v = c.roadY[ q ];
+
+			}
 			if ( v === v ) return p !== null ? Math.max( p, v + 0.065 ) : v + 0.065 + this.railBump( x, z );
 
 		}

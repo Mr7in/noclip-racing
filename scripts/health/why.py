@@ -31,7 +31,7 @@ JS = """async ( [ x, z, id, off ] ) => {
  if ( ! best ) return null;
  const inP = ( f, x, z ) => { let r = false; for ( let i = 0, j = f.length - 2; i < f.length; j = i, i += 2 ) if ( ( f[ i + 1 ] > z ) !== ( f[ j + 1 ] > z ) && x < ( f[ j ] - f[ i ] ) * ( z - f[ i + 1 ] ) / ( f[ j + 1 ] - f[ i + 1 ] ) + f[ i ] ) r = ! r; return r; };
  // what driveY had to choose from there: the deck's raster, the street's, the drawn top, the tunnel's
- const layers = ( x, z, y ) => { const c = R.at( x, z ), fx = R._fx, fy = R._fy, v = q => q === null || q !== q ? null : + q.toFixed( 2 ); return c ? { deck: c.deck ? v( R.sample( c.deck, fx, fy ) ) : null, road: c.roadY ? v( R.sample( c.roadY, fx, fy ) ) : null, up: v( R.paveIn( c, fx, fy, y + 0.4 ) ), tun: c.tun ? v( R.sample( c.tun, fx, fy ) ) : null } : null; };
+ const layers = ( x, z, y ) => { const c = R.at( x, z ), fx = R._fx, fy = R._fy, v = q => q === null || q !== q ? null : + q.toFixed( 2 ); return c ? { deck: c.deck ? v( R.sample( c.deck, fx, fy ) ) : null, road: c.roadY ? v( R.sample( c.roadY, fx, fy ) ) : null, up: v( R.paveIn( c, fx, fy, y + 0.4 ) ), tun: c.tun ? v( R.sample( c.tun, fx, fy ) ) : null, src: c.upS ? c.upS[ Math.floor( fy * 2 + 24 ) * 548 + Math.floor( fx * 2 + 24 ) ] : null } : null; };
  const look = ( [ x, z, y ] ) => { const T = {}, AR = [], WY = [];
   for ( const c of near() ) { if ( ! c.group ) continue;
    c.group.traverse( o => { if ( ! o.isMesh || o.isInstancedMesh || ! name.has( o.material ) || ! o.geometry.index ) return; const P = o.geometry.attributes.position, I = o.geometry.index.array, n = name.get( o.material ), a = P.array, is = P.isInterleavedBufferAttribute, st = is ? P.data.stride : 3, of = is ? P.offset : 0, ar = is ? P.data.array : a, ox = o.position.x, oy = o.position.y, oz = o.position.z, sx = o.scale.x;
@@ -49,7 +49,7 @@ JS = """async ( [ x, z, id, off ] ) => {
 top = lambda q: max( ( ( y, k ) for k, y in q[ 'T' ].items() if k not in ( 'mark', 'iron', 'wear', 'rail', 'kerb' ) ), default = ( 0, '-' ) )[ 1 ]
 async def main():
 	from importlib.machinery import SourceFileLoader
-	sys.argv = [ 'steps.py', '0,0' ]; src = open( HERE + '/steps.py' ).read().split( 'async def main' )[ 0 ]; ns = { '__file__': HERE + '/steps.py' }; exec( src, ns )
+	sys.argv = [ 'steps.py', '0,0' ]; src = open( HERE + '/steps.py' ).read().split( 'async def main' )[ 0 ].replace( 'await pg.goto(', 'await pg.add_init_script( "window.__dbg = 1" ); await pg.goto(' ); ns = { '__file__': HERE + '/steps.py' }; exec( src, ns )
 	async with async_playwright() as p:
 		b = None
 		for i, s in enumerate( sorted( A, key = lambda s: ( s[ 0 ] // 750, s[ 1 ] ) ) ):

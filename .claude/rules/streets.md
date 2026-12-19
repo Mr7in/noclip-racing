@@ -431,3 +431,17 @@ paths:
 - **Hole test** for any change to what is drawn: compare, old server against new, the half metre cells inside type 4 areas where `c.upY` is NaN (36 chunks: 5 020 -> 5 039; nearly all are triangles steeper than 1 : 2 or under a
   deck, which upY leaves out). It found the three holes above that pictures showed as small light spots. The start of detector 2 (holes).
 - Still open, other causes: ribbons' own lips at a fork or beside a wall (2747,1359: `capY` lifts an edge vertex 0.3 m; -1,543; 5750,-420) and paving over a lane (types 0, 1, 5, 6, about 15 places: the same grid could lay those).
+
+## Other surfaces off the lanes: src/relay.js (map health lanes, 19 Dec 2026, afternoon)
+- `scripts/health/why.py` sets `window.__dbg` and names, for both sides of a step, the build step and triangle that lies on top there (`src`: `paving:area6 [corners]`, `asphalt:cap`, `asphalt:way8575`; roads.js `TAG`,
+  `c.upS`, nothing of it runs without `__dbg`). Start there: of 54 places 16 were one street's own ribbon, the rest eight different layers whose triangle came from higher ground over the lane.
+- `offLane` (roads.js) after a yard, car park, footway, island, raised pavement or path strip is laid: `lips()` looks for a triangle 0.1 m+ over the street inside its drawn asphalt; the triangles within 4 m of such a place
+  are taken back and laid on the grid of area-grid.js (`reach`: cells beside a ribbon are fine too, or their coarse neighbour kept the node beside the lane high). Only there: all of a chunk's pavements on the grid were a third more
+  triangles. What hangs together with a piece by a wall stays as it was: cut there it showed dark shards (1228,-165).
+- The base map's carriageway (type 4) keeps its own grid: laid lower beside the ribbon (`onLane`, `reach`) the lawn came through it (2674,373). In a rock cutting only the floor sheet is laid again (3317,137): the
+  carriageway there laid again opened light gaps (5780,-405).
+- `topY` reads the streets 6 m over the chunk's seam (`cellY`, forks.js RIM): paving on the two sides of a seam lay 0.15 m apart (-227,1000; -4748,1250; -299,2750). `rasY` and `sample` do not blend two levels more than 1 m apart: a street 4 m up the
+  wall beside a lane lifted the lane's edge (2747,1359) and the car (7633,8516: 2 m up beside a bridge's abutment; driveY takes the lowest cell there). Joint caps lie on the cells beside them, not at their own level (7644,8510).
+- The car on the triangle's plane (branch `claude/drawn-plane`) was tried on top of this: still more places than without (426,-622; 5750,-421; 5804,-519; 5357,-440). Not in. They are real 0.14 m edges: take those away first.
+- Checked with a count of holes (cells of streets and areas with nothing drawn) and pokes (ground mesh over the drawn top) in 16 chunks, old server against new: no more of either.
+- Open: ribbons of two streets at different heights side by side (400,1077; 355,1077; 1109,344; 8567,-1731; 1092,506), carriageway by a wall (-5475,1714; 4783,-315), yards by a wall (5614,-2; 879,1154), a deck's seam (95,2000).
