@@ -42,23 +42,37 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 {
 
 	// the packed map, every chunk's streets (what stays: a few streets out of town that climb steeper than STEEP by themselves)
-	let before = 0, after = 0, chunks = 0;
+	let before = 0, after = 0, chunks = 0, seams = 0;
+	const RIM = new Map();
 	const dir = path.join( ROOT, 'public', 'city' );
 	for ( const f of fs.readdirSync( dir ).filter( f => /^pk_o_.*\.txt$/.test( f ) ) ) for ( const line of fs.readFileSync( path.join( dir, f ), 'utf8' ).split( '\n' ) ) {
 
 		const t = line.indexOf( '\t' ); if ( t < 0 ) continue;
 		const d = JSON.parse( line.slice( t + 1 ) || '{}' ), [ a, b ] = line.slice( 0, t ).split( '_' ).map( Number ), w0 = ( d.w || [] ).find( w => w[ 0 ] <= 3 && ! w[ 4 ] );
 		if ( ! w0 ) continue;
-		// the chunk's corner off its own streets (they are cut at its edges)
-		let x0 = 1e9, z0 = 1e9; for ( const w of d.w ) for ( let k = 0; k < w[ 7 ].length; k += 2 ) { x0 = Math.min( x0, w[ 7 ][ k ] ); z0 = Math.min( z0, w[ 7 ][ k + 1 ] ); }
-		const ox = Math.floor( ( x0 + 1 ) / 250 ) * 250, oz = Math.floor( ( z0 + 1 ) / 250 ) * 250 + 250;
+		const ox = a * N - 501500, oz = 596000 - b * N;
 		const ways = forkWays( d, ( x, z ) => [ x - ox, oz - z ] ), { V, A } = raster( ways );
-		const n = edges( V ); if ( ! n ) continue;
-		run( blendForks( ways, V, A, N ) ); before += n; after += edges( V ); chunks ++;
+		const n = edges( V );
+		run( blendForks( ways, V, A, N ) ); if ( n ) { before += n; after += edges( V ); chunks ++; }
+		RIM.set( a + '_' + b, { e: V.filter( ( _, k ) => k % N === N - 1 ), w: V.filter( ( _, k ) => k % N === 0 ), n: V.slice( N * ( N - 1 ) ), s: V.slice( 0, N ) } );
 
 	}
 	console.log( `forks: ${ chunks } chunks with an edge between two streets, ${ before } -> ${ after } cell edges` );
+	// 2. the two chunks of a seam come to one height (19 Dec 2026: 30 seams in the city stood 0.15..0.7 m apart, each chunk had blended without the other's streets)
+	for ( const [ k, c ] of RIM ) { const [ a, b ] = k.split( '_' ).map( Number ); for ( const [ n, p, q ] of [ [ ( a + 1 ) + '_' + b, 'e', 'w' ], [ a + '_' + ( b + 1 ), 'n', 's' ] ] ) { const o = RIM.get( n ); if ( o ) for ( let i = 0; i < N; i ++ ) { const e = Math.abs( c[ p ][ i ] - o[ q ][ i ] ); if ( e > 0.22 && e < 1 ) seams ++; } } }
+	console.log( `seams: ${ seams } cells over 0.22 m on the whole map` );
+	assert.ok( seams <= 4, 'streets step at the chunk seams (forks.js PAD)' );
 	assert.ok( before > 0 && after < before * 0.1, 'streets over each other leave edges again (src/forks.js)' );
+
+}
+// 3. The ground correction of a wall leaves a street alone whose own height is right (19 Dec 2026: 993 street points beside walls went 0.3 m and more off the bare ground)
+{
+
+	const { setOffStreets, liftData } = await import( '../../src/walls.js' );
+	const T = { CE: new Float32Array( 252 * 252 ).fill( 2 ), cl: new Uint16Array( N * N ), lists: [], S: [], ox: 0, oz: 250 }, d = () => ( { w: [ [ 2, 6, 2, 0, 0, 0, 0, [ 20, 100, 60, 100, 100, 100 ], 0, [ 5, 5, 5 ] ] ] } );
+	const a = d(), b = d();
+	setOffStreets( [] ); liftData( a, T, () => 5 ); assert.deepEqual( a.w[ 0 ][ 9 ], [ 5, 5, 5 ] );
+	setOffStreets( [ 20, 100, 60, 100, 100, 100 ] ); liftData( b, T, () => 5 ); assert.deepEqual( b.w[ 0 ][ 9 ], [ 7, 7, 7 ] );
 
 }
 console.log( 'map invariants: ok' );

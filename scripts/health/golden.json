@@ -5,5 +5,9 @@
  { "id": "paving-hoov-1094", "x": 1094, "z": 503, "what": "yard lane over paving laid straight from the higher street: 0.24 m", "check": "steps.py: no place within 20 m" },
  { "id": "paving-hoov-7044", "x": -7044, "z": 4758, "what": "yard lane over a footway on a slope: 0.22 m", "check": "steps.py: no place within 20 m" },
  { "id": "cracks-haabersti", "x": -5487, "z": 1729, "what": "no dark cracks in the carriageway: the base map's carriageway polygon must not be split finer than its neighbours", "check": "view.py -5487,1729,30,60,35" },
- { "id": "blade-2606", "x": 2604, "z": 505, "what": "no green blade of ground through the asphalt of a blended fork (dipAt)", "check": "view.py 2604,505,24,200,40" }
+ { "id": "blade-2606", "x": 2604, "z": 505, "what": "no green blade of ground through the asphalt of a blended fork (dipAt)", "check": "view.py 2604,505,24,200,40" },
+ { "id": "haabersti-ramp-5475", "x": -5475, "z": 1719, "what": "lanes along both barriers of the viaduct's ramp drawn under it: 0.8..1.4 m", "check": "lanes.py: no place over 0.2 m within 40 m" },
+ { "id": "wall-lift-8000", "x": 8000, "z": -850, "what": "a wall's ground correction lifted a right street 0.5 m", "check": "lanes.py: no place within 20 m" },
+ { "id": "seam-7300", "x": 7300, "z": -750, "what": "chunk seam along the carriageway: 0.23 m", "check": "lanes.py: no place within 20 m" },
+ { "id": "garage-pelguranna", "x": -3027, "z": -1570, "what": "sunk garage yard level with the lawn (src/garage-ramps.json)", "check": "lanes.py: no place within 20 m" }
 ]

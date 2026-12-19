@@ -394,3 +394,15 @@ paths:
   Every edge is judged by itself, or the triangles on its two sides disagree and a crack opens. Do not pass `street` for the base map's carriageway (type 4): it made dark cracks all over it (-5487,1729).
 - A way's own footway band (2.35 m) stops where it would lie on another street (`onStreet`).
 - Tests: scripts/health/invariants.mjs (no edge between blended streets on the whole packed map), scripts/health/golden.json.
+
+## Chunk seams: one surface from both sides (map health lanes, 19 Dec 2026, morning)
+- After src/forks.js 20 of the 74 jumps left in the 54 squares with any lay on a 250 m chunk seam (1.8 % would by chance). Three causes, each chunk works by itself:
+  `blendForks` knew nothing of the cells behind the seam (30 places, up to 0.67 m): it now works on the chunk with PAD = 6 cells round it, laid off the same streets and the neighbours' that reach in.
+  A ribbon that runs on over the seam was laid at its axis' height there: `rasY` reads that apron (`RIM`). `driveY` held the last cell's height over the last half metre: `overSeam` runs over to the neighbour's.
+- Test: invariants.mjs, no seam over 0.22 m on the whole packed map. Its chunk corners came from the streets' own extent (wrong: pieces run on past the seam); they come from the chunk's key now
+  ( x = cx * 250 - 501500, z = 596000 - cy * 250 ).
+- Haabersti viaduct's ramp 16212 and the lanes on both sides (way-moves.json): axis measured off the 1 m lidar every 6 m (edges -0.5 and 9.8 m from its north-west barrier), 36230 / 1140 run straight along the one
+  barrier, 16227 along the other, instead of half under the ramp: six jumps of 0.2..1.4 m gone.
+- bare-ways.py KIND=3 AREA=9000 (the city's service lanes on the 1 m bare ground): 309 ways, 195 runs, 0.45..2.7 m off. 44 ways are in (the ones whose ground the 5 m terrain also has); the other 265 were looked at in five places
+  and looked right in four, but their squares are not rolled yet: run it again, leave out 21101 (a wall's end stands in the lane), roll, ship.
+- **view.py: WAIT=12000 or more when a street's height changed.** The 5 m ground mesh is shaped to the streets a few seconds after they are in; before that a lane that went down lies hidden under the ground and looks like a fault.

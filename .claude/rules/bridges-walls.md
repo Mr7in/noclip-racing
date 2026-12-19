@@ -421,3 +421,9 @@ paths:
   1 m bare ground written on it every 2 m; drop-walls.py after it.
 - Checked: ground along each (from 12 m before the mouth to the end wall, no step over 0.21 m per 0.5 m), pictures of all, steps.py 8 squares (no new place), their boxes none up. The car was not driven down.
 - Left, same list: 127,-1015; 1407,1300 (stadium tunnel); 4122,-736; -869,4434; -1861,2996; 1429,1014 and 5,868 (the way comes out of a house); -2693,4021; -4981,2054; -4272,3006; -1928,4640; 447,800; 4143,17.
+
+## A wall's ground correction lifts only streets whose own height is wrong (map health lanes, 19 Dec 2026)
+- `liftData` (walls.js) gave every street point where the terrain is corrected by 0.6 m or more the corrected terrain's height. That was for aisles the map laid on the smoothed bank; since then the streets were laid on the
+  1 m bare ground, and the correction moved 928 right points 0.3 m and more off it (Peterburi tee 7996,-847: 35.65 -> 36.12, a 0.3 m jump in the lane).
+- Now only the points in `src/wall-streets.json` (own height 0.4 m+ off the bare ground, 603 of 3 269 points beside walls) take it. `DTM=.cache/dtm python3 scripts/walls/off-streets.py` writes it: run it after way-levels.json
+  changed beside walls. Test: invariants.mjs block 3.

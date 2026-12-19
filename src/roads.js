@@ -1,6 +1,6 @@
 import YARD from './ulemiste-yard.json';
 import { widthFn, reachesDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
-import { blendForks, forkWays } from './forks.js';
+import { blendForks, forkWays, PAD } from './forks.js';
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
 import STRUCT from './structures-data.json';
@@ -15,6 +15,7 @@ import noWalls from './no-walls.json';
 import { near as pitNear, outside as pitOutside, dropWays as pitWays } from './pits.js'; // sunk garage ramps: the base map's areas are cut out of them
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
+import OFF_STREETS from './wall-streets.json'; // street points beside a wall that take the wall's ground correction: their own height is off the bare ground (scripts/walls/off-streets.py)
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import FOOT_LEVELS from './foot-levels.json'; // footbridges and the paths up to them, heights off the lidar (scripts/levels/foot-levels.py)
 import WAY_TUNNELS from './way-tunnels.json'; // streets that pass under a road the map drew over them on the ground (scripts/levels/underpass.py)
@@ -23,7 +24,7 @@ import SIGNS from './signs-data.json'; // town limit signs: the hull of them is 
 import WIDEDECKS from './widedecks-data.json'; // slabs the lidar shows over 4 m wider than the carriageway (scripts/bridges/wide-decks.py)
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
 import { paintFor, parkFor } from './paint.js';
-import { wallsFor, wallBare, prepWalls, sampleW, edgeFix, crossW, liftData, buildWalls } from './walls.js'; // vertical walls the smoothed terrain cannot show (scripts/walls)
+import { wallsFor, wallBare, prepWalls, sampleW, edgeFix, crossW, liftData, setOffStreets, buildWalls } from './walls.js'; // vertical walls the smoothed terrain cannot show (scripts/walls)
 // bridge decks made longer than the map built them (scripts/bridges/extend-decks.py -> public/deckext.json)
 let DECKEXT = null;
 const inPoly = ( P, x, z ) => { let r = false; for ( let a = 0, b = P.length - 2; a < P.length; b = a, a += 2 ) if ( ( P[ a + 1 ] > z ) !== ( P[ b + 1 ] > z ) && x < ( P[ b ] - P[ a ] ) * ( z - P[ a + 1 ] ) / ( P[ b + 1 ] - P[ a + 1 ] ) + P[ a ] ) r = ! r; return r; };
@@ -42,6 +43,8 @@ export const DROP_DECKS = [];
 export const DECK_LEVELS = [];
 // ways dropped from the map because a module builds what stands there (the upper linkspan at the D-terminal: src/silja.js)
 export const DROP_WAYS = new Set(), FLAT_WAYS = new Set(), DROP_PIERS = []; // DROP_PIERS: tests ( x, z ) on pier rows // FLAT_WAYS: ways laid on the ground whatever heights the map gave them
+
+setOffStreets( OFF_STREETS );
 
 // Ground streets whose map heights are wrong, re-read off the 1 m lidar (src/way-levels.json, scripts/levels/way-levels.py):
 // [ x, z, y, dy ] along the way, dy = the map's height minus the lidar's. Laagna tee's south carriageway (way 3972) stood up to
@@ -2498,6 +2501,7 @@ export class Roads {
 
 		// nearly parallel streets lying over each other (forks, slip lanes, twin carriageways): one surface that runs over from one to the other (forks.js)
 		let FORK = null;
+		const RIM = {};
 		if ( LV[ 0 ] ) {
 
 			yield; if ( ! c.alive ) return;
@@ -2514,7 +2518,7 @@ export class Roads {
 				return false;
 
 			} : null;
-			FORK = yield* blendForks( list, LV[ 0 ], LA[ 0 ], N, w2, tick );
+			FORK = yield* blendForks( list, LV[ 0 ], LA[ 0 ], N, w2, tick, RIM );
 			yield; if ( ! c.alive ) return;
 
 		}
@@ -3857,8 +3861,14 @@ export class Roads {
 
 			if ( ! R0 ) return NaN;
 			const fi = x - ox - 0.5, fj = oz - z - 0.5, i = Math.floor( fi ), j = Math.floor( fj );
-			if ( i < 0 || j < 0 || i >= N - 1 || j >= N - 1 ) return NaN;
-			const a = R0[ j * N + i ], b = R0[ j * N + i + 1 ], c2 = R0[ ( j + 1 ) * N + i ], e = R0[ ( j + 1 ) * N + i + 1 ];
+			let a, b, c2, e;
+			if ( i < 0 || j < 0 || i >= N - 1 || j >= N - 1 ) { // a ribbon runs on over the seam: the same streets' raster round the chunk, or it bent up to its axis' height there (30 seams stood 0.15..0.3 m apart, 19 Dec 2026)
+
+				const M = RIM.N, p = i + PAD, q = j + PAD;
+				if ( ! RIM.V || p < 0 || q < 0 || p >= M - 1 || q >= M - 1 ) return NaN;
+				a = RIM.V[ q * M + p ]; b = RIM.V[ q * M + p + 1 ]; c2 = RIM.V[ ( q + 1 ) * M + p ]; e = RIM.V[ ( q + 1 ) * M + p + 1 ];
+
+			} else { a = R0[ j * N + i ]; b = R0[ j * N + i + 1 ]; c2 = R0[ ( j + 1 ) * N + i ]; e = R0[ ( j + 1 ) * N + i + 1 ]; }
 			if ( ! ( a === a && b === b && c2 === c2 && e === e ) ) return NaN;
 			const u = fi - i, v = fj - j;
 			return ( a * ( 1 - u ) + b * u ) * ( 1 - v ) + ( c2 * ( 1 - u ) + e * u ) * v;
@@ -5601,12 +5611,32 @@ export class Roads {
 		const p = this.paveIn( c, fx, fy, yRef );
 		if ( c.roadY ) {
 
-			const v = this.sample( c.roadY, fx, fy );
+			const v = this.overSeam( c, fx, fy, this.sample( c.roadY, fx, fy ) );
 			if ( v === v ) return p !== null ? Math.max( p, v + 0.065 ) : v + 0.065 + this.railBump( x, z );
 
 		}
 
 		return p;
+
+	}
+
+	// The street raster's value within half a metre of the chunk's edge runs over to the neighbour's: each chunk held its last cell's there, so a street of
+	// 16 % along or across the seam had the whole metre's rise at one point (0.15..0.2 m, map health 19 Dec 2026).
+	overSeam( c, fx, fy, v ) {
+
+		if ( v !== v || ! c.key || fx >= 0.5 && fx <= 249.5 && fy >= 0.5 && fy <= 249.5 ) return v;
+		const u = c.key.indexOf( '_' ), cx = + c.key.slice( 0, u ), cy = + c.key.slice( u + 1 );
+		const to = ( dx, dy, d, gx, gy ) => {
+
+			const n = this.chunks.get( ( cx + dx ) + '_' + ( cy + dy ) );
+			if ( ! n || ! n.roadY ) return;
+			const o = this.sample( n.roadY, gx, gy );
+			if ( o === o && Math.abs( o - v ) < 0.3 ) v += ( o - v ) * ( 0.5 - d );
+
+		};
+		if ( fx < 0.5 ) to( - 1, 0, fx, 249.9, fy ); else if ( fx > 249.5 ) to( 1, 0, 250 - fx, 0.1, fy );
+		if ( fy < 0.5 ) to( 0, - 1, fy, fx, 249.9 ); else if ( fy > 249.5 ) to( 0, 1, 250 - fy, fx, 0.1 );
+		return v;
 
 	}
 

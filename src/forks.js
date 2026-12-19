@@ -3,6 +3,7 @@
 // from one to the other half way between the axes (map health, 19 Dec 2026: 80 of the 154 jumps left on the map were this one cause).
 // Here the raster's cells under two or more nearly parallel streets take a mean of their heights, each weighing less towards its own edge
 // and nothing MARGIN past it, so the surface runs over from one to the other without an edge. The ribbons are laid on it (stripLaid).
+// rim (an object): gets the worked raster with its PAD cells round the chunk ( rim.V, side rim.N ), for what is drawn a few metres over the seam
 //   ways: [ { p: [ i, j, ... ] cell coordinates, y: [ ... ], hw: half width or ( segment, t ) => half width, open: [ bool, bool ] (the end is cut at a seam, the way goes on next door),
 //             ends: [ bool, bool ] (the end is shared with another way) } ]
 //   V, A: the raster's height and the owner's direction per cell (NaN: none), N its side; cut( i, j, ai, aj ): a wall between the two
@@ -27,8 +28,45 @@ const bends = ( w, out ) => {
 };
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const POOL = []; // work rasters (a builder that is dropped half way simply loses its own)
-// A generator: it yields when tick() says the frame's share is spent.
-export function* blendForks( ways, V, A, N, cut = null, tick = null ) {
+// The chunk is worked on with PAD cells of its neighbours round it, laid here off the same streets ( ways holds the neighbours' that reach in): without
+// them the last cell before a seam knew nothing of the first one behind it, and the two chunks' surfaces met in a step of 0.15..0.35 m (30 seams in the
+// city, map health 19 Dec 2026). A generator: it yields when tick() says the frame's share is spent.
+export const PAD = 6;
+const PADS = [];
+export function* blendForks( ways, V, A, N, cut = null, tick = null, rim = null ) {
+
+	const M = N + 2 * PAD, MM = M * M;
+	let B = PADS.pop();
+	if ( ! B || B.V.length !== MM ) B = { V: new Float32Array( MM ), A: new Float32Array( MM ), D: new Float32Array( MM ) };
+	const { V: VE, A: AE, D } = B, inside = ( i, j ) => i >= PAD && i < N + PAD && j >= PAD && j < N + PAD;
+	VE.fill( NaN ); AE.fill( NaN ); D.fill( 1e9 );
+	for ( let j = 0; j < N; j ++ ) { VE.set( V.subarray( j * N, j * N + N ), ( j + PAD ) * M + PAD ); AE.set( A.subarray( j * N, j * N + N ), ( j + PAD ) * M + PAD ); }
+	const list = ways.map( w => ( { ...w, p: w.p.map( v => v + PAD ) } ) );
+	for ( const w of list ) for ( let s = 0; s * 2 + 3 < w.p.length; s ++ ) { // (the apron's cells as roads.js fills its own: the height of the nearest axis)
+
+		const ai = w.p[ s * 2 ], aj = w.p[ s * 2 + 1 ], dx = w.p[ s * 2 + 2 ] - ai, dy = w.p[ s * 2 + 3 ] - aj, l2 = dx * dx + dy * dy || 1, fn = typeof w.hw === 'function', H = ( fn ? Math.max( w.hw( s, 0 ), w.hw( s, 1 ) ) : w.hw ) + 0.25;
+		const i0 = Math.max( 0, Math.floor( Math.min( ai, ai + dx ) - H ) ), i1 = Math.min( M - 1, Math.ceil( Math.max( ai, ai + dx ) + H ) ), j0 = Math.max( 0, Math.floor( Math.min( aj, aj + dy ) - H ) ), j1 = Math.min( M - 1, Math.ceil( Math.max( aj, aj + dy ) + H ) );
+		if ( i0 >= PAD && i1 < N + PAD && j0 >= PAD && j1 < N + PAD ) continue;
+		const a = Math.atan2( dy, dx );
+		for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) {
+
+			if ( inside( i, j ) ) { i = N + PAD - 1; continue; }
+			const t = clamp( ( ( i + 0.5 - ai ) * dx + ( j + 0.5 - aj ) * dy ) / l2 ), d = Math.hypot( ai + dx * t - i - 0.5, aj + dy * t - j - 0.5 ), k = j * M + i;
+			if ( d > ( fn ? w.hw( s, t ) + 0.25 : H ) || d >= D[ k ] ) continue;
+			D[ k ] = d; VE[ k ] = w.y[ s ] + ( w.y[ s + 1 ] - w.y[ s ] ) * t; AE[ k ] = a;
+
+		}
+
+	}
+	const mask = yield* blend( list, VE, AE, M, cut && ( ( i, j, p, q ) => cut( i - PAD, j - PAD, p - PAD, q - PAD ) ), tick );
+	let out = null;
+	if ( mask ) { out = new Uint8Array( N * N ); for ( let j = 0; j < N; j ++ ) { const k = ( j + PAD ) * M + PAD; V.set( VE.subarray( k, k + N ), j * N ); out.set( mask.subarray( k, k + N ), j * N ); } }
+	if ( rim ) { rim.V = VE.slice(); rim.N = M; }
+	PADS.push( B );
+	return out;
+
+}
+function* blend( ways, V, A, N, cut, tick ) {
 
 	if ( ways.length < 2 ) return relax( V, null, N, cut );
 	const NN = N * N;

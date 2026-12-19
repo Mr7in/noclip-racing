@@ -156,6 +156,25 @@ export function crossW( T, ax, az, bx, bz ) {
 
 }
 
+const OFF = new Map(); // 16 m cells of [ x, z, ... ]
+export function setOffStreets( A ) {
+
+	OFF.clear();
+	for ( let k = 0; k < A.length; k += 2 ) { const q = Math.floor( A[ k ] / 16 ) * 100003 + Math.floor( A[ k + 1 ] / 16 ); if ( ! OFF.has( q ) ) OFF.set( q, [] ); OFF.get( q ).push( A[ k ], A[ k + 1 ] ); }
+
+}
+function offStreet( x, z, r ) {
+
+	for ( let i = Math.floor( ( x - r ) / 16 ); i <= Math.floor( ( x + r ) / 16 ); i ++ ) for ( let j = Math.floor( ( z - r ) / 16 ); j <= Math.floor( ( z + r ) / 16 ); j ++ ) {
+
+		const L = OFF.get( i * 100003 + j );
+		if ( L ) for ( let k = 0; k < L.length; k += 2 ) if ( Math.hypot( L[ k ] - x, L[ k + 1 ] - z ) <= r ) return true;
+
+	}
+	return false;
+
+}
+
 // The streets' own heights. Beside a wall the map build laid a street somewhere on the smoothed bank (the aisle at the foot
 // of the Ingeri bastion climbed 3 m up it): where the terrain is corrected by 0.6 m or more a ground street takes the
 // corrected terrain's height, with less correction it keeps more of its own. Decks and tunnels stay as they are, and the
@@ -175,8 +194,11 @@ export function liftData( d, T, smoothAt ) {
 
 	}
 
-	const fix = ( x, z, y ) => {
+	// Only where the street's own height is off the bare ground (src/wall-streets.json, scripts/walls/off-streets.mjs): the others were laid
+	// on the 1 m ground since (bare-ways.py), and a correction made for the smoothed terrain threw 900 of their points 0.3 m and more off it.
+	const fix = ( x, z, y, r = 0.3 ) => {
 
+		if ( ! offStreet( x, z, r ) ) return y;
 		const cv = sampleW( T, T.CE, Math.max( - 0.5, Math.min( 250.5, x - T.ox ) ), Math.max( - 0.5, Math.min( 250.5, T.oz - z ) ), true );
 		if ( cv === 0 ) return y;
 		const t = Math.min( 1, Math.abs( cv ) / 0.6 ), k = t * t * ( 3 - 2 * t );
@@ -209,8 +231,8 @@ export function liftData( d, T, smoothAt ) {
 	const G = d.g || [];
 	for ( let k = 0; k < G.length; k += 10 ) if ( ! G[ k + 7 ] ) { G[ k + 2 ] = fix( G[ k ], G[ k + 1 ], G[ k + 2 ] ); G[ k + 5 ] = fix( G[ k + 3 ], G[ k + 4 ], G[ k + 5 ] ); }
 	for ( const K of [ 'j', 'jc' ] ) { const J = d[ K ] || []; for ( let k = 0; k < J.length; k += 5 ) if ( ! J[ k + 4 ] ) J[ k + 3 ] = fix( J[ k ], J[ k + 1 ], J[ k + 3 ] ); }
-	for ( const h of d.jp || [] ) if ( h.length > 4 ) h[ 0 ] = fix( h[ 1 ], h[ 2 ], h[ 0 ] );
-	for ( const [ K, st ] of [ [ 'sl', 5 ], [ 'ar', 6 ] ] ) { const A = d[ K ] || []; for ( let k = 0; k < A.length; k += st ) A[ k + 2 ] = fix( A[ k ], A[ k + 1 ], A[ k + 2 ] ); }
+	for ( const h of d.jp || [] ) if ( h.length > 4 ) h[ 0 ] = fix( h[ 1 ], h[ 2 ], h[ 0 ], 10 );
+	for ( const [ K, st ] of [ [ 'sl', 5 ], [ 'ar', 6 ] ] ) { const A = d[ K ] || []; for ( let k = 0; k < A.length; k += st ) A[ k + 2 ] = fix( A[ k ], A[ k + 1 ], A[ k + 2 ], 6 ); }
 
 }
 
