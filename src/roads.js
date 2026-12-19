@@ -19,6 +19,8 @@ import { near as pitNear, outside as pitOutside, dropWays as pitWays } from './p
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import OFF_STREETS from './wall-streets.json'; // street points beside a wall that take the wall's ground correction: their own height is off the bare ground (scripts/walls/off-streets.py)
+import { wayIds } from './way-ids.js';
+import { levelTram } from './tram-decks.js';
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import FOOT_LEVELS from './foot-levels.json'; // footbridges and the paths up to them, heights off the lidar (scripts/levels/foot-levels.py)
 import WAY_TUNNELS from './way-tunnels.json'; // streets that pass under a road the map drew over them on the ground (scripts/levels/underpass.py)
@@ -1844,46 +1846,8 @@ export class Roads {
 
 			}
 
-			// a tram bed on a bridge lies level with the carriageways beside it: the lidar reads its ballast and rails 0.2..0.4 m
-			// higher, the slabs met in an unseen step that threw the car (Pärnu mnt viaduct; Martin, 13 Dec 2026)
-			if ( d && d.w ) {
-
-				const road = d.w.filter( w => w[ 4 ] === 1 && w[ 0 ] <= 3 && ! w[ 10 ] && w[ 9 ] );
-				if ( road.length ) for ( const w of d.w ) {
-
-					if ( w[ 4 ] !== 1 || ! w[ 10 ] || ! w[ 9 ] ) continue;
-					const f = w[ 7 ], ys = w[ 9 ];
-					for ( let i = 0; i * 2 + 1 < f.length; i ++ ) {
-
-						const x = f[ i * 2 ], z = f[ i * 2 + 1 ];
-						let d1 = 14, y1 = 0, d2 = 14, y2 = 0;
-						for ( const r of road ) {
-
-							const g = r[ 7 ], gy = r[ 9 ];
-							let bd = 14, by = 0;
-							for ( let k = 0; k + 3 < g.length; k += 2 ) {
-
-								const ax = g[ k ], az = g[ k + 1 ], ex = g[ k + 2 ] - ax, ez = g[ k + 3 ] - az, l2 = ex * ex + ez * ez;
-								const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * ex + ( z - az ) * ez ) / l2 ) ) : 0;
-								const e = Math.hypot( x - ax - ex * t, z - az - ez * t );
-								if ( e < bd ) { bd = e; by = gy[ k / 2 ] + ( gy[ k / 2 + 1 ] - gy[ k / 2 ] ) * t; }
-
-							}
-
-							if ( bd < d1 ) { d2 = d1; y2 = y1; d1 = bd; y1 = by; } else if ( bd < d2 ) { d2 = bd; y2 = by; }
-
-						}
-
-						if ( d1 >= 14 ) continue;
-						const a = 1 / ( d1 + 0.1 ), b = d2 < 14 ? 1 / ( d2 + 0.1 ) : 0, y = ( y1 * a + y2 * b ) / ( a + b );
-						if ( Math.abs( y - ys[ i ] ) < 0.8 ) ys[ i ] = y;
-
-					}
-
-				}
-
-			}
-
+			if ( d ) wayIds( d, c.e0, c.n0 ); // before any hand list by way id (after the extended decks above, which know the pack's own numbers)
+			levelTram( d ); // tram beds on bridges, level with the carriageways beside them
 			// pavements on lanes (walkfix): left out where the chunk is the one the list was made for
 			const F = wf && wf[ key ];
 			if ( F && d && F.chk && F.chk[ 0 ] === ( d.w || [] ).length && F.chk[ 1 ] === ( d.a || [] ).length && F.chk[ 2 ] === ( ( d.sw || {} ).i || [] ).length && F.chk[ 3 ] === ( ( d.swa || {} ).i || [] ).length ) {

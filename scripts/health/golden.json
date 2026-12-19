@@ -19,5 +19,8 @@
   {"id": "yard-walk-1584", "x": -1584, "z": 3778, "what": "a footway from higher ground does not stand over the yard lane (relay.js)", "check": "lanes.py: no jump over 0.15 m within 10 m"},
   {"id": "seam-paving-4748", "x": -4748, "z": 1250, "what": "paving on the two sides of a chunk seam at one height (topY cellY)", "check": "lanes.py: no jump over 0.15 m within 10 m"},
   {"id": "two-levels-7633", "x": 7633, "z": 8516, "what": "a lane beside a bridge abutment 6 m up keeps its own level (sample, driveY)", "check": "lanes.py: no jump over 0.15 m within 10 m"},
-  {"id": "cutting-floor-3317", "x": 3317, "z": 137, "what": "the cutting floor sheet lies under the lanes", "check": "lanes.py: no jump over 0.15 m within 10 m"}
+  {"id": "cutting-floor-3317", "x": 3317, "z": 137, "what": "the cutting floor sheet lies under the lanes", "check": "lanes.py: no jump over 0.15 m within 10 m"},
+  {"id": "tram-deck-seam-95", "x": 95, "z": 2000, "what": "tram bed's ghost piece over the chunk seam 0.31 m above the lanes on the Pärnu mnt viaduct (tram-decks.js)", "check": "lanes.py: no place within 20 m"},
+  {"id": "west-way-id-9928", "x": -9928, "z": 12748, "what": "a west service lane took the hand width 7.5 m of a way in the old map with the same id (way-ids.js)", "check": "view.py -9928,12748,45,120,55: the lane between the houses is 4.5 m wide"},
+  {"id": "ramp-wall-5473", "x": -5473, "z": 2094, "what": "yard lane lay over the sunk ramp's wall: 0.28 m", "check": "lanes.py: no place within 10 m"}
 ]

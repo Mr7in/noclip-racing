@@ -2,6 +2,8 @@
 // Each block is one shipped cause (project doc claude/kaardiagent-skoop.md, "Raamistik 2"). What only a browser can tell is in golden.json.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import assert from 'node:assert/strict';
 import { blendForks, forkWays, STEEP } from '../../src/forks.js';
+import { wayIds } from '../../src/way-ids.js';
+import { levelTram } from '../../src/tram-decks.js';
 const ROOT = path.join( path.dirname( fileURLToPath( import.meta.url ) ), '..', '..' ), N = 250;
 const run = g => { let r; do r = g.next(); while ( ! r.done ); return r.value; };
 
@@ -43,12 +45,17 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 
 	// the packed map, every chunk's streets (what stays: a few streets out of town that climb steeper than STEEP by themselves)
 	let before = 0, after = 0, chunks = 0, seams = 0;
-	const RIM = new Map();
+	const RIM = new Map(), WAYS = new Map(), BED = new Map(), BEDG = [];
 	const dir = path.join( ROOT, 'public', 'city' );
 	for ( const f of fs.readdirSync( dir ).filter( f => /^pk_o_.*\.txt$/.test( f ) ) ) for ( const line of fs.readFileSync( path.join( dir, f ), 'utf8' ).split( '\n' ) ) {
 
 		const t = line.indexOf( '\t' ); if ( t < 0 ) continue;
 		const d = JSON.parse( line.slice( t + 1 ) || '{}' ), [ a, b ] = line.slice( 0, t ).split( '_' ).map( Number ), w0 = ( d.w || [] ).find( w => w[ 0 ] <= 3 && ! w[ 4 ] );
+		wayIds( d, 40500 + a * N, 5993000 + b * N );
+		levelTram( d );
+		for ( const w of d.w || [] ) if ( w[ 4 ] === 1 && w[ 10 ] && w[ 9 ] ) BED.set( w[ 12 ], [ ...( BED.get( w[ 12 ] ) || [] ), w ] );
+		if ( d.g && d.gi ) d.gi.forEach( ( id, q ) => { const G = d.g, k = q * 10; if ( G[ k + 7 ] === 1 ) for ( const e of [ 0, 3 ] ) BEDG.push( [ id, G[ k + e ], G[ k + e + 1 ], G[ k + e + 2 ] ] ); } );
+		for ( const w of d.w || [] ) if ( w[ 12 ] != null ) { const x = w[ 7 ][ 0 ], z = w[ 7 ][ 1 ], B = WAYS.get( w[ 12 ] ); if ( ! B ) WAYS.set( w[ 12 ], [ [ x, z ] ] ); else B.push( [ x, z ] ); }
 		if ( ! w0 ) continue;
 		const ox = a * N - 501500, oz = 596000 - b * N;
 		const ways = forkWays( d, ( x, z ) => [ x - ox, oz - z ] ), { V, A } = raster( ways );
@@ -62,6 +69,21 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	for ( const [ k, c ] of RIM ) { const [ a, b ] = k.split( '_' ).map( Number ); for ( const [ n, p, q ] of [ [ ( a + 1 ) + '_' + b, 'e', 'w' ], [ a + '_' + ( b + 1 ), 'n', 's' ] ] ) { const o = RIM.get( n ); if ( o ) for ( let i = 0; i < N; i ++ ) { const e = Math.abs( c[ p ][ i ] - o[ q ][ i ] ); if ( e > 0.22 && e < 1 ) seams ++; } } }
 	console.log( `seams: ${ seams } cells over 0.22 m on the whole map` );
 	assert.ok( seams <= 4, 'streets step at the chunk seams (forks.js PAD)' );
+	// 2b. a way id names one way (19 Dec 2026: the west's build numbered from 0 again, 6 400 ids named two ways and the hand lists by id hit the wrong one: src/way-ids.js)
+	const twice = []; for ( const [ id, P ] of WAYS ) { const on = new Set( [ 0 ] ), todo = [ 0 ]; while ( todo.length ) { const p = P[ todo.pop() ]; P.forEach( ( q, i ) => { if ( ! on.has( i ) && Math.hypot( p[ 0 ] - q[ 0 ], p[ 1 ] - q[ 1 ] ) < 3000 ) { on.add( i ); todo.push( i ); } } ); } if ( on.size < P.length ) twice.push( id ); }
+	console.log( `way ids: ${ WAYS.size }, ${ twice.length } of them name two ways` );
+	assert.equal( twice.length, 0, 'a way id names two ways: ' + twice.slice( 0, 5 ) );
+	// 2c. a tram bed on a bridge has one height on both sides of a chunk seam (19 Dec 2026: 0.31 m across the lanes of the Pärnu mnt viaduct; src/tram-decks.js)
+	let beds = 0, off = 0;
+	for ( const [ id, x, z, y ] of BEDG ) for ( const w of BED.get( id ) || [] ) for ( let k = 0, f = w[ 7 ]; k + 3 < f.length; k += 2 ) {
+
+		const dx = f[ k + 2 ] - f[ k ], dz = f[ k + 3 ] - f[ k + 1 ], t = ( ( x - f[ k ] ) * dx + ( z - f[ k + 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 );
+		if ( t < 0 || t > 1 || Math.hypot( f[ k ] + dx * t - x, f[ k + 1 ] + dz * t - z ) > 0.6 ) continue;
+		beds ++; if ( Math.abs( w[ 9 ][ k / 2 ] * ( 1 - t ) + w[ 9 ][ k / 2 + 1 ] * t - y ) > 0.1 ) { off ++; if ( process.env.SHOW ) console.log( id, x, z, y, w[ 9 ][ k / 2 ] ); }
+
+	}
+	console.log( `tram beds on decks: ${ beds } points over a seam, ${ off } at two heights` );
+	assert.ok( beds > 0 && off === 0, 'a tram bed stands at two heights at a chunk seam' );
 	assert.ok( before > 0 && after < before * 0.1, 'streets over each other leave edges again (src/forks.js)' );
 
 }

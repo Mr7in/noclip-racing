@@ -458,3 +458,11 @@ paths:
 - Checked in pictures: Haapsalu mnt, Tallinn - Paldiski, Tallinna ringtee, Keila, Saue, Paldiski, Viimsi, Haabneeme, Maardu
   (streets with a mapped pavement keep their kerb on that side).
 
+## Two builds, one number: way-ids.js; tram beds over a chunk seam: tram-decks.js (map health, 19 Dec 2026, night)
+- The west (map 2026-12-19a on) was built by itself and numbers its ways from 0 again: 6 404 ids named two ways, so a hand list by id could hit a way 20 km from its place (WAY_WIDTHS 11036 made a yard lane at
+  -9928,12748 7.5 m wide, DROP_WAYS 16487 took a lane at -7610,16002 out). `wayIds` gives every way and ghost of a west chunk id + 1e6 as the chunk is loaded, before any list is asked; detectors report those numbers.
+  A chunk is the west's when its centre is outside scripts/area-2026-12-05.json and west of E 534.75 km. Never write such an id into a list. Test: invariants.mjs 2b (no id names two ways).
+- Tram beds on bridges are laid level with the carriageways beside them, but the neighbours' pieces that reach in over the seam (`d.g`) kept the lidar's height: 0.31 m across the lanes of the Pärnu mnt viaduct (95,2000). `levelTram`
+  does both and counts the neighbours' carriageways too. Test: invariants.mjs 2c (22 points over a seam, none at two heights).
+- A mark to come back to: -2262,4266 is a real open lane 3 m down beside the street, from the mouth at -2278,4282 (25.2) to 22.4 at -2240,4253 and up again at -2200,4220; its heights are right (34704, 14213), what is missing is the retaining wall
+  between it and street 12791 (top 25.2), so forks.js runs the two into one. Wants a line in hand-walls.json. -7803,-1382: way 17980 is the garage door's stub inside a house; walls.js read the house's edge as a wall and moved its first point.
