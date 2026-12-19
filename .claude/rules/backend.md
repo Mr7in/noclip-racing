@@ -157,3 +157,4 @@ paths:
 
 ## Football board (19 Dec 2026)
 - `fb.<id>` is a score board (SCORE_BOARDS 1..120, isScoreBoard): goals in two minutes, `fb.alecoq` so far (places/football.md).
+- Stage 3 (same day): the live room keeps a car football match and passes the ball on (worker/live.js `M`, `fb`, `ball`); board `fb.goals` (1..100000). See places/football.md.

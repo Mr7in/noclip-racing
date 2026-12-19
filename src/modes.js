@@ -17,6 +17,8 @@ export const STREET_JUMPS = SJ.jumps;
 // after DRIFT_AWAY seconds outside the session ends with what it has.
 export const DRIFT_SECS = 240;
 export const FB_SECS = 120; // car football in A. Le Coq Arena (src/football.js): two minutes, goals counted
+export const FBM_SECS = 180; // a match with others in the live city (worker/live.js FB_MS)
+const TEAMS = [ 'KODU', 'KÜLALISED' ];
 const DRIFT_AWAY = 20, DRIFT_STILL = 1, DRIFT_PAD = 7; // DRIFT_PAD: metres round an area's pink pillar where stopping starts the session
 
 // The tank: a full one lasts about 35 km of free roam (more when you lift, less flat out). Races never burn fuel.
@@ -82,6 +84,7 @@ export class Game {
 		this.sjArmed = true; this.sjStill = 0; this.skijump = null;
 		// car football in A. Le Coq Arena (src/football.js): the most goals in two minutes { v, car }; its pillar is armed like the ski jump's
 		this.fbBest = this.store.get( 'fb1', null ); this.fbArmed = true; this.fbStill = 0; this.football = null;
+		this.fbGoals = this.store.get( 'fbg', 0 ); // goals scored in matches with others, all time (board fb.goals)
 		// the Harku stuntpark (src/stuntpark.js): every jump's own record, the longest flight off its lip { id: { v, car } }
 		this.hpBest = this.store.get( 'hp1', {} ); this.stunt = null;
 		// the street jumps (src/street-jumps.json): each one's longest jump from its crest to the landing { id: { v, car } }
@@ -507,6 +510,73 @@ export class Game {
 		this.hold = true;
 		this.fbArmed = false;
 		F.match( true );
+		// in the live city: sign up with the room. Alone it stays this two-minute game; with a second player the room starts a
+		// match and `fbNet` turns this run into it
+		F.netJoin();
+		this.panel();
+
+	}
+
+	// ---------- a match with others (stage 3): the room's messages (main.js: live.onFb) ----------
+	fbNet( j ) {
+
+		const F = this.football, r = this.run, mp = r && r.type === 'fb' && r.mp ? r : null;
+		if ( ! F ) return;
+		const me = F.me;
+		if ( j.t === 'fbs' ) {
+
+			F.netState( j );
+			this.onTeams && this.onTeams( j.on ? j.teams : null );
+			const team = j.teams ? j.teams[ me ] : undefined;
+			if ( j.on && team !== undefined ) {
+
+				if ( ! mp || j.k ) this.startMatch( j, team );
+				else { mp.t = FBM_SECS - j.left / 1000; mp.sc = j.score; mp.n = Object.keys( j.teams ).length; }
+
+			} else if ( mp && mp.state !== 'done' ) { mp.mp = false; this.stop(); }
+
+		} else if ( j.t === 'fbg' ) {
+
+			F.netGoal( j );
+			if ( ! mp ) return;
+			mp.sc = j.score;
+			if ( j.by === me ) { mp.mine ++; this.fbGoals ++; this.store.set( 'fbg', this.fbGoals ); this.onScore && this.onScore( 'fb.goals', this.fbGoals, this.vehicle.spec.id ); }
+			this.pop( `${t( 'VÄRAV!' )} ${t( TEAMS[ j.team ] )}`, j.team === mp.team ? 'good' : 'bad', 2.2, `${j.by === me ? t( 'sinu värav' ) : j.u || t( 'omavärav' )} | ${j.score[ 0 ]} : ${j.score[ 1 ]}` );
+			if ( j.team === mp.team ) this.audio.bov && this.audio.bov( 0.7 );
+
+		} else if ( j.t === 'fbe' ) {
+
+			F.mpOff(); this.onTeams && this.onTeams( null );
+			if ( ! mp || mp.state === 'done' ) return;
+			mp.state = 'done'; mp.sc = j.score;
+			const a = j.score[ mp.team ], b = j.score[ 1 - mp.team ];
+			this.pop( j.why === 'left' ? t( 'VASTANE LAHKUS' ) : a > b ? t( 'VÕIT' ) : a < b ? t( 'KAOTUS' ) : t( 'VIIK' ), a >= b ? 'good' : '', 4, `${t( 'KODU' )} ${j.score[ 0 ]} : ${j.score[ 1 ]} ${t( 'KÜLALISED' )} | ${t( 'sinu väravad' )} ${mp.mine}` );
+			F.match( false );
+			setTimeout( () => { if ( this.run === mp ) { mp.mp = false; this.stop(); } }, 4000 );
+
+		} else if ( j.t === 'fbx' ) {
+
+			F.mpOff(); this.onTeams && this.onTeams( null );
+			if ( mp && mp.state !== 'done' ) { this.pop( t( 'ÜHENDUS KATKES' ), '', 3, t( 'mäng lõppes' ) ); mp.mp = false; this.stop(); }
+
+		}
+
+	}
+
+	// the room started a match (or we came into one): onto our half, 3-2-1, the room's clock
+	startMatch( j, team ) {
+
+		const F = this.football, me = F.me, ids = Object.keys( j.teams ).filter( id => j.teams[ id ] === team ).map( Number ).sort( ( a, b ) => a - b );
+		this.hold = false;
+		this.run = { type: 'fb', mp: true, team, id: 'fb.alecoq', name: 'A. Le Coq Arena', t: FBM_SECS - j.left / 1000, dur: FBM_SECS, sc: j.score, mine: ( j.goals && j.goals[ me ] ) || 0, n: Object.keys( j.teams ).length, score: 0, state: 'spawn', count: 0, out: 0 };
+		this.onRun && this.onRun();
+		const st = F.slot( team, Math.max( 0, ids.indexOf( me ) ), ids.length );
+		this.goTo( st.x, st.z, st.yaw, true );
+		this.setRoute( null );
+		this.hold = true;
+		this.fbArmed = false;
+		F.match( true );
+		this.pop( t( TEAMS[ team ] ), 'good', 3, team ? t( 'ründa lõunapoolset sinist väravat' ) : t( 'ründa põhjapoolset oranži väravat' ) );
 		this.panel();
 
 	}
@@ -516,6 +586,15 @@ export class Game {
 		if ( r.state !== 'run' ) return;
 		const p = this.vehicle.pos;
 		r.out = this.football.near( p.x, p.z ) ? 0 : r.out + dt;
+		if ( r.mp ) {
+
+			// the room ends a match; past the clock we ask it to look at its own (it has no timer)
+			if ( r.t >= r.dur + 0.4 && ( r.askT || 0 ) < r.t - 2 ) { r.askT = r.t; this.football.net.send( { t: 'fb', a: 'end' } ); }
+			if ( r.out > 15 ) { this.pop( t( 'LAHKUSID AREENILT' ), '', 3 ); this.stop(); }
+			return;
+
+		}
+
 		if ( r.t >= r.dur ) this.endFootball( 'time' ); else if ( r.out > 15 ) this.endFootball( 'away' );
 
 	}
@@ -526,7 +605,7 @@ export class Game {
 		const r = this.run;
 		if ( r && r.type === 'fb' ) {
 
-			if ( ! L.P.arena || r.state !== 'run' ) return;
+			if ( ! L.P.arena || r.state !== 'run' || r.mp ) return; // (a match's goals come from the room: fbNet)
 			r.score ++;
 			this.pop( t( 'VÄRAV!' ), 'good', 2.2, `${r.score} | ${t( 'pall tuleb keskele tagasi' )}` );
 			this.audio.bov && this.audio.bov( 0.7 );
@@ -545,6 +624,7 @@ export class Game {
 		const o = { kind: 'fb', id: r.id, name: r.name, score: r.score, prev, isBest, why, t: Math.min( r.t, r.dur ) };
 		this.pop( why === 'away' ? t( 'LAHKUSID AREENILT' ) : t( 'AEG LÄBI' ), isBest ? 'good' : '', 3, `${r.score} ${t( r.score === 1 ? 'värav' : 'väravat' )}${isBest && prev ? ' | ' + t( 'UUS REKORD' ) : ''}` );
 		this.football.match( false );
+		this.football.netLeave();
 		this.onFinish && this.onFinish( o );
 		setTimeout( () => { if ( this.run === r ) this.stop(); }, 1600 );
 		return o;
@@ -559,7 +639,7 @@ export class Game {
 		if ( r.type === 'sprint' ) this.startSprint( this.data.sprints.indexOf( r.S ) );
 		else if ( r.type === 'drift' ) this.startDrift( r.idx );
 		else if ( r.type === 'skijump' ) this.startSkiJump();
-		else if ( r.type === 'fb' ) this.startFootball();
+		else if ( r.type === 'fb' ) { if ( r.mp ) return false; this.startFootball(); }
 		else this.startCircuit( r.idx, r.rev );
 		return true;
 
@@ -569,7 +649,7 @@ export class Game {
 
 		this.run = null; this.hold = false;
 		if ( this.skijump ) this.skijump.setLight( 'off' );
-		if ( this.football ) this.football.match( false );
+		if ( this.football ) { this.football.match( false ); if ( this.football.mp.joined ) { this.football.netLeave(); this.onTeams && this.onTeams( null ); } }
 		this.gateA.visible = this.gateB.visible = this.gateF.visible = this.ghost.visible = false;
 		for ( const m of this.arrows ) m.visible = false;
 		this.setRoute( null );
@@ -1290,6 +1370,14 @@ export class Game {
 		}
 
 		e.style.display = 'block';
+		if ( r.type === 'fb' && r.mp ) {
+
+			const left = Math.max( 0, r.dur - r.t );
+			e.innerHTML = `<small>${t( 'AUTOJALGPALL' )} | ${r.n} ${t( 'mängijat' )}</small><b><span class="k0">${r.sc[ 0 ]}</span> : <span class="k1">${r.sc[ 1 ]}</span></b><i>${fmtTime( left ).replace( /\.\d+$/, '' )} | ${t( 'sina' )}: <span class="k${r.team}">${t( TEAMS[ r.team ] )}</span> | ${t( 'sinu väravad' )} ${r.mine}</i>${r.out > 3 && r.state === 'run' ? `<em class="dtag">${t( 'TAGASI AREENILE' )} | ${Math.ceil( 15 - r.out )} s</em>` : ''}`;
+			return;
+
+		}
+
 		if ( r.type === 'fb' ) {
 
 			const left = Math.max( 0, r.dur - r.t );

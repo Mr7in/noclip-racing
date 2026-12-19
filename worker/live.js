@@ -14,6 +14,17 @@
 //   room -> client, dots: u8 3, u8 0, u16 n, then n x (u16 id, f32 x, f32 z)
 // Text messages are JSON: client hi { t: 'hi', tok, car, paint, lv }, car { t: 'car', car, paint };
 // room w (welcome), j (join), l (leave), c (car change), lv (limit level), bye (paused).
+//
+// Car football in A. Le Coq Arena (stage 3, 19 Dec 2026; src/football.js, .claude/rules/places/football.md). The room keeps the
+// match: who plays in which team, the score, the clock, and whose ball it is. It still does no physics: the client that
+// touched the ball last simulates it (`owner`) and sends its state; `own` counts the hand-overs, so a state from an owner
+// who has since lost the ball is dropped. A match runs while two or more seen players have joined.
+//   client -> room, ball, 32 bytes: u8 4, u8 flags (1 = I touched it: make me the owner, 2 = put back on the spot, no gliding),
+//     u16 own, f32 x, y, z, i16 vx, vy, vz x 100, i16 quaternion x 32767 (x, y, z, w), u16 time
+//   room -> client, ball, 34 bytes: u8 5, u8 flags, u16 owner id, u16 own, then bytes 4..31 of the client's
+//   client text { t: 'fb', a: 'join' | 'leave' | 'goal' (e: -1 north goal | 1 south goal, own) | 'end' }
+//   room text fbs (the match: on, left ms, score, teams { id: 0 Kodu | 1 Külalised }, goals { id: n }, owner, own, k: 1 at a
+//     kick-off), fbg (a goal: team, by, u, score, own), fbe (over: why, score, teams, goals).
 
 import { DurableObject } from 'cloudflare:workers';
 
@@ -26,6 +37,11 @@ const STALE_MS = 90000;           // a player who sent nothing for this long is 
 const MAX_MSGS_10S = 90;          // more than this in ten seconds and the socket is closed
 const MAX_SPEED = 130;            // m/s between two states (no teleport flag): faster is ignored
 const IDLE_MS = 10000;            // a room with no message for this long hibernates (billing stops)
+// car football (see the head of the file): the arena's centre in game metres, how far from it a player or a ball may be,
+// the length of a match, the least time between two goals (the ball is held in the net 2.2 s), messages in 10 s for a player
+// in a match (the car's 4 a second and the ball's 8)
+const FB_X = - 438.89, FB_Z = 1724.86, FB_R = 260, FB_MS = 180000, FB_GOAL_GAP = 2500, FB_MSGS_10S = 220;
+const atArena = ( x, z ) => Number.isFinite( x ) && Number.isFinite( z ) && Math.hypot( x - FB_X, z - FB_Z ) < FB_R;
 
 const dayOf = t => Math.floor( t / 86400000 );
 const nextMidnight = t => ( dayOf( t ) + 1 ) * 86400000;
@@ -149,6 +165,7 @@ export class LiveRoom extends DurableObject {
 		this.P = new Map(); // socket -> player
 		this.name = null; this.nextId = 1; this.level = 0;
 		this.msgs = 0; this.req = 0; this.activeMs = 0; this.lastMsg = 0; this.reportT = Date.now(); this.reporting = false;
+		this.M = { on: false, team: new Map(), goals: new Map(), score: [ 0, 0 ], owner: 0, own: 0, t0: 0, goalT: 0 }; // car football: lost with the room's sleep, and so is the match
 		// after hibernation: the players come back from their sockets' attachments (positions come with the next state)
 		for ( const ws of ctx.getWebSockets() ) {
 
@@ -195,9 +212,10 @@ export class LiveRoom extends DurableObject {
 		if ( ! p ) { ws.close( 1011, 'unknown' ); return; }
 		// flood: the socket goes
 		if ( now - p.winT > 10000 ) { p.winT = now; p.win = 0; }
-		if ( ++ p.win > MAX_MSGS_10S ) { this.drop( ws, 1008, 'flood' ); this.report(); return; }
+		if ( ++ p.win > ( this.M.team.has( p.id ) ? FB_MSGS_10S : MAX_MSGS_10S ) ) { this.drop( ws, 1008, 'flood' ); this.report(); return; }
 
 		if ( typeof msg === 'string' ) await this.text( ws, p, msg, now );
+		else if ( ( msg.byteLength || 0 ) === 32 ) this.ball( ws, p, msg, now );
 		else this.state( ws, p, msg, now );
 
 		// players who went silent (a tab put to sleep without a close)
@@ -236,6 +254,8 @@ export class LiveRoom extends DurableObject {
 			return;
 
 		}
+
+		if ( j.t === 'fb' && p.id ) { this.fb( ws, p, j, now ); return; }
 
 		if ( j.t === 'car' && p.id ) {
 
@@ -285,6 +305,102 @@ export class LiveRoom extends DurableObject {
 
 	}
 
+	// ---------- car football ----------
+	toMatch( m ) { const s = JSON.stringify( m ); for ( const [ ws, q ] of this.P ) if ( q.id && this.M.team.has( q.id ) ) this.send( ws, s ); }
+
+	fbState( now, k ) {
+
+		const M = this.M;
+		return { t: 'fbs', on: M.on, left: M.on ? Math.max( 0, M.t0 + FB_MS - now ) : 0, score: M.score, teams: Object.fromEntries( M.team ), goals: Object.fromEntries( M.goals ), owner: M.owner, own: M.own, k: k ? 1 : 0 };
+
+	}
+
+	fb( ws, p, j, now ) {
+
+		const M = this.M;
+		if ( M.on && now > M.t0 + FB_MS ) this.fbEnd( 'time' );
+		if ( j.a === 'join' ) {
+
+			if ( ! p.vis || ! atArena( p.x, p.z ) ) { this.send( ws, { t: 'fbs', on: false, left: 0, score: [ 0, 0 ], teams: {}, goals: {}, owner: 0, own: M.own, k: 0, no: p.vis ? 'far' : 'guest' } ); return; }
+			let kick = false;
+			// before a match: a player who signed up alone and drove off is no opponent
+			if ( ! M.on ) { const here = new Set(); for ( const q of this.P.values() ) if ( q.id && atArena( q.x, q.z ) ) here.add( q.id ); for ( const id of [ ...M.team.keys() ] ) if ( ! here.has( id ) ) { M.team.delete( id ); M.goals.delete( id ); } }
+			if ( ! M.team.has( p.id ) ) {
+
+				let a = 0, b = 0; for ( const t of M.team.values() ) if ( t ) b ++; else a ++;
+				M.team.set( p.id, b < a ? 1 : 0 ); M.goals.set( p.id, 0 );
+				if ( ! M.on && M.team.size >= 2 ) {
+
+					// the second player is in: the match starts, the teams dealt in the order they came
+					M.on = true; M.t0 = now; M.score = [ 0, 0 ]; M.owner = 0; M.own = ( M.own + 1 ) & 65535; M.goalT = 0; kick = true;
+					let i = 0; for ( const id of M.team.keys() ) { M.team.set( id, i ++ & 1 ); M.goals.set( id, 0 ); }
+
+				}
+
+			}
+
+			this.toMatch( this.fbState( now, kick ) );
+			return;
+
+		}
+
+		if ( j.a === 'leave' ) { this.fbLeave( p.id, now ); return; }
+		if ( j.a === 'goal' ) {
+
+			if ( ! M.on || M.owner !== p.id || j.own !== M.own || now - M.goalT < FB_GOAL_GAP || ( j.e !== 1 && j.e !== - 1 ) ) return;
+			// Kodu defends the south goal and scores in the north one
+			const team = j.e === - 1 ? 0 : 1, by = M.team.get( p.id ) === team ? p.id : 0;
+			M.score[ team ] ++; M.goalT = now; M.owner = 0; M.own = ( M.own + 1 ) & 65535;
+			if ( by ) M.goals.set( by, ( M.goals.get( by ) || 0 ) + 1 );
+			this.toMatch( { t: 'fbg', team, by, u: by ? p.u : '', score: M.score, own: M.own, goals: by ? M.goals.get( by ) : 0 } );
+
+		}
+
+	}
+
+	fbLeave( id, now = Date.now() ) {
+
+		const M = this.M;
+		if ( ! M.team.has( id ) ) return;
+		if ( M.on && M.team.size <= 2 ) { this.fbEnd( 'left' ); return; } // one player is no match (they all hear it, the leaver too)
+		M.team.delete( id ); M.goals.delete( id );
+		if ( M.owner === id ) { M.owner = 0; M.own = ( M.own + 1 ) & 65535; }
+		this.toMatch( this.fbState( now ) );
+
+	}
+
+	fbEnd( why ) {
+
+		const M = this.M;
+		this.toMatch( { t: 'fbe', why, score: M.score, teams: Object.fromEntries( M.team ), goals: Object.fromEntries( M.goals ) } );
+		this.M = { on: false, team: new Map(), goals: new Map(), score: [ 0, 0 ], owner: 0, own: ( M.own + 1 ) & 65535, t0: 0, goalT: 0 };
+
+	}
+
+	// the ball's state from the client that simulates it, passed on to everyone at the arena (players and onlookers)
+	ball( ws, p, msg, now ) {
+
+		const M = this.M;
+		if ( ! p.id || ! M.on || ! M.team.has( p.id ) ) return;
+		if ( now > M.t0 + FB_MS ) { this.fbEnd( 'time' ); return; }
+		const b = msg instanceof ArrayBuffer ? msg : msg.buffer, v = new DataView( b );
+		if ( v.getUint8( 0 ) !== 4 ) return;
+		const flags = v.getUint8( 1 ), own = v.getUint16( 2, true ), x = v.getFloat32( 4, true ), y = v.getFloat32( 8, true ), z = v.getFloat32( 12, true );
+		if ( ! atArena( x, z ) || ! Number.isFinite( y ) || Math.abs( y ) > 500 || own !== M.own ) return;
+		if ( M.owner !== p.id ) {
+
+			if ( ! ( flags & 1 ) ) return;
+			M.owner = p.id; M.own = ( M.own + 1 ) & 65535; // the hand-over: the sender counts it the same way
+
+		}
+
+		const out = new Uint8Array( 34 ), o = new DataView( out.buffer );
+		out[ 0 ] = 5; out[ 1 ] = flags; o.setUint16( 2, M.owner, true ); o.setUint16( 4, M.own, true );
+		out.set( new Uint8Array( b, 4, 28 ), 6 );
+		for ( const [ w, q ] of this.P ) if ( w !== ws && q.id && atArena( q.x, q.z ) ) this.send( w, out );
+
+	}
+
 	// everyone in the room for this player's maps
 	dots( ws, p, now ) {
 
@@ -312,6 +428,7 @@ export class LiveRoom extends DurableObject {
 
 		const p = this.P.get( ws );
 		this.P.delete( ws );
+		if ( p && p.id ) this.fbLeave( p.id );
 		try { ws.close( code, why ); } catch { /* closed */ }
 		if ( p && p.id && p.vis ) this.toAll( { t: 'l', id: p.id } );
 

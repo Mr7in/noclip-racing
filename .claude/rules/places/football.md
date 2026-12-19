@@ -5,6 +5,7 @@ paths:
   - "src/football-data.json"
   - "scripts/football/**"
   - "scripts/football-test.mjs"
+  - "scripts/live-football-test.mjs"
 ---
 
 # Football: the city's pitches, A. Le Coq Arena, the ball
@@ -55,8 +56,38 @@ paths:
   t/fb.alecoq.webp (the game's own frame from a software renderer at 1074 px: shoot again on a real GPU).
 - Checked in headless Chrome: the arena inside and out, the drive in through the gate under power, a hit ball, a goal counted and
   the ball back on the spot, a ball sent up the stands rolling back down, the clock ending and the results. `npm test`, vite build.
-- **Not done (stage 3, live city):** other players' cars do not move anyone's ball and every player sees a ball of their own.
-  Plan: the client that touched the ball last simulates it (`owner`, `seq`), a new message type in worker/live.js `LiveRoom`
-  (today only 24-byte car states pass), teams (Kodu / Külalised) and the score kept by the room. Cars still do not collide.
 - Not done: a ball's sound, the car feeling the ball, pitches on asphalt or sand, nets that stop a ball from behind,
   real fences round pitches, the three low corner roofs of the arena (drawn at the sides' height), the attached south building.
+
+## The match in the live city: teams, the score, the ball's hand-over (stage 3, 19 Dec 2026)
+- Martin: "Ehita 3". Two or more seen (signed-in) players of one live room who started the game on the arena play a match:
+  3 minutes (`FBM_SECS`, worker `FB_MS`), Kodu (0, blue, defends the south goal) against Külalised (1, orange), every goal a
+  point for its scorer when it was not an own goal. A player alone plays the two-minute game as before.
+- **The room keeps the match, not the physics** (worker/live.js `M`, message layout at the head of that file): the roster and
+  teams (dealt in the order players came when the second one joins), the score, the clock, `owner` (the player whose client
+  simulates the ball) and `own` (the count of hand-overs). Text `{ t: 'fb', a: 'join' | 'leave' | 'goal' | 'end' }`; the room
+  answers `fbs` (state; `k` 1 = kick-off), `fbg` (a goal), `fbe` (over: 'time', or 'left' when one of two went). Ball: 32 bytes
+  from a client (type 4), 34 to the others (type 5), passed to everyone within 260 m of the arena, onlookers too.
+- **Whose ball:** every client steps the ball against its own car only. A client whose car touches a ball it does not own sends
+  its state with the touch flag and the `own` it knows; the room makes it the owner and counts `own` up, the client counts the
+  same. A state with an old `own`, or from a player who is not the owner and did not touch, is dropped: two players who hit at
+  once, the first to reach the room wins and the other is put right by the winner's next state. The owner sends 8 states a
+  second while the ball moves, one at rest; the others run the same physics on from each state (`L.err` eases the jump out).
+- **Goals** are told to the room by the ball's owner (`goal`, e -1 north / 1 south, with `own`); the room counts it once
+  (2.5 s apart at least), takes the ball from everyone (`owner` 0) and everybody holds it in the net 2.2 s, then on the spot.
+- No timer in a room (hibernation): a client past the clock sends `end` and the room looks at its own clock. A room that
+  sleeps or is redeployed loses the match (`fbx` on the client when the socket goes: the run stops).
+- Limits: a player in a match may send 220 messages in 10 s (car 4 a second + ball 8); a join needs a position within 260 m of
+  the arena; before a match starts, players of the roster who drove off are dropped.
+- Client: football.js `mp`, `netJoin` / `netLeave` / `netState` / `netGoal` / `netBall` / `netSend`, `slot()` (kick-off places),
+  the arena's two nets tinted in the teams' colours (`netTint`); modes.js `fbNet` (the room's messages), `startMatch` (run type
+  `fb` with `mp`), the panel "0 : 1"; live.js `onFb`, `onBall`, `sendText`, `sendBin`, `setTeams` (name labels in team colours),
+  4 Hz car states while in a match. Board `fb.goals`: a player's goals in matches, all time (store `fbg`, taken on trust).
+- An onlooker (in no team) sees the ball move and cannot knock it; five seconds without a ball state and it is local again.
+- Tested: `node scripts/live-football-test.mjs` (in `npm test`): the real LiveRoom with fake sockets (roster, start, hand-over,
+  stale and foreign states, goals, a leaver, the clock, a closed socket, **64 players in one match: a ball state to 63 others in
+  0.01 ms**). Two signed-in pages in software Chrome against the same room code behind a local WebSocket server: the match
+  starts, teams and places, the ball within 0.6 m on both pages through hand-overs, a goal on both, the match ending when one
+  leaves. **Not tested: real phones, real network delay, three or more real players, an onlooker in the browser.**
+- Not done: places are not reset after a goal, no end screen for a match (a pop), no team glow on the cars (labels and nets
+  only), no ball on the other pitches in the live city (each player's own).

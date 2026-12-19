@@ -114,7 +114,14 @@ export class Live {
 	// a new sign-in (or out): the room has to hear who we are again
 	reconnect() { if ( this.ws ) { this.close(); this.retryT = Date.now() + 300; } }
 
-	clear() { for ( const id of [ ...this.R.keys() ] ) this.remove( id ); this.dotList = []; this.me = 0; }
+	clear() { for ( const id of [ ...this.R.keys() ] ) this.remove( id ); this.dotList = []; this.me = 0; if ( this.onFb ) this.onFb( { t: 'fbx' } ); }
+
+	// car football (src/football.js): its messages ride this socket; a seen (signed-in) player in a room can play
+	get canPlay() { return !! ( this.ws && this.ws.readyState === 1 && this.me && this.vis ); }
+	sendText( o ) { if ( this.ws && this.ws.readyState === 1 && this.me ) try { this.ws.send( JSON.stringify( o ) ); } catch { /* closing */ } }
+	sendBin( b ) { if ( this.ws && this.ws.readyState === 1 && this.me ) try { this.ws.send( b ); } catch { /* closing */ } }
+	// the teams of a match on the name labels: { id: 0 Kodu | 1 Külalised }, null when there is none
+	setTeams( T ) { this.teams = T || null; for ( const r of this.R.values() ) if ( r.tagE ) { const t = T ? T[ r.id ] : undefined; if ( t === undefined ) delete r.tagE.dataset.team; else r.tagE.dataset.team = t; } }
 
 	message( d ) {
 
@@ -130,6 +137,7 @@ export class Live {
 				case 'lv': this.level = j.level; this.until = j.until || 0; break;
 				case 'bye': this.until = j.until || 0; break;
 				case 'full': this.state = 'full'; break;
+				default: if ( typeof j.t === 'string' && j.t.startsWith( 'fb' ) && this.onFb ) this.onFb( j ); // car football (src/football.js)
 
 			}
 
@@ -139,6 +147,7 @@ export class Live {
 
 		const v = new DataView( d ), type = v.getUint8( 0 );
 		if ( type === 2 && d.byteLength === 26 ) this.snap( v );
+		else if ( type === 5 && d.byteLength === 34 ) { if ( this.onBall ) this.onBall( v ); }
 		else if ( type === 3 ) {
 
 			this.level = v.getUint8( 1 );
@@ -222,7 +231,7 @@ export class Live {
 
 			// how often: 4 Hz with someone near (2 Hz while the limit guard slows the city), else every five seconds
 			this.near = this.dotList.some( d => Math.abs( d.x - me.pos.x ) < NEAR_FAST && Math.abs( d.z - me.pos.z ) < NEAR_FAST ) || [ ...this.R.values() ].some( r => r.dist < NEAR_FAST );
-			const hz = this.near ? ( this.level >= 1 ? HZ_SLOW : HZ_NEAR ) : HZ_ALONE;
+			const hz = this.near || this.teams ? ( this.level >= 1 ? HZ_SLOW : HZ_NEAR ) : HZ_ALONE;
 			// by the clock, not by frames (a slow frame rate must not slow the sending)
 			const since = ( now - ( this.sentAt || 0 ) ) / 1000;
 			if ( since >= 1 / hz || ( this.jumped && since >= 1 / HZ_NEAR ) ) { this.sentAt = now; this.send( me ); }
@@ -464,6 +473,7 @@ export class Live {
 		r.tagE.firstChild.textContent = r.u || '';
 		r.tagE.lastChild.textContent = r.lv ? r.lv : '';
 		r.tagE.lastChild.style.display = r.lv ? '' : 'none';
+		if ( this.teams && this.teams[ r.id ] !== undefined ) r.tagE.dataset.team = this.teams[ r.id ];
 
 	}
 

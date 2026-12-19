@@ -55,7 +55,7 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const SCORE_BOARDS = [
 	[ /^jump\.dist$/, 8, 3000 ], [ /^jump\.nomme$/, 5, 200 ], [ /^jump\.harku\.[a-z0-9]{1,8}$/, 1, 400 ], [ /^jump\.street\.[a-z0-9]{1,12}$/, 1, 400 ], [ /^jump\.air$/, 0.45, 30 ], [ /^jump\.h$/, 0, 500 ],
 	[ /^drift$/, 300, 1e7 ], [ /^zone\.[^\u0000-\u001f]{1,34}$/, 300, 1e7 ], [ /^speed$/, 40, 700 ], [ /^courier$/, 1, 5 ],
-	[ /^fb\.[a-z0-9]{1,12}$/, 1, 120 ], // car football: goals in two minutes (src/football.js)
+	[ /^fb\.goals$/, 1, 100000 ], [ /^fb\.[a-z0-9]{1,12}$/, 1, 120 ], // car football: goals in two minutes (src/football.js)
 	[ /^polt\.shift$/, 1, 2000 ], [ /^polt\.eur$/, 1, 1e6 ], // Polt's pay in euros: the best shift, everything earned (career.js)
 	// Boonusklass (src/boonus.js, 14 Dec 2026): the longest clean streak in km; the week's and each district's points per km
 	// (shifted: (rate + 50) x 10). Those two hold the current value, not the best: they go down too (SET_BOARD)

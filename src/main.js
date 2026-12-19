@@ -2433,7 +2433,7 @@ function evCatalog() {
 
 		const FB = game.fbBest, st = football.start(), pl = football.pillar, gt = football.gate();
 		cats.fb.push( { title: 'A. Le Coq Arena', right: FB ? String( FB.v ) : '-', sub: `${Math.round( FB_SECS / 60 )} min | ${t( 'löö autoga palli väravasse' )}`, board: 'fb.alecoq', fn: () => openIntro( { k: 'fb', kind: t( 'Jalgpall' ), title: 'A. Le Coq Arena', board: 'fb.alecoq',
-			text: t( '2 minutit: löö autoga pall väravasse nii mitu korda kui jõuad\nLoevad mõlemad väravad\nPärast väravat tuleb pall keskringi tagasi\nÜle tribüüni lennanud pall tuleb samuti keskele\nAreenile saab sisse kirdenurgast või valgussambast väljaku taga' ),
+			text: t( 'Üksi: 2 minutit, löö pall väravasse nii mitu korda kui jõuad, mõlemad väravad loevad\nLive linnas: kui teine sõitja tuleb sambasse, algab 3-minutiline mäng, Kodu Külaliste vastu\nOma värav on sinu tiimi värvi, löö vastase omasse\nPärast väravat tuleb pall keskringi tagasi\nAreenile saab sisse kirdenurgast' ),
 			stats: [ [ FB ? String( FB.v ) : '-', t( 'rekord' ) ], [ Math.round( FB_SECS / 60 ) + ' min', t( 'aega' ) ], [ '105 × 68 m', t( 'väljak' ) ] ], marks: [ mk( st.x, st.z, '#3ecf6a', t( 'START' ), 9, true ), mk( gt.x, gt.z, '#ffb400', t( 'Sissesõit' ), 8, true ) ], focus: [ pl.x, pl.z, 420 ], go: () => { game.stop(); startGame(); game.startFootball(); } } ) } );
 		cats.fb.push( { title: t( 'Linna väljakud' ), right: String( PITCHES.length ), sub: t( 'Igal väljakul on pall: löö niisama' ), board: '', fn: () => openIntro( { k: 'fb', kind: t( 'Jalgpall' ), title: t( 'Linna väljakud' ),
 			text: t( 'Igal Tallinna jalgpalliväljakul on väravad ja pall\nSõida väljakule ja löö: aega ega punkte ei loeta\nVäljakult kaugele veerenud pall tuleb keskele tagasi\nJooned on seal, kus need on päriselt maha joonistatud' ),
@@ -2665,7 +2665,7 @@ function disciplineBoards( cat ) {
 	if ( cat === 'circuit' || cat === 'gym' ) return d.tracks.filter( T => !! T.gym === ( cat === 'gym' ) ).flatMap( T => [ T.id, T.id + '.r' ] );
 	if ( cat === 'sprint' ) return d.sprints.map( ( q, i ) => q.id || 'sprint.' + i );
 	if ( cat === 'drift' ) return [ 'drift', ...( d.zones || [] ).map( z => 'zone.dz.' + z.id ) ];
-	if ( cat === 'fb' ) return [ 'fb.alecoq' ];
+	if ( cat === 'fb' ) return [ 'fb.alecoq', 'fb.goals' ];
 	if ( cat === 'jump' ) return [ 'jump.nomme', ...STREET_JUMPS.map( S => 'jump.street.' + S.id ), ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ];
 	return null;
 
@@ -2991,7 +2991,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
+const PROGRESS = [ 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -3029,6 +3029,7 @@ async function syncRecords() {
 	for ( const k of [ 'dist', 'air', 'h' ] ) { const b = game.jumpBest[ k ]; if ( b ) scores.push( { board: 'jump.' + k, v: b.v, car: carId( b.car ) } ); }
 	if ( game.sjBest ) scores.push( { board: 'jump.nomme', v: game.sjBest.v, car: carId( game.sjBest.car ) } );
 	if ( game.fbBest ) scores.push( { board: 'fb.alecoq', v: game.fbBest.v, car: carId( game.fbBest.car ) } );
+	if ( game.fbGoals > 0 ) scores.push( { board: 'fb.goals', v: game.fbGoals, car: S.car } );
 	for ( const id in game.hpBest ) { const b = game.hpBest[ id ]; if ( b && /^[a-z0-9]{1,8}$/.test( id ) ) scores.push( { board: 'jump.harku.' + id, v: b.v, car: carId( b.car ) } ); }
 	for ( const id in game.sjsBest ) { const b = game.sjsBest[ id ]; if ( b && /^[a-z0-9]{1,12}$/.test( id ) ) scores.push( { board: 'jump.street.' + id, v: b.v, car: carId( b.car ) } ); }
 	if ( game.driftBest ) scores.push( { board: 'drift', v: game.driftBest.v, car: carId( game.driftBest.car ) } );
@@ -3070,6 +3071,7 @@ function boardInfo( id ) {
 
 	const d = game.data || { tracks: [], sprints: [] };
 	const fmtN = n => Math.round( n ).toLocaleString( 'et-EE' );
+	if ( id === 'fb.goals' ) return { group: 'fb', name: t( 'Jalgpall' ) + ' | ' + t( 'väravad mängudes teistega' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
 	if ( id === 'fb.alecoq' ) return { group: 'fb', name: 'A. Le Coq Arena | ' + t( 'autojalgpall' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
 	if ( id === 'jump.nomme' ) return { group: 'jump', name: t( 'Nõmme suusahüppemägi' ), fmt: v => v.toFixed( 1 ) + ' m' };
 	if ( id.startsWith( 'jump.street.' ) ) { const S = STREET_JUMPS.find( q => q.id === id.slice( 12 ) ); return { group: 'jump', name: S ? t( S.name ) : id.slice( 12 ), fmt: v => v.toFixed( 1 ) + ' m' }; }
@@ -3127,7 +3129,7 @@ function allBoards() {
 		[ t( 'Kiirus' ), [ 'speed' ] ],
 		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],
 		[ t( 'Kaardipatrull' ), [ 'patrol', ...DISTRICTS.map( q => 'patrol.' + patrolSlug( q.name ) ) ] ],
-		[ t( 'Jalgpall' ), [ 'fb.alecoq' ] ],
+		[ t( 'Jalgpall' ), [ 'fb.alecoq', 'fb.goals' ] ],
 		[ t( 'Kindlustuse riskihinnang' ), [ 'bk.w.' + weekId(), 'bk.seeria', ...DISTRICTS.map( ( q, i ) => 'bk.d.' + i ) ] ],
 	];
 
@@ -5794,6 +5796,11 @@ gameRef = game;
 store.set( 'live', 1 ); // one city, always online (15 Dec 2026): the old Peidus setting is gone, so it cannot stay switched off
 const live = liveRef = new Live( { scene, camera, hud: $( 'hud' ), account, store, isTouch, specOf, worldToEN, ground: ( x, z, y ) => world.ready ? world.ground( x, z, y ) : y, setEnv: c => setEnv( c, envTex, 0.9 ) } );
 addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'hidden' ) live.close(); else live.retryAt( 0 ); } );
+// car football with others (stage 3): the match's messages and the ball ride the live socket (src/football.js, modes.js fbNet)
+football.net = { ready: () => live.canPlay, me: () => live.me, send: o => live.sendText( o ), bin: b => live.sendBin( b ) };
+live.onFb = j => { try { game.fbNet( j ); } catch ( e ) { console.warn( 'football net', e ); } };
+live.onBall = v => { try { football.netBall( v ); } catch ( e ) { console.warn( 'football ball', e ); } };
+game.onTeams = T => live.setTeams( T );
 // the home screen: how many drive in the city right now (GET /api/live/count, kept 20 s at the edge); every 30 s in the menu
 let liveCountT = 0, liveWho = { n: 0, players: [], rooms: [] }, liveWhoKey = '';
 async function liveCount() {

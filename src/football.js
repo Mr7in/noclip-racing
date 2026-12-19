@@ -193,6 +193,11 @@ export class Football {
 		this.onGoal = null; // ( pitch, goal index, toucher ) (modes.js)
 		this.mats = null;
 		this.gOut = PY - 0.4;
+		// the live city's match on the arena (stage 3; worker/live.js keeps it): on, joined (we are in a team), teams { id: 0 | 1 },
+		// owner (the player whose client simulates the ball; 0 nobody), own (the count of hand-overs), score, the last ball packet
+		this.mp = { on: false, joined: false, teams: {}, owner: 0, own: 0, score: [ 0, 0 ], sendT: 0, ballT: 0 };
+		this.net = null; // main.js: { ready(), me(), send( object ), bin( ArrayBuffer ) } on the live socket
+		this.nb = new ArrayBuffer( 32 ); this.nv = new DataView( this.nb );
 		this.hook();
 
 	}
@@ -352,7 +357,67 @@ export class Football {
 
 	// the ball back on the centre spot
 	kickOff( L ) { if ( ! L.ball ) return; L.ball.reset( L.P.x, L.cy + BALL_R + 0.6, L.P.z ); L.side = 0; L.wait = 0; this.place( L ); }
-	place( L ) { L.mesh.position.copy( L.ball.p ); L.mesh.quaternion.copy( L.ball.q ); }
+	// (`err`: what is left of the jump a state from the ball's owner made, eased out so the ball does not hop)
+	place( L, dt = 0 ) { L.mesh.position.copy( L.ball.p ); if ( L.err ) { L.mesh.position.add( L.err ); L.err.multiplyScalar( Math.exp( - 12 * dt ) ); } L.mesh.quaternion.copy( L.ball.q ); }
+
+	// ---------- the live city's match (stage 3) ----------
+	// The room (worker/live.js) keeps the teams, the score and the clock; the ball is simulated by the client that touched it
+	// last. Every client steps the ball against its own car only: another player's hit comes as that player's state.
+	get me() { return this.net ? this.net.me() : 0; }
+	get playing() { return this.mp.on && this.mp.joined; }
+	netJoin() { if ( ! this.net || ! this.net.ready() ) return false; this.net.send( { t: 'fb', a: 'join' } ); return true; }
+	netLeave() { if ( this.net && this.mp.joined ) this.net.send( { t: 'fb', a: 'leave' } ); this.mpOff(); }
+	mpOff() { const M = this.mp; M.on = false; M.joined = false; M.teams = {}; M.owner = 0; const L = this.live.get( this.arena.i ); if ( L && L.err ) L.err.set( 0, 0, 0 ); this.netTint( false ); }
+	// where a player of a team waits for the kick-off: Kodu (0) in the south half facing north, Külalised (1) opposite
+	slot( team, i, n ) { const s = team ? - 20 - 7 * Math.floor( i / 6 ) : 20 + 7 * Math.floor( i / 6 ), k = Math.min( n, 6 ), v = ( i % 6 - ( k - 1 ) / 2 ) * 5.5, [ x, z ] = at( s, v ); return { x, z, yaw: team ? Math.atan2( UX, UZ ) : Math.atan2( - UX, - UZ ) }; }
+	// the nets in the teams' colours while a match is on: your own goal is your colour (Kodu blue in the south, Külalised orange)
+	netTint( on ) { const L = this.live.get( this.arena.i ); if ( L && L.nets ) { L.nets[ 0 ].material.color.set( on ? 0xff9a4d : 0xffffff ); L.nets[ 1 ].material.color.set( on ? 0x6db6ff : 0xffffff ); } }
+	// fbs: the match as the room has it
+	netState( j ) {
+
+		const M = this.mp, me = this.me;
+		M.on = !! j.on; M.teams = j.teams || {}; M.joined = M.teams[ me ] !== undefined; M.score = j.score || [ 0, 0 ]; M.owner = j.owner || 0; M.own = j.own || 0;
+		this.netTint( M.on );
+		if ( j.k ) { const L = this.live.get( this.arena.i ); if ( L && L.ball ) this.kickOff( L ); }
+
+	}
+	// fbg: a goal the room counted. The ball is held in that net, then everyone puts it back on the spot
+	netGoal( j ) {
+
+		const M = this.mp, L = this.live.get( this.arena.i );
+		M.score = j.score; M.owner = 0; M.own = j.own;
+		if ( L && L.ball ) { L.wait = 2.2; L.net = j.team === 0 ? - 1 : 1; }
+
+	}
+	// a ball state from its owner (also seen by an onlooker at the arena, who is in no team)
+	netBall( v ) {
+
+		const M = this.mp, L = this.live.get( this.arena.i ), owner = v.getUint16( 2, true ), own = v.getUint16( 4, true );
+		M.ballT = performance.now();
+		if ( ! M.joined ) { M.on = true; M.owner = owner; M.own = own; } // looking on
+		else { if ( ( ( own - M.own ) & 65535 ) > 32768 || owner === this.me ) return; M.own = own; M.owner = owner; } // an older hand-over, or our own
+		if ( ! L || L.busy ) return;
+		if ( ! L.ball ) this.addBall( L );
+		const b = L.ball, ox = L.mesh.position.x, oy = L.mesh.position.y, oz = L.mesh.position.z;
+		b.p.set( v.getFloat32( 6, true ), v.getFloat32( 10, true ), v.getFloat32( 14, true ) );
+		b.v.set( v.getInt16( 18, true ) / 100, v.getInt16( 20, true ) / 100, v.getInt16( 22, true ) / 100 );
+		b.q.set( v.getInt16( 24, true ) / 32767, v.getInt16( 26, true ) / 32767, v.getInt16( 28, true ) / 32767, v.getInt16( 30, true ) / 32767 ).normalize();
+		if ( ! L.wait ) { L.err = ( L.err || new THREE.Vector3() ).set( ox - b.p.x, oy - b.p.y, oz - b.p.z ); if ( ( v.getUint8( 1 ) & 2 ) || L.err.lengthSq() > 100 ) L.err.set( 0, 0, 0 ); }
+
+	}
+	// our state of the ball to the room: `touch` asks for the ball (we hit it), `spot` says it was put back on the centre spot
+	netSend( L, touch, spot ) {
+
+		const v = this.nv, b = L.ball, c = ( x, a ) => Math.max( - a, Math.min( a, Math.round( x ) ) );
+		v.setUint8( 0, 4 ); v.setUint8( 1, ( touch ? 1 : 0 ) | ( spot ? 2 : 0 ) ); v.setUint16( 2, this.mp.own, true );
+		v.setFloat32( 4, b.p.x, true ); v.setFloat32( 8, b.p.y, true ); v.setFloat32( 12, b.p.z, true );
+		v.setInt16( 16, c( b.v.x * 100, 32767 ), true ); v.setInt16( 18, c( b.v.y * 100, 32767 ), true ); v.setInt16( 20, c( b.v.z * 100, 32767 ), true );
+		v.setInt16( 22, c( b.q.x * 32767, 32767 ), true ); v.setInt16( 24, c( b.q.y * 32767, 32767 ), true ); v.setInt16( 26, c( b.q.z * 32767, 32767 ), true ); v.setInt16( 28, c( b.q.w * 32767, 32767 ), true );
+		v.setUint16( 30, Math.floor( performance.now() / 10 ) & 65535, true );
+		this.net.bin( this.nb );
+		this.mp.sendT = performance.now();
+
+	}
 
 	// a game on the arena (modes.js): the ball on the centre spot and kept while the game runs
 	match( on ) { const L = this.live.get( this.arena.i ); this.game = !! on; if ( L && ! L.busy ) { L.keep = !! on; if ( on ) { if ( ! L.ball ) this.addBall( L ); else this.kickOff( L ); } } }
@@ -365,24 +430,39 @@ export class Football {
 		const cars = this.cars; cars.length = 0;
 		if ( vehicle ) { if ( this._spec !== vehicle.spec ) { this._spec = vehicle.spec; this._box = carBox( vehicle.spec ); } cars.push( { id: 'me', pos: vehicle.pos, quat: vehicle.quat, vel: vehicle.vel, angVel: vehicle.angVel, box: this._box } ); }
 		if ( others ) for ( const c of others ) cars.push( c );
+		const M = this.mp, now = performance.now();
+		if ( M.on && ! M.joined && now - M.ballT > 5000 ) this.mpOff(); // we were looking on and the match is over
 		for ( const L of this.live.values() ) {
 
 			const b = L.ball;
 			if ( ! b ) continue;
-			if ( L.wait > 0 ) { L.wait -= dt; if ( L.wait <= 0 ) this.kickOff( L ); else { b.step( dt, L.env, null ); this.inNet( L ); this.place( L ); } continue; }
+			// the arena in a live match: players step the ball against their own car, onlookers only watch it
+			const A = L.P.arena && M.on, mine = A && M.joined, me = A ? this.me : 0;
+			if ( L.wait > 0 ) { L.wait -= dt; if ( L.wait <= 0 ) { this.kickOff( L ); if ( L.err ) L.err.set( 0, 0, 0 ); } else { b.step( dt, L.env, null ); this.inNet( L ); this.place( L, dt ); } continue; }
 			const s0 = ( b.p.x - L.P.x ) * L.P.ux + ( b.p.z - L.P.z ) * L.P.uz;
-			b.step( dt, L.env, cars );
+			b.step( dt, L.env, A && ! mine ? null : cars );
 			const P = L.P, dx = b.p.x - P.x, dz = b.p.z - P.z, s = dx * P.ux + dz * P.uz, v = - dx * P.uz + dz * P.ux, hl = P.l / 2;
-			// a goal: the ball's centre over the goal line between the posts and under the bar
-			for ( const e of [ - 1, 1 ] ) if ( ( s0 - e * hl ) * e <= 0 && ( s - e * hl ) * e > 0 && Math.abs( v ) < L.Q.gw2 && b.p.y - L.cy < L.Q.gh ) {
+			let touch = false, spot = false;
+			if ( mine && b.touch === 'me' && b.touchT <= dt * 1.5 && M.owner !== me ) touch = true; // we hit a ball that was not ours
+			const owner = ! A || ( mine && ( M.owner === me || touch ) );
+			// a goal: the ball's centre over the goal line between the posts and under the bar (in a match its owner tells the room)
+			if ( owner ) for ( const e of [ - 1, 1 ] ) if ( ( s0 - e * hl ) * e <= 0 && ( s - e * hl ) * e > 0 && Math.abs( v ) < L.Q.gw2 && b.p.y - L.cy < L.Q.gh ) {
 
 				L.wait = 2.2; L.net = e;
-				if ( this.onGoal ) this.onGoal( L, e, b.touch, b.touchT );
+				if ( A ) { if ( touch ) { this.netSend( L, true, false ); M.own = ( M.own + 1 ) & 65535; M.owner = me; touch = false; } this.net.send( { t: 'fb', a: 'goal', e, own: M.own } ); }
+				else if ( this.onGoal ) this.onGoal( L, e, b.touch, b.touchT );
 
 			}
 			// out: over the arena's roof, or away from the pitch (Martin: a radius round the pitch, then back to the centre spot)
-			if ( ! L.wait && ( b.out || Math.hypot( dx, dz ) > hl + L.outR || b.p.y < L.cy - 12 ) ) { this.kickOff( L ); if ( this.onOut ) this.onOut( L ); }
-			this.place( L );
+			if ( owner && ! L.wait && ( b.out || Math.hypot( dx, dz ) > hl + L.outR || b.p.y < L.cy - 12 ) ) { this.kickOff( L ); spot = true; if ( this.onOut ) this.onOut( L ); }
+			if ( mine && ! L.wait ) {
+
+				// the hand-over is counted here as the room counts it; then our state 8 times a second while it moves, once a second at rest
+				if ( touch ) { this.netSend( L, true, spot ); M.own = ( M.own + 1 ) & 65535; M.owner = me; }
+				else if ( M.owner === me && ( spot || now - M.sendT > ( b.v.lengthSq() > 0.01 ? 125 : 1000 ) ) ) this.netSend( L, false, spot );
+
+			}
+			this.place( L, dt );
 
 		}
 
@@ -452,8 +532,10 @@ export class Football {
 
 		// goals: two posts and a bar (solid for the ball and the car), a net behind
 		L.goals = []; L.posts = [];
-		const N = new Geo(), FR = new Geo();
+		let N = new Geo(); const FR = new Geo(), NE = [];
 		for ( const e of [ - 1, 1 ] ) {
+
+			if ( P.arena ) { N = new Geo(); NE.push( N ); }
 
 			const posts = [], gs = e * hl, dep = Math.min( 2, Q.gh ), y0 = [ - 1, 1 ].map( f => { const [ x, z ] = to( gs, f * Q.gw2 ); return gy( x, z ); } ), yb = Math.max( ...y0 ) + Q.gh;
 			const P3 = ( s, v, y ) => { const [ x, z ] = to( s, v ); return [ x, y, z ]; };
@@ -465,7 +547,7 @@ export class Football {
 
 				const a = P3( gs, f * Q.gw2, y0[ k ] - 0.1 ), b = P3( gs, f * Q.gw2, yb );
 				bar( a, b ); posts.push( [ ...a, ...b, 0.06 ] );
-				L.posts.push( { x: a[ 0 ], z: a[ 2 ], y: y0[ k ], h: Q.gh, r: 0.07, kind: 'metal' } );
+				L.posts.push( { x: a[ 0 ], z: a[ 2 ], y: y0[ k ], h: Q.gh, r: 0.07, solid: true, kind: 'metal' } );
 				// the net's frame: back stay and the top rail
 				const c = P3( gs + e * dep, f * Q.gw2, y0[ k ] );
 				bar( b, P3( gs + e * dep * 0.45, f * Q.gw2, yb ) ); bar( P3( gs + e * dep * 0.45, f * Q.gw2, yb ), c );
@@ -482,7 +564,10 @@ export class Football {
 			L.goals.push( { x: cx, z: cz, posts } );
 
 		}
-		{ const m = new THREE.Mesh( N.build(), M.net ); m.userData.sh = 1; g.add( m ); const f = new THREE.Mesh( FR.build(), M.frame ); f.castShadow = true; g.add( f ); }
+		{ const f = new THREE.Mesh( FR.build(), M.frame ); f.castShadow = true; g.add( f ); }
+		// the nets: one mesh a pitch; the arena's two apart, each with its own material (tinted in the teams' colours in a match)
+		if ( P.arena ) { L.nets = NE.map( n => { const m = new THREE.Mesh( n.build(), M.net.clone() ); m.userData.sh = 1; g.add( m ); return m; } ); this.netTint( this.mp.on ); }
+		else { const m = new THREE.Mesh( N.build(), M.net ); m.userData.sh = 1; g.add( m ); }
 
 		// the ball's world there: the ground, the buildings, the goal frames, and in the arena its stands
 		const solid = ( p, r ) => W.closest( p, r );
