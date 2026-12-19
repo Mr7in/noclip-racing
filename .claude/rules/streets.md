@@ -445,3 +445,16 @@ paths:
 - The car on the triangle's plane (branch `claude/drawn-plane`) was tried on top of this: still more places than without (426,-622; 5750,-421; 5804,-519; 5357,-440). Not in. They are real 0.14 m edges: take those away first.
 - Checked with a count of holes (cells of streets and areas with nothing drawn) and pokes (ground mesh over the drawn top) in 16 chunks, old server against new: no more of either.
 - Open: ribbons of two streets at different heights side by side (400,1077; 355,1077; 1109,344; 8567,-1731; 1092,506), carriageway by a wall (-5475,1714; 4783,-315), yards by a wall (5614,-2; 879,1154), a deck's seam (95,2000).
+
+## No kerb on country roads (Martin, 19 Dec 2026, evening)
+- Martin: Haapsalu mnt and the roads to Keila had a kerb the whole way; out of town there is none, "where there is a kerb and where
+  not is essential". roads.js (kerbs and tagged pavements, `keepK`): outside the town (`inTown`, the Tallinn signs' hull + 120 m) a
+  side of a way keeps its kerb only where OSM tags a sidewalk on that side, or where a footway or cycleway of the same chunk
+  (`walkBy`, kinds 4 and 6) runs within 3.2 m of a point 3 m off the edge. Elsewhere the asphalt ends on the ground (the ground
+  image is the orthophoto: the gravel shoulder is in it). Inside the hull nothing changed.
+- The pale kerb had stood in for the edge line on roads with no 10 cm photo: plan-paint.py now plans every kind-1 way (primary,
+  secondary) out of town as a highway (mark 2: edge lines 0.3 m in, 3 / 12 m dashes) where it computes lanes; the photo still decides
+  where there is one. West box re-planned and merged (merge-paint.py). Not done: fix-crossings.py over the west packs (needs osm.pkl).
+- Checked in pictures: Haapsalu mnt, Tallinn - Paldiski, Tallinna ringtee, Keila, Saue, Paldiski, Viimsi, Haabneeme, Maardu
+  (streets with a mapped pavement keep their kerb on that side).
+

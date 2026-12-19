@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import DATA from './signs-data.json';
+import TALLINN from './signs-data.json';
+import PLACES from './place-signs-data.json';
+const DATA = TALLINN.concat( PLACES );
 import { stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 
@@ -7,6 +9,8 @@ import { nextIdle } from './idle.js';
 // cross the city boundary). t 0: the white TALLINN sign for traffic coming in, 1: the same struck through in red for
 // traffic leaving, 2: a blue board with road distances on the numbered main roads. Each stands on the right-hand verge and
 // faces the traffic it is for (yaw = the way that traffic drives). A few dozen in all, built when the car comes near.
+// Out of Tallinn (scripts/street/build-place-signs.py, src/place-signs-data.json, `n` the name): t 3 the white Asula sign
+// (571) into a town or alevik, 4 the same struck through (572) leaving it, 5 a blue name board into a village.
 
 const NEAR = 900, FAR = 1600;
 
@@ -19,15 +23,29 @@ function face( w, h, draw ) {
 
 }
 
-function townFace( name, end ) {
+function townFace( name, end, w = 1.9 ) {
 
-	return face( 1.9, 0.6, ( g, W, H ) => {
+	return face( w, 0.6, ( g, W, H ) => {
 
 		g.fillStyle = '#f4f4f1'; g.fillRect( 0, 0, W, H );
 		g.strokeStyle = '#111'; g.lineWidth = 10; g.strokeRect( 9, 9, W - 18, H - 18 );
 		g.fillStyle = '#111'; g.font = `700 ${Math.round( H * 0.56 )}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-		g.fillText( name, W / 2, H * 0.54 );
+		g.fillText( name, W / 2, H * 0.54, W - 60 );
 		if ( end ) { g.strokeStyle = '#d2201c'; g.lineWidth = 14; g.beginPath(); g.moveTo( 16, H - 16 ); g.lineTo( W - 16, 16 ); g.stroke(); }
+
+	} );
+
+}
+
+// a village's name: white on blue
+function villageFace( name, w ) {
+
+	return face( w, 0.6, ( g, W, H ) => {
+
+		g.fillStyle = '#0c4da2'; g.fillRect( 0, 0, W, H );
+		g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect( 10, 10, W - 20, H - 20 );
+		g.fillStyle = '#fff'; g.font = `700 ${Math.round( H * 0.5 )}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+		g.fillText( name, W / 2, H * 0.54, W - 60 );
 
 	} );
 
@@ -88,9 +106,9 @@ export class Signs {
 	build( it ) {
 
 		const d = it.d, board = d.t === 2;
-		const w = board ? 3.4 : 1.9, h = board ? 0.3 + 0.52 * d.rows.length : 0.6, low = board ? 2.0 : 1.7;
+		const named = d.t >= 3, w = board ? 3.4 : named ? Math.min( 3.4, Math.max( 1.2, 0.5 + 0.21 * d.n.length ) ) : 1.9, h = board ? 0.3 + 0.52 * d.rows.length : 0.6, low = board ? 2.0 : 1.7;
 		const g = new THREE.Group();
-		const mat = board ? boardFace( d.rows, w, h ) : townFace( 'TALLINN', d.t === 1 );
+		const mat = board ? boardFace( d.rows, w, h ) : d.t === 5 ? villageFace( d.n, w ) : townFace( named ? d.n : 'TALLINN', d.t === 1 || d.t === 4, w );
 		const f = new THREE.Mesh( new THREE.PlaneGeometry( w, h ), mat );
 		f.position.set( 0, low + h / 2, 0.04 );
 		const b = new THREE.Mesh( new THREE.BoxGeometry( w, h, 0.05 ), this.back );

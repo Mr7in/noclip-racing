@@ -4023,6 +4023,14 @@ export class Roads {
 
 		} : null;
 		const laid = ( x, z, y, o ) => { plane = null; const l = capY( x, z, y ); return Math.abs( l - y ) < 0.25 + 0.09 * o || FORK && onFork( x, z ) ? l : y; }; // (o metres off the axis: more than a street falls there is the bank or the wall beside it)
+		// Out of town a road has no kerb unless a footway runs beside it (Martin, 19 Dec 2026: Haapsalu mnt, the roads to Keila had a kerb the
+		// whole way; real country roads end in a gravel shoulder and the ditch). FW: this chunk's footways and cycleways in a 10 m grid, for `walkBy`.
+		const FW = new Map();
+		for ( const v of d.w || [] ) if ( v[ 0 ] === 4 || v[ 0 ] === 6 ) { const f = v[ 7 ]; for ( let k = 0; k + 3 < f.length; k += 2 ) {
+			const ax = f[ k ], az = f[ k + 1 ], bx = f[ k + 2 ], bz = f[ k + 3 ];
+			for ( let gx = Math.floor( Math.min( ax, bx ) / 10 ) - 1; gx <= Math.floor( Math.max( ax, bx ) / 10 ) + 1; gx ++ ) for ( let gz = Math.floor( Math.min( az, bz ) / 10 ) - 1; gz <= Math.floor( Math.max( az, bz ) / 10 ) + 1; gz ++ ) { const key = gx * 65536 + gz; let L = FW.get( key ); if ( ! L ) FW.set( key, L = [] ); L.push( ax, az, bx, bz ); }
+		} }
+		const walkBy = ( x, z, r ) => { const S = FW.get( Math.floor( x / 10 ) * 65536 + Math.floor( z / 10 ) ); if ( ! S ) return false; for ( let k = 0; k < S.length; k += 4 ) { const ax = S[ k ], az = S[ k + 1 ], dx = S[ k + 2 ] - ax, dz = S[ k + 3 ] - az, l2 = dx * dx + dz * dz, t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0; if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < r ) return true; } return false; };
 		for ( const w of d.w || [] ) {
 
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
@@ -4188,13 +4196,18 @@ export class Roads {
 				// parking lane between them (Kalaranna by Kultuurikatel, Kaardipatrull mxnafgys, 17 Dec 2026)
 				const roadOn = ( x, z, s, ux, uz ) => { for ( const e of [ 0.6, 1.5 ] ) { const o = sg * ( hwAt( s ) + e ), q = cell( x + uz * o, z - ux * o ), i = Math.floor( q[ 0 ] ), j = Math.floor( q[ 1 ] ); if ( i < 0 || j < 0 || i >= N || j >= N ) return false; const k = j * N + i; if ( e > 1 && ( A4[ k ] & 2 ) ) return true; if ( A4[ k ] !== 1 || raisedMask && raisedMask[ k ] ) return false; } return true; };
 				const keepK0 = boxed ? ( x, z, s, ux, uz ) => { const o = sg * ( hwAt( s ) + 0.12 ), o2 = sg * ( hwAt( s ) + 0.45 ); return ! inBox( x + uz * o, z - ux * o, 0.6 ) && ! covered( x + uz * o2, z - ux * o2, ux, uz, 99, 0, w[ 12 ] ); } : ( x, z ) => ! nearJ( x, z, 1.5, type );
-				const keepK = A4 && ! type ? ( x, z, s, ux, uz ) => keepK0( x, z, s, ux, uz ) && ! roadOn( x, z, s, ux, uz ) : keepK0;
+				const keepK1 = A4 && ! type ? ( x, z, s, ux, uz ) => keepK0( x, z, s, ux, uz ) && ! roadOn( x, z, s, ux, uz ) : keepK0;
+				// out of town (the Tallinn signs' hull + 120 m): a kerb only on a side OSM tags a sidewalk on, or where a footway or cycleway is mapped
+				// within 6 m of the edge (a village street with its pavement, a bus stop's platform path); the rest is the asphalt's edge on the shoulder
+				const tagged = !! ( side & ( sg > 0 ? 1 : 2 ) );
+				const wayOut = ! tagged && ( ! inTown( flat[ 0 ], flat[ 1 ] ) || ! inTown( flat[ flat.length - 2 ], flat[ flat.length - 1 ] ) );
+				const keepK = ! wayOut ? keepK1 : ( x, z, s, ux, uz ) => { if ( ! inTown( x, z ) ) { const o = sg * ( hwAt( s ) + 3 ); if ( ! walkBy( x + uz * o, z - ux * o, 3.2 ) ) return false; } return keepK1( x, z, s, ux, uz ); };
 				// where the base map's carriageway goes on beyond most of this side (a parking lane, Telliskivi), a short run left
 				// between the dropped stretches and a junction is not a kerb either: a slanted pale strip of pavement stood in the
 				// parking lane at the Telliskivi / Kopli junction (Kaardipatrull mxnajun1, 15 Dec 2026). Runs under 12 m go when
 				// the base map test took out more than half of what the junction cut leaves.
 				let R = runs( pts, keepK );
-				if ( keepK !== keepK0 ) {
+				if ( keepK !== keepK0 ) { // (the base map test or the out-of-town test took stretches: scraps go)
 
 					const len = rr => { let L = 0; for ( let k = 1; k < rr.length; k ++ ) L += Math.hypot( rr[ k ][ 0 ] - rr[ k - 1 ][ 0 ], rr[ k ][ 1 ] - rr[ k - 1 ][ 1 ] ); return L; };
 					const kept = R.reduce( ( a, rr ) => a + len( rr ), 0 ), all = runs( pts, keepK0 ).reduce( ( a, rr ) => a + len( rr ), 0 );

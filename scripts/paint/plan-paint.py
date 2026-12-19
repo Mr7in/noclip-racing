@@ -43,6 +43,20 @@ def _pieces():
 				tram = w[ 10 ] if len( w ) > 10 else 0, mark = X[ 0 ] if X else 0, pts = np.array( f, float ).reshape( -1, 2 ), ys = np.array( w[ 9 ], float ) if len( w ) > 9 and w[ 9 ] else None ) )
 	return out
 P = _pieces()
+# Out of town (the Tallinn signs' hull + 120 m, as build-rails.py and roads.js `inTown`) a main road (kind 1: primary, secondary) is painted as a
+# highway: edge lines and the long dashes. Out there it has no kerb any more (roads.js, 19 Dec 2026), and where there is no photo the computed
+# lanes had no edge line: the pale kerb had stood in for it (Martin: Haapsalu mnt, the roads to Keila)
+def _out_of_town():
+	from shapely.geometry import MultiPoint, Point
+	S = json.load( open( os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..', 'src', 'signs-data.json' ) ) )
+	town = MultiPoint( [ ( s[ 'x' ], s[ 'z' ] ) for s in S if s[ 't' ] in ( 0, 1 ) ] ).convex_hull.buffer( 120 )
+	n = 0
+	for p in P:
+		if p[ 'mark' ] == 1 and p[ 'kind' ] == 1 and not p[ 'surf' ]:
+			m = p[ 'pts' ][ len( p[ 'pts' ] ) // 2 ]
+			if not town.contains( Point( m[ 0 ], m[ 1 ] ) ): p[ 'mark' ] = 2; n += 1
+	print( 'main roads out of town painted as highways:', n, flush = True )
+_out_of_town()
 # carriageway polygons of the base map, by chunk
 AREAS = collections.defaultdict( list )
 for cx, cy, d in RAW:

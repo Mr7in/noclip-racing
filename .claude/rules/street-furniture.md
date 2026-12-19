@@ -108,3 +108,15 @@ paths:
   The yield signs (prop 7, roadsigns.json) stay; the paint pack is untouched. A map-wide rule needs the OSM extract (not in the
   cloud container): roundabouts with signal nodes on their arms are the candidates.
 - Checked: the mark's camera before / after (lights and blue signs gone, yield sign stays), a view over the ring, npm test.
+
+## Place signs out of Tallinn: towns, alevikud, villages (19 Dec 2026, evening)
+- Martin: add the town limit signs, settlements and villages. `python3 scripts/street/build-place-signs.py <folder with asustusyksus.shp>`
+  (Maa- ja Ruumiamet, https://geoportaal.maaamet.ee/docs/haldus_asustus/asustusyksus_shp.zip, cp1257; needs public/city) ->
+  src/place-signs-data.json, drawn by src/signs.js with the Tallinn signs. Where a game car road (kind 1, or kind 2 4.5 m+) crosses
+  the line between two settlements: into a linn / alev / alevik (TYYP 4, 5, 7) the white 571 "Asula" sign with the name, leaving one
+  572 struck through; into a village (8) a blue name board, only on roads with a painted centre line. One per name and direction in
+  250 m, right-hand verge, not on another carriageway. Tallinn and its districts keep build-signs.py's signs; types 3..5 are kept
+  out of src/signs-data.json on purpose (its t 0 / 1 hull is the town of roads.js and build-rails.py). 750 signs, 129 places.
+- Not like the real ones yet: the real 571 stands at the first houses, often well inside the line; the village board's colour
+  (blue, white letters) is a guess, check it against a photo. OSM has 41 `traffic_sign=city_limit` nodes in the west: not used.
+
