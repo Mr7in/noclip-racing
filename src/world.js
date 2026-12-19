@@ -500,6 +500,10 @@ export class World {
 		this.manifest = await ( await fetch( './city/manifest.json' ) ).json();
 		const t = this.manifest.terrain;
 		this.t = t;
+		// The frame grew west and south in Dec 2026 (62 x 50 km) and its tiles kept their numbers: ( 0, 0 ) is still the tile at
+		// e0, n0 and the new ones are negative. tx0, ty0 = the first tile, nx, ny = how many; a map from before has none of these.
+		t.tx0 = t.tx0 || 0; t.ty0 = t.ty0 || 0; t.nx = t.nx || t.tiles; t.ny = t.ny || t.tiles; t.coarseH = t.coarseH || t.coarseW;
+		t.fe0 = t.e0 + t.tx0 * t.tile * t.cell; t.fn0 = t.n0 + t.ty0 * t.tile * t.cell; // the frame's south-west corner
 		this.coarse = new Int16Array( await ( await fetch( './city/coarse.bin' ) ).arrayBuffer() );
 		await Promise.all( [ this.loadShallows(), this.loadCrisp(), this.loadEdges() ] );
 		await this.loadHarbour();
@@ -526,7 +530,7 @@ export class World {
 
 				const gy = Math.floor( n / S ), gx = n % S;
 				if ( gx % step || gy % step ) continue;
-				this.coarse[ ( ty * per + gy / step ) * t.coarseW + tx * per + gx / step ] = SEA_NODE;
+				this.coarse[ ( ( ty - t.ty0 ) * per + gy / step ) * t.coarseW + ( tx - t.tx0 ) * per + gx / step ] = SEA_NODE;
 
 			}
 
@@ -564,7 +568,7 @@ export class World {
 
 	centre( key, a, smooth ) {
 
-		const t = this.t, S = t.tile + 1, R = 2 * S + 1, [ tx, ty ] = key.split( '_' ).map( Number ), o = ( ( ty * t.tiles + tx ) * 2 + ( smooth ? 1 : 0 ) ) * R, X = this.edges, f = smooth ? 0.5 : 1;
+		const t = this.t, S = t.tile + 1, R = 2 * S + 1, [ tx, ty ] = key.split( '_' ).map( Number ), o = ( ( ( ty - t.ty0 ) * t.nx + tx - t.tx0 ) * 2 + ( smooth ? 1 : 0 ) ) * R, X = this.edges, f = smooth ? 0.5 : 1;
 		const out = smooth ? new Float32Array( a.length ) : new Int16Array( a.length );
 		for ( let j = 0, k = 0; j < S; j ++ ) for ( let i = 0; i < S; i ++, k ++ ) {
 
@@ -621,7 +625,7 @@ export class World {
 					if ( l[ i + 1 ] === - 9999 ) continue;
 					const gy = Math.floor( l[ i ] / S ), gx = l[ i ] % S;
 					if ( gx % step || gy % step ) continue;
-					this.coarse[ ( ty * per + gy / step ) * t.coarseW + tx * per + gx / step ] = l[ i + 1 ];
+					this.coarse[ ( ( ty - t.ty0 ) * per + gy / step ) * t.coarseW + ( tx - t.tx0 ) * per + gx / step ] = l[ i + 1 ];
 
 				}
 
@@ -699,7 +703,7 @@ export class World {
 
 			e = { data: null };
 			const t = this.t;
-			e.promise = tx < 0 || ty < 0 || tx >= t.tiles || ty >= t.tiles
+			e.promise = tx < t.tx0 || ty < t.ty0 || tx >= t.tx0 + t.nx || ty >= t.ty0 + t.ny
 				? Promise.resolve()
 				: Promise.all( [ fetch( `./city/h_${key}.bin` ).then( r => r.arrayBuffer() ), t.smooth ? fetch( `./city/s_${key}.bin` ).then( r => r.arrayBuffer() ) : null ] ).then( ( [ b, sb ] ) => {
 
@@ -775,20 +779,20 @@ export class World {
 		// and several times a wheel a frame, and it made a new string every time (Mootor 2.0, 16 Dec 2026)
 		if ( tx !== this._stx || ty !== this._sty ) { this._stx = tx; this._sty = ty; this._sk = tx + '_' + ty; }
 		const e = this.tiles.get( this._sk );
-		let d, w, gx, gy, nx;
+		let d, w, gx, gy, nx, ny;
 		if ( e && e.data ) {
 
-			d = smooth ? e.smooth : e.data; w = t.tile + 1; nx = w;
+			d = smooth ? e.smooth : e.data; w = t.tile + 1; nx = w; ny = w;
 			gx = ( E - t.e0 - tx * span ) / t.cell; gy = ( N - t.n0 - ty * span ) / t.cell;
 
 		} else {
 
-			d = this.coarse; w = t.coarseW; nx = w;
-			gx = ( E - t.e0 ) / t.coarse; gy = ( N - t.n0 ) / t.coarse;
+			d = this.coarse; w = t.coarseW; nx = w; ny = t.coarseH;
+			gx = ( E - t.fe0 ) / t.coarse; gy = ( N - t.fn0 ) / t.coarse;
 
 		}
 
-		const x0 = Math.max( 0, Math.min( nx - 2, Math.floor( gx ) ) ), y0 = Math.max( 0, Math.min( nx - 2, Math.floor( gy ) ) );
+		const x0 = Math.max( 0, Math.min( nx - 2, Math.floor( gx ) ) ), y0 = Math.max( 0, Math.min( ny - 2, Math.floor( gy ) ) );
 		const ax = Math.min( 1, Math.max( 0, gx - x0 ) ), ay = Math.min( 1, Math.max( 0, gy - y0 ) );
 		const a = d[ y0 * w + x0 ], b = d[ y0 * w + x0 + 1 ], c = d[ ( y0 + 1 ) * w + x0 ], f = d[ ( y0 + 1 ) * w + x0 + 1 ];
 		return ( ( a * ( 1 - ax ) + b * ax ) * ( 1 - ay ) + ( c * ( 1 - ax ) + f * ax ) * ay ) / 10;
@@ -1732,7 +1736,7 @@ export class World {
 		if ( ! p ) {
 
 			const t = this.t;
-			p = tx < 0 || ty < 0 || tx >= t.tiles || ty >= t.tiles ? Promise.resolve( null ) : fetch( `./ground/g_${key}.webp` )
+			p = tx < t.tx0 || ty < t.ty0 || tx >= t.tx0 + t.nx || ty >= t.ty0 + t.ny ? Promise.resolve( null ) : fetch( `./ground/g_${key}.webp` )
 				.then( r => r.ok ? r.blob() : Promise.reject() )
 				.then( b => createImageBitmap( b, { imageOrientation: 'flipY' } ) ) // decoded off the main thread; row 0 is the south edge
 				.then( bmp => {

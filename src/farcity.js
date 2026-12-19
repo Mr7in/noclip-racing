@@ -122,11 +122,11 @@ export class FarCity {
 
 	buildGround( T, span ) {
 
-		const W = this.world, step = 125, n = Math.round( span / step ) + 1, cw = T.coarseW;
+		const W = this.world, step = 125, n = Math.round( span / step ) + 1, cw = T.coarseW, ch = T.coarseH; // (the far city is still the first frame's 36 x 36 km; the coarse terrain is the whole frame's)
 		const pos = new Float32Array( n * n * 3 ), col = new Float32Array( n * n * 3 );
 		const hAt = ( E, N ) => {
 
-			const gx = Math.min( cw - 1.001, Math.max( 0, ( E - T.e0 ) / T.coarse ) ), gy = Math.min( cw - 1.001, Math.max( 0, ( N - T.n0 ) / T.coarse ) );
+			const gx = Math.min( cw - 1.001, Math.max( 0, ( E - T.fe0 ) / T.coarse ) ), gy = Math.min( ch - 1.001, Math.max( 0, ( N - T.fn0 ) / T.coarse ) );
 			const x0 = Math.floor( gx ), y0 = Math.floor( gy ), ax = gx - x0, ay = gy - y0, d = W.coarse;
 			return ( ( d[ y0 * cw + x0 ] * ( 1 - ax ) + d[ y0 * cw + x0 + 1 ] * ax ) * ( 1 - ay ) + ( d[ ( y0 + 1 ) * cw + x0 ] * ( 1 - ax ) + d[ ( y0 + 1 ) * cw + x0 + 1 ] * ax ) * ay ) / 10;
 

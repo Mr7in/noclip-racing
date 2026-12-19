@@ -144,6 +144,18 @@ for ( let i = 0; i < H.length; i ++ ) if ( Number.isNaN( H[ i ] ) || H[ i ] === 
 
 	}
 
+	// west of the first frame the model's water stands at 0.2..0.4 m and the flood stops at the bays: there the sea is ETAK's
+	// (scripts/sea/export-sea.py -> <cache>/sea-mask.bin), where the model is not clearly land (a quay, a cliff's edge)
+	if ( cache && existsSync( join( cache, 'sea-mask.bin' ) ) ) {
+
+		const M = readFileSync( join( cache, 'sea-mask.bin' ) ), wx = Math.round( ( T_E0 - F_E0 ) / T_CELL );
+		if ( M.length !== H.length ) throw new Error( 'sea-mask.bin is not this frame' );
+		let m = 0;
+		for ( let y = 0; y < TH; y ++ ) for ( let x = 0; x < wx; x ++ ) { const i = y * TW + x; if ( M[ i ] && ! sea[ i ] && H[ i ] < 1.2 ) { sea[ i ] = 1; m ++; } }
+		console.log( 'sea from ETAK west of the first frame:', ( m * T_CELL * T_CELL / 1e6 ).toFixed( 1 ), 'km2' );
+
+	}
+
 	let n = 0;
 	for ( let i = 0; i < H.length; i ++ ) if ( sea[ i ] ) { H[ i ] = - 0.6; n ++; }
 	console.log( 'sea:', ( n * T_CELL * T_CELL / 1e6 ).toFixed( 1 ), 'km2' );

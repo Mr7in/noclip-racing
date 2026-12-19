@@ -7,6 +7,7 @@
 import os, zlib, json, functools, numpy as np
 ROOT = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..' ); CITY = ROOT + '/public/city'; S = 401; SEA = - 6
 _M = json.load( open( CITY + '/manifest.json' ) )[ 'terrain' ]; CENTRED = _M.get( 'centred' ); NT = _M[ 'tiles' ]
+TX0, TY0, NX, NY = _M.get( 'tx0', 0 ), _M.get( 'ty0', 0 ), _M.get( 'nx', NT ), _M.get( 'ny', NT ) # the frame since the west expansion: tiles from ( tx0, ty0 ), nx x ny of them
 _SH = json.load( open( ROOT + '/public/sea-shallows.json' ) )
 @functools.lru_cache( 60 )
 def _raw( p, tx, ty ): # h in dm, s in half dm, as world.js has them before anything else is laid on (the shallow sea is sea)
@@ -36,10 +37,10 @@ def tile( p, tx, ty ):
 	return np.where( n >= 2, SEA, np.where( sea, 0, q ).sum( 0 ) / np.maximum( 1, 4 - n ) ) / 10
 if __name__ == '__main__':
 	out = []
-	for ty in range( NT ):
-		for tx in range( NT ):
+	for ty in range( TY0, TY0 + NY ):
+		for tx in range( TX0, TX0 + NX ):
 			for p, k in ( ( 'h', 1 ), ( 's', 2 ) ):
 				w = _wide( p, tx, ty ); v = np.round( np.concatenate( [ w[ :S, S ], w[ S, ::-1 ] ] ) * k ).astype( np.int32 ) # up the east edge, then west along the north one
 				out.append( np.diff( v, prepend = 0 ).astype( np.int16 ) )
 	b = np.concatenate( out ); b = np.concatenate( [ b.view( np.uint8 )[ ::2 ], b.view( np.uint8 )[ 1::2 ] ] ).tobytes(); z = zlib.compress( b, 9 ) # low bytes, then high bytes
-	open( ROOT + '/public/terrain-edges.bin', 'wb' ).write( z ); print( NT * NT, 'tiles', len( b ), '->', len( z ), 'bytes' )
+	open( ROOT + '/public/terrain-edges.bin', 'wb' ).write( z ); print( NX * NY, 'tiles', len( b ), '->', len( z ), 'bytes' )

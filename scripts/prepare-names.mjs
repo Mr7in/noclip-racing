@@ -10,13 +10,15 @@ import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { toLest } from '../src/lest.js';
 
-const OUT = 'public/city';
+const OUT = process.env.CITY_OUT || 'public/city';
 const GRID_E = 40500, GRID_N = 5993000, CHUNK = 250;
 const OE = 542000, ON = 6589000;
 // the play area (scripts/area.json): streets are written for the chunks inside it and up to KEEP metres outside
-const AREA = JSON.parse( readFileSync( new URL( './area.json', import.meta.url ), 'utf8' ) ), KEEP = 600;
+const AREA = JSON.parse( readFileSync( new URL( process.env.AREA_FILE || './area.json', import.meta.url ), 'utf8' ) ), KEEP = 600;
+const E_MAX = + process.env.E_MAX || 1e9; // an added area built by itself (see prepare-city)
 function inArea( E, N ) {
 
+	if ( E > E_MAX ) return false;
 	let inside = false, d2 = 1e18;
 	for ( let i = 0, j = AREA.length - 1; i < AREA.length; j = i ++ ) {
 
@@ -34,7 +36,7 @@ const chunkInArea = key => { const [ cx, cy ] = key.split( '_' ).map( Number ); 
 if ( existsSync( OUT + '/names.json' ) && ! process.env.FORCE_CITY ) { console.log( 'street names already prepared' ); process.exit( 0 ); }
 
 let gz;
-const local = process.env.CITY_CACHE && process.env.CITY_CACHE + '/Tallinn.osm.gz';
+const local = process.env.CITY_CACHE && process.env.CITY_CACHE + '/' + ( process.env.OSM_FILE || 'Tallinn.osm.gz' );
 if ( local && existsSync( local ) ) gz = readFileSync( local );
 else for ( let a = 0; a < 3 && ! gz; a ++ ) {
 
@@ -48,7 +50,7 @@ else for ( let a = 0; a < 3 && ! gz; a ++ ) {
 }
 
 if ( ! gz ) { console.log( 'street names skipped: no osm' ); writeFileSync( OUT + '/names.json', '[]' ); writeFileSync( OUT + '/streets.json', '{"names":[],"lines":[]}' ); process.exit( 0 ); }
-const xml = gunzipSync( gz ).toString( 'utf8' );
+const xml = ( gz[ 0 ] === 0x1f && gz[ 1 ] === 0x8b ? gunzipSync( gz ) : gz ).toString( 'utf8' );
 
 // ---- parse (one element per line) ----
 const nodes = new Map(); // id -> [x, z]

@@ -66,7 +66,8 @@ def osm_areas():
 	cur = None; tags = None; members = None; kind = 0
 	rx_id = re.compile( r' id="(-?\d+)"' ); rx_lat = re.compile( r' lat="([\d.\-]+)"' ); rx_lon = re.compile( r' lon="([\d.\-]+)"' )
 	rx_ref = re.compile( r' ref="(-?\d+)"' ); rx_k = re.compile( r' k="([^"]*)"' ); rx_v = re.compile( r' v="([^"]*)"' ); rx_role = re.compile( r' role="([^"]*)"' ); rx_type = re.compile( r' type="([^"]*)"' )
-	for line in gzip.open( os.path.join( CACHE, 'Tallinn.osm.gz' ), 'rt', encoding = 'utf-8' ):
+	osm = os.path.join( CACHE, os.environ.get( 'OSM_FILE', 'Tallinn.osm.gz' ) ) # OSM_FILE: another extract, gzipped or plain XML (see prepare-extra)
+	for line in ( gzip.open( osm, 'rt', encoding = 'utf-8' ) if open( osm, 'rb' ).read( 2 ) == b'\x1f\x8b' else open( osm, encoding = 'utf-8' ) ):
 		s = line.strip()
 		if s.startswith( '<node' ):
 			nodes[ int( rx_id.search( s ).group( 1 ) ) ] = ( float( rx_lon.search( s ).group( 1 ) ), float( rx_lat.search( s ).group( 1 ) ) )

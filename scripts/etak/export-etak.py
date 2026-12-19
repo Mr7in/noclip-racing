@@ -4,7 +4,8 @@
 import shapefile, json, sys, os
 from shapely.geometry import shape, box, mapping
 from shapely.ops import transform
-E0, E1, N0, N1 = 526000, 562000, 6570000, 6606000
+# the frame since the west expansion (Dec 2026); ETAK_FRAME=E0,E1,N0,N1 exports a part of it (an added area built by itself)
+E0, E1, N0, N1 = [ int( v ) for v in os.environ[ 'ETAK_FRAME' ].split( ',' ) ] if os.environ.get( 'ETAK_FRAME' ) else ( 500000, 562000, 6556000, 6606000 )
 src, out = sys.argv[ 1 ], sys.argv[ 2 ]
 LAYERS = {  # file -> { tyyp: class name }
 	'E_501_tee_a': { 10: 'traffic', 20: 'parking', 30: 'busstation', 40: 'runway', 50: 'sport', 60: 'pedestrian', 999: 'otherroad', 997: 'otherroad' },
