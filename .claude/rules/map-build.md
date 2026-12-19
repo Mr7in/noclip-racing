@@ -356,7 +356,14 @@ paths:
 - Every shipped cause leaves a test: a check in `scripts/health/invariants.mjs` (plain Node, in `npm test`) or, where only the
   browser can tell, the place in `scripts/health/golden.json`. First entries: the forks of 19 Dec 2026 (streets.md, src/forks.js).
 - `python3 scripts/health/why.py OUT.json` groups the open jumps by what is drawn on each side of them: start a fixer run with it.
-- Detectors still to build, in this order, specs in the project doc: 2 holes and pokes in the carriageway, 3 generator
+- **Detector 2, holes and pokes: `python3 scripts/health/holes.py [N | "x,z" ... | list]`** (19 Dec 2026, night; the counting is roll-holes.js, 0.2 s a square once its streets stand). It rasters the triangles the game has really built, streets and 5 m ground, on 0.5 m cells
+  inside the car ways (0.4 m in from the edge) at the way's own level: `hole` nothing drawn, `bare` ground of no road class, `poke` ground over the asphalt, `lake` water in a pit of the terrain model. Between two carriageways (up to 14 m) only a hole with drawn surface
+  within 2 m on both sides counts, and the narrow end of the opening between two bridges does not. Another module's floor is found with a ray and left out. Its count stands beside the headline (`extra.holes`) and in the gate, square by square.
+  Recall: with the old code put back it finds the Pirita chequerboard, the Ülemiste slits and the false lake, and none of them today. Of its first 24 finds about half were plain to see, 3 lie under a deck or behind a house, 1 was a real lawn strip.
+  Not in it: paving and walls over the asphalt (lanes.py feels those), the turns at junctions, tunnels. view.py with the car standing on the place hides it: look from 14..22 m.
+- The first cause it found: the 5 m ground mesh stood over a street that runs in a hollow (green patches in the asphalt, 2668,372; -4883,1014; a sawtooth edge at -1562,-1091). roads.js `c.dip` did this only for blended forks; now for every street cell a metre inside
+  the edge where the ground stands over the drawn asphalt. 15 squares 43 -> 25 places, none new.
+- Detectors still to build, in this order, specs in the project doc: 3 generator
   invariants, 4 near-coplanar surfaces (facade flicker, asphalt slivers), 5 the game's own motion log (nightly on Martin's RTX
   desktop and sampled from players), then street furniture clearance.
 

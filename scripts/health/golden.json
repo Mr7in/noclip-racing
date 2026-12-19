@@ -22,5 +22,10 @@
   {"id": "cutting-floor-3317", "x": 3317, "z": 137, "what": "the cutting floor sheet lies under the lanes", "check": "lanes.py: no jump over 0.15 m within 10 m"},
   {"id": "tram-deck-seam-95", "x": 95, "z": 2000, "what": "tram bed's ghost piece over the chunk seam 0.31 m above the lanes on the Pärnu mnt viaduct (tram-decks.js)", "check": "lanes.py: no place within 20 m"},
   {"id": "west-way-id-9928", "x": -9928, "z": 12748, "what": "a west service lane took the hand width 7.5 m of a way in the old map with the same id (way-ids.js)", "check": "view.py -9928,12748,45,120,55: the lane between the houses is 4.5 m wide"},
-  {"id": "ramp-wall-5473", "x": -5473, "z": 2094, "what": "yard lane lay over the sunk ramp's wall: 0.28 m", "check": "lanes.py: no place within 10 m"}
+  {"id": "ramp-wall-5473", "x": -5473, "z": 2094, "what": "yard lane lay over the sunk ramp's wall: 0.28 m", "check": "lanes.py: no place within 10 m"},
+  {"id": "lawn-patch-2668", "x": 2668, "z": 372, "what": "a patch of lawn through the street's asphalt: the 5 m ground mesh stood over a street in a hollow (c.dip over every street cell)", "check": "holes.py: no poke within 20 m"},
+  {"id": "lawn-patch-4883", "x": -4883, "z": 1014, "what": "the same at a fork by Rocca al Mare", "check": "holes.py: no poke over 1 m2 within 20 m"},
+  {"id": "pirita-chequer", "x": 5175, "z": -3328, "what": "chequerboard of holes between the two decks", "check": "holes.py: no hole within 100 m"},
+  {"id": "ulemiste-slits", "x": 1862, "z": 1616, "what": "slits with the sky in them on the cutting's floor", "check": "holes.py: no hole within 100 m"},
+  {"id": "false-lake-228", "x": -228, "z": -1689, "what": "a lake in an old building pit of the terrain model", "check": "holes.py: no lake"}
 ]

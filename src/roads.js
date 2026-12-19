@@ -4787,19 +4787,23 @@ export class Roads {
 		yield; if ( ! c.alive ) return;
 		// The ground is a 5 m mesh: across a blended fork it ran straight from the high street to the low one and came through the asphalt as a
 		// green blade (2606,500). Its nodes round such cells go down until it lies 3 cm under every one of them (visGround, dipAt).
+		// The same where a plain street runs in a hollow narrower than the mesh (2668,372; -4883,1014; map health holes.py, 19 Dec 2026): there only
+		// where the ground does stand over the drawn asphalt, a metre inside the street's edge.
 		c.dip = null;
-		if ( FORK ) {
+		if ( LV[ 0 ] ) {
 
 			const G5 = new Float32Array( 51 * 51 ).fill( NaN ), dip = new Float32Array( 51 * 51 ), V = LV[ 0 ];
 			const g = ( a, b ) => { const q = b * 51 + a; return G5[ q ] === G5[ q ] ? G5[ q ] : ( G5[ q ] = W.visGround( ox + Math.min( a * 5, 249.99 ), oz - Math.min( b * 5, 249.99 ) ) ); };
 			let any = false;
-			for ( let k = 0; k < N * N; k ++ ) if ( FORK[ k ] ) {
+			for ( let k = 0; k < N * N; k ++ ) if ( V[ k ] === V[ k ] ) {
 
-				const i = k % N, j = ( k - i ) / N, a = Math.floor( i / 5 ), b = Math.floor( j / 5 ), u = ( i + 0.5 ) / 5 - a, v = ( j + 0.5 ) / 5 - b;
+				if ( ( k & 8191 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; }
+				const fork = FORK && FORK[ k ], i = k % N, j = ( k - i ) / N, a = Math.floor( i / 5 ), b = Math.floor( j / 5 ), u = ( i + 0.5 ) / 5 - a, v = ( j + 0.5 ) / 5 - b;
 				const A = g( a, b ), Bq = g( a + 1, b ), C = g( a, b + 1 ), E = g( a + 1, b + 1 );
 				// either way the square is cut in two triangles, the higher of the two
 				const y = Math.max( u > v ? A + ( Bq - A ) * u + ( E - Bq ) * v : A + ( E - C ) * u + ( C - A ) * v, u + v < 1 ? A + ( Bq - A ) * u + ( C - A ) * v : E + ( C - E ) * ( 1 - u ) + ( Bq - E ) * ( 1 - v ) );
 				const over = y - V[ k ] + 0.03;
+				if ( ! fork && ( over < 0.07 || i < 1 || j < 1 || i > N - 2 || j > N - 2 || V[ k - 1 ] !== V[ k - 1 ] || V[ k + 1 ] !== V[ k + 1 ] || V[ k - N ] !== V[ k - N ] || V[ k + N ] !== V[ k + N ] ) ) continue;
 				if ( over > 0 && over < 0.8 ) { any = true; for ( const q of [ b * 51 + a, b * 51 + a + 1, b * 51 + a + 51, b * 51 + a + 52 ] ) dip[ q ] = Math.max( dip[ q ], over ); }
 
 			}
