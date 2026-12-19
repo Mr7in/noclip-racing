@@ -85,7 +85,7 @@ import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
 import { Bench, BENCH_SECS, BENCH_VER, points as benchPoints } from './bench.js';
 import { Ultra } from './ultra.js';
-import { ReplayBuffer, ReplayMark, replayState, replayCamera, wheelRate, frameSize, clipCode, clipPlace, REPLAY_CAMS, REPLAY_RATES, REPLAY_FRAMES } from './replay.js';
+import { ReplayBuffer, ReplayMark, replayState, replayCamera, wheelRate, frameSize, clipCut, clipCode, clipPlace, REPLAY_CAMS, REPLAY_RATES, REPLAY_FRAMES } from './replay.js';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -3699,13 +3699,13 @@ function pollPad( dt ) {
 	padLast = gp;
 	if ( ctlUI.pad( gp ) ) return null; // the controls page waits for a button: nothing else reads the pad meanwhile
 
-	// replay: A plays / holds, X speed, Y the frame, LB / RB the camera, the stick or the D-pad winds, B / Start close
+	// replay: A plays / holds, X speed, Y the frame, LB / RB the camera, the stick or the D-pad winds, D-pad up / down the cut's start / end, B / Start close
 	if ( replay ) {
 
 		const ax = Math.abs( gp.axes[ 0 ] || 0 ) > 0.25 ? gp.axes[ 0 ] : ( gp.buttons[ 15 ] && gp.buttons[ 15 ].pressed ? 1 : 0 ) - ( gp.buttons[ 14 ] && gp.buttons[ 14 ].pressed ? 1 : 0 );
 		if ( ax ) replaySeek( replay.t + ax * dt * 4 );
 		{ const dz = v => Math.abs( v ) < 0.15 ? 0 : v, zi = ( gp.buttons[ 7 ] || { value: 0 } ).value, zo = ( gp.buttons[ 6 ] || { value: 0 } ).value; replayOrbit( - dz( gp.axes[ 2 ] || 0 ) * dt * 1.6, - dz( gp.axes[ 3 ] || 0 ) * dt, Math.exp( ( zo - zi ) * dt * 1.4 ) ); }
-		if ( ev[ 0 ] ) replayKey( 'Space' ); else if ( ev[ 2 ] ) replayKey( 'KeyS' ); else if ( ev[ 3 ] ) replayKey( 'KeyF' ); else if ( ev[ 4 ] || ev[ 5 ] ) replayKey( 'KeyC' ); else if ( ev[ 1 ] || ev[ 9 ] ) replayClose();
+		if ( ev[ 0 ] ) replayKey( 'Space' ); else if ( ev[ 2 ] ) replayKey( 'KeyS' ); else if ( ev[ 3 ] ) replayKey( 'KeyF' ); else if ( ev[ 4 ] || ev[ 5 ] ) replayKey( 'KeyC' ); else if ( ev[ 12 ] ) replayKey( 'KeyI' ); else if ( ev[ 13 ] ) replayKey( 'KeyO' ); else if ( ev[ 1 ] || ev[ 9 ] ) replayClose();
 		return null;
 
 	}
@@ -6877,7 +6877,8 @@ function replayOpen( src ) {
 	// the eight seconds round the last big moment, else the last eight
 	const m = rbuf.marks.filter( m => m.t > rbuf.t0 + 0.5 && m.t <= rbuf.t1 ).pop();
 	const a = Math.max( rbuf.t0, Math.min( rbuf.t1 - 2, m ? m.t - 5 : rbuf.t1 - 8 ) );
-	replay = { t: a, a, play: true, rate: 1, cam: 'chase', frame: REPLAY_FRAMES.includes( S.rpFrame ) ? S.rpFrame : 'full', idle: 0, drag: false,
+	// b: the clip's end (the cut on the timeline). three seconds after the moment, so what came of it is in it
+	replay = { t: a, a, b: m ? Math.min( rbuf.t1, Math.max( a + 2, m.t + 3 ) ) : rbuf.t1, grab: '', cut: false, play: true, rate: 1, cam: 'chase', frame: REPLAY_FRAMES.includes( S.rpFrame ) ? S.rpFrame : 'full', idle: 0, drag: false,
 		wF: 0, wR: 0, R: { side: 1, dir: new THREE.Vector3(), look: new THREE.Vector3(), cut: true, orb: { yaw: camYaw + Math.PI + 0.6, pitch: 0.18, dist: 8 }, tv: { pos: new THREE.Vector3(), set: false, side: 1, blind: 0, fov: 0 } } };
 	rbuf.at( a, rpSt );
 	_rf.set( 0, 0, 1 ).applyQuaternion( rpSt.quat ); replay.R.dir.set( _rf.x, 0, _rf.z );
@@ -6889,7 +6890,8 @@ function replayOpen( src ) {
 	if ( document.pointerLockElement ) document.exitPointerLock();
 	$( 'hud' ).style.display = 'none'; $( 'touch' ).style.display = 'none'; $( 'replay' ).style.display = 'flex';
 	document.body.classList.add( 'rp-open' );
-	$( 'rp-seek' ).min = 0; $( 'rp-seek' ).max = Math.round( rbuf.secs * 100 );
+	$( 'rp-marks' ).replaceChildren( ...rbuf.marks.filter( m => m.t > rbuf.t0 && m.t <= rbuf.t1 ).map( m => { const i = document.createElement( 'i' ); i.style.left = ( m.t - rbuf.t0 ) / rbuf.secs * 100 + '%'; return i; } ) );
+	$( 'rp-ha' ).title = t( 'Klipi algus (I)' ); $( 'rp-hb' ).title = t( 'Klipi lõpp (O)' );
 	fitView(); replayUI();
 	track( 'replay', 'open', src + ( m ? ' ' + m.kind : '' ) );
 
@@ -6908,7 +6910,18 @@ function replayClose() {
 
 }
 
-function replaySeek( tt ) { const P = replay; if ( ! P || rpRec ) return; P.t = Math.max( rbuf.t0, Math.min( rbuf.t1, tt ) ); P.a = Math.min( P.t, rbuf.t1 - 1 ); P.R.cut = true; P.idle = 0; }
+// the whole film can be looked through; outside the cut it stands still (playing goes round inside the cut)
+function replaySeek( tt ) { const P = replay; if ( ! P || rpRec || rpClip ) return; P.t = Math.max( rbuf.t0, Math.min( rbuf.t1, tt ) ); P.R.cut = true; P.idle = 0; if ( P.play && ( P.t < P.a || P.t > P.b ) ) { P.play = false; replayUI(); } }
+// one end of the cut ('a' the start, 'b' the end) to time tt; the picture shows the frame it is put on
+function replayCut( edge, tt, push ) {
+
+	const P = replay; if ( ! P || rpRec || rpClip ) return;
+	const c = clipCut( P, edge, tt, rbuf.t0, rbuf.t1, push ); P.a = c.a; P.b = c.b;
+	P.t = P[ edge ]; P.R.cut = true; P.idle = 0;
+	if ( ! P.cut ) { P.cut = true; track( 'replay', 'cut' ); }
+	replayUI();
+
+}
 // the free camera: turned by dragging on the picture, the right stick, zoomed by the wheel, the triggers, Q / E
 function replayOrbit( dyaw, dpitch, zoom = 1 ) { const P = replay; if ( ! P || P.cam !== 'free' || rpClip ) return; const O = P.R.orb; O.yaw += dyaw; O.pitch = Math.max( - 0.05, Math.min( 1.4, O.pitch + dpitch ) ); O.dist = Math.max( 3.2, Math.min( 30, O.dist * zoom ) ); P.idle = 0; }
 function replayUI() {
@@ -6916,7 +6929,11 @@ function replayUI() {
 	const P = replay; if ( ! P ) return;
 	$( 'rp-play' ).textContent = P.play ? '❚❚' : '▶'; $( 'rp-play' ).setAttribute( 'aria-label', t( P.play ? 'Peata' : 'Mängi' ) );
 	$( 'rp-rate' ).textContent = ( P.rate === 1 ? '1' : P.rate === 0.5 ? '0,5' : '0,25' ) + '×';
-	$( 'rp-cam' ).textContent = t( RP_NAMES[ P.cam ] ); $( 'rp-frame' ).textContent = t( RP_NAMES[ P.frame ] );
+	$( 'rp-cam' ).textContent = t( RP_NAMES[ P.cam ] ); $( 'rp-frame' ).textContent = t( P.frame === 'full' && isNarrow() ? 'Terve' : RP_NAMES[ P.frame ] );
+	// the cut on the timeline, and how long the clip comes out (slow motion makes it longer)
+	const x = v => ( v - rbuf.t0 ) / Math.max( 0.01, rbuf.secs ) * 100, s = $( 'rp-tl' ).style;
+	s.setProperty( '--a', x( P.a ) + '%' ); s.setProperty( '--b', x( P.b ) + '%' );
+	$( 'rp-time' ).textContent = ( ( P.b - P.a ) / P.rate ).toFixed( 1 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' s';
 
 }
 
@@ -6927,11 +6944,12 @@ function replayKey( code ) {
 	if ( rpRec ) { if ( code === 'Escape' ) replayRecStop( false ); return; } // while the clip is filmed nothing changes under it
 	if ( rpClip ) { if ( code === 'Escape' ) replayDoneClose(); return; }
 	if ( code === 'Escape' || code === 'KeyK' ) return replayClose();
-	if ( code === 'Space' || code === 'Enter' ) { P.play = ! P.play; if ( P.play && P.t >= rbuf.t1 - 0.05 ) { P.t = P.a; P.R.cut = true; } }
+	if ( code === 'Space' || code === 'Enter' ) { P.play = ! P.play; if ( P.play && ( P.t >= P.b - 0.05 || P.t < P.a ) ) { P.t = P.a; P.R.cut = true; } }
 	else if ( code === 'KeyC' ) { P.cam = REPLAY_CAMS[ ( REPLAY_CAMS.indexOf( P.cam ) + 1 ) % REPLAY_CAMS.length ]; P.R.cut = true; track( 'replay', 'cam', P.cam ); }
 	else if ( code === 'KeyS' ) { P.rate = REPLAY_RATES[ ( REPLAY_RATES.indexOf( P.rate ) + 1 ) % REPLAY_RATES.length ]; }
 	else if ( code === 'KeyF' ) { P.frame = REPLAY_FRAMES[ ( REPLAY_FRAMES.indexOf( P.frame ) + 1 ) % REPLAY_FRAMES.length ]; S.rpFrame = P.frame; store.set( 'rpFrame', P.frame ); fitView(); track( 'replay', 'frame', P.frame ); }
-	else if ( code === 'ArrowLeft' ) replaySeek( P.t - 0.5 ); else if ( code === 'ArrowRight' ) replaySeek( P.t + 0.5 );
+	else if ( code === 'ArrowLeft' ) replaySeek( P.t - ( P.play ? 0.5 : 0.1 ) ); else if ( code === 'ArrowRight' ) replaySeek( P.t + ( P.play ? 0.5 : 0.1 ) );
+	else if ( code === 'KeyI' ) replayCut( 'a', P.t, true ); else if ( code === 'KeyO' ) replayCut( 'b', P.t, true );
 	else if ( code === 'KeyQ' || code === 'KeyE' ) replayOrbit( 0, 0, code === 'KeyQ' ? 1.15 : 1 / 1.15 );
 	replayUI();
 
@@ -6940,7 +6958,7 @@ function replayKey( code ) {
 function replayFrame( dt ) {
 
 	const P = replay;
-	if ( P.play && ! P.drag ) { P.t += dt * P.rate; if ( P.t >= rbuf.t1 ) { if ( rpRec ) P.t = rbuf.t1; else { P.t = P.a; P.R.cut = true; } } }
+	if ( P.play && ! P.drag ) { P.t += dt * P.rate; if ( P.t >= P.b ) { if ( rpRec ) P.t = P.b; else { P.t = P.a; P.R.cut = true; } } }
 	const st = rbuf.at( P.t, rpSt ), moving = P.play && ! P.drag;
 	// the wheels turn with the film: slowly in slow motion, so the rim is seen going round (replay.js wheelRate)
 	if ( moving ) { P.wF += wheelRate( st.omF, P.rate ) * dt; P.wR += wheelRate( st.omR, P.rate ) * dt; }
@@ -6980,8 +6998,7 @@ function replayFrame( dt ) {
 	present( scene, camera );
 	rpMark.draw( renderer, w, h );
 	// the bar: where the film is; it goes away while the film runs untouched (a screen recording wants a clean picture)
-	if ( ! P.drag ) $( 'rp-seek' ).value = Math.round( ( P.t - rbuf.t0 ) * 100 );
-	$( 'rp-time' ).textContent = '−' + Math.max( 0, rbuf.t1 - P.t ).toFixed( 1 ).replace( '.', ',' ) + ' s';
+	$( 'rp-head' ).style.left = ( P.t - rbuf.t0 ) / Math.max( 0.01, rbuf.secs ) * 100 + '%';
 	replayRecTick();
 	P.idle = moving ? P.idle + dt : 0;
 	$( 'replay' ).classList.toggle( 'idle', P.idle > 2.6 );
@@ -7015,8 +7032,8 @@ function replayHigh( kind, back ) {
 
 }
 
-// ---- the clip (19 Dec 2026, Martin: "peaks olema lihtsalt share nupp"): "Jaga" films the picture itself, from the start mark
-// to the end of the film (10 s of it at most) at the speed and with the camera and frame that are set, with the game's sound,
+// ---- the clip (19 Dec 2026, Martin: "peaks olema lihtsalt share nupp"): "Jaga" films the picture itself, from the start of
+// the cut to its end at the speed and with the camera and frame that are set, with the game's sound,
 // and then offers the phone's share sheet (or a download). MediaRecorder on the canvas' own stream: what is seen is what is
 // filmed, in real time, bar and buttons not in it (they are the page, not the canvas). Notes: game-modes.md "Replay".
 let rpRec = null;
@@ -7034,7 +7051,7 @@ function replayRecStart() {
 	let tap = null;
 	try { if ( audio.ctx && audio.comp ) { tap = audio.ctx.createMediaStreamDestination(); audio.comp.connect( tap ); for ( const a of tap.stream.getAudioTracks() ) stream.addTrack( a ); } } catch ( e ) { tap = null; }
 	const px = canvasEl.width * canvasEl.height, rec = new MediaRecorder( stream, { mimeType: mime, videoBitsPerSecond: Math.round( Math.max( 6e6, Math.min( 16e6, px * 6 ) ) ), audioBitsPerSecond: 128000 } );
-	const R = rpRec = { rec, tap, stream, mime, pr0, chunks: [], t0: P.a, t1: Math.min( rbuf.t1, P.a + 10 ), stop: false, ok: false };
+	const R = rpRec = { rec, tap, stream, mime, pr0, chunks: [], t0: P.a, t1: P.b, stop: false, ok: false };
 	rec.ondataavailable = e => { if ( e.data && e.data.size ) R.chunks.push( e.data ); };
 	rec.onstop = () => {
 
@@ -7051,7 +7068,7 @@ function replayRecStart() {
 	P.t = R.t0; P.play = true; P.drag = false; P.R.cut = true; P.wF = P.wR = 0;
 	document.body.classList.add( 'rp-rec' );
 	rec.start( 500 );
-	track( 'replay', 'rec', P.cam + ' ' + P.frame + ' ' + P.rate );
+	track( 'replay', 'rec', P.cam + ' ' + P.frame + ' ' + P.rate + ' ' + Math.round( P.b - P.a ) + 's' );
 	replayUI();
 
 }
@@ -7094,9 +7111,35 @@ $( 'rp-play' ).onclick = () => replayKey( 'Space' );
 $( 'rp-rate' ).onclick = () => replayKey( 'KeyS' );
 $( 'rp-cam' ).onclick = () => replayKey( 'KeyC' );
 $( 'rp-frame' ).onclick = () => replayKey( 'KeyF' );
-$( 'rp-seek' ).addEventListener( 'pointerdown', () => { if ( replay ) replay.drag = true; } );
-$( 'rp-seek' ).addEventListener( 'input', e => { if ( replay ) { replaySeek( rbuf.t0 + e.target.value / 100 ); replay.drag = true; } } );
-for ( const ev of [ 'pointerup', 'pointercancel', 'change' ] ) $( 'rp-seek' ).addEventListener( ev, () => { if ( replay ) replay.drag = false; } );
+// the timeline: a finger within reach of a handle takes that end of the cut (and keeps its distance to it, so nothing jumps),
+// anywhere else it winds the film
+{
+
+	const tl = $( 'rp-tl' ), tAt = x => { const r = $( 'rp-in' ).getBoundingClientRect(); return rbuf.t0 + ( x - r.left ) / Math.max( 1, r.width ) * rbuf.secs; };
+	let id = null, off = 0;
+	tl.addEventListener( 'pointerdown', e => {
+
+		const P = replay; if ( ! P || rpRec || rpClip || id !== null || e.button > 0 ) return;
+		e.preventDefault(); id = e.pointerId; tl.setPointerCapture( id );
+		const d = k => { const r = $( 'rp-h' + k ).getBoundingClientRect(); return Math.abs( e.clientX - ( r.left + r.width / 2 ) ); }, da = d( 'a' ), db = d( 'b' );
+		P.grab = Math.min( da, db ) <= ( e.pointerType === 'mouse' ? 11 : 24 ) ? ( da <= db ? 'a' : 'b' ) : 'head';
+		P.drag = true; tl.dataset.grab = P.grab;
+		if ( P.grab === 'head' ) { off = 0; replaySeek( tAt( e.clientX ) ); } else { off = P[ P.grab ] - tAt( e.clientX ); replayCut( P.grab, P[ P.grab ] ); }
+
+	} );
+	tl.addEventListener( 'pointermove', e => { const P = replay; if ( ! P || e.pointerId !== id ) return; const tt = tAt( e.clientX ) + off; if ( P.grab === 'head' ) replaySeek( tt ); else replayCut( P.grab, tt ); } );
+	const up = e => {
+
+		if ( e.pointerId !== id ) return;
+		id = null; delete tl.dataset.grab;
+		const P = replay; if ( ! P ) return;
+		if ( P.grab === 'b' && P.play ) { P.t = Math.max( P.a, P.b - 1.5 ); P.R.cut = true; } // the end just set is seen running into it
+		P.grab = ''; P.drag = false;
+
+	};
+	for ( const ev of [ 'pointerup', 'pointercancel', 'lostpointercapture' ] ) tl.addEventListener( ev, up );
+
+}
 addEventListener( 'pointermove', () => { if ( replay ) replay.idle = 0; } );
 addEventListener( 'pointerdown', () => { if ( replay ) replay.idle = 0; } );
 

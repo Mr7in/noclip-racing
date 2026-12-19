@@ -8,6 +8,19 @@ export const REPLAY_SECS = 20, REPLAY_HZ = 30;
 const N = REPLAY_SECS * REPLAY_HZ, F = 20; // fields a sample: t, pos 3, quat 4, steer, rpm, speed, throttle, slide, len 4, front / rear wheel speed (rad/s, the sample's mean), smoke
 export const REPLAY_CAMS = [ 'chase', 'low', 'side', 'tv', 'free' ], REPLAY_RATES = [ 1, 0.5, 0.25 ], REPLAY_FRAMES = [ 'full', 'tall', 'wide' ];
 
+// ---- the cut: the clip is the film from `a` to `b`, never shorter than half a second ----
+export const CLIP_MIN = 0.5;
+// one end of the cut goes to time t (edge 'a' or 'b'). `push`: the end was set where the film stands (a key, the pad) and not
+// dragged, so a start set past the old end moves that end out to the film's end (and the other way round) instead of stopping at it
+export function clipCut( c, edge, t, t0, t1, push = false ) {
+
+	let { a, b } = c;
+	if ( edge === 'a' ) { if ( push && t >= b ) b = t1; a = Math.max( t0, Math.min( b - CLIP_MIN, t ) ); }
+	else { if ( push && t <= a ) a = t0; b = Math.min( t1, Math.max( a + CLIP_MIN, t ) ); }
+	return { a, b };
+
+}
+
 // ---- the link in the picture: /c/<code> = the place, the heading and the car (36 bits in base 36) ----
 export function clipCode( x, z, yaw, carIndex ) {
 

@@ -2,7 +2,7 @@
 // between samples, and a clip's link code goes to the place and back.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { ReplayBuffer, replayState, clipCode, clipPlace, frameSize, wheelRate, REPLAY_SECS } from '../src/replay.js';
+import { ReplayBuffer, replayState, clipCode, clipPlace, frameSize, wheelRate, clipCut, REPLAY_SECS } from '../src/replay.js';
 
 const car = ( x ) => ( { vpos: new THREE.Vector3( x, 1, 0 ), quat: new THREE.Quaternion(), steer: 0.1, rpm: 3000 + x, speed: 20, slide: 0, wheels: [ 0, 1, 2, 3 ].map( () => ( { len: 0.2, omega: 60 } ) ) } );
 for ( const fps of [ 240, 60, 12 ] ) {
@@ -34,4 +34,10 @@ assert.equal( clipPlace( 'not a code!' ), null ); assert.equal( clipPlace( '' ),
 assert.deepEqual( frameSize( 'tall', 1920, 1080 ), [ 608, 1080 ] ); assert.deepEqual( frameSize( 'wide', 390, 844 ), [ 390, 219 ] ); assert.deepEqual( frameSize( 'full', 390, 844 ), [ 390, 844 ] );
 // slow motion: the rim goes round slowly, never faster on screen than 30 rad/s
 assert.equal( wheelRate( 150, 1 ), 150 ); assert.equal( wheelRate( 80, 0.25 ), 20 ); assert.equal( wheelRate( 200, 0.5 ), 30 ); assert.equal( wheelRate( - 200, 0.25 ), - 30 );
+// the cut: an end stays in the film and half a second from the other; a key past the other end pushes that one out
+const cut = ( e, t, p ) => { const c = clipCut( { a: 105, b: 112 }, e, t, 100, 120, p ); return [ c.a, c.b ]; };
+assert.deepEqual( cut( 'a', 108 ), [ 108, 112 ] ); assert.deepEqual( cut( 'a', 90 ), [ 100, 112 ] ); assert.deepEqual( cut( 'a', 115 ), [ 111.5, 112 ] );
+assert.deepEqual( cut( 'b', 130 ), [ 105, 120 ] ); assert.deepEqual( cut( 'b', 101 ), [ 105, 105.5 ] );
+assert.deepEqual( cut( 'a', 115, true ), [ 115, 120 ] ); assert.deepEqual( cut( 'b', 102, true ), [ 100, 102 ] );
+assert.deepEqual( cut( 'b', 105.2, true ), [ 105, 105.5 ] ); assert.deepEqual( cut( 'a', 120, true ), [ 119.5, 120 ] );
 console.log( 'replay: ok' );

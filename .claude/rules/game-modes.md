@@ -285,15 +285,25 @@ paths:
   film's revs (audio.update reads the live car there).
 - **The clip: "Jaga"** (19 Dec, 01:23, Martin: "peaks olema lihtsalt share nupp"; this is step 2 in its simple form, he passed
   step 1 on his computer). main.js `replayRecStart`: MediaRecorder on `canvasEl.captureStream( 60 )` plus the game's sound
-  (`audio.comp` into a MediaStreamDestination: engine, tyres, music), in real time, from the start mark `P.a` to the end of the
-  film, 10 s of film at most, at the camera, frame and speed that are set (a 0.25 clip of 10 s of film takes 40 s). mp4 (H.264 +
+  (`audio.comp` into a MediaStreamDestination: engine, tyres, music), in real time, from the cut's start `P.a` to its end `P.b`
+  (20 s of film at most: the whole of it), at the camera, frame and speed that are set (a 0.25 clip of 10 s of film takes 40 s). mp4 (H.264 +
   AAC) where the browser records it, else webm. The pixel ratio goes up for the filming so the short side is 720 px or more.
   The mark is in the canvas, so it is in the clip; the bar is the page, so it is not. Then the panel #rp-done: the clip playing,
   "Jaga" = `navigator.share( { files } )` (its own tap: a share needs a fresh gesture), "Laadi alla", "Tagasi". Where
   `canShare( files )` is false only the download shows. Events `replay` `rec`, `clip` (type, MB), `share`, `shared`, `save`, `share-no`.
-  Not built: frame-stepped WebCodecs export (a slow device drops frames in a real-time clip), trimming the end.
+  Not built: frame-stepped WebCodecs export (a slow device drops frames in a real-time clip).
   Seen headless: an 8 s mp4 comes out and plays. **Not tried: the share sheet on a phone, the sound in the clip.**
 - **The mark shows `tallinn.racing` only** (Martin, 19 Dec, 01:42); the clip's link `https://tallinn.racing/c/<code>` is the text of the share ("Proovi ise samas kohas: ..."), where it can be tapped. A downloaded clip carries no link.
+- **The cut** (19 Dec, 11:24, Martin: the player should pick where the clip starts and ends on the timeline). #rp-tl replaced the
+  range input: the whole film, two handles (`P.a`, `P.b`; replay.js `clipCut`, at least 0.5 s apart), white ticks at the big
+  moments, the playhead. Dragging a handle shows the frame it stands on; play goes round inside the cut; anywhere else on the line
+  winds the film, and outside the cut the film stands. Keys I / O and D-pad up / down put the start / end where the film stands;
+  arrows step 0.1 s while it stands. It opens cut from 5 s before to 3 s after the last big moment. The seconds at the right are the
+  finished clip's length (0.25 makes it four times longer). "Jaga" films exactly the cut. Event `replay` `cut` (first cut of a film).
+- **The bar on a phone is one row of buttons, always** (same message: one button fell to a second row and broke the UI). Upright:
+  the timeline on its own row, six buttons under it that share the width (`body.nrw`), "Sulge" is a cross, "Täisekraan" reads
+  "Terve". On its side: all in one row. A new button must be checked at 320 px. A bar that has faded takes no taps
+  (`.idle` pointer-events none): the first tap only brings it back.
 - Test: `node scripts/replay-test.mjs` (in `npm test`). Seen in a headless browser at 960 x 540 and 390 x 844: all three cameras,
   both frames, the bar. **Not seen on a real phone or with a pad.**
 
