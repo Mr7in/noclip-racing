@@ -25,7 +25,7 @@ cars; and put Tallinn's charging network on the map with the right brands, at fu
   for 5 minutes. A combustion car gets a hint once; an electric car under a fuel roof is told the nearest charger.
 - **Shown**: gauge "Aku" with per cent, green with the plug's kW while charging; the minimap shows what the driven car runs on
   (chargers for an electric car, fuel stations for the others), the big map both; mint squares with a bolt (kinds.js
-  `charge`); row Laadijad in Sõida > Avastused (index 5), the career page. No pillars of their own.
+  `charge`), a switch in the big map's legend; row Laadijad in Sõida > Avastused (index 5), the career page. No pillars of their own.
 - **The list**: `python3 scripts/charge/osm.py Tallinn.osm.gz charge-osm.json` (bbbike extract), then
   `SHEETS=dir python3 scripts/charge/charge.py charge-osm.json` writes src/charge-data.json and check sheets over the 10 cm
   orthophoto. 180 stations, 480 stalls. One brand within 45 m is one station. Placement: the parking plan's own stalls nearest
@@ -41,5 +41,8 @@ cars; and put Tallinn's charging network on the map with the right brands, at fu
   yellow sides), Eleport (silver, black), Terminal's teal; Alexela, Neste, Circle K as on their fuel stations; Lidl blue and
   yellow. LIFF, VOOL, EuroPark, Allego, Elinta: plain, no photo found. Plain lettering, never logos. Green stalls at fast
   stations (50 kW and up), as on the orthophoto at many of them, not checked one by one.
+- **Cost**: one merged mesh a station when far, four near (body, small parts, lettering, stall marks; the colours in the vertices,
+  one shared material), drawn within 170 m, 110 m on the light tiers (`FAR`, `DETAIL`). Perf gate 19 Dec: 0 to +1 call at the three
+  places. Ülemiste on tier 0 swings by about 60 calls between runs with which of the game's own parked cars is in view.
 - No parked car in a charging stall: `chargeKeepOut` in parked.js `keepOut`.
 - Tests: `node scripts/charge-test.mjs` (in npm test); `python3 scripts/charge/play.py OUT [keys]` plays it in a browser.
