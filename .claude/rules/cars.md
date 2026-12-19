@@ -550,8 +550,9 @@ paths:
   9.2 (not published). drive-test: 0-100 in 3.8 s (book 3.4) and 4.4 s (book 4.0), 255 / 248 km/h. The N Vision 74 is a
   hydrogen fuel cell hybrid in real life; in the game it is a battery car (Martin asked for electric cars).
 - `ev: true` in both specs; sound = the Roadster's synthesised motors (masters/engines.json and public/audio/audio.json
-  `{ ev: true }`, added by hand: pack.py was not run). The battery itself is on the branch claude/elektriautod-laadijad
-  (not merged on 19 Dec): until it is, these two burn fuel like the Roadster.
+  `{ ev: true }`, added by hand: pack.py was not run). The battery and the chargers (.claude/rules/charging.md) went to main the same
+  day on Martin's word: both cars run on the battery (played headless in the Ioniq: 20 % at the start, the low warning,
+  a full charge at Enefit on Endla, a combustion car refused at the stall).
 - Cockpit: cockpit-data.json entries from build-data.py's logic for these two ids only (`paddle`; slab set by hand to
   [-0.13, 0.08], the models' deep hubs with the N badge stood through the built wheel), steering.js `WHEELS` (N three-spoke
   in Alcantara with blue thread and button pods; a plain suede racing wheel), clusters.js `evScreen` (speed, power /
