@@ -11,7 +11,7 @@ export const WHEEL_UNLOCKS = {
 	basket: { src: 'xp', lv: 2 }, tuner: { src: 'xp', lv: 7 }, apex: { src: 'xp', lv: 13 }, rotor: { src: 'xp', lv: 22 }, werk: { src: 'xp', lv: 33 }, tourer: { src: 'xp', lv: 41 },
 	dish: { src: 'crate' }, infinity: { src: 'crate' }, comet: { src: 'crate' }, pony: { src: 'crate' },
 	mesh: { src: 'track' }, oval: { src: 'track' }, sideways: { src: 'track' },
-	rotary: { src: 'shop' }, trail: { src: 'shop' },
+	rotary: { src: 'shop', n: 3 }, trail: { src: 'shop', n: 20 },
 	stud: { src: 'live' },
 };
 export const SRC_NAME = { xp: 'XP', crate: 'Jupikast linnas', track: 'Ringraja rekord', shop: 'Töökoja ülesanne', live: 'Live linna sündmus' };
@@ -19,7 +19,7 @@ export const SRC_NAME = { xp: 'XP', crate: 'Jupikast linnas', track: 'Ringraja r
 export const SPOILER_UNLOCKS = {
 	duck: { src: 'xp', lv: 4 }, club: { src: 'xp', lv: 10 }, street: { src: 'xp', lv: 18 },
 	touring: { src: 'crate' }, step: { src: 'crate' },
-	attack: { src: 'track' }, twin: { src: 'shop' }, circuit: { src: 'live' },
+	attack: { src: 'track' }, twin: { src: 'shop', n: 8 }, circuit: { src: 'live' },
 };
 // the wheels in the garage's order: the level ones by level, then by how they are won
 const ORDER = { xp: 0, crate: 1, track: 2, shop: 3, live: 4 };

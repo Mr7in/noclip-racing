@@ -432,6 +432,18 @@ export class TileMap {
 
 		}
 
+		// car repair workshops (the tuning shops): a tan disc with a spanner's stroke, grey once visited
+		for ( const q of this.off.has( 'shop' ) ? [] : this.shop || [] ) {
+
+			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
+			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
+			ctx.fillStyle = q.done ? '#8a8f98' : '#d9b38c'; ctx.strokeStyle = q.done ? 'rgba(255,255,255,.7)' : '#fff'; ctx.lineWidth = 2;
+			ctx.beginPath(); ctx.arc( x, y, 5.5, 0, 7 ); ctx.fill(); ctx.stroke();
+			ctx.strokeStyle = q.done ? '#e6e8ec' : '#3a2a16'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo( x - 2.6, y + 2.6 ); ctx.lineTo( x + 1, y - 1 ); ctx.stroke();
+			ctx.beginPath(); ctx.arc( x + 1.8, y - 1.8, 1.6, 0.9, 5.4 ); ctx.stroke(); ctx.lineCap = 'butt';
+
+		}
+
 		// food places (career.js "Kõht tühi"): an orange disc with a white bun, grey once ordered from
 		for ( const q of this.off.has( 'food' ) ? [] : this.food || [] ) {
 

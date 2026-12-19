@@ -15,6 +15,7 @@ export const KINDS = {
 	fuel: { col: '#ffc400', name: 'Tankla', act: 'Peatu katuse all' },
 	charge: { col: '#b6ffd0', name: 'Laadija', act: 'Peatu laadimiskohal elektriautoga' }, // pale mint, with a bolt: EV chargers (src/charge-stations.js)
 	wash: { col: '#8ad8ff', name: 'Pesula', act: 'Sõida sisse või peatu boksis' }, // light blue: water (src/wash.js)
+	shop: { col: '#d9b38c', name: 'Töökoda', act: 'Sõida uksest sisse' }, // tan, with a spanner: car repair workshops, the tuning shops (src/workshops.js)
 	food: { col: '#ff7a1a', name: 'Söögikoht', act: 'Peatu söögikoha ees' },
 	courier: { col: '#ff7a1a', name: 'Polt', act: 'Vii toit kliendile' }, // the courier firm (courier.js POLT)
 	token: { col: '#3b9dff', name: 'Tallinna märk', act: 'Sõida märgist läbi' },
@@ -39,6 +40,7 @@ const P = {
 	fuel: '<rect x="9" y="8" width="20" height="32" rx="2.5"/><path d="M13 14h12v8H13zM6 40h26M29 26h4a3 3 0 0 1 3 3v6a3 3 0 0 0 6 0V18l-5-5"/>',
 	food: '<path d="M8 22a16 11 0 0 1 32 0z"/><path d="M7 27h34M9 33h30a3 3 0 0 1-3 4H12a3 3 0 0 1-3-4z"/>',
 	courier: '<rect x="8" y="14" width="22" height="18" rx="2"/><path d="M30 20h6l5 6v6H30M14 36a3 3 0 1 0 0.1 0M34 36a3 3 0 1 0 0.1 0"/>',
+	shop: '<path d="M31 6a9 9 0 0 0-8.6 11.8L7 33.2a4 4 0 0 0 0 5.8l2 2a4 4 0 0 0 5.8 0L30.2 25.6A9 9 0 0 0 42 17l-6 6-7-1.5L27.5 14.5l6-6A9 9 0 0 0 31 6z"/>',
 	token: '<path d="M10 8h28v14c0 10-6 16-14 20C16 38 10 32 10 22z"/>',
 	patrol: '<circle cx="21" cy="21" r="12"/><path d="M30 30l11 11M21 14v8M21 27v1"/>',
 };

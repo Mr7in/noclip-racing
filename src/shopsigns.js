@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
+import { WORKSHOPS } from './workshops.js';
 
 // Shop signs (Dec 2026): a name board over the front of every named shop, cafe, restaurant, pharmacy, bank... that
 // OpenStreetMap knows (public/shopsigns.json, scripts/street/build-shopsigns.py). The file says which shop and from which
@@ -64,6 +65,8 @@ export class ShopSigns {
 		this.stats = { boards: 0, overlaps: 0, shortened: 0, raised: 0, left: 0 }; // counted as cells are built (__game.shopSigns.stats)
 		this.group = new THREE.Group(); this.group.name = 'shopsigns'; scene.add( this.group );
 		fetch( './shopsigns.json' ).then( r => r.ok ? r.json() : [] ).then( d => {
+
+			d = d.filter( s => ! WORKSHOPS.some( w => Math.hypot( s[ 0 ] - w.x, s[ 1 ] - w.z ) < 8 ) ); // a workshop's door carries its own board (workshops.js)
 
 			for ( const s of d ) { const k = Math.floor( s[ 0 ] / CELL ) + '_' + Math.floor( s[ 1 ] / CELL ); let c = this.cells.get( k ); if ( ! c ) this.cells.set( k, c = { k, x: ( Math.floor( s[ 0 ] / CELL ) + 0.5 ) * CELL, z: ( Math.floor( s[ 1 ] / CELL ) + 0.5 ) * CELL, list: [], mesh: null, tries: 0, next: 0 } ); c.list.push( s ); }
 

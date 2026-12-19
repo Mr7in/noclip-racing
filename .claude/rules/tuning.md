@@ -6,6 +6,9 @@ paths:
   - "src/spoilers.js"
   - "src/spoilers-data.json"
   - "src/crates.js"
+  - "src/workshops.js"
+  - "src/workshops-data.json"
+  - "scripts/workshops/**"
   - "scripts/models/build-spoilers.mjs"
   - "scripts/icons/spoilers.*"
   - "scripts/models/build-wheels.mjs"
@@ -104,3 +107,34 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
   hippodrome): move them when Martin names better hiding places. Seen in the game: the Nõmme and Lasnamäe crates; the pickup
   was tested by calling `crates.update` at a crate's place, not by driving into one.
 - Not done: spoilers on other players' cars in the Live city, a spoiler's effect on the handling (none, it is cosmetic).
+
+## Stage 3: car repair workshops on the map (19 Dec 2026)
+- Martin: not tuning shops, ordinary car repair workshops, about 20, spread evenly over town, real names; a door, the car
+  drives in and a tuning view opens, as in GTA. Twenty are in (src/workshops-data.json, src/workshops.js).
+- **The list**: `python3 scripts/workshops/osm.py Tallinn.osm.gz shops-osm.json` (the bbbike extract, as the washes; curl
+  reaches download.bbbike.org from the workspace) takes every named shop=car_repair (199 on 19 Dec) with the buildings and
+  drivable ways round it; `python3 scripts/workshops/pick.py shops-osm.json` writes the data. A workshop is taken when its
+  building has a wall of 5 m or more with 10 m of clear ground before it and a drivable way within 35 m; the door stands on
+  that wall under the mapped mark. Left out: names that are only a trade, tyre / glass / inspection / detailing places,
+  lorry workshops, everything outside the city. One per name, then farthest point first (116 candidates -> 20).
+  Needs `pip install pyproj shapely`. Pirita, Kopli and the Old Town have none: OSM has no workshop there that passes.
+- **Checked in the game, not on a photo**: `python3 scripts/workshops/check.py [shots_prefix]` (dev server on 5199) stands
+  the car before every door and asks the game whether the wall was found, whether anything solid is within 1.5 m of the
+  way in (12 m out) and whether the ground steps. Failing ones go to scripts/workshops/bad.json, which pick.py skips: pick
+  and check again until none fails. 19 Dec: all twenty passed the first time.
+- **The door** (workshops.js `build`): a frame, a dark doorway, the door rolled up, a board with the real name and
+  AUTOREMONT, yellow lines and chevrons on the ground; five draws, put up within 230 m. The game's wall is not exactly
+  OSM's: `seat` reads the collision point straight ahead of a point 5 m out (`world.closest`) and moves the door onto it
+  (up to 2.3 m on the twenty), trying again until the building's chunk is in. The game's own shop sign for the same place is
+  dropped (shopsigns.js). No parked car in the way in (`shopKeepOut` in main.js keepOutOfTheWay).
+- **Driving in** (`tick`): inside the lines, within 4.4 m of the wall, moving into it slower than 50 km/h, outside a race:
+  `onEnter`. main.js opens the garage as from a drive (`openGarageFromDrive`, tab Veljed) with `shopAt` set; "Sõida edasi"
+  puts the car 9 m before the door, nose out (`workshops.out`). It counts again only after the car has left the doorway.
+  The tuning view is the menu's garage, not a room of the workshop's own: an interior is not built.
+- **Workshop tasks are visits** (my reading of "töökoja ülesanded", not Martin's words): store `shops` (on the account's
+  save; cleared by a progress reset) holds the workshops driven into; tuning.js `n` on a `src: 'shop'` part is how many
+  different ones open it: Rotary Seven 3, Twin Deck 8, Trail Six all 20. A first visit gives 100 XP (kind `shop`).
+- Map: kind `shop` (kinds.js: tan, a spanner), a disc on the minimap and the big map (grey once visited), a row in the
+  legend, "Lähim töökoda" in the navigation panel.
+- Seen in the game: eight doors on a sheet, one drive in and out by keyboard (Hiteh). Not seen: the other twelve doors
+  (the check passed them by numbers only), a pad, a phone, a real GPU.
