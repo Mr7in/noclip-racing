@@ -1183,8 +1183,11 @@ function garagePick( id ) {
 const DRIVE = { awd: '4WD', fwd: 'FWD', rwd: 'RWD' };
 const TAGS = { rally: '4WD | Turbo | Boxer 2.2', touring: 'Esivedu | Turbo | 5 silindrit', coupe: 'Tagavedu | S14 2.3', sierra: 'Tagavedu | Turbo | Cosworth YB 2.0', porsche: 'Tagavedu | Turbo | Bokser-6 3.0', evo: '4WD | Turbo | 4G63 2.0', zx: 'Tagavedu | Biturbo | V6 3.0',
 	celica: '4WD | Turbo | 3S-GTE 2.0', r34: '4WD | Biturbo | RB26DETT 2.6', gryaris: '4WD | Turbo + hübriid | 1.6', f40: 'Tagavedu | Biturbo | V8 2.9',
-	fabia: '4WD | Turbo | Rally2 1.6', i20: '4WD | Turbo | Rally1 1.6', f108: 'Tagavedu | V8 2.4 | 19 000 p/min', golf4: '4WD | VR6 3.2 | Polti kulleriauto' };
+	fabia: '4WD | Turbo | Rally2 1.6', i20: '4WD | Turbo | Rally1 1.6', f108: 'Tagavedu | V8 2.4 | 19 000 p/min', golf4: '4WD | VR6 3.2 | Polti kulleriauto',
+	roadster: '4WD | Elekter | 3 mootorit', ioniq5n: '4WD | Elekter | 650 hj', nvision74: 'Tagavedu | Elekter | 680 hj' };
 const DESCS = {
+	ioniq5n: 'Hyundai elektriline N-mudel Tokyo Auto Saloni 2024 kontseptina: süsinikust esispliter, küljepõlled, difuusor ja suur tagatiib, kerged karbonveljed ja madaldatud vedrustus. Kaks mootorit, 650 hj ja 770 Nm, nelikvedu, 0-100 km/h 3,4 sekundiga. Raske, aga haarab nagu liim ja tõmbab igalt kiiruselt.',
+	nvision74: 'Hyundai veerev labor aastast 2022, austusavaldus Giugiaro 1974. aasta Pony Coupe kontseptile. Kaks mootorit tagasillal, kumbki oma ratta jaoks: 680 hj, 900 Nm ja puhas tagavedu. Lai, madal ja raske, 60 % kaalust tagasillal, nii et külg ees sõitmine tuleb tal loomulikult.',
 	golf4: 'Neljanda põlvkonna Golfi tipp 2002. aastast: 3,2-liitrine VR6, 241 hj, Haldexi nelikvedu ja kuuekäiguline käsikast. Eesti tänavapildi legend ja Polti kiireim kulleriauto: toit jõuab kohale soojalt ja VR6 ulgumise saatel. Avaneb, kui jõuad Poltis levelile Polt Pro.',
 	rally: 'Ralli MM-i tiitlite auks tehtud piiratud seeria 1998. aastast. Lai WRC-kere, kuldsed veljed ja 2,2-liitrine turbo-boxer. Nelikvedu haarab igal pinnal, kõige kodusem kitsastel vanalinna tänavatel.',
 	touring: 'Tolle aja kõige kiirem Volvo universaal (1995), mille arendusse panustas ka Porsche. 2,3-liitrine viiesilindriline turbo. Esivedu ja suur pöördemoment teevad temast sirgete kuninga, aga kurvi tuleb sõita ettevaatlikult.',

@@ -129,6 +129,17 @@ export const WHEELS = {
 	golf4: { D: 0.37, rim: [ 0.0145, 0.0175 ], mat: 'leather', st: 0x2a2a2c, dish: 0.045, thumb: 0.22,
 		spokes: [ [ - 6, 0.075, 0.042, 0.014 ], [ 186, 0.075, 0.042, 0.014 ], [ - 90, 0.06, 0.04, 0.014 ] ], spokeCol: 0x1a1a1c, trim: 0xa9acb2, trimBottom: true,
 		hub: { k: 'pad', w: 0.11, h: 0.095, r: 0.04, d: 0.045 } },
+	// Hyundai Ioniq 5 N NPX1: the N three-spoke wheel in Alcantara with Performance Blue thread, the two round N buttons on
+	// the side spokes and the drive mode / N Grin Boost buttons under them (pods), a blue 12 o'clock mark
+	ioniq5n: { D: 0.37, rim: [ 0.0145, 0.0175 ], mat: 'suede', st: 0x8fbbdd, dish: 0.04, thumb: 0.2, mark: 0x8fbbdd,
+		spokes: [ [ - 8, 0.08, 0.045, 0.014 ], [ 188, 0.08, 0.045, 0.014 ], [ - 90, 0.055, 0.04, 0.014 ] ], spokeCol: 0x161618,
+		hub: { k: 'pad', w: 0.12, h: 0.1, r: 0.04, d: 0.04 },
+		pods: [ { a: - 8, r: 0.1, n: 2, col: [ 0x8fbbdd, 0x2a2a2c ] }, { a: 188, r: 0.1, n: 2, col: [ 0x8fbbdd, 0xd81f26 ] } ] },
+	// Hyundai N Vision 74: a plain three-spoke racing wheel in suede, blue 12 o'clock mark, button pods on the spokes
+	nvision74: { D: 0.35, rim: [ 0.0135, 0.016 ], mat: 'suede', st: null, dish: 0.045, thumb: 0, mark: 0x8fbbdd,
+		spokes: [ [ 0, 0.06, 0.036, 0.008 ], [ 180, 0.06, 0.036, 0.008 ], [ - 90, 0.05, 0.032, 0.008 ] ], spokeCol: 0x121214, metal: true,
+		hub: { k: 'boss', r: 0.04, d: 0.045 },
+		pods: [ { a: 0, r: 0.08, n: 2, col: [ 0x8fbbdd, 0xd81f26 ] }, { a: 180, r: 0.08, n: 2, col: [ 0x8fbbdd, 0xeeeeee ] } ] },
 };
 
 // ---------- textures (made once) ----------

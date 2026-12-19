@@ -527,3 +527,35 @@ paths:
 - car.js DEFS `wells: false` (new): no drawn liners at all for that car (the Fabia's own tubs are dark now).
 - Checked from every side in pictures (.cache/look style: perspective views, overview, wheel close-ups from low, bonnet, roof,
   rear 3/4) and the icon redone. Not checked in the real garage or on a drive.
+
+## Hyundai's electric N cars: Ioniq 5 N NPX1, N Vision 74 (19 Dec 2026)
+- Martin, 19 Dec 2026: "add these 2 electric cars", two Sketchfab links. `ioniq5n` = ddiaz-design's "2024 Hyundai Ioniq 5 N NPX1
+  Concept". His N Vision 74 link (nevskiy) is not downloadable; of four downloadable ones he picked outpiston's "2023 Hyundai N
+  Vision 74 Concept" = `nvision74`. Both files say CC BY-NC-SA 4.0 and are CSR2 game models (the Ioniq's page says so); Martin
+  was told, licences are his side (13 Dec). Both open to everyone from the start, like the Roadster.
+- Raw files: Martin's Downloads\tallinn-racing-cars\ioniq5n-npx1.glb, n-vision-74.glb (Sketchfab MCP) -> raw/tr-ioniq5n.glb,
+  raw/tr-nvision74.glb; `CARS=ioniq5n,nvision74 node build-cars.mjs`. The CSR2 layout of the R34: wheel meshes of their own,
+  calipers on the body, a plain paint material (`paint`, tintable; colour 0 is the model's own grey / silver).
+- build-cars.mjs, new: `evenWheels` (the N Vision 74's wheels are staggered, 0.355 / 0.37 m: the front ones are scaled to the
+  rear size) and `lower` { mat, y0, y1, d } (its headliner lies in the roof skin's plane and came through the paint as dark
+  flecks once the skin was thinned: the cabin's top sinks 2 cm). Its budget is 115 000 with `err` 0.003 (122 000 triangles,
+  2.0 MB); the Ioniq 103 000 triangles, 2.6 MB. Ioniq `matFix` Int_Color_2 dark (seats read white at noon).
+- car.js DEFS: `wells: false` on both (the models have their own dark tubs; the drawn liners stood out past the body as black
+  slabs), `exhaust: []` (no tailpipes, so no nitro flames), `sit` 0.11 / 0.085 (settle.mjs y - 0.56). No PLATES entry: the
+  Ioniq keeps its own "NPX1" plate. **LAMPS / REV heights for a car with `sit` are the lamp sheet's height + sit** (the sheet
+  draws the lowered shell): Ioniq brake lamps the outer pixel blocks of the bar, reversing lamps in the bumper's pixel strip;
+  N Vision 74 the red pixel blocks in the tail band, `noRev`. `STICK_ADJ.ioniq5n`: the emblem sits under the black wedge.
+- Specs (vehicle.js, Hyundai's figures in the comments): Ioniq 478 kW / 770 Nm, awd split 0.37, 2 200 kg, one 10.65 reduction,
+  r 0.38 (the model's tyre; the real 275/35 R21 is 0.363); N Vision 74 500 kW / 900 Nm, rwd, 2 472 kg, 40 : 60, reduction
+  9.2 (not published). drive-test: 0-100 in 3.8 s (book 3.4) and 4.4 s (book 4.0), 255 / 248 km/h. The N Vision 74 is a
+  hydrogen fuel cell hybrid in real life; in the game it is a battery car (Martin asked for electric cars).
+- `ev: true` in both specs; sound = the Roadster's synthesised motors (masters/engines.json and public/audio/audio.json
+  `{ ev: true }`, added by hand: pack.py was not run). The battery itself is on the branch claude/elektriautod-laadijad
+  (not merged on 19 Dec): until it is, these two burn fuel like the Roadster.
+- Cockpit: cockpit-data.json entries from build-data.py's logic for these two ids only (`paddle`; slab set by hand to
+  [-0.13, 0.08], the models' deep hubs with the N badge stood through the built wheel), steering.js `WHEELS` (N three-spoke
+  in Alcantara with blue thread and button pods; a plain suede racing wheel), clusters.js `evScreen` (speed, power /
+  regeneration meter, D / N / R, battery from `fuel`; `pixel` = the N Vision 74's stepped bars) laid over the models' own
+  screens (dash-rects.json; nvision74 needs mode "fit"). The white-edged shapes low behind the Ioniq's wheel are its pedals.
+- Checked in pictures: six views, lamp sheets, roof close-ups, icons, emblem, cockpit poses. Not checked: the real garage
+  and a drive in the game (no map in the container), the sound by ear, a pad, a phone.

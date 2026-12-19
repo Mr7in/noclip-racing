@@ -133,6 +133,24 @@ export const CAR_SPECS = [
 	{ id: 'roadster', name: 'Tesla Roadster (SpaceX)', drive: 'awd', split: 0.36, mass: 2000, axle: [ 1.37, - 1.48 ], track: 0.785, r: 0.308, turbo: false, redline: 20000, limit: 20500, final: 1.0, gears: [ 6.28 ],
 		curve: [ [ 0, 1800 ], [ 5300, 1800 ], [ 7500, 1273 ], [ 10000, 955 ], [ 12500, 764 ], [ 15000, 637 ], [ 17500, 546 ], [ 20000, 477 ], [ 20500, 466 ] ], hp: 1340, grip: 1.4, lsd: 0.6, cda: 0.32, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true,
 		jets: { F: 36000, hop: 9.9 }, arb: [ 18000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 0 } },
+	// ---- Hyundai Ioniq 5 N NPX1 (Martin, 19 Dec 2026) ----
+	// The Ioniq 5 N with the N Performance Parts of the Tokyo Auto Salon 2024 concept (carbon splitter, skirts, diffuser, wing, hybrid
+	// carbon wheels, lowering springs; the drivetrain is the production car's). Hyundai's figures: two motors, 478 kW (650 PS) and
+	// 770 Nm with N Grin Boost, 0-100 km/h in 3.4 s, 260 km/h, 84 kWh, 2 200 kg, wheelbase 3 000 mm, 275/35 R21.
+	// One reduction (10.65) for both motors together: flat 770 Nm to 5 900 rpm, then 478 kW; 19 400 motor rpm is 260 km/h on
+	// the model's 0.38 m tyres. split: the front motor is about 37 % of the power. ev: the motor whine is synthesised.
+	{ id: 'ioniq5n', name: 'Hyundai Ioniq 5 N NPX1', drive: 'awd', split: 0.37, mass: 2200, axle: [ 1.54, - 1.46 ], track: 0.847, r: 0.38, turbo: false, redline: 19400, limit: 19500, final: 1.0, gears: [ 10.65 ],
+		curve: [ [ 0, 770 ], [ 5900, 770 ], [ 7500, 609 ], [ 10000, 456 ], [ 12500, 365 ], [ 15000, 304 ], [ 17500, 261 ], [ 19500, 234 ] ], hp: 650, grip: 1.2, lsd: 0.5, cda: 0.74, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true,
+		arb: [ 20000, 20000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 0 } },
+	// ---- Hyundai N Vision 74 (Martin, 19 Dec 2026) ----
+	// Hyundai's rolling lab of 2022 after the 1974 Pony Coupe concept: two motors on the rear axle (one per wheel, torque
+	// vectoring), over 500 kW (680 PS) and over 900 Nm, 62.4 kWh battery fed by an 85 kW hydrogen fuel cell, rear drive,
+	// 0-100 km/h in about 4 s, over 250 km/h, 2 472 kg, about 40 : 60 front to rear, wheelbase 2 905 mm.
+	// In the game it runs on its battery like the other electric cars (Martin: "add these 2 electric cars"); the fuel cell is not modelled.
+	// One reduction (9.2, Hyundai publishes none): flat 900 Nm to 5 300 rpm, then 500 kW; 16 850 motor rpm is 255 km/h on 0.369 m tyres.
+	{ id: 'nvision74', name: 'Hyundai N Vision 74', drive: 'rwd', split: 0, mass: 2472, axle: [ 1.743, - 1.162 ], track: 0.842, r: 0.369, turbo: false, redline: 16850, limit: 17000, final: 1.0, gears: [ 9.2 ],
+		curve: [ [ 0, 900 ], [ 5300, 900 ], [ 6500, 735 ], [ 8000, 597 ], [ 10000, 477 ], [ 12000, 398 ], [ 14000, 341 ], [ 17000, 281 ] ], hp: 680, grip: 1.2, lsd: 0.7, cda: 0.7, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true,
+		arb: [ 20000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 1 } },
 ];
 // The driver aids, each one separate (the handling itself is drive.js):
 //   abs    - the brakes never lock

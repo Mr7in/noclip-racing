@@ -194,6 +194,24 @@ const CARS = [
 	{ id: 'roadster', src: 'raw/tr-roadster2028-prep.glb', wheelbase: 2.85, axle: [ 1.37, - 1.48 ], tris: 60000, err: 0.02, paint: [],
 		wheelVol: ( n, m ) => m === 'tyre', skinWheels: /^(tyre|rim|tyre_inner)$/,
 		pbr: { paint: /^Material\.001$/, tyre: /^tyre(_inner)?$/, metal: /^$/ } },
+	// ---- Hyundai's electric N cars (Martin, 19 Dec 2026) ----
+	// "2024 Hyundai Ioniq 5 N NPX1 Concept" by ddiaz-design (Sketchfab, CC BY-NC-SA 4.0 in the file; the page says it is based
+	// on a CSR2 model), fetched with the Sketchfab MCP to Martin's Downloads\\tallinn-racing-cars\\ioniq5n-npx1.glb ->
+	// raw/tr-ioniq5n.glb. The CSR2 layout of his R34: four wheel nodes (rim and tyre in one atlas), the wheels' carbon
+	// rings (polySurface322..325) and the calipers as their own nodes. Wheelbase 3 000 mm, 275/35 R21 (0.363 m).
+	{ id: 'ioniq5n', src: 'raw/tr-ioniq5n.glb', wheelbase: 3.0, axle: [ 1.54, - 1.46 ], tris: 90000, err: 0.02, paint: [ 'Col_Met' ],
+		wheel: n => /^polySurface(1|108|215|32[1-5]) \//.test( n ), skinWheels: /Wheel1A|Carbon1/,
+		// the seats and door cards came 50 % grey and read white at noon: the N bucket seats are black Alcantara
+		matFix: { Int_Color_2: m => m.setBaseColorFactor( [ 0.06, 0.06, 0.065, 1 ] ) },
+		pbr: { paint: /^$/, tyre: /^$/, metal: /Wheel1A|Calliper|Caliper|Grille|LightA/ } },
+	// "2023 Hyundai N Vision 74 Concept" by outpiston (Sketchfab, CC BY-NC-SA 4.0 in the file; the same CSR2 layout). Martin's
+	// first pick (nevskiy's "Hyundai N Vision 74") is not downloadable; of the four that are he chose this one. Fetched to
+	// Downloads\\tallinn-racing-cars\\n-vision-74.glb -> raw/tr-nvision74.glb. Real metres, nose at +z, wheelbase 2 905 mm.
+	// Staggered wheels (0.355 m front, 0.37 m rear): evenWheels makes the front ones the rear size (the physics has one radius).
+	{ id: 'nvision74', src: 'raw/tr-nvision74.glb', wheelbase: 2.905, axle: [ 1.743, - 1.162 ], tris: 115000, err: 0.003, paint: [ 'Paint' ],
+		wheelMat: /Wheel2A/, skinWheels: /Wheel2A/, evenWheels: true,
+		lower: { mat: /Interior/, y0: 1.0, y1: 1.2, d: 0.02 },
+		pbr: { paint: /^$/, tyre: /^$/, metal: /Wheel2A|Calliper|Grille|LightA/ } },
 	// ---- the secret car (Martin, 11 Dec 2026) ----
 	// "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY): a print model (STL in a GLB), one black material, real metres,
 	// length along x with the nose at -x. raw/tr-batmobile89k-prep.glb is that file split by scripts/models/batmobile-prep.py:
@@ -527,6 +545,15 @@ for ( const C of CARS ) {
 	// ---- output document ----
 	// strays below the ground (the Volvo export keeps a spare rim prototype at the origin)
 	for ( const n of body.slice() ) if ( getBounds( n ).min[ 1 ] < - 0.08 && C.volvo ) { body.splice( body.indexOf( n ), 1 ); drop.push( n ); }
+	// C.lower { mat, y0, y1, d }: cabin parts sink by up to d (model units) from height y0 to y1 and above. A headliner that lies
+	// in the roof skin's own plane came through the paint as dark flecks once either was thinned (the N Vision 74).
+	if ( C.lower ) { const done = new Set(), L = C.lower; for ( const n of body ) for ( const p of n.getMesh().listPrimitives() ) {
+
+		const pos = p.getAttribute( 'POSITION' ); if ( ! L.mat.test( p.getMaterial()?.getName() || '' ) || done.has( pos ) ) continue;
+		done.add( pos ); const v = [];
+		for ( let i = 0; i < pos.getCount(); i ++ ) { pos.getElement( i, v ); const k = Math.min( 1, Math.max( 0, ( v[ 1 ] - L.y0 ) / ( L.y1 - L.y0 ) ) ); if ( k > 0 ) { v[ 1 ] -= L.d * k; pos.setElement( i, v ); } }
+
+	} }
 	for ( const n of drop ) n.dispose();
 	const bodyMesh = doc.createMesh( 'body' );
 	for ( const n of body ) {
@@ -573,6 +600,8 @@ for ( const C of CARS ) {
 		}
 
 		if ( w.sx ) { m = m.clone(); transformMesh( m, mat( [ w.sx, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] ) ); }
+		// C.evenWheels: staggered wheels, the front ones scaled to the rear radius (the physics and the arches use one radius)
+		if ( C.evenWheels && i < 2 ) { const k = wheels[ 2 ].R / w.R; m = m.clone(); transformMesh( m, mat( [ k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1 ] ) ); }
 		const node = doc.createNode( 'wheel_' + i ).setMesh( m );
 		node.setTranslation( [ w.at[ 0 ] * s + T[ 0 ], R, w.at[ 2 ] * s + T[ 2 ] ] );
 		outScene.addChild( node );

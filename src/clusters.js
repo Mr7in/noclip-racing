@@ -166,6 +166,42 @@ const txt = ( x, t, px, py, size, col, align = 'center', w = 700 ) => { x.font =
 const cell = ( x, x0, y0, w, h, label, value, col, bg = '#11151a' ) => { x.fillStyle = bg; rrect( x, x0, y0, w, h, 4 ); x.fill(); txt( x, label, x0 + w / 2, y0 + h * 0.24, h * 0.24, '#7d8894', 'center', 600 ); txt( x, value, x0 + w / 2, y0 + h * 0.66, h * 0.5, col ); };
 const kmhT = s => String( Math.round( s.kmh ) ), rpmT = s => String( Math.round( s.rpm / 10 ) * 10 );
 
+// ---------- the electric cars' screens ----------
+// speed, a power meter (throttle up, regeneration down), D / N / R and the battery; o.pixel: the N Vision 74's stepped bars
+const evGear = s => s.gear === 'R' || s.gear === - 1 ? 'R' : s.gear === 'N' || s.gear === 0 ? 'N' : 'D';
+function evScreen( x, s, W, H, o ) {
+
+	x.fillStyle = o.bg; x.fillRect( 0, 0, W, H );
+	const regen = s.thr < 0.02 && s.kmh > 8 ? Math.min( 1, s.kmh / 120 ) * 0.5 : 0, pw = c01( s.thr );
+	if ( o.pixel ) {
+
+		txt( x, kmhT( s ), W * 0.36, H * 0.4, H * 0.56, o.ink, 'center', 800 ); txt( x, 'km/h', W * 0.36, H * 0.74, H * 0.09, o.acc, 'center', 600 );
+		const n = 20, bw = W * 0.56 / n, x0 = W * 0.08, y0 = H * 0.84, lit = Math.round( pw * n );
+		for ( let i = 0; i < n; i ++ ) { x.fillStyle = i < lit ? ( i >= n - 3 ? o.hot : o.acc ) : '#101823'; x.fillRect( x0 + i * bw + 2, y0, bw - 4, H * 0.07 ); }
+		txt( x, evGear( s ), W * 0.74, H * 0.36, H * 0.34, o.ink, 'center', 800 ); txt( x, o.label, W * 0.9, H * 0.16, H * 0.12, o.hot, 'center', 800 );
+		const m = 10, by = H * 0.6, bh = H * 0.3 / m, on = Math.round( c01( s.fuel ) * m );
+		for ( let i = 0; i < m; i ++ ) { x.fillStyle = i < on ? ( on <= 2 ? o.hot : o.acc ) : '#101823'; x.fillRect( W * 0.84, by + ( m - 1 - i ) * bh + 1, W * 0.1, bh - 3 ); }
+		txt( x, Math.round( c01( s.fuel ) * 100 ) + ' %', W * 0.74, H * 0.78, H * 0.1, o.ink, 'center', 600 );
+		if ( regen ) txt( x, 'CHG', W * 0.74, H * 0.6, H * 0.08, '#4fe08a', 'center', 700 );
+		return;
+
+	}
+
+	const ring = ( cx, a ) => { x.lineCap = 'butt'; x.lineWidth = H * 0.035; x.strokeStyle = '#141c24'; x.beginPath(); arc( x, cx, H * 0.5, H * 0.4, - 135, 135 ); x.stroke(); return a; };
+	const L = W * 0.2, R = W * 0.8;
+	ring( L ); x.strokeStyle = o.acc; x.beginPath(); arc( x, L, H * 0.5, H * 0.4, - 135, - 135 + 270 * c01( s.kmh / 300 ) ); x.stroke();
+	txt( x, kmhT( s ), L, H * 0.48, H * 0.3, o.ink, 'center', 700 ); txt( x, 'km/h', L, H * 0.7, H * 0.075, '#7d8894', 'center', 600 );
+	ring( R );
+	if ( regen ) { x.strokeStyle = '#4fe08a'; x.beginPath(); arc( x, R, H * 0.5, H * 0.4, - 45 - 90 * regen, - 45 ); x.stroke(); }
+	else { x.strokeStyle = pw > 0.92 ? o.hot : o.acc; x.beginPath(); arc( x, R, H * 0.5, H * 0.4, - 45, - 45 + 180 * pw ); x.stroke(); }
+	txt( x, regen ? 'CHG' : 'PWR', R, H * 0.36, H * 0.075, '#7d8894', 'center', 600 ); txt( x, String( Math.round( ( regen ? regen : pw ) * 100 ) ), R, H * 0.52, H * 0.24, o.ink, 'center', 700 ); txt( x, '%', R, H * 0.7, H * 0.075, '#7d8894', 'center', 600 );
+	txt( x, evGear( s ), W * 0.5, H * 0.34, H * 0.3, o.ink, 'center', 800 ); txt( x, o.label, W * 0.5, H * 0.1, H * 0.1, o.acc, 'center', 800 );
+	const bw = W * 0.2, bx = W * 0.5 - bw / 2, by = H * 0.66, f = c01( s.fuel );
+	x.fillStyle = '#141c24'; rrect( x, bx, by, bw, H * 0.09, 5 ); x.fill(); x.fillStyle = f < 0.15 ? o.hot : '#4fe08a'; rrect( x, bx, by, Math.max( 6, bw * f ), H * 0.09, 5 ); x.fill();
+	txt( x, Math.round( f * 100 ) + ' %', W * 0.5, H * 0.86, H * 0.08, o.ink, 'center', 600 );
+
+}
+
 export const CLUSTERS = {
 
 	// Subaru Impreza 22B STi: white faces, the rev counter in the middle (0..10, red from 8), the speedometer on the right
@@ -517,6 +553,20 @@ export const CLUSTERS = {
 			[ [ 'km/h', kmhT( s ) ], [ 'WATER', '88' ], [ 'OIL P', ( 2 + 3 * oilP( s ) ).toFixed( 1 ) ] ].forEach( ( [ l, v ], i ) => cell( x, 14, lh + 14 + i * ( ch + 8 ), 240, ch, l, v, '#e9eef2' ) );
 			[ [ 'rpm', rpmT( s ) ], [ 'BOOST', ( 1 + s.boost * 1.5 ).toFixed( 2 ) ], [ 'FUEL', Math.round( s.fuel * 100 ) + ' %' ] ].forEach( ( [ l, v ], i ) => cell( x, W - 254, lh + 14 + i * ( ch + 8 ), 240, ch, l, v, '#e9eef2' ) );
 		} } ); },
+	},
+
+	// ---- Hyundai's electric N cars (19 Dec 2026): no rev counter and no shift lights, the cars' own screens ----
+	// Ioniq 5 N: the wide screen's N view, two rings in Performance Blue: speed on the left, power on the right (PWR up to
+	// the red N Grin Boost end, CHG while it regenerates), the drive mode and the battery between them
+	ioniq5n: {
+		W: 1024, H: 360,
+		draw( x, s ) { evScreen( x, s, 1024, 360, { ink: '#eaf2f8', acc: '#9cc4e0', hot: '#ff3b30', bg: '#04070a', label: 'N' } ); },
+	},
+	// N Vision 74: the concept's retro display, pale blue pixels on black: the speed in big square figures, a stepped
+	// power bar under it, the battery beside it
+	nvision74: {
+		W: 900, H: 330,
+		draw( x, s ) { evScreen( x, s, 900, 330, { ink: '#cfe6ff', acc: '#7fb6ff', hot: '#ff5a3c', bg: '#02050a', label: '74', pixel: true } ); },
 	},
 
 };

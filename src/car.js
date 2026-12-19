@@ -196,6 +196,11 @@ Object.assign( DEFS, {
 	// (Tesla hides them behind the rear plate): white jets of gas in place of nitro flames, pointed down for the jump's
 	// take-off and landing (car.jets). Until its model is in, the stand-in is the coupe's profile stretched to its length.
 	roadster: stand( 'coupe', { name: 'Tesla Roadster', jets: true, fixed: true, frontWell: false, noRev: true, colors: [ 0xd8dadd ], accent: 0x111111, zR: - 2.261, zF: 2.289, axle: [ 1.37, - 1.48 ], track: 0.785, tyreR: 0.308, archR: 0.42, sill: 0.13, rim: 0x2a2b2e, spokes: 10, exhaust: [ [ 0.35, 0.38 ], [ 0.17, 0.38 ], [ - 0.17, 0.38 ], [ - 0.35, 0.38 ] ] } ),
+	// Hyundai's electric N cars (Martin, 19 Dec 2026). No tailpipes (exhaust: []), so no flames either.
+	// ioniq5n: ddiaz-design's "2024 Hyundai Ioniq 5 N NPX1 Concept"; the concept's grey first (as the model came), then Performance Blue and other Ioniq 5 N paints.
+	ioniq5n: stand( 'touring', { name: 'Ioniq 5 N NPX1', colors: [ 0x6f7477, 0x9cc4e0, 0xf1f1ee, 0x0e0f12, 0xd9541e, 0x8a1218 ], accent: 0xd0121b, zR: - 2.303, zF: 2.527, axle: [ 1.54, - 1.46 ], track: 0.847, tyreR: 0.38, archR: 0.47, sill: 0.16, rim: 0x1a1a1c, spokes: 10, sit: 0.11, wells: false, exhaust: [] } ),
+	// nvision74: outpiston's "2023 Hyundai N Vision 74 Concept"; the concept's silver first.
+	nvision74: stand( 'coupe', { name: 'N Vision 74', colors: [ 0xb9bcbf, 0xf1f1ee, 0x0e0f12, 0x9cc4e0, 0xd9541e, 0x8a1218 ], accent: 0xd0121b, zR: - 2.386, zF: 2.745, axle: [ 1.743, - 1.162 ], track: 0.842, tyreR: 0.369, archR: 0.46, sill: 0.12, rim: 0x1a1a1c, spokes: 5, sit: 0.085, wells: false, noRev: true, exhaust: [] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
@@ -426,7 +431,7 @@ function plateTexture( text ) {
 }
 // The cars opened with XP levels load on demand (garage peek, unlock, ghost): about 17 MB nobody needs at the start.
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster' ] );
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};
@@ -567,7 +572,7 @@ const STICK = new Map();
 // per car: the sticker [ further back (m), rows lower (2.5 cm each) ] where the front door starts further back than the arch
 // says (the 'Cuda's long wing) or the mirror's foot covers the door's corner (looked over with scripts/icons/emblem-check.py)
 // [ 2 ]: a height (m, body frame) to put it at instead, where the widest band is the Sierra's flared sill and not the door
-const STICK_ADJ = { cuda: [ 0.32, 0 ], touring: [ 0.08, 3 ], delta: [ 0.04, 3 ], sierra: [ 0.02, 0, 0.8 ] };
+const STICK_ADJ = { cuda: [ 0.32, 0 ], touring: [ 0.08, 3 ], delta: [ 0.04, 3 ], sierra: [ 0.02, 0, 0.8 ], ioniq5n: [ 0.05, 7 ] }; // ioniq5n: under the black wedge of the NPX1's side graphic
 // emblem code -> its texture (the sticker); kept small, every car with the same emblem shares one
 const EMB_TEX = new Map();
 function emblemTex( L ) {
@@ -1058,7 +1063,8 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		celica: [ 0.47, 0.76, 0.25, 0.14 ], r34: [ 0.57, 0.84, 0.35, 0.18 ], gryaris: [ 0.64, 0.99, 0.18, 0.15 ], f40: [ 0.567, 0.593, 0.14, 0.14 ],
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
-		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ] }[ id ] || [ 0.56, 0.9, 0.46, 0.26 ];
+		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ],
+		ioniq5n: [ 0.57, 0.92, 0.42, 0.055 ], nvision74: [ 0.56, 0.71, 0.36, 0.045 ] }[ id ] // (these two: sheet height + the car's `sit`) || [ 0.56, 0.9, 0.46, 0.26 ];
 	// Each glow is a small grid that follows the lamp: a ray from behind finds the body under every point of the
 	// grid, so the glow wraps round the corner with the lens and floats 3 cm clear of it, never inside the body.
 	body.updateMatrixWorld( true );
@@ -1213,6 +1219,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		supra: [ 0.3, 0.78, 0.07, 0.07 ], delta: [ 0.63, 0.67, 0.05, 0.05 ], quattro: [ 0.69, 0.8, 0.12, 0.08 ], pikes: [ 0.62, 0.62, 0.05, 0.06 ],
 		fiesta: [ 0.42, 0.84, 0.08, 0.05 ], cuda: [ 0.56, 0.795, 0.05, 0.08 ], batmobile: [ 0.88, 0.24, 0.08, 0.08 ],
 		fabia: [ 0.56, 0.77, 0.07, 0.06 ], i20: [ 0.62, 0.845, 0.12, 0.04 ],
+		ioniq5n: [ 0.62, 0.44, 0.2, 0.05 ], // the Ioniq 5's reversing lamps are in the pixel strip of the rear bumper
 	}[ id ] || [ LAMPS[ 0 ] - LAMPS[ 2 ] / 2 - 0.05, LAMPS[ 1 ], 0.13, Math.min( 0.12, LAMPS[ 3 ] ) ];
 	const revMat = brakeMat.clone(); revMat.color.set( 0xfff4e0 );
 	const glow = ( LAMPS, mat ) => { for ( const sx of [ - 1, 1 ] ) {

@@ -37,6 +37,8 @@
   - "2008 BMW Sauber F1.08" by Tyler_Dave (Dave Love) (CC BY 4.0; simplified, wheels separated, sponsor marks taken off, the driver's name changed, a driver's helmet added), https://sketchfab.com/3d-models/2008-bmw-sauber-f108-5bf3feb19ea24856af8deae8789c088e
   - The secret car: "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY 4.0, simplified, wheels separated), https://sketchfab.com/3d-models/9dc16afd88004eeb9aae7a066582288f
   - "Tesla Roadster (2028)." by morolucky (CC BY 4.0; simplified, wheels separated and made one size front and rear), https://sketchfab.com/3d-models/tesla-roadster-2028-0caed2c3ad1e4dd8ad90b1bb11b23d38
+  - "2024 Hyundai Ioniq 5 N NPX1 Concept" by ddiaz-design (CC BY-NC-SA 4.0; simplified, wheels separated, paint made tintable), https://sketchfab.com/3d-models/2024-hyundai-ioniq-5-n-npx1-concept-357dc384d32342dea4be8f2511b969b3
+  - "2023 Hyundai N Vision 74 Concept" by outpiston (CC BY-NC-SA 4.0; simplified, wheels separated, front wheels made the rear size, paint made tintable), https://sketchfab.com/3d-models/b2bd6b90d9364c76956ab04510cb94fe
   - "MAN Lion's City 12G (EfficiencyHybrid)" by KarpWorkz (CC BY 4.0; Made By KarpWorkz; thinned to one vertex-coloured mesh, repainted in TLT's livery), https://sketchfab.com/3d-models/f4910577387c491bb37832d4abb1b01e
 - Parked cars (Sketchfab, all CC BY 4.0, simplified and recoloured):
   - "Audi A4 B8", "Opel Astra G", "Volkswagen Passat B5", "Volkswagen Passat B6", "Skoda Octavia 2000", "Volvo S60 R" by Ruletă (romanian_guy_0069), https://sketchfab.com/romanian_guy_0069
