@@ -4643,7 +4643,7 @@ export class Roads {
 		// Decks are left out (a car under a viaduct keeps the street below; on it the deck raster serves), and so are walls.
 		{
 			// with a margin of PM sub-cells round the chunk: a pavement this chunk draws over its edge is found from the next one
-			const G = 2 * N + 2 * PM, TOP = new Float32Array( G * G ).fill( NaN );
+			const G = 2 * N + 2 * PM, TOP = new Float32Array( G * G ).fill( NaN ), TILT = new Int8Array( G * G * 2 ); // (TILT: the winning triangle's rise per sub-cell east and north, x 500)
 			const DK = LV[ 1 ];
 			let any = false, n = 0;
 			for ( const k of [ 'asphalt', 'parking', 'walk', 'paving', 'cobble', 'gravel', 'sand', 'turf', 'verge' ] ) {
@@ -4661,9 +4661,11 @@ export class Roads {
 					const u0 = Math.max( 0, Math.ceil( Math.min( ua, ub, uc ) - 0.5 ) ), u1 = Math.min( G - 1, Math.floor( Math.max( ua, ub, uc ) - 0.5 ) );
 					const v0 = Math.max( 0, Math.ceil( Math.min( va, vb, vc ) - 0.5 ) ), v1 = Math.min( G - 1, Math.floor( Math.max( va, vb, vc ) - 0.5 ) );
 					if ( u0 > u1 || v0 > v1 ) continue;
-					// steeper than 1 : 2 is a face, not a surface (4 sub-cells = 2 m: a rise of 1 m)
+					// steeper than 1 : 2 is a face, not a surface (4 sub-cells = 2 m: a rise of 1 m). gx, gz: the fall, not the rise
 					const gx = ( ( yb - yc ) * ( va - vc ) - ( ya - yc ) * ( vb - vc ) ) / det, gz = ( ( ya - yc ) * ( ub - uc ) - ( yb - yc ) * ( ua - uc ) ) / det;
 					if ( gx * gx + gz * gz > 0.0625 ) continue;
+					// no street is steeper than about 1 : 5.5: a steeper triangle is a sliver or a lip, and its plane run on to the sub-cell's edge stood 0.1 m over what is drawn
+					const run = gx * gx + gz * gz < 0.0081, tu = run ? Math.round( - gx * 500 ) : 0, tv = run ? Math.round( - gz * 500 ) : 0;
 					// a deck: at the deck raster's level there (its cells are its own drawn width)
 					if ( DK ) { const ci = Math.floor( ( ua + ub + uc ) / 6 - PM / 2 ), cj = Math.floor( ( va + vb + vc ) / 6 - PM / 2 ); if ( ci >= 0 && cj >= 0 && ci < N && cj < N ) { const dv = DK[ cj * N + ci ]; if ( dv === dv && ( ya + yb + yc ) / 3 > dv - 0.6 ) continue; } }
 					for ( let v = v0; v <= v1; v ++ ) for ( let u = u0; u <= u1; u ++ ) {
@@ -4672,14 +4674,14 @@ export class Roads {
 						const l1 = ( ( vb - vc ) * ( px - uc ) + ( uc - ub ) * ( py - vc ) ) / det, l2 = ( ( vc - va ) * ( px - uc ) + ( ua - uc ) * ( py - vc ) ) / det, l3 = 1 - l1 - l2;
 						if ( l1 < - 1e-6 || l2 < - 1e-6 || l3 < - 1e-6 ) continue;
 						const y = l1 * ya + l2 * yb + l3 * yc, q = v * G + u;
-						if ( ! ( TOP[ q ] >= y ) ) { TOP[ q ] = y; any = true; }
+						if ( ! ( TOP[ q ] >= y ) ) { TOP[ q ] = y; TILT[ q * 2 ] = tu; TILT[ q * 2 + 1 ] = tv; any = true; }
 
 					}
 
 				}
 
 			}
-			c.upY = any ? TOP : null;
+			c.upY = any ? TOP : null; c.upT = any ? TILT : null;
 		}
 
 		yield; if ( ! c.alive ) return;
@@ -5676,15 +5678,14 @@ export class Roads {
 		// smooth the value
 		const G = 500 + 2 * PM, gx = fx * 2 + PM, gy = fy * 2 + PM;
 		if ( gx < 0 || gy < 0 || gx >= G || gy >= G ) return null;
-		let v = T[ Math.floor( gy ) * G + Math.floor( gx ) ];
+		let cu = Math.floor( gx ), cv = Math.floor( gy ), v = T[ cv * G + cu ];
 		// a surface's edge cuts its edge sub-cells at their centres: within 0.25 m of a drawn one counts too (the max of those)
-		if ( v !== v ) for ( const [ ex, ey ] of OFF4 ) { const ux = Math.floor( gx + ex ), uy = Math.floor( gy + ey ); if ( ux >= 0 && uy >= 0 && ux < G && uy < G ) { const w = T[ uy * G + ux ]; if ( w === w && ! ( v >= w ) ) v = w; } }
+		if ( v !== v ) for ( const [ ex, ey ] of OFF4 ) { const ux = Math.floor( gx + ex ), uy = Math.floor( gy + ey ); if ( ux >= 0 && uy >= 0 && ux < G && uy < G ) { const w = T[ uy * G + ux ]; if ( w === w && ! ( v >= w ) ) { v = w; cu = ux; cv = uy; } } }
 		if ( v !== v ) return null;
-		const sx = gx - 0.5, sy = gy - 0.5, i0 = Math.max( 0, Math.min( G - 2, Math.floor( sx ) ) ), j0 = Math.max( 0, Math.min( G - 2, Math.floor( sy ) ) );
-		const ax = Math.max( 0, Math.min( 1, sx - i0 ) ), ay = Math.max( 0, Math.min( 1, sy - j0 ) ), q = j0 * G + i0;
-		const A = T[ q ], Bv = T[ q + 1 ], C = T[ q + G ], D = T[ q + G + 1 ];
-		// only from neighbours within 3 cm of it: across a kerb the step stays a step
-		if ( Math.abs( A - v ) < 0.03 && Math.abs( Bv - v ) < 0.03 && Math.abs( C - v ) < 0.03 && Math.abs( D - v ) < 0.03 ) v = ( A * ( 1 - ax ) + Bv * ax ) * ( 1 - ay ) + ( C * ( 1 - ax ) + D * ax ) * ay;
+		// on the drawn triangle's own plane through the sub-cell's middle. (It was the middle's height, smoothed only with neighbours within
+		// 3 cm: every street steeper than 6 % was a staircase of 0.5 m treads under the wheels. Across a kerb the step stays a step.)
+		const q = ( cv * G + cu ) * 2;
+		v += ( c.upT[ q ] * ( gx - cu - 0.5 ) + c.upT[ q + 1 ] * ( gy - cv - 0.5 ) ) / 500;
 		if ( yRef !== undefined && yRef < v - 1.5 ) return null; // not for a car in a cutting or tunnel below
 		return v;
 
