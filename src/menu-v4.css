@@ -770,3 +770,73 @@ body.nrw #v-modes[data-page=mode][data-cat] .evb { order:2; }
 body.nrw #v-modes[data-page=mode][data-cat] .dbody { order:3; }
 body.nrw #v-modes[data-page=mode][data-cat] .dact { order:4; position:sticky; bottom:0; background:#0b0e15; padding:.6rem 0 .86rem; z-index:2; }
 body.nrw #v-modes[data-page=mode][data-cat] .md-detail.nob .dmap { height:16rem; }
+
+/* ---------- Phones, pass of 19 Dec 2026 (Martin: the career page was "completely broken" on his phone) ----------
+   Karjäär: #career.c5 is a column that scrolls, and .c5-cols was still `flex:1 1 auto; min-height:0` from the desktop
+   layout, so the three stacked columns were squeezed into the screen's height and drew over each other. On a phone
+   nothing in that column may shrink: every block keeps its own height and the page scrolls. */
+body.nrw .c5-cols { flex:none; gap:1.43rem; }
+body.nrw .c5-left, body.nrw .c5-mid, body.nrw .c5-right { flex:none; overflow:visible; }
+body.nrw .c5-head, body.nrw .c5-places > *, body.nrw .c5-tab > *, body.nrw .c5-right > * { flex:none; }
+body.nrw .c5-h, body.nrw .c5-r { grid-template-columns:3rem minmax(0,1fr) 6.6rem; gap:.57rem; }
+body.nrw .c5-h { letter-spacing:.06em; }
+body.nrw .c5-r { height:auto; min-height:2.86rem; padding-top:.36rem; padding-bottom:.36rem; }
+body.nrw .c5-r .car { gap:.5rem; }
+body.nrw .c5-r .car img { width:3.3rem; height:1.9rem; }
+body.nrw .c5-r .car b { white-space:normal; line-height:1.15; font-size:1.07rem; }
+body.nrw .c5-pl b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Seaded and the pause menu are whole pages on a phone, not the 62vh bottom sheet every other .panel is: the sheet
+   rule cut the settings list at two thirds of the screen and left the touch controls showing under the pause menu. */
+body.nrw #menu #v-settings > .panel, body.nrw #pause .panel { max-height:none; }
+/* Konto: the fields take the row's width */
+body.nrw #acct .opt.row { display:flex; align-items:center; gap:.86rem; }
+body.nrw #acct .opt.row > span { flex:none; min-width:6.4rem; }
+body.nrw #acct .opt.row input[type=text], body.nrw #acct .opt.row input[type=email], body.nrw #acct .opt.row input[type=password] { flex:1; width:auto; min-width:0; text-align:left; }
+/* mode pages: the crumbs lie on the hero picture, so its top gets a dark band; an opened event's page drops the hero */
+body.nrw #v-modes[data-page=mode] .rhero::after { content:''; position:absolute; left:0; right:0; top:0; height:2.6rem; background:linear-gradient(180deg,rgba(11,14,21,.9),rgba(11,14,21,0)); }
+body.nrw.detail-open #v-modes[data-page=mode][data-cat] .rhero { display:none; }
+body.nrw.detail-open #v-modes[data-page=mode][data-cat] .md { top:2.3rem; }
+/* a phone held sideways (body.short): the three desktop columns do not fit its width (the middle one collapsed to the
+   level numbers), so two columns that scroll as one page: places and cards left, the table right */
+body.short #career.c5 { overflow-y:auto; padding:1rem 1.71rem; gap:1rem; }
+body.short .c5-head { flex:none; }
+body.short .c5-cols { flex:none; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); grid-auto-rows:max-content; gap:1.14rem; }
+body.short .c5-left { grid-column:1; grid-row:1; }
+body.short .c5-right { grid-column:1; grid-row:2; }
+body.short .c5-mid { grid-column:2; grid-row:1 / span 2; }
+body.short .c5-left, body.short .c5-mid, body.short .c5-right { overflow:visible; }
+body.short .c5-places > *, body.short .c5-tab > *, body.short .c5-right > * { flex:none; }
+body.short .c5-h, body.short .c5-r { grid-template-columns:3rem minmax(0,1fr) 7rem; gap:.57rem; }
+body.short .c5-r .car img { width:3.3rem; height:1.9rem; }
+/* a phone on its side is wide, not ultrawide: the menu takes the whole width (the 16:9 box left it 55rem) */
+body.short #menu, body.short #pause, body.short #results { left:0; right:0; }
+/* Edetabelid sideways: the list and the table; the podium cards on the right do not fit */
+body.short #v-boards .md { inset:3.6rem 1.71rem .5rem; grid-template-columns:15rem minmax(0,1fr); gap:1.14rem; }
+body.short #v-boards .lbside { display:none; }
+/* mode pages sideways: a low hero without the points, a narrower list, the map column narrower */
+body.short #v-modes[data-page=mode][data-cat] .rhero { height:6.3rem; }
+body.short #v-modes[data-page=mode][data-cat] .rhero h2 { font-size:2.3rem; margin-top:.3rem; }
+body.short #v-modes[data-page=mode][data-cat] .rh-pts { display:none; }
+body.short #v-modes[data-page=mode][data-cat] .md { inset:6.7rem 1.71rem .3rem; grid-template-columns:15rem minmax(0,1fr); gap:1.14rem; }
+body.short #v-modes[data-page=mode][data-cat] .md-detail { grid-template-columns:minmax(0,1fr) 17rem; column-gap:1.14rem; }
+body.short #v-modes[data-page=mode][data-cat] .dmap { height:7rem; flex:none; }
+body.short #v-modes .lbtab-h, body.short #v-modes .lbr { grid-template-columns:2rem minmax(0,1fr) 2.6rem 5.5rem !important; }
+body.short #v-modes .lbtab-h span:nth-child(4), body.short #v-modes .lbr span, body.short #v-modes .lbr small:not(.lvl) { display:none; }
+/* the mode picker sideways: the slanted row of nine was one strip and eight slivers; a grid of three that scrolls */
+body.short #v-modes[data-page=pick] .rpick { inset:2.3rem 1.71rem 0; overflow-y:auto; }
+body.short .rp-row { position:static; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.57rem; padding:0 0 1rem; }
+body.short .rp-row .hp, body.short .rp-row .hp.on { height:7rem; }
+body.short .rp-row .hp .hp-bar small { display:block; color:var(--ui-ink-2); }
+body.short .rp-info { display:none; }
+/* the board tabs stay one row that scrolls sideways (wrapped, the second row lay on the table's title) */
+body.short #v-boards #lb-tabs.lbgt { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:0 1.71rem; }
+body.short #v-boards #lb-tabs.lbgt .tab { flex:none; }
+/* the garage's car name fits beside the panel */
+body.short #menu #v-garage #gi h2 { font-size:1.9rem; white-space:normal; max-width:22rem; }
+/* Avaleht sideways: the three panels side by side over the row of tiles (as a flex row's first item the panel column
+   had no width at all: three lines at the left edge) */
+body.short .hub { flex-direction:column; align-items:stretch; gap:.57rem; padding:.4rem 1.71rem .57rem; overflow:hidden; }
+body.short .hpanels { flex:1 1 auto; flex-direction:row; min-height:0; gap:.57rem; padding:0; }
+body.short .hpanels .hp { flex:1 1 0; height:auto; }
+body.short .hub-tiles { flex:none; grid-template-columns:repeat(4,minmax(0,1fr)); }
+body.short .hub-tiles .ui-tile { min-height:0; padding:.5rem .7rem; }

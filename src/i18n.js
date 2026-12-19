@@ -3,6 +3,7 @@
 // Static markup is translated in place by localize(): every text node keeps its Estonian original.
 
 const EN = {
+	'Sõidetud': 'Driven', 'Võistlust': 'Races', 'Mänguaeg': 'Play time', 'Sinu kohad': 'Your places', 'Number paremal on sinu koht': 'The number on the right is your place', 'Nädal': 'Week', 'Poodium': 'Podium', 'Tippsõitjad': 'Top drivers', 'Logi sisse ja jõua edetabelitesse': 'Sign in to get on the leaderboards', 'Sõida võistlus läbi ja saad koha': 'Finish a race to get a place', 'Lohista autot, et pöörata': 'Drag the car to turn it', 'Polti väljakutse': "Polt's challenge",
 	// benchmark (15 Dec 2026)
 	'Nõkse': 'Hitches', 'varjukaardi kaadris': 'on a shadow map frame', 'videokaart': 'graphics card', 'laadimine': 'loading', 'joonistamine': 'drawing', 'uued majad': 'new buildings', 'mälukoristus': 'garbage collection', 'brauser': 'browser', 'füüsika': 'physics',
 	'VALMIS': 'DONE', 'Viimane tulemus': 'Last result', 'Vaata edetabelit': 'See the leaderboard', 'Tulemuse näitamine ebaõnnestus': 'Could not show the result',

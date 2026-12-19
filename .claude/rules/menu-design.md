@@ -355,3 +355,19 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
 - Martin's phone: the car grid could not be dragged up or down. ui.css still had the old one-row phone strip (`body.nrw #gcars, body.short #gcars`: `touch-action:pan-x`, `grid-auto-flow:column`) under the v4 grid, and `touch-action` is the intersection with the scrolling parent (pan-y), so no drag was allowed at all. menu-v4.css now sets `touch-action:pan-y; grid-auto-flow:row` on #gcars.
 - When a list changes its scroll direction, change its `touch-action` too. A wheel or `scrollTop` test does not see this: send a real touch drag (CDP `Input.dispatchTouchEvent`).
 - Checked with a static mock at 390 x 760 and 844 x 390 (swipe 0 px before, 114 px after), not on a real phone.
+
+## Phones, both ways up (19 Dec 2026)
+- Martin's phone: the career page drew its blocks over each other. Cause: `.c5-cols` kept the desktop `flex:1 1 auto; min-height:0`
+  inside `#career.c5`, which on `nrw` is a column that scrolls, so the three stacked columns were squeezed into one screen.
+  **In a page that scrolls on a phone nothing may shrink**: give the stacked blocks and their rows `flex:none` (the same trap as
+  `#ev-list` on 14 Dec). The rules are the block "Phones, pass of 19 Dec 2026" at the end of menu-v4.css.
+- `body.nrw .panel { max-height:var(--sheet) }` (menu.css) is the garage's bottom sheet; Seaded and the pause menu are whole pages
+  and opt out (`max-height:none`). A new full-page `.panel` on a phone must opt out too.
+- On `nrw` an opened event's page (`body.detail-open`) drops the mode's hero picture; the crumbs keep a dark band over the hero.
+- `body.short` (a phone on its side, rem 12.5) is not ultrawide: the menu, pause and results take the full width there, and the
+  three-column desktop screens are cut to two: Karjäär (places and cards left, the table right, one page that scrolls), Edetabelid
+  (list + table, no side cards, the tabs one row that scrolls), mode pages (low hero, list + pane, the table without the car
+  column), the mode picker (a grid of three that scrolls), Avaleht (three panels in a row over the four tiles).
+- Checked in the built game (scripts/perf/serve.mjs, swiftshader) at 412 x 736 with touch and at 844 x 390: every section, a mode
+  page of each kind, an opened event, the garage tabs, the emblem editor, Seaded, the pause menu, the results screen. Not on a
+  real phone. Still open on `short`: the results screen and the pause menu were not looked at sideways.
