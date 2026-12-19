@@ -363,39 +363,46 @@ paths:
 ## A new map version also needs the 2D map rebuilt (19 Dec 2026)
 - The minimap and the big map are drawn from public/map2d, cut from public/city: after a new map version run
   `python3 scripts/map2d/build.py` and commit public/map2d (map2d.md).
-## West expansion: Keila, the coast to Paldiski, Laitse (19 Dec 2026, branch `west-expansion`, NOT live)
-Scope and Martin's decisions: project doc `claude/laane-laiendus-keila-paldiski-skoop.md`. State on 19 Dec: the scripts below
-and an offline build of the new area only; nothing merged into the live map, nothing in R2, the client untouched.
-- **The area**: scripts/area-west.json = area.json with its west edge (points 1..9) replaced by the coast to Pakri, a south edge
-  below Paldiski mnt and the whole Laitse block (E 516..531.8, N 6557..6574.5). 1 229 km2 against 525 (about 80 km2 of it is sea in
-  the bays). area.json itself is not changed yet: the game reads it.
-- **The frame** is a rectangle now: E 500..562, N 6556..6606 (31 x 25 tiles). Tiles keep their numbers, the new ones are negative
-  (tx -13.., ty -7..); the manifest's terrain gets `tx0, ty0, nx, ny, coarseH` next to the old `e0, n0, tiles` (which stay 526000,
-  6570000, 18). Terrain sheets are found from the frame (`sheetName`), no list.
-- **The map is not rebuilt, the new area is added to it.** The live map is still 2026-12-05a and two weeks of hand fixes hang on its
-  ways and chunks; a rebuild from today's OSM would move them. So: build the new area by itself into another folder and lay it over.
+## West expansion: Keila, the coast to Paldiski, Laitse (19 Dec 2026; map 2026-12-19a)
+Scope, Martin's decisions and what is still to do: project doc `claude/laane-laiendus-keila-paldiski-skoop.md`.
+- **The area**: scripts/area.json is the old area with its west edge (points 1..9) replaced by the coast to Pakri, a south edge below
+  Paldiski mnt and the whole Laitse block (E 516..531.8, N 6557..6574.5): 1 229 km2 against 525 (about 80 km2 of it sea in the bays).
+  The old polygon stays as scripts/area-2026-12-05.json (the merge needs it); area-west.json is the same as area.json.
+- **The frame** is a rectangle: E 500..562, N 6556..6606 (31 x 25 tiles). Tiles keep their numbers, the new ones are negative
+  (tx -13.., ty -7..); the manifest's terrain has `tx0, ty0, nx, ny, coarseH` next to the old `e0, n0, tiles` (which stay 526000,
+  6570000, 18). world.js sets `fe0, fn0` (the frame's corner) from them; coarse.bin, terrain-edges.bin and public/far cover the whole
+  frame. Anything that loops over tiles goes from ( tx0, ty0 ), never from 0 to `tiles`.
+- **The map was not rebuilt, the new area was added to it.** 2026-12-05a carries two weeks of hand fixes hung on its ways and chunks; a
+  rebuild from today's OSM would move them. The new area is built by itself into another folder and laid over the old packs:
   ```
-  CENTRED=0 CITY_CACHE=<cache> CITY_OUT=<out> AREA_FILE=./area-west.json E_MAX=534000 FORCE_CITY=1 \
-    TOWNS_ONLY="Harku_vald,Saue_vald,Keila_linn,Lääne-Harju_vald" node --max-old-space-size=6000 scripts/prepare-city.mjs   # 2 min 45 s
-  CITY_CACHE=<cache> CITY_OUT=<out> AREA_FILE=./area-west.json OSM_FILE=west.osm E_MAX=534000 FORCE_CITY=1 \
-    node --max-old-space-size=6000 scripts/prepare-extra.mjs                                                                # 1 min 15 s
+  export CITY_CACHE=<cache> CITY_OUT=<out> AREA_FILE=./area-west.json OSM_FILE=west.osm E_MAX=534000 FORCE_CITY=1
+  python3 scripts/sea/export-sea.py <cache>/etak <cache>/sea-mask.bin
+  CENTRED=0 TOWNS_ONLY="Harku_vald,Saue_vald,Keila_linn,Lääne-Harju_vald" node --max-old-space-size=6000 scripts/prepare-city.mjs   # 3 min
+  ETAK_FRAME=499000,535000,6555000,6595000 python3 scripts/etak/export-etak.py <cache>/etak <cache>/etak.json
+  E_MAX=534500 python3 scripts/bridges/fetch-dsm.py <cache>                                                                    # 4 min
+  node --max-old-space-size=6000 scripts/prepare-extra.mjs && python3 scripts/ground/build-ground.py <cache> <out>            # 1 + 22 min
+  node --max-old-space-size=6000 scripts/prepare-names.mjs
+  python3 scripts/merge-city.py <old packed map> <out> public/city && node scripts/pack-city.mjs
+  python3 scripts/terrain/model.py; python3 scripts/ground/fetch-ground.py; python3 scripts/far/build-far.py; python3 scripts/map2d/build.py
   ```
-  `CENTRED=0` keeps the heights as 2026-12-05a has them (world.js centres them as a tile loads): checked, 594 of the 648 old tiles
-  come out byte for byte the same as live; the other 54 are the old frame's south row and west column, whose outermost node line
-  was "no data" and now holds the terrain (take the new files for those). terrain-edges.bin has to be made again for the new frame.
-- **OSM**: bbbike's Tallinn extract ends at 24.444 E. Geofabrik and overpass-api.de cannot be reached from a cloud session;
-  `https://overpass.openstreetmap.fr/api/interpreter` can. The west extract (278 MB XML, 30 s):
-  `[out:xml][timeout:600][maxsize:2000000000];(node(59.12,23.95,59.48,24.53);way(...);relation(...););(._;>;);out meta;` saved as
-  <cache>/west.osm. prepare-extra reads plain XML too (OSM_FILE).
-- What the offline build gave (E < 534 km, so it overlaps the old area's west fringe): 3 777 building chunks (18 MB), 5.10 mln trees
-  in 9 335 chunks (41 MB), 6 791 street chunks (37 MB), 32 bridges, 775 terrain tiles.
-- **Found, not fixed**: (1) the sea flood misses Lahepere bay (between Paldiski and Laulasmaa), the bay south-west of Paldiski and
-  strips off Vääna: those sheets hold the water surface above 0.12 m, so the bays come out as flat land (same family as
-  sea-shallows.json); (2) the lidar single trees have rectangular holes in Saue vald and stop at about N 6561.5, just north of
-  LaitseRallyPark: forest there needs another source (ETAK woods); (3) no 10 cm orthophoto on LaitseRallyPark's sheet (559520).
-- **Left to do, in order**: the merge (old chunk kept when its centre is inside the old polygon, new one otherwise; repack the km
-  squares on the seam; one manifest), prepare-names for the new area, the client (world.js tile and coarse indices, `centre`,
-  farcity.js, the big map and `warmOverview`, area.js), fetch-dsm + ETAK + build-ground for the new tiles, ground images, paint
-  plan, signs, fuel stations, then area.json, a new map version in R2, the seam driven with drive-check, Paldiski looked at from
-  the cockpit (float precision, see the project doc). Then Keila and Paldiski by hand, LaitseRallyPark with two tracks (the big
-  circuit and the rallycross track), the Paldiski mnt sprint, viewpoints, landmarks.
+  merge-city.py: a 250 m chunk whose centre is inside the old polygon is the old one, any other the new build's. `CENTRED=0` keeps
+  the heights as 2026-12-05a has them: 594 of the 648 old tiles come out byte for byte the same, the other 54 are the old frame's
+  south row and west column, whose outermost node line held no data.
+- **Never run prepare-extra with CITY_OUT and expect src/ untouched without checking**: it used to rewrite src/structures-data.json
+  (the whole map's railway viaducts) from the added area's streets alone; it skips that now when CITY_OUT is set. The new area's own
+  railway viaducts (Keila) are not in that file yet.
+- **Sources**: bbbike's Tallinn extract ends at 24.444 E. Geofabrik and overpass-api.de cannot be reached from a cloud session;
+  `https://overpass.openstreetmap.fr/api/interpreter` can: `[out:xml][timeout:600][maxsize:2000000000];(node(59.12,23.95,59.48,24.53);
+  way(...);relation(...););(._;>;);out meta;` -> <cache>/west.osm (278 MB, 30 s; the scripts read plain XML through OSM_FILE).
+  ETAK: `...andmetyyp=ETAK&dl=1&f=ETAK_Eesti_SHP_<transport|kolvikud|veekogud>.zip&page_id=609`. Ground images for new tiles come from
+  the orthophoto TMS `https://tiles.maaamet.ee/tm/tms/1.0.0/foto@LEST/11/x/y.jpg` (500 m a tile, origin 40500 / 5993000, y from the south).
+- **The sea** west of E 526 km is ETAK's (the 5 m model holds the water at 0.2..0.4 m there and the flood from 0.12 m stops at the
+  bays); the first frame keeps the flood and sea-shallows.json.
+- Checked: seams between old and new chunks 0 cells over 0.22 m (scripts/health/invariants.mjs; 12 before the 1 m surface model was
+  read for the new bridges), npm test, pictures at Kristiine, Laagna, Vanasadam (unchanged) and Keila, Paldiski, Laitse, Keila-Joa.
+- **Measured and odd, not looked into**: the first frame's ground images lie about 30 m (10 px) off the orthophoto tiles (three tiles
+  compared; the new images sit right, checked on Keila's railway). Roofs in the old area may take a neighbour's colour.
+- **Not there yet in the new area**: road paint, road signs and town signs, fuel stations' kits, the base-map footways, photo facades
+  (never: Tallinn only), game modes. The lidar single trees have rectangular holes in Saue vald and stop at about N 6561.5, just north
+  of LaitseRallyPark (forest there needs ETAK's woods); no 10 cm orthophoto on LaitseRallyPark's sheet (559520). Cliffs (Türisalu,
+  Pakri) and Keila juga are the 5 m terrain's slopes.

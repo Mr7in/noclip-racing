@@ -1955,7 +1955,8 @@ try {
 
 		}
 
-		writeFileSync( SF, JSON.stringify( SD ) );
+		// (not from a build of an added area alone, CITY_OUT: it would write the whole map's viaducts from that area's streets; 19 Dec 2026)
+		if ( ! process.env.CITY_OUT ) writeFileSync( SF, JSON.stringify( SD ) );
 		console.log( 'railway viaducts:', SD.b.length, 'with a measured deck', withY, 'pier rows', n, 'ends moved clear of the carriageway below', widened );
 
 	} catch ( e ) { console.log( 'structures: piers not planned', String( e ) ); }

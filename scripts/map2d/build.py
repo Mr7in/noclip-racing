@@ -154,8 +154,9 @@ def sea():
 	"""the sea from the terrain model (nodes under -0.2 m, plus public/sea-shallows.json), per 2 km terrain tile"""
 	S = Sink()
 	man = json.load( open( CITY + 'manifest.json' ) )[ 'terrain' ]; shallow = json.load( open( 'public/sea-shallows.json' ) )
-	for tx in range( man[ 'tiles' ] ):
-		for ty in range( man[ 'tiles' ] ):
+	# (the frame is a rectangle since the west expansion: tiles from ( tx0, ty0 ), nx x ny of them)
+	for tx in range( man.get( 'tx0', 0 ), man.get( 'tx0', 0 ) + man.get( 'nx', man[ 'tiles' ] ) ):
+		for ty in range( man.get( 'ty0', 0 ), man.get( 'ty0', 0 ) + man.get( 'ny', man[ 'tiles' ] ) ):
 			x0 = man[ 'e0' ] + tx * 2000 - OE; zs = ON - ( man[ 'n0' ] + ty * 2000 )  # the tile's south edge in z
 			if BOX and ( x0 + 2000 < BOX[ 0 ] or x0 > BOX[ 2 ] or zs < BOX[ 1 ] or zs - 2000 > BOX[ 3 ] ): continue
 			h = np.fromfile( f'{CITY}h_{tx}_{ty}.bin', '<i2' ).reshape( 401, 401 ).copy()
