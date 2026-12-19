@@ -12,7 +12,7 @@
 	"analytics_engine_datasets": [ { "binding": "EV", "dataset": "tallinn_racing_events" } ],
 	"r2_buckets": [ { "binding": "R2", "bucket_name": "tallinn-racing-eu" } ],
 	// GOOGLE_CLIENT_ID: the OAuth client id of "Sign in with Google" (public, no secret is used); empty = the button is not shown
-	"vars": { "GOOGLE_CLIENT_ID": "695499653556-5h03mshlob6pb2ndalep930odjpl2mka.apps.googleusercontent.com", "MAIL_FROM": "Tallinn Racing <racing@noclip.ee>", "ROBOT_USERS": "MR7IN", "R2_UPLOAD_SHA": "2f620f764d6760ab1c26df8f43e62282d2457857ee130489f073ac4a30348e3d",
+	"vars": { "GOOGLE_CLIENT_ID": "695499653556-5h03mshlob6pb2ndalep930odjpl2mka.apps.googleusercontent.com", "MAIL_FROM": "Tallinn Racing <racing@noclip.ee>", "ROBOT_USERS": "MR7IN", "R2_UPLOAD_SHA": "f719bd83eb34e18467ad1adccd2c5940c01cb0b7de9921aaaadd59d0040d020f",
 		// the paid full garage: one Stripe Payment Link (noclip OÜ account); both empty or the secret missing = the offer is not shown
 		"STRIPE_PAY_LINK": "https://buy.stripe.com/dRmeVeb5D0Au6eA7Nv48000", "STRIPE_PAY_LINK_ID": "plink_1UnFrKKDkEcwa3ZY4SYfF8oS",
 		// the live city's limit guard (worker/live.js): Durable Object requests and GB-s a day before live slows (80 %) and
