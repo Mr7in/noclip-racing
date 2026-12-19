@@ -1,12 +1,13 @@
 # Drives the Õismäe kart track with the game's own physics, race mode and world, without drawing: an autopilot on the racing line.
 #   python3 scripts/tracks/kart-drive.py [car id ...]      needs vite on :5173 and public/city
+#   TRACK=laitse-ring | laitse-rx: the same for another track of src/kart-track.js (its data is src/<id>-data.json; no cut lap there)
 # For every car: two clean laps forward and one in reverse must count, a lap that cuts across the infield must not.
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-CARS = sys.argv[1:] or ['rally', 'touring']
-JS = """async ([id, rev, cut, laps, data, MU]) => {
+CARS = sys.argv[1:] or ['rally', 'touring']; TRACK = os.environ.get('TRACK', 'oismae-kart')
+JS = """async ([id, rev, cut, laps, data, MU, TRACK]) => {
  const T = window.__tr, g = T.game, v = T.vehicle, G = window.__game, THREE = null;
- const i = g.data.tracks.findIndex(t => t.id === 'oismae-kart');
+ const i = g.data.tracks.findIndex(t => t.id === TRACK);
  if (v.spec.id !== id) { G.selectCar ? G.selectCar(id) : 0; }
  G.freeze = false; g.startCircuit(i, rev);
  for (let k = 0; k < 600 && (window.__game.spawning || !g.run || g.run.state !== 'count'); k++) await new Promise(r => setTimeout(r, 100));
@@ -17,7 +18,8 @@ JS = """async ([id, rev, cut, laps, data, MU]) => {
  const n = L.length, K = L.map((p, k) => { const a = L[(k + n - 4) % n], b = L[(k + 4) % n]; const h1 = Math.atan2(p[0] - a[0], p[1] - a[1]), h2 = Math.atan2(b[0] - p[0], b[1] - p[1]); return Math.abs(Math.atan2(Math.sin(h2 - h1), Math.cos(h2 - h1))) / 4; });
  const V = K.map(k => Math.min(30, Math.sqrt(MU / Math.max(k, 1e-3))));
  for (let q = 2 * n; q > 0; q--) { const a = (q - 1) % n, b = q % n; V[a] = Math.min(V[a], Math.sqrt(V[b] ** 2 + 2 * 5)); }
- const near = () => { let b = 0, d = 1e9; for (let k = 0; k < n; k++) { const e = (L[k][0] - v.pos.x) ** 2 + (L[k][1] - v.pos.z) ** 2; if (e < d) { d = e; b = k; } } return [b, Math.sqrt(d)]; };
+ let at = 0; // a lap that crosses itself (Laitse's twin track): look only round the metre the car was at
+ const near = () => { let b = 0, d = 1e9; for (let j = -30; j < 90; j++) { const k = ( at + j + n ) % n, e = (L[k][0] - v.pos.x) ** 2 + (L[k][1] - v.pos.z) ** 2; if (e < d) { d = e; b = k; } } at = b; return [b, Math.sqrt(d)]; };
  const c = { throttle: 0, brake: 0, steer: 0, handbrake: false, analog: true }, DT = 1 / 60; let vy = 0, cutOn = false;
  for (let t = 0; t < 420 && res.laps.length < laps; t += DT) {
   const [k, d] = near(), sp = Math.hypot(v.vel.x, v.vel.z); let tx, tz, want = V[(k + 3) % n];
@@ -27,6 +29,7 @@ JS = """async ([id, rev, cut, laps, data, MU]) => {
   c.steer = Math.max(-1, Math.min(1, e * 2.2)); c.throttle = g.hold ? 0 : sp < want ? 0.75 : 0; c.brake = sp > want + 1 ? 0.7 : 0;
   v.update(DT, c); const lap0 = g.run.t, nl = g.run.laps.length, bad = g.run.bad; g.update(DT, false);
   if (g.run.laps.length > nl) res.laps.push(+g.run.laps[g.run.laps.length - 1].toFixed(2)); else if (bad && !g.run.bad) res.laps.push('ei loe ' + lap0.toFixed(2));
+  if (g.run.state === 'run' && Math.abs(v.vel.y - vy) / DT / 9.81 > 2 && (res.where = res.where || []).length < 6 && !res.where.some(q => Math.abs(q[0] - k) < 15)) res.where.push([k, +v.pos.y.toFixed(2), +(Math.abs(v.vel.y - vy) / DT / 9.81).toFixed(1)]);
   if (g.run.state === 'run') { res.maxOff = Math.max(res.maxOff, d); res.jump = Math.max(res.jump, Math.abs(v.vel.y - vy) / DT / 9.81); res.top = Math.max(res.top, sp * 3.6); if (!v.wheels.some(w => w.contact)) res.air += DT; res.hit = Math.max(res.hit, v.impact || 0); }
   vy = v.vel.y;
   if (Math.round(t / DT) % 600 === 0) await new Promise(r => setTimeout(r, 0));
@@ -34,7 +37,7 @@ JS = """async ([id, rev, cut, laps, data, MU]) => {
  g.pop = pop; g.stop(); G.freeze = false; res.pops = res.pops.filter(p => !/^[+−]/.test(p)).slice(0, 8); return res;
 }"""
 async def main():
-    data = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'oismae-kart-data.json'))); bad = 0
+    data = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', TRACK + '-data.json'))); bad = 0
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         pg = await b.new_page(viewport={'width': 480, 'height': 270}); pg.on('pageerror', lambda e: print('PAGEERROR', e))
@@ -46,8 +49,8 @@ async def main():
             await pg.evaluate("() => window.__game.startGame()"); await pg.wait_for_timeout(1000)
             if not await pg.evaluate("() => window.__game.inMenu || !!window.__game.spawning"): break
         for car in CARS:
-            for rev, cut, laps in ((False, False, 2), (True, False, 1), (False, True, 1)):
-                r = await pg.evaluate(JS, [car, rev, cut, laps, data, float(os.environ.get('MU', 5.2))]); counted = [x for x in r['laps'] if not isinstance(x, str)]
+            for rev, cut, laps in ((False, False, 2), (True, False, 1), (False, True, 1)) if TRACK == 'oismae-kart' else ((False, False, 2), (True, False, 1)):
+                r = await pg.evaluate(JS, [car, rev, cut, laps, data, float(os.environ.get('MU', 5.2)), TRACK]); counted = [x for x in r['laps'] if not isinstance(x, str)]
                 ok = len(r['laps']) == laps and (not counted if cut else len(counted) == laps); bad += not ok
                 print('ok  ' if ok else 'FAIL', 'tagurpidi' if rev else 'lõikab' if cut else 'edasi', json.dumps(r, ensure_ascii=False), flush=True)
         await b.close()

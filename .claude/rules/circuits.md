@@ -291,3 +291,37 @@ paths:
 - OSM has the rows of tyres as guard rails (streetkit.json) and fence panels: `raceway.noRail` and `roads.clearAt` leave them out within 8 m of the asphalt. No manhole covers on a hidden way.
 - Check: `python3 scripts/tracks/kart-drive.py [car ...]` drives laps with the real physics and race mode: clean laps both ways must count, a cut lap must not. 19 Dec: 48.5 s (22B), 49.2 s (M3) by the autopilot.
   Draw cost on tier 0: at most 19 draws, 78 k triangles. Not built: the pits' own furniture, paddock, boards (none without a paddock).
+
+## LaitseRallyPark: the ring and the twin track; src/kart-track.js (19 Dec 2026)
+- Martin: build Laitse out very well, with two tracks, "the big ring" and the rallycross track. Ids `laitse-ring` (the competition kart track south of the
+  pits, the loop OSM draws: 1.05 km; the park's longest layout is 1 364 m, which OSM does not have as one way) and `laitse-rx` (the twin track north of
+  the pits, both lanes once: 2.35 km, under the viaduct and then over it; the park: 2 300 m, 1 170 m asphalt and 1 130 m gravel and milled asphalt).
+- **src/kart-track.js** is Õismäe's class made general: `kartTrack( D, O )` returns the class for one data file. src/oismae-kart.js and src/laitse.js are a few
+  lines each; main.js keeps them in `KARTS`. A new purpose-built track = a data script + one `kartTrack` call + its id in poi.js `special`.
+- `python3 scripts/tracks/laitse.py [overlay.jpg]` (5 min; needs public/city for the terrain under the viaduct). Middle lines are OSM's ways. There is no base
+  map polygon and no 10 cm photo out here: the edges are read off the 25 cm orthophoto tiles (TMS level 14), out along the normal until the grass begins
+  (saturation over 88; asphalt and gravel stay under 85 in that photo). Surface per metre (`sf`): grey / white is asphalt, yellowish and brown gravel
+  (saturation over 40): 663 m of gravel found, the park says 1 130 m with the milled asphalt. Kerbs only on asphalt, never on the viaduct.
+- What the data may carry beyond Õismäe's: `sf` (gravel has its own ribbon material, no white edge lines, surface 3 under the tyres), and for a lap that
+  crosses itself: `up` (the deck leg, 40 m either side of the crossing: it gets its own raster so the two legs never answer for each other), `yo` (metre,
+  height off the 1 m surface model, weight against the game's terrain; both legs), `bridge` (the open span, the metre under it, the clearance 4.6 m).
+  `lane( x, z, yRef )` gives the deck unless yRef lies 1.6 m or more under it; world.ground passes the wheel's height, so a car under the viaduct stays there.
+- The 5 m terrain smears the embankment into the road under the deck: laitse.py lowers 61 terrain nodes there through public/terrain-crisp.json (its own
+  nodes are remembered in .cache/laitse/crisp-own.json and taken out again on the next run). kart-track.js `buildBridge` draws the slab, the parapets and
+  concrete faces down to the ground on the ramps.
+- **The map draws the park's raceway ways as streets too**, and for the viaduct it sinks its road under the deck by 2.5 m and lifts the one over it.
+  `O.level` (both Laitse tracks): roads.js asks `roads.level( x, z )` when it spreads a chunk's ground correction and leaves the ground alone on the
+  track and 4 m round it (eased out to 12 m); `barrier()` gives nothing there either. Without it the lap had a 16 % ramp at each end of the height window.
+- The deck leg takes its height off the surface model 75 m either side of the crossing (`KU`: both ramps stand on an embankment the 5 m terrain smears),
+  the road below 40 m. Between two metres the data's height runs straight (kart-track.js `yOf`): per metre the deck was a staircase, 6 g under a wheel.
+  The deck is as wide as the embankment's top in the surface model (12 m), the racing line keeps 2.4 m off its edge, and the parapets on the span are
+  posts a car cannot pass (one a metre, at the deck's level only).
+- A twin track's legs run side by side: the start gantry's legs step out until they stand on no leg's asphalt (the start straight is both lanes, so the
+  gantry spans both; a leg stood in the second lane), and no cone of one leg stays on another's asphalt.
+- roads.js `bare`: a ground triangle goes when its middle, a corner or the middle of a side is on the track (a lawn lay over half the road under the deck).
+- kart-drive.py follows the lap by the metre it was at, not the nearest point: a lap that crosses itself sent the test driver onto the other leg.
+  19 Dec 2026, rally car: ring 1:00.9 (jump 0.4 g), twin track 2:01.4. Left on the twin track: 4..8 g once a lap at metre 2121, where the test
+  driver cuts over the end of a kerb (the kerb's outer edge stands 19 cm over the grass, as at Õismäe).
+- Flags: Estonia and the teams (no Saue vald flag in flags.js; never Tallinn's). Not built: the pits' furniture, the stand's crowd, boards, the hobby kart track
+  as a lap, the park's other layouts (rallycross format 1 160 m, drift, kart), the parapets as something that stops a car.
+- Check: `TRACK=laitse-ring python3 scripts/tracks/kart-drive.py` and `TRACK=laitse-rx ...` (vite on :5173).

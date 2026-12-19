@@ -2884,6 +2884,7 @@ export class Roads {
 
 		// two-pass chamfer distance transform that carries the height offset of the nearest source cell; returns the
 		// offset blended out over 12 m (null when nothing moves)
+		const siteLevel = this.level; // a place that lays its own road on the bare terrain (Laitse's tracks): 1 where the streets must not move the ground
 		const spread = function* ( use, phys = false ) {
 
 			const V = LV[ 0 ], dist = new Float32Array( N * N ).fill( 1e9 ), del = new Float32Array( N * N ), src = new Int32Array( N * N ).fill( - 1 );
@@ -2970,6 +2971,7 @@ export class Roads {
 
 			const adj = new Float32Array( N * N );
 			for ( let k = 0; k < N * N; k ++ ) { if ( ( k & 8191 ) === 8191 && tick() ) { yield; if ( ! c.alive ) return null; } const t = Math.min( 1, Math.max( 0, dist[ k ] - pad ) / 12 ); adj[ k ] = del[ k ] * ( 1 - t * t * ( 3 - 2 * t ) ) + ( TC ? TC[ k ] : 0 ); }
+			if ( siteLevel ) for ( let k = 0; k < N * N; k ++ ) if ( adj[ k ] !== 0 ) { const f = siteLevel( ox + k % N + 0.5, oz - Math.floor( k / N ) - 0.5 ); if ( f > 0 ) adj[ k ] *= 1 - f; }
 			// Limit the correction to the two surveyed sites and leave road cells
 			// alone. Apply it in both the physics and the visual pass.
 			const bank = ox < 5235 && ox + N > 5163 && oz > -3369 && oz - N < -3299;
@@ -3761,7 +3763,10 @@ export class Roads {
 
 				const a = I[ k ], b = I[ k + 1 ], q = I[ k + 2 ];
 				if ( dropT && dropT( k ) ) continue;
-				if ( this.bare && this.bare( ( V[ a * 2 ] + V[ b * 2 ] + V[ q * 2 ] ) / 3, ( V[ a * 2 + 1 ] + V[ b * 2 + 1 ] + V[ q * 2 + 1 ] ) / 3 ) ) continue; // a place that lays its own ground (the kart track)
+				if ( this.bare ) { // a place that lays its own ground (the kart track): no triangle with its middle, a corner or the middle of a side on it (by the middle alone a lawn's big triangle lay as a wedge of grass over half of Laitse's road under the viaduct)
+					const ax = V[ a * 2 ], az = V[ a * 2 + 1 ], bx = V[ b * 2 ], bz = V[ b * 2 + 1 ], qx = V[ q * 2 ], qz = V[ q * 2 + 1 ];
+					if ( this.bare( ( ax + bx + qx ) / 3, ( az + bz + qz ) / 3 ) || this.bare( ax, az ) || this.bare( bx, bz ) || this.bare( qx, qz ) || this.bare( ( ax + bx ) / 2, ( az + bz ) / 2 ) || this.bare( ( bx + qx ) / 2, ( bz + qz ) / 2 ) || this.bare( ( ax + qx ) / 2, ( az + qz ) / 2 ) ) continue;
+				} // a place that lays its own ground (the kart track)
 				if ( this.own && this.own( ( V[ a * 2 ] + V[ b * 2 ] + V[ q * 2 ] ) / 3, ( V[ a * 2 + 1 ] + V[ b * 2 + 1 ] + V[ q * 2 + 1 ] ) / 3 ) ) continue;
 				if ( flatQ && flatQ( ( V[ a * 2 ] + V[ b * 2 ] + V[ q * 2 ] ) / 3, ( V[ a * 2 + 1 ] + V[ b * 2 + 1 ] + V[ q * 2 + 1 ] ) / 3 ) ) continue; // a port's flat quays have no raised pavements
 				if ( SH ) { const s0 = cutSide( V[ a * 2 ], V[ a * 2 + 1 ] ), s1 = cutSide( V[ b * 2 ], V[ b * 2 + 1 ] ), s2 = cutSide( V[ q * 2 ], V[ q * 2 + 1 ] ); if ( Math.min( s0, s1, s2 ) < 0 && Math.max( s0, s1, s2 ) > 0 ) continue; } // not up the face of a rock cutting
@@ -5754,6 +5759,7 @@ export class Roads {
 
 		const c = this.at( p.x, p.z );
 		if ( ! c ) return 0;
+		if ( this.level && this.level( p.x, p.z ) >= 1 ) return 0; // on a track that lays its own viaduct (Laitse): the map's parapets and piers for the same bridge are not there
 		let best = 0;
 		// rows of piers under a deck: a slab 1 m thick along the row
 		if ( c.piers ) for ( let k = 0, P = c.piers; k < P.length; k += 7 ) {

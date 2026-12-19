@@ -63,7 +63,7 @@ export function applyPoi( d ) {
 	// They stand with the other city circuits in the list, ahead of the kart track and the gymkhana courses, not at the end.
 	d.tracks = d.tracks.filter( T => ! DROP_TRACKS.has( T.id ) && ! DROP_TRACK_NAMES.has( T.name ) );
 	const add = TRACKS.filter( T => ! d.tracks.some( x => x.id === T.id ) ).map( T => ( { ...T, pts: T.pts.slice(), gates: T.gates.slice(), r: { ...T.r, pts: T.r.pts.slice(), gates: T.r.gates.slice() } } ) );
-	const special = T => T.gym || T.id === 'tabasalu' || T.id === 'oismae-kart';
+	const special = T => T.gym || T.id === 'tabasalu' || T.id === 'oismae-kart' || T.id === 'laitse-ring' || T.id === 'laitse-rx';
 	let at = d.tracks.findIndex( special ); if ( at < 0 ) at = d.tracks.length;
 	d.tracks.splice( at, 0, ...add );
 	// no gate in a bend: every checkpoint and the start / finish stand on a straight (src/gates.js). Not for circuits whose gates

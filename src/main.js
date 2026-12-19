@@ -59,6 +59,7 @@ import { Charge } from './charge.js';
 import { CHARGERS, BRAND_TOTAL, nearestCharger, chargeKeepOut } from './charge-stations.js';
 import { Tabasalu } from './tabasalu.js';
 import { OismaeKart } from './oismae-kart.js';
+import { LaitseRing, LaitseRx } from './laitse.js';
 import { Lauluvaljak, clearAt as songGroundsClear, asphaltAt as songGroundsAsphalt } from './lauluvaljak.js';
 import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn } from './vabaduse.js';
 import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
@@ -587,7 +588,9 @@ const secrets = new Secrets( { scene, store, setEnv: c => setEnv( c, envTex, 0.9
 setSecretCheck( id => secrets.has( id ) );
 initScatter( scene, world ); // loose tyres of knocked tyre walls: one shared mesh
 const tabasalu = new Tabasalu( world, scene, c => setEnv( c, envTex, 0.9 ) );
+const laitseRing = new LaitseRing( world, scene ), laitseRx = new LaitseRx( world, scene ); // LaitseRallyPark's ring and its twin track (src/laitse.js)
 const oismaeKart = new OismaeKart( world, scene ); // the Õismäe kart track, Paldiski mnt 229a (src/oismae-kart.js)
+const KARTS = [ oismaeKart, laitseRing, laitseRx ]; // every purpose-built track of src/kart-track.js
 const lauluvaljak = new Lauluvaljak( world, scene ); // the song stage, its arch and the fire tower
 const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
@@ -602,10 +605,10 @@ const tammRamp = new TammsaareRamp( world, scene ); // the Tammsaare tee footbri
 const teletorn = new Teletorn( world, scene ); malls.addMask( teletorn.maskCells() ); // the TV tower's entrance ramp, gallery and grass roof (src/teletorn.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
 const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
-world.treeClear = placeClear; roads.clearAt = ( x, z ) => placeClear( x, z ) || oismaeKart.clear( x, z, 8 ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
+world.treeClear = placeClear; roads.clearAt = ( x, z ) => placeClear( x, z ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || !! pitAt( x, z );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
-raceway.noRail = ( x, z ) => oismaeKart.clear( x, z, 8 );
+raceway.noRail = ( x, z ) => KARTS.some( k => k.clear( x, z, 8 ) );
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)
 const ads = new Ads( world, scene ); roads.ads = ads; // outdoor adverts: billboards, LED screens, shelters (ads.js, public/ads)
 const stuntpark = new StuntPark( world, scene, { raceway, setEnv: c => setEnv( c, envTex, 0.9 ) } ); // the Harku quarry as a stunt park: jumps, banks, pillars, the paddock (src/stuntpark.js)
@@ -613,9 +616,10 @@ airport.vehicle = vehicle;
 vanasadam.vehicle = vehicle;
 const bussipark = new Bussipark( world, scene ); // TLT's bus depot at Kadaka tee: canopies, buses, the wash hall, Bussipargi vigursõit (src/bussipark.js)
 bussipark.vehicle = vehicle;
-tabasalu.vehicle = vehicle; oismaeKart.vehicle = vehicle;
-roads.bare = ( x, z ) => tabasalu.site( x, z ) || oismaeKart.site( x, z ); // ... and lays its own aprons: the map's pavements along the raceway road are left out
-roads.hidden = ( x, z ) => tabasalu.covers( x, z ) || oismaeKart.covers( x, z ); // the kart track draws its own surface over the map's raceway road
+tabasalu.vehicle = vehicle; for ( const k of KARTS ) k.vehicle = vehicle;
+roads.bare = ( x, z ) => tabasalu.site( x, z ) || KARTS.some( k => k.site( x, z ) ); // ... and lays its own aprons: the map's pavements along the raceway road are left out
+roads.hidden = ( x, z ) => tabasalu.covers( x, z ) || KARTS.some( k => k.covers( x, z ) ); // the kart track draws its own surface over the map's raceway road
+roads.level = ( x, z ) => { let f = 0; for ( const k of KARTS ) f = Math.max( f, k.level( x, z ) ); return f; }; // Laitse: the map's raceway road does not move the ground under the track
 let car = null;
 
 function makeCar( id ) {
@@ -5097,7 +5101,7 @@ function trySpawn( dt ) {
 	bussipark.update( 0, spawning.at.x, spawning.at.z );
 	ulemisteLot.update( spawning.at.x, spawning.at.z );
 	cityCars.update( spawning.at.x, spawning.at.z );
-	tabasalu.update( 0, spawning.at.x, spawning.at.z ); oismaeKart.update( 0, spawning.at.x, spawning.at.z );
+	tabasalu.update( 0, spawning.at.x, spawning.at.z ); for ( const k of KARTS ) k.update( 0, spawning.at.x, spawning.at.z );
 	lauluvaljak.update( 0, spawning.at.x, spawning.at.z );
 	vabaduse.update( 0, spawning.at.x, spawning.at.z );
 	skijump.update( 0, spawning.at.x, spawning.at.z );
@@ -7625,7 +7629,7 @@ async function boot() {
 
 		// Tabasalu karting circuit: the circuit joins the list (with the other circuits, ahead of the gymkhana courses), the kerbs, cones and the paddock are built when you get near
 		// (Lauluväljaku ring was taken out of the game on 11 Dec 2026: the grounds stay, the circuit and its gantry, tyres and flags are gone)
-		game.data.tracks.push( tabasalu.track(), oismaeKart.track() );
+		game.data.tracks.push( tabasalu.track(), ...KARTS.map( k => k.track() ) );
 		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ), ...bussiparkTracks( ( x, z ) => world.height( x, z ) ), ...stuntTracks( ( x, z ) => world.height( x, z ) ) );
 		// the hand-set points of interest: viewpoints, sprints, TLN tokens and the drift areas (src/poi.js; the map's round
 		// drift zones, the airport's and the car meet's are gone since 6 Dec 2026)
@@ -8022,7 +8026,7 @@ function frame( now ) {
 		ulemisteLot.update( at.x, at.z );
 		cityCars.update( at.x, at.z );
 		secrets.update( dt, at.x, vehicle.pos.y, at.z, S.car, ! game.run );
-		tabasalu.update( dt, at.x, at.z ); oismaeKart.update( dt, at.x, at.z );
+		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
 		lauluvaljak.update( dt, at.x, at.z );
 		vabaduse.update( dt, at.x, at.z );
 		skijump.update( dt, at.x, at.z );
@@ -8203,7 +8207,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { football, maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { karts: KARTS, football, maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

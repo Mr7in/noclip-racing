@@ -406,3 +406,14 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
   (never: Tallinn only), game modes. The lidar single trees have rectangular holes in Saue vald and stop at about N 6561.5, just north
   of LaitseRallyPark (forest there needs ETAK's woods); no 10 cm orthophoto on LaitseRallyPark's sheet (559520). Cliffs (Türisalu,
   Pakri) and Keila juga are the 5 m terrain's slopes.
+
+### Map 2026-12-19b: the Pärnu mnt corner, the missing strip of streets (19 Dec 2026, evening)
+- Martin: add the corner by Pärnu mnt so one can drive along the highway towards Pärnu. scripts/area-west.json and scripts/area.json: the point
+  [531800,6574500] became [531800,6565000],[534000,6567500] (1 247 km2). Saku vald's buildings and trees came in with it.
+- **Map 2026-12-19a had no streets in the strip E 530.2..531.8 km of the new area** (a stretch of Pärnu mnt by Kanama among them): the first OSM extract
+  ended at lon 24.53. west.osm is now the box 59.12,23.95,59.48,24.63. Check the extract's east edge against the area before a build.
+- Road paint for the new area: `OF=<10 cm photos> OUT=<folder> python3 scripts/paint/plan-paint.py 499000 6556000 535500 6594500` (alone on the machine:
+  7 GB; a second heavy job beside it got a worker killed and the pool hung without a word), then `python3 scripts/paint/merge-paint.py <folder>`:
+  as merge-city.py, a chunk inside the old area keeps its paint. 1 426 chunks, 745 packs in public/paint.
+- Still not there: the west's own structures-data (Keila's railway viaducts), town signs, hand finish of Keila and Paldiski.
+
