@@ -300,6 +300,7 @@ const EN = {
 	'Juhiabid': 'Driving aids', 'Algaja': 'Beginner', 'Keskmine': 'Intermediate', 'Pro': 'Pro', 'Kohandatud': 'Custom', 'ABS': 'ABS', 'Veojõukontroll': 'Traction control',
 	'Stabiilsuskontroll': 'Stability control', 'Roolimisabi': 'Steering assist', 'Osaline': 'Partial', 'Pidurdusabi': 'Braking assist', 'Tasakaalus': 'Balanced',
 	'Juhiabid: A = Algaja, K = Keskmine, P = Pro, C = Kohandatud': 'Driving aids: B = Beginner, I = Intermediate, P = Pro, C = Custom', 'Abid: Algaja': 'Aids: Beginner', 'Abid: Keskmine': 'Aids: Intermediate', 'Abid: Pro': 'Aids: Pro', 'Abid: Kohandatud': 'Aids: Custom', 'Värv': 'Colour', 'Tehase': 'Stock', 'Värv 2': 'Colour 2', 'Värv 3': 'Colour 3', 'Värv 4': 'Colour 4', 'Värv 5': 'Colour 5', 'Oma': 'Custom',
+	'Sinu konto seis on mujal muutunud. Laadi leht uuesti, et see siia jõuaks.': 'Your account changed on another device. Reload the page to bring it here.',
 	'Velje värv': 'Rim colour', 'Velje suurus': 'Rim size', 'Rehvi laius': 'Tyre width', 'Rööbe': 'Track', 'Kalle': 'Camber', 'Lai': 'Wide', 'Väga lai': 'Very wide',
 	'Auto enda veljed': 'The car\'s own wheels', 'Jupikast linnas': 'Part crate in town', 'Ringraja rekord': 'Circuit record', 'Töökoja ülesanne': 'Workshop task', 'Live linna sündmus': 'Live city event',
 	'Lukus: avaneb levelil %l. Sul on level %n.': 'Locked: opens at level %l. You are level %n.', 'Lukus: %s. Tuleb mängu järgmise tuuninguuuendusega.': 'Locked: %s. Comes with the next tuning update.', 'Uus velg garaažis: %n': 'New wheel in the garage: %n',

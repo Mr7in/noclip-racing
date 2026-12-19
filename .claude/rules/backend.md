@@ -4,6 +4,9 @@ paths:
   - "migrations/**"
   - "src/account.js"
   - "src/telemetry.js"
+  - "src/cloudsave.js"
+  - "src/boot.js"
+  - "scripts/cloudsave-test.mjs"
   - "src/live.js"
   - "wrangler.jsonc"
 ---
@@ -158,3 +161,36 @@ paths:
 ## Football board (19 Dec 2026)
 - `fb.<id>` is a score board (SCORE_BOARDS 1..120, isScoreBoard): goals in two minutes, `fb.alecoq` so far (places/football.md).
 - Stage 3 (same day): the live room keeps a car football match and passes the ball on (worker/live.js `M`, `fb`, `ball`); board `fb.goals` (1..100000). See places/football.md.
+
+## The account's save: settings, garage and progress on every device (19 Dec 2026)
+- Martin, 19 Dec 2026: "save to the account, not the device: sign in on the phone or another PC with the same account and the
+  progress, the settings, the cars' tuning, everything comes along". Until then the account held XP, finds, records, the
+  emblem and (prefs) the driving model, aids and button map; paint, rims, wheels, sound and camera settings, the courier,
+  Polt, the daily run, drift zones, jumps and the rest lived in one browser.
+- **src/cloudsave.js** keeps a list of the game's own localStorage keys (`SAVE_KEYS`, plus every `plate.<car>`) on the account,
+  each as the text the game stored and the time it last changed. Table `saves` (migrations/0019_saves.sql, also made on first
+  use): one JSON object per account, { key: [ ms, text ] }. `GET /api/save` gives it (with `reset`), `POST /api/save { set }`
+  merges key by key on the server, the newer stamp wins (never later than the server's now), so two devices never undo each
+  other's other keys. Limits: 150 keys a call, 12 000 characters a value, 200 000 in all, 300 calls an hour.
+- **Nothing else in the game changed.** The page's entry is src/boot.js: it fetches the save and writes it into the storage
+  BEFORE main.js is imported (at most 1.5 s; a guest starts at once), so every module reads its keys as it always did.
+  After that cloudsave.js looks at the storage every 5 s and sends what changed (8 s apart; the keys that change all the time
+  while driving, `SLOW`, every two minutes; everything when the page is put away or the player signs out).
+- **A new key that should follow the player goes into `SAVE_KEYS`.** Not there on purpose: what the account already merges its
+  own way (xp, tokens2, views3, fuel1, wash1, charge1, food1, photo1, secret1, best.*, ghost.*, emblem, model / aid / ctl)
+  and what belongs to the device (gfx*, fps*, bench*, wheel, mpMax, home).
+- Whose stamps: `saveU` is the account the device's stamps belong to. Signing in to another account, or for the first time,
+  the account wins every key it has and only what it lacks goes up (a guest's first minutes must not replace an account's
+  garage); what is replaced that first time is kept once in `saveBak`. An account with no save is seeded by the first device
+  that loads the game after this went live.
+- Signing in while playing (main.js syncRecords, after the XP so the level's cars and parts are open): `cloudCheck()` says how
+  many keys the account would change; in the menu it applies them and reloads the page, in a drive it only says so (the game
+  holds the old values in memory and would write them back as news).
+- A progress reset by hand (table resets): GET /api/save empties the save when the reset is newer than it, and the client
+  moves nothing until main.js checkReset has wiped the device.
+- Local test: `npx wrangler d1 migrations apply tallinn-racing --local`, a user and a session token put into the local D1 by
+  hand, `npx wrangler dev --local --port 8787`, then `node scripts/cloudsave-test.mjs` (two devices in Node: 12 checks). The
+  whole game against it: vite with a proxy for /api (vite.proxy.config.mjs, not in git: `changeOrigin` and the Origin header
+  set to http://localhost:8787, the worker answers its own origin only). Done so on 19 Dec: a wheel, camber and a colour
+  picked in one browser were on the car in a fresh browser with the same session.
+- Not checked: the reload after an interactive sign-in in a real browser, a real phone, Google sign-in, production D1.

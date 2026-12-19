@@ -48,7 +48,7 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
   (`OFFSETS`, up to +36 mm a side) and camber (`CAMBERS`, up to about 6 deg) move the pivot and work on the car's own wheels too;
   camber is also kept in `pivot.userData.cam` because bodymotion.js sets the pivots' rotation every frame while driving.
   Physics does not change: the tyre's radius and the contact are the car's own. `carTunable( id )`: false for `open` cars.
-- main.js: `S.wheels` / `S.stance` per car in the store (this device, like colours and rims). `fitWheels( c )` when a car is
+- main.js: `S.wheels` / `S.stance` per car in the store, and with the account on every device (src/cloudsave.js, the same day). `fitWheels( c )` when a car is
   built; a change in the garage shows on the turntable car at once and marks the street car stale (built again on the way
   out, so dirt and the shadow shape take the new wheels). The Veljed page: tiles (#gwh, `.wcard`), rim colour, then
   Velje suurus / Rehvi laius (tuned rims only), Rööbe, Kalle. A locked wheel can be looked at on the car (`gwPeek`), never

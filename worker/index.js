@@ -561,6 +561,16 @@ async function benchTable( env ) {
 
 }
 
+// the account's save (src/cloudsave.js): one JSON object per account, { key: [ changed at, value ] }; also migrations/0019_saves.sql
+let savesMade = false;
+async function savesTable( env ) {
+
+	if ( savesMade ) return;
+	await env.DB.prepare( 'create table if not exists saves (user_id text primary key, data text not null, updated_at integer not null)' ).run();
+	savesMade = true;
+
+}
+
 let prefsMade = false;
 async function prefsTable( env ) {
 
@@ -1455,6 +1465,50 @@ const routes = {
 		await rateLimit( env, 'prefs:' + user.id, 120, 3600000 );
 		await prefsTable( env );
 		await env.DB.prepare( 'insert into prefs (user_id, data, updated_at) values (?1, ?2, ?3) on conflict (user_id) do update set data = excluded.data, updated_at = excluded.updated_at' ).bind( user.id, data, Date.now() ).run();
+		return json( { ok: true } );
+
+	},
+
+	// The account's save (src/cloudsave.js): settings, garage and progress that live in the browser's storage, kept per key
+	// with the time the key last changed on a device. GET gives all of it; POST merges key by key, the newer one wins, so two
+	// devices never overwrite each other's other keys. A progress reset by hand (table resets) empties it.
+	async 'GET /api/save'( request, env ) {
+
+		const user = await signedIn( env, request );
+		await savesTable( env );
+		await env.DB.prepare( 'create table if not exists resets (user_id text primary key, at integer not null)' ).run();
+		const [ row, rs ] = await Promise.all( [ env.DB.prepare( 'select data, updated_at from saves where user_id = ?' ).bind( user.id ).first(), env.DB.prepare( 'select at from resets where user_id = ?' ).bind( user.id ).first() ] );
+		const reset = rs ? rs.at : 0;
+		let save = {};
+		if ( row && reset > row.updated_at ) await env.DB.prepare( 'delete from saves where user_id = ?' ).bind( user.id ).run();
+		else if ( row ) try { save = JSON.parse( row.data ) || {}; } catch { save = {}; }
+		return board( { save, reset }, true );
+
+	},
+
+	async 'POST /api/save'( request, env ) {
+
+		const user = await signedIn( env, request );
+		const j = await body( request ), set = j.set;
+		if ( ! set || typeof set !== 'object' || Array.isArray( set ) ) throw new ApiError( 'bad_request' );
+		const keys = Object.keys( set ), now = Date.now();
+		if ( ! keys.length || keys.length > 150 ) throw new ApiError( 'bad_request' );
+		for ( const k of keys ) {
+
+			const e = set[ k ];
+			if ( ! /^[A-Za-z0-9_.]{1,32}$/.test( k ) || ! Array.isArray( e ) || e.length !== 2 || ! Number.isFinite( e[ 0 ] ) || e[ 0 ] <= 0 || typeof e[ 1 ] !== 'string' || e[ 1 ].length > 12000 ) throw new ApiError( 'bad_request' );
+
+		}
+		await rateLimit( env, 'save:' + user.id, 300, 3600000 );
+		await savesTable( env );
+		const row = await env.DB.prepare( 'select data from saves where user_id = ?' ).bind( user.id ).first();
+		let cur = {};
+		try { cur = row ? JSON.parse( row.data ) || {} : {}; } catch { cur = {}; }
+		// a device's clock may run ahead: never later than now, or its values would win for ever
+		for ( const k of keys ) { const t = Math.min( now, Math.round( set[ k ][ 0 ] ) ); if ( ! cur[ k ] || t > cur[ k ][ 0 ] ) cur[ k ] = [ t, set[ k ][ 1 ] ]; }
+		const data = JSON.stringify( cur );
+		if ( data.length > 200000 || Object.keys( cur ).length > 300 ) throw new ApiError( 'bad_request' );
+		await env.DB.prepare( 'insert into saves (user_id, data, updated_at) values (?1, ?2, ?3) on conflict (user_id) do update set data = excluded.data, updated_at = excluded.updated_at' ).bind( user.id, data, now ).run();
 		return json( { ok: true } );
 
 	},

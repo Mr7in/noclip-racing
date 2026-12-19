@@ -12,6 +12,7 @@ import { voiceFor } from './engine-voices.js';
 import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, carModel, hasCarModel } from './car.js';
 import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
 import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen } from './tuning.js';
+import { cloudCheck, cloudFlush } from './cloudsave.js';
 import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor } from './badges.js';
 import { Secrets } from './secret.js';
 import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL, levelOfV1 } from './xp.js';
@@ -2998,7 +2999,7 @@ $( 'ac-rnok' ).onclick = async () => {
 	catch ( e ) { refreshAccount( e.message ); account.me().then( () => refreshAccount( e.message ) ); }
 
 };
-$( 'ac-off' ).onclick = () => { account.signOut(); refreshAccount(); if ( ! carOpen( S.car ) ) selectCar( CAR_SPECS.find( c => carOpen( c.id ) ).id ); refreshUI(); };
+$( 'ac-off' ).onclick = () => { cloudFlush(); account.signOut(); refreshAccount(); if ( ! carOpen( S.car ) ) selectCar( CAR_SPECS.find( c => carOpen( c.id ) ).id ); refreshUI(); };
 $( 'ac-glink' ).onclick = async () => {
 
 	const b = $( 'ac-glink' ); b.disabled = true;
@@ -3155,7 +3156,15 @@ async function syncRecords() {
 	} );
 	// what this device has found goes up, what the account found elsewhere comes down
 	account.found( [ ...game.found.views ], [ ...game.found.tokens ], [ ...game.found.fuel ], career ? { food: [ ...career.found.food ], photo: [ ...career.found.photo ], secret: secrets.keys(), wash: [ ...game.found.wash ], charge: [ ...game.found.charge ] } : { wash: [ ...game.found.wash ], charge: [ ...game.found.charge ] } ).then( r => { if ( r ) { game.mergeFound( r.views, r.tokens, r.fuel, r.more && r.more.wash, r.more && r.more.charge ); career && career.mergeFound( r.more ); if ( r.more && secrets.merge( r.more.secret ) ) sortGarage(); refreshAccount(); checkUnlocks(); refreshUI(); } } );
-	xpSync().then( () => refreshAccount() );
+	// the account's save (src/cloudsave.js) after the XP, so a level's cars and parts are open when the page loads again:
+	// what another device changed comes in with a reload, when that costs the player nothing (in the menu, not mid drive)
+	xpSync().then( () => { refreshAccount(); return cloudCheck(); } ).then( c => {
+
+		if ( ! c || ! c.n ) return;
+		if ( inMenu || ! started ) { c.apply(); location.reload(); }
+		else toast( t( 'Sinu konto seis on mujal muutunud. Laadi leht uuesti, et see siia jõuaks.' ), 6000 );
+
+	} );
 
 }
 
