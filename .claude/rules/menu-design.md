@@ -128,6 +128,11 @@ paths:
 - Any circuit, gymkhana or sprint start within 45 m offers its start prompt (career.js `eventOffer`), not only the goal's.
 - Maps: event starts and viewpoints as kind-coloured discs with a white mark (map.js `events`; big map names them zoomed in);
   the goal diamond and the minimap mission arrow take the goal's colour; drift areas are pink.
+- **Big map legend (19 Dec 2026, Martin: "which colour means what").** #bm-legend, bottom left (main.js `mapLegend`, rows `LG_ROWS` /
+  `LG_INFO`, colours from kinds.js): open by default on a wide screen, behind the bar's "Legend" button on a phone. A row with a kind
+  is a switch: it hides that kind on the big map and the minimap (`TileMap.off`, one Set shared by both; store `maplg` { open, off }).
+  A new kind of marker on the map needs its row here. Event `map-legend` (kind, on / off). The pink blocks that are left on the map
+  are buildings in Maa-amet's `hybriid` tile layer, not ours.
 
 ## Phone: event cards and the Polt tile (14 Dec 2026)
 - Martin's phone: the Sõida cards ran over each other and the Polt tile opened nothing. Cause 1: `body.touch .ev { min-height }`

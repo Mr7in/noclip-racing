@@ -73,6 +73,8 @@ export class TileMap {
 		this.places = [];
 		this.cursor = false;
 		this.bound = 0; // set: the map is grey outside the play area (src/area.js)
+		this.off = new Set(); // layers the player switched off in the big map's legend (main.js mapLegend): a kind, 'fuel', 'wash', 'food', 'dist', 'live'
+		this.zoneNow = null; this.zoneAll = false; // drift areas: only the running session's outline, or all of them (the menu's intro map)
 
 	}
 
@@ -170,8 +172,11 @@ export class TileMap {
 
 		// drift zones: the area where slides score
 		// (since 6 Dec 2026 real outlines: car parks, junctions, port yards; { rings in E / N, name, E, N, r })
+		// Martin, 19 Dec 2026: no pink areas on the minimap or the big map, only the starts (the drift disc in `events`).
+		// The outline shows for the area whose session is running (leaving it kills the combo) and on the menu's intro map.
 		for ( const z of this.zones || [] ) {
 
+			if ( ! this.zoneAll && z.id !== this.zoneNow ) continue;
 			const x = ( z.E - this.E ) * k, y = ( this.N - z.N ) * k, r = z.r * k;
 			if ( x < - r || y < - r || x > this.w + r || y > this.h + r ) continue;
 			ctx.beginPath();
@@ -249,7 +254,7 @@ export class TileMap {
 		}
 
 		// fuel stations: a small square, yellow until the player has filled up there, grey after
-		for ( const q of this.fuel || [] ) {
+		for ( const q of this.off.has( 'fuel' ) ? [] : this.fuel || [] ) {
 
 			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
 			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
@@ -260,7 +265,7 @@ export class TileMap {
 		}
 
 		// car washes: a small light blue disc with a drop, grey once used
-		for ( const q of this.wash || [] ) {
+		for ( const q of this.off.has( 'wash' ) ? [] : this.wash || [] ) {
 
 			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
 			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
@@ -271,7 +276,7 @@ export class TileMap {
 		}
 
 		// food places (career.js "Kõht tühi"): an orange disc with a white bun, grey once ordered from
-		for ( const q of this.food || [] ) {
+		for ( const q of this.off.has( 'food' ) ? [] : this.food || [] ) {
 
 			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
 			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
@@ -287,6 +292,7 @@ export class TileMap {
 
 			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
 			if ( Math.abs( x ) > this.w / 2 + 12 || Math.abs( y ) > this.h / 2 + 12 ) continue;
+			if ( this.off.has( q.kind === 'step' ? 'view' : q.kind ) ) continue;
 			const r = q.r || 7;
 			ctx.fillStyle = q.col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
 			ctx.beginPath(); ctx.arc( x, y, r, 0, 7 ); ctx.fill(); ctx.stroke();
@@ -322,7 +328,7 @@ export class TileMap {
 		}
 
 		// badges still to find, district by district (big map)
-		for ( const q of this.districts || [] ) {
+		for ( const q of this.off.has( 'dist' ) ? [] : this.districts || [] ) {
 
 			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
 			if ( Math.abs( x ) > this.w / 2 + 80 || Math.abs( y ) > this.h / 2 + 30 ) continue; // the canvas origin is the centre of the map
@@ -352,7 +358,7 @@ export class TileMap {
 		}
 
 		// the live city's other drivers (src/live.js): a white dot in a blue ring, the name once zoomed in
-		for ( const q of this.live || [] ) {
+		for ( const q of this.off.has( 'live' ) ? [] : this.live || [] ) {
 
 			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
 			if ( Math.abs( x ) > this.w / 2 + 12 || Math.abs( y ) > this.h / 2 + 12 ) continue;

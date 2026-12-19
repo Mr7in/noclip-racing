@@ -80,7 +80,7 @@ import { treeFade } from './foliage.js';
 import { FX } from './streetfx.js';
 import { Career, STARTERS } from './career.js';
 import { LEVELS as POLT_LEVELS } from './courier.js';
-import { kindCSS, kindCol, kindIcon } from './kinds.js';
+import { kindCSS, kindCol, kindIcon, KINDS, DONE_COL } from './kinds.js';
 import { BeaconLabels } from './beacons.js';
 import { BodyMotion, SUSP } from './bodymotion.js';
 import { loadDriver, Driver, Gauges, driverSeen } from './cockpit.js';
@@ -2232,7 +2232,7 @@ function showDetail( o ) {
 		if ( mine ) $( 'in-dare' ).onclick = () => shareDare( o.board, o.title, game.best( o.board ).t );
 
 	}
-	introMap.zones = o.zones ? big.zones : null;
+	introMap.zones = o.zones ? big.zones : null; introMap.zoneAll = true; // the menu's map keeps the outlines; the maps in the game show only the starts
 	introMap.route = o.route || null; introMap.marks = o.marks || []; introMap.heat = o.heat || null; // heat: Kaardipatrull
 	const pts = [ ...( o.route || [] ) ]; for ( const m of o.marks || [] ) pts.push( m.E, m.N );
 	introMap.fit( pts, 1.35 );
@@ -6304,14 +6304,15 @@ function renderMinimap( dt ) {
 	const { E, N } = worldToEN( vehicle.pos.x, vehicle.pos.z );
 	miniDrawT -= dt;
 	const dx = ( E - miniE ) / mini.mpp, dy = ( miniN - N ) / mini.mpp;
-	const goalKey = career.goal ? Math.round( career.goal.x ) + ',' + Math.round( career.goal.z ) : '';
+	const dzNow = game.run && game.run.type === 'drift' && game.run.state !== 'done' ? game.run.Z.id : null; // the running drift session's area: its outline is the only one drawn
+	const goalKey = ( career.goal ? Math.round( career.goal.x ) + ',' + Math.round( career.goal.z ) : '' ) + '|' + ( dzNow || '' );
 	if ( Math.hypot( dx, dy ) > miniFW * 0.12 || ( miniDrawT <= 0 && ( miniGen !== tileGen() || goalKey !== miniGoalKey ) ) || miniFW === 0 ) {
 
 		miniGoalKey = goalKey;
 
 		miniFW = $( 'mapframe' ).offsetWidth;
 		mini.mpp = 340 / Math.max( 60, Math.min( 200, miniFW ) ); // up to 200 px the frame shows the same streets; a bigger frame shows more of them
-		mini.E = miniE = E; mini.N = miniN = N;
+		mini.E = miniE = E; mini.N = miniN = N; mini.zoneNow = dzNow;
 		miniGen = tileGen();
 		mini.tokens = nearBadges( E, N, 300 );
 		mini.fuel = fuelMarks( E, N, 420 ); mini.wash = washMarks( E, N, 420 );
@@ -6383,6 +6384,8 @@ function openMap() {
 	const { E, N } = worldToEN( vehicle.pos.x, vehicle.pos.z );
 	big.E = E; big.N = N; big.mpp = 2.2;
 	big.car = { E, N, yaw: vehicle.yaw };
+	big.zoneNow = game.run && game.run.type === 'drift' && game.run.state !== 'done' ? game.run.Z.id : null;
+	mapLegend();
 	big.districts = career.districts();
 	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 	big.fuel = fuelMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 );
@@ -6402,6 +6405,37 @@ function openMap() {
 	clearTimeout( mapNoteT ); delete $( 'bm-tip' ).dataset.was; $( 'bm-tip' ).classList.remove( 'warn' );
 	$( 'bigmap' ).querySelector( '.title small' ).textContent = t( isTouch ? 'Puuduta kohta, kuhu tahad sõita' : 'Kliki kohta, kuhu tahad sõita' );
 	$( 'bm-tip' ).innerHTML = t( isTouch ? 'Lohista | näpista suumiks | <b>puuduta kohta</b> = teleport' : padSeen ? 'Kang liigutab | RT/LT suumib | <b>A</b> = teleport | <b>B</b> sulgeb' : 'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb' );
+
+}
+
+// The big map's legend (Martin, 19 Dec 2026: "which colour means what"). Every row is drawn like its marker on the map; a row
+// with a kind is a switch: a click hides that kind on the big map and the minimap (kept in store `maplg`). Open by default on a
+// wide screen, behind the "Legend" button on a phone.
+const LG = Object.assign( { open: null, off: [] }, store.get( 'maplg', null ) || {} );
+const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti start' ], [ 'jump' ], [ 'fb' ], [ 'view' ], [ 'fuel' ], [ 'wash' ], [ 'food' ],
+	[ 'dist', 'Linnaosa märgid', 'pill' ], [ 'live', 'Teised sõitjad', 'live' ] ];
+const LG_INFO = [ [ 'Sina', 'me' ], [ 'Eesmärk', 'goal' ], [ 'Juba käidud', 'done' ], [ 'Mänguala piir', 'edge' ] ];
+big.off = mini.off = new Set( LG.off );
+function mapLegend() {
+
+	const el = $( 'bm-legend' );
+	if ( LG.open === null ) LG.open = innerWidth > 760;
+	el.style.display = LG.open ? '' : 'none';
+	$( 'bm-lg' ).classList.toggle( 'on', LG.open );
+	if ( ! LG.open ) return;
+	el.innerHTML = `<h4>${t( 'Legend' )}<small>${t( isTouch ? 'puuduta, et peita' : 'kliki, et peita' )}</small></h4>` +
+		LG_ROWS.map( ( [ k, name, shape ] ) => `<button data-lg="${k}" class="${big.off.has( k ) ? 'off' : ''}"><i class="${shape || ( k === 'fuel' ? 'sq' : 'dot' )}" style="--c:${KINDS[ k ] ? KINDS[ k ].col : '#2c9bff'}"></i>${t( name || KINDS[ k ].name )}</button>` ).join( '' ) +
+		'<hr>' + LG_INFO.map( ( [ name, shape ] ) => `<div><i class="${shape}" style="--c:${shape === 'done' ? DONE_COL : '#ffb400'}"></i>${t( name )}</div>` ).join( '' );
+	for ( const b of el.querySelectorAll( 'button' ) ) b.onclick = () => {
+
+		const k = b.dataset.lg;
+		if ( big.off.has( k ) ) big.off.delete( k ); else big.off.add( k );
+		LG.off = [ ...big.off ]; store.set( 'maplg', LG );
+		b.classList.toggle( 'off', big.off.has( k ) );
+		miniFW = 0; // the minimap redraws with the same layers
+		track( 'map-legend', k, big.off.has( k ) ? 'off' : 'on' );
+
+	};
 
 }
 
@@ -6481,6 +6515,7 @@ function teleport( E, N ) {
 	$( 'bm-out' ).onclick = () => big.zoomAt( 1 / 0.6 );
 	$( 'bm-x' ).onclick = () => closeMap();
 	$( 'bm-car' ).onclick = () => { const p = worldToEN( vehicle.pos.x, vehicle.pos.z ); big.E = p.E; big.N = p.N; };
+	$( 'bm-lg' ).onclick = () => { LG.open = ! LG.open; store.set( 'maplg', LG ); mapLegend(); };
 
 }
 

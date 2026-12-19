@@ -41,6 +41,9 @@ paths:
   park's own `pad` 14 m) of the area's pink pillar (`Z.start`). main.js `teleport()` sets `dzArmed` and `sjArmed` false, so landing
   on a drift or ski jump pillar starts nothing until the car has driven off it. Rule for every mode: menu or pillar, never a spawn.
 - poi.js `driftZones()` / `inZone( Z, x, z )`; the maps draw the outlines (map.js, `{ rings, name, E, N, r }`).
+- **No pink areas on the game's maps (Martin, 19 Dec 2026).** The minimap and the big map show only the drift start (the pink disc
+  in `events`). map.js draws an outline only for `zoneNow` (the area whose session is running: main.js sets it on both maps,
+  leaving the area kills the combo, so the edge has to show then) or with `zoneAll` (the menu's intro map).
 
 ## Vigursõit: the gymkhana courses (13 Dec 2026)
 - Martin: gymkhana is neither drift nor a time trial on a circuit, so it is its own discipline, "Vigursõit" (EN stays "Gymkhana";

@@ -189,7 +189,7 @@ export class Game {
 
 		// the maps draw the areas in E / N: { rings, name, E, N }
 		// (the map's own game.json still lists the old round zones until applyPoi replaces them: those are skipped)
-		const Z = this.data.zones.filter( z => z.rings ).map( z => ( { name: z.name, E: z.c[ 0 ] + ORIGIN_E, N: - z.c[ 1 ] + ORIGIN_N, r: z.r, rings: z.rings.map( R => { const o = []; for ( let i = 0; i < R.length; i += 2 ) o.push( R[ i ] + ORIGIN_E, - R[ i + 1 ] + ORIGIN_N ); return o; } ) } ) );
+		const Z = this.data.zones.filter( z => z.rings ).map( z => ( { id: z.id, name: z.name, E: z.c[ 0 ] + ORIGIN_E, N: - z.c[ 1 ] + ORIGIN_N, r: z.r, rings: z.rings.map( R => { const o = []; for ( let i = 0; i < R.length; i += 2 ) o.push( R[ i ] + ORIGIN_E, - R[ i + 1 ] + ORIGIN_N ); return o; } ) } ) );
 		for ( const m of [ this.mini, this.big ] ) if ( m ) m.zones = Z;
 
 	}
