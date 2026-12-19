@@ -286,6 +286,7 @@ export function initHub( c ) {
 			ch( t( 'Vaatekohad' ), P.views, P.viewsAll, () => c.openEvent( 'find', 1 ) );
 			ch( t( 'Tanklad' ), P.fuel, P.fuelAll, () => c.openEvent( 'find', 2 ) );
 			ch( t( 'Pesulad' ), P.wash, P.washAll, () => c.openEvent( 'find', 4 ) );
+			ch( t( 'Laadijad' ), P.charge, P.chargeAll, () => c.openEvent( 'find', 5 ) );
 			if ( cr ) { const all = cr.districts(), full = all.filter( D => D.done === D.n ).length; ch( t( 'Linnaosad' ), full, all.length, () => c.showView( 'modes' ) ); }
 
 		}

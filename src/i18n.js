@@ -156,7 +156,6 @@ const EN = {
 	'Ainult väljaku sees lõpetatud kombo läheb arvesse\nVäljakult välja sõit kaotab pooleli kombo\nEdetabel: punktid iga väljaku esikümne eest': 'Only combos finished inside the area count\nLeaving the area drops the combo\nBoard: points for every top ten on an area',
 	'Trampliinid, künkad ja Nõmme suusahüppemägi.': 'Kickers, hills and the Nõmme ski jump.',
 	'Pikim hüpe, kauem õhus, kõrgeim hüpe\nHarku stuntpargis iga hüpe eraldi\nEdetabel: punktid iga hüppe esikümne eest': 'Longest jump, most air time, highest jump\nEvery jump at the Harku stunt park on its own\nBoard: points for every top ten on a jump',
-	'Märgid, vaatekohad, tanklad ja kiiruskaamerad üle linna.': 'Badges, viewpoints, fuel stations and speed cameras all over town.',
 	'Leia kõik Tallinna märgid ja ava autod\nVaatekohad annavad XP-d\nEdetabel: üldarvestus': 'Find every Tallinn badge and open cars\nViewpoints give XP\nBoard: the overall standings',
 	'Sõida mõni rada esikümnesse ja saad punkte': 'Get into a top ten and you score points',
 	'Otsime kullereid!': 'Couriers wanted!',
@@ -267,6 +266,12 @@ const EN = {
 	'Kütus': 'Fuel', 'KÜTUS OTSAKORRAL': 'LOW FUEL', 'Lähim tankla': 'Nearest station', 'PAAK TÜHI': 'TANK EMPTY', 'Varuga saad roomata lähima tanklani': 'The reserve gets you to the nearest station at a crawl',
 	'XP 5 minutiks': 'XP for 5 minutes', 'Tangi: +25 % XP viieks minutiks': 'Fill up: +25 % XP for five minutes',
 	'Ligi sada tanklat, kaardil kollased (käidud hallid)\nVabasõidus kulub kütust: täis paak kestab umbes 35 km\nTankimiseks peatu varikatuse all tankuri kõrval\nUus tankla annab XP-d, terve kett lisaboonuse\nIga tankimine: +25 % XP viieks minutiks': 'Nearly a hundred fuel stations, yellow on the map (visited ones grey)\nFree roam burns fuel: a full tank lasts about 35 km\nTo fill up, stop under the canopy next to a pump\nA new station gives XP, a whole chain a bonus\nEvery fill: +25 % XP for five minutes',
+	// electric cars and chargers (19 Dec 2026)
+	'Aku': 'Battery', 'AKU OTSAKORRAL': 'LOW BATTERY', 'AKU TÜHI': 'BATTERY EMPTY', 'AKU TÄIS': 'BATTERY FULL', 'Lähim laadija': 'Nearest charger', 'Varuga saad roomata lähima laadijani': 'The reserve gets you to the nearest charger at a crawl',
+	'SEE AUTO SÕIDAB ELEKTRIGA': 'THIS CAR RUNS ON ELECTRICITY', 'LAADIJA': 'CHARGER', 'Siin laeb ainult elektriauto': 'Only electric cars charge here', 'UUS LAADIJA': 'NEW CHARGER', 'Uus laadija': 'New charger', 'Laetud': 'Charged', 'Võrk täis': 'Network complete', 'Kõik laadijad': 'Every charger',
+	'Laadijad': 'Chargers', 'Laadija': 'Charger', 'Peatu laadimiskohal elektriautoga': 'Stop in a charging stall with an electric car', 'Aku on peaaegu tühi': 'The battery is nearly empty', 'Sõida laadija juurde ja peatu laadimiskohal': 'Drive to a charger and stop in its stall',
+	'Märgid, vaatekohad, tanklad, laadijad ja kiiruskaamerad üle linna.': 'Badges, viewpoints, fuel stations, chargers and speed cameras across the city.',
+	'Tallinna avalikud elektriautode laadijad õigete võrkude nimedega\nElektriautol on kütuse asemel aku, pidurdamine laeb seda natuke\nLaadimiseks peatu elektriautoga laadimiskohal\nMida võimsam laadija, seda kiiremini aku täitub\nUus laadija annab XP-d, täis aku +25 % XP viieks minutiks': 'Tallinn\'s public EV chargers under their real networks\' names\nAn electric car has a battery instead of fuel, and braking charges it a little\nTo charge, stop in a charging stall with an electric car\nThe stronger the charger, the faster the battery fills\nA new charger gives XP, a full battery +25 % XP for five minutes',
 	// car washes and dirt (18 Dec 2026)
 	'Pesulad': 'Car washes', 'UUS PESULA': 'NEW CAR WASH', 'AUTO PUHAS': 'CAR CLEAN', 'PESU POOLELI': 'WASH LEFT HALF DONE', 'Uus pesula': 'New car wash', 'Auto pestud': 'Car washed', 'Kõik pesulad': 'Every car wash',
 	'AUTO ON MUST': 'THE CAR IS DIRTY', 'Pesulad on kaardil helesinised': 'Car washes are light blue on the map', 'auto mustus': 'dirt on the car', 'AUTOPESU': 'CAR WASH', 'KÄSIPESU': 'HAND WASH', 'ISETEENINDUSPESU': 'SELF-SERVICE WASH',

@@ -176,7 +176,7 @@ export class TileMap {
 		this.places = [];
 		this.cursor = false;
 		this.bound = 0; // set: the map is grey outside the play area (src/area.js)
-		this.off = new Set(); // layers the player switched off in the big map's legend (main.js mapLegend): a kind, 'fuel', 'wash', 'food', 'dist', 'live'
+		this.off = new Set(); // layers the player switched off in the big map's legend (main.js mapLegend): a kind, 'fuel', 'charge', 'wash', 'food', 'dist', 'live'
 		this.zoneNow = null; this.zoneAll = false; // drift areas: only the running session's outline, or all of them (the menu's intro map)
 
 	}
@@ -398,6 +398,17 @@ export class TileMap {
 			ctx.fillStyle = q.done ? '#8a8f98' : '#ffb400'; ctx.strokeStyle = q.done ? 'rgba(255,255,255,.7)' : '#fff'; ctx.lineWidth = 2;
 			ctx.beginPath(); ctx.rect( x - 5, y - 5, 10, 10 ); ctx.fill(); ctx.stroke();
 			ctx.fillStyle = q.done ? '#e6e8ec' : '#111'; ctx.fillRect( x - 2, y - 2.5, 4, 5 );
+
+		}
+
+		// EV chargers: a pale mint square with a bolt, grey once charged at
+		for ( const q of this.off.has( 'charge' ) ? [] : this.charge || [] ) {
+
+			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
+			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
+			ctx.fillStyle = q.done ? '#8a8f98' : '#b6ffd0'; ctx.strokeStyle = q.done ? 'rgba(255,255,255,.7)' : '#0d5a32'; ctx.lineWidth = 1.5;
+			ctx.beginPath(); ctx.rect( x - 5, y - 5, 10, 10 ); ctx.fill(); ctx.stroke();
+			ctx.fillStyle = q.done ? '#e6e8ec' : '#0d5a32'; ctx.beginPath(); ctx.moveTo( x + 1.2, y - 4 ); ctx.lineTo( x - 2.8, y + 0.8 ); ctx.lineTo( x - 0.2, y + 0.8 ); ctx.lineTo( x - 1.2, y + 4 ); ctx.lineTo( x + 2.8, y - 0.8 ); ctx.lineTo( x + 0.2, y - 0.8 ); ctx.fill();
 
 		}
 
