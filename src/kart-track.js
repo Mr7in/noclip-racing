@@ -360,7 +360,7 @@ return class extends Tabasalu {
 		const legs = [ 1, - 1 ].map( s => pt( 0, s * LEG( s ) ) ), m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), up = new THREE.Vector3( 0, 1, 0 ), ONE = new THREE.Vector3( 1, 1, 1 );
 		this.tyreG = new THREE.Group(); this.group.add( this.tyreG );
 		// three patches: east, middle, west, each culled on its own
-		const all = []; D.tyres.forEach( row => row.forEach( ( p, k ) => { if ( ! legs.some( l => Math.hypot( l[ 0 ] - p[ 0 ], l[ 1 ] - p[ 1 ] ) < 1.4 ) ) all.push( [ p[ 0 ], p[ 1 ], ( O.tyres || [ 0xe9e9e4, 0x8e2a24, 0xe9e9e4, 0x1b1b1c ] )[ Math.floor( k / 2 ) % ( O.tyres ? O.tyres.length : 4 ) ] ] ); } ) );
+		const all = []; D.tyres.forEach( ( row, r ) => { const pal = O.tyreRows ? O.tyreRows[ ( D.tp || [] )[ r ] || 0 ] : O.tyres || [ 0xe9e9e4, 0x8e2a24, 0xe9e9e4, 0x1b1b1c ]; row.forEach( ( p, k ) => { if ( ! legs.some( l => Math.hypot( l[ 0 ] - p[ 0 ], l[ 1 ] - p[ 1 ] ) < 1.4 ) ) all.push( [ p[ 0 ], p[ 1 ], pal[ Math.floor( k / 2 ) % pal.length ] ] ); } ); } ); // (O.tyreRows: palettes a track picks per row with D.tp)
 		for ( let s = 0; s < 3; s ++ ) {
 
 			const list = all.filter( p => Math.min( 2, Math.floor( ( p[ 0 ] - X0 ) / ( X1 - X0 ) * 3 ) ) === s );

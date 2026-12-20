@@ -152,20 +152,30 @@ for a, e in runs:
 	ii = [ ( a + k ) % n for k in range( ( e - a ) % n + 1 ) ]; turn = np.degrees( kc[ ii ].sum() * step )
 	if abs( turn ) >= 25: C.append( dict( a = a, m = len( ii ), dir = int( np.sign( turn ) ), turn = round( abs( turn ) ), r = round( 1 / np.abs( kc[ ii ] ).max(), 1 ) ) )
 C.sort( key = lambda c: c[ 'a' ] )
-# ---- tyres: outside the corners over 60 degrees, and three stacks on their inside; never on a leg or the joker ----
-TY = []
-def free( e, m = 1.0 ):
-	j = int( TR.query( e )[ 1 ] ); dd = np.hypot( *( P - e ).T ); return ( dd > np.maximum( HL, HR ) + m ).all() and np.hypot( *( JR - e ).T ).min() > 5.5
-for c in C:
-	if c[ 'turn' ] < 60: continue
+# ---- tyres: where the real track has its tyre walls, as Martin marked them on the game's map (20 Dec 2026): red and white, some rows with black
+# tyres among them. Each mark is snapped to the edge of the track on its side, over the stretch of the lap it covers ----
+MARKS = [[[516080,6566121],[516082,6566122],[516084,6566123],[516086,6566125],[516088,6566125],[516090,6566126],[516092,6566126],[516094,6566125],[516096,6566125],[516098,6566124],[516100,6566123],[516101,6566121],[516103,6566120],[516105,6566119],[516105,6566117],[516107,6566116],[516108,6566114],[516108,6566112],[516110,6566111],[516110,6566109],[516110,6566107],[516110,6566105],[516110,6566103],[516110,6566101],[516110,6566099],[516110,6566097]],[[516028,6566013],[516029,6566016],[516029,6566011],[516030,6566018],[516030,6566009],[516032,6566020],[516032,6566008],[516034,6566007],[516036,6566006],[516038,6566005],[516040,6566005],[516042,6566005]],[[516039,6566017],[516039,6566015],[516039,6566013],[516041,6566018],[516041,6566012],[516042,6566020],[516043,6566012],[516044,6566020],[516045,6566012],[516047,6566012],[516049,6566012],[516051,6566012]],[[516146,6565915],[516146,6565913],[516147,6565922],[516147,6565920],[516147,6565918],[516148,6565926],[516148,6565924],[516149,6565932],[516149,6565930],[516149,6565928],[516150,6565935],[516151,6565938]],[[516118,6565905],[516120,6565905],[516122,6565905],[516124,6565905],[516126,6565905],[516128,6565905],[516130,6565905],[516132,6565906],[516134,6565908],[516135,6565912],[516135,6565910],[516136,6565916],[516136,6565914]],[[516098,6565890],[516099,6565892],[516100,6565894],[516102,6565896],[516104,6565898],[516106,6565900],[516108,6565901],[516110,6565901],[516112,6565902],[516114,6565903],[516116,6565904]],[[516106,6565881],[516106,6565879],[516107,6565883],[516108,6565885],[516109,6565888],[516111,6565890],[516113,6565892],[516115,6565893],[516117,6565894],[516119,6565894],[516121,6565895],[516123,6565895],[516125,6565896]],[[516094,6565826],[516094,6565824],[516096,6565829],[516096,6565827],[516098,6565832],[516098,6565830],[516099,6565834],[516100,6565836],[516101,6565839],[516102,6565852],[516102,6565850],[516102,6565848],[516102,6565846],[516102,6565844],[516102,6565842]],[[515866,6565709],[515868,6565709],[515869,6565707],[515870,6565710],[515871,6565708],[515872,6565711],[515873,6565709],[515874,6565711],[515875,6565709],[515876,6565711],[515877,6565709],[515878,6565712],[515879,6565710],[515880,6565712],[515881,6565710],[515882,6565713],[515883,6565711],[515883,6565709],[515883,6565707],[515884,6565713],[515884,6565705],[515885,6565710],[515885,6565708],[515886,6565714],[515886,6565706],[515887,6565711],[515887,6565709],[515888,6565714],[515888,6565707],[515889,6565712],[515889,6565710],[515890,6565715],[515890,6565707],[515891,6565713],[515891,6565710],[515892,6565715],[515892,6565708],[515893,6565713],[515893,6565710],[515894,6565716],[515895,6565714],[515895,6565710],[515896,6565717],[515897,6565715],[515897,6565711],[515897,6565709],[515898,6565718],[515899,6565716],[515899,6565712],[515899,6565710],[515900,6565719],[515901,6565717],[515901,6565713],[515901,6565711],[515901,6565709],[515902,6565720],[515903,6565718],[515903,6565713],[515903,6565711],[515903,6565709],[515904,6565720],[515905,6565718],[515905,6565714],[515905,6565711],[515905,6565709],[515906,6565720],[515907,6565718],[515907,6565715],[515907,6565711],[515907,6565709],[515908,6565720],[515909,6565717],[515909,6565712],[515909,6565710],[515910,6565721],[515910,6565719],[515911,6565717],[515911,6565712],[515911,6565710],[515912,6565721],[515912,6565719],[515913,6565712],[515913,6565710],[515914,6565722],[515914,6565720],[515915,6565712],[515916,6565722],[515916,6565720],[515917,6565713],[515918,6565722],[515918,6565720],[515919,6565714],[515919,6565712],[515920,6565722],[515920,6565720],[515921,6565716],[515921,6565714],[515922,6565721],[515922,6565719],[515923,6565717],[515923,6565715],[515924,6565721],[515925,6565719],[515925,6565717]]]
+TY = []; TP = []
+HINT = { 1: 1058 } # the mark between the tight hairpin and the leg beside it belongs to the hairpin (by the nearest middle line it would be the leg's)
+def free( e, m = 1.0 ): # off every leg's own asphalt by m, and off the joker
+	for j in TR.query_ball_point( e, 22 ):
+		v = e - P[ j ]; al = v @ T[ j ]; o = v @ Nl[ j ]
+		if abs( al ) < 0.8 and -HR[ j ] - m < o < HL[ j ] + m: return False
+	return np.hypot( *( JR - e ).T ).min() > 5.5
+for r, mk in enumerate( MARKS ):
+	q = np.array( mk, float ); _, ii = TR.query( q )
+	if r in HINT: w = np.arange( HINT[ r ] - 40, HINT[ r ] + 41 ) % n; ii = w[ np.argmin( np.hypot( *( P[ w ][ None ] - q[ :, None ] ).transpose( 2, 0, 1 ) ), axis = 1 ) ]
+	o = ( ( q - P[ ii ] ) * Nl[ ii ] ).sum( 1 ); side = 1 if np.median( o ) > 0 else -1
+	c = int( np.median( ii ) ); rel = ( ii - c + n // 2 ) % n - n // 2; rel = rel[ np.abs( rel ) < 70 ]; a, e = c + rel.min() - 2, c + rel.max() + 2
 	row = []
-	for q in np.arange( c[ 'm' ] * 0.25, c[ 'm' ] + 3, 0.1 ):
-		i = int( c[ 'a' ] + q ) % n; e = P[ i ] - c[ 'dir' ] * Nl[ i ] * ( H[ -c[ 'dir' ] ][ i ] + 1.7 )
-		if ( row and np.hypot( *( e - row[ -1 ] ) ) < 0.72 ) or not free( e ): continue
-		row.append( e )
-	if len( row ) > 5: TY.append( row )
-	i = ( c[ 'a' ] + c[ 'm' ] // 2 ) % n; q = [ P[ ( i + k ) % n ] + c[ 'dir' ] * Nl[ ( i + k ) % n ] * ( H[ c[ 'dir' ] ][ ( i + k ) % n ] + 0.8 ) for k in ( -2, 0, 2 ) ]; q = [ e for e in q if free( e, 0.4 ) ]
-	if q: TY.append( q )
+	for t in np.arange( a, e + 0.01, 0.1 ):
+		i = int( round( t ) ) % n; f = t - np.floor( t ); i0, i1 = int( np.floor( t ) ) % n, int( np.floor( t ) + 1 ) % n
+		base = P[ i0 ] * ( 1 - f ) + P[ i1 ] * f; nl = Nl[ i0 ] * ( 1 - f ) + Nl[ i1 ] * f; nl /= np.hypot( *nl ); w = H[ side ][ i0 ] * ( 1 - f ) + H[ side ][ i1 ] * f
+		p = base + side * nl * ( w + 1.7 )
+		if ( row and np.hypot( *( p - row[ -1 ] ) ) < 0.72 ) or not free( p ): continue
+		row.append( p )
+	if len( row ) > 2: TY.append( row ); TP.append( r % 2 ) # every other mark: black tyres among the red and white
+	print( 'tyre mark %d: lap %d..%d, %s side, %d tyres' % ( r + 1, a % n, e % n, 'left' if side > 0 else 'right', len( row ) ) )
 # ---- gates: on the straightest places, none on a jump or beside the joker (its lap must count too) ----
 turn = np.array( [ np.abs( np.take( kc, range( i - 8, i + 9 ), mode = 'wrap' ) ).max() for i in range( n ) ] ); no = np.zeros( n, bool ); ja, jb = int( TR.query( JOKER[ 0 ] )[ 1 ] ), int( TR.query( JOKER[ -1 ] )[ 1 ] )
 for k in range( -4, ( jb - ja ) % n + 5 ): no[ ( ja + k ) % n ] = True
@@ -207,7 +217,7 @@ for j in range( site.shape[ 0 ] ):
 		while k < site.shape[ 1 ] and site[ j, k ]: k += 1
 		z = np.round( ( G[ j, i:k ] - base ) * 100 ).astype( int ); rows.append( [ j, i, int( z[ 0 ] ), *np.diff( z ).tolist() ] ); i = k
 v = np.clip( gaussian_filter1d( np.abs( kr ), 4, mode = 'wrap' ) * 14, 0.25, 0.95 )
-json.dump( dict( len = round( L, 1 ), P = [ wv( p ) for p in P ], hl = r2( HL ), hr = r2( HR ), line = [ wv( r ) + [ round( float( a ), 2 ) ] for r, a in zip( R, v ) ], corners = C, kerbs = [], tyres = [ [ wv( e ) for e in r ] for r in TY ], gates = GT, sf = sf.tolist(),
+json.dump( dict( len = round( L, 1 ), P = [ wv( p ) for p in P ], hl = r2( HL ), hr = r2( HR ), line = [ wv( r ) + [ round( float( a ), 2 ) ] for r, a in zip( R, v ) ], corners = C, kerbs = [], tyres = [ [ wv( e ) for e in r ] for r in TY ], tp = TP, gates = GT, sf = sf.tolist(),
 	y = r2( Y ), sl = [ round( float( x ), 4 ) for x in SL ], ex = EX, site = dict( x0 = GX0 - OE, z0 = ON - GN0, cell = 2, base = base, rows = rows ) ), open( os.path.join( ROOT, 'src', 'vasalemma-data.json' ), 'w' ), separators = ( ',', ':' ), default = int )
 
 # ---- the game's 5 m terrain: the quarry's banks off the lidar, the lakes' beds, eased into the map's over 20 m ----

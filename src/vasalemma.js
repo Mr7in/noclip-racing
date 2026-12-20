@@ -15,7 +15,7 @@ import { nextIdle } from './idle.js';
 //   - the seven marshals' posts, the service park north of the road, the secretariat's cabin, the tower at the line
 // Where everything is: scripts/tracks/vasalemma.py.
 const X = D.ex, SITE = new SiteGround( D.site );
-const Base = kartTrack( D, { id: 'vasalemma', name: 'Vasalemma rallikross', board: 'VASALEMMA  RALLIKROSS', flags: [ 'ee', 't0', 't2', 't4', 't6', 't8' ], gw: 16, level: true, site: SITE, pale: true, rubber: 0.35,
+const Base = kartTrack( D, { id: 'vasalemma', name: 'Vasalemma rallikross', board: 'VASALEMMA  RALLIKROSS', flags: [ 'ee', 't0', 't2', 't4', 't6', 't8' ], gw: 16, level: true, site: SITE, pale: true, rubber: 0.35, tyreRows: [ [ 0xe9e9e4, 0xb3261e ], [ 0xe9e9e4, 0xb3261e, 0xe9e9e4, 0xb3261e, 0x1b1b1c, 0xb3261e, 0xe9e9e4, 0x1b1b1c ] ], // red and white; every other row with black ones among them (Martin)
 	intro: 'Vasalemma rallikrossirada: 1,4 km, asfalt ja kruus\nKaks hüpet, start järvede vahel tammil\nJokker on lubatud, aga pikem\nNeli ratast rajalt väljas: ring ei loe' } );
 
 const seg = ( x, z, a, b ) => { const dx = b[ 0 ] - a[ 0 ], dz = b[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ); return Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ); };

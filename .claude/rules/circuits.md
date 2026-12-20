@@ -357,5 +357,8 @@ paths:
 - The map's own raceway ways lay over the new ribbon as brown patches where they leave it (`covers` hides only a way that lies wholly on the track): build.py cuts them back to its edge. The
   west height profile of the cut way went out of src/way-levels.json (invariants.mjs fails otherwise; a new bare-ways.py run makes it right too).
 - The joker is a gravel lane beside the lap (`off()` lets it count); nothing forces a driver through it. No gate lies beside it.
-- Guessed: the jumps' shape (0.6 m, no flight has them), where exactly tents, cabin, tower and posts stand, the tyres. Two parallel black lines in test pictures are the teleported car's skid marks.
+- Guessed: the jumps' shape (0.6 m, no flight has them), where exactly tents, cabin, tower and posts stand.
+- **Tyre walls are the real track's** (Martin marked them on the game's big map, 20 Dec 2026): `MARKS` in vasalemma.py are his strokes in map metres
+  (the screenshot fitted to the middle line, 0.4 px), each snapped to the track's edge on its side over the stretch it covers; `HINT` keeps the stroke between
+  the tight hairpin and the leg beside it on the hairpin. Red and white; every other row has black tyres among them (`tyreRows` + `D.tp`, src/kart-track.js). Two parallel black lines in test pictures are the teleported car's skid marks.
 - `TRACK=vasalemma python3 scripts/tracks/kart-drive.py rally`: 1:06.8 forward, 1:10.7 reverse (flying / standing), no crash, 1.3 s in the air over the jumps in two laps; through the joker 10 s a lap slower.
