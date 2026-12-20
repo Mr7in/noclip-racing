@@ -160,7 +160,7 @@ export class Beacons {
 		const G = this.g, p = G.vehicle.pos, t = G.t, run = !! G.run;
 		for ( const m of Object.values( this.mats ) ) m.beam.uniforms.uTime.value = t;
 		const floor = ( P, d ) => { const f = d < FLOOR; if ( P.disc.visible !== f ) { P.disc.visible = f; P.ring.visible = f; } };
-		for ( const v of this.views ) { const d = Math.hypot( v.x - p.x, v.z - p.z ); v.g.visible = d < VIEW_SHOW; if ( v.g.visible ) floor( v, d ); }
+		for ( const v of this.views ) { const d = Math.hypot( v.x - p.x, v.z - p.z ); v.g.visible = d < VIEW_SHOW && ! ( G.cine && G.cine.shot ); if ( v.g.visible ) floor( v, d ); }
 		for ( const e of this.events ) {
 
 			const d = Math.hypot( e.x - p.x, e.z - p.z );

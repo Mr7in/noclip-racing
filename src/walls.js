@@ -11,6 +11,9 @@
 // right on both sides; this file cuts the 5 m ground mesh away beside a wall, lays a 1 m ground there that breaks along the
 // wall line, stands the wall face between the two levels and makes it solid.
 import * as THREE from 'three';
+// on Pakri cape the klint is its own mesh: main.js hands in src/pakri.js `wallGone` (not imported: the tests run this file in node)
+let wallGone = null;
+export const setWallGone = f => { wallGone = f; };
 
 const packs = new Map();
 let index = null;
@@ -36,8 +39,10 @@ export async function wallsFor( e0, n0 ) {
 
 	}
 
-	const P = await p;
-	return P && P[ `${e0}_${n0}` ] || null;
+	const P = await p, wl = P && P[ `${e0}_${n0}` ] || null;
+	// the klint's walls go, the ground's correction stays
+	if ( wallGone && wl && wl.s && ! wl.pk && e0 < 503000 ) { wl.pk = 1; const q = []; for ( let k = 0; k < wl.s.length; k += 5 ) if ( ! wallGone( ( wl.s[ k ] + wl.s[ k + 2 ] ) / 2, ( wl.s[ k + 1 ] + wl.s[ k + 3 ] ) / 2 ) ) q.push( ...wl.s.slice( k, k + 5 ) ); wl.s = q; }
+	return wl;
 
 }
 
