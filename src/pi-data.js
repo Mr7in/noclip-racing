@@ -29,5 +29,5 @@ export const STOCK_PI = {
 	pikes: 1445,
 	f40: 1464,
 	f108: 1892,
-	roadster: 2000,
+	roadster: 2568,
 };

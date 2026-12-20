@@ -197,7 +197,7 @@ function jetStep( v, sim, J, dt, inp, up, fwd, onGround ) {
 	C[ 0 ] = C[ 1 ] = C[ 2 ] = C[ 3 ] = 0; Yw[ 0 ] = Yw[ 1 ] = 0;
 	// rear thrust: only with the nose roughly where the car goes (no shove sideways in a slide) and not mid-jump
 	const jt = clamp( inp.jet || 0, 0, 1 );
-	if ( jt > 0 && ! v.hop ) { const F = jets.F * jt; sim.tv.Set( fwd.x * F, fwd.y * F, fwd.z * F ); bi.AddForce( id, sim.tv, J.EActivation_Activate ); }
+	if ( jt > 0 && ! v.hop ) { const F = jets.F * jt * ( jets.top ? clamp( ( jets.top - v.speed ) / 3, 0, 1 ) : 1 ); sim.tv.Set( fwd.x * F, fwd.y * F, fwd.z * F ); bi.AddForce( id, sim.tv, J.EActivation_Activate ); }
 	// the take-off
 	if ( inp.hopGo ) {
 
@@ -538,6 +538,10 @@ export function driveStep( sim, J, dt, inp ) {
 	// ---------- tyres and driveline ----------
 	// per wheel: where it touches, which way it rolls, how fast the road passes under it
 	const C = sim._wc || ( sim._wc = [ 0, 1, 2, 3 ].map( () => ( { on: false, vx: 0, vy: 0, Fz: 0, lx: 0, ly: 0, lz: 0, sx: 0, sy: 0, sz: 0, mus: 0, muk: 0, sys: 0, sxs: 0, Fx: 0, Fy: 0 } ) ) );
+	// spec.fans (the Tesla Roadster's underbody fans and rear wing): extra load on the tyres' grip, in car weights: `g` from a
+	// standstill, held to v0 m/s and gone by v1, `wing` at vw m/s growing with the speed squared; `rear` its share on the rear
+	// pair. Off while the handbrake is pulled, so it still turns on it. It only goes into the tyres' grip, not into the springs: the real car's stand harder and lower under it.
+	const fn = spec.fans, dfx = fn ? spec.mass * 9.81 * ( fn.g * clamp( ( fn.v1 - sp ) / ( fn.v1 - fn.v0 ), 0, 1 ) + fn.wing * Math.min( 1, ( sp / fn.vw ) ** 2 ) ) * ( 1 - v.handT ) / 2 : 0;
 	for ( let i = 0; i < 4; i ++ ) {
 
 		const w = W[ i ], c = C[ i ], j = sim.jw[ i ];
@@ -550,6 +554,7 @@ export function driveStep( sim, J, dt, inp ) {
 		const cx = v.vel.x + o.y * rz - o.z * ry, cy = v.vel.y + o.z * rx - o.x * rz, cz = v.vel.z + o.x * ry - o.y * rx;
 		c.vx = cx * c.lx + cy * c.ly + cz * c.lz; c.vy = cx * c.sx + cy * c.sy + cz * c.sz;
 		c.Fz = w.Fz = Math.max( 0, j.GetSuspensionLambda() / dt );
+		if ( fn ) c.Fz += dfx * ( i > 1 ? fn.rear : 1 - fn.rear );
 		const load = Math.pow( ( c.Fz + DM.loadOff ) / DM.loadOff, DM.loadPow );
 		const pair = ( DM.hard[ w.surf ] ? P.cls.mu : P.cls.loose )[ i < 2 ? 0 : 1 ];
 		const gam = DM.camber0 + DM.camberRoll * Math.abs( rollDeg ) * ( ( i % 2 === 1 ) === ( rollDeg > 0 ) ? 1 : - 1 ); // (wheels 0 and 2 are on the left)
@@ -587,7 +592,7 @@ export function driveStep( sim, J, dt, inp ) {
 		const rpm = k.we * RPM;
 		let Te = rpm >= spec.limit || shiftCut ? 0 : curveTorque( spec.curve, rpm ) * S.power / 100 * ( spec.powerK || 1 ) * fwdIn * ( 1 + NOS_TQ * ( inp.nitro || 0 ) );
 		Te -= P.peak * ( 0.05 + 0.11 * rpm / spec.limit ) * ( 1 - fwdIn ); // engine braking
-		if ( k.we < idleW ) Te += ( idleW - k.we ) * 4 + P.peak * 0.1; // the idle control
+		if ( k.we < idleW && ! ( spec.direct && G !== 0 && k.clutch > 0 ) ) Te += ( idleW - k.we ) * 4 + P.peak * 0.1; // the idle control
 		// clutch: carries torque up to its capacity and slips to keep the engine above idle (pulling away, a stall)
 		const mF = ( k.om[ 0 ] + k.om[ 1 ] ) / 2, mR = ( k.om[ 2 ] + k.om[ 3 ] ) / 2;
 		const wOut = spec.drive === 'awd' && v.handT > 0 ? mF : P.share * mF + ( 1 - P.share ) * mR;
@@ -608,14 +613,19 @@ export function driveStep( sim, J, dt, inp ) {
 
 		}
 
+		// spec.direct (the Roadster: a motor on each driven wheel, no clutch and no idle): the motor turns with the wheels
+		// and all of its torque goes to them (through the clutch it ran 3 000 rpm ahead and lost its flat torque early)
+		// (held on the line through a countdown, inp.clutch, it revs freely as the others do, for the launch game)
+		const onWheels = spec.direct && G !== 0 && k.clutch > 0;
+		if ( onWheels ) Tc = Te * k.clutch;
 		k.Tc = Tc;
 		// a seamless box: the next gear's dogs are already in, the engine is simply at the new gear's speed within the change
 		// (the revs it had times the step between the two ratios: on the clip a tenth down at 18 500, in 26 ms)
 		if ( shiftCut && k.syncWe ) k.we += ( k.syncWe - k.we ) * ( 1 - Math.exp( - h / 0.006 ) );
 
-		k.we = Math.min( limW * 1.02, Math.max( idleW * 0.6, k.we + ( Te - Tc ) / Ie * h ) );
+		k.we = Math.min( limW * 1.02, onWheels ? Math.max( 0, wOut * G ) : Math.max( idleW * 0.6, k.we + ( Te - Tc ) / Ie * h ) );
 		// differentials: half each side, and a lock that carries torque towards the slower wheel
-		const Tout = Tc * G * 0.88; // driveline losses
+		const Tout = Tc * G * ( spec.direct ? 1 : 0.88 ); // driveline losses
 		const awdHand = spec.drive === 'awd' && v.handT > 0; // the handbrake opens the centre coupling: front drive only, the rear wheels can lock
 		Td[ 0 ] = Td[ 1 ] = Td[ 2 ] = Td[ 3 ] = 0;
 		// (four-wheel drive on the overrun: the centre coupling shares engine braking evenly, or lifting off mid-corner

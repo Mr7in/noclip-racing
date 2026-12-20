@@ -20,14 +20,17 @@ for ( const model of [ 'arcade', 'drive' ] ) {
 	console.log( `${id}, ${model} model` );
 	let v = mk( id, model ), c = ctl();
 	const t60 = upTo( v, c, 96.6 );
-	check( t60 > 1.6 && t60 < 2.6, `0-60 mph on the tyres: ${t60.toFixed( 2 )} s (Tesla: 1.9)` );
+	check( t60 > 1.4 && t60 < 1.65, `0-60 mph on the tyres: ${t60.toFixed( 2 )} s (Tesla: under 1.6)` );
 	v = mk( id, model ); c = ctl(); c.jet = 1;
 	const tj = upTo( v, c, 96.6 );
-	check( tj > 0.7 && tj < 1.05, `0-60 mph with the thrusters: ${tj.toFixed( 2 )} s (Tesla: under 1, 0.81 measured)` );
-	v = mk( id, model ); c = ctl(); const t160 = upTo( v, c, 160.9 );
-	check( t160 < 5.2, `0-100 mph: ${t160.toFixed( 2 )} s (Tesla: 4.2)` );
-	c.throttle = 1; for ( let t = 0; t < 40; t += DT ) v.update( DT, c );
-	check( kmh( v ) > 365 && kmh( v ) < 395, `top speed: ${kmh( v ).toFixed( 0 )} km/h (Tesla: over 370)` );
+	check( tj > 0.5 && tj < 0.62, `0-60 mph with the thrusters: ${tj.toFixed( 2 )} s (Tesla: under 0.59)` );
+	v = mk( id, model ); c = ctl(); c.throttle = 1; for ( let t = 0; t < 40; t += DT ) v.update( DT, c );
+	check( kmh( v ) > 333 && kmh( v ) < 343, `top speed on the motors: ${kmh( v ).toFixed( 0 )} km/h (Tesla: 338)` );
+	c.jet = 1; for ( let t = 0; t < 10; t += DT ) v.update( DT, c );
+	check( kmh( v ) > 365 && kmh( v ) < 380, `top speed with the thrusters: ${kmh( v ).toFixed( 0 )} km/h (Tesla: over 370)` );
+	// standing on the brake and let go of everything: it does not creep
+	v = mk( id, model ); c = ctl(); for ( let t = 0; t < 5; t += DT ) v.update( DT, c );
+	check( Math.abs( kmh( v ) ) < 1, `stands still with the pedals let go: ${kmh( v ).toFixed( 1 )} km/h` );
 
 }
 

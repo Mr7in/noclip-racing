@@ -224,6 +224,7 @@ paths:
   was 3.2 s).
 
 ## Thrusters and the jump: the Tesla Roadster (16 Dec 2026)
+- **Since 20 Dec 2026 the numbers are the production car's**, see "The Roadster after the real car" below.
 - spec `jets` { F, hop } (vehicle.js `roadster`), drive.js `jetStep` (called after the aero drag): `inp.jet` 0..1 pushes F N
   along the car (not through the tyres); `inp.hopGo` (one press) gives the body hop m/s upwards and starts `v.hop`. While it
   flies a spring-damper torque (JUMP.kp / kd, in the body's own inertia) holds it on a target attitude: the heading it took off
@@ -244,6 +245,16 @@ paths:
   2.2 / 0.9 / 4.2 s, 372 km/h, and the jump at 0 and 100 km/h: 4.9 m up, 360 deg, on its wheels after 2.5 s at 2 m/s.
 - drive-test: an `ev` car passes the handbrake turn by turning past 100 deg (its front motor pulls the nose round, it hardly
   slides); launch-test: its zone starts at the bite point, so an idle start counts as good as one in the zone.
+
+## The Roadster after the real car (20 Dec 2026)
+- Martin: "make the Roadster what it is in real life". It had the 2017 prototype's layout (three motors, four-wheel drive, 2 000 kg).
+  What Tesla showed on 15 Oct 2026, in the Rocket version (all ten thrusters): rear drive, a motor per rear wheel, 1 MW, 1 400 Nm,
+  8.4 : 1, just under 1 700 kg, 0-60 mph under 1.6 s, with the thrusters under 0.59 s, 338 / over 370 km/h, over 2 g in a bend to 50 mph.
+- New in drive.js, for any car that needs them: `direct` (motors on the wheels, no clutch, idle or driveline loss: through the clutch
+  an electric motor ran 3 000 rpm ahead of the wheels and lost its flat torque early; the two Hyundais still do), `fans`
+  { g, v0, v1, wing, vw, rear } (extra load on the tyres' grip only, not on the springs), `jets.top` (m/s where the thrust ends).
+- `rear` 0.66: more and the car pushes wide (0.8: 1.9 g), less and a slide on keys does not end. The fans let go with the handbrake. jets-test.mjs holds the figures.
+- Not real: the model's wheelbase 2.85 m (2.825), width 1.91 m (about 2.0) and tyres 0.308 m (0.342 / 0.367): the reduction is scaled.
 
 ## Drift tuning sliders (18 Dec 2026)
 - Martin (keys, third time): handbrake into a bend, handbrake off, on the throttle, and the nose still pulls straight along the

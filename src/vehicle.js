@@ -123,16 +123,19 @@ export const CAR_SPECS = [
 	// down: the automatic changes down below 12 000 rpm (the clip's driver keeps it above that through the braking zones).
 	{ id: 'f108', name: 'BMW Sauber F1.08 (Asmer)', drive: 'rwd', split: 0, mass: 605, axle: [ 1.72, - 1.41 ], track: 0.72, r: 0.332, turbo: false, redline: 18500, limit: 19000, final: 4.0, gears: [ 4.45, 3.55, 2.95, 2.5, 2.2, 1.98, 1.81 ],
 		curve: [ [ 800, 110 ], [ 4000, 170 ], [ 8000, 225 ], [ 12000, 265 ], [ 15000, 288 ], [ 17000, 292 ], [ 18000, 286 ], [ 19000, 268 ] ], hp: 750, grip: 1.3, lsd: 0.6, cda: 0.72, engineI: 0.04, calm: 0.3, idle: 4000, bite: 6500, popRpm: 1e9, bodyK: 0.1, shiftT: 0.025, shiftGap: 0.18, clutchT: [ 0.012, 0.02 ], down: [ 12000, 0 ], arb: [ 16000, 12000 ], arc: { aGrip: 21, aDrift: 12, b0: 27, b1: 21, power: 1.0, powerDrift: 1 } },
-	// ---- Tesla Roadster with the SpaceX package (Martin, 16 Dec 2026; scope: project doc claude/tesla-roadster-skoop.md) ----
-	// Tesla's figures: three motors (one front, two rear), four-wheel drive with torque vectoring, 0-60 mph in 1.9 s on the tyres
-	// alone (0-100 mph 4.2 s, the quarter mile 8.8 s) and under 1 s with the cold-gas thrusters (0.81 s measured at the
-	// October 2026 reveal), top speed over 230 mph. Weight not published: about 2 000 kg (200 kWh pack).
-	// One fixed reduction (6.28: 20 000 motor rpm at 370 km/h on 0.308 m tyres), flat torque to 5 300 rpm then about 1 000 kW (10 000 Nm at the wheels, as Tesla said in 2017). ev: no engine
-	// voice and no recording, the motor whine is synthesised (main.js audio.evSet). jets: the thrusters (main.js JETS,
-	// drive.js `jets`): F the rear thrust in N with the tank open, hop the jump's take-off speed (m/s, ~5 m up).
-	{ id: 'roadster', name: 'Tesla Roadster (SpaceX)', drive: 'awd', split: 0.36, mass: 2000, axle: [ 1.37, - 1.48 ], track: 0.785, r: 0.308, turbo: false, redline: 20000, limit: 20500, final: 1.0, gears: [ 6.28 ],
-		curve: [ [ 0, 1800 ], [ 5300, 1800 ], [ 7500, 1273 ], [ 10000, 955 ], [ 12500, 764 ], [ 15000, 637 ], [ 17500, 546 ], [ 20000, 477 ], [ 20500, 466 ] ], hp: 1340, grip: 1.4, lsd: 0.6, cda: 0.32, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true,
-		jets: { F: 36000, hop: 9.9 }, arb: [ 18000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 0 } },
+	// ---- Tesla Roadster, the Rocket version with all ten thrusters (Martin, 16 Dec 2026; after the real car, 20 Dec 2026) ----
+	// What Tesla showed on 15 October 2026 (Moravy to Hagerty, Top Gear, InsideEVs; not the 2017 prototype's three motors): rear
+	// drive only, one motor per rear wheel and no differential, over 1 MW and 1 400 Nm through 8.4 : 1, just under 1 700 kg,
+	// 0-60 mph in under 1.6 s on the tyres with the fans, under 0.59 s with the thrusters, 210 mph (338 km/h) and over 230 mph
+	// (370 km/h) with the thrusters. Four fans at the back suck it to the road: over 2 g in a bend up to 50 mph; the rear wing
+	// presses with up to 2 g over 200 mph.
+	// The reduction is 7.05 here: the model's tyre is 0.308 m, the real 335/30 R21 is 0.367 m (same pull, same motor speed).
+	// Torque flat to 6 820 rpm, then 1 000 kW, gone past 21 000 rpm (338 km/h); only the thrusters take it on to `top` m/s.
+	// fans, direct (no clutch): see drive.js. ev: no engine voice and no recording, the motor whine is synthesised (main.js audio.evSet). jets: the
+	// thrusters (main.js JETS, drive.js `jets`): F the rear thrust in N with the tank open, hop the jump's take-off speed (m/s).
+	{ id: 'roadster', name: 'Tesla Roadster (SpaceX)', drive: 'rwd', split: 0, mass: 1700, axle: [ 1.37, - 1.48 ], track: 0.785, r: 0.308, turbo: false, redline: 23000, limit: 23500, final: 1.0, gears: [ 7.05 ],
+		curve: [ [ 0, 1400 ], [ 6820, 1400 ], [ 8000, 1194 ], [ 10000, 955 ], [ 12500, 764 ], [ 15000, 637 ], [ 17500, 546 ], [ 20000, 477 ], [ 20800, 70 ], [ 23000, 20 ], [ 23500, 0 ] ], hp: 1340, grip: 1.15, lsd: 0.6, cda: 0.32, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true, direct: true,
+		fans: { g: 1, v0: 22.4, v1: 55, wing: 2, vw: 89.4, rear: 0.66 }, jets: { F: 52000, hop: 9.9, top: 104 }, arb: [ 18000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 1 } },
 	// ---- Hyundai Ioniq 5 N NPX1 (Martin, 19 Dec 2026) ----
 	// The Ioniq 5 N with the N Performance Parts of the Tokyo Auto Salon 2024 concept (carbon splitter, skirts, diffuser, wing, hybrid
 	// carbon wheels, lowering springs; the drivetrain is the production car's). Hyundai's figures: two motors, 478 kW (650 PS) and

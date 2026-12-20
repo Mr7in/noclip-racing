@@ -87,9 +87,10 @@ export const CAR_INFO = {
 	f108: { year: 2008, engine: [ '2,4 l V8, 19 000 p/min', '2.4 l V8, 19,000 rpm' ], size: [ 4600, 1800 ], story: [
 		'BMW Sauberi ainus vormel-1 etapivõit tuli selle autoga: 2008. aastal Kanadas võitis Robert Kubica ja Nick Heidfeld oli teine. Marko Asmer oli samal hooajal tiimi testisõitja, esimene eestlane vormel-1 roolis.',
 		'BMW Sauber\'s only Formula 1 win came with this car: in Canada in 2008 Robert Kubica won and Nick Heidfeld was second. Marko Asmer was the team\'s test driver that season, the first Estonian at the wheel of a Formula 1 car.' ] },
-	roadster: { year: 2026, engine: [ 'elektriauto, gaasitõukurid', 'electric, gas thrusters' ], kw: 1000, nm: 0, story: [
-		'Tesla lubas uut Roadsterit juba 2017. aastal, aga näitas valmis autot alles 2026. aasta oktoobris. SpaceX-i gaasitõukuritega läheb see Tesla sõnul 0-60 mph alla sekundiga. Tootmine peaks algama 2028. aastal.',
-		'Tesla promised a new Roadster back in 2017 but showed the finished car only in October 2026. With SpaceX gas thrusters it does 0-60 mph in under a second, says Tesla. Production is due to start in 2028.' ] },
+	// 0-100 and the top speed are with the thrusters (Tesla: 0-60 mph in under 0.59 s, over 230 mph); on the motors 1.6 s and 338 km/h
+	roadster: { year: 2026, engine: [ '2 elektrimootorit, 10 gaasitõukurit', '2 electric motors, 10 gas thrusters' ], kw: 1000, acc: 0.6, top: 370, story: [
+		'Tesla lubas uut Roadsterit 2017. aastal, valmis auto tuli välja alles 2026. aasta oktoobris. Kumbki mootor veab oma tagaratast, ventilaatorid imevad auto vastu teed. Sajani 0,6 sekundiga jõuab see gaasitõukuritega, ilma nendeta kulub 1,6.',
+		'Tesla promised a new Roadster in 2017, but the finished car came only in October 2026. Each motor drives its own rear wheel and fans suck the car onto the road. It needs the gas thrusters to reach 100 km/h in 0.6 seconds; without them it takes 1.6.' ] },
 	ioniq5n: { year: 2024, engine: [ 'elektriauto, 2 mootorit', 'electric, 2 motors' ], size: [ 4715, 1940 ], kw: 478, acc: 3.4, top: 260, story: [
 		'Ioniq 5 N oli Hyundai N-osakonna esimene elektriauto. NPX1 on selle tuunitud kontsept, mida näidati 2024. aastal Tokyo Auto Salonil: karbonist detailid, suur tiib, kergemad veljed ja madalam vedrustus.',
 		'The Ioniq 5 N was the first electric car of Hyundai\'s N division. The NPX1 is its tuned concept, shown at the 2024 Tokyo Auto Salon: carbon parts, a big wing, lighter wheels and lower suspension.' ] },
