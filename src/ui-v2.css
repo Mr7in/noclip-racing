@@ -823,7 +823,10 @@ body.nrw .em-cv { max-height:none; }
 .hub-tiles img { height:4.6rem; }
 .hp { all:unset; box-sizing:border-box; position:relative; flex:1 1 0; min-width:0; overflow:hidden; cursor:pointer; transform:skewX(-9deg); border:2px solid var(--ui-line); border-radius:var(--ui-r-md); background:#000; transition:flex-grow 350ms var(--ui-ease), border-color var(--ui-fast) var(--ui-ease); }
 .hp.on { flex-grow:2.5; border-color:var(--ui-focus); }
-.hp-img { position:absolute; top:0; bottom:0; left:-30%; right:-30%; background:center / cover no-repeat; transform:skewX(9deg); filter:grayscale(1) brightness(.55) contrast(1.1); transition:filter 350ms var(--ui-ease); }
+/* the picture stands upright inside the slanted panel, so it must reach past each side by half the panel's height x tan(9deg)
+   (0.0792); a share of the width left black corners on narrow panels. cqh = the panel's own height */
+.hp { container-type:size; }
+.hp-img { position:absolute; top:0; bottom:0; left:-30%; right:-30%; left:calc(-8.2cqh - 2px); right:calc(-8.2cqh - 2px); background:center / cover no-repeat; transform:skewX(9deg); filter:grayscale(1) brightness(.55) contrast(1.1); transition:filter 350ms var(--ui-ease); }
 .hp.on .hp-img { filter:none; }
 .hp::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(11,14,21,0) 45%,rgba(11,14,21,.85)); }
 .hp-bar { position:absolute; left:-3rem; right:0; bottom:0; z-index:1; padding:1.1rem 1.2rem 1.1rem 4.6rem; display:flex; flex-direction:column; gap:.35rem; }
@@ -908,4 +911,3 @@ body.nrw .mlp-pic { margin:-.86rem -.86rem 0; }
 body.nrw #ev-list .ev.pic .thumb { height:6.6rem; } body.nrw #ev-list .ev.pic .thumb svg { height:5.4rem; }
 #ev-list .ev.pic[data-k=drift] .thumb svg { height:3.4rem; margin-left:1rem; }
 /* LaitseRallyPark's page: a start button for each track under the points */
-.laitse-go { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.7rem; }

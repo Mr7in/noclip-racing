@@ -379,12 +379,6 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
   page of each kind, an opened event, the garage tabs, the emblem editor, Seaded, the pause menu, the results screen. Not on a
   real phone. Still open on `short`: the results screen and the pause menu were not looked at sideways.
 
-## LaitseRallyPark's page (19 Dec 2026, night)
-- Martin: the park gets its own landing page. A tab on Sõida (`evCat` 'laitse', after Polt): `laitseLanding()` in main.js, the banner
-  public/menu/k/laitse.webp (a frame from the ring), the park's line and three points, a start button per track (it opens the track's
-  intro and presses Alusta), the two boards on tabs; below it the two tracks as rows (evItems 'laitse'), as on Ringrajad, where they stay
-  too. Track pictures public/menu/t/laitse-ring.webp, laitse-rx.webp; the new sprint's t/sprint.8.webp.
-
 ## One loading screen: 17 pictures, 50 hints (20 Dec 2026)
 - Martin: every loading screen (the first load, every spawn and trip) is one screen in the manner of Ghost Recon Wildlands: one of his 17
   Gemini pictures as a wallpaper, bottom left a hint the player turns with left / right. His picks: the game starts at once when it
@@ -403,3 +397,14 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
   reach the game behind and do not pass the "Press any key" gate. R on the spot (`resetCar`, `quick`) shows no loading screen.
 - Checked headless: the screen at 1440 x 810, 2560 x 720, 390 x 844, 844 x 390 with every hint; the real game through boot, a trip and R.
   Not checked: a real pad, a real phone, the sound gate in a browser that blocks sound.
+
+## Võistlused: seven panels; picture corners (20 Dec 2026)
+- Martin: the pick row holds Ringrajad, Sprint, Drift, Vigursõit, Hüpped, Jalgpall, Polt (`RACE_PICK`) and nothing else.
+  Laitse has no page of its own (that was a misunderstanding on 19 Dec; `laitseLanding` is gone): its two tracks are cards under
+  Ringrajad with their pictures t/laitse-ring, t/laitse-rx (`EV_IMG`). Avastused opens only from Karjäär's tiles,
+  the benchmark only from `/?bench=1`; Kaardipatrull has no entry in the menu (marking with B / the pause menu and its boards stay,
+  `patrolLanding` is kept but nothing opens it). Back from a page with no panel goes where it was opened from (`raceBack`).
+- `openEvent` (Karjäär, boards, ghosts, dares) and `?polt=1` pass `race`, so they open the event's page; without it they landed
+  on the panels.
+- A slanted panel's picture stands upright, so it must reach past each side by height x tan(9deg) / 2: `.hp` is a size container
+  and `.hp-img` uses cqh. A share of the width left black corners on narrow panels.

@@ -1943,8 +1943,6 @@ const viewStack = [];
 const RACE = {
 	circuit: { img: 'k/circuit', name: 'Ringrajad' }, sprint: { img: 'k/sprint', name: 'Sprint' }, drift: { img: 'k/drift', name: 'Drift' },
 	gym: { img: 'k/gym', name: 'Vigursõit' }, jump: { img: 'k/jump', name: 'Hüpped' }, find: { img: 'k/find', name: 'Avastused' }, fb: { img: 'k/fb', name: 'Jalgpall' },
-	// LaitseRallyPark (19 Dec 2026): its own page, the park's two tracks (laitseLanding)
-	laitse: { img: 'k/laitse', name: 'Laitse', pts: [ 'Ringrada 1,05 km ja rallikross 2,35 km', 'Asfalt ja kruus, viadukti alt läbi ja üle', 'Haapsalu maantee ääres, 35 km Tallinnast' ] },
 	polt: { img: 'k/polt', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
 	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
 	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
@@ -1952,11 +1950,12 @@ const RACE = {
 	// the benchmark (src/bench.js, 15 Dec 2026): one fixed drive, the device's frame rate, the board of devices
 	bench: { img: 'k/sprint', name: 'Jõudlustest', pts: [ '90 sekundit, sama sõit igas seadmes', 'Mõõdab keskmist FPS-i ja 1% low näitu', 'Tulemus läheb seadmete edetabelisse' ] },
 };
-const RACE_PICK = [ 'circuit', 'laitse', 'sprint', 'drift', 'gym', 'jump', 'fb', 'polt', 'find', 'patrol' ];
-// the benchmark is Martin's own tool for now (15 Dec 2026: "only I see it, no other user"): its panel, tab, page and link exist
+// Laitse's two tracks are under Ringrajad; Avastused (from Karjäär's tiles), Kaardipatrull (B / the pause menu marks a fault)
+// and the benchmark (?bench=1) have no panel here (Martin, 20 Dec 2026)
+const RACE_PICK = [ 'circuit', 'sprint', 'drift', 'gym', 'jump', 'fb', 'polt' ];
+// the benchmark is Martin's own tool for now (15 Dec 2026: "only I see it, no other user"): its page and link exist
 // only for an account in the worker's ROBOT_USERS (`devRobot`, set by devCheck), and on localhost for the test tools
 const benchOpen = () => !! devRobot || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
-const racePick = () => benchOpen() ? [ ...RACE_PICK, 'bench' ] : RACE_PICK;
 const racePts = cat => ( RACE[ cat ].pts || t( ( MODE_PAGE[ cat ] || { pts: '' } ).pts ).split( '\n' ).slice( 0, 3 ) ).map( x => t( x ) );
 const raceSub = cat => { const b = document.querySelector( `#ev-tabs [data-t="${cat}"] small` ); return b ? b.textContent : ''; };
 let racePage = 'pick', rpOn = 0;
@@ -1965,7 +1964,7 @@ function raceCrumb() {
 	const c = $( 'rcrumb' ); c.innerHTML = '';
 	const add = ( txt, fn ) => { if ( c.children.length ) c.append( mkEl( 'span', 'sep', '/' ) ); const e = mkEl( fn ? 'button' : 'span', fn ? 'nav' : 'cur', txt ); if ( fn ) e.onclick = fn; c.append( e ); };
 	add( t( 'Sõida' ), () => showView( 'home' ) );
-	if ( racePage !== 'pick' && ( evCat === 'free' || evCat === 'live' ) ) { add( t( RACE[ evCat ].name ) ); return; }
+	if ( racePage !== 'pick' && ! RACE_PICK.includes( evCat ) ) { add( t( RACE[ evCat ].name ) ); return; }
 	add( t( 'Võistlused' ), racePage === 'pick' ? null : () => setRacePage( 'pick' ) );
 	if ( racePage === 'pick' ) return;
 	add( t( RACE[ evCat ] ? RACE[ evCat ].name : evCat ), racePage === 'event' ? () => raceBack() : null );
@@ -1988,6 +1987,7 @@ function raceBack() {
 
 	if ( racePage === 'event' ) { setRacePage( 'mode' ); focusOn( $( 'ev-list' ).querySelector( '[aria-pressed=true]' ) ); return; }
 	if ( evCat === 'free' || evCat === 'live' ) { showView( 'home' ); return; }
+	if ( ! RACE_PICK.includes( evCat ) ) { const v = viewStack.pop(); showView( v && v !== 'modes' ? v : 'home', { back: true } ); return; } // no panel of its own: back where it was opened from
 	setRacePage( 'pick' );
 
 }
@@ -2009,7 +2009,7 @@ function buildRacePick() {
 
 	if ( ! game.data ) return;
 	buildEvTabs(); // the counts the panels show come from the discipline tiles (kept, hidden)
-	const row = $( 'rp-row' ), PICK = racePick(); row.innerHTML = ''; row.classList.toggle( 'n9', PICK.length > 8 );
+	const row = $( 'rp-row' ), PICK = RACE_PICK; row.innerHTML = '';
 	PICK.forEach( ( cat, i ) => {
 
 		const b = mkEl( 'button', 'hp nav' ); b.dataset.c = cat;
@@ -2136,7 +2136,7 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
 const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', fb: 'k/fb', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
-const EV_IMG = new Set( [ 'fb.alecoq', 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
+const EV_IMG = new Set( [ 'fb.alecoq', 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
 // boards that share a frame: the runway kickers' three boards, every Harku ramp the stunt park's
 const evImgId = id => /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
@@ -2260,7 +2260,7 @@ function cycleSection( d ) {
 // from a tile or a career card: the garage with that car on the turntable (an open car becomes the one you drive)
 function peekCar( id ) { showView( 'garage', { push: true } ); garagePick( id ); focusOn( document.querySelector( '.gcard[aria-pressed=true]' ) ); }
 // from a tile: the races screen with that event chosen
-function openEvent( cat, i ) { if ( cat === 'circuit' && game.data && game.data.tracks[ i ] && game.data.tracks[ i ].gym ) { evCat = 'gym'; store.set( 'evcat', 'gym' ); evKey = 'circuit:' + i; return showView( 'modes', { push: true } ); } evCat = cat; store.set( 'evcat', cat ); evKey = cat + ':' + i; showView( 'modes', { push: true } ); }
+function openEvent( cat, i ) { if ( cat === 'circuit' && game.data && game.data.tracks[ i ] && game.data.tracks[ i ].gym ) { evCat = 'gym'; store.set( 'evcat', 'gym' ); evKey = 'circuit:' + i; return showView( 'modes', { push: true, race: 'gym' } ); } evCat = cat; store.set( 'evcat', cat ); evKey = cat + ':' + i; showView( 'modes', { push: true, race: cat } ); }
 
 $( 'u-sound' ).onclick = () => showView( 'settings', { tab: 'sound' } );
 $( 'u-acct' ).onclick = () => account.user ? showView( 'settings', { tab: 'acct' } ) : openSignAsk();
@@ -2685,13 +2685,6 @@ function evItems( cat ) {
 	const d = game.data, C = evCatalog()[ cat ], out = [];
 	const P = game.progress();
 	const add = ( it, i, thumb, board, extra = {} ) => out.push( { ...it, key: cat + ':' + i, thumb, board, ...extra } );
-	if ( cat === 'laitse' ) { // the park's two tracks, as on Ringrajad
-
-		const d = game.data, out = [ { head: t( 'Rajad' ) } ];
-		evCatalog().circuit.forEach( ( it, i ) => { const T = d.tracks[ i ]; if ( /^laitse-/.test( T.id ) ) out.push( { ...it, key: 'circuit:' + i, thumb: pathThumb( T.pts ), board: T.id } ); } );
-		return out;
-
-	}
 	if ( cat === 'circuit' || cat === 'gym' ) {
 
 		// circuits and gymkhana courses are both tracks (keys 'circuit:<track index>'); each discipline lists its own
@@ -2769,25 +2762,6 @@ function buildEvTabs() {
 		b.onclick = () => { evCat = 'polt'; store.set( 'evcat', 'polt' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
 
 	}
-	// LaitseRallyPark (19 Dec 2026, Martin: the park gets its own landing page): its two tracks under the park's own page
-	{
-
-		const L = d.tracks.filter( T => /^laitse-/.test( T.id ) ), dn = L.filter( T => game.best( T.id ) || game.best( T.id + '.r' ) ).length;
-		const b = tile( GICON.circuit, 'LaitseRallyPark', t( 'Ringrada ja rallikross' ), `${dn}/${L.length}` );
-		b.dataset.k = 'circuit'; b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'laitse'; b.setAttribute( 'aria-selected', evCat === 'laitse' );
-		b.onclick = () => { evCat = 'laitse'; store.set( 'evcat', 'laitse' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
-
-	}
-	// Kaardipatrull (14 Dec 2026): mark map faults for XP; its tile opens the patrol's page (guide, heat map, districts, board)
-	// a tab like Polt's: its landing page (patrolLanding) is the whole list
-	{
-
-		const b = tile( kindIcon( 'patrol' ), t( 'Kaardipatrull' ), t( 'Leia kaardivead, saa XP-d' ), patrolMine ? String( patrolMine.marks ) : '' );
-		b.dataset.k = 'patrol'; b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = 'patrol'; b.setAttribute( 'aria-selected', evCat === 'patrol' );
-		b.onclick = () => { evCat = 'patrol'; store.set( 'evcat', 'patrol' ); for ( const x of tabs.children ) if ( x.dataset.t ) x.setAttribute( 'aria-selected', x === b ); renderEvList( false ); };
-
-	}
-
 	// the benchmark: a tab like Polt's, its rows are the graphics levels (Martin's account only: benchOpen)
 	if ( benchOpen() ) {
 
@@ -2893,7 +2867,6 @@ function modeLanding( cat ) {
 
 	if ( cat === 'polt' ) return poltLanding();
 	if ( cat === 'patrol' ) return patrolLanding();
-	if ( cat === 'laitse' ) return laitseLanding();
 	const M = MODE_PAGE[ cat ];
 	if ( ! M ) return null;
 	const name = t( ( EV_CATS.find( c => c[ 0 ] === cat ) || [ 0, cat ] )[ 1 ] ), k = DISC_KIND[ cat ];
@@ -2999,61 +2972,12 @@ function poltLanding() {
 
 }
 
-// LaitseRallyPark's page (19 Dec 2026): the park at Hingu by the Haapsalu road, its two tracks with their numbers and a start
-// each, and the boards of both on tabs. The rows below are the tracks themselves (evItems 'laitse'), as on Ringrajad.
-let laitseTab = 'laitse-ring';
-function laitseLanding() {
-
-	const d = game.data, L = d.tracks.map( ( T, i ) => ( { T, i } ) ).filter( o => /^laitse-/.test( o.T.id ) );
-	const sec = mkEl( 'section', 'mlp laitse-page' ); sec.dataset.k = 'circuit';
-	const hero = mkEl( 'div', 'mlp-hero' ), ic = mkEl( 'span', 'mlp-ic' ), txt = mkEl( 'div', 'mlp-txt' );
-	ic.innerHTML = GICON.circuit;
-	txt.append( mkEl( 'p', '', t( 'Eesti rallikrossi kodu Haapsalu maantee ääres, Tallinnast 35 km. Kaks rada päris mõõtudes.' ) ) );
-	const ul = mkEl( 'ul', 'mlp-pts' );
-	for ( const x of [ t( 'Ringrada: 1,05 km asfalti, 15 kurvi, äärekivid ja rehvimüürid' ), t( 'Rallikross: 2,35 km asfalti ja kruusa, viadukti alt läbi ja üle' ), t( 'Neli ratast rajalt väljas: ring ei loe' ) ] ) ul.append( mkEl( 'li', '', x ) );
-	txt.append( ul );
-	const row = mkEl( 'div', 'laitse-go' );
-	for ( const { T, i } of L ) {
-
-		const best = game.best( T.id ), b = mkEl( 'button', 'ui-btn' + ( T.id === 'laitse-ring' ? ' primary' : '' ) + ' nav', `${T.name}${best ? ' | ' + fmtTime( best.t ) : ''}` );
-		b.onclick = () => { const it = evItems( 'laitse' ).find( q => q.key === 'circuit:' + i ); if ( ! it ) return; it.fn(); $( 'in-go' ).click(); };
-		row.append( b );
-
-	}
-	txt.append( row );
-	hero.append( ic, txt );
-	const side = mkEl( 'div', 'mlp-board' ), tabs = mkEl( 'div', 'mlp-tabs' ), box = mkEl( 'div' );
-	const load = id => {
-
-		laitseTab = id;
-		for ( const b of tabs.children ) b.setAttribute( 'aria-pressed', b.dataset.id === id );
-		box.innerHTML = ''; box.append( mkEl( 'div', 'lbnote', t( 'Laen edetabelit…' ) ) );
-		const gen = ++ mlpGen, info = boardInfo( id );
-		account.boardFull( id ).then( B => {
-
-			if ( gen !== mlpGen ) return;
-			box.innerHTML = '';
-			if ( ! B ) { box.append( mkEl( 'div', 'lbnote', t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ) ); return; }
-			podiumBoard( box, { limit: 8, rows: B.rows.map( r => ( { rank: r.rank, username: r.username, value: info.fmt( r.v ), sub: carName( r.car ), mine: r.mine, fn: () => gotoBoard( id ) } ) ),
-				me: B.me && { rank: B.me.rank, value: info.fmt( B.me.v ), sub: carName( B.me.car ) }, invite: { text: t( 'Sõida üks ring ja oled tabelis' ) } } );
-
-		} );
-
-	};
-	for ( const { T } of L ) { const b = mkEl( 'button', 'nav', T.name ); b.dataset.id = T.id; b.onclick = () => load( T.id ); tabs.append( b ); }
-	side.append( mkEl( 'span', 'ui-label', 'LaitseRallyPark | ' + t( 'Edetabel' ) ), tabs, box );
-	sec.append( hero, side ); // (the page's own band over it carries the picture and the name: paintRaceHero, RACE.laitse)
-	load( laitseTab );
-	return sec;
-
-}
-
 function renderEvList( focusSel ) {
 
 	if ( evCat === 'bench' && ! benchOpen() ) evCat = 'circuit';
 	const el = $( 'ev-list' ), items = evItems( evCat );
 	el.innerHTML = '';
-	{ const L = evCat === 'polt' || evCat === 'patrol' || evCat === 'laitse' ? modeLanding( evCat ) : null; if ( L ) el.append( L ); } // v4: the hero band (paintRaceHero) is every other page's landing
+	{ const L = evCat === 'polt' || evCat === 'patrol' ? modeLanding( evCat ) : null; if ( L ) el.append( L ); } // v4: the hero band (paintRaceHero) is every other page's landing
 	if ( evCat === 'polt' ) { if ( ! isNarrow() ) openPolt( false ); if ( focusSel ) focusOn( el.querySelector( '.polt-ad .ui-btn' ) ); return; }
 	if ( evCat === 'patrol' ) { if ( ! isNarrow() ) openPatrol( false ); if ( focusSel ) focusOn( el.querySelector( '.pt-go' ) ); return; }
 	let pick = null, first = null;
@@ -7922,7 +7846,7 @@ async function boot() {
 	// polt.fyi's "Alusta esimest vahetust" (https://tallinn.racing/?polt=1): Sõida opens on Polt's page
 	// ?bench=1 opens the benchmark's page, for the account that may see it (the answer of devCheck comes a moment after the start)
 	if ( new URLSearchParams( location.search ).has( 'bench' ) ) { history.replaceState( null, '', location.pathname ); account.devOk().then( ok => { if ( ( ok || benchOpen() ) && inMenu ) { devRobot = devRobot || ok; showView( 'modes', { push: true, race: 'bench' } ); } } ); }
-	if ( new URLSearchParams( location.search ).has( 'polt' ) ) { history.replaceState( null, '', location.pathname ); track( 'polt-link', document.referrer ? new URL( document.referrer ).hostname : '' ); evCat = 'polt'; store.set( 'evcat', 'polt' ); showView( 'modes', { push: true } ); }
+	if ( new URLSearchParams( location.search ).has( 'polt' ) ) { history.replaceState( null, '', location.pathname ); track( 'polt-link', document.referrer ? new URL( document.referrer ).hostname : '' ); evCat = 'polt'; store.set( 'evcat', 'polt' ); showView( 'modes', { push: true, race: 'polt' } ); }
 	// parked cars load after the city is up, so they never hold back the start
 	setTimeout( () => roads.parked.load().catch( e => console.warn( 'parked cars', e ) ), 2500 );
 	goPlace( S.place );
@@ -8500,7 +8424,7 @@ function devCheck() {
 	const u = account.user || null;
 	if ( u === devFor ) return;
 	devFor = u; devRobot = false;
-	if ( u ) { account.devOk().then( v => { if ( devFor !== u ) return; devRobot = v; if ( v && inMenu && menuView === 'modes' && racePage === 'pick' ) buildRacePick(); } ); patrolClaim(); } // (the benchmark's panel shows for this account: benchOpen)
+	if ( u ) { account.devOk().then( v => { if ( devFor !== u ) return; devRobot = v; } ); patrolClaim(); } // (the benchmark's page opens for this account: benchOpen)
 
 }
 
