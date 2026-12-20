@@ -502,5 +502,26 @@
   "z": 13850,
   "what": "the ring road's three carriageways 0.4..0.9 m apart in height",
   "check": "way-levels.json west; lanes.py '-11625,13875': 0 places"
+ },
+ {
+  "id": "quay-seam",
+  "x": 1250,
+  "z": -1147,
+  "what": "the quay stood 0.35..0.6 m apart on the two sides of a chunk's seam a street crosses (also 1500,-1199; the D-terminal's queue lanes 2143,-1000; 1999,-854)",
+  "check": "lanes.py '1125,-1125' '1875,-1125': 0 and 2 places (8 and 38 before); invariants.mjs 22"
+ },
+ {
+  "id": "linkspan-fan",
+  "x": 1251,
+  "z": -967,
+  "what": "the street ended a metre under the linkspan at the seam and hung over the quay beside it",
+  "check": "the ground beside the street climbs with it; lanes.py '1125,-1125': 0 places"
+ },
+ {
+  "id": "cruise-pier",
+  "x": 1308,
+  "z": -1339,
+  "what": "the cruise pier lay a metre low and sloped across, the street stood over it in steps",
+  "check": "the pier is level at 2.5 m edge to edge; invariants.mjs 22"
  }
 ]

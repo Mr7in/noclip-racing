@@ -57,7 +57,11 @@ async def page( p ):
 async def measure(pg,x,z):
 	# A 750 m square straddles the streaming radius on smaller machines.
 	# Retest its four overlapping quarters, including both sides of the seams.
-	r = await pg.evaluate(JS,[x,z,375])
+	# (a corner chunk past the streaming radius never loads: the whole square said "not ready" and was never measured, 1875,-1125; its quarters load)
+	try: r = await pg.evaluate(JS,[x,z,375])
+	except Exception as e:
+		if 'not ready' not in str( e ): raise
+		r = dict(ways=0,missing=1)
 	if r['ways'] and not r['missing']: return r
 	print('retry in quarters',x,z,r['ways'],r['missing'],flush=True)
 	out = dict(ways=0,steps=[],levels=[0,0,0],missing=0,samples=0,seams=0)

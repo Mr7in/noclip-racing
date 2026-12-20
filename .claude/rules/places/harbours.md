@@ -3,6 +3,7 @@ paths:
   - "src/harbour.js"
   - "src/vanasadam.js"
   - "src/silja.js"
+  - "src/quay-level.js"
   - "scripts/harbour/**"
   - "public/harbour.json"
 ---
@@ -89,3 +90,14 @@ paths:
 ## A street onto a linkspan climbs from the quay (map health steps, 18 Dec 2026, evening)
 - Streets on the flat quays lost their map heights, the linkspans kept theirs: a 0.6..1.2 m step across the lane at the ramp's hinge (12949,-6042; 1900,-968; 1262,-913; 1740,-777). roads.js now lets such a street
   climb to the hinge over its last 15 m (only where a deck starts there, up to 1.5 m). steps.py 3 squares: those gone, none new; boxes 3_-2, 25_-13 unchanged.
+
+## The quays are level to their edge and across chunk seams: src/quay-level.js, scripts/harbour/quay-lidar.py (map health lanes, 20 Dec 2026, night)
+- lanes.py's first rolls of Vanasadam found 8 places round 1125,-1125 and 38 round 1875,-1125 (the D-terminal's queue lanes). Two causes:
+  - A street on the flat quays loses the map's heights, but the neighbours' pieces that reach into a chunk (ghosts, `d.g`) kept them, and they shape the ground past the seam (rim-seeds.js) and the surfaces over lanes (lane-cap.js): the quay
+    stood 0.35..0.6 m apart on the two sides of every seam a street crosses. `quayLevel` lays ghost ends inside the flat zone on the quay too.
+  - build-harbour.py took the quays' level from a median of the old terrain model: 2.5 m in the middle, 1.5..1.9 m at the water, the cruise pier a metre low. `python3 scripts/harbour/quay-lidar.py <folder of NNNEEE_dsm.tif> write`
+    sets every node of Vanasadam's flat zone (and the pier, which is past its polygon) to the 1 m DSM's level ground, cranes and ships out, and gives water nodes that touch a quay its height in the smoothed field. **Run it after build-harbour.py / clean-flat.py.**
+- A street that climbs to a linkspan (last 15 m, `d.climb`) takes the quay up with it: the real ramps are paved fans (1251,-967; 1265,-912). Before it hung up to a metre over the quay.
+- Those level steps use `smoothAt`, not `height`: a neighbour chunk already built had its streets' offset in `height`.
+- Muuga's nodes are as they were (its four port squares have no jump). Kept: the gymkhana's jump ramp at 1829,-755 is a verdict, 1900,-969 and 1687,-820 are 0.15 m at a hinge.
+- lanes.py: a 750 m square whose corner chunks lie past the streaming radius said "road tiles not ready" and was never measured (1875,-1125); it now goes to its quarters like a square with missing samples.

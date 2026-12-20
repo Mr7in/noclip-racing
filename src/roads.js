@@ -5,6 +5,7 @@ import { markOf, lips, relay } from './relay.js';
 import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
 import { rimSeeds } from './rim-seeds.js';
+import { quayLevel, onClimb } from './quay-level.js';
 import { cellCover, moveShare, coverCell, areaCover, straightenSteps } from './class-cells.js'; // the drawn ground's classes, edges kept straight
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
@@ -1986,7 +1987,7 @@ export class Roads {
 
 						// but a street that runs onto a linkspan climbs to it from the quay over its last 15 m: the quays' level is 0.6..1.2 m under
 						// the ramp's hinge, a step across the lane (12949,-6042; 1900,-968; map health steps, 18 Dec 2026)
-						const W = this.world, m = f.length / 2, ys = Array.from( { length: m }, ( _, q ) => W.height( f[ q * 2 ], f[ q * 2 + 1 ] ) ); let up = false;
+						const W = this.world, m = f.length / 2, ys = Array.from( { length: m }, ( _, q ) => W.smoothAt( f[ q * 2 ], f[ q * 2 + 1 ] ) ); let up = false;
 						for ( const e of [ 0, m - 1 ] ) {
 
 							const hinge = d.w.find( q => q[ 4 ] === 1 && Array.isArray( q[ 9 ] ) && [ 0, q[ 7 ].length - 2 ].some( r => Math.hypot( q[ 7 ][ r ] - f[ e * 2 ], q[ 7 ][ r + 1 ] - f[ e * 2 + 1 ] ) < 0.3 ) ) || ghostDeck( d, f[ e * 2 ], f[ e * 2 + 1 ] );
@@ -2049,7 +2050,9 @@ export class Roads {
 			if ( d && d.rw && d.rw.length ) closeWallGaps( d );
 			// on a port's flat quays the streets lie on the quay (FLAT_WAYS, the flat zone above), so do their junction discs and caps:
 			// they kept the lidar's heights of the dropped D-terminal ramp and hung 1 to 2 m over the yard as black slabs (mark mxna4str)
-			if ( d ) { for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0; k < d[ K ].length; k += 5 ) if ( this.world.harbourFlat( d[ K ][ k ], d[ K ][ k + 1 ] ) ) d[ K ][ k + 3 ] = this.world.height( d[ K ][ k ], d[ K ][ k + 1 ] ); if ( d.jp ) for ( const h of d.jp ) if ( this.world.harbourFlat( h[ 1 ], h[ 2 ] ) ) h[ 0 ] = this.world.height( h[ 1 ], h[ 2 ] ); }
+			if ( d ) { for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0; k < d[ K ].length; k += 5 ) if ( this.world.harbourFlat( d[ K ][ k ], d[ K ][ k + 1 ] ) ) d[ K ][ k + 3 ] = this.world.smoothAt( d[ K ][ k ], d[ K ][ k + 1 ] ); if ( d.jp ) for ( const h of d.jp ) if ( this.world.harbourFlat( h[ 1 ], h[ 2 ] ) ) h[ 0 ] = this.world.smoothAt( h[ 1 ], h[ 2 ] ); }
+			// and the neighbours' pieces that reach in, or the street stands at two heights at the chunk's seam (quay-level.js)
+			if ( d && this.world.harbourBits( key ) ) quayLevel( d, ( x, z ) => this.world.harbourFlat( x, z ), ( x, z ) => this.world.smoothAt( x, z ) );
 			// and those of the streets laid on the ground beside the quays (above, mark mxm0xrcf): a disc sunk under the ground goes onto it
 			if ( d ) {
 
@@ -2661,7 +2664,7 @@ export class Roads {
 				const k = j * N + i;
 				if ( V[ k ] !== V[ k ] ) continue;
 				const x = ox + i + 0.5, z = oz - j - 0.5;
-				if ( W.harbourFlat( x, z ) ) { V[ k ] = W.smoothAt( x, z ); if ( FORK ) FORK[ k ] = 0; } // (a ship's ramp keeps its own slope over the quay)
+				if ( W.harbourFlat( x, z ) ) { const b = W.smoothAt( x, z ); V[ k ] = d.climb ? onClimb( d.climb, x, z, b ) : b; if ( FORK ) FORK[ k ] = 0; } // (a ship's ramp keeps its own slope over the quay, and the street that climbs to it)
 
 			}
 
@@ -2929,8 +2932,9 @@ export class Roads {
 		let rim = [];
 		if ( ! TC && ! corr && ! ( d.rw || [] ).length ) {
 
-			const P = []; for ( let k = 0; k < G.length; k += 10 ) if ( ! G[ k + 7 ] ) P.push( [ G[ k ], G[ k + 1 ], G[ k + 2 ], G[ k + 3 ], G[ k + 4 ], G[ k + 5 ], G[ k + 6 ] + 0.25 ] );
-			for ( const w of d.w || [] ) if ( ! w[ 4 ] && w[ 0 ] <= 3 && Array.isArray( w[ 9 ] ) ) for ( let k = 0, q = 0, f = w[ 7 ]; k + 3 < f.length; k += 2, q ++ ) P.push( [ f[ k ], f[ k + 1 ], w[ 9 ][ q ], f[ k + 2 ], f[ k + 3 ], w[ 9 ][ q + 1 ], w[ 1 ] / 2 + 0.25 ] );
+			const P = [], quay = W.harbourBits( key ), onQuay = ( x, z, y ) => { if ( ! quay || ! W.harbourFlat( x, z ) ) return y; const b = W.smoothAt( x, z ); return d.climb ? onClimb( d.climb, x, z, b ) : b; };
+			for ( let k = 0; k < G.length; k += 10 ) if ( ! G[ k + 7 ] ) P.push( [ G[ k ], G[ k + 1 ], G[ k + 2 ], G[ k + 3 ], G[ k + 4 ], G[ k + 5 ], G[ k + 6 ] + 0.25 ] );
+			for ( const w of d.w || [] ) if ( ! w[ 4 ] && w[ 0 ] <= 3 && Array.isArray( w[ 9 ] ) ) for ( let k = 0, q = 0, f = w[ 7 ]; k + 3 < f.length; k += 2, q ++ ) P.push( [ f[ k ], f[ k + 1 ], onQuay( f[ k ], f[ k + 1 ], w[ 9 ][ q ] ), f[ k + 2 ], f[ k + 3 ], onQuay( f[ k + 2 ], f[ k + 3 ], w[ 9 ][ q + 1 ] ), w[ 1 ] / 2 + 0.25 ] );
 			// (over the edge of a 2 km terrain tile the next one may not be in yet, and the coarse map answers: then the terrain at the seam itself counts)
 			rim = rimSeeds( { N, ox, oz, pieces: P, base: ( x, z ) => { const y = W.smoothAt( x, z ); return W.tiles.get( W._sk )?.data ? y : W.smoothAt( Math.min( ox + N - 0.01, Math.max( ox + 0.01, x ) ), Math.min( oz - 0.01, Math.max( oz - N + 0.01, z ) ) ); } } );
 

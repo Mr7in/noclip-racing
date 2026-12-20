@@ -381,4 +381,23 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.deepEqual( rimSeeds( { N, ox: 0, oz: 0, pieces: [ [ 10, - 10, 11, 10, - 40, 11, 1.75 ], [ - 30, - 60, 11, - 30, 20, 11, 1.75 ] ], base: () => 10 } ), [], 'a street inside is on the raster, one 28 m away does not reach' );
 
 }
+// 22. A port's flat quays are one level on both sides of a chunk's seam and flat to their edge (20 Dec 2026: the neighbours' street pieces kept the map's heights, the quays sank to 1.5 m at the water: 38 jumps
+// on the D-terminal's queue lanes alone, 8 round 1250,-1125; src/quay-level.js, scripts/harbour/quay-lidar.py)
+{
+
+	const { quayLevel, onClimb } = await import( '../../src/quay-level.js' ), base = () => 2.5, flat = x => x < 100;
+	const g = ( ax, ay, bx, by, level = 0 ) => [ ax, 0, ay, bx, 0, by, 2.25, level, 3, 0 ];
+	const d = { g: [ ...g( 0, 1.8, 50, 1.9 ), ...g( 90, 1.8, 130, 1.9 ), ...g( 60, 3.4, 80, 3.4, 1 ), ...g( 50, 1.9, 60, 3.4 ) ], gi: [ 1, 2, 3, 4 ], w: [], jc: [ 60, 0, 2, 2.5, 0 ] };
+	quayLevel( d, flat, base );
+	assert.deepEqual( [ d.g[ 2 ], d.g[ 5 ] ], [ 2.5, 2.5 ], 'a neighbour\'s street on the quay lies on it' );
+	assert.deepEqual( [ d.g[ 12 ], d.g[ 15 ] ], [ 2.5, 1.9 ], 'past the quays it keeps the map\'s height' );
+	assert.deepEqual( [ d.g[ 22 ], d.g[ 25 ] ], [ 3.4, 3.4 ], 'the linkspan stays' );
+	assert.ok( Math.abs( d.g[ 35 ] - 3.4 ) < 1e-6 && Math.abs( d.g[ 32 ] - 2.8 ) < 1e-6 && d.jc[ 3 ] === 3.4, 'the street to its hinge climbs' );
+	assert.ok( Math.abs( onClimb( d.climb, 55, 1, 2.5 ) - 3.1 ) < 1e-6 && onClimb( d.climb, 55, 5, 2.5 ) === 2.5, 'and takes the quay up over its own width' );
+	const H = JSON.parse( fs.readFileSync( path.join( ROOT, 'public', 'harbour.json' ), 'utf8' ) ).nodes, T = JSON.parse( fs.readFileSync( path.join( ROOT, 'public', 'city', 'manifest.json' ), 'utf8' ) ).terrain, M = new Map();
+	for ( const [ k, l ] of Object.entries( H ) ) { const [ tx, ty ] = k.split( '_' ).map( Number ); for ( let i = 0; i < l.length; i += 3 ) M.set( ( T.e0 + tx * 2000 + l[ i ] % 401 * 5 - 542000 ) + '_' + ( 6589000 - ( T.n0 + ty * 2000 + Math.floor( l[ i ] / 401 ) * 5 ) ), l[ i + 2 ] / 10 ); }
+	// nodes at the water's edge, the level the 1 m lidar has there
+	for ( const [ x, z, y ] of [ [ 1510, -1205, 2.5 ], [ 1500, -1200, 2.5 ], [ 1310, -1340, 2.5 ], [ 1300, -1385, 2.5 ], [ 1265, -965, 3.3 ] ] ) assert.ok( Math.abs( M.get( x + '_' + z ) - y ) < 0.25, `the quay at ${ x },${ z } stands at ${ M.get( x + '_' + z ) }, not ${ y } (scripts/harbour/quay-lidar.py after build-harbour.py)` );
+
+}
 console.log( 'map invariants: ok' );
