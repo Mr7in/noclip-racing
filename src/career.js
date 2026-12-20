@@ -21,7 +21,7 @@
 //   account      the moments to ask for an account: a first leaderboard time, a new car, a district taken, a third session.
 //                A small card, never a wall, never in a race.
 
-import { DISTRICTS, TLN_N } from './badges.js';
+import { DISTRICTS, TLN_N, townOfToken } from './badges.js';
 import { STATIONS } from './fuel-stations.js';
 import { nearestCharger } from './charge-stations.js';
 import { t, getLang } from './i18n.js';
@@ -341,7 +341,7 @@ export class Career {
 
 		switch ( q.kind ) {
 
-			case 'token': return t( 'Tallinna märk' );
+			case 'token': return t( 'Linnamärk' ) + ': ' + ( townOfToken( q.i ) || { name: 'Tallinn' } ).name; // each town has its own (badges.js TOWNS)
 			case 'view': return t( 'Vaatekoht' ) + ': ' + q.name;
 			case 'fuel': return t( 'Tankla' ) + ': ' + q.name;
 			case 'charge': return t( 'Laadija' ) + ': ' + q.name;

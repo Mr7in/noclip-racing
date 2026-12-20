@@ -12,6 +12,7 @@ paths:
   the bridge: a car gets beside it, not over it; Laulasmaa Spa as a viewpoint. The gymkhana places of the west he names himself. Project doc: claude/laane-sisu-keila-paldiski-margid.md.
 - **Tokens**: src/poi-data.json `towns` (0..9 Keila, 10..19 Paldiski) are appended to `game.data.tokens` as 100..119; badges.js `TOWNS`, `townOfToken`, `tlnCount`,
   `townCount`. Same store (`tokens2`) and server kind (`token`, k < 512). **Never use `found.tokens.size` or `data.tokens.length` for the Tallinn count**: `tlnCount` / `TLN_N`.
+  Names: the kind is "Linnamärk" (kinds.js, xp.js), one token is "Linnamärk: <town>" (career.js `labelOf`); never "Tallinna märk" for a token whose town was not checked (Martin, 20 Dec 2026).
   Places: scripts/poi/town-tokens.py; a way's points can jump between two pieces (a token landed 5 m under a field), and the height must be read in the game
   (W.ground): more than 4 m off and it can never be picked up. Emblems: scripts/poi/town-logos.py -> src/logo-towns.json, drawn by logo.js `townParts`.
 - DISTRICTS got Keila and Paldiski at the END (boards `bk.d.<n>` go by the index; worker PATROL_DISTRICTS has the same names).

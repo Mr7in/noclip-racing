@@ -18,7 +18,7 @@ export const KINDS = {
 	shop: { col: '#d9b38c', name: 'Töökoda', act: 'Sõida uksest sisse' }, // tan, with a spanner: car repair workshops, the tuning shops (src/workshops.js)
 	food: { col: '#ff7a1a', name: 'Söögikoht', act: 'Peatu söögikoha ees' },
 	courier: { col: '#ff7a1a', name: 'Polt', act: 'Vii toit kliendile' }, // the courier firm (courier.js POLT)
-	token: { col: '#3b9dff', name: 'Tallinna märk', act: 'Sõida märgist läbi' },
+	token: { col: '#3b9dff', name: 'Linnamärk', act: 'Sõida märgist läbi' },
 	patrol: { col: '#e5484d', name: 'Kaardipatrull', act: 'Vajuta B: kas viga on parandatud?' }, // map faults (main.js patrol, 14 Dec 2026)
 };
 

@@ -135,7 +135,7 @@ export class Ledger {
 			case 'lap': { const [ b, k, lo, hi ] = XP.lap; return this.add( Math.max( lo, Math.min( hi, b + k * n ) ), label || 'Ring läbitud', 'lap' ); }
 			case 'best': return this.add( XP.best, label || 'Uus parim aeg', 'best' );
 			case 'rival': return this.add( XP.rival, label || 'Vastane alistatud', 'rival' );
-			case 'token': return this.add( XP.token, label || 'TLN-märk', 'token' );
+			case 'token': return this.add( XP.token, label || 'Linnamärk', 'token' );
 			case 'view': return this.add( XP.view, label || 'Uus vaatekoht', 'view' );
 			case 'fuel': return this.add( XP.fuel, label || 'Uus tankla', 'fuel' );
 			case 'refuel': return this.add( XP.refuel, label || 'Tangitud', 'fuel' );
