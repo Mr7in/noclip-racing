@@ -82,6 +82,7 @@ import { pitAt, clearAt as pitClear } from './pits.js';
 import { TammsaareRamp, clearAt as rampClear, ownAt as rampOwn } from './tammsaare-ramp.js';
 import { Teletorn, clearAt as towerClear, ownAt as towerOwn } from './teletorn.js';
 import { SHOT as TOWER_SHOT } from './teletorn-tower.js';
+import { towerTracks, onTerrace } from './teletorn-climb.js';
 import { Pakri, clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls, SHOT as PAKRI_SHOT } from './pakri.js';
 import { setWallGone } from './walls.js';
 import { Raceway } from './raceway.js';
@@ -2148,7 +2149,7 @@ function circuitResult( r ) {
 
 	if ( ! r || r.type !== 'circuit' || ! r.laps.length ) return null;
 	const best = Math.min( ...r.laps ), idx = r.idx, rev = r.rev;
-	return { kind: 'circuit', gym: !! r.T.gym, id: r.T.id, name: t( game.data.tracks[ idx ].name ) + ( rev ? ' | ' + t( 'tagurpidi' ) : '' ), t: best, prev: r.pb0, isBest: r.pb0 === null || best < r.pb0, laps: r.laps.length, lapList: r.laps.slice(), cones: r.cones || 0, car: vehicle.spec.id, again: () => game.startCircuit( idx, rev ) };
+	return { kind: 'circuit', gym: !! r.T.gym, id: r.T.id, name: t( game.data.tracks[ idx ].name ) + ( rev ? ' | ' + t( 'tagurpidi' ) : '' ), t: best, prev: r.pb0, isBest: r.pb0 === null || best < r.pb0, laps: r.laps.length, lapList: r.laps.slice(), cones: r.cones || 0, falls: r.T.tower ? r.falls || 0 : undefined, car: vehicle.spec.id, again: () => game.startCircuit( idx, rev ) };
 
 }
 
@@ -2416,7 +2417,7 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
 const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', fb: 'k/fb', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
-const EV_IMG = new Set( [ 'fb.alecoq', 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
+const EV_IMG = new Set( [ 'fb.alecoq', 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'vigur-trepijooks', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
 // boards that share a frame: the runway kickers' three boards, every Harku ramp the stunt park's
 const evImgId = id => /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
@@ -5480,6 +5481,18 @@ function spawnAt( v, exact = false, quick = false ) {
 
 }
 
+// the TV tower's stair run: its ramp stands while the run is on (src/teletorn.js); on the terrace after it, once, how to get down
+let liftTold = false;
+const climbAt = new THREE.Vector3();
+function climbTick( y ) {
+
+	const r = game.run, on = !! ( r && r.T && r.T.tower );
+	if ( y !== undefined ) climbAt.set( spawning.at.x, y, spawning.at.z ); else climbAt.copy( vehicle.pos );
+	teletorn.setClimb( on, climbAt );
+	if ( ! r && y === undefined && onTerrace( climbAt ) ) { if ( ! liftTold ) { liftTold = true; toast( t( 'Lift alla: vajuta taaskäivitust (R)' ) ); } } else liftTold = false;
+
+}
+
 function trySpawn( dt ) {
 
 	spawning.t += dt;
@@ -5503,7 +5516,7 @@ function trySpawn( dt ) {
 	maarjamae.update( 0, spawning.at.x, spawning.at.z );
 	football.update( 0, spawning.at.x, spawning.at.z );
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
-	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); pakri.update( 0, spawning.at.x, spawning.at.z );
+	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z );
 	garageRamps.update( 0, spawning.at.x, spawning.at.z );
 	stuntpark.update( 0, spawning.at.x, spawning.at.z );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
@@ -5516,7 +5529,7 @@ function trySpawn( dt ) {
 	const a = spawning.at;
 	let pick = null, fallback = null, narrow = null;
 	const wide = ( x, z ) => [ [ 4, 0 ], [ - 4, 0 ], [ 0, 4 ], [ 0, - 4 ] ].filter( ( [ dx, dz ] ) => world.surface( x + dx, z + dz ) === 1 ).length >= 3;
-	if ( spawning.exact ) pick = new THREE.Vector3( a.x, world.ground( a.x, a.z, world.height( a.x, a.z ) + 3 ), a.z );
+	if ( spawning.exact ) pick = new THREE.Vector3( a.x, world.ground( a.x, a.z, spawning.yRef !== undefined ? spawning.yRef : world.height( a.x, a.z ) + 3 ), a.z );
 	for ( let r = 0; r <= 120 && ! pick; r += 3 ) {
 
 		const n = Math.max( 1, Math.round( r * 1.5 ) );
@@ -5560,7 +5573,7 @@ function trySpawn( dt ) {
 	}
 
 	keepYaw = null;
-	vehicle.place( pick.x, pick.z, yaw );
+	vehicle.place( pick.x, pick.z, yaw, spawning.yRef );
 	spawning = null;
 	camPos.set( pick.x - Math.sin( yaw ) * 12, pick.y + 6, pick.z - Math.cos( yaw ) * 12 );
 	camLook.copy( pick );
@@ -6286,7 +6299,8 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	paintOf: id => S.colors[ id ] || 0,
 	fetchRival: ( id, who ) => account.ghost( id, who ),
 	toast: t => toast( t ),
-	goTo: ( x, z, yaw, exact ) => { keepYaw = yaw === undefined ? null : yaw; spawnAt( new THREE.Vector3( x, 0, z ), exact ); },
+	// y: the height to stand at where there are floors over each other (the TV tower's ramp); quick: no trip screen
+	goTo: ( x, z, yaw, exact, y, quick ) => { keepYaw = yaw === undefined ? null : yaw; spawnAt( new THREE.Vector3( x, 0, z ), exact, quick ); if ( y !== undefined ) spawning.yRef = y; },
 		onMap: () => { miniFW = 0; },
 	onRun: () => hub && hub.runReset(),
 	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'fb' ? game.startFootball() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
@@ -8173,7 +8187,7 @@ async function boot() {
 		// Tabasalu karting circuit: the circuit joins the list (with the other circuits, ahead of the gymkhana courses), the kerbs, cones and the paddock are built when you get near
 		// (Lauluväljaku ring was taken out of the game on 11 Dec 2026: the grounds stay, the circuit and its gantry, tyres and flags are gone)
 		game.data.tracks.push( tabasalu.track(), ...KARTS.map( k => k.track() ) );
-		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ), ...bussiparkTracks( ( x, z ) => world.height( x, z ) ), ...stuntTracks( ( x, z ) => world.height( x, z ) ) );
+		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ), ...bussiparkTracks( ( x, z ) => world.height( x, z ) ), ...stuntTracks( ( x, z ) => world.height( x, z ) ), ...towerTracks() );
 		// the hand-set points of interest: viewpoints, sprints, TLN tokens and the drift areas (src/poi.js; the map's round
 		// drift zones, the airport's and the car meet's are gone since 6 Dec 2026)
 		applyPoi( game.data );
@@ -8578,7 +8592,7 @@ function frame( now ) {
 		maarjamae.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
-		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); pakri.update( dt, at.x, at.z );
+		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
 		stuntpark.update( dt, at.x, at.z );
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );

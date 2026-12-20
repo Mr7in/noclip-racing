@@ -2,6 +2,8 @@
 paths:
   - "src/teletorn.js"
   - "src/teletorn-tower.js"
+  - "src/teletorn-climb.js"
+  - "src/teletorn-ramp.js"
 ---
 # The TV tower: the tower, its yard, the entrance
 
@@ -24,5 +26,15 @@ paths:
 - From the 2023 photo: coolers, ducts and dishes on the podium, the technical house with its red steel frame, the garage row, two stores, the caged coolers, the concrete cable duct on posts, the playground's
   pads and dome, three banners. The wall by the square carries TALLINNA TELETORN (Commons photo).
 - ASSUMED: the podium's outer wall (two glazed floors between pale pillars: only seen from inside on photographs), the duct's legs, the sides of the outbuildings.
-- Solid: podium, shaft to 90 m, outbuildings, duct. Nothing up on the podium's roof or the terrace can be driven on yet: that comes with the minigame Martin picks (project doc claude/teletorn.md).
+- Solid: podium, shaft to 90 m, outbuildings, duct, the terrace's railing and café. The podium's roof and the terrace are floors (`Teletorn.upper`): they count only for a wheel that is up there (yRef).
 - Cost: about 36 000 triangles and 8 draws beside the tower. Checked: npm test, build, rays against the solids, pictures on tiers 0 and 4. Not driven, frame rate not measured on a device.
+
+## Teletorni trepijooks: the stair run (Martin, 20 Dec 2026: "tee 1 mäng")
+- The first of three proposals (project doc claude/teletorn.md); he did not want the competitor's lift, balcony drift and long jump copied. A timed climb from the podium's roof up a spiral ramp to the terrace,
+  about 1.26 km, 14.4 %, 916 stripes = the real stair run's 916 steps. src/teletorn-climb.js (geometry, no three.js; `node scripts/teletorn-climb-test.mjs`), src/teletorn-ramp.js (the model, 3 draws).
+- It is a `gym` + `open` track (board `vigur-trepijooks`, modes.js circuit) with `tower: true`: `towerRun` follows the car along the ramp (`r.s`, `r.steps`), 5 m under it = a fall: `towerBack` puts it at the last gate,
+  +5 s; the fifth fall starts again (the server's ghostOk takes at most five leaps). The seconds go into the recording too, so the ghost keeps time. The clock stops when the car stands on the terrace.
+- The ramp stands only while the run is on (`setClimb`), then until the car is off it. Afterwards the car may stay on the terrace; R takes it down (a toast says so once).
+- Floors over each other: `goTo( x, z, yaw, exact, y, quick )` and `spawning.yRef` (main.js) carry the height. The event's pillar is `T.pillar` (the round plaza), not the start up on the roof.
+- The railing is 2.3 m to a car (a car rolled over a 1 m one), low only where the ramp passes over it (`RAIL_LOW`).
+- Driven by a script in the game's physics: rally 89.7 s, golf2 93, quattro 92, f108 91, cuda 100 (full throttle at the start spins it off). Not driven by hand.

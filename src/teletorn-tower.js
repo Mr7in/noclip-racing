@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Mass, farSeen, lit, canvas, rnd } from './pakri.js';
+import { RAIL_LOW } from './teletorn-climb.js';
 
 // The TV tower itself and what stands round its foot (Martin, 20 Dec 2026: "Tallinna teletorni ehitab välja 3D mudeliks, see ümbrus ja torn ise").
 // The map had a brown prism 75 m wide. Built by hand after:
@@ -49,7 +50,7 @@ export const SHOT = { dur: 13, p0: [ 8452, 44, - 4092 ], p1: [ 8392, 138, - 4020
 
 // ---------- the shaft ----------
 const SH = [ [ 7.6, 0 ], [ 7.15, 20 ], [ 6.45, 45 ], [ 5.75, 70 ], [ 5.05, 97 ], [ 4.45, 122 ], [ 4.1, 140 ], [ 4.1, 152 ] ]; // radius, height
-const rAt = h => { let k = 0; while ( k + 2 < SH.length && h > SH[ k + 1 ][ 1 ] ) k ++; return SH[ k ][ 0 ] + ( SH[ k + 1 ][ 0 ] - SH[ k ][ 0 ] ) * ( h - SH[ k ][ 1 ] ) / ( SH[ k + 1 ][ 1 ] - SH[ k ][ 1 ] ); };
+export const rAt = h => { let k = 0; while ( k + 2 < SH.length && h > SH[ k + 1 ][ 1 ] ) k ++; return SH[ k ][ 0 ] + ( SH[ k + 1 ][ 0 ] - SH[ k ][ 0 ] ) * ( h - SH[ k ][ 1 ] ) / ( SH[ k + 1 ][ 1 ] - SH[ k ][ 1 ] ); };
 
 // slip-formed concrete: a joint every 2.6 m, rain streaks from each, patches (one picture = the whole way round, 41.6 m up)
 const concreteTex = () => canvas( 1024, 1024, ( g, W, H ) => {
@@ -146,10 +147,10 @@ export function buildTower( group ) {
 	// ---- the podium: two glazed floors between pale pillars (its walls are an assumption: the photographs show them from inside), a deep edge ----
 	const r = T.r, top = T.roof - Y; // 11
 	turn( [ [ r - 0.9, - 1.5 ], [ r - 0.9, 0.9 ], [ r - 1.3, 0.95 ] ], 72, CONC ); turn( [ [ r - 1.3, 0.9 ], [ r - 1.3, 4.3 ] ], 72, GLASS ); turn( [ [ r - 1.3, 4.3 ], [ r - 0.4, 4.4 ], [ r - 0.4, 5.6 ], [ r - 1.3, 5.7 ] ], 72, [ 0x8d8a81, WHITE, 0xc5c1b5 ] );
-	turn( [ [ r - 1.3, 5.6 ], [ r - 1.3, 9.2 ] ], 72, GLASS ); turn( [ [ r - 1.3, 9.2 ], [ r, 9.45 ], [ r, 11.05 ], [ r - 0.35, 11.05 ], [ r - 0.35, top - 0.15 ] ], 72, [ 0x8d8a81, WHITE, 0xb7b4aa, CONC ] );
+	turn( [ [ r - 1.3, 5.6 ], [ r - 1.3, 9.2 ] ], 72, GLASS ); turn( [ [ r - 1.3, 9.2 ], [ r, 9.45 ], [ r, 11.05 ], [ r - 0.35, 11.05 ], [ r - 0.35, top - 0.5 ] ], 72, [ 0x8d8a81, WHITE, 0xb7b4aa, CONC ] );
 	for ( let i = 0; i < 36; i ++ ) { const a = i / 36 * PI * 2; F.bar( at( a, r - 1.05, - 1 ), at( a, r - 1.05, 9.4 ), 0.62, 0xd3d0c6 ); const b = ( i + 0.5 ) / 36 * PI * 2; F.bar( at( b, r - 1.28, 0.9 ), at( b, r - 1.28, 9.2 ), 0.12, 0x596064 ); }
 	// the roof: grey felt, a slight fall to the middle, the dark gutter round the shaft
-	turn( [ [ r - 0.35, top - 0.12 ], [ 17, top - 0.45 ], [ 8.6, top - 0.6 ] ], 72, [ 0x6c7476, 0x687072 ] ); turn( [ [ 8.6, top - 0.6 ], [ 8.5, top - 0.2 ], [ 7, top - 0.2 ] ], 40, [ 0x4b423c, 0x554a42 ] );
+	turn( [ [ r - 0.35, top - 0.45 ], [ 17, top - 0.45 ], [ 8.6, top - 0.6 ] ], 72, [ 0x6c7476, 0x687072 ] ); turn( [ [ 8.6, top - 0.6 ], [ 8.5, top - 0.2 ], [ 7, top - 0.2 ] ], 40, [ 0x4b423c, 0x554a42 ] );
 
 	const body = new THREE.Mesh( M.geo(), farSeen( new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide } ), 29 ) );
 	const fine = new THREE.Mesh( F.geo(), body.material ); fine.name = 'fine'; // railings, bars, dishes, round windows: only from near (teletorn.js)
@@ -176,7 +177,10 @@ export function buildPlace( group, G, solid ) {
 	const block = ( c, u, L, W, y0, h, col, top = col ) => { const l = Math.hypot( ...u ), p = u[ 0 ] / l, q = u[ 1 ] / l, P = ( a, b, y ) => [ c[ 0 ] + p * a - q * b, y, c[ 1 ] + q * a + p * b ], a = L / 2, b = W / 2, K = [ [ a, b ], [ - a, b ], [ - a, - b ], [ a, - b ] ]; for ( let i = 0; i < 4; i ++ ) { const s = K[ i ], t = K[ ( i + 1 ) & 3 ]; M.quad( P( ...s, y0 ), P( ...t, y0 ), P( ...t, y0 + h ), P( ...s, y0 + h ), col ); } M.quad( ...K.map( k => P( ...k, y0 + h ) ), top ); return P; };
 	const hit = ( c, u, L, W, y0, h ) => solid.push( new THREE.BoxGeometry( L, h, W ).rotateY( - Math.atan2( u[ 1 ], u[ 0 ] ) ).translate( c[ 0 ], y0 + h / 2, c[ 1 ] ) );
 	const cyl = ( r, y0, h ) => solid.push( new THREE.CylinderGeometry( r, r, h, 48 ).translate( X, y0 + h / 2, Z ) );
-	cyl( T.r - 0.5, Y - 2, 13 ); cyl( 7, 30, 60 );
+	cyl( T.r - 0.5, Y - 2, 11.8 ); cyl( 7, 30, 60 ); // (the podium's top stays under its roof: one drives on it, teletorn.js)
+	cyl( 11.7, Y + 174, 4.1 ); // up on the terrace: the café
+	// and the railing: a car must not climb it, so it is 2.2 m to a car, but low where the stair run's ramp comes in over it (RAIL_LOW, teletorn-climb.js)
+	{ const [ a, l ] = RAIL_LOW, rail = ( from, len, h ) => solid.push( new THREE.CylinderGeometry( 16.85, 16.85, h, 40, 1, true, from, len ).translate( X, DECK + Y - 0.1 + h / 2, Z ) ); rail( a, l, 1.05 ); rail( a + l, PI * 2 - l, 2.3 ); }
 
 	// ---- on the podium's roof (off the 2023 photo): seven coolers in a fan, air ducts, eight dishes at the shaft's foot ----
 	const roof = T.roof - 0.5;

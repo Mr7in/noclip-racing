@@ -383,7 +383,8 @@ export function initHub( c ) {
 
 		} else srow( t( 'Isiklik parim' ), c.fmtTime( o.isBest ? o.t : o.prev ) );
 		if ( o.kind === 'circuit' && o.laps > 1 && ! ( o.lapList && o.lapList.length ) ) srow( t( 'Ringe sõidetud' ), o.laps );
-		if ( o.gym ) srow( t( 'Koonused' ), o.cones ? `${o.cones} | +${o.cones} s` : t( 'puhas sõit' ) );
+		if ( o.falls !== undefined ) srow( t( 'Kukkumised' ), o.falls ? `${o.falls} | +${o.falls * 5} s` : t( 'puhas sõit' ) );
+		else if ( o.gym ) srow( t( 'Koonused' ), o.cones ? `${o.cones} | +${o.cones} s` : t( 'puhas sõit' ) );
 		if ( o.pen ) srow( t( 'Karistus teelt väljas' ), secs( o.pen, true ) );
 
 		// v3: the left card is the laps of a circuit (time, gap to the best lap), the banner's second box their total

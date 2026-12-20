@@ -8,6 +8,7 @@ import { CHARGERS, BRAND_TOTAL, chargerAt, nearestCharger, chargeSecs } from './
 import { WASHES, WASH_TOTAL } from './wash.js';
 import { inZone } from './poi.js';
 import { inStop } from './vigur.js';
+import { along, climb, onTerrace, STEPS, FALLS, PENALTY, DECK_Y } from './teletorn-climb.js'; // Teletorni trepijooks
 import { Beacons } from './beacons.js';
 import SJ from './street-jumps.json';
 // street jumps: crests on real streets with their own record (src/street-jumps.json, Kaardipatrull mxn0bvhe, 17 Dec 2026)
@@ -373,7 +374,8 @@ export class Game {
 			const k = ( T.gates[ 0 ] - Math.round( T.back / ( T.len / n ) ) + n ) % n, j = ( k + 1 ) % n;
 			this.goTo( P[ k * 3 ], P[ k * 3 + 1 ], Math.atan2( P[ j * 3 ] - P[ k * 3 ], P[ j * 3 + 1 ] - P[ k * 3 + 1 ] ), true );
 
-		} else this.goTo( g0.x - Math.sin( g0.yaw ) * 14, g0.z - Math.cos( g0.yaw ) * 14, g0.yaw );
+		} else if ( T.tower ) { const C = climb().C; this.goTo( C[ 3 ].x, C[ 3 ].z, Math.atan2( C[ 3 ].tx, C[ 3 ].tz ), true, C[ 3 ].y + 0.5 ); this.run.falls = 0; this.run.s = 3; }
+		else this.goTo( g0.x - Math.sin( g0.yaw ) * 14, g0.z - Math.cos( g0.yaw ) * 14, g0.yaw );
 		this.setRoute( P );
 		this.hold = true;
 		this.panel();
@@ -741,9 +743,38 @@ export class Game {
 		if ( r.type === 'sprint' ) { this.startSprint( this.data.sprints.indexOf( r.S ) ); return true; }
 		if ( r.type === 'drift' ) return false; // a normal respawn on the street, the clock keeps running
 		const g = r.gates[ ( r.next + r.gates.length - 1 ) % r.gates.length ];
+		if ( r.T && r.T.tower ) { this.towerBack( r ); return true; }
 		this.goTo( g.x, g.z, g.yaw );
 		r.side = null;
 		return true;
+
+	}
+
+	// ---------- Teletorni trepijooks (src/teletorn-climb.js) ----------
+	// off the ramp: back to the last gate on it, five seconds on the clock; the fifth fall starts the run again (the server takes no
+	// recording with more than five such leaps in it)
+	towerBack( r ) {
+
+		if ( r.state !== 'run' ) return;
+		r.falls ++;
+		if ( r.falls >= FALLS ) { this.pop( tr( 'UUESTI ALGUSEST' ), 'bad', 2.5, tr( 'viies kukkumine' ) ); this.startCircuit( r.idx, false ); return; }
+		if ( r.box ) { r.box = false; r.next = r.gates.length - 1; }
+		const C = climb().C, k = r.next <= 1 ? 8 : Math.round( r.T.gates[ r.next - 1 ] * 3 ) + 1, c = C[ k ];
+		r.t += PENALTY; r.side = null; r.s = k;
+		for ( let j = 0; j < PENALTY * 10; j ++ ) r.rec.push( c.x, c.y + 0.6, c.z, 0, Math.sin( Math.atan2( c.tx, c.tz ) / 2 ), 0, Math.cos( Math.atan2( c.tx, c.tz ) / 2 ) ); // (the ghost waits those seconds too: its clock is the run's)
+		this.goTo( c.x, c.z, Math.atan2( c.tx, c.tz ), true, c.y + 0.5, true );
+		this.pop( '+' + PENALTY + ' s', 'pen', 1.8, `${tr( 'KUKKUSID' )} ${r.falls}/${FALLS}` );
+
+	}
+
+	towerRun( r ) {
+
+		const p = this.vehicle.pos, C = climb().C;
+		r.s = along( p.x, p.y, p.z, r.s );
+		r.steps = r.box || r.state === 'done' ? STEPS : Math.max( 0, Math.min( STEPS, Math.round( r.s * STEPS / ( C.length - 9 ) ) ) );
+		if ( r.state !== 'run' ) return false;
+		if ( r.box ? p.y < DECK_Y - 3 : p.y < C[ r.s ].y - 5 ) { this.towerBack( r ); return true; }
+		return false;
 
 	}
 
@@ -843,6 +874,7 @@ export class Game {
 	circuit( r, dt ) {
 
 		const v = this.vehicle, p = v.pos, G = r.gates, n = G.length;
+		if ( r.T.tower && this.towerRun( r ) ) return;
 		const g = G[ r.next % n ];
 		// T.open (Bussipargi vigursõit): the run is not a loop. It starts before gate 0 as ever, but the finish line and its stop
 		// box are the LAST gate, somewhere else, so the start does not run through the box (Martin, 18 Dec 2026)
@@ -877,13 +909,13 @@ export class Game {
 		if ( r.box ) {
 
 			r.dist = Math.hypot( p.x - G[ F ].x, p.z - G[ F ].z );
-			r.inBox = inStop( G[ F ], p.x, p.z );
+			r.inBox = r.T.tower ? onTerrace( p ) && p.y < DECK_Y + 1.15 : inStop( G[ F ], p.x, p.z );
 			if ( ! r.inBox || Math.hypot( v.vel.x, v.vel.z ) > 0.9 ) return;
 
 		} else if ( ! this.crossed( r, g, p ) ) return;
 		r.side = null;
 		const at = r.box ? 0 : isF ? 0 : r.next % n || n;
-		if ( at === 0 && r.T.gym && ! r.box ) { r.box = true; r.next = n; this.pop( t( 'PEATU KASTIS' ), '', 2.2, t( 'kell käib, kuni auto seisab' ) ); this.audio.clack && this.audio.clack( 1 ); return; }
+		if ( at === 0 && r.T.gym && ! r.box ) { r.box = true; r.next = n; this.pop( t( r.T.tower ? 'PEATU TERRASSIL' : 'PEATU KASTIS' ), '', 2.2, t( 'kell käib, kuni auto seisab' ) ); this.audio.clack && this.audio.clack( 1 ); return; }
 		if ( at !== 0 ) {
 
 			// split against the best lap
@@ -1510,7 +1542,7 @@ export class Game {
 		if ( r.type === 'circuit' ) {
 
 			const n = r.gates.length;
-			if ( r.T.gym ) e.innerHTML = `<small>${t( 'VIGURSÕIT' )} | ${t( r.T.name )} | ${r.box ? 'STOP' : t( 'värav' ) + ' ' + ( ( ( r.next - 1 ) % n ) + 1 ) + '/' + n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.cones ? ' | ' + t( 'koonused' ) + ' +' + r.cones + ' s' : ''}</i>${r.box && r.state === 'run' ? `<em class="dtag">${t( r.inBox ? 'JÄÄ SEISMA' : 'PEATU KOLLASES KASTIS' )}</em>` : ''}`;
+			if ( r.T.gym ) e.innerHTML = `<small>${t( 'VIGURSÕIT' )} | ${t( r.T.name )} | ${r.box ? 'STOP' : r.T.tower ? t( 'aste' ) + ' ' + ( r.steps || 0 ) + '/' + STEPS : t( 'värav' ) + ' ' + ( ( ( r.next - 1 ) % n ) + 1 ) + '/' + n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.cones ? ' | ' + t( 'koonused' ) + ' +' + r.cones + ' s' : ''}</i>${r.box && r.state === 'run' ? `<em class="dtag">${t( r.inBox ? 'JÄÄ SEISMA' : r.T.tower ? 'PEATU TERRASSIL' : 'PEATU KOLLASES KASTIS' )}</em>` : ''}`;
 			else e.innerHTML = `<small>${r.T.name} | ${t( 'ring' )} ${r.lap + 1} | ${t( 'värav' )} ${( ( r.next - 1 ) % n ) + 1}/${n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.laps.length ? ' | ' + t( 'eelmine' ) + ' ' + fmtTime( r.laps[ r.laps.length - 1 ] ) : ''} | ${dist}</i>${r.bad ? `<em class="dtag">${t( 'RING EI LOE' )}</em>` : ''}`;
 
 		} else e.innerHTML = `<small>SPRINT | ${r.S.name}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'} | ${t( 'finišini' )} ${dist}${r.pen ? ' | +' + r.pen.toFixed( 1 ) + ' s' : ''}</i>`;

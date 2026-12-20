@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { stagger } from './reveal.js';
-import { T, buildTower, buildPlace, clearAt as placeClear } from './teletorn-tower.js'; // the tower itself, its podium and the yard round it
+import { T, buildTower, buildPlace, clearAt as placeClear } from './teletorn-tower.js';
+import { rampY as climbY, onTerrace, ROOF as POD_ROOF, DECK_Y } from './teletorn-climb.js';
+import { buildRamp } from './teletorn-ramp.js'; // the tower itself, its podium and the yard round it
 
 // The TV tower's entrance (map health find 8293,-3992, 18 Dec 2026): from the square a concrete ramp climbs 24.6 -> 29 m between parapets
 // to the tower's foot; beside it runs a gallery at ground level under concrete beams, and east of that the building under a grass roof,
@@ -30,7 +32,9 @@ export class Teletorn {
 		this.world = world;
 		this.group = new THREE.Group(); this.group.visible = false;
 		this.tall = new THREE.Group(); this.tall.visible = false; // the tower: seen from 4 km
-		scene.add( this.group, this.tall );
+		this.climb = new THREE.Group(); this.climb.visible = false; // the stair run's spiral ramp: only while that run is on
+		this.climbing = false; this.carY = 0;
+		scene.add( this.group, this.tall, this.climb );
 		this.state = 0;
 		this.hook();
 
@@ -46,6 +50,29 @@ export class Teletorn {
 		if ( this.fine ) this.fine.visible = d < 800;
 		if ( this.state === 0 && d < NEAR ) { this.state = 1; this.build().catch( e => { console.warn( 'teletorn', e ); this.state = 0; } ); }
 		this.group.visible = this.state === 2 && d < SHOW;
+
+	}
+
+	// the stair run (src/teletorn-climb.js): `on` while its run is on; the ramp then stands until the car is down or on the terrace
+	setClimb( on, pos ) {
+
+		this.carY = pos.y;
+		const near = Math.abs( pos.x - T.x ) < 45 && Math.abs( pos.z - T.z ) < 45;
+		const want = on || this.climbing && near && pos.y > T.roof + 3 && ! onTerrace( pos );
+		if ( want && ! this.ramped ) { this.ramped = true; buildRamp( this.climb ); }
+		this.climbing = want; this.climb.visible = want;
+
+	}
+
+	// what one drives on above the ground: the spiral ramp, the terrace, the podium's roof. null: nothing there under yRef
+	upper( x, z, yRef ) {
+
+		const r = Math.hypot( x - T.x, z - T.z );
+		if ( r > 45 || yRef < POD_ROOF - 0.75 ) return null;
+		let y = this.climbing ? climbY( x, z, yRef ) : null;
+		const f = r < 16.95 && r > 4 && yRef > DECK_Y - 1.2 ? DECK_Y + 0.02 : r < T.r - 0.2 ? POD_ROOF : null;
+		if ( f !== null && ( y === null || f > y ) && f < yRef + 0.75 ) y = f;
+		return y;
 
 	}
 
@@ -77,9 +104,11 @@ export class Teletorn {
 		const W = this.world, me = this;
 		const ground = W.ground.bind( W ), surface = W.surface.bind( W ), closest = W.closest.bind( W ), raycast = W.raycast.bind( W );
 		this.base = ( x, z ) => ground( x, z, W.height( x, z ) + 3 );
+		const tall = ( x, z ) => me.state === 2 && Math.abs( x - T.x ) < 45 && Math.abs( z - T.z ) < 45;
 		const inside = ( x, z ) => me.state === 2 && x > 8265 && x < 8337 && z > ZN && z < ZS;
-		W.ground = ( x, z, yRef ) => inside( x, z ) ? onRamp( x, z ) ? me.rampY( x, z ) : onRoof( x, z ) ? me.roofY( x, z ) : ground( x, z, yRef ) : ground( x, z, yRef );
-		W.surface = ( x, z ) => inside( x, z ) ? onRamp( x, z ) ? 2 : onRoof( x, z ) ? 0 : surface( x, z ) : surface( x, z );
+		W.ground = ( x, z, yRef ) => { if ( yRef > POD_ROOF - 0.75 && tall( x, z ) ) { const y = me.upper( x, z, yRef ); if ( y !== null ) return y; } return low( x, z, yRef ); };
+		const low = ( x, z, yRef ) => inside( x, z ) ? onRamp( x, z ) ? me.rampY( x, z ) : onRoof( x, z ) ? me.roofY( x, z ) : ground( x, z, yRef ) : ground( x, z, yRef );
+		W.surface = ( x, z ) => me.carY > POD_ROOF - 0.5 && tall( x, z ) ? 1 : inside( x, z ) ? onRamp( x, z ) ? 2 : onRoof( x, z ) ? 0 : surface( x, z ) : surface( x, z );
 		const tmp = {}, tp = new THREE.Vector3();
 		W.closest = ( p, maxD, target ) => {
 

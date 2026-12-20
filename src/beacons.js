@@ -111,7 +111,7 @@ export class Beacons {
 
 			if ( ! T.pts || ! T.pts.length ) return;
 			const k = ( T.gates && T.gates[ 0 ] ) || 0, P = T.pts;
-			ev.push( { kind: T.gym ? 'gym' : 'circuit', i, id: T.id, name: T.name, x: P[ k * 3 ], z: P[ k * 3 + 1 ], y: P[ k * 3 + 2 ], ids: [ T.id, T.id + '.r' ] } );
+			ev.push( { kind: T.gym ? 'gym' : 'circuit', i, id: T.id, name: T.name, x: T.pillar ? T.pillar[ 0 ] : P[ k * 3 ], z: T.pillar ? T.pillar[ 1 ] : P[ k * 3 + 1 ], y: T.pillar ? null : P[ k * 3 + 2 ], ids: [ T.id, T.id + '.r' ] } );
 
 		} );
 		d.sprints.forEach( ( S, i ) => { const id = S.id || 'sprint.' + i; ev.push( { kind: 'sprint', i, id, name: S.name, x: S.a[ 0 ], z: S.a[ 1 ], y: S.a[ 2 ], ids: [ id ] } ); } );

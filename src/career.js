@@ -181,7 +181,7 @@ export class Career {
 		d.views.forEach( ( q, i ) => it.push( { kind: 'view', i, x: q[ 1 ], z: q[ 2 ], name: q[ 0 ] } ) );
 		for ( const s of STATIONS ) it.push( { kind: 'fuel', k: s.k, x: s.x, z: s.z, name: s.chain } );
 		for ( const f of this.food ) it.push( { kind: 'food', k: f.k, x: f.x, z: f.z, name: f.name } );
-		d.tracks.forEach( ( T, i ) => { if ( T.pts && T.pts.length ) { const k = ( T.gates && T.gates[ 0 ] ) || 0; it.push( { kind: T.gym ? 'gym' : 'circuit', i, id: T.id, x: T.pts[ k * 3 ], z: T.pts[ k * 3 + 1 ], name: T.name } ); } } );
+		d.tracks.forEach( ( T, i ) => { if ( T.pts && T.pts.length ) { const k = ( T.gates && T.gates[ 0 ] ) || 0; it.push( { kind: T.gym ? 'gym' : 'circuit', i, id: T.id, x: T.pillar ? T.pillar[ 0 ] : T.pts[ k * 3 ], z: T.pillar ? T.pillar[ 1 ] : T.pts[ k * 3 + 1 ], name: T.name } ); } } );
 		d.sprints.forEach( ( S, i ) => it.push( { kind: 'sprint', i, id: S.id || 'sprint.' + i, x: S.a[ 0 ], z: S.a[ 1 ], name: S.name } ) );
 		( d.zones || [] ).forEach( ( Z, i ) => it.push( { kind: 'drift', i, id: Z.id, x: Z.start[ 0 ], z: Z.start[ 1 ], name: Z.name } ) );
 		for ( const q of it ) q.d = this.districtOf( q.x, q.z );
