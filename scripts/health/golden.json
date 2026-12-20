@@ -474,5 +474,12 @@
   "z": 9879,
   "what": "two 1 m walls and a hump on a level quay (parked tractors read as the lane)",
   "check": "view.py -39127,9879,35,120,35"
+ },
+ {
+  "id": "seam-bank",
+  "x": -13750,
+  "z": 21445,
+  "what": "a 1.2 m upright face in the ground along a chunk seam, right at the asphalt's edge (also 13750,-2092; -9473,13750)",
+  "check": "seams.py '-13875,21375': 2 m with a face (84 before)"
  }
 ]

@@ -368,4 +368,13 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( used.size === LV.west.length, 'a west profile in way-levels.json lies on no way: after a new west build run bare-ways.py again' );
 
 }
+// 20. A street past a chunk's seam shapes the ground on this side as it would without the seam (20 Dec 2026: a 1.2 m upright face 75 m long at the asphalt's edge, -13750,21445; src/rim-seeds.js)
+{
+
+	const { rimSeeds } = await import( '../../src/rim-seeds.js' ), N = 50, piece = [ - 2, - 60, 11, - 2, 20, 11, 1.75 ]; // a street 2 m west of the chunk, 1 m over level ground at 10
+	const S = rimSeeds( { N, ox: 0, oz: 0, pieces: [ piece ], base: () => 10 } ), at = k => { for ( let q = 0; q < S.length; q += 3 ) if ( S[ q ] === k ) return [ S[ q + 1 ], S[ q + 2 ] ]; };
+	for ( let j = 0; j < N; j ++ ) assert.deepEqual( at( j * N ), [ 0.75, 1 ], 'every cell on the seam knows the street 0.75 m away' );
+	assert.deepEqual( rimSeeds( { N, ox: 0, oz: 0, pieces: [ [ 10, - 10, 11, 10, - 40, 11, 1.75 ], [ - 30, - 60, 11, - 30, 20, 11, 1.75 ] ], base: () => 10 } ), [], 'a street inside is on the raster, one 28 m away does not reach' );
+
+}
 console.log( 'map invariants: ok' );

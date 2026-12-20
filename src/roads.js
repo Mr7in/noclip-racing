@@ -4,6 +4,7 @@ import { AreaGrid, layOnGrid } from './area-grid.js';
 import { markOf, lips, relay } from './relay.js';
 import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
+import { rimSeeds } from './rim-seeds.js';
 import { cellCover, moveShare, coverCell, areaCover, straightenSteps } from './class-cells.js'; // the drawn ground's classes, edges kept straight
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
@@ -2924,9 +2925,19 @@ export class Roads {
 		// two-pass chamfer distance transform that carries the height offset of the nearest source cell; returns the
 		// offset blended out over 12 m (null when nothing moves)
 		const siteLevel = this.level; // a place that lays its own road on the bare terrain (Laitse's tracks): 1 where the streets must not move the ground
+		// the streets past the seam shape this chunk's ground too (rim-seeds.js); not where walls or a cutting stand: there a level ends at the wall
+		let rim = [];
+		if ( ! TC && ! corr && ! ( d.rw || [] ).length ) {
+
+			const P = []; for ( let k = 0; k < G.length; k += 10 ) if ( ! G[ k + 7 ] ) P.push( [ G[ k ], G[ k + 1 ], G[ k + 2 ], G[ k + 3 ], G[ k + 4 ], G[ k + 5 ], G[ k + 6 ] + 0.25 ] );
+			for ( const w of d.w || [] ) if ( ! w[ 4 ] && w[ 0 ] <= 3 && Array.isArray( w[ 9 ] ) ) for ( let k = 0, q = 0, f = w[ 7 ]; k + 3 < f.length; k += 2, q ++ ) P.push( [ f[ k ], f[ k + 1 ], w[ 9 ][ q ], f[ k + 2 ], f[ k + 3 ], w[ 9 ][ q + 1 ], w[ 1 ] / 2 + 0.25 ] );
+			// (over the edge of a 2 km terrain tile the next one may not be in yet, and the coarse map answers: then the terrain at the seam itself counts)
+			rim = rimSeeds( { N, ox, oz, pieces: P, base: ( x, z ) => { const y = W.smoothAt( x, z ); return W.tiles.get( W._sk )?.data ? y : W.smoothAt( Math.min( ox + N - 0.01, Math.max( ox + 0.01, x ) ), Math.min( oz - 0.01, Math.max( oz - N + 0.01, z ) ) ); } } );
+
+		}
 		const spread = function* ( use, phys = false ) {
 
-			const V = LV[ 0 ], dist = new Float32Array( N * N ).fill( 1e9 ), del = new Float32Array( N * N ), src = new Int32Array( N * N ).fill( - 1 );
+			const V = LV[ 0 ] || new Float32Array( N * N ).fill( NaN ), dist = new Float32Array( N * N ).fill( 1e9 ), del = new Float32Array( N * N ), src = new Int32Array( N * N ).fill( - 1 );
 			let any = false;
 			for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) {
 
@@ -2942,6 +2953,8 @@ export class Roads {
 
 			}
 
+			const rimIn = () => { for ( let q = 0; q < rim.length; q += 3 ) if ( rim[ q + 1 ] < dist[ rim[ q ] ] ) { const k = rim[ q ]; dist[ k ] = rim[ q + 1 ]; del[ k ] = rim[ q + 2 ]; src[ k ] = - 1; if ( Math.abs( del[ k ] ) > 0.03 ) any = true; } };
+			rimIn();
 			if ( ! any ) return TC ? TC.slice() : null;
 			yield; if ( ! c.alive ) return null;
 			const relax = ( k, k2, w ) => { const dd = dist[ k2 ] + w; if ( dd < dist[ k ] ) { dist[ k ] = dd; del[ k ] = del[ k2 ]; src[ k ] = src[ k2 ]; } };
@@ -2983,6 +2996,7 @@ export class Roads {
 					} else dist[ k ] = 1e9;
 
 				}
+				rimIn();
 
 				yield; if ( ! c.alive ) return null;
 				for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) {
@@ -3033,7 +3047,7 @@ export class Roads {
 
 		};
 
-		if ( LV[ 0 ] ) {
+		if ( LV[ 0 ] || rim.length ) {
 
 			c.adj = yield* spread( () => true, true );
 			if ( ! c.alive ) return;

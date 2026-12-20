@@ -563,3 +563,12 @@ paths:
   ring road, then one even grade of 8..9 %.
 - A crown-covered bank again: street 25692 (6790,-7936) lay 3.4 m under its ground (`ground-rows.py 25692 25564`).
 - bare-ways.py `NEWER` also holds a place where things parked in a row were read as the lane (Paldiski's quay, -39130,9878). Test: invariants.mjs 19 (main ways side by side over 0.6 m apart: 133 -> 120 places, the rest real ramps and walls or in town).
+
+## A street past the chunk's seam shapes the ground on this side too: src/rim-seeds.js (map health edges, 20 Dec 2026, afternoon)
+- `spread` (roads.js) brings a chunk's ground to its streets over 12 m, on the chunk's own 250 x 250 cells: a street running just past the seam was unknown there. On one side of the seam the bank, on the other the bare terrain: an
+  upright face right at the asphalt's edge, 1.2 m high and 75 m long at -13750,21445, 0.94 m beside the motorway at 13750,-2092, 0.83 m at -9473,13750. lanes.py does not see it (off the wheel tracks), edges.py did.
+- `rimSeeds` gives the outermost ring of cells the distance to the street's edge and its offset, from the neighbours' ghosts (they reach 14 m) and the own pieces that run on; the distance transform carries them in. A chunk with no
+  street of its own is shaped too now. Not where the chunk has walls.js walls, map walls (`rw`) or a cutting: a level ends at its wall there.
+- Measured with `scripts/health/seams.py "x,z" ...` (the ground 5 cm on both sides of every seam near a street): eight squares, 638 -> 348 m with a face over 0.25 m, 63 -> 41 places, no square worse. What is left stands by walls
+  (Ülemiste 1750,1657; Laagna 5750,-414) or is a wall chunk beside a plain one (13750,-1944: 0.69 m; 134,250 in the old town: 1.25 m): next, let the seeds in where no wall stands between the street and the seam.
+
