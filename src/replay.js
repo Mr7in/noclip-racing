@@ -1,10 +1,11 @@
-// Replay, step 1 (19 Dec 2026): the last 20 seconds of driving, played back with three cameras and slow motion, framed for a
+// Replay, step 1 (19 Dec 2026): the last 25 seconds of driving, played back with three cameras and slow motion, framed for a
 // phone (9:16) or a wide screen (16:9) with the game's mark and a link drawn into the picture itself. Scope and the council's
 // decision: project doc claude/replay-skoop.md. Nothing is encoded here: the framed view is what a phone's own screen
 // recording takes. The recording is car transforms (the ghosts' way), never inputs: the physics is not the same on two devices.
 import * as THREE from 'three';
 
-export const REPLAY_SECS = 20, REPLAY_HZ = 30;
+// 25 s: the offer stays up to 18.5 s after a big moment, and the film opens 5 s before the moment
+export const REPLAY_SECS = 25, REPLAY_HZ = 30;
 const N = REPLAY_SECS * REPLAY_HZ, F = 20; // fields a sample: t, pos 3, quat 4, steer, rpm, speed, throttle, slide, len 4, front / rear wheel speed (rad/s, the sample's mean), smoke
 export const REPLAY_CAMS = [ 'chase', 'low', 'side', 'tv', 'free' ], REPLAY_RATES = [ 1, 0.5, 0.25 ], REPLAY_FRAMES = [ 'full', 'tall', 'wide' ];
 
@@ -75,7 +76,7 @@ export class ReplayBuffer {
 		d[ o + 17 ] = this.spinF / Math.max( 1e-3, this.spinT ); d[ o + 18 ] = this.spinR / Math.max( 1e-3, this.spinT ); d[ o + 19 ] = this.smoke;
 		this.smoke = 0; this.spinF = this.spinR = this.spinT = 0;
 		this.head = ( this.head + 1 ) % N; if ( this.n < N ) this.n ++;
-		while ( this.n > 2 && d[ this.slot( 0 ) ] < this.clock - REPLAY_SECS ) this.n --; // (a slow device samples less often: still 20 s, not 600 samples)
+		while ( this.n > 2 && d[ this.slot( 0 ) ] < this.clock - REPLAY_SECS ) this.n --; // (a slow device samples less often: still 25 s, not 750 samples)
 
 	}
 

@@ -1,4 +1,4 @@
-// Replay (src/replay.js): the film keeps the last 20 s whatever the frame rate, starts again after a trip, gives the car back
+// Replay (src/replay.js): the film keeps the last 25 s whatever the frame rate, starts again after a trip, gives the car back
 // between samples, and a clip's link code goes to the place and back.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';

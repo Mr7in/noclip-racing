@@ -245,12 +245,12 @@ paths:
 - Checked by driving the physics in the page (vehicle.update + game.jumps at 120 Hz from the run-up at 60..140 km/h, both ways):
   35..58 m, 1.3..1.6 s in the air, lands upright; the pop and the record work. A new street jump: add a row, test it the same way.
 
-## Replay: the last 20 seconds again (19 Dec 2026, step 1)
+## Replay: the last 25 seconds again (19 Dec 2026, step 1)
 - Martin's idea (18 Dec), the council's decision (ChatGPT, Gemini, Grok, Claude; Second Brain event 29) and the scope: project doc
   `claude/replay-skoop.md`. Step 1 is the framed view only; **nothing is encoded**. A phone's own screen recording of the view is
   the clip. Step 2 (frame-stepped WebCodecs MP4, sound from the recorded rpm, share sheet) is built only after Martin has looked at
   step 1 on his iPhone and it looks at least as good as live play.
-- src/replay.js `ReplayBuffer`: a ring of car transforms 30 times a second, 20 s (`REPLAY_SECS`; a slow device samples less often and
+- src/replay.js `ReplayBuffer`: a ring of car transforms 30 times a second, 25 s (`REPLAY_SECS`; a slow device samples less often and
   still keeps 20 s): position, quaternion, steer, rpm, speed, throttle, slide, the four suspension lengths, the front and rear wheels'
   turned angle, the rear tyres' smoke. **Never inputs**: the physics is not the same on two devices. A car that moved 40 m in one
   sample (a trip, a reset) or another car starts a new film. main.js records after the car stage of every driven frame (`rbuf.record`).
@@ -271,7 +271,7 @@ paths:
   `CAR_SPECS`**, old links would name another car). The worker sends `/c/<code>` on as `/?c=<code>` (wrangler `run_worker_first`);
   the game starts the visitor at the place, facing that way, in that car when it is open to them. Event `clip-link` (code, referrer host).
 - Big moments (`replayWatch`): a jump of 1.1 s or 18 m, a slide held 3.5 s. Each puts a mark in the film (the film opens 5 s before
-  the last one, else on the last 8 s) and, in free roam only, offers "Vaata kordust" at the top for 7 s (#rp-offer, at most once in
+  the last one, else on the last 8 s) and, in free roam only, offers "Vaata kordust" at the top for 17 s (Martin, 20 Dec 2026; 7 s was too short to reach the key; a run that starts takes it away) (#rp-offer, at most once in
   45 s). Never during a run: the pause menu's "Kordus" is there.
 - Events: `replay` `offer` (kind), `open` (pause | offer | key + kind), `cam`, `frame`. The council's stop rule, 30 days from the day
   it went live: at least 5 % of sessions with an `offer` also have an `open`, and `clip-link` brings at least 50 new sessions.
@@ -291,7 +291,7 @@ paths:
 - **The clip: "Jaga"** (19 Dec, 01:23, Martin: "peaks olema lihtsalt share nupp"; this is step 2 in its simple form, he passed
   step 1 on his computer). main.js `replayRecStart`: MediaRecorder on `canvasEl.captureStream( 60 )` plus the game's sound
   (`audio.comp` into a MediaStreamDestination: engine, tyres, music), in real time, from the cut's start `P.a` to its end `P.b`
-  (20 s of film at most: the whole of it), at the camera, frame and speed that are set (a 0.25 clip of 10 s of film takes 40 s). mp4 (H.264 +
+  (25 s of film at most: the whole of it), at the camera, frame and speed that are set (a 0.25 clip of 10 s of film takes 40 s). mp4 (H.264 +
   AAC) where the browser records it, else webm. The pixel ratio goes up for the filming so the short side is 720 px or more.
   The mark is in the canvas, so it is in the clip; the bar is the page, so it is not. Then the panel #rp-done: the clip playing,
   "Jaga" = `navigator.share( { files } )` (its own tap: a share needs a fresh gesture), "Laadi alla", "Tagasi". Where

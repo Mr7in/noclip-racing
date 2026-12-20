@@ -5851,7 +5851,7 @@ function toast( t, ms = 1300 ) { const el = $( 'toast' ); el.textContent = t; el
 function topSlot() {
 
 	let y = hudSlot();
-	for ( const id of [ 'cprompt', 'ctask', 'lvlup' ] ) {
+	for ( const id of [ 'rp-offer', 'cprompt', 'ctask', 'lvlup' ] ) {
 
 		const el = $( id );
 		if ( ! el || ! el.classList.contains( 'on' ) || ( id === 'lvlup' && ! el.classList.contains( 'mini' ) ) ) continue;
@@ -7326,7 +7326,7 @@ function photoSave() {
 
 }
 
-// ---------- replay (19 Dec 2026, step 1): the last 20 s again, three cameras, slow motion, a frame for the phone ----------
+// ---------- replay (19 Dec 2026, step 1): the last 25 s again, three cameras, slow motion, a frame for the phone ----------
 // The world stands as it was left (nothing streams while the film runs, so what the car drove past stays loaded) and only the
 // player's car moves, from the transforms kept in `rbuf`. Notes: .claude/rules/game-modes.md "Replay".
 const rbuf = new ReplayBuffer(), rpSt = replayState(), rpAhead = replayState(), rpMark = new ReplayMark(), _rv = new THREE.Vector3(), _rf = new THREE.Vector3();
@@ -7495,8 +7495,10 @@ function replayWatch( dt ) {
 	if ( rpOffer ) {
 
 		rpOffer.t += dt;
-		if ( ! rpOffer.on && rpOffer.t > 1.3 ) { rpOffer.on = true; const el = $( 'rp-offer' ); el.style.top = hudSlot() + 'px'; el.classList.add( 'on' ); track( 'replay', 'offer', rpOffer.kind ); }
-		if ( rpOffer.t > 8.5 || paused ) replayOfferOff();
+		if ( ! rpOffer.on && rpOffer.t > 1.3 ) { rpOffer.on = true; replayOfferPlace(); $( 'rp-offer' ).classList.add( 'on' ); track( 'replay', 'offer', rpOffer.kind ); }
+		else if ( rpOffer.on && rpOffer.t > rpOffer.at ) replayOfferPlace();
+		// 17 s on screen (Martin, 20 Dec 2026: a player could not reach the key in 7); the film (REPLAY_SECS) is long enough to still hold the moment at the end
+		if ( rpOffer.t > 18.5 || paused || game.run ) replayOfferOff();
 
 	}
 
@@ -7581,6 +7583,16 @@ $( 'rp-recx' ).onclick = () => replayRecStop( false );
 $( 'rp-back' ).onclick = replayDoneClose;
 $( 'rp-send' ).onclick = () => { if ( ! rpClip ) return; track( 'replay', 'share' ); navigator.share( { files: [ rpClip.file ], title: 'Tallinn Racing', text: t( 'Proovi ise samas kohas:' ) + ' https://tallinn.racing/c/' + ( replay ? replay.code : '' ) } ).then( () => track( 'replay', 'shared' ) ).catch( () => {} ); };
 $( 'rp-save' ).onclick = () => { if ( ! rpClip ) return; const a = document.createElement( 'a' ); a.href = rpClip.url; a.download = rpClip.name; a.click(); track( 'replay', 'save' ); };
+
+// under the turn card when that holds the top middle; looked at twice a second, a route can start or end meanwhile
+function replayOfferPlace() {
+
+	rpOffer.at = rpOffer.t + 0.5;
+	const r = $( 'navcard' ).getBoundingClientRect(), mid = r.height && r.left < innerWidth / 2 && r.right > innerWidth / 2;
+	const top = Math.max( hudSlot(), mid ? Math.round( r.bottom + 8 ) : 0 ) + 'px', el = $( 'rp-offer' );
+	if ( el.style.top !== top ) el.style.top = top;
+
+}
 
 function replayOfferOff() { rpOffer = null; $( 'rp-offer' ).classList.remove( 'on' ); }
 $( 'rp-offer' ).onclick = () => replayOpen( 'offer' );
@@ -8432,7 +8444,7 @@ function frame( now ) {
 
 	} );
 	smoke.update( dt );
-	// the replay's film: the last 20 s of driving (src/replay.js)
+	// the replay's film: the last 25 s of driving (src/replay.js)
 	if ( started && ! inMenu && ! spawning && ! bench.on && ! wash.busy ) { rbuf.record( dt, vehicle, S.car, vehicle.throttle, rpSmoke ); replayWatch( dt ); } rpSmoke = 0;
 	const gy = world.ready ? world.ground( vehicle.pos.x, vehicle.pos.z, vehicle.pos.y ) : 0;
 	stage( 'live' );
