@@ -523,5 +523,19 @@
   "z": -1339,
   "what": "the cruise pier lay a metre low and sloped across, the street stood over it in steps",
   "check": "the pier is level at 2.5 m edge to edge; invariants.mjs 22"
+ },
+ {
+  "id": "footbridge-cap",
+  "x": 6541,
+  "z": -2065,
+  "what": "an unseen step of 0.74 m on the lane: the round end of a footbridge beside the street lay over it",
+  "check": "lanes.py '6375,-1875': 0 places"
+ },
+ {
+  "id": "garage-court",
+  "x": -7803,
+  "z": -1382,
+  "what": "a sunk garage court's lane climbed 2 m up its own retaining wall, a concrete wall across its door",
+  "check": "way-levels.json 17980 / 17981 at 2.6..3.1 m; lanes.py '-7875,-1125': 0 places"
  }
 ]

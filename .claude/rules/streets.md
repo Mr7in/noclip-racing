@@ -470,7 +470,7 @@ paths:
 - Tram beds on bridges are laid level with the carriageways beside them, but the neighbours' pieces that reach in over the seam (`d.g`) kept the lidar's height: 0.31 m across the lanes of the Pärnu mnt viaduct (95,2000). `levelTram`
   does both and counts the neighbours' carriageways too. Test: invariants.mjs 2c (22 points over a seam, none at two heights).
 - A mark to come back to: -2262,4266 is a real open lane 3 m down beside the street, from the mouth at -2278,4282 (25.2) to 22.4 at -2240,4253 and up again at -2200,4220; its heights are right (34704, 14213), what is missing is the retaining wall
-  between it and street 12791 (top 25.2), so forks.js runs the two into one. Wants a line in hand-walls.json. -7803,-1382: way 17980 is the garage door's stub inside a house; walls.js read the house's edge as a wall and moved its first point.
+  between it and street 12791 (top 25.2), so forks.js runs the two into one. Wants a line in hand-walls.json. -7803,-1382: way 17980 is the garage door's stub inside a house; walls.js read the house's edge as a wall and moved its first point. (Fixed 20 Dec 2026: 17980 / 17981 on the lidar's court level, 2.6..3.1 m, by hand-rows.json, and their points out of src/wall-streets.json. They stay out on a rerun of off-streets.py: their own height is right now.)
 
 ## Dark wedges on level asphalt; open ground between walled streets: src/flat-normals.js, src/ground-gaps.js (map health holes, 19 Dec 2026, late night)
 - **The dark wedges were never a height fault**: a triangle of the base map's carriageway that hangs over an embankment's edge (8 m down) shares corners with the level ones, and `computeVertexNormals` gave those
@@ -580,3 +580,4 @@ paths:
 - Looked at on the 2023 photo first, and left out (bare-off.json): -2585,3990 (a sunk ramp between walls: wants garage-ramps.json), 1352,831 (a pit in the ground model), -5174,7045 (a 0.26 m step at a bank); `WILD`: the new highway at 1836,9884,
   forest in both surveys. Invariants 18 / 19 count a few more real banks since (limits 100 and 124); test of this: invariants.mjs 21.
 - `fix` needs the machine's memory for itself: no browser beside it.
+- 20 Dec 2026, night: a footbridge's round end beside a street lay up to 1.5 m over the lane, unseen (6541,-2065, 0.74 m): roads.js takes a deck's cap off a ground street within 0.6 m, for a footbridge within 1.5 m.

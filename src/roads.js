@@ -2595,7 +2595,7 @@ export class Roads {
 		if ( LV[ 0 ] ) for ( const lv of [ 1, 2 ] ) if ( LV[ lv ] ) {
 
 			const V = LV[ lv ], G0 = LV[ 0 ];
-			for ( let k = 0; k < V.length; k ++ ) if ( CAP[ k ] & lv && G0[ k ] === G0[ k ] && Math.abs( G0[ k ] - V[ k ] ) < 0.6 ) V[ k ] = NaN;
+			for ( let k = 0; k < V.length; k ++ ) if ( CAP[ k ] & lv && G0[ k ] === G0[ k ] && Math.abs( G0[ k ] - V[ k ] ) < ( foot && foot[ k ] && lv === 1 ? 1.5 : 0.6 ) ) V[ k ] = NaN; // (a footbridge's end beside a street stands higher over it: an unseen 0.74 m step on the lane, 6541,-2065)
 
 		}
 
