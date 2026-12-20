@@ -38,3 +38,6 @@ paths:
 - Floors over each other: `goTo( x, z, yaw, exact, y, quick )` and `spawning.yRef` (main.js) carry the height. The event's pillar is `T.pillar` (the round plaza), not the start up on the roof.
 - The railing is 2.3 m to a car (a car rolled over a 1 m one), low only where the ramp passes over it (`RAIL_LOW`).
 - Driven by a script in the game's physics: rally 89.7 s, golf2 93, quattro 92, f108 91, cuda 100 (full throttle at the start spins it off). Not driven by hand.
+- **The edges threw cars on their side before they touched the kerb (Martin, 20 Dec 2026, after his first drive).** world.groundNormal takes the heights 1 m either side: within a metre of an edge one of them is the
+  ground 100 m down, so the slope read as a wall (normal.y 0.08). `rampY` now leaves the ramp's own `slope`, and teletorn.js answers groundNormal with it up there. The kerb is flat (3 cm) and the floor reaches `LIP`
+  0.2 m past it. Any floor without a wall at its edge needs the same. Checked by a script riding both kerbs for 2..9 s (rally, golf2, cuda, f108): no roll; the test asks for the slope out to the edge.
