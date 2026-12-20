@@ -446,5 +446,33 @@
   "z": 4389.1,
   "what": "a 0.7 m hump within 12 m on a main street",
   "check": "kinks.py: not in the list; invariants.mjs 18"
+ },
+ {
+  "id": "saku-ring-walls",
+  "x": -9345,
+  "z": 13822,
+  "what": "concrete walls between the ring road's carriageways and its loop ramps, which sank 3 m straight from the fork (also -9110,13888)",
+  "check": "view.py -9345,13822,45,200,25: one level road, no walls; invariants.mjs 19"
+ },
+ {
+  "id": "narva-bus-lane",
+  "x": 17584,
+  "z": -1826,
+  "what": "a bus stop lane 1.5 m under the carriageway beside it, with walls",
+  "check": "no-walls.json and way-levels.json 36104; invariants.mjs 19"
+ },
+ {
+  "id": "viimsi-klint-street",
+  "x": 6790,
+  "z": -7936,
+  "what": "street 25692 up to 3.4 m under its ground, a crown-covered bank",
+  "check": "way-levels.json 25692 on the bare ground (51.4 m at 6790,-7936)"
+ },
+ {
+  "id": "paldiski-quay-walls",
+  "x": -39127,
+  "z": 9879,
+  "what": "two 1 m walls and a hump on a level quay (parked tractors read as the lane)",
+  "check": "view.py -39127,9879,35,120,35"
  }
 ]

@@ -12,14 +12,25 @@ load = lambda f: json.load( open( f ) ) if os.path.exists( f ) else {}
 DB = load( OUT )
 SRC = open( HERE + '/lanes.py' ).read(); sys.argv = [ 'lanes.py' ]; NS = { '__file__': HERE + '/lanes.py' }; exec( SRC.split( 'async def measure' )[ 0 ], NS ) # (the page and the wait for the streets are lanes.py's)
 JS = SRC.split( 'JS = """' )[ 1 ].split( '""" + PROFILE' )[ 0 ] + NS[ 'PROFILE' ] + open( HERE + '/roll-edges.js' ).read().replace( 'export function ', 'function ' ) + '\n return rollEdges( R, W, x, z, widthFn, radius, %s );\n}' % ( 'true' if RECALL else 'false' )
-def squares(): # kind-1 road per square, km
-	B = {}
+def townhull(): # roads.js TOWN: the hull of the town signs; inside it and 120 m round it an edge is a kerb and nothing is rolled
+	P = sorted( ( s[ 'x' ], s[ 'z' ] ) for s in json.load( open( os.path.join( NS[ 'ROOT' ], 'src', 'signs-data.json' ) ) ) if s[ 't' ] in ( 0, 1 ) )
+	def half( Q ):
+		o = []
+		for p in Q:
+			while len( o ) > 1 and ( o[ -1 ][ 0 ] - o[ -2 ][ 0 ] ) * ( p[ 1 ] - o[ -2 ][ 1 ] ) - ( o[ -1 ][ 1 ] - o[ -2 ][ 1 ] ) * ( p[ 0 ] - o[ -2 ][ 0 ] ) <= 0: o.pop()
+			o.append( p )
+		return o[ :-1 ]
+	return half( P ) + half( P[ ::-1 ] )
+def squares(): # kind-1 road out of town per square, km
+	B = {}; H = townhull(); TOWN = lambda x, z: all( ( b[ 0 ] - a[ 0 ] ) * ( z - a[ 1 ] ) - ( b[ 1 ] - a[ 1 ] ) * ( x - a[ 0 ] ) >= -120 * math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) for a, b in zip( H, H[ 1: ] + H[ :1 ] ) )
 	for f in glob.glob( os.path.join( NS[ 'ROOT' ], 'public', 'city', 'pk_o_*.txt' ) ):
 		for line in open( f, encoding = 'utf8' ):
 			for w in json.loads( line.partition( '\t' )[ 2 ] or '{}' ).get( 'w', [] ):
 				if w[ 0 ] != 1 or w[ 4 ] or len( w ) > 10 and w[ 10 ]: continue
 				P = w[ 7 ]
-				for k in range( 0, len( P ) - 3, 2 ): key = ( int( P[ k ] // S ), int( P[ k + 1 ] // S ) ); B[ key ] = B.get( key, 0 ) + math.hypot( P[ k + 2 ] - P[ k ], P[ k + 3 ] - P[ k + 1 ] )
+				for k in range( 0, len( P ) - 3, 2 ):
+					if TOWN( P[ k ], P[ k + 1 ] ): continue
+					key = ( int( P[ k ] // S ), int( P[ k + 1 ] // S ) ); B[ key ] = B.get( key, 0 ) + math.hypot( P[ k + 2 ] - P[ k ], P[ k + 3 ] - P[ k + 1 ] )
 	return [ k for k, l in sorted( B.items(), key = lambda kv: - kv[ 1 ] ) if l > 200 ]
 def listing():
 	V = load( HERE + '/latest/verdicts.json' ); A = [ h for v in DB.values() for h in v[ 'edges' ] if V.get( '%d_%d' % ( round( h[ 0 ] ), round( h[ 1 ] ) ), {} ).get( 'verdict' ) not in ( 'not_a_fault', 'stale' ) ]

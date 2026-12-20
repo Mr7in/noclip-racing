@@ -18,6 +18,11 @@ PLACES = [
 	[ 4360, 1436, 4556, 1475, 'all' ],   # the service road through the Ülemiste rail yard (4451,1455): the 1 m lidar is level across it
 	[ 2945, 1247, 3005, 1279, 'all' ],   # Peterburi tee's north edge by T1 (2986,1269): a low grass bank
 	[ -12345, 13545, -12085, 13660, 'all' ], # ring road at Harku (-12197,13607): carriageways mapped 2 m apart in height, walls between and beside them; one level road on a grass bank (photo 2023)
+	[ -9400, 13785, -9285, 13850, 'all' ],   # ring road by Saku, both ends of its bridge (-9345,13822; -9110,13888): the loop ramps leave it level (photo 2023), the map had them sinking from the fork
+	[ -9160, 13865, -9065, 13915, 'all' ],
+	[ 17540, -1842, 17635, -1820, 'all' ],   # Narva mnt's bus stop lane (17584,-1831), level with the carriageway beside it
+	[ -39142, 9864, -39112, 9894, 'all' ],   # Paldiski, the level quay behind a hall (-39127,9879)
+	[ -18252, -2714, -18233, -2686, 'all' ], # Vääna, a road and a lane on one bank (-18240,-2695): posts and a hedge, no wall
 ]
 def height( x, z ):
 	E, N = x + 542000, 6589000 - z; e, n = int( E // 5000 ) * 5, int( N // 5000 ) * 5

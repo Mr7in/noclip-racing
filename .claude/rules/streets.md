@@ -552,3 +552,14 @@ paths:
   look at the ground model first.
 - Not done: 900 runs (112 km) in the west and 340 (34 km) in the old area lie 0.45..1 m under the ground evenly, without a kink: `KIND=2 bare-ways.py` lists them. Their rows would add some 900 KB to way-levels.json, which goes to
   every player at the start: they need a file of their own, read by place (per 2 km square) first.
+
+## A ramp leaves a big road level with it (map health, 20 Dec 2026, afternoon)
+- The map build drew a ramp's height as one even grade from the fork to its foot. The real one runs level beside the main road first, so 5..10 m away from it the ramp stood up to 3 m under (or over) the carriageway, and the build
+  put concrete walls between them: both ends of the ring road's bridge by Saku (-9345,13822; -9110,13888), Narva mnt's bus stop lane (17584,-1826), a road and a lane at Vääna (-18232,-2690), long stretches of Pärnu mnt
+  0.6..1.1 m apart from the carriageway beside them (-13932,22517; -13754,21232; -13833,23642).
+- Found by: two ways 2..13 m apart, the ground (1 m DTM) level between them, one on it and the other 0.45 m+ off, the surface model agreeing with the ground. 34 places out of town laid on the ground with bare-ways.py `NEAR` (`KIND=3 LIM=0.2
+  MINL=4`, 100 m round each), the walls out through false-walls.py `PLACES`. About 28 such places inside the town are left (the same list: LIST=1 invariants.mjs 19 names the main ones).
+- The two loops by Saku (35190, 35191) have hand rows (hand-rows.json): OSM has them 25..40 m outside the loops the lidar and the 2023 photo show, so the ground under their axis is the old bank's slope. Level to 47 / 45.5 m beside the
+  ring road, then one even grade of 8..9 %.
+- A crown-covered bank again: street 25692 (6790,-7936) lay 3.4 m under its ground (`ground-rows.py 25692 25564`).
+- bare-ways.py `NEWER` also holds a place where things parked in a row were read as the lane (Paldiski's quay, -39130,9878). Test: invariants.mjs 19 (main ways side by side over 0.6 m apart: 133 -> 120 places, the rest real ramps and walls or in town).

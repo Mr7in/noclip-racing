@@ -102,7 +102,7 @@ def flat( x, z ):
 	if k not in H: return False
 	if k not in HB: HB[ k ] = np.unpackbits( np.frombuffer( zlib.decompress( base64.b64decode( H[ k ] ) ), np.uint8 )[ 2 * 7813: ] )
 	return bool( HB[ k ][ int( ( 6589000 - z - 5993000 ) % 250 ) * 250 + int( ( x + 501500 ) % 250 ) ] )
-NEWER = [ ( -12420, 13580, 420 ) ] # the ground model is younger than the surface model there (x, z, R): the ring road at Harku, its embankments half built in the one, finished in the other
+NEWER = [ ( -12420, 13580, 420 ), ( -39130, 9878, 45 ) ] # the ground model is younger than the surface model there (x, z, R): the ring road at Harku, its embankments half built in the one, finished in the other; Paldiski's quay, where a row of parked tractors (photo 2023) had been read as the lane
 BL = {}
 def blocked( p ):
 	if p not in BL:
