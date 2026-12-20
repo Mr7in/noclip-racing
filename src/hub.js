@@ -354,7 +354,7 @@ export function initHub( c ) {
 		R.open = true; R.again = o.again;
 		const F = o.kind === 'fb', D = o.kind === 'drift' || F; // a score, not a time
 		$( 'rs-kind' ).textContent = [ t( F ? 'Autojalgpall' : D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' | ' );
-		{ const p = piBadge( o.car ); if ( p ) $( 'rs-kind' ).append( p ); }
+		{ const p = piBadge( o.car, c.piOf && c.piOf( o.car ) ); if ( p ) $( 'rs-kind' ).append( p ); }
 		$( 'rs-title' ).textContent = o.name;
 		// v4 (prototype "Tulemused"): the event's picture behind, dimmed
 		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, F ? 'fb' : D ? 'drift' : o.gym ? 'gym' : o.kind )}")` );

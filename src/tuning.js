@@ -50,6 +50,33 @@ export const AERO_UNLOCKS = {
 };
 export const aeroOpen = ( id, level, owned, all ) => wheelOpen( id, level, owned, all, AERO_UNLOCKS );
 
+// the engine parts (20 Dec 2026, Martin): six kinds, each in three stages. A part's id is kind + stage ('turbo2'); a car has
+// one stage of a kind on (S.engine[ car ] = { turbo: 2, ... }). Names follow the car (engineName): an engine without a turbo
+// gets a supercharger, an electric car an inverter and battery cooling in the same places.
+export const STAGES = [ 'Street', 'Sport', 'Race' ];
+export const ENGINE = [
+	{ kind: 'turbo', name: 'Turbo', na: 'Kompressor', ev: 'Inverter', line: 'Võimsus kesk- ja ülapööretel', evLine: 'Rohkem jõudu keskmisel ja suurel kiirusel' },
+	{ kind: 'exhaust', name: 'Väljalase', ev: 'Aku jahutus', line: 'Võimsus ülapööretel, valjem heli', evLine: 'Võimsus püsib suurel kiirusel' },
+	{ kind: 'ecu', name: 'ECU', line: 'Võimsus kõigil pööretel, paugud gaasi lahtilaskmisel', evLine: 'Võimsus kogu ulatuses' },
+	{ kind: 'weight', name: 'Kaalu vähendus', line: 'Kergem auto: kiirendus, kurvid, pidurdus' },
+	{ kind: 'tyres', name: 'Rehvid', line: 'Haare kurvis, stardis ja pidurdusel' },
+	{ kind: 'brakes', name: 'Pidurid', line: 'Lühem pidurdusmaa' },
+];
+export const ENGINE_IDS = ENGINE.flatMap( k => [ 1, 2, 3 ].map( n => k.kind + n ) );
+export const engineSort = spec => spec && spec.ev ? 'ev' : spec && ! spec.turbo ? 'na' : 'turbo';
+export const engineName = ( k, spec ) => k[ engineSort( spec ) ] || k.name;
+export const carEngine = id => id !== 'f108'; // the F1 car takes no parts
+// Martin's split: three kinds on XP levels, three from workshops; the levels and counts are Claude's
+export const ENGINE_UNLOCKS = {
+	exhaust1: { src: 'xp', lv: 3 }, exhaust2: { src: 'xp', lv: 21 }, exhaust3: { src: 'xp', lv: 36 },
+	ecu1: { src: 'xp', lv: 9 }, ecu2: { src: 'xp', lv: 26 }, ecu3: { src: 'xp', lv: 39 },
+	turbo1: { src: 'xp', lv: 16 }, turbo2: { src: 'xp', lv: 31 }, turbo3: { src: 'xp', lv: 45 },
+	brakes1: { src: 'shop', n: 2 }, brakes2: { src: 'shop', n: 10 }, brakes3: { src: 'shop', n: 24 },
+	weight1: { src: 'shop', n: 4 }, weight2: { src: 'shop', n: 15 }, weight3: { src: 'shop', n: 30 },
+	tyres1: { src: 'shop', n: 6 }, tyres2: { src: 'shop', n: 18 }, tyres3: { src: 'shop', n: 36 },
+};
+export const engineOpen = ( id, level, owned, all ) => wheelOpen( id, level, owned, all, ENGINE_UNLOCKS );
+
 // a part's effect in words for the garage (until the PI of claude/autoklassid-pi-skoop.md is in: then its PI points)
 export function fxText( id, t ) {
 
@@ -59,6 +86,9 @@ export function fxText( id, t ) {
 	if ( p.grip ) out.push( t( 'Haare' ) + ' ' + pc( p.grip ) );
 	if ( p.power ) out.push( t( 'Võimsus' ) + ' ' + pc( p.power ) );
 	if ( p.brake ) out.push( t( 'Pidurid' ) + ' ' + pc( p.brake ) );
+	if ( p.top ) out.push( t( 'Võimsus' ) + ' ' + pc( p.top ) );
+	if ( p.up ) out.push( t( 'Võimsus' ) + ' ' + pc( p.up ) );
+	if ( p.mass ) out.push( t( 'Kaal' ) + ' ' + pc( - p.mass ) );
 	if ( p.cda ) out.push( t( 'Õhutakistus' ) + ' ' + pc( p.cda / 0.42 ) );
 	return out.join( '\n' );
 

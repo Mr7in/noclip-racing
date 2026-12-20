@@ -7,6 +7,9 @@ paths:
   - "src/spoilers-data.json"
   - "src/crates.js"
   - "src/workshops.js"
+  - "src/part-fx.js"
+  - "src/engine-kit.js"
+  - "scripts/icons/engine.*"
   - "src/workshops-data.json"
   - "scripts/workshops/**"
   - "scripts/models/build-spoilers.mjs"
@@ -197,3 +200,26 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
   the class must go into the key; not done here).
 - **No names**: the board says AUTOREMONT (yellow), toasts and the navigation say "Autoremont"; `n` stays in the data as a
   note. Analytics send the workshop's id.
+
+## Stage 5: engine parts in three stages (20 Dec 2026)
+- Martin: six kinds (turbo, exhaust, ECU, weight, tyres, brakes), each Street / Sport / Race, all at once, a picture for each,
+  and the sound, the feel and the car's look follow the parts. Data: tuning.js `ENGINE`, `ENGINE_UNLOCKS`; a part's id is
+  kind + stage (`turbo2`), one stage of a kind on at a time: `S.engine[ car ] = { turbo: 2 }` (save key `engine`).
+- **Names follow the car** (`engineSort`): no turbo from the factory = Kompressor; electric = Inverter and Aku jahutus. The F1 car
+  takes none (`carEngine`). A car's own data never changes, only the copy from part-fx.js `tunedSpec`.
+- Open by XP level (exhaust, ECU, turbo) or by workshops visited (brakes, weight, tyres); levels and counts are Claude's proposal.
+- **The cap**: every Race part with the biggest wing and aero gives 3.7..4.4 % of a lap (eight cars measured), limit 5 %. After a
+  change to `PART_FX` run `node scripts/pi/parts.mjs` (about 8 min). Worker `cleanPi` / live.js `piOk` let +320 PI through; the most
+  any car can reach is +275 (M3 E36).
+- Feel: turbo = power from mid revs up and more lag (`spoolK`), exhaust = top end, weight = `mass`, brakes = force and `stopK` (the tyre
+  was the limit, so force alone gave nothing).
+- **Sound**: engine-voices.js `tuneVoice` (turbo, exhaust, ecu stages). main.js `voiceCfg` keys the voice by car and stages. A
+  supercharger's boost is made from revs and throttle for the ear only. Electric: the inverter raises the whine in `evSet`. Check:
+  `CHECK=1 FX=0 PARTS='{"turbo":3,"exhaust":3,"ecu":3}' node scripts/audio/engine-render.mjs` (FX=0 as in the game, which plays
+  recorded bangs). The old free "Summuti Tehase / Sport" setting is gone.
+- **Look**: car.js `setEngine( { exhaust, brakes } )`, after setWheels. Tips sit where rays from behind hit the car's own pipe (`TIP_Z`);
+  models whose pipe is not at `D.exhaust` have a hand fix in `TIPS_AT`. Batmobile, Roadster and electric cars get no tips. Check a car:
+  scripts/icons/spoilers.py with `OPT='{"low":1,"engine":{"exhaust":3,"brakes":3}}'`.
+- Pictures: scripts/icons/engine.html + engine.py -> public/engine-parts.webp, nine rows (`ENG_ROW`) by three stages.
+- Not done: other players' parts are not drawn on their cars in the Live city (only their index shows); the power and weight figures in
+  the garage stay the factory ones. Not checked: a real phone, the sound by ear, frame rate on a real device.

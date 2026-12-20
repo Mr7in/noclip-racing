@@ -27,14 +27,13 @@ Scope and Martin's decisions: project doc `claude/autoklassid-pi-skoop.md`.
 - Boards: `times.pi` and `scores.pi`, the index the result was driven with. The columns are added on first use
   (`piColumns`; on purpose no migration file). An older row counts as its car's factory index (`PI_OF`). GET /api/board?id=
   takes `&cls=D..R`: each driver's best in that class, ranked in it. `cleanPi` lets an index through only from the factory
-  figure to 250 over it. The filter row is on the Edetabelid page (`classFilter`, not on bk., patrol, courier, polt boards).
+  figure to 320 over it. The filter row is on the Edetabelid page (`classFilter`, not on bk., patrol, courier, polt boards).
 - Worker test: scripts/pi/board-test.mjs (its head says what it needs).
 - **Tuning parts (20 Dec 2026)**: wings and aero parts change the car's data (tuning.md, stage 4); their points per car are
   src/pi-parts.js (scripts/pi/parts.mjs), and main.js `tunedPi` is sent with results (account.js `usePi`) and shown on the
   garage badge. A change to the handling: run parts.mjs again too.
-- **When engine parts come**: `stockPi( car )` in account.js submit / score becomes the tuned index; piBadge in the garage, the
-  results and the live tag take it too (live.js must send it); and times / scores need the class in their primary key, because
-  (user, track, car) keeps one row per car: a tuned time would replace the factory car's time in the lower class. Measure
-  tuned cars with measure.mjs on a changed spec.
+- **Engine parts (20 Dec 2026, tuning.md stage 5)**: a tuned result in another class than the car's factory one is kept beside the
+  factory one: worker `classKey` stores its car as `evo@A`, `CAR_OF` takes the class off on every read. Read `car` from times or
+  scores only through it. The live room (worker/live.js) carries `pi`; the name tag, the Live linn list and the results head show it.
 - Checked: headless Chrome, 1600 x 900 and a phone, with a local worker. Not checked: a real phone, a pad on the filter, two live
   players.

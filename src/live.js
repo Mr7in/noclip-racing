@@ -82,7 +82,7 @@ export class Live {
 		ws.onopen = () => {
 
 			this.retryN = 0;
-			ws.send( JSON.stringify( { t: 'hi', tok: this.account.token || undefined, car: this.lastCar || undefined, paint: this.lastPaint ?? 0, lv: this.lv || 0 } ) );
+			ws.send( JSON.stringify( { t: 'hi', tok: this.account.token || undefined, car: this.lastCar || undefined, paint: this.lastPaint ?? 0, lv: this.lv || 0, pi: this.lastPi || 0 } ) );
 
 		};
 
@@ -134,7 +134,7 @@ export class Live {
 				case 'w': if ( ! this.tracked ) { this.tracked = 1; track( 'live', j.room, j.vis ? 'seen' : 'guest', j.n ); } this.me = j.id; this.vis = j.vis; this.room = j.room; this.level = j.level; this.state = 'on'; for ( const p of j.players || [] ) this.add( p ); this.sentAt = 0; break;
 				case 'j': this.add( j ); this.sentAt = 0; break; // a newcomer sees us at once
 				case 'l': this.remove( j.id ); break;
-				case 'c': { const r = this.R.get( j.id ); if ( r ) { r.car = j.car; r.paint = j.paint; r.lv = j.lv || r.lv; this.drop( r ); this.tag( r ); } break; }
+				case 'c': { const r = this.R.get( j.id ); if ( r ) { r.car = j.car; r.paint = j.paint; r.lv = j.lv || r.lv; r.pi = j.pi || 0; this.drop( r ); this.tag( r ); } break; }
 				case 'lv': this.level = j.level; this.until = j.until || 0; break;
 				case 'bye': this.until = j.until || 0; break;
 				case 'full': this.state = 'full'; break;
@@ -165,7 +165,7 @@ export class Live {
 		if ( ! p || ! p.id || p.id === this.me ) return;
 		let r = this.R.get( p.id );
 		if ( ! r ) { r = { id: p.id, S: [], obj: null, kind: null, x: NaN, y: 0, z: NaN, dist: Infinity }; this.R.set( p.id, r ); }
-		r.u = p.u; r.car = p.car; r.paint = p.paint; r.lv = p.lv || 0;
+		r.u = p.u; r.car = p.car; r.paint = p.paint; r.lv = p.lv || 0; r.pi = p.pi || 0;
 		this.tag( r );
 
 	}
@@ -223,10 +223,10 @@ export class Live {
 		if ( this.ws && ( this.account.token || null ) !== ( this.tok || null ) ) { this.close(); this.retryT = 0; }
 		if ( this.ws && this.ws.readyState === 1 && this.me ) {
 
-			if ( me.car !== this.lastCar || me.paint !== this.lastPaint || me.lv !== this.lv ) {
+			if ( me.car !== this.lastCar || me.paint !== this.lastPaint || me.lv !== this.lv || me.pi !== this.lastPi ) {
 
-				this.lastCar = me.car; this.lastPaint = me.paint; this.lv = me.lv;
-				this.ws.send( JSON.stringify( { t: 'car', car: me.car, paint: me.paint, lv: me.lv } ) );
+				this.lastCar = me.car; this.lastPaint = me.paint; this.lv = me.lv; this.lastPi = me.pi;
+				this.ws.send( JSON.stringify( { t: 'car', car: me.car, paint: me.paint, lv: me.lv, pi: me.pi } ) );
 
 			}
 
@@ -237,7 +237,7 @@ export class Live {
 			const since = ( now - ( this.sentAt || 0 ) ) / 1000;
 			if ( since >= 1 / hz || ( this.jumped && since >= 1 / HZ_NEAR ) ) { this.sentAt = now; this.send( me ); }
 
-		} else { this.lastCar = me.car; this.lastPaint = me.paint; this.lv = me.lv; }
+		} else { this.lastCar = me.car; this.lastPaint = me.paint; this.lv = me.lv; this.lastPi = me.pi; }
 
 		this.draw( dt, now, me );
 
@@ -472,7 +472,7 @@ export class Live {
 
 		if ( ! r.tagE ) { r.tagE = document.createElement( 'div' ); r.tagE.className = 'lt'; r.tagE.innerHTML = '<b></b><span></span><i></i>'; r.tagE.style.display = 'none'; this.tagRoot.append( r.tagE ); }
 		r.tagE.firstChild.textContent = r.u || '';
-		{ const p = piBadge( r.car ); r.tagE.children[ 1 ].replaceChildren( ...( p ? [ p ] : [] ) ); } // the car's class and index
+		{ const p = piBadge( r.car, r.pi ); r.tagE.children[ 1 ].replaceChildren( ...( p ? [ p ] : [] ) ); } // the car's class and index
 		r.tagE.lastChild.textContent = r.lv ? r.lv : '';
 		r.tagE.lastChild.style.display = r.lv ? '' : 'none';
 		if ( this.teams && this.teams[ r.id ] !== undefined ) r.tagE.dataset.team = this.teams[ r.id ];

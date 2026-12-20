@@ -8,7 +8,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { encode, emblemCanvas } from './emblem.js';
-import { tunedWheel, paintRims, wheelsReady, OFFSETS, CAMBERS } from './wheels.js';
+import { tunedWheel, paintRims, wheelsReady, OFFSETS, CAMBERS, RIM_SIZE, WHEEL_DATA } from './wheels.js';
+import { tailpipe, brakeKit, TIP_OUT } from './engine-kit.js';
 import { spoilerMesh, spoilersReady, SPOILER_DATA } from './spoilers.js';
 
 // a part the model has no triangles for (a material slot left empty) was still a draw call, twice when transparent
@@ -609,6 +610,9 @@ export const carAero = id => !! ( DEFS[ id ] && ! DEFS[ id ].open );
 // parts a car does not take: its own hood scoop is already in its model ('Cuda's shaker, the 22B's and the Evo's bonnet scoops)
 export const AERO_NO = { cuda: [ 'scoop' ], rally: [ 'scoop' ], evo: [ 'scoop' ], gryaris: [ 'scoop' ], delta: [ 'scoop' ], pikes: [ 'scoop' ] };
 export const aeroFits = ( id, part ) => carAero( id ) && ! ( AERO_NO[ id ] || [] ).includes( part );
+// the exhaust part's tips: cars whose tailpipe is something else (the Batmobile's nozzle, the Roadster's jets); a tip moved off
+// the measured place: [ x out, y up, z back, the pipe's end when the rays find none ] in metres; the brake's place on a factory wheel, out from the hub
+const TIPS_NO = new Set( [ 'batmobile', 'roadster' ] ), TIPS_AT = { celica: [ 0, 0, - 0.1 ], golf2: [ 0, 0, - 0.05 ], quattro: [ 0, 0, - 0.05 ], m3e36: [ 0.05, 0.07, 0, - 2.19 ], gryaris: [ - 0.13, 0.07, 0, - 2.07 ] }, TIP_Z = new Map(), BRAKE_X = 0.02;
 // the aero parts' own materials: carbon, the scoop's dark mouth, the disc's fan (a canvas: light face, dark curved slots)
 const AERO_MAT = {
 	carbon: new THREE.MeshStandardMaterial( { color: 0x17181b, roughness: 0.42, metalness: 0.25 } ),
@@ -1393,7 +1397,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 	}
 
 		let ci = 0, tuned = null, rimHex = null, wing = null, aero = {};
-		const aeroPaints = [];
+		const aeroPaints = [], kit = [], kitMats = new Map(); // kit: the engine parts' pieces (setEngine)
 	const car = {
 		// garage: the shell drops over the wheels by this much (metres)
 		setDrop( d ) { if ( shell ) { if ( shell.userData.y0 === undefined ) shell.userData.y0 = shell.position.y; shell.position.y = shell.userData.y0 - d; for ( const m of plates ) m.position.y = m.userData.y0 - d; } },
@@ -1553,6 +1557,64 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 		},
 		get aeroSet() { return Object.keys( aero ); },
+		// ---- engine parts that show (20 Dec 2026, Martin: "the tailpipe gets bigger, the brakes get bigger"; engine-kit.js): the
+		// exhaust's tips where the car's own tailpipes are (DEFS exhaust), the brakes behind the spokes. set: { exhaust, brakes }
+		// stages 0..3. Call it again after setWheels: the disc has to fit the rim that is on
+		setEngine( set ) {
+
+			for ( const g of kit ) { g.removeFromParent(); const i = plates.indexOf( g ); if ( i >= 0 ) plates.splice( i, 1 ); }
+			kit.length = 0;
+			const x = ( set && set.exhaust ) || 0, b = ( set && set.brakes ) || 0;
+			if ( tuned ) for ( const p of tuned.parts ) for ( const m of p.brake || [] ) m.visible = ! b;
+			if ( ! model || D.open ) return;
+			// lit as the wheels are (main.js gives a car its reflection once, when it is built); the geometry is shared by every car
+			let ref = null; wheels[ 0 ].own.traverse( o => { if ( o.isMesh && ! ref ) ref = o; } );
+			for ( const m of kitMats.values() ) m.dispose(); kitMats.clear();
+			const mine = m => { if ( ! kitMats.has( m ) ) { const c = m.clone(); if ( ref ) { const r = Array.isArray( ref.material ) ? ref.material[ 0 ] : ref.material; c.envMap = r.envMap || null; c.envMapIntensity = r.envMapIntensity ?? 1; } kitMats.set( m, c ); } return kitMats.get( m ); };
+			const flagged = g => g.traverse( o => { if ( o.isMesh ) { o.material = mine( o.material ); o.userData.sh = 1; o.userData.shared = true; o.castShadow = false; o.receiveShadow = true; } } );
+			if ( x && ! TIPS_NO.has( id ) ) {
+
+				const grp = new THREE.Group(), fix = TIPS_AT[ id ] || [ 0, 0, 0 ], drop = shell.userData.y0 === undefined ? 0 : shell.userData.y0 - shell.position.y;
+				// where the car's own pipe ends: rays from behind round its lip, the rearmost hit (the car's rearmost point is a wing or a
+				// tow hook on many). Measured once per car
+				if ( ! TIP_Z.has( id ) ) {
+
+					body.updateMatrixWorld( true );
+					const inv = new THREE.Matrix4().copy( body.matrixWorld ).invert(), rc = new THREE.Raycaster(), ahead = new THREE.Vector3( 0, 0, 1 ).transformDirection( body.matrixWorld );
+					TIP_Z.set( id, D.exhaust.map( ( [ ex, ey ] ) => {
+
+						const Z = [];
+						for ( const r of [ 0, 0.02, 0.032, 0.042 ] ) for ( let a = 0; a < ( r ? 8 : 1 ); a ++ ) {
+
+							rc.set( new THREE.Vector3( ex + Math.cos( a * 0.785 ) * r, ey - drop + Math.sin( a * 0.785 ) * r, - 4.5 ).applyMatrix4( body.matrixWorld ), ahead ); rc.far = 5;
+							const h = rc.intersectObject( shell, true ).find( q => q.object.isMesh && ! q.object.userData.sh );
+							if ( h ) Z.push( h.point.applyMatrix4( inv ).z );
+
+						}
+						Z.sort( ( p, q ) => p - q );
+						return Z.length ? Z[ Math.min( 2, Z.length - 1 ) ] : null;
+
+					} ) );
+
+				}
+				const zs = TIP_Z.get( id ), zt = Math.min( ...zs.filter( z => z !== null ), 0 );
+				for ( const [ n, [ ex, ey ] ] of D.exhaust.entries() ) { if ( zs[ n ] === null && ! zt && ! fix[ 3 ] ) continue; const t = tailpipe( x ); t.position.set( ex + Math.sign( ex ) * fix[ 0 ], ey + fix[ 1 ], ( fix[ 3 ] ?? zs[ n ] ?? zt ) + fix[ 2 ] - TIP_OUT[ x - 1 ] ); grp.add( t ); }
+				grp.position.y = shell.userData.y0 === undefined ? 0 : shell.position.y - shell.userData.y0;
+				grp.userData.y0 = 0; flagged( grp ); body.add( grp ); plates.push( grp ); kit.push( grp );
+
+			}
+
+			if ( b ) wheels.forEach( ( w, i ) => {
+
+				const s = Math.sign( w.x0 ) || 1, R = w.r || D.tyreR, k = brakeKit( b, R, i < 2, tuned ? R * tuned.rim * 0.95 : R * 0.6 ), off = s * ( tuned ? - w.w * 0.08 : BRAKE_X );
+				// the right-hand side is the left one turned half round; its caliper then turned back over the axle
+				for ( const g of [ k.disc, k.cal ] ) { if ( s < 0 ) g.rotation.y = Math.PI; g.position.x = off; flagged( g ); }
+				if ( s < 0 ) k.cal.rotation.set( 0, 0, Math.PI );
+				w.spin.add( k.disc ); w.pivot.add( k.cal ); kit.push( k.disc, k.cal );
+
+			} );
+
+		},
 		canSpoiler: !! model && carSpoilers( id ),
 		get spoilerId() { return wing ? wing.id : null; },
 		setSpoiler( sid ) {
@@ -1648,7 +1710,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			} );
 			if ( ! parts.length ) return false;
 			if ( ref ) for ( const m of mats.values() ) { m.envMap = ref.material.envMap; m.envMapIntensity = ref.material.envMapIntensity; m.needsUpdate = true; }
-			tuned = { id: wid, key, parts, mats, rims: tr };
+			tuned = { id: wid, key, parts, mats, rims: tr, rim: WHEEL_DATA[ wid ].whole ? 0.63 : RIM_SIZE[ st[ 0 ] ?? 1 ] };
 			paintRims( tr, rimHex );
 			return true;
 

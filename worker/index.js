@@ -35,7 +35,7 @@
 import { sendMail } from './email.js';
 import { LiveLobby, LiveRoom, CAP } from './live.js';
 import { STOCK_PI } from '../src/pi-data.js';
-import { stockPi, classRange } from '../src/pi.js';
+import { stockPi, classRange, classOf } from '../src/pi.js';
 export { LiveLobby, LiveRoom };
 
 const DAY = 86400000;
@@ -70,8 +70,11 @@ const isScoreBoard = b => /^(jump\.|fb\.|drift$|zone\.|speed$|courier$|polt\.|pa
 const POINTS = 'case r.rk when 1 then 25 when 2 then 18 when 3 then 15 when 4 then 12 when 5 then 10 when 6 then 8 when 7 then 6 when 8 then 4 when 9 then 2 when 10 then 1 else 0 end';
 // every player's best on every board, ranked (ties share a place); time boards hold milliseconds
 // (car and assist come from the row that holds the best value: SQLite's bare columns with min / max)
-const RANKED = `with tb as (select user_id, track as board, min(ms) as v, car, assist from times group by user_id, track),
-sb as (select user_id, board, max(v) as v, car, assist from scores group by user_id, board),
+// (a tuned result in another class than the car's factory one is kept beside it under the car's name with the class after it,
+// 'evo@A': classKey; CAR_OF takes the class off again)
+const CAR_OF = "case when instr(car, '@') then substr(car, 1, instr(car, '@') - 1) else car end";
+const RANKED = `with tb as (select user_id, track as board, min(ms) as v, ${ CAR_OF } as car, assist from times group by user_id, track),
+sb as (select user_id, board, max(v) as v, ${ CAR_OF } as car, assist from scores group by user_id, board),
 r as (
   select board, user_id, v, car, assist, rank() over (partition by board order by v asc) as rk, count(*) over (partition by board) as n from tb
   union all
@@ -109,8 +112,9 @@ async function piColumns( env ) {
 	piMade = true;
 
 }
-// the index a result says it was driven with: the car's factory one, or up to 250 more (all the engine parts give less)
-const cleanPi = ( pi, car ) => { const s = stockPi( car ); return Number.isInteger( pi ) && s && pi >= s && pi <= s + 250 ? pi : s || null; };
+// the index a result says it was driven with: the car's factory one, or up to 320 more (all the engine parts give less)
+const classKey = ( car, pi ) => pi && classOf( pi ) !== classOf( stockPi( car ) ) ? car + '@' + classOf( pi ) : car;
+const cleanPi = ( pi, car ) => { const s = stockPi( car ); return Number.isInteger( pi ) && s && pi >= s && pi <= s + 320 ? pi : s || null; };
 const OVERALL = `${RANKED}, o as (select r.user_id, sum(${POINTS}) as pts, sum(r.rk = 1) as wins, sum(r.rk <= 3) as podiums, count(*) as boards from r where r.board not like 'bk.%' group by r.user_id),
 ro as (select user_id, pts, wins, podiums, boards, rank() over (order by pts desc, wins desc, podiums desc) as rank from o)`;
 
@@ -469,7 +473,7 @@ const UPSERT_SCORE = 'insert into scores (user_id, board, car, v, assist, set_at
 const setScore = ( env, uid, b, car, v, assist, now, pi ) => SET_BOARD.test( b )
 	? [ env.DB.prepare( 'delete from scores where user_id = ?1 and board = ?2 and car <> ?3' ).bind( uid, b, car ),
 		env.DB.prepare( 'insert into scores (user_id, board, car, v, assist, set_at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id, board, car) do update set v = excluded.v, assist = excluded.assist, set_at = excluded.set_at' ).bind( uid, b, car, v, assist, now ) ]
-	: [ env.DB.prepare( UPSERT_SCORE ).bind( uid, b, car, v, assist, now, pi ) ];
+	: [ env.DB.prepare( UPSERT_SCORE ).bind( uid, b, classKey( car, pi ), v, assist, now, pi ) ];
 
 // ---- "Your time was beaten" mails (17 Dec 2026, Martin) ----
 // The player in first place on a board (any time board: circuits, sprints, street records, the daily drive; any best-value
@@ -1316,7 +1320,7 @@ const routes = {
 		}
 
 		await piColumns( env );
-		await env.DB.prepare( UPSERT_TIME ).bind( user.id, track, car, ms, assist, Date.now(), cleanPi( j.pi, car ) ).run();
+		await env.DB.prepare( UPSERT_TIME ).bind( user.id, track, classKey( car, cleanPi( j.pi, car ) ), ms, assist, Date.now(), cleanPi( j.pi, car ) ).run();
 		const kept = data ? await keepGhost( env, user, track, ms, car, cleanPaint( j.paint ), data ) : false;
 		ctx.waitUntil( keepLang( env, user.id, j.lang ) );
 		if ( was && was.user_id !== user.id && ms < was.best ) {
@@ -1597,7 +1601,7 @@ const routes = {
 		if ( track !== null ) {
 
 			if ( ! track || track.length > 40 ) throw new ApiError( 'bad_request' );
-			const { results } = await env.DB.prepare( 'select u.username, min(t.ms) as ms, t.car, t.assist from times t join users u on u.id = t.user_id where t.track = ? group by t.user_id order by ms asc limit 10' ).bind( track ).all();
+			const { results } = await env.DB.prepare( `select u.username, min(t.ms) as ms, ${ CAR_OF.replace( /\bcar\b/g, 't.car' ) } as car, t.assist from times t join users u on u.id = t.user_id where t.track = ? group by t.user_id order by ms asc limit 10` ).bind( track ).all();
 			return board( results, false );
 
 		}

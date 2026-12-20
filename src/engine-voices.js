@@ -127,12 +127,49 @@ export const VOICES = {
 		idleVol: 0.45, gain: 1.1, mech: 0.05, tick: 0.02, tickF: 4200 }
 };
 
-// the full settings for a car (a car without its own voice: a plain four, turbo if the car has one)
-export function voiceFor( id, spec = {} ) {
+// What the engine parts do to a voice (20 Dec 2026, Martin: the sound, the turbo's whistle and the bangs follow the parts).
+// e: { turbo, exhaust, ecu } stages 0..3.
+//   exhaust: less silencer at each stage (the tone reaches higher, more rasp and roar, louder, the pipe bangs more)
+//   turbo: a bigger wheel: lower, louder, slower to come, a heavier blow-off; the Race one surges against the shut throttle.
+//   An engine without a turbo gets a supercharger: a belt-driven whine that follows the revs at once and no blow-off
+//   ecu: fuel on the overrun: crackle, then bangs; the Race map gives a turbo engine a little anti-lag
+function tuneVoice( v, e, hasTurbo ) {
+
+	const x = e.exhaust || 0, b = e.turbo || 0, m = e.ecu || 0;
+	if ( x ) {
+
+		v.lp0 *= 1 + 0.12 * x; v.lpRpm *= 1 + 0.1 * x; v.lpLoad *= 1 + 0.14 * x;
+		v.rasp += 0.07 * x; v.roar *= 1 + 0.12 * x; v.hiss *= 1 + 0.12 * x; v.floor *= 1 + 0.08 * x;
+		v.muffle = ( v.muffle || 0 ) * ( 1 - 0.25 * x ); v.gain *= v.gain >= 1.09 ? 1 - 0.065 * x : 1 - 0.01 * x; /* the layers above add the loudness; the loudest voices have no headroom left */ v.idleVol = Math.min( 0.62, v.idleVol * ( 1 + 0.06 * x ) );
+		v.pops += 0.08 * x; v.overrun *= 1 + 0.1 * x; v.bang *= 1 + 0.08 * x; v.bangF *= 1 - 0.07 * x;
+		v.pipes = v.pipes.map( p => ( { ...p, fb: p.fb * ( 1 + 0.06 * x ) } ) );
+
+	}
+	if ( b && hasTurbo ) {
+
+		v.whistle *= 1 + 0.22 * b; v.whoosh *= 1 + 0.25 * b; v.whF *= 1 - 0.07 * b; v.spool *= 1 + 0.28 * b;
+		v.bov *= 1 + 0.16 * b; v.pops += 0.04 * b; v.flutF *= 1 - 0.06 * b;
+		if ( b === 2 && v.bovType === 'soft' ) v.bovType = 'vta';
+		if ( b === 3 ) v.bovType = 'flutter';
+
+	} else if ( b ) {
+
+		v.turbo = true; v.charger = true; v.whistle = 0.45 + 0.3 * b; v.whoosh = 0.5 + 0.15 * b; v.whF = 1.35 - 0.1 * b; v.spool = 0.05;
+		v.bov = 0; v.bovType = 'soft'; v.muffle = v.muffle || 0; v.intake *= 1 + 0.15 * b;
+
+	}
+	if ( m ) { v.pops += 0.1 * m; v.bark = ( v.bark || 0.6 ) * ( 1 + 0.12 * m ); v.roughIdle += 0.015 * m; if ( m === 3 && hasTurbo ) v.als = Math.max( v.als || 0, 0.3 ); }
+	v.pops = Math.min( 0.95, v.pops );
+	return v;
+
+}
+
+// the full settings for a car (a car without its own voice: a plain four, turbo if the car has one), with its engine parts
+export function voiceFor( id, spec = {}, parts = null ) {
 
 	const v = VOICES[ id ] || { layout: 'i4', turbo: !! spec.turbo };
 	const out = { ...BASE, ...LAYOUT[ v.layout || 'i4' ], ...v };
 	if ( out.turbo && v.muffle === undefined ) out.muffle = 200;
-	return out;
+	return parts && ( parts.turbo || parts.exhaust || parts.ecu ) ? tuneVoice( out, parts, !! out.turbo ) : out;
 
 }

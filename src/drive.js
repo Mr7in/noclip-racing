@@ -383,7 +383,7 @@ export function driveStep( sim, J, dt, inp ) {
 	// turbo
 	v.rpm = k.we * RPM;
 	const want = spec.turbo && throttle > 0.25 && v.rpm > 2000 ? Math.min( 1, ( v.rpm - 2000 ) / 1800 ) * throttle : 0;
-	sim.boost += ( want - sim.boost ) * Math.min( 1, dt * ( want > sim.boost ? 3.2 * v.rpm / 4000 : 5 ) );
+	sim.boost += ( want - sim.boost ) * Math.min( 1, dt * ( want > sim.boost ? 3.2 * ( spec.spoolK || 1 ) * v.rpm / 4000 : 5 ) );
 	v.boost = sim.boost;
 
 	// ---------- slide angle and drift state (HUD, skid marks, drift scores, the gearbox) ----------
@@ -579,7 +579,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 	const h = dt / SUB, Ie = spec.engineI || DM.engineI, Iw = DM.wheelI; // spec.engineI: the F1 V8 (a tenth of a road engine, on gearing half as tall again)
 	const absAt = DM.abs[ AS.abs ? 0 : 1 ];
-	const lonK = P.cls.lon;
+	const lonK = P.cls.lon * ( spec.stopK && brakeIn > 0.05 ? 1 + ( spec.stopK - 1 ) * Math.min( 1, brakeIn * 2 ) : 1 ); // better brakes (part-fx.js `stop`): more grip along the road on the pedal
 	// a launch over the zone: the driven tyres hold less along the road for a moment, so they spin up on the spot
 	const lonSpin = lonK * ( 1 - 0.55 * lSpin ), dRear = spec.drive !== 'fwd', dFront = spec.drive !== 'rwd';
 	const idleW = ( spec.idle || IDLE ) / RPM, limW = spec.limit / RPM;

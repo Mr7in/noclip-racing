@@ -8,12 +8,13 @@ import { measure } from './measure.mjs';
 import { PART_FX, tunedSpec } from '../../src/part-fx.js';
 import { piFrom } from './build.mjs';
 const only = process.argv[ 2 ] ? process.argv[ 2 ].split( ',' ) : null, out = {};
+const ENG_OUT = new Set( [ 'f108' ] ); // takes no engine part
 for ( const s of CAR_SPECS ) {
 
 	if ( only && ! only.includes( s.id ) ) continue;
 	const t0 = Date.now(), base = piFrom( measure( s ) ), row = {};
 	// the physics wanders a few points from run to run: a part never shows less than nothing
-	for ( const p in PART_FX ) row[ p ] = Math.max( 0, piFrom( measure( tunedSpec( s, [ p ] ) ) ) - base );
+	for ( const p in PART_FX ) if ( ! ( ENG_OUT.has( s.id ) && /\d$/.test( p ) ) ) row[ p ] = Math.max( 0, piFrom( measure( tunedSpec( s, [ p ] ) ) ) - base );
 	out[ s.id ] = row;
 	console.log( s.id, base, JSON.stringify( row ), ( Date.now() - t0 ) / 1000 + ' s' );
 

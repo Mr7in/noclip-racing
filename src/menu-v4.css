@@ -138,7 +138,7 @@ body.nrw #v-modes[data-page=event] .md-detail { position:static; display:flex; b
 #menu #v-garage .gcat button { flex:none; display:inline-flex !important; padding:.43rem .86rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface); font:600 1rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
 #menu #v-garage .gcat button.on { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
 #menu #v-garage .gcat button.focus, #menu #v-garage .gcat button:hover { border-color:var(--ui-focus); }
-#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=info]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels], #menu #v-garage.nowing .gcat [data-c=wings], #menu #v-garage.noaero .gcat [data-c=aero] { display:none !important; }
+#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=info]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels], #menu #v-garage.nowing .gcat [data-c=wings], #menu #v-garage.noengine .gcat [data-c=engine], #menu #v-garage.noaero .gcat [data-c=aero] { display:none !important; }
 /* the wheel shop (19 Dec 2026): tiles as the car cards, the pictures one strip (public/wheels.webp) */
 #menu #v-garage #gwh, #menu #v-garage #gsp, #menu #v-garage #gae { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; padding:.57rem 1.14rem .3rem; }
 body.nrw #menu #v-garage #gwh, #menu #v-garage #gsp { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -912,3 +912,13 @@ body.nrw #menu #v-garage .gi-b #glock { flex:1 1 100%; }
 #v-garage .wcard small.fx::first-line { color:var(--ui-ink); font-weight:700; }
 #v-garage .wcard small.fx:empty { display:none; }
 #v-garage .wcard.nofit { opacity:.45; cursor:default; }
+/* the engine parts (20 Dec 2026): a row of three stages per kind, its name and what it does above */
+#v-garage #geng { padding:.2rem 1.14rem 1rem; display:grid; gap:1.1rem; }
+#v-garage .ekind h4 { margin:0; font:600 1.14rem/1.2 var(--ui-display); color:var(--ui-ink); }
+#v-garage .ekind p { margin:.1rem 0 .5rem; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
+#v-garage .erow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.43rem; }
+#v-garage .erow .wcard i { width:5.4rem; height:5.4rem; background:url(/engine-parts.webp) 0 0 / 300% 900% no-repeat; }
+#v-garage #geng-info { margin:0; padding:.5rem 0 0; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
+#v-garage #geng-info:empty { display:none; }
+/* nine tabs do not fit one line on a computer: they wrap */
+body:not(.nrw):not(.short) #menu #v-garage .gcat { flex-wrap:wrap; }

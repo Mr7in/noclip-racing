@@ -20,7 +20,7 @@ for ( const id of ids ) {
 
 	// an electric car has no engine voice: its motors' whine is made in main.js (audio.evSet)
 	if ( CAR_SPECS.find( s => s.id === id ).ev ) continue;
-	const spec = CAR_SPECS.find( s => s.id === id ), v = new EngineVoice( SR ), cfg = voiceFor( id, spec );
+	const spec = CAR_SPECS.find( s => s.id === id ), v = new EngineVoice( SR ), cfg = voiceFor( id, spec, process.env.PARTS ? JSON.parse( process.env.PARTS ) : null ); // PARTS='{"turbo":3,"exhaust":3,"ecu":3}': with engine parts on
 	v.config( cfg );
 	const ev = []; let T = 0;
 	v.onEvent = ( k, s ) => ev.push( `${ k }@${ T.toFixed( 2 ) }:${ s.toFixed( 2 ) }` );
@@ -54,7 +54,7 @@ for ( const id of ids ) {
 			const s = f( k * B / SR / dur, k ); rpm = s.rpm;
 			const want = spec.turbo && s.thr > 0.25 && rpm > 2000 ? Math.min( 1, ( rpm - 2000 ) / 1800 ) * s.thr : 0;
 			boost += ( want - boost ) * Math.min( 1, DT * ( want > boost ? 3.2 * rpm / 4000 : 5 ) );
-			v.set( { rpm, thr: s.thr, load: s.load, boost, cut: s.cut || 0, shift: s.shift || 0, redline: red, idle, on: 1, sport: + ( process.env.SPORT || 0 ), turboVol: + ( process.env.TURBO ?? 1 ) } );
+			v.set( { rpm, thr: s.thr, load: s.load, boost, cut: s.cut || 0, shift: s.shift || 0, redline: red, idle, on: 1, sport: + ( process.env.SPORT || 0 ), turboVol: + ( process.env.TURBO ?? 1 ), fx: + ( process.env.FX ?? 1 ) } );
 			v.render( buf.subarray( k * B, k * B + B ) ); T += DT;
 
 		}

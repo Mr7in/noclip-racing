@@ -12,7 +12,7 @@ import { driftTune, DRIFT0, DTUNE } from './drive.js';
 import { voiceFor } from './engine-voices.js';
 import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, carSpoilers, carAero, aeroFits, carModel, hasCarModel } from './car.js';
 import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
-import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, SPOILER_UNLOCKS, SPOILER_ORDER, spoilerOpen, AERO, AERO_UNLOCKS, aeroOpen, tunedSpec, fxText } from './tuning.js';
+import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, SPOILER_UNLOCKS, SPOILER_ORDER, spoilerOpen, AERO, AERO_UNLOCKS, aeroOpen, tunedSpec, fxText, STAGES, ENGINE, ENGINE_IDS, ENGINE_UNLOCKS, engineSort, engineName, engineOpen, carEngine } from './tuning.js';
 import { spoilerPack, SPOILER_IDS, SPOILER_DATA } from './spoilers.js';
 import { Crates, CRATES } from './crates.js';
 import { Workshops, WORKSHOPS, shopKeepOut } from './workshops.js';
@@ -187,7 +187,7 @@ const S = {
 	aero: store.get( 'aero', {} ), // aero parts per car: { splitter: 1, skirts: 1, scoop: 1, discs: 1 } (tuning.js AERO) // tuning shop spoiler per car (spoilers.js id; none = no spoiler)
 	wheels: store.get( 'wheels', {} ), // tuning shop wheel per car (wheels.js id; none = the car's own)
 	stance: store.get( 'stance', {} ), // per car [ rim size, tyre width, track, camber ] steps (wheels.js)
-	exhaust: store.get( 'exhaust', 0 ),
+	engine: store.get( 'engine', {} ), // engine parts per car: the stage (1..3) of each kind on, { turbo: 2, brakes: 1 } (tuning.js ENGINE)
 	// engine sound: 'synth' (the engine model in public/engine-worklet.js, the default since 9 Dec 2026: key engsnd3 moved
 	// everyone onto it once) or 'rec' (the old recorded loops). turbo: how loud the turbo is, 0 quiet / 1 normal / 2 loud
 	engsnd: store.get( 'engsnd3', 'synth' ),
@@ -262,7 +262,12 @@ const aeroIsOpen = id => aeroOpen( id, xp.level, partsOwned, TUNE_ALL );
 const aeroOf = id => { const o = {}; for ( const k in S.aero[ id ] || {} ) if ( aeroIsOpen( k ) && aeroFits( id, k ) ) o[ k ] = 1; return o; };
 let gaPeek = null;
 // every part on a car that changes its driving (tuning.js PART_FX): the spoiler and the aero parts; the drive gets tunedSpec
-const fittedParts = id => [ spoilerOf( id ), ...Object.keys( aeroOf( id ) ) ].filter( Boolean );
+const fittedParts = id => [ spoilerOf( id ), ...Object.keys( aeroOf( id ) ), ...Object.entries( engineOf( id ) ).map( ( [ k, n ] ) => k + n ) ].filter( Boolean );
+// the engine parts a car has on: { kind: stage }, the open ones; gePeek: a locked part looked at on the turntable car
+const engineIsOpen = id => engineOpen( id, xp.level, partsOwned, TUNE_ALL );
+const engineOf = id => { const o = {}, e = S.engine[ id ]; if ( e && carEngine( id ) ) for ( const { kind } of ENGINE ) if ( e[ kind ] && engineIsOpen( kind + e[ kind ] ) ) o[ kind ] = e[ kind ]; return o; };
+let gePeek = null;
+const partKind = p => p.slice( 0, - 1 ), partStage = p => + p.slice( - 1 );
 // the car's index with its parts on (20 Dec 2026): the factory one (pi-data.js) plus each fitted part's points, measured
 // one part at a time in the physics (scripts/pi/parts.mjs -> pi-parts.js); a sum, close but not exact. Boards get it too.
 const partPi = ( id, p ) => ( PART_PI[ id ] && PART_PI[ id ][ p ] ) || 0;
@@ -613,8 +618,8 @@ const workshops = new Workshops( world, scene, { onEnter: w => {
 	shopsSeen.add( w.k ); store.set( 'shops', [ ...shopsSeen ] );
 	track( 'shop', String( w.k ), String( shopsSeen.size ) );
 	if ( first ) xp.add( 100, t( 'Töökoda' ), 'shop' );
-	const AERO_DATA = Object.fromEntries( AERO.map( a => [ a.id, { name: t( a.name ) } ] ) );
-	for ( const [ U, D, msg ] of [ [ WHEEL_UNLOCKS, WHEEL_DATA, 'Töökoja jupp: velg %n on sinu' ], [ SPOILER_UNLOCKS, SPOILER_DATA, 'Töökoja jupp: tiib %n on sinu' ], [ AERO_UNLOCKS, AERO_DATA, 'Töökoja jupp: %n on sinu' ] ] )
+	const AERO_DATA = Object.fromEntries( AERO.map( a => [ a.id, { name: t( a.name ) } ] ) ), ENG_DATA = Object.fromEntries( ENGINE_IDS.map( p => [ p, { name: partName( p ) } ] ) );
+	for ( const [ U, D, msg ] of [ [ WHEEL_UNLOCKS, WHEEL_DATA, 'Töökoja jupp: velg %n on sinu' ], [ SPOILER_UNLOCKS, SPOILER_DATA, 'Töökoja jupp: tiib %n on sinu' ], [ AERO_UNLOCKS, AERO_DATA, 'Töökoja jupp: %n on sinu' ], [ ENGINE_UNLOCKS, ENG_DATA, 'Töökoja jupp: %n on sinu' ] ] )
 		for ( const id in U ) if ( U[ id ].src === 'shop' && shopsSeen.size >= U[ id ].n && ! partsOwned.has( id ) ) { partsOwned.add( id ); shownParts && shownParts.add( id ); toast( t( msg ).replace( '%n', D[ id ].name ), 5000 ); }
 	store.set( 'parts', [ ...partsOwned ] ); if ( shownParts ) store.set( 'partsShown', [ ...shownParts ] );
 	shopAt = w; vehicle.vel.set( 0, 0, 0 );
@@ -693,7 +698,7 @@ function makeCar( id ) {
 	car.setEmblem( ownEmblem() );
 	setEnv( car, envTex, 0.9 );
 	car.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( car ); fitSpoiler( car ); fitAero( car );
+	fitWheels( car ); fitSpoiler( car ); fitAero( car ); fitEngine( car );
 	scene.add( car.root, car.shadow );
 	// the car casts no shadow into the kept shadow map (it would stay behind as a ghost): it gets its projected one
 	car.root.traverse( o => { if ( o.isMesh ) { o.castShadow = false; o.receiveShadow = true; o.userData.sh = 1; } } );
@@ -719,6 +724,7 @@ function selectCar( id ) {
 	vehicle.setSpec( spec );
 	vehicle.setAssist( S.aid );
 	vehicle.tune = S.tune[ id ] || {};
+	engineTune();
 	audio.setCar( id );
 	// browsing the garage only changes what stands on the turntable; the car in the street is built once, on the way out
 	if ( inMenu && menuView === 'garage' ) carStale = true; else makeCar( id );
@@ -780,7 +786,7 @@ function buildShow( id ) {
 	setEnv( c, studioEnv, 0.55 );
 	c.root.position.y = 0.56;
 	c.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( c ); fitSpoiler( c ); fitAero( c );
+	fitWheels( c ); fitSpoiler( c ); fitAero( c ); fitEngine( c );
 	return c;
 
 }
@@ -807,7 +813,7 @@ function makeShowCar() {
 		// repainted or re-rimmed while it was put away
 		if ( ! carFixed( vid ) ) { const v = S.colors[ vid ] || 0; if ( typeof v === 'string' ) c.setHex( v ); else c.setColor( v ); }
 		c.setRim( RIMS[ S.rims[ vid ] || 0 ] );
-		fitWheels( c, vid === S.car && gwPeek || undefined ); fitSpoiler( c, vid === S.car && gsPeek || undefined ); fitAero( c, vid === S.car ? aeroPeek() : undefined );
+		fitWheels( c, vid === S.car && gwPeek || undefined ); fitSpoiler( c, vid === S.car && gsPeek || undefined ); fitAero( c, vid === S.car ? aeroPeek() : undefined ); fitEngine( c );
 
 	}
 
@@ -1039,7 +1045,6 @@ const OPTS = {
 	woff: stOpt( 2, 'Rööbe', [ 'Tehase', '+12 mm', '+24 mm', '+36 mm' ] ),
 	wcam: stOpt( 3, 'Kalle', [ '0°', '2°', '4°', '6°' ] ),
 	height: { label: 'Kõrgus', values: [ 0, 1, 2 ], names: [ 'Tehase', 'Madal', 'Väga madal' ], get: () => S.height, set: v => { S.height = v; store.set( 'height', v ); applyTune(); } },
-	exhaust: { label: 'Summuti', values: [ 0, 1 ], names: [ 'Tehase', 'Sport' ], get: () => S.exhaust, set: v => { S.exhaust = v; store.set( 'exhaust', v ); applyTune(); } },
 	place: { label: 'Koht', values: PLACES.map( ( _, i ) => i ), names: PLACES.map( p => p.name ), get: () => S.place, set: v => { S.place = v; store.set( 'place', v ); if ( ! started ) return; if ( inMenu ) { game.stop(); goPlace( v ); } else pendingPlace = v; } },
 	cam: { label: 'Kaamera', values: CAM_ORDER, names: CAM_ORDER.map( i => CAMS[ i ].name ), get: () => S.cam, set: v => { S.cam = v; store.set( 'camv', v ); } },
 	cfov: { label: 'Salongi vaateväli', values: [ 52, 57, 62, 67, 72, 78 ], names: [ '52°', '57°', '62°', '67°', '72°', '78°' ], get: () => S.cfov, set: v => { S.cfov = v; store.set( 'cfov', v ); } },
@@ -1058,7 +1063,7 @@ const OPTS = {
 	music: { label: 'Muusika', values: [ 0, 0.25, 0.5, 0.75, 1 ], names: [ 'Väljas', '25%', '50%', '75%', '100%' ], get: () => S.music, set: v => { S.music = v; store.set( 'music', v ); audio.unlock(); audio.musicLevel(); } },
 };
 // analytics: every settings change by hand (the aids, car and colour report themselves)
-for ( const k of [ 'rim', 'wsize', 'wwidth', 'woff', 'wcam', 'height', 'exhaust', 'place', 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho', 'fps', 'detail', 'sfx', 'music', 'engsnd', 'turbo' ] ) {
+for ( const k of [ 'rim', 'wsize', 'wwidth', 'woff', 'wcam', 'height', 'place', 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho', 'fps', 'detail', 'sfx', 'music', 'engsnd', 'turbo' ] ) {
 
 	const o = OPTS[ k ], set = o.set;
 	o.set = v => { set( v ); track( 'set', k, k === 'place' ? PLACES[ v ] && PLACES[ v ].name !== 'Kodu' ? PLACES[ v ].name : 'other' : v ); };
@@ -1109,12 +1114,12 @@ function applyRims() { for ( const c of [ car, showCar ] ) if ( c && ( c !== car
 // street car is then built again with it (as when an XP car's model arrives), a garage car takes it where it stands.
 function fitWheels( c, wid = wheelOf( c.id ) ) {
 
-	if ( ! c.setWheels || c.setWheels( wid, stanceOf( c.id ) ) ) { if ( c.aeroSet && c.aeroSet.includes( 'discs' ) ) fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); return; } // the discs sit on the wheel that is on
+	if ( ! c.setWheels || c.setWheels( wid, stanceOf( c.id ) ) ) { fitEngine( c ); if ( c.aeroSet && c.aeroSet.includes( 'discs' ) ) fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); return; } // the discs sit on the wheel that is on
 	wheelPack().then( ok => {
 
 		if ( ! ok ) return;
 		if ( c === car ) makeCar( c.id );
-		else if ( showCache.get( c.id ) === c ) { c.setWheels( c === showCar && c.id === S.car && gwPeek || wheelOf( c.id ), stanceOf( c.id ) ); fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); refreshUI(); }
+		else if ( showCache.get( c.id ) === c ) { c.setWheels( c === showCar && c.id === S.car && gwPeek || wheelOf( c.id ), stanceOf( c.id ) ); fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); fitEngine( c ); refreshUI(); }
 
 	} );
 
@@ -1145,6 +1150,35 @@ function fitSpoiler( c, sid = spoilerOf( c.id ) ) {
 // the aero parts (car.js setAero): built from the car's own shell, no file to wait for
 const aeroPeek = () => gaPeek ? { ...aeroOf( S.car ), [ gaPeek ]: 1 } : aeroOf( S.car );
 function fitAero( c, set = aeroOf( c.id ) ) { if ( c.setAero ) c.setAero( set ); }
+// the engine parts that show on the car (car.js setEngine): the tailpipe and the brakes (behind the wheel that is on)
+function fitEngine( c ) {
+
+	if ( ! c.setEngine ) return;
+	const e = engineOf( c.id ), sp = specOf( c.id );
+	if ( gePeek && c === showCar && c.id === S.car ) e[ partKind( gePeek ) ] = partStage( gePeek );
+	c.setEngine( { exhaust: sp && sp.ev ? 0 : e.exhaust || 0, brakes: e.brakes || 0 } );
+
+}
+// a part's name for the car in question: 'Turbo Sport', 'Kompressor Race'
+function partName( p, id = S.car ) { return t( engineName( ENGINE.find( k => k.kind === partKind( p ) ), specOf( id ) ) ) + ' ' + STAGES[ partStage( p ) - 1 ]; }
+// one stage of a kind at a time; a click on the one that is on takes it off; a locked one is only looked at
+function pickEngine( p ) {
+
+	const k = partKind( p ), n = partStage( p );
+	if ( ! engineIsOpen( p ) ) { gePeek = gePeek === p ? null : p; track( 'set', 'enginepeek', p ); }
+	else {
+
+		gePeek = null;
+		const e = { ...( S.engine[ S.car ] || {} ) };
+		if ( e[ k ] === n ) delete e[ k ]; else e[ k ] = n;
+		S.engine[ S.car ] = e; store.set( 'engine', S.engine ); track( 'set', 'engine', p + ( e[ k ] ? ':on' : ':off' ) ); respec(); engineTune();
+
+	}
+	if ( showCar && showCar.id === S.car ) fitEngine( showCar );
+	carStale = true;
+	refreshUI();
+
+}
 function pickAero( id ) {
 
 	if ( ! aeroIsOpen( id ) ) { gaPeek = gaPeek === id ? null : id; track( 'set', 'aeropeek', id ); }
@@ -1193,13 +1227,20 @@ function applyRide() {
 function applyTune() {
 
 	applyRide();
-	vehicle.popK = S.exhaust ? 2.2 : 1;
-	audio.exhaust = S.exhaust;
+	engineTune();
+
+}
+// the pops and the old recordings' loudness follow the exhaust and the ECU; the engine voice takes the parts itself (voiceCfg)
+function engineTune() {
+
+	const e = engineOf( S.car );
+	vehicle.popK = 1 + 0.4 * ( e.exhaust || 0 ) + 0.3 * ( e.ecu || 0 );
+	audio.exhaust = e.exhaust || 0;
 
 }
 
 // How each option is drawn: cyc = value with arrows, seg = every value as a button, sw = colour chips, slider = a volume slider.
-const UI = { model: 'seg', phys: 'seg', aid: 'seg', abs: 'seg', tc: 'seg', esc: 'seg', steer: 'seg', brake: 'seg', box: 'seg', car: 'cyc', color: 'sw', rim: 'sw', wsize: 'seg', wwidth: 'seg', woff: 'seg', wcam: 'seg', height: 'seg', exhaust: 'seg', place: 'cyc', cam: 'cyc', cfov: 'cyc', tilt: 'seg', susp: 'seg', rush: 'seg', tacho: 'seg', fps: 'seg', detail: 'cyc', sfx: 'slider', music: 'slider', dthold: 'tune', dtgas: 'tune', dtspin: 'tune', dtcap: 'tune', dtcarry: 'tune', dtpush: 'tune' };
+const UI = { model: 'seg', phys: 'seg', aid: 'seg', abs: 'seg', tc: 'seg', esc: 'seg', steer: 'seg', brake: 'seg', box: 'seg', car: 'cyc', color: 'sw', rim: 'sw', wsize: 'seg', wwidth: 'seg', woff: 'seg', wcam: 'seg', height: 'seg', place: 'cyc', cam: 'cyc', cfov: 'cyc', tilt: 'seg', susp: 'seg', rush: 'seg', tacho: 'seg', fps: 'seg', detail: 'cyc', sfx: 'slider', music: 'slider', dthold: 'tune', dtgas: 'tune', dtspin: 'tune', dtcap: 'tune', dtcarry: 'tune', dtpush: 'tune' };
 const muteMem = {};
 const pctText = v => v <= 0 ? t( 'Väljas' ) : Math.round( v * 100 ) + '%';
 
@@ -1274,7 +1315,7 @@ const DTUNES = [ 'dthold', 'dtgas', 'dtspin', 'dtcap', 'dtcarry', 'dtpush' ];
 buildOpts( $( 'mdtune' ), DTUNES ); buildOpts( $( 'pdtune' ), DTUNES );
 for ( const id of [ 'mdtune-reset', 'pdtune-reset' ] ) $( id ).onclick = () => { driftTune( DRIFT0 ); store.set( 'dtune', { ...DTUNE } ); refreshUI(); };
 buildOpts( $( 'pdrive' ), isTouch ? [ 'cam', 'tilt', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'rush', 'tacho' ] );
-buildOpts( $( 'popts' ), [ 'car', 'color', 'rim', 'height', 'susp', 'exhaust' ] );
+buildOpts( $( 'popts' ), [ 'car', 'color', 'rim', 'height', 'susp' ] );
 buildOpts( $( 'pgfx' ), [ 'lang', 'detail', 'fps' ] );
 buildOpts( $( 'psound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
 buildOpts( $( 'hopts' ), [ 'place' ] );
@@ -1317,7 +1358,27 @@ for ( const a of AERO ) {
 	$( 'gae' ).append( b );
 
 }
-buildOpts( $( 'gopts' ), [ 'height', 'susp', 'exhaust' ] );
+// the engine parts (20 Dec 2026): six kinds, each a row of three stages. The pictures are one strip, public/engine-parts.webp
+// (scripts/icons/engine.py), a row per kind and engine sort; the names and pictures follow the car (refreshUI)
+const ENG_ROW = { turbo: 0, 'turbo-na': 1, 'turbo-ev': 2, exhaust: 3, 'exhaust-ev': 4, ecu: 5, weight: 6, tyres: 7, brakes: 8 };
+for ( const k of ENGINE ) {
+
+	const g = document.createElement( 'div' );
+	g.className = 'ekind'; g.dataset.k = k.kind;
+	g.innerHTML = '<h4></h4><p></p><div class="erow"></div>';
+	for ( const n of [ 1, 2, 3 ] ) {
+
+		const id = k.kind + n, b = document.createElement( 'button' );
+		b.className = 'wcard nav'; b.dataset.e = id;
+		b.innerHTML = `<i></i><b>${ STAGES[ n - 1 ] }</b><small class="fx"></small><em></em>`;
+		b.onclick = () => { pickEngine( id ); focusOn( b ); };
+		g.lastChild.append( b );
+
+	}
+	$( 'geng' ).append( g );
+
+}
+buildOpts( $( 'gopts' ), [ 'height', 'susp' ] );
 
 // the garage: every car on one grid, no groups to open (Martin, 9 Dec 2026: the cars were hidden in three tabs). Each card
 // says which progression it belongs to (from the start, the XP road with its level, the Tallinn badges with their count).
@@ -1349,13 +1410,14 @@ function setGarageCat( k ) {
 	// a car with its own livery has no paint or wheel page: its setup shows
 	// v4 (14 Dec 2026): the car list is the first page (Autod); Embleem opens the emblem editor; a locked car shows the list only
 	if ( k === 'emblem' ) { showView( 'emblem', { push: true } ); return; }
-	if ( ! [ 'cars', 'info', 'paint', 'wheels', 'wings', 'aero', 'setup' ].includes( k ) ) k = 'cars';
+	if ( ! [ 'cars', 'info', 'paint', 'wheels', 'wings', 'aero', 'engine', 'setup' ].includes( k ) ) k = 'cars';
 	if ( $( 'v-garage' ).classList.contains( 'lockv' ) && k !== 'info' ) k = 'cars';
 	if ( k === 'info' && ! document.body.classList.contains( 'nrw' ) && ! document.body.classList.contains( 'short' ) ) k = 'cars'; // a computer shows the card all the time
 	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && k === 'paint' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'notune' ) && k === 'wheels' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'nowing' ) && k === 'wings' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'noaero' ) && k === 'aero' ) k = 'setup';
+	if ( $( 'v-garage' ).classList.contains( 'noengine' ) && k === 'engine' ) k = 'setup';
 	if ( $( 'v-garage' ).dataset.gc !== k ) document.querySelector( '#v-garage .panel .scroll' ).scrollTop = 0; // every page starts at its top, not where the car list was left
 	$( 'v-garage' ).dataset.gc = k;
 	for ( const b of $( 'g-cat' ).children ) { const on = b.dataset.c === k; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-selected', on ); }
@@ -1380,7 +1442,7 @@ $( 'g-go' ).onclick = garageGo;
 // garage: an open car becomes the one you drive, a locked one is only shown (with what is still missing)
 function garagePick( id ) {
 
-	gwPeek = null; gsPeek = null; gaPeek = null;
+	gwPeek = null; gsPeek = null; gaPeek = null; gePeek = null;
 	if ( carOpen( id ) ) selectCar( id );
 	else { gview = id; track( 'set', 'peek', id ); refreshUI(); }
 	warmGarage();
@@ -1435,7 +1497,7 @@ function refreshUI() {
 
 	}
 
-	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gsPeek = null; gaPeek = null; }
+	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gsPeek = null; gaPeek = null; gePeek = null; }
 	const vid = viewId(), nF = tokensFound(), nAll = tokensAll();
 	for ( const b of document.querySelectorAll( '.gcard' ) ) {
 
@@ -1466,6 +1528,34 @@ function refreshUI() {
 	$( 'v-garage' ).classList.toggle( 'notune', ! carTunable( vid ) );
 	$( 'v-garage' ).classList.toggle( 'nowing', ! carSpoilers( vid ) );
 	$( 'v-garage' ).classList.toggle( 'noaero', ! carAero( vid ) );
+	$( 'v-garage' ).classList.toggle( 'noengine', ! carEngine( vid ) );
+	if ( carEngine( vid ) ) {
+
+		const on = engineOf( vid ), sp = specOf( vid ), sort = engineSort( sp );
+		for ( const g of $( 'geng' ).querySelectorAll( '.ekind' ) ) {
+
+			const k = ENGINE.find( q => q.kind === g.dataset.k );
+			g.children[ 0 ].textContent = t( engineName( k, sp ) );
+			g.children[ 1 ].textContent = t( sort === 'ev' && k.evLine || k.line );
+			const y = ( ENG_ROW[ k.kind + '-' + sort ] ?? ENG_ROW[ k.kind ] ) / 8 * 100;
+			for ( const b of g.querySelectorAll( '.wcard' ) ) {
+
+				const id = b.dataset.e, n = partStage( id ), open = engineIsOpen( id ), is = on[ k.kind ] === n;
+				b.firstChild.style.backgroundPosition = `${ ( n - 1 ) * 50 }% ${ y }%`;
+				b.setAttribute( 'aria-pressed', !! ( is || gePeek === id ) );
+				b.setAttribute( 'aria-label', partName( id, vid ) );
+				b.classList.toggle( 'locked', ! open );
+				srcTag( b, ENGINE_UNLOCKS[ id ], open ); fxLine( b, vid, id );
+				if ( open ) b.querySelector( 'em' ).textContent = t( is ? 'Peal' : 'Sinu oma' );
+
+			}
+
+		}
+		const u = gePeek && ENGINE_UNLOCKS[ gePeek ];
+		$( 'geng-info' ).textContent = u ? lockText( u ) : '';
+		if ( u ) $( 'geng' ).querySelector( `[data-k=${ partKind( gePeek ) }]` ).append( $( 'geng-info' ) ); // under the row it is about
+
+	}
 	{
 
 		const on = aeroOf( S.car );
@@ -2881,7 +2971,7 @@ function openLiveRoom( r ) {
 			L.forEach( ( q, i ) => {
 
 				const b = mkEl( 'button', 'lbr nav' + ( q.u === account.user ? ' mine' : '' ) );
-				b.append( mkEl( 'i', '', i + 1 ), mkEl( 'b', '', q.u ), mkEl( 'u', '', q.lv || '–' ), carCell( q.car ), mkEl( 'em', '', career.districtOf( q.x, q.z ) ) );
+				b.append( mkEl( 'i', '', i + 1 ), mkEl( 'b', '', q.u ), mkEl( 'u', '', q.lv || '–' ), carCell( q.car, q.pi ), mkEl( 'em', '', career.districtOf( q.x, q.z ) ) );
 				b.title = t( 'Sõida tema juurde' );
 				b.onclick = () => { if ( q.u !== account.user ) toThem( q ); };
 				sheet.append( b );
@@ -4761,7 +4851,7 @@ const audio = {
 			this.mixSet( c.off, fT, Math.sqrt( 1 - m ) * ( 1 - hand ) );
 			// load: an engine pulling hard sounds fuller and brighter than one revving free with the clutch in
 			const ld = Math.max( 0, Math.min( 1, vehicle.load ?? m ) );
-			const vol = 1.7 * ( 0.3 + m * 0.3 + ld * 0.14 ) * ( rS < rpm - 1 ? 0.45 + 0.75 * cutK : 1 ) * mute * ( this.exhaust ? 1.3 : 1 ) * ( this.synthOn() ? 0 : 1 );
+			const vol = 1.7 * ( 0.3 + m * 0.3 + ld * 0.14 ) * ( rS < rpm - 1 ? 0.45 + 0.75 * cutK : 1 ) * mute * ( 1 + 0.1 * ( this.exhaust || 0 ) ) * ( this.synthOn() ? 0 : 1 );
 			if ( c.loops[ 0 ].src ) for ( const l of c.loops ) {
 
 				l.g.gain.setTargetAtTime( l.w * vol, t, 0.035 );
@@ -5011,14 +5101,14 @@ const audio = {
 		E.bus.gain.setTargetAtTime( on ? 1.6 * mute : 0, t, 0.05 );
 		if ( ! on ) return;
 		const r = Math.max( 0, rpm ), f = r / 60 * 4, thr = Math.max( 0, Math.min( 1, throttle ) ), ld = Math.max( 0, Math.min( 1, vehicle.load ?? thr ) );
-		const mov = Math.min( 1, r / 1200 ), regen = thr < 0.1 && speed > 3 ? 1 : 0;
+		const mov = Math.min( 1, r / 1200 ), iv = engineOf( S.car ).turbo || 0, regen = thr < 0.1 && speed > 3 ? 1 : 0;
 		const lv = mov * ( 0.12 + 0.55 * ld + 0.12 * regen );
 		E.m.o.frequency.setTargetAtTime( Math.max( 20, f ), t, 0.02 ); E.m.g.gain.setTargetAtTime( 0.05 * lv, t, 0.04 );
-		E.h2.o.frequency.setTargetAtTime( Math.max( 40, f * 2 ), t, 0.02 ); E.h2.g.gain.setTargetAtTime( 0.022 * lv, t, 0.04 );
-		E.gear.o.frequency.setTargetAtTime( Math.max( 60, r / 60 * 9 ), t, 0.02 ); E.gear.g.gain.setTargetAtTime( 0.03 * mov * ( 0.3 + 0.5 * ld + 0.4 * regen ), t, 0.05 );
+		E.h2.o.frequency.setTargetAtTime( Math.max( 40, f * 2 ), t, 0.02 ); E.h2.g.gain.setTargetAtTime( 0.022 * ( 1 + 0.5 * iv ) * lv, t, 0.04 );
+		E.gear.o.frequency.setTargetAtTime( Math.max( 60, r / 60 * ( 9 + iv ) ), t, 0.02 ); E.gear.g.gain.setTargetAtTime( 0.03 * ( 1 + 0.25 * iv ) * mov * ( 0.3 + 0.5 * ld + 0.4 * regen ), t, 0.05 );
 		// the inverter: steps up through a few notes below ~70 km/h, gone above
 		const lowK = Math.max( 0, 1 - speed / 20 ) * mov;
-		const step = 600 * ( 1 + Math.floor( Math.min( 4, speed / 4 ) ) * 0.25 );
+		const step = 600 * ( 1 + 0.12 * iv ) * ( 1 + Math.floor( Math.min( 4, speed / 4 ) ) * 0.25 );
 		E.pwm.frequency.setTargetAtTime( step + f * 0.5, t, 0.03 ); E.pwmG.gain.setTargetAtTime( 0.03 * lowK * ( 0.3 + 0.7 * thr ), t, 0.05 );
 		E.hg.gain.setTargetAtTime( 0.05 * ld * mov, t, 0.08 ); E.hf.frequency.setTargetAtTime( 300 + f * 0.3, t, 0.1 );
 
@@ -5089,10 +5179,12 @@ const audio = {
 	},
 	voiceCfg( id ) {
 
-		if ( ! this.voice || this.voiceCar === id ) return;
-		this.voiceCar = id;
+		// the engine parts change the voice (engine-voices.js tuneVoice): the same car with another turbo is another voice
+		const e = engineOf( id ), key = `${ id }${ e.turbo || 0 }${ e.exhaust || 0 }${ e.ecu || 0 }`;
+		if ( ! this.voice || this.voiceCar === key ) return;
+		this.voiceCar = key;
 		const spec = CAR_SPECS.find( s => s.id === id ) || {};
-		this.voiceC = voiceFor( id, spec );
+		this.voiceC = voiceFor( id, spec, e );
 		this.voice.port.postMessage( { cfg: this.voiceC } );
 
 	},
@@ -5103,12 +5195,14 @@ const audio = {
 		if ( ! on ) { if ( this.tb ) this.tb.gain.setTargetAtTime( 0, t, 0.05 ); return; }
 		this.voiceCfg( S.car );
 		const sp = vehicle.spec || {}, thr = Math.max( 0, Math.min( 1, throttle ) );
+		// a supercharger has no lag: its boost is the revs and the throttle, only for the ear
+		const boost = sp.turbo ? vehicle.boost || 0 : this.voiceC && this.voiceC.charger ? ( 0.25 + 0.75 * thr ) * Math.min( 1, rpm / ( vehicle.redline || 7000 ) ) : 0;
 		if ( this.tb ) {
 
 			// the turbine has its own inertia: it spins up behind the boost and runs down slowly after a lift. The recording is
 			// pitched with it (its own whistle sits near 6.8 kHz) and is loudest while the wheel gains speed
 			const c = this.voiceC || {}, dt = Math.min( 0.1, Math.max( 0.001, t - this.tbT ) ); this.tbT = t;
-			const b = sp.turbo && c.turbo ? vehicle.boost || 0 : 0, want = thr > 0.05 ? b : b * 0.6, s0 = this.spin;
+			const b = c.turbo ? boost : 0, want = thr > 0.05 ? b : b * 0.6, s0 = this.spin;
 			this.spin += ( want - this.spin ) * ( 1 - Math.exp( - dt / ( want > this.spin ? c.spool ?? 0.3 : 0.75 ) ) );
 			this.spinV += ( Math.max( 0, ( this.spin - s0 ) / dt ) - this.spinV ) * Math.min( 1, dt * 12 );
 			const sn = this.spin, lev = sn * ( 0.2 * sn + 0.3 * sn * thr + Math.min( 1.1, this.spinV * 0.75 ) );
@@ -5116,8 +5210,8 @@ const audio = {
 			this.tbSrc.playbackRate.setTargetAtTime( Math.max( 0.2, Math.min( 1.3, ( 0.3 + 0.5 * Math.pow( sn, 1.2 ) ) * ( c.whF || 1 ) ) ), t, 0.04 );
 
 		}
-		this.voice.port.postMessage( { set: { rpm, thr, load: Math.max( 0, Math.min( 1, vehicle.load ?? thr ) ), boost: sp.turbo ? vehicle.boost || 0 : 0,
-			cut: rpm >= ( sp.limit || 7500 ) - 80 && thr > 0.3 ? 1 : 0, shift: vehicle.shiftT > 0 && thr > 0.3 ? 1 : 0, redline: vehicle.redline || 7000, idle: sp.idle || IDLE, on: 1, vol: 1, sport: this.exhaust ? 1 : 0, fx: 0, turboVol: [ 0.5, 1, 1.6 ][ S.turbo ] ?? 1 } } );
+		this.voice.port.postMessage( { set: { rpm, thr, load: Math.max( 0, Math.min( 1, vehicle.load ?? thr ) ), boost,
+			cut: rpm >= ( sp.limit || 7500 ) - 80 && thr > 0.3 ? 1 : 0, shift: vehicle.shiftT > 0 && thr > 0.3 ? 1 : 0, redline: vehicle.redline || 7000, idle: sp.idle || IDLE, on: 1, vol: 1, sport: 0, fx: 0, turboVol: [ 0.5, 1, 1.6 ][ S.turbo ] ?? 1 } } );
 
 	},
 	voiceEv( kind, k ) { if ( this.synthOn() ) { this.voice.port.postMessage( { ev: kind, k } ); return true; } return false; },
@@ -6121,13 +6215,13 @@ async function liveCount() {
 
 }
 setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( ! liveCountT || performance.now() - liveCountT > 29000 ) ) { liveCountT = performance.now(); liveCount(); } }, 5000 );
-const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', paint: 0, lv: 0, playing: false };
+const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', pi: 0, paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.football = football; football.onGoal = ( L, e, who, age ) => game.fbGoal( L, e, who, age );
 game.stunt = stuntpark;
 hub = initHub( { life: () => life, myPlaces, eventPic, $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
-	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car,
-	setupLine: () => [ 'height', 'susp', 'exhaust' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' | ' ),
+	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car, piOf: id => tunedPi( id ),
+	setupLine: () => [ 'height', 'susp' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' | ' ),
 	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
 
 // ---------- the career (src/career.js): districts, the next goal, onboarding, food, courier, street records, daily drive ----------
@@ -6427,6 +6521,10 @@ function checkUnlocks() {
 	for ( const id of WHEEL_ORDER ) if ( wheelIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'wheel', id ); if ( ! TUNE_ALL ) toast( t( 'Uus velg garaažis: %n' ).replace( '%n', WHEEL_DATA[ id ].name ), 3500 ); }
 	for ( const a of AERO ) if ( aeroIsOpen( a.id ) && ! shownParts.has( a.id ) ) { shownParts.add( a.id ); track( 'unlock', 'aero', a.id ); if ( ! TUNE_ALL && ! firstParts ) toast( t( 'Uus aerojupp garaažis: %n' ).replace( '%n', t( a.name ) ), 3500 ); }
 	for ( const id of SPOILER_ORDER ) if ( spoilerIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'spoiler', id ); if ( ! TUNE_ALL && ! firstParts ) toast( t( 'Uus tiib garaažis: %n' ).replace( '%n', SPOILER_DATA[ id ].name ), 3500 ); }
+	const firstEng = ! ENGINE_IDS.some( id => shownParts.has( id ) ); // a save from before the engine parts: what is open then is told in one line
+	const newEng = ENGINE_IDS.filter( id => engineIsOpen( id ) && ! shownParts.has( id ) ), tellEng = ! TUNE_ALL && ! firstParts;
+	for ( const id of newEng ) { shownParts.add( id ); track( 'unlock', 'engine', id ); if ( tellEng && ( ! firstEng || newEng.length === 1 ) ) toast( t( 'Uus mootorijupp garaažis: %n' ).replace( '%n', partName( id ) ), 3500 ); }
+	if ( firstEng && newEng.length > 1 && tellEng ) toast( t( 'Garaažis on nüüd mootorijupid. Sul on avatud %n.' ).replace( '%n', newEng.length ), 4500 );
 	firstParts = false;
 	store.set( 'partsShown', [ ...shownParts ] );
 	store.set( 'unlocksShown', [ ...shownUnlocks ] );
@@ -8450,7 +8548,7 @@ function frame( now ) {
 	stage( 'live' );
 	{ const m = liveMe, rev = vehicle.gear === - 1; m.pos = vehicle.vpos; m.quat = vehicle.quat; m.speed = vehicle.speed; m.steer = vehicle.steer; m.rpm = vehicle.rpm;
 		m.brake = inMenu ? 0 : rev ? ctl.throttle : ctl.brake; m.reverse = ! inMenu && rev; m.nitro = NOS.on; m.run = !! game.run || bench.on;
-		m.car = S.car; m.paint = S.colors[ S.car ] || 0; m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo || !! replay;
+		m.car = S.car; m.pi = tunedPi( S.car ); m.paint = S.colors[ S.car ] || 0; m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo || !! replay;
 		try { live.update( dt, m ); } catch ( e ) { if ( ! live.err ) { live.err = 1; console.warn( 'live', e ); track( 'error', 'live', String( e && e.message ).slice( 0, 80 ) ); } } }
 	car.shadow.position.set( vehicle.vpos.x, gy + 0.1, vehicle.vpos.z );
 	car.shadow.rotation.z = vehicle.yaw;

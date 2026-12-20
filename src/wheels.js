@@ -89,7 +89,7 @@ export function tunedWheel( id, o ) {
 	const mine = k => { if ( ! mats.has( k ) ) mats.set( k, k.clone() ); return mats.get( k ); };
 	const paint = D.paint || [];
 	for ( const c of mats.values() ) if ( c.userData.rim0 && paint.includes( c.name.split( ':' )[ 1 ] ) && ! rims.includes( c ) ) rims.push( c );
-	let still = null;
+	let still = null; const brake = [];
 	if ( D.whole ) {
 
 		// the whole wheel keeps its own shape: only as wide as it is, scaled to the car's tyre radius, but never narrower
@@ -107,18 +107,18 @@ export function tunedWheel( id, o ) {
 		// what shows between the spokes: a brake disc that turns and the caliper that does not
 		const dr = r * ( o.front ? 0.8 : 0.72 );
 		const disc = new THREE.Mesh( new THREE.CylinderGeometry( dr, dr, 0.016, 32 ).rotateZ( Math.PI / 2 ), mine( DISC ) ); disc.position.x = - W * 0.08;
-		if ( o.brakes !== false ) turn.add( disc );
+		if ( o.brakes !== false ) { turn.add( disc ); brake.push( disc ); }
 		still = new THREE.Group(); if ( o.side < 0 ) still.rotation.y = Math.PI;
 		const a0 = o.front ? - 0.5 : Math.PI - 0.4, a1 = o.front ? 0.5 : Math.PI + 0.4, sh = new THREE.Shape();
 		sh.absarc( 0, 0, dr + 0.012, a0, a1, false ); sh.absarc( 0, 0, dr * 0.6, a1, a0, true ); sh.closePath();
 		// drawn in ( z, y ), pushed out along the axle; on the right-hand wheel the half turn would put it behind the axle
 		const cal = new THREE.Mesh( new THREE.ExtrudeGeometry( sh, { depth: 0.05, bevelEnabled: false, curveSegments: 10 } ).rotateY( - Math.PI / 2 ), mine( CALIPER ) );
 		cal.position.x = - W * 0.08 + 0.025; if ( o.side < 0 ) cal.rotation.x = Math.PI;
-		if ( o.brakes !== false ) still.add( cal );
+		if ( o.brakes !== false ) { still.add( cal ); brake.push( cal ); }
 
 	}
 
-	return { spin, still, rims, whole: !! D.whole };
+	return { spin, still, rims, whole: !! D.whole, brake }; // brake: the disc and caliper, hidden when the car has tuned ones on (car.js setEngine)
 
 }
 // rim colour on a tuned wheel's paintable materials: null = as the wheel came

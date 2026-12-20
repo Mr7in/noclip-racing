@@ -26,6 +26,7 @@
 //   room text fbs (the match: on, left ms, score, teams { id: 0 Kodu | 1 Külalised }, goals { id: n }, owner, own, k: 1 at a
 //     kick-off), fbg (a goal: team, by, u, score, own), fbe (over: why, score, teams, goals).
 
+import { stockPi } from '../src/pi.js';
 import { DurableObject } from 'cloudflare:workers';
 
 export const CAP = 64;            // players in one room (Martin, 14 Dec 2026: 64)
@@ -53,6 +54,7 @@ async function sha256( s ) {
 
 }
 
+const piOk = ( pi, car ) => { const s = stockPi( car ); return Number.isInteger( pi ) && s && pi >= s && pi <= s + 320 ? pi : 0; }; // the car's index with its tuning parts, 0 = the factory one
 const carOk = c => typeof c === 'string' && /^[a-z0-9_-]{1,24}$/.test( c );
 const paintOk = p => ( Number.isInteger( p ) && p >= 0 && p < 64 ) || ( typeof p === 'string' && /^#[0-9a-f]{6}$/i.test( p ) );
 
@@ -187,14 +189,14 @@ export class LiveRoom extends DurableObject {
 		this.req ++;
 		const pair = new WebSocketPair(), [ client, server ] = Object.values( pair );
 		this.ctx.acceptWebSocket( server );
-		const p = { id: 0, room: this.name, uid: 0, u: '', car: '', paint: 0, lv: 0, vis: false, x: NaN, y: 0, z: NaN, t: 0, win: 0, winT: 0, dotsT: 0, at: Date.now() };
+		const p = { id: 0, room: this.name, uid: 0, u: '', car: '', paint: 0, lv: 0, pi: 0, vis: false, x: NaN, y: 0, z: NaN, t: 0, win: 0, winT: 0, dotsT: 0, at: Date.now() };
 		this.P.set( server, p );
 		server.serializeAttachment( this.att( p ) );
 		return new Response( null, { status: 101, webSocket: client } );
 
 	}
 
-	att( p ) { return { id: p.id, room: p.room, uid: p.uid, u: p.u, car: p.car, paint: p.paint, lv: p.lv, vis: p.vis }; }
+	att( p ) { return { id: p.id, room: p.room, uid: p.uid, u: p.u, car: p.car, paint: p.paint, lv: p.lv, pi: p.pi, vis: p.vis }; }
 
 	send( ws, m ) { try { ws.send( typeof m === 'string' || m instanceof ArrayBuffer || ArrayBuffer.isView( m ) ? m : JSON.stringify( m ) ); } catch { /* gone */ } }
 
@@ -243,12 +245,13 @@ export class LiveRoom extends DurableObject {
 			p.id = this.nextId ++; if ( this.nextId > 65000 ) this.nextId = 1;
 			p.car = carOk( j.car ) ? j.car : 'rally'; p.paint = paintOk( j.paint ) ? j.paint : 0;
 			p.lv = Number.isInteger( j.lv ) && j.lv > 0 && j.lv < 1000 ? j.lv : 0;
+			p.pi = piOk( j.pi, p.car );
 			p.t = now;
 			ws.serializeAttachment( this.att( p ) );
 			const others = [];
-			for ( const q of this.P.values() ) if ( q !== p && q.id && q.vis ) others.push( { id: q.id, u: q.u, car: q.car, paint: q.paint, lv: q.lv } );
+			for ( const q of this.P.values() ) if ( q !== p && q.id && q.vis ) others.push( { id: q.id, u: q.u, car: q.car, paint: q.paint, lv: q.lv, pi: q.pi } );
 			this.send( ws, { t: 'w', id: p.id, room: this.name, vis: p.vis, level: this.level, n: this.headcount(), cap: CAP, near: NEAR, players: others } );
-			if ( p.vis ) this.toAll( { t: 'j', id: p.id, u: p.u, car: p.car, paint: p.paint, lv: p.lv }, ws );
+			if ( p.vis ) this.toAll( { t: 'j', id: p.id, u: p.u, car: p.car, paint: p.paint, lv: p.lv, pi: p.pi }, ws );
 			this.dots( ws, p, now );
 			this.report();
 			return;
@@ -260,10 +263,10 @@ export class LiveRoom extends DurableObject {
 		if ( j.t === 'car' && p.id ) {
 
 			if ( ! carOk( j.car ) || ! paintOk( j.paint ) ) return;
-			p.car = j.car; p.paint = j.paint;
+			p.car = j.car; p.paint = j.paint; p.pi = piOk( j.pi, p.car );
 			if ( Number.isInteger( j.lv ) && j.lv > 0 && j.lv < 1000 ) p.lv = j.lv;
 			ws.serializeAttachment( this.att( p ) );
-			if ( p.vis ) this.toAll( { t: 'c', id: p.id, car: p.car, paint: p.paint, lv: p.lv }, ws );
+			if ( p.vis ) this.toAll( { t: 'c', id: p.id, car: p.car, paint: p.paint, lv: p.lv, pi: p.pi }, ws );
 
 		}
 
@@ -419,7 +422,7 @@ export class LiveRoom extends DurableObject {
 
 		// n: everyone in the room, guests too (the page's room list shows how full each is)
 		const out = [];
-		for ( const q of this.P.values() ) if ( q.id && q.vis && q.u && Number.isFinite( q.x ) ) out.push( { u: q.u, car: q.car, lv: q.lv, x: Math.round( q.x ), z: Math.round( q.z ), room: this.name } );
+		for ( const q of this.P.values() ) if ( q.id && q.vis && q.u && Number.isFinite( q.x ) ) out.push( { u: q.u, car: q.car, lv: q.lv, pi: q.pi, x: Math.round( q.x ), z: Math.round( q.z ), room: this.name } );
 		return { n: this.headcount(), players: out };
 
 	}

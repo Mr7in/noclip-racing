@@ -1,0 +1,151 @@
+<!doctype html><meta charset="utf-8"><base href="/"><title>engine part tiles</title><body style="margin:0;background:#12151a">
+<script type="module">
+// The garage's pictures of the engine parts (tuning stage 5): python3 scripts/icons/engine.py -> public/engine-parts.webp.
+// Rows: turbo, supercharger, inverter, exhaust, battery cooling, ECU, weight, tyres, brakes (ROWS in src/main.js); columns Street, Sport, Race.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { KIT, tailpipe, brakeKit, TIP_R } from '/src/engine-kit.js';
+const S = 320, renderer = new THREE.WebGLRenderer( { antialias: true, alpha: true, preserveDrawingBuffer: true } );
+renderer.setSize( S, S ); renderer.setClearColor( 0, 0 ); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator( renderer ).fromScene( new RoomEnvironment(), 0.03 ).texture; scene.environmentIntensity = 0.9;
+const sun = new THREE.DirectionalLight( 0xffffff, 2.4 ); sun.position.set( 3, 5, 4 ); scene.add( sun, new THREE.HemisphereLight( 0xcfe0ff, 0x30343c, 0.8 ) );
+const cam = new THREE.PerspectiveCamera( 22, 1, 0.05, 50 );
+const std = ( c, m, r, o ) => new THREE.MeshStandardMaterial( { color: c, metalness: m, roughness: r, ...o } );
+const alu = std( 0xc9cdd3, 0.85, 0.38 ), cast = std( 0x8f949b, 0.7, 0.55 ), iron = std( 0x5c4a40, 0.6, 0.7 ), black = std( 0x17181b, 0.3, 0.5 ), rubber = std( 0x121214, 0, 0.85 ), gold = std( 0xd9a93a, 0.95, 0.28 ), blue = std( 0x2463c9, 0.55, 0.35 ), red = std( 0xc2202a, 0.45, 0.38 ), orange = std( 0xff6a13, 0.1, 0.5 ), dark = std( 0x08080a, 0.1, 0.9, { side: THREE.DoubleSide } ), green = std( 0x2f9e5b, 0.4, 0.4 );
+const weave = () => { const c = document.createElement( 'canvas' ); c.width = c.height = 64; const g = c.getContext( '2d' ); g.fillStyle = '#1b1c1f'; g.fillRect( 0, 0, 64, 64 ); for ( let y = 0; y < 8; y ++ ) for ( let x = 0; x < 8; x ++ ) { g.fillStyle = ( x + y ) % 4 < 2 ? '#3a3c42' : '#17181b'; g.fillRect( x * 8, y * 8, 8, 8 ); } const t = new THREE.CanvasTexture( c ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set( 5, 5 ); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const carbon = std( 0xffffff, 0.35, 0.3, { map: weave(), side: THREE.DoubleSide } );
+const M = ( g, m, p, r ) => { const o = new THREE.Mesh( g, m ); if ( p ) o.position.set( ...p ); if ( r ) o.rotation.set( ...r ); return o; };
+const cyl = ( r0, r1, h, n = 40 ) => new THREE.CylinderGeometry( r0, r1, h, n );
+const box = ( x, y, z ) => new THREE.BoxGeometry( x, y, z );
+const tube = ( P, r ) => new THREE.TubeGeometry( new THREE.CatmullRomCurve3( P.map( p => new THREE.Vector3( ...p ) ) ), 40, r, 14 );
+// a snail: the tube swells round the wheel and leaves on a tangent (the axle along Z)
+function volute( R, r0, r1, out ) {
+
+	const P = [], I = [], N = 72, K = 18;
+	for ( let i = 0; i <= N; i ++ ) { const a = i / N * Math.PI * 2, r = r0 + ( r1 - r0 ) * i / N; for ( let k = 0; k <= K; k ++ ) { const b = k / K * Math.PI * 2, q = R + r * Math.cos( b ) + r * 0.6; P.push( Math.cos( a ) * q, Math.sin( a ) * q, r * Math.sin( b ) ); } }
+	for ( let i = 0; i < N; i ++ ) for ( let k = 0; k < K; k ++ ) { const a = i * ( K + 1 ) + k, b = a + K + 1; I.push( a, b, a + 1, b, b + 1, a + 1 ); }
+	const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); g.setIndex( I ); g.computeVertexNormals();
+	const o = new THREE.Group(); o.userData.x = R + r1 * 0.6; o.add( [ g, M( cyl( r1, r1 * 1.05, out ), null, [ R + r1 * 0.6, out / 2, 0 ] ).geometry ].map( ( q, i ) => i ? M( q, null, [ R + r1 * 0.6, out / 2, 0 ] ) : M( q, null ) )[ 0 ] );
+	o.add( M( cyl( r1, r1 * 1.05, out ), null, [ R + r1 * 0.6, out / 2, 0 ] ), M( cyl( r1 * 1.2, r1 * 1.2, 0.05 ), null, [ R + r1 * 0.6, out, 0 ] ) );
+	return o;
+
+}
+const mat = ( g, m ) => { g.traverse( o => { if ( o.isMesh ) { o.material = m; } } ); m.side = THREE.DoubleSide; return g; };
+const D = {
+	turbo( n ) {
+
+		const g = new THREE.Group(), k = [ 0.66, 0.84, 1.04 ][ n - 1 ], c = mat( volute( 0.34, 0.07, 0.17, 0.42 ), [ alu, KIT.polished, blue ][ n - 1 ] ), h = mat( volute( 0.3, 0.07, 0.15, 0.3 ), iron );
+		h.position.z = - 0.62; h.rotation.y = Math.PI; g.add( c, h, M( cyl( 0.2, 0.2, 0.5 ), cast, [ 0, 0, - 0.3 ], [ Math.PI / 2, 0, 0 ] ), M( cyl( 0.36, 0.36, 0.05 ), n === 3 ? gold : cast, [ 0, 0, - 0.16 ], [ Math.PI / 2, 0, 0 ] ) );
+		// the inlet and the wheel in it
+		g.add( M( new THREE.LatheGeometry( [ [ 0.25, 0 ], [ 0.25, 0.26 ], [ 0.31, 0.34 ], [ 0.28, 0.35 ], [ 0.225, 0.27 ], [ 0.225, 0 ] ].map( p => new THREE.Vector2( ...p ) ), 48 ), [ alu, KIT.polished, blue ][ n - 1 ], [ 0, 0, 0.04 ], [ Math.PI / 2, 0, 0 ] ), M( new THREE.CircleGeometry( 0.23, 32 ), dark, [ 0, 0, 0.06 ] ) );
+		for ( let i = 0; i < 10; i ++ ) { const b = M( box( 0.2, 0.014, 0.12 ), n === 3 ? gold : KIT.polished ); b.position.x = 0.115; b.rotation.x = 0.7; const p = new THREE.Group(); p.rotation.z = i / 10 * Math.PI * 2; p.position.z = 0.17; p.add( b ); g.add( p ); }
+		g.add( M( new THREE.ConeGeometry( 0.06, 0.16, 20 ), n === 3 ? gold : alu, [ 0, 0, 0.27 ], [ Math.PI / 2, 0, 0 ] ) );
+		if ( n > 1 ) g.add( M( cyl( 0.09, 0.09, 0.2 ), n === 3 ? red : black, [ - 0.42, 0.42, - 0.4 ] ), M( tube( [ [ - 0.42, 0.34, - 0.4 ], [ - 0.4, 0.1, - 0.5 ], [ - 0.34, - 0.1, - 0.6 ] ], 0.018 ), alu ) );
+		g.scale.setScalar( k ); return [ g, [ 0.62, 0.32, 1 ], 4.3, [ 0, 0.06, - 0.15 ] ];
+
+	},
+	compressor( n ) {
+
+		const g = new THREE.Group(), k = [ 0.72, 0.88, 1.04 ][ n - 1 ], m = [ cast, KIT.polished, red ][ n - 1 ];
+		g.add( M( box( 1.15, 0.42, 0.56 ), m ), M( cyl( 0.28, 0.28, 1.15 ), m, [ 0, 0.08, 0 ], [ 0, 0, Math.PI / 2 ] ) );
+		for ( let i = 0; i < 9; i ++ ) g.add( M( new THREE.TorusGeometry( 0.29, 0.014, 8, 40, Math.PI ), alu, [ - 0.5 + i * 0.125, 0.08, 0 ], [ 0, Math.PI / 2, 0 ] ) );
+		g.add( M( cyl( 0.25, 0.25, 0.1 ), black, [ 0.7, - 0.02, 0 ], [ 0, 0, Math.PI / 2 ] ), M( cyl( 0.09, 0.09, 0.16 ), KIT.polished, [ 0.7, - 0.02, 0 ], [ 0, 0, Math.PI / 2 ] ), M( box( 1.3, 0.07, 0.7 ), alu, [ 0, - 0.24, 0 ] ) );
+		for ( const r of [ 0.21, 0.23, 0.245 ] ) g.add( M( new THREE.TorusGeometry( r, 0.012, 8, 40 ), rubber, [ 0.755 - r * 0.02, - 0.02, 0 ], [ 0, Math.PI / 2, 0 ] ) );
+		if ( n > 1 ) g.add( M( box( 0.62, 0.2, 0.46 ), black, [ - 0.1, 0.45, 0 ] ), M( box( 0.56, 0.14, 0.02 ), dark, [ - 0.1, 0.46, 0.235 ] ) );
+		if ( n > 2 ) g.add( M( box( 0.74, 0.2, 0.5 ), KIT.polished, [ - 0.1, 0.64, 0 ] ), ...[ - 0.36, - 0.1, 0.16 ].map( x => M( cyl( 0.1, 0.1, 0.03 ), red, [ x, 0.64, 0.255 ], [ Math.PI / 2, 0, 0 ] ) ) );
+		g.scale.setScalar( k ); return [ g, [ 0.75, 0.45, 1 ], 4.3, [ 0, 0.12, 0 ] ];
+
+	},
+	inverter( n ) {
+
+		const g = new THREE.Group(), k = [ 0.74, 0.88, 1.02 ][ n - 1 ];
+		g.add( M( box( 1.1, 0.34, 0.8 ), [ cast, alu, black ][ n - 1 ] ) );
+		for ( let i = 0; i < 12; i ++ ) g.add( M( box( 0.03, 0.12, 0.72 ), [ cast, alu, gold ][ n - 1 ], [ - 0.48 + i * 0.087, 0.22, 0 ] ) );
+		for ( let i = 0; i < n + 1; i ++ ) { const x = - 0.36 + i * 0.72 / n; g.add( M( cyl( 0.085, 0.085, 0.12 ), black, [ x, - 0.02, 0.45 ], [ Math.PI / 2, 0, 0 ] ), M( tube( [ [ x, - 0.02, 0.5 ], [ x, - 0.04, 0.68 ], [ x + 0.05, - 0.2, 0.8 ], [ x + 0.14, - 0.45, 0.82 ] ], 0.05 ), orange ) ); }
+		g.scale.setScalar( k ); return [ g, [ 0.5, 0.55, 1 ], 4.2, [ 0, - 0.05, 0.15 ] ];
+
+	},
+	exhaust( n ) {
+
+		const g = new THREE.Group(), m = [ cast, KIT.polished, KIT.titanium ][ n - 1 ], R = [ 0.2, 0.25, 0.27 ][ n - 1 ], L = [ 0.8, 0.95, 1.1 ][ n - 1 ], can = M( cyl( R, R, L ), n === 3 ? std( 0xb9b4ac, 0.95, 0.3 ) : m, null, [ Math.PI / 2, 0, 0 ] ); can.scale.x = n === 2 ? 1.35 : 1; g.add( can );
+		for ( const z of [ - L / 2, L / 2 ] ) { const b = M( cyl( R * 1.03, R * 1.03, 0.05 ), n === 3 ? gold : alu, [ 0, 0, z ], [ Math.PI / 2, 0, 0 ] ); b.scale.x = can.scale.x; g.add( b ); }
+		const tip = ( x, s ) => { const t = tailpipe( n ); t.rotation.y = Math.PI; t.scale.setScalar( s / TIP_R[ n - 1 ] ); t.position.set( x, 0, L / 2 + 0.2 * s / TIP_R[ n - 1 ] * 0.62 ); g.add( t ); };
+		if ( n === 2 ) { tip( - 0.16, 0.12 ); tip( 0.16, 0.12 ); } else tip( 0, n === 1 ? 0.1 : 0.2 );
+		g.add( M( cyl( 0.08, 0.08, 0.4 ), cast, [ 0, 0, - L / 2 - 0.2 ], [ Math.PI / 2, 0, 0 ] ) );
+		return [ g, [ 0.85, 0.4, 1 ], 4.2, [ 0, 0, 0.12 ] ];
+
+	},
+	cooling( n ) {
+
+		const g = new THREE.Group(), W = [ 0.8, 1.1, 1.3 ][ n - 1 ], H = [ 0.62, 0.7, 0.86 ][ n - 1 ];
+		g.add( M( box( W, H, 0.12 ), black ), M( box( W + 0.08, 0.09, 0.16 ), alu, [ 0, H / 2, 0 ] ), M( box( W + 0.08, 0.09, 0.16 ), alu, [ 0, - H / 2, 0 ] ) );
+		for ( let i = 0; i < 22; i ++ ) g.add( M( box( W, 0.008, 0.13 ), cast, [ 0, - H / 2 + 0.07 + i * ( H - 0.14 ) / 21, 0 ] ) );
+		for ( let i = 0; i < n; i ++ ) { const r = Math.min( H * 0.42, W / n * 0.44 ), x = ( i - ( n - 1 ) / 2 ) * W / n; g.add( M( new THREE.TorusGeometry( r, 0.022, 10, 40 ), blue, [ x, 0, 0.1 ] ), M( cyl( r * 0.28, r * 0.28, 0.08 ), blue, [ x, 0, 0.11 ], [ Math.PI / 2, 0, 0 ] ) ); for ( let b = 0; b < 7; b ++ ) { const p = new THREE.Group(); p.position.set( x, 0, 0.11 ); p.rotation.z = b / 7 * 6.283; p.add( M( box( r * 0.72, r * 0.26, 0.012 ), rubber, [ r * 0.6, 0, 0 ], [ 0.5, 0, 0 ] ) ); g.add( p ); } }
+		for ( const s of [ - 1, 1 ] ) g.add( M( tube( [ [ s * W * 0.4, s * H / 2, 0 ], [ s * W * 0.4, s * ( H / 2 + 0.14 ), 0 ], [ s * ( W * 0.4 + 0.12 ), s * ( H / 2 + 0.2 ), 0.1 ] ], 0.05 ), s < 0 ? blue : red ) );
+		return [ g, [ 0.5, 0.25, 1 ], 4.3, [ 0, 0, 0 ] ];
+
+	},
+	ecu( n ) {
+
+		const g = new THREE.Group(), m = [ black, alu, red ][ n - 1 ], k = [ 0.8, 0.95, 1.05 ][ n - 1 ];
+		g.add( M( box( 1.05, 0.2, 0.8 ), m ), M( box( 1.2, 0.05, 0.6 ), m, [ 0, - 0.08, 0 ] ) );
+		if ( n === 2 ) for ( let i = 0; i < 8; i ++ ) g.add( M( box( 0.95, 0.06, 0.03 ), alu, [ 0, 0.13, - 0.32 + i * 0.065 ] ) );
+		for ( const x of n === 1 ? [ 0 ] : [ - 0.26, 0.26 ] ) { g.add( M( box( n === 1 ? 0.6 : 0.42, 0.14, 0.12 ), rubber, [ x, 0, 0.45 ] ) ); for ( let i = 0; i < 6; i ++ ) g.add( M( tube( [ [ x - 0.14 + i * 0.056, 0, 0.5 ], [ x - 0.14 + i * 0.056, 0, 0.68 ], [ x - 0.05 + i * 0.03, - 0.12, 0.85 ] ], 0.016 ), [ red, blue, gold, green, orange, alu ][ i ] ) ); }
+		if ( n !== 2 ) {
+
+			const c = document.createElement( 'canvas' ); c.width = 256; c.height = 160; const q = c.getContext( '2d' );
+			if ( n === 1 ) { q.fillStyle = '#d7dade'; q.fillRect( 0, 0, 256, 160 ); q.fillStyle = '#17181b'; q.font = '700 54px Arial'; q.fillText( 'ECU', 20, 66 ); for ( let i = 0; i < 30; i ++ ) q.fillRect( 20 + i * 7, 90, 1 + ( i * 7 ) % 5, 50 ); }
+			else { q.fillStyle = '#07090c'; q.fillRect( 0, 0, 256, 160 ); for ( let y = 0; y < 8; y ++ ) for ( let x = 0; x < 12; x ++ ) { const v = ( x / 11 + ( 7 - y ) / 7 ) / 2; q.fillStyle = `hsl(${ 220 - 220 * v },85%,52%)`; q.fillRect( 8 + x * 20, 8 + y * 18, 18, 16 ); } }
+			const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; g.add( M( new THREE.PlaneGeometry( n === 1 ? 0.5 : 0.8, n === 1 ? 0.32 : 0.5 ), new THREE.MeshStandardMaterial( { map: t, roughness: 0.5, emissiveMap: n === 3 ? t : null, emissive: n === 3 ? 0xffffff : 0, emissiveIntensity: 0.6 } ), [ 0, 0.103, - 0.06 ], [ - Math.PI / 2, 0, 0 ] ) );
+
+		}
+		g.scale.setScalar( k ); return [ g, [ 0.35, 0.95, 1 ], 4.2, [ 0, - 0.02, 0.15 ] ];
+
+	},
+	weight( n ) {
+
+		const g = new THREE.Group();
+		const bonnet = () => { const s = new THREE.PlaneGeometry( 1.15, 1, 24, 24 ).rotateX( - Math.PI / 2 ), p = s.attributes.position; for ( let i = 0; i < p.count; i ++ ) { const x = p.getX( i ), z = p.getZ( i ); p.setX( i, x * ( 1 - 0.14 * ( z + 0.5 ) ) ); p.setY( i, 0.12 - 0.3 * x * x - 0.18 * ( z + 0.5 ) ** 2 + ( Math.abs( x ) < 0.2 ? 0.035 : 0 ) ); } s.computeVertexNormals(); const o = new THREE.Group(); o.add( M( s, carbon ) ); for ( const x of [ - 0.3, 0.3 ] ) o.add( M( box( 0.16, 0.012, 0.3 ), dark, [ x, 0.075, - 0.05 ], [ 0.1, 0, - x * 0.55 ] ) ); return o; };
+		const seat = () => { const o = new THREE.Group(), f = new THREE.Shape(); f.moveTo( - 0.24, 0 ); f.lineTo( - 0.28, 0.42 ); f.quadraticCurveTo( - 0.3, 0.6, - 0.17, 0.66 ); f.quadraticCurveTo( - 0.17, 0.92, 0, 0.93 ); f.quadraticCurveTo( 0.17, 0.92, 0.17, 0.66 ); f.quadraticCurveTo( 0.3, 0.6, 0.28, 0.42 ); f.lineTo( 0.24, 0 ); f.closePath(); for ( const x of [ - 0.08, 0.08 ] ) { const h = new THREE.Path(); h.absellipse( x, 0.6, 0.05, 0.025, 0, 6.283, true ); f.holes.push( h ); } o.add( M( new THREE.ExtrudeGeometry( f, { depth: 0.06, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015 } ), carbon, [ 0, 0.06, - 0.3 ], [ - 0.22, 0, 0 ] ), M( box( 0.44, 0.08, 0.5 ), carbon, [ 0, 0.06, - 0.02 ], [ - 0.12, 0, 0 ] ), M( box( 0.34, 0.06, 0.42 ), red, [ 0, 0.12, 0 ], [ - 0.12, 0, 0 ] ), M( box( 0.3, 0.42, 0.05 ), red, [ 0, 0.36, - 0.27 ], [ - 0.22, 0, 0 ] ) ); for ( const s of [ - 1, 1 ] ) o.add( M( box( 0.05, 0.22, 0.5 ), carbon, [ s * 0.24, 0.15, - 0.02 ] ), M( box( 0.07, 0.3, 0.16 ), carbon, [ s * 0.27, 0.46, - 0.2 ], [ - 0.22, 0, 0 ] ) ); return o; };
+		if ( n === 1 ) { const s = seat(); s.position.y = - 0.45; g.add( s ); return [ g, [ 0.55, 0.3, 1 ], 3.5, [ 0, 0, 0 ] ]; }
+		if ( n === 2 ) { const b = bonnet(); b.rotation.x = 0.35; g.add( b ); return [ g, [ 0.4, 0.7, 1 ], 4, [ 0, 0, 0 ] ]; }
+		const b = bonnet(); b.rotation.x = 1.15; b.position.set( - 0.1, 0.12, - 0.35 ); const s = seat(); s.scale.setScalar( 0.85 ); s.position.set( 0.28, - 0.5, 0.25 ); s.rotation.y = - 0.2; g.add( b, s );
+		for ( const x of [ - 0.6, 0.62 ] ) g.add( M( tube( [ [ x, - 0.5, - 0.5 ], [ x, 0.5, - 0.5 ], [ x * 0.8, 0.66, - 0.5 ] ], 0.03 ), red ) ); g.add( M( cyl( 0.03, 0.03, 0.98 ), red, [ 0, 0.66, - 0.5 ], [ 0, 0, Math.PI / 2 ] ) );
+		return [ g, [ 0.35, 0.3, 1 ], 4.4, [ 0, 0.05, 0 ] ];
+
+	},
+	tyres( n ) {
+
+		const g = new THREE.Group(), W = [ 0.34, 0.44, 0.56 ][ n - 1 ], R = 0.62, r = 0.4, h = W / 2, P = [];
+		const add = ( x, y ) => P.push( new THREE.Vector2( y, x ) );
+		add( - h * 0.85, r ); add( - h - 0.02, ( r + R ) / 2 ); add( - h * 0.92, R - 0.04 ); add( - h * 0.8, R );
+		for ( const x of [ [ - 0.5, - 0.17, 0.17, 0.5 ], [ - 0.3, 0.3 ], [] ][ n - 1 ] ) { add( x * h - 0.016, R ); add( x * h - 0.01, R - 0.03 ); add( x * h + 0.01, R - 0.03 ); add( x * h + 0.016, R ); }
+		add( h * 0.8, R ); add( h * 0.92, R - 0.04 ); add( h + 0.02, ( r + R ) / 2 ); add( h * 0.85, r );
+		const L = p => new THREE.LatheGeometry( p, 72 ).rotateZ( - Math.PI / 2 );
+		g.add( M( L( P ), rubber ) );
+		if ( n < 3 ) for ( let i = 0; i < ( n === 1 ? 44 : 18 ); i ++ ) for ( const s of [ - 1, 1 ] ) { const p = new THREE.Group(); p.rotation.x = ( i + ( s > 0 ? 0.5 : 0 ) ) / ( n === 1 ? 44 : 18 ) * 6.283; p.add( M( box( h * ( n === 1 ? 0.42 : 0.5 ), 0.02, 0.016 ), dark, [ s * h * 0.62, R - 0.002, 0 ], [ 0, s * 0.45, 0 ] ) ); g.add( p ); }
+		if ( n > 1 ) g.add( M( new THREE.TorusGeometry( 0.525, n === 3 ? 0.014 : 0.007, 8, 72 ), n === 3 ? std( 0xf2c200, 0, 0.6 ) : std( 0xe8e8e8, 0, 0.6 ), [ h + 0.014, 0, 0 ], [ 0, Math.PI / 2, 0 ] ) );
+		g.add( M( L( [ [ 0.38, - h * 0.9 ], [ 0.34, - h * 0.5 ], [ 0.34, h * 0.5 ], [ 0.41, h * 0.86 ], [ 0.385, h * 0.88 ], [ 0.33, h * 0.5 ] ].map( p => new THREE.Vector2( ...p ) ) ), alu ), M( cyl( 0.09, 0.09, 0.08 ), alu, [ h * 0.45, 0, 0 ], [ 0, 0, Math.PI / 2 ] ) );
+		for ( let i = 0; i < 6; i ++ ) { const p = new THREE.Group(); p.rotation.x = i / 6 * 6.283; p.add( M( box( 0.05, 0.34, 0.08 ), alu, [ h * 0.45, 0.2, 0 ] ) ); g.add( p ); }
+		return [ g, [ 1, 0.28, 0.85 ], 4, [ 0, 0, 0 ] ];
+
+	},
+	brakes( n ) {
+
+		const g = new THREE.Group(), k = brakeKit( n, 1, true ); g.add( k.disc, k.cal );
+		for ( let i = 0; i < 5; i ++ ) g.add( M( cyl( 0.018, 0.018, 0.05 ), KIT.polished, [ 0.03, Math.sin( i / 5 * 6.283 ) * 0.13, Math.cos( i / 5 * 6.283 ) * 0.13 ], [ 0, 0, Math.PI / 2 ] ) );
+		return [ g, [ 1, 0.25, 0.55 ], 3.7, [ 0, 0, 0 ] ];
+
+	},
+};
+export const ROWS = [ 'turbo', 'compressor', 'inverter', 'exhaust', 'cooling', 'ecu', 'weight', 'tyres', 'brakes' ];
+window.tiles = px => {
+
+	const c = document.createElement( 'canvas' ); c.width = px * 3; c.height = px * ROWS.length; const q = c.getContext( '2d' );
+	ROWS.forEach( ( id, y ) => [ 1, 2, 3 ].forEach( n => { const [ o, dir, dist, at ] = D[ id ]( n ), a = new THREE.Vector3( ...at ); scene.add( o ); cam.position.set( ...dir ).normalize().multiplyScalar( dist ).add( a ); cam.lookAt( a ); renderer.render( scene, cam ); scene.remove( o ); q.drawImage( renderer.domElement, ( n - 1 ) * px, y * px, px, px ); } ) );
+	return c.toDataURL( 'image/png' );
+
+};
+window.ready = true;
+</script>
