@@ -442,8 +442,11 @@ const EN = {
 	'Logi sisse või tee konto: ost jääb sinu kontole ja kehtib igas seadmes.': 'Sign in or create an account: the purchase stays with your account and works on every device.',
 };
 
-let lang = 'et';
-try { lang = localStorage.getItem( 'tsoit2.lang' ) || ( ( navigator.language || 'et' ).toLowerCase().startsWith( 'et' ) ? 'et' : 'en' ); } catch { /* private mode */ }
+// the first visit's language: Estonian from an Estonian IP, English from anywhere else (worker/index.js `page` writes it on <html data-geo>);
+// the browser's language only where nobody told the country (localhost). What the player picks in the settings always wins.
+const geo = typeof document === 'undefined' ? '' : document.documentElement.dataset.geo; // no page in a worker or a node test
+let lang = geo === 'et' || geo === 'en' ? geo : ( navigator.language || 'et' ).toLowerCase().startsWith( 'et' ) ? 'et' : 'en';
+try { lang = localStorage.getItem( 'tsoit2.lang' ) || lang; } catch { /* private mode */ }
 // ?lang=et|en in the link (polt.fyi sends the language its page was read in): that language, and it is kept
 try { const q = new URLSearchParams( location.search ).get( 'lang' ); if ( q === 'et' || q === 'en' ) { lang = q; localStorage.setItem( 'tsoit2.lang', q ); } } catch { /* private mode */ }
 
