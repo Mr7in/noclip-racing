@@ -448,8 +448,8 @@ export class TileMap {
 			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
 			const f = 0.5 + 0.5 * Math.sin( now * 4 + q.E );
 			ctx.globalAlpha = 0.35 + 0.35 * f; ctx.fillStyle = '#2c9bff'; ctx.beginPath(); ctx.arc( x, y, 9 + f * 3, 0, 7 ); ctx.fill(); ctx.globalAlpha = 1;
-			ctx.fillStyle = '#1d5fd0'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc( x, y, 6, 0, 7 ); ctx.fill(); ctx.stroke();
-			ctx.fillStyle = '#fff'; ctx.fillRect( x - 2.5, y - 1, 5, 2 );
+			ctx.fillStyle = q.col || '#1d5fd0'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc( x, y, 6, 0, 7 ); ctx.fill(); ctx.stroke();
+			ctx.fillStyle = q.col2 || '#fff'; ctx.fillRect( x - 2.5, y - 1, 5, 2 );
 
 		}
 

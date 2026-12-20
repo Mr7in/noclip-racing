@@ -46,3 +46,5 @@ cars; and put Tallinn's charging network on the map with the right brands, at fu
   places. Ülemiste on tier 0 swings by about 60 calls between runs with which of the game's own parked cars is in view.
 - No parked car in a charging stall: `chargeKeepOut` in parked.js `keepOut`.
 - Tests: `node scripts/charge-test.mjs` (in npm test); `python3 scripts/charge/play.py OUT [keys]` plays it in a browser.
+
+- **The west (20 Dec 2026)**: eight more (188): Paldiski Alexela and Elektrum Drive, Klooga-side Enefit, Keila Enefit x3 and Ignitis, Muraste Elektrum. Without an exact place or a brand: left out (see places/laane.md).

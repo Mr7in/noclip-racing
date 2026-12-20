@@ -25,5 +25,7 @@
 "fabia": {"r": [338, 148, 462, 201], "d": 0.98, "pod": 1, "auto": false, "off": 0},
 "i20": {"r": [348, 248, 446, 299], "auto": false, "off": 0.004},
 "ioniq5n": {"r": [292, 217, 558, 303], "auto": false, "off": 0.004},
-"nvision74": {"r": [272, 212, 545, 296], "mode": "fit", "auto": false, "off": 0.004}
+"nvision74": {"r": [272, 212, 545, 296], "mode": "fit", "auto": false, "off": 0.004},
+"omega": {"r": [228, 203, 582, 303], "auto": false, "off": 0.012},
+"saab900": {"r": [275, 205, 525, 290], "auto": false, "off": 0.03, "pod": 1}
 }

@@ -66,3 +66,5 @@ the surface; reward = collecting the washes and a clean-car XP boost. Scope and 
   against the proxy dev server and prints dirt, finds and XP.
 - Not done: dirt on other players' cars in the live city; the hand washes' doors on the buildings (only a place and a board);
   wash sounds other than the gun's hiss; no check on a phone.
+
+- **The west (20 Dec 2026)**: five more (85): Alexela Paldiski (self-service, Martin's word), Keila: Olerex, Circle K, Linnapesulad, Jazz. Keys of places west of x -20 km are negative: the worker's /api/found takes them now (they were dropped in silence).

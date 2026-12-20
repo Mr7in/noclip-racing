@@ -385,6 +385,7 @@
   #tlnbar .trk span { position:absolute; top:-30px; width:58px; height:26px; margin-left:-29px; display:grid; place-items:center; filter:grayscale(1) brightness(.55); opacity:.8; transition:filter .4s, opacity .4s, transform .4s; }
   #tlnbar .trk span::after { content:''; position:absolute; left:50%; bottom:-9px; width:2px; height:10px; margin-left:-1px; background:rgba(255,255,255,.45); }
   #tlnbar .trk span img { max-width:58px; max-height:26px; }
+  #tlnbar .trk span[hidden] { display:none; }
   #tlnbar .trk span.got { filter:none; opacity:1; }
   #tlnbar .trk span.pop { transform:scale(1.35); }
   #tlnbar small { position:absolute; left:16px; right:16px; bottom:4px; font:500 12px 'Barlow',sans-serif; color:#c9cdd3; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -790,7 +791,7 @@
   <div id="xpfeed"></div>
   <div id="lvlup"><small>Uus level</small><b id="lu-n">2</b><p id="lu-sub"></p></div>
   <div id="card"></div>
-  <div id="tlnbar"><div class="hd"><b>Tallinna märgid</b><em id="tb-n">0 / 100</em></div><div class="trk"><i id="tb-fill"></i><span data-c="celica" style="left:25%"><img src="/cars/celica.webp" alt=""></span><span data-c="r34" style="left:50%"><img src="/cars/r34.webp" alt=""></span><span data-c="gryaris" style="left:75%"><img src="/cars/gryaris.webp" alt=""></span><span data-c="f40" style="left:100%"><img src="/cars/f40.webp" alt=""></span></div><small id="tb-next"></small></div>
+  <div id="tlnbar"><div class="hd"><b id="tb-h">Tallinna märgid</b><em id="tb-n">0 / 100</em></div><div class="trk"><i id="tb-fill"></i><span data-c="celica" style="left:25%"><img src="/cars/celica.webp" alt=""></span><span data-c="r34" style="left:50%"><img src="/cars/r34.webp" alt=""></span><span data-c="gryaris" style="left:75%"><img src="/cars/gryaris.webp" alt=""></span><span data-c="f40" style="left:100%"><img src="/cars/f40.webp" alt=""></span><span data-c="omega" style="left:100%" hidden><img src="/cars/omega.webp" alt=""></span><span data-c="saab900" style="left:100%" hidden><img src="/cars/saab900.webp" alt=""></span></div><small id="tb-next"></small></div>
   <div id="mapframe"><canvas id="mini"></canvas><svg class="car" id="minicar" viewBox="-12 -15 24 29"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="#ff2a2a" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"/></svg><span class="key">M</span><i id="mapgrip"></i></div>
   <div id="mp" data-mp="hud"></div>
   <div id="fps">-- FPS</div>

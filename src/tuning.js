@@ -19,7 +19,7 @@ export const SRC_NAME = { xp: 'XP', crate: 'Jupikast linnas', track: 'Ringraja r
 export const SPOILER_UNLOCKS = {
 	duck: { src: 'xp', lv: 4 }, club: { src: 'xp', lv: 10 }, street: { src: 'xp', lv: 18 },
 	touring: { src: 'crate' }, step: { src: 'crate' },
-	attack: { src: 'track' }, twin: { src: 'shop', n: 8 }, circuit: { src: 'live' },
+	attack: { src: 'track' }, twin: { src: 'shop', n: 8 }, circuit: { src: 'crate' },
 };
 // the wheels in the garage's order: the level ones by level, then by how they are won
 const ORDER = { xp: 0, crate: 1, track: 2, shop: 3, live: 4 };

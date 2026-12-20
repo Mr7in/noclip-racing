@@ -297,7 +297,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 {
 
 	const V = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'poi-data.json' ), 'utf8' ) ).views, dir = path.join( ROOT, 'public', 'city' );
-	const OPEN = new Set( [ 'Raekoja plats', 'Noblessner', 'Tabasalu kardirada', 'Meriküla', 'Maarjamäe', 'Muuga sadam', 'Väike-Õismäe', 'Vabaduse väljak', 'Keila-Joa juga' ] ), D = V.map( () => 1e9 ); // squares, quays, yards
+	const OPEN = new Set( [ 'Vääna-Jõesuu sild', /* on the footway to the bridge: a car drives there over the open ground (20 Dec 2026) */ 'Raekoja plats', 'Noblessner', 'Tabasalu kardirada', 'Meriküla', 'Maarjamäe', 'Muuga sadam', 'Väike-Õismäe', 'Vabaduse väljak', 'Keila-Joa juga' ] ), D = V.map( () => 1e9 ); // squares, quays, yards
 	for ( const f of fs.readdirSync( dir ).filter( f => /^pk_o_.*\.txt$/.test( f ) ) ) for ( const line of fs.readFileSync( path.join( dir, f ), 'utf8' ).split( '\n' ) ) {
 
 		const t = line.indexOf( '\t' ); if ( t < 0 ) continue;

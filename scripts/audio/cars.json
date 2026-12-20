@@ -347,5 +347,28 @@
   ],
   "cyl": 6,
   "source": "Openverse: freesound:623436, freesound:249720, freesound:874882"
+ },
+ "omega": {
+  "q": [
+   "opel omega 3000",
+   "opel omega",
+   "opel c30se",
+   "opel senator 24v",
+   "inline 6 engine"
+  ],
+  "cyl": 6,
+  "source": "uses the m3e36 engine (straight six); the engine voice is its own",
+  "like": "m3e36"
+ },
+ "saab900": {
+  "q": [
+   "saab 900 turbo",
+   "saab 900",
+   "saab turbo",
+   "turbo 4 cylinder"
+  ],
+  "cyl": 4,
+  "source": "uses the sierra engine (2.0 turbo four); the engine voice is its own",
+  "like": "sierra"
  }
 }

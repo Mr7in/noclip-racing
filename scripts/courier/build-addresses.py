@@ -4,6 +4,7 @@
 #   { s: [ street names ], n: [ business names ], p: [ x, z, kind, street index, house number, name index ( -1 ) ... ] }
 #   kind: 0 eramaja (house), 1 kortermaja (flats), 2 ärihoone (business); x / z = game metres (E - 542000, 6589000 - N)
 # Usage: python3 scripts/street/osm-load.py Tallinn.osm.gz osm.pkl; python3 scripts/courier/build-addresses.py osm.pkl
+# WEST=x: only buildings west of x, added to the file as it is (the west expansion's own OSM extract, 20 Dec 2026)
 # Data © OpenStreetMap contributors (ODbL)
 import json, math, pickle, sys, os
 import numpy as np
@@ -50,6 +51,12 @@ for i, nm in enumerate(rn): byname.setdefault(nm, []).append(i)
 trees = {nm: (cKDTree(np.array([rp[i] for i in ix])), ix) for nm, ix in byname.items()}
 
 streets, snames, names, nnames, out = {}, [], {}, [], []
+WEST = float(os.environ['WEST']) if os.environ.get('WEST') else None
+if WEST is not None:
+    old = json.load(open('public/courier-addr.json')); snames, nnames = old['s'], old['n']
+    streets, names = {s: i for i, s in enumerate(snames)}, {s: i for i, s in enumerate(nnames)}
+    for i in range(0, len(old['p']), 6):
+        if old['p'][i] >= WEST: out += old['p'][i:i + 6]
 count = [0, 0, 0]; skipped = 0
 for wid, nd, t in ways:
     b = t.get('building')
@@ -72,6 +79,7 @@ for wid, nd, t in ways:
     if area < 40: continue
     cx, cz = P[:, 0].mean(), P[:, 1].mean()
     if not inside(cx, cz): continue
+    if WEST is not None and cx >= WEST - 60: continue
     rad = math.sqrt(area) / 2
     s = t['addr:street']; i = -1
     if s in trees:

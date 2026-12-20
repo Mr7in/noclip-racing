@@ -10,7 +10,7 @@ assert.ok( D.length >= 60, 'washes: ' + D.length );
 assert.equal( new Set( D.map( d => d.k ) ).size, D.length, 'keys are unique' );
 for ( const d of D ) {
 
-	assert.ok( Number.isInteger( d.k ) && d.k >= 0 && d.k < 16777216, 'key in the server\'s range: ' + d.osm );
+	assert.ok( Number.isInteger( d.k ) && Math.abs( d.k ) < 16777216, 'key in the server\'s range: ' + d.osm );
 	assert.ok( [ 0, 1, 2 ].includes( d.t ) && d.n, 'kind and name: ' + d.osm );
 	assert.ok( Math.abs( Math.hypot( ...d.u ) - 1 ) < 0.01, 'unit direction: ' + d.osm );
 	assert.ok( inside( ...d.c ), 'inside the map: ' + d.osm );

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import LOGO from './logo-data.json';
+import TOWN_LOGOS from './logo-towns.json';
 
 // The Tallinn logo (the shield with the wavy blue bands, traced from Martin's picture into src/logo-data.json) as a slowly
 // turning blue-and-white hologram: the hidden "TLN-märk" tokens. One shared geometry and material, so a hundred of them
@@ -51,12 +52,40 @@ const beamGeo = new THREE.CylinderGeometry( 0.05, 0.05, 1.6, 6, 1, true ).transl
 
 export const HOLO_HEIGHT = 2.2; // the middle of the shield above the road
 
+// Keila's and Paldiski's tokens (badges.js TOWNS): the same hologram in the colours of the town's own emblem (src/logo-towns.json, traced by
+// scripts/poi/town-logos.py). Built the first time one comes near, one geometry and one material a town.
+const towns = {}; let townGlow = null;
+function townParts( id ) {
+
+	if ( towns[ id ] ) return towns[ id ];
+	const L = TOWN_LOGOS[ id ], pos = [], nor = [], col = [], line = [], c = new THREE.Color();
+	L.polys.forEach( ( p, k ) => {
+
+		const s = new THREE.Shape(); p.forEach( ( [ x, y ], i ) => i ? s.lineTo( x, y ) : s.moveTo( x, y ) );
+		// the pieces lie a little before one another, so nothing flickers where they touch
+		const g = new THREE.ExtrudeGeometry( s, { depth: 0.05, bevelEnabled: false, curveSegments: 1 } ).toNonIndexed(); g.translate( 0, 0, - 0.025 ); g.scale( H, H, H );
+		pos.push( ...g.attributes.position.array ); nor.push( ...g.attributes.normal.array ); c.set( L.cols[ k ] );
+		for ( let i = 0; i < g.attributes.position.count; i ++ ) col.push( c.r, c.g, c.b );
+		p.forEach( ( a, i ) => { const b = p[ ( i + 1 ) % p.length ]; line.push( a[ 0 ] * H, a[ 1 ] * H, 0.03 * H, b[ 0 ] * H, b[ 1 ] * H, 0.03 * H, a[ 0 ] * H, a[ 1 ] * H, - 0.03 * H, b[ 0 ] * H, b[ 1 ] * H, - 0.03 * H ); } );
+
+	} );
+	const g = new THREE.BufferGeometry(), f = ( n, a ) => g.setAttribute( n, new THREE.Float32BufferAttribute( a, 3 ) );
+	f( 'position', pos ); f( 'normal', nor ); f( 'tint', col );
+	const m = holo.clone(); m.uniforms.uTime = holo.uniforms.uTime;
+	m.vertexShader = 'attribute vec3 tint; varying vec3 vT;\n' + holo.vertexShader.replace( 'void main() {', 'void main() { vT = tint;' );
+	m.fragmentShader = 'varying vec3 vT;\n' + holo.fragmentShader.replace( 'vec3( 0.0, 0.447, 0.808 )', 'vT' ).replace( '0.74 * scan', '0.86 * scan' ).replace( 'f * 0.85 + sweep * 0.6', 'f * 0.85 + sweep * 0.35' );
+	const l = new THREE.BufferGeometry(); l.setAttribute( 'position', new THREE.Float32BufferAttribute( line, 3 ) );
+	return towns[ id ] = { geo: g, mat: m, line: l };
+
+}
+
 // a token: group.userData.holo is the part that turns and bobs. Positioned by the caller at the road.
-export function makeLogoToken() {
+export function makeLogoToken( town ) {
 
 	const g = new THREE.Group(), h = new THREE.Group();
-	h.add( new THREE.Mesh( geo, holo ), new THREE.LineSegments( lineGeo, lineMat ) );
-	const s = new THREE.Sprite( glowMat ); s.scale.set( 6.5, 6.5, 1 ); h.add( s );
+	const T = town && townParts( town );
+	h.add( new THREE.Mesh( T ? T.geo : geo, T ? T.mat : holo ), new THREE.LineSegments( T ? T.line : lineGeo, lineMat ) );
+	const s = new THREE.Sprite( T ? ( townGlow = townGlow || Object.assign( glowMat.clone(), { opacity: 0.38 } ) ) : glowMat ); // (the fine drawing of a town's emblem drowned in the full glow) s.scale.set( 6.5, 6.5, 1 ); h.add( s );
 	h.position.y = HOLO_HEIGHT;
 	const ring = new THREE.Mesh( ringGeo, ringMat ); ring.position.y = 0.12;
 	const beam = new THREE.Mesh( beamGeo, ringMat );

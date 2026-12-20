@@ -78,7 +78,7 @@ export const rnd = s => () => { s = s * 1664525 + 1013904223 >>> 0; return s / 4
 export const canvas = ( w, h, f ) => { const c = document.createElement( 'canvas' ); c.width = w; c.height = h; f( c.getContext( '2d' ), w, h ); const t = new THREE.CanvasTexture( c ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 // Landmarks are seen from kilometres off: the haze thins them but the light tiers' near fog (560 m) does not swallow them. Their foot does
 // go into it, so nothing stands on ground that is not drawn. `foot`: the height the fog's edge lets go of.
-const HAZE = foot => `
+export const HAZE = foot => `
 #ifdef USE_FOG
 {
 	float pkD = length( vAerRay ), pkY = cameraPosition.y + vAerRay.y;
@@ -89,7 +89,7 @@ const HAZE = foot => `
 #endif
 `;
 // The sun stands in the south and one comes to all this from the north and west: the shaded sides get the light the sea and the sky throw back.
-const lift = ( s, k, w = '' ) => { s.fragmentShader = s.fragmentShader.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ' + k.toFixed( 3 ) + w + ';' ); };
+export const lift = ( s, k, w = '' ) => { s.fragmentShader = s.fragmentShader.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ' + k.toFixed( 3 ) + w + ';' ); };
 export const lit = ( m, k, g ) => { m.onBeforeCompile = s => { lift( s, k ); if ( g ) s.fragmentShader = s.fragmentShader.replace( '#include <map_fragment>', 'diffuseColor.rgb *= 0.45 + 0.6 * texture2D( map, vMapUv ).g;' ); }; m.customProgramCacheKey = () => 'pakri-lit' + k + ( g ? 'g' : '' ); return m; };
 export const farSeen = ( m, foot, more ) => { m.onBeforeCompile = s => { lift( s, more || foot > 30 ? 0.42 : 0.24 ); s.fragmentShader = s.fragmentShader.replace( '#include <fog_fragment>', typeof THREE.ShaderChunk.fog_fragment === 'string' && THREE.ShaderChunk.fog_fragment.includes( 'aerTint' ) ? HAZE( foot ) : '#include <fog_fragment>' ); if ( more ) more( s ); }; m.customProgramCacheKey = () => 'pakri' + foot + ( more ? 'r' : '' ); return m; };
 

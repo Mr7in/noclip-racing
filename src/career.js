@@ -21,7 +21,7 @@
 //   account      the moments to ask for an account: a first leaderboard time, a new car, a district taken, a third session.
 //                A small card, never a wall, never in a race.
 
-import { DISTRICTS } from './badges.js';
+import { DISTRICTS, TLN_N } from './badges.js';
 import { STATIONS } from './fuel-stations.js';
 import { nearestCharger } from './charge-stations.js';
 import { t, getLang } from './i18n.js';
@@ -38,6 +38,7 @@ const MEET = { x: null, z: null, r: 330, day: 4, from: 18, to: 23 };
 const CHAINS = [ [ /mcdonald/i, "McDonald's" ], [ /hesburger/i, 'Hesburger' ], [ /\bkfc\b/i, 'KFC' ], [ /burger king/i, 'Burger King' ] ];
 const LOCAL = /^(staap|räägupesa)$/i;
 const KINDS = /kebab|kebap|döner|doner|shaurma|shawarma|burger|grill/i;
+const WEST_X = - 14000, SHOP = /pagari|leivapood|pood$/i;
 const SKIP = /autostaap|gallery|baar$|pubi?$/i;
 function foodChain( name ) {
 
@@ -102,11 +103,13 @@ export class Career {
 			const [ x, z, , , , name, style ] = q;
 			if ( SKIP.test( name ) ) continue;
 			const chain = [ 13, 14, 22 ].includes( style ) || CHAINS.some( ( [ re ] ) => re.test( name ) );
-			if ( ! chain && ! LOCAL.test( name.trim() ) && ! KINDS.test( name ) ) continue;
+			// the west (Keila, Paldiski, the coast) has hardly a burger place: there every restaurant, cafe and pizzeria counts (Martin, 20 Dec 2026)
+			const west = x < WEST_X && [ 21, 33, 34, 36 ].includes( style ) && ! SHOP.test( name );
+			if ( ! chain && ! west && ! LOCAL.test( name.trim() ) && ! KINDS.test( name ) ) continue;
 			const k = keyOf( x, z );
 			if ( seen.has( k ) ) continue;
 			seen.add( k );
-			this.food.push( { k, x, z, name: name.replace( /…$/, '' ), chain: foodChain( name ) } );
+			this.food.push( { k, x, z, name: name.replace( /…$/, '' ), chain: west && ! chain && ! KINDS.test( name ) ? t( 'Lääne-Harju' ) : foodChain( name ) } );
 
 		}
 
@@ -263,7 +266,7 @@ export class Career {
 
 			case 0: if ( g.ev ) { const { s: q } = nearestCharger( p.x, p.z ); return { kind: 'charge', k: q.k, x: q.x, z: q.z, name: q.brand, label: t( 'Aku on peaaegu tühi' ), sub: t( 'Sõida laadija juurde ja peatu laadimiskohal' ) }; }
 				{ const q = nearest( it.filter( q => q.kind === 'fuel' && ! this.done( q ) ) ); return q && { ...q, label: t( 'Paak on peaaegu tühi' ), sub: t( 'Sõida tanklasse ja peatu katuse all' ) }; }
-			case 1: { const q = nearest( it.filter( q => q.kind === 'token' && ! this.done( q ) ) ); return q && { ...q, label: t( 'Leia Tallinna märk' ), sub: t( 'Sõida sinisest märgist läbi' ) }; }
+			case 1: { const q = nearest( it.filter( q => q.kind === 'token' && q.i < TLN_N && ! this.done( q ) ) ); return q && { ...q, label: t( 'Leia Tallinna märk' ), sub: t( 'Sõida sinisest märgist läbi' ) }; }
 			case 2: { const q = nearest( it.filter( q => q.kind === 'view' && ! this.done( q ) ) ); return q && { ...q, label: t( 'Leia vaatekoht' ), sub: t( 'Peatu sinise valgussamba juures' ) }; }
 			case 3: { const q = nearest( it.filter( q => q.kind === 'sprint' ) ); return q && { ...q, label: t( 'Sõida sprint' ), sub: t( 'Starti jõudes vajuta %k' ).replace( '%k', this.keyName() ) }; }
 			case 4: { const q = nearest( it.filter( q => q.kind === 'food' && ! this.done( q ) ) ); return q && { ...q, label: t( 'Kõht on tühi' ), sub: t( 'Peatu söögikoha ees' ) }; }
@@ -990,7 +993,7 @@ export class Career {
 
 }
 
-export const titleOfDistrict = name => ( { 'Kesklinn': 'Kesklinna kuningas', 'Põhja-Tallinn': 'Kopli kapten', 'Haabersti': 'Haabersti hai', 'Kristiine': 'Kristiine peremees', 'Mustamäe': 'Mustamäe meister', 'Nõmme': 'Nõmme metsavend', 'Lasnamäe': 'Laagna lõvi', 'Pirita': 'Pirita piraat', 'Viimsi': 'Viimsi viking', 'Maardu': 'Muuga müristaja', 'Rae': 'Jüri jõmm', 'Saue': 'Laagri legend', 'Harku': 'Tabasalu tormaja' } )[ name ] || name;
+export const titleOfDistrict = name => ( { 'Kesklinn': 'Kesklinna kuningas', 'Põhja-Tallinn': 'Kopli kapten', 'Haabersti': 'Haabersti hai', 'Kristiine': 'Kristiine peremees', 'Mustamäe': 'Mustamäe meister', 'Nõmme': 'Nõmme metsavend', 'Lasnamäe': 'Laagna lõvi', 'Pirita': 'Pirita piraat', 'Viimsi': 'Viimsi viking', 'Maardu': 'Muuga müristaja', 'Rae': 'Jüri jõmm', 'Saue': 'Laagri legend', 'Harku': 'Tabasalu tormaja', 'Keila': 'Keila kihutaja', 'Paldiski': 'Pakri piloot' } )[ name ] || name;
 
 function rev( A ) { const o = []; for ( let i = A.length - 2; i >= 0; i -= 2 ) o.push( A[ i ], A[ i + 1 ] ); return o; }
 function lenOf( A ) { let l = 0; for ( let i = 2; i < A.length; i += 2 ) l += Math.hypot( A[ i ] - A[ i - 2 ], A[ i + 1 ] - A[ i - 1 ] ); return l; }

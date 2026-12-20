@@ -5431,8 +5431,7 @@ export class Roads {
 		if ( sea ) levels.push( SEA_LEVEL );
 		for ( const [ level, ...rings ] of polys ) {
 
-			let li = levels.indexOf( level );
-			if ( li < 0 ) { if ( levels.length >= 254 ) continue; levels.push( level ); li = levels.length - 1; }
+			const mine = []; // this polygon's cells; its level comes after them
 			const R = rings.map( f => { const P = []; for ( let k = 0; k + 1 < f.length; k += 2 ) P.push( [ f[ k ] - ox, oz - f[ k + 1 ] ] ); return P; } );
 			let i0 = N, i1 = 0, j0 = N, j1 = 0;
 			for ( const P of R ) for ( const [ a, b ] of P ) { i0 = Math.min( i0, a ); i1 = Math.max( i1, a ); j0 = Math.min( j0, b ); j1 = Math.max( j1, b ); }
@@ -5449,11 +5448,26 @@ export class Roads {
 
 					}
 
-					if ( inside ) water[ j * N + i ] = li + 1;
+					if ( inside ) mine.push( j * N + i );
 
 				}
 
 			}
+
+			// A river is one polygon over kilometres and the map gives it one level, the median of its whole length: the Vääna river's water
+			// lay at 6.96 m over the beach at its mouth (20 Dec 2026). Where that is more than 1.5 m off the model's own water here (less makes a step in the Pirita river),
+			// the chunk's median counts. (Not round Keila juga: two levels in one chunk, src/keilajuga.js draws both.)
+			let lv = level;
+			if ( mine.length > 40 && Math.hypot( ox + N / 2 + 25250, oz - N / 2 - 4795 ) > 450 ) {
+
+				const h = []; for ( let q = 0, st = Math.max( 1, mine.length / 300 | 0 ); q < mine.length; q += st ) h.push( W.heightRaw( ox + mine[ q ] % N + 0.5, oz - ( mine[ q ] / N | 0 ) - 0.5 ) );
+				h.sort( ( a, b ) => a - b ); const m = h[ h.length >> 1 ];
+				if ( Math.abs( m - level ) > 1.5 ) lv = Math.max( SEA_LEVEL, Math.round( m * 20 ) / 20 );
+
+			}
+			let li = levels.indexOf( lv );
+			if ( li < 0 ) { if ( levels.length >= 254 ) continue; levels.push( lv ); li = levels.length - 1; }
+			for ( const k of mine ) water[ k ] = li + 1;
 
 		}
 

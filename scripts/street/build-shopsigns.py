@@ -15,6 +15,8 @@ import citydata as C
 CACHE = sys.argv[ 1 ]
 ROOT = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..' )
 tr = Transformer.from_crs( 4326, 3301, always_xy = True )
+# BOX=x0,z0,x1,z1 (game metres): only that part of the map, its signs added to the file instead of replacing it (the west, 20 Dec 2026)
+BOX = [ float( v ) for v in os.environ[ 'BOX' ].split( ',' ) ] if os.environ.get( 'BOX' ) else None
 AREA = json.load( open( os.path.join( ROOT, 'scripts', 'area.json' ) ) )
 play = Polygon( [ ( e - 542000, - ( n - 6589000 ) ) for e, n in AREA ] )
 AMEN = { 'restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'pharmacy', 'bank', 'ice_cream', 'nightclub', 'clinic', 'dentist', 'post_office', 'cinema', 'theatre' }
@@ -53,7 +55,7 @@ print( 'pois', len( pois ) )
 def xy( ll ): E, N = tr.transform( *ll ); return E - 542000, - ( N - 6589000 )
 # streets the shops face: car ways and footways, as points every 3 m in a 20 m grid
 G = {}
-for w in C.ways( os.path.join( ROOT, 'public', 'city' ) ).values():
+for w in C.ways( os.path.join( ROOT, 'public', 'city' ), BOX and ( BOX[ 0 ] + 542000, 6589000 - BOX[ 3 ], BOX[ 2 ] + 542000, 6589000 - BOX[ 1 ] ) ).values():
 	if w[ 'type' ] != 0: continue
 	P = w[ 'pts' ]
 	for a, b in zip( P, P[ 1: ] ):
@@ -92,6 +94,10 @@ for ll, t in pois:
 	if key in seen: continue
 	seen.add( key )
 	out.append( [ round( ox, 1 ), round( oz, 1 ), round( dx / d, 3 ), round( dz / d, 3 ), round( d - k + 6, 1 ), name, style( t ) ] )
+if BOX:
+	old = json.load( open( os.path.join( ROOT, 'public', 'shopsigns.json' ) ) )
+	have = [ ( q[ 5 ], q[ 0 ], q[ 1 ] ) for q in old ]
+	out = old + [ q for q in out if BOX[ 0 ] <= q[ 0 ] <= BOX[ 2 ] and BOX[ 1 ] <= q[ 1 ] <= BOX[ 3 ] and not any( n == q[ 5 ] and math.hypot( x - q[ 0 ], z - q[ 1 ] ) < 60 for n, x, z in have ) ]
 print( 'signs', len( out ) )
 json.dump( out, open( os.path.join( ROOT, 'public', 'shopsigns.json' ), 'w' ), ensure_ascii = False, separators = ( ',', ':' ) )
 print( 'wrote public/shopsigns.json', os.path.getsize( os.path.join( ROOT, 'public', 'shopsigns.json' ) ), 'bytes' )

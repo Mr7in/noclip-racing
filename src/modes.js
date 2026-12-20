@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
 import { t } from './i18n.js';
 import { DriftScore } from './driftscore.js';
+import { TLN_N, TOWNS, townOfToken, tlnCount, townCount } from './badges.js';
 import { makeLogoToken, logoTime } from './logo.js';
 import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-stations.js';
 import { CHARGERS, BRAND_TOTAL, chargerAt, nearestCharger, chargeSecs } from './charge-stations.js';
@@ -346,7 +347,7 @@ export class Game {
 	progress() {
 
 		const d = this.data || { tokens: [], views: [], cams: [], zones: [] };
-		return { charge: CHARGERS.filter( s => this.found.charge.has( s.k ) ).length, chargeAll: CHARGERS.length, wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: this.found.tokens.size, tokensAll: d.tokens.length, views: this.found.views.size, viewsAll: d.views.length, cams: Object.keys( this.camBest ).length, camsAll: d.cams.length, zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
+		return { charge: CHARGERS.filter( s => this.found.charge.has( s.k ) ).length, chargeAll: CHARGERS.length, wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: tlnCount( this.found.tokens ), tokensAll: Math.min( TLN_N, d.tokens.length ), towns: TOWNS.map( T => townCount( this.found.tokens, T ) ), views: this.found.views.size, viewsAll: d.views.length, cams: Object.keys( this.camBest ).length, camsAll: d.cams.length, zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
 
 	}
 
@@ -1037,7 +1038,7 @@ export class Game {
 		if ( this.scanT <= 0 ) {
 
 			this.scanT = 0.5;
-			this.sync( this.near.tokens, d.tokens, 420, i => ! this.found.tokens.has( i ), ( t, i ) => { const m = makeLogoToken(); m.position.set( t[ 0 ], t[ 2 ], t[ 1 ] ); m.userData.y = t[ 2 ]; m.userData.ph = i * 1.7; return m; } );
+			this.sync( this.near.tokens, d.tokens, 420, i => ! this.found.tokens.has( i ), ( t, i ) => { const m = makeLogoToken( ( townOfToken( i ) || {} ).id ); m.position.set( t[ 0 ], t[ 2 ], t[ 1 ] ); m.userData.y = t[ 2 ]; m.userData.ph = i * 1.7; return m; } );
 
 		}
 
@@ -1097,7 +1098,8 @@ export class Game {
 			this.xp && this.xp.award( 'token' );
 			this.group.remove( m ); this.near.tokens.delete( i );
 			this.audio.bov && this.audio.bov( 0.6 );
-			this.pop( `${t( 'TLN-MÄRK' )} | ${this.found.tokens.size}/${d.tokens.length}`, 'good', 2.6 );
+			const T = townOfToken( i );
+			this.pop( T ? `${t( T.pop )} | ${townCount( this.found.tokens, T )}/${T.n}` : `${t( 'TLN-MÄRK' )} | ${tlnCount( this.found.tokens )}/${TLN_N}`, 'good', 2.6 );
 
 		}
 

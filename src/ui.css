@@ -253,7 +253,7 @@ body.nrw #brand h1 { font-size:.85rem; }
 .gcard b { font:600 1rem/1.15 var(--ui-display); letter-spacing:.02em; text-transform:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
 .gtrk { font:600 .86rem/1.2 var(--ui-body); font-style:normal; letter-spacing:.02em; white-space:nowrap; color:var(--ui-muted); }
 .gtrk.xp { color:var(--ui-focus); }
-.gtrk.badge { color:var(--ui-collect); }
+.gtrk.badge, .gtrk.town { color:var(--ui-collect); }
 .gtrk.polt { color:var(--k-courier); }
 .gcard .ui-bar { width:70%; height:.29rem; margin-top:.1rem; }
 .gcard[aria-pressed=true] { border-color:var(--ui-focus); background:var(--ui-surface-2); }

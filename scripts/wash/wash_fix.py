@@ -20,4 +20,9 @@ ADD = [
 	{ 'osm': 'hand-ck-ulemiste', 'n': 'Circle K', 'ch': 'Circle K', 't': 0, 'c': ( 2644.5, 1512.0 ), 'u': ( 0.994, 0.11 ), 'l': 13.5, 'w': 5.2, 'bays': 1, 'cut': 2, 'thru': 1 },
 	{ 'osm': 'hand-olerex-parnu', 'n': 'Olerex', 'ch': 'Olerex', 't': 0, 'c': ( - 5245.5, 7815.5 ), 'u': ( - 0.29, 0.956 ), 'l': 14.0, 'w': 5.2, 'bays': 1, 'cut': 2, 'thru': 1 },
 	{ 'osm': 'hand-olerex-peterburi', 'n': 'Olerex', 'ch': 'Olerex', 't': 0, 'c': ( 4037.0, 1145.6 ), 'u': ( 0.0, 1.0 ), 'l': 12.8, 'w': 5.2, 'bays': 1, 'cut': 2, 'thru': 1 },
+	# Keila's two stations with a wash wing, read off the 2023 photo (20 Dec 2026)
+	{ 'osm': 'hand-ck-keila', 'n': 'Circle K', 'ch': 'Circle K', 't': 0, 'c': ( - 17036.5, 14130.0 ), 'u': ( - 0.26, 0.966 ), 'l': 13.6, 'w': 5.2, 'bays': 1, 'cut': 2, 'thru': 1 },
+	{ 'osm': 'hand-olerex-keila', 'n': 'Olerex', 'ch': 'Olerex', 't': 0, 'c': ( - 17606.8, 14021.2 ), 'u': ( - 0.36, 0.933 ), 'l': 12.0, 'w': 5.2, 'bays': 1, 'cut': 2, 'thru': 1 },
+	# Paldiski: Martin, 20 Dec 2026: "a self-service wash at the Alexela" (none is mapped there): the open yard's south edge, backs to the trees
+	{ 'osm': 'hand-alexela-paldiski', 'n': 'Alexela', 'ch': 'Alexela', 't': 1, 'c': ( - 36026.6, 11092.6 ), 'u': ( 0.48, 0.877 ), 'l': 6.5, 'w': 10.0, 'bays': 2, 'cut': 1, 'thru': 0 },
 ]

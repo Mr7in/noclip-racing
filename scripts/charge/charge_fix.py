@@ -12,6 +12,7 @@ DROP = {
 }
 # SET: placement by hand: id -> { 'c': [x,z] first stall's middle, 'u': [ux,uz] nose direction, 'n': stalls }
 SET = {
+	'n1': { 'c': [ - 36005.0, 11045.0 ], 'u': [ 0.87, - 0.5 ], 'n': 2 }, # Alexela Paldiski (Tallinna mnt 20; from Alexela's own list, not in OSM): the yard's east edge
 	'w1554502073': { 'c': [ 3034.6, 1215.0 ], 'u': [ 0.49, - 0.87 ], 'n': 4 }, # Enefit: the green bays on the photo, noses to the hedge
 	'n14161396191': { 'c': [ - 5342.9, 1930.5 ], 'u': [ 0.985, 0.17 ], 'n': 4 }, # Elektrum, Olerex Õismäe: cars stand west of the island
 	'n14142299039': { 'c': [ 6290.3, - 762.2 ], 'u': [ 0.94, - 0.35 ], 'n': 2 }, # Enefit: noses to the lawn

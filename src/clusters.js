@@ -402,6 +402,30 @@ export const CLUSTERS = {
 	},
 
 	// BMW M3 E36: four dials in silver rings: fuel, speedometer to 280, rev counter to 8 with the oil thermometer, water
+	// Opel Omega 3000 (A): one wide flat glass, rev counter left, speedometer right, the four small gauges outside and between
+	omega: {
+		W: 1024, H: 330,
+		bg: '#0b0b0c', rad: 16,
+		dials: [
+			aux( 128, 108, 56, 'temp', { needle: '#ff5a1e' } ),
+			aux( 122, 238, 56, 'fuel', { needle: '#ff5a1e' } ),
+			tacho( { cx: 372, cy: 170, r: 138, max: 7, a0: - 130, a1: 130, needle: '#ff5a1e', zones: [ [ 6.4, 7, RED, 0.1 ] ], text: [ [ '1/min ×1000', 0, - 0.34, 0.08, 500 ] ] } ),
+			speedo( { cx: 730, cy: 170, r: 138, max: 260, a0: - 130, a1: 130, needle: '#ff5a1e', fs: 0.13, text: [ [ 'km/h', 0, - 0.34, 0.085, 500 ] ] } ),
+		],
+		over( x ) { lcd( x, 665, 230, 130, 28, '204518 km', '#0b0f0b', '#c9d6c9' ); },
+	},
+	// Saab 900 Turbo: green-lit white on black, the turbo gauge (no figures on the car's own: here in bar) between the two dials
+	saab900: {
+		W: 1024, H: 330,
+		bg: '#0a0a0b', rad: 12,
+		dials: [
+			aux( 86, 168, 66, 'fuel', { needle: '#ff5a1e' } ),
+			speedo( { cx: 310, cy: 168, r: 146, max: 220, a0: - 130, a1: 130, needle: '#ff5a1e', fs: 0.13, text: [ [ 'km/h', 0, - 0.34, 0.085, 500 ] ] } ),
+			tacho( { cx: 690, cy: 168, r: 146, max: 7, a0: - 130, a1: 130, needle: '#ff5a1e', zones: [ [ 6, 7, RED, 0.1 ] ], text: [ [ 'RPM ×1000', 0, - 0.34, 0.08, 500 ] ] } ),
+			aux( 930, 168, 70, 'boost', { needle: '#ff5a1e' } ),
+		],
+		over( x ) { lcd( x, 245, 232, 130, 30, '298104 km', '#0b0f0b', '#c9d6c9' ); },
+	},
 	m3e36: {
 		W: 1024, H: 340,
 		bg: '#0d0d0e', rad: 90,

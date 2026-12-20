@@ -7,7 +7,7 @@
 import { piBadge } from './pi.js';
 import { t } from './i18n.js';
 import { XP, xpFor, levelOf, levelFrac, titleOf, TITLES, MAX_LEVEL } from './xp.js';
-import { UNLOCKS, XP_UNLOCKS, needFor, POLT_CARS } from './badges.js';
+import { UNLOCKS, XP_UNLOCKS, needFor, POLT_CARS, TOWNS } from './badges.js';
 import { avatarSVG, avatarOf } from './avatar.js';
 import { poltLogo } from './courier.js';
 import { CLASSES, PREMIUM, titleOfClass } from './boonus.js';
@@ -271,6 +271,7 @@ export function initHub( c ) {
 
 			band( t( 'Märgiautod' ), 'b2', [ t( 'Märke' ), t( 'Auto' ), t( 'Olek' ) ] );
 			for ( const u of bc ) { const need = needFor( u.id, P.tokensAll ), open = P.tokens >= need; crow( need, u.id, c.specOf( u.id ).name, open ? t( 'Avatud' ) : `${P.tokens} / ${need}`, open ? null : P.tokens / need, open, () => c.peekCar( u.id ) ); }
+			TOWNS.forEach( ( T, i ) => { const n = P.towns[ i ], open = n >= T.n; if ( c.specOf( T.car ) ) crow( T.n, T.car, `${c.specOf( T.car ).name} | ${T.name}`, open ? t( 'Avatud' ) : `${n} / ${T.n}`, open ? null : n / T.n, open, () => c.peekCar( T.car ) ); } );
 
 		}
 		// the challenges
@@ -284,6 +285,7 @@ export function initHub( c ) {
 			ch( t( 'Sprindid' ), sprints, d.sprints.length, () => c.openEvent( 'sprint', 0 ) );
 			ch( t( 'Driftiväljakud' ), P.zones, P.zonesAll, () => c.openEvent( 'drift', 0 ) );
 			ch( t( 'Tallinna märgid' ), P.tokens, P.tokensAll, () => c.openEvent( 'find', 3 ) );
+			TOWNS.forEach( ( T, i ) => ch( t( T.title ), P.towns[ i ], T.n, () => c.openEvent( 'find', 6 + i ) ) );
 			ch( t( 'Vaatekohad' ), P.views, P.viewsAll, () => c.openEvent( 'find', 1 ) );
 			ch( t( 'Tanklad' ), P.fuel, P.fuelAll, () => c.openEvent( 'find', 2 ) );
 			ch( t( 'Pesulad' ), P.wash, P.washAll, () => c.openEvent( 'find', 4 ) );

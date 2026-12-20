@@ -18,7 +18,7 @@ import { Crates, CRATES } from './crates.js';
 import { Workshops, WORKSHOPS, shopKeepOut } from './workshops.js';
 import { ShopCard } from './shopcard.js';
 import { cloudCheck, cloudFlush } from './cloudsave.js';
-import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor } from './badges.js';
+import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor, TOWNS, TLN_N, townOfCar, townOfToken, tlnCount, townCount, setTownTokens } from './badges.js';
 import { Secrets } from './secret.js';
 import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL, levelOfV1 } from './xp.js';
 import './menu.css';
@@ -31,7 +31,7 @@ import { avatarSVG, avatarOf, initEmblems, ownEmblem, ownCode, setOwnEmblem } fr
 import { decode as decodeEmblem } from './emblem.js';
 import { initEmblemEditor } from './emblem-editor.js';
 import { toLest } from './lest.js';
-import { Roads, DROP_WAYS } from './roads.js';
+import { Roads, DROP_WAYS, DROP_DECKS } from './roads.js';
 import { Facades } from './facades.js';
 import { Skids } from './skids.js';
 import { Smoke } from './smoke.js';
@@ -84,6 +84,7 @@ import { Teletorn, clearAt as towerClear, ownAt as towerOwn } from './teletorn.j
 import { SHOT as TOWER_SHOT } from './teletorn-tower.js';
 import { towerTracks, onTerrace } from './teletorn-climb.js';
 import { Pakri, clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls, SHOT as PAKRI_SHOT } from './pakri.js';
+import { Laane, clearAt as laaneClear, deckGone } from './laane.js';
 import { setWallGone } from './walls.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
@@ -226,8 +227,9 @@ telemetry.spent = () => spentLine(); // its own event 'fpsx' (a 60-character blo
 if ( ! CAR_SPECS.find( c => c.id === S.car ) ) S.car = 'rally';
 // ---- Tallinn badges unlock cars (src/badges.js). The count lives in the game (found tokens, synced with the account) ----
 let gameRef = null; // set once the Game exists
-const tokensAll = () => ( gameRef && gameRef.data && gameRef.data.tokens.length ) || 100;
-const tokensFound = () => gameRef ? gameRef.found.tokens.size : store.get( 'tokens2', [] ).length;
+const tokensAll = () => TLN_N, tokenSet = () => gameRef ? gameRef.found.tokens : store.get( 'tokens2', [] );
+const tokensFound = () => tlnCount( tokenSet() ); // Tallinn's own; Keila's and Paldiski's are counted apart (badges.js TOWNS)
+setTownTokens( tokenSet );
 // XP (src/xp.js): every drive earns it; levels open the XP cars (badges.js XP_UNLOCKS) and titles
 // the player in the top bar: avatar, name, level and title, the bar to the next level
 function paintPlayer() {
@@ -677,8 +679,10 @@ const tammRamp = new TammsaareRamp( world, scene ); // the Tammsaare tee footbri
 const teletorn = new Teletorn( world, scene ); malls.addMask( teletorn.maskCells() ); // the TV tower's entrance ramp, gallery and grass roof (src/teletorn.js)
 DROP_WAYS.add( 1003298 ).add( 1004451 ).add( 1012971 ); // the lighthouse yard's drives: pale gravel there, not asphalt
 const pakri = new Pakri( world, scene ); pakri.onMask = c => malls.addMask( c ); setWallGone( pakriWalls ); // Pakri cape: the klint, the lighthouses, the houses, the wind turbines (src/pakri.js)
+DROP_DECKS.push( deckGone );
+const laane = new Laane( world, scene ); // Keila church, the An-12 at Keila, the footbridge at Vääna-Jõesuu (src/laane.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
-const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = ( x, z ) => placeClear( x, z ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
@@ -1490,8 +1494,8 @@ buildOpts( $( 'gopts' ), [ 'height', 'susp' ] );
 // the garage: every car on one grid, no groups to open (Martin, 9 Dec 2026: the cars were hidden in three tabs). Each card
 // says which progression it belongs to (from the start, the XP road with its level, the Tallinn badges with their count).
 // Order: the cars open from the start, then the XP road by level, then the badge cars by count.
-const groupOf = id => levelFor( id ) ? 'xp' : UNLOCKS.some( u => u.id === id ) ? 'badge' : poltFor( id ) ? 'polt' : SECRET_CARS.has( id ) ? 'secret' : 'own';
-const GORDER = { own: 0, xp: 1, badge: 2, polt: 3, secret: 4 };
+const groupOf = id => levelFor( id ) ? 'xp' : UNLOCKS.some( u => u.id === id ) ? 'badge' : townOfCar( id ) ? 'town' : poltFor( id ) ? 'polt' : SECRET_CARS.has( id ) ? 'secret' : 'own';
+const GORDER = { own: 0, xp: 1, badge: 2, town: 3, polt: 4, secret: 5 };
 const garageCars = () => CAR_SPECS.filter( c => ! isHidden( c.id ) ).map( ( c, i ) => ( { id: c.id, i } ) )
 	.sort( ( a, b ) => ( GORDER[ groupOf( a.id ) ] - GORDER[ groupOf( b.id ) ] ) || ( levelFor( a.id ) - levelFor( b.id ) ) || ( needFor( a.id ) - needFor( b.id ) ) || a.i - b.i )
 	.map( c => c.id );
@@ -1614,14 +1618,14 @@ function refreshUI() {
 		// the progression the car belongs to, on every card, open or not
 		const g = groupOf( id ), tk = b.querySelector( '.gtrk' );
 		tk.className = 'gtrk ' + g + ( open ? ' open' : '' );
-		tk.textContent = g === 'xp' ? `XP | ${t( 'level' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
+		tk.textContent = g === 'xp' ? `XP | ${t( 'level' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'town' ? `${townOfCar( id ).name} | ${townOfCar( id ).n}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
 		b.title = `${sp.name} | ${sp.hp} ${t( 'hj' )} | ${DRIVE[ sp.drive ]}`;
 		// the next car to open in its group shows how far it is
-		const nextUp = ! open && ! poltFor( id ) && ( levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
+		const T = townOfCar( id ), nextUp = ! open && ! poltFor( id ) && ( T ? true :  levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
 		const br = b.querySelector( '.ui-bar' );
 		br.style.visibility = nextUp ? '' : 'hidden';
 		br.classList.toggle( 'collect', ! levelFor( id ) );
-		if ( nextUp ) br.firstChild.style.width = Math.min( 100, ( levelFor( id ) ? xp.total / xpFor( levelFor( id ) ) : nF / needFor( id, nAll ) ) * 100 ) + '%';
+		if ( nextUp ) br.firstChild.style.width = Math.min( 100, ( levelFor( id ) ? xp.total / xpFor( levelFor( id ) ) : T ? townCount( tokenSet(), T ) / T.n : nF / needFor( id, nAll ) ) * 100 ) + '%';
 
 	}
 
@@ -1728,6 +1732,13 @@ function refreshUI() {
 		$( 'gl-txt' ).textContent = `Polt | ${L.name[ en ]} | ${Math.min( I.n, L.n )} / ${L.n} ${t( 'tellimust' )}`;
 		$( 'gl-bar' ).style.width = Math.min( 100, I.n / L.n * 100 ) + '%';
 		$( 'gl-sub' ).textContent = t( 'Polti kulleri auto. Vii kohale %n tellimust ja hoia kulleri reiting vähemalt %r tärni peal. Tellimuse saad, kui peatud söögikoha ees, või lehelt Sõida > Polt.' ).replace( '%n', L.n ).replace( '%r', ( L.rate || 0 ).toFixed( 1 ).replace( '.', en ? '.' : ',' ) );
+
+	} else if ( lockv && townOfCar( vid ) ) {
+
+		const T = townOfCar( vid ), n = townCount( tokenSet(), T );
+		$( 'gl-txt' ).textContent = `${n} / ${T.n} ${t( T.unit )}`;
+		$( 'gl-bar' ).style.width = n / T.n * 100 + '%';
+		$( 'gl-sub' ).textContent = t( T.id === 'keila' ? 'Korja kokku kümme Keila vapiga märki: kuus on linnas, neli linna ümber. Minikaardile ilmuvad nad 300 m kauguselt.' : 'Korja kokku kümme Paldiski vapiga märki: kuus on linnas, neli linna ümber. Minikaardile ilmuvad nad 300 m kauguselt.' );
 
 	} else if ( lockv ) {
 
@@ -2909,6 +2920,11 @@ function evCatalog() {
 
 	} );
 
+	// Keila's and Paldiski's own tokens (badges.js TOWNS): the drive starts in the town
+	TOWNS.forEach( ( T, i ) => row( t( T.title ), `${P.towns[ i ]}/${T.n}`, specOf( T.car ).name, () => { const at = T.id === 'keila' ? [ - 17615.2, 14498 ] : [ - 38951.5, 9780.5 ]; openIntro( { k: 'token', kind: t( 'Avastused' ), title: t( T.title ),
+		text: t( T.id === 'keila' ? 'Kümme Keila vapiga märki: kuus linnas, neli linna ümber\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n10 märki: Opel Omega 3000' : 'Kümme Paldiski vapiga märki: kuus linnas, neli linna ümber\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n10 märki: Saab 900 Turbo' ),
+		stats: [ [ `${P.towns[ i ]}/${T.n}`, t( 'leitud' ) ] ], marks: [ mk( at[ 0 ], at[ 1 ], '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); game.goTo( at[ 0 ], at[ 1 ] ); } } ); } ) );
+
 	// car football in A. Le Coq Arena (src/football.js, modes.js startFootball): board fb.alecoq
 	{
 
@@ -3112,7 +3128,7 @@ function evKindOf( it ) {
 
 	const [ cat, i ] = it.key.split( ':' );
 	if ( cat === 'circuit' ) { const T = game.data.tracks[ + i ]; return T && T.gym ? 'gym' : 'circuit'; }
-	if ( cat === 'find' ) return [ null, 'view', 'fuel', 'token', 'wash', 'charge' ][ + i ] || null;
+	if ( cat === 'find' ) return [ null, 'view', 'fuel', 'token', 'wash', 'charge', 'token', 'token' ][ + i ] || null;
 	return DISC_KIND[ cat ] || null;
 
 }
@@ -3331,7 +3347,7 @@ function refreshAccount( msg ) {
 	$( 'u-acct' ).textContent = account.user || t( 'Logi sisse' ); $( 'u-acct' ).classList.toggle( 'on', !! account.user );
 	paintPlayer();
 	if ( hub && inMenu && menuView === 'home' ) hub.home();
-	let fnd = ''; try { if ( account.user && game.data ) fnd = `${t( 'Level' )} ${xp.level} | ${t( titleOf( xp.level ) )} | ${xp.total.toLocaleString( 'et-EE' )} XP | ${t( 'Vaatekohad' )} ${game.found.views.size}/${game.views.length} | ${t( 'Tallinna märgid' )} ${game.found.tokens.size}/${game.data.tokens.length} | ${t( 'Tanklad' )} ${game.progress().fuel}/${STATIONS.length}`; } catch { /* game not ready */ }
+	let fnd = ''; try { if ( account.user && game.data ) fnd = `${t( 'Level' )} ${xp.level} | ${t( titleOf( xp.level ) )} | ${xp.total.toLocaleString( 'et-EE' )} XP | ${t( 'Vaatekohad' )} ${game.found.views.size}/${game.views.length} | ${t( 'Tallinna märgid' )} ${tokensFound()}/${TLN_N} | ${t( 'Tanklad' )} ${game.progress().fuel}/${STATIONS.length}`; } catch { /* game not ready */ }
 	$( 'ac-msg' ).textContent = msg !== undefined ? msg : account.enabled ? ( account.user ? fnd : t( 'Logi sisse, et sinu ajad läheksid edetabelisse.' ) ) : t( 'Kontod ei ole veel sisse lülitatud.' );
 
 }
@@ -5516,12 +5532,12 @@ function trySpawn( dt ) {
 	maarjamae.update( 0, spawning.at.x, spawning.at.z );
 	football.update( 0, spawning.at.x, spawning.at.z );
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
-	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z );
+	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z ); laane.update( 0, spawning.at.x, spawning.at.z );
 	garageRamps.update( 0, spawning.at.x, spawning.at.z );
 	stuntpark.update( 0, spawning.at.x, spawning.at.z );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
 	if ( booted ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 	if ( spawning.whole && spawning.t < 8 && cityBusy() ) return; // a drive started out of the menu before the city stood
@@ -6345,7 +6361,7 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	onRun: () => hub && hub.runReset(),
 	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'fb' ? game.startFootball() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
 	onTime: ( id, secs, car, data ) => { track( 'finish', id, car, secs, presetOf( S.aid ) === 'pro' ? 1 : 0 ); account.submit( id, secs, car, presetOf( S.aid ), undefined, data, S.colors[ car ] || 0 ); if ( career ) { career.onTime( id, secs ); if ( ! account.user ) career.askAccount( 'time' ); } },
-	onFound: ( kind, i ) => { if ( kind === 'view' ) account.found( [ i ], [] ); else if ( kind === 'wash' ) { account.found( [], [], [], { wash: [ i ] } ); const q = WASHES.find( q => q.k === i ); track( 'wash', q ? q.ch : '', q ? WASH_KIND[ q.t ] : '', game.found.wash.size ); } else if ( kind === 'charge' ) { account.found( [], [], [], { charge: [ i ] } ); const q = CHARGERS.find( q => q.k === i ); track( 'charge', q ? q.brand : '', q ? String( q.kw ) : '', game.found.charge.size ); } else if ( kind === 'fuel' ) { account.found( [], [], [ i ] ); const st = STATIONS.find( q => q.k === i ); track( 'fuel', st ? st.chain : '', '', game.found.fuel.size ); } else { account.found( [], [ i ] ); badgeClaimed(); } },
+	onFound: ( kind, i ) => { if ( kind === 'view' ) account.found( [ i ], [] ); else if ( kind === 'wash' ) { account.found( [], [], [], { wash: [ i ] } ); const q = WASHES.find( q => q.k === i ); track( 'wash', q ? q.ch : '', q ? WASH_KIND[ q.t ] : '', game.found.wash.size ); } else if ( kind === 'charge' ) { account.found( [], [], [], { charge: [ i ] } ); const q = CHARGERS.find( q => q.k === i ); track( 'charge', q ? q.brand : '', q ? String( q.kw ) : '', game.found.charge.size ); } else if ( kind === 'fuel' ) { account.found( [], [], [ i ] ); const st = STATIONS.find( q => q.k === i ); track( 'fuel', st ? st.chain : '', '', game.found.fuel.size ); } else { account.found( [], [ i ] ); badgeClaimed( townOfToken( i ) ); } },
 	onScore: ( board, v, car ) => { if ( ! /^(speed|drift)$/.test( board ) ) track( 'record', board, car, v ); account.score( board, v, car, presetOf( S.aid ) ); },
 	el: { mode: $( 'mode' ), pop: $( 'pop' ), count: $( 'count' ), card: $( 'card' ), flash: $( 'flash' ) } } );
 gameRef = game;
@@ -6600,22 +6616,24 @@ xpChanged();
 let tbT = 0;
 const shownUnlocks = new Set( store.get( 'unlocksShown', [] ) );
 const pendingUnlocks = [];
-function badgeBar() {
+function badgeBar( T ) {
 
-	const n = tokensFound(), all = tokensAll(), el = $( 'tlnbar' );
+	const n = T ? townCount( tokenSet(), T ) : tokensFound(), all = T ? T.n : tokensAll(), el = $( 'tlnbar' );
+	$( 'tb-h' ).textContent = t( T ? T.title : 'Tallinna märgid' );
+	for ( const sp of el.querySelectorAll( '.trk span' ) ) sp.hidden = ( townOfCar( sp.dataset.c ) || null ) !== ( T || null );
 	$( 'tb-n' ).textContent = `${n} / ${all}`;
 	$( 'tb-fill' ).style.width = Math.min( 100, n / all * 100 ) + '%';
 	for ( const sp of el.querySelectorAll( '.trk span' ) ) {
 
-		const need = needFor( sp.dataset.c, all ), got = n >= need;
+		const need = T ? T.n : needFor( sp.dataset.c, all ), got = n >= need;
 		sp.style.left = need / all * 100 + '%';
 		if ( got && ! sp.classList.contains( 'got' ) && n === need ) { sp.classList.add( 'pop' ); setTimeout( () => sp.classList.remove( 'pop' ), 900 ); }
 		sp.classList.toggle( 'got', got );
 
 	}
 
-	const nx = nextUnlock( n, all );
-	$( 'tb-next' ).textContent = nx ? t( '%car: veel %n märki' ).replace( '%car', specOf( nx.id ).name ).replace( '%n', needFor( nx.id, all ) - n ) : t( 'Kõik autod on avatud!' );
+	const nx = T ? null : nextUnlock( n, all );
+	$( 'tb-next' ).textContent = T ? ( n < T.n ? t( '%car: veel %n märki' ).replace( '%car', specOf( T.car ).name ).replace( '%n', T.n - n ) : t( 'Uus auto' ) + ': ' + specOf( T.car ).name ) : nx ? t( '%car: veel %n märki' ).replace( '%car', specOf( nx.id ).name ).replace( '%n', needFor( nx.id, all ) - n ) : t( 'Kõik autod on avatud!' );
 	el.style.top = game.run ? hudSlot() + 'px' : '';
 	el.classList.add( 'on' ); clearTimeout( tbT ); tbT = setTimeout( () => el.classList.remove( 'on' ), 4000 );
 	ulWait = performance.now() + 4300;
@@ -6623,11 +6641,11 @@ function badgeBar() {
 }
 
 // a badge was just driven through: the bar grows from the old count to the new one
-function badgeClaimed() {
+function badgeClaimed( T ) {
 
-	const f = $( 'tb-fill' ), n = tokensFound(), all = tokensAll();
+	const f = $( 'tb-fill' ), n = T ? townCount( tokenSet(), T ) : tokensFound(), all = T ? T.n : tokensAll();
 	f.style.transition = 'none'; f.style.width = Math.max( 0, ( n - 1 ) / all * 100 ) + '%'; void f.offsetWidth; f.style.transition = '';
-	badgeBar();
+	badgeBar( T );
 	checkUnlocks();
 	refreshUI();
 
@@ -6694,7 +6712,7 @@ if ( new URLSearchParams( location.search ).get( 'paid' ) ) {
 let shownParts = null, firstParts = false;
 function checkUnlocks() {
 
-	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
+	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ), ...TOWNS.map( T => T.car ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
 	// a wheel that opened (tuning.js): one line at the top. What is open the first time this runs is not news.
 	// (a save from before the spoilers knows no spoiler: what is open then is not news either)
 	if ( ! shownParts ) { shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) ); firstParts = ! SPOILER_ORDER.some( id => shownParts.has( id ) ); }
@@ -6774,7 +6792,7 @@ function nearBadges( E, N, r ) {
 
 	const d = game.data, out = [];
 	if ( ! d || ! d.tokens ) return out;
-	d.tokens.forEach( ( q, i ) => { if ( game.found.tokens.has( i ) ) return; const p = worldToEN( q[ 0 ], q[ 1 ] ); if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( p ); } );
+	d.tokens.forEach( ( q, i ) => { if ( game.found.tokens.has( i ) ) return; const p = worldToEN( q[ 0 ], q[ 1 ] ); if ( Math.hypot( p.E - E, p.N - N ) < r ) { const T = townOfToken( i ); if ( T ) p.col = T.col, p.col2 = T.col2; out.push( p ); } } );
 	return out;
 
 }
@@ -8712,7 +8730,7 @@ function frame( now ) {
 		maarjamae.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
-		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z );
+		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
 		stuntpark.update( dt, at.x, at.z );
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );
@@ -8890,7 +8908,7 @@ if ( import.meta.env.DEV ) window.__tr = { nav, karts: KARTS, football, maarjama
 boot();
 
 // test hooks
-window.__game = { pakri, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

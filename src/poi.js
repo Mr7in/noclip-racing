@@ -51,7 +51,7 @@ const DROP_TRACK_NAMES = new Set( [ 'Vanalinna ring', 'Pirita rannatee', 'Mustam
 export function applyPoi( d ) {
 
 	d.views = POI.views.map( v => v.slice() );
-	d.tokens = POI.tokens.map( v => v.slice() );
+	d.tokens = [ ...POI.tokens, ...POI.towns ].map( v => v.slice() ); // 0..99 Tallinn, then Keila and Paldiski (badges.js TOWNS)
 	d.zones = driftZones();
 	// the sprints that stay keep the id they had ('sprint.<index in the old list>'), so records and leaderboards stay where they were
 	const keep = d.sprints.map( ( s, i ) => ( { ...s, id: s.id || 'sprint.' + i } ) ).filter( s => ! DROP_SPRINTS.has( s.name ) );

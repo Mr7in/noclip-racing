@@ -246,7 +246,7 @@ async function devUser( env, request ) {
 // the heat map and the per-district counts come from the edge cache (5 min). ROBOT_USERS have no per-player limits.
 const PATROL = { mark: 10, me2: 5, fixed: 100, check: 20, crowd: 3, near: 25, xpDay: 20, perDay: 60, gapMs: 20000, hour: 2000, checksDay: 30 };
 const PATROL_KINDS = [ 'post', 'auto', 'jooned', 'ulekaik', 'viadukt', 'hupe', 'tee', 'hangub', 'hoone', 'objekt', 'muu' ];
-const PATROL_DISTRICTS = [ 'Kesklinn', 'Põhja-Tallinn', 'Haabersti', 'Kristiine', 'Mustamäe', 'Nõmme', 'Lasnamäe', 'Pirita', 'Viimsi', 'Maardu', 'Rae', 'Saue', 'Harku' ];
+const PATROL_DISTRICTS = [ 'Kesklinn', 'Põhja-Tallinn', 'Haabersti', 'Kristiine', 'Mustamäe', 'Nõmme', 'Lasnamäe', 'Pirita', 'Viimsi', 'Maardu', 'Rae', 'Saue', 'Harku', 'Keila', 'Paldiski' ];
 const districtSlug = d => d.toLowerCase().replace( /õ/g, 'o' ).replace( /ä/g, 'a' ).replace( /ö/g, 'o' ).replace( /ü/g, 'u' ).replace( /[^a-z]/g, '' );
 let patrolMade = false;
 async function patrolTables( env ) {
@@ -1364,11 +1364,12 @@ const routes = {
 		for ( const k of ok( j.views, 64 ) ) q.push( env.DB.prepare( 'insert or ignore into found (user_id, kind, k, found_at) values (?, ?, ?, ?)' ).bind( user.id, 'view', k, now ) );
 		for ( const k of ok( j.tokens, 512 ) ) q.push( env.DB.prepare( 'insert or ignore into found (user_id, kind, k, found_at) values (?, ?, ?, ?)' ).bind( user.id, 'token', k, now ) );
 		// fuel stations: the key is a place on the map (src/fuel-stations.js), at most 256 of them
-		const fuel = Array.isArray( j.fuel ) ? [ ...new Set( j.fuel.filter( i => Number.isInteger( i ) && i >= 0 && i < 16777216 ) ) ].slice( 0, 256 ) : [];
+		const fuel = Array.isArray( j.fuel ) ? [ ...new Set( j.fuel.filter( i => Number.isInteger( i ) && Math.abs( i ) < 16777216 ) ) ].slice( 0, 256 ) : [];
 		for ( const k of fuel ) q.push( env.DB.prepare( 'insert or ignore into found (user_id, kind, k, found_at) values (?, ?, ?, ?)' ).bind( user.id, 'fuel', k, now ) );
 		// career.js (Dec 2026): food places (a map key like the stations, at most 512) and viewpoint photos (index)
 		const more = j.more && typeof j.more === 'object' ? j.more : {};
-		const keys = ( a, max, top ) => Array.isArray( a ) ? [ ...new Set( a.filter( i => Number.isInteger( i ) && i >= 0 && i < top ) ) ].slice( 0, max ) : [];
+		// a place on the map west of x -20 km (Paldiski, Keila-Joa) has a negative key; an index (photo, secret: top 64) never has
+		const keys = ( a, max, top ) => Array.isArray( a ) ? [ ...new Set( a.filter( i => Number.isInteger( i ) && i < top && i > ( top > 64 ? - top : - 1 ) ) ) ].slice( 0, max ) : [];
 		for ( const k of keys( more.food, 512, 16777216 ) ) q.push( env.DB.prepare( 'insert or ignore into found (user_id, kind, k, found_at) values (?, ?, ?, ?)' ).bind( user.id, 'food', k, now ) );
 		for ( const k of keys( more.photo, 64, 64 ) ) q.push( env.DB.prepare( 'insert or ignore into found (user_id, kind, k, found_at) values (?, ?, ?, ?)' ).bind( user.id, 'photo', k, now ) );
 		// secret cars found on the map (src/secret.js SPOTS index)

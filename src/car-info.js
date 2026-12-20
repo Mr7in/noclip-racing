@@ -75,6 +75,12 @@ export const CAR_INFO = {
 	fiesta: { year: 2017, engine: [ '1,6 l turbo', '1.6 l turbo' ], size: [ 4130, 1875 ], story: [
 		'Selle autoga võitsid Ott Tänak ja Martin Järveoja 2017. aastal Sardiinias oma esimese MM-ralli ja samal suvel ka Saksamaa ralli. Sébastien Ogier tuli Fiestaga maailmameistriks ja M-Sport sai tootjate tiitli.',
 		'With this car Ott Tänak and Martin Järveoja won their first world rally, in Sardinia in 2017, and Rally Germany the same summer. Sébastien Ogier became world champion in a Fiesta and M-Sport took the manufacturers\' title.' ] },
+	omega: { year: 1990, engine: [ '3,0 l 24V, 6 silindrit', '3.0 l 24V straight-six' ], size: [ 4738, 1772 ], acc: 7.6, top: 240, story: [
+		'Opeli vastus BMW-le: tagavedu, kolmeliitrine kuuene ja 24 klappi. Tavaline Omega oli 1987. aastal Euroopa aasta auto, 3000 oli selle vihasem vend. Samast kerest tegi Lotus ühe oma aja kiireima sedaani.',
+		'Opel\'s answer to BMW: rear drive, a three-litre six and 24 valves. The plain Omega was European Car of the Year for 1987, the 3000 was its angry brother. Lotus turned the same body into one of the fastest saloons of its day.' ] },
+	saab900: { year: 1979, engine: [ '2,0 l turbo, 4 silindrit', '2.0 l turbo four-cylinder' ], size: [ 4739, 1690 ], acc: 9.0, top: 198, story: [
+		'Lennukitootja auto: kumer esiklaas, süütelukk käigukangi juures ja turbo ajal, mil see oli haruldus. Mootor on sees tagurpidi, sidur ninas. Rootsi on Paldiskist ühe laevasõidu kaugusel.',
+		'A car from an aircraft maker: a wraparound windscreen, the ignition down by the gear lever, and a turbo when those were rare. The engine sits back to front with the clutch at the nose. Sweden is one ferry away from Paldiski.' ] },
 	golf4: { year: 2002, engine: [ '3,2 l VR6', '3.2 l VR6' ], size: [ 4149, 1735 ], acc: 6.6, top: 247, story: [
 		'R32-st algas Volkswageni R-mudelite rida. Saksamaal sai seda esimesena kogu kontsernis kahe siduriga DSG käigukastiga, mis on nüüd igal pool. Mängus on ta Polti kiireim kulleriauto.',
 		'The R32 started Volkswagen\'s line of R models. In Germany it was the first car of the whole group sold with the twin-clutch DSG gearbox, now found everywhere. In the game it is Polt\'s fastest courier car.' ] },

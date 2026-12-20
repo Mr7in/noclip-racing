@@ -213,6 +213,21 @@ const CARS = [
 		wheelMat: /Wheel2A/, skinWheels: /Wheel2A/, evenWheels: true, trueWheels: true,
 		lower: { mat: /Interior/, y0: 1.0, y1: 1.2, d: 0.02 },
 		pbr: { paint: /^$/, tyre: /^$/, metal: /Wheel2A|Calliper|Grille|LightA/ } },
+	// ---- the two towns' cars (Martin, 20 Dec 2026): ten Keila tokens open the Omega, ten Paldiski tokens the Saab ----
+	// "Opel Omega A 1986-1998" by szymonpasterczyk734 (Sketchfab, CC BY 4.0), a kit with the Lotus Omega's parts in it:
+	// omega-prep.mjs takes the plain 3000 out of it, colours it and makes four wheels of the one. Real metres, wheelbase 2 730 mm.
+	{ id: 'omega', src: 'raw/tr-omega-prep.glb', wheelbase: 2.73, axle: [ 1.24, - 1.49 ], tris: 75000, err: 0.02, wheelVol: /^tire$/, skinWheels: /^rim$/, paint: [ 'carpaint' ] },
+	// "Saab 900 combi GLE 1979" by Nieve5677 (Sketchfab, CC BY 4.0): the five-door combi coupe, the body the first 900 Turbo had.
+	// Centimetres, z up, nose towards -y, about 3 % over scale. Its plates go (PLATES puts Estonian ones on).
+	{ id: 'saab900', src: 'raw/tr-saab900.glb', wheelbase: 2.517, axle: [ 1.01, - 1.507 ], tris: 90000, err: 0.02, rot: [ 1, 0, 0, 0, 0, 0, - 1, 0, 0, 1, 0, 0, 0, 0, 0, 1 ],
+		wheelVol: /^tire$/, skinWheels: /^(material|rim_second)$/, dropMat: /^LicPlate_/, paint: [ 'carpaint' ], paintColor: [ 0.012, 0.012, 0.014 ], paintPBR: [ 0.2, 0.28 ],
+		// everything came as flat greys: dark velour, black rubber, silver Inca alloys, real chrome
+		matFix: { windowglass: m => { m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ); m.setMetallicFactor( 0 ); m.setRoughnessFactor( 0.1 ); },
+			interior: m => { m.setBaseColorFactor( [ 0.06, 0.045, 0.035, 1 ] ); m.setRoughnessFactor( 0.9 ); m.setMetallicFactor( 0 ); },
+			black: m => { m.setBaseColorFactor( [ 0.02, 0.02, 0.022, 1 ] ); m.setRoughnessFactor( 0.62 ); m.setMetallicFactor( 0 ); },
+			tire: m => { m.setBaseColorFactor( [ 0.022, 0.022, 0.024, 1 ] ); m.setRoughnessFactor( 0.9 ); m.setMetallicFactor( 0 ); },
+			material: m => { m.setBaseColorFactor( [ 0.6, 0.61, 0.63, 1 ] ); m.setMetallicFactor( 0.9 ); m.setRoughnessFactor( 0.32 ); },
+			chrome: m => { m.setBaseColorFactor( [ 0.78, 0.79, 0.8, 1 ] ); m.setMetallicFactor( 1 ); m.setRoughnessFactor( 0.16 ); } } },
 	// ---- the secret car (Martin, 11 Dec 2026) ----
 	// "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY): a print model (STL in a GLB), one black material, real metres,
 	// length along x with the nose at -x. raw/tr-batmobile89k-prep.glb is that file split by scripts/models/batmobile-prep.py:

@@ -8,6 +8,22 @@ export const UNLOCKS = [
 	{ id: 'f40', n: 100 },
 ];
 
+// The towns in the west have tokens of their own (Martin, 20 Dec 2026): ten with the emblem of Keila open the Opel Omega 3000, ten
+// with the emblem of Paldiski the Saab 900 Turbo. They follow the Tallinn badges in the game's token list (`from`), share its store
+// and the server's kind 'token', and are counted apart: the Tallinn count stays 0..100 everywhere.
+export const TLN_N = 100;
+export const TOWNS = [
+	{ id: 'keila', name: 'Keila', car: 'omega', from: 100, n: 10, col: '#0a86d0', col2: '#ffcc00', title: 'Keila märgid', pop: 'KEILA MÄRK', unit: 'Keila märki' },
+	{ id: 'paldiski', name: 'Paldiski', car: 'saab900', from: 110, n: 10, col: '#1668e8', col2: '#e8201c', title: 'Paldiski märgid', pop: 'PALDISKI MÄRK', unit: 'Paldiski märki' },
+];
+export const townOfToken = i => TOWNS.find( T => i >= T.from && i < T.from + T.n ) || null;
+export const townOfCar = id => TOWNS.find( T => T.car === id ) || null;
+export const tlnCount = S => { let n = 0; for ( const i of S ) if ( i < TLN_N ) n ++; return n; };
+export const townCount = ( S, T ) => { let n = 0; for ( const i of S ) if ( i >= T.from && i < T.from + T.n ) n ++; return n; };
+let townTokens = () => [];
+export const setTownTokens = f => { townTokens = f; };
+export const townOpen = id => { const T = townOfCar( id ); return ! T || townCount( townTokens(), T ) >= T.n; };
+
 // Cars that open with XP levels (src/xp.js). Ids of cars not in the game yet are simply skipped.
 export const XP_UNLOCKS = [
 	{ id: 'golf2', lv: 5 },
@@ -54,7 +70,7 @@ export const SECRET_CARS = new Set( [ 'batmobile' ] );
 let secretFound = () => false;
 export const setSecretCheck = f => { secretFound = f; };
 export const isHidden = id => SECRET_CARS.has( id ) && ! secretFound( id );
-export const isOpen = ( id, found, total, level = 99 ) => ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id );
+export const isOpen = ( id, found, total, level = 99 ) => ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id ) && townOpen( id );
 
 // Cars that Polt, the courier firm, gives its couriers (career.js / courier.js LEVELS): open from that courier level on.
 // Seen in the garage from the start, locked until the level is reached.
@@ -83,4 +99,6 @@ export const DISTRICTS = [
 	{ name: 'Rae', lat: 59.3615, lon: 24.8815 },
 	{ name: 'Saue', lat: 59.3515, lon: 24.6215 },
 	{ name: 'Harku', lat: 59.4155, lon: 24.5465 },
+	{ name: 'Keila', lat: 59.3045, lon: 24.4210 }, // the west (20 Dec 2026); new ones only at the end: the boards bk.d.<n> go by the place in this list
+	{ name: 'Paldiski', lat: 59.3515, lon: 24.0560 },
 ];

@@ -601,3 +601,11 @@ paths:
 - See it: `roll( id, [ wheel ... ] )` in scripts/icons/icons.html, each wheel at 0, 90, 180, 270 degrees.
 - Straightened the same afternoon on Martin's yes: R34 (2.0 degrees on all four, the same CSR2 layout) and Fiesta (2.6 / 2.1). Not
   touched: i20, 0.6. The Fiesta's thinned tyre is coarse: its radius by angle still varies by a few mm.
+
+## Opel Omega 3000 and Saab 900 Turbo (20 Dec 2026)
+- Martin: the cars Keila's and Paldiski's tokens open (badges.js TOWNS; the paid garage opens them too).
+- `omega`: szymonpasterczyk734's Opel Omega A kit (Sketchfab, CC BY); scripts/models/omega-prep.mjs takes the plain 3000 out of it (no Lotus, rally or taxi parts, no "2.0i" / "CD" badges).
+  204 hp 24V, rear drive, 1480 kg. `saab900`: Nieve5677's Saab 900 GLE of 1979 (CC BY), the five-door body; driven as the Turbo (145 hp, front drive, 1240 kg). It says 900, not turbo, on its tail.
+- Engine voices of their own (engine-voices.js); the recorded fallback loops are borrowed (omega: m3e36, saab900: sierra). Nobody has listened to them yet.
+- The Omega keeps its own boot wing (SPOILER_AT false); the Saab's wing stands on the tail. Its steering wheel is fitted by hand and its gauges sit in a built pod.
+- PI 475 (D) and 320 (D). Check sheets seen: six views, lamps, plates, icons, garage, cockpits. Spoiler sheets need `PACK=/models/spoilers.glb` on the dev server.

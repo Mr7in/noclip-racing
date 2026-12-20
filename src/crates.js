@@ -15,6 +15,7 @@ export const CRATES = [
 	{ part: 'pony', kind: 'wheel', name: 'Soone tn, Nõmme', x: -4544.1, y: 27.04, z: 4885.1 },
 	{ part: 'touring', kind: 'spoiler', name: 'Silluse tn, Lasnamäe', x: 6583, y: 41.47, z: 846.2 },
 	{ part: 'step', kind: 'spoiler', name: 'Köömne tn, Lilleküla', x: -2839.6, y: 4.36, z: 1124 },
+	{ part: 'circuit', kind: 'spoiler', name: 'An-12, Keila (in the hold: src/laane.js)', x: -18880, y: 27.31, z: 12974.3, up: 1 }, // up: only a car on that floor gets it, not one driving past outside
 ];
 const SHOW = 170, HIDE = 220, TAKE = 5.5;
 
@@ -97,7 +98,7 @@ export class Crates {
 			if ( ! want && s.mesh ) { this.scene.remove( s.mesh ); s.mesh = null; }
 			else if ( want && ! s.mesh ) { s.mesh = build(); s.mesh.position.set( s.x, s.y, s.z ); this.scene.add( s.mesh ); }
 			if ( s.mesh ) { const p = s.mesh.userData.spin; p.rotation.y += dt * 0.6; p.position.y = 0.45 + Math.sin( this.t * 1.7 ) * 0.08; }
-			if ( free && ! has && d < TAKE && Math.abs( y - s.y ) < 3.5 ) { this.owned.add( s.part ); if ( s.mesh ) { this.scene.remove( s.mesh ); s.mesh = null; } this.onFind( s ); }
+			if ( free && ! has && d < TAKE && ( s.up ? y > s.y : Math.abs( y - s.y ) < 3.5 ) ) { this.owned.add( s.part ); if ( s.mesh ) { this.scene.remove( s.mesh ); s.mesh = null; } this.onFind( s ); }
 
 		}
 

@@ -201,6 +201,9 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
 - Drivable cars: "Ford Sierra Cosworth RS500" by TheTallOne, https://sketchfab.com/3d-models/ford-sierra-cosworth-rs500-4ce93fca01c2461fa27a6dcab7b01aaf
   and "Porsche 911 (930) Turbo 1975" by Lexyc16, https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136
   (prepared with scripts/models/build-cars.mjs)
+- Drivable cars: "Opel Omega A 1986-1998" by szymonpasterczyk734 (CC BY 4.0), https://sketchfab.com/3d-models/opel-omega-a-1986-1998-5d4997cd8c804d7497a02367523710e5
+  and "Saab 900 combi GLE 1979" by Nieve5677 (CC BY 4.0), https://sketchfab.com/3d-models/saab-900-combi-gle-1979-a4adffbfe10247dd8f1ea47e6ab946eb (scripts/models/build-cars.mjs)
+- The An-12 at Keila: "Antonov An-12BP 04 red" by mgg8 (CC0), https://sketchfab.com/3d-models/antonov-an-12bp-cub-04-red-86ac4b63bf0047e186ff58746848c1d2 (scripts/models/build-an12.mjs)
 - Railway viaducts and bridge outlines (src/structures-data.json, scripts/prepare-structures.mjs): © OpenStreetMap contributors
 - Fuel pumps: one dispenser from "Gas Station / PETROL PUMP" by NEYCER (CC BY 4.0), https://sketchfab.com/3d-models/777b6f55e7584abeab2eb59b6b7fd06d
   (prepared with scripts/models/build-pump.mjs)
