@@ -463,3 +463,11 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
   paint: plan-paint.py 513000 6560000 517250 6573500, `OLD_AREA=... merge-paint.py`; nav graph from today's OSM; map2d/build.py whole (a BOX run deletes the other packs), of its changes only the packs near the strip were kept.
 - IDS: the strip's way numbers start at 50000 so they meet none of the west's (which start from 0 again and get WEST_ID in the game).
 - prepare-extra.mjs read a small bridges.bin as Node's shared buffer pool ("Map maximum size exceeded", all streets skipped without an error code): it copies the file now. Grep its log for "skipped".
+
+## Detector 3, invariant 25: the terrain edges match the tiles (map health, 20 Dec 2026, night)
+- `scripts/health/invariants.mjs` 25: world.js still moves every tile to its true place (`centre`), and public/terrain-edges.bin holds, for every tile of the manifest, the neighbours' h / s values along its east and north edge
+  as the tiles are now (sampled every 8th node, all tiles, about 10 s). A map build or scripts/city-add that changes h_ / s_ tiles without `python3 scripts/terrain/model.py` fails here, before the whole terrain's seams go off.
+  Recall: one tile's heights raised by 1 m -> 51 samples off, the test fails.
+- Same run, looked at and not fixed (measured, no photo for the first): -5544,2165: the yard's real bank (1 m bare ground 10.0 -> 8.8 over 3 m) is drawn, but the ground mesh's dip (ground-dip.js, for the lower street) takes its top down
+  0.85 m, and for 0.5 m past the drawn asphalt the street raster still carries the car over the drawn ground (the "unseen pit" in town is this). -4300,5465: lanes.py's 0.15 m is the street's 14 % grade plus two 3 cm kinks between the
+  junction hull and the carriageway polygon; lanes.py compares heights 0.5 m apart without the grade, so on steep streets small kinks count as jumps.

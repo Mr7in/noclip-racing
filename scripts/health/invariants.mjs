@@ -419,4 +419,46 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	const R = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ); assert.ok( /treadAt\( T, G, gx, gy \)/.test( R ) && /carried\( p, v \+ 0\.065 \)/.test( R ), 'roads.js paveOne / driveY use them' );
 
 }
+// 25. The terrain stands at its true place: public/terrain-edges.bin holds, for every tile, the neighbours' heights along its east and north edge as the tiles are now (world.js `centre`,
+// scripts/terrain/model.py). After a map build or scripts/city-add without model.py the file is stale and every seam of the 5 m terrain is off (18 Dec 2026: the whole terrain stood 2.5 m north-east,
+// up to 1.7 m wrong on any bank; detector 3 of framework 2, 20 Dec 2026)
+{
+
+	const zlib = await import( 'node:zlib' ), C = path.join( ROOT, 'public', 'city' ), T = JSON.parse( fs.readFileSync( path.join( C, 'manifest.json' ), 'utf8' ) ).terrain;
+	const W = fs.readFileSync( path.join( ROOT, 'src', 'world.js' ), 'utf8' );
+	assert.ok( /if \( this\.edges \) \{ data = this\.centre\( key, data, false \); e\.smooth = this\.centre\( key, e\.smooth, true \); \}/.test( W ), 'world.js moves every tile to its true place as it loads' );
+	if ( ! T.centred ) {
+
+		const tx0 = T.tx0 || 0, ty0 = T.ty0 || 0, nx = T.nx || T.tiles, ny = T.ny || T.tiles, S = T.tile + 1, R = 2 * S + 1, SEA = - 6;
+		const b = zlib.inflateSync( fs.readFileSync( path.join( ROOT, 'public', 'terrain-edges.bin' ) ) ), n = b.length / 2;
+		assert.equal( n, nx * ny * 2 * R, 'terrain-edges.bin has one row of edges per tile of the manifest (python3 scripts/terrain/model.py)' );
+		const X = new Int16Array( n ); for ( let i = 0, a = 0; i < n; i ++ ) { a = i % R ? a : 0; a += ( b[ i ] | b[ n + i ] << 8 ) << 16 >> 16; X[ i ] = a; }
+		const SH = JSON.parse( fs.readFileSync( path.join( ROOT, 'public', 'sea-shallows.json' ), 'utf8' ) ), cache = new Map(); // (every tile; a row of tiles at a time is kept)
+		const raw = ( p, tx, ty ) => { const k = p + tx + '_' + ty; if ( cache.has( k ) ) return cache.get( k ); const f = path.join( C, `${ p }_${ tx }_${ ty }.bin` ); let a = null;
+			if ( fs.existsSync( f ) ) { const q = fs.readFileSync( f ); a = Float32Array.from( new Int16Array( q.buffer.slice( q.byteOffset, q.byteOffset + q.length ) ) ); if ( p === 's' ) for ( let i = 0; i < a.length; i ++ ) a[ i ] /= 2; const l = SH[ tx + '_' + ty ] || [];
+				for ( let i = 0; i < l.length; i += 2 ) for ( let m = l[ i ]; m < l[ i ] + l[ i + 1 ]; m ++ ) a[ m ] = p === 'h' ? SEA : Math.min( a[ m ], SEA ); }
+			if ( cache.size > 400 ) cache.delete( cache.keys().next().value ); cache.set( k, a ); return a; };
+		let tiles = 0, bad = 0, first = '';
+		for ( let ty = ty0; ty < ty0 + ny; ty ++ ) for ( let tx = tx0; tx < tx0 + nx; tx ++ ) {
+
+			for ( const [ p, k, s ] of [ [ 'h', 1, 0 ], [ 's', 2, 1 ] ] ) {
+
+				const a = raw( p, tx, ty ); if ( ! a ) continue;
+				const e = raw( p, tx + 1, ty ), no = raw( p, tx, ty + 1 ), c = raw( p, tx + 1, ty + 1 ), o = ( ( ( ty - ty0 ) * nx + tx - tx0 ) * 2 + s ) * R;
+				// model.py `_wide`: the tile padded by its own edge, then the neighbours' second column / row
+				const col = j => j < S ? ( e ? e[ j * S + 1 ] : a[ j * S + S - 1 ] ) : ( c ? c[ S + 1 ] : no ? no[ S + S - 1 ] : e ? e[ ( S - 1 ) * S + 1 ] : a[ S * S - 1 ] );
+				const row = i => i < S ? ( no ? no[ S + i ] : a[ ( S - 1 ) * S + i ] ) : col( S );
+				tiles ++;
+				for ( let j = 0; j < S; j += 8 ) if ( Math.abs( X[ o + j ] - Math.round( col( j ) * k ) ) > 1 ) { bad ++; first ||= `${ p }_${ tx }_${ ty } east ${ j }: ${ X[ o + j ] } / ${ Math.round( col( j ) * k ) }`; }
+				for ( let i = 0; i < S; i += 8 ) if ( Math.abs( X[ o + R - 1 - i ] - Math.round( row( i ) * k ) ) > 1 ) { bad ++; first ||= `${ p }_${ tx }_${ ty } north ${ i }: ${ X[ o + R - 1 - i ] } / ${ Math.round( row( i ) * k ) }`; }
+
+			}
+
+		}
+		assert.ok( tiles > 100, 'terrain tiles found' );
+		assert.equal( bad, 0, `terrain-edges.bin is stale (${ bad } samples, first ${ first }): python3 scripts/terrain/model.py after a map build or city-add` );
+
+	}
+
+}
 console.log( 'map invariants: ok' );
