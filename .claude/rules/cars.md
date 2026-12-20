@@ -599,4 +599,5 @@ paths:
   and rolling radius kept). build-cars.mjs does the same for `trueWheels: true`. **Measure every new car**: lean over about 0.3
   shows. It reads the tyre's side walls: "too coarse", or a yaw / lean that differs between left and right, is not a measurement.
 - See it: `roll( id, [ wheel ... ] )` in scripts/icons/icons.html, each wheel at 0, 90, 180, 270 degrees.
-- Measured the same day and not touched: R34 2.0 degrees on all four (the same CSR2 layout), Fiesta about 2.6 / 2.1, i20 0.6.
+- Straightened the same afternoon on Martin's yes: R34 (2.0 degrees on all four, the same CSR2 layout) and Fiesta (2.6 / 2.1). Not
+  touched: i20, 0.6. The Fiesta's thinned tyre is coarse: its radius by angle still varies by a few mm.

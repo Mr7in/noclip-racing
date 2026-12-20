@@ -64,7 +64,7 @@ const CARS = [
 		drop: n => { const k = +( / Object_(\d+)$/.exec( n ) || [] )[ 1 ]; return k >= 81 && k <= 87 || k >= 148 || [ 99, 116, 129, 146 ].includes( k ); },
 		wheel: ( n, m ) => { const k = +( / Object_(\d+)$/.exec( n ) || [] )[ 1 ]; return k >= 88 && k <= 147; } },
 	// "Nissan R34 Brians Fast Furious | www.vecarz.com" (ddiaz-design's R34 in Brian's silver and blue)
-	{ id: 'r34', src: 'raw/r34.glb', wheelbase: 2.665, axle: [ 1.2, - 1.465 ], tris: 75000, paint: [],
+	{ id: 'r34', src: 'raw/r34.glb', trueWheels: true, wheelbase: 2.665, axle: [ 1.2, - 1.465 ], tris: 75000, paint: [],
 		wheelMat: /Wheel1A|riminside|^material$/,
 		// the side and rear glass came wine red: Brian's car has plain dark-tinted glass
 		matFix: { 'rNissan_SkylineGTRR34F2_1999Window_Material1.001': m => m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ) },
@@ -122,7 +122,7 @@ const CARS = [
 	// "peugeot_205_pikes_peak" (1988 T16 Pikes Peak, livery kept)
 	{ id: 'pikes', src: 'raw/pikes.glb', wheelbase: 2.54, axle: [ 1.4, - 1.14 ], tris: 75000, err: 0.02, wheelVol: /^tarmac_tyre_(tread|wall)\.001$/, wheelKeep: /mud_flaps/, paint: [] },
 	// "Ford Fiesta WRC" (2017 M-Sport WRC car; the export has no textures: plain paint)
-	{ id: 'fiesta', src: 'raw/fiesta.glb', wheelbase: 2.49, axle: [ 1.05, - 1.44 ], tris: 75000, err: 0.02, wheelVol: /^ac3dmat126$/,
+	{ id: 'fiesta', src: 'raw/fiesta.glb', trueWheels: true, wheelbase: 2.49, axle: [ 1.05, - 1.44 ], tris: 75000, err: 0.02, wheelVol: /^ac3dmat126$/,
 		drop: /SPAREWHEEL|SPARETRAP|RIM_BLUR|rim_blur/i, paint: [ 'WCCARBODY' ] },
 	// ---- replaces the crosskart (Martin, 9 Dec 2026) ----
 	// "Plymouth Hemi Cuda 1971 | www.vecarz.com" (ddiaz-design's 1971 Hemi 'Cuda, Real Racing 3 layout like the Evo and R34).
