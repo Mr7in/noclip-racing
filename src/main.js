@@ -176,7 +176,7 @@ const S = {
 	// choice is kept on the account (prefsSync) and comes back on every device.
 	aid: store.get( 'aidv', 0 ) >= 4 ? store.get( 'aid', { ...DEFAULT_AID } ) : { ...DEFAULT_AID },
 	// driving model (Dec 2026, Martin: a switch to compare): 'arcade' (the new drift-friendly model, the default) or 'drive'
-	model: store.get( 'aidv', 0 ) >= 4 ? store.get( 'model', 'arcade' ) : 'arcade',
+	model: 'arcade', // the arcade model only; the switch is gone from settings (Martin, 20 Dec 2026)
 	place: 0, // the game always opens at Kristiine
 	// graphics: 'auto' (the governor picks and moves the tier, quality.js) or a tier 0..4 fixed by hand
 	gfx: store.get( 'gfx', 'auto' ),
@@ -293,7 +293,7 @@ if ( ! carOpen( S.car ) ) S.car = isNewPlayer() ? STARTERS[ 0 ] : 'rally';
 let gview = null;
 const viewId = () => gview || S.car;
 if ( ! S.aid || typeof S.aid !== 'object' || ! [ 'auto', 'semi', 'manual' ].includes( S.aid.box ) ) S.aid = { ...DEFAULT_AID };
-if ( S.model !== 'arcade' && S.model !== 'drive' ) S.model = 'arcade';
+S.model = 'arcade';
 store.set( 'aidv', 4 ); store.set( 'aid', S.aid ); store.set( 'model', S.model );
 const specOf = id => CAR_SPECS.find( c => c.id === id );
 
@@ -1406,7 +1406,7 @@ function buildOpts( el, keys ) {
 
 }
 
-const AIDS = [ 'model', 'aid', 'abs', 'tc', 'esc', 'steer', 'brake', 'box' ];
+const AIDS = [ 'aid', 'abs', 'tc', 'esc', 'steer', 'brake', 'box' ];
 buildOpts( $( 'maids' ), AIDS );
 buildOpts( $( 'mopts' ), isTouch ? [ 'cam', 'tilt', 'susp', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho' ] );
 buildOpts( $( 'msound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
@@ -3429,7 +3429,7 @@ async function prefsSync() {
 	if ( p === undefined ) return; // could not be read: keep what this device has, try again next time
 	prefsReady = true;
 	if ( ! p ) { account.putPrefs( prefsNow() ); return; }
-	if ( p.model === 'arcade' || p.model === 'drive' ) { S.model = p.model; store.set( 'model', S.model ); vehicle.model = S.model; }
+	// a saved model from the account is ignored: everyone drives the arcade model (20 Dec 2026)
 	const a = p.aid;
 	if ( a && typeof a === 'object' && [ 'auto', 'semi', 'manual' ].includes( a.box ) ) {
 

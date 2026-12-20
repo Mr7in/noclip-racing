@@ -269,3 +269,8 @@ paths:
   key + handbrake 0.5 s, then flat; key let go / held), stock against the tune. Stock coupe, key off: 38 deg at 1 s, straight
   by 2.5 s.
 - To do once Martin has his values: write them into AM (and the key constants), then remove the sliders or keep them for dev.
+
+## The driving model switch is gone (20 Dec 2026, evening)
+- Martin: drop "Sõidumudel" from Seaded > Juhiabid; Arkaad is good and is the only model players get. `S.model` is always
+  `'arcade'` (main.js), the option is no longer built into `#maids` / `#paids`, and a `model` saved in the account is ignored.
+  The `'drive'` code in drive.js / vehicle.js stays for now; the `OPTS.model` entry is kept but not shown anywhere.
