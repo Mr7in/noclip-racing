@@ -80,6 +80,27 @@ window.look = async ( id, at, dist, dirs ) => {
 	return sheet.toDataURL( 'image/jpeg', 0.9 );
 
 };
+// roll( id, [ wheel ... ] ): each wheel turned 0, 90, 180, 270 degrees, seen from behind (front wheels from the front) and from
+// the side: a wheel that leans differently from picture to picture wobbles as it rolls (20 Dec 2026, true-wheels.mjs)
+window.roll = async ( id, which = [ 0, 2 ] ) => {
+
+	await carModel( id );
+	const car = buildCar( id, 0 ); scene.add( car.root );
+	const sheet = document.createElement( 'canvas' ); sheet.width = 4 * 500; sheet.height = which.length * 2 * 279; const g = sheet.getContext( '2d' );
+	for ( const [ j, i ] of which.entries() ) for ( let t = 0; t < 4; t ++ ) for ( const side of [ 0, 1 ] ) {
+
+		for ( const w of car.wheels ) w.spin.rotation.x = t * Math.PI / 2;
+		car.root.updateMatrixWorld( true );
+		const c = car.wheels[ i ].pivot.getWorldPosition( new THREE.Vector3() ), f = i < 2 ? 1 : - 1;
+		cam.position.copy( c ).add( side ? new THREE.Vector3( 3, 0.1, 0 ) : new THREE.Vector3( 0.35, 0, f * 3 ) ); cam.lookAt( c ); cam.updateMatrixWorld( true );
+		renderer.setClearColor( 0x9aa3ad, 1 ); renderer.render( scene, cam ); renderer.setClearColor( 0, 0 );
+		g.drawImage( renderer.domElement, t * 500, ( j * 2 + side ) * 279, 500, 279 );
+
+	}
+	scene.remove( car.root );
+	return sheet.toDataURL( 'image/jpeg', 0.88 );
+
+};
 // jets( id, [ { roll, C, Y, nos } ... ] ): the Roadster's thrusters as they fire (car.jets / car.nitro), one 3/4 view per state,
 // the body rolled about its length by `roll` rad (16 Dec 2026)
 window.jets = async ( id, states ) => {

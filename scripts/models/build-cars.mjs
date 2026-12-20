@@ -11,6 +11,7 @@ import { weld, simplify, compactPrimitive, prune, dedup, join, textureCompress, 
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { trueMesh } from './true-wheels.mjs';
 
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions( ALL_EXTENSIONS ).registerDependencies( { 'meshopt.encoder': MeshoptEncoder } );
@@ -199,7 +200,7 @@ const CARS = [
 	// on a CSR2 model), fetched with the Sketchfab MCP to Martin's Downloads\\tallinn-racing-cars\\ioniq5n-npx1.glb ->
 	// raw/tr-ioniq5n.glb. The CSR2 layout of his R34: four wheel nodes (rim and tyre in one atlas), the wheels' carbon
 	// rings (polySurface322..325) and the calipers as their own nodes. Wheelbase 3 000 mm, 275/35 R21 (0.363 m).
-	{ id: 'ioniq5n', src: 'raw/tr-ioniq5n.glb', wheelbase: 3.0, axle: [ 1.54, - 1.46 ], tris: 90000, err: 0.02, paint: [ 'Col_Met' ],
+	{ id: 'ioniq5n', src: 'raw/tr-ioniq5n.glb', wheelbase: 3.0, axle: [ 1.54, - 1.46 ], tris: 90000, err: 0.02, paint: [ 'Col_Met' ], trueWheels: true,
 		wheel: n => /^polySurface(1|108|215|32[1-5]) \//.test( n ), skinWheels: /Wheel1A|Carbon1/,
 		// the seats and door cards came 50 % grey and read white at noon: the N bucket seats are black Alcantara
 		matFix: { Int_Color_2: m => m.setBaseColorFactor( [ 0.06, 0.06, 0.065, 1 ] ) },
@@ -209,7 +210,7 @@ const CARS = [
 	// Downloads\\tallinn-racing-cars\\n-vision-74.glb -> raw/tr-nvision74.glb. Real metres, nose at +z, wheelbase 2 905 mm.
 	// Staggered wheels (0.355 m front, 0.37 m rear): evenWheels makes the front ones the rear size (the physics has one radius).
 	{ id: 'nvision74', src: 'raw/tr-nvision74.glb', wheelbase: 2.905, axle: [ 1.743, - 1.162 ], tris: 115000, err: 0.003, paint: [ 'Paint' ],
-		wheelMat: /Wheel2A/, skinWheels: /Wheel2A/, evenWheels: true,
+		wheelMat: /Wheel2A/, skinWheels: /Wheel2A/, evenWheels: true, trueWheels: true,
 		lower: { mat: /Interior/, y0: 1.0, y1: 1.2, d: 0.02 },
 		pbr: { paint: /^$/, tyre: /^$/, metal: /Wheel2A|Calliper|Grille|LightA/ } },
 	// ---- the secret car (Martin, 11 Dec 2026) ----
@@ -600,6 +601,8 @@ for ( const C of CARS ) {
 		}
 
 		if ( w.sx ) { m = m.clone(); transformMesh( m, mat( [ w.sx, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] ) ); }
+		// C.trueWheels: the source has its camber modelled into the wheels, which then wobble as they turn (true-wheels.mjs)
+		if ( C.trueWheels ) { m = m.clone(); for ( const p of m.listPrimitives() ) { m.removePrimitive( p ); const q = p.clone(); for ( const sem of q.listSemantics() ) q.setAttribute( sem, q.getAttribute( sem ).clone() ); m.addPrimitive( q ); } trueMesh( m ); }
 		// C.evenWheels: staggered wheels, the front ones scaled to the rear radius (the physics and the arches use one radius)
 		if ( C.evenWheels && i < 2 ) { const k = wheels[ 2 ].R / w.R; m = m.clone(); transformMesh( m, mat( [ k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1 ] ) ); }
 		const node = doc.createNode( 'wheel_' + i ).setMesh( m );

@@ -590,3 +590,13 @@ paths:
   polished dash). Porsche: `cabin-lining.mjs porsche` (the red shell was the ceiling). `SEATS` all rounded.
 - Still thin, needs another model (Martin picks, `claude/salongivaade-asendusmudelid.md`): Sierra (half the dash missing), 930,
   Delta and 300ZX (bare box dash), Quattro S1.
+
+## Wheels that wobbled: camber modelled into the mesh (20 Dec 2026)
+- Martin: "the wheels of the new Hyundais flap about, as if bent into an 8". The CSR2 exports have the suspension's camber INSIDE
+  the wheel meshes (Ioniq 2.0 front / 2.5 rear, N Vision 74 1.5 / 2.0 degrees); the game turns a wheel round a level axle, so
+  the tyre's edge swung 2 to 3 cm from side to side every turn. Camber belongs on the pivot (wheels.js `CAMBERS`).
+- scripts/models/true-wheels.mjs: without `--write` it measures the lean of built models, with it it straightens them in place (hub
+  and rolling radius kept). build-cars.mjs does the same for `trueWheels: true`. **Measure every new car**: lean over about 0.3
+  shows. It reads the tyre's side walls: "too coarse", or a yaw / lean that differs between left and right, is not a measurement.
+- See it: `roll( id, [ wheel ... ] )` in scripts/icons/icons.html, each wheel at 0, 90, 180, 270 degrees.
+- Measured the same day and not touched: R34 2.0 degrees on all four (the same CSR2 layout), Fiesta about 2.6 / 2.1, i20 0.6.
