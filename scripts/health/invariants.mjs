@@ -200,4 +200,13 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( /capUnder\( B\[ k \]/.test( fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ) ), 'roads.js runs it over the laid surfaces' );
 
 }
+// 10. The harbour basins are sea (20 Dec 2026: 150 ha of Kopli, Paljassaare, Noblessner and the bay off Vääna were lawn; scripts/sea/basins.py). Node = the pixel of h_*.bin
+{
+
+	const SH = JSON.parse( fs.readFileSync( path.join( ROOT, 'public', 'sea-shallows.json' ), 'utf8' ) ), T = 400;
+	const sea = ( x, z ) => { const e = Math.round( ( x + 542000 - 526000 + 2.5 ) / 5 ), n = Math.round( ( 6589000 - z - 6570000 + 2.5 ) / 5 ), l = SH[ Math.floor( e / T ) + '_' + Math.floor( n / T ) ] || [], k = ( n % T ) * ( T + 1 ) + e % T; for ( let i = 0; i < l.length; i += 2 ) if ( k >= l[ i ] && k < l[ i ] + l[ i + 1 ] ) return true; return false; };
+	for ( const [ x, z ] of [ [ - 4692, - 2278 ], [ - 4815, - 2487 ], [ - 562, - 1982 ], [ - 122, - 2242 ], [ - 1058, - 2232 ], [ - 2048, - 2268 ], [ - 1718, - 2488 ], [ - 4222, - 1892 ], [ 2, - 1832 ], [ - 7712, - 1608 ], [ - 15498, - 3472 ] ] ) assert.ok( sea( x, z ), `the basin at ${ x }, ${ z } is sea` );
+	for ( const [ x, z ] of [ [ - 560, - 1700 ], [ - 4300, - 2350 ], [ 298, - 67 ] ] ) assert.ok( ! sea( x, z ), `${ x }, ${ z } is land` );
+
+}
 console.log( 'map invariants: ok' );

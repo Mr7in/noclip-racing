@@ -2014,7 +2014,7 @@ export class Roads {
 			const useClass = arr => {
 
 				if ( ! c.alive || ! arr ) return;
-				this.world.harbourPave( key, arr );
+				this.world.harbourPave( key, arr ); this.world.quayPave( key, arr );
 				if ( c.walkGone && c.walkGone.length ) {
 
 					const S = arr.size, f = 250 / S, x0 = c.e0 - ORIGIN_E, z1 = - ( c.n0 - ORIGIN_N );
@@ -2097,7 +2097,7 @@ export class Roads {
 				this.world.setGroundClass( key, { tex, arr, size: arr.size } );
 
 			};
-			if ( d.gc ) decodeClass( d.gc ).then( useClass );
+			if ( d.gc ) Promise.all( [ decodeClass( d.gc ), this.world.quayReady( key ) ] ).then( ( [ arr ] ) => useClass( arr ) );
 			else if ( this.world.wantsClass && this.world.wantsClass( c.e0, c.n0 ) ) {
 
 				// a chunk the map gave no class map (all lawn) where a place draws its own: start from lawn everywhere

@@ -687,6 +687,44 @@ export class World {
 
 	}
 
+	// The bank between a quay and its basin (one 5 m cell of terrain, 20 Dec 2026): the class map has nothing there and drew it as lawn, a green
+	// sawtooth along every quay. Where the water is one of the sea nodes taken from a list (sea-shallows.json) and the land stands 1.2 m+
+	// within 10 m of it, lawn is the quay's concrete (stones, where nothing near it is paved). A beach is flatter than that and keeps its grass. Needs the tile's heights: `quayReady` first.
+	quayReady( key ) { const [ tx, ty ] = this.chunkTile( key ); return this.shallows && this.shallows[ tx + '_' + ty ] ? this.loadTerrain( tx, ty ) : null; }
+
+	chunkTile( key ) { const { gridE, gridN, chunk } = this.manifest, [ cx, cy ] = key.split( '_' ).map( Number ); return this.tileKey( gridE + cx * chunk, gridN + cy * chunk ); }
+
+	quayPave( key, arr ) {
+
+		const [ tx, ty ] = this.chunkTile( key ), tk = tx + '_' + ty, e = this.tiles.get( tk ), l = this.shallows && this.shallows[ tk ];
+		if ( ! l || ! l.length || ! e || ! e.data || ! arr ) return;
+		const t = this.t, w = t.tile + 1, { gridE, gridN, chunk } = this.manifest, [ cx, cy ] = key.split( '_' ).map( Number );
+		if ( ! e.low ) { e.low = new Uint8Array( w * w ); for ( let i = 0; i < l.length; i += 2 ) e.low.fill( 1, l[ i ], l[ i ] + l[ i + 1 ] ); }
+		const i0 = ( gridE + cx * chunk - t.e0 ) / t.cell - tx * t.tile, j0 = ( gridN + cy * chunk - t.n0 ) / t.cell - ty * t.tile, n = chunk / t.cell, S = arr.size, m = S / n;
+		// paved cells of the class map, on 5 m cells: a bank beside one of them is a quay, any other shore is stony
+		const hard = new Uint8Array( n * n ), pave = [ 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1 ];
+		for ( let b = 0; b < S; b ++ ) for ( let a = 0; a < S; a ++ ) if ( pave[ arr[ b * S + a ] ] ) hard[ Math.floor( b / m ) * n + Math.floor( a / m ) ] = 1;
+		for ( let j = 0; j < n; j ++ ) for ( let i = 0; i < n; i ++ ) {
+
+			// the nodes round the cell and one further: is one of the listed water in reach, and how high does the land stand over it
+			let sea = false, hi = - 99;
+			for ( let y = Math.max( 0, j0 + j - 1 ); y < Math.min( w, j0 + j + 3 ); y ++ ) for ( let x = Math.max( 0, i0 + i - 1 ); x < Math.min( w, i0 + i + 3 ); x ++ ) { const k = y * w + x; if ( e.low[ k ] ) sea = true; if ( e.smooth[ k ] > hi ) hi = e.smooth[ k ]; }
+			if ( ! sea || hi < 12 ) continue;
+			let quay = false;
+			for ( let y = Math.max( 0, j - 2 ); y <= Math.min( n - 1, j + 2 ); y ++ ) for ( let x = Math.max( 0, i - 2 ); x <= Math.min( n - 1, i + 2 ); x ++ ) if ( hard[ y * n + x ] ) quay = true;
+			const cls = quay ? 12 : 5;
+			for ( let b = Math.floor( j * m ); b < ( j + 1 ) * m; b ++ ) for ( let a = Math.floor( i * m ); a < ( i + 1 ) * m; a ++ ) {
+
+				const q = b * S + a;
+				if ( arr[ q ] > 1 ) continue;
+				arr[ q ] = cls; arr.rgba[ q * 4 ] = cls; arr.rgba[ q * 4 + 1 ] = cls; arr.rgba[ q * 4 + 2 ] = 255;
+
+			}
+
+		}
+
+	}
+
 	// ---------- terrain ----------
 	tileKey( E, N ) {
 

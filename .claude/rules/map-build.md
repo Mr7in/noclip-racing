@@ -435,3 +435,14 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
   views 20..23 Türisalu pank, Keila-Joa juga, Pakri tuletorn, Muraste vaateplatvorm (OSM viewpoint / lighthouse nodes, y = 1 m lidar
   + 1.6); sprint "Harku - Paldiski" (id sprint.8): Tallinn - Paldiski mnt westbound from E 529.8 km to the edge of Paldiski, 22.4 km
   as the crow flies, top speed on the open road.
+
+## Harbour basins and shore water the terrain had as land: scripts/sea/basins.py (20 Dec 2026)
+- The 5 m model (and the 1 m ground) is interpolated from quay to quay, and along flight lines it holds the waves: 151.6 ha of sea stood 0.4..2.5 m over the sheet of
+  water and was drawn as lawn (Kopli 31 ha, Paljassaare and Noblessner 24 ha, the bay off Vääna). shallows.py only takes nodes up to 0.3 m.
+- `python3 scripts/sea/shallows.py ; python3 scripts/sea/basins.py <folder with ETAK's E_201_meri_a.shp>` (ETAK_Eesti_SHP_veekogud.zip, 320 MB, 10 s) adds ETAK's sea
+  inside the first frame to public/sea-shallows.json (the west has it from prepare-city). Then `scripts/terrain/model.py` (terrain-edges.bin) and `scripts/map2d/build.py` (5 min).
+  ETAK's outline sits on the 2023 orthophoto's quays to a metre (looked at: sheets 591536..591541, 590541). Harbour zones of harbour.json and nodes beside a way on the ground stay.
+- The bank from a quay down to the basin is one 5 m cell wide: world.js `quayPave` makes its lawn concrete where something paved is within 10 m, stones elsewhere. Its edge is
+  still a 5 m sawtooth (Noblessner's pier); straight quay walls need what Vanasadam has (harbour.json, harbour.js).
+- map2d/build.py gives some packs of the same size in another order on every run: commit only the packs the change touches.
+- Seen, not touched: beyond the loaded chunks the sea is greener than over them (one sheet there, two over a chunk).
