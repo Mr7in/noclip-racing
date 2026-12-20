@@ -572,3 +572,11 @@ paths:
 - Measured with `scripts/health/seams.py "x,z" ...` (the ground 5 cm on both sides of every seam near a street): eight squares, 638 -> 348 m with a face over 0.25 m, 63 -> 41 places, no square worse. What is left stands by walls
   (Ülemiste 1750,1657; Laagna 5750,-414) or is a wall chunk beside a plain one (13750,-1944: 0.69 m; 134,250 in the old town: 1.25 m): next, let the seeds in where no wall stands between the street and the seam.
 
+## Streets and lanes beside a big road at another height than the ground between them: side-ways.py (map health, 20 Dec 2026, evening)
+- The rest of "A ramp leaves a big road level with it", now as a script: `DTM=.cache/dtm python3 scripts/levels/side-ways.py OUT.json [fix]` lists two ways 2..13 m apart (one of kinds 1 / 2) with level bare ground between them, one on it and the
+  other 0.45 m+ off, the surface model agreeing; `fix` runs bare-ways.py `NEAR` 100 m round each. 100 places on the map before, 52 after. Left on purpose: garage ramps (`sunk`), ways by walls and decks (`blocked`), too steep (5364,-6652; 4611,-6916; -14672,-1812).
+- Largest: 4940,-2945 (the delivery lane behind Pirita's shops, 2.3 m), 11141,2032; -5217,8271; -11565,2537; 1216,-367 (the way into a car park); the ring road at -11450,13850, three carriageways 0.4..0.9 m apart: there the surface model
+  is older than the road (`NEWER` in bare-ways.py).
+- Looked at on the 2023 photo first, and left out (bare-off.json): -2585,3990 (a sunk ramp between walls: wants garage-ramps.json), 1352,831 (a pit in the ground model), -5174,7045 (a 0.26 m step at a bank); `WILD`: the new highway at 1836,9884,
+  forest in both surveys. Invariants 18 / 19 count a few more real banks since (limits 100 and 124); test of this: invariants.mjs 21.
+- `fix` needs the machine's memory for itself: no browser beside it.

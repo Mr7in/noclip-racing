@@ -102,7 +102,7 @@ def flat( x, z ):
 	if k not in H: return False
 	if k not in HB: HB[ k ] = np.unpackbits( np.frombuffer( zlib.decompress( base64.b64decode( H[ k ] ) ), np.uint8 )[ 2 * 7813: ] )
 	return bool( HB[ k ][ int( ( 6589000 - z - 5993000 ) % 250 ) * 250 + int( ( x + 501500 ) % 250 ) ] )
-NEWER = [ ( -12420, 13580, 420 ), ( -39130, 9878, 45 ) ] # the ground model is younger than the surface model there (x, z, R): the ring road at Harku, its embankments half built in the one, finished in the other; Paldiski's quay, where a row of parked tractors (photo 2023) had been read as the lane
+NEWER = [ ( -12420, 13580, 420 ), ( -39130, 9878, 45 ), ( -11400, 13860, 300 ) ] # the ground model is younger than the surface model there (x, z, R): the ring road at Harku, its embankments half built in the one, finished in the other (and the stretch east of it, -11400,13860); Paldiski's quay, where a row of parked tractors (photo 2023) had been read as the lane
 BL = {}
 def blocked( p ):
 	if p not in BL:
@@ -132,7 +132,7 @@ for p in D:
 	if L >= MINL: comps.append( ( C, L ) )
 STREET = [ ( 44.8, 62.2 ) ] # ends at a footway, no ramp (photo)
 NEW = {}; rep = []; LIST = []
-WILD = { 37791, 23688, 14791, 25564, 1006623 } if NEAR else set() # lanes over dunes and quarry banks, and a roundabout built between the two surveys: their ground is as rough as the map's heights
+WILD = { 37791, 23688, 14791, 25564, 1006623, 33491, 33498, 33503 } if NEAR else set() # lanes over dunes and quarry banks, a roundabout built between the two surveys, a new highway both show as forest (1836,9884): their ground is as rough as the map's heights
 for C, L in sorted( comps, key = lambda c: - max( abs( D[ p ] ) for p in c[ 0 ] ) * c[ 1 ] ):
 	if PL and not any( math.hypot( p[ 0 ] - x, p[ 1 ] - z ) < r for p in C for x, z, r in PL ): continue
 	if min( kind[ w ] for p in C for w in own[ p ] ) > KIND: continue # (1, 2: streets only)

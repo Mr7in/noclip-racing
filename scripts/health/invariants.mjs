@@ -358,13 +358,17 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( bad.size <= 1, `main streets with a jump in their own height: ${ [ ...bad ].join( ' ' ) } (one real bank stands, 9478,-4468)` );
 	console.log( `main streets: ${ bend.size } places bend over 1 m in 15 m, ${ LV.west.length - used.size } of the west's ${ LV.west.length } profiles find no way` );
 	if ( process.env.LIST ) console.log( 'bends', [ ...bend ].join( ' ' ) );
-	assert.ok( bend.size <= 92, 'streets with a hump or dip of their own: ' + [ ...bend ].join( ' ' ) );
+	// (92 until side-ways.py laid some real banks on their ground, 20 Dec 2026: 1256@7370,-2155; 3250@706,-1208; 4266@-5174,7045; 5802@5241,-6724; 10368@8092,-11773; 5670@9415,-6613: kinks.py, which knows the ground, lists none of them)
+	assert.ok( bend.size <= 100, 'streets with a hump or dip of their own: ' + [ ...bend ].join( ' ' ) );
 	// 19. a ramp leaves a big road level with it: two main ways side by side (centres 3..9 m apart) stand no more than 0.6 m apart in height (20 Dec 2026: the loops by Saku sank straight from the fork, 3 m under
 	// the ring road 8 m away, with concrete walls between; a bus stop lane 1.6 m under Narva mnt). What is left is real: ramps between walls (Haabersti, Ülemiste, T1), ways over and under each other
 	const apart = new Set();
 	for ( const [ key, A ] of side ) { const [ i, j ] = key.split( '_' ).map( Number ); for ( let a = - 1; a <= 1; a ++ ) for ( let b = - 1; b <= 1; b ++ ) for ( const q of side.get( ( i + a ) + '_' + ( j + b ) ) || [] ) for ( const p of A ) if ( p[ 3 ] < q[ 3 ] && Math.abs( p[ 2 ] - q[ 2 ] ) > 0.6 ) { const d = Math.hypot( p[ 0 ] - q[ 0 ], p[ 1 ] - q[ 1 ] ); if ( d > 3 && d < 9 ) apart.add( Math.round( p[ 0 ] / 50 ) * 50 + ',' + Math.round( p[ 1 ] / 50 ) * 50 ); } }
 	console.log( `main ways side by side over 0.6 m apart in height: ${ apart.size } places` + ( process.env.LIST ? ' ' + [ ...apart ].join( ' ' ) : '' ) );
-	assert.ok( apart.size <= 122, 'main ways side by side at two heights: a ramp that sinks from its fork? LIST=1 names the places (133 before 20 Dec 2026)' );
+	// (1256@7370,-2155, 10363@8012,-11836 and 65 / 38172@-9057,13512 are real banks on the bare ground: 122 -> 124)
+	assert.ok( apart.size <= 124, 'main ways side by side at two heights: a ramp that sinks from its fork? LIST=1 names the places (133 before 20 Dec 2026)' );
+	// 21. streets and lanes beside a big road that the map had 0.45..2.3 m off the level ground between the two (scripts/levels/side-ways.py, 20 Dec 2026, evening): their rows stay on the bare ground. [ way, x, z, height ]
+	for ( const [ id, x, z, y ] of [ [ 21164, 4940.46, -2944.67, 4.61 ], [ 4518, 1216.58, -367.24, 1.84 ], [ 23296, -5216.87, 8270.87, 40.39 ], [ 18238, 11141.07, 2032.37, 32.08 ], [ 40952, -1968.5, 4563.63, 29.98 ], [ 39495, -3163.23, 363.46, 3.29 ], [ 8084, 14755.9, -1847.14, 35.29 ], [ 13325, -11564.74, 2536.56, 29.64 ], [ 38172, -9040.05, 13497.25, 38.27 ], [ 24067, 17279.97, -6916.29, 18.6 ] ] ) assert.ok( W[ id ] && Math.abs( lev( W[ id ], x, z, 1e3 ) - y ) < 0.15, `way ${ id } at ${ x }, ${ z } left the ground beside the street (${ y } m)` );
 	assert.ok( used.size === LV.west.length, 'a west profile in way-levels.json lies on no way: after a new west build run bare-ways.py again' );
 
 }

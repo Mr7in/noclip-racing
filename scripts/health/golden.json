@@ -481,5 +481,26 @@
   "z": 21445,
   "what": "a 1.2 m upright face in the ground along a chunk seam, right at the asphalt's edge (also 13750,-2092; -9473,13750)",
   "check": "seams.py '-13875,21375': 2 m with a face (84 before)"
+ },
+ {
+  "id": "side-ways-port",
+  "x": 1216.6,
+  "z": -367.2,
+  "what": "a car park's way in stood 0.84 m over the level ground beside the main street it leaves",
+  "check": "side-ways.py: not in the list; invariants.mjs 21"
+ },
+ {
+  "id": "side-ways-pirita-yard",
+  "x": 4940.5,
+  "z": -2944.7,
+  "what": "the delivery lane behind the shops, 2.3 m over its ground",
+  "check": "way-levels.json 21164 at 4.6 m; invariants.mjs 21"
+ },
+ {
+  "id": "ring-road-saue",
+  "x": -11450,
+  "z": 13850,
+  "what": "the ring road's three carriageways 0.4..0.9 m apart in height",
+  "check": "way-levels.json west; lanes.py '-11625,13875': 0 places"
  }
 ]
