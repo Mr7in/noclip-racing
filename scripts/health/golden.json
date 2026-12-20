@@ -551,5 +551,19 @@
   "z": 10944,
   "what": "an unseen pit 0.83 m deep and a metre wide under the drawn strip right beside the asphalt, 50 m long; the same on the Saku loops (-9367,13808; -9090,13903)",
   "check": "edges.py '-7172,11025': way 13603 not in the list; '-9375,13875': nothing over 0.5 m on 11485"
+ },
+ {
+  "id": "hill-treads",
+  "x": -14600.6,
+  "z": -1836.6,
+  "what": "a street on a hill was a staircase of half metre treads under the wheels (10 % hairpin: 0.16 m), nothing of it in the picture; the same at -4982,4546; 1092,506; 9344,-2777",
+  "check": "lanes.py '-14625,-1875' '-4875,4875' '1125,375' '9375,-2625': 0 places (src/wheel-level.js)"
+ },
+ {
+  "id": "node-two-heights",
+  "x": -9999.5,
+  "z": 12978.9,
+  "what": "two streets that share a node at two heights (0.26 m, a pale kerb line drawn across the road): only one had been brought to its real height; 33 nodes on the map, -120,739 0.81 m",
+  "check": "invariants.mjs 24; lanes.py '-10125,13125': 0 places"
  }
 ]

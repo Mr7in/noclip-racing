@@ -330,7 +330,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 // stretch between them at the map's old height (20 Dec 2026). Over 12 % with a bend of 12 %+ beside it, 0.7 m+, streets of kinds 1 and 2 with the rows of way-levels.json
 {
 
-	const LV = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'way-levels.json' ), 'utf8' ) ), W = LV.ways, dir = path.join( ROOT, 'public', 'city' ), bad = new Set(), bend = new Set(), side = new Map(); let used = new Set();
+	const LV = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'way-levels.json' ), 'utf8' ) ), W = LV.ways, dir = path.join( ROOT, 'public', 'city' ), bad = new Set(), bend = new Set(), side = new Map(), knot = new Map(); let used = new Set();
 	// (the west's profiles have no way id: roads.js `westLevel` finds them by place and the map's own height, and so does this)
 	const WB = LV.west.map( P => [ P, Math.min( ...P.map( q => q[ 0 ] ) ) - 1, Math.max( ...P.map( q => q[ 0 ] ) ) + 1, Math.min( ...P.map( q => q[ 1 ] ) ) - 1, Math.max( ...P.map( q => q[ 1 ] ) ) + 1 ] );
 	const west = ( x, z, y ) => { for ( const [ P, a, b, c, e ] of WB ) if ( x > a && x < b && z > c && z < e ) for ( let i = 0; i + 1 < P.length; i ++ ) { const p = P[ i ], q = P[ i + 1 ], dx = q[ 0 ] - p[ 0 ], dz = q[ 1 ] - p[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - p[ 0 ] ) * dx + ( z - p[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ), v = p[ 2 ] + ( q[ 2 ] - p[ 2 ] ) * t; if ( Math.hypot( p[ 0 ] + dx * t - x, p[ 1 ] + dz * t - z ) < 0.5 && Math.abs( v + p[ 3 ] + ( q[ 3 ] - p[ 3 ] ) * t - y ) < 0.25 ) { used.add( P ); return v; } } return y; };
@@ -343,6 +343,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 		for ( const w of d.w || [] ) {
 
 			if ( w[ 0 ] === 3 && w[ 12 ] >= WEST_ID && Array.isArray( w[ 9 ] ) ) w[ 9 ].forEach( ( y, k ) => west( w[ 7 ][ 2 * k ], w[ 7 ][ 2 * k + 1 ], y ) );
+			if ( w[ 0 ] <= 3 && ! w[ 4 ] && ! w[ 10 ] && Array.isArray( w[ 9 ] ) ) w[ 9 ].forEach( ( y0, k ) => { const x = w[ 7 ][ 2 * k ], z = w[ 7 ][ 2 * k + 1 ], key = Math.round( x * 2 ) + '_' + Math.round( z * 2 ), P = W[ w[ 12 ] ]; knot.has( key ) || knot.set( key, [] ); knot.get( key ).push( [ x, z, y0, P ? lev( P, x, z, y0 ) : w[ 12 ] >= WEST_ID ? west( x, z, y0 ) : y0, w[ 12 ] ] ); } );
 			if ( w[ 0 ] > 2 || w[ 4 ] || w[ 10 ] || ! w[ 9 ] ) continue;
 			const F = w[ 7 ], P = W[ w[ 12 ] ], Y = P ? w[ 9 ].map( ( y, k ) => lev( P, F[ 2 * k ], F[ 2 * k + 1 ], y ) ) : w[ 12 ] >= WEST_ID ? w[ 9 ].map( ( y, k ) => west( F[ 2 * k ], F[ 2 * k + 1 ], y ) ) : w[ 9 ], L = k => Math.hypot( F[ 2 * k ] - F[ 2 * k - 2 ], F[ 2 * k + 1 ] - F[ 2 * k - 1 ] ), g = k => ( Y[ k ] - Y[ k - 1 ] ) / Math.max( 1, L( k ) );
 			Y.forEach( ( y, k ) => { const key = Math.floor( F[ 2 * k ] / 10 ) + '_' + Math.floor( F[ 2 * k + 1 ] / 10 ); side.has( key ) || side.set( key, [] ); side.get( key ).push( [ F[ 2 * k ], F[ 2 * k + 1 ], y, w[ 12 ] ] ); } );
@@ -369,6 +370,10 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( apart.size <= 124, 'main ways side by side at two heights: a ramp that sinks from its fork? LIST=1 names the places (133 before 20 Dec 2026)' );
 	// 21. streets and lanes beside a big road that the map had 0.45..2.3 m off the level ground between the two (scripts/levels/side-ways.py, 20 Dec 2026, evening): their rows stay on the bare ground. [ way, x, z, height ]
 	for ( const [ id, x, z, y ] of [ [ 21164, 4940.46, -2944.67, 4.61 ], [ 4518, 1216.58, -367.24, 1.84 ], [ 23296, -5216.87, 8270.87, 40.39 ], [ 18238, 11141.07, 2032.37, 32.08 ], [ 40952, -1968.5, 4563.63, 29.98 ], [ 39495, -3163.23, 363.46, 3.29 ], [ 8084, 14755.9, -1847.14, 35.29 ], [ 13325, -11564.74, 2536.56, 29.64 ], [ 38172, -9040.05, 13497.25, 38.27 ], [ 24067, 17279.97, -6916.29, 18.6 ] ] ) assert.ok( W[ id ] && Math.abs( lev( W[ id ], x, z, 1e3 ) - y ) < 0.15, `way ${ id } at ${ x }, ${ z } left the ground beside the street (${ y } m)` );
+	// 24. streets that share a node on the map still meet there with the rows of way-levels.json: 33 nodes had one street brought to its real height and the other left at the map's, up to 1.1 m apart
+	// (20 Dec 2026, night; -120,739; -5538,2164; the step at -10000,12979 on the old map's west edge). After new rows run scripts/levels/nodes.py fix. T1's tunnel is two levels on purpose
+	const loose = []; for ( const A of knot.values() ) for ( const p of A ) for ( const q of A ) if ( p[ 4 ] < q[ 4 ] && Math.abs( p[ 2 ] - q[ 2 ] ) < 0.05 && Math.abs( p[ 3 ] - q[ 3 ] ) > 0.11 && Math.hypot( p[ 0 ] - 2938, p[ 1 ] - 1320 ) > 45 ) loose.push( `${ p[ 4 ] } / ${ q[ 4 ] } at ${ p[ 0 ] },${ p[ 1 ] }: ${ p[ 3 ].toFixed( 2 ) } / ${ q[ 3 ].toFixed( 2 ) }` );
+	assert.deepEqual( loose, [], 'streets that share a node at two heights: python3 scripts/levels/nodes.py fix' );
 	assert.ok( used.size === LV.west.length, 'a west profile in way-levels.json lies on no way: after a new west build run bare-ways.py again' );
 
 }
@@ -401,6 +406,17 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	for ( const [ k, l ] of Object.entries( H ) ) { const [ tx, ty ] = k.split( '_' ).map( Number ); for ( let i = 0; i < l.length; i += 3 ) M.set( ( T.e0 + tx * 2000 + l[ i ] % 401 * 5 - 542000 ) + '_' + ( 6589000 - ( T.n0 + ty * 2000 + Math.floor( l[ i ] / 401 ) * 5 ) ), l[ i + 2 ] / 10 ); }
 	// nodes at the water's edge, the level the 1 m lidar has there
 	for ( const [ x, z, y ] of [ [ 1510, -1205, 2.5 ], [ 1500, -1200, 2.5 ], [ 1310, -1340, 2.5 ], [ 1300, -1385, 2.5 ], [ 1265, -965, 3.3 ] ] ) assert.ok( Math.abs( M.get( x + '_' + z ) - y ) < 0.25, `the quay at ${ x },${ z } stands at ${ M.get( x + '_' + z ) }, not ${ y } (scripts/harbour/quay-lidar.py after build-harbour.py)` );
+
+}
+// 23. The wheel follows the drawn street: no 0.5 m treads on a hill, a kerb stays a step, and the street's own 1 m raster does not hold the car over the asphalt (20 Dec 2026: 18 -> 7 jumps in 18 squares, src/wheel-level.js)
+{
+
+	const { treadAt, carried, gentle } = await import( '../../src/wheel-level.js' ), G = 12, grid = f => Float32Array.from( { length: G * G }, ( _, k ) => f( k % G + 0.5, Math.floor( k / G ) + 0.5 ) );
+	for ( const [ a, b ] of [ [ 0.075, 0 ], [ 0, - 0.06 ], [ 0.05, 0.05 ] ] ) { const T = grid( ( x, y ) => 20 + a * x + b * y ); for ( let t = 1; t < 11; t += 0.13 ) assert.ok( Math.abs( treadAt( T, G, t, 5.3 ) - 20 - a * t - b * 5.3 ) < 1e-4, 'an even slope is even under the wheel' ); }
+	const K = grid( x => x < 6 ? 20 : 20.12 ); assert.ok( Math.abs( treadAt( K, G, 5.95, 5 ) - 20 ) < 1e-5 && Math.abs( treadAt( K, G, 6.05, 5 ) - 20.12 ) < 1e-5, 'a kerb is a step, not a ramp, and nothing runs past it' );
+	const E = grid( x => x < 6 ? 20 + 0.08 * x : NaN ); assert.ok( Math.abs( treadAt( E, G, 6.3, 5.5 ) - 20 - 0.08 * 6.3 ) < 1e-4 && treadAt( E, G, 7.6, 5.5 ) !== treadAt( E, G, 7.6, 5.5 ), 'the edge keeps the slope for a quarter of a metre, then nothing' );
+	assert.equal( gentle( 0.2, 0.3 ), 0 ); assert.equal( carried( 10, 10.09 ), 10 ); assert.ok( Math.abs( carried( 10, 10.3 ) - 10.18 ) < 1e-9 );
+	const R = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ); assert.ok( /treadAt\( T, G, gx, gy \)/.test( R ) && /carried\( p, v \+ 0\.065 \)/.test( R ), 'roads.js paveOne / driveY use them' );
 
 }
 console.log( 'map invariants: ok' );

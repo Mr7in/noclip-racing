@@ -592,3 +592,19 @@ paths:
 - Twelve squares of edges.py: half metres over a limit 2 644 -> 2 333, places over 0.3 m 69 -> 60.
 - edges.py now leaves out what lies behind a crash barrier or a parapet (`world.barrier`, `railHit`) and anything 1.2 m+ up (an abutment). Still not in D1 or the gate: what is left over 0.3 m at 1.5 m from the edge is mostly a paved strip hanging over a
   slope (-12165,13627; -12379,13529) and bridge ends (7644,8503; 13663,-2251; -7171,11030), looked at 6 places in all.
+
+## The wheel follows the drawn street on a hill: src/wheel-level.js (map health lanes, 20 Dec 2026, late evening)
+- why.py over the 23 open jumps in town: in 14 the drawn asphalt steps 0.05..0.11 m and only what the car stands on steps 0.15 m+. Two causes: `paveOne` gave the 0.5 m sub-cell's middle height and blended it only with neighbours within
+  3 cm (a staircase over 6 %), and `driveY` took the higher of the drawn surface and the street's 1 m raster, whose cells at the street's edge are not blended (0.15 m treads on a hill, 5..10 cm over the asphalt in the picture).
+- `treadAt`: the sub-cell's height plus the slope its neighbours agree on (the gentler of the two sides, 0 where they disagree: a kerb stays a step, nothing runs past an edge). No extra memory, unlike branch `claude/drawn-plane`, which this
+  replaces (do not merge it). `carried`: the drawn surface carries the car, the street's raster only where the drawn one lies more than 0.12 m (`LAG`) under it.
+- Compared in ONE page on the same built streets (old and new driveY one after the other: the way to test anything that changes only what the car stands on, 20 s a square): 18 squares 18 -> 7 places; the roughness (rms of the second difference at
+  0.2 m) 10.7 -> 1.2 mm at -14600,-1836, 7.2 -> 3.0 at -1058,5022, 8.8 -> 2.3 at 1230,951; on flat streets up to 0.7 mm more (the drawn joints are felt now).
+- A wider limit for the slope (0.2 m a sub-cell) and a smaller `LAG` change nothing. Left in town, 13 places: real drawn edges (1220,-168; 1230,951; 2813,1340; 400,1077), edges that the higher raster used to hide and that read 0.15 now (-4300,5465; 1715,-941;
+  -750,5062; -1550,3964) and deck ends (-2320,3311; 1900,-969).
+
+## Streets that share a node stand at one height: scripts/levels/nodes.py (map health, 20 Dec 2026, late evening)
+- The scripts that bring streets to their real height (way-levels.json) each took some ways; where a way without rows shares a node with a corrected one it kept the map's height: 33 nodes, up to 0.81 m apart (-120,739), one of them a 0.26 m step with a kerb
+  drawn across the road on the old map's west edge (-10000,12979). forks.js blended most of them into humps, so lanes.py saw one.
+- At every one the 1 m bare ground agrees with the way already corrected. `nodes.py` lists them, `nodes.py fix` lets the others climb to it over 18 m (or 18 x the height), round after round until no node is left; hand-rows.json keeps the old area's rows,
+  west-rows.json the west's. T1's road tunnel (`OFF`) is two levels on purpose. **Run it after any script that writes rows**: invariants.mjs 24 fails otherwise.

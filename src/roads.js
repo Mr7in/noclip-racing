@@ -37,6 +37,7 @@ import { deckGaps, deckLevel } from './deck-gaps.js';
 import { groundDip } from './ground-dip.js';
 import { flatNormals, LAID } from './flat-normals.js';
 import { ceiling, capUnder, STEP } from './lane-cap.js';
+import { treadAt, carried } from './wheel-level.js';
 import { wallsFor, wallBare, prepWalls, sampleW, edgeFix, crossW, liftData, setOffStreets, buildWalls } from './walls.js'; // vertical walls the smoothed terrain cannot show (scripts/walls)
 // bridge decks made longer than the map built them (scripts/bridges/extend-decks.py -> public/deckext.json)
 let DECKEXT = null;
@@ -1578,7 +1579,6 @@ function closeWallGaps( d ) {
 // the points of a piece with their height and distance along the way (p.s); finer inside a taper so it curves
 // pavements stand this much over the street (Martin, 2.12.2026: a low kerb, felt but no fall)
 export const RAISE = 0.045;
-const OFF4 = [ [ 0.5, 0 ], [ - 0.5, 0 ], [ 0, 0.5 ], [ 0, - 0.5 ] ];
 const PM = 24; // margin of the drawn-surface raster round a chunk, in 0.5 m sub-cells (12 m)
 
 // the ground class map of a chunk: a base64 PNG (RGB, north row first, 0.5 m cells) -> main class per cell (south row first), plus the RGBA pixels
@@ -5970,7 +5970,7 @@ export class Roads {
 				for ( const q of [ k, k + 1, k + 250, k + 251 ] ) if ( c.roadY[ q ] < v && c.roadY[ q ] > yRef - 1.5 ) v = c.roadY[ q ];
 
 			}
-			if ( v === v ) return p !== null ? Math.max( p, v + 0.065 ) : v + 0.065 + this.railBump( x, z );
+			if ( v === v ) return p !== null ? carried( p, v + 0.065 ) : v + 0.065 + this.railBump( x, z );
 
 		}
 
@@ -6025,18 +6025,11 @@ export class Roads {
 		const T = c.upY;
 		if ( ! T ) return null;
 		// 0.5 m sub-cells with a margin of PM round the chunk; the sub-cell under the wheel must be drawn, its neighbours only
-		// smooth the value
+		// give it its slope (src/wheel-level.js)
 		const G = 500 + 2 * PM, gx = fx * 2 + PM, gy = fy * 2 + PM;
 		if ( gx < 0 || gy < 0 || gx >= G || gy >= G ) return null;
-		let v = T[ Math.floor( gy ) * G + Math.floor( gx ) ];
-		// a surface's edge cuts its edge sub-cells at their centres: within 0.25 m of a drawn one counts too (the max of those)
-		if ( v !== v ) for ( const [ ex, ey ] of OFF4 ) { const ux = Math.floor( gx + ex ), uy = Math.floor( gy + ey ); if ( ux >= 0 && uy >= 0 && ux < G && uy < G ) { const w = T[ uy * G + ux ]; if ( w === w && ! ( v >= w ) ) v = w; } }
+		const v = treadAt( T, G, gx, gy );
 		if ( v !== v ) return null;
-		const sx = gx - 0.5, sy = gy - 0.5, i0 = Math.max( 0, Math.min( G - 2, Math.floor( sx ) ) ), j0 = Math.max( 0, Math.min( G - 2, Math.floor( sy ) ) );
-		const ax = Math.max( 0, Math.min( 1, sx - i0 ) ), ay = Math.max( 0, Math.min( 1, sy - j0 ) ), q = j0 * G + i0;
-		const A = T[ q ], Bv = T[ q + 1 ], C = T[ q + G ], D = T[ q + G + 1 ];
-		// only from neighbours within 3 cm of it: across a kerb the step stays a step
-		if ( Math.abs( A - v ) < 0.03 && Math.abs( Bv - v ) < 0.03 && Math.abs( C - v ) < 0.03 && Math.abs( D - v ) < 0.03 ) v = ( A * ( 1 - ax ) + Bv * ax ) * ( 1 - ay ) + ( C * ( 1 - ax ) + D * ax ) * ay;
 		if ( yRef !== undefined && yRef < v - 1.5 ) return null; // not for a car in a cutting or tunnel below
 		return v;
 
