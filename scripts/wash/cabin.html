@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><base href="/"><body style="margin:0;background:#222">
+<script type="module">
+// The dirt on a car and in its cabin, without the game (scripts/wash/cabin.py): the same car fully dirty from the driver's
+// eyes, from both ends and through the side window. mark: the dirt in magenta.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildCar, carModel } from '/src/car.js';
+import { Dirt } from '/src/dirt.js';
+const W = 640, H = 400, R = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true } ); R.setSize( W, H ); document.body.append( R.domElement );
+R.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.environment = new THREE.PMREMGenerator( R ).fromScene( new RoomEnvironment(), 0.03 ).texture; scene.environmentIntensity = 0.6;
+scene.background = new THREE.Color( 0x8fb4dc );
+scene.add( new THREE.HemisphereLight( 0xdfeaff, 0x505050, 1.8 ) ); const s = new THREE.DirectionalLight( 0xffffff, 2.6 ); s.position.set( - 2, 8, 3 ); scene.add( s );
+window.shots = async ( id, mark ) => {
+
+	const ok = await carModel( id ), car = buildCar( id, 0 ); car.id = id; scene.add( car.root ); car.root.position.y = 0.56; car.root.updateMatrixWorld( true );
+	const d = new Dirt( { get: ( k, x ) => x, set() {} } ); d.setCar( id );
+	const t = performance.now(); d.attach( car ); const ms = performance.now() - t;
+	d.lvl = 1; d.col = mark ? [ 4, 0, 4 ] : [ 0.3, 0.2, 0.1 ]; d.push(); d.frame();
+	const e = car.steer ? car.steer.eye : new THREE.Vector3( 0.35, 1.1, - 0.2 ), k = Math.sign( e.x ) || 1, out = [];
+	const at = ( p, q, fov, seat ) => { d.frame( seat ); const c = new THREE.PerspectiveCamera( fov, W / H, 0.05, 100 ); c.position.copy( car.body.localToWorld( new THREE.Vector3( ...p ) ) ); c.lookAt( car.body.localToWorld( new THREE.Vector3( ...q ) ) ); R.render( scene, c ); out.push( R.domElement.toDataURL( 'image/jpeg', 0.85 ) ); };
+	at( [ e.x, e.y, e.z ], [ e.x, e.y - 0.1, e.z + 1 ], 75, true );
+	at( [ e.x, e.y, e.z ], [ - e.x, e.y - 0.45, e.z + 0.35 ], 75, true );
+	at( [ 0, e.y, e.z + 0.2 ], [ 0, e.y - 0.15, e.z - 1 ], 75, true );
+	at( [ k * 3.6, 1.7, 4.2 ], [ 0, 0.6, 0 ], 36 );
+	at( [ - k * 3.4, 1.9, - 4.2 ], [ 0, 0.6, 0 ], 36 );
+	at( [ k * 3.2, 1.5, e.z ], [ 0, 0.8, e.z ], 40 );
+	scene.remove( car.root ); return { ok, ms, out };
+
+};
+window.ready = true;
+</script>

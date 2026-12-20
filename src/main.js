@@ -7678,6 +7678,7 @@ function photoFrame( dt ) {
 	camera.lookAt( p.x, p.y + 0.35, p.z );
 	if ( camera.fov !== 44 ) { camera.fov = 44; camera.updateProjectionMatrix(); }
 	sky.position.copy( camera.position );
+	dirt.frame();
 	present( scene, camera );
 
 }
@@ -7856,6 +7857,7 @@ function replayFrame( dt ) {
 	// tape), and so do the tyres and the wind. A film that stands is silent, and its throttle is held open a little: a lift is what
 	// the engine voice answers with bangs in the pipe (its afterfire is played by the page, past the mute), and a pause is no lift.
 	if ( audio.ctx ) audio.update( Math.max( 320, st.rpm * P.rate ), moving ? st.throttle : Math.max( 0.2, st.throttle ), moving ? Math.min( 1, Math.abs( st.slide ) * 2 ) : 0, Math.abs( st.speed ) * P.rate, 0, ! moving );
+	dirt.frame();
 	present( scene, camera );
 	rpMark.draw( renderer, w, h );
 	// the bar: where the film is; it goes away while the film runs untouched (a screen recording wants a clean picture)
@@ -8678,7 +8680,7 @@ function frame( now ) {
 	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning ) navTick( dt ); if ( started && ! spawning && ! paused && ! wash.busy ) boonusTick( dt ); }
 	if ( ( inMenu || spawning || bench.on || game.run ) && ( wash.busy || wash.gun ) ) wash.cancel( vehicle );
 	else if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) wash.tick( dt, vehicle, ! game.run && ! game.cine && ! game.hold, washRaw );
-	wash.frame( dt ); dirt.frame();
+	wash.frame( dt );
 	stage( 'tag' ); // shadow flags apart from the reveal (14 Dec 2026: `rev` read 10 ms a frame and nothing said which half)
 	shadowT -= dt;
 	if ( shadowT <= 0 ) { tagShadows(); shadowT = 1; }
@@ -8904,6 +8906,7 @@ function frame( now ) {
 
 	// behind the trip screen: a frame every so often is enough to compile the new shaders, the rest of the time builds the city
 	stage( 'render' );
+	dirt.frame( cp.on ); // the car stands where it is drawn now; from the driver's seat the cabin reads clean to its edges
 	// the city in the paint (carenv.js): a side of the reflection cube, not while a trip loads or the shadow map is due
 	// (in the menu too: the pass's shaders are compiled before the drive starts)
 	if ( ! spawning && menuDraw ) { stage( 'env' ); ENV_O.world = world; ENV_O.pos = vehicle.pos; ENV_O.dt = dt; carEnv.update( ENV_O ); stage( 'render' ); }

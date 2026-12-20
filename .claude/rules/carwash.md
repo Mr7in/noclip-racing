@@ -26,6 +26,15 @@ the surface; reward = collecting the washes and a clean-car XP boost. Scope and 
   glow down. Skipped: transparent materials, names with glass / light / lamp, and dark mirror-smooth ones (glazing painted
   solid). The frame comes from `uDirtInv * modelMatrix`, so wheels and moving parts need nothing of their own; `frame()` every
   frame. Only the driven car: the garage's car, parked cars and live players' cars are built without it.
+- **The cabin is never dirty** (Martin, 20 Dec 2026: "only the outside gets dirty, the cabin always stays clean"). Names cannot
+  tell cabin from body (the Volvo's black, the Supra's plastic are on both), so `attach()` measures the outer skin, glass
+  included (`hullOf`, 10..60 ms a car, body frame: from the sides, above and behind, one 120 x 64 texture; mirrors and wings
+  taken off again), and `dirtCabin()` in the shader leaves out what lies under it or is the skin seen from inside. From the
+  driver's seat (`frame( true )`, uDirtSeat) the rule is tighter: all but the skin's outside is clean. Steering wheel and
+  helmet take no dirt, wheels always do, the F1's open tub goes by name (`OPEN`). `dirt.frame()` must run after the car is
+  placed and before the picture (drive, replay, photo): it ran before and lagged a frame. Same day: the M5's dark paint was
+  taken for glass and the Fiesta's livery was drawn over the dirt, so neither got dirty.
+  Check after a new car: `npx vite --port 5199`, `python3 scripts/wash/cabin.py id,id OUTDIR mark` (dirt in magenta).
 - **Mask**: a 64 x 32 texture over the car (along it; across it unrolled from the left sill over the roof to the right sill)
   multiplies the dirt. `spray()` (the gun) rubs it out, `wipe( f )` (brushes, hand wash) clears from the nose back,
   `settle()` turns what is left into the new level (a wash left half done), `clean()` ends a wash.

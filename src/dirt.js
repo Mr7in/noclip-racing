@@ -13,6 +13,9 @@ import * as THREE from 'three';
 //   - The wash mask: a 64 x 32 texture over the car (along it, and unrolled across it from the left sill over the roof to the
 //     right sill) that multiplies the dirt. The pressure gun of a self-service wash rubs it out where it points (spray()),
 //     the brushes of a drive-through wipe it from nose to tail (wipe()).
+//   - The cabin stays clean, always (Martin, 20 Dec 2026). Many models share one material between the body and the cabin, so
+//     names cannot tell them apart: attach() measures the car's outer skin, glass included, from the sides, from above and
+//     from behind (hullOf), and the shader leaves out what lies under that skin or is the skin seen from inside.
 // Only the car the player drives has it: parked cars, other players' cars and the garage's car are never dirty.
 
 export const DIRT_M = 50000; // metres of asphalt from clean to as dirty as it gets (Martin: 70 km was too slow, 25 km too fast; 20 Dec: half as fast, 50 km)
@@ -24,28 +27,125 @@ const TONE = [ [ 0.2, 0.15, 0.09 ], [ 0.3, 0.29, 0.27 ], [ 0.3, 0.29, 0.27 ], [ 
 // fences and benches (all halved 20 Dec with DIRT_M); a wall is plaster dust; the rest (posts, rails, shelters, boards, parked cars) a little grey.
 const HIT = { tree: [ 0.04, [ 0.19, 0.16, 0.08 ] ], wood: [ 0.03, [ 0.24, 0.18, 0.11 ] ], wall: [ 0.025, [ 0.44, 0.42, 0.39 ] ], rail: [ 0.0125, [ 0.3, 0.29, 0.27 ] ], metal: [ 0.01, [ 0.3, 0.29, 0.27 ] ],
 	glass: [ 0.01, [ 0.3, 0.29, 0.27 ] ], plastic: [ 0.01, [ 0.3, 0.29, 0.27 ] ], car: [ 0.015, [ 0.3, 0.29, 0.27 ] ], robot: [ 0.015, [ 0.3, 0.29, 0.27 ] ], ground: [ 0.025, [ 0.2, 0.15, 0.09 ] ] };
+// an open cockpit has no skin over it: its materials by name
+const OPEN = { f108: /^(cockpit|steeringwheel|backsteer)$/ };
 const MW = 64, MH = 32;
 
+// the outer skin: one 8 bit texture of three views in the body's frame. Side (z, y): how far out |x| the car reaches;
+// above (z, |x|): how high; behind (|x|, y): how far back.
+const HZ = 96, HY = 40, HX = 24, HW = HZ + HX, HH = HY + HX, TOPY = 1.8, TOPX = 1.2, LEN = 6;
+
 const GLSL_V = `
-uniform mat4 uDirtInv; varying vec3 vDirtP;`;
+uniform mat4 uDirtInv; uniform mat4 uDirtBody; varying vec3 vDirtP; varying vec3 vDirtB;`;
 const GLSL_F = `
-uniform vec4 uDirt; uniform vec4 uDirtBox; uniform sampler2D uDirtMask; varying vec3 vDirtP; float gDirt = 0.0;
+uniform vec4 uDirt; uniform vec4 uDirtBox; uniform sampler2D uDirtMask; varying vec3 vDirtP; varying vec3 vDirtB; float gDirt = 0.0;
+uniform float uDirtHull; uniform float uDirtSeat; uniform vec4 uDirtCab; uniform sampler2D uDirtSkin;
 float dirtHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float dirtNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
 	return mix( mix( mix( dirtHash( i ), dirtHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( dirtHash( i + vec3( 0, 1, 0 ) ), dirtHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
 		mix( mix( dirtHash( i + vec3( 0, 0, 1 ) ), dirtHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( dirtHash( i + vec3( 0, 1, 1 ) ), dirtHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
 vec2 dirtUV( vec3 p ) { float s = clamp( 0.5 * abs( p.x ) * uDirtBox.z + 0.5 * ( 1.0 - p.y * uDirtBox.w ), 0.0, 1.0 );
-	return vec2( clamp( ( p.z - uDirtBox.x ) * uDirtBox.y, 0.0, 1.0 ), 0.5 + 0.5 * sign( p.x ) * s ); }`;
+	return vec2( clamp( ( p.z - uDirtBox.x ) * uDirtBox.y, 0.0, 1.0 ), 0.5 + 0.5 * sign( p.x ) * s ); }
+// 1 in the cabin, 0 on the outside. uDirtSeat 1: seen from the driver's seat, where all but the skin itself is the cabin. uDirtCab: the tail's z, how far forward the cabin goes, the axles' z (front, rear)
+float dirtCabin( vec3 p, vec3 n ) {
+	bool seat = uDirtSeat > 0.5;
+	if ( ! seat && ( p.y < 0.22 || p.z > uDirtCab.y ) ) return 0.0;
+	float ax = abs( p.x ), arch = min( length( vec2( p.z - uDirtCab.z, p.y - 0.32 ) ), length( vec2( p.z - uDirtCab.w, p.y - 0.32 ) ) );
+	if ( ! seat && ax > 0.5 && arch < 0.45 ) return 0.0; // the wheel arches
+	float gz = clamp( ( p.z - uDirtCab.x ) / ${ LEN.toFixed( 1 ) } * ${ HZ }.0, 0.5, ${ HZ }.0 - 0.5 ), gy = clamp( p.y / ${ TOPY } * ${ HY }.0, 0.5, ${ HY }.0 - 0.5 ), gx = clamp( ax / ${ TOPX } * ${ HX }.0, 0.5, ${ HX }.0 - 0.5 );
+	const vec2 S = vec2( 1.0 / ${ HW }.0, 1.0 / ${ HH }.0 );
+	float side = texture2D( uDirtSkin, vec2( gz, gy ) * S ).r * ${ TOPX } - ax;
+	float top = texture2D( uDirtSkin, vec2( gz, ${ HY }.0 + gx ) * S ).r * ${ TOPY } - p.y;
+	float back = p.z - uDirtCab.x - texture2D( uDirtSkin, vec2( ${ HZ }.0 + gx, gy ) * S ).r * ${ LEN.toFixed( 1 ) };
+	float d = min( min( side, top ), back );
+	// the skin itself, seen from inside (headliner, door cards, a shell of one layer)
+	float in3 = back < min( side, top ) ? n.z : top < side ? - n.y : - n.x * sign( p.x );
+	if ( seat ) {
+		if ( p.y < 0.45 && top > 0.3 ) return 1.0; // the floor
+		float any = max( top < 0.1 ? - n.y : - 1.0, max( side < 0.1 ? - n.x * sign( p.x ) : - 1.0, back < 0.1 ? n.z : - 1.0 ) ); // where two sides meet either one tells
+		if ( side < - 0.06 && ( top > 0.15 || ( p.z < uDirtCab.y && p.z > uDirtCab.y - 0.8 && ax > 0.7 ) ) ) return 0.0; // the door mirrors
+		return max( max( d > - 0.06 ? smoothstep( - 0.35, - 0.1, in3 ) : 0.0, smoothstep( 0.15, 0.4, any ) ), smoothstep( 0.01, 0.025, d ) );
+	}
+	float inner = d > - 0.06 && back > 0.25 && p.y > 0.35 ? smoothstep( 0.2, 0.45, in3 ) : 0.0;
+	return max( inner, smoothstep( 0.08, 0.13, d ) ); }`;
 const GLSL_COL = `
 if ( uDirt.a > 0.004 ) {
+	vec3 dn3 = normalize( cross( dFdx( vDirtB ), dFdy( vDirtB ) ) + vec3( 0.0, 1e-9, 0.0 ) ); // the face's normal towards the eye, whichever way it is wound
 	float dh = clamp( vDirtP.y * uDirtBox.w, 0.0, 1.0 ), dz = ( vDirtP.z - uDirtBox.x ) * uDirtBox.y;
 	float dn = dirtNoise( vDirtP * 5.0 ) * 0.65 + dirtNoise( vDirtP * 19.0 ) * 0.35;
 	// low first; the tail and the flanks behind the wheels take more than the nose and the roof
 	float dk = uDirt.a * ( 1.5 - 1.75 * dh ) + uDirt.a * uDirt.a * 0.3 + uDirt.a * 0.3 * smoothstep( 0.45, 0.0, dz ) * ( 1.0 - dh * 0.6 );
 	dk = clamp( dk * ( 0.5 + 0.95 * dn ), 0.0, 0.88 ) * texture2D( uDirtMask, dirtUV( vDirtP ) ).r;
+	if ( uDirtHull > 0.5 ) dk *= 1.0 - dirtCabin( vDirtB, dn3 );
 	gDirt = dk;
 	diffuseColor.rgb = mix( diffuseColor.rgb, uDirt.rgb * ( 0.82 + 0.36 * dn ), dk );
 }`;
+
+// The car's outer skin out of its meshes (body frame), glass and all. `skip`: subtrees that are not skin (wheels, the
+// steering wheel, a driver). What sticks out only a little way (mirrors, wings) is taken off again, or the door behind a
+// mirror and the boot lid under a wing would count as inside.
+function hullOf( body, skip, out ) {
+
+	const inv = new THREE.Matrix4().copy( body.matrixWorld ).invert(), M = new THREE.Matrix4(), v = new THREE.Vector3(), sets = [];
+	let z0 = Infinity;
+	body.traverseVisible( o => {
+
+		if ( ! o.isMesh || ! o.geometry || ! o.geometry.attributes.position || ! [].concat( o.material ).some( m => m && m.isMeshStandardMaterial ) ) return;
+		for ( let q = o; q && q !== body; q = q.parent ) if ( skip.has( q ) ) return;
+		const P = o.geometry.attributes.position, A = new Float32Array( P.count * 3 );
+		M.multiplyMatrices( inv, o.matrixWorld );
+		for ( let i = 0; i < P.count; i ++ ) { v.fromBufferAttribute( P, i ).applyMatrix4( M ); A[ i * 3 ] = v.x; A[ i * 3 + 1 ] = v.y; A[ i * 3 + 2 ] = v.z; if ( v.z < z0 ) z0 = v.z; }
+		sets.push( { A, ix: o.geometry.index, n: P.count } );
+
+	} );
+	if ( ! sets.length ) return null;
+	const side = new Float32Array( HZ * HY ), top2 = new Float32Array( HZ * HX * 2 ), back2 = new Float32Array( HX * 2 * HY ).fill( LEN ); // (across from -x to +x first: a triangle over the middle line may not fold)
+	// a triangle on a grid (cells U x V): keeps the greatest (sg 1) or the least (sg -1) W
+	const tri = ( G, nu, nv, sg, ua, va, wa, ub, vb, wb, uc, vc, wc ) => {
+
+		const put = ( u, v, w ) => { u = Math.floor( u ); v = Math.floor( v ); if ( u < 0 || v < 0 || u >= nu || v >= nv ) return; const i = v * nu + u; if ( ( w - G[ i ] ) * sg > 0 ) G[ i ] = w; };
+		put( ua, va, wa ); put( ub, vb, wb ); put( uc, vc, wc );
+		const D = ( ub - ua ) * ( vc - va ) - ( uc - ua ) * ( vb - va );
+		if ( Math.abs( D ) < 1e-6 ) return;
+		const u0 = Math.max( 0, Math.ceil( Math.min( ua, ub, uc ) - 0.5 ) ), u1 = Math.min( nu - 1, Math.floor( Math.max( ua, ub, uc ) - 0.5 ) ), v0 = Math.max( 0, Math.ceil( Math.min( va, vb, vc ) - 0.5 ) ), v1 = Math.min( nv - 1, Math.floor( Math.max( va, vb, vc ) - 0.5 ) );
+		for ( let y = v0; y <= v1; y ++ ) for ( let x = u0; x <= u1; x ++ ) {
+
+			const pu = x + 0.5 - ua, pv = y + 0.5 - va, b = ( pu * ( vc - va ) - ( uc - ua ) * pv ) / D, c = ( ( ub - ua ) * pv - pu * ( vb - va ) ) / D;
+			if ( b < - 1e-4 || c < - 1e-4 || b + c > 1.0001 ) continue;
+			const w = wa + b * ( wb - wa ) + c * ( wc - wa ), i = y * nu + x;
+			if ( ( w - G[ i ] ) * sg > 0 ) G[ i ] = w;
+
+		}
+
+	};
+	const kz = HZ / LEN, ky = HY / TOPY, kx = HX / TOPX;
+	for ( const { A, ix, n } of sets ) for ( let i = 0, N = ix ? ix.count : n; i + 2 < N; i += 3 ) {
+
+		const a = ( ix ? ix.getX( i ) : i ) * 3, b = ( ix ? ix.getX( i + 1 ) : i + 1 ) * 3, c = ( ix ? ix.getX( i + 2 ) : i + 2 ) * 3;
+		const xa = A[ a ], ya = A[ a + 1 ], za = A[ a + 2 ] - z0, xb = A[ b ], yb = A[ b + 1 ], zb = A[ b + 2 ] - z0, xc = A[ c ], yc = A[ c + 1 ], zc = A[ c + 2 ] - z0;
+		for ( const q of [ 1, - 1 ] ) tri( side, HZ, HY, 1, za * kz, ya * ky, xa * q, zb * kz, yb * ky, xb * q, zc * kz, yc * ky, xc * q );
+		tri( top2, HZ, HX * 2, 1, za * kz, xa * kx + HX, ya, zb * kz, xb * kx + HX, yb, zc * kz, xc * kx + HX, yc );
+		tri( back2, HX * 2, HY, - 1, xa * kx + HX, ya * ky, za, xb * kx + HX, yb * ky, zb, xc * kx + HX, yc * ky, zc );
+
+	}
+
+	const top = new Float32Array( HZ * HX ), back = new Float32Array( HX * HY );
+	for ( let x = 0; x < HX; x ++ ) {
+
+		for ( let z = 0; z < HZ; z ++ ) top[ x * HZ + z ] = Math.max( top2[ ( HX + x ) * HZ + z ], top2[ ( HX - 1 - x ) * HZ + z ] );
+		for ( let y = 0; y < HY; y ++ ) back[ y * HX + x ] = Math.min( back2[ y * HX * 2 + HX + x ], back2[ y * HX * 2 + HX - 1 - x ] );
+
+	}
+
+	// narrower than 2 r + 1 cells along one axis: off (least, then greatest of the neighbours)
+	const open = ( G, nu, nv, along, r ) => { for ( const f of [ Math.min, Math.max ] ) { const S = G.slice(); for ( let y = 0; y < nv; y ++ ) for ( let x = 0; x < nu; x ++ ) { let m = S[ y * nu + x ]; for ( let k = - r; k <= r; k ++ ) { const X = along ? x : x + k, Y = along ? y + k : y; if ( X >= 0 && Y >= 0 && X < nu && Y < nv ) m = f( m, S[ Y * nu + X ] ); } G[ y * nu + x ] = m; } } };
+	open( side, HZ, HY, 1, 3 ); open( top, HZ, HX, 0, 4 );
+	const b8 = x => Math.max( 0, Math.min( 255, Math.round( x * 255 ) ) );
+	for ( let z = 0; z < HZ; z ++ ) { for ( let y = 0; y < HY; y ++ ) out[ y * HW + z ] = b8( side[ y * HZ + z ] / TOPX ); for ( let x = 0; x < HX; x ++ ) out[ ( HY + x ) * HW + z ] = b8( top[ x * HZ + z ] / TOPY ); }
+	for ( let y = 0; y < HY; y ++ ) for ( let x = 0; x < HX; x ++ ) out[ y * HW + HZ + x ] = b8( back[ y * HX + x ] / LEN );
+	return z0;
+
+}
 
 export class Dirt {
 
@@ -57,7 +157,10 @@ export class Dirt {
 		this.saved = 0; this.shown = true; this.warned = false;
 		this.mask = new Uint8Array( MW * MH ).fill( 255 );
 		this.tex = new THREE.DataTexture( this.mask, MW, MH, THREE.RedFormat ); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true;
-		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex } };
+		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex },
+			uDirtBody: { value: new THREE.Matrix4() }, uDirtCab: { value: new THREE.Vector4( - 2.2, 0.9, 1.2, - 1.3 ) }, uDirtSkin: { value: null }, uDirtSeat: { value: 0 } };
+		this.skin = new Uint8Array( HW * HH );
+		const sk = this.U.uDirtSkin.value = new THREE.DataTexture( this.skin, HW, HH, THREE.RedFormat ); sk.magFilter = sk.minFilter = THREE.LinearFilter; sk.needsUpdate = true;
 		this.box = new THREE.Box3( new THREE.Vector3( - 0.9, 0, - 2.2 ), new THREE.Vector3( 0.9, 1.4, 2.2 ) ); // the car in its own frame (attach measures it)
 		this.car = null;
 
@@ -82,20 +185,34 @@ export class Dirt {
 		const U = this.U, seen = new Set();
 		car.root.updateMatrixWorld( true );
 		const inv = new THREE.Matrix4().copy( car.root.matrixWorld ).invert(), b = new THREE.Box3(), bb = new THREE.Box3(), m = new THREE.Matrix4();
+		// the cabin: never dirty. The steering wheel and a driver take no dirt at all; the wheels take it everywhere
+		const W = ( car.wheels || [] ).map( w => w.pivot ), wheels = new Set( W ), never = new Set( [ car.steer && car.steer.pivot, car.body.userData.helmet ].filter( Boolean ) );
+		const under = ( o, S ) => { for ( let q = o; q && q !== car.root; q = q.parent ) if ( S.has( q ) ) return true; return false; };
+		const z0 = hullOf( car.body, new Set( [ ...wheels, ...never ] ), this.skin ), az = W.map( p => p.position.z );
+		if ( z0 !== null ) {
+
+			const f = az.length ? Math.max( ...az ) : 1.2, r = az.length ? Math.min( ...az ) : - 1.3;
+			U.uDirtCab.value.set( z0, car.steer ? Math.max( car.steer.C.z + 0.55, f - 0.3 ) : f - 0.3, f, r );
+			U.uDirtSkin.value.needsUpdate = true;
+
+		}
+		const shell = { value: z0 === null ? 0 : 1 }, wheel = { value: 0 };
 		car.root.traverse( o => {
 
-			if ( ! o.isMesh || o === car.shadow ) return;
+			if ( ! o.isMesh || o === car.shadow || under( o, never ) ) return;
+			const hull = under( o, wheels ) ? wheel : shell;
 			for ( const mat of Array.isArray( o.material ) ? o.material : [ o.material ] ) {
 
-				if ( ! mat || seen.has( mat ) || ! mat.isMeshStandardMaterial || mat.transparent || mat.opacity < 1 || /glass|window|klaas|lens|light|lamp/i.test( mat.name || '' ) || ( mat.roughness <= 0.12 && mat.color.r + mat.color.g + mat.color.b < 0.25 ) ) continue; // (dark and mirror smooth: glazing painted as a solid)
+				if ( ! mat || seen.has( mat ) || ( OPEN[ car.id ] && OPEN[ car.id ].test( mat.name ) ) || ! mat.isMeshStandardMaterial || mat.transparent || mat.opacity < 1 || /glass|window|klaas|lens|light|lamp/i.test( mat.name || '' ) || ( ! /paint/i.test( mat.name ) && mat.roughness <= 0.12 && mat.color.r + mat.color.g + mat.color.b < 0.25 ) ) continue; // (dark and mirror smooth: glazing painted as a solid, but not dark paint: the M5 never got dirty)
 				seen.add( mat );
 				const before = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
 				mat.onBeforeCompile = ( sh, r ) => {
 
 					if ( before ) before.call( mat, sh, r );
-					Object.assign( sh.uniforms, U );
-					sh.vertexShader = sh.vertexShader.replace( '#include <common>', '#include <common>' + GLSL_V ).replace( '#include <project_vertex>', 'vDirtP = ( uDirtInv * modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#include <project_vertex>' );
-					sh.fragmentShader = sh.fragmentShader.replace( '#include <common>', '#include <common>' + GLSL_F ).replace( '#include <color_fragment>', '#include <color_fragment>' + GLSL_COL )
+					Object.assign( sh.uniforms, U, { uDirtHull: hull } );
+					sh.vertexShader = sh.vertexShader.replace( '#include <common>', '#include <common>' + GLSL_V ).replace( '#include <project_vertex>', 'vDirtP = ( uDirtInv * modelMatrix * vec4( transformed, 1.0 ) ).xyz; vDirtB = ( uDirtBody * modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#include <project_vertex>' );
+					sh.fragmentShader = sh.fragmentShader.replace( '#include <common>', '#include <common>' + GLSL_F ).replace( '#include <alphamap_fragment>', GLSL_COL + '\n#include <alphamap_fragment>' ) // (after color_fragment and what a livery adds to it: the Fiesta's drawn livery lay over the dirt)
+						
 						.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.96, gDirt );' )
 						.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - gDirt;' )
 						.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - 0.7 * gDirt;' )
@@ -118,8 +235,9 @@ export class Dirt {
 
 	push() { const u = this.U.uDirt.value; u.set( this.col[ 0 ], this.col[ 1 ], this.col[ 2 ], this.shown ? this.lvl : 0 ); }
 
-	// every frame: the car's frame for the shader
-	frame() { if ( this.car ) this.U.uDirtInv.value.copy( this.car.root.matrixWorld ).invert(); }
+	// every frame, once the car stands where it is drawn (before that the dirt lagged a frame behind a fast car): the car's
+	// frames for the shader. seat: the camera is in the cabin
+	frame( seat = false ) { if ( this.car ) { this.car.root.updateMatrixWorld(); this.U.uDirtSeat.value = seat ? 1 : 0; this.U.uDirtInv.value.copy( this.car.root.matrixWorld ).invert(); this.U.uDirtBody.value.copy( this.car.body.matrixWorld ).invert(); } }
 
 	// metres driven with the wheels on surface `surf`; returns true the first time the car is as good as fully dirty
 	add( metres, surf ) {
