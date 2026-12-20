@@ -327,5 +327,26 @@
   "z": -7430,
   "what": "lawn over the kerb beside a chunk seam",
   "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "deck-tram-squares",
+  "x": 135,
+  "z": 1772,
+  "what": "pale squares and dark teeth along the tram bed of the Pärnu mnt viaduct",
+  "check": "holes.py: no hole within 15 m"
+ },
+ {
+  "id": "deck-tram-squares-south",
+  "x": 63,
+  "z": 2098,
+  "what": "the same at its south part",
+  "check": "holes.py: no hole within 15 m"
+ },
+ {
+  "id": "deck-end-slit",
+  "x": 57,
+  "z": 2141,
+  "what": "an open slit between the deck and the street at its south end, rails broken off",
+  "check": "holes.py: no hole within 20 m"
  }
 ]

@@ -15,42 +15,50 @@ export function* groundGaps( { N, ox, oz, corr, G5, top, out, tick = null } ) {
 	const on = new Uint8Array( M * M );
 	for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) if ( corr[ j * N + i ] ) { const a = Math.floor( i / 5 ), b = Math.floor( j / 5 ); for ( let q = Math.max( 0, b - 1 ); q <= Math.min( M - 1, b + 1 ); q ++ ) for ( let p = Math.max( 0, a - 1 ); p <= Math.min( M - 1, a + 1 ); p ++ ) on[ q * M + p ] = 1; i = a * 5 + 4; }
 	// the first surface in a direction: [ steps, height ] or null
-	const look = ( u, v, du, dv, n, deck ) => { for ( let k = 1; k <= n; k ++ ) { const y = top( u + du * k, v + dv * k, deck ); if ( y === y ) return [ k, y ]; } return null; };
-	for ( let b = 0; b < M; b ++ ) for ( let a = 0; a < M; a ++ ) {
+	const look = ( u, v, du, dv, n, deck ) => { for ( let k = 1; k <= n; k ++ ) { const p = u + du * k, q = v + dv * k, y = p >= 0 && q >= 0 && p < W && q < W && st[ q * W + p ] === 2 ? Y[ q * W + p ] : top( p, q, deck ); if ( y === y ) return [ k, y ]; } return null; };
+	// twice: what the first pass closed is a side for the second one (a corner outside the walled strip between such a sheet and the street: 52,2157; 5471,-357)
+	let F = low;
+	for ( let pass = 0; pass < 2; pass ++ ) {
 
-		if ( ! on[ b * M + a ] ) continue;
-		if ( tick && tick() ) yield;
-		let g = null;
-		for ( let v = b * 10; v < b * 10 + 10; v ++ ) for ( let u = a * 10; u < a * 10 + 10; u ++ ) {
+		const first = low.length;
+		for ( let b = 0; b < M; b ++ ) for ( let a = 0; a < M; a ++ ) {
 
-			const own = top( u, v );
-			if ( own === own ) continue;
-			const co = corr[ ( v >> 1 ) * N + ( u >> 1 ) ] > 0;
-			let best = 1e9, y = NaN;
-			for ( const [ du, dv, l ] of DIRS ) {
+			if ( ! on[ b * M + a ] ) continue;
+			if ( tick && tick() ) yield;
+			let g = null;
+			for ( let v = b * 10; v < b * 10 + 10; v ++ ) for ( let u = a * 10; u < a * 10 + 10; u ++ ) {
 
-				const n = Math.floor( ( co ? REACH : SLIT ) / l ), p = look( u, v, du, dv, n, co ), q = p && look( u, v, - du, - dv, n, co );
-				if ( ! q || Math.abs( p[ 1 ] - q[ 1 ] ) > LEVEL || ( p[ 0 ] + q[ 0 ] ) * l >= best ) continue;
-				best = ( p[ 0 ] + q[ 0 ] ) * l; y = ( p[ 1 ] * q[ 0 ] + q[ 1 ] * p[ 0 ] ) / ( p[ 0 ] + q[ 0 ] );
+				const own = top( u, v );
+				if ( own === own || st[ v * W + u ] === 2 ) continue;
+				const co = corr[ ( v >> 1 ) * N + ( u >> 1 ) ] > 0;
+				let best = 1e9, y = NaN;
+				for ( const [ du, dv, l ] of DIRS ) {
+
+					const n = Math.floor( ( co ? REACH : SLIT ) / l ), p = look( u, v, du, dv, n, co ), q = p && look( u, v, - du, - dv, n, co );
+					if ( ! q || Math.abs( p[ 1 ] - q[ 1 ] ) > LEVEL || ( p[ 0 ] + q[ 0 ] ) * l >= best ) continue;
+					best = ( p[ 0 ] + q[ 0 ] ) * l; y = ( p[ 1 ] * q[ 0 ] + q[ 1 ] * p[ 0 ] ) / ( p[ 0 ] + q[ 0 ] );
+
+				}
+				if ( y !== y || best > SLIT && ! co || out( u >> 1, v >> 1 ) ) continue;
+				const k = v * W + u;
+				st[ k ] = 1; Y[ k ] = y;
+				if ( corr[ ( v >> 1 ) * N + ( u >> 1 ) ] >= 2 ) { low.push( k ); continue; }
+				if ( ! g ) g = [ G5( a, b ), G5( a + 1, b ), G5( a, b + 1 ), G5( a + 1, b + 1 ) ];
+				// the mesh's two triangles over the square, whichever way they are split: the higher one
+				const s = ( u + 0.5 - a * 10 ) / 10, t = ( v + 0.5 - b * 10 ) / 10;
+				const p = s + t < 1 ? g[ 0 ] + ( g[ 1 ] - g[ 0 ] ) * s + ( g[ 2 ] - g[ 0 ] ) * t : g[ 3 ] + ( g[ 2 ] - g[ 3 ] ) * ( 1 - s ) + ( g[ 1 ] - g[ 3 ] ) * ( 1 - t );
+				const q = s > t ? g[ 0 ] + ( g[ 1 ] - g[ 0 ] ) * s + ( g[ 3 ] - g[ 1 ] ) * t : g[ 0 ] + ( g[ 3 ] - g[ 2 ] ) * s + ( g[ 2 ] - g[ 0 ] ) * t;
+				if ( Math.max( p, q ) < y - LOW ) low.push( k );
 
 			}
-			if ( y !== y || best > SLIT && ! co || out( u >> 1, v >> 1 ) ) continue;
-			const k = v * W + u;
-			st[ k ] = 1; Y[ k ] = y;
-			if ( corr[ ( v >> 1 ) * N + ( u >> 1 ) ] >= 2 ) { low.push( k ); continue; }
-			if ( ! g ) g = [ G5( a, b ), G5( a + 1, b ), G5( a, b + 1 ), G5( a + 1, b + 1 ) ];
-			// the mesh's two triangles over the square, whichever way they are split: the higher one
-			const s = ( u + 0.5 - a * 10 ) / 10, t = ( v + 0.5 - b * 10 ) / 10;
-			const p = s + t < 1 ? g[ 0 ] + ( g[ 1 ] - g[ 0 ] ) * s + ( g[ 2 ] - g[ 0 ] ) * t : g[ 3 ] + ( g[ 2 ] - g[ 3 ] ) * ( 1 - s ) + ( g[ 1 ] - g[ 3 ] ) * ( 1 - t );
-			const q = s > t ? g[ 0 ] + ( g[ 1 ] - g[ 0 ] ) * s + ( g[ 3 ] - g[ 1 ] ) * t : g[ 0 ] + ( g[ 3 ] - g[ 2 ] ) * s + ( g[ 2 ] - g[ 0 ] ) * t;
-			if ( Math.max( p, q ) < y - LOW ) low.push( k );
 
 		}
+		F = low.slice( first );
+		for ( const k of F ) st[ k ] = 2;
+		for ( let n = 0; n < GROW && F.length; n ++ ) { const next = []; for ( const k of F ) { const u = k % W; for ( const q of [ u ? k - 1 : - 1, u < W - 1 ? k + 1 : - 1, k - W, k + W ] ) if ( st[ q ] === 1 ) { st[ q ] = 2; next.push( q ); } } F = next; }
+		if ( low.length === first ) break;
 
 	}
-	let F = low;
-	for ( const k of F ) st[ k ] = 2;
-	for ( let n = 0; n < GROW && F.length; n ++ ) { const next = []; for ( const k of F ) { const u = k % W; for ( const q of [ u ? k - 1 : - 1, u < W - 1 ? k + 1 : - 1, k - W, k + W ] ) if ( st[ q ] === 1 ) { st[ q ] = 2; next.push( q ); } } F = next; }
 	if ( ! low.length ) return R;
 	// one cell on under the surfaces beside them, 2 cm lower: those end on slanting lines, and between such a line and whole cells stood a row of pale teeth
 	const full = []; for ( let k = 0; k < W * W; k ++ ) if ( st[ k ] === 2 ) full.push( k );

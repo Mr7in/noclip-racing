@@ -437,3 +437,13 @@ paths:
   526 6595` (369 walls, 19.6 km: Türisalu pank 26 m, Pakri and Leetse pank 19..22 m, Lahepere, Keila-Joa), the Keila juga crest added by
   hand (`juga: 1`, places/keilajuga.md), then build-walls.py with the same box: packs E < 526 km only (no old pack lies there), the index
   merged. With a box build-walls reads only the ways of the box + 1 km (`roads`; the whole map took over 40 min): 2 min, 74 packs.
+
+## A deck's floor is whole: src/deck-gaps.js (map health holes, 20 Dec 2026, morning)
+- Pärnu mnt viaduct, seven holes and rows of dark teeth all along the tram bed. Two faults, both on every bridge: (1) the deck's raster is filled to the slab's measured edge (`w[ 13 ]`), the carriageway and the tram bed are drawn
+  to their own widths; where these do not meet one saw the slab 0.9 m down (the car drove on nothing). The filler (`fillers`) closes only cells with no deck in the raster. (2) the fillers and the cells beside them were
+  laid level, a square metre each: on a 4 % ramp every uphill edge came 2 cm through the tram bed.
+- `DCOV` (in the pass that makes `c.upY`) notes the half metre cells of the deck something is drawn on, `deckGaps` gives the open ones between two drawn sides up to 5 m apart (not the parapet's strip), `onDeck` lays asphalt there with its
+  corners on the deck's slope (`deckLevel`). Also the slit between a deck's end and the street that goes on (57,2141). Heights and what the car stands on did not change.
+- `groundGaps` (streets.md) runs twice: what the first pass closed is a side for the second (52,2157; 5471,-357), and just past a walled strip a surface 0.35 m under its street counts as open (`rimLow`). Tram rails that lay in
+  such a pit come up on the sheet: they were broken off for 20 m at the viaduct's south end.
+- 50 of the 142 squares with car decks and 15 more with holes.py: 22 -> 14 places in the city, none new; lanes.py 12 squares, none new. Test: invariants.mjs 13, golden.json.

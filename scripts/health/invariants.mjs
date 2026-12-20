@@ -249,4 +249,23 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( /groundDip\( \{/.test( R ) && /n\.dip\[ \( j - dy \* 50 \) \* 51/.test( R ), 'roads.js runs it, and a node on a chunk seam takes what either side asks' );
 
 }
+// 13. Everything the car can stand on between a bridge's drawn surfaces is drawn, and a sheet on a sloping deck slopes with it (20 Dec 2026: pale squares and rows of dark
+// teeth along the tram bed of the Pärnu mnt viaduct, an open slit at its south end; src/deck-gaps.js)
+{
+
+	const { deckGaps, deckLevel } = await import( '../../src/deck-gaps.js' ), { groundGaps } = await import( '../../src/ground-gaps.js' );
+	const N = 40, V = new Float32Array( N * N ).fill( NaN ), y = v => 20 + v * 0.05;
+	for ( let j = 0; j < 30; j ++ ) for ( let i = 5; i < 30; i ++ ) V[ j * N + i ] = y( j + 0.5 ); // the slab, climbing 5 % north, ends at 30 m north; the street goes on there
+	const drawn = ( u, v ) => v >= 62 ? u >= 10 && u < 60 : v < 58 && ( u >= 12 && u < 30 || u >= 33 && u < 58 ); // a carriageway and a tram bed 1.5 m apart, the parapet's strip outside them
+	const R = deckGaps( N, ( i, j ) => V[ j * N + i ], drawn ), on = new Set(); for ( const [ a, v, b ] of R ) for ( let u = a; u < b; u ++ ) on.add( v * 80 + u );
+	for ( let v = 0; v < 58; v ++ ) for ( let u = 30; u < 33; u ++ ) assert.ok( on.has( v * 80 + u ), 'the strip between carriageway and tram bed is closed' );
+	for ( let u = 14; u < 56; u ++ ) assert.ok( on.has( 58 * 80 + u ) && on.has( 59 * 80 + u ), 'and the slit between the deck\'s end and the street' );
+	assert.ok( ! on.has( 20 * 80 + 10 ) && ! on.has( 20 * 80 + 59 ), 'the parapet\'s strip is not' );
+	for ( const [ u, v ] of [ [ 12, 10 ], [ 12.5, 11 ], [ 20, 25.05 ] ] ) assert.ok( Math.abs( deckLevel( V, N, u, v, y( Math.floor( v ) + 0.5 ) ) - y( v ) ) < 1e-4, 'a corner lies on the slope' );
+	// a pocket that is not walled between two walled stretches (52,2157) is closed like them
+	const n = 50, corr = new Uint8Array( n * n ).fill( 1 ); for ( let j = 20; j < 26; j ++ ) for ( let i = 22; i < 26; i ++ ) corr[ j * n + i ] = 0;
+	const G = run( groundGaps( { N: n, ox: 0, oz: 0, corr, G5: () => 18, top: u => u >= 40 && u < 56 ? NaN : 20, out: () => false } ) ).filter( q => q.f === 2 );
+	assert.equal( G.reduce( ( s, q ) => s + ( q[ 2 ] - q[ 0 ] ) * ( q[ 3 ] - q[ 1 ] ), 0 ), 8 * n, 'the whole opening is closed' );
+
+}
 console.log( 'map invariants: ok' );

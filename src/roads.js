@@ -30,6 +30,7 @@ import WIDEDECKS from './widedecks-data.json'; // slabs the lidar shows over 4 m
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
 import { paintFor, parkFor } from './paint.js';
 import { groundGaps } from './ground-gaps.js';
+import { deckGaps, deckLevel } from './deck-gaps.js';
 import { groundDip } from './ground-dip.js';
 import { flatNormals, LAID } from './flat-normals.js';
 import { ceiling, capUnder, STEP } from './lane-cap.js';
@@ -4240,12 +4241,14 @@ export class Roads {
 		}
 
 		yield; if ( ! c.alive ) return;
-				// the closed gaps between decks, one square metre each
+		// a sheet of asphalt on the deck, its corners at the deck's level there (src/deck-gaps.js)
+		const onDeck = ( x0, z1, x1, z0, lift, y ) => { const A = B.asphalt, q = ( x, z ) => A.v( x, z, lift, deckLevel( LV[ 1 ], N, x - ox, oz - z, y ) ); A.quad( q( x0, z0 ), q( x1, z0 ), q( x1, z1 ), q( x0, z1 ) ); };
+		// the closed gaps between decks, one square metre each
 		for ( const k of fillers ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 			const i = k % N, j = ( k - i ) / N, y = LV[ 1 ][ k ], x0 = ox + i - 0.05, z1 = oz - j + 0.05, x1 = x0 + 1.1, z0 = z1 - 1.1;
-			B.asphalt.quad( B.asphalt.v( x0, z0, 0.066, y ), B.asphalt.v( x1, z0, 0.066, y ), B.asphalt.v( x1, z1, 0.066, y ), B.asphalt.v( x0, z1, 0.066, y ) );
+			onDeck( x0, z1, x1, z0, 0.06, y );
 			B.kerb.quad( B.kerb.v( x0, z1, - 0.9, y ), B.kerb.v( x1, z1, - 0.9, y ), B.kerb.v( x1, z0, - 0.9, y ), B.kerb.v( x0, z0, - 0.9, y ) );
 
 		}
@@ -4259,7 +4262,7 @@ export class Roads {
 			for ( const k of E ) {
 
 				const i = k % N, j = ( k - i ) / N, y = V[ k ], x0 = ox + i - 0.05, z1 = oz - j + 0.05, x1 = x0 + 1.1, z0 = z1 - 1.1;
-				B.asphalt.quad( B.asphalt.v( x0, z0, 0.051, y ), B.asphalt.v( x1, z0, 0.051, y ), B.asphalt.v( x1, z1, 0.051, y ), B.asphalt.v( x0, z1, 0.051, y ) );
+				onDeck( x0, z1, x1, z0, 0.045, y );
 
 			}
 
@@ -4701,7 +4704,7 @@ export class Roads {
 			// with a margin of PM sub-cells round the chunk: a pavement this chunk draws over its edge is found from the next one
 			const G = 2 * N + 2 * PM, TOP = new Float32Array( G * G ).fill( NaN );
 			const SRC = TAG ? c.upS = new Array( G * G ) : null;
-			const DK = LV[ 1 ];
+			const DK = LV[ 1 ], DCOV = DK ? new Uint8Array( G * G ) : null;
 			let any = false, n = 0;
 			// what stands over a lane (src/lane-cap.js): the cells where a surface lies more than its own lift and a bit over the street
 			const OVER = { paving: 0.07 + RAISE + 0.02, walk: 0.07 + RAISE + 0.02 }, S2 = 2 * ( N + 2 * PAD );
@@ -4741,14 +4744,16 @@ export class Roads {
 						// steeper than 1 : 2 is a face, not a surface (4 sub-cells = 2 m: a rise of 1 m)
 						const gx = ( ( yb - yc ) * ( va - vc ) - ( ya - yc ) * ( vb - vc ) ) / det, gz = ( ( ya - yc ) * ( ub - uc ) - ( yb - yc ) * ( ua - uc ) ) / det;
 						if ( gx * gx + gz * gz > 0.0625 ) continue;
-						// a deck: at the deck raster's level there (its cells are its own drawn width)
-						if ( DK ) { const ci = Math.floor( ( ua + ub + uc ) / 6 - PM / 2 ), cj = Math.floor( ( va + vb + vc ) / 6 - PM / 2 ); if ( ci >= 0 && cj >= 0 && ci < N && cj < N ) { const dv = DK[ cj * N + ci ]; if ( dv === dv && ( ya + yb + yc ) / 3 > dv - 0.6 ) continue; } }
+						// a deck: at the deck raster's level there (its cells are its own drawn width); what is drawn on it is only noted (DCOV, for deckGaps)
+						let lid = false;
+						if ( DK ) { const ci = Math.floor( ( ua + ub + uc ) / 6 - PM / 2 ), cj = Math.floor( ( va + vb + vc ) / 6 - PM / 2 ); if ( ci >= 0 && cj >= 0 && ci < N && cj < N ) { const dv = DK[ cj * N + ci ]; if ( dv === dv && ( ya + yb + yc ) / 3 > dv - 0.6 ) lid = ( ya + yb + yc ) / 3 < dv + 0.6; if ( dv === dv && ! lid && ( ya + yb + yc ) / 3 > dv - 0.6 ) continue; } }
 						for ( let v = v0; v <= v1; v ++ ) for ( let u = u0; u <= u1; u ++ ) {
 
 							const px = u + 0.5, py = v + 0.5;
 							const l1 = ( ( vb - vc ) * ( px - uc ) + ( uc - ub ) * ( py - vc ) ) / det, l2 = ( ( vc - va ) * ( px - uc ) + ( ua - uc ) * ( py - vc ) ) / det, l3 = 1 - l1 - l2;
 							if ( l1 < - 1e-6 || l2 < - 1e-6 || l3 < - 1e-6 ) continue;
 							const y = l1 * ya + l2 * yb + l3 * yc, q = v * G + u;
+							if ( lid ) { DCOV[ q ] = 1; continue; }
 							if ( only ) { const a = u - PM + 2 * PAD, b = v - PM + 2 * PAD; if ( a < 0 || b < 0 || a >= S2 || b >= S2 || ! only[ b * S2 + a ] ) continue; }
 							else if ( RIB1 && k !== 'verge' ) overLane( u - PM + 2 * PAD, v - PM + 2 * PAD, y, over );
 							if ( ! ( TOP[ q ] >= y ) ) { TOP[ q ] = y; any = true; if ( SRC ) { let m = 0; while ( m + 1 < ( b.tg || [] ).length && b.tg[ m + 1 ][ 0 ] <= t ) m ++; SRC[ q ] = k + ':' + ( b.tg && b.tg[ 0 ] && b.tg[ 0 ][ 0 ] <= t ? b.tg[ m ][ 1 ] : 'early' ) + ' [' + [ a, e, f ].map( i => P[ i ].toFixed( 1 ) + ' ' + P[ i + 2 ].toFixed( 1 ) + ' ' + P[ i + 1 ].toFixed( 2 ) ).join( ' | ' ) + ']'; } }
@@ -4773,6 +4778,16 @@ export class Roads {
 				if ( down ) { for ( let k = 0; k < S2 * S2; k ++ ) if ( top.near[ k ] ) { const u = k % S2 + PM - 2 * PAD, v = Math.floor( k / S2 ) + PM - 2 * PAD; if ( u >= 0 && v >= 0 && u < G && v < G ) TOP[ v * G + u ] = NaN; } yield* raster( top.near ); if ( ! c.alive ) return; }
 
 			}
+			// a deck's cells that no surface on it covers (src/deck-gaps.js); the car stands on the deck's raster there already
+			if ( DK ) {
+
+				yield; if ( ! c.alive ) return; sliceT = performance.now();
+				if ( TAG ) TAG( 'deckgap' );
+				const L = deckGaps( N, ( i, j ) => DK[ j * N + i ], ( u, v, y ) => { const q = ( v + PM ) * G + u + PM; return u >= - PM && v >= - PM && u < G - PM && v < G - PM && ( DCOV[ q ] === 1 || Math.abs( TOP[ q ] - y - 0.07 ) < 0.3 ); } );
+				for ( const [ u, v, e ] of L ) onDeck( ox + u / 2, oz - v / 2, ox + e / 2, oz - ( v + 1 ) / 2, 0.04, DK[ ( v >> 1 ) * N + ( u >> 1 ) ] );
+				c.deckGaps = L.length;
+
+			}
 			// nothing drawn and the ground metres below (src/ground-gaps.js)
 			if ( corr && c.vadj ) {
 
@@ -4782,6 +4797,15 @@ export class Roads {
 				const sunk = new Float32Array( 2500 ).fill( Infinity );
 				for ( let k = 0; k < N * N; k ++ ) if ( R0[ k ] < sunk[ Math.floor( k / N / 5 ) * 50 + Math.floor( k % N / 5 ) ] ) sunk[ Math.floor( k / N / 5 ) * 50 + Math.floor( k % N / 5 ) ] = R0[ k ];
 				{ const S0 = sunk.slice(); for ( let b = 0; b < 50; b ++ ) for ( let a = 0; a < 50; a ++ ) { let m = Infinity; for ( let q = Math.max( 0, b - 2 ); q <= Math.min( 49, b + 2 ); q ++ ) for ( let p = Math.max( 0, a - 2 ); p <= Math.min( 49, a + 2 ); p ++ ) m = Math.min( m, S0[ q * 50 + p ] ); sunk[ b * 50 + a ] = m < Infinity ? m - 0.5 : - Infinity; } }
+				// just past the end of a walled stretch (3 m): 0.35 m under the nearest street within 6 m. The median's polygon came down there from the streets to the walls' foot (52,2157)
+				const RL = new Map(), rimLow = k => {
+
+					if ( RL.has( k ) ) return RL.get( k );
+					const i = k % N, j = ( k - i ) / N; let e = - Infinity, d = 37, by = false;
+					for ( let b = - 6; b <= 6; b ++ ) for ( let a = - 6; a <= 6; a ++ ) { const p = i + a, q = j + b, m = a * a + b * b; if ( p < 0 || q < 0 || p >= N || q >= N ) continue; const n = q * N + p; if ( m <= 9 && corr[ n ] === 1 ) by = true; if ( m < d && R0[ n ] === R0[ n ] ) { d = m; e = R0[ n ] - 0.35; } }
+					if ( ! by ) e = - Infinity; RL.set( k, e ); return e;
+
+				};
 				const gaps = yield* groundGaps( { N, ox, oz, corr, tick, G5: ( a, b ) => W.visGround( ox + Math.min( a * 5, 249.99 ), oz - Math.min( b * 5, 249.99 ) ),
 					// (a yard's polygon that hangs from a street's level down to the walls' foot closes nothing: 4242,-61; 2823,1327)
 					top: ( u, v, deck ) => {
@@ -4789,7 +4813,7 @@ export class Roads {
 						const y = TOP[ ( v + PM ) * G + u + PM ];
 						if ( u < 0 || v < 0 || u >= 2 * N || v >= 2 * N ) return y;
 						const k = ( v >> 1 ) * N + ( u >> 1 ), r = R0[ k ];
-						if ( y === y && ! ( corr[ k ] === 1 && ( r === r ? y < r - 0.5 : y < corrY[ k ] + 0.35 || y < sunk[ Math.floor( v / 10 ) * 50 + Math.floor( u / 10 ) ] ) ) ) return y;
+						if ( y === y && ! ( corr[ k ] === 0 && y < rimLow( k ) ) && ! ( corr[ k ] === 1 && ( r === r ? y < r - 0.5 : y < corrY[ k ] + 0.35 || y < sunk[ Math.floor( v / 10 ) * 50 + Math.floor( u / 10 ) ] ) ) ) return y;
 						return deck && DK ? DK[ k ] + 0.07 : NaN;
 
 					},
@@ -4798,15 +4822,18 @@ export class Roads {
 				if ( gaps.length ) {
 
 					if ( TAG ) TAG( 'gap' );
-					const A = B.asphalt;
+					const A = B.asphalt, GP = new Uint8Array( 4 * N * N );
 					for ( const q of gaps ) {
 
 						const [ x0, z0, x1, z1, nw, ne, sw, se ] = q;
 						A.quad( A.v( x0, z1, - 0.005, sw ), A.v( x1, z1, - 0.005, se ), A.v( x1, z0, - 0.005, ne ), A.v( x0, z0, - 0.005, nw ) );
+						for ( let u = Math.round( ( x0 - ox ) * 2 ), v = Math.round( ( oz - z1 ) * 2 ); u < Math.round( ( x1 - ox ) * 2 ); u ++ ) GP[ v * 2 * N + u ] = 1;
 						if ( q.f === 3 ) continue;
 						const v = Math.round( ( oz - z1 ) * 2 ) + PM; for ( let u = Math.round( ( x0 - ox ) * 2 ) + PM; u < Math.round( ( x1 - ox ) * 2 ) + PM; u ++ ) { TOP[ v * G + u ] = ( nw + ne + sw + se ) / 4; if ( SRC ) SRC[ v * G + u ] = 'asphalt:gap'; }
 
 					}
+					// tram rails laid down in the pit come up on it (they broke off for 20 m at the south end of the Pärnu mnt viaduct)
+					for ( let P = B.rail.p.a, k = 0; k < B.rail.p.length; k += 3 ) { const u = Math.floor( ( P[ k ] - ox ) * 2 ), v = Math.floor( ( oz - P[ k + 2 ] ) * 2 ); if ( u < 4 || v < 4 || u >= 2 * N - 4 || v >= 2 * N - 4 || ! [ 0, 4, - 4, 8 * N, - 8 * N ].some( o => GP[ v * 2 * N + u + o ] ) ) continue; const y = TOP[ ( v + PM ) * G + u + PM ] + 0.016; if ( P[ k + 1 ] < y && P[ k + 1 ] > y - 4 ) P[ k + 1 ] = y; }
 					any = true; c.gaps = gaps.length;
 
 				}
