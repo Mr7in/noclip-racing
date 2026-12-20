@@ -4,7 +4,7 @@ import { AreaGrid, layOnGrid } from './area-grid.js';
 import { markOf, lips, relay } from './relay.js';
 import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
-import { cellCover, moveShare, coverCell, areaCover, straighten } from './class-cells.js'; // the drawn ground's classes, edges kept straight
+import { cellCover, moveShare, coverCell, areaCover, straightenSteps } from './class-cells.js'; // the drawn ground's classes, edges kept straight
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
 import STRUCT from './structures-data.json';
@@ -2064,7 +2064,7 @@ export class Roads {
 			if ( d && d.d ) d.d = d.d.filter( p => { const f = p[ 4 ]; let n = 0, m = 0; for ( let k = 0; k + 2 < f.length; k += 3 ) { m ++; if ( walkNear( f[ k ], f[ k + 1 ], 2.5 ) ) n ++; } return n < m * 0.6; } );
 			if ( d && d.pr ) { const q = []; for ( let k = 0; k < d.pr.length; k += 7 ) if ( ! onReplacedRamp( d.pr[ k ], d.pr[ k + 1 ] ) ) for ( let e = 0; e < 7; e ++ ) q.push( d.pr[ k + e ] ); d.pr = q; } // the shopping centres' ramps are built by src/malls.js
 			c.data = d; c.paint = paint; c.park = park; tryBuild();
-			const useClass = arr => {
+			const useClass = async arr => {
 
 				if ( ! c.alive || ! arr ) return;
 				this.world.harbourPave( key, arr ); this.world.quayPave( key, arr );
@@ -2150,7 +2150,7 @@ export class Roads {
 				this.slopeLawn( arr, d, c );
 				handLawn( arr, c );
 				if ( this.world.patchClass ) this.world.patchClass( key, arr, c.e0, c.n0 ); // places that draw their ground as another class (the Harku quarry's gravel, src/stuntpark.js)
-				straighten( arr );
+				for ( const _ of straightenSteps( arr ) ) { await new Promise( r => setTimeout( r ) ); if ( ! c.alive ) return; }
 				const tex = new THREE.DataTexture( arr.rgba, arr.size, arr.size, THREE.RGBAFormat );
 				tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
 				c.gcTex = tex; c.gcls = arr;
@@ -4848,10 +4848,10 @@ export class Roads {
 
 			}
 			// nothing drawn and the ground metres below (src/ground-gaps.js)
-			if ( corr && c.vadj ) {
+			if ( corr && c.vadj || LV[ 2 ] && c.mask && R0 ) {
 
 				yield; if ( ! c.alive ) return; sliceT = performance.now();
-				const XM = W.ownMask ? W.ownMask( key ) : null, T2 = LV[ 2 ], at = ( i, j ) => [ ox + i + 0.5, oz - j - 0.5 ];
+				const CO = corr || new Uint8Array( N * N ), XM = W.ownMask ? W.ownMask( key ) : null, T2 = LV[ 2 ], at = ( i, j ) => [ ox + i + 0.5, oz - j - 0.5 ];
 				// per 5 m square: half a metre under the lowest street within 10 m
 				const sunk = new Float32Array( 2500 ).fill( Infinity );
 				for ( let k = 0; k < N * N; k ++ ) if ( R0[ k ] < sunk[ Math.floor( k / N / 5 ) * 50 + Math.floor( k % N / 5 ) ] ) sunk[ Math.floor( k / N / 5 ) * 50 + Math.floor( k % N / 5 ) ] = R0[ k ];
@@ -4861,22 +4861,24 @@ export class Roads {
 
 					if ( RL.has( k ) ) return RL.get( k );
 					const i = k % N, j = ( k - i ) / N; let e = - Infinity, d = 37, by = false;
-					for ( let b = - 6; b <= 6; b ++ ) for ( let a = - 6; a <= 6; a ++ ) { const p = i + a, q = j + b, m = a * a + b * b; if ( p < 0 || q < 0 || p >= N || q >= N ) continue; const n = q * N + p; if ( m <= 9 && corr[ n ] === 1 ) by = true; if ( m < d && R0[ n ] === R0[ n ] ) { d = m; e = R0[ n ] - 0.35; } }
+					for ( let b = - 6; b <= 6; b ++ ) for ( let a = - 6; a <= 6; a ++ ) { const p = i + a, q = j + b, m = a * a + b * b; if ( p < 0 || q < 0 || p >= N || q >= N ) continue; const n = q * N + p; if ( m <= 9 && CO[ n ] === 1 ) by = true; if ( m < d && R0[ n ] === R0[ n ] ) { d = m; e = R0[ n ] - 0.35; } }
 					if ( ! by ) e = - Infinity; RL.set( k, e ); return e;
 
 				};
-				const gaps = yield* groundGaps( { N, ox, oz, corr, tick, G5: ( a, b ) => W.visGround( ox + Math.min( a * 5, 249.99 ), oz - Math.min( b * 5, 249.99 ) ),
+				const gaps = yield* groundGaps( { N, ox, oz, corr: CO, tick, G5: ( a, b ) => W.visGround( ox + Math.min( a * 5, 249.99 ), oz - Math.min( b * 5, 249.99 ) ),
 					// (a yard's polygon that hangs from a street's level down to the walls' foot closes nothing: 4242,-61; 2823,1327)
 					top: ( u, v, deck ) => {
 
 						const y = TOP[ ( v + PM ) * G + u + PM ];
 						if ( u < 0 || v < 0 || u >= 2 * N || v >= 2 * N ) return y;
 						const k = ( v >> 1 ) * N + ( u >> 1 ), r = R0[ k ];
-						if ( y === y && ! ( corr[ k ] === 0 && y < rimLow( k ) ) && ! ( corr[ k ] === 1 && ( r === r ? y < r - 0.5 : y < corrY[ k ] + 0.35 || y < sunk[ Math.floor( v / 10 ) * 50 + Math.floor( u / 10 ) ] ) ) ) return y;
+						if ( y === y && ! ( T2 && y < T2[ k ] + 1 ) && ! ( CO[ k ] === 0 && y < rimLow( k ) ) && ! ( CO[ k ] === 1 && ( r === r ? y < r - 0.5 : y < corrY[ k ] + 0.35 || y < sunk[ Math.floor( v / 10 ) * 50 + Math.floor( u / 10 ) ] ) ) ) return y;
 						return deck && DK ? DK[ k ] + 0.07 : NaN;
 
 					},
-					out: ( i, j ) => { const k = j * N + i, [ x, z ] = at( i, j ); return DK && DK[ k ] === DK[ k ] || T2 && T2[ k ] === T2[ k ] || c.mask && corr[ k ] < 2 && c.mask.image.data[ k * 4 ] > 127 || XM && XM[ k ] || this.own && this.own( x, z ) || !! pitAt( x, z, 1 ) || this.waterLevel( x, z ) !== null || W.harbour && W.harbourWater( x, z ) === true; } } );
+					// the ground is cut away over a road tunnel; a strip between two carriageways over it was open down to the tunnel's roof (the ring road at -10181,14035)
+					bare: T2 ? ( i, j ) => { const k = j * N + i; return T2[ k ] === T2[ k ] && !! c.mask && c.mask.image.data[ k * 4 ] > 127; } : null,
+					out: ( i, j, y ) => { const k = j * N + i, [ x, z ] = at( i, j ), over = T2 && y > T2[ k ] + 4; return DK && DK[ k ] === DK[ k ] || ! over && ( T2 && T2[ k ] === T2[ k ] || c.mask && CO[ k ] < 2 && c.mask.image.data[ k * 4 ] > 127 ) || XM && XM[ k ] || this.own && this.own( x, z ) || !! pitAt( x, z, 1 ) || this.waterLevel( x, z ) !== null || W.harbour && W.harbourWater( x, z ) === true; } } );
 				if ( ! c.alive ) return;
 				if ( gaps.length ) {
 

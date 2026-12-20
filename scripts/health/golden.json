@@ -411,5 +411,12 @@
   "z": -2903,
   "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
   "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
+ },
+ {
+  "id": "ring-road-tunnel-strip",
+  "x": -10181,
+  "z": 14035,
+  "what": "a strip of 1 x 12 m between the ring road's lanes open down to the roof of the street tunnel under it",
+  "check": "holes.py: no hole within 15 m; picture from above"
  }
 ]

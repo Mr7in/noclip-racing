@@ -53,18 +53,20 @@ export function areaCover( inside, x, z, f ) {
 
 }
 
-// The share of a half metre cell stops at 0 and 1 half a cell off the edge, so between two cells the shader's edge bowed by up to 4 cm: a wave along
+// The share of a half metre cell stops at 0 and 1 half a cell off the edge, so between two cells the shader's edge bowed by up to 10 cm: a wave along
 // every edge askew to the grid. Averaged over 3 x 3 cells the share falls evenly over a whole cell on both sides and the edge comes out straight to
-// a centimetre or so. Only round the edges of class `cls` (asphalt: the roads' outline); arr, the class the tyres feel, stays. Returns the cells changed.
-export function straighten( arr, cls = 6 ) {
+// a centimetre or so. Only round the edges; arr, the class the tyres feel, stays. Returns the cells changed.
+export function straighten( arr ) { const g = straightenSteps( arr ); let r; do r = g.next(); while ( ! r.done ); return r.value; }
+// the same in slices of a millisecond or so ( the game runs them in frames of their own: the whole costs 7 ms on a slow machine )
+export function* straightenSteps( arr ) {
 
-	const S = arr.size, P = arr.rgba, n = S * S, F = new Uint8Array( n ), H = new Uint8Array( n );
-	for ( let q = 0, o = 0; q < n; q ++, o += 4 ) F[ q ] = ( P[ o ] === cls ? 1 : 2 ) | ( P[ o + 1 ] === cls ? 1 : 2 );
-	for ( let b = 0; b < S; b ++ ) for ( let a = 1, q = b * S + 1; a < S - 1; a ++, q ++ ) H[ q ] = F[ q - 1 ] | F[ q ] | F[ q + 1 ];
+	const S = arr.size, P = arr.rgba, n = S * S, F = new Uint8Array( n ), D = new Uint8Array( n ); // F: the class of a whole cell, 255 for a shared one; D: not the same as the cell west or south of it
+	for ( let q = 0, o = 0; q < n; q ++, o += 4 ) { if ( q === n >> 1 ) yield; F[ q ] = P[ o ] === P[ o + 1 ] ? P[ o ] : 255; if ( F[ q ] === 255 || q % S && F[ q ] !== F[ q - 1 ] || q >= S && F[ q ] !== F[ q - S ] ) D[ q ] = 1; }
 	const out = [], sum = new Float32Array( 256 ), seen = [];
 	for ( let b = 1; b < S - 1; b ++ ) for ( let a = 1, q = b * S + 1; a < S - 1; a ++, q ++ ) {
 
-		if ( ( H[ q - S ] | H[ q ] | H[ q + S ] ) !== 3 ) continue;
+		if ( a === 1 && b % 60 === 1 ) yield;
+		if ( ! ( D[ q ] | D[ q - 1 ] | D[ q + 1 ] | D[ q + S ] | D[ q + S - 1 ] | D[ q + S + 1 ] | D[ q - S ] | D[ q - S + 1 ] | D[ q - S - 1 ] ) ) continue;
 		for ( let j = - S; j <= S; j += S ) for ( let i = - 1; i <= 1; i ++ ) {
 
 			const o = ( q + j + i ) * 4, A = P[ o ], B = P[ o + 1 ], s = A === B ? 1 : P[ o + 2 ] / 255;

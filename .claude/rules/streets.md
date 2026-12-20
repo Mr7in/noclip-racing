@@ -513,8 +513,8 @@ paths:
 - Martin's mark at -8837,5044 (Harku): "tee piirjooned on sakilised". Along every big road out of town the shoulder is ETAK's traffic area (class 7) that `useClass` turns into asphalt (6), and it looked at the cell's MAIN class
   only: a cell of 69 % meadow and 31 % paving kept its paving, so the shader (it draws the edge where the shares meet) got 0.27 m teeth every metre or two. The reach's own outer edge (asphalt against the paving beyond it) was cut cell by cell too.
 - A class changed in the client goes through `moveShare` (from one class to another, by how much of the cell the edge leaves inside: `cellCover`) or `coverCell` + `areaCover` (an area, whatever was there: hand lawns, dropped footways). Never write rgba by hand.
-- `straighten` averages the shares round asphalt edges over 3 x 3 cells before the texture is made: a cell's share stops at 0 and 1 half a cell off the edge, which bowed every askew edge by up to 0.1 m; now 1..4 cm. 6..20 ms a chunk in Node, once, as
-  the class map arrives. `arr` (grip) is untouched. Other classes' edges (forest, field) still have the small wave. harbourPave and quayPave still switch whole cells.
+- `straighten` averages the shares round every edge between two classes over 3 x 3 cells before the texture is made: a cell's share stops at 0 and 1 half a cell off the edge, which bowed every askew edge by up to 0.1 m; now
+  1..4 cm. Some 7 ms a chunk, once, as the class map arrives, in ten slices (`straightenSteps`). `arr` (grip) is untouched. harbourPave and quayPave still switch whole cells.
 - Checked: pictures before / after at 8 places (the mark, Tabasalu, the motorway at 7664,8497, Väo, Kristiine, Rannamõisa ring); invariants.mjs 14. No heights, no meshes changed.
 
 ## A country road's verge: the wheel no longer drops off the asphalt (20 Dec 2026)
@@ -533,3 +533,8 @@ paths:
 - Same day: laneAt counts the verge as the road out of town (game-modes.md, Boonusklass).
 - A cross-section probe and an edge roller for this work (not in the repo): rows across a way every 2 m with world.ground, surface, raised,
   laneAt.off; lines along both edges. Worth turning into a map health detector for edges (lanes.py samples only the wheel tracks).
+
+## A main street's own height jumped at a vertex or two (map health, 20 Dec 2026)
+- 10437,-1270 (Maardu, way 4854): the map read the pipe bridge over the street as the street, 1.5 m up within 7 m. A scan of every street of kinds 1 and 2 with its rows (over 12 % with a bend of 12 %+ beside it, 0.7 m+) found five on the map:
+  also 6327,-9668 (5925), 18860,-6600 (13071), 9468,-4468 (9716), -8473,-1422 (4254: two corrected runs of bare-ways.py with 12 m of the map's old height left between them). All on the 1 m bare ground now, rows in hand-rows.json;
+  9478,-4468 is a real bank (14 %). invariants.mjs 17 runs the scan. Read rows along the line between their points, as `levelOn` does: they are thinned, and a test of the points alone finds 94 false ones.

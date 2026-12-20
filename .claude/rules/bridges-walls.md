@@ -343,7 +343,8 @@ paths:
 - Heights: `python3 scripts/levels/underpass.py` (the lidar beside the road, straight between the portals) -> underpass-rows.json -> way-levels.json. The ends of 17412 are moved out
   3..5 m (way-moves.json): the motorway's bank lay over the mouths.
 - Checked: both mouths of all three in pictures, no step and nothing solid in either lane through them, steps.py 3 squares, boxes 19_0 820 -> 526, 20_-3 232 -> 45; the third box's
-  middle lies outside the game, so scan.py cannot load it. Left: ragged ground beside the cut walls at the mouths, a grey lump of asphalt on the bank right of 17412's north mouth.
+  middle lies outside the game, so scan.py cannot load it. (20 Dec 2026) Over such a tunnel no 5 m ground is drawn, so a strip between two carriageways' ribbons was open down to the roof (-10181,14035, 1 x 12 m in the
+  lanes): ground-gaps.js takes cells over a tunnel 4 m+ below too (`bare`), strips up to 2.5 m only: with the 4.5 m of other gaps the roof's edge at the mouths grew teeth. The tunnel's floor in `TOP` counts as nothing drawn there. Left: ragged ground beside the cut walls at the mouths, a grey lump of asphalt on the bank right of 17412's north mouth.
 
 ## Footbridges that sagged to the ground at their ends: foot-levels (map health steps, 18 Dec 2026, evening)
 - Find 2283,12329: the end of the footbridge over the motorway lay across the lanes of the street beside it (2.3 m step). The map build eased every footbridge's ends onto the

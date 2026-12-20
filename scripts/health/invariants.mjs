@@ -290,7 +290,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( bow( A ) > 0.2, `the old way has teeth (${ bow( A ).toFixed( 3 ) } m)` );
 	for ( const arr of [ B, C ] ) { assert.ok( straighten( arr ) > 100 ); assert.ok( bow( arr ) < 0.05, `an asphalt edge bows ${ bow( arr ).toFixed( 3 ) } m` ); }
 	const R = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
-	assert.ok( /moveShare\( arr, q, 7, 6, k \)/.test( R ) && /straighten\( arr \);/.test( R ), 'roads.js uses them' );
+	assert.ok( /moveShare\( arr, q, 7, 6, k \)/.test( R ) && /straightenSteps\( arr \)/.test( R ), 'roads.js uses them' );
 
 }
 // 15. A viewpoint's light pillar stands where a car can stop: at a car way, or at one of the places looked at by hand (20 Dec 2026, mark mxvkn6lh: cliff edge, forest, over the river)
@@ -312,6 +312,41 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 
 	}
 	V.forEach( ( v, i ) => assert.ok( OPEN.has( v[ 0 ] ) || D[ i ] < 5, `viewpoint ${ v[ 0 ] }: ${ D[ i ].toFixed( 0 ) } m from any car way` ) );
+
+}
+// 16. The strip between two carriageways over a road tunnel is closed (no ground is drawn there), the roof past the road's edge is left alone (20 Dec 2026: 1 m of open strip in the
+// ring road's lanes at -10181,14035; src/ground-gaps.js `bare`)
+{
+
+	const { groundGaps } = await import( '../../src/ground-gaps.js' ), N = 50;
+	const tun = ( i, j ) => j >= 15 && j < 35, go = ( level, lo ) => run( groundGaps( { N, ox: 0, oz: 0, corr: new Uint8Array( N * N ), G5: () => 20, bare: tun, top: ( u, v ) => u >= 20 && u < 40 || u >= 42 && u < 70 ? level : NaN, out: ( i, j, y ) => tun( i, j ) && ! ( y > lo + 4 ) } ) ).filter( q => q.f === 2 );
+	const G = go( 20, 14 );
+	assert.equal( G.reduce( ( s, q ) => s + ( q[ 2 ] - q[ 0 ] ) * ( q[ 3 ] - q[ 1 ] ), 0 ), 20, 'the 1 m strip over the 20 m of tunnel, and nothing else' );
+	assert.ok( G.every( q => q[ 0 ] >= 20 && q[ 2 ] <= 21 && Math.abs( q[ 4 ] - 20 ) < 0.03 ), 'at the lanes\' level' );
+	assert.equal( go( 20, 18 ).length, 0, 'the tunnel\'s own floor and mouth stay' );
+
+}
+// 17. A main street does not jump up or down over one or two of its vertices: the map read a pipe bridge or a crown over it as the road (10437,-1270: 1.5 m), or two corrected runs left the
+// stretch between them at the map's old height (20 Dec 2026). Over 12 % with a bend of 12 %+ beside it, 0.7 m+, streets of kinds 1 and 2 with the rows of way-levels.json
+{
+
+	const W = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'way-levels.json' ), 'utf8' ) ).ways, dir = path.join( ROOT, 'public', 'city' ), bad = new Set();
+	const lev = ( P, x, z, y ) => { let b = 0.8; for ( let i = 0; i + 1 < P.length; i ++ ) { const a = P[ i ], c = P[ i + 1 ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ), e = Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ); if ( e < b ) { b = e; y = a[ 2 ] + ( c[ 2 ] - a[ 2 ] ) * t; } } return y; };
+	for ( const f of fs.readdirSync( dir ).filter( f => /^pk_o_.*\.txt$/.test( f ) ) ) for ( const line of fs.readFileSync( path.join( dir, f ), 'utf8' ).split( '\n' ) ) {
+
+		const t = line.indexOf( '\t' ); if ( t < 0 ) continue;
+		const d = JSON.parse( line.slice( t + 1 ) || '{}' ), [ a, b ] = line.slice( 0, t ).split( '_' ).map( Number );
+		wayIds( d, 40500 + a * N, 5993000 + b * N );
+		for ( const w of d.w || [] ) {
+
+			if ( w[ 0 ] > 2 || w[ 4 ] || w[ 10 ] || ! w[ 9 ] ) continue;
+			const F = w[ 7 ], P = W[ w[ 12 ] ], Y = P ? w[ 9 ].map( ( y, k ) => lev( P, F[ 2 * k ], F[ 2 * k + 1 ], y ) ) : w[ 9 ], L = k => Math.hypot( F[ 2 * k ] - F[ 2 * k - 2 ], F[ 2 * k + 1 ] - F[ 2 * k - 1 ] ), g = k => ( Y[ k ] - Y[ k - 1 ] ) / Math.max( 1, L( k ) );
+			for ( let k = 1; k < Y.length; k ++ ) if ( L( k ) > 3 && Math.abs( Y[ k ] - Y[ k - 1 ] ) > 0.7 && Math.abs( g( k ) ) > 0.12 && ( k > 1 && Math.abs( g( k ) - g( k - 1 ) ) > 0.12 || k + 1 < Y.length && Math.abs( g( k ) - g( k + 1 ) ) > 0.12 ) ) bad.add( w[ 12 ] + '@' + Math.round( F[ 2 * k ] ) + ',' + Math.round( F[ 2 * k + 1 ] ) );
+
+		}
+
+	}
+	assert.ok( bad.size <= 1, `main streets with a jump in their own height: ${ [ ...bad ].join( ' ' ) } (one real bank stands, 9478,-4468)` );
 
 }
 console.log( 'map invariants: ok' );

@@ -5,15 +5,15 @@
 // level of what is drawn on both sides of them.
 // corr: 0 / 1 embankment / 2+ cutting (no ground is drawn), by metre cells ( j north ); G5( a, b ): the ground mesh at its node (5 m apart); top( u, v ): the drawn
 // surface on the half metre cell, NaN for none, also up to 12 m past the chunk (deck: a bridge's deck counts too; not between two bridges); out( i, j ): metre cells left alone (decks, tunnels, another place's
-// floor, water, the fine ground by a wall). A generator (yields when tick() says so); returns runs [ x0, z0 (north), x1, z1 (south), y at nw, ne, sw, se ], .f 3 = under a drawn surface.
+// floor, water, the fine ground by a wall; also told the level the cell would get: a street over a tunnel is no tunnel). bare( i, j ): no ground is drawn there (over a tunnel). A generator (yields when tick() says so); returns runs [ x0, z0 (north), x1, z1 (south), y at nw, ne, sw, se ], .f 3 = under a drawn surface.
 const LOW = 0.3, REACH = 24, SLIT = 9, LEVEL = 0.6, GROW = 6; // metres; half metre cells looked each way; the widest gap closed off a walled street (between two embankments lies real low ground); metres between the two sides; cells a low one reaches (beside it the mesh comes up as a saw)
 const DIRS = [ [ 1, 0, 1 ], [ 0, 1, 1 ], [ 1, 1, 1.414 ], [ 1, - 1, 1.414 ] ];
-export function* groundGaps( { N, ox, oz, corr, G5, top, out, tick = null } ) {
+export function* groundGaps( { N, ox, oz, corr, G5, top, out, bare = null, tick = null } ) {
 
 	const M = N / 5, W = N * 2, R = [], Y = new Float32Array( W * W ).fill( NaN ), st = new Uint8Array( W * W ), low = []; // st: 1 may be filled, 2 filled; Y: its level
 	// the 5 m squares with a walled street in them or beside them
 	const on = new Uint8Array( M * M );
-	for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) if ( corr[ j * N + i ] ) { const a = Math.floor( i / 5 ), b = Math.floor( j / 5 ); for ( let q = Math.max( 0, b - 1 ); q <= Math.min( M - 1, b + 1 ); q ++ ) for ( let p = Math.max( 0, a - 1 ); p <= Math.min( M - 1, a + 1 ); p ++ ) on[ q * M + p ] = 1; i = a * 5 + 4; }
+	for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) if ( corr[ j * N + i ] ) { const a = Math.floor( i / 5 ), b = Math.floor( j / 5 ); for ( let q = Math.max( 0, b - 1 ); q <= Math.min( M - 1, b + 1 ); q ++ ) for ( let p = Math.max( 0, a - 1 ); p <= Math.min( M - 1, a + 1 ); p ++ ) on[ q * M + p ] = 1; i = a * 5 + 4; } else if ( bare && bare( i, j ) ) on[ Math.floor( j / 5 ) * M + Math.floor( i / 5 ) ] = 1;
 	// the first surface in a direction: [ steps, height ] or null
 	const look = ( u, v, du, dv, n, deck ) => { for ( let k = 1; k <= n; k ++ ) { const p = u + du * k, q = v + dv * k, y = p >= 0 && q >= 0 && p < W && q < W && st[ q * W + p ] === 2 ? Y[ q * W + p ] : top( p, q, deck ); if ( y === y ) return [ k, y ]; } return null; };
 	// twice: what the first pass closed is a side for the second one (a corner outside the walled strip between such a sheet and the street: 52,2157; 5471,-357)
@@ -30,19 +30,19 @@ export function* groundGaps( { N, ox, oz, corr, G5, top, out, tick = null } ) {
 
 				const own = top( u, v );
 				if ( own === own || st[ v * W + u ] === 2 ) continue;
-				const co = corr[ ( v >> 1 ) * N + ( u >> 1 ) ] > 0;
+				const ov = bare !== null && bare( u >> 1, v >> 1 ), co = ! ov && corr[ ( v >> 1 ) * N + ( u >> 1 ) ] > 0, slit = ov ? 5 : SLIT; // over a tunnel only a strip between two lanes: past the road's edge the roof stays open
 				let best = 1e9, y = NaN;
 				for ( const [ du, dv, l ] of DIRS ) {
 
-					const n = Math.floor( ( co ? REACH : SLIT ) / l ), p = look( u, v, du, dv, n, co ), q = p && look( u, v, - du, - dv, n, co );
+					const n = Math.floor( ( co ? REACH : slit ) / l ), p = look( u, v, du, dv, n, co ), q = p && look( u, v, - du, - dv, n, co );
 					if ( ! q || Math.abs( p[ 1 ] - q[ 1 ] ) > LEVEL || ( p[ 0 ] + q[ 0 ] ) * l >= best ) continue;
 					best = ( p[ 0 ] + q[ 0 ] ) * l; y = ( p[ 1 ] * q[ 0 ] + q[ 1 ] * p[ 0 ] ) / ( p[ 0 ] + q[ 0 ] );
 
 				}
-				if ( y !== y || best > SLIT && ! co || out( u >> 1, v >> 1 ) ) continue;
+				if ( y !== y || best > slit && ! co || out( u >> 1, v >> 1, y ) ) continue;
 				const k = v * W + u;
 				st[ k ] = 1; Y[ k ] = y;
-				if ( corr[ ( v >> 1 ) * N + ( u >> 1 ) ] >= 2 ) { low.push( k ); continue; }
+				if ( corr[ ( v >> 1 ) * N + ( u >> 1 ) ] >= 2 || ov ) { low.push( k ); continue; }
 				if ( ! g ) g = [ G5( a, b ), G5( a + 1, b ), G5( a, b + 1 ), G5( a + 1, b + 1 ) ];
 				// the mesh's two triangles over the square, whichever way they are split: the higher one
 				const s = ( u + 0.5 - a * 10 ) / 10, t = ( v + 0.5 - b * 10 ) / 10;
