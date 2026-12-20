@@ -26,17 +26,18 @@ def ways():
 			for w in json.loads( line[ t + 1: ] or '{}' ).get( 'w' ) or []:
 				if w[ 0 ] > 3 or w[ 4 ] or not w[ 7 ] or w[ 1 ] / 2 - 0.6 < 0.8: continue
 				yield w
-def samples( w, step ): # (station x, z, [ cells across ])
-	p, hw = w[ 7 ], w[ 1 ] / 2 - 0.6
+def samples( w, step ): # (station x, z, [ cells across ], y)
+	p, hw, Y = w[ 7 ], w[ 1 ] / 2 - 0.6, w[ 9 ] if isinstance( w[ 9 ], list ) else None
 	for s in range( 0, len( p ) - 2, 2 ):
 		ax, az, bx, bz = p[ s:s + 4 ]; L = math.hypot( bx - ax, bz - az )
 		if L < 1e-3: continue
 		ux, uz = ( bx - ax ) / L, ( bz - az ) / L
 		for a in np.arange( 0, L, step ):
-			yield ax + ux * a, az + uz * a, [ ( math.floor( ax + ux * a - uz * o ), math.floor( az + uz * a + ux * o ) ) for o in np.arange( -hw, hw + 0.01, 0.5 ) ]
+			y = Y[ s // 2 ] + ( Y[ s // 2 + 1 ] - Y[ s // 2 ] ) * a / L if Y else None
+			yield ax + ux * a, az + uz * a, [ ( math.floor( ax + ux * a - uz * o ), math.floor( az + uz * a + ux * o ) ) for o in np.arange( -hw, hw + 0.01, 0.5 ) ], y
 road = {}
 for w in ways():
-	for _, _, C in samples( w, 0.5 ):
+	for _, _, C, _ in samples( w, 0.5 ):
 		for i, j in C:
 			g = road.get( ( i // T, j // T ) )
 			if g is None: g = road[ ( i // T, j // T ) ] = np.zeros( ( T, T ), bool )
@@ -80,13 +81,13 @@ for b in json.load( open( os.path.join( CITY, 'extra.json' ) ) ).get( 'passages'
 hits -= cut
 R = []
 for w in ways():
-	st = [ ( sum( c in hits for c in C ) * 2 > len( C ), x, z ) for x, z, C in samples( w, 1.0 ) ]
+	st = [ ( sum( c in hits for c in C ) * 2 > len( C ), x, z, y ) for x, z, C, y in samples( w, 1.0 ) ]
 	k = 0
 	while k < len( st ):
 		if not st[ k ][ 0 ]: k += 1; continue
 		e = k
 		while e < len( st ) and st[ e ][ 0 ]: e += 1
-		if k >= 3 and len( st ) - e >= 3 and e - k >= 2: m = ( k + e ) // 2; R.append( dict( x = round( st[ m ][ 1 ] ), z = round( st[ m ][ 2 ] ), len = e - k, kind = w[ 0 ], id = w[ 12 ] if len( w ) > 12 else None, wlen = len( st ) ) )
+		if k >= 3 and len( st ) - e >= 3 and e - k >= 2: m = ( k + e ) // 2; R.append( dict( x = round( st[ m ][ 1 ] ), z = round( st[ m ][ 2 ] ), len = e - k, kind = w[ 0 ], id = w[ 12 ] if len( w ) > 12 else None, wlen = len( st ), before = k, after = len( st ) - e, width = w[ 1 ], run = [ [ round( q[ 1 ], 2 ), round( q[ 2 ], 2 ), q[ 3 ] and round( q[ 3 ], 2 ) ] for q in st[ max( 0, k - 1 ):e + 1 ] ] ) )
 		k = e
 R.sort( key = lambda o: - o[ 'len' ] )
 os.makedirs( os.path.dirname( OUT ), exist_ok = True ); json.dump( R, open( OUT, 'w' ) )

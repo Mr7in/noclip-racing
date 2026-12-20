@@ -475,6 +475,7 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
 ## Houses over streets: scripts/health/houses.py, a candidate detector (21 Dec 2026, night)
 - Detector 3's rule "a building's footprint does not cut a lane", as its own script on the packed map (no browser, about 4 min): ground car ways that run under a roof (pk_c triangles 2 m+ over their base) for 2 m+
   with open way on both sides, less the passages the map already cuts (extra.json `passages`, 640 boxes). 102 such cuts, 996 m of way; 54 000 m2 of carriageway under roofs in all, mostly indoor car parks and malls' decks (not counted as cuts).
-- Of 18 looked at in the game: most are real passages (arches into yards, service ways under a wing, the drive-through car wash -1482,3801) that the map builds as a solid house over the street, so a car meets a wall.
+- latest/houses.json keeps each cut's run (x, z, way height every metre), its width and the open way before and after it, so passage boxes can be made from it.
+- Of 24 looked at in the game (from above, no street photos): most are real passages (arches into yards, service ways under a wing, the drive-through car wash -1482,3801) that the map builds as a solid house over the street, so a car meets a wall.
   These are OSM ways through a house without covered=yes / tunnel=building_passage. The fix would be the same passage boxes for them (src/passages.js), each needing a look, since a
   service way drawn through a house that is really solid would become a fake tunnel; not in store.mjs DETS or the gate until that exists and a known case can test its recall.
