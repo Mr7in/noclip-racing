@@ -24,7 +24,6 @@
 <meta name="twitter:title" content="Tallinn Racing">
 <meta name="twitter:description" content="Päris Tallinn. Linn on tühi, tänavad on sinu.">
 <meta name="twitter:image" content="https://tallinn.racing/og.jpg">
-<link rel="preload" as="image" href="/loading-cars.jpg">
 <link rel="stylesheet" href="/fonts/fonts.css" vite-ignore>
 <style>
   :root { --bg:rgba(13,16,22,.82); --bg2:rgba(26,31,40,.88); --line:rgba(255,255,255,.13); --txt:#eef0f2; --dim:#949cab; --acc:#e0442e; --acc2:#f4c27a; }
@@ -344,43 +343,48 @@
   }
 
   /* ---------- home, views, loading ---------- */
-  /* the first loading screen (menu v4, 14 Dec 2026): the logo top left, the bar along the foot; the picture: public/loading-cars.jpg (15 Dec 2026; trips still use public/loading.webp) */
-  #loading { position:fixed; inset:0; z-index:40; background:#0b0d12; overflow:hidden; transition:opacity .6s; }
-  /* the boot screen's picture is the old Volvo, Impreza and E30 strip again (Martin, 15 Dec 2026), a wide band across the middle */
-  #loading img { position:absolute; left:50%; top:50%; width:min(1200px,94vw); height:auto; transform:translate(-50%,-46%) scale(1.02); opacity:0; transition:opacity 1.2s ease, transform 8s ease-out;
-    -webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 72%,transparent); -webkit-mask-composite:source-in;
-    mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 72%,transparent); mask-composite:intersect; }
-  #loading img.on { opacity:1; transform:translate(-50%,-46%) scale(1); }
-  #loading::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,rgba(11,14,21,.9) 0%,rgba(11,14,21,0) 18%),linear-gradient(180deg,rgba(11,14,21,.55) 0%,rgba(11,14,21,0) 40%); }
-  #loading .ld-txt { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); top:clamp(28px,8vh,80px); display:flex; flex-direction:column; gap:12px; }
-  #loading h2 { margin:0; font:400 clamp(26px,4.6vw,64px)/1.05 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); transform-origin:left bottom; color:#eef0f2; text-shadow:0 2px 20px rgba(0,0,0,.6); }
-  #loading .ld-tag { font:600 clamp(13px,1.3vw,18px)/1.2 'Barlow Condensed',sans-serif; letter-spacing:.2em; text-transform:uppercase; color:#f5b041; }
-  #loading .ld-foot { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); right:clamp(20px,4.2vw,60px); bottom:clamp(24px,5vh,50px); display:flex; align-items:center; gap:18px; }
-  #loading .bar { flex:1; height:4px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; }
-  #loading .bar i { display:block; height:100%; width:5%; background:#f5b041; transition:width .4s; }
-  #loading small { font:500 15px/1 'Barlow',sans-serif; color:#a9abb5; white-space:nowrap; }
-  #loading.gate .bar { visibility:hidden; }
-  #loading.gate small { color:#eef0f2; font:600 16px/1 'Barlow Condensed',sans-serif; letter-spacing:.3em; text-transform:uppercase; animation:gateblink 1.6s ease-in-out infinite; }
-  @media (min-aspect-ratio:17/9) { #loading .ld-txt, #loading .ld-foot { left:calc(50vw - 88.889vh + 60px); } #loading .ld-foot { right:calc(50vw - 88.889vh + 60px); } }
+  /* the loading screen, one for the first load and every trip (Martin, 20 Dec 2026): one of his 17 pictures, a hint bottom left
+     that turns with the arrows, the place and the progress bottom right; src/loadscreen.js (inline, works before the bundle) */
+  #loading { --pad:clamp(18px,3.4vw,56px); position:fixed; inset:0; z-index:40; background:#0b0d12; overflow:hidden; opacity:1; transition:opacity .35s; cursor:default; }
+  #loading.out { opacity:0; pointer-events:none; }
+  #ls-back { position:absolute; inset:-60px; background:center/cover no-repeat; filter:blur(34px) brightness(.5); }
+  #ls-box { position:absolute; inset:0; overflow:hidden; }
+  @media (min-aspect-ratio:17/9) and (min-height:481px) { #ls-box { left:calc(50vw - 88.889vh); right:calc(50vw - 88.889vh); -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); } #ls-ui { left:calc(50vw - 88.889vh) !important; right:calc(50vw - 88.889vh) !important; } }
+  #ls-pic { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:48% 50%; opacity:0; transition:opacity .4s; animation:lsdrift 24s ease-out both; }
+  #ls-pic.on { opacity:1; }
+  @keyframes lsdrift { from { transform:scale(1.05); } to { transform:scale(1); } }
+  #ls-box::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,rgba(11,14,21,.94) 0%,rgba(11,14,21,.72) 20%,rgba(11,14,21,0) 46%),linear-gradient(180deg,rgba(11,14,21,.5) 0%,rgba(11,14,21,0) 24%); }
+  #ls-ui { position:absolute; inset:0; }
+  #ls-ui h2 { position:absolute; left:var(--pad); top:var(--pad); margin:0; font:400 clamp(17px,1.9vw,30px)/1.05 'Michroma',sans-serif; text-transform:uppercase; transform:skewX(-10deg); transform-origin:left bottom; color:#eef0f2; }
+  #loading.boot #ls-ui h2 { font-size:clamp(24px,3.6vw,56px); }
+  #ls-tag { display:none; position:absolute; left:var(--pad); top:calc(var(--pad) + clamp(40px,4.9vw,76px)); font:600 clamp(13px,1.2vw,18px)/1.2 'Barlow Condensed',sans-serif; letter-spacing:.2em; text-transform:uppercase; color:#f5b041; }
+  #loading.boot #ls-tag { display:block; }
+  #ls-foot { position:absolute; left:var(--pad); right:var(--pad); bottom:calc(var(--pad) + 4px); display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding-bottom:clamp(16px,2vw,26px); }
+  #ls-foot .bar { position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,.18); overflow:hidden; }
+  #ls-foot .bar i { display:block; height:100%; width:5%; background:#f5b041; transition:width .25s linear; }
+  #ls-hint { flex:1 1 auto; min-width:0; max-width:620px; }
+  #ls-head { font:700 clamp(15px,1.3vw,20px)/1.2 'Barlow Condensed',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#f5b041; }
+  #ls-text { margin:6px 0 0; font:500 clamp(17px,1.55vw,24px)/1.38 'Barlow',sans-serif; color:#eef0f2; min-height:2.76em; text-wrap:pretty; }
+  #ls-text kbd { display:inline-block; padding:0 .42em; border:1px solid rgba(255,255,255,.55); border-radius:4px; font:600 .86em/1.4 'Barlow Condensed',sans-serif; color:#fff; white-space:nowrap; }
+  #ls-tip.in { animation:lstip .22s ease-out; }
+  @keyframes lstip { from { opacity:0; transform:translateY(5px); } }
+  #ls-nav { display:flex; align-items:center; gap:8px; margin:12px 0 0 -12px; }
+  #ls-nav button { width:44px; height:44px; padding:0; display:grid; place-items:center; background:none; border:0; color:#eef0f2; cursor:pointer; }
+  #ls-nav button:hover { color:#f5b041; }
+  #ls-nav svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.6; }
+  #ls-n { min-width:58px; text-align:center; font:600 17px/1 'Barlow Condensed',sans-serif; font-variant-numeric:tabular-nums; color:#c3c6d0; }
+  #ls-go { flex:none; max-width:46%; display:flex; flex-direction:column; align-items:flex-end; text-align:right; padding-bottom:11px; }
+  #ls-kind { font:600 clamp(13px,1.1vw,16px)/1.2 'Barlow Condensed',sans-serif; letter-spacing:.06em; color:#c3c6d0; }
+  #ls-title { font:italic 700 clamp(26px,3.3vw,50px)/1 'Barlow Condensed',sans-serif; text-transform:uppercase; color:#eef0f2; }
+  #ls-go .st { display:flex; align-items:baseline; gap:12px; margin-top:8px; }
+  #loading small { font:500 15px/1.2 'Barlow',sans-serif; color:#c3c6d0; }
+  #ls-pct { font:600 18px/1 'Barlow Condensed',sans-serif; font-variant-numeric:tabular-nums; color:#eef0f2; white-space:nowrap; }
+  #loading.gate #ls-foot .bar, #loading.gate #ls-pct { visibility:hidden; } #loading.gate #ls-pct { display:none; }
+  #loading.gate small { color:#eef0f2; font:600 18px/1 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; animation:gateblink 1.6s ease-in-out infinite; }
   @keyframes gateblink { 50% { opacity:.35; } }
-  /* a trip somewhere far (a race, the map): a calm screen with a progress bar instead of the half-built city spinning behind */
-  /* the trip screen (prototype "Laadimine", 14 Dec 2026): the event's picture, its kind and name big, a tip, the bar along the foot */
-  #travel { position:fixed; inset:0; z-index:39; background:#0b0d12; display:none; overflow:hidden; opacity:0; transition:opacity .35s; }
-  #travel.on { opacity:1; }
-  #travel img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.55); }
-  #travel::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(11,14,21,.92) 0%,rgba(11,14,21,.3) 70%),linear-gradient(0deg,rgba(11,14,21,.85),rgba(11,14,21,0) 35%); }
-  #travel .tv-txt { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); bottom:clamp(90px,15vh,140px); max-width:min(620px,88vw); }
-  #travel .tv-kind { font:600 clamp(13px,1.1vw,16px)/1.2 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; color:#ffd193; }
-  #travel h2 { margin:8px 0 0; font:italic 700 clamp(40px,5.4vw,76px)/.95 'Barlow Condensed',sans-serif; text-transform:uppercase; color:#eef0f2; }
-  #travel .tv-tip { margin:24px 0 0; font:400 clamp(14px,1.2vw,17px)/1.45 'Barlow',sans-serif; color:#c3c6d0; }
-  #travel .tv-tip:empty { display:none; }
-  #travel .tv-foot { position:absolute; z-index:1; left:clamp(20px,4.2vw,60px); right:clamp(20px,4.2vw,60px); bottom:clamp(24px,7vh,56px); display:flex; align-items:center; gap:16px; }
-  #travel .bar { flex:1; height:4px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; }
-  #travel .bar i { display:block; height:100%; width:0; background:#f5b041; transition:width .25s linear; }
-  #travel small { font:500 15px 'Barlow',sans-serif; color:#a9abb5; white-space:nowrap; }
-  #travel b { font:600 16px 'Barlow Condensed',sans-serif; letter-spacing:.08em; color:#eef0f2; }
-  @media (min-aspect-ratio:17/9) { #travel .tv-txt, #travel .tv-foot { left:calc(50vw - 88.889vh + 60px); } #travel .tv-foot { right:calc(50vw - 88.889vh + 60px); } }
-  #loading small { font:500 12px 'Barlow',sans-serif; color:var(--dim); }
+  @media (max-width:640px) and (orientation:portrait) { #ls-box::after { background:linear-gradient(0deg,rgba(11,14,21,.96) 0%,rgba(11,14,21,.86) 26%,rgba(11,14,21,0) 54%),linear-gradient(180deg,rgba(11,14,21,.5) 0%,rgba(11,14,21,0) 18%); } #ls-foot { flex-direction:column-reverse; align-items:stretch; gap:18px; } #ls-hint { max-width:none; } #ls-text { min-height:4.14em; } #ls-go { max-width:none; align-items:flex-start; text-align:left; padding:0; } }
+  @media (max-height:480px) { #ls-box::after { background:linear-gradient(0deg,rgba(11,14,21,.95) 0%,rgba(11,14,21,.8) 34%,rgba(11,14,21,0) 66%),linear-gradient(180deg,rgba(11,14,21,.5) 0%,rgba(11,14,21,0) 24%); } #ls-nav { margin-top:2px; } #ls-text { font-size:16px; } #ls-title { font-size:24px; } }
+  @media (prefers-reduced-motion:reduce) { #ls-pic, #ls-tip.in, #loading.gate small { animation:none; } }
   /* ---------- the navigator's turn card (src/nav.js; Martin, 19 Dec 2026: only this card and the line on the maps) ---------- */
   #navcard { position:absolute; left:50%; top:12px; transform:translateX(-50%); display:none; grid-template-columns:auto 1fr; align-items:center; gap:0 12px; min-width:250px; max-width:min(420px,60vw); padding:7px 16px 8px 10px; background:rgba(13,16,22,.86); border:1px solid rgba(255,255,255,.18); border-top:3px solid #19a3ff; border-radius:6px; pointer-events:none; box-sizing:border-box; transition:border-color .2s; }
   #navcard.on { display:grid; }
@@ -702,7 +706,8 @@
   <footer id="hintbar"><span><kbd>↑</kbd><kbd>↓</kbd> Vali</span><span><kbd>←</kbd><kbd>→</kbd> Muuda</span><span><kbd>Q</kbd><kbd>E</kbd> Jaotis</span><span><kbd>ENTER</kbd> Kinnita</span><span><kbd>ESC</kbd> Tagasi</span><span class="sp"></span><span id="hb-song" aria-live="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><b></b></span></footer>
 </div>
 
-<div id="loading"><img src="/loading-cars.jpg" alt="" width="1200" height="234" decoding="async" onload="this.classList.add('on')"><div class="ld-txt"><h2>Tallinn Racing</h2><span class="ld-tag">Päris Tallinn. Päris tänavad.</span></div><div class="ld-foot"><div class="bar"><i id="loadbar"></i></div><small id="loadmsg">Laen linna</small></div></div>
+<div id="loading"><div id="ls-back"></div><div id="ls-box"><img id="ls-pic" alt="" decoding="async" fetchpriority="high"></div><div id="ls-ui"><h2>Tallinn Racing</h2><span id="ls-tag">Päris Tallinn. Päris tänavad.</span><div id="ls-foot"><div id="ls-hint"><div id="ls-tip"><div id="ls-head"></div><p id="ls-text"></p></div><div id="ls-nav"><button id="ls-prev" type="button" tabindex="-1" aria-label="Eelmine vihje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><span id="ls-n"></span><button id="ls-next" type="button" tabindex="-1" aria-label="Järgmine vihje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div></div><div id="ls-go"><span id="ls-kind"></span><div id="ls-title"></div><div class="st"><small id="loadmsg">Laen linna</small><b id="ls-pct"></b></div></div><div class="bar"><i id="loadbar"></i></div></div></div></div>
+<!-- loadscreen.js -->
 
 <div id="pause">
   <div class="panel">
@@ -793,7 +798,6 @@
 
 <div id="focusbox" aria-hidden="true"></div>
 
-<div id="travel"><img id="travelart" src="/loading.webp" alt="" decoding="async"><div class="tv-txt"><span class="tv-kind" id="travelkind"></span><h2 id="travelto"></h2><p class="tv-tip" id="traveltip"></p></div><div class="tv-foot"><div class="bar"><i id="travelbar"></i></div><b id="travelpct">0 %</b><small id="travelmsg"></small></div></div>
 <div id="status" style="display:none">Laen linna<small>Maa-ameti 3D-majad ja ortofoto</small></div>
 
 <div id="hud">

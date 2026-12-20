@@ -12,6 +12,8 @@ paths:
   - "scripts/avatars-sheet.mjs"
   - "src/emblem.js"
   - "src/emblem-editor.js"
+  - "src/loadscreen.js"
+  - "public/loading/**"
 ---
 
 # Design system, menu, kind colours
@@ -297,7 +299,7 @@ project doc `claude/menuu-v4-prototuup.md`). Layout lives in `src/menu-v4.css` (
 - Songs: every song its own cover again, public/music/art/<song>.jpg, one of the game's cars each (26 songs, 26 cars, the
   Batmobile left out), shot on the garage turntable in software Chrome (script: garage, `__game.turn`, 800 px crop, 512 px with a
   dark vignette). The AI-looking per-song crops are gone. cover-1 / cover-2 are the fallback for a song with no file.
-- Boot screen: public/loading-cars.jpg (the old Volvo 850, Impreza, E30 strip) again as a band across the middle, Martin's
+- (Replaced 20 Dec 2026, see "One loading screen" at the end.) Boot screen: public/loading-cars.jpg (the old Volvo 850, Impreza, E30 strip) again as a band across the middle, Martin's
   call (15 Dec 2026). Trips still show public/loading.webp. Menu pictures: Martin sends his own; use those when they come.
 - One city: Vaba sõit is gone from the home panels (Live linn first and wide); `race: 'free'` opens Live linn; the setting
   "Teised sõitjad linnas" is gone and store `live` is forced to 1. The Live linn page lists who is in the city now
@@ -382,3 +384,22 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
   public/menu/k/laitse.webp (a frame from the ring), the park's line and three points, a start button per track (it opens the track's
   intro and presses Alusta), the two boards on tabs; below it the two tracks as rows (evItems 'laitse'), as on Ringrajad, where they stay
   too. Track pictures public/menu/t/laitse-ring.webp, laitse-rx.webp; the new sprint's t/sprint.8.webp.
+
+## One loading screen: 17 pictures, 50 hints (20 Dec 2026)
+- Martin: every loading screen (the first load, every spawn and trip) is one screen in the manner of Ghost Recon Wildlands: one of his 17
+  Gemini pictures as a wallpaper, bottom left a hint the player turns with left / right. His picks: the game starts at once when it
+  is loaded (a hint may be cut off); the picture goes by the place, otherwise a random one; hints are controls, features, humour
+  and secrets (no facts about Tallinn). It replaces #travel, loading-cars.jpg and loading.webp (and the 15 Dec boot strip).
+- `src/loadscreen.js` is a classic script that vite.config.js puts **inline** into index.html, so the hints work before the bundle. It
+  owns #loading; main.js calls `window.loadScreen`: `show( { x, z, id, title, kind, msg } )`, `progress( 0..1, msg )`, `hide()`,
+  `gate( msg )`, `key( action )` (the player's own key or pad button in a hint's `{nitro}`), `open`.
+- Picture: `id` (a run's id in `PICS`, or 'polt' from Polt's shift start, `travelPic`), else the nearest place within 900 m, else random,
+  never the last one twice. Files public/loading/<name>.webp (1920 x 1080) and -s.webp (960 x 540, small screens and the blurred
+  sides of an ultrawide). Originals 2688 x 1512 are on Martin's computer.
+- Hints: `TIPS`, 50, Estonian and English side by side here (not in i18n.js). One with a key needs `m`: the touch text, or '' to leave it out
+  (43 on a touch screen). They go in order across loads (localStorage `tr.tip`), turn by themselves every 9 s until the player does.
+  When a mode, key or number changes, change its hint. `node scripts/loadscreen-test.mjs` (npm test) checks count, keys, wording, files.
+- Input: arrow keys, D-pad left / right (read here; `pollPad` returns while the screen is open), the two buttons, a swipe. They never
+  reach the game behind and do not pass the "Press any key" gate. R on the spot (`resetCar`, `quick`) shows no loading screen.
+- Checked headless: the screen at 1440 x 810, 2560 x 720, 390 x 844, 844 x 390 with every hint; the real game through boot, a trip and R.
+  Not checked: a real pad, a real phone, the sound gate in a browser that blocks sound.

@@ -2719,7 +2719,7 @@ function openPolt( page ) {
 		day: { ...I.day, note: I.day.eur ? `${eur( I.day.p )} / ${eur( I.day.goal )}` : `${I.day.p} / ${I.day.goal}` }, cta: t( 'Alusta vahetust' ),
 		stats: [ [ I.level, t( 'Kulleri level' ) ], [ I.rated ? I.rate.toFixed( 2 ).replace( '.', ',' ) + ' ★' : '–', t( 'Reiting' ) ], [ String( I.n ), t( 'Tellimusi' ) ], [ eur( I.eur ), t( 'Teenitud' ) ] ],
 		marks: career.food.map( f => mk( f.x, f.z, f === near ? '#ff7a1a' : '#c96a2a', f === near ? t( 'START' ) : '', f === near ? 9 : 5, f === near ) ),
-		go: () => { game.stop(); startGame(); game.goTo( near.x, near.z ); career.startShiftAt( near ); } } );
+		go: () => { game.stop(); startGame(); travelPic = 'polt'; game.goTo( near.x, near.z ); career.startShiftAt( near ); } } );
 
 }
 
@@ -3971,6 +3971,7 @@ function pollPad( dt ) {
 	const ev = {};
 	for ( const i of [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 ] ) ev[ i ] = edge( i );
 	padLast = gp;
+	if ( loadScreen.open ) return null; // the loading screen reads the D-pad itself (the hints); nothing behind it may move
 	if ( ctlUI.pad( gp ) ) return null; // the controls page waits for a button: nothing else reads the pad meanwhile
 
 	// replay: A plays / holds, X speed, Y the frame, LB / RB the camera, the stick or the D-pad winds, D-pad up / down the cut's start / end, B / Start close
@@ -5229,7 +5230,7 @@ const audio = {
 };
 
 // ---------- spawning ----------
-function spawnAt( v, exact = false ) {
+function spawnAt( v, exact = false, quick = false ) {
 
 	if ( liveRef ) liveRef.teleported();
 	spawning = { at: v.clone(), t: 0, p: 0, exact }; // exact: the car goes exactly there (the ski jump's start deck), no search for open asphalt
@@ -5239,7 +5240,7 @@ function spawnAt( v, exact = false ) {
 	skids.lift();
 	rumbleStop(); // the pad must not keep shaking through the trip screen
 	teleT = performance.now();
-	if ( booted ) travelShow(); else showStatus( t( 'Laen linna' ), t( 'Maa-ameti 3D-majad ja ortofoto' ) );
+	if ( quick ) { /* back on the road where the car stands: everything is loaded, no screen */ } else if ( booted ) travelShow(); else showStatus( t( 'Laen linna' ), t( 'Maa-ameti 3D-majad ja ortofoto' ) );
 
 }
 
@@ -5329,7 +5330,7 @@ function trySpawn( dt ) {
 	camLook.copy( pick );
 	camYaw = yaw;
 	hideStatus();
-	travelHide();
+	if ( booted ) loadScreen.hide();
 	hist.length = 0;
 	vehicle.impact = 0; lastBang = false;
 	// the seconds after a trip are loading, not the graphics card: neither the tier governor nor the resolution scaler
@@ -5344,54 +5345,31 @@ function trySpawn( dt ) {
 // A trip after boot (a race start, the map) used to show the half-built city spinning under the camera while it loaded,
 // which stuttered and looked broken. Now a still screen with a progress bar covers it; the city renders behind it only
 // now and then (so its shaders still compile before the drive), and the rest of each frame goes to building it.
-let travelT = 0, travelFrame = 0;
+// The screen itself (picture, hints, progress) is src/loadscreen.js, the same one as the first load's.
+let travelFrame = 0;
+var travelPic = ''; // the picture the next trip asks for (Polt's shift start)
+const loadScreen = window.loadScreen;
+// a hint's {nitro} as the player has it: the pad's button once a pad is in use, otherwise the key
+loadScreen.key = id => padSeen && CTL.padOf( id ) !== - 1 ? CTL.padNameOf( id, CTL.padKind( padLast ) ) : t( CTL.keyName( CTL.keyOf( id ).find( Boolean ) || '' ) );
 function travelShow() {
 
-	const el = $( 'travel' );
-	clearTimeout( travelT );
-	el.style.display = 'grid';
-	const r = game.run, d = r && ( r.T || r.S );
-	$( 'travelto' ).textContent = d && d.name ? t( d.name ) : t( 'Laen linna' );
-	// v4 (prototype "Laadimine"): the event's own picture, its kind, one tip
-	{
-
-		const kind = r && r.T ? ( r.T.gym ? 'gym' : 'circuit' ) : r && r.S ? 'sprint' : null, id = d && d.id;
-		$( 'travelart' ).src = kind ? eventPic( id, kind ) : '/loading.webp';
-		$( 'travelkind' ).textContent = kind ? [ t( kind === 'gym' ? 'Vigursõit' : kind === 'sprint' ? 'Sprint' : 'Ringrada' ), specOf( S.car ).name ].join( ' | ' ) : specOf( S.car ).name;
-		const TIPS = [ 'Stardis hoia pöörded rohelises: ideaalne start annab XP-d.', 'Kummitus sõidab kaasa: alista ta ja saad lisa-XP-d.', 'Murul ja platsil jookseb kell kiiremini. Püsi teel.', 'M avab kaardi. Valgussambad linnas alustavad võistlusi.', 'Seadistus on iga auto kohta eraldi: vaata garaažis.' ];
-		$( 'traveltip' ).textContent = kind ? t( TIPS[ Math.floor( Math.random() * TIPS.length ) ] ) : '';
-
-	}
-	$( 'travelmsg' ).textContent = t( 'Maa-ameti 3D-majad ja ortofoto' );
-	$( 'travelbar' ).style.width = '0%';
-	$( 'travelpct' ).textContent = '0 %';
-	requestAnimationFrame( () => el.classList.add( 'on' ) );
+	const r = game.run, d = r && ( r.T || r.S || r.Z ), a = spawning.at;
+	const kind = r && r.T ? ( r.T.gym ? 'Vigursõit' : 'Ringrada' ) : r && r.S ? 'Sprint' : r && r.Z ? 'Drift' : '', id = String( d && d.id || '' ).replace( /\.r$/, '' );
+	const name = d && d.name || r && r.name || career.districtOf( a.x, a.z );
+	loadScreen.show( { x: a.x, z: a.z, id: travelPic || id, title: t( name ), kind: [ kind && t( kind ), specOf( S.car ).name ].filter( Boolean ).join( ' | ' ), msg: t( 'Maa-ameti 3D-majad ja ortofoto' ) } );
+	travelPic = '';
 
 }
 
 function travelProgress( ready, raster, places ) {
 
+	if ( ! loadScreen.open ) return;
 	// the ground and houses round the spot are most of the work, then the streets, then a place like the kart track;
 	// a slow creep with time keeps the bar alive while one big piece builds, and it never goes back
 	const real = 0.62 * ready + ( raster ? 0.18 : 0 ) + ( places ? 0.15 : 0 );
 	const creep = 0.9 * ( 1 - Math.exp( - spawning.t / 8 ) );
-	spawning.p = Math.max( spawning.p + 0.0015, Math.min( 0.97, Math.max( real, creep * 0.6 ) ) ); // a touch forward every frame too
-	spawning.p = Math.min( spawning.p, 0.97 );
-	const pc = Math.round( spawning.p * 100 );
-	$( 'travelbar' ).style.width = pc + '%';
-	$( 'travelpct' ).textContent = pc + ' %';
-	$( 'travelmsg' ).textContent = ready < 1 ? t( 'Maa-ameti 3D-majad ja ortofoto' ) : ! raster ? t( 'Tänavad' ) : ! places ? t( 'Rada ja paddock' ) : t( 'Valmis' );
-
-}
-
-function travelHide() {
-
-	const el = $( 'travel' );
-	if ( el.style.display !== 'grid' ) return;
-	$( 'travelbar' ).style.width = '100%';
-	$( 'travelpct' ).textContent = '100 %';
-	clearTimeout( travelT );
-	travelT = setTimeout( () => { el.classList.remove( 'on' ); travelT = setTimeout( () => { el.style.display = 'none'; }, 380 ); }, 120 );
+	spawning.p = Math.min( 0.97, Math.max( spawning.p + 0.0015, real, creep * 0.6 ) ); // a touch forward every frame too
+	loadScreen.progress( spawning.p, ready < 1 ? t( 'Maa-ameti 3D-majad ja ortofoto' ) : ! raster ? t( 'Tänavad' ) : ! places ? t( 'Rada ja paddock' ) : t( 'Valmis' ) );
 
 }
 
@@ -5426,13 +5404,11 @@ function finishLoading() {
 function loaded() {
 
 	trackStart();
-	const l = $( 'loading' );
 	setTimeout( warmShowroom, 1500 ); // the garage's first opening: its car and lights compiled while the menu idles
-	const hide = () => { l.style.opacity = 0; setTimeout( () => { l.style.display = 'none'; }, 700 ); };
+	const hide = () => loadScreen.hide();
 	if ( audio.muted || S.music <= 0 || audio.running() ) { hide(); return; }
 	gating = true;
-	l.classList.add( 'gate' );
-	$( 'loadmsg' ).textContent = isTouch ? t( 'Puuduta ekraani' ) : 'Press any key';
+	loadScreen.gate( isTouch ? t( 'Puuduta ekraani' ) : 'Press any key' );
 	let pad = 0;
 	const go = () => {
 
@@ -5441,7 +5417,6 @@ function loaded() {
 		clearInterval( pad );
 		removeEventListener( 'pointerup', go ); removeEventListener( 'keydown', go );
 		audio.unlock();
-		l.classList.remove( 'gate' );
 		hide();
 
 	};
@@ -5449,7 +5424,7 @@ function loaded() {
 	pad = setInterval( () => {
 
 		if ( audio.running() ) return go();
-		for ( const g of navigator.getGamepads ? navigator.getGamepads() : [] ) if ( g && g.buttons.some( b => b.pressed ) ) return go();
+		for ( const g of navigator.getGamepads ? navigator.getGamepads() : [] ) if ( g && g.buttons.some( ( b, i ) => b.pressed && i !== 14 && i !== 15 ) ) return go(); // D-pad left / right turn the hints
 
 	}, 100 );
 
@@ -5530,7 +5505,7 @@ function resetCar() {
 
 	if ( spawning ) return;
 	keepYaw = vehicle.yaw;
-	spawnAt( new THREE.Vector3( vehicle.pos.x, 0, vehicle.pos.z ) );
+	spawnAt( new THREE.Vector3( vehicle.pos.x, 0, vehicle.pos.z ), false, true );
 	spawning.t = 30; // chunks are already there
 
 }
@@ -7915,10 +7890,10 @@ async function boot() {
 	applyTune();
 	// music starts with the page when the browser allows it; otherwise the loading screen waits for the first key press
 	audio.unlock();
-	$( 'loadbar' ).style.width = '20%';
+	loadScreen.progress( 0.2 );
 	try { await world.init(); } catch ( e ) { $( 'loadmsg' ).textContent = t( 'Oih! Linna andmeid ei saanud laadida.' ); return; }
 	world.treesReady.then( () => cardSetup( TIERS[ S.detail ] ) );
-	$( 'loadbar' ).style.width = '45%';
+	loadScreen.progress( 0.45 );
 	await game.load();
 	// Tallinn Airport park: the cone course joins the circuits, the south apron is a drift zone
 	if ( game.data ) {
@@ -8219,7 +8194,7 @@ function frame( now ) {
 
 		stage( 'spawn' );
 		trySpawn( dt );
-		if ( ! booted && spawning ) $( 'loadbar' ).style.width = Math.round( 45 + 50 * Math.min( 1, spawning.t / 6 ) ) + '%';
+		if ( ! booted && spawning ) loadScreen.progress( 0.45 + 0.5 * Math.min( 1, spawning.t / 6 ) );
 
 	} else {
 
