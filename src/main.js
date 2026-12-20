@@ -80,6 +80,7 @@ import { GarageRamps } from './garage-ramps.js';
 import { pitAt, clearAt as pitClear } from './pits.js';
 import { TammsaareRamp, clearAt as rampClear, ownAt as rampOwn } from './tammsaare-ramp.js';
 import { Teletorn, clearAt as towerClear, ownAt as towerOwn } from './teletorn.js';
+import { SHOT as TOWER_SHOT } from './teletorn-tower.js';
 import { Pakri, clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls, SHOT as PAKRI_SHOT } from './pakri.js';
 import { setWallGone } from './walls.js';
 import { Raceway } from './raceway.js';
@@ -6189,7 +6190,7 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	onScore: ( board, v, car ) => { if ( ! /^(speed|drift)$/.test( board ) ) track( 'record', board, car, v ); account.score( board, v, car, presetOf( S.aid ) ); },
 	el: { mode: $( 'mode' ), pop: $( 'pop' ), count: $( 'count' ), card: $( 'card' ), flash: $( 'flash' ) } } );
 gameRef = game;
-game.shots = { 'Pakri tuletorn': PAKRI_SHOT }; // viewpoints with a camera of their own (updateCamera: c.shot)
+game.shots = { 'Pakri tuletorn': PAKRI_SHOT, Teletorn: TOWER_SHOT }; // viewpoints with a camera of their own (updateCamera: c.shot)
 // ---------- the live city (multiplayer stage 2, src/live.js + worker/live.js): other drivers in Tallinn right now ----------
 store.set( 'live', 1 ); // one city, always online (15 Dec 2026): the old Peidus setting is gone, so it cannot stay switched off
 const live = liveRef = new Live( { scene, camera, hud: $( 'hud' ), account, store, isTouch, specOf, worldToEN, ground: ( x, z, y ) => world.ready ? world.ground( x, z, y ) : y, setEnv: c => setEnv( c, envTex, 0.9 ) } );
@@ -8650,7 +8651,7 @@ if ( import.meta.env.DEV ) window.__tr = { nav, karts: KARTS, football, maarjama
 boot();
 
 // test hooks
-window.__game = { pakri, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { pakri, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

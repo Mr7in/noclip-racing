@@ -162,6 +162,8 @@ export class FarCity {
 
 		const hd = new Int32Array( buf, 0, 5 ), n = hd[ 1 ], cell = hd[ 2 ], e0 = hd[ 3 ], n0 = hd[ 4 ];
 		const R = new Int16Array( buf, 20, n * 4 ), tone = new Uint8Array( buf, 20 + n * 8, n );
+		// the TV tower is its own model, seen from 4 km (src/teletorn-tower.js): its cells lie flat here
+		for ( let r = 0; r < n; r ++ ) if ( R[ r * 4 + 2 ] > 400 && Math.hypot( e0 + ( R[ r * 4 ] + 0.5 ) * cell - 550307, n0 + ( R[ r * 4 + 1 ] + 0.5 ) * cell - 6592940 ) < 60 ) R[ r * 4 + 2 ] = R[ r * 4 + 3 ];
 		const top = new Map();
 		for ( let r = 0; r < n; r ++ ) top.set( R[ r * 4 ] * 65536 + R[ r * 4 + 1 ], R[ r * 4 + 2 ] / 10 );
 		// wall plaster tones (linear): light grey, warm white, beige, a pale yellow, panel grey

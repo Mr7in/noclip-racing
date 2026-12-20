@@ -18,6 +18,7 @@ import { CUTS as LV_CUTS } from './lauluvaljak.js';
 import { CUTS as VV_CUTS } from './vabaduse.js';
 import { CUTS as SJ_CUTS } from './skijump.js';
 import { CUTS as FB_CUTS } from './football.js';
+import { CUTS as TT_CUTS } from './teletorn-tower.js'; // the TV tower and its outbuildings, built by hand
 import { CUTS as PK_CUTS } from './pakri.js'; // the houses and the old lighthouse on Pakri cape, built by hand
 import { CUTS as BP_CUTS, dropPassage as bpDrop } from './bussipark.js'; // the wash hall of TLT's Kadaka tee depot, built by hand
 import { chunkBin } from './packs.js';
@@ -511,7 +512,7 @@ export class World {
 		this.hasBuildings = new Set( this.manifest.chunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		this.hasTrees = new Set( this.manifest.treeChunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		try { Object.assign( this.manifest, await ( await fetch( './city/extra.json' ) ).json() ); } catch { /* optional */ }
-		this.manifest.passages = splitPassages( ( this.manifest.passages || [] ).filter( b => ! bpDrop( b ) ) ).concat( [ KRISTIINE_CUT ], STATION_CUTS, WASH_CUTS, MALL_CUTS, LV_CUTS, VV_CUTS, SJ_CUTS, FB_CUTS, BP_CUTS, PK_CUTS, DECK_CUTS ); // (and the old ski jump's blocks in Nõmme, src/skijump.js) // ... and Jaani kirik on Vabaduse väljak (src/vabaduse.js) // the song stage and its tower (src/lauluvaljak.js), the shop of the hand-built fuel station, roofs the map drew into a building, the hand-built shopping centres
+		this.manifest.passages = splitPassages( ( this.manifest.passages || [] ).filter( b => ! bpDrop( b ) ) ).concat( [ KRISTIINE_CUT ], STATION_CUTS, WASH_CUTS, MALL_CUTS, LV_CUTS, VV_CUTS, SJ_CUTS, FB_CUTS, BP_CUTS, PK_CUTS, TT_CUTS, DECK_CUTS ); // (and the old ski jump's blocks in Nõmme, src/skijump.js) // ... and Jaani kirik on Vabaduse väljak (src/vabaduse.js) // the song stage and its tower (src/lauluvaljak.js), the shop of the hand-built fuel station, roofs the map drew into a building, the hand-built shopping centres
 		this.ready = true;
 		this.treesReady = this.foliage.load().catch( e => console.warn( 'tree models', e ) );
 

@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { stagger } from './reveal.js';
+import { T, buildTower, buildPlace, clearAt as placeClear } from './teletorn-tower.js'; // the tower itself, its podium and the yard round it
 
 // The TV tower's entrance (map health find 8293,-3992, 18 Dec 2026): from the square a concrete ramp climbs 24.6 -> 29 m between parapets
 // to the tower's foot; beside it runs a gallery at ground level under concrete beams, and east of that the building under a grass roof,
 // 29.6 m at the gallery and down to the lawn on the east side. The map had flat paving and lawn there. Lines off the 2023 photo, heights off the
 // 1 m lidar. The ramp and the roof can be driven on.
 const C = [ 8309, - 3939 ], RT = 26.4, RR = 29.4; // the tower's round foot; the paved ring round it, where the grass roof ends in a wall
-const MID = [ 8302, - 4008 ], NEAR = 700, SHOW = 1600, ZN = - 4048, ZS = - 3960;
+const MID = [ 8302, - 4008 ], NEAR = 700, SHOW = 1600, ZN = - 4048, ZS = - 3960, SEE = 4300;
 const line = ( P, z ) => { let k = 0; while ( k + 4 < P.length && z > P[ k + 2 ] ) k += 2; return P[ k + 1 ] + ( P[ k + 3 ] - P[ k + 1 ] ) * ( z - P[ k ] ) / ( P[ k + 2 ] - P[ k ] ); };
 const W0 = z => line( [ - 4041.9, 8270.5, - 4000, 8286.1, - 3968, 8298 ], z ); // the ramp's west edge, its east edge, the roof's west and east edge
 const W1 = z => line( [ - 4047.4, 8292.4, - 4000, 8298.6, - 3968, 8302.6 ], z );
@@ -20,7 +21,7 @@ const onRoof = ( x, z ) => z < ZS && z > ZN && x > G0( z ) && x < G1( z ) && ! t
 const ROOF = [ 8297, 29.6, 8302, 29.5, 8306, 28.9, 8310, 28.4, 8314, 27.9, 8318, 27.2, 8322, 26.5, 8326, 25.7, 8330, 24.9, 8336, 24.0 ];
 
 export const ownAt = ( x, z ) => onRamp( x, z ) || onRoof( x, z );
-export const clearAt = ( x, z ) => z > ZN - 1 && z < ZS && x > 8265 && x < 8337 && ! tower( x, z ) && x > W0( z ) - 1 && x < G1( z ) + 0.5; // no lamps, benches or trees
+export const clearAt = ( x, z ) => placeClear( x, z ) || z > ZN - 1 && z < ZS && x > 8265 && x < 8337 && ! tower( x, z ) && x > W0( z ) - 1 && x < G1( z ) + 0.5; // no lamps, benches or trees
 
 export class Teletorn {
 
@@ -28,7 +29,8 @@ export class Teletorn {
 
 		this.world = world;
 		this.group = new THREE.Group(); this.group.visible = false;
-		scene.add( this.group );
+		this.tall = new THREE.Group(); this.tall.visible = false; // the tower: seen from 4 km
+		scene.add( this.group, this.tall );
 		this.state = 0;
 		this.hook();
 
@@ -39,6 +41,9 @@ export class Teletorn {
 	update( dt, x, z ) {
 
 		const d = Math.hypot( x - MID[ 0 ], z - MID[ 1 ] );
+		if ( ! this.towered && d < SEE ) { this.towered = true; this.fine = buildTower( this.tall ); stagger( this.tall ); }
+		this.tall.visible = !! this.towered && d < SEE;
+		if ( this.fine ) this.fine.visible = d < 800;
 		if ( this.state === 0 && d < NEAR ) { this.state = 1; this.build().catch( e => { console.warn( 'teletorn', e ); this.state = 0; } ); }
 		this.group.visible = this.state === 2 && d < SHOW;
 
@@ -166,7 +171,9 @@ export class Teletorn {
 		add( geo( lawn ), 0x6b8640, 0x0c1008, true );
 		const wg = geo( wall.concat( beams ) );
 		add( wg, 0xcfccc4, 0x3a3935, true );
-		const sg = wg.clone();
+		const solid = []; buildPlace( this.group, B, solid );
+		const P3 = Array.from( wg.attributes.position.array ); for ( const g of solid ) for ( const v of ( g.index ? g.toNonIndexed() : g ).attributes.position.array ) P3.push( v );
+		const sg = new THREE.BufferGeometry(); sg.setAttribute( 'position', new THREE.Float32BufferAttribute( P3, 3 ) );
 		this.bvh = new MeshBVH( sg ); sg.boundsTree = this.bvh; sg.computeBoundingBox();
 		this.box = sg.boundingBox.clone().expandByScalar( 1 );
 		this.solidMesh = new THREE.Mesh( sg, new THREE.MeshBasicMaterial( { side: THREE.DoubleSide } ) ); this.solidMesh.updateMatrixWorld();
