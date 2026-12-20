@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Mass, lit, canvas } from './pakri.js';
-import { climb, STEPS, BANK, DECK_Y } from './teletorn-climb.js';
+import { climb, STEPS, BANK, DECK_Y, LIP } from './teletorn-climb.js';
 import { T, rAt } from './teletorn-tower.js';
 
 // the spiral ramp of Teletorni trepijooks, drawn only while the run is on (teletorn.js): the deck with a stripe for every one of the 916 steps,
@@ -24,11 +24,11 @@ export function buildRamp( group ) {
 	const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( pos, 3 ) ); g.setAttribute( 'uv', new THREE.Float32BufferAttribute( uv, 2 ) ); g.setIndex( idx ); g.computeVertexNormals();
 	const deck = new THREE.Mesh( g, lit( new THREE.MeshStandardMaterial( { map: tex, roughness: 0.9, metalness: 0 } ), 0.1 ) );
 
-	// the edges (a low kerb one sees, not a wall: one can fall), the underside, a girder down the middle
+	// the edges (a flat painted kerb to drive on: one can fall), the underside, a girder down the middle
 	for ( let i = 0; i + 2 < N; i += 2 ) {
 
 		const a = C[ i ].w / 2, b = C[ i + 2 ].w / 2, col = ( i >> 2 ) & 1 ? 0xe9e6de : 0xc0392b;
-		for ( const s of [ - 1, 1 ] ) { const q = ( k, w, o, d ) => P( k, s * ( w + o ), d ); M.quad( q( i, a, - 0.3, 0.02 ), q( i, a, 0, 0.14 ), q( i + 2, b, 0, 0.14 ), q( i + 2, b, - 0.3, 0.02 ), col ); M.quad( q( i, a, 0, 0.14 ), q( i, a, 0.02, - 0.55 ), q( i + 2, b, 0.02, - 0.55 ), q( i + 2, b, 0, 0.14 ), col ); }
+		for ( const s of [ - 1, 1 ] ) { const q = ( k, w, o, d ) => P( k, s * ( w + o ), d ); M.quad( q( i, a, - 0.45, 0.012 ), q( i, a, LIP, 0.03 ), q( i + 2, b, LIP, 0.03 ), q( i + 2, b, - 0.45, 0.012 ), col ); M.quad( q( i, a, LIP, 0.03 ), q( i, a, LIP, - 0.55 ), q( i + 2, b, LIP, - 0.55 ), q( i + 2, b, LIP, 0.03 ), col ); }
 		M.quad( P( i, - a, - 0.5 ), P( i, a, - 0.5 ), P( i + 2, b, - 0.5 ), P( i + 2, - b, - 0.5 ), 0x7b8083 );
 
 	}

@@ -51,6 +51,10 @@ export function climb() {
 export const RAIL_LOW = ( () => { const { C } = climb(), I = C.filter( c => { const r = Math.hypot( c.x - X, c.z - Z ); return c.y > DECK_Y + 0.5 && r - c.w / 2 < 17.6 && r + c.w / 2 > 16.75; } ), a = START + I[ 0 ].u * PI * 2, b = START + I[ I.length - 1 ].u * PI * 2; return [ a % ( PI * 2 ), b - a ]; } )();
 
 export const BANK = 0.05; // the outer edge lies higher, 5 cm a metre
+// the floor reaches this far past the painted kerb's outer face: a tyre half over the edge still stands on it
+export const LIP = 0.2;
+// the slope of the ramp where rampY last found it (the normal, up): read it straight after rampY
+export const slope = { x: 0, y: 1, z: 0 };
 // the ramp under yRef at x, z: its height, or null (the highest turn that is not over the wheel)
 export function rampY( x, z, yRef ) {
 
@@ -64,10 +68,17 @@ export function rampY( x, z, yRef ) {
 		do { const c = C[ L[ e ] ], d = ( c.x - x ) ** 2 + ( c.z - z ) ** 2; if ( d < bd ) { bd = d; bi = L[ e ]; } e ++; } while ( e < L.length && L[ e ] - L[ e - 1 ] < 20 );
 		q = e;
 		const c = C[ bi ], dx = x - c.x, dz = z - c.z, al = dx * c.tx + dz * c.tz, la = dx * c.nx + dz * c.nz;
-		if ( Math.abs( la ) > c.w / 2 || ( bi === 0 || bi === N - 1 ) && Math.abs( al ) > 0.6 ) continue;
+		if ( Math.abs( la ) > c.w / 2 + LIP || ( bi === 0 || bi === N - 1 ) && Math.abs( al ) > 0.6 ) continue;
 		const o = C[ Math.max( 0, Math.min( N - 1, bi + ( al > 0 ? 1 : - 1 ) ) ) ], f = Math.min( 1, Math.abs( al ) ), bank = BANK * ease( ( c.s - 20 ) / 30 ) * ease( ( N - 26 - c.s ) / 25 );
 		const y = c.y + ( o.y - c.y ) * f + la * bank;
-		if ( y < yRef + 0.75 && ( best === null || y > best ) ) best = y;
+		if ( y < yRef + 0.75 && ( best === null || y > best ) ) {
+
+			best = y;
+			// up the line and across it (the bank); from the ramp itself, never from points beside it
+			const g = ( o.y - c.y ) * ( al > 0 ? 1 : - 1 ), gx = c.tx * g + c.nx * bank, gz = c.tz * g + c.nz * bank, l = Math.hypot( gx, 1, gz );
+			slope.x = - gx / l; slope.y = 1 / l; slope.z = - gz / l;
+
+		}
 
 	}
 	return best;

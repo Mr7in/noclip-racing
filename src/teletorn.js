@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { stagger } from './reveal.js';
 import { T, buildTower, buildPlace, clearAt as placeClear } from './teletorn-tower.js';
-import { rampY as climbY, onTerrace, ROOF as POD_ROOF, DECK_Y } from './teletorn-climb.js';
+import { rampY as climbY, slope, onTerrace, ROOF as POD_ROOF, DECK_Y } from './teletorn-climb.js';
 import { buildRamp } from './teletorn-ramp.js'; // the tower itself, its podium and the yard round it
 
 // The TV tower's entrance (map health find 8293,-3992, 18 Dec 2026): from the square a concrete ramp climbs 24.6 -> 29 m between parapets
@@ -107,6 +107,20 @@ export class Teletorn {
 		const tall = ( x, z ) => me.state === 2 && Math.abs( x - T.x ) < 45 && Math.abs( z - T.z ) < 45;
 		const inside = ( x, z ) => me.state === 2 && x > 8265 && x < 8337 && z > ZN && z < ZS;
 		W.ground = ( x, z, yRef ) => { if ( yRef > POD_ROOF - 0.75 && tall( x, z ) ) { const y = me.upper( x, z, yRef ); if ( y !== null ) return y; } return low( x, z, yRef ); };
+		// a floor's slope up there is the floor's own. world.groundNormal takes the heights 1 m either side: within a metre of an edge one of
+		// them is the ground a hundred metres down, the slope came out as a wall and threw the car on its side (Martin, 20 Dec 2026)
+		const normal = W.groundNormal.bind( W );
+		W.groundNormal = ( x, z, yRef, out = new THREE.Vector3() ) => {
+
+			if ( yRef > POD_ROOF - 0.75 && tall( x, z ) ) {
+
+				const y = me.upper( x, z, yRef );
+				if ( y !== null ) return me.climbing && climbY( x, z, yRef ) === y ? out.set( slope.x, slope.y, slope.z ) : out.set( 0, 1, 0 );
+
+			}
+			return normal( x, z, yRef, out );
+
+		};
 		const low = ( x, z, yRef ) => inside( x, z ) ? onRamp( x, z ) ? me.rampY( x, z ) : onRoof( x, z ) ? me.roofY( x, z ) : ground( x, z, yRef ) : ground( x, z, yRef );
 		W.surface = ( x, z ) => me.carY > POD_ROOF - 0.5 && tall( x, z ) ? 1 : inside( x, z ) ? onRamp( x, z ) ? 2 : onRoof( x, z ) ? 0 : surface( x, z ) : surface( x, z );
 		const tmp = {}, tp = new THREE.Vector3();
