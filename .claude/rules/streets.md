@@ -508,3 +508,11 @@ paths:
 - Same run: the ramp at -1150,7630 (way 7916) was 13.8 m wide on the map (photo 9.5), 1.4 m west of the real one and up to 1.2 m too high: way-moves.json with levels off the 1 m lidar. 12869 / 9519 at -1506,7841 up 0.19 m (hand-rows.json, only the two
   vertices: ground-rows.py with FIX wrote a kilometre of rows and left the shared node at two heights).
 - Tried, not in: lane-cap.js's lane mask a quarter of a metre wider. It took three lips away (5496,-359; 2682,366; -1500,7836) and made four new ones of 0.15..0.16 m (6862,-2179; 6819,-2157; 27,1075; -8479,2742).
+
+## The asphalt's edge on the drawn ground is straight: src/class-cells.js (Kaardipatrull mxvkiz0t, 20 Dec 2026)
+- Martin's mark at -8837,5044 (Harku): "tee piirjooned on sakilised". Along every big road out of town the shoulder is ETAK's traffic area (class 7) that `useClass` turns into asphalt (6), and it looked at the cell's MAIN class
+  only: a cell of 69 % meadow and 31 % paving kept its paving, so the shader (it draws the edge where the shares meet) got 0.27 m teeth every metre or two. The reach's own outer edge (asphalt against the paving beyond it) was cut cell by cell too.
+- A class changed in the client goes through `moveShare` (from one class to another, by how much of the cell the edge leaves inside: `cellCover`) or `coverCell` + `areaCover` (an area, whatever was there: hand lawns, dropped footways). Never write rgba by hand.
+- `straighten` averages the shares round asphalt edges over 3 x 3 cells before the texture is made: a cell's share stops at 0 and 1 half a cell off the edge, which bowed every askew edge by up to 0.1 m; now 1..4 cm. 6..20 ms a chunk in Node, once, as
+  the class map arrives. `arr` (grip) is untouched. Other classes' edges (forest, field) still have the small wave. harbourPave and quayPave still switch whole cells.
+- Checked: pictures before / after at 8 places (the mark, Tabasalu, the motorway at 7664,8497, Väo, Kristiine, Rannamõisa ring); invariants.mjs 14. No heights, no meshes changed.

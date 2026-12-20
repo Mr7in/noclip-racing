@@ -376,5 +376,12 @@
   "z": -349,
   "what": "a sunk yard (36.2 m) under a car park (42.5 m) with a bank of asphalt and lawn where the retaining wall stands",
   "check": "wall along 5504,-367 .. 5527,-312; lanes.py: no jump within 15 m of 5496,-360"
+ },
+ {
+  "id": "mxvkiz0t",
+  "x": -8837,
+  "z": 5044,
+  "what": "the asphalt's edge on the grass ran in half metre teeth along a big road out of town",
+  "check": "picture from 16 m: the road's outline is straight; invariants.mjs 14"
  }
 ]

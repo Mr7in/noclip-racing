@@ -4,6 +4,7 @@ import { AreaGrid, layOnGrid } from './area-grid.js';
 import { markOf, lips, relay } from './relay.js';
 import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
+import { cellCover, moveShare, coverCell, areaCover, straighten } from './class-cells.js'; // the drawn ground's classes, edges kept straight
 import { FX, fxLit } from './streetfx.js';
 import * as THREE from 'three';
 import STRUCT from './structures-data.json';
@@ -231,14 +232,13 @@ function handLawn( arr, c ) {
 	for ( const h of HAND_ISLANDS ) {
 
 		if ( ! h.lawn ) continue;
+		const inH = ( x, z ) => inHandPoly( h.p, x, z );
 		let xa = Infinity, xb = - Infinity, za = Infinity, zb = - Infinity;
 		for ( let k = 0; k < h.p.length; k += 2 ) { xa = Math.min( xa, h.p[ k ] ); xb = Math.max( xb, h.p[ k ] ); za = Math.min( za, h.p[ k + 1 ] ); zb = Math.max( zb, h.p[ k + 1 ] ); }
 		if ( xb < x0 || xa > x0 + 250 || zb < z1 - 250 || za > z1 ) continue;
 		for ( let b = Math.max( 0, Math.floor( ( z1 - zb ) / f ) ); b < Math.min( S, Math.ceil( ( z1 - za ) / f ) ); b ++ ) for ( let a = Math.max( 0, Math.floor( ( xa - x0 ) / f ) ); a < Math.min( S, Math.ceil( ( xb - x0 ) / f ) ); a ++ ) {
 
-			if ( ! inHandPoly( h.p, x0 + ( a + 0.5 ) * f, z1 - ( b + 0.5 ) * f ) ) continue;
-			const q = b * S + a;
-			arr[ q ] = 0; arr.rgba[ q * 4 ] = 0; arr.rgba[ q * 4 + 1 ] = 0; arr.rgba[ q * 4 + 2 ] = 255;
+			coverCell( arr, b * S + a, 0, areaCover( inH, x0 + ( a + 0.5 ) * f, z1 - ( b + 0.5 ) * f, f ) );
 
 		}
 
@@ -2022,12 +2022,12 @@ export class Roads {
 					const S = arr.size, f = 250 / S, x0 = c.e0 - ORIGIN_E, z1 = - ( c.n0 - ORIGIN_N );
 					for ( const P of c.walkGone ) {
 
+						const inP = ( x, z ) => inPoly( P, x, z );
 						let a0 = 1e9, a1 = - 1e9, b0 = 1e9, b1 = - 1e9;
 						for ( let k = 0; k < P.length; k += 2 ) { a0 = Math.min( a0, P[ k ] ); a1 = Math.max( a1, P[ k ] ); b0 = Math.min( b0, P[ k + 1 ] ); b1 = Math.max( b1, P[ k + 1 ] ); }
 						for ( let b = Math.max( 0, Math.floor( ( z1 - b1 ) / f ) ); b <= Math.min( S - 1, Math.ceil( ( z1 - b0 ) / f ) ); b ++ ) for ( let a = Math.max( 0, Math.floor( ( a0 - x0 ) / f ) ); a <= Math.min( S - 1, Math.ceil( ( a1 - x0 ) / f ) ); a ++ ) {
 
-							if ( ! inPoly( P, x0 + ( a + 0.5 ) * f, z1 - ( b + 0.5 ) * f ) ) continue;
-							const q = b * S + a; arr[ q ] = 6; arr.rgba[ q * 4 ] = 6; arr.rgba[ q * 4 + 1 ] = 6; arr.rgba[ q * 4 + 2 ] = 255;
+							coverCell( arr, b * S + a, 6, areaCover( inP, x0 + ( a + 0.5 ) * f, z1 - ( b + 0.5 ) * f, f ) );
 
 						}
 
@@ -2044,19 +2044,21 @@ export class Roads {
 					for ( const w of ( d && d.w ) || [] ) if ( w[ 0 ] === 1 && w[ 3 ] ) { const F = w[ 7 ]; for ( let k = 0; k + 1 < F.length; k += 2 ) DU.push( F[ k ], F[ k + 1 ] ); }
 					const DUAL = ( x, z ) => { for ( let k = 0; k < DU.length; k += 2 ) if ( Math.abs( DU[ k ] - x ) < 80 && Math.abs( DU[ k + 1 ] - z ) < 80 ) return true; return false; };
 					for ( const w of ( d && d.w ) || [] ) { if ( w[ 0 ] !== 4 && w[ 0 ] !== 6 ) continue; const F = w[ 7 ]; for ( let k = 0; k + 3 < F.length; k += 2 ) WK.push( F[ k ], F[ k + 1 ], F[ k + 2 ], F[ k + 3 ] ); }
-					const byWalk = ( x, z ) => {
+					const byWalk = ( x, z ) => { // metres to the nearest of them
 
+						let r = 1e9;
 						for ( let k = 0; k < WK.length; k += 4 ) {
 
 							const ax = WK[ k ], az = WK[ k + 1 ], dx = WK[ k + 2 ] - ax, dz = WK[ k + 3 ] - az, l2 = dx * dx + dz * dz;
 							const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
-							if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < 4 ) return true;
+							r = Math.min( r, Math.hypot( x - ax - dx * t, z - az - dz * t ) );
 
 						}
 
-						return false;
+						return r;
 
 					};
+					const TAKE = new Map(); // cell -> how much of its paving is asphalt: the ways' reaches together, so an edge is one edge (class-cells.js)
 					for ( const w of ( d && d.w ) || [] ) {
 
 						const slip = w[ 0 ] === 2 && w[ 3 ] && ! w[ 5 ] && ! w[ 10 ]; // a slip road: only the test that wants no footway near
@@ -2072,17 +2074,22 @@ export class Roads {
 							for ( let b = b0; b <= b1; b ++ ) for ( let a = a0; a <= a1; a ++ ) {
 
 								const q = b * S + a;
-								if ( arr[ q ] !== 7 ) continue;
+								if ( arr[ q ] !== 7 && arr.rgba[ q * 4 + 1 ] !== 7 ) continue;
 								const x = x0 + ( a + 0.5 ) * f, z = z1 - ( b + 0.5 ) * f, t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
 								const dd = Math.hypot( x - ax - dx * t, z - az - dz * t );
-								if ( dd >= R || ( dd >= R0 && byWalk( x, z ) ) ) continue;
-								arr[ q ] = 6; arr.rgba[ q * 4 ] = 6; if ( arr.rgba[ q * 4 + 1 ] === 7 ) arr.rgba[ q * 4 + 1 ] = 6;
+								const had = TAKE.get( q ) || 0;
+								let k = cellCover( dd - R, f );
+								if ( k <= had ) continue;
+								const k0 = R0 ? cellCover( dd - R0, f ) : 0;
+								if ( k0 < k ) k = Math.min( k, Math.max( k0, cellCover( 4 - byWalk( x, z ), f ) ) );
+								if ( k > had ) TAKE.set( q, k );
 
 							}
 
 						}
 
 					}
+					for ( const [ q, k ] of TAKE ) moveShare( arr, q, 7, 6, k );
 
 				}
 				// out of town, ETAK's traffic area takes in the embankments of a big road and the slopes down to a road under its
@@ -2092,6 +2099,7 @@ export class Roads {
 				this.slopeLawn( arr, d, c );
 				handLawn( arr, c );
 				if ( this.world.patchClass ) this.world.patchClass( key, arr, c.e0, c.n0 ); // places that draw their ground as another class (the Harku quarry's gravel, src/stuntpark.js)
+				straighten( arr );
 				const tex = new THREE.DataTexture( arr.rgba, arr.size, arr.size, THREE.RGBAFormat );
 				tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
 				c.gcTex = tex; c.gcls = arr;

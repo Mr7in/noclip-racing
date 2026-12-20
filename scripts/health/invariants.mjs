@@ -268,4 +268,29 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.equal( G.reduce( ( s, q ) => s + ( q[ 2 ] - q[ 0 ] ) * ( q[ 3 ] - q[ 1 ] ), 0 ), 8 * n, 'the whole opening is closed' );
 
 }
+// 14. The drawn ground's asphalt edge is straight, also where a class was changed in the client (20 Dec 2026, mark mxvkiz0t: half metre teeth along every big road out of
+// town, the shoulder's paving turned into asphalt without the cells' shares; src/class-cells.js)
+{
+
+	const { cellCover, moveShare, coverCell, areaCover, straighten } = await import( '../../src/class-cells.js' );
+	const S = 120, f = 0.5, dist = ( a, b ) => ( a - 60 ) * 0.28 + ( b - 60 ) * 0.96; // in cells, beyond the edge
+	const make = () => { const arr = new Uint8Array( S * S ); arr.size = S; arr.rgba = new Uint8Array( S * S * 4 ).fill( 255 ); return arr; };
+	// as the shader scores it: the share of asphalt against the best other class; the edge's offset from the true line in each column
+	const bow = arr => { const P = arr.rgba, sh = ( a, b ) => { const o = ( b * S + a ) * 4, s = P[ o ] === P[ o + 1 ] ? 1 : P[ o + 2 ] / 255; return P[ o ] === 6 ? s : P[ o + 1 ] === 6 ? 1 - s : 0; }; let lo = 9, hi = - 9;
+		for ( let a = 20; a < 100; a += 0.25 ) for ( let b = 30; b < 90; b += 0.02 ) { const at = v => { const i = Math.floor( a ), j = Math.floor( v ), u = a - i, w = v - j; return ( sh( i, j ) * ( 1 - u ) + sh( i + 1, j ) * u ) * ( 1 - w ) + ( sh( i, j + 1 ) * ( 1 - u ) + sh( i + 1, j + 1 ) * u ) * w; }; if ( at( b ) >= 0.5 && at( b + 0.02 ) < 0.5 ) { const d = dist( a, b ) * f; lo = Math.min( lo, d ); hi = Math.max( hi, d ); } } return hi - lo; };
+	const A = make(), B = make(), C = make();
+	for ( let b = 0; b < S; b ++ ) for ( let a = 0; a < S; a ++ ) {
+
+		const q = b * S + a, k = areaCover( ( x, z ) => dist( x / f, z / f ) < 0, a * f, b * f, f );
+		for ( const [ arr, c ] of [ [ A, 7 ], [ B, 7 ], [ C, 0 ] ] ) { arr[ q ] = arr.rgba[ q * 4 ] = arr.rgba[ q * 4 + 1 ] = 1; coverCell( arr, q, c, k ); }
+		if ( A[ q ] === 7 ) A.rgba[ q * 4 ] = 6; // the old way: only the cell's main class
+		moveShare( B, q, 7, 6, 1 ); coverCell( C, q, 6, cellCover( dist( a, b ) * f, f ) );
+
+	}
+	assert.ok( bow( A ) > 0.2, `the old way has teeth (${ bow( A ).toFixed( 3 ) } m)` );
+	for ( const arr of [ B, C ] ) { assert.ok( straighten( arr ) > 100 ); assert.ok( bow( arr ) < 0.05, `an asphalt edge bows ${ bow( arr ).toFixed( 3 ) } m` ); }
+	const R = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.ok( /moveShare\( arr, q, 7, 6, k \)/.test( R ) && /straighten\( arr \);/.test( R ), 'roads.js uses them' );
+
+}
 console.log( 'map invariants: ok' );
