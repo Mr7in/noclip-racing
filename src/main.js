@@ -2104,7 +2104,7 @@ function setPaused( on ) {
 	$( 'p-where' ).textContent = game.run ? ( game.run.T || game.run.S || game.run.Z || game.run ).name : PLACES[ S.place ].name;
 	$( 'p-restart' ).style.display = game.run ? '' : 'none';
 	$( 'p-stop' ).style.display = game.run || career.onOrder ? '' : 'none'; // an order can be given up here: the map takes nobody away from it
-	$( 'p-stop' ).textContent = t( game.run || ! career.onOrder ? 'Lõpeta režiim' : 'Loobu tellimusest' );
+	$( 'p-stop' ).textContent = t( game.run || ! career.onOrder ? 'Lõpeta režiim' : 'Loobu tellimusest' ) + ( ! game.run && career.courier ? ' (1 ★)' : '' );
 	keys.clear();
 	if ( on ) { pauseView( 'main', 'p-resume' ); refreshUI(); } else {
 

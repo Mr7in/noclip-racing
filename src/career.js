@@ -710,13 +710,15 @@ export class Career {
 	// an order taken: on the way to the food place or with the food on board. The map's teleport is locked (main.js tripLock)
 	get onOrder() { return !! ( this.courier || this.pickup ); }
 
-	// given up (the pause menu, or a trip from the main menu): the order and the shift end, no stars are given
+	// given up (the pause menu, or a trip from the main menu): the order and the shift end. With the food on
+	// board it is marked 1 star, as an order a minute too late is (Martin, 20 Dec 2026): giving up must not save the rating
 	dropOrder() {
 
 		if ( ! this.onOrder ) return;
 		this.c.track( 'courier', 'drop', this.courier ? 'board' : 'pickup', this.courier ? Math.round( this.courier.t ) : 0 );
+		const R = this.courier ? this.rate( 1 ) : null; // before the food is on board giving up is free
 		this.cancelCourier(); this.endShift(); this.goalT = 0;
-		this.c.toast( t( 'Tellimusest loobutud' ) );
+		this.c.toast( t( 'Tellimusest loobutud' ) + ( R ? ` | ${starText( 1 )} | ${t( 'Kulleri reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★` : '' ), R ? 4000 : undefined );
 
 	}
 

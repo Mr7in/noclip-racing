@@ -330,6 +330,7 @@ paths:
 - The main menu was the same hole (a place or viewpoint near the customer). `career.jumped( x, z )`, called by `game.goTo`,
   `goPlace` and `teleport`, drops the order and the shift and ends a street record on any move over 60 m. "Tagasi teele" does not.
 - A street record is not a lock: it starts by itself in free roam, so the trip just ends it.
-- Pause menu: `#p-stop` reads "Loobu tellimusest" with an order on and no run (`career.dropOrder`): the shift ends, no stars.
+- Pause menu: `#p-stop` reads "Loobu tellimusest" with an order on and no run (`career.dropOrder`): the shift ends; with the food
+  on board the order is marked 1 star (Martin's yes, 20 Dec 2026), the button says "(1 ★)"; before that it is free. A menu jump is the same.
 - Checked headless (900 x 560): free roam, sprint, circuit, vigursõit, stair run, drift, ski jump, football, both halves of an order,
   a menu jump, a street record. Not with a real pad or phone.
