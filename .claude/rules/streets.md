@@ -584,3 +584,11 @@ paths:
 - 20 Dec 2026, night: the seams of chunks with walls (rim-seeds.js `clearOf`). The whole chunk took no seeds from past its seams as soon as it held one wall; now only the seam cells within 14 m of a wall, or beside cells a wall's correction
   or a cutting holds, go without. Six squares (13875,-1875; 375,375; 1125,1125; 1125,1875; -375,2625; 2625,375): 248 -> 130 m of face. What is left stands at walls (1389,2000; 2960,250) or on slopes the two chunks' own streets shape
   differently (134,250: 1.15 m). 1000,1987 has 1 m of new face in a yard's slope.
+
+## An unseen pit beside the asphalt where the ground mesh dips (map health edges, 20 Dec 2026, night)
+- `dipGround` lets the car stand on the ground mesh as drawn, and the mesh goes down along a lower street beside this one. The way's own kerb and strip are drawn over it at the street's level and no raster knows them, so the car fell 0.5..0.9 m
+  right at the edge (-6960,10944, 50 m long; the Saku loops 11485, 35191). world.js ground: where only the dip opens the drop (up to 1.2 m, the undipped ground within 0.4 m) the verge runs out over it as it does over level ground.
+  Only out of town, where `Roads.verge` answers; in town the same pit is not measured yet.
+- Twelve squares of edges.py: half metres over a limit 2 644 -> 2 333, places over 0.3 m 69 -> 60.
+- edges.py now leaves out what lies behind a crash barrier or a parapet (`world.barrier`, `railHit`) and anything 1.2 m+ up (an abutment). Still not in D1 or the gate: what is left over 0.3 m at 1.5 m from the edge is mostly a paved strip hanging over a
+  slope (-12165,13627; -12379,13529) and bridge ends (7644,8503; 13663,-2251; -7171,11030), looked at 6 places in all.

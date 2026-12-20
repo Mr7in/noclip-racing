@@ -933,7 +933,9 @@ export class World {
 
 				}
 				const dp = R.dipGround( x, z ), base = ( dp !== null ? Math.min( this.height( x, z ), dp + GROUND_SINK ) : this.height( x, z ) ) - 0.07;
-				if ( top !== null && top - base < 0.4 && top - base > 0 ) {
+				// where only the dip opens the drop (the mesh went down for a lower street beside this one) the gravel still runs out from the edge: the way's own drawn strip lay over
+				// an unseen pit 0.8 m deep and a metre wide right at the asphalt (-6960,10944; map health edges, 20 Dec 2026)
+				if ( top !== null && top - base > 0 && ( top - base < 0.4 || dp !== null && top - base < 1.2 && top - this.height( x, z ) + 0.07 < 0.4 ) ) {
 
 					const d = Math.max( 0, dist - o - 0.3 ), t = top - 0.05 * d, k = d <= 1.2 ? 0 : Math.min( 1, ( d - 1.2 ) / 1.3 );
 					return Math.max( base, t * ( 1 - k ) + base * k );

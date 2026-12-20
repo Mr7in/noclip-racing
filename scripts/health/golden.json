@@ -544,5 +544,12 @@
   "z": -1944,
   "what": "a chunk with a wall anywhere in it kept faces of up to 0.7 m along its seams, the bank bulged over the road's shoulder",
   "check": "seams.py '13875,-1875' '1125,1875' '375,375': 6, 32 and 43 m with a face (39, 71, 59 before)"
+ },
+ {
+  "id": "verge-pit",
+  "x": -6960,
+  "z": 10944,
+  "what": "an unseen pit 0.83 m deep and a metre wide under the drawn strip right beside the asphalt, 50 m long; the same on the Saku loops (-9367,13808; -9090,13903)",
+  "check": "edges.py '-7172,11025': way 13603 not in the list; '-9375,13875': nothing over 0.5 m on 11485"
  }
 ]

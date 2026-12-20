@@ -366,7 +366,7 @@ paths:
 - **The edges of the big roads out of town: `python3 scripts/health/edges.py [N | "x,z" ... | list]`** (20 Dec 2026; roll-edges.js). Martin handed it over the same day: lanes.py rolls only the wheel tracks. Lines 0.4 m inside the asphalt's
   edge and 0.6 / 1.5 m outside it on every kind-1 and 2 road out of town: `step` 0.15 m+ from one half metre to the next, `lip` 0.15 m+ within a quarter of a metre across. Recall: without the verge (`RECALL=1`) 102 places in
   Paldiski mnt's square -28125,11625, with it 0. It rolls only squares with big road out of town now. **First finds looked at (20 Dec 2026, afternoon; 15 squares, 133 km of edge, 899 places, 234 over 0.3 m)**: two causes were real and are fixed (walls and sunk ramps by Saku; the ground's own
-  seams, src/rim-seeds.js), but half of the largest 12 are drops behind a parapet or a crash barrier no car gets to (13663,-1709; -7172,11025; 7633,8514). Before it goes to D1 and the gate it must leave out an edge with a rail, a parapet or a deck under it.
+  seams, src/rim-seeds.js), but half of the largest 12 are drops behind a parapet or a crash barrier no car gets to (13663,-1709; -7172,11025; 7633,8514). Before it goes to D1 and the gate it must leave out an edge with a rail, a parapet or a deck under it. (Rails, parapets and abutments are out since the same night; see streets.md, "An unseen pit beside the asphalt".)
 - `python3 scripts/health/seams.py "x,z" ...` (20 Dec 2026): faces in the ground along the 250 m seams beside a street. Not in D1 either.
 - Detectors still to build, in this order, specs in the project doc: 3 generator
   invariants, 4 near-coplanar surfaces (facade flicker, asphalt slivers), 5 the game's own motion log (nightly on Martin's RTX
