@@ -911,6 +911,9 @@ export class World {
 			const wl = this.roads.waterLevel( x, z );
 			if ( wl !== null ) return Math.min( this.height( x, z ), wl - 4 ); // deep enough to drown in
 
+			const y = this.roads.dipGround( x, z );
+			if ( y !== null ) return Math.min( this.height( x, z ), y + GROUND_SINK ) - 0.07;
+
 		}
 
 		return this.height( x, z ) - 0.07;

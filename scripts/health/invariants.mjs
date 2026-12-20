@@ -226,4 +226,27 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( Math.abs( at( 10922, 8247.8, - 2006.3 ) - 35.6 ) < 0.15, 'no hump at 8248, -2006' );
 
 }
+// 12. The 5 m ground mesh stays under a street all the way to its kerb, on a slope too, and no node goes down more than it takes (20 Dec 2026: a lawn that ate the kerb in
+// waves at 4096,-1503; -4421,5371; 6131,-498; src/ground-dip.js)
+{
+
+	const { groundDip } = await import( '../../src/ground-dip.js' );
+	const N = 50, M = 11, y0 = 20;
+	// a level street 6 m wide, askew to the mesh, on ground that climbs across it: 1 : 4, and a 1 : 2 bank
+	for ( const [ g, high ] of [ [ 0.25, 2.1 ], [ 0.5, 4.4 ] ] ) {
+
+		const V = new Float32Array( N * N ).fill( NaN ), side = ( x, y ) => ( x - 22 ) * 0.96 + ( y - 25 ) * 0.28, H = ( a, b ) => y0 - 0.1 + Math.max( - 2, side( a * 5, b * 5 ) ) * g;
+		for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) if ( Math.abs( side( i + 0.5, j + 0.5 ) ) < 3 ) V[ j * N + i ] = y0;
+		const dip = run( groundDip( { N, V, G5: H } ) );
+		const at = ( x, y ) => { const a = Math.floor( x / 5 ), b = Math.floor( y / 5 ), u = x / 5 - a, v = y / 5 - b, G = ( p, q ) => H( p, q ) - ( dip ? dip[ q * M + p ] : 0 ); return u > v ? G( a, b ) * ( 1 - u ) + G( a + 1, b ) * ( u - v ) + G( a + 1, b + 1 ) * v : G( a, b ) * ( 1 - v ) + G( a, b + 1 ) * ( v - u ) + G( a + 1, b + 1 ) * u; };
+		let worst = - 9; for ( let y = 1; y < N - 1; y += 0.5 ) for ( let x = 1; x < N - 1; x += 0.5 ) if ( Math.abs( side( x, y ) ) < 2.6 ) worst = Math.max( worst, at( x, y ) - y0 );
+		assert.ok( worst < 0.1, `slope ${ g }: the ground stands ${ worst.toFixed( 2 ) } m over the street's level, the asphalt 0.07` );
+		assert.ok( dip && Math.max( ...dip ) <= high, `the bank beside it goes down no more than it takes: ${ Math.max( ...dip ).toFixed( 2 ) } m` );
+		for ( let b = 0; b < M; b ++ ) for ( let a = 0; a < M; a ++ ) if ( side( a * 5, b * 5 ) > 10 || side( a * 5, b * 5 ) < - 5 ) assert.equal( dip[ b * M + a ], 0, 'nodes away from it stay' );
+
+	}
+	const R = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.ok( /groundDip\( \{/.test( R ) && /n\.dip\[ \( j - dy \* 50 \) \* 51/.test( R ), 'roads.js runs it, and a node on a chunk seam takes what either side asks' );
+
+}
 console.log( 'map invariants: ok' );

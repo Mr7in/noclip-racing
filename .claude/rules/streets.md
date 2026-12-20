@@ -495,3 +495,16 @@ paths:
   by what has finished loading: measure twice before believing an OVER.
 - Open: the two chunks' own street levels differ at a seam (5500,-347: 37.40 / 37.75; -4500,2532; both 0.3 m, both worse than before by 0.07..0.16 since no car park hides the edge now): walls.js corrects each chunk by itself. Streets whose own raster is
   a ledge: 400,1077; 355,1077; 7371,-2153; 8567,-1731; 1092,506; -88,82; -2262,4266.
+
+## The ground stays under a street to its kerb: src/ground-dip.js (map health holes, 20 Dec 2026, morning)
+- Along the uphill edge of any street on a slope the lawn lay over the asphalt and ate the kerb in waves (4096,-1503; -4421,5371; 5497,-7430), up to 1.4 m at a wall's end (6131,-498; -1152,7645): the 5 m ground mesh runs straight from
+  a node on the bank to one beside the street. `c.dip` looked only at cells a metre inside the edge and up to 0.8 m, and took the whole error off all four nodes of the square.
+- `groundDip` looks at the edge too (0.4 m past the last cell's middle) and up to 1.6 m, and takes it off the nodes that stand over the street, by their share, no further than the street's level; nodes 5 m+ up are a wall's top and go down 0.8 m
+  at most (a pit opened at 5975,-437 without that). In the hilly square at 5971,-429 the nodes moved by 0.6..1 m went from 329 to 17.
+- A node on a chunk seam takes its height from the chunk east / north of it: `dipAt` takes the most either side asks, and the neighbours' cells by the seam are gone through again when a chunk comes in.
+- The car stands on the drawn bank there (`dipGround`, world.js ground). Trees and props still stand at the old height (up to about 30 nodes a 750 m square on hills go down 0.5 m+).
+- holes.py on some 70 squares (most with an earlier cut of it, 11 with the last one): 36 -> 22 places, none new. Left: 5971,-429 and 5479,-393, both by a wall. Pictures before / after at about 12 places. Test: invariants.mjs 12, golden.json.
+- hand-islands.json `laagna-bank`: the base map's carriageway reached past the street and climbed the bank there. A pale upright strip of kerb at 6146,-499 is left.
+- Same run: the ramp at -1150,7630 (way 7916) was 13.8 m wide on the map (photo 9.5), 1.4 m west of the real one and up to 1.2 m too high: way-moves.json with levels off the 1 m lidar. 12869 / 9519 at -1506,7841 up 0.19 m (hand-rows.json, only the two
+  vertices: ground-rows.py with FIX wrote a kilometre of rows and left the shared node at two heights).
+- Tried, not in: lane-cap.js's lane mask a quarter of a metre wider. It took three lips away (5496,-359; 2682,366; -1500,7836) and made four new ones of 0.15..0.16 m (6862,-2179; 6819,-2157; 27,1075; -8479,2742).

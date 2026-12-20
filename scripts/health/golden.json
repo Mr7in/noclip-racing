@@ -292,5 +292,40 @@
   "z": -2006,
   "what": "0.5 m hump on a street where a garage ramp joins",
   "check": "lanes.py: no place over 0.2 m within 15 m"
+ },
+ {
+  "id": "lawn-kerb-bank",
+  "x": -4421,
+  "z": 5371,
+  "what": "lawn 0.17 m over the edge of a street along a slope, no kerb to be seen",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "lawn-kerb-wave",
+  "x": 4096,
+  "z": -1503,
+  "what": "lawn over the street's uphill edge in waves",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "lawn-laagna-lane",
+  "x": 6131,
+  "z": -498,
+  "what": "lawn 1.4 m up over the outer lane by Laagna tee's wall end",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "lawn-wall-end",
+  "x": -1152,
+  "z": 7645,
+  "what": "lawn 1.4 m over the lane where a retaining wall ends",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "lawn-seam",
+  "x": 5497,
+  "z": -7430,
+  "what": "lawn over the kerb beside a chunk seam",
+  "check": "holes.py: no poke within 15 m"
  }
 ]

@@ -30,6 +30,7 @@ import WIDEDECKS from './widedecks-data.json'; // slabs the lidar shows over 4 m
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
 import { paintFor, parkFor } from './paint.js';
 import { groundGaps } from './ground-gaps.js';
+import { groundDip } from './ground-dip.js';
 import { flatNormals, LAID } from './flat-normals.js';
 import { ceiling, capUnder, STEP } from './lane-cap.js';
 import { wallsFor, wallBare, prepWalls, sampleW, edgeFix, crossW, liftData, setOffStreets, buildWalls } from './walls.js'; // vertical walls the smoothed terrain cannot show (scripts/walls)
@@ -4869,26 +4870,29 @@ export class Roads {
 		// green blade (2606,500). Its nodes round such cells go down until it lies 3 cm under every one of them (visGround, dipAt).
 		// The same where a plain street runs in a hollow narrower than the mesh (2668,372; -4883,1014; map health holes.py, 19 Dec 2026): there only
 		// where the ground does stand over the drawn asphalt, a metre inside the street's edge.
+		// And along the edge of a street on a slope, where the bank's lawn ate the kerb (20 Dec 2026; src/ground-dip.js).
 		c.dip = null;
-		if ( LV[ 0 ] ) {
+		{
 
-			const G5 = new Float32Array( 51 * 51 ).fill( NaN ), dip = new Float32Array( 51 * 51 ), V = LV[ 0 ];
-			const g = ( a, b ) => { const q = b * 51 + a; return G5[ q ] === G5[ q ] ? G5[ q ] : ( G5[ q ] = W.visGround( ox + Math.min( a * 5, 249.99 ), oz - Math.min( b * 5, 249.99 ) ) ); };
-			let any = false;
-			for ( let k = 0; k < N * N; k ++ ) if ( V[ k ] === V[ k ] ) {
+			// a node on the seam takes its height from the chunk east or north of it, once that is there: each chunk asks for what its own streets need,
+			// dipAt takes the most anybody asks, and the neighbours' cells by the seam are gone through again as this chunk comes in
+			const run = ( n, part ) => {
 
-				if ( ( k & 8191 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; }
-				const fork = FORK && FORK[ k ], i = k % N, j = ( k - i ) / N, a = Math.floor( i / 5 ), b = Math.floor( j / 5 ), u = ( i + 0.5 ) / 5 - a, v = ( j + 0.5 ) / 5 - b;
-				const A = g( a, b ), Bq = g( a + 1, b ), C = g( a, b + 1 ), E = g( a + 1, b + 1 );
-				// either way the square is cut in two triangles, the higher of the two
-				const y = Math.max( u > v ? A + ( Bq - A ) * u + ( E - Bq ) * v : A + ( E - C ) * u + ( C - A ) * v, u + v < 1 ? A + ( Bq - A ) * u + ( C - A ) * v : E + ( C - E ) * ( 1 - u ) + ( Bq - E ) * ( 1 - v ) );
-				const over = y - V[ k ] + 0.03;
-				if ( ! fork && ( over < 0.07 || i < 1 || j < 1 || i > N - 2 || j > N - 2 || V[ k - 1 ] !== V[ k - 1 ] || V[ k + 1 ] !== V[ k + 1 ] || V[ k - N ] !== V[ k - N ] || V[ k + N ] !== V[ k + N ] ) ) continue;
-				if ( over > 0 && over < 0.8 ) { any = true; for ( const q of [ b * 51 + a, b * 51 + a + 1, b * 51 + a + 51, b * 51 + a + 52 ] ) dip[ q ] = Math.max( dip[ q ], over ); }
+				const XM = W.ownMask ? W.ownMask( n.key ) : null, m = n.mask ? n.mask.image.data : null, x0 = n.e0 - ORIGIN_E, z0 = ORIGIN_N - n.n0;
+				return groundDip( { N, V: n.roadY, fork: n.fork, shut: k => m && m[ k * 4 ] > 127 || !! ( XM && XM[ k ] ), tick, dip: part && n.dip, part,
+					G5: ( a, b ) => { const x = x0 + a * 5, z = z0 - b * 5; return W.visGround( x, z ) + this.dipAt( x, z ); } } );
+
+			};
+			const dip = LV[ 0 ] ? yield* run( c, null ) : null; if ( ! c.alive ) return;
+			c.dip = dip;
+			for ( let dy = - 1; dy <= 1; dy ++ ) for ( let dx = - 1; dx <= 1; dx ++ ) {
+
+				const n = dx || dy ? this.chunks.get( ( c.kx + dx ) + '_' + ( c.ky + dy ) ) : null;
+				if ( ! n || ! n.group || ! n.alive || ! n.roadY ) continue;
+				const d = yield* run( n, [ dx < 0 ? N - 5 : 0, dy < 0 ? N - 5 : 0, dx > 0 ? 5 : N, dy > 0 ? 5 : N ] ); if ( ! c.alive ) return;
+				n.dip = d;
 
 			}
-			if ( any ) c.dip = dip;
-			if ( tick() ) { yield; if ( ! c.alive ) return; }
 
 		}
 		W.resinkGround( ox - 5, oz - N - 5, ox + N + 5, oz + 5 );
@@ -5709,11 +5713,38 @@ export class Roads {
 
 	}
 
+	// the drawn ground's height where the 5 m mesh went down beside a street (dipAt), else null: the car stands on what is drawn there (world.js ground)
+	dipGround( x, z ) {
+
+		const c = this.at( x, z );
+		if ( ! c || ! c.dip ) return null;
+		const a = Math.min( 49, Math.max( 0, Math.floor( this._fx / 5 ) ) ), b = Math.min( 49, Math.max( 0, Math.floor( this._fy / 5 ) ) ), q = b * 51 + a, D = c.dip;
+		if ( ! ( D[ q ] > 0.1 || D[ q + 1 ] > 0.1 || D[ q + 51 ] > 0.1 || D[ q + 52 ] > 0.1 ) ) return null;
+		const u = this._fx / 5 - a, v = this._fy / 5 - b, W = this.world, x0 = c.e0 - ORIGIN_E + a * 5, z0 = ORIGIN_N - c.n0 - b * 5;
+		const A = W.visGround( x0, z0 ), E = W.visGround( x0 + 5, z0 - 5 ), M = u > v ? W.visGround( x0 + 5, z0 ) : W.visGround( x0, z0 - 5 );
+		return A * ( 1 - Math.max( u, v ) ) + M * Math.abs( u - v ) + E * Math.min( u, v );
+
+	}
+
 	// how far the ground mesh's node nearest ( x, z ) goes down under a blended fork (0: not at all)
 	dipAt( x, z ) {
 
 		const c = this.at( x, z );
-		return c && c.dip ? c.dip[ Math.round( Math.min( 50, Math.max( 0, this._fy / 5 ) ) ) * 51 + Math.round( Math.min( 50, Math.max( 0, this._fx / 5 ) ) ) ] : 0;
+		if ( ! c ) return 0;
+		const i = Math.round( Math.min( 50, Math.max( 0, this._fx / 5 ) ) ), j = Math.round( Math.min( 50, Math.max( 0, this._fy / 5 ) ) );
+		let d = c.dip ? c.dip[ j * 51 + i ] : 0;
+		const ex = i === 0 ? - 1 : i === 50 ? 1 : 0, ny = j === 0 ? - 1 : j === 50 ? 1 : 0;
+		if ( ! ex && ! ny || ! c.key ) return d;
+		const u = c.key.indexOf( '_' ), cx = + c.key.slice( 0, u ), cy = + c.key.slice( u + 1 );
+		for ( let q = 1; q < 4; q ++ ) {
+
+			const dx = q & 1 ? ex : 0, dy = q & 2 ? ny : 0;
+			if ( q & 1 && ! ex || q & 2 && ! ny ) continue;
+			const n = this.chunks.get( ( cx + dx ) + '_' + ( cy + dy ) );
+			if ( n && n.dip ) d = Math.max( d, n.dip[ ( j - dy * 50 ) * 51 + i - dx * 50 ] );
+
+		}
+		return d;
 
 	}
 
