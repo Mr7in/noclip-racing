@@ -202,4 +202,7 @@ paths:
 - Order: `?lang=` (kept), the player's own choice (`tsoit2.lang`, also from the account's save), `data-geo`, the browser's language
   (only where the country is unknown: localhost).
 - The ETag ends in `-et` / `-en` and the page is `private`: a 304 must not bring back the other country's page.
-- polt.fyi's buttons send `?lang=` (Estonian unless switched there), and that still wins.
+- polt.fyi's buttons send `?lang=` only when the visitor chose a language there.
+- Link preview (20 Dec 2026): `public/og.jpg` has no sentence in it, so one picture serves both languages; `META_EN` in worker/index.js
+  turns the description tags of `/` to English by `?lang=`, then the country (Facebook and the like fetch from the US, so they get
+  English). Pictures are drawn by scripts/og/build.mjs; raise `?v=` in index.html after a change.

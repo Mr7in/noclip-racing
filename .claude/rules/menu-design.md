@@ -182,7 +182,7 @@ paths:
 - polt.fyi, second pass (14 Dec 2026, Martin: less text, cool pictures, Estonian by default): four AI pictures of the Polt Golf
   R32 in Tallinn (Kling, Nano Banana Pro: Viru gate, Laagna tee, Kalamaja, a kebab place by the Old Town) live in `public/polt/`
   (webp, served from tallinn.racing; the page links them there). The page is Estonian whatever the browser says; EN is a switch,
-  kept in localStorage `polt.lang`. The buttons send `?polt=1&lang=et|en`; i18n.js takes `?lang=` and keeps it.
+  kept in localStorage `polt.lang`. The buttons send `?polt=1`, with `&lang=et|en` only after the visitor chose (20 Dec 2026); i18n.js takes `?lang=` and keeps it.
 - Checked with a static mock (the three css files + the functions above with stubbed data) at 1440 x 810 and 390 x 844;
   the game itself could not load here (no city data in the session), so not seen in the running game.
 - Standing rule (Martin, 14 Dec 2026): every game mode, new ones included, gets its landing page on Sõida (a tab in

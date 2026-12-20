@@ -57,7 +57,7 @@
   @media (max-width:640px) and (orientation:portrait) { #ls-box::after { background:linear-gradient(0deg,rgba(11,14,21,.96) 0%,rgba(11,14,21,.86) 26%,rgba(11,14,21,0) 54%),linear-gradient(180deg,rgba(11,14,21,.5) 0%,rgba(11,14,21,0) 18%); } #ls-foot { flex-direction:column-reverse; align-items:stretch; gap:18px; } #ls-hint { max-width:none; } #ls-text { min-height:4.14em; } #ls-go { max-width:none; align-items:flex-start; text-align:left; padding:0; } }
   @media (max-height:480px) { #ls-box::after { background:linear-gradient(0deg,rgba(11,14,21,.95) 0%,rgba(11,14,21,.8) 34%,rgba(11,14,21,0) 66%),linear-gradient(180deg,rgba(11,14,21,.5) 0%,rgba(11,14,21,0) 24%); } #ls-nav { margin-top:2px; } #ls-text { font-size:16px; } #ls-title { font-size:24px; } }
   @media (prefers-reduced-motion:reduce) { #ls-pic, #ls-tip.in, #loading.gate small { animation:none; } }
-</style></head><body><div id="loading" class="boot"><div id="ls-back"></div><div id="ls-box"><img id="ls-pic" alt="" decoding="async" fetchpriority="high"></div><div id="ls-ui"><h2>Tallinn Racing</h2><span id="ls-tag">Päris Tallinn. Päris tänavad.</span><div id="ls-foot"><div id="ls-hint"><div id="ls-tip"><div id="ls-head"></div><p id="ls-text"></p></div><div id="ls-nav"><button id="ls-prev" type="button" tabindex="-1" aria-label="Eelmine vihje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><span id="ls-n"></span><button id="ls-next" type="button" tabindex="-1" aria-label="Järgmine vihje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div></div><div id="ls-go"><span id="ls-kind"></span><div id="ls-title"></div><div class="st"><small id="loadmsg">Laen linna</small><b id="ls-pct"></b></div></div><div class="bar"><i id="loadbar"></i></div></div></div></div>
+</style></head><body><div id="loading" class="boot"><div id="ls-back"></div><div id="ls-box"><img id="ls-pic" alt="" decoding="async" fetchpriority="high"></div><div id="ls-ui"><h2>Tallinn Racing</h2><span id="ls-tag"></span><div id="ls-foot"><div id="ls-hint"><div id="ls-tip"><div id="ls-head"></div><p id="ls-text"></p></div><div id="ls-nav"><button id="ls-prev" type="button" tabindex="-1" aria-label="Eelmine vihje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><span id="ls-n"></span><button id="ls-next" type="button" tabindex="-1" aria-label="Järgmine vihje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div></div><div id="ls-go"><span id="ls-kind"></span><div id="ls-title"></div><div class="st"><small id="loadmsg">Laen linna</small><b id="ls-pct"></b></div></div><div class="bar"><i id="loadbar"></i></div></div></div></div>
 <script>
 ( () => {
 
@@ -172,6 +172,7 @@
 		show( o ) {
 
 			open = true; used = false; p = 0; l = o.en ? 1 : 0; names = o.names || null;
+			$( 'ls-tag' ).textContent = l ? 'Real Tallinn. Real streets.' : 'Päris Tallinn. Päris tänavad.';
 			el.className = o.boot ? 'boot' : '';
 			$( 'ls-kind' ).textContent = o.kind || ''; $( 'ls-title' ).textContent = o.title || '';
 			// every screen opens on a random hint (Martin, 20 Dec 2026), never the one seen last

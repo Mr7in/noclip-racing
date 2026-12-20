@@ -1,0 +1,24 @@
+<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/public/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0} body{width:1200px;height:630px;overflow:hidden;position:relative;background:#0d1017;color:#fff}
+.bg{position:absolute;inset:0;background-repeat:no-repeat}
+.sh{position:absolute;inset:0}
+h1{position:absolute;left:56px;top:50px;font:400 62px/1 'Michroma',sans-serif;text-transform:uppercase;transform:skewX(-10deg);transform-origin:left bottom;color:#fff;white-space:nowrap}
+.bar{position:absolute;left:0;bottom:0;width:100%;height:92px;display:flex;align-items:center;justify-content:space-between;padding:0 56px}
+b{font:700 40px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+/* the game */
+.game .bg{background-image:url(/public/loading/vabaduse.webp);background-size:1772px auto;background-position:-231px -84px}
+.game .bg{filter:saturate(1.15) contrast(1.06) brightness(1.06)}
+.game .sh{background:linear-gradient(180deg,rgba(9,22,44,.58),rgba(9,22,44,0) 34%),radial-gradient(60% 45% at 0 100%,rgba(13,16,23,.6),rgba(13,16,23,0))}
+.game .bar b:first-child{background:#e0442e;padding:12px 18px;margin-left:-4px}
+/* Polt */
+.polt .bg{background-image:url(/public/polt/viru.webp);background-size:1300px auto;background-position:-50px -8px}
+.polt .sh{background:linear-gradient(0deg,rgba(18,21,27,.94),rgba(18,21,27,.55) 24%,rgba(18,21,27,0) 46%)}
+.polt .big{position:absolute;left:56px;bottom:44px;font:800 italic 104px/.9 'Barlow Condensed',sans-serif;text-transform:uppercase;white-space:nowrap}
+.polt em{color:#ff7a1a}
+.polt .u{position:absolute;right:56px;bottom:50px;background:#ff7a1a;color:#12151b;border-radius:99px;padding:14px 28px 16px;text-transform:none;letter-spacing:.02em}
+</style><body><script>
+const k=location.hash.slice(1); document.body.className=k==='game'?'game':'polt';
+document.body.insertAdjacentHTML('beforeend',k==='game'?'<div class="bg"></div><div class="sh"></div><h1>Tallinn Racing</h1><div class="bar"><b>tallinn.racing</b></div>'
+:`<div class="bg"></div><div class="sh"></div><div class="big">${k==='polt-en'?'Bolted to <em>your door.</em>':'Keerame <em>kohale.</em>'}</div><b class="u">polt.fyi</b>`);
+</script>

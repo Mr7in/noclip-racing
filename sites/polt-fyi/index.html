@@ -3,11 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Polt · Keerame kohale.</title>
+<title>Polt: keerame kohale</title>
 <meta name="description" content="Polt otsib Tallinnasse kullereid. Oma vahetused, tasu iga kilomeetri eest, parimatele firmaauto. Polt on väljamõeldud kullerifirma.">
 <meta property="og:title" content="Polt otsib kullereid. Keerame kohale.">
 <meta property="og:description" content="Oma vahetused, tasu iga kilomeetri eest, parimatele Golf R32.">
-<meta property="og:image" content="https://tallinn.racing/polt/viru.webp">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Polt">
+<meta property="og:locale" content="et_EE">
+<meta property="og:image" content="https://tallinn.racing/polt/og-et.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Polti sinine Golf R32 Viru väravate ees">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://polt.fyi/">
 <meta name="theme-color" content="#ff7a1a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 2h14l9 14-9 14H9L0 16z' fill='%23ff7a1a'/%3E%3Crect x='8' y='14' width='16' height='4' rx='1' fill='%2312151b' transform='rotate(-22 16 16)'/%3E%3C/svg%3E">
@@ -109,7 +117,7 @@ footer .polt { font-size:26px; color:#fff; }
 		<a href="#" aria-label="Polt"><span class="polt">p<i></i>lt</span></a>
 		<nav>
 			<button class="lang" id="lang" type="button" aria-label="Language">EN</button>
-			<a class="btn sm go" href="https://tallinn.racing/?polt=1&amp;lang=et" data-t="Alusta|Start">Alusta</a>
+			<a class="btn sm go" href="https://tallinn.racing/?polt=1" data-t="Alusta|Start">Alusta</a>
 		</nav>
 	</div>
 </header>
@@ -120,7 +128,7 @@ footer .polt { font-size:26px; color:#fff; }
 			<span class="kick" data-t="Otsime kullereid · Tallinn|Couriers wanted · Tallinn">Otsime kullereid · Tallinn</span>
 			<h1 data-h="Keerame<br><em>kohale.</em>|Bolted to<br><em>your door.</em>">Keerame<br><em>kohale.</em></h1>
 			<p class="lead" data-t="Sõida Poltiga. Teeni iga kilomeetriga. Parimad saavad Golf R32.|Ride with Polt. Earn with every kilometre. The best get a Golf R32.">Sõida Poltiga. Teeni iga kilomeetriga. Parimad saavad Golf R32.</p>
-			<a class="btn go" href="https://tallinn.racing/?polt=1&amp;lang=et"><span data-t="Alusta esimest vahetust|Start your first shift">Alusta esimest vahetust</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+			<a class="btn go" href="https://tallinn.racing/?polt=1"><span data-t="Alusta esimest vahetust|Start your first shift">Alusta esimest vahetust</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 		</div>
 	</section>
 
@@ -129,7 +137,7 @@ footer .polt { font-size:26px; color:#fff; }
 			<div><strong data-v="2,50 €|€2.50">2,50 €</strong><span data-t="iga tellimus|every order">iga tellimus</span></div>
 			<div><strong data-v="0,90 €|€0.90">0,90 €</strong><span data-t="iga kilomeeter|every km">iga kilomeeter</span></div>
 			<div><strong data-v="+3 €|+€3">+3 €</strong><span data-t="jootraha|tips">jootraha</span></div>
-			<a class="btn dark go" href="https://tallinn.racing/?polt=1&amp;lang=et" data-t="Alusta|Start">Alusta</a>
+			<a class="btn dark go" href="https://tallinn.racing/?polt=1" data-t="Alusta|Start">Alusta</a>
 		</div>
 	</section>
 
@@ -157,7 +165,7 @@ footer .polt { font-size:26px; color:#fff; }
 	<section class="final">
 		<div class="wrap">
 			<h2 data-t="Vahetus ootab|Your shift is waiting">Vahetus ootab</h2>
-			<a class="btn dark go" href="https://tallinn.racing/?polt=1&amp;lang=et"><span data-t="Alusta esimest vahetust|Start your first shift">Alusta esimest vahetust</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+			<a class="btn dark go" href="https://tallinn.racing/?polt=1"><span data-t="Alusta esimest vahetust|Start your first shift">Alusta esimest vahetust</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 		</div>
 	</section>
 </main>
@@ -172,21 +180,22 @@ footer .polt { font-size:26px; color:#fff; }
 <script>
 ( () => {
 	// Estonian by default; the switch (and ?lang=en) gives English, and the choice is kept
-	let en = false;
-	try { en = localStorage.getItem( 'polt.lang' ) === 'en'; } catch {}
+	// `own`: the visitor chose a language; only then do the buttons carry it, else the game goes by the visitor's country
+	let en = false, own = false;
+	try { const s = localStorage.getItem( 'polt.lang' ); en = s === 'en'; own = !! s; } catch {}
 	const q = new URLSearchParams( location.search ).get( 'lang' );
-	if ( q === 'en' || q === 'et' ) en = q === 'en';
+	if ( q === 'en' || q === 'et' ) { en = q === 'en'; own = true; }
 	const pick = s => s.split( '|' )[ en ? 1 : 0 ];
 	const paint = () => {
 		document.documentElement.lang = en ? 'en' : 'et';
-		document.title = en ? 'Polt · Bolted to your door.' : 'Polt · Keerame kohale.';
+		document.title = en ? 'Polt: bolted to your door' : 'Polt: keerame kohale';
 		for ( const e of document.querySelectorAll( '[data-t]' ) ) e.textContent = pick( e.dataset.t );
 		for ( const e of document.querySelectorAll( '[data-v]' ) ) e.textContent = pick( e.dataset.v );
 		for ( const e of document.querySelectorAll( '[data-h]' ) ) e.innerHTML = pick( e.dataset.h );
-		for ( const a of document.querySelectorAll( 'a.go' ) ) a.href = 'https://tallinn.racing/?polt=1&lang=' + ( en ? 'en' : 'et' );
+		for ( const a of document.querySelectorAll( 'a.go' ) ) a.href = 'https://tallinn.racing/?polt=1' + ( own ? '&lang=' + ( en ? 'en' : 'et' ) : '' );
 		const l = document.getElementById( 'lang' ); l.textContent = en ? 'ET' : 'EN'; l.setAttribute( 'aria-label', en ? 'Eesti keel' : 'English' );
 	};
-	document.getElementById( 'lang' ).addEventListener( 'click', () => { en = ! en; try { localStorage.setItem( 'polt.lang', en ? 'en' : 'et' ); } catch {} paint(); } );
+	document.getElementById( 'lang' ).addEventListener( 'click', () => { en = ! en; own = true; try { localStorage.setItem( 'polt.lang', en ? 'en' : 'et' ); } catch {} paint(); } );
 	paint();
 } )();
 </script>

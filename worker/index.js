@@ -1997,6 +1997,12 @@ async function r2File( request, env, ctx, url ) {
 // anywhere else. The language goes on <html data-geo>, read by src/i18n.js, src/loadscreen.js, privacy.html and terms.html before
 // anything is drawn; the player's own choice (localStorage) wins there. The ETag carries the language, so a browser that comes
 // back from another country does not keep the old page.
+// the game's link preview in English (index.html has it in Estonian); ?lang= in the link decides before the country
+const META_EN = {
+	'description': 'Drive the real streets of Tallinn in your browser: circuits, drifting, jumps and more than 30 cars.',
+	'og:description': 'Real Tallinn. Real streets. Drive it in your browser.', 'twitter:description': 'Real Tallinn. Real streets. Drive it in your browser.',
+	'og:image:alt': 'Tallinn Racing: a Nissan Skyline R34 on Freedom Square', 'og:locale': 'en_US',
+};
 const PAGES = new Set( [ '/', '/privacy', '/terms' ] );
 async function page( request, env ) {
 
@@ -2015,7 +2021,9 @@ async function page( request, env ) {
 
 	}
 
-	return new HTMLRewriter().on( 'html', { element( e ) { e.setAttribute( 'data-geo', geo ); } } ).transform( out );
+	const q = new URL( request.url ).searchParams.get( 'lang' ), rw = new HTMLRewriter().on( 'html', { element( e ) { e.setAttribute( 'data-geo', geo ); } } );
+	if ( ( q === 'et' || q === 'en' ? q : geo ) === 'en' ) rw.on( 'meta', { element( e ) { const v = META_EN[ e.getAttribute( 'property' ) || e.getAttribute( 'name' ) ]; if ( v && new URL( request.url ).pathname === '/' ) e.setAttribute( 'content', v ); } } );
+	return rw.transform( out );
 
 }
 
