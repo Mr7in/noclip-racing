@@ -39,6 +39,7 @@ const EN = {
 	'Lukus: sõida sisse %a töökotta (kaardil pruunikad märgid). Käidud %k/%a.': 'Locked: drive into %a workshops (the tan marks on the map). Visited %k/%a.', 'Lähim söögikoht': 'Nearest food',
 	'Tühista teekond': 'Clear the route', 'ootel': 'waiting', 'Teekond on minikaardil. Sõida!': 'The route is on the minimap. Drive!',
 	'<b>Puuduta kohta</b>, kuhu tahad teekonda': '<b>Tap the place</b> you want a route to', '<b>Kliki kohta</b>, kuhu tahad teekonda | parem klikk töötab alati': '<b>Click the place</b> you want a route to | a right click always works',
+	'Teine sõitja': 'Another driver', 'Linnaosa': 'District', 'kohta leitud': 'places found', 'Kas viga on parandatud?': 'Is the fault fixed?',
 	'Legend': 'Legend', 'kliki, et peita': 'click to hide', 'puuduta, et peita': 'tap to hide', 'Drifti start': 'Drift start', 'Linnaosa märgid': 'District badges', 'Teised sõitjad': 'Other drivers', 'Sina': 'You', 'Eesmärk': 'Goal', 'Juba käidud': 'Already visited', 'Mänguala piir': 'Edge of the play area',
 	'Ruumid': 'Rooms',
 	'Külalised sõidavad': 'Guests driving',

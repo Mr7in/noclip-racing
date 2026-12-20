@@ -2,7 +2,7 @@ import { pitAt, clearAt as pitClear } from './pits.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { toCreasedNormals, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { nextIdle } from './idle.js';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
 
 // Parked cars in the big surface parking lots: 1990s to 2010s, no Russian makes.
@@ -68,6 +68,31 @@ function inPoly( P, x, z ) {
 
 }
 
+// every part through crease-worker.js; resolves with them all
+async function creaseAll( parts ) {
+
+	let w = null;
+	try { w = new Worker( new URL( './crease-worker.js', import.meta.url ), { type: 'module' } ); } catch { /* no module workers */ }
+	if ( w ) {
+
+		const got = await new Promise( res => {
+
+			const out = [], give = v => { clearTimeout( late ); w.terminate(); res( v ); }, late = setTimeout( () => give( null ), 20000 );
+			w.onerror = () => give( null );
+			w.onmessage = e => { if ( e.data.err ) return give( null ); out.push( e.data ); if ( out.length === parts.length ) give( out ); };
+			for ( const p of parts ) w.postMessage( p );
+
+		} );
+		if ( got ) return got;
+
+	}
+
+	const { crease } = await import( './crease-worker.js' ), out = [];
+	for ( const p of parts ) { await nextIdle(); out.push( crease( p ) ); }
+	return out;
+
+}
+
 // vertex colours as they are; where alpha = 1 (paint) the per-car colour takes over
 function paintMaterial( env ) {
 
@@ -121,29 +146,27 @@ export class ParkedCars {
 		const loader = new GLTFLoader();
 		loader.setMeshoptDecoder( MeshoptDecoder );
 		const gltf = await loader.loadAsync( url );
-		const geo = {};
+		const geo = {}, parts = [];
 		gltf.scene.updateMatrixWorld( true );
 		gltf.scene.traverse( o => {
 
 			if ( ! o.isMesh ) return;
 			const name = ( o.parent && o.parent.name.startsWith( 'car_' ) ? o.parent.name : o.name ).replace( /^car_/, '' );
-			// plain floats (meshopt quantizes), world transform baked, smooth normals with hard creases
-			const src = o.geometry, f = new THREE.BufferGeometry();
-			for ( const [ k, n ] of [ [ 'position', 3 ], [ 'color', 4 ] ] ) {
-
-				const a = src.getAttribute( k ), arr = new Float32Array( a.count * n );
-				for ( let i = 0; i < a.count; i ++ ) for ( let j = 0; j < n; j ++ ) arr[ i * n + j ] = a.getComponent( i, j );
-				f.setAttribute( k, new THREE.BufferAttribute( arr, n ) );
-
-			}
-
-			f.setIndex( src.index );
-			f.applyMatrix4( o.matrixWorld );
-			const g = mergeVertices( toCreasedNormals( f, Math.PI / 5 ) );
-			f.dispose();
-			geo[ name ] = g;
+			// (meshopt quantizes and interleaves: the worker reads the plain numbers out)
+			const raw = ( k, n ) => { const a = o.geometry.getAttribute( k ), d = a.data; return { a: d ? d.array : a.array, s: d ? d.stride : a.itemSize, o: d ? a.offset : 0, n: a.normalized, c: a.count, k: n }; };
+			parts.push( { name, pos: raw( 'position', 3 ), col: raw( 'color', 4 ), index: o.geometry.index.array, m: o.matrixWorld.toArray() } );
 
 		} );
+		// smooth normals with hard creases, in a worker (crease-worker.js); without one, a model at a time between the frames
+		for ( const r of await creaseAll( parts ) ) {
+
+			const g = new THREE.BufferGeometry();
+			for ( const k in r.attrs ) g.setAttribute( k, new THREE.BufferAttribute( r.attrs[ k ].a, r.attrs[ k ].k ) );
+			g.setIndex( new THREE.BufferAttribute( r.index, 1 ) );
+			geo[ r.name ] = g;
+
+		}
+
 		this.models = Object.keys( geo ).filter( k => ! k.endsWith( '_lo' ) && geo[ k + '_lo' ] ).map( id => ( { id, hi: geo[ id ], lo: geo[ id + '_lo' ], share: MODEL_SHARE[ id ] || 5 } ) );
 		this.table = this.models.map( m => [ m, m.share ] );
 		let nv = 0, ni = 0;
@@ -154,7 +177,7 @@ export class ParkedCars {
 		mesh.frustumCulled = false; // cars come and go with the chunks: cull per car instead
 		mesh.castShadow = ! this.phone;
 		mesh.receiveShadow = true;
-		for ( const m of this.models ) { m.hiId = mesh.addGeometry( m.hi ); m.loId = mesh.addGeometry( m.lo ); m.hi.dispose(); m.lo.dispose(); }
+		for ( const m of this.models ) { await nextIdle(); m.hiId = mesh.addGeometry( m.hi ); m.loId = mesh.addGeometry( m.lo ); m.hi.dispose(); m.lo.dispose(); }
 		this.mesh = mesh;
 		this.roads.group.add( mesh );
 		// a soft dark patch under every car ties it to the ground
@@ -166,7 +189,13 @@ export class ParkedCars {
 		sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 6; sh.userData.sh = 1;
 		this.shadows = sh;
 		this.roads.group.add( sh );
-		for ( const c of this.roads.chunks.values() ) if ( c.group ) this.fill( c );
+		// the chunks already standing, between the frames (a chunk built meanwhile has filled its own: c.cars)
+		for ( const c of [ ...this.roads.chunks.values() ] ) if ( c.group && c.alive ) {
+
+			let t = 0;
+			for ( const _ of this.fillSteps( c ) ) { if ( ! c.alive ) break; if ( performance.now() - t > 3 ) { await nextIdle(); t = performance.now(); } }
+
+		}
 
 	}
 

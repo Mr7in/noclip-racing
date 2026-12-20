@@ -44,7 +44,8 @@
 
 	// `names`: function id -> the player's own key or pad button for a hint's {id}; `press`: a key or a tap that is not for the hints;
 	// `held`: the keys down while the screen is up (the frame has the keyboard then, the game does not hear them)
-	const api = window.loadScreen = { open: false, names: null, press: null, release: null, held: new Set(), pics: PICS,
+	// `pic`: the picture that is up (main.js: the menu stands on it until the city behind it is whole)
+	const api = window.loadScreen = { open: false, pic: '', names: null, press: null, release: null, held: new Set(), pics: PICS,
 		show( o ) {
 
 			clearTimeout( hideT );
@@ -52,7 +53,7 @@
 			box.style.display = 'block'; box.classList.remove( 'out', 'gate' );
 			const names = {};
 			if ( api.names ) for ( const id of [ 'nitro', 'replay', 'map', 'hand', 'reset', 'cam', 'photo', 'spin', 'clutch', 'box', 'up', 'down', 'next' ] ) names[ id ] = api.names( id );
-			send( { t: 'show', pic: picture( o ), title: o.title, kind: o.kind, msg: o.msg, names, en: en() } );
+			send( { t: 'show', pic: api.pic = picture( o ), title: o.title, kind: o.kind, msg: o.msg, names, en: en() } );
 			f.focus();
 
 		},
@@ -88,7 +89,7 @@
 	addEventListener( 'keydown', e => { if ( api.open && ( e.code === 'ArrowLeft' || e.code === 'ArrowRight' ) ) { e.preventDefault(); e.stopImmediatePropagation(); f.focus(); } }, true );
 
 	api.open = true;
-	const first = { pic: picture( {} ), boot: true, p: 0.05, msg: en() ? 'Loading the city' : 'Laen linna', en: en() };
+	const first = { pic: api.pic = picture( {} ), boot: true, p: 0.05, msg: en() ? 'Loading the city' : 'Laen linna', en: en() };
 	f.setAttribute( 'sandbox', 'allow-scripts' ); f.allow = 'gamepad'; f.title = 'Tallinn Racing';
 	f.srcdoc = FRAME.replace( '<script>', () => '<script>window.FIRST=' + JSON.stringify( first ) + ';<\/script><script>' );
 	box.append( f );

@@ -406,3 +406,20 @@ paths:
   JS side is mostly `render` (the cost of submitting draws), so fewer draws help it twice. Not measured again after this step.
 - Testing: the probe's "SH" label means the shadow pass only where the tier has a shadow map (Mini has none, there it is
   the main pass).
+
+## The menu while the city loads (20 Dec 2026, afternoon)
+- Martin: the first menu came up but could not be navigated, the 3D city loading behind it. Cause: the loading screen leaves when the
+  ground round the car stands, and the menu then gave the rest 14 + 10 ms in every frame, let every new mesh and shader in at
+  once, and the parked cars' models (creased normals, 24 models) were one block of 0.6 .. 0.9 s 2.5 s after the start.
+- Now (main.js, "the city behind the menu", `city`): the menu loads between the frames (idle.js) like a drive, nothing for 40 ms after a
+  key or a click, and a 7 ms slice in the frame only after 0.8 s without keys or mouse. Until `cityBusy()` is false the menu
+  stands on the loading screen's picture, blurred (`#menuwall`), with the city drawn behind it on every fifth frame and meshes let in
+  by bytes; then it fades to the finished city, drawn on every second frame. `warmShowroom` waits for that too.
+- A drive started before the city is whole: `startGame` puts up the loading screen where the car stands (`spawning.whole`, at most
+  8 s) unless what was started is a trip itself.
+- src/crease-worker.js: the parked cars' normals in a worker, same functions and result as before.
+- **The street builder and the world's chunks are still built on the game's thread, in slices.** They read heights, masks and each other's
+  rasters all the time; a worker for them is a project of its own.
+- Headless, GPU work stubbed, 2 cores, a key every 0.15 s: longest block 831 .. 963 ms -> about 130 ms, slowest key 719 .. 956 ms -> about 115 ms;
+  untouched, the city is whole as soon as before (8.7 and 9.4 s after the loading screen). Uploads and shaders on a real card: not
+  measured. Watch the `stall` events.

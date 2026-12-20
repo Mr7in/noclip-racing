@@ -37,7 +37,7 @@ import { Skids } from './skids.js';
 import { Smoke } from './smoke.js';
 import { ShopSigns } from './shopsigns.js';
 import { Ads } from './ads.js';
-import { TileMap, worldToEN, enToWorld, tileGen, warmOverview, setMapTheme, mapTheme } from './map.js';
+import { TileMap, worldToEN, enToWorld, tileGen, warmOverview, prefetchTiles, setMapTheme, mapTheme, ME_COL } from './map.js';
 import { Nav, navText, navIcon, fmtNavD } from './nav.js';
 import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
@@ -91,7 +91,7 @@ import { initScatter, tickScatter } from './tyrescatter.js';
 import { applyPoi } from './poi.js';
 import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
-import { tickReveal, setWarm, setPrep, revealStats, revealPeek, setWarmLimit } from './reveal.js';
+import { tickReveal, revealPending, setWarm, setPrep, revealStats, revealPeek, setWarmLimit } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
 import { slot as idleSlot, starved, idleStats } from './idle.js';
 import { CarShadow } from './carshadow.js';
@@ -619,7 +619,7 @@ const cityCars = new CityCars( roads.parked, scene, c => setEnv( c, envTex, 0.9 
 const shopsSeen = new Set( store.get( 'shops', [] ) );
 let shopAt = null; // the workshop the car is in
 const shopCard = new ShopCard(); // holds the game like the results screen does (paused = true) while it is up
-const shopMarks = ( E, N, r ) => WORKSHOPS.map( q => { const p = worldToEN( q.x, q.z ); return { E: p.E, N: p.N, done: shopsSeen.has( q.k ) }; } ).filter( p => Math.hypot( p.E - E, p.N - N ) < r );
+const shopMarks = ( E, N, r ) => WORKSHOPS.map( q => { const p = worldToEN( q.x, q.z ); return { E: p.E, N: p.N, done: shopsSeen.has( q.k ), name: q.n }; } ).filter( p => Math.hypot( p.E - E, p.N - N ) < r );
 const workshops = new Workshops( world, scene, { onEnter: w => {
 
 	const first = ! shopsSeen.has( w.k );
@@ -4234,7 +4234,7 @@ function pollPad( dt ) {
 
 		const lx = gp.axes[ 0 ] || 0, ly = gp.axes[ 1 ] || 0;
 		const dz = v => Math.abs( v ) < 0.15 ? 0 : v;
-		if ( dz( lx ) || dz( ly ) ) big.pan( - dz( lx ) * 700 * dt, - dz( ly ) * 700 * dt );
+		if ( dz( lx ) || dz( ly ) ) { big.pan( - dz( lx ) * 700 * dt, - dz( ly ) * 700 * dt ); hov.by = 'cross'; }
 		const zi = ( gp.buttons[ 7 ] || { value: 0 } ).value, zo = ( gp.buttons[ 6 ] || { value: 0 } ).value;
 		if ( zi > 0.05 || zo > 0.05 ) big.zoomAt( Math.exp( ( zo - zi ) * dt * 2.5 ) );
 		if ( ev[ 0 ] ) { const p = big.toEN( big.w / 2, big.h / 2 ); teleport( p.E, p.N ); }
@@ -5524,6 +5524,7 @@ function trySpawn( dt ) {
 	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
 	if ( booted ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
+	if ( spawning.whole && spawning.t < 8 && cityBusy() ) return; // a drive started out of the menu before the city stood
 
 	// prefer a spot on asphalt, clear of buildings and trees
 	const a = spawning.at;
@@ -5642,7 +5643,47 @@ function trackStart() {
 }
 addEventListener( 'gamepadconnected', () => telemetry.setInput( 'pad' ) );
 
+// ---------- the city behind the menu (20 Dec 2026) ----------
+// Martin: the menu came up but could not be used, the city loading behind it took every frame (about 24 ms of building in
+// each, every new mesh and shader at once). The loading screen leaves when the ground round the car stands; the rest of the
+// city round it is built here, between the frames (idle.js), never right after a key or a click, and until it is whole the
+// menu stands on the loading screen's picture, with the city drawn behind it now and then so that its meshes and shaders reach
+// the graphics card a few at a time. Then the picture fades and the city is there, finished. A drive started before that
+// waits behind the loading screen (startGame).
+const city = { ready: false, t: 0, calm: 0, n: 0, touch: 0, move: 0 };
+for ( const n of [ 'keydown', 'pointerdown', 'wheel' ] ) addEventListener( n, () => { city.touch = city.move = performance.now(); }, { capture: true, passive: true } );
+addEventListener( 'pointermove', () => { city.move = performance.now(); }, { capture: true, passive: true } );
+const cityBusy = () => world.jobs.length > 0 || world.making.size > 0 || !! roads.job || !! ( roads.queue && roads.queue.length ) || revealPending() > 0;
+function cityWall( on ) {
+
+	const w = $( 'menuwall' );
+	if ( on ) { w.style.backgroundImage = `url(./loading/${loadScreen.pic}-s.webp)`; w.hidden = false; }
+	else if ( ! w.hidden ) { w.classList.add( 'out' ); setTimeout( () => { w.hidden = true; w.style.backgroundImage = ''; }, 900 ); }
+
+}
+
+function cityDone() {
+
+	if ( city.ready ) return;
+	city.ready = true;
+	cityWall( false );
+	setTimeout( warmShowroom, 1200 ); // the garage's first opening: its car and lights compiled while the menu idles
+
+}
+
+// once a frame in the menu
+function cityTick( dt ) {
+
+	if ( city.ready || ! booted || spawning ) return;
+	city.t = city.t || performance.now(); // (the clock, not dt: a slow machine's dt is cut to 0.1 s)
+	city.calm = cityBusy() || ! roads.parked.mesh ? 0 : city.calm + dt;
+	if ( city.calm > 0.5 || performance.now() - city.t > 30000 ) cityDone();
+
+}
+
 function finishLoading() {
+
+	cityWall( true );
 
 	// the city is ready: the car's physics must be too. Before the loading screen goes, the shaders of everything the menu
 	// shows are compiled off the frame (Martin, 15 Dec 2026: "the menu's first load is slow"; the analytics showed one frame
@@ -5655,7 +5696,6 @@ function finishLoading() {
 function loaded() {
 
 	trackStart();
-	setTimeout( warmShowroom, 1500 ); // the garage's first opening: its car and lights compiled while the menu idles
 	const hide = () => loadScreen.hide();
 	if ( audio.muted || S.music <= 0 || audio.running() ) { hide(); return; }
 	gating = true;
@@ -6743,7 +6783,7 @@ function nearBadges( E, N, r ) {
 function fuelMarks( E, N, r ) {
 
 	const out = [];
-	for ( const q of STATIONS ) { const p = worldToEN( q.x, q.z ); if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( { E: p.E, N: p.N, done: game.found.fuel.has( q.k ) } ); }
+	for ( const q of STATIONS ) { const p = worldToEN( q.x, q.z ); if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( { E: p.E, N: p.N, done: game.found.fuel.has( q.k ), name: q.chain } ); }
 	return out;
 
 }
@@ -6752,7 +6792,7 @@ function fuelMarks( E, N, r ) {
 function washMarks( E, N, r ) {
 
 	const out = [];
-	for ( const q of WASHES ) { const p = worldToEN( q.x, q.z ); if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( { E: p.E, N: p.N, done: game.found.wash.has( q.k ) } ); }
+	for ( const q of WASHES ) { const p = worldToEN( q.x, q.z ); if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( { E: p.E, N: p.N, done: game.found.wash.has( q.k ), name: q.n, sub: WASH_KIND[ q.t ] } ); }
 	return out;
 
 }
@@ -6761,7 +6801,7 @@ function washMarks( E, N, r ) {
 function chargeMarks( E, N, r ) {
 
 	const out = [];
-	for ( const q of CHARGERS ) { const p = worldToEN( q.x, q.z ); if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( { E: p.E, N: p.N, done: game.found.charge.has( q.k ) } ); }
+	for ( const q of CHARGERS ) { const p = worldToEN( q.x, q.z ); if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( { E: p.E, N: p.N, done: game.found.charge.has( q.k ), name: q.brand, sub: q.kw + ' kW' } ); }
 	return out;
 
 }
@@ -6817,9 +6857,10 @@ function districtBadges() {
 // The minimap is drawn north-up onto an oversized canvas only when the car has moved far enough or new tiles
 // arrived; every frame just shifts and rotates that canvas with a CSS transform (compositor only, no repaint).
 const miniCar = $( 'minicar' );
-let miniE = 0, miniN = 0, miniGen = - 1, miniDrawT = 0, miniFW = 0;
+let miniE = 0, miniN = 0, miniGen = - 1, miniDrawT = 0, miniFW = 0, miniAheadT = 0;
 let miniN_el = null, miniG_el = null, miniGoalKey = '';
 const miniLive = [];
+let miniStampNow = '';
 // event starts and viewpoints for the maps, in their kind's colours (src/kinds.js); the big map names them when zoomed in
 const KIND_OF = { step: 'view', courier: 'courier' };
 function mapEvents( x, z, R, named = false ) {
@@ -6830,7 +6871,7 @@ function mapEvents( x, z, R, named = false ) {
 
 		if ( Math.abs( e.x - x ) > R || Math.abs( e.z - z ) > R ) continue;
 		const p = worldToEN( e.x, e.z ), done = e.kind === 'view' && e.done;
-		out.push( { E: p.E, N: p.N, kind: e.kind, col: kindCol( e.kind, done ), r: e.kind === 'view' ? 6 : 7, label: named ? e.name : null } );
+		out.push( { E: p.E, N: p.N, kind: e.kind, col: kindCol( e.kind, done ), r: e.kind === 'view' ? 6 : 7, label: named ? e.name : null, done, ids: e.ids, act: e.act } );
 
 	}
 
@@ -6960,28 +7001,35 @@ async function navNearest( kind ) {
 
 }
 
+// (20 Dec 2026, Martin: the minimap stutters.) The canvas is 2.4 x the frame, so it is drawn again every 70 px of driving, not
+// every 24; its centre sits on whole pixels of the map, so a new picture lies exactly over the old one; the tiles round the car
+// are drawn ahead of need; a tile that comes in redraws it only when the picture was waiting for one; and it follows the
+// car as drawn (`vpos`), not the physics' 120 steps a second.
+const miniStamp = () => game.found.tokens.size + ',' + game.found.fuel.size + ',' + game.found.wash.size + ',' + game.found.charge.size + ',' + shopsSeen.size + ',' + career.found.food.size + ',' + game.found.views.size + ',' + crates.owned.size;
 function renderMinimap( dt ) {
 
-	const { E, N } = worldToEN( vehicle.pos.x, vehicle.pos.z );
+	const { E, N } = worldToEN( vehicle.vpos.x, vehicle.vpos.z );
 	miniDrawT -= dt;
+	if ( ( miniAheadT -= dt ) <= 0 && miniFW ) { miniAheadT = 1; prefetchTiles( E, N, mini.mpp, isTouch ? 3 : 4 ); }
 	const dx = ( E - miniE ) / mini.mpp, dy = ( miniN - N ) / mini.mpp;
 	const dzNow = game.run && game.run.type === 'drift' && game.run.state !== 'done' ? game.run.Z.id : null; // the running drift session's area: its outline is the only one drawn
-	const goalKey = ( career.goal ? Math.round( career.goal.x ) + ',' + Math.round( career.goal.z ) : '' ) + '|' + ( dzNow || '' ) + '|' + nav.ver;
-	if ( Math.hypot( dx, dy ) > miniFW * 0.12 || ( miniDrawT <= 0 && ( miniGen !== tileGen() || goalKey !== miniGoalKey ) ) || miniFW === 0 ) {
+	const goalKey = ( career.goal ? Math.round( career.goal.x ) + ',' + Math.round( career.goal.z ) : '' ) + '|' + ( dzNow || '' ) + '|' + nav.ver + '|' + ( miniDrawT <= 0 ? miniStampNow = miniStamp() : miniStampNow );
+	if ( Math.hypot( dx, dy ) > miniFW * 0.35 || ( miniDrawT <= 0 && ( ( mini.partial && miniGen !== tileGen() ) || goalKey !== miniGoalKey ) ) || miniFW === 0 ) {
 
 		miniGoalKey = goalKey;
 
 		miniFW = $( 'mapframe' ).offsetWidth;
 		mini.mpp = 340 / Math.max( 60, Math.min( 200, miniFW ) ); // up to 200 px the frame shows the same streets; a bigger frame shows more of them
-		mini.E = miniE = E; mini.N = miniN = N; mini.zoneNow = dzNow;
+		{ const s = mini.mpp / Math.min( 2, devicePixelRatio || 1 ); mini.E = miniE = Math.round( E / s ) * s; mini.N = miniN = Math.round( N / s ) * s; } mini.zoneNow = dzNow;
 		miniGen = tileGen();
 		mini.tokens = nearBadges( E, N, 300 );
 		mini.crates = crates.near( vehicle.pos.x, vehicle.pos.z, 250 ).map( c => worldToEN( c.x, c.z ) );
-		mini.fuel = game.ev ? [] : fuelMarks( E, N, 420 ); mini.charge = game.ev ? chargeMarks( E, N, 420 ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, 420 ); mini.shop = shopMarks( E, N, 420 );
-		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < 420 && Math.abs( f.z - vehicle.pos.z ) < 420 ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
+		const R = Math.max( 420, miniFW * 1.75 * mini.mpp ); // to the canvas' corners
+		mini.fuel = game.ev ? [] : fuelMarks( E, N, R ); mini.charge = game.ev ? chargeMarks( E, N, R ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, R ); mini.shop = shopMarks( E, N, R );
+		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < R && Math.abs( f.z - vehicle.pos.z ) < R ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 		const G = career.goal; mini.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ) } : null;
 		mini.route = navLineEN();
-		mini.events = mapEvents( vehicle.pos.x, vehicle.pos.z, 650 );
+		mini.events = mapEvents( vehicle.pos.x, vehicle.pos.z, Math.max( 650, R ) );
 		{ const P = patrolMapMarks( vehicle.pos.x, vehicle.pos.z, 520 ); mini.heat = P.heat; mini.tasks = P.tasks; }
 		mini.draw();
 		miniDrawT = 0.25;
@@ -7039,7 +7087,7 @@ function openMap() {
 
 	nitroOff();
 	if ( ! started || inMenu || spawning || paused ) return;
-	mapOpen = true;
+	mapOpen = true; hov.by = '';
 	rumbleStop();
 	keys.clear();
 	if ( document.pointerLockElement ) document.exitPointerLock();
@@ -7051,7 +7099,7 @@ function openMap() {
 	big.zoneNow = game.run && game.run.type === 'drift' && game.run.state !== 'done' ? game.run.Z.id : null;
 	mapLegend();
 	big.districts = career.districts();
-	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
+	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ), name: f.name }; } );
 	big.fuel = fuelMarks( E, N, 1e9 ); big.charge = chargeMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 ); big.shop = shopMarks( E, N, 1e9 );
 	big.events = mapEvents( 0, 0, 1e9, true );
 	{ const P = patrolMapMarks( 0, 0, 0 ); big.heat = P.heat; big.tasks = P.tasks; } // Kaardipatrull: the heat map while patrolling
@@ -7091,7 +7139,7 @@ function mapLegend() {
 	if ( ! LG.open ) return;
 	el.innerHTML = `<h4>${t( 'Legend' )}<small>${t( isTouch ? 'puuduta, et peita' : 'kliki, et peita' )}</small></h4>` +
 		LG_ROWS.map( ( [ k, name, shape ] ) => `<button data-lg="${k}" class="${big.off.has( k ) ? 'off' : ''}"><i class="${shape || ( k === 'fuel' || k === 'charge' ? 'sq' : 'dot' )}" style="--c:${KINDS[ k ] ? KINDS[ k ].col : '#2c9bff'}"></i>${t( name || KINDS[ k ].name )}</button>` ).join( '' ) +
-		'<hr>' + LG_INFO.map( ( [ name, shape ] ) => `<div><i class="${shape}" style="--c:${shape === 'done' ? DONE_COL : '#ffb400'}"></i>${t( name )}</div>` ).join( '' );
+		'<hr>' + LG_INFO.map( ( [ name, shape ] ) => `<div><i class="${shape}" style="--c:${shape === 'done' ? DONE_COL : ME_COL}"></i>${t( name )}</div>` ).join( '' );
 	for ( const b of el.querySelectorAll( 'button' ) ) b.onclick = () => {
 
 		const k = b.dataset.lg;
@@ -7102,6 +7150,60 @@ function mapLegend() {
 		track( 'map-legend', k, big.off.has( k ) ? 'off' : 'on' );
 
 	};
+
+}
+
+// What the cursor is on (Martin, 20 Dec 2026): a card by the marker with its kind, name and what there is to know. The mouse
+// points; with a pad, the arrow keys or a finger the crosshair in the middle does. `hov.by`: 'mouse', 'cross' or '' (nothing
+// has moved since the map opened: no card over the car at once).
+const hov = { by: '', x: 0, y: 0, key: '' };
+function hoverText( h ) {
+
+	const q = h.q, seen = q.done ? t( 'Juba käidud' ) : '';
+	switch ( h.layer ) {
+
+		case 'events': {
+
+			const K = KINDS[ q.kind === 'step' ? 'view' : q.kind ] || KINDS.circuit;
+			let best = null; for ( const id of q.ids || [] ) { const b = game.best( id ); if ( b && ( ! best || b.t < best.t ) ) best = b; }
+			return { k: t( K.name ), n: q.label, s: seen || ( best ? t( 'Sinu parim' ) + ' ' + fmtTime( best.t ) : t( q.act || K.act ) ), c: q.col };
+
+		}
+
+		case 'fuel': case 'charge': case 'wash': case 'shop': case 'food':
+			return { k: t( KINDS[ h.layer ].name ), n: q.name || t( KINDS[ h.layer ].name ), s: [ q.sub && t( q.sub ), seen || t( KINDS[ h.layer ].act ) ].filter( Boolean ).join( ' | ' ), c: kindCol( h.layer ) };
+		case 'districts': return { k: t( 'Linnaosa' ), n: q.name, s: `${q.done} / ${q.n} ${t( 'kohta leitud' )}`, c: '#2c9bff' };
+		case 'goal': return { k: t( 'Eesmärk' ), n: q.label || t( 'Eesmärk' ), s: '', c: q.col };
+		case 'marks': return { k: t( 'Sihtkoht' ), n: q.label, s: '', c: q.color };
+		case 'tasks': return { k: t( KINDS.patrol.name ), n: t( 'Kas viga on parandatud?' ), s: '', c: KINDS.patrol.col };
+		case 'live': return { k: t( 'Teine sõitja' ), n: q.name, s: '', c: '#2c9bff' };
+		case 'places': return { k: t( 'Koht' ), n: q.name, s: '', c: '#e63b2e' };
+		default: return { k: t( 'Sina' ), n: specOf( S.car ).name, s: streets.at( vehicle.pos.x, vehicle.pos.z ) || '', c: ME_COL };
+
+	}
+
+}
+
+function bigHover() {
+
+	const el = $( 'bm-hover' ), m = hov.by === 'mouse';
+	const h = hov.by ? big.hit( m ? hov.x : big.w / 2, m ? hov.y : big.h / 2, m ? 13 : 18 ) : null;
+	big.hot = h;
+	if ( ! h ) { if ( hov.key ) { hov.key = ''; el.style.visibility = 'hidden'; } return; }
+	const T = hoverText( h ), car = big.car, far = h.layer === 'car' || ! car ? 0 : Math.hypot( h.q.E - car.E, h.q.N - car.N );
+	const sub = [ T.s, far > 30 ? fmtNavD( far ) : '' ].filter( Boolean ).join( ' | ' ), key = T.k + T.n + sub;
+	if ( key !== hov.key ) {
+
+		hov.key = key;
+		el.children[ 0 ].textContent = T.k; el.children[ 1 ].textContent = T.n; el.children[ 2 ].textContent = sub; // (names of drivers: text, never HTML)
+		el.style.setProperty( '--c', T.c || '#fff' ); el.style.visibility = 'visible';
+		hov.w = el.offsetWidth; hov.h = el.offsetHeight;
+
+	}
+
+	// above the marker, under it at the top edge, never over the sides
+	const gap = h.layer === 'goal' ? 34 : 20, x = Math.max( 8, Math.min( big.w - hov.w - 8, h.x - hov.w / 2 ) ), y = h.y - gap - hov.h < 66 ? h.y + gap : h.y - gap - hov.h;
+	el.style.transform = `translate(${Math.round( x )}px,${Math.round( y )}px)`;
 
 }
 
@@ -7145,6 +7247,7 @@ function teleport( E, N ) {
 	c.addEventListener( 'pointermove', e => {
 
 		const p = pts.get( e.pointerId );
+		if ( e.pointerType === 'mouse' ) { hov.by = 'mouse'; hov.x = e.offsetX; hov.y = e.offsetY; } else if ( p ) hov.by = 'cross';
 		if ( ! p ) return;
 		const dx = e.clientX - p[ 0 ], dy = e.clientY - p[ 1 ];
 		if ( pts.size === 1 ) { big.pan( dx, dy ); moved += Math.abs( dx ) + Math.abs( dy ); }
@@ -7176,6 +7279,7 @@ function teleport( E, N ) {
 	};
 	c.addEventListener( 'pointerup', up );
 	c.addEventListener( 'pointercancel', up );
+	c.addEventListener( 'pointerleave', () => { if ( hov.by === 'mouse' ) hov.by = ''; } );
 	c.addEventListener( 'contextmenu', e => e.preventDefault() ); // a right click picks a destination (pointerup with button 2)
 	c.addEventListener( 'wheel', e => { e.preventDefault(); const r = c.getBoundingClientRect(); big.zoomAt( Math.exp( e.deltaY * 0.0015 ), e.clientX - r.left, e.clientY - r.top ); }, { passive: false } );
 	$( 'bm-in' ).onclick = () => big.zoomAt( 0.6 );
@@ -7197,11 +7301,12 @@ function updateBigMap( dt ) {
 	const k = c => keys.has( c );
 	const px = ( k( 'ArrowLeft' ) || k( 'KeyA' ) ? 1 : 0 ) - ( k( 'ArrowRight' ) || k( 'KeyD' ) ? 1 : 0 );
 	const py = ( k( 'ArrowUp' ) || k( 'KeyW' ) ? 1 : 0 ) - ( k( 'ArrowDown' ) || k( 'KeyS' ) ? 1 : 0 );
-	if ( px || py ) big.pan( px * 600 * dt, py * 600 * dt );
+	if ( px || py ) { big.pan( px * 600 * dt, py * 600 * dt ); hov.by = 'cross'; }
 	try { big.live = live.dots(); } catch { big.live = []; }
 	big.route = navLineEN();
 	big.marks = nav.dest ? [ { ...worldToEN( nav.dest.x, nav.dest.z ), color: '#19a3ff', r: 8, label: nav.dest.label || t( 'Sihtkoht' ) } ] : [];
 	if ( ( navPanelT -= dt ) <= 0 ) { navPanelT = 0.5; navPanel(); }
+	bigHover();
 	big.draw();
 
 }
@@ -8232,6 +8337,14 @@ function startGame( o = {} ) {
 		store.set( 'played', true );
 
 	}
+	// the city behind the menu is not whole yet: the rest of it behind the loading screen, unless what was started is a trip itself
+	if ( ! city.ready ) {
+
+		cityDone();
+		if ( ! o.bench ) queueMicrotask( () => { if ( spawning || inMenu ) return; keepYaw = vehicle.yaw; spawnAt( vehicle.pos.clone(), true ); spawning.whole = true; } );
+
+	}
+
 	inMenu = false;
 	document.body.classList.remove( 'sub', 'detail-open', 'st-drive', 'st-ctrl', ...VIEWS.map( n => 'view-' + n ) );
 	menuView = 'home'; intro = null;
@@ -8405,7 +8518,8 @@ function loop( now ) {
 			} else BF.on = false;
 			frameT0 = 0;
 			// the time until the next frame the pacer draws goes to the loading (idle.js)
-			idleSlot( pacer.lastDraw, pacer.n * pacer.vs );
+			// (in the menu not right after a key or the mouse: the menu's own work goes first)
+			if ( ! inMenu || spawning || ! started || performance.now() - city.touch > 40 ) idleSlot( pacer.lastDraw, pacer.n * pacer.vs );
 
 		}
 
@@ -8543,7 +8657,11 @@ function frame( now ) {
 	// the kept shadow map is drawn again for new meshes only when one of them casts a shadow inside its box (far trees and
 	// street chunks 400 m out came in all the time at speed and kept it redrawing)
 	stage( 'reveal' );
-	if ( tickReveal( window.__game.loadBudget || spawning || inMenu ? Infinity : Math.max( 120e3, ( S.detail <= 2 ? 8e6 : 24e6 ) * dt ), 16, inShadowBox ) ) shadowCache.dirty = true;
+	// the menu draws the city on every second frame (the camera only drifts), on every fifth until the city is whole; what is
+	// let in between two draws reaches the card on the next one, so the meshes come in on the frames that draw
+	if ( inMenu ) cityTick( dt );
+	const menuDraw = ! inMenu || spawning || ++ city.n % ( ! city.ready ? 5 : pacer.fps > 45 ? 2 : 1 ) === 0;
+	if ( menuDraw && tickReveal( window.__game.loadBudget || spawning ? Infinity : inMenu ? ( S.detail <= 2 ? 1e6 : 3e6 ) : Math.max( 120e3, ( S.detail <= 2 ? 8e6 : 24e6 ) * dt ), inMenu ? 40 : 16, inShadowBox ) ) shadowCache.dirty = true;
 	// While driving the loading runs between the frames (idle.js); a slice in the frame only when that time has dried up
 	stage( 'stream' );
 	// When the idle time has dried up (`starved`) the loading gets a slice inside the frame, but only out of the room the
@@ -8555,9 +8673,11 @@ function frame( now ) {
 	// tee: the frame never had room, the slice sank to 0.2 ms and he drove on grey ground with no streets). Then the loading gets
 	// a full share (twice that for the chunk under the car), whatever the frame costs.
 	const miss = spawning || inMenu ? 0 : roads.missing( vehicle.pos.x, vehicle.pos.z, vehicle.vel.x, vehicle.vel.z );
-	const slice = window.__game.loadBudget || ( spawning || inMenu ? 0 : miss ? share * miss : starved() ? room * 0.5 : 0 );
-	world.jobBudget = window.__game.loadBudget || ( spawning || inMenu ? 14 : slice );
-	roads.budget = window.__game.loadBudget || ( spawning || inMenu ? 10 : slice );
+	// (the menu loads between the frames like a drive: 14 + 10 ms in every frame made it unusable for its first seconds. Nobody
+	// at the keys or the mouse for 0.8 s: a slice in the frame too)
+	const slice = window.__game.loadBudget || ( spawning ? 0 : inMenu ? ( city.ready || performance.now() - city.touch < 60 ? 0 : performance.now() - city.move > 800 ? 7 : starved() ? 2.5 : 0 ) : miss ? share * miss : starved() ? room * 0.5 : 0 );
+	world.jobBudget = window.__game.loadBudget || ( spawning ? 14 : slice );
+	roads.budget = window.__game.loadBudget || ( spawning ? 10 : slice );
 	world.frameAllow = world.jobBudget;
 	world.animate( dt );
 	// During a trip (spawning) everything streams round the destination, and only there: trySpawn has already asked the
@@ -8746,8 +8866,8 @@ function frame( now ) {
 	stage( 'render' );
 	// the city in the paint (carenv.js): a side of the reflection cube, not while a trip loads or the shadow map is due
 	// (in the menu too: the pass's shaders are compiled before the drive starts)
-	if ( ! spawning ) { stage( 'env' ); ENV_O.world = world; ENV_O.pos = vehicle.pos; ENV_O.dt = dt; carEnv.update( ENV_O ); stage( 'render' ); }
-	if ( ! ( spawning && booted && ( ++ travelFrame % 8 ) ) ) present( scene, camera );
+	if ( ! spawning && menuDraw ) { stage( 'env' ); ENV_O.world = world; ENV_O.pos = vehicle.pos; ENV_O.dt = dt; carEnv.update( ENV_O ); stage( 'render' ); }
+	if ( menuDraw && ! ( spawning && booted && ( ++ travelFrame % 8 ) ) ) present( scene, camera );
 	stage( 'hud' );
 	if ( ! spawning && ! inMenu ) { renderMinimap( dt ); updateStreet( dt ); }
 	// the words on the light pillars (src/beacons.js): what each one is and what to do there

@@ -65,8 +65,8 @@
   #tacho.drag, #mapframe.drag { cursor:grabbing; outline:1px dashed rgba(255,255,255,.55); outline-offset:3px; }
   body.touch #tacho, body.touch #mapframe { cursor:default; }
   #mapframe { position:absolute; left:14px; bottom:14px; width:200px; height:200px; border:1px solid rgba(255,255,255,.25); border-radius:6px; overflow:hidden; box-shadow:0 0 0 3px rgba(13,16,22,.6); pointer-events:auto; cursor:grab; background:#5d6a52; touch-action:none; }
-  #mapframe canvas { position:absolute; left:-35%; top:-35%; width:170%; height:170%; display:block; will-change:transform; }
-  #mapframe .car { position:absolute; left:50%; top:50%; width:24px; height:29px; margin:-15px 0 0 -12px; will-change:transform; }
+  #mapframe canvas { position:absolute; left:-70%; top:-70%; width:240%; height:240%; display:block; will-change:transform; }
+  #mapframe .car { overflow:visible; position:absolute; left:50%; top:50%; width:24px; height:29px; margin:-15px 0 0 -12px; will-change:transform; }
   #mapframe .key { position:absolute; right:5px; top:5px; font:600 11px 'Barlow Condensed',sans-serif; letter-spacing:.1em; background:rgba(13,16,22,.7); border:1px solid var(--line); padding:1px 5px; color:#c9cdd3; }
   #mapgrip { position:absolute; right:0; bottom:0; width:22px; height:22px; cursor:nwse-resize; background:linear-gradient(135deg, transparent 50%, rgba(13,16,22,.8) 50%); }
   #mapgrip::after { content:''; position:absolute; right:3px; bottom:3px; width:9px; height:9px; border-right:2px solid #fff; border-bottom:2px solid #fff; opacity:.85; }
@@ -180,6 +180,10 @@
   #bigmap button { all:unset; cursor:pointer; width:44px; height:44px; display:grid; place-items:center; background:var(--bg); border:1px solid var(--line); font:600 22px 'Barlow Condensed',sans-serif; color:var(--txt); }
   #bigmap .wide { width:auto; padding:0 14px; font-size:15px; letter-spacing:.14em; text-transform:uppercase; white-space:nowrap; }
   #bigmap button.on { border-color:var(--txt); }
+  #bm-hover { position:absolute; left:0; top:0; max-width:min(280px,70vw); padding:8px 12px 9px; background:rgba(13,16,22,.95); border:1px solid var(--line); border-left:3px solid var(--c,#fff); box-shadow:0 6px 20px rgba(0,0,0,.45); pointer-events:none; visibility:hidden; will-change:transform; }
+  #bm-hover small { display:block; font:600 12px 'Barlow Condensed',sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--c,#fff); }
+  #bm-hover b { display:block; font:600 18px/1.2 'Barlow Condensed',sans-serif; color:#fff; overflow-wrap:anywhere; }
+  #bm-hover span { display:block; margin-top:2px; font:500 13px/1.35 'Barlow',sans-serif; color:#c9cdd3; } #bm-hover span:empty { display:none; }
   #bm-legend { position:absolute; left:14px; bottom:14px; width:190px; max-height:calc(100% - 90px); overflow:auto; background:var(--bg); border:1px solid var(--line); padding:8px 6px 6px; font:500 14px 'Barlow',sans-serif; color:var(--txt); }
   #bm-legend h4 { margin:0 6px 6px; font:600 14px 'Barlow Condensed',sans-serif; letter-spacing:.18em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:baseline; }
   #bm-legend h4 small { font:500 11px 'Barlow',sans-serif; letter-spacing:0; text-transform:none; color:var(--dim); }
@@ -192,7 +196,7 @@
   #bm-legend i.pill { width:20px; margin:0 -3px; background:rgba(13,16,22,.82); border:1.5px solid #2c9bff; border-radius:7px; }
   #bm-legend i.live { background:#fff; border:3px solid #2c9bff; }
   #bm-legend i.goal { background:#ffd400; border-color:#111; border-radius:0; transform:rotate(45deg) scale(.8); }
-  #bm-legend i.me { border:0; border-radius:0; background:#ffb400; clip-path:polygon(50% 0,100% 55%,68% 55%,68% 100%,32% 100%,32% 55%,0 55%); }
+  #bm-legend i.me { border:0; border-radius:0; background:#ff2a2a; clip-path:polygon(50% 0,100% 55%,68% 55%,68% 100%,32% 100%,32% 55%,0 55%); }
   #bm-legend i.edge { height:0; background:none; border:0; border-top:2.5px dashed #e0442e; border-radius:0; }
   #bm-nav { position:absolute; right:14px; bottom:14px; width:210px; background:var(--bg); border:1px solid var(--line); border-top:3px solid #19a3ff; padding:8px 6px 6px; font:500 14px 'Barlow',sans-serif; color:var(--txt); }
   #bm-nav h4 { margin:0 6px 6px; font:600 14px 'Barlow Condensed',sans-serif; letter-spacing:.18em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
@@ -474,6 +478,7 @@
 <body>
 <canvas id="c"></canvas>
 
+<div id="menuwall" hidden></div>
 <div id="menu">
   <header id="topbar">
     <button class="tb-back nav" id="m-back" aria-label="Tagasi">‹</button>
@@ -786,7 +791,7 @@
   <div id="lvlup"><small>Uus level</small><b id="lu-n">2</b><p id="lu-sub"></p></div>
   <div id="card"></div>
   <div id="tlnbar"><div class="hd"><b>Tallinna märgid</b><em id="tb-n">0 / 100</em></div><div class="trk"><i id="tb-fill"></i><span data-c="celica" style="left:25%"><img src="/cars/celica.webp" alt=""></span><span data-c="r34" style="left:50%"><img src="/cars/r34.webp" alt=""></span><span data-c="gryaris" style="left:75%"><img src="/cars/gryaris.webp" alt=""></span><span data-c="f40" style="left:100%"><img src="/cars/f40.webp" alt=""></span></div><small id="tb-next"></small></div>
-  <div id="mapframe"><canvas id="mini"></canvas><svg class="car" id="minicar" viewBox="-12 -15 24 29"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="#ffb400" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg><span class="key">M</span><i id="mapgrip"></i></div>
+  <div id="mapframe"><canvas id="mini"></canvas><svg class="car" id="minicar" viewBox="-12 -15 24 29"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="#ff2a2a" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"/></svg><span class="key">M</span><i id="mapgrip"></i></div>
   <div id="mp" data-mp="hud"></div>
   <div id="fps">-- FPS</div>
   <canvas id="tacho" width="500" height="500"></canvas>
@@ -814,6 +819,7 @@
     <button id="bm-x" aria-label="Sulge">✕</button>
   </div>
   <div id="bm-legend"></div>
+  <div id="bm-hover"><small></small><b></b><span></span></div>
   <div id="bm-nav"><h4>Navigeeri<small id="bm-nav-s"></small></h4><button id="bm-pick">Vali kaardilt</button><button id="bm-n-fuel">Lähim tankla</button><button id="bm-n-wash">Lähim pesula</button><button id="bm-n-shop">Lähim töökoda</button><button id="bm-n-food">Lähim söögikoht</button><button id="bm-n-x">Tühista teekond</button></div>
   <div class="tip" id="bm-tip">Lohista | rullik suumib | kliki = teleport | <b>M</b> sulgeb</div>
 </div>

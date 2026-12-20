@@ -39,3 +39,20 @@ paths:
 - Seen headless at 1280 x 720 and 390 x 844: minimap, big map at four zooms, both themes. **Not seen on a real phone; the
   main-thread path (no OffscreenCanvas) was not run.**
 - src/devmap.js (tallinn.racing/map/dev) still uses the Maa-amet photo: fault marks are judged against the real picture.
+
+## Smooth minimap, the red arrow, cards on the markers (20 Dec 2026, afternoon)
+- Martin: the minimap stutters; his own arrow is as yellow as the main roads; a marker should say what it is under the cursor or
+  the crosshair.
+- Measured on the benchmark's drive at 130 km/h (45 s, headless): 39 redraws, 5 of them (8 at 2x pixels) with blown-up stand-in
+  tiles; now 12 and none. A redraw's JS was never the cost (under 5 ms), the picture jumping was.
+- renderMinimap: the canvas is 240 % of the frame (index.html `#mapframe canvas`), drawn again after 35 % of the frame's width; its
+  centre is rounded to the map's own pixels, so two pictures in a row lie exactly over each other; `prefetchTiles` (map.js) keeps the
+  9 x 9 tiles round the car (7 x 7 on touch) drawn, behind whatever a map on screen waits for; a new tile redraws the minimap only when
+  its last picture was `partial`; it follows `vehicle.vpos`. `miniStamp` = what can turn grey or vanish (found places, badges,
+  crates): add a new kind of marker's count there, or it stays up to 70 px of driving out of date.
+- The whole map as tiles would be ~500 MB of pictures: not kept. The data under them (public/map2d) is cached a day (_headers).
+- You are red with a white edge on every map: `ME_COL` in map.js, `#minicar` and the legend's `i.me` in index.html. All three together.
+- `TileMap.hit( px, py )` finds the marker under a point over draw()'s own layers: **a new layer of markers goes into both**.
+  main.js `bigHover` / `hoverText` fill the card `#bm-hover`; `hov.by` is 'mouse', or 'cross' (the middle of the map) after the pad,
+  the arrow keys or a finger moved the map. A marker needs `name` (the mark functions give it).
+- Seen headless at 1280 x 720 (both themes, every kind of marker) and 390 x 844. Not on a real phone or with a real pad.

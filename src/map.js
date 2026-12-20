@@ -6,6 +6,7 @@ import { AREA_EN, areaAt, inArea } from './area.js';
 import { THEMES, renderTile } from './map2d.js';
 
 const GRID_E = 40500, GRID_N = 5993000, RES0 = 4000; // L-EST tile grid: origin and m/px at zoom 0
+export const ME_COL = '#ff2a2a'; // you on every map (index.html #minicar and the legend's `me` have the same)
 const MAXZ = 15; // 31 m tiles: the vector data stays sharp where the photo ended at 14
 
 // ---- theme: dark or light, for every map at once (main.js keeps the player's pick in store `mapth`) ----
@@ -60,7 +61,7 @@ function askTile( th, z, x, y ) {
 const cache = new Map();
 let gen = 0; // bumps whenever a tile becomes drawable, so cached maps know to redraw
 export const tileGen = () => gen;
-function tile( layer, z, x, y, pin = false ) {
+function tile( layer, z, x, y, pin = false, ahead = false ) {
 
 	const key = layer + z + '/' + x + '/' + y;
 	const now = performance.now();
@@ -77,14 +78,16 @@ function tile( layer, z, x, y, pin = false ) {
 
 		}
 
-		t = { img: null, ok: false, used: now, dead: false, pin, fail: 0, nums: null, key, z, x, y, seq: 0, ord: 0 };
+		t = { img: null, ok: false, used: now, dead: false, pin, far: false, fail: 0, nums: null, key, z, x, y, seq: 0, ord: 0 };
 		cache.set( key, t );
 		pending.push( t );
 
 	}
 
 	if ( pin ) t.pin = true;
-	t.used = now; t.seq = drawSeq; t.ord = drawOrd ++;
+	t.used = now;
+	if ( ahead ) { if ( ! t.seq ) { t.seq = - 1; t.ord = aheadOrd ++; } return t; } // drawn ahead: after everything a map asked for
+	t.seq = drawSeq; t.ord = drawOrd ++; t.far = false;
 	if ( pending.length ) pump();
 	return t;
 
@@ -93,7 +96,7 @@ function tile( layer, z, x, y, pin = false ) {
 // Tiles wait here and go to the worker four at a time: the latest draw's first, nearest its centre first, so a map that is
 // zoomed or dragged fast does not wait behind tiles nobody looks at any more (those are dropped and asked for again if needed).
 const pending = [];
-let active = 0, drawSeq = 0, drawOrd = 0;
+let active = 0, drawSeq = 0, drawOrd = 0, aheadOrd = 0;
 function pump() {
 
 	while ( active < 4 && pending.length ) {
@@ -102,7 +105,7 @@ function pump() {
 		for ( let i = 1; i < pending.length; i ++ ) { const a = pending[ i ], b = pending[ bi ]; if ( a.seq > b.seq || ( a.seq === b.seq && a.ord < b.ord ) ) bi = i; }
 		const t = pending.splice( bi, 1 )[ 0 ];
 		if ( t.dead ) continue;
-		if ( ! t.pin && performance.now() - t.used > 4000 ) { t.dead = true; if ( cache.get( t.key ) === t ) cache.delete( t.key ); gen ++; continue; }
+		if ( ! t.pin && ! t.far && performance.now() - t.used > 4000 ) { t.dead = true; if ( cache.get( t.key ) === t ) cache.delete( t.key ); gen ++; continue; }
 		active ++;
 		const th = theme;
 		askTile( th, t.z, t.x, t.y ).then( r => {
@@ -118,6 +121,32 @@ function pump() {
 	}
 
 }
+
+// Tiles round the car drawn ahead of need (20 Dec 2026, Martin: the minimap stutters; it redrew with blown-up stand-ins and
+// again when the sharp tiles came). `n` tiles each way from the point, at the zoom a map of `mpp` metres a CSS pixel uses,
+// nearest first and always behind what a map on the screen waits for. Called every second or so, so they also stay in the cache.
+export function prefetchTiles( E, N, mpp, n ) {
+
+	const z = zoomOf( mpp / Math.min( 2, window.devicePixelRatio || 1 ) ), tileM = RES0 / 2 ** z * 256;
+	const cx = ( E - GRID_E ) / tileM - 0.5, cy = ( N - GRID_N ) / tileM - 0.5, X = Math.round( cx ), Y = Math.round( cy ), L = [];
+	for ( let y = Y - n; y <= Y + n; y ++ ) for ( let x = X - n; x <= X + n; x ++ ) L.push( [ ( x - cx ) ** 2 + ( y - cy ) ** 2, x, y ] );
+	L.sort( ( a, b ) => a[ 0 ] - b[ 0 ] );
+	const now = performance.now();
+	for ( const [ , x, y ] of L ) {
+
+		const have = cache.get( 'foto' + z + '/' + x + '/' + y );
+		if ( have ) { if ( ! have.fail ) { have.used = now; if ( ! have.ok ) have.far = true; continue; } }
+		const t = tile( 'foto', z, x, y, false, true );
+		if ( ! t.ok && ! t.fail ) t.far = true;
+
+	}
+
+	pump();
+
+}
+
+// the zoom level whose pixels are about the size of a screen pixel (`m`: metres a device pixel)
+const zoomOf = m => Math.max( 5, Math.min( MAXZ, Math.ceil( Math.log2( RES0 / m ) - 0.25 ) ) );
 
 // ---- street names: drawn over the tiles (a name inside a tile would be cut at its edge); city/streets.json, one label at
 // the middle of each named line, the longest streets first ----
@@ -190,6 +219,38 @@ export class TileMap {
 
 	}
 
+	// What a marker under the point (CSS pixels) is: { layer, q, x, y } or null. Nearest first; of two as near the one drawn later.
+	// The layers are the ones draw() puts markers on, in its order; a hidden layer (legend) has nothing to find.
+	hit( px, py, reach = 14 ) {
+
+		if ( ! this.w || this.rotate ) return null;
+		const k = 1 / this.mpp, off = this.off;
+		let best = null, bd = reach;
+		const look = ( layer, list, hidden ) => {
+
+			if ( ! list || hidden ) return;
+			for ( const q of list ) {
+
+				if ( layer === 'events' && off.has( q.kind === 'step' ? 'view' : q.kind ) ) continue;
+				const x = this.w / 2 + ( q.E - this.E ) * k, y = this.h / 2 + ( this.N - q.N ) * k;
+				// a district's badge is a pill, the rest are discs and squares
+				const d = layer === 'districts' ? ( Math.abs( x - px ) < 60 && Math.abs( y - py ) < 13 ? bd - 1e-3 : Infinity ) : Math.hypot( x - px, y - py );
+				if ( d <= bd ) { bd = d; best = { layer, q, x, y }; }
+
+			}
+
+		};
+		look( 'districts', this.districts, off.has( 'dist' ) );
+		for ( const n of [ 'fuel', 'charge', 'wash', 'shop', 'food' ] ) look( n, this[ n ], off.has( n ) );
+		look( 'events', this.events ); look( 'tasks', this.tasks ); look( 'marks', this.marks );
+		// (a goal without a name of its own leaves the word to the place it stands on)
+		if ( best === null || ( this.goal && this.goal.label ) ) look( 'goal', this.goal && [ this.goal ] );
+		look( 'live', this.live, off.has( 'live' ) ); look( 'places', this.places );
+		look( 'car', this.car && [ this.car ] );
+		return best;
+
+	}
+
 	// CSS pixel inside the canvas -> L-EST
 	toEN( px, py ) {
 
@@ -209,7 +270,8 @@ export class TileMap {
 		ctx.fillStyle = THEMES[ theme ].bg;
 		ctx.fillRect( 0, 0, this.canvas.width, this.canvas.height );
 		// zoom level whose pixels are about the size of a screen pixel
-		const z = Math.max( 5, Math.min( MAXZ, Math.ceil( Math.log2( RES0 / ( this.mpp / d ) ) - 0.25 ) ) );
+		const z = zoomOf( this.mpp / d );
+		this.partial = this.labels && ! labels; // something of this picture is still on its way (main.js: the minimap draws again only then)
 		const tileM = RES0 / 2 ** z * 256;
 		const k = 1 / this.mpp; // CSS px per metre
 		ctx.setTransform( d, 0, 0, d, 0, 0 );
@@ -234,6 +296,7 @@ export class TileMap {
 				const x = ( e0 - this.E ) * k, y = ( this.N - n1 ) * k, s = tileM * k;
 				const t = tile( layer, z, tx, ty );
 				if ( t.ok ) { if ( t.img ) ctx.drawImage( t.img, x, y, s + 0.6, s + 0.6 ); if ( t.nums ) numTiles.push( t.nums ); continue; }
+				this.partial = true;
 				// not loaded yet: a scaled-up parent tile keeps the map from flashing
 				for ( let up = 1; z - up >= 5; up ++ ) {
 
@@ -545,8 +608,17 @@ export class TileMap {
 			const sc = this.rotate ? 1 : 1.25;
 			ctx.scale( sc, sc );
 			ctx.beginPath(); ctx.moveTo( 0, - 13 ); ctx.lineTo( 10, - 1.5 ); ctx.lineTo( 3.6, - 1.5 ); ctx.lineTo( 3.6, 12 ); ctx.lineTo( - 3.6, 12 ); ctx.lineTo( - 3.6, - 1.5 ); ctx.lineTo( - 10, - 1.5 ); ctx.closePath(); // a real arrow with a tail: which end is the nose is clear
-			ctx.fillStyle = '#ffb400'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.fill(); ctx.stroke();
+			// red with a white edge (Martin, 20 Dec 2026: the yellow one drowned in the yellow main roads)
+			ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 5.5; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.stroke(); ctx.fillStyle = ME_COL; ctx.fill();
 			ctx.restore();
+
+		}
+
+		// the marker the cursor or the crosshair is on (main.js bigHover): a ring round it
+		if ( this.hot && this.hot.layer !== 'districts' ) {
+
+			const q = this.hot.q; ctx.beginPath(); ctx.arc( ( q.E - this.E ) * k, ( this.N - q.N ) * k, this.hot.layer === 'goal' ? 28 : 13, 0, 7 );
+			ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
 
 		}
 

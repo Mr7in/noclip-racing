@@ -18,3 +18,7 @@
 # a track keeps its file once it is out; the list (music.json) is still checked every time
 /music/*.mp3
   Cache-Control: public, max-age=2592000
+
+# the 2D map's data changes only with a new map version; a day without asking again saves a round trip a file
+/map2d/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

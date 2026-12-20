@@ -922,3 +922,10 @@ body.nrw #menu #v-garage .gi-b #glock { flex:1 1 100%; }
 #v-garage #geng-info:empty { display:none; }
 /* nine tabs do not fit one line on a computer: they wrap */
 body:not(.nrw):not(.short) #menu #v-garage .gcat { flex-wrap:wrap; }
+
+/* Until the city behind the menu is whole (main.js, "the city behind the menu") the menu stands on the loading screen's picture.
+   The blur is drawn once; only the opacity moves. The garage has its own scene: no picture there. */
+#menuwall { position:fixed; inset:-3rem; z-index:19; background:#0b0e15 center/cover no-repeat; filter:blur(14px) brightness(.5); transition:opacity .8s; pointer-events:none; }
+#menuwall.out { opacity:0; }
+#menuwall[hidden], body.view-garage #menuwall { display:none; }
+@media (prefers-reduced-motion:reduce) { #menuwall { transition:none; } }
