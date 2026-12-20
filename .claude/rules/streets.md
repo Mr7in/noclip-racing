@@ -538,3 +538,17 @@ paths:
 - 10437,-1270 (Maardu, way 4854): the map read the pipe bridge over the street as the street, 1.5 m up within 7 m. A scan of every street of kinds 1 and 2 with its rows (over 12 % with a bend of 12 %+ beside it, 0.7 m+) found five on the map:
   also 6327,-9668 (5925), 18860,-6600 (13071), 9468,-4468 (9716), -8473,-1422 (4254: two corrected runs of bare-ways.py with 12 m of the map's old height left between them). All on the 1 m bare ground now, rows in hand-rows.json;
   9478,-4468 is a real bank (14 %). invariants.mjs 17 runs the scan. Read rows along the line between their points, as `levelOn` does: they are thinned, and a test of the points alone finds 94 false ones.
+
+## Kinks of a street's own all over the map, and the west's rows without ids: kinks.py, bare-ways.py NEAR (map health, 20 Dec 2026, midday)
+- `scripts/levels/kinks.py` lists every place where a kind-1 or 2 street bends over 0.45 m in 15 m each way and the 1 m bare ground under it does not: crowns, hedges and old banks read into its height. 266 on the map, up to
+  2.1 m (2949,182; 964,435; -31170,4616; -5338,4389), none of them seen by lanes.py or steps.py: the climb is spread over 10..20 m. `fix` lays them on the bare ground with bare-ways.py's new mode `NEAR` (only within 100 m of
+  the place, eased over 40 m with a smooth curve, and a crown over the street no longer makes it a "ramp?": only a surface at the way's own level off the ground does). 266 -> 108; left: ways by walls and decks (`blocked`), real
+  banks, `WILD` (lanes over dunes and quarries) and scripts/levels/kink-off.json (came out worse).
+- **The west's ways have rows now**: way-levels.json `west` is a list of profiles WITHOUT ids (the numbers change with every build of the west); roads.js `westLevel` finds a point's profile by place (0.5 m) and by the height the
+  map has there (y + dy, 0.25 m, so a road over or under it is not taken). The scripts keep them by this version's id + 1e6 in scripts/levels/west-rows.json. After a new west build run kinks.py fix again: invariants.mjs 18 fails
+  when a profile lies on no way.
+- **The ring road at Harku (-12197,13607)**: its embankments were half built when the surface model was flown, so the map had the carriageways 1..3 m apart in height with concrete walls between them. The ground model is younger and
+  shows the finished road: bare-ways.py `NEWER` (places where it counts alone, right up to the bridge's ends), and false-walls.py takes the walls out. A verdict `stale` against the surface model does not mean the place is right:
+  look at the ground model first.
+- Not done: 900 runs (112 km) in the west and 340 (34 km) in the old area lie 0.45..1 m under the ground evenly, without a kink: `KIND=2 bare-ways.py` lists them. Their rows would add some 900 KB to way-levels.json, which goes to
+  every player at the start: they need a file of their own, read by place (per 2 km square) first.

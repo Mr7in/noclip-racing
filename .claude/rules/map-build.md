@@ -363,6 +363,9 @@ paths:
   Not in it: paving and walls over the asphalt (lanes.py feels those), the turns at junctions, tunnels. view.py with the car standing on the place hides it: look from 14..22 m.
 - The first cause it found: the 5 m ground mesh stood over a street that runs in a hollow (green patches in the asphalt, 2668,372; -4883,1014; a sawtooth edge at -1562,-1091). roads.js `c.dip` did this only for blended forks; now for every street cell a metre inside
   the edge where the ground stands over the drawn asphalt. 15 squares 43 -> 25 places, none new.
+- **The edges of the big roads out of town: `python3 scripts/health/edges.py [N | "x,z" ... | list]`** (20 Dec 2026; roll-edges.js). Martin handed it over the same day: lanes.py rolls only the wheel tracks. Lines 0.4 m inside the asphalt's
+  edge and 0.6 / 1.5 m outside it on every kind-1 and 2 road out of town: `step` 0.15 m+ from one half metre to the next, `lip` 0.15 m+ within a quarter of a metre across. Recall: without the verge (`RECALL=1`) 102 places in
+  Paldiski mnt's square -28125,11625, with it 0. Its finds are not judged yet and it is in neither D1 nor the gate: look at the first 20 before it goes there. First: 39 places at Harku (-12197,13607), 13 at Saue (-10121,15078).
 - Detectors still to build, in this order, specs in the project doc: 3 generator
   invariants, 4 near-coplanar surfaces (facade flicker, asphalt slivers), 5 the game's own motion log (nightly on Martin's RTX
   desktop and sampled from players), then street furniture clearance.

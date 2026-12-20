@@ -17,6 +17,7 @@ PLACES = [
 	[ -5485, 5575, -5455, 5590, 'all' ], # Nõmme, the street through the wood (-5470,5583)
 	[ 4360, 1436, 4556, 1475, 'all' ],   # the service road through the Ülemiste rail yard (4451,1455): the 1 m lidar is level across it
 	[ 2945, 1247, 3005, 1279, 'all' ],   # Peterburi tee's north edge by T1 (2986,1269): a low grass bank
+	[ -12345, 13545, -12085, 13660, 'all' ], # ring road at Harku (-12197,13607): carriageways mapped 2 m apart in height, walls between and beside them; one level road on a grass bank (photo 2023)
 ]
 def height( x, z ):
 	E, N = x + 542000, 6589000 - z; e, n = int( E // 5000 ) * 5, int( N // 5000 ) * 5

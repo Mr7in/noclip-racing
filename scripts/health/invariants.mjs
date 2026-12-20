@@ -2,7 +2,7 @@
 // Each block is one shipped cause (project doc claude/kaardiagent-skoop.md, "Raamistik 2"). What only a browser can tell is in golden.json.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import assert from 'node:assert/strict';
 import { blendForks, forkWays, STEEP } from '../../src/forks.js';
-import { wayIds } from '../../src/way-ids.js';
+import { WEST_ID, wayIds } from '../../src/way-ids.js';
 import { levelTram } from '../../src/tram-decks.js';
 const ROOT = path.join( path.dirname( fileURLToPath( import.meta.url ) ), '..', '..' ), N = 250;
 const run = g => { let r; do r = g.next(); while ( ! r.done ); return r.value; };
@@ -330,7 +330,10 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 // stretch between them at the map's old height (20 Dec 2026). Over 12 % with a bend of 12 %+ beside it, 0.7 m+, streets of kinds 1 and 2 with the rows of way-levels.json
 {
 
-	const W = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'way-levels.json' ), 'utf8' ) ).ways, dir = path.join( ROOT, 'public', 'city' ), bad = new Set();
+	const LV = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'way-levels.json' ), 'utf8' ) ), W = LV.ways, dir = path.join( ROOT, 'public', 'city' ), bad = new Set(), bend = new Set(); let used = new Set();
+	// (the west's profiles have no way id: roads.js `westLevel` finds them by place and the map's own height, and so does this)
+	const WB = LV.west.map( P => [ P, Math.min( ...P.map( q => q[ 0 ] ) ) - 1, Math.max( ...P.map( q => q[ 0 ] ) ) + 1, Math.min( ...P.map( q => q[ 1 ] ) ) - 1, Math.max( ...P.map( q => q[ 1 ] ) ) + 1 ] );
+	const west = ( x, z, y ) => { for ( const [ P, a, b, c, e ] of WB ) if ( x > a && x < b && z > c && z < e ) for ( let i = 0; i + 1 < P.length; i ++ ) { const p = P[ i ], q = P[ i + 1 ], dx = q[ 0 ] - p[ 0 ], dz = q[ 1 ] - p[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - p[ 0 ] ) * dx + ( z - p[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ), v = p[ 2 ] + ( q[ 2 ] - p[ 2 ] ) * t; if ( Math.hypot( p[ 0 ] + dx * t - x, p[ 1 ] + dz * t - z ) < 0.5 && Math.abs( v + p[ 3 ] + ( q[ 3 ] - p[ 3 ] ) * t - y ) < 0.25 ) { used.add( P ); return v; } } return y; };
 	const lev = ( P, x, z, y ) => { let b = 0.8; for ( let i = 0; i + 1 < P.length; i ++ ) { const a = P[ i ], c = P[ i + 1 ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ), e = Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ); if ( e < b ) { b = e; y = a[ 2 ] + ( c[ 2 ] - a[ 2 ] ) * t; } } return y; };
 	for ( const f of fs.readdirSync( dir ).filter( f => /^pk_o_.*\.txt$/.test( f ) ) ) for ( const line of fs.readFileSync( path.join( dir, f ), 'utf8' ).split( '\n' ) ) {
 
@@ -339,14 +342,22 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 		wayIds( d, 40500 + a * N, 5993000 + b * N );
 		for ( const w of d.w || [] ) {
 
+			if ( w[ 0 ] === 3 && w[ 12 ] >= WEST_ID && Array.isArray( w[ 9 ] ) ) w[ 9 ].forEach( ( y, k ) => west( w[ 7 ][ 2 * k ], w[ 7 ][ 2 * k + 1 ], y ) );
 			if ( w[ 0 ] > 2 || w[ 4 ] || w[ 10 ] || ! w[ 9 ] ) continue;
-			const F = w[ 7 ], P = W[ w[ 12 ] ], Y = P ? w[ 9 ].map( ( y, k ) => lev( P, F[ 2 * k ], F[ 2 * k + 1 ], y ) ) : w[ 9 ], L = k => Math.hypot( F[ 2 * k ] - F[ 2 * k - 2 ], F[ 2 * k + 1 ] - F[ 2 * k - 1 ] ), g = k => ( Y[ k ] - Y[ k - 1 ] ) / Math.max( 1, L( k ) );
+			const F = w[ 7 ], P = W[ w[ 12 ] ], Y = P ? w[ 9 ].map( ( y, k ) => lev( P, F[ 2 * k ], F[ 2 * k + 1 ], y ) ) : w[ 12 ] >= WEST_ID ? w[ 9 ].map( ( y, k ) => west( F[ 2 * k ], F[ 2 * k + 1 ], y ) ) : w[ 9 ], L = k => Math.hypot( F[ 2 * k ] - F[ 2 * k - 2 ], F[ 2 * k + 1 ] - F[ 2 * k - 1 ] ), g = k => ( Y[ k ] - Y[ k - 1 ] ) / Math.max( 1, L( k ) );
 			for ( let k = 1; k < Y.length; k ++ ) if ( L( k ) > 3 && Math.abs( Y[ k ] - Y[ k - 1 ] ) > 0.7 && Math.abs( g( k ) ) > 0.12 && ( k > 1 && Math.abs( g( k ) - g( k - 1 ) ) > 0.12 || k + 1 < Y.length && Math.abs( g( k ) - g( k + 1 ) ) > 0.12 ) ) bad.add( w[ 12 ] + '@' + Math.round( F[ 2 * k ] ) + ',' + Math.round( F[ 2 * k + 1 ] ) );
+			// 18. nor does it bend by more than 1 m over 15 m each way (20 Dec 2026: crowns, hedges and old banks read into 266 places of the kind-1 and 2 streets; bare-ways.py NEAR)
+			const S = [ 0 ]; for ( let k = 1; k < Y.length; k ++ ) S.push( S[ k - 1 ] + L( k ) );
+			const at = s => { let k = 1; while ( k < S.length - 1 && S[ k ] < s ) k ++; return Y[ k - 1 ] + ( Y[ k ] - Y[ k - 1 ] ) * ( s - S[ k - 1 ] ) / ( S[ k ] - S[ k - 1 ] || 1 ); };
+			for ( let s = 15; s < S[ S.length - 1 ] - 15; s += 5 ) if ( Math.abs( at( s - 15 ) + at( s + 15 ) - 2 * at( s ) ) > 1 ) { let k = 1; while ( S[ k ] < s ) k ++; bend.add( w[ 12 ] + '@' + Math.round( F[ 2 * k ] / 50 ) * 50 + ',' + Math.round( F[ 2 * k + 1 ] / 50 ) * 50 ); }
 
 		}
 
 	}
 	assert.ok( bad.size <= 1, `main streets with a jump in their own height: ${ [ ...bad ].join( ' ' ) } (one real bank stands, 9478,-4468)` );
+	console.log( `main streets: ${ bend.size } places bend over 1 m in 15 m, ${ LV.west.length - used.size } of the west's ${ LV.west.length } profiles find no way` );
+	assert.ok( bend.size <= 95, 'streets with a hump or dip of their own: ' + [ ...bend ].join( ' ' ) );
+	assert.ok( used.size === LV.west.length, 'a west profile in way-levels.json lies on no way: after a new west build run bare-ways.py again' );
 
 }
 console.log( 'map invariants: ok' );

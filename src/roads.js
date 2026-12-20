@@ -20,7 +20,7 @@ import { near as pitNear, pitAt, outside as pitOutside, dropWays as pitWays } fr
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import OFF_STREETS from './wall-streets.json'; // street points beside a wall that take the wall's ground correction: their own height is off the bare ground (scripts/walls/off-streets.py)
-import { wayIds } from './way-ids.js';
+import { WEST_ID, wayIds } from './way-ids.js';
 import { levelTram } from './tram-decks.js';
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import FOOT_LEVELS from './foot-levels.json'; // footbridges and the paths up to them, heights off the lidar (scripts/levels/foot-levels.py)
@@ -65,7 +65,7 @@ setOffStreets( OFF_STREETS );
 // cutting's floor within 12 m that stood at the old level move down by the same dy.
 const WLV = new Map( Object.entries( { ...WAY_LEVELS.ways, ...YARD } ).map( ( [ id, P ] ) => [ + id, P ] ) );
 // each profile's box + 12 m: most of them are nowhere near a given point
-const WLB = new Map( [ ...WLV.values() ].map( P => { let a = Infinity, b = - Infinity, c = Infinity, e = - Infinity; for ( const q of P ) { a = Math.min( a, q[ 0 ] ); b = Math.max( b, q[ 0 ] ); c = Math.min( c, q[ 1 ] ); e = Math.max( e, q[ 1 ] ); } return [ P, [ a - 12, b + 12, c - 12, e + 12 ] ]; } ) );
+const WLB = new Map( [ ...WLV.values(), ...( WAY_LEVELS.west || [] ) ].map( P => { let a = Infinity, b = - Infinity, c = Infinity, e = - Infinity; for ( const q of P ) { a = Math.min( a, q[ 0 ] ); b = Math.max( b, q[ 0 ] ); c = Math.min( c, q[ 1 ] ); e = Math.max( e, q[ 1 ] ); } return [ P, [ a - 12, b + 12, c - 12, e + 12 ] ]; } ) );
 function levelOn( P, x, z ) {
 
 	// nearest point of the profile: [ y, dy, distance ]; past its ends dy is the end's (0)
@@ -78,6 +78,14 @@ function levelOn( P, x, z ) {
 
 	}
 	return best;
+
+}
+// The same for the west's ways ( id over WEST_ID ): their numbers change with every build, so their profiles stand without one (`west`) and a point finds its
+// own by place: within 0.5 m of one that starts from the height the map has there ( y + dy, 0.25 m: a road over or under it does not ).
+function westLevel( x, z, y ) {
+
+	for ( const P of WAY_LEVELS.west || [] ) { const B = WLB.get( P ); if ( x < B[ 0 ] || x > B[ 1 ] || z < B[ 2 ] || z > B[ 3 ] ) continue; const L = levelOn( P, x, z ); if ( L && L[ 2 ] < 0.5 && Math.abs( L[ 0 ] + L[ 1 ] - y ) < 0.25 ) return L[ 0 ]; }
+	return null;
 
 }
 // the drop for something else at ( x, z, y ): within 12 m of a fixed way and at its old level (0.6 m), else 0
@@ -286,8 +294,9 @@ function wayLevels( d ) {
 	for ( const w of d.w || [] ) {
 
 		const P = WLV.get( w[ 12 ] );
-		if ( ! P || ! Array.isArray( w[ 9 ] ) ) continue;
+		if ( ! Array.isArray( w[ 9 ] ) || ! P && ! ( w[ 12 ] >= WEST_ID ) ) continue;
 		const F = w[ 7 ];
+		if ( ! P ) { if ( ! w[ 4 ] && ! w[ 10 ] ) for ( let k = 0; k < w[ 9 ].length; k ++ ) { const y = westLevel( F[ 2 * k ], F[ 2 * k + 1 ], w[ 9 ][ k ] ); if ( y !== null ) { w[ 9 ][ k ] = y; any = true; } } continue; }
 		for ( let k = 0; k < w[ 9 ].length; k ++ ) { const L = levelOn( P, F[ 2 * k ], F[ 2 * k + 1 ] ); if ( L && L[ 2 ] < 1 ) { w[ 9 ][ k ] = L[ 0 ]; any = true; } }
 
 	}
@@ -295,7 +304,7 @@ function wayLevels( d ) {
 	if ( G && d.gi ) for ( let k = 0, q = 0; k < G.length; k += 10, q ++ ) {
 
 		const P = WLV.get( d.gi[ q ] );
-		if ( ! P ) continue;
+		if ( ! P ) { if ( d.gi[ q ] >= WEST_ID ) for ( const e of [ 0, 3 ] ) { const y = westLevel( G[ k + e ], G[ k + e + 1 ], G[ k + e + 2 ] ); if ( y !== null ) { G[ k + e + 2 ] = y; any = true; } } continue; }
 		for ( const e of [ 0, 3 ] ) { const L = levelOn( P, G[ k + e ], G[ k + e + 1 ] ); if ( L && L[ 2 ] < 1 ) { G[ k + e + 2 ] = L[ 0 ]; any = true; } }
 
 	}

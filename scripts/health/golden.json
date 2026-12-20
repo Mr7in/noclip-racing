@@ -418,5 +418,33 @@
   "z": 14035,
   "what": "a strip of 1 x 12 m between the ring road's lanes open down to the roof of the street tunnel under it",
   "check": "holes.py: no hole within 15 m; picture from above"
+ },
+ {
+  "id": "harku-ring-road",
+  "x": -12197,
+  "z": 13607,
+  "what": "the ring road's two carriageways and the slip road were mapped 0.9..3 m apart in height with concrete walls between and beside them",
+  "check": "lanes.py: no place in the square; no wall between the carriageways (false-walls.py PLACES), one level across on the picture"
+ },
+ {
+  "id": "own-hump-centre",
+  "x": 964.4,
+  "z": 435.4,
+  "what": "a 1.4 m dip of the street's own height over 40 m, the ground there is level",
+  "check": "kinks.py: not in the list; invariants.mjs 18"
+ },
+ {
+  "id": "own-hump-keila-joa",
+  "x": -31169.9,
+  "z": 4616,
+  "what": "a 2 m hump of the street's own height in the wood (crowns)",
+  "check": "kinks.py: not in the list; invariants.mjs 18"
+ },
+ {
+  "id": "own-hump-kind1",
+  "x": -5338.3,
+  "z": 4389.1,
+  "what": "a 0.7 m hump within 12 m on a main street",
+  "check": "kinks.py: not in the list; invariants.mjs 18"
  }
 ]
