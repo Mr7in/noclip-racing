@@ -9,7 +9,8 @@ import sys, os, json, glob, importlib.util
 HERE = os.path.dirname( os.path.abspath( __file__ ) )
 DTM = sys.argv[ 1 ]; TILES = [ tuple( map( int, a.split( ',' ) ) ) for a in sys.argv[ 2: ] ]
 tmp = os.path.join( os.environ.get( 'TMPDIR', '/tmp' ), 'walls-empty.json' ); json.dump( [], open( tmp, 'w' ) )
-sys.argv = [ 'build-walls.py', DTM, tmp ]
+# (the road pass looks at the ways round the tiles only: the whole map's took over 10 minutes, 20 Dec 2026)
+sys.argv = [ 'build-walls.py', DTM, tmp, '-', *map( str, ( min( t[ 0 ] for t in TILES ), min( t[ 1 ] for t in TILES ), max( t[ 0 ] for t in TILES ) + 1, max( t[ 1 ] for t in TILES ) + 1 ) ) ]
 spec = importlib.util.spec_from_file_location( 'bw', os.path.join( HERE, 'build-walls.py' ) ); bw = importlib.util.module_from_spec( spec ); spec.loader.exec_module( bw )
 OUT = bw.OUT; CHECK = bool( os.environ.get( 'CHECK' ) )
 

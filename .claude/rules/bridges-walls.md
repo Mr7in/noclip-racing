@@ -451,3 +451,6 @@ paths:
   bare ground; ground along three lines down the second: no step over 0.22 m per 0.5 m; not driven with physics. drop-walls.py also wanted w_538_6590 (pelguranna-3027, not run after that ramp was made): left as it is.
 - A street's own cell in a cutting (`corr` 2, no ground drawn) with nothing drawn on it gets a sheet at the street's level (`ownfloor` in roads.js): 4211,-61. The older floor sheet is left out in every chunk that has a piece of rock cutting.
 - holes.py did not see the fine ground beside walls (`c.wallMat`): six of its open places were that ground (-1010,3754 is a real grass strip), and four pokes at Laagna's car park (5480..5490,-393..-381) come up now that it does.
+- The sunk yard beside Laagna tee's bridge (5500,-350; 36.2 m, the car park east of it 42.5 m): its east wall is `laagna-yard-east` in hand-walls.json. The jump at 5496,-360 went with the bank. NOT in: the wall's north end (5488,-384 .. 5503,-370) and the west
+  one's (5484,-373 .. 5476,-389): within reach of the rock cutting the fine ground heaps up round them and the pokes grew (1.8 and 1 m2 -> 7.3 and 5.5). That corner (5480..5490,-393..-370) is the worst picture left on Laagna: walls.js walls and `CUT` walls have to share one foot there.
+- patch-walls.py gives build-walls' road pass the tiles' own box now: 3 s instead of 10 minutes and more.
