@@ -84,7 +84,8 @@ export async function rollHoles( g, T, x0, z0, radius ) {
 
 	};
 	for ( const c of near ) c.group.traverse( o => { if ( o.isMesh && ! o.isInstancedMesh && CAR.has( o.material ) ) raster( o, 'road', null, BODY.has( o.material ) ? 0.35 : 0.8 ); } );
-	const soils = new Set(); for ( const c of W.chunks.values() ) if ( c.ground ) soils.add( c.ground ); for ( const p of W.patches.values() ) if ( p.mesh && p.mesh.visible ) soils.add( p.mesh );
+	const soils = new Set(); for ( const c of near ) if ( c.wallMat ) c.group.traverse( o => { if ( o.isMesh && o.material === c.wallMat ) soils.add( o ); } ); // (the fine ground beside walls, src/walls.js: 7 of the first 22 "holes" were it)
+	for ( const c of W.chunks.values() ) if ( c.ground ) soils.add( c.ground ); for ( const p of W.patches.values() ) if ( p.mesh && p.mesh.visible ) soils.add( p.mesh );
 	for ( const m of soils ) {
 
 		const b = ( m.geometry.boundingBox || ( m.geometry.computeBoundingBox(), m.geometry.boundingBox ) ); if ( b.max.x < ax || b.min.x > ax + M * S || b.max.z < az || b.min.z > az + M * S ) continue;

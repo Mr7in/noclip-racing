@@ -4839,6 +4839,25 @@ export class Roads {
 				}
 
 			}
+			// a street's own cell in a cutting, where no ground is drawn, with nothing drawn on it either: a sheet at the street's level. The raster reaches half a street's width past a way's end, the
+			// ribbon does not: the sky showed through the yard where two sunk ramps end (4211,-61; also in a chunk with a rock cutting in it, which lays its floor under the rock's foot only)
+			if ( corr && R0 ) {
+
+				if ( TAG ) TAG( 'ownfloor' );
+				const T2 = LV[ 2 ]; let m = 0;
+				for ( let k = 0; k < N * N; k ++ ) {
+
+					if ( corr[ k ] < 2 || R0[ k ] !== R0[ k ] || T2 && T2[ k ] === T2[ k ] || DK && DK[ k ] === DK[ k ] ) continue;
+					const i = k % N, j = ( k - i ) / N, x0 = ox + i, z1 = oz - j, y = R0[ k ]; let hole = false;
+					for ( const q of [ 0, 1, G, G + 1 ] ) { const e = ( 2 * j + PM ) * G + 2 * i + PM + q; if ( ! ( TOP[ e ] > y - 0.5 ) ) { TOP[ e ] = y + 0.04; hole = any = true; if ( SRC ) SRC[ e ] = 'asphalt:ownfloor'; } }
+					if ( ! hole || pitAt( x0 + 0.5, z1 - 0.5, 1 ) || this.own && this.own( x0 + 0.5, z1 - 0.5 ) ) continue;
+					const A = B.asphalt, v = ( x, z ) => A.v( x, z, 0.04, deckLevel( R0, N, x - ox, oz - z, y ) );
+					A.quad( v( x0, z1 - 1 ), v( x0 + 1, z1 - 1 ), v( x0 + 1, z1 ), v( x0, z1 ) ); m ++;
+
+				}
+				c.ownFloor = m;
+
+			}
 			c.upY = any ? TOP : null;
 		}
 

@@ -447,3 +447,7 @@ paths:
 - `groundGaps` (streets.md) runs twice: what the first pass closed is a side for the second (52,2157; 5471,-357), and just past a walled strip a surface 0.35 m under its street counts as open (`rimLow`). Tram rails that lay in
   such a pit come up on the sheet: they were broken off for 20 m at the viaduct's south end.
 - 50 of the 142 squares with car decks and 15 more with holes.py: 22 -> 14 places in the city, none new; lanes.py 12 squares, none new. Test: invariants.mjs 13, golden.json.
+- Two more garage ramps the same morning: `center-1426` (under a house at its west end, only the open part is built) and `mustamae-4582` (a curved walls.js wall stood across its top, 27 m2 of pit); outline off the 2023 photo, floor off the 1 m
+  bare ground; ground along three lines down the second: no step over 0.22 m per 0.5 m; not driven with physics. drop-walls.py also wanted w_538_6590 (pelguranna-3027, not run after that ramp was made): left as it is.
+- A street's own cell in a cutting (`corr` 2, no ground drawn) with nothing drawn on it gets a sheet at the street's level (`ownfloor` in roads.js): 4211,-61. The older floor sheet is left out in every chunk that has a piece of rock cutting.
+- holes.py did not see the fine ground beside walls (`c.wallMat`): six of its open places were that ground (-1010,3754 is a real grass strip), and four pokes at Laagna's car park (5480..5490,-393..-381) come up now that it does.

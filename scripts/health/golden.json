@@ -348,5 +348,26 @@
   "z": 2141,
   "what": "an open slit between the deck and the street at its south end, rails broken off",
   "check": "holes.py: no hole within 20 m"
+ },
+ {
+  "id": "ramp-center-1426",
+  "x": 1428,
+  "z": 1016,
+  "what": "sunk garage ramp drawn as a level yard with a bent wall in it",
+  "check": "holes.py: no hole within 15 m; the floor at 1430,1014 is 13.3 m, the yard 16.2"
+ },
+ {
+  "id": "ramp-mustamae-4582",
+  "x": -4582,
+  "z": 4580,
+  "what": "sunk garage ramp closed by a curved wall across its top",
+  "check": "holes.py: no hole within 20 m; the car drives down from -4586,4598 to 19.2 m"
+ },
+ {
+  "id": "cut-yard-floor",
+  "x": 4211,
+  "z": -61,
+  "what": "the sky through the yard at the end of a lane in a cutting",
+  "check": "picture from above: no blue in the yard"
  }
 ]
