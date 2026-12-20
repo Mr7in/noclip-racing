@@ -51,6 +51,7 @@ ROOFS = [
 POINTS = [
 	[ 'Krooning', [ [ -14999.54, 12112.54 ], [ -14991.43, 12118.4 ], [ -14994.94, 12123.26 ], [ -15003.05, 12117.41 ] ] ], # Harku, the yard by the tank container (OSM node 1638082794)
 	[ 'Jetoil', [ [ -17666.86, 13950.86 ], [ -17662.25, 13940.87 ], [ -17656.8, 13943.39 ], [ -17661.41, 13953.37 ] ] ], # Keila diislipunkt, the white pump unit at the car park's east edge (node 8049704450)
+	[ 'Alexela', [ [ -11431.58, 1757.13 ], [ -11423.59, 1745.64 ], [ -11418.66, 1749.06 ], [ -11426.65, 1760.56 ] ] ], # by the caravan dealer: a pump unit on a forecourt beside the road (OSM node 6178499227)
 ]
 
 def rect( o ):

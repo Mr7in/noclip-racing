@@ -174,5 +174,5 @@ paths:
   read by hand: Circle K and Olerex Keila, Neste Keila's truck island (10 cm sheets), Alexela Paldiski (no 10 cm sheet there: the 25 cm
   TMS tiles, foto@LEST level 14). Jetoil Keila (a diesel pump unit, no roof) and Krooning by Harku (a tank container in a yard) were left out at first.
 - 20 Dec 2026 (Martin: add them too): fuel_fix.py `POINTS` = [ chain, forecourt outline ] read off the 25 cm photo; apply() adds each as
-  an open, unmanned station (`open`, `auto`, no pylon) unless a roof lies within 20 m. 137 roofs now. Still no station: Alexela
-  (-11425, 1752; a point in the old area) and two unnamed fuel areas south of Keila (-32426, 23449; -30253, 20939).
+  an open, unmanned station (`open`, `auto`, no pylon) unless a roof lies within 20 m. 137 roofs now. Alexela
+  (-11425, 1752) was added the same day the same way (138 roofs); the two unnamed fuel areas south of Keila (-32426, 23449; -30253, 20939) and Alexela (-24680, 35166) lie outside the play area.
