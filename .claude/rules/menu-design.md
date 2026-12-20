@@ -14,6 +14,7 @@ paths:
   - "src/emblem.js"
   - "src/emblem-editor.js"
   - "src/loadscreen.js"
+  - "src/loadframe.html"
   - "public/loading/**"
 ---
 
@@ -420,3 +421,19 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
 - **A figure nobody published is left out, not guessed** (most rally cars' 0-100 and top speed, the Roadster's size): its cell is not drawn.
   A new car needs its entry: `node scripts/car-info-test.mjs` (first in `npm test`) fails without one, and on a story over 290 characters.
 - A tab of the garage panel now opens at its top (the scroll box is shared, Andmed opened where the car list had been left).
+
+## The loading screen runs in its own process (20 Dec 2026, late morning)
+- Martin: the arrows lagged badly while loading; could the hints be a small app of their own. Cause: building the city holds the page's
+  thread for 0.3 .. 2.6 s at a time, so a key waited that long. Now everything on the screen (picture, hints, input, progress) is
+  `src/loadframe.html`, a page in an `<iframe sandbox="allow-scripts">`: Chrome and Edge give a sandboxed frame its own process.
+  **Never add allow-same-origin**, it puts the frame back on the game's thread. Other browsers (Firefox, Safari, some phones) show the
+  same screen on the one thread, with the old lag.
+- Measured headless with a key every 0.15 s: game thread blocked up to 2 656 ms, the hints answered in 28 ms at most (trips 19 ms).
+- `src/loadscreen.js` is the game's side (picks the picture, messages). The frame has no origin: no localStorage, no fonts without
+  CORS (public/_headers), absolute urls only. What the notes above say of `TIPS` and the input is in loadframe.html now;
+  `loadScreen.key` is `loadScreen.names`.
+- The frame has the keyboard while the screen is up. `loadScreen.press` hears a key or tap that is not for the hints (sound, the
+  gate), `loadScreen.held` the keys down, which main.js hands to `keys` when the drive starts. main.js' `blur` handler must not pause
+  for it (`loadScreen.open`). A new window blur / focus listener has to think of this too.
+- Every screen opens on a random hint (Martin), never the last one; `tr.tip` is gone. The picture pushes in slowly (scale 1.015 to 1.1
+  over 26 s with 1.2 % drift to a random side), off with prefers-reduced-motion.

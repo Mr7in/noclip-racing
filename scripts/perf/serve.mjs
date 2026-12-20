@@ -27,7 +27,7 @@ createServer( async ( req, res ) => {
 	let f = join( DIR, normalize( decodeURIComponent( u.pathname ) ).replace( /^(\.\.[/\\])+/, '' ) );
 	if ( existsSync( f ) && statSync( f ).isDirectory() ) f = join( f, 'index.html' );
 	if ( ! existsSync( f ) ) { res.writeHead( 404 ); res.end(); return; }
-	res.writeHead( 200, { 'content-type': TYPES[ extname( f ) ] || 'application/octet-stream', 'content-length': statSync( f ).size } );
+	res.writeHead( 200, { 'content-type': TYPES[ extname( f ) ] || 'application/octet-stream', 'content-length': statSync( f ).size, 'access-control-allow-origin': '*' } );
 	createReadStream( f ).pipe( res );
 
 } ).listen( PORT, '127.0.0.1', () => console.log( 'serving', DIR, 'on', PORT ) );

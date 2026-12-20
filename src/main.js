@@ -3868,6 +3868,7 @@ const touch = { left: false, right: false, gas: false, brake: false, hand: false
 const ctl = { throttle: 0, brake: 0, steer: 0, handbrake: false, spin: false, clutch: false, nitro: 0, wheel: false };
 
 addEventListener( 'pointerdown', () => audio.unlock() );
+window.loadScreen.press = () => audio.unlock(); // a key or a tap on the loading screen counts for the sound too
 addEventListener( 'pointerup', () => audio.unlock() ); // touch screens only count the lift of the finger as a gesture
 addEventListener( 'keydown', e => {
 
@@ -3967,7 +3968,7 @@ addEventListener( 'keydown', e => {
 
 }, true );
 addEventListener( 'keyup', e => keys.delete( e.code ) );
-addEventListener( 'blur', () => { if ( rpRec ) replayRecStop( false ); keys.clear(); rumbleStop(); if ( started && ! inMenu && ! paused && ! mapOpen && ! photo && ! replay ) setPaused( true ); } );
+addEventListener( 'blur', () => { if ( rpRec ) replayRecStop( false ); if ( window.loadScreen.open ) for ( const c of keys ) window.loadScreen.held.add( c ); keys.clear(); rumbleStop(); if ( window.loadScreen.open ) return; /* the loading screen's frame took the keyboard */ if ( started && ! inMenu && ! paused && ! mapOpen && ! photo && ! replay ) setPaused( true ); } );
 
 // the garage: A held for 2 s drives off with the car on the turntable, wherever the focus is (Martin, 9 Dec 2026).
 // The drive button fills up while it is held; letting go before that does nothing more than the press did.
@@ -5360,7 +5361,8 @@ function trySpawn( dt ) {
 	camLook.copy( pick );
 	camYaw = yaw;
 	hideStatus();
-	if ( booted ) loadScreen.hide();
+	// what the player holds down already counts: the keyboard was the loading screen's until now
+	if ( booted ) { loadScreen.hide(); for ( const c of loadScreen.held ) keys.add( c ); }
 	hist.length = 0;
 	vehicle.impact = 0; lastBang = false;
 	// the seconds after a trip are loading, not the graphics card: neither the tier governor nor the resolution scaler
@@ -5380,7 +5382,8 @@ let travelFrame = 0;
 var travelPic = ''; // the picture the next trip asks for (Polt's shift start)
 const loadScreen = window.loadScreen;
 // a hint's {nitro} as the player has it: the pad's button once a pad is in use, otherwise the key
-loadScreen.key = id => padSeen && CTL.padOf( id ) !== - 1 ? CTL.padNameOf( id, CTL.padKind( padLast ) ) : t( CTL.keyName( CTL.keyOf( id ).find( Boolean ) || '' ) );
+loadScreen.release = c => keys.delete( c ); // a key let go on the screen, heard after it left
+loadScreen.names = id => padSeen && CTL.padOf( id ) !== - 1 ? CTL.padNameOf( id, CTL.padKind( padLast ) ) : t( CTL.keyName( CTL.keyOf( id ).find( Boolean ) || '' ) );
 function travelShow() {
 
 	const r = game.run, d = r && ( r.T || r.S || r.Z ), a = spawning.at;
@@ -5445,11 +5448,13 @@ function loaded() {
 		if ( ! gating ) return;
 		gating = false;
 		clearInterval( pad );
+		loadScreen.press = null;
 		removeEventListener( 'pointerup', go ); removeEventListener( 'keydown', go );
 		audio.unlock();
 		hide();
 
 	};
+	loadScreen.press = go; // a key or a tap in the loading screen's frame
 	addEventListener( 'pointerup', go ); addEventListener( 'keydown', go );
 	pad = setInterval( () => {
 
@@ -5827,7 +5832,7 @@ function cycleCam() { const i = CAM_ORDER.indexOf( S.cam ); S.cam = CAM_ORDER[ (
 // ---------- HUD ----------
 function showStatus( a, b ) {
 
-	if ( ! booted ) { $( 'loadmsg' ).textContent = a; return; }
+	if ( ! booted ) { loadScreen.progress( 0, a ); return; }
 	const s = $( 'status' );
 	s.style.display = '';
 	s.textContent = a;
@@ -7922,7 +7927,7 @@ async function boot() {
 	// music starts with the page when the browser allows it; otherwise the loading screen waits for the first key press
 	audio.unlock();
 	loadScreen.progress( 0.2 );
-	try { await world.init(); } catch ( e ) { $( 'loadmsg' ).textContent = t( 'Oih! Linna andmeid ei saanud laadida.' ); return; }
+	try { await world.init(); } catch ( e ) { loadScreen.progress( 0, t( 'Oih! Linna andmeid ei saanud laadida.' ) ); return; }
 	world.treesReady.then( () => cardSetup( TIERS[ S.detail ] ) );
 	loadScreen.progress( 0.45 );
 	await game.load();

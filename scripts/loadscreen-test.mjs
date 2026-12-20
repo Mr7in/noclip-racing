@@ -1,11 +1,12 @@
 // The loading screen's hints and pictures (src/loadscreen.js): 50 hints in both languages, every {key} is a real action with the
 // default key the hint shows before the bundle is in, Martin's wording rules, every picture there in both sizes.
 import { readFileSync, existsSync } from 'node:fs';
-const noop = () => {}, el = () => ( { style: {}, classList: { add: noop, remove: noop, toggle: noop }, append: noop, addEventListener: noop, getAttribute: () => '', textContent: '' } );
-const win = { addEventListener: noop };
-new Function( 'window', 'document', 'localStorage', 'matchMedia', 'location', 'navigator', 'innerWidth', 'innerHeight', 'devicePixelRatio', 'setInterval', 'clearInterval', readFileSync( 'src/loadscreen.js', 'utf8' ) )(
-	win, { getElementById: el, createElement: el }, { getItem: () => null, setItem: noop }, () => ( { matches: false } ), { search: '' }, { language: 'et' }, 1440, 810, 1, () => 0, noop );
-const { tips, pics, keys } = win.loadScreen, bad = [];
+const page = readFileSync( 'src/loadframe.html', 'utf8' ), host = readFileSync( 'src/loadscreen.js', 'utf8' );
+const noop = () => {}, win = {}, sandbox = { window: win, parent: { postMessage: noop }, addEventListener: noop, matchMedia: () => ( { matches: false } ), document: { getElementById: () => ( { addEventListener: noop } ) } };
+new Function( ...Object.keys( sandbox ), page.split( '<script>' )[ 1 ].split( '</script>' )[ 0 ] )( ...Object.values( sandbox ) );
+const { TIPS: tips, KEYS: keys } = win.hints, pics = new Function( host.slice( host.indexOf( 'const PICS' ), host.indexOf( 'const NEAR' ) ) + 'return PICS;' )(), bad = [];
+for ( const id in keys ) if ( ! host.includes( `'${id}'` ) ) bad.push( 'loadscreen.js sends no name for {' + id + '}' );
+if ( ! host.includes( "/*FRAME*/''" ) ) bad.push( 'loadscreen.js: the place for the frame is gone' );
 if ( tips.length !== 50 ) bad.push( `${tips.length} hints, not 50` );
 const ctl = readFileSync( 'src/controls.js', 'utf8' ), NAME = { Space: 'Tühik', ShiftLeft: 'Shift' };
 const ids = new Set();

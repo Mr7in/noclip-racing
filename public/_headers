@@ -10,8 +10,10 @@
   Cache-Control: public, max-age=31536000, immutable
 
 # font files are never edited in place
+# (CORS: the loading screen's sandboxed frame has no origin of its own, src/loadframe.html)
 /fonts/*.woff2
   Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
 
 # a track keeps its file once it is out; the list (music.json) is still checked every time
 /music/*.mp3
