@@ -560,3 +560,16 @@ paths:
   screens (dash-rects.json; nvision74 needs mode "fit"). The white-edged shapes low behind the Ioniq's wheel are its pedals.
 - Checked in pictures: six views, lamp sheets, roof close-ups, icons, emblem, cockpit poses. Not checked: the real garage
   and a drive in the game (no map in the container), the sound by ear, a pad, a phone.
+
+## The Supra's cabin closed from the inside (20 Dec 2026)
+- Martin, with a cockpit picture: "fix the Supra's model inside, you can see through it". The export has no headliner, pillar trims or
+  front seats: the painted shell was the ceiling, sky showed between the roof's edge and the thinned window frames.
+- `scripts/models/supra-cabin.mjs` (run once on the published glb; after a fresh build-cars + split-paint run it again) adds
+  `cabin_lining` (the shell's triangles the cabin sees, 7 mm further in) and `cabin_trim` (a band round the windscreen, both side
+  openings and the rear window, the pillar behind the door glass, the dash corners); the white, grey and beige parts go dark. 8 600
+  triangles, 2 draws. An opening's edge is found by rays sweeping out from its middle until they meet paint. Gotcha: a band laid
+  straight on from the shell comes out over bulging glass and roof; it follows the chord to the glass and is clamped 9 mm
+  under the paint. Check the outside close up too (roof edge over the side windows), not only the cockpit.
+- car.js `SEATS.supra` (rounded, scale 0.88: the headrests came through the roof at full size). Seat pieces of all three `SEATS`
+  cars are now merged: two draws a seat instead of eleven.
+- The 930 has the same painted ceiling but no holes; the light copy (lod/supra.glb) is unchanged.

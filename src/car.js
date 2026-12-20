@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import { splitWheel, makeSteer, helmetMap } from './cockpit.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { encode, emblemCanvas } from './emblem.js';
 import { tunedWheel, paintRims, wheelsReady, OFFSETS, CAMBERS } from './wheels.js';
@@ -982,23 +984,35 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 		}
 
-		// front seats for the two models that came with an empty cabin (BMW E30, Porsche 930): sports seats of
+		// front seats for the models that came with an empty cabin (BMW E30, Porsche 930, Supra): sports seats of
 		// the period, measured to each cabin (hip point, floor, seat spacing).
-		const SEATS = { coupe: { z: - 0.36, floor: 0.24, x: 0.37, col: 0x1d1e22, cloth: 0x3a3c42 }, porsche: { z: - 0.22, floor: 0.2, x: 0.36, col: 0x121214, cloth: 0x1f2023 } }[ id ];
+		const SEATS = { coupe: { z: - 0.36, floor: 0.24, x: 0.37, col: 0x1d1e22, cloth: 0x3a3c42 }, porsche: { z: - 0.22, floor: 0.2, x: 0.36, col: 0x121214, cloth: 0x1f2023 }, supra: { z: - 0.58, floor: 0.22, x: 0.36, col: 0x101011, cloth: 0x4a1e04, s: 0.88, round: true } }[ id ];
 		if ( SEATS ) for ( const sx of [ 1, - 1 ] ) {
 
 			const g = new THREE.Group(), leather = new THREE.MeshStandardMaterial( { color: SEATS.col, roughness: 0.55 } ), cloth = new THREE.MeshStandardMaterial( { color: SEATS.cloth, roughness: 0.95 } );
-			const part = ( w, h, d, m, x, y, z, rx = 0 ) => { const b = new THREE.Mesh( new THREE.BoxGeometry( w, h, d ), m ); b.position.set( x, y, z ); b.rotation.x = rx; b.castShadow = true; g.add( b ); };
+			const box = ( w, h, d ) => SEATS.round ? new RoundedBoxGeometry( w, h, d, 2, Math.min( w, h, d ) * 0.4 ) : new THREE.BoxGeometry( w, h, d );
+			const part = ( w, h, d, m, x, y, z, rx = 0 ) => { const b = new THREE.Mesh( box( w, h, d ), m ); b.position.set( x, y, z ); b.rotation.x = rx; b.castShadow = true; g.add( b ); };
 			// cushion (front edge a little higher), its bolsters, the backrest leaning back with its bolsters, headrest
 			part( 0.34, 0.08, 0.48, cloth, 0, 0.2, 0.22, - 0.1 );
 			for ( const bx of [ 0.2, - 0.2 ] ) part( 0.08, 0.13, 0.5, leather, bx, 0.22, 0.22, - 0.1 );
 			const back = new THREE.Group(); back.position.set( 0, 0.2, - 0.02 ); back.rotation.x = - 0.3; g.add( back );
-			const bpart = ( w, h, d, m, x, y, z ) => { const b = new THREE.Mesh( new THREE.BoxGeometry( w, h, d ), m ); b.position.set( x, y, z ); b.castShadow = true; back.add( b ); };
+			const bpart = ( w, h, d, m, x, y, z ) => { const b = new THREE.Mesh( box( w, h, d ), m ); b.position.set( x, y, z ); b.castShadow = true; back.add( b ); };
 			bpart( 0.34, 0.6, 0.08, cloth, 0, 0.32, 0 );
 			for ( const bx of [ 0.2, - 0.2 ] ) bpart( 0.08, 0.5, 0.15, leather, bx, 0.28, 0.02 );
 			bpart( 0.24, 0.16, 0.09, leather, 0, 0.72, - 0.01 );
 			part( 0.42, 0.1, 0.42, leather, 0, 0.08, 0.2 ); // the base and runners
-			g.position.set( sx * SEATS.x, SEATS.floor, SEATS.z );
+			// eleven pieces, two materials: two draws a seat
+			g.updateMatrixWorld( true );
+			for ( const m of [ leather, cloth ] ) {
+
+				const ps = []; g.traverse( o => { if ( o.isMesh && o.material === m ) ps.push( o ); } );
+				const one = new THREE.Mesh( mergeGeometries( ps.map( o => { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; q.clearGroups(); return q.applyMatrix4( o.matrixWorld ); } ) ), m );
+				for ( const o of ps ) o.removeFromParent();
+				one.castShadow = true; g.add( one );
+
+			}
+			back.removeFromParent();
+			g.position.set( sx * SEATS.x, SEATS.floor, SEATS.z ); g.scale.setScalar( SEATS.s || 1 );
 			g.traverse( o => { if ( o.isMesh ) o.userData.sh = 1; } );
 			// in the body frame like the plates (the shell's node carries the mesh quantization scale), and dropped with it
 			g.userData.y0 = SEATS.floor;
