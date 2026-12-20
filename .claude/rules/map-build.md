@@ -471,3 +471,9 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
 - Same run, looked at and not fixed (measured, no photo for the first): -5544,2165: the yard's real bank (1 m bare ground 10.0 -> 8.8 over 3 m) is drawn, but the ground mesh's dip (ground-dip.js, for the lower street) takes its top down
   0.85 m, and for 0.5 m past the drawn asphalt the street raster still carries the car over the drawn ground (the "unseen pit" in town is this). -4300,5465: lanes.py's 0.15 m is the street's 14 % grade plus two 3 cm kinks between the
   junction hull and the carriageway polygon; lanes.py compares heights 0.5 m apart without the grade, so on steep streets small kinks count as jumps.
+
+## Houses over streets: scripts/health/houses.py, a candidate detector (21 Dec 2026, night)
+- Detector 3's rule "a building's footprint does not cut a lane", as its own script on the packed map (no browser, about 4 min): ground car ways that run under a roof (pk_c triangles 2 m+ over their base) for 2 m+
+  with open way on both sides. 119 such cuts, 1 064 m of way; 64 000 m2 of carriageway under roofs in all, mostly indoor car parks and malls' decks (not counted as cuts).
+- Of 18 looked at in the game: most are real passages (arches into yards, service ways under a wing, the drive-through car wash -1482,3801) that the map builds as a solid house over the street, so a car meets a wall.
+  The fix is an opening in the building mesh (prepare-city.mjs or the client), not a road rule; not in store.mjs DETS or the gate until that exists and a known case can test its recall.
