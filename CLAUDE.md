@@ -48,6 +48,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/bussipark.md` | `src/bussipark.js`, `src/bussipark-course.js`, `scripts/bussipark/**`, `scripts/models/build-bus.mjs` | The depot and Bussipargi vigursõit (18 Dec 2026) |
 | `.claude/rules/places/football.md` | `src/football.js`, `src/ball.js`, `src/football-data.json`, `scripts/football/**` | Pitches with lines and goals, the arena and car football (19 Dec 2026) |
 | `.claude/rules/places/keilajuga.md` | `src/keilajuga.js` | Keila juga, the waterfall at Keila-Joa (19 Dec 2026) |
+| `.claude/rules/places/pakri.md` | `src/pakri.js`, `src/pakri-data.json`, `scripts/pakri/**` | Pakri cape: the lighthouse, the klint, the houses, 26 wind turbines (20 Dec 2026) |
 
 ## Other AI agents (always; Martin, 18 Dec 2026)
 - **You are the integrator.** ChatGPT / Codex, Grok, Cursor agents and Gemini work on this repo too, through Martin's GitHub account, as

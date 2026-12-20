@@ -1087,6 +1087,7 @@ export class Game {
 			this.viewCool = this.t + 30;
 			// the camera starts looking the way of the view (w[4], w[5]: the Old Town, or the open sea), from behind the car
 			this.cine = { t: 0, dur: 10, x: p.x, y: p.y, z: p.z, lx: w[ 4 ], lz: w[ 5 ], name: w[ 0 ], k: 1 };
+			const own = this.shots && this.shots[ w[ 0 ] ]; if ( own ) { this.cine.shot = own; this.cine.dur = own.dur; } // a viewpoint with a camera of its own (main.js)
 			document.body.classList.add( 'cine' );
 			const c = this.el.card;
 			c.innerHTML = `<small>${t( first ? 'AVASTATUD' : 'VAATEKOHT' )} | ${this.found.views.size}/${d.views.length}</small><b></b>`;
