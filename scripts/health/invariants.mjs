@@ -293,4 +293,25 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( /moveShare\( arr, q, 7, 6, k \)/.test( R ) && /straighten\( arr \);/.test( R ), 'roads.js uses them' );
 
 }
+// 15. A viewpoint's light pillar stands where a car can stop: at a car way, or at one of the places looked at by hand (20 Dec 2026, mark mxvkn6lh: cliff edge, forest, over the river)
+{
+
+	const V = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'poi-data.json' ), 'utf8' ) ).views, dir = path.join( ROOT, 'public', 'city' );
+	const OPEN = new Set( [ 'Raekoja plats', 'Noblessner', 'Tabasalu kardirada', 'Meriküla', 'Maarjamäe', 'Muuga sadam', 'Väike-Õismäe', 'Vabaduse väljak', 'Keila-Joa juga' ] ), D = V.map( () => 1e9 ); // squares, quays, yards
+	for ( const f of fs.readdirSync( dir ).filter( f => /^pk_o_.*\.txt$/.test( f ) ) ) for ( const line of fs.readFileSync( path.join( dir, f ), 'utf8' ).split( '\n' ) ) {
+
+		const t = line.indexOf( '\t' ); if ( t < 0 ) continue;
+		const [ a, b ] = line.slice( 0, t ).split( '_' ).map( Number ), cx = a * 250 - 501375, cz = 595875 - b * 250, near = V.map( ( v, i ) => i ).filter( i => Math.abs( V[ i ][ 1 ] - cx ) < 160 && Math.abs( V[ i ][ 2 ] - cz ) < 160 );
+		if ( ! near.length ) continue;
+		for ( const w of JSON.parse( line.slice( t + 1 ) || '{}' ).w || [] ) if ( w[ 0 ] <= 3 ) for ( let k = 0, F = w[ 7 ]; k + 3 < F.length; k += 2 ) for ( const i of near ) {
+
+			const [ , x, z ] = V[ i ], dx = F[ k + 2 ] - F[ k ], dz = F[ k + 3 ] - F[ k + 1 ], u = Math.max( 0, Math.min( 1, ( ( x - F[ k ] ) * dx + ( z - F[ k + 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) );
+			D[ i ] = Math.min( D[ i ], Math.hypot( F[ k ] + dx * u - x, F[ k + 1 ] + dz * u - z ) - w[ 1 ] / 2 );
+
+		}
+
+	}
+	V.forEach( ( v, i ) => assert.ok( OPEN.has( v[ 0 ] ) || D[ i ] < 5, `viewpoint ${ v[ 0 ] }: ${ D[ i ].toFixed( 0 ) } m from any car way` ) );
+
+}
 console.log( 'map invariants: ok' );

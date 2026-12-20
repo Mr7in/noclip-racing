@@ -383,5 +383,33 @@
   "z": 5044,
   "what": "the asphalt's edge on the grass ran in half metre teeth along a big road out of town",
   "check": "picture from 16 m: the road's outline is straight; invariants.mjs 14"
+ },
+ {
+  "id": "mxvkn6lh-turisalu",
+  "x": -23720,
+  "z": 2020,
+  "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
+  "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
+ },
+ {
+  "id": "mxvkn6lh-keila-joa",
+  "x": -25202,
+  "z": 4779,
+  "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
+  "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
+ },
+ {
+  "id": "mxvkn6lh-pakri",
+  "x": -39892,
+  "z": 5768,
+  "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
+  "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
+ },
+ {
+  "id": "mxvkn6lh-muraste",
+  "x": -15879,
+  "z": -2903,
+  "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
+  "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
  }
 ]

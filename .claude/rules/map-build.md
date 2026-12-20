@@ -446,3 +446,5 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
   still a 5 m sawtooth (Noblessner's pier); straight quay walls need what Vanasadam has (harbour.json, harbour.js).
 - map2d/build.py gives some packs of the same size in another order on every run: commit only the packs the change touches.
 - Seen, not touched: beyond the loaded chunks the sea is greener than over them (one sheet there, two over a chunk).
+- **A viewpoint's light pillar stands where a car parks** (Kaardipatrull mxvkn6lh, 20 Dec 2026, Martin: "too valgusammas parkasse"): the four western ones were OSM's viewpoint nodes: on the cliff's edge, in the forest across the
+  river from the falls, among trees behind the lighthouse yard, 23 m under the Muraste platform. Now in the car park / yard / turning place next to it; the last two numbers stay the point the camera looks at. Test: invariants.mjs 15.
