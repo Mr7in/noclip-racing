@@ -97,10 +97,11 @@ export const CAR_SPECS = [
 	// limited slip, 5MT, wheelbase 2730 mm, track 1450 / 1468 mm, 0-100 km/h 7.6 s, 240 km/h. Ratios set to the road speeds.
 	{ id: 'omega', name: 'Opel Omega 3000', drive: 'rwd', split: 0, mass: 1480, axle: [ 1.24, - 1.49 ], track: 0.735, r: 0.301, turbo: false, redline: 6500, limit: 6700, final: 3.7, gears: [ 4.04, 2.26, 1.45, 1.0, 0.81 ],
 		curve: [ [ 800, 170 ], [ 2000, 232 ], [ 3000, 260 ], [ 3600, 270 ], [ 4500, 266 ], [ 5300, 254 ], [ 6000, 239 ], [ 6700, 205 ] ], hp: 204, grip: 0.97, lsd: 0.35, cda: 0.33, arb: [ 15000, 15000 ], arc: { aGrip: 16.2, aDrift: 10.5, b0: 24, b1: 19, power: 1.4, powerDrift: 1 } },
-	// Saab 900 Turbo (1979, five doors): B20 2.0 eight-valve four lying over the gearbox, Garrett T3, 145 PS @ 5000, 235 Nm @ 3000,
-	// 1240 kg, front drive, 5MT, wheelbase 2517 mm, track 1430 / 1440 mm, 0-100 km/h about 9 s, 198 km/h. Ratios set to the road speeds.
-	{ id: 'saab900', name: 'Saab 900 Turbo', drive: 'fwd', split: 1, mass: 1240, axle: [ 1.01, - 1.507 ], track: 0.75, r: 0.317, turbo: true, redline: 6000, limit: 6200, final: 3.41, gears: [ 4.2, 2.45, 1.66, 1.21, 1.0 ],
-		curve: [ [ 800, 120 ], [ 1800, 165 ], [ 2500, 215 ], [ 3000, 235 ], [ 4000, 228 ], [ 5000, 204 ], [ 5600, 178 ], [ 6200, 145 ] ], hp: 145, grip: 0.95, lsd: 0, cda: 0.42, arb: [ 14000, 17000 ], arc: { aGrip: 15.8, aDrift: 10.5, b0: 19, b1: 13, power: 1.3, powerDrift: 0 } },
+	// Saab 900 Turbo 16S by RBM Performance (1989, three doors; the car Martin linked, 20 Dec 2026: saab-heritage.fr): B202L 2.0 16v with a
+	// GT28RS at 1.6 bar on Trionic 5, 401 PS @ 6006 and 490 Nm @ 5007 on E85 (370 Nm from 3010), 6900 rpm, strengthened 5MT with a limited
+	// slip, 25 mm lower, six-pot front brakes, 205/50 ZR16, over 270 km/h. Wheelbase 2517 mm; about 1300 kg (not published). Ratios set to the road speeds.
+	{ id: 'saab900', name: 'Saab 900 Turbo 16S', drive: 'fwd', split: 1, mass: 1300, axle: [ 1.01, - 1.507 ], track: 0.75, r: 0.308, turbo: true, redline: 6900, limit: 7000, final: 3.6, gears: [ 3.3, 1.95, 1.35, 1.02, 0.8 ],
+		curve: [ [ 800, 130 ], [ 1800, 205 ], [ 2500, 300 ], [ 3010, 370 ], [ 4000, 452 ], [ 5007, 490 ], [ 6006, 469 ], [ 6500, 415 ], [ 7000, 350 ] ], hp: 401, grip: 1.0, lsd: 0.4, cda: 0.4, arb: [ 15000, 19000 ], arc: { aGrip: 16.5, aDrift: 10.5, b0: 21, b1: 15, power: 1.0, powerDrift: 0 } },
 	// The secret car (Martin, 11 Dec 2026): the 1989 film Batmobile. Underneath it was a stretched Chevrolet Impala chassis
 	// with a Chevy small-block V8 (350, about 380 hp with the hot cam the stunt cars ran) and a three-speed automatic
 	// (TH400: 2.48 / 1.48 / 1.00) on a 3.08 axle. 6.6 m long, about 1 800 kg (glass-fibre body), 52 % on the nose, Mickey Thompson

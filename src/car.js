@@ -177,7 +177,7 @@ Object.assign( DEFS, {
 	// Polt's courier car: VW Golf R32 Mk4 (Deep Blue Pearl first, then the R32's other colours)
 	// the two towns' cars (Martin, 20 Dec 2026): Keila's Omega, Paldiski's Saab
 	omega: stand( 'coupe', { name: 'Omega 3000', colors: [ 0x0b0c10, 0xf1f1ee, 0x8f1220, 0xb9bcc0, 0x16264f ], accent: 0x111111, zR: - 2.424, zF: 2.17, axle: [ 1.24, - 1.49 ], track: 0.735, tyreR: 0.301, archR: 0.38, sill: 0.2, rim: 0xc3c7cc, spokes: 15, exhaust: [ [ 0.35, 0.25 ] ] } ),
-	saab900: stand( 'coupe', { name: 'Saab 900 Turbo', colors: [ 0x0a0a0b, 0x8c1518, 0xf1f1ee, 0x1e3a2c, 0xb9bcc0 ], accent: 0x111111, zR: - 2.657, zF: 2.088, axle: [ 1.01, - 1.507 ], track: 0.75, tyreR: 0.317, archR: 0.39, sill: 0.16, rim: 0xc3c7cc, spokes: 3, sit: 0.05, exhaust: [ [ 0.45, 0.22 ] ] } ),
+	saab900: stand( 'coupe', { name: 'Saab 900 Turbo 16S', colors: [ 0x3b3e43, 0x0a0a0b, 0x8c1518, 0xf1f1ee, 0xb9bcc0 ], accent: 0x111111, zR: - 2.64, zF: 2.052, axle: [ 1.01, - 1.507 ], track: 0.731, tyreR: 0.308, archR: 0.39, sill: 0.16, rim: 0xc3c7cc, spokes: 3, sit: 0.038, exhaust: [ [ 0.434, 0.245 ], [ 0.509, 0.245 ] ] } ),
 	golf4: stand( 'coupe', { name: 'Golf R32', colors: [ 0x14245e, 0xb9bcc0, 0x101114, 0xb3131b, 0xf1f1ee ], accent: 0x111111, zR: - 2.24, zF: 1.9, axle: [ 1.007, - 1.51 ], track: 0.75, tyreR: 0.318, archR: 0.39, sill: 0.14, rim: 0xc3c7cc, spokes: 14, sit: 0.055, exhaust: [ [ - 0.44, 0.22 ], [ 0.44, 0.22 ] ] } ),
 	rs2: stand( 'touring', { name: 'RS2 Avant', colors: [ 0x1f3fb4, 0x2f4f3a, 0xb5b9be, 0x111214, 0xf1f1ee ], accent: 0x111111, zR: - 2.5, zF: 2.0, axle: [ 1.07, - 1.53 ], track: 0.725, tyreR: 0.31, archR: 0.4, sill: 0.15, rim: 0xc3c7cc, spokes: 5, exhaust: [ [ 0.38, 0.2 ], [ 0.46, 0.2 ] ] } ),
 	m5e39: stand( 'coupe', { name: 'M5 E39', colors: [ 0x14181f, 0xb5b9be, 0x7a0f17, 0x1e2f5c, 0xf1f1ee ], accent: 0x111111, zR: - 2.53, zF: 2.24, axle: [ 1.39, - 1.44 ], track: 0.76, tyreR: 0.33, archR: 0.42, sill: 0.15, rim: 0xc3c7cc, spokes: 10, exhaust: [ [ 0.39, 0.24 ], [ 0.46, 0.24 ], [ - 0.39, 0.24 ], [ - 0.46, 0.24 ] ] } ),
@@ -261,7 +261,7 @@ export const carFixed = id => !! ( DEFS[ id ] && DEFS[ id ].fixed ); // livery a
 //   f40     - "LB-Works Ferrari F40 | www.vecarz.com" by heynic (bohmerang)
 //   golf4   - "Volkswagen Golf MK4 1.6/1.9TDI/GTI/R32" by szymonpasterczyk734, CC BY 4.0; put together as the R32, tyres added
 //   omega   - "Opel Omega A 1986-1998" by szymonpasterczyk734, CC BY 4.0; put together as the 3000 (scripts/models/omega-prep.mjs)
-//   saab900 - "Saab 900 combi GLE 1979" by Nieve5677, CC BY 4.0
+//   saab900 - "Saab 900 T16S Aero" by stefanvanderweele (3D Warehouse); prepared by scripts/models/saab900-prep.py (Aero rims built there)
 //   XP cars (Sketchfab, downloadable): golf2 "1992 Volkswagen Golf GTI Mk2", m3e36 "1993 BMW M3 Coupe (E36)",
 //   evo190 "1990 Mercedes-Benz 190E 2.5-16 Evolution II", rs2 "1995 Audi RS2 Avant", m5e39 "2003 BMW M5 E39",
 //   supra "Toyota Supra MK4", delta "Lancia Delta HF Integrale Martini 1992", quattro "Audi Sport Quattro S1 Group B",
@@ -333,7 +333,7 @@ const PLATES = { rally: { f: [ 0.47, 1.882 ], r: [ 0.37, - 2.369, 0, 0.093 ] }, 
 	// the Tommi Makinen Edition carries its front plate on a pad off to the left of the bumper (third number: x)
 	evo: { f: [ 0.368, 1.896, 0.37, 0.074 ], r: [ 0.55, - 2.422, 0, - 0.163 ] }, zx: { f: [ 0.36, 2.006, 0, - 0.09 ], r: [ 0.42, - 2.304, 0, 0.029 ] }, // the 300ZX's rear recess is cut for a short US plate: the EU plate sits over it
 	// XP cars, read off orthographic front and rear views with a 5 cm grid and ray-cast depth (Dec 2026)
-	omega: { f: [ 0.4, 2.17, 0, 0.06 ], r: [ 0.735, - 2.347, 0, - 0.02 ] }, saab900: { f: [ 0.44, 2.08, 0, 0.005 ], r: [ 0.56, - 2.516, 0, - 0.079 ] },
+	omega: { f: [ 0.4, 2.17, 0, 0.06 ], r: [ 0.735, - 2.347, 0, - 0.02 ] }, saab900: { f: [ 0.4, 2.042, 0, 0 ], r: [ 0.57, - 2.503, 0, 0 ] },
 	golf4: { f: [ 0.45, 1.897, 0, - 0.138 ], r: [ 0.4, - 2.197, 0, 0.221 ] }, golf2: { f: [ 0.43, 1.752, 0, - 0.012 ], r: [ 0.83, - 2.129, 0, 0.301 ] }, m3e36: { f: [ 0.34, 2.041, 0, 0.121 ], r: [ 0.758, - 2.242, 0, 0.102 ] }, rs2: { f: [ 0.43, 2.008, 0, - 0.014 ], r: [ 0.38, - 2.446, 0, - 0.109 ] },
 	m5e39: { f: [ 0.39, 2.239, 0, 0.035 ], r: [ 0.61, - 2.463, 0, 0.307 ] }, supra: { f: [ 0.41, 2.11, 0, 0.241 ], r: [ 0.565, - 2.308, 0, - 0.015 ] }, fiesta: { f: [ 0.53, 1.809 ], r: [ 0.756, - 2.007, 0, 0.074 ] } };
 // puts a plate on its spot: [ y, z, x, tilt ] in the body frame; tilt = atan2( z of the panel at the plate's top edge - z at its
@@ -586,7 +586,7 @@ const STICK = new Map();
 // per car: the sticker [ further back (m), rows lower (2.5 cm each) ] where the front door starts further back than the arch
 // says (the 'Cuda's long wing) or the mirror's foot covers the door's corner (looked over with scripts/icons/emblem-check.py)
 // [ 2 ]: a height (m, body frame) to put it at instead, where the widest band is the Sierra's flared sill and not the door
-const STICK_ADJ = { cuda: [ 0.32, 0 ], touring: [ 0.08, 3 ], delta: [ 0.04, 3 ], sierra: [ 0.02, 0, 0.8 ], ioniq5n: [ 0.05, 7 ] }; // ioniq5n: under the black wedge of the NPX1's side graphic
+const STICK_ADJ = { cuda: [ 0.32, 0 ], touring: [ 0.08, 3 ], delta: [ 0.04, 3 ], sierra: [ 0.02, 0, 0.8 ], ioniq5n: [ 0.05, 7 ], saab900: [ 0.1, 0 ] }; // ioniq5n: under the black wedge of the NPX1's side graphic
 // emblem code -> its texture (the sticker); kept small, every car with the same emblem shares one
 const EMB_TEX = new Map();
 function emblemTex( L ) {
@@ -1103,7 +1103,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		rally: [ 0.6, 0.725, 0.4, 0.08 ], touring: [ 0.69, 0.92, 0.09, 0.17 ], coupe: [ 0.56, 0.645, 0.27, 0.13 ], sierra: [ 0.6, 0.68, 0.32, 0.14 ],
 		porsche: [ 0.49, 0.55, 0.09, 0.07 ], evo: [ 0.56, 0.83, 0.34, 0.11 ], zx: [ 0.512, 0.813, 0.39, 0.05 ],
 		celica: [ 0.47, 0.76, 0.25, 0.14 ], r34: [ 0.57, 0.84, 0.35, 0.18 ], gryaris: [ 0.64, 0.99, 0.18, 0.15 ], f40: [ 0.567, 0.593, 0.14, 0.14 ],
-		omega: [ 0.68, 0.865, 0.19, 0.07 ], saab900: [ 0.67, 0.55, 0.2, 0.08 ],
+		omega: [ 0.68, 0.865, 0.19, 0.07 ], saab900: [ 0.59, 0.52, 0.38, 0.09 ], // saab900: sheet height + sit
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
 		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ],
@@ -1258,7 +1258,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		rally: [ 0.46, 0.65, 0.12, 0.06 ], touring: [ 0.69, 0.8, 0.09, 0.05 ], coupe: [ 0.37, 0.645, 0.07, 0.12 ], sierra: [ 0.59, 0.68, 0.07, 0.13 ],
 		porsche: [ 0.565, 0.55, 0.05, 0.07 ], evo: [ 0.52, 0.92, 0.2, 0.05 ], zx: [ 0.222, 0.784, 0.12, 0.1 ], celica: [ 0.475, 0.77, 0.08, 0.05 ],
 		r34: [ 0.26, 0.566, 0.16, 0.06 ], gryaris: [ 0.585, 1.0, 0.06, 0.05 ], f40: [ 0.735, 0.3, 0.12, 0.05 ], golf2: [ 0.59, 0.88, 0.1, 0.07 ], golf4: [ 0.63, 0.725, 0.24, 0.05 ],
-		omega: [ 0.68, 0.625, 0.19, 0.04 ], saab900: [ 0.67, 0.635, 0.2, 0.04 ],
+		omega: [ 0.68, 0.625, 0.19, 0.04 ], saab900: [ 0.67, 0.585, 0.18, 0.035 ],
 		m3e36: [ 0.53, 0.82, 0.11, 0.05 ], evo190: [ 0.4, 0.655, 0.07, 0.1 ], rs2: [ 0.52, 0.7, 0.12, 0.08 ], m5e39: [ 0.52, 0.81, 0.12, 0.04 ],
 		supra: [ 0.3, 0.78, 0.07, 0.07 ], delta: [ 0.63, 0.67, 0.05, 0.05 ], quattro: [ 0.69, 0.8, 0.12, 0.08 ], pikes: [ 0.62, 0.62, 0.05, 0.06 ],
 		fiesta: [ 0.42, 0.84, 0.08, 0.05 ], cuda: [ 0.56, 0.795, 0.05, 0.08 ], batmobile: [ 0.88, 0.24, 0.08, 0.08 ],

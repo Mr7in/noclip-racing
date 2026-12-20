@@ -78,9 +78,9 @@ export const CAR_INFO = {
 	omega: { year: 1990, engine: [ '3,0 l 24V, 6 silindrit', '3.0 l 24V straight-six' ], size: [ 4738, 1772 ], acc: 7.6, top: 240, story: [
 		'Opeli vastus BMW-le: tagavedu, kolmeliitrine kuuene ja 24 klappi. Tavaline Omega oli 1987. aastal Euroopa aasta auto, 3000 oli selle vihasem vend. Samast kerest tegi Lotus ühe oma aja kiireima sedaani.',
 		'Opel\'s answer to BMW: rear drive, a three-litre six and 24 valves. The plain Omega was European Car of the Year for 1987, the 3000 was its angry brother. Lotus turned the same body into one of the fastest saloons of its day.' ] },
-	saab900: { year: 1979, engine: [ '2,0 l turbo, 4 silindrit', '2.0 l turbo four-cylinder' ], size: [ 4739, 1690 ], acc: 9.0, top: 198, story: [
-		'Lennukitootja auto: kumer esiklaas, süütelukk käigukangi juures ja turbo ajal, mil see oli haruldus. Mootor on sees tagurpidi, sidur ninas. Rootsi on Paldiskist ühe laevasõidu kaugusel.',
-		'A car from an aircraft maker: a wraparound windscreen, the ignition down by the gear lever, and a turbo when those were rare. The engine sits back to front with the clutch at the nose. Sweden is one ferry away from Paldiski.' ] },
+	saab900: { year: 1989, engine: [ '2,0 l 16V turbo, 4 silindrit', '2.0 l 16V turbo four-cylinder' ], size: [ 4680, 1690 ], top: 270, story: [
+		'Prantsuse Saabi töökoda RBM Performance ehitas selle 1989. aasta Turbo 16S-i ümber: Saab 9000 2,3-liitrise mootori pea, GT28RS turbo ja Rootsis MapTunis seatud Trionic 5. E85 kütusel annab see 401 hj, bensiinil 360. Airflow põrkerauad ja suur tagatiib olid omal ajal Saabi enda kataloogis.',
+		'France\'s Saab specialists RBM Performance rebuilt this 1989 Turbo 16S: the head off a Saab 9000 2.3, a GT28RS turbo and Trionic 5 mapped by MapTun in Sweden. On E85 it makes 401 hp, on petrol 360. The Airflow bumpers and the big rear wing were in Saab\'s own catalogue at the time.' ] },
 	golf4: { year: 2002, engine: [ '3,2 l VR6', '3.2 l VR6' ], size: [ 4149, 1735 ], acc: 6.6, top: 247, story: [
 		'R32-st algas Volkswageni R-mudelite rida. Saksamaal sai seda esimesena kogu kontsernis kahe siduriga DSG käigukastiga, mis on nüüd igal pool. Mängus on ta Polti kiireim kulleriauto.',
 		'The R32 started Volkswagen\'s line of R models. In Germany it was the first car of the whole group sold with the twin-clutch DSG gearbox, now found everywhere. In the game it is Polt\'s fastest courier car.' ] },

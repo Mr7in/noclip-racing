@@ -414,17 +414,18 @@ export const CLUSTERS = {
 		],
 		over( x ) { lcd( x, 665, 230, 130, 28, '204518 km', '#0b0f0b', '#c9d6c9' ); },
 	},
-	// Saab 900 Turbo: green-lit white on black, the turbo gauge (no figures on the car's own: here in bar) between the two dials
+	// Saab 900 Turbo 16S (seller's photos img-8273, img-8275): black faces with white figures and orange needles in the walnut
+	// surround, speedometer left, rev counter right, the turbo gauge (no figures on the real one: here in bar) between them
 	saab900: {
 		W: 1024, H: 330,
 		bg: '#0a0a0b', rad: 12,
 		dials: [
-			aux( 86, 168, 66, 'fuel', { needle: '#ff5a1e' } ),
-			speedo( { cx: 310, cy: 168, r: 146, max: 220, a0: - 130, a1: 130, needle: '#ff5a1e', fs: 0.13, text: [ [ 'km/h', 0, - 0.34, 0.085, 500 ] ] } ),
-			tacho( { cx: 690, cy: 168, r: 146, max: 7, a0: - 130, a1: 130, needle: '#ff5a1e', zones: [ [ 6, 7, RED, 0.1 ] ], text: [ [ 'RPM ×1000', 0, - 0.34, 0.08, 500 ] ] } ),
-			aux( 930, 168, 70, 'boost', { needle: '#ff5a1e' } ),
+			aux( 86, 168, 66, 'fuel', { needle: '#ff8c1a' } ),
+			speedo( { cx: 310, cy: 168, r: 146, max: 240, a0: - 130, a1: 130, needle: '#ff8c1a', fs: 0.13, text: [ [ 'km/h', 0, - 0.34, 0.085, 500 ] ] } ),
+			tacho( { cx: 690, cy: 168, r: 146, max: 8, a0: - 130, a1: 130, needle: '#ff8c1a', zones: [ [ 7, 8, RED, 0.1 ] ], text: [ [ 'RPM ×1000', 0, - 0.34, 0.08, 500 ] ] } ),
+			aux( 930, 168, 70, 'boost', { needle: '#ff8c1a' } ),
 		],
-		over( x ) { lcd( x, 245, 232, 130, 30, '298104 km', '#0b0f0b', '#c9d6c9' ); },
+		over( x ) { lcd( x, 245, 232, 130, 30, '211480 km', '#0b0f0b', '#c9d6c9' ); },
 	},
 	m3e36: {
 		W: 1024, H: 340,

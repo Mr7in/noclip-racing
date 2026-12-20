@@ -83,8 +83,9 @@ export const VOICES = {
 	golf2: { layout: 'i4', seed: 16, intake: 0.35, intakeTone: 0.2, rasp: 0.1, lp0: 270, lpRpm: 105, gain: 0.85, pops: 0.08 },
 	// Opel C30SE: a big soft straight six, 24 valves and a two-stage intake that opens up at the top
 	omega: { bias: 0.14, layout: 'i6', seed: 3000, intake: 0.4, intakeF: 460, intakeTone: 0.28, rasp: 0.13, lp0: 290, lpRpm: 120, pops: 0.12, gain: 0.95 },
-	// Saab B20 eight-valve turbo: a gruff slow-revving four, a late T3 that whistles, the bypass valve sighs back into the intake
-	saab900: { layout: 'i4', seed: 900, turbo: true, pipes: [ { len: 2.6, fb: - 0.45, damp: 0.5 } ], rasp: 0.1, lp0: 420, lpRpm: 105, whistle: 1.25, whoosh: 1.1, whF: 0.95, spool: 0.45, muffle: 260, bov: 0.6, bovType: 'soft', pops: 0.1, intake: 0.2 },
+	// Saab B202L sixteen-valve on a GT28RS at 1.6 bar (RBM's 401 hp 900): a hard four through a straight 3-inch pipe, a ball-bearing
+	// turbo that whistles early, the dump valve's chirp, bangs on the overrun
+	saab900: { layout: 'i4', seed: 902, turbo: true, pipes: [ { len: 2.5, fb: - 0.5, damp: 0.42 } ], rasp: 0.24, lp0: 470, lpRpm: 130, lpLoad: 800, whistle: 1.35, whoosh: 1.25, whF: 0.95, spool: 0.36, muffle: 170, bov: 1, bovType: 'chirp', pops: 0.45, intake: 0.28, gain: 1.05 },
 	// Golf R32: 3.2 VR6 24v, a deep hollow howl through two centre-less pipes, a burble on the overrun
 	golf4: { bias: 0.14, layout: 'vr6', seed: 32, intake: 0.4, intakeF: 430, intakeTone: 0.3, rasp: 0.16, lp0: 260, lpRpm: 115, gain: 0.95, pops: 0.2 },
 	m3e36: { bias: 0.14, layout: 'i6', seed: 50, intake: 0.45, intakeF: 560, intakeTone: 0.35, rasp: 0.2, lp0: 320, lpRpm: 130, pops: 0.22 },

@@ -168,11 +168,11 @@ export const WHEELS = {
 		plates: [
 			{ o: [ [ 0, 0.2 ], [ 0.42, 0.19 ], [ 0.72, 0.13 ], ...ENDS( 0.1, - 0.1 ), [ 0.76, - 0.13 ], [ 0.6, - 0.24 ], [ 0.62, - 0.42 ], [ 0.74, - 0.64, 1 ], [ 0.6, - 0.78, 1 ], [ 0.42, - 0.56 ], [ 0.24, - 0.42 ], [ 0, - 0.4 ] ], z: 0.006, t: 0.022, e: 0.007, m: 'hide' },
 			{ o: [ [ 0, 0.25 ], [ 0.36, 0.23 ], [ 0.5, 0.15 ], [ 0.52, - 0.12 ], [ 0.42, - 0.3 ], [ 0.22, - 0.36 ], [ 0, - 0.37 ] ], z: 0.022, t: 0.032, e: 0.01, dome: [ 0.008, 0.6 ], m: 'pad' } ] },
-	// Saab 900 Turbo: the three-spoke leather wheel, flat broad spokes round a soft square pad
-	saab900: { D: 0.38, rim: [ 0.0145, 0.0165 ], mat: 'leather', st: 0x101011, dish: 0.05, hub: 0.34, thumb: 0.08,
-		plates: [
-			{ o: [ [ 0, 0.2 ], [ 0.34, 0.18 ], [ 0.6, 0.14 ], ...ENDS( 0.14, - 0.1 ), [ 0.74, - 0.1 ], [ 0.42, - 0.16 ], [ 0.26, - 0.3 ], [ 0.17, - 0.5 ], [ 0.15, - 0.76 ], ...FOOT( 0.17 ) ], z: 0.005, t: 0.018, e: 0.006, m: 'hide' },
-			{ o: [ [ 0, 0.23 ], [ 0.3, 0.22 ], [ 0.36, 0.16 ], [ 0.36, - 0.16 ], [ 0.28, - 0.26 ], [ 0, - 0.28 ] ], z: 0.022, t: 0.034, e: 0.012, dome: [ 0.006, 0.6 ], m: 'pad' } ] },
+	// Saab 900 Turbo 16S (RBM): the Nardi Classic of the seller's photos (img-8273, img-8275): black leather rim, three flat brushed
+	// steel spokes (the side ones just under level, one down), a black hub with a plain blue horn button (no badge)
+	saab900: { D: 0.372, rim: [ 0.014, 0.016 ], mat: 'leather', st: 0x101011, dish: 0.06, hub: 0.3, thumb: 0,
+		plates: [ 348, 192, 270 ].map( rot => ( { o: [ [ 0.16, 0.15, 1 ], [ 0.5, 0.12, 1 ], [ 0.99, 0.085, 1 ], [ 0.99, - 0.085, 1 ], [ 0.5, - 0.12, 1 ], [ 0.16, - 0.15, 1 ] ], whole: true, rot, z: 0.003, t: 0.005, e: 0.0015, m: 'brushed' } ) ),
+		discs: [ [ 0, 0, 0.25, 0.004, 'brushed', 0.003 ], [ 0, 0, 0.205, 0.03, 'pad', 0.006 ], [ 0, 0, 0.14, 0.003, 0x1d3f94, 0.036 ] ], rings: [ [ 0, 0, 0.142, 0.0015, 0xc9ccd1, 0.037 ] ] },
 	// VW Golf R32 Mk4: the airbag sports wheel: a round-cornered triangular pad, a metal plate in the broad lower spoke
 	golf4: { D: 0.38, rim: [ 0.0155, 0.018 ], mat: 'leather', st: 0x2a2a2c, dish: 0.04, hub: 0.36, thumb: 0.24, thumbAt: 0.3,
 		plates: [

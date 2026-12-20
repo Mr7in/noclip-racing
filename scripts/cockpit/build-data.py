@@ -18,7 +18,6 @@ HAND = {
     'gryaris': dict(pick=1),
     'i20': dict(pick=1),
     # the Omega kit's own steering wheels are left out (omega-prep.mjs): where they stood
-    'saab900': dict(c=[0.3919, 0.8865, 0.138], tilt=20, R=0.168, own=True),  # its rim and column are one part: fitted to the rim's vertices alone
     'omega': dict(c=[0.37, 0.775, 0.295], tilt=18, R=0.185, own=False),
     # the electric Hyundais: paddles on the wheel, no lever to reach for. Their slab in cockpit-data.json is set by hand to
     # [-0.13, 0.08]: the models' deep hubs (with the N badge) and paddles stood through the built wheel

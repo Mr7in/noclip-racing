@@ -1,6 +1,5 @@
 // Made by scripts/pi/build.mjs from the game's physics; do not edit by hand. Used by the game and the worker.
 export const STOCK_PI = {
-	saab900: 320,
 	omega: 475,
 	golf2: 500,
 	golf4: 583,
@@ -21,6 +20,7 @@ export const STOCK_PI = {
 	porsche: 1060,
 	supra: 1079,
 	celica: 1085,
+	saab900: 1119,
 	m5e39: 1140,
 	nvision74: 1170,
 	fiesta: 1216,

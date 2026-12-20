@@ -605,7 +605,32 @@ paths:
 ## Opel Omega 3000 and Saab 900 Turbo (20 Dec 2026)
 - Martin: the cars Keila's and Paldiski's tokens open (badges.js TOWNS; the paid garage opens them too).
 - `omega`: szymonpasterczyk734's Opel Omega A kit (Sketchfab, CC BY); scripts/models/omega-prep.mjs takes the plain 3000 out of it (no Lotus, rally or taxi parts, no "2.0i" / "CD" badges).
-  204 hp 24V, rear drive, 1480 kg. `saab900`: Nieve5677's Saab 900 GLE of 1979 (CC BY), the five-door body; driven as the Turbo (145 hp, front drive, 1240 kg). It says 900, not turbo, on its tail.
+  204 hp 24V, rear drive, 1480 kg. `saab900` was first Nieve5677's five-door 900 GLE of 1979; replaced the same evening, see below.
 - Engine voices of their own (engine-voices.js); the recorded fallback loops are borrowed (omega: m3e36, saab900: sierra). Nobody has listened to them yet.
 - The Omega keeps its own boot wing (SPOILER_AT false); the Saab's wing stands on the tail. Its steering wheel is fitted by hand and its gauges sit in a built pod.
-- PI 475 (D) and 320 (D). Check sheets seen: six views, lamps, plates, icons, garage, cockpits.
+- PI 475 (D) and 320 (D). Check sheets seen: six views, lamps, plates, icons, garage, cockpits. Spoiler sheets need `PACK=/models/spoilers.glb` on the dev server.
+
+## The Saab is the RBM Turbo 16S (20 Dec 2026, evening)
+- Martin: the game's Saab must be the car at saab-heritage.fr "Saab 900 Turbo 16S RBM" (1989, three doors, Airflow kit, whale tail,
+  16 in three-spoke Aero rims, RBM's 401 hp build), and the old five-door GLE goes. Built at 401 hp on his word.
+- Model: stefanvanderweele's "Saab 900 T16S Aero" (3D Warehouse; GLB is locked there, Collada downloaded on Martin's account) ->
+  scripts/models/raw/tr-saab900-t16s.dae (inches, z up, nose towards -y, colours only). `python3 -I scripts/models/saab900-prep.py
+  raw/tr-saab900-t16s.dae raw/tr-saab900-prep.glb` (needs numpy, trimesh, pycollada, shapely, mapbox_earcut, embreex), then
+  `CARS=saab900 node build-cars.mjs`, copy to public/models, `node scripts/models/split-paint.mjs saab900`.
+- What the prep does: SketchUp wrote every face's back side again in one "glass" material: those become `cabin_lining` (an exact
+  reversed copy; the game draws front faces only, so it never shows outside and needs no offset). Some front faces were modelled
+  facing in (the front plate's mount among them): rays from each face both ways (embree; windows count as walls) turn a face
+  round only where its outer side is clearly free. The first try, an offset of 6 mm along the back face's own normal, put lining
+  over the paint and hid the front plate. Materials named and coloured (Airflow bumpers and skirts painted like the body); the
+  tail as on the RBM car (red band with the plate between the lamps, all cells red but the upper outer amber; the model had
+  another market's lamps); the dash fascia burr walnut (photos img-8273 / 8275); the gold BBS-style rims go, the Aero rims
+  (outline after img-8234: three swirled windows, big flat cap, polished lip) and 205/50 R16 tyres are built in the prep at the
+  model's hubs, plus front calipers (`wheelKeep`). The lining and the tyres are skin in build-cars (`skin`, `skinWheels`).
+- car.js: DEFS colours graphite grey first, `sit` 0.038 (settle y - 0.56), twin pipes [ 0.434 / 0.509, 0.245 ], PLATES f [ 0.4, 2.042 ]
+  r [ 0.57, -2.503 ] (level on the flat bumper face / panel; plates() only samples +-4.5 cm and its tilt sank them), LAMPS / REV
+  from the lamp sheet, STICK_ADJ 0.1 back (the door's front edge). cockpit-data found by shape
+  (the HAND entry is gone), dash-rects r [ 190, 205, 540, 298 ] in the model's own binnacle, steering.js Nardi Classic (silver
+  spokes, plain blue button), clusters.js orange needles, 240 km/h, rev counter to 8.
+- Spec: 401 hp, 490 Nm at 5007, 6900 rpm, 5MT with a limited slip, ~1300 kg (not published), r 0.308. drive-test 0-100 4.9 s,
+  268 km/h (claimed: over 270). PI 320 (D) -> 1119 (A); pi-parts row redone. Engine voice: 16V, GT28RS, chirping dump valve.
+- Checked: six views, lamp sheet, plates, cockpit poses, icon, emblem. Not checked: the real game, a drive, the sound by ear.

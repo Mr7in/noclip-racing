@@ -217,17 +217,13 @@ const CARS = [
 	// "Opel Omega A 1986-1998" by szymonpasterczyk734 (Sketchfab, CC BY 4.0), a kit with the Lotus Omega's parts in it:
 	// omega-prep.mjs takes the plain 3000 out of it, colours it and makes four wheels of the one. Real metres, wheelbase 2 730 mm.
 	{ id: 'omega', src: 'raw/tr-omega-prep.glb', wheelbase: 2.73, axle: [ 1.24, - 1.49 ], tris: 75000, err: 0.02, wheelVol: /^tire$/, skinWheels: /^rim$/, paint: [ 'carpaint' ] },
-	// "Saab 900 combi GLE 1979" by Nieve5677 (Sketchfab, CC BY 4.0): the five-door combi coupe, the body the first 900 Turbo had.
-	// Centimetres, z up, nose towards -y, about 3 % over scale. Its plates go (PLATES puts Estonian ones on).
-	{ id: 'saab900', src: 'raw/tr-saab900.glb', wheelbase: 2.517, axle: [ 1.01, - 1.507 ], tris: 90000, err: 0.02, rot: [ 1, 0, 0, 0, 0, 0, - 1, 0, 0, 1, 0, 0, 0, 0, 0, 1 ],
-		wheelVol: /^tire$/, skinWheels: /^(material|rim_second)$/, dropMat: /^LicPlate_/, paint: [ 'carpaint' ], paintColor: [ 0.012, 0.012, 0.014 ], paintPBR: [ 0.2, 0.28 ],
-		// everything came as flat greys: dark velour, black rubber, silver Inca alloys, real chrome
-		matFix: { windowglass: m => { m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ); m.setMetallicFactor( 0 ); m.setRoughnessFactor( 0.1 ); },
-			interior: m => { m.setBaseColorFactor( [ 0.06, 0.045, 0.035, 1 ] ); m.setRoughnessFactor( 0.9 ); m.setMetallicFactor( 0 ); },
-			black: m => { m.setBaseColorFactor( [ 0.02, 0.02, 0.022, 1 ] ); m.setRoughnessFactor( 0.62 ); m.setMetallicFactor( 0 ); },
-			tire: m => { m.setBaseColorFactor( [ 0.022, 0.022, 0.024, 1 ] ); m.setRoughnessFactor( 0.9 ); m.setMetallicFactor( 0 ); },
-			material: m => { m.setBaseColorFactor( [ 0.6, 0.61, 0.63, 1 ] ); m.setMetallicFactor( 0.9 ); m.setRoughnessFactor( 0.32 ); },
-			chrome: m => { m.setBaseColorFactor( [ 0.78, 0.79, 0.8, 1 ] ); m.setMetallicFactor( 1 ); m.setRoughnessFactor( 0.16 ); } } },
+	// "Saab 900 T16S Aero" by stefanvanderweele (3D Warehouse, 2015): the three-door Turbo 16S with the Airflow kit and the whale tail,
+	// the RBM car Martin linked (saab-heritage.fr, 20 Dec 2026). saab900-prep.py turns the Collada (inches, z up, nose towards -y)
+	// into named materials, a cabin lining from SketchUp's back faces, and the RBM car's three-spoke Aero rims on 205/50 R16.
+	// The lining is skin here: thinned like the shell it lies 6 mm under, so it never comes through the paint.
+	{ id: 'saab900', src: 'raw/tr-saab900-prep.glb', wheelbase: 2.517, axle: [ 1.01, - 1.507 ], tris: 110000, err: 0.02, rot: [ 1, 0, 0, 0, 0, 0, - 1, 0, 0, 1, 0, 0, 0, 0, 0, 1 ],
+		wheelVol: /^tire$/, wheelKeep: /^caliper$/, skinWheels: /^(rim|rimlip|rimbarrel|tire)$/, paint: [ 'carpaint' ], paintColor: [ 0.085, 0.088, 0.094 ], paintPBR: [ 0.45, 0.28 ],
+		skin: /paint|body|glass|light|lamp|lens|reflector|signal|window|chrome|grill|badge|emblem|mirror|bumper|livery|external|exterior|coloured|plate|rim|wheel|lining|amber|redpanel|repeater/i },
 	// ---- the secret car (Martin, 11 Dec 2026) ----
 	// "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY): a print model (STL in a GLB), one black material, real metres,
 	// length along x with the nose at -x. raw/tr-batmobile89k-prep.glb is that file split by scripts/models/batmobile-prep.py:
