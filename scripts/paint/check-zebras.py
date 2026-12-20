@@ -15,10 +15,36 @@ PAINT, CITY = 'public/paint', 'public/city'
 OF = os.environ.get( 'OF', '.cache/ortho' ); DRY = os.environ.get( 'DRY' )
 ONLY = set( os.environ[ 'SHEETS' ].split( ',' ) ) if os.environ.get( 'SHEETS' ) else None
 VERB = os.environ.get( 'VERB' )
+# NOTIN=scripts/area-2026-12-05.json: leave the chunks whose centre is inside that area alone (as merge-paint.py does; for a newly added area)
+NOTIN = json.load( open( os.environ[ 'NOTIN' ] ) ) if os.environ.get( 'NOTIN' ) else None
+if isinstance( NOTIN, dict ): NOTIN = next( v for v in NOTIN.values() if isinstance( v, list ) )
+# MAPPED=1: out of town a photo zebra also needs a map (OSM) crossing within 5 m, or it is a set of bars across the road (rumble
+# bars: `across`); loose stripes go unless a map crossing is within 25 m or kept bars within 8 m (the west, 20 Dec 2026)
+MAPPED = os.environ.get( 'MAPPED' )
+# loose stripes looked at on the photo and real: stop lines, pieces of rumble bars (x, z)
+REAL = [ ( -21846, 17062 ), ( -21959, 16945 ), ( -18254, 26765 ), ( -17383, 14131 ), ( -36138, 11437 ), ( -37191, 10842 ) ]
+
+def across( c, u, lines ):
+	"""do the stripes lie across the road? (its direction is the nearest painted line's)"""
+	best = None
+	for l in lines:
+		for i in range( 5, len( l ) - 3, 2 ):
+			a = np.array( l[ i:i + 2 ], float ) / 100; d = np.array( l[ i + 2:i + 4 ], float ) / 100 - a; n = np.hypot( *d )
+			if n < 0.1: continue
+			t = min( max( ( c - a ) @ d / n / n, 0 ), 1 ); r = np.hypot( *( c - a - t * d ) )
+			if best is None or r < best[ 0 ]: best = ( r, abs( d @ u ) / n )
+	return best is not None and best[ 0 ] < 40 and best[ 1 ] < 0.3
+
+def within( P, x, y ):
+	r = False
+	for i in range( len( P ) ):
+		( x0, y0 ), ( x1, y1 ) = P[ i - 1 ], P[ i ]
+		if ( y0 > y ) != ( y1 > y ) and x < ( x1 - x0 ) * ( y - y0 ) / ( y1 - y0 ) + x0: r = not r
+	return r
 RMIN = float( os.environ.get( 'RMIN', 1.1 ) ) # paint: the stripes line up row after row; branch shadows do not (fakes 0.2 .. 1.0, paint 1.14 .. 4.4)
 
 def rect( q ):
-	P = np.array( q, float ).reshape( 4, 2 ) / 100; c = P.mean( 0 )
+	P = np.array( q[ :8 ], float ).reshape( 4, 2 ) / 100; c = P.mean( 0 )
 	a, b = P[ 1 ] - P[ 0 ], P[ 2 ] - P[ 1 ]
 	if np.hypot( *a ) < np.hypot( *b ): a, b = b, a
 	L, W = np.hypot( *a ), np.hypot( *b )
@@ -104,7 +130,7 @@ def main():
 		x = d.get( 'x', [] ) if isinstance( d, dict ) else []
 		X += [ tuple( x[ k:k + 4 ] ) for k in range( 0, len( x ), 4 ) ]
 	files = sorted( glob.glob( PAINT + '/q_*.json' ), key = lambda f: ( int( f.split( '_' )[ 2 ][ :-5 ] ), int( f.split( '_' )[ 1 ] ) ) )
-	tot = kept = gone = added = nos = 0
+	tot = kept = gone = added = nos = loose = 0
 	for fn in files:
 		pk = os.path.basename( fn )[ 2:-5 ]
 		if ONLY and pk not in ONLY: continue
@@ -112,16 +138,31 @@ def main():
 		for key, ch in P.items():
 			Q = ch.get( 'q', [] )
 			if not Q: continue
-			gs, R = clusters( Q ); drop = set(); dc = []
+			if NOTIN and within( NOTIN, *[ int( v ) + 125 for v in key.split( '_' ) ] ): continue
+			gs, R = clusters( Q ); drop = set(); dc = []; bars = []
 			for g in gs:
 				if all( abs( R[ i ][ 2 ] - 4.0 ) < 0.02 and abs( R[ i ][ 3 ] - 0.5 ) < 0.02 for i in g ): continue # the map's own
 				tot += 1; m = measure( R, g )
-				if m is None: nos += 1; continue
+				if m is None and not MAPPED: nos += 1; continue
+				if m is None: # on a sheet's edge: the map decides
+					c = np.mean( [ R[ i ][ 0 ] for i in g ], 0 ); nos += 1
+					if VERB: print( pk, key, 'edge', round( c[ 0 ], 1 ), round( c[ 1 ], 1 ), len( g ) )
+					if any( math.hypot( x[ 0 ] - c[ 0 ], x[ 1 ] - c[ 1 ] ) < 5 for x in X ): continue
+					gone += 1; drop |= set( g ); dc.append( c ); continue
 				ok = ( m[ 0 ] >= RMIN or ( m[ 1 ] >= 40 and m[ 2 ] >= 28 ) ) and not ( m[ 3 ] <= 1 or ( m[ 3 ] <= 2 and len( g ) >= 5 ) )
 				c = np.mean( [ R[ i ][ 0 ] for i in g ], 0 )
+				if ok and MAPPED:
+					if across( c, R[ g[ 0 ] ][ 1 ], ch.get( 'l', [] ) ): bars.append( c )
+					else: ok = any( math.hypot( x[ 0 ] - c[ 0 ], x[ 1 ] - c[ 1 ] ) < 5 for x in X )
 				if VERB: print( pk, key, 'zebra', round( c[ 0 ], 1 ), round( c[ 1 ], 1 ), len( g ), [ round( x, 2 ) for x in m ], 'KEEP' if ok else 'DROP' )
 				if ok: kept += 1
 				else: gone += 1; drop |= set( g ); dc.append( c )
+			if MAPPED:
+				used = set( i for g in gs for i in g )
+				for i, ( c, u, L, W ) in enumerate( R ):
+					if i in used or len( Q[ i ] ) > 8 or any( math.hypot( x[ 0 ] - c[ 0 ], x[ 1 ] - c[ 1 ] ) < 25 for x in X ) or any( np.hypot( *( b - c ) ) < 8 for b in bars ) or any( math.hypot( r[ 0 ] - c[ 0 ], r[ 1 ] - c[ 1 ] ) < 4 for r in REAL ): continue
+					if VERB: print( pk, key, 'loose', round( c[ 0 ], 1 ), round( c[ 1 ], 1 ), 'DROP' )
+					loose += 1; drop.add( i )
 			if drop:
 				changed = True; ch[ 'q' ] = Q = [ q for i, q in enumerate( Q ) if i not in drop ]
 				# the map's crossings that the fake one had stood in for
@@ -141,6 +182,6 @@ def main():
 						Q.append( [ int( round( v * 100 ) ) for p in pts for v in p ] )
 					cen.append( np.array( [ x, z ] ) )
 		if changed and not DRY: open( fn, 'w' ).write( json.dumps( P, separators = ( ',', ':' ) ) )
-	print( 'photo zebras', tot, 'kept', kept, 'dropped', gone, 'no photo', nos, 'map crossings laid', added )
+	print( 'photo zebras', tot, 'kept', kept, 'dropped', gone, 'no photo', nos, 'map crossings laid', added, 'loose stripes dropped', loose )
 
 if __name__ == '__main__': main()

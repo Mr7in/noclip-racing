@@ -89,6 +89,16 @@ paths:
 - A dropped zebra now lays back only the map crossing it stood in for (within 12 m). Before, every bare map crossing in the
   250 m cell was laid; that may be where some doubled crossings came from (Kristiine ristmik, mxnal6gz).
 
+## The west was never checked: 930 zebras that were tree shadows (Martin, 20 Dec 2026)
+- "The whole road from the Arvo Pärt Centre to Lohusalu harbour is full of crossings" (about -30000, 5200): pine trunk shadows on the April
+  photo. The west's paint (19 Dec) was planned and merged without check-zebras.py. **Any newly planned area needs it before it ships.**
+- `OF=<sheets> MAPPED=1 NOTIN=scripts/area-2026-12-05.json SHEETS=<western packs> python3 scripts/paint/check-zebras.py`. The photo test alone kept
+  174, of which only 30 were paint, so `MAPPED=1` also asks for a map (OSM) crossing within 5 m (every real zebra lay within 2 m) or
+  bars across the road (rumble bars, real). Loose stripes go unless by a map crossing or kept bars; `REAL` lists the ones seen to be real.
+- 960 photo zebras: 30 kept (15 zebras, 15 sets of rumble bars; all looked at on the photo), 930 dropped, 4 map crossings laid, ~440
+  loose stripes dropped. Do not use MAPPED in Tallinn: there the photo has real zebras OSM does not.
+- A quad may carry a ninth number (hand-hatch.json); check-zebras.py reads the first eight.
+
 ## One-way carriageways with no paint (Kaardipatrull, 15 Dec 2026, evening)
 - Martin's mark mxnawsov (Haabersti, Paldiski mnt, -5155, 1486): "jooned puudu". Both 3-lane main carriageways of Paldiski mnt
   are one-way ways with no width or lanes in OSM (3.3 .. 3.5 m in the map), and plan-paint.py left out every piece under 4.6 m:
