@@ -3,8 +3,7 @@ paths:
   - "src/wheels.js"
   - "src/wheels-data.json"
   - "src/tuning.js"
-  - "src/spoilers.js"
-  - "src/spoilers-data.json"
+  - "src/aero-disc.js"
   - "src/crates.js"
   - "src/workshops.js"
   - "src/shopcard.js"
@@ -14,8 +13,8 @@ paths:
   - "scripts/icons/engine.*"
   - "src/workshops-data.json"
   - "scripts/workshops/**"
-  - "scripts/models/build-spoilers.mjs"
-  - "scripts/icons/spoilers.*"
+  - "scripts/icons/parts.*"
+  - "public/aero-parts.webp"
   - "scripts/models/build-wheels.mjs"
   - "scripts/models/wheel-inspect.mjs"
   - "scripts/icons/wheels.html"
@@ -79,7 +78,7 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
 - Still to do (later stages): spoilers (8), the tuning pack payment, part crates, circuit and workshop unlocks, the workshops on
   the map, engine parts, wheels of other players in the Live city, the career page's level road showing the parts.
 
-## Stage 2: spoilers and part crates (19 Dec 2026)
+## Stage 2: spoilers and part crates (19 Dec 2026; the spoilers are gone since 20 Dec, evening: see the last section)
 - **Eight spoilers** (src/spoilers.js, public/models/spoilers.glb 218 KB, src/spoilers-data.json), built by
   scripts/models/build-spoilers.mjs from four CC BY files (raw: scripts/models/raw/spoilers/, from Martin's Downloads as the
   wheels): five rows of DevPoly3D's pack (`P( id, name, z0, z1 )` picks a row by its z; `ALL=1` builds all ten to look at),
@@ -241,3 +240,28 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
 - Analytics: `shopcard` open / install / no / garage.
 - Checked in the game (headless): a first part, ten at once, a second visit, the garage and back, 390 x 844, 844 x 390. Not checked:
   a pad, a real phone.
+
+## No wings, skirts or scoops; Hiireform discs; one Upgrades page (20 Dec 2026, evening)
+- Martin, seeing the aero parts on the cars: poor quality. Cars that already have aero (rally cars, bodykits) took them too: two wings,
+  a hood scoop on the Roadster's windscreen and over the Quattro's vents. He chose (of two proposals): **wings, side skirts and the
+  hood scoop go, from every car; the splitter stays** (it fitted nearly all); aero discs of the game's own brand **Hiireform**
+  ("hiireform", not the real Rotiform), **on the front wheels only** because the front brakes need the cooling; aero and engine
+  parts on one garage page, **Upgrades** (the tab is `data-c=engine`; `#gae` sits under `#geng`).
+- Gone: src/spoilers.js, spoilers-data.json, public/models/spoilers.glb, spoilers.webp, build-spoilers.mjs, car.js setSpoiler /
+  SPOILER_AT, the Tiivad and Aero tabs, the store key `spoilers` (and from cloudsave's SAVE_KEYS), the wing credits.
+- **The discs** (src/aero-disc.js): three looks of one part, Turbiin (`discs`, the old part's id, so who had it keeps it), Pilu
+  (`dslot`), Ring (`dring`). A flat plate with real openings (ExtrudeGeometry with holes, bevelled), the lettering and a small side-on
+  mouse in its own canvas picture, laid flat on the face (uv = xy); one draw per wheel. car.js setAero puts it on wheels 0 and 1:
+  radius = the tuned rim's (`tuned.rim`) or 0.66 of the tyre (`DISC_R` corrects a factory rim), its back on the farthest point
+  inside that radius, at most 2 cm in from the tyre's side. Seen on all 30 cars: scripts/icons/parts.py, `OPT='{"aero":{"dslot":1},"wheel":1}'`.
+- Effect: the three are one part for the physics and the index (part-fx.js `fxId` -> `discs`: brakes +6 %). S.aero[ car ] holds at
+  most one of a `slot` (tuning.js AERO; main.js `aeroWith`).
+- **The splitter** now finds the chin as the lower quarter of 20 rays up under the nose (one ray hit the roof of the Supra's and
+  the Delta's openings) and its lip is the outer hull of the face points (rays into a grille made it ragged). Not on the Pikes Peak
+  205 (its own front wing) or the Batmobile (`aeroFits`, tile "Sellele autole ei sobi"). Check: `OPT='{"aero":{"splitter":1},"nose":1}'`.
+- Unlocks: splitter level 6, Turbiin level 10 (mine), Pilu and Ring in the crates that held Touring GT and Step GT; the An-12's
+  crate (held Circuit Type 1) has Ice Stud now (it was the Live city's, which gives nothing yet). Whoever found a crate when it held
+  a wing has its new part (main.js `PART_NOW` at load).
+- PI: pi-parts.js lost the wing, skirt and scoop columns by hand (the others measured unchanged, no new run needed).
+- Achievement 166 counts the discs (`=discs`, 1/2/3, "Hiir rattas"); its icon is a disc now (the emblem shape of that number too).
+- Tiles: public/aero-parts.webp, `python3 scripts/icons/parts.py tiles` (AERO's order).

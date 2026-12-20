@@ -24,9 +24,8 @@ body.shop-open #hud, body.shop-open #touch { visibility:hidden; }
 /* a part's picture: the garage's own strips */
 .pw { --w:4.6rem; flex:none; display:grid; place-items:center; width:var(--w); height:var(--w); background-repeat:no-repeat; color:var(--ui-ink); }
 .pw.wheel { background-image:url(/wheels.webp); background-size:1600% 100%; }
-.pw.spoiler { width:calc(var(--w) * 1.6); height:calc(var(--w) * .9); background-image:url(/spoilers.webp); background-size:800% 100%; }
 .pw.engine { background-image:url(/engine-parts.webp); background-size:300% 900%; }
-.pw.aero svg { width:65%; height:65%; }
+.pw.aero { background-image:url(/aero-parts.webp); background-size:400% 100%; }
 .sc-parts.n1 .pw { --w:6.4rem; }
 .sc-pi { display:flex; align-items:center; justify-content:center; gap:.7rem; font:600 1.14rem/1.2 var(--ui-display); color:var(--ui-ink-2); }
 .sc-pi:empty { display:none; }
@@ -38,7 +37,6 @@ body.shop-open #hud, body.shop-open #touch { visibility:hidden; }
 .sc-rows { display:flex; flex-direction:column; gap:.7rem; }
 .sc-row { display:grid; grid-template-columns:4.2rem minmax(0,1fr); gap:.86rem; align-items:center; }
 .sc-row .pw { --w:3.2rem; justify-self:center; filter:grayscale(1); opacity:.6; }
-.sc-row .pw.spoiler { --w:2.6rem; }
 .sc-acts { flex:none; display:grid; grid-template-columns:1fr 1fr; gap:.57rem; padding:1.1rem 1.7rem 1.6rem; border-top:1px solid var(--ui-line); }
 .sc-acts .ui-btn { box-sizing:border-box; padding-left:.6rem; padding-right:.6rem; text-align:center; }
 .sc-acts .primary { grid-column:1 / -1; }

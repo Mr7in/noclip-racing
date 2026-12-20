@@ -10,10 +10,9 @@ import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from 
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { driftTune, DRIFT0, DTUNE } from './drive.js';
 import { voiceFor } from './engine-voices.js';
-import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, carSpoilers, carAero, aeroFits, carModel, hasCarModel } from './car.js';
+import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, aeroFits, carModel, hasCarModel } from './car.js';
 import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
-import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, SPOILER_UNLOCKS, SPOILER_ORDER, spoilerOpen, AERO, AERO_UNLOCKS, aeroOpen, tunedSpec, fxText, STAGES, ENGINE, ENGINE_IDS, ENGINE_UNLOCKS, engineSort, engineName, engineOpen, carEngine } from './tuning.js';
-import { spoilerPack, SPOILER_IDS, SPOILER_DATA } from './spoilers.js';
+import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, AERO, AERO_UNLOCKS, aeroOpen, aeroSlot, PART_NOW, fxId, tunedSpec, fxText, STAGES, ENGINE, ENGINE_IDS, ENGINE_UNLOCKS, engineSort, engineName, engineOpen, carEngine } from './tuning.js';
 import { Crates, CRATES } from './crates.js';
 import { Workshops, WORKSHOPS, shopKeepOut } from './workshops.js';
 import { ShopCard } from './shopcard.js';
@@ -195,8 +194,7 @@ const S = {
 	colors: store.get( 'colors', {} ),
 	height: store.get( 'height', 0 ),
 	rims: store.get( 'rims', {} ),
-	spoilers: store.get( 'spoilers', {} ),
-	aero: store.get( 'aero', {} ), // aero parts per car: { splitter: 1, skirts: 1, scoop: 1, discs: 1 } (tuning.js AERO) // tuning shop spoiler per car (spoilers.js id; none = no spoiler)
+	aero: store.get( 'aero', {} ), // aero parts per car: { splitter: 1, discs | dslot | dring: 1 } (tuning.js AERO)
 	wheels: store.get( 'wheels', {} ), // tuning shop wheel per car (wheels.js id; none = the car's own)
 	stance: store.get( 'stance', {} ), // per car [ rim size, tyre width, track, camber ] steps (wheels.js)
 	engine: store.get( 'engine', {} ), // engine parts per car: the stage (1..3) of each kind on, { turbo: 2, brakes: 1 } (tuning.js ENGINE)
@@ -264,18 +262,16 @@ const carOpen = id => ( account.paid && ! isHidden( id ) ) || isOpen( id, tokens
 // ---- tuning (src/tuning.js, .claude/rules/tuning.md): a part opens once and fits every car ----
 // parts won in the game are kept in the store (`parts`: none can be won before stage 2); ?tuneall opens every part, to look
 const partsOwned = new Set( store.get( 'parts', [] ) ), TUNE_ALL = new URLSearchParams( location.search ).has( 'tuneall' );
+for ( const k in PART_NOW ) if ( partsOwned.has( k ) ) partsOwned.add( PART_NOW[ k ] ); // a crate found when it held a wing
 const wheelIsOpen = id => wheelOpen( id, xp.level, partsOwned, TUNE_ALL );
 const stanceOf = id => S.stance[ id ] || [ 1, 0, 0, 0 ];
 const wheelOf = id => { const w = S.wheels[ id ]; return w && WHEEL_DATA[ w ] && wheelIsOpen( w ) ? w : null; };
-const spoilerIsOpen = id => spoilerOpen( id, xp.level, partsOwned, TUNE_ALL );
-const spoilerOf = id => { const w = S.spoilers[ id ]; return w && SPOILER_DATA[ w ] && spoilerIsOpen( w ) && carSpoilers( id ) ? w : null; };
-let gsPeek = null; // a locked spoiler looked at on the turntable car
 const aeroIsOpen = id => aeroOpen( id, xp.level, partsOwned, TUNE_ALL );
-// the aero parts a car has on: open ones it takes (car.js aeroFits); gaPeek: a locked one looked at on the turntable car
-const aeroOf = id => { const o = {}; for ( const k in S.aero[ id ] || {} ) if ( aeroIsOpen( k ) && aeroFits( id, k ) ) o[ k ] = 1; return o; };
+// the aero parts a car has on: open ones; gaPeek: a locked one looked at on the turntable car
+const aeroOf = id => { const o = {}; for ( const k in S.aero[ id ] || {} ) if ( AERO_UNLOCKS[ k ] && aeroIsOpen( k ) && aeroFits( id, k ) ) o[ k ] = 1; return o; };
 let gaPeek = null;
-// every part on a car that changes its driving (tuning.js PART_FX): the spoiler and the aero parts; the drive gets tunedSpec
-const fittedParts = id => [ spoilerOf( id ), ...Object.keys( aeroOf( id ) ), ...Object.entries( engineOf( id ) ).map( ( [ k, n ] ) => k + n ) ].filter( Boolean );
+// every part on a car that changes its driving (tuning.js PART_FX): the aero and the engine parts; the drive gets tunedSpec
+const fittedParts = id => [ ...Object.keys( aeroOf( id ) ), ...Object.entries( engineOf( id ) ).map( ( [ k, n ] ) => k + n ) ];
 // the engine parts a car has on: { kind: stage }, the open ones; gePeek: a locked part looked at on the turntable car
 const engineIsOpen = id => engineOpen( id, xp.level, partsOwned, TUNE_ALL );
 const engineOf = id => { const o = {}, e = S.engine[ id ]; if ( e && carEngine( id ) ) for ( const { kind } of ENGINE ) if ( e[ kind ] && engineIsOpen( kind + e[ kind ] ) ) o[ kind ] = e[ kind ]; return o; };
@@ -283,7 +279,7 @@ let gePeek = null;
 const partKind = p => p.slice( 0, - 1 ), partStage = p => + p.slice( - 1 );
 // the car's index with its parts on (20 Dec 2026): the factory one (pi-data.js) plus each fitted part's points, measured
 // one part at a time in the physics (scripts/pi/parts.mjs -> pi-parts.js); a sum, close but not exact. Boards get it too.
-const partPi = ( id, p ) => ( PART_PI[ id ] && PART_PI[ id ][ p ] ) || 0;
+const partPi = ( id, p ) => ( PART_PI[ id ] && PART_PI[ id ][ fxId( p ) ] ) || 0;
 const tunedPi = id => stockPi( id ) ? stockPi( id ) + fittedParts( id ).reduce( ( a, p ) => a + partPi( id, p ), 0 ) : 0;
 usePi( tunedPi );
 // a tile's effect line: the points on the car in view first, then what the part does
@@ -645,11 +641,11 @@ const workshops = new Workshops( world, scene, { onEnter: w => {
 const crates = new Crates( { scene, owned: partsOwned, onFind: c => {
 
 	store.set( 'parts', [ ...partsOwned ] );
-	const name = ( c.kind === 'wheel' ? WHEEL_DATA : SPOILER_DATA )[ c.part ].name;
+	const name = c.kind === 'wheel' ? WHEEL_DATA[ c.part ].name : tuneName( c.part );
 	shownParts && shownParts.add( c.part ); store.set( 'partsShown', [ ...( shownParts || [] ) ] );
 	track( 'crate', c.part, String( CRATES.length - crates.left() ) );
 	audio.vary( 'metal', 0.9, 0.2 ); xp.add( 250, t( 'Jupikast' ), 'crate' );
-	toast( ( c.kind === 'wheel' ? t( 'Jupikast: velg %n on sinu' ) : t( 'Jupikast: tiib %n on sinu' ) ).replace( '%n', name ) + ` (${ CRATES.length - crates.left() }/${ CRATES.length })`, 5000 );
+	toast( ( c.kind === 'wheel' ? t( 'Jupikast: velg %n on sinu' ) : t( 'Jupikast: aeroketas %n on sinu' ) ).replace( '%n', name ) + ` (${ CRATES.length - crates.left() }/${ CRATES.length })`, 5000 );
 	carStale = true; refreshUI();
 
 } } );
@@ -718,7 +714,7 @@ function makeCar( id ) {
 	car.setEmblem( ownEmblem() );
 	setEnv( car, envTex, 0.9 );
 	car.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( car ); fitSpoiler( car ); fitAero( car ); fitEngine( car );
+	fitWheels( car ); fitAero( car ); fitEngine( car );
 	scene.add( car.root, car.shadow );
 	// the car casts no shadow into the kept shadow map (it would stay behind as a ghost): it gets its projected one
 	car.root.traverse( o => { if ( o.isMesh ) { o.castShadow = false; o.receiveShadow = true; o.userData.sh = 1; } } );
@@ -740,7 +736,7 @@ function selectCar( id ) {
 	if ( S.car !== id ) track( 'car', id );
 	S.car = id;
 	store.set( 'car', id );
-	const spec = tunedSpec( specOf( id ), fittedParts( id ) ); // the wing and the aero parts in the car's data (tuning.js)
+	const spec = tunedSpec( specOf( id ), fittedParts( id ) ); // the fitted parts in the car's data (tuning.js)
 	vehicle.setSpec( spec );
 	vehicle.setAssist( S.aid );
 	vehicle.tune = S.tune[ id ] || {};
@@ -806,7 +802,7 @@ function buildShow( id ) {
 	setEnv( c, studioEnv, 0.55 );
 	c.root.position.y = 0.56;
 	c.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( c ); fitSpoiler( c ); fitAero( c ); fitEngine( c );
+	fitWheels( c ); fitAero( c ); fitEngine( c );
 	return c;
 
 }
@@ -833,7 +829,7 @@ function makeShowCar() {
 		// repainted or re-rimmed while it was put away
 		if ( ! carFixed( vid ) ) { const v = S.colors[ vid ] || 0; if ( typeof v === 'string' ) c.setHex( v ); else c.setColor( v ); }
 		c.setRim( RIMS[ S.rims[ vid ] || 0 ] );
-		fitWheels( c, vid === S.car && gwPeek || undefined ); fitSpoiler( c, vid === S.car && gsPeek || undefined ); fitAero( c, vid === S.car ? aeroPeek() : undefined ); fitEngine( c );
+		fitWheels( c, vid === S.car && gwPeek || undefined ); fitAero( c, vid === S.car ? aeroPeek() : undefined ); fitEngine( c );
 
 	}
 
@@ -1136,7 +1132,7 @@ function applyRims() { for ( const c of [ car, showCar ] ) if ( c && ( c !== car
 // street car is then built again with it (as when an XP car's model arrives), a garage car takes it where it stands.
 function fitWheels( c, wid = wheelOf( c.id ) ) {
 
-	if ( ! c.setWheels || c.setWheels( wid, stanceOf( c.id ) ) ) { fitEngine( c ); if ( c.aeroSet && c.aeroSet.includes( 'discs' ) ) fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); return; } // the discs sit on the wheel that is on
+	if ( ! c.setWheels || c.setWheels( wid, stanceOf( c.id ) ) ) { fitEngine( c ); if ( c.aeroSet && c.aeroSet.some( k => aeroSlot( k ) === 'discs' ) ) fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); return; } // the discs sit on the wheel that is on
 	wheelPack().then( ok => {
 
 		if ( ! ok ) return;
@@ -1146,7 +1142,6 @@ function fitWheels( c, wid = wheelOf( c.id ) ) {
 	} );
 
 }
-// the same for the spoiler (src/spoilers.js): the file comes on demand
 // a tuning tile's last line (20 Dec 2026, Martin: a locked part must say clearly where it comes from): open = 'Sinu oma',
 // locked = its source with the source's own icon (CSS em[data-src]); a crate part, a circuit, a workshop, the Live city, a level
 function srcTag( b, u, open ) {
@@ -1163,14 +1158,9 @@ const lockText = u => u.src === 'xp' ? t( 'Lukus: avaneb levelil %l. Sul on leve
 	: u.src === 'shop' && u.n ? t( 'Lukus: sõida sisse %a töökotta (kaardil pruunikad märgid). Käidud %k/%a.' ).replace( /%a/g, u.n ).replace( '%k', shopsSeen.size )
 	: u.src === 'crate' ? t( 'Lukus: peidus jupikastis kuskil Tallinnas. Kast ilmub minikaardile, kui oled sellest 250 m kaugusel.' )
 		: t( 'Lukus: %s. Tuleb mängu järgmise tuuninguuuendusega.' ).replace( '%s', t( SRC_NAME[ u.src ] ) );
-function fitSpoiler( c, sid = spoilerOf( c.id ) ) {
-
-	if ( ! c.setSpoiler || c.setSpoiler( sid ) ) return;
-	spoilerPack().then( ok => { if ( ok && ( c === car || showCache.get( c.id ) === c ) ) c.setSpoiler( c === showCar && c.id === S.car && gsPeek || spoilerOf( c.id ) ); } );
-
-}
 // the aero parts (car.js setAero): built from the car's own shell, no file to wait for
-const aeroPeek = () => gaPeek ? { ...aeroOf( S.car ), [ gaPeek ]: 1 } : aeroOf( S.car );
+const aeroWith = ( set, id ) => { const a = { ...set }; for ( const k in a ) if ( ! AERO_UNLOCKS[ k ] || aeroSlot( k ) === aeroSlot( id ) ) delete a[ k ]; a[ id ] = 1; return a; }; // one part a slot
+const aeroPeek = () => gaPeek ? aeroWith( aeroOf( S.car ), gaPeek ) : aeroOf( S.car );
 function fitAero( c, set = aeroOf( c.id ) ) { if ( c.setAero ) c.setAero( set ); }
 // the engine parts that show on the car (car.js setEngine): the tailpipe and the brakes (behind the wheel that is on)
 function fitEngine( c ) {
@@ -1204,17 +1194,8 @@ function pickEngine( p ) {
 function pickAero( id ) {
 
 	if ( ! aeroIsOpen( id ) ) { gaPeek = gaPeek === id ? null : id; track( 'set', 'aeropeek', id ); }
-	else { gaPeek = null; const a = { ...( S.aero[ S.car ] || {} ) }; if ( a[ id ] ) delete a[ id ]; else a[ id ] = 1; S.aero[ S.car ] = a; store.set( 'aero', S.aero ); track( 'set', 'aero', id + ( a[ id ] ? ':on' : ':off' ) ); respec(); }
+	else { gaPeek = null; let a = { ...( S.aero[ S.car ] || {} ) }; if ( a[ id ] ) delete a[ id ]; else a = aeroWith( a, id ); S.aero[ S.car ] = a; store.set( 'aero', S.aero ); track( 'set', 'aero', id + ( a[ id ] ? ':on' : ':off' ) ); respec(); }
 	if ( showCar && showCar.id === S.car ) fitAero( showCar, aeroPeek() );
-	carStale = true;
-	refreshUI();
-
-}
-function pickSpoiler( id ) {
-
-	if ( id && ! spoilerIsOpen( id ) ) { gsPeek = id; track( 'set', 'spoilerpeek', id ); }
-	else { gsPeek = null; if ( id ) S.spoilers[ S.car ] = id; else delete S.spoilers[ S.car ]; store.set( 'spoilers', S.spoilers ); track( 'set', 'spoiler', id || 'none' ); respec(); }
-	if ( showCar && showCar.id === S.car ) fitSpoiler( showCar, gsPeek || undefined );
 	carStale = true;
 	refreshUI();
 
@@ -1232,26 +1213,26 @@ function pickWheel( id ) {
 
 // ---------- the workshop's card (src/shopcard.js; Martin, 20 Dec 2026: no jump into the menu) ----------
 // every tuning part by id, whatever its kind: how it opens, whether it is on the car, its name and picture
-const TUNE_PARTS = [ ...WHEEL_ORDER, ...SPOILER_ORDER, ...AERO.map( a => a.id ), ...ENGINE_IDS ];
-const partSlot = id => WHEEL_UNLOCKS[ id ] ? 'wheel' : SPOILER_UNLOCKS[ id ] ? 'spoiler' : AERO_UNLOCKS[ id ] ? id : partKind( id );
-const partUnlock = id => WHEEL_UNLOCKS[ id ] || SPOILER_UNLOCKS[ id ] || AERO_UNLOCKS[ id ] || ENGINE_UNLOCKS[ id ];
+const TUNE_PARTS = [ ...WHEEL_ORDER, ...AERO.map( a => a.id ), ...ENGINE_IDS ];
+const partSlot = id => WHEEL_UNLOCKS[ id ] ? 'wheel' : AERO_UNLOCKS[ id ] ? aeroSlot( id ) : partKind( id );
+const partUnlock = id => WHEEL_UNLOCKS[ id ] || AERO_UNLOCKS[ id ] || ENGINE_UNLOCKS[ id ];
 const partIsOpen = id => wheelOpen( id, xp.level, partsOwned, TUNE_ALL, { [ id ]: partUnlock( id ) } );
-const partFits = ( car, id ) => WHEEL_UNLOCKS[ id ] ? carTunable( car ) : SPOILER_UNLOCKS[ id ] ? carSpoilers( car ) : AERO_UNLOCKS[ id ] ? aeroFits( car, id ) : carEngine( car );
-// what a car has in a part's place: a wheel's or a wing's id, 1 for an aero part, an engine part's stage
-const partFitted = ( car, id ) => WHEEL_UNLOCKS[ id ] ? wheelOf( car ) : SPOILER_UNLOCKS[ id ] ? spoilerOf( car ) : AERO_UNLOCKS[ id ] ? aeroOf( car )[ id ] : engineOf( car )[ partKind( id ) ];
-const tuneName = id => WHEEL_UNLOCKS[ id ] ? `${ t( 'Velg' ) } ${ WHEEL_DATA[ id ].name }` : SPOILER_UNLOCKS[ id ] ? `${ t( 'Tiib' ) } ${ SPOILER_DATA[ id ].name }` : AERO_UNLOCKS[ id ] ? t( AERO.find( a => a.id === id ).name ) : partName( id );
+const partFits = ( car, id ) => WHEEL_UNLOCKS[ id ] ? carTunable( car ) : AERO_UNLOCKS[ id ] ? aeroFits( car, id ) : carEngine( car );
+// what a car has in a part's place: a wheel's id, the aero part in that slot, an engine part's stage
+const partFitted = ( car, id ) => WHEEL_UNLOCKS[ id ] ? wheelOf( car ) : AERO_UNLOCKS[ id ] ? Object.keys( aeroOf( car ) ).find( k => aeroSlot( k ) === aeroSlot( id ) ) : engineOf( car )[ partKind( id ) ];
+const aeroName = id => { const a = AERO.find( q => q.id === id ); return ( a.brand ? a.brand + ' ' : '' ) + t( a.name ); };
+const tuneName = id => WHEEL_UNLOCKS[ id ] ? `${ t( 'Velg' ) } ${ WHEEL_DATA[ id ].name }` : AERO_UNLOCKS[ id ] ? aeroName( id ) : partName( id );
 function tuneIcon( id ) {
 
-	if ( AERO_UNLOCKS[ id ] ) return `<i class="pw aero"><svg viewBox="0 0 48 48" fill="currentColor">${ AERO_ICON[ id ] }</svg></i>`;
+	if ( AERO_UNLOCKS[ id ] ) return `<i class="pw aero" style="background-position:${ aeroPic( id ) }% 0"></i>`;
 	if ( WHEEL_UNLOCKS[ id ] ) return `<i class="pw wheel" style="background-position:${ WHEEL_IDS.indexOf( id ) / ( WHEEL_IDS.length - 1 ) * 100 }% 0"></i>`;
-	if ( SPOILER_UNLOCKS[ id ] ) return `<i class="pw spoiler" style="background-position:${ SPOILER_IDS.indexOf( id ) / ( SPOILER_IDS.length - 1 ) * 100 }% 0"></i>`;
 	const k = partKind( id ), row = ENG_ROW[ k + '-' + engineSort( specOf( S.car ) ) ] ?? ENG_ROW[ k ];
 	return `<i class="pw engine" style="background-position:${ ( partStage( id ) - 1 ) * 50 }% ${ row / 8 * 100 }%"></i>`;
 
 }
 // The parts to ask about on this car: won, fitting, not on it and not asked about here before (store `shopAsked`, per car: a
 // "not now" is not asked again, the part stays in the garage). One per place on the car: the highest stage of an engine part,
-// the newest wheel or wing. A wheel or wing the player chose before the first visit is left alone, only a new one is offered.
+// the newest wheel or disc. A wheel or disc the player chose before the first visit is left alone, only a new one is offered.
 function shopOffers( fresh ) {
 
 	const car = S.car, all = store.get( 'shopAsked', {} ) || {}, first = ! all[ car ], asked = new Set( all[ car ] || [] );
@@ -1259,7 +1240,7 @@ function shopOffers( fresh ) {
 	for ( const id of TUNE_PARTS ) {
 
 		if ( ! partIsOpen( id ) || ! partFits( car, id ) || asked.has( id ) ) continue;
-		const on = partFitted( car, id ), slot = partSlot( id ), look = slot === 'wheel' || slot === 'spoiler';
+		const on = partFitted( car, id ), slot = partSlot( id ), look = slot === 'wheel' || slot === 'discs';
 		asked.add( id );
 		if ( look ? on === id || first && on && ! fresh.includes( id ) : ENGINE_UNLOCKS[ id ] ? on >= partStage( id ) : on ) continue;
 		if ( ! best[ slot ] || ! look || order.indexOf( id ) > order.indexOf( best[ slot ] ) ) best[ slot ] = id; // (stages come in order: the last is the highest)
@@ -1272,7 +1253,7 @@ function shopOffers( fresh ) {
 
 }
 // the index the car would have with these parts on: each takes the place of what is there now
-const piWith = ids => tunedPi( S.car ) + ids.reduce( ( a, id ) => { const on = partFitted( S.car, id ), old = ! on || WHEEL_UNLOCKS[ id ] || AERO_UNLOCKS[ id ] ? null : SPOILER_UNLOCKS[ id ] ? on : partKind( id ) + on; return a + partPi( S.car, id ) - ( old ? partPi( S.car, old ) : 0 ); }, 0 );
+const piWith = ids => tunedPi( S.car ) + ids.reduce( ( a, id ) => { const on = partFitted( S.car, id ), old = ! on || WHEEL_UNLOCKS[ id ] ? null : AERO_UNLOCKS[ id ] ? on : partKind( id ) + on; return a + partPi( S.car, id ) - ( old ? partPi( S.car, old ) : 0 ); }, 0 );
 function shopOpen( first, fresh ) {
 
 	const parts = shopOffers( fresh ), n = shopsSeen.size, open = TUNE_PARTS.filter( partIsOpen );
@@ -1289,7 +1270,7 @@ function shopOpen( first, fresh ) {
 	if ( document.pointerLockElement ) document.exitPointerLock();
 	shopCard.show( {
 		label: t( fresh.some( id => parts.includes( id ) ) ? 'Uus jupp avatud' : 'Autoremont' ), title: t( parts.length > 1 ? 'Paigaldame jupid?' : parts.length ? 'Paigaldame jupi?' : rows.length ? 'Uut juppi veel ei ole' : 'Kõik jupid on sinu' ), note,
-		parts: parts.map( id => { const p = piWith( [ id ] ) - tunedPi( S.car ), look = WHEEL_UNLOCKS[ id ] || SPOILER_UNLOCKS[ id ], on = partFitted( S.car, id );
+		parts: parts.map( id => { const p = piWith( [ id ] ) - tunedPi( S.car ), look = WHEEL_UNLOCKS[ id ] || AERO_UNLOCKS[ id ], on = partFitted( S.car, id );
 			return { id, icon: tuneIcon( id ), name: tuneName( id ), fx: [ p > 0 ? `+${ p } PI` : '', fxText( id, t ).split( '\n' )[ 0 ] ].filter( Boolean ).join( '\n' ), sub: on ? t( 'Praegu: %n' ).replace( '%n', look ? tuneName( on ) : STAGES[ on - 1 ] ) : '' }; } ),
 		rows, rowsTitle: t( 'Järgmised jupid' ), rowsNote: t( 'Avatud %k/%a' ).replace( '%k', open.length ).replace( '%a', TUNE_PARTS.length ), visits: [ n, WORKSHOPS.length, t( 'Töökodasid käidud' ) ],
 		pi: ids => { const a = tunedPi( S.car ), b = piWith( ids ); if ( ! a || a === b ) return []; const d = document.createElement( 'b' ); d.textContent = ( b > a ? '+' : '' ) + ( b - a ) + ' PI'; return [ piBadge( S.car, a ), '→', piBadge( S.car, b ), d ]; },
@@ -1309,13 +1290,12 @@ function installParts( ids ) {
 	for ( const id of ids ) {
 
 		if ( WHEEL_UNLOCKS[ id ] ) S.wheels[ c ] = id;
-		else if ( SPOILER_UNLOCKS[ id ] ) S.spoilers[ c ] = id;
-		else if ( AERO_UNLOCKS[ id ] ) S.aero[ c ] = { ...( S.aero[ c ] || {} ), [ id ]: 1 };
+		else if ( AERO_UNLOCKS[ id ] ) S.aero[ c ] = aeroWith( S.aero[ c ], id );
 		else S.engine[ c ] = { ...( S.engine[ c ] || {} ), [ partKind( id ) ]: partStage( id ) };
 		track( 'shopcard', 'install', id );
 
 	}
-	store.set( 'wheels', S.wheels ); store.set( 'spoilers', S.spoilers ); store.set( 'aero', S.aero ); store.set( 'engine', S.engine );
+	store.set( 'wheels', S.wheels ); store.set( 'aero', S.aero ); store.set( 'engine', S.engine );
 	respec(); engineTune(); carStale = true; syncCar(); refreshUI();
 
 }
@@ -1453,30 +1433,24 @@ for ( const id of [ null, ...WHEEL_ORDER ] ) {
 	$( 'gwh' ).append( b );
 
 }
-// the spoilers (19 Dec 2026): none, then every spoiler of src/spoilers.js; one strip of pictures, public/spoilers.webp
-for ( const id of [ null, ...SPOILER_ORDER ] ) {
+// the aero parts (20 Dec 2026, evening) stand on the Upgrades page under the engine parts: the discs' row, then the splitter. One
+// strip of pictures, public/aero-parts.webp, in AERO's order (scripts/icons/parts.py tiles)
+const aeroPic = id => AERO.findIndex( a => a.id === id ) / ( AERO.length - 1 ) * 100;
+for ( const [ slot, name, line ] of [ [ 'discs', 'Aerokettad Hiireform', 'Esiratastel: jahutavad esipidureid' ], [ 'splitter', 'Esisplitter', 'Haare kurvis, veidi rohkem õhutakistust' ] ] ) {
 
-	const b = document.createElement( 'button' );
-	b.className = 'wcard nav'; b.dataset.s = id || '';
-	b.innerHTML = id ? `<i style="background-position:${ SPOILER_IDS.indexOf( id ) / ( SPOILER_IDS.length - 1 ) * 100 }% 0"></i><b>${ SPOILER_DATA[ id ].name }</b><small class="fx">${ fxText( id, t ) }</small><em></em>` : '<i class="own"></i><b></b><em></em>';
-	b.onclick = () => { pickSpoiler( id ); focusOn( b ); };
-	$( 'gsp' ).append( b );
+	const g = document.createElement( 'div' );
+	g.className = 'ekind'; g.dataset.k = slot;
+	g.innerHTML = `<h4>${ t( name ) }</h4><p>${ t( line ) }</p><div class="erow"></div>`;
+	for ( const a of AERO.filter( q => q.slot === slot ) ) {
 
-}
-// the aero parts (20 Dec 2026): four tiles, each on or off for this car; a part's effect on the driving under its name
-const AERO_ICON = {
-	splitter: '<path d="M4 30h40v4H4z M8 26h32l4 4H4z"/>',
-	skirts: '<path d="M6 18h36l2 8H4z M6 30h36v5H6z"/>',
-	scoop: '<path d="M8 32 L22 18 h14 v14z M26 22h8v6h-8z" fill-rule="evenodd"/>',
-	discs: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 24 L24 10 A14 14 0 0 1 36 18z M24 24 L36 30 A14 14 0 0 1 24 38z M24 24 L12 30 A14 14 0 0 1 12 18z"/>',
-};
-for ( const a of AERO ) {
+		const b = document.createElement( 'button' );
+		b.className = 'wcard nav'; b.dataset.a = a.id; b.setAttribute( 'aria-label', aeroName( a.id ) );
+		b.innerHTML = `<i class="aero" style="background-position:${ aeroPic( a.id ) }% 0"></i><b>${ t( a.name ) }</b><small class="fx"></small><em></em>`;
+		b.onclick = () => { pickAero( a.id ); focusOn( b ); };
+		g.lastChild.append( b );
 
-	const b = document.createElement( 'button' );
-	b.className = 'wcard nav'; b.dataset.a = a.id;
-	b.innerHTML = `<i class="aero"><svg viewBox="0 0 48 48" fill="currentColor">${ AERO_ICON[ a.id ] }</svg></i><b>${ t( a.name ) }</b><small class="fx">${ fxText( a.id, t ) }</small><em></em>`;
-	b.onclick = () => { pickAero( a.id ); focusOn( b ); };
-	$( 'gae' ).append( b );
+	}
+	$( 'gae' ).append( g );
 
 }
 // the engine parts (20 Dec 2026): six kinds, each a row of three stages. The pictures are one strip, public/engine-parts.webp
@@ -1531,13 +1505,11 @@ function setGarageCat( k ) {
 	// a car with its own livery has no paint or wheel page: its setup shows
 	// v4 (14 Dec 2026): the car list is the first page (Autod); Embleem opens the emblem editor; a locked car shows the list only
 	if ( k === 'emblem' ) { showView( 'emblem', { push: true } ); return; }
-	if ( ! [ 'cars', 'info', 'paint', 'wheels', 'wings', 'aero', 'engine', 'setup' ].includes( k ) ) k = 'cars';
+	if ( ! [ 'cars', 'info', 'paint', 'wheels', 'engine', 'setup' ].includes( k ) ) k = 'cars';
 	if ( $( 'v-garage' ).classList.contains( 'lockv' ) && k !== 'info' ) k = 'cars';
 	if ( k === 'info' && ! document.body.classList.contains( 'nrw' ) && ! document.body.classList.contains( 'short' ) ) k = 'cars'; // a computer shows the card all the time
 	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && k === 'paint' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'notune' ) && k === 'wheels' ) k = 'setup';
-	if ( $( 'v-garage' ).classList.contains( 'nowing' ) && k === 'wings' ) k = 'setup';
-	if ( $( 'v-garage' ).classList.contains( 'noaero' ) && k === 'aero' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'noengine' ) && k === 'engine' ) k = 'setup';
 	if ( $( 'v-garage' ).dataset.gc !== k ) document.querySelector( '#v-garage .panel .scroll' ).scrollTop = 0; // every page starts at its top, not where the car list was left
 	$( 'v-garage' ).dataset.gc = k;
@@ -1563,7 +1535,7 @@ $( 'g-go' ).onclick = garageGo;
 // garage: an open car becomes the one you drive, a locked one is only shown (with what is still missing)
 function garagePick( id ) {
 
-	gwPeek = null; gsPeek = null; gaPeek = null; gePeek = null;
+	gwPeek = null; gaPeek = null; gePeek = null;
 	if ( carOpen( id ) ) selectCar( id );
 	else { gview = id; track( 'set', 'peek', id ); refreshUI(); }
 	warmGarage();
@@ -1618,7 +1590,7 @@ function refreshUI() {
 
 	}
 
-	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gsPeek = null; gaPeek = null; gePeek = null; }
+	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gaPeek = null; gePeek = null; }
 	const vid = viewId(), nF = tokensFound(), nAll = tokensAll();
 	for ( const b of document.querySelectorAll( '.gcard' ) ) {
 
@@ -1647,8 +1619,6 @@ function refreshUI() {
 	$( 'v-garage' ).classList.toggle( 'lockv', lockv );
 	$( 'v-garage' ).classList.toggle( 'fixed', carFixed( vid ) );
 	$( 'v-garage' ).classList.toggle( 'notune', ! carTunable( vid ) );
-	$( 'v-garage' ).classList.toggle( 'nowing', ! carSpoilers( vid ) );
-	$( 'v-garage' ).classList.toggle( 'noaero', ! carAero( vid ) );
 	$( 'v-garage' ).classList.toggle( 'noengine', ! carEngine( vid ) );
 	if ( carEngine( vid ) ) {
 
@@ -1680,34 +1650,20 @@ function refreshUI() {
 	{
 
 		const on = aeroOf( S.car );
-		for ( const b of $( 'gae' ).children ) {
+		for ( const b of $( 'gae' ).querySelectorAll( '.wcard' ) ) {
 
 			const id = b.dataset.a, open = aeroIsOpen( id ), fits = aeroFits( vid, id );
+			b.classList.toggle( 'nofit', ! fits ); b.disabled = ! fits;
 			b.setAttribute( 'aria-pressed', !! ( on[ id ] || gaPeek === id ) );
-			b.classList.toggle( 'locked', ! open ); b.classList.toggle( 'nofit', ! fits ); b.disabled = ! fits;
+			b.classList.toggle( 'locked', ! open );
 			srcTag( b, AERO_UNLOCKS[ id ], open ); fxLine( b, vid, id );
-			if ( ! fits ) b.querySelector( 'em' ).textContent = t( 'Sellele autole ei sobi' );
+			if ( ! fits ) { b.querySelector( 'em' ).textContent = t( 'Sellele autole ei sobi' ); b.querySelector( 'small.fx' ).textContent = ''; }
 			else if ( open ) b.querySelector( 'em' ).textContent = on[ id ] ? t( 'Peal' ) : t( 'Sinu oma' );
 
 		}
 		const u = gaPeek && AERO_UNLOCKS[ gaPeek ];
 		$( 'gae-info' ).textContent = ! u ? '' : lockText( u );
-
-	}
-	{
-
-		const cur = gsPeek || spoilerOf( S.car );
-		for ( const b of $( 'gsp' ).children ) {
-
-			const id = b.dataset.s || null, open = ! id || spoilerIsOpen( id ), u = id && SPOILER_UNLOCKS[ id ];
-			b.setAttribute( 'aria-pressed', id === ( cur || null ) );
-			b.classList.toggle( 'locked', ! open );
-			if ( ! id ) b.querySelector( 'b' ).textContent = t( 'Ilma tiivata' );
-			srcTag( b, id && u, open ); if ( id ) fxLine( b, vid, id );
-
-		}
-		const u = gsPeek && SPOILER_UNLOCKS[ gsPeek ];
-		$( 'gsp-info' ).textContent = ! u ? '' : lockText( u );
+		if ( u ) $( 'gae' ).querySelector( `[data-k=${ aeroSlot( gaPeek ) }]` ).append( $( 'gae-info' ) ); // under the row it is about
 
 	}
 	{
@@ -2421,7 +2377,7 @@ function openPiInfo() {
 
 	}
 
-	for ( const x of [ 'Number näitab, kui kiire auto on: suurem on kiirem', 'Iga auto sõidab samal proovirajal, number tuleb ringiajast', 'Loevad kiirendus, tippkiirus, kurvihaare ja pidurid', 'Nitro, veljed ja tiivad numbrit ei muuda' ] ) ul.append( mkEl( 'li', '', t( x ) ) );
+	for ( const x of [ 'Number näitab, kui kiire auto on: suurem on kiirem', 'Iga auto sõidab samal proovirajal, number tuleb ringiajast', 'Loevad kiirendus, tippkiirus, kurvihaare ja pidurid', 'Nitro ja veljed numbrit ei muuda' ] ) ul.append( mkEl( 'li', '', t( x ) ) );
 	const ok = mkEl( 'button', 'nav ui-btn primary', t( 'Selge' ) ); ok.type = 'button'; ok.onclick = closeSignAsk; acts.append( ok );
 	card.append( h, list, ul, acts ); el.append( card );
 	el.hidden = false;
@@ -6474,7 +6430,7 @@ const ach = new Achievements( { store, game, vehicle, career, boonus, live, road
 	piClass: () => piClass( tunedPi( S.car ) ), stock: () => ! fittedParts( S.car ).length, lowest: () => S.height === 2, dirt: () => dirt.lvl, isEv: id => !! ( specOf( id ) || {} ).ev,
 	layers: () => ( ownEmblem() || [] ).length, terrace: p => onTerrace( p ), buses: () => bussipark.buses,
 	runway: ( x, z ) => airport.ramps.findIndex( r => Math.abs( x - r.lx ) < 14 && Math.abs( z - r.lz ) < 25 ),
-	open: { wheels: () => WHEEL_ORDER.filter( wheelIsOpen ).length, wings: () => SPOILER_ORDER.filter( spoilerIsOpen ).length, engine: () => ENGINE_IDS.filter( engineIsOpen ).length,
+	open: { wheels: () => WHEEL_ORDER.filter( wheelIsOpen ).length, discs: () => AERO.filter( a => a.slot === 'discs' && aeroIsOpen( a.id ) ).length, engine: () => ENGINE_IDS.filter( engineIsOpen ).length,
 		cars: () => CAR_SPECS.filter( c => ! isHidden( c.id ) && carOpen( c.id ) ).length, carsAll: () => CAR_SPECS.filter( c => ! isHidden( c.id ) ).length,
 		shops: () => shopsSeen.size, shopsAll: WORKSHOPS.length, crates: () => CRATES.length - crates.left(), secret: () => secrets.keys().length },
 	places: { port: { x: 1500, z: - 1000 }, fall: { x: - 25250, z: 4795 }, song: { x: 3835, z: - 900 }, viru: { x: 575, z: 12 }, toompea: { x: - 36, z: 28 }, pakri: { x: - 39892, z: 5768 }, freedom: { x: 240, z: 356 }, ulemiste: { x: 3094, z: 1654 }, cliff: { x: - 23720, z: 2020 } },
@@ -6785,11 +6741,10 @@ function checkUnlocks() {
 
 	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ), ...TOWNS.map( T => T.car ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
 	// a wheel that opened (tuning.js): one line at the top. What is open the first time this runs is not news.
-	// (a save from before the spoilers knows no spoiler: what is open then is not news either)
-	if ( ! shownParts ) { shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) ); firstParts = ! SPOILER_ORDER.some( id => shownParts.has( id ) ); }
+	// (a save from before the aero and engine parts knows none of them: what is open then is not news either)
+	if ( ! shownParts ) { shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) ); firstParts = ! [ ...AERO.map( a => a.id ), ...ENGINE_IDS, 'duck' ].some( id => shownParts.has( id ) ); }
 	for ( const id of WHEEL_ORDER ) if ( wheelIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'wheel', id ); if ( ! TUNE_ALL ) toast( t( 'Uus velg garaažis: %n' ).replace( '%n', WHEEL_DATA[ id ].name ), 3500 ); }
-	for ( const a of AERO ) if ( aeroIsOpen( a.id ) && ! shownParts.has( a.id ) ) { shownParts.add( a.id ); track( 'unlock', 'aero', a.id ); if ( ! TUNE_ALL && ! firstParts ) toast( t( 'Uus aerojupp garaažis: %n' ).replace( '%n', t( a.name ) ), 3500 ); }
-	for ( const id of SPOILER_ORDER ) if ( spoilerIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'spoiler', id ); if ( ! TUNE_ALL && ! firstParts ) toast( t( 'Uus tiib garaažis: %n' ).replace( '%n', SPOILER_DATA[ id ].name ), 3500 ); }
+	for ( const a of AERO ) if ( aeroIsOpen( a.id ) && ! shownParts.has( a.id ) ) { shownParts.add( a.id ); track( 'unlock', 'aero', a.id ); if ( ! TUNE_ALL && ! firstParts ) toast( t( 'Uus aerojupp garaažis: %n' ).replace( '%n', aeroName( a.id ) ), 3500 ); }
 	const firstEng = ! ENGINE_IDS.some( id => shownParts.has( id ) ); // a save from before the engine parts: what is open then is told in one line
 	const newEng = ENGINE_IDS.filter( id => engineIsOpen( id ) && ! shownParts.has( id ) ), tellEng = ! TUNE_ALL && ! firstParts;
 	for ( const id of newEng ) { shownParts.add( id ); track( 'unlock', 'engine', id ); if ( tellEng && ( ! firstEng || newEng.length === 1 ) ) toast( t( 'Uus mootorijupp garaažis: %n' ).replace( '%n', partName( id ) ), 3500 ); }

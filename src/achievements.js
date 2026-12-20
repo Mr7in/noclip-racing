@@ -31,7 +31,7 @@ const near = ( p, x, z, r ) => Math.abs( p.x - x ) < r && Math.abs( p.z - z ) < 
 export class Achievements {
 
 	// c: { store, game, vehicle, career, boonus, xp, live, roads, world, account, ctl, lane(), district(), street(), ground( x, z, y ),
-	//      carId(), piClass(), stock(), lowest(), life(), open: { wheels(), wings(), engine(), cars(), carsAll(), shops(), shopsAll, crates(), secret() },
+	//      carId(), piClass(), stock(), lowest(), life(), open: { wheels(), discs(), engine(), cars(), carsAll(), shops(), shopsAll, crates(), secret() },
 	//      layers(), terrace( p ), runway( x, z ), buses(), isEv( id ), dirt(), places: { name: { x, z } }, onTier( list, first ) }
 	constructor( c ) {
 
@@ -87,7 +87,7 @@ export class Achievements {
 		const km = Object.entries( this.cars ), sum = f => km.reduce( ( a, [ id, v ] ) => f( id ) ? a + v : a, 0 );
 		d.cars10 = km.filter( q => q[ 1 ] >= 10 ).length; d.carmax = Math.max( 0, ...km.map( q => q[ 1 ] ) );
 		d.kmvolvo = this.cars.touring || 0; d.kmbmw = sum( id => BMW.has( id ) ); d.kmrally = sum( id => RALLY.has( id ) ); d.kmev = sum( id => c.isEv( id ) );
-		d.wheels = O.wheels(); d.wings = O.wings(); d.engine = O.engine(); d.cars = [ O.cars(), O.carsAll() ]; d.shops = [ O.shops(), O.shopsAll ]; d.crates = O.crates(); d.secret = O.secret();
+		d.wheels = O.wheels(); d.discs = O.discs(); d.engine = O.engine(); d.cars = [ O.cars(), O.carsAll() ]; d.shops = [ O.shops(), O.shopsAll ]; d.crates = O.crates(); d.secret = O.secret();
 		d.layers = c.layers();
 		d.fuel = [ STATIONS.filter( s => F.fuel.has( s.k ) ).length, STATIONS.length ];
 		const ch = Object.keys( CHAIN_TOTAL ).filter( k => CHAIN_TOTAL[ k ] > 1 );

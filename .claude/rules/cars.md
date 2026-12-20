@@ -608,4 +608,4 @@ paths:
   204 hp 24V, rear drive, 1480 kg. `saab900`: Nieve5677's Saab 900 GLE of 1979 (CC BY), the five-door body; driven as the Turbo (145 hp, front drive, 1240 kg). It says 900, not turbo, on its tail.
 - Engine voices of their own (engine-voices.js); the recorded fallback loops are borrowed (omega: m3e36, saab900: sierra). Nobody has listened to them yet.
 - The Omega keeps its own boot wing (SPOILER_AT false); the Saab's wing stands on the tail. Its steering wheel is fitted by hand and its gauges sit in a built pod.
-- PI 475 (D) and 320 (D). Check sheets seen: six views, lamps, plates, icons, garage, cockpits. Spoiler sheets need `PACK=/models/spoilers.glb` on the dev server.
+- PI 475 (D) and 320 (D). Check sheets seen: six views, lamps, plates, icons, garage, cockpits.

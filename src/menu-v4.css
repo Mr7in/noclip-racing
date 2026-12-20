@@ -138,27 +138,22 @@ body.nrw #v-modes[data-page=event] .md-detail { position:static; display:flex; b
 #menu #v-garage .gcat button { flex:none; display:inline-flex !important; padding:.43rem .86rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface); font:600 1rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
 #menu #v-garage .gcat button.on { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
 #menu #v-garage .gcat button.focus, #menu #v-garage .gcat button:hover { border-color:var(--ui-focus); }
-#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=info]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels], #menu #v-garage.nowing .gcat [data-c=wings], #menu #v-garage.noengine .gcat [data-c=engine], #menu #v-garage.noaero .gcat [data-c=aero] { display:none !important; }
+#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=info]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels], #menu #v-garage.noengine .gcat [data-c=engine] { display:none !important; }
 /* the wheel shop (19 Dec 2026): tiles as the car cards, the pictures one strip (public/wheels.webp) */
-#menu #v-garage #gwh, #menu #v-garage #gsp, #menu #v-garage #gae { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; padding:.57rem 1.14rem .3rem; }
-body.nrw #menu #v-garage #gwh, #menu #v-garage #gsp { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#menu #v-garage #gwh { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; padding:.57rem 1.14rem .3rem; }
+body.nrw #menu #v-garage #gwh { grid-template-columns:repeat(3,minmax(0,1fr)); }
 #v-garage .wcard { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:.14rem; padding:.29rem .2rem .36rem; background:var(--ui-surface); border:2px solid var(--ui-line); border-radius:var(--ui-r-md); transition:border-color var(--ui-fast) var(--ui-ease); }
 #v-garage .wcard:hover { border-color:var(--ui-focus); }
 #v-garage .wcard[aria-pressed=true] { background:var(--ui-surface-2); border-color:var(--ui-focus); }
 #v-garage .wcard i { display:block; width:4.43rem; height:4.43rem; background:url(/wheels.webp) 0 0 / 1600% 100% no-repeat; }
-#v-garage #gsp .wcard i { width:6.4rem; height:3.6rem; background:url(/spoilers.webp) 0 0 / 800% 100% no-repeat; }
-#v-garage #gsp .wcard i.own { background:none; position:relative; }
-#v-garage #gsp .wcard i.own::after { content:''; position:absolute; left:28%; right:28%; top:48%; height:.2rem; background:var(--ui-ink-2); border-radius:.1rem; }
-#menu #v-garage #gsp { grid-template-columns:repeat(3,minmax(0,1fr)); }
-body.nrw #menu #v-garage #gsp { grid-template-columns:repeat(2,minmax(0,1fr)); }
 #v-garage .wcard i.own { background-size:contain; background-position:center; }
 #v-garage .wcard b { font:600 .93rem/1.15 var(--ui-display); letter-spacing:.02em; text-align:center; color:var(--ui-ink); }
 #v-garage .wcard[aria-pressed=true] b { color:var(--ui-focus-hi); }
 #v-garage .wcard em { font:600 .79rem/1.1 var(--ui-mono); font-style:normal; text-align:center; color:var(--ui-ink-2); }
 #v-garage .wcard.locked i { filter:grayscale(1) brightness(.6); }
 #v-garage .wcard.locked b { color:var(--ui-ink-2); }
-#v-garage #gwh-info, #v-garage #gsp-info, #v-garage #gae-info { margin:0; min-height:1.3rem; padding:.2rem 1.14rem .4rem; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
-#v-garage #gwh-info:empty, #v-garage #gsp-info:empty, #v-garage #gae-info:empty { display:none; }
+#v-garage #gwh-info { margin:0; min-height:1.3rem; padding:.2rem 1.14rem .4rem; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
+#v-garage #gwh-info:empty { display:none; }
 /* a row main.js hides (rim colour on a one-picture wheel, rim size on a whole wheel): the rows' own display beat [hidden] */
 .opt[hidden] { display:none !important; }
 #menu #v-garage .panel .scroll { padding:0 .86rem; }
@@ -903,23 +898,19 @@ body.nrw #menu #v-garage .gi-b #glock { flex:1 1 100%; }
 #v-garage .wcard em[data-src=track] { color:#b48cff; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 2h2v20H5zM8 3h12l-3 4 3 4H8z'/></svg>"); }
 #v-garage .wcard em[data-src=shop] { color:#d9b38c; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15.5 2a6 6 0 0 0-5.7 7.9L2.6 17.1a2 2 0 0 0 0 2.8l1.5 1.5a2 2 0 0 0 2.8 0l7.2-7.2A6 6 0 0 0 22 8.5l-4 4-4-1-1-4 4-4a6 6 0 0 0-1.5-1.5z'/></svg>"); }
 #v-garage .wcard em[data-src=live] { color:#4fc3ff; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='4'/><path d='M5.6 5.6a9 9 0 0 0 0 12.8l1.4-1.4a7 7 0 0 1 0-10zM18.4 5.6a9 9 0 0 1 0 12.8l-1.4-1.4a7 7 0 0 0 0-10z'/></svg>"); }
-/* the aero tiles (20 Dec 2026): a drawn icon instead of a picture strip, two to a row; the effect under the name */
-#menu #v-garage #gae { grid-template-columns:repeat(2,minmax(0,1fr)); }
-#v-garage .wcard i.aero { display:grid; place-items:center; width:6.4rem; height:3.6rem; color:var(--ui-ink); background:none !important; }
-#v-garage .wcard i.aero svg { width:2.6rem; height:2.6rem; }
-#v-garage .wcard[aria-pressed=true] i.aero { color:var(--ui-focus-hi); }
 #v-garage .wcard small.fx { font:500 .79rem/1.2 var(--ui-mono); color:var(--ui-ink-2); text-align:center; white-space:pre-line; }
 #v-garage .wcard small.fx::first-line { color:var(--ui-ink); font-weight:700; }
 #v-garage .wcard small.fx:empty { display:none; }
 #v-garage .wcard.nofit { opacity:.45; cursor:default; }
 /* the engine parts (20 Dec 2026): a row of three stages per kind, its name and what it does above */
-#v-garage #geng { padding:.2rem 1.14rem 1rem; display:grid; gap:1.1rem; }
+#v-garage #geng, #v-garage #gae { padding:.2rem 1.14rem 1rem; display:grid; gap:1.1rem; }
 #v-garage .ekind h4 { margin:0; font:600 1.14rem/1.2 var(--ui-display); color:var(--ui-ink); }
 #v-garage .ekind p { margin:.1rem 0 .5rem; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
 #v-garage .erow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.43rem; }
 #v-garage .erow .wcard i { width:5.4rem; height:5.4rem; background:url(/engine-parts.webp) 0 0 / 300% 900% no-repeat; }
-#v-garage #geng-info { margin:0; padding:.5rem 0 0; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
-#v-garage #geng-info:empty { display:none; }
+#v-garage .erow .wcard i.aero { background:url(/aero-parts.webp) 0 0 / 400% 100% no-repeat; }
+#v-garage #geng-info, #v-garage #gae-info { margin:0; padding:.5rem 0 0; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
+#v-garage #geng-info:empty, #v-garage #gae-info:empty { display:none; }
 /* nine tabs do not fit one line on a computer: they wrap */
 body:not(.nrw):not(.short) #menu #v-garage .gcat { flex-wrap:wrap; }
 

@@ -29,7 +29,7 @@ Scope and Martin's decisions: project doc `claude/autoklassid-pi-skoop.md`.
   takes `&cls=D..R`: each driver's best in that class, ranked in it. `cleanPi` lets an index through only from the factory
   figure to 320 over it. The filter row is on the Edetabelid page (`classFilter`, not on bk., patrol, courier, polt boards).
 - Worker test: scripts/pi/board-test.mjs (its head says what it needs).
-- **Tuning parts (20 Dec 2026)**: wings and aero parts change the car's data (tuning.md, stage 4); their points per car are
+- **Tuning parts (20 Dec 2026)**: aero parts (the splitter, the Hiireform discs; the wings went the same evening) change the car's data (tuning.md, stage 4); their points per car are
   src/pi-parts.js (scripts/pi/parts.mjs), and main.js `tunedPi` is sent with results (account.js `usePi`) and shown on the
   garage badge. A change to the handling: run parts.mjs again too.
 - **Engine parts (20 Dec 2026, tuning.md stage 5)**: a tuned result in another class than the car's factory one is kept beside the

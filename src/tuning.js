@@ -3,7 +3,6 @@
 // (part crates hidden in town, a circuit's record, a workshop's task, a Live city event) come with the later stages:
 // until then those parts are in the garage to look at, with how they will be won.
 import { WHEEL_IDS } from './wheels.js';
-import { SPOILER_IDS } from './spoilers.js';
 
 // src: xp (lv = the level), crate, track, shop, live. Martin's split, 19 Dec 2026: six wheels on levels, four in crates,
 // three for circuits, two from workshops, one from the Live city.
@@ -12,19 +11,13 @@ export const WHEEL_UNLOCKS = {
 	dish: { src: 'crate' }, infinity: { src: 'crate' }, comet: { src: 'crate' }, pony: { src: 'crate' },
 	mesh: { src: 'track' }, oval: { src: 'track' }, sideways: { src: 'track' },
 	rotary: { src: 'shop', n: 3 }, trail: { src: 'shop', n: 20 },
-	stud: { src: 'live' },
+	stud: { src: 'crate' }, // was the Live city's; in the An-12's crate since the wings went (20 Dec 2026, evening)
 };
 export const SRC_NAME = { xp: 'XP', crate: 'Jupikast linnas', track: 'Ringraja rekord', shop: 'Töökojad', live: 'Live linna sündmus' };
-// Spoilers (stage 2, 19 Dec 2026), Martin's split: three on levels, two in crates, one each for a circuit, a workshop, the Live city.
-export const SPOILER_UNLOCKS = {
-	duck: { src: 'xp', lv: 4 }, club: { src: 'xp', lv: 10 }, street: { src: 'xp', lv: 18 },
-	touring: { src: 'crate' }, step: { src: 'crate' },
-	attack: { src: 'track' }, twin: { src: 'shop', n: 8 }, circuit: { src: 'crate' },
-};
 // the wheels in the garage's order: the level ones by level, then by how they are won
 const ORDER = { xp: 0, crate: 1, track: 2, shop: 3, live: 4 };
 const ordered = ( ids, U ) => ids.filter( id => U[ id ] ).sort( ( a, b ) => ( ORDER[ U[ a ].src ] - ORDER[ U[ b ].src ] ) || ( ( U[ a ].lv || 0 ) - ( U[ b ].lv || 0 ) ) || ids.indexOf( a ) - ids.indexOf( b ) );
-export const WHEEL_ORDER = ordered( WHEEL_IDS, WHEEL_UNLOCKS ), SPOILER_ORDER = ordered( SPOILER_IDS, SPOILER_UNLOCKS );
+export const WHEEL_ORDER = ordered( WHEEL_IDS, WHEEL_UNLOCKS );
 // owned: a Set of part ids won in the game (crates, records, tasks, events); all: everything open (the tuning pack, a test)
 export function wheelOpen( id, level, owned, all, U = WHEEL_UNLOCKS ) {
 
@@ -35,19 +28,21 @@ export function wheelOpen( id, level, owned, all, U = WHEEL_UNLOCKS ) {
 
 }
 
-export const spoilerOpen = ( id, level, owned, all ) => wheelOpen( id, level, owned, all, SPOILER_UNLOCKS );
-
-export { PART_FX, partFx, tunedSpec } from './part-fx.js';
-import { PART_FX } from './part-fx.js';
-// the aero parts: one of each kind, on or off per car (S.aero[ car ] = { splitter: 1, ... }); sources as the others
+export { PART_FX, fxId, partFx, tunedSpec } from './part-fx.js';
+import { PART_FX, fxId } from './part-fx.js';
+// The aero parts (20 Dec 2026, evening, Martin: no wings, skirts or scoops, they never fitted every car; the splitter stays, and
+// aero discs of our own brand, Hiireform, on the front wheels only). On or off per car (S.aero[ car ] = { splitter: 1, dslot: 1 });
+// parts of one `slot` take each other's place. `brand` goes before the name where the part stands alone.
 export const AERO = [
-	{ id: 'splitter', name: 'Esisplitter' }, { id: 'skirts', name: 'Külgläved' },
-	{ id: 'scoop', name: 'Kapoti õhuvõtt' }, { id: 'discs', name: 'Aerokettad' },
+	{ id: 'splitter', name: 'Esisplitter', slot: 'splitter' },
+	{ id: 'discs', name: 'Turbiin', slot: 'discs', brand: 'Hiireform' }, { id: 'dslot', name: 'Pilu', slot: 'discs', brand: 'Hiireform' }, { id: 'dring', name: 'Ring', slot: 'discs', brand: 'Hiireform' },
 ];
 export const AERO_UNLOCKS = {
-	splitter: { src: 'xp', lv: 6 }, skirts: { src: 'xp', lv: 12 },
-	scoop: { src: 'shop', n: 5 }, discs: { src: 'shop', n: 12 },
+	splitter: { src: 'xp', lv: 6 }, discs: { src: 'xp', lv: 10 }, dslot: { src: 'crate' }, dring: { src: 'crate' },
 };
+export const aeroSlot = id => AERO.find( a => a.id === id ).slot;
+// what the crates gave before the wings went: whoever found one has what lies in it now
+export const PART_NOW = { touring: 'dslot', step: 'dring', circuit: 'stud' };
 export const aeroOpen = ( id, level, owned, all ) => wheelOpen( id, level, owned, all, AERO_UNLOCKS );
 
 // the engine parts (20 Dec 2026, Martin): six kinds, each in three stages. A part's id is kind + stage ('turbo2'); a car has
@@ -80,7 +75,7 @@ export const engineOpen = ( id, level, owned, all ) => wheelOpen( id, level, own
 // a part's effect in words for the garage (until the PI of claude/autoklassid-pi-skoop.md is in: then its PI points)
 export function fxText( id, t ) {
 
-	const p = PART_FX[ id ]; if ( ! p ) return '';
+	const p = PART_FX[ fxId( id ) ]; if ( ! p ) return '';
 	const pc = v => ( v > 0 ? '+' : '' ) + ( Math.round( v * 1000 ) / 10 ).toString().replace( '.', ',' ) + ' %';
 	const out = [];
 	if ( p.grip ) out.push( t( 'Haare' ) + ' ' + pc( p.grip ) );
