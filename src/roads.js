@@ -815,6 +815,23 @@ const TOWN = ( () => {
 	return lo.concat( hi ); // counter-clockwise in x, z
 
 } )();
+// a chunk's car way pieces (kind 1..2, not on a bridge or in a tunnel): [ ax, az, dx, dz, half width ] each (laneDepth, verge)
+const lanesOf = c => {
+
+	let L = c.propLanes;
+	if ( L ) return L;
+	L = c.propLanes = [];
+	for ( const w of c.data.w || [] ) {
+
+		if ( w[ 0 ] > 2 || w[ 4 ] || w[ 6 ] || w[ 10 ] || ! w[ 7 ] ) continue;
+		const f = w[ 7 ];
+		for ( let k = 0; k + 3 < f.length; k += 2 ) L.push( f[ k ], f[ k + 1 ], f[ k + 2 ] - f[ k ], f[ k + 3 ] - f[ k + 1 ], w[ 1 ] / 2 );
+
+	}
+	return L;
+
+};
+export const VERGE = 2.5; // metres of gravel verge past a country road's asphalt (Roads.verge, world.ground)
 const inTown = ( x, z ) => {
 
 	if ( ! TOWN ) return true;
@@ -5542,19 +5559,7 @@ export class Roads {
 			const c = this.chunks.get( ( cx + i ) + '_' + ( cy + j ) );
 			if ( ! c || ! c.data ) continue;
 			if ( ! i && ! j ) any = true;
-			let L = c.propLanes;
-			if ( ! L ) {
-
-				L = c.propLanes = [];
-				for ( const w of c.data.w || [] ) {
-
-					if ( w[ 0 ] > 2 || w[ 4 ] || w[ 6 ] || w[ 10 ] || ! w[ 7 ] ) continue;
-					const f = w[ 7 ];
-					for ( let k = 0; k + 3 < f.length; k += 2 ) L.push( f[ k ], f[ k + 1 ], f[ k + 2 ] - f[ k ], f[ k + 3 ] - f[ k + 1 ], w[ 1 ] / 2 );
-
-				}
-
-			}
+			const L = lanesOf( c );
 
 			for ( let k = 0; k < L.length; k += 5 ) {
 
@@ -5570,6 +5575,40 @@ export class Roads {
 		}
 
 		return any ? worst : null;
+
+	}
+
+	// Out of town a big road's asphalt ends on its gravel verge, not on a kerb (no kerb there since 19 Dec 2026). The ground off the asphalt is
+	// drawn 7 cm under the terrain and the asphalt 6.5 cm over it, and the terrain falls to the ditch, so a wheel dropped 0.15..0.3 m at the edge
+	// and the edge felt broken (Martin, 20 Dec 2026). Here: the nearest car way piece (kind 1..2, not a bridge or tunnel; the same list as
+	// laneDepth) whose asphalt ends within VERGE metres of ( x, z ). Returns null in town or away from such a road, else [ metres past the
+	// edge, x, z of a point 0.3 m inside the edge ]. world.ground lays the verge from that point's height (small drops only: a bank stays a bank).
+	verge( x, z ) {
+
+		if ( inTown( x, z ) ) return null;
+		const man = this.world.manifest;
+		if ( ! man ) return null;
+		const cx = Math.floor( ( x + ORIGIN_E - man.gridE ) / 250 ), cy = Math.floor( ( - z + ORIGIN_N - man.gridN ) / 250 );
+		let best = - 1e9, out = null;
+		for ( let j = - 1; j <= 1; j ++ ) for ( let i = - 1; i <= 1; i ++ ) {
+
+			const c = this.chunks.get( ( cx + i ) + '_' + ( cy + j ) );
+			if ( ! c || ! c.data ) continue;
+			const L = lanesOf( c );
+			for ( let k = 0; k < L.length; k += 5 ) {
+
+				const ax = L[ k ], az = L[ k + 1 ], dx = L[ k + 2 ], dz = L[ k + 3 ], hw = L[ k + 4 ];
+				if ( Math.abs( x - ax ) > Math.abs( dx ) + hw + 4 || Math.abs( z - az ) > Math.abs( dz ) + hw + 4 ) continue;
+				const l2 = dx * dx + dz * dz, t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
+				const px = ax + dx * t, pz = az + dz * t, d = Math.hypot( x - px, z - pz ), e = hw - d;
+				if ( e <= best || e < - VERGE || d < 1e-3 ) continue;
+				best = e; const s = ( hw - 0.3 ) / d; out = [ - e, px + ( x - px ) * s, pz + ( z - pz ) * s ];
+
+			}
+
+		}
+
+		return out;
 
 	}
 

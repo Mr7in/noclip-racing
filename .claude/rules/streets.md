@@ -516,3 +516,14 @@ paths:
 - `straighten` averages the shares round asphalt edges over 3 x 3 cells before the texture is made: a cell's share stops at 0 and 1 half a cell off the edge, which bowed every askew edge by up to 0.1 m; now 1..4 cm. 6..20 ms a chunk in Node, once, as
   the class map arrives. `arr` (grip) is untouched. Other classes' edges (forest, field) still have the small wave. harbourPave and quayPave still switch whole cells.
 - Checked: pictures before / after at 8 places (the mark, Tabasalu, the motorway at 7664,8497, Väo, Kristiine, Rannamõisa ring); invariants.mjs 14. No heights, no meshes changed.
+
+## A country road's verge: the wheel no longer drops off the asphalt (20 Dec 2026)
+- Martin: the edges of the new map's big roads were bumpy and full of holes; the whole road must be one surface without jumps. Cause, measured with an
+  edge roller (lines at the edge, 0.4 m in, 0.6 m and 1.5 m out, every 0.5 m): off the asphalt the car stands on the terrain 7 cm low (world.ground)
+  and the asphalt lies 6.5 cm over it, and the terrain falls to the ditch, so 0.6 m past the edge the ground was 0.15..0.3 m under the asphalt and
+  every tooth of the edge was a step (Paldiski mnt square -28125,11625: 32 steps of 0.15 m+ and 8 lips of 0.2 m+ along 4 km of edge).
+- `Roads.verge( x, z )`: out of town (`inTown`) the nearest kind 1..2 piece (laneDepth's list, `lanesOf`) whose asphalt ends within `VERGE` 2.5 m.
+  world.ground lays the verge from the height 0.3 m inside the edge: 5 % fall for 1.2 m, then to the ground by 2.5 m; only where the drop is under
+  0.4 m (a bank or embankment keeps its slope). Physics only: the drawn ground is unchanged (the car rides at most a few cm over it). The same
+  square after: 1 step, 0 lips. Cost: world.ground off the asphalt 1.5 -> 2.7 us a call.
+- Same day: laneAt counts the verge as the road out of town (game-modes.md, Boonusklass).

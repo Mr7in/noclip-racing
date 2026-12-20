@@ -911,6 +911,23 @@ export class World {
 			const wl = this.roads.waterLevel( x, z );
 			if ( wl !== null ) return Math.min( this.height( x, z ), wl - 4 ); // deep enough to drown in
 
+			// a country road's verge (Roads.verge): from the asphalt's edge the gravel falls 5 % for 1.2 m, then meets the ground 2.5 m out (roads.js VERGE);
+			// only where the drop to the ground is small (up to 0.4 m): a bank or an embankment keeps its own slope
+			const v = this.roads.verge( x, z );
+			if ( v ) {
+
+				const top = this.roads.driveY( v[ 1 ], v[ 2 ], yRef ) ?? ( this.roads.surface( v[ 1 ], v[ 2 ] ) ? this.height( v[ 1 ], v[ 2 ] ) + 0.065 : null );
+				const dp = this.roads.dipGround( x, z ), base = ( dp !== null ? Math.min( this.height( x, z ), dp + GROUND_SINK ) : this.height( x, z ) ) - 0.07;
+				if ( top !== null && top - base < 0.4 && top - base > 0 ) {
+
+					const d = Math.max( 0, v[ 0 ] ), t = top - 0.05 * d, k = d <= 1.2 ? 0 : Math.min( 1, ( d - 1.2 ) / 1.3 );
+					return Math.max( base, t * ( 1 - k ) + base * k );
+
+				}
+				return base;
+
+			}
+
 			const y = this.roads.dipGround( x, z );
 			if ( y !== null ) return Math.min( this.height( x, z ), y + GROUND_SINK ) - 0.07;
 
