@@ -314,3 +314,10 @@ paths:
 
 ## Car football in A. Le Coq Arena (19 Dec 2026)
 - Run type `fb` (modes.js `startFootball`, `fbRun`, `fbGoal`, `endFootball`), board `fb.alecoq`, discipline `fb` on Sõida: see places/football.md.
+
+## Boonusklass: a country road's shoulder is not a pavement (20 Dec 2026)
+- Martin: driving at the edge of a big road out of town still cost points as "Kõnnitee" after the kerbs and footways there were taken away.
+  `laneAt` (roads.js) called every cell of no road class (s = 0, the grass and gravel verge) off. Outside the town (`inTown`, the Tallinn
+  signs' hull + 120 m) a way's reach is now its half width + 0.3 + 2.5 m: the verge counts as the road, `off` only for a raised mapped
+  footway (`up`). Inside the town nothing changed. Checked with a cross-section probe on Paldiski mnt (-28153, 11387): off from 3.9 m
+  to 6.4 m off the axis of a 7 m road.

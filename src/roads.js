@@ -5621,7 +5621,11 @@ export class Roads {
 		const c = this.chunks.get( cx + '_' + cy );
 		if ( ! c || ! c.data ) return null;
 		const s = this.surface( x, z ), up = this.raised( x, z );
-		let best = null, bd = 1e9;
+		// out of town (the Tallinn signs' hull + 120 m) a road's shoulder is part of it: the gravel and grass verge SH metres past the
+		// asphalt's edge is not a pavement (Martin, 20 Dec 2026: the edge of Paldiski mnt cost points as "Kõnnitee"). A mapped footway
+		// with a raised edge there (`up`) still is.
+		const SH = inTown( x, z ) ? 0 : 2.5;
+		let best = null, bd = 1e9, bw = 0;
 		for ( const w of c.data.w || [] ) {
 
 			if ( w[ 0 ] > 3 || w[ 10 ] ) continue;
@@ -5635,16 +5639,17 @@ export class Roads {
 				const px = ax + dx * t, pz = az + dz * t, d = Math.hypot( x - px, z - pz );
 				const width = wAt ? wAt( sAt + t * Math.sqrt( l2 ) ) : w[ 1 ];
 				if ( wAt ) sAt += Math.sqrt( l2 );
-				if ( d > width / 2 + 0.3 || d >= bd ) continue;
+				if ( d > width / 2 + 0.3 + SH || d >= bd ) continue;
 				if ( ys && ys.length > ( k >> 1 ) + 1 && y !== undefined ) { const yy = ys[ k >> 1 ] + ( ys[ ( k >> 1 ) + 1 ] - ys[ k >> 1 ] ) * t; if ( Math.abs( y - yy ) > 3 ) continue; }
 				const l = Math.sqrt( l2 );
-				bd = d; best = { w, ux: dx / l, uz: dz / l, o: ( ( x - ax ) * dz - ( z - az ) * dx ) / l };
+				bd = d; bw = width; best = { w, ux: dx / l, uz: dz / l, o: ( ( x - ax ) * dz - ( z - az ) * dx ) / l };
 
 			}
 
 		}
 
-		const off = s === 0 || up; // lawn or a raised pavement / island
+		const verge = SH > 0 && best && bd <= bw / 2 + 0.3 + SH; // on a country road or its shoulder
+		const off = ( s === 0 && ! verge ) || up; // lawn or a raised pavement / island
 		if ( ! best ) return { on: false, wrong: false, off };
 		const along = hx * best.ux + hz * best.uz, oneway = best.w[ 3 ], width = best.w[ 1 ], lanes = best.w[ 2 ];
 		let wrong = false;
