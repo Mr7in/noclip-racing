@@ -1993,11 +1993,38 @@ async function r2File( request, env, ctx, url ) {
 
 }
 
+// The pages whose first language follows the visitor's country (Martin, 20 Dec 2026): Estonian from an Estonian IP, English from
+// anywhere else. The language goes on <html data-geo>, read by src/i18n.js, src/loadscreen.js, privacy.html and terms.html before
+// anything is drawn; the player's own choice (localStorage) wins there. The ETag carries the language, so a browser that comes
+// back from another country does not keep the old page.
+const PAGES = new Set( [ '/', '/privacy', '/terms' ] );
+async function page( request, env ) {
+
+	const country = request.cf && request.cf.country;
+	if ( ! country || ( request.method !== 'GET' && request.method !== 'HEAD' ) ) return env.ASSETS.fetch( request );
+	const geo = country === 'EE' ? 'et' : 'en', h = new Headers( request.headers );
+	h.delete( 'If-None-Match' ); h.delete( 'If-Modified-Since' );
+	const r = await env.ASSETS.fetch( new Request( request, { headers: h } ) );
+	if ( r.status !== 200 ) return r;
+	const out = new Response( r.body, r ), tag = ( r.headers.get( 'ETag' ) || '' ).replace( /^W\/|"/g, '' );
+	out.headers.set( 'Cache-Control', 'private, max-age=0, must-revalidate' );
+	if ( tag ) {
+
+		out.headers.set( 'ETag', `W/"${tag}-${geo}"` );
+		if ( ( request.headers.get( 'If-None-Match' ) || '' ).includes( `"${tag}-${geo}"` ) ) return new Response( null, { status: 304, headers: out.headers } );
+
+	}
+
+	return new HTMLRewriter().on( 'html', { element( e ) { e.setAttribute( 'data-geo', geo ); } } ).transform( out );
+
+}
+
 export default {
 
 	async fetch( request, env, ctx ) {
 
 		const url = new URL( request.url );
+		if ( PAGES.has( url.pathname ) ) return page( request, env );
 		// a replay clip's link (src/replay.js): tallinn.racing/c/<code> opens the game at the clip's place
 		if ( url.pathname.startsWith( '/c/' ) || url.pathname === '/c' ) { const code = url.pathname.slice( 3 ).toLowerCase().replace( /[^0-9a-z]/g, '' ).slice( 0, 8 ); return Response.redirect( url.origin + '/' + ( code ? '?c=' + code : '' ), 302 ); }
 		if ( url.pathname.startsWith( '/api/r2/' ) ) return r2File( request, env, ctx, url );

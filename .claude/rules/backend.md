@@ -194,3 +194,12 @@ paths:
   set to http://localhost:8787, the worker answers its own origin only). Done so on 19 Dec: a wheel, camber and a colour
   picked in one browser were on the car in a fresh browser with the same session.
 - Not checked: the reload after an interactive sign-in in a real browser, a real phone, Google sign-in, production D1.
+
+## The first language follows the country (20 Dec 2026)
+- Martin: Estonian by default from an Estonian IP, English from every other country. worker/index.js `page` serves `/`, `/privacy`
+  and `/terms` (wrangler.jsonc `run_worker_first`) and writes `data-geo="et|en"` on `<html>` from `request.cf.country`; src/i18n.js,
+  src/loadscreen.js and the two pages read it at once, so no wrong language flashes. Nothing is stored.
+- Order: `?lang=` (kept), the player's own choice (`tsoit2.lang`, also from the account's save), `data-geo`, the browser's language
+  (only where the country is unknown: localhost).
+- The ETag ends in `-et` / `-en` and the page is `private`: a 304 must not bring back the other country's page.
+- polt.fyi's buttons send `?lang=` (Estonian unless switched there), and that still wins.

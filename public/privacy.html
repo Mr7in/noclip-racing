@@ -43,6 +43,7 @@
   ( function () {
     var l = '';
     try { l = ( /[?&]lang=(et|en)\b/.exec( location.search ) || [] )[ 1 ] || localStorage.getItem( 'tsoit2.lang' ) || ''; } catch ( e ) {}
+    if ( l !== 'et' && l !== 'en' ) l = document.documentElement.dataset.geo || '';
     if ( l !== 'et' && l !== 'en' ) l = /^et\b/i.test( navigator.language || '' ) ? 'et' : 'en';
     document.documentElement.dataset.lang = l; document.documentElement.lang = l;
   } )();

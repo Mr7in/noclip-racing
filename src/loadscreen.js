@@ -22,7 +22,7 @@
 	const box = document.getElementById( 'loading' ), f = document.createElement( 'iframe' );
 	const ls = { get: ( k, d ) => { try { return localStorage.getItem( k ) ?? d; } catch { return d; } }, set: ( k, v ) => { try { localStorage.setItem( k, v ); } catch { /* private mode */ } } };
 	// the language as i18n.js reads it
-	const en = () => { const q = new URLSearchParams( location.search ).get( 'lang' ); return ( q === 'et' || q === 'en' ? q : ls.get( 'tsoit2.lang', '' ) || ( ( navigator.language || 'et' ).toLowerCase().startsWith( 'et' ) ? 'et' : 'en' ) ) === 'en'; };
+	const en = () => { const q = new URLSearchParams( location.search ).get( 'lang' ); return ( q === 'et' || q === 'en' ? q : ls.get( 'tsoit2.lang', '' ) || document.documentElement.dataset.geo || ( ( navigator.language || 'et' ).toLowerCase().startsWith( 'et' ) ? 'et' : 'en' ) ) === 'en'; };
 	let ready = false, queue = [], hideT = 0;
 	const send = m => { if ( ready ) f.contentWindow.postMessage( m, '*' ); else queue.push( m ); };
 
