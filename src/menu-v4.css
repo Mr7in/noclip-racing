@@ -905,9 +905,10 @@ body.nrw #menu #v-garage .gi-b #glock { flex:1 1 100%; }
 #v-garage .wcard em[data-src=live] { color:#4fc3ff; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='4'/><path d='M5.6 5.6a9 9 0 0 0 0 12.8l1.4-1.4a7 7 0 0 1 0-10zM18.4 5.6a9 9 0 0 1 0 12.8l-1.4-1.4a7 7 0 0 0 0-10z'/></svg>"); }
 /* the aero tiles (20 Dec 2026): a drawn icon instead of a picture strip, two to a row; the effect under the name */
 #menu #v-garage #gae { grid-template-columns:repeat(2,minmax(0,1fr)); }
-#v-garage .wcard i.aero { display:grid; place-items:center; width:6.4rem; height:3.6rem; color:var(--ui-ink); }
+#v-garage .wcard i.aero { display:grid; place-items:center; width:6.4rem; height:3.6rem; color:var(--ui-ink); background:none !important; }
 #v-garage .wcard i.aero svg { width:2.6rem; height:2.6rem; }
 #v-garage .wcard[aria-pressed=true] i.aero { color:var(--ui-focus-hi); }
 #v-garage .wcard small.fx { font:500 .79rem/1.2 var(--ui-mono); color:var(--ui-ink-2); text-align:center; white-space:pre-line; }
+#v-garage .wcard small.fx::first-line { color:var(--ui-ink); font-weight:700; }
 #v-garage .wcard small.fx:empty { display:none; }
 #v-garage .wcard.nofit { opacity:.45; cursor:default; }

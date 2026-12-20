@@ -3,6 +3,7 @@
 // PI = 500 + K x (T0 - lap time). T0 and K are FIXED (Golf GTI 500, Tesla Roadster 2000 on 20 Dec 2026), so a new car never
 // moves the others. --check: exits 1 when a car has no index or the physics has moved it by more than 12 points.
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { CAR_SPECS } from '../../src/vehicle.js';
 import { measure } from './measure.mjs';
 export const LAP = [ [ 120, 15 ], [ 250, 25 ], [ 400, 40 ], [ 200, 20 ], [ 700, 60 ], [ 150, 12 ], [ 1000, 90 ], [ 300, 30 ] ]; // [ straight m, the corner after it: radius m, a right angle ]
@@ -28,24 +29,29 @@ export function lapTime( m ) {
 }
 export const piFrom = m => Math.round( 500 + K * ( T0 - lapTime( m ) ) );
 
-const now = {};
-for ( const s of CAR_SPECS ) now[ s.id ] = piFrom( measure( s ) );
-if ( process.argv.includes( '--check' ) ) {
+// run as a script only: scripts/pi/parts.mjs imports lapTime and piFrom
+if ( import.meta.url === pathToFileURL( process.argv[ 1 ] ).href ) {
 
-	const { STOCK_PI } = await import( '../../src/pi-data.js' );
-	let bad = 0;
-	for ( const id in now ) {
-
-		const was = STOCK_PI[ id ];
-		if ( ! was || Math.abs( was - now[ id ] ) > TOL ) { bad ++; console.log( `  FAIL ${id}: index ${was ?? 'missing'}, the physics says ${now[ id ]}` ); }
-
+	const now = {};
+	for ( const s of CAR_SPECS ) now[ s.id ] = piFrom( measure( s ) );
+	if ( process.argv.includes( '--check' ) ) {
+	
+		const { STOCK_PI } = await import( '../../src/pi-data.js' );
+		let bad = 0;
+		for ( const id in now ) {
+	
+			const was = STOCK_PI[ id ];
+			if ( ! was || Math.abs( was - now[ id ] ) > TOL ) { bad ++; console.log( `  FAIL ${id}: index ${was ?? 'missing'}, the physics says ${now[ id ]}` ); }
+	
+		}
+	
+		console.log( bad ? 'The cars have changed: run node scripts/pi/build.mjs' : `pi: ${Object.keys( now ).length} cars match the physics` );
+		process.exit( bad ? 1 : 0 );
+	
 	}
-
-	console.log( bad ? 'The cars have changed: run node scripts/pi/build.mjs' : `pi: ${Object.keys( now ).length} cars match the physics` );
-	process.exit( bad ? 1 : 0 );
+	
+	fs.writeFileSync( new URL( '../../src/pi-data.js', import.meta.url ), `// Made by scripts/pi/build.mjs from the game's physics; do not edit by hand. Used by the game and the worker.\nexport const STOCK_PI = {\n${Object.entries( now ).sort( ( a, b ) => a[ 1 ] - b[ 1 ] ).map( ( [ id, n ] ) => `\t${id}: ${n},` ).join( '\n' )}\n};\n` );
+	console.log( fs.readFileSync( new URL( '../../src/pi-data.js', import.meta.url ), 'utf8' ) );
+	process.exit( 0 );
 
 }
-
-fs.writeFileSync( new URL( '../../src/pi-data.js', import.meta.url ), `// Made by scripts/pi/build.mjs from the game's physics; do not edit by hand. Used by the game and the worker.\nexport const STOCK_PI = {\n${Object.entries( now ).sort( ( a, b ) => a[ 1 ] - b[ 1 ] ).map( ( [ id, n ] ) => `\t${id}: ${n},` ).join( '\n' )}\n};\n` );
-console.log( fs.readFileSync( new URL( '../../src/pi-data.js', import.meta.url ), 'utf8' ) );
-process.exit( 0 );

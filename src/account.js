@@ -3,6 +3,9 @@
 // its records in the browser only.
 
 import { stockPi } from './pi.js';
+// the index a result is sent with: the car's factory one, or with its tuning parts in (main.js sets tunedPi: 20 Dec 2026)
+let piOf = stockPi;
+export const usePi = f => { piOf = f; };
 import { getLang } from './i18n.js';
 import { levelOf } from './xp.js';
 
@@ -166,7 +169,7 @@ export const account = {
 	async submit( track, seconds, car, assist, street, data, paint ) { // (pi: the car's performance index, src/pi.js)
 
 		if ( ! session ) return false;
-		try { const r = await call( 'times', { method: 'POST', auth: true, body: { track, ms: Math.round( seconds * 1000 ), car, pi: stockPi( car ), assist, street, name: street || lbl( track ).name, data: data || undefined, paint } } ); return !! ( r && r.ok !== false ); } catch { return false; }
+		try { const r = await call( 'times', { method: 'POST', auth: true, body: { track, ms: Math.round( seconds * 1000 ), car, pi: piOf( car ), assist, street, name: street || lbl( track ).name, data: data || undefined, paint } } ); return !! ( r && r.ok !== false ); } catch { return false; }
 
 	},
 	// a jump, drift combo or speed camera record (more is better); the server keeps the best per board and car
@@ -174,7 +177,7 @@ export const account = {
 
 		if ( ! session ) return false;
 		const L = lbl( board, v );
-		try { await call( 'score', { method: 'POST', auth: true, body: { board, v, car, pi: stockPi( car ), assist, name: L.name, shown: L.shown } } ); return true; } catch { return false; }
+		try { await call( 'score', { method: 'POST', auth: true, body: { board, v, car, pi: piOf( car ), assist, name: L.name, shown: L.shown } } ); return true; } catch { return false; }
 
 	},
 	// records set on this device before signing in: { times: [ { track, ms, car } ], scores: [ { board, v, car } ] }

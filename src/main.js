@@ -45,7 +45,8 @@ import { Game, fmtTime, DRIFT_SECS, FB_SECS, STREET_JUMPS } from './modes.js';
 import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
 import { t, getLang, setLang, localize } from './i18n.js';
 import { Launch } from './launch.js';
-import { account } from './account.js';
+import { account, usePi } from './account.js';
+import { PART_PI } from './pi-parts.js';
 import { Airport, gymkhanaTracks, gymClear } from './airport.js';
 import { Structures } from './structures.js';
 import { Fuel } from './fuel.js';
@@ -262,6 +263,13 @@ const aeroOf = id => { const o = {}; for ( const k in S.aero[ id ] || {} ) if ( 
 let gaPeek = null;
 // every part on a car that changes its driving (tuning.js PART_FX): the spoiler and the aero parts; the drive gets tunedSpec
 const fittedParts = id => [ spoilerOf( id ), ...Object.keys( aeroOf( id ) ) ].filter( Boolean );
+// the car's index with its parts on (20 Dec 2026): the factory one (pi-data.js) plus each fitted part's points, measured
+// one part at a time in the physics (scripts/pi/parts.mjs -> pi-parts.js); a sum, close but not exact. Boards get it too.
+const partPi = ( id, p ) => ( PART_PI[ id ] && PART_PI[ id ][ p ] ) || 0;
+const tunedPi = id => stockPi( id ) ? stockPi( id ) + fittedParts( id ).reduce( ( a, p ) => a + partPi( id, p ), 0 ) : 0;
+usePi( tunedPi );
+// a tile's effect line: the points on the car in view first, then what the part does
+const fxLine = ( b, vid, id ) => { const e = b.querySelector( 'small.fx' ); if ( e ) { const n = partPi( vid, id ); e.textContent = ( n ? `+${ n } PI\n` : '' ) + fxText( id, t ); } };
 function respec() { if ( vehicle.spec && vehicle.spec.id === S.car ) vehicle.setSpec( tunedSpec( specOf( S.car ), fittedParts( S.car ) ) ); }
 let gwPeek = null; // a locked wheel looked at on the turntable car (never saved, never driven)
 // its price as the server words it ('' = nothing for sale: the button is never drawn)
@@ -1466,7 +1474,7 @@ function refreshUI() {
 			const id = b.dataset.a, open = aeroIsOpen( id ), fits = aeroFits( vid, id );
 			b.setAttribute( 'aria-pressed', !! ( on[ id ] || gaPeek === id ) );
 			b.classList.toggle( 'locked', ! open ); b.classList.toggle( 'nofit', ! fits ); b.disabled = ! fits;
-			srcTag( b, AERO_UNLOCKS[ id ], open );
+			srcTag( b, AERO_UNLOCKS[ id ], open ); fxLine( b, vid, id );
 			if ( ! fits ) b.querySelector( 'em' ).textContent = t( 'Sellele autole ei sobi' );
 			else if ( open ) b.querySelector( 'em' ).textContent = on[ id ] ? t( 'Peal' ) : t( 'Sinu oma' );
 
@@ -1484,7 +1492,7 @@ function refreshUI() {
 			b.setAttribute( 'aria-pressed', id === ( cur || null ) );
 			b.classList.toggle( 'locked', ! open );
 			if ( ! id ) b.querySelector( 'b' ).textContent = t( 'Ilma tiivata' );
-			srcTag( b, id && u, open );
+			srcTag( b, id && u, open ); if ( id ) fxLine( b, vid, id );
 
 		}
 		const u = gsPeek && SPOILER_UNLOCKS[ gsPeek ];
@@ -1538,7 +1546,7 @@ function refreshUI() {
 
 	const sp = specOf( vid );
 	$( 'ci-name' ).textContent = sp.name;
-	{ const p = piBadge( sp.id ), box = $( 'ci-pi' ); box.hidden = ! p; if ( p ) box.firstElementChild.replaceChildren( p ); }
+	{ const p = piBadge( sp.id, tunedPi( sp.id ) ), box = $( 'ci-pi' ); box.hidden = ! p; if ( p ) box.firstElementChild.replaceChildren( p ); }
 	// the car card (src/car-info.js): on a computer over the picture, on a phone on its own page of the sheet (Andmed)
 	{
 

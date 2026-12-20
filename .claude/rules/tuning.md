@@ -183,5 +183,17 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
   a 7.5 m clear front instead of 10). Four failed the game check (no wall found, something in the way in) and are in
   scripts/workshops/bad.json; all forty pass. Do not edit src/ while check.py runs: vite reloads the page and the check
   dies ("Execution context was destroyed").
+- **PI of a part** (20 Dec 2026, the PI landed the same morning: .claude/rules/classes.md): `node scripts/pi/parts.mjs`
+  measures every car with one part at a time in its data (part-fx.js `tunedSpec`, the same `measure()` and reference lap as
+  the factory index) and writes src/pi-parts.js (`PART_PI[ car ][ part ]`, 30 cars x 12 parts, 4 minutes). The physics
+  wanders a few points between runs: a part under 0 is written as 0 (the aero discs on a Golf). A car's index with its parts
+  (main.js `tunedPi`) is the factory figure plus the parts' points, a sum, not one run with all of them. It is on the garage
+  badge, first on every wing and aero tile ("+35 PI"), and sent with times and scores (account.js `usePi`). Wings give 5..41,
+  the four aero parts together about 30..60: an Evo VI (947, B) with the big wing and the aero goes to A. **Run parts.mjs
+  again after a change to the handling, a car's data or PART_FX** (it is not in npm test: too slow). part-fx.js has no imports
+  so node can load it; build.mjs runs only as a script now, so parts.mjs can import its lap.
+- Not done for the PI: the Live city tag still shows the factory index (live.js does not send the parts), and a board keeps one
+  row per (user, track, car), so a tuned time replaces that car's factory time and leaves its lower class (classes.md says
+  the class must go into the key; not done here).
 - **No names**: the board says AUTOREMONT (yellow), toasts and the navigation say "Autoremont"; `n` stays in the data as a
   note. Analytics send the workshop's id.
