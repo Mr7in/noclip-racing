@@ -2,6 +2,7 @@
 // (worker/index.js, data in D1); the confirmation email goes out through Resend. Without a session the game keeps
 // its records in the browser only.
 
+import { stockPi } from './pi.js';
 import { getLang } from './i18n.js';
 import { levelOf } from './xp.js';
 
@@ -162,10 +163,10 @@ export const account = {
 	async forgot( email ) { await call( 'forgot', { method: 'POST', body: { email } } ); },
 	// a finished lap or sprint: the server keeps the best time per player, track and car
 	// a new best on a lap or sprint board needs its recording (`data`, base64 Float32), or the server refuses it ({ ok: false })
-	async submit( track, seconds, car, assist, street, data, paint ) {
+	async submit( track, seconds, car, assist, street, data, paint ) { // (pi: the car's performance index, src/pi.js)
 
 		if ( ! session ) return false;
-		try { const r = await call( 'times', { method: 'POST', auth: true, body: { track, ms: Math.round( seconds * 1000 ), car, assist, street, name: street || lbl( track ).name, data: data || undefined, paint } } ); return !! ( r && r.ok !== false ); } catch { return false; }
+		try { const r = await call( 'times', { method: 'POST', auth: true, body: { track, ms: Math.round( seconds * 1000 ), car, pi: stockPi( car ), assist, street, name: street || lbl( track ).name, data: data || undefined, paint } } ); return !! ( r && r.ok !== false ); } catch { return false; }
 
 	},
 	// a jump, drift combo or speed camera record (more is better); the server keeps the best per board and car
@@ -173,7 +174,7 @@ export const account = {
 
 		if ( ! session ) return false;
 		const L = lbl( board, v );
-		try { await call( 'score', { method: 'POST', auth: true, body: { board, v, car, assist, name: L.name, shown: L.shown } } ); return true; } catch { return false; }
+		try { await call( 'score', { method: 'POST', auth: true, body: { board, v, car, pi: stockPi( car ), assist, name: L.name, shown: L.shown } } ); return true; } catch { return false; }
 
 	},
 	// records set on this device before signing in: { times: [ { track, ms, car } ], scores: [ { board, v, car } ] }
@@ -198,7 +199,7 @@ export const account = {
 	async benchSend( r ) { try { return await call( 'bench', { method: 'POST', auth: !! session, body: r } ); } catch { return null; } },
 	async benchBoard( tier, ver, dev, pid ) { try { return await call( `bench?tier=${tier}&ver=${ver}&dev=${encodeURIComponent( dev || '' )}&pid=${encodeURIComponent( pid || '' )}`, { auth: !! session } ); } catch { return null; } },
 	async group( ids ) { try { return harvest( await call( 'group?ids=' + encodeURIComponent( ids.join( ',' ) ), { auth: !! session } ) ); } catch { return null; } },
-	async boardFull( id, since ) { try { return harvest( await call( 'board?id=' + encodeURIComponent( id ) + ( since ? '&since=' + since : '' ), { auth: !! session } ) ); } catch { return null; } },
+	async boardFull( id, since, cls ) { try { return harvest( await call( 'board?id=' + encodeURIComponent( id ) + ( since ? '&since=' + since : '' ) + ( cls ? '&cls=' + cls : '' ), { auth: !! session } ) ); } catch { return null; } },
 	// one player's records: { username, rows: [ { board, v, car, rank, n } ], overall, xp }, or null
 	async player( name ) { try { return harvest( await call( 'player?u=' + encodeURIComponent( name ) ) ); } catch { return null; } },
 	// the XP level next to a name on the boards (0 = not known)

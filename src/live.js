@@ -1,3 +1,4 @@
+import { piBadge } from './pi.js';
 import * as THREE from 'three';
 import { track } from './telemetry.js';
 import { buildCar, carModel, hasCarModel, carLod, buildStill, LOD_CARS, carColors } from './car.js';
@@ -469,8 +470,9 @@ export class Live {
 
 		}
 
-		if ( ! r.tagE ) { r.tagE = document.createElement( 'div' ); r.tagE.className = 'lt'; r.tagE.innerHTML = '<b></b><i></i>'; r.tagE.style.display = 'none'; this.tagRoot.append( r.tagE ); }
+		if ( ! r.tagE ) { r.tagE = document.createElement( 'div' ); r.tagE.className = 'lt'; r.tagE.innerHTML = '<b></b><span></span><i></i>'; r.tagE.style.display = 'none'; this.tagRoot.append( r.tagE ); }
 		r.tagE.firstChild.textContent = r.u || '';
+		{ const p = piBadge( r.car ); r.tagE.children[ 1 ].replaceChildren( ...( p ? [ p ] : [] ) ); } // the car's class and index
 		r.tagE.lastChild.textContent = r.lv ? r.lv : '';
 		r.tagE.lastChild.style.display = r.lv ? '' : 'none';
 		if ( this.teams && this.teams[ r.id ] !== undefined ) r.tagE.dataset.team = this.teams[ r.id ];

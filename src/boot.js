@@ -6,6 +6,7 @@ import './menu.css';
 import './ui.css';
 import './ui-v2.css';
 import './menu-v4.css';
+import './pi.css';
 import './bench.css';
 import { cloudBoot, cloudStart } from './cloudsave.js';
 cloudBoot().finally( () => { cloudStart(); import( './main.js' ); } );

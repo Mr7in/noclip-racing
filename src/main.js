@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { World, toWorld, WALL_AO, WALL_AO_OFF } from './world.js';
 import { FarCity } from './farcity.js';
+import { CLASSES as PI_CLASSES, classOf as piClass, classRange, piBadge, stockPi } from './pi.js';
 import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from './vehicle.js';
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { driftTune, DRIFT0, DTUNE } from './drive.js';
@@ -23,6 +24,7 @@ import './menu.css';
 import './ui.css';
 import './ui-v2.css';
 import './menu-v4.css';
+import './pi.css';
 import { initHub } from './hub.js';
 import { avatarSVG, avatarOf, initEmblems, ownEmblem, ownCode, setOwnEmblem } from './avatar.js';
 import { decode as decodeEmblem } from './emblem.js';
@@ -1275,6 +1277,7 @@ for ( const spec of CAR_SPECS ) {
 	b.dataset.car = spec.id;
 	b.dataset.drive = spec.drive;
 	b.innerHTML = `<img src="./cars/${spec.id}.webp" alt="" loading="lazy"><b>${spec.name}</b><em class="gtrk"></em><span class="ui-bar"><i></i></span>`;
+	{ const p = piBadge( spec.id ); if ( p ) b.append( p ); }
 	// a click picks the car; a second click (A again) on the car already picked drives it
 	b.onclick = () => { if ( b.getAttribute( 'aria-pressed' ) === 'true' && carOpen( spec.id ) ) return garageGo(); garagePick( spec.id ); focusOn( b ); };
 	b._peek = () => garagePick( spec.id ); // the pad or the arrows on a card show that car at once
@@ -1488,6 +1491,7 @@ function refreshUI() {
 
 	const sp = specOf( vid );
 	$( 'ci-name' ).textContent = sp.name;
+	{ const p = piBadge( sp.id ), box = $( 'ci-pi' ); box.hidden = ! p; if ( p ) box.firstElementChild.replaceChildren( p ); }
 	$( 'ci-tag' ).textContent = t( TAGS[ sp.id ] );
 	$( 'ci-desc' ).textContent = t( DESCS[ sp.id ] || '' );
 	$( 'ci-hp' ).textContent = sp.hp;
@@ -2126,6 +2130,31 @@ function openSignAsk( mode = 'ask' ) {
 	focusOn( btns.querySelector( 'button' ) );
 
 }
+// the classes explained (Martin, 20 Dec 2026): the "?" beside the badge in the garage. The same card as the sign-in's.
+function openPiInfo() {
+
+	const el = $( 'signask' ), id = viewId(), now = piClass( stockPi( id ) );
+	saPrev = document.querySelector( '.nav.focus' ) || $( 'ci-pi-q' );
+	el.innerHTML = '';
+	const card = mkEl( 'div', 'sa-card pi-card' ), h = mkEl( 'h3', '', t( 'Autoklassid' ) ), list = mkEl( 'div', 'pi-list' ), ul = mkEl( 'ul', 'sa-pts' ), acts = mkEl( 'div', 'sa-acts' ); h.id = 'sa-h';
+	for ( const [ l, lo ] of [ ...PI_CLASSES ].reverse() ) {
+
+		const hi = classRange( l )[ 1 ], row = mkEl( 'div', 'pi-row' + ( l === now ? ' on' : '' ) ), b = mkEl( 'span', 'pi pi-' + l ); b.append( mkEl( 'strong', '', l ) );
+		const cars = CAR_SPECS.filter( c => ! isHidden( c.id ) && piClass( stockPi( c.id ) ) === l ).sort( ( x, y ) => stockPi( y.id ) - stockPi( x.id ) );
+		row.append( b, mkEl( 'b', '', hi === Infinity ? t( '%a ja üle' ).replace( '%a', lo ) : ! lo ? t( 'alla %b' ).replace( '%b', hi ) : `${lo}-${hi - 1}` ), mkEl( 'span', 'cars', cars.map( c => c.name.replace( / \(.*\)$/, '' ) ).join( ', ' ) ) );
+		list.append( row );
+
+	}
+
+	for ( const x of [ 'Number näitab, kui kiire auto on: suurem on kiirem', 'Iga auto sõidab samal proovirajal, number tuleb ringiajast', 'Loevad kiirendus, tippkiirus, kurvihaare ja pidurid', 'Nitro, veljed ja tiivad numbrit ei muuda' ] ) ul.append( mkEl( 'li', '', t( x ) ) );
+	const ok = mkEl( 'button', 'nav ui-btn primary', t( 'Selge' ) ); ok.type = 'button'; ok.onclick = closeSignAsk; acts.append( ok );
+	card.append( h, list, ul, acts ); el.append( card );
+	el.hidden = false;
+	el.onclick = e => { if ( e.target === el ) closeSignAsk(); };
+	focusOn( ok );
+
+}
+$( 'ci-pi-q' ).onclick = openPiInfo;
 addEventListener( 'keydown', e => { if ( e.key === 'Escape' && benchRes && ! benchRes.hidden ) { e.preventDefault(); e.stopImmediatePropagation(); benchClose(); } }, true );
 addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Backspace' ) && ! $( 'signask' ).hidden ) { e.preventDefault(); e.stopImmediatePropagation(); closeSignAsk(); } }, true );
 
@@ -2799,7 +2828,7 @@ function openLiveRoom( r ) {
 			L.forEach( ( q, i ) => {
 
 				const b = mkEl( 'button', 'lbr nav' + ( q.u === account.user ? ' mine' : '' ) );
-				b.append( mkEl( 'i', '', i + 1 ), mkEl( 'b', '', q.u ), mkEl( 'u', '', q.lv || '–' ), mkEl( 'span', '', carName( q.car ) ), mkEl( 'em', '', career.districtOf( q.x, q.z ) ) );
+				b.append( mkEl( 'i', '', i + 1 ), mkEl( 'b', '', q.u ), mkEl( 'u', '', q.lv || '–' ), carCell( q.car ), mkEl( 'em', '', career.districtOf( q.x, q.z ) ) );
 				b.title = t( 'Sõida tema juurde' );
 				b.onclick = () => { if ( q.u !== account.user ) toThem( q ); };
 				sheet.append( b );
@@ -3263,6 +3292,27 @@ let lbGen = 0, lbListGen = 0, lbPrev = null, pendingBoard = null, lbT = 0;
 let lbGroup = store.get( 'lbgroup', 'overall' );
 
 const carName = id => { if ( id === 'patrol' ) return ''; const c = CAR_SPECS.find( s => s.id === id ); return c ? c.name : id || ''; };
+// a table's car cell: the name, then the class badge (it stays whole when the name is cut)
+const carCell = ( id, pi ) => { const e = mkEl( 'span', 'carc' ), p = piBadge( id, pi ); e.append( mkEl( 'q', '', carName( id ) ) ); if ( p ) e.append( p ); return e; };
+// boards a car's class says something about: not the insurance class, the patrol or the courier's pay
+const classBoard = id => ! /^(bk\.|patrol|courier|polt\.)/.test( id );
+let lbClass = '';
+// "Klass: Kõik D C B A S R" over a board's table; fn runs after a pick
+function classFilter( into, fn ) {
+
+	const box = mkEl( 'div', 'pi-filt' ); box.setAttribute( 'role', 'group' ); box.setAttribute( 'aria-label', t( 'Autoklass' ) );
+	for ( const l of [ '', ...PI_CLASSES.map( c => c[ 0 ] ) ] ) {
+
+		const b = mkEl( 'button', 'nav' + ( l ? ' pi pi-' + l : ' chip' ) ); if ( l ) b.append( mkEl( 'strong', '', l ) ); else b.textContent = t( 'Kõik klassid' );
+		b.dataset.cls = l; b.setAttribute( 'aria-pressed', l === lbClass ); if ( l ) b.title = `${t( 'Autoklass' )} ${l}`;
+		b.onclick = () => { lbClass = l; fn(); };
+		box.append( b );
+
+	}
+
+	into.append( box );
+
+}
 // the board id of a district (worker districtSlug: lower case, no diacritics, letters only)
 const patrolSlug = d => d.toLowerCase().replace( /õ/g, 'o' ).replace( /ä/g, 'a' ).replace( /ö/g, 'o' ).replace( /ü/g, 'u' ).replace( /[^a-z]/g, '' );
 function boardInfo( id ) {
@@ -3576,7 +3626,7 @@ async function myPlaces() {
 
 // variant C pieces (15 Dec 2026), shared by Edetabelid and every mode page: the table in bands (Poodium, Top 10, Sinu ümbrus
 // or Edasi) with the columns place, driver, level, car, result, and the side: the top three as cards, then your card
-function boardTableC( box, info, rows, mi, onRow, since, mark ) {
+function boardTableC( box, info, rows, mi, onRow, since, mark, cls ) {
 
 	const sheet = mkEl( 'div', 'lbtab' ); box.append( sheet );
 	const head = mkEl( 'div', 'lbtab-h' );
@@ -3585,7 +3635,7 @@ function boardTableC( box, info, rows, mi, onRow, since, mark ) {
 	const line = r => {
 
 		const b = mkEl( 'button', 'lbr nav' + ( r.mine ? ' mine' : '' ) + ( r.rank <= 3 ? ' p' + r.rank : '' ) );
-		b.append( mkEl( 'i', '', r.rank ), mkEl( 'b', '', r.username ), mkEl( 'u', '', account.levelOf( r.username ) || '–' ), mkEl( 'span', '', carName( r.car ) ), mkEl( 'em', '', info.fmt( r.v ) ) );
+		b.append( mkEl( 'i', '', r.rank ), mkEl( 'b', '', r.username ), mkEl( 'u', '', account.levelOf( r.username ) || '–' ), carCell( r.car, r.pi ), mkEl( 'em', '', info.fmt( r.v ) ) );
 		b.dataset.u = r.username;
 		if ( mark ) mark( b, r );
 		b.onclick = () => onRow( r );
@@ -3593,7 +3643,7 @@ function boardTableC( box, info, rows, mi, onRow, since, mark ) {
 
 	};
 	const band = ( name, cls, list ) => { if ( ! list.length ) return; sheet.append( mkEl( 'div', 'lbband ' + cls, name ) ); for ( const r of list ) sheet.append( line( r ) ); };
-	if ( ! rows.length ) sheet.append( mkEl( 'div', 'lbnote', since ? t( 'Selles ajavahemikus tulemusi ei ole.' ) : t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) ) );
+	if ( ! rows.length ) sheet.append( mkEl( 'div', 'lbnote', cls ? t( 'Selles klassis tulemusi veel ei ole.' ) : since ? t( 'Selles ajavahemikus tulemusi ei ole.' ) : t( 'Siin pole veel kellegi tulemust. Sõida esimesena!' ) ) );
 	band( t( 'Poodium' ), 'b1', rows.slice( 0, 3 ) );
 	band( t( 'Top 10' ), 'b2', rows.slice( 3, 10 ) );
 	if ( mi >= 10 ) band( t( 'Sinu ümbrus' ), 'b3', rows.slice( mi - 1, mi + 2 ) );
@@ -3628,7 +3678,7 @@ function boardSideC( side, info, rows, me, mi, act, onTop ) {
 // Menu v4, variant C (Martin's pick, 15 Dec 2026; Carnado-style results board): the board's name big with the time
 // filter beside it, the table in bands (Poodium, Top 10, Sinu ümbrus) with each driver's title, and on the right the
 // top three as cards with their cars, then your own card with the driver ahead and the ghost button
-let lbSince = '';
+let lbSince = '', lbRefocus = false;
 const LB_MED = [ '#f2c14e', '#c9ced8', '#d0905c' ];
 async function openBoard( id, quiet ) {
 
@@ -3645,8 +3695,11 @@ async function openBoard( id, quiet ) {
 
 	}
 
-	const wait = lbNote( t( 'Laen edetabelit…' ) );
-	const B = await account.boardFull( id, lbSince );
+	const again = lbRefocus; lbRefocus = false;
+	if ( classBoard( id ) ) classFilter( lbEl(), () => { lbRefocus = true; openBoard( id, true ); } );
+	if ( again ) { const f = lbEl().querySelector( '.pi-filt [aria-pressed=true]' ); if ( f ) focusOn( f ); }
+	const wait = lbNote( t( 'Laen edetabelit…' ) ), cls = classBoard( id ) ? lbClass : '';
+	const B = await account.boardFull( id, lbSince, cls );
 	if ( gen !== lbGen ) return;
 	wait.remove();
 	if ( ! B ) { lbNote( t( 'Edetabelit ei saanud laadida. Proovi hiljem uuesti.' ) ); return; }
@@ -3655,7 +3708,7 @@ async function openBoard( id, quiet ) {
 	const ge = ghostBoard( id ), rows = B.rows, me = B.me, mi = rows.findIndex( r => r.mine );
 
 	const other = mi > 0 ? rows[ mi - 1 ] : null;
-	boardTableC( lbEl(), info, rows, mi, r => openPlayer( r.username ), lbSince );
+	boardTableC( lbEl(), info, rows, mi, r => openPlayer( r.username ), lbSince, null, cls );
 	let act = null;
 	if ( ! account.user ) { act = mk( 'button', 'ui-btn primary nav', t( 'Logi sisse' ) ); act.onclick = () => openSignAsk(); }
 	else if ( other && ghosts.has( other.username ) ) { act = mk( 'button', 'ui-btn primary nav', t( 'Sõida kummituse vastu' ) ); act.onclick = () => raceGhostOn( id, other.username ); }

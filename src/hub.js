@@ -4,6 +4,7 @@
 //   results    the screen after a sprint, or when a circuit session ends: time, place, XP, the way to the next car
 // main.js hands in what it owns (c); this file only builds markup from the design system's classes (src/ui.css).
 
+import { piBadge } from './pi.js';
 import { t } from './i18n.js';
 import { XP, xpFor, levelOf, levelFrac, titleOf, TITLES, MAX_LEVEL } from './xp.js';
 import { UNLOCKS, XP_UNLOCKS, needFor, POLT_CARS } from './badges.js';
@@ -353,6 +354,7 @@ export function initHub( c ) {
 		R.open = true; R.again = o.again;
 		const F = o.kind === 'fb', D = o.kind === 'drift' || F; // a score, not a time
 		$( 'rs-kind' ).textContent = [ t( F ? 'Autojalgpall' : D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' | ' );
+		{ const p = piBadge( o.car ); if ( p ) $( 'rs-kind' ).append( p ); }
 		$( 'rs-title' ).textContent = o.name;
 		// v4 (prototype "Tulemused"): the event's picture behind, dimmed
 		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, F ? 'fb' : D ? 'drift' : o.gym ? 'gym' : o.kind )}")` );

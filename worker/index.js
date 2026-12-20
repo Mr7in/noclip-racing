@@ -22,7 +22,7 @@
 //   POST /api/score    { board, v, car }                    (Bearer) -> { ok: true }   more is better: jumps, drift, speed
 //   POST /api/sync     { times: [...], scores: [...] }      (Bearer) -> { ok: true, need: [ track ] }   records set before signing in;
 //                      `need`: new bests that came without a recording (send them again through /api/times with `data`)
-//   GET  /api/board?id=...[&since=day|week]                 (Bearer optional) -> { rows: [ { rank, username, v, car } ], n, me }
+//   GET  /api/board?id=...[&since=day|week][&cls=D|C|B|A|S|R] (Bearer optional) -> { rows: [ { rank, username, v, car, pi } ], n, me }   pi, cls: src/pi.js
 //   GET  /api/leaders                                       (Bearer optional) -> { boards, me, overall, myOverall }
 //   GET  /api/group?ids=a,b,...                             (Bearer optional) -> { rows: [ { rank, username, pts, wins, podiums } ], n, me }   a discipline's standings
 //   GET  /api/player?u=...                                  -> { username, rows: [ { board, v, car, rank, n } ], overall, found: { views, tokens } }
@@ -34,6 +34,8 @@
 
 import { sendMail } from './email.js';
 import { LiveLobby, LiveRoom, CAP } from './live.js';
+import { STOCK_PI } from '../src/pi-data.js';
+import { stockPi, classRange } from '../src/pi.js';
 export { LiveLobby, LiveRoom };
 
 const DAY = 86400000;
@@ -76,9 +78,39 @@ r as (
   select board, user_id, v, car, assist, rank() over (partition by board order by v desc) as rk, count(*) over (partition by board) as n from sb
 )`;
 // the same ranking over the results set since a moment (?since=day|week on GET /api/board, the boards page's time filter,
-// 15 Dec 2026): each driver's best that was set in the window (times and scores keep the best per car with its set_at)
-const rankedSince = cut => RANKED.replace( 'from times group by', `from times where set_at >= ${ Math.floor( cut ) } group by` ).replace( 'from scores group by', `from scores where set_at >= ${ Math.floor( cut ) } group by` );
+// 15 Dec 2026): each driver's best that was set in the window (times and scores keep the best per car with its set_at): rankedPi
 const SINCE = { day: 864e5, week: 6048e5 };
+// one board's ranking with the performance index each result was driven with (src/pi.js), over the results since a moment
+// and / or one car class only: each driver's best in it, ranked among that class. A row without an index (set before
+// 20 Dec 2026) counts as its car's factory one.
+const PI_OF = `coalesce(pi, case car ${ Object.entries( STOCK_PI ).map( ( [ id, n ] ) => `when '${ id }' then ${ n }` ).join( ' ' ) } else 0 end)`;
+const rankedPi = ( cut, cls ) => {
+
+	const w = [];
+	if ( cut ) w.push( `set_at >= ${ Math.floor( cut ) }` );
+	if ( cls ) { const [ lo, hi ] = cls; w.push( `${ PI_OF } >= ${ Math.max( 1, lo ) }` ); if ( hi < Infinity ) w.push( `${ PI_OF } < ${ hi }` ); }
+	const q = RANKED.replace( /\bassist\b/g, 'assist, pi' );
+	return w.length ? q.replace( / from (times|scores) group by/g, ( m, tb ) => ` from ${ tb } where ${ w.join( ' and ' ) } group by` ) : q;
+
+};
+// the `pi` column of times and scores is made on first use (20 Dec 2026; no migration file: an "add column" cannot run twice)
+let piMade = false;
+async function piColumns( env ) {
+
+	if ( piMade ) return;
+	for ( const tb of [ 'times', 'scores' ] ) {
+
+		const { results } = await env.DB.prepare( `select name from pragma_table_info('${ tb }')` ).all();
+		if ( results.some( r => r.name === 'pi' ) ) continue;
+		try { await env.DB.prepare( `alter table ${ tb } add column pi integer` ).run(); } catch ( e ) { if ( ! /duplicate column/i.test( String( e && e.message ) ) ) throw e; } // another isolate was first
+
+	}
+
+	piMade = true;
+
+}
+// the index a result says it was driven with: the car's factory one, or up to 250 more (all the engine parts give less)
+const cleanPi = ( pi, car ) => { const s = stockPi( car ); return Number.isInteger( pi ) && s && pi >= s && pi <= s + 250 ? pi : s || null; };
 const OVERALL = `${RANKED}, o as (select r.user_id, sum(${POINTS}) as pts, sum(r.rk = 1) as wins, sum(r.rk <= 3) as podiums, count(*) as boards from r where r.board not like 'bk.%' group by r.user_id),
 ro as (select user_id, pts, wins, podiums, boards, rank() over (order by pts desc, wins desc, podiums desc) as rank from o)`;
 
@@ -431,13 +463,13 @@ async function bestOf( env, user, track ) {
 
 }
 
-const UPSERT_TIME = 'insert into times (user_id, track, car, ms, assist, set_at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id, track, car) do update set ms = excluded.ms, assist = excluded.assist, set_at = excluded.set_at where excluded.ms < times.ms';
-const UPSERT_SCORE = 'insert into scores (user_id, board, car, v, assist, set_at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id, board, car) do update set v = excluded.v, assist = excluded.assist, set_at = excluded.set_at where excluded.v > scores.v';
+const UPSERT_TIME = 'insert into times (user_id, track, car, ms, assist, set_at, pi) values (?1, ?2, ?3, ?4, ?5, ?6, ?7) on conflict (user_id, track, car) do update set ms = excluded.ms, pi = excluded.pi, assist = excluded.assist, set_at = excluded.set_at where excluded.ms < times.ms';
+const UPSERT_SCORE = 'insert into scores (user_id, board, car, v, assist, set_at, pi) values (?1, ?2, ?3, ?4, ?5, ?6, ?7) on conflict (user_id, board, car) do update set v = excluded.v, pi = excluded.pi, assist = excluded.assist, set_at = excluded.set_at where excluded.v > scores.v';
 // a Boonusklass week or district board: one row per player (any car), always the latest value
-const setScore = ( env, uid, b, car, v, assist, now ) => SET_BOARD.test( b )
+const setScore = ( env, uid, b, car, v, assist, now, pi ) => SET_BOARD.test( b )
 	? [ env.DB.prepare( 'delete from scores where user_id = ?1 and board = ?2 and car <> ?3' ).bind( uid, b, car ),
 		env.DB.prepare( 'insert into scores (user_id, board, car, v, assist, set_at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id, board, car) do update set v = excluded.v, assist = excluded.assist, set_at = excluded.set_at' ).bind( uid, b, car, v, assist, now ) ]
-	: [ env.DB.prepare( UPSERT_SCORE ).bind( uid, b, car, v, assist, now ) ];
+	: [ env.DB.prepare( UPSERT_SCORE ).bind( uid, b, car, v, assist, now, pi ) ];
 
 // ---- "Your time was beaten" mails (17 Dec 2026, Martin) ----
 // The player in first place on a board (any time board: circuits, sprints, street records, the daily drive; any best-value
@@ -1283,7 +1315,8 @@ const routes = {
 
 		}
 
-		await env.DB.prepare( UPSERT_TIME ).bind( user.id, track, car, ms, assist, Date.now() ).run();
+		await piColumns( env );
+		await env.DB.prepare( UPSERT_TIME ).bind( user.id, track, car, ms, assist, Date.now(), cleanPi( j.pi, car ) ).run();
 		const kept = data ? await keepGhost( env, user, track, ms, car, cleanPaint( j.paint ), data ) : false;
 		ctx.waitUntil( keepLang( env, user.id, j.lang ) );
 		if ( was && was.user_id !== user.id && ms < was.best ) {
@@ -1308,7 +1341,8 @@ const routes = {
 		await rateLimit( env, 'score:' + user.id, 300, 3600000 );
 		// boards that hold the latest value (Boonusklass week and districts) do not mail: they go down as well as up
 		const was = SET_BOARD.test( b ) ? null : await firstOnScores( env, b );
-		await env.DB.batch( setScore( env, user.id, b, car, v, assist, Date.now() ) );
+		await piColumns( env );
+		await env.DB.batch( setScore( env, user.id, b, car, v, assist, Date.now(), cleanPi( j.pi, car ) ) );
 		ctx.waitUntil( keepLang( env, user.id, j.lang ) );
 		if ( was && was.user_id !== user.id && v > was.best ) ctx.waitUntil( beatenMail( env, was, user.username, b, cleanLabel( j.shown, String( v ) ), cleanLabel( j.name, b ), origin + '/', origin ) );
 		return json( { ok: true } );
@@ -1358,6 +1392,7 @@ const routes = {
 		const j = await body( request );
 		const T = Array.isArray( j.times ) ? j.times.slice( 0, 200 ) : [], S = Array.isArray( j.scores ) ? j.scores.slice( 0, 200 ) : [];
 		await rateLimit( env, 'sync:' + user.id, 30, 3600000 );
+		await piColumns( env );
 		const now = Date.now(), q = [];
 		// a time that would be a new best on a lap or sprint board needs its recording: those come back in `need`
 		const need = [], mineQ = T.length ? ( await env.DB.prepare( 'select track, min(ms) as ms from times where user_id = ? group by track' ).bind( user.id ).all() ).results : [];
@@ -1369,13 +1404,13 @@ const routes = {
 				if ( ! e || typeof e !== 'object' ) continue;
 				const c = cleanTime( e ), m = mine.get( c[ 0 ] );
 				if ( needsGhost( c[ 0 ] ) && ( m === undefined || c[ 2 ] < m ) ) { if ( need.length < 40 ) need.push( c[ 0 ] ); continue; }
-				q.push( env.DB.prepare( UPSERT_TIME ).bind( user.id, ...c, now ) );
+				q.push( env.DB.prepare( UPSERT_TIME ).bind( user.id, ...c, now, cleanPi( e.pi, c[ 1 ] ) ) );
 
 			} catch { /* skip */ }
 
 		}
 
-		for ( const e of S ) { try { if ( e && typeof e === 'object' ) { const [ b, car, v, a ] = cleanScore( e ); q.push( ...setScore( env, user.id, b, car, v, a, now ) ); } } catch { /* skip */ } }
+		for ( const e of S ) { try { if ( e && typeof e === 'object' ) { const [ b, car, v, a ] = cleanScore( e ); q.push( ...setScore( env, user.id, b, car, v, a, now, cleanPi( e.pi, car ) ) ); } } catch { /* skip */ } }
 		if ( q.length ) await env.DB.batch( q );
 		return json( { ok: true, n: q.length, need } );
 
@@ -1570,11 +1605,12 @@ const routes = {
 		const id = u.searchParams.get( 'id' ) || '';
 		if ( ! id || id.length > 40 ) throw new ApiError( 'bad_request' );
 		const me = await maybeUser( env, request ), [ xc, xj ] = xpCols( await has( env, 'xp' ), 'r' );
-		const since = SINCE[ u.searchParams.get( 'since' ) ], R = since ? rankedSince( Date.now() - since ) : RANKED;
-		const { results } = await env.DB.prepare( `${R} select r.rk as rank, u.username, r.v, r.car, r.assist, r.n, r.user_id = ?2 as mine${xc} from r join users u on u.id = r.user_id${xj} where r.board = ?1 and (r.rk <= 50 or r.user_id = ?2) order by r.rk, u.username_lower` ).bind( id, me ? me.id : '' ).all();
+		const since = SINCE[ u.searchParams.get( 'since' ) ], cls = classRange( u.searchParams.get( 'cls' ) ), R = rankedPi( since && Date.now() - since, cls );
+		await piColumns( env );
+		const { results } = await env.DB.prepare( `${R} select r.rk as rank, u.username, r.v, r.car, r.pi, r.assist, r.n, r.user_id = ?2 as mine${xc} from r join users u on u.id = r.user_id${xj} where r.board = ?1 and (r.rk <= 50 or r.user_id = ?2) order by r.rk, u.username_lower` ).bind( id, me ? me.id : '' ).all();
 		const mine = results.find( r => r.mine ) || null;
-		const rows = results.filter( r => r.rank <= 50 ).map( ( { rank, username, v, car, assist, mine, xp } ) => ( { rank, username, v, car, assist, mine: !! mine, xp } ) );
-		return board( { id, n: results.length ? results[ 0 ].n : 0, rows, me: mine && { rank: mine.rank, v: mine.v, car: mine.car, assist: mine.assist } }, !! me );
+		const rows = results.filter( r => r.rank <= 50 ).map( ( { rank, username, v, car, pi, assist, mine, xp } ) => ( { rank, username, v, car, pi: pi || stockPi( car ), assist, mine: !! mine, xp } ) );
+		return board( { id, n: results.length ? results[ 0 ].n : 0, rows, me: mine && { rank: mine.rank, v: mine.v, car: mine.car, pi: mine.pi || stockPi( mine.car ), assist: mine.assist } }, !! me );
 
 	},
 

@@ -4,6 +4,10 @@
 
 const EN = {
 	'Sõidetud': 'Driven', 'Võistlust': 'Races', 'Mänguaeg': 'Play time', 'Sinu kohad': 'Your places', 'Number paremal on sinu koht': 'The number on the right is your place', 'Nädal': 'Week', 'Poodium': 'Podium', 'Tippsõitjad': 'Top drivers', 'Logi sisse ja jõua edetabelitesse': 'Sign in to get on the leaderboards', 'Sõida võistlus läbi ja saad koha': 'Finish a race to get a place', 'Lohista autot, et pöörata': 'Drag the car to turn it', 'Polti väljakutse': "Polt's challenge",
+	// car classes (20 Dec 2026)
+	'Autoklassid': 'Car classes', 'Autoklass': 'Car class', 'Kõik klassid': 'All classes', '%a ja üle': '%a and up', 'alla %b': 'under %b', 'Selge': 'Got it', 'Selles klassis tulemusi veel ei ole.': 'No results in this class yet.',
+	'Number näitab, kui kiire auto on: suurem on kiirem': 'The number says how fast the car is: higher is faster', 'Iga auto sõidab samal proovirajal, number tuleb ringiajast': 'Every car drives the same test lap, the number comes from its lap time',
+	'Loevad kiirendus, tippkiirus, kurvihaare ja pidurid': 'Acceleration, top speed, cornering grip and brakes count', 'Nitro, veljed ja tiivad numbrit ei muuda': 'Nitro, wheels and wings do not change the number',
 	// benchmark (15 Dec 2026)
 	'Nõkse': 'Hitches', 'varjukaardi kaadris': 'on a shadow map frame', 'videokaart': 'graphics card', 'laadimine': 'loading', 'joonistamine': 'drawing', 'uued majad': 'new buildings', 'mälukoristus': 'garbage collection', 'brauser': 'browser', 'füüsika': 'physics',
 	'VALMIS': 'DONE', 'Viimane tulemus': 'Last result', 'Vaata edetabelit': 'See the leaderboard', 'Tulemuse näitamine ebaõnnestus': 'Could not show the result',
