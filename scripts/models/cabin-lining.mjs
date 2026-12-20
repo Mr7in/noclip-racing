@@ -5,7 +5,8 @@
 //   trim     a smooth band round every window opening, from behind the lining's edge in over the old frame
 // and darkens the white and grey cabin parts.
 // Needs: npm i --no-save @gltf-transform/core @gltf-transform/extensions meshoptimizer
-//   node scripts/models/supra-cabin.mjs [in.glb] [out.glb]   (default: public/models/supra.glb in place; once only)
+//   node scripts/models/cabin-lining.mjs supra|porsche [in.glb] [out.glb]   (default: the published model in place; once only)
+// porsche: the 930's ceiling and pillars were the red shell as well; it has no holes, so it gets the lining alone.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
@@ -14,7 +15,8 @@ import { MeshBVH } from 'three-mesh-bvh';
 
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions( ALL_EXTENSIONS ).registerDependencies( { 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder } );
-const file = process.argv[ 2 ] || 'public/models/supra.glb', out = process.argv[ 3 ] || file;
+const id = process.argv[ 2 ], file = process.argv[ 3 ] || `public/models/${id}.glb`, out = process.argv[ 4 ] || file;
+if ( ! /^(supra|porsche)$/.test( id ) ) { console.log( 'which car? supra | porsche' ); process.exit( 1 ); }
 const doc = await io.read( file ), root = doc.getRoot();
 if ( root.listMaterials().some( m => m.getName() === 'cabin_lining' ) ) { console.log( 'already done' ); process.exit( 0 ); }
 const body = root.listNodes().find( n => n.getName() === 'body' ), mesh = body.getMesh(), buffer = root.listBuffers()[ 0 ];
@@ -49,7 +51,7 @@ const castPaint = tree( painted ), castGlass = tree( prims.filter( P => P.name =
 // the shell's side at height y: further out are the door mirrors
 const side = y => 0.80 - Math.max( 0, y - 0.84 ) * 0.62;
 // ---- lining: what of the painted shell the cabin sees ----
-const inCabin = p => p.z < 0.66 && p.z > - 1.75 && p.y > 0.2 && ! ( p.z > 0.3 && p.y < 0.5 && Math.abs( p.x ) < 0.6 ) && ! ( p.y > 0.8 && Math.abs( p.x ) > side( p.y ) + ( p.z < - 0.1 ? 0.04 : 0 ) ) && ! ( p.z > 0.45 && Math.abs( p.x ) < 0.62 ) && ! ( p.z < - 1.2 && p.y < 0.55 );
+const inCabin = id === 'porsche' ? p => p.y > 0.55 && p.z < 0.62 && p.z > - 1.05 && ! ( p.z > 0.2 && p.y < 0.98 && Math.abs( p.x ) < 0.6 ) && Math.abs( p.x ) < 0.8 - Math.max( 0, p.y - 0.9 ) * 0.55 : p => p.z < 0.66 && p.z > - 1.75 && p.y > 0.2 && ! ( p.z > 0.3 && p.y < 0.5 && Math.abs( p.x ) < 0.6 ) && ! ( p.y > 0.8 && Math.abs( p.x ) > side( p.y ) + ( p.z < - 0.1 ? 0.04 : 0 ) ) && ! ( p.z > 0.45 && Math.abs( p.x ) < 0.62 ) && ! ( p.z < - 1.2 && p.y < 0.55 );
 const seen = new Map( painted.map( P => [ P, new Set() ] ) ), dir = V(), N = 60000;
 for ( const x of [ - 0.4, 0, 0.4 ] ) for ( const y of [ 0.6, 0.98 ] ) for ( const z of [ 0.15, - 0.3, - 0.75, - 1.15 ] ) for ( let i = 0; i < N; i ++ ) {
 
@@ -89,7 +91,7 @@ for ( const t of tris ) L.idx.push( ...t.map( q => at.get( q ) ) );
 // ---- trim: a band round each window opening. From inside the cabin a ray sweeps outwards from the middle of the opening
 // until it meets paint: that is the opening's edge, whatever the frame pieces look like ----
 const T = { pos: [], nor: [], idx: [] };
-const WIN = [
+const WIN = id === 'porsche' ? [] : [
 	{ name: 'windscreen', o: [ 0, 0.8, - 0.25 ], c: [ 0, 1.0, 0.3 ], w: p => 0.055 + 0.02 * THREE.MathUtils.smoothstep( Math.abs( p.x ), 0.4, 0.55 ) },
 	{ name: 'left', o: [ 0.1, 0.9, - 0.45 ], c: [ 0.68, 1.0, - 0.45 ], w: () => 0.04 },
 	{ name: 'right', o: [ - 0.1, 0.9, - 0.45 ], c: [ - 0.68, 1.0, - 0.45 ], w: () => 0.04 },
@@ -153,7 +155,7 @@ for ( const W of WIN ) {
 }
 
 // the pillar between the door glass and the rear side window: two loose strips with sky between them
-for ( const sx of [ 1, - 1 ] ) {
+if ( id === 'supra' ) for ( const sx of [ 1, - 1 ] ) {
 
 	const line = [ [ 0.755, 0.84 ], [ 0.692, 0.96 ], [ 0.6, 1.1 ], [ 0.587, 1.12 ] ], sec = [ [ - 0.682, 0.006 ], [ - 0.69, 0.024 ], [ - 0.805, 0.024 ], [ - 0.813, 0.006 ] ], s = T.pos.length / 3;
 	for ( const [ x, y ] of line ) for ( const [ z, d ] of sec ) T.pos.push( sx * ( x - d ), y - d * 0.5, z );
@@ -162,7 +164,7 @@ for ( const sx of [ 1, - 1 ] ) {
 }
 
 // the corner between the dash's end, the door and the foot of the windscreen pillar: shards with the street between them
-for ( const sx of [ 1, - 1 ] ) {
+if ( id === 'supra' ) for ( const sx of [ 1, - 1 ] ) {
 
 	const rows = [ [ [ 0.665, 0.8, 0.285 ], [ 0.7, 0.79, 0.262 ], [ 0.742, 0.79, 0.243 ] ], [ [ 0.65, 0.83, 0.29 ], [ 0.7, 0.84, 0.25 ], [ 0.742, 0.845, 0.235 ] ], [ [ 0.62, 0.846, 0.4 ], [ 0.68, 0.849, 0.4 ], [ 0.742, 0.845, 0.38 ] ], [ [ 0.58, 0.85, 0.57 ], [ 0.64, 0.845, 0.57 ], [ 0.695, 0.825, 0.55 ] ] ], s = T.pos.length / 3;
 	for ( const r of rows ) for ( const [ x, y, z ] of r ) T.pos.push( sx * x, y, z );
@@ -191,7 +193,7 @@ for ( const P of painted ) {
 // white door shuts, hatch surround and floor mats; the bare chassis metal; the hatch frame's brown; beige door cards next to
 // a black dash: one dark cabin. Only on the body: the wheels share some of these materials (brake discs).
 const DARK = { 'null': [ 0.03, 0.03, 0.032 ], Paint: [ 0.03, 0.03, 0.032 ], 'Material.009': [ 0.02, 0.02, 0.021 ], Skirt_Chassis: [ 0.03, 0.03, 0.032 ], material_0: [ 0.05, 0.05, 0.052 ], Trunk: [ 0.03, 0.03, 0.032 ], 'Material.007': [ 0.02, 0.02, 0.021 ], Interior: [ 0.03, 0.03, 0.032 ], 'Dar_2.1': [ 0.14, 0.15, 0.17 ] };
-for ( const p of mesh.listPrimitives() ) {
+if ( id === 'supra' ) for ( const p of mesh.listPrimitives() ) {
 
 	const m = p.getMaterial(), c = DARK[ m.getName() ]; if ( ! c ) continue;
 	p.setMaterial( m.clone().setBaseColorFactor( [ ...c, 1 ] ).setMetallicFactor( 0 ).setRoughnessFactor( 0.85 ) );
@@ -221,6 +223,6 @@ function add( G, name, color, rough ) {
 
 }
 add( L, 'cabin_lining', [ 0.05, 0.05, 0.053 ], 0.95 );
-add( T, 'cabin_trim', [ 0.016, 0.016, 0.018 ], 0.8 );
+if ( T.idx.length ) add( T, 'cabin_trim', [ 0.016, 0.016, 0.018 ], 0.8 );
 await io.write( out, doc );
 console.log( 'ok', out );

@@ -564,7 +564,7 @@ paths:
 ## The Supra's cabin closed from the inside (20 Dec 2026)
 - Martin, with a cockpit picture: "fix the Supra's model inside, you can see through it". The export has no headliner, pillar trims or
   front seats: the painted shell was the ceiling, sky showed between the roof's edge and the thinned window frames.
-- `scripts/models/supra-cabin.mjs` (run once on the published glb; after a fresh build-cars + split-paint run it again) adds
+- `node scripts/models/cabin-lining.mjs supra` (run once on the published glb; after a fresh build-cars + split-paint run it again) adds
   `cabin_lining` (the shell's triangles the cabin sees, 7 mm further in) and `cabin_trim` (a band round the windscreen, both side
   openings and the rear window, the pillar behind the door glass, the dash corners); the white, grey and beige parts go dark. 8 600
   triangles, 2 draws. An opening's edge is found by rays sweeping out from its middle until they meet paint. Gotcha: a band laid
@@ -572,4 +572,21 @@ paths:
   under the paint. Check the outside close up too (roof edge over the side windows), not only the cockpit.
 - car.js `SEATS.supra` (rounded, scale 0.88: the headrests came through the roof at full size). Seat pieces of all three `SEATS`
   cars are now merged: two draws a seat instead of eleven.
-- The 930 has the same painted ceiling but no holes; the light copy (lod/supra.glb) is unchanged.
+- The light copy (lod/supra.glb) is unchanged.
+
+## Steering wheels cut from each car's own outline; every cabin looked over (20 Dec 2026)
+- Martin: "you have used one generic wheel, put the right wheel in every car; look the other cabins over as well". The wheels of
+  14 Dec were one pattern with other numbers (bar spokes, a rounded box). src/steering.js is rewritten: `WHEELS[ id ].plates` are
+  outlines in rim radii (right half, mirrored), read off photographs of the real wheel (image searches in the app's browser), plus
+  discs, rings, bars, bolts and buttons; parts of one material are one mesh (3..15 draws, 20..40 k triangles, inside only).
+  The photographs corrected plain errors: the Supra has THREE spokes (was four), the 930 a wide ribbed pad between two bars with
+  a slot at each end, the Group A Delta a two-spoke Momo with a silver bolted ring, the 'Cuda spokes at 10 and 2 o'clock, the
+  F40 plain spokes and a yellow horn button, the N Vision 74 a flat foot, the rally cars button plates of their own shape.
+  Still no badges or lettering. Check buildWheel() head on next to the photographs, then each wheel in its cockpit.
+- Gotchas: normals of a plate are computed (the flat face is cut into long triangles and read as scratches); TessellateModifier
+  needs enough passes (16) or it leaves cracks that sparkle.
+- cockpit.js `CUT`: hub / spoke / column leftovers of the model's own wheel came through the new hubs on ten cars.
+- car.js `CABIN`: cabin materials that read wrong (E30 and 300ZX pitch black, the Sierra's cloth metallic and sky blue, S1 and E36
+  polished dash). Porsche: `cabin-lining.mjs porsche` (the red shell was the ceiling). `SEATS` all rounded.
+- Still thin, needs another model (Martin picks, `claude/salongivaade-asendusmudelid.md`): Sierra (half the dash missing), 930,
+  Delta and 300ZX (bare box dash), Quattro S1.

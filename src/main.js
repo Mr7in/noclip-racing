@@ -5548,7 +5548,7 @@ function updateCockpit( dt ) {
 	// own overalls and helmet (Martin, 14 Dec 2026); the drawn stand-in helmet (car.js HELM) only shows until the figure is in.
 	const seen = ! on && driverSeen( car.id );
 	if ( car.body.userData.helmet ) car.body.userData.helmet.visible = ! on && ! ( seen && cp.driver && cp.body === car.body );
-	// the detailed steering wheel (steering.js, 8..14 k triangles) is only seen from inside or through an open cockpit; behind
+	// the detailed steering wheel (steering.js, 20..40 k triangles) is only seen from inside or through an open cockpit; behind
 	// a closed car's glass on the light tiers it is not worth its triangles (14 Dec 2026, Martin's laptop), nor on Kerge its ~25 draw
 	// calls (16 Dec 2026, Martin's phone benchmark: frame JS 20 ms, the CPU is what holds a phone back)
 	car.steer.pivot.visible = on || seen || S.detail >= 3;

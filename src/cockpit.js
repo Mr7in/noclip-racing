@@ -29,6 +29,10 @@ const EYE = {
 
 // ---------- the steering wheel ----------
 
+// cars whose model keeps hub, spokes or column end behind the cut slab, where they came through the built wheel's hub: any
+// triangle with a corner this near the axis (m), in front of 8 cm behind the rim, goes too
+const CUT = { celica: 0.1, quattro: 0.1, pikes: 0.1, cuda: 0.13, fiesta: 0.13, fabia: 0.13, i20: 0.1, gryaris: 0.1, delta: 0.1, m3e36: 0.15 };
+
 // scene: the loaded model (gltf.scene, matrices updated). Takes the wheel's triangles out of the shell's geometry.
 export function splitWheel( scene, id ) {
 
@@ -39,6 +43,7 @@ export function splitWheel( scene, id ) {
 	const C = new THREE.Vector3( ...d.c ), N = new THREE.Vector3( ...d.n ).normalize();
 	const R2 = ( d.R + 0.012 ) ** 2, [ s0, s1 ] = d.slab;
 	const inside = p => { _u.copy( p ).sub( C ); const a = _u.dot( N ); if ( a < s0 || a > s1 ) return false; _u.addScaledVector( N, - a ); return _u.lengthSq() <= R2; };
+	const cut2 = ( CUT[ id ] || 0 ) ** 2, core = p => { _u.copy( p ).sub( C ); const a = _u.dot( N ); if ( a < - 0.08 || a > 0.07 ) return false; _u.addScaledVector( N, - a ); return _u.lengthSq() <= cut2; };
 	const parts = [];
 	let k = - 1;
 	body.traverse( o => {
@@ -51,13 +56,13 @@ export function splitWheel( scene, id ) {
 		if ( ! g.boundingBox ) g.computeBoundingBox();
 		const bb = g.boundingBox.clone().applyMatrix4( M );
 		if ( bb.distanceToPoint( C ) > d.R + 0.1 ) return;
-		for ( let i = 0; i < n; i ++ ) In[ i ] = inside( _v.fromBufferAttribute( pos, i ).applyMatrix4( M ) ) ? 1 : 0;
+		for ( let i = 0; i < n; i ++ ) In[ i ] = inside( _v.fromBufferAttribute( pos, i ).applyMatrix4( M ) ) ? 1 : 0, cut2 && core( _v ) && ( In[ i ] |= 2 );
 		const idx = g.index ? g.index.array : Array.from( { length: n }, ( _, i ) => i );
 		const keep = [], take = [];
 		for ( let t = 0; t < idx.length; t += 3 ) {
 
 			const a = idx[ t ], b = idx[ t + 1 ], c = idx[ t + 2 ];
-			( In[ a ] && In[ b ] && In[ c ] ? take : keep ).push( a, b, c );
+			( In[ a ] & In[ b ] & In[ c ] & 1 || ( In[ a ] | In[ b ] | In[ c ] ) & 2 ? take : keep ).push( a, b, c );
 
 		}
 

@@ -1,145 +1,188 @@
-// High-detail steering wheels for the cockpit view (Martin, 14 Dec 2026: "the wheels must be exactly as in real life, high
-// detail"; the models' own wheels were 8..12-sided low-poly rims, the Fiesta's worst). Every car except the F1 car (its
-// model wheel is detailed and carries the display) gets a wheel built here from the real car's wheel, looked up online:
-// diameter, number and shape of the spokes, dish, rim section and material (leather, suede, wood), stitching (BMW M
-// tricolour, red Momo / Nardi thread), thumb rests, the pad or horn boss, a rally wheel's 12 o'clock stripe and button panel.
-// No brand badges or lettering on them (Martin, 14 Dec 2026: "korja autode brändimärgid ära"): pads and bosses are plain.
-// Table: WHEELS below; notes in .claude/rules/cars.md "Steering wheels from the real cars".
+// High-detail steering wheels for the cockpit view (Martin, 14 Dec 2026: "exactly as in real life, high detail"; 20 Dec 2026:
+// "you have used one generic wheel; put the right wheel in every car"). The first set was one pattern with other numbers: bar
+// spokes, a round rim and a rounded box. Now every car's hub and spokes are cut from the outline of its own wheel, read off
+// photographs of the real one, with its own airbag pad, horn button, bolts and buttons. The F1 car keeps its model's wheel.
+// No brand badges or lettering on them (Martin, 14 Dec 2026: "korja autode brändimärgid ära"): caps and pads are plain.
+// Table: WHEELS below; notes in .claude/rules/cars.md "Steering wheels cut from each car's own outline".
 //
 // Frame of a built wheel: +z towards the driver (the column axis N), +y up, +x the driver's right. The rim's centre line
 // lies in z = 0 (where cockpit-data.json fitted the model's rim); a dished wheel's hub sits `dish` metres behind it.
 
 import * as THREE from 'three';
+import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js';
+import { mergeVertices, mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const TAU = Math.PI * 2;
-const D2R = Math.PI / 180;
 
 // ---------- the real wheels ----------
 // D: outer diameter (m). rim: [ half width in the wheel plane, half depth along the axis ] of the grip.
-// mat: leather | suede | wood | plastic. st: stitching colour (null: none), m: BMW M tricolour at the bottom.
-// spokes: [ angle deg (0 = 3 o'clock, 90 = 12, -90 = 6), width at the hub, width at the rim, thickness, slots ].
-// hub: { k: 'pad' w h r d (wb: width at the foot, a trapezoid; y: centre below the axis; arch: top edge bowed up) | 'boss' r d }.
-// thumb: rest bumps above the side spokes. mark: 12 o'clock stripe colour. panel: rally button panel. pods: spoke buttons.
+// mat: leather | suede | wood. st: stitching colour (null: none), m: BMW M tricolour at the bottom. flat: a flat-bottomed rim
+// (its depth in radii). thumb: rest bumps above the side spokes (thumbAt: their height, radians). mark: 12 o'clock stripe.
+// off: [ up, forward ] metres the whole wheel is moved in the car. hub: radius that stays flat at the dish's depth.
+// Everything below is in radii of the rim (1 = the rim's centre line):
+// plates: { o: outline, z: front face over the dish (m), t: thickness (m), e: rounded edge (m), dome: [ height m, radius ],
+//   m: material, rot: degrees, holes: [ [ x, y, rx, ry ] ] }. An outline is the right half, from the top middle clockwise to the
+//   bottom middle, mirrored; a point with a third value is a corner, the others are joined by a smooth curve. `whole`: an outline
+//   that is complete as written (a single spoke).
+// discs: [ x, y, radius, height m, material or colour, z m ]. rings: [ x, y, radius, tube m, colour, z m ].
+// bars: [ x, y, w, h, material or colour, z m, height m ]. btn: [ x, y, colour, radius m ] lit buttons, at `btnZ`.
+const ENDS = ( a, b ) => [ [ 0.98, a, 1 ], [ 0.98, b, 1 ] ]; // a side spoke running into the rim
+const FOOT = w => [ [ w, - 0.98, 1 ], [ 0, - 0.98, 1 ] ]; // the lower spoke's end in the rim
+const RED = 0xd81f26, GRN = 0x2fb34a, BLU = 0x1e8bff, YEL = 0xf2c218, WHT = 0xeeeeee, ORG = 0xf28a18;
+const bolts = ( n, r, size, z, m, a0 = Math.PI / 2 ) => Array.from( { length: n }, ( _, i ) => [ r * Math.cos( a0 + i / n * TAU ), r * Math.sin( a0 + i / n * TAU ), size, 0.0025, m, z ] );
+const both = list => list.concat( list.map( ( [ x, ...r ] ) => [ - x, ...r ] ) );
+
 export const WHEELS = {
-	// Subaru 22B STi: Nardi three-spoke (the 22B's own), black leather, red thread, round STi pad
-	rally: { D: 0.365, rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x9a1b22, dish: 0.035, thumb: 0.22,
-		spokes: [ [ - 4, 0.05, 0.034, 0.012 ], [ 184, 0.05, 0.034, 0.012 ], [ - 90, 0.05, 0.04, 0.012 ] ], spokeCol: 0x151517,
-		hub: { k: 'boss', r: 0.048, d: 0.035 } },
-	// Volvo 850 T-5R (Martin's photo of a real 850, 14 Dec 2026): the 850's four-spoke airbag wheel. One black moulding:
-	// a big padded cover shaped like a rounded trapezoid (wide at the top, its top edge level with the wheel's centre),
-	// two broad side spokes from its upper corners dropping a little to the rim, two lower spokes from its foot to about
-	// 5 and 7 o'clock; plain leather rim, no stitching showing.
-	touring: { D: 0.38, rim: [ 0.0135, 0.0165 ], mat: 'leather', st: null, dish: 0.045, thumb: 0.06,
-		spokes: [ [ - 7, 0.085, 0.05, 0.016 ], [ 187, 0.085, 0.05, 0.016 ], [ - 62, 0.07, 0.042, 0.016 ], [ - 118, 0.07, 0.042, 0.016 ] ], spokeCol: 0x1a1a1c,
-		hub: { k: 'pad', w: 0.172, wb: 0.112, h: 0.142, r: 0.03, d: 0.05, y: - 0.05, arch: 0.008 } },
-	// BMW M3 E30: M-Technic II three-spoke, thick leather rim, M tricolour stitching, round pad with the M badge
-	coupe: { D: 0.37, rim: [ 0.0145, 0.018 ], mat: 'leather', st: 0x1c1c1e, m: true, dish: 0.04, thumb: 0.18,
-		spokes: [ [ - 6, 0.075, 0.045, 0.014 ], [ 186, 0.075, 0.045, 0.014 ], [ - 90, 0.06, 0.042, 0.014 ] ], spokeCol: 0x18181a,
-		hub: { k: 'boss', r: 0.06, d: 0.04 } },
-	// Ford Sierra RS500: Ford RS three-spoke leather wheel, square horn push with the Ford oval
-	sierra: { D: 0.37, rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x2a2a2c, dish: 0.045, thumb: 0.12,
-		spokes: [ [ - 8, 0.06, 0.04, 0.013 ], [ 188, 0.06, 0.04, 0.013 ], [ - 90, 0.05, 0.036, 0.013 ] ], spokeCol: 0x161618,
-		hub: { k: 'pad', w: 0.085, h: 0.08, r: 0.018, d: 0.04 } },
-	// Porsche 911 Turbo (930): four-spoke leather wheel with the big padded horn and the Porsche crest
-	porsche: { D: 0.38, off: [ - 0.015, - 0.1 ], rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x2a2a2c, dish: 0.05, thumb: 0.08,
-		spokes: [ [ 12, 0.06, 0.036, 0.013 ], [ 168, 0.06, 0.036, 0.013 ], [ - 42, 0.06, 0.036, 0.013 ], [ - 138, 0.06, 0.036, 0.013 ] ], spokeCol: 0x161618,
-		hub: { k: 'pad', w: 0.135, h: 0.11, r: 0.035, d: 0.05 } },
-	// Lancer Evo VI TME: Momo three-spoke (the Evo's own), leather with red thread, silver hub ring, Mitsubishi pad
-	evo: { D: 0.365, rim: [ 0.0135, 0.0165 ], mat: 'leather', st: 0xa01c22, dish: 0.04, thumb: 0.25,
-		spokes: [ [ - 8, 0.062, 0.036, 0.013 ], [ 188, 0.062, 0.036, 0.013 ], [ - 90, 0.052, 0.04, 0.013 ] ], spokeCol: 0x151517,
-		hub: { k: 'boss', r: 0.055, d: 0.04, ring: 0xb9bcc2 } },
-	// Nissan 300ZX (Z32): four-spoke airbag wheel, oval pad with the Nissan badge
-	zx: { D: 0.37, rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x2a2a2c, dish: 0.05, thumb: 0.12,
-		spokes: [ [ - 10, 0.07, 0.04, 0.014 ], [ 190, 0.07, 0.04, 0.014 ], [ - 70, 0.05, 0.034, 0.014 ], [ - 110, 0.05, 0.034, 0.014 ] ], spokeCol: 0x18181a,
-		hub: { k: 'pad', w: 0.14, h: 0.105, r: 0.045, d: 0.045 } },
-	// Celica GT-Four WRC (ST185): Sparco dished three-spoke, suede, drilled black spokes, yellow 12 o'clock stripe
-	celica: { D: 0.35, rim: [ 0.0125, 0.015 ], mat: 'suede', st: null, dish: 0.07, thumb: 0, mark: 0xf2c218,
-		spokes: [ [ 0, 0.05, 0.03, 0.005, 2 ], [ 180, 0.05, 0.03, 0.005, 2 ], [ - 90, 0.05, 0.03, 0.005, 2 ] ], spokeCol: 0x111113, metal: true,
-		hub: { k: 'boss', r: 0.035, d: 0.045, qr: true } },
-	// Skyline GT-R R34: Nissan three-spoke leather airbag wheel, silver spoke trims, GT-R badge
-	r34: { D: 0.37, rim: [ 0.014, 0.017 ], mat: 'leather', st: 0x2a2a2c, dish: 0.045, thumb: 0.2,
-		spokes: [ [ - 5, 0.075, 0.042, 0.014 ], [ 185, 0.075, 0.042, 0.014 ], [ - 90, 0.06, 0.04, 0.014 ] ], spokeCol: 0x1a1a1c, trim: 0xa9acb2,
-		hub: { k: 'pad', w: 0.11, h: 0.1, r: 0.04, d: 0.042 } },
-	// GR Yaris Rally1: Sparco suede rim with the team's carbon button panel
-	gryaris: { D: 0.33, rim: [ 0.0125, 0.015 ], mat: 'suede', st: null, dish: 0.05, thumb: 0, mark: 0xd81f26,
-		spokes: [ [ 0, 0.05, 0.03, 0.005 ], [ 180, 0.05, 0.03, 0.005 ], [ - 90, 0.05, 0.03, 0.005 ] ], spokeCol: 0x111113, metal: true,
-		hub: { k: 'boss', r: 0.035, d: 0.045, qr: true },
-		panel: { w: 0.2, h: 0.1, z: 0.012, btn: [ [ - 0.075, 0.02, 0xd81f26 ], [ - 0.075, - 0.012, 0x1e8bff ], [ - 0.05, 0.03, 0x2fb34a ], [ - 0.05, - 0.025, 0xf2c218 ], [ 0.075, 0.02, 0xd81f26 ], [ 0.075, - 0.012, 0xf2c218 ], [ 0.05, 0.03, 0x1e8bff ], [ 0.05, - 0.025, 0x2fb34a ], [ 0, - 0.035, 0xeeeeee ] ], knobs: [ [ - 0.028, - 0.03 ], [ 0.028, - 0.03 ] ] } },
-	// Ferrari F40: Momo three-spoke, black suede rim, black spokes with slots, the yellow prancing-horse shield
-	f40: { D: 0.36, rim: [ 0.013, 0.0155 ], mat: 'suede', st: 0x222224, dish: 0.045, thumb: 0.1,
-		spokes: [ [ - 4, 0.06, 0.03, 0.008, 1 ], [ 184, 0.06, 0.03, 0.008, 1 ], [ - 90, 0.06, 0.03, 0.008, 1 ] ], spokeCol: 0x18181a, metal: true,
-		hub: { k: 'boss', r: 0.042, d: 0.04 } },
-	// VW Golf GTI 16V Mk2: the GTI four-spoke leather wheel, GTI badge in the middle
-	golf2: { D: 0.37, rim: [ 0.0145, 0.018 ], mat: 'leather', st: 0x2a2a2c, dish: 0.045, thumb: 0.15,
-		spokes: [ [ - 12, 0.06, 0.04, 0.014 ], [ 192, 0.06, 0.04, 0.014 ], [ - 68, 0.045, 0.032, 0.014 ], [ - 112, 0.045, 0.032, 0.014 ] ], spokeCol: 0x17171a,
-		hub: { k: 'pad', w: 0.1, h: 0.085, r: 0.025, d: 0.04 } },
-	// BMW M3 E36: M three-spoke airbag wheel, tricolour stitching, BMW roundel
-	m3e36: { D: 0.37, rim: [ 0.0145, 0.0175 ], mat: 'leather', st: 0x1c1c1e, m: true, dish: 0.045, thumb: 0.22,
-		spokes: [ [ - 6, 0.08, 0.045, 0.014 ], [ 186, 0.08, 0.045, 0.014 ], [ - 90, 0.06, 0.042, 0.014 ] ], spokeCol: 0x18181a,
-		hub: { k: 'pad', w: 0.115, h: 0.1, r: 0.045, d: 0.045 } },
-	// Mercedes 190E 2.5-16 Evo II: four-spoke leather sports wheel, big square pad with the star
-	evo190: { D: 0.38, rim: [ 0.014, 0.0165 ], mat: 'leather', st: 0x2a2a2c, dish: 0.05, thumb: 0.1,
-		spokes: [ [ - 14, 0.06, 0.038, 0.014 ], [ 194, 0.06, 0.038, 0.014 ], [ - 62, 0.05, 0.034, 0.014 ], [ - 118, 0.05, 0.034, 0.014 ] ], spokeCol: 0x18181a,
-		hub: { k: 'pad', w: 0.14, h: 0.11, r: 0.02, d: 0.045 } },
-	// Audi RS2: Audi three-spoke leather sports wheel with the RS2 lettering, rings on the pad
-	rs2: { D: 0.37, rim: [ 0.014, 0.0165 ], mat: 'leather', st: 0x2a2a2c, dish: 0.045, thumb: 0.2,
-		spokes: [ [ - 4, 0.075, 0.042, 0.014 ], [ 184, 0.075, 0.042, 0.014 ], [ - 90, 0.06, 0.04, 0.014 ] ], spokeCol: 0x18181a,
-		hub: { k: 'pad', w: 0.12, h: 0.095, r: 0.04, d: 0.045 } },
-	// BMW M5 E39: M sport three-spoke, tricolour stitching, multifunction buttons on the spokes, roundel
-	m5e39: { D: 0.38, rim: [ 0.015, 0.018 ], mat: 'leather', st: 0x1c1c1e, m: true, dish: 0.045, thumb: 0.25,
-		spokes: [ [ - 6, 0.085, 0.045, 0.014 ], [ 186, 0.085, 0.045, 0.014 ], [ - 90, 0.06, 0.042, 0.014 ] ], spokeCol: 0x18181a,
-		hub: { k: 'pad', w: 0.115, h: 0.1, r: 0.045, d: 0.045 },
-		pods: [ { a: - 6, r: 0.105, n: 3 }, { a: 186, r: 0.105, n: 3 } ] },
-	// Toyota Supra MK4: four-spoke airbag wheel with the Toyota badge
-	supra: { D: 0.38, rim: [ 0.014, 0.0165 ], mat: 'leather', st: 0x2a2a2c, dish: 0.05, thumb: 0.12,
-		spokes: [ [ - 10, 0.07, 0.04, 0.014 ], [ 190, 0.07, 0.04, 0.014 ], [ - 66, 0.05, 0.034, 0.014 ], [ - 114, 0.05, 0.034, 0.014 ] ], spokeCol: 0x18181a,
-		hub: { k: 'pad', w: 0.14, h: 0.11, r: 0.05, d: 0.045 } },
-	// Lancia Delta Integrale: Momo three-spoke leather wheel, slotted black spokes, Lancia shield on the horn
-	delta: { D: 0.365, rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x2a2a2c, dish: 0.045, thumb: 0.15,
-		spokes: [ [ - 6, 0.06, 0.032, 0.008, 1 ], [ 186, 0.06, 0.032, 0.008, 1 ], [ - 90, 0.06, 0.032, 0.008, 1 ] ], spokeCol: 0x18181a, metal: true,
-		hub: { k: 'boss', r: 0.045, d: 0.04 } },
-	// Audi Sport Quattro S1 E2: dished rally three-spoke, suede, Audi rings on the boss
-	quattro: { D: 0.35, rim: [ 0.0125, 0.015 ], mat: 'suede', st: null, dish: 0.07, thumb: 0, mark: 0xeeeeee,
-		spokes: [ [ 0, 0.05, 0.03, 0.005, 2 ], [ 180, 0.05, 0.03, 0.005, 2 ], [ - 90, 0.05, 0.03, 0.005, 2 ] ], spokeCol: 0x111113, metal: true,
-		hub: { k: 'boss', r: 0.04, d: 0.045 } },
-	// Peugeot 205 T16 Pikes Peak: dished rally three-spoke, suede, lion on the boss
-	pikes: { D: 0.35, rim: [ 0.0125, 0.015 ], mat: 'suede', st: null, dish: 0.075, thumb: 0, mark: 0xf2c218,
-		spokes: [ [ 0, 0.05, 0.03, 0.005, 2 ], [ 180, 0.05, 0.03, 0.005, 2 ], [ - 90, 0.05, 0.03, 0.005, 2 ] ], spokeCol: 0x111113, metal: true,
-		hub: { k: 'boss', r: 0.04, d: 0.045 } },
-	// Plymouth Hemi 'Cuda (1971): Rallye three-spoke, woodgrain rim, brushed spokes with three slots each
-	cuda: { D: 0.38, rim: [ 0.0115, 0.0135 ], mat: 'wood', st: null, dish: 0.06, thumb: 0,
-		spokes: [ [ 0, 0.05, 0.028, 0.005, 3 ], [ 180, 0.05, 0.028, 0.005, 3 ], [ - 90, 0.05, 0.028, 0.005, 3 ] ], spokeCol: 0xc9ccd1, metal: true, brushed: true,
-		hub: { k: 'boss', r: 0.05, d: 0.04, ring: 0xc9ccd1 } },
-	// Ford Fiesta WRC (Tänak): Sparco R383 (330 mm) in suede with M-Sport's carbon button module
-	fiesta: { D: 0.33, rim: [ 0.0125, 0.015 ], mat: 'suede', st: null, dish: 0.045, thumb: 0, mark: 0xf2c218,
-		spokes: [ [ 0, 0.055, 0.032, 0.005 ], [ 180, 0.055, 0.032, 0.005 ], [ - 90, 0.05, 0.03, 0.005 ] ], spokeCol: 0x111113, metal: true,
-		hub: { k: 'boss', r: 0.035, d: 0.045, qr: true },
-		panel: { w: 0.15, h: 0.085, z: 0.012, btn: [ [ - 0.05, 0.018, 0xd81f26 ], [ - 0.05, - 0.012, 0x2fb34a ], [ - 0.025, 0.026, 0xeeeeee ], [ - 0.025, - 0.022, 0x1e8bff ], [ 0.05, 0.018, 0x1e8bff ], [ 0.05, - 0.012, 0xf2c218 ], [ 0.025, 0.026, 0xeeeeee ], [ 0.025, - 0.022, 0xd81f26 ], [ 0, - 0.03, 0xf28a18 ] ], screen: [ 0, 0.008, 0.03, 0.018 ] } },
-	// Škoda Fabia RS Rally2 (Virves): Sparco 350 suede, yellow 12 o'clock stripe, button pods on the spokes
-	fabia: { D: 0.35, rim: [ 0.0125, 0.015 ], mat: 'suede', st: null, dish: 0.06, thumb: 0, mark: 0xf2c218,
-		spokes: [ [ 0, 0.05, 0.03, 0.005, 2 ], [ 180, 0.05, 0.03, 0.005, 2 ], [ - 90, 0.05, 0.03, 0.005, 2 ] ], spokeCol: 0x111113, metal: true,
-		hub: { k: 'boss', r: 0.035, d: 0.045, qr: true },
-		pods: [ { a: 0, r: 0.075, n: 2, col: [ 0xd81f26, 0x2fb34a ] }, { a: 180, r: 0.075, n: 2, col: [ 0xf2c218, 0x1e8bff ] } ] },
-	// Hyundai i20 N Rally1 (Tänak): round suede rim with Hyundai's big carbon button panel
-	i20: { D: 0.33, rim: [ 0.0125, 0.015 ], mat: 'suede', st: null, dish: 0.045, thumb: 0, mark: 0xf2c218,
-		spokes: [ [ 0, 0.055, 0.032, 0.005 ], [ 180, 0.055, 0.032, 0.005 ], [ - 90, 0.05, 0.03, 0.005 ] ], spokeCol: 0x111113, metal: true,
-		hub: { k: 'boss', r: 0.035, d: 0.045, qr: true },
-		panel: { w: 0.18, h: 0.1, z: 0.012, btn: [ [ - 0.065, 0.025, 0xd81f26 ], [ - 0.065, 0, 0x2fb34a ], [ - 0.065, - 0.025, 0x1e8bff ], [ - 0.04, 0.034, 0xeeeeee ], [ - 0.04, - 0.034, 0xf2c218 ], [ 0.065, 0.025, 0x1e8bff ], [ 0.065, 0, 0xf2c218 ], [ 0.065, - 0.025, 0xd81f26 ], [ 0.04, 0.034, 0xeeeeee ], [ 0.04, - 0.034, 0x2fb34a ] ], knobs: [ [ - 0.018, - 0.03 ], [ 0.018, - 0.03 ] ] } },
-	// VW Golf R32 Mk4: three-spoke leather wheel, matt aluminium lower spoke with the R32 badge, VW pad
-	golf4: { D: 0.37, rim: [ 0.0145, 0.0175 ], mat: 'leather', st: 0x2a2a2c, dish: 0.045, thumb: 0.22,
-		spokes: [ [ - 6, 0.075, 0.042, 0.014 ], [ 186, 0.075, 0.042, 0.014 ], [ - 90, 0.06, 0.04, 0.014 ] ], spokeCol: 0x1a1a1c, trim: 0xa9acb2, trimBottom: true,
-		hub: { k: 'pad', w: 0.11, h: 0.095, r: 0.04, d: 0.045 } },
-	// Hyundai Ioniq 5 N NPX1: the N three-spoke wheel in Alcantara with Performance Blue thread, the two round N buttons on
-	// the side spokes and the drive mode / N Grin Boost buttons under them (pods), a blue 12 o'clock mark
-	ioniq5n: { D: 0.37, rim: [ 0.0145, 0.0175 ], mat: 'suede', st: 0x8fbbdd, dish: 0.04, thumb: 0.2, mark: 0x8fbbdd,
-		spokes: [ [ - 8, 0.08, 0.045, 0.014 ], [ 188, 0.08, 0.045, 0.014 ], [ - 90, 0.055, 0.04, 0.014 ] ], spokeCol: 0x161618,
-		hub: { k: 'pad', w: 0.12, h: 0.1, r: 0.04, d: 0.04 },
-		pods: [ { a: - 8, r: 0.1, n: 2, col: [ 0x8fbbdd, 0x2a2a2c ] }, { a: 188, r: 0.1, n: 2, col: [ 0x8fbbdd, 0xd81f26 ] } ] },
-	// Hyundai N Vision 74: a plain three-spoke racing wheel in suede, blue 12 o'clock mark, button pods on the spokes
-	nvision74: { D: 0.35, rim: [ 0.0135, 0.016 ], mat: 'suede', st: null, dish: 0.045, thumb: 0, mark: 0x8fbbdd,
-		spokes: [ [ 0, 0.06, 0.036, 0.008 ], [ 180, 0.06, 0.036, 0.008 ], [ - 90, 0.05, 0.032, 0.008 ] ], spokeCol: 0x121214, metal: true,
-		hub: { k: 'boss', r: 0.04, d: 0.045 },
-		pods: [ { a: 0, r: 0.08, n: 2, col: [ 0x8fbbdd, 0xd81f26 ] }, { a: 180, r: 0.08, n: 2, col: [ 0x8fbbdd, 0xeeeeee ] } ] },
+	// Subaru 22B STi: the STi's own Nardi: one leather-covered star, thin waists, spokes flaring into the rim, a small round horn
+	rally: { D: 0.375, rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x9a1b22, dish: 0.035, hub: 0.3, thumb: 0.2,
+		plates: [ { o: [ [ 0, 0.25 ], [ 0.22, 0.24 ], [ 0.5, 0.16 ], [ 0.75, 0.16 ], ...ENDS( 0.22, - 0.13 ), [ 0.78, - 0.06 ], [ 0.52, - 0.1 ], [ 0.31, - 0.3 ], [ 0.2, - 0.55 ], [ 0.19, - 0.75 ], ...FOOT( 0.27 ) ], z: 0.01, t: 0.026, e: 0.008, dome: [ 0.012, 0.5 ], m: 'hide' } ],
+		discs: [ [ 0, 0.02, 0.155, 0.006, 'pad', 0.021 ], [ 0, 0.02, 0.12, 0.003, 'gloss', 0.027 ] ], rings: [ [ 0, 0.02, 0.15, 0.0016, 0x9a9da3, 0.0275 ] ] },
+	// Volvo 850 T-5R (Martin's photo of a real 850, 14 Dec 2026): the four-spoke airbag wheel. One black moulding: a big padded
+	// cover shaped like a rounded trapezoid, wide at the top, two broad side spokes from its upper corners, two legs to 5 and 7
+	touring: { D: 0.385, rim: [ 0.0135, 0.0165 ], mat: 'leather', st: null, dish: 0.04, hub: 0.35, thumb: 0.06,
+		plates: [
+			{ o: [ [ 0, 0.13 ], [ 0.46, 0.11 ], [ 0.7, 0.06 ], ...ENDS( 0.05, - 0.21 ), [ 0.72, - 0.21 ], [ 0.54, - 0.34 ], [ 0.5, - 0.52 ], [ 0.6, - 0.78, 1 ], [ 0.32, - 0.93, 1 ], [ 0.24, - 0.78 ], [ 0, - 0.75 ] ], z: 0.006, t: 0.022, e: 0.007, m: 'hide' },
+			{ o: [ [ 0, 0.14 ], [ 0.36, 0.12 ], [ 0.48, 0.02 ], [ 0.42, - 0.3 ], [ 0.33, - 0.6 ], [ 0.22, - 0.69 ], [ 0, - 0.7 ] ], z: 0.022, t: 0.03, e: 0.01, dome: [ 0.008, 0.7 ], m: 'pad' } ] },
+	// BMW M3 E30: M-Technic II: a shield-shaped pad, separate straight leather spokes standing a little above the middle
+	coupe: { D: 0.375, rim: [ 0.0155, 0.019 ], mat: 'leather', st: 0x101011, dish: 0.04, hub: 0.35, thumb: 0.2, thumbAt: 0.32,
+		plates: [
+			{ o: [ [ 0, 0.28 ], [ 0.32, 0.25 ], [ 0.46, 0.21 ], [ 0.7, 0.2 ], ...ENDS( 0.22, - 0.1 ), [ 0.7, - 0.07 ], [ 0.45, - 0.09 ], [ 0.24, - 0.35 ], [ 0.17, - 0.55 ], [ 0.16, - 0.75 ], ...FOOT( 0.19 ) ], z: 0.006, t: 0.022, e: 0.007, m: 'hide' },
+			{ o: [ [ 0, 0.36 ], [ 0.24, 0.33 ], [ 0.4, 0.22 ], [ 0.44, 0.05 ], [ 0.38, - 0.14 ], [ 0.25, - 0.32 ], [ 0.14, - 0.47 ], [ 0, - 0.5 ] ], z: 0.022, t: 0.032, e: 0.012, dome: [ 0.01, 0.55 ], m: 'pad' } ],
+		discs: [ [ 0, 0.08, 0.13, 0.003, 'gloss', 0.031 ] ], bars: [ [ 0, - 0.74, 0.13, 0.07, 'gloss', 0.006, 0.0015 ] ] },
+	// Ford Sierra RS500: three thick leather-wrapped spokes of even width from a round hub, a padded button with rounded corners
+	sierra: { D: 0.375, rim: [ 0.0135, 0.0165 ], mat: 'leather', st: 0x101011, dish: 0.045, hub: 0.3, thumb: 0.08,
+		plates: [
+			{ o: [ [ 0, 0.29 ], [ 0.2, 0.25 ], [ 0.36, 0.15 ], [ 0.6, 0.1 ], ...ENDS( 0.13, - 0.15 ), [ 0.6, - 0.1 ], [ 0.36, - 0.14 ], [ 0.2, - 0.32 ], [ 0.14, - 0.55 ], ...FOOT( 0.18 ) ], z: 0.008, t: 0.022, e: 0.009, m: 'hide' },
+			{ o: [ [ 0, 0.2 ], [ 0.13, 0.19 ], [ 0.195, 0.12 ], [ 0.205, 0 ], [ 0.195, - 0.12 ], [ 0.13, - 0.19 ], [ 0, - 0.2 ] ], z: 0.02, t: 0.02, e: 0.006, dome: [ 0.004, 0.2 ], m: 'pad' } ] },
+	// Porsche 911 Turbo (930), 1984 on: two curved bars across the wheel carrying a wide ribbed horn pad, a slot at each end
+	porsche: { D: 0.385, off: [ - 0.015, - 0.1 ], rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x101011, dish: 0.035, hub: 0.45, thumb: 0.05,
+		plates: [
+			{ o: [ [ 0, 0.28 ], [ 0.6, 0.27 ], [ 0.82, 0.3 ], [ 0.93, 0.36, 1 ], [ 0.93, - 0.38, 1 ], [ 0.82, - 0.32 ], [ 0.6, - 0.29 ], [ 0, - 0.31 ] ], z: 0.004, t: 0.02, e: 0.006, m: 'hide', holes: both( [ [ 0.79, - 0.01, 0.075, 0.155 ] ] ) },
+			{ o: [ [ 0, 0.23, 1 ], [ 0.58, 0.22, 1 ], [ 0.64, 0.16, 1 ], [ 0.64, - 0.18, 1 ], [ 0.58, - 0.24, 1 ], [ 0, - 0.25, 1 ] ], z: 0.018, t: 0.028, e: 0.006, m: 'pad' } ],
+		bars: [ 0.15, 0.1, - 0.12, - 0.17 ].map( y => [ 0, y, 1.1, 0.012, 'gloss', 0.018, 0.0012 ] ) },
+	// Lancer Evo VI TME: the Momo airbag wheel: broad shoulders running into the side spokes, a silver ring with six bolts
+	evo: { D: 0.38, rim: [ 0.014, 0.017 ], mat: 'leather', st: 0xa01c22, dish: 0.035, hub: 0.35, thumb: 0.22,
+		plates: [
+			{ o: [ [ 0, 0.34 ], [ 0.28, 0.32 ], [ 0.58, 0.22 ], [ 0.78, 0.18 ], ...ENDS( 0.2, - 0.12 ), [ 0.78, - 0.1 ], [ 0.54, - 0.2 ], [ 0.34, - 0.42 ], [ 0.22, - 0.65 ], [ 0.2, - 0.8 ], ...FOOT( 0.25 ) ], z: 0.012, t: 0.03, e: 0.009, dome: [ 0.014, 0.6 ], m: 'hide' } ],
+		discs: [ [ 0, 0.02, 0.265, 0.005, 'silver', 0.025 ], [ 0, 0.02, 0.145, 0.006, 'pad', 0.029 ], ...bolts( 6, 0.205, 0.02, 0.0295, 'dark' ).map( ( [ x, y, ...r ] ) => [ x, y + 0.02, ...r ] ) ] },
+	// Nissan 300ZX (Z32): one big soft pad falling from the middle to short side spokes and two legs at 5 and 7 o'clock, the
+	// cruise control pod on the right
+	zx: { D: 0.38, rim: [ 0.0135, 0.0165 ], mat: 'leather', st: 0x101011, dish: 0.04, hub: 0.4, thumb: 0.08,
+		plates: [
+			{ o: [ [ 0, 0.31 ], [ 0.24, 0.26 ], [ 0.48, 0.12 ], [ 0.72, 0.06 ], ...ENDS( 0.08, - 0.2 ), [ 0.78, - 0.19 ], [ 0.56, - 0.28 ], [ 0.47, - 0.45 ], [ 0.5, - 0.62 ], [ 0.63, - 0.76, 1 ], [ 0.34, - 0.92, 1 ], [ 0.26, - 0.76 ], [ 0.14, - 0.67 ], [ 0, - 0.65 ] ], z: 0.014, t: 0.032, e: 0.01, dome: [ 0.014, 0.65 ], m: 'pad' } ],
+		discs: [ [ 0, 0.05, 0.1, 0.003, 'gloss', 0.026 ] ], bars: [ [ 0.53, - 0.05, 0.27, 0.09, 'gloss', 0.0175, 0.003 ], [ 0.47, - 0.05, 0.08, 0.045, 'dark', 0.0205, 0.002 ], [ 0.59, - 0.05, 0.08, 0.045, 'dark', 0.0205, 0.002 ] ] },
+	// Celica GT-Four WRC (ST185): the works car's deep suede rally wheel: flat black plate, round holes in the spokes, six bolts
+	celica: { D: 0.355, rim: [ 0.014, 0.0165 ], mat: 'suede', st: null, dish: 0.075, hub: 0.26, thumb: 0, mark: YEL,
+		plates: [ { o: [ [ 0, 0.27 ], [ 0.18, 0.2 ], [ 0.3, 0.12 ], [ 0.6, 0.09 ], ...ENDS( 0.11, - 0.11 ), [ 0.6, - 0.09 ], [ 0.3, - 0.12 ], [ 0.14, - 0.25 ], [ 0.09, - 0.55 ], ...FOOT( 0.11 ) ], z: 0.0025, t: 0.005, e: 0.0012, m: 'plate', holes: [ ...both( [ [ 0.48, 0, 0.045, 0.045 ], [ 0.65, 0, 0.045, 0.045 ], [ 0.81, 0, 0.045, 0.045 ] ] ), [ 0, - 0.48, 0.045, 0.045 ], [ 0, - 0.65, 0.045, 0.045 ], [ 0, - 0.81, 0.045, 0.045 ] ] } ],
+		discs: [ [ 0, 0, 0.14, 0.012, 'pad', 0.0025 ], ...bolts( 6, 0.2, 0.022, 0.0025, 'silver' ) ], qr: true },
+	// Skyline GT-R R34: a shield-shaped airbag pad with square shoulders, bright metal pieces between it and the leather spokes
+	r34: { D: 0.38, rim: [ 0.014, 0.017 ], mat: 'leather', st: 0x101011, dish: 0.04, hub: 0.35, thumb: 0.18,
+		plates: [
+			{ o: [ [ 0, 0.26 ], [ 0.4, 0.22 ], [ 0.68, 0.17 ], ...ENDS( 0.2, - 0.14 ), [ 0.7, - 0.11 ], [ 0.46, - 0.22 ], [ 0.3, - 0.46 ], [ 0.23, - 0.68 ], ...FOOT( 0.27 ) ], z: 0.006, t: 0.022, e: 0.007, m: 'hide' },
+			{ o: [ [ 0, 0.34 ], [ 0.3, 0.31 ], [ 0.45, 0.24 ], [ 0.49, 0.08 ], [ 0.42, - 0.14 ], [ 0.27, - 0.36 ], [ 0.17, - 0.55 ], [ 0, - 0.58 ] ], z: 0.022, t: 0.032, e: 0.011, dome: [ 0.008, 0.6 ], m: 'pad' },
+			{ o: [ [ 0.53, 0.165, 1 ], [ 0.66, 0.135, 1 ], [ 0.66, - 0.065, 1 ], [ 0.53, - 0.09, 1 ] ], whole: true, twice: true, z: 0.01, t: 0.006, e: 0.0015, m: 'silver' } ],
+		discs: [ [ 0, 0.06, 0.13, 0.003, 'gloss', 0.029 ] ], rings: [ [ 0, 0.06, 0.13, 0.0012, 0x8e9197, 0.0315 ] ] },
+	// GR Yaris Rally1: a suede rim filled by the big button plate
+	gryaris: { D: 0.34, rim: [ 0.0145, 0.0165 ], mat: 'suede', st: null, dish: 0.05, hub: 0.6, thumb: 0, mark: YEL,
+		plates: [
+			{ o: [ [ 0, 0.1 ], [ 0.5, 0.1 ], ...ENDS( 0.1, - 0.12 ), [ 0.5, - 0.12 ], [ 0.14, - 0.6 ], ...FOOT( 0.12 ) ], z: - 0.006, t: 0.005, e: 0.0012, m: 'plate' },
+			{ o: [ [ 0, 0.27 ], [ 0.2, 0.3 ], [ 0.42, 0.39 ], [ 0.6, 0.3 ], [ 0.65, 0.05 ], [ 0.56, - 0.24 ], [ 0.4, - 0.46 ], [ 0.26, - 0.64 ], [ 0, - 0.68 ] ], z: 0.012, t: 0.014, e: 0.003, m: 'carbon' } ],
+		discs: [ [ 0, - 0.02, 0.13, 0.004, 'pad', 0.012 ] ], btnZ: 0.012,
+		btn: [ ...[ [ - 0.43, 0.27, GRN ], [ 0.43, 0.27, RED ], [ - 0.55, 0.1, YEL ], [ 0.55, 0.1, BLU ], [ - 0.53, - 0.07, BLU ], [ 0.53, - 0.07, GRN ], [ - 0.44, - 0.25, RED ], [ 0.44, - 0.25, YEL ], [ - 0.31, - 0.42, WHT ], [ 0.31, - 0.42, WHT ], [ - 0.14, - 0.55, ORG ], [ 0.14, - 0.55, GRN ], [ - 0.27, 0.15, WHT ], [ 0.27, 0.15, ORG ] ] ],
+		knobs: [ [ - 0.27, - 0.12 ], [ 0.27, - 0.12 ], [ 0, - 0.34 ] ], qr: true },
+	// Ferrari F40: Momo's thin leather wheel: flat black plate with a round middle, six bolts, the yellow horn button
+	f40: { D: 0.36, rim: [ 0.0135, 0.016 ], mat: 'leather', st: 0x101011, dish: 0.035, hub: 0.28, thumb: 0.08,
+		plates: [ { o: [ [ 0, 0.28 ], [ 0.17, 0.22 ], [ 0.28, 0.12 ], [ 0.42, 0.085 ], [ 0.75, 0.085 ], ...ENDS( 0.11, - 0.11 ), [ 0.75, - 0.085 ], [ 0.42, - 0.085 ], [ 0.27, - 0.13 ], [ 0.15, - 0.24 ], [ 0.095, - 0.4 ], [ 0.095, - 0.75 ], ...FOOT( 0.12 ) ], z: 0.003, t: 0.007, e: 0.002, m: 'plate' } ],
+		discs: [ [ 0, 0, 0.165, 0.006, 'dark', 0.003 ], [ 0, 0, 0.135, 0.003, 0xf0c400, 0.009 ], ...bolts( 6, 0.215, 0.018, 0.003, 'silver' ) ] },
+	// VW Golf GTI 16V Mk2: the four-spoke GTI wheel with two round openings beside a square pad with slanting ribs
+	golf2: { D: 0.38, rim: [ 0.014, 0.017 ], mat: 'leather', st: null, dish: 0.035, hub: 0.4, thumb: 0.05,
+		plates: [
+			{ o: [ [ 0, 0.18 ], [ 0.4, 0.17 ], [ 0.72, 0.19 ], ...ENDS( 0.26, 0 ), [ 0.83, - 0.02 ], [ 0.62, - 0.04 ], [ 0.43, - 0.14 ], [ 0.37, - 0.33 ], [ 0.45, - 0.51 ], [ 0.62, - 0.6 ], [ 0.78, - 0.6, 1 ], [ 0.5, - 0.85, 1 ], [ 0.36, - 0.7 ], [ 0.22, - 0.56 ], [ 0, - 0.53 ] ], z: 0.006, t: 0.024, e: 0.008, m: 'hide' },
+			{ o: [ [ 0, 0.185, 1 ], [ 0.22, 0.18, 1 ], [ 0.25, 0.15, 1 ], [ 0.25, - 0.41, 1 ], [ 0.21, - 0.45, 1 ], [ 0, - 0.455, 1 ] ], z: 0.017, t: 0.022, e: 0.005, m: 'pad' } ],
+		bars: [ - 4, - 3, - 2, - 1, 0, 1, 2, 3 ].map( i => [ 0, - 0.105 + i * 0.062, 0.42, 0.01, 'gloss', 0.017, 0.0011, 0.22 ] ) },
+	// BMW M3 E36: the M airbag sports wheel: a triangular pad, narrow lower spoke, M tricolour stitching
+	m3e36: { D: 0.38, rim: [ 0.015, 0.0185 ], mat: 'leather', st: 0x1c1c1e, m: true, dish: 0.04, hub: 0.35, thumb: 0.22, thumbAt: 0.3,
+		plates: [
+			{ o: [ [ 0, 0.26 ], [ 0.4, 0.23 ], [ 0.68, 0.16 ], ...ENDS( 0.17, - 0.13 ), [ 0.76, - 0.12 ], [ 0.54, - 0.22 ], [ 0.33, - 0.42 ], [ 0.18, - 0.6 ], [ 0.14, - 0.76 ], ...FOOT( 0.18 ) ], z: 0.006, t: 0.022, e: 0.007, m: 'hide' },
+			{ o: [ [ 0, 0.3 ], [ 0.32, 0.27 ], [ 0.54, 0.18 ], [ 0.6, 0.06 ], [ 0.5, - 0.1 ], [ 0.3, - 0.33 ], [ 0.15, - 0.52 ], [ 0, - 0.56 ] ], z: 0.022, t: 0.032, e: 0.011, dome: [ 0.01, 0.6 ], m: 'pad' } ],
+		discs: [ [ 0, 0.06, 0.125, 0.003, 'gloss', 0.031 ] ], bars: [ [ 0, - 0.68, 0.16, 0.014, 'dark', 0.006, 0.001 ], [ 0, - 0.72, 0.16, 0.014, 'dark', 0.006, 0.001 ], [ 0, - 0.83, 0.12, 0.06, 'gloss', 0.006, 0.0014 ] ] },
+	// Mercedes 190E 2.5-16 Evo II: the big soft airbag wheel: a wide pad arched over the top, side spokes, two splayed legs
+	evo190: { D: 0.395, rim: [ 0.0135, 0.0165 ], mat: 'leather', st: 0x101011, dish: 0.04, hub: 0.4, thumb: 0.06,
+		plates: [
+			{ o: [ [ 0, 0.27 ], [ 0.42, 0.23 ], [ 0.72, 0.16 ], ...ENDS( 0.15, - 0.14 ), [ 0.8, - 0.14 ], [ 0.62, - 0.22 ], [ 0.55, - 0.38 ], [ 0.6, - 0.55 ], [ 0.75, - 0.64, 1 ], [ 0.5, - 0.86, 1 ], [ 0.38, - 0.72 ], [ 0.22, - 0.62 ], [ 0, - 0.6 ] ], z: 0.008, t: 0.024, e: 0.008, m: 'hide' },
+			{ o: [ [ 0, 0.28 ], [ 0.38, 0.25 ], [ 0.54, 0.17 ], [ 0.55, 0 ], [ 0.46, - 0.25 ], [ 0.36, - 0.46 ], [ 0.2, - 0.55 ], [ 0, - 0.56 ] ], z: 0.024, t: 0.034, e: 0.012, dome: [ 0.01, 0.65 ], m: 'pad' } ],
+		rings: [ [ 0, - 0.06, 0.15, 0.0014, 0xb9bcc2, 0.0335 ] ] },
+	// Audi RS2: the airbag sports wheel: a round cover ringed by eight studs in a heavy triangular body
+	rs2: { D: 0.38, rim: [ 0.0145, 0.0175 ], mat: 'leather', st: 0x101011, dish: 0.04, hub: 0.38, thumb: 0.16,
+		plates: [ { o: [ [ 0, 0.4 ], [ 0.26, 0.37 ], [ 0.5, 0.25 ], [ 0.72, 0.18 ], ...ENDS( 0.2, - 0.15 ), [ 0.76, - 0.14 ], [ 0.56, - 0.28 ], [ 0.38, - 0.5 ], [ 0.26, - 0.7 ], ...FOOT( 0.25 ) ], z: 0.014, t: 0.032, e: 0.01, dome: [ 0.012, 0.6 ], m: 'hide' } ],
+		discs: [ [ 0, 0, 0.345, 0.0045, 'pad', 0.022 ], [ 0, 0, 0.225, 0.0025, 'hide', 0.0265 ], ...bolts( 8, 0.285, 0.018, 0.0265, 'dark', Math.PI / 8 ) ], rings: [ [ 0, 0, 0.35, 0.0012, 0x050506, 0.023 ] ], bars: [ [ 0, - 0.78, 0.15, 0.1, 'silver', 0.0115, 0.002 ] ] },
+	// BMW M5 E39: the M multifunction wheel: round-shouldered pad, switch pods in the side spokes, M tricolour stitching
+	m5e39: { D: 0.385, rim: [ 0.0155, 0.0185 ], mat: 'leather', st: 0x1c1c1e, m: true, dish: 0.04, hub: 0.36, thumb: 0.24, thumbAt: 0.32,
+		plates: [
+			{ o: [ [ 0, 0.27 ], [ 0.46, 0.26 ], [ 0.74, 0.2 ], ...ENDS( 0.2, - 0.16 ), [ 0.78, - 0.17 ], [ 0.56, - 0.34 ], [ 0.36, - 0.56 ], [ 0.24, - 0.74 ], ...FOOT( 0.25 ) ], z: 0.006, t: 0.024, e: 0.007, m: 'hide' },
+			{ o: [ [ 0, 0.35 ], [ 0.28, 0.32 ], [ 0.46, 0.2 ], [ 0.5, 0.02 ], [ 0.42, - 0.22 ], [ 0.27, - 0.44 ], [ 0.14, - 0.58 ], [ 0, - 0.61 ] ], z: 0.024, t: 0.034, e: 0.012, dome: [ 0.01, 0.6 ], m: 'pad' },
+			{ o: [ [ 0.55, 0.19, 1 ], [ 0.76, 0.16, 1 ], [ 0.76, - 0.07, 1 ], [ 0.55, - 0.13, 1 ] ], whole: true, twice: true, z: 0.01, t: 0.006, e: 0.002, m: 'gloss' } ],
+		discs: [ [ 0, 0.07, 0.125, 0.003, 'gloss', 0.033 ] ], bars: both( [ [ 0.61, 0.09, 0.075, 0.06, 'pad', 0.01, 0.002 ], [ 0.7, 0.08, 0.075, 0.06, 'pad', 0.01, 0.002 ], [ 0.61, 0, 0.075, 0.06, 'pad', 0.01, 0.002 ], [ 0.7, 0, 0.075, 0.06, 'pad', 0.01, 0.002 ] ] ).concat( [ [ 0, - 0.8, 0.15, 0.06, 'gloss', 0.006, 0.0014 ] ] ) },
+	// Toyota Supra MK4 (JZA80): the three-spoke airbag wheel: one soft Y, arched over the top, deep curves into the lower spoke,
+	// the leather of the rim reaching in over the ends of the spokes
+	supra: { D: 0.38, rim: [ 0.0145, 0.017 ], mat: 'leather', st: 0x101011, dish: 0.04, hub: 0.36, thumb: 0.1,
+		plates: [
+			{ o: [ [ 0, 0.22 ], [ 0.4, 0.15 ], [ 0.7, 0.12 ], ...ENDS( 0.17, - 0.2 ), [ 0.72, - 0.15 ], [ 0.5, - 0.25 ], [ 0.31, - 0.47 ], [ 0.2, - 0.7 ], ...FOOT( 0.25 ) ], z: 0.005, t: 0.024, e: 0.009, m: 'hide' },
+			{ o: [ [ 0, 0.31 ], [ 0.2, 0.28 ], [ 0.4, 0.18 ], [ 0.58, 0.125 ], [ 0.69, 0.115, 1 ], [ 0.68, - 0.145, 1 ], [ 0.56, - 0.19 ], [ 0.4, - 0.33 ], [ 0.26, - 0.54 ], [ 0.19, - 0.73, 1 ], [ 0, - 0.745, 1 ] ], z: 0.0135, t: 0.032, e: 0.01, dome: [ 0.016, 0.6 ], m: 'pad' } ] },
+	// Lancia Delta Integrale Group A (Martini): the works Momo: two spokes only, suede, a silver hub ring with six bolts
+	delta: { D: 0.355, rim: [ 0.0145, 0.0165 ], mat: 'suede', st: null, dish: 0.06, hub: 0.3, thumb: 0, mark: YEL,
+		plates: [ { o: [ [ 0, 0.31 ], [ 0.2, 0.27 ], [ 0.33, 0.15 ], [ 0.5, 0.06 ], [ 0.75, 0.05 ], ...ENDS( 0.09, - 0.17 ), [ 0.75, - 0.17 ], [ 0.5, - 0.18 ], [ 0.33, - 0.23 ], [ 0.18, - 0.3 ], [ 0, - 0.33 ] ], z: 0.003, t: 0.006, e: 0.0015, m: 'plate' } ],
+		discs: [ [ 0, 0, 0.25, 0.005, 'silver', 0.003 ], [ 0, 0, 0.135, 0.01, 'pad', 0.008 ], ...bolts( 6, 0.195, 0.02, 0.008, 'dark' ) ], qr: true },
+	// Audi Sport Quattro S1 E2: the works car's dished wheel: plain tapering spokes, round leather middle, a white top stripe
+	quattro: { D: 0.36, rim: [ 0.013, 0.0155 ], mat: 'leather', st: 0x101011, dish: 0.07, hub: 0.3, thumb: 0, mark: 0xeeeeee,
+		plates: [ { o: [ [ 0, 0.31 ], [ 0.2, 0.25 ], [ 0.31, 0.13 ], [ 0.6, 0.07 ], ...ENDS( 0.07, - 0.07 ), [ 0.6, - 0.07 ], [ 0.31, - 0.13 ], [ 0.17, - 0.27 ], [ 0.09, - 0.55 ], ...FOOT( 0.08 ) ], z: 0.0025, t: 0.005, e: 0.0012, m: 'steel' } ],
+		discs: [ [ 0, 0, 0.24, 0.018, 'pad', 0.0025 ], [ 0, 0, 0.13, 0.003, 'gloss', 0.0205 ] ], rings: [ [ 0, 0, 0.13, 0.0012, 0x9a9da3, 0.023 ] ] },
+	// Peugeot 205 T16 Pikes Peak: a thick rim on three broad plain spokes that widen to the rim
+	pikes: { D: 0.355, rim: [ 0.0155, 0.0175 ], mat: 'suede', st: null, dish: 0.07, hub: 0.26, thumb: 0,
+		plates: [ { o: [ [ 0, 0.25 ], [ 0.2, 0.18 ], [ 0.34, 0.11 ], [ 0.6, 0.12 ], ...ENDS( 0.18, - 0.18 ), [ 0.6, - 0.11 ], [ 0.34, - 0.11 ], [ 0.17, - 0.24 ], [ 0.12, - 0.45 ], [ 0.13, - 0.65 ], ...FOOT( 0.19 ) ], z: 0.0025, t: 0.005, e: 0.0012, m: 'plate' } ],
+		discs: [ [ 0, 0, 0.16, 0.012, 'pad', 0.0025 ], ...bolts( 6, 0.205, 0.02, 0.0025, 'silver', 0 ) ] },
+	// Plymouth Hemi 'Cuda (1971): the Rallye wheel: thin woodgrain rim, brushed spokes at 10, 2 and 6 o'clock with one long slot
+	// each, a black drum of a hub
+	cuda: { D: 0.385, rim: [ 0.0105, 0.0125 ], mat: 'wood', st: null, dish: 0.075, hub: 0.3, thumb: 0,
+		plates: [ 20, 160, 270 ].map( rot => ( { o: [ [ 0.12, 0.12, 1 ], [ 0.4, 0.105, 1 ], [ 0.99, 0.08, 1 ], [ 0.99, - 0.08, 1 ], [ 0.4, - 0.105, 1 ], [ 0.12, - 0.12, 1 ] ], whole: true, rot, z: 0.0025, t: 0.005, e: 0.0015, m: 'brushed', holes: [ [ 0.62, 0, 0.2, 0.042 ] ] } ) ),
+		discs: [ [ 0, 0, 0.3, 0.004, 'brushed', 0.002 ], [ 0, 0, 0.25, 0.032, 'pad', 0.004 ], [ 0, 0, 0.17, 0.003, 'gloss', 0.036 ] ], rings: [ [ 0, 0, 0.245, 0.0022, 0xc9ccd1, 0.036 ], [ 0, 0, 0.17, 0.0011, 0xc9ccd1, 0.0385 ] ] },
+	// Ford Fiesta WRC (Tänak): suede, a black winged plate with M-Sport's switches in the wings, the open quick release
+	fiesta: { D: 0.345, rim: [ 0.0145, 0.0165 ], mat: 'suede', st: null, dish: 0.05, hub: 0.6, thumb: 0, mark: YEL,
+		plates: [ { o: [ [ 0, 0.2 ], [ 0.16, 0.24 ], [ 0.3, 0.36 ], [ 0.56, 0.36 ], [ 0.66, 0.22 ], [ 0.78, 0.12 ], ...ENDS( 0.12, - 0.1 ), [ 0.74, - 0.12 ], [ 0.56, - 0.22 ], [ 0.38, - 0.36 ], [ 0.23, - 0.52 ], [ 0.13, - 0.7 ], ...FOOT( 0.13 ) ], z: 0.004, t: 0.007, e: 0.0016, m: 'plate' } ],
+		discs: [ [ 0, 0, 0.17, 0.004, 'dark', 0.004 ], [ 0, 0, 0.11, 0.003, 0x8a6a1c, 0.008 ] ], rings: [ [ 0, 0, 0.165, 0.003, 0xc9921a, 0.008 ] ], btnZ: 0.004,
+		btn: [ [ - 0.36, 0.26, RED ], [ - 0.52, 0.25, WHT ], [ - 0.36, 0.1, GRN ], [ - 0.52, 0.09, BLU ], [ - 0.4, - 0.07, YEL ], [ 0.36, 0.26, BLU ], [ 0.52, 0.25, RED ], [ 0.36, 0.1, WHT ], [ 0.52, 0.09, GRN ], [ 0.4, - 0.07, ORG ], [ - 0.16, - 0.36, WHT ], [ 0.16, - 0.36, RED ] ], qr: true },
+	// Škoda Fabia RS Rally2 (Virves): suede, a shield-shaped plate edged with coloured buttons, round spokes' ends behind it
+	fabia: { D: 0.35, rim: [ 0.0145, 0.0165 ], mat: 'suede', st: null, dish: 0.055, hub: 0.6, thumb: 0, mark: YEL,
+		plates: [
+			{ o: [ [ 0, 0.1 ], [ 0.4, 0.1 ], ...ENDS( 0.1, - 0.1 ), [ 0.5, - 0.1 ], [ 0.12, - 0.5 ], ...FOOT( 0.11 ) ], z: - 0.006, t: 0.005, e: 0.0012, m: 'steel' },
+			{ o: [ [ 0, 0.37 ], [ 0.36, 0.38 ], [ 0.56, 0.28 ], [ 0.58, 0.08 ], [ 0.46, - 0.2 ], [ 0.3, - 0.46 ], [ 0.15, - 0.62 ], [ 0, - 0.65 ] ], z: 0.012, t: 0.014, e: 0.003, m: 'pad' } ],
+		discs: [ [ 0, 0.03, 0.17, 0.0025, 'gloss', 0.012 ] ], rings: [ [ 0, 0.03, 0.17, 0.001, 0x8e9197, 0.014 ] ], btnZ: 0.012,
+		btn: [ [ - 0.43, 0.26, YEL ], [ 0.43, 0.26, BLU ], [ - 0.48, 0.1, BLU ], [ 0.48, 0.1, RED ], [ - 0.4, - 0.08, GRN ], [ 0.4, - 0.08, WHT ], [ - 0.3, - 0.26, ORG ], [ 0.3, - 0.26, GRN ], [ - 0.17, - 0.44, RED ], [ 0.17, - 0.44, YEL ], [ 0, - 0.54, BLU ], [ - 0.16, 0.29, WHT ], [ 0.16, 0.29, WHT ] ], knobs: [ [ 0, - 0.3 ] ], qr: true },
+	// Hyundai i20 N Rally1 (Tänak): suede, a black plate with two horns of switches under the display, a red top stripe
+	i20: { D: 0.34, rim: [ 0.015, 0.0165 ], mat: 'suede', st: null, dish: 0.05, hub: 0.6, thumb: 0, mark: RED,
+		plates: [ { o: [ [ 0, 0.08 ], [ 0.17, 0.11 ], [ 0.27, 0.27 ], [ 0.4, 0.38 ], [ 0.58, 0.32 ], [ 0.65, 0.16 ], [ 0.8, 0.08 ], ...ENDS( 0.1, - 0.14 ), [ 0.74, - 0.15 ], [ 0.6, - 0.3 ], [ 0.44, - 0.48 ], [ 0.3, - 0.58 ], [ 0.2, - 0.72 ], ...FOOT( 0.2 ) ], z: 0.006, t: 0.01, e: 0.0025, m: 'carbon' } ],
+		discs: [ [ 0, - 0.14, 0.13, 0.004, 'pad', 0.006 ] ], btnZ: 0.006,
+		btn: [ [ - 0.41, 0.27, RED ], [ 0.41, 0.27, BLU ], [ - 0.53, 0.18, WHT ], [ 0.53, 0.18, YEL ], [ - 0.38, 0.11, GRN ], [ 0.38, 0.11, RED ], [ - 0.5, 0, BLU ], [ 0.5, 0, GRN ], [ - 0.42, - 0.17, YEL ], [ 0.42, - 0.17, WHT ], [ - 0.3, - 0.36, WHT ], [ 0.3, - 0.36, ORG ] ], knobs: [ [ - 0.1, - 0.42 ], [ 0.1, - 0.42 ] ], qr: true },
+	// VW Golf R32 Mk4: the airbag sports wheel: a round-cornered triangular pad, a metal plate in the broad lower spoke
+	golf4: { D: 0.38, rim: [ 0.0155, 0.018 ], mat: 'leather', st: 0x2a2a2c, dish: 0.04, hub: 0.36, thumb: 0.24, thumbAt: 0.3,
+		plates: [
+			{ o: [ [ 0, 0.28 ], [ 0.4, 0.26 ], [ 0.68, 0.18 ], ...ENDS( 0.18, - 0.18 ), [ 0.78, - 0.19 ], [ 0.58, - 0.34 ], [ 0.4, - 0.56 ], [ 0.3, - 0.76 ], ...FOOT( 0.33 ) ], z: 0.006, t: 0.024, e: 0.008, m: 'hide' },
+			{ o: [ [ 0, 0.34 ], [ 0.3, 0.31 ], [ 0.52, 0.2 ], [ 0.56, 0.04 ], [ 0.46, - 0.16 ], [ 0.32, - 0.4 ], [ 0.18, - 0.56 ], [ 0, - 0.59 ] ], z: 0.024, t: 0.034, e: 0.012, dome: [ 0.012, 0.6 ], m: 'pad' } ],
+		discs: [ [ 0, 0, 0.165, 0.003, 'gloss', 0.035 ] ], rings: [ [ 0, 0, 0.165, 0.002, 0xc4c7cc, 0.0375 ] ], bars: [ [ 0, - 0.8, 0.3, 0.1, 'silver', 0.006, 0.0025 ] ] },
+	// Hyundai Ioniq 5 N NPX1: the N wheel: a six-sided pad, switch blocks in the side spokes, the two round N buttons hanging
+	// under them, a lower spoke split in two, the blue and the orange lever over the spokes
+	ioniq5n: { D: 0.37, rim: [ 0.0155, 0.018 ], mat: 'suede', st: 0x8fbbdd, dish: 0.035, hub: 0.36, thumb: 0.18,
+		plates: [
+			{ o: [ [ 0, 0.2 ], [ 0.4, 0.19 ], [ 0.74, 0.19 ], ...ENDS( 0.2, - 0.14 ), [ 0.74, - 0.15 ], [ 0.46, - 0.16 ], [ 0.3, - 0.34 ], [ 0.21, - 0.58 ], [ 0.21, - 0.8 ], ...FOOT( 0.26 ) ], z: 0.004, t: 0.02, e: 0.005, m: 'gloss', holes: [ [ 0, - 0.7, 0.075, 0.17 ] ] },
+			{ o: [ [ 0, 0.27 ], [ 0.2, 0.26 ], [ 0.32, 0.19 ], [ 0.38, 0.02 ], [ 0.33, - 0.22 ], [ 0.2, - 0.37 ], [ 0, - 0.4 ] ], z: 0.024, t: 0.034, e: 0.011, dome: [ 0.008, 0.45 ], m: 'pad' },
+			{ o: [ [ 0.44, 0.15, 1 ], [ 0.82, 0.14, 1 ], [ 0.82, - 0.09, 1 ], [ 0.44, - 0.11, 1 ] ], whole: true, twice: true, z: 0.01, t: 0.008, e: 0.002, m: 'pad' } ],
+		discs: both( [ [ 0.46, - 0.31, 0.105, 0.014, 'dark', - 0.002 ], [ 0.46, - 0.31, 0.075, 0.003, 'gloss', 0.012 ] ] ), rings: both( [ [ 0.46, - 0.31, 0.092, 0.0018, 0xc4c7cc, 0.013 ] ] ),
+		bars: [ ...both( [ [ 0.53, 0.075, 0.11, 0.06, 'gloss', 0.01, 0.0025 ], [ 0.53, - 0.025, 0.11, 0.06, 'gloss', 0.01, 0.0025 ], [ 0.7, 0.025, 0.13, 0.15, 'gloss', 0.01, 0.0025 ] ] ), [ - 0.63, 0.25, 0.26, 0.075, 0x9fc4e8, - 0.006, 0.006 ], [ 0.63, 0.25, 0.26, 0.075, 0xf0551c, - 0.006, 0.006 ] ] },
+	// Hyundai N Vision 74: a flat-bottomed suede wheel filled by a carbon shield, two buttons at the top, two low down
+	nvision74: { D: 0.36, rim: [ 0.0155, 0.0175 ], mat: 'suede', st: null, dish: 0.04, hub: 0.6, thumb: 0.12, mark: 0x8fbbdd, flat: 0.84,
+		plates: [ { o: [ [ 0, 0.27 ], [ 0.3, 0.33 ], [ 0.52, 0.31 ], [ 0.72, 0.2 ], ...ENDS( 0.18, - 0.2 ), [ 0.74, - 0.2 ], [ 0.58, - 0.32 ], [ 0.44, - 0.52 ], [ 0.34, - 0.72 ], [ 0.34, - 0.84, 1 ], [ 0, - 0.84, 1 ] ], z: 0.006, t: 0.012, e: 0.004, m: 'carbon' } ],
+		discs: [ [ 0, 0.02, 0.15, 0.003, 'gloss', 0.006 ] ], btnZ: 0.006,
+		btn: [ [ - 0.56, 0.16, RED, 0.0085 ], [ 0.56, 0.16, RED, 0.0085 ], [ - 0.56, - 0.04, 0x8fbbdd, 0.0085 ], [ 0.56, - 0.04, 0x8fbbdd, 0.0085 ], [ - 0.26, - 0.4, 0x2fb3a0, 0.0075 ], [ 0.26, - 0.4, 0x2fb3a0, 0.0075 ] ] },
 };
 
 // ---------- textures (made once) ----------
@@ -191,7 +234,7 @@ function textures() {
 	const br = canvas( 256, 16 ), v = br.getContext( '2d' );
 	v.fillStyle = '#c4c7cc'; v.fillRect( 0, 0, 256, 16 );
 	for ( let i = 0; i < 60; i ++ ) { v.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '90,95,100'},${0.15 + rnd() * 0.2})`; v.fillRect( 0, rnd() * 16, 256, 0.6 ); }
-	TEX = { grain: tex( g ), suede: tex( sd ), wood: tex( wd ), carbon: tex( cb, [ 6, 6 ] ), brushed: tex( br ) };
+	TEX = { grain: tex( g ), suede: tex( sd ), wood: tex( wd ), carbon: tex( cb, [ 1.5, 1.5 ] ), brushed: tex( br ) };
 	TEX.wood.colorSpace = TEX.carbon.colorSpace = TEX.brushed.colorSpace = THREE.SRGBColorSpace;
 	return TEX;
 
@@ -199,20 +242,20 @@ function textures() {
 
 // ---------- geometry ----------
 // rim: a tube swept round the wheel; section an ellipse (a in the plane, b along the axis), swelling into thumb rests
-function rimGeometry( R, a, b, thick, segs = 192, rad = 20 ) {
+function rimGeometry( R, a, b, thick, segs = 192, rad = 20, flat = null ) {
 
 	const n = ( segs + 1 ) * ( rad + 1 ), P = new Float32Array( n * 3 ), Nn = new Float32Array( n * 3 ), U = new Float32Array( n * 2 ), I = [];
 	let k = 0;
 	for ( let i = 0; i <= segs; i ++ ) {
 
-		const t = i / segs * TAU, ex = Math.cos( t ), ey = Math.sin( t ), s = thick( t );
+		const t = i / segs * TAU, ex = Math.cos( t ), ey = Math.sin( t ), s = thick( t ), Rt = flat ? R * flat( t ) : R;
 		for ( let j = 0; j <= rad; j ++ ) {
 
 			const f = j / rad * TAU, c = Math.cos( f ), sn = Math.sin( f );
 			// a slightly squarer section on the driver's side (sn > 0), as a gripped rim is
 			const sq = 1 + 0.08 * Math.max( 0, sn ) * Math.abs( c );
-			const r = a * s * c * sq, h = b * s * sn;
-			P[ k * 3 ] = ( R + r ) * ex; P[ k * 3 + 1 ] = ( R + r ) * ey; P[ k * 3 + 2 ] = h;
+			const r = a * ( c < 0 ? s : 1 + ( s - 1 ) * 0.2 ) * c * sq, h = b * s * sn;
+			P[ k * 3 ] = ( Rt + r ) * ex; P[ k * 3 + 1 ] = ( Rt + r ) * ey; P[ k * 3 + 2 ] = h;
 			let nx = c / a, nz = sn / b; const l = Math.hypot( nx, nz ); nx /= l; nz /= l;
 			Nn[ k * 3 ] = nx * ex; Nn[ k * 3 + 1 ] = nx * ey; Nn[ k * 3 + 2 ] = nz;
 			U[ k * 2 ] = i / segs * 24; U[ k * 2 + 1 ] = j / rad;
@@ -238,53 +281,63 @@ function rimGeometry( R, a, b, thick, segs = 192, rad = 20 ) {
 
 }
 
-// a tapered spoke from the hub (r0) into the rim (r1), lying along +x, slots cut in it; then turned to angle a and bent
-// back towards the hub by the dish
-function spokeGeometry( r0, r1, w0, w1, t, slots, ang, dishAt ) {
+// the outline of a plate, in metres: smooth runs (centripetal Catmull-Rom) between the corner points
+function outline( p, R ) {
 
-	const sh = new THREE.Shape();
-	const h0 = w0 / 2, h1 = w1 / 2, cr = Math.min( h1, 0.008 );
-	sh.moveTo( r0, - h0 ); sh.lineTo( r1 - cr, - h1 ); sh.quadraticCurveTo( r1, - h1, r1, - h1 + cr ); sh.lineTo( r1, h1 - cr ); sh.quadraticCurveTo( r1, h1, r1 - cr, h1 ); sh.lineTo( r0, h0 ); sh.lineTo( r0, - h0 );
-	if ( slots ) {
+	let pts = p.o.map( q => [ q[ 0 ], q[ 1 ], !! q[ 2 ] ] );
+	if ( ! p.whole ) pts = pts.concat( pts.filter( q => q[ 0 ] > 1e-6 ).reverse().map( q => [ - q[ 0 ], q[ 1 ], q[ 2 ] ] ) );
+	const n = pts.length, v = pts.map( q => new THREE.Vector3( q[ 0 ] * R, q[ 1 ] * R, 0 ) ), out = [];
+	const per = k => Math.max( 4, Math.round( k / 0.004 ) ); // a point every 4 mm
+	const s0 = pts.findIndex( q => q[ 2 ] );
+	if ( s0 < 0 ) { const c = new THREE.CatmullRomCurve3( v, true ); return c.getSpacedPoints( per( c.getLength() ) ).slice( 0, - 1 ); }
+	for ( let i = 0; i < n; ) {
 
-		const L = r1 - r0, sl = L * 0.6 / slots, x0 = r0 + L * 0.18;
-		for ( let i = 0; i < slots; i ++ ) {
-
-			const cx = x0 + ( i + 0.5 ) * ( L * 0.64 / slots ), u = ( cx - r0 ) / L, hw = ( h0 + ( h1 - h0 ) * u ) * 0.42, hl = sl * 0.32;
-			const p = new THREE.Path(); p.absellipse( cx, 0, Math.max( hl, hw ), hw, 0, TAU, true ); sh.holes.push( p );
-
-		}
+		const run = [ v[ ( s0 + i ) % n ] ]; let j = i + 1;
+		for ( ; j <= n; j ++ ) { run.push( v[ ( s0 + j ) % n ] ); if ( pts[ ( s0 + j ) % n ][ 2 ] ) break; }
+		if ( run.length === 2 ) out.push( run[ 0 ] );
+		else { const c = new THREE.CatmullRomCurve3( run, false ); out.push( ...c.getSpacedPoints( per( c.getLength() ) ).slice( 0, - 1 ) ); }
+		i = j;
 
 	}
+	return out;
 
-	const g = new THREE.ExtrudeGeometry( sh, { depth: t, bevelEnabled: true, bevelThickness: Math.min( 0.003, t * 0.3 ), bevelSize: Math.min( 0.003, w1 * 0.1 ), bevelSegments: 3, curveSegments: 16 } );
-	g.translate( 0, 0, - t / 2 );
-	g.rotateZ( ang );
-	const p = g.attributes.position;
-	for ( let i = 0; i < p.count; i ++ ) { const x = p.getX( i ), y = p.getY( i ); p.setZ( i, p.getZ( i ) + dishAt( Math.hypot( x, y ) ) ); }
-	g.computeVertexNormals();
+}
+
+const TESS = new TessellateModifier( 0.016, 16 );
+// a plate cut from its outline with rounded edges, laid on the dish (depth), bulging by its dome
+function plateGeometry( p, R, surf, sx = 1 ) {
+
+	let pts = outline( p, R ).map( q => new THREE.Vector2( q.x * sx, q.y ) );
+	if ( THREE.ShapeUtils.isClockWise( pts ) ) pts.reverse();
+	const sh = new THREE.Shape( pts ), e = p.e;
+	for ( const [ x, y, rx, ry ] of p.holes || [] ) { // a slot with round ends, or a circle
+
+		const h = new THREE.Path(), X = x * R, Y = y * R, a = rx * R, b = ry * R, r = Math.min( a, b ), dx = a - r, dy = b - r;
+		for ( let i = 0; i < 40; i ++ ) { const t = - i / 40 * TAU, c = Math.cos( t ), s = Math.sin( t ), px = X + r * c + Math.sign( Math.abs( c ) < 1e-9 ? 0 : c ) * dx, py = Y + r * s + Math.sign( Math.abs( s ) < 1e-9 ? 0 : s ) * dy; if ( i ) h.lineTo( px, py ); else h.moveTo( px, py ); }
+		h.closePath(); sh.holes.push( h );
+
+	}
+	let g = new THREE.ExtrudeGeometry( sh, { depth: p.t - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: - e, bevelSegments: e > 0.004 ? 5 : 2, curveSegments: 8 } );
+	g.translate( 0, 0, e - p.t ); // front face at z = 0
+	if ( p.rot ) g.rotateZ( p.rot * Math.PI / 180 );
+	g.clearGroups(); g = TESS.modify( g );
+	g.deleteAttribute( 'normal' ); g.deleteAttribute( 'uv' );
+	g = mergeVertices( g, 1e-5 ); g.computeVertexNormals();
+	// laid on the dish and the dome. The normals are worked out, not taken from the bent mesh: the flat face is cut in long
+	// thin triangles and read as scratches
+	const lift = ( x, y ) => { const r = Math.hypot( x, y ) / R, u = p.dome ? Math.max( 0, 1 - ( r / p.dome[ 1 ] ) ** 2 ) : 0; return surf( r ) + p.z + ( p.dome ? p.dome[ 0 ] * u * u * ( 3 - 2 * u ) : 0 ); };
+	const P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array( P.count * 2 ), n = new THREE.Vector3(), d = 0.0005;
+	for ( let i = 0; i < P.count; i ++ ) {
+
+		const x = P.getX( i ), y = P.getY( i ), z = P.getZ( i );
+		if ( z > - 1e-5 ) n.set( 0, 0, 1 ); else n.fromBufferAttribute( N, i );
+		const gx = ( lift( x + d, y ) - lift( x - d, y ) ) / ( 2 * d ), gy = ( lift( x, y + d ) - lift( x, y - d ) ) / ( 2 * d );
+		n.set( n.x - n.z * gx, n.y - n.z * gy, n.z ).normalize(); N.setXYZ( i, n.x, n.y, n.z );
+		P.setZ( i, z + lift( x, y ) ); uv[ i * 2 ] = x * 14; uv[ i * 2 + 1 ] = y * 14;
+
+	}
+	g.setAttribute( 'uv', new THREE.BufferAttribute( uv, 2 ) );
 	return g;
-
-}
-
-function roundRect( w, h, r ) {
-
-	const s = new THREE.Shape(), x = - w / 2, y = - h / 2;
-	s.moveTo( x + r, y ); s.lineTo( x + w - r, y ); s.quadraticCurveTo( x + w, y, x + w, y + r ); s.lineTo( x + w, y + h - r ); s.quadraticCurveTo( x + w, y + h, x + w - r, y + h );
-	s.lineTo( x + r, y + h ); s.quadraticCurveTo( x, y + h, x, y + h - r ); s.lineTo( x, y + r ); s.quadraticCurveTo( x, y, x + r, y );
-	return s;
-
-}
-
-// a pad shaped like a rounded trapezoid: w wide at the top, wb at the foot, the top edge bowed up by `arch`
-function trapRect( w, wb, h, r, arch = 0 ) {
-
-	const s = new THREE.Shape(), t = h / 2, a = w / 2, b = wb / 2;
-	s.moveTo( - b + r, - t ); s.lineTo( b - r, - t ); s.quadraticCurveTo( b, - t, b + ( a - b ) * r / h, - t + r );
-	s.lineTo( a - ( a - b ) * r / h, t - r ); s.quadraticCurveTo( a, t, a - r, t );
-	s.quadraticCurveTo( 0, t + arch * 2, - a + r, t );
-	s.quadraticCurveTo( - a, t, - a + ( a - b ) * r / h, t - r ); s.lineTo( - b - ( a - b ) * r / h, - t + r ); s.quadraticCurveTo( - b, - t, - b + r, - t );
-	return s;
 
 }
 
@@ -302,58 +355,49 @@ export function buildWheel( id ) {
 	const g = new THREE.Group(); g.name = 'steering-wheel';
 	const [ a, b ] = S.rim, R = S.D / 2 - a, dish = S.dish;
 
-	// materials
-	const rimMat = S.mat === 'wood'
-		? new THREE.MeshStandardMaterial( { map: T.wood, roughness: 0.32, metalness: 0, color: 0xffffff } )
-		: S.mat === 'suede'
-			? new THREE.MeshStandardMaterial( { color: 0x232325, roughness: 1, bumpMap: T.suede, bumpScale: 0.6 } )
-			: new THREE.MeshStandardMaterial( { color: 0x17171a, roughness: 0.58, bumpMap: T.grain, bumpScale: 0.9 } );
-	if ( rimMat.bumpMap ) { rimMat.bumpMap = rimMat.bumpMap.clone(); rimMat.bumpMap.repeat.set( 1, 2 ); rimMat.bumpMap.needsUpdate = true; }
-	const spokeMat = S.brushed
-		? new THREE.MeshStandardMaterial( { map: T.brushed, color: 0xffffff, roughness: 0.28, metalness: 0.9 } )
-		: S.metal
-			? new THREE.MeshStandardMaterial( { color: S.spokeCol, roughness: 0.42, metalness: 0.6 } )
-			: new THREE.MeshStandardMaterial( { color: S.spokeCol, roughness: 0.62, metalness: 0.05, bumpMap: T.grain, bumpScale: 0.3 } );
-	const padMat = new THREE.MeshStandardMaterial( { color: 0x19191b, roughness: 0.66, bumpMap: T.grain, bumpScale: 0.35 } );
-	const metal = new THREE.MeshStandardMaterial( { color: 0xb9bcc2, roughness: 0.3, metalness: 0.9 } );
-
-	// rim with thumb rests just above the side spokes
-	const side = S.spokes.filter( s => Math.abs( Math.sin( s[ 0 ] * D2R ) ) < 0.5 ).map( s => s[ 0 ] * D2R );
-	const thick = t => {
-
-		let k = 1;
-		for ( const sa of side ) {
-
-			const up = sa + ( Math.cos( sa ) > 0 ? 1 : - 1 ) * 0.2; // 11 degrees above the spoke, towards 12 o'clock
-			let d = Math.atan2( Math.sin( t - up ), Math.cos( t - up ) );
-			k += S.thumb * Math.exp( - ( d * d ) / 0.012 );
-
-		}
-
-		return k;
-
+	// materials, made when first used; every part of one material ends up in one mesh
+	const std = o => new THREE.MeshStandardMaterial( o ), MADE = new Map(), PARTS = new Map();
+	const MAT = {
+		hide: () => std( { color: 0x19191b, roughness: 0.6, bumpMap: T.grain, bumpScale: 0.5 } ), // leather over the spokes
+		pad: () => std( { color: 0x1d1d1f, roughness: 0.72, bumpMap: T.grain, bumpScale: 0.35 } ), // the airbag cover's soft plastic
+		gloss: () => std( { color: 0x0c0c0d, roughness: 0.34 } ),
+		dark: () => std( { color: 0x070708, roughness: 0.6 } ),
+		plate: () => std( { color: 0x141416, roughness: 0.42, metalness: 0.5 } ), // anodised black
+		steel: () => std( { color: 0x3a3c40, roughness: 0.4, metalness: 0.8 } ),
+		silver: () => std( { color: 0xb4b7bd, roughness: 0.34, metalness: 0.85 } ),
+		brushed: () => std( { map: T.brushed, roughness: 0.3, metalness: 0.85 } ),
+		carbon: () => std( { map: T.carbon, roughness: 0.35, metalness: 0.2 } ),
 	};
+	const mat = m => { if ( ! MADE.has( m ) ) MADE.set( m, typeof m === 'number' ? std( { color: m, roughness: 0.42, metalness: 0.1 } ) : MAT[ m ]() ); return MADE.get( m ); };
+	const put = ( geo, m ) => { let q = geo.index ? geo.toNonIndexed() : geo; q.clearGroups(); const M = m.isMaterial ? m : mat( m ); if ( ! PARTS.has( M ) ) PARTS.set( M, [] ); PARTS.get( M ).push( q ); };
 
-	const rim = new THREE.Mesh( rimGeometry( R, a, b, thick ), rimMat );
-	g.add( rim );
+	const ringMat = c => { if ( ! MADE.has( 'r' + c ) ) MADE.set( 'r' + c, std( { color: c, roughness: 0.32, metalness: 0.8 } ) ); return MADE.get( 'r' + c ); };
+
+	// the rim: round or with a flat foot, thumb rests above the side spokes
+	const flat = S.flat ? t => { const s = - Math.sin( t ); return s > 0.3 ? 1 / ( 1 + ( ( s / S.flat ) ** 18 ) ) ** ( 1 / 18 ) : 1; } : null; // smooth minimum of the circle and the chord
+	const up = S.thumbAt || 0.26;
+	const thick = t => { let k = 1; for ( const at of [ up, Math.PI - up ] ) { const d = Math.atan2( Math.sin( t - at ), Math.cos( t - at ) ); k += S.thumb * Math.exp( - ( d * d ) / 0.012 ); } return k; };
+	const rimMat = S.mat === 'wood' ? std( { map: T.wood, roughness: 0.32 } ) : S.mat === 'suede' ? std( { color: 0x232325, roughness: 1, bumpScale: 0.6 } ) : std( { color: 0x17171a, roughness: 0.56, bumpScale: 0.9 } );
+	if ( S.mat !== 'wood' ) { rimMat.bumpMap = ( S.mat === 'suede' ? T.suede : T.grain ).clone(); rimMat.bumpMap.repeat.set( 1, 2 ); rimMat.bumpMap.needsUpdate = true; }
+	put( rimGeometry( R, a, b, thick, 192, 20, flat ), rimMat );
 
 	// stitching: two rows of short stitches on the inner seam of a leather rim (tiny instanced boxes)
-	if ( S.st != null && S.mat !== 'wood' ) {
+	if ( S.st != null ) {
 
 		const segs = 150, rows = [ - 0.3, 0.3 ];
-		const st = new THREE.InstancedMesh( new THREE.BoxGeometry( 0.0042, 0.0011, 0.0011 ), new THREE.MeshStandardMaterial( { roughness: 0.8 } ), segs * rows.length );
+		const st = new THREE.InstancedMesh( new THREE.BoxGeometry( 0.0042, 0.0011, 0.0011 ), std( { roughness: 0.8 } ), segs * rows.length );
 		const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
 		let k = 0;
 		for ( const fr of rows ) for ( let i = 0; i < segs; i ++ ) {
 
 			const t = ( i + 0.5 ) / segs * TAU, f = Math.PI + fr, s = thick( t ) * 1.03;
-			const r = R + a * s * Math.cos( f ), z = b * s * Math.sin( f );
+			const r = R * ( flat ? flat( t ) : 1 ) + a * s * Math.cos( f ), z = b * s * Math.sin( f );
 			e.set( 0, 0, t + Math.PI / 2 ); q.setFromEuler( e );
 			m.compose( new THREE.Vector3( r * Math.cos( t ), r * Math.sin( t ), z ), q, new THREE.Vector3( 1, 1, 1 ) );
 			st.setMatrixAt( k, m );
-			// BMW M: blue, violet, red on the rim's lower part
+			// BMW M: blue, violet, red going round the rim
 			let c = S.st;
-			if ( S.m ) { const d = Math.atan2( Math.sin( t + Math.PI / 2 ), Math.cos( t + Math.PI / 2 ) ); if ( Math.abs( d ) < 0.3 ) c = d < - 0.1 ? 0x5bb7ea : d < 0.1 ? 0x3b3b9c : 0xd6232a; }
+			if ( S.m ) { const w = ( i % 12 ); c = w < 2 ? 0x5bb7ea : w < 4 ? 0x3b3b9c : w < 6 ? 0xd6232a : S.st; }
 			st.setColorAt( k, col.setHex( c ) );
 			k ++;
 
@@ -363,133 +407,52 @@ export function buildWheel( id ) {
 
 	}
 
-	// rally wheels: the 12 o'clock stripe
+	// the 12 o'clock stripe
 	if ( S.mark ) {
 
-		const band = new THREE.Mesh( rimGeometry( R, a * 1.04, b * 1.04, () => 1, 192, 20 ), new THREE.MeshStandardMaterial( { color: S.mark, roughness: 0.6 } ) );
-		const p = band.geometry.attributes.position, idx = [];
-		const full = band.geometry.index.array;
-		for ( let i = 0; i < full.length; i += 3 ) { const v = full[ i ]; const t = Math.atan2( p.getY( v ), p.getX( v ) ); if ( Math.abs( t - Math.PI / 2 ) < 0.075 ) idx.push( full[ i ], full[ i + 1 ], full[ i + 2 ] ); }
-		band.geometry.setIndex( idx );
-		g.add( band );
+		const band = rimGeometry( R, a * 1.04, b * 1.04, () => 1, 192, 20 ), full = band.index.array, idx = [];
+		const per = 20 * 6, seg = 192, mid = seg / 4;
+		for ( let s = mid - 3; s < mid + 3; s ++ ) for ( let i = 0; i < per; i ++ ) idx.push( full[ s * per + i ] );
+		band.setIndex( idx ); put( band, std( { color: S.mark, roughness: 0.6 } ) );
 
 	}
 
-	// spokes, bent back from the rim to the hub
-	const hubR = S.hub.k === 'pad' ? Math.min( S.hub.w, S.hub.h ) * 0.42 : S.hub.r * 0.8;
-	const dishAt = r => { const u = Math.min( 1, Math.max( 0, ( r - hubR ) / ( R - hubR ) ) ); const s = u * u * ( 3 - 2 * u ); return - dish * ( 1 - s ); };
-	for ( const [ deg, w0, w1, t, slots ] of S.spokes ) {
+	// the dish: flat over the hub, then rising to the rim
+	const surf = r => { const u = Math.min( 1, Math.max( 0, ( r - S.hub ) / ( 0.97 - S.hub ) ) ); return - dish * ( 1 - u * u * ( 3 - 2 * u ) ); };
+	for ( const p of S.plates ) { put( plateGeometry( p, R, surf ), p.m ); if ( p.twice ) put( plateGeometry( p, R, surf, - 1 ), p.m ); }
+	const on = ( x, y, z ) => surf( Math.hypot( x, y ) ) + z;
+	for ( const [ x, y, r, h, m, z ] of S.discs || [] ) {
 
-		const sp = new THREE.Mesh( spokeGeometry( hubR * 0.6, R, w0, w1, t, slots || 0, deg * D2R, dishAt ), spokeMat );
-		g.add( sp );
-		// silver trims along the side spokes (R34, R32) or the bottom one (R32)
-		if ( S.trim && ( S.trimBottom ? deg === - 90 : Math.abs( Math.sin( deg * D2R ) ) < 0.5 ) ) {
+		const rr = r * R, e = Math.min( h * 0.4, 0.0015 ), seg = rr < 0.008 ? 14 : 48;
+		put( new THREE.LatheGeometry( [ [ rr, - 0.004 ], [ rr, h - e ], [ rr - e, h ], [ 0, h ] ].map( q => new THREE.Vector2( ...q ) ), seg ).rotateX( Math.PI / 2 ).translate( x * R, y * R, on( x, y, z ) ), m );
 
-			const tr = new THREE.Mesh( spokeGeometry( hubR * 1.15, R - a * 1.4, w0 * 0.42, w1 * 0.46, 0.003, 0, deg * D2R, r => dishAt( r ) + t / 2 + 0.0012 ), new THREE.MeshStandardMaterial( { color: S.trim, roughness: 0.38, metalness: 0.85 } ) );
-			g.add( tr );
+	}
+	for ( const [ x, y, r, t, c, z ] of S.rings || [] ) put( new THREE.TorusGeometry( r * R, t, 10, 56 ).translate( x * R, y * R, on( x, y, z ) ), ringMat( c ) );
+	for ( const [ x, y, w, h, m, z, d, rot ] of S.bars || [] ) { const q = new THREE.BoxGeometry( w * R, h * R, d + 0.004 ); if ( rot ) q.rotateZ( rot ); put( q.translate( x * R, y * R, on( x, y, z ) + d / 2 - 0.002 ), m ); }
 
-		}
+	// switches: lit buttons in bright collars, rotary knobs with a white line
+	const bz = S.btnZ || 0;
+	for ( const [ x, y, c, r = 0.0062 ] of S.btn || [] ) {
+
+		const z = on( x, y, bz );
+		if ( ! MADE.has( 'b' + c ) ) MADE.set( 'b' + c, std( { color: c, roughness: 0.45, emissive: c, emissiveIntensity: 0.3 } ) );
+		put( new THREE.CylinderGeometry( r, r * 1.1, 0.005, 20 ).rotateX( Math.PI / 2 ).translate( x * R, y * R, z + 0.002 ), MADE.get( 'b' + c ) );
+		put( new THREE.TorusGeometry( r * 1.14, 0.0011, 6, 20 ).translate( x * R, y * R, z ), 'silver' );
+
+	}
+	for ( const [ x, y ] of S.knobs || [] ) {
+
+		const z = on( x, y, bz );
+		put( new THREE.CylinderGeometry( 0.008, 0.009, 0.01, 18 ).rotateX( Math.PI / 2 ).translate( x * R, y * R, z + 0.005 ), 'dark' );
+		put( new THREE.BoxGeometry( 0.0016, 0.006, 0.001 ).translate( x * R, y * R + 0.004, z + 0.0103 ), 0xffffff );
 
 	}
 
-	// the hub: an airbag / horn pad or a round boss
-	const hz = - dish;
-	let front = hz;
-	if ( S.hub.k === 'pad' ) {
+	// behind the wheel: the column boss, on a rally wheel the quick release with its red collar
+	put( new THREE.CylinderGeometry( 0.034, 0.038, 0.08, 28 ).rotateX( Math.PI / 2 ).translate( 0, 0, - dish - 0.055 ), 'pad' );
+	if ( S.qr ) { put( new THREE.CylinderGeometry( 0.03, 0.03, 0.03, 32 ).rotateX( Math.PI / 2 ).translate( 0, 0, - dish - 0.012 ), 'silver' ); put( new THREE.TorusGeometry( 0.036, 0.004, 10, 40 ).translate( 0, 0, - dish - 0.02 ), 0xd8282c ); }
 
-		const { w, h, r, d } = S.hub, wb = S.hub.wb, py = S.hub.y ?? - h * 0.06, arch = S.hub.arch || 0;
-		const shape = k => wb ? trapRect( w * k, wb * k, h * k, r * k, arch * k ) : roundRect( w * k, h * k, r * k );
-		const geo = new THREE.ExtrudeGeometry( shape( 1 ), { depth: d - 0.012, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 5, curveSegments: 18 } );
-		geo.translate( 0, py, hz - 0.012 );
-		g.add( new THREE.Mesh( geo, padMat ) );
-		front = hz + d;
-		// the seam round the airbag cover
-		const seam = new THREE.Mesh( new THREE.ExtrudeGeometry( wb ? shape( 0.84 ) : roundRect( w * 0.82, h * 0.78, r * 0.8 ), { depth: 0.0008, bevelEnabled: false, curveSegments: 18 } ), new THREE.MeshStandardMaterial( { color: 0x0c0c0d, roughness: 0.9 } ) );
-		seam.position.set( 0, py, front - 0.0004 ); g.add( seam );
-		const inner = new THREE.Mesh( new THREE.ExtrudeGeometry( wb ? shape( 0.82 ) : roundRect( w * 0.8, h * 0.76, r * 0.78 ), { depth: 0.0012, bevelEnabled: false, curveSegments: 18 } ), padMat );
-		inner.position.set( 0, py, front - 0.0004 ); g.add( inner );
-		front += 0.0008;
-
-	} else {
-
-		const { r, d } = S.hub;
-		const boss = new THREE.Mesh( new THREE.CylinderGeometry( r, r * 1.08, d, 40 ).rotateX( Math.PI / 2 ), padMat );
-		boss.position.z = hz + d / 2 - 0.01; g.add( boss );
-		front = hz + d - 0.01;
-		const cap = new THREE.Mesh( new THREE.CylinderGeometry( r * 0.92, r, 0.008, 40 ).rotateX( Math.PI / 2 ), padMat );
-		cap.position.z = front + 0.004; g.add( cap );
-		front += 0.008;
-		if ( S.hub.ring ) { const ring = new THREE.Mesh( new THREE.TorusGeometry( r * 0.97, 0.0035, 10, 48 ), new THREE.MeshStandardMaterial( { color: S.hub.ring, roughness: 0.3, metalness: 0.9 } ) ); ring.position.z = front - 0.002; g.add( ring ); }
-		if ( S.hub.qr ) {
-
-			// a rally wheel's quick release: an aluminium collar behind the boss
-			const qr = new THREE.Mesh( new THREE.CylinderGeometry( 0.03, 0.03, 0.05, 32 ).rotateX( Math.PI / 2 ), metal );
-			qr.position.z = hz - 0.035; g.add( qr );
-			const ring = new THREE.Mesh( new THREE.TorusGeometry( 0.032, 0.004, 10, 40 ), new THREE.MeshStandardMaterial( { color: 0xd8282c, roughness: 0.4, metalness: 0.5 } ) );
-			ring.position.z = hz - 0.02; g.add( ring );
-
-		}
-
-	}
-
-	// the column boss behind everything
-	const col = new THREE.Mesh( new THREE.CylinderGeometry( 0.032, 0.036, 0.08, 28 ).rotateX( Math.PI / 2 ), padMat );
-	col.position.z = hz - 0.05; g.add( col );
-
-	// multifunction buttons on the spokes (M5 E39) or rally button pods (Fabia)
-	if ( S.pods ) for ( const p of S.pods ) {
-
-		const an = p.a * D2R, c = Math.cos( an ), s = Math.sin( an ), z = dishAt( p.r ) + 0.012;
-		const pod = new THREE.Mesh( new THREE.ExtrudeGeometry( roundRect( 0.03, 0.022 + p.n * 0.004, 0.006 ), { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 } ), padMat );
-		pod.position.set( c * p.r, s * p.r, z - 0.006 ); g.add( pod );
-		for ( let i = 0; i < p.n; i ++ ) {
-
-			const bcol = p.col ? p.col[ i % p.col.length ] : 0x2a2b2e;
-			const bt = new THREE.Mesh( new THREE.CylinderGeometry( 0.0045, 0.005, 0.004, 18 ).rotateX( Math.PI / 2 ), new THREE.MeshStandardMaterial( { color: bcol, roughness: 0.4, metalness: 0.2, emissive: p.col ? bcol : 0x000000, emissiveIntensity: p.col ? 0.25 : 0 } ) );
-			bt.position.set( c * p.r, s * p.r + ( i - ( p.n - 1 ) / 2 ) * 0.011, z + 0.004 ); g.add( bt );
-
-		}
-
-	}
-
-	// rally button panel: a carbon plate in front of the hub with backlit buttons, rotaries and a small screen
-	if ( S.panel ) {
-
-		const P = S.panel, z0 = hz + S.hub.d - 0.01 + P.z;
-		const sh = roundRect( P.w, P.h, P.h * 0.32 );
-		const cbm = new THREE.MeshStandardMaterial( { map: T.carbon, roughness: 0.35, metalness: 0.2 } );
-		const plate = new THREE.Mesh( new THREE.ExtrudeGeometry( sh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 14 } ), cbm );
-		plate.position.z = z0 - 0.008; g.add( plate );
-		// UVs of an extruded shape are in metres: scale the carbon down
-		plate.geometry.attributes.uv.array.forEach( ( v, i, arr ) => { arr[ i ] = v * 12; } );
-		const bg = new THREE.CylinderGeometry( 0.0068, 0.0075, 0.005, 20 ).rotateX( Math.PI / 2 );
-		for ( const [ bx, by, bc ] of P.btn ) {
-
-			const bt = new THREE.Mesh( bg, new THREE.MeshStandardMaterial( { color: bc, roughness: 0.45, emissive: bc, emissiveIntensity: 0.35 } ) );
-			bt.position.set( bx, by, z0 + 0.0045 ); g.add( bt );
-			const bz = new THREE.Mesh( new THREE.TorusGeometry( 0.0076, 0.0012, 6, 20 ), metal ); bz.position.set( bx, by, z0 + 0.002 ); g.add( bz );
-
-		}
-
-		if ( P.knobs ) for ( const [ kx, ky ] of P.knobs ) {
-
-			const kn = new THREE.Mesh( new THREE.CylinderGeometry( 0.0085, 0.0095, 0.01, 18 ).rotateX( Math.PI / 2 ), new THREE.MeshStandardMaterial( { color: 0x1a1b1d, roughness: 0.5, metalness: 0.4 } ) );
-			kn.position.set( kx, ky, z0 + 0.006 ); g.add( kn );
-			const dot = new THREE.Mesh( new THREE.BoxGeometry( 0.0016, 0.006, 0.001 ), new THREE.MeshStandardMaterial( { color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 } ) );
-			dot.position.set( kx, ky + 0.004, z0 + 0.0113 ); g.add( dot );
-
-		}
-
-		if ( P.screen ) {
-
-			const [ sx, sy, sw, shh ] = P.screen;
-			const sc = new THREE.Mesh( new THREE.PlaneGeometry( sw, shh ), new THREE.MeshStandardMaterial( { color: 0x0a1018, emissive: 0x2a5d8a, emissiveIntensity: 0.25, roughness: 0.15 } ) );
-			sc.position.set( sx, sy, z0 + 0.0006 ); g.add( sc );
-
-		}
-
-	}
-
+	for ( const [ m, list ] of PARTS ) g.add( new THREE.Mesh( list.length > 1 ? mergeGeometries( list ) : list[ 0 ], m ) );
 	g.traverse( o => { if ( o.isMesh ) { o.castShadow = false; o.receiveShadow = true; o.userData.sh = 1; } } );
 	return g;
 

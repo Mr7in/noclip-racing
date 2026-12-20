@@ -436,6 +436,8 @@ function plateTexture( text ) {
 }
 // The cars opened with XP levels load on demand (garage peek, unlock, ghost): about 17 MB nobody needs at the start.
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
+// material of a model's cabin -> [ colour (null: its own), roughness ]
+const CABIN = { coupe: { interior: [ 0x1d1e21, 0.85 ] }, zx: { 'Material.015': [ 0x1c1d20, 0.85 ] }, sierra: { Interior1: [ 0x77787e, 0.95 ] }, quattro: { 'interior.084': [ 0x141416, 0.95 ] }, m3e36: { phong13: [ null, 0.75 ] }, rs2: { material_4: [ 0x6a6b70, 0.5 ] } };
 export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
@@ -892,6 +894,11 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			// tyres are other materials and never take the paint (Martin, 7 Dec 2026).
 			if ( o.material.name === 'paint_inner' && id !== 'fiesta' ) inners.push( { m: o.material, color: o.material.color.clone(), map: o.material.map } );
 
+			// cabins that read wrong from the driver's seat (Martin, 20 Dec 2026, all cars looked over): pitch black with no shape left
+			// (E30, 300ZX), a fabric marked as metal that mirrored the sky pale blue (Sierra), a polished dash (S1, E36), white inlays (RS2)
+			const cab = CABIN[ id ] && CABIN[ id ][ o.material.name ];
+			if ( cab ) { if ( cab[ 0 ] != null ) o.material.color.setHex( cab[ 0 ] ); o.material.roughness = cab[ 1 ]; o.material.metalness = 0; }
+
 			if ( o.material.transparent ) o.castShadow = false;
 			// the Volvo's glass carries a stray upright pane (28 triangles, 25 cm wide) half a metre in front of the driver's
 			// eyes, above the cluster: from the cockpit it read as a dark smudge on the windscreen (Martin, 14 Dec 2026)
@@ -986,7 +993,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 		// front seats for the models that came with an empty cabin (BMW E30, Porsche 930, Supra): sports seats of
 		// the period, measured to each cabin (hip point, floor, seat spacing).
-		const SEATS = { coupe: { z: - 0.36, floor: 0.24, x: 0.37, col: 0x1d1e22, cloth: 0x3a3c42 }, porsche: { z: - 0.22, floor: 0.2, x: 0.36, col: 0x121214, cloth: 0x1f2023 }, supra: { z: - 0.58, floor: 0.22, x: 0.36, col: 0x101011, cloth: 0x4a1e04, s: 0.88, round: true } }[ id ];
+		const SEATS = { coupe: { z: - 0.36, floor: 0.24, x: 0.37, col: 0x1d1e22, cloth: 0x3a3c42, round: true }, porsche: { z: - 0.22, floor: 0.2, x: 0.36, col: 0x121214, cloth: 0x1f2023, round: true }, supra: { z: - 0.58, floor: 0.22, x: 0.36, col: 0x101011, cloth: 0x4a1e04, s: 0.88, round: true } }[ id ];
 		if ( SEATS ) for ( const sx of [ 1, - 1 ] ) {
 
 			const g = new THREE.Group(), leather = new THREE.MeshStandardMaterial( { color: SEATS.col, roughness: 0.55 } ), cloth = new THREE.MeshStandardMaterial( { color: SEATS.cloth, roughness: 0.95 } );
