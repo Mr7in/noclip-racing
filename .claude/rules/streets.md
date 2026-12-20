@@ -384,6 +384,11 @@ paths:
 - First run (the city's streets): 98 runs + 26 humps, about 330 ways. steps.py 91 squares: 38 -> 36 places; new ones 0.15..0.17 m where two streets that now lie within 3 cm of the bare ground fork on a cross slope
   (7513,-3769; 8134,-2094; 8240,-3423). 95 + 15 health boxes: 10 430 -> 8 979 m2, three up by 1..12 m2. Looked at 28 places on the photo with the numbers, the rest measured only. npm test.
 
+- Service ways (KIND=3 AREA=9000, 20 Dec 2026, night): 228 ways, about 170 runs, 0.45..2.7 m off, now on the bare ground. 110 squares rolled (lanes.py), 34 also with holes.py: with the old code measured again in four of them 26 -> 23
+  places, none new. Pictures at 5 places, the rest measured only. Eight runs made an edge and stand in `bare-off.json` (hand walls at Kopli's car park, lanes beside a building). 11 ways 0.5 m+ off are left as `steep`, 100 `blocked`.
+  Two runs that met undid each other in one point (0.5 m dips): the one that goes further counts now; invariants.mjs 11 counts such kinks. By hand (`ground-rows.py`): 18726 (car park under Laagna tee's wall, 3 m too high), 38179, 27741.
+- What looks like a lane off its ground and is not: 19766 / 19478 (400,1077: a ramp onto a parking deck the map ties to the lane under the house), 25078 (964,691: a lane off a terrace's edge). Both need a hand-made place.
+
 ## Streets lying over each other run into one surface: src/forks.js (map health steps, 19 Dec 2026, night)
 - `python3 scripts/health/why.py OUT.json` says for every open place of steps.json which drawn surface is on top on each side, so places group by cause. Of 154 open jumps about 80 were one cause: a fork, slip
   lane or twin carriageway, where two ribbons lie over each other for 5..60 m, each level across at its own axis' height. On a cross slope the higher one's edge was a kerb of 0.15..0.35 m along the lanes of the lower.

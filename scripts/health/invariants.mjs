@@ -209,4 +209,21 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	for ( const [ x, z ] of [ [ - 560, - 1700 ], [ - 4300, - 2350 ], [ 298, - 67 ] ] ) assert.ok( ! sea( x, z ), `${ x }, ${ z } is land` );
 
 }
+// 11. Hand and lidar rows of way heights run on evenly: one point 0.35 m+ off both its neighbours within 12 m is a point a run forgot (20 Dec 2026: the eased rim of a
+// second run undid the first in single points). 48 real or old ones stand; the two streets whose own height was 0.5..3 m off the ground stay on it
+{
+
+	const W = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'way-levels.json' ), 'utf8' ) ).ways; let kinks = 0;
+	for ( const P of Object.values( W ) ) for ( let i = 1; i + 1 < P.length; i ++ ) {
+
+		const [ a, b, c ] = [ P[ i - 1 ], P[ i ], P[ i + 1 ] ], u = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), v = Math.hypot( c[ 0 ] - b[ 0 ], c[ 1 ] - b[ 1 ] );
+		if ( u <= 12 && v <= 12 && u + v > 1 && Math.abs( b[ 2 ] - ( a[ 2 ] * v + c[ 2 ] * u ) / ( u + v ) ) > 0.35 ) kinks ++;
+
+	}
+	assert.ok( kinks <= 48, `way-levels.json: ${ kinks } kinks, 48 stood` );
+	const at = ( id, x, z ) => W[ id ].reduce( ( m, p ) => Math.hypot( p[ 0 ] - x, p[ 1 ] - z ) < Math.hypot( m[ 0 ] - x, m[ 1 ] - z ) ? p : m )[ 2 ];
+	assert.ok( Math.abs( at( 18726, 5505, - 337 ) - 36.2 ) < 0.2, 'the car park lane at 5505, -337 lies on its ground' );
+	assert.ok( Math.abs( at( 10922, 8247.8, - 2006.3 ) - 35.6 ) < 0.15, 'no hump at 8248, -2006' );
+
+}
 console.log( 'map invariants: ok' );

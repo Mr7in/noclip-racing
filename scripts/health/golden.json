@@ -271,5 +271,26 @@
   "z": -1900,
   "what": "harbour basin drawn as lawn beside the pier",
   "check": "picture: open water on both sides of the pier"
+ },
+ {
+  "id": "level-laagna-carpark",
+  "x": 5500,
+  "z": -347,
+  "what": "car park lane 3 m over its own ground beside the wall",
+  "check": "lanes.py: no place over 0.2 m within 15 m"
+ },
+ {
+  "id": "level-pirita-beach",
+  "x": 4967,
+  "z": -3634,
+  "what": "lane 0.9 m over the ground at the beach house",
+  "check": "lanes.py: no place over 0.2 m within 15 m"
+ },
+ {
+  "id": "level-hump-ramp",
+  "x": 8247,
+  "z": -2006,
+  "what": "0.5 m hump on a street where a garage ramp joins",
+  "check": "lanes.py: no place over 0.2 m within 15 m"
  }
 ]

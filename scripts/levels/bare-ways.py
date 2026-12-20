@@ -140,7 +140,9 @@ for C, L in sorted( comps, key = lambda c: - max( abs( D[ p ] ) for p in c[ 0 ] 
 		N1 = { p: Y[ p ] + ( tgt[ p ] - Y[ p ] ) * min( 1, dist.get( p, 1e9 ) / EASE ) for p in S }
 		g = max( ( abs( N1[ p ] - N1.get( q, Y[ q ] ) ) / l for p in S for q, l in ADJ[ p ].items() if l > 2 and abs( N1[ p ] - N1.get( q, Y[ q ] ) ) > abs( Y[ p ] - Y[ q ] ) + 0.1 ), default = 0 )
 		if g > 0.17: why = 'steep'
-		else: NEW.update( N1 )
+		else:
+			for p, y in N1.items(): # two runs that meet: the one that goes further counts (the second one's eased rim undid the first in a single point: 0.5 m dips, 20 Dec 2026)
+				if p not in NEW or abs( y - Y[ p ] ) > abs( NEW[ p ] - Y[ p ] ): NEW[ p ] = y
 	rep.append( why ); ks = sorted( { w for p in C for w in own[ p ] } ); LIST.append( [ why, *c, round( m, 2 ), round( L ), min( kind[ w ] for w in ks ), ks[ :6 ] ] )
 	print( '%-9s %9.1f %9.1f  %+.2f  %4.0f m  kind %d  open %.2f tree %.2f  %s' % ( why, *c, m, L, min( kind[ w ] for w in ks ), open_ / max( 1, n ), tree / max( 1, n ), ks[ :6 ] ) )
 print( len( Y ), 'points,', { r: rep.count( r ) for r in set( rep ) } )
