@@ -531,3 +531,5 @@ paths:
   Edge roller on 11 kind-1 squares of the new area: 34 steps and 25 lips before, Saue's square 10 / 13 -> 3 / 0; the lips left are Paldiski's
   kerbed town streets (right) and banks over 0.4 m.
 - Same day: laneAt counts the verge as the road out of town (game-modes.md, Boonusklass).
+- A cross-section probe and an edge roller for this work (not in the repo): rows across a way every 2 m with world.ground, surface, raised,
+  laneAt.off; lines along both edges. Worth turning into a map health detector for edges (lanes.py samples only the wheel tracks).

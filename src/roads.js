@@ -128,7 +128,40 @@ function handTunnels( d, e0, n0 ) {
 // Streets that pass under a motorway which the map has on the ground, so that the street climbed over its lanes (a 3 m cliff on both
 // sides; map health steps 9985,62; -10180,14030; 10482,-1234, 18 Dec 2026): the listed ways (src/way-tunnels.json, each from portal to
 // portal) become road tunnels, with a mouth where the way begins and ends. Their heights and the approaches' are in way-levels.json.
-const UNDER = new Set( WAY_TUNNELS.map( t => t.id ) );
+const UNDER = new Set( WAY_TUNNELS.filter( t => t.id != null ).map( t => t.id ) );
+// An entry with `at` instead of `id` (the west, whose way ids change with every build, see way-ids.js): every ground car way piece
+// whose line passes within 2 m of one of its points and that is no longer than `len` (default 80 m) goes under, whatever its number.
+// First: Pärnu mnt under the road at Topi (-13289,29210; OSM ways 1561031882 / 1561031884, tunnel=yes; the map had both carriageways
+// running into the bank of the road over them, a 6.6 m wall across the motorway; Martin, 20 Dec 2026).
+const UNDER_AT = WAY_TUNNELS.filter( t => t.at );
+function underAt( d ) {
+
+	if ( ! UNDER_AT.length || d.underAt ) return;
+	d.underAt = true;
+	for ( const w of d.w || [] ) {
+
+		if ( w[ 0 ] > 3 || w[ 4 ] || ! Array.isArray( w[ 9 ] ) || w[ 12 ] == null ) continue;
+		const f = w[ 7 ];
+		let L = 0;
+		for ( let k = 2; k < f.length; k += 2 ) L += Math.hypot( f[ k ] - f[ k - 2 ], f[ k + 1 ] - f[ k - 1 ] );
+		for ( const t of UNDER_AT ) {
+
+			if ( L > ( t.len || 80 ) ) continue;
+			let hit = false;
+			for ( let q = 0; q < t.at.length && ! hit; q += 2 ) for ( let k = 0; k + 3 < f.length && ! hit; k += 2 ) {
+
+				const ax = f[ k ], az = f[ k + 1 ], dx = f[ k + 2 ] - ax, dz = f[ k + 3 ] - az, l2 = dx * dx + dz * dz;
+				const u = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( t.at[ q ] - ax ) * dx + ( t.at[ q + 1 ] - az ) * dz ) / l2 ) ) : 0;
+				hit = Math.hypot( ax + dx * u - t.at[ q ], az + dz * u - t.at[ q + 1 ] ) < 2;
+
+			}
+			if ( hit ) { UNDER.add( w[ 12 ] ); UNDER_HOLD.add( w[ 12 ] ); }
+
+		}
+
+	}
+
+}
 function wayTunnels( d ) {
 
 	if ( d.under ) return;
@@ -1870,6 +1903,7 @@ export class Roads {
 			}
 
 			if ( d ) wayIds( d, c.e0, c.n0 ); // before any hand list by way id (after the extended decks above, which know the pack's own numbers)
+			if ( d ) underAt( d ); // way-tunnels.json entries found by place (the west's ids change with every build)
 			levelTram( d ); // tram beds on bridges, level with the carriageways beside them
 			// pavements on lanes (walkfix): left out where the chunk is the one the list was made for
 			const F = wf && wf[ key ];

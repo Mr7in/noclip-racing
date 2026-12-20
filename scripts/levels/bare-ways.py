@@ -36,7 +36,7 @@ def surface( x, z ): # the lowest quarter of 3 x 3 m
 L0 = json.load( open( 'src/way-levels.json' ) ); WL = L0[ 'ways' ]; J = lambda f: json.load( open( f ) )
 AUTO = set().union( *( J( 'scripts/levels/%s-rows.json' % k ) for k in ( 'hill', 'hump', 'lane', 'overlap' ) ) ); HAND = set( WL ) - AUTO
 if os.path.exists( 'scripts/levels/bare-rows.json' ): HAND -= set( J( 'scripts/levels/bare-rows.json' ) )
-HAND |= { str( m[ 'id' ] ) for m in J( 'src/way-moves.json' ) } | { str( i ) for m in J( 'src/way-tunnels.json' ) for i in [ m[ 'id' ], *m.get( 'hold', [] ) ] }
+HAND |= { str( m[ 'id' ] ) for m in J( 'src/way-moves.json' ) } | { str( i ) for m in J( 'src/way-tunnels.json' ) if 'id' in m for i in [ m[ 'id' ], *m.get( 'hold', [] ) ] }
 HAND |= { '24511', '14688', '14691', '3303', '3305', '14687', '27741' } # keep their level: lanes beside a wall (Kaubamaja) and a garage ramp, new steps when they followed the street
 def level( wid, x, z, y ):
 	P = WL.get( str( wid ) )

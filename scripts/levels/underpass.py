@@ -10,7 +10,7 @@ _a = sys.argv; sys.argv = [ 'x' ]; exec( open( 'scripts/health/scan.py' ).read()
 def road( x, z, r = 2, p = 20 ):
 	V = [ float( sheet( int( N // 1000 ), int( E // 1000 ) )[ int( 999 - N % 1000 ), int( E % 1000 ) ] ) for a in range( -r, r + 1 ) for b in range( -r, r + 1 ) for E, N in [ ( x + a + 542000, 6589000 - z - b ) ] ]
 	return float( np.percentile( V, p ) )
-T = { t[ 'id' ] for t in json.load( open( 'src/way-tunnels.json' ) ) }; K = lambda x, z: ( round( x, 1 ), round( z, 1 ) )
+T = { t[ 'id' ] for t in json.load( open( 'src/way-tunnels.json' ) ) if 'id' in t }; K = lambda x, z: ( round( x, 1 ), round( z, 1 ) )
 W = defaultdict( list ); ADJ = defaultdict( dict ); Y = {}; XY = {}
 for f in glob.glob( 'public/city/pk_o_*.txt' ):
 	for line in open( f ):

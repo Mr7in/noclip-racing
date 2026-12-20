@@ -454,3 +454,12 @@ paths:
 - The sunk yard beside Laagna tee's bridge (5500,-350; 36.2 m, the car park east of it 42.5 m): its east wall is `laagna-yard-east` in hand-walls.json. The jump at 5496,-360 went with the bank. NOT in: the wall's north end (5488,-384 .. 5503,-370) and the west
   one's (5484,-373 .. 5476,-389): within reach of the rock cutting the fine ground heaps up round them and the pokes grew (1.8 and 1 m2 -> 7.3 and 5.5). That corner (5480..5490,-393..-370) is the worst picture left on Laagna: walls.js walls and `CUT` walls have to share one foot there.
 - patch-walls.py gives build-walls' road pass the tiles' own box now: 3 s instead of 10 minutes and more.
+
+## Way-tunnels by place in the west: Pärnu mnt under the road at Topi (20 Dec 2026)
+- lanes.py over the new area's big-road squares found a 6.6 m wall across both carriageways of Pärnu mnt at -13289,29210: OSM has them as
+  tunnel=yes (1561031882 / 1561031884) under an unclassified road, the west's build drew them on the ground and the road over them on its
+  bank. The only such crossing in the new area (two ground car ways crossing without a shared node, more than 1.5 m apart in height).
+- The west's way ids change with every build (way-ids.js), so `src/way-tunnels.json` takes `at` (points) and `len` instead of `id`:
+  roads.js `underAt` (right after wayIds) puts every ground car way piece no longer than `len` whose line passes within 2 m of a point into
+  UNDER / UNDER_HOLD under its runtime id; wayTunnels does the rest. The scripts reading the file skip entries without `id`.
+- Checked: the square again with lanes.py (2 places of 6.6 m -> 0), a picture from inside the tunnel. Heights are the map's own (no rows).
