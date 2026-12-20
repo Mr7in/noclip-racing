@@ -45,6 +45,14 @@ ROOFS = [
 	[ 'Terminal Oil', [ [ 7457.1, 8404.5 ], [ 7463.0, 8407.7 ], [ 7467.2, 8409.9 ], [ 7473.4, 8413.2 ], [ 7476.2, 8407.9 ], [ 7470.1, 8404.7 ], [ 7465.9, 8402.4 ], [ 7461.4, 8400.0 ] ] ], # Jüri
 ]
 
+# POINTS: stations with no roof and no fuel area at all, only a pump unit in a yard (the map has them as a point). Read off the
+# 25 cm photo (foto@LEST level 14) on 20 Dec 2026 at Martin's ask: [ chain, the forecourt's outline ]. apply() adds each as an
+# open, unmanned station (islands under the sky, a pay terminal, no shop) unless a roof already lies there.
+POINTS = [
+	[ 'Krooning', [ [ -14999.54, 12112.54 ], [ -14991.43, 12118.4 ], [ -14994.94, 12123.26 ], [ -15003.05, 12117.41 ] ] ], # Harku, the yard by the tank container (OSM node 1638082794)
+	[ 'Jetoil', [ [ -17666.86, 13950.86 ], [ -17662.25, 13940.87 ], [ -17656.8, 13943.39 ], [ -17661.41, 13953.37 ] ] ], # Keila diislipunkt, the white pump unit at the car park's east edge (node 8049704450)
+]
+
 def rect( o ):
 	mr = list( Polygon( o ).minimum_rotated_rectangle.exterior.coords )[ :4 ]
 	e1 = ( mr[ 1 ][ 0 ] - mr[ 0 ][ 0 ], mr[ 1 ][ 1 ] - mr[ 0 ][ 1 ] ); e2 = ( mr[ 2 ][ 0 ] - mr[ 1 ][ 0 ], mr[ 2 ][ 1 ] - mr[ 1 ][ 1 ] )
@@ -53,6 +61,10 @@ def rect( o ):
 	return [ round( sum( p[ 0 ] for p in mr ) / 4, 2 ), round( sum( p[ 1 ] for p in mr ) / 4, 2 ) ], [ round( e1[ 0 ] / L, 4 ), round( e1[ 1 ] / L, 4 ) ], round( L, 2 ), round( W, 2 )
 
 def apply( items ):
+	for n, o in POINTS:
+		c, u, l, w = rect( o )
+		if not any( math.hypot( it[ 'c' ][ 0 ] - c[ 0 ], it[ 'c' ][ 1 ] - c[ 1 ] ) < 20 for it in items ):
+			items.append( { 'o': o, 'n': n, 'c': c, 'u': u, 'l': l, 'w': w, 'lane': 0, 'auto': 1, 'open': 1 } )
 	for it in items:
 		if any( Polygon( o ).buffer( 1.5 ).contains( Point( it[ 'c' ] ) ) for _, o in ROOFS ): it[ 'cut' ] = 1
 		for x, z, r in OPEN:
