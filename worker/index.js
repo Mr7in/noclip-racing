@@ -559,14 +559,34 @@ async function has( env, name ) {
 }
 
 // ---- Player emblems (14 Dec 2026, src/emblem.js): "s,x,y,k,r,rrggbb,f" layers joined by ';', at most 24 ----
-const EMBLEM_LAYER = /^(\d{1,2}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),[0-9a-f]{6},[01]$/;
+const EMBLEM_LAYER = /^(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),[0-9a-f]{6},[01]$/;
 const emblemOk = c => {
 
 	if ( typeof c !== 'string' || ! c || c.length > 800 ) return false;
 	const L = c.split( ';' );
-	return L.length <= 24 && L.every( l => { const m = EMBLEM_LAYER.exec( l ); return m && + m[ 1 ] < 12 && + m[ 2 ] <= 256 && + m[ 3 ] <= 256 && + m[ 4 ] >= 10 && + m[ 4 ] <= 250 && + m[ 5 ] < 360; } );
+	return L.length <= 24 && L.every( l => { const m = EMBLEM_LAYER.exec( l ); return m && + m[ 1 ] < 212 && + m[ 2 ] <= 256 && + m[ 3 ] <= 256 && + m[ 4 ] >= 10 && + m[ 4 ] <= 250 && + m[ 5 ] < 360; } );
 
 };
+// ---- Achievements (src/achievements.js, 20 Dec 2026): one digit (0..3) per achievement, up to three shown on the profile, a title ----
+const ACH_N = 200, ACH_RE = /^[0-3]{200,400}$/;
+let achMade = false;
+async function achTable( env ) {
+
+	if ( achMade ) return;
+	await env.DB.prepare( 'create table if not exists achievements (user_id text primary key references users (id) on delete cascade, t text not null, pins text not null, title integer not null, updated_at integer not null)' ).run();
+	achMade = true;
+
+}
+const achMax = ( a, b ) => { let s = ''; for ( let i = 0; i < Math.max( a.length, b.length ); i ++ ) s += Math.max( + a[ i ] || 0, + b[ i ] || 0 ); return s; };
+// what others see of it
+function achPublic( r ) {
+
+	if ( ! r ) return null;
+	const n = k => r.t.split( k ).length - 1;
+	return { pins: r.pins ? r.pins.split( ',' ).map( Number ).map( q => [ q, + r.t[ q - 1 ] || 0 ] ) : [], title: r.title, gold: n( '3' ), silver: n( '2' ), bronze: n( '1' ) };
+
+}
+
 let emblemMade = false;
 async function emblemTable( env ) {
 
@@ -1717,6 +1737,39 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 
 	},
 
+	// how many players hold each achievement: { n: players, s: [ [ bronze, silver, gold ], ... ] } (each player in one tier); kept 15 minutes
+	async 'GET /api/ach'( request, env, ctx ) {
+
+		const url = new URL( request.url ), cache = caches.default, ck = new Request( url.origin + '/api/ach?v=1' ), hit = await cache.match( ck );
+		if ( hit ) return hit;
+		await achTable( env );
+		const { results } = await env.DB.prepare( 'select t from achievements' ).all(), s = Array.from( { length: ACH_N }, () => [ 0, 0, 0 ] );
+		for ( const r of results ) for ( let i = 0; i < ACH_N; i ++ ) { const v = + r.t[ i ] || 0; if ( v ) s[ i ][ v - 1 ] ++; }
+		const out = new Response( JSON.stringify( { n: results.length, s } ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=900' } } );
+		ctx.waitUntil( cache.put( ck, out.clone() ) );
+		return out;
+
+	},
+
+	// the signed-in player's: POST { t, pins, title }, answers with the tiers of all their devices together (never down)
+	async 'POST /api/ach'( request, env ) {
+
+		const user = await signedIn( env, request );
+		const j = await body( request );
+		if ( typeof j.t !== 'string' || ! ACH_RE.test( j.t ) ) throw new ApiError( 'bad_request' );
+		await rateLimit( env, 'ach:' + user.id, 240, 3600000 );
+		await achTable( env );
+		const old = await env.DB.prepare( 'select t, updated_at from achievements where user_id = ?' ).bind( user.id ).first();
+		// a progress reset by hand (table resets) starts this over too
+		let reset = 0; try { const r = await env.DB.prepare( 'select at from resets where user_id = ?' ).bind( user.id ).first(); reset = r ? r.at : 0; } catch { /* no such table */ }
+		const tiers = old && old.updated_at >= reset ? achMax( old.t, j.t ) : j.t;
+		const has = n => Number.isInteger( n ) && n >= 1 && n <= tiers.length && + tiers[ n - 1 ] > 0;
+		const pins = ( Array.isArray( j.pins ) ? j.pins : [] ).filter( has ).slice( 0, 3 ).join( ',' ), title = has( j.title ) && tiers[ j.title - 1 ] === '3' ? j.title : 0;
+		await env.DB.prepare( 'insert into achievements (user_id, t, pins, title, updated_at) values (?1, ?2, ?3, ?4, ?5) on conflict (user_id) do update set t = excluded.t, pins = excluded.pins, title = excluded.title, updated_at = excluded.updated_at' ).bind( user.id, tiers, pins, title, Date.now() ).run();
+		return json( { t: tiers } );
+
+	},
+
 	// the signed-in player's own emblem: GET reads it, POST { code } keeps it ('' takes it off)
 	async 'GET /api/emblem'( request, env ) {
 
@@ -1774,14 +1827,16 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 		const user = await env.DB.prepare( 'select id, username from users where username_lower = ? and confirmed = 1' ).bind( name ).first();
 		if ( ! user ) throw new ApiError( 'not_found', 404 );
 		const xon = await has( env, 'xp' );
-		const [ R, O, F, X ] = await env.DB.batch( [
+		await achTable( env );
+		const [ R, O, F, X, A ] = await env.DB.batch( [
 			env.DB.prepare( `${RANKED} select board, v, car, assist, rk as rank, n from r where user_id = ? order by rk, board` ).bind( user.id ),
 			env.DB.prepare( `${OVERALL} select rank, pts, wins, podiums, boards from ro where user_id = ?` ).bind( user.id ),
 			env.DB.prepare( 'select kind, count(*) as n from found where user_id = ? group by kind' ).bind( user.id ),
 			xon ? env.DB.prepare( 'select total from xp where user_id = ?' ).bind( user.id ) : env.DB.prepare( 'select 0 as total' ),
+			env.DB.prepare( 'select t, pins, title from achievements where user_id = ?' ).bind( user.id ),
 		] );
 		const fc = k => ( F.results.find( r => r.kind === k ) || { n: 0 } ).n;
-		return board( { username: user.username, xp: ( X.results[ 0 ] || { total: 0 } ).total, rows: R.results, overall: O.results[ 0 ] || null, found: { views: fc( 'view' ), tokens: fc( 'token' ) } }, false );
+		return board( { username: user.username, xp: ( X.results[ 0 ] || { total: 0 } ).total, rows: R.results, overall: O.results[ 0 ] || null, ach: achPublic( A.results[ 0 ] ), found: { views: fc( 'view' ), tokens: fc( 'token' ) } }, false );
 
 	},
 

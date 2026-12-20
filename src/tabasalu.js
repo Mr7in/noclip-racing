@@ -498,7 +498,7 @@ export class Tabasalu {
 		this.cones = list.map( ( [ x, z ], i ) => {
 
 			const c = { x, z, y: this.ground( x, z ), h: 0.75, r: 0.22, i, x0: x, z0: z, down: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), t: 0 };
-			c.fell = ( dx, dz ) => this.knock( c, dx, dz );
+			c.what = 'cones'; c.fell = ( dx, dz ) => this.knock( c, dx, dz ); // what: the achievements' counter
 			this.placeCone( c );
 			this.solid( c );
 			return c;

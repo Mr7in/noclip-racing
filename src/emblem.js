@@ -2,8 +2,10 @@
 // player builds a picture from simple shapes, and the same picture rides on the car as a sticker under the driver's mirror).
 // An emblem is up to 24 layers on a 256 x 256 grid. Each layer: shape, centre x, y, size (% of the shape's 100 unit box),
 // rotation in degrees, colour, mirrored. Kept as a short string, the same on the device, on the server and in the live city:
-//   "s,x,y,k,r,rrggbb,f;s,x,y,k,r,rrggbb,f;..."   (s 0..11, x y 0..256, k 10..250, r 0..359, f 0 / 1)
+//   "s,x,y,k,r,rrggbb,f;s,x,y,k,r,rrggbb,f;..."   (s 0..211, x y 0..256, k 10..250, r 0..359, f 0 / 1)
 // A new shape goes at the END of SHAPES (the index is stored). worker/index.js checks the same format (EMBLEM_RE).
+
+import { iconShape, ICON_N } from './achieve-icons.js';
 
 const star = ( () => { const p = []; for ( let i = 0; i < 10; i ++ ) { const a = - Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 22 : 52; p.push( ( r * Math.cos( a ) ).toFixed( 1 ) + ' ' + ( r * Math.sin( a ) ).toFixed( 1 ) ); } return 'M' + p.join( 'L' ) + 'Z'; } )();
 
@@ -22,6 +24,10 @@ export const SHAPES = [
 	{ id: 'wing', name: 'Tiib', svg: '<path d="M-55 10Q-20-40 55-30Q10-10 0 30Q-30 10-55 10Z"/>' },
 	{ id: 'arrow', name: 'Nool', svg: '<path d="M-50-12H10V-35L50 0 10 35V12H-50Z"/>' },
 ];
+// the icons of the achievements (achieve-icons.js, 20 Dec 2026): shape 11 + n is achievement n's, open in the editor from its
+// silver on. They hang behind the twelve, so a thirteenth plain shape has to go behind them.
+export const OWN_SHAPES = SHAPES.length;
+for ( let n = 1; n <= ICON_N; n ++ ) SHAPES.push( { id: 'ach' + n, ach: n, svg: iconShape( n ) } );
 
 // the swatches: the rainbow in two strengths, then white, greys and black (any other colour comes from the picker)
 export const SWATCHES = [
@@ -31,7 +37,7 @@ export const SWATCHES = [
 ];
 
 export const MAX_LAYERS = 24;
-const LAYER_RE = /^(\d{1,2}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),([0-9a-f]{6}),([01])$/;
+const LAYER_RE = /^(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),([0-9a-f]{6}),([01])$/;
 const clamp = ( v, a, b ) => Math.max( a, Math.min( b, Math.round( v ) ) );
 
 export function decode( code ) {
@@ -57,7 +63,7 @@ export function encode( L ) {
 }
 
 // one layer as SVG (inside a 0..256 view box)
-export const layerSVG = ( l, extra = '' ) => `<g${extra} fill="${l.c}" transform="translate(${l.x} ${l.y}) rotate(${l.r}) scale(${( l.k / 100 * ( l.f ? - 1 : 1 ) ).toFixed( 2 )} ${( l.k / 100 ).toFixed( 2 )})">${SHAPES[ l.s ].svg}</g>`;
+export const layerSVG = ( l, extra = '' ) => `<g${extra} fill="${l.c}" color="${l.c}" transform="translate(${l.x} ${l.y}) rotate(${l.r}) scale(${( l.k / 100 * ( l.f ? - 1 : 1 ) ).toFixed( 2 )} ${( l.k / 100 ).toFixed( 2 )})">${SHAPES[ l.s ].svg}</g>`;
 
 // The emblem as an SVG. `bg` = a plate behind it (the avatar's square); the sticker on the car has none.
 export function emblemSVG( L, { bg = '#1d2027', attrs = '' } = {} ) {

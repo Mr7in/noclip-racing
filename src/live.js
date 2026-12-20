@@ -496,6 +496,9 @@ export class Live {
 
 	}
 
+	// where a player of the room is drawn right now, or null (the achievements: driving together, a hello)
+	at( r ) { return r.u && r.dist < LITE_R && Number.isFinite( r.x ) && Number.isFinite( r.z ) ? r : null; }
+
 	// everyone in the room for the maps, in L-EST: { E, N, name, near }
 	dots() {
 

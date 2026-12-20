@@ -1,0 +1,27 @@
+---
+paths:
+  - "src/achieve*.js"
+  - "src/achieve.css"
+  - "scripts/achieve-test.mjs"
+---
+
+# Achievements (20 Dec 2026)
+
+Martin: 200 funny achievements, bronze / silver / gold, all on show from the start with what to do. His picks: no XP and no parts; a
+silver opens the icon as an emblem shape, a gold its name as a title; a tab of its own in Karjäär ("Saavutused"); others see three
+picked badges on the player page and "x % of players have it"; icons in one colour, the tier is the metal. Project doc:
+`claude/achievementid-skoop.md`.
+
+- `src/achieve-list.js`: one line each (number, source, tiers, unit, names and texts in both languages). **The number is the key** in the
+  save, on the server, for the icon and for the emblem shape: never renumber or reuse; new ones at the end, then ICON line, `GROUPS`,
+  worker `ACH_N` and the `< 212` in `emblemOk`. `npm test` (scripts/achieve-test.mjs) checks that they agree and that something counts each source.
+- `src/achievements.js`: counters (`ev( kind, data )` from hooks, `tick` every frame, about 3 µs; `half` twice a second for places) and `derive` (values
+  the game keeps anyway). Tiers never go down. Hooks: `vehicle.onFell( post, kind )`, `game.onAch`, `xp.on.event`, `career.c.ach`, `football.onOut`,
+  `achEv` in main.js. A knocked thing's own counter is its `what` (cones, tape, yield, stopsign). Every call from the game is wrapped: counting must never stop a frame.
+- One body meets a post with several spheres in a step: `down` counts each thing once. `x.wet`: one sinking until the car stands dry.
+- "Night" (24, 59, 127) is the player's own clock, 22..6: the city is always noon.
+- Kept: store `ach` and `achs` (in the account's save, SLOW keys). The tiers, pins and title also go to table `achievements`
+  (POST /api/ach: the best of every device comes back). GET /api/ach: how many players hold each tier, kept 15 min. GET /api/player has `ach`.
+- The notice (`#achn`) is a slim row at the top, held back during a run, more than three at once are one line.
+- Not possible to reach yet: gold of 165 and 166 (wheels and wings still waiting for track records and Live city events).
+- Thresholds were set without playing: tune them in the list. Raising one never takes a medal back.

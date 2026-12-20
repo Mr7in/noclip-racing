@@ -4,7 +4,9 @@
 // Pad: every control is a .nav item; the sliders take left / right (`_side`, main.js navSide). Mouse and touch drag the
 // shapes on the square. Built from the menu's own pieces (ui-tile, ui-label, ui-btn), styles in ui-v2.css "Emblem editor".
 
-import { SHAPES, SWATCHES, MAX_LAYERS, layerSVG, emblemSVG, defaultEmblem } from './emblem.js';
+import { achName } from './achieve-page.js';
+import { ACH_BY } from './achieve-list.js';
+import { SHAPES, OWN_SHAPES, SWATCHES, MAX_LAYERS, layerSVG, emblemSVG, defaultEmblem } from './emblem.js';
 import { ownEmblem, setOwnEmblem, emblemOf } from './avatar.js';
 
 export function initEmblemEditor( c ) {
@@ -47,7 +49,7 @@ export function initEmblemEditor( c ) {
 	root.append( wrap );
 
 	// ---- controls built once ----
-	SHAPES.forEach( ( S, i ) => {
+	SHAPES.slice( 0, OWN_SHAPES ).forEach( ( S, i ) => {
 
 		const b = el( 'button', 'em-shape nav' ); b.title = t( S.name ); b.setAttribute( 'aria-label', t( S.name ) );
 		b.innerHTML = svgOf( `<g fill="currentColor">${S.svg}</g>`, '-60 -60 120 120' );
@@ -55,6 +57,22 @@ export function initEmblemEditor( c ) {
 		shapes.append( b );
 
 	} );
+	// the icons of the player's own silver and gold achievements, newest rows filled in when the editor opens
+	const tAch = el( 'div', 'ui-tile em-box em-achs' ), aLab = el( 'span', 'ui-label' ), aBox = el( 'div', 'em-shapes' ); tAch.append( aLab, aBox ); tShapes.after( tAch );
+	function achShapes() {
+
+		const N = c.achShapes ? c.achShapes() : [];
+		aLab.textContent = `${t( 'Saavutuste kujundid' )} | ${N.length}/200`; aBox.innerHTML = '';
+		if ( ! N.length ) aBox.append( el( 'small', 'em-none', t( 'Hõbedane saavutus avab siin oma ikooni.' ) ) );
+		for ( const n of N ) {
+
+			const i = OWN_SHAPES + n - 1, b = el( 'button', 'em-shape nav' ), name = achName( ACH_BY.get( n ) ); b.title = name; b.setAttribute( 'aria-label', name );
+			b.innerHTML = svgOf( `<g fill="currentColor">${SHAPES[ i ].svg}</g>`, '-60 -60 120 120' );
+			b.onclick = () => add( i ); aBox.append( b );
+
+		}
+
+	}
 	for ( const col of SWATCHES ) {
 
 		const b = el( 'button', 'em-swatch nav' ); b.style.background = col; b.dataset.c = col; b.setAttribute( 'aria-label', col );
@@ -215,7 +233,7 @@ export function initEmblemEditor( c ) {
 
 			const o = ownEmblem();
 			L = ( o || emblemOf( c.user() ) ).map( l => ( { ...l } ) );
-			sel = L.length - 1; hist = [];
+			sel = L.length - 1; hist = []; achShapes();
 			draw();
 
 		},

@@ -96,6 +96,7 @@ export class Ledger {
 		if ( this.mult ) n *= this.mult( kind ); // career.js: double at the Thursday car meet
 		n = Math.round( n );
 		if ( ! ( n > 0 ) ) return 0;
+		if ( ( kind === 'daily' || kind === 'daily_drive' ) && this.on.event ) this.on.event( kind, n );
 		if ( CAPPED.has( kind ) ) {
 
 			const m = Math.floor( performance.now() / 60000 );
@@ -120,6 +121,7 @@ export class Ledger {
 	// the events of the game. `n` is the event's own number (metres, points, seconds, kilometres...)
 	award( kind, n = 1, label ) {
 
+		if ( kind !== 'dist' && this.on.event ) this.on.event( kind, n );
 		switch ( kind ) {
 
 			case 'dist': { // metres driven on the ground

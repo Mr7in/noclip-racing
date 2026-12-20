@@ -214,17 +214,19 @@ export function initHub( c ) {
 
 		const box = $( 'career' ), P = game.progress(), L = xp.level, cr = c.career && c.career();
 		box.innerHTML = ''; box.classList.add( 'c5' );
-		const head = el( 'div', 'c5-head' ), avb = el( 'button', 'c5-av nav' ), av = el( 'span', 'ui-av xl' );
+		const A = c.ach && c.ach(), head = el( 'div', 'c5-head' ), avb = el( 'button', 'c5-av nav' ), av = el( 'span', 'ui-av xl' );
 		av.innerHTML = avatarSVG( avatarOf( account.user, c.store ) );
 		avb.setAttribute( 'aria-label', t( 'Muuda embleemi' ) ); avb.append( av, el( 'span', 'ed', t( 'Muuda' ) ) ); avb.onclick = () => c.openEmblem && c.openEmblem();
 		const who = el( 'div', 'c5-who' ), lv = el( 'div', 'c5-lv' ), xb = el( 'div', 'c5-xp' );
-		lv.append( el( 'b', '', `${t( 'Level' )} ${L}` ), el( 'span', '', t( titleOf( L ) ) ) );
+		lv.append( el( 'b', '', `${t( 'Level' )} ${L}` ), el( 'span', '', A && A.title ? c.achName( A.title ) : t( titleOf( L ) ) ) );
 		xb.append( bar( levelFrac( xp.total ) ), el( 'small', '', L < MAX_LEVEL ? `${num( xp.total )} / ${num( xpFor( L + 1 ) )} XP` : t( 'Kõrgeim level' ) ) );
 		who.append( el( 'span', 'ui-label', account.user || t( 'Külaline' ) ), lv, xb );
 		const LF = c.life ? c.life() : { km: 0, races: 0, ms: 0 }, mins = Math.floor( LF.ms / 60000 ), nums = el( 'div', 'c5-nums' );
 		const n = ( v, k ) => { const d = el( 'div' ); d.append( el( 'b', '', v ), el( 'span', 'ui-label', k ) ); nums.append( d ); };
 		n( `${num( Math.floor( LF.km ) )} km`, t( 'Sõidetud' ) ); n( num( LF.races ), t( 'Võistlust' ) ); n( mins >= 60 ? `${Math.floor( mins / 60 )} h ${mins % 60} min` : `${mins} min`, t( 'Mänguaeg' ) );
-		head.append( avb, who, nums );
+		head.append( avb, who );
+		if ( A && A.pins.length ) { const pb = el( 'div', 'c5-pins' ); for ( const n of A.pins ) { const b = el( 'button', 'nav' ); b.append( c.achBadge( n, A.tier( n ) ) ); b.title = c.achName( n ); b.setAttribute( 'aria-label', b.title ); b.onclick = () => c.openAch( n ); pb.append( b ); } head.append( pb ); }
+		head.append( nums );
 		box.append( head );
 
 		const cols = el( 'div', 'c5-cols' ), left = el( 'div', 'c5-left' ), mid = el( 'div', 'c5-mid' ), right = el( 'div', 'c5-right' );

@@ -619,7 +619,9 @@
   </section>
 
   <section class="screen" id="v-career">
+    <div id="cr-tabs" role="tablist"><button class="tab nav" role="tab" data-t="main" aria-selected="true"><span>Ülevaade</span></button><button class="tab nav" role="tab" data-t="ach" aria-selected="false"><span>Saavutused</span> <em id="cr-ach-n"></em></button></div>
     <div class="scroll career" id="career"></div>
+    <div class="ach" id="ach" hidden></div>
   </section>
 
   <section class="screen" id="v-emblem">
@@ -799,6 +801,7 @@
 </div>
 
 <div id="acprompt" role="dialog" aria-labelledby="acp-t"><button id="acp-x" type="button" aria-label="Sulge">×</button><b id="acp-t"></b><p id="acp-s"></p><div class="row"><button id="acp-go" type="button">Jätka Google'iga</button><button id="acp-mail" type="button">E-postiga</button></div></div>
+<div id="achn" role="status" aria-live="polite"></div>
 <div id="unlock" role="status" aria-live="polite"><img id="ul-img" alt=""><div class="tx"><small>Uus auto avatud</small><b id="ul-name"></b><span id="ul-sub">Ootab garaažis</span></div><button id="ul-try"><kbd id="ul-key"></kbd><span>Proovi kohe</span></button><i id="ul-bar"></i></div>
 <div id="flash"></div>
 <button id="rp-offer" type="button"><b>▶</b><span>Vaata kordust</span><kbd>K</kbd></button>

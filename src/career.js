@@ -511,7 +511,7 @@ export class Career {
 		if ( first ) {
 
 			this.found.food.add( f.k ); c.store.set( 'food1', [ ...this.found.food ] );
-			c.onFound( 'food', f.k );
+			c.onFound( 'food', f.k ); c.ach && c.ach( 'food' );
 			c.xp.add( CAREER_XP.food, t( 'Uus söögikoht' ), 'food' );
 			const have = ch => this.food.filter( q => q.chain === ch && this.found.food.has( q.k ) ).length;
 			if ( have( f.chain ) === this.foodTotal[ f.chain ] && this.foodTotal[ f.chain ] > 1 ) c.xp.add( CAREER_XP.foodChain, f.chain + ' ' + t( 'täis' ), 'food' );
@@ -669,8 +669,10 @@ export class Career {
 			const st = c.store.get( 'cour', { n: 0, day: '', dn: 0 } );
 			st.n ++; if ( st.day !== today() ) { st.day = today(); st.dn = 0; } st.dn ++;
 			c.store.set( 'cour', st );
+			const day0 = !! ( this.poltState().d && this.poltState().d.day === today() && this.poltState().d.done ), k0 = this.shift ? this.shift.streak : 0;
 			const eur = this.delivered( C, now, warm > HOT, st.n, R );
 			const S = this.shift;
+			c.ach && c.ach( 'order', { stars: now, left, bag: C.bag, x: C.x, z: C.z, tip: Math.max( 0, eur - pay( C.d, 0, k0 ) ), n: S.n, day: ! day0 && this.poltState().d.done } );
 			c.game.pop( ( left > 0 ? t( 'KOHAL!' ) : t( 'HILJA, AGA KOHAL' ) ) + '  ' + starText( now ) + '  +' + eurText( eur ), now >= 4 ? 'good' : '', 4.5, `${POLT.name} | ${t( 'reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★ | ${t( 'vahetus' )} ${S.n} ${t( 'tellimust' )}, ${eurText( S.eur )}${S.streak > 0 ? ` | ${t( 'boonus' )} +${Math.min( 5, S.streak ) * 10} %` : ''}` );
 			c.track( 'courier', 'done', String( now ), Math.round( C.t ), Math.round( R.avg * 100 ) );
 			setTimeout( () => this.nextOrder(), 3500 );
@@ -678,6 +680,7 @@ export class Career {
 		} else if ( left < - 60 ) {
 
 			this.courier = null; E.classList.remove( 'on' );
+			c.ach && c.ach( 'dropfood' );
 			const R = this.rate( 1 );
 			c.game.pop( `${POLT.name.toUpperCase()} | ${t( 'TELLIMUS TÜHISTATI' )}`, '', 3, `${starText( 1 )} | ${t( 'Kulleri reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★` );
 			this.endShift();
@@ -716,6 +719,7 @@ export class Career {
 
 		if ( ! this.onOrder ) return;
 		this.c.track( 'courier', 'drop', this.courier ? 'board' : 'pickup', this.courier ? Math.round( this.courier.t ) : 0 );
+		if ( this.courier && this.c.ach ) this.c.ach( 'dropfood' );
 		const R = this.courier ? this.rate( 1 ) : null; // before the food is on board giving up is free
 		this.cancelCourier(); this.endShift(); this.goalT = 0;
 		this.c.toast( t( 'Tellimusest loobutud' ) + ( R ? ` | ${starText( 1 )} | ${t( 'Kulleri reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★` : '' ), R ? 4000 : undefined );

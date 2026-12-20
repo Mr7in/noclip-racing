@@ -449,7 +449,7 @@ export class Football {
 			if ( owner ) for ( const e of [ - 1, 1 ] ) if ( ( s0 - e * hl ) * e <= 0 && ( s - e * hl ) * e > 0 && Math.abs( v ) < L.Q.gw2 && b.p.y - L.cy < L.Q.gh ) {
 
 				L.wait = 2.2; L.net = e;
-				if ( A ) { if ( touch ) { this.netSend( L, true, false ); M.own = ( M.own + 1 ) & 65535; M.owner = me; touch = false; } this.net.send( { t: 'fb', a: 'goal', e, own: M.own } ); }
+				if ( A ) { if ( touch ) { this.netSend( L, true, false ); M.own = ( M.own + 1 ) & 65535; M.owner = me; touch = false; } this.net.send( { t: 'fb', a: 'goal', e, own: M.own } ); this.goalSent = performance.now(); }
 				else if ( this.onGoal ) this.onGoal( L, e, b.touch, b.touchT );
 
 			}

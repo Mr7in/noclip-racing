@@ -25,6 +25,10 @@ import './menu.css';
 import './ui.css';
 import './ui-v2.css';
 import './menu-v4.css';
+import './achieve.css';
+import { Achievements } from './achievements.js'; // the 200 achievements (.claude/rules/achievements.md)
+import { initAchPage, initAchNotice, achBadge, achName } from './achieve-page.js';
+import { ACH_BY } from './achieve-list.js';
 import './pi.css';
 import { initHub } from './hub.js';
 import { avatarSVG, avatarOf, initEmblems, ownEmblem, ownCode, setOwnEmblem } from './avatar.js';
@@ -1113,8 +1117,10 @@ function startPhysics( tries = 3 ) {
 }
 const physReady = startPhysics();
 
+let paintAt = - 1e6;
 function setPaint( v ) {
 
+	if ( S.colors[ S.car ] !== v && performance.now() - paintAt > 1500 ) { paintAt = performance.now(); ach.add( 'paint' ); } // (a drag on the colour picker is one change)
 	S.colors[ S.car ] = v; store.set( 'colors', S.colors );
 	track( 'paint', S.car, typeof v === 'string' ? 'own' : v );
 	for ( const c of [ car, showCar ] ) if ( c && c.id === S.car ) { if ( typeof v === 'string' ) c.setHex( v ); else c.setColor( v ); }
@@ -2014,7 +2020,7 @@ function cycleTabs( d ) {
 
 	let list = null;
 	if ( paused ) list = pauseAt === 'settings' ? $( 'ps-tabs' ) : null;
-	else if ( inMenu ) list = { modes: $( 'ev-tabs' ), boards: $( 'lb-tabs' ), settings: $( 'st-tabs' ) }[ menuView ] || null;
+	else if ( inMenu ) list = { modes: $( 'ev-tabs' ), boards: $( 'lb-tabs' ), settings: $( 'st-tabs' ), career: $( 'cr-tabs' ) }[ menuView ] || null;
 	if ( ! list || ! isShown( list ) ) return;
 	const tabs = [ ...list.querySelectorAll( '[role=tab]' ) ], i = Math.max( 0, tabs.findIndex( b => b.getAttribute( 'aria-selected' ) === 'true' ) );
 	tabs[ ( i + d + tabs.length ) % tabs.length ].click();
@@ -2153,7 +2159,7 @@ function openControls() {
 }
 $( 'p-back' ).onclick = () => pauseBack();
 $( 'p-resume' ).onclick = () => setPaused( false );
-$( 'p-reset' ).onclick = () => { setPaused( false ); resetCar(); };
+$( 'p-reset' ).onclick = () => { setPaused( false ); resetCar(); achEv( 'reset' ); };
 $( 'p-menu' ).onclick = () => { setPaused( false ); openMenu(); };
 $( 'p-garage' ).onclick = () => { setPaused( false ); game.stop(); openGarageFromDrive(); };
 $( 'p-stop' ).onclick = () => { if ( ! game.run && career.onOrder ) { setPaused( false ); career.dropOrder(); return; } if ( game.run && game.run.type === 'fb' && game.run.state === 'run' ) { setPaused( false ); game.endFootball( 'stop' ); return; } if ( game.run && game.run.type === 'drift' && game.run.state === 'run' ) { setPaused( false ); game.endDrift( 'stop' ); return; } const o = circuitResult( game.run ); game.stop(); setPaused( false ); if ( o ) openResults( o ); else toast( t( 'Live linn' ) ); };
@@ -2507,7 +2513,7 @@ function showView( v, o = {} ) {
 	if ( v === 'boards' ) buildBoards();
 	if ( v === 'home' ) paintHomePanels();
 	if ( v === 'home' && hub ) hub.home();
-	if ( v === 'career' && hub ) hub.career();
+	if ( v === 'career' && hub ) setCareerTab( o.tab || 'main' );
 	if ( v === 'emblem' ) emblemEd.open();
 	if ( v !== 'garage' ) garageFromDrive = false;
 	if ( v === 'garage' ) { showIdle = 99; sortGarage(); refreshUI(); warmGarage(); }
@@ -3448,6 +3454,7 @@ function emblemOnCars() {
 let emblemT = 0;
 const emblemEd = initEmblemEditor( {
 	root: $( 'emblem' ), t, user: () => account.user, back: () => menuBack(),
+	achShapes: () => ach.t.map( ( k, i ) => k >= 2 ? i + 1 : 0 ).filter( Boolean ),
 	changed() {
 
 		emblemOnCars(); paintPlayer();
@@ -3482,7 +3489,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
+const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival', 'ach', 'achs' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -4045,6 +4052,15 @@ async function openPlayer( name, quiet ) {
 	if ( ! P ) { lbNote( t( 'Mängijat ei leitud.' ) ); return; }
 	if ( P.overall ) lbNote( `${t( 'Üldarvestus' )}: ${P.overall.rank}. | ${P.overall.pts} p | ${P.overall.wins} × 1.` );
 	{ const B = podiumBadges( P ); if ( B ) lbEl().append( B ); }
+	if ( P.ach && P.ach.gold + P.ach.silver + P.ach.bronze ) { // the achievements: title, the three on show, how many of each metal
+
+		const A = P.ach, d = mkEl( 'div', 'lbach' ), T = ACH_BY.get( A.title );
+		if ( T ) d.append( mkEl( 'b', '', achName( T ) ) );
+		for ( const [ n, k ] of A.pins ) { const a = ACH_BY.get( n ); if ( a ) { const b = achBadge( n, k ); b.title = achName( a ); d.append( b ); } }
+		d.append( mkEl( 'span', '', `${t( 'Saavutused' )} ${A.gold + A.silver + A.bronze}/200 | ${t( 'kulda' )} ${A.gold}` ) );
+		lbEl().append( d );
+
+	}
 	const rows = new Map( P.rows.map( r => [ r.board, r ] ) );
 	let any = false;
 	for ( const [ group, ids ] of allBoards() ) {
@@ -4071,7 +4087,7 @@ function applyLang() {
 	if ( menuView === 'modes' ) buildModeList( false );
 	if ( menuView === 'boards' ) lbRedraw();
 	if ( menuView === 'home' && hub ) hub.home();
-	if ( menuView === 'career' && hub ) hub.career();
+	if ( menuView === 'career' && hub ) setCareerTab( careerTab );
 	for ( const el of document.querySelectorAll( '[data-mp] .ctl button' ) ) el.setAttribute( 'aria-label', t( { prev: 'Eelmine lugu', play: 'Esita / paus', next: 'Järgmine lugu', shuf: 'Juhuslik järjestus', list: 'Esitusloend' }[ el.dataset.a ] ) );
 	for ( const el of document.querySelectorAll( '[data-mp]' ) ) { el.querySelector( '.pl h4' ).textContent = t( 'Esitusloend' ); el.querySelector( '.sk' ).setAttribute( 'aria-label', t( 'Loo asukoht' ) ); el.querySelector( '.vl' ).setAttribute( 'aria-label', t( 'Muusika' ) ); }
 	updateMiniPlayer();
@@ -4151,8 +4167,8 @@ function keyAction( a ) {
 	else if ( a === 'down' ) vehicle.shift( - 1 );
 	else if ( a === 'box' ) { cycle( 'box', 1 ); toast( t( OPTS.box.names[ OPTS.box.values.indexOf( S.aid.box ) ] ) ); }
 	else if ( a === 'cam' ) cycleCam();
-	else if ( a === 'reset' ) rewind();
-	else if ( a === 'horn' ) audio.horn();
+	else if ( a === 'reset' ) { rewind(); achEv( 'reset' ); }
+	else if ( a === 'horn' ) { audio.horn(); achEv( 'horn' ); }
 	else if ( a === 'seat0' ) { if ( cockpitView() ) { S.seat[ car.id ] = [ 0, 0 ]; store.set( 'seat', S.seat ); toast( t( 'Iste algasendis' ) ); } }
 	else if ( a === 'fps' ) $( 'fps' ).style.display = $( 'fps' ).style.display === 'none' ? 'block' : 'none';
 	else if ( a === 'map' ) openMap();
@@ -4688,7 +4704,7 @@ const audio = {
 		this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 0;
 		this.musicLp = this.ctx.createBiquadFilter(); this.musicLp.type = 'lowpass'; this.musicLp.frequency.value = 20000;
 		this.ctx.createMediaElementSource( el ).connect( this.musicLp ).connect( this.musicGain ).connect( this.comp );
-		el.onended = () => { this.ended = true; this.nextTrack(); };
+		el.onended = () => { this.ended = true; achEv( 'song' ); this.nextTrack(); };
 		el.onplay = el.onpause = () => updateMiniPlayer();
 		el.ontimeupdate = el.ondurationchange = () => updateProgress();
 		this.queue = []; this.hist = [];
@@ -5751,7 +5767,7 @@ function updateWater( dt ) {
 	const wl = roads.waterLevel( p.x, p.z );
 	if ( wl !== null && p.y < wl + 0.45 ) {
 
-		if ( ! sink.on ) { sink.on = true; sink.t = 0; audio.splash(); toast( t( 'Auto uppus!' ) ); rumble( 0.8, 0.8, 300 ); }
+		if ( ! sink.on ) { sink.on = true; sink.t = 0; audio.splash(); toast( t( 'Auto uppus!' ) ); rumble( 0.8, 0.8, 300 ); if ( ! inMenu && ! spawning ) achEv( 'sink' ); }
 		sink.t += dt;
 		// water drag, and a buoyancy a little weaker than gravity: a slow sink
 		vehicle.vel.multiplyScalar( Math.exp( - dt * 2.2 ) );
@@ -6362,7 +6378,7 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	// y: the height to stand at where there are floors over each other (the TV tower's ramp); quick: no trip screen
 	goTo: ( x, z, yaw, exact, y, quick ) => { if ( career ) career.jumped( x, z ); keepYaw = yaw === undefined ? null : yaw; spawnAt( new THREE.Vector3( x, 0, z ), exact, quick ); if ( y !== undefined ) spawning.yRef = y; },
 		onMap: () => { miniFW = 0; },
-	onRun: () => hub && hub.runReset(),
+	onRun: () => { if ( hub ) { hub.runReset(); game.onAch && game.onAch( 'run' ); } },
 	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'fb' ? game.startFootball() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
 	onTime: ( id, secs, car, data ) => { track( 'finish', id, car, secs, presetOf( S.aid ) === 'pro' ? 1 : 0 ); account.submit( id, secs, car, presetOf( S.aid ), undefined, data, S.colors[ car ] || 0 ); if ( career ) { career.onTime( id, secs ); if ( ! account.user ) career.askAccount( 'time' ); } },
 	onFound: ( kind, i ) => { if ( kind === 'view' ) account.found( [ i ], [] ); else if ( kind === 'wash' ) { account.found( [], [], [], { wash: [ i ] } ); const q = WASHES.find( q => q.k === i ); track( 'wash', q ? q.ch : '', q ? WASH_KIND[ q.t ] : '', game.found.wash.size ); } else if ( kind === 'charge' ) { account.found( [], [], [], { charge: [ i ] } ); const q = CHARGERS.find( q => q.k === i ); track( 'charge', q ? q.brand : '', q ? String( q.kw ) : '', game.found.charge.size ); } else if ( kind === 'fuel' ) { account.found( [], [], [ i ] ); const st = STATIONS.find( q => q.k === i ); track( 'fuel', st ? st.chain : '', '', game.found.fuel.size ); } else { account.found( [], [ i ] ); badgeClaimed( townOfToken( i ) ); } },
@@ -6419,7 +6435,7 @@ const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, re
 game.skijump = skijump;
 game.football = football; football.onGoal = ( L, e, who, age ) => game.fbGoal( L, e, who, age );
 game.stunt = stuntpark;
-hub = initHub( { life: () => life, myPlaces, eventPic, $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
+hub = initHub( { ach: () => ach, achBadge, achName: n => achName( ACH_BY.get( n ) ), openAch: n => { setCareerTab( 'ach' ); if ( n ) achPage.open( n ); }, life: () => life, myPlaces, eventPic, $, game, xp, account, store, openEmblem: () => showView( 'emblem', { push: true } ), badges: myBadges, specOf, tokensFound, tokensAll, pathThumb, fmtTime, boardInfo, peekCar, openEvent, showView: ( v, o ) => showView( v, { ...o, push: true } ),
 	leaders: () => leadersNow(), districts: () => districtBadges(), carId: () => S.car, piOf: id => tunedPi( id ),
 	setupLine: () => [ 'height', 'susp' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' | ' ),
 	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
@@ -6448,6 +6464,55 @@ xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
 const bkNeutral = () => !! game.run || !! ( game.zone && game.zone.stunt );
 const bkDistrict = ( x, z ) => { const n = career.districtOf( x, z ); return DISTRICTS.findIndex( q => q.name === n ); };
 let bkLaneT = 0, bkLane = null, bkDist = - 1, bkSendT = 60;
+
+// ---------- the achievements (Martin, 20 Dec 2026): src/achievements.js counts, achieve-page.js shows, the worker keeps the tiers ----------
+let achSendT = 0;
+const ach = new Achievements( { store, game, vehicle, career, boonus, live, roads, world, ctl, life: () => life,
+	lane: () => bkLane, district: () => bkDist >= 0 ? DISTRICTS[ bkDist ].name : '', street: () => streetName, carId: () => S.car,
+	piClass: () => piClass( tunedPi( S.car ) ), stock: () => ! fittedParts( S.car ).length, lowest: () => S.height === 2, dirt: () => dirt.lvl, isEv: id => !! ( specOf( id ) || {} ).ev,
+	layers: () => ( ownEmblem() || [] ).length, terrace: p => onTerrace( p ), buses: () => bussipark.buses,
+	runway: ( x, z ) => airport.ramps.findIndex( r => Math.abs( x - r.lx ) < 14 && Math.abs( z - r.lz ) < 25 ),
+	open: { wheels: () => WHEEL_ORDER.filter( wheelIsOpen ).length, wings: () => SPOILER_ORDER.filter( spoilerIsOpen ).length, engine: () => ENGINE_IDS.filter( engineIsOpen ).length,
+		cars: () => CAR_SPECS.filter( c => ! isHidden( c.id ) && carOpen( c.id ) ).length, carsAll: () => CAR_SPECS.filter( c => ! isHidden( c.id ) ).length,
+		shops: () => shopsSeen.size, shopsAll: WORKSHOPS.length, crates: () => CRATES.length - crates.left(), secret: () => secrets.keys().length },
+	places: { port: { x: 1500, z: - 1000 }, fall: { x: - 25250, z: 4795 }, song: { x: 3835, z: - 900 }, viru: { x: 575, z: 12 }, toompea: { x: - 36, z: 28 }, pakri: { x: - 39892, z: 5768 }, freedom: { x: 240, z: 356 }, ulemiste: { x: 3094, z: 1654 }, cliff: { x: - 23720, z: 2020 } },
+	onTier: ( won, first ) => { achNotice.push( won, first ); for ( const [ a, k ] of won ) if ( ! first ) track( 'ach', String( a.n ), String( k ) ); achSendT = performance.now() + 4000; } } );
+const achNotice = initAchNotice( { $, top: () => topSlot(), sound: () => audio.bov && audio.bov( 0.7 ),
+	busy: () => ! started || inMenu || spawning || mapOpen || !! photo || !! replay || !! game.cine || ( paused && ! hub.open ) || ulId || !! ( game.run && game.run.state !== 'done' && ! hub.open ) } );
+const achPage = initAchPage( { $, ach, stats: () => account.achStats(), user: () => account.user, changed: () => { achSendT = performance.now() + 1200; paintCareerTabs(); } } );
+const achEv = ( kind, o ) => { if ( ! started || bench.on ) return; try { ach.ev( kind, o ); } catch ( e ) { achErr( e ); } };
+let achBad = false;
+function achErr( e ) { if ( achBad ) return; achBad = true; console.warn( 'achievements', e ); track( 'error', 'ach', String( e && e.message ).slice( 0, 80 ) ); } // counting must never stop the game
+vehicle.onFell = ( tr, kind ) => achEv( 'fell', { tr, kind } );
+game.onAch = achEv; xp.on.event = ( kind, n ) => achEv( 'xp', { kind, n } ); career.c.ach = achEv;
+football.onOut = () => { if ( Math.hypot( vehicle.vel.x, vehicle.vel.z ) > 0.5 ) achEv( 'ballout' ); };
+let achRowsT = 0;
+function achTick( dt ) { // once a frame while driving
+
+	try { ach.tick( dt ); } catch ( e ) { achErr( e ); }
+	achNotice.tick( dt );
+
+}
+setInterval( () => { // the account: our tiers up (and the other devices' down), the places on the boards
+
+	const now = performance.now();
+	if ( ! account.user ) return;
+	if ( achSendT && now > achSendT ) { achSendT = 0; account.achSend( { t: ach.t.join( '' ), pins: ach.pins, title: ach.title } ).then( j => { if ( j && typeof j.t === 'string' ) ach.merge( j.t ); } ); }
+	if ( started && now > achRowsT ) { achRowsT = now + 600000; account.player( account.user ).then( P => { if ( P && P.rows ) ach.topRows( P.rows ); } ); }
+
+}, 2000 );
+// Karjäär's two tabs: Ülevaade (hub.js career) and Saavutused
+let careerTab = 'main';
+function paintCareerTabs() {
+
+	const C = ach.counts();
+	$( 'cr-ach-n' ).textContent = `${C.any}/${C.all}`;
+	for ( const b of $( 'cr-tabs' ).children ) b.setAttribute( 'aria-selected', b.dataset.t === careerTab );
+	$( 'career' ).hidden = careerTab !== 'main'; $( 'ach' ).hidden = careerTab !== 'ach';
+
+}
+function setCareerTab( id, focus ) { careerTab = id; paintCareerTabs(); if ( id === 'ach' ) { achPage.render(); paintCareerTabs(); if ( ! achSendT ) achSendT = 1; } else { ach.check( true ); paintCareerTabs(); hub.career(); } if ( focus ) focusOn( $( 'cr-tabs' ).querySelector( '[aria-selected=true]' ) ); }
+for ( const b of $( 'cr-tabs' ).children ) b.onclick = () => setCareerTab( b.dataset.t, true );
 const bkSent = {};
 function boonusTick( dt ) {
 
@@ -6937,7 +7002,7 @@ function navTick( dt ) {
 	NAV_CAR.x = vehicle.pos.x; NAV_CAR.z = vehicle.pos.z; NAV_CAR.yaw = vehicle.yaw; NAV_CAR.speed = vehicle.speed || 0;
 	const playing = ! paused && ! inMenu;
 	nav.update( playing ? dt : 0, NAV_CAR, navMission(), ( navLineT -= dt ) <= 0 ? ( navLineT = 0.25, navStreetLine = navStreet() ) : navStreetLine );
-	if ( nav.arrived ) { const A = nav.arrived; nav.arrived = null; game.pop( t( 'KOHAL' ), '', 2.5, A.label || '' ); track( 'nav', 'arrive', A.src || '' ); }
+	if ( nav.arrived ) { const A = nav.arrived; nav.arrived = null; achEv( 'nav' ); game.pop( t( 'KOHAL' ), '', 2.5, A.label || '' ); track( 'nav', 'arrive', A.src || '' ); }
 	navCard( dt );
 
 }
@@ -8862,7 +8927,7 @@ function frame( now ) {
 	updateCockpit( dt );
 
 	stage( 'audio' );
-	if ( vehicle.impact > 0.15 && ! lastBang ) { audio.bang( vehicle.impact, vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); if ( started && ! inMenu && ! spawning ) { boonus.hit( vehicle.hitKind, vehicle.impact, bkNeutral(), bkDist ); if ( ! wash.busy && ! wash.gun && dirt.bump( vehicle.hitKind, vehicle.impact ) ) game.pop( t( 'AUTO ON MUST' ), '', 3.5, t( 'Pesulad on kaardil helesinised' ) ); } } // (a hit dirties the car too: trees, fences, walls)
+	if ( vehicle.impact > 0.15 && ! lastBang ) { if ( ! inMenu && ! spawning ) achEv( 'hit', { kind: vehicle.hitKind } ); audio.bang( vehicle.impact, vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); if ( started && ! inMenu && ! spawning ) { boonus.hit( vehicle.hitKind, vehicle.impact, bkNeutral(), bkDist ); if ( ! wash.busy && ! wash.gun && dirt.bump( vehicle.hitKind, vehicle.impact ) ) game.pop( t( 'AUTO ON MUST' ), '', 3.5, t( 'Pesulad on kaardil helesinised' ) ); } } // (a hit dirties the car too: trees, fences, walls)
 	lastBang = vehicle.impact > 0.15;
 	vehicle.impact *= Math.exp( - dt * 6 );
 	// what the tyres sound like: wheelspin and lock-up, and the slide angle of a drift
@@ -8916,7 +8981,7 @@ function frame( now ) {
 	// the words on the light pillars (src/beacons.js): what each one is and what to do there
 	// the career's three numbers (prototype "Karjäär", 15 Dec 2026): kilometres driven and time played, counted here, kept on
 	// this device (store 'life'); races are counted when the results open
-	if ( ! spawning && ! inMenu && ! paused && started && ! bench.on && dt > 0 && dt < 0.5 ) { life.ms += dt * 1000; life.km += Math.min( 120, Math.abs( vehicle.speed || 0 ) ) * dt / 1000; if ( ( life.dirty += dt ) > 15 ) saveLife(); }
+	if ( ! spawning && ! inMenu && ! paused && started && ! bench.on && dt > 0 && dt < 0.5 ) { achTick( dt ); life.ms += dt * 1000; life.km += Math.min( 120, Math.abs( vehicle.speed || 0 ) ) * dt / 1000; if ( ( life.dirty += dt ) > 15 ) saveLife(); }
 	if ( ! spawning && ! inMenu && ! mapOpen && ! paused && started && game.beacons ) beaconLabels.frame( camera, game.beacons.labelItems(), career.keyName(), dt ); else beaconLabels.hide();
 	updateBadges( dt );
 	if ( ! inMenu || menuView === 'settings' ) drawTacho(); // settings: the rev counter shows as a live preview
@@ -8933,7 +8998,7 @@ if ( import.meta.env.DEV ) window.__tr = { nav, karts: KARTS, football, maarjama
 boot();
 
 // test hooks
-window.__game = { pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note
@@ -9010,6 +9075,7 @@ async function devSave() {
 		const r = await account.devMark( { ...shot, d, kinds: devKinds.size ? [ ...devKinds ] : [ 'muu' ], sev: devSev, note: devRobot ? $( 'dv-note' ).value.trim() : '' } );
 		devShot = null;
 		setPaused( false );
+		if ( r && r.xp ) ach.add( 'mark' );
 		if ( r && r.xp ) xp.add( r.xp, t( r.dup ? 'Kaardipatrull: mina ka' : 'Kaardiviga märgitud' ), 'patrol' );
 		toast( r && r.own ? t( 'Sa oled selle vea juba märkinud' ) : r && r.again ? t( 'See viga on sinult juba kirjas' ) : r && r.dup ? t( 'Juba teada, aitäh! Märkijaid: %n' ).replace( '%n', r.n ) : t( 'Kaardiviga märgitud. Parandus tuleb automaatselt.' ), 2600 );
 		track( 'patrol', r && r.dup ? 'dup' : 'new', d );
@@ -9030,6 +9096,7 @@ async function devAnswer( ok ) {
 		patrolTasks = ( patrolTasks || [] ).filter( q => q.id !== task.id );
 		devShot = null;
 		setPaused( false );
+		if ( r ) ach.add( 'check' );
 		if ( r && r.xp ) xp.add( r.xp, t( 'Kaardipatrull: kontrollitud' ), 'patrol' );
 		toast( ok ? t( 'Aitäh! Märgitud korras olevaks.' ) : t( 'Aitäh! Viga läheb uuesti parandusse.' ), 2600 );
 		track( 'patrol', ok ? 'check-ok' : 'check-no', task.d || '' );

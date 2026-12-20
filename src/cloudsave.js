@@ -18,11 +18,11 @@ export const SAVE_KEYS = [
 	'car', 'colors', 'rims', 'wheels', 'stance', 'spoilers', 'aero', 'shops', 'shopAsked', 'engine', 'height', 'tune', 'parts', 'partsShown', 'unlocksShown', 'xpkeep', 'starter',
 	// progress the server does not hold elsewhere: onboarding, districts, the courier and Polt, the daily run, fuel, battery,
 	// dirt, drift zones, jumps, football, speed cameras, Boonusklass, lifetime numbers
-	'played', 'onb', 'distDone', 'acp', 'sess', 'cour', 'courBest', 'courR', 'polt', 'daily', 'tank', 'batt', 'dirt1', 'dz1', 'jumps', 'sj1', 'sjs1', 'hp1', 'fb1', 'fbg', 'drift', 'cams', 'evday', 'life', 'bk',
+	'played', 'onb', 'distDone', 'acp', 'sess', 'cour', 'courBest', 'courR', 'polt', 'daily', 'tank', 'batt', 'dirt1', 'dz1', 'jumps', 'sj1', 'sjs1', 'hp1', 'fb1', 'fbg', 'drift', 'cams', 'evday', 'life', 'bk', 'ach', 'achs',
 ];
 const PREFIX = [ 'plate.' ]; // every car's number plate (car.js writes tsoit2.plate.<id>)
 // these change all the time while driving: sent at most every two minutes (and when the page is put away)
-const SLOW = new Set( [ 'tank', 'batt', 'dirt1', 'life', 'sess', 'played', 'bk' ] );
+const SLOW = new Set( [ 'tank', 'batt', 'dirt1', 'life', 'sess', 'played', 'bk', 'ach', 'achs' ] );
 const KEYSET = new Set( SAVE_KEYS );
 const ours = k => KEYSET.has( k ) || PREFIX.some( p => k.startsWith( p ) && k.length <= 32 );
 

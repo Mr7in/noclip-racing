@@ -192,7 +192,7 @@ export class Raceway {
 	post( x, z, y, h, r ) { const k = Math.floor( x / 16 ) + ',' + Math.floor( z / 16 ); let c = this.cells.get( k ); if ( ! c ) this.cells.set( k, c = [] ); c.push( { type: - 1, solid: true, x, z, y, h, r, fallen: false, fell() {} } ); }
 
 	// a post of something a car knocks flat
-	soft( x, z, y, h, r, it ) { const k = Math.floor( x / 16 ) + ',' + Math.floor( z / 16 ); let c = this.cells.get( k ); if ( ! c ) this.cells.set( k, c = [] ); c.push( { type: - 1, solid: false, x, z, y, h, r, fallen: false, item: it, fell( dx, dz ) { fall( it, dx, dz ); } } ); }
+	soft( x, z, y, h, r, it ) { const k = Math.floor( x / 16 ) + ',' + Math.floor( z / 16 ); let c = this.cells.get( k ); if ( ! c ) this.cells.set( k, c = [] ); c.push( { type: - 1, solid: false, x, z, y, h, r, fallen: false, item: it, what: it && it.what, fell( dx, dz ) { fall( it, dx, dz ); } } ); }
 
 	// over water a thing stands on the bridge (Kloostrimetsa's tape posts stood in the Pirita river under the bridge)
 	ground( x, z ) { const W = this.world, h = W.height( x, z ), dk = W.roads && W.roads.deckOnly ? W.roads.deckOnly( x, z ) : NaN; this.noKerb = true; const y = W.ground( x, z, W.heightRaw( x, z ) < - 0.35 ? h + 20 : dk > h + 1 ? dk + 0.5 : h + 3 ); this.noKerb = false; return y; } // without the kerbs: what everything here is laid on (on a deck where the deck is the only street there)
@@ -387,6 +387,7 @@ export class Raceway {
 			for ( let i = 0; i + 3 < l.length; i += 2, k ++ ) {
 
 				const ax = l[ i ], az = l[ i + 1 ], bx = l[ i + 2 ], bz = l[ i + 3 ], ya = this.ground( ax, az ), yb = this.ground( bx, bz ), it = item( ax, ya, az );
+				it.what = 'tape';
 				soft.add( box( 0.035, 1.05, 0.035, ax, ya + 0.52, az, k % 2 ? 0xf3f3ef : 0xd8281e ), it );
 				// the tape: thin bands, red and white every half metre, a little sag in the middle
 				const d = Math.hypot( bx - ax, bz - az ), m = Math.max( 2, Math.round( d / 0.5 ) ), nx = ( bz - az ) / ( d || 1 ) * 0.004, nz = - ( bx - ax ) / ( d || 1 ) * 0.004;
@@ -425,6 +426,7 @@ export class Raceway {
 		for ( const v of I.tsign || [] ) {
 
 			const [ x, z, yaw, type ] = v, y = this.ground( x, z ), it = item( x, y, z );
+			it.what = type === 1 ? 'stopsign' : 'yield';
 			soft.add( box( 0.06, 2.6, 0.06, x, y + 1.3, z, 0x9a9da2 ), it );
 			const plate = ( row, h, sz ) => { const f = new THREE.PlaneGeometry( sz, sz ), uv = f.attributes.uv; for ( let q = 0; q < 4; q ++ ) uv.setY( q, q < 2 ? 1 - row / 3 : 1 - ( row + 1 ) / 3 ); f.rotateY( yaw ); f.translate( x + Math.sin( yaw ) * 0.04, y + h, z + Math.cos( yaw ) * 0.04 ); ts.add( f, it ); };
 			plate( type === 1 ? 1 : 0, 2.25, 0.9 );

@@ -1,0 +1,72 @@
+/* Achievements (20 Dec 2026): Karjäär's second tab, the badge, the notice at the top, the player page's line. Tokens from ui.css. */
+#cr-tabs { display:flex; gap:.29rem; padding:1rem 2.86rem 0; }
+#cr-tabs .tab { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:baseline; gap:.57rem; padding:.57rem 1.14rem .64rem; border-bottom:3px solid transparent; font:600 1.29rem/1 var(--ui-display); letter-spacing:.06em; text-transform:uppercase; color:var(--ui-ink-2); }
+#cr-tabs .tab:hover, #cr-tabs .tab.focus { color:var(--ui-ink); background:var(--ui-surface); }
+#cr-tabs .tab[aria-selected=true] { color:var(--ui-focus-hi); border-bottom-color:var(--ui-focus); }
+#cr-tabs em { font:600 1rem/1 var(--ui-mono); color:inherit; opacity:.8; }
+#v-career.on { display:flex; flex-direction:column; }
+#v-career > .career, #v-career > .ach { flex:1 1 auto; min-height:0; height:auto; position:relative; inset:auto; }
+#v-career > [hidden] { display:none !important; }
+
+/* the badge: a plate with one cut corner each side, flat metal, the icon dark on it; not reached = outline only */
+.ab { --m:transparent; flex:none; display:grid; place-items:center; width:3.43rem; height:3.43rem; color:#15171d; background:var(--m); clip-path:polygon(22% 0,100% 0,100% 78%,78% 100%,0 100%,0 22%); }
+.ab svg { display:block; width:68%; height:68%; }
+.ab.t0 { color:var(--ui-muted); background:var(--ui-surface-3); }
+.ab.t1 { --m:var(--ui-bronze); } .ab.t2 { --m:var(--ui-silver); } .ab.t3 { --m:var(--ui-gold); }
+.ab.xl { width:5.71rem; height:5.71rem; }
+.ab.empty { background:var(--ui-surface-2); }
+
+.ach { display:flex; flex-direction:column; gap:1.14rem; padding:1.14rem 2.86rem; }
+.asum { display:flex; align-items:center; gap:2rem; flex:none; }
+.abig { display:flex; align-items:baseline; gap:.5rem; }
+.abig b { font:italic 700 3.14rem/1 var(--ui-display); color:var(--ui-focus); } .abig span { font:600 1.43rem/1 var(--ui-mono); color:var(--ui-ink-2); }
+.amet { display:flex; align-items:center; gap:.5rem; } .amet i, .arow i { flex:none; width:.86rem; height:.86rem; transform:rotate(45deg); background:var(--m); }
+.amet b { font:700 1.43rem/1 var(--ui-mono); } .amet span { font:600 1rem/1 var(--ui-display); letter-spacing:.06em; text-transform:uppercase; color:var(--ui-ink-2); }
+.amet.t1, .arow.t1 { --m:var(--ui-bronze); } .amet.t2, .arow.t2 { --m:var(--ui-silver); } .amet.t3, .arow.t3 { --m:var(--ui-gold); }
+.apins { margin-left:auto; display:flex; align-items:center; gap:.57rem; } .apins .ui-label { margin-right:.43rem; }
+
+.acols { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:17rem minmax(0,1fr) 23rem; gap:1.43rem; }
+.agroups, .agrid, .adet { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+.agroups { display:flex; flex-direction:column; gap:.14rem; }
+.agr { all:unset; box-sizing:border-box; flex:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:.7rem; padding:.57rem .86rem; border-left:3px solid transparent; color:var(--ui-ink-2); }
+.agr b { font:600 1.14rem/1.1 var(--ui-display); } .agr em { font:600 .93rem/1 var(--ui-mono); font-style:normal; color:var(--ui-muted); }
+.agr:hover, .agr.focus { background:var(--ui-surface); color:var(--ui-ink); }
+.agr[aria-selected=true] { background:var(--ui-surface); color:var(--ui-ink); border-left-color:var(--ui-focus); }
+.agr:nth-child(3) { margin-bottom:.86rem; }
+.agrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:max-content; gap:.57rem; align-content:start; }
+.acard { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:1rem; padding:.79rem 1rem .79rem .86rem; background:var(--ui-surface); border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); }
+.acard:hover, .acard.focus, .acard.on { border-color:var(--ui-focus); }
+.acard .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:.29rem; }
+.acard b { font:600 1.21rem/1.1 var(--ui-display); color:var(--ui-ink); }
+.acard small { font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
+.acard .ln { display:flex; align-items:center; gap:.7rem; margin-top:.14rem; }
+.acard .ui-bar { flex:1; height:.29rem; } .acard em { flex:none; font:600 .93rem/1 var(--ui-mono); font-style:normal; color:var(--ui-ink-2); } .acard em.done { color:var(--ui-gold); }
+.anone { grid-column:1 / -1; font:400 1.07rem/1.4 var(--ui-body); color:var(--ui-ink-2); }
+
+.adet { display:flex; flex-direction:column; gap:1rem; padding:1.43rem; background:var(--ui-surface); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); align-self:start; max-height:100%; box-sizing:border-box; }
+.adet[hidden] { display:none; }
+.ah { display:flex; gap:1.14rem; align-items:center; } .ah h3 { margin:0; font:italic 700 1.71rem/1.05 var(--ui-display); text-transform:uppercase; color:var(--ui-ink); } .ah p { margin:.43rem 0 0; font:400 1rem/1.35 var(--ui-body); color:var(--ui-ink-2); }
+.arows { display:flex; flex-direction:column; gap:.21rem; }
+.arow { display:grid; grid-template-columns:1rem 5rem minmax(0,1fr) auto; gap:.86rem; align-items:center; padding:.64rem .86rem; background:var(--ui-surface-2); opacity:.62; } .arow.has { opacity:1; }
+.arow b { font:600 1.07rem/1 var(--ui-display); } .arow span { font:600 1.07rem/1.1 var(--ui-mono); } .arow em { font:500 .93rem/1 var(--ui-mono); font-style:normal; color:var(--ui-ink-2); }
+.adet p.ashare, .adet p.anow, .adet p.agive { margin:0; font:400 1rem/1.35 var(--ui-body); color:var(--ui-ink-2); } .adet p.anow { color:var(--ui-ink); }
+.aact { display:flex; flex-wrap:wrap; gap:.57rem; }
+
+body.nrw #cr-tabs { padding:.57rem .86rem 0; }
+body.nrw .ach { padding:.86rem; overflow-y:auto; gap:.86rem; }
+body.nrw .asum { flex-wrap:wrap; gap:.86rem 1.14rem; } body.nrw .abig b { font-size:2.3rem; } body.nrw .amet span { display:none; } body.nrw .apins { margin-left:0; width:100%; } body.nrw .apins .ab { width:2.86rem; height:2.86rem; }
+body.nrw .acols { display:flex; flex-direction:column; flex:none; }
+body.nrw .agroups { flex:none; flex-direction:row; overflow-x:auto; overflow-y:hidden; margin:0 -.86rem; padding:0 .86rem; touch-action:pan-x; }
+body.nrw .agr { border-left:0; border-bottom:3px solid transparent; white-space:nowrap; } body.nrw .agr[aria-selected=true] { border-bottom-color:var(--ui-focus); } body.nrw .agr:nth-child(3) { margin:0; }
+body.nrw .agrid { order:3; flex:none; overflow:visible; grid-template-columns:minmax(0,1fr); } body.nrw .adet { order:2; flex:none; align-self:stretch; max-height:none; overflow:visible; padding:1rem; }
+body.short .acols { grid-template-columns:13rem minmax(0,1fr) 19rem; } body.short .ach { padding:.7rem 1.43rem; gap:.57rem; }
+
+.c5-pins { display:flex; gap:.57rem; flex:none; } .c5-pins button { all:unset; cursor:pointer; } .c5-pins .ab { width:4rem; height:4rem; }
+.lbach { display:flex; flex-wrap:wrap; align-items:center; gap:.57rem; padding:.57rem 0; } .lbach b { width:100%; font:italic 700 1.29rem/1 var(--ui-display); color:var(--ui-focus); } .lbach .ab { width:2.86rem; height:2.86rem; } .lbach span:last-child { font:500 1rem/1.2 var(--ui-mono); color:var(--ui-ink-2); }
+.em-achs .em-shapes { max-height:13rem; overflow-y:auto; scrollbar-width:thin; } .em-none { grid-column:1 / -1; font:400 .93rem/1.35 var(--ui-body); color:var(--ui-ink-2); }
+
+#achn { position:fixed; left:50%; top:12px; z-index:60; box-sizing:border-box; display:flex; align-items:center; gap:.86rem; max-width:calc(100vw - 1.7rem); padding:.57rem 1.14rem .57rem .7rem; background:var(--ui-surface); color:var(--ui-ink); border-radius:var(--ui-r-md); transform:translate(-50%,-.6rem); opacity:0; pointer-events:none; transition:opacity var(--ui-base) var(--ui-ease), transform var(--ui-base) var(--ui-ease); }
+#achn.on { opacity:1; transform:translate(-50%,0); }
+#achn .tx { display:flex; flex-direction:column; gap:.1rem; min-width:0; } #achn small { font:600 .86rem/1.2 var(--ui-body); letter-spacing:.11em; text-transform:uppercase; color:var(--ui-focus); }
+#achn b { font:600 1.43rem/1.05 var(--ui-display); } #achn .tx span { font:400 .93rem/1.2 var(--ui-body); color:var(--ui-ink-2); }
+@media (prefers-reduced-motion:reduce) { #achn { transition:none; } }

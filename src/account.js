@@ -76,6 +76,9 @@ export const account = {
 
 	// player emblems (src/emblem.js, src/avatar.js): several players' at once ( names -> { name: code } ), and this player's own
 	async emblems( names ) { const j = await call( 'emblems?u=' + names.map( encodeURIComponent ).join( ',' ) ); return ( j && j.emblems ) || {}; },
+	// achievements: how many players hold each; our own tiers up, every device's together back
+	async achStats() { try { return await call( 'ach' ); } catch { return null; } },
+	async achSend( b ) { if ( ! session ) return null; try { return await call( 'ach', { method: 'POST', auth: true, body: b } ); } catch { return null; } },
 	async emblemGet() { if ( ! session ) return null; try { return ( await call( 'emblem', { auth: true } ) ).code || ''; } catch { return null; } },
 	async emblemSet( code ) { if ( ! session ) return false; try { await call( 'emblem', { method: 'POST', auth: true, body: { code } } ); return true; } catch { return false; } },
 

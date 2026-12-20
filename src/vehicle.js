@@ -354,6 +354,7 @@ export class Vehicle {
 					if ( ! tr.fallen && sp > 0.3 ) {
 
 						world.fellTree( tr, this.vel.x / sp, this.vel.z / sp, sp );
+						if ( this.onFell ) this.onFell( tr, this._kind ); // the achievements count it (achievements.js)
 						// the speed a stack takes: all of `loss` met head on, a quarter of it when the car only brushes along the wall
 						this.vel.multiplyScalar( 1 - tr.loss * Math.min( 1, Math.max( 0.25, - vn / sp ) ) );
 						if ( sp > 2 ) { this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind; }
@@ -368,6 +369,7 @@ export class Vehicle {
 
 					const sp = Math.hypot( this.vel.x, this.vel.z ) || 1;
 					world.fellTree( tr, this.vel.x / sp, this.vel.z / sp, sp );
+					if ( this.onFell ) this.onFell( tr, this._kind );
 					this.vel.multiplyScalar( 1 - ( tr.loss !== undefined ? tr.loss : tr.r < 0.27 ? 0.03 : 0.2 * Math.min( 1, tr.h / 20 ) ) );
 					this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind;
 

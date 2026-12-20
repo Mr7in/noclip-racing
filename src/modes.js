@@ -427,6 +427,7 @@ export class Game {
 		if ( C.on && this.zone === r.Z && C.score >= 50 ) { const s = Math.round( C.score ); r.score += s; r.combos ++; r.top = Math.max( r.top, s ); this.xp && this.xp.award( 'drift', s ); }
 		C.reset();
 		r.state = 'done'; r.score = Math.round( r.score );
+		this.onAch && this.onAch( 'driftrun', { stunt: !! r.Z.stunt } );
 		const prev = this.dzBest[ r.Z.id ] || 0, isBest = r.score > prev;
 		if ( isBest ) { this.dzBest[ r.Z.id ] = r.score; this.store.set( 'dz1', this.dzBest ); this.onScore && this.onScore( r.id, r.score, this.vehicle.spec.id ); if ( prev ) this.xp && this.xp.award( 'record', 1, 'Drifti rekord' ); }
 		const o = { kind: 'drift', id: r.id, idx: r.idx, name: r.Z.name, score: r.score, prev, isBest, combos: r.combos, top: r.top, why, t: Math.min( r.t, r.dur ) };
@@ -565,7 +566,8 @@ export class Game {
 			F.netGoal( j );
 			if ( ! mp ) return;
 			mp.sc = j.score;
-			if ( j.by === me ) { mp.mine ++; this.fbGoals ++; this.store.set( 'fbg', this.fbGoals ); this.onScore && this.onScore( 'fb.goals', this.fbGoals, this.vehicle.spec.id ); }
+			if ( ! j.by && j.team !== mp.team && performance.now() - ( F.goalSent || - 1e6 ) < 4000 ) this.onAch && this.onAch( 'own' ); // we drove it in, for them
+			if ( j.by === me ) { mp.mine ++; this.onAch && this.onAch( 'goal', { game: mp.mine } ); this.fbGoals ++; this.store.set( 'fbg', this.fbGoals ); this.onScore && this.onScore( 'fb.goals', this.fbGoals, this.vehicle.spec.id ); }
 			this.pop( `${t( 'VÄRAV!' )} ${t( TEAMS[ j.team ] )}`, j.team === mp.team ? 'good' : 'bad', 2.2, `${j.by === me ? t( 'sinu värav' ) : j.u || t( 'omavärav' )} | ${j.score[ 0 ]} : ${j.score[ 1 ]}` );
 			if ( j.team === mp.team ) this.audio.bov && this.audio.bov( 0.7 );
 
@@ -575,6 +577,7 @@ export class Game {
 			if ( ! mp || mp.state === 'done' ) return;
 			mp.state = 'done'; mp.sc = j.score;
 			const a = j.score[ mp.team ], b = j.score[ 1 - mp.team ];
+			if ( a > b && j.why !== 'left' ) this.onAch && this.onAch( 'fbwin' );
 			this.pop( j.why === 'left' ? t( 'VASTANE LAHKUS' ) : a > b ? t( 'VÕIT' ) : a < b ? t( 'KAOTUS' ) : t( 'VIIK' ), a >= b ? 'good' : '', 4, `${t( 'KODU' )} ${j.score[ 0 ]} : ${j.score[ 1 ]} ${t( 'KÜLALISED' )} | ${t( 'sinu väravad' )} ${mp.mine}` );
 			F.match( false );
 			setTimeout( () => { if ( this.run === mp ) { mp.mp = false; this.stop(); } }, 4000 );
@@ -631,11 +634,11 @@ export class Game {
 		if ( r && r.type === 'fb' ) {
 
 			if ( ! L.P.arena || r.state !== 'run' || r.mp ) return; // (a match's goals come from the room: fbNet)
-			r.score ++;
+			r.score ++; this.onAch && this.onAch( 'goal', { game: r.score } );
 			this.pop( t( 'VÄRAV!' ), 'good', 2.2, `${r.score} | ${t( 'pall tuleb keskele tagasi' )}` );
 			this.audio.bov && this.audio.bov( 0.7 );
 
-		} else if ( ! r ) this.pop( t( 'VÄRAV!' ), 'good', 1.8, L.P.n || '' );
+		} else if ( ! r ) { this.pop( t( 'VÄRAV!' ), 'good', 1.8, L.P.n || '' ); this.onAch && this.onAch( 'goal', { pitch: Math.round( L.P.x ) + ',' + Math.round( L.P.z ) } ); }
 
 	}
 
@@ -661,6 +664,7 @@ export class Game {
 
 		const r = this.run;
 		if ( ! r ) return false;
+		this.onAch && this.onAch( 'restart' );
 		if ( r.type === 'sprint' ) this.startSprint( this.data.sprints.indexOf( r.S ) );
 		else if ( r.type === 'drift' ) this.startDrift( r.idx );
 		else if ( r.type === 'skijump' ) this.startSkiJump();
@@ -979,6 +983,7 @@ export class Game {
 	// XP for a finished lap or sprint: the run itself, a personal best, the rival beaten
 	finishXp( r, t, km, isBest ) {
 
+		this.onAch && this.onAch( 'finish', { r, t, isBest } );
 		const X = this.xp;
 		if ( ! X ) return;
 		X.award( 'lap', km, r.type === 'sprint' ? 'Sprint läbitud' : r.T && r.T.gym ? 'Vigursõit läbitud' : 'Ring läbitud' );
@@ -1081,6 +1086,7 @@ export class Game {
 
 				const subs = [ res.maxDeg + '°', res.maxKmh + ' km/h', '×' + res.mult.toFixed( 1 ), ...res.tags.map( x => t( x ) ) ];
 				this.xp && this.xp.award( 'drift', s );
+				this.onAch && this.onAch( 'combo', res );
 				if ( ! this.driftBest || s > this.driftBest.v ) { this.driftBest = { v: s, car: v.spec.id }; this.store.set( 'drift', this.driftBest ); this.onScore && this.onScore( 'drift', s, v.spec.id ); this.xp && this.xp.award( 'record', 1, 'Drifti rekord' ); }
 				if ( R && this.zone === R.Z ) subs.unshift( t( 'kokku' ) + ' ' + Math.round( R.score ).toLocaleString( 'et-EE' ) );
 				this.pop( `${this.zone && this.zone.stunt ? t( 'KOMBO' ) : 'DRIFT'} | ${s}`, 'good', 2.6, subs.join( ' | ' ) );
@@ -1244,11 +1250,13 @@ export class Game {
 		const inStunt = this.zone && this.zone.stunt;
 		if ( body || up.y < 0.55 || K.hit > 0.45 ) {
 
+			this.onAch && this.onAch( 'land', { ok: false, K, ski } );
 			if ( inStunt && this.combo.on ) this.combo.reset(); // a crash loses the combo the jump was part of
 			if ( ski !== null ) this.skiResult( ski, false ); else this.pop( t( 'HÜPE KATKES' ), 'bad', 1.8, `${K.kick ? t( K.kick.name ) + ' | ' : K.sj ? t( K.sj.name ) + ' | ' : ''}${K.d.toFixed( 1 )} m | ${t( 'maandu ratastele' )}` );
 			return;
 
 		}
+		this.onAch && this.onAch( 'land', { ok: true, K, ski } );
 		const car = v.spec.name || v.spec.id, B = this.jumpBest, recs = [];
 		for ( const [ k, val, label ] of [ [ 'dist', K.d, 'pikkus' ], [ 'air', K.t, 'õhus' ], [ 'h', Math.max( 0, K.h ), 'kõrgus' ] ] ) {
 
@@ -1398,6 +1406,7 @@ export class Game {
 
 		} else if ( ( this.fuelCool[ st.k ] || 0 ) <= this.t ) this.xp && this.xp.award( 'refuel' );
 		this.fuelCool[ st.k ] = this.t + 600;
+		this.onAch && this.onAch( 'refuel' );
 		Object.assign( this.cell, { lvl: 1, warn: false, dry: false } ); this.keepCell( true );
 		this.onMap && this.onMap(); // the station's mark on the minimap turns grey
 		this.xp && this.xp.boost();
@@ -1430,6 +1439,7 @@ export class Game {
 
 		if ( this.plugNew !== c && ( this.plugCool[ c.k ] || 0 ) <= this.t ) this.xp && this.xp.award( 'recharge' );
 		this.plugNew = null; this.plugCool[ c.k ] = this.t + 600;
+		this.onAch && this.onAch( 'charged' );
 		this.xp && this.xp.boost();
 		this.pop( t( 'AKU TÄIS' ), 'good', 3.2, `${c.brand} | +25 % XP 5 min` );
 
@@ -1442,6 +1452,7 @@ export class Game {
 
 		const have = k => WASHES.filter( s => ( ! k || s.ch === k ) && this.found.wash.has( s.k ) ).length;
 		const first = ! this.found.wash.has( w.k ), dirty = before >= 0.25 && full;
+		this.onAch && this.onAch( 'washed', { dirty, full, self: w.t === 1 } );
 		if ( first ) {
 
 			this.found.wash.add( w.k ); this.store.set( 'wash1', [ ...this.found.wash ] ); this.onFound && this.onFound( 'wash', w.k );
