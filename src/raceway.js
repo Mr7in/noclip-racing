@@ -4,7 +4,8 @@ import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildStill, carLod } from './car.js';
-import { buildFlags, tickFlags, TEAMS, teamMark } from './flags.js';
+import { buildFlags, tickFlags, TEAMS, teamStrip } from './flags.js';
+import { whenLogos } from './team-logos.js';
 import { Batch, item, fall } from './knock.js';
 import { rubberStrip } from './racingline.js';
 import { Rails } from './guardrail.js';
@@ -241,12 +242,13 @@ export class Raceway {
 			} ) ), side: THREE.DoubleSide } ),
 			// catch fence: wire mesh, see-through
 			fence: new THREE.MeshLambertMaterial( { map: canvasTex( 64, 64, ( x, s ) => { x.clearRect( 0, 0, s, s ); x.strokeStyle = 'rgba(190,195,200,0.95)'; x.lineWidth = 2.2; for ( let i = - s; i < s * 2; i += 16 ) { x.beginPath(); x.moveTo( i, 0 ); x.lineTo( i + s, s ); x.stroke(); x.beginPath(); x.moveTo( i + s, 0 ); x.lineTo( i, s ); x.stroke(); } }, true ), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide } ),
-			teams: new THREE.MeshLambertMaterial( { map: canvasTex( 1024, 64 * TEAMS.length, ( x, w ) => TEAMS.forEach( ( t, i ) => {
+			teams: new THREE.MeshLambertMaterial( { map: ( () => {
 
-				x.fillStyle = t.a; x.fillRect( 0, i * 64, w, 64 ); teamMark( x, t, 44, i * 64 + 32, 50 ); teamMark( x, t, w - 44, i * 64 + 32, 50 );
-				x.fillStyle = t.b; x.font = 'bold 42px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText( t.name, w / 2, i * 64 + 34, w - 190 );
+				const strips = ( x, w ) => TEAMS.forEach( ( t, i ) => teamStrip( x, t, w, i * 64, 64 ) ), tex = canvasTex( 1024, 64 * TEAMS.length, strips );
+				whenLogos( () => { strips( tex.image.getContext( '2d' ), 1024 ); tex.needsUpdate = true; } ); // the real teams' logos
+				return tex;
 
-			} ) ), side: THREE.DoubleSide } ),
+			} )(), side: THREE.DoubleSide } ),
 			// curve chevron: white arrows on red, one board per row (0: pointing left, 1: right)
 			chev: new THREE.MeshLambertMaterial( { map: canvasTex( 256, 256, ( x, w ) => [ - 1, 1 ].forEach( ( d, r ) => {
 

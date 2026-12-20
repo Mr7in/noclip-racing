@@ -50,7 +50,7 @@ SITES = {
 		tapes = [ ( - 60, 58, 3.4 ), ( - 440, - 325, 2.2 ) ],
 		rings = [ ( - 1378.2, 3640.4 ), ( - 1139.4, 3444.0 ), ( - 949.8, 3282.8 ), ( - 757.5, 3159.5 ) ] ),
 }
-TEAMS = 10; CARS = [ 'rally', 'evo', 'celica', 'gryaris', 'fiesta', 'delta', 'pikes' ]
+TEAMS = 13; CARS = [ 'rally', 'evo', 'celica', 'gryaris', 'fiesta', 'delta', 'pikes' ]
 
 # ---- the map ----
 ways, areas = [], {}
@@ -506,7 +506,7 @@ for tid, S in SITES.items():
 		k += 1
 	for q, ( ds, off ) in enumerate( S[ 'lorries' ] ):
 		i = g0 + ds; p = at( i, sd, off )
-		if p and all( free( p[ 0 ] + math.cos( hd[ i % n ] ) * e, p[ 1 ] + math.sin( hd[ i % n ] ) * e, p[ 2 ], 1.6 ) for e in ( - 5, 0, 5 ) ): R[ 'lorries' ].append( [ r2( p[ 0 ] ), r2( p[ 1 ] ), round( math.pi / 2 - hd[ i % n ], 3 ), q % TEAMS ] )
+		if p and all( free( p[ 0 ] + math.cos( hd[ i % n ] ) * e, p[ 1 ] + math.sin( hd[ i % n ] ) * e, p[ 2 ], 1.6 ) for e in ( - 5, 0, 5 ) ): R[ 'lorries' ].append( [ r2( p[ 0 ] ), r2( p[ 1 ] ), round( math.pi / 2 - hd[ i % n ], 3 ), ( 10 + q ) % TEAMS ] ) # the real teams first: they come with their own trucks
 	for a, b, off in S[ 'stands' ]:
 		i = g0 + ( a + b ) // 2; p = at( i, sd, off ); nx, nz = nrm( i, sd )
 		if p and all( free( p[ 0 ] + math.cos( hd[ i % n ] ) * e + nx * f, p[ 1 ] + math.sin( hd[ i % n ] ) * e + nz * f, p[ 2 ], 0.8 ) for e in ( a - ( a + b ) / 2, 0, b - ( a + b ) / 2 ) for f in ( - 2.5, 2.5 ) ): R[ 'stands' ].append( [ r2( p[ 0 ] ), r2( p[ 1 ] ), round( math.atan2( - nx, - nz ), 3 ), b - a ] )

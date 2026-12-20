@@ -202,7 +202,7 @@ for i in range( 5 ):
 	site[ 'cars' ].append( [ X( e ), Z( n ) - 0.3, round( math.pi, 3 ), CARS[ i ] ] )
 for i in range( 2 ):
 	e, n = P0[ 0 ] + 32, P0[ 1 ] - 16 + i * 14
-	site[ 'lorries' ].append( [ X( e ), Z( n ), round( math.pi / 2, 3 ), ( i * 5 + 2 ) % 10 ] )
+	site[ 'lorries' ].append( [ X( e ), Z( n ), round( math.pi / 2, 3 ), ( 10 + i ) % 13 ] ) # the real teams' trucks (src/flags.js t10..t12)
 site[ 'pads' ].append( [ [ c for e in range( -24, 48, 6 ) for c in ( X( P0[ 0 ] + e ), Z( P0[ 1 ] - 22 ) ) ], [ c for e in range( -24, 48, 6 ) for c in ( X( P0[ 0 ] + e ), Z( P0[ 1 ] + 2 ) ) ] ] )
 # flags: Harku (H) and Estonia (N) on both sides of the gate, along a line parallel to the road, the teams (M) in the paddock
 for s in ( - 1, 1 ):

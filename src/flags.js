@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Batch, item } from './knock.js';
+import { drawLogo, whenLogos } from './team-logos.js';
 
 // Flag poles for the circuits (src/raceway.js, src/tabasalu.js). A flag is a code:
 //   ee, tln (Tallinn: three blue and three white bars, blue on top), harku (Harku vald: white over blue, the parish arms in the
@@ -19,10 +20,14 @@ export const TEAMS = [
 	{ name: 'VIRMALISED RALLY', a: '#101a3a', b: '#35e0c2', mark: 'wave' },
 	{ name: 'SUUR TÕLL RACING', a: '#e6e6e0', b: '#c8102e', mark: 'bars' },
 	{ name: 'KADAKAS SPORT', a: '#f2c200', b: '#16181c', mark: 'star' },
+	// real teams with their own logos (Martin, 20 Dec 2026; src/team-logos.js): t10..t12
+	{ name: 'TEAM-O RACING', a: '#f4f4f2', b: '#ed1c24', mark: 'logo', hor: 'teamo_hor', sym: 'teamo_mark', site: 'TEAM-O.RACING' },
+	{ name: 'EST1 RACING', a: '#121212', b: '#ff5f1f', mark: 'logo', hor: 'est1_hor', sym: 'est1_mark', site: 'EST1RACING.COM' },
+	{ name: 'STICKIT', a: '#2b2d31', b: '#ffbb00', mark: 'logo', hor: 'stickit_mark', sym: 'stickit_mark', slogan: 'stickit_slogan', site: 'STICKIT.EE' },
 ];
 
-const CODES = [ 'ee', 'tln', 'harku', 'lv', 'lt', 'fi', 'se', 'dk', 'no', 'pl', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9' ];
-const COLS = 4, ROWS = 5, CW = 264, CHH = 168; // 11 : 7 cells
+const CODES = [ 'ee', 'tln', 'harku', 'lv', 'lt', 'fi', 'se', 'dk', 'no', 'pl', ...TEAMS.map( ( t, i ) => 't' + i ) ];
+const COLS = 4, ROWS = Math.ceil( CODES.length / COLS ), CW = 264, CHH = 168; // 11 : 7 cells
 
 function star( x, cx, cy, r, n, col ) {
 
@@ -35,6 +40,7 @@ function star( x, cx, cy, r, n, col ) {
 // a team's own mark, drawn in a box of side s around ( cx, cy )
 export function teamMark( x, t, cx, cy, s ) {
 
+	if ( t.mark === 'logo' ) { drawLogo( x, t.sym, cx, cy, s * 1.3, s * 0.9 ); return; }
 	x.save(); x.translate( cx, cy ); x.fillStyle = t.b; x.strokeStyle = t.b; x.lineWidth = s * 0.13; x.lineJoin = 'miter';
 	if ( t.mark === 'chevron' ) for ( const o of [ - 0.2, 0.12 ] ) { x.beginPath(); x.moveTo( - s * 0.38, s * ( o + 0.2 ) ); x.lineTo( 0, s * ( o - 0.14 ) ); x.lineTo( s * 0.38, s * ( o + 0.2 ) ); x.stroke(); }
 	else if ( t.mark === 'star' ) star( x, 0, 0, s * 0.42, 8, t.b );
@@ -83,6 +89,15 @@ function draw( x, code, w, h ) {
 
 		const t = TEAMS[ + code.slice( 1 ) ];
 		x.fillStyle = t.a; x.fillRect( 0, 0, w, h );
+		if ( t.mark === 'logo' ) {
+
+			// a real team: its own logo across the flag, a stripe and the web address under it
+			x.fillStyle = t.b; x.fillRect( 0, h * 0.8, w, h * 0.05 );
+			drawLogo( x, t.hor, w / 2, h * 0.42, w * 0.86, h * 0.62 );
+			x.font = `bold ${ Math.round( h * 0.1 ) }px Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText( t.site, w / 2, h * 0.92, w * 0.9 );
+			return;
+
+		}
 		x.fillStyle = t.b; x.fillRect( 0, h * 0.8, w, h * 0.05 ); x.fillRect( 0, h * 0.15, w, h * 0.05 );
 		teamMark( x, t, w * 0.5, h * 0.44, h * 0.44 );
 		x.font = `bold ${ Math.round( h * 0.115 ) }px Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText( t.name, w / 2, h * 0.905, w * 0.94 );
@@ -97,9 +112,25 @@ export function flagAtlas() {
 	if ( ATLAS ) return ATLAS;
 	const c = document.createElement( 'canvas' ); c.width = COLS * CW; c.height = ROWS * CHH;
 	const x = c.getContext( '2d' );
-	CODES.forEach( ( code, i ) => { x.save(); x.translate( ( i % COLS ) * CW, Math.floor( i / COLS ) * CHH ); x.beginPath(); x.rect( 0, 0, CW, CHH ); x.clip(); draw( x, code, CW, CHH ); x.restore(); } );
+	const all = () => CODES.forEach( ( code, i ) => { x.save(); x.translate( ( i % COLS ) * CW, Math.floor( i / COLS ) * CHH ); x.beginPath(); x.rect( 0, 0, CW, CHH ); x.clip(); draw( x, code, CW, CHH ); x.restore(); } );
+	all();
 	ATLAS = new THREE.CanvasTexture( c ); ATLAS.colorSpace = THREE.SRGBColorSpace; ATLAS.anisotropy = 4;
+	whenLogos( () => { all(); ATLAS.needsUpdate = true; } );
 	return ATLAS;
+
+}
+
+// one row a team, 1024 x 64 each, for tent valances and transporter sides (src/raceway.js): the team's colour, its mark at both
+// ends and its name; a real team shows its own logo instead of the name. Drawn again when the logo sprite has loaded.
+export function teamStrip( x, t, w, y0, h ) {
+
+	x.fillStyle = t.a; x.fillRect( 0, y0, w, h );
+	teamMark( x, t, h * 0.7, y0 + h / 2, h * 0.78 ); teamMark( x, t, w - h * 0.7, y0 + h / 2, h * 0.78 );
+	x.fillStyle = t.b; x.textAlign = 'center'; x.textBaseline = 'middle';
+	if ( t.mark !== 'logo' ) { x.font = `bold ${ Math.round( h * 0.66 ) }px Arial`; x.fillText( t.name, w / 2, y0 + h * 0.53, w - h * 3 ); return; }
+	drawLogo( x, t.hor, w / 2, y0 + h / 2, w * 0.4, h * 0.92 );
+	x.font = `bold ${ Math.round( h * 0.42 ) }px Arial`;
+	x.fillText( t.site, w * 0.21, y0 + h * 0.53, w * 0.17 ); x.fillText( t.site, w * 0.79, y0 + h * 0.53, w * 0.17 );
 
 }
 

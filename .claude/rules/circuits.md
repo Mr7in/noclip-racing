@@ -362,3 +362,13 @@ paths:
   (the screenshot fitted to the middle line, 0.4 px), each snapped to the track's edge on its side over the stretch it covers; `HINT` keeps the stroke between
   the tight hairpin and the leg beside it on the hairpin. Red and white; every other row has black tyres among them (`tyreRows` + `D.tp`, src/kart-track.js). Two parallel black lines in test pictures are the teleported car's skid marks.
 - `TRACK=vasalemma python3 scripts/tracks/kart-drive.py rally`: 1:06.8 forward, 1:10.7 reverse (flying / standing), no crash, 1.3 s in the air over the jumps in two laps; through the joker 10 s a lap slower.
+
+## Real teams in the paddock: Team-O Racing, EST1 Racing, Stickit (20 Dec 2026, night)
+- Martin: add Team-O Racing (team-o.racing), EST1 Racing (est1racing.com) and Stickit (stickit.ee) as teams, next to the invented
+  ones, with their trucks. They are `TEAMS` t10..t12 in src/flags.js (`mark: 'logo'`), drawn from their own logo files packed in
+  public/ads/team-logos.png (src/team-logos.js: rects, `drawLogo`, `whenLogos`). Canvases that show a team (the flag atlas, the
+  raceway's `teams` strips via `teamStrip`) draw at once and again when the sprite has loaded.
+- dress.py `TEAMS = 13`: tents and paddock flags cycle through all 13; the transporters take the real teams first (`( 10 + q ) % 13`),
+  and so do the stuntpark's two (scripts/stuntpark/plan.py). raceway-data.json and stuntpark-data.json were patched to the same
+  numbers by hand (no rebuild needed).
+- Vasalemma, Jaanimäe, Tabasalu and Laitse keep their own team lists and numbers.
