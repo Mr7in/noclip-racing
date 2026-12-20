@@ -4,6 +4,7 @@ paths:
   - "src/ui-v2.css"
   - "src/menu.css"
   - "src/hub.js"
+  - "src/car-info.js"
   - "src/i18n.js"
   - "src/avatar.js"
   - "src/kinds.js"
@@ -408,3 +409,14 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
   on the panels.
 - A slanted panel's picture stands upright, so it must reach past each side by height x tan(9deg) / 2: `.hp` is a size container
   and `.hp-img` uses cqh. A share of the width left black corners on narrow panels.
+
+## The garage's car card (20 Dec 2026)
+- Martin: every car needs its figures (make, model, power, kW, length, width) and two or three sentences of history; at once in view on a
+  computer, on a phone for example on a page of its own. `src/car-info.js` CAR_INFO: year, engine, size, 0-100, top speed, story in both
+  languages; power, torque, weight and drive come from CAR_SPECS, so they cannot drift from the game. The old TAGS / DESCS and the bars are gone.
+- Computer: the figures in one row under the car's name (`#ci-fig`), the story beside the button or the lock card (`.gi-b`), the car free between
+  them. Phones (`nrw`, `short`): the tab Andmed (`data-c=info`), also on a locked car. The drafts not taken: a card on the left with the car
+  pushed aside, and a card over the car grid.
+- **A figure nobody published is left out, not guessed** (most rally cars' 0-100 and top speed, the Roadster's size): its cell is not drawn.
+  A new car needs its entry: `node scripts/car-info-test.mjs` (first in `npm test`) fails without one, and on a story over 290 characters.
+- A tab of the garage panel now opens at its top (the scroll box is shared, Andmed opened where the car list had been left).

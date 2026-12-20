@@ -607,6 +607,7 @@
       <div class="g-head"><span class="ui-label">Kohandamine</span><em id="g-carname"></em></div>
       <div class="gcat" id="g-cat" role="tablist">
         <button class="nav on" role="tab" data-c="cars" aria-selected="true">Autod</button>
+        <button class="nav" role="tab" data-c="info" aria-selected="false">Andmed</button>
         <button class="nav" role="tab" data-c="paint" aria-selected="false">Värv</button>
         <button class="nav" role="tab" data-c="wheels" aria-selected="false">Veljed</button>
         <button class="nav" role="tab" data-c="wings" aria-selected="false">Tiivad</button>
@@ -620,6 +621,7 @@
           </span></div>
           <div id="gcars" role="listbox" aria-label="Autod"></div>
         </div>
+        <div class="sec ginfo" data-c="info"><div class="gn-tag" id="gn-tag"></div><dl class="cfig" id="gn-fig"></dl><p id="gn-desc"></p></div>
         <div class="sec gpaint" data-c="paint"><h3>Värv</h3><div id="gopts-c"></div>
           <label class="opt row nav"><span>Oma värv</span><input type="color" id="g-color" value="#16389a"></label>
           <label class="opt row gplate nav"><span>Numbrimärk</span><input type="text" id="g-plate" maxlength="7" placeholder="123 ABC" autocomplete="off"></label>
@@ -633,16 +635,12 @@
       <div class="tag" id="ci-tag">4WD | TURBO</div>
       <h2 id="ci-name">Rally 4WD</h2>
       <div id="ci-pi"><span></span><button class="nav" id="ci-pi-q" type="button" aria-label="Autoklassid" title="Autoklassid">?</button></div>
-      <p id="ci-desc"></p>
-      <div id="glock"><b class="lk">Lukus</b><span id="gl-txt"></span><i><u id="gl-bar"></u></i><small id="gl-sub"></small><button class="ui-btn primary nav" id="gl-pay" hidden></button></div>
-      <div class="bars">
-        <div><small>Võimsus</small><i><u id="cb-hp"></u></i><b id="ci-hp">300</b></div>
-        <div><small>Kaal</small><i><u id="cb-kg"></u></i><b id="ci-kg">1380</b></div>
-        <div><small>Pöörded</small><i><u id="cb-rpm"></u></i><b id="ci-rpm">7200</b></div>
-        <div><small>Vedu</small><b class="drv" id="ci-drive">4WD</b></div>
+      <dl class="cfig" id="ci-fig"></dl>
+      <div class="gi-b">
+        <div id="glock"><b class="lk">Lukus</b><span id="gl-txt"></span><i><u id="gl-bar"></u></i><small id="gl-sub"></small><button class="ui-btn primary nav" id="gl-pay" hidden></button></div>
+        <button class="ui-btn primary nav" id="g-go">Sõida selle autoga</button>
+        <p id="ci-desc"></p>
       </div>
-      <small id="ci-cmp"></small>
-      <button class="ui-btn primary nav" id="g-go">Sõida selle autoga</button>
     </div>
     <img id="gthumb" alt="">
   </section>

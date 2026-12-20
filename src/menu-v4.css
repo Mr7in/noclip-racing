@@ -138,7 +138,7 @@ body.nrw #v-modes[data-page=event] .md-detail { position:static; display:flex; b
 #menu #v-garage .gcat button { flex:none; display:inline-flex !important; padding:.43rem .86rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface); font:600 1rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
 #menu #v-garage .gcat button.on { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
 #menu #v-garage .gcat button.focus, #menu #v-garage .gcat button:hover { border-color:var(--ui-focus); }
-#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels], #menu #v-garage.nowing .gcat [data-c=wings] { display:none !important; }
+#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=info]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels], #menu #v-garage.nowing .gcat [data-c=wings] { display:none !important; }
 /* the wheel shop (19 Dec 2026): tiles as the car cards, the pictures one strip (public/wheels.webp) */
 #menu #v-garage #gwh, #menu #v-garage #gsp { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; padding:.57rem 1.14rem .3rem; }
 body.nrw #menu #v-garage #gwh, #menu #v-garage #gsp { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -175,7 +175,6 @@ body.nrw #menu #v-garage #gsp { grid-template-columns:repeat(2,minmax(0,1fr)); }
 #menu #v-garage #gi { left:2.86rem; right:41.5rem; top:1.43rem; bottom:1.6rem; width:auto; max-height:none; overflow:visible; padding:0; gap:.3rem; background:none; border:0; border-radius:0; display:flex; flex-direction:column; align-items:flex-start; pointer-events:none; text-shadow:0 1px 10px rgba(0,0,0,.7); }
 #menu #v-garage #gi .tag { font:600 1.07rem/1.25 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:var(--ui-muted); }
 #menu #v-garage #gi h2 { font:italic 700 3.57rem/1 var(--ui-display); text-transform:uppercase; white-space:nowrap; }
-#menu #v-garage #gi .bars, #menu #v-garage #ci-cmp { display:none; }
 #menu #v-garage #gi::after { content:'Lohista autot, et pöörata'; order:9; margin-top:.86rem; font:600 .93rem/1 var(--ui-display); letter-spacing:.12em; text-transform:uppercase; color:#6f7380; }
 #menu #v-garage #glock { margin-top:auto; width:38.6rem; max-width:100%; pointer-events:auto; }
 #menu #v-garage #g-go { margin-top:auto; align-self:flex-start; height:4.14rem; padding:0 2rem; font:italic 700 1.71rem/1 var(--ui-display); letter-spacing:.04em; pointer-events:auto; }
@@ -864,3 +863,27 @@ body.short .hpanels { flex:1 1 auto; flex-direction:row; min-height:0; gap:.57re
 body.short .hpanels .hp { flex:1 1 0; height:auto; }
 body.short .hub-tiles { flex:none; grid-template-columns:repeat(4,minmax(0,1fr)); }
 body.short .hub-tiles .ui-tile { min-height:0; padding:.5rem .7rem; }
+/* The car card (Martin, 20 Dec 2026; src/car-info.js): the figures in one row under the car's name, its story beside the
+   button (or the lock card), so the car stays free in the middle. On phones both are the sheet's Andmed page. */
+#menu #v-garage .cfig { margin:0; display:flex; flex-wrap:wrap; gap:.7rem 0; }
+#menu #v-garage .cfig div { padding:0 1.43rem 0 1rem; border-left:1px solid #4a4e5a; }
+#menu #v-garage .cfig dt { font:600 .93rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
+#menu #v-garage .cfig dd { margin:.14rem 0 0; font:500 1.07rem/1.1 var(--ui-mono); color:var(--ui-ink-2); white-space:nowrap; }
+#menu #v-garage .cfig b { font:700 1.71rem/1.1 var(--ui-mono); color:var(--ui-ink); }
+#menu #v-garage .cfig small { margin-left:.57rem; font:inherit; }
+#menu #v-garage #gi .cfig { margin-top:.7rem; }
+#menu #v-garage .gi-b { margin-top:auto; width:100%; display:flex; align-items:flex-end; gap:1.71rem; }
+#menu #v-garage .gi-b #g-go { flex:none; align-self:flex-end; }
+#menu #v-garage .gi-b #glock { flex:1 1 50%; width:auto; min-width:0; }
+#menu #v-garage #gi #ci-desc { display:block; flex:1 1 50%; min-width:0; max-width:44rem; margin:0; overflow:visible; font:400 1.07rem/1.45 var(--ui-body); color:var(--ui-ink); text-wrap:pretty; }
+body:not(.nrw):not(.short) #menu #v-garage .gcat [data-c=info] { display:none !important; }
+body.nrw #menu #v-garage #gi .cfig, body.nrw #menu #v-garage #gi #ci-desc, body.short #menu #v-garage #gi .cfig, body.short #menu #v-garage #gi #ci-desc { display:none; }
+#menu #v-garage .ginfo { padding:.57rem 1.14rem 1.4rem; }
+#menu #v-garage.lockv .panel .sec.ginfo:not(.gc-off) { display:block; }
+#menu #v-garage .ginfo .gn-tag { margin:0 0 .86rem; font:600 1rem/1.25 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-focus-hi); }
+#menu #v-garage .ginfo .cfig { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.86rem .57rem; }
+#menu #v-garage .ginfo .cfig div { padding:0 0 0 .7rem; }
+#menu #v-garage .ginfo p { margin:1.14rem 0 0; font:400 1.07rem/1.5 var(--ui-body); color:var(--ui-ink); }
+/* a locked car has no drive button on a phone either (the phone's own #g-go rule showed it beside the lock card) */
+body.nrw #menu #v-garage.lockv #g-go { display:none; }
+body.nrw #menu #v-garage .gi-b #glock { flex:1 1 100%; }

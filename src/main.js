@@ -74,6 +74,7 @@ import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maa
 import { Football, clearAt as footballClear, ownAt as footballOwn, PITCHES } from './football.js';
 import { ViruGate, clearAt as viruClear } from './virugate.js';
 import { KeilaJuga } from './keilajuga.js';
+import { CAR_INFO, carFigures } from './car-info.js';
 import { GarageRamps } from './garage-ramps.js';
 import { pitAt, clearAt as pitClear } from './pits.js';
 import { TammsaareRamp, clearAt as rampClear, ownAt as rampOwn } from './tammsaare-ramp.js';
@@ -1292,11 +1293,13 @@ function setGarageCat( k ) {
 	// a car with its own livery has no paint or wheel page: its setup shows
 	// v4 (14 Dec 2026): the car list is the first page (Autod); Embleem opens the emblem editor; a locked car shows the list only
 	if ( k === 'emblem' ) { showView( 'emblem', { push: true } ); return; }
-	if ( ! [ 'cars', 'paint', 'wheels', 'wings', 'setup' ].includes( k ) ) k = 'cars';
-	if ( $( 'v-garage' ).classList.contains( 'lockv' ) ) k = 'cars';
+	if ( ! [ 'cars', 'info', 'paint', 'wheels', 'wings', 'setup' ].includes( k ) ) k = 'cars';
+	if ( $( 'v-garage' ).classList.contains( 'lockv' ) && k !== 'info' ) k = 'cars';
+	if ( k === 'info' && ! document.body.classList.contains( 'nrw' ) && ! document.body.classList.contains( 'short' ) ) k = 'cars'; // a computer shows the card all the time
 	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && k === 'paint' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'notune' ) && k === 'wheels' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'nowing' ) && k === 'wings' ) k = 'setup';
+	if ( $( 'v-garage' ).dataset.gc !== k ) document.querySelector( '#v-garage .panel .scroll' ).scrollTop = 0; // every page starts at its top, not where the car list was left
 	$( 'v-garage' ).dataset.gc = k;
 	for ( const b of $( 'g-cat' ).children ) { const on = b.dataset.c === k; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-selected', on ); }
 	for ( const sec of document.querySelectorAll( '#v-garage .panel .sec[data-c]' ) ) sec.classList.toggle( 'gc-off', sec.dataset.c !== k );
@@ -1327,29 +1330,6 @@ function garagePick( id ) {
 
 }
 const DRIVE = { awd: '4WD', fwd: 'FWD', rwd: 'RWD' };
-const TAGS = { rally: '4WD | Turbo | Boxer 2.2', touring: 'Esivedu | Turbo | 5 silindrit', coupe: 'Tagavedu | S14 2.3', sierra: 'Tagavedu | Turbo | Cosworth YB 2.0', porsche: 'Tagavedu | Turbo | Bokser-6 3.0', evo: '4WD | Turbo | 4G63 2.0', zx: 'Tagavedu | Biturbo | V6 3.0',
-	celica: '4WD | Turbo | 3S-GTE 2.0', r34: '4WD | Biturbo | RB26DETT 2.6', gryaris: '4WD | Turbo + hübriid | 1.6', f40: 'Tagavedu | Biturbo | V8 2.9',
-	fabia: '4WD | Turbo | Rally2 1.6', i20: '4WD | Turbo | Rally1 1.6', f108: 'Tagavedu | V8 2.4 | 19 000 p/min', golf4: '4WD | VR6 3.2 | Polti kulleriauto',
-	roadster: '4WD | Elekter | 3 mootorit', ioniq5n: '4WD | Elekter | 650 hj', nvision74: 'Tagavedu | Elekter | 680 hj' };
-const DESCS = {
-	ioniq5n: 'Hyundai elektriline N-mudel Tokyo Auto Saloni 2024 kontseptina: süsinikust esispliter, küljepõlled, difuusor ja suur tagatiib, kerged karbonveljed ja madaldatud vedrustus. Kaks mootorit, 650 hj ja 770 Nm, nelikvedu, 0-100 km/h 3,4 sekundiga. Raske, aga haarab nagu liim ja tõmbab igalt kiiruselt.',
-	nvision74: 'Hyundai veerev labor aastast 2022, austusavaldus Giugiaro 1974. aasta Pony Coupe kontseptile. Kaks mootorit tagasillal, kumbki oma ratta jaoks: 680 hj, 900 Nm ja puhas tagavedu. Lai, madal ja raske, 60 % kaalust tagasillal, nii et külg ees sõitmine tuleb tal loomulikult.',
-	golf4: 'Neljanda põlvkonna Golfi tipp 2002. aastast: 3,2-liitrine VR6, 241 hj, Haldexi nelikvedu ja kuuekäiguline käsikast. Eesti tänavapildi legend ja Polti kiireim kulleriauto: toit jõuab kohale soojalt ja VR6 ulgumise saatel. Avaneb, kui jõuad Poltis levelile Polt Pro.',
-	rally: 'Ralli MM-i tiitlite auks tehtud piiratud seeria 1998. aastast. Lai WRC-kere, kuldsed veljed ja 2,2-liitrine turbo-boxer. Nelikvedu haarab igal pinnal, kõige kodusem kitsastel vanalinna tänavatel.',
-	touring: 'Tolle aja kõige kiirem Volvo universaal (1995), mille arendusse panustas ka Porsche. 2,3-liitrine viiesilindriline turbo. Esivedu ja suur pöördemoment teevad temast sirgete kuninga, aga kurvi tuleb sõita ettevaatlikult.',
-	coupe: 'Ringrajasõidu jaoks sündinud homologatsiooniauto: kastilised poritiivad ja kõrgete pööretega neljasilindriline S14. Kerge, täpne ja tagaveoline, ehk loodud driftimiseks.',
-	sierra: 'Grupp A ringrajasõidu homologatsiooniauto 1987. aastast, tehti vaid 500 tükki. Cosworthi kahe-liitrine turbo, suur tagatiib ja tagavedu: kui turbo ärkab, tahab tagumine ots küljele minna.',
-	porsche: 'Esimene Porsche 911 Turbo (930) aastast 1975, oma aja kiireim auto Saksamaal. Mootor on taga, turbo tuleb hilja ja järsult ning vaid neli käiku. Kiire ja metsik, sõida austusega.',
-	evo: 'Tommi Mäkineni neljanda järjestikuse ralli MM-tiitli auks tehtud eriseeria (1999). Kahe-liitrine 4G63 turbo, nelikvedu ja aktiivne tagadiferentsiaal, mis aitab ninal kurvi keerata. Madalam, teravam ja kiirem kui tavaline Evo, kitsastel tänavatel raske kinni püüda.',
-	zx: 'Nissani 1989. aasta superauto: kolmeliitrine kaksikturboga V6, 280 hj ja tagavedu. Raske ja stabiilne suurel kiirusel, aga kui mõlemad turbod puhuvad, tahab tagumine ots ise kurvi keerata.',
-	celica: 'Carlos Sainzi 1992. aasta maailmameistri auto Castroli värvides. Kahe-liitrine turbo 3S-GTE, püsiv nelikvedu ja lühikesed käigud: kruusal kodus, linnas kiire ja andestav. Avaneb 25 Tallinna märgiga.',
-	r34: 'Briani hõbe-sinine Skyline filmist 2 Fast 2 Furious. Legendaarne RB26DETT kaksikturbo ja ATTESA nelikvedu, mis saadab jõu tavaliselt taha ja aitab alles libisedes ette. Raske, aga pidamatult kiire. Avaneb 50 Tallinna märgiga.',
-	gryaris: 'Toyota 2023. aasta Rally1 tehaseauto: 1,6-liitrine turbo pluss hübriidvõimendus, kokku üle 500 hj, nelikvedu ja järjestikkast. Mängu kõige teravam ja haardvam auto. Avaneb 75 Tallinna märgiga.',
-	f40: 'Liberty Walki laiakereline Ferrari F40: 2,9-liitrine kaksikturbo V8, umbes 1250 kg ja tagavedu. Turbo tuleb sisse nagu lüliti, nii et gaasipedaaliga tuleb olla õrn. Mängu tipp, avaneb kõigi 100 Tallinna märgiga.',
-	fabia: 'Robert Virvese ja Jakko Viilo 2026. aasta WRC2 maailmameistriauto Toksporti värvides. 1,6-liitrine turbo, 289 hj, nelikvedu ja viiekäiguline järjestikkast. Kerge, täpne ja andestav. Avaneb levelil 19.',
-	i20: 'Ott Tänaku ja Martin Järveoja 2025. aasta Hyundai tehaseauto numbriga 8, katusel Eesti lipp. 1,6-liitrine turbo, umbes 380 hj, nelikvedu ja järjestikkast. Rally1 tippklass: haarab nagu liim. Avaneb levelil 29.',
-	f108: 'BMW Sauberi 2008. aasta vormel-1 auto. Sel hooajal oli tiimi testisõitja Marko Asmer, esimene eestlane vormel-1 roolis, ja kokpiti küljel on tema nimi. 2,4-liitrine V8 pöörleb 19 000 pöördeni, umbes 750 hj ja ainult 605 kg. Mängu kõige kiirem auto: kõrguskardetavatele ei soovita. Avaneb levelil 28.',
-};
 const hex6 = n => '#' + n.toString( 16 ).padStart( 6, '0' );
 function refreshUI() {
 
@@ -1492,17 +1472,15 @@ function refreshUI() {
 	const sp = specOf( vid );
 	$( 'ci-name' ).textContent = sp.name;
 	{ const p = piBadge( sp.id ), box = $( 'ci-pi' ); box.hidden = ! p; if ( p ) box.firstElementChild.replaceChildren( p ); }
-	$( 'ci-tag' ).textContent = t( TAGS[ sp.id ] );
-	$( 'ci-desc' ).textContent = t( DESCS[ sp.id ] || '' );
-	$( 'ci-hp' ).textContent = sp.hp;
-	$( 'ci-kg' ).textContent = sp.mass;
-	$( 'ci-rpm' ).textContent = sp.redline;
-	$( 'ci-drive' ).textContent = DRIVE[ sp.drive ];
-	// a car you do not drive yet is measured against the one you do
-	const mine = specOf( S.car ), sg = n => ( n > 0 ? '+' : '−' ) + Math.abs( n );
-	$( 'ci-cmp' ).textContent = vid === S.car ? '' : `${t( 'Võrreldes sinu autoga' )} (${mine.name}): ${sg( sp.hp - mine.hp )} ${t( 'hj' )}, ${sg( sp.mass - mine.mass )} kg${sp.drive !== mine.drive ? ', ' + DRIVE[ sp.drive ] : ''}`;
-	const mx = k => Math.max( ...CAR_SPECS.map( c => c[ k ] ) );
-	$( 'cb-hp' ).style.width = sp.hp / mx( 'hp' ) * 100 + '%'; $( 'cb-kg' ).style.width = sp.mass / mx( 'mass' ) * 100 + '%'; $( 'cb-rpm' ).style.width = sp.redline / mx( 'redline' ) * 100 + '%';
+	// the car card (src/car-info.js): on a computer over the picture, on a phone on its own page of the sheet (Andmed)
+	{
+
+		const en = getLang() === 'en', I = CAR_INFO[ sp.id ];
+		$( 'ci-tag' ).textContent = $( 'gn-tag' ).textContent = [ I && I.year, I && I.engine[ en ? 1 : 0 ], DRIVE[ sp.drive ] ].filter( Boolean ).join( ' | ' );
+		$( 'ci-desc' ).textContent = $( 'gn-desc' ).textContent = I ? I.story[ en ? 1 : 0 ] : '';
+		$( 'ci-fig' ).innerHTML = $( 'gn-fig' ).innerHTML = carFigures( sp, en ).map( f => `<div><dt>${ t( f[ 0 ] ) }</dt><dd><b>${ f[ 1 ] }</b> ${ t( f[ 2 ] ) }${ f[ 3 ] ? `<small>${ f[ 3 ] }</small>` : '' }</dd></div>` ).join( '' );
+
+	}
 	$( 'go-sub' ).textContent = sp.name + ' | ' + t( PLACES[ S.place ].name );
 	$( 'u-sound' ).classList.toggle( 'off', S.music <= 0 && S.sfx <= 0 );
 	for ( const v of document.querySelectorAll( '[data-mp] .vl' ) ) { v.value = Math.round( S.music * 100 ); v.style.setProperty( '--p', S.music * 100 + '%' ); }
