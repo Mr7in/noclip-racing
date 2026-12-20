@@ -15,15 +15,15 @@ import * as THREE from 'three';
 //     the brushes of a drive-through wipe it from nose to tail (wipe()).
 // Only the car the player drives has it: parked cars, other players' cars and the garage's car are never dirty.
 
-export const DIRT_M = 25000; // metres of asphalt from clean to as dirty as it gets (Martin, 18 Dec late: 70 km was too slow; now 25 km, less than a tank)
+export const DIRT_M = 50000; // metres of asphalt from clean to as dirty as it gets (Martin: 70 km was too slow, 25 km too fast; 20 Dec: half as fast, 50 km)
 // world.surface: 0 grass, 1 asphalt, 2 paving, 3 gravel road, 4 setts, 5 sand or earth road, 6 grass track, 7 hard ground
 const RATE = [ 6, 1, 1, 5, 1, 8, 6, 1.5 ];
 // what each surface leaves on the car: grey road film, light gravel dust, brown mud, pale sand (linear-ish sRGB)
 const TONE = [ [ 0.2, 0.15, 0.09 ], [ 0.3, 0.29, 0.27 ], [ 0.3, 0.29, 0.27 ], [ 0.46, 0.42, 0.35 ], [ 0.3, 0.29, 0.27 ], [ 0.5, 0.42, 0.29 ], [ 0.2, 0.15, 0.09 ], [ 0.36, 0.34, 0.3 ] ];
 // what a hit leaves, by vehicle.hitKind: [ how much at a middling hit, its colour ]. A tree is bark, leaves and earth; wood is
-// fences and benches; a wall is plaster dust; the rest (posts, rails, shelters, boards, parked cars) a little grey.
-const HIT = { tree: [ 0.08, [ 0.19, 0.16, 0.08 ] ], wood: [ 0.06, [ 0.24, 0.18, 0.11 ] ], wall: [ 0.05, [ 0.44, 0.42, 0.39 ] ], rail: [ 0.025, [ 0.3, 0.29, 0.27 ] ], metal: [ 0.02, [ 0.3, 0.29, 0.27 ] ],
-	glass: [ 0.02, [ 0.3, 0.29, 0.27 ] ], plastic: [ 0.02, [ 0.3, 0.29, 0.27 ] ], car: [ 0.03, [ 0.3, 0.29, 0.27 ] ], robot: [ 0.03, [ 0.3, 0.29, 0.27 ] ], ground: [ 0.05, [ 0.2, 0.15, 0.09 ] ] };
+// fences and benches (all halved 20 Dec with DIRT_M); a wall is plaster dust; the rest (posts, rails, shelters, boards, parked cars) a little grey.
+const HIT = { tree: [ 0.04, [ 0.19, 0.16, 0.08 ] ], wood: [ 0.03, [ 0.24, 0.18, 0.11 ] ], wall: [ 0.025, [ 0.44, 0.42, 0.39 ] ], rail: [ 0.0125, [ 0.3, 0.29, 0.27 ] ], metal: [ 0.01, [ 0.3, 0.29, 0.27 ] ],
+	glass: [ 0.01, [ 0.3, 0.29, 0.27 ] ], plastic: [ 0.01, [ 0.3, 0.29, 0.27 ] ], car: [ 0.015, [ 0.3, 0.29, 0.27 ] ], robot: [ 0.015, [ 0.3, 0.29, 0.27 ] ], ground: [ 0.025, [ 0.2, 0.15, 0.09 ] ] };
 const MW = 64, MH = 32;
 
 const GLSL_V = `
