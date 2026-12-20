@@ -6,6 +6,17 @@ import { rubberStrip } from './racingline.js';
 import { TYRE_H } from './raceway.js';
 import { stackPost } from './tyrescatter.js';
 
+const hash0 = ( a, b ) => { const h = Math.sin( a * 12.9898 + b * 78.233 ) * 43758.5453; return h - Math.floor( h ); };
+// gravel: pale, grainy, no sheen
+export const gravelMat = pale => pale ? new THREE.MeshLambertMaterial( { map: canvasTex( 512, 512, ( x, w, h ) => {
+
+	// crushed limestone, as the 2007 orthophoto has it: grey-white, fine, with slow darker and dustier patches
+	x.fillStyle = '#a8a598'; x.fillRect( 0, 0, w, h );
+	for ( let k = 0; k < 46; k ++ ) for ( const a of [ 0, w, - w ] ) for ( const b of [ 0, h, - h ] ) { const cx = hash0( k, 11 ) * w + a, cy = hash0( k, 12 ) * h + b, r = 40 + hash0( k, 13 ) * 90; if ( cx < - r || cx > w + r || cy < - r || cy > h + r ) continue; const g = x.createRadialGradient( cx, cy, 0, cx, cy, r ), c = k % 2 ? '122,116,102' : '196,193,182'; g.addColorStop( 0, `rgba(${ c },0.2)` ); g.addColorStop( 1, `rgba(${ c },0)` ); x.fillStyle = g; x.fillRect( cx - r, cy - r, 2 * r, 2 * r ); }
+	for ( let k = 0; k < 30000; k ++ ) { const v = 108 + Math.floor( hash0( k, 7 ) * 100 ), r = 0.7 + hash0( k, 3 ) ** 4 * 2.6; x.fillStyle = `rgba(${ v + 5 },${ v + 2 },${ v - 10 },0.5)`; x.fillRect( hash0( k, 1 ) * w, hash0( k, 2 ) * h, r, r ); }
+
+}, true ), polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 6 } ) : new THREE.MeshLambertMaterial( { map: canvasTex( 256, 256, ( x, w, h ) => { x.fillStyle = '#b3a587'; x.fillRect( 0, 0, w, h ); for ( let k = 0; k < 5200; k ++ ) { const v = 120 + Math.floor( hash0( k, 7 ) * 110 ); x.fillStyle = `rgb(${ v + 18 },${ v + 6 },${ v - 22 })`; x.fillRect( hash0( k, 1 ) * w, hash0( k, 2 ) * h, 1 + hash0( k, 3 ) * 2.2, 1 + hash0( k, 4 ) * 2.2 ); } }, true ), polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 6 } );
+
 // A purpose-built track laid 1:1 from its own data: Õismäe kardirada (src/oismae-kart.js) and LaitseRallyPark's two (src/laitse.js).
 // `kartTrack( D, O )` gives the class for one track: D the data (scripts/tracks/oismae-kart.py, laitse.py), O what is its own
 // ( id, name, intro, board, flags, lights, gw, back ). Written for Õismäe first:
@@ -25,6 +36,7 @@ export function kartTrack( D, O ) {
 const n = D.P.length, STEP = D.len / n;
 const RIB = 0.06;  // the track's top over the terrain
 const SKIRT = 0.45; // the asphalt's edge runs down to the ground over this much
+const BANK = 1.2; // (a place with its own ground) the track's edge meets the bank beside it over this much
 const KW = 1.0;    // kerb width, all of it outside the asphalt's edge
 const idle = () => new Promise( r => setTimeout( r, 0 ) );
 const hash = ( a, b ) => { const h = Math.sin( a * 12.9898 + b * 78.233 ) * 43758.5453; return h - Math.floor( h ); };
@@ -43,6 +55,12 @@ let WORLD = null;
 // (between two metres the data's height runs straight: taken per metre the deck was a staircase of 3 cm steps, 6 g under a wheel at 100 km/h)
 const yOf = ( i, x, z ) => {
 
+	if ( D.y ) { // the data's own profile (Jaanimäe: the lidar of its racing years): height and cross fall per metre, straight between two metres
+
+		const p = D.P[ i ], dx = x - p[ 0 ], dz = z - p[ 1 ], s = dz * NX[ i ] - dx * NZ[ i ], f = Math.min( 1, Math.abs( s ) / STEP ), q = W1( i + ( s >= 0 ? 1 : - 1 ) );
+		return D.y[ i ] + ( D.y[ q ] - D.y[ i ] ) * f + ( D.sl[ i ] + ( D.sl[ q ] - D.sl[ i ] ) * f ) * ( dx * NX[ i ] + dz * NZ[ i ] ) + RIB;
+
+	}
 	const g = WORLD.height( x, z ) + RIB, o = YO.get( i );
 	if ( ! o ) return g;
 	const p = D.P[ i ], s = ( x - p[ 0 ] ) * - NZ[ i ] + ( z - p[ 1 ] ) * NX[ i ], q = YO.get( W1( i + ( s >= 0 ? 1 : - 1 ) ) ) || o, f = Math.min( 1, Math.abs( s ) / STEP );
@@ -137,6 +155,11 @@ const LEG = side => { if ( LEGS[ side ] === undefined ) { let o = half( 0, side 
 
 return class extends Tabasalu {
 
+	// for a place built round the track (src/jaanimae.js)
+	static lane( x, z ) { return lane( x, z ); }
+	static yOf( i, x, z ) { return yOf( W1( i ), x, z ); }
+	static pt( i, side, e ) { return pt( i, side * ( half( i, side ) + e ) ); }
+
 	constructor( world, scene ) { super( world, scene, null, L ); WORLD = world; }
 
 	track() {
@@ -189,6 +212,14 @@ return class extends Tabasalu {
 		W.ground = ( x, z, yRef ) => {
 
 			const h = me.state === 2 ? lane( x, z, yRef ) : null;
+			if ( O.site && me.state === 2 ) { // the place lays its own ground (src/site-ground.js): the banks beside the track; the edge eases into it over BANK
+
+				if ( h && h.e <= 0 ) return yOf( h.i, x, z );
+				const g = O.site.at( x, z );
+				if ( g === null ) return ground( x, z, yRef );
+				return h && h.e < BANK ? yOf( h.i, x, z ) + ( g - yOf( h.i, x, z ) ) * h.e / BANK : g;
+
+			}
 			if ( ! h || h.e > KW ) return ground( x, z, yRef );
 			if ( h.e <= 0 ) return yOf( h.i, x, z );
 			if ( KT[ h.side ][ h.i ] ) return yOf( h.i, x, z ) + kerbH( h.i, h.side, h.e );
@@ -233,11 +264,13 @@ return class extends Tabasalu {
 		await Promise.all( [ ...keys ].map( k => { const [ a, b ] = k.split( ',' ).map( Number ); return W.loadTerrain( a, b ); } ) );
 		for ( let t = 0; t < 120 && ! ( W.roads && W.roads.rasterAt( D.P[ 0 ][ 0 ], D.P[ 0 ][ 1 ] ) ); t ++ ) await new Promise( r => setTimeout( r, 250 ) );
 		this.mats = { vcs: new THREE.MeshLambertMaterial( { vertexColors: true } ) };
+		if ( this.preparePlace ) await this.preparePlace(); // its own ground first: the tyres and the cones stand on it
 		this.buildRibbon(); this.buildKerbs(); this.buildMarkings(); await idle();
 		L.cones = L.cones.filter( ( [ x, z ] ) => { const h = lane( x, z ); return ! h || h.e > 0.3; } ); // (a twin track: no cone of one leg on the other leg's asphalt)
 		this.buildTyres(); this.buildCones(); await idle();
 		this.buildGantry(); lights(); this.buildPoles(); this.buildFlagRow();
 		if ( D.bridge ) this.buildBridge();
+		if ( this.buildPlace ) await this.buildPlace();
 		if ( this.T ) { const P = this.T.pts; for ( let i = 0; i < P.length; i += 3 ) P[ i + 2 ] = + W.height( P[ i ], P[ i + 1 ] ).toFixed( 2 ); if ( this.T.rev ) this.T.rev = null; }
 		this.state = 2;
 
@@ -248,7 +281,7 @@ return class extends Tabasalu {
 
 		const C = 8, mat = new THREE.MeshLambertMaterial( { map: trackTex(), emissive: 0x141414, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 6 } );
 		// gravel and milled asphalt: pale, grainy, no sheen
-		const gravel = SF && new THREE.MeshLambertMaterial( { map: canvasTex( 256, 256, ( x, w, h ) => { x.fillStyle = '#b3a587'; x.fillRect( 0, 0, w, h ); for ( let k = 0; k < 5200; k ++ ) { const v = 120 + Math.floor( hash( k, 7 ) * 110 ); x.fillStyle = `rgb(${ v + 18 },${ v + 6 },${ v - 22 })`; x.fillRect( hash( k, 1 ) * w, hash( k, 2 ) * h, 1 + hash( k, 3 ) * 2.2, 1 + hash( k, 4 ) * 2.2 ); } }, true ), polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 6 } );
+		const gravel = SF && gravelMat( O.pale );
 		// pieces of about 120 m, cut where the surface changes
 		const cuts = [ 0 ]; for ( let i = 1; i < n; i ++ ) if ( ( SF && SF[ i ] !== SF[ i - 1 ] ) || i - cuts[ cuts.length - 1 ] >= 120 ) cuts.push( i ); cuts.push( n );
 		for ( let s = 0; s + 1 < cuts.length; s ++ ) {
@@ -259,7 +292,7 @@ return class extends Tabasalu {
 				const hl = half( i, 1 ), hr = half( i, - 1 ), deck = UP[ W1( i ) ] && YO.has( W1( i ) );
 				for ( let k = - 1; k <= C + 1; k ++ ) {
 
-					const skirt = k < 0 || k > C, f = Math.min( 1, Math.max( 0, k / C ) ), o = hl - f * ( hl + hr ) + ( k < 0 ? SKIRT : k > C ? - SKIRT : 0 ) * ( deck ? 0.02 : 1 ), p = pt( i, o );
+					const skirt = k < 0 || k > C, f = Math.min( 1, Math.max( 0, k / C ) ), o = hl - f * ( hl + hr ) + ( k < 0 ? SKIRT : k > C ? - SKIRT : 0 ) * ( deck || O.site ? 0.02 : 1 ), p = pt( i, o );
 					pos.push( p[ 0 ], yOf( W1( i ), p[ 0 ], p[ 1 ] ) - ( skirt ? RIB + 0.03 : 0 ), p[ 1 ] ); uv.push( grav ? f * ( hl + hr ) / 6 : f, i * STEP / ( grav ? 6 : 8 ) ); nor.push( 0, 1, 0 );
 
 				}
@@ -276,7 +309,7 @@ return class extends Tabasalu {
 
 		this._ly = undefined;
 		const line = D.line.map( p => [ p[ 0 ], p[ 1 ], 0, p[ 2 ] ] ); line.push( line[ 0 ] );
-		const rub = rubberStrip( line, 2.6, 0.012, ( x, z ) => this.trackY( x, z ), 0.5 );
+		const rub = rubberStrip( line, 2.6, 0.012, ( x, z ) => this.trackY( x, z ), O.rubber || 0.5 );
 		if ( rub ) { rub.frustumCulled = true; this.group.add( rub ); }
 
 	}
@@ -309,7 +342,7 @@ return class extends Tabasalu {
 		const at = ( m, o ) => { const p = pt( 0, o ), h = T.hd[ 0 ]; return [ p[ 0 ] + Math.sin( h ) * m, p[ 1 ] + Math.cos( h ) * m ]; };
 		const w0 = - half( 0, - 1 ), w = half( 0, 1 ) - w0, cells = Math.round( w / 0.5 );
 		for ( let r = 0; r < 2; r ++ ) for ( let c = 0; c < cells; c ++ ) quad( [ at( ( r - 1 ) * 0.5, w0 + c * w / cells ), at( ( r - 1 ) * 0.5, w0 + ( c + 1 ) * w / cells ), at( r * 0.5, w0 + ( c + 1 ) * w / cells ), at( r * 0.5, w0 + c * w / cells ) ], ( r + c ) % 2 ? WHITE : BLACK );
-		for ( const g of L.grid ) { const s = Math.sin( g.yaw ), c = Math.cos( g.yaw ), bar = ( W, l, ox, oz ) => quad( [ [ ox - W / 2, oz - l / 2 ], [ ox + W / 2, oz - l / 2 ], [ ox + W / 2, oz + l / 2 ], [ ox - W / 2, oz + l / 2 ] ].map( ( [ a, b ] ) => [ g.x + c * a + s * b, g.z - s * a + c * b ] ), WHITE ); bar( 0.1, 1.2, 0.95, 1.4 ); bar( 0.1, 1.2, - 0.95, 1.4 ); bar( 2, 0.1, 0, 2 ); }
+		if ( ! SF || SF[ 0 ] === 1 ) for ( const g of L.grid ) { const s = Math.sin( g.yaw ), c = Math.cos( g.yaw ), bar = ( W, l, ox, oz ) => quad( [ [ ox - W / 2, oz - l / 2 ], [ ox + W / 2, oz - l / 2 ], [ ox + W / 2, oz + l / 2 ], [ ox - W / 2, oz + l / 2 ] ].map( ( [ a, b ] ) => [ g.x + c * a + s * b, g.z - s * a + c * b ] ), WHITE ); bar( 0.1, 1.2, 0.95, 1.4 ); bar( 0.1, 1.2, - 0.95, 1.4 ); bar( 2, 0.1, 0, 2 ); }
 		const geo = new THREE.BufferGeometry();
 		geo.setAttribute( 'position', new THREE.Float32BufferAttribute( pos, 3 ) ); geo.setAttribute( 'color', new THREE.Float32BufferAttribute( col, 3 ) );
 		geo.setAttribute( 'normal', new THREE.Float32BufferAttribute( pos.map( ( _, k ) => k % 3 === 1 ? 1 : 0 ), 3 ) );
@@ -327,7 +360,7 @@ return class extends Tabasalu {
 		const legs = [ 1, - 1 ].map( s => pt( 0, s * LEG( s ) ) ), m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), up = new THREE.Vector3( 0, 1, 0 ), ONE = new THREE.Vector3( 1, 1, 1 );
 		this.tyreG = new THREE.Group(); this.group.add( this.tyreG );
 		// three patches: east, middle, west, each culled on its own
-		const all = []; D.tyres.forEach( row => row.forEach( ( p, k ) => { if ( ! legs.some( l => Math.hypot( l[ 0 ] - p[ 0 ], l[ 1 ] - p[ 1 ] ) < 1.4 ) ) all.push( [ p[ 0 ], p[ 1 ], [ 0xe9e9e4, 0x8e2a24, 0xe9e9e4, 0x1b1b1c ][ Math.floor( k / 2 ) % 4 ] ] ); } ) );
+		const all = []; D.tyres.forEach( row => row.forEach( ( p, k ) => { if ( ! legs.some( l => Math.hypot( l[ 0 ] - p[ 0 ], l[ 1 ] - p[ 1 ] ) < 1.4 ) ) all.push( [ p[ 0 ], p[ 1 ], ( O.tyres || [ 0xe9e9e4, 0x8e2a24, 0xe9e9e4, 0x1b1b1c ] )[ Math.floor( k / 2 ) % ( O.tyres ? O.tyres.length : 4 ) ] ] ); } ) );
 		for ( let s = 0; s < 3; s ++ ) {
 
 			const list = all.filter( p => Math.min( 2, Math.floor( ( p[ 0 ] - X0 ) / ( X1 - X0 ) * 3 ) ) === s );

@@ -2077,7 +2077,7 @@ export class Roads {
 			const useClass = async arr => {
 
 				if ( ! c.alive || ! arr ) return;
-				this.world.harbourPave( key, arr ); this.world.quayPave( key, arr );
+				this.world.harbourPave( key, arr ); this.world.quayPave( key, arr ); for ( const f of this.world.sitePaves ) f( key, arr );
 				if ( c.walkGone && c.walkGone.length ) {
 
 					const S = arr.size, f = 250 / S, x0 = c.e0 - ORIGIN_E, z1 = - ( c.n0 - ORIGIN_N );

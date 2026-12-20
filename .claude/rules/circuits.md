@@ -7,6 +7,10 @@ paths:
   - "src/tracks-data.json"
   - "src/cuttings-data.json"
   - "src/gates.js"
+  - "src/jaanimae.js"
+  - "src/jaanimae-data.json"
+  - "src/site-ground.js"
+  - "src/kart-track.js"
   - "src/poi.js"
   - "src/racingline.js"
   - "src/knock.js"
@@ -325,3 +329,18 @@ paths:
 - Flags: Estonia and the teams (no Saue vald flag in flags.js; never Tallinn's). Not built: the pits' furniture, the stand's crowd, boards, the hobby kart track
   as a lap, the park's other layouts (rallycross format 1 160 m, drift, kart), the parapets as something that stops a car.
 - Check: `TRACK=laitse-ring python3 scripts/tracks/kart-drive.py` and `TRACK=laitse-rx ...` (vite on :5173).
+
+## Jaanimäe rallirada: the 2007 gravel track with its own ground (20 Dec 2026)
+- Martin: build the rally track at Rahula (Saku vald) as on the 2007 photo, clockwise, with the paddock and the ways in, under Ringrajad, no separate circuit. Id `jaanimae`,
+  2 032 m (the regulations of 2006 / 2007 say 1 900 m, 100 % gravel), 26 corners, 27 gates. src/jaanimae.js, src/jaanimae-data.json, scripts/tracks/jaanimae.py [overlay.jpg].
+- **A place as it was in another year**: Maa-amet's WMS `ajalooline` has the orthophotos by year (here `of2007Harju`; also of2007aero, of2009aero, of2013aero), and the lidar
+  of old flights comes by sheet: `andmetyyp=lidar_laz_tava`, `f=572532_2009_tava.laz` (2009, 2013). Ground points of both, put on the game's level over untouched fields.
+- **Ground of its own** (src/site-ground.js): a 2 m height grid from the data file in the world's ground material, the world's ground masked under it. `O.site` of kartTrack: the edge of
+  the track eases into it over 1.2 m, a strip along both edges draws exactly that. The rim's two outer nodes are the world's own heights, the overlap is two cells and has a skirt
+  (without it the sky showed through at a low angle). `D.y` / `D.sl`: the lap's own height and cross fall per metre. The land stays in the scene when the rest is hidden: the hole is there.
+- Today's terrain has heaps of soil (to 3.6 m) where the paddock was: the old ground is in public/terrain-crisp.json too. The nodes this script wrote are listed in
+  scripts/tracks/jaanimae-crisp.json, so a rerun takes them out first. After `crisp.py build` run jaanimae.py again (and laitse.py).
+- world.js `sitePaves` (a place changes a chunk's ground classes before they are drawn: mown field instead of ploughed) and `ownTrees` (trees of a place that clears the map's own).
+- Guessed, not known: the start line (the straight by the way in), where the tents stood (the trodden field beside the way in), tyre stacks on the inside of corners, the bus and the cabin.
+  From sources: the shape, width and heights, two rows of tyres, the old building, the ways, the 30 km/h limit, the mats under the cars, the notice board by the judges' bus.
+- `TRACK=jaanimae python3 scripts/tracks/kart-drive.py`: rally car 1:58.2 forward, 2:02.2 reverse, no crash. It now says where a car got stuck (the bus first stood on the line).

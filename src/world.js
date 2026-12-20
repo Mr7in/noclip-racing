@@ -697,6 +697,9 @@ export class World {
 
 	chunkTile( key ) { const { gridE, gridN, chunk } = this.manifest, [ cx, cy ] = key.split( '_' ).map( Number ); return this.tileKey( gridE + cx * chunk, gridN + cy * chunk ); }
 
+	ownTrees = []; // trees of a place that clears the map's own ( [ x, z, height, crown radius ], broadleaf; src/jaanimae.js )
+	sitePaves = []; // places whose ground was another kind in the year they are built to (src/jaanimae.js): f( key, arr ) changes a chunk's classes before they are drawn
+
 	quayPave( key, arr ) {
 
 		const [ tx, ty ] = this.chunkTile( key ), tk = tx + '_' + ty, e = this.tiles.get( tk ), l = this.shallows && this.shallows[ tk ];
@@ -1314,10 +1317,11 @@ export class World {
 	parseTrees( buf, c ) {
 
 		const dv = new DataView( buf );
-		const n = dv.getUint32( 0, true );
-		const T = { n, x: new Float32Array( n ), z: new Float32Array( n ), y: new Float32Array( n ), h: new Float32Array( n ), cr: new Float32Array( n ), conif: new Uint8Array( n ), fallen: new Uint8Array( n ), gone: new Uint8Array( n ) };
-		const ox = c.e0 - ORIGIN_E, oz = - ( c.n0 - ORIGIN_N );
-		for ( let i = 0; i < n; i ++ ) {
+		const map = dv.getUint32( 0, true ), S = this.manifest.chunk, ox = c.e0 - ORIGIN_E, oz = - ( c.n0 - ORIGIN_N );
+		const own = this.ownTrees.filter( t => t[ 0 ] >= ox && t[ 0 ] < ox + S && t[ 1 ] <= oz && t[ 1 ] > oz - S ), n = map + own.length; // a place's own trees stand after the map's
+		const T = { n, map, x: new Float32Array( n ), z: new Float32Array( n ), y: new Float32Array( n ), h: new Float32Array( n ), cr: new Float32Array( n ), conif: new Uint8Array( n ), fallen: new Uint8Array( n ), gone: new Uint8Array( n ) };
+		own.forEach( ( [ x, z, h, cr ], k ) => { const i = map + k; T.x[ i ] = x; T.z[ i ] = z; T.h[ i ] = h; T.cr[ i ] = cr; T.y[ i ] = this.height( x, z ); } );
+		for ( let i = 0; i < map; i ++ ) {
 
 			const o = 4 + i * 8;
 			T.x[ i ] = ox + dv.getUint16( o, true ) / 100;
@@ -1351,7 +1355,7 @@ export class World {
 			let s = this.roads.surface( T.x[ i ], T.z[ i ] );
 			// a trunk within 0.8 m of a carriageway stands in the lane as drawn (the raster is 1 m cells; Martin, 13 Dec 2026: "a tree in the middle of the road")
 			if ( s !== 1 && s !== 4 && T.h[ i ] >= BUSH ) for ( let k = 0; k < 8 && s !== 1; k ++ ) if ( this.roads.surface( T.x[ i ] + RING[ k * 2 ], T.z[ i ] + RING[ k * 2 + 1 ] ) === 1 ) s = 1;
-			if ( s === 1 || s === 4 || ( this.treeClear && this.treeClear( T.x[ i ], T.z[ i ] ) ) ) { T.gone[ i ] = 1; n ++; } // (treeClear: a place that lays its own ground, the Lauluväljak circuit)
+			if ( s === 1 || s === 4 || ( i < T.map && this.treeClear && this.treeClear( T.x[ i ], T.z[ i ] ) ) ) { T.gone[ i ] = 1; n ++; } // (treeClear: a place that lays its own ground, the Lauluväljak circuit)
 
 		}
 

@@ -32,6 +32,7 @@ JS = """async ([id, rev, cut, laps, data, MU, TRACK]) => {
   if (g.run.state === 'run' && Math.abs(v.vel.y - vy) / DT / 9.81 > 2 && (res.where = res.where || []).length < 6 && !res.where.some(q => Math.abs(q[0] - k) < 15)) res.where.push([k, +v.pos.y.toFixed(2), +(Math.abs(v.vel.y - vy) / DT / 9.81).toFixed(1)]);
   if (g.run.state === 'run') { res.maxOff = Math.max(res.maxOff, d); res.jump = Math.max(res.jump, Math.abs(v.vel.y - vy) / DT / 9.81); res.top = Math.max(res.top, sp * 3.6); if (!v.wheels.some(w => w.contact)) res.air += DT; res.hit = Math.max(res.hit, v.impact || 0); }
   vy = v.vel.y;
+  if (g.run.state === 'run' && sp < 0.5) { res.slow = (res.slow || 0) + DT; if (res.slow > 8 && !res.stuck) { const near2 = []; for (const p of g.world.treesNear(v.pos.x, v.pos.z, 4)) near2.push([+(p.x - v.pos.x).toFixed(1), +(p.z - v.pos.z).toFixed(1), +(p.y - v.pos.y).toFixed(1), p.h, p.r, !!p.solid]); res.stuck = { m: k, off: +d.toFixed(1), at: [v.pos.x, v.pos.y, v.pos.z].map(q => +q.toFixed(1)), near: near2.slice(0, 8) }; break; } } else res.slow = 0; // stuck: where, and on what
   if (Math.round(t / DT) % 600 === 0) await new Promise(r => setTimeout(r, 0));
  }
  g.pop = pop; g.stop(); G.freeze = false; res.pops = res.pops.filter(p => !/^[+−]/.test(p)).slice(0, 8); return res;
