@@ -453,3 +453,13 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
 - Seen, not touched: beyond the loaded chunks the sea is greener than over them (one sheet there, two over a chunk).
 - **A viewpoint's light pillar stands where a car parks** (Kaardipatrull mxvkn6lh, 20 Dec 2026, Martin: "too valgusammas parkasse"): the four western ones were OSM's viewpoint nodes: on the cliff's edge, in the forest across the
   river from the falls, among trees behind the lighthouse yard, 23 m under the Muraste platform. Now in the car park / yard / turning place next to it; the last two numbers stay the point the camera looks at. Test: invariants.mjs 15.
+
+## A small addition to the map without R2: scripts/city-add (Vasalemma, 20 Dec 2026)
+- The play area grew by 29 km2 west of E 516 (scripts/area.json, area-west.json; the area before it: area-2026-12-19.json): Vasalemma, the road round Lemmaru to Lehola. The frame already held the terrain.
+- **The map archive in R2 did not change.** What differs from it is one archive in git (scripts/city-add/vasalemma-2026-12-20.tgz, 4.8 MB, 117 files); scripts/city.json `add` names it with its
+  sha256 and fetch-city.mjs lays it over the download. For small areas this saves an upload key and a 336 MB version. A next full map version must be packed from public/city WITH the additions, then `add` is emptied.
+- Build: scripts/area-vasalemma.json (the strip and 1.6 km of overlap) as AREA_FILE, the commands of "West expansion" with `TOWNS_ONLY="Saue_vald,Lääne-Harju_vald" E_MAX=518500`, west.osm = the box 59.15,24.15,59.36,24.42. Then
+  `OLD_AREA=area-2026-12-19.json KEEP_TERRAIN=1 IDS=50000 python3 scripts/merge-city.py <live map> <new build> public/city && node scripts/pack-city.mjs && python3 scripts/city-add/build.py <live map> <name>`;
+  paint: plan-paint.py 513000 6560000 517250 6573500, `OLD_AREA=... merge-paint.py`; nav graph from today's OSM; map2d/build.py whole (a BOX run deletes the other packs), of its changes only the packs near the strip were kept.
+- IDS: the strip's way numbers start at 50000 so they meet none of the west's (which start from 0 again and get WEST_ID in the game).
+- prepare-extra.mjs read a small bridges.bin as Node's shared buffer pool ("Map maximum size exceeded", all streets skipped without an error code): it copies the file now. Grep its log for "skipped".

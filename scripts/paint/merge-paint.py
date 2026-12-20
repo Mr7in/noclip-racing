@@ -3,7 +3,7 @@
 #   python3 scripts/paint/merge-paint.py <folder of new q_*.json>
 import json, os, sys, glob
 HERE = os.path.dirname( os.path.abspath( __file__ ) ); OUT = os.path.join( HERE, '..', '..', 'public', 'paint' )
-A0 = json.load( open( os.path.join( HERE, '..', 'area-2026-12-05.json' ) ) )
+A0 = json.load( open( os.path.join( HERE, '..', os.environ.get( 'OLD_AREA', 'area-2026-12-05.json' ) ) ) ) # OLD_AREA: the area whose paint stays (a later, smaller addition)
 def inside( e, n ):
 	c = False
 	for i in range( len( A0 ) ):

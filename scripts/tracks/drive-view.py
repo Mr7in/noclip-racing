@@ -28,8 +28,8 @@ JS = """async ([x, z, y, hx, hz, back, up, side, W, H, wait]) => {
 def lap():
     if tid == 'tabasalu':
         return None
-    if tid == 'oismae-kart': # the middle line of src/oismae-kart-data.json
-        P = json.load(open(os.path.join(ROOT, 'src', 'oismae-kart-data.json')))['P']
+    if os.path.exists(os.path.join(ROOT, 'src', tid + '-data.json')) and tid != 'lauluvaljak': # a track of src/kart-track.js: its middle line
+        P = json.load(open(os.path.join(ROOT, 'src', tid + '-data.json')))['P']
         return [(p[0], p[1], None) for p in P + P[:1]]
     if os.environ.get('LAP'): # a lap built in the game (gymkhana courses): a json list of x, z, y as sadamTracks gives it
         f = json.load(open(os.environ['LAP']))

@@ -585,7 +585,7 @@ try {
 
 	// bridges: deck heights from Maa- ja Ruumiamet's 3D traffic structures (bridges.bin) where they exist,
 	// otherwise a straight deck from abutment to abutment that always clears the streets crossing under it
-	const BR = existsSync( OUT + '/bridges.bin' ) ? new Float32Array( readFileSync( OUT + '/bridges.bin' ).buffer.slice( 0 ) ) : new Float32Array( 0 );
+	const BR = existsSync( OUT + '/bridges.bin' ) ? new Float32Array( new Uint8Array( readFileSync( OUT + '/bridges.bin' ) ).buffer ) : new Float32Array( 0 );
 	const brGrid = new Map(), BC = 10;
 	for ( let t = 0; t + 9 <= BR.length; t += 9 ) {
 

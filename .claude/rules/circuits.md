@@ -344,3 +344,18 @@ paths:
 - Guessed, not known: the start line (the straight by the way in), where the tents stood (the trodden field beside the way in), tyre stacks on the inside of corners, the bus and the cabin.
   From sources: the shape, width and heights, two rows of tyres, the old building, the ways, the 30 km/h limit, the mats under the cars, the notice board by the judges' bus.
 - `TRACK=jaanimae python3 scripts/tracks/kart-drive.py`: rally car 1:58.2 forward, 2:02.2 reverse, no crash. It now says where a car got stuck (the bus first stood on the line).
+
+## Vasalemma rallikrossirada: round two quarry lakes, outside the old play area (20 Dec 2026)
+- Martin: enlarge the play area so one can drive to Vasalemma, build its rallycross track, put it among the races. Id `vasalemma`, 1 409 m (the plan and the sports register say
+  1 380 m), anticlockwise, 676 m asphalt, the rest gravel, 10..13.6 m wide, 10 corners, 16 gates. src/vasalemma.js, src/vasalemma-data.json, scripts/tracks/vasalemma.py [overlay.jpg].
+- **The layout is an official one**: Lisa 1 of the championship round of 7 Aug 2021 (https://uus.rally.ee/documents/rk20210807_vasalemma.pdf): start on the causeway between the lakes, which
+  stretch is asphalt and which gravel, two jumps, the joker at post 2, seven posts, the service park. Look for such a plan before tracing a track off OSM: OSM's way gives no start.
+- Today the causeway and two bends are under water. The line is traced on the 2016 orthophoto (WMS `ajalooline`, of2016aero, a dry year), the heights are the lidar of 2009, 2016, 2020 and
+  2024, each flight without what lies under its own year's water level (`WET`). The lakes stand at 21.7 m (scripts/city-add/build.py), the track nowhere under 22.15 m.
+- Own ground as at Jaanimäe (src/site-ground.js), but only a band along the track; the lakes' beds and banks go through public/terrain-crisp.json (nodes in scripts/tracks/vasalemma-crisp.json).
+- `X.rock` + world.sitePaves: class 14 (limestone dust) where the photo is pale; the map has lawn round the whole quarry.
+- The map's own raceway ways lay over the new ribbon as brown patches where they leave it (`covers` hides only a way that lies wholly on the track): build.py cuts them back to its edge. The
+  west height profile of the cut way went out of src/way-levels.json (invariants.mjs fails otherwise; a new bare-ways.py run makes it right too).
+- The joker is a gravel lane beside the lap (`off()` lets it count); nothing forces a driver through it. No gate lies beside it.
+- Guessed: the jumps' shape (0.6 m, no flight has them), where exactly tents, cabin, tower and posts stand, the tyres. Two parallel black lines in test pictures are the teleported car's skid marks.
+- `TRACK=vasalemma python3 scripts/tracks/kart-drive.py rally`: 1:06.8 forward, 1:10.7 reverse (flying / standing), no crash, 1.3 s in the air over the jumps in two laps; through the joker 10 s a lap slower.

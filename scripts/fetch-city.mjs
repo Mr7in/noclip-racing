@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const OUT = 'public/city';
 if ( existsSync( OUT + '/manifest.json' ) && ! process.env.FORCE_CITY ) { console.log( 'city data already there' ); process.exit( 0 ); }
@@ -36,4 +37,14 @@ writeFileSync( tgz, all );
 mkdirSync( OUT, { recursive: true } );
 execFileSync( 'tar', [ '-xzf', tgz, '-C', OUT ] );
 rmSync( tgz );
+// small additions to that map live in git, scripts/city-add: the files they change or add, laid over it in the order city.json's `add` names them
+for ( const a of C.add || [] ) {
+
+	const f = new URL( './city-add/' + a.file, import.meta.url ), h = createHash( 'sha256' ).update( readFileSync( f ) ).digest( 'hex' );
+	if ( h !== a.sha256 ) throw new Error( `map addition ${a.file} does not match city.json (${h})` );
+	execFileSync( 'tar', [ '-xzf', fileURLToPath( f ), '-C', OUT ] );
+	console.log( 'map addition', a.file );
+
+}
+
 console.log( 'map', C.version, ( all.length / 1e6 ).toFixed( 0 ), 'MB,', readdirSync( OUT ).length, 'files' );
