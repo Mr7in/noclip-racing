@@ -4,7 +4,7 @@ import { AreaGrid, layOnGrid } from './area-grid.js';
 import { markOf, lips, relay } from './relay.js';
 import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
-import { rimSeeds } from './rim-seeds.js';
+import { rimSeeds, clearOf } from './rim-seeds.js';
 import { quayLevel, onClimb } from './quay-level.js';
 import { cellCover, moveShare, coverCell, areaCover, straightenSteps } from './class-cells.js'; // the drawn ground's classes, edges kept straight
 import { FX, fxLit } from './streetfx.js';
@@ -2928,15 +2928,17 @@ export class Roads {
 		// two-pass chamfer distance transform that carries the height offset of the nearest source cell; returns the
 		// offset blended out over 12 m (null when nothing moves)
 		const siteLevel = this.level; // a place that lays its own road on the bare terrain (Laitse's tracks): 1 where the streets must not move the ground
-		// the streets past the seam shape this chunk's ground too (rim-seeds.js); not where walls or a cutting stand: there a level ends at the wall
+		// the streets past the seam shape this chunk's ground too (rim-seeds.js); not beside a wall or a cutting: there a level ends at the wall
 		let rim = [];
-		if ( ! TC && ! corr && ! ( d.rw || [] ).length ) {
+		{
 
 			const P = [], quay = W.harbourBits( key ), onQuay = ( x, z, y ) => { if ( ! quay || ! W.harbourFlat( x, z ) ) return y; const b = W.smoothAt( x, z ); return d.climb ? onClimb( d.climb, x, z, b ) : b; };
 			for ( let k = 0; k < G.length; k += 10 ) if ( ! G[ k + 7 ] ) P.push( [ G[ k ], G[ k + 1 ], G[ k + 2 ], G[ k + 3 ], G[ k + 4 ], G[ k + 5 ], G[ k + 6 ] + 0.25 ] );
 			for ( const w of d.w || [] ) if ( ! w[ 4 ] && w[ 0 ] <= 3 && Array.isArray( w[ 9 ] ) ) for ( let k = 0, q = 0, f = w[ 7 ]; k + 3 < f.length; k += 2, q ++ ) P.push( [ f[ k ], f[ k + 1 ], onQuay( f[ k ], f[ k + 1 ], w[ 9 ][ q ] ), f[ k + 2 ], f[ k + 3 ], onQuay( f[ k + 2 ], f[ k + 3 ], w[ 9 ][ q + 1 ] ), w[ 1 ] / 2 + 0.25 ] );
 			// (over the edge of a 2 km terrain tile the next one may not be in yet, and the coarse map answers: then the terrain at the seam itself counts)
 			rim = rimSeeds( { N, ox, oz, pieces: P, base: ( x, z ) => { const y = W.smoothAt( x, z ); return W.tiles.get( W._sk )?.data ? y : W.smoothAt( Math.min( ox + N - 0.01, Math.max( ox + 0.01, x ) ), Math.min( oz - 0.01, Math.max( oz - N + 0.01, z ) ) ); } } );
+			// (a chunk with walls took none of them at all, however far off they stood: faces of up to 1.25 m along its seams, 134,250; 13750,-1944)
+			if ( TC || corr || RW ) rim = clearOf( rim, { N, ox, oz, walls: [ ...( RW || [] ), ...( d.rw || [] ) ], held: k => TC && Math.abs( TC[ k ] ) > 0.03 || corr && corr[ k ] } );
 
 		}
 		const spread = function* ( use, phys = false ) {

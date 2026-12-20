@@ -375,9 +375,12 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 // 20. A street past a chunk's seam shapes the ground on this side as it would without the seam (20 Dec 2026: a 1.2 m upright face 75 m long at the asphalt's edge, -13750,21445; src/rim-seeds.js)
 {
 
-	const { rimSeeds } = await import( '../../src/rim-seeds.js' ), N = 50, piece = [ - 2, - 60, 11, - 2, 20, 11, 1.75 ]; // a street 2 m west of the chunk, 1 m over level ground at 10
+	const { rimSeeds, clearOf } = await import( '../../src/rim-seeds.js' ), N = 50, piece = [ - 2, - 60, 11, - 2, 20, 11, 1.75 ]; // a street 2 m west of the chunk, 1 m over level ground at 10
 	const S = rimSeeds( { N, ox: 0, oz: 0, pieces: [ piece ], base: () => 10 } ), at = k => { for ( let q = 0; q < S.length; q += 3 ) if ( S[ q ] === k ) return [ S[ q + 1 ], S[ q + 2 ] ]; };
 	for ( let j = 0; j < N; j ++ ) assert.deepEqual( at( j * N ), [ 0.75, 1 ], 'every cell on the seam knows the street 0.75 m away' );
+	// in a chunk with a wall the seam keeps it too, except beside the wall and the cells it holds (20 Dec 2026, night: such a chunk took nothing at all, faces of up to 1.25 m, 134,250; 13750,-1944)
+	const C = clearOf( S, { N, ox: 0, oz: 0, walls: [ 5, - 4, 0, 5, 0, 0, 0, 0 ], held: k => k === 30 * N } ), has = j => { for ( let q = 0; q < C.length; q += 3 ) if ( C[ q ] === j * N ) return true; return false; };
+	assert.ok( ! has( 2 ) && ! has( 14 ) && has( 20 ) && ! has( 30 ) && ! has( 26 ) && has( 40 ), 'clear of the wall and of the cells held' );
 	assert.deepEqual( rimSeeds( { N, ox: 0, oz: 0, pieces: [ [ 10, - 10, 11, 10, - 40, 11, 1.75 ], [ - 30, - 60, 11, - 30, 20, 11, 1.75 ] ], base: () => 10 } ), [], 'a street inside is on the raster, one 28 m away does not reach' );
 
 }

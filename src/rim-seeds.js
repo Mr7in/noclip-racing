@@ -32,3 +32,26 @@ export function rimSeeds( { N, ox, oz, pieces, base } ) {
 	return out;
 
 }
+
+// seeds that stand clear of the chunk's walls ( walls: 8 numbers a segment, ax, az, ay, bx, bz, by, ... ) and of the cells held( k ) by a wall's own correction: beside those a level ends at the wall
+export const CLEAR = 14;
+export function clearOf( S, { N, ox, oz, walls, held } ) {
+
+	const out = [];
+	for ( let q = 0; q < S.length; q += 3 ) {
+
+		const k = S[ q ], i = k % N, j = ( k - i ) / N, x = ox + i + 0.5, z = oz - j - 0.5; let no = false;
+		for ( let w = 0; w < walls.length && ! no; w += 8 ) {
+
+			const ax = walls[ w ], az = walls[ w + 1 ], dx = walls[ w + 3 ] - ax, dz = walls[ w + 4 ] - az, t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / ( dx * dx + dz * dz || 1 ) ) );
+			no = Math.hypot( ax + dx * t - x, az + dz * t - z ) < CLEAR;
+
+		}
+		// (the held cells reach in from the rim: looked for along it and straight in)
+		for ( let a = - 6; a <= 6 && ! no; a += 2 ) for ( let b = - 6; b <= 6 && ! no; b += 2 ) { const p = i + a, r = j + b; no = p >= 0 && r >= 0 && p < N && r < N && !! held( r * N + p ); }
+		if ( ! no ) out.push( k, S[ q + 1 ], S[ q + 2 ] );
+
+	}
+	return out;
+
+}

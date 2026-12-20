@@ -537,5 +537,12 @@
   "z": -1382,
   "what": "a sunk garage court's lane climbed 2 m up its own retaining wall, a concrete wall across its door",
   "check": "way-levels.json 17980 / 17981 at 2.6..3.1 m; lanes.py '-7875,-1125': 0 places"
+ },
+ {
+  "id": "seam-walled",
+  "x": 13750,
+  "z": -1944,
+  "what": "a chunk with a wall anywhere in it kept faces of up to 0.7 m along its seams, the bank bulged over the road's shoulder",
+  "check": "seams.py '13875,-1875' '1125,1875' '375,375': 6, 32 and 43 m with a face (39, 71, 59 before)"
  }
 ]

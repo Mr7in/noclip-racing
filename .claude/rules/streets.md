@@ -581,3 +581,6 @@ paths:
   forest in both surveys. Invariants 18 / 19 count a few more real banks since (limits 100 and 124); test of this: invariants.mjs 21.
 - `fix` needs the machine's memory for itself: no browser beside it.
 - 20 Dec 2026, night: a footbridge's round end beside a street lay up to 1.5 m over the lane, unseen (6541,-2065, 0.74 m): roads.js takes a deck's cap off a ground street within 0.6 m, for a footbridge within 1.5 m.
+- 20 Dec 2026, night: the seams of chunks with walls (rim-seeds.js `clearOf`). The whole chunk took no seeds from past its seams as soon as it held one wall; now only the seam cells within 14 m of a wall, or beside cells a wall's correction
+  or a cutting holds, go without. Six squares (13875,-1875; 375,375; 1125,1125; 1125,1875; -375,2625; 2625,375): 248 -> 130 m of face. What is left stands at walls (1389,2000; 2960,250) or on slopes the two chunks' own streets shape
+  differently (134,250: 1.15 m). 1000,1987 has 1 m of new face in a yard's slope.
