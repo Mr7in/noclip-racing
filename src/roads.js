@@ -5581,8 +5581,9 @@ export class Roads {
 	// Out of town a big road's asphalt ends on its gravel verge, not on a kerb (no kerb there since 19 Dec 2026). The ground off the asphalt is
 	// drawn 7 cm under the terrain and the asphalt 6.5 cm over it, and the terrain falls to the ditch, so a wheel dropped 0.15..0.3 m at the edge
 	// and the edge felt broken (Martin, 20 Dec 2026). Here: the nearest car way piece (kind 1..2, not a bridge or tunnel; the same list as
-	// laneDepth) whose asphalt ends within VERGE metres of ( x, z ). Returns null in town or away from such a road, else [ metres past the
-	// edge, x, z of a point 0.3 m inside the edge ]. world.ground lays the verge from that point's height (small drops only: a bank stays a bank).
+	// laneDepth) whose half width ends within VERGE metres of ( x, z ). Returns null in town or away from such a road, else [ metres off the axis,
+	// the axis point x, z, the unit normal towards ( x, z ), half width ]. world.ground finds the drawn asphalt's edge on that normal (a way can be
+	// mapped wider than its asphalt: a divided road's middle, Pärnu mnt by Saue) and lays the verge from it (small drops only: a bank stays a bank).
 	verge( x, z ) {
 
 		if ( inTown( x, z ) ) return null;
@@ -5602,7 +5603,7 @@ export class Roads {
 				const l2 = dx * dx + dz * dz, t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
 				const px = ax + dx * t, pz = az + dz * t, d = Math.hypot( x - px, z - pz ), e = hw - d;
 				if ( e <= best || e < - VERGE || d < 1e-3 ) continue;
-				best = e; const s = ( hw - 0.3 ) / d; out = [ - e, px + ( x - px ) * s, pz + ( z - pz ) * s ];
+				best = e; out = [ d, px, pz, ( x - px ) / d, ( z - pz ) / d, hw ];
 
 			}
 

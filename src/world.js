@@ -916,11 +916,20 @@ export class World {
 			const v = this.roads.verge( x, z );
 			if ( v ) {
 
-				const top = this.roads.driveY( v[ 1 ], v[ 2 ], yRef ) ?? ( this.roads.surface( v[ 1 ], v[ 2 ] ) ? this.height( v[ 1 ], v[ 2 ] ) + 0.065 : null );
-				const dp = this.roads.dipGround( x, z ), base = ( dp !== null ? Math.min( this.height( x, z ), dp + GROUND_SINK ) : this.height( x, z ) ) - 0.07;
+				// the last drawn asphalt on the normal, from 0.3 m inside the mapped edge inwards (at most 3 m, not past ( x, z ) or the axis)
+				const [ dist, ax, az, nx, nz, hw ] = v, R = this.roads;
+				let top = null, o = Math.min( hw - 0.3, dist );
+				for ( ; o > 0.4 && o > hw - 3.3; o -= 0.5 ) {
+
+					const px = ax + nx * o, pz = az + nz * o;
+					top = R.driveY( px, pz, yRef ) ?? ( R.surface( px, pz ) ? this.height( px, pz ) + 0.065 : null );
+					if ( top !== null ) break;
+
+				}
+				const dp = R.dipGround( x, z ), base = ( dp !== null ? Math.min( this.height( x, z ), dp + GROUND_SINK ) : this.height( x, z ) ) - 0.07;
 				if ( top !== null && top - base < 0.4 && top - base > 0 ) {
 
-					const d = Math.max( 0, v[ 0 ] ), t = top - 0.05 * d, k = d <= 1.2 ? 0 : Math.min( 1, ( d - 1.2 ) / 1.3 );
+					const d = Math.max( 0, dist - o - 0.3 ), t = top - 0.05 * d, k = d <= 1.2 ? 0 : Math.min( 1, ( d - 1.2 ) / 1.3 );
 					return Math.max( base, t * ( 1 - k ) + base * k );
 
 				}

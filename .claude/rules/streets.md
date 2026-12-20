@@ -526,4 +526,8 @@ paths:
   world.ground lays the verge from the height 0.3 m inside the edge: 5 % fall for 1.2 m, then to the ground by 2.5 m; only where the drop is under
   0.4 m (a bank or embankment keeps its slope). Physics only: the drawn ground is unchanged (the car rides at most a few cm over it). The same
   square after: 1 step, 0 lips. Cost: world.ground off the asphalt 1.5 -> 2.7 us a call.
+- A way can be mapped wider than its drawn asphalt (Pärnu mnt by Saue, -10121,15078: 10.5 m mapped, asphalt to 3.75 m): world.ground walks the
+  normal inwards from 0.3 m inside the mapped edge (0.5 m steps, at most 3 m) to the last drawn asphalt and measures the verge from there.
+  Edge roller on 11 kind-1 squares of the new area: 34 steps and 25 lips before, Saue's square 10 / 13 -> 3 / 0; the lips left are Paldiski's
+  kerbed town streets (right) and banks over 0.4 m.
 - Same day: laneAt counts the verge as the road out of town (game-modes.md, Boonusklass).
