@@ -15,7 +15,7 @@ export const SAVE_KEYS = [
 	// settings
 	'lang', 'camv', 'cfov', 'tilt', 'susp', 'rush', 'tacho', 'sfx', 'music', 'engsnd3', 'turbosnd', 'seat', 'mapth', 'maplg', 'live', 'shuffle', 'dtune', 'lbgroup', 'rpFrame', 'evcat', 'rival', 'rivalv',
 	// the garage: the car, paint, rims, tuning shop wheels and stance, engine parts, ride height, car setups, tuning parts
-	'car', 'colors', 'rims', 'wheels', 'stance', 'spoilers', 'aero', 'shops', 'engine', 'height', 'tune', 'parts', 'partsShown', 'unlocksShown', 'xpkeep', 'starter',
+	'car', 'colors', 'rims', 'wheels', 'stance', 'spoilers', 'aero', 'shops', 'shopAsked', 'engine', 'height', 'tune', 'parts', 'partsShown', 'unlocksShown', 'xpkeep', 'starter',
 	// progress the server does not hold elsewhere: onboarding, districts, the courier and Polt, the daily run, fuel, battery,
 	// dirt, drift zones, jumps, football, speed cameras, Boonusklass, lifetime numbers
 	'played', 'onb', 'distDone', 'acp', 'sess', 'cour', 'courBest', 'courR', 'polt', 'daily', 'tank', 'batt', 'dirt1', 'dz1', 'jumps', 'sj1', 'sjs1', 'hp1', 'fb1', 'fbg', 'drift', 'cams', 'evday', 'life', 'bk',

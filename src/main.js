@@ -16,6 +16,7 @@ import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, SPOILER_UNLOCKS, SPOIL
 import { spoilerPack, SPOILER_IDS, SPOILER_DATA } from './spoilers.js';
 import { Crates, CRATES } from './crates.js';
 import { Workshops, WORKSHOPS, shopKeepOut } from './workshops.js';
+import { ShopCard } from './shopcard.js';
 import { cloudCheck, cloudFlush } from './cloudsave.js';
 import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor } from './badges.js';
 import { Secrets } from './secret.js';
@@ -611,24 +612,24 @@ setPrep( o => tagOne( o ) );
 if ( isTouch ) setWarmLimit( 1, 1 ); // phones: one shader compile at a time (reveal.js)
 setWarm( o => { const v = o.layers.mask; o.layers.mask = o.userData.rv; const p = warmUp( o ); o.layers.mask = v; return p; } );
 const cityCars = new CityCars( roads.parked, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the game's own cars among the parked ones
-// car repair workshops (src/workshops.js): drive in through the door and the tuning view opens; driving on puts the car back
-// before the door. Visits are the workshop tasks: tuning.js parts with src 'shop' open at their `n` different workshops.
+// car repair workshops (src/workshops.js): drive in through the door and a card asks whether to put the parts you have won on
+// the car (shopOpen, below the garage's part functions); the answer puts the car back before the door, nose out. Visits are the
+// workshop tasks: tuning.js parts with src 'shop' open at their `n` different workshops.
 const shopsSeen = new Set( store.get( 'shops', [] ) );
-let shopAt = null; // the workshop the car is in (the garage was opened by driving in)
+let shopAt = null; // the workshop the car is in
+const shopCard = new ShopCard(); // holds the game like the results screen does (paused = true) while it is up
 const shopMarks = ( E, N, r ) => WORKSHOPS.map( q => { const p = worldToEN( q.x, q.z ); return { E: p.E, N: p.N, done: shopsSeen.has( q.k ) }; } ).filter( p => Math.hypot( p.E - E, p.N - N ) < r );
 const workshops = new Workshops( world, scene, { onEnter: w => {
 
 	const first = ! shopsSeen.has( w.k );
 	shopsSeen.add( w.k ); store.set( 'shops', [ ...shopsSeen ] );
 	track( 'shop', String( w.k ), String( shopsSeen.size ) );
+	const was = new Set( TUNE_PARTS.filter( partIsOpen ) ); // open before this visit (and the level its XP may bring)
 	if ( first ) xp.add( 100, t( 'Töökoda' ), 'shop' );
-	const AERO_DATA = Object.fromEntries( AERO.map( a => [ a.id, { name: t( a.name ) } ] ) ), ENG_DATA = Object.fromEntries( ENGINE_IDS.map( p => [ p, { name: partName( p ) } ] ) );
-	for ( const [ U, D, msg ] of [ [ WHEEL_UNLOCKS, WHEEL_DATA, 'Töökoja jupp: velg %n on sinu' ], [ SPOILER_UNLOCKS, SPOILER_DATA, 'Töökoja jupp: tiib %n on sinu' ], [ AERO_UNLOCKS, AERO_DATA, 'Töökoja jupp: %n on sinu' ], [ ENGINE_UNLOCKS, ENG_DATA, 'Töökoja jupp: %n on sinu' ] ] )
-		for ( const id in U ) if ( U[ id ].src === 'shop' && shopsSeen.size >= U[ id ].n && ! partsOwned.has( id ) ) { partsOwned.add( id ); shownParts && shownParts.add( id ); toast( t( msg ).replace( '%n', D[ id ].name ), 5000 ); }
+	for ( const id of TUNE_PARTS ) { const u = partUnlock( id ); if ( u.src === 'shop' && shopsSeen.size >= u.n && ! partsOwned.has( id ) ) { partsOwned.add( id ); shownParts && shownParts.add( id ); track( 'unlock', 'shoppart', id ); } }
 	store.set( 'parts', [ ...partsOwned ] ); if ( shownParts ) store.set( 'partsShown', [ ...shownParts ] );
 	shopAt = w; vehicle.vel.set( 0, 0, 0 );
-	openGarageFromDrive(); setGarageCat( carTunable( S.car ) ? 'wheels' : 'setup' );
-	toast( t( '%n: tuuni autot. Töökojas käidud %k/%a.' ).replace( '%n', t( 'Autoremont' ) ).replace( '%k', shopsSeen.size ).replace( /%a/g, WORKSHOPS.length ), 4500 );
+	shopOpen( first, TUNE_PARTS.filter( id => partIsOpen( id ) && ! was.has( id ) ) );
 
 } } );
 // part crates hidden in town (src/crates.js): drive up to one and its tuning part is the account's, for every car
@@ -1213,6 +1214,105 @@ function pickWheel( id ) {
 	refreshUI();
 
 }
+
+// ---------- the workshop's card (src/shopcard.js; Martin, 20 Dec 2026: no jump into the menu) ----------
+// every tuning part by id, whatever its kind: how it opens, whether it is on the car, its name and picture
+const TUNE_PARTS = [ ...WHEEL_ORDER, ...SPOILER_ORDER, ...AERO.map( a => a.id ), ...ENGINE_IDS ];
+const partSlot = id => WHEEL_UNLOCKS[ id ] ? 'wheel' : SPOILER_UNLOCKS[ id ] ? 'spoiler' : AERO_UNLOCKS[ id ] ? id : partKind( id );
+const partUnlock = id => WHEEL_UNLOCKS[ id ] || SPOILER_UNLOCKS[ id ] || AERO_UNLOCKS[ id ] || ENGINE_UNLOCKS[ id ];
+const partIsOpen = id => wheelOpen( id, xp.level, partsOwned, TUNE_ALL, { [ id ]: partUnlock( id ) } );
+const partFits = ( car, id ) => WHEEL_UNLOCKS[ id ] ? carTunable( car ) : SPOILER_UNLOCKS[ id ] ? carSpoilers( car ) : AERO_UNLOCKS[ id ] ? aeroFits( car, id ) : carEngine( car );
+// what a car has in a part's place: a wheel's or a wing's id, 1 for an aero part, an engine part's stage
+const partFitted = ( car, id ) => WHEEL_UNLOCKS[ id ] ? wheelOf( car ) : SPOILER_UNLOCKS[ id ] ? spoilerOf( car ) : AERO_UNLOCKS[ id ] ? aeroOf( car )[ id ] : engineOf( car )[ partKind( id ) ];
+const tuneName = id => WHEEL_UNLOCKS[ id ] ? `${ t( 'Velg' ) } ${ WHEEL_DATA[ id ].name }` : SPOILER_UNLOCKS[ id ] ? `${ t( 'Tiib' ) } ${ SPOILER_DATA[ id ].name }` : AERO_UNLOCKS[ id ] ? t( AERO.find( a => a.id === id ).name ) : partName( id );
+function tuneIcon( id ) {
+
+	if ( AERO_UNLOCKS[ id ] ) return `<i class="pw aero"><svg viewBox="0 0 48 48" fill="currentColor">${ AERO_ICON[ id ] }</svg></i>`;
+	if ( WHEEL_UNLOCKS[ id ] ) return `<i class="pw wheel" style="background-position:${ WHEEL_IDS.indexOf( id ) / ( WHEEL_IDS.length - 1 ) * 100 }% 0"></i>`;
+	if ( SPOILER_UNLOCKS[ id ] ) return `<i class="pw spoiler" style="background-position:${ SPOILER_IDS.indexOf( id ) / ( SPOILER_IDS.length - 1 ) * 100 }% 0"></i>`;
+	const k = partKind( id ), row = ENG_ROW[ k + '-' + engineSort( specOf( S.car ) ) ] ?? ENG_ROW[ k ];
+	return `<i class="pw engine" style="background-position:${ ( partStage( id ) - 1 ) * 50 }% ${ row / 8 * 100 }%"></i>`;
+
+}
+// The parts to ask about on this car: won, fitting, not on it and not asked about here before (store `shopAsked`, per car: a
+// "not now" is not asked again, the part stays in the garage). One per place on the car: the highest stage of an engine part,
+// the newest wheel or wing. A wheel or wing the player chose before the first visit is left alone, only a new one is offered.
+function shopOffers( fresh ) {
+
+	const car = S.car, all = store.get( 'shopAsked', {} ) || {}, first = ! all[ car ], asked = new Set( all[ car ] || [] );
+	const order = [ ...( shownParts || [] ) ], best = {};
+	for ( const id of TUNE_PARTS ) {
+
+		if ( ! partIsOpen( id ) || ! partFits( car, id ) || asked.has( id ) ) continue;
+		const on = partFitted( car, id ), slot = partSlot( id ), look = slot === 'wheel' || slot === 'spoiler';
+		asked.add( id );
+		if ( look ? on === id || first && on && ! fresh.includes( id ) : ENGINE_UNLOCKS[ id ] ? on >= partStage( id ) : on ) continue;
+		if ( ! best[ slot ] || ! look || order.indexOf( id ) > order.indexOf( best[ slot ] ) ) best[ slot ] = id; // (stages come in order: the last is the highest)
+
+	}
+	// the twelve cars seen last are kept: every car with every part would pass the account save's 12 000 characters a key
+	delete all[ car ]; all[ car ] = [ ...asked ]; for ( const k of Object.keys( all ).slice( 0, - 12 ) ) delete all[ k ];
+	store.set( 'shopAsked', all );
+	return Object.values( best );
+
+}
+// the index the car would have with these parts on: each takes the place of what is there now
+const piWith = ids => tunedPi( S.car ) + ids.reduce( ( a, id ) => { const on = partFitted( S.car, id ), old = ! on || WHEEL_UNLOCKS[ id ] || AERO_UNLOCKS[ id ] ? null : SPOILER_UNLOCKS[ id ] ? on : partKind( id ) + on; return a + partPi( S.car, id ) - ( old ? partPi( S.car, old ) : 0 ); }, 0 );
+function shopOpen( first, fresh ) {
+
+	const parts = shopOffers( fresh ), n = shopsSeen.size, open = TUNE_PARTS.filter( partIsOpen );
+	// the next parts: three by workshops, one by level (circuits and the Live city cannot give theirs yet)
+	const rows = TUNE_PARTS.filter( id => partUnlock( id ).src === 'shop' && ! partIsOpen( id ) ).sort( ( a, b ) => partUnlock( a ).n - partUnlock( b ).n ).slice( 0, parts.length ? 2 : 3 )
+		.map( id => { const u = partUnlock( id ), k = u.n - n; return { icon: tuneIcon( id ), name: tuneName( id ), sub: t( k === 1 ? 'veel 1 uus töökoda' : 'veel %n uut töökoda' ).replace( '%n', k ), a: n, b: u.n }; } );
+	const lv = TUNE_PARTS.filter( id => partUnlock( id ).src === 'xp' && ! partIsOpen( id ) ).sort( ( a, b ) => partUnlock( a ).lv - partUnlock( b ).lv )[ 0 ];
+	if ( lv ) rows.push( { icon: tuneIcon( lv ), name: tuneName( lv ), sub: t( 'levelil %n, sul on %k' ).replace( '%n', partUnlock( lv ).lv ).replace( '%k', xp.level ), a: xp.level, b: partUnlock( lv ).lv } );
+	// a part that opened just now but has no place on this car is still told
+	const other = fresh.filter( id => ! partFits( S.car, id ) ).map( tuneName );
+	const note = [ other.length ? t( 'Sinu oma, aga sellele autole ei sobi: %n.' ).replace( '%n', other.join( ', ' ) ) : '',
+		first ? t( 'Uus töökoda: +100 XP.' ) : parts.length ? '' : t( 'Siin oled juba käinud. Uue jupi saad, kui sõidad uude töökotta.' ) ].filter( Boolean ).join( ' ' );
+	paused = true; keys.clear(); rumbleStop(); nitroOff();
+	if ( document.pointerLockElement ) document.exitPointerLock();
+	shopCard.show( {
+		label: t( fresh.some( id => parts.includes( id ) ) ? 'Uus jupp avatud' : 'Autoremont' ), title: t( parts.length > 1 ? 'Paigaldame jupid?' : parts.length ? 'Paigaldame jupi?' : rows.length ? 'Uut juppi veel ei ole' : 'Kõik jupid on sinu' ), note,
+		parts: parts.map( id => { const p = piWith( [ id ] ) - tunedPi( S.car ), look = WHEEL_UNLOCKS[ id ] || SPOILER_UNLOCKS[ id ], on = partFitted( S.car, id );
+			return { id, icon: tuneIcon( id ), name: tuneName( id ), fx: [ p > 0 ? `+${ p } PI` : '', fxText( id, t ).split( '\n' )[ 0 ] ].filter( Boolean ).join( '\n' ), sub: on ? t( 'Praegu: %n' ).replace( '%n', look ? tuneName( on ) : STAGES[ on - 1 ] ) : '' }; } ),
+		rows, rowsTitle: t( 'Järgmised jupid' ), rowsNote: t( 'Avatud %k/%a' ).replace( '%k', open.length ).replace( '%a', TUNE_PARTS.length ), visits: [ n, WORKSHOPS.length, t( 'Töökodasid käidud' ) ],
+		pi: ids => { const a = tunedPi( S.car ), b = piWith( ids ); if ( ! a || a === b ) return []; const d = document.createElement( 'b' ); d.textContent = ( b > a ? '+' : '' ) + ( b - a ) + ' PI'; return [ piBadge( S.car, a ), '→', piBadge( S.car, b ), d ]; },
+		go: k => parts.length && k ? t( 'Paigalda' ) + ( parts.length > 1 ? ` (${ k })` : '' ) : t( 'Sõida edasi' ),
+		no: t( 'Mitte praegu' ), garage: t( 'Ava garaaž' ),
+		onGo: ids => { if ( ids.length ) installParts( ids ); shopLeave(); if ( ids.length ) { audio.vary( 'metal', 0.9, 0.2 ); game.pop( t( 'PAIGALDATUD' ), 'good', 3.5, ids.length > 3 ? t( '%n juppi' ).replace( '%n', ids.length ) : ids.map( tuneName ).join( ', ' ) ); } },
+		onNo: () => { track( 'shopcard', 'no', String( parts.length ) ); shopLeave(); },
+		onGarage: () => { track( 'shopcard', 'garage' ); shopCard.hide(); paused = false; openGarageFromDrive(); setGarageCat( carTunable( S.car ) ? 'wheels' : 'setup' ); },
+	} );
+	track( 'shopcard', 'open', String( parts.length ) );
+	focusOn( shopCard.main );
+
+}
+function installParts( ids ) {
+
+	const c = S.car;
+	for ( const id of ids ) {
+
+		if ( WHEEL_UNLOCKS[ id ] ) S.wheels[ c ] = id;
+		else if ( SPOILER_UNLOCKS[ id ] ) S.spoilers[ c ] = id;
+		else if ( AERO_UNLOCKS[ id ] ) S.aero[ c ] = { ...( S.aero[ c ] || {} ), [ id ]: 1 };
+		else S.engine[ c ] = { ...( S.engine[ c ] || {} ), [ partKind( id ) ]: partStage( id ) };
+		track( 'shopcard', 'install', id );
+
+	}
+	store.set( 'wheels', S.wheels ); store.set( 'spoilers', S.spoilers ); store.set( 'aero', S.aero ); store.set( 'engine', S.engine );
+	respec(); engineTune(); carStale = true; syncCar(); refreshUI();
+
+}
+// out of the workshop: the car before the door, nose out, the drive goes on
+function shopOut() {
+
+	const w = shopAt; shopAt = null; if ( ! w ) return;
+	const o = workshops.out( w );
+	vehicle.place( o.x, o.z, o.yaw, o.y === undefined ? undefined : o.y + 1 ); bodyMotion.reset(); skids.lift();
+
+}
+function shopLeave() { if ( ! shopCard.open ) return; shopCard.hide(); paused = false; keys.clear(); shopOut(); last = performance.now(); ulWait = last + 4000; } // (a new car's notice takes Enter too: not right after this card's)
 function stOpt( i, label, names ) {
 
 	return { label, values: names.map( ( _, k ) => k ), names, get: () => stanceOf( S.car )[ i ] ?? 0, set: v => { const st = [ ...stanceOf( S.car ) ]; st[ i ] = v; S.stance[ S.car ] = st; store.set( 'stance', S.stance ); applyWheels(); } };
@@ -1442,7 +1542,7 @@ setGarageFilter( 'all' );
 // street where you stopped, with the car you picked. From the main menu the button starts the drive as before.
 let garageFromDrive = false;
 function garageGo() { if ( ! carOpen( viewId() ) ) return; if ( viewId() !== S.car ) selectCar( viewId() ); garageFromDrive ? resumeDrive() : startGame(); }
-function resumeDrive() { garageFromDrive = false; const w = shopAt; shopAt = null; startGame( { resume: true } ); if ( w ) { const o = workshops.out( w ); vehicle.place( o.x, o.z, o.yaw, o.y === undefined ? undefined : o.y + 1 ); bodyMotion.reset(); skids.lift(); } }
+function resumeDrive() { garageFromDrive = false; startGame( { resume: true } ); shopOut(); }
 function openGarageFromDrive() { openMenu(); showView( 'garage' ); garageFromDrive = true; refreshUI(); focusContent(); }
 $( 'g-go' ).onclick = garageGo;
 // garage: an open car becomes the one you drive, a locked one is only shown (with what is still missing)
@@ -1672,6 +1772,7 @@ const isShown = el => el.offsetParent !== null;
 function navRoot() {
 
 	if ( hub && hub.open ) return $( 'results' );
+	if ( shopCard.open ) return shopCard.el;
 	if ( benchRes && ! benchRes.hidden ) return benchRes;
 	if ( paused ) return $( 'pause' );
 	if ( ! inMenu ) return null;
@@ -1975,6 +2076,7 @@ document.addEventListener( 'click', e => {
 
 function setPaused( on ) {
 
+	if ( shopCard.open ) { if ( ! on ) shopLeave(); return; } // the workshop's card holds the game; leaving it is the street
 	if ( hub && hub.open ) { if ( ! on ) resultsEnd(); return; } // the results screen holds the game; leaving it is free roam
 	if ( on && bench.on ) { benchStop(); return; } // ESC / Start during the benchmark ends it
 	if ( benchRes && ! benchRes.hidden ) { benchClose(); return; } // its result card holds the game like the results screen
@@ -2017,7 +2119,7 @@ function pauseView( v, focusId ) {
 }
 
 // back one level: a sub page returns to the main list, the main list resumes the drive
-function pauseBack() { if ( hub && hub.open ) return resultsEnd(); if ( pauseAt === 'dev' ) return setPaused( false ); if ( pauseAt !== 'main' ) pauseView( 'main', 'p-' + pauseAt ); else setPaused( false ); }
+function pauseBack() { if ( shopCard.open ) return shopCard.fresh ? undefined : shopLeave(); if ( hub && hub.open ) return resultsEnd(); if ( pauseAt === 'dev' ) return setPaused( false ); if ( pauseAt !== 'main' ) pauseView( 'main', 'p-' + pauseAt ); else setPaused( false ); }
 $( 'p-settings' ).onclick = () => pauseView( 'settings' );
 $( 'p-sound' ).onclick = () => pauseView( 'sound' );
 $( 'p-ctl' ).onclick = () => pauseView( 'ctl' );
@@ -2027,7 +2129,7 @@ ctlUI.mount( $( 'pctlpage' ) );
 ctlUI.setRefocus( el => focusOn( el ) );
 function openControls() {
 
-	if ( photo ) return;
+	if ( photo || shopCard.open ) return;
 	if ( mapOpen ) closeMap();
 	if ( started && ! inMenu ) { if ( ! paused ) setPaused( true ); if ( paused && ! ( hub && hub.open ) ) pauseView( 'ctl' ); return; }
 	if ( inMenu ) showView( 'settings', { tab: 'ctrl' } );
@@ -3359,7 +3461,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'parts', 'partsShown', 'shops', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
+const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -3995,6 +4097,7 @@ addEventListener( 'keydown', e => {
 
 	if ( inMenu || paused ) {
 
+		if ( shopCard.open && ( e.repeat || shopCard.fresh ) ) { e.preventDefault(); return; } // still held from the drive in
 		const m = { ArrowUp: - 1, ArrowDown: 1, KeyW: - 1, KeyS: 1 }[ e.code ];
 		if ( m || { ArrowLeft: 1, ArrowRight: 1, KeyA: 1, KeyD: 1 }[ e.code ] ) navKeys( true );
 		if ( m ) { moveDir( 0, m ); e.preventDefault(); return; }
@@ -4140,6 +4243,7 @@ function pollPad( dt ) {
 	}
 
 	if ( inMenu || paused ) {
+		if ( shopCard.open && shopCard.fresh ) return null; // still held from the drive in
 		const ly = gp.axes[ 1 ] || 0, lx = gp.axes[ 0 ] || 0;
 		let v = ev[ 12 ] ? - 1 : ev[ 13 ] ? 1 : 0, h = ev[ 14 ] ? - 1 : ev[ 15 ] ? 1 : 0;
 		// the stick and a held D-pad: one step at once, then again after 0.38 s and every 0.13 s while held
@@ -5368,6 +5472,7 @@ function spawnAt( v, exact = false, quick = false ) {
 	// a trip never starts under the pause menu: a paused frame returns before trySpawn, so the trip screen stood at 0 %
 	// until the player found the pause key (the results screen holds the game on purpose and starts no trips)
 	if ( paused && ! ( hub && hub.open ) ) { paused = false; $( 'pause' ).style.display = 'none'; document.body.classList.remove( 'p-open' ); last = performance.now(); }
+	if ( shopCard.open ) { shopCard.hide(); shopAt = null; paused = false; }
 	skids.lift();
 	rumbleStop(); // the pad must not keep shaking through the trip screen
 	teleT = performance.now();
@@ -8651,7 +8756,7 @@ if ( import.meta.env.DEV ) window.__tr = { nav, karts: KARTS, football, maarjama
 boot();
 
 // test hooks
-window.__game = { pakri, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { pakri, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note
@@ -8691,7 +8796,7 @@ const patrolTagText = k => String( k || 'muu' ).split( ',' ).map( x => t( PATROL
 
 function devOpen() {
 
-	if ( ! devOn || ! started || inMenu || spawning || mapOpen || photo || ( hub && hub.open ) ) return;
+	if ( ! devOn || ! started || inMenu || spawning || mapOpen || photo || ( hub && hub.open ) || shopCard.open ) return;
 	if ( ! account.user ) {
 
 		if ( paused ) setPaused( false );

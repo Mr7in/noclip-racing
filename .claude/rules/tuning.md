@@ -7,6 +7,8 @@ paths:
   - "src/spoilers-data.json"
   - "src/crates.js"
   - "src/workshops.js"
+  - "src/shopcard.js"
+  - "src/shopcard.css"
   - "src/part-fx.js"
   - "src/engine-kit.js"
   - "scripts/icons/engine.*"
@@ -223,3 +225,19 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
 - Pictures: scripts/icons/engine.html + engine.py -> public/engine-parts.webp, nine rows (`ENG_ROW`) by three stages.
 - Not done: other players' parts are not drawn on their cars in the Live city (only their index shows); the power and weight figures in
   the garage stay the factory ones. Not checked: a real phone, the sound by ear, frame rate on a real device.
+
+## The workshop's card: no jump into the menu (20 Dec 2026, afternoon)
+- Martin: driving in threw the player into the menu's garage and nobody knew what to do there. He wants to see what he has unlocked
+  and how far the next parts are, and one question: install it? This replaces "Driving in" of Stage 3.
+- src/shopcard.js is only the page (a card beside the car, a sheet at the bottom of an upright phone); main.js `shopOpen` fills it.
+  The game stands still behind it as behind the results screen (`paused = true`, `navRoot`, `setPaused( false )` / Esc / B = leave).
+  Keys and buttons held from the drive in count for nothing for 0.7 s, and key repeats never.
+- Parts on the card (`shopOffers`): won by any way, fitting this car, not on it, not asked about on this car before. One per place:
+  the highest stage of an engine part, the newest wheel or wing. All ticked; a tick can be taken off. A wheel or wing chosen before
+  the car's first visit is not offered a replacement unless it opened just now. Store `shopAsked` ({ car: [ ids ] }, the twelve
+  cars seen last, on the account's save): "Mitte praegu" is not asked again, the part stays in the garage.
+- Progress: workshops visited n/40, the next two or three workshop parts and the next level part with bars, parts open of 46.
+- Any answer puts the car before the door, nose out (`shopLeave`, `shopOut`). "Ava garaaž" is the old way into the menu, by choice.
+- Analytics: `shopcard` open / install / no / garage.
+- Checked in the game (headless): a first part, ten at once, a second visit, the garage and back, 390 x 844, 844 x 390. Not checked:
+  a pad, a real phone.
