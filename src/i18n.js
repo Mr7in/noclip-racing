@@ -341,6 +341,10 @@ const EN = {
 	'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb': 'Drag | wheel zooms | <b>click</b> = teleport | <b>M</b> closes',
 	'Lohista hiirega | rullik suumib |': 'Drag with the mouse | wheel zooms |', 'salvestab |': 'saves |', 'sulgeb': 'closes',
 	// toasts
+	'Teleport töötab ainult vabas sõidus. Lõpeta enne režiim (pausimenüü).': 'Teleport works in free roam only. End the mode first (pause menu).',
+	'Teleport töötab ainult vabas sõidus. Vii tellimus kohale või loobu sellest (pausimenüü).': 'Teleport works in free roam only. Deliver the order or give it up (pause menu).',
+	'Lohista | näpista suumiks': 'Drag | pinch to zoom', 'Kang liigutab | RT/LT suumib | <b>B</b> sulgeb': 'Stick moves | RT/LT zooms | <b>B</b> closes', 'Lohista | rullik suumib | <b>M</b> sulgeb': 'Drag | wheel zooms | <b>M</b> closes',
+	'Loobu tellimusest': 'Give up the order', 'Tellimusest loobutud': 'Order given up',
 	'Vaba sõit': 'Free roam', 'Järgmine lugu': 'Next track', 'Muusika on väljas': 'Music is off', 'Pult ühendatud': 'Controller connected', 'Auto uppus!': 'The car sank!', '3 sekundit tagasi': '3 seconds back', 'Teleport': 'Teleport',
 	// the garage's car card (src/car-info.js holds the cars' own texts in both languages)
 	'Andmed': 'Info', 'Pöördemoment': 'Torque', 'Tippkiirus': 'Top speed', 'Pikkus x laius': 'Length x width',

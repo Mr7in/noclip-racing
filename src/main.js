@@ -2102,7 +2102,9 @@ function setPaused( on ) {
 	document.body.classList.toggle( 'p-open', on );
 	if ( on ) { clearTimeout( npT ); $( 'np' ).classList.remove( 'on' ); updateMiniPlayer(); }
 	$( 'p-where' ).textContent = game.run ? ( game.run.T || game.run.S || game.run.Z || game.run ).name : PLACES[ S.place ].name;
-	$( 'p-stop' ).style.display = $( 'p-restart' ).style.display = game.run ? '' : 'none';
+	$( 'p-restart' ).style.display = game.run ? '' : 'none';
+	$( 'p-stop' ).style.display = game.run || career.onOrder ? '' : 'none'; // an order can be given up here: the map takes nobody away from it
+	$( 'p-stop' ).textContent = t( game.run || ! career.onOrder ? 'Lõpeta režiim' : 'Loobu tellimusest' );
 	keys.clear();
 	if ( on ) { pauseView( 'main', 'p-resume' ); refreshUI(); } else {
 
@@ -2154,7 +2156,7 @@ $( 'p-resume' ).onclick = () => setPaused( false );
 $( 'p-reset' ).onclick = () => { setPaused( false ); resetCar(); };
 $( 'p-menu' ).onclick = () => { setPaused( false ); openMenu(); };
 $( 'p-garage' ).onclick = () => { setPaused( false ); game.stop(); openGarageFromDrive(); };
-$( 'p-stop' ).onclick = () => { if ( game.run && game.run.type === 'fb' && game.run.state === 'run' ) { setPaused( false ); game.endFootball( 'stop' ); return; } if ( game.run && game.run.type === 'drift' && game.run.state === 'run' ) { setPaused( false ); game.endDrift( 'stop' ); return; } const o = circuitResult( game.run ); game.stop(); setPaused( false ); if ( o ) openResults( o ); else toast( t( 'Live linn' ) ); };
+$( 'p-stop' ).onclick = () => { if ( ! game.run && career.onOrder ) { setPaused( false ); career.dropOrder(); return; } if ( game.run && game.run.type === 'fb' && game.run.state === 'run' ) { setPaused( false ); game.endFootball( 'stop' ); return; } if ( game.run && game.run.type === 'drift' && game.run.state === 'run' ) { setPaused( false ); game.endDrift( 'stop' ); return; } const o = circuitResult( game.run ); game.stop(); setPaused( false ); if ( o ) openResults( o ); else toast( t( 'Live linn' ) ); };
 
 // ---------- results: after a sprint's finish line, or when a circuit session is ended from the pause menu ----------
 // The screen holds the game like the pause menu does (paused = true) and has its own focus list (navRoot).
@@ -4105,7 +4107,7 @@ addEventListener( 'keydown', e => {
 	if ( mapOpen ) {
 
 		if ( e.code === 'Escape' || CTL.actionsOfKey( e.code ).includes( 'map' ) ) closeMap();
-		else if ( e.code === 'Enter' || e.code === 'Space' ) { const p = big.toEN( big.w / 2, big.h / 2 ); teleport( p.E, p.N ); }
+		else if ( e.code === 'Enter' || e.code === 'Space' ) { const p = big.toEN( big.w / 2, big.h / 2 ); mapTrip( p.E, p.N ); }
 		else if ( e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'KeyE' ) big.zoomAt( 0.7 );
 		else if ( e.code === 'Minus' || e.code === 'NumpadSubtract' || e.code === 'KeyQ' ) big.zoomAt( 1 / 0.7 );
 		else keys.add( e.code );
@@ -4255,7 +4257,7 @@ function pollPad( dt ) {
 		if ( dz( lx ) || dz( ly ) ) { big.pan( - dz( lx ) * 700 * dt, - dz( ly ) * 700 * dt ); hov.by = 'cross'; }
 		const zi = ( gp.buttons[ 7 ] || { value: 0 } ).value, zo = ( gp.buttons[ 6 ] || { value: 0 } ).value;
 		if ( zi > 0.05 || zo > 0.05 ) big.zoomAt( Math.exp( ( zo - zi ) * dt * 2.5 ) );
-		if ( ev[ 0 ] ) { const p = big.toEN( big.w / 2, big.h / 2 ); teleport( p.E, p.N ); }
+		if ( ev[ 0 ] ) { const p = big.toEN( big.w / 2, big.h / 2 ); mapTrip( p.E, p.N ); }
 		if ( ev[ 1 ] || ev[ 3 ] || ev[ 8 ] || ev[ 9 ] || CTL.padPressed( ev, 'map' ) ) closeMap();
 		return null;
 
@@ -5827,7 +5829,7 @@ function goPlace( i ) {
 	store.set( 'place', S.place );
 	keepYaw = null;
 	refreshUI();
-	spawnAt( placeVec( PLACES[ S.place ] ) );
+	{ const v = placeVec( PLACES[ S.place ] ); career.jumped( v.x, v.z ); spawnAt( v ); }
 
 }
 
@@ -6358,7 +6360,7 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	fetchRival: ( id, who ) => account.ghost( id, who ),
 	toast: t => toast( t ),
 	// y: the height to stand at where there are floors over each other (the TV tower's ramp); quick: no trip screen
-	goTo: ( x, z, yaw, exact, y, quick ) => { keepYaw = yaw === undefined ? null : yaw; spawnAt( new THREE.Vector3( x, 0, z ), exact, quick ); if ( y !== undefined ) spawning.yRef = y; },
+	goTo: ( x, z, yaw, exact, y, quick ) => { if ( career ) career.jumped( x, z ); keepYaw = yaw === undefined ? null : yaw; spawnAt( new THREE.Vector3( x, 0, z ), exact, quick ); if ( y !== undefined ) spawning.yRef = y; },
 		onMap: () => { miniFW = 0; },
 	onRun: () => hub && hub.runReset(),
 	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'fb' ? game.startFootball() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
@@ -6996,7 +6998,7 @@ function navPickAt( E, N ) {
 	const sn = streets.at( x, z );
 	nav.setDest( { x, z, label: sn || t( 'Sihtkoht' ) } );
 	navPick = false; navPanel();
-	$( 'bm-tip' ).classList.remove( 'warn' ); $( 'bm-tip' ).innerHTML = t( isTouch ? 'Lohista | näpista suumiks | <b>puuduta kohta</b> = teleport' : 'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb' );
+	$( 'bm-tip' ).classList.remove( 'warn' ); $( 'bm-tip' ).innerHTML = mapTip();
 	mapNote( t( 'Teekond on minikaardil. Sõida!' ) );
 	track( 'nav', 'pick' );
 
@@ -7136,8 +7138,8 @@ function openMap() {
 	}
 	navPick = false; navPanel();
 	clearTimeout( mapNoteT ); delete $( 'bm-tip' ).dataset.was; $( 'bm-tip' ).classList.remove( 'warn' );
-	$( 'bigmap' ).querySelector( '.title small' ).textContent = t( isTouch ? 'Puuduta kohta, kuhu tahad sõita' : 'Kliki kohta, kuhu tahad sõita' );
-	$( 'bm-tip' ).innerHTML = t( isTouch ? 'Lohista | näpista suumiks | <b>puuduta kohta</b> = teleport' : padSeen ? 'Kang liigutab | RT/LT suumib | <b>A</b> = teleport | <b>B</b> sulgeb' : 'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb' );
+	$( 'bigmap' ).querySelector( '.title small' ).textContent = tripLock() || t( isTouch ? 'Puuduta kohta, kuhu tahad sõita' : 'Kliki kohta, kuhu tahad sõita' );
+	$( 'bm-tip' ).innerHTML = mapTip();
 
 }
 
@@ -7237,7 +7239,24 @@ function closeMap() {
 }
 
 let mapNoteT = 0;
-function mapNote( html ) { const el = $( 'bm-tip' ), was = el.dataset.was || el.innerHTML; el.dataset.was = was; el.innerHTML = html; el.classList.add( 'warn' ); clearTimeout( mapNoteT ); mapNoteT = setTimeout( () => { el.innerHTML = el.dataset.was; delete el.dataset.was; el.classList.remove( 'warn' ); }, 1800 ); }
+function mapNote( html, ms = 1800 ) { const el = $( 'bm-tip' ), was = el.dataset.was || el.innerHTML; el.dataset.was = was; el.innerHTML = html; el.classList.add( 'warn' ); clearTimeout( mapNoteT ); mapNoteT = setTimeout( () => { el.innerHTML = el.dataset.was; delete el.dataset.was; el.classList.remove( 'warn' ); }, ms ); }
+
+// Trips from the map are for free roam only (Martin, 20 Dec 2026: with a Polt order on board a click took him straight to the
+// customer): never during a run of any kind or with an order taken. Returns why not, or ''. A street record is no lock, it starts
+// by itself in free roam: the trip ends it (career.jumped).
+function tripLock() {
+
+	if ( game.run || game.cine ) return t( 'Teleport töötab ainult vabas sõidus. Lõpeta enne režiim (pausimenüü).' );
+	if ( career.onOrder ) return t( 'Teleport töötab ainult vabas sõidus. Vii tellimus kohale või loobu sellest (pausimenüü).' );
+	return '';
+
+}
+
+const mapTip = () => t( tripLock() ? ( isTouch ? 'Lohista | näpista suumiks' : padSeen ? 'Kang liigutab | RT/LT suumib | <b>B</b> sulgeb' : 'Lohista | rullik suumib | <b>M</b> sulgeb' )
+	: isTouch ? 'Lohista | näpista suumiks | <b>puuduta kohta</b> = teleport' : padSeen ? 'Kang liigutab | RT/LT suumib | <b>A</b> = teleport | <b>B</b> sulgeb' : 'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb' );
+
+// the player's own click, tap, Enter or A on the big map. teleport() itself has no lock: the robots and the check scripts use it
+function mapTrip( E, N ) { const why = tripLock(); if ( why ) mapNote( why, 3500 ); else teleport( E, N ); }
 
 function teleport( E, N ) {
 
@@ -7253,6 +7272,7 @@ function teleport( E, N ) {
 	if ( game.run && game.run.type === 'drift' ) game.stop();
 	// a teleport never starts a mode: landing on a drift pillar or the ski jump's pillar leaves it unarmed until the car drives off
 	game.dzArmed = false; game.sjArmed = false; game.fbArmed = false;
+	career.jumped( x, z );
 	spawnAt( new THREE.Vector3( x, 0, z ) );
 	toast( t( 'Teleport' ) );
 
@@ -7292,7 +7312,7 @@ function teleport( E, N ) {
 		if ( had && e.type === 'pointerup' && moved < 8 && ! pinch && pts.size === 0 ) {
 
 			const r = c.getBoundingClientRect(), p = big.toEN( e.clientX - r.left, e.clientY - r.top );
-			if ( navPick || e.button === 2 ) navPickAt( p.E, p.N ); else teleport( p.E, p.N );
+			if ( navPick || e.button === 2 ) navPickAt( p.E, p.N ); else mapTrip( p.E, p.N );
 
 		}
 

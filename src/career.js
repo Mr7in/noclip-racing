@@ -707,6 +707,29 @@ export class Career {
 
 	cancelCourier() { if ( this.courier ) { this.courier = null; this.el.task.classList.remove( 'on' ); } this.pickup = null; }
 
+	// an order taken: on the way to the food place or with the food on board. The map's teleport is locked (main.js tripLock)
+	get onOrder() { return !! ( this.courier || this.pickup ); }
+
+	// given up (the pause menu, or a trip from the main menu): the order and the shift end, no stars are given
+	dropOrder() {
+
+		if ( ! this.onOrder ) return;
+		this.c.track( 'courier', 'drop', this.courier ? 'board' : 'pickup', this.courier ? Math.round( this.courier.t ) : 0 );
+		this.cancelCourier(); this.endShift(); this.goalT = 0;
+		this.c.toast( t( 'Tellimusest loobutud' ) );
+
+	}
+
+	// the game puts the car somewhere else (a menu start, a trip on the map): nothing timed travels along. A reset on the spot does
+	jumped( x, z ) {
+
+		const p = this.c.vehicle.pos;
+		if ( Math.hypot( x - p.x, z - p.z ) < 60 ) return;
+		this.dropOrder();
+		if ( this.street ) { this.street = null; this.el.task.classList.remove( 'on' ); }
+
+	}
+
 	// ---------- Polt's own game (courier.js): pay, the shift, levels, the day's challenge ----------
 	// store `polt`: { eur (earned in all), best (the best shift's pay), lvl (highest level paid out), d: { day, p, done } }
 	poltState() { return this.c.store.get( 'polt', { eur: 0, best: 0, lvl: 0, d: null } ); }

@@ -321,3 +321,15 @@ paths:
   signs' hull + 120 m) a way's reach is now its half width + 0.3 + 2.5 m: the verge counts as the road, `off` only for a raised mapped
   footway (`up`). Inside the town nothing changed. Checked with a cross-section probe on Paldiski mnt (-28153, 11387): off from 3.9 m
   to 6.4 m off the axis of a 7 m road.
+
+## The map's teleport is for free roam only (20 Dec 2026)
+- Martin: with a Polt order on board a click on the big map put him at the customer. main.js `tripLock()` says why not (or ''):
+  any `game.run` / `game.cine`, or `career.onOrder` (an order taken, on the way to the food place or with the food). The click, tap,
+  Enter and pad A go through `mapTrip()`; `teleport()` itself has no lock, the robots and check scripts call it. **A new mode that
+  is not a `game.run` adds itself to `tripLock()`.** Opening the map, the navigator and its right click work as before.
+- The main menu was the same hole (a place or viewpoint near the customer). `career.jumped( x, z )`, called by `game.goTo`,
+  `goPlace` and `teleport`, drops the order and the shift and ends a street record on any move over 60 m. "Tagasi teele" does not.
+- A street record is not a lock: it starts by itself in free roam, so the trip just ends it.
+- Pause menu: `#p-stop` reads "Loobu tellimusest" with an order on and no run (`career.dropOrder`): the shift ends, no stars.
+- Checked headless (900 x 560): free roam, sprint, circuit, vigursõit, stair run, drift, ski jump, football, both halves of an order,
+  a menu jump, a street record. Not with a real pad or phone.
