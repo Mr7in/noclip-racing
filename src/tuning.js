@@ -14,7 +14,7 @@ export const WHEEL_UNLOCKS = {
 	rotary: { src: 'shop', n: 3 }, trail: { src: 'shop', n: 20 },
 	stud: { src: 'live' },
 };
-export const SRC_NAME = { xp: 'XP', crate: 'Jupikast linnas', track: 'Ringraja rekord', shop: 'Töökoja ülesanne', live: 'Live linna sündmus' };
+export const SRC_NAME = { xp: 'XP', crate: 'Jupikast linnas', track: 'Ringraja rekord', shop: 'Töökojad', live: 'Live linna sündmus' };
 // Spoilers (stage 2, 19 Dec 2026), Martin's split: three on levels, two in crates, one each for a circuit, a workshop, the Live city.
 export const SPOILER_UNLOCKS = {
 	duck: { src: 'xp', lv: 4 }, club: { src: 'xp', lv: 10 }, street: { src: 'xp', lv: 18 },
@@ -36,3 +36,58 @@ export function wheelOpen( id, level, owned, all, U = WHEEL_UNLOCKS ) {
 }
 
 export const spoilerOpen = ( id, level, owned, all ) => wheelOpen( id, level, owned, all, SPOILER_UNLOCKS );
+
+// ---- what a part does to the car (Martin, 20 Dec 2026: wings and aero parts change the driving and the PI, a small effect
+// inside the 15 % cap; wheels and stance stay looks only). The game has no downforce of its own: its share is in `grip`
+// (vehicle.js), so a wing's downforce is a little more grip and a little more drag (cda). Each number is a fraction of the
+// car's own value. All of them together stay under the cap: the most a car can carry (the biggest wing, splitter, skirts,
+// scoop, discs) is grip +4.6 %, power +2 %, brakes +6 %, top speed down about 2 % from the drag.
+//   grip: tyre grip, cda: added drag (absolute, the cars have 0.36..0.58), power: engine power, brake: brake force
+export const PART_FX = {
+	// wings: the big ones press more and drag more
+	duck: { grip: 0.006, cda: 0.004 }, club: { grip: 0.012, cda: 0.01 }, street: { grip: 0.015, cda: 0.012 }, touring: { grip: 0.018, cda: 0.014 },
+	step: { grip: 0.02, cda: 0.016 }, twin: { grip: 0.024, cda: 0.02 }, attack: { grip: 0.03, cda: 0.026 }, circuit: { grip: 0.03, cda: 0.024 },
+	// aero parts (aero.js)
+	splitter: { grip: 0.008, cda: 0.003 }, skirts: { grip: 0.004, cda: - 0.004 }, scoop: { power: 0.02, cda: 0.003 }, discs: { brake: 0.06 },
+};
+// the aero parts: one of each kind, on or off per car (S.aero[ car ] = { splitter: 1, ... }); sources as the others
+export const AERO = [
+	{ id: 'splitter', name: 'Esisplitter' }, { id: 'skirts', name: 'Külgläved' },
+	{ id: 'scoop', name: 'Kapoti õhuvõtt' }, { id: 'discs', name: 'Aerokettad' },
+];
+export const AERO_UNLOCKS = {
+	splitter: { src: 'xp', lv: 6 }, skirts: { src: 'xp', lv: 12 },
+	scoop: { src: 'shop', n: 5 }, discs: { src: 'shop', n: 12 },
+};
+export const aeroOpen = ( id, level, owned, all ) => wheelOpen( id, level, owned, all, AERO_UNLOCKS );
+
+// the effect of a set of fitted parts, summed (ids of PART_FX)
+export function partFx( ids ) {
+
+	const f = { grip: 0, cda: 0, power: 0, brake: 0 };
+	for ( const id of ids ) { const p = PART_FX[ id ]; if ( p ) for ( const k in p ) f[ k ] += p[ k ]; }
+	return f;
+
+}
+// the car's data with its fitted parts in it: what the physics gets (main.js selectCar, drive.js driveSetup reads brakeK,
+// powerK). The car's own data never changes.
+export function tunedSpec( spec, ids ) {
+
+	if ( ! ids.length ) return spec;
+	const f = partFx( ids );
+	return { ...spec, grip: ( spec.grip || 1 ) * ( 1 + f.grip ), cda: ( spec.cda || 0.4 ) + f.cda, powerK: 1 + f.power, brakeK: 1 + f.brake, tuned: ids.slice() };
+
+}
+// a part's effect in words for the garage (until the PI of claude/autoklassid-pi-skoop.md is in: then its PI points)
+export function fxText( id, t ) {
+
+	const p = PART_FX[ id ]; if ( ! p ) return '';
+	const pc = v => ( v > 0 ? '+' : '' ) + ( Math.round( v * 1000 ) / 10 ).toString().replace( '.', ',' ) + ' %';
+	const out = [];
+	if ( p.grip ) out.push( t( 'Haare' ) + ' ' + pc( p.grip ) );
+	if ( p.power ) out.push( t( 'Võimsus' ) + ' ' + pc( p.power ) );
+	if ( p.brake ) out.push( t( 'Pidurid' ) + ' ' + pc( p.brake ) );
+	if ( p.cda ) out.push( t( 'Õhutakistus' ) + ' ' + pc( p.cda / 0.42 ) );
+	return out.join( '\n' );
+
+}

@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import DATA from './workshops-data.json';
 import { lettering, letterAspect } from './fuel-kit.js';
 
-// Car repair workshops (Martin, 19 Dec 2026; .claude/rules/tuning.md, "Stage 3"): twenty real Tallinn workshops with their
-// real names, spread evenly over town (scripts/workshops/osm.py + pick.py -> src/workshops-data.json). Each has a door on
+// Car repair workshops (Martin, 19 Dec 2026; .claude/rules/tuning.md, "Stage 3"): forty real workshops (20 Dec: twenty more,
+// the west too), spread evenly over the map; the door says AUTOREMONT, not the firm's name (Martin, 20 Dec 2026) (scripts/workshops/osm.py + pick.py -> src/workshops-data.json). Each has a door on
 // its wall: drive in through it, as in GTA, and the tuning view opens (main.js: the garage, on the wheels); driving on puts
 // the car back before the door, nose out. A workshop's frame: c the door's middle on the wall, u the way a car drives in.
 export const WORKSHOPS = DATA.map( d => ( { k: d.k, n: d.n, x: d.c[ 0 ], z: d.c[ 1 ], ux: d.u[ 0 ], uz: d.u[ 1 ], st: d.st } ) );
@@ -83,10 +83,9 @@ export class Workshops {
 		const MAT = { frame: mat( 'frame', { color: 0x3a3f47, roughness: 0.6, metalness: 0.3 } ), dark: mat( 'dark', { color: 0x07080a, roughness: 1 } ), slat: mat( 'slat', { color: 0xb9bec6, roughness: 0.5, metalness: 0.5 } ),
 			board: mat( 'board', { color: 0x14263a, roughness: 0.6 } ), mark: mat( 'mark', { color: 0xffc233, roughness: 0.8, emissive: 0xffc233, emissiveIntensity: 0.25 } ) };
 		for ( const k in parts ) { const m = new THREE.Mesh( mergeGeometries( parts[ k ] ), MAT[ k ] ); m.castShadow = k === 'frame' || k === 'board'; m.receiveShadow = k !== 'dark'; grp.add( m ); }
-		// the name on the board, and what the place is under it
-		const name = w.n.toUpperCase(), h = Math.min( 0.5, ( DW + 0.8 ) * letterAspect( name ) );
-		const L = new THREE.Mesh( new THREE.PlaneGeometry( h / letterAspect( name ), h ), lettering( name, '#ffffff' ) ); L.position.set( 0, DH + 0.5 + 0.56, - 0.38 ); L.rotation.y = Math.PI; grp.add( L );
-		const sub = 'AUTOREMONT', hs = 0.2, L2 = new THREE.Mesh( new THREE.PlaneGeometry( hs / letterAspect( sub ), hs ), lettering( sub, '#ffc233' ) ); L2.position.set( 0, DH + 0.5 + 0.17, - 0.38 ); L2.rotation.y = Math.PI; grp.add( L2 );
+		// the board: AUTOREMONT, no firm's name (Martin, 20 Dec 2026)
+		const name = 'AUTOREMONT', h = Math.min( 0.52, ( DW + 0.8 ) * letterAspect( name ) );
+		const L = new THREE.Mesh( new THREE.PlaneGeometry( h / letterAspect( name ), h ), lettering( name, '#ffc233' ) ); L.position.set( 0, DH + 0.5 + 0.47, - 0.38 ); L.rotation.y = Math.PI; grp.add( L );
 		grp.rotation.y = yaw; grp.position.set( w.x, it.y0, w.z );
 		this.group.add( grp ); it.mesh = grp; it.state = 2;
 		this.seat( it );

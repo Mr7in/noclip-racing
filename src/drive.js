@@ -157,7 +157,7 @@ export function driveSetup( spec, S ) {
 		front,
 		cls: K, grip: spec.grip || 1,
 		freqF: K.freq[ 0 ], freqR: K.freq[ 1 ], damp: DM.damp, arbF: DM.arb, arbR: DM.arb,
-		brakeF: DM.brakeF * spec.mass, brakeR: DM.brakeR * spec.mass * Math.min( 1, ( 1 - front ) / 0.46 ) * Math.pow( K.mu[ 1 ][ 0 ] / K.mu[ 0 ][ 0 ], 3 ), /* the reference cars carry 46 % on the rear axle; less where the rear tyres have less grip than the front ones (four-wheel drive), or braking into a corner turns the car round */ hand: Math.max( 2400, 2.2 * spec.mass ),
+		brakeF: DM.brakeF * spec.mass * ( spec.brakeK || 1 ), brakeR: DM.brakeR * spec.mass * ( spec.brakeK || 1 ) * Math.min( 1, ( 1 - front ) / 0.46 ) * Math.pow( K.mu[ 1 ][ 0 ] / K.mu[ 0 ][ 0 ], 3 ), /* the reference cars carry 46 % on the rear axle; less where the rear tyres have less grip than the front ones (four-wheel drive), or braking into a corner turns the car round */ hand: Math.max( 2400, 2.2 * spec.mass ),
 		lsdF: K.lsdF, lsdR: K.lsdR, share: K.share,
 		peak: Math.max( ...spec.curve.map( p => p[ 1 ] ) ),
 	};
@@ -585,7 +585,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 		// engine
 		const rpm = k.we * RPM;
-		let Te = rpm >= spec.limit || shiftCut ? 0 : curveTorque( spec.curve, rpm ) * S.power / 100 * fwdIn * ( 1 + NOS_TQ * ( inp.nitro || 0 ) );
+		let Te = rpm >= spec.limit || shiftCut ? 0 : curveTorque( spec.curve, rpm ) * S.power / 100 * ( spec.powerK || 1 ) * fwdIn * ( 1 + NOS_TQ * ( inp.nitro || 0 ) );
 		Te -= P.peak * ( 0.05 + 0.11 * rpm / spec.limit ) * ( 1 - fwdIn ); // engine braking
 		if ( k.we < idleW ) Te += ( idleW - k.we ) * 4 + P.peak * 0.1; // the idle control
 		// clutch: carries torque up to its capacity and slips to keep the engine above idle (pulling away, a stall)

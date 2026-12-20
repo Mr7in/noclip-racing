@@ -604,6 +604,27 @@ export const SPOILER_AT = {
 	delta: false, quattro: false, pikes: false, fiesta: false, fabia: false, i20: false, ioniq5n: false, nvision74: false, batmobile: false,
 	touring: { roof: 1 }, golf2: { roof: 1 }, golf4: { roof: 1 }, rs2: { roof: 1 },
 };
+// which cars take the aero parts (tuning.js AERO): every car with a model but the F1 car (open wheels, its own aero)
+export const carAero = id => !! ( DEFS[ id ] && ! DEFS[ id ].open );
+// parts a car does not take: its own hood scoop is already in its model ('Cuda's shaker, the 22B's and the Evo's bonnet scoops)
+export const AERO_NO = { cuda: [ 'scoop' ], rally: [ 'scoop' ], evo: [ 'scoop' ], gryaris: [ 'scoop' ], delta: [ 'scoop' ], pikes: [ 'scoop' ] };
+export const aeroFits = ( id, part ) => carAero( id ) && ! ( AERO_NO[ id ] || [] ).includes( part );
+// the aero parts' own materials: carbon, the scoop's dark mouth, the disc's fan (a canvas: light face, dark curved slots)
+const AERO_MAT = {
+	carbon: new THREE.MeshStandardMaterial( { color: 0x17181b, roughness: 0.42, metalness: 0.25 } ),
+	dark: new THREE.MeshStandardMaterial( { color: 0x050506, roughness: 1, side: THREE.DoubleSide } ),
+	get disc() {
+
+		if ( this._disc ) return this._disc;
+		const c = document.createElement( 'canvas' ); c.width = c.height = 256; const g = c.getContext( '2d' );
+		g.fillStyle = '#e9ecf0'; g.beginPath(); g.arc( 128, 128, 127, 0, 7 ); g.fill();
+		g.fillStyle = '#2a2d33'; for ( let i = 0; i < 12; i ++ ) { g.save(); g.translate( 128, 128 ); g.rotate( i * Math.PI / 6 ); g.beginPath(); g.moveTo( 30, - 6 ); g.quadraticCurveTo( 80, - 30, 112, - 12 ); g.lineTo( 112, 6 ); g.quadraticCurveTo( 80, - 12, 30, 8 ); g.fill(); g.restore(); }
+		g.fillStyle = '#c9ced6'; g.beginPath(); g.arc( 128, 128, 26, 0, 7 ); g.fill(); g.strokeStyle = '#9aa0a8'; g.lineWidth = 5; g.beginPath(); g.arc( 128, 128, 124, 0, 7 ); g.stroke();
+		const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+		return ( this._disc = new THREE.MeshStandardMaterial( { map: t, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide } ) );
+
+	},
+};
 export const carSpoilers = id => !! ( DEFS[ id ] && ! DEFS[ id ].open && SPOILER_AT[ id ] !== false );
 const DECK = new Map(); // car id + spoiler id -> { y, z, w }
 const ROOM = new Map(); // per car id: the highest each wheel's centre may go into its arch (body frame)
@@ -1371,7 +1392,8 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 	}
 
-		let ci = 0, tuned = null, rimHex = null, wing = null;
+		let ci = 0, tuned = null, rimHex = null, wing = null, aero = {};
+		const aeroPaints = [];
 	const car = {
 		// garage: the shell drops over the wheels by this much (metres)
 		setDrop( d ) { if ( shell ) { if ( shell.userData.y0 === undefined ) shell.userData.y0 = shell.position.y; shell.position.y = shell.userData.y0 - d; for ( const m of plates ) m.position.y = m.userData.y0 - d; } },
@@ -1400,6 +1422,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 			for ( const p of inners ) { if ( ci === 0 ) { p.m.color.copy( p.color ); p.m.map = p.map; } else { p.m.color.setHex( D.colors[ ci ] ).multiplyScalar( 0.6 ); p.m.map = null; } p.m.needsUpdate = true; }
 			if ( wing ) for ( const c of wing.paints ) c.color.copy( M.paint.color );
+			for ( const c of aeroPaints ) c.color.copy( M.paint.color );
 
 			return ci;
 
@@ -1418,6 +1441,118 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		// sid null takes it off. Stands on the tail: rays straight down find the surface under the wing's feet and how wide
 		// the body is there (SPOILER_AT corrects a car). The blade of a paintable wing follows the body colour.
 		// Returns { at: { y, z, w } } (false when the file is not in yet: call again after spoilerPack()).
+		// ---- aero parts (20 Dec 2026, Martin: side skirts, a front splitter, a hood scoop, aero discs; tuning.js AERO, PART_FX).
+		// Built here for each car from its own shell, in the body's frame as it stands (as the spoiler): rays find the front
+		// bumper's underside and face (splitter), the sills between the wheels (skirts), the bonnet behind the front axle
+		// (scoop); the discs go on the outer face of whatever wheel is fitted and turn with it. set: { splitter: 1, ... }
+		canAero: !! model && carAero( id ),
+		setAero( set ) {
+
+			for ( const k in aero ) { const g = aero[ k ]; g.removeFromParent(); const i = plates.indexOf( g ); if ( i >= 0 ) plates.splice( i, 1 ); g.traverse( o => { if ( o.isMesh ) o.geometry.dispose(); } ); }
+			aero = {}; aeroPaints.length = 0;
+			if ( ! model || ! carAero( id ) || ! set ) return;
+			body.updateMatrixWorld( true );
+			const inv = new THREE.Matrix4().copy( body.matrixWorld ).invert(), rc = new THREE.Raycaster(), mm = new THREE.Matrix4(), mb = new THREE.Box3();
+			const drop = shell.userData.y0 === undefined ? 0 : shell.userData.y0 - shell.position.y;
+			const dir = v => v.clone().transformDirection( body.matrixWorld );
+			const ray = ( o, d, far = 4 ) => { rc.set( o.clone().applyMatrix4( body.matrixWorld ), dir( d ) ); rc.far = far; const h = rc.intersectObject( shell, true ).find( q => q.object.isMesh && ! q.object.userData.sh ); return h ? h.point.applyMatrix4( inv ) : null; };
+			const box = new THREE.Box3();
+			shell.traverse( o => { if ( ! o.isMesh || o.userData.sh ) return; if ( ! o.geometry.boundingBox ) o.geometry.computeBoundingBox(); box.union( mb.copy( o.geometry.boundingBox ).applyMatrix4( mm.multiplyMatrices( inv, o.matrixWorld ) ) ); } );
+			const V = ( x, y, z ) => new THREE.Vector3( x, y, z ), UP = V( 0, 1, 0 ), DN = V( 0, - 1, 0 ), BK = V( 0, 0, - 1 );
+			const zF = Math.max( ...wheels.map( w => w.pivot.position.z ) ), zR = Math.min( ...wheels.map( w => w.pivot.position.z ) ), R = Math.max( ...wheels.map( w => w.r || D.tyreR || 0.32 ) );
+			const hang = g => { g.position.y = - drop; g.userData.y0 = 0; body.add( g ); plates.push( g ); };
+			const mesh = ( geo, mat ) => { const m = new THREE.Mesh( geo, mat ); m.castShadow = true; m.receiveShadow = true; return m; };
+			if ( set.splitter ) {
+
+				// the bumper's underside straight up from below, then its face along the width at that height
+				const u = ray( V( 0, box.min.y - 0.3, box.max.z - 0.12 ), UP, 1.2 ), yb = u ? u.y : box.min.y + 0.12;
+				const pts = [];
+				for ( let x = 0; x < box.max.x; x += 0.05 ) { const h = ray( V( x, yb + 0.035, box.max.z + 0.5 ), BK, 1.4 ); if ( ! h ) break; pts.push( [ x, h.z ] ); }
+				if ( pts.length > 6 ) {
+
+					pts.pop(); const sh = new THREE.Shape(), out = 0.06, depth = 0.3, xe = pts[ pts.length - 1 ][ 0 ] + 0.02;
+					const edge = [ ...pts.slice().reverse().map( ( [ x, z ] ) => [ - x, z ] ), ...pts.slice( 1 ) ];
+					sh.moveTo( - xe, edge[ 0 ][ 1 ] - depth );
+					for ( const [ x, z ] of edge ) sh.lineTo( x, z + out );
+					sh.lineTo( xe, edge[ edge.length - 1 ][ 1 ] - depth );
+					const g = new THREE.ExtrudeGeometry( sh, { depth: 0.022, bevelEnabled: false } ).rotateX( Math.PI / 2 ).translate( 0, yb + 0.004, 0 );
+					const grp = new THREE.Group(); grp.add( mesh( g, AERO_MAT.carbon ) );
+					// the end plates
+					for ( const sx of [ - 1, 1 ] ) { const e = new THREE.BoxGeometry( 0.018, 0.07, depth * 0.9 ).translate( sx * ( xe - 0.01 ), yb - 0.012, edge[ sx < 0 ? 0 : edge.length - 1 ][ 1 ] + out - depth * 0.45 ); grp.add( mesh( e, AERO_MAT.carbon ) ); }
+					hang( grp ); aero.splitter = grp;
+
+				}
+
+			}
+			if ( set.skirts ) {
+
+				const grp = new THREE.Group(), paint = M.paint.clone(); aeroPaints.push( paint );
+				for ( const sx of [ - 1, 1 ] ) {
+
+					const z0 = zR + R + 0.14, z1 = zF - R - 0.14, n = Math.max( 4, Math.round( ( z1 - z0 ) / 0.16 ) ), side = [];
+					for ( let i = 0; i <= n; i ++ ) {
+
+						const z = z0 + ( z1 - z0 ) * i / n;
+						const xi = box.max.x * 0.82, u = ray( V( sx * xi, box.min.y - 0.4, z ), UP, 1.3 ); if ( ! u ) continue;
+						const h = ray( V( sx * ( box.max.x + 0.4 ), u.y + 0.05, z ), V( - sx, 0, 0 ), 1.2 ); if ( ! h ) continue;
+						side.push( [ Math.abs( h.x ), u.y, z ] );
+
+					}
+					// one straight skirt per side (as real ones are): at the sills' middle height and the body's middle width there
+					if ( side.length < 3 ) continue;
+					const med = a => a.slice().sort( ( p, q ) => p - q )[ a.length >> 1 ];
+					const xs = med( side.map( q => q[ 0 ] ) ), ys = med( side.map( q => q[ 1 ] ) ), za = side[ 0 ][ 2 ], zb = side[ side.length - 1 ][ 2 ];
+					// the profile: flat on the sill, a sloped outer face; mirrored for the left side with its points in turn reversed
+					const P = [ [ 0, 0 ], [ 0.06, 0 ], [ 0.065, 0.1 ], [ 0, 0.13 ] ].map( ( [ x, y ] ) => [ sx * x, y ] ); if ( sx < 0 ) P.reverse();
+					const sk = new THREE.Shape(); sk.moveTo( ...P[ 0 ] ); for ( const q of P.slice( 1 ) ) sk.lineTo( ...q ); sk.lineTo( ...P[ 0 ] );
+					const g = new THREE.ExtrudeGeometry( sk, { depth: zb - za, bevelEnabled: false } ).translate( 0, 0, za );
+					g.translate( sx * ( xs - 0.045 ), ys - 0.06, 0 );
+					grp.add( mesh( g, paint ) );
+
+				}
+				if ( grp.children.length ) { hang( grp ); aero.skirts = grp; }
+
+			}
+			if ( set.scoop && aeroFits( id, 'scoop' ) ) {
+
+				// on the bonnet over the front axle: two rays straight down give its height and slope, the mouth faces forward
+				const z = zF + 0.05, a = ray( V( 0, box.max.y + 0.5, z ), DN, 3 ), b = ray( V( 0, box.max.y + 0.5, z - 0.3 ), DN, 3 );
+				if ( a && b && a.y < box.max.y - 0.25 ) {
+
+					const prof = new THREE.Shape(); prof.moveTo( 0.26, 0 ); prof.lineTo( 0.26, 0.1 ); prof.lineTo( 0.18, 0.105 ); prof.lineTo( - 0.28, 0.012 ); prof.lineTo( - 0.28, 0 ); prof.lineTo( 0.26, 0 );
+					const W = 0.56, g = new THREE.ExtrudeGeometry( prof, { depth: W, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 } ).translate( 0, 0, - W / 2 ).rotateY( - Math.PI / 2 );
+					const paint = M.paint.clone(); aeroPaints.push( paint );
+					const grp = new THREE.Group(), body0 = mesh( g, paint ), mouth = mesh( new THREE.PlaneGeometry( W - 0.06, 0.07 ), AERO_MAT.dark );
+					mouth.position.set( 0, 0.052, 0.276 ); body0.add( mouth ); grp.add( body0 );
+					body0.rotation.x = Math.atan2( b.y - a.y, 0.3 ); body0.position.set( 0, ( a.y + b.y ) / 2 - 0.01, z - 0.15 );
+					hang( grp ); aero.scoop = grp;
+
+				}
+
+			}
+			if ( set.discs ) {
+
+				// a flat fan disc on the outer face of the wheel that is on (factory or tuning shop), turning with it
+				const grp = [];
+				for ( const w of wheels ) {
+
+					const bb = new THREE.Box3(); w.spin.updateMatrixWorld( true );
+					const toSpin = new THREE.Matrix4().copy( w.spin.matrixWorld ).invert();
+					w.spin.traverse( o => { if ( o.isMesh && o.visible && ! o.userData.aero ) { if ( ! o.geometry.boundingBox ) o.geometry.computeBoundingBox(); bb.union( mb.copy( o.geometry.boundingBox ).applyMatrix4( mm.multiplyMatrices( toSpin, o.matrixWorld ) ) ); } } );
+					if ( bb.isEmpty() ) continue;
+					const sx = Math.sign( w.pivot.position.x ) || 1, r = ( bb.max.y - bb.min.y ) / 2 * 0.64, cx = sx > 0 ? bb.max.x : bb.min.x;
+					const d = mesh( new THREE.CircleGeometry( r, 28 ), AERO_MAT.disc ); d.userData.aero = 1;
+					d.rotation.y = sx * Math.PI / 2; d.position.set( cx + sx * 0.004 - sx * 0.012, ( bb.max.y + bb.min.y ) / 2, ( bb.max.z + bb.min.z ) / 2 );
+					w.spin.add( d ); grp.push( d );
+
+				}
+				if ( grp.length ) aero.discs = { removeFromParent: () => grp.forEach( m => m.removeFromParent() ), traverse: f => grp.forEach( f ) };
+
+			}
+			for ( const c of aeroPaints ) c.color.copy( M.paint.color );
+
+		},
+		get aeroSet() { return Object.keys( aero ); },
 		canSpoiler: !! model && carSpoilers( id ),
 		get spoilerId() { return wing ? wing.id : null; },
 		setSpoiler( sid ) {
@@ -1447,7 +1582,13 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 				const yc = yAt( 0 );
 				// the body's half width at the feet: as far out as the surface stays within 10 cm of the middle's height
 				let hw = 0.3; if ( yc !== null ) for ( let x = 0.3; x < box.max.x; x += 0.03 ) { const y = yAt( x ); if ( y === null || y < yc - 0.1 ) break; hw = x; }
-				const w = A.w ?? ( A.roof ? ( box.max.x - box.min.x ) * 0.74 : Math.min( hw * 2 * 0.96, ( box.max.x - box.min.x ) * 0.92 ) );
+				// the span: the body's own width at the tail (Martin, 20 Dec 2026: a wing at least as wide as the car; the deck the rays
+				// find is narrower on a rounded tail, the Supra's wings were far too narrow). The shell's points in a 0.25..1.1 m slab
+				// from the tail, mirrors and wheels left out (they are not in the shell's slab or are lower than the deck)
+				let rw = 0; const pv = new THREE.Vector3(), z0 = box.min.z + 0.25, z1 = box.min.z + 1.1, ylo = box.min.y + ( box.max.y - box.min.y ) * 0.3;
+				shell.traverse( o => { if ( ! o.isMesh || o.userData.sh ) return; mm.multiplyMatrices( inv, o.matrixWorld ); const P = o.geometry.attributes.position; for ( let i = 0; i < P.count; i += 2 ) { pv.fromBufferAttribute( P, i ).applyMatrix4( mm ); if ( pv.z > z0 && pv.z < z1 && pv.y > ylo ) rw = Math.max( rw, Math.abs( pv.x ) ); } } );
+				if ( ! rw ) rw = ( box.max.x - box.min.x ) / 2;
+				const w = A.w ?? rw * 2 * ( A.roof ? 0.92 : 1.0 );
 				if ( A.roof ) hw = Math.max( hw, w * 0.3 );
 				// the feet stand on the lower of the two sides (a wing does not lean); a lip without legs lies on the middle
 				const f = S.feet * w / 2, ys = [ yAt( Math.min( f, hw ) ), yAt( - Math.min( f, hw ) ), yc ].filter( v => v !== null );
@@ -1458,7 +1599,8 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			}
 			const m = spoilerMesh( sid );
 			if ( ! m ) return false;
-			m.group.scale.setScalar( at.w ); m.group.position.set( 0, at.y - dropNow(), at.z ); m.group.userData.y0 = at.y;
+			// wide, not taller: the span follows the car, the height and the chord stay those of a 1.3 m wing
+			m.group.scale.set( at.w, Math.min( at.w, 1.3 ), Math.min( at.w, 1.3 ) ); m.group.position.set( 0, at.y - dropNow(), at.z ); m.group.userData.y0 = at.y;
 			let ref = null; shell.traverse( o => { if ( o.isMesh && ! ref && o.material.isMeshStandardMaterial ) ref = o; } );
 			m.group.traverse( o => { if ( o.isMesh && ref ) { o.castShadow = ref.castShadow; o.receiveShadow = ref.receiveShadow; if ( ref.userData.sh ) o.userData.sh = 1; } } );
 			if ( ref ) for ( const c of m.mats ) { c.envMap = ref.material.envMap; c.envMapIntensity = ref.material.envMapIntensity; c.needsUpdate = true; }
@@ -1518,6 +1660,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			for ( const p of paints ) { p.m.color.set( hex ); p.m.map = p.tint ? p.map : null; if ( p.liv ) p.liv.value = 0; p.m.needsUpdate = true; }
 			for ( const p of inners ) { p.m.color.set( hex ).multiplyScalar( 0.6 ); p.m.map = null; p.m.needsUpdate = true; }
 			if ( wing ) for ( const c of wing.paints ) c.color.copy( M.paint.color );
+			for ( const c of aeroPaints ) c.color.copy( M.paint.color );
 
 		},
 		// the emblem sticker on the driver's door (layers from src/emblem.js; null takes it off)

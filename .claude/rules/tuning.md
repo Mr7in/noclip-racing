@@ -138,3 +138,50 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
   legend, "Lähim töökoda" in the navigation panel.
 - Seen in the game: eight doors on a sheet, one drive in and out by keyboard (Hiteh). Not seen: the other twelve doors
   (the check passed them by numbers only), a pad, a phone, a real GPU.
+
+## Stage 4: locks that read, car-wide wings, the toolbox crate, aero parts, forty workshops (20 Dec 2026)
+- Martin's feedback of 20 Dec (project doc claude/tuuning-skoop.md, "Martini tagasiside ja otsused 20.12.2026"): payments last;
+  locked parts grey with their source; a part shows what it does (PI once claude/autoklassid-pi-skoop.md is in, by another
+  developer); wings at least the car's width; side skirts, splitter, hood scoop, aero discs; wings and aero parts change the
+  driving inside the 15 % cap, so a paid pack must never open them; twenty more workshops, the west too; no firm names.
+- **Locked tiles** (menu-v4.css, end): the picture at 28 % and grey, a dashed striped card, a lock in the corner; the last line
+  is `srcTag` (main.js): open = a tick and "Sinu oma" (aero: "Peal" when on), locked = the source's icon and colour
+  (`em[data-src]`: xp yellow star, crate orange, track purple flag, shop tan spanner, live blue) and its words; the tile's
+  title and the line under the grid say the whole condition (`lockText`). Grayscale alone did nothing: the wheel and wing
+  pictures are grey already.
+- **Wing span** (car.js setSpoiler): the shell's widest point in a slab 0.25..1.1 m from the tail above 30 % of its height,
+  times 2 (roof wings 0.92 of it). Scaled wide only: the height and the chord stay those of a 1.3 m wing
+  (`scale.set( w, min( w, 1.3 ), min( w, 1.3 ) )`); a uniform scale made 1.8 m wings 40 % taller and thicker. Supra 1.81 m
+  (was about 1.3).
+- **The crate** (crates.js `build`): a red steel toolbox 2.2 x 1.1 x 1.1 m (proto 1.6 m scaled 1.4), lid, handle, drawer
+  lines, steel corners, a hammer and a wrench on the lid, a round badge with the two crossed on both long sides (canvas).
+  Turns slowly 0.45 m up; taken within 5.5 m. No pillar (Martin: it stays hidden).
+- **Part effects** (tuning.js `PART_FX`, `tunedSpec`): fractions of the car's own grip, power and brake force, drag added to
+  `cda`. The game has no downforce, so a wing is grip plus drag. selectCar gives the driven car `tunedSpec( spec, parts )`;
+  a change in the garage calls `respec()`. drive.js reads `spec.brakeK` (brakeF, brakeR) and `spec.powerK` (engine torque).
+  **The Jolt model reads neither** (it builds from carsetup.js setupOf): only grip and cda reach it. The most a car carries
+  (Time Attack wing and all four aero parts) is grip +4.6 %, power +2 %, brakes +6 %. Times set with parts on count on the
+  same boards (Martin, 19 Dec). The tile shows the effect in words (`fxText`) until the PI exists.
+- **Aero parts** (car.js `setAero`, built from each car's own shell in the body's frame, as the wing): the splitter is a 22 mm
+  carbon plate following the front bumper's face 6 cm out and 30 cm under it, with end plates (rays up to the bumper's
+  underside, then back along the width); the skirts are one straight body-colour piece per side between the wheel arches at
+  the sills' median height and width (rays up under the sill, then in from the side); the scoop is a body-colour wedge over
+  the front axle at the bonnet's height and slope (two rays down), its dark mouth forward; the discs are a fan face
+  (canvas) on the outer face of whatever wheel is fitted, turning with it (set again after a wheel change: fitWheels). All
+  cars but the F1 car (`carAero`); no scoop where the model has one (`AERO_NO`: 'Cuda, 22B, Evo, GR Yaris, Delta, 205 T16).
+  Check sheet: `OPT='{"aero":{"splitter":1,"skirts":1,"scoop":1,"discs":1},"front":1}' python3 scripts/icons/spoilers.py cars
+  out.jpg aero <car ids>`. Seen on Supra, M3 E30, Golf Mk2, M5, 'Cuda, 850 T-5R; not every car.
+- Garage tab **Aero** (`#gae`): four tiles, each on or off for this car (`S.aero[ car ]`, store `aero`, on the account's
+  save), a locked one is shown on the car while picked (`gaPeek`). Unlocks (`AERO_UNLOCKS`, mine, not Martin's): splitter
+  level 6, skirts level 12, scoop 5 workshops, discs 12 workshops.
+- **Forty workshops** (workshops-data.json): the twenty of 19 Dec keep their ids (visits are stored by id) and twenty more
+  are added farthest point first over the whole playable area (scripts/area.json, 150 m in from its edge), workshops with
+  or without a name. The west came from Overpass: overpass-api.de resets from the workspace, the mirror
+  https://maps.mail.ru/osm/tools/overpass/api/interpreter answers. Query for scripts/workshops/osm.py:
+  `[out:xml][timeout:120];nwr["shop"="car_repair"](59.12,23.9,59.6,24.65)->.s;(.s;way(around.s:90)["building"];way(around.s:90)["highway"];);(._;>;);out body;`
+  (gzip it). **Paldiski has no workshop in OSM**: its door is on the Põllu 11 garage rows (hand candidates, `note: hand`,
+  a 7.5 m clear front instead of 10). Four failed the game check (no wall found, something in the way in) and are in
+  scripts/workshops/bad.json; all forty pass. Do not edit src/ while check.py runs: vite reloads the page and the check
+  dies ("Execution context was destroyed").
+- **No names**: the board says AUTOREMONT (yellow), toasts and the navigation say "Autoremont"; `n` stays in the data as a
+  note. Analytics send the workshop's id.

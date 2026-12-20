@@ -23,16 +23,22 @@ async def main():
 		await pg.wait_for_timeout( 5000 ); await pg.keyboard.press( 'Enter' ); await pg.wait_for_timeout( 2500 ); await pg.keyboard.press( 'Enter' ); await pg.wait_for_timeout( 2500 )
 		await pg.evaluate( "() => { const b = [...document.querySelectorAll('button')].find(b => /liitu linnaga/i.test(b.textContent)); if (b) b.click(); }" ); await pg.wait_for_timeout( 8000 )
 		bad = set( json.load( open( BADF ) ) ) if os.path.exists( BADF ) else set(); fails = 0
+		ONLY = set( int( v ) for v in os.environ.get( 'ONLY', '' ).split( ',' ) if v ) # ONLY=3,7: those workshops alone
 		for i, w in enumerate( D ):
+			if ONLY and i not in ONLY: continue
 			x, z = w[ 'c' ][ 0 ] - w[ 'u' ][ 0 ] * 13, w[ 'c' ][ 1 ] - w[ 'u' ][ 1 ] * 13
 			await pg.evaluate( f"() => {{ const g = window.__game; g.spawnAt( g.vehicle.pos.clone().set( {x}, 0, {z} ), true ); }}" )
 			for k in range( 120 ):
 				await pg.wait_for_timeout( 1000 )
 				if await pg.evaluate( "() => ! window.__game.spawning" ): break
+			await pg.wait_for_timeout( 3000 ) # the spawn's tile is in before the first read (a crash on 20 Dec: 'tile' of undefined)
 			r = None
 			for k in range( 14 ):
-				await pg.wait_for_timeout( 1500 ); r = await pg.evaluate( JS, i )
+				await pg.wait_for_timeout( 1500 )
+				try: r = await pg.evaluate( JS, i )
+				except Exception as e: print( 'retry', w[ 'osm' ], str( e )[ :80 ], flush = True ); continue
 				if r[ 'wall' ]: break
+			if r is None: r = { 'wall': False, 'hit': 9, 'step': 99, 'a0': 0 }
 			ok = r[ 'wall' ] and r[ 'hit' ] == 0 and r[ 'step' ] < 1.5 and abs( r[ 'a0' ] ) < 2.5
 			print( 'ok  ' if ok else 'FAIL', w[ 'osm' ], r, flush = True )
 			if not ok: bad.add( w[ 'osm' ] ); fails += 1

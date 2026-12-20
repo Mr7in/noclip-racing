@@ -138,9 +138,9 @@ body.nrw #v-modes[data-page=event] .md-detail { position:static; display:flex; b
 #menu #v-garage .gcat button { flex:none; display:inline-flex !important; padding:.43rem .86rem; border:1px solid var(--ui-line); border-radius:var(--ui-r-sm); background:var(--ui-surface); font:600 1rem/1.2 var(--ui-display); letter-spacing:.08em; text-transform:uppercase; color:var(--ui-ink-2); }
 #menu #v-garage .gcat button.on { background:var(--ui-focus); border-color:var(--ui-focus); color:var(--ui-on-focus); }
 #menu #v-garage .gcat button.focus, #menu #v-garage .gcat button:hover { border-color:var(--ui-focus); }
-#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=info]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels], #menu #v-garage.nowing .gcat [data-c=wings] { display:none !important; }
+#menu #v-garage.lockv .gcat button:not([data-c=cars]):not([data-c=info]):not([data-c=emblem]), #menu #v-garage.fixed .gcat [data-c=paint], #menu #v-garage.notune .gcat [data-c=wheels], #menu #v-garage.nowing .gcat [data-c=wings], #menu #v-garage.noaero .gcat [data-c=aero] { display:none !important; }
 /* the wheel shop (19 Dec 2026): tiles as the car cards, the pictures one strip (public/wheels.webp) */
-#menu #v-garage #gwh, #menu #v-garage #gsp { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; padding:.57rem 1.14rem .3rem; }
+#menu #v-garage #gwh, #menu #v-garage #gsp, #menu #v-garage #gae { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.43rem; padding:.57rem 1.14rem .3rem; }
 body.nrw #menu #v-garage #gwh, #menu #v-garage #gsp { grid-template-columns:repeat(3,minmax(0,1fr)); }
 #v-garage .wcard { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:.14rem; padding:.29rem .2rem .36rem; background:var(--ui-surface); border:2px solid var(--ui-line); border-radius:var(--ui-r-md); transition:border-color var(--ui-fast) var(--ui-ease); }
 #v-garage .wcard:hover { border-color:var(--ui-focus); }
@@ -157,8 +157,8 @@ body.nrw #menu #v-garage #gsp { grid-template-columns:repeat(2,minmax(0,1fr)); }
 #v-garage .wcard em { font:600 .79rem/1.1 var(--ui-mono); font-style:normal; text-align:center; color:var(--ui-ink-2); }
 #v-garage .wcard.locked i { filter:grayscale(1) brightness(.6); }
 #v-garage .wcard.locked b { color:var(--ui-ink-2); }
-#v-garage #gwh-info, #v-garage #gsp-info { margin:0; min-height:1.3rem; padding:.2rem 1.14rem .4rem; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
-#v-garage #gwh-info:empty, #v-garage #gsp-info:empty { display:none; }
+#v-garage #gwh-info, #v-garage #gsp-info, #v-garage #gae-info { margin:0; min-height:1.3rem; padding:.2rem 1.14rem .4rem; font:400 .93rem/1.3 var(--ui-body); color:var(--ui-ink-2); }
+#v-garage #gwh-info:empty, #v-garage #gsp-info:empty, #v-garage #gae-info:empty { display:none; }
 /* a row main.js hides (rim colour on a one-picture wheel, rim size on a whole wheel): the rows' own display beat [hidden] */
 .opt[hidden] { display:none !important; }
 #menu #v-garage .panel .scroll { padding:0 .86rem; }
@@ -887,3 +887,27 @@ body.nrw #menu #v-garage #gi .cfig, body.nrw #menu #v-garage #gi #ci-desc, body.
 /* a locked car has no drive button on a phone either (the phone's own #g-go rule showed it beside the lock card) */
 body.nrw #menu #v-garage.lockv #g-go { display:none; }
 body.nrw #menu #v-garage .gi-b #glock { flex:1 1 100%; }
+
+/* locked tuning parts (20 Dec 2026, Martin: greyed out, and clearly where they come from): the picture faint, a lock in the
+   corner, the last line the source with its icon and colour; an open part says 'Sinu oma' with a tick */
+#v-garage .wcard { position:relative; }
+#v-garage .wcard.locked { background:repeating-linear-gradient(135deg, var(--ui-surface) 0 .5rem, rgba(255,255,255,.025) .5rem 1rem); border-style:dashed; }
+#v-garage .wcard.locked i { filter:grayscale(1) contrast(.7); opacity:.28; }
+#v-garage .wcard.locked b { color:var(--ui-ink-2); opacity:.8; }
+#v-garage .wcard.locked::after { content:''; position:absolute; top:.36rem; right:.36rem; width:1rem; height:1rem; background:var(--ui-ink); -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 10V7a5 5 0 0 1 10 0v3h1.5v12h-13V10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z'/></svg>") center/contain no-repeat; mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 10V7a5 5 0 0 1 10 0v3h1.5v12h-13V10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z'/></svg>") center/contain no-repeat; opacity:.9; }
+#v-garage .wcard em[data-src] { display:inline-flex; align-items:center; gap:.29rem; }
+#v-garage .wcard em[data-src]::before { content:''; flex:none; width:.86rem; height:.86rem; background:currentColor; -webkit-mask:var(--src) center/contain no-repeat; mask:var(--src) center/contain no-repeat; }
+#v-garage .wcard em[data-src=own] { color:var(--ui-ok, #3ecf6e); --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
+#v-garage .wcard em[data-src=xp] { color:#ffc233; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z'/></svg>"); }
+#v-garage .wcard em[data-src=crate] { color:#ff8a3d; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3 8h18v12H3zM8 8V5h8v3h-2V7h-4v1z M3 12h18v2H3z'/></svg>"); }
+#v-garage .wcard em[data-src=track] { color:#b48cff; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 2h2v20H5zM8 3h12l-3 4 3 4H8z'/></svg>"); }
+#v-garage .wcard em[data-src=shop] { color:#d9b38c; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15.5 2a6 6 0 0 0-5.7 7.9L2.6 17.1a2 2 0 0 0 0 2.8l1.5 1.5a2 2 0 0 0 2.8 0l7.2-7.2A6 6 0 0 0 22 8.5l-4 4-4-1-1-4 4-4a6 6 0 0 0-1.5-1.5z'/></svg>"); }
+#v-garage .wcard em[data-src=live] { color:#4fc3ff; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='4'/><path d='M5.6 5.6a9 9 0 0 0 0 12.8l1.4-1.4a7 7 0 0 1 0-10zM18.4 5.6a9 9 0 0 1 0 12.8l-1.4-1.4a7 7 0 0 0 0-10z'/></svg>"); }
+/* the aero tiles (20 Dec 2026): a drawn icon instead of a picture strip, two to a row; the effect under the name */
+#menu #v-garage #gae { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#v-garage .wcard i.aero { display:grid; place-items:center; width:6.4rem; height:3.6rem; color:var(--ui-ink); }
+#v-garage .wcard i.aero svg { width:2.6rem; height:2.6rem; }
+#v-garage .wcard[aria-pressed=true] i.aero { color:var(--ui-focus-hi); }
+#v-garage .wcard small.fx { font:500 .79rem/1.2 var(--ui-mono); color:var(--ui-ink-2); text-align:center; white-space:pre-line; }
+#v-garage .wcard small.fx:empty { display:none; }
+#v-garage .wcard.nofit { opacity:.45; cursor:default; }

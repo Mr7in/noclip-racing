@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Car repair workshops out of the OSM extract: python3 scripts/workshops/osm.py Tallinn.osm.gz shops-osm.json
+# (or an Overpass XML answer for the west, gzipped: west-repair.osm.gz; the query is in .claude/rules/tuning.md, stage 3b)
 # (the bbbike extract, as scripts/wash/osm.py). Writes every shop=car_repair with a name (node or way) and the buildings and
 # drivable ways within 90 m of any of them, in game coordinates (x = E - 542000, z = 6589000 - N, L-EST97).
 import sys, gzip, re, json
@@ -12,7 +13,7 @@ ntag, ways = [], []
 cur = None
 NODE = re.compile( r'id="(\d+)".*? lat="([-\d.]+)" lon="([-\d.]+)"' ); TAG = re.compile( r'<tag k="([^"]*)" v="([^"]*)"' ); REF = re.compile( r'ref="(\d+)"' ); ID = re.compile( r'id="(\d+)"' )
 NOWAY = ( 'footway', 'cycleway', 'path', 'steps', 'pedestrian', 'platform', 'proposed', 'construction', 'bridleway', 'corridor', 'elevator' )
-def shop( t ): return t.get( 'shop' ) == 'car_repair' and t.get( 'name' )
+def shop( t ): return t.get( 'shop' ) == 'car_repair' # with or without a name: the door says AUTOREMONT (20 Dec 2026)
 with gzip.open( F, 'rt', encoding = 'utf8' ) as f:
 	for line in f:
 		s = line.lstrip()
@@ -47,4 +48,4 @@ def near( g, r = 90 ):
 	a = np.array( g ); m = a.mean( 0 ); R = np.abs( a - m ).max() + r
 	return bool( ( ( np.abs( C[ :, 0 ] - m[ 0 ] ) < R ) & ( np.abs( C[ :, 1 ] - m[ 1 ] ) < R ) ).any() )
 json.dump( { 'shops': S, 'build': [ { 'id': i, 'o': g } for i, g in B if near( g ) ], 'ways': [ { 'o': g, 'h': h, 's': s, 'n': n } for g, h, s, n in H if near( g ) ] }, open( OUT, 'w' ) )
-print( len( S ), 'workshops with a name' )
+print( len( S ), 'workshops' )

@@ -10,9 +10,9 @@ import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from 
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { driftTune, DRIFT0, DTUNE } from './drive.js';
 import { voiceFor } from './engine-voices.js';
-import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, carSpoilers, carModel, hasCarModel } from './car.js';
+import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, carSpoilers, carAero, aeroFits, carModel, hasCarModel } from './car.js';
 import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
-import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, SPOILER_UNLOCKS, SPOILER_ORDER, spoilerOpen } from './tuning.js';
+import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, SPOILER_UNLOCKS, SPOILER_ORDER, spoilerOpen, AERO, AERO_UNLOCKS, aeroOpen, tunedSpec, fxText } from './tuning.js';
 import { spoilerPack, SPOILER_IDS, SPOILER_DATA } from './spoilers.js';
 import { Crates, CRATES } from './crates.js';
 import { Workshops, WORKSHOPS, shopKeepOut } from './workshops.js';
@@ -182,7 +182,8 @@ const S = {
 	colors: store.get( 'colors', {} ),
 	height: store.get( 'height', 0 ),
 	rims: store.get( 'rims', {} ),
-	spoilers: store.get( 'spoilers', {} ), // tuning shop spoiler per car (spoilers.js id; none = no spoiler)
+	spoilers: store.get( 'spoilers', {} ),
+	aero: store.get( 'aero', {} ), // aero parts per car: { splitter: 1, skirts: 1, scoop: 1, discs: 1 } (tuning.js AERO) // tuning shop spoiler per car (spoilers.js id; none = no spoiler)
 	wheels: store.get( 'wheels', {} ), // tuning shop wheel per car (wheels.js id; none = the car's own)
 	stance: store.get( 'stance', {} ), // per car [ rim size, tyre width, track, camber ] steps (wheels.js)
 	exhaust: store.get( 'exhaust', 0 ),
@@ -255,6 +256,13 @@ const wheelOf = id => { const w = S.wheels[ id ]; return w && WHEEL_DATA[ w ] &&
 const spoilerIsOpen = id => spoilerOpen( id, xp.level, partsOwned, TUNE_ALL );
 const spoilerOf = id => { const w = S.spoilers[ id ]; return w && SPOILER_DATA[ w ] && spoilerIsOpen( w ) && carSpoilers( id ) ? w : null; };
 let gsPeek = null; // a locked spoiler looked at on the turntable car
+const aeroIsOpen = id => aeroOpen( id, xp.level, partsOwned, TUNE_ALL );
+// the aero parts a car has on: open ones it takes (car.js aeroFits); gaPeek: a locked one looked at on the turntable car
+const aeroOf = id => { const o = {}; for ( const k in S.aero[ id ] || {} ) if ( aeroIsOpen( k ) && aeroFits( id, k ) ) o[ k ] = 1; return o; };
+let gaPeek = null;
+// every part on a car that changes its driving (tuning.js PART_FX): the spoiler and the aero parts; the drive gets tunedSpec
+const fittedParts = id => [ spoilerOf( id ), ...Object.keys( aeroOf( id ) ) ].filter( Boolean );
+function respec() { if ( vehicle.spec && vehicle.spec.id === S.car ) vehicle.setSpec( tunedSpec( specOf( S.car ), fittedParts( S.car ) ) ); }
 let gwPeek = null; // a locked wheel looked at on the turntable car (never saved, never driven)
 // its price as the server words it ('' = nothing for sale: the button is never drawn)
 let payPrice = '';
@@ -595,14 +603,15 @@ const workshops = new Workshops( world, scene, { onEnter: w => {
 
 	const first = ! shopsSeen.has( w.k );
 	shopsSeen.add( w.k ); store.set( 'shops', [ ...shopsSeen ] );
-	track( 'shop', w.n, String( shopsSeen.size ) );
+	track( 'shop', String( w.k ), String( shopsSeen.size ) );
 	if ( first ) xp.add( 100, t( 'Töökoda' ), 'shop' );
-	for ( const [ U, D, msg ] of [ [ WHEEL_UNLOCKS, WHEEL_DATA, 'Töökoja jupp: velg %n on sinu' ], [ SPOILER_UNLOCKS, SPOILER_DATA, 'Töökoja jupp: tiib %n on sinu' ] ] )
+	const AERO_DATA = Object.fromEntries( AERO.map( a => [ a.id, { name: t( a.name ) } ] ) );
+	for ( const [ U, D, msg ] of [ [ WHEEL_UNLOCKS, WHEEL_DATA, 'Töökoja jupp: velg %n on sinu' ], [ SPOILER_UNLOCKS, SPOILER_DATA, 'Töökoja jupp: tiib %n on sinu' ], [ AERO_UNLOCKS, AERO_DATA, 'Töökoja jupp: %n on sinu' ] ] )
 		for ( const id in U ) if ( U[ id ].src === 'shop' && shopsSeen.size >= U[ id ].n && ! partsOwned.has( id ) ) { partsOwned.add( id ); shownParts && shownParts.add( id ); toast( t( msg ).replace( '%n', D[ id ].name ), 5000 ); }
 	store.set( 'parts', [ ...partsOwned ] ); if ( shownParts ) store.set( 'partsShown', [ ...shownParts ] );
 	shopAt = w; vehicle.vel.set( 0, 0, 0 );
 	openGarageFromDrive(); setGarageCat( carTunable( S.car ) ? 'wheels' : 'setup' );
-	toast( t( '%n: tuuni autot. Töökojas käidud %k/%a.' ).replace( '%n', w.n ).replace( '%k', shopsSeen.size ).replace( /%a/g, WORKSHOPS.length ), 4500 );
+	toast( t( '%n: tuuni autot. Töökojas käidud %k/%a.' ).replace( '%n', t( 'Autoremont' ) ).replace( '%k', shopsSeen.size ).replace( /%a/g, WORKSHOPS.length ), 4500 );
 
 } } );
 // part crates hidden in town (src/crates.js): drive up to one and its tuning part is the account's, for every car
@@ -676,7 +685,7 @@ function makeCar( id ) {
 	car.setEmblem( ownEmblem() );
 	setEnv( car, envTex, 0.9 );
 	car.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( car ); fitSpoiler( car );
+	fitWheels( car ); fitSpoiler( car ); fitAero( car );
 	scene.add( car.root, car.shadow );
 	// the car casts no shadow into the kept shadow map (it would stay behind as a ghost): it gets its projected one
 	car.root.traverse( o => { if ( o.isMesh ) { o.castShadow = false; o.receiveShadow = true; o.userData.sh = 1; } } );
@@ -698,7 +707,7 @@ function selectCar( id ) {
 	if ( S.car !== id ) track( 'car', id );
 	S.car = id;
 	store.set( 'car', id );
-	const spec = specOf( id );
+	const spec = tunedSpec( specOf( id ), fittedParts( id ) ); // the wing and the aero parts in the car's data (tuning.js)
 	vehicle.setSpec( spec );
 	vehicle.setAssist( S.aid );
 	vehicle.tune = S.tune[ id ] || {};
@@ -763,7 +772,7 @@ function buildShow( id ) {
 	setEnv( c, studioEnv, 0.55 );
 	c.root.position.y = 0.56;
 	c.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( c ); fitSpoiler( c );
+	fitWheels( c ); fitSpoiler( c ); fitAero( c );
 	return c;
 
 }
@@ -790,7 +799,7 @@ function makeShowCar() {
 		// repainted or re-rimmed while it was put away
 		if ( ! carFixed( vid ) ) { const v = S.colors[ vid ] || 0; if ( typeof v === 'string' ) c.setHex( v ); else c.setColor( v ); }
 		c.setRim( RIMS[ S.rims[ vid ] || 0 ] );
-		fitWheels( c, vid === S.car && gwPeek || undefined ); fitSpoiler( c, vid === S.car && gsPeek || undefined );
+		fitWheels( c, vid === S.car && gwPeek || undefined ); fitSpoiler( c, vid === S.car && gsPeek || undefined ); fitAero( c, vid === S.car ? aeroPeek() : undefined );
 
 	}
 
@@ -1092,17 +1101,28 @@ function applyRims() { for ( const c of [ car, showCar ] ) if ( c && ( c !== car
 // street car is then built again with it (as when an XP car's model arrives), a garage car takes it where it stands.
 function fitWheels( c, wid = wheelOf( c.id ) ) {
 
-	if ( ! c.setWheels || c.setWheels( wid, stanceOf( c.id ) ) ) return;
+	if ( ! c.setWheels || c.setWheels( wid, stanceOf( c.id ) ) ) { if ( c.aeroSet && c.aeroSet.includes( 'discs' ) ) fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); return; } // the discs sit on the wheel that is on
 	wheelPack().then( ok => {
 
 		if ( ! ok ) return;
 		if ( c === car ) makeCar( c.id );
-		else if ( showCache.get( c.id ) === c ) { c.setWheels( c === showCar && c.id === S.car && gwPeek || wheelOf( c.id ), stanceOf( c.id ) ); refreshUI(); }
+		else if ( showCache.get( c.id ) === c ) { c.setWheels( c === showCar && c.id === S.car && gwPeek || wheelOf( c.id ), stanceOf( c.id ) ); fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); refreshUI(); }
 
 	} );
 
 }
 // the same for the spoiler (src/spoilers.js): the file comes on demand
+// a tuning tile's last line (20 Dec 2026, Martin: a locked part must say clearly where it comes from): open = 'Sinu oma',
+// locked = its source with the source's own icon (CSS em[data-src]); a crate part, a circuit, a workshop, the Live city, a level
+function srcTag( b, u, open ) {
+
+	const e = b.querySelector( 'em' );
+	if ( ! u ) { e.textContent = ''; delete e.dataset.src; return; }
+	e.dataset.src = open ? 'own' : u.src;
+	e.textContent = open ? t( 'Sinu oma' ) : u.src === 'xp' ? `${ t( 'Level' ) } ${ u.lv }` : u.src === 'shop' && u.n ? t( '%n töökoda' ).replace( '%n', u.n ) : t( SRC_NAME[ u.src ] );
+	b.title = open ? '' : lockText( u );
+
+}
 // why a part is locked, in one line: its level, a crate to find, or a way that comes with a later tuning stage
 const lockText = u => u.src === 'xp' ? t( 'Lukus: avaneb levelil %l. Sul on level %n.' ).replace( '%l', u.lv ).replace( '%n', xp.level )
 	: u.src === 'shop' && u.n ? t( 'Lukus: sõida sisse %a töökotta (kaardil pruunikad märgid). Käidud %k/%a.' ).replace( /%a/g, u.n ).replace( '%k', shopsSeen.size )
@@ -1114,10 +1134,22 @@ function fitSpoiler( c, sid = spoilerOf( c.id ) ) {
 	spoilerPack().then( ok => { if ( ok && ( c === car || showCache.get( c.id ) === c ) ) c.setSpoiler( c === showCar && c.id === S.car && gsPeek || spoilerOf( c.id ) ); } );
 
 }
+// the aero parts (car.js setAero): built from the car's own shell, no file to wait for
+const aeroPeek = () => gaPeek ? { ...aeroOf( S.car ), [ gaPeek ]: 1 } : aeroOf( S.car );
+function fitAero( c, set = aeroOf( c.id ) ) { if ( c.setAero ) c.setAero( set ); }
+function pickAero( id ) {
+
+	if ( ! aeroIsOpen( id ) ) { gaPeek = gaPeek === id ? null : id; track( 'set', 'aeropeek', id ); }
+	else { gaPeek = null; const a = { ...( S.aero[ S.car ] || {} ) }; if ( a[ id ] ) delete a[ id ]; else a[ id ] = 1; S.aero[ S.car ] = a; store.set( 'aero', S.aero ); track( 'set', 'aero', id + ( a[ id ] ? ':on' : ':off' ) ); respec(); }
+	if ( showCar && showCar.id === S.car ) fitAero( showCar, aeroPeek() );
+	carStale = true;
+	refreshUI();
+
+}
 function pickSpoiler( id ) {
 
 	if ( id && ! spoilerIsOpen( id ) ) { gsPeek = id; track( 'set', 'spoilerpeek', id ); }
-	else { gsPeek = null; if ( id ) S.spoilers[ S.car ] = id; else delete S.spoilers[ S.car ]; store.set( 'spoilers', S.spoilers ); track( 'set', 'spoiler', id || 'none' ); }
+	else { gsPeek = null; if ( id ) S.spoilers[ S.car ] = id; else delete S.spoilers[ S.car ]; store.set( 'spoilers', S.spoilers ); track( 'set', 'spoiler', id || 'none' ); respec(); }
 	if ( showCar && showCar.id === S.car ) fitSpoiler( showCar, gsPeek || undefined );
 	carStale = true;
 	refreshUI();
@@ -1256,9 +1288,25 @@ for ( const id of [ null, ...SPOILER_ORDER ] ) {
 
 	const b = document.createElement( 'button' );
 	b.className = 'wcard nav'; b.dataset.s = id || '';
-	b.innerHTML = id ? `<i style="background-position:${ SPOILER_IDS.indexOf( id ) / ( SPOILER_IDS.length - 1 ) * 100 }% 0"></i><b>${ SPOILER_DATA[ id ].name }</b><em></em>` : '<i class="own"></i><b></b><em></em>';
+	b.innerHTML = id ? `<i style="background-position:${ SPOILER_IDS.indexOf( id ) / ( SPOILER_IDS.length - 1 ) * 100 }% 0"></i><b>${ SPOILER_DATA[ id ].name }</b><small class="fx">${ fxText( id, t ) }</small><em></em>` : '<i class="own"></i><b></b><em></em>';
 	b.onclick = () => { pickSpoiler( id ); focusOn( b ); };
 	$( 'gsp' ).append( b );
+
+}
+// the aero parts (20 Dec 2026): four tiles, each on or off for this car; a part's effect on the driving under its name
+const AERO_ICON = {
+	splitter: '<path d="M4 30h40v4H4z M8 26h32l4 4H4z"/>',
+	skirts: '<path d="M6 18h36l2 8H4z M6 30h36v5H6z"/>',
+	scoop: '<path d="M8 32 L22 18 h14 v14z M26 22h8v6h-8z" fill-rule="evenodd"/>',
+	discs: '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 24 L24 10 A14 14 0 0 1 36 18z M24 24 L36 30 A14 14 0 0 1 24 38z M24 24 L12 30 A14 14 0 0 1 12 18z"/>',
+};
+for ( const a of AERO ) {
+
+	const b = document.createElement( 'button' );
+	b.className = 'wcard nav'; b.dataset.a = a.id;
+	b.innerHTML = `<i class="aero"><svg viewBox="0 0 48 48" fill="currentColor">${ AERO_ICON[ a.id ] }</svg></i><b>${ t( a.name ) }</b><small class="fx">${ fxText( a.id, t ) }</small><em></em>`;
+	b.onclick = () => { pickAero( a.id ); focusOn( b ); };
+	$( 'gae' ).append( b );
 
 }
 buildOpts( $( 'gopts' ), [ 'height', 'susp', 'exhaust' ] );
@@ -1293,12 +1341,13 @@ function setGarageCat( k ) {
 	// a car with its own livery has no paint or wheel page: its setup shows
 	// v4 (14 Dec 2026): the car list is the first page (Autod); Embleem opens the emblem editor; a locked car shows the list only
 	if ( k === 'emblem' ) { showView( 'emblem', { push: true } ); return; }
-	if ( ! [ 'cars', 'info', 'paint', 'wheels', 'wings', 'setup' ].includes( k ) ) k = 'cars';
+	if ( ! [ 'cars', 'info', 'paint', 'wheels', 'wings', 'aero', 'setup' ].includes( k ) ) k = 'cars';
 	if ( $( 'v-garage' ).classList.contains( 'lockv' ) && k !== 'info' ) k = 'cars';
 	if ( k === 'info' && ! document.body.classList.contains( 'nrw' ) && ! document.body.classList.contains( 'short' ) ) k = 'cars'; // a computer shows the card all the time
 	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && k === 'paint' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'notune' ) && k === 'wheels' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'nowing' ) && k === 'wings' ) k = 'setup';
+	if ( $( 'v-garage' ).classList.contains( 'noaero' ) && k === 'aero' ) k = 'setup';
 	if ( $( 'v-garage' ).dataset.gc !== k ) document.querySelector( '#v-garage .panel .scroll' ).scrollTop = 0; // every page starts at its top, not where the car list was left
 	$( 'v-garage' ).dataset.gc = k;
 	for ( const b of $( 'g-cat' ).children ) { const on = b.dataset.c === k; b.classList.toggle( 'on', on ); b.setAttribute( 'aria-selected', on ); }
@@ -1323,7 +1372,7 @@ $( 'g-go' ).onclick = garageGo;
 // garage: an open car becomes the one you drive, a locked one is only shown (with what is still missing)
 function garagePick( id ) {
 
-	gwPeek = null; gsPeek = null;
+	gwPeek = null; gsPeek = null; gaPeek = null;
 	if ( carOpen( id ) ) selectCar( id );
 	else { gview = id; track( 'set', 'peek', id ); refreshUI(); }
 	warmGarage();
@@ -1378,7 +1427,7 @@ function refreshUI() {
 
 	}
 
-	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gsPeek = null; }
+	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gsPeek = null; gaPeek = null; }
 	const vid = viewId(), nF = tokensFound(), nAll = tokensAll();
 	for ( const b of document.querySelectorAll( '.gcard' ) ) {
 
@@ -1408,6 +1457,24 @@ function refreshUI() {
 	$( 'v-garage' ).classList.toggle( 'fixed', carFixed( vid ) );
 	$( 'v-garage' ).classList.toggle( 'notune', ! carTunable( vid ) );
 	$( 'v-garage' ).classList.toggle( 'nowing', ! carSpoilers( vid ) );
+	$( 'v-garage' ).classList.toggle( 'noaero', ! carAero( vid ) );
+	{
+
+		const on = aeroOf( S.car );
+		for ( const b of $( 'gae' ).children ) {
+
+			const id = b.dataset.a, open = aeroIsOpen( id ), fits = aeroFits( vid, id );
+			b.setAttribute( 'aria-pressed', !! ( on[ id ] || gaPeek === id ) );
+			b.classList.toggle( 'locked', ! open ); b.classList.toggle( 'nofit', ! fits ); b.disabled = ! fits;
+			srcTag( b, AERO_UNLOCKS[ id ], open );
+			if ( ! fits ) b.querySelector( 'em' ).textContent = t( 'Sellele autole ei sobi' );
+			else if ( open ) b.querySelector( 'em' ).textContent = on[ id ] ? t( 'Peal' ) : t( 'Sinu oma' );
+
+		}
+		const u = gaPeek && AERO_UNLOCKS[ gaPeek ];
+		$( 'gae-info' ).textContent = ! u ? '' : lockText( u );
+
+	}
 	{
 
 		const cur = gsPeek || spoilerOf( S.car );
@@ -1417,7 +1484,7 @@ function refreshUI() {
 			b.setAttribute( 'aria-pressed', id === ( cur || null ) );
 			b.classList.toggle( 'locked', ! open );
 			if ( ! id ) b.querySelector( 'b' ).textContent = t( 'Ilma tiivata' );
-			b.querySelector( 'em' ).textContent = ! id ? '' : u.src === 'xp' ? `${ t( 'Level' ) } ${ u.lv }` : t( SRC_NAME[ u.src ] );
+			srcTag( b, id && u, open );
 
 		}
 		const u = gsPeek && SPOILER_UNLOCKS[ gsPeek ];
@@ -1433,7 +1500,7 @@ function refreshUI() {
 			b.setAttribute( 'aria-pressed', id === ( cur || null ) );
 			b.classList.toggle( 'locked', ! open );
 			if ( ! id ) { b.querySelector( 'b' ).textContent = t( 'Tehase' ); b.querySelector( 'i' ).style.backgroundImage = `url(./cars/${ S.car }.webp)`; }
-			b.querySelector( 'em' ).textContent = ! id ? t( 'Auto enda veljed' ) : u.src === 'xp' ? `${ t( 'Level' ) } ${ u.lv }` : t( SRC_NAME[ u.src ] );
+			if ( ! id ) { const e = b.querySelector( 'em' ); e.textContent = t( 'Auto enda veljed' ); delete e.dataset.src; } else srcTag( b, u, open );
 
 		}
 		const u = gwPeek && WHEEL_UNLOCKS[ gwPeek ];
@@ -6345,6 +6412,7 @@ function checkUnlocks() {
 	// (a save from before the spoilers knows no spoiler: what is open then is not news either)
 	if ( ! shownParts ) { shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) ); firstParts = ! SPOILER_ORDER.some( id => shownParts.has( id ) ); }
 	for ( const id of WHEEL_ORDER ) if ( wheelIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'wheel', id ); if ( ! TUNE_ALL ) toast( t( 'Uus velg garaažis: %n' ).replace( '%n', WHEEL_DATA[ id ].name ), 3500 ); }
+	for ( const a of AERO ) if ( aeroIsOpen( a.id ) && ! shownParts.has( a.id ) ) { shownParts.add( a.id ); track( 'unlock', 'aero', a.id ); if ( ! TUNE_ALL && ! firstParts ) toast( t( 'Uus aerojupp garaažis: %n' ).replace( '%n', t( a.name ) ), 3500 ); }
 	for ( const id of SPOILER_ORDER ) if ( spoilerIsOpen( id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'spoiler', id ); if ( ! TUNE_ALL && ! firstParts ) toast( t( 'Uus tiib garaažis: %n' ).replace( '%n', SPOILER_DATA[ id ].name ), 3500 ); }
 	firstParts = false;
 	store.set( 'partsShown', [ ...shownParts ] );
@@ -6627,7 +6695,7 @@ async function navNearest( kind ) {
 	if ( navBusy ) return;
 	const p = vehicle.pos;
 	const all = kind === 'fuel' ? STATIONS.map( q => ( { x: q.x, z: q.z, label: q.chain } ) ) : kind === 'charge' ? CHARGERS.map( q => ( { x: q.x, z: q.z, label: q.brand } ) )
-		: kind === 'wash' ? WASHES.map( q => ( { x: q.x, z: q.z, label: q.n } ) ) : kind === 'shop' ? WORKSHOPS.map( q => ( { x: q.x - q.ux * 7, z: q.z - q.uz * 7, label: q.n } ) ) : career.food.map( q => ( { x: q.x, z: q.z, label: q.name } ) );
+		: kind === 'wash' ? WASHES.map( q => ( { x: q.x, z: q.z, label: q.n } ) ) : kind === 'shop' ? WORKSHOPS.map( q => ( { x: q.x - q.ux * 7, z: q.z - q.uz * 7, label: t( 'Autoremont' ) } ) ) : career.food.map( q => ( { x: q.x, z: q.z, label: q.name } ) );
 	const near = all.filter( q => areaAt( q.x, q.z ).inside ).sort( ( a, b ) => Math.hypot( a.x - p.x, a.z - p.z ) - Math.hypot( b.x - p.x, b.z - p.z ) ).slice( 0, 6 );
 	if ( ! near.length ) return;
 	navBusy = true; navPanel();
