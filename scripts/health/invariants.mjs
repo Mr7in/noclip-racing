@@ -555,4 +555,14 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'footway band under the base map: ok' );
 
 }
+// 32. A base map asphalt yard (type 0) goes under a paved yard, square or island like OSM parking does, but keeps its part within 1.5 m of a street (21 Dec 2026, detector 4:
+// roads.parking / roads.paving crossed, 10 squares 625 -> 164 m2, 99,771; -811,906; without the street margin the paving's edge was a 0.16 m step on a service lane, 101.9,407.2).
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /const RANK = \{ 1: 3, 2: 3, 6: 3, 5: 2, 3: 1, 0: 1 \};/, 'RANK ranks the base map yards (0) with OSM parking (3)' );
+	assert.match( roads, /const lane = type === 0 && onRoad \? /, 'a yard keeps its part beside a street (lane)' );
+	console.log( 'yards under paving: ok' );
+
+}
 console.log( 'map invariants: ok' );

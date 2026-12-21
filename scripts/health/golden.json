@@ -733,5 +733,26 @@
   "z": -267,
   "what": "a street's own footway band (paving) crossed the base map's asphalt footway",
   "check": "flat.py: no roads.paving / roads.walk place over 5 m2 within 15 m"
+ },
+ {
+  "id": "flat-yard-under-paving-99",
+  "x": 99,
+  "z": 771,
+  "what": "a base map asphalt yard crossed a paved yard",
+  "check": "flat.py: no roads.parking / roads.paving place over 5 m2 within 10 m"
+ },
+ {
+  "id": "flat-yard-under-paving--811",
+  "x": -811,
+  "z": 906,
+  "what": "a base map asphalt yard crossed an island",
+  "check": "flat.py: no roads.parking / roads.paving place over 5 m2 within 10 m"
+ },
+ {
+  "id": "flat-yard-under-paving-101",
+  "x": 101.9,
+  "z": 407.2,
+  "what": "service lane 13981 beside a paved yard over a yard: no step",
+  "check": "lanes.py: no place within 5 m"
  }
 ]

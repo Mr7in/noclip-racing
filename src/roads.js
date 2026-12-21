@@ -3498,7 +3498,9 @@ export class Roads {
 		// a centimetre apart on grids of different sizes, the two fought: blotches of dark asphalt in the light paving
 		// (Kaardipatrull mxlvrkho, a car park at -2300,1612; mxnalfo3, an island at the Kristiine junction). The surface that
 		// wins (paving > asphalt footway > OSM parking) is drawn whole, the other is left out under it.
-		const RANK = { 1: 3, 2: 3, 6: 3, 5: 2, 3: 1 };
+		// The base map's asphalt yards (type 0) rank with OSM parking: under a paved yard, square or island they crossed it the same way (flat.py,
+		// 21 Dec 2026: roads.parking / roads.paving, 99,771; -811,906).
+		const RANK = { 1: 3, 2: 3, 6: 3, 5: 2, 3: 1, 0: 1 };
 		const ARV = [];
 		for ( const [ type, flat ] of d.a || [] ) {
 
@@ -3529,7 +3531,9 @@ export class Roads {
 			for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
 			const over = ARV.filter( q => q.r > r && q.flat !== flat && q.x0 < x1 && q.x1 > x0 && q.z0 < z1 && q.z1 > z0 );
 			if ( ! over.length ) return null;
-			return ( x, z ) => { for ( const q of over ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return true; return false; };
+			// (a yard keeps its part within 1.5 m of a street: left out there, the paving's edge stood as a 0.16 m step on a service lane, 101.9,407.2)
+			const lane = type === 0 && onRoad ? ( x, z ) => onRoad( x, z ) || onRoad( x + 1.5, z ) || onRoad( x - 1.5, z ) || onRoad( x, z + 1.5 ) || onRoad( x, z - 1.5 ) : null;
+			return ( x, z ) => { if ( lane && lane( x, z ) ) return false; for ( const q of over ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return true; return false; };
 
 		};
 		// Footways on another level: the base map draws every level, so a footway in a tunnel under a street (the four

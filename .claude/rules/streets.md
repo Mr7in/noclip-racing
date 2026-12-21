@@ -666,3 +666,9 @@ paths:
   (headless shows no z-fight; the band's light dashes in the walk are gone). Test: invariants.mjs 31, golden.json 3 places.
 - How the sources were found: a probe with `window.__dbg` reading `c.upS` (which build step's triangle is on top) round the place and the chunk's data (`d.a` types, `d.sw` / `d.swa` triangles, ways within 3 m) plus a ray
   down through the road meshes for every material's height.
+
+## Base map asphalt yards go under paving too (map health flat, 21 Dec 2026, evening)
+- flat.py: roads.parking / roads.paving (about 1 400 m2) was mostly a base map asphalt yard (type 0) and a paved yard, square or island (types 1, 2) lying over each other: `RANK` had no place for type 0, so both were laid
+  and crossed (99,771; -811,906). `RANK` 0 = 1, as OSM parking: the yard is left out under the paving. Not within 1.5 m of a street cell (`lane`): there the paving's edge stood as a 0.16 m step on a service lane (101.9,407.2).
+- 10 squares: parking / paving 625 -> 164 m2, all pairs 3 451 -> 2 680, none up but paving / world.ground 73 -> 77; lanes.py 7 and holes.py 6 squares: the only new place was the one above, gone with `lane`.
+  Still crossing: pairs in two chunks (`ARV` holds only the chunk's own areas: -3287,3241; -2687,-1262).
