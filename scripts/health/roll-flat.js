@@ -26,8 +26,8 @@ export async function rollFlat( g, T, x0, z0, radius ) {
 	const skip = new Set(); for ( const c of [ g.car?.group, g.car?.mesh ] ) if ( c ) c.traverse( o => skip.add( o ) );
 	const shown = o => { for ( let p = o; p; p = p.parent ) if ( ! p.visible ) return false; return true; };
 	// the samples: cell, height, surface (mesh x material)
-	let cap = 1 << 22, n = 0, C = new Int32Array( cap ), Y = new Float32Array( cap ), I = new Int32Array( cap );
-	const push = ( q, y, s ) => { if ( n === cap ) { cap *= 2; const c = new Int32Array( cap ), yy = new Float32Array( cap ), ii = new Int32Array( cap ); c.set( C ); yy.set( Y ); ii.set( I ); C = c; Y = yy; I = ii; } C[ n ] = q; Y[ n ] = y; I[ n ++ ] = s; };
+	let cap = 1 << 22, n = 0, C = new Int32Array( cap ), Y = new Float32Array( cap ), I = new Int32Array( cap ), F = new Int8Array( cap );
+	const push = ( q, y, s, f ) => { if ( n === cap ) { cap *= 2; const c = new Int32Array( cap ), yy = new Float32Array( cap ), ii = new Int32Array( cap ), ff = new Int8Array( cap ); c.set( C ); yy.set( Y ); ii.set( I ); ff.set( F ); C = c; Y = yy; I = ii; F = ff; } C[ n ] = q; Y[ n ] = y; I[ n ] = s; F[ n ++ ] = f; };
 	const SURF = [], sid = new Map();
 	const surface = ( o, m ) => { const k = o.uuid + m.uuid; let s = sid.get( k ); if ( s === undefined ) { s = SURF.length; sid.set( k, s ); SURF.push( { mat: m, look: LOOK.get( m ), off: m.polygonOffset ? m.polygonOffsetFactor + '|' + m.polygonOffsetUnits : '0', name: name( m, o ) } ); } return s; };
 	const maskOf = m => { const D = m.userData?.mask?.value?.image, o = m.userData?.mo?.value, w = D?.width || 1, st = D?.data ? D.data.length / ( w * D.height ) : 0; return st && w > 1 && o ? ( x, z ) => { const i = Math.floor( ( x - o.x ) / 250 * w ), j = Math.floor( ( o.y - z ) / 250 * w ); return i >= 0 && j >= 0 && i < w && j < w && D.data[ ( j * w + i ) * st ] > 127; } : null; };
@@ -55,6 +55,9 @@ export async function rollFlat( g, T, x0, z0, radius ) {
 				const ux = X1 - X0, uy = Y1 - Y0, uz = Z1 - Z0, wx = X2 - X0, wy = Y2 - Y0, wz = Z2 - Z0, nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, nl = Math.hypot( nx, ny, nz );
 				if ( nl < 1e-9 || Math.abs( ny ) / nl < 0.5 ) continue;
 				out.tris ++;
+				// which way it is seen from: +1 from above, -1 from below, 0 both (a double sided material). Two faces seen from opposite sides never
+				// show at once (the top of a sign's accent strip against the bottom of the box over it, 21 Dec 2026): they do not fight
+				const f = m.side === T.DoubleSide ? 0 : Math.sign( ny ) * ( m.side === T.BackSide ? - 1 : 1 );
 				const det = ( Z1 - Z2 ) * ( X0 - X2 ) + ( X2 - X1 ) * ( Z0 - Z2 ); if ( Math.abs( det ) < 1e-7 ) continue;
 				const i0 = Math.max( 0, Math.ceil( ( Math.min( X0, X1, X2 ) - ax ) / S - 0.5 ) ), i1 = Math.min( M - 1, Math.floor( ( Math.max( X0, X1, X2 ) - ax ) / S - 0.5 ) ), j0 = Math.max( 0, Math.ceil( ( Math.min( Z0, Z1, Z2 ) - az ) / S - 0.5 ) ), j1 = Math.min( M - 1, Math.floor( ( Math.max( Z0, Z1, Z2 ) - az ) / S - 0.5 ) );
 				for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) {
@@ -62,7 +65,7 @@ export async function rollFlat( g, T, x0, z0, radius ) {
 					const px = ax + ( i + 0.5 ) * S, pz = az + ( j + 0.5 ) * S, u = ( ( Z1 - Z2 ) * ( px - X2 ) + ( X2 - X1 ) * ( pz - Z2 ) ) / det, w = ( ( Z2 - Z0 ) * ( px - X2 ) + ( X0 - X2 ) * ( pz - Z2 ) ) / det;
 					if ( u < 1e-4 || w < 1e-4 || u + w > 1 - 1e-4 || mask && mask( px, pz ) ) continue;
 					if ( cutA ) { const ia = a / 3, ib = bI / 3, ic = c / 3; if ( cutA( u * UV.getX( ia ) + w * UV.getX( ib ) + ( 1 - u - w ) * UV.getX( ic ), u * UV.getY( ia ) + w * UV.getY( ib ) + ( 1 - u - w ) * UV.getY( ic ) ) ) continue; } // (strictly inside: two pieces that only share an edge are not one over the other)
-					push( j * M + i, u * Y0 + w * Y1 + ( 1 - u - w ) * Y2, s );
+					push( j * M + i, u * Y0 + w * Y1 + ( 1 - u - w ) * Y2, s, f );
 
 				}
 
@@ -84,7 +87,7 @@ export async function rollFlat( g, T, x0, z0, radius ) {
 		for ( let a = start[ q ]; a < start[ q + 1 ]; a ++ ) for ( let b = a + 1; b < start[ q + 1 ]; b ++ ) {
 
 			let A = SURF[ I[ ord[ a ] ] ], B = SURF[ I[ ord[ b ] ] ], d = Y[ ord[ a ] ] - Y[ ord[ b ] ];
-			if ( Math.abs( d ) >= TOL || A.mat === B.mat || pair.has( q ) || A.look && A.look === B.look ) continue;
+			if ( Math.abs( d ) >= TOL || A.mat === B.mat || pair.has( q ) || A.look && A.look === B.look || F[ ord[ a ] ] * F[ ord[ b ] ] < 0 ) continue;
 			if ( A.name > B.name || A.name === B.name && idOf( A.mat ) > idOf( B.mat ) ) { [ A, B ] = [ B, A ]; d = - d; } // (a fixed order, so a pair always reads the same way)
 			const s = Math.abs( d ) < EQ ? ( A.off === B.off ? 2 : 0 ) : Math.sign( d );
 			if ( ! s ) continue;

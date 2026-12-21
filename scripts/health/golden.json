@@ -754,5 +754,19 @@
   "z": 407.2,
   "what": "service lane 13981 beside a paved yard over a yard: no step",
   "check": "lanes.py: no place within 5 m"
+ },
+ {
+  "id": "hull-setts-280",
+  "x": 280.8,
+  "z": -293.3,
+  "what": "junction asphalt hull showed through the setts in blotches (old town)",
+  "check": "flat.py: no roads.asphalt / roads.cobble place over 10 m2 here"
+ },
+ {
+  "id": "hull-setts-348",
+  "x": 348.3,
+  "z": -443.3,
+  "what": "junction asphalt hull over the setts street, asphalt blotches",
+  "check": "flat.py: no roads.asphalt / roads.cobble place over 10 m2 here"
  }
 ]

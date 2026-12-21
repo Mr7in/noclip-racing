@@ -565,4 +565,16 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'yards under paving: ok' );
 
 }
+// 33. A junction's asphalt hull goes PAVE_SINK under a street of setts or gravel (21 Dec 2026, detector 4: the hull and the street's own ribbon crossed a cm over, a cm under,
+// asphalt blotches at every junction of the old town; 5 squares asphalt / cobble 707 -> 167 m2, 280,-293; 348,-443). And detector 4 does not count two faces seen from
+// opposite sides (a sign's accent strip under its box): they never show at once.
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /B\.asphalt\.v\( x, z, 0\.071, capY\( x, z, y \) - \( inRibS && inRibS\( x - ox, oz - z \) \? PAVE_SINK : 0 \) \)/, 'the hull sinks under setts and gravel (inRibS)' );
+	const flat = fs.readFileSync( path.join( ROOT, 'scripts', 'health', 'roll-flat.js' ), 'utf8' );
+	assert.match( flat, /F\[ ord\[ a \] \] \* F\[ ord\[ b \] \] < 0/, 'detector 4 leaves out faces seen from opposite sides' );
+	console.log( 'junction hulls under setts: ok' );
+
+}
 console.log( 'map invariants: ok' );

@@ -4424,6 +4424,8 @@ export class Roads {
 			// what is drawn (9828564) that edge was a step it jumped on. The fan is cut into ~2 m triangles, each corner at the street
 			// raster's level where that is within 1 m of the node (else the node's level: a street passing under or over).
 			// A hull reaching past the chunk (it is listed in one chunk only) takes a plane fitted to its own corners inside the raster.
+			// (21 Dec 2026) Inside a street of setts or gravel (OSM `surface`, `inRibS`) its corners go PAVE_SINK under: the asphalt hull and the street's own
+			// ribbon crossed a cm over, a cm under, and asphalt showed through the setts at every junction of the old town (flat.py, asphalt / cobble 1 700 m2).
 			for ( const h of d.jp ) {
 
 				const y = h[ 0 ], n = ( h.length - 1 ) / 2;
@@ -4446,7 +4448,7 @@ export class Roads {
 
 							const ta = r ? ( r - q ) / m : 0, tb = r ? q / m : 0;
 							const x = cx + ( ax - cx ) * ta + ( bx - cx ) * tb, z = cz + ( az - cz ) * ta + ( bz - cz ) * tb;
-							ids.push( B.asphalt.v( x, z, 0.071, capY( x, z, y ) ) ); ps.push( x, z );
+							ids.push( B.asphalt.v( x, z, 0.071, capY( x, z, y ) - ( inRibS && inRibS( x - ox, oz - z ) ? PAVE_SINK : 0 ) ) ); ps.push( x, z );
 
 						}
 						row.push( ids ); rowP.push( ps );

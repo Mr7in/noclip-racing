@@ -672,3 +672,13 @@ paths:
   and crossed (99,771; -811,906). `RANK` 0 = 1, as OSM parking: the yard is left out under the paving. Not within 1.5 m of a street cell (`lane`): there the paving's edge stood as a 0.16 m step on a service lane (101.9,407.2).
 - 10 squares: parking / paving 625 -> 164 m2, all pairs 3 451 -> 2 680, none up but paving / world.ground 73 -> 77; lanes.py 7 and holes.py 6 squares: the only new place was the one above, gone with `lane`.
   Still crossing: pairs in two chunks (`ARV` holds only the chunk's own areas: -3287,3241; -2687,-1262).
+
+## A junction's hull goes under a street of setts (map health flat, 21 Dec 2026, night)
+- flat.py: roads.asphalt / roads.cobble (about 1 700 m2) was mostly the junction hull (`jp`, asphalt, ~2 m fan triangles on capY) lying over a setts or gravel street's own ribbon on another grid: they crossed and
+  asphalt showed through the setts at nearly every junction of the old town (280,-293; 348,-443). The hull's corners inside `inRibS` (the surfaced ribbons, as GRID4's `sink`) now go PAVE_SINK under. The middle of a
+  junction no ribbon covers keeps the hull's asphalt; a hull reaching into the next chunk is sunk only on this chunk's side.
+- 5 squares asphalt / cobble 707 -> 167 m2; lanes.py and holes.py the same 5: 0 places. Pictures before / after at 2 junctions (blotches gone). Test: invariants.mjs 33, golden.json 2 places.
+- Same run, detector 4 itself (roll-flat.js): two faces seen from opposite sides (single sided, one facing up and one down, e.g. a mall sign's accent strip under its box) never show at once and are not counted any more
+  (malls #2b2e33 against the accent colours: about 500 places map-wide). Do not take that rule out to find a "fight" again.
+- Looked at and left: sea vs ground (`roads:Standard#23424c` / world.ground, 2 000 m2) is the 5 m ground mesh crossing the open sea's plane (-0.14) and the chunk water along every shore at a shallow angle. Dropping
+  the bed under sea-level water from the sea plane and lifting dry land 4 cm over it did not help (Pirita 6_-5 303 -> 389 m2): the crossing stays a band on a 5 m mesh. Wants a finer shore, not an offset.
