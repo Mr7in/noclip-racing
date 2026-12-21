@@ -190,6 +190,16 @@ return class extends Tabasalu {
 
 	buildGrid() {}
 	covers( x, z ) { const h = lane( x, z ); return !! h && h.e < 1.5; } // the map's own raceway road under it is not drawn
+	// for roads.js (`roads.over`): the map's paved areas (a car park under Õismäe's track) are left out under the track's asphalt. Draped on other grids the two
+	// crossed a cm over, a cm under and the car park showed through the track in patches (flat.py, 21 Dec 2026: 960 m2 at -6544,3357)
+	get over() {
+
+		return this._over || ( this._over = {
+			near: flat => { let a = Infinity, b = - Infinity, c = Infinity, d = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { a = Math.min( a, flat[ k ] ); b = Math.max( b, flat[ k ] ); c = Math.min( c, flat[ k + 1 ] ); d = Math.max( d, flat[ k + 1 ] ); } return b > X0 && a < X1 && d > Z0 && c < Z1; },
+			at: ( x, z ) => { const h = lane( x, z ); return !! h && h.e < 0.25; }
+		} );
+
+	}
 	site( x, z ) { const h = lane( x, z ); return !! h && h.e < 1.5; }
 	// no map trees on the track, its kerbs or in the tyres. Street furniture (m 8): the map has the rows of tyres as 250 m of fence
 	// panels 4 to 7 m beside the asphalt; the tyres are built here, so the panels go

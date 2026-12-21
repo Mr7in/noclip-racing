@@ -690,7 +690,7 @@ const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z )
 world.treeClear = placeClear; roads.clearAt = ( x, z ) => placeClear( x, z ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
 // places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts): the map's paved areas under them are left out
-roads.over = ( ( A, F ) => ( { near: flat => A.near( flat ) || F.near( flat ), at: ( x, z ) => A.at( x, z ) || F.at( x, z ) } ) )( airport.over, fuel.over );
+roads.over = ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airport.over, fuel.over, ...KARTS.map( k => k.over ) ] ); // (and the kart tracks' asphalt)
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
 raceway.noRail = ( x, z ) => KARTS.some( k => k.clear( x, z, 8 ) );
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)

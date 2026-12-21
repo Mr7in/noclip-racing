@@ -684,5 +684,12 @@
   "z": 1931,
   "what": "a forecourt slab over the base map's paved areas (Haabersti)",
   "check": "flat.py: no fuel:* place over 10 m2 within 30 m"
+ },
+ {
+  "id": "flat-kart-oismae",
+  "x": -6544,
+  "z": 3357,
+  "what": "Õismäe kart track's asphalt over the base map's car park",
+  "check": "flat.py: no Lambert#ffffff+map / roads.parking place over 10 m2 within 40 m"
  }
 ]

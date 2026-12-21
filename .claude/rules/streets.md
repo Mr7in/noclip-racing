@@ -644,3 +644,5 @@ paths:
   (Builder.polygon) and `skip` (fillPoly) for every type, GRID4's `under` too. The car stands on the module's own surface there: airport's ground hook and Fuel's (`heightSmooth + 0.085` where driveY is null).
 - Street ribbons (OSM service ways over the apron 5625 / 5623, streets through a forecourt's edge) are not touched: they still cross. Kristiine's hand-built station is not in fuel.over.
 - A new place with its own paving: give it an `over` like these and add it to main.js's `roads.over`. Test: invariants.mjs 29.
+- (21 Dec 2026, afternoon) The kart tracks too (kart-track.js `over`: the track's asphalt and 0.25 m past its edge, `lane()`): at Õismäe a base map car park lay under the track and crossed it, 960 m2 in square -9_4 (-6544,3357) -> 0;
+  the square 1 027 -> 66 m2. The track's own ground hook carries the car there. The first full flat.py pass with the morning's code (191 squares again) took the city 26 233 -> 18 783 m2 before this.
