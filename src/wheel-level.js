@@ -15,6 +15,18 @@ export function gentle( l, r ) {
 
 }
 
+// At a surface's edge (one side not drawn) the other side's rise is the slope only as far as the sub-cell beyond it rises the same way (the smaller of the two,
+// 0 where they disagree): a raised pavement's 8 cm over the asphalt beside it is a kerb, not a slope, and run on past the edge it stood the car 0.1 m over
+// anything drawn (9998,-4298; 5170,-9499; -21176,-250: 0.16..0.2 m on the lane, map health 21 Dec 2026). l, r: the rises on the two sides; l2, r2: one sub-cell further out.
+const same = ( a, b ) => a * b > 0 ? ( Math.abs( a ) < Math.abs( b ) ? a : b ) : 0;
+export function oneSided( l, r, l2, r2 ) {
+
+	if ( l !== l && r === r ) r = same( r, r2 );
+	else if ( r !== r && l === l ) l = same( l, l2 );
+	return [ l, r ];
+
+}
+
 // The raster T ( G x G, gx east and gy north in sub-cells ) at a point: the sub-cell's height at its middle and from there along the slope its neighbours agree on.
 // It was the middle's height, blended only with neighbours within 3 cm: every street steeper than 6 % was a staircase of half metre treads under the wheels.
 // A step between two sub-cells (a kerb) stays a step. NaN: nothing drawn there.
@@ -24,7 +36,9 @@ export function treadAt( T, G, gx, gy ) {
 	// a surface's edge cuts its edge sub-cells at their centres: within 0.25 m of a drawn one counts too (the highest of those)
 	if ( y !== y ) for ( const [ ex, ey ] of OFF4 ) { const a = Math.floor( gx + ex ), b = Math.floor( gy + ey ); if ( a >= 0 && b >= 0 && a < G && b < G ) { const w = T[ b * G + a ]; if ( w === w && ! ( y >= w ) ) { y = w; u = a; v = b; } } }
 	if ( y !== y ) return NaN;
-	const q = v * G + u, e = gentle( u > 0 ? y - T[ q - 1 ] : NaN, u < G - 1 ? T[ q + 1 ] - y : NaN ), n = gentle( v > 0 ? y - T[ q - G ] : NaN, v < G - 1 ? T[ q + G ] - y : NaN );
+	const q = v * G + u;
+	const e = gentle( ...oneSided( u > 0 ? y - T[ q - 1 ] : NaN, u < G - 1 ? T[ q + 1 ] - y : NaN, u > 1 ? T[ q - 1 ] - T[ q - 2 ] : NaN, u < G - 2 ? T[ q + 2 ] - T[ q + 1 ] : NaN ) );
+	const n = gentle( ...oneSided( v > 0 ? y - T[ q - G ] : NaN, v < G - 1 ? T[ q + G ] - y : NaN, v > 1 ? T[ q - G ] - T[ q - 2 * G ] : NaN, v < G - 2 ? T[ q + 2 * G ] - T[ q + G ] : NaN ) );
 	return y + e * ( gx - u - 0.5 ) + n * ( gy - v - 0.5 );
 
 }

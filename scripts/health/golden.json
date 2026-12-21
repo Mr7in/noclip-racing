@@ -593,5 +593,26 @@
   "z": 3881,
   "what": "a low slab under the headroom: no ceiling hung in the air",
   "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
+ },
+ {
+  "id": "kerb-run-on-1",
+  "x": 9998,
+  "z": -4298,
+  "what": "forest road, raised paving apron at the lane edge: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)",
+  "check": "lanes.py: no place over 0.15 m within 10 m"
+ },
+ {
+  "id": "kerb-run-on-2",
+  "x": 5170,
+  "z": -9499,
+  "what": "lane edge at a chunk seam beside raised paving: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)",
+  "check": "lanes.py: no place over 0.15 m within 10 m"
+ },
+ {
+  "id": "kerb-run-on-3",
+  "x": -21176,
+  "z": -250,
+  "what": "Keila side: raised paving at the lane edge: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)",
+  "check": "lanes.py: no place over 0.15 m within 10 m"
  }
 ]

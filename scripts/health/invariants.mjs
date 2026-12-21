@@ -415,6 +415,9 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	for ( const [ a, b ] of [ [ 0.075, 0 ], [ 0, - 0.06 ], [ 0.05, 0.05 ] ] ) { const T = grid( ( x, y ) => 20 + a * x + b * y ); for ( let t = 1; t < 11; t += 0.13 ) assert.ok( Math.abs( treadAt( T, G, t, 5.3 ) - 20 - a * t - b * 5.3 ) < 1e-4, 'an even slope is even under the wheel' ); }
 	const K = grid( x => x < 6 ? 20 : 20.12 ); assert.ok( Math.abs( treadAt( K, G, 5.95, 5 ) - 20 ) < 1e-5 && Math.abs( treadAt( K, G, 6.05, 5 ) - 20.12 ) < 1e-5, 'a kerb is a step, not a ramp, and nothing runs past it' );
 	const E = grid( x => x < 6 ? 20 + 0.08 * x : NaN ); assert.ok( Math.abs( treadAt( E, G, 6.3, 5.5 ) - 20 - 0.08 * 6.3 ) < 1e-4 && treadAt( E, G, 7.6, 5.5 ) !== treadAt( E, G, 7.6, 5.5 ), 'the edge keeps the slope for a quarter of a metre, then nothing' );
+	// a raised pavement's kerb by an edge is no slope to run on past the edge (21 Dec 2026: 0.16..0.2 m on the lane at 9998,-4298; 5170,-9499; -21176,-250)
+	for ( const t of [ 6.1, 6.24 ] ) { const P = grid( x => x < 5 ? 20 : x < 6 ? 20.08 : NaN ); assert.ok( Math.abs( treadAt( P, G, t, 5.5 ) - 20.08 ) < 1e-5, 'a kerb beside an edge is not run on past the edge' );
+		const Q = grid( ( x, y ) => y < 5 ? 20 : y < 6 ? 20.08 : NaN ); assert.ok( Math.abs( treadAt( Q, G, 5.5, t ) - 20.08 ) < 1e-5, 'nor along the other axis' ); }
 	assert.equal( gentle( 0.2, 0.3 ), 0 ); assert.equal( carried( 10, 10.09 ), 10 ); assert.ok( Math.abs( carried( 10, 10.3 ) - 10.18 ) < 1e-9 );
 	const R = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ); assert.ok( /treadAt\( T, G, gx, gy \)/.test( R ) && /carried\( p, v \+ 0\.065 \)/.test( R ), 'roads.js paveOne / driveY use them' );
 

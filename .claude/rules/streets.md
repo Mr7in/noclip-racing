@@ -608,3 +608,10 @@ paths:
   drawn across the road on the old map's west edge (-10000,12979). forks.js blended most of them into humps, so lanes.py saw one.
 - At every one the 1 m bare ground agrees with the way already corrected. `nodes.py` lists them, `nodes.py fix` lets the others climb to it over 18 m (or 18 x the height), round after round until no node is left; hand-rows.json keeps the old area's rows,
   west-rows.json the west's. T1's road tunnel (`OFF`) is two levels on purpose. **Run it after any script that writes rows**: invariants.mjs 24 fails otherwise.
+
+## A kerb beside a drawn edge is no slope: wheel-level.js `oneSided` (map health lanes, 21 Dec 2026, early morning)
+- Four of the open jumps (9998,-4298; 5170,-9499; 5748,10920; -21176,-250; 0.16..0.2 m) were a raised pavement (`sw`) at the lane's edge where the next sub-cell is not drawn (a chunk seam's margin, the pavement's own edge). `treadAt` took
+  the pavement's 8 cm rise over the asphalt as the slope (one side NaN: the other side's rise was used as it stood) and ran it on past the edge, up to 0.9 sub-cell when the sub-cell was borrowed: the car stood 0.1 m over anything drawn.
+- Now a one-sided rise counts only as far as the sub-cell beyond it rises the same way (the smaller of the two, 0 where they disagree). A first cut that dropped it unless the two agreed within 2 cm took the slope off a 16 % street at
+  an area's edge and made a new 0.16 m place (-4449,5657): do not.
+- Physics only, nothing drawn changed. lanes.py 21 squares: the four gone, no new place against the old code (2_2's two places at 1749,1688 / 1749,1576 are the same with the old code: first measured since 20 Dec 17:15). Test: invariants.mjs 23.
