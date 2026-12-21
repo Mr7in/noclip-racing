@@ -615,3 +615,13 @@ paths:
 - Now a one-sided rise counts only as far as the sub-cell beyond it rises the same way (the smaller of the two, 0 where they disagree). A first cut that dropped it unless the two agreed within 2 cm took the slope off a 16 % street at
   an area's edge and made a new 0.16 m place (-4449,5657): do not.
 - Physics only, nothing drawn changed. lanes.py 21 squares: the four gone, no new place against the old code (2_2's two places at 1749,1688 / 1749,1576 are the same with the old code: first measured since 20 Dec 17:15). Test: invariants.mjs 23.
+
+## One polygon offset per street surface (21 Dec 2026, morning)
+- flat.py (detector 4) found surfaces lying within 3 mm with the SAME polygon offset: they z-fight. Kerb top vs asphalt (a kerb running
+  level into another street's lanes, 6 600 m2 in 147 squares), asphalt footway (`walk`) vs paving (3 900 m2), gravel vs sand (470 m2).
+- Order now (strongest first): mark, paving -5.5, walk -5.25, cobble -5, asphalt -4, kerb -3.5, parking -3, gravel -2.5, sand -2, turf -1.5
+  (units; factor -0.5 or -0.25). Walk stays under paving to match the area loop's `RANK` (paving > walk > parking). invariants.mjs 27 fails
+  when two of them share an offset (asphalt / parking may: drawn alike).
+- An offset only settles faces that are level. Faces that CROSS (draped on different grids, one a cm over then a cm under: asphalt vs
+  gravel 3 600 m2, vs cobble 2 800 m2) are not fixed by it; that needs one surface cut out under the other (the `under` mechanism).
+- Same cause outside roads.js: boxes built flush (silja.js beams into the ceiling, wash.js walls into the roof) now run 5 cm into the slab.

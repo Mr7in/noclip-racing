@@ -16,7 +16,7 @@ WAIT = SRC.split( 'JS = """' )[ 1 ].split( '""" + PROFILE' )[ 0 ]
 JS = WAIT + NS[ 'PROFILE' ] + open( HERE + '/roll-flat.js' ).read().replace( 'export async function ', 'async function ' ) + "\n return rollFlat( g, await import( '/node_modules/three/build/three.module.js' ), x, z, radius );\n}"
 def listing():
 	V = load( HERE + '/latest/verdicts.json' ); A = [ h for v in DB.values() for h in v[ 'flat' ] if V.get( '%d_%d' % ( round( h[ 0 ] ), round( h[ 1 ] ) ), {} ).get( 'verdict' ) not in ( 'not_a_fault', 'stale' ) ]
-	for h in sorted( A, key = lambda h: - h[ 2 ] ): print( '%9.1f %9.1f %7.1f m2  %s / %s  %.1f cm' % tuple( h ) )
+	for h in sorted( A, key = lambda h: - h[ 2 ] ): print( '%9.1f %9.1f %7.1f m2  %s / %s  %.1f cm  level %.1f m2' % tuple( h[ :7 ] ) )
 	print( len( A ), 'places in', len( DB ), 'squares' )
 async def measure( pg, x, z ):
 	try:
