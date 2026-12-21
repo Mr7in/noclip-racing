@@ -689,6 +689,7 @@ const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.
 const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = ( x, z ) => placeClear( x, z ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
+roads.over = airport.over; // the airport's aprons, runway and taxiways: the map's paved areas under them are left out
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
 raceway.noRail = ( x, z ) => KARTS.some( k => k.clear( x, z, 8 ) );
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)

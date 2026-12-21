@@ -517,4 +517,17 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'base map asphalt under surfaced streets: ok' );
 
 }
+// 29. The map's paved areas go where the airport lays its own paving (21 Dec 2026, detector 4: the base map's car parks, yards and carriageway under the terminal's apron crossed
+// the concrete a cm over, a cm under, 1 300 m2 of dark blotches at 3599,2149). main.js hands roads.js the airport's mask (`roads.over`); roads.js asks it in the area loop and in GRID4.
+{
+
+	const main = fs.readFileSync( path.join( ROOT, 'src', 'main.js' ), 'utf8' ), roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( main, /^roads\.over = airport\.over;/m, 'main.js gives roads.js the airport paving (roads.over)' );
+	assert.ok( ( roads.match( /this\.over && this\.over\.near\(/g ) || [] ).length >= 2, 'roads.js asks roads.over in the area loop and for GRID4' );
+	const D = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'airport-data.json' ), 'utf8' ) );
+	const inP = ( f, x, z ) => { let r = false; for ( let i = 0, j = f.length - 1; i < f.length; j = i ++ ) if ( ( f[ i ][ 1 ] > z ) !== ( f[ j ][ 1 ] > z ) && x < ( f[ j ][ 0 ] - f[ i ][ 0 ] ) * ( z - f[ i ][ 1 ] ) / ( f[ j ][ 1 ] - f[ i ][ 1 ] ) + f[ i ][ 0 ] ) r = ! r; return r; };
+	for ( const [ x, z ] of [ [ 3599, 2149 ], [ 3467, 2142 ], [ 3672, 2238 ] ] ) assert.ok( D.apron.some( a => inP( a, x, z ) ), `the terminal apron covers ${ x }, ${ z }` );
+	console.log( 'airport paving over the map: ok' );
+
+}
 console.log( 'map invariants: ok' );

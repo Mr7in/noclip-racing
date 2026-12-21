@@ -3482,7 +3482,8 @@ export class Roads {
 		// showed through each other in blotches (flat.py, 21 Dec 2026: asphalt vs gravel 3 600 m2, vs setts 2 800 m2): there it goes 6 cm under the street
 		const RIBS = LV[ 0 ] && ( d.w || [] ).some( w => w[ 6 ] && w[ 0 ] <= 3 && ! w[ 4 ] ) ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0, false, true ) : null, inRibS = RIBS ? inMask( RIBS, N ) : null;
 		const sinkS = inRibS ? ( x, z ) => { if ( ! inRibS( x - ox, oz - z ) ) return NaN; const l = laneY( x, z ); return l === l ? l - 0.06 : NaN; } : null;
-		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, HAND_ISLANDS.length ? handAt : null, ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null, false, sinkS );
+		const ovr4 = this.over && this.over.near( [ ox - 12, oz + 12, ox + N + 12, oz - N - 12 ] ) ? this.over.at : null, hand4 = HAND_ISLANDS.length ? handAt : null; // (the airport's paving: `roads.over`)
+		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, ovr4 ? ( hand4 ? ( x, z ) => hand4( x, z ) || ovr4( x, z ) : ovr4 ) : hand4, ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null, false, sinkS );
 		// other surfaces that run over a lane are laid again on a grid like the base map's carriageway's (relay.js): GRIDS on the ground, nothing of it inside a
 		// ribbon; GRIDP paving and footways, which lie over the asphalt. In a rock cutting the rock's edge is a wall too
 		const cutSH = SH ? ( ax, az, bx, bz ) => areaCut && areaCut( ax, az, bx, bz ) || cutSide( ax, az ) * cutSide( bx, bz ) < 0 : areaCut;
@@ -3597,7 +3598,11 @@ export class Roads {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 			if ( TAG ) TAG( 'area' + type );
 
-			const wallCut = areaCut, under0 = underOf( type, flat ), other = otherLevelOf( type, flat );
+			const wallCut = areaCut, under0 = underOf( type, flat ), other0 = otherLevelOf( type, flat );
+			// a place that lays its own paving over the ground (the airport's aprons, runway and taxiways, `roads.over`): the base map's
+			// pieces under it are left out there, drape on another grid they crossed the concrete a cm over, a cm under (flat.py, 21 Dec 2026)
+			const ovr = this.over && this.over.near( flat ) ? this.over.at : null;
+			const other = ovr ? ( other0 ? ( x, z ) => other0( x, z ) || ovr( x, z ) : ovr ) : other0;
 			const under = other ? ( under0 ? ( x, z ) => under0( x, z ) || other( x, z ) : other ) : under0;
 			const fy = SH ? cutSide : null, cy = SH ? cutY : ( type === 4 || type === 0 || type === 3 ) ? null : topY;
 			// a place that lays its own ground (Vabaduse väljak's terrace and the car park's ramp): the base map's pieces there go
@@ -3605,16 +3610,16 @@ export class Roads {
 			// a place whose paths and squares are all one asphalt (the Song Festival Grounds): the base map's footways and
 			// squares are laid with the street asphalt, so they do not show a second, lighter layer beside the mapped paths
 			if ( type !== 4 && type !== 0 && type !== 3 && this.asphaltAt && ( () => { let x = 0, z = 0; for ( let k = 0; k < flat.length; k += 2 ) { x += flat[ k ]; z += flat[ k + 1 ]; } return this.asphaltAt( x * 2 / flat.length, z * 2 / flat.length ); } )() ) { B.asphalt.polygon( flat, 0.069, fy, cy, wallCut ); fillPoly( flat, 1 ); continue; }
-			if ( type === 4 ) { yield* B.asphalt.polygonOn( flat, 0.069, GRID4, fy, wallCut, under4, tick ); if ( ! c.alive ) return; fillPoly( flat, 1 ); continue; } // between the two carriageways of one road
+			if ( type === 4 ) { const u4 = ovr ? ( under4 ? ( x, z ) => under4( x, z ) || ovr( x, z ) : ovr ) : under4; yield* B.asphalt.polygonOn( flat, 0.069, GRID4, fy, wallCut, u4, tick ); if ( ! c.alive ) return; fillPoly( flat, 1, null, ovr ); continue; } // between the two carriageways of one road
 			// The base map's footways, squares and islands lie OVER the asphalt the game lays along the OSM ways (8 Dec 2026, Martin:
 			// dark asphalt showed through the light islands): the junction caps (hulls of the arms, 7.1 cm) and the carriageway
 			// strips (6.8..6.9 cm) reach over them where the junction is not a neat hull, and they were drawn at 5.5..6 cm. The base
 			// map is kerb-exact, the hulls are not: the base map wins (7.3 cm, and a stronger polygon offset in paving / walk).
 			if ( type === 5 ) { const m = markOf( B.walk ); B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under, onRoad ); yield* offLane( B.walk, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 1, raisedMask, other ); continue; } // asphalt footway (Tallinn base map)
 			if ( type === 6 ) { const m = markOf( B.paving ); B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, other, onRoad ); yield* offLane( B.paving, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, raisedMask, other ); continue; } // paved footway (Tallinn base map)
-			if ( type === 0 || type === 3 ) { const m = markOf( B.parking ), l = type === 3 ? 0.074 : 0.05; B.parking.polygon( flat, l, fy, cy, wallCut, 36, under, onRoad ); yield* offLane( B.parking, m, l, GRIDS ); if ( ! c.alive ) return; fillPoly( flat, 1 ); }
-			else if ( type === 1 ) { const m = markOf( B.paving ); B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, null, onRoad ); yield* offLane( B.paving, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2 ); }
-			else { const m = markOf( B.paving ); B.paving.polygon( flat, 0.0735, fy, cy, wallCut, 36, null, onRoad ); yield* offLane( B.paving, m, 0.0735, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, raisedMask ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
+			if ( type === 0 || type === 3 ) { const m = markOf( B.parking ), l = type === 3 ? 0.074 : 0.05; B.parking.polygon( flat, l, fy, cy, wallCut, 36, under, onRoad ); yield* offLane( B.parking, m, l, GRIDS ); if ( ! c.alive ) return; fillPoly( flat, 1, null, ovr ); }
+			else if ( type === 1 ) { const m = markOf( B.paving ); B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, ovr, onRoad ); yield* offLane( B.paving, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, null, ovr ); }
+			else { const m = markOf( B.paving ); B.paving.polygon( flat, 0.0735, fy, cy, wallCut, 36, ovr, onRoad ); yield* offLane( B.paving, m, 0.0735, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, raisedMask, ovr ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
 
 		}
 

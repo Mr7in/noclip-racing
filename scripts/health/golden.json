@@ -656,5 +656,19 @@
   "z": 2075,
   "what": "a gravel street inside the base map's asphalt carriageway: asphalt blotches in the gravel",
   "check": "flat.py: no roads.asphalt / roads.gravel place over 20 m2 within 30 m"
+ },
+ {
+  "id": "flat-apron-3599",
+  "x": 3599,
+  "z": 2149,
+  "what": "the base map's car park and carriageway under the airport's terminal apron: dark asphalt blotches in the concrete",
+  "check": "flat.py: no Lambert#ffffff+map / roads.parking place within 40 m; roads.asphalt left only on the mapped service ways (5625, 5623)"
+ },
+ {
+  "id": "flat-apron-3467",
+  "x": 3467,
+  "z": 2142,
+  "what": "the base map's car park under the terminal apron's west end",
+  "check": "flat.py: no Lambert#ffffff+map / roads.parking place over 20 m2 within 40 m"
  }
 ]

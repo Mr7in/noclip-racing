@@ -318,6 +318,18 @@ export class Airport {
 
 	inBox( x, z ) { return x > X0 && x < X0 + MW && z > Z0 && z < Z0 + MH; }
 
+	// for roads.js (`roads.over`): where the airport lays its own paving, so the map's paved areas under it are left out. The mask
+	// is made on the first question (it needs no terrain); a piece whose box misses the airport's box is not asked at all.
+	get over() {
+
+		const me = this;
+		return this._over || ( this._over = {
+			near: flat => { let a = Infinity, b = - Infinity, c = Infinity, d = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { a = Math.min( a, flat[ k ] ); b = Math.max( b, flat[ k ] ); c = Math.min( c, flat[ k + 1 ] ); d = Math.max( d, flat[ k + 1 ] ); } return b > X0 && a < X0 + MW && d > Z0 && c < Z0 + MH; },
+			at: ( x, z ) => { if ( ! me.inBox( x, z ) ) return false; if ( ! me.mask ) me.buildMask(); return me.paved( x, z ); }
+		} );
+
+	}
+
 	hook() {
 
 		const W = this.world, me = this;
