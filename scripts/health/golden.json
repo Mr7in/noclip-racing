@@ -635,5 +635,26 @@
   "z": -539,
   "what": "a kerb's top running level into another street's asphalt with the same polygon offset (fought in blotches)",
   "check": "flat.py: no roads.asphalt / roads.kerb place level with one offset (last column 0) within 30 m"
+ },
+ {
+  "id": "flat-gravel-3822",
+  "x": 3822,
+  "z": 549,
+  "what": "a gravel service way inside the base map's asphalt carriageway: the two crossed and showed through each other",
+  "check": "flat.py: no roads.asphalt / roads.gravel place over 20 m2 within 30 m"
+ },
+ {
+  "id": "flat-cobble-2224",
+  "x": -2224,
+  "z": -1106,
+  "what": "a sett street inside the base map's asphalt carriageway: asphalt blotches in the setts",
+  "check": "flat.py: no roads.asphalt / roads.cobble place over 20 m2 within 30 m"
+ },
+ {
+  "id": "flat-gravel-235",
+  "x": -235,
+  "z": 2075,
+  "what": "a gravel street inside the base map's asphalt carriageway: asphalt blotches in the gravel",
+  "check": "flat.py: no roads.asphalt / roads.gravel place over 20 m2 within 30 m"
  }
 ]

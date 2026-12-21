@@ -5,14 +5,15 @@ import { widthFn } from './road-profile.js';
 export const INSET = 0.3; // metres inside the ribbon's edge where the mask starts (a crack between two ribbons stays 0.6 m wide in it, so no cell misses it)
 const R = 2; // sub-cells a metre
 // the half metre cells of a chunk ( side N metres, cell( x, z ) -> [ i, j ] ) that lie inside the drawn asphalt of a car street on the ground; null: none.
-// inset: metres inside the drawn edge; round: whole joints and half a metre past a way's ends (a wheel on the outside of a bend, lane-cap.js); skip( way ): true for a way that is not drawn
-export function ribbonMask( ways, cell, N, skip = null, inset = INSET, round = false ) {
+// inset: metres inside the drawn edge; round: whole joints and half a metre past a way's ends (a wheel on the outside of a bend, lane-cap.js); skip( way ): true for a way that is not drawn;
+// surfaced: only the streets of setts, gravel, sand or grass (OSM `surface`) instead of the asphalt ones
+export function ribbonMask( ways, cell, N, skip = null, inset = INSET, round = false, surfaced = false ) {
 
 	const M = N * R;
 	let out = null;
 	for ( const w of ways || [] ) {
 
-		if ( w[ 0 ] > 3 || w[ 4 ] || w[ 6 ] || w[ 10 ] || ! w[ 9 ] || w[ 7 ].length < 4 || skip && skip( w ) ) continue;
+		if ( w[ 0 ] > 3 || w[ 4 ] || ! w[ 6 ] !== ! surfaced || w[ 10 ] || ! w[ 9 ] || w[ 7 ].length < 4 || skip && skip( w ) ) continue;
 		const f = w[ 7 ], wAt = widthFn( w ), n = f.length;
 		let s = w[ 11 ] ? w[ 11 ][ 1 ] : 0;
 		for ( let k = 0; k + 3 < n; k += 2 ) {

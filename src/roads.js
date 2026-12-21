@@ -3478,7 +3478,11 @@ export class Roads {
 		};
 		// on a lane a surface lies at most `more` over the street's own raster (the shaped ground beside it reaches 0.3 m up there: 975,450)
 		const onLane = ( h, more ) => ribXZ ? ( x, z ) => { const y = h( x, z ); if ( ! ribXZ( x, z ) ) return y; const l = laneY( x, z ) + more; return l < y && y - l < 0.8 ? l : y; } : h;
-		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, HAND_ISLANDS.length ? handAt : null, ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null );
+		// The base map's carriageway is asphalt. Under a street of setts or gravel (OSM `surface`) it crossed the street's own ribbon a cm over, a cm under, and the two
+		// showed through each other in blotches (flat.py, 21 Dec 2026: asphalt vs gravel 3 600 m2, vs setts 2 800 m2): there it goes 6 cm under the street
+		const RIBS = LV[ 0 ] && ( d.w || [] ).some( w => w[ 6 ] && w[ 0 ] <= 3 && ! w[ 4 ] ) ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0, false, true ) : null, inRibS = RIBS ? inMask( RIBS, N ) : null;
+		const sinkS = inRibS ? ( x, z ) => { if ( ! inRibS( x - ox, oz - z ) ) return NaN; const l = laneY( x, z ); return l === l ? l - 0.06 : NaN; } : null;
+		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, HAND_ISLANDS.length ? handAt : null, ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null, false, sinkS );
 		// other surfaces that run over a lane are laid again on a grid like the base map's carriageway's (relay.js): GRIDS on the ground, nothing of it inside a
 		// ribbon; GRIDP paving and footways, which lie over the asphalt. In a rock cutting the rock's edge is a wall too
 		const cutSH = SH ? ( ax, az, bx, bz ) => areaCut && areaCut( ax, az, bx, bz ) || cutSide( ax, az ) * cutSide( bx, bz ) < 0 : areaCut;

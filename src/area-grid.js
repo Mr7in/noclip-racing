@@ -31,7 +31,9 @@ const inCell = ( P, x, z, s ) => { P = clip( P, - 1, 0, - x ); if ( P.length > 2
 // full( x, z, s ): the whole square from there is (asked of every cell left out: between two ribbons a crack a few tenths wide slips through any few points)
 export class AreaGrid {
 
-	constructor( h, cut = null, under = null, ribbon = null, full = null, reach = false ) {
+	// sink( x, z ): the height a node must lie under there, or NaN (inside a street of setts or gravel: the base map's asphalt goes under it, flat.py, 21 Dec 2026);
+	// a cell with such a node is cut finest, so the sunk part follows the street's edge
+	constructor( h, cut = null, under = null, ribbon = null, full = null, reach = false, sink = null ) {
 
 		// a node within 0.9 m (a finest cell's diagonal) outside a ribbon lies no higher than 4 cm over the ribbon's nearest edge: a cell that reaches over the edge has
 		// such nodes, and its slope up the bank began on the lane (971,445: 0.2 m, 0.65 m inside the edge)
@@ -44,6 +46,8 @@ export class AreaGrid {
 			return y;
 
 		} : h;
+		if ( sink ) { const h0 = this.h; this.h = ( x, z ) => { const y = h0( x, z ), s = sink( x, z ); return s < y ? s : y; }; }
+		this.sink = sink;
 		this.cut = cut; this.under = under; this.ribbon = ribbon; this.full = full; this.cells = new Map();
 
 	}
@@ -55,7 +59,7 @@ export class AreaGrid {
 		let c = this.cells.get( key );
 		if ( c ) return c;
 		const x0 = ci * C, z0 = cj * C, n = F + 1, y = new Float64Array( n * n );
-		let lo = Infinity, hi = - Infinity, un = 0, rb = 0, rn = 0; // (rn: nodes in a ribbon or within reach of one)
+		let lo = Infinity, hi = - Infinity, un = 0, rb = 0, rn = 0, sk = 0; // (rn: nodes in a ribbon or within reach of one; sk: nodes sunk under a street of setts or gravel)
 		for ( let j = 0; j < n; j ++ ) for ( let i = 0; i < n; i ++ ) {
 
 			const v = y[ j * n + i ] = this.h( x0 + i * E, z0 + j * E );
@@ -63,6 +67,7 @@ export class AreaGrid {
 			// (the corners a little inside, so a cell does not hear of its neighbour)
 			const px = x0 + Math.min( C - 0.02, Math.max( 0.02, i * E ) ), pz = z0 + Math.min( C - 0.02, Math.max( 0.02, j * E ) );
 			if ( this.under && this.under( px, pz ) ) un ++;
+			if ( this.sink && this.sink( x0 + i * E, z0 + j * E ) === this.sink( x0 + i * E, z0 + j * E ) ) sk ++;
 			if ( this.ribbon && this.ribbon( px, pz ) ) { rb ++; rn ++; } else if ( this.byRibbon && this.byRibbon( px, pz ) ) rn ++;
 
 		}
@@ -70,7 +75,7 @@ export class AreaGrid {
 		const X = x0 + C, Z = z0 + C, mx = x0 + C / 2, mz = z0 + C / 2, cut = this.cut;
 		if ( hi - lo > 1.5 || cut && ( cut( x0, z0, X, z0 ) || cut( X, z0, X, Z ) || cut( X, Z, x0, Z ) || cut( x0, Z, x0, z0 ) || cut( x0, z0, X, Z ) || cut( X, z0, x0, Z ) || cut( mx, z0, mx, Z ) || cut( x0, mz, X, mz ) ) ) k = 2;
 		else if ( un === n * n || rb === n * n && this.full && this.full( x0, z0, C ) ) k = 3;
-		else if ( un ) k = 1;
+		else if ( un || sk ) k = 1;
 		else {
 
 			const a = y[ 0 ], b = y[ F ], d = y[ F * n ], e = y[ n * n - 1 ], tol = this.byRibbon ? 0.08 : rn ? 0.04 : 0.06;
@@ -78,7 +83,7 @@ export class AreaGrid {
 
 		}
 		c = { k, y, f: F };
-		if ( k === 1 && rn ) {
+		if ( k === 1 && ( rn || sk ) ) {
 
 			const m = 2 * F + 1, Y = new Float64Array( m * m );
 			let off = 0;
@@ -89,7 +94,7 @@ export class AreaGrid {
 				off = Math.max( off, Math.abs( v - ( y[ p ] + y[ q ] ) / 2 ) );
 
 			}
-			if ( off > ( this.byRibbon ? 0.09 : 0.05 ) ) { c.y = Y; c.f = 2 * F; }
+			if ( sk || off > ( this.byRibbon ? 0.09 : 0.05 ) ) { c.y = Y; c.f = 2 * F; }
 
 		}
 		this.cells.set( key, c );

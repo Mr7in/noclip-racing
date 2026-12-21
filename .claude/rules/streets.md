@@ -625,3 +625,14 @@ paths:
 - An offset only settles faces that are level. Faces that CROSS (draped on different grids, one a cm over then a cm under: asphalt vs
   gravel 3 600 m2, vs cobble 2 800 m2) are not fixed by it; that needs one surface cut out under the other (the `under` mechanism).
 - Same cause outside roads.js: boxes built flush (silja.js beams into the ceiling, wash.js walls into the roof) now run 5 cm into the slab.
+
+## The base map's asphalt goes under a street of setts or gravel (21 Dec 2026, late morning)
+- flat.py: a street whose OSM `surface` is setts, gravel, sand or grass (w[ 6 ]) is drawn as its own ribbon, and the base map's carriageway polygon (type 4, asphalt) under it
+  was laid too: draped on another grid, the two crossed a cm over, a cm under, and asphalt showed through the setts in blotches (asphalt vs gravel 3 600 m2, vs setts 2 800 m2
+  in 147 squares; Toompea's lanes, Kadriorg, the gravel lanes of Nõmme). `ribbonMask( ..., surfaced )` holds those streets alone (inset 0, square ends); AreaGrid's `sink` lays
+  every node inside them 6 cm under the street's raster (`laneY`), and a cell with such a node is cut finest (0.63 m), so the sunk part follows the street's edge. Nothing is
+  left out (no holes), the car stands on the ribbon as before. Only for GRID4: GRIDS / GRIDP and the lane masks still mean drawn asphalt.
+- 13 squares 4 937 -> 2 362 m2 of fighting surface (part of it the morning's offsets); lanes.py 13 squares, holes.py 7: no new place (5_0's 4018,-0.2 is the same with the old code).
+  Pictures before / after at 3 places: setts and gravel now whole. Test: invariants.mjs 28, golden.json 3 places.
+- Left: the rim where the sunk cell rises to the asphalt beside the street (up to 0.63 m), sett streets by a wall (the old polygon() there), the airport apron (`Lambert#ffffff+map`
+  vs parking, 3599,2149: malls.js / airport deck over the base map) and gravel ways on a yard (gravel vs parking, -637,2170).

@@ -501,4 +501,20 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'street surface offsets: ' + JSON.stringify( off ) );
 
 }
+// 28. The base map's asphalt carriageway goes under a street of setts or gravel (21 Dec 2026, detector 4: the two crossed a cm over, a cm under and showed through
+// each other, asphalt vs gravel 3 600 m2, vs setts 2 800 m2). ribbonMask( surfaced ) holds those streets alone; AreaGrid's sink lays every node inside them under the street,
+// on the finest cells.
+{
+
+	const { ribbonMask } = await import( '../../src/ribbons.js' ), { AreaGrid } = await import( '../../src/area-grid.js' );
+	const way = surf => [ 3, 4, 1, 0, 0, 0, surf, [ 10, 2, 40, 2 ], 0, [ 0, 0 ], 0, null, 1 ], cell = ( x, z ) => [ x, z ];
+	const S = ribbonMask( [ way( 2 ) ], cell, 50, null, 0, false, true ), A = ribbonMask( [ way( 2 ) ], cell, 50 ), S0 = ribbonMask( [ way( 0 ) ], cell, 50, null, 0, false, true );
+	assert.ok( S && S[ 2 * 100 * 2 + 40 ], 'a gravel street is in the surfaced mask' ); assert.equal( A, null, 'a gravel street is not in the asphalt mask' ); assert.equal( S0, null, 'an asphalt street is not in the surfaced mask' );
+	const inS = ( x, z ) => x > 10 && x < 40 && Math.abs( z - 2 ) < 2;
+	const G = new AreaGrid( () => 1, null, null, null, null, false, ( x, z ) => inS( x, z ) ? 0.94 : NaN ), c = G.at( 3, 0 );
+	assert.equal( c.f, 8, 'a cell a gravel street crosses is cut finest' );
+	for ( let j = 0; j <= 8; j ++ ) for ( let i = 0; i <= 8; i ++ ) { const x = 15 + i * 0.625, z = j * 0.625; assert.ok( inS( x, z ) ? c.y[ j * 9 + i ] <= 0.94 : c.y[ j * 9 + i ] === 1, `node ${ x }, ${ z }: ${ c.y[ j * 9 + i ] }` ); }
+	console.log( 'base map asphalt under surfaced streets: ok' );
+
+}
 console.log( 'map invariants: ok' );
