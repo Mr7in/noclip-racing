@@ -1,1 +1,639 @@
-[{"id": "fork-hundipea", "x": -9316, "z": 13820, "what": "slip road beside the motorway stood 0.17 m under its ribbon's edge", "check": "steps.py: no place within 20 m"}, {"id": "fork-tabasalu", "x": -5843, "z": 13787, "what": "a loop that comes back beside itself: 0.21 m edge along the lane", "check": "steps.py: no place within 20 m"}, {"id": "fork-raudtee-slip", "x": -6392, "z": 9838, "what": "the main road's footway band lay 0.19 m over the slip road's lane", "check": "steps.py: no place within 20 m"}, {"id": "paving-hoov-1094", "x": 1094, "z": 503, "what": "yard lane over paving laid straight from the higher street: 0.24 m", "check": "steps.py: no place within 20 m"}, {"id": "paving-hoov-7044", "x": -7044, "z": 4758, "what": "yard lane over a footway on a slope: 0.22 m", "check": "steps.py: no place within 20 m"}, {"id": "cracks-haabersti", "x": -5487, "z": 1729, "what": "no dark cracks in the carriageway: the base map's carriageway polygon must not be split finer than its neighbours", "check": "view.py -5487,1729,30,60,35"}, {"id": "blade-2606", "x": 2604, "z": 505, "what": "no green blade of ground through the asphalt of a blended fork (dipAt)", "check": "view.py 2604,505,24,200,40"}, {"id": "haabersti-ramp-5475", "x": -5475, "z": 1719, "what": "lanes along both barriers of the viaduct's ramp drawn under it: 0.8..1.4 m", "check": "lanes.py: no place over 0.2 m within 40 m"}, {"id": "wall-lift-8000", "x": 8000, "z": -850, "what": "a wall's ground correction lifted a right street 0.5 m", "check": "lanes.py: no place within 20 m"}, {"id": "seam-7300", "x": 7300, "z": -750, "what": "chunk seam along the carriageway: 0.23 m", "check": "lanes.py: no place within 20 m"}, {"id": "garage-pelguranna", "x": -3027, "z": -1570, "what": "sunk garage yard level with the lawn (src/garage-ramps.json)", "check": "lanes.py: no place within 20 m"}, {"id": "deck-end-4010", "x": 4010, "z": 12, "what": "the car fell 0.85 m into a deck's round end under the street drawn over it (driveY)", "check": "lanes.py: no place within 20 m"}, {"id": "deck-end-2316", "x": -2316, "z": 3312, "what": "the same at a ramp's foot: 0.19 m", "check": "lanes.py: no place over 0.15 m on way 17909 or 15146 within 20 m"}, {"id": "carriageway-lip-2242", "x": 2242, "z": 915, "what": "the base map's carriageway ran over the outer lane on a 6 m triangle: 0.17 m", "check": "lanes.py: no place within 20 m"}, {"id": "carriageway-lip-1927", "x": 1927, "z": 1926, "what": "the same, 0.19 m; splitting the triangles instead of the grid gave dark wedges here", "check": "lanes.py: no place within 20 m; view.py 1927,1926,25,90,40: no dark wedge"}, {"id": "carriageway-hole-5498", "x": -5498, "z": 1740, "what": "no hole in the carriageway between two ribbons (light spots of ground)", "check": "view.py -5487,1729,25,20,40"}, {"id": "carriageway-hole-2982", "x": 2982, "z": 1436, "what": "no hole past a way's end", "check": "c.upY is not NaN there"}, {"id": "yard-walk-1584", "x": -1584, "z": 3778, "what": "a footway from higher ground does not stand over the yard lane (relay.js)", "check": "lanes.py: no jump over 0.15 m within 10 m"}, {"id": "seam-paving-4748", "x": -4748, "z": 1250, "what": "paving on the two sides of a chunk seam at one height (topY cellY)", "check": "lanes.py: no jump over 0.15 m within 10 m"}, {"id": "two-levels-7633", "x": 7633, "z": 8516, "what": "a lane beside a bridge abutment 6 m up keeps its own level (sample, driveY)", "check": "lanes.py: no jump over 0.15 m within 10 m"}, {"id": "cutting-floor-3317", "x": 3317, "z": 137, "what": "the cutting floor sheet lies under the lanes", "check": "lanes.py: no jump over 0.15 m within 10 m"}, {"id": "tram-deck-seam-95", "x": 95, "z": 2000, "what": "tram bed's ghost piece over the chunk seam 0.31 m above the lanes on the Pärnu mnt viaduct (tram-decks.js)", "check": "lanes.py: no place within 20 m"}, {"id": "west-way-id-9928", "x": -9928, "z": 12748, "what": "a west service lane took the hand width 7.5 m of a way in the old map with the same id (way-ids.js)", "check": "view.py -9928,12748,45,120,55: the lane between the houses is 4.5 m wide"}, {"id": "ramp-wall-5473", "x": -5473, "z": 2094, "what": "yard lane lay over the sunk ramp's wall: 0.28 m", "check": "lanes.py: no place within 10 m"}, {"id": "lawn-patch-2668", "x": 2668, "z": 372, "what": "a patch of lawn through the street's asphalt: the 5 m ground mesh stood over a street in a hollow (c.dip over every street cell)", "check": "holes.py: no poke within 20 m"}, {"id": "lawn-patch-4883", "x": -4883, "z": 1014, "what": "the same at a fork by Rocca al Mare", "check": "holes.py: no poke over 1 m2 within 20 m"}, {"id": "pirita-chequer", "x": 5175, "z": -3328, "what": "chequerboard of holes between the two decks", "check": "holes.py: no hole within 100 m"}, {"id": "ulemiste-slits", "x": 1862, "z": 1616, "what": "slits with the sky in them on the cutting's floor", "check": "holes.py: no hole within 100 m"}, {"id": "false-lake-228", "x": -228, "z": -1689, "what": "a lake in an old building pit of the terrain model", "check": "holes.py: no lake"}, {"id": "parnu-viaduct-pit", "x": 57, "z": 2150, "what": "an open pit 3 m deep and 25 m long between the carriageways at the south end of Pärnu mnt viaduct (ground at the walls' foot, src/ground-gaps.js)", "check": "holes.py: nothing over 6 m2 within 30 m; W.ground along x 57 without a step over 0.3 m"}, {"id": "peterburi-hole", "x": 2515, "z": 1415, "what": "a black hole in the median of Peterburi tee and dark wedges over its lanes (src/ground-gaps.js, src/flat-normals.js)", "check": "holes.py: no hole within 60 m; in a picture from 20 m no dark triangles on the lanes"}, {"id": "junction-slab-4242", "x": 4242, "z": -55, "what": "a slab falling 3 m into the junction beside a garage ramp", "check": "holes.py: no hole over 5 m2 within 25 m"}, {"id": "slit-4778", "x": 4778, "z": -266, "what": "a slit 30 m long between two streets on one embankment", "check": "holes.py: no hole within 30 m"}, {"id": "cap-5475", "x": -5475, "z": 1714, "what": "the base map's carriageway rose over the outer lane at the foot of Haabersti's ramp wall: 0.17 m (src/lane-cap.js)", "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"}, {"id": "cap-5614", "x": 5614, "z": -2, "what": "a yard by a wall over the lane: 0.33 m", "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"}, {"id": "cap-4783", "x": 4783, "z": -315, "what": "carriageway over a ramp's outer lane by a wall: 0.27 m", "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"}, {"id": "cap-seam-0", "x": 0, "z": 333, "what": "a car park one chunk draws over its edge on the next chunk's lane: 0.18 m", "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"}, {"id": "basin-kopli", "x": -4550, "z": -2350, "what": "harbour basin drawn as lawn", "check": "picture: open water, grey quay bank"}, {"id": "basin-noblessner", "x": -560, "z": -1900, "what": "harbour basin drawn as lawn beside the pier", "check": "picture: open water on both sides of the pier"}, {"id": "level-laagna-carpark", "x": 5500, "z": -347, "what": "car park lane 3 m over its own ground beside the wall", "check": "lanes.py: no place over 0.2 m within 15 m"}, {"id": "level-pirita-beach", "x": 4967, "z": -3634, "what": "lane 0.9 m over the ground at the beach house", "check": "lanes.py: no place over 0.2 m within 15 m"}, {"id": "level-hump-ramp", "x": 8247, "z": -2006, "what": "0.5 m hump on a street where a garage ramp joins", "check": "lanes.py: no place over 0.2 m within 15 m"}, {"id": "lawn-kerb-bank", "x": -4421, "z": 5371, "what": "lawn 0.17 m over the edge of a street along a slope, no kerb to be seen", "check": "holes.py: no poke within 15 m"}, {"id": "lawn-kerb-wave", "x": 4096, "z": -1503, "what": "lawn over the street's uphill edge in waves", "check": "holes.py: no poke within 15 m"}, {"id": "lawn-laagna-lane", "x": 6131, "z": -498, "what": "lawn 1.4 m up over the outer lane by Laagna tee's wall end", "check": "holes.py: no poke within 15 m"}, {"id": "lawn-wall-end", "x": -1152, "z": 7645, "what": "lawn 1.4 m over the lane where a retaining wall ends", "check": "holes.py: no poke within 15 m"}, {"id": "lawn-seam", "x": 5497, "z": -7430, "what": "lawn over the kerb beside a chunk seam", "check": "holes.py: no poke within 15 m"}, {"id": "deck-tram-squares", "x": 135, "z": 1772, "what": "pale squares and dark teeth along the tram bed of the Pärnu mnt viaduct", "check": "holes.py: no hole within 15 m"}, {"id": "deck-tram-squares-south", "x": 63, "z": 2098, "what": "the same at its south part", "check": "holes.py: no hole within 15 m"}, {"id": "deck-end-slit", "x": 57, "z": 2141, "what": "an open slit between the deck and the street at its south end, rails broken off", "check": "holes.py: no hole within 20 m"}, {"id": "ramp-center-1426", "x": 1428, "z": 1016, "what": "sunk garage ramp drawn as a level yard with a bent wall in it", "check": "holes.py: no hole within 15 m; the floor at 1430,1014 is 13.3 m, the yard 16.2"}, {"id": "ramp-mustamae-4582", "x": -4582, "z": 4580, "what": "sunk garage ramp closed by a curved wall across its top", "check": "holes.py: no hole within 20 m; the car drives down from -4586,4598 to 19.2 m"}, {"id": "cut-yard-floor", "x": 4211, "z": -61, "what": "the sky through the yard at the end of a lane in a cutting", "check": "picture from above: no blue in the yard"}, {"id": "laagna-yard-east", "x": 5511, "z": -349, "what": "a sunk yard (36.2 m) under a car park (42.5 m) with a bank of asphalt and lawn where the retaining wall stands", "check": "wall along 5504,-367 .. 5527,-312; lanes.py: no jump within 15 m of 5496,-360"}, {"id": "mxvkiz0t", "x": -8837, "z": 5044, "what": "the asphalt's edge on the grass ran in half metre teeth along a big road out of town", "check": "picture from 16 m: the road's outline is straight; invariants.mjs 14"}, {"id": "mxvkn6lh-turisalu", "x": -23720, "z": 2020, "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)", "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"}, {"id": "mxvkn6lh-keila-joa", "x": -25202, "z": 4779, "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)", "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"}, {"id": "mxvkn6lh-pakri", "x": -39892, "z": 5768, "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)", "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"}, {"id": "mxvkn6lh-muraste", "x": -15879, "z": -2903, "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)", "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"}, {"id": "ring-road-tunnel-strip", "x": -10181, "z": 14035, "what": "a strip of 1 x 12 m between the ring road's lanes open down to the roof of the street tunnel under it", "check": "holes.py: no hole within 15 m; picture from above"}, {"id": "harku-ring-road", "x": -12197, "z": 13607, "what": "the ring road's two carriageways and the slip road were mapped 0.9..3 m apart in height with concrete walls between and beside them", "check": "lanes.py: no place in the square; no wall between the carriageways (false-walls.py PLACES), one level across on the picture"}, {"id": "own-hump-centre", "x": 964.4, "z": 435.4, "what": "a 1.4 m dip of the street's own height over 40 m, the ground there is level", "check": "kinks.py: not in the list; invariants.mjs 18"}, {"id": "own-hump-keila-joa", "x": -31169.9, "z": 4616, "what": "a 2 m hump of the street's own height in the wood (crowns)", "check": "kinks.py: not in the list; invariants.mjs 18"}, {"id": "own-hump-kind1", "x": -5338.3, "z": 4389.1, "what": "a 0.7 m hump within 12 m on a main street", "check": "kinks.py: not in the list; invariants.mjs 18"}, {"id": "saku-ring-walls", "x": -9345, "z": 13822, "what": "concrete walls between the ring road's carriageways and its loop ramps, which sank 3 m straight from the fork (also -9110,13888)", "check": "view.py -9345,13822,45,200,25: one level road, no walls; invariants.mjs 19"}, {"id": "narva-bus-lane", "x": 17584, "z": -1826, "what": "a bus stop lane 1.5 m under the carriageway beside it, with walls", "check": "no-walls.json and way-levels.json 36104; invariants.mjs 19"}, {"id": "viimsi-klint-street", "x": 6790, "z": -7936, "what": "street 25692 up to 3.4 m under its ground, a crown-covered bank", "check": "way-levels.json 25692 on the bare ground (51.4 m at 6790,-7936)"}, {"id": "paldiski-quay-walls", "x": -39127, "z": 9879, "what": "two 1 m walls and a hump on a level quay (parked tractors read as the lane)", "check": "view.py -39127,9879,35,120,35"}, {"id": "seam-bank", "x": -13750, "z": 21445, "what": "a 1.2 m upright face in the ground along a chunk seam, right at the asphalt's edge (also 13750,-2092; -9473,13750)", "check": "seams.py '-13875,21375': 2 m with a face (84 before)"}, {"id": "side-ways-port", "x": 1216.6, "z": -367.2, "what": "a car park's way in stood 0.84 m over the level ground beside the main street it leaves", "check": "side-ways.py: not in the list; invariants.mjs 21"}, {"id": "side-ways-pirita-yard", "x": 4940.5, "z": -2944.7, "what": "the delivery lane behind the shops, 2.3 m over its ground", "check": "way-levels.json 21164 at 4.6 m; invariants.mjs 21"}, {"id": "ring-road-saue", "x": -11450, "z": 13850, "what": "the ring road's three carriageways 0.4..0.9 m apart in height", "check": "way-levels.json west; lanes.py '-11625,13875': 0 places"}, {"id": "quay-seam", "x": 1250, "z": -1147, "what": "the quay stood 0.35..0.6 m apart on the two sides of a chunk's seam a street crosses (also 1500,-1199; the D-terminal's queue lanes 2143,-1000; 1999,-854)", "check": "lanes.py '1125,-1125' '1875,-1125': 0 and 2 places (8 and 38 before); invariants.mjs 22"}, {"id": "linkspan-fan", "x": 1251, "z": -967, "what": "the street ended a metre under the linkspan at the seam and hung over the quay beside it", "check": "the ground beside the street climbs with it; lanes.py '1125,-1125': 0 places"}, {"id": "cruise-pier", "x": 1308, "z": -1339, "what": "the cruise pier lay a metre low and sloped across, the street stood over it in steps", "check": "the pier is level at 2.5 m edge to edge; invariants.mjs 22"}, {"id": "footbridge-cap", "x": 6541, "z": -2065, "what": "an unseen step of 0.74 m on the lane: the round end of a footbridge beside the street lay over it", "check": "lanes.py '6375,-1875': 0 places"}, {"id": "garage-court", "x": -7803, "z": -1382, "what": "a sunk garage court's lane climbed 2 m up its own retaining wall, a concrete wall across its door", "check": "way-levels.json 17980 / 17981 at 2.6..3.1 m; lanes.py '-7875,-1125': 0 places"}, {"id": "seam-walled", "x": 13750, "z": -1944, "what": "a chunk with a wall anywhere in it kept faces of up to 0.7 m along its seams, the bank bulged over the road's shoulder", "check": "seams.py '13875,-1875' '1125,1875' '375,375': 6, 32 and 43 m with a face (39, 71, 59 before)"}, {"id": "verge-pit", "x": -6960, "z": 10944, "what": "an unseen pit 0.83 m deep and a metre wide under the drawn strip right beside the asphalt, 50 m long; the same on the Saku loops (-9367,13808; -9090,13903)", "check": "edges.py '-7172,11025': way 13603 not in the list; '-9375,13875': nothing over 0.5 m on 11485"}, {"id": "hill-treads", "x": -14600.6, "z": -1836.6, "what": "a street on a hill was a staircase of half metre treads under the wheels (10 % hairpin: 0.16 m), nothing of it in the picture; the same at -4982,4546; 1092,506; 9344,-2777", "check": "lanes.py '-14625,-1875' '-4875,4875' '1125,375' '9375,-2625': 0 places (src/wheel-level.js)"}, {"id": "node-two-heights", "x": -9999.5, "z": 12978.9, "what": "two streets that share a node at two heights (0.26 m, a pale kerb line drawn across the road): only one had been brought to its real height; 33 nodes on the map, -120,739 0.81 m", "check": "invariants.mjs 24; lanes.py '-10125,13125': 0 places"}, {"id": "house-passage-0", "x": 423, "z": 725, "what": "arch into the yard drawn as a solid house over the service road", "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"}, {"id": "house-passage-1", "x": 1891, "z": 902, "what": "way into the yard ran into the house wall", "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"}, {"id": "house-passage-2", "x": -2734, "z": 2290, "what": "arch through the house drawn solid", "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"}, {"id": "house-passage-3", "x": -702, "z": 3881, "what": "a low slab under the headroom: no ceiling hung in the air", "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"}, {"id": "kerb-run-on-1", "x": 9998, "z": -4298, "what": "forest road, raised paving apron at the lane edge: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)", "check": "lanes.py: no place over 0.15 m within 10 m"}, {"id": "kerb-run-on-2", "x": 5170, "z": -9499, "what": "lane edge at a chunk seam beside raised paving: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)", "check": "lanes.py: no place over 0.15 m within 10 m"}, {"id": "kerb-run-on-3", "x": -21176, "z": -250, "what": "Keila side: raised paving at the lane edge: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)", "check": "lanes.py: no place over 0.15 m within 10 m"}, {"id": "flush-silja-beams", "x": 1719, "z": -904, "what": "Silja car deck: frame and beam ends lay flush in the ceiling's face (306 m2 of coplanar faces in square 2_-2)", "check": "flat.py: no Lambert#c4c8c4 / Lambert#d9dcd8 place in the square"}, {"id": "flush-wash-roof", "x": 3218, "z": 1530, "what": "car wash hall: the walls' tops lay flush in the roof slab's underside", "check": "flat.py: no wash:Standard#cfd4d8 / wash:Standard#e9ecee place within 30 m"}, {"id": "kerb-level-asphalt", "x": 700, "z": -539, "what": "a kerb's top running level into another street's asphalt with the same polygon offset (fought in blotches)", "check": "flat.py: no roads.asphalt / roads.kerb place level with one offset (last column 0) within 30 m"}]
+[
+ {
+  "id": "fork-hundipea",
+  "x": -9316,
+  "z": 13820,
+  "what": "slip road beside the motorway stood 0.17 m under its ribbon's edge",
+  "check": "steps.py: no place within 20 m"
+ },
+ {
+  "id": "fork-tabasalu",
+  "x": -5843,
+  "z": 13787,
+  "what": "a loop that comes back beside itself: 0.21 m edge along the lane",
+  "check": "steps.py: no place within 20 m"
+ },
+ {
+  "id": "fork-raudtee-slip",
+  "x": -6392,
+  "z": 9838,
+  "what": "the main road's footway band lay 0.19 m over the slip road's lane",
+  "check": "steps.py: no place within 20 m"
+ },
+ {
+  "id": "paving-hoov-1094",
+  "x": 1094,
+  "z": 503,
+  "what": "yard lane over paving laid straight from the higher street: 0.24 m",
+  "check": "steps.py: no place within 20 m"
+ },
+ {
+  "id": "paving-hoov-7044",
+  "x": -7044,
+  "z": 4758,
+  "what": "yard lane over a footway on a slope: 0.22 m",
+  "check": "steps.py: no place within 20 m"
+ },
+ {
+  "id": "cracks-haabersti",
+  "x": -5487,
+  "z": 1729,
+  "what": "no dark cracks in the carriageway: the base map's carriageway polygon must not be split finer than its neighbours",
+  "check": "view.py -5487,1729,30,60,35"
+ },
+ {
+  "id": "blade-2606",
+  "x": 2604,
+  "z": 505,
+  "what": "no green blade of ground through the asphalt of a blended fork (dipAt)",
+  "check": "view.py 2604,505,24,200,40"
+ },
+ {
+  "id": "haabersti-ramp-5475",
+  "x": -5475,
+  "z": 1719,
+  "what": "lanes along both barriers of the viaduct's ramp drawn under it: 0.8..1.4 m",
+  "check": "lanes.py: no place over 0.2 m within 40 m"
+ },
+ {
+  "id": "wall-lift-8000",
+  "x": 8000,
+  "z": -850,
+  "what": "a wall's ground correction lifted a right street 0.5 m",
+  "check": "lanes.py: no place within 20 m"
+ },
+ {
+  "id": "seam-7300",
+  "x": 7300,
+  "z": -750,
+  "what": "chunk seam along the carriageway: 0.23 m",
+  "check": "lanes.py: no place within 20 m"
+ },
+ {
+  "id": "garage-pelguranna",
+  "x": -3027,
+  "z": -1570,
+  "what": "sunk garage yard level with the lawn (src/garage-ramps.json)",
+  "check": "lanes.py: no place within 20 m"
+ },
+ {
+  "id": "deck-end-4010",
+  "x": 4010,
+  "z": 12,
+  "what": "the car fell 0.85 m into a deck's round end under the street drawn over it (driveY)",
+  "check": "lanes.py: no place within 20 m"
+ },
+ {
+  "id": "deck-end-2316",
+  "x": -2316,
+  "z": 3312,
+  "what": "the same at a ramp's foot: 0.19 m",
+  "check": "lanes.py: no place over 0.15 m on way 17909 or 15146 within 20 m"
+ },
+ {
+  "id": "carriageway-lip-2242",
+  "x": 2242,
+  "z": 915,
+  "what": "the base map's carriageway ran over the outer lane on a 6 m triangle: 0.17 m",
+  "check": "lanes.py: no place within 20 m"
+ },
+ {
+  "id": "carriageway-lip-1927",
+  "x": 1927,
+  "z": 1926,
+  "what": "the same, 0.19 m; splitting the triangles instead of the grid gave dark wedges here",
+  "check": "lanes.py: no place within 20 m; view.py 1927,1926,25,90,40: no dark wedge"
+ },
+ {
+  "id": "carriageway-hole-5498",
+  "x": -5498,
+  "z": 1740,
+  "what": "no hole in the carriageway between two ribbons (light spots of ground)",
+  "check": "view.py -5487,1729,25,20,40"
+ },
+ {
+  "id": "carriageway-hole-2982",
+  "x": 2982,
+  "z": 1436,
+  "what": "no hole past a way's end",
+  "check": "c.upY is not NaN there"
+ },
+ {
+  "id": "yard-walk-1584",
+  "x": -1584,
+  "z": 3778,
+  "what": "a footway from higher ground does not stand over the yard lane (relay.js)",
+  "check": "lanes.py: no jump over 0.15 m within 10 m"
+ },
+ {
+  "id": "seam-paving-4748",
+  "x": -4748,
+  "z": 1250,
+  "what": "paving on the two sides of a chunk seam at one height (topY cellY)",
+  "check": "lanes.py: no jump over 0.15 m within 10 m"
+ },
+ {
+  "id": "two-levels-7633",
+  "x": 7633,
+  "z": 8516,
+  "what": "a lane beside a bridge abutment 6 m up keeps its own level (sample, driveY)",
+  "check": "lanes.py: no jump over 0.15 m within 10 m"
+ },
+ {
+  "id": "cutting-floor-3317",
+  "x": 3317,
+  "z": 137,
+  "what": "the cutting floor sheet lies under the lanes",
+  "check": "lanes.py: no jump over 0.15 m within 10 m"
+ },
+ {
+  "id": "tram-deck-seam-95",
+  "x": 95,
+  "z": 2000,
+  "what": "tram bed's ghost piece over the chunk seam 0.31 m above the lanes on the Pärnu mnt viaduct (tram-decks.js)",
+  "check": "lanes.py: no place within 20 m"
+ },
+ {
+  "id": "west-way-id-9928",
+  "x": -9928,
+  "z": 12748,
+  "what": "a west service lane took the hand width 7.5 m of a way in the old map with the same id (way-ids.js)",
+  "check": "view.py -9928,12748,45,120,55: the lane between the houses is 4.5 m wide"
+ },
+ {
+  "id": "ramp-wall-5473",
+  "x": -5473,
+  "z": 2094,
+  "what": "yard lane lay over the sunk ramp's wall: 0.28 m",
+  "check": "lanes.py: no place within 10 m"
+ },
+ {
+  "id": "lawn-patch-2668",
+  "x": 2668,
+  "z": 372,
+  "what": "a patch of lawn through the street's asphalt: the 5 m ground mesh stood over a street in a hollow (c.dip over every street cell)",
+  "check": "holes.py: no poke within 20 m"
+ },
+ {
+  "id": "lawn-patch-4883",
+  "x": -4883,
+  "z": 1014,
+  "what": "the same at a fork by Rocca al Mare",
+  "check": "holes.py: no poke over 1 m2 within 20 m"
+ },
+ {
+  "id": "pirita-chequer",
+  "x": 5175,
+  "z": -3328,
+  "what": "chequerboard of holes between the two decks",
+  "check": "holes.py: no hole within 100 m"
+ },
+ {
+  "id": "ulemiste-slits",
+  "x": 1862,
+  "z": 1616,
+  "what": "slits with the sky in them on the cutting's floor",
+  "check": "holes.py: no hole within 100 m"
+ },
+ {
+  "id": "false-lake-228",
+  "x": -228,
+  "z": -1689,
+  "what": "a lake in an old building pit of the terrain model",
+  "check": "holes.py: no lake"
+ },
+ {
+  "id": "parnu-viaduct-pit",
+  "x": 57,
+  "z": 2150,
+  "what": "an open pit 3 m deep and 25 m long between the carriageways at the south end of Pärnu mnt viaduct (ground at the walls' foot, src/ground-gaps.js)",
+  "check": "holes.py: nothing over 6 m2 within 30 m; W.ground along x 57 without a step over 0.3 m"
+ },
+ {
+  "id": "peterburi-hole",
+  "x": 2515,
+  "z": 1415,
+  "what": "a black hole in the median of Peterburi tee and dark wedges over its lanes (src/ground-gaps.js, src/flat-normals.js)",
+  "check": "holes.py: no hole within 60 m; in a picture from 20 m no dark triangles on the lanes"
+ },
+ {
+  "id": "junction-slab-4242",
+  "x": 4242,
+  "z": -55,
+  "what": "a slab falling 3 m into the junction beside a garage ramp",
+  "check": "holes.py: no hole over 5 m2 within 25 m"
+ },
+ {
+  "id": "slit-4778",
+  "x": 4778,
+  "z": -266,
+  "what": "a slit 30 m long between two streets on one embankment",
+  "check": "holes.py: no hole within 30 m"
+ },
+ {
+  "id": "cap-5475",
+  "x": -5475,
+  "z": 1714,
+  "what": "the base map's carriageway rose over the outer lane at the foot of Haabersti's ramp wall: 0.17 m (src/lane-cap.js)",
+  "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"
+ },
+ {
+  "id": "cap-5614",
+  "x": 5614,
+  "z": -2,
+  "what": "a yard by a wall over the lane: 0.33 m",
+  "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"
+ },
+ {
+  "id": "cap-4783",
+  "x": 4783,
+  "z": -315,
+  "what": "carriageway over a ramp's outer lane by a wall: 0.27 m",
+  "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"
+ },
+ {
+  "id": "cap-seam-0",
+  "x": 0,
+  "z": 333,
+  "what": "a car park one chunk draws over its edge on the next chunk's lane: 0.18 m",
+  "check": "lanes.py: no place within 10 m; no dark smudges on the asphalt in a picture"
+ },
+ {
+  "id": "basin-kopli",
+  "x": -4550,
+  "z": -2350,
+  "what": "harbour basin drawn as lawn",
+  "check": "picture: open water, grey quay bank"
+ },
+ {
+  "id": "basin-noblessner",
+  "x": -560,
+  "z": -1900,
+  "what": "harbour basin drawn as lawn beside the pier",
+  "check": "picture: open water on both sides of the pier"
+ },
+ {
+  "id": "level-laagna-carpark",
+  "x": 5500,
+  "z": -347,
+  "what": "car park lane 3 m over its own ground beside the wall",
+  "check": "lanes.py: no place over 0.2 m within 15 m"
+ },
+ {
+  "id": "level-pirita-beach",
+  "x": 4967,
+  "z": -3634,
+  "what": "lane 0.9 m over the ground at the beach house",
+  "check": "lanes.py: no place over 0.2 m within 15 m"
+ },
+ {
+  "id": "level-hump-ramp",
+  "x": 8247,
+  "z": -2006,
+  "what": "0.5 m hump on a street where a garage ramp joins",
+  "check": "lanes.py: no place over 0.2 m within 15 m"
+ },
+ {
+  "id": "lawn-kerb-bank",
+  "x": -4421,
+  "z": 5371,
+  "what": "lawn 0.17 m over the edge of a street along a slope, no kerb to be seen",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "lawn-kerb-wave",
+  "x": 4096,
+  "z": -1503,
+  "what": "lawn over the street's uphill edge in waves",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "lawn-laagna-lane",
+  "x": 6131,
+  "z": -498,
+  "what": "lawn 1.4 m up over the outer lane by Laagna tee's wall end",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "lawn-wall-end",
+  "x": -1152,
+  "z": 7645,
+  "what": "lawn 1.4 m over the lane where a retaining wall ends",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "lawn-seam",
+  "x": 5497,
+  "z": -7430,
+  "what": "lawn over the kerb beside a chunk seam",
+  "check": "holes.py: no poke within 15 m"
+ },
+ {
+  "id": "deck-tram-squares",
+  "x": 135,
+  "z": 1772,
+  "what": "pale squares and dark teeth along the tram bed of the Pärnu mnt viaduct",
+  "check": "holes.py: no hole within 15 m"
+ },
+ {
+  "id": "deck-tram-squares-south",
+  "x": 63,
+  "z": 2098,
+  "what": "the same at its south part",
+  "check": "holes.py: no hole within 15 m"
+ },
+ {
+  "id": "deck-end-slit",
+  "x": 57,
+  "z": 2141,
+  "what": "an open slit between the deck and the street at its south end, rails broken off",
+  "check": "holes.py: no hole within 20 m"
+ },
+ {
+  "id": "ramp-center-1426",
+  "x": 1428,
+  "z": 1016,
+  "what": "sunk garage ramp drawn as a level yard with a bent wall in it",
+  "check": "holes.py: no hole within 15 m; the floor at 1430,1014 is 13.3 m, the yard 16.2"
+ },
+ {
+  "id": "ramp-mustamae-4582",
+  "x": -4582,
+  "z": 4580,
+  "what": "sunk garage ramp closed by a curved wall across its top",
+  "check": "holes.py: no hole within 20 m; the car drives down from -4586,4598 to 19.2 m"
+ },
+ {
+  "id": "cut-yard-floor",
+  "x": 4211,
+  "z": -61,
+  "what": "the sky through the yard at the end of a lane in a cutting",
+  "check": "picture from above: no blue in the yard"
+ },
+ {
+  "id": "laagna-yard-east",
+  "x": 5511,
+  "z": -349,
+  "what": "a sunk yard (36.2 m) under a car park (42.5 m) with a bank of asphalt and lawn where the retaining wall stands",
+  "check": "wall along 5504,-367 .. 5527,-312; lanes.py: no jump within 15 m of 5496,-360"
+ },
+ {
+  "id": "mxvkiz0t",
+  "x": -8837,
+  "z": 5044,
+  "what": "the asphalt's edge on the grass ran in half metre teeth along a big road out of town",
+  "check": "picture from 16 m: the road's outline is straight; invariants.mjs 14"
+ },
+ {
+  "id": "mxvkn6lh-turisalu",
+  "x": -23720,
+  "z": 2020,
+  "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
+  "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
+ },
+ {
+  "id": "mxvkn6lh-keila-joa",
+  "x": -25202,
+  "z": 4779,
+  "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
+  "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
+ },
+ {
+  "id": "mxvkn6lh-pakri",
+  "x": -39892,
+  "z": 5768,
+  "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
+  "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
+ },
+ {
+  "id": "mxvkn6lh-muraste",
+  "x": -15879,
+  "z": -2903,
+  "what": "a viewpoint's light pillar stood where no car gets to (cliff edge, forest, over the river)",
+  "check": "the pillar's ring lies on drivable ground joined to a road; invariants.mjs 15"
+ },
+ {
+  "id": "ring-road-tunnel-strip",
+  "x": -10181,
+  "z": 14035,
+  "what": "a strip of 1 x 12 m between the ring road's lanes open down to the roof of the street tunnel under it",
+  "check": "holes.py: no hole within 15 m; picture from above"
+ },
+ {
+  "id": "harku-ring-road",
+  "x": -12197,
+  "z": 13607,
+  "what": "the ring road's two carriageways and the slip road were mapped 0.9..3 m apart in height with concrete walls between and beside them",
+  "check": "lanes.py: no place in the square; no wall between the carriageways (false-walls.py PLACES), one level across on the picture"
+ },
+ {
+  "id": "own-hump-centre",
+  "x": 964.4,
+  "z": 435.4,
+  "what": "a 1.4 m dip of the street's own height over 40 m, the ground there is level",
+  "check": "kinks.py: not in the list; invariants.mjs 18"
+ },
+ {
+  "id": "own-hump-keila-joa",
+  "x": -31169.9,
+  "z": 4616,
+  "what": "a 2 m hump of the street's own height in the wood (crowns)",
+  "check": "kinks.py: not in the list; invariants.mjs 18"
+ },
+ {
+  "id": "own-hump-kind1",
+  "x": -5338.3,
+  "z": 4389.1,
+  "what": "a 0.7 m hump within 12 m on a main street",
+  "check": "kinks.py: not in the list; invariants.mjs 18"
+ },
+ {
+  "id": "saku-ring-walls",
+  "x": -9345,
+  "z": 13822,
+  "what": "concrete walls between the ring road's carriageways and its loop ramps, which sank 3 m straight from the fork (also -9110,13888)",
+  "check": "view.py -9345,13822,45,200,25: one level road, no walls; invariants.mjs 19"
+ },
+ {
+  "id": "narva-bus-lane",
+  "x": 17584,
+  "z": -1826,
+  "what": "a bus stop lane 1.5 m under the carriageway beside it, with walls",
+  "check": "no-walls.json and way-levels.json 36104; invariants.mjs 19"
+ },
+ {
+  "id": "viimsi-klint-street",
+  "x": 6790,
+  "z": -7936,
+  "what": "street 25692 up to 3.4 m under its ground, a crown-covered bank",
+  "check": "way-levels.json 25692 on the bare ground (51.4 m at 6790,-7936)"
+ },
+ {
+  "id": "paldiski-quay-walls",
+  "x": -39127,
+  "z": 9879,
+  "what": "two 1 m walls and a hump on a level quay (parked tractors read as the lane)",
+  "check": "view.py -39127,9879,35,120,35"
+ },
+ {
+  "id": "seam-bank",
+  "x": -13750,
+  "z": 21445,
+  "what": "a 1.2 m upright face in the ground along a chunk seam, right at the asphalt's edge (also 13750,-2092; -9473,13750)",
+  "check": "seams.py '-13875,21375': 2 m with a face (84 before)"
+ },
+ {
+  "id": "side-ways-port",
+  "x": 1216.6,
+  "z": -367.2,
+  "what": "a car park's way in stood 0.84 m over the level ground beside the main street it leaves",
+  "check": "side-ways.py: not in the list; invariants.mjs 21"
+ },
+ {
+  "id": "side-ways-pirita-yard",
+  "x": 4940.5,
+  "z": -2944.7,
+  "what": "the delivery lane behind the shops, 2.3 m over its ground",
+  "check": "way-levels.json 21164 at 4.6 m; invariants.mjs 21"
+ },
+ {
+  "id": "ring-road-saue",
+  "x": -11450,
+  "z": 13850,
+  "what": "the ring road's three carriageways 0.4..0.9 m apart in height",
+  "check": "way-levels.json west; lanes.py '-11625,13875': 0 places"
+ },
+ {
+  "id": "quay-seam",
+  "x": 1250,
+  "z": -1147,
+  "what": "the quay stood 0.35..0.6 m apart on the two sides of a chunk's seam a street crosses (also 1500,-1199; the D-terminal's queue lanes 2143,-1000; 1999,-854)",
+  "check": "lanes.py '1125,-1125' '1875,-1125': 0 and 2 places (8 and 38 before); invariants.mjs 22"
+ },
+ {
+  "id": "linkspan-fan",
+  "x": 1251,
+  "z": -967,
+  "what": "the street ended a metre under the linkspan at the seam and hung over the quay beside it",
+  "check": "the ground beside the street climbs with it; lanes.py '1125,-1125': 0 places"
+ },
+ {
+  "id": "cruise-pier",
+  "x": 1308,
+  "z": -1339,
+  "what": "the cruise pier lay a metre low and sloped across, the street stood over it in steps",
+  "check": "the pier is level at 2.5 m edge to edge; invariants.mjs 22"
+ },
+ {
+  "id": "footbridge-cap",
+  "x": 6541,
+  "z": -2065,
+  "what": "an unseen step of 0.74 m on the lane: the round end of a footbridge beside the street lay over it",
+  "check": "lanes.py '6375,-1875': 0 places"
+ },
+ {
+  "id": "garage-court",
+  "x": -7803,
+  "z": -1382,
+  "what": "a sunk garage court's lane climbed 2 m up its own retaining wall, a concrete wall across its door",
+  "check": "way-levels.json 17980 / 17981 at 2.6..3.1 m; lanes.py '-7875,-1125': 0 places"
+ },
+ {
+  "id": "seam-walled",
+  "x": 13750,
+  "z": -1944,
+  "what": "a chunk with a wall anywhere in it kept faces of up to 0.7 m along its seams, the bank bulged over the road's shoulder",
+  "check": "seams.py '13875,-1875' '1125,1875' '375,375': 6, 32 and 43 m with a face (39, 71, 59 before)"
+ },
+ {
+  "id": "verge-pit",
+  "x": -6960,
+  "z": 10944,
+  "what": "an unseen pit 0.83 m deep and a metre wide under the drawn strip right beside the asphalt, 50 m long; the same on the Saku loops (-9367,13808; -9090,13903)",
+  "check": "edges.py '-7172,11025': way 13603 not in the list; '-9375,13875': nothing over 0.5 m on 11485"
+ },
+ {
+  "id": "hill-treads",
+  "x": -14600.6,
+  "z": -1836.6,
+  "what": "a street on a hill was a staircase of half metre treads under the wheels (10 % hairpin: 0.16 m), nothing of it in the picture; the same at -4982,4546; 1092,506; 9344,-2777",
+  "check": "lanes.py '-14625,-1875' '-4875,4875' '1125,375' '9375,-2625': 0 places (src/wheel-level.js)"
+ },
+ {
+  "id": "node-two-heights",
+  "x": -9999.5,
+  "z": 12978.9,
+  "what": "two streets that share a node at two heights (0.26 m, a pale kerb line drawn across the road): only one had been brought to its real height; 33 nodes on the map, -120,739 0.81 m",
+  "check": "invariants.mjs 24; lanes.py '-10125,13125': 0 places"
+ },
+ {
+  "id": "house-passage-0",
+  "x": 423,
+  "z": 725,
+  "what": "arch into the yard drawn as a solid house over the service road",
+  "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
+ },
+ {
+  "id": "house-passage-1",
+  "x": 1891,
+  "z": 902,
+  "what": "way into the yard ran into the house wall",
+  "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
+ },
+ {
+  "id": "house-passage-2",
+  "x": -2734,
+  "z": 2290,
+  "what": "arch through the house drawn solid",
+  "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
+ },
+ {
+  "id": "house-passage-3",
+  "x": -702,
+  "z": 3881,
+  "what": "a low slab under the headroom: no ceiling hung in the air",
+  "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
+ },
+ {
+  "id": "kerb-run-on-1",
+  "x": 9998,
+  "z": -4298,
+  "what": "forest road, raised paving apron at the lane edge: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)",
+  "check": "lanes.py: no place over 0.15 m within 10 m"
+ },
+ {
+  "id": "kerb-run-on-2",
+  "x": 5170,
+  "z": -9499,
+  "what": "lane edge at a chunk seam beside raised paving: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)",
+  "check": "lanes.py: no place over 0.15 m within 10 m"
+ },
+ {
+  "id": "kerb-run-on-3",
+  "x": -21176,
+  "z": -250,
+  "what": "Keila side: raised paving at the lane edge: the car stood 0.16..0.2 m over the asphalt on nothing drawn (wheel-level.js ran the kerb on as a slope)",
+  "check": "lanes.py: no place over 0.15 m within 10 m"
+ },
+ {
+  "id": "flush-silja-beams",
+  "x": 1719,
+  "z": -904,
+  "what": "Silja car deck: frame and beam ends lay flush in the ceiling's face (306 m2 of coplanar faces in square 2_-2)",
+  "check": "flat.py: no Lambert#c4c8c4 / Lambert#d9dcd8 place in the square"
+ },
+ {
+  "id": "flush-wash-roof",
+  "x": 3218,
+  "z": 1530,
+  "what": "car wash hall: the walls' tops lay flush in the roof slab's underside",
+  "check": "flat.py: no wash:Standard#cfd4d8 / wash:Standard#e9ecee place within 30 m"
+ },
+ {
+  "id": "kerb-level-asphalt",
+  "x": 700,
+  "z": -539,
+  "what": "a kerb's top running level into another street's asphalt with the same polygon offset (fought in blotches)",
+  "check": "flat.py: no roads.asphalt / roads.kerb place level with one offset (last column 0) within 30 m"
+ }
+]
