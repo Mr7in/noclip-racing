@@ -52,6 +52,7 @@ import { ORIGIN_E, ORIGIN_N, CELL, cellGrid } from './world.js';
 import { onIdle } from './idle.js';
 import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
+export const PAVE_SINK = 0.06; // metres a service way's asphalt lies under a base map paved yard it crosses (invariants.mjs)
 export const DROP_DECKS = [];
 // ( flat, kind ) => void: moves the heights of a deck piece's points in place (src/tammsaare-ramp.js)
 export const DECK_LEVELS = [];
@@ -1056,7 +1057,8 @@ export class Builder {
 	// a carriageway hw to both sides of pts ([ x, z, y? ]), level across as strip() lays it, but within reach of a junction node
 	// (near( x, z, r )) or of its own ends in ~2.5 m pieces across at yOn( x, z, axis height )
 	// (fork( x, z, r ): cells blended by forks.js there: finer pieces, so two ribbons over each other come out as one surface)
-	stripLaid( pts, hw, lift, step, near, yOn, fork = null ) {
+	// drop( x, z ): metres a vertex is laid lower there (a service way's asphalt under a base map paved yard, flat.py)
+	stripLaid( pts, hw, lift, step, near, yOn, fork = null, drop = null ) {
 
 		const n = pts.length, HW = typeof hw === 'function' ? hw : () => hw, ends = [ pts[ 0 ], pts[ n - 1 ] ], hasY = pts[ 0 ].length > 2;
 		const N1 = mitred( pts, 1 ), rows = [];
@@ -1071,7 +1073,7 @@ export class Builder {
 		const a0x = ( k, t, q ) => pts[ k ][ q ] + ( pts[ k + 1 ][ q ] - pts[ k ][ q ] ) * t;
 		row( 0, 0 );
 		for ( let k = 0; k + 1 < n; k ++ ) { const l = Math.hypot( pts[ k + 1 ][ 0 ] - pts[ k ][ 0 ], pts[ k + 1 ][ 1 ] - pts[ k ][ 1 ] ), m = Math.max( 1, Math.ceil( l / step ) ); for ( let s = 1; s <= m; s ++ ) { if ( fork !== null && l / m > 2.2 && fork( a0x( k, ( s - 0.5 ) / m, 0 ), a0x( k, ( s - 0.5 ) / m, 1 ), HW( pts[ k ] ) + 2 ) ) row( k, ( s - 0.5 ) / m ); row( k, s / m ); } }
-		const put = ( r, c, on ) => { const o = []; for ( let q = 0; q <= c; q ++ ) { const f = 1 - 2 * q / c, x = r.x + r.dx * f, z = r.z + r.dz * f; o.push( this.v( x, z, lift, on ? yOn( x, z, r.y, r.h * Math.abs( f ) ) : hasY ? r.y : null ) ); } return o; };
+		const put = ( r, c, on ) => { const o = []; for ( let q = 0; q <= c; q ++ ) { const f = 1 - 2 * q / c, x = r.x + r.dx * f, z = r.z + r.dz * f; o.push( this.v( x, z, drop ? lift - drop( x, z ) : lift, on ? yOn( x, z, r.y, r.h * Math.abs( f ) ) : hasY ? r.y : null ) ); } return o; };
 		let prev = null, pc = 0;
 		for ( let k = 0; k + 1 < rows.length; k ++ ) {
 
@@ -4142,7 +4144,12 @@ export class Roads {
 				}
 
 				const m = markOf( b );
-				b.strip( pts, - hw, hw, 0.06, 4 );
+				// A footway of paving, setts or gravel across a car street's asphalt (a crossing) lay draped on the ground's grid, the street on its raster:
+				// the two crossed a cm over, a cm under and paving showed in the asphalt in blotches (flat.py, 21 Dec 2026, -9944,14105). It is laid in 1 m
+				// rows there and every corner of it inside the street's drawn asphalt goes PAVE_SINK under (the car is on the street there anyway).
+				const xing = inRib0 && b !== B.asphalt && pts.some( ( q, k ) => { if ( ! k ) return false; const p0 = pts[ k - 1 ], n = Math.ceil( Math.hypot( q[ 0 ] - p0[ 0 ], q[ 1 ] - p0[ 1 ] ) * 2 ); for ( let e = 0; e <= n; e ++ ) if ( inRib0( p0[ 0 ] + ( q[ 0 ] - p0[ 0 ] ) * e / n - ox, oz - p0[ 1 ] - ( q[ 1 ] - p0[ 1 ] ) * e / n ) ) return true; return false; } );
+				b.strip( pts, - hw, hw, 0.06, xing ? 1 : 4 );
+				if ( xing ) { const P = b.p.a; for ( let k = m.p; k + 2 < b.p.length; k += 3 ) if ( inRib0( P[ k ] - ox, oz - P[ k + 2 ] ) ) P[ k + 1 ] -= PAVE_SINK; }
 				yield* offLane( b, m, 0.06, GRIDS );
 				if ( ! c.alive ) return;
 				continue;
@@ -4156,7 +4163,13 @@ export class Roads {
 			// tram tracks on a bridge (prepare-extra makes them deck pieces, w[ 10 ] = no cars): their bed is concrete, not the
 			// road's asphalt (Pärnu mnt viaduct, 10 Dec 2026: the tram corridor read as more carriageway)
 			const top = w[ 10 ] && type === 1 ? B.verge : [ B.asphalt, B.cobble, B.gravel, B.sand, B.turf ][ surf ] || B.asphalt;
-			if ( type === 0 && R0 && pts.length > 1 ) top.stripLaid( pts, HW, 0.07, 4, nearNode, laid, forkNear ); else top.strip( pts, add( HW, 0, - 1 ), HW, 0.07, 4 );
+			// A service way's asphalt across a base map paved yard (type 1, 2, 6: RANK 3) lay draped on another grid than the paving and the two crossed a cm
+			// over, a cm under: asphalt blotches in the light paving (flat.py, 21 Dec 2026, 4674,-429). The paving wins, as the area loop's RANK has it: the ribbon
+			// goes 6 cm under it there. Only the picture: the car stands on the street raster and the drawn top as before.
+			const pave = kind === 3 && ! surf && type === 0 ? ( () => { let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
+				const P = ARV.filter( q => q.r === 3 && q.x0 < x1 + hw && q.x1 > x0 - hw && q.z0 < z1 + hw && q.z1 > z0 - hw ); return P.length ? P : null; } )() : null;
+			const sunk = pave ? ( x, z ) => { for ( const q of pave ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return PAVE_SINK; return 0; } : null;
+			if ( type === 0 && R0 && pts.length > 1 ) top.stripLaid( pts, HW, 0.07, 4, nearNode, laid, forkNear, sunk ); else top.strip( pts, add( HW, 0, - 1 ), HW, 0.07, 4 );
 			if ( type === 1 ) deckBody( pts, ys, hw, width, deckX( w ), kind, w[ 5 ] );
 			if ( type === 2 ) {
 

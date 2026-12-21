@@ -646,3 +646,13 @@ paths:
 - A new place with its own paving: give it an `over` like these and add it to main.js's `roads.over`. Test: invariants.mjs 29.
 - (21 Dec 2026, afternoon) The kart tracks too (kart-track.js `over`: the track's asphalt and 0.25 m past its edge, `lane()`): at Õismäe a base map car park lay under the track and crossed it, 960 m2 in square -9_4 (-6544,3357) -> 0;
   the square 1 027 -> 66 m2. The track's own ground hook carries the car there. The first full flat.py pass with the morning's code (191 squares again) took the city 26 233 -> 18 783 m2 before this.
+
+## Asphalt and paving that crossed: service ways under paved yards, paved footways under a street (map health flat, 21 Dec 2026, late afternoon)
+- flat.py: the biggest open pair was roads.asphalt / roads.paving (about 2 100 m2 in 223 squares). Two causes, both draped on different grids and crossing a cm over, a cm under:
+  (1) a service way's ribbon (kind 3, asphalt, `stripLaid`) over a base map paved yard (types 1, 2, 6: `RANK` 3), e.g. the sunk ramp yard at 4674,-429 had dark asphalt blotches in the
+  light paving; (2) a footway of paving, setts or gravel (kind 4+) across a car street's asphalt (a crossing), e.g. -9944,14105; 15444,-4743; 5882,-7416.
+- (1) stripLaid takes `drop( x, z )`: the ribbon's corners inside such a yard go `PAVE_SINK` (6 cm) under it, so the paving wins as RANK has it. (2) such a footway is laid in 1 m rows
+  and every corner inside the street's drawn asphalt (`inRib0`) goes PAVE_SINK under. Only the picture: the car stands on the street raster / the drawn top as before.
+- 14 squares (old code measured again as the gate's base, before3): asphalt / paving 603 -> 154 m2, all pairs 2 025 -> 1 556 m2; lanes.py 10 squares and holes.py 6: no new place
+  (-24_19's -17333,14250 is the same with the old code, its first lanes.py measure). Pictures before / after at 4 places (the yard: blotches gone; headless shows no z-fight elsewhere).
+- Left: what crosses beside it is a junction hull or the plain `strip()` way (no stripLaid); the rim where a sunk corner rises to the edge. Test: invariants.mjs 30, golden.json 3 places.

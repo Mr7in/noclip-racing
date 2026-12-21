@@ -691,5 +691,26 @@
   "z": 3357,
   "what": "Õismäe kart track's asphalt over the base map's car park",
   "check": "flat.py: no Lambert#ffffff+map / roads.parking place over 10 m2 within 40 m"
+ },
+ {
+  "id": "flat-service-under-yard-4675",
+  "x": 4675,
+  "z": -429,
+  "what": "Lasnamäe paved ramp yard: a service way's asphalt showed through the paving in blotches",
+  "check": "flat.py: no roads.asphalt / roads.paving place over 5 m2 within 15 m"
+ },
+ {
+  "id": "flat-footway-crossing-9944",
+  "x": -9944,
+  "z": 14105,
+  "what": "a paved footway across a street showed through the street's asphalt",
+  "check": "flat.py: no roads.asphalt / roads.paving place over 5 m2 within 15 m"
+ },
+ {
+  "id": "flat-footway-crossing-15444",
+  "x": 15444,
+  "z": -4743,
+  "what": "a paved footway across a street showed through the street's asphalt",
+  "check": "flat.py: no roads.asphalt / roads.paving place over 5 m2 within 15 m"
  }
 ]

@@ -531,4 +531,18 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'airport paving over the map: ok' );
 
 }
+// 30. A service way's asphalt goes under a base map paved yard, and a footway of paving across a car street goes under the street's asphalt (21 Dec 2026, detector 4:
+// draped on different grids the two crossed a cm over, a cm under, 600 m2 of asphalt / paving blotches in 14 squares, 4674,-429 and -9944,14105). PAVE_SINK must be more than
+// the 3 cm band the two crossed in.
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ), m = roads.match( /^export const PAVE_SINK = ([0-9.]+);/m );
+	assert.ok( m && + m[ 1 ] > 0.035 && + m[ 1 ] < 0.1, 'PAVE_SINK is 4..10 cm' );
+	assert.match( roads, /stripLaid\( pts, hw, lift, step, near, yOn, fork = null, drop = null \)/, 'stripLaid takes drop( x, z )' );
+	assert.match( roads, /top\.stripLaid\( pts, HW, 0\.07, 4, nearNode, laid, forkNear, sunk \)/, 'a street ribbon is laid with the paved yards it crosses (sunk)' );
+	assert.match( roads, /q\.r === 3 && q\.x0 < x1/, 'sunk looks at the base map paving (RANK 3: types 1, 2, 6)' );
+	assert.match( roads, /if \( xing \) \{ const P = b\.p\.a; for \( let k = m\.p;[^}]*PAVE_SINK/, 'a footway across a car street goes under its asphalt (xing)' );
+	console.log( 'paving and asphalt that crossed: ok' );
+
+}
 console.log( 'map invariants: ok' );
