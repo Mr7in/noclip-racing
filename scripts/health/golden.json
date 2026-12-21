@@ -670,5 +670,19 @@
   "z": 2142,
   "what": "the base map's car park under the terminal apron's west end",
   "check": "flat.py: no Lambert#ffffff+map / roads.parking place over 20 m2 within 40 m"
+ },
+ {
+  "id": "flat-fuel-3543",
+  "x": -3543,
+  "z": 4371,
+  "what": "the base map's car park under a fuel station's forecourt slab: concrete and asphalt crossed in patches",
+  "check": "flat.py: fuel:* / roads.parking under 5 m2 within 30 m; W.ground on the slab = heightSmooth + 0.085 where nothing of the map is drawn"
+ },
+ {
+  "id": "flat-fuel-5328",
+  "x": -5328,
+  "z": 1931,
+  "what": "a forecourt slab over the base map's paved areas (Haabersti)",
+  "check": "flat.py: no fuel:* place over 10 m2 within 30 m"
  }
 ]
