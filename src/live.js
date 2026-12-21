@@ -154,7 +154,7 @@ export class Live {
 			this.level = v.getUint8( 1 );
 			const n = v.getUint16( 2, true ), L = [];
 			for ( let i = 0; i < n && 4 + i * 10 + 10 <= d.byteLength; i ++ ) L.push( { id: v.getUint16( 4 + i * 10, true ), x: v.getFloat32( 6 + i * 10, true ), z: v.getFloat32( 10 + i * 10, true ) } );
-			this.dotList = L;
+			this.dotList = L; this.dotsAt = performance.now();
 
 		}
 
@@ -197,7 +197,9 @@ export class Live {
 
 		r.raw = raw;
 		const cand = now - r.ms;
-		r.off = r.off === undefined ? cand : Math.min( cand, r.off + 4 ); // the clock offset: the earliest arrival, creeping up
+		// the clock offset: the earliest arrival, creeping up. 21 Dec 2026: 4 ms a packet took ~12 s to follow a phone's latency
+		// rising by 200 ms, and all that time the drawn time ran past the newest state (stand, then jump): now up to 20 ms a packet
+		r.off = r.off === undefined ? cand : Math.min( cand, r.off + Math.min( 20, Math.max( 4, ( cand - r.off ) * 0.15 ) ) );
 		const s = {
 			t: r.ms, flags,
 			// the room's packet is u8 2, u16 id, then our own state from its byte 1: so byte k of a state is at k + 2 here
@@ -206,7 +208,10 @@ export class Live {
 			speed: v.getInt16( 22, true ) / 100, steer: v.getInt8( 24 ) / 200, rpm: v.getUint8( 25 ) * 40,
 		};
 		if ( flags & 32 ) r.S.length = 0; // teleported: no gliding across the city
-		if ( r.S.length ) r.gap = r.gap === undefined ? s.t - r.S[ r.S.length - 1 ].t : r.gap * 0.8 + ( s.t - r.S[ r.S.length - 1 ].t ) * 0.2;
+		// the send interval: falls at once when they speed up (5 s alone -> 4 Hz near us), rises slowly
+		if ( r.S.length ) { const d = s.t - r.S[ r.S.length - 1 ].t; r.gap = r.gap === undefined ? d : d < r.gap ? r.gap * 0.4 + d * 0.6 : r.gap * 0.85 + d * 0.15; }
+		// a state from someone means they are within 800 m of us: if we were sending every 5 s, answer now so they see us too
+		if ( ! this.near ) { this.near = true; this.sentAt = 0; }
 		r.S.push( s );
 		if ( r.S.length > 12 ) r.S.shift();
 		r.seen = now;
@@ -231,7 +236,7 @@ export class Live {
 			}
 
 			// how often: 4 Hz with someone near (2 Hz while the limit guard slows the city), else every five seconds
-			this.near = this.dotList.some( d => Math.abs( d.x - me.pos.x ) < NEAR_FAST && Math.abs( d.z - me.pos.z ) < NEAR_FAST ) || [ ...this.R.values() ].some( r => r.dist < NEAR_FAST );
+			this.near = this.dotList.some( d => Math.abs( d.x - me.pos.x ) < NEAR_FAST && Math.abs( d.z - me.pos.z ) < NEAR_FAST ) || [ ...this.R.values() ].some( r => r.dist < NEAR_FAST || now - ( r.seen || 0 ) < 3000 );
 			const hz = this.near || this.teams ? ( this.level >= 1 ? HZ_SLOW : HZ_NEAR ) : HZ_ALONE;
 			// by the clock, not by frames (a slow frame rate must not slow the sending)
 			const since = ( now - ( this.sentAt || 0 ) ) / 1000;
@@ -268,16 +273,19 @@ export class Live {
 
 		const S = r.S;
 		if ( ! S.length ) return false;
-		const delay = Math.max( 300, ( r.gap || 250 ) * 1.15 + 60 );
-		const T = now - r.off - delay;
+		// the delay follows its target at most 25 % faster or slower than real time, so a change of send rate never jumps the car
+		const want = Math.max( 300, ( r.gap || 250 ) * 1.15 + 60 ), fdt = r.poseAt ? Math.min( 100, now - r.poseAt ) : 0;
+		r.poseAt = now;
+		r.del = r.del === undefined ? want : r.del + Math.max( - fdt * 0.25, Math.min( fdt * 0.25, want - r.del ) );
+		const T = now - r.off - r.del;
 		let i = S.length - 1;
 		while ( i > 0 && S[ i - 1 ].t > T ) i --;
 		// i: the first state after T (or the last one)
 		const b = S[ i ];
 		if ( T >= b.t || i === 0 || b.t - S[ i - 1 ].t > 2000 ) {
 
-			// past the newest state: run on along its speed for half a second, then stand
-			const ex = Math.min( 0.5, Math.max( 0, ( T - b.t ) / 1000 ) ) * ( i === S.length - 1 ? 1 : 0 ), a = S[ i - 1 ];
+			// past the newest state: run on along its speed, easing out over 0.8 s, then stand
+			const over = Math.max( 0, ( T - b.t ) / 1000 ), ex = ( over < 0.8 ? over - over * over / 1.6 : 0.4 ) * ( i === S.length - 1 ? 1 : 0 ), a = S[ i - 1 ];
 			const dt = a ? ( b.t - a.t ) / 1000 : 0, ok = a && dt > 0.05 && dt < 1.5;
 			r.x = b.x + ( ok ? ( b.x - a.x ) / dt * ex : 0 ); r.y = b.y; r.z = b.z + ( ok ? ( b.z - a.z ) / dt * ex : 0 );
 			r.sp = b.speed; r.st = b.steer;
@@ -303,7 +311,13 @@ export class Live {
 		const list = [];
 		for ( const r of this.R.values() ) {
 
-			if ( ! r.u || ! this.pose( r, now ) || now - ( r.seen || 0 ) > 20000 ) { r.dist = Infinity; if ( r.obj ) this.drop( r ); this.placeTag( r, false ); continue; }
+			// gone quiet (Martin, 21 Dec 2026: a driver long gone still stood at an old place). The room only passes on states within
+			// 800 m, so silence mostly means they drove off: away once no state came for 2.5 send intervals (at least 2 s, at
+			// most the 20 s of old), or at once when the map dots put them 60 m from where we draw them.
+			const quiet = now - ( r.seen || 0 ), dot = this.dotOf( r.id );
+			const stale = quiet > Math.min( 20000, Math.max( 2000, ( r.gap || 250 ) * 2.5 + 500 ) ) || ( dot && quiet > 1000 && this.dotsAt > r.seen && Math.hypot( dot.x - r.x, dot.z - r.z ) > 60 );
+			if ( stale && r.S.length ) { r.S.length = 0; r.raw = undefined; r.off = undefined; r.gap = undefined; r.del = undefined; } // a fresh start when they come back
+			if ( ! r.u || stale || ! this.pose( r, now ) ) { r.dist = Infinity; if ( r.obj ) this.drop( r ); this.placeTag( r, false ); continue; }
 			r.dist = Math.hypot( r.x - me.pos.x, r.z - me.pos.z );
 			list.push( r );
 
@@ -354,6 +368,8 @@ export class Live {
 		}
 
 	}
+
+	dotOf( id ) { for ( const d of this.dotList ) if ( d.id === id ) return d; return null; }
 
 	paintHex( r ) {
 
@@ -472,7 +488,7 @@ export class Live {
 
 		if ( ! r.tagE ) { r.tagE = document.createElement( 'div' ); r.tagE.className = 'lt'; r.tagE.innerHTML = '<b></b><span></span><i></i>'; r.tagE.style.display = 'none'; this.tagRoot.append( r.tagE ); }
 		r.tagE.firstChild.textContent = r.u || '';
-		{ const p = piBadge( r.car, r.pi ); r.tagE.children[ 1 ].replaceChildren( ...( p ? [ p ] : [] ) ); } // the car's class and index
+		{ const p = piBadge( r.car, r.pi, true ); r.tagE.children[ 1 ].replaceChildren( ...( p ? [ p ] : [] ) ); } // the car's class only: name and class (Martin, 21 Dec 2026: no index number over the car)
 		r.tagE.lastChild.textContent = r.lv ? r.lv : '';
 		r.tagE.lastChild.style.display = r.lv ? '' : 'none';
 		if ( this.teams && this.teams[ r.id ] !== undefined ) r.tagE.dataset.team = this.teams[ r.id ];

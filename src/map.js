@@ -453,68 +453,28 @@ export class TileMap {
 
 		}
 
-		// part crates near the car (minimap, within 250 m): a yellow box
+		// part crates near the car (minimap, within 250 m): a magenta box (was yellow, the same as fuel)
 		for ( const q of this.crates || [] ) {
 
 			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k, f = 0.5 + 0.5 * Math.sin( now * 4 );
-			ctx.globalAlpha = 0.3 + 0.3 * f; ctx.fillStyle = '#ffb400'; ctx.beginPath(); ctx.arc( x, y, 10 + f * 3, 0, 7 ); ctx.fill(); ctx.globalAlpha = 1;
-			ctx.fillStyle = '#ffb400'; ctx.strokeStyle = '#14161a'; ctx.lineWidth = 2; ctx.fillRect( x - 5.5, y - 5.5, 11, 11 ); ctx.strokeRect( x - 5.5, y - 5.5, 11, 11 );
+			ctx.globalAlpha = 0.3 + 0.3 * f; ctx.fillStyle = '#ff3fd2'; ctx.beginPath(); ctx.arc( x, y, 10 + f * 3, 0, 7 ); ctx.fill(); ctx.globalAlpha = 1;
+			drawPoi( ctx, 'crate', x, y, this.ico || 1, false ); // magenta box with straps: not the fuel stations' yellow square
 
 		}
 
-		// fuel stations: a small square, yellow until the player has filled up there, grey after
-		for ( const q of this.off.has( 'fuel' ) ? [] : this.fuel || [] ) {
+		// services (Martin, 21 Dec 2026: on the minimap food and workshops looked alike, too small and too close in colour): each
+		// kind has its own shape and its own glyph, bigger on the small minimap; see drawPoi below. Grey once visited, the shape stays.
+		const S = this.ico || 1;
+		for ( const n of [ 'fuel', 'charge', 'wash', 'shop', 'food' ] ) {
 
-			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
-			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
-			ctx.fillStyle = q.done ? '#8a8f98' : '#ffb400'; ctx.strokeStyle = q.done ? 'rgba(255,255,255,.7)' : '#fff'; ctx.lineWidth = 2;
-			ctx.beginPath(); ctx.rect( x - 5, y - 5, 10, 10 ); ctx.fill(); ctx.stroke();
-			ctx.fillStyle = q.done ? '#e6e8ec' : '#111'; ctx.fillRect( x - 2, y - 2.5, 4, 5 );
+			if ( this.off.has( n ) ) continue;
+			for ( const q of this[ n ] || [] ) {
 
-		}
+				const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
+				if ( Math.abs( x ) > this.w / 2 + 14 || Math.abs( y ) > this.h / 2 + 14 ) continue;
+				drawPoi( ctx, n, x, y, S, q.done );
 
-		// EV chargers: a pale mint square with a bolt, grey once charged at
-		for ( const q of this.off.has( 'charge' ) ? [] : this.charge || [] ) {
-
-			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
-			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
-			ctx.fillStyle = q.done ? '#8a8f98' : '#b6ffd0'; ctx.strokeStyle = q.done ? 'rgba(255,255,255,.7)' : '#0d5a32'; ctx.lineWidth = 1.5;
-			ctx.beginPath(); ctx.rect( x - 5, y - 5, 10, 10 ); ctx.fill(); ctx.stroke();
-			ctx.fillStyle = q.done ? '#e6e8ec' : '#0d5a32'; ctx.beginPath(); ctx.moveTo( x + 1.2, y - 4 ); ctx.lineTo( x - 2.8, y + 0.8 ); ctx.lineTo( x - 0.2, y + 0.8 ); ctx.lineTo( x - 1.2, y + 4 ); ctx.lineTo( x + 2.8, y - 0.8 ); ctx.lineTo( x + 0.2, y - 0.8 ); ctx.fill();
-
-		}
-
-		// car washes: a small light blue disc with a drop, grey once used
-		for ( const q of this.off.has( 'wash' ) ? [] : this.wash || [] ) {
-
-			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
-			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
-			ctx.fillStyle = q.done ? '#8a8f98' : '#8ad8ff'; ctx.strokeStyle = q.done ? 'rgba(255,255,255,.7)' : '#fff'; ctx.lineWidth = 2;
-			ctx.beginPath(); ctx.arc( x, y, 5.5, 0, 7 ); ctx.fill(); ctx.stroke();
-			ctx.fillStyle = q.done ? '#e6e8ec' : '#0b3a5c'; ctx.beginPath(); ctx.moveTo( x, y - 3.2 ); ctx.quadraticCurveTo( x + 3, y + 1, x, y + 2.8 ); ctx.quadraticCurveTo( x - 3, y + 1, x, y - 3.2 ); ctx.fill();
-
-		}
-
-		// car repair workshops (the tuning shops): a tan disc with a spanner's stroke, grey once visited
-		for ( const q of this.off.has( 'shop' ) ? [] : this.shop || [] ) {
-
-			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
-			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
-			ctx.fillStyle = q.done ? '#8a8f98' : '#d9b38c'; ctx.strokeStyle = q.done ? 'rgba(255,255,255,.7)' : '#fff'; ctx.lineWidth = 2;
-			ctx.beginPath(); ctx.arc( x, y, 5.5, 0, 7 ); ctx.fill(); ctx.stroke();
-			ctx.strokeStyle = q.done ? '#e6e8ec' : '#3a2a16'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo( x - 2.6, y + 2.6 ); ctx.lineTo( x + 1, y - 1 ); ctx.stroke();
-			ctx.beginPath(); ctx.arc( x + 1.8, y - 1.8, 1.6, 0.9, 5.4 ); ctx.stroke(); ctx.lineCap = 'butt';
-
-		}
-
-		// food places (career.js "Kõht tühi"): an orange disc with a white bun, grey once ordered from
-		for ( const q of this.off.has( 'food' ) ? [] : this.food || [] ) {
-
-			const x = ( q.E - this.E ) * k, y = ( this.N - q.N ) * k;
-			if ( Math.abs( x ) > this.w / 2 + 10 || Math.abs( y ) > this.h / 2 + 10 ) continue;
-			ctx.fillStyle = q.done ? '#8a8f98' : '#ff7a1a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-			ctx.beginPath(); ctx.arc( x, y, 5.5, 0, 7 ); ctx.fill(); ctx.stroke();
-			ctx.fillStyle = '#fff'; ctx.fillRect( x - 3, y - 1.5, 6, 1.2 ); ctx.fillRect( x - 3, y + 0.6, 6, 1.2 );
+			}
 
 		}
 
@@ -669,3 +629,53 @@ export class TileMap {
 
 export const worldToEN = ( x, z ) => ( { E: x + ORIGIN_E, N: - z + ORIGIN_N } );
 export const enToWorld = ( E, N ) => ( { x: E - ORIGIN_E, z: - ( N - ORIGIN_N ) } );
+
+
+// One marker per kind of service, drawn round (x, y) at scale s (1 = the big map's size). Shapes differ so colour is never the
+// only cue: fuel a yellow square with a pump, charging a green square with a bolt, wash a blue drop, workshop a dark hexagon
+// (a nut) with a spanner, food a red-orange disc with fork and knife, part crates a magenta box. The big map's legend draws
+// its swatches with this too (main.js mapLegend), so the legend and the map always match.
+export const POI_COL = { fuel: '#ffc400', charge: '#22e07a', wash: '#2f9bff', shop: '#2b3038', food: '#ff4a1c', crate: '#e535c4' };
+export function drawPoi( ctx, kind, x, y, s = 1, done = false ) {
+
+	const bg = done ? '#8a8f98' : POI_COL[ kind ] || '#fff', ink = done ? '#eef0f3' : ( kind === 'fuel' || kind === 'charge' ) ? '#14161a' : '#fff';
+	ctx.save(); ctx.translate( x, y ); ctx.scale( s, s );
+	ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+	ctx.beginPath();
+	switch ( kind ) {
+
+		case 'fuel': case 'charge': case 'crate': ctx.roundRect( - 6.5, - 6.5, 13, 13, kind === 'crate' ? 1 : 2.5 ); break;
+		case 'wash': ctx.moveTo( 0, - 8.5 ); ctx.bezierCurveTo( 4, - 3.5, 6.5, - 0.5, 6.5, 2 ); ctx.arc( 0, 2, 6.5, 0, Math.PI ); ctx.bezierCurveTo( - 6.5, - 0.5, - 4, - 3.5, 0, - 8.5 ); break;
+		case 'shop': for ( let i = 0; i < 6; i ++ ) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo( Math.cos( a ) * 7.4, Math.sin( a ) * 7.4 ); } ctx.closePath(); break;
+		default: ctx.arc( 0, 0, 6.8, 0, 7 );
+
+	}
+
+	ctx.fillStyle = bg; ctx.fill();
+	ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 3.4; ctx.stroke(); // a dark halo first: reads on light and dark tiles
+	ctx.strokeStyle = kind === 'shop' && ! done ? '#ffb02e' : '#fff'; ctx.lineWidth = 1.8; ctx.stroke();
+	ctx.fillStyle = ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
+	switch ( kind ) {
+
+		case 'fuel': // the pump: body, window, hose
+			ctx.fillRect( - 3.6, - 3.8, 4.4, 7.6 ); ctx.fillStyle = bg; ctx.fillRect( - 2.8, - 3, 2.8, 2.2 ); ctx.fillStyle = ink;
+			ctx.beginPath(); ctx.moveTo( 0.8, - 1 ); ctx.lineTo( 2.6, - 1 ); ctx.lineTo( 2.6, 2.6 ); ctx.moveTo( 2.6, - 1 ); ctx.lineTo( 3.4, - 3.4 ); ctx.lineWidth = 1.2; ctx.stroke(); break;
+		case 'charge':
+			ctx.beginPath(); ctx.moveTo( 1.4, - 5 ); ctx.lineTo( - 3.4, 0.9 ); ctx.lineTo( - 0.2, 0.9 ); ctx.lineTo( - 1.4, 5 ); ctx.lineTo( 3.4, - 0.9 ); ctx.lineTo( 0.2, - 0.9 ); ctx.closePath(); ctx.fill(); break;
+		case 'wash': // two waves
+			ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo( - 3.4, 1 ); ctx.quadraticCurveTo( - 1.7, - 0.4, 0, 1 ); ctx.quadraticCurveTo( 1.7, 2.4, 3.4, 1 ); ctx.moveTo( - 3.4, 4 ); ctx.quadraticCurveTo( - 1.7, 2.6, 0, 4 ); ctx.quadraticCurveTo( 1.7, 5.4, 3.4, 4 ); ctx.stroke(); break;
+		case 'shop': // a spanner
+			ctx.lineWidth = 1.9; ctx.beginPath(); ctx.moveTo( - 3.3, 3.3 ); ctx.lineTo( 1, - 1 ); ctx.stroke();
+			ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc( 2.1, - 2.1, 2, 0.9, 5.4 ); ctx.stroke(); break;
+		case 'food': // fork and knife
+			ctx.lineWidth = 1.2; ctx.beginPath();
+			ctx.moveTo( - 2.6, - 4 ); ctx.lineTo( - 2.6, 4 ); ctx.moveTo( - 3.8, - 4 ); ctx.lineTo( - 3.8, - 1.2 ); ctx.moveTo( - 1.4, - 4 ); ctx.lineTo( - 1.4, - 1.2 ); ctx.moveTo( - 3.8, - 1.2 ); ctx.lineTo( - 1.4, - 1.2 );
+			ctx.stroke(); ctx.beginPath(); ctx.moveTo( 2.4, 4 ); ctx.lineTo( 2.4, - 4 ); ctx.quadraticCurveTo( 4.4, - 2, 3.6, 0.6 ); ctx.lineTo( 2.4, 0.6 ); ctx.lineWidth = 1.3; ctx.stroke(); break;
+		case 'crate': // straps
+			ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo( - 6.5, - 1 ); ctx.lineTo( 6.5, - 1 ); ctx.moveTo( 0, - 6.5 ); ctx.lineTo( 0, 6.5 ); ctx.stroke(); break;
+
+	}
+
+	ctx.restore();
+
+}

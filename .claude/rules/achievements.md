@@ -25,3 +25,9 @@ picked badges on the player page and "x % of players have it"; icons in one colo
 - The notice (`#achn`) is a slim row at the top, held back during a run, more than three at once are one line.
 - Not possible to reach yet: gold of 165 and 166 (wheels and wings still waiting for track records and Live city events).
 - Thresholds were set without playing: tune them in the list. Raising one never takes a medal back.
+
+## The notice on phones (21 Dec 2026)
+- Martin: on a phone the notice came in the middle of the screen (hudSlot puts it below the minimap, 162 px down) and hid the road.
+  On `body.touch` it is now a thin strip on the top edge (achieve.css, `body.touch #achn`): badge 2 rem, one line in landscape,
+  left of the minimap in portrait, no third line, 3.5 s. While it shows `body.achn-on` hides #mode, #street and #xpchip: it stands
+  in for the top HUD and they come back after. Desktop is unchanged (topSlot()).

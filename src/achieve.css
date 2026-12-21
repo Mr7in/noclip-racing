@@ -69,4 +69,16 @@ body.short .acols { grid-template-columns:13rem minmax(0,1fr) 19rem; } body.shor
 #achn.on { opacity:1; transform:translate(-50%,0); }
 #achn .tx { display:flex; flex-direction:column; gap:.1rem; min-width:0; } #achn small { font:600 .86rem/1.2 var(--ui-body); letter-spacing:.11em; text-transform:uppercase; color:var(--ui-focus); }
 #achn b { font:600 1.43rem/1.05 var(--ui-display); } #achn .tx span { font:400 .93rem/1.2 var(--ui-body); color:var(--ui-ink-2); }
+/* phones (21 Dec 2026): a thin strip on the top edge, standing in for the top HUD while it shows, never over the road */
+body.touch #achn { top:calc(env(safe-area-inset-top, 0px) + 4px); gap:.5rem; max-width:min(52vw, 26rem); padding:.29rem .86rem .29rem .36rem; border-radius:var(--ui-r-sm); background:rgba(13,16,22,.88); }
+body.touch #achn .ab { width:2rem; height:2rem; }
+body.touch #achn .tx { flex-direction:row; align-items:baseline; gap:.5rem; }
+body.touch #achn small { font-size:.71rem; letter-spacing:.08em; white-space:nowrap; }
+body.touch #achn b { font-size:1.07rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+@media (orientation:portrait) {
+	body.touch #achn { left:8px; transform:translate(0,-.6rem); max-width:calc(100vw - 162px); }
+	body.touch #achn.on { transform:none; }
+	body.touch #achn .tx { flex-direction:column; align-items:flex-start; gap:0; }
+}
+body.touch.achn-on #mode, body.touch.achn-on #street, body.touch.achn-on #xpchip { opacity:0 !important; transition:opacity .2s; }
 @media (prefers-reduced-motion:reduce) { #achn { transition:none; } }

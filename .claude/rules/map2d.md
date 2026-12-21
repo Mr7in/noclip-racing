@@ -56,3 +56,12 @@ paths:
   main.js `bigHover` / `hoverText` fill the card `#bm-hover`; `hov.by` is 'mouse', or 'cross' (the middle of the map) after the pad,
   the arrow keys or a finger moved the map. A marker needs `name` (the mark functions give it).
 - Seen headless at 1280 x 720 (both themes, every kind of marker) and 390 x 844. Not on a real phone or with a real pad.
+
+## Service markers: one shape and glyph each (21 Dec 2026)
+- Martin: on the minimap food places and workshops could not be told apart (small, tan vs orange discs). `drawPoi( ctx, kind, x, y,
+  scale, done )` in src/map.js draws every service marker: fuel a yellow square with a pump, charging a green square with a bolt,
+  wash a blue drop with waves, workshop a dark hexagon (nut) with an amber edge and a spanner, food a red-orange disc with fork and
+  knife, part crates a magenta strapped box (was the fuel stations' yellow). A dark halo under the white edge reads on both themes.
+  Grey when visited, the shape stays. `mini.ico` (1.5 on touch, 1.25 else) and `big.ico` (1.2) scale them. The big map's legend
+  draws its swatches with drawPoi (main.js poiSwatch), so a new service kind goes into POI_COL, drawPoi and LG_ROWS.
+- kinds.js colours follow: charge #22e07a, wash #2f9bff, food #ff4a1c, shop #b8c2d0 (steel in the menus; the map's nut is dark).

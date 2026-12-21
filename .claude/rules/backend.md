@@ -206,3 +206,14 @@ paths:
 - Link preview (20 Dec 2026): `public/og.jpg` has no sentence in it, so one picture serves both languages; `META_EN` in worker/index.js
   turns the description tags of `/` to English by `?lang=`, then the country (Facebook and the like fetch from the US, so they get
   English). Pictures are drawn by scripts/og/build.mjs; raise `?v=` in index.html after a change.
+
+## Live city: stale cars, catching up, name tags (21 Dec 2026)
+- Martin, testing with two players: about 70 % fine, but a driver long gone still stood at an old place, and the cars jerked.
+  Causes in src/live.js: a car whose states stopped (the room relays only within 800 m) stood up to 20 s; the clock offset crept up
+  only 4 ms a packet; the send-interval average fell slowly from 5 s to 250 ms, and the drawing delay jumped with it.
+- Now: a car goes once no state came for 2.5 send intervals (2..20 s), or after 1 s quiet when a map dot newer than its last state
+  puts it 60 m from where it is drawn; its buffer resets for a clean start. The offset follows by up to 20 ms a packet, the
+  interval falls at once, the delay (`r.del`) moves at most 25 % off real time, run-on past the newest state eases out over 0.8 s.
+  A state from anyone sets `near` and sends at once, so a player sending every 5 s speeds up as soon as someone reaches them.
+- Name tags show the name and the car's class letter only (`piBadge( car, pi, true )`, `.pi.solo`), no index number.
+- Not tested on real phones or a real network yet: checked by build and reading.

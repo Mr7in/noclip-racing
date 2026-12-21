@@ -13,10 +13,10 @@ export const KINDS = {
 	jump: { col: '#f4f7fb', name: 'Hüpe', act: 'Peatu ringis: auto viiakse torni tippu' }, // white: the ski jump (src/skijump.js)
 	fb: { col: '#c8f03c', name: 'Jalgpall', act: 'Peatu ringis: 2 minutit, löö väravaid' }, // lime: car football in A. Le Coq Arena (src/football.js)
 	fuel: { col: '#ffc400', name: 'Tankla', act: 'Peatu katuse all' },
-	charge: { col: '#b6ffd0', name: 'Laadija', act: 'Peatu laadimiskohal elektriautoga' }, // pale mint, with a bolt: EV chargers (src/charge-stations.js)
-	wash: { col: '#8ad8ff', name: 'Pesula', act: 'Sõida sisse või peatu boksis' }, // light blue: water (src/wash.js)
-	shop: { col: '#d9b38c', name: 'Töökoda', act: 'Sõida uksest sisse' }, // tan, with a spanner: car repair workshops, the tuning shops (src/workshops.js)
-	food: { col: '#ff7a1a', name: 'Söögikoht', act: 'Peatu söögikoha ees' },
+	charge: { col: '#22e07a', name: 'Laadija', act: 'Peatu laadimiskohal elektriautoga' }, // green square with a bolt (map.js drawPoi; was pale mint, 21 Dec 2026): EV chargers (src/charge-stations.js)
+	wash: { col: '#2f9bff', name: 'Pesula', act: 'Sõida sisse või peatu boksis' }, // blue drop with waves on the maps: water (src/wash.js)
+	shop: { col: '#b8c2d0', name: 'Töökoda', act: 'Sõida uksest sisse' }, // steel; on the maps a dark hexagon (a nut) with an amber edge and a spanner: car repair workshops, the tuning shops (src/workshops.js)
+	food: { col: '#ff4a1c', name: 'Söögikoht', act: 'Peatu söögikoha ees' }, // red-orange disc with fork and knife on the maps
 	courier: { col: '#ff7a1a', name: 'Polt', act: 'Vii toit kliendile' }, // the courier firm (courier.js POLT)
 	token: { col: '#3b9dff', name: 'Linnamärk', act: 'Sõida märgist läbi' },
 	patrol: { col: '#e5484d', name: 'Kaardipatrull', act: 'Vajuta B: kas viga on parandatud?' }, // map faults (main.js patrol, 14 Dec 2026)

@@ -11,7 +11,7 @@ export const classRange = l => { const i = CLASSES.findIndex( c => c[ 0 ] === l 
 
 // the badge: the class letter on its colour, the index beside it. pi: the index a result was driven with (tuned cars later);
 // without it the car's factory one. null for something that is no car (Kaardipatrull's rows).
-export function piBadge( car, pi ) {
+export function piBadge( car, pi, classOnly = false ) { // classOnly: the letter alone (live name tags, Martin 21 Dec 2026)
 
 	const n = pi || stockPi( car );
 	if ( ! n ) return null;
@@ -19,7 +19,7 @@ export function piBadge( car, pi ) {
 	e.className = 'pi pi-' + l; e.setAttribute( 'aria-label', `${l} ${n}` );
 	const a = document.createElement( 'strong' ), b = document.createElement( 'var' );
 	a.textContent = l; b.textContent = n;
-	e.append( a, b );
+	if ( classOnly ) { e.classList.add( 'solo' ); e.append( a ); } else e.append( a, b );
 	return e;
 
 }

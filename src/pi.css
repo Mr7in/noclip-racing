@@ -1,6 +1,7 @@
 /* Car classes (src/pi.js): the badge, the garage row with its "?", the explainer card, the class filter over a board */
 .pi { --c:#b9bec9; --on:#14161c; display:inline-flex !important; flex:none; align-items:stretch; width:max-content; height:1.5em; font:700 1rem/1.5 'Barlow Condensed',sans-serif !important; letter-spacing:0 !important; background:#0d0f14; border-radius:.2em; overflow:hidden; vertical-align:middle; text-shadow:none; color:#fff !important; }
 .pi strong { width:1.6em; text-align:center; font-weight:700; background:var(--c); color:var(--on); clip-path:polygon(0 0,100% 0,80% 100%,0 100%); }
+.pi.solo strong { clip-path:none; }
 .pi var { font-style:normal; font-variant-numeric:tabular-nums; padding:0 .45em 0 .2em; }
 .pi-D { --c:#aeb4c0; } .pi-C { --c:#7cc96b; } .pi-B { --c:#5aa9f2; } .pi-A { --c:#f5b041; } .pi-S { --c:#e5484d; --on:#fff; }
 /* R: the letter on white, the chequered flag after it */

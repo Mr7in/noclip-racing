@@ -40,7 +40,7 @@ import { Skids } from './skids.js';
 import { Smoke } from './smoke.js';
 import { ShopSigns } from './shopsigns.js';
 import { Ads } from './ads.js';
-import { TileMap, worldToEN, enToWorld, tileGen, warmOverview, prefetchTiles, setMapTheme, mapTheme, ME_COL } from './map.js';
+import { TileMap, worldToEN, enToWorld, tileGen, warmOverview, prefetchTiles, setMapTheme, mapTheme, ME_COL, drawPoi, POI_COL } from './map.js';
 import { Nav, navText, navIcon, fmtNavD } from './nav.js';
 import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
@@ -6325,6 +6325,7 @@ function drawTacho() {
 // ---------- maps ----------
 const mini = new TileMap( $( 'mini' ), { labels: true, rotate: false } );
 const big = new TileMap( $( 'bigc' ), { labels: true, rotate: false } );
+mini.ico = isTouch ? 1.5 : 1.25; big.ico = 1.2; // service markers bigger on the small minimap (Martin, 21 Dec 2026: could not tell them apart)
 big.places = PLACES.map( p => { const { E, N } = toLest( p.lat, p.lon ); return { name: p.name, E, N }; } );
 big.cursor = true;
 big.bound = mini.bound = 1; // in colour: where you can drive and teleport; grey: outside the game
@@ -7176,6 +7177,14 @@ const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti sta
 const LG_INFO = [ [ 'Sina', 'me' ], [ 'Eesmärk', 'goal' ], [ 'Juba käidud', 'done' ], [ 'Mänguala piir', 'edge' ] ];
 big.off = mini.off = new Set( LG.off );
 setMapTheme( store.get( 'mapth', 'dark' ) ); // the map's own style, dark or light (src/map2d.js THEMES), for the minimap, the big map and the menu's maps
+const poiSw = {};
+function poiSwatch( k ) { // the legend's swatch: the map's own marker (map.js drawPoi), drawn once
+
+	if ( poiSw[ k ] ) return poiSw[ k ];
+	const c = document.createElement( 'canvas' ); c.width = c.height = 40;
+	drawPoi( c.getContext( '2d' ), k, 20, 20, 2.3 ); return ( poiSw[ k ] = c.toDataURL() );
+
+}
 function mapLegend() {
 
 	const el = $( 'bm-legend' );
@@ -7184,7 +7193,7 @@ function mapLegend() {
 	$( 'bm-lg' ).classList.toggle( 'on', LG.open );
 	if ( ! LG.open ) return;
 	el.innerHTML = `<h4>${t( 'Legend' )}<small>${t( isTouch ? 'puuduta, et peita' : 'kliki, et peita' )}</small></h4>` +
-		LG_ROWS.map( ( [ k, name, shape ] ) => `<button data-lg="${k}" class="${big.off.has( k ) ? 'off' : ''}"><i class="${shape || ( k === 'fuel' || k === 'charge' ? 'sq' : 'dot' )}" style="--c:${KINDS[ k ] ? KINDS[ k ].col : '#2c9bff'}"></i>${t( name || KINDS[ k ].name )}</button>` ).join( '' ) +
+		LG_ROWS.map( ( [ k, name, shape ] ) => `<button data-lg="${k}" class="${big.off.has( k ) ? 'off' : ''}">${POI_COL[ k ] ? `<i class="poi" style="background-image:url(${poiSwatch( k )})"></i>` : `<i class="${shape || 'dot'}" style="--c:${KINDS[ k ] ? KINDS[ k ].col : '#2c9bff'}"></i>`}${t( name || KINDS[ k ].name )}</button>` ).join( '' ) +
 		'<hr>' + LG_INFO.map( ( [ name, shape ] ) => `<div><i class="${shape}" style="--c:${shape === 'done' ? DONE_COL : ME_COL}"></i>${t( name )}</div>` ).join( '' );
 	for ( const b of el.querySelectorAll( 'button' ) ) b.onclick = () => {
 

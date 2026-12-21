@@ -147,12 +147,16 @@ export function initAchNotice( o ) {
 
 	const q = []; let left = 0, gap = 0;
 	const box = o.$( 'achn' );
+	// Phones (21 Dec 2026, Martin): the notice in the middle hid the road. On a touch screen it is a thin strip at the very top
+	// edge that stands in for the top HUD (mode box, street name, XP chip) while it shows; CSS body.touch #achn places it.
+	const phone = () => document.body.classList.contains( 'touch' );
+	const place = () => { box.style.top = phone() ? '' : o.top() + 'px'; };
 	function show( badge, small, name, sub ) {
 
 		box.innerHTML = '';
-		const tx = el( 'span', 'tx' ); tx.append( el( 'small', '', small ), el( 'b', '', name ) ); if ( sub ) tx.append( el( 'span', '', sub ) );
+		const tx = el( 'span', 'tx' ); tx.append( el( 'small', '', small ), el( 'b', '', name ) ); if ( sub && ! phone() ) tx.append( el( 'span', '', sub ) );
 		box.append( badge, tx );
-		box.style.top = o.top() + 'px'; box.classList.add( 'on' ); left = 4.5; o.sound();
+		place(); box.classList.add( 'on' ); document.body.classList.add( 'achn-on' ); left = phone() ? 3.5 : 4.5; o.sound();
 
 	}
 
@@ -165,7 +169,7 @@ export function initAchNotice( o ) {
 		},
 		tick( dt ) {
 
-			if ( left > 0 ) { left -= dt; box.style.top = o.top() + 'px'; if ( left <= 0 ) { box.classList.remove( 'on' ); gap = 0.5; } return; }
+			if ( left > 0 ) { left -= dt; place(); if ( left <= 0 ) { box.classList.remove( 'on' ); document.body.classList.remove( 'achn-on' ); gap = 0.5; } return; }
 			if ( ( gap -= dt ) > 0 || ! q.length || o.busy() ) return;
 			if ( q.length > 3 ) {
 
