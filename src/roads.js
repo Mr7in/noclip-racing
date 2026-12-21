@@ -1783,10 +1783,13 @@ export class Roads {
 			parking: surfaceMat( T.asphalt, - 0.25, - 3, 1 ),
 			paving: surfaceMat( T.paving, - 0.5, - 5.5, 0.45 ), // over the asphalt where they meet (base map islands and footways)
 			cobble: surfaceMat( T.cobble, - 0.5, - 5, 0.4 ), // over the asphalt where the two lie level (a sett street on an asphalt junction, a sett crossing over a lane): with one offset they fought in blotches (flat.py, 21 Dec 2026)
-			gravel: surfaceMat( T.gravel, - 0.25, - 2 ),
+			// no two surfaces that can lie level share one offset (flat.py, 21 Dec 2026: a gravel track over sand, a kerb's top over the asphalt of
+			// a street it runs into, an asphalt footway through a paved yard fought within 3 mm): the track over the sand over the turf
+			gravel: surfaceMat( T.gravel, - 0.25, - 2.5 ),
 			sand: surfaceMat( T.sand, - 0.25, - 2 ),
-			turf: surfaceMat( T.turf, - 0.25, - 2 ),
-			kerb: kerbMat( fxLit( new THREE.MeshLambertMaterial( { map: T.kerb, color: 0xfafaf8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.5, polygonOffsetUnits: - 4 } ) ) ),
+			turf: surfaceMat( T.turf, - 0.25, - 1.5 ),
+			// (under the asphalt where a kerb's top runs level into another street's lanes; still over the car parks)
+			kerb: kerbMat( fxLit( new THREE.MeshLambertMaterial( { map: T.kerb, color: 0xfafaf8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.5, polygonOffsetUnits: - 3.5 } ) ) ),
 			mark: fxLit( new THREE.MeshLambertMaterial( { color: 0xf3f3ee, side: THREE.DoubleSide, emissive: 0x303030, polygonOffset: true, polygonOffsetFactor: - 1, polygonOffsetUnits: - 8 } ), 1.25 ), // paint is a little glossier than the asphalt
 			// the darker bands where the tyres run (traced paint only): a thin dark film, soft enough to read as worn asphalt
 			wear: wearMat(),
@@ -1794,7 +1797,7 @@ export class Roads {
 		// (car parks and yards are the same asphalt as the street: a 10 % darker tint came out a third darker after the tone
 		// curve, so every yard, driveway and car park lay on the street as a dark grey patch)
 		// asphalt footways (Tallinn base map): the same asphalt, lighter than the carriageway, as pavements are without the traffic
-		this.mats.walk = surfaceMat( T.asphalt, - 0.5, - 5.5, 1 );
+		this.mats.walk = surfaceMat( T.asphalt, - 0.5, - 6, 1 ); // (over the paving where a footway crosses a paved yard level with it)
 		this.mats.walk.emissive.setHex( 0x262626 );
 		// manhole and drain covers: dark cast iron, a little shine
 		this.mats.iron = new THREE.MeshStandardMaterial( { color: 0x34322f, roughness: 0.55, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 6 } );

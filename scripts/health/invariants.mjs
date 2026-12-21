@@ -494,6 +494,10 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	for ( const m of src.matchAll( /^\s*(\w+): surfaceMat\( T\.\w+, ([-\d. ]+), ([-\d. ]+)/gm ) ) off[ m[ 1 ] ] = m[ 2 ].replace( / /g, '' ) + '|' + m[ 3 ].replace( / /g, '' );
 	assert.ok( off.asphalt && off.cobble, 'roads.js surfaceMat offsets read: ' + JSON.stringify( off ) );
 	assert.notEqual( off.cobble, off.asphalt, 'cobble and asphalt share a polygon offset: they fight where they lie level' );
+	// and none of the others either (21 Dec 2026, 08:14 run: kerb and asphalt 6 600 m2, paving and the asphalt footway 3 900 m2, gravel and sand 470 m2 level with one offset)
+	const w = src.match( /this\.mats\.walk = surfaceMat\( T\.\w+, ([-\d. ]+), ([-\d. ]+)/ ), k = src.match( /kerb: kerbMat\([^\n]*polygonOffsetFactor: ([-\d. ]+), polygonOffsetUnits: ([-\d. ]+)/ );
+	assert.ok( w && k, 'walk and kerb offsets read' ); off.walk = w[ 1 ].replace( / /g, '' ) + '|' + w[ 2 ].replace( / /g, '' ); off.kerb = k[ 1 ].replace( / /g, '' ) + '|' + k[ 2 ].replace( / /g, '' );
+	for ( const a of Object.keys( off ) ) for ( const b of Object.keys( off ) ) if ( a < b && ! ( a === 'asphalt' && b === 'parking' ) ) assert.notEqual( off[ a ], off[ b ], `${ a } and ${ b } share a polygon offset: they fight where they lie level` );
 	console.log( 'street surface offsets: ' + JSON.stringify( off ) );
 
 }
