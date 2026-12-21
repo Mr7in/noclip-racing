@@ -682,3 +682,6 @@ paths:
   (malls #2b2e33 against the accent colours: about 500 places map-wide). Do not take that rule out to find a "fight" again.
 - Looked at and left: sea vs ground (`roads:Standard#23424c` / world.ground, 2 000 m2) is the 5 m ground mesh crossing the open sea's plane (-0.14) and the chunk water along every shore at a shallow angle. Dropping
   the bed under sea-level water from the sea plane and lifting dry land 4 cm over it did not help (Pirita 6_-5 303 -> 389 m2): the crossing stays a band on a 5 m mesh. Wants a finer shore, not an offset.
+- Same night: a gravel track or path (kind 4+, OSM `surface` gravel) across the base map's asphalt (carriageway 4, car park 3, yard 0) where no car way's ribbon is crossed it the same way (9222,-324: sand-coloured
+  blotches in the street; 6626,-1893). The crossing rule (`xing`) asks `T4` (those area types, by cell) as well as the ribbons: such a path is laid in 1 m rows and its corners over the base map's asphalt go PAVE_SINK under.
+  5 squares asphalt / gravel 332 -> 100 m2, all pairs 868 -> 522; lanes.py and holes.py the same 5: no new place. Pictures before / after at 2 places. Test: invariants.mjs 34, golden.json 2 places.

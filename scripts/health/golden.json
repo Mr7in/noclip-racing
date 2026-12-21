@@ -768,5 +768,19 @@
   "z": -443.3,
   "what": "junction asphalt hull over the setts street, asphalt blotches",
   "check": "flat.py: no roads.asphalt / roads.cobble place over 10 m2 here"
+ },
+ {
+  "id": "gravel-xing-9222",
+  "x": 9222.3,
+  "z": -324.3,
+  "what": "gravel track across the base map carriageway: sand-coloured blotches in the asphalt",
+  "check": "flat.py: no roads.asphalt / roads.gravel place over 10 m2 here"
+ },
+ {
+  "id": "gravel-xing-6626",
+  "x": 6625.8,
+  "z": -1892.8,
+  "what": "gravel path across the street on the base map carriageway",
+  "check": "flat.py: no roads.asphalt / roads.gravel place over 10 m2 here"
  }
 ]

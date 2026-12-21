@@ -577,4 +577,14 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'junction hulls under setts: ok' );
 
 }
+// 34. A gravel track or path across the base map's asphalt (carriageway, car park, yard) where no car way's ribbon is goes under it like a crossing (21 Dec 2026, detector 4:
+// asphalt / gravel crossed a cm over, a cm under; 5 squares 332 -> 100 m2, 9222,-324; 6626,-1893).
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /A4\[ j \* N \+ i \] \|= bit; if \( bit === 1 \) T4\[ j \* N \+ i \] = 1;/, 'T4 holds the base map asphalt (types 4, 3, 0)' );
+	assert.match( roads, /if \( xing \) \{ const P = b\.p\.a; for \( let k = m\.p;[^}]*inX\([^}]*PAVE_SINK/, 'a path across the base map asphalt goes under it (inX)' );
+	console.log( 'gravel across base map asphalt: ok' );
+
+}
 console.log( 'map invariants: ok' );

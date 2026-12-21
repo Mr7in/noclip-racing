@@ -2883,6 +2883,7 @@ export class Roads {
 		// (Telliskivi, Kaardipatrull mxnajun1). So does a base map yard or car park (type 0) lying right against the carriageway
 		// with no footway between: the car park is flush with the street (Kristiine, Kaardipatrull mxn52trx)
 		const A4 = d.a && d.a.length ? new Uint8Array( N * N ) : null;
+		const T4 = A4 ? new Uint8Array( N * N ) : null; // the base map's asphalt (carriageway 4, OSM parking 3, yards 0): a gravel track across it goes under (xing)
 		if ( A4 ) for ( const [ type, flat ] of d.a ) {
 
 			if ( type !== 4 && type !== 3 && type !== 0 && type !== 2 && type !== 5 && type !== 6 ) continue;
@@ -2896,7 +2897,7 @@ export class Roads {
 				xs.length = 0;
 				for ( let a = 0, b = P.length - 1; a < P.length; b = a ++ ) if ( ( P[ a ][ 1 ] > py ) !== ( P[ b ][ 1 ] > py ) ) xs.push( ( P[ b ][ 0 ] - P[ a ][ 0 ] ) * ( py - P[ a ][ 1 ] ) / ( P[ b ][ 1 ] - P[ a ][ 1 ] ) + P[ a ][ 0 ] );
 				xs.sort( ( p, q ) => p - q );
-				for ( let m = 0; m + 1 < xs.length; m += 2 ) for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 ); i ++ ) A4[ j * N + i ] |= bit;
+				for ( let m = 0; m + 1 < xs.length; m += 2 ) for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 ); i ++ ) { A4[ j * N + i ] |= bit; if ( bit === 1 ) T4[ j * N + i ] = 1; }
 
 			}
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
@@ -4151,9 +4152,12 @@ export class Roads {
 				// A footway of paving, setts or gravel across a car street's asphalt (a crossing) lay draped on the ground's grid, the street on its raster:
 				// the two crossed a cm over, a cm under and paving showed in the asphalt in blotches (flat.py, 21 Dec 2026, -9944,14105). It is laid in 1 m
 				// rows there and every corner of it inside the street's drawn asphalt goes PAVE_SINK under (the car is on the street there anyway).
-				const xing = inRib0 && b !== B.asphalt && pts.some( ( q, k ) => { if ( ! k ) return false; const p0 = pts[ k - 1 ], n = Math.ceil( Math.hypot( q[ 0 ] - p0[ 0 ], q[ 1 ] - p0[ 1 ] ) * 2 ); for ( let e = 0; e <= n; e ++ ) if ( inRib0( p0[ 0 ] + ( q[ 0 ] - p0[ 0 ] ) * e / n - ox, oz - p0[ 1 ] - ( q[ 1 ] - p0[ 1 ] ) * e / n ) ) return true; return false; } );
+				// (21 Dec 2026) The same over the base map's asphalt (carriageway, car park, yard: `T4`) where no car way's ribbon is: a gravel track the city's base map
+				// draws as carriageway or yard crossed its asphalt (flat.py: asphalt / gravel 1 600 m2, 9222,-324; 6626,-1893)
+				const inX = T4 ? ( a, b ) => { if ( inRib0 && inRib0( a, b ) ) return true; const i = Math.floor( a ), j = Math.floor( b ); return i >= 0 && j >= 0 && i < N && j < N && T4[ j * N + i ] === 1; } : inRib0;
+				const xing = inX && b !== B.asphalt && pts.some( ( q, k ) => { if ( ! k ) return false; const p0 = pts[ k - 1 ], n = Math.ceil( Math.hypot( q[ 0 ] - p0[ 0 ], q[ 1 ] - p0[ 1 ] ) * 2 ); for ( let e = 0; e <= n; e ++ ) if ( inX( p0[ 0 ] + ( q[ 0 ] - p0[ 0 ] ) * e / n - ox, oz - p0[ 1 ] - ( q[ 1 ] - p0[ 1 ] ) * e / n ) ) return true; return false; } );
 				b.strip( pts, - hw, hw, 0.06, xing ? 1 : 4 );
-				if ( xing ) { const P = b.p.a; for ( let k = m.p; k + 2 < b.p.length; k += 3 ) if ( inRib0( P[ k ] - ox, oz - P[ k + 2 ] ) ) P[ k + 1 ] -= PAVE_SINK; }
+				if ( xing ) { const P = b.p.a; for ( let k = m.p; k + 2 < b.p.length; k += 3 ) if ( inX( P[ k ] - ox, oz - P[ k + 2 ] ) ) P[ k + 1 ] -= PAVE_SINK; }
 				yield* offLane( b, m, 0.06, GRIDS );
 				if ( ! c.alive ) return;
 				continue;
