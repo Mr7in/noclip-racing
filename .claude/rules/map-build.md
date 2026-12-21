@@ -487,3 +487,17 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
   cuts them like extra.json's passages (mesh, photo walls, collision). Shorter cuts (corners, a way along a wall) are left. houses.py leaves these boxes out: 102 -> 51 cuts, 996 -> 158 m.
 - passageCaps: a building wholly under the headroom (a low slab, a shed) gets no ceiling or walls any more (it hung in the air at -702,3881).
 - Test: invariants.mjs 26, golden.json `house-passage-*`. Pictures before / after at 8 places; not driven through with physics. Not in DETS or the gate (no recall test yet).
+
+## Detector 4, near-coplanar surfaces: scripts/health/flat.py (21 Dec 2026, morning)
+- `python3 scripts/health/flat.py [N | "x,z" ... | list]` (the counting is roll-flat.js, about 15 s a 750 m square): every up-facing triangle of every visible mesh in the square (houses and instanced meshes out, the car out,
+  the ground's road mask and the water's shore mask honoured) on 0.5 m cells; two surfaces of different materials within 3 cm over one cell are a pair. A place counts the cells where the other surface shows: where the pair
+  CROSSES (each lies over the other somewhere in the place: draped on grids of different sizes) the smaller side, and cells within 3 mm with the SAME polygon offset (z-fighting at a distance; at 200 m a depth step is 8 mm).
+  A layer that stays on one side (paint, a decal with its own offset) is not counted, nor materials drawn alike on purpose (asphalt and parking; the 5 m ground and walls.js' fine ground). `latest/flat.json`, det `flat` in
+  store.mjs, `kattuvad pinnad` m2 in score.mjs; the gate refuses a square with more than 5 % + 2 m2 more (what loads first moves it a little).
+- Recall: with cc2146c5's `under` off (roads.js `under0 = null && ...`) it finds both marks of that commit (mxlvrkho -2300,1612: 29 m2 paving / parking; mxnalfo3 -1387,463: 48 m2 walk / paving), with it on neither.
+  No other Kaardipatrull mark describes a flicker, so the spec's five could not be had.
+- First 20 finds looked at in pictures: 9 real (sett and asphalt blotches 989,35; 1926,-639; -1441,355; -2596,2208; asphalt blobs on the airport apron 3599,2149; gravel teeth in a lane -900,935; paving squares in a
+  walk -2387,1540; 1669,-1418; an asphalt sliver in paving -3287,3240), 11 not seen (asphalt / parking before LOOK, kerb tops level with the street, paint, a fuel forecourt, a rail deck, three where the camera stood
+  inside something). 14 squares: 2 638 places, 9 728 m2, a third of it cobble against asphalt.
+- First cause, live: cobble had asphalt's offset (-0.5, -4); 2 600 of its 3 400 m2 lay within 3 mm. Cobble -0.5, -5 now (paving -5.5 still over it): 14 squares 9 728 -> 6 950 m2. invariants.mjs 27. Not seen in the
+  headless pictures (no z-fighting there); the blotches those show are the crossing part, which stays: a sett crossing or street end laid on another grid than the asphalt under it.

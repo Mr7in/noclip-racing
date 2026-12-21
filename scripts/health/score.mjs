@@ -37,10 +37,10 @@ export function score() {
 		}
 
 	}
-	const lanes = read( path.join( HERE, 'latest', 'lanes.json' ) ), steps = read( path.join( HERE, 'latest', 'steps.json' ) ), verdicts = read( path.join( HERE, 'latest', 'verdicts.json' ) ), holes = read( path.join( HERE, 'latest', 'holes.json' ) );
+	const lanes = read( path.join( HERE, 'latest', 'lanes.json' ) ), steps = read( path.join( HERE, 'latest', 'steps.json' ) ), verdicts = read( path.join( HERE, 'latest', 'verdicts.json' ) ), holes = read( path.join( HERE, 'latest', 'holes.json' ) ), flat = read( path.join( HERE, 'latest', 'flat.json' ) );
 	// a place judged "not a fault" or lying where the world was rebuilt after the survey stays out (verdicts: key "x_z" of the place)
 	const open = L => ( L || [] ).filter( s => { const v = verdicts[ Math.round( s[ 0 ] ) + '_' + Math.round( s[ 1 ] ) ]; return ! ( v && ( v.verdict === 'not_a_fault' || v.verdict === 'stale' ) ); } ).length;
-	const o = { total_km: 0, city_km: 0, tested_km: 0, clean_km: 0, places: 0, squares: 0, squares_all: 0, extra: { by: { lanes: 0, steps: 0 }, around: { tested_km: 0, clean_km: 0, places: 0 }, worst: [], holes: { places: 0, km: 0, squares: 0 } } }, per = {};
+	const o = { total_km: 0, city_km: 0, tested_km: 0, clean_km: 0, places: 0, squares: 0, squares_all: 0, extra: { by: { lanes: 0, steps: 0 }, around: { tested_km: 0, clean_km: 0, places: 0 }, worst: [], holes: { places: 0, km: 0, squares: 0 }, flat: { places: 0, m2: 0, squares: 0 } } }, per = {};
 	for ( const [ key, k ] of km ) {
 
 		const [ ix, iz ] = key.split( '_' ).map( Number ), city = inCity( ix * S + S / 2, iz * S + S / 2 );
@@ -48,15 +48,18 @@ export function score() {
 		// holes and pokes in the carriageway (holes.py): a count of its own beside the headline
 		const H = holes[ key ], h = H ? open( H.holes ) : undefined;
 		if ( H && city ) { o.extra.holes.places += h; o.extra.holes.km += k; o.extra.holes.squares ++; }
-		const r = lanes[ key ] || steps[ key ]; if ( ! r ) { if ( H ) per[ key ] = { km: + k.toFixed( 3 ), h, city }; continue; }
+		// surfaces that fight in the depth buffer (flat.py, detector 4): square metres where the other surface shows, beside the headline
+		const F = flat[ key ], fo = F ? ( F.flat || [] ).filter( s => open( [ s ] ) ) : null, f = fo ? + fo.reduce( ( a, s ) => a + s[ 2 ], 0 ).toFixed( 1 ) : undefined;
+		if ( F && city ) { o.extra.flat.places += fo.length; o.extra.flat.m2 += f; o.extra.flat.squares ++; }
+		const r = lanes[ key ] || steps[ key ]; if ( ! r ) { if ( H || F ) per[ key ] = { km: + k.toFixed( 3 ), h, f, city }; continue; }
 		const n = open( r.steps );
 		const clean = k - Math.min( k, n * PER_PLACE );
-		per[ key ] = { km: + k.toFixed( 3 ), n, h, city };
+		per[ key ] = { km: + k.toFixed( 3 ), n, h, f, city };
 		if ( city ) { o.tested_km += k; o.clean_km += clean; o.places += n; o.squares ++; o.extra.by[ lanes[ key ] ? 'lanes' : 'steps' ] ++; if ( n ) o.extra.worst.push( [ key, n ] ); }
 		else { o.extra.around.tested_km += k; o.extra.around.clean_km += clean; o.extra.around.places += n; }
 
 	}
-	o.extra.holes.km = + o.extra.holes.km.toFixed( 2 );
+	o.extra.holes.km = + o.extra.holes.km.toFixed( 2 ); o.extra.flat.m2 = Math.round( o.extra.flat.m2 );
 	o.extra.worst = o.extra.worst.sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 12 );
 	for ( const k of [ 'total_km', 'city_km', 'tested_km', 'clean_km' ] ) o[ k ] = + o[ k ].toFixed( 2 );
 	for ( const k of [ 'tested_km', 'clean_km' ] ) o.extra.around[ k ] = + o.extra.around[ k ].toFixed( 2 );
@@ -73,6 +76,7 @@ export const line = o => `Hüppeid ${ ( 100 * o.places / Math.max( 1e-9, o.teste
 //   no square that was rolled before and after has more places than before, unless the caller names it (--allow key,key: with a reason in the commit)
 //   the jump-free kilometres over the squares rolled both times have not fallen
 //   no square looked at by holes.py before and after has more holes and pokes
+//   no square looked at by flat.py before and after has more fighting surface than before + 5 % + 2 m2 (what loads first moves it a little)
 export function gate( before, after, allow = [] ) {
 
 	const bad = [];
@@ -82,6 +86,7 @@ export function gate( before, after, allow = [] ) {
 
 		const q = after.per[ key ]; if ( ! q ) { bad.push( `ruut ${ key } oli testitud, nüüd pole` ); continue; }
 		if ( p.h !== undefined && q.h > p.h && ! allow.includes( key ) ) bad.push( `ruut ${ key }: auke ja läbitorkeid ${ p.h } -> ${ q.h }` );
+		if ( p.f !== undefined && q.f > p.f * 1.05 + 2 && ! allow.includes( key ) ) bad.push( `ruut ${ key }: kattuvaid pindu ${ p.f } -> ${ q.f } m2` );
 		if ( p.n === undefined || q.n === undefined ) { if ( p.n !== undefined ) bad.push( `ruut ${ key } oli testitud, nüüd pole` ); continue; }
 		b += p.km - Math.min( p.km, p.n * PER_PLACE ); a += q.km - Math.min( q.km, q.n * PER_PLACE );
 		if ( q.n > p.n && ! allow.includes( key ) ) bad.push( `ruut ${ key }: kohti ${ p.n } -> ${ q.n }` );
@@ -100,7 +105,7 @@ if ( process.argv[ 1 ] === fileURLToPath( import.meta.url ) ) {
 	else {
 
 		console.log( line( o ) );
-		console.log( `augud ja läbitorked: ${ o.extra.holes.places } kohta ${ o.extra.holes.km } km-l (${ o.extra.holes.squares } / ${ o.squares_all } linna ruutu)\nümbrus: ${ o.extra.around.clean_km } / ${ o.extra.around.tested_km } km, kohti ${ o.extra.around.places } | ruute ${ o.squares } / ${ o.squares_all } (lanes ${ o.extra.by.lanes }, steps ${ o.extra.by.steps }) | halvimad: ${ o.extra.worst.slice( 0, 6 ).map( w => w.join( ':' ) ).join( ' ' ) }` );
+		console.log( `augud ja läbitorked: ${ o.extra.holes.places } kohta ${ o.extra.holes.km } km-l (${ o.extra.holes.squares } / ${ o.squares_all } linna ruutu)\nkattuvad pinnad: ${ o.extra.flat.m2 } m2, ${ o.extra.flat.places } kohta (${ o.extra.flat.squares } / ${ o.squares_all } linna ruutu)\nümbrus: ${ o.extra.around.clean_km } / ${ o.extra.around.tested_km } km, kohti ${ o.extra.around.places } | ruute ${ o.squares } / ${ o.squares_all } (lanes ${ o.extra.by.lanes }, steps ${ o.extra.by.steps }) | halvimad: ${ o.extra.worst.slice( 0, 6 ).map( w => w.join( ':' ) ).join( ' ' ) }` );
 
 	}
 	const g = arg.indexOf( '--gate' );

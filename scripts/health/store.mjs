@@ -11,10 +11,10 @@ const HERE = path.dirname( fileURLToPath( import.meta.url ) ), LATEST = path.joi
 const BASE = process.env.MAP_BASE || 'https://tallinn.racing';
 // the write key: MAP_KEY, or the file /home/claude/.mapkey (outside the repo; a shell variable does not last between an agent's commands)
 export const mapKey = () => process.env.MAP_KEY || ( fs.existsSync( process.env.MAP_KEY_FILE || '/home/claude/.mapkey' ) ? fs.readFileSync( process.env.MAP_KEY_FILE || '/home/claude/.mapkey', 'utf8' ).trim() : '' );
-export const DETS = { lidar: 'boxes.json', steps: 'steps.json', lanes: 'lanes.json', holes: 'holes.json' }; // detector -> its file { "ix_iz": { x, z, at, ... } }
+export const DETS = { lidar: 'boxes.json', steps: 'steps.json', lanes: 'lanes.json', holes: 'holes.json', flat: 'flat.json' }; // detector -> its file { "ix_iz": { x, z, at, ... } }
 const read = f => fs.existsSync( f ) ? JSON.parse( fs.readFileSync( f, 'utf8' ) ) : {};
 const write = ( f, d ) => { fs.mkdirSync( path.dirname( f ), { recursive: true } ); fs.writeFileSync( f, JSON.stringify( d ) ); };
-const count = ( det, v ) => det === 'lidar' ? ( v.finds || [] ).length : ( v.steps || v.holes || [] ).length;
+const count = ( det, v ) => det === 'lidar' ? ( v.finds || [] ).length : ( v.steps || v.holes || v.flat || [] ).length;
 async function get( q ) { const r = await fetch( BASE + '/api/map/' + q ); if ( ! r.ok ) throw Error( q + ' ' + r.status ); return r.json(); }
 async function post( body ) {
 

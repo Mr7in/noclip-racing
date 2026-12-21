@@ -1782,7 +1782,7 @@ export class Roads {
 			asphalt: surfaceMat( T.asphalt, - 0.5, - 4, 1 ),
 			parking: surfaceMat( T.asphalt, - 0.25, - 3, 1 ),
 			paving: surfaceMat( T.paving, - 0.5, - 5.5, 0.45 ), // over the asphalt where they meet (base map islands and footways)
-			cobble: surfaceMat( T.cobble, - 0.5, - 4, 0.4 ),
+			cobble: surfaceMat( T.cobble, - 0.5, - 5, 0.4 ), // over the asphalt where the two lie level (a sett street on an asphalt junction, a sett crossing over a lane): with one offset they fought in blotches (flat.py, 21 Dec 2026)
 			gravel: surfaceMat( T.gravel, - 0.25, - 2 ),
 			sand: surfaceMat( T.sand, - 0.25, - 2 ),
 			turf: surfaceMat( T.turf, - 0.25, - 2 ),

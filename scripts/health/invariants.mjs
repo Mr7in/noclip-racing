@@ -486,4 +486,15 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( `house passages: ${ HP.length } boxes` );
 
 }
+// 27. Two street surfaces laid level on one raster do not share a depth offset (21 Dec 2026, detector 4, scripts/health/flat.py: a sett street on an asphalt junction, a sett crossing
+// over a lane, 2 600 m2 of cobble and asphalt within 3 mm in 14 squares fought in blotches from a hundred metres out). Those that are drawn alike on purpose (asphalt, parking) may.
+{
+
+	const src = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' ), off = {};
+	for ( const m of src.matchAll( /^\s*(\w+): surfaceMat\( T\.\w+, ([-\d. ]+), ([-\d. ]+)/gm ) ) off[ m[ 1 ] ] = m[ 2 ].replace( / /g, '' ) + '|' + m[ 3 ].replace( / /g, '' );
+	assert.ok( off.asphalt && off.cobble, 'roads.js surfaceMat offsets read: ' + JSON.stringify( off ) );
+	assert.notEqual( off.cobble, off.asphalt, 'cobble and asphalt share a polygon offset: they fight where they lie level' );
+	console.log( 'street surface offsets: ' + JSON.stringify( off ) );
+
+}
 console.log( 'map invariants: ok' );
