@@ -165,8 +165,9 @@ export class Silja {
 		// frames (every 2.6 m), deck beams under the ceiling, strip lights between the beams
 		for ( let x = L0 + 1.3; x < L1 - 0.5; x += 2.6 ) {
 
-			for ( const sd of [ - 1, 1 ] ) box( mats.beam, x, FLOOR + H / 2, sd * ( HALF - 0.12 ), 0.25, H, 0.24 );
-			box( mats.beam, x, top - 0.25, 0, 0.3, 0.5, HALF * 2 );
+			// (frames and beams run 5 cm into the floor and the ceiling: flush, their ends lay in its face and fought there, flat.py 21 Dec 2026)
+			for ( const sd of [ - 1, 1 ] ) box( mats.beam, x, FLOOR + H / 2, sd * ( HALF - 0.12 ), 0.25, H + 0.1, 0.24 );
+			box( mats.beam, x, top - 0.225, 0, 0.3, 0.55, HALF * 2 );
 
 		}
 

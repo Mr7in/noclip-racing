@@ -199,16 +199,18 @@ export class Wash {
 			const H = 4.3, DW = Math.min( 3.6, w.w / w.bays - 0.9 ), DH = 3.0, base = yMin - 0.5, host = ! w.cut; // host: the lane runs through a building the game built elsewhere (Kristiine)
 			if ( ! host ) {
 
+				// (the walls run 5 cm up into the roof slab: their tops lay in its underside and fought there, flat.py 21 Dec 2026)
+
 				// the hall: two long walls, a flat roof, an end wall with a door a lane (the far end shut where the car backs out)
-				for ( const s of [ - 1, 1 ] ) box( w.l, y0 + H - base, 0.24, 0, s * ( HW - 0.12 ), base, mWall, true );
+				for ( const s of [ - 1, 1 ] ) box( w.l, y0 + H + 0.05 - base, 0.24, 0, s * ( HW - 0.12 ), base, mWall, true );
 				box( w.l + 0.5, 0.26, w.w + 0.5, 0, 0, y0 + H, mSteel );
 				for ( const e of [ - 1, 1 ] ) {
 
 					const a = e * ( HL - 0.12 );
-					if ( e > 0 && ! w.thru ) { box( 0.24, y0 + H - base, w.w, a, 0, base, mWall, true ); continue; }
+					if ( e > 0 && ! w.thru ) { box( 0.24, y0 + H + 0.05 - base, w.w, a, 0, base, mWall, true ); continue; }
 					let c0 = - HW;
-					for ( const lc of L ) { box( 0.24, y0 + H - base, lc - DW / 2 - c0, a, ( c0 + lc - DW / 2 ) / 2, base, mWall, true ); c0 = lc + DW / 2; box( 0.24, H - DH, DW, a, lc, y0 + DH, mWall ); box( 0.3, 0.14, DW + 0.3, a, lc, y0 + DH - 0.14, mFrame, false, true ); for ( const s of [ - 1, 1 ] ) box( 0.3, DH, 0.14, a, lc + s * ( DW / 2 + 0.07 ), y0, mFrame, false, true ); }
-					box( 0.24, y0 + H - base, HW - c0, a, ( c0 + HW ) / 2, base, mWall, true );
+					for ( const lc of L ) { box( 0.24, y0 + H + 0.05 - base, lc - DW / 2 - c0, a, ( c0 + lc - DW / 2 ) / 2, base, mWall, true ); c0 = lc + DW / 2; box( 0.24, H - DH + 0.05, DW, a, lc, y0 + DH, mWall ); box( 0.3, 0.14, DW + 0.3, a, lc, y0 + DH - 0.14, mFrame, false, true ); for ( const s of [ - 1, 1 ] ) box( 0.3, DH, 0.14, a, lc + s * ( DW / 2 + 0.07 ), y0, mFrame, false, true ); }
+					box( 0.24, y0 + H + 0.05 - base, HW - c0, a, ( c0 + HW ) / 2, base, mWall, true );
 					// the band with the name over the doors
 					box( 0.1, 0.9, w.w + 0.5, e * ( HL + 0.06 ), 0, y0 + H - 0.75, mBand );
 					letters( name, ink, 0.64, e * ( HL + 0.12 ), 0, y0 + H - 0.3, e < 0 ? 1 : - 1 );
