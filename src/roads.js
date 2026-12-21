@@ -2,7 +2,7 @@ import YARD from './ulemiste-yard.json';
 import { ribbonMask, inMask, fullMask } from './ribbons.js';
 import { AreaGrid, layOnGrid } from './area-grid.js';
 import { markOf, lips, lipsSteps, relay } from './relay.js';
-import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
+import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction, footLevel } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
 import { rimSeeds, clearOf } from './rim-seeds.js';
 import { quayLevel, onClimb } from './quay-level.js';
@@ -2784,6 +2784,10 @@ export class Roads {
 						}
 
 					}
+					// A map wall has one foot level a segment ( fy ): along a street that climbs beside it the strip between its kerb and the wall lay in
+					// treads as long as the segments, up to 0.45 m over the asphalt (378,1071, map regression, 21 Dec 2026). By a street at the foot's
+					// level the ground is at the street's own.
+					else yo = footLevel( V, N, x - ox, oz - z, ( bz - az ) / ( Math.hypot( bx - ax, bz - az ) || 1 ), ( bx - ax ) / ( Math.hypot( bx - ax, bz - az ) || 1 ), fy );
 					seedRW[ q ] = 1; seedY[ q ] = yo - W.smoothAt( x, z ) - ( TC ? TC[ q ] : 0 );
 
 				} );

@@ -35,11 +35,31 @@ export function bankHeight( x, z, y ) {
 	const dx = x - 5199, dz = z + 3334, len = Math.hypot( 32, 30 );
 	const along = Math.abs( ( dx * 32 + dz * 30 ) / len );
 	const across = ( dx * 30 - dz * 32 ) / len;
-	const t = Math.max( 0, ( along - 24 ) / 10, ( across - 1.8 ) / 5, ( -across - 2 ) / 5 );
+	// at the north east end the lidar's bank stays low further from the path (2.4 m at 5218,-3325, the game's 4.7: the paving down
+	// from the bridge lay 2 m over it, 21 Dec 2026): the taper there is 11 m wide. Nearer the bridge the abutment stands close by it.
+	const e = Math.min( 1, Math.max( 0, ( ( dx * 32 + dz * 30 ) / len - 15 ) / 4 ) );
+	const t = Math.max( 0, ( along - 24 ) / 10, ( across - 1.8 ) / ( 5 + 6 * e ), ( -across - 2 ) / 5 );
 	// The raised pavement and its drape add 12 to 26 cm to the supporting bed.
 	const bed = 1.36;
 	if ( t >= 1 || y <= bed ) return y;
 	return bed + ( y - bed ) * t * t * ( 3 - 2 * t );
+
+}
+
+// The ground's level at a cell ( u east, v north, metres in the chunk ) outside a map wall whose foot level is `foot`: that of the street
+// (raster V, N x N, NaN: none) next to it across the wall ( du, dv: the unit step away from it ), full to 2.5 m from the street, the foot's from 5 m on.
+// A street more than 0.7 m off the foot is another level.
+export function footLevel( V, N, u, v, du, dv, foot ) {
+
+	for ( let e = 0.5; e < 5; e += 0.5 ) for ( const s of [ 1, - 1 ] ) {
+
+		const i = Math.floor( u + du * e * s ), j = Math.floor( v + dv * e * s );
+		if ( i < 0 || j < 0 || i >= N || j >= N ) continue;
+		const y = V[ j * N + i ];
+		if ( y === y && Math.abs( y - foot ) < 0.7 ) return foot + ( y - foot ) * Math.min( 1, ( 5 - e ) / 2.5 );
+
+	}
+	return foot;
 
 }
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { widthFn, reachesDeck, bankHeight, yardHeight, nearJunction } from '../src/road-profile.js';
+import { widthFn, reachesDeck, bankHeight, yardHeight, nearJunction, footLevel } from '../src/road-profile.js';
 import { rollLanes } from './health/roll-lanes.js';
 
 import yard from '../src/ulemiste-yard.json' with { type: 'json' };
@@ -7,6 +7,17 @@ import yard from '../src/ulemiste-yard.json' with { type: 'json' };
 for ( const [x,z] of [[5215,-3319],[5183,-3349],[5199,-3334]] ) assert.equal( bankHeight( x, z, 4.9 ), 1.36 );
 assert.equal( bankHeight( 5199, -3334, -0.6 ), -0.6 );
 assert.equal( bankHeight( 5200, -3355, 5.4 ), 5.4 );
+assert.ok( Math.abs( bankHeight( 5218, -3325, 4.7 ) - 2.4 ) < 0.4 ); // the lidar's bank at the north east end
+assert.equal( bankHeight( 5215, -3329, 5.4 ), 5.4 ); // the abutment stays
+{ // the ground at a wall's foot follows the street beside it, not the segment's one level
+
+	const V = new Float32Array( 400 ).fill( NaN );
+	for ( let i = 0; i < 20; i ++ ) for ( let j = 0; j < 8; j ++ ) V[ j * 20 + i ] = 22 - i * 0.03;
+	const at = v => footLevel( V, 20, 10.5, v, 0, -1, 22.1 );
+	assert.ok( Math.abs( at( 8.5 ) - 21.7 ) < 1e-5 && at( 14.5 ) === 22.1 && at( 11.9 ) > 21.7 && at( 11.9 ) < 22.1 );
+	assert.equal( footLevel( V, 20, 10.5, 8.5, 0, -1, 24 ), 24 ); // another level
+
+}
 for ( const line of Object.values( yard ) ) {
 
 	assert.equal( line[ 0 ][ 3 ], 0 );

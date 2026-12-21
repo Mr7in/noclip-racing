@@ -464,3 +464,15 @@ paths:
   roads.js `underAt` (right after wayIds) puts every ground car way piece no longer than `len` whose line passes within 2 m of a point into
   UNDER / UNDER_HOLD under its runtime id; wayTunnels does the rest. The scripts reading the file skip entries without `id`.
 - Checked: the square again with lanes.py (2 places of 6.6 m -> 0), a picture from inside the tunnel. Heights are the map's own (no rows).
+
+## The strip between a climbing street and its wall; Pirita's north bank (21 Dec 2026, night)
+- Two checks of the nightly map regression failed behind the paint gate, both real. (1) approaches.py `ramp` (378.6,1071.9): the
+  ground outside a map wall (`rw`, the outside band in buildSteps) lay at the segment's one foot level ( fy ), so beside a street
+  on a slope the strip from kerb to wall was a row of treads, 0.44 m over the asphalt there; seen since the wheel stands on what is
+  drawn. Now road-profile.js `footLevel`: the street's own level to 2.5 m from it, the foot's from 5 m, a street over 0.7 m off the
+  foot is another level. Map walls only ( k < CUT0 ).
+- (2) check-sites.py box 10_-7: the paving down to the Pirita path lay 2 m over the lidar at 5219,-3325. `bankHeight`'s taper is
+  11 m wide at the north east end now (5 m by the bridge, where the abutment stands). Neither check's limit was changed.
+- Checked: 14 boxes with the most walls, old against new: 10_-7 208 -> 187, -3_9 226 -> 196, 2_3 93 -> 80, -11_2 155 -> 150 m2,
+  the other ten the same; lanes.py in 5 squares the same steps; both checks green; scripts/road-profile-test.mjs holds both.
+- One headless browser at a time for these scans: two ran out of memory on an 8 GB box.
