@@ -423,3 +423,29 @@ paths:
 - Headless, GPU work stubbed, 2 cores, a key every 0.15 s: longest block 831 .. 963 ms -> about 130 ms, slowest key 719 .. 956 ms -> about 115 ms;
   untouched, the city is whole as soon as before (8.7 and 9.4 s after the loading screen). Uploads and shaders on a real card: not
   measured. Watch the `stall` events.
+
+## The street builder's long steps, again; why it is not in a Web Worker (21 Dec 2026, evening)
+- Martin asked whether compiling / building "on the user's side" would end the stutter. Everything already runs there; what
+  holds a frame is main-thread work. Measured (headless, Kerge, the benchmark's 90 s drive, CPU profiler at 0.5 ms, the scene
+  drawn one frame in ten so the loop has idle time as on a real card): street builder 8.3 s of the 89 (93 ms a second),
+  sinkStep 1.1 s, world pump 0.5 s, GC 0.5 s with four pauses of 19..31 ms.
+- What counts for a hitch is the longest stretch the builder keeps the thread, not its total. Before: 33 stretches over 16 ms,
+  the longest 69 ms. Sections that never looked at the clock: the pavement triangle loops (`d.sw` / `d.swa`: classing by
+  piece, then laying, thousands of triangles), relay.js `lips` (every laid triangle searched at 0.5 m), three `ribbonMask`
+  calls in a row, deck-gaps.js `deckGaps`, relay's wall test, and lane-cap.js `capUnder` whose `( t & 8191 ) === 0` with t
+  stepping by 3 looked every 8192 triangles. Now each hands the frame back on `tick()` (`lipsSteps`, `deckGapsSteps`; the
+  plain functions remain for the tests). After: 3 stretches over 16 ms, the longest 21 ms, same box. Left: one big
+  `Builder.polygon` area (21 ms), the inline loops at buildSteps' ground section.
+- Same picture: 27 chunks at three places (Kristiine, the Pärnu mnt viaduct 135,1772, Laagna's cutting 3317,137) hashed
+  mesh by mesh, old code against new at the same slice: no difference. (Old code built whole against old code built in
+  slices differs in the fourth decimal of 7 chunks: the order neighbours arrive in, not this change.)
+- **A Web Worker for the builder is a rebuild of the map model, not a move.** buildSteps (2 750 lines) reads the world's
+  heights (smoothAt, heightSmooth, height, harbour, masks), its neighbours' built chunks (seams, forks, rim seeds) and the
+  hooks main.js wires from about 25 place modules (roads.own / bare / hidden / over / level / clearAt / asphaltAt: football,
+  Vabaduse, ski jump, Pakri, the kart tracks, the airport, fuel ...), each made with ( world, scene ), and leaves some 30
+  fields on the chunk for the physics and the ground (adj, mask, deck, tun, corr ...). A worker would need the world's
+  heights and every one of those modules in a scene-less form, build every chunk itself (neighbours live with it), and post
+  buffers and fields back. Baking the meshes into the map instead would end fixing the map in code (each roads.js fix =
+  a full rebake). Order if it is done: (1) place modules' predicates split from their meshes, (2) builder output as plain
+  buffers + fields, mesh made by a thin main-side step, (3) model in the worker. Tools for measuring: project doc
+  `claude/ehitus-pealoimest-valja-skoop.md`.

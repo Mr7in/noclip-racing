@@ -10,14 +10,19 @@ export const markOf = B => ( { p: B.p.length, uv: B.uv.length, i: B.i.length } )
 
 // the triangles laid since mark m within REACH of a place where one stands over a lane (all of a chunk's pavements on the grid were a third more triangles), as a test of a triangle's place in the index (null: none does).
 // in( x, z ): inside a street's drawn asphalt; street( x, z ): its height there (NaN: none); top: the street's lift
-export function lips( B, m, inRib, street, top = 0.07 ) {
+export function lips( B, m, inRib, street, top = 0.07 ) { const it = lipsSteps( B, m, inRib, street, top, null ); let r = it.next(); while ( ! r.done ) r = it.next(); return r.value; }
 
-	const P = B.p.a, I = B.i.a, bad = [];
-	for ( let t = m.i; t + 2 < B.i.length; t += 3 ) { const q = lip( P, I, t, inRib, street, top ); if ( q ) bad.push( q[ 0 ], q[ 1 ] ); }
+// the same in steps: hands the frame back when tick() says the slice is over (every laid triangle is searched at 0.5 m: up to 20 ms a call on a
+// chunk of yards, 21 Dec 2026). Nothing may be laid on B while it runs.
+export function* lipsSteps( B, m, inRib, street, top = 0.07, tick = null ) {
+
+	const P = B.p.a, I = B.i.a, bad = [], end = B.i.length;
+	for ( let t = m.i, n = 0; t + 2 < end; t += 3 ) { if ( tick && ( ++ n & 31 ) === 0 && tick() ) yield; const q = lip( P, I, t, inRib, street, top ); if ( q ) bad.push( q[ 0 ], q[ 1 ] ); }
 	if ( ! bad.length ) return null;
-	const on = new Uint8Array( ( B.i.length - m.i ) / 3 );
-	for ( let t = m.i; t + 2 < B.i.length; t += 3 ) {
+	const on = new Uint8Array( ( end - m.i ) / 3 );
+	for ( let t = m.i, n = 0; t + 2 < end; t += 3 ) {
 
+		if ( tick && ( ++ n & 255 ) === 0 && tick() ) yield;
 		const a = I[ t ] * 3, b = I[ t + 1 ] * 3, c = I[ t + 2 ] * 3, x0 = Math.min( P[ a ], P[ b ], P[ c ] ) - REACH, x1 = Math.max( P[ a ], P[ b ], P[ c ] ) + REACH, z0 = Math.min( P[ a + 2 ], P[ b + 2 ], P[ c + 2 ] ) - REACH, z1 = Math.max( P[ a + 2 ], P[ b + 2 ], P[ c + 2 ] ) + REACH;
 		for ( let k = 0; k < bad.length; k += 2 ) if ( bad[ k ] > x0 && bad[ k ] < x1 && bad[ k + 1 ] > z0 && bad[ k + 1 ] < z1 ) { on[ ( t - m.i ) / 3 ] = 1; break; }
 
@@ -53,7 +58,7 @@ export function* relay( B, m, on, lift, g, tick = null, walls = true ) {
 
 		const at = t => [ 0, 1, 2 ].map( k => { const q = B.i.a[ t + k ] * 3; return [ P[ q ], P[ q + 2 ] ]; } ), up = new Map(), find = k => { while ( up.has( k ) ) k = up.get( k ); return k; }, bad = new Set(), all0 = on;
 		for ( let t = m.i; t + 2 < B.i.length; t += 3 ) if ( all0( t ) ) { const a = find( B.i.a[ t ] ); for ( const e of [ 1, 2 ] ) { const b = find( B.i.a[ t + e ] ); if ( b !== a ) up.set( b, a ); } }
-		for ( let t = m.i; t + 2 < B.i.length; t += 3 ) if ( all0( t ) && ! bad.has( find( B.i.a[ t ] ) ) && g.walled( [ at( t ) ] ) ) bad.add( find( B.i.a[ t ] ) );
+		for ( let t = m.i, n = 0; t + 2 < B.i.length; t += 3 ) { if ( tick && ( ++ n & 63 ) === 0 && tick() ) yield; if ( all0( t ) && ! bad.has( find( B.i.a[ t ] ) ) && g.walled( [ at( t ) ] ) ) bad.add( find( B.i.a[ t ] ) ); }
 		const root = new Uint8Array( ( B.i.length - m.i ) / 3 );
 		let n = 0;
 		for ( let t = m.i; t + 2 < B.i.length; t += 3 ) if ( all0( t ) && ! bad.has( find( B.i.a[ t ] ) ) ) { root[ ( t - m.i ) / 3 ] = 1; n ++; }

@@ -5,11 +5,14 @@
 // past the deck's end). Only an opening between two drawn sides up to REACH apart: the strip outside the last surface is the parapet's.
 const REACH = 10, DIRS = [ [ 1, 0, 1 ], [ 0, 1, 1 ], [ 1, 1, 1.414 ], [ 1, - 1, 1.414 ] ]; // half metre cells
 // returns runs [ u0, v, u1 ] of half metre cells, up to 4 long
-export function deckGaps( N, deck, drawn ) {
+export function deckGaps( N, deck, drawn ) { const it = deckGapsSteps( N, deck, drawn, null ); let r = it.next(); while ( ! r.done ) r = it.next(); return r.value; }
+// the same in steps for the chunk builder: hands the frame back between rows when tick() says so (a chunk under a long viaduct took 25 ms in one go)
+export function* deckGapsSteps( N, deck, drawn, tick = null ) {
 
 	const W = N * 2, R = [], open = new Uint8Array( W * W );
 	for ( let v = 0; v < W; v ++ ) for ( let u = 0; u < W; u ++ ) {
 
+		if ( tick && u === 0 && ( v & 3 ) === 0 && tick() ) yield;
 		const y = deck( u >> 1, v >> 1 );
 		if ( y !== y || drawn( u, v, y ) ) continue;
 		for ( const [ a, b, l ] of DIRS ) {

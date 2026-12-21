@@ -68,7 +68,7 @@ export function* capUnder( B, over, { near, lower }, S, ox, oz, split = true, ti
 	let list = [];
 	for ( let t = 0, p = P(), n = I(), L = B.i.length; t + 2 < L; t += 3 ) {
 
-		if ( tick && ( t & 8191 ) === 0 && tick() ) { yield; p = P(); n = I(); }
+		if ( tick && t % 768 === 0 && tick() ) { yield; p = P(); n = I(); } // (t steps by 3: `( t & 8191 ) === 0` looked at the clock every 8192 triangles, up to 17 ms)
 		const a = n[ t ] * 3, b = n[ t + 1 ] * 3, c = n[ t + 2 ] * 3;
 		const u0 = Math.max( 0, Math.floor( ( Math.min( p[ a ], p[ b ], p[ c ] ) - ox ) * 2 - 0.5 ) ), u1 = Math.min( S - 1, Math.ceil( ( Math.max( p[ a ], p[ b ], p[ c ] ) - ox ) * 2 ) ), v0 = Math.max( 0, Math.floor( ( oz - Math.max( p[ a + 2 ], p[ b + 2 ], p[ c + 2 ] ) ) * 2 - 0.5 ) ), v1 = Math.min( S - 1, Math.ceil( ( oz - Math.min( p[ a + 2 ], p[ b + 2 ], p[ c + 2 ] ) ) * 2 ) );
 		let hit = false;

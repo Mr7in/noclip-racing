@@ -1,7 +1,7 @@
 import YARD from './ulemiste-yard.json';
 import { ribbonMask, inMask, fullMask } from './ribbons.js';
 import { AreaGrid, layOnGrid } from './area-grid.js';
-import { markOf, lips, relay } from './relay.js';
+import { markOf, lips, lipsSteps, relay } from './relay.js';
 import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
 import { rimSeeds, clearOf } from './rim-seeds.js';
@@ -33,7 +33,7 @@ import WIDEDECKS from './widedecks-data.json'; // slabs the lidar shows over 4 m
 import DECKWALKS from './deckwalks-data.json'; // footway bridges OSM maps beside road decks (scripts/bridges/deck-walks.py) // rock cuttings read off the lidar (scripts/cuttings/laagna.py): Laagna tee's limestone walls
 import { paintFor, parkFor } from './paint.js';
 import { groundGaps } from './ground-gaps.js';
-import { deckGaps, deckLevel } from './deck-gaps.js';
+import { deckGapsSteps, deckLevel } from './deck-gaps.js';
 import { groundDip } from './ground-dip.js';
 import { flatNormals, LAID } from './flat-normals.js';
 import { ceiling, capUnder, STEP } from './lane-cap.js';
@@ -3465,6 +3465,7 @@ export class Roads {
 		} : null;
 		const areaCut = inMouth ? ( ax, az, bx, bz ) => ( wallCut && wallCut( ax, az, bx, bz ) ) || inMouth( ax, az ) || inMouth( bx, bz ) || inMouth( ( ax + bx ) / 2, ( az + bz ) / 2 ) || ( d.tunH && Math.hypot( bx - ax, bz - az ) > 1.5 && [ 0.125, 0.25, 0.375, 0.625, 0.75, 0.875 ].some( t => inMouth( ax + ( bx - ax ) * t, az + ( bz - az ) * t ) ) ) : wallCut; // (a hand underpass is narrower than half a triangle)
 		// (not inFork here: a blended cell may lie past both ribbons, and the cells cut it out exactly: a hole at -5498,1740)
+		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); } // (each ribbon mask is up to 18 ms of one chunk's build)
 		const RIB = LV[ 0 ] ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null ) : null, inRib = RIB ? inMask( RIB, N ) : null;
 		const ribXZ = inRib ? ( x, z ) => inRib( x - ox, oz - z ) : null;
 		// a lane's height, also at the raster's ragged edge: the cell the point is in, else the lowest one beside it
@@ -3483,6 +3484,7 @@ export class Roads {
 		const onLane = ( h, more ) => ribXZ ? ( x, z ) => { const y = h( x, z ); if ( ! ribXZ( x, z ) ) return y; const l = laneY( x, z ) + more; return l < y && y - l < 0.8 ? l : y; } : h;
 		// The base map's carriageway is asphalt. Under a street of setts or gravel (OSM `surface`) it crossed the street's own ribbon a cm over, a cm under, and the two
 		// showed through each other in blotches (flat.py, 21 Dec 2026: asphalt vs gravel 3 600 m2, vs setts 2 800 m2): there it goes 6 cm under the street
+		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); } // (each ribbon mask is up to 18 ms of one chunk's build)
 		const RIBS = LV[ 0 ] && ( d.w || [] ).some( w => w[ 6 ] && w[ 0 ] <= 3 && ! w[ 4 ] ) ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0, false, true ) : null, inRibS = RIBS ? inMask( RIBS, N ) : null;
 		const sinkS = inRibS ? ( x, z ) => { if ( ! inRibS( x - ox, oz - z ) ) return NaN; const l = laneY( x, z ); return l === l ? l - 0.06 : NaN; } : null;
 		const ovr4 = this.over && this.over.near( [ ox - 12, oz + 12, ox + N + 12, oz - N - 12 ] ) ? this.over.at : null, hand4 = HAND_ISLANDS.length ? handAt : null; // (the airport's paving: `roads.over`)
@@ -3491,8 +3493,9 @@ export class Roads {
 		// ribbon; GRIDP paving and footways, which lie over the asphalt. In a rock cutting the rock's edge is a wall too
 		const cutSH = SH ? ( ax, az, bx, bz ) => areaCut && areaCut( ax, az, bx, bz ) || cutSide( ax, az ) * cutSide( bx, bz ) < 0 : areaCut;
 		const GRIDS = new AreaGrid( onLane( SH ? cutY : ( x, z ) => W.heightSmooth( x, z ), 0 ), cutSH, GRID4.under, ribXZ, GRID4.full, true ), GRIDP = new AreaGrid( onLane( SH ? cutY : topY || ( ( x, z ) => W.heightSmooth( x, z ) ), 0.06 ), cutSH, null, ribXZ, null, true );
+		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); } // (each ribbon mask is up to 18 ms of one chunk's build)
 		const RIB0 = RIB ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0 ) : null, inRib0 = RIB0 ? inMask( RIB0, N ) : null;
-		const offLane = function* ( b, m, lift, g, walls = false ) { const on = RIB0 ? lips( b, m, ( x, z ) => inRib0( x - ox, oz - z ), laneY ) : null; if ( on ) yield* relay( b, m, on, lift, g, tick, walls ); };
+		const offLane = function* ( b, m, lift, g, walls = false ) { const on = RIB0 ? yield* lipsSteps( b, m, ( x, z ) => inRib0( x - ox, oz - z ), laneY, 0.07, tick ) : null; if ( on ) yield* relay( b, m, on, lift, g, tick, walls ); };
 		if ( SH ) { yield* offLane( B.asphalt, { p: 0, uv: 0, i: 0 }, 0.004, GRIDS, true ); if ( ! c.alive ) return; } // the cutting's floor under the lanes: level along the rock's foot, 0.2 m over a lane at 3317,137
 		// Overlapping areas of different surfaces: the base map's pieces sometimes lie on top of each other (an island and an
 		// asphalt footway with one outline), and OSM's parking polygons (type 3) reach over the base map's paved yards. Laid
@@ -3867,6 +3870,7 @@ export class Roads {
 				const tot = new Map(), inl = new Map(), far = new Map(), wk = new Map();
 				for ( let k = 0; k < I.length; k += 3 ) {
 
+					if ( k % 192 === 189 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); } // (a chunk's pavements are thousands of triangles: this loop and the next held a frame for up to 69 ms, 21 Dec 2026)
 					const a = I[ k ], b = I[ k + 1 ], q = I[ k + 2 ], r = find( a );
 					const ar = Math.abs( ( V[ b * 2 ] - V[ a * 2 ] ) * ( V[ q * 2 + 1 ] - V[ a * 2 + 1 ] ) - ( V[ b * 2 + 1 ] - V[ a * 2 + 1 ] ) * ( V[ q * 2 ] - V[ a * 2 ] ) );
 					tot.set( r, ( tot.get( r ) || 0 ) + ar );
@@ -3885,6 +3889,7 @@ export class Roads {
 			}
 			for ( let k = 0; k < I.length; k += 3 ) {
 
+				if ( k % 96 === 93 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 				const a = I[ k ], b = I[ k + 1 ], q = I[ k + 2 ];
 				if ( dropT && dropT( k ) ) continue;
 				if ( this.bare ) { // a place that lays its own ground (the kart track): no triangle with its middle, a corner or the middle of a side on it (by the middle alone a lawn's big triangle lay as a wedge of grass over half of Laitse's road under the viaduct)
@@ -4858,7 +4863,7 @@ export class Roads {
 					const b = B[ k ], P = b.p.a, I = b.i.a, IL = b.i.length, over = OVER[ k ] || 0.08;
 					for ( let t = 0; t + 2 < IL; t += 3 ) {
 
-						if ( ( ++ n & 2047 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
+						if ( ( ++ n & 511 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 						const a = I[ t ] * 3, e = I[ t + 1 ] * 3, f = I[ t + 2 ] * 3;
 						// in sub-cells: u east, v north of the chunk's corner
 						const ua = ( P[ a ] - ox ) * 2 + PM, va = ( oz - P[ a + 2 ] ) * 2 + PM, ub = ( P[ e ] - ox ) * 2 + PM, vb = ( oz - P[ e + 2 ] ) * 2 + PM, uc = ( P[ f ] - ox ) * 2 + PM, vc = ( oz - P[ f + 2 ] ) * 2 + PM;
@@ -4910,7 +4915,8 @@ export class Roads {
 
 				yield; if ( ! c.alive ) return; sliceT = performance.now();
 				if ( TAG ) TAG( 'deckgap' );
-				const L = deckGaps( N, ( i, j ) => DK[ j * N + i ], ( u, v, y ) => { const q = ( v + PM ) * G + u + PM; return u >= - PM && v >= - PM && u < G - PM && v < G - PM && ( DCOV[ q ] === 1 || Math.abs( TOP[ q ] - y - 0.07 ) < 0.3 ); } );
+				const L = yield* deckGapsSteps( N, ( i, j ) => DK[ j * N + i ], ( u, v, y ) => { const q = ( v + PM ) * G + u + PM; return u >= - PM && v >= - PM && u < G - PM && v < G - PM && ( DCOV[ q ] === 1 || Math.abs( TOP[ q ] - y - 0.07 ) < 0.3 ); } , tick );
+				if ( ! c.alive ) return; sliceT = performance.now();
 				for ( const [ u, v, e ] of L ) onDeck( ox + u / 2, oz - v / 2, ox + e / 2, oz - ( v + 1 ) / 2, 0.04, DK[ ( v >> 1 ) * N + ( u >> 1 ) ] );
 				c.deckGaps = L.length;
 
