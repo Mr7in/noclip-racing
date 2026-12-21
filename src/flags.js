@@ -120,6 +120,31 @@ export function flagAtlas() {
 
 }
 
+// a transporter's side, w x h (5 : 1), for the semi-trailers in the paddock (src/raceway.js `sides`): the team's colour, a
+// swoosh in its second colour along the bottom, the name or the real team's logo big in the middle. Drawn again when the logo
+// sprite has loaded.
+export function teamSide( x, t, w, y0, h ) {
+
+	x.fillStyle = t.a; x.fillRect( 0, y0, w, h );
+	x.fillStyle = t.b;
+	x.beginPath(); x.moveTo( 0, y0 + h * 0.78 ); x.lineTo( w * 0.62, y0 + h * 0.78 ); x.lineTo( w * 0.7, y0 + h * 0.62 ); x.lineTo( w, y0 + h * 0.62 ); x.lineTo( w, y0 + h * 0.74 ); x.lineTo( w * 0.73, y0 + h * 0.74 ); x.lineTo( w * 0.65, y0 + h * 0.9 ); x.lineTo( 0, y0 + h * 0.9 ); x.closePath(); x.fill();
+	x.fillRect( 0, y0 + h * 0.06, w, h * 0.025 );
+	x.textAlign = 'center'; x.textBaseline = 'middle';
+	if ( t.mark !== 'logo' ) {
+
+		teamMark( x, t, w * 0.13, y0 + h * 0.4, h * 0.46 );
+		x.font = `bold ${ Math.round( h * 0.3 ) }px Arial`; x.fillText( t.name, w * 0.57, y0 + h * 0.41, w * 0.72 );
+		return;
+
+	}
+
+	drawLogo( x, t.slogan ? t.sym : t.hor, w * 0.42, y0 + h * 0.4, w * 0.62, h * 0.56 );
+	if ( t.slogan ) drawLogo( x, t.slogan, w * 0.82, y0 + h * 0.4, w * 0.24, h * 0.5 );
+	else teamMark( x, t, w * 0.87, y0 + h * 0.4, h * 0.42 );
+	x.font = `bold ${ Math.round( h * 0.075 ) }px Arial`; x.fillStyle = t.a; x.textAlign = 'left'; x.fillText( t.site, w * 0.03, y0 + h * 0.84 ); // on the swoosh
+
+}
+
 // one row a team, 1024 x 64 each, for tent valances and transporter sides (src/raceway.js): the team's colour, its mark at both
 // ends and its name; a real team shows its own logo instead of the name. Drawn again when the logo sprite has loaded.
 export function teamStrip( x, t, w, y0, h ) {

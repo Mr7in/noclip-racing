@@ -40,6 +40,8 @@
   - "2024 Hyundai Ioniq 5 N NPX1 Concept" by ddiaz-design (CC BY-NC-SA 4.0; simplified, wheels separated, paint made tintable), https://sketchfab.com/3d-models/2024-hyundai-ioniq-5-n-npx1-concept-357dc384d32342dea4be8f2511b969b3
   - "2023 Hyundai N Vision 74 Concept" by outpiston (CC BY-NC-SA 4.0; simplified, wheels separated, front wheels made the rear size, paint made tintable), https://sketchfab.com/3d-models/b2bd6b90d9364c76956ab04510cb94fe
   - "MAN Lion's City 12G (EfficiencyHybrid)" by KarpWorkz (CC BY 4.0; Made By KarpWorkz; thinned to one vertex-coloured mesh, repainted in TLT's livery), https://sketchfab.com/3d-models/f4910577387c491bb37832d4abb1b01e
+- Paddock transporters: "MAN TGX 2010 V8 - High-Detail Semi-Truck" by DevPoly3D (CC BY 4.0; thinned, the cab repainted in each team's colour, its rear axle also under the game's semi-trailers), https://sketchfab.com/3d-models/34ce748d9a4b4de7b035cfe5cb97f5d1
+- Team logos of Team-O Racing (team-o.racing), EST1 Racing (est1racing.com) and Stickit (stickit.ee) belong to those teams; shown on their flags, tents and transporters in the paddocks.
 - Tuning shop wheels (Sketchfab, all CC BY 4.0; simplified, scaled to each car, tyres and brakes made by the game, makers' names and marks taken off):
   - Apex SW8: "Spoon SW388 (Low&High Poly)" by TinoD2, https://sketchfab.com/3d-models/069b86d4b4a2492e92eb3349805479f9
   - Infinity M7: "Mugen M7 Tuner Car Wheel" by TinoD2, https://sketchfab.com/3d-models/3efc6a0cb9cc44d9adf24e226991a261

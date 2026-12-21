@@ -372,3 +372,21 @@ paths:
   and so do the stuntpark's two (scripts/stuntpark/plan.py). raceway-data.json and stuntpark-data.json were patched to the same
   numbers by hand (no rebuild needed).
 - Vasalemma, Jaanimäe, Tabasalu and Laitse keep their own team lists and numbers.
+
+## The transporters: MAN tractor units with box semi-trailers (21 Dec 2026)
+- Martin: the box lorries in the paddocks become real European rigs. The tractor is DevPoly3D's MAN TGX (CC BY, CREDITS.md),
+  built by scripts/models/build-trucks.mjs from scripts/models/raw/tr_man_tgx.glb (Martin's "3D Objects" folder) into
+  public/models/truck_man.glb, 470 KB: node `tractor` (nose +x, rear axle at 0, real size, the cab's material `paint`) and node `axle`
+  (its rear axle, for the trailer). Untextured parts lose their normals and uvs before thinning (split seams kept the simplifier
+  out: 37 k triangles stayed 34 k), hubs and rims become plain colours; 17 k triangles for the tractor and one axle.
+- Other Sketchfab picks looked at (claude/paddocki-veokid-sketchfab.md): the Volvo FH race truck is a Brazilian Formula Truck full of
+  real sponsors' stickers, the Scania R has no wheels and no textures, Artbor's trailer is an open tipper, Jackobsoonly's a 6.7 m
+  box. So the semi-trailer is drawn in raceway.js: a box van 8..13.6 m long, cut to its room in the row (`rig( gap )`, the gap
+  along the heading to the next transporter, computed when the data is cut into pieces, `v[ 4 ]`), landing legs, side guards,
+  mudguards, two or three axles from the model, the team's livery on both sides (`M.sides`, flags.js `teamSide`, 1280 x 256 a team).
+- trucks( c ) puts the tractors and the trailer wheels in after the piece is built, one mesh a material (the paint one a team),
+  in a THREE.LOD that swaps to the drawn far rig (`c.lorryLo`: cab box, wheel blocks) past 120 m. If the model fails the far rig stays.
+- Cost, measured at Linnaring 2007's paddock (three rigs, camera 14 m off): +16 draw calls, +52 k triangles over the far rig
+  (415 k against 363 k). Only within 120 m of a paddock; the perf gate's three places have none.
+- Which real team stands where: dress.py `lteams` a circuit (by the order the places are found), stuntpark two; each real team at
+  three paddocks.

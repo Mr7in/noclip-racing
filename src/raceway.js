@@ -4,7 +4,9 @@ import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildStill, carLod } from './car.js';
-import { buildFlags, tickFlags, TEAMS, teamStrip } from './flags.js';
+import { buildFlags, tickFlags, TEAMS, teamStrip, teamSide } from './flags.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { whenLogos } from './team-logos.js';
 import { Batch, item, fall } from './knock.js';
 import { rubberStrip } from './racingline.js';
@@ -46,6 +48,62 @@ function paint( g, color ) {
 }
 
 function box( w, h, d, x, y, z, color, ry = 0 ) { const g = new THREE.BoxGeometry( w, h, d ).toNonIndexed(); if ( ry ) g.rotateY( ry ); g.translate( x, y, z ); return paint( g, color ); }
+
+// a transporter's layout in its own frame (z along, the nose +z, the middle at 0) for a gap of `gap` m to the next one in the
+// row: the trailer's length TL, its rear and front zr / zf, its axles (m from its rear), the tractor's rear axle za. The king pin
+// sits 1.2 m behind the trailer's front, the tractor's fifth wheel 0.5 m ahead of its rear axle, its nose 4.85 m ahead of it.
+function rig( gap = 40 ) {
+
+	const TL = Math.max( 8, Math.min( 13.6, gap - 1.5 - 4.15 ) ), len = TL + 4.15, zr = - len / 2, zf = zr + TL, k = zf - 1.2;
+	const axles = TL > 10.5 ? [ 1.6, 2.91, 4.22 ] : [ 1.5, 2.81 ];
+	return { TL, len, zr, zf, za: k - 0.5, axles };
+
+}
+
+// a plain float copy of a loaded geometry (meshopt leaves positions and normals as quantized integers, which a world matrix
+// would clip): position, normal and uv only, so every part of one material merges
+function floats( g ) {
+
+	const o = new THREE.BufferGeometry();
+	for ( const k of [ 'position', 'normal', 'uv' ] ) {
+
+		const a = g.attributes[ k ];
+		if ( ! a ) { if ( k === 'uv' ) o.setAttribute( 'uv', new THREE.Float32BufferAttribute( new Float32Array( g.attributes.position.count * 2 ), 2 ) ); continue; }
+		const n = a.itemSize, f = new Float32Array( a.count * n );
+		for ( let i = 0; i < a.count; i ++ ) for ( let j = 0; j < n; j ++ ) f[ i * n + j ] = a.getComponent( i, j );
+		o.setAttribute( k, new THREE.BufferAttribute( f, n ) );
+
+	}
+
+	if ( g.index ) o.setIndex( Array.from( g.index.array ) );
+	if ( ! g.attributes.normal ) o.computeVertexNormals();
+	return o;
+
+}
+
+// the tractor unit and the axle, loaded once (scripts/models/build-trucks.mjs): { tractor: [ geometry, material ] parts, axle }
+let TRUCK = null;
+function truckModel() {
+
+	if ( TRUCK ) return TRUCK;
+	const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder );
+	return TRUCK = L.loadAsync( './models/truck_man.glb' ).then( g => {
+
+		const out = {};
+		g.scene.updateMatrixWorld( true );
+		for ( const n of g.scene.children ) {
+
+			const parts = [];
+			n.traverse( o => { if ( ! o.isMesh ) return; const m = o.material; m.metalness = Math.min( m.metalness, m.name === 'Rims' ? 0.5 : 0.1 ); if ( m.name !== 'Glass' ) m.roughness = Math.max( m.roughness, 0.45 ); parts.push( [ floats( o.geometry ).applyMatrix4( o.matrixWorld ), m ] ); } );
+			out[ n.name ] = parts;
+
+		}
+
+		return out;
+
+	} ).catch( e => { console.warn( 'truck model', e ); return null; } );
+
+}
 
 function tyreStack( n ) {
 
@@ -115,6 +173,15 @@ export class Raceway {
 		for ( const v of R.chev || [] ) put( 'chev', v[ 0 ], v[ 1 ], v );
 		for ( const v of R.marks || [] ) put( 'marks', v[ 0 ], v[ 1 ], v ); // single tyre stacks marking things: [ x, z, colour 0..3 ]
 		for ( const key of [ 'tsign', 'bol', 'lgate', 'isl', 'lflag' ] ) for ( const v of R[ key ] || [] ) put( key, v[ 0 ], v[ 1 ], v );
+		// a transporter's room: the gap along its heading to the next one in the row (the rig's length is cut to it, src below)
+		for ( const v of R.lorries || [] ) {
+
+			let gap = 40;
+			for ( const o of R.lorries ) if ( o !== v ) { const dx = o[ 0 ] - v[ 0 ], dz = o[ 1 ] - v[ 1 ], al = dx * Math.sin( v[ 2 ] ) + dz * Math.cos( v[ 2 ] ), ac = dx * Math.cos( v[ 2 ] ) - dz * Math.sin( v[ 2 ] ); if ( Math.abs( ac ) < 3.5 ) gap = Math.min( gap, Math.abs( al ) ); }
+			v[ 4 ] = gap;
+
+		}
+
 		for ( const key of [ 'boards', 'brake', 'posts', 'flags', 'grid', 'tents', 'cars', 'lorries', 'stands' ] ) for ( const v of R[ key ] || [] ) put( key, v[ 0 ], v[ 1 ], v );
 		for ( const p of R.pads || [] ) put( 'pads', p[ 0 ][ 0 ], p[ 0 ][ 1 ], p );
 		if ( R.gantry ) put( 'gantry', R.gantry[ 0 ], R.gantry[ 1 ], R.gantry ); if ( R.line ) put( 'line', R.line[ 0 ], R.line[ 1 ], R.line );
@@ -242,6 +309,15 @@ export class Raceway {
 			} ) ), side: THREE.DoubleSide } ),
 			// catch fence: wire mesh, see-through
 			fence: new THREE.MeshLambertMaterial( { map: canvasTex( 64, 64, ( x, s ) => { x.clearRect( 0, 0, s, s ); x.strokeStyle = 'rgba(190,195,200,0.95)'; x.lineWidth = 2.2; for ( let i = - s; i < s * 2; i += 16 ) { x.beginPath(); x.moveTo( i, 0 ); x.lineTo( i + s, s ); x.stroke(); x.beginPath(); x.moveTo( i + s, 0 ); x.lineTo( i, s ); x.stroke(); } }, true ), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide } ),
+			// the semi-trailers' sides, 1280 x 256 a team (teamSide)
+			sides: new THREE.MeshLambertMaterial( { map: ( () => {
+
+				const draw = ( x, w ) => TEAMS.forEach( ( t, i ) => teamSide( x, t, w, i * 256, 256 ) ), tex = canvasTex( 1280, 256 * TEAMS.length, draw );
+				tex.anisotropy = 8;
+				whenLogos( () => { draw( tex.image.getContext( '2d' ), 1280 ); tex.needsUpdate = true; } );
+				return tex;
+
+			} )(), polygonOffset: true, polygonOffsetFactor: - 1, polygonOffsetUnits: - 2 } ),
 			teams: new THREE.MeshLambertMaterial( { map: ( () => {
 
 				const strips = ( x, w ) => TEAMS.forEach( ( t, i ) => teamStrip( x, t, w, i * 64, 64 ) ), tex = canvasTex( 1024, 64 * TEAMS.length, strips );
@@ -532,20 +608,54 @@ export class Raceway {
 
 		}
 
+		// ---- the teams' transporters: a tractor unit with a box semi-trailer in the team's livery (Martin, 20 Dec 2026). The
+		// trailer is drawn here; the tractor (MAN TGX, public/models/truck_man.glb) and the trailer's wheels come in trucks()
+		// below, once the model is there. The rig is cut to its room in the row (v[ 4 ], the gap to the next one): the trailer
+		// 8..13.6 m, the whole rig that plus 4.15 m. Local frame: z along, the tractor's nose +z, the rig's middle at x, z.
+		const sides = [], lo = [];
 		for ( const l of I.lorries || [] ) {
 
-			const [ x, z, yaw, ti ] = l, T = TEAMS[ ti ], y = this.ground( x, z ), len = 11, g = [], bl = len - 2.7, bc = - len / 2 + bl / 2, cc = len / 2 - 1.3;
-			g.push( box( 2.5, 2.7, bl, 0, 2.05, bc, T.a ), box( 2.52, 0.14, bl, 0, 0.62, bc, 0x2b2d31 ), box( 2.54, 0.12, bl, 0, 3.44, bc, 0xd9d9d3 ), box( 2.52, 0.3, bl * 0.92, 0, 1.3, bc, T.b ) );
-			g.push( box( 2.4, 2.2, 2.5, 0, 1.75, cc, 0xf1f1ee ), box( 2.2, 0.8, 0.06, 0, 2.45, len / 2 - 0.02, 0x14202c ), box( 2.4, 0.5, 0.4, 0, 0.9, len / 2 - 0.1, 0x2b2d31 ) );
-			for ( const sz of [ - len / 2 + 1.3, - len / 2 + 2.6, len / 2 - 1.2 ] ) for ( const sx of [ - 1, 1 ] ) g.push( box( 0.3, 1.0, 1.0, sx * 1.15, 0.5, sz, 0x151517 ) );
+			const [ x, z, yaw, ti ] = l, T = TEAMS[ ti ], y = this.ground( x, z ), r = rig( l[ 4 ] ), { TL, zr, zf, axles } = r, w = 2.55, y0 = 1.22, y1 = 3.97, g = [];
+			const mid = ( zr + zf ) / 2;
+			g.push( box( w, y1 - y0, TL, 0, ( y0 + y1 ) / 2, mid, T.a ) ); // the box
+			g.push( box( w + 0.02, 0.09, TL + 0.02, 0, y1 - 0.04, mid, 0xd9d9d3 ), box( w + 0.03, 0.12, TL + 0.03, 0, y0 + 0.05, mid, 0x2b2d31 ) ); // roof rail, sill
+			for ( const sx of [ - 1, 1 ] ) for ( const zz of [ zr + 0.04, zf - 0.04 ] ) g.push( box( 0.08, y1 - y0, 0.08, sx * ( w / 2 - 0.02 ), ( y0 + y1 ) / 2, zz, 0xd9d9d3 ) ); // corner posts
+			g.push( box( 1.0, 0.28, TL - 0.4, 0, y0 - 0.18, mid, 0x232427 ) ); // the frame
+			for ( const sx of [ - 1, 1 ] ) {
+
+				const a = zr + axles[ axles.length - 1 ] + 0.75, b = zf - 2.8; // side guards between the legs and the wheels
+				if ( b > a ) g.push( box( 0.05, 0.1, b - a, sx * 1.18, 0.62, ( a + b ) / 2, 0x9a9da1 ), box( 0.05, 0.1, b - a, sx * 1.18, 0.92, ( a + b ) / 2, 0x9a9da1 ) );
+				g.push( box( 0.12, 1.0, 0.12, sx * 0.85, 0.6, zf - 2.3, 0x6e7176 ), box( 0.3, 0.05, 0.3, sx * 0.85, 0.03, zf - 2.3, 0x4a4c50 ) ); // landing legs
+				g.push( box( 0.62, 0.06, axles[ axles.length - 1 ] - axles[ 0 ] + 1.3, sx * 0.97, 1.18, zr + ( axles[ 0 ] + axles[ axles.length - 1 ] ) / 2, 0x16171a ) ); // mudguards
+
+			}
+
+			g.push( box( w - 0.1, 0.14, 0.12, 0, 0.55, zr + 0.25, 0x9a9da1 ), box( 0.06, 0.5, 0.1, - 0.6, 0.85, zr + 0.25, 0x6e7176 ), box( 0.06, 0.5, 0.1, 0.6, 0.85, zr + 0.25, 0x6e7176 ) ); // the rear bumper
+			for ( const sx of [ - 1, 1 ] ) g.push( box( 0.38, 0.12, 0.03, sx * 0.95, 1.02, zr - 0.02, 0xc3231c ) ); // tail lamps
+			g.push( box( 0.03, y1 - y0 - 0.15, 0.02, 0, ( y0 + y1 ) / 2, zr - 0.01, 0x3a3c40 ) ); // the doors' seam
 			solid.push( local( g, x, y, z, yaw ) );
-			const R = TEAMS.length;
-			for ( const sx of [ - 1, 1 ] ) { const f = new THREE.PlaneGeometry( bl * 0.8, 0.6 ), uv = f.attributes.uv; for ( let k = 0; k < 4; k ++ ) uv.setY( k, k < 2 ? 1 - ti / R : 1 - ( ti + 1 ) / R ); f.rotateY( sx * Math.PI / 2 ); f.translate( sx * 1.27, 2.5, bc ); f.rotateY( yaw ); f.translate( x, y, z ); names.push( f ); }
+			// the far rig (past 120 m once trucks() has the model): a box for the cab, blocks for the wheels
+			const f = [ box( 2.45, 2.75, 2.2, 0, 2.0, zf + 2.9, T.a ), box( 2.3, 0.85, 0.05, 0, 2.55, zf + 4.02, 0x14202c ), box( 2.3, 0.7, 2.9, 0, 0.8, zf + 1.0, 0x232427 ) ];
+			for ( const az of [ r.za - 0.0, r.za + 3.45, ...axles.map( q => zr + q ) ] ) for ( const sx of [ - 1, 1 ] ) f.push( box( 0.55, 1.04, 1.04, sx * 0.95, 0.52, az, 0x151517 ) );
+			lo.push( local( f, x, y, z, yaw ) );
+			// the livery on both sides and the name on the doors
+			const R = TEAMS.length, bh = Math.min( 2.55, ( TL - 0.5 ) / 5 );
+			for ( const sx of [ - 1, 1 ] ) {
+
+				const p = new THREE.PlaneGeometry( TL - 0.5, bh ), uv = p.attributes.uv;
+				for ( let k = 0; k < 4; k ++ ) uv.setY( k, k < 2 ? 1 - ti / R : 1 - ( ti + 1 ) / R );
+				p.rotateY( sx * Math.PI / 2 ); p.translate( sx * ( w / 2 + 0.012 ), y0 + 0.2 + ( y1 - y0 - 0.2 ) * 0.52, mid ); p.rotateY( yaw ); p.translate( x, y, z ); sides.push( p );
+
+			}
+
+			{ const p = new THREE.PlaneGeometry( w - 0.2, ( w - 0.2 ) / 16 ), uv = p.attributes.uv; for ( let k = 0; k < 4; k ++ ) uv.setY( k, k < 2 ? 1 - ti / R : 1 - ( ti + 1 ) / R ); p.rotateY( Math.PI ); p.translate( 0, y1 - 0.45, zr - 0.02 ); p.rotateY( yaw ); p.translate( x, y, z ); names.push( p ); }
 			const s = Math.sin( yaw ), co = Math.cos( yaw );
-			for ( let t = - len / 2 + 0.6; t < len / 2; t += 1.4 ) this.post( x + s * t, z + co * t, y, 3.4, 1.15 );
+			for ( let t = - r.len / 2 + 0.6; t < r.len / 2; t += 1.4 ) this.post( x + s * t, z + co * t, y, 3.9, 1.2 );
 
 		}
 
+		if ( sides.length ) this.mesh( c, mergeGeometries( sides ), M.sides, false );
+		if ( lo.length ) c.lorryLo = this.mesh( c, mergeGeometries( lo ), M.vc ); // shown until trucks() has the model (and for good if it fails)
 		if ( names.length ) this.mesh( c, mergeGeometries( names ), M.teams, false );
 		for ( const sd of I.stands || [] ) {
 
@@ -578,6 +688,7 @@ export class Raceway {
 		stagger( c.group ); // buffers and textures go to the card with the reveal budget (reveal.js)
 		this.scene.add( c.group ); c.state = 2;
 		this.cars( c ); // on their own: the next piece of the circuit does not wait for car models
+		this.trucks( c ).catch( e => console.warn( 'trucks', e ) );
 
 	}
 
@@ -737,6 +848,44 @@ export class Raceway {
 			}
 
 		}
+
+	}
+
+	// ---- the transporters' tractor units and the trailers' wheels (the trailers themselves are in build) ----
+	// One mesh a material for the piece (the cab's paint one a team); a LOD swaps them for the drawn far rig at 120 m.
+	async trucks( c ) {
+
+		const L = c.it.lorries || [];
+		if ( ! L.length ) return;
+		const T = await truckModel();
+		if ( ! T || ! T.tractor || c.gone ) return;
+		const by = new Map(), add = ( m, g ) => { let a = by.get( m ); if ( ! a ) by.set( m, a = [] ); a.push( g ); };
+		const mat = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY( - Math.PI / 2 ); // the model's nose +x -> +z
+		for ( const l of L ) {
+
+			const [ x, z, yaw, ti ] = l, r = rig( l[ 4 ] ), y = this.ground( x, z ), team = TEAMS[ ti ];
+			const place = ( dz ) => mat.makeRotationY( yaw ).setPosition( x, y, z ).multiply( new THREE.Matrix4().makeTranslation( 0, 0, dz ) ).multiply( turn );
+			place( r.za );
+			for ( const [ g, m ] of T.tractor ) add( m.name === 'paint' ? this.paint( m, team.a ) : m, g.clone().applyMatrix4( mat ) );
+			for ( const q of r.axles ) { place( r.zr + q ); for ( const [ g, m ] of T.axle ) add( m, g.clone().applyMatrix4( mat ) ); }
+
+		}
+
+		const hi = new THREE.Group();
+		for ( const [ m, gs ] of by ) for ( const g of [ mergeGeometries( gs ) ].flatMap( q => q ? [ q ] : gs ) ) { const k = new THREE.Mesh( g, m ); k.castShadow = k.receiveShadow = true; k.userData.sh = 1; hi.add( k ); }
+		const lod = new THREE.LOD(), far = new THREE.Group(), cx = L.reduce( ( a, l ) => a + l[ 0 ], 0 ) / L.length, cz = L.reduce( ( a, l ) => a + l[ 1 ], 0 ) / L.length;
+		lod.position.set( cx, this.ground( cx, cz ), cz ); hi.position.sub( lod.position ); lod.addLevel( hi, 0 ); lod.addLevel( far, 120 );
+		if ( c.lorryLo ) { c.group.remove( c.lorryLo ); c.lorryLo.position.sub( lod.position ); far.add( c.lorryLo ); }
+		stagger( lod ); c.group.add( lod );
+
+	}
+
+	// the cab's paint in a team's colour, one material a colour
+	paint( m, col ) {
+
+		const P = this.paints || ( this.paints = {} );
+		if ( ! P[ col ] ) { P[ col ] = m.clone(); P[ col ].color.set( col ); }
+		return P[ col ];
 
 	}
 

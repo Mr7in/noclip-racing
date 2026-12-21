@@ -25,7 +25,7 @@ SITES = {
 	# Laagna tee: everything on the wide median (left of the eastbound carriageway), the road bridge is 105..125 m after the line
 	'linnaring2007': dict( name = 'LINNARING 2007', side = - 1, tents = ( 18, 96, 5.2 ), lorries = [ ( 136, 4.6 ), ( 152, 4.6 ), ( 168, 4.6 ) ], stands = [ ( - 78, - 40, 5.5 ) ], pad = None, flagrow = ( - 34, 14, 2.6 ) ),
 	# Smuuli tee: the meadow between the two carriageways, right of travel, before the line (a power pylon stands 78 m after it)
-	'linnaring2006': dict( name = 'LINNARING 2006', side = 1, tents = ( - 112, - 18, 10 ), lorries = [ ( - 100, 23 ), ( - 82, 23 ), ( - 64, 23 ), ( - 46, 23 ) ], stands = [ ( 10, 50, 7 ) ], pad = ( - 120, - 10, 3.5, 30 ), flagrow = ( - 40, 10, 3.2 ) ,
+	'linnaring2006': dict( name = 'LINNARING 2006', side = 1, tents = ( - 112, - 18, 10 ), lorries = [ ( - 100, 23 ), ( - 82, 23 ), ( - 64, 23 ), ( - 46, 23 ) ], lteams = [ 12, 10 ], stands = [ ( 10, 50, 7 ) ], pad = ( - 120, - 10, 3.5, 30 ), flagrow = ( - 40, 10, 3.2 ) ,
 		# Narva mnt / Smuuli tee (Martin, 6 Dec 2026, drew the racing line on a screenshot): the corner is dressed by hand. The
 		# automatic pass found the outside edge across the far carriageway of Narva mnt and stood the exit tyres in the mouth of
 		# Smuuli tee, where every car ran into them. Now three kerbs on the racing line, no tyres or fences in the corner:
@@ -46,7 +46,7 @@ SITES = {
 	# the north-east-bound half, two grandstands on the grass right of the line facing the track, tape in front of them; the paddock
 	# stays where the first layout had it (the sand field beside Tondi between the Tondi and Pöialpoisi roundabouts, right of the
 	# north-east-bound lap 335..420 m before the line). Every island is walled off (`rings`: kerb round its edge, tyres on it).
-	'tondiringid2': dict( name = 'TONDIRINGID', side = 1, tents = ( - 420, - 335, 6 ), lorries = [ ( - 428, 13 ), ( - 408, 13 ) ], stands = [ ( - 52, - 16, 7 ), ( 14, 50, 7 ) ], pad = ( - 435, - 330, 3, 26 ), flagrow = ( - 30, 12, 2.4 ), gantry = 'if-free', loop = True, hand = [ dict( clear = ( - 738, 3190, 9 ) ) ], # a tyre wall ran into the house south-east of the Linnu tee roundabout
+	'tondiringid2': dict( name = 'TONDIRINGID', side = 1, tents = ( - 420, - 335, 6 ), lorries = [ ( - 428, 13 ), ( - 408, 13 ) ], lteams = [ 11, 12 ], stands = [ ( - 52, - 16, 7 ), ( 14, 50, 7 ) ], pad = ( - 435, - 330, 3, 26 ), flagrow = ( - 30, 12, 2.4 ), gantry = 'if-free', loop = True, hand = [ dict( clear = ( - 738, 3190, 9 ) ) ], # a tyre wall ran into the house south-east of the Linnu tee roundabout
 		tapes = [ ( - 60, 58, 3.4 ), ( - 440, - 325, 2.2 ) ],
 		rings = [ ( - 1378.2, 3640.4 ), ( - 1139.4, 3444.0 ), ( - 949.8, 3282.8 ), ( - 757.5, 3159.5 ) ] ),
 }
@@ -504,9 +504,10 @@ for tid, S in SITES.items():
 		f = at( i + 3, sd, off - 3.6 )
 		if f and free( f[ 0 ], f[ 1 ], f[ 2 ], 0.8 ): R[ 'flags' ].append( [ r2( f[ 0 ] ), r2( f[ 1 ] ), 'M', k % TEAMS ] )
 		k += 1
+	LT = S.get( 'lteams', [ 10, 11, 12 ] ) # which real team's truck stands in the n-th place found
 	for q, ( ds, off ) in enumerate( S[ 'lorries' ] ):
 		i = g0 + ds; p = at( i, sd, off )
-		if p and all( free( p[ 0 ] + math.cos( hd[ i % n ] ) * e, p[ 1 ] + math.sin( hd[ i % n ] ) * e, p[ 2 ], 1.6 ) for e in ( - 5, 0, 5 ) ): R[ 'lorries' ].append( [ r2( p[ 0 ] ), r2( p[ 1 ] ), round( math.pi / 2 - hd[ i % n ], 3 ), ( 10 + q ) % TEAMS ] ) # the real teams first: they come with their own trucks
+		if p and all( free( p[ 0 ] + math.cos( hd[ i % n ] ) * e, p[ 1 ] + math.sin( hd[ i % n ] ) * e, p[ 2 ], 1.6 ) for e in ( - 5, 0, 5 ) ): R[ 'lorries' ].append( [ r2( p[ 0 ] ), r2( p[ 1 ] ), round( math.pi / 2 - hd[ i % n ], 3 ), LT[ len( R[ 'lorries' ] ) % len( LT ) ] ] ) # the real teams' trucks (src/flags.js t10..t12), each at three paddocks
 	for a, b, off in S[ 'stands' ]:
 		i = g0 + ( a + b ) // 2; p = at( i, sd, off ); nx, nz = nrm( i, sd )
 		if p and all( free( p[ 0 ] + math.cos( hd[ i % n ] ) * e + nx * f, p[ 1 ] + math.sin( hd[ i % n ] ) * e + nz * f, p[ 2 ], 0.8 ) for e in ( a - ( a + b ) / 2, 0, b - ( a + b ) / 2 ) for f in ( - 2.5, 2.5 ) ): R[ 'stands' ].append( [ r2( p[ 0 ] ), r2( p[ 1 ] ), round( math.atan2( - nx, - nz ), 3 ), b - a ] )
