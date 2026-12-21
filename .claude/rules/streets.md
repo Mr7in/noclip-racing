@@ -656,3 +656,13 @@ paths:
 - 14 squares (old code measured again as the gate's base, before3): asphalt / paving 603 -> 154 m2, all pairs 2 025 -> 1 556 m2; lanes.py 10 squares and holes.py 6: no new place
   (-24_19's -17333,14250 is the same with the old code, its first lanes.py measure). Pictures before / after at 4 places (the yard: blotches gone; headless shows no z-fight elsewhere).
 - Left: what crosses beside it is a junction hull or the plain `strip()` way (no stripLaid); the rim where a sunk corner rises to the edge. Test: invariants.mjs 30, golden.json 3 places.
+
+## A street's own footway band does not lie on the base map's footway (map health flat, 21 Dec 2026, evening)
+- flat.py: the biggest open pair after the morning was roads.paving / roads.walk (about 1 900 m2 in 147 squares). why: the paving was the street's own footway band (OSM `sidewalk`, `B.paving.strip` HW + 0.25..2.6 m,
+  6.2 cm, 4 m pieces) and the walk the base map's asphalt footway (type 5, 7.3 cm) and its raised `swa` on another grid at the same place: the two crossed a cm over, a cm under (4584,-38; 3455,2027; 2037,-267).
+- roads.js `based`: the band is left out where `A4` holds a base map surface (carriageway, yard, car park, footway, island) at 0.9 and at 2 m past the edge. The base map is kerb-exact; the band was a guess. Outside
+  Tallinn (no base map) nothing changes. The kerb stays.
+- 12 squares: paving / walk 770 -> 134 m2, all pairs 3 467 -> 2 747, no pair up; lanes.py 8 and holes.py 6 squares: no new place (the gate's three were the same with the old code). Pictures before / after at 2 places
+  (headless shows no z-fight; the band's light dashes in the walk are gone). Test: invariants.mjs 31, golden.json 3 places.
+- How the sources were found: a probe with `window.__dbg` reading `c.upS` (which build step's triangle is on top) round the place and the chunk's data (`d.a` types, `d.sw` / `d.swa` triangles, ways within 3 m) plus a ray
+  down through the road meshes for every material's height.

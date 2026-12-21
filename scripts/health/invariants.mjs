@@ -545,4 +545,14 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'paving and asphalt that crossed: ok' );
 
 }
+// 31. A street's own footway band (OSM sidewalk tag) is not laid where the base map already draws the ground beside the street (21 Dec 2026, detector 4: the band's paving
+// lay under the base map's asphalt footway on another grid and the two crossed, light paving in the walk in blotches; 12 squares paving / walk 770 -> 134 m2, 4584,-38; 3455,2027).
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /const based = A4 \? \( x, z, s, ux, uz \) => \{ for \( const e of \[ 0\.9, 2\.0 \] \)/, 'the band asks A4 at 0.9 and 2 m past the edge (based)' );
+	assert.match( roads, /const keepP = \( x, z, s, ux, uz \) => keepK\( x, z, s, ux, uz \) && ! onStreet\( x, z, s, ux, uz \) && ! \( based && based\( x, z, s, ux, uz \) \);/, 'keepP leaves the band out where the base map draws (based)' );
+	console.log( 'footway band under the base map: ok' );
+
+}
 console.log( 'map invariants: ok' );

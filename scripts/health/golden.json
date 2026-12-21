@@ -712,5 +712,26 @@
   "z": -4743,
   "what": "a paved footway across a street showed through the street's asphalt",
   "check": "flat.py: no roads.asphalt / roads.paving place over 5 m2 within 15 m"
+ },
+ {
+  "id": "flat-band-under-walk-4584",
+  "x": 4584,
+  "z": -38,
+  "what": "a street's own footway band (paving) crossed the base map's asphalt footway",
+  "check": "flat.py: no roads.paving / roads.walk place over 5 m2 within 15 m"
+ },
+ {
+  "id": "flat-band-under-walk-3455",
+  "x": 3455,
+  "z": 2027,
+  "what": "a street's own footway band (paving) crossed the base map's asphalt footway",
+  "check": "flat.py: no roads.paving / roads.walk place over 5 m2 within 15 m"
+ },
+ {
+  "id": "flat-band-under-walk-2037",
+  "x": 2037,
+  "z": -267,
+  "what": "a street's own footway band (paving) crossed the base map's asphalt footway",
+  "check": "flat.py: no roads.paving / roads.walk place over 5 m2 within 15 m"
  }
 ]

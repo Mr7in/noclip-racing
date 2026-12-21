@@ -4305,7 +4305,11 @@ export class Roads {
 				if ( side & ( sg > 0 ? 1 : 2 ) ) {
 
 					const onStreet = ( x, z, s, ux, uz ) => { if ( ! R0 || type ) return false; for ( const e of [ 0.9, 1.7, 2.5 ] ) { const o = sg * ( hwAt( s ) + e ), i = Math.floor( x + uz * o - ox ), j = Math.floor( oz - z + ux * o ); if ( i >= 0 && j >= 0 && i < N && j < N && R0[ j * N + i ] === R0[ j * N + i ] ) return true; } return false; };
-					const keepP = ( x, z, s, ux, uz ) => keepK( x, z, s, ux, uz ) && ! onStreet( x, z, s, ux, uz );
+					// nor where the base map already draws the ground there (a footway, island, yard or car park, `A4`): the band (paving, 6.2 cm, 4 m
+					// pieces) lay under the base map's asphalt footway (7.3 cm, its own grid) and the two crossed a cm over, a cm under: light paving in the
+					// walk in blotches (flat.py, 21 Dec 2026, 4584,-38; 3455,2027). The base map is kerb-exact, the band a guess off OSM's sidewalk tag.
+					const based = A4 ? ( x, z, s, ux, uz ) => { for ( const e of [ 0.9, 2.0 ] ) { const o = sg * ( hwAt( s ) + e ), q = cell( x + uz * o, z - ux * o ), i = Math.floor( q[ 0 ] ), j = Math.floor( q[ 1 ] ); if ( i < 0 || j < 0 || i >= N || j >= N || ! A4[ j * N + i ] ) return false; } return true; } : null;
+					const keepP = ( x, z, s, ux, uz ) => keepK( x, z, s, ux, uz ) && ! onStreet( x, z, s, ux, uz ) && ! ( based && based( x, z, s, ux, uz ) );
 					for ( const r of R.length ? runs( pts, keepP ) : R ) if ( sg > 0 ) B.paving.strip( r, add( HW, 0.25 ), add( HW, 2.6 ), 0.062, 3 ); else B.paving.strip( r, add( HW, 2.6, - 1 ), add( HW, 0.25, - 1 ), 0.062, 3 );
 
 				}
