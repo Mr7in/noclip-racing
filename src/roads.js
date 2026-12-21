@@ -1797,7 +1797,7 @@ export class Roads {
 		// (car parks and yards are the same asphalt as the street: a 10 % darker tint came out a third darker after the tone
 		// curve, so every yard, driveway and car park lay on the street as a dark grey patch)
 		// asphalt footways (Tallinn base map): the same asphalt, lighter than the carriageway, as pavements are without the traffic
-		this.mats.walk = surfaceMat( T.asphalt, - 0.5, - 6, 1 ); // (over the paving where a footway crosses a paved yard level with it)
+		this.mats.walk = surfaceMat( T.asphalt, - 0.5, - 5.25, 1 ); // (under the paving where the two lie level, as the area loop's RANK has it; over the setts)
 		this.mats.walk.emissive.setHex( 0x262626 );
 		// manhole and drain covers: dark cast iron, a little shine
 		this.mats.iron = new THREE.MeshStandardMaterial( { color: 0x34322f, roughness: 0.55, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 6 } );
