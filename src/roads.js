@@ -3499,6 +3499,17 @@ export class Roads {
 		const GRIDS = new AreaGrid( onLane( SH ? cutY : ( x, z ) => W.heightSmooth( x, z ), 0 ), cutSH, GRID4.under, ribXZ, GRID4.full, true ), GRIDP = new AreaGrid( onLane( SH ? cutY : topY || ( ( x, z ) => W.heightSmooth( x, z ) ), 0.06 ), cutSH, null, ribXZ, null, true );
 		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); } // (each ribbon mask is up to 18 ms of one chunk's build)
 		const RIB0 = RIB ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0 ) : null, inRib0 = RIB0 ? inMask( RIB0, N ) : null;
+		// (21 Dec 2026, night) Where an asphalt street and a street of setts or gravel meet, their two ribbons lay over each other on different grids and crossed a cm over,
+		// a cm under (flat.py: asphalt / cobble, 877,-390; 1411,468: a sett lane's end in the main street's asphalt). The bigger street wins (as the real one runs on and the
+		// side street starts at its kerb; two of one kind are left as they were: the loser sunk 6 cm met the yard under it, 182,1136): the loser's corners inside the winner's ribbon go PAVE_SINK under. KA / KS: per half metre cell the
+		// smallest kind of an asphalt / a sett ribbon there (0: none), 1 m inside its edge (nearer the edge a sunk corner tilted the loser's
+		// last triangle where a sett lane runs alongside a main street, 0.4 m into it, and the car met 0.16 m at an island's kerb, 1859,759). Only the picture: the car stands on the raster and the drawn top as before.
+		const KA = RIBS ? new Uint8Array( 4 * N * N ) : null, KS = RIBS ? new Uint8Array( 4 * N * N ) : null;
+		if ( RIBS ) for ( const [ K, sf ] of [ [ KA, false ], [ KS, true ] ] ) for ( let k = 3; k >= 1; k -- ) { const m = ribbonMask( d.w, cell, N, w => w[ 0 ] !== k || sf && w[ 6 ] !== 1 || this.hidden && hiddenWay( this.hidden, w[ 7 ], 2 ), 1, false, sf ); if ( m ) for ( let q = 0; q < m.length; q ++ ) if ( m[ q ] ) K[ q ] = k; }
+		const kAt = ( K, x, z ) => { const i = Math.floor( ( x - ox ) * 2 ), j = Math.floor( ( oz - z ) * 2 ), M = N * 2; return i >= 0 && j >= 0 && i < M && j < M ? K[ j * M + i ] : 0; };
+		const surfLoses = RIBS ? ( kind => ( x, z ) => { const a = kAt( KA, x, z ); return a && a < kind ? PAVE_SINK : 0; } ) : null; // a surfaced way of this kind under a bigger asphalt one
+		const asphLoses = RIBS ? ( kind => ( x, z ) => { const a = kAt( KS, x, z ); return a && a < kind ? PAVE_SINK : 0; } ) : null; // an asphalt way of this kind under a surfaced one
+		const hullSinks = RIBS ? ( x, z ) => { if ( ! inRibS( x - ox, oz - z ) ) return false; const s = kAt( KS, x, z ), a = kAt( KA, x, z ); return ! ( s && a && a < s ); } : null; // the hull goes under a surfaced street (its whole ribbon, as before: KS starts 0.5 m in, and the hull left level in that band fought the gravel at -2832,-2671) unless a bigger asphalt one wins there
 		const offLane = function* ( b, m, lift, g, walls = false ) { const on = RIB0 ? yield* lipsSteps( b, m, ( x, z ) => inRib0( x - ox, oz - z ), laneY, 0.07, tick ) : null; if ( on ) yield* relay( b, m, on, lift, g, tick, walls ); };
 		if ( SH ) { yield* offLane( B.asphalt, { p: 0, uv: 0, i: 0 }, 0.004, GRIDS, true ); if ( ! c.alive ) return; } // the cutting's floor under the lanes: level along the rock's foot, 0.2 m over a lane at 3317,137
 		// Overlapping areas of different surfaces: the base map's pieces sometimes lie on top of each other (an island and an
@@ -4185,7 +4196,9 @@ export class Roads {
 			// goes 6 cm under it there. Only the picture: the car stands on the street raster and the drawn top as before.
 			const pave = kind === 3 && ! surf && type === 0 ? ( () => { let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
 				const P = ARV.filter( q => q.r === 3 && q.x0 < x1 + hw && q.x1 > x0 - hw && q.z0 < z1 + hw && q.z1 > z0 - hw ); return P.length ? P : null; } )() : null;
-			const sunk = pave ? ( x, z ) => { for ( const q of pave ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return PAVE_SINK; return 0; } : null;
+			const sunk0 = pave ? ( x, z ) => { for ( const q of pave ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return PAVE_SINK; return 0; } : null;
+			const lose = RIBS && ! w[ 10 ] && kind <= 3 && surf !== 2 ? ( surf ? surfLoses( kind ) : asphLoses( kind ) ) : null; // (setts only: a gravel lane's sunk end crossed the junction hull in the band where it slopes, -21465,-144)
+			const sunk = lose ? ( sunk0 ? ( x, z ) => Math.max( sunk0( x, z ), lose( x, z ) ) : lose ) : sunk0;
 			if ( type === 0 && R0 && pts.length > 1 ) top.stripLaid( pts, HW, 0.07, 4, nearNode, laid, forkNear, sunk ); else top.strip( pts, add( HW, 0, - 1 ), HW, 0.07, 4 );
 			if ( type === 1 ) deckBody( pts, ys, hw, width, deckX( w ), kind, w[ 5 ] );
 			if ( type === 2 ) {
@@ -4461,7 +4474,7 @@ export class Roads {
 
 							const ta = r ? ( r - q ) / m : 0, tb = r ? q / m : 0;
 							const x = cx + ( ax - cx ) * ta + ( bx - cx ) * tb, z = cz + ( az - cz ) * ta + ( bz - cz ) * tb;
-							ids.push( B.asphalt.v( x, z, 0.071, capY( x, z, y ) - ( inRibS && inRibS( x - ox, oz - z ) ? PAVE_SINK : 0 ) ) ); ps.push( x, z );
+							ids.push( B.asphalt.v( x, z, 0.071, capY( x, z, y ) - ( hullSinks && hullSinks( x, z ) ? PAVE_SINK : 0 ) ) ); ps.push( x, z );
 
 						}
 						row.push( ids ); rowP.push( ps );

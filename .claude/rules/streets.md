@@ -685,3 +685,15 @@ paths:
 - Same night: a gravel track or path (kind 4+, OSM `surface` gravel) across the base map's asphalt (carriageway 4, car park 3, yard 0) where no car way's ribbon is crossed it the same way (9222,-324: sand-coloured
   blotches in the street; 6626,-1893). The crossing rule (`xing`) asks `T4` (those area types, by cell) as well as the ribbons: such a path is laid in 1 m rows and its corners over the base map's asphalt go PAVE_SINK under.
   5 squares asphalt / gravel 332 -> 100 m2, all pairs 868 -> 522; lanes.py and holes.py the same 5: no new place. Pictures before / after at 2 places. Test: invariants.mjs 34, golden.json 2 places.
+
+## An asphalt street and a street of setts that meet: the bigger one wins (map health flat, 21 Dec 2026, late night; live 22 Dec)
+- flat.py: after the hull fix most of roads.asphalt / roads.cobble left was two car ribbons over each other where a sett or gravel lane ends in an asphalt main street (877,-390: lane 4640 in Narva mnt's 10007;
+  1411,468; 1036,-219 the other way round: an asphalt service lane in a sett street of kind 2). Both are laid with `stripLaid` on their own rows and crossed a cm over, a cm under.
+- roads.js: `KA` / `KS` hold per half metre cell the smallest kind of an asphalt / a sett ribbon there, 1 m inside its edge. A car way of a bigger kind number than the other ribbon at a corner sinks it
+  PAVE_SINK (`surfLoses`, `asphLoses`, as `drop` of stripLaid, with the service-way-under-paving rule). The junction hull sinks inside a surfaced street only where no bigger asphalt street wins (`hullSinks`).
+  Two of one kind are left as they were: the loser sunk met the base map yard under it (182,1136: cobble / parking up). At the edge itself (inset 0) a sunk corner tilted the loser's last triangle.
+- 22 Dec: gravel is left out (`surf !== 2`): a gravel lane's sunk end crossed the junction hull in the band where it slopes (-21465,-144, square -29_-1 38 -> 45 m2). The hull sinks in the
+  whole surfaced ribbon (`inRibS`) as before and stays up only where a bigger asphalt street wins: on KS alone the band between KS and the ribbon's edge fought the gravel (-2832,-2671).
+  Masks 1 m in, not 0.5: a sett lane running alongside a main street 0.4 m into it tilted at an island's kerb (1859,759, 0.16 m in lanes.py). Sinking the hull twice where the loser sank made it worse.
+- 14 squares: overlapping surfaces 14 349 -> 14 209 m2 in the city, asphalt / cobble in 0_0 51 -> 27 m2; lanes.py and holes.py the same. Square 0_0 jumps 285 / 565 m2 run to run on
+  either code (a texture at Vabaduse väljak, `Standard#ffffff+map`, 284.8 m2, in or out). Test: invariants.mjs 35, golden.json 2 places.

@@ -782,5 +782,19 @@
   "z": -1892.8,
   "what": "gravel path across the street on the base map carriageway",
   "check": "flat.py: no roads.asphalt / roads.gravel place over 10 m2 here"
+ },
+ {
+  "id": "setts-main-877",
+  "x": 877.8,
+  "z": -390.3,
+  "what": "sett lane (way 4640) ending in Narva mnt's asphalt: asphalt blotches in the setts",
+  "check": "flat.py: no roads.asphalt / roads.cobble place over 10 m2 here"
+ },
+ {
+  "id": "setts-main-1411",
+  "x": 1411.3,
+  "z": 468.8,
+  "what": "sett lane (way 4952) ending in the main street's asphalt (23458)",
+  "check": "flat.py: no roads.asphalt / roads.cobble place over 10 m2 here"
  }
 ]
