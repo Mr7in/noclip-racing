@@ -571,7 +571,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 {
 
 	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
-	assert.match( roads, /B\.asphalt\.v\( x, z, 0\.071, capY\( x, z, y \) - \( inRibS && inRibS\( x - ox, oz - z \) \? PAVE_SINK : 0 \) \)/, 'the hull sinks under setts and gravel (inRibS)' );
+	assert.match( roads, /B\.asphalt\.v\( x, z, 0\.071, capY\( x, z, y \) - \( hullSinks && hullSinks\( x, z \) \? PAVE_SINK : 0 \) \)/, 'the hull sinks under setts and gravel (hullSinks)' );
 	const flat = fs.readFileSync( path.join( ROOT, 'scripts', 'health', 'roll-flat.js' ), 'utf8' );
 	assert.match( flat, /F\[ ord\[ a \] \] \* F\[ ord\[ b \] \] < 0/, 'detector 4 leaves out faces seen from opposite sides' );
 	console.log( 'junction hulls under setts: ok' );
@@ -585,6 +585,20 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.match( roads, /A4\[ j \* N \+ i \] \|= bit; if \( bit === 1 \) T4\[ j \* N \+ i \] = 1;/, 'T4 holds the base map asphalt (types 4, 3, 0)' );
 	assert.match( roads, /if \( xing \) \{ const P = b\.p\.a; for \( let k = m\.p;[^}]*inX\([^}]*PAVE_SINK/, 'a path across the base map asphalt goes under it (inX)' );
 	console.log( 'gravel across base map asphalt: ok' );
+
+}
+// 35. Where an asphalt street meets a smaller street of setts or gravel (or the other way round), the smaller street's ribbon goes PAVE_SINK under the bigger one's inside it,
+// and the junction hull stays up where the bigger asphalt street wins (21 Dec 2026, detector 4: the two ribbons crossed a cm over, a cm under; 3 squares asphalt / cobble
+// 150 -> 69 m2, 877,-390; 1411,468; 1036,-219). Two of one kind are left alone (sunk, the loser met the yard under it: 182,1136).
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /const surfLoses = RIBS \? \( kind => \( x, z \) => \{ const a = kAt\( KA, x, z \); return a && a < kind \? PAVE_SINK : 0; \}/, 'a surfaced street sinks inside a bigger asphalt one (surfLoses)' );
+	assert.match( roads, /const asphLoses = RIBS \? \( kind => \( x, z \) => \{ const a = kAt\( KS, x, z \); return a && a < kind \? PAVE_SINK : 0; \}/, 'an asphalt street sinks inside a bigger surfaced one (asphLoses)' );
+	assert.match( roads, /const hullSinks = RIBS \? \( x, z \) => \{ const s = kAt\( KS, x, z \), a = kAt\( KA, x, z \); return s && ! \( a && a < s \); \}/, 'the hull stays up where a bigger asphalt street wins' );
+	assert.match( roads, /const lose = RIBS && ! w\[ 10 \] && kind <= 3 \? \( surf \? surfLoses\( kind \) : asphLoses\( kind \) \) : null;/, 'every car way asks who wins (lose)' );
+	assert.match( roads, /top\.stripLaid\( pts, HW, 0\.07, 4, nearNode, laid, forkNear, sunk \)/, 'the ribbon is laid with the sink' );
+	console.log( 'asphalt street vs setts street: ok' );
 
 }
 console.log( 'map invariants: ok' );
