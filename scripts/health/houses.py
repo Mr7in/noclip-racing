@@ -6,7 +6,7 @@
 # with 3 m+ of open way on both sides. Ways wholly under a roof (indoor car parks, malls' decks) are not counted.
 #   python3 scripts/health/houses.py         writes scripts/health/latest/houses.json (about 4 min, 2 GB)
 #   python3 scripts/health/houses.py list    what it found, longest first
-# Streets the map already passes under a house (extra.json passages, cut out by src/passages.js) are left out.
+# Streets the map already passes under a house (extra.json passages and src/house-passages.json, cut out by src/passages.js) are left out.
 # NOT in store.mjs DETS or the gate yet: of the first finds looked at (21 Dec 2026) most are real passages (arches into yards,
 # a drive-through car wash) that the map builds as a solid house over the street; no known fault to test its recall on.
 import glob, os, struct, json, math, sys
@@ -73,7 +73,7 @@ for f in glob.glob( os.path.join( CITY, 'pk_c_*.bin' ) ):
 road = None
 # the streets the map already passes under a house: the passage boxes the client cuts out of the buildings (src/passages.js, extra.json)
 cut = set()
-for b in json.load( open( os.path.join( CITY, 'extra.json' ) ) ).get( 'passages' ) or []:
+for b in ( json.load( open( os.path.join( CITY, 'extra.json' ) ) ).get( 'passages' ) or [] ) + json.load( open( os.path.join( HERE, '..', '..', 'src', 'house-passages.json' ) ) ):
 	if not isinstance( b[ 0 ], ( int, float ) ) or len( b ) < 9: continue
 	ox, oz, ux, uz, a0, a1, c0, c1 = b[ :8 ]
 	for a in np.arange( a0, a1 + 0.01, 0.5 ):

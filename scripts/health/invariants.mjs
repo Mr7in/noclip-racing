@@ -461,4 +461,26 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	}
 
 }
+// 26. A car way the map drew through a solid house passes under it (21 Dec 2026: 50 arches into yards, roads under a wing, a car wash; the car drove into a wall. scripts/health/houses.py,
+// scripts/passages/house-cuts.py -> src/house-passages.json, cut by world.js like extra.json's passages). Every box stands over a way, at the way's level, with headroom; and a low shed
+// wholly under the headroom is just gone, no ceiling hung in the air over it (the first version's floating slab at -702,3881).
+{
+
+	const { passageCaps } = await import( '../../src/passages.js' );
+	const HP = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'house-passages.json' ), 'utf8' ) );
+	assert.ok( HP.length >= 50, `house passages: ${ HP.length }` );
+	for ( const b of HP ) {
+
+		assert.equal( b.length, 9, 'a house passage box has 9 numbers' );
+		const [ , , ux, uz, a0, a1, c0, c1 ] = b;
+		assert.ok( Math.abs( Math.hypot( ux, uz ) - 1 ) < 1e-3 && a1 - a0 >= 6 && a1 - a0 < 80 && c1 - c0 > 2 && c1 - c0 < 15, 'house passage box ' + b.join( ',' ) );
+
+	}
+	const box = [ 0, 0, 1, 0, - 1, 10, - 2, 2, 13.8 ];
+	const piece = ( y0, y1 ) => ( { box, poly: [ [ 0, y0, - 2, 0, 0 ], [ 9, y0, - 2, 0, 0 ], [ 9, y1, 2, 0, 0 ], [ 0, y1, 2, 0, 0 ] ] } );
+	assert.ok( passageCaps( [ piece( 10, 13.8 ) ], () => 'a' ).some( q => q.ceiling ), 'a house over the passage gets a ceiling' );
+	assert.equal( passageCaps( [ piece( 10, 12 ) ], () => 'a' ).length, 0, 'a shed under the headroom gets no ceiling or walls' );
+	console.log( `house passages: ${ HP.length } boxes` );
+
+}
 console.log( 'map invariants: ok' );

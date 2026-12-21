@@ -479,3 +479,11 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
 - Of 24 looked at in the game (from above, no street photos): most are real passages (arches into yards, service ways under a wing, the drive-through car wash -1482,3801) that the map builds as a solid house over the street, so a car meets a wall.
   These are OSM ways through a house without covered=yes / tunnel=building_passage. The fix would be the same passage boxes for them (src/passages.js), each needing a look, since a
   service way drawn through a house that is really solid would become a fake tunnel; not in store.mjs DETS or the gate until that exists and a known case can test its recall.
+
+## Car ways through a solid house: house passages (21 Dec 2026)
+- `python3 scripts/health/houses.py` (2 min) lists ground car ways that go 2 m+ under a roof and come out on its other side: the map built a solid house over real
+  passages (arches into yards, roads under a wing, a car wash), the car drove into the wall. 102 cuts, 996 m of way.
+- `python3 scripts/passages/house-cuts.py` turns every cut of 6 m+ into a passage box (src/passages.js format, 3.8 m headroom) in `src/house-passages.json`; world.js
+  cuts them like extra.json's passages (mesh, photo walls, collision). Shorter cuts (corners, a way along a wall) are left. houses.py leaves these boxes out: 102 -> 51 cuts, 996 -> 158 m.
+- passageCaps: a building wholly under the headroom (a low slab, a shed) gets no ceiling or walls any more (it hung in the air at -702,3881).
+- Test: invariants.mjs 26, golden.json `house-passage-*`. Pictures before / after at 8 places; not driven through with physics. Not in DETS or the gate (no recall test yet).

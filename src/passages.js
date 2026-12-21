@@ -292,7 +292,9 @@ export function passageCaps( cut, key ) {
 
 		}
 		// only a building that reaches over the street gets a ceiling (a wall merely grazing the box does not)
-		if ( g.y0 < top - 0.5 && top - g.y0 > 1 ) {
+		// and only one that goes on above the headroom: a low shed or slab wholly under it is simply gone (src/house-passages.json),
+		// not hung in the air as a ceiling with walls
+		if ( g.y0 < top - 0.5 && top - g.y0 > 1 && g.y1 > top - 0.3 ) {
 
 			quads.push( { ceiling: true, sample: g.sample, pts: [ P( g.a0, g.c0, top ), P( g.a1, g.c0, top ), P( g.a1, g.c1, top ), P( g.a0, g.c1, top ) ] } );
 			const yb = g.y0;

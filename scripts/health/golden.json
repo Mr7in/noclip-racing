@@ -565,5 +565,33 @@
   "z": 12978.9,
   "what": "two streets that share a node at two heights (0.26 m, a pale kerb line drawn across the road): only one had been brought to its real height; 33 nodes on the map, -120,739 0.81 m",
   "check": "invariants.mjs 24; lanes.py '-10125,13125': 0 places"
+ },
+ {
+  "id": "house-passage-0",
+  "x": 423,
+  "z": 725,
+  "what": "arch into the yard drawn as a solid house over the service road",
+  "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
+ },
+ {
+  "id": "house-passage-1",
+  "x": 1891,
+  "z": 902,
+  "what": "way into the yard ran into the house wall",
+  "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
+ },
+ {
+  "id": "house-passage-2",
+  "x": -2734,
+  "z": 2290,
+  "what": "arch through the house drawn solid",
+  "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
+ },
+ {
+  "id": "house-passage-3",
+  "x": -702,
+  "z": 3881,
+  "what": "a low slab under the headroom: no ceiling hung in the air",
+  "check": "houses.py: no through cut within 10 m; view.py along the way shows an open passage"
  }
 ]
