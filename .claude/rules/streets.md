@@ -636,3 +636,11 @@ paths:
   Pictures before / after at 3 places: setts and gravel now whole. Test: invariants.mjs 28, golden.json 3 places.
 - Left: the rim where the sunk cell rises to the asphalt beside the street (up to 0.63 m), sett streets by a wall (the old polygon() there), the airport apron (`Lambert#ffffff+map`
   vs parking, 3599,2149: malls.js / airport deck over the base map) and gravel ways on a yard (gravel vs parking, -637,2170).
+
+## Places that lay their own paving over the map: `roads.over` (map health flat, 21 Dec 2026, midday)
+- flat.py: the airport's apron, runway and taxiways (airport.js, smoothAt + 10 cm) and the fuel stations' forecourt slabs (fuel-kit.js, heightSmooth + 8.5 cm) lay over the base map's car parks, yards,
+  footways and carriageway, draped on other grids: the two crossed a cm over, a cm under (Lambert#ffffff+map / fuel:Standard#ffffff+map vs roads.parking / paving / asphalt, about 2 400 m2).
+- main.js `roads.over = { near( flat ), at( x, z ) }` (airport.over: its paving mask, made on the first question; fuel.over: `courtAt`, the roof's frame + 1.6 m). roads.js area loop: `ovr` joins `under`
+  (Builder.polygon) and `skip` (fillPoly) for every type, GRID4's `under` too. The car stands on the module's own surface there: airport's ground hook and Fuel's (`heightSmooth + 0.085` where driveY is null).
+- Street ribbons (OSM service ways over the apron 5625 / 5623, streets through a forecourt's edge) are not touched: they still cross. Kristiine's hand-built station is not in fuel.over.
+- A new place with its own paving: give it an `over` like these and add it to main.js's `roads.over`. Test: invariants.mjs 29.
