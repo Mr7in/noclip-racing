@@ -56,6 +56,7 @@ import { models, LENS, LENS_Z } from './props.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ORIGIN_E, ORIGIN_N, CELL, cellGrid } from './world.js';
 import { onIdle } from './idle.js';
+import { record as bakeRecord, apply as bakeApply } from './bake.js'; // a chunk's computed surfaces kept on the device (bake.js)
 import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
 export const OVER_SINK = 0.15; // metres a street's ribbon lies under a module's own paving (`roads.over`: a forecourt slab, the airport's apron), which stands 8.5..10 cm over the ground (invariants.mjs)
@@ -1270,7 +1271,7 @@ export class Builder {
 		const g = new THREE.BufferGeometry();
 		g.setAttribute( 'position', new THREE.BufferAttribute( this.p.done(), 3 ) );
 		g.setAttribute( 'uv', new THREE.BufferAttribute( this.uv.done(), 2 ) );
-		if ( this.dk ) { const d = new Float32Array( this.p.length / 3 ); for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
+		if ( this.dk ) { const d = this.dk instanceof Float32Array ? this.dk : new Float32Array( this.p.length / 3 ); if ( d !== this.dk ) for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
 		// 16-bit indices where they fit, as three.js picked for the plain array
 		g.setIndex( new THREE.BufferAttribute( this.p.length / 3 > 65535 ? this.i.done() : new Uint16Array( this.i.a.subarray( 0, this.i.length ) ), 1 ) );
 		if ( flat ) flatNormals( g, this.up ); else vertexNormals( g );
@@ -2141,7 +2142,8 @@ export class Roads {
 			// down along the Pärnu mnt viaduct (Martin, 10 Dec 2026)
 			if ( d && d.d ) d.d = d.d.filter( p => { const f = p[ 4 ]; let n = 0, m = 0; for ( let k = 0; k + 2 < f.length; k += 3 ) { m ++; if ( walkNear( f[ k ], f[ k + 1 ], 2.5 ) ) n ++; } return n < m * 0.6; } );
 			if ( d && d.pr ) { const q = []; for ( let k = 0; k < d.pr.length; k += 7 ) if ( ! onReplacedRamp( d.pr[ k ], d.pr[ k + 1 ] ) ) for ( let e = 0; e < 7; e ++ ) q.push( d.pr[ k + e ] ); d.pr = q; } // the shopping centres' ramps are built by src/malls.js
-			c.data = d; c.paint = paint; c.park = park; tryBuild();
+			c.data = d; c.paint = paint; c.park = park;
+			tryBuild();
 			const useClass = async arr => {
 
 				if ( ! c.alive || ! arr ) return;
@@ -2456,6 +2458,8 @@ export class Roads {
 		if ( TW && UNDER.size ) underLevels( d );
 		const wallCut = TW && TW.n ? ( ax, az, bx, bz ) => crossW( TW, ax, az, bx, bz ) : null;
 		const LV = [ null, null, null ], LD = [ null, null, null ], LA = [ null, null, null ];
+		// a chunk this device has built before (src/bake.js, the same map and build) skips the middle of this function: its surfaces and fields come from the device's cache
+		middle: { if ( c.baked ) { bakeApply( this, c, c.baked, B, g, ras, LV ); c.baked = null; c.fromBake = true; break middle; }
 		// cells of a raised level laid by the round end of a deck or a raised junction disc (bit 1 deck, 2 tunnel)
 		const CAP = new Uint8Array( N * N );
 		const level = t => LV[ t ] || ( LD[ t ] = new Float32Array( N * N ).fill( 1e9 ), LA[ t ] = new Float32Array( N * N ).fill( NaN ), LV[ t ] = new Float32Array( N * N ).fill( NaN ) );
@@ -5061,6 +5065,8 @@ export class Roads {
 		}
 
 		yield; if ( ! c.alive ) return;
+		if ( this.bakeStore ) { yield; if ( ! c.alive ) return; try { this.bakeStore.put( key, bakeRecord( this, c, B, g ) ); } catch ( e ) { this.bakeStore.skip ++; this.bakeStore.last = String( e.message ); } } // (a chunk whose middle left something a bake cannot hold is built every time)
+		} // middle
 		const order = { parking: 1, walk: 1, iron: 5, gravel: 1, sand: 1, turf: 1, paving: 2, cobble: 2, asphalt: 3, wear: 4, kerb: 4, mark: 5, rail: 5, sleeper: 2, tunnel: 4, tunpanel: 4, tunlamp: 5, rwall: 4, pae: 4, verge: 2 };
 		for ( const k in B ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
@@ -6270,6 +6276,9 @@ export class Roads {
 
 		if ( c.named === undefined && this.chunks.get( c.key ) === c ) { c.named = true; this.names.load( c ); }
 		if ( ! c.ready || c.waits || c.group || this.chunks.get( c.key ) !== c ) return;
+		// the device's own cache of this chunk's computed surfaces (src/bake.js) is asked once, when the chunk is first to be built (not for the far ring's
+		// chunks: a bake is 3 MB in memory); the chunk joins the queue when the answer is there, and is built as ever when there is none
+		if ( this.bakeStore && this.bakeStore.on && ! c.bakeAsked ) { c.bakeAsked = true; const go = bk => { if ( ! c.alive ) return; c.baked = bk || null; this.enqueue( c ); }; this.bakeStore.get( c.key ).then( go, () => go( null ) ); return; }
 		c.waits = true;
 		( this.queue || ( this.queue = [] ) ).push( c );
 
@@ -6381,7 +6390,7 @@ export class Roads {
 				const c = this.queue.splice( bi, 1 )[ 0 ];
 				c.waits = false;
 				// left behind while it waited
-				if ( c.alive && ! c.group && this.going && this.cx !== undefined && Math.max( Math.abs( c.kx - this.cx ), Math.abs( c.ky - this.cy ) ) > this.radius + 1 ) { this.chunks.delete( c.key ); this.far.set( c.key, c ); continue; }
+				if ( c.alive && ! c.group && this.going && this.cx !== undefined && Math.max( Math.abs( c.kx - this.cx ), Math.abs( c.ky - this.cy ) ) > this.radius + 1 ) { this.chunks.delete( c.key ); this.far.set( c.key, c ); c.baked = null; c.bakeAsked = false; continue; }
 				if ( c.alive && ! c.group ) { this.job = this.buildSteps( c, c.data ); this.jobC = c; this.jobT = performance.now(); }
 				continue;
 

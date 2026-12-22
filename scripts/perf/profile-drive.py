@@ -6,10 +6,12 @@ ALLOC = os.environ.get('ALLOC') # a path: sample every allocation (garbage inclu
 URL = os.environ.get('URL', 'http://127.0.0.1:5173/'); TIER = int(os.environ.get('TIER', '1')); SKIP = int(os.environ.get('SKIP', '10'))
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-        pg = await b.new_page(viewport={'width': 640, 'height': 360})
+        A = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+        # USERDIR: a browser profile that is kept, so a second run finds the device's cache of built street chunks (src/bake.js) filled by the first
+        if os.environ.get('USERDIR'): b = await p.chromium.launch_persistent_context(os.environ['USERDIR'], executable_path='/usr/bin/google-chrome', args=A, viewport={'width': 640, 'height': 360}); pg = b.pages[0] if b.pages else await b.new_page()
+        else: b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=A); pg = await b.new_page(viewport={'width': 640, 'height': 360})
         pg.on('pageerror', lambda e: print('PAGEERROR', e, flush=True))
-        await pg.goto(URL + '?notrack')
+        await pg.goto(URL + '?notrack' + os.environ.get('QS', '')) # QS: e.g. &nobake (src/bake.js)
         for i in range(600):
             await pg.wait_for_timeout(1000)
             if await pg.evaluate("() => { if (window.__game) window.__game.loadBudget = 400; return !!(window.__game && window.__game.world && window.__game.world.ready && !window.__game.spawning) }"): break
@@ -33,7 +35,7 @@ async def main():
         print('ended', i, st, flush=True)
         prof = (await c.send('HeapProfiler.stopSampling' if ALLOC else 'Profiler.stop'))['profile']
         json.dump(prof, open(sys.argv[1], 'w'))
-        r = await pg.evaluate("() => { const b = window.__game.bench; return String(b.state) }")
+        r = await pg.evaluate("() => { const b = window.__game.bench, S = window.__game.roads.bakeStore; return String(b.state) + (S ? ' | street chunks: from the cache ' + S.hit + ', built ' + S.miss + ', kept ' + S.puts + ', not kept ' + S.skip + ', errors ' + S.err + (S.last ? ' (' + S.last + ')' : '') : ' | no cache') }")
         print(r)
         await b.close()
 asyncio.run(main())

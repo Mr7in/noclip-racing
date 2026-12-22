@@ -34,6 +34,7 @@ import { avatarSVG, avatarOf, initEmblems, ownEmblem, ownCode, setOwnEmblem } fr
 import { decode as decodeEmblem } from './emblem.js';
 import { initEmblemEditor } from './emblem-editor.js';
 import { toLest } from './lest.js';
+import { store as bakeStore } from './bake.js';
 import { Roads, DROP_WAYS, DROP_DECKS } from './roads.js';
 import { Facades } from './facades.js';
 import { Skids } from './skids.js';
@@ -443,7 +444,7 @@ setInterval( () => {
 	if ( ! started || document.visibilityState === 'hidden' ) return;
 	let o = 0; scene.traverse( () => { o ++; } );
 	const m = renderer.info.memory, h = performance.memory ? Math.round( performance.memory.usedJSHeapSize / 1048576 ) : 0;
-	track( 'mem', String( h ), `g${ m.geometries } t${ m.textures } p${ renderer.info.programs.length } c${ renderer.info.render.calls } o${ o } d${ document.getElementsByTagName( '*' ).length }${ paused ? ' P' : '' }`, Math.round( performance.now() / 60000 ), S.detail );
+	track( 'mem', String( h ), `g${ m.geometries } t${ m.textures } p${ renderer.info.programs.length } c${ renderer.info.render.calls } o${ o } d${ document.getElementsByTagName( '*' ).length }${ roads.bakeStore ? ` b${ roads.bakeStore.hit }/${ roads.bakeStore.miss }/${ roads.bakeStore.err }` : '' }${ paused ? ' P' : '' }`, Math.round( performance.now() / 60000 ), S.detail );
 
 }, 120000 );
 const postFrag = ultra => `uniform sampler2D tSrc; varying vec2 vUv;
@@ -619,6 +620,7 @@ vehicle.setAssist( S.aid ); vehicle.model = S.model;
 vehicle.tune = S.tune[ S.car ] || {};
 world.onTreeFall = h => audio.play( 'treefall', Math.min( 1, 0.4 + h / 25 ) );
 const roads = new Roads( world );
+roads.bakeStore = bakeStore( /[?&]nobake\b/.test( location.search ) ); // street chunks this device has built once come from its cache (src/bake.js); ?nobake turns it off
 roads.env = envTex;
 const facades = new Facades( world );
 facades.renderer = renderer; // photo pages go up a strip a frame (upload.js)
