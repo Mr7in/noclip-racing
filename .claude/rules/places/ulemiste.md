@@ -24,3 +24,7 @@ paths:
 - Checked: npm test, drive-check (way down, garage to the top deck), pictures of 16 views and four in the game's own camera on tier 4. Gate against main:
   west plaza t0 247 -> 240 calls, t4 379 -> 366; Suur-Sõjamäe t0 343 -> 325, t4 411 -> 393; triangles down everywhere; the house 27 draws -> 11.
   Not checked: a real GPU, a phone, a drive by hand.
+- **Live it was not to be seen** (Martin, 22 Dec 2026, 23:35: "that entrance is not in the game, a smooth photo wall"): the photo model carries the
+  canopy's edge down as a wall, 16 m in front of the glass. `PHOTO_CUTS` (malls.js, used by facades.js) now takes the photo walls off every
+  centre with a facade, 1.5 m wider than the blocks' cuts, plus `photoCut` (canopy, back notch, garage's south side).
+- The tower's west side was open: a wall is drawn down to what stands beside the middle of its edge. build.py breaks every edge where a neighbour touches it.

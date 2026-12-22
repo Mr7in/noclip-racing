@@ -15,7 +15,7 @@ Martin: "It must look the way the real Kristiine looks. Take the shop signs as t
 or law for how we build shopping centres, so we do the same with all of Tallinn's." Kristiine is the first and the pattern:
 `scripts/kristiine/facade.py` (data), `scripts/kristiine/build.py` (site), `src/mall-kit.js` (drawing).
 
-## The ten articles
+## The eleven articles
 1. **Photos first, every side.** At least one photo of each side before a line of code, the newest first. Find out when the
    facade was last rebuilt; a photo from before that is only good for masses. List what each photo proves (side, year, source)
    in the head of the centre's facade.py. A side without a photo is built plain and named under "Not seen".
@@ -43,6 +43,10 @@ or law for how we build shopping centres, so we do the same with all of Tallinn'
    plain roofs, backs of slats). Kristiine: the house went from 20 draws to 11 against the first version, and no triangle more than the plain house had. No texture files, no new lights.
 10. **Judged side by side.** The game is photographed from the photo's own viewpoint, for each photo of article 1, in the game's
     own light. A difference is fixed or written under "Not seen / estimated". Martin is told what is estimated.
+11. **Judged with the photo walls on.** The map's photo walls come from R2 and a local preview answers 404 for them, so no test picture showed
+   that one hung over Ülemiste's whole entrance; Martin found it live (22 Dec 2026, 23:35). Before going live: `node
+   scripts/malls/photo-check.mjs` must say ok for the centre (leftovers go into `photoCut`, a neighbour's own walls into `photoKeep`), then the
+   pictures with `PACKS=dist/api/r2/facades/v1 node scripts/malls/photo-check.mjs` run first, on tier 4, so the packs are there.
 
 ## How to write a facade
 - `facade` is a list of elements in the site's data; mallFacade() draws it. All take the side they are seen from as `n`; runs

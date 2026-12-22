@@ -127,6 +127,8 @@ park = dict( way = way, u = list( U ), v = list( V ), floor = FLOOR, roof = ROOF
 
 site = dict( id = 'kristiine', name = S[ 'name' ], style = dict( wall = '#aeb1b4', band = '#8f9397', accent = '#2b2d31', glass = '#5d7a92' ),
 	frame = dict( u = list( U ), v = list( V ) ), facade = facade( bridge[ 'pts' ], lambda x, z: ( x * U[ 0 ] + z * U[ 1 ], x * V[ 0 ] + z * V[ 1 ] ), WEST, doors, dict( floor = FLOOR, roof = ROOF, ne = OLD ) ), blocks = blocks, ramps = [ bridge, roof ], garages = [], under = [], signs = [],
+	photoCut = [ [ -812.5, 1221.0, -803.0, 1221.0, -803.0, 1228.5, -812.5, 1228.5 ] ], # a photo wall 17 m high in the tower ring (scripts/malls/photo-check.mjs)
+	photoKeep = [ [ -951, 1166, -930, 1194 ], [ -1031, 1068, -1020, 1082 ] ], # the loading yard's low house and the neighbour: the map's own, with their photos
 	portals = [], cut = S[ 'cut' ], c = S[ 'c' ], r = S[ 'r' ], park = park )
 json.dump( dict( sites = [ site ] ), open( HERE + '/../../src/kristiine-data.json', 'w' ), separators = ( ',', ':' ) )
 print( 'blocks', len( blocks ), 'bytes', os.path.getsize( HERE + '/../../src/kristiine-data.json' ) )

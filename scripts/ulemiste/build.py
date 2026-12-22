@@ -51,10 +51,34 @@ def runs( L ):
 	return out
 walls = [ runs( BUMP + NW ), runs( SW ) ]
 
+# A wall is drawn down to what stands beside the MIDDLE of its edge: an edge along two neighbours of different heights left a hole (the tower's
+# west side). So every edge is broken where a neighbour's corner touches it.
+for b in blocks:
+	q = []
+	for i, a in enumerate( b[ 'p' ] ):
+		e = b[ 'p' ][ ( i + 1 ) % len( b[ 'p' ] ) ]; l = math.dist( a, e ); q.append( a ); T = set()
+		for o in blocks:
+			if o is b: continue
+			for c in o[ 'p' ]:
+				t = ( ( c[ 0 ] - a[ 0 ] ) * ( e[ 0 ] - a[ 0 ] ) + ( c[ 1 ] - a[ 1 ] ) * ( e[ 1 ] - a[ 1 ] ) ) / l
+				d = abs( ( c[ 0 ] - a[ 0 ] ) * ( e[ 1 ] - a[ 1 ] ) - ( c[ 1 ] - a[ 1 ] ) * ( e[ 0 ] - a[ 0 ] ) ) / l
+				if 0.8 < t < l - 0.8 and d < 0.7: T.add( round( t, 1 ) )
+			# and where a neighbour's outline crosses it
+			for c, g in zip( o[ 'p' ], o[ 'p' ][ 1: ] + o[ 'p' ][ :1 ] ):
+				D = ( e[ 0 ] - a[ 0 ] ) * ( g[ 1 ] - c[ 1 ] ) - ( e[ 1 ] - a[ 1 ] ) * ( g[ 0 ] - c[ 0 ] )
+				if abs( D ) < 1e-6: continue
+				t = ( ( c[ 0 ] - a[ 0 ] ) * ( g[ 1 ] - c[ 1 ] ) - ( c[ 1 ] - a[ 1 ] ) * ( g[ 0 ] - c[ 0 ] ) ) / D; w = ( ( c[ 0 ] - a[ 0 ] ) * ( e[ 1 ] - a[ 1 ] ) - ( c[ 1 ] - a[ 1 ] ) * ( e[ 0 ] - a[ 0 ] ) ) / D
+				if - 0.01 <= w <= 1.01 and 0.8 < t * l < l - 0.8: T.add( round( t * l, 1 ) )
+		last = 0
+		for t in sorted( T ):
+			if t - last > 0.8: q.append( [ round( a[ k ] + ( e[ k ] - a[ k ] ) * t / l, 2 ) for k in ( 0, 1 ) ] ); last = t
+	b[ 'p' ] = q; b[ 'f' ] = [ 0 ] * len( q )
+
 cut = OLD[ 'cut' ] + [ [ 2959.0, 1680.0, 2974.0, 1680.0, 2974.0, 1713.5, 2959.0, 1713.5 ] ] # (the map's own wall stood out here: a beige house beside the entrance)
 site = dict( id = 'ulemiste', name = OLD[ 'name' ], style = dict( wall = '#eceeed', band = '#e3e5e4', accent = '#b9bec2', glass = '#4f6b83', dark = '#7b8187', plinth = '#a9adad', lift = 0.24 ),
 	frame = dict( u = [ 1, 0 ], v = [ 0, 1 ] ), facade = facade( walls ), blocks = blocks, ramps = OLD[ 'ramps' ], garages = OLD[ 'garages' ], under = OLD[ 'under' ], signs = [],
-	portals = OLD[ 'portals' ], cut = cut, c = OLD[ 'c' ], r = OLD[ 'r' ] )
+	portals = OLD[ 'portals' ], cut = cut, photoCut = [ [ 2956.5, 1612.0, 2966.0, 1612.0, 2990.0, 1674.0, 2990.0, 1681.0, 2946.0, 1688.0, 2943.5, 1684.0 ],
+		[ 3009.0, 1756.5, 3034.0, 1756.5, 3034.0, 1764.0, 3009.0, 1764.0 ], [ 3172.5, 1584.5, 3191.0, 1584.5, 3191.0, 1592.5, 3172.5, 1592.5 ] ], c = OLD[ 'c' ], r = OLD[ 'r' ] )
 f = HERE + '/../../src/ulemiste-data.json'
 json.dump( dict( sites = [ site ] ), open( f, 'w' ), ensure_ascii = False, separators = ( ',', ':' ) )
 print( 'blocks', len( blocks ), 'corners', sum( len( b[ 'p' ] ) for b in OLD[ 'blocks' ] ), '->', sum( len( b[ 'p' ] ) for b in blocks ), 'facade', len( site[ 'facade' ] ), 'bytes', os.path.getsize( f ) )

@@ -83,6 +83,19 @@ export const onFacade = ( x, z, m = 1.5 ) => FACED.some( s => Math.hypot( x - s.
 } ) ) );
 export const CUTS = DATA.sites.flatMap( s => s.cut.map( c => [ 'P', 1000, ...c ] ) ).concat( T1_CUTS );
 
+// The photo walls (facades.js) are another model than the map's blocks: they stand up to a metre and more off them and carry roofs out over the
+// street. A centre with a facade of its own lets none of them stay: its cuts 1.5 m wider, and `photoCut` by hand (Ülemiste's canopy: the
+// photo hung from its edge over the whole entrance, 22 Dec 2026). scripts/malls/photo-check.mjs finds what is left.
+const wider = ( c, m ) => {
+
+	const P = []; for ( let i = 0; i < c.length; i += 2 ) for ( let k = 0; k < 8; k ++ ) P.push( [ c[ i ] + m * Math.cos( k * Math.PI / 4 ), c[ i + 1 ] + m * Math.sin( k * Math.PI / 4 ) ] );
+	P.sort( ( a, b ) => a[ 0 ] - b[ 0 ] || a[ 1 ] - b[ 1 ] );
+	const half = L => { const h = []; for ( const p of L ) { while ( h.length > 1 && ( h[ h.length - 1 ][ 0 ] - h[ h.length - 2 ][ 0 ] ) * ( p[ 1 ] - h[ h.length - 2 ][ 1 ] ) - ( h[ h.length - 1 ][ 1 ] - h[ h.length - 2 ][ 1 ] ) * ( p[ 0 ] - h[ h.length - 2 ][ 0 ] ) <= 0 ) h.pop(); h.push( p ); } h.pop(); return h; };
+	return [ ...half( P ), ...half( P.reverse() ) ].flat();
+
+};
+export const PHOTO_CUTS = DATA.sites.filter( s => s.facade ).flatMap( s => [ ...s.cut.map( c => wider( c, 1.5 ) ), ...( s.photoCut || [] ) ].map( c => [ 'P', 1000, ...c ] ) );
+
 // no lamps, signs or trees of the map under an open deck (they would stick up through it) or on its ramps
 export function deckClear( x, z ) {
 
