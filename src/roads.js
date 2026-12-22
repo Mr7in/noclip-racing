@@ -1344,7 +1344,9 @@ function nearFlat( W, f ) {
 
 // in a port: inside a harbour zone's box, and at Muuga (whose box also holds villages, woods and the railway viaducts' ramps)
 // only within 50 m of the flat quays (map health find 12950,-5559, 18 Dec 2026)
-const inPort = ( W, x, z ) => W.harbourWater( x, z ) !== null && ( x < 10000 || nearFlat( W, [ x, z ] ) );
+// (Kopli's and Paldiski's zones, 22 Dec 2026, x < 0: their boxes hold the klint and half a town besides the port, so like Muuga's they are a port only by
+// the flat quays. With the whole box a port a retaining wall on Kopli's bank was dropped and its street stepped 0.56 m: -4536,-2661, map health lanes)
+const inPort = ( W, x, z ) => W.harbourWater( x, z ) !== null && ( ( x > 0 && x < 10000 ) || nearFlat( W, [ x, z ] ) );
 
 // Pedestrian streets (Kaardipatrull, 15 Dec 2026, marks mxmdy6jx Pikk jalg, mxmdxdnu its gate passage): a footway piece
 // 3.5 m wide or more (OSM pedestrian streets; park paths are 2.4 m) has no heights of its own, so it lay on the smoothed
@@ -2063,6 +2065,17 @@ export class Roads {
 							for ( let q = e; q >= 0 && q < m && l < 15; q += e ? - 1 : 1 ) { ys[ q ] += dy * ( 1 - l / 15 ); const r = e ? q - 1 : q + 1; if ( r >= 0 && r < m ) l += Math.hypot( f[ r * 2 ] - f[ q * 2 ], f[ r * 2 + 1 ] - f[ q * 2 + 1 ] ); }
 
 						}
+						// (Kopli, Paldiski: x < 0; 22 Dec 2026) a way that leaves the flat zone keeps its own heights beyond it, joined over 20 m. Way 20774 runs 200 m
+						// along BLRT's quay and then up Kopli's bank: laid on the ground whole it rode 1.6 m over its own cutting and stepped 0.56 m at the next
+						// street (-4536,-2661, map health lanes). Vanasadam's and Muuga's ways are left as they were measured.
+						if ( f[ 0 ] < 0 && n < m && Array.isArray( p[ 9 ] ) ) {
+
+							const fl = q => W.harbourFlat( f[ q * 2 ], f[ q * 2 + 1 ] ), dist = new Array( m ).fill( 1e9 );
+							for ( const dir of [ 1, - 1 ] ) { let acc = 1e9; for ( let q = dir > 0 ? 0 : m - 1; q >= 0 && q < m; q += dir ) { if ( fl( q ) ) acc = 0; else if ( q - dir >= 0 && q - dir < m ) acc += Math.hypot( f[ q * 2 ] - f[ ( q - dir ) * 2 ], f[ q * 2 + 1 ] - f[ ( q - dir ) * 2 + 1 ] ); dist[ q ] = Math.min( dist[ q ], acc ); } }
+							for ( let q = 0; q < m; q ++ ) if ( dist[ q ] > 0 ) { const k = Math.min( 1, dist[ q ] / 20 ); ys[ q ] = ys[ q ] * ( 1 - k ) + p[ 9 ][ q ] * k; }
+							up = true;
+
+						}
 						p[ 9 ] = up ? ys : 0;
 
 					}
@@ -2070,7 +2083,9 @@ export class Roads {
 					// 0.0..0.5 m from the map while the yard is at 1.8..2.0 m (lidar, terrain), a 1.7 m pit with a step at the flat
 					// zone's edge (mark mxm0xrcf). By the quays no ground street runs in a cutting, so they lie on the ground (only
 					// within 50 m of the flat zone: Linnahall's paths keep the map's heights)
-					else if ( Array.isArray( p[ 9 ] ) && this.world.harbourWater( f[ 0 ], f[ 1 ] ) !== null && nearFlat( this.world, f ) ) {
+					// (not in Kopli's or Paldiski's zones, x < 0: there a street does run in a cutting by the quays. Way 20774 comes down Kopli's bank 1.6 m under
+					// the terrain model's ground; laid on the ground it stepped 0.56 m where the next street met it: -4536,-2661, map health lanes, 22 Dec 2026)
+					else if ( Array.isArray( p[ 9 ] ) && f[ 0 ] > 0 && this.world.harbourWater( f[ 0 ], f[ 1 ] ) !== null && nearFlat( this.world, f ) ) {
 
 						let low = 0;
 						for ( let k = 0; k < f.length; k += 2 ) if ( p[ 9 ][ k / 2 ] < this.world.smoothAt( f[ k ], f[ k + 1 ] ) - 0.6 ) low ++;
@@ -2123,7 +2138,7 @@ export class Roads {
 			// and those of the streets laid on the ground beside the quays (above, mark mxm0xrcf): a disc sunk under the ground goes onto it
 			if ( d ) {
 
-				const W = this.world, sunk = ( x, z, y ) => W.harbourWater( x, z ) !== null && y < W.smoothAt( x, z ) - 0.6 && nearFlat( W, [ x, z ] );
+				const W = this.world, sunk = ( x, z, y ) => x > 0 && W.harbourWater( x, z ) !== null && y < W.smoothAt( x, z ) - 0.6 && nearFlat( W, [ x, z ] );
 				for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0; k < d[ K ].length; k += 5 ) if ( sunk( d[ K ][ k ], d[ K ][ k + 1 ], d[ K ][ k + 3 ] ) ) d[ K ][ k + 3 ] = W.smoothAt( d[ K ][ k ], d[ K ][ k + 1 ] );
 				if ( d.jp ) for ( const h of d.jp ) if ( sunk( h[ 1 ], h[ 2 ], h[ 0 ] ) ) h[ 0 ] = W.smoothAt( h[ 1 ], h[ 2 ] );
 				// the neighbours' pieces reaching into this chunk (ghosts, 10 numbers: ax, az, ay, bx, bz, by, half width, type, ...)

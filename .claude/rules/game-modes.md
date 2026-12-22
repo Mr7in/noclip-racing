@@ -55,6 +55,8 @@ paths:
 - (14 Dec 2026) a fourth: `vigur-harku`, Karjääri vigursõit in the Harku stunt park (places/stuntpark.md); its tyre stacks are not
   penalised like cones (they are raceway stacks and fly).
 - (18 Dec 2026, late) the depot course is the first that is not a loop (`open: true`, board `vigur-bussipark2`): start and finish apart, see places/bussipark.md.
+- (22 Dec 2026, evening) a seventh: `vigur-kopli`, Kopli vigursõit in BLRT's yard (places/kopli.md): through a hall, a jump off the quay onto a
+  bulk carrier's deck and off it again. Its deck gates need no `deck`: the site's ground hook answers the deck when no height is asked.
 - (22 Dec 2026) a sixth: `vigur-kristiine`, Kristiine vigursõit on the centre's covered parking floor and old roof deck
   (places/kristiine.md). `deck: true`: a course on a deck above the ground starts and resets on the gate's own height.
 - (18 Dec 2026) a fifth: `vigur-bussipark`, Bussipargi vigursõit in TLT's Kadaka tee depot (places/bussipark.md): parked buses to

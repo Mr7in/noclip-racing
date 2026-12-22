@@ -298,7 +298,7 @@ export class Achievements {
 				} else {
 
 					if ( ! r.cones && ! r.falls ) this.add( 'gymclean' );
-					const k = id.startsWith( 'vigur-bussipark' ) ? 'gymbus' : id === 'vigur-trepijooks' ? 'gymtower' : id === 'vigur-harku' ? 'gymharku' : id.startsWith( 'vigur-sadam' ) ? 'gymport' : '';
+					const k = id.startsWith( 'vigur-bussipark' ) ? 'gymbus' : id === 'vigur-trepijooks' ? 'gymtower' : id === 'vigur-harku' ? 'gymharku' : id.startsWith( 'vigur-sadam' ) || id.startsWith( 'vigur-kopli' ) ? 'gymport' : ''; // (Kopli vigursõit jumps onto a ship too: it counts for the harbour's)
 					if ( k ) this.add( k );
 					this.add( 'pensec', ( r.cones || 0 ) + ( r.falls || 0 ) * 5 );
 					if ( ! r.T.tower && ! x.boxOut ) this.add( 'stopbox' );

@@ -101,3 +101,27 @@ paths:
 - Those level steps use `smoothAt`, not `height`: a neighbour chunk already built had its streets' offset in `height`.
 - Muuga's nodes are as they were (its four port squares have no jump). Kept: the gymkhana's jump ramp at 1829,-755 is a verdict, 1900,-969 and 1687,-820 are 0.15 m at a hinge.
 - lanes.py: a 750 m square whose corner chunks lie past the streaming radius said "road tiles not ready" and was never measured (1875,-1125); it now goes to its quarters like a square with missing samples.
+
+## One zone at a time: Kopli and Paldiski (22 Dec 2026)
+- Martin: build out the tip of the Kopli peninsula (places/kopli.md), cargo ships in Paldiski too. Three new zones in build-harbour.py: `kopli`
+  (BLRT's two basins, the west mole, the long outer pier, the Bekker basin; sheets E 536..537, N 6590..6592), `paldiski-s` (Lõunasadam; 576505, 577504,
+  577505). A third, `paldiski-n` (Põhjasadam; 579502), was built and taken out again (commented out in the script): flattening it put steps of
+  1.52 and 1.17 m into the pier's ways (lane health 2 -> 6 places). Põhjasadam keeps its old ground; its two ships are placed by hand (`FIXED`
+  in scripts/ships/berths.py).
+- West of x = 0 (Kopli, Paldiski) roads.js treats a zone differently from Vanasadam and Muuga: the whole-zone `inPort` rule and the sunk-street rule
+  hold only for x > 0, and a way that leaves a flat zone keeps its own heights beyond it, blended over 20 m (Kopli's way 20774 stepped 0.56 m).
+- **`ONLY=kopli python3 scripts/harbour/build-harbour.py <sheets> [debug folder]`** builds just the named zones and lays them into the published
+  harbour.json (chunks and terrain tiles by key, edges inside the zone's box replaced). Never run the script without ONLY again: Vanasadam's and Muuga's
+  data in the file was worked over by clean-water.py, clean-flat.py and quay-lidar.py afterwards. `DRY=1` writes nothing (look at the debug picture).
+  Before a second run of a zone put the file back as it was (git checkout): a key the first run wrote and the second does not would stay.
+- New knobs: `FORCE_LAND` (a pier too narrow for the photo or hidden under ships: Kopli's outer pier, 9 m wide; Põhjasadam's long pier), `KEEP`
+  (boxes where the photo is not asked: tank shadows on Kopli's north-east shore read as water). Kopli's `FORCE_SHIP` list is the 2023 photo's ships
+  and both floating docks.
+- Two faults of the script that only show where a zone's box runs through open sea (Vanasadam's and Muuga's boxes end on land): the opening ate the
+  raster's own rim, a line of lawn 2 m wide along Kopli's west border (with ONLY the rim cells are sea where the terrain has sea), and the erosion
+  that decides which 5 m nodes are water treated the rim as shore, raising a row of nodes there (`border_value = 1`).
+- Kopli's south basin was land in the terrain (290 000 m2 to water; map health's "harbour basins are grass", 20 Dec). Not done for the new zones:
+  quay-lidar.py (the quays' level is the old terrain's median, not the 1 m lidar), paint-harbour.py.
+- `python3 scripts/harbour/water-map.py x0 z0 x1 z1 out.png [m per px]`: the raster as a picture with the quay edges and a grid.
+- The 2023 flight strip ends in the bay south-west of both Paldiski ports: beyond it the sea is the terrain's.
+

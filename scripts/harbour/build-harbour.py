@@ -29,14 +29,31 @@ GE, GN, CH = man[ 'gridE' ], man[ 'gridN' ], man[ 'chunk' ]
 ZONES = [
 	( 'vanasadam', 542150, 6589350, 544330, 6590720, 3 ),
 	( 'muuga', 552950, 6594300, 556900, 6597300, 6 ),
+	# Kopli: BLRT's shipyard, the Bekker and Meeruse quays and the oil terminal at the peninsula's tip (22 Dec 2026). Sheets E 536..537, N 6590..6592.
+	( 'kopli', 536520, 6590820, 537900, 6592720, 4 ),
+	# Paldiski (22 Dec 2026): Lõunasadam (sheets 576505, 577504, 577505); Põhjasadam (579502) is not in the file, see below. The 2023 photo's flight strip ends in the bay
+	# south-west of both: the sea beyond it stays as the terrain has it.
+	( 'paldiski-s', 504150, 6576950, 505150, 6577750, 4 ),
+	# ( 'paldiski-n', 502050, 6579000, 502700, 6579900, 4 ),  # Põhjasadam: built and taken out again the same evening. Its flat zone put the ways onto the
+	# long pier 1.2..1.5 m off their decks (-39568,9353 and -39561,9364; map health lanes: 2 places before, 6 after). Wants the pier's ways looked at first.
 ]
+# ONLY=<zone,...>: build just those zones and lay them into the published public/harbour.json (their chunks and terrain nodes replace what the file
+# had at the same keys, their edges replace the edges inside the zone's box). The other zones' data in the file was worked over by clean-water.py,
+# clean-flat.py and quay-lidar.py after this script: a full run would throw that away.
+ONLY = [ z for z in os.environ.get( 'ONLY', '' ).split( ',' ) if z ]
+if ONLY: ZONES = [ z for z in ZONES if z[ 0 ] in ONLY ]
 # land kept as it is (Linnahall's stairs and terraces are not a quay)
 NOT_FLAT = [ ( 542600, 6590150, 542950, 6590460 ) ]
 # where the port's quays are (E - 542000, N - 6589000, read off the orthophoto with a 100 m grid): only there is the land laid flat.
 # Vanasadam: the cruise mole, the A-terminal pier, the D-terminal piers and yard; not the city round the Admiralty basin.
 # Muuga: all its land within 300 m of the water.
 FLAT = { 'vanasadam': [ ( 1130, 1150 ), ( 1250, 1300 ), ( 1500, 1480 ), ( 1900, 1480 ), ( 2300, 1100 ), ( 2300, 820 ), ( 2050, 820 ),
-	( 1960, 720 ), ( 1650, 715 ), ( 1450, 810 ), ( 1350, 840 ), ( 1200, 880 ), ( 1120, 1000 ) ] }
+	( 1960, 720 ), ( 1650, 715 ), ( 1450, 810 ), ( 1350, 840 ), ( 1200, 880 ), ( 1120, 1000 ) ],
+	# Kopli: the quay aprons of both basins and the two piers, KOPLI_FLAT below
+	# Kopli: the aprons of both basins, the scrap quay between them, the west mole and the long outer pier (game x, -z)
+	'kopli': [ ( - 5420, 3300 ), ( - 5290, 3295 ), ( - 5010, 3130 ), ( - 4930, 3000 ), ( - 4870, 2790 ), ( - 4700, 2690 ), ( - 4540, 2560 ), ( - 4460, 2480 ), ( - 4460, 2150 ), ( - 5420, 2150 ) ],
+	'paldiski-s': [ ( - 37760, - 11380 ), ( - 37020, - 11380 ), ( - 37020, - 12050 ), ( - 37760, - 12050 ) ],
+	'paldiski-n': [ ( - 39950, - 9080 ), ( - 39560, - 9080 ), ( - 39300, - 9800 ), ( - 39300, - 10000 ), ( - 39950, - 10000 ) ] }
 
 def nd_any( a, j, i, r ):
 	return bool( a[ max( 0, j - r ):j + r + 1, max( 0, i - r ):i + r + 1 ].any() )
@@ -73,7 +90,21 @@ FORCE_SHIP = [
 	( 1412, - 888, 155, - 55, 172, 28 ),   # A-terminal, Viking Line berth
 	( 1307, - 1532, - 30, - 195, 200, 34 ),  # the cruise pier, a cruise ship (2023)
 	( 1885, - 1392, 90, 10, 96, 19 ),       # the head of the north mole, a small ship
+	# Kopli, April 2023: the ships at BLRT's and Bekker's quays, the tankers at the outer pier, both floating docks
+	( - 5122, - 3103, 85, 45, 104, 20 ), ( - 5252, - 3187, 40, 25, 48, 18 ), ( - 5215, - 3158, 20, 12, 44, 22 ), ( - 5283, - 3108, 0, 1, 100, 14 ),
+	( - 5110, - 2968, - 40, 70, 90, 18 ), ( - 5125, - 2812, 55, 30, 76, 16 ), ( - 4930, - 2673, 140, 92, 180, 38 ), ( - 4775, - 2580, 126, 80, 156, 26 ),
+	( - 4640, - 2505, 70, 40, 88, 16 ), ( - 5087, - 2567, - 30, 60, 80, 16 ), ( - 5035, - 2458, 120, 85, 156, 50 ), ( - 4938, - 2350, 75, 80, 118, 26 ),
+	( - 4845, - 2262, 50, 45, 74, 24 ), ( - 4790, - 2212, 30, 25, 40, 20 ), ( - 4908, - 2342, 1, 1, 420, 38 ), ( - 4890, - 2365, 1, 0.3, 64, 44 ), ( - 4658, - 2388, - 65, 155, 176, 50 ), ( - 4600, - 2370, 60, - 95, 120, 42 ),
+	# Paldiski Lõunasadam, May 2023: the ro-ro ship at the east quay of the basin, a small ship beside her
+	( - 37408, 11645, 80, 145, 180, 36 ), ( - 37490, 11662, 0, 1, 60, 20 ),
 ]
+# a pier too narrow for the photo's reading, or hidden under the ships moored at it: [ x, z, dx, dz, length, width ] -> land (laid after the ships)
+FORCE_LAND = [
+	( - 4925, - 2325, 1, 1, 500, 9 ),  # Kopli: the long outer pier from the west mole's head to the south-east
+	( - 39750, 9370, 300, - 130, 330, 12 ),  # Paldiski Põhjasadam: the long pier to the west-south-west
+]
+# boxes where the photo is not asked at all (game x0, z0, x1, z1): tank shadows on the north-east shore of Kopli read as water
+KEEP = [ ( - 5200, - 3520, - 5040, - 3360 ), ( - 4480, - 3170, - 4420, - 3100 ), ( - 4400, - 3720, - 4100, - 2900 ) ]
 # boxes the photo gets wrong: ships at a berth are bright like a quay [ E0, N0, E1, N1 ] -> water
 FORCE_WATER = [
 	# ( E0, N0, E1, N1 ),
@@ -158,6 +189,12 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 		M[ ( np.abs( a ) < L / 2 ) & ( np.abs( b ) < Wd / 2 ) ] = True
 	M = nd.binary_opening( nd.binary_closing( M, iterations = 1 ), iterations = 1 )
 	M |= have & ~ nd.binary_opening( ~ M, iterations = THIN )
+	jj, ii = np.mgrid[ 0:M.shape[ 0 ], 0:M.shape[ 1 ] ]; gx = E0 + ii + 0.5 - ORIGIN_E; gz = - ( N1 - jj - 0.5 - ORIGIN_N )
+	for x, z, dx, dz, L, Wd in FORCE_LAND:
+		l = ( dx * dx + dz * dz ) ** 0.5; ux, uz = dx / l, dz / l
+		M[ ( np.abs( ( gx - x ) * ux + ( gz - z ) * uz ) < L / 2 ) & ( np.abs( - ( gx - x ) * uz + ( gz - z ) * ux ) < Wd / 2 ) ] = False
+	for x0, z0, x1, z1 in KEEP:
+		k = ( gx > x0 ) & ( gx < x1 ) & ( gz > z0 ) & ( gz < z1 ); M[ k ] = sea0[ k ]
 	# ---- straight edges: the land as polygons, simplified and straightened, then the water raster drawn again from them
 	# (Martin, 6 Dec: every quay edge is a straight line in the photo; read pixel by pixel they came out crooked)
 	land = ~ M
@@ -178,6 +215,9 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 	if shp: M = rfeatures.rasterize( shp, out_shape = M.shape, transform = rasterio.transform.Affine( 1, 0, E0, 0, - 1, N1 ), fill = 0, all_touched = False ) == 0
 	# the land polygons end at the zone's border and the 0.6 m buffer pulled them off it: the border's outer two cells keep what
 	# the photo said, or every zone had a 1 m line of "water" round it, a trench across every street (map sweep, 9 Dec 2026)
+	# (and where the border runs through the open sea it is sea: the opening above eats the raster's own rim, which left a line of lawn 2 m wide and
+	# 850 m long in the sea west of Kopli, 22 Dec 2026. Only for a zone built with ONLY, the published zones stay as they were made)
+	if ONLY: M0 = M0 | sea0
 	for e in ( 0, 1 ): M[ e, : ] = M0[ e, : ]; M[ - 1 - e, : ] = M0[ - 1 - e, : ]; M[ :, e ] = M0[ :, e ]; M[ :, - 1 - e ] = M0[ :, - 1 - e ]
 	# and no water narrower than 3 m anywhere (rasterising slivers between two polygons)
 	M &= nd.binary_dilation( nd.binary_opening( M, np.ones( ( 3, 3 ) ) ), np.ones( ( 3, 3 ) ) )
@@ -188,7 +228,7 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 	Mq = M.copy(); Mq[ :3 ] = Mq[ -3: ] = False; Mq[ :, :3 ] = Mq[ :, -3: ] = False; Mq = nd.binary_opening( Mq, np.ones( ( 3, 3 ) ) )
 	flatzone = ( nd.distance_transform_edt( ~ Mq ) < 300 ) & ~ M
 	if name in FLAT:
-		fp = Polygon( [ ( 542000 + x, 6589000 + y ) for x, y in FLAT[ name ] ] )
+		fp = Polygon( [ ( 542000 + x, 6589000 + y ) for x, y in FLAT[ name ] ] )  # ( E - 542000, N - 6589000 ) = ( game x, - game z )
 		flatzone &= rfeatures.rasterize( [ ( fp, 1 ) ], out_shape = M.shape, transform = rasterio.transform.Affine( 1, 0, E0, 0, - 1, N1 ), fill = 0 ) == 1
 	for e0, n0, e1, n1 in NOT_FLAT:
 		flatzone[ max( 0, int( N1 - n1 ) ):max( 0, int( N1 - n0 ) ), max( 0, int( e0 - E0 ) ):max( 0, int( e1 - E0 ) ) ] = False
@@ -202,7 +242,7 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 			for ring in [ P.exterior ] + list( P.interiors ): dr.line( [ ( x - E0, N1 - y ) for x, y in ring.coords ], fill = ( 255, 0, 0 ), width = 2 )
 		im.save( f'{DBG}/{name}.png' )
 	# terrain nodes: water only where all of the node's 5 m cell is water (the quay keeps its height up to its edge)
-	Wfull = nd.binary_erosion( M, iterations = 3 )
+	Wfull = nd.binary_erosion( M, iterations = 3, border_value = 1 )  # (the raster's rim is not a shore: without the border value the nodes on a zone's edge in the open sea rose to land, a line of lawn along Kopli's box)
 	H, W = M.shape
 	dist, ind = nd.distance_transform_edt( sea0, return_indices = True )  # nearest land of the old terrain
 	for tx in range( int( ( E0 - T[ 'e0' ] ) // 2000 ), int( ( E1 - T[ 'e0' ] ) // 2000 ) + 1 ):
@@ -288,5 +328,13 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 				run.append( b )
 			flush()
 
+if ONLY:
+	old = json.load( open( ROOT + '/public/harbour.json' ) )
+	box = [ ( E0 - ORIGIN_E, - ( N1 - ORIGIN_N ), E1 - ORIGIN_E, - ( N0 - ORIGIN_N ) ) for _, E0, N0, E1, N1, _ in ZONES ]
+	inbox = lambda e: any( all( b[ 0 ] <= e[ k ] <= b[ 2 ] and b[ 1 ] <= e[ k + 1 ] <= b[ 3 ] for k in range( 0, len( e ), 2 ) ) for b in box )
+	old[ 'edges' ] = [ e for e in old[ 'edges' ] if not inbox( e ) ] + edges
+	old[ 'chunks' ].update( chunks ); old[ 'nodes' ].update( nodes )
+	nodes, chunks, edges = old[ 'nodes' ], old[ 'chunks' ], old[ 'edges' ]
+if os.environ.get( 'DRY' ): print( 'dry run, nothing written' ); sys.exit( 0 )
 json.dump( { 'nodes': nodes, 'chunks': chunks, 'edges': edges }, open( ROOT + '/public/harbour.json', 'w' ), separators = ( ',', ':' ) )
 print( 'nodes', sum( len( v ) // 3 for v in nodes.values() ), 'chunks', len( chunks ), 'edges', len( edges ), 'points', sum( len( e ) // 2 for e in edges ), 'size', os.path.getsize( ROOT + '/public/harbour.json' ) )
