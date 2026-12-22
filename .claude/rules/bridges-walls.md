@@ -476,3 +476,9 @@ paths:
 - Checked: 14 boxes with the most walls, old against new: 10_-7 208 -> 187, -3_9 226 -> 196, 2_3 93 -> 80, -11_2 155 -> 150 m2,
   the other ten the same; lanes.py in 5 squares the same steps; both checks green; scripts/road-profile-test.mjs holds both.
 - One headless browser at a time for these scans: two ran out of memory on an 8 GB box.
+
+## Railway viaduct pier caps reach into the slab (map health flat, 22 Dec 2026)
+- detector 4 (flat.py): the top of a pier row's cap (`mats.dark`) lay exactly in the deck's underside (`mats.concrete`), one plane
+  in two greys; on a sloped deck the level cap crossed it (25 places, 280 m2: 1434,1946; 1484,-1359; -847,937; Rail Baltica 10487,-1239).
+  structures.js reads the deck over the cap's whole length: the column stops at the lowest underside minus the cap, the cap runs
+  to 8 cm over the highest underside, at most to 0.2 m under the deck's top. 8 squares: the pair 25 -> 0. invariants.mjs 40.

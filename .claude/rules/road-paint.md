@@ -176,3 +176,10 @@ paths:
   back towards the tip. The on-ramp's tip and corners are the game's own edge lines (its tip lies ~3 m west of the photo's), the
   exit's are the photo's (within 0.5 m of the game's lines). Checked: the mark's camera and top views of both gores, a second run
   gives the same packs, npm test. The game's guard rail starts in both gores ~15 m before the photo's (left alone).
+
+## Paint lies 2 cm over the asphalt (map health flat, 22 Dec 2026)
+- Paint (`B.mark`) was laid 7.6..7.9 cm over the ground and the asphalt at 6.8..7.1 cm, but the paint takes its height off the
+  street rasters (`yAtL`) while the asphalt is drawn on its own grids (ribbons, GRID4, junction hulls), up to 2 cm off them: the
+  paint sank under the asphalt in patches (detector 4: asphalt / paint 280 -> 23 m2 in 12 squares). All paint lifts +1.9 cm now
+  (lines 0.097, areas and zebras 0.098, stop line rects 0.095; arrows stay at 0.1). invariants.mjs 41 keeps paint 2 cm over
+  the highest asphalt lift: a new asphalt layer higher than 7.5 cm needs the paint raised with it.
