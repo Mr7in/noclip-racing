@@ -16,10 +16,10 @@ reads it. His picks: self-service = wash it yourself with the gun; about 70 km o
 the surface; reward = collecting the washes and a clean-car XP boost. Scope and open ends: project doc `claude/autopesu-skoop.md`.
 
 - **Dirt** (src/dirt.js): one level a car id (0..1) and a colour, store `dirt1` (browser only, like the tank). main.js adds
-  the metres driven with `vehicle.wheels[ 2 ].surf` (world.surface): `DIRT_M` 50 000 m on asphalt (70 km at first, 25 km from 18 Dec; Martin, 20 Dec: "still too fast, half as fast", hits halved too), `RATE` times faster on
+  the metres driven with `vehicle.wheels[ 2 ].surf` (world.surface): `DIRT_M` 83 000 m on asphalt (70 km at first, 25 km from 18 Dec; Martin, 20 Dec: "still too fast, half as fast", 50 km, hits halved too; 22 Dec: "still too fast, 40 % slower", hits x 0.6 too), `RATE` times faster on
   gravel 5, grass 6, sand / earth 8; races too, never in the air. `TONE` is what each surface leaves (grey film, pale gravel
   dust, brown mud, sand). A hit adds dirt at once (`bump`, table `HIT` by vehicle.hitKind, from main.js beside boonus.hit:
-  a tree 4 %, wood (fences, benches) 3 %, a wall 2.5 %, posts, rails and parked cars 1 to 1.5 %, x 0.5..1.5 by the impact; Martin, 18 Dec:
+  a tree 2.4 %, wood (fences, benches) 1.8 %, a wall 1.5 %, posts, rails and parked cars 0.6 to 0.9 %, x 0.5..1.5 by the impact; Martin, 18 Dec:
   "through trees, fences and so on makes the car dirtier too"). At 85 % one pop-up; there is no gauge (the car is the gauge).
 - **Look**: no textures. `attach( car )` (main.js makeCar) patches every opaque standard material of the driven car: the dirt
   sits low first, more on the tail and behind the wheels, value noise breaks it up, roughness up, clearcoat / metal / lamp

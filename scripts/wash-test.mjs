@@ -21,7 +21,7 @@ for ( const d of D ) {
 
 for ( const t of [ 0, 1, 2 ] ) assert.ok( D.filter( d => d.t === t ).length >= 10, 'ten or more of kind ' + t );
 
-// dirt: about 70 km of asphalt to full, grass about six times faster, a wash takes it all, half a wash leaves what was not sprayed
+// dirt: about 83 km of asphalt to full, grass about six times faster, a wash takes it all, half a wash leaves what was not sprayed
 const mem = {}, store = { get: ( k, d ) => k in mem ? mem[ k ] : d, set: ( k, v ) => { mem[ k ] = v; } };
 const dirt = new Dirt( store ); dirt.setCar( 'a' );
 for ( let m = 0; m < DIRT_M / 2; m += 20 ) dirt.add( 20, 1 );
@@ -35,7 +35,7 @@ dirt.wipe( 0.5 ); assert.ok( Math.abs( dirt.left() - 0.5 ) < 0.05, 'half wiped' 
 dirt.settle(); assert.ok( Math.abs( dirt.lvl - 0.25 ) < 0.03, 'a wash left half done leaves half the dirt' );
 dirt.clean(); assert.equal( dirt.lvl, 0 ); assert.equal( mem.dirt1.a, undefined, 'a clean car is not kept' );
 // hits: a tree leaves more than a post, a harder hit more than a light one, and it is brown
-dirt.setCar( 'c' ); dirt.bump( 'tree', 0.5 ); const tree = dirt.lvl; assert.ok( tree > 0.03 && tree < 0.05, 'a tree at a middling hit: ' + tree );
+dirt.setCar( 'c' ); dirt.bump( 'tree', 0.5 ); const tree = dirt.lvl; assert.ok( tree > 0.018 && tree < 0.03, 'a tree at a middling hit: ' + tree );
 dirt.setCar( 'd' ); dirt.bump( 'metal', 0.5 ); assert.ok( dirt.lvl < tree / 2, 'a post leaves less than a tree' );
 dirt.setCar( 'e' ); dirt.bump( 'tree', 1 ); assert.ok( dirt.lvl > tree && dirt.col[ 2 ] < 0.1, 'harder: more; bark is brown' );
 console.log( 'wash-test ok:', D.length, 'washes' );
