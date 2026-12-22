@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/replay.js"
+  - "src/filmer.js"
   - "src/modes.js"
   - "src/street-jumps.json"
   - "src/vigur.js"
@@ -317,6 +318,19 @@ paths:
   "too far" counts from its distance when taken, and nothing changes while the film stands. Also: places are level with the ground
   under the car, not with the car (a high jump had none); `side` looks at the car again (its look sat behind a `//`);
   the streaks of speed (lookfx.js) are put out when the film opens. replay-test.mjs drives all four cameras at 0..300 km/h.
+- **Two more cameras, `track` ("Rajal") and `phone` ("Telefon")** (23 Dec 2026, Martin). The cameras that stand at the roadside
+  (`tv`, `track`, `phone`) share replay.js `STANDS` + `standAt`: how far ahead, how far off the line, when to move on.
+  `replayCamera`'s last argument is now `film( s )`, the car s seconds on. main.js `replayTrees` keeps them out of crowns (the
+  world's ray knows houses only; petrol pumps and canopies still get in the way).
+  - `track`: 3.2 s ahead, kept until the car is 110 m past; the lens holds the car's size (down to 2.2 deg), opens fast, closes slowly.
+  - `phone`: seen through a bystander's eyes. replay.js `phoneView` moves head and phone (pure, tested), src/filmer.js has the
+    driver figure standing (`Driver.stand`, arms by `Driver.reach`), the phone and its screen. The screen is the scene drawn again
+    from the phone's lens, **30 times a second**, always in the phone's own 9:16 frame (on its side it turns with the lens). Light
+    look: drawn into a corner of the canvas and copied, because a target of its own would compile every shader again.
+    V / the small phone button / the pad's Back turns the phone (`rpPhone`, event `replay` `phone`). near is 0.06 in this view only.
+  - The light pillars are out of the picture while a replay is open (`Beacons.hide`): a long lens looked straight through one.
+  - Pictures: `python3 scripts/replay-shots.py OUT tier WxH cams km/h frame`; the hands alone: scripts/cockpit/filmer.html.
+    Seen headless on tiers 0, 2, 3, 4 and at 320 px. **Not measured: the frame rate of `phone` on a real phone.**
 - Test: `node scripts/replay-test.mjs` (in `npm test`). Seen in a headless browser at 960 x 540 and 390 x 844: all three cameras,
   both frames, the bar. **Not seen on a real phone or with a pad.**
 

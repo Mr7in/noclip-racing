@@ -472,6 +472,40 @@ export class Driver {
 
 	}
 
+	// one arm: the hand's grip at G, its fingers along dh, its palm towards `palm`; S the shoulder, qSpine the torso's turn
+	reach( s, S, G, dh, palm, qSpine ) {
+
+		const J = this.J, sg = s === 'l' ? 1 : - 1;
+		const Lg = J[ 'grip_' + s ].distanceTo( J[ 'wrist_' + s ] ), L1 = J[ 'elbow_' + s ].distanceTo( J[ 'shoulder_' + s ] ), L2 = J[ 'wrist_' + s ].distanceTo( J[ 'elbow_' + s ] );
+		const Wr = G.clone().addScaledVector( dh, - Lg );
+		// two-bone reach: the elbow drops down and out
+		const toW = Wr.clone().sub( S ); let dist = toW.length();
+		dist = Math.min( dist, ( L1 + L2 ) * 0.999 ); toW.setLength( dist );
+		const a = ( L1 * L1 - L2 * L2 + dist * dist ) / ( 2 * dist ), h = Math.sqrt( Math.max( 0, L1 * L1 - a * a ) );
+		const dir = toW.clone().normalize();
+		const pole = new THREE.Vector3( sg * 0.8, - 1, - 0.2 ).addScaledVector( dir, - new THREE.Vector3( sg * 0.8, - 1, - 0.2 ).dot( dir ) ).normalize();
+		const E = S.clone().addScaledVector( dir, a ).addScaledVector( pole, h );
+		const Wp = S.clone().add( toW );
+		// bone aims; rest directions from the rest joints, the side reference is the bend (pole) for the arm
+		const restUp = J[ 'elbow_' + s ].clone().sub( J[ 'shoulder_' + s ] ), restFo = J[ 'wrist_' + s ].clone().sub( J[ 'elbow_' + s ] ), restH = J[ 'grip_' + s ].clone().sub( J[ 'wrist_' + s ] );
+		const fwd = new THREE.Vector3( 0, 0, 1 );
+		const qU = this.aim( 'uarm_' + s, restUp, E.clone().sub( S ), fwd, pole.clone().negate(), qSpine );
+		const qF = this.aim( 'farm_' + s, restFo, Wp.clone().sub( E ), fwd, pole.clone().negate(), qU );
+		this.aim( 'hand_' + s, restH, dh, new THREE.Vector3( - sg, 0, 0 ), palm, qF );
+
+	}
+
+	// Standing (the model's own pose), the eye at the group's origin, the hands where they are told: the bystander of the
+	// replay's phone camera (filmer.js). hands: { l: { G, d, palm }, r: { ... } } in the group's frame, +z the way he faces.
+	stand( hands ) {
+
+		const J = this.J, q = new THREE.Quaternion(), at = J.pelvis.clone().sub( J.eye );
+		for ( const o of this.bones ) o.quaternion.identity();
+		this.bones[ 0 ].position.copy( at );
+		for ( const s of [ 'l', 'r' ] ) this.reach( s, J[ 'shoulder_' + s ].clone().sub( J.eye ), hands[ s ].G, hands[ s ].d, hands[ s ].palm, q );
+
+	}
+
 	// lay the driver into a car. p: { eye, C, N, R, side (+1 = he sits on the left), angle (the wheel's turn), shift (0..1 hand
 	// at the lever), thr, brk, clu (0..1) }
 	pose( p ) {
@@ -505,24 +539,9 @@ export class Driver {
 			// the hand comes from the driver's side, fingers round the rim forward
 			const dh = G.clone().sub( S ).normalize().addScaledVector( N, - 0.6 ).normalize();
 			if ( lever > 0 ) dh.lerp( new THREE.Vector3( 0, - 1, 0.25 ).normalize(), lever ).normalize();
-			const Lg = J[ 'grip_' + s ].distanceTo( J[ 'wrist_' + s ] ), L1 = J[ 'elbow_' + s ].distanceTo( J[ 'shoulder_' + s ] ), L2 = J[ 'wrist_' + s ].distanceTo( J[ 'elbow_' + s ] );
-			const Wr = G.clone().addScaledVector( dh, - Lg );
-			// two-bone reach: the elbow drops down and out
-			const toW = Wr.clone().sub( S ); let dist = toW.length();
-			dist = Math.min( dist, ( L1 + L2 ) * 0.999 ); toW.setLength( dist );
-			const a = ( L1 * L1 - L2 * L2 + dist * dist ) / ( 2 * dist ), h = Math.sqrt( Math.max( 0, L1 * L1 - a * a ) );
-			const dir = toW.clone().normalize();
-			const pole = new THREE.Vector3( sg * 0.8, - 1, - 0.2 ).addScaledVector( dir, - new THREE.Vector3( sg * 0.8, - 1, - 0.2 ).dot( dir ) ).normalize();
-			const E = S.clone().addScaledVector( dir, a ).addScaledVector( pole, h );
-			const Wp = S.clone().add( toW );
-			// bone aims; rest directions from the rest joints, the side reference is the bend (pole) for the arm
-			const restUp = J[ 'elbow_' + s ].clone().sub( J[ 'shoulder_' + s ] ), restFo = J[ 'wrist_' + s ].clone().sub( J[ 'elbow_' + s ] ), restH = J[ 'grip_' + s ].clone().sub( J[ 'wrist_' + s ] );
-			const fwd = new THREE.Vector3( 0, 0, 1 );
-			const qU = this.aim( 'uarm_' + s, restUp, E.clone().sub( S ), fwd, pole.clone().negate(), qSpine );
-			const qF = this.aim( 'farm_' + s, restFo, Wp.clone().sub( E ), fwd, pole.clone().negate(), qU );
 			// the palm faces the middle of the wheel (rest: the palm faces his thigh, -x for the left hand)
 			const palm = C.clone().sub( G ); if ( lever > 0 ) palm.lerp( new THREE.Vector3( - sg, 0, 0 ), lever );
-			this.aim( 'hand_' + s, restH, dh, new THREE.Vector3( - sg, 0, 0 ), palm, qF );
+			this.reach( s, S, G, dh, palm, qSpine );
 
 		}
 

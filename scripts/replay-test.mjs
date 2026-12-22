@@ -42,11 +42,11 @@ assert.deepEqual( cut( 'a', 115, true ), [ 115, 120 ] ); assert.deepEqual( cut( 
 assert.deepEqual( cut( 'b', 105.2, true ), [ 105, 105.5 ] ); assert.deepEqual( cut( 'a', 120, true ), [ 119.5, 120 ] );
 // the cameras: the spectator camera keeps its place at any speed and height (at 180 km/h it changed sides every frame), and
 // every camera has the car in the picture
-for ( const hz of [ 60, 240 ] ) for ( const kmh of [ 0, 80, 180, 300 ] ) for ( const air of [ 0, 14 ] ) for ( const blocked of [ false, true ] ) for ( const mode of [ 'tv', 'side', 'chase', 'low' ] ) {
+for ( const hz of [ 60, 240 ] ) for ( const kmh of [ 0, 80, 180, 300 ] ) for ( const air of [ 0, 14 ] ) for ( const blocked of [ false, true ] ) for ( const mode of [ 'tv', 'track', 'phone', 'side', 'chase', 'low' ] ) {
 
 	const cam = new THREE.PerspectiveCamera( 46, 16 / 9, 0.3, 4000 ), R = replayRig(), v = kmh / 3.6, name = `${ mode } ${ hz } Hz ${ kmh } km/h ${ air } m up${ blocked ? ' blocked' : '' }`;
 	const at = t => { const s = replayState(); s.pos.set( 500, 0.5 + air, 500 + v * t ); s.vel.set( 0, 0, v ); return s; }, ray = blocked ? () => ( { distance: 3 } ) : null;
-	const step = ( t, dt ) => { const s = at( t ); replayCamera( cam, mode, s, () => 0, R, dt, false, ray, at( Math.min( 8, t + 1.8 ) ) ); return s; };
+	const step = ( t, dt ) => { const s = at( t ); replayCamera( cam, mode, s, () => 0, R, dt, false, ray, f => at( Math.min( 8, t + f ) ) ); return s; };
 	let moves = 0; const was = new THREE.Vector3();
 	for ( let i = 0; i < 8 * hz; i ++ ) {
 
@@ -54,11 +54,29 @@ for ( const hz of [ 60, 240 ] ) for ( const kmh of [ 0, 80, 180, 300 ] ) for ( c
 		cam.updateMatrixWorld(); const c = s.pos.clone().project( cam ); assert.ok( Math.abs( c.x ) < 1 && Math.abs( c.y ) < 1 && c.z < 1, name + ': the car is in the picture' );
 
 	}
-	if ( mode !== 'tv' ) continue;
+	if ( ! [ 'tv', 'track', 'phone' ].includes( mode ) ) continue;
 	assert.ok( moves <= 7, `${ name }: ${ moves } new places in 8 s` );
 	// a film that stands: the camera stands
 	step( 7.9, 1 ); was.copy( cam.position ); for ( let i = 0; i < 20; i ++ ) step( 7.9, 1 );
 	assert.ok( was.distanceTo( cam.position ) < 0.01, name + ': stands with the film' );
+
+}
+// "Rajal": a long lens on a far car, wide as it goes by, long again behind it; "Telefon": the phone turns onto its side and films the car
+for ( const wide of [ false, true ] ) {
+
+	const cam = new THREE.PerspectiveCamera( 46, 16 / 9, 0.3, 4000 ), R = replayRig(), P = replayRig(), eye = cam.clone(), f = new THREE.Vector3(), fovs = []; P.hand.wide = wide;
+	const at = t => { const s = replayState(); s.pos.set( 500, 0.5, 500 + 40 * t ); s.vel.set( 0, 0, 40 ); return s; };
+	for ( let i = 0; i < 6 * 60; i ++ ) {
+
+		const s = at( i / 60 ), film = q => at( i / 60 + q );
+		replayCamera( cam, 'track', s, () => 0, R, 1 / 60, false, null, film ); if ( R.track.pos.z < 640 ) fovs.push( [ s.pos.z - R.track.pos.z, cam.fov ] );
+		replayCamera( eye, 'phone', s, () => 0, P, 1 / 60, false, null, film );
+		f.set( 0, 0, - 1 ).applyQuaternion( P.hand.quat ); const to = s.pos.clone().sub( P.hand.pos ).normalize(); assert.ok( f.dot( to ) > 0.9, 'the phone films the car' );
+		const up = new THREE.Vector3( 0, 1, 0 ).applyQuaternion( P.hand.quat ).y; if ( i > 40 ) assert.ok( wide ? Math.abs( up ) < 0.25 : up > 0.9, 'held ' + ( wide ? 'on its side' : 'upright' ) );
+
+	}
+	const fov = z => fovs.reduce( ( a, b ) => Math.abs( b[ 0 ] - z ) < Math.abs( a[ 0 ] - z ) ? b : a )[ 1 ];
+	assert.ok( fov( - 110 ) < 6 && fov( - 40 ) > fov( - 110 ) && fov( 0 ) > 25 && fov( 90 ) < 9, 'zoom: ' + [ - 110, - 40, 0, 90 ].map( z => fov( z ).toFixed( 1 ) ) );
 
 }
 console.log( 'replay: ok' );

@@ -117,6 +117,7 @@ import { kindCSS, kindCol, kindIcon, KINDS, DONE_COL } from './kinds.js';
 import { BeaconLabels } from './beacons.js';
 import { BodyMotion, SUSP } from './bodymotion.js';
 import { loadDriver, Driver, Gauges, driverSeen } from './cockpit.js';
+import { Filmer } from './filmer.js';
 import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
 import { Bench, BENCH_SECS, BENCH_VER, points as benchPoints } from './bench.js';
@@ -191,6 +192,7 @@ const S = {
 	gfx: store.get( 'gfx', 'auto' ),
 	detail: 2, // the tier in use (set below)
 	cam: store.get( 'camv', 0 ), // the camera last used (CAMS index; Lähedal is index 5, Eriti lähedal 7)
+	rpPhone: store.get( 'rpPhone', 'tall' ), // how the bystander of the replay's camera "Telefon" holds the phone: tall | wide
 	rpFrame: store.get( 'rpFrame', 'full' ), // the replay's frame: full | tall (9:16) | wide (16:9)
 	seat: store.get( 'seat', {} ), // the cockpit view's seat per car: [ up, forward ] in metres (seatMove)
 	cfov: store.get( 'cfov', 62 ), // the cockpit view's field of view (vertical degrees)
@@ -4285,13 +4287,13 @@ function pollPad( dt ) {
 	if ( loadScreen.open ) return null; // the loading screen reads the D-pad itself (the hints); nothing behind it may move
 	if ( ctlUI.pad( gp ) ) return null; // the controls page waits for a button: nothing else reads the pad meanwhile
 
-	// replay: A plays / holds, X speed, Y the frame, LB / RB the camera, the stick or the D-pad winds, D-pad up / down the cut's start / end, B / Start close
+	// replay: A plays / holds, X speed, Y the frame, LB / RB the camera, Back turns the phone, the stick or the D-pad winds, D-pad up / down the cut's start / end, B / Start close
 	if ( replay ) {
 
 		const ax = Math.abs( gp.axes[ 0 ] || 0 ) > 0.25 ? gp.axes[ 0 ] : ( gp.buttons[ 15 ] && gp.buttons[ 15 ].pressed ? 1 : 0 ) - ( gp.buttons[ 14 ] && gp.buttons[ 14 ].pressed ? 1 : 0 );
 		if ( ax ) replaySeek( replay.t + ax * dt * 4 );
 		{ const dz = v => Math.abs( v ) < 0.15 ? 0 : v, zi = ( gp.buttons[ 7 ] || { value: 0 } ).value, zo = ( gp.buttons[ 6 ] || { value: 0 } ).value; replayOrbit( - dz( gp.axes[ 2 ] || 0 ) * dt * 1.6, - dz( gp.axes[ 3 ] || 0 ) * dt, Math.exp( ( zo - zi ) * dt * 1.4 ) ); }
-		if ( ev[ 0 ] ) replayKey( 'Space' ); else if ( ev[ 2 ] ) replayKey( 'KeyS' ); else if ( ev[ 3 ] ) replayKey( 'KeyF' ); else if ( ev[ 4 ] || ev[ 5 ] ) replayKey( 'KeyC' ); else if ( ev[ 12 ] ) replayKey( 'KeyI' ); else if ( ev[ 13 ] ) replayKey( 'KeyO' ); else if ( ev[ 1 ] || ev[ 9 ] ) replayClose();
+		if ( ev[ 0 ] ) replayKey( 'Space' ); else if ( ev[ 2 ] ) replayKey( 'KeyS' ); else if ( ev[ 3 ] ) replayKey( 'KeyF' ); else if ( ev[ 4 ] || ev[ 5 ] ) replayKey( 'KeyC' ); else if ( ev[ 8 ] ) replayKey( 'KeyV' ); else if ( ev[ 12 ] ) replayKey( 'KeyI' ); else if ( ev[ 13 ] ) replayKey( 'KeyO' ); else if ( ev[ 1 ] || ev[ 9 ] ) replayClose();
 		return null;
 
 	}
@@ -7866,8 +7868,8 @@ function photoSave() {
 // The world stands as it was left (nothing streams while the film runs, so what the car drove past stays loaded) and only the
 // player's car moves, from the transforms kept in `rbuf`. Notes: .claude/rules/game-modes.md "Replay".
 const rbuf = new ReplayBuffer(), rpSt = replayState(), rpAhead = replayState(), rpMark = new ReplayMark(), _rv = new THREE.Vector3(), _rf = new THREE.Vector3();
-let rpSmoke = 0, rpCool = 0, rpAir = null, rpDrift = 0, rpOffer = null;
-const RP_NAMES = { chase: 'Järel', low: 'Madal', side: 'Kõrvalt', tv: 'Tele', free: 'Vaba', full: 'Täisekraan', tall: '9:16', wide: '16:9' };
+let filmer = null, rpSmoke = 0, rpCool = 0, rpAir = null, rpDrift = 0, rpOffer = null;
+const RP_NAMES = { chase: 'Järel', low: 'Madal', side: 'Kõrvalt', tv: 'Tele', track: 'Rajal', phone: 'Telefon', free: 'Vaba', full: 'Täisekraan', tall: '9:16', wide: '16:9' };
 function fitView() {
 
 	const [ w, h ] = replay ? frameSize( replay.frame, innerWidth, innerHeight ) : [ innerWidth, innerHeight ], whole = w === innerWidth && h === innerHeight;
@@ -7894,6 +7896,8 @@ function replayOpen( src ) {
 	// b: the clip's end (the cut on the timeline). three seconds after the moment, so what came of it is in it
 	replay = { t: a, a, b: m ? Math.min( rbuf.t1, Math.max( a + 2, m.t + 3 ) ) : rbuf.t1, grab: '', cut: false, play: true, rate: 1, cam: 'chase', frame: REPLAY_FRAMES.includes( S.rpFrame ) ? S.rpFrame : 'full', idle: 0, drag: false,
 		wF: 0, wR: 0, R: replayRig() };
+	replay.R.trees = replayTrees;
+	replay.R.hand.wide = S.rpPhone === 'wide';
 	replay.R.orb.yaw = camYaw + Math.PI + 0.6;
 	lookFx.flow( 0 ); // the streaks of speed stood in the picture as the last driven frame left them
 	rbuf.at( a, rpSt );
@@ -7908,6 +7912,8 @@ function replayOpen( src ) {
 	document.body.classList.add( 'rp-open' );
 	$( 'rp-marks' ).replaceChildren( ...rbuf.marks.filter( m => m.t > rbuf.t0 && m.t <= rbuf.t1 ).map( m => { const i = document.createElement( 'i' ); i.style.left = ( m.t - rbuf.t0 ) / rbuf.secs * 100 + '%'; return i; } ) );
 	$( 'rp-ha' ).title = t( 'Klipi algus (I)' ); $( 'rp-hb' ).title = t( 'Klipi lõpp (O)' );
+	if ( game.beacons ) game.beacons.hide( true );
+	loadDriver(); // the bystander's figure ("Telefon"), 147 kB: there by the time that camera is chosen
 	fitView(); replayUI();
 	track( 'replay', 'open', src + ( m ? ' ' + m.kind : '' ) );
 
@@ -7917,7 +7923,8 @@ function replayClose() {
 
 	if ( ! replay ) return;
 	replayRecStop( false ); replayDoneClose();
-	replay = null;
+	replay = null; if ( filmer ) filmer.hide();
+	if ( game.beacons ) game.beacons.hide( false );
 	fitView();
 	document.body.classList.remove( 'rp-open' );
 	$( 'hud' ).style.display = 'block'; if ( isTouch ) $( 'touch' ).style.display = 'block'; $( 'replay' ).style.display = 'none'; $( 'replay' ).classList.remove( 'idle' );
@@ -7945,6 +7952,7 @@ function replayUI() {
 	const P = replay; if ( ! P ) return;
 	$( 'rp-play' ).textContent = P.play ? '❚❚' : '▶'; $( 'rp-play' ).setAttribute( 'aria-label', t( P.play ? 'Peata' : 'Mängi' ) );
 	$( 'rp-rate' ).textContent = ( P.rate === 1 ? '1' : P.rate === 0.5 ? '0,5' : '0,25' ) + '×';
+	{ const b = $( 'rp-hold' ), wide = P.R.hand.wide; b.style.display = P.cam === 'phone' ? '' : 'none'; b.classList.toggle( 'wide', wide ); b.title = t( wide ? 'Filmi püsti (V)' : 'Filmi külili (V)' ); b.setAttribute( 'aria-label', b.title ); }
 	$( 'rp-cam' ).textContent = t( RP_NAMES[ P.cam ] ); $( 'rp-frame' ).textContent = t( P.frame === 'full' && isNarrow() ? 'Terve' : RP_NAMES[ P.frame ] );
 	// the cut on the timeline, and how long the clip comes out (slow motion makes it longer)
 	const x = v => ( v - rbuf.t0 ) / Math.max( 0.01, rbuf.secs ) * 100, s = $( 'rp-tl' ).style;
@@ -7962,12 +7970,34 @@ function replayKey( code ) {
 	if ( code === 'Escape' || code === 'KeyK' ) return replayClose();
 	if ( code === 'Space' || code === 'Enter' ) { P.play = ! P.play; if ( P.play && ( P.t >= P.b - 0.05 || P.t < P.a ) ) { P.t = P.a; P.R.cut = true; } }
 	else if ( code === 'KeyC' ) { P.cam = REPLAY_CAMS[ ( REPLAY_CAMS.indexOf( P.cam ) + 1 ) % REPLAY_CAMS.length ]; P.R.cut = true; track( 'replay', 'cam', P.cam ); }
+	else if ( code === 'KeyV' ) { if ( P.cam !== 'phone' ) return; P.R.hand.wide = ! P.R.hand.wide; S.rpPhone = P.R.hand.wide ? 'wide' : 'tall'; store.set( 'rpPhone', S.rpPhone ); track( 'replay', 'phone', S.rpPhone ); }
 	else if ( code === 'KeyS' ) { P.rate = REPLAY_RATES[ ( REPLAY_RATES.indexOf( P.rate ) + 1 ) % REPLAY_RATES.length ]; }
 	else if ( code === 'KeyF' ) { P.frame = REPLAY_FRAMES[ ( REPLAY_FRAMES.indexOf( P.frame ) + 1 ) % REPLAY_FRAMES.length ]; S.rpFrame = P.frame; store.set( 'rpFrame', P.frame ); fitView(); track( 'replay', 'frame', P.frame ); }
 	else if ( code === 'ArrowLeft' ) replaySeek( P.t - ( P.play ? 0.5 : 0.1 ) ); else if ( code === 'ArrowRight' ) replaySeek( P.t + ( P.play ? 0.5 : 0.1 ) );
 	else if ( code === 'KeyI' ) replayCut( 'a', P.t, true ); else if ( code === 'KeyO' ) replayCut( 'b', P.t, true );
 	else if ( code === 'KeyQ' || code === 'KeyE' ) replayOrbit( 0, 0, code === 'KeyQ' ? 1.15 : 1 / 1.15 );
 	replayUI();
+
+}
+
+// Does a tree hide the car (a) from a camera at b? A spruce is green to the ground, a small tree nearly so; of a tall tree only the
+// trunk's surroundings count (the line runs under its crown). Also a camera that stands in a tree.
+const _rt = [];
+function replayTrees( a, b ) {
+
+	const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot( dx, dz ) || 1, ux = dx / l, uz = dz / l;
+	for ( let s = Math.min( 6, l ); ; s = Math.min( l, s + 8 ) ) {
+
+		for ( const e of world.treesNear( a.x + ux * s, a.z + uz * s, 5.5, _rt ) ) {
+
+			const T = e.c && e.c.treeData; if ( ! T ) continue;
+			const k = ( e.x - a.x ) * ux + ( e.z - a.z ) * uz, off = Math.abs( ( e.x - a.x ) * uz - ( e.z - a.z ) * ux ), w = T.conif[ e.i ] ? Math.min( 3.2, 0.8 + e.h * 0.16 ) : e.h < 8 ? 1.4 : 0.6;
+			if ( k > 2 && ( k < l && off < w || Math.hypot( e.x - b.x, e.z - b.z ) < w + 1 ) ) return true;
+
+		}
+		if ( s >= l ) return false;
+
+	}
 
 }
 
@@ -8005,13 +8035,16 @@ function replayFrame( dt ) {
 	_up.set( 0, 1, 0 ); if ( st.pos.y - gy < 1.2 ) _up.applyQuaternion( st.quat );
 	carShadow.update( car.root, gy, _up, sun.castShadow, 0.42 * Math.max( 0, 1 - ( st.pos.y - gy - 0.6 ) / 8 ) );
 	const [ w, h ] = [ viewW || innerWidth, viewH || innerHeight ];
-	replayCamera( camera, P.cam, st, ( x, z, y ) => world.ground( x, z, y ), P.R, moving ? dt : 1, h > w, ( o, d, far ) => world.raycast( o, d, far ), P.cam === 'tv' ? rbuf.at( Math.min( rbuf.t1, P.t + 1.8 ), rpAhead ) : null );
+	const cut = P.R.cut;
+	replayCamera( camera, P.cam, st, ( x, z, y ) => world.ground( x, z, y ), P.R, moving ? dt : 1, h > w, ( o, d, far ) => world.raycast( o, d, far ), s => rbuf.at( Math.min( rbuf.t1, P.t + s ), rpAhead ) );
 	sky.position.copy( camera.position );
 	// Sound. In slow motion the engine turns slower with the film (a quarter of the revs at 0.25: lower and slower, as slowed
 	// tape), and so do the tyres and the wind. A film that stands is silent, and its throttle is held open a little: a lift is what
 	// the engine voice answers with bangs in the pipe (its afterfire is played by the page, past the mute), and a pause is no lift.
 	if ( audio.ctx ) audio.update( Math.max( 320, st.rpm * P.rate ), moving ? st.throttle : Math.max( 0.2, st.throttle ), moving ? Math.min( 1, Math.abs( st.slide ) * 2 ) : 0, Math.abs( st.speed ) * P.rate, 0, ! moving );
 	dirt.frame();
+	// "Telefon": the bystander's arms and phone, and the film on its screen (filmer.js)
+	if ( P.cam === 'phone' ) { if ( ! filmer ) filmer = new Filmer( scene ); filmer.pose( camera, P.R.hand, P.t - P.a ); filmer.film( renderer, camera, P.R.hand, dt, lite, cut, w, h ); } else if ( filmer ) filmer.hide();
 	present( scene, camera );
 	rpMark.draw( renderer, w, h );
 	// the bar: where the film is; it goes away while the film runs untouched (a screen recording wants a clean picture)
@@ -8140,6 +8173,7 @@ $( 'rp-play' ).onclick = () => replayKey( 'Space' );
 $( 'rp-rate' ).onclick = () => replayKey( 'KeyS' );
 $( 'rp-cam' ).onclick = () => replayKey( 'KeyC' );
 $( 'rp-frame' ).onclick = () => replayKey( 'KeyF' );
+$( 'rp-hold' ).onclick = () => replayKey( 'KeyV' );
 // the timeline: a finger within reach of a handle takes that end of the cut (and keeps its distance to it, so nothing jumps),
 // anywhere else it winds the film
 {
@@ -9111,7 +9145,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { nav, karts: KARTS, football, maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { rbuf, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

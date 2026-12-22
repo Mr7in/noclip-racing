@@ -155,6 +155,15 @@ export class Beacons {
 
 	}
 
+	// out of the picture while a replay is filmed (a long lens looked straight through one); update() brings the rest back
+	hide( on ) {
+
+		const g = this.goalG;
+		if ( on ) { this.goalWas = !! g && g.g.visible; for ( const P of [ ...this.views, ...this.events, ...( g ? [ g ] : [] ) ] ) P.g.visible = false; }
+		else if ( g && this.goalWas ) g.g.visible = true;
+
+	}
+
 	paintViews() { const f = this.g.found.views; for ( const v of this.views ) this.paint( v, 'view', f.has( v.i ) ); }
 
 	// the career's goal (career.js). A beam of its own only where the player is being sent (Polt, an onboarding step); a plain
