@@ -543,3 +543,7 @@ Checked: the rewritten matrices and colours equal those of a rebuild.
 - A paused frame drew the whole scene at the pacer's rate (120 a second on his screen). Now ten a second (`pauseDrawT`).
 - Event `mem` every two minutes (see main.js beside `ladder`): read it by session to see what grows before a slow stretch.
 - A `stall` event's `h` on his desktop: 768 MB 15 s into a session and 1006 MB 4 s into the benchmark's; headless Kerge is 365.
+- Martin, 19:54: the stutter began AFTER the pause ended. Headless on live with sound running (Mini, 14 min paused): the frame's
+  JS before / after the pause p95 12.3 / 11.2 ms, longest 21 / 21 ms, heap 370 / 370 MB, nothing grew. Not reproduced. What is
+  left is on a real card at Täis: twenty minutes of full-rate drawing while paused (heat, now ten frames a second), or the GPU
+  clock / pacer after a long pause. Next: his same test on the new version, then the session's `mem` and `fps` events.
