@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import KR from './kristiine-data.json';
-import { buildVigur, kickAt } from './vigur.js';
+import { buildVigur } from './vigur.js';
 import { coneGeometry } from './airport.js';
-import { COURSE, LEVEL, coursePath, kristiineTracks, f as F } from './kristiine-course.js';
+import { COURSE, LEVEL, coursePath, kristiineTracks, surf, f as F } from './kristiine-course.js';
 
 // Kristiine keskus, a model of its own (Martin, 22 Dec 2026: "the car park lies diagonally to the centre and the streets",
 // "build the centre as a separate model, properly"). The masses, decks and ramps are one site of src/malls.js on the data of
@@ -11,7 +11,7 @@ import { COURSE, LEVEL, coursePath, kristiineTracks, f as F } from './kristiine-
 //   - the bays as painted lines where the rows stand (malls.js tiled one texture along the map's axes: the "diagonal"),
 //   - the covered floor's columns and lamp rows, the glass walls of the atrium that comes up through it,
 //   - the roof ramp's surround and the walls under it, the doors into the centre and to Coop,
-//   - Kristiine vigursõit (class Kristiine): the gymkhana on the covered floor, over the bridge onto the old roof deck.
+//   - Kristiine vigursõit (class Kristiine): the gymkhana from the roof down the ramp, over the covered floor and the bridge onto the old roof deck.
 export { kristiineTracks };
 const SITE = KR.sites[ 0 ], PARK = SITE.park;
 const SLAB = 0.45; // as malls.js
@@ -147,18 +147,8 @@ export class Kristiine {
 
 	hook() {
 
-		const W = this.world, me = this, K = COURSE.kickers;
-		const ground = W.ground.bind( W ), treesNear = W.treesNear.bind( W );
+		const W = this.world, me = this, treesNear = W.treesNear.bind( W );
 		const near = ( x, z ) => Math.abs( x - CENTRE[ 0 ] ) < 160 && Math.abs( z - CENTRE[ 1 ] ) < 160;
-		W.ground = ( x, z, yRef ) => {
-
-			const g = ground( x, z, yRef );
-			if ( ! near( x, z ) || Math.abs( g - LEVEL ) > 0.05 ) return g; // the kicker stands on the roof deck, not under it
-			const k = kickAt( K, x, z );
-			return k === null ? g : g + k;
-
-		};
-
 		W.treesNear = ( x, z, r, out = [] ) => {
 
 			treesNear( x, z, r, out );
@@ -186,17 +176,11 @@ export class Kristiine {
 
 	buildCourse() {
 
-		const C = coursePath(), n = C.length, D = COURSE, K = D.kickers;
-		const y0 = () => LEVEL, yAt = ( x, z ) => LEVEL + ( kickAt( K, x, z ) || 0 );
-		const idx = ( x, z ) => { let k = 0, bd = Infinity; C.forEach( ( p, i ) => { const q = ( p[ 0 ] - x ) ** 2 + ( p[ 1 ] - z ) ** 2; if ( q < bd ) { bd = q; k = i; } } ); return k; };
-		// a word on the line `back` metres before the path point nearest ( x, z ), read in the driving direction
-		const word = ( text, x, z, back, h ) => { const k = Math.max( 0, idx( x, z ) - Math.round( back / 3 ) ), p = C[ k ], q = C[ Math.min( n - 1, k + 1 ) ]; return { text, x: p[ 0 ], z: p[ 1 ], dx: q[ 0 ] - p[ 0 ], dz: q[ 1 ] - p[ 1 ], h }; };
-		const toe = k => [ k.x - k.dx * k.len, k.z - k.dz * k.len ];
-		const V = buildVigur( { path: C, y0, yAt, open: true, paintLift: 0.045,
-			stop: { x: C[ n - 1 ][ 0 ], z: C[ n - 1 ][ 1 ], yaw: Math.atan2( C[ n - 1 ][ 0 ] - C[ n - 2 ][ 0 ], C[ n - 1 ][ 1 ] - C[ n - 2 ][ 1 ] ) },
-			kickers: K, pillars: D.pillars,
-			labels: [ { text: 'START', x: C[ 2 ][ 0 ], z: C[ 2 ][ 1 ], dx: C[ 3 ][ 0 ] - C[ 2 ][ 0 ], dz: C[ 3 ][ 1 ] - C[ 2 ][ 1 ] }, word( '360°', ...F( - 1222, 801.5 ), 0 ), word( 'SLAALOM', ...F( - 1186, 772 ), 0, 5 ),
-				word( '180°', ...F( - 1230, 765.5 ), 0, 4.5 ), word( 'SILD', ...F( - 1181, 746 ), 0, 4.5 ), word( 'HÜPE', ...toe( K[ 0 ] ), 8, 4.5 ), word( 'SÕÕRIK', ...F( - 1176.5, 688 ), 0, 4.5 ) ] } );
+		const C = coursePath(), n = C.length, D = COURSE, e = C[ n - 1 ], e1 = C[ n - 2 ];
+		const V = buildVigur( { path: C, yAt: surf, open: true, paintLift: 0.045, every: 2,
+			stop: { x: e[ 0 ], z: e[ 1 ], y: e[ 2 ], yaw: Math.atan2( e[ 0 ] - e1[ 0 ], e[ 1 ] - e1[ 1 ] ) },
+			pillars: D.pillars,
+			labels: D.words.map( ( [ text, u, v, y, du, dv, h ] ) => { const [ x, z ] = F( u, v ), [ dx, dz ] = F( du, dv ); return { text, x, z, y, dx, dz, h }; } ) } );
 		this.group.add( V.group );
 		this.posts.push( ...V.posts );
 		// the start line (chequered) across the lane
@@ -204,19 +188,18 @@ export class Kristiine {
 		const chk = canvasTex( 256, 32, x => { for ( let i = 0; i < 16; i ++ ) for ( let j = 0; j < 2; j ++ ) { x.fillStyle = ( i + j ) % 2 ? '#111' : '#f4f4f0'; x.fillRect( i * 16, j * 16, 16, 16 ); } } );
 		chk.rotation = Math.PI / 2; chk.center.set( 0.5, 0.5 );
 		const line = new THREE.Mesh( new THREE.PlaneGeometry( 1.5, D.gw + 1.4 ).rotateX( - Math.PI / 2 ).rotateY( yaw ), new THREE.MeshBasicMaterial( { map: chk, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 12 } ) );
-		line.position.set( a[ 0 ], LEVEL + 0.04, a[ 1 ] );
+		line.position.set( a[ 0 ], a[ 2 ] + 0.04, a[ 1 ] );
 		this.group.add( line );
-		// cones: the slalom's, a pair at the kicker's foot, a pair at each mouth of the bridge
-		const spots = D.slalom.map( p => p.slice() );
-		for ( const k of K ) for ( const sd of [ - 1, 1 ] ) spots.push( [ k.x - k.dx * ( k.len + 3 ) - k.dz * sd * ( k.w / 2 + 0.2 ), k.z - k.dz * ( k.len + 3 ) + k.dx * sd * ( k.w / 2 + 0.2 ) ] );
-		const L = PARK.link;
-		for ( const v of [ 733.5, 713.5 ] ) for ( const u of [ L[ 0 ] - 0.9, L[ 1 ] + 0.9 ] ) spots.push( F( u, v ) );
+		// cones: the slalom's, a pair at the ramp's mouth on the roof, a pair at each mouth of the bridge
+		const spots = D.slalom.map( p => p.slice() ), L = PARK.link, R = PARK.roofRamp;
+		for ( const sd of [ - 1, 1 ] ) spots.push( [ ...F( R.u + sd * 3.4, R.v1 - 1 ), PARK.roof + 0.06 ] );
+		for ( const v of [ 733.5, 713.5 ] ) for ( const u of [ L[ 0 ] - 0.9, L[ 1 ] + 0.9 ] ) spots.push( [ ...F( u, v ), LEVEL ] );
 		const mesh = new THREE.InstancedMesh( coneGeometry(), new THREE.MeshLambertMaterial( { vertexColors: true, emissive: 0x402010 } ), spots.length );
 		mesh.frustumCulled = false;
 		this.coneMesh = mesh;
-		this.cones = spots.map( ( [ x, z ], i ) => {
+		this.cones = spots.map( ( [ x, z, y ], i ) => {
 
-			const c = { x, z, y: LEVEL, h: 0.75, r: 0.22, i, x0: x, z0: z, down: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), t: 0 };
+			const c = { x, z, y, h: 0.75, r: 0.22, i, x0: x, z0: z, down: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), t: 0 };
 			c.what = 'cones'; c.fell = ( dx, dz ) => this.knock( c, dx, dz ); // what: the achievements' counter
 			this.placeCone( c );
 			return c;
@@ -254,7 +237,7 @@ export class Kristiine {
 
 			const c = this.flying[ k ];
 			c.t += dt; c.vel.y -= 9.81 * dt; c.pos.addScaledVector( c.vel, dt );
-			const g = this.world.ground( c.pos.x, c.pos.z, Math.max( c.pos.y, LEVEL ) + 0.3 ) + 0.12;
+			const g = this.world.ground( c.pos.x, c.pos.z, Math.max( c.pos.y, c.y - 3.4 ) + 0.3 ) + 0.12;
 			if ( c.pos.y < g && c.pos.y > g - 1.5 ) { c.pos.y = g; c.vel.y = Math.abs( c.vel.y ) * 0.3; c.vel.x *= 0.7; c.vel.z *= 0.7; c.w.multiplyScalar( 0.6 ); }
 			const wl = c.w.length();
 			if ( wl > 1e-3 ) { dq.setFromAxisAngle( c.w.clone().divideScalar( wl ), wl * dt ); c.q.premultiply( dq ); }

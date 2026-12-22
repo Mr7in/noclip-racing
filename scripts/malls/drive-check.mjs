@@ -90,7 +90,7 @@ for ( const S of M.sites ) {
 	// Kristiine's own things (src/kristiine.js: columns, the atrium's glass, the walls under the roof ramp) are part of what a car can hit
 	const strip = f => readFileSync( new URL( '../../src/' + f, import.meta.url ), 'utf8' ).replace( /^import .*$/mg, '' ).replace( /^export /mg, '' );
 	const kicker = ( x, z, dx, dz, o = {} ) => { const l = Math.hypot( dx, dz ) || 1; return { x, z, dx: dx / l, dz: dz / l, len: 5, h: 0.55, w: 7, back: 1.4, ...o }; };
-	const CS = new Function( 'KR', 'kicker', strip( 'kristiine-course.js' ) + '\nreturn { COURSE, LEVEL, coursePath, kristiineTracks, f, toUV };' )( KR, kicker );
+	const CS = new Function( 'KR', 'kicker', strip( 'kristiine-course.js' ) + '\nreturn { COURSE, LEVEL, ROOF, coursePath, kristiineTracks, f, toUV };' )( KR, kicker );
 	const kristiineExtras = new Function( 'THREE', 'KR', 'buildVigur', 'kickAt', 'coneGeometry', 'COURSE', 'LEVEL', 'coursePath', 'kristiineTracks', 'F', 'toUV', strip( 'kristiine.js' ) + '\nreturn kristiineExtras;' )( T3, KR, null, null, null, CS.COURSE, CS.LEVEL, CS.coursePath, CS.kristiineTracks, CS.f, CS.toUV );
 	const KIT = new Function( 'THREE', strip( 'mall-kit.js' ) + '\nreturn { mallFacade, lift };' )( T3 );
 	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'MU', 'kristiineExtras', 'mallFacade', 'lift', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', 'T1_SITE', 'T1_CUTS', 'Helix', 't1Extras', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, UL, RO, MU, kristiineExtras, KIT.mallFacade, KIT.lift, mg, MeshBVH, () => {}, () => Promise.resolve(), T1.T1_SITE, T1.T1_CUTS, T1.Helix, ( await import( '../../src/t1.js' ) ).t1Extras );
@@ -178,6 +178,14 @@ for ( const S of M.sites ) {
 			const path = [ ...br.pts.map( q => [ q[ 0 ], q[ 1 ] ] ), ...( ( S.d.park && S.d.park.way ) || [] ), [ a[ 0 ] - ux * 9, a[ 1 ] - uz * 9 ], [ a[ 0 ], a[ 1 ] ], [ c[ 0 ], c[ 1 ] ], [ c[ 0 ] + ux * 8, c[ 1 ] + uz * 8 ] ];
 			walls( S, path, `${S.d.id} street to the top deck`, br.pts[ 0 ][ 2 ] - 0.06 );
 			drive( `${S.d.id} street to the top deck, heights`, path, br.pts[ 0 ][ 2 ] - 0.06, c[ 2 ] + 0.06, br.pts[ 0 ][ 2 ] - 0.06 );
+			if ( S.d.park ) { // Kristiine vigursõit: from the spawn on the roof, down the ramp, over the floor and the bridge into the stop box
+
+				const C = CS.coursePath(), a = C[ 0 ], b = C[ 1 ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), e = C[ C.length - 1 ], q = C[ C.length - 2 ], w = Math.hypot( e[ 0 ] - q[ 0 ], e[ 1 ] - q[ 1 ] );
+				const run = [ [ a[ 0 ] - ( b[ 0 ] - a[ 0 ] ) / l * 14, a[ 1 ] - ( b[ 1 ] - a[ 1 ] ) / l * 14 ], ...C.map( p => [ p[ 0 ], p[ 1 ] ] ), [ e[ 0 ] + ( e[ 0 ] - q[ 0 ] ) / w * 18, e[ 1 ] + ( e[ 1 ] - q[ 1 ] ) / w * 18 ] ];
+				walls( S, run, 'Kristiine vigursõit', CS.ROOF );
+				drive( 'Kristiine vigursõit, heights', run, 7, CS.LEVEL, CS.ROOF ); // (7: the yard under it)
+
+			}
 
 		}
 

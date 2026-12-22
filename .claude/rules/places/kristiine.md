@@ -39,13 +39,7 @@ paths:
   +v / both), columns and lamp strips of the covered floor, the atrium's glass walls down on the floor, the roof ramp's
   parapet on the roof and walls under it on the floor (a car fitted under its high half), doors (glass bay, canopy, a board:
   `malls.board()` faces ( -dir z, dir x )), the P over the ramp's mouth.
-- **Kristiine vigursõit** (`vigur-kristiine`, kristiine-course.js, 429 m, 13 gates, `open`): all on one level (18.66), so
-  buildVigur's yAt is one number. From the ramp's mouth south down the west lane, east past the atrium, a full circle round a
-  post, north up the east lane, a three-cone slalom west across the plaza, a turn back round a post, east, over the bridge,
-  a kicker on the old roof deck, a turn and a quarter round the last post, the stop box. Posts under the slab are 2.45 m.
-  `deck: true` on the track: modes.js puts the car on the gate's own height at the start and on a reset (the terrain is 11 m
-  below). The kicker counts only at the deck's level (class Kristiine's ground hook). The roof deck is not in the course:
-  the same x, z on two levels cannot share buildVigur's paint.
+- **Kristiine vigursõit**: the first layout (one level, 429 m, board `vigur-kristiine`) is gone, see the second layout below.
 - **Checks**: `node scripts/kristiine/course-check.mjs` (npm test: the line on the floor and deck, clear of columns, atrium
   and the roof ramp, posts and cones at their distances, gates); `node scripts/malls/drive-check.mjs` builds the real meshes
   with kristiineExtras and walks street -> ramp -> `park.way` -> roof ramp -> roof without touching a wall. In the page
@@ -72,3 +66,22 @@ paths:
 - Checked: npm test, drive-check, autopilot through all 12 gates (0 stuck, 0 cones), pictures of twelve views. The gate's
   `kesklinn t0` reads 227 or 246 calls on one and the same build (how long the place loaded): repeat it before believing an OVER there.
   Not checked: a real GPU, a phone.
+
+## Kristiine vigursõit, second layout: top floor, one floor down, over the bridge (22 Dec 2026, late)
+- Martin: "it has to be made simpler: start on the highest floor, go on one floor down, finish over the bridge on the terrace"; asked, he said
+  the trouble was "I cannot tell where to drive", the terrace is the old house's roof deck, down by the ramp, keep the slalom and one circle.
+- **One thing to do on each level**: roof (21.85) three slalom cones; down the roof ramp; covered floor (18.66) one circle and a half round one
+  post, north up the east lane; the bridge; the old deck has only the stop box. 284 m, 11 gates, board `vigur-kristiine2`. No jump, no U-turn.
+- **A line on two levels**: every point of `coursePath()` is [ x, z, y ]; `surf( x, z, ref )` is the surface nearest to `ref` (between the
+  ramp's ends the ramp). vigur.js passes a point's / label's / stop box's / pillar's height as the third argument of `yAt`; other courses give
+  none. `every: 2`: a chevron each 6 m instead of 9.
+- **A fault found**: gate arches are 6 m high, the slab is 2.7 m over the floor: from below no beam was seen and from the roof the arches stood
+  up through it. A track may now give `ghs`, a height per gate (modes.js `g.h`): 2.5 m under the slab, 3.6 m on the ramp.
+- `must` gates have `after`: the circle passes its south side twice, the second pass counts, so the whole circle has to be driven.
+- The start stands 14.5 m in from the west edge or further (spawn + 7.5 m of camera): nearer, Coop's board on the edge hid the car.
+- Checks: course-check.mjs (levels in the order roof, ramp, floor, deck), drive-check.mjs walks the run against the real walls, and
+  `python3 scripts/kristiine/drive.py [cars]` drives it with the game's physics (`--shots`: pictures at each gate). Rally, F1, M5, Golf at
+  up to 50 km/h: all gates, no cone, about 31 s. The 'Cuda spun out of the circle at that pace and made it when driven gently; the Sierra
+  touched one cone. Gate counts at Kristiine against main: calls 348 = 348 (t0), 423 -> 422 (t4).
+- vite with `watch: null` keeps serving the modules it read first: restart it after an edit, or the check drives the old course.
+- Not checked: a drive by hand, a real GPU, a phone.

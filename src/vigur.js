@@ -129,6 +129,8 @@ function kickerGeo( k, y0 ) {
 //   path: [ [ x, z ] ... ] the driving line (3 m apart, closed), yAt( x, z ): what the paint lies on (kickers included),
 //   y0( x, z ): the ground without the kickers, stop: gate 0 { x, z, yaw } or null,
 //   pillars: [ [ x, z, r, h ] ], kickers: [ kicker() ], labels: [ { text, x, z, dx, dz, w?, h? } ], noChev( x, z ): no chevron here,
+//   every: a chevron every so many path points (3), a path point, a label, `stop` and a pillar ( [ , , , , y ] ) may carry a height: then
+//   yAt( x, z, y ) is asked for the surface nearest to it (Kristiine: the line runs over itself on two levels),
 //   paintLift: metres the paint floats above yAt }
 // -> { group, posts: what a car hits (world.treesNear), kickers }
 export function buildVigur( o ) {
@@ -137,19 +139,19 @@ export function buildVigur( o ) {
 	const C = o.path, n = C.length, yAt = o.yAt, y0 = o.y0 || o.yAt;
 
 	const labels = ( o.labels || [] ).slice();
-	if ( o.stop ) { const g = o.stop, sx = Math.sin( g.yaw ), sz = Math.cos( g.yaw ); labels.push( { text: 'STOP', x: g.x + sx * 9, z: g.z + sz * 9, dx: sx, dz: sz, h: 6 } ); }
-	const onWord = ( x, z ) => labels.some( L => Math.hypot( x - L.x, z - L.z ) < ( L.h || 5.5 ) / 2 + 2.2 ); // no chevron under a word
+	if ( o.stop ) { const g = o.stop, sx = Math.sin( g.yaw ), sz = Math.cos( g.yaw ); labels.push( { text: 'STOP', x: g.x + sx * 9, z: g.z + sz * 9, y: g.y, dx: sx, dz: sz, h: 6 } ); }
+	const onWord = ( x, z, y ) => labels.some( L => Math.hypot( x - L.x, z - L.z ) < ( L.h || 5.5 ) / 2 + 2.2 && ! ( Math.abs( L.y - y ) > 2 ) ); // no chevron under a word
 	// ---- paint: chevrons along the line, the stop box ----
 	{
 
 		const P = [], K = [], cy = col( VIGUR ), cs = col( YELLOW );
-		const quad = ( a, b, c, d, q ) => { for ( const p of [ a, b, c, a, c, d ] ) { P.push( p[ 0 ], yAt( p[ 0 ], p[ 1 ] ) + lift, p[ 1 ] ); K.push( ...q ); } };
-		for ( let i = 2; i < n; i += 3 ) {
+		const quad = ( a, b, c, d, q, y ) => { for ( const p of [ a, b, c, a, c, d ] ) { P.push( p[ 0 ], yAt( p[ 0 ], p[ 1 ], y ) + lift, p[ 1 ] ); K.push( ...q ); } };
+		for ( let i = 2; i < n; i += o.every || 3 ) {
 
 			const p = C[ i ], a = C[ ( i - 1 + n ) % n ], b = C[ o.open ? Math.min( n - 1, i + 1 ) : ( i + 1 ) % n ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) || 1; // (o.open: the line is not a loop)
-			if ( onWord( p[ 0 ], p[ 1 ] ) || ( o.noChev && o.noChev( p[ 0 ], p[ 1 ] ) ) ) continue;
+			if ( onWord( p[ 0 ], p[ 1 ], p[ 2 ] ) || ( o.noChev && o.noChev( p[ 0 ], p[ 1 ] ) ) ) continue;
 			const dx = ( b[ 0 ] - a[ 0 ] ) / l, dz = ( b[ 1 ] - a[ 1 ] ) / l, at = ( u, v ) => [ p[ 0 ] + dx * u - dz * v, p[ 1 ] + dz * u + dx * v ];
-			for ( const s of [ - 1, 1 ] ) quad( at( 1.25, 0 ), at( - 0.25, 1.35 * s ), at( - 0.95, 1.35 * s ), at( 0.5, 0 ), cy );
+			for ( const s of [ - 1, 1 ] ) quad( at( 1.25, 0 ), at( - 0.25, 1.35 * s ), at( - 0.95, 1.35 * s ), at( 0.5, 0 ), cy, p[ 2 ] );
 
 		}
 
@@ -157,7 +159,7 @@ export function buildVigur( o ) {
 
 			const g = o.stop, sx = Math.sin( g.yaw ), sz = Math.cos( g.yaw ), hw = STOP.w / 2, t = 0.3;
 			const at = ( u, v ) => [ g.x + sx * u + sz * v, g.z + sz * u - sx * v ];
-			const bar = ( u0, v0, u1, v1 ) => quad( at( u0, v0 ), at( u1, v0 ), at( u1, v1 ), at( u0, v1 ), cs );
+			const bar = ( u0, v0, u1, v1 ) => quad( at( u0, v0 ), at( u1, v0 ), at( u1, v1 ), at( u0, v1 ), cs, g.y );
 			bar( 0.9, - hw, STOP.len, - hw + t ); bar( 0.9, hw - t, STOP.len, hw ); bar( STOP.len - t, - hw, STOP.len, hw );
 			for ( let v = - hw + 1; v < hw - 1; v += 1.6 ) bar( STOP.len - 1.6, v, STOP.len - 0.7, v + 0.8 ); // a hatched end: the far edge of the box
 
@@ -188,7 +190,7 @@ export function buildVigur( o ) {
 			const l = Math.hypot( L.dx, L.dz ) || 1, dx = L.dx / l, dz = L.dz / l, rx = - dz, rz = dx, k = words.indexOf( L.text );
 			const h = L.h || 5.5, w = L.w || Math.min( 9.5, h * ( wide[ L.text ] * cw / rh ) * 0.42 ), // stretched along the road like real road paint, so it reads from a car
 				 u1 = wide[ L.text ], v0 = 1 - ( k + 1 ) / R, v1 = 1 - k / R;
-			const at = ( a, b ) => { const px = L.x + rx * a + dx * b, pz = L.z + rz * a + dz * b; return [ px, yAt( px, pz ) + lift + 0.01, pz ]; };
+			const at = ( a, b ) => { const px = L.x + rx * a + dx * b, pz = L.z + rz * a + dz * b; return [ px, yAt( px, pz, L.y ) + lift + 0.01, pz ]; };
 			const q = [ [ at( - w / 2, - h / 2 ), 0, v0 ], [ at( w / 2, - h / 2 ), u1, v0 ], [ at( w / 2, h / 2 ), u1, v1 ], [ at( - w / 2, h / 2 ), 0, v1 ] ];
 			for ( const i of [ 0, 1, 2, 0, 2, 3 ] ) { P.push( ...q[ i ][ 0 ] ); U.push( q[ i ][ 1 ], q[ i ][ 2 ] ); }
 
@@ -206,8 +208,8 @@ export function buildVigur( o ) {
 
 	// ---- solids: pillars, kickers and the arch over each kicker ----
 	const G = [];
-	const pillar = ( x, z, r, h ) => { const y = y0( x, z ); G.push( ...pillarGeo( x, y, z, r, h ) ); posts.push( { x, z, y, r, h, solid: true, kind: 'plastic' } ); };
-	for ( const [ x, z, r = 1.2, h = 3.4 ] of o.pillars || [] ) pillar( x, z, r, h );
+	const pillar = ( x, z, r, h, yr ) => { const y = y0( x, z, yr ); G.push( ...pillarGeo( x, y, z, r, h ) ); posts.push( { x, z, y, r, h, solid: true, kind: 'plastic' } ); };
+	for ( const [ x, z, r = 1.2, h = 3.4, yr ] of o.pillars || [] ) pillar( x, z, r, h, yr );
 	for ( const k of o.kickers || [] ) {
 
 		if ( ! k.own ) G.push( kickerGeo( k, y0 ) ); // `own`: the site draws the ramp itself (bussipark.js: trailers)
