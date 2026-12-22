@@ -159,6 +159,20 @@ export class Kopli {
 
 			}
 
+			// her bulwark on the quay's side, where the model shows one: 1.5 m of it holds a car on the deck between where the slow flight comes
+			// in (X -34) and the ramp off her (three runs in thirty slid off that side into the slot by the quay). A flight crosses it 4 m up.
+			if ( p.y > SHIP.deck - 0.5 && p.y < SHIP.deck + 1.5 ) {
+
+				const [ X, Wd ] = toShip( p.x, p.z ), d = SHIP.hw - 0.4 - Wd;
+				if ( X > - 34 && X < 40 && d < Math.min( 0.62, maxD ) && d > - 1.5 ) {
+
+					const dist = Math.max( 0.02, d );
+					if ( ! best || dist < best.distance ) { best = { point: tp.set( p.x + QN[ 0 ] * dist, p.y, p.z + QN[ 1 ] * dist ).clone(), distance: dist }; if ( target ) target.copy( best.point ); }
+
+				}
+
+			}
+
 			for ( const [ bvh, box ] of me.solids ) {
 
 				if ( box.distanceToPoint( p ) > ( best ? best.distance : maxD ) ) continue;

@@ -30,9 +30,9 @@ JS = """async ([id, MU, TOP]) => {
   const look = Math.max(2, Math.round((4.5 + sp * 0.28) / 3)); [tx, tz] = L[Math.min(n - 1, k + look)];
   if (r.box || k >= n - 2) { const e = L[n - 1], f = L[n - 2], ux = e[0] - f[0], uz = e[1] - f[1], l = Math.hypot(ux, uz); tx = e[0] + ux / l * 14; tz = e[1] + uz / l * 14; const along = (v.pos.x - e[0]) * ux / l + (v.pos.z - e[1]) * uz / l; want = along > 7 ? 0 : 6; }
   const yaw = Math.atan2(tx - v.pos.x, tz - v.pos.z), e = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
-  // as a driver does: wheels straight in the air, and the lock fed back in over half a second after the wheels touch (the first pilot held
+  // as a driver does: wheels straight in the air, and the lock fed back in over a second and a half after the wheels touch (the flight's own line carries the car past the pillar's far side; steering for the painted line at once spun it) (the first pilot held
   // full lock through the flight, because the line was off to one side, and landed at 86 km/h with the wheels turned)
-  if (!v.wheels.some(w => w.contact)) grip = 0; else grip = Math.min(1, grip + DT * 2);
+  if (!v.wheels.some(w => w.contact)) grip = 0; else grip = Math.min(1, grip + DT * 0.7);
   c.steer = Math.max(-1, Math.min(1, e * 2.4)) * (lipDone[0] ? grip : 1); c.throttle = g.hold ? 0 : sp < want ? 0.85 : 0; c.brake = sp > want + 1 ? 0.8 : 0; if (want === 0) { c.throttle = 0; c.brake = 1; }
   v.update(DT, c); g.update(DT, false); if (T.kopli) T.kopli.update(DT, v.pos.x, v.pos.z);
   res.t = t;
