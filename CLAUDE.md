@@ -51,6 +51,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/kristiine.md` | `src/kristiine.js`, `src/kristiine-course.js`, `src/kristiine-data.json`, `scripts/kristiine/**` | A model of its own (22 Dec 2026): the car park in the building's frame, Kristiine vigursõit; The facades after photos (22 Dec 2026, evening) |
 | `.claude/rules/places/ulemiste.md` | `src/ulemiste-data.json`, `scripts/ulemiste/**` | Ülemiste keskus after its photos (22 Dec 2026, night) |
 | `.claude/rules/places/t1.md` | `src/t1.js`, `src/t1-plan.js`, `scripts/t1/**` | T1 keskus: the parking house, its two spiral ramps, the Skywheel, the drift area T1 keerdrambid (22 Dec 2026) |
+| `.claude/rules/places/rocca.md` | `src/rocca-data.json`, `scripts/rocca/**` | Rocca al Mare keskus after its photos (22 Dec 2026, night) |
 | `.claude/rules/places/bussipark.md` | `src/bussipark.js`, `src/bussipark-course.js`, `scripts/bussipark/**`, `scripts/models/build-bus.mjs` | The depot and Bussipargi vigursõit (18 Dec 2026) |
 | `.claude/rules/places/football.md` | `src/football.js`, `src/ball.js`, `src/football-data.json`, `scripts/football/**` | Pitches with lines and goals, the arena and car football (19 Dec 2026) |
 | `.claude/rules/places/keilajuga.md` | `src/keilajuga.js` | Keila juga, the waterfall at Keila-Joa (19 Dec 2026) |

@@ -85,7 +85,8 @@ export function mallFacade( malls, B, d, gy ) {
 		quad( L, [ [ ...q, y0 ], [ ...b, y0 ], [ ...b, y1 ], [ ...q, y1 ] ], dk, hard );
 
 	};
-	const put = ( t, R, tc, y, w, h, o, fg, weight ) => text.push( { t, R, tc, y, w, h, o, fg: fg || nameColour( t ), weight: weight || 700 } );
+	// big: letters 2 or 3 times as fine in the atlas (a name some metres high); rot: the name stands upright, read from the bottom up
+	const put = ( t, R, tc, y, w, h, o, fg, weight, big = 1, rot = 0 ) => text.push( { t, R, tc, y, w, h, o, fg: fg || nameColour( t ), weight: weight || 700, big, rot } );
 	// a square bar from p to q ([ u, v, y ])
 	const bar = ( L, p, q, s, c, hard ) => {
 
@@ -129,7 +130,7 @@ export function mallFacade( malls, B, d, gy ) {
 
 			const w = e.bw || e.w, R = run( [ e.at[ 0 ] - e.n[ 1 ] * w / 2, e.at[ 1 ] + e.n[ 0 ] * w / 2 ], [ e.at[ 0 ] + e.n[ 1 ] * w / 2, e.at[ 1 ] - e.n[ 0 ] * w / 2 ], e.n ), o = e.o ?? 0.2;
 			if ( e.bg ) fin( R, 0, w, e.y - ( e.bh || e.h * 1.5 ) / 2, e.y + ( e.bh || e.h * 1.5 ) / 2, Math.max( 0, o - 0.2 ), o, e.bg, L );
-			put( e.s, R, w / 2, e.y, e.w, e.h, o + 0.06, e.fg, e.weight );
+			put( e.s, R, w / 2, e.y, e.w, e.h, o + 0.06, e.fg, e.weight, e.big, e.rot );
 
 		} else if ( e.t === 'glass' ) { // a glazed bay; `front`: a lit shop behind it
 
@@ -180,32 +181,40 @@ export function mallFacade( malls, B, d, gy ) {
 	if ( text.length || dots.length ) {
 
 		const W = 1024, RH = 64, c = document.createElement( 'canvas' ), cells = new Map(), g = c.getContext( '2d' );
-		let x = 0, y = 0;
-		const font = w => `${w} 44px "Helvetica Neue", Arial, Helvetica, sans-serif`;
-		for ( const s of text ) {
+		let x = 0, y = 0, row = RH;
+		const font = ( w, b ) => `${w} ${44 * b}px "Helvetica Neue", Arial, Helvetica, sans-serif`, key = s => s.t + s.fg + s.weight + s.big;
+		for ( const s of [ ...text ].sort( ( a, b ) => b.big - a.big ) ) { // the tall rows first
 
-			const k = s.t + s.fg + s.weight;
+			const k = key( s ), rh = RH * s.big;
 			if ( cells.has( k ) ) continue;
-			g.font = font( s.weight );
-			const w = Math.min( W, Math.ceil( ( g.measureText( s.t ).width || s.t.length * 26 ) + 14 ) );
-			if ( x + w > W ) { x = 0; y += RH; }
-			cells.set( k, { x, y, w, s } ); x += w;
+			g.font = font( s.weight, s.big );
+			const w = Math.min( W, Math.ceil( ( g.measureText( s.t ).width || s.t.length * 26 * s.big ) + 14 ) );
+			if ( x + w > W || rh !== row ) { if ( x ) y += row; x = 0; row = rh; }
+			cells.set( k, { x, y, w, h: rh, s } ); x += w;
 
 		}
 
-		const DH = 256, DW = 40, dy = text.length ? y + RH : 0; // the holes' cell: 40 m of wall, 256 px high
-		c.width = W; c.height = Math.max( 256, 2 ** Math.ceil( Math.log2( dots.length ? dy + DH : y + RH ) ) ); // (sizing the canvas clears it: measured first, drawn now)
+		const DH = 256, DW = 40, dy = text.length ? y + row : 0; // the holes' cell: 40 m of wall, 256 px high
+		c.width = W; c.height = Math.max( 256, 2 ** Math.ceil( Math.log2( dots.length ? dy + DH : y + row ) ) ); // (sizing the canvas clears it: measured first, drawn now)
 		g.textBaseline = 'middle'; g.textAlign = 'center';
-		for ( const q of cells.values() ) { g.font = font( q.s.weight ); g.fillStyle = q.s.fg; g.fillText( q.s.t, q.x + q.w / 2, q.y + RH / 2 + 2, q.w - 8 ); }
+		for ( const q of cells.values() ) { g.font = font( q.s.weight, q.s.big ); g.fillStyle = q.s.fg; g.fillText( q.s.t, q.x + q.w / 2, q.y + q.h / 2 + 2 * q.s.big, q.w - 8 ); }
 		if ( dots.length ) punch( g, dy, W, DH );
 		const tex = new THREE.CanvasTexture( c ); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
 		const p = [], t = [];
 		for ( const s of text ) {
 
-			const q = cells.get( s.t + s.fg + s.weight ), cap = 32 / RH; // the capitals fill half a cell
-			let h = s.h / cap, w = h * q.w / RH; if ( w > s.w ) { h *= s.w / w; w = s.w; }
+			const q = cells.get( key( s ) ), cap = 32 / RH; // the capitals fill half a cell
+			let h = s.h / cap, w = h * q.w / q.h; if ( w > s.w ) { h *= s.w / w; w = s.w; }
 			const a = F( ...s.R.at( s.tc - w / 2, s.o ) ), b = F( ...s.R.at( s.tc + w / 2, s.o ) ), y0 = s.y - h / 2, y1 = s.y + h / 2;
-			const u0 = q.x / W, u1 = ( q.x + q.w ) / W, v1 = 1 - q.y / c.height, v0 = 1 - ( q.y + RH ) / c.height;
+			const u0 = q.x / W, u1 = ( q.x + q.w ) / W, v1 = 1 - q.y / c.height, v0 = 1 - ( q.y + q.h ) / c.height;
+			if ( s.rot ) { // turned a quarter to the left: its foot on the right, its first letter at the bottom
+
+				const a = F( ...s.R.at( s.tc - h / 2, s.o ) ), b = F( ...s.R.at( s.tc + h / 2, s.o ) ), y0 = s.y - w / 2, y1 = s.y + w / 2;
+				p.push( a[ 0 ], y0, a[ 1 ], b[ 0 ], y0, b[ 1 ], b[ 0 ], y1, b[ 1 ], a[ 0 ], y0, a[ 1 ], b[ 0 ], y1, b[ 1 ], a[ 0 ], y1, a[ 1 ] );
+				t.push( u0, v1, u0, v0, u1, v0, u0, v1, u1, v0, u1, v1 );
+				continue;
+
+			}
 			p.push( a[ 0 ], y0, a[ 1 ], b[ 0 ], y0, b[ 1 ], b[ 0 ], y1, b[ 1 ], a[ 0 ], y0, a[ 1 ], b[ 0 ], y1, b[ 1 ], a[ 0 ], y1, a[ 1 ] );
 			t.push( u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1 );
 

@@ -8,11 +8,12 @@ const DATA = JSON.parse( readFileSync( new URL( '../../src/malls-data.json', imp
 const DECK = JSON.parse( readFileSync( new URL( '../../src/airport-deck.json', import.meta.url ) ) );
 const KR = JSON.parse( readFileSync( new URL( '../../src/kristiine-data.json', import.meta.url ) ) );
 const UL = JSON.parse( readFileSync( new URL( '../../src/ulemiste-data.json', import.meta.url ) ) );
+const RO = JSON.parse( readFileSync( new URL( '../../src/rocca-data.json', import.meta.url ) ) );
 const src = readFileSync( new URL( '../../src/malls.js', import.meta.url ), 'utf8' )
 	.replace( /^import .*$/mg, '' ).replace( /^export /mg, '' );
 const THREE = { Group: class { add() {} }, Vector3: class { constructor() {} }, Raycaster: class {} };
 const T1 = await import( '../../src/t1-plan.js' );
-const Malls = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'mergeGeometries', 'MeshBVH', 'T1_SITE', 'T1_CUTS', 'Helix', src + '\nreturn Malls;' )( THREE, DATA, DECK, KR, UL, null, null, T1.T1_SITE, T1.T1_CUTS, T1.Helix );
+const Malls = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'mergeGeometries', 'MeshBVH', 'T1_SITE', 'T1_CUTS', 'Helix', src + '\nreturn Malls;' )( THREE, DATA, DECK, KR, UL, RO, null, null, T1.T1_SITE, T1.T1_CUTS, T1.Helix );
 let fails = 0;
 const base = ( x, z ) => { // flat ground at the foot of each ramp (the terrain is not loaded here)
 	return 0;
@@ -91,7 +92,7 @@ for ( const S of M.sites ) {
 	const CS = new Function( 'KR', 'kicker', strip( 'kristiine-course.js' ) + '\nreturn { COURSE, LEVEL, coursePath, kristiineTracks, f, toUV };' )( KR, kicker );
 	const kristiineExtras = new Function( 'THREE', 'KR', 'buildVigur', 'kickAt', 'coneGeometry', 'COURSE', 'LEVEL', 'coursePath', 'kristiineTracks', 'F', 'toUV', strip( 'kristiine.js' ) + '\nreturn kristiineExtras;' )( T3, KR, null, null, null, CS.COURSE, CS.LEVEL, CS.coursePath, CS.kristiineTracks, CS.f, CS.toUV );
 	const KIT = new Function( 'THREE', strip( 'mall-kit.js' ) + '\nreturn { mallFacade, lift };' )( T3 );
-	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'kristiineExtras', 'mallFacade', 'lift', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', 'T1_SITE', 'T1_CUTS', 'Helix', 't1Extras', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, UL, kristiineExtras, KIT.mallFacade, KIT.lift, mg, MeshBVH, () => {}, () => Promise.resolve(), T1.T1_SITE, T1.T1_CUTS, T1.Helix, ( await import( '../../src/t1.js' ) ).t1Extras );
+	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'kristiineExtras', 'mallFacade', 'lift', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', 'T1_SITE', 'T1_CUTS', 'Helix', 't1Extras', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, UL, RO, kristiineExtras, KIT.mallFacade, KIT.lift, mg, MeshBVH, () => {}, () => Promise.resolve(), T1.T1_SITE, T1.T1_CUTS, T1.Helix, ( await import( '../../src/t1.js' ) ).t1Extras );
 	// the game's terrain (smoothed), as world.smoothAt
 	const TT = {};
 	const smoothAt = ( x, z ) => {
