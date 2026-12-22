@@ -4,6 +4,7 @@ paths:
   - "src/malls.js"
   - "scripts/malls/**"
   - "scripts/kristiine/facade.py"
+  - "scripts/rocca/facade.py"
   - "scripts/ulemiste/**"
 ---
 
@@ -53,6 +54,9 @@ or law for how we build shopping centres, so we do the same with all of Tallinn'
 - `style.lift` 0.2..0.25 for a white house: its shaded sides stay white. `onFacade` keeps OSM's shop boards off a centre with a facade.
 - The 10 cm photo leans: roofs stand metres off at their height. Take roofs from the lidar; read far walls off the photo.
 - `glow: 1` for lit things and for undersides in full shade (a gold canopy was black without it).
+- `sign` options: `big: 2 | 3` for letters some metres high (as many times finer in the atlas), `rot: 1` for a name standing upright.
+- A front photographed square on: two or three points of it whose place is known give pixel -> metres along the wall (`solve` in
+  scripts/rocca/facade.py); every sign is then placed by its pixels, not by eye.
 - Text: one atlas a centre. A long name on a small board gets thin: give it the board's whole width.
 
 ## Order (by how often players pass and how known the building is)
@@ -60,7 +64,7 @@ or law for how we build shopping centres, so we do the same with all of Tallinn'
 |---|---|
 | Kristiine | done 22 Dec 2026 |
 | Ülemiste | done 22 Dec 2026 (places/ulemiste.md) |
-| Rocca al Mare | next: masses, deck, names; an old pull request of another agent (#3 / #4) may hold research, review it first |
-| Mustika, Nautica, Järve, Magistral, Lasnamäe Centrum, Arsenal, Mustamäe Keskus | masses and boards only |
+| Rocca al Mare | done 22 Dec 2026 (places/rocca.md) |
+| Mustika (next), Nautica, Järve, Magistral, Lasnamäe Centrum, Arsenal, Mustamäe Keskus | masses and boards only |
 | T1, Viru, Solaris, Stockmann, Kaubamaja, Foorum | in the centre, not in malls.js at all: photo facades today |
 | Selver, Rimi, Lidl, Maxima, Prisma, Coop boxes | one facade per chain, reused: a chain's box is the same everywhere |

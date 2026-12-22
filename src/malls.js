@@ -5,6 +5,7 @@ import DATA from './malls-data.json';
 import DECK from './airport-deck.json';
 import KR from './kristiine-data.json';
 import UL from './ulemiste-data.json';
+import RO from './rocca-data.json';
 import { kristiineExtras } from './kristiine.js';
 import { mallFacade, lift } from './mall-kit.js';
 import { stagger } from './reveal.js';
@@ -26,8 +27,8 @@ import { nextIdle } from './idle.js';
 // (`open` block, openDeck) with two ramps on solid ground (kind 'bank')
 for ( const s of DECK.sites ) if ( ! DATA.sites.includes( s ) ) DATA.sites.push( s );
 // Kristiine keskus is a model of its own (scripts/kristiine/build.py, src/kristiine.js; Martin, 22 Dec 2026): its site takes the place of
-// the one build-malls.py cut from the lidar
-for ( const s of [ ...KR.sites, ...UL.sites ] ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
+// the one build-malls.py cut from the lidar. Ülemiste and Rocca al Mare the same (scripts/ulemiste, scripts/rocca)
+for ( const s of [ ...KR.sites, ...UL.sites, ...RO.sites ] ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
 
 // the map's own decks for the ramps built here (OSM bridge ways): left out of the streets (src/roads.js), or two decks and two
 // pairs of parapets would lie over each other a little apart
@@ -702,6 +703,7 @@ export class Malls {
 			clad: st.lift ? lift( std( { map: clad, color: st.wall } ), st.lift ) : std( { map: clad, color: st.wall } ),
 			band: std( { color: st.band, roughness: 0.6 } ),
 			dark: std( { color: st.dark || 0x2c2e33, roughness: 0.6 } ),
+			grey: std( { color: 0x9a9da2, roughness: 0.75 } ), // plant houses on a roof
 			accent: std( { color: st.accent, roughness: 0.6, emissive: st.accent, emissiveIntensity: 0.12 } ),
 			front: std( { map: front, roughness: 0.25, emissive: 0xffffff, emissiveMap: front, emissiveIntensity: 0.22 } ),
 			curt: std( { map: curt, roughness: 0.2, metalness: 0.1 } ),
@@ -892,10 +894,12 @@ export class Malls {
 			// the roof; on a deck the bays are painted where the cars really park (asphalt laid along the longest edge)
 			let ux = 1, uz = 0, best = 0;
 			if ( b.deck ) for ( let i = 0; i < b.p.length; i ++ ) { const a = b.p[ i ], c = b.p[ ( i + 1 ) % b.p.length ], l = Math.hypot( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ] ); if ( l > best ) { best = l; ux = ( c[ 0 ] - a[ 0 ] ) / l; uz = ( c[ 1 ] - a[ 1 ] ) / l; } }
-			const bayUV = ( x, z ) => [ ( x * ux + z * uz ) / 2.5, ( - x * uz + z * ux ) / 16.5 ];
+			// bayw = [ metres from row to row, x of one row's middle line ]: measured rows that run north to south
+			const bayUV = b.bayw ? ( x, z ) => [ z / 2.5, 1 - 5 / 16.5 + ( x - b.bayw[ 1 ] ) / b.bayw[ 0 ] ] : ( x, z ) => [ ( x * ux + z * uz ) / 2.5, ( - x * uz + z * ux ) / 16.5 ];
 			const holesT = b.h.concat( innerOf( d, b ).map( r => rampRect( r, 0.3 ) ) );
 			const ownBays = b.bays || b.rows; // rows: the site paints its bays itself (src/kristiine.js)
-			flat( B, b.glass ? 'curt' : b.deck && ! ownBays ? 'deck' : ( b.deck ? 'asph' : 'roof' ), b.p, holesT, b.y, b.deck && ! ownBays ? bayUV : ( x, z ) => [ x / 8, z / 8 ] );
+			if ( b.bayw ) flat( B, 'deck', b.p, holesT, b.y, () => [ 0.5, 0.1 ] ); // the plain part of the same texture: one tone, one draw
+			else flat( B, b.glass ? 'curt' : b.deck && ! ownBays ? 'deck' : ( b.deck ? 'asph' : 'roof' ), b.p, holesT, b.y, b.deck && ! ownBays ? bayUV : ( x, z ) => [ x / 8, z / 8 ] );
 			for ( const q of b.bays || [] ) flat( B, 'deck', q.p, q.h, b.y + 0.02, bayUV );
 			// a deck gets lamp posts along its edge
 			if ( b.deck ) for ( let i = 0; i < b.p.length; i ++ ) {
