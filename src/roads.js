@@ -1267,6 +1267,7 @@ export class Builder {
 		g.computeBoundingSphere();
 		const m = new THREE.Mesh( g, mat );
 		m.renderOrder = order;
+		if ( this.tg ) m.userData.tg = this.tg; // (__dbg only: which build step laid which triangles, scripts/health/why.py and probes)
 		return m;
 
 	}
@@ -4199,8 +4200,10 @@ export class Roads {
 			// A service way's asphalt across a base map paved yard (type 1, 2, 6: RANK 3) lay draped on another grid than the paving and the two crossed a cm
 			// over, a cm under: asphalt blotches in the light paving (flat.py, 21 Dec 2026, 4674,-429). The paving wins, as the area loop's RANK has it: the ribbon
 			// goes 6 cm under it there. Only the picture: the car stands on the street raster and the drawn top as before.
+			// (22 Dec 2026) The base map's asphalt footway (type 5, RANK 2) too: a service way laid over one crossed it the same way (flat.py: asphalt / walk,
+			// 6045,-283; 2543,290; 1222,-1158). The base map is kerb-exact, the way's width a guess: the footway wins.
 			const pave = kind === 3 && ! surf && type === 0 ? ( () => { let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
-				const P = ARV.filter( q => q.r === 3 && q.x0 < x1 + hw && q.x1 > x0 - hw && q.z0 < z1 + hw && q.z1 > z0 - hw ); return P.length ? P : null; } )() : null;
+				const P = ARV.filter( q => q.r >= 2 && q.x0 < x1 + hw && q.x1 > x0 - hw && q.z0 < z1 + hw && q.z1 > z0 - hw ); return P.length ? P : null; } )() : null;
 			const sunk0 = pave ? ( x, z ) => { for ( const q of pave ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return PAVE_SINK; return 0; } : null;
 			const lose = RIBS && ! w[ 10 ] && kind <= 3 && surf !== 2 ? ( surf ? surfLoses( kind ) : asphLoses( kind ) ) : null; // (setts only: a gravel lane's sunk end crossed the junction hull in the band where it slopes, -21465,-144)
 			const sunk1 = lose ? ( sunk0 ? ( x, z ) => Math.max( sunk0( x, z ), lose( x, z ) ) : lose ) : sunk0;

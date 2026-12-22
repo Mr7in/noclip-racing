@@ -540,7 +540,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.ok( m && + m[ 1 ] > 0.035 && + m[ 1 ] < 0.1, 'PAVE_SINK is 4..10 cm' );
 	assert.match( roads, /stripLaid\( pts, hw, lift, step, near, yOn, fork = null, drop = null \)/, 'stripLaid takes drop( x, z )' );
 	assert.match( roads, /top\.stripLaid\( pts, HW, 0\.07, 4, nearNode, laid, forkNear, sunk \)/, 'a street ribbon is laid with the paved yards it crosses (sunk)' );
-	assert.match( roads, /q\.r === 3 && q\.x0 < x1/, 'sunk looks at the base map paving (RANK 3: types 1, 2, 6)' );
+	assert.match( roads, /q\.r >= 2 && q\.x0 < x1/, 'sunk looks at the base map paving and footways (RANK 3: types 1, 2, 6; RANK 2: type 5, test 38)' );
 	assert.match( roads, /if \( xing \) \{ const P = b\.p\.a; for \( let k = m\.p;[^}]*PAVE_SINK/, 'a footway across a car street goes under its asphalt (xing)' );
 	console.log( 'paving and asphalt that crossed: ok' );
 
@@ -627,6 +627,19 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.match( roads, /const sunk = ovr4 \? \( sunk1 \? \( x, z \) => ovr4\( x, z \) \? OVER_SINK : sunk1\( x, z \)/, 'the ribbon sinks under roads.over' );
 	assert.match( roads, /if \( any && ovr4 && R0 \) for[\s\S]{0,400}TOP\[ e \] = r \+ 0\.07;/, 'the car stays at the street level there' );
 	console.log( 'streets under a module\'s own paving: ok' );
+
+}
+// 38. A service way's asphalt goes under a base map asphalt footway (type 5, RANK 2) too (22 Dec 2026, detector 4: the way's ribbon on the street raster and the footway on its own grid
+// crossed a cm over, a cm under, dark blotches in the lane: asphalt / walk 424 -> 178 m2 in 10 squares, 6045,-283; 2543,290; 1222,-1158). The footway is laid over the asphalt
+// (0.073 > 0.07) and RANK keeps it under paving, so the sunk ribbon has one surface over it.
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	const R = ( roads.match( /const RANK = \{([^}]*)\};/ ) || [] )[ 1 ] || '', rank = t => +( ( R.match( new RegExp( '\\b' + t + ': (\\d)' ) ) || [] )[ 1 ] );
+	assert.ok( rank( 5 ) >= 2 && rank( 1 ) > rank( 5 ), 'RANK: footway (5) at 2 or more, under paving (1)' );
+	assert.match( roads, /const P = ARV\.filter\( q => q\.r >= 2 && /, 'a service way sinks under base map footways as under paving' );
+	assert.match( roads, /if \( type === 5 \) \{ const m = markOf\( B\.walk \); B\.walk\.polygon\( flat, 0\.073,/, 'the footway lies over the street asphalt (7.3 cm)' );
+	console.log( 'service ways under base map footways: ok' );
 
 }
 console.log( 'map invariants: ok' );

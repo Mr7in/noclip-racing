@@ -712,3 +712,13 @@ paths:
   `c.upY` there are lifted back to the street raster + 7 cm, so the car stands where it stood (on the sunk ribbon it sat 0.1 m into the forecourt). OVER_SINK must stay under LAG + 7 cm (wheel-level.js).
 - 12 squares old / new: 1 480 -> 1 019 m2, none up (airport 4_2 436 -> 155); lanes.py and holes.py the same places. Footway paths (kind 4) across a forecourt changed nothing measured (fuel / paving is another layer): not in.
   Test: invariants.mjs 37, golden.json 3 places.
+
+## Service ways under the base map's asphalt footways too (map health flat, 22 Dec 2026, morning)
+- flat.py: the biggest single places left were roads.asphalt / roads.walk (40..51 m2 each: 6045,-283; 2543,290; 1222,-1158): a service way's ribbon (kind 3, stripLaid on the street raster) laid over a base map
+  asphalt footway (type 5, 7.3 cm, its own grid). The two crossed a cm over, a cm under: dark blotches in the lane. The ribbon's `pave` list now takes RANK 2 areas as well as RANK 3 (`q.r >= 2`): its corners inside
+  a footway go PAVE_SINK under, so the footway wins, as it already did over the junction hulls. Only the picture.
+- 10 squares old / new code: asphalt / walk 424 -> 178 m2, all pairs 1 612 -> 1 390 m2; -5_4 141 -> 148 and 5926,-432 (asphalt / verge, Laagna's `verge` laid before the area loop) 11.5 -> 23: the sunk lane shows the
+  footway, which fights that verge instead. lanes.py and holes.py the same 10: the only new place, 943,-865 in 1_-2, is the same with the old code (first measure since 20 Dec). Pictures before / after at 3 places
+  (blotches gone). Test: invariants.mjs 30, 38; golden.json 3 places.
+- Probe for such pairs: `Builder.mesh` keeps the build-step tags in `mesh.userData.tg` under `__dbg`; a ray per 0.25 m through all road meshes names both surfaces of a fight (material:tag / material:tag).
+- Left (same morning's list): base map carriageway (type 4) under a paved yard (type 1, 3861,-1165, 37 m2), a street's footway band over the walk (walk:sw, -5601,5640), asphalt / paving spread over 880 small places.

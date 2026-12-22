@@ -838,5 +838,26 @@
   "z": 13837.8,
   "what": "forecourt street whose raster lies over the ground: PAVE_SINK left it in the slab",
   "check": "flat.py: no fuel:Standard#ffffff+map / roads.asphalt place over 10 m2 here"
+ },
+ {
+  "id": "walk-service-6046",
+  "x": 6045.8,
+  "z": -283.8,
+  "what": "service way's asphalt over a base map asphalt footway crossed it (dark blotches in the lane)",
+  "check": "flat.py: no roads.asphalt / roads.walk place over 10 m2 here"
+ },
+ {
+  "id": "walk-service-2543",
+  "x": 2543.3,
+  "z": 290.8,
+  "what": "service way's asphalt over a base map asphalt footway crossed it (dark blotches in the lane)",
+  "check": "flat.py: no roads.asphalt / roads.walk place over 10 m2 here"
+ },
+ {
+  "id": "walk-service-1222",
+  "x": 1222.3,
+  "z": -1158.8,
+  "what": "service way's asphalt over a base map asphalt footway crossed it (dark blotches in the lane)",
+  "check": "flat.py: no roads.asphalt / roads.walk place over 10 m2 here"
  }
 ]
