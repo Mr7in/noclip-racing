@@ -11,6 +11,10 @@
 //     within 12 s doubles `calm` (8 .. 120 s), so a place that sits on the edge does not flip a rung every few seconds; a
 //     minute without a step halves it again.
 // One loading hitch is neither: the median of a second does not see it.
+// Without the GPU's clock (`blind`: Safari, Firefox, most phones) the work is the frame's JS alone and a slow graphics card
+// shows only in the pace: there a second that drew fewer than 57 frames a second (the budget's) counts as over, and a rung
+// is given back only while the pace holds. Single late frames do not count: on a 72 Hz phone that runs at 62 every missed
+// refresh is a 28 ms gap, and the first version took rungs for those while the game was over 60 (22 Dec 2026, evening).
 export class Ladder {
 
 	// rungs: [ { name, can(): bool (worth taking on this tier now), on(), off() } ], lightest loss first
@@ -32,7 +36,7 @@ export class Ladder {
 	}
 
 	// work: ms of the drawn frame; budget: ms a frame may take; dt: seconds since the last drawn frame; live: driving, not loading
-	frame( work, budget, dt, live ) {
+	frame( work, budget, dt, live, blind ) {
 
 		if ( ! live || ! ( work > 0 ) ) { this.ms.length = 0; this.t = 0; return; }
 		this.ms.push( work ); this.t += dt; this.since += dt;
@@ -40,8 +44,9 @@ export class Ladder {
 		const a = this.ms.sort( ( x, y ) => x - y ), n = a.length;
 		let over = 0; for ( let i = n - 1; i >= 0 && a[ i ] > budget; i -- ) over ++;
 		const med = a[ n >> 1 ], p90 = a[ Math.floor( n * 0.9 ) ], win = this.t;
+		const slow = !! blind && win / n * 1000 > budget * 1.05; // (the pace of the window, where no clock tells the card's time)
 		this.ms.length = 0; this.t = 0;
-		if ( med > 0.92 * budget || over > n / 6 ) {
+		if ( med > 0.92 * budget || over > n / 6 || slow ) {
 
 			this.quiet = 0; this.steady = 0;
 			const r = this.rungs.find( r => ! this.taken.includes( r ) && r.can() );
@@ -56,7 +61,7 @@ export class Ladder {
 		this.steady += win;
 		if ( this.steady > 60 ) { this.steady = 0; this.calm = Math.max( 8, this.calm / 2 ); }
 		if ( ! this.taken.length ) return;
-		if ( p90 < 0.7 * budget ) this.quiet += win; else this.quiet = 0;
+		if ( p90 < 0.7 * budget && ! ( blind && win / n * 1000 > budget * 1.02 ) ) this.quiet += win; else this.quiet = 0;
 		if ( this.quiet >= this.calm ) {
 
 			const r = this.taken.pop(); r.off(); this.step = this.taken.length; this.quiet = 0; this.since = 0;

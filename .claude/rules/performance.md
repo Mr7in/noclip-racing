@@ -514,7 +514,9 @@ Checked: the rewritten matrices and colours equal those of a rebuild.
   frame (33 ms under `governor.cap`): down a rung when the median of a second is over 92 % or a sixth of the frames are over
   it; up after `calm` seconds with nine in ten under 70 %. A rung given back and needed again within 12 s doubles `calm`
   (8..120 s), a minute without a step halves it. Not while a trip loads, in the menu, paused, or in the benchmark.
-  Without the GPU's clock (Safari, Firefox, most phones) a gap to the frame before of over 1.25 pacer slots counts as the work.
+  Without the GPU's clock (Safari, Firefox, most phones; `blind`) the window's pace counts too: under 57 drawn frames a second
+  is over, and no rung is given back while it is. (The first version counted every gap over 1.25 slots as that frame's work:
+  Martin's 72 Hz phone at 62 FPS lost `cars` and `trees` within minutes, event `hold` 22 Dec 15:08, each missed refresh being 28 ms.)
 - Rungs (main.js `ladder`, lightest loss first): `shadow` (the kept map drawn again after 1.8x the step and wait:
   `shadowCache.slow`), `env` (a side of the reflection cube half as often: `carEnv.slow`), `cars` (half the tier's city cars;
   the ones standing stay until the car leaves them), `trees` (detailed tree models 0.7x as far, 0.6x as many).

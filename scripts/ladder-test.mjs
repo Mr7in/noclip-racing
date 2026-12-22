@@ -30,4 +30,12 @@ const run = ( L, s, ms, hitchEvery = 0 ) => { for ( let i = 0, n = Math.round( s
 	const { L, st } = make(); run( L, 3, 17.5 ); for ( let i = 0; i < 600; i ++ ) L.frame( 30, 16.7, 1 / 60, false );
 	ok( L.step === 2, 'kept while not live' ); L.clear( true ); ok( L.step === 0 && ! st.a && ! st.b, 'cleared' );
 }
+{ // no GPU clock: light JS at 62 frames a second on a 72 Hz phone (every seventh refresh missed) takes nothing; at 50 it does
+	const { L, log } = make();
+	for ( let i = 0; i < 62 * 20; i ++ ) L.frame( 9, 1000 / 60, i % 6 === 0 ? 0.0278 : 0.0139, true, true );
+	ok( log.length === 0, 'phone over 60: ' + log );
+	for ( let i = 0; i < 50 * 3; i ++ ) L.frame( 9, 1000 / 60, 0.02, true, true );
+	ok( L.step >= 1, 'phone at 50 takes a rung' );
+	const st = L.step; for ( let i = 0; i < 50 * 30; i ++ ) L.frame( 9, 1000 / 60, 0.02, true, true ); ok( L.step >= st, 'not given back while the pace is low' );
+}
 console.log( fail ? fail + ' failed' : 'ladder: ok' ); process.exit( fail ? 1 : 0 );
