@@ -2969,7 +2969,7 @@ function evCatalog() {
 
 		const B = game.best( DRAG_BOARD ), a = dragAt( DRAG_START, DRAG_MID ), b = dragAt( DRAG_START + DRAG_DIST, DRAG_MID ), m = dragAt( DRAG_START + DRAG_DIST / 2, DRAG_MID );
 		cats.drag.push( { title: 'Rocca al Mare', right: B ? fmtDrag( B.t ) : '-', sub: `201 m | ${t( 'keskuse parkla' )}`, board: DRAG_BOARD, fn: () => openIntro( { k: 'drag', kind: t( 'Kiirendus' ), title: 'Rocca al Mare', board: DRAG_BOARD, rival: true,
-			text: t( 'Stardis hoia gaasiga pöörded rohelises\nRoheline tuli: vajuta käik üles, varem on valestart\nVaheta iga käik rohelises tsoonis\nKummitus sõidab kõrvalrajal' ),
+			text: t( 'Stardis hoia gaasiga pöörded rohelises\nRoheline tuli: pane 1. käik sisse (käik üles), varem on valestart\nAeg läheb käima, kui auto liigub, reaktsioon on eraldi\nVaheta iga käik rohelises tsoonis\nKummitus sõidab kõrvalrajal' ),
 			stats: [ [ B ? fmtDrag( B.t ) : '-', t( 'rekord' ) ], [ '201 m', t( 'distants' ) ], [ t( 'Manuaal' ), t( 'käigukast' ) ] ], marks: [ mk( ...a, '#3ecf6a', t( 'START' ), 9, true ), mk( ...b, '#e0442e', t( 'FINIŠ' ), 8, true ) ], focus: [ m[ 0 ], m[ 1 ], 230 ],
 			go: () => { if ( ! canDrag( specOf( S.car ) ) ) { toast( t( 'Sellel autol pole käike. Vali kiirenduseks teine auto.' ), 5000 ); return; } game.stop(); startGame(); game.startDrag(); } } ) } );
 

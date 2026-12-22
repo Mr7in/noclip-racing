@@ -14,6 +14,8 @@ paths:
   clutch out (src/launch.js grades the revs), three ambers 0.5 s apart, green 0.5 s later. GEAR UP lets the car go; before the
   green = false start, a new try by itself. The clock starts 0.3 m off the line, so the reaction is a number of its own. Crossings are worked out inside the frame.
   Over the line it rolls out (`brake`) and the results open when it stands. Off its lane = no time. R and Uuesti start again.
+- (Martin, same night) the start confused him: the dial stood in 1 while he had to press gear up. The car now waits in neutral, the press puts it in
+  first, and the panel says the clock starts when the car moves.
 - **Hands off the wheel it keeps its lane** (`r.aim`): the car park falls to the right, and without steering the car ran onto an island at 140 km/h.
 - **Shifts decide** (`grade`, `zone`, `shiftTime`, `SAG`, `LIMIT_CUT`): in the plain physics an automatic was 0.02..0.15 s behind perfect hands
   over 402 m and the limiter cost nothing. Now perfect 0.06 s, good as before, early / late 0.2 s and torque gone for a moment. Sloppy shifts cost most cars

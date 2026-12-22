@@ -445,7 +445,7 @@ export class Game {
 
 			}
 			r.react = r.lt - DR.AMBER_GAP * 3; r.state = 'run'; r.t = 0; r.rolling = true; this.hold = false; this.el.count.style.display = 'none';
-			return false;
+			return 0.01; // into first at once: the reaction is the driver's, not the box's
 
 		}
 		if ( r.state !== 'run' || d < 0 || ! moves ) return null;
@@ -461,7 +461,7 @@ export class Game {
 		if ( r.state === 'spawn' ) {
 
 			// on the line, wheels down: the lights come after a moment that is never quite the same
-			G.show(); this.onBox && this.onBox( true ); v.onShift = ( d, m ) => this.dragShift( d, m ); v.gear = 1;
+			G.show(); this.onBox && this.onBox( true ); v.onShift = ( d, m ) => this.dragShift( d, m ); v.gear = 0; // in neutral on the line: first gear is what lets the car go
 			r.s0 = s; r.lt = - 2.2 - Math.random() * 1.2; r.state = 'count';
 
 		}
@@ -471,7 +471,7 @@ export class Game {
 			r.lt += dt; const L = DR.lights( r.lt ); G.setLights( L.amber, L.green, false );
 			if ( L.amber !== r.amber ) { r.amber = L.amber; if ( L.amber ) this.audio.clack && this.audio.clack( 0.7 ); }
 			const k = this.keyName ? this.keyName( 'up' ) : '';
-			G.note( L.green ? `${t( 'KÄIK ÜLES' )}${k ? ' | ' + k : ''}` : `${t( 'Roheline tuli: käik üles' )}${k ? ' (' + k + ')' : ''}`, L.green ? 'perfect' : '' );
+			G.note( L.green ? `${t( '1. KÄIK SISSE' )}${k ? ' | ' + k : ''}` : `${t( 'Roheline tuli: 1. käik sisse' )}${k ? ' (' + k + ')' : ''}`, L.green ? 'perfect' : '' );
 			r.cut = 0; G.step( dt, v, false, true ); r.dist = DR.DIST;
 			return;
 
@@ -1678,7 +1678,7 @@ export class Game {
 		if ( r.type === 'drag' ) {
 
 			const T = r.state === 'brake' || r.state === 'done' ? r.out ? r.out.t : null : r.t, b = r.rival;
-			e.innerHTML = `<small>${t( 'KIIRENDUS' )} | 201 m</small><b>${T === null ? '-' : T.toFixed( 3 )}</b><i>${t( 'parim' )} ${r.best ? fmtDrag( r.best.t ) : '-'}${r.react !== undefined ? ' | ' + t( 'reaktsioon' ) + ' ' + r.react.toFixed( 3 ) + ' s' : ''}</i>`;
+			e.innerHTML = `<small>${t( 'KIIRENDUS' )} | 201 m</small><b>${T === null ? '-' : T.toFixed( 3 )}</b><i>${r.state === 'count' ? t( 'aeg läheb käima, kui auto liigub' ) + ' | ' : ''}${t( 'parim' )} ${r.best ? fmtDrag( r.best.t ) : '-'}${r.react !== undefined ? ' | ' + t( 'reaktsioon' ) + ' ' + r.react.toFixed( 3 ) + ' s' : ''}</i>`;
 			if ( b ) { const x = document.createElement( 'em' ); x.className = 'rival'; x.textContent = t( 'VASTANE' ) + ' | ' + b.name + ' | ' + fmtDrag( b.t ); e.append( x ); }
 			return;
 
