@@ -547,3 +547,24 @@ Checked: the rewritten matrices and colours equal those of a rebuild.
   JS before / after the pause p95 12.3 / 11.2 ms, longest 21 / 21 ms, heap 370 / 370 MB, nothing grew. Not reproduced. What is
   left is on a real card at Täis: twenty minutes of full-rate drawing while paused (heat, now ten frames a second), or the GPU
   clock / pacer after a long pause. Next: his same test on the new version, then the session's `mem` and `fps` events.
+
+## Street chunks this device has built come from its cache: src/bake.js (22 Dec 2026, night)
+- Martin, after Trollvei 84 (everything precomputed): "can the device do more ahead, offline?" Trial first (branch `claude/proov-webgpu-kupsetus`, project doc
+  `claude/proov-webgpu-ja-kupsetus-2026-12-22.md`): 88 % of a street chunk's time is the middle of `Roads.buildSteps`, the part that computes the surfaces.
+  From the server a baked chunk is 0.8..1 MB gzipped (the map is 15 times smaller), so the bake is kept **on the device**: the first build of a chunk
+  writes what the middle left into the browser's Cache storage, the next one (same map, same build) skips the middle. He said yes to this the same evening.
+- `buildSteps`: the block `middle: { ... }` is skipped by `break middle` when `c.baked` is there. **What the end of the function needs must be declared before
+  that block** (B, g, ras, LV, N, ox, oz), and a new field the middle sets on the chunk goes into `FIELDS` in bake.js. A helper that leaves something on a
+  Builder for its mesh (lane-cap.js `B.up`: the normals read it) is kept by itself (every own field but OWN). The middle's only effects outside the chunk are
+  `W.setMask` and `W.groundMat`: `apply` repeats them; a new one must be repeated there too.
+- Asked in `enqueue`, once, when a chunk is first to be built (not for the far ring: a bake is 3 MB in memory). The version (`__BAKE_VER__`, vite.config.js)
+  is the map's version and a hash of src/, public/*.json and public/paint: any change starts the cache afresh and deletes the old one. 120 chunks at most on a
+  device with 4 GB or less, 600 otherwise, about 1 MB each. Any failure turns it off for the session. `?nobake` turns it off; `__game.roads.bakeStore`.
+- Check: `python3 scripts/bake/cache-check.py` (dev server and a browser, so not in `npm test`): at three places every builder mesh and field of a chunk
+  from the cache hashes as the one built. The meshes that do differ (MeshLambertMaterial) differ between two loads without the cache too: `NOBAKE=1`.
+- Measured (software renderer, Kerge, the benchmark's drive, scripts/perf/profile-drive.py with `USERDIR`): buildSteps 4.6 s of the 90 without the cache,
+  4.8 s on the first drive (the bake is written), 2.9 s on a later one with 48 of 61 chunks from the cache. A chunk from the cache still costs about half
+  on this route: the end of buildSteps (furniture, parked cars, the ground's dip and resink). The longest frames did not move in these runs. Real devices decide;
+  event `mem` carries `b<from cache>/<built>/<errors>`.
+- Draw calls, counted the same evening (scripts/perf/drawcalls.py, start and Sõpruse pst): street surfaces are 34..56 of 220..373 on Mini and 99..133 of
+  277..485 on Täis. The trial's page (305 -> 13) drew streets only and out to 1200 m; in the game the surfaces are a sixth to a third of a frame's calls.
