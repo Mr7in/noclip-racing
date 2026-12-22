@@ -313,6 +313,11 @@ paths:
   the timeline on its own row, six buttons under it that share the width (`body.nrw`), "Sulge" is a cross, "Täisekraan" reads
   "Terve". On its side: all in one row. A new button must be checked at 320 px. A bar that has faded takes no taps
   (`.idle` pointer-events none): the first tap only brings it back.
+- **The doubled car in `tv`** (22 Dec 2026, Martin's photo): the place is taken 1.8 s ahead, "too far" was a flat 90 m, so from
+  about 170 km/h the camera took a new place on the other side of the road every frame. A place now holds 1.2 s (`TV_HOLD`),
+  "too far" counts from its distance when taken, and nothing changes while the film stands. Also: places are level with the ground
+  under the car, not with the car (a high jump had none); `side` looks at the car again (its look sat behind a `//`);
+  the streaks of speed (lookfx.js) are put out when the film opens. replay-test.mjs drives all four cameras at 0..300 km/h.
 - Test: `node scripts/replay-test.mjs` (in `npm test`). Seen in a headless browser at 960 x 540 and 390 x 844: all three cameras,
   both frames, the bar. **Not seen on a real phone or with a pad.**
 
