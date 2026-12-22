@@ -594,3 +594,8 @@ Checked: the rewritten matrices and colours equal those of a rebuild.
   pixels differ, in leaves, windows, the car's plate and the paving's random texture; streets, kerbs, paint and shadows on them the same (two looked at side
   by side). A drive of twelve places with two changes of level: 485 meshes copied in, none left plain, no error, every batched mesh hidden.
 - **Not measured: frame time.** On the software renderer it says nothing; Martin's desktop benchmark (Täis) before and after is the number.
+
+## A small freeze as a yellow pillar came up: the station, not the pillar? (22 Dec 2026, late)
+- Martin felt a hitch when a fuel station's pillar appeared. Headless: the pillar added 3 draw calls and no program. The station is built within 600 m,
+  often at the same moment; merging its parts (`bake`) was one block, 4.8 ms median and 14.4 longest of 24 stations. Now reveal.js `bakeIdle` hands the
+  frame back every 2 ms (longest 3.3, same box); `bake` itself is unchanged for the others. **The cause on his machine is not proven.**

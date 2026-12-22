@@ -199,7 +199,22 @@ function sharedMat( sig, m ) {
 
 }
 
-export function bake( grp, opt = {} ) {
+export function bake( grp, opt = {} ) { const S = bakeSteps( grp, opt ); for ( let r = S.next(); ; r = S.next() ) if ( r.done ) return r.value; }
+
+// the same in short turns (22 Dec 2026): `turn()` is awaited (idle.js nextIdle) when `ms` have gone. The group must not be in the scene yet.
+export async function bakeIdle( grp, opt, turn, ms = 2 ) {
+
+	const S = bakeSteps( grp, opt );
+	for ( let t = performance.now(); ; ) {
+
+		if ( S.next().done ) return grp;
+		if ( performance.now() - t > ms ) { await turn(); t = performance.now(); }
+
+	}
+
+}
+
+function* bakeSteps( grp, opt ) {
 
 	grp.updateMatrixWorld( true );
 	I.copy( grp.matrixWorld ).invert();
@@ -287,6 +302,7 @@ export function bake( grp, opt = {} ) {
 
 			q.clearGroups();
 			geos.push( q );
+			yield;
 
 		}
 
@@ -300,6 +316,7 @@ export function bake( grp, opt = {} ) {
 		if ( f.userData.dt ) m.userData.detail = true;
 		for ( const o of list ) o.parent.remove( o );
 		grp.add( m );
+		yield;
 
 	}
 

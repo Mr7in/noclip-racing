@@ -14,32 +14,43 @@ import { KINDS, kindCol, kindIcon } from './kinds.js';
 //  - a handful of labels at a time, nearest first, the current goal always; they fade out close up (you are there) and
 //    far away, never stack on top of each other, and step aside in a race.
 //
-// Pillars here: every viewpoint (blue, grey once visited), every event start (circuit purple, gymkhana teal, sprint green,
-// drift pink: src/kinds.js), and one pillar for the career's goal when it is a fuel station (yellow), a food place or the
-// courier's customer (orange). Labels are HTML projected from the pillar (crisp text, the menu's font, no texture per name).
+// Three levels (Martin, 22 Dec 2026: "the food places' and fuel stations' pillars litter the map; keep pillars for what is special,
+// a clean look"; he picked the thin beam, "Niit", of three drawings):
+//  - `beam`: where the player is being sent (Polt's order, an onboarding step) and viewpoints not found yet, within VIEW_SHOW;
+//  - `ring`: a ring with a low curtain of light on the ground, within RING_SHOW: every event start, viewpoints already found;
+//  - nothing: fuel stations, food places (their marks on the maps do it), also when they are the "next" suggestion.
+// Colours by kind: src/kinds.js. Labels are HTML projected from the mark (crisp text, the menu's font, no texture per name).
 
-const BEAM_H = 320;
-const EV_SHOW = 1500; // event pillars are drawn within this distance (3 draw calls each)
-const VIEW_SHOW = 2500;
+const BEAM_H = 85, HEAD = 4; // the beam's height; the diamond over its top
+const VIEW_SHOW = 800, SENT_SHOW = 4000, RING_SHOW = 150;
+const FADE = 0.5; // seconds a mark takes to come and go: it used to stand there from one frame to the next
 // Martin, 9 Dec 2026 (after the first try): labels from far away and many at once got in the way of driving. Now a label
 // appears only when the car is about 100 m from its pillar, at most two at a time; far away the coloured pillar says enough.
 const LABEL = { view: 110, event: 110, goal: 110 }; // labels beyond these distances are not drawn
 const NEAR_FULL = 110; // closer than this: the full label (kind, distance, name, what to do)
 const MAX_LABELS = 2;
-// Draw calls (Mootor 2.0, 16 Dec 2026; the benchmark on Martin's RTX 4060 and phone): the pillars were ~240 of a frame's ~470 draw
-// calls. Every pillar within 1.5 / 2.5 km drew beam, disc and ring with culling off, and three.js draws a transparent DoubleSide
-// material twice (back faces, then front). Now: culled to the view like everything else, one pass per material
-// (`forceSinglePass`: the beam has no depth write, so the order of its two sides does not show), and the disc and ring on the
-// ground only within FLOOR m (from further away they are a few pixels under the beam).
-const FLOOR = 350;
 
-function beamMat( col ) {
+// One material, one program and one draw call for a mark (it was three: beam, disc, ring). `part`: 0 the beam (a quad turned to
+// the camera, never thinner than about two pixels), 1 the diamond on it, 2 the curtain, 3 the ring, 4 the disc inside it.
+// Colour and fade are set per mark in onBeforeRender.
+function markMat() {
 
 	return new THREE.ShaderMaterial( {
-		uniforms: { uColor: { value: new THREE.Color( col ) }, uTime: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false,
-		vertexShader: `varying float vH; varying vec3 vN; varying vec3 vV; void main() { vH = position.y / ${BEAM_H.toFixed( 1 )}; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); vN = normalize( normalMatrix * normal ); vV = normalize( - mv.xyz ); gl_Position = projectionMatrix * mv; }`,
-		fragmentShader: `uniform vec3 uColor; uniform float uTime; uniform float uA; varying float vH; varying vec3 vN; varying vec3 vV;
-			void main() { float f = pow( 1.0 - abs( dot( normalize( vN ), normalize( vV ) ) ), 1.3 ); float a = pow( 1.0 - vH, 1.5 ) * 0.5 + 0.08; a *= 0.88 + 0.12 * sin( vH * 90.0 - uTime * 2.2 ); gl_FragColor = vec4( uColor + vec3( 0.25 ) * f, clamp( a * ( 0.55 + 0.9 * f ), 0.0, 0.9 ) * uA );
+		uniforms: { uColor: { value: new THREE.Color() }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 2,
+		vertexShader: `attribute float part; attribute vec2 q; varying float vP; varying vec2 vQ;
+			void main() { vP = part; vQ = q; vec4 w = modelMatrix * vec4( position, 1.0 );
+				if ( part < 1.5 ) { vec2 d = cameraPosition.xz - w.xz; float l = max( length( d ), 0.01 ); vec2 r = vec2( d.y, - d.x ) / l;
+					float k = part < 0.5 ? max( 1.1, l * 0.0085 ) : max( 1.5, l * 0.014 );
+					w.xz += r * q.x * k; if ( part > 0.5 ) w.y += q.y * k * 1.25; }
+				gl_Position = projectionMatrix * viewMatrix * w; }`,
+		fragmentShader: `uniform vec3 uColor; uniform float uA; varying float vP; varying vec2 vQ;
+			void main() { vec3 c = uColor; float a;
+				if ( vP < 0.5 ) { float x = abs( vQ.x ), core = 1.0 - smoothstep( 0.1, 0.24, x ), halo = 1.0 - smoothstep( 0.3, 1.0, x ); c = mix( uColor, vec3( 1.0 ), core * 0.65 ); a = max( core * 0.95, halo * 0.75 ) * ( 1.0 - 0.3 * vQ.y ); }
+				else if ( vP < 1.5 ) { float m = abs( vQ.x ) + abs( vQ.y ); if ( m > 1.0 ) discard; c = mix( uColor, vec3( 1.0 ), smoothstep( 0.62, 0.74, m ) ); a = 0.95; }
+				else if ( vP < 2.5 ) a = 0.6 * ( 1.0 - vQ.y ) * ( 1.0 - vQ.y );
+				else if ( vP < 3.5 ) { c = mix( uColor, vec3( 1.0 ), 0.6 ); a = 0.95; }
+				else a = 0.16;
+				gl_FragColor = vec4( c, a * uA );
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`,
@@ -47,7 +58,34 @@ function beamMat( col ) {
 
 }
 
-const flat = ( col, o ) => new THREE.MeshBasicMaterial( { color: col, transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 2 } );
+const RING_R = 6.6, CURTAIN = 1.5, SEG = 48;
+function markGeo( beam ) {
+
+	const P = [], Q = [], T = [], I = [];
+	const quad = ( v, part ) => { const n = T.length; for ( const [ x, y, z, u, w ] of v ) { P.push( x, y, z ); Q.push( u, w ); T.push( part ); } I.push( n, n + 1, n + 2, n, n + 2, n + 3 ); };
+	for ( let i = 0; i < SEG; i ++ ) {
+
+		const a = i / SEG * Math.PI * 2, b = ( i + 1 ) / SEG * Math.PI * 2, c0 = Math.cos( a ), s0 = Math.sin( a ), c1 = Math.cos( b ), s1 = Math.sin( b ), r = RING_R, o = 0.3;
+		quad( [ [ 0, 0.2, 0, 0, 0 ], [ c0 * r, 0.2, s0 * r, 0, 0 ], [ c1 * r, 0.2, s1 * r, 0, 0 ], [ 0, 0.2, 0, 0, 0 ] ], 4 );
+		quad( [ [ c0 * ( r - o ), 0.22, s0 * ( r - o ), 0, 0 ], [ c0 * ( r + o ), 0.22, s0 * ( r + o ), 0, 0 ], [ c1 * ( r + o ), 0.22, s1 * ( r + o ), 0, 0 ], [ c1 * ( r - o ), 0.22, s1 * ( r - o ), 0, 0 ] ], 3 );
+		if ( ! beam ) quad( [ [ c0 * r, 0.2, s0 * r, 0, 0 ], [ c1 * r, 0.2, s1 * r, 0, 0 ], [ c1 * r, 0.2 + CURTAIN, s1 * r, 0, 1 ], [ c0 * r, 0.2 + CURTAIN, s0 * r, 0, 1 ] ], 2 );
+
+	}
+
+	if ( beam ) {
+
+		quad( [ [ 0, 0, 0, - 1, 0 ], [ 0, 0, 0, 1, 0 ], [ 0, BEAM_H, 0, 1, 1 ], [ 0, BEAM_H, 0, - 1, 1 ] ], 0 );
+		quad( [ [ 0, BEAM_H + HEAD, 0, - 1, - 1 ], [ 0, BEAM_H + HEAD, 0, 1, - 1 ], [ 0, BEAM_H + HEAD, 0, 1, 1 ], [ 0, BEAM_H + HEAD, 0, - 1, 1 ] ], 1 );
+
+	}
+
+	const g = new THREE.BufferGeometry();
+	g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); g.setAttribute( 'q', new THREE.Float32BufferAttribute( Q, 2 ) ); g.setAttribute( 'part', new THREE.Float32BufferAttribute( T, 1 ) ); g.setIndex( I );
+	// by hand: the shader widens the beam and the diamond (up to 56 m at SENT_SHOW), which the points do not show
+	g.boundingSphere = beam ? new THREE.Sphere( new THREE.Vector3( 0, BEAM_H / 2, 0 ), BEAM_H / 2 + 75 ) : new THREE.Sphere( new THREE.Vector3( 0, 1, 0 ), RING_R + 2 );
+	return g;
+
+}
 
 export const EVENT_KINDS = [ 'circuit', 'gym', 'sprint', 'drift', 'jump', 'fb' ];
 
@@ -56,47 +94,38 @@ export class Beacons {
 	constructor( game ) {
 
 		this.g = game;
-		this.mats = {};
-		this.geo = { beam: new THREE.CylinderGeometry( 4.6, 4.6, BEAM_H, 28, 1, true ).translate( 0, BEAM_H / 2, 0 ), disc: new THREE.CircleGeometry( 6.6, 40 ).rotateX( - Math.PI / 2 ), ring: new THREE.RingGeometry( 6.3, 6.9, 48 ).rotateX( - Math.PI / 2 ) };
+		this.mat = markMat();
+		this.geo = { beam: markGeo( true ), ring: markGeo( false ) };
 		this.views = []; this.events = [];
 		this.goal = null; this.goalG = null; this.hot = null;
 
 	}
 
-	mat( kind, done = false ) {
-
-		const key = done ? kind + '.done' : kind;
-		if ( ! this.mats[ key ] ) {
-
-			const c = kindCol( kind, done );
-			const m = { beam: beamMat( c ), disc: flat( c, done ? 0.22 : 0.35 ), ring: flat( new THREE.Color( c ).lerp( new THREE.Color( 0xffffff ), 0.6 ), done ? 0.6 : 0.95 ) };
-			if ( done ) m.beam.uniforms.uA.value = 0.45;
-			this.mats[ key ] = m;
-
-		}
-
-		return this.mats[ key ];
-
-	}
-
+	// a mark on the ground: { g (the mesh), kind, done, a (its fade, 0..1) }; update() shows it
 	pillar( kind, done, x, y, z, s = 1 ) {
 
-		const m = this.mat( kind, done ), g = new THREE.Group();
-		const beam = new THREE.Mesh( this.geo.beam, m.beam ), disc = new THREE.Mesh( this.geo.disc, m.disc ), ring = new THREE.Mesh( this.geo.ring, m.ring );
-		disc.position.y = 0.2; ring.position.y = 0.22;
-		g.add( beam, disc, ring );
-		g.traverse( o => { o.userData.sh = 1; o.renderOrder = 9; } ); // culled to the view (see FLOOR)
+		const g = new THREE.Mesh( this.geo.ring, this.mat ), p = { g, kind, done, a: 0, col: new THREE.Color( kindCol( kind, done ) ) };
+		g.userData.sh = 1; g.renderOrder = 9; g.visible = false;
 		g.position.set( x, y, z ); g.scale.set( s, 1, s );
+		g.onBeforeRender = () => { const u = this.mat.uniforms; u.uColor.value.copy( p.col ); u.uA.value = p.a * ( p.done ? 0.6 : 1 ); this.mat.uniformsNeedUpdate = true; };
 		this.g.group.add( g );
-		return { g, beam, disc, ring, kind, done };
+		return p;
 
 	}
 
 	paint( p, kind, done ) {
 
 		if ( p.kind === kind && p.done === done ) return;
-		const m = this.mat( kind, done );
-		p.beam.material = m.beam; p.disc.material = m.disc; p.ring.material = m.ring; p.kind = kind; p.done = done;
+		p.col.set( kindCol( kind, done ) ); p.kind = kind; p.done = done;
+
+	}
+
+	// a mark comes and goes over FADE seconds; its shape changes only while it is out of sight or on the spot it already stands on
+	show( p, on, beam, dt ) {
+
+		p.a = Math.max( 0, Math.min( 1, p.a + ( on ? dt : - dt ) / FADE ) );
+		p.g.visible = p.a > 0;
+		if ( p.g.visible ) { const geo = beam ? this.geo.beam : this.geo.ring; if ( p.g.geometry !== geo ) p.g.geometry = geo; }
 
 	}
 
@@ -105,7 +134,7 @@ export class Beacons {
 
 		const G = this.g, d = G.data || { views: [], tracks: [], sprints: [], zones: [] };
 		for ( const v of [ ...this.views, ...this.events ] ) G.group.remove( v.g );
-		this.views = d.views.map( ( w, i ) => ( { ...this.pillar( 'view', G.found.views.has( i ), w[ 1 ], w[ 3 ], w[ 2 ] ), i, name: w[ 0 ], x: w[ 1 ], z: w[ 2 ] } ) );
+		this.views = d.views.map( ( w, i ) => Object.assign( this.pillar( 'view', G.found.views.has( i ), w[ 1 ], w[ 3 ], w[ 2 ] ), { i, name: w[ 0 ], x: w[ 1 ], z: w[ 2 ] } ) );
 		const ev = [];
 		d.tracks.forEach( ( T, i ) => {
 
@@ -118,38 +147,37 @@ export class Beacons {
 		( d.zones || [] ).forEach( ( Z, i ) => { if ( Z.start ) ev.push( { kind: 'drift', i, id: Z.id, name: Z.name, x: Z.start[ 0 ], z: Z.start[ 1 ], y: null, ids: [], act: Z.stunt ? 'Peatu ringis: freestyle, 4 minutit' : null } ); } );
 		// the ski jump (src/skijump.js): its pillar at the outrun; stopping in it puts the car on the start deck (modes.js)
 		if ( G.skijump ) { const P = G.skijump.pillar; ev.push( { kind: 'jump', i: 0, id: 'jump.nomme', name: t( 'Nõmme suusahüppemägi' ), x: P.x, z: P.z, y: null, ids: [] } ); }
-		// car football (src/football.js): a small pillar inside A. Le Coq Arena, behind the south goal line; it ends under the roof, so
-		// it is not one more pillar over the city (Martin, 13 Dec 2026: the city is full of them already)
+		// car football (src/football.js): a small ring inside A. Le Coq Arena, behind the south goal line
 		if ( G.football ) { const P = G.football.pillar; ev.push( { kind: 'fb', i: 0, id: 'fb.alecoq', name: 'A. Le Coq Arena', x: P.x, z: P.z, y: P.y, ids: [], small: true, act: KINDS.fb.act } ); }
-		// the street jumps (src/street-jumps.json): a pillar at the foot of the run-up; the jump counts whenever the crest is driven over
+		// the street jumps (src/street-jumps.json): a ring at the foot of the run-up; the jump counts whenever the crest is driven over
 		SJ.jumps.forEach( ( S, i ) => ev.push( { kind: 'jump', i: i + 1, id: 'jump.street.' + S.id, name: t( S.name ), x: S.start[ 0 ], z: S.start[ 1 ], y: null, ids: [], act: t( 'Kiirenda mäest üles: hüpe harjalt' ) } ) );
-		this.events = ev.map( e => ( { ...e, ...this.pillar( e.kind, false, e.x, e.y === null || e.y === undefined ? 0 : e.y, e.z, e.small ? 0.42 : 0.78 ), yOk: e.y !== null && e.y !== undefined } ) );
-		for ( const e of this.events ) if ( e.small ) e.g.scale.y = 0.058; // 18.5 m: under the arena's roof
+		this.events = ev.map( e => Object.assign( this.pillar( e.kind, false, e.x, e.y ?? 0, e.z, e.small ? 0.42 : 0.78 ), e, { yOk: e.y !== null && e.y !== undefined } ) );
 
 	}
 
 	paintViews() { const f = this.g.found.views; for ( const v of this.views ) this.paint( v, 'view', f.has( v.i ) ); }
 
-	// the career's goal (career.js): a pillar in the goal's own colour. An event start or a viewpoint has its pillar already:
-	// that one is lit up instead (`hot`). null hides it.
+	// the career's goal (career.js). A beam of its own only where the player is being sent (Polt, an onboarding step); a plain
+	// suggestion ("next") stands on the maps and the goal card, not in the city. An event start or a viewpoint has its mark already:
+	// that one is `hot` (and gets the beam while it is an onboarding step). null hides it.
 	setGoal( G ) {
 
 		this.goal = G || null;
 		this.hot = G && ( EVENT_KINDS.includes( G.kind ) || G.kind === 'view' ) ? G : null;
-		const own = G && ! this.hot && G.kind !== 'token';
-		if ( ! own ) { if ( this.goalG ) this.goalG.g.visible = false; return; }
+		this.own = !! G && ! this.hot && G.kind !== 'token' && ( !! G.step || G.kind === 'courier' );
+		if ( ! this.own ) return;
 		const kind = KINDS[ G.kind ] ? G.kind : 'food';
-		if ( ! this.goalG ) this.goalG = this.pillar( kind, false, 0, 0, 0, 0.85 );
+		if ( ! this.goalG ) this.goalG = this.pillar( kind, false, 0, - 999, 0, 0.85 );
 		const P = this.goalG;
 		this.paint( P, kind, false );
-		if ( ! P.g.visible || Math.abs( P.g.position.x - G.x ) > 0.5 || Math.abs( P.g.position.z - G.z ) > 0.5 || ( this.g.t - ( P.t || 0 ) ) > 2 ) {
+		const moved = Math.abs( P.g.position.x - G.x ) > 0.5 || Math.abs( P.g.position.z - G.z ) > 0.5;
+		if ( moved ) P.a = 0; // a new place: it fades in there
+		if ( moved || ( this.g.t - ( P.t || 0 ) ) > 2 ) {
 
 			P.t = this.g.t;
 			P.g.position.set( G.x, this.g.world.ground( G.x, G.z, this.g.world.height( G.x, G.z ) + 30 ), G.z );
 
 		}
-
-		P.g.visible = true;
 
 	}
 
@@ -157,25 +185,31 @@ export class Beacons {
 
 	update() {
 
-		const G = this.g, p = G.vehicle.pos, t = G.t, run = !! G.run;
-		for ( const m of Object.values( this.mats ) ) m.beam.uniforms.uTime.value = t;
-		const floor = ( P, d ) => { const f = d < FLOOR; if ( P.disc.visible !== f ) { P.disc.visible = f; P.ring.visible = f; } };
-		for ( const v of this.views ) { const d = Math.hypot( v.x - p.x, v.z - p.z ); v.g.visible = d < VIEW_SHOW && ! ( G.cine && G.cine.shot ); if ( v.g.visible ) floor( v, d ); }
-		for ( const e of this.events ) {
+		const G = this.g, p = G.vehicle.pos, t = G.t, run = !! G.run, shot = !! ( G.cine && G.cine.shot );
+		const dt = Math.max( 0, Math.min( 0.1, t - ( this.t0 ?? t ) ) ); this.t0 = t;
+		const step = !! ( this.hot && this.hot.step );
+		for ( const v of this.views ) {
 
-			const d = Math.hypot( e.x - p.x, e.z - p.z );
-			e.g.visible = ! run && d < EV_SHOW;
-			if ( ! e.g.visible ) continue;
-			floor( e, d );
-			// a start with no height in the data sits on the ground once the streets there are in
-			if ( ! e.yOk && ( t - ( e.yt || - 9 ) ) > 2 ) { e.yt = t; e.g.position.y = G.world.ground( e.x, e.z, G.world.height( e.x, e.z ) + 30 ); }
-			const s = e.small ? 0.42 : this.isHot( e ) ? 1 : 0.78;
-			if ( e.g.scale.x !== s ) e.g.scale.set( s, e.small ? 0.058 : 1, s );
+			const d = Math.hypot( v.x - p.x, v.z - p.z ), sent = step && ! v.done && this.isHot( { kind: 'view', i: v.i } );
+			if ( shot ) { v.g.visible = false; continue; }
+			this.show( v, d < ( v.done ? RING_SHOW : sent ? SENT_SHOW : VIEW_SHOW ), ! v.done, dt );
 
 		}
 
-		if ( this.goalG && run ) this.goalG.g.visible = false;
-		if ( this.goalG && this.goalG.g.visible ) floor( this.goalG, Math.hypot( this.goalG.g.position.x - p.x, this.goalG.g.position.z - p.z ) );
+		for ( const e of this.events ) {
+
+			const d = Math.hypot( e.x - p.x, e.z - p.z ), hot = this.isHot( e ), sent = step && hot;
+			if ( run ) { e.a = 0; e.g.visible = false; continue; }
+			this.show( e, d < ( sent ? SENT_SHOW : RING_SHOW ), sent, dt );
+			if ( ! e.g.visible ) continue;
+			// a start with no height in the data sits on the ground once the streets there are in
+			if ( ! e.yOk && ( t - ( e.yt || - 9 ) ) > 2 ) { e.yt = t; e.g.position.y = G.world.ground( e.x, e.z, G.world.height( e.x, e.z ) + 30 ); }
+			const s = e.small ? 0.42 : hot ? 1 : 0.78;
+			if ( e.g.scale.x !== s ) e.g.scale.set( s, 1, s );
+
+		}
+
+		if ( this.goalG ) { if ( run ) { this.goalG.a = 0; this.goalG.g.visible = false; } else this.show( this.goalG, this.own, true, dt ); }
 
 	}
 
@@ -209,7 +243,7 @@ export class Beacons {
 		}
 
 		const Q = this.goal;
-		if ( Q && this.goalG && this.goalG.g.visible ) {
+		if ( Q && this.own && this.goalG && this.goalG.g.visible ) {
 
 			const d = Math.hypot( Q.x - p.x, Q.z - p.z );
 			if ( d < LABEL.goal ) out.push( { x: Q.x, y: this.goalG.g.position.y, z: Q.z, kind: this.goalG.kind, done: false, title: Q.name || Q.label, sub: Q.step ? Q.label : null, act: Q.sub && Q.step ? Q.sub : ( KINDS[ Q.kind ] || {} ).act, d, hot: true, max: LABEL.goal } );

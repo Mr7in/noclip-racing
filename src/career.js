@@ -67,6 +67,8 @@ const EV_HELP = {
 // the cars a new player starts with; the other open cars come in the first levels (badges.js EARLY)
 export const STARTERS = [ 'touring', 'coupe', 'rally', 'sierra' ];
 
+const HOLD = 500; // m, see pickGoal
+
 export class Career {
 
 	// c: { store, game, xp, account, vehicle, worldToEN, toLest, $, track, toast, isTouch, padSeen(), carOpen, specOf,
@@ -318,6 +320,10 @@ export class Career {
 
 		const it = this.items || this.build();
 		if ( ! it ) return null;
+		// The suggestion stays until it is found or the car has driven HOLD m further from it than it has been: it used to be the nearest
+		// place of every moment, so it changed to another one every 300..400 m of a drive across the city (22 Dec 2026).
+		const H = this.held, hd = H ? Math.hypot( H.q.x - p.x, H.q.z - p.z ) : 0;
+		if ( H && it.includes( H.q ) && ! this.done( H.q ) && hd < H.min + HOLD ) { H.min = Math.min( H.min, hd ); return this.goalOf( H.q ); }
 		const here = this.districtOf( p.x, p.z );
 		const cheap = q => q.kind === 'token' || q.kind === 'fuel' || q.kind === 'view' || q.kind === 'food';
 		let best = null, bs = Infinity;
@@ -331,7 +337,13 @@ export class Career {
 
 		}
 
-		if ( ! best ) return null;
+		this.held = best ? { q: best, min: Math.hypot( best.x - p.x, best.z - p.z ) } : null;
+		return best ? this.goalOf( best ) : null;
+
+	}
+
+	goalOf( best ) {
+
 		const D = this.districts().find( x => x.name === best.d );
 		return { ...best, label: this.labelOf( best ), sub: D ? `${D.name} ${Math.floor( D.pct * 100 )} %` : '' };
 
@@ -422,8 +434,7 @@ export class Career {
 	paintGoal( p, kmh ) {
 
 		const G = this.goal, E = this.el, c = this.c, g = c.game;
-		// the goal's pillar in its own colour (src/beacons.js): a fuel station yellow, food and the courier's customer orange; an event
-		// start or a viewpoint already has its pillar, which is lit up instead. Badges have their holograms.
+		// where the player is sent (Polt, an onboarding step) stands a beam (src/beacons.js); a suggestion is only on the maps and the card
 		g.goalPillar( G && ! g.run ? G : null );
 		// a sprint just started: say what to do, once per run
 		if ( g.run && g.run.type === 'sprint' && g.run !== this.hinted ) { this.hinted = g.run; setTimeout( () => { if ( g.run === this.hinted ) g.pop( t( 'SÕIDA FINIŠISSE' ), '', 4, t( 'Roheline nool minikaardil näitab finiši suunda. Väljas teelt jookseb aeg kiiremini.' ) ); }, 3800 ); }

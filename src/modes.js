@@ -990,7 +990,7 @@ export class Game {
 		// spin the tokens, pulse the gates
 		logoTime( this.t );
 		for ( const m of this.near.tokens.values() ) { const h = m.userData.holo; h.rotation.y += dt * 1.5; h.position.y = 2.2 + Math.sin( this.t * 1.6 + m.userData.ph ) * 0.12; }
-		// pillars are drawn only near the car (a viewpoint within 2.5 km, an event start within 1.5 km): 3 draw calls each
+		// the marks are drawn only near the car (src/beacons.js), one draw call each
 		if ( this.beacons ) this.beacons.update();
 		this.mats.gate.opacity = 0.7 + 0.25 * Math.sin( this.t * 6 );
 		this.panelT = ( this.panelT || 0 ) - dt;
@@ -1652,7 +1652,7 @@ export class Game {
 
 			}
 			else if ( this.zone && this.zone.stunt ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'STUNTPARK' )} | ${this.zone.name}</small><i>${t( 'Hüpped ja drift annavad punkte koos' )} | ${t( 'Freestyle: peatu roosas ringis paddocki ees' )}${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
-			else if ( this.zone ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'DRIFTIVÄLJAK' )} | ${this.zone.name}</small><i>${t( 'Alusta: peatu roosas valgussambas' )} | ${Math.round( DRIFT_SECS / 60 )} min${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
+			else if ( this.zone ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'DRIFTIVÄLJAK' )} | ${this.zone.name}</small><i>${t( 'Alusta: peatu roosas ringis' )} | ${Math.round( DRIFT_SECS / 60 )} min${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
 			else e.style.display = 'none';
 			return;
 

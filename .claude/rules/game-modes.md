@@ -118,8 +118,7 @@ paths:
 - Mission arrow and goal pillar (Martin, 7 Dec 2026: at the onboarding sprint he had no idea what to do): `missionTarget()` = a
   sprint's finish (during the run), the courier's customer, an onboarding step; never circuits, drift sessions or plain free roam.
   main.js renderMinimap draws #mm-goal: a pulsing yellow arrow on the minimap's edge pointing at it with the distance, standing over
-  the target once it is on the map. Game.goalPillar (modes.js, yellow viewpoint pillar) stands at onboarding steps, event starts,
-  fuel / food goals and the courier's customer. The start prompt carries what the event is (`EV_HELP`), a sprint says once at
+  the target once it is on the map. Game.goalPillar: a beam at onboarding steps and Polt's orders only (22 Dec 2026, menu-design.md). The start prompt carries what the event is (`EV_HELP`), a sprint says once at
   its start that the arrow shows the finish.
 - Account card (#acprompt): once per reason (time, car, district, session 3), never in a race or a menu.
 - Progress reset by hand (Martin's account, 7 Dec 2026): insert into `resets` (user_id, at = ms) and delete the user's `xp` and
