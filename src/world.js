@@ -1739,6 +1739,32 @@ export class World {
 
 	}
 
+	// the leaves (x,z) is in, as a number of its own, or -1 (world-sounds.js: each is heard once as the car goes in): a bush, or the
+	// low branches of a spruce or a young tree (the map of Dec 2026 has no bush under 4 m). By the 8 m grid of treesNear; y: leaves
+	// under a bridge are not the car's
+	bushAt( x, z, y ) {
+
+		const [ cx, cy ] = this.chunkOf( x, z ), c = this.chunks.get( cx + '_' + cy ), T = c && c.treeData;
+		if ( ! T ) return - 1;
+		const G = T.grid || ( T.grid = cellGrid( T.n, i => T.x[ i ], i => T.z[ i ] ) ), R = 2.5;
+		for ( let gz = Math.floor( ( z - R ) / CELL ); gz <= Math.floor( ( z + R ) / CELL ); gz ++ ) for ( let gx = Math.floor( ( x - R ) / CELL ); gx <= Math.floor( ( x + R ) / CELL ); gx ++ ) {
+
+			const L = G.get( gx * 131072 + gz );
+			if ( L ) for ( const i of L ) {
+
+				const h = T.h[ i ];
+				if ( T.gone[ i ] || T.fallen[ i ] || h >= 6.5 && ! coneAt( T, i ) || Math.abs( T.y[ i ] - y ) > 4 ) continue;
+				const r = Math.min( R, h < BUSH ? Math.max( h * 0.55, T.cr[ i ] * 0.5 ) : T.cr[ i ] * 0.7 ), dx = T.x[ i ] - x, dz = T.z[ i ] - z;
+				if ( dx * dx + dz * dz < r * r ) return ( ( cx & 1023 ) * 1024 + ( cy & 1023 ) ) * 65536 + i;
+
+			}
+
+		}
+
+		return - 1;
+
+	}
+
 	fellTree( tree, dirX, dirZ, speed ) {
 
 		if ( tree.fell ) return tree.fell( dirX, dirZ, speed );

@@ -361,7 +361,7 @@ export class Vehicle {
 						if ( this.onFell ) this.onFell( tr, this._kind ); // the achievements count it (achievements.js)
 						// the speed a stack takes: all of `loss` met head on, a quarter of it when the car only brushes along the wall
 						this.vel.multiplyScalar( 1 - tr.loss * Math.min( 1, Math.max( 0.25, - vn / sp ) ) );
-						if ( sp > 2 ) { this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind; }
+						if ( sp > 2 ) { this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind; this.hitSound = 'tyres'; }
 
 					}
 
@@ -376,6 +376,7 @@ export class Vehicle {
 					if ( this.onFell ) this.onFell( tr, this._kind );
 					this.vel.multiplyScalar( 1 - ( tr.loss !== undefined ? tr.loss : tr.r < 0.27 ? 0.03 : 0.2 * Math.min( 1, tr.h / 20 ) ) );
 					this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind;
+					if ( tr.type === 10 || tr.type === 11 ) this.hitSound = tr.type === 10 ? 'hedge' : 'stone'; // a hedge and a stone wall's panel, only for the ear: hitKind stays 'wood'
 
 				} else this.resolve( c, n, min - d, 0.2, 0.3 );
 
@@ -419,6 +420,8 @@ export class Vehicle {
 		// friction impulse
 		const vt = v.clone().addScaledVector( n, - vn );
 		const vtl = vt.length();
+		// for the ear (world-sounds.js scrape): the body slides along something
+		if ( vtl > ( this.scrapeV || 0 ) && this._kind !== 'tree' ) { this.scrapeV = vtl; this.scrapeKind = this._kind || 'wall'; }
 		const J = n.clone().multiplyScalar( j );
 		if ( vtl > 1e-3 ) J.addScaledVector( vt, - Math.min( fr * j, vtl * this.mass * 0.5 ) / vtl );
 		this.vel.addScaledVector( J, 1 / this.mass );

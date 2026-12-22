@@ -1,0 +1,20 @@
+// The rules of src/world-sounds.js without a browser: whose surface is heard, what a hit lets fall, and that every take it asks for is packed
+import { readFileSync } from 'node:fs';
+import { WorldSounds, shares, rollLevel, knock, ROLL } from '../../src/world-sounds.js';
+let fail = 0; const ok = ( c, m ) => { if ( ! c ) { fail ++; console.log( '  FAIL ' + m ); } };
+const W = s => s.map( surf => ( { surf, contact: surf !== null, len: 0.3 } ) );
+const near = ( a, b ) => Math.abs( a - b ) < 1e-6;
+let s = shares( W( [ 1, 0, 1, 0 ] ) ); ok( near( s.asphalt, 0.5 ) && near( s.grass, 0.5 ), 'two wheels on the verge: half and half' );
+s = shares( W( [ null, null, null, null ] ) ); ok( Object.values( s ).every( x => x === 0 ), 'in the air nothing rolls' );
+ok( rollLevel( 'gravel', 1, 0 ) === 0 && rollLevel( 'gravel', 1, 20 ) > rollLevel( 'gravel', 1, 5 ), 'a standing car is silent, a faster one louder' );
+ok( knock( 0.5, 20 ) === 0 && knock( 2.5, 20 ) > 0.5 && knock( 3, 0 ) === 0, 'only hard knocks of a moving car' );
+const seg = JSON.parse( readFileSync( 'public/audio/audio.json', 'utf8' ) ).world.seg, src = readFileSync( 'src/world-sounds.js', 'utf8' ), fx = JSON.parse( readFileSync( 'public/audio/audio.json', 'utf8' ) ).fx.seg;
+const asked = new Set( [ ...src.matchAll( /(?:vary|slot)\( '(\w+)'/g ) ].map( m => m[ 1 ] ).concat( Object.values( ROLL ).map( r => r.g ) ) );
+for ( const g of asked ) ok( Object.keys( { ...seg, ...fx } ).some( k => k.startsWith( g ) && /^\d+$/.test( k.slice( g.length ) ) ), `takes of ${ g } are packed` );
+const said = []; const ws = new WorldSounds( { ctx: { currentTime: 0 }, vary: k => said.push( k ), slotRun() {} }, {} ); ws.ready = true;
+const hit = ( q, k ) => { said.length = 0; ws.hit( q, k ); return said.join(); };
+ok( /twg.*bsh.*lvs/.test( hit( 0.4, 'tree' ) ), 'a tree: twigs, leaves, leaves coming down' );
+ok( /bsh|twg/.test( hit( 0.35, 'hedge' ) ) && ! /jnk|glass/.test( said.join() ), 'a hedge: twigs, no metal' );
+ok( /deb/.test( hit( 0.9, 'wall' ) ) && /jnk/.test( said.join() ), 'a hard wall: plaster and loose metal' );
+ok( hit( 0.2, 'wall' ) === '', 'a light touch lets nothing fall' );
+console.log( fail ? `world sounds: ${ fail } failed` : `world sounds ok: ${ Object.keys( seg ).length } sounds, ${ asked.size } groups` ); process.exit( fail ? 1 : 0 );

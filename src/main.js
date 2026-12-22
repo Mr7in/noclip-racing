@@ -10,6 +10,7 @@ import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from 
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { driftTune, DRIFT0, DTUNE } from './drive.js';
 import { voiceFor } from './engine-voices.js';
+import { WorldSounds } from './world-sounds.js';
 import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, aeroFits, carModel, hasCarModel } from './car.js';
 import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
 import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, AERO, AERO_UNLOCKS, aeroOpen, aeroSlot, PART_NOW, fxId, tunedSpec, fxText, STAGES, ENGINE, ENGINE_IDS, ENGINE_UNLOCKS, engineSort, engineName, engineOpen, carEngine } from './tuning.js';
@@ -632,7 +633,7 @@ facades.renderer = renderer; // photo pages go up a strip a frame (upload.js)
 roads.names.renderer = renderer; // new street name plates are sent to the card piece by piece
 const STREAMED = [ world.group, roads.group, facades.group ]; // groups whose children come and go with the map
 roads.names.facades = facades;
-roads.onPropFall = p => { audio.bang( p.type === 3 ? 0.8 : 0.45, p.type === 3 ? 'glass' : p.type === 5 || ( p.type >= 7 && p.type <= 11 ) ? 'wood' : p.type === 6 ? 'plastic' : 'metal' ); rumble( 0.6, 0.4, 120 ); };
+roads.onPropFall = p => { audio.bang( p.type === 3 ? 0.8 : 0.45, p.type === 3 ? 'glass' : p.type === 10 ? 'hedge' : p.type === 11 ? 'stone' : p.type === 5 || ( p.type >= 7 && p.type <= 9 ) ? 'wood' : p.type === 6 ? 'plastic' : 'metal' ); rumble( 0.6, 0.4, 120 ); };
 const skids = new Skids( scene );
 const smoke = new Smoke( scene ); // white tyre smoke from hard slides (smoke.js)
 // ruts: torn turf on grass (dark earth), lighter scuffs on gravel and sand
@@ -4942,6 +4943,8 @@ const audio = {
 		}
 		if ( this.bufs.spray ) { this.spray = this.ctx.createGain(); this.spray.gain.value = 0; loop( 'spray', this.spray ); }
 		this.loadAmb();
+		// surfaces, stones, scrapes, foliage, debris (src/world-sounds.js), in their own file
+		this.ws = new WorldSounds( this, world ); this.ws.load();
 		if ( this.bufs.gravel ) { this.gravel = this.ctx.createGain(); this.gravel.gain.value = 0; this.gravelSrc = loop( 'gravel', this.gravel ); }
 
 	},
@@ -4999,22 +5002,23 @@ const audio = {
 		L[ i ].w += ( 1 - a ) * share; L[ i + 1 ].w += a * share;
 
 	},
-	update( rpm, throttle, slide, speed, boost = 0, quiet = false, surf = 1 ) {
+	update( rpm, throttle, slide, speed, boost = 0, quiet = false, surf = 1, wheels = null ) {
 
 		if ( ! this.ctx ) return;
 		const t = this.ctx.currentTime, mute = this.muted || quiet ? 0 : 1;
 		if ( this.roar ) {
 
-			const k = Math.min( 1, speed / 55 );
-			this.roar.g.gain.setTargetAtTime( k * k * 0.5 * mute, t, 0.15 ); this.roar.fl.frequency.setTargetAtTime( 160 + k * 420, t, 0.2 );
+			const k = Math.min( 1, speed / 55 ), real = this.ws && this.ws.ready; // real: the recorded surfaces play (world-sounds.js), the noise steps back
+			this.roar.g.gain.setTargetAtTime( k * k * ( real ? 0.3 : 0.5 ) * mute, t, 0.15 ); this.roar.fl.frequency.setTargetAtTime( 160 + k * 420, t, 0.2 );
 			
 			const loose = surf === 3 || surf === 0 || surf >= 5;
-			if ( this.gravel ) { this.gravel.gain.setTargetAtTime( ( loose ? 0.33 : 0 ) * Math.min( 1, speed / 10 ) * mute, t, 0.1 ); this.gravelSrc.playbackRate.setTargetAtTime( 0.8 + Math.min( 1, speed / 30 ) * 0.4, t, 0.2 ); }
-			const rg = surf === 4 ? 0.55 : loose && ! this.gravel ? 0.4 : 0;
+			if ( this.gravel ) { this.gravel.gain.setTargetAtTime( ( loose && ! real ? 0.33 : 0 ) * Math.min( 1, speed / 10 ) * mute, t, 0.1 ); this.gravelSrc.playbackRate.setTargetAtTime( 0.8 + Math.min( 1, speed / 30 ) * 0.4, t, 0.2 ); }
+			const rg = real ? 0 : surf === 4 ? 0.55 : loose && ! this.gravel ? 0.4 : 0;
 			this.rough.g.gain.setTargetAtTime( rg * Math.min( 1, speed / 14 ) * mute, t, 0.08 ); this.rough.fl.frequency.setTargetAtTime( 70 + Math.min( 1, speed / 30 ) * ( surf === 4 ? 240 : 120 ), t, 0.1 );
 
 		}
 
+		if ( this.ws ) this.ws.update( t, speed, slide, mute, wheels );
 		// the music steps back a little when the engine works, and sounds muffled behind the menus
 		if ( this.musicGain && this.mel && ! this.mel.paused ) {
 
@@ -5165,7 +5169,7 @@ const audio = {
 		this.verb = ctx.createConvolver(); this.verb.buffer = ir;
 		this.verbG = ctx.createGain(); this.verbG.gain.value = 0;
 		this.carBus.connect( this.verbG ).connect( this.verb ).connect( this.master );
-		this.spaceT = 0; this.envT = 0; this.env = { sea: 0, forest: 0, built: 0, open: 1 };
+		this.spaceT = 0; this.envT = 0; this.env = { sea: 0, forest: 0, built: 0, open: 1, meadow: 0 };
 
 	},
 	// called every frame from the loop with the car's place: the reflections, the reverb and the ambience follow it
@@ -5179,7 +5183,8 @@ const audio = {
 			this.spaceT = 0.15;
 			const rx = Math.cos( yaw ), rz = - Math.sin( yaw ), o = new THREE.Vector3( p.x, p.y + 1.2, p.z ), dir = new THREE.Vector3();
 			let walls = 0;
-			[ - 1, 1 ].forEach( ( sd, i ) => {
+			// ( rx, rz ) points to the car's left (+x), and refl[ 0 ] is the left ear: until 22 Dec 2026 a wall on the left was heard on the right
+			[ 1, - 1 ].forEach( ( sd, i ) => {
 
 				dir.set( rx * sd, 0, rz * sd );
 				const h = world.raycast( o, dir, 28 ), R = this.refl[ i ];
@@ -5216,11 +5221,15 @@ const audio = {
 			let w = 0, n = 0;
 			for ( const r of [ 50, 140 ] ) for ( let k = 0; k < 12; k ++ ) { const a = k / 12 * 6.2832; n ++; if ( roads.waterLevel( p.x + Math.cos( a ) * r, p.z + Math.sin( a ) * r ) !== null ) w ++; }
 			let tr = 0; for ( const o of world.treesNear( p.x, p.z, 45 ) ) if ( o.c !== undefined ) tr ++;
+			// open grass around: the insects of a summer meadow
+			let gr = 0; for ( let k = 0; k < 8; k ++ ) { const s = world.surface( p.x + Math.cos( k * 0.785 ) * 28, p.z + Math.sin( k * 0.785 ) * 28 ); if ( s === 0 || s === 6 ) gr ++; }
+			E.meadow += ( Math.max( 0, gr / 8 - 0.35 ) / 0.65 * ( 1 - E.built ) * ( 1 - w / n ) - E.meadow ) * 0.4;
 			E.sea += ( w / n - E.sea ) * 0.4; E.forest += ( Math.min( 1, tr / 35 ) - E.forest ) * 0.4;
 
 		}
+		if ( this.ws && this.ws.meadow && ! A.amb_meadow ) A.amb_meadow = this.ws.meadow;
 		const on = quiet || this.inTunnel ? 0 : 1, sea = Math.min( 1, E.sea * 2.2 ), fo = E.forest, city = Math.max( 0, 1 - sea - fo ) * ( 0.4 + 0.6 * E.built );
-		const lv = { amb_sea: sea * 0.55, amb_harbour: sea * E.built * 0.6, amb_forest: fo * 0.6, amb_birds: ( 0.12 + 0.5 * fo ) * ( 1 - sea * 0.5 ), amb_wind: 0.12 + 0.35 * fo + 0.15 * sea, amb_city: city * 0.4 };
+		const lv = { amb_sea: sea * 0.55, amb_harbour: sea * E.built * 0.6, amb_forest: fo * 0.6, amb_birds: ( 0.12 + 0.5 * fo ) * ( 1 - sea * 0.5 ), amb_wind: 0.12 + 0.35 * fo + 0.15 * sea, amb_city: city * 0.4, amb_meadow: E.meadow * 0.4 };
 		for ( const k in A ) A[ k ].g.gain.setTargetAtTime( ( lv[ k ] || 0 ) * on, t, 1.2 );
 		this.ambG.gain.setTargetAtTime( 0.38 * ( 1 - Math.min( 0.5, speed / 80 ) ), t, 0.5 );
 		// gulls by the water, from a random side and distance, never on a beat
@@ -5513,8 +5522,12 @@ const audio = {
 	bang( s, kind = 'wall' ) {
 
 		if ( ! this.ctx || this.muted ) return;
-		const mat = { metal: 'metal', rail: 'metal', glass: 'glass', wood: 'wood', tree: 'wood', plastic: 'plastic' }[ kind ];
-		const body = s < 0.45 ? 'bump' : 'crash';
+		const mat = { metal: 'metal', rail: 'metal', car: 'metal', glass: 'glass', wood: 'wood', tree: 'wood', plastic: 'plastic' }[ kind ];
+		if ( this.ws ) this.ws.hit( s, kind );
+		// a tyre stack: a dull heavy knock, no metal and no glass
+		if ( kind === 'tyres' && this.vary( 'bump', 0.7, 0.12, { rate: 0.7, lp: 900 } ) ) { this.vary( 'bump', 0.4, 0.15, { rate: 0.8, lp: 1200, delay: 0.09 + Math.random() * 0.08 } ); return; }
+		if ( kind === 'hedge' && this.vary( 'bsh', 0.75, 0.15 ) ) { this.vary( 'bump', 0.22, 0.1, { rate: 0.8, lp: 900 } ); return; } // leaves and twigs, hardly a knock
+		const body = s < 0.45 || kind === 'ground' && s < 0.7 ? 'bump' : 'crash';
 		const a = kind === 'plastic' && s < 0.5 ? null : this.vary( body, Math.min( 1, 0.3 + s * 0.8 ), 0.08 );
 		const b = mat ? this.vary( mat, Math.min( 1, 0.35 + s * 0.7 ) * ( kind === 'tree' ? 0.7 : 1 ), 0.08, { delay: 0.01 } ) : null;
 		if ( a || b ) return;
@@ -9025,12 +9038,13 @@ function frame( now ) {
 	updateCockpit( dt );
 
 	stage( 'audio' );
-	if ( vehicle.impact > 0.15 && ! lastBang ) { if ( ! inMenu && ! spawning ) achEv( 'hit', { kind: vehicle.hitKind } ); audio.bang( vehicle.impact, vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); if ( started && ! inMenu && ! spawning ) { boonus.hit( vehicle.hitKind, vehicle.impact, bkNeutral(), bkDist ); if ( ! wash.busy && ! wash.gun && dirt.bump( vehicle.hitKind, vehicle.impact ) ) game.pop( t( 'AUTO ON MUST' ), '', 3.5, t( 'Pesulad on kaardil helesinised' ) ); } } // (a hit dirties the car too: trees, fences, walls)
-	lastBang = vehicle.impact > 0.15;
+	if ( vehicle.impact > 0.15 && ! lastBang ) { if ( ! inMenu && ! spawning ) achEv( 'hit', { kind: vehicle.hitKind } ); audio.bang( vehicle.impact, vehicle.hitSound || vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); if ( started && ! inMenu && ! spawning ) { boonus.hit( vehicle.hitKind, vehicle.impact, bkNeutral(), bkDist ); if ( ! wash.busy && ! wash.gun && dirt.bump( vehicle.hitKind, vehicle.impact ) ) game.pop( t( 'AUTO ON MUST' ), '', 3.5, t( 'Pesulad on kaardil helesinised' ) ); } } // (a hit dirties the car too: trees, fences, walls)
+	lastBang = vehicle.impact > 0.15; vehicle.hitSound = null;
 	vehicle.impact *= Math.exp( - dt * 6 );
 	// what the tyres sound like: wheelspin and lock-up, and the slide angle of a drift
 	const slide = Math.max( Math.min( 1, Math.abs( vehicle.slide ) * 2 ) * ( vehicle.wheels.some( w => w.contact ) ? 1 : 0 ), ...vehicle.wheels.map( w => w.contact ? w.slide : 0 ) );
-	audio.update( vehicle.rpm, vehicle.throttle, slide, Math.abs( vehicle.speed ), vehicle.boost, inMenu || !! game.cine, vehicle.wheels[ 2 ].contact ? vehicle.wheels[ 2 ].surf : 1 );
+	audio.update( vehicle.rpm, vehicle.throttle, slide, Math.abs( vehicle.speed ), vehicle.boost, inMenu || !! game.cine, vehicle.wheels[ 2 ].contact ? vehicle.wheels[ 2 ].surf : 1, vehicle.wheels );
+	if ( audio.ws && ! inMenu && ! spawning && ! game.cine ) audio.ws.drive( dt, vehicle, slide );
 	audio.around( dt, vehicle.pos, vehicle.yaw, Math.abs( vehicle.speed ), inMenu || paused || audio.muted );
 	{ const rev = vehicle.gear === - 1; car.setBrake( inMenu ? 0 : rev ? ctl.throttle : ctl.brake ); car.setReverse( ! inMenu && rev ? 1 : 0 ); }
 	for ( const [ kind, k ] of vehicle.events ) {

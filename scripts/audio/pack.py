@@ -4,8 +4,9 @@
   public/audio/audio.json        where each sound sits inside the sprites
 Loops are stored with a short tail; the game crossfades it into the head, so they stay seamless even though
 MP3 adds a few ms of encoder delay. Also rewrites the sound section of CREDITS.md from sources.json.
-Run: python3 scripts/audio/pack.py"""
-import json, os, re, glob
+  public/audio/world.mp3         surfaces, scrapes, foliage, debris
+Run: python3 scripts/audio/pack.py (everything), --world (only world.mp3)"""
+import json, os, re, glob, sys
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 from lib import SR, XFADE, PUB, CACHE, ROOT, load, fade, rms, with_tail, write_sprite, fetch, jload
@@ -35,7 +36,9 @@ def fx_segments(sources, sprite='fx'):
         a = int(c.get('t0', 0) * SR); b = int(c['t1'] * SR) if 't1' in c else len(x)
         if c.get('loop'):
             y = x[a:min(len(x), b + X)]
-            y = y / (np.abs(y).max() + 1e-9) * c.get('gain', 0.9)
+            # 'rms': loops of one family at one loudness (crackle has far higher peaks than a rumble), peaks rounded off
+            if c.get('rms'): y = np.tanh(y / rms(y) * c['rms'] / 0.9) * 0.9
+            else: y = y / (np.abs(y).max() + 1e-9) * c.get('gain', 0.9)
             segs.append((name, y, dict(x=X, loop=True)))
         else:
             y = fade(x[a:b], 0.002, c.get('fade', 0.08)) if 't1' in c or 't0' in c else x
@@ -69,7 +72,21 @@ def credits(sources, used):
     open(p, 'w').write(txt)
 
 
+def pack_world():
+    """Only the world sprite (surfaces, scrapes, foliage, debris): the other files stay as they are, byte for byte."""
+    sources = jload(os.path.join(HERE, 'sources.json'), {})
+    engines = jload(os.path.join(MASTERS, 'engines.json'))['engines']
+    p = os.path.join(PUB, 'audio.json'); out = json.load(open(p))
+    out['world'] = dict(file='world.mp3', sr=SR, seg=write_sprite('world', fx_segments(sources, 'world'), 80))
+    json.dump(out, open(p, 'w'), separators=(',', ':'))
+    used = {c['src'] for k, c in jload(os.path.join(HERE, 'fx.json')).items() if not k.startswith('_') and c['src'] in sources}
+    for e in engines.values(): used.update(e.get('sources', []))
+    credits(sources, used)
+    print('world.mp3', round(os.path.getsize(os.path.join(PUB, 'world.mp3')) / 1024), 'KB,', len(out['world']['seg']), 'sounds')
+
+
 if __name__ == '__main__':
+    if '--world' in sys.argv: pack_world(); sys.exit()
     sources = jload(os.path.join(HERE, 'sources.json'), {})
     engines = jload(os.path.join(MASTERS, 'engines.json'))['engines']
     for old in glob.glob(os.path.join(PUB, '*')):
@@ -77,7 +94,8 @@ if __name__ == '__main__':
     used = {c['src'] for k, c in jload(os.path.join(HERE, 'fx.json')).items() if not k.startswith('_') and c['src'] in sources}
     fx = write_sprite('fx', fx_segments(sources), 96)
     amb = write_sprite('amb', fx_segments(sources, 'amb'), 64)  # ambience: long loops, its own file, loaded after the start
-    out = dict(fx=dict(file='fx.mp3', sr=SR, seg=fx), amb=dict(file='amb.mp3', sr=SR, seg=amb), pops=[k for k in fx if k.startswith('pop')], engines={})
+    world = write_sprite('world', fx_segments(sources, 'world'), 80)  # surfaces, scrapes, foliage, debris (src/world-sounds.js), after the start too
+    out = dict(world=dict(file='world.mp3', sr=SR, seg=world), fx=dict(file='fx.mp3', sr=SR, seg=fx), amb=dict(file='amb.mp3', sr=SR, seg=amb), pops=[k for k in fx if k.startswith('pop')], engines={})
     for cid, e in engines.items():
         if e.get('ev'): out['engines'][cid] = dict(ev=True); continue  # an electric car: its motor whine is synthesised in the game (main.js audio.evSet)
         if 'like' in e: continue

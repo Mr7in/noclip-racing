@@ -4,6 +4,7 @@ paths:
   - "public/engine-worklet.js"
   - "public/grain-worklet.js"
   - "scripts/audio/**"
+  - "src/world-sounds.js"
   - "scripts/check-sounds.mjs"
   - "public/audio/**"
 ---
@@ -111,3 +112,21 @@ paths:
   false: an engine voice, or the Roadster's synthesised motors), so the loops of the car before (the F1 car is a clip car,
   always recorded; the Batmobile too) kept playing. setCar now calls `dropCar` then: the loops fade out, the grain player gets
   an empty mix, `this.car` is null.
+
+## Surfaces, scrapes, foliage, debris: src/world-sounds.js (22 Dec 2026, night)
+Martin: "more sound: foliage, effects, hits on different surfaces, driving on different materials; a richer world".
+- Its own sprite, public/audio/world.mp3 (57 takes, 1.1 MB, loaded after the start): cuts in fx.json with `"sprite": "world"`,
+  `python3 scripts/audio/pack.py --world` writes only that file (a full pack drops nothing either, but encodes every engine again).
+  `rms` in a cut brings the loops of a family to one loudness.
+- Rolling: every wheel counts for its own surface (`shares`), five families in `ROLL` (asphalt, setts, gravel, earth, grass); level,
+  speed and low-pass are the knobs there. While they play, the old noise roar is at 0.3 and the single gravel loop is off.
+- Stones (`peb`) on gravel and earth and for about 2 s after; suspension (`thp`) from `w.kick` (drive.js, the hardest push of a
+  spring since the last frame, m/s; flat asphalt stays under 0.4, a knock is heard from 0.9); a landing after 0.28 s in the air.
+- Scrapes: vehicle.js `resolve` leaves `scrapeV` / `scrapeKind`. Metal on rails, cars, posts; stone and metal on walls.
+- Foliage: the map has no bush under 4 m, so `world.bushAt` also finds the low branches of spruces and trees under 6.5 m. Hedges and
+  stone wall panels used to sound like a wooden fence: `vehicle.hitSound` ('hedge', 'stone', 'tyres') is only for the ear,
+  `hitKind` stays what the points, the dirt and the achievements know.
+- Meadow insects (`amb_meadow`) where most of the ground around is grass.
+- The wall reflections were swapped left and right (`around`: ( cos yaw, - sin yaw ) is the car's left): put right.
+- Tests: `node scripts/audio/world-sounds-test.mjs` (npm test), `python3 scripts/audio/play-world.py OUT` drives it in a browser and
+  measures. Nobody has listened to it before it shipped: levels are from measurements, Martin's ear decides.

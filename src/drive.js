@@ -516,6 +516,7 @@ export function driveStep( sim, J, dt, inp ) {
 		if ( prev !== null ) {
 
 			const vs = clamp( ( w.len - prev ) / dt, - 3, 3 ); // + = extending
+			if ( - vs > ( w.kick || 0 ) ) w.kick = - vs; // the hardest knock since the last frame, for the ear (world-sounds.js)
 			const m = spec.mass * ( i < 2 ? P.front : 1 - P.front ) / 2, cLin = 2 * P.damp * m * 2 * Math.PI * ( i < 2 ? P.freqF : P.freqR );
 			const st = vs > 0 ? DM.reb : DM.bump, av = Math.abs( vs );
 			const want = cLin * ( av < DM.knee ? st[ 0 ] * av : st[ 0 ] * DM.knee + st[ 1 ] * ( av - DM.knee ) );

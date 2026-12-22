@@ -97,7 +97,7 @@ def steady( x, L, win ):
 if __name__ == '__main__':
 	sources = jload( os.path.join( HERE, 'sources.json' ), {} )
 	fx = jload( os.path.join( HERE, 'fx.json' ) )
-	keep = { k: v for k, v in fx.items() if k.startswith( '_' ) or k in ( 'gravel', 'treefall', 'shift' ) }
+	keep = { k: v for k, v in fx.items() if k.startswith( '_' ) or k in ( 'gravel', 'treefall', 'shift' ) or ( isinstance( v, dict ) and v.get( 'sprite' ) == 'world' ) }
 	out = dict( keep )
 	for g, lst in { **SHOTS, **{ g: [] for g in CUTS if g not in SHOTS } }.items():
 		n = 0
