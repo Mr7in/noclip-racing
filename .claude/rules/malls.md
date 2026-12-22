@@ -9,6 +9,8 @@ paths:
 
 # Shopping centres and big stores
 
+**A centre's look (facade, names, doors) follows `.claude/rules/mall-law.md`; read it before building or changing one.**
+
 ## Shopping centres and big stores (5 Dec 2026)
 - src/malls.js builds Kristiine, Rocca al Mare, Mustika, Ülemiste and Nautica by hand from measured data, plus about 75 other big
   stores (hypermarkets, DIY, furniture, smaller centres) outside the city centre. Data: `python3 scripts/malls/build-malls.py <osm.pkl>

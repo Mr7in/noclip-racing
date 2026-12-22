@@ -88,7 +88,7 @@ for ( const S of M.sites ) {
 	const kicker = ( x, z, dx, dz, o = {} ) => { const l = Math.hypot( dx, dz ) || 1; return { x, z, dx: dx / l, dz: dz / l, len: 5, h: 0.55, w: 7, back: 1.4, ...o }; };
 	const CS = new Function( 'KR', 'kicker', strip( 'kristiine-course.js' ) + '\nreturn { COURSE, LEVEL, coursePath, kristiineTracks, f, toUV };' )( KR, kicker );
 	const kristiineExtras = new Function( 'THREE', 'KR', 'buildVigur', 'kickAt', 'coneGeometry', 'COURSE', 'LEVEL', 'coursePath', 'kristiineTracks', 'F', 'toUV', strip( 'kristiine.js' ) + '\nreturn kristiineExtras;' )( T3, KR, null, null, null, CS.COURSE, CS.LEVEL, CS.coursePath, CS.kristiineTracks, CS.f, CS.toUV );
-	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'kristiineExtras', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, kristiineExtras, mg, MeshBVH, () => {}, () => Promise.resolve() );
+	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'kristiineExtras', 'mallFacade', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, kristiineExtras, new Function( 'THREE', strip( 'mall-kit.js' ) + '\nreturn mallFacade;' )( T3 ), mg, MeshBVH, () => {}, () => Promise.resolve() );
 	// the game's terrain (smoothed), as world.smoothAt
 	const TT = {};
 	const smoothAt = ( x, z ) => {

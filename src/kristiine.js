@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import KR from './kristiine-data.json';
 import { buildVigur, kickAt } from './vigur.js';
 import { coneGeometry } from './airport.js';
-import { COURSE, LEVEL, coursePath, kristiineTracks, f as F, toUV } from './kristiine-course.js';
+import { COURSE, LEVEL, coursePath, kristiineTracks, f as F } from './kristiine-course.js';
 
 // Kristiine keskus, a model of its own (Martin, 22 Dec 2026: "the car park lies diagonally to the centre and the streets",
 // "build the centre as a separate model, properly"). The masses, decks and ramps are one site of src/malls.js on the data of
@@ -58,8 +58,8 @@ export function kristiineExtras( malls, B, d, gy ) {
 	for ( const [ u, v ] of P.cols ) {
 
 		const [ x, z ] = F( u, v );
-		B.box( 'concIn', x, ( yF + top ) / 2, z, 0.55, top - yF, 0.55, yawU, true );
-		B.box( 'stripe', x, yF + 0.45, z, 0.57, 0.3, 0.57, yawU, false );
+		B.box( 'concIn', x, ( yF + top ) / 2, z, 0.55, top - yF, 0.55, yawU, true, false );
+		B.box( 'stripe', x, yF + 0.45, z, 0.57, 0.3, 0.57, yawU, false, false );
 
 	}
 
@@ -68,8 +68,8 @@ export function kristiineExtras( malls, B, d, gy ) {
 	for ( const v of [ 739.5, 758, 767, 776, 792.5, 801.5, 819.5 ] ) for ( let u = - 1252; u < - 1172; u += 9 ) {
 
 		if ( ! inWing( u - 1, v ) || ! inWing( u + 1, v ) || ( u > A[ 0 ] - 1.5 && u < A[ 2 ] + 1.5 && v > A[ 1 ] - 0.5 && v < A[ 3 ] + 0.5 ) ) continue;
-		const [ x, z ] = F( u, v );
-		B.box( 'lamp', x, top - 0.05, z, 1.6, 0.06, 0.22, yawU, false );
+		const q = [ [ u - 0.8, v - 0.11 ], [ u + 0.8, v - 0.11 ], [ u + 0.8, v + 0.11 ], [ u - 0.8, v + 0.11 ] ].map( a => F( ...a ) ); // only its underside is ever seen
+		B.quad( 'lamp', ...q.map( a => [ a[ 0 ], top - 0.05, a[ 1 ] ] ), [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ], [ 0, 1 ] ], false );
 
 	}
 
@@ -79,7 +79,7 @@ export function kristiineExtras( malls, B, d, gy ) {
 		const [ u0, v0, u1, v1 ] = A, c = [ ( u0 + u1 ) / 2, ( v0 + v1 ) / 2 ];
 		const E = [ [ [ u0, v0 ], [ u1, v0 ], [ 0, - 1 ] ], [ [ u1, v0 ], [ u1, v1 ], [ 1, 0 ] ], [ [ u1, v1 ], [ u0, v1 ], [ 0, 1 ] ], [ [ u0, v1 ], [ u0, v0 ], [ - 1, 0 ] ] ];
 		for ( const [ a, b, o ] of E ) { wall( 'band', a, b, yF, yF, yF + 0.45, yF + 0.45, o, true, false, 1 ); wall( 'curt', a, b, yF + 0.45, yF + 0.45, top, top, o, true, false, 6 ); }
-		for ( const [ u, v ] of [ [ u0, v0 ], [ u1, v0 ], [ u1, v1 ], [ u0, v1 ] ] ) { const [ x, z ] = F( u + Math.sign( c[ 0 ] - u ) * 0.05, v + Math.sign( c[ 1 ] - v ) * 0.05 ); B.box( 'concIn', x, ( yF + top ) / 2, z, 0.6, top - yF, 0.6, yawU, true ); }
+		for ( const [ u, v ] of [ [ u0, v0 ], [ u1, v0 ], [ u1, v1 ], [ u0, v1 ] ] ) { const [ x, z ] = F( u + Math.sign( c[ 0 ] - u ) * 0.05, v + Math.sign( c[ 1 ] - v ) * 0.05 ); B.box( 'concIn', x, ( yF + top ) / 2, z, 0.6, top - yF, 0.6, yawU, true, false ); }
 
 	}
 
@@ -101,28 +101,16 @@ export function kristiineExtras( malls, B, d, gy ) {
 	}
 
 	// ---- doors: a glazed bay, a canopy in the centre's colour, the name over it ----
-	for ( const [ lv, u, v, du, dv, w, text ] of P.doors ) {
+	for ( const [ lv, u, v, du, dv, w ] of P.doors ) {
 
 		const y0 = LV[ lv ], low = lv === 'floor', h = low ? 2.35 : 2.7;
 		const tu = - dv, tv = du; // along the wall
 		const a = [ u - tu * w / 2 + du * 0.07, v - tv * w / 2 + dv * 0.07 ], b = [ u + tu * w / 2 + du * 0.07, v + tv * w / 2 + dv * 0.07 ];
 		wall( 'curt', a, b, y0, y0, y0 + h, y0 + h, [ du, dv ], false, false, 6 );
-		for ( const t of [ - w / 2, - 1.1, 0, 1.1, w / 2 ] ) { const [ px, pz ] = F( u + tu * t + du * 0.1, v + tv * t + dv * 0.1 ); B.box( 'band', px, y0 + h / 2, pz, 0.1, h, 0.1, yawU, false ); } // frames: the bay's ends, a sliding door in the middle
+		for ( const t of [ - w / 2, - 1.1, 0, 1.1, w / 2 ] ) wall( 'band', [ u + tu * ( t - 0.05 ) + du * 0.12, v + tv * ( t - 0.05 ) + dv * 0.12 ], [ u + tu * ( t + 0.05 ) + du * 0.12, v + tv * ( t + 0.05 ) + dv * 0.12 ], y0, y0, y0 + h, y0 + h, [ du, dv ], false, false, 1 ); // frames: the bay's ends, a sliding door in the middle
 		const [ cx, cz ] = F( u + du * ( low ? 0.5 : 0.9 ), v + dv * ( low ? 0.5 : 0.9 ) ), yawT = Math.atan2( - ( tu * PARK.u[ 1 ] + tv * PARK.v[ 1 ] ), tu * PARK.u[ 0 ] + tv * PARK.v[ 0 ] );
 		B.box( 'accent', cx, y0 + h + 0.1, cz, w + 0.8, 0.2, low ? 1.0 : 1.8, yawT, false );
-		const coop = text === 'COOP', [ bx, bz ] = F( u + du * ( low ? 1.02 : 0.2 ), v + dv * ( low ? 1.02 : 0.2 ) );
-		const o = [ du * PARK.u[ 0 ] + dv * PARK.v[ 0 ], du * PARK.u[ 1 ] + dv * PARK.v[ 1 ] ], dir = [ o[ 1 ], - o[ 0 ] ]; // malls.js board(): its front faces ( - dir z, dir x )
-		malls.board( B, coop ? 'Coop' : text, coop ? '#0a4ea2' : d.style.accent, '#ffffff', bx, low ? y0 + h - 0.18 : y0 + h + 0.75, bz, dir, low ? 3.2 : 4.6, low ? 0.5 : 0.9 );
-
-	}
-
-	// a blue P where the ramp from Tulika comes in under the roof
-	{
-
-		const r = d.ramps[ 0 ], e = r.pts.find( p => p[ 2 ] === yF ), [ , ev ] = toUV( e[ 0 ], e[ 1 ] );
-		const [ w0, w1 ] = P.west, edge = w0[ 0 ] + ( ev - w0[ 1 ] ) * ( w1[ 0 ] - w0[ 0 ] ) / ( w1[ 1 ] - w0[ 1 ] ); // the wing's west wall at the ramp
-		const [ x, z ] = F( edge - 0.45, ev + r.w / 2 + 1.6 ), dir = [ - PARK.u[ 1 ], PARK.u[ 0 ] ]; // facing west, down the ramp
-		malls.board( B, 'P', '#1b5fae', '#ffffff', x, yR + 0.1, z, dir, 1.7, 1.7 );
+		// (its name board: scripts/kristiine/facade.py)
 
 	}
 

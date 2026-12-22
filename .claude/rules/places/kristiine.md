@@ -52,3 +52,23 @@ paths:
   (headless Chrome): the ground from the Tulika junction up the ramp to the floor, worst step 0.06 m (was a 1 m hump and
   pit); an autopilot through all 13 gates into the stop box; pictures of every part.
 - Not checked: a drive by hand, a real GPU, a phone. The course is short next to the bus depot's 1.19 km.
+
+## The facades after photos (22 Dec 2026, evening)
+- Martin: "build the whole Kristiine model out ... the newest facade ... the shop signs as they are now ... it must look the way the
+  real one looks". Data in scripts/kristiine/facade.py (photo sources in its head), drawn by src/mall-kit.js, law: mall-law.md.
+- Known by: Endla's dark box with KRISTIINE, seven food names and the gold folded canopy; fins on both sides of it and round
+  the east corner; the car park side's 3 x 8 boards over Lido's band; the south front's two curved red screens, white tower ring
+  and pink screen.
+- build.py `FRONT`: three clean blocks (`mat: 'dark'`) for v < 605.4 in place of the lidar's jagged front. The atrium moved 5 m east.
+- **Not seen / estimated**: MyFitness and the windows of the north-east side, the look and place of Coop's board (it became Coop in
+  October 2026; Prisma's place is reused), the west side by Tulika, the doors on the parking levels, the order of some
+  boards. No board for SEB, iDeal and Chopsticks: not in the centre's list on 22 Dec 2026.
+- **The sun of devices without shadows** was found here: placeSun() runs only with shadows on, so on light graphics the
+  light stood at its default ( 0, 1, 0 ), straight overhead, and no wall in the city was sunlit. main.js now sets the direction at the start.
+- **Paid for inside the house** (the freeze of map-constitution.md came the same evening; the first version cost +4 calls, +5 400
+  triangles): build.py joins roofs within 0.42 m and straightens the terraces to 0.8 m (502 corners -> 347), `B.finish` folds the
+  one-colour parts into the facade's meshes, no copings on plain roofs, no ends on columns and fins. Gate against main at
+  Kristiine: t0 calls 345 -> 337, t4 470 -> 464, triangles level (509 280 -> 509 208; 2 321 628 -> 2 321 474).
+- Checked: npm test, drive-check, autopilot through all 12 gates (0 stuck, 0 cones), pictures of twelve views. The gate's
+  `kesklinn t0` reads 227 or 246 calls on one and the same build (how long the place loaded): repeat it before believing an OVER there.
+  Not checked: a real GPU, a phone.

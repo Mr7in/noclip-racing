@@ -344,6 +344,7 @@ scene.add( hemi );
 const SUN_DIR = new THREE.Vector3( - 0.3, 0.9, 0.32 ).normalize(); // midsummer noon in Tallinn: about 53 deg up, from the south
 const SKY_SUN = SUN_DIR.clone();
 const sun = new THREE.DirectionalLight( 0xfff3e2, 2.5 );
+sun.position.copy( SUN_DIR ).multiplyScalar( 300 ); // its direction from the start: placeSun runs only with shadows on, and without them (phones, weak laptops) the sun stood straight overhead and no wall in the city was lit (22 Dec 2026)
 sun.castShadow = true;
 sun.shadow.intensity = 0.8; // crisp noon shadows: under the car, in the wheel arches, under trees
 sun.shadow.bias = - 0.0006;

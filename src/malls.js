@@ -5,6 +5,7 @@ import DATA from './malls-data.json';
 import DECK from './airport-deck.json';
 import KR from './kristiine-data.json';
 import { kristiineExtras } from './kristiine.js';
+import { mallFacade } from './mall-kit.js';
 import { stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 
@@ -245,11 +246,13 @@ class Builder {
 
 	}
 
-	box( mat, cx, cy, cz, sx, sy, sz, yaw = 0, hard = true ) {
+	// ends = false: no top and bottom (a column from slab to slab, a band round it: nobody sees them)
+	box( mat, cx, cy, cz, sx, sy, sz, yaw = 0, hard = true, ends = true ) {
 
 		const g = new THREE.BoxGeometry( sx, sy, sz ); g.rotateY( yaw ); g.translate( cx, cy, cz );
 		const p = g.toNonIndexed().attributes.position.array, uvs = g.toNonIndexed().attributes.uv.array;
-		this.tris( mat, Array.from( p ), Array.from( uvs ), hard );
+		const cut = ( A, n ) => { const L = Array.from( A ); if ( ! ends ) L.splice( 12 * n, 12 * n ); return L; }; // faces in three's order: +x -x +y -y +z -z, six corners each
+		this.tris( mat, cut( p, 3 ), cut( uvs, 2 ), hard );
 
 	}
 
@@ -689,6 +692,7 @@ export class Malls {
 		return {
 			clad: std( { map: clad, color: st.wall } ),
 			band: std( { color: st.band, roughness: 0.6 } ),
+			dark: std( { color: 0x2c2e33, roughness: 0.6 } ),
 			accent: std( { color: st.accent, roughness: 0.6, emissive: st.accent, emissiveIntensity: 0.12 } ),
 			front: std( { map: front, roughness: 0.25, emissive: 0xffffff, emissiveMap: front, emissiveIntensity: 0.22 } ),
 			curt: std( { map: curt, roughness: 0.2, metalness: 0.1 } ),
@@ -786,9 +790,10 @@ export class Malls {
 
 						// fascia band under the top, the cladding between
 						const bandH = top - grd > 7 ? 1.0 : 0.5, bTop = top + rim;
-						if ( lo < top - bandH ) B.wall( b.glass ? 'curt' : 'clad', x0, z0, x1, z1, lo, lo, top - bandH, top - bandH, 6, s0, grd );
-						B.wall( 'band', x0, z0, x1, z1, Math.max( lo, top - bandH ), Math.max( lo, top - bandH ), bTop, bTop, 1, s0 );
-						// parapet: inside face and a coping on top
+						if ( lo < top - bandH ) B.wall( b.glass ? 'curt' : b.mat || 'clad', x0, z0, x1, z1, lo, lo, top - bandH, top - bandH, 6, s0, grd );
+						B.wall( b.mat || 'band', x0, z0, x1, z1, Math.max( lo, top - bandH ), Math.max( lo, top - bandH ), bTop, bTop, 1, s0 );
+						// parapet: inside face and a coping on top (a centre with a facade of its own: only where people get to, not on the plain roofs)
+						if ( d.facade && ! deckish ) return;
 						const ix = - nx * 0.3, iz = - nz * 0.3;
 						B.wall( deckish ? 'conc' : 'band', x1 + ix, z1 + iz, x0 + ix, z0 + iz, top, top, bTop, bTop, 2, 0, top, deckish );
 						B.quad( 'conc', [ x0, bTop, z0 ], [ x1, bTop, z1 ], [ x1 + ix, bTop, z1 + iz ], [ x0 + ix, bTop, z0 + iz ], [ [ 0, 0 ], [ 1, 0 ], [ 1, 0.1 ], [ 0, 0.1 ] ], false );
@@ -847,7 +852,7 @@ export class Malls {
 
 					piece( s, L );
 					// entrances on a long shop front: a glazed bay to the roof edge and a canopy in the centre's colour
-					if ( fr && L > 24 && top - gy( ( ax + bx ) / 2, ( az + bz ) / 2 ) > 6 ) {
+					if ( fr && ! d.facade && L > 24 && top - gy( ( ax + bx ) / 2, ( az + bz ) / 2 ) > 6 ) {
 
 						const at = L > 90 ? [ L / 4, L * 3 / 4 ] : [ L / 2 ];
 						for ( const t of at ) {
@@ -902,6 +907,7 @@ export class Malls {
 		}
 
 		if ( d.park ) kristiineExtras( this, B, d, gy );
+		if ( d.facade ) mallFacade( this, B, d, gy ); // what is on the walls: src/mall-kit.js, .claude/rules/mall-law.md
 		// --- ramps
 		for ( const r of d.ramps ) if ( r.kind === 'bank' ) this.buildBank( B, r ); else this.buildRamp( B, r, gy, d );
 		for ( const u of d.under ) this.buildUnder( B, u, d );
@@ -922,6 +928,7 @@ export class Malls {
 		for ( const s of d.signs ) this.buildSign( B, s, d, M );
 		// --- into the scene
 		const grp = new THREE.Group();
+		if ( B.finish ) B.finish( M ); // mall-kit.js: the facade, with the site's plain one-colour parts in it
 		for ( const m of B.meshes( M ) ) grp.add( m );
 		for ( const m of this.boards || [] ) grp.add( m );
 		this.boards = [];
@@ -977,7 +984,7 @@ export class Malls {
 
 		}
 
-		for ( const [ x, z ] of b.cols ) { const g = gy( x, z ) - 0.6, h = y - SLAB - g; B.box( 'concIn', x, g + h / 2, z, 0.5, h, 0.5, 0, true ); }
+		for ( const [ x, z ] of b.cols ) { const g = gy( x, z ) - 0.6, h = y - SLAB - g; B.box( 'concIn', x, g + h / 2, z, 0.5, h, 0.5, 0, true, false ); }
 		// lamps under the slab
 		b.cols.forEach( ( [ x, z ], k ) => { if ( k % 2 ) return; B.box( 'lamp', x, y - SLAB - 0.06, z, 1.4, 0.08, 0.25, 0, false ); } );
 		const c = b.canopy;
@@ -1080,8 +1087,8 @@ export class Malls {
 			if ( edge < 4 ) continue;
 			if ( d.ramps.some( r => new Ramp( r.pts, r.w + 5, r.kind ).at( x, z ) !== null ) ) continue;
 			if ( aisles.some( r => r.at( x, z ) !== null ) ) continue;
-			B.box( 'concIn', x, ( f + top - SLAB ) / 2, z, 0.5, top - SLAB - f, 0.5, 0, true );
-			B.box( 'stripe', x, f + 0.4, z, 0.52, 0.3, 0.52, 0, false );
+			B.box( 'concIn', x, ( f + top - SLAB ) / 2, z, 0.5, top - SLAB - f, 0.5, 0, true, false );
+			B.box( 'stripe', x, f + 0.4, z, 0.52, 0.3, 0.52, 0, false, false );
 			B.box( 'lamp', x, top - SLAB - 0.05, z + 4, 1.4, 0.08, 0.2, 0, false );
 
 		}
@@ -1204,8 +1211,8 @@ export class Malls {
 			for ( let i = 0; i < P.length && ! near; i ++ ) { const p = P[ i ], q = P[ ( i + 1 ) % P.length ], l = Math.hypot( q[ 0 ] - p[ 0 ], q[ 1 ] - p[ 1 ] ) || 1, t = Math.max( 0, Math.min( 1, ( ( cx - p[ 0 ] ) * ( q[ 0 ] - p[ 0 ] ) + ( cz - p[ 1 ] ) * ( q[ 1 ] - p[ 1 ] ) ) / ( l * l ) ) ); if ( Math.hypot( cx - p[ 0 ] - ( q[ 0 ] - p[ 0 ] ) * t, cz - p[ 1 ] - ( q[ 1 ] - p[ 1 ] ) * t ) < 3 ) near = true; }
 			for ( const r of d.ramps ) if ( r.kind === 'down' ) { const e = r.pts[ r.pts.length - 1 ]; if ( Math.hypot( cx - e[ 0 ], cz - e[ 1 ] ) < 9 ) near = true; }
 			if ( near ) continue;
-			B.box( 'concIn', cx, ( y + top ) / 2, cz, 0.6, top - y, 0.6, yaw, true );
-			B.box( 'stripe', cx, y + 0.5, cz, 0.62, 0.3, 0.62, yaw, false );
+			B.box( 'concIn', cx, ( y + top ) / 2, cz, 0.6, top - y, 0.6, yaw, true, false );
+			B.box( 'stripe', cx, y + 0.5, cz, 0.62, 0.3, 0.62, yaw, false, false );
 			B.box( 'lamp', cx + uz * 4, top - 0.05, cz - ux * 4, 1.4, 0.08, 0.2, yaw, false );
 
 		}
@@ -1263,7 +1270,7 @@ export class Malls {
 		for ( const p of cols ) {
 
 			const g0 = gy( p[ 0 ], p[ 1 ] ) - 0.5, h = lv[ lv.length - 1 ] - SLAB - g0;
-			B.box( 'concIn', p[ 0 ], g0 + h / 2, p[ 1 ], 0.5, h, 0.5, yaw, true );
+			B.box( 'concIn', p[ 0 ], g0 + h / 2, p[ 1 ], 0.5, h, 0.5, yaw, true, false );
 
 		}
 
