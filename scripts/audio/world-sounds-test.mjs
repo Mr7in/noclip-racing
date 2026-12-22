@@ -13,7 +13,8 @@ const asked = new Set( [ ...src.matchAll( /(?:vary|slot)\( '(\w+)'/g ) ].map( m 
 for ( const g of asked ) ok( Object.keys( { ...seg, ...fx } ).some( k => k.startsWith( g ) && /^\d+$/.test( k.slice( g.length ) ) ), `takes of ${ g } are packed` );
 const said = []; const ws = new WorldSounds( { ctx: { currentTime: 0 }, vary: k => said.push( k ), slotRun() {} }, {} ); ws.ready = true;
 const hit = ( q, k ) => { said.length = 0; ws.hit( q, k ); return said.join(); };
-ok( /twg.*bsh.*lvs/.test( hit( 0.4, 'tree' ) ), 'a tree: twigs, leaves, leaves coming down' );
+ok( /trk.*bsh.*lvs/.test( hit( 0.4, 'tree' ) ) && ! /twg/.test( said.join() ), 'a tree: the trunk, leaves, leaves coming down' );
+ok( ( hit( 1, 'tree' ).match( /twg/g ) || [] ).length === 1, 'a hard tree: one branch, not a rattle of clicks' );
 ok( /bsh|twg/.test( hit( 0.35, 'hedge' ) ) && ! /jnk|glass/.test( said.join() ), 'a hedge: twigs, no metal' );
 ok( /deb/.test( hit( 0.9, 'wall' ) ) && /jnk/.test( said.join() ), 'a hard wall: plaster and loose metal' );
 ok( hit( 0.2, 'wall' ) === '', 'a light touch lets nothing fall' );

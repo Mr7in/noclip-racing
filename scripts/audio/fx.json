@@ -1309,5 +1309,21 @@
   "gain": 0.9,
   "hp": 400,
   "sprite": "world"
+ },
+ "trk0": {
+  "src": "freesound:494071",
+  "t0": 4.55,
+  "t1": 5.75,
+  "fade": 0.5,
+  "gain": 0.95,
+  "sprite": "world"
+ },
+ "trk1": {
+  "src": "freesound:494071",
+  "t0": 4.66,
+  "t1": 5.5,
+  "fade": 0.4,
+  "gain": 0.95,
+  "sprite": "world"
  }
 }

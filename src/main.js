@@ -5529,6 +5529,8 @@ const audio = {
 		// a tyre stack: a dull heavy knock, no metal and no glass
 		if ( kind === 'tyres' && this.vary( 'bump', 0.7, 0.12, { rate: 0.7, lp: 900 } ) ) { this.vary( 'bump', 0.4, 0.15, { rate: 0.8, lp: 1200, delay: 0.09 + Math.random() * 0.08 } ); return; }
 		if ( kind === 'hedge' && this.vary( 'bsh', 0.75, 0.15 ) ) { this.vary( 'bump', 0.22, 0.1, { rate: 0.8, lp: 900 } ); return; } // leaves and twigs, hardly a knock
+		// a tree: the trunk (world-sounds.js 'trk') and the bodywork's dull half; the bright wood takes click like a rope on a mast
+		if ( kind === 'tree' && this.ws && this.ws.ready ) { this.vary( s < 0.45 ? 'bump' : 'crash', Math.min( 1, 0.25 + s * 0.6 ), 0.08, { rate: 0.85, lp: 1600 + 1600 * s } ); return; }
 		const body = s < 0.45 || kind === 'ground' && s < 0.7 ? 'bump' : 'crash';
 		const a = kind === 'plastic' && s < 0.5 ? null : this.vary( body, Math.min( 1, 0.3 + s * 0.8 ), 0.08 );
 		const b = mat ? this.vary( mat, Math.min( 1, 0.35 + s * 0.7 ) * ( kind === 'tree' ? 0.7 : 1 ), 0.08, { delay: 0.01 } ) : null;

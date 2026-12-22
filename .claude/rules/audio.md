@@ -130,3 +130,6 @@ Martin: "more sound: foliage, effects, hits on different surfaces, driving on di
 - The wall reflections were swapped left and right (`around`: ( cos yaw, - sin yaw ) is the car's left): put right.
 - Tests: `node scripts/audio/world-sounds-test.mjs` (npm test), `python3 scripts/audio/play-world.py OUT` drives it in a browser and
   measures. Nobody has listened to it before it shipped: levels are from measurements, Martin's ear decides.
+- **A tree is a thud, never clicks (Martin, 23 Dec 2026: "like a rope slapping a flagpole")**: the `wood` takes 0 and 1 and up to four
+  `twg` 60 ms apart were bright dry clicks. A tree now plays `trk` (the slam of a real tree), the bodywork through a low-pass, leaves,
+  and one low branch on a hard hit; `twg` is pitched down and dulled everywhere. The `wood` takes are left for fences and benches.

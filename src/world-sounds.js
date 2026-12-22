@@ -178,7 +178,7 @@ export class WorldSounds {
 
 						const q = clamp01( sp / 18 ), pan = i ? - 0.45 : 0.45;
 						this.a.vary( 'bsh', 0.25 + 0.6 * q, 0.15, { pan, rate: 0.85 + 0.3 * q } );
-						if ( Math.random() < 0.35 + 0.6 * q ) this.a.vary( 'twg', 0.2 + 0.4 * q, 0.2, { pan, delay: Math.random() * 0.12 } );
+						if ( Math.random() < 0.35 + 0.6 * q ) this.a.vary( 'twg', 0.12 + 0.2 * q, 0.2, { pan, rate: 0.7, lp: 3000, delay: Math.random() * 0.12 } );
 
 					}
 
@@ -199,11 +199,14 @@ export class WorldSounds {
 
 		if ( ! this.ready ) return;
 		const a = this.a, q = clamp01( s );
-		if ( kind === 'hedge' ) for ( let i = 0; i < 2; i ++ ) a.vary( 'twg', 0.3 + 0.3 * q, 0.2, { delay: 0.02 + i * 0.07 + Math.random() * 0.05, pan: Math.random() - 0.5 } );
+		if ( kind === 'hedge' ) for ( let i = 0; i < 2; i ++ ) a.vary( 'twg', 0.18 + 0.15 * q, 0.2, { rate: 0.7, lp: 3000, delay: 0.02 + i * 0.07 + Math.random() * 0.05, pan: Math.random() - 0.5 } );
 		else if ( kind === 'stone' ) a.vary( 'deb', 0.4 + 0.5 * q, 0.12, { delay: 0.02 } );
 		else if ( kind === 'tree' ) {
 
-			for ( let i = 0, n = 1 + Math.round( 3 * q ); i < n; i ++ ) a.vary( 'twg', 0.35 + 0.4 * q, 0.2, { delay: i * 0.06 + Math.random() * 0.08, pan: Math.random() - 0.5 } );
+			// a trunk is a dull heavy thud, never a row of bright dry clicks: four twigs 60 ms apart and the 'wood' takes sounded like
+			// a flagpole's rope slapping the mast (Martin, 23 Dec 2026). The branch that breaks is one, low and under the leaves
+			a.vary( 'trk', 0.6 + 0.4 * q, 0.1, { rate: 0.85, lp: 2200 + 1800 * q } );
+			if ( q > 0.5 ) a.vary( 'twg', 0.22, 0.15, { delay: 0.05 + Math.random() * 0.06, rate: 0.55, lp: 2200 } );
 			a.vary( 'bsh', 0.3 + 0.4 * q, 0.12, { delay: 0.03 } );
 			a.vary( 'lvs', 0.35, 0.15, { delay: 0.5 + Math.random() * 0.3, lp: 6000 } );
 
