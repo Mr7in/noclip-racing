@@ -217,3 +217,10 @@ paths:
   A state from anyone sets `near` and sends at once, so a player sending every 5 s speeds up as soon as someone reaches them.
 - Name tags show the name and the car's class letter only (`piBadge( car, pi, true )`, `.pi.solo`), no index number.
 - Not tested on real phones or a real network yet: checked by build and reading.
+
+## The performance floor as a public number: GET /api/perf/floor (22 Dec 2026)
+- The map constitution (`.claude/rules/map-constitution.md`) freezes new map detail until the benchmark's p99 frame is at most
+  16.7 ms on three devices. `GET /api/perf/floor` reads the newest `bench_run` row of each (laptop UHD on tier 0, phone on tier 2,
+  desktop RTX on tier 4; matched by `dev`, `tier` and the GPU's name) and answers `{ limit, ok, devices }`. Public, no player data.
+- A device with no run of the current `BENCH_VER` on its level is `missing` and counts as not passed. The benchmark itself is
+  still Martin's own tool (ROBOT_USERS), so only his devices can write the rows it reads.

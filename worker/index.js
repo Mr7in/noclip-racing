@@ -31,6 +31,7 @@
 //   POST /api/ev       { pid, sid, device, input, lang, ev: [ [ name, a, b, n, v ] ] }  -> 204   anonymous game events
 //   POST /api/bench    { pid, tier, ver, avg, low, w, h, gpu, dev, ... } (Bearer optional) -> { ok, pts, rank, n }   a benchmark run (src/bench.js)
 //   GET  /api/bench?tier=0..4[&dev=][&pid=]                 (Bearer optional) -> { rows, n, me }   the board of devices for a level
+//   GET  /api/perf/floor                                    -> { limit, ok, devices: [ { name, tier, gpu, p99, low, avg, stalls, at, ok } ] }   the 60 FPS floor (map constitution)
 
 import { sendMail } from './email.js';
 import { LiveLobby, LiveRoom, CAP } from './live.js';
@@ -1721,6 +1722,26 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 		const mine = pid || uid ? await env.DB.prepare( `${base} select r.rank, r.pts, r.avg, r.low from r where r.pid = ?4 or (?5 <> '' and r.user_id = ?5) order by r.rank limit 1` ).bind( ver, tier, dev, pid, uid ).first() : null;
 		const n = results.length ? results[ 0 ].n : 0;
 		return json( { tier, ver, n, rows: results.map( r => ( { rank: r.rank, username: r.username || '', dev: r.dev, gpu: r.gpu, w: r.w, h: r.h, avg: r.avg, low: r.low, pts: r.pts, mine: !! r.mine } ) ), me: mine ? { rank: mine.rank, pts: mine.pts, avg: mine.avg, low: mine.low } : null } );
+
+	},
+
+	// The performance floor of the map constitution (.claude/rules/map-constitution.md, Martin 22 Dec 2026): no new map detail while
+	// a contract device misses it. The newest benchmark run of each contract device on its own level; a device passes when the
+	// p99 frame is at most 16.7 ms (60 FPS) and no frame took over 100 ms. Public like /api/map/score; holds no player data.
+	async 'GET /api/perf/floor'( request, env ) {
+
+		await benchTable( env );
+		const LIMIT = 16.7;
+		const want = [ [ 'laptop UHD 630, Mini', 'desktop', 0, '%UHD%' ], [ 'phone, Kerge', 'phone', 2, '%' ], [ 'desktop RTX 4060, Täis', 'desktop', 4, '%RTX%' ] ];
+		const r = await env.DB.batch( want.map( w => env.DB.prepare( 'select gpu, w, h, hz, avg, low, p99, js, gpums, calls, tris, stalls, at from bench_run where ver = ?1 and dev = ?2 and tier = ?3 and gpu like ?4 order by at desc limit 1' ).bind( BENCH_VER, w[ 1 ], w[ 2 ], w[ 3 ] ) ) );
+		const devices = want.map( ( w, i ) => {
+
+			const row = r[ i ].results[ 0 ];
+			if ( ! row ) return { name: w[ 0 ], tier: w[ 2 ], ok: false, missing: true };
+			return { name: w[ 0 ], tier: w[ 2 ], ...row, ok: row.p99 <= LIMIT && ! row.stalls };
+
+		} );
+		return json( { limit: LIMIT, ok: devices.every( d => d.ok ), devices } );
 
 	},
 

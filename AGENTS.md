@@ -37,6 +37,17 @@ overwrites anybody else's work. `scripts/agents/guard.mjs` checks the rules a ma
 7. **No side effects outside the repository.** No map build or upload (`npm run city`, R2), no Cloudflare, D1, Stripe,
    analytics or domain changes, no messages or posts in Martin's name. Found something that needs one? Write it down.
 
+## The map constitution (Martin, 22 Dec 2026)
+Read `.claude/rules/map-constitution.md` before any map change. In short:
+- **New map detail is frozen** until https://tallinn.racing/api/perf/floor says `ok: true` (p99 frame at most 16.7 ms on the
+  laptop, the phone and the desktop). Fixes that add no triangles, draw calls or textures go on.
+- Martin's order of what must be right: road widths and paint, bridges and viaducts, signs and direction signs with their
+  distances, buildings, landmarks and monuments. Then parking, furniture, nature.
+- **Nobody grades their own work.** If you built it, another agent judges it. Roles: Gemini judges pictures, ChatGPT / Codex
+  writes detectors and tests and reviews the integrator's map changes, Grok keeps the list of places rebuilt after 2023.
+- A hand fix is keyed by place, never by a way id alone. An object without a verified source may be a plausible guess, marked
+  as a guess in the data.
+
 ## Before you open a pull request
 ```
 git fetch origin main && git rebase origin/main
