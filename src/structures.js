@@ -285,13 +285,20 @@ export class Structures {
 			if ( e1 - e0 < 1.5 ) continue;
 			e0 += 0.3; e1 -= 0.3;
 			const half = ( e1 - e0 ) / 2, x = x0 + ux * ( e0 + e1 ) / 2, z = z0 + uz * ( e0 + e1 ) / 2;
-			const PT = 1.0, CAP = 0.75, tt = top( x, z );
-			let g = Infinity;
-			for ( const e of [ - half, 0, half ] ) g = Math.min( g, h( x + ux * e, z + uz * e ) );
-			const y0 = g - 0.6, y1 = tt - TH - CAP;
+			const PT = 1.0, CAP = 0.75;
+			let g = Infinity, tLo = Infinity, tHi = - Infinity;
+			for ( const e of [ - half - 0.4, - half, 0, half, half + 0.4 ] ) {
+
+				if ( Math.abs( e ) <= half ) g = Math.min( g, h( x + ux * e, z + uz * e ) );
+				const t = top( x + ux * e, z + uz * e ); tLo = Math.min( tLo, t ); tHi = Math.max( tHi, t );
+
+			}
+			// the cap reaches 8 cm into the slab everywhere along it: its top lay in the deck's underside (one plane, two
+			// greys fighting; on a sloped deck crossing it), map health detector 4, 22 Dec 2026
+			const y0 = g - 0.6, y1 = tLo - TH - CAP, yc = Math.min( tHi - TH + 0.08, tLo - 0.2 );
 			if ( y1 - y0 < 1 ) continue;
 			piers.push( new THREE.BoxGeometry( PT, y1 - y0, half * 2 ).rotateY( yaw ).translate( x, ( y0 + y1 ) / 2, z ) );
-			piers.push( new THREE.BoxGeometry( PT + 0.8, CAP, half * 2 + 0.8 ).rotateY( yaw ).translate( x, y1 + CAP / 2, z ) );
+			piers.push( new THREE.BoxGeometry( PT + 0.8, yc - y1, half * 2 + 0.8 ).rotateY( yaw ).translate( x, ( y1 + yc ) / 2, z ) );
 
 		}
 

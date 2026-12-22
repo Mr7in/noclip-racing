@@ -880,5 +880,19 @@
   "z": 2096.3,
   "what": "base map carriageway under paving crossed it",
   "check": "flat.py: no roads.asphalt / roads.paving place over 10 m2 here; holes.py no hole within 30 m"
+ },
+ {
+  "id": "pier-cap-ulemiste",
+  "x": 1435,
+  "z": 1946,
+  "what": "railway viaduct pier cap top lay in the deck underside (z-fighting, detector 4)",
+  "check": "flat.py: no structures:Lambert#a5a39c / #b9b7b0 pair in square 1_2"
+ },
+ {
+  "id": "pier-cap-vanasadam",
+  "x": 1484,
+  "z": -1360,
+  "what": "same, railway viaduct by Vanasadam",
+  "check": "flat.py: no a5a39c / b9b7b0 pair in square 1_-2"
  }
 ]

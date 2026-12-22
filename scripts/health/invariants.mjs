@@ -655,4 +655,15 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'carriageway under base map paving: ok' );
 
 }
+// 40. A railway viaduct's pier cap reaches into the deck slab along all of it and stays inside it (22 Dec 2026, detector 4: the cap's top lay in the deck's underside, one plane
+// in two greys, on a sloped deck crossing it: 25 places, 280 m2, 1434,1946; 1484,-1359; -847,937; all gone in 8 squares).
+{
+
+	const st = fs.readFileSync( path.join( ROOT, 'src', 'structures.js' ), 'utf8' );
+	assert.match( st, /yc = Math\.min\( tHi - TH \+ 0\.08, tLo - 0\.2 \)/, 'the cap top 8 cm over the highest underside along it, 0.2 m under the lowest top' );
+	assert.match( st, /new THREE\.BoxGeometry\( PT \+ 0\.8, yc - y1, half \* 2 \+ 0\.8 \)[^;]*translate\( x, \( y1 \+ yc \) \/ 2, z \)/, 'the cap box runs from y1 to yc' );
+	assert.match( st, /for \( const e of \[ - half - 0\.4, - half, 0, half, half \+ 0\.4 \] \)/, 'the deck is read over the cap\'s whole length' );
+	console.log( 'pier caps inside the deck: ok' );
+
+}
 console.log( 'map invariants: ok' );
