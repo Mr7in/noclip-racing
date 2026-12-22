@@ -4,8 +4,9 @@ import { MeshBVH } from 'three-mesh-bvh';
 import DATA from './malls-data.json';
 import DECK from './airport-deck.json';
 import KR from './kristiine-data.json';
+import UL from './ulemiste-data.json';
 import { kristiineExtras } from './kristiine.js';
-import { mallFacade } from './mall-kit.js';
+import { mallFacade, lift } from './mall-kit.js';
 import { stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 
@@ -26,7 +27,7 @@ import { nextIdle } from './idle.js';
 for ( const s of DECK.sites ) if ( ! DATA.sites.includes( s ) ) DATA.sites.push( s );
 // Kristiine keskus is a model of its own (scripts/kristiine/build.py, src/kristiine.js; Martin, 22 Dec 2026): its site takes the place of
 // the one build-malls.py cut from the lidar
-for ( const s of KR.sites ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
+for ( const s of [ ...KR.sites, ...UL.sites ] ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
 
 // the map's own decks for the ramps built here (OSM bridge ways): left out of the streets (src/roads.js), or two decks and two
 // pairs of parapets would lie over each other a little apart
@@ -65,6 +66,14 @@ export function replacedRampY( x, z, margin = 0 ) {
 
 }
 
+// is (x, z) on or within `m` metres of a centre that carries its own facade? (shopsigns.js hangs no board there: what is on the walls is in the data)
+const FACED = DATA.sites.filter( s => s.facade );
+export const onFacade = ( x, z, m = 1.5 ) => FACED.some( s => Math.hypot( x - s.c[ 0 ], z - s.c[ 1 ] ) < s.r + 10 && s.blocks.some( b => b.p.some( ( a, i ) => {
+
+	const c = b.p[ ( i + 1 ) % b.p.length ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) );
+	return Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ) < m;
+
+} ) ) );
 export const CUTS = DATA.sites.flatMap( s => s.cut.map( c => [ 'P', 1000, ...c ] ) );
 
 // no lamps, signs or trees of the map under an open deck (they would stick up through it) or on its ramps
@@ -690,13 +699,13 @@ export class Malls {
 		const std = ( o ) => new THREE.MeshStandardMaterial( Object.assign( { roughness: 0.85, metalness: 0 }, o ) );
 		const clad = cladTex(), front = frontTex(), curt = curtainTex(), roof = roofTex(), deck = deckTex(), conc = concreteTex(), ramp = rampTex();
 		return {
-			clad: std( { map: clad, color: st.wall } ),
+			clad: st.lift ? lift( std( { map: clad, color: st.wall } ), st.lift ) : std( { map: clad, color: st.wall } ),
 			band: std( { color: st.band, roughness: 0.6 } ),
-			dark: std( { color: 0x2c2e33, roughness: 0.6 } ),
+			dark: std( { color: st.dark || 0x2c2e33, roughness: 0.6 } ),
 			accent: std( { color: st.accent, roughness: 0.6, emissive: st.accent, emissiveIntensity: 0.12 } ),
 			front: std( { map: front, roughness: 0.25, emissive: 0xffffff, emissiveMap: front, emissiveIntensity: 0.22 } ),
 			curt: std( { map: curt, roughness: 0.2, metalness: 0.1 } ),
-			plinth: std( { color: 0x5c6066 } ),
+			plinth: std( { color: st.plinth || 0x5c6066 } ),
 			roof: std( { map: roof } ),
 			deck: std( { map: deck, roughness: 0.95 } ),
 			asph: std( { color: 0x6a6c6e, roughness: 0.95 } ),
@@ -907,6 +916,7 @@ export class Malls {
 		}
 
 		if ( d.park ) kristiineExtras( this, B, d, gy );
+		B.kit = !! d.facade;
 		if ( d.facade ) mallFacade( this, B, d, gy ); // what is on the walls: src/mall-kit.js, .claude/rules/mall-law.md
 		// --- ramps
 		for ( const r of d.ramps ) if ( r.kind === 'bank' ) this.buildBank( B, r ); else this.buildRamp( B, r, gy, d );
@@ -1295,6 +1305,7 @@ export class Malls {
 		const core = P( L - 6, Wd - 6 ), ty = lv[ lv.length - 1 ];
 		B.box( 'clad', core[ 0 ], ty + 1.8, core[ 1 ], 6, 3.6, 6, yaw, true );
 		B.box( 'band', core[ 0 ], ty + 3.75, core[ 1 ], 6.4, 0.3, 6.4, yaw, false );
+		if ( B.kit ) return; // (a centre with a facade has its P there)
 		this.board( B, 'P', '#1b5fae', '#ffffff', core[ 0 ] + g.v[ 0 ] * 3.05, ty + 2.2, core[ 1 ] + g.v[ 1 ] * 3.05, g.u, 2.2, 2.2 );
 		this.board( B, 'P', '#1b5fae', '#ffffff', core[ 0 ] - g.u[ 0 ] * 3.05, ty + 2.2, core[ 1 ] - g.u[ 1 ] * 3.05, [ g.v[ 0 ], g.v[ 1 ] ], 2.2, 2.2 );
 

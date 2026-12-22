@@ -4,6 +4,7 @@ paths:
   - "src/malls.js"
   - "scripts/malls/**"
   - "scripts/kristiine/facade.py"
+  - "scripts/ulemiste/**"
 ---
 
 # The law of shopping centres (22 Dec 2026)
@@ -45,10 +46,12 @@ or law for how we build shopping centres, so we do the same with all of Tallinn'
 - `facade` is a list of elements in the site's data; mallFacade() draws it. All take the side they are seen from as `n`; runs
   read left to right from outside. `panels` clad wall with joints; `fins` upright blades (colours, a line of light);
   `grid` a wall of name boards by rows; `sign` one name, with or without a board; `glass` shop glazing with posts; `slats` a
-  curved screen; `slab`, `bar`, `quad`, `floor` for the rest (canopies, towers, posts). Add an element type only when a
+  curved screen; `dots` punched holes in a sheet wall; `slab`, `bar`, `quad`, `floor` for the rest (canopies, towers, posts). Add an element type only when a
   second centre could use it.
 - A site with `facade` gets no automatic pink entrances and no roof signs; set the blocks' `f` (shop front per edge) to 0 where
   the facade brings its own, or false shop windows show through.
+- `style.lift` 0.2..0.25 for a white house: its shaded sides stay white. `onFacade` keeps OSM's shop boards off a centre with a facade.
+- The 10 cm photo leans: roofs stand metres off at their height. Take roofs from the lidar; read far walls off the photo.
 - `glow: 1` for lit things and for undersides in full shade (a gold canopy was black without it).
 - Text: one atlas a centre. A long name on a small board gets thin: give it the board's whole width.
 
@@ -56,8 +59,8 @@ or law for how we build shopping centres, so we do the same with all of Tallinn'
 | Centre | State |
 |---|---|
 | Kristiine | done 22 Dec 2026 |
-| Ülemiste | next: masses, garage and names are there, no facade |
-| Rocca al Mare | masses, deck, names; an old pull request of another agent (#3 / #4) may hold research, review it first |
+| Ülemiste | done 22 Dec 2026 (places/ulemiste.md) |
+| Rocca al Mare | next: masses, deck, names; an old pull request of another agent (#3 / #4) may hold research, review it first |
 | Mustika, Nautica, Järve, Magistral, Lasnamäe Centrum, Arsenal, Mustamäe Keskus | masses and boards only |
 | T1, Viru, Solaris, Stockmann, Kaubamaja, Foorum | in the centre, not in malls.js at all: photo facades today |
 | Selver, Rimi, Lidl, Maxima, Prisma, Coop boxes | one facade per chain, reused: a chain's box is the same everywhere |

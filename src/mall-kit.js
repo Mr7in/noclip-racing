@@ -17,10 +17,34 @@ export const NAMES = {
 };
 const nameColour = t => NAMES[ t.toUpperCase() ] || '#f3f4f5';
 
+// punched holes: strings of dots along a few waves that join and part (it closes on itself at the cell's ends)
+// White houses stay white in the shade: a share `k` of the wall's own colour as light of its own (the north side of Ülemiste read slate blue)
+export const lift = ( m, k ) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ' + k.toFixed( 3 ) + ';' ); }; m.customProgramCacheKey = () => 'mall-lift' + k; return m; };
+
+function punch( g, y0, w, h ) {
+
+	let r = 7; const rnd = () => ( r = ( r * 16807 ) % 2147483647 ) / 2147483647;
+	g.fillStyle = 'rgba( 48, 52, 58, 0.7 )';
+	for ( let k = 0; k < 26; k ++ ) {
+
+		const b = 0.12 + 0.76 * rnd(), a1 = 0.05 + 0.13 * rnd(), a2 = 0.03 + 0.06 * rnd(), f1 = 1 + Math.floor( rnd() * 2 ), f2 = 2 + Math.floor( rnd() * 3 ), p1 = rnd() * 6.28, p2 = rnd() * 6.28, x0 = rnd() * w, len = w * ( 0.3 + 0.6 * rnd() );
+		for ( let s = 0; s < len; s += 5.5 + 2.5 * rnd() ) {
+
+			if ( rnd() < 0.16 ) continue;
+			const x = ( x0 + s ) % w, q = x / w * 6.2832, y = b + a1 * Math.sin( f1 * q + p1 ) + a2 * Math.sin( f2 * q + p2 );
+			if ( y < 0.03 || y > 0.97 ) continue;
+			g.beginPath(); g.arc( x, y0 + y * h, rnd() < 0.12 ? 2.4 : 1.35, 0, 6.2832 ); g.fill();
+
+		}
+
+	}
+
+}
+
 export function mallFacade( malls, B, d, gy ) {
 
 	const U = d.frame.u, V = d.frame.v, F = ( u, v ) => [ u * U[ 0 ] + v * V[ 0 ], u * U[ 1 ] + v * V[ 1 ] ];
-	const body = { p: [], c: [] }, glow = { p: [], c: [] }, text = [], col = new THREE.Color();
+	const body = { p: [], c: [] }, glow = { p: [], c: [] }, text = [], dots = [], col = new THREE.Color();
 	// four corners counter-clockwise from the front, each [ u, v, y ]
 	const quad = ( L, q, c, hard, both ) => {
 
@@ -110,11 +134,13 @@ export function mallFacade( malls, B, d, gy ) {
 		} else if ( e.t === 'glass' ) { // a glazed bay; `front`: a lit shop behind it
 
 			const R = run( e.a, e.b, e.n ), o = e.o ?? 0.12, p = F( ...R.at( 0, o ) ), q = F( ...R.at( R.l, o ) );
-			B.wall( e.front ? 'front' : 'curt', ...q, ...p, e.y0, e.y0, e.y1, e.y1, e.front ? 12 : 6, 0, null, !! e.hard );
+			B.wall( e.front ? 'front' : 'curt', ...p, ...q, e.y0, e.y0, e.y1, e.y1, e.front ? 12 : 6, 0, null, !! e.hard );
 			for ( const t of [ 0, ...( e.posts || [] ), R.l ] ) fin( R, Math.max( 0, t - 0.08 ), Math.min( R.l, t + 0.08 ), e.y0, e.y1, 0, o + 0.08, e.c || '#2a2d31' );
 			slab( body, R, 0, R.l, e.y1, e.y1 + 0.18, 0, o + 0.08, e.c || '#2a2d31' );
 
-		} else if ( e.t === 'quad' ) quad( L, e.p, e.c, e.hard, e.both );
+		} else if ( e.t === 'dots' ) dots.push( { R: run( e.a, e.b, e.n ), y0: e.y0, y1: e.y1, s0: e.s0 || 0, o: e.o ?? 0.06 } ); // sheets with punched holes: a swarm drawn in the names' atlas; s0: metres into the pattern
+		else if ( e.t === 'tri' ) { for ( const [ u, v, y ] of e.p ) { const [ x, z ] = F( u, v ); L.p.push( x, y, z ); col.set( e.c ); L.c.push( col.r, col.g, col.b ); } }
+		else if ( e.t === 'quad' ) quad( L, e.p, e.c, e.hard, e.both );
 		else if ( e.t === 'slab' ) slab( L, run( e.a, e.b, e.n ), 0, Math.hypot( e.b[ 0 ] - e.a[ 0 ], e.b[ 1 ] - e.a[ 1 ] ), e.y0, e.y1, e.o0 ?? 0, e.o ?? 0.12, e.c, e.hard );
 		else if ( e.t === 'bar' ) for ( let i = 0; i + 1 < e.p.length; i ++ ) bar( L, e.p[ i ], e.p[ i + 1 ], e.s, e.c, e.hard );
 		else if ( e.t === 'slats' ) { // a curved screen of level slats, the colour running along it
@@ -149,9 +175,9 @@ export function mallFacade( malls, B, d, gy ) {
 
 	const out = [], mesh = ( g, mat, shadow ) => { const m = new THREE.Mesh( g, mat ); m.castShadow = m.receiveShadow = shadow; out.push( m ); return m; };
 	const geo = L => { const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( L.p, 3 ) ); g.setAttribute( 'color', new THREE.Float32BufferAttribute( L.c, 3 ) ); g.computeVertexNormals(); return g; };
-	if ( body.p.length ) mesh( geo( body ), new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.62, metalness: 0.05 } ), true );
+	if ( body.p.length ) mesh( geo( body ), lift( new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.62, metalness: 0.05 } ), d.style.lift || 0 ), true );
 	if ( glow.p.length ) mesh( geo( glow ), new THREE.MeshBasicMaterial( { vertexColors: true } ), false );
-	if ( text.length ) {
+	if ( text.length || dots.length ) {
 
 		const W = 1024, RH = 64, c = document.createElement( 'canvas' ), cells = new Map(), g = c.getContext( '2d' );
 		let x = 0, y = 0;
@@ -167,9 +193,11 @@ export function mallFacade( malls, B, d, gy ) {
 
 		}
 
-		c.width = W; c.height = Math.max( 256, 2 ** Math.ceil( Math.log2( y + RH ) ) ); // (sizing the canvas clears it: measured first, drawn now)
+		const DH = 256, DW = 40, dy = text.length ? y + RH : 0; // the holes' cell: 40 m of wall, 256 px high
+		c.width = W; c.height = Math.max( 256, 2 ** Math.ceil( Math.log2( dots.length ? dy + DH : y + RH ) ) ); // (sizing the canvas clears it: measured first, drawn now)
 		g.textBaseline = 'middle'; g.textAlign = 'center';
 		for ( const q of cells.values() ) { g.font = font( q.s.weight ); g.fillStyle = q.s.fg; g.fillText( q.s.t, q.x + q.w / 2, q.y + RH / 2 + 2, q.w - 8 ); }
+		if ( dots.length ) punch( g, dy, W, DH );
 		const tex = new THREE.CanvasTexture( c ); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
 		const p = [], t = [];
 		for ( const s of text ) {
@@ -180,6 +208,16 @@ export function mallFacade( malls, B, d, gy ) {
 			const u0 = q.x / W, u1 = ( q.x + q.w ) / W, v1 = 1 - q.y / c.height, v0 = 1 - ( q.y + RH ) / c.height;
 			p.push( a[ 0 ], y0, a[ 1 ], b[ 0 ], y0, b[ 1 ], b[ 0 ], y1, b[ 1 ], a[ 0 ], y0, a[ 1 ], b[ 0 ], y1, b[ 1 ], a[ 0 ], y1, a[ 1 ] );
 			t.push( u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1 );
+
+		}
+
+		for ( const q of dots ) for ( let s = 0; s < q.R.l - 0.01; ) { // cut where the pattern starts again
+
+			const m = ( q.s0 + s ) % DW, e = Math.min( q.R.l, s + DW - m ), a = F( ...q.R.at( s, q.o ) ), b = F( ...q.R.at( e, q.o ) );
+			const u0 = m / DW, u1 = ( m + e - s ) / DW, v1 = 1 - ( dy + 2 ) / c.height, v0 = 1 - ( dy + DH - 2 ) / c.height;
+			p.push( a[ 0 ], q.y0, a[ 1 ], b[ 0 ], q.y0, b[ 1 ], b[ 0 ], q.y1, b[ 1 ], a[ 0 ], q.y0, a[ 1 ], b[ 0 ], q.y1, b[ 1 ], a[ 0 ], q.y1, a[ 1 ] );
+			t.push( u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1 );
+			s = e;
 
 		}
 
