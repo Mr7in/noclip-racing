@@ -650,7 +650,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 
 	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
 	assert.match( roads, /const GRID4 = new AreaGrid\( [^;]*pav4 !== null && pav4\( x, z \)/, 'GRID4 asks pav4' );
-	assert.match( roads, /const P4 = ARV\.filter\( q => q\.t === 1 \|\| q\.t === 2 \);/, 'pav4 holds paved yards and islands only, no footways' );
+	assert.match( roads, /const P4 = ARV\.filter\( q => \( q\.t === 1 \|\| q\.t === 2 \) && ! q\.nb \);/, 'pav4 holds paved yards and islands only, no footways' );
 	assert.match( roads, /pav4 = \( x, z \) => \{[^\n]*return ! \( lane && lane\( x, z \) \)/, 'the carriageway stays within 1.5 m of a street' );
 	assert.match( roads, /const GRIDS = new AreaGrid\( [^;]*, cutSH, u4base, /, 'GRIDS keeps the mask without pav4' );
 	console.log( 'carriageway under base map paving: ok' );
@@ -720,6 +720,22 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.match( roads, /e = hg \+ 1\.0;/, 'the sleepers read the bed at its own edges' );
 	assert.match( roads, /B\.sleeper\.rect\( x0, z0, ax \/ l, az \/ l, 0\.12, hg \+ 0\.32, 0\.14, bedY \);/, 'sleepers on the bed plane, 0.14 (5.5 cm over the bed)' );
 	console.log( 'sleepers on the ballast bed: ok' );
+
+}
+// 45. An area that runs on over a chunk seam goes under the neighbour's higher areas there too (22 Dec 2026, detector 4: an OSM car park listed whole in one chunk ran on over the
+// next chunk's paved yard, which `underOf` did not know, and the two crossed: parking / paving -3287,3241 34 -> 1 m2, -2687,-1262 29 -> 2 m2; 12 squares 109 -> 41 m2). The list
+// must be the one the packed map gives (a new map build: run scripts/areas/cross-areas.mjs again).
+{
+
+	const { execFileSync } = await import( 'node:child_process' ), tmp = path.join( ROOT, '.cache', 'area-over-test.json' );
+	fs.mkdirSync( path.dirname( tmp ), { recursive: true } );
+	execFileSync( process.execPath, [ path.join( ROOT, 'scripts', 'areas', 'cross-areas.mjs' ), tmp ], { cwd: ROOT } );
+	assert.equal( fs.readFileSync( tmp, 'utf8' ), fs.readFileSync( path.join( ROOT, 'public', 'area-over.json' ), 'utf8' ), 'public/area-over.json is the packed map\'s (node scripts/areas/cross-areas.mjs)' );
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /if \( O && d && O\.chk === \( d\.a \|\| \[\] \)\.length \) d\.ao = O\.a;/, 'the list is taken only for the pack it was made for' );
+	assert.match( roads, /ARV\.push\( \{ r: RANK\[ type \], t: type, flat, x0, x1, z0, z1, nb: true \} \);/, 'the neighbours\' areas join ARV' );
+	assert.match( roads, /ARV\.filter\( q => \( q\.t === 1 \|\| q\.t === 2 \) && ! q\.nb \)/, 'but not GRID4\'s pav4 (this chunk\'s own carriageway)' );
+	console.log( 'areas over a chunk seam: ok' );
 
 }
 console.log( 'map invariants: ok' );

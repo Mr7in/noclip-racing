@@ -746,3 +746,13 @@ paths:
 - Sleepers now take their height off the bed's edges at their own place, linear across (`bedY`, Builder.rect's new `yAt`), and lie at 0.14 (5.5 cm over the bed): along the track the bed is two triangles a step
   and still bends away by up to ~2 cm. 23 squares old / new: sleeper pairs 287 -> 49 m2, all pairs 1 724 -> 1 486 m2. Left: switches, where two tracks' beds overlap (-835,66). Physics unchanged (sleepers are
   not in `c.upY`). The bridges' sleepers (structures.js) use the same `bedAt` for bed and sleepers and were not touched. Test: invariants.mjs 44, golden.json 2 places.
+
+## Areas over a chunk seam: public/area-over.json (map health flat, 22 Dec 2026, late afternoon)
+- The base map's polygons are cut at every chunk's edge, but an OSM car park (area type 3) is listed whole in one chunk and runs on into the next. `underOf` (the area loop's `RANK`) knew only its own chunk's areas,
+  so where such a car park reached over the next chunk's paved yard, island or footway the two were laid and crossed (parking / paving, -3287,3241: the car park's asphalt ran 25 m over the paving; -2687,-1262).
+- `node scripts/areas/cross-areas.mjs` -> public/area-over.json (31 kB): per chunk, the neighbours' higher areas one of its own areas reaches under (175 on the map, ~1 960 m2 of overlap; walkfix's left-out pieces
+  not counted), `chk` = the chunk's own area count. roads.js puts them into `ARV` with `nb`: only `underOf` uses them (not GRID4's `pav4`, not the service ways' `pave`). **Run it again after a map build**:
+  invariants.mjs 45 fails when the file is not the packed map's.
+- 12 squares old / new code: parking / paving 109 -> 41 m2, all pairs 872 -> 800 m2; one pair up (-1_1 paving / world.ground 14.7 -> 19: the ground under the paving at -1,1080 that the car park had hidden).
+  lanes.py and holes.py the same 12: no new place (-1_1's -525.9,940.4 is the same with the old code). Pictures before / after at 2 places. Test: invariants.mjs 45, golden.json 2 places.
+

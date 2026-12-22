@@ -48,6 +48,9 @@ const inPoly = ( P, x, z ) => { let r = false; for ( let a = 0, b = P.length - 2
 // base map pavements the robot found lying on lanes beside a deck (scripts/sweep/neardeck-walks.py -> public/walkfix.json)
 let WALKFIX = null;
 const walkFix = () => WALKFIX || ( WALKFIX = fetch( './walkfix.json' ).then( r => r.ok ? r.json() : null ).catch( () => null ) );
+// a neighbour's higher areas that one of this chunk's own areas runs on under, over the seam (scripts/areas/cross-areas.mjs -> public/area-over.json, 22 Dec 2026)
+let AREAOVER = null;
+const areaOver = () => AREAOVER || ( AREAOVER = fetch( './area-over.json' ).then( r => r.ok ? r.json() : null ).catch( () => null ) );
 const deckExt = () => DECKEXT || ( DECKEXT = /nodeckext/.test( location.search ) ? Promise.resolve( null ) : fetch( './deckext.json' ).then( r => r.ok ? r.json() : null ).catch( () => null ) ); // ?nodeckext: the map as built (to compare)
 import { models, LENS, LENS_Z } from './props.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -1941,7 +1944,7 @@ export class Roads {
 
 		};
 
-		Promise.all( [ chunkJson( 'o', kx, ky ).catch( () => null ), paintFor( c.e0, c.n0 ), parkFor( c.e0, c.n0 ), wallsFor( c.e0, c.n0 ), deckExt(), walkFix() ] ).then( ( [ d, paint, park, wl, dx, wf ] ) => {
+		Promise.all( [ chunkJson( 'o', kx, ky ).catch( () => null ), paintFor( c.e0, c.n0 ), parkFor( c.e0, c.n0 ), wallsFor( c.e0, c.n0 ), deckExt(), walkFix(), areaOver() ] ).then( ( [ d, paint, park, wl, dx, wf, ao ] ) => {
 
 			// bridges the map built too short, made as long as the lidar says (scripts/bridges/extend-decks.py): the chunk's
 			// changed parts laid over it, when the chunk is the one the patch was made for
@@ -1962,6 +1965,8 @@ export class Roads {
 			if ( d ) wayIds( d, c.e0, c.n0 ); // before any hand list by way id (after the extended decks above, which know the pack's own numbers)
 			if ( d ) underAt( d ); // way-tunnels.json entries found by place (the west's ids change with every build)
 			levelTram( d ); // tram beds on bridges, level with the carriageways beside them
+			// areas of the neighbours this chunk's own areas reach under (an OSM car park listed whole here running on over a paved yard there): only for underOf, where the list was made for this pack
+			{ const O = ao && ao[ key ]; if ( O && d && O.chk === ( d.a || [] ).length ) d.ao = O.a; }
 			// pavements on lanes (walkfix): left out where the chunk is the one the list was made for
 			const F = wf && wf[ key ];
 			if ( F && d && F.chk && F.chk[ 0 ] === ( d.w || [] ).length && F.chk[ 1 ] === ( d.a || [] ).length && F.chk[ 2 ] === ( ( d.sw || {} ).i || [] ).length && F.chk[ 3 ] === ( ( d.swa || {} ).i || [] ).length ) {
@@ -3504,6 +3509,15 @@ export class Roads {
 			ARV.push( { r: RANK[ type ], t: type, flat, x0, x1, z0, z1 } );
 
 		}
+		// (22 Dec 2026) the neighbours' areas over the seam: an OSM car park (type 3) is listed whole in one chunk, the base map's paving is cut at the chunk's edge, so the car park ran on
+		// over the next chunk's paved yard and the two crossed (flat.py: parking / paving, -3287,3241; -2687,-1262). Only underOf asks them (`nb`): the other users of ARV lay this chunk's own surfaces.
+		for ( const [ type, flat ] of d.ao || [] ) {
+
+			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+			for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
+			ARV.push( { r: RANK[ type ], t: type, flat, x0, x1, z0, z1, nb: true } );
+
+		}
 		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 		const inFlat = ( flat, x, z ) => {
 
@@ -3533,7 +3547,7 @@ export class Roads {
 		// (22 Dec 2026) The base map's carriageway (type 4, laid on GRID4) under a paved yard, square or island of the base map (types 1, 2): the two lay on
 		// different grids and crossed a cm over, a cm under (flat.py: asphalt / paving, 3861,-1165; 7408,-275; -4907,2096). The paving wins, as RANK has it: GRID4 lays
 		// nothing there, but keeps its part within 1.5 m of a street (as a yard does: the paving's edge must not stand as a step on a lane). Only the picture.
-		{ const P4 = ARV.filter( q => q.t === 1 || q.t === 2 ); // (not the footways 5, 6: a footway on another level, a bridge or a tunnel, lies over the carriageway it crosses, otherLevelOf)
+		{ const P4 = ARV.filter( q => ( q.t === 1 || q.t === 2 ) && ! q.nb ); // (not the footways 5, 6: a footway on another level, a bridge or a tunnel, lies over the carriageway it crosses, otherLevelOf)
 			if ( P4.length ) { const BK = new Map(), key = ( i, j ) => i * 100003 + j;
 				for ( const q of P4 ) for ( let i = Math.floor( q.x0 / 25 ); i <= Math.floor( q.x1 / 25 ); i ++ ) for ( let j = Math.floor( q.z0 / 25 ); j <= Math.floor( q.z1 / 25 ); j ++ ) { const k = key( i, j ); let L = BK.get( k ); if ( ! L ) BK.set( k, L = [] ); L.push( q ); }
 				const lane = onRoad ? ( x, z ) => onRoad( x, z ) || onRoad( x + 1.5, z ) || onRoad( x - 1.5, z ) || onRoad( x, z + 1.5 ) || onRoad( x, z - 1.5 ) : null;
@@ -4200,7 +4214,7 @@ export class Roads {
 			// (22 Dec 2026) The base map's asphalt footway (type 5, RANK 2) too: a service way laid over one crossed it the same way (flat.py: asphalt / walk,
 			// 6045,-283; 2543,290; 1222,-1158). The base map is kerb-exact, the way's width a guess: the footway wins.
 			const pave = kind === 3 && ! surf && type === 0 ? ( () => { let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
-				const P = ARV.filter( q => q.r >= 2 && q.x0 < x1 + hw && q.x1 > x0 - hw && q.z0 < z1 + hw && q.z1 > z0 - hw ); return P.length ? P : null; } )() : null;
+				const P = ARV.filter( q => q.r >= 2 && q.x0 < x1 + hw && q.x1 > x0 - hw && q.z0 < z1 + hw && q.z1 > z0 - hw && ! q.nb ); return P.length ? P : null; } )() : null;
 			const sunk0 = pave ? ( x, z ) => { for ( const q of pave ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return PAVE_SINK; return 0; } : null;
 			const lose = RIBS && ! w[ 10 ] && kind <= 3 && surf !== 2 ? ( surf ? surfLoses( kind ) : asphLoses( kind ) ) : null; // (setts only: a gravel lane's sunk end crossed the junction hull in the band where it slopes, -21465,-144)
 			const sunk1 = lose ? ( sunk0 ? ( x, z ) => Math.max( sunk0( x, z ), lose( x, z ) ) : lose ) : sunk0;

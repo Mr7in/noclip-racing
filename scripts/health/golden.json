@@ -950,5 +950,19 @@
   "z": 1457,
   "what": "railway sleepers crossed the ballast bed at Ülemiste (detector 4)",
   "check": "flat.py: roads.gravel / roads.sleeper under 8 m2 in square 6_1 (was 23 m2)"
+ },
+ {
+  "id": "area-over-seam-mustamae",
+  "x": -3287,
+  "z": 3241,
+  "what": "an OSM car park listed in the next chunk ran on over a paved yard over the seam and crossed it (detector 4)",
+  "check": "flat.py: roads.parking / roads.paving under 5 m2 in square -5_4 (was 34 m2)"
+ },
+ {
+  "id": "area-over-seam-kopli",
+  "x": -2687,
+  "z": -1262,
+  "what": "an OSM car park listed in the next chunk ran on over a paved yard over the seam and crossed it (detector 4)",
+  "check": "flat.py: roads.parking / roads.paving under 5 m2 in square -4_-2 (was 29 m2)"
  }
 ]
