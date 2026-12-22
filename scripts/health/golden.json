@@ -796,5 +796,26 @@
   "z": 468.8,
   "what": "sett lane (way 4952) ending in the main street's asphalt (23458)",
   "check": "flat.py: no roads.asphalt / roads.cobble place over 10 m2 here"
+ },
+ {
+  "id": "gravel-yard-637",
+  "x": -637.3,
+  "z": 2170.3,
+  "what": "gravel service way 21362 across an OSM car park and a base map yard",
+  "check": "flat.py: no roads.gravel / roads.parking place over 10 m2 here"
+ },
+ {
+  "id": "setts-yard-1194",
+  "x": 1194.3,
+  "z": 219.8,
+  "what": "sett service way 22006 across a base map asphalt yard",
+  "check": "flat.py: no roads.cobble / roads.parking place over 10 m2 here"
+ },
+ {
+  "id": "gravel-yard-1087",
+  "x": 1087.3,
+  "z": 465.8,
+  "what": "gravel service way 19166 across a base map asphalt yard",
+  "check": "flat.py: no roads.gravel / roads.parking place over 10 m2 here"
  }
 ]

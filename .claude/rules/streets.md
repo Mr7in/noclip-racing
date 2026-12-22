@@ -697,3 +697,11 @@ paths:
   Masks 1 m in, not 0.5: a sett lane running alongside a main street 0.4 m into it tilted at an island's kerb (1859,759, 0.16 m in lanes.py). Sinking the hull twice where the loser sank made it worse.
 - 14 squares: overlapping surfaces 14 349 -> 14 209 m2 in the city, asphalt / cobble in 0_0 51 -> 27 m2; lanes.py and holes.py the same. Square 0_0 jumps 285 / 565 m2 run to run on
   either code (a texture at Vabaduse väljak, `Standard#ffffff+map`, 284.8 m2, in or out). Test: invariants.mjs 35, golden.json 2 places.
+
+## Yards and car parks under a gravel or sett street (22 Dec 2026)
+- flat.py: a service way of gravel or setts (OSM `surface`, kind 3) across a base map asphalt yard (type 0) or OSM car park (type 3) lay on the street raster, the yard
+  draped on the ground: the two crossed a cm over, a cm under (gravel / parking 655 m2 in the city, -637,2170; 1087,466; setts 1194,220). roads.js area loop `underS`:
+  the yard is left out under the surfaced ribbon (`inRibS`), split down to ~1 m at its edge as for other overlapping areas. Only the picture changes.
+- Tried first and dropped: sinking the street PAVE_SINK under the yard. It then lay level with the base map carriageway (`sinkS`) and the junction hull (`hullSinks`),
+  both already 6 cm under a surfaced street: asphalt / gravel +130 m2, asphalt / cobble +83 m2 in 13 squares; keeping 2 m off them still left it worse.
+- Checked: 13 squares old / new code, 2 066 -> 1 584 m2, no pair rose; lanes.py and holes.py the same places; pictures before / after at 3 places (headless shows no flicker). Test: invariants.mjs 36.

@@ -3642,7 +3642,11 @@ export class Roads {
 			// map is kerb-exact, the hulls are not: the base map wins (7.3 cm, and a stronger polygon offset in paving / walk).
 			if ( type === 5 ) { const m = markOf( B.walk ); B.walk.polygon( flat, 0.073, fy, cy, wallCut, 36, under, onRoad ); yield* offLane( B.walk, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 1, raisedMask, other ); continue; } // asphalt footway (Tallinn base map)
 			if ( type === 6 ) { const m = markOf( B.paving ); B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, other, onRoad ); yield* offLane( B.paving, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, raisedMask, other ); continue; } // paved footway (Tallinn base map)
-			if ( type === 0 || type === 3 ) { const m = markOf( B.parking ), l = type === 3 ? 0.074 : 0.05; B.parking.polygon( flat, l, fy, cy, wallCut, 36, under, onRoad ); yield* offLane( B.parking, m, l, GRIDS ); if ( ! c.alive ) return; fillPoly( flat, 1, null, ovr ); }
+			// (22 Dec 2026) A service way of gravel or setts (OSM `surface`) across a yard or car park lay on the street's raster, the yard draped on the ground: the two
+			// crossed a cm over, a cm under and gravel showed in the car park in blotches (flat.py: gravel / parking 655 m2, -637,2170; 1087,466; setts 1194,220).
+			// The yard is left out under such a street (only the picture: the car is on the street's raster there)
+			const underS = inRibS && ( type === 0 || type === 3 ) ? ( under ? ( x, z ) => under( x, z ) || inRibS( x - ox, oz - z ) : ( x, z ) => inRibS( x - ox, oz - z ) ) : under;
+			if ( type === 0 || type === 3 ) { const m = markOf( B.parking ), l = type === 3 ? 0.074 : 0.05; B.parking.polygon( flat, l, fy, cy, wallCut, 36, underS, onRoad ); yield* offLane( B.parking, m, l, GRIDS ); if ( ! c.alive ) return; fillPoly( flat, 1, null, ovr ); }
 			else if ( type === 1 ) { const m = markOf( B.paving ); B.paving.polygon( flat, 0.073, fy, cy, wallCut, 36, ovr, onRoad ); yield* offLane( B.paving, m, 0.073, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, null, ovr ); }
 			else { const m = markOf( B.paving ); B.paving.polygon( flat, 0.0735, fy, cy, wallCut, 36, ovr, onRoad ); yield* offLane( B.paving, m, 0.0735, GRIDP ); if ( ! c.alive ) return; fillPoly( flat, 2, raisedMask, ovr ); } // traffic islands: drawn flat and driveable (they were 16 cm proud with no ground under them, so the car sank into them)
 

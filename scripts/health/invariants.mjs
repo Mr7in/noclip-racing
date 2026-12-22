@@ -603,4 +603,15 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'asphalt street vs setts street: ok' );
 
 }
+// 36. A base map asphalt yard (type 0) or OSM car park (type 3) is left out under a car way of gravel or setts (OSM `surface`, inRibS) (22 Dec 2026, detector 4: the yard
+// draped on the ground and the street on its raster crossed a cm over, a cm under; 13 squares gravel / parking -369 m2, setts / parking -113 m2, all 2 066 -> 1 584 m2,
+// -637,2170; 1087,466; 1194,220). Sinking the street 6 cm instead did not work: it then lay level with the carriageway and the junction hull sunk under it (+130 m2).
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /const underS = inRibS && \( type === 0 \|\| type === 3 \) \? \( under \? \( x, z \) => under\( x, z \) \|\| inRibS\( x - ox, oz - z \) : \( x, z \) => inRibS\( x - ox, oz - z \) \) : under;/, 'yards leave out the surfaced ribbon (underS)' );
+	assert.match( roads, /B\.parking\.polygon\( flat, l, fy, cy, wallCut, 36, underS, onRoad \)/, 'the yard is laid with underS' );
+	console.log( 'yards under gravel and setts streets: ok' );
+
+}
 console.log( 'map invariants: ok' );
