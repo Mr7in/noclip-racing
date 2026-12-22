@@ -9,6 +9,7 @@ export const KINDS = {
 	gym: { col: '#2fd6d0', name: 'Vigursõit', act: 'Peatu ringis, et alustada' },
 	sprint: { col: '#43d16a', name: 'Sprint', act: 'Peatu ringis, et alustada' },
 	drift: { col: '#ff4f9a', name: 'Drift', act: 'Peatu ringis: 3-2-1 ja 4 minutit' },
+	drag: { col: '#ff8f1f', name: 'Kiirendus', act: '' }, // amber like the start lights; no pillar, it starts from the menu (src/drag.js)
 	view: { col: '#3b9dff', name: 'Vaatekoht', act: 'Peatu ringi keskel' },
 	jump: { col: '#f4f7fb', name: 'Hüpe', act: 'Peatu ringis: auto viiakse torni tippu' }, // white: the ski jump (src/skijump.js)
 	fb: { col: '#c8f03c', name: 'Jalgpall', act: 'Peatu ringis: 2 minutit, löö väravaid' }, // lime: car football in A. Le Coq Arena (src/football.js)
@@ -29,6 +30,7 @@ export const kindCol = ( k, done = false ) => done ? DONE_COL : ( KINDS[ k ] || 
 // the icons (48 x 48, stroked with currentColor like the menu's)
 const P = {
 	circuit: '<path d="M10 34C5 24 12 10 24 10s15 4 14 12-8 6-8 12 8 6 8 6"/>',
+	drag: '<path d="M16 5h16v38H16z"/><circle cx="24" cy="13" r="3.6"/><circle cx="24" cy="24" r="3.6"/><circle cx="24" cy="35" r="3.6"/>',
 	sprint: '<circle cx="10" cy="36" r="4"/><circle cx="38" cy="12" r="4"/><path d="M13 33Q30 30 24 24T35 15" stroke-dasharray="4 3.5"/>',
 	gym: '<path d="M19 9h10l8 27H11zM15.5 21h17M13 30h22M6 40h36"/>',
 	drift: '<circle cx="24" cy="24" r="16" stroke-dasharray="4 3.5"/><path d="M13 32Q22 10 36 28"/><path d="M33 22l3 6-6 1"/>',

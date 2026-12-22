@@ -14,6 +14,7 @@ import { along, climb, onTerrace, STEPS, FALLS, PENALTY, DECK_Y } from './teleto
 import { Beacons } from './beacons.js';
 import SJ from './street-jumps.json';
 // street jumps: crests on real streets with their own record (src/street-jumps.json, Kaardipatrull mxn0bvhe, 17 Dec 2026)
+import * as DR from './drag-core.js';
 export const STREET_JUMPS = SJ.jumps;
 
 // The drift challenge (Martin, 6 Dec 2026): stop inside a drift area (or start it from the menu), 3-2-1, then four minutes to
@@ -57,6 +58,9 @@ const b64 = {
 const AMBER = 0xf4c27a, RED = 0xe0442e, CYAN = 0x6fd6ff;
 
 const T_OFF = ( r, v ) => ! r.bad && r.state === 'run' && !! r.T.off && r.T.off( v );
+
+// a drag run's time, to the thousandth like a real time slip
+export const fmtDrag = t => isFinite( t ) ? t.toFixed( 3 ) + ' s' : '-';
 
 export class Game {
 
@@ -264,7 +268,7 @@ export class Game {
 		const pick = this.ghostPick && this.ghostPick.track === id ? this.ghostPick : null;
 		r.ghost = this.rivalMode === 'off' && ! pick ? null : own; r.rival = null; r.gi = 0; r.gd = null;
 		this.ghostAs( r.ghost ? ( r.best && r.best.car ) || this.vehicle.spec.id : null, r.ghost ? this.paintOf && this.paintOf( ( r.best && r.best.car ) || this.vehicle.spec.id ) : null );
-		this.ghostTag( r.ghost && r.best ? tr( 'Sinu parim' ) + ' | ' + fmtTime( r.best.t ) : '' );
+		this.ghostTag( r.ghost && r.best ? tr( 'Sinu parim' ) + ' | ' + ( r.fmt || fmtTime )( r.best.t ) : '' );
 		if ( ! this.fetchRival || ( ! pick && ( this.rivalMode === 'off' || this.rivalMode === 'own' ) ) ) return;
 		const R = await this.fetchRival( id, pick ? { u: pick.u } : this.rivalMode === 'rival' ? { rival: true } : undefined );
 		if ( this.run !== r || ! R || ! R.data ) return;
@@ -273,7 +277,7 @@ export class Game {
 		try { r.ghost = b64.dec( R.data ); } catch { return; }
 		r.rival = { name: R.username, t, car: R.car }; r.gi = 0; r.gd = null;
 		this.ghostAs( R.car, R.paint );
-		this.ghostTag( R.username + ' | ' + fmtTime( t ) );
+		this.ghostTag( R.username + ' | ' + ( r.fmt || fmtTime )( t ) );
 		this.panel();
 
 	}
@@ -322,13 +326,14 @@ export class Game {
 
 		const G0 = r.ghost, k = r.t / 0.1, i = Math.floor( k ), cnt = G0.length / 7;
 		if ( r.state === 'run' ) this.ghostGap( r );
-		if ( r.state !== 'run' || i + 1 >= cnt ) { this.ghost.visible = false; return; }
+		if ( ( r.state !== 'run' && r.state !== 'brake' ) || r.rolling || i + 1 >= cnt ) { this.ghost.visible = false; return; }
 		const a = i * 7, b = a + 7, f = k - i, [ qa, qb ] = this._q;
 		this.ghost.position.set( G0[ a ] + ( G0[ b ] - G0[ a ] ) * f, G0[ a + 1 ] + ( G0[ b + 1 ] - G0[ a + 1 ] ) * f, G0[ a + 2 ] + ( G0[ b + 2 ] - G0[ a + 2 ] ) * f );
+		if ( r.goff ) { this.ghost.position.x += r.goff[ 0 ]; this.ghost.position.z += r.goff[ 1 ]; } // a drag race: in the lane beside
 		qa.set( G0[ a + 3 ], G0[ a + 4 ], G0[ a + 5 ], G0[ a + 6 ] ); qb.set( G0[ b + 3 ], G0[ b + 4 ], G0[ b + 5 ], G0[ b + 6 ] );
 		this.ghost.quaternion.slerpQuaternions( qa, qb, f );
 		const d = this.ghost.position.distanceTo( this.vehicle.pos );
-		this.ghost.visible = d > 4;
+		this.ghost.visible = d > ( r.goff ? 2 : 4 );
 		this.tag.visible = !! this.tagText && d > 9 && d < 450;
 
 	}
@@ -397,6 +402,130 @@ export class Game {
 		this.setRoute( null, [ S.b ] );
 		this.hold = true;
 		this.panel();
+
+	}
+
+	// ---------- the drag race (src/drag.js, src/drag-core.js; .claude/rules/drag.md) ----------
+	// Rocca al Mare's car park, 201 m from a standstill, by hand shifts only. The car is held on the line with the clutch out: the
+	// throttle revs it (src/launch.js grades the revs), the GEAR UP button lets it go. Before the green = a false start.
+	// r.state: spawn, count (r.lt: seconds from the first amber), run, brake (over the line, rolling out), foul, done.
+	startDrag() {
+
+		const v = this.vehicle;
+		if ( ! DR.canDrag( v.spec ) ) { this.toast && this.toast( t( 'Sellel autol pole käike. Vali kiirenduseks teine auto.' ) ); return false; }
+		this.stop();
+		const [ x, z ] = DR.at( DR.START - 2.3, DR.LANES[ 0 ] ), off = DR.LANES[ 1 ] - DR.LANES[ 0 ];
+		this.run = { type: 'drag', id: DR.BOARD, name: 'Rocca al Mare', t: 0, best: this.best( DR.BOARD ), state: 'spawn', lt: - 9, ghost: null, rival: null, rec: [], recT: 0, fmt: fmtDrag,
+			goff: [ - DR.UZ * off, DR.UX * off ], shifts: [], splits: [], still: 0 };
+		this.onRun && this.onRun();
+		this.pickGhost( this.run, DR.BOARD );
+		this.goTo( x, z, DR.YAW, true );
+		this.setRoute( null );
+		this.hold = true;
+		this.panel();
+		return true;
+
+	}
+
+	// the lever in a drag race (vehicle.js shift): false = nothing happens, a number = the seconds the change takes
+	dragShift( d, moves ) {
+
+		const r = this.run;
+		if ( ! r || r.type !== 'drag' ) return null;
+		if ( r.state === 'foul' || r.state === 'spawn' ) return false;
+		if ( r.state === 'count' ) {
+
+			if ( d < 0 || r.lt < 0 ) return false; // before the first amber a press means nothing
+			if ( ! DR.lights( r.lt ).green ) {
+
+				r.state = 'foul'; r.foulT = 1.8; this.drag.setLights( 0, false, true );
+				this.pop( t( 'VALESTART' ), 'bad', 1.7, `${t( 'liiga vara' )} ${( DR.AMBER_GAP * 3 - r.lt ).toFixed( 3 )} s` );
+				this.audio.clack && this.audio.clack( 1 );
+				return false;
+
+			}
+			r.react = r.lt - DR.AMBER_GAP * 3; r.state = 'run'; r.t = 0; r.rolling = true; this.hold = false; this.el.count.style.display = 'none';
+			return false;
+
+		}
+		if ( r.state !== 'run' || d < 0 || ! moves ) return null;
+		const v = this.vehicle, g = DR.grade( v.spec, v.gear, v.rpm || 0 );
+		r.shifts.push( g );
+		return this.drag.shifted( v.spec, g );
+
+	}
+
+	dragRun( r, dt ) {
+
+		const v = this.vehicle, p = v.pos, [ s, c ] = DR.sc( p.x, p.z ), G = this.drag;
+		if ( r.state === 'spawn' ) {
+
+			// on the line, wheels down: the lights come after a moment that is never quite the same
+			G.show(); this.onBox && this.onBox( true ); v.onShift = ( d, m ) => this.dragShift( d, m ); v.gear = 1;
+			r.s0 = s; r.lt = - 2.2 - Math.random() * 1.2; r.state = 'count';
+
+		}
+		if ( r.state === 'foul' ) { if ( ( r.foulT -= dt ) <= 0 ) this.startDrag(); return; }
+		if ( r.state === 'count' ) {
+
+			r.lt += dt; const L = DR.lights( r.lt ); G.setLights( L.amber, L.green, false );
+			if ( L.amber !== r.amber ) { r.amber = L.amber; if ( L.amber ) this.audio.clack && this.audio.clack( 0.7 ); }
+			const k = this.keyName ? this.keyName( 'up' ) : '';
+			G.note( L.green ? `${t( 'KÄIK ÜLES' )}${k ? ' | ' + k : ''}` : `${t( 'Roheline tuli: käik üles' )}${k ? ' (' + k + ')' : ''}`, L.green ? 'perfect' : '' );
+			r.cut = 0; G.step( dt, v, false, true ); r.dist = DR.DIST;
+			return;
+
+		}
+		r.cut = G.step( dt, v, r.state === 'run' );
+		// hands off the wheel: the car holds the middle of its lane (the car park falls a little to the right and the lane is 3.7 m wide)
+		{ const e = DR.YAW + Math.max( - 0.05, Math.min( 0.05, ( c - DR.LANES[ 0 ] ) * 0.03 ) ) - v.yaw; r.aim = Math.max( - 0.5, Math.min( 0.5, Math.atan2( Math.sin( e ), Math.cos( e ) ) * 3 ) ); }
+		const F = DR.ROLL + DR.DIST, d = s - r.s0, vs = Math.max( 0.5, ( v.vel.x * DR.UX + v.vel.z * DR.UZ ) );
+		if ( r.state === 'run' ) {
+
+			r.dist = Math.max( 0, F - d );
+			// the clock starts when the front wheel has left the beam; crossings are worked out inside the frame, not to its end
+			if ( r.rolling ) { r.t = 0; if ( d < DR.ROLL ) return; r.rolling = false; r.t = Math.min( dt, ( d - DR.ROLL ) / vs ); }
+			else r.t += dt;
+			if ( ! r.bad && ( c < DR.MID - 0.6 || c > 9.6 ) ) { r.bad = true; this.pop( t( 'RAJALT VÄLJAS' ), 'bad', 2, t( 'see sõit ei loe' ) ); }
+			this.record( r, dt );
+			for ( const [ n, m ] of DR.SPLITS ) if ( ! r.splits.some( q => q[ 0 ] === n ) && d >= DR.ROLL + m ) r.splits.push( [ n, r.t - ( d - DR.ROLL - m ) / vs ] );
+			this.placeGate( this.gateF, { ...this.dragFinish(), y: p.y, yaw: DR.YAW }, 9.4 );
+			if ( d >= F ) this.dragDone( r, r.t - ( d - F ) / vs, vs * 3.6 );
+			else if ( s > DR.END || d < - 4 || r.t > 60 ) { this.pop( t( 'SÕIT KATKES' ), '', 2 ); this.startDrag(); return; }
+
+		} else if ( r.state === 'brake' ) {
+
+			r.after += dt; r.t += dt;
+			r.still = Math.hypot( v.vel.x, v.vel.z ) < 1.5 ? r.still + dt : 0;
+			if ( r.still > 0.3 || r.after > 7 ) { r.state = 'done'; r.after = 0; if ( r.out ) this.onFinish && this.onFinish( r.out ); else this.startDrag(); return; }
+
+		} else if ( ( r.after += dt ) > 3 ) { this.stop(); return; }
+		if ( r.ghost ) this.showGhost( r ); else this.ghost.visible = false;
+
+	}
+
+	dragFinish() { const [ x, z ] = DR.at( DR.START + DR.DIST, DR.MID ); return { x, z }; }
+
+	dragDone( r, time, kmh ) {
+
+		const id = this.vehicle.spec.id;
+		r.state = 'brake'; r.after = 0; this.gateF.visible = false;
+		this.drag.note( t( 'PIDURDA' ), 'early' );
+		if ( r.bad ) { this.pop( t( 'SEE SÕIT EI LOE' ), 'bad', 3, t( 'püsi oma rajal' ) ); return; }
+		const prev = r.best ? r.best.t : null, isBest = prev === null || time < prev, X = this.xp, n = r.shifts.filter( q => q === 'perfect' ).length;
+		if ( X ) {
+
+			X.award( 'drag' ); if ( n ) X.award( 'shift', n * 5, 'Ideaalne vahetus' );
+			if ( isBest && prev !== null ) X.award( 'best' );
+
+		}
+		const rival = r.rival;
+		if ( rival && time < rival.t ) { X && X.award( 'rival', 1, t( 'Vastane alistatud' ) + ' | ' + rival.name ); r.won = true; }
+		this.onTime && this.onTime( r.id, time, id, this.recData( r.rec ) );
+		if ( isBest ) { r.best = { t: time, car: id }; this.store.set( 'best.' + r.id, r.best ); this.saveGhost( r.id, r.rec, time, id ); }
+		this.pop( fmtDrag( time ), isBest || r.won ? 'good' : '', 3.5, [ Math.round( kmh ) + ' km/h', rival ? `${t( r.won ? 'VÕIT' : 'KAOTUS' )} ${Math.abs( time - rival.t ).toFixed( 3 )} s` : '', isBest && prev !== null ? t( 'UUS PARIM' ) : '' ].filter( Boolean ).join( ' | ' ) );
+		this.audio.bov && this.audio.bov( 1 );
+		r.out = { kind: 'drag', id: r.id, name: r.name + ' | 201 m', t: time, prev, isBest, react: r.react, splits: r.splits.slice(), kmh, shifts: r.shifts.slice(), rival: rival ? { name: rival.name, t: rival.t } : null };
 
 	}
 
@@ -670,6 +799,7 @@ export class Game {
 		else if ( r.type === 'drift' ) this.startDrift( r.idx );
 		else if ( r.type === 'skijump' ) this.startSkiJump();
 		else if ( r.type === 'fb' ) { if ( r.mp ) return false; this.startFootball(); }
+		else if ( r.type === 'drag' ) this.startDrag();
 		else this.startCircuit( r.idx, r.rev );
 		return true;
 
@@ -677,6 +807,7 @@ export class Game {
 
 	stop() {
 
+		if ( this.run && this.run.type === 'drag' ) { this.drag.hide(); this.vehicle.onShift = null; this.onBox && this.onBox( false ); }
 		this.run = null; this.hold = false;
 		if ( this.skijump ) this.skijump.setLight( 'off' );
 		if ( this.football ) { this.football.match( false ); if ( this.football.mp.joined ) { this.football.netLeave(); this.onTeams && this.onTeams( null ); } }
@@ -747,6 +878,7 @@ export class Game {
 		const r = this.run;
 		if ( ! r ) return false;
 		if ( r.type === 'sprint' ) { this.startSprint( this.data.sprints.indexOf( r.S ) ); return true; }
+		if ( r.type === 'drag' ) { this.startDrag(); return true; }
 		if ( r.type === 'drift' ) return false; // a normal respawn on the street, the clock keeps running
 		const g = r.gates[ ( r.next + r.gates.length - 1 ) % r.gates.length ];
 		if ( r.T && r.T.tower ) { this.towerBack( r ); return true; }
@@ -811,7 +943,8 @@ export class Game {
 		this.t += dt;
 		const v = this.vehicle, p = v.pos, kmh = Math.abs( v.speed ) * 3.6;
 		const r = this.run;
-		if ( r && ! spawning ) {
+		if ( r && ! spawning && r.type === 'drag' ) this.dragRun( r, dt );
+		else if ( r && ! spawning ) {
 
 			if ( r.state === 'spawn' ) { r.state = 'count'; r.count = 3.2; }
 			if ( r.state === 'count' ) {
@@ -1538,6 +1671,15 @@ export class Game {
 
 			const left = Math.max( 0, r.dur - r.t );
 			e.innerHTML = `<small>${t( 'AUTOJALGPALL' )} | A. Le Coq Arena</small><b>${r.score}</b><i>${fmtTime( left ).replace( /\.\d+$/, '' )} | ${t( 'rekord' )} ${r.best || '-'}</i>${r.out > 3 && r.state === 'run' ? `<em class="dtag">${t( 'TAGASI AREENILE' )} | ${Math.ceil( 15 - r.out )} s</em>` : ''}`;
+			return;
+
+		}
+
+		if ( r.type === 'drag' ) {
+
+			const T = r.state === 'brake' || r.state === 'done' ? r.out ? r.out.t : null : r.t, b = r.rival;
+			e.innerHTML = `<small>${t( 'KIIRENDUS' )} | 201 m</small><b>${T === null ? '-' : T.toFixed( 3 )}</b><i>${t( 'parim' )} ${r.best ? fmtDrag( r.best.t ) : '-'}${r.react !== undefined ? ' | ' + t( 'reaktsioon' ) + ' ' + r.react.toFixed( 3 ) + ' s' : ''}</i>`;
+			if ( b ) { const x = document.createElement( 'em' ); x.className = 'rival'; x.textContent = t( 'VASTANE' ) + ' | ' + b.name + ' | ' + fmtDrag( b.t ); e.append( x ); }
 			return;
 
 		}

@@ -405,6 +405,24 @@
   #launch.in .lc-zone { background:rgba(74,222,128,.8); } #launch.hi .lc-needle { background:#ff6a5a; }
   #launch small { display:block; margin-top:8px; font:600 14px 'Barlow Condensed',sans-serif; letter-spacing:.24em; text-transform:uppercase; color:#dfe3e8; text-shadow:0 2px 10px rgba(0,0,0,.9); }
   #launch.done .lc-bar { display:none; } #launch.done small { font-size:18px; }
+  /* the drag race (src/drag.js): the lights, the gear and a wide rev bar with its green zone */
+  #drag { position:absolute; left:50%; bottom:max(2.4vh,14px); transform:translateX(-50%); width:min(560px,44vw); display:none; pointer-events:none; }
+  #drag.on { display:block; } #drag.on ~ #launch, #launch:has(~ #drag.on) { display:none !important; }
+  .dg-main { display:flex; align-items:center; gap:12px; }
+  .dg-gear { flex:none; width:.8em; text-align:right; font:italic 700 46px/1 'Barlow Condensed',sans-serif; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.8); }
+  .dg-bar { position:relative; flex:1; height:26px; background:rgba(11,12,16,.74); border:1px solid rgba(255,255,255,.28); transform:skewX(-8deg); overflow:hidden; }
+  .dg-bar i { position:absolute; top:0; bottom:0; left:0; }
+  .dg-fill { width:0; background:#e8ebef; opacity:.82; }
+  .dg-zone { background:rgba(74,222,128,.5); border-left:2px solid #4ade80; border-right:2px solid #4ade80; }
+  #drag.in .dg-fill { background:#4ade80; opacity:1; } #drag.hi .dg-fill { background:#ff5a4a; opacity:1; }
+  .dg-low { display:flex; align-items:center; justify-content:center; gap:14px; min-height:34px; margin-top:6px; }
+  .dg-tree { display:none; gap:7px; } #drag.start .dg-tree { display:flex; }
+  .dg-tree i { width:18px; height:18px; border-radius:50%; background:#2a1c05; border:2px solid rgba(255,255,255,.28); }
+  .dg-tree i.g { background:#06250d; } .dg-tree i.r { background:#2a0707; }
+  .dg-tree i.on { background:#ffa51f; box-shadow:0 0 16px #ffa51f; } .dg-tree i.g.on { background:#35f06a; box-shadow:0 0 20px #35f06a; } .dg-tree i.r.on { background:#ff3a2e; box-shadow:0 0 20px #ff3a2e; }
+  #drag small { font:600 19px/1.15 'Barlow Condensed',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#eef1f5; text-shadow:0 2px 10px rgba(0,0,0,.9); }
+  #drag small.perfect { color:#4ade80; font-size:26px; } #drag small.good { color:var(--acc2); font-size:24px; } #drag small.early, #drag small.late { color:#ff8a7a; font-size:24px; }
+  body.touch #drag { bottom:auto; top:clamp(96px,26vh,200px); width:min(440px,50vw); } body.touch .dg-gear { font-size:36px; } body.touch .dg-bar { height:20px; }
   #launch.perfect small { color:#4ade80; } #launch.good small { color:var(--acc2); } #launch.high small, #launch.low small { color:#ff8a7a; }
   #card { position:absolute; left:32px; bottom:36%; opacity:0; transition:opacity .8s; border-left:3px solid var(--acc2); padding:4px 16px; text-shadow:0 2px 14px rgba(0,0,0,.9); }
   #card small { display:block; font:600 13px 'Barlow Condensed',sans-serif; letter-spacing:.3em; color:var(--acc2); }
@@ -781,6 +799,7 @@
   <div id="pop"></div>
   <div id="count"></div>
   <div id="launch"></div>
+  <div id="drag"></div>
   <div id="xpchip"><span class="lv" id="xp-lv">1</span><div class="bx"><div class="tr"><i id="xp-fill"></i></div><small id="xp-tot">0 XP</small><b id="xp-boost"></b></div></div>
   <div id="goal"><small id="goal-l"></small><b id="goal-t"></b><span id="goal-s"></span><div class="dir"><i id="goal-a"><svg viewBox="-12 -15 24 29" width="1em" height="1.2em" style="display:block"><path d="M0-13L10-1.5L3.6-1.5L3.6 12L-3.6 12L-3.6-1.5L-10-1.5Z" fill="currentColor" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg></i><em id="goal-d"></em></div></div>
   <div id="cprompt" role="status" aria-live="polite"><div class="tx"><b id="cp-t"></b><p id="cp-d"></p></div><button id="cp-go" type="button"><kbd id="cp-k"></kbd><span id="cp-s"></span></button></div>

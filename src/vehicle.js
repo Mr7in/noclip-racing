@@ -294,7 +294,10 @@ export class Vehicle {
 
 		if ( this.auto ) return;
 		const g = Math.max( - 1, Math.min( this.spec.gears.length, this.gear + d ) );
-		if ( g !== this.gear ) { this.gear = g; this.shiftT = this.spec.shiftT || 0.12; this.events.push( [ 'shift', 1 ] ); }
+		// a drag race (modes.js dragShift) takes the lever at the start and grades every change: false = no change, a number = the seconds it takes
+		const q = this.onShift ? this.onShift( d, g !== this.gear ) : null;
+		if ( q === false ) return;
+		if ( g !== this.gear ) { this.gear = g; this.shiftT = q || this.spec.shiftT || 0.12; this.events.push( [ 'shift', 1 ] ); }
 
 	}
 

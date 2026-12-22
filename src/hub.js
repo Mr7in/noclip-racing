@@ -356,14 +356,14 @@ export function initHub( c ) {
 
 		const gen = ++ R.gen;
 		R.open = true; R.again = o.again;
-		const F = o.kind === 'fb', D = o.kind === 'drift' || F; // a score, not a time
-		$( 'rs-kind' ).textContent = [ t( F ? 'Autojalgpall' : D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' | ' );
+		const F = o.kind === 'fb', D = o.kind === 'drift' || F, G = o.kind === 'drag', T = G ? c.fmtDrag : c.fmtTime; // D: a score, not a time; G: a drag race, thousandths
+		$( 'rs-kind' ).textContent = [ t( G ? 'Kiirendus' : F ? 'Autojalgpall' : D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' | ' );
 		{ const p = piBadge( o.car, c.piOf && c.piOf( o.car ) ); if ( p ) $( 'rs-kind' ).append( p ); }
 		$( 'rs-title' ).textContent = o.name;
 		// v4 (prototype "Tulemused"): the event's picture behind, dimmed
-		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, F ? 'fb' : D ? 'drift' : o.gym ? 'gym' : o.kind )}")` );
+		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, G ? 'drag' : F ? 'fb' : D ? 'drift' : o.gym ? 'gym' : o.kind )}")` );
 		$( 'rs-tl' ).textContent = t( F ? 'Väravad' : D ? 'Punktid' : o.kind === 'circuit' && ! o.gym ? 'Parim ring' : 'Sinu aeg' );
-		$( 'rs-time' ).textContent = D ? num( o.score ) : c.fmtTime( o.t );
+		$( 'rs-time' ).textContent = D ? num( o.score ) : T( o.t );
 		const pb = $( 'rs-pb' ), dl = $( 'rs-delta' );
 		pb.style.display = o.isBest ? '' : 'none';
 		pb.textContent = t( o.prev ? 'Uus isiklik rekord' : D ? 'Esimene tulemus' : 'Esimene aeg' );
@@ -385,7 +385,16 @@ export function initHub( c ) {
 			srow( t( 'Suurim kombo' ), num( o.top ) );
 			if ( o.why === 'away' ) srow( t( 'Lõppes' ), t( 'alast väljas' ) );
 
-		} else srow( t( 'Isiklik parim' ), c.fmtTime( o.isBest ? o.t : o.prev ) );
+		} else srow( t( 'Isiklik parim' ), T( o.isBest ? o.t : o.prev ) );
+		if ( G ) { // the time slip
+
+			srow( t( 'Reaktsioon' ), T( o.react ) );
+			for ( const [ n, v ] of o.splits ) srow( n, T( v ) );
+			srow( t( 'Lõppkiirus' ), Math.round( o.kmh ) + ' km/h' );
+			if ( o.shifts.length ) srow( t( 'Vahetused' ), o.shifts.map( g => t( { perfect: 'ideaalne', good: 'hea', early: 'vara', late: 'hilja' }[ g ] ) ).join( ', ' ) );
+			if ( o.rival ) srow( o.rival.name, `${T( o.rival.t )} | ${t( o.t < o.rival.t ? 'võit' : 'kaotus' )}` );
+
+		}
 		if ( o.kind === 'circuit' && o.laps > 1 && ! ( o.lapList && o.lapList.length ) ) srow( t( 'Ringe sõidetud' ), o.laps );
 		if ( o.falls !== undefined ) srow( t( 'Kukkumised' ), o.falls ? `${o.falls} | +${o.falls * 5} s` : t( 'puhas sõit' ) );
 		else if ( o.gym ) srow( t( 'Koonused' ), o.cones ? `${o.cones} | +${o.cones} s` : t( 'puhas sõit' ) );

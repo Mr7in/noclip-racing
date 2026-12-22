@@ -31,6 +31,7 @@ export const XP = {
 	cam: 5, // past a speed camera above 40 km/h
 	record: 50, // a new personal record: jump, drift, drift zone, speed camera
 	lap: [ 50, 25, 75, 250 ], // a lap or sprint: base + per km, between min and max
+	drag: 20, // a drag run down the strip: over in ten seconds, so far less than a lap
 	best: 100, // new personal best time
 	rival: 100, // beat the leaderboard ghost
 	token: 50, // a TLN badge
@@ -135,6 +136,7 @@ export class Ledger {
 			case 'cam': return this.add( XP.cam, '', 'cam' );
 			case 'record': return this.add( XP.record, label || 'Uus rekord', 'record' );
 			case 'lap': { const [ b, k, lo, hi ] = XP.lap; return this.add( Math.max( lo, Math.min( hi, b + k * n ) ), label || 'Ring läbitud', 'lap' ); }
+			case 'drag': return this.add( XP.drag, label || 'Kiirendus läbitud', 'lap' );
 			case 'best': return this.add( XP.best, label || 'Uus parim aeg', 'best' );
 			case 'rival': return this.add( XP.rival, label || 'Vastane alistatud', 'rival' );
 			case 'token': return this.add( XP.token, label || 'Linnamärk', 'token' );
