@@ -122,7 +122,7 @@ import { Bench, BENCH_SECS, BENCH_VER, points as benchPoints } from './bench.js'
 import { Ultra } from './ultra.js';
 import { LOOK_GLSL, LookFx } from './lookfx.js';
 import { Ladder } from './ladder.js';
-import { ReplayBuffer, ReplayMark, replayState, replayCamera, wheelRate, frameSize, clipCut, clipCode, clipPlace, REPLAY_CAMS, REPLAY_RATES, REPLAY_FRAMES } from './replay.js';
+import { ReplayBuffer, ReplayMark, replayState, replayRig, replayCamera, wheelRate, frameSize, clipCut, clipCode, clipPlace, REPLAY_CAMS, REPLAY_RATES, REPLAY_FRAMES } from './replay.js';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -7880,7 +7880,9 @@ function replayOpen( src ) {
 	const a = Math.max( rbuf.t0, Math.min( rbuf.t1 - 2, m ? m.t - 5 : rbuf.t1 - 8 ) );
 	// b: the clip's end (the cut on the timeline). three seconds after the moment, so what came of it is in it
 	replay = { t: a, a, b: m ? Math.min( rbuf.t1, Math.max( a + 2, m.t + 3 ) ) : rbuf.t1, grab: '', cut: false, play: true, rate: 1, cam: 'chase', frame: REPLAY_FRAMES.includes( S.rpFrame ) ? S.rpFrame : 'full', idle: 0, drag: false,
-		wF: 0, wR: 0, R: { side: 1, dir: new THREE.Vector3(), look: new THREE.Vector3(), cut: true, orb: { yaw: camYaw + Math.PI + 0.6, pitch: 0.18, dist: 8 }, tv: { pos: new THREE.Vector3(), set: false, side: 1, blind: 0, fov: 0 } } };
+		wF: 0, wR: 0, R: replayRig() };
+	replay.R.orb.yaw = camYaw + Math.PI + 0.6;
+	lookFx.flow( 0 ); // the streaks of speed stood in the picture as the last driven frame left them
 	rbuf.at( a, rpSt );
 	_rf.set( 0, 0, 1 ).applyQuaternion( rpSt.quat ); replay.R.dir.set( _rf.x, 0, _rf.z );
 	const mid = rbuf.at( m ? m.t : rbuf.t1, rpSt );

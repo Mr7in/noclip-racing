@@ -2,7 +2,7 @@
 // between samples, and a clip's link code goes to the place and back.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { ReplayBuffer, replayState, clipCode, clipPlace, frameSize, wheelRate, clipCut, REPLAY_SECS } from '../src/replay.js';
+import { ReplayBuffer, replayState, replayRig, replayCamera, clipCode, clipPlace, frameSize, wheelRate, clipCut, REPLAY_SECS } from '../src/replay.js';
 
 const car = ( x ) => ( { vpos: new THREE.Vector3( x, 1, 0 ), quat: new THREE.Quaternion(), steer: 0.1, rpm: 3000 + x, speed: 20, slide: 0, wheels: [ 0, 1, 2, 3 ].map( () => ( { len: 0.2, omega: 60 } ) ) } );
 for ( const fps of [ 240, 60, 12 ] ) {
@@ -40,4 +40,25 @@ assert.deepEqual( cut( 'a', 108 ), [ 108, 112 ] ); assert.deepEqual( cut( 'a', 9
 assert.deepEqual( cut( 'b', 130 ), [ 105, 120 ] ); assert.deepEqual( cut( 'b', 101 ), [ 105, 105.5 ] );
 assert.deepEqual( cut( 'a', 115, true ), [ 115, 120 ] ); assert.deepEqual( cut( 'b', 102, true ), [ 100, 102 ] );
 assert.deepEqual( cut( 'b', 105.2, true ), [ 105, 105.5 ] ); assert.deepEqual( cut( 'a', 120, true ), [ 119.5, 120 ] );
+// the cameras: the spectator camera keeps its place at any speed and height (at 180 km/h it changed sides every frame), and
+// every camera has the car in the picture
+for ( const hz of [ 60, 240 ] ) for ( const kmh of [ 0, 80, 180, 300 ] ) for ( const air of [ 0, 14 ] ) for ( const blocked of [ false, true ] ) for ( const mode of [ 'tv', 'side', 'chase', 'low' ] ) {
+
+	const cam = new THREE.PerspectiveCamera( 46, 16 / 9, 0.3, 4000 ), R = replayRig(), v = kmh / 3.6, name = `${ mode } ${ hz } Hz ${ kmh } km/h ${ air } m up${ blocked ? ' blocked' : '' }`;
+	const at = t => { const s = replayState(); s.pos.set( 500, 0.5 + air, 500 + v * t ); s.vel.set( 0, 0, v ); return s; }, ray = blocked ? () => ( { distance: 3 } ) : null;
+	const step = ( t, dt ) => { const s = at( t ); replayCamera( cam, mode, s, () => 0, R, dt, false, ray, at( Math.min( 8, t + 1.8 ) ) ); return s; };
+	let moves = 0; const was = new THREE.Vector3();
+	for ( let i = 0; i < 8 * hz; i ++ ) {
+
+		const s = step( i / hz, 1 / hz ); if ( i && was.distanceTo( cam.position ) > 0.01 ) moves ++; was.copy( cam.position );
+		cam.updateMatrixWorld(); const c = s.pos.clone().project( cam ); assert.ok( Math.abs( c.x ) < 1 && Math.abs( c.y ) < 1 && c.z < 1, name + ': the car is in the picture' );
+
+	}
+	if ( mode !== 'tv' ) continue;
+	assert.ok( moves <= 7, `${ name }: ${ moves } new places in 8 s` );
+	// a film that stands: the camera stands
+	step( 7.9, 1 ); was.copy( cam.position ); for ( let i = 0; i < 20; i ++ ) step( 7.9, 1 );
+	assert.ok( was.distanceTo( cam.position ) < 0.01, name + ': stands with the film' );
+
+}
 console.log( 'replay: ok' );

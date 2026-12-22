@@ -109,6 +109,8 @@ export class ReplayBuffer {
 }
 
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+// what replayCamera keeps between frames (main.js adds the free camera's angles)
+export const replayRig = () => ( { side: 1, dir: new THREE.Vector3(), look: new THREE.Vector3(), cut: true, orb: { yaw: 0, pitch: 0.18, dist: 8 }, tv: { pos: new THREE.Vector3(), set: false, side: 1, blind: 0, fov: 0, age: 0, far: 90 } } );
 export const replayState = () => ( { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), len: [ 0, 0, 0, 0 ], steer: 0, rpm: 900, speed: 0, throttle: 0, slide: 0, omF: 0, omR: 0, smoke: 0 } );
 
 // ---- the three cameras: all ride with the car, none further than 8 m from it (what the car drove past is loaded; the
@@ -119,6 +121,7 @@ const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _f = new THREE.Vector3
 // 60 frames a second and reads as a blur or as turning backwards, and the point of slow motion is to see the rim go round.
 export const wheelRate = ( omega, rate ) => rate >= 1 ? omega : Math.max( - 30, Math.min( 30, omega * rate ) );
 
+const TV_HOLD = 1.2; // seconds the spectator camera stays where it is, whatever happens
 // `ahead`: the car a little later in the film (the spectator camera stands where the car is going)
 export function replayCamera( camera, mode, st, ground, R, dt, tall, ray, ahead ) {
 
@@ -139,19 +142,23 @@ export function replayCamera( camera, mode, st, ground, R, dt, tall, ray, ahead 
 	if ( mode === 'tv' ) {
 
 		// a camera at the roadside, as in a broadcast: it stands still, turns with the car and zooms on it. A new place when the
-		// car has gone 45 m past, when a house has come between for a third of a second, or on a cut.
+		// car has gone 45 m past, when a house has come between for a third of a second, or on a cut that leaves this one far off.
+		// A place is kept for TV_HOLD at least, and "too far" is measured from how far off it was when taken: it stands 1.8 s ahead,
+		// which is past 90 m from about 170 km/h, and the camera changed sides every frame (a doubled car; Martin, 22 Dec 2026).
 		const T = R.tv, see = () => { if ( ! ray ) return true; _o.copy( p ); _o.y += 1; _d.subVectors( T.pos, _o ); const l = _d.length(); _d.divideScalar( l || 1 ); const h = ray( _o, _d, l ); return ! h || h.distance > l - 0.5; };
 		let d = Math.hypot( T.pos.x - p.x, T.pos.z - p.z );
 		const away = ( T.pos.x - p.x ) * st.vel.x + ( T.pos.z - p.z ) * st.vel.z < 0;
-		T.blind = T.set && ! see() ? T.blind + dt : 0;
-		if ( R.cut || ! T.set || d > 45 && away || d > 90 || T.blind > 0.33 ) {
+		const still = dt >= 1; // a film that stands is given dt 1 (the cameras snap): no time goes by for the camera's place
+		if ( ! still ) { T.age += dt; T.blind = T.set && ! see() ? T.blind + dt : 0; }
+		if ( ! T.set || ( R.cut ? d > 60 || ! see() : ! still && T.age > TV_HOLD && ( d > 45 && away || d > T.far || T.blind > 0.33 ) ) ) {
 
 			const a = ahead || st, q = a.pos; let best = null, bestK = - 1;
+			const g0 = ground( q.x, q.z, q.y + 3 ); // the ground under the car, not the car: in a high jump no place was within 5 m of it
 			_f.copy( a.vel ); _f.y = 0; if ( _f.lengthSq() < 1 ) _f.set( 0, 0, 1 ).applyQuaternion( a.quat ), _f.y = 0; _f.normalize(); _s.set( _f.z, 0, - _f.x );
 			for ( const side of [ T.side, - T.side ] ) for ( const off of [ 9, 6, 13 ] ) for ( const fwd of [ 6, 0, 14 ] ) {
 
 				_want.copy( q ).addScaledVector( _s, off * side ).addScaledVector( _f, fwd );
-				const gy = ground( _want.x, _want.z, q.y + 3 ); if ( Math.abs( gy - q.y ) > 5 ) continue;
+				const gy = ground( _want.x, _want.z, q.y + 3 ); if ( Math.abs( gy - g0 ) > 5 ) continue;
 				_want.y = gy + 2.4;
 				// the place must see the car where it is now and where it will be
 				let k = 1;
@@ -160,12 +167,15 @@ export function replayCamera( camera, mode, st, ground, R, dt, tall, ray, ahead 
 				if ( k === 1 ) break;
 
 			}
-			if ( best ) { T.pos.copy( best ); T.set = true; T.blind = 0; T.side = - T.side; R.cut = true; } // (the next one from the other side of the road)
-			d = Math.hypot( T.pos.x - p.x, T.pos.z - p.z );
+			// nowhere level (a cliff, a quarry's edge): beside the car, at its height
+			if ( ! best ) { best = _look.copy( p ).addScaledVector( _s, 9 * T.side ); best.y = Math.max( p.y + 1, ground( best.x, best.z, p.y + 3 ) + 2.4 ); }
+			T.pos.copy( best ); T.set = true; T.blind = T.age = T.fov = 0; T.side = - T.side; R.cut = true; // (the next one from the other side of the road)
+			d = Math.hypot( T.pos.x - p.x, T.pos.z - p.z ); T.far = Math.max( 90, d + 20 );
 
 		}
 		camera.position.copy( T.pos );
 		_look.set( p.x, p.y + 0.5, p.z ); if ( R.cut ) R.look.copy( _look ); else R.look.lerp( _look, Math.min( 1, dt * 12 ) ); // a hand on the pan handle: a little behind a fast car
+		_d.subVectors( R.look, _look ); if ( _d.lengthSq() > 6.25 ) R.look.copy( _look ).addScaledVector( _d.normalize(), 2.5 ); // but never more than 2.5 m: a car at 300 km/h left the picture
 		camera.lookAt( R.look ); R.cut = false;
 		const fov = Math.max( 9, Math.min( 46, 2 * Math.atan( ( tall ? 3.4 : 5.2 ) / Math.max( 4, d ) ) * 57.3 * ( tall ? 16 / 9 : 1 ) ) );
 		T.fov += ( fov - T.fov ) * ( T.fov ? Math.min( 1, dt * 3 ) : 1 );
@@ -178,7 +188,7 @@ export function replayCamera( camera, mode, st, ground, R, dt, tall, ray, ahead 
 
 		// on a cut: the side that has room (a wall on the left: film from the right)
 		if ( R.cut && ray ) { _o.copy( p ); _o.y += 1; const free = s => { _d.copy( _s ).multiplyScalar( s ); const h = ray( _o, _d, 9 ); return h ? h.distance : 9; }; R.side = free( R.side ) >= free( - R.side ) - 0.5 ? R.side : - R.side; }
-		_want.copy( p ).addScaledVector( _s, ( tall ? 12.5 : 7.4 ) * R.side ); _want.y = p.y + 1.15; // (a tall frame shows 6 m across at this distance: the whole car, in the middle) _look.copy( p ); _look.y = p.y + 0.45;
+		_want.copy( p ).addScaledVector( _s, ( tall ? 12.5 : 7.4 ) * R.side ); _want.y = p.y + 1.15; _look.copy( p ); _look.y = p.y + 0.45; // (a tall frame shows 6 m across at this distance: the whole car, in the middle)
 
 	}
 	else {
