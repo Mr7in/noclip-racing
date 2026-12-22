@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MeshBVH } from 'three-mesh-bvh';
 import DATA from './malls-data.json';
 import DECK from './airport-deck.json';
+import KR from './kristiine-data.json';
+import { kristiineExtras } from './kristiine.js';
 import { stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 
@@ -21,6 +23,9 @@ import { nextIdle } from './idle.js';
 // the airport's departures deck (scripts/airport/deck.py) is one more site: an open deck on columns over the map's own streets
 // (`open` block, openDeck) with two ramps on solid ground (kind 'bank')
 for ( const s of DECK.sites ) if ( ! DATA.sites.includes( s ) ) DATA.sites.push( s );
+// Kristiine keskus is a model of its own (scripts/kristiine/build.py, src/kristiine.js; Martin, 22 Dec 2026): its site takes the place of
+// the one build-malls.py cut from the lidar
+for ( const s of KR.sites ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
 
 // the map's own decks for the ramps built here (OSM bridge ways): left out of the streets (src/roads.js), or two decks and two
 // pairs of parapets would lie over each other a little apart
@@ -258,7 +263,7 @@ class Builder {
 			g.setAttribute( 'uv', new THREE.Float32BufferAttribute( L.t, 2 ) );
 			g.computeVertexNormals();
 			const m = new THREE.Mesh( g, mats[ mat ] );
-			m.castShadow = mat !== 'board' && mat !== 'lamp' && mat !== 'udeck'; m.receiveShadow = mat !== 'udeck' && mat !== 'concIn';
+			m.castShadow = mat !== 'board' && mat !== 'lamp' && mat !== 'udeck' && mat !== 'ufloor' && mat !== 'upaint'; m.receiveShadow = mat !== 'udeck' && mat !== 'concIn' && mat !== 'ufloor' && mat !== 'upaint';
 			out.push( m );
 
 		}
@@ -694,6 +699,8 @@ export class Malls {
 			conc: std( { map: conc, side: THREE.DoubleSide } ),
 			concIn: std( { map: conc, color: 0xd8d6cf, side: THREE.DoubleSide, emissive: 0x6d6b64, emissiveMap: conc, emissiveIntensity: 0.55 } ),
 			udeck: std( { map: deck, roughness: 0.95, emissive: 0x5a5a5a, emissiveMap: deck, emissiveIntensity: 0.6 } ),
+			ufloor: std( { color: 0x6f7275, roughness: 0.95, emissive: 0x2c2d2e, emissiveIntensity: 1 } ),
+			upaint: new THREE.MeshBasicMaterial( { color: 0xc9c9c2 } ),
 			ramp: std( { map: ramp, roughness: 0.95 } ),
 			ldeck: std( { map: deckTex( true ), roughness: 0.95 } ),
 			lconc: std( { map: conc, color: 0xf2f0ea } ),
@@ -736,13 +743,18 @@ export class Malls {
 					// is the outside another, higher block? then this wall is hidden: only the part above it is drawn
 					const nb = blockAt( mx + nx * 0.6, mz + nz * 0.6 );
 					const outerTop = nb ? nb.y : null;
+					// a covered floor against a house that rises above it (Kristiine: the old house's higher roofs, the stair cores): a wall
+					// from the floor to the slab, or the floor is open into the neighbour's hollow inside
+					const blocked = !! d.park && !! b.cover && nb !== null && nb.y > b.cover + 0.6;
+					if ( blocked ) B.wall( 'concIn', bx, bz, ax, az, b.cover, b.cover, b.y, b.y, 3, 0, null, true );
 					if ( outerTop !== null && outerTop >= b.y + 0.3 ) continue;
+					if ( nb && nb.deck && b.deck && ! b.cover && Math.abs( ( nb.cover ?? nb.y ) - b.y ) < 0.3 ) continue; // two decks on one level: no wall between them
 					const g0a = gy( ax, az ) - 0.8, g0b = gy( bx, bz ) - 0.8;
 					const ba = outerTop !== null ? outerTop : g0a, bb = outerTop !== null ? outerTop : g0b;
 					// a covered car park floor (Kristiine): the solid mass goes up to the floor, above it the parking level is open
 					const top = b.cover ?? b.y, rim = b.cover ? 1.05 : ( b.deck ? PARAPET : ROOF_RIM ), deckish = b.deck || !! b.cover;
-					const openSide = b.cover && outerTop !== null && Math.abs( outerTop - b.cover ) < 0.6; // the neighbour deck goes on level with the floor
-					if ( b.cover ) upper.push( { ax, az, bx, bz, nx, nz, L, open: openSide } );
+					const openSide = b.cover && outerTop !== null && Math.abs( outerTop - b.cover ) < 0.6 && ( ! d.park || nb.deck ); // the neighbour deck goes on level with the floor
+					if ( b.cover ) upper.push( { ax, az, bx, bz, nx, nz, L, open: openSide || blocked } );
 					const fr = ri === 0 && b.f && b.f[ i ] && outerTop === null;
 					// the portals of the car parks underneath: a hole in the wall
 					const cuts = [];
@@ -756,7 +768,7 @@ export class Malls {
 
 					const piece = ( s0, s1, yFrom ) => {
 
-						if ( openSide ) return;
+						if ( openSide || blocked ) return;
 
 						if ( s1 - s0 < 0.02 ) return;
 						const x0 = ax + ( bx - ax ) * s0 / L, z0 = az + ( bz - az ) * s0 / L, x1 = ax + ( bx - ax ) * s1 / L, z1 = az + ( bz - az ) * s1 / L;
@@ -774,7 +786,7 @@ export class Malls {
 
 						// fascia band under the top, the cladding between
 						const bandH = top - grd > 7 ? 1.0 : 0.5, bTop = top + rim;
-						if ( lo < top - bandH ) B.wall( 'clad', x0, z0, x1, z1, lo, lo, top - bandH, top - bandH, 6, s0, grd );
+						if ( lo < top - bandH ) B.wall( b.glass ? 'curt' : 'clad', x0, z0, x1, z1, lo, lo, top - bandH, top - bandH, 6, s0, grd );
 						B.wall( 'band', x0, z0, x1, z1, Math.max( lo, top - bandH ), Math.max( lo, top - bandH ), bTop, bTop, 1, s0 );
 						// parapet: inside face and a coping on top
 						const ix = - nx * 0.3, iz = - nz * 0.3;
@@ -868,7 +880,8 @@ export class Malls {
 			if ( b.deck ) for ( let i = 0; i < b.p.length; i ++ ) { const a = b.p[ i ], c = b.p[ ( i + 1 ) % b.p.length ], l = Math.hypot( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ] ); if ( l > best ) { best = l; ux = ( c[ 0 ] - a[ 0 ] ) / l; uz = ( c[ 1 ] - a[ 1 ] ) / l; } }
 			const bayUV = ( x, z ) => [ ( x * ux + z * uz ) / 2.5, ( - x * uz + z * ux ) / 16.5 ];
 			const holesT = b.h.concat( innerOf( d, b ).map( r => rampRect( r, 0.3 ) ) );
-			flat( B, b.deck && ! b.bays ? 'deck' : ( b.deck ? 'asph' : 'roof' ), b.p, holesT, b.y, b.deck && ! b.bays ? bayUV : ( x, z ) => [ x / 8, z / 8 ] );
+			const ownBays = b.bays || b.rows; // rows: the site paints its bays itself (src/kristiine.js)
+			flat( B, b.glass ? 'curt' : b.deck && ! ownBays ? 'deck' : ( b.deck ? 'asph' : 'roof' ), b.p, holesT, b.y, b.deck && ! ownBays ? bayUV : ( x, z ) => [ x / 8, z / 8 ] );
 			for ( const q of b.bays || [] ) flat( B, 'deck', q.p, q.h, b.y + 0.02, bayUV );
 			// a deck gets lamp posts along its edge
 			if ( b.deck ) for ( let i = 0; i < b.p.length; i ++ ) {
@@ -888,6 +901,7 @@ export class Malls {
 
 		}
 
+		if ( d.park ) kristiineExtras( this, B, d, gy );
 		// --- ramps
 		for ( const r of d.ramps ) if ( r.kind === 'bank' ) this.buildBank( B, r ); else this.buildRamp( B, r, gy, d );
 		for ( const u of d.under ) this.buildUnder( B, u, d );
@@ -1009,7 +1023,7 @@ export class Malls {
 
 		const f = b.cover, top = b.y, inner = innerOf( d, b ), holes = b.h.concat( inner.map( r => rampRect( r, 0.3 ) ) );
 		const uvf = ( x, z ) => [ x / 2.5, z / 16.5 ];
-		flat( B, 'udeck', b.p, b.h, f + 0.02, uvf );
+		flat( B, b.rows ? 'ufloor' : 'udeck', b.p, b.h, f + 0.02, uvf );
 		// the slab overhead, seen from below (double-sided concrete) and its edge
 		flat( B, 'concIn', b.p, holes, top - SLAB, ( x, z ) => [ x / 4, z / 4 ] );
 		// ways in from outside: where an outer ramp crosses an edge, no spandrel
@@ -1058,7 +1072,7 @@ export class Malls {
 
 		// columns inside on a 8.1 x 16.5 m grid, clear of the walls, the ramps and the ways in
 		const [ x0, x1, z0, z1 ] = bbox( b.p );
-		for ( let x = x0 + 8; x < x1 - 4; x += 8.1 ) for ( let z = z0 + 8; z < z1 - 4; z += 16.5 ) {
+		if ( ! b.rows ) for ( let x = x0 + 8; x < x1 - 4; x += 8.1 ) for ( let z = z0 + 8; z < z1 - 4; z += 16.5 ) {
 
 			if ( ! inPoly( b.p, x, z ) ) continue;
 			let edge = 1e9;

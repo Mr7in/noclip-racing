@@ -34,6 +34,10 @@ FIX = [ [ 3972, 2822, 337, 2946, 249 ],
 # street shaping heaped a 3..4 m asphalt mound into the open lot. The 1 m lidar: the lot is flat at 26.2..26.6 up to the spiral's
 # mouth at z ~3975. By hand: on the lot's level to 3997, then up to the deck's start at 12..19 % (walls/check.py: no new step over 12 cm).
 V_RAMP = { 'rows': [ [ -1563.99, 4006.2, 26.73, 0.0 ], [ -1557.37, 4005.52, 26.6, 0.54 ], [ -1550.75, 4004.84, 26.5, 0.68 ], [ -1550.07, 3996.87, 26.4, 1.42 ], [ -1549.4, 3988.9, 26.5, 1.96 ], [ -1548.72, 3980.93, 27.5, 1.61 ], [ -1548.04, 3974.45, 28.7, 0.93 ], [ -1548.66, 3968.94, 29.7, 0.38 ], [ -1549.27, 3963.43, 30.53, 0.0 ] ] }
+# Kristiine keskus, the foot of the car park ramp from Tulika tn (Martin, 22 Dec 2026: "a hole in the drive onto the ramp"): the service
+# way to the ramp climbed to 8.55 m over its 20 m (the bridge's old level at its end) and fell back to the ramp's own 7.6 m: a hump with
+# a pit behind it. The 1 m lidar has the yard flat at 7.1..7.4 there; by hand on the map's own level between its two ends.
+FIX += [ [ 755, -1001.7, 1239.9, -981.0, 1231.7, { 'rows': [ [ -1001.7, 1239.9, 7.72, 0.0 ], [ -993.6, 1238.7, 7.66, 0.47 ], [ -986.8, 1234.9, 7.6, 0.95 ], [ -981.0, 1231.7, 7.56, 0.0 ] ] } ] ]
 FIX += [ [ 21068, -1563.99, 4006.2, -1549.27, 3963.43, V_RAMP ], [ 31953, 0, 0, 0, 0, V_RAMP ], [ 23326, 0, 0, 0, 0, V_RAMP ] ]
 # Nõmme crest crossroads (Kaardipatrull mxn0bvhe, 17 Dec 2026, the street jump src/street-jumps.json starts here): the map laid the
 # junction of 3282 with 17788 / 17856 at 59.4 m, 1.2 m under the crest (5 m terrain and the open 1 m lidar both 60.6 m), and ran the

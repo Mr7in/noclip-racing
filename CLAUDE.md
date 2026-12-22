@@ -46,6 +46,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/virugate.md` | `src/virugate.js` | The two round towers at the head of Viru tänav (Kaardipatrull mxmdvche, 17 Dec 2026) |
 | `.claude/rules/places/tammsaare-ramp.md` | `src/tammsaare-ramp.js` | The footbridge's spiral ramp (Kaardipatrull mxjky4q9, 17 Dec 2026) |
 | `.claude/rules/places/teletorn.md` | `src/teletorn.js`, `src/teletorn-tower.js`, `src/teletorn-climb.js`, `src/teletorn-ramp.js` | The TV tower's entrance: ramp, gallery, grass roof (18 Dec 2026); The tower itself and its yard (20 Dec 2026); Teletorni trepijooks: the stair run (20 Dec 2026) |
+| `.claude/rules/places/kristiine.md` | `src/kristiine.js`, `src/kristiine-course.js`, `src/kristiine-data.json`, `scripts/kristiine/**` | A model of its own (22 Dec 2026): the car park in the building's frame, Kristiine vigursõit |
 | `.claude/rules/places/bussipark.md` | `src/bussipark.js`, `src/bussipark-course.js`, `scripts/bussipark/**`, `scripts/models/build-bus.mjs` | The depot and Bussipargi vigursõit (18 Dec 2026) |
 | `.claude/rules/places/football.md` | `src/football.js`, `src/ball.js`, `src/football-data.json`, `scripts/football/**` | Pitches with lines and goals, the arena and car football (19 Dec 2026) |
 | `.claude/rules/places/keilajuga.md` | `src/keilajuga.js` | Keila juga, the waterfall at Keila-Joa (19 Dec 2026) |

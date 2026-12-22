@@ -1,0 +1,104 @@
+# Kristiine keskus as a model of its own (Martin, 22 Dec 2026) -> src/kristiine-data.json, one site of src/malls.js (as the
+# airport's deck is), drawn with the extras of src/kristiine.js.
+#   python3 scripts/kristiine/build.py            (needs: pip install shapely)
+# What is measured and what is not:
+#   - The building stands at -22.4 degrees to the map's east (its long walls; read off the 10 cm photo of April 2023, sheets
+#     587540 / 587541, and the 1 m lidar). Everything of the car park is laid out in that frame: u along the long walls
+#     (east-south-east), v across (south-south-west). uv() below turns it into game x, z.
+#   - Three car park surfaces, all from the lidar: the old house's roof deck in the north-east (18.6 m), the 2010 wing's
+#     covered parking floor (18.6 m, the third storey) under its roof deck (21.8 m). The ramp from Tulika tn arrives on the
+#     covered floor at the wing's north-west corner (lidar: 18.0..18.4 m under the deck's edge). A bridge 5.5 m wide joins the
+#     covered floor and the old roof deck at the north-east corner (18.5..18.6 m). The roof deck's ramp runs along the east
+#     edge: 21.8 m at v 759 down to 18.6 m at v 786.5 (11.6 %), where the roof closes over it again.
+#   - Roof houses (lift and stair cores, plant) and the glass roof over the wing's atrium: outlines from the lidar.
+#   - Not measured (no photo from inside): where the bays, the columns and the doors stand on the covered floor. The rows
+#     follow the roof's own (along u, 2.5 m bays), with a wide plaza north of the atrium.
+#   - The masses of the old house are the lidar terraces of 5 Dec 2026 (scripts/kristiine/masses.json, cut by
+#     scripts/malls/build-malls.py then), less the car park's parts, which are clean polygons here.
+import json, math, os
+from shapely.geometry import Polygon, box
+from shapely.ops import unary_union
+HERE = os.path.dirname( os.path.abspath( __file__ ) )
+TH = math.radians( - 22.4 ); U = ( math.cos( TH ), math.sin( TH ) ); V = ( - math.sin( TH ), math.cos( TH ) )
+def uv( u, v ): return [ round( u * U[ 0 ] + v * V[ 0 ], 2 ), round( u * U[ 1 ] + v * V[ 1 ], 2 ) ]
+def rect( u0, v0, u1, v1 ): return [ ( u0, v0 ), ( u1, v0 ), ( u1, v1 ), ( u0, v1 ) ]
+def xz( P ): return [ uv( *p ) for p in P ]
+
+FLOOR, ROOF, OLD = 18.6, 21.79, 18.6
+# the 2010 wing (its west wall is square to the ramp, 7 degrees off the rest)
+WEST = ( ( - 1259.3, 743.5 ), ( - 1249.8, 822.0 ) )
+LINK = ( - 1178.0, - 1172.5 ) # the bridge to the old roof deck, u
+WING = [ ( - 1259.3, 743.5 ), ( - 1227.5, 743.5 ), ( - 1227.5, 729.5 ), ( - 1195.0, 729.5 ), ( LINK[ 0 ], 729.5 ), ( LINK[ 1 ], 729.5 ), ( - 1171.0, 729.5 ), ( - 1171.0, 822.0 ), ( - 1249.8, 822.0 ) ]
+NE = [ ( - 1222.0, 650.0 ), ( - 1161.0, 650.0 ), ( - 1161.0, 717.0 ), ( LINK[ 1 ], 717.0 ), ( LINK[ 1 ], 729.5 ), ( LINK[ 0 ], 729.5 ), ( LINK[ 0 ], 717.0 ), ( - 1222.0, 717.0 ) ]
+ATRIUM = ( - 1232.0, 772.0, - 1215.0, 796.0 )
+HOUSES = [ # on the wing's roof: u0, v0, u1, v1, top
+	( - 1194.0, 730.2, - 1178.6, 735.5, 26.4 ), ( - 1244.0, 807.0, - 1221.0, 821.3, 26.5 ), ( - 1190.0, 801.0, - 1174.0, 821.3, 26.0 ) ]
+NORTH_HOUSE = ( - 1227.5, 717.0, - 1195.0, 729.5, 26.0 ) # between the old house and the wing
+NE_CORE = ( - 1227.0, 688.0, - 1222.0, 700.0, 21.6 ) # the stair core beside the old roof deck (photo: a small house on the deck's west edge)
+ROOF_RAMP = dict( u = - 1175.0, v0 = 786.5, v1 = 759.0, w = 6.0 ) # low end, high end
+
+S = json.load( open( HERE + '/masses.json' ) )
+wingP, neP = Polygon( xz( WING ) ), Polygon( xz( NE ) )
+nh = Polygon( xz( rect( *NORTH_HOUSE[ : 4 ] ) ) )
+take = unary_union( [ wingP, neP, nh ] ).buffer( 0.05 )
+blocks = []
+# the old house's terraces, less the car park
+for i, b in enumerate( S[ 'blocks' ] ):
+	if i == 1: continue # the wing as the lidar cut it
+	P = Polygon( b[ 'p' ], b[ 'h' ] ).buffer( 0 ).difference( take )
+	for g in ( P.geoms if hasattr( P, 'geoms' ) else [ P ] ):
+		if g.geom_type != 'Polygon' or g.area < 6: continue
+		g = g.simplify( 0.25 )
+		ex = [ [ round( x, 2 ), round( z, 2 ) ] for x, z in list( g.exterior.coords )[ : - 1 ] ]
+		hs = [ [ [ round( x, 2 ), round( z, 2 ) ] for x, z in list( r.coords )[ : - 1 ] ] for r in g.interiors if Polygon( r ).area > 4 ]
+		# glazed ground floor where the old edge had one
+		fr = [ ( b[ 'p' ][ k ], b[ 'p' ][ ( k + 1 ) % len( b[ 'p' ] ) ] ) for k in range( len( b[ 'p' ] ) ) if b.get( 'f' ) and b[ 'f' ][ k ] ]
+		def glazed( a, c ):
+			mx, mz = ( a[ 0 ] + c[ 0 ] ) / 2, ( a[ 1 ] + c[ 1 ] ) / 2
+			for p, q in fr:
+				l = math.hypot( q[ 0 ] - p[ 0 ], q[ 1 ] - p[ 1 ] ) or 1; t = max( 0, min( 1, ( ( mx - p[ 0 ] ) * ( q[ 0 ] - p[ 0 ] ) + ( mz - p[ 1 ] ) * ( q[ 1 ] - p[ 1 ] ) ) / l / l ) )
+				if math.hypot( mx - p[ 0 ] - ( q[ 0 ] - p[ 0 ] ) * t, mz - p[ 1 ] - ( q[ 1 ] - p[ 1 ] ) * t ) < 0.6: return 1
+			return 0
+		blocks.append( dict( y = b[ 'y' ], p = ex, h = hs, deck = 0, f = [ glazed( ex[ k ], ex[ ( k + 1 ) % len( ex ) ] ) for k in range( len( ex ) ) ] ) )
+print( 'old terraces', len( blocks ), 'roof deck inside the old outline: %.0f of %.0f m2' % ( unary_union( [ Polygon( b[ 'p' ], b[ 'h' ] ).buffer( 0 ) for b in S[ 'blocks' ] ] ).intersection( neP ).area, neP.area ) )
+# the car park's own blocks. `u`: the frame bays and columns follow; `rows`: src/kristiine.js paints the bays
+wing = dict( y = ROOF, cover = FLOOR, p = xz( WING ), h = [], deck = 1, u = [ round( U[ 0 ], 5 ), round( U[ 1 ], 5 ) ], rows = 1, id = 'wing',
+	f = [ 0, 0, 0, 0, 0, 0, 0, 1, 1 ] ) # glazed ground floor: the south front and the west front onto the ground car park
+ne = dict( y = OLD, p = xz( NE ), h = [], deck = 1, u = wing[ 'u' ], rows = 1, id = 'ne', f = [ 0 ] * len( NE ) )
+blocks += [ wing, ne ]
+blocks.append( dict( y = NORTH_HOUSE[ 4 ], p = xz( rect( *NORTH_HOUSE[ : 4 ] ) ), h = [], deck = 0, f = [ 0 ] * 4 ) )
+blocks.append( dict( y = NE_CORE[ 4 ], p = xz( rect( *NE_CORE[ : 4 ] ) ), h = [], deck = 0, f = [ 0 ] * 4, house = 1 ) )
+for u0, v0, u1, v1, y in HOUSES: blocks.append( dict( y = y, p = xz( rect( u0, v0, u1, v1 ) ), h = [], deck = 0, f = [ 0 ] * 4, house = 1 ) )
+blocks.append( dict( y = 25.3, p = xz( rect( *ATRIUM ) ), h = [], deck = 0, f = [ 0 ] * 4, glass = 1, house = 1 ) )
+
+# ramps: the bridge from Tulika as the lidar measured it along the mapped ramp (5 Dec 2026), 8 m wide on the photo;
+# the roof deck's ramp
+bridge = dict( S[ 'ramps' ][ 0 ] ); bridge[ 'w' ] = 8.0
+R = ROOF_RAMP
+roof = dict( pts = [ uv( R[ 'u' ], R[ 'v0' ] ) + [ FLOOR ], uv( R[ 'u' ], R[ 'v1' ] ) + [ ROOF ] ], w = R[ 'w' ], kind = 'inner' )
+
+# ---- the car park's own things, in the frame (src/kristiine.js) ----
+# rows of bays: [ surface, u0, u1, v of the back line, 1 single towards -v / 2 single towards +v / 3 both ]
+rows = [
+	# the covered floor
+	[ 'floor', - 1225, - 1182.5, 729.5, 2 ], [ 'floor', - 1229, - 1194, 750, 3 ], [ 'floor', - 1210, - 1192.5, 784, 3 ], [ 'floor', - 1241, - 1188.5, 812, 3 ],
+	# the wing's roof (off the photo: a row under the north houses, a double row, bays west of the glass roof and along the south)
+	[ 'roof', - 1247.5, - 1235, 743.5, 2 ], [ 'roof', - 1222.5, - 1195, 729.5, 2 ], [ 'roof', - 1225, - 1190, 762, 3 ], [ 'roof', - 1210, - 1185, 786, 3 ], [ 'roof', - 1217.5, - 1192.5, 822, 1 ], [ 'roof', - 1247.5, - 1237.5, 786, 3 ],
+	# the old roof deck (photo: a row along the north parapet, two double rows, a row along the south)
+	[ 'ne', - 1220, - 1165, 650, 2 ], [ 'ne', - 1217.5, - 1167.5, 670, 3 ], [ 'ne', - 1217.5, - 1167.5, 695, 3 ], [ 'ne', - 1220, - 1185, 717, 1 ] ]
+# columns of the covered floor: on the back lines of the double rows, every third bay
+# (none in the way of a car coming in off the ramp: its line runs on east-north-east from the wing's north-west corner)
+cols = [ [ u, 750 ] for u in ( - 1219, - 1211.5, - 1204, - 1196.5 ) ] + [ [ u, 784 ] for u in ( - 1204, - 1196.5 ) ] + [ [ u, 812 ] for u in ( - 1238.5, - 1231, - 1223.5, - 1216, - 1208.5, - 1201, - 1193.5 ) ]
+# doors (my placing, not measured): [ level, u, v, facing ( du, dv ), width, text ]
+doors = [ [ 'floor', - 1223.5, 796.0, 0, 1, 8, 'COOP' ], [ 'floor', - 1223.5, 772.0, 0, - 1, 8, 'KESKUS' ], [ 'floor', - 1210, 729.5, 0, 1, 8, 'KESKUS' ],
+	[ 'roof', - 1211, 729.5, 0, 1, 8, 'KESKUS' ], [ 'roof', - 1232.5, 807.0, 0, - 1, 7, 'COOP' ], [ 'ne', - 1222.0, 694.0, 1, 0, 6, 'KESKUS' ] ]
+# the way a car drives from the ramp's mouth to the foot of the roof ramp (scripts/malls/drive-check.mjs walks it): east across
+# the plaza, south down the east lane
+way = [ uv( - 1240, 758 ), uv( - 1192, 761 ), uv( - 1184, 770 ), uv( - 1182, 788 ), uv( - 1178.5, 795 ) ]
+park = dict( way = way, u = list( U ), v = list( V ), floor = FLOOR, roof = ROOF, ne = OLD, atrium = list( ATRIUM ), rows = rows, cols = cols, doors = doors,
+	roofRamp = ROOF_RAMP, link = list( LINK ), west = [ list( WEST[ 0 ] ), list( WEST[ 1 ] ) ] )
+
+site = dict( id = 'kristiine', name = S[ 'name' ], style = S[ 'style' ], blocks = blocks, ramps = [ bridge, roof ], garages = [], under = [], signs = S[ 'signs' ],
+	portals = [], cut = S[ 'cut' ], c = S[ 'c' ], r = S[ 'r' ], park = park )
+json.dump( dict( sites = [ site ] ), open( HERE + '/../../src/kristiine-data.json', 'w' ), separators = ( ',', ':' ) )
+print( 'blocks', len( blocks ), 'bytes', os.path.getsize( HERE + '/../../src/kristiine-data.json' ) )

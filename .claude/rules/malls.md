@@ -58,3 +58,8 @@ paths:
 - Checked: box 6_4 554 -> 236 m2, share within 0.3 m 0.787; both ramps in seven lanes, the deck and the streets under it on the ground hook (steps
   under 0.25 m, no wall in the way); drive-check 3330,2220,170 0 / 0 / 0; malls/drive-check; pictures before / after; npm test.
   walls/check.py shows 3.4 m 'steps' where the lower street ends in the ramp's end wall (2115, 2335): it asks the ground 3 m up.
+
+## Kristiine keskus is its own site (22 Dec 2026)
+- The `kristiine` site of malls-data.json is replaced when malls.js loads by the one in src/kristiine-data.json
+  (scripts/kristiine/build.py), with its own extras (src/kristiine.js): see places/kristiine.md. build-malls.py still cuts its
+  own Kristiine; nothing reads it. drive-check.mjs loads KR and the real `kristiineExtras` for its wall walk.

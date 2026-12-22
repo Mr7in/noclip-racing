@@ -6,10 +6,11 @@ import { readFileSync } from 'fs';
 globalThis.document = { createElement: () => ( { getContext: () => ( {} ) } ) };
 const DATA = JSON.parse( readFileSync( new URL( '../../src/malls-data.json', import.meta.url ) ) );
 const DECK = JSON.parse( readFileSync( new URL( '../../src/airport-deck.json', import.meta.url ) ) );
+const KR = JSON.parse( readFileSync( new URL( '../../src/kristiine-data.json', import.meta.url ) ) );
 const src = readFileSync( new URL( '../../src/malls.js', import.meta.url ), 'utf8' )
 	.replace( /^import .*$/mg, '' ).replace( /^export /mg, '' );
 const THREE = { Group: class { add() {} }, Vector3: class { constructor() {} }, Raycaster: class {} };
-const Malls = new Function( 'THREE', 'DATA', 'DECK', 'mergeGeometries', 'MeshBVH', src + '\nreturn Malls;' )( THREE, DATA, DECK, null, null );
+const Malls = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'mergeGeometries', 'MeshBVH', src + '\nreturn Malls;' )( THREE, DATA, DECK, KR, null, null );
 let fails = 0;
 const base = ( x, z ) => { // flat ground at the foot of each ramp (the terrain is not loaded here)
 	return 0;
@@ -82,7 +83,12 @@ for ( const S of M.sites ) {
 	const { mergeGeometries: mg } = await import( 'three/examples/jsm/utils/BufferGeometryUtils.js' );
 	const fake = () => new Proxy( {}, { get: ( t, k ) => k === 'measureText' ? () => ( { width: 10 } ) : k === 'createLinearGradient' ? () => ( { addColorStop() {} } ) : () => {} } );
 	globalThis.document = { createElement: () => ( { width: 1, height: 1, getContext: fake } ) };
-	const Real = new Function( 'THREE', 'DATA', 'DECK', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', src + '\nreturn Malls;' )( T3, DATA, DECK, mg, MeshBVH, () => {}, () => Promise.resolve() );
+	// Kristiine's own things (src/kristiine.js: columns, the atrium's glass, the walls under the roof ramp) are part of what a car can hit
+	const strip = f => readFileSync( new URL( '../../src/' + f, import.meta.url ), 'utf8' ).replace( /^import .*$/mg, '' ).replace( /^export /mg, '' );
+	const kicker = ( x, z, dx, dz, o = {} ) => { const l = Math.hypot( dx, dz ) || 1; return { x, z, dx: dx / l, dz: dz / l, len: 5, h: 0.55, w: 7, back: 1.4, ...o }; };
+	const CS = new Function( 'KR', 'kicker', strip( 'kristiine-course.js' ) + '\nreturn { COURSE, LEVEL, coursePath, kristiineTracks, f, toUV };' )( KR, kicker );
+	const kristiineExtras = new Function( 'THREE', 'KR', 'buildVigur', 'kickAt', 'coneGeometry', 'COURSE', 'LEVEL', 'coursePath', 'kristiineTracks', 'F', 'toUV', strip( 'kristiine.js' ) + '\nreturn kristiineExtras;' )( T3, KR, null, null, null, CS.COURSE, CS.LEVEL, CS.coursePath, CS.kristiineTracks, CS.f, CS.toUV );
+	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'kristiineExtras', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, kristiineExtras, mg, MeshBVH, () => {}, () => Promise.resolve() );
 	// the game's terrain (smoothed), as world.smoothAt
 	const TT = {};
 	const smoothAt = ( x, z ) => {
@@ -139,7 +145,8 @@ for ( const S of M.sites ) {
 		if ( br && inn ) {
 
 			const a = inn.pts[ 0 ], c = inn.pts[ 1 ], l = Math.hypot( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ] ), ux = ( c[ 0 ] - a[ 0 ] ) / l, uz = ( c[ 1 ] - a[ 1 ] ) / l;
-			const path = [ ...br.pts.map( q => [ q[ 0 ], q[ 1 ] ] ), [ a[ 0 ] - ux * 9, a[ 1 ] - uz * 9 ], [ a[ 0 ], a[ 1 ] ], [ c[ 0 ], c[ 1 ] ], [ c[ 0 ] + ux * 8, c[ 1 ] + uz * 8 ] ];
+			// (Kristiine: not straight across, the atrium stands between: `park.way`, scripts/kristiine/build.py)
+			const path = [ ...br.pts.map( q => [ q[ 0 ], q[ 1 ] ] ), ...( ( S.d.park && S.d.park.way ) || [] ), [ a[ 0 ] - ux * 9, a[ 1 ] - uz * 9 ], [ a[ 0 ], a[ 1 ] ], [ c[ 0 ], c[ 1 ] ], [ c[ 0 ] + ux * 8, c[ 1 ] + uz * 8 ] ];
 			walls( S, path, `${S.d.id} street to the top deck`, br.pts[ 0 ][ 2 ] - 0.06 );
 			drive( `${S.d.id} street to the top deck, heights`, path, br.pts[ 0 ][ 2 ] - 0.06, c[ 2 ] + 0.06, br.pts[ 0 ][ 2 ] - 0.06 );
 

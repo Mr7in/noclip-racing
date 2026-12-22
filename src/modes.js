@@ -376,7 +376,7 @@ export class Game {
 			this.goTo( P[ k * 3 ], P[ k * 3 + 1 ], Math.atan2( P[ j * 3 ] - P[ k * 3 ], P[ j * 3 + 1 ] - P[ k * 3 + 1 ] ), true );
 
 		} else if ( T.tower ) { const C = climb().C; this.goTo( C[ 3 ].x, C[ 3 ].z, Math.atan2( C[ 3 ].tx, C[ 3 ].tz ), true, C[ 3 ].y + 0.5 ); this.run.falls = 0; this.run.s = 3; }
-		else this.goTo( g0.x - Math.sin( g0.yaw ) * 14, g0.z - Math.cos( g0.yaw ) * 14, g0.yaw );
+		else this.goTo( g0.x - Math.sin( g0.yaw ) * 14, g0.z - Math.cos( g0.yaw ) * 14, g0.yaw, !! T.deck, T.deck ? g0.y + 0.5 : undefined ); // T.deck: a course on a deck above the ground (Kristiine): onto the gate's own height
 		this.setRoute( P );
 		this.hold = true;
 		this.panel();
@@ -749,7 +749,7 @@ export class Game {
 		if ( r.type === 'drift' ) return false; // a normal respawn on the street, the clock keeps running
 		const g = r.gates[ ( r.next + r.gates.length - 1 ) % r.gates.length ];
 		if ( r.T && r.T.tower ) { this.towerBack( r ); return true; }
-		this.goTo( g.x, g.z, g.yaw );
+		this.goTo( g.x, g.z, g.yaw, !! ( r.T && r.T.deck ), r.T && r.T.deck ? g.y + 0.5 : undefined );
 		r.side = null;
 		return true;
 
