@@ -40,6 +40,7 @@ cut = OLD[ 'cut' ] + [ [ -3298, 2979, -3252, 2979, -3252, 2984.5, -3298, 2984.5 
 	[ -3325, 2984, -3307.8, 2984, -3307.8, 2988, -3315.6, 3022, -3325, 3022 ], [ -3325, 3021, -3315.5, 3021, -3315.5, 3036, -3325, 3036 ],
 	[ -3262, 2978, -3149.5, 2976.5, -3149.5, 2983, -3262, 2984.5 ], [ -3380.4, 3022.9, -3319.1, 3036.8, -3318.1, 3032.4, -3379.4, 3018.6 ] ]
 site = dict( id = 'mustika', name = OLD[ 'name' ], style = dict( wall = '#9ea2ab', band = '#8f939c', accent = '#b0186a', glass = '#566f88', dark = '#2a2c30', plinth = '#6d7074', lift = 0.1 ), frame = dict( u = [ 1, 0 ], v = [ 0, 1 ] ),
+	photoCut = [ [ -3285, 2972.5, -3261, 2972.5, -3261, 2979.8, -3285, 2979.8 ] ], # photo walls left inside the house (scripts/malls/photo-check.mjs)
 	facade = facade( ( X0, X1, FOOT, CEIL, TOP ) ), blocks = blocks, ramps = [ ramp ], garages = [], under = [ under ], signs = [], portals = [ dict( a = [ X0, 2937.8 ], b = [ X1, 2937.87 ], y0 = 8.8, y1 = TOP ) ], cut = cut, near = 9, c = OLD[ 'c' ], r = OLD[ 'r' ] )
 out = HERE + '/../../src/mustika-data.json'
 json.dump( dict( sites = [ site ] ), open( out, 'w' ), separators = ( ',', ':' ), ensure_ascii = False )
