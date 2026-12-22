@@ -326,7 +326,7 @@ export class Game {
 
 		const G0 = r.ghost, k = r.t / 0.1, i = Math.floor( k ), cnt = G0.length / 7;
 		if ( r.state === 'run' ) this.ghostGap( r );
-		if ( ( r.state !== 'run' && r.state !== 'brake' ) || r.rolling || i + 1 >= cnt ) { this.ghost.visible = false; return; }
+		if ( ( r.state !== 'run' && r.state !== 'brake' && ! ( r.type === 'drag' && r.state === 'count' ) ) || i + 1 >= cnt ) { this.ghost.visible = false; return; }
 		const a = i * 7, b = a + 7, f = k - i, [ qa, qb ] = this._q;
 		this.ghost.position.set( G0[ a ] + ( G0[ b ] - G0[ a ] ) * f, G0[ a + 1 ] + ( G0[ b + 1 ] - G0[ a + 1 ] ) * f, G0[ a + 2 ] + ( G0[ b + 2 ] - G0[ a + 2 ] ) * f );
 		if ( r.goff ) { this.ghost.position.x += r.goff[ 0 ]; this.ghost.position.z += r.goff[ 1 ]; } // a drag race: in the lane beside
@@ -444,8 +444,8 @@ export class Game {
 				return false;
 
 			}
-			r.react = r.lt - DR.AMBER_GAP * 3; r.state = 'run'; r.t = 0; r.rolling = true; this.hold = false; this.el.count.style.display = 'none';
-			return 0.01; // into first at once: the reaction is the driver's, not the box's
+			r.react = r.lt - DR.AMBER_GAP * 3; r.state = 'run'; this.hold = false; this.el.count.style.display = 'none';
+			return 0.01; // (r.t runs on from the green light) into first at once: the reaction is the driver's, not the box's
 
 		}
 		if ( r.state !== 'run' || d < 0 || ! moves ) return null;
@@ -472,6 +472,9 @@ export class Game {
 			if ( L.amber !== r.amber ) { r.amber = L.amber; if ( L.amber ) this.audio.clack && this.audio.clack( 0.7 ); }
 			const k = this.keyName ? this.keyName( 'up' ) : '';
 			G.note( L.green ? `${t( '1. KÄIK SISSE' )}${k ? ' | ' + k : ''}` : `${t( 'Roheline tuli: 1. käik sisse' )}${k ? ' (' + k + ')' : ''}`, L.green ? 'perfect' : '' );
+			// the clock starts with the green light, whether the car moves or not (Martin, 23 Dec 2026); the recording too, so a ghost has its driver's reaction
+			if ( L.green ) { r.t = r.lt - DR.AMBER_GAP * 3; this.record( r, dt ); }
+			if ( r.ghost ) this.showGhost( r );
 			r.cut = 0; G.step( dt, v, false, true ); r.dist = DR.DIST;
 			return;
 
@@ -479,16 +482,14 @@ export class Game {
 		r.cut = G.step( dt, v, r.state === 'run' );
 		// hands off the wheel: the car holds the middle of its lane (the car park falls a little to the right and the lane is 3.7 m wide)
 		{ const e = DR.YAW + Math.max( - 0.05, Math.min( 0.05, ( c - DR.LANES[ 0 ] ) * 0.03 ) ) - v.yaw; r.aim = Math.max( - 0.5, Math.min( 0.5, Math.atan2( Math.sin( e ), Math.cos( e ) ) * 3 ) ); }
-		const F = DR.ROLL + DR.DIST, d = s - r.s0, vs = Math.max( 0.5, ( v.vel.x * DR.UX + v.vel.z * DR.UZ ) );
+		const F = DR.DIST, d = s - r.s0, vs = Math.max( 0.5, ( v.vel.x * DR.UX + v.vel.z * DR.UZ ) );
 		if ( r.state === 'run' ) {
 
 			r.dist = Math.max( 0, F - d );
-			// the clock starts when the front wheel has left the beam; crossings are worked out inside the frame, not to its end
-			if ( r.rolling ) { r.t = 0; if ( d < DR.ROLL ) return; r.rolling = false; r.t = Math.min( dt, ( d - DR.ROLL ) / vs ); }
-			else r.t += dt;
+			r.t += dt; // (crossings are worked out inside the frame, not to its end)
 			if ( ! r.bad && ( c < DR.MID - 0.6 || c > 9.6 ) ) { r.bad = true; this.pop( t( 'RAJALT VÄLJAS' ), 'bad', 2, t( 'see sõit ei loe' ) ); }
 			this.record( r, dt );
-			for ( const [ n, m ] of DR.SPLITS ) if ( ! r.splits.some( q => q[ 0 ] === n ) && d >= DR.ROLL + m ) r.splits.push( [ n, r.t - ( d - DR.ROLL - m ) / vs ] );
+			for ( const [ n, m ] of DR.SPLITS ) if ( ! r.splits.some( q => q[ 0 ] === n ) && d >= m ) r.splits.push( [ n, r.t - ( d - m ) / vs ] );
 			this.placeGate( this.gateF, { ...this.dragFinish(), y: p.y, yaw: DR.YAW }, 9.4 );
 			if ( d >= F ) this.dragDone( r, r.t - ( d - F ) / vs, vs * 3.6 );
 			else if ( s > DR.END || d < - 4 || r.t > 60 ) { this.pop( t( 'SÕIT KATKES' ), '', 2 ); this.startDrag(); return; }
@@ -1678,7 +1679,7 @@ export class Game {
 		if ( r.type === 'drag' ) {
 
 			const T = r.state === 'brake' || r.state === 'done' ? r.out ? r.out.t : null : r.t, b = r.rival;
-			e.innerHTML = `<small>${t( 'KIIRENDUS' )} | 201 m</small><b>${T === null ? '-' : T.toFixed( 3 )}</b><i>${r.state === 'count' ? t( 'aeg läheb käima, kui auto liigub' ) + ' | ' : ''}${t( 'parim' )} ${r.best ? fmtDrag( r.best.t ) : '-'}${r.react !== undefined ? ' | ' + t( 'reaktsioon' ) + ' ' + r.react.toFixed( 3 ) + ' s' : ''}</i>`;
+			e.innerHTML = `<small>${t( 'KIIRENDUS' )} | 201 m</small><b>${T === null ? '-' : T.toFixed( 3 )}</b><i>${r.state === 'count' && ! r.t ? t( 'aeg läheb käima rohelisest tulest' ) + ' | ' : ''}${t( 'parim' )} ${r.best ? fmtDrag( r.best.t ) : '-'}${r.react !== undefined ? ' | ' + t( 'reaktsioon' ) + ' ' + r.react.toFixed( 3 ) + ' s' : ''}</i>`;
 			if ( b ) { const x = document.createElement( 'em' ); x.className = 'rival'; x.textContent = t( 'VASTANE' ) + ' | ' + b.name + ' | ' + fmtDrag( b.t ); e.append( x ); }
 			return;
 

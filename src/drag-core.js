@@ -8,14 +8,13 @@ const A = - 24.84 * Math.PI / 180;
 export const UX = Math.cos( A ), UZ = Math.sin( A ), OX = - 5160, OZ = 1375;
 export const LANES = [ 6.9, 3.2 ]; // the player's (right) and the rival's (left), the middle of each
 export const MID = 5.05, START = 56, DIST = 201.168, END = 376; // START: the front bumper's line; END: where the lane bends out to the street
-export const ROLL = 0.3; // metres the car rolls before the clock starts (the stage beam lets go of the front wheel)
 export const YAW = Math.atan2( UX, UZ );
 export const at = ( s, c ) => [ OX + UX * s - UZ * c, OZ + UZ * s + UX * c ];
 export const sc = ( x, z ) => { const dx = x - OX, dz = z - OZ; return [ dx * UX + dz * UZ, - dx * UZ + dz * UX ]; };
 // no parked car on the strip (parked.js keepOut)
 export function dragKeepOut( x, z ) { if ( Math.abs( x - OX ) > 420 || Math.abs( z - OZ ) > 260 ) return false; const [ s, c ] = sc( x, z ); return s > 28 && s < END + 6 && c > 1.4 && c < 11.2; }
 
-export const BOARD = 'drag.rocca';
+export const BOARD = 'drag.rocca2'; // (drag.rocca: a few hours of 22 Dec 2026, when the clock started with the car and not with the green light)
 export const SPLITS = [ [ '18 m', 18.288 ], [ '100 m', 100.584 ] ]; // 60 and 330 feet, the time slip's usual marks
 export const canDrag = spec => ! spec.ev && spec.gears.length > 1; // one gear: nothing to shift
 

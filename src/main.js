@@ -2471,7 +2471,7 @@ const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', spri
 const EV_IMG = new Set( [ 'drag.rocca', 'fb.alecoq', 'jaanimae', 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-kopli', 'vigur-kristiine2', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'vigur-trepijooks', 'vasalemma', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.t1', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
 // boards that share a frame: the runway kickers' three boards, every Harku ramp the stunt park's
-const evImgId = id => /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
+const evImgId = id => id.startsWith( 'drag.rocca' ) ? 'drag.rocca' : /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
 const eventPic = ( id, kind ) => { id = evImgId( String( id || '' ).replace( /\.r$/, '' ) ); return EV_IMG.has( id ) ? '/menu/t/' + id + '.webp' : menuImg( DISC_IMG[ kind ] || DISC_IMG.circuit ); };
 function discImages( tabs ) {
 
@@ -2971,7 +2971,7 @@ function evCatalog() {
 
 		const B = game.best( DRAG_BOARD ), a = dragAt( DRAG_START, DRAG_MID ), b = dragAt( DRAG_START + DRAG_DIST, DRAG_MID ), m = dragAt( DRAG_START + DRAG_DIST / 2, DRAG_MID );
 		cats.drag.push( { title: 'Rocca al Mare', right: B ? fmtDrag( B.t ) : '-', sub: `201 m | ${t( 'keskuse parkla' )}`, board: DRAG_BOARD, fn: () => openIntro( { k: 'drag', kind: t( 'Kiirendus' ), title: 'Rocca al Mare', board: DRAG_BOARD, rival: true,
-			text: t( 'Stardis hoia gaasiga pöörded rohelises\nRoheline tuli: pane 1. käik sisse (käik üles), varem on valestart\nAeg läheb käima, kui auto liigub, reaktsioon on eraldi\nVaheta iga käik rohelises tsoonis\nKummitus sõidab kõrvalrajal' ),
+			text: t( 'Stardis hoia gaasiga pöörded rohelises\nRoheline tuli: pane 1. käik sisse (käik üles), varem on valestart\nAeg läheb käima rohelisest tulest\nVaheta iga käik rohelises tsoonis\nKummitus sõidab kõrvalrajal' ),
 			stats: [ [ B ? fmtDrag( B.t ) : '-', t( 'rekord' ) ], [ '201 m', t( 'distants' ) ], [ t( 'Manuaal' ), t( 'käigukast' ) ] ], marks: [ mk( ...a, '#3ecf6a', t( 'START' ), 9, true ), mk( ...b, '#e0442e', t( 'FINIŠ' ), 8, true ) ], focus: [ m[ 0 ], m[ 1 ], 230 ],
 			go: () => { if ( ! canDrag( specOf( S.car ) ) ) { toast( t( 'Sellel autol pole käike. Vali kiirenduseks teine auto.' ), 5000 ); return; } game.stop(); startGame(); game.startDrag(); } } ) } );
 
