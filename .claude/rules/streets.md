@@ -642,7 +642,7 @@ paths:
   footways and carriageway, draped on other grids: the two crossed a cm over, a cm under (Lambert#ffffff+map / fuel:Standard#ffffff+map vs roads.parking / paving / asphalt, about 2 400 m2).
 - main.js `roads.over = { near( flat ), at( x, z ) }` (airport.over: its paving mask, made on the first question; fuel.over: `courtAt`, the roof's frame + 1.6 m). roads.js area loop: `ovr` joins `under`
   (Builder.polygon) and `skip` (fillPoly) for every type, GRID4's `under` too. The car stands on the module's own surface there: airport's ground hook and Fuel's (`heightSmooth + 0.085` where driveY is null).
-- Street ribbons (OSM service ways over the apron 5625 / 5623, streets through a forecourt's edge) are not touched: they still cross. Kristiine's hand-built station is not in fuel.over.
+- Street ribbons (OSM service ways over the apron 5625 / 5623, streets through a forecourt's edge): see "Street ribbons under a module's own paving" below. Kristiine's hand-built station is not in fuel.over.
 - A new place with its own paving: give it an `over` like these and add it to main.js's `roads.over`. Test: invariants.mjs 29.
 - (21 Dec 2026, afternoon) The kart tracks too (kart-track.js `over`: the track's asphalt and 0.25 m past its edge, `lane()`): at Õismäe a base map car park lay under the track and crossed it, 960 m2 in square -9_4 (-6544,3357) -> 0;
   the square 1 027 -> 66 m2. The track's own ground hook carries the car there. The first full flat.py pass with the morning's code (191 squares again) took the city 26 233 -> 18 783 m2 before this.
@@ -705,3 +705,10 @@ paths:
 - Tried first and dropped: sinking the street PAVE_SINK under the yard. It then lay level with the base map carriageway (`sinkS`) and the junction hull (`hullSinks`),
   both already 6 cm under a surfaced street: asphalt / gravel +130 m2, asphalt / cobble +83 m2 in 13 squares; keeping 2 m off them still left it worse.
 - Checked: 13 squares old / new code, 2 066 -> 1 584 m2, no pair rose; lanes.py and holes.py the same places; pictures before / after at 3 places (headless shows no flicker). Test: invariants.mjs 36.
+
+## Street ribbons under a module's own paving: OVER_SINK (map health flat, 22 Dec 2026)
+- flat.py: a car way's ribbon (stripLaid, on the street raster) through the airport's apron or a fuel station's forecourt slab (`roads.over`) crossed the module's paving, a cm over, a cm under (Lambert#ffffff+map / fuel vs
+  roads.asphalt, 3605,2137; 7716,8547). Its corners inside `ovr4` now go `OVER_SINK` 0.15 m under (PAVE_SINK 6 cm left it inside the slab where the raster lies a few cm over the ground, -17945,13838). The sub-cells of
+  `c.upY` there are lifted back to the street raster + 7 cm, so the car stands where it stood (on the sunk ribbon it sat 0.1 m into the forecourt). OVER_SINK must stay under LAG + 7 cm (wheel-level.js).
+- 12 squares old / new: 1 480 -> 1 019 m2, none up (airport 4_2 436 -> 155); lanes.py and holes.py the same places. Footway paths (kind 4) across a forecourt changed nothing measured (fuel / paving is another layer): not in.
+  Test: invariants.mjs 37, golden.json 3 places.
