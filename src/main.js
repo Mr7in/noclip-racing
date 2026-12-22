@@ -8113,7 +8113,7 @@ function applyDetail() {
 	cardSetup( q );
 	roads.poolProps = q.id >= 3; // furniture by 2 km block on the upper tiers (pool.js); chunks loaded from now on
 	world.foliage.setDetail( q.foliage[ 0 ], q.foliage[ 1 ] );
-	roads.radius = q.roads;
+	roads.radius = q.roads; roads.farR = Math.max( q.roads, q.world ); roads.farPaint = q.id >= 2; // plain streets as far as the ground is drawn (far-streets.js)
 	roads.fence = q.fence; roads.propRing = q.propRing; roads.propLod();
 	roads.parked.phone = q.parked;
 	roads.parked.drawR = q.parkR || Infinity; // parked cars drawn only this near on the light tiers (14 Dec 2026)

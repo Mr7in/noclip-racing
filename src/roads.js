@@ -35,6 +35,7 @@ import { paintFor, parkFor } from './paint.js';
 import { groundGaps } from './ground-gaps.js';
 import { deckGapsSteps, deckLevel } from './deck-gaps.js';
 import { groundDip } from './ground-dip.js';
+import { farStreets, farClass, wholly } from './far-streets.js';
 import { gapRow, scanFill, relaxUp, relaxDown, markKind, dropCaps, carryRow, growMask, topCells } from './build-loops.js';
 import { vertexNormals, chunkKey } from './lean.js';
 import { flatNormals, LAID } from './flat-normals.js';
@@ -1782,6 +1783,8 @@ export class Roads {
 		world.props = this;
 		world.roads = this;
 		this.chunks = new Map();
+		this.far = new Map(); // chunks past the radius whose data is in and whose plain streets are laid (far-streets.js); they move to `chunks` when they are to be built
+		this.farR = 2; this.pvQ = []; this.pvs = new Set();
 		this.falling = [];
 		this.t = 0;
 		this.radius = 2;
@@ -1861,7 +1864,7 @@ export class Roads {
 			const key = ( cx + dx ) + '_' + ( cy + dy );
 			if ( ! has.has( key ) ) continue;
 			keep.add( key );
-			if ( ! this.chunks.has( key ) && ! this.asked.has( key ) ) fresh.push( [ dx * dx + dy * dy, key ] );
+			if ( ! this.chunks.has( key ) && ! this.far.has( key ) && ! this.asked.has( key ) ) fresh.push( [ dx * dx + dy * dy, key ] );
 
 		}
 
@@ -1873,20 +1876,34 @@ export class Roads {
 			const [ kx, ky ] = this.world.chunkOf( x + g.vx / speed * m, z + g.vz / speed * m ), key = kx + '_' + ky;
 			if ( keep.has( key ) || ! has.has( key ) || Math.max( Math.abs( kx - cx ), Math.abs( ky - cy ) ) > R + 1 ) continue;
 			keep.add( key );
-			if ( ! this.chunks.has( key ) && ! this.asked.has( key ) ) fresh.push( [ 1e3 + m, key ] );
+			if ( ! this.chunks.has( key ) && ! this.far.has( key ) && ! this.asked.has( key ) ) fresh.push( [ 1e3 + m, key ] );
 
 		}
+
+		// the ring past them: the data and plain streets only (far-streets.js)
+		const F = Math.max( R, this.farR ), near = new Set( keep );
+		if ( F > R ) for ( let dy = - F; dy <= F; dy ++ ) for ( let dx = - F; dx <= F; dx ++ ) {
+
+			const key = ( cx + dx ) + '_' + ( cy + dy );
+			if ( ! has.has( key ) || near.has( key ) ) continue;
+			near.add( key );
+			// those the car comes to first
+			if ( ! this.chunks.has( key ) && ! this.far.has( key ) && ! this.asked.has( key ) ) fresh.push( [ 1e4 + dx * dx + dy * dy - ( speed > 5 ? ( dx * g.vx - dy * g.vz ) / speed : 0 ) * 2, key ] );
+
+		}
+		for ( const key of keep ) { const c = this.far.get( key ); if ( c ) { this.far.delete( key ); this.chunks.set( key, c ); this.enqueue( c ); } }
+		for ( const [ key, c ] of this.far ) if ( Math.max( Math.abs( c.kx - cx ), Math.abs( c.ky - cy ) ) > F + 1 ) this.unload( key, c );
 
 		// New chunks are started and old ones let go through the world's job queue, nearest first:
 		// a whole row of them at a district border is spread over several frames.
 		const moved = cx !== this.cx || cy !== this.cy;
-		this.keep = keep; this.cx = cx; this.cy = cy;
+		this.keep = keep; this.ring = near; this.cx = cx; this.cy = cy;
 		if ( moved ) this.propLod();
 		fresh.sort( ( a, b ) => a[ 0 ] - b[ 0 ] );
 		for ( const [ , key ] of fresh ) {
 
 			this.asked.add( key );
-			this.world.defer( () => { this.asked.delete( key ); if ( this.keep.has( key ) && ! this.chunks.has( key ) ) this.load( key ); } );
+			this.world.defer( () => { this.asked.delete( key ); if ( this.ring.has( key ) && ! this.chunks.has( key ) && ! this.far.has( key ) ) this.load( key ); } );
 
 		}
 
@@ -1911,7 +1928,7 @@ export class Roads {
 		const man = this.world.manifest, [ kx, ky ] = key.split( '_' ).map( Number );
 		c.kx = kx; c.ky = ky;
 		c.e0 = man.gridE + kx * man.chunk; c.n0 = man.gridN + ky * man.chunk;
-		this.chunks.set( key, c );
+		( this.keep.has( key ) ? this.chunks : this.far ).set( key, c );
 		const tryBuild = () => {
 
 			// terrain under the chunk must be loaded so the streets sit on the ground
@@ -1920,11 +1937,10 @@ export class Roads {
 			const man = this.world.manifest;
 			const e = man.gridE + cx * man.chunk + 125, n = man.gridN + cy * man.chunk + 125;
 			// built one chunk per frame (see animate), nearest first: no pile-up of work in a single frame
-			this.world.loadTerrain( ...this.world.tileKey( e, n ) ).then( () => { if ( c.alive ) ( this.queue || ( this.queue = [] ) ).push( c ); } );
+			this.world.loadTerrain( ...this.world.tileKey( e, n ) ).then( () => { if ( ! c.alive ) return; c.ready = true; this.pvQ.push( c ); this.enqueue( c ); } );
 
 		};
 
-		this.names.load( c );
 		Promise.all( [ chunkJson( 'o', kx, ky ).catch( () => null ), paintFor( c.e0, c.n0 ), parkFor( c.e0, c.n0 ), wallsFor( c.e0, c.n0 ), deckExt(), walkFix() ] ).then( ( [ d, paint, park, wl, dx, wf ] ) => {
 
 			// bridges the map built too short, made as long as the lidar says (scripts/bridges/extend-decks.py): the chunk's
@@ -2198,7 +2214,9 @@ export class Roads {
 				tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
 				c.gcTex = tex; c.gcls = arr;
 				if ( c.wallMat ) { c.wallMat.userData.cls.value = tex; c.wallMat.userData.cres.value = arr.size; }
-				this.world.setGroundClass( key, { tex, arr, size: arr.size } );
+				if ( ! c.group && d && d.w ) c.pvTex = farClass( arr, d, c.e0 - ORIGIN_E, - ( c.n0 - ORIGIN_N ) );
+				if ( c.pvTex ) this.pvs.add( c );
+				this.world.setGroundClass( key, { tex: c.pvTex || tex, arr, size: arr.size } );
 
 			};
 			if ( d.gc ) Promise.all( [ decodeClass( d.gc ), this.world.quayReady( key ) ] ).then( ( [ arr ] ) => useClass( arr ) );
@@ -6213,6 +6231,39 @@ export class Roads {
 
 	}
 
+	// a chunk whose data and terrain are in joins the ones to build, unless it lies past the radius
+	enqueue( c ) {
+
+		if ( c.named === undefined && this.chunks.get( c.key ) === c ) { c.named = true; this.names.load( c ); }
+		if ( ! c.ready || c.waits || c.group || this.chunks.get( c.key ) !== c ) return;
+		c.waits = true;
+		( this.queue || ( this.queue = [] ) ).push( c );
+
+	}
+
+	// the plain streets of a chunk not built yet (far-streets.js)
+	*preview( c ) {
+
+		const B = { asphalt: new Builder( this.world, 4 ), mark: new Builder( this.world, 1 ) };
+		const tick = () => performance.now() > this.pvUntil;
+		for ( const _ of farStreets( B, c.data, this.farPaint === false ? null : c.paint, f => !! ( this.hidden && hiddenWay( this.hidden, f, 2 ) ), tick ) ) { yield; if ( ! c.alive || c.group ) return; }
+		const g = new THREE.Group();
+		for ( const k of [ 'asphalt', 'mark' ] ) { if ( tick() ) { yield; if ( ! c.alive || c.group ) return; } const m = B[ k ].mesh( this.mats[ k ], k === 'mark' ? 5 : 3 ); if ( m ) { m.receiveShadow = true; g.add( m ); } }
+		if ( ! g.children.length ) return;
+		c.pv = g; this.pvs.add( c );
+		this.group.add( g ); // two meshes of materials every street has: not through reveal.js, where they waited behind whole chunks
+
+	}
+
+	dropPreview( c ) {
+
+		this.pvs.delete( c );
+		if ( c.pvTex ) { if ( c.alive && c.gcTex ) this.world.setGroundClass( c.key, { tex: c.gcTex, arr: c.gcls, size: c.gcls.size } ); c.pvTex.dispose(); c.pvTex = null; }
+		if ( ! c.pv ) return;
+		this.group.remove( c.pv ); c.pv.traverse( o => { if ( o.isMesh ) o.geometry.dispose(); } ); c.pv = null;
+
+	}
+
 	// How badly the streets are missing where the car is going (11 Dec 2026, Martin on his phone at 215 km/h on Mustamäe tee:
 	// grey placeholder ground, no streets, no paint). 2 = the chunk under the car (or 70 m round it) is not built yet,
 	// 1 = one the car reaches within 3 s, 0 = all there. main.js gives the loading a slice in the frame by it, whatever the
@@ -6270,6 +6321,17 @@ export class Roads {
 
 		while ( performance.now() < until ) {
 
+			// the plain streets first: a few ms, and there is a street where the car looks
+			if ( ! this.pvJob && this.pvQ.length ) {
+
+				let bi = 0, bd = Infinity;
+				if ( this.cx !== undefined ) this.pvQ.forEach( ( q, i ) => { const d = q.alive && ! q.group ? this.turnOf( q ) : - 1; if ( d < bd ) { bd = d; bi = i; } } );
+				const c = this.pvQ.splice( bi, 1 )[ 0 ];
+				if ( c.alive && ! c.group ) this.pvJob = this.preview( c ); else continue;
+
+			}
+			if ( this.pvJob ) { this.pvUntil = until; if ( this.pvJob.next().done ) this.pvJob = null; continue; }
+
 			if ( ! this.job ) {
 
 				if ( ! this.queue || ! this.queue.length ) return;
@@ -6283,6 +6345,9 @@ export class Roads {
 
 				}
 				const c = this.queue.splice( bi, 1 )[ 0 ];
+				c.waits = false;
+				// left behind while it waited
+				if ( c.alive && ! c.group && this.going && this.cx !== undefined && Math.max( Math.abs( c.kx - this.cx ), Math.abs( c.ky - this.cy ) ) > this.radius + 1 ) { this.chunks.delete( c.key ); this.far.set( c.key, c ); continue; }
 				if ( c.alive && ! c.group ) { this.job = this.buildSteps( c, c.data ); this.jobC = c; this.jobT = performance.now(); }
 				continue;
 
@@ -6310,6 +6375,8 @@ export class Roads {
 
 		const budget = dt === 0 ? 1e9 : this.budget === undefined ? 3.5 : this.budget;
 		if ( budget > 0 ) this.work( performance.now() + budget );
+
+		for ( const c of this.pvs ) if ( ! c.alive || ( c.group && c.group.parent && wholly( c.group ) ) ) this.dropPreview( c );
 
 		this.world.sinkStep( dt === 0 );
 
@@ -6350,7 +6417,7 @@ export class Roads {
 		c.alive = false;
 		this.parked.drop( c );
 		this.names.drop( c );
-		this.chunks.delete( key );
+		this.chunks.delete( key ); this.far.delete( key ); this.dropPreview( c );
 		if ( c.group ) {
 
 			this.group.remove( c.group );

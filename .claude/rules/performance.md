@@ -7,6 +7,8 @@ paths:
   - "src/idle.js"
   - "src/carshadow.js"
   - "src/bench.js"
+  - "src/build-loops.js"
+  - "src/far-streets.js"
   - "src/bench.css"
   - "scripts/perf/**"
 ---
@@ -478,3 +480,18 @@ dearer (phone emulation, x2 throttle, ms a chunk: 16 Dec 202, 19 Dec 419, 21 Dec
 - Emulated drive, share of it with no street under the car: x2 throttle 66 % -> 1..5 %, x3 35 % after. Swiftshader draws at 20..30 FPS, so a real phone does better.
 - Tools: `scripts/perf/builder-bench.py` (ms a chunk, CPU profile, `HASH=` every mesh as hashes to prove a rewrite changes nothing; alternate old and new, the
   box is +-30 %). A few chunks differ run to run with the order their neighbours were built in (2032_2392, 2006_2376, 2019_2383): run such a place alone.
+
+## Plain streets past the built ones: src/far-streets.js (22 Dec 2026)
+
+Martin's phone after the fix above: smooth, but "the street appears on the placeholder like a slap, quite near". A light tier builds streets one 250 m chunk round
+the car while its haze ends at 850 m, so every street came up in plain sight; and the ground's class map has light paving slabs under the city's streets, so a light
+road turned dark at once. Emulated phone drive, no asphalt in the picture 100 / 200 / 300 m ahead: 35 / 84 / 99 % of the time before, 0 / 0 / 0 after (x3 throttle too).
+
+- `roads.far`: chunks from the build radius out to `farR` (the world's radius), data only. They move to `roads.chunks` when they are to be built, so everything that
+  walks `chunks` (and the tools' "every chunk has its group") still sees only chunks that get built.
+- `roads.preview( c )`: ribbons of the asphalt car ways and decks at their own width and height, the planned paint; about 4 ms. Built before any full chunk, not through
+  reveal.js (it waited there behind whole chunks). `farClass`: a copy of the class map with asphalt under carriageways, yards and car ways.
+- Taken away in `animate` once the built group is in the scene AND wholly let in (`c.group` is set a few steps before the group is added: without `parent` there was a gap).
+- `roads.near` is taken (another module's function): the wider ring of keys is `roads.ring`.
+- Cost: +15 draw calls of 331 on Mini with the paint (over the gate's 3 %), so tiers 0 and 1 have no paint there (`farPaint`); triangles +0.8 %.
+- Still pop in with the built chunk: kerbs, lamps, fences, signs.
