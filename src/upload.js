@@ -41,13 +41,15 @@ export async function uploadGradually( renderer, img, { anisotropy = 8, next, al
 			if ( ! alive() ) { freeTexture( renderer, t ); return null; }
 			const n = Math.min( rows, h - y );
 			bind();
-			gl.pixelStorei( gl.UNPACK_FLIP_Y_WEBGL, false );
-			gl.pixelStorei( gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false );
-			gl.pixelStorei( gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE );
-			gl.pixelStorei( gl.UNPACK_ALIGNMENT, 4 );
-			gl.pixelStorei( gl.UNPACK_SKIP_ROWS, y );
+			// always through renderer.state: three.js keeps its own copy of these switches and skips a call that changes nothing. Set
+			// behind its back, the next canvas texture went up unflipped: the Circle K signs stood on their heads (22 Dec 2026)
+			st.pixelStorei( gl.UNPACK_FLIP_Y_WEBGL, false );
+			st.pixelStorei( gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false );
+			st.pixelStorei( gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE );
+			st.pixelStorei( gl.UNPACK_ALIGNMENT, 4 );
+			st.pixelStorei( gl.UNPACK_SKIP_ROWS, y );
 			gl.texSubImage2D( gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, img );
-			gl.pixelStorei( gl.UNPACK_SKIP_ROWS, 0 );
+			st.pixelStorei( gl.UNPACK_SKIP_ROWS, 0 );
 			await next();
 
 		}
@@ -56,7 +58,7 @@ export async function uploadGradually( renderer, img, { anisotropy = 8, next, al
 		bind();
 		gl.generateMipmap( gl.TEXTURE_2D );
 
-	} catch ( e ) { gl.pixelStorei( gl.UNPACK_SKIP_ROWS, 0 ); freeTexture( renderer, t ); throw e; }
+	} catch ( e ) { st.pixelStorei( gl.UNPACK_SKIP_ROWS, 0 ); freeTexture( renderer, t ); throw e; }
 
 	return t;
 

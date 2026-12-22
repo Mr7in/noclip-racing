@@ -149,6 +149,9 @@ paths:
   handed to the material as a THREE.ExternalTexture. Never crop or resize an ImageBitmap with createImageBitmap on the way:
   that runs on the main thread (a 1024 resize was 16 ms). three.js does not delete a texture it did not make: free it with
   `freeTexture` (facades.js drop). A page takes ~9 frames to arrive.
+- (22 Dec 2026) upload.js set UNPACK_FLIP_Y_WEBGL with raw gl.pixelStorei; three.js (0.187) caches these switches in renderer.state, so
+  the next canvas texture went up unflipped (Circle K's signs upside down at Kristiine, by load order). Always `renderer.state.pixelStorei`;
+  scripts/upload-state-test.mjs (npm test) refuses the raw call.
 - reveal.js `bake( grp, { colors: true, detail: r } )`: parts whose materials differ only in colour share one material per kind
   (colour in the vertices, `MAT_SHARED` across groups); parts smaller than r are baked apart and marked `userData.detail`.
   fuel.js shows a station's detail parts within `DETAIL` (130 m) only.
