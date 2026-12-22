@@ -722,3 +722,11 @@ paths:
   (blotches gone). Test: invariants.mjs 30, 38; golden.json 3 places.
 - Probe for such pairs: `Builder.mesh` keeps the build-step tags in `mesh.userData.tg` under `__dbg`; a ray per 0.25 m through all road meshes names both surfaces of a fight (material:tag / material:tag).
 - Left (same morning's list): base map carriageway (type 4) under a paved yard (type 1, 3861,-1165, 37 m2), a street's footway band over the walk (walk:sw, -5601,5640), asphalt / paving spread over 880 small places.
+
+## The base map's carriageway goes under its paved yards and islands: GRID4 `pav4` (map health flat, 22 Dec 2026, morning)
+- flat.py / the probe: most of the biggest roads.asphalt / roads.paving places were the base map's own carriageway (type 4) under its paved yard or island (types 1, 2): 3861,-1165 (paved area over a carriageway sliver),
+  7408,-275 (a paved median with asphalt shards in it), -4907,2096. Type 4 is laid on GRID4 (layOnGrid), which never looks at polygon()'s `under`: only the grid's own mask counts. RANK had no place for 4.
+- GRID4's mask now asks `pav4` too: inside an area of type 1 or 2 (ARV, bucketed by 25 m), except within 1.5 m of a street cell (`onRoad`, as the yards). Not the footways (5, 6): one on a bridge or in a tunnel lies
+  over the carriageway it crosses (otherLevelOf), and leaving the carriageway out there would open a hole in the street. GRIDS (relayed surfaces) keeps the old mask (`u4base`). Only the picture.
+- 13 squares old / new: asphalt / paving 219 -> 118 m2, all pairs 783 -> 681, none up; lanes.py and holes.py the same 13: no place changed. Pictures before / after at 3 places (median clean, shards gone).
+  Test: invariants.mjs 39, golden.json 3 places. Frame rate not measured (fewer triangles; one bucketed lookup per grid node).

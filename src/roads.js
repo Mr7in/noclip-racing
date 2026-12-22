@@ -3494,11 +3494,14 @@ export class Roads {
 		const RIBS = LV[ 0 ] && ( d.w || [] ).some( w => w[ 6 ] && w[ 0 ] <= 3 && ! w[ 4 ] ) ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0, false, true ) : null, inRibS = RIBS ? inMask( RIBS, N ) : null;
 		const sinkS = inRibS ? ( x, z ) => { if ( ! inRibS( x - ox, oz - z ) ) return NaN; const l = laneY( x, z ); return l === l ? l - 0.06 : NaN; } : null;
 		const ovr4 = this.over && this.over.near( [ ox - 12, oz + 12, ox + N + 12, oz - N - 12 ] ) ? this.over.at : null, hand4 = HAND_ISLANDS.length ? handAt : null; // (the airport's paving: `roads.over`)
-		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, ovr4 ? ( hand4 ? ( x, z ) => hand4( x, z ) || ovr4( x, z ) : ovr4 ) : hand4, ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null, false, sinkS );
+		// (22 Dec 2026) pav4: inside a base map paved yard, square or island lying over the carriageway, set once the areas are read (below)
+		let pav4 = null;
+		const u4base = ovr4 ? ( hand4 ? ( x, z ) => hand4( x, z ) || ovr4( x, z ) : ovr4 ) : hand4;
+		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, u4base ? ( x, z ) => u4base( x, z ) || pav4 !== null && pav4( x, z ) : ( x, z ) => pav4 !== null && pav4( x, z ), ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null, false, sinkS );
 		// other surfaces that run over a lane are laid again on a grid like the base map's carriageway's (relay.js): GRIDS on the ground, nothing of it inside a
 		// ribbon; GRIDP paving and footways, which lie over the asphalt. In a rock cutting the rock's edge is a wall too
 		const cutSH = SH ? ( ax, az, bx, bz ) => areaCut && areaCut( ax, az, bx, bz ) || cutSide( ax, az ) * cutSide( bx, bz ) < 0 : areaCut;
-		const GRIDS = new AreaGrid( onLane( SH ? cutY : ( x, z ) => W.heightSmooth( x, z ), 0 ), cutSH, GRID4.under, ribXZ, GRID4.full, true ), GRIDP = new AreaGrid( onLane( SH ? cutY : topY || ( ( x, z ) => W.heightSmooth( x, z ) ), 0.06 ), cutSH, null, ribXZ, null, true );
+		const GRIDS = new AreaGrid( onLane( SH ? cutY : ( x, z ) => W.heightSmooth( x, z ), 0 ), cutSH, u4base, ribXZ, GRID4.full, true ), GRIDP = new AreaGrid( onLane( SH ? cutY : topY || ( ( x, z ) => W.heightSmooth( x, z ) ), 0.06 ), cutSH, null, ribXZ, null, true );
 		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); } // (each ribbon mask is up to 18 ms of one chunk's build)
 		const RIB0 = RIB ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0 ) : null, inRib0 = RIB0 ? inMask( RIB0, N ) : null;
 		// (21 Dec 2026, night) Where an asphalt street and a street of setts or gravel meet, their two ribbons lay over each other on different grids and crossed a cm over,
@@ -3528,7 +3531,7 @@ export class Roads {
 			if ( ! RANK[ type ] || flat.length < 6 ) continue;
 			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
 			for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
-			ARV.push( { r: RANK[ type ], flat, x0, x1, z0, z1 } );
+			ARV.push( { r: RANK[ type ], t: type, flat, x0, x1, z0, z1 } );
 
 		}
 		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
@@ -3557,6 +3560,14 @@ export class Roads {
 			return ( x, z ) => { if ( lane && lane( x, z ) ) return false; for ( const q of over ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return true; return false; };
 
 		};
+		// (22 Dec 2026) The base map's carriageway (type 4, laid on GRID4) under a paved yard, square or island of the base map (types 1, 2): the two lay on
+		// different grids and crossed a cm over, a cm under (flat.py: asphalt / paving, 3861,-1165; 7408,-275; -4907,2096). The paving wins, as RANK has it: GRID4 lays
+		// nothing there, but keeps its part within 1.5 m of a street (as a yard does: the paving's edge must not stand as a step on a lane). Only the picture.
+		{ const P4 = ARV.filter( q => q.t === 1 || q.t === 2 ); // (not the footways 5, 6: a footway on another level, a bridge or a tunnel, lies over the carriageway it crosses, otherLevelOf)
+			if ( P4.length ) { const BK = new Map(), key = ( i, j ) => i * 100003 + j;
+				for ( const q of P4 ) for ( let i = Math.floor( q.x0 / 25 ); i <= Math.floor( q.x1 / 25 ); i ++ ) for ( let j = Math.floor( q.z0 / 25 ); j <= Math.floor( q.z1 / 25 ); j ++ ) { const k = key( i, j ); let L = BK.get( k ); if ( ! L ) BK.set( k, L = [] ); L.push( q ); }
+				const lane = onRoad ? ( x, z ) => onRoad( x, z ) || onRoad( x + 1.5, z ) || onRoad( x - 1.5, z ) || onRoad( x, z + 1.5 ) || onRoad( x, z - 1.5 ) : null;
+				pav4 = ( x, z ) => { const L = BK.get( key( Math.floor( x / 25 ), Math.floor( z / 25 ) ) ); if ( ! L ) return false; for ( const q of L ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return ! ( lane && lane( x, z ) ); return false; }; } }
 		// Footways on another level: the base map draws every level, so a footway in a tunnel under a street (the four
 		// pedestrian tunnels under the Ülemiste roundabout, Kaardipatrull mxoik1n5) or on a footbridge over a cutting (Laagna
 		// tee) lies on top of the carriageway polygon (type 4) it crosses. Laid on the ground it drew a light band across the

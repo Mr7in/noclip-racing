@@ -859,5 +859,26 @@
   "z": -1158.8,
   "what": "service way's asphalt over a base map asphalt footway crossed it (dark blotches in the lane)",
   "check": "flat.py: no roads.asphalt / roads.walk place over 10 m2 here"
+ },
+ {
+  "id": "paving-cw-3861",
+  "x": 3861.3,
+  "z": -1165.8,
+  "what": "base map carriageway under a paved yard crossed it (asphalt shards in the paving)",
+  "check": "flat.py: no roads.asphalt / roads.paving place over 10 m2 here; holes.py no hole within 30 m"
+ },
+ {
+  "id": "paving-cw-7409",
+  "x": 7408.8,
+  "z": -275.8,
+  "what": "base map carriageway under a paved median crossed it",
+  "check": "flat.py: no roads.asphalt / roads.paving place over 10 m2 here; holes.py no hole within 30 m"
+ },
+ {
+  "id": "paving-cw--4908",
+  "x": -4907.8,
+  "z": 2096.3,
+  "what": "base map carriageway under paving crossed it",
+  "check": "flat.py: no roads.asphalt / roads.paving place over 10 m2 here; holes.py no hole within 30 m"
  }
 ]

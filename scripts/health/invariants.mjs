@@ -642,4 +642,17 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'service ways under base map footways: ok' );
 
 }
+// 39. The base map's carriageway (type 4, GRID4) is left out under a base map paved yard, square or island (types 1, 2) except within 1.5 m of a street, and never under a footway (5, 6:
+// a footway on a bridge or in a tunnel lies over the carriageway it crosses) (22 Dec 2026, detector 4: the two on different grids crossed a cm over, a cm under, asphalt shards in a paved
+// median or yard: 13 squares asphalt / paving 219 -> 118 m2, 3861,-1165; 7408,-275; -4907,2096). GRIDS (relayed surfaces) keeps the old mask.
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /const GRID4 = new AreaGrid\( [^;]*pav4 !== null && pav4\( x, z \)/, 'GRID4 asks pav4' );
+	assert.match( roads, /const P4 = ARV\.filter\( q => q\.t === 1 \|\| q\.t === 2 \);/, 'pav4 holds paved yards and islands only, no footways' );
+	assert.match( roads, /pav4 = \( x, z \) => \{[^\n]*return ! \( lane && lane\( x, z \) \)/, 'the carriageway stays within 1.5 m of a street' );
+	assert.match( roads, /const GRIDS = new AreaGrid\( [^;]*, cutSH, u4base, /, 'GRIDS keeps the mask without pav4' );
+	console.log( 'carriageway under base map paving: ok' );
+
+}
 console.log( 'map invariants: ok' );
