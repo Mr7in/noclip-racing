@@ -922,5 +922,19 @@
   "z": -678,
   "what": "a gravel path across a base map asphalt footway crossed it (detector 4)",
   "check": "flat.py: no roads.gravel / roads.walk place over 5 m2 within 15 m in square 0_-1"
+ },
+ {
+  "id": "vabaduse-cover-over-paving",
+  "x": 219,
+  "z": 330,
+  "what": "Vabaduse väljak's cover crossed the base map paving under it (detector 4)",
+  "check": "flat.py: no Standard#ffffff+map / roads.paving place over 5 m2 in square 0_0"
+ },
+ {
+  "id": "vabaduse-cover-over-sw",
+  "x": 258,
+  "z": 280,
+  "what": "raised pavements (sw) under Vabaduse väljak's cover came through its rim",
+  "check": "flat.py: no place over 5 m2 within 15 m in square 0_0; lanes.py 0 places on the square"
  }
 ]

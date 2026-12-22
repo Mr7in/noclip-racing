@@ -31,3 +31,13 @@ paths:
 - Way 884 in src/way-levels.json: rows by hand in way-levels.py FIX (map height kept at x 47).
 - Checked: the mark's camera before / after, views from the square and down the stairs, W.ground along the stairs (0.0..0.3 m steps,
   no dip at the top), walls/check.py 110,265 (49 steps before and after), npm test.
+
+## The square's cover is the square's own paving: `over` (map health flat, 22 Dec 2026, noon)
+- flat.py: the biggest single place left in town was `Standard#ffffff+map` / roads.paving at 219,330, 285..565 m2 (square 0_0 read it in or out by whether the square was built when measured). buildSquare lays its
+  cover on a 1 m grid 3.5 cm over what is drawn (`base` = world.ground); the base map's paved areas and raised pavements under it lie on their own grids, so the two crossed and the paving showed through the cover.
+  A probe (a ray every metre: anything within 1 cm of the cover or over it) found 1 716 such cells.
+- `coverCell` (module function, kept once): the cells buildSquare lays (the square, the lawn, the cells the terrace touches; not the well, trench, stairs or under the glass hall). `over` = those cells, in main.js's
+  `roads.over` (the base map's areas go under it) and `roads.overSW` (roads.js `swOver`: raised pavement triangles by their middle, their kerbs broken where a point is on the cover; only this place asks it).
+  The car stands on the cover itself (W.ground hook, `coverAt` on the cover's own triangles, once built): 3.5 cm higher than on the paving before.
+- After: 1 716 -> 52 cells, all on the cover's rim (paving 1..8 cm over it at the well's east side, 194,294). 0_0: no place left on the square; lanes.py and holes.py 0 places there. Pictures before / after at 3 places
+  (headless shows no flicker; nothing else changed). Before the square is built (650 m) the ground's class texture shows there instead of the paving. Test: invariants.mjs 29, 43; golden.json 2 places.

@@ -125,6 +125,31 @@ function ownY( x, z ) {
 	return null;
 
 }
+// the square's cover: the 1 m cells of SQ_BB it is laid on (the square, the lawn, the cells the terrace and stairs touch; not the well, the trench, the
+// stairs or under the glass hall, they have their own floors). Kept once, for buildSquare, the car's ground and roads.js (`over`)
+let COVER = null;
+function coverCell( x, z ) {
+
+	const [ x0, z0, x1, z1 ] = SQ_BB, i = Math.floor( x ) - x0, j = Math.floor( z ) - z0;
+	if ( i < 0 || j < 0 || i >= x1 - x0 || j >= z1 - z0 ) return false;
+	if ( ! COVER ) {
+
+		COVER = new Uint8Array( ( x1 - x0 ) * ( z1 - z0 ) );
+		const touch = ( x, z ) => x >= 155 && x < 197 && z >= 279 && z < 346 && [ [ 0.5, 0.5 ], [ 0.05, 0.05 ], [ 0.95, 0.05 ], [ 0.05, 0.95 ], [ 0.95, 0.95 ] ].some( ( [ a, b ] ) => ownY( x + a, z + b ) !== null );
+		for ( let b = 0; b < z1 - z0; b ++ ) for ( let a = 0; a < x1 - x0; a ++ ) {
+
+			const cx = x0 + a + 0.5, cz = z0 + b + 0.5;
+			if ( ! inPoly( SQ, cx, cz ) && ! touch( x0 + a, z0 + b ) && ! inLawn( cx, cz ) ) continue;
+			if ( inPoly( WELL, cx, cz ) || inPoly( TRENCH, cx, cz ) || inPoly( STAIRS, cx, cz ) || inPoly( STAIRS2, cx, cz ) ) continue;
+			if ( cz > HALL_N[ 0 ][ 1 ] + ( cx - HALL_N[ 0 ][ 0 ] ) * 0.093 && cx > 205 && cx < 254 ) continue;
+			COVER[ b * ( x1 - x0 ) + a ] = 1;
+
+		}
+
+	}
+	return COVER[ j * ( x1 - x0 ) + i ] === 1;
+
+}
 // Harju tänav's carriageway (3.8 m either side of its axis): no benches, trees or posts on it (Kaardipatrull mxme0xkb)
 function onHarju( x, z ) {
 
@@ -427,13 +452,33 @@ export class Vabaduse {
 
 	}
 
+	// the cover's height at a point, on its own triangles (each 1 m cell cut from its south west to its north east corner, as buildSquare lays it)
+	coverAt( x, z ) {
+
+		const [ x0, z0, x1 ] = SQ_BB, n = x1 - x0 + 1, i = Math.floor( x ) - x0, j = Math.floor( z ) - z0, u = x - Math.floor( x ), v = z - Math.floor( z ), H = this.coverH;
+		const a = H[ j * n + i ], b = H[ j * n + i + 1 ], c = H[ ( j + 1 ) * n + i + 1 ], d = H[ ( j + 1 ) * n + i ];
+		return v > u ? a + v * ( d - a ) + u * ( c - d ) : a + u * ( b - a ) + v * ( c - b );
+
+	}
+
+	// for roads.js (`roads.over`): the square's cover is the square's own paving, so the base map's paved areas under it are left out. Laid on
+	// another grid 3.5 cm over them, the two crossed and the paving showed through the cover in patches (flat.py: 285..565 m2 at 219,330, 22 Dec 2026)
+	get over() {
+
+		return this._over || ( this._over = {
+			near: flat => { let a = Infinity, b = - Infinity, c = Infinity, d = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { a = Math.min( a, flat[ k ] ); b = Math.max( b, flat[ k ] ); c = Math.min( c, flat[ k + 1 ] ); d = Math.max( d, flat[ k + 1 ] ); } return b > SQ_BB[ 0 ] && a < SQ_BB[ 2 ] && d > SQ_BB[ 1 ] && c < SQ_BB[ 3 ]; },
+			at: ( x, z ) => coverCell( x, z )
+		} );
+
+	}
+
 	// the ground of the terrace, the stairs, the stair well and the ramp; the solids (walls, column, church, the hall)
 	hook() {
 
 		const W = this.world, me = this;
 		const ground = W.ground.bind( W ), surface = W.surface.bind( W ), closest = W.closest.bind( W ), raycast = W.raycast.bind( W );
 		this.base = ( x, z ) => ground( x, z, W.height( x, z ) + 3 );
-		W.ground = ( x, z, yRef ) => { const y = ownY( x, z ); if ( y !== null ) return y; if ( inLawn( x, z ) ) return Math.max( ground( x, z, yRef ), P2_Y ); return ground( x, z, yRef ); };
+		W.ground = ( x, z, yRef ) => { const y = ownY( x, z ); if ( y !== null ) return y; if ( me.coverH && coverCell( x, z ) ) { const c = me.coverAt( x, z ); if ( c === c ) return c; } if ( inLawn( x, z ) ) return Math.max( ground( x, z, yRef ), P2_Y ); return ground( x, z, yRef ); };
 		W.surface = ( x, z ) => { if ( ownY( x, z ) !== null ) return 2; if ( inLawn( x, z ) ) return 0; return surface( x, z ); };
 		const tmp = {}, tp = new THREE.Vector3();
 		W.closest = ( p, maxD, target ) => {
@@ -569,13 +614,9 @@ export class Vabaduse {
 			return idx[ k ];
 
 		};
-		const masked = new Set( this.maskCells().map( ( [ x, z ] ) => Math.floor( x ) + ',' + Math.floor( z ) ) );
 		for ( let j = 0; j < nz; j ++ ) for ( let i = 0; i < nx; i ++ ) {
 
-			const x = x0 + i + 0.5, z = z0 + j + 0.5;
-			if ( ! inPoly( SQ, x, z ) && ! masked.has( ( x0 + i ) + ',' + ( z0 + j ) ) && ! inLawn( x, z ) ) continue;
-			if ( inPoly( WELL, x, z ) || inPoly( TRENCH, x, z ) || inPoly( STAIRS, x, z ) || inPoly( STAIRS2, x, z ) ) continue; // they have their own floors and steps
-			if ( z > HALL_N[ 0 ][ 1 ] + ( x - HALL_N[ 0 ][ 0 ] ) * 0.093 && x > 205 && x < 254 ) continue; // under the glass hall
+			if ( ! coverCell( x0 + i + 0.5, z0 + j + 0.5 ) ) continue;
 			const a = vert( i, j ), b = vert( i + 1, j ), c = vert( i + 1, j + 1 ), d = vert( i, j + 1 );
 			I.push( a, d, c, a, c, b );
 
@@ -585,6 +626,9 @@ export class Vabaduse {
 		g.setAttribute( 'uv', new THREE.Float32BufferAttribute( U, 2 ) );
 		g.setIndex( I ); g.computeVertexNormals();
 		this.add( g, this.mats.square, false );
+		// the car stands on the cover (the base map's paving under it is left out: `over`)
+		const H = new Float32Array( idx.length ).fill( NaN ); for ( let k = 0; k < idx.length; k ++ ) if ( idx[ k ] >= 0 ) H[ k ] = P[ idx[ k ] * 3 + 1 ];
+		this.coverH = H;
 
 	}
 

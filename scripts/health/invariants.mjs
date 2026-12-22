@@ -522,7 +522,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 {
 
 	const main = fs.readFileSync( path.join( ROOT, 'src', 'main.js' ), 'utf8' ), roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
-	assert.match( main, /^roads\.over = .*\[ airport\.over, fuel\.over, \.\.\.KARTS\.map\( k => k\.over \) \]/m, 'main.js gives roads.js the airport paving, the forecourts and the kart tracks (roads.over)' );
+	assert.match( main, /^roads\.over = .*\[ airport\.over, fuel\.over, vabaduse\.over, \.\.\.KARTS\.map\( k => k\.over \) \]/m, 'main.js gives roads.js the airport paving, the forecourts, Vabaduse väljak\'s cover and the kart tracks (roads.over)' );
 	assert.match( fs.readFileSync( path.join( ROOT, 'src', 'kart-track.js' ), 'utf8' ), /get over\(\)/, 'kart-track.js tells roads.js where its asphalt lies (the car park under Õismäe\'s track, -6544,3357)' );
 	assert.ok( ( roads.match( /this\.over && this\.over\.near\(/g ) || [] ).length >= 2, 'roads.js asks roads.over in the area loop and for GRID4' );
 	const D = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'airport-data.json' ), 'utf8' ) );
@@ -692,6 +692,22 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.match( roads, /const soft = b !== B\.paving && b !== B\.asphalt && b !== B\.walk;/, 'only a soft track goes under the paving' );
 	assert.match( roads, /T4\[ j \* N \+ i \] === 1 \|\| soft && T4\[ j \* N \+ i \] === 2/, 'inX takes the paving for a soft track' );
 	console.log( 'soft tracks under base map paving: ok' );
+
+}
+// 43. Vabaduse väljak's cover is the square's own paving: the base map's paved areas and raised pavements are left out under it and the car stands on the cover
+// (22 Dec 2026, detector 4: laid on its own 1 m grid 3.5 cm over them, the two crossed and the paving showed through, 285..565 m2 at 219,330; 1 716 -> 52 metre cells where
+// anything lay within 1 cm of the cover or over it, all now on its rim).
+{
+
+	const main = fs.readFileSync( path.join( ROOT, 'src', 'main.js' ), 'utf8' ), vab = fs.readFileSync( path.join( ROOT, 'src', 'vabaduse.js' ), 'utf8' ), roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( main, /roads\.over = [^\n]*vabaduse\.over/, 'the square\'s cover is one of roads.over' );
+	assert.match( main, /roads\.overSW = vabaduse\.over;/, 'and of the raised pavements' );
+	assert.match( vab, /if \( ! coverCell\( x0 \+ i \+ 0\.5, z0 \+ j \+ 0\.5 \) \) continue;/, 'buildSquare lays the cells `over` names, no others' );
+	assert.match( vab, /at: \( x, z \) => coverCell\( x, z \)/, 'over.at is the cover\'s cells' );
+	assert.match( vab, /if \( me\.coverH && coverCell\( x, z \) \) \{ const c = me\.coverAt\( x, z \); if \( c === c \) return c; \}/, 'the car stands on the cover' );
+	assert.match( roads, /if \( swOver && swOver\( \( V\[ a \* 2 \]/, 'raised pavement triangles go under the cover' );
+	assert.match( roads, /if \( swOver && pts\.some\( q => swOver\( q\[ 0 \], q\[ 1 \] \) \) \)/, 'and their kerbs' );
+	console.log( 'Vabaduse väljak\'s cover over the map: ok' );
 
 }
 console.log( 'map invariants: ok' );

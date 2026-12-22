@@ -3843,6 +3843,9 @@ export class Roads {
 
 			};
 			const seenP = new Map(), seenA = new Map(), m0 = markOf( P );
+			// a place whose own cover lies over the raised pavements too (Vabaduse väljak, `roads.overSW`): its pieces and their kerbs go there. The cover is laid on what
+			// is drawn; with the base map's paving out under it (`over`) the pavement's 11 cm rise came through the cover's 1 m grid at its rim (flat.py, 22 Dec 2026)
+			const swOver = this.overSW && this.overSW.near( [ ox - 12, oz + 12, ox + N + 12, oz - N - 12 ] ) ? this.overSW.at : null;
 			// in a painted lane or not is decided for a whole piece of pavement (triangles joined by their corners), by area:
 			// triangle by triangle it left saw-toothed shards of islands and medians standing in the road (Martin, 10 Dec 2026)
 			let dropT = null, ringDrop = null;
@@ -3881,6 +3884,7 @@ export class Roads {
 					if ( this.bare( ( ax + bx + qx ) / 3, ( az + bz + qz ) / 3 ) || this.bare( ax, az ) || this.bare( bx, bz ) || this.bare( qx, qz ) || this.bare( ( ax + bx ) / 2, ( az + bz ) / 2 ) || this.bare( ( bx + qx ) / 2, ( bz + qz ) / 2 ) || this.bare( ( ax + qx ) / 2, ( az + qz ) / 2 ) ) continue;
 				} // a place that lays its own ground (the kart track)
 				if ( this.own && this.own( ( V[ a * 2 ] + V[ b * 2 ] + V[ q * 2 ] ) / 3, ( V[ a * 2 + 1 ] + V[ b * 2 + 1 ] + V[ q * 2 + 1 ] ) / 3 ) ) continue;
+				if ( swOver && swOver( ( V[ a * 2 ] + V[ b * 2 ] + V[ q * 2 ] ) / 3, ( V[ a * 2 + 1 ] + V[ b * 2 + 1 ] + V[ q * 2 + 1 ] ) / 3 ) ) continue;
 				if ( flatQ && flatQ( ( V[ a * 2 ] + V[ b * 2 ] + V[ q * 2 ] ) / 3, ( V[ a * 2 + 1 ] + V[ b * 2 + 1 ] + V[ q * 2 + 1 ] ) / 3 ) ) continue; // a port's flat quays have no raised pavements
 				if ( SH ) { const s0 = cutSide( V[ a * 2 ], V[ a * 2 + 1 ] ), s1 = cutSide( V[ b * 2 ], V[ b * 2 + 1 ] ), s2 = cutSide( V[ q * 2 ], V[ q * 2 + 1 ] ); if ( Math.min( s0, s1, s2 ) < 0 && Math.max( s0, s1, s2 ) > 0 ) continue; } // not up the face of a rock cutting
 				if ( wallCut && ( wallCut( V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ] ) || wallCut( V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ] ) || wallCut( V[ q * 2 ], V[ q * 2 + 1 ], V[ a * 2 ], V[ a * 2 + 1 ] ) ) ) continue; // nor up a wall
@@ -3945,6 +3949,15 @@ export class Roads {
 					}
 					dn.push( [ pts[ pts.length - 1 ][ 0 ], pts[ pts.length - 1 ][ 1 ], swY( pts[ pts.length - 1 ][ 0 ], pts[ pts.length - 1 ][ 1 ] ) ] );
 					pts.length = 0; pts.push( ...dn );
+
+				}
+				if ( swOver && pts.some( q => swOver( q[ 0 ], q[ 1 ] ) ) ) { // (not under that cover either)
+
+					let run = [];
+					const flush = () => { if ( run.length > 1 ) B.kerb.wall( run, 0, null, 0.055, RAISE + 0.07 ); run = []; };
+					for ( const q of pts ) { if ( swOver( q[ 0 ], q[ 1 ] ) ) flush(); else { if ( run.length && swOver( ( run[ run.length - 1 ][ 0 ] + q[ 0 ] ) / 2, ( run[ run.length - 1 ][ 1 ] + q[ 1 ] ) / 2 ) ) flush(); run.push( q ); } }
+					flush();
+					continue;
 
 				}
 				if ( SH ) {
