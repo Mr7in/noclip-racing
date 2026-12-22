@@ -6,8 +6,8 @@ import MALLS from './malls-data.json';
 
 // Secret cars (Martin, 11 Dec 2026): a car that is nowhere in the menus until a player finds it standing somewhere on the
 // map. No pillar, no minimap mark, no hint.
-// The Batmobile waits in the back of Mustika keskus' underground car park (the Batcave): in through the portal on the
-// east wall, down the ramp, to the far west end between the third and fourth column rows. It stands on the floor of
+// The Batmobile waits in the back of Mustika keskus' underground car park (the Batcave): in through the portal at the north end of the
+// open ramp by the east wall, down inside, to the far west end between the third and fourth column rows. It stands on the floor of
 // malls-data.json's underground level, so a car on the street above (14 m up) never finds it.
 // Until it is found it stands under its armour, as in the 1989 film: rows of plates over the whole car. Drive up to it
 // (outside a race) and the plates open outwards row by row and sink into the floor, then the player jumps in: the car

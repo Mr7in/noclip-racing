@@ -6,6 +6,7 @@ import DECK from './airport-deck.json';
 import KR from './kristiine-data.json';
 import UL from './ulemiste-data.json';
 import RO from './rocca-data.json';
+import MU from './mustika-data.json';
 import { kristiineExtras } from './kristiine.js';
 import { mallFacade, lift } from './mall-kit.js';
 import { T1_SITE, T1_CUTS, Helix } from './t1-plan.js';
@@ -29,8 +30,8 @@ import { nextIdle } from './idle.js';
 // (`open` block, openDeck) with two ramps on solid ground (kind 'bank')
 for ( const s of DECK.sites ) if ( ! DATA.sites.includes( s ) ) DATA.sites.push( s );
 // Kristiine keskus is a model of its own (scripts/kristiine/build.py, src/kristiine.js; Martin, 22 Dec 2026): its site takes the place of
-// the one build-malls.py cut from the lidar. Ülemiste and Rocca al Mare the same (scripts/ulemiste, scripts/rocca)
-for ( const s of [ ...KR.sites, ...UL.sites, ...RO.sites ] ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
+// the one build-malls.py cut from the lidar. Ülemiste, Rocca al Mare and Mustika the same (scripts/ulemiste, scripts/rocca, scripts/mustika)
+for ( const s of [ ...KR.sites, ...UL.sites, ...RO.sites, ...MU.sites ] ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
 
 // T1 keskus: only its parking house with the two spiral ramps is ours (src/t1-plan.js, src/t1.js); the shops round it stay the map's
 if ( ! DATA.sites.includes( T1_SITE ) ) DATA.sites.push( T1_SITE );
@@ -77,7 +78,7 @@ const FACED = DATA.sites.filter( s => s.facade );
 export const onFacade = ( x, z, m = 1.5 ) => FACED.some( s => Math.hypot( x - s.c[ 0 ], z - s.c[ 1 ] ) < s.r + 10 && s.blocks.some( b => b.p.some( ( a, i ) => {
 
 	const c = b.p[ ( i + 1 ) % b.p.length ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) );
-	return Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ) < m;
+	return Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ) < Math.max( m, s.near || 0 ); // near: this centre's shops stand back under canopies
 
 } ) ) );
 export const CUTS = DATA.sites.flatMap( s => s.cut.map( c => [ 'P', 1000, ...c ] ) ).concat( T1_CUTS );
