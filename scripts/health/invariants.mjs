@@ -582,7 +582,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 {
 
 	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
-	assert.match( roads, /scanFill\( flat, ox, oz, N, A4, bit, true, bit === 1 \? T4 : null \)/, 'T4 holds the base map asphalt (types 4, 3, 0)' );
+	assert.match( roads, /scanFill\( flat, ox, oz, N, A4, bit, true, T4, bit === 1 \? 1 : 2 \)/, 'T4 holds the base map asphalt (types 4, 3, 0) as 1, its paving and footways as 2' );
 	assert.match( roads, /if \( xing \) \{ const P = b\.p\.a; for \( let k = m\.p;[^}]*inX\([^}]*PAVE_SINK/, 'a path across the base map asphalt goes under it (inX)' );
 	console.log( 'gravel across base map asphalt: ok' );
 
@@ -680,6 +680,18 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	const lo = Math.min( ...paint ), hi = Math.max( ...asph.filter( v => v < 0.09 ) );
 	assert.ok( lo >= hi + 0.02, 'paint ' + lo + ' at least 2 cm over asphalt ' + hi );
 	console.log( 'paint over asphalt: ok (' + lo + ' over ' + hi + ')' );
+
+}
+// 42. A track or path of setts, gravel, sand or turf across the base map's paving or footways (types 1, 2, 5, 6) goes PAVE_SINK under them as across its asphalt
+// (22 Dec 2026, detector 4: the two crossed a cm over, a cm under; 8 squares cobble / paving 215 -> 78 m2, gravel / paving 101 -> 18, gravel / walk 45 -> 20; 211,159; 90,316).
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /type !== 4 && type !== 3 && type !== 0 && type !== 1 && type !== 2 && type !== 5 && type !== 6/, 'the base map paved yards (type 1) are read into T4 too' );
+	assert.match( roads, /const bit = type === 4 \|\| type === 3 \|\| type === 0 \? 1 : type === 1 \? 0 : 2;/, 'type 1 marks only T4 (2), not A4' );
+	assert.match( roads, /const soft = b !== B\.paving && b !== B\.asphalt && b !== B\.walk;/, 'only a soft track goes under the paving' );
+	assert.match( roads, /T4\[ j \* N \+ i \] === 1 \|\| soft && T4\[ j \* N \+ i \] === 2/, 'inX takes the paving for a soft track' );
+	console.log( 'soft tracks under base map paving: ok' );
 
 }
 console.log( 'map invariants: ok' );

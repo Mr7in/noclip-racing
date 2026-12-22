@@ -901,5 +901,26 @@
   "z": -209,
   "what": "road paint sank under the asphalt in patches (paint 7.8 cm, asphalt grids up to 2 cm off the paint raster; detector 4)",
   "check": "flat.py: no roads.asphalt / roads.mark place over 2 m2 in square 2_-1"
+ },
+ {
+  "id": "setts-track-under-paving",
+  "x": 211,
+  "z": 159,
+  "what": "a sett path across a base map paved square crossed its paving: sett blotches in the paving (Toompea; detector 4)",
+  "check": "flat.py: no roads.cobble / roads.paving place over 5 m2 within 15 m in square 0_0"
+ },
+ {
+  "id": "gravel-track-under-paving",
+  "x": 91,
+  "z": 317,
+  "what": "a gravel path across a base map paved square crossed its paving (detector 4)",
+  "check": "flat.py: no roads.gravel / roads.paving place over 5 m2 within 15 m in square 0_0"
+ },
+ {
+  "id": "gravel-track-under-walk",
+  "x": 527,
+  "z": -678,
+  "what": "a gravel path across a base map asphalt footway crossed it (detector 4)",
+  "check": "flat.py: no roads.gravel / roads.walk place over 5 m2 within 15 m in square 0_-1"
  }
 ]

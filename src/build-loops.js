@@ -27,7 +27,7 @@ export function gapRow( V, seen, G0, N, j, add ) {
 }
 
 // the cells whose middle lies in polygon flat ( x, z, ... world metres; the chunk's corner ox, oz ): out |= bits, or out = value when set; also marks T
-export function scanFill( flat, ox, oz, N, out, value, or, T = null ) {
+export function scanFill( flat, ox, oz, N, out, value, or, T = null, tv = 1 ) { // T: also marks tv there (a 1 stays 1)
 
 	const n = flat.length >> 1, A = new Float64Array( n ), B = new Float64Array( n ), xs = [];
 	let j0 = N, j1 = 0;
@@ -42,7 +42,7 @@ export function scanFill( flat, ox, oz, N, out, value, or, T = null ) {
 		for ( let m = 0; m + 1 < xs.length; m += 2 ) {
 
 			const e = Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 );
-			for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= e; i ++ ) { const q = j * N + i; if ( or ) out[ q ] |= value; else out[ q ] = value; if ( T ) T[ q ] = 1; }
+			for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= e; i ++ ) { const q = j * N + i; if ( or ) out[ q ] |= value; else out[ q ] = value; if ( T && T[ q ] !== 1 ) T[ q ] = tv; }
 
 		}
 

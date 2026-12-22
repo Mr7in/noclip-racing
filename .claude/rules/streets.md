@@ -730,3 +730,12 @@ paths:
   over the carriageway it crosses (otherLevelOf), and leaving the carriageway out there would open a hole in the street. GRIDS (relayed surfaces) keeps the old mask (`u4base`). Only the picture.
 - 13 squares old / new: asphalt / paving 219 -> 118 m2, all pairs 783 -> 681, none up; lanes.py and holes.py the same 13: no place changed. Pictures before / after at 3 places (median clean, shards gone).
   Test: invariants.mjs 39, golden.json 3 places. Frame rate not measured (fewer triangles; one bucketed lookup per grid node).
+
+## Tracks of setts or gravel go under the base map's paving and footways too (map health flat, 22 Dec 2026, late morning)
+- flat.py: a path or track (kind 4+) of setts, gravel, sand or turf across a base map paved yard or square (type 1), island (2) or footway (5, 6) crossed it a cm over, a cm under: sett and gravel blotches in the paving
+  (Toompea 211,159; 90,316; gravel / walk 527,-678). The crossing rule (`xing`) asked only the asphalt (`T4` 1); `T4` 2 now holds those paved types (type 1 is read for it alone, A4 unchanged) and a `soft` track (not
+  paving, walk or asphalt) is laid in 1 m rows there with its corners PAVE_SINK under, so the kerb-exact base map wins. Only the picture.
+- 8 squares old / new code: cobble / paving 215 -> 78 m2, gravel / paving 101 -> 18, gravel / walk 45 -> 20, all pairs but Vabaduse väljak's texture 1 203 -> 927 m2, no pair up; lanes.py and holes.py the same 8: 0 places.
+  Gate `--allow 0_0`: Vabaduse väljak's texture (`Standard#ffffff+map` / paving at 219,330) reads 285..565 m2 run to run on either code. Pictures before / after at 3 places. Test: invariants.mjs 42, golden.json 3 places.
+- Tried and left out: a car way of setts or gravel over a base map paved yard (5138,-420): the yard left out under the ribbon (`underS` as for type 0 / 3) took the blotches away, but the yard's rim kept 1..1.3 m teeth
+  along the ribbon's whole edge, a sawtooth where the photo has a smooth line. Wants a cut along the ribbon's edge, not the whole-triangle `under`.

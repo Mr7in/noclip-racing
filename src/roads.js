@@ -2894,12 +2894,12 @@ export class Roads {
 		// (Telliskivi, Kaardipatrull mxnajun1). So does a base map yard or car park (type 0) lying right against the carriageway
 		// with no footway between: the car park is flush with the street (Kristiine, Kaardipatrull mxn52trx)
 		const A4 = d.a && d.a.length ? new Uint8Array( N * N ) : null;
-		const T4 = A4 ? new Uint8Array( N * N ) : null; // the base map's asphalt (carriageway 4, OSM parking 3, yards 0): a gravel track across it goes under (xing)
+		const T4 = A4 ? new Uint8Array( N * N ) : null; // 1 the base map's asphalt (carriageway 4, OSM parking 3, yards 0): a gravel track across it goes under (xing); 2 its paving and footways (1, 2, 5, 6): a track of setts, gravel, sand or turf goes under
 		if ( A4 ) for ( const [ type, flat ] of d.a ) {
 
-			if ( type !== 4 && type !== 3 && type !== 0 && type !== 2 && type !== 5 && type !== 6 ) continue;
-			const bit = type === 4 || type === 3 || type === 0 ? 1 : 2;
-			scanFill( flat, ox, oz, N, A4, bit, true, bit === 1 ? T4 : null );
+			if ( type !== 4 && type !== 3 && type !== 0 && type !== 1 && type !== 2 && type !== 5 && type !== 6 ) continue;
+			const bit = type === 4 || type === 3 || type === 0 ? 1 : type === 1 ? 0 : 2; // (type 1, a paved yard, only for T4)
+			scanFill( flat, ox, oz, N, A4, bit, true, T4, bit === 1 ? 1 : 2 );
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 		}
@@ -4143,7 +4143,10 @@ export class Roads {
 				// rows there and every corner of it inside the street's drawn asphalt goes PAVE_SINK under (the car is on the street there anyway).
 				// (21 Dec 2026) The same over the base map's asphalt (carriageway, car park, yard: `T4`) where no car way's ribbon is: a gravel track the city's base map
 				// draws as carriageway or yard crossed its asphalt (flat.py: asphalt / gravel 1 600 m2, 9222,-324; 6626,-1893)
-				const inX = T4 ? ( a, b ) => { if ( inRib0 && inRib0( a, b ) ) return true; const i = Math.floor( a ), j = Math.floor( b ); return i >= 0 && j >= 0 && i < N && j < N && T4[ j * N + i ] === 1; } : inRib0;
+				// (22 Dec 2026) And over the base map's paving and footways (types 1, 2, 5, 6: `T4` 2) for a track of setts, gravel, sand or turf: it crossed the paved square or
+				// footway it runs over the same way (flat.py: cobble / paving 211,159; gravel / paving 90,316; gravel / walk). The base map is kerb-exact: its paving wins
+				const soft = b !== B.paving && b !== B.asphalt && b !== B.walk;
+				const inX = T4 ? ( a, b ) => { if ( inRib0 && inRib0( a, b ) ) return true; const i = Math.floor( a ), j = Math.floor( b ); return i >= 0 && j >= 0 && i < N && j < N && ( T4[ j * N + i ] === 1 || soft && T4[ j * N + i ] === 2 ); } : inRib0;
 				const xing = inX && b !== B.asphalt && pts.some( ( q, k ) => { if ( ! k ) return false; const p0 = pts[ k - 1 ], n = Math.ceil( Math.hypot( q[ 0 ] - p0[ 0 ], q[ 1 ] - p0[ 1 ] ) * 2 ); for ( let e = 0; e <= n; e ++ ) if ( inX( p0[ 0 ] + ( q[ 0 ] - p0[ 0 ] ) * e / n - ox, oz - p0[ 1 ] - ( q[ 1 ] - p0[ 1 ] ) * e / n ) ) return true; return false; } );
 				b.strip( pts, - hw, hw, 0.06, xing ? 1 : 4 );
 				if ( xing ) { const P = b.p.a; for ( let k = m.p; k + 2 < b.p.length; k += 3 ) if ( inX( P[ k ] - ox, oz - P[ k + 2 ] ) ) P[ k + 1 ] -= PAVE_SINK; }
