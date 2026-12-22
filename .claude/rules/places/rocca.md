@@ -22,7 +22,8 @@ paths:
   sign maker's photos; colours of the west and back walls; the east side's wall and windows (only a night photo of its south
   end); GYM!'s second sign on the panels; faces and today's names of the totem (photo of 2022, Prisma replaced by Coop); the doors on the deck.
 - Left off, on a photo but not in the centre's list on 22 Dec 2026: Guess, Lee, Mohito, Gerry Weber.
-- Cost: the house 21 draws -> 9, 4 641 -> about 4 280 triangles. Gate at Rocca, three runs each on tier 0: median 222 -> 217 calls, 498 900 ->
-  497 900 triangles; tier 4: 339 -> 334 calls, triangles level (+0.1 %, traffic).
+- Cost: the house 21 draws -> 9, 4 641 -> about 4 280 triangles. Gate at Rocca, tier 0, both builds loaded for 79 s, twice each: 244 -> 239
+  calls, 504 092 -> 503 029 triangles; tier 4: 339 -> 334 calls, triangles level (+0.1 %, traffic). (Measured too early the place reads 217 or
+  239 on one build: its last cells come after 50 s. Load both builds equally long.)
 - Checked: drive-check (street -> ramp -> deck, no wall touched), npm test, pictures from the photos' viewpoints. Not checked: a drive by
   hand, a real GPU, a phone.
