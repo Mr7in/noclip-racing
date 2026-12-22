@@ -495,3 +495,11 @@ road turned dark at once. Emulated phone drive, no asphalt in the picture 100 / 
 - `roads.near` is taken (another module's function): the wider ring of keys is `roads.ring`.
 - Cost: +15 draw calls of 331 on Mini with the paint (over the gate's 3 %), so tiers 0 and 1 have no paint there (`farPaint`); triangles +0.8 %.
 - Still pop in with the built chunk: kerbs, lamps, fences, signs.
+
+## Trees flickered when a street chunk came in: World.refreshTrees (22 Dec 2026)
+
+Martin's phone, after the plain streets: "the street is fine now, but the trees flicker". When a street chunk is built `cullTrees` takes the trees off its lanes and
+sets their feet on the final ground. It threw the chunk's trees away and built them again, and on the tiers without tree pools (0..2) the new mesh waited in
+reveal.js behind the whole street chunk: every tree of the chunk was gone for 0.1..8 s (emulated drive: 24..35 times in 90 s, right beside the car too). An old fault;
+the street-first order of the same day made the gaps longer. Now the instances are rewritten in place. A mesh that is in the picture is never replaced through `stagger`.
+Checked: the rewritten matrices and colours equal those of a rebuild.

@@ -1365,7 +1365,7 @@ export class World {
 
 		}
 
-		if ( n && c.trees ) this.buildTrees( c, c.treesLod );
+		if ( n && c.trees ) this.refreshTrees( c );
 		if ( n ) this.foliage.last = null;
 
 	}
@@ -1570,6 +1570,32 @@ export class World {
 		T.meshes = { crownD, crownC, trunks };
 		c.trees = T.meshes;
 		c.treesAt = c.treesAt || performance.now();
+
+	}
+
+	// Trees whose foot moved or that stand in a lane now (cullTrees), written into the meshes that already stand (22 Dec 2026, Martin's phone: "the trees
+	// flicker"). Until then the chunk's trees were thrown away and built again: on the tiers without pools the new mesh waited in reveal.js behind the whole
+	// street chunk that had just come in, and every tree of the chunk was gone for a second, up to eight.
+	refreshTrees( c ) {
+
+		const T = c.treeData, M = T.meshes, m = new THREE.Matrix4();
+		if ( ! M || ! T.slot ) return this.buildTrees( c, c.treesLod );
+		const fall = i => T.fallen[ i ] ? T.fall?.[ i ] : null;
+		if ( M.cards ) {
+
+			const col = new THREE.Color();
+			for ( let i = 0; i < T.n; i ++ ) { M.crownD.setMatrixAt( i, this.cardMatrix( T, i, m, fall( i ) ) ); M.crownD.setColorAt( i, this.cardColor( T, i, col, c ) ); }
+			M.crownD.instanceMatrix.needsUpdate = true; M.crownD.instanceColor.needsUpdate = true;
+			return;
+
+		}
+		for ( let i = 0; i < T.n; i ++ ) {
+
+			( coneAt( T, i ) ? M.crownC : M.crownD ).setMatrixAt( T.slot[ i ], this.treeMatrices( T, i, m, 'crown', fall( i ) ) );
+			M.trunks.setMatrixAt( i, this.treeMatrices( T, i, m, 'trunk', fall( i ) ) );
+
+		}
+		for ( const im of [ M.crownD, M.crownC, M.trunks ] ) im.instanceMatrix.needsUpdate = true;
 
 	}
 
