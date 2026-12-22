@@ -8,6 +8,7 @@ import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-station
 import { CHARGERS, BRAND_TOTAL, chargerAt, nearestCharger, chargeSecs } from './charge-stations.js';
 import { WASHES, WASH_TOTAL } from './wash.js';
 import { inZone } from './poi.js';
+import { onDeck, LEVELS as T1_LEVELS } from './t1-plan.js';
 import { inStop } from './vigur.js';
 import { along, climb, onTerrace, STEPS, FALLS, PENALTY, DECK_Y } from './teletorn-climb.js'; // Teletorni trepijooks
 import { Beacons } from './beacons.js';
@@ -1077,7 +1078,16 @@ export class Game {
 		// in the stunt park a combo lives on through a jump (the air is not a slide that ends it): the jump adds to it on landing
 		const flying = this.zone && this.zone.stunt && this.jump.air;
 		if ( flying ) C.idle = 0;
-		const res = flying ? null : C.update( dt, { slide: v.slide, kmh, back: vF < - 2, drifting: v.drift > 0, impact: v.impact, near: C.on || v.drift > 0 ? this.tailNear( v, dt ) : null } );
+		// T1's spirals: too tight for the city's speeds, so in a session there the score reads the speed times `tight`
+		const tight = R && this.zone === R.Z && R.Z.tight || 1;
+		const res = flying ? null : C.update( dt, { slide: v.slide, kmh: kmh * tight, back: vF < - 2, drifting: v.drift > 0, impact: v.impact, near: C.on || v.drift > 0 ? this.tailNear( v, dt ) : null } );
+		if ( tight !== 1 && res ) res.maxKmh = Math.round( res.maxKmh / tight ); // shown as driven
+		if ( R && R.Z.levels && C.on && this.zone === R.Z ) { // the first drift on each parking level
+
+			const k = onDeck( p.x, p.z, p.y - 0.3 ), L = R.lv || ( R.lv = new Set() );
+			if ( k >= 0 && ! L.has( k ) ) { L.add( k ); C.style( `${t( 'KORRUS' )} ${T1_LEVELS[ k ][ 0 ]}`, L.size === T1_LEVELS.length ? 3000 : 600, 0.5 ); if ( L.size === T1_LEVELS.length ) this.pop( t( 'KÕIK KUUS KORRUST' ), 'good', 2.6 ); }
+
+		}
 		if ( R && res && res.end === 'bank' && res.score >= 50 && this.zone === R.Z ) { R.score += res.score; R.combos ++; R.top = Math.max( R.top, res.score ); }
 		if ( res ) {
 
@@ -1087,7 +1097,7 @@ export class Game {
 				const subs = [ res.maxDeg + '°', res.maxKmh + ' km/h', '×' + res.mult.toFixed( 1 ), ...res.tags.map( x => t( x ) ) ];
 				this.xp && this.xp.award( 'drift', s );
 				this.onAch && this.onAch( 'combo', res );
-				if ( ! this.driftBest || s > this.driftBest.v ) { this.driftBest = { v: s, car: v.spec.id }; this.store.set( 'drift', this.driftBest ); this.onScore && this.onScore( 'drift', s, v.spec.id ); this.xp && this.xp.award( 'record', 1, 'Drifti rekord' ); }
+				if ( tight === 1 && ( ! this.driftBest || s > this.driftBest.v ) ) { this.driftBest = { v: s, car: v.spec.id }; this.store.set( 'drift', this.driftBest ); this.onScore && this.onScore( 'drift', s, v.spec.id ); this.xp && this.xp.award( 'record', 1, 'Drifti rekord' ); }
 				if ( R && this.zone === R.Z ) subs.unshift( t( 'kokku' ) + ' ' + Math.round( R.score ).toLocaleString( 'et-EE' ) );
 				this.pop( `${this.zone && this.zone.stunt ? t( 'KOMBO' ) : 'DRIFT'} | ${s}`, 'good', 2.6, subs.join( ' | ' ) );
 

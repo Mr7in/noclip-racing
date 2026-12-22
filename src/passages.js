@@ -171,6 +171,7 @@ function prismPlanes( b ) {
 
 	const top = b[ 1 ];
 	P.push( p => p[ 1 ] - top );
+	if ( b.bottom !== undefined ) P.push( p => b.bottom - p[ 1 ] ); // only a slice of the house goes: what stands under it stays (src/t1-plan.js)
 	PRISMS.set( b, P );
 	return P;
 

@@ -3,6 +3,7 @@ import TRACKS from './tracks-data.json';
 import { straightGates } from './gates.js';
 import DRIFT from './driftzones-data.json';
 import STUNT from './stuntpark-data.json';
+import { T1_ZONE } from './t1-plan.js';
 
 // Points of interest set by hand (Dec 2026), laid over the map's city/game.json: the viewpoints (19 of them, exactly at the
 // coordinates Martin gave), the sprints, the 100 TLN tokens on the main roads and the list of drift zones. Built by
@@ -15,7 +16,7 @@ import STUNT from './stuntpark-data.json';
 // The Harku stuntpark (src/stuntpark.js, Dec 2026) is a drift area too: its whole quarry floor, where jumps score along with the
 // drifts (the freestyle session, modes.js). It starts only at its pillar in front of the paddock (`pad`), not anywhere on the floor.
 const STUNT_ZONE = { id: 'harku', name: 'Harku stuntpark', rings: [ STUNT.ring ], start: STUNT.start, area: STUNT.area, stunt: true, pad: 14 };
-export const driftZones = () => [ ...DRIFT, STUNT_ZONE ].map( Z => {
+export const driftZones = () => [ ...DRIFT, STUNT_ZONE, T1_ZONE ].map( Z => {
 
 	let x0 = Infinity, z0 = Infinity, x1 = - Infinity, z1 = - Infinity;
 	for ( const R of Z.rings ) for ( let i = 0; i < R.length; i += 2 ) { x0 = Math.min( x0, R[ i ] ); x1 = Math.max( x1, R[ i ] ); z0 = Math.min( z0, R[ i + 1 ] ); z1 = Math.max( z1, R[ i + 1 ] ); }

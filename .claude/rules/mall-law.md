@@ -62,5 +62,6 @@ or law for how we build shopping centres, so we do the same with all of Tallinn'
 | Ülemiste | done 22 Dec 2026 (places/ulemiste.md) |
 | Rocca al Mare | next: masses, deck, names; an old pull request of another agent (#3 / #4) may hold research, review it first |
 | Mustika, Nautica, Järve, Magistral, Lasnamäe Centrum, Arsenal, Mustamäe Keskus | masses and boards only |
-| T1, Viru, Solaris, Stockmann, Kaubamaja, Foorum | in the centre, not in malls.js at all: photo facades today |
+| T1 | parking house, spiral ramps and south front done 22 Dec 2026 (places/t1.md); the other fronts are the map's photo walls |
+| Viru, Solaris, Stockmann, Kaubamaja, Foorum | in the centre, not in malls.js at all: photo facades today |
 | Selver, Rimi, Lidl, Maxima, Prisma, Coop boxes | one facade per chain, reused: a chain's box is the same everywhere |

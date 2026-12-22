@@ -11,7 +11,8 @@ const UL = JSON.parse( readFileSync( new URL( '../../src/ulemiste-data.json', im
 const src = readFileSync( new URL( '../../src/malls.js', import.meta.url ), 'utf8' )
 	.replace( /^import .*$/mg, '' ).replace( /^export /mg, '' );
 const THREE = { Group: class { add() {} }, Vector3: class { constructor() {} }, Raycaster: class {} };
-const Malls = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'mergeGeometries', 'MeshBVH', src + '\nreturn Malls;' )( THREE, DATA, DECK, KR, UL, null, null );
+const T1 = await import( '../../src/t1-plan.js' );
+const Malls = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'mergeGeometries', 'MeshBVH', 'T1_SITE', 'T1_CUTS', 'Helix', src + '\nreturn Malls;' )( THREE, DATA, DECK, KR, UL, null, null, T1.T1_SITE, T1.T1_CUTS, T1.Helix );
 let fails = 0;
 const base = ( x, z ) => { // flat ground at the foot of each ramp (the terrain is not loaded here)
 	return 0;
@@ -90,7 +91,7 @@ for ( const S of M.sites ) {
 	const CS = new Function( 'KR', 'kicker', strip( 'kristiine-course.js' ) + '\nreturn { COURSE, LEVEL, coursePath, kristiineTracks, f, toUV };' )( KR, kicker );
 	const kristiineExtras = new Function( 'THREE', 'KR', 'buildVigur', 'kickAt', 'coneGeometry', 'COURSE', 'LEVEL', 'coursePath', 'kristiineTracks', 'F', 'toUV', strip( 'kristiine.js' ) + '\nreturn kristiineExtras;' )( T3, KR, null, null, null, CS.COURSE, CS.LEVEL, CS.coursePath, CS.kristiineTracks, CS.f, CS.toUV );
 	const KIT = new Function( 'THREE', strip( 'mall-kit.js' ) + '\nreturn { mallFacade, lift };' )( T3 );
-	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'kristiineExtras', 'mallFacade', 'lift', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, UL, kristiineExtras, KIT.mallFacade, KIT.lift, mg, MeshBVH, () => {}, () => Promise.resolve() );
+	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'kristiineExtras', 'mallFacade', 'lift', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', 'T1_SITE', 'T1_CUTS', 'Helix', 't1Extras', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, UL, kristiineExtras, KIT.mallFacade, KIT.lift, mg, MeshBVH, () => {}, () => Promise.resolve(), T1.T1_SITE, T1.T1_CUTS, T1.Helix, ( await import( '../../src/t1.js' ) ).t1Extras );
 	// the game's terrain (smoothed), as world.smoothAt
 	const TT = {};
 	const smoothAt = ( x, z ) => {
@@ -131,8 +132,29 @@ for ( const S of M.sites ) {
 	};
 	for ( const S of M2.sites ) {
 
-		if ( ! S.d.ramps.length && ! S.d.garages.length ) continue;
+		if ( ! S.d.ramps.length && ! S.d.garages.length && ! S.d.t1 ) continue;
 		M2.build( S );
+		if ( S.d.t1 ) { // T1: in at the west drum, up every turn; on each level across the bridge, round the deck, out by the link; down the east drum
+
+			const own = W2.ground; W2.ground = x => x < 3050 ? T1.GW : T1.GE; // the 5 m terrain here has the house's foot in it; the game lays the yard flat
+			const { f, ring, DRUMS: [ w, e ], LEVELS, GW, GE } = T1, arc = ( D, a0, a1, r = 7.2 ) => { const o = []; for ( let a = a0; a <= a1; a += 5 ) o.push( f( ...ring( D, r, a ) ) ); return o; };
+			for ( const r of [ 6.2, 7.2, 8.2 ] ) {
+
+				const inn = [ f( - 1.5, 13.5 ), f( 1.5, 8.8 ), ...arc( w, 296, 304, r ) ], out = [ ...arc( e, 176, 190, 7.2 ), f( 144, 48 ), f( 143.6, 54 ) ];
+				const upW = arc( w, - 56, w.knots[ w.knots.length - 1 ][ 0 ] - 14, r ), dnE = arc( e, e.knots[ 0 ][ 0 ] + 14, e.knots[ e.knots.length - 1 ][ 0 ], r );
+				drive( `t1 up the west drum, r ${r}`, [ ...inn, ...upW ], GW, LEVELS[ 5 ][ 2 ], GW ); walls( S, [ ...inn, ...upW ], `t1 up the west drum, r ${r}`, GW );
+				drive( `t1 down the east drum, r ${r}`, [ ...dnE, ...out ], GE, GE, LEVELS[ 5 ][ 2 ] ); walls( S, [ ...dnE, ...out ], `t1 down the east drum, r ${r}`, LEVELS[ 5 ][ 2 ] );
+
+			}
+			LEVELS.forEach( ( [ code, , y ], k ) => {
+
+				const p = [ ...arc( w, - 60 + 360, - 40 + 360 ), f( 10, 4.4 ), f( 47, 5.6 ), f( 148, 5.6 ), f( 148, 21.5 ), f( 70, 21.5 ), f( 62, 14 ), f( 62, 6.2 ), f( 141, 6.2 ), f( 146.7, 14 ), f( 146.7, 30 ), ...arc( e, 128, 150 ) ];
+				drive( `t1 ${code} drum to drum`, p, 40, k ? undefined : undefined, y ); walls( S, p, `t1 ${code} drum to drum`, y );
+
+			} );
+			W2.ground = own;
+
+		}
 		for ( const r of S.d.ramps ) {
 
 			const p = r.pts, a = p[ 0 ], b = p[ 1 ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), ux = ( b[ 0 ] - a[ 0 ] ) / l, uz = ( b[ 1 ] - a[ 1 ] ) / l, e = p[ p.length - 1 ];

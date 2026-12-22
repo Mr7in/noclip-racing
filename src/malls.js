@@ -7,6 +7,8 @@ import KR from './kristiine-data.json';
 import UL from './ulemiste-data.json';
 import { kristiineExtras } from './kristiine.js';
 import { mallFacade, lift } from './mall-kit.js';
+import { T1_SITE, T1_CUTS, Helix } from './t1-plan.js';
+import { t1Extras } from './t1.js';
 import { stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 
@@ -28,6 +30,9 @@ for ( const s of DECK.sites ) if ( ! DATA.sites.includes( s ) ) DATA.sites.push(
 // Kristiine keskus is a model of its own (scripts/kristiine/build.py, src/kristiine.js; Martin, 22 Dec 2026): its site takes the place of
 // the one build-malls.py cut from the lidar
 for ( const s of [ ...KR.sites, ...UL.sites ] ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
+
+// T1 keskus: only its parking house with the two spiral ramps is ours (src/t1-plan.js, src/t1.js); the shops round it stay the map's
+if ( ! DATA.sites.includes( T1_SITE ) ) DATA.sites.push( T1_SITE );
 
 // the map's own decks for the ramps built here (OSM bridge ways): left out of the streets (src/roads.js), or two decks and two
 // pairs of parapets would lie over each other a little apart
@@ -74,7 +79,7 @@ export const onFacade = ( x, z, m = 1.5 ) => FACED.some( s => Math.hypot( x - s.
 	return Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ) < m;
 
 } ) ) );
-export const CUTS = DATA.sites.flatMap( s => s.cut.map( c => [ 'P', 1000, ...c ] ) );
+export const CUTS = DATA.sites.flatMap( s => s.cut.map( c => [ 'P', 1000, ...c ] ) ).concat( T1_CUTS );
 
 // no lamps, signs or trees of the map under an open deck (they would stick up through it) or on its ramps
 export function deckClear( x, z ) {
@@ -433,6 +438,8 @@ export class Malls {
 
 		}
 		for ( const r of d.ramps ) S.ramps.push( new Ramp( r.pts, r.w, r.kind ) );
+		for ( const q of d.flats || [] ) S.flats.push( new Flat( q.p, [], q.y, { deck: true, covered: true } ) ); // T1's levels
+		for ( const q of d.spirals || [] ) S.ramps.push( new Helix( q ) );
 		for ( const u of d.under ) { const f = new Flat( u.p, [], u.y + 0.06, { under: true, ceil: u.ceil } ); S.flats.push( f ); S.under.push( f ); }
 		for ( const g of d.garages ) {
 
@@ -595,7 +602,13 @@ export class Malls {
 				const b = S.bb;
 				if ( x < b[ 0 ] || x > b[ 1 ] || z < b[ 2 ] || z > b[ 3 ] ) continue;
 				for ( const f of S.flats ) { const v = f.at( x, z ); if ( v !== null && y < v - 1.6 ) top = Math.min( top, v - SLAB - 0.2 ); if ( v !== null && f.under && y < f.ceil && y > v - 1 ) top = Math.min( top, f.ceil - 0.15 ); }
-				for ( const r of S.ramps ) { const v = r.at( x, z ); if ( v !== null && y < v - 1.6 ) top = Math.min( top, v - SLAB - 0.2 ); }
+				for ( const r of S.ramps ) {
+
+					if ( r.kind !== 'spiral' ) { const v = r.at( x, z ); if ( v !== null && y < v - 1.6 ) top = Math.min( top, v - SLAB - 0.2 ); continue; }
+					const ys = me._yc || ( me._yc = [] ); ys.length = 0; // a spiral: the next turn up is the roof
+					if ( r.at( x, z, ys ) !== null ) for ( const v of ys ) if ( y < v - 1.6 ) top = Math.min( top, v - SLAB - 0.2 );
+
+				}
 				for ( const r of S.d.ramps ) if ( r.kind === 'down' ) { const R = S.ramps.find( q => q.pts === r.pts ); if ( R && R.at( x, z ) !== null && y < r.top ) top = Math.min( top, r.top - 0.2 ); }
 
 			}
@@ -916,6 +929,7 @@ export class Malls {
 		}
 
 		if ( d.park ) kristiineExtras( this, B, d, gy );
+		if ( d.t1 ) { t1Extras( B, d, gy ); M.concIn.color.set( 0xffffff ); M.concIn.emissiveIntensity = 1.15; M.udeck.emissiveIntensity = 1; } // pale new concrete, lit floors
 		B.kit = !! d.facade;
 		if ( d.facade ) mallFacade( this, B, d, gy ); // what is on the walls: src/mall-kit.js, .claude/rules/mall-law.md
 		// --- ramps
