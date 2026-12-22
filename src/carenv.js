@@ -265,8 +265,9 @@ export class CarEnv {
 
 			}
 
-			if ( this.acc < this.step || o.busy ) return;
-			this.acc = Math.min( this.acc - this.step, this.step );
+			const step = this.step * ( this.slow || 1 ); // (slow: main.js' load ladder halves the rate in a heavy place)
+			if ( this.acc < step || o.busy ) return;
+			this.acc = Math.min( this.acc - step, step );
 			this.save(); this.side( this.face, o.scene, o.pos, o.pre, o.post, true ); this.restore();
 			this.pend = this.face; this.face = ( this.face + 1 ) % 6;
 			// The pass's own budget, judged over 3 s of driving: JS milliseconds a drawn frame on average (BUDGET_MS), and

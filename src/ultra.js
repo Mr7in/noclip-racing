@@ -22,6 +22,9 @@ const mat = ( uniforms, fragmentShader ) => new THREE.ShaderMaterial( { depthTes
 // aoK 1.15 could hardly be seen. The values below were picked on software rendering, Martin's eye has the last word)
 export const ULTRA = { aoR: 1.6, aoK: 2.4, aoFar: 90, bloomT: 0.72, bloomKnee: 0.5, bloomK: 0.2 };
 
+// the distance through a lens: [ where it begins (m from the camera), over how many metres it grows, the soft copy's share at most ]
+export const DOF = [ [ 0, 1, 0 ], [ 90, 520, 0.42 ], [ 55, 320, 0.7 ] ];
+
 export class Ultra {
 
 	constructor( renderer ) {
@@ -33,6 +36,8 @@ export class Ultra {
 		this.ao = [ rt( THREE.HalfFloatType ), rt( THREE.HalfFloatType ) ]; // r: the occlusion, g: the depth (the blur's edge test needs it fine)
 		this.b4 = [ rt( THREE.HalfFloatType ), rt( THREE.HalfFloatType ) ];
 		this.b8 = [ rt( THREE.HalfFloatType ), rt( THREE.HalfFloatType ) ];
+		this.s4 = [ rt( THREE.HalfFloatType ), rt( THREE.HalfFloatType ) ]; // the frame's soft copy, for the distance (22 Dec 2026)
+		this.dof = 1; // Seaded > Kauguse hägu: 0 off, 1 light, 2 strong
 		this.ldr = rt( THREE.UnsignedByteType );
 		this.w = 0; this.h = 0;
 
@@ -101,6 +106,13 @@ export class Ultra {
 				c += ( texture2D( tSrc, vUv + uDir * 3.230769 ).rgb + texture2D( tSrc, vUv - uDir * 3.230769 ).rgb ) * 0.070270;
 				gl_FragColor = vec4( c, 1.0 );
 			}` );
+		// the whole frame at a quarter of the size (sixteen pixels into one: four filtered reads), for the soft copy
+		this.mBox = mat( { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } }, `
+			uniform sampler2D tSrc; uniform vec2 uTexel; varying vec2 vUv;
+			void main(){
+				vec3 c = ( texture2D( tSrc, vUv + uTexel * vec2( - 1.0, - 1.0 ) ).rgb + texture2D( tSrc, vUv + uTexel * vec2( 1.0, - 1.0 ) ).rgb + texture2D( tSrc, vUv + uTexel * vec2( - 1.0, 1.0 ) ).rgb + texture2D( tSrc, vUv + uTexel * vec2( 1.0, 1.0 ) ).rgb ) * 0.25;
+				gl_FragColor = vec4( min( c, vec3( 24.0 ) ), 1.0 );
+			}` );
 		this.mCopy = mat( { tSrc: { value: null } }, 'uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = texture2D( tSrc, vUv ); }' );
 
 		this.mFXAA = new THREE.ShaderMaterial( { depthTest: false, depthWrite: false, uniforms: THREE.UniformsUtils.clone( FXAAShader.uniforms ), vertexShader: FXAAShader.vertexShader, fragmentShader: FXAAShader.fragmentShader } );
@@ -109,7 +121,7 @@ export class Ultra {
 	}
 
 	// every material this level draws with (main.js compiles them when the level is chosen, not on the first frame)
-	get materials() { return [ this.mAO, this.mBlur, this.mBright, this.mGauss, this.mCopy, this.mFXAA ]; }
+	get materials() { return [ this.mAO, this.mBlur, this.mBright, this.mGauss, this.mBox, this.mCopy, this.mFXAA ]; }
 
 	size( w, h ) {
 
@@ -119,6 +131,7 @@ export class Ultra {
 		for ( const t of this.ao ) t.setSize( h2w, h2h );
 		for ( const t of this.b4 ) t.setSize( q4w, q4h );
 		for ( const t of this.b8 ) t.setSize( q8w, q8h );
+		for ( const t of this.s4 ) t.setSize( q4w, q4h );
 		this.ldr.setSize( w, h );
 		this.mFXAA.uniforms.resolution.value.set( 1 / w, 1 / h );
 
@@ -149,8 +162,18 @@ export class Ultra {
 		this.mCopy.uniforms.tSrc.value = this.b4[ 0 ].texture; this.pass( this.mCopy, this.b8[ 0 ] );
 		G.tSrc.value = this.b8[ 0 ].texture; G.uDir.value.set( 8 / W, 0 ); this.pass( this.mGauss, this.b8[ 1 ] );
 		G.tSrc.value = this.b8[ 1 ].texture; G.uDir.value.set( 0, 8 / H ); this.pass( this.mGauss, this.b8[ 0 ] );
+		// the distance's soft copy (three passes at a quarter of the size; none with the setting off)
+		const U = grade.uniforms, D = DOF[ this.dof ] || DOF[ 0 ];
+		if ( D[ 2 ] > 0 ) {
+
+			this.mBox.uniforms.tSrc.value = src.texture; this.mBox.uniforms.uTexel.value.set( 1 / W, 1 / H ); this.pass( this.mBox, this.s4[ 0 ] );
+			G.tSrc.value = this.s4[ 0 ].texture; G.uDir.value.set( 4 / W, 0 ); this.pass( this.mGauss, this.s4[ 1 ] );
+			G.tSrc.value = this.s4[ 1 ].texture; G.uDir.value.set( 0, 4 / H ); this.pass( this.mGauss, this.s4[ 0 ] );
+
+		}
+
+		U.tSoft.value = this.s4[ 0 ].texture; U.tDepth.value = this.depth; U.uDof.value.set( D[ 0 ], D[ 1 ], D[ 2 ], camera.near );
 		// the grade, then FXAA onto the screen
-		const U = grade.uniforms;
 		U.tSrc.value = src.texture; U.tAO.value = this.ao[ 0 ].texture; U.tB4.value = this.b4[ 0 ].texture; U.tB8.value = this.b8[ 0 ].texture; U.uBloom.value = S.bloomK;
 		this.pass( grade, this.ldr );
 		this.r.setRenderTarget( null ); this.r.setViewport( 0, 0, vw, vh );

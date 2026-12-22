@@ -114,6 +114,8 @@ import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
 import { Bench, BENCH_SECS, BENCH_VER, points as benchPoints } from './bench.js';
 import { Ultra } from './ultra.js';
+import { LOOK_GLSL, LookFx } from './lookfx.js';
+import { Ladder } from './ladder.js';
 import { ReplayBuffer, ReplayMark, replayState, replayCamera, wheelRate, frameSize, clipCut, clipCode, clipPlace, REPLAY_CAMS, REPLAY_RATES, REPLAY_FRAMES } from './replay.js';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -187,6 +189,7 @@ const S = {
 	cfov: store.get( 'cfov', 62 ), // the cockpit view's field of view (vertical degrees)
 	tilt: store.get( 'tilt', 1 ), // the chase camera's lean in a turn: 1 into the turn (11 Dec 2026), 0 off
 	rush: store.get( 'rush', 1 ), // camera speed effects: 0 off, 1 light, 2 strong
+	dof: store.get( 'dof', 1 ), // the distance a touch soft, as through a lens (Ultra only, src/ultra.js): 0 off, 1 light, 2 strong
 	susp: store.get( 'susp', 1 ), // body motion on the suspension (bodymotion.js): 0 stiff, 1 medium, 2 soft
 	muted: false,
 	sfx: store.get( 'sfx', 1 ),
@@ -414,8 +417,24 @@ camera.layers.enable( 2 );
 const lookRT = new THREE.WebGLRenderTarget( 1, 1, { type: THREE.HalfFloatType, samples: TIERS[ S.detail ].msaa || 4, stencilBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false } );
 const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera( - 1, 1, 1, - 1, 0, 1 );
 // the tone curve and the grade; `ultra`: with the occlusion and the bloom of src/ultra.js mixed in before the curve
-const postFrag = ultra => `uniform sampler2D tSrc; uniform float uRush; varying vec2 vUv;
-		${ ultra ? 'uniform sampler2D tAO, tB4, tB8; uniform float uBloom;' : '' }
+// (the frame's stretch, its edges and the streaks of speed: src/lookfx.js, 22 Dec 2026)
+const lookFx = new LookFx( THREE );
+// The load ladder (src/ladder.js, 22 Dec 2026): in a heavy place these are set aside one by one, lightest loss first, and
+// given back when there is room. None rebuilds geometry, compiles a shader or resizes a target. `hold` events tell which.
+const ladder = new Ladder( [
+	// the kept shadow map is drawn again after a longer step and a longer wait (its pass draws every caster once more)
+	{ name: 'shadow', can: () => sun.castShadow, on: () => { shadowCache.slow = 1.8; }, off: () => { shadowCache.slow = 1; } },
+	// the city in the paint: a side of the cube half as often (carenv.js; it also times itself, by its JS alone)
+	{ name: 'env', can: () => carEnv.mode === 2, on: () => { carEnv.slow = 2; }, off: () => { carEnv.slow = 1; } },
+	// half the city cars: no new one comes while more stand than that, the ones there leave as the car drives on
+	{ name: 'cars', can: () => TIERS[ S.detail ].cityCars > 1, on: () => { cityCars.max = Math.ceil( TIERS[ S.detail ].cityCars / 2 ); }, off: () => { cityCars.max = TIERS[ S.detail ].cityCars; } },
+	// the detailed tree models nearer and fewer (the far cards stand in, as on the tier below)
+	{ name: 'trees', can: () => TIERS[ S.detail ].foliage[ 1 ] > 0, on: () => { const f = TIERS[ S.detail ].foliage; world.foliage.setDetail( f[ 0 ] * 0.7, Math.round( f[ 1 ] * 0.6 ) ); }, off: () => { const f = TIERS[ S.detail ].foliage; world.foliage.setDetail( f[ 0 ], f[ 1 ] ); } },
+], ( name, on, med ) => track( 'hold', name, ( on ? 'on' : 'off' ) + ' j' + med.toFixed( 1 ), Math.round( fpsAvg ), 0 ) );
+let ladT = 0;
+const postFrag = ultra => `uniform sampler2D tSrc; varying vec2 vUv;
+		${ LOOK_GLSL }
+		${ ultra ? 'uniform sampler2D tAO, tB4, tB8, tSoft, tDepth; uniform float uBloom; uniform vec4 uDof;' : '' }
 		// ACES fitted (Hill): the filmic roll-off of the PS3/X360-era games, punchy mids, soft highlights
 		vec3 aces( vec3 c ) {
 			c = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * c;
@@ -424,15 +443,14 @@ const postFrag = ultra => `uniform sampler2D tSrc; uniform float uRush; varying 
 		}
 		vec3 srgb( vec3 c ) { return mix( c * 12.92, 1.055 * pow( c, vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) ); }
 		void main(){
-			vec3 h = texture2D( tSrc, vUv ).rgb;
-			// speed: the picture's edges streak towards the middle (four more taps, only while uRush is on; the middle stays sharp)
-			if ( uRush > 0.001 ) {
-				vec2 d = vUv - 0.5; float e = uRush * smoothstep( 0.1, 0.5, dot( d, d ) * 2.0 );
-				if ( e > 0.0005 ) {
-					d *= e;
-					h = ( h + texture2D( tSrc, vUv - d * 0.25 ).rgb + texture2D( tSrc, vUv - d * 0.5 ).rgb + texture2D( tSrc, vUv - d * 0.75 ).rgb + texture2D( tSrc, vUv - d ).rgb ) * 0.2;
-				}
-			}
+			// the frame (stretched sharply when the scaler drew it smaller), its stair steps smoothed, the streaks of speed
+			vec3 h = streak( smoothEdge( frame( vUv ), vUv ), vUv );
+			${ ultra ? `// Ultra, the distance through a lens (Seaded > Kauguse hägu): what stands far behind the car takes some of the frame's
+			// soft copy (a quarter of the size, blurred: src/ultra.js), more the further it is; the sky and all that is near stay sharp
+			if ( uDof.z > 0.0 ) {
+				float zd = texture2D( tDepth, vUv ).x;
+				if ( zd < 0.999999 ) h = mix( h, texture2D( tSoft, vUv ).rgb, uDof.z * smoothstep( uDof.x, uDof.x + uDof.y, uDof.w / ( 1.0 - zd * ( 1.0 - uDof.w / 4000.0 ) ) ) * lkCar( vUv ) );
+			}` : '' }
 			${ ultra ? '// Ultra (src/ultra.js): the occlusion darkens, the bloom adds, both before the tone curve\n\t\t\th = h * texture2D( tAO, vUv ).r + ( texture2D( tB4, vUv ).rgb * 0.6 + texture2D( tB8, vUv ).rgb ) * uBloom;' : '' }
 			vec3 c = aces( max( h, 0.0 ) * 1.22 ); // exposure: the Nano Banana targets (11 Dec 2026) were ~25 % brighter overall
 			// summer grade: a little more colour, shade a touch cool (sky light), sun a touch warm
@@ -446,7 +464,7 @@ const postFrag = ultra => `uniform sampler2D tSrc; uniform float uRush; varying 
 		}`;
 const postMat = new THREE.ShaderMaterial( {
 	depthTest: false, depthWrite: false,
-	uniforms: { tSrc: { value: lookRT.texture }, uRush: { value: 0 } },
+	uniforms: { tSrc: { value: lookRT.texture }, uRush: { value: 0 }, uSrc: lookFx.uSrc, uFlow: lookFx.uFlow, uKeep: lookFx.uKeep },
 	vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
 	fragmentShader: postFrag( false ),
 } );
@@ -457,14 +475,14 @@ function ultraSetup() {
 	if ( ultra ) return;
 	ultra = new Ultra( renderer );
 	ultraMat = new THREE.ShaderMaterial( { depthTest: false, depthWrite: false, vertexShader: postMat.vertexShader, fragmentShader: postFrag( true ),
-		uniforms: { tSrc: { value: null }, uRush: postMat.uniforms.uRush, tAO: { value: null }, tB4: { value: null }, tB8: { value: null }, uBloom: { value: 0 } } } );
+		uniforms: { tSrc: { value: null }, uSrc: { value: new THREE.Vector4( 1, 1, 0, 0 ) }, uFlow: lookFx.uFlow, uKeep: lookFx.uKeep, tAO: { value: null }, tB4: { value: null }, tB8: { value: null }, tSoft: { value: null }, tDepth: { value: null }, uDof: { value: new THREE.Vector4() }, uBloom: { value: 0 } } } );
 
 }
 { const q = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), postMat ); q.frustumCulled = false; postScene.add( q ); }
-const _db = new THREE.Vector2();
+const _db = new THREE.Vector2(), _lookCar = new THREE.Vector3();
 // Light graphics (phones): no half-float target with 4x MSAA and no full-screen post pass, the costliest thing a phone
 // GPU can be asked for (memory bandwidth). The scene goes straight to the canvas (its own MSAA resolves on the tile).
-let lite = false;
+let lite = false, rs = 1; // rs: the scene's share of the canvas' size on the look tiers (setPR)
 function setLite( on ) {
 
 	if ( lite === on ) return;
@@ -497,12 +515,15 @@ function presentNow( scn, cam ) {
 	}
 
 	renderer.getDrawingBufferSize( _db );
-	if ( lookRT.width !== _db.x || lookRT.height !== _db.y ) lookRT.setSize( _db.x, _db.y );
+	// the scene's own size: the canvas' on Ultra, else the scaler's share of it (`rs`; the pass stretches it, src/lookfx.js)
+	const sk = ultraOn ? 1 : rs, sw = Math.max( 1, Math.round( _db.x * sk ) ), sh = Math.max( 1, Math.round( _db.y * sk ) );
+	if ( lookRT.width !== sw || lookRT.height !== sh ) lookRT.setSize( sw, sh );
+	lookFx.size( sw, sh, sk, ! ultraOn && lookRT.samples < 4 );
 	renderer.setRenderTarget( lookRT );
 	renderer.clear();
 	renderer.render( scn, cam );
 	drawn.calls = renderer.info.render.calls; drawn.tris = renderer.info.render.triangles; // the scene pass (the post pass resets the counters)
-	if ( ultraOn ) { ultra.render( lookRT, cam, ultraMat, viewW || innerWidth, viewH || innerHeight ); return; }
+	if ( ultraOn ) { ultra.dof = S.dof; ultra.render( lookRT, cam, ultraMat, viewW || innerWidth, viewH || innerHeight ); return; }
 	renderer.setRenderTarget( null );
 	renderer.setViewport( 0, 0, viewW || innerWidth, viewH || innerHeight );
 	renderer.render( postScene, postCam );
@@ -1087,6 +1108,7 @@ const OPTS = {
 	tilt: { label: 'Kaamera kallutus', values: [ 1, 0 ], names: [ 'Kurvi sisse', 'Väljas' ], get: () => S.tilt, set: v => { S.tilt = v; store.set( 'tilt', v ); } },
 	susp: { label: 'Vedrustus', values: [ 0, 1, 2 ], names: SUSP.map( x => x.name ), get: () => S.susp, set: v => { S.susp = v; store.set( 'susp', v ); } },
 	rush: { label: 'Kiiruseefektid', values: [ 0, 1, 2 ], names: [ 'Väljas', 'Kerge', 'Tugev' ], get: () => S.rush, set: v => { S.rush = v; store.set( 'rush', v ); } },
+	dof: { label: 'Kauguse hägu (Ultra)', values: [ 0, 1, 2 ], names: [ 'Väljas', 'Kerge', 'Tugev' ], get: () => S.dof, set: v => { S.dof = v; store.set( 'dof', v ); } },
 	tacho: { label: 'Tahhomeeter', values: [ 0, 1 ], names: [ 'Analoog', 'Digiriba' ], get: () => S.tacho, set: v => { S.tacho = v; store.set( 'tacho', v ); applyTacho(); } },
 	lang: { label: 'Keel', values: [ 'et', 'en' ], names: [ 'Eesti', 'English' ], get: () => getLang(), set: v => { setLang( v ); applyLang(); } },
 	fps: { label: 'Kaadrilimiit', values: [ 'auto', 0, 120, 60 ], get names() { return [ t( 'Auto' ) + ' | ' + Math.round( pacer.fps ), 'Piiramata', '120', '60' ]; }, get: () => S.fps, set: v => { S.fps = v; store.set( 'fps', v ); pacer.setLimit( v ); } },
@@ -1099,7 +1121,7 @@ const OPTS = {
 	music: { label: 'Muusika', values: [ 0, 0.25, 0.5, 0.75, 1 ], names: [ 'Väljas', '25%', '50%', '75%', '100%' ], get: () => S.music, set: v => { S.music = v; store.set( 'music', v ); audio.unlock(); audio.musicLevel(); } },
 };
 // analytics: every settings change by hand (the aids, car and colour report themselves)
-for ( const k of [ 'rim', 'wsize', 'wwidth', 'woff', 'wcam', 'height', 'place', 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho', 'fps', 'detail', 'sfx', 'music', 'engsnd', 'turbo' ] ) {
+for ( const k of [ 'rim', 'wsize', 'wwidth', 'woff', 'wcam', 'height', 'place', 'cam', 'cfov', 'tilt', 'susp', 'rush', 'dof', 'tacho', 'fps', 'detail', 'sfx', 'music', 'engsnd', 'turbo' ] ) {
 
 	const o = OPTS[ k ], set = o.set;
 	o.set = v => { set( v ); track( 'set', k, k === 'place' ? PLACES[ v ] && PLACES[ v ].name !== 'Kodu' ? PLACES[ v ].name : 'other' : v ); };
@@ -1361,7 +1383,7 @@ function engineTune() {
 }
 
 // How each option is drawn: cyc = value with arrows, seg = every value as a button, sw = colour chips, slider = a volume slider.
-const UI = { model: 'seg', phys: 'seg', aid: 'seg', abs: 'seg', tc: 'seg', esc: 'seg', steer: 'seg', brake: 'seg', box: 'seg', car: 'cyc', color: 'sw', rim: 'sw', wsize: 'seg', wwidth: 'seg', woff: 'seg', wcam: 'seg', height: 'seg', place: 'cyc', cam: 'cyc', cfov: 'cyc', tilt: 'seg', susp: 'seg', rush: 'seg', tacho: 'seg', fps: 'seg', detail: 'cyc', sfx: 'slider', music: 'slider', dthold: 'tune', dtgas: 'tune', dtspin: 'tune', dtcap: 'tune', dtcarry: 'tune', dtpush: 'tune' };
+const UI = { model: 'seg', phys: 'seg', aid: 'seg', abs: 'seg', tc: 'seg', esc: 'seg', steer: 'seg', brake: 'seg', box: 'seg', car: 'cyc', color: 'sw', rim: 'sw', wsize: 'seg', wwidth: 'seg', woff: 'seg', wcam: 'seg', height: 'seg', place: 'cyc', cam: 'cyc', cfov: 'cyc', tilt: 'seg', susp: 'seg', rush: 'seg', tacho: 'seg', dof: 'seg', fps: 'seg', detail: 'cyc', sfx: 'slider', music: 'slider', dthold: 'tune', dtgas: 'tune', dtspin: 'tune', dtcap: 'tune', dtcarry: 'tune', dtpush: 'tune' };
 const muteMem = {};
 const pctText = v => v <= 0 ? t( 'Väljas' ) : Math.round( v * 100 ) + '%';
 
@@ -1430,14 +1452,14 @@ const AIDS = [ 'aid', 'abs', 'tc', 'esc', 'steer', 'brake', 'box' ];
 buildOpts( $( 'maids' ), AIDS );
 buildOpts( $( 'mopts' ), isTouch ? [ 'cam', 'tilt', 'susp', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'susp', 'rush', 'tacho' ] );
 buildOpts( $( 'msound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
-buildOpts( $( 'mgfx' ), [ 'lang', 'detail', 'fps' ] );
+buildOpts( $( 'mgfx' ), isTouch ? [ 'lang', 'detail', 'fps' ] : [ 'lang', 'detail', 'fps', 'dof' ] );
 buildOpts( $( 'paids' ), AIDS );
 const DTUNES = [ 'dthold', 'dtgas', 'dtspin', 'dtcap', 'dtcarry', 'dtpush' ];
 buildOpts( $( 'mdtune' ), DTUNES ); buildOpts( $( 'pdtune' ), DTUNES );
 for ( const id of [ 'mdtune-reset', 'pdtune-reset' ] ) $( id ).onclick = () => { driftTune( DRIFT0 ); store.set( 'dtune', { ...DTUNE } ); refreshUI(); };
 buildOpts( $( 'pdrive' ), isTouch ? [ 'cam', 'tilt', 'rush', 'tacho' ] : [ 'cam', 'cfov', 'tilt', 'rush', 'tacho' ] );
 buildOpts( $( 'popts' ), [ 'car', 'color', 'rim', 'height', 'susp' ] );
-buildOpts( $( 'pgfx' ), [ 'lang', 'detail', 'fps' ] );
+buildOpts( $( 'pgfx' ), isTouch ? [ 'lang', 'detail', 'fps' ] : [ 'lang', 'detail', 'fps', 'dof' ] );
 buildOpts( $( 'psound' ), [ 'music', 'sfx', 'engsnd', 'turbo' ] );
 buildOpts( $( 'hopts' ), [ 'place' ] );
 buildOpts( $( 'gopts-c' ), [ 'color' ] );
@@ -7549,13 +7571,29 @@ function updateStreet( dt ) {
 const maxPR = () => { const q = TIERS[ S.detail ]; return Math.min( window.devicePixelRatio * ( q.ss || 1 ), q.prMax, Math.sqrt( q.px / ( innerWidth * innerHeight ) ) ); };
 // The floor: a phone on its own path never goes below 0.9 (0.55 turned the picture to mush and did not cure the stutter,
 // which was never the GPU), the full look not below 80 % of its best; the two low tiers go to 0.5 / 0.6 of a CSS pixel.
-const minPR = () => { const q = TIERS[ S.detail ]; return Math.min( MAX_PR, q.id >= 3 ? MAX_PR * 0.8 : q.id === 2 && isTouch ? 0.9 : q.prMin ); };
+// (22 Dec 2026: Kõrge and Täis down to 72 %, not 80: the pass now stretches the scene sharply over a canvas that keeps its
+// size (src/lookfx.js), which costs the nine reads of the stretch at the canvas' size; a fifth fewer scene pixels pays for them
+// and leaves more room before the governor has to change the whole tier. Ultra, and ?nostretch, stay at 80 %.)
+const minPR = () => { const q = TIERS[ S.detail ]; return Math.min( MAX_PR, q.id >= 3 ? MAX_PR * ( lookFx.stretch && ! q.ultra ? 0.72 : 0.8 ) : q.id === 2 && isTouch ? 0.9 : q.prMin ); };
 let MAX_PR = maxPR();
 let gpuBound = false;
 let pr = Math.min( MAX_PR, isTouch ? 1.25 : 1.75 ), slowN = 0, fpsN = 0, fpsT = 0, fpsAvg = 60, adaptT = 0;
-function setPR( v ) { v = Math.max( 0.3, v ); if ( Math.abs( v - pr ) < 0.01 ) return; pr = v; renderer.setPixelRatio( pr ); renderer.setSize( viewW || innerWidth, viewH || innerHeight ); }
+// The look pass (Kõrge, Täis) keeps the canvas at the tier's best resolution and draws only the scene at the scaler's
+// (22 Dec 2026, src/lookfx.js): the pass stretches the frame sharply, where the browser stretched the canvas bilinearly, and
+// a step of the scaler no longer resizes the canvas' own buffers. cpr: the canvas' pixel ratio; rs (declared by `lite`):
+// the scene's share of it. The light tiers and Ultra are as before: canvas and scene one size.
+let cpr = pr;
+function setPR( v ) {
+
+	v = Math.max( 0.3, v );
+	const q = TIERS[ S.detail ], c = lookFx.stretch && ! q.lite && ! q.ultra ? Math.max( v, MAX_PR ) : v;
+	if ( Math.abs( v - pr ) < 0.01 && Math.abs( c - cpr ) < 0.005 ) return;
+	pr = v; rs = Math.min( 1, v / c );
+	if ( Math.abs( c - cpr ) >= 0.005 ) { cpr = c; renderer.setPixelRatio( c ); renderer.setSize( viewW || innerWidth, viewH || innerHeight ); }
+
+}
 const adaptDt = [];
-renderer.setPixelRatio( pr );
+renderer.setPixelRatio( pr ); setPR( pr );
 function frameStats( dt, playing ) {
 
 	fpsN ++; fpsT += dt;
@@ -7571,7 +7609,7 @@ function frameStats( dt, playing ) {
 
 	governor.frame( dt, playing );
 	// the benchmark: the level's best resolution for this screen, held (devices are compared at the same settings)
-	if ( bench.on ) { MAX_PR = maxPR(); setPR( MAX_PR ); adaptT = 0; adaptDt.length = 0; return; }
+	if ( bench.on ) { if ( ladder.step ) ladder.clear( true ); MAX_PR = maxPR(); setPR( MAX_PR ); adaptT = 0; adaptDt.length = 0; return; }
 	if ( ! playing ) { adaptT = 0; adaptDt.length = 0; return; }
 	adaptT += dt;
 	if ( adaptT < 0 ) return; // held back after a trip (trySpawn): those frames are loading
@@ -7631,8 +7669,9 @@ function updateShadows( dt ) {
 	const fresh = C.fresh; C.fresh = false;
 	if ( ! sun.castShadow ) return;
 	const moved = Math.hypot( p.x - C.x, p.z - C.z ), ext = sun.shadow.camera.right || 60;
-	const step = Math.min( ext * 0.45, Math.max( 6, Math.min( 24, Math.hypot( vehicle.vel.x, vehicle.vel.z ) * 0.6 ) ) );
-	if ( moved > step || C.t > 1 || ( C.dirty && C.t > 0.12 ) ) {
+	const slow = C.slow || 1; // (the load ladder: a longer step and wait in a heavy place)
+	const step = Math.min( ext * 0.45, Math.max( 6, Math.min( 24, Math.hypot( vehicle.vel.x, vehicle.vel.z ) * 0.6 ) ) * slow );
+	if ( moved > step || C.t > slow || ( C.dirty && C.t > 0.12 ) ) {
 
 		if ( fresh && ( C.wait = ( C.wait || 0 ) + 1 ) < 4 ) return; // at most three frames late
 		C.wait = 0;
@@ -8093,6 +8132,7 @@ const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || noPark( WASH_DAT
 function applyDetail() {
 
 	forgetWarm(); // (the benchmark and the settings come here without setTier)
+	ladder.clear( true ); // (the tier's own values come back below)
 
 
 	const q = TIERS[ S.detail ], light = q.id <= 2;
@@ -8598,7 +8638,13 @@ function loop( now ) {
 		// what the drawn frame cost: the longer of its JS and the GPU's time (the pacer picks the rate by it)
 		if ( frameT0 ) {
 
-			pacer.cost( Math.max( stall.end - frameT0, gpuTimer.last ) );
+			const work = Math.max( stall.end - frameT0, gpuTimer.last );
+			pacer.cost( work );
+			// the load ladder judges the same number against the 60 FPS frame (not while a trip loads, in the menu or the benchmark)
+			// (without the GPU's clock (Safari, Firefox, most phones) a frame the graphics card was slow with shows only as a long
+			// gap to the frame before: a gap a quarter over the pacer's slot counts as that frame's work)
+			const gap = stall.end - ladT, slot = Math.max( pacer.vs * pacer.n, 1000 / ( governor.cap || 60 ) ); ladT = stall.end;
+			ladder.frame( ! gpuTimer.ok && gap > 1.25 * slot ? Math.max( work, Math.min( gap, 100 ) ) : work, 1000 / ( governor.cap || 60 ), Math.min( 0.1, gap / 1000 ), started && ! paused && ! spawning && ! inMenu && ! bench.on && adaptT >= 0 );
 			lastFrameJS = stall.end - frameT0;
 			SPENT.n ++; if ( SPENT.js.length < 8000 ) SPENT.js.push( lastFrameJS );
 			DIP.n ++; DIP.js += lastFrameJS;
@@ -8635,7 +8681,10 @@ function frame( now ) {
 	// the benchmark's yardstick: the same small sum every frame. When it takes several times its usual, the whole thread was slow
 	// (another thread had the core, the phone throttled), not the game's own work that frame (bench.js flag `x`).
 	if ( BF.on ) { let a = 0; for ( let i = 0; i < 2000; i ++ ) a += Math.sqrt( i * 1.0001 + a ) % 3; BF.cal = performance.now() - frameT0 + a * 0; }
-	const dt = Math.min( 0.1, ( now - last ) / 1000 );
+	// never under a millisecond (22 Dec 2026): `last` is set from performance.now() after a pause, a trip or a results screen, and
+	// the next animation frame's own time can lie before that (after a long step on the main thread by seconds). A negative
+	// dt ran the pedals' ramps backwards: full throttle, brake and nitro by themselves, for as long as the step had been.
+	const dt = Math.max( 0.001, Math.min( 0.1, ( now - last ) / 1000 ) );
 	last = now;
 
 	if ( ! started ) { pollPad( dt ); return; }
@@ -8966,7 +9015,12 @@ function frame( now ) {
 	// the city in the paint (carenv.js): a side of the reflection cube, not while a trip loads or the shadow map is due
 	// (in the menu too: the pass's shaders are compiled before the drive starts)
 	if ( ! spawning && menuDraw ) { stage( 'env' ); ENV_O.world = world; ENV_O.pos = vehicle.pos; ENV_O.dt = dt; carEnv.update( ENV_O ); stage( 'render' ); }
-	if ( menuDraw && ! ( spawning && booted && ( ++ travelFrame % 8 ) ) ) present( scene, camera );
+	if ( menuDraw && ! ( spawning && booted && ( ++ travelFrame % 8 ) ) ) {
+
+		if ( ! lite ) lookFx.flow( inMenu || spawning ? 0 : postMat.uniforms.uRush.value, camera, _lookCar.copy( vehicle.pos ).setY( vehicle.pos.y + 0.6 ), vehicle.vel, dt );
+		present( scene, camera );
+
+	}
 	stage( 'hud' );
 	if ( ! spawning && ! inMenu ) { renderMinimap( dt ); updateStreet( dt ); }
 	// the words on the light pillars (src/beacons.js): what each one is and what to do there
@@ -8989,7 +9043,7 @@ if ( import.meta.env.DEV ) window.__tr = { nav, karts: KARTS, football, maarjama
 boot();
 
 // test hooks
-window.__game = { ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

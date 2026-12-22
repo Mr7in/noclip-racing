@@ -9,6 +9,7 @@ paths:
   - "src/bench.js"
   - "src/build-loops.js"
   - "src/far-streets.js"
+  - "src/ladder.js"
   - "src/bench.css"
   - "scripts/perf/**"
 ---
@@ -503,3 +504,26 @@ sets their feet on the final ground. It threw the chunk's trees away and built t
 reveal.js behind the whole street chunk: every tree of the chunk was gone for 0.1..8 s (emulated drive: 24..35 times in 90 s, right beside the car too). An old fault;
 the street-first order of the same day made the gaps longer. Now the instances are rewritten in place. A mesh that is in the picture is never replaced through `stagger`.
 Checked: the rewritten matrices and colours equal those of a rebuild.
+
+## The load ladder: src/ladder.js (22 Dec 2026)
+- Martin, 22 Dec 2026, after reading how linnaring.com keeps its picture smooth (project doc `claude/linnaring-com-tehnikaanaluus.md`):
+  build its three cheap ideas (the frame stretched sharply and the streaks: `.claude/rules/look.md`; this one is its `hold`).
+- In a heavy place the game sets costly things aside one at a time and takes them back when there is room. It acts before the
+  slower rules: pacer (2 s of late frames), resolution scaler (1.5 s, GPU only), governor (3 s, a whole tier, shaders compile).
+  Judged in main.js beside `pacer.cost` on the same number (the longer of the frame's JS and the GPU's time) against the 60 FPS
+  frame (33 ms under `governor.cap`): down a rung when the median of a second is over 92 % or a sixth of the frames are over
+  it; up after `calm` seconds with nine in ten under 70 %. A rung given back and needed again within 12 s doubles `calm`
+  (8..120 s), a minute without a step halves it. Not while a trip loads, in the menu, paused, or in the benchmark.
+  Without the GPU's clock (Safari, Firefox, most phones) a gap to the frame before of over 1.25 pacer slots counts as the work.
+- Rungs (main.js `ladder`, lightest loss first): `shadow` (the kept map drawn again after 1.8x the step and wait:
+  `shadowCache.slow`), `env` (a side of the reflection cube half as often: `carEnv.slow`), `cars` (half the tier's city cars;
+  the ones standing stay until the car leaves them), `trees` (detailed tree models 0.7x as far, 0.6x as many).
+  **A rung must cost nothing to take or give back**: no geometry rebuilt, no shader compiled, no target resized. `applyDetail`
+  calls `ladder.clear( true )` first, so a tier change starts from the tier's own values.
+- Event `hold`: a = rung, b = `on` / `off` + ` j<median work ms>`. `__game.ladder` (`step`, `taken`, `calm`).
+  `node scripts/ladder-test.mjs` runs the rules on made-up frames (in `npm test`).
+- **Not measured on real hardware.** Whether the four rungs buy enough is unknown until the `hold` events are read; smoke and
+  photo facades were left out (setMax empties the puffs, a smaller radius frees and reloads textures).
+- Found on the way: `dt` in `frame()` had no floor. `last` is set from performance.now() after a pause, a trip or a results
+  screen, and the next animation frame's own time can lie before it; a negative dt ran the pedals' ramps backwards (headless,
+  after a 5 s step on the main thread: throttle 55, brake 69, nitro 34 by themselves). dt is now at least 1 ms.

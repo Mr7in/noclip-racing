@@ -1,6 +1,8 @@
 ---
 paths:
   - "src/ao.js"
+  - "src/lookfx.js"
+  - "src/ultra.js"
   - "src/foliage.js"
   - "src/treecards.js"
   - "src/carenv.js"
@@ -237,3 +239,27 @@ paths:
   kilometre, would make the change happen where it cannot be seen. Packs are 0.03..7.5 MB a chunk today (1 933 chunks).
 - Testing: `__game.bench.hold = 49` stops the benchmark's clock at that second of the route (keep `bench.t0` fresh from the
   test or the run ends after 90 s).
+
+## The look pass: the frame stretched sharply, edges, streaks; Ultra's distance (22 Dec 2026)
+- From linnaring.com's code (three.js r187, WebGL 2, like us; project doc `claude/linnaring-com-tehnikaanaluus.md`): its smooth
+  picture is one merged final pass, a sharp stretch of a smaller frame, streaks of speed and a ladder of things set aside
+  (`.claude/rules/performance.md`). Written here from scratch. **All of it is inside the one post pass** (`postFrag`,
+  src/lookfx.js `LOOK_GLSL`): no pass, target or draw call more on Kõrge and Täis; the light tiers have no post pass and get none.
+- **The canvas keeps the tier's best resolution, only the scene follows the scaler** (main.js `setPR`: `cpr` the canvas' pixel
+  ratio, `rs` the scene's share of it; `presentNow` sizes lookRT by `rs`). The pass stretches the frame: Catmull-Rom in five
+  filtered reads, sharpened a touch (`lookFx.sharp` 0.35), kept inside the four nearest pixels' range (no rims). Nine reads
+  while stretched, one otherwise. Before, the browser stretched the canvas bilinearly and every scaler step resized the canvas.
+  Headless, Kõrge at 80 %, Sõpruse pst: the picture's Laplacian variance 128 -> 155, no rims seen. The light tiers and Ultra
+  are as before (canvas and scene one size). The scaler's floor on Kõrge and Täis went from 80 % to 72 % (`minPR`): a fifth
+  fewer scene pixels pays for the stretch's reads. `?nostretch` is the old behaviour for A/B; `__game.look`, `__game.setPR( v )`.
+- **Edges** (`smoothEdge`, `lookFx.aa` 0.75): on Kõrge (two MSAA samples) and on any stretched frame; Täis at full size has its
+  four samples and is left alone. Where brightness jumps, two reads along the edge, weighed against bright reads. `?noaa`.
+- **Streaks of speed** (`streak`, Seaded > Kiiruseefektid as before, `uRush` still set by the cameras): out of the point the car
+  moves towards (eased; a slide moves it), 1.35x at the left and right edges, five reads set off differently in each pixel
+  (a white line was five copies of itself), the car's box in the picture left out of both the streak and its reads.
+  Strength at the edge is what it was (0.032 light, 0.058 strong, +0.02 with nitro).
+- **Ultra only: the distance through a lens** (Seaded > Kauguse hägu (Ultra): off / light / strong, `S.dof`, default light;
+  ultra.js `DOF`, three passes at a quarter size for the frame's soft copy, mixed in by depth in the grade, the sky and the
+  car's box left sharp). Martin did not like Ultra's haze and bloom on 16 Dec: if this reads as more haze, the default goes to 0.
+- **Not measured on a real GPU**: the nine reads of a stretched frame over a full-size canvas, and the four of the edge test on
+  Kõrge. Read `fps` events' `g` (GPU ms) and `r` before and after on Martin's desktop; `?nostretch&noaa` is the old cost.
