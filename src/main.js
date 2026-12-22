@@ -8768,6 +8768,7 @@ function frame( now ) {
 	// ...unless the streets are missing where the car is or will be in 3 s (11 Dec 2026, Martin's phone at 215 km/h on Mustamäe
 	// tee: the frame never had room, the slice sank to 0.2 ms and he drove on grey ground with no streets). Then the loading gets
 	// a full share (twice that for the chunk under the car), whatever the frame costs.
+	if ( spawning || inMenu ) { roads.going = null; world.streetsDue = false; }
 	const miss = spawning || inMenu ? 0 : roads.missing( vehicle.pos.x, vehicle.pos.z, vehicle.vel.x, vehicle.vel.z );
 	// (the menu loads between the frames like a drive: 14 + 10 ms in every frame made it unusable for its first seconds. Nobody
 	// at the keys or the mouse for 0.8 s: a slice in the frame too)

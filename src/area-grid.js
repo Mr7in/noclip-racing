@@ -35,15 +35,16 @@ export class AreaGrid {
 
 	// sink( x, z ): the height a node must lie under there, or NaN (inside a street of setts or gravel: the base map's asphalt goes under it, flat.py, 21 Dec 2026);
 	// a cell with such a node is cut finest, so the sunk part follows the street's edge
-	constructor( h, cut = null, under = null, ribbon = null, full = null, reach = false, sink = null ) {
+	constructor( h, cut = null, under = null, ribbon = null, full = null, reach = false, sink = null, nearer = null ) { // nearer( x, z ): false when no ribbon lies within 0.9 m of the point
 
 		// a node within 0.9 m (a finest cell's diagonal) outside a ribbon lies no higher than 4 cm over the ribbon's nearest edge: a cell that reaches over the edge has
 		// such nodes, and its slope up the bank began on the lane (971,445: 0.2 m, 0.65 m inside the edge)
 		
-		this.byRibbon = ribbon && reach ? ( x, z ) => { if ( ribbon( x, z ) ) return true; for ( let k = 0; k < NEAR.length; k += 2 ) if ( ribbon( x + NEAR[ k ], z + NEAR[ k + 1 ] ) ) return true; return false; } : null;
+		this.byRibbon = ribbon && reach ? ( x, z ) => { if ( nearer && ! nearer( x, z ) ) return false; if ( ribbon( x, z ) ) return true; for ( let k = 0; k < NEAR.length; k += 2 ) if ( ribbon( x + NEAR[ k ], z + NEAR[ k + 1 ] ) ) return true; return false; } : null;
 		this.h = ribbon ? ( x, z ) => {
 
 			let y = h( x, z );
+			if ( nearer && ! nearer( x, z ) ) return y;
 			if ( ! ribbon( x, z ) ) for ( let k = 0; k < NEAR.length; k += 2 ) { const a = NEAR[ k ], b = NEAR[ k + 1 ]; if ( ! ribbon( x + a, z + b ) ) continue; const v = h( x + a, z + b ) + 0.04; if ( v < y && y - v < 0.8 ) y = v; }
 			return y;
 

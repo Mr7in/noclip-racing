@@ -35,6 +35,7 @@ import { paintFor, parkFor } from './paint.js';
 import { groundGaps } from './ground-gaps.js';
 import { deckGapsSteps, deckLevel } from './deck-gaps.js';
 import { groundDip } from './ground-dip.js';
+import { gapRow, scanFill, relaxUp, relaxDown, markKind, dropCaps, carryRow, growMask, topCells } from './build-loops.js';
 import { vertexNormals, chunkKey } from './lean.js';
 import { flatNormals, LAID } from './flat-normals.js';
 import { ceiling, capUnder, STEP } from './lane-cap.js';
@@ -1864,6 +1865,18 @@ export class Roads {
 
 		}
 
+		// At speed also the chunks one step past the radius that the car's way leads onto (22 Dec 2026): with radius 1 on a phone a street was asked for 7 s
+		// before the car was on it and took longer than that to build. (unloading starts past R + 1, so they stay)
+		const g = this.going, speed = g ? Math.hypot( g.vx, g.vz ) : 0;
+		if ( speed > 12 ) for ( let m = 125; m <= 250 * ( R + 1 ); m += 125 ) {
+
+			const [ kx, ky ] = this.world.chunkOf( x + g.vx / speed * m, z + g.vz / speed * m ), key = kx + '_' + ky;
+			if ( keep.has( key ) || ! has.has( key ) || Math.max( Math.abs( kx - cx ), Math.abs( ky - cy ) ) > R + 1 ) continue;
+			keep.add( key );
+			if ( ! this.chunks.has( key ) && ! this.asked.has( key ) ) fresh.push( [ 1e3 + m, key ] );
+
+		}
+
 		// New chunks are started and old ones let go through the world's job queue, nearest first:
 		// a whole row of them at a district border is spread over several frames.
 		const moved = cx !== this.cx || cy !== this.cy;
@@ -2612,7 +2625,7 @@ export class Roads {
 		if ( LV[ 0 ] ) for ( const lv of [ 1, 2 ] ) if ( LV[ lv ] ) {
 
 			const V = LV[ lv ], G0 = LV[ 0 ];
-			for ( let k = 0; k < V.length; k ++ ) if ( CAP[ k ] & lv && G0[ k ] === G0[ k ] && Math.abs( G0[ k ] - V[ k ] ) < ( foot && foot[ k ] && lv === 1 ? 1.5 : 0.6 ) ) V[ k ] = NaN; // (a footbridge's end beside a street stands higher over it: an unseen 0.74 m step on the lane, 6541,-2065)
+			dropCaps( V, G0, CAP, foot, lv ); // (a footbridge's end beside a street stands higher over it: an unseen 0.74 m step on the lane, 6541,-2065)
 
 		}
 
@@ -2621,32 +2634,14 @@ export class Roads {
 		if ( LV[ 1 ] ) {
 
 			// one viaduct is often mapped as several parallel ways: close the gaps of up to 6 m between their decks
-			const V = LV[ 1 ], GAP = [ 1, N, N + 1, 1 - N ]; // the four directions as cell offsets
+			const V = LV[ 1 ];
 			markSeen();
 			for ( let pass = 0; pass < 2; pass ++ ) {
 
 				const add = [];
-				for ( let j = 3; j < N - 3; j ++ ) for ( let i = 3; i < N - 3; i ++ ) {
-
-					if ( i === 3 && ( j & 1 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; }
-					const k = j * N + i;
-					if ( V[ k ] === V[ k ] ) continue;
-					const seen = SEEN && SEEN[ k ];
-					let best = NaN;
-					for ( const o of GAP ) {
-
-						let a = NaN, b = NaN, sa = 0, sb = 0;
-						for ( let s = 1; s <= 3 && a !== a; s ++ ) { a = V[ k + o * s ]; sa = s; }
-						for ( let s = 1; s <= 3 && b !== b; s ++ ) { b = V[ k - o * s ]; sb = s; }
-						// beside a measured slab edge only a crack of up to 2 m closes (one slab the lidar read a little short)
-						if ( a === a && b === b && Math.abs( a - b ) < 1.2 && ( ! seen || sa + sb <= 3 ) ) { best = ( a + b ) / 2; break; }
-
-					}
-
-					// (not over a ground street at about that height: a ramp going on from the decks' ends)
-					if ( best === best && ! ( LV[ 0 ] && Math.abs( LV[ 0 ][ k ] - best ) < 0.6 ) ) add.push( k, best );
-
-				}
+				// (beside a measured slab edge only a crack of up to 2 m closes: one slab the lidar read a little short; not over a ground street at about that
+				// height: a ramp going on from the decks' ends)
+				for ( let j = 3; j < N - 3; j ++ ) { if ( ( j & 7 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; } gapRow( V, SEEN, LV[ 0 ], N, j, add ); }
 
 				for ( let q = 0; q < add.length; q += 2 ) { V[ add[ q ] ] = add[ q + 1 ]; fillers.push( add[ q ] ); if ( ! ras[ add[ q ] ] ) ras[ add[ q ] ] = 1; }
 
@@ -2903,19 +2898,8 @@ export class Roads {
 		if ( A4 ) for ( const [ type, flat ] of d.a ) {
 
 			if ( type !== 4 && type !== 3 && type !== 0 && type !== 2 && type !== 5 && type !== 6 ) continue;
-			const P = [];
-			let j0 = N, j1 = 0;
-			for ( let k = 0; k < flat.length; k += 2 ) { const q = cell( flat[ k ], flat[ k + 1 ] ); P.push( q ); j0 = Math.min( j0, q[ 1 ] ); j1 = Math.max( j1, q[ 1 ] ); }
-			const xs = [], bit = type === 4 || type === 3 || type === 0 ? 1 : 2;
-			for ( let j = Math.max( 0, Math.floor( j0 ) ); j <= Math.min( N - 1, Math.ceil( j1 ) ); j ++ ) {
-
-				const py = j + 0.5;
-				xs.length = 0;
-				for ( let a = 0, b = P.length - 1; a < P.length; b = a ++ ) if ( ( P[ a ][ 1 ] > py ) !== ( P[ b ][ 1 ] > py ) ) xs.push( ( P[ b ][ 0 ] - P[ a ][ 0 ] ) * ( py - P[ a ][ 1 ] ) / ( P[ b ][ 1 ] - P[ a ][ 1 ] ) + P[ a ][ 0 ] );
-				xs.sort( ( p, q ) => p - q );
-				for ( let m = 0; m + 1 < xs.length; m += 2 ) for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 ); i ++ ) { A4[ j * N + i ] |= bit; if ( bit === 1 ) T4[ j * N + i ] = 1; }
-
-			}
+			const bit = type === 4 || type === 3 || type === 0 ? 1 : 2;
+			scanFill( flat, ox, oz, N, A4, bit, true, bit === 1 ? T4 : null );
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 		}
@@ -2927,19 +2911,7 @@ export class Roads {
 
 				if ( type !== 4 && type !== 2 && type !== 5 && type !== 6 && type !== 9 ) continue;
 				if ( type !== 9 && AM_SKIP.some( q => Math.abs( q[ 0 ] - flat[ 0 ] ) < 150 && Math.abs( q[ 1 ] - flat[ 1 ] ) < 150 && inHandPoly( flat, q[ 0 ], q[ 1 ] ) ) ) continue;
-				const P = [];
-				let j0 = N, j1 = 0;
-				for ( let k = 0; k < flat.length; k += 2 ) { const q = cell( flat[ k ], flat[ k + 1 ] ); P.push( q ); j0 = Math.min( j0, q[ 1 ] ); j1 = Math.max( j1, q[ 1 ] ); }
-				const xs = [];
-				for ( let j = Math.max( 0, Math.floor( j0 ) ); j <= Math.min( N - 1, Math.ceil( j1 ) ); j ++ ) {
-
-					const py = j + 0.5;
-					xs.length = 0;
-					for ( let a = 0, b = P.length - 1; a < P.length; b = a ++ ) if ( ( P[ a ][ 1 ] > py ) !== ( P[ b ][ 1 ] > py ) ) xs.push( ( P[ b ][ 0 ] - P[ a ][ 0 ] ) * ( py - P[ a ][ 1 ] ) / ( P[ b ][ 1 ] - P[ a ][ 1 ] ) + P[ a ][ 0 ] );
-					xs.sort( ( p, q ) => p - q );
-					for ( let m = 0; m + 1 < xs.length; m += 2 ) for ( let i = Math.max( 0, Math.ceil( xs[ m ] - 0.5 ) ); i <= Math.min( N - 1, Math.ceil( xs[ m + 1 ] - 0.5 ) - 1 ); i ++ ) AM[ j * N + i ] = type === 9 ? 3 : type === 5 || type === 6 ? 2 : 1;
-
-				}
+				scanFill( flat, ox, oz, N, AM, type === 9 ? 3 : type === 5 || type === 6 ? 2 : 1, false );
 
 				if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
@@ -2985,25 +2957,9 @@ export class Roads {
 			rimIn();
 			if ( ! any ) return TC ? TC.slice() : null;
 			yield; if ( ! c.alive ) return null;
-			const relax = ( k, k2, w ) => { const dd = dist[ k2 ] + w; if ( dd < dist[ k ] ) { dist[ k ] = dd; del[ k ] = del[ k2 ]; src[ k ] = src[ k2 ]; } };
-			for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) {
-
-				if ( i === 0 && ( j & 1 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; }
-				const k = j * N + i;
-				if ( i > 0 ) relax( k, k - 1, 1 );
-				if ( j > 0 ) { relax( k, k - N, 1 ); if ( i > 0 ) relax( k, k - N - 1, 1.414 ); if ( i < N - 1 ) relax( k, k - N + 1, 1.414 ); }
-
-			}
-
+			for ( let j = 0; j < N; j ++ ) { if ( ( j & 3 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; } relaxUp( dist, del, src, N, j ); }
 			yield; if ( ! c.alive ) return null;
-			for ( let j = N - 1; j >= 0; j -- ) for ( let i = N - 1; i >= 0; i -- ) {
-
-				if ( i === 0 && ( j & 1 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; }
-				const k = j * N + i;
-				if ( i < N - 1 ) relax( k, k + 1, 1 );
-				if ( j < N - 1 ) { relax( k, k + N, 1 ); if ( i < N - 1 ) relax( k, k + N + 1, 1.414 ); if ( i > 0 ) relax( k, k + N - 1, 1.414 ); }
-
-			}
+			for ( let j = N - 1; j >= 0; j -- ) { if ( ( j & 3 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; } relaxDown( dist, del, src, N, j ); }
 
 			yield; if ( ! c.alive ) return null;
 			let pad = 0;
@@ -3027,24 +2983,10 @@ export class Roads {
 				rimIn();
 
 				yield; if ( ! c.alive ) return null;
-				for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) {
-
-					if ( i === 0 && ( j & 1 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; }
-					const k = j * N + i;
-					if ( i > 0 ) relax( k, k - 1, 1 );
-					if ( j > 0 ) { relax( k, k - N, 1 ); if ( i > 0 ) relax( k, k - N - 1, 1.414 ); if ( i < N - 1 ) relax( k, k - N + 1, 1.414 ); }
-
-				}
+				for ( let j = 0; j < N; j ++ ) { if ( ( j & 3 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; } relaxUp( dist, del, src, N, j ); }
 
 				yield; if ( ! c.alive ) return null;
-				for ( let j = N - 1; j >= 0; j -- ) for ( let i = N - 1; i >= 0; i -- ) {
-
-					if ( i === 0 && ( j & 1 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; }
-					const k = j * N + i;
-					if ( i < N - 1 ) relax( k, k + 1, 1 );
-					if ( j < N - 1 ) { relax( k, k + N, 1 ); if ( i < N - 1 ) relax( k, k + N + 1, 1.414 ); if ( i > 0 ) relax( k, k + N - 1, 1.414 ); }
-
-				}
+				for ( let j = N - 1; j >= 0; j -- ) { if ( ( j & 3 ) === 0 && tick() ) { yield; if ( ! c.alive ) return null; } relaxDown( dist, del, src, N, j ); }
 
 				yield; if ( ! c.alive ) return null;
 
@@ -3383,7 +3325,7 @@ export class Roads {
 		// 10 Dec 2026, Sõpruse pst and the Kristiine start). Within 2 m of a street they are laid no lower than its highest
 		// cell there (a crowned road). Where two carriageways meet at different heights a few shards are left.
 		const RY0 = LV[ 0 ];
-		const TW_ = new Float64Array( 75 );
+		const TW_ = new Float64Array( 75 ), TH_ = Float64Array.from( { length: 25 }, ( _, k ) => 0.08 + 0.13 * Math.hypot( k % 5 - 2, Math.floor( k / 5 ) - 2 ) );
 		// (a street's cell, also in the 6 m behind the chunk's seam: without them the paving on the two sides of a seam lay 0.15 m apart, -227,1000; -4748,1250)
 		const cellY = ( i, j ) => { if ( i >= 0 && j >= 0 && i < N && j < N ) return RY0[ j * N + i ]; const M = RIM.N, p = i + PAD, q = j + PAD; return RIM.V && p >= 0 && q >= 0 && p < M && q < M ? RIM.V[ q * M + p ] : NaN; };
 		const topY = RY0 ? ( x, z ) => {
@@ -3391,13 +3333,12 @@ export class Roads {
 			const h = W.heightSmooth( x, z ), ri = Math.round( x - ox - 0.5 ), rj = Math.round( oz - z - 0.5 );
 			// on a street's own cell only what is one surface with it counts: a lane meeting a higher street got that street's paving over it
 			// (0.4 m steps at -1580,-1091; -115,598; -953,72; map health steps, 18 Dec 2026, night)
-			const own = cellY( ri, rj );
+			const own = cellY( ri, rj ), inn = ri > 1 && rj > 1 && ri < N - 2 && rj < N - 2;
 			let r = - 1e9, n = 0, sx = 0, sy = 0, sw = 0, xx = 0, yy = 0, xy = 0, xw = 0, yw = 0;
 			for ( let dj = - 2; dj <= 2; dj ++ ) for ( let di = - 2; di <= 2; di ++ ) {
 
-				const ii = ri + di, jj = rj + dj;
-				const w = cellY( ii, jj );
-				if ( w !== w || Math.abs( w - own ) > 0.08 + 0.13 * Math.hypot( di, dj ) ) continue;
+				const w = inn ? RY0[ ( rj + dj ) * N + ri + di ] : cellY( ri + di, rj + dj );
+				if ( w !== w || Math.abs( w - own ) > TH_[ ( dj + 2 ) * 5 + di + 2 ] ) continue;
 				TW_[ n ++ ] = di; TW_[ n ++ ] = dj; TW_[ n ++ ] = w;
 				sx += di; sy += dj; sw += w; xx += di * di; yy += dj * dj; xy += di * dj; xw += di * w; yw += dj * w;
 
@@ -3484,6 +3425,7 @@ export class Roads {
 		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); } // (each ribbon mask is up to 18 ms of one chunk's build)
 		const RIB = LV[ 0 ] ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null ) : null, inRib = RIB ? inMask( RIB, N ) : null;
 		const ribXZ = inRib ? ( x, z ) => inRib( x - ox, oz - z ) : null;
+		const RIBN = RIB ? growMask( RIB, 2 * N ) : null, ribNear = RIBN ? ( x, z ) => { const i = Math.floor( ( x - ox ) * 2 ), j = Math.floor( ( oz - z ) * 2 ), M = 2 * N; return i < 0 || j < 0 || i >= M || j >= M || RIBN[ j * M + i ] === 1; } : null; // false: no ribbon within 0.9 m (the grids ask 20 points round every node)
 		// a lane's height, also at the raster's ragged edge: the cell the point is in, else the lowest one beside it
 		const laneY = ( x, z ) => {
 
@@ -3507,11 +3449,11 @@ export class Roads {
 		// (22 Dec 2026) pav4: inside a base map paved yard, square or island lying over the carriageway, set once the areas are read (below)
 		let pav4 = null;
 		const u4base = ovr4 ? ( hand4 ? ( x, z ) => hand4( x, z ) || ovr4( x, z ) : ovr4 ) : hand4;
-		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, u4base ? ( x, z ) => u4base( x, z ) || pav4 !== null && pav4( x, z ) : ( x, z ) => pav4 !== null && pav4( x, z ), ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null, false, sinkS );
+		const GRID4 = new AreaGrid( ( x, z ) => W.heightSmooth( x, z ), areaCut, u4base ? ( x, z ) => u4base( x, z ) || pav4 !== null && pav4( x, z ) : ( x, z ) => pav4 !== null && pav4( x, z ), ribXZ, inRib ? ( f => ( x, z, e ) => f( x - ox, oz - z - e, e ) )( fullMask( RIB, N ) ) : null, false, sinkS, ribNear );
 		// other surfaces that run over a lane are laid again on a grid like the base map's carriageway's (relay.js): GRIDS on the ground, nothing of it inside a
 		// ribbon; GRIDP paving and footways, which lie over the asphalt. In a rock cutting the rock's edge is a wall too
 		const cutSH = SH ? ( ax, az, bx, bz ) => areaCut && areaCut( ax, az, bx, bz ) || cutSide( ax, az ) * cutSide( bx, bz ) < 0 : areaCut;
-		const GRIDS = new AreaGrid( onLane( SH ? cutY : ( x, z ) => W.heightSmooth( x, z ), 0 ), cutSH, u4base, ribXZ, GRID4.full, true ), GRIDP = new AreaGrid( onLane( SH ? cutY : topY || ( ( x, z ) => W.heightSmooth( x, z ) ), 0.06 ), cutSH, null, ribXZ, null, true );
+		const GRIDS = new AreaGrid( onLane( SH ? cutY : ( x, z ) => W.heightSmooth( x, z ), 0 ), cutSH, u4base, ribXZ, GRID4.full, true, null, ribNear ), GRIDP = new AreaGrid( onLane( SH ? cutY : topY || ( ( x, z ) => W.heightSmooth( x, z ) ), 0.06 ), cutSH, null, ribXZ, null, true, null, ribNear );
 		if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); } // (each ribbon mask is up to 18 ms of one chunk's build)
 		const RIB0 = RIB ? ribbonMask( d.w, cell, N, this.hidden ? w => hiddenWay( this.hidden, w[ 7 ], 2 ) : null, 0 ) : null, inRib0 = RIB0 ? inMask( RIB0, N ) : null;
 		// (21 Dec 2026, night) Where an asphalt street and a street of setts or gravel meet, their two ribbons lay over each other on different grids and crossed a cm over,
@@ -3520,7 +3462,7 @@ export class Roads {
 		// smallest kind of an asphalt / a sett ribbon there (0: none), 1 m inside its edge (nearer the edge a sunk corner tilted the loser's
 		// last triangle where a sett lane runs alongside a main street, 0.4 m into it, and the car met 0.16 m at an island's kerb, 1859,759). Only the picture: the car stands on the raster and the drawn top as before.
 		const KA = RIBS ? new Uint8Array( 4 * N * N ) : null, KS = RIBS ? new Uint8Array( 4 * N * N ) : null;
-		if ( RIBS ) for ( const [ K, sf ] of [ [ KA, false ], [ KS, true ] ] ) for ( let k = 3; k >= 1; k -- ) { const m = ribbonMask( d.w, cell, N, w => w[ 0 ] !== k || sf && w[ 6 ] !== 1 || this.hidden && hiddenWay( this.hidden, w[ 7 ], 2 ), 1, false, sf ); if ( m ) for ( let q = 0; q < m.length; q ++ ) if ( m[ q ] ) K[ q ] = k; }
+		if ( RIBS ) for ( const [ K, sf ] of [ [ KA, false ], [ KS, true ] ] ) for ( let k = 3; k >= 1; k -- ) { const m = ribbonMask( d.w, cell, N, w => w[ 0 ] !== k || sf && w[ 6 ] !== 1 || this.hidden && hiddenWay( this.hidden, w[ 7 ], 2 ), 1, false, sf ); if ( m ) markKind( K, m, k ); if ( tick() ) { yield; if ( ! c.alive ) return; } }
 		const kAt = ( K, x, z ) => { const i = Math.floor( ( x - ox ) * 2 ), j = Math.floor( ( oz - z ) * 2 ), M = N * 2; return i >= 0 && j >= 0 && i < M && j < M ? K[ j * M + i ] : 0; };
 		const surfLoses = RIBS ? ( kind => ( x, z ) => { const a = kAt( KA, x, z ); return a && a < kind ? PAVE_SINK : 0; } ) : null; // a surfaced way of this kind under a bigger asphalt one
 		const asphLoses = RIBS ? ( kind => ( x, z ) => { const a = kAt( KS, x, z ); return a && a < kind ? PAVE_SINK : 0; } ) : null; // an asphalt way of this kind under a surfaced one
@@ -4910,7 +4852,7 @@ export class Roads {
 
 				for ( const k of [ 'asphalt', 'parking', 'walk', 'paving', 'cobble', 'gravel', 'sand', 'turf', 'verge' ] ) {
 
-					const b = B[ k ], P = b.p.a, I = b.i.a, IL = b.i.length, over = OVER[ k ] || 0.08;
+					const b = B[ k ], P = b.p.a, I = b.i.a, IL = b.i.length, over = OVER[ k ] || 0.08, tell = RIB1 && k !== 'verge' ? ( u, v, y ) => overLane( u - PM + 2 * PAD, v - PM + 2 * PAD, y, over ) : null;
 					for ( let t = 0; t + 2 < IL; t += 3 ) {
 
 						if ( ( ++ n & 511 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
@@ -4929,6 +4871,7 @@ export class Roads {
 						// a deck: at the deck raster's level there (its cells are its own drawn width); what is drawn on it is only noted (DCOV, for deckGaps)
 						let lid = false;
 						if ( DK ) { const ci = Math.floor( ( ua + ub + uc ) / 6 - PM / 2 ), cj = Math.floor( ( va + vb + vc ) / 6 - PM / 2 ); if ( ci >= 0 && cj >= 0 && ci < N && cj < N ) { const dv = DK[ cj * N + ci ]; if ( dv === dv && ( ya + yb + yc ) / 3 > dv - 0.6 ) lid = ( ya + yb + yc ) / 3 < dv + 0.6; if ( dv === dv && ! lid && ( ya + yb + yc ) / 3 > dv - 0.6 ) continue; } }
+						if ( ! only && ! SRC ) { if ( topCells( ua, va, ub, vb, uc, vc, ya, yb, yc, det, u0, u1, v0, v1, G, TOP, lid ? DCOV : null, tell ) ) any = true; continue; }
 						for ( let v = v0; v <= v1; v ++ ) for ( let u = u0; u <= u1; u ++ ) {
 
 							const px = u + 0.5, py = v + 0.5;
@@ -5045,13 +4988,7 @@ export class Roads {
 			}
 			// a street's ribbon sunk OVER_SINK under a module's own paving (see `sunk` in the ribbons) still carries the car at the street's level + 7 cm, as before: the module's
 			// slab stands there, and the car on the sunk ribbon sat 0.1 m into the forecourt
-			if ( any && ovr4 && R0 ) for ( let k = 0; k < N * N; k ++ ) {
-
-				const r = R0[ k ]; if ( r !== r ) continue;
-				const i = k % N, j = ( k - i ) / N;
-				for ( const [ a, b ] of [ [ 0, 0 ], [ 1, 0 ], [ 0, 1 ], [ 1, 1 ] ] ) { const e = ( 2 * j + b + PM ) * G + 2 * i + a + PM, y = TOP[ e ]; if ( y === y && y < r + 0.07 && ovr4( ox + i + a / 2 + 0.25, oz - j - b / 2 - 0.25 ) ) TOP[ e ] = r + 0.07; }
-
-			}
+			if ( any && ovr4 && R0 ) for ( let j = 0; j < N; j ++ ) { if ( ( j & 7 ) === 0 && tick() ) { yield; if ( ! c.alive ) return; } carryRow( R0, TOP, N, G, PM, j, ox, oz, ovr4 ); }
 			c.upY = any ? TOP : null;
 		}
 
@@ -6268,6 +6205,7 @@ export class Roads {
 	missing( x, z, vx, vz ) {
 
 		if ( ! this.has || ! this.world.manifest ) return 0;
+		const G = this.going || ( this.going = {} ); G.x = x; G.z = z; G.vx = vx; G.vz = vz; // (for turnOf)
 		const now = performance.now(), seen = this._miss || ( this._miss = new Map() );
 		let worst = 0;
 		const test = ( px, pz, lvl ) => {
@@ -6284,7 +6222,29 @@ export class Roads {
 		test( x, z, 2 );
 		for ( const [ ox, oz ] of [ [ 70, 0 ], [ - 70, 0 ], [ 0, 70 ], [ 0, - 70 ] ] ) test( x + ox, z + oz, 2 );
 		for ( const s of [ 1, 2, 3 ] ) test( x + vx * s, z + vz * s, s === 1 ? 2 : 1 );
+		this.world.streetsDue = worst > 0 && !! ( this.job || ( this.queue && this.queue.length ) );
 		return worst;
+
+	}
+
+	// A waiting chunk's turn, lowest first: seconds until the car is on it if it goes on as it goes now, 15 m beside its way counting as one
+	// second more (22 Dec 2026, Martin's phone: he drove on ground without its street while chunks beside and behind the car were being built).
+	// Counted from when it could be ready ( `took`, seconds the last ones needed from start to end ): on a slow phone a chunk the car has left by then
+	// is no use, the next one is. Standing still it is the nearest first, as before.
+	turnOf( c ) {
+
+		const g = this.going;
+		if ( ! g ) return ( c.kx - this.cx ) ** 2 + ( c.ky - this.cy ) ** 2;
+		const x0 = c.e0 - ORIGIN_E, z1 = - ( c.n0 - ORIGIN_N ), x1 = x0 + 250, z0 = z1 - 250;
+		let best = Infinity;
+		const s0 = Math.min( 6, this.took || 0 );
+		for ( let s = s0; s <= s0 + 12; s += 0.5 ) {
+
+			const x = g.x + g.vx * s, z = g.z + g.vz * s;
+			best = Math.min( best, s + Math.hypot( Math.max( x0 - x, 0, x - x1 ), Math.max( z0 - z, 0, z - z1 ) ) / 15 );
+
+		}
+		return best;
 
 	}
 
@@ -6303,11 +6263,11 @@ export class Roads {
 				if ( this.queue.length > 1 && this.cx !== undefined ) {
 
 					let bd = Infinity;
-					this.queue.forEach( ( q, i ) => { const d = ( q.kx - this.cx ) ** 2 + ( q.ky - this.cy ) ** 2; if ( d < bd ) { bd = d; bi = i; } } );
+					this.queue.forEach( ( q, i ) => { const d = q.alive && ! q.group ? this.turnOf( q ) : - 1; if ( d < bd ) { bd = d; bi = i; } } );
 
 				}
 				const c = this.queue.splice( bi, 1 )[ 0 ];
-				if ( c.alive && ! c.group ) { this.job = this.buildSteps( c, c.data ); this.jobC = c; }
+				if ( c.alive && ! c.group ) { this.job = this.buildSteps( c, c.data ); this.jobC = c; this.jobT = performance.now(); }
 				continue;
 
 			}
@@ -6316,6 +6276,7 @@ export class Roads {
 			if ( this.job.next().done ) {
 
 				this.job = null;
+				this.took = ( this.took || 0 ) * 0.5 + ( performance.now() - this.jobT ) / 2000;
 				// the slopes are known once the chunk is built (its cut raster shapes the ground): paved class on them goes again
 				const c = this.jobC; this.jobC = null;
 				if ( c && c.alive && c.gcls && c.gcTex && ! ( this.world.wantsClass && this.world.wantsClass( c.e0, c.n0 ) ) && this.slopeLawn( c.gcls, c.data, c ) ) c.gcTex.needsUpdate = true;

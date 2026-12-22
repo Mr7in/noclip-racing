@@ -463,3 +463,18 @@ paths:
 - Fuel stations are built and merged in two idle turns, viaducts in one; structures.js `onStreet` skips streets by their box.
 - The whole-thread count of long stretches did not change clearly on this software renderer (noise of 30 % between runs). Real devices decide.
 - Same picture: 27 chunks hashed; four have two states that the OLD code too flips between from run to run (arrival order).
+
+## Streets missing under the car on a phone: the builder's loops, the order, the time (22 Dec 2026)
+
+Martin's phone, benchmark drive: no hitches, but he often drove on ground whose street was not built yet. The map work of 16..21 Dec had made a chunk 3.7 times
+dearer (phone emulation, x2 throttle, ms a chunk: 16 Dec 202, 19 Dec 419, 21 Dec 724), not the hitch work of 21..22 Dec.
+
+- **A loop over a chunk's cells goes into `src/build-loops.js` (or a module function), never straight into `buildSteps`.** V8 never optimises that generator, so a
+  loop written in it runs several times slower. Moved: gapRow, scanFill, relaxUp / relaxDown, markKind, dropCaps, carryRow, topCells. `growMask` lets the ground
+  grids skip 20 ribbon questions a node. 289 -> 239 ms a chunk on average of three alternating runs.
+- **The order is by arrival** (`roads.turnOf`): seconds until the car is on the chunk if it goes on as now, counted from when the chunk could be ready (`took`).
+- **At speed the way ahead is asked for one chunk past the radius** (roads.update).
+- **`world.streetsDue`**: while a street on the way is missing the world's jobs get 30 % of the time between the frames, the streets the rest.
+- Emulated drive, share of it with no street under the car: x2 throttle 66 % -> 1..5 %, x3 35 % after. Swiftshader draws at 20..30 FPS, so a real phone does better.
+- Tools: `scripts/perf/builder-bench.py` (ms a chunk, CPU profile, `HASH=` every mesh as hashes to prove a rewrite changes nothing; alternate old and new, the
+  box is +-30 %). A few chunks differ run to run with the order their neighbours were built in (2032_2392, 2006_2376, 2019_2383): run such a place alone.

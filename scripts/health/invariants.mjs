@@ -582,7 +582,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 {
 
 	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
-	assert.match( roads, /A4\[ j \* N \+ i \] \|= bit; if \( bit === 1 \) T4\[ j \* N \+ i \] = 1;/, 'T4 holds the base map asphalt (types 4, 3, 0)' );
+	assert.match( roads, /scanFill\( flat, ox, oz, N, A4, bit, true, bit === 1 \? T4 : null \)/, 'T4 holds the base map asphalt (types 4, 3, 0)' );
 	assert.match( roads, /if \( xing \) \{ const P = b\.p\.a; for \( let k = m\.p;[^}]*inX\([^}]*PAVE_SINK/, 'a path across the base map asphalt goes under it (inX)' );
 	console.log( 'gravel across base map asphalt: ok' );
 
@@ -625,7 +625,8 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	const lag = +( fs.readFileSync( path.join( ROOT, 'src', 'wheel-level.js' ), 'utf8' ).match( /export const LAG = ([\d.]+);/ ) || [] )[ 1 ];
 	assert.ok( os > 0.085 + ps / 2 && os < lag + 0.07, `OVER_SINK ${ os } must lie under a forecourt slab (8.5 cm) and within LAG + 7 cm` );
 	assert.match( roads, /const sunk = ovr4 \? \( sunk1 \? \( x, z \) => ovr4\( x, z \) \? OVER_SINK : sunk1\( x, z \)/, 'the ribbon sinks under roads.over' );
-	assert.match( roads, /if \( any && ovr4 && R0 \) for[\s\S]{0,400}TOP\[ e \] = r \+ 0\.07;/, 'the car stays at the street level there' );
+	assert.match( roads, /if \( any && ovr4 && R0 \) for[\s\S]{0,200}carryRow\( R0, TOP, N, G, PM, j, ox, oz, ovr4 \)/, 'the car stays at the street level there' );
+	assert.match( fs.readFileSync( path.join( ROOT, 'src', 'build-loops.js' ), 'utf8' ), /export function carryRow[\s\S]{0,600}TOP\[ e \] = r \+ 0\.07;/, 'carryRow lifts to the street level' );
 	console.log( 'streets under a module\'s own paving: ok' );
 
 }

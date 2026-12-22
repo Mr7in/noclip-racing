@@ -484,7 +484,9 @@ export class World {
 			// the ground meshes re-shaped to the streets, between the frames too (they ran only in the frame)
 			if ( this.sinkQ && this.sinkQ.size ) this.sinkStep( false, deadline - 1.5 );
 			if ( performance.now() < rest ) return;
-			while ( this.jobs.length && performance.now() < deadline - 1.5 ) if ( ! one( true ) ) break;
+			// (a street missing on the car's way, roads.missing: its builder comes after this one and gets most of the time, 22 Dec 2026)
+			if ( this.streetsDue ) deadline = performance.now() + ( deadline - performance.now() ) * 0.3;
+			while ( this.jobs.length && performance.now() < deadline - ( this.streetsDue ? 0 : 1.5 ) ) if ( ! one( true ) ) break;
 
 		} );
 		this.tiles = new Map(); // terrain tiles
