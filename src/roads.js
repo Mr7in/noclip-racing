@@ -56,6 +56,7 @@ import { models, LENS, LENS_Z } from './props.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ORIGIN_E, ORIGIN_N, CELL, cellGrid } from './world.js';
 import { onIdle } from './idle.js';
+import { StreetBatch } from './street-batch.js';
 import { record as bakeRecord, apply as bakeApply } from './bake.js'; // a chunk's computed surfaces kept on the device (bake.js)
 import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
@@ -5072,7 +5073,7 @@ export class Roads {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 			const m = B[ k ].mesh( this.mats[ k ], order[ k ], LAID.has( k ) );
-			if ( m ) g.add( m );
+			if ( m ) { g.add( m ); if ( this.batch ) this.batch.take( c, k, m ); } // (street-batch.js: the mesh stays in the group, hidden, and is drawn from its material's batch)
 
 		}
 
@@ -5147,6 +5148,17 @@ export class Roads {
 
 		}
 		W.resinkGround( ox - 5, oz - N - 5, ox + N + 5, oz + 5 );
+
+	}
+
+	// The surfaces of all chunks in one draw call a material (src/street-batch.js), or back to a mesh each. `slots`: how many chunks may stand built at once.
+	setBatch( on, slots ) {
+
+		if ( this.batch && ( ! on || this.batch.slots !== slots ) ) { this.batch.dispose(); this.batch = null; }
+		if ( ! on || this.batch ) return;
+		this.batch = new StreetBatch( this, slots );
+		const name = new Map(); for ( const k in this.mats ) name.set( this.mats[ k ], k );
+		for ( const c of this.chunks.values() ) if ( c.group ) for ( const m of c.group.children ) { const k = m.isMesh && ! m.isInstancedMesh && m.userData.prop === undefined ? name.get( m.material ) : null; if ( k && this.batch.has( k ) && m.renderOrder > 0 ) this.batch.take( c, k, m ); }
 
 	}
 
@@ -6419,7 +6431,8 @@ export class Roads {
 		const budget = dt === 0 ? 1e9 : this.budget === undefined ? 3.5 : this.budget;
 		if ( budget > 0 ) this.work( performance.now() + budget );
 
-		for ( const c of this.pvs ) if ( ! c.alive || ( c.group && c.group.parent && wholly( c.group ) ) ) this.dropPreview( c );
+		if ( this.batch ) this.batch.tick();
+		for ( const c of this.pvs ) if ( ! c.alive || ( c.group && c.group.parent && ! c.bq && wholly( c.group ) ) ) this.dropPreview( c );
 
 		this.world.sinkStep( dt === 0 );
 
@@ -6460,7 +6473,7 @@ export class Roads {
 		c.alive = false;
 		this.parked.drop( c );
 		this.names.drop( c );
-		this.chunks.delete( key ); this.far.delete( key ); this.dropPreview( c );
+		this.chunks.delete( key ); this.far.delete( key ); this.dropPreview( c ); if ( this.batch ) this.batch.drop( c );
 		if ( c.group ) {
 
 			this.group.remove( c.group );

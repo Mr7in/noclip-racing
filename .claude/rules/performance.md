@@ -12,6 +12,9 @@ paths:
   - "src/ladder.js"
   - "src/bench.css"
   - "scripts/perf/**"
+  - "src/bake.js"
+  - "src/street-batch.js"
+  - "scripts/bake/**"
 ---
 
 # Graphics tiers, frame pacing, loading, stalls
@@ -568,3 +571,26 @@ Checked: the rewritten matrices and colours equal those of a rebuild.
   event `mem` carries `b<from cache>/<built>/<errors>`.
 - Draw calls, counted the same evening (scripts/perf/drawcalls.py, start and Sõpruse pst): street surfaces are 34..56 of 220..373 on Mini and 99..133 of
   277..485 on Täis. The trial's page (305 -> 13) drew streets only and out to 1200 m; in the game the surfaces are a sixth to a third of a frame's calls.
+
+## Street surfaces in one draw call a material: src/street-batch.js (22 Dec 2026, late night)
+- Martin said yes knowing the count: street surfaces are a mesh a material a chunk, 34..56 of a frame's 220..373 calls on Mini and 99..133 of 277..485 on Täis.
+  Now each of ten materials (asphalt, kerb, paving, walk, parking, mark, gravel, cobble, sand, turf) has one three.js BatchedMesh and a chunk's mesh is copied
+  into it. **The chunk's own mesh stays in its group, hidden** (`visible` false, `userData.bt`): tools, rays and the cache check read chunks as before.
+  Not batched: iron, rail, sleeper, wear (hidden past the first ring by propLod), tunnels, walls.
+- The batch draws with a twin of the material (clone + the same `onBeforeCompile`, `customProgramCacheKey` and `userData`): a material shared by batched and
+  plain meshes would change its program back and forth within a frame. **A change to a street material after the first chunk is built must be made on the
+  twin too** (`roads.batch.b[ k ].bm.material`); today nothing changes them.
+- Room: BatchedMesh only appends and its `optimize()` moves and uploads the whole buffer, so `Room` (free ranges, best fit, split and joined) gives the room
+  out and `put` sets three's private `_nextVertexStart` / `_nextIndexStart` before `addGeometry`. **Tied to three r187: read BatchedMesh.addGeometry again
+  before raising three.** Size: slots x the mean chunk x 1.3 (`KEYS`), 25 slots at radius 1 and 40 at radius 2 (the chunks that stand built at once, measured:
+  25 and 34). A mesh that finds no room, or whose attributes do not fit, is shown as a plain mesh as before (`n.plain`). No repack, no stall.
+- `roads.setBatch( on, slots )` from applyDetail: **on from Kõrge up** (tiers 3..5); `?batch=1` / `?batch=0` by hand. Not on the light tiers yet: no real phone
+  has run it (WEBGL_multi_draw and two more textures a material; where the extension is missing three draws the parts in a loop), and the room is 1.6 MB a
+  slot in memory and again on the card (40 MB at radius 1, 64 MB at radius 2) on top of the chunks' own arrays. Turn it on there after Martin's phone and
+  laptop runs with `?batch=1`.
+- A new chunk's meshes are copied three a frame or 600 kB (`tick`, from roads.animate); the plain street of far-streets.js stays until they are in (`c.bq`).
+- Measured (software renderer, Täis, scripts/perf/shots.py at its 16 places, `QS='&batch=0'` against `&batch=1`): draw calls 4947 -> 4107 in sum (-17 %;
+  Sõpruse 402 -> 299, Kadriorg 319 -> 242, Pirita 188 -> 188), triangles 3..14 % fewer (each part is culled by its own box). The pictures: 0.04..2.4 % of
+  pixels differ, in leaves, windows, the car's plate and the paving's random texture; streets, kerbs, paint and shadows on them the same (two looked at side
+  by side). A drive of twelve places with two changes of level: 485 meshes copied in, none left plain, no error, every batched mesh hidden.
+- **Not measured: frame time.** On the software renderer it says nothing; Martin's desktop benchmark (Täis) before and after is the number.

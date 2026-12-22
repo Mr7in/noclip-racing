@@ -38,7 +38,7 @@ async def main():
         pg = await b.new_page(viewport={'width': W, 'height': H})
         pg.on('pageerror', lambda e: print('PAGEERROR', e, flush=True))
         pg.on('console', lambda m: print('CONSOLE', m.text[:300], flush=True) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
-        await pg.goto(os.environ.get('URL', 'http://127.0.0.1:4173/') + '?notrack')
+        await pg.goto(os.environ.get('URL', 'http://127.0.0.1:4173/') + '?notrack' + os.environ.get('QS', '')) # QS: e.g. &batch=0
         for i in range(400):
             await pg.wait_for_timeout(1000)
             if await pg.evaluate("() => { if (window.__game) window.__game.loadBudget = 400; return !!(window.__game && window.__game.world && window.__game.world.ready && !window.__game.spawning) }"): break

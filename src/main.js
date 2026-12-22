@@ -620,6 +620,7 @@ vehicle.setAssist( S.aid ); vehicle.model = S.model;
 vehicle.tune = S.tune[ S.car ] || {};
 world.onTreeFall = h => audio.play( 'treefall', Math.min( 1, 0.4 + h / 25 ) );
 const roads = new Roads( world );
+const BATCH = /[?&]batch=1\b/.test( location.search ) ? true : /[?&]batch=0\b/.test( location.search ) ? false : null;
 roads.bakeStore = bakeStore( /[?&]nobake\b/.test( location.search ) ); // street chunks this device has built once come from its cache (src/bake.js); ?nobake turns it off
 roads.env = envTex;
 const facades = new Facades( world );
@@ -8172,7 +8173,9 @@ function applyDetail() {
 	cardSetup( q );
 	roads.poolProps = q.id >= 3; // furniture by 2 km block on the upper tiers (pool.js); chunks loaded from now on
 	world.foliage.setDetail( q.foliage[ 0 ], q.foliage[ 1 ] );
-	roads.radius = q.roads; roads.farR = Math.max( q.roads, q.world ); roads.farPaint = q.id >= 2; // plain streets as far as the ground is drawn (far-streets.js)
+	roads.radius = q.roads; roads.farR = Math.max( q.roads, q.world ); roads.farPaint = q.id >= 2;
+	roads.setBatch( BATCH === null ? q.id >= 3 : BATCH, q.roads > 1 ? 40 : 25 ); // street surfaces in one draw call a material (street-batch.js); on from Kõrge up until real phones are measured, ?batch=1 / ?batch=0 by hand
+ // plain streets as far as the ground is drawn (far-streets.js)
 	roads.fence = q.fence; roads.propRing = q.propRing; roads.propLod();
 	roads.parked.phone = q.parked;
 	roads.parked.drawR = q.parkR || Infinity; // parked cars drawn only this near on the light tiers (14 Dec 2026)

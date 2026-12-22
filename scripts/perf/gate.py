@@ -58,7 +58,7 @@ async def measure( out ):
         b = await p.chromium.launch( executable_path = os.environ.get( 'CHROME', '/usr/bin/google-chrome' ), args = [ '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader' ] )
         pg = await b.new_page( viewport = { 'width': 1280, 'height': 720 } )
         pg.on( 'pageerror', lambda e: print( 'PAGEERROR', e ) )
-        await pg.goto( os.environ.get( 'URL', 'http://127.0.0.1:4173/' ) + '?notrack' )
+        await pg.goto( os.environ.get( 'URL', 'http://127.0.0.1:4173/' ) + '?notrack' + os.environ.get( 'QS', '' ) ) # QS: e.g. &batch=0
         for i in range( 300 ):
             await pg.wait_for_timeout( 1000 )
             if await pg.evaluate( "() => { if (window.__game) window.__game.loadBudget = 400; return !!(window.__game && window.__game.world && window.__game.world.ready && !window.__game.spawning) }" ): break
