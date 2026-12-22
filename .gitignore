@@ -8,3 +8,6 @@ scripts/models/raw/
 scripts/models/out/
 vite.proxy.config.mjs
 scripts/health/latest/
+
+# TRIAL (src/bake.js): baked street chunks are made by scripts/bake/bake-route.py, 336 MB for the benchmark route, never committed
+public/bake/

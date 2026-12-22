@@ -56,6 +56,7 @@ import { models, LENS, LENS_Z } from './props.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ORIGIN_E, ORIGIN_N, CELL, cellGrid } from './world.js';
 import { onIdle } from './idle.js';
+import { record as bakeRecord, decode as bakeDecode, apply as bakeApply } from './bake.js'; // TRIAL: see bake.js
 import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
 export const OVER_SINK = 0.15; // metres a street's ribbon lies under a module's own paving (`roads.over`: a forecourt slab, the airport's apron), which stands 8.5..10 cm over the ground (invariants.mjs)
@@ -1270,7 +1271,7 @@ export class Builder {
 		const g = new THREE.BufferGeometry();
 		g.setAttribute( 'position', new THREE.BufferAttribute( this.p.done(), 3 ) );
 		g.setAttribute( 'uv', new THREE.BufferAttribute( this.uv.done(), 2 ) );
-		if ( this.dk ) { const d = new Float32Array( this.p.length / 3 ); for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
+		if ( this.dk ) { const d = this.dk instanceof Float32Array ? this.dk : new Float32Array( this.p.length / 3 ); if ( d !== this.dk ) for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
 		// 16-bit indices where they fit, as three.js picked for the plain array
 		g.setIndex( new THREE.BufferAttribute( this.p.length / 3 > 65535 ? this.i.done() : new Uint16Array( this.i.a.subarray( 0, this.i.length ) ), 1 ) );
 		if ( flat ) flatNormals( g, this.up ); else vertexNormals( g );
@@ -2141,7 +2142,14 @@ export class Roads {
 			// down along the Pärnu mnt viaduct (Martin, 10 Dec 2026)
 			if ( d && d.d ) d.d = d.d.filter( p => { const f = p[ 4 ]; let n = 0, m = 0; for ( let k = 0; k + 2 < f.length; k += 3 ) { m ++; if ( walkNear( f[ k ], f[ k + 1 ], 2.5 ) ) n ++; } return n < m * 0.6; } );
 			if ( d && d.pr ) { const q = []; for ( let k = 0; k < d.pr.length; k += 7 ) if ( ! onReplacedRamp( d.pr[ k ], d.pr[ k + 1 ] ) ) for ( let e = 0; e < 7; e ++ ) q.push( d.pr[ k + e ] ); d.pr = q; } // the shopping centres' ramps are built by src/malls.js
-			c.data = d; c.paint = paint; c.park = park; tryBuild();
+			c.data = d; c.paint = paint; c.park = park;
+			if ( this.bakeDir && ! this.bakeRec ) { // TRIAL (bake.js): the chunk's bake arrives before it is built
+				const miss = () => { this.bakeMiss = ( this.bakeMiss || 0 ) + 1; tryBuild(); };
+				fetch( this.bakeDir + key + '.bin' ).then( r => r.ok && ( r.headers.get( 'content-type' ) || '' ).indexOf( 'html' ) < 0 ? r.arrayBuffer() : null ).then( b => {
+					const bk = b && bakeDecode( b ); if ( ! bk ) return miss();
+					c.baked = bk; this.bakeHit = ( this.bakeHit || 0 ) + 1; tryBuild();
+				}, miss );
+			} else tryBuild();
 			const useClass = async arr => {
 
 				if ( ! c.alive || ! arr ) return;
@@ -2456,6 +2464,8 @@ export class Roads {
 		if ( TW && UNDER.size ) underLevels( d );
 		const wallCut = TW && TW.n ? ( ax, az, bx, bz ) => crossW( TW, ax, az, bx, bz ) : null;
 		const LV = [ null, null, null ], LD = [ null, null, null ], LA = [ null, null, null ];
+		// TRIAL (bake.js): a chunk with a bake skips the middle of this function
+		middle: { if ( c.baked ) { bakeApply( this, c, c.baked, B, g, ras, LV ); c.baked = null; c.fromBake = true; break middle; }
 		// cells of a raised level laid by the round end of a deck or a raised junction disc (bit 1 deck, 2 tunnel)
 		const CAP = new Uint8Array( N * N );
 		const level = t => LV[ t ] || ( LD[ t ] = new Float32Array( N * N ).fill( 1e9 ), LA[ t ] = new Float32Array( N * N ).fill( NaN ), LV[ t ] = new Float32Array( N * N ).fill( NaN ) );
@@ -5061,6 +5071,8 @@ export class Roads {
 		}
 
 		yield; if ( ! c.alive ) return;
+		if ( this.bakeRec ) c.bakeOut = bakeRecord( this, c, B, g );
+		} // middle
 		const order = { parking: 1, walk: 1, iron: 5, gravel: 1, sand: 1, turf: 1, paving: 2, cobble: 2, asphalt: 3, wear: 4, kerb: 4, mark: 5, rail: 5, sleeper: 2, tunnel: 4, tunpanel: 4, tunlamp: 5, rwall: 4, pae: 4, verge: 2 };
 		for ( const k in B ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }

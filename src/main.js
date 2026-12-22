@@ -618,6 +618,7 @@ vehicle.setAssist( S.aid ); vehicle.model = S.model;
 vehicle.tune = S.tune[ S.car ] || {};
 world.onTreeFall = h => audio.play( 'treefall', Math.min( 1, 0.4 + h / 25 ) );
 const roads = new Roads( world );
+if ( /[?&]baked\b/.test( location.search ) ) roads.bakeDir = '/bake/'; if ( /[?&]bakerec\b/.test( location.search ) ) roads.bakeRec = true; // TRIAL (src/bake.js)
 roads.env = envTex;
 const facades = new Facades( world );
 facades.renderer = renderer; // photo pages go up a strip a frame (upload.js)

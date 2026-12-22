@@ -9,7 +9,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         pg = await b.new_page(viewport={'width': 640, 'height': 360})
         pg.on('pageerror', lambda e: print('PAGEERROR', e, flush=True))
-        await pg.goto(URL + '?notrack')
+        await pg.goto(URL + '?notrack' + os.environ.get('QS', '')) # QS: e.g. &baked (src/bake.js)
         for i in range(600):
             await pg.wait_for_timeout(1000)
             if await pg.evaluate("() => { if (window.__game) window.__game.loadBudget = 400; return !!(window.__game && window.__game.world && window.__game.world.ready && !window.__game.spawning) }"): break
