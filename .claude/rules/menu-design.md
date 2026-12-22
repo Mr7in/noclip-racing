@@ -130,10 +130,11 @@ paths:
   from far away and six at once got in the way of driving), at most 2, goal first then nearest: kind, distance, name and what to do (events: "Sõida ringi, alusta: <key>" + your
   best); they fade out close up and towards their range, step up when they overlap, hide in a run, the menu, the map, pause.
 - **Three levels since 22 Dec 2026 (replaces the pillar lines above).** Martin: food places' and fuel stations' pillars litter the map, keep them for
-  what is special; he picked the thin beam ("Niit"). `beam` (85 m, a diamond on top): Polt's order, an onboarding step, viewpoints not found yet within
-  800 m. `ring` (low curtain on the ground, within 150 m): event starts, found viewpoints. Nothing: fuel stations, food places, also as the "next"
+  what is special; he picked the thin beam ("Niit"). `beam` (85 m, a diamond on top): Polt's order, an onboarding step, every viewpoint within
+  800 m (found ones paler) and every event start within 500 m. `ring` only: the football start under the arena's roof. Nothing: fuel stations, food places, also as the "next"
   suggestion. A new kind of place gets no beam unless the player is being sent there. Marks fade in and out over 0.5 s. One material and one draw call a
-  mark (was three); colour and fade per mark in `onBeforeRender` (`uniformsNeedUpdate`). Events are found on the maps.
+  mark (was three); colour and fade per mark in `onBeforeRender` (`uniformsNeedUpdate`). Test marks as a player who has found everything too: the first
+  version gave found viewpoints and events no beam, and Martin (32 of 35 found) saw none at all (23 Dec 2026).
 - The suggestion (career.js `pickGoal`) stays until found or the car has driven `HOLD` 500 m away from it; it used to be the nearest place of every moment.
 - Any circuit, gymkhana or sprint start within 45 m offers its start prompt (career.js `eventOffer`), not only the goal's.
 - Maps: event starts and viewpoints as kind-coloured discs with a white mark (map.js `events`; big map names them zoomed in);

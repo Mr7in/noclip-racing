@@ -16,13 +16,15 @@ import { KINDS, kindCol, kindIcon } from './kinds.js';
 //
 // Three levels (Martin, 22 Dec 2026: "the food places' and fuel stations' pillars litter the map; keep pillars for what is special,
 // a clean look"; he picked the thin beam, "Niit", of three drawings):
-//  - `beam`: where the player is being sent (Polt's order, an onboarding step) and viewpoints not found yet, within VIEW_SHOW;
-//  - `ring`: a ring with a low curtain of light on the ground, within RING_SHOW: every event start, viewpoints already found;
+//  - `beam`: where the player is being sent (Polt's order, an onboarding step), every viewpoint within VIEW_SHOW (one already found
+//    is paler) and every event start within EVENT_SHOW. (The first version, some hours old, had beams only at viewpoints not found
+//    yet: Martin has found 32 of 35 and saw no pillar anywhere, 23 Dec 2026.)
+//  - `ring` only: the car football start under the arena's roof;
 //  - nothing: fuel stations, food places (their marks on the maps do it), also when they are the "next" suggestion.
 // Colours by kind: src/kinds.js. Labels are HTML projected from the mark (crisp text, the menu's font, no texture per name).
 
 const BEAM_H = 85, HEAD = 4; // the beam's height; the diamond over its top
-const VIEW_SHOW = 800, SENT_SHOW = 4000, RING_SHOW = 150;
+const VIEW_SHOW = 800, EVENT_SHOW = 500, SENT_SHOW = 4000, RING_SHOW = 150;
 const FADE = 0.5; // seconds a mark takes to come and go: it used to stand there from one frame to the next
 // Martin, 9 Dec 2026 (after the first try): labels from far away and many at once got in the way of driving. Now a label
 // appears only when the car is about 100 m from its pillar, at most two at a time; far away the coloured pillar says enough.
@@ -58,6 +60,7 @@ function markMat() {
 
 }
 
+const markCol = ( kind, done ) => { const c = new THREE.Color( kindCol( kind ) ); return done ? c.lerp( new THREE.Color( kindCol( kind, true ) ), 0.3 ) : c; }; // found: paler, still its own colour
 const RING_R = 6.6, CURTAIN = 1.5, SEG = 48;
 function markGeo( beam ) {
 
@@ -68,7 +71,7 @@ function markGeo( beam ) {
 		const a = i / SEG * Math.PI * 2, b = ( i + 1 ) / SEG * Math.PI * 2, c0 = Math.cos( a ), s0 = Math.sin( a ), c1 = Math.cos( b ), s1 = Math.sin( b ), r = RING_R, o = 0.3;
 		quad( [ [ 0, 0.2, 0, 0, 0 ], [ c0 * r, 0.2, s0 * r, 0, 0 ], [ c1 * r, 0.2, s1 * r, 0, 0 ], [ 0, 0.2, 0, 0, 0 ] ], 4 );
 		quad( [ [ c0 * ( r - o ), 0.22, s0 * ( r - o ), 0, 0 ], [ c0 * ( r + o ), 0.22, s0 * ( r + o ), 0, 0 ], [ c1 * ( r + o ), 0.22, s1 * ( r + o ), 0, 0 ], [ c1 * ( r - o ), 0.22, s1 * ( r - o ), 0, 0 ] ], 3 );
-		if ( ! beam ) quad( [ [ c0 * r, 0.2, s0 * r, 0, 0 ], [ c1 * r, 0.2, s1 * r, 0, 0 ], [ c1 * r, 0.2 + CURTAIN, s1 * r, 0, 1 ], [ c0 * r, 0.2 + CURTAIN, s0 * r, 0, 1 ] ], 2 );
+		quad( [ [ c0 * r, 0.2, s0 * r, 0, 0 ], [ c1 * r, 0.2, s1 * r, 0, 0 ], [ c1 * r, 0.2 + CURTAIN, s1 * r, 0, 1 ], [ c0 * r, 0.2 + CURTAIN, s0 * r, 0, 1 ] ], 2 );
 
 	}
 
@@ -104,10 +107,10 @@ export class Beacons {
 	// a mark on the ground: { g (the mesh), kind, done, a (its fade, 0..1) }; update() shows it
 	pillar( kind, done, x, y, z, s = 1 ) {
 
-		const g = new THREE.Mesh( this.geo.ring, this.mat ), p = { g, kind, done, a: 0, col: new THREE.Color( kindCol( kind, done ) ) };
+		const g = new THREE.Mesh( this.geo.ring, this.mat ), p = { g, kind, done, a: 0, col: markCol( kind, done ) };
 		g.userData.sh = 1; g.renderOrder = 9; g.visible = false;
 		g.position.set( x, y, z ); g.scale.set( s, 1, s );
-		g.onBeforeRender = () => { const u = this.mat.uniforms; u.uColor.value.copy( p.col ); u.uA.value = p.a * ( p.done ? 0.6 : 1 ); this.mat.uniformsNeedUpdate = true; };
+		g.onBeforeRender = () => { const u = this.mat.uniforms; u.uColor.value.copy( p.col ); u.uA.value = p.a * ( p.done ? 0.85 : 1 ); this.mat.uniformsNeedUpdate = true; };
 		this.g.group.add( g );
 		return p;
 
@@ -116,7 +119,7 @@ export class Beacons {
 	paint( p, kind, done ) {
 
 		if ( p.kind === kind && p.done === done ) return;
-		p.col.set( kindCol( kind, done ) ); p.kind = kind; p.done = done;
+		p.col.copy( markCol( kind, done ) ); p.kind = kind; p.done = done;
 
 	}
 
@@ -201,7 +204,7 @@ export class Beacons {
 
 			const d = Math.hypot( v.x - p.x, v.z - p.z ), sent = step && ! v.done && this.isHot( { kind: 'view', i: v.i } );
 			if ( shot ) { v.g.visible = false; continue; }
-			this.show( v, d < ( v.done ? RING_SHOW : sent ? SENT_SHOW : VIEW_SHOW ), ! v.done, dt );
+			this.show( v, d < ( sent ? SENT_SHOW : VIEW_SHOW ), true, dt );
 
 		}
 
@@ -209,7 +212,7 @@ export class Beacons {
 
 			const d = Math.hypot( e.x - p.x, e.z - p.z ), hot = this.isHot( e ), sent = step && hot;
 			if ( run ) { e.a = 0; e.g.visible = false; continue; }
-			this.show( e, d < ( sent ? SENT_SHOW : RING_SHOW ), sent, dt );
+			this.show( e, d < ( e.small ? RING_SHOW : sent ? SENT_SHOW : EVENT_SHOW ), ! e.small, dt );
 			if ( ! e.g.visible ) continue;
 			// a start with no height in the data sits on the ground once the streets there are in
 			if ( ! e.yOk && ( t - ( e.yt || - 9 ) ) > 2 ) { e.yt = t; e.g.position.y = G.world.ground( e.x, e.z, G.world.height( e.x, e.z ) + 30 ); }
