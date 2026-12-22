@@ -144,7 +144,7 @@ export class Fuel {
 
 				it.state = 1;
 				const [ tx, ty ] = this.world.tileKey( it.cx + 542000, - it.cz + 6589000 );
-				Promise.all( [ this.pump, this.world.loadTerrain( tx, ty ) ] ).then( ( [ pump ] ) => this.build( it, pump ) ).catch( e => { console.warn( 'fuel', e ); it.state = 0; } );
+				Promise.all( [ this.pump, this.world.loadTerrain( tx, ty ) ] ).then( ( [ pump ] ) => nextIdle().then( () => this.build( it, pump ) ) ).catch( e => { console.warn( 'fuel', e ); it.state = 0; } );
 
 			}
 
@@ -242,7 +242,7 @@ export class Fuel {
 
 			const k = buildKristiine( W, it.d, pump, slab() );
 			it.rect = k.rect; it.shop = 99; // its shop front is part of the model
-			return this.finish( it, k.grp, k.solid );
+			return nextIdle().then( () => this.finish( it, k.grp, k.solid ) );
 
 		}
 
@@ -250,7 +250,7 @@ export class Fuel {
 		const k = buildStation( W, it.d, pump, slab() );
 		it.rect = k.rect;
 		if ( it.d.auto || it.d.open ) it.shop = 99; // unmanned: no shop, whatever building happens to stand beside the roof
-		this.finish( it, k.grp, k.solid );
+		return nextIdle().then( () => this.finish( it, k.grp, k.solid ) ); // (put together and merged in two turns: 47 ms in one, on a phone's processor)
 
 	}
 

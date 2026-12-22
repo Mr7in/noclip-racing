@@ -27,6 +27,8 @@ let WARMS = 4;
 let ATONCE = Infinity;
 export function setWarmLimit( perFrame, atOnce = Infinity ) { WARMS = perFrame; ATONCE = atOnce; }
 export function setWarm( fn ) { warm = fn; }
+// the graphics tier changed (main.js setTier): programs belong to the target and the lights they were made for, so every material is new again
+export function forgetWarm() { known.clear(); }
 // `prep( mesh )` (main.js tagOne) gives a mesh the shadow flags it will be drawn with before its key is taken and it is
 // warmed: the once-a-second sweep used to set them only after the warm-up, so the program actually drawn was a different
 // one and compiled on the frame the mesh came in (the `r` count of the dip event, 36 on Martin's laptop, 14 Dec 2026)
@@ -129,7 +131,10 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 			}
 
 		} else if ( o.userData.rw && warm && ! known.has( keyOf( o ) ) ) stats.again ++;
-		else if ( budget === Infinity ) known.add( keyOf( o ) );
+		// (Behind the loading screen everything comes in at once, unwarmed, and used to be marked known here. What lay out of view was never drawn, so its
+		// program did not exist: the next mesh of that material, at a fuel station or a charging place down the road, was let in as known and compiled on the
+		// frame, 15..40 ms a program and 50..80 on Windows, 3..4 times in the benchmark's 90 s. Now its first mesh while driving is warmed like any other;
+		// for a program that exists that costs next to nothing. 22 Dec 2026)
 		queue.shift(); stats.lets = ( stats.lets || 0 ) + 1;
 		o.layers.mask = o.userData.rv;
 		o.userData.rv = undefined;

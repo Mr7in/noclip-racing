@@ -449,3 +449,17 @@ paths:
   a full rebake). Order if it is done: (1) place modules' predicates split from their meshes, (2) builder output as plain
   buffers + fields, mesh made by a thin main-side step, (3) model in the worker. Tools for measuring: project doc
   `claude/ehitus-pealoimest-valja-skoop.md`.
+
+## Garbage, and shaders that compiled on the frame after all (22 Dec 2026)
+- Garbage: scripts/perf/profile-drive.py with ALLOC=1 and alloc-read.py. 40 MB a second (18.5 on 16 Dec), now 31..33: src/lean.js (`vertexNormals`,
+  `gridGeometry`, `chunkKey`: the same results as three's and plain code), roads.js `_fx` / `_fy` in a typed array, no Math.hypot or Map walks in what is asked
+  thousands of times. **The GC pauses did not get shorter** (three alternating pairs: longest 46..59 ms before, 40..67 after): the long ones follow the
+  size of what is kept, not of what is thrown away. Half of the rest is buildSteps, too big a function for V8 to optimise.
+- What did hold the frame, at the same places every run: 70..150 ms in setProgram, 3..4 times in 90 s. (1) reveal.js marked every material let in behind
+  the loading screen as known, drawn or not, so its next mesh down the road was not warmed. (2) `known` outlived a change of tier (now `forgetWarm` in
+  applyDetail). (3) A warmed program's first use still waits for the driver's uniform list, seven programs at once for a city car: `askPrograms` asks in the
+  idle time before the mesh is let in. (4) `renderer.debug.checkShaderErrors` is off except on localhost. Worst shader frame 100..143 ms -> 27..29 in two
+  runs of three (88 in the third, after the run's end). Check: scripts/perf/late-shaders.py must print no compile.
+- Fuel stations are built and merged in two idle turns, viaducts in one; structures.js `onStreet` skips streets by their box.
+- The whole-thread count of long stretches did not change clearly on this software renderer (noise of 30 % between runs). Real devices decide.
+- Same picture: 27 chunks hashed; four have two states that the OLD code too flips between from run to run (arrival order).

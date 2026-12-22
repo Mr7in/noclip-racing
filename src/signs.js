@@ -88,7 +88,7 @@ export class Signs {
 
 		for ( const it of this.items ) {
 
-			const d = Math.hypot( x - it.d.x, z - it.d.z );
+			const ex = x - it.d.x, ez = z - it.d.z, d = Math.sqrt( ex * ex + ez * ez ); // (Math.hypot makes garbage)
 			if ( it.state === 0 && d < NEAR ) {
 
 				it.state = 1;

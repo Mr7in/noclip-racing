@@ -58,11 +58,13 @@ export function areaCover( inside, x, z, f ) {
 // a centimetre or so. Only round the edges; arr, the class the tyres feel, stays. Returns the cells changed.
 export function straighten( arr ) { const g = straightenSteps( arr ); let r; do r = g.next(); while ( ! r.done ); return r.value; }
 // the same in slices of a millisecond or so ( the game runs them in frames of their own: the whole costs 7 ms on a slow machine )
+const POOL = [];
 export function* straightenSteps( arr ) {
 
 	const S = arr.size, P = arr.rgba, n = S * S, F = new Uint8Array( n ), D = new Uint8Array( n ); // F: the class of a whole cell, 255 for a shared one; D: not the same as the cell west or south of it
 	for ( let q = 0, o = 0; q < n; q ++, o += 4 ) { if ( q === n >> 1 ) yield; F[ q ] = P[ o ] === P[ o + 1 ] ? P[ o ] : 255; if ( F[ q ] === 255 || q % S && F[ q ] !== F[ q - 1 ] || q >= S && F[ q ] !== F[ q - S ] ) D[ q ] = 1; }
-	const out = [], sum = new Float32Array( 256 ), seen = [];
+	let out = POOL.pop() || new Int32Array( 1 << 16 ), on = 0; // (a plain array grew to a megabyte and was thrown away for every chunk)
+	const sum = new Float32Array( 256 ), seen = [];
 	for ( let b = 1; b < S - 1; b ++ ) for ( let a = 1, q = b * S + 1; a < S - 1; a ++, q ++ ) {
 
 		if ( a === 1 && b % 60 === 1 ) yield;
@@ -76,12 +78,14 @@ export function* straightenSteps( arr ) {
 		}
 		let m = - 1, k = - 1;
 		for ( const c of seen ) if ( m < 0 || sum[ c ] > sum[ m ] ) { k = m; m = c; } else if ( k < 0 || sum[ c ] > sum[ k ] ) k = c;
-		out.push( q * 4, m, k < 0 ? m : k, k < 0 ? 255 : Math.round( 255 * sum[ m ] / ( sum[ m ] + sum[ k ] ) ) );
+		if ( on + 4 > out.length ) { const b = new Int32Array( out.length * 2 ); b.set( out ); out = b; }
+		out[ on ++ ] = q * 4; out[ on ++ ] = m; out[ on ++ ] = k < 0 ? m : k; out[ on ++ ] = k < 0 ? 255 : Math.round( 255 * sum[ m ] / ( sum[ m ] + sum[ k ] ) );
 		for ( const c of seen ) sum[ c ] = 0;
 		seen.length = 0;
 
 	}
-	for ( let i = 0; i < out.length; i += 4 ) { const o = out[ i ]; P[ o ] = out[ i + 1 ]; P[ o + 1 ] = out[ i + 2 ]; P[ o + 2 ] = out[ i + 3 ]; }
-	return out.length / 4;
+	for ( let i = 0; i < on; i += 4 ) { const o = out[ i ]; P[ o ] = out[ i + 1 ]; P[ o + 1 ] = out[ i + 2 ]; P[ o + 2 ] = out[ i + 3 ]; }
+	POOL.push( out );
+	return on / 4;
 
 }

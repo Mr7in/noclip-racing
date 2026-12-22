@@ -100,7 +100,9 @@ export function splitPassages( boxes ) {
 
 // ---------- run time: cut the boxes out of a triangle mesh ----------
 // world-space AABB of each box, for a quick reject
-export function boxBounds( b ) {
+const BB = new WeakMap(); // (asked for every box of the city for every chunk: worked out once)
+export function boxBounds( b ) { let r = BB.get( b ); if ( ! r ) BB.set( b, r = boundsOf( b ) ); return r; }
+function boundsOf( b ) {
 
 	if ( b[ 0 ] === 'P' ) {
 

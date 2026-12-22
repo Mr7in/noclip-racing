@@ -35,6 +35,7 @@ import { paintFor, parkFor } from './paint.js';
 import { groundGaps } from './ground-gaps.js';
 import { deckGapsSteps, deckLevel } from './deck-gaps.js';
 import { groundDip } from './ground-dip.js';
+import { vertexNormals, chunkKey } from './lean.js';
 import { flatNormals, LAID } from './flat-normals.js';
 import { ceiling, capUnder, STEP } from './lane-cap.js';
 import { treadAt, carried } from './wheel-level.js';
@@ -74,15 +75,17 @@ const WLB = new Map( [ ...WLV.values(), ...( WAY_LEVELS.west || [] ) ].map( P =>
 function levelOn( P, x, z ) {
 
 	// nearest point of the profile: [ y, dy, distance ]; past its ends dy is the end's (0)
-	let best = null;
+	let bk = - 1, bt = 0, be = Infinity;
 	for ( let k = 0; k + 1 < P.length; k ++ ) {
 
 		const a = P[ k ], b = P[ k + 1 ], dx = b[ 0 ] - a[ 0 ], dz = b[ 1 ] - a[ 1 ], l = dx * dx + dz * dz || 1;
-		const t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / l ) ), e = Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z );
-		if ( ! best || e < best[ 2 ] ) best = [ a[ 2 ] + ( b[ 2 ] - a[ 2 ] ) * t, a[ 3 ] + ( b[ 3 ] - a[ 3 ] ) * t, e ];
+		const t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / l ) ), ex = a[ 0 ] + dx * t - x, ez = a[ 1 ] + dz * t - z, e = ex * ex + ez * ez;
+		if ( e < be ) { be = e; bk = k; bt = t; }
 
 	}
-	return best;
+	if ( bk < 0 ) return null;
+	const a = P[ bk ], b = P[ bk + 1 ];
+	return [ a[ 2 ] + ( b[ 2 ] - a[ 2 ] ) * bt, a[ 3 ] + ( b[ 3 ] - a[ 3 ] ) * bt, Math.sqrt( be ) ];
 
 }
 // The same for the west's ways ( id over WEST_ID ): their numbers change with every build, so their profiles stand without one (`west`) and a point finds its
@@ -94,12 +97,14 @@ function westLevel( x, z, y ) {
 
 }
 // the drop for something else at ( x, z, y ): within 12 m of a fixed way and at its old level (0.6 m), else 0
+let WLL = [];
 function levelShift( x, z, y ) {
 
 	// (the nearest such way: where several fixed ways meet, a junction disc takes the shift of the way it lies on, not of the
 	// first one listed; Kitseküla level crossing, 17 Dec 2026)
 	let best = null;
-	for ( const [ P, B ] of WLB ) { if ( x < B[ 0 ] || x > B[ 1 ] || z < B[ 2 ] || z > B[ 3 ] ) continue; const L = levelOn( P, x, z ); if ( L && L[ 2 ] < 12 && Math.abs( L[ 1 ] ) > 0.02 && Math.abs( y - ( L[ 0 ] + L[ 1 ] ) ) < 0.6 && ( ! best || L[ 2 ] < best[ 2 ] ) ) best = L; }
+	if ( WLL.length !== WLB.size ) WLL = [ ...WLB ]; // (a Map's walk makes a pair for every entry at every call)
+	for ( let w = 0; w < WLL.length; w ++ ) { const P = WLL[ w ][ 0 ], B = WLL[ w ][ 1 ]; if ( x < B[ 0 ] || x > B[ 1 ] || z < B[ 2 ] || z > B[ 3 ] ) continue; const L = levelOn( P, x, z ); if ( L && L[ 2 ] < 12 && Math.abs( L[ 1 ] ) > 0.02 && Math.abs( y - ( L[ 0 ] + L[ 1 ] ) ) < 0.6 && ( ! best || L[ 2 ] < best[ 2 ] ) ) best = L; }
 	return best ? best[ 1 ] : 0;
 
 }
@@ -1263,7 +1268,7 @@ export class Builder {
 		if ( this.dk ) { const d = new Float32Array( this.p.length / 3 ); for ( const k in this.dk ) d[ k ] = this.dk[ k ]; g.setAttribute( 'aDk', new THREE.BufferAttribute( d, 1 ) ); }
 		// 16-bit indices where they fit, as three.js picked for the plain array
 		g.setIndex( new THREE.BufferAttribute( this.p.length / 3 > 65535 ? this.i.done() : new Uint16Array( this.i.a.subarray( 0, this.i.length ) ), 1 ) );
-		if ( flat ) flatNormals( g, this.up ); else g.computeVertexNormals();
+		if ( flat ) flatNormals( g, this.up ); else vertexNormals( g );
 		g.computeBoundingSphere();
 		const m = new THREE.Mesh( g, mat );
 		m.renderOrder = order;
@@ -1761,7 +1766,12 @@ function wearMat() {
 
 }
 
+const FXY = new Float64Array( 2 );
 export class Roads {
+
+	// where at() found its point inside the chunk, metres east / north. Kept in a typed array: as plain fields every height lookup boxed two numbers (22 Dec 2026)
+	get _fx() { return FXY[ 0 ]; } set _fx( v ) { FXY[ 0 ] = v; }
+	get _fy() { return FXY[ 1 ]; } set _fy( v ) { FXY[ 1 ] = v; }
 
 	constructor( world ) {
 
@@ -5658,7 +5668,7 @@ export class Roads {
 		const fe = x + ORIGIN_E - man.gridE, fn = - z + ORIGIN_N - man.gridN;
 		const cx = Math.floor( fe / 250 ), cy = Math.floor( fn / 250 );
 		let c = this._lc;
-		if ( ! c || c.kx !== cx || c.ky !== cy || ! c.alive ) { c = this.chunks.get( cx + '_' + cy ); if ( c && c.surf ) this._lc = c; }
+		if ( ! c || c.kx !== cx || c.ky !== cy || ! c.alive ) { c = this.chunks.get( chunkKey( cx, cy ) ); if ( c && c.surf ) this._lc = c; }
 		if ( ! c || ! c.surf || ! c.shaped ) {
 
 			const own = c && c.surf ? c : null;
@@ -5670,7 +5680,7 @@ export class Roads {
 			if ( ex || ey ) for ( const [ dx, dy ] of [ [ ex ? 1 : 0, 0 ], [ 0, ey ? 1 : 0 ], [ ex ? 1 : 0, ey ? 1 : 0 ] ] ) {
 
 				if ( ! dx && ! dy ) continue;
-				const n = this.chunks.get( ( cx - dx ) + '_' + ( cy - dy ) );
+				const n = this.chunks.get( chunkKey( cx - dx, cy - dy ) );
 				if ( n && n.surf && n.shaped ) { this._fx = dx ? 249.999 : fe - cx * 250; this._fy = dy ? 249.999 : fn - cy * 250; return n; }
 
 			}
@@ -5729,7 +5739,7 @@ export class Roads {
 		let worst = - 1e9, any = false;
 		for ( let j = - 1; j <= 1; j ++ ) for ( let i = - 1; i <= 1; i ++ ) {
 
-			const c = this.chunks.get( ( cx + i ) + '_' + ( cy + j ) );
+			const c = this.chunks.get( chunkKey( cx + i, cy + j ) );
 			if ( ! c || ! c.data ) continue;
 			if ( ! i && ! j ) any = true;
 			const L = lanesOf( c );
@@ -5740,7 +5750,7 @@ export class Roads {
 				if ( Math.abs( x - ax ) > 80 || Math.abs( z - az ) > 80 ) continue;
 				const dx = L[ k + 2 ], dz = L[ k + 3 ], l2 = dx * dx + dz * dz;
 				const t = l2 > 0 ? Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) ) : 0;
-				const e = L[ k + 4 ] - Math.hypot( x - ax - dx * t, z - az - dz * t );
+				const ex = x - ax - dx * t, ez = z - az - dz * t, e = L[ k + 4 ] - Math.sqrt( ex * ex + ez * ez ); // (Math.hypot makes garbage)
 				if ( e > worst ) worst = e;
 
 			}
@@ -5766,7 +5776,7 @@ export class Roads {
 		let best = - 1e9, out = null;
 		for ( let j = - 1; j <= 1; j ++ ) for ( let i = - 1; i <= 1; i ++ ) {
 
-			const c = this.chunks.get( ( cx + i ) + '_' + ( cy + j ) );
+			const c = this.chunks.get( chunkKey( cx + i, cy + j ) );
 			if ( ! c || ! c.data ) continue;
 			const L = lanesOf( c );
 			for ( let k = 0; k < L.length; k += 5 ) {
@@ -5831,7 +5841,7 @@ export class Roads {
 		const man = this.world.manifest;
 		if ( ! man ) return null;
 		const cx = Math.floor( ( x + ORIGIN_E - man.gridE ) / 250 ), cy = Math.floor( ( - z + ORIGIN_N - man.gridN ) / 250 );
-		const c = this.chunks.get( cx + '_' + cy );
+		const c = this.chunks.get( chunkKey( cx, cy ) );
 		if ( ! c || ! c.data ) return null;
 		const s = this.surface( x, z ), up = this.raised( x, z );
 		// out of town (the Tallinn signs' hull + 120 m) a road's shoulder is part of it: the gravel and grass verge SH metres past the
@@ -6012,7 +6022,7 @@ export class Roads {
 
 			const dx = q & 1 ? ex : 0, dy = q & 2 ? ny : 0;
 			if ( q & 1 && ! ex || q & 2 && ! ny ) continue;
-			const n = this.chunks.get( ( cx + dx ) + '_' + ( cy + dy ) );
+			const n = this.chunks.get( chunkKey( cx + dx, cy + dy ) );
 			if ( n && n.dip ) d = Math.max( d, n.dip[ ( j - dy * 50 ) * 51 + i - dx * 50 ] );
 
 		}
@@ -6080,7 +6090,7 @@ export class Roads {
 		const u = c.key.indexOf( '_' ), cx = + c.key.slice( 0, u ), cy = + c.key.slice( u + 1 );
 		const to = ( dx, dy, d, gx, gy ) => {
 
-			const n = this.chunks.get( ( cx + dx ) + '_' + ( cy + dy ) );
+			const n = this.chunks.get( chunkKey( cx + dx, cy + dy ) );
 			if ( ! n || ! n.roadY ) return;
 			const o = this.sample( n.roadY, gx, gy );
 			if ( o === o && Math.abs( o - v ) < 0.3 ) v += ( o - v ) * ( 0.5 - d );
@@ -6104,7 +6114,7 @@ export class Roads {
 		for ( const [ dx, dy ] of [ [ ex, 0 ], [ 0, ny ], [ ex, ny ] ] ) {
 
 			if ( ! dx && ! dy ) continue;
-			const n = this.chunks.get( ( cx + dx ) + '_' + ( cy + dy ) );
+			const n = this.chunks.get( chunkKey( cx + dx, cy + dy ) );
 			if ( ! n || ! n.upY ) continue;
 			v = this.paveOne( n, fx - dx * 250, fy - dy * 250, yRef );
 			if ( v !== null ) return v;
@@ -6227,7 +6237,7 @@ export class Roads {
 		const [ cx, cy ] = this.world.chunkOf( x, z );
 		for ( let dy = - 1; dy <= 1; dy ++ ) for ( let dx = - 1; dx <= 1; dx ++ ) {
 
-			const c = this.chunks.get( ( cx + dx ) + '_' + ( cy + dy ) );
+			const c = this.chunks.get( chunkKey( cx + dx, cy + dy ) );
 			if ( ! c || ! c.props ) continue;
 			// by an 8 m grid (world.js cellGrid), made again when the chunk's list of props has grown
 			if ( c.pgridN !== c.props.length ) { const P = c.props; c.pgrid = cellGrid( P.length, i => P[ i ].x, i => P[ i ].z ); c.pgridN = P.length; }

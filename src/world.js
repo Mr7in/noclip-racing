@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { vertexNormals, gridGeometry } from './lean.js';
 import { onIdle } from './idle.js';
 import { stagger } from './reveal.js';
 import { Pools, View } from './pool.js';
@@ -363,7 +364,7 @@ const crownDecid = ( () => {
 	const p = g.attributes.position, c = new Float32Array( p.count * 3 );
 	for ( let i = 0; i < p.count; i ++ ) { const v = 0.62 + 0.38 * Math.min( 1, Math.max( 0, ( p.getY( i ) + 0.8 ) / 1.6 ) ); c[ i * 3 ] = c[ i * 3 + 1 ] = c[ i * 3 + 2 ] = v; }
 	g.setAttribute( 'color', new THREE.BufferAttribute( c, 3 ) );
-	g.computeVertexNormals();
+	vertexNormals( g );
 	return g;
 
 } )();
@@ -377,7 +378,7 @@ const crownLow = ( () => {
 	const p = g.attributes.position, c = new Float32Array( p.count * 3 );
 	for ( let i = 0; i < p.count; i ++ ) { const v = 0.62 + 0.38 * Math.min( 1, Math.max( 0, ( p.getY( i ) + 0.8 ) / 1.6 ) ); c[ i * 3 ] = c[ i * 3 + 1 ] = c[ i * 3 + 2 ] = v; }
 	g.setAttribute( 'color', new THREE.BufferAttribute( c, 3 ) );
-	g.computeVertexNormals();
+	vertexNormals( g );
 	return g;
 
 } )();
@@ -387,7 +388,7 @@ const crownConif = ( () => {
 	const p = g.attributes.position, c = new Float32Array( p.count * 3 );
 	for ( let i = 0; i < p.count; i ++ ) { const v = 0.6 + 0.4 * Math.min( 1, p.getY( i ) ); c[ i * 3 ] = c[ i * 3 + 1 ] = c[ i * 3 + 2 ] = v; }
 	g.setAttribute( 'color', new THREE.BufferAttribute( c, 3 ) );
-	g.computeVertexNormals();
+	vertexNormals( g );
 	return g;
 
 } )();
@@ -1011,7 +1012,7 @@ export class World {
 			Q.delete( mesh );
 			this.sinkAt.mesh = null;
 			p.needsUpdate = true;
-			g.computeVertexNormals();
+			vertexNormals( g );
 			if ( ! all ) break;
 
 		}
@@ -1181,7 +1182,7 @@ export class World {
 
 			if ( ! c.alive ) return;
 			const n = 51, step = chunk / ( n - 1 );
-			const g = new THREE.PlaneGeometry( 1, 1, n - 1, n - 1 );
+			const g = gridGeometry( n );
 			const p = g.attributes.position, uv = g.attributes.uv;
 			for ( let j = 0; j < n; j ++ ) for ( let i = 0; i < n; i ++ ) {
 
@@ -1193,7 +1194,7 @@ export class World {
 
 			}
 
-			g.computeVertexNormals();
+			vertexNormals( g );
 			c.ground = new THREE.Mesh( g, c.material );
 			c.ground.layers.enable( REFL ); // in the car's reflections (carenv.js)
 			stagger( c.ground ); this.group.add( c.ground );

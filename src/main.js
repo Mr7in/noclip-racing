@@ -97,9 +97,9 @@ import { initScatter, tickScatter } from './tyrescatter.js';
 import { applyPoi } from './poi.js';
 import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
-import { tickReveal, revealPending, setWarm, setPrep, revealStats, revealPeek, setWarmLimit } from './reveal.js';
+import { tickReveal, revealPending, setWarm, setPrep, revealStats, revealPeek, setWarmLimit, forgetWarm } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
-import { slot as idleSlot, starved, idleStats } from './idle.js';
+import { slot as idleSlot, starved, idleStats, nextIdle } from './idle.js';
 import { CarShadow } from './carshadow.js';
 import { CarEnv, REFL } from './carenv.js';
 import { treeFade } from './foliage.js';
@@ -325,6 +325,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 // post pass uses (three's ACESFilmic multiplies by exposure / 0.6). Into the float target three applies no tone curve.
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.6 * 1.22; // = the post pass's EXPOSURE (visual target, 11 Dec 2026)
+renderer.debug.checkShaderErrors = location.hostname === 'localhost'; // (three logs from the driver for every program, each a wait on the frame; 127.0.0.1 measures as live)
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.autoClear = false;
@@ -612,7 +613,23 @@ const ulemisteLot = new UlemisteLot( world, scene ); // Ülemiste keskus car par
 // Shaders of something about to appear while driving are compiled ahead, off the frame (a new kind of material used to stop
 // the picture for 50 to 80 ms a program on Windows, 0.4 s for a car with five new kinds). Compiled for the target the city is
 // drawn into (`present`): a program is specific to it.
-const warmUp = root => { renderer.setRenderTarget( lite ? null : lookRT ); let p; try { p = renderer.compileAsync( root, camera, scene ); } catch { p = Promise.resolve(); } renderer.setRenderTarget( null ); return p; };
+// A compiled program's first use asks the driver for its uniforms and attributes and waits for the answers, on the frame: a city car coming in brought seven
+// at once, 130 ms on a slow machine. Asked here instead, in the idle time, a program a turn, before the mesh is let in (22 Dec 2026).
+const askedOf = new WeakSet();
+const askPrograms = async () => {
+
+	for ( ; ; ) {
+
+		const p = renderer.info.programs.find( q => ! askedOf.has( q ) && q.isReady() );
+		if ( ! p ) return;
+		askedOf.add( p );
+		await nextIdle();
+		if ( renderer.info.programs.includes( p ) ) { p.getUniforms(); p.getAttributes(); }
+
+	}
+
+};
+const warmUp = root => { renderer.setRenderTarget( lite ? null : lookRT ); let p; try { p = renderer.compileAsync( root, camera, scene ); } catch { p = Promise.resolve(); } renderer.setRenderTarget( null ); return p.then( r => askPrograms().then( () => r ) ); };
 setPrep( o => tagOne( o ) );
 if ( isTouch ) setWarmLimit( 1, 1 ); // phones: one shader compile at a time (reveal.js)
 setWarm( o => { const v = o.layers.mask; o.layers.mask = o.userData.rv; const p = warmUp( o ); o.layers.mask = v; return p; } );
@@ -8074,6 +8091,9 @@ function cardSetup( q ) {
 const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || noPark( WASH_DATA, x, z ) || chargeKeepOut( x, z ) || shopKeepOut( x, z ); // (a charging stall is kept for the player)
 function applyDetail() {
 
+	forgetWarm(); // (the benchmark and the settings come here without setTier)
+
+
 	const q = TIERS[ S.detail ], light = q.id <= 2;
 	// Ultra (src/ultra.js): the look target without MSAA and with a depth texture the post passes read
 	if ( q.ultra ) ultraSetup();
@@ -8176,6 +8196,7 @@ function benchStart( tier ) {
 	bench.begin( tier );
 	startGame( { bench: true } );
 	game.goTo( bench.start.x, bench.start.z, bench.start.yaw, true );
+	warmUp( scene ); // the level's own programs for what is loaded but out of view, as the loading screen does: they compiled on the run's frames (22 Dec 2026)
 	track( 'bench', 'start', String( tier ) );
 
 }

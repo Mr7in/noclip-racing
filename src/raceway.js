@@ -276,7 +276,7 @@ export class Raceway {
 		let next = null, nd = BUILD_R;
 		for ( const c of this.clusters ) {
 
-			const d = Math.hypot( c.x - x, c.z - z );
+			const ex = c.x - x, ez = c.z - z, d = Math.sqrt( ex * ex + ez * ez ); // (Math.hypot makes garbage: 1.8 MB a second here)
 			if ( c.group ) c.group.visible = d < SHOW_R;
 			if ( c.state === 0 && d < nd && this.world.roads && this.world.roads.rasterAt( c.at[ 0 ], c.at[ 1 ] ) ) { nd = d; next = c; }
 

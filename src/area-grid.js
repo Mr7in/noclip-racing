@@ -5,6 +5,8 @@
 // 4 cm+ (0.63 m beside a street's ribbon where those miss it by 5 cm+: the bank starts at its edge, not on its lane), each along its diagonal; every point takes its height from the plane of the half cell it lies in, so pieces of one half cell lie in one
 // plane whatever their shape, and neighbours agree along their common edge.
 const C = 5, F = 4, E = C / F, E2 = E / 2, EPS = 1e-4; // cells, fine cells, the finest (beside a street's ribbon)
+// the points round a node AreaGrid asks for a ribbon ( x, z, ... : 8 at 0.5 m, 12 at 0.9 m )
+const NEAR = new Float64Array( 40 ); { let q = 0; for ( const [ r, n ] of [ [ 0.5, 8 ], [ 0.9, 12 ] ] ) for ( let k = 0; k < n; k ++ ) { NEAR[ q ++ ] = r * Math.cos( k / n * 2 * Math.PI ); NEAR[ q ++ ] = r * Math.sin( k / n * 2 * Math.PI ); } }
 // the part of convex polygon P ( [ [ x, z ], ... ] ) where a x + b z <= c
 function clip( P, a, b, c ) {
 
@@ -37,12 +39,12 @@ export class AreaGrid {
 
 		// a node within 0.9 m (a finest cell's diagonal) outside a ribbon lies no higher than 4 cm over the ribbon's nearest edge: a cell that reaches over the edge has
 		// such nodes, and its slope up the bank began on the lane (971,445: 0.2 m, 0.65 m inside the edge)
-		const near = []; for ( const [ r, n ] of [ [ 0.5, 8 ], [ 0.9, 12 ] ] ) for ( let k = 0; k < n; k ++ ) near.push( [ r * Math.cos( k / n * 2 * Math.PI ), r * Math.sin( k / n * 2 * Math.PI ) ] );
-		this.byRibbon = ribbon && reach ? ( x, z ) => ribbon( x, z ) || near.some( ( [ a, b ] ) => ribbon( x + a, z + b ) ) : null;
+		
+		this.byRibbon = ribbon && reach ? ( x, z ) => { if ( ribbon( x, z ) ) return true; for ( let k = 0; k < NEAR.length; k += 2 ) if ( ribbon( x + NEAR[ k ], z + NEAR[ k + 1 ] ) ) return true; return false; } : null;
 		this.h = ribbon ? ( x, z ) => {
 
 			let y = h( x, z );
-			if ( ! ribbon( x, z ) ) for ( const [ a, b ] of near ) if ( ribbon( x + a, z + b ) ) { const v = h( x + a, z + b ) + 0.04; if ( v < y && y - v < 0.8 ) y = v; }
+			if ( ! ribbon( x, z ) ) for ( let k = 0; k < NEAR.length; k += 2 ) { const a = NEAR[ k ], b = NEAR[ k + 1 ]; if ( ! ribbon( x + a, z + b ) ) continue; const v = h( x + a, z + b ) + 0.04; if ( v < y && y - v < 0.8 ) y = v; }
 			return y;
 
 		} : h;
@@ -194,12 +196,13 @@ export function* layOnGrid( B, pieces, lift, g, old, tick = null ) {
 	// the points other pieces have on a whole half cell's edges become points of it too (no T joints, whose single pixels flicker)
 	const whole = q => q.A > q.s * q.s / 2 * 0.9995;
 	const ek = ( x, z ) => Math.round( x * 100 + 6e6 ) * 2e7 + Math.round( z * 100 + 6e6 );
+	const gk = ( i, j, d ) => ( ( i + 1e6 ) * 4e6 + j + 1e6 ) * 2 + d; // a fine stretch of a grid line ( d 0 along x, 1 along z ), as a number
 	const note = ( p, s ) => { // a point on a grid line of either size, by the fine stretch it lies on
 
 		const fx = p[ 0 ] / E2, fz = p[ 1 ] / E2, ox = Math.abs( fx - Math.round( fx ) ) < 1e-5, oz = Math.abs( fz - Math.round( fz ) ) < 1e-5;
 		const add = k => { let a = edges.get( k ); if ( ! a ) edges.set( k, a = [] ); if ( ! a.some( r => Math.abs( r[ 0 ] - p[ 0 ] ) + Math.abs( r[ 1 ] - p[ 1 ] ) < 0.015 ) ) a.push( p ); };
-		if ( oz ) add( 'x' + Math.floor( fx + ( ox ? 0.5 : 0 ) ) + '_' + Math.round( fz ) );
-		if ( ox ) add( 'z' + Math.round( fx ) + '_' + Math.floor( fz + ( oz ? 0.5 : 0 ) ) );
+		if ( oz ) add( gk( Math.floor( fx + ( ox ? 0.5 : 0 ) ), Math.round( fz ), 0 ) );
+		if ( ox ) add( gk( Math.round( fx ), Math.floor( fz + ( oz ? 0.5 : 0 ) ), 1 ) );
 
 	};
 	for ( const q of halves.values() ) {
@@ -212,7 +215,7 @@ export function* layOnGrid( B, pieces, lift, g, old, tick = null ) {
 	const on = ( a, b, horiz ) => { // noted points strictly between a and b along a grid line
 
 		const out = [], i0 = Math.round( Math.min( a[ horiz ? 0 : 1 ], b[ horiz ? 0 : 1 ] ) / E2 ), m = Math.round( Math.abs( a[ horiz ? 0 : 1 ] - b[ horiz ? 0 : 1 ] ) / E2 ), fix = Math.round( a[ horiz ? 1 : 0 ] / E2 );
-		for ( let s = 0; s < m; s ++ ) for ( const p of edges.get( horiz ? 'x' + ( i0 + s ) + '_' + fix : 'z' + fix + '_' + ( i0 + s ) ) || [] ) out.push( p );
+		for ( let s = 0; s < m; s ++ ) for ( const p of edges.get( horiz ? gk( i0 + s, fix, 0 ) : gk( fix, i0 + s, 1 ) ) || [] ) out.push( p );
 		const t = p => horiz ? ( p[ 0 ] - a[ 0 ] ) / ( b[ 0 ] - a[ 0 ] ) : ( p[ 1 ] - a[ 1 ] ) / ( b[ 1 ] - a[ 1 ] ), L = Math.abs( horiz ? b[ 0 ] - a[ 0 ] : b[ 1 ] - a[ 1 ] );
 		return out.filter( p => t( p ) * L > 0.015 && ( 1 - t( p ) ) * L > 0.015 ).sort( ( p, q ) => t( p ) - t( q ) ).filter( ( p, i, A ) => ! i || Math.abs( t( p ) - t( A[ i - 1 ] ) ) * L > 0.01 );
 

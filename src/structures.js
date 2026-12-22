@@ -1,3 +1,4 @@
+import { nextIdle } from './idle.js';
 import { ownAt } from './vabaduse.js';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
@@ -76,7 +77,7 @@ export class Structures {
 				// the deck, its embankments (up to 110 m beyond the ends) and the street under it may lie on several terrain tiles
 				const keys = new Map();
 				for ( const dx of [ - 110, 0, 110 ] ) for ( const dz of [ - 110, 0, 110 ] ) { const k = this.world.tileKey( it.cx + dx + 542000, - ( it.cz + dz ) + 6589000 ); keys.set( k[ 0 ] + '_' + k[ 1 ], k ); }
-				Promise.all( [ ...keys.values() ].map( ( [ tx, ty ] ) => this.world.loadTerrain( tx, ty ) ) ).then( () => this.build( it ) ).catch( e => { console.warn( 'bridge', e ); it.state = 0; } );
+				Promise.all( [ ...keys.values() ].map( ( [ tx, ty ] ) => this.world.loadTerrain( tx, ty ) ) ).then( nextIdle ).then( () => this.build( it ) ).catch( e => { console.warn( 'bridge', e ); it.state = 0; } );
 
 			}
 
@@ -91,14 +92,16 @@ export class Structures {
 		const W = this.world, b = it.b, O = b.o, h = ( x, z ) => W.smoothAt( x, z );
 		// the streets around the viaduct, from the map build (b.s: [ half width, x, z, x, z, ... ] a street): no bank is heaped onto them
 		const ST = b.s || [];
+		const SB = ST.map( S => { let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity; for ( let k = 1; k + 1 < S.length; k += 2 ) { x0 = Math.min( x0, S[ k ] ); x1 = Math.max( x1, S[ k ] ); z0 = Math.min( z0, S[ k + 1 ] ); z1 = Math.max( z1, S[ k + 1 ] ); } const r = S[ 0 ] + 1.7; return [ x0 - r, x1 + r, z0 - r, z1 + r ]; } ); // (asked for thousands of points a viaduct: 20..33 ms of its build)
 		const onStreet = ( x, z ) => {
 
-			for ( const S of ST ) for ( let k = 1; k + 3 < S.length; k += 2 ) {
+			for ( let q = 0; q < ST.length; q ++ ) { const S = ST[ q ], B = SB[ q ]; if ( x < B[ 0 ] || x > B[ 1 ] || z < B[ 2 ] || z > B[ 3 ] ) continue; for ( let k = 1; k + 3 < S.length; k += 2 ) {
 
 				const ax = S[ k ], az = S[ k + 1 ], dx = S[ k + 2 ] - ax, dz = S[ k + 3 ] - az, l2 = dx * dx + dz * dz || 1, t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / l2 ) );
-				if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < S[ 0 ] + 1.6 ) return true;
+				const ex = x - ax - dx * t, ez = z - az - dz * t;
+				if ( Math.sqrt( ex * ex + ez * ez ) < S[ 0 ] + 1.6 ) return true;
 
-			}
+			} }
 
 			return false;
 

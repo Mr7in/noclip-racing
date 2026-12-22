@@ -2,6 +2,7 @@
 # TIER (1), SKIP = the scene is drawn one frame in SKIP (10) so a software renderer leaves the loop its idle time. Read with profile-read.py.
 import asyncio, os, sys, json
 from playwright.async_api import async_playwright
+ALLOC = os.environ.get('ALLOC') # a path: sample every allocation (garbage included) instead of the CPU
 URL = os.environ.get('URL', 'http://127.0.0.1:5173/'); TIER = int(os.environ.get('TIER', '1')); SKIP = int(os.environ.get('SKIP', '10'))
 async def main():
     async with async_playwright() as p:
@@ -22,14 +23,15 @@ async def main():
             if st == 'run': break
         print('run after', i, st, flush=True)
         c = await pg.context.new_cdp_session(pg)
-        await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', {'interval': 500}); await c.send('Profiler.start')
+        if ALLOC: await c.send('HeapProfiler.enable'); await c.send('HeapProfiler.startSampling', {'samplingInterval': 16384, 'includeObjectsCollectedByMajorGC': True, 'includeObjectsCollectedByMinorGC': True})
+        else: await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', {'interval': 500}); await c.send('Profiler.start')
         t0 = await pg.evaluate("() => ({ t: performance.now(), idle: window.__game && 0 })")
         for i in range(400):
             await pg.wait_for_timeout(1000)
             st = await pg.evaluate("() => window.__game.bench.state")
             if st != 'run': break
         print('ended', i, st, flush=True)
-        prof = (await c.send('Profiler.stop'))['profile']
+        prof = (await c.send('HeapProfiler.stopSampling' if ALLOC else 'Profiler.stop'))['profile']
         json.dump(prof, open(sys.argv[1], 'w'))
         r = await pg.evaluate("() => { const b = window.__game.bench; return String(b.state) }")
         print(r)
