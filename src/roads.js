@@ -52,6 +52,7 @@ import { ORIGIN_E, ORIGIN_N, CELL, cellGrid } from './world.js';
 import { onIdle } from './idle.js';
 import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
+export const OVER_SINK = 0.15; // metres a street's ribbon lies under a module's own paving (`roads.over`: a forecourt slab, the airport's apron), which stands 8.5..10 cm over the ground (invariants.mjs)
 export const PAVE_SINK = 0.06; // metres a service way's asphalt lies under a base map paved yard it crosses (invariants.mjs)
 export const DROP_DECKS = [];
 // ( flat, kind ) => void: moves the heights of a deck piece's points in place (src/tammsaare-ramp.js)
@@ -4202,7 +4203,11 @@ export class Roads {
 				const P = ARV.filter( q => q.r === 3 && q.x0 < x1 + hw && q.x1 > x0 - hw && q.z0 < z1 + hw && q.z1 > z0 - hw ); return P.length ? P : null; } )() : null;
 			const sunk0 = pave ? ( x, z ) => { for ( const q of pave ) if ( x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inFlat( q.flat, x, z ) ) return PAVE_SINK; return 0; } : null;
 			const lose = RIBS && ! w[ 10 ] && kind <= 3 && surf !== 2 ? ( surf ? surfLoses( kind ) : asphLoses( kind ) ) : null; // (setts only: a gravel lane's sunk end crossed the junction hull in the band where it slopes, -21465,-144)
-			const sunk = lose ? ( sunk0 ? ( x, z ) => Math.max( sunk0( x, z ), lose( x, z ) ) : lose ) : sunk0;
+			const sunk1 = lose ? ( sunk0 ? ( x, z ) => Math.max( sunk0( x, z ), lose( x, z ) ) : lose ) : sunk0;
+			// (22 Dec 2026) A street through a place that lays its own paving (`roads.over`: the airport's apron and taxiways, a fuel station's forecourt slab,
+			// a kart track) lay on the street raster, the module's paving on its own grid: the two crossed a cm over, a cm under (flat.py: Lambert#ffffff+map /
+			// fuel vs roads.asphalt, 3605,2137; 7716,8547). The module's paving wins: the ribbon goes OVER_SINK under there (PAVE_SINK left it in the slab where the street raster lies a few cm over the ground, -17945,13838). Only the picture.
+			const sunk = ovr4 ? ( sunk1 ? ( x, z ) => ovr4( x, z ) ? OVER_SINK : sunk1( x, z ) : ( x, z ) => ovr4( x, z ) ? OVER_SINK : 0 ) : sunk1;
 			if ( type === 0 && R0 && pts.length > 1 ) top.stripLaid( pts, HW, 0.07, 4, nearNode, laid, forkNear, sunk ); else top.strip( pts, add( HW, 0, - 1 ), HW, 0.07, 4 );
 			if ( type === 1 ) deckBody( pts, ys, hw, width, deckX( w ), kind, w[ 5 ] );
 			if ( type === 2 ) {
@@ -5012,6 +5017,15 @@ export class Roads {
 
 				}
 				c.ownFloor = m;
+
+			}
+			// a street's ribbon sunk OVER_SINK under a module's own paving (see `sunk` in the ribbons) still carries the car at the street's level + 7 cm, as before: the module's
+			// slab stands there, and the car on the sunk ribbon sat 0.1 m into the forecourt
+			if ( any && ovr4 && R0 ) for ( let k = 0; k < N * N; k ++ ) {
+
+				const r = R0[ k ]; if ( r !== r ) continue;
+				const i = k % N, j = ( k - i ) / N;
+				for ( const [ a, b ] of [ [ 0, 0 ], [ 1, 0 ], [ 0, 1 ], [ 1, 1 ] ] ) { const e = ( 2 * j + b + PM ) * G + 2 * i + a + PM, y = TOP[ e ]; if ( y === y && y < r + 0.07 && ovr4( ox + i + a / 2 + 0.25, oz - j - b / 2 - 0.25 ) ) TOP[ e ] = r + 0.07; }
 
 			}
 			c.upY = any ? TOP : null;

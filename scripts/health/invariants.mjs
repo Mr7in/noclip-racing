@@ -614,4 +614,19 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'yards under gravel and setts streets: ok' );
 
 }
+// 37. A street's ribbon goes OVER_SINK under a module's own paving (`roads.over`: the airport's apron, a fuel station's forecourt slab, a kart track), and still carries the car at the
+// street's level there (22 Dec 2026, detector 4: the ribbon on the street raster and the slab on its own grid crossed a cm over, a cm under; 12 squares 1 480 -> 1 019 m2, airport
+// 4_2 436 -> 155 m2, 3605,2137; 7716,8547). PAVE_SINK left the ribbon inside the slab where the raster lies a few cm over the ground (-17945,13838). OVER_SINK stays under
+// LAG + 7 cm, so the drawn ribbon never drops past the raster's hold.
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	const os = +( roads.match( /export const OVER_SINK = ([\d.]+);/ ) || [] )[ 1 ], ps = +( roads.match( /export const PAVE_SINK = ([\d.]+);/ ) || [] )[ 1 ];
+	const lag = +( fs.readFileSync( path.join( ROOT, 'src', 'wheel-level.js' ), 'utf8' ).match( /export const LAG = ([\d.]+);/ ) || [] )[ 1 ];
+	assert.ok( os > 0.085 + ps / 2 && os < lag + 0.07, `OVER_SINK ${ os } must lie under a forecourt slab (8.5 cm) and within LAG + 7 cm` );
+	assert.match( roads, /const sunk = ovr4 \? \( sunk1 \? \( x, z \) => ovr4\( x, z \) \? OVER_SINK : sunk1\( x, z \)/, 'the ribbon sinks under roads.over' );
+	assert.match( roads, /if \( any && ovr4 && R0 \) for[\s\S]{0,400}TOP\[ e \] = r \+ 0\.07;/, 'the car stays at the street level there' );
+	console.log( 'streets under a module\'s own paving: ok' );
+
+}
 console.log( 'map invariants: ok' );

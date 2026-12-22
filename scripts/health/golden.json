@@ -817,5 +817,26 @@
   "z": 465.8,
   "what": "gravel service way 19166 across a base map asphalt yard",
   "check": "flat.py: no roads.gravel / roads.parking place over 10 m2 here"
+ },
+ {
+  "id": "over-apron-3605",
+  "x": 3605.3,
+  "z": 2136.8,
+  "what": "service way over the airport's apron (roads.over) crossed the apron's paving",
+  "check": "flat.py: no Lambert#ffffff+map / roads.asphalt place over 10 m2 here"
+ },
+ {
+  "id": "over-fuel-7716",
+  "x": 7716.3,
+  "z": 8546.8,
+  "what": "street through a fuel station's forecourt slab crossed it",
+  "check": "flat.py: no fuel:Standard#ffffff+map / roads.asphalt place over 10 m2 here; lanes.py no place within 30 m"
+ },
+ {
+  "id": "over-fuel-17945",
+  "x": -17945.3,
+  "z": 13837.8,
+  "what": "forecourt street whose raster lies over the ground: PAVE_SINK left it in the slab",
+  "check": "flat.py: no fuel:Standard#ffffff+map / roads.asphalt place over 10 m2 here"
  }
 ]
