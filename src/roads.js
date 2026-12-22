@@ -1141,13 +1141,13 @@ export class Builder {
 	}
 
 	// rectangle centred at (x,z), half sizes along (ax,az) and across
-	rect( x, z, ax, az, ha, hc, lift ) {
+	rect( x, z, ax, az, ha, hc, lift, yAt = null ) {
 
 		const cx = az, cz = - ax;
-		const a = this.v( x + ax * ha + cx * hc, z + az * ha + cz * hc, lift );
-		const b = this.v( x + ax * ha - cx * hc, z + az * ha - cz * hc, lift );
-		const c = this.v( x - ax * ha - cx * hc, z - az * ha - cz * hc, lift );
-		const d = this.v( x - ax * ha + cx * hc, z - az * ha + cz * hc, lift );
+		const a = this.v( x + ax * ha + cx * hc, z + az * ha + cz * hc, lift, yAt );
+		const b = this.v( x + ax * ha - cx * hc, z + az * ha - cz * hc, lift, yAt );
+		const c = this.v( x - ax * ha - cx * hc, z - az * ha - cz * hc, lift, yAt );
+		const d = this.v( x - ax * ha + cx * hc, z - az * ha + cz * hc, lift, yAt );
 		this.quad( a, b, c, d );
 
 	}
@@ -4818,7 +4818,13 @@ export class Roads {
 				for ( const r of runs( pts, ( x, z, sd ) => true, 0.65 ) ) for ( let k = 0; k + 1 < r.length; k ++ ) {
 
 					const ax = r[ k + 1 ][ 0 ] - r[ k ][ 0 ], az = r[ k + 1 ][ 1 ] - r[ k ][ 1 ], l = Math.hypot( ax, az ) || 1;
-					B.sleeper.rect( r[ k ][ 0 ], r[ k ][ 1 ], ax / l, az / l, 0.12, hg + 0.32, 0.12 );
+					// on the bed's own plane across (the bed has a vertex only at its two edges): on the terrain's curve the sleepers
+					// crossed the ballast a cm over, a cm under and flickered (flat.py, rail yards; 22 Dec 2026); 5.5 cm over
+					// it, not 3.5: along the track the bed is two triangles a 3 m step and still bends away by up to ~2 cm
+					const x0 = r[ k ][ 0 ], z0 = r[ k ][ 1 ], cx = az / l, cz = - ax / l, e = hg + 1.0;
+					const yL = W.heightSmooth( x0 + cx * e, z0 + cz * e ), yR = W.heightSmooth( x0 - cx * e, z0 - cz * e );
+					const bedY = ( x, z ) => { const t = ( ( x - x0 ) * cx + ( z - z0 ) * cz ) / ( 2 * e ) + 0.5; return yR + ( yL - yR ) * t; };
+					B.sleeper.rect( x0, z0, ax / l, az / l, 0.12, hg + 0.32, 0.14, bedY );
 
 				}
 

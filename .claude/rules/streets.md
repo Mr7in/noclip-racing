@@ -739,3 +739,10 @@ paths:
   Gate `--allow 0_0`: Vabaduse väljak's texture (`Standard#ffffff+map` / paving at 219,330) reads 285..565 m2 run to run on either code. Pictures before / after at 3 places. Test: invariants.mjs 42, golden.json 3 places.
 - Tried and left out: a car way of setts or gravel over a base map paved yard (5138,-420): the yard left out under the ribbon (`underS` as for type 0 / 3) took the blotches away, but the yard's rim kept 1..1.3 m teeth
   along the ribbon's whole edge, a sawtooth where the photo has a smooth line. Wants a cut along the ribbon's edge, not the whole-triangle `under`.
+
+## Railway sleepers lie on the ballast bed's plane (map health flat, 22 Dec 2026, afternoon)
+- flat.py: roads.gravel / roads.sleeper (275 m2, most in the rail yards: -1881,-1956; 4548,1457; -1419,-1984). The ballast bed (`B.gravel.strip`, 0.085 over heightSmooth) has a vertex only at its two edges
+  (hg + 1 m out) every 3 m; each sleeper's corners sampled heightSmooth themselves at 0.12, so on the terrain's curve across the track they dipped under the bed: half-buried sleepers, flickering.
+- Sleepers now take their height off the bed's edges at their own place, linear across (`bedY`, Builder.rect's new `yAt`), and lie at 0.14 (5.5 cm over the bed): along the track the bed is two triangles a step
+  and still bends away by up to ~2 cm. 23 squares old / new: sleeper pairs 287 -> 49 m2, all pairs 1 724 -> 1 486 m2. Left: switches, where two tracks' beds overlap (-835,66). Physics unchanged (sleepers are
+  not in `c.upY`). The bridges' sleepers (structures.js) use the same `bedAt` for bed and sleepers and were not touched. Test: invariants.mjs 44, golden.json 2 places.

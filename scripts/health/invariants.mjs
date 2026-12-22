@@ -710,4 +710,16 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'Vabaduse väljak\'s cover over the map: ok' );
 
 }
+// 44. Railway sleepers lie on the ballast bed's own plane across, 5.5 cm over it (22 Dec 2026, detector 4: laid on the terrain's curve they crossed the bed, which has a
+// vertex only at its two edges, a cm over, a cm under; half-buried sleepers in the rail yards, gravel / sleeper 287 -> 49 m2 in 23 squares).
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /rect\( x, z, ax, az, ha, hc, lift, yAt = null \)/, 'Builder.rect takes a height function' );
+	assert.match( roads, /B\.gravel\.strip\( pts, - hg - 1\.0, hg \+ 1\.0, 0\.085, 3 \);/, 'the bed is laid 0.085 over the terrain, edges at hg + 1' );
+	assert.match( roads, /e = hg \+ 1\.0;/, 'the sleepers read the bed at its own edges' );
+	assert.match( roads, /B\.sleeper\.rect\( x0, z0, ax \/ l, az \/ l, 0\.12, hg \+ 0\.32, 0\.14, bedY \);/, 'sleepers on the bed plane, 0.14 (5.5 cm over the bed)' );
+	console.log( 'sleepers on the ballast bed: ok' );
+
+}
 console.log( 'map invariants: ok' );
