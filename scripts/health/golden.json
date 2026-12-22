@@ -894,5 +894,12 @@
   "z": -1360,
   "what": "same, railway viaduct by Vanasadam",
   "check": "flat.py: no a5a39c / b9b7b0 pair in square 1_-2"
+ },
+ {
+  "id": "paint-under-asphalt",
+  "x": 1768,
+  "z": -209,
+  "what": "road paint sank under the asphalt in patches (paint 7.8 cm, asphalt grids up to 2 cm off the paint raster; detector 4)",
+  "check": "flat.py: no roads.asphalt / roads.mark place over 2 m2 in square 2_-1"
  }
 ]

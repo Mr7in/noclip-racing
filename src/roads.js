@@ -4380,7 +4380,7 @@ export class Roads {
 			if ( T1 && X[ 9 ] > 0 ) { const [ a, b ] = lanesByWidth( X[ 8 ], X[ 9 ], X[ 10 ], oneway ); joinLines( lines, laneLines( a, oneway, b, X[ 8 ] ), 1 ); }
 			const lw = mark === 2 ? 0.15 : 0.12, per = mark === 2 ? 12 : 6, on = mark === 2 ? 3 : 1.5;
 			const nearEnd = s => ( flags & 1 ) && Lw - s < 24, nearStart = s => ( flags & 2 ) && s < 24;
-			const draw = ( off, keep, wd = lw ) => { for ( const r of runs( pts, keep ) ) B.mark.strip( r, add( off, - wd / 2 ), add( off, wd / 2 ), 0.078, 2 ); };
+			const draw = ( off, keep, wd = lw ) => { for ( const r of runs( pts, keep ) ) B.mark.strip( r, add( off, - wd / 2 ), add( off, wd / 2 ), 0.097, 2 ); };
 			for ( const l of lines ) {
 
 				const o = l.o, a0 = l.m0 === undefined ? 0 : l.m0 - o, a1 = l.m1 === undefined ? 0 : l.m1 - o;
@@ -4536,9 +4536,9 @@ export class Roads {
 			for ( let k = 0; k < A.length; k += 2 ) { pa.push( [ A[ k ], A[ k + 1 ] ] ); pb.push( [ Bq[ k ], Bq[ k + 1 ] ] ); pm.push( [ ( A[ k ] + Bq[ k ] ) / 2, ( A[ k + 1 ] + Bq[ k + 1 ] ) / 2 ] ); }
 			// these lines stop at the junction box too
 			const cut = P => boxed ? runs( P, ( x, z ) => ! inBox( x, z, 0.4 ), 0.5 ) : [ P ];
-			if ( ! wide ) { for ( const r of cut( pm ) ) { B.mark.strip( r, - 0.16, - 0.06, 0.078, 2 ); B.mark.strip( r, 0.06, 0.16, 0.078, 2 ); } continue; }
-			for ( const r of cut( pa ) ) B.mark.strip( r, - 0.075, 0.075, 0.078, 2 );
-			for ( const r of cut( pb ) ) B.mark.strip( r, - 0.075, 0.075, 0.078, 2 );
+			if ( ! wide ) { for ( const r of cut( pm ) ) { B.mark.strip( r, - 0.16, - 0.06, 0.097, 2 ); B.mark.strip( r, 0.06, 0.16, 0.097, 2 ); } continue; }
+			for ( const r of cut( pa ) ) B.mark.strip( r, - 0.075, 0.075, 0.097, 2 );
+			for ( const r of cut( pb ) ) B.mark.strip( r, - 0.075, 0.075, 0.097, 2 );
 
 		}
 
@@ -4564,7 +4564,7 @@ export class Roads {
 			for ( let s = 0; s < n; s ++ ) {
 
 				const o = ( s - ( n - 1 ) / 2 ) * 1.0;
-				B.mark.rect( x + az * o, z - ax * o, ax, az, 2.0, 0.25, 0.076 );
+				B.mark.rect( x + az * o, z - ax * o, ax, az, 2.0, 0.25, 0.095 );
 
 			}
 
@@ -4748,7 +4748,7 @@ export class Roads {
 				const hw = L[ 0 ] / 200, on = L[ 1 ] / 100, per = L[ 2 ] / 100, ph = L[ 3 ] / 100, pts = [];
 				for ( let k = 5; k + 1 < L.length; k += 2 ) pts.push( [ L[ k ] / 100, L[ k + 1 ] / 100 ] );
 				const yL = L[ 4 ] & 16 ? yAtD : L[ 4 ] & 32 ? yAtT : yAt;
-				const put = P => { yL.reset(); if ( L[ 4 ] & 1 ) { B.mark.strip( P, - 0.11 - hw, - 0.11 + hw, 0.078, 1.5, yL ); yL.reset(); B.mark.strip( P, 0.11 - hw, 0.11 + hw, 0.078, 1.5, yL ); } else B.mark.strip( P, - hw, hw, 0.078, 1.5, yL ); };
+				const put = P => { yL.reset(); if ( L[ 4 ] & 1 ) { B.mark.strip( P, - 0.11 - hw, - 0.11 + hw, 0.097, 1.5, yL ); yL.reset(); B.mark.strip( P, 0.11 - hw, 0.11 + hw, 0.097, 1.5, yL ); } else B.mark.strip( P, - hw, hw, 0.097, 1.5, yL ); };
 				wearAlong( pts, L[ 4 ], yL );
 				if ( ! per ) { put( pts ); continue; }
 				let s = 0, cur = null;
@@ -4776,7 +4776,7 @@ export class Roads {
 
 			}
 
-			for ( const R of PT.q ) poly( B.mark, R, 0.079 );
+			for ( const R of PT.q ) poly( B.mark, R, 0.098 );
 			// parking stalls: the lines between the stalls of every painted row, and the long line two rows share at their far ends
 			for ( const R of c.park || [] ) {
 
@@ -4788,7 +4788,7 @@ export class Roads {
 
 					const l = Math.hypot( bx - ax, bz - az ) || 1, nx = ( bz - az ) / l * hw, nz = - ( bx - ax ) / l * hw;
 					yAt.reset();
-					B.mark.quad( B.mark.v( ax + nx, az + nz, 0.079, yAt ), B.mark.v( bx + nx, bz + nz, 0.079, yAt ), B.mark.v( bx - nx, bz - nz, 0.079, yAt ), B.mark.v( ax - nx, az - nz, 0.079, yAt ) );
+					B.mark.quad( B.mark.v( ax + nx, az + nz, 0.098, yAt ), B.mark.v( bx + nx, bz + nz, 0.098, yAt ), B.mark.v( bx - nx, bz - nz, 0.098, yAt ), B.mark.v( ax - nx, az - nz, 0.098, yAt ) );
 
 				};
 				// a kerbside row: short ticks from the kerb; a stall row: full length lines
@@ -4805,7 +4805,7 @@ export class Roads {
 				for ( const pl of arrowShape( A[ k + 3 ] ) ) {
 
 					yAt.reset();
-					const id = pl.map( ( [ u, v ] ) => B.mark.v( x + ax * u + az * v, z + az * u - ax * v, 0.079, yAt ) );
+					const id = pl.map( ( [ u, v ] ) => B.mark.v( x + ax * u + az * v, z + az * u - ax * v, 0.098, yAt ) );
 					for ( let i = 1; i + 1 < id.length; i ++ ) B.mark.i.push( id[ 0 ], id[ i ], id[ i + 1 ] );
 
 				}

@@ -666,4 +666,19 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'pier caps inside the deck: ok' );
 
 }
+// 41. Road paint lies at least 2 cm over the highest asphalt layer (22 Dec 2026, detector 4: paint at 7.8 cm over asphalt laid at 6.8..7.1 cm, but the paint reads its
+// height off the street rasters and the asphalt is drawn on its own grids (ribbons, GRID4, junction hulls), up to 2 cm apart: the paint sank under the asphalt in patches,
+// asphalt / paint 280 -> 23 m2 in 12 squares, 1767,-209; -163,543).
+{
+
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	const lifts = re => [ ...roads.matchAll( re ) ].map( m => +m[ 1 ] );
+	const paint = [ ...lifts( /B\.mark\.strip\([^;\n]*, (0\.\d+), [\d.]+(?:, \w+)? \)/g ), ...lifts( /B\.mark\.rect\([^;\n]*, (0\.\d+) \)/g ), ...lifts( /B\.mark\.v\([^;\n]*?, (0\.\d+), \w+ \)/g ), ...lifts( /poly\( B\.mark, \w+, (0\.\d+) \)/g ) ];
+	const asph = [ ...lifts( /B\.asphalt\.(?:polygon|polygonOn|strip)\([^;\n]*?, (0\.0\d+), /g ), ...lifts( /A\.v\( x, z, (0\.0\d+),/g ) ];
+	assert.ok( paint.length >= 8 && asph.length >= 5, 'paint and asphalt lifts found: ' + paint.length + ' / ' + asph.length );
+	const lo = Math.min( ...paint ), hi = Math.max( ...asph.filter( v => v < 0.09 ) );
+	assert.ok( lo >= hi + 0.02, 'paint ' + lo + ' at least 2 cm over asphalt ' + hi );
+	console.log( 'paint over asphalt: ok (' + lo + ' over ' + hi + ')' );
+
+}
 console.log( 'map invariants: ok' );
