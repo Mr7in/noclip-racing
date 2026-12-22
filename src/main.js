@@ -8648,7 +8648,8 @@ function loop( now ) {
 			// the load ladder judges the same number against the 60 FPS frame (not while a trip loads, in the menu or the benchmark)
 			// (without the GPU's clock (Safari, Firefox, most phones) a frame the graphics card was slow with shows only as a long
 			// gap to the frame before: a gap a quarter over the pacer's slot counts as that frame's work)
-			const gap = stall.end - ladT, slot = Math.max( pacer.vs * pacer.n, 1000 / ( governor.cap || 60 ) ); ladT = stall.end;
+			// (the pacer's slot at most 20.8 ms here: when every frame is slow the pacer measures that cadence as the screen's rate)
+			const gap = stall.end - ladT, slot = Math.max( Math.min( pacer.vs * pacer.n, 20.8 ), 1000 / ( governor.cap || 60 ) ); ladT = stall.end;
 			ladder.frame( ! gpuTimer.ok && gap > 1.25 * slot ? Math.max( work, Math.min( gap, 100 ) ) : work, 1000 / ( governor.cap || 60 ), Math.min( 0.1, gap / 1000 ), started && ! paused && ! spawning && ! inMenu && ! bench.on && adaptT >= 0 );
 			lastFrameJS = stall.end - frameT0;
 			SPENT.n ++; if ( SPENT.js.length < 8000 ) SPENT.js.push( lastFrameJS );
