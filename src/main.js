@@ -432,7 +432,19 @@ const ladder = new Ladder( [
 	// the detailed tree models nearer and fewer (the far cards stand in, as on the tier below)
 	{ name: 'trees', can: () => TIERS[ S.detail ].foliage[ 1 ] > 0, on: () => { const f = TIERS[ S.detail ].foliage; world.foliage.setDetail( f[ 0 ] * 0.7, Math.round( f[ 1 ] * 0.6 ) ); }, off: () => { const f = TIERS[ S.detail ].foliage; world.foliage.setDetail( f[ 0 ], f[ 1 ] ); } },
 ], ( name, on, med ) => track( 'hold', name, ( on ? 'on' : 'off' ) + ' j' + med.toFixed( 1 ), Math.round( fpsAvg ), 0 ) );
-let ladT = 0;
+let ladT = 0, pauseDrawT = 0;
+// A long session's health, every two minutes of a tab in view (22 Dec 2026; Martin: fine at first, stutters badly after some
+// twenty minutes, "does the browser's memory fill up?"). Event `mem`: a = JS heap MB (Chrome only, else 0), b = g<geometries>
+// t<textures> p<programs> c<draw calls of the last frame> o<objects in the scene> d<DOM nodes>, n = minutes since the page
+// loaded, v = the tier. Headless, Kerge: all of these stand still over 10 minutes paused and over two benchmark laps.
+setInterval( () => {
+
+	if ( ! started || document.visibilityState === 'hidden' ) return;
+	let o = 0; scene.traverse( () => { o ++; } );
+	const m = renderer.info.memory, h = performance.memory ? Math.round( performance.memory.usedJSHeapSize / 1048576 ) : 0;
+	track( 'mem', String( h ), `g${ m.geometries } t${ m.textures } p${ renderer.info.programs.length } c${ renderer.info.render.calls } o${ o } d${ document.getElementsByTagName( '*' ).length }${ paused ? ' P' : '' }`, Math.round( performance.now() / 60000 ), S.detail );
+
+}, 120000 );
 const postFrag = ultra => `uniform sampler2D tSrc; varying vec2 vUv;
 		${ LOOK_GLSL }
 		${ ultra ? 'uniform sampler2D tAO, tB4, tB8, tSoft, tDepth; uniform float uBloom; uniform vec4 uDof;' : '' }
@@ -8734,8 +8746,10 @@ function frame( now ) {
 		// a trip that is under way goes on under a results screen that opened meanwhile (it holds the game without asking
 		// setPaused): a held trip left the trip screen standing for as long as the player did not find the way out
 		if ( spawning ) { stage( 'spawn' ); trySpawn( dt ); }
-		stage( 'render' );
-		present( scene, camera );
+		// The still scene behind the pause menu is drawn ten times a second, not at the screen's rate (22 Dec 2026): a game left
+		// paused for twenty minutes drew the whole city 120 times a second all that while (Martin: after a long pause "it starts
+		// to stutter properly"; whether the heat of that is the cause is not known, but nothing on the screen moved for it).
+		if ( spawning || now - pauseDrawT >= 95 ) { pauseDrawT = now; stage( 'render' ); present( scene, camera ); }
 		return;
 
 	}

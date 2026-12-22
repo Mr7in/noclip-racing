@@ -532,3 +532,14 @@ Checked: the rewritten matrices and colours equal those of a rebuild.
 - Found on the way: `dt` in `frame()` had no floor. `last` is set from performance.now() after a pause, a trip or a results
   screen, and the next animation frame's own time can lie before it; a negative dt ran the pedals' ramps backwards (headless,
   after a 5 s step on the main thread: throttle 55, brake 69, nitro 34 by themselves). dt is now at least 1 ms.
+
+## A long session that starts to stutter; the paused game drew at full rate (22 Dec 2026, evening)
+- Martin, desktop, 25 min session with some twenty minutes paused: runs well at first, "after a while it starts to stutter
+  properly ... does the browser's memory fill up?". **Cause not found.** His session's four `fps` events show no trend
+  (p99 21, 21, 29, 17 ms; longest 100, 54, 79, 58; GPU median 6..10 ms; scaler at 1.00, so the stretch never ran; no `hold`).
+- Headless on live, Kerge (`/tmp` scripts, not in the repo): standing 2 min, paused 10 min, and two benchmark laps: JS heap
+  365 MB, geometries, textures, programs, scene objects and DOM nodes all stand still. So no leak in what three.js and the
+  heap count there; Täis on a real card (photo facades at 400 m, VRAM at 5120x1440 with MSAA), audio and the live city are untested.
+- A paused frame drew the whole scene at the pacer's rate (120 a second on his screen). Now ten a second (`pauseDrawT`).
+- Event `mem` every two minutes (see main.js beside `ladder`): read it by session to see what grows before a slow stretch.
+- A `stall` event's `h` on his desktop: 768 MB 15 s into a session and 1006 MB 4 s into the benchmark's; headless Kerge is 365.
