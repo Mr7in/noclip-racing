@@ -964,5 +964,19 @@
   "z": -1262,
   "what": "an OSM car park listed in the next chunk ran on over a paved yard over the seam and crossed it (detector 4)",
   "check": "flat.py: roads.parking / roads.paving under 5 m2 in square -4_-2 (was 29 m2)"
+ },
+ {
+  "id": "ground-under-paving-kopli",
+  "x": -1271,
+  "z": -684,
+  "what": "the 5 m ground mesh crossed a paved area on a slope, a cm over and a cm under (detector 4)",
+  "check": "flat.py: roads.* / world.ground (not the sea) under 10 m2 in square -2_-2 (was 88 m2)"
+ },
+ {
+  "id": "ground-under-parking-laagna",
+  "x": 5453,
+  "z": -458,
+  "what": "the 5 m ground mesh crossed car parks beside Laagna tee (detector 4)",
+  "check": "flat.py: roads.* / world.ground (not the sea) under 50 m2 in square 7_-1 (was 109 m2)"
  }
 ]

@@ -5,12 +5,14 @@
 //   N       cells of a side (1 m), V the street's level per cell (row 0 south), NaN off the streets
 //   fork    cells of a blended fork or null; shut( k ): the mesh is cut away there (a wall's fine ground, a cutting, another module's floor)
 //   G5      ( a, b ) the node's height without any dip, a east, b north, 0 .. 50
+//   A       (or null) per cell off the streets, the lowest drawn top of a laid surface there (yard, car park, footway, island: c.upY); the mesh goes 3 cm under it too
+//           (map health flat, 22 Dec 2026: the ground crossed the paving, a cm over and a cm under, on every hollow and bank: 1 600 m2 in the city)
 //   dip     what an earlier run found; part = [ i0, j0, i1, j1 ]: only these cells (a neighbour came in: its ground decides the height of the nodes on the seam)
 // EDGE: metres past an edge cell's middle that count too. MOST: standing higher than that over the street the mesh is something else (a wall's top, a tunnel's
 // roof). A node WALL metres up is one square away from the street at more than 1 : 1, so it is the ground behind a wall's top, not a bank: it goes down
 // DEEP at most, or that ground opens as a pit behind the wall (5975,-437).
 export const EDGE = 0.4, MOST = 1.6, WALL = 5, DEEP = 0.8;
-export function* groundDip( { N, V, fork = null, shut = () => false, G5, tick = () => false, dip = null, part = null } ) {
+export function* groundDip( { N, V, A = null, fork = null, shut = () => false, G5, tick = () => false, dip = null, part = null } ) {
 
 	const M = N / 5 + 1, H = new Float32Array( M * M ).fill( NaN ), [ i0, j0, i1, j1 ] = part || [ 0, 0, N, N ];
 	const had = dip; dip = dip ? dip.slice() : new Float32Array( M * M );
@@ -41,7 +43,8 @@ export function* groundDip( { N, V, fork = null, shut = () => false, G5, tick = 
 
 		const k = j * N + i, x = i + 0.5, y = j + 0.5;
 		if ( ( i & 127 ) === 0 && tick() ) yield;
-		if ( V[ k ] !== V[ k ] || shut( k ) ) continue;
+		if ( shut( k ) ) continue;
+		if ( V[ k ] !== V[ k ] ) { if ( A && A[ k ] === A[ k ] ) under( x, y, A[ k ] - 0.03, 0.005 ); continue; }
 		if ( fork && fork[ k ] ) { under( x, y, V[ k ] - 0.03, 0 ); continue; }
 		under( x, y, V[ k ] - 0.03, 0.07 );
 		// the street's edge: the asphalt runs on up to half a metre past the cell's middle, and the kerb after it

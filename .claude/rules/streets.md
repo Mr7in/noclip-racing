@@ -756,3 +756,12 @@ paths:
 - 12 squares old / new code: parking / paving 109 -> 41 m2, all pairs 872 -> 800 m2; one pair up (-1_1 paving / world.ground 14.7 -> 19: the ground under the paving at -1,1080 that the car park had hidden).
   lanes.py and holes.py the same 12: no new place (-1_1's -525.9,940.4 is the same with the old code). Pictures before / after at 2 places. Test: invariants.mjs 45, golden.json 2 places.
 
+
+## The ground mesh goes under the laid surfaces too, not only the streets (map health flat, 22 Dec 2026, evening)
+- flat.py after a fresh pass over 154 squares (city 11 580 -> 9 318 m2 by the re-measure alone): the biggest pairs after the sea were roads.parking / paving / walk / asphalt against world.ground (about 1 630 m2).
+  The 5 m ground mesh runs straight from node to node; a yard, car park or footway draped on its own grid lay 19 cm over it on level ground but crossed it on every hollow, bank and wall foot, a cm over and a cm under.
+- ground-dip.js takes `A` (roads.js `laidTops`: per 1 m cell off the streets the lowest of its four drawn sub-cells in `c.upY`) and brings the nodes over such a cell 3 cm under it, as for the streets (no edge pass:
+  a surface's own edge needs none). Same limits: MOST, WALL / DEEP, `shut`. The car stands on the drawn top there anyway; only the picture changes.
+- 10 squares on one code version, old / new: surfaces / world.ground (not the sea) 557 -> 129 m2, all pairs 1 291 -> 845 m2, none up but sea / ground 127 -> 129 (noise). lanes.py: the same places (three new to the
+  record, -5016,821; -919,4987; -1372,-852, are the same with the old code on 5174); holes.py 9 -> 7 places (the ground pokes at -1017,4790 and 5479,-393 gone). Pictures before / after at 2 places (no hole, no visible change headless).
+  Test: invariants.mjs 46, golden.json 2 places. Left: -7_1 (49 m2) and 7_-1 (36 m2) still have surface / ground pairs: look at what stays (walls, `shut`, MOST).

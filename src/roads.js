@@ -1594,6 +1594,20 @@ function closeWallGaps( d ) {
 // pavements stand this much over the street (Martin, 2.12.2026: a low kerb, felt but no fall)
 export const RAISE = 0.045;
 const PM = 24; // margin of the drawn-surface raster round a chunk, in 0.5 m sub-cells (12 m)
+// per 1 m cell of a chunk the lowest of its four drawn sub-cells in c.upY (all four drawn), else NaN: ground-dip.js keeps the ground mesh under the laid surfaces too
+function laidTops( T, N ) {
+
+	if ( ! T ) return null;
+	const G = 2 * N + 2 * PM, A = new Float32Array( N * N ).fill( NaN );
+	for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < N; i ++ ) {
+
+		const e = ( 2 * j + PM ) * G + 2 * i + PM, y = Math.min( T[ e ], T[ e + 1 ], T[ e + G ], T[ e + G + 1 ] );
+		if ( y === y ) A[ j * N + i ] = y;
+
+	}
+	return A;
+
+}
 
 // the ground class map of a chunk: a base64 PNG (RGB, north row first, 0.5 m cells) -> main class per cell (south row first), plus the RGBA pixels
 async function decodeClass( b64 ) {
@@ -5110,7 +5124,7 @@ export class Roads {
 			const run = ( n, part ) => {
 
 				const XM = W.ownMask ? W.ownMask( n.key ) : null, m = n.mask ? n.mask.image.data : null, x0 = n.e0 - ORIGIN_E, z0 = ORIGIN_N - n.n0;
-				return groundDip( { N, V: n.roadY, fork: n.fork, shut: k => m && m[ k * 4 ] > 127 || !! ( XM && XM[ k ] ), tick, dip: part && n.dip, part,
+				return groundDip( { N, V: n.roadY, A: laidTops( n.upY, N ), fork: n.fork, shut: k => m && m[ k * 4 ] > 127 || !! ( XM && XM[ k ] ), tick, dip: part && n.dip, part,
 					G5: ( a, b ) => { const x = x0 + a * 5, z = z0 - b * 5; return W.visGround( x, z ) + this.dipAt( x, z ); } } );
 
 			};

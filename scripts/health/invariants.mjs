@@ -4,6 +4,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath }
 import { blendForks, forkWays, STEEP } from '../../src/forks.js';
 import { WEST_ID, wayIds } from '../../src/way-ids.js';
 import { levelTram } from '../../src/tram-decks.js';
+import { groundDip } from '../../src/ground-dip.js';
 const ROOT = path.join( path.dirname( fileURLToPath( import.meta.url ) ), '..', '..' ), N = 250;
 const run = g => { let r; do r = g.next(); while ( ! r.done ); return r.value; };
 
@@ -736,6 +737,24 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	assert.match( roads, /ARV\.push\( \{ r: RANK\[ type \], t: type, flat, x0, x1, z0, z1, nb: true \} \);/, 'the neighbours\' areas join ARV' );
 	assert.match( roads, /ARV\.filter\( q => \( q\.t === 1 \|\| q\.t === 2 \) && ! q\.nb \)/, 'but not GRID4\'s pav4 (this chunk\'s own carriageway)' );
 	console.log( 'areas over a chunk seam: ok' );
+
+}
+// 46. The 5 m ground mesh goes 3 cm under the laid surfaces off the streets too (22 Dec 2026, detector 4: the ground crossed yards, car parks, footways and paving on every hollow and
+// bank, a cm over and a cm under; surfaces / world.ground 557 -> 129 m2 in 10 squares). groundDip's `A` (roads.js laidTops of c.upY): a patch at 0.10 with the ground at 0.20 over it.
+{
+
+	const N = 250, V = new Float32Array( N * N ).fill( NaN ), A = new Float32Array( N * N ).fill( NaN );
+	for ( let j = 100; j < 120; j ++ ) for ( let i = 100; i < 120; i ++ ) A[ j * N + i ] = 0.10;
+	const run = a => { const it = groundDip( { N, V, A: a, G5: () => 0.20 } ); let r; do r = it.next(); while ( ! r.done ); return r.value; };
+	const dip = run( A ), M = N / 5 + 1;
+	assert.ok( dip, 'the ground goes down under a laid surface' );
+	const node = ( a, b ) => 0.20 - dip[ b * M + a ];
+	for ( let b = 21; b <= 23; b ++ ) for ( let a = 21; a <= 23; a ++ ) assert.ok( node( a, b ) <= 0.07 + 1e-4, 'node ' + a + ',' + b + ' 3 cm under the surface: ' + node( a, b ).toFixed( 3 ) );
+	assert.ok( node( 10, 10 ) === 0.20 && node( 30, 30 ) === 0.20, 'nodes away from it stay' );
+	assert.equal( run( null ), null, 'without surfaces nothing moves' );
+	const roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	assert.match( roads, /groundDip\( \{ N, V: n\.roadY, A: laidTops\( n\.upY, N \),/, 'roads.js passes the laid tops' );
+	console.log( 'ground under the laid surfaces: ok' );
 
 }
 console.log( 'map invariants: ok' );
