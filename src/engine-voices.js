@@ -121,7 +121,7 @@ export const VOICES = {
 	vandura: { bias: 0.18, layout: 'v8chrysler', seed: 1983, pipes: TWO( 2.1, 2.25 ), res: [ [ 60, 1.3, 0.95 ], [ 140, 1.8, 0.6 ], [ 330, 2.3, 0.3 ], [ 850, 3, 0.12 ] ],
 		base: 0.42, roughIdle: 0.18, rough: 0.08, lope: 45, pulseDeg: 52, pulseMax: 0.0058, floor: 0.23, roar: 0.72, roarF: 680, hiss: 0.25, hissF: 1450,
 		lp0: 260, lpRpm: 135, lpLoad: 780, intake: 0.6, intakeF: 400, intakeQ: 1.1, rasp: 0.18, raspF: 880, overrun: 0.6, pops: 0.5, bangF: 88, crack: 0.8,
-		idleVol: 0.5, gain: 1.14, mech: 0.03, tick: 0.03, tickF: 2600 },
+		idleVol: 0.4, gain: 1.12, mech: 0.03, tick: 0.03, tickF: 2600 },
 	fiesta: { layout: 'i4', seed: 2017, turbo: true, als: 0.8, pops: 0.65, rasp: 0.45, lp0: 420, lpRpm: 160, lpLoad: 1100, pulseMax: 0.003, whistle: 1.0, whF: 1.2, spool: 0.15,
 		bovType: 'flutter', flutF: 30, bov: 0.9, gain: 1.15, base: 0.42, idleVol: 0.38 },
 	// Rally2: the same 1.6 four behind a smaller restrictor, a little lower and less anti-lag than the Rally1 cars
