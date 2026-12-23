@@ -4,13 +4,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import DATA from './wash-data.json';
 import { bake, stagger } from './reveal.js';
 import { paint, lettering, letterAspect } from './fuel-kit.js';
+import { CoinWash, PROGS, PANELS, TIME } from './coinwash.js';
+import { GLOSS_M } from './dirt.js';
 
 // Car washes (Martin, 18 Dec 2026; .claude/rules/carwash.md). src/wash-data.json comes from scripts/wash/wash.py: the car washes
 // OpenStreetMap has inside the game's area, each checked over the 10 cm orthophoto, in three kinds:
 //   t 0  drive-through (automaatpesula, pesutänav): a hall with a lane, the car is taken through and comes out clean. Where
 //        the far end is shut (thru 0) it drives in, is washed and backs out.
 //   t 1  self-service (selvepesula, mündipesula): bays side by side under a roof; stop in one and wash the car yourself
-//        with the pressure gun (mouse, right stick or finger; the dirt goes where the jet points).
+//        with the lance (mouse, right stick or finger). Since 23 Dec 2026 this is Mündipesu, a game against the clock with
+//        three programs, panels, a streak and a medal: the rules are src/coinwash.js, this file aims, draws and sounds it.
 //   t 2  hand wash (käsipesula): a marked place in front of the building; stop there and the car is washed for you.
 // A wash's frame: origin c, `u` the way the car drives (into the hall or the bay, at the wall for a hand wash), v = ( -uz, ux )
 // across it; l along u, w across (all lanes or bays together).
@@ -110,7 +113,9 @@ export class Wash {
 		this.hud = null; this.jet = null; this.hiss = null;
 		this.hook();
 		addEventListener( 'pointermove', e => { if ( this.gun ) this.aim.set( e.clientX / innerWidth * 2 - 1, - ( e.clientY / innerHeight * 2 - 1 ) ); } );
-		addEventListener( 'pointerdown', e => { if ( this.gun ) this.aim.set( e.clientX / innerWidth * 2 - 1, - ( e.clientY / innerHeight * 2 - 1 ) ); } );
+		addEventListener( 'pointerdown', e => { if ( this.gun && ! ( e.target && e.target.closest && e.target.closest( '#coinhud' ) ) ) this.aim.set( e.clientX / innerWidth * 2 - 1, - ( e.clientY / innerHeight * 2 - 1 ) ); } );
+		// 1, 2, 3 pick the lance's program while a coin wash runs (before the game's own keys see them)
+		addEventListener( 'keydown', e => { if ( ! this.gun || e.repeat ) return; const i = [ 'Digit1', 'Digit2', 'Digit3' ].indexOf( e.code ); if ( i < 0 ) return; e.stopImmediatePropagation(); e.preventDefault(); this.prog( i ); }, true );
 		window.__wash = this; // for the test tools
 
 	}
@@ -266,7 +271,7 @@ export class Wash {
 
 				const c = - HW + i * bw;
 				pb( w.l * 0.84, 2.7 + y0 - base, 0.12, 0, c, base, mWall, true );
-				for ( const e of [ - 1, 1 ] ) box( 0.16, y0 + H - base, 0.16, e * ( HL - 0.1 ), c, base, mFrame, true );
+				for ( const e of [ - 1, 1 ] ) { const m = pb( 0.16, y0 + H - base, 0.16, e * ( HL - 0.1 ), c, base, mFrame, true ); m.castShadow = true; m.userData.detail = 0; } // (the columns go with the partitions while the lance is out: one stood between the eye and the car at every turn of the view)
 				if ( i < w.bays ) {
 
 					const m = c + bw / 2;
@@ -337,10 +342,11 @@ export class Wash {
 		if ( q.w.t === 1 && this.dwell > 0.8 ) {
 
 			if ( D.lvl < 0.03 ) { this.done = q.w; this.o.onDone( q.w, D.lvl, true ); return; } // nothing to wash: the wash is still found
-			this.gun = { w: q.w, lane: q.lane, t: 0, lvl0: D.lvl, yaw: v.yaw, it: this.item( q.w ) };
+			// Mündipesu: the coin drops, a moment later the clock runs (src/coinwash.js)
+			this.gun = { w: q.w, lane: q.lane, t: 0, lvl0: D.lvl, yaw: v.yaw, it: this.item( q.w ), game: new CoinWash( D ), intro: 1.5, hb: true, sec: - 1 };
 			this.orbit = 0.9; this.aim.set( 0, - 0.1 );
 			if ( this.gun.it && this.gun.it.parts ) this.gun.it.parts.visible = false; // the partitions would stand between the camera and the car
-			this.hudShow( this.o.t( 'ISETEENINDUSPESU' ), this.o.t( 'Sihi joaga mustust. Rool keerab vaadet. Gaas: lõpeta' ) );
+			this.coinShow(); this.tone( 2400, 0.07, 0.16 ); this.tone( 3300, 0.12, 0.14, 0.09 );
 
 		} else if ( q.w.t === 2 && this.dwell > 1.2 ) {
 
@@ -438,13 +444,20 @@ export class Wash {
 
 	}
 
-	// ---------- the pressure gun ----------
+	// ---------- Mündipesu: the coin wash ----------
+	prog( i ) { const G = this.gun; if ( G && G.game.setProg( i ) ) { this.tone( 420 + i * 160, 0.05, 0.1, 0, 'square' ); this.coinProg(); } }
+
 	gunTick( dt, v, ctl ) {
 
-		const G = this.gun, D = this.dirt, cam = this.o.camera;
+		const G = this.gun, D = this.dirt, cam = this.o.camera, K = G.game;
 		G.t += dt;
-		// the right stick moves the aim (a pad has no pointer), the steering turns the view round the car
-		if ( ctl ) { this.orbit += ( ctl.steer || 0 ) * dt * 1.6; if ( ctl.lookX || ctl.lookY ) { this.aim.x = Math.max( - 1, Math.min( 1, this.aim.x + ( ctl.lookX || 0 ) * dt * 1.4 ) ); this.aim.y = Math.max( - 1, Math.min( 1, this.aim.y - ( ctl.lookY || 0 ) * dt * 1.4 ) ); } }
+		// the right stick moves the aim (a pad has no pointer); the steering turns the view round the car, and so does the aim
+		// held at the picture's edge (a mouse or a finger alone can walk round the car)
+		if ( ctl ) { this.orbit += ( ctl.steer || 0 ) * dt * 1.8; if ( ctl.lookX || ctl.lookY ) { this.aim.x = Math.max( - 1, Math.min( 1, this.aim.x + ( ctl.lookX || 0 ) * dt * 1.4 ) ); this.aim.y = Math.max( - 1, Math.min( 1, this.aim.y - ( ctl.lookY || 0 ) * dt * 1.4 ) ); } }
+		if ( Math.abs( this.aim.x ) > 0.84 ) this.orbit += Math.sign( this.aim.x ) * Math.min( 1, ( Math.abs( this.aim.x ) - 0.84 ) / 0.14 ) * dt * 1.5;
+		// the handbrake steps to the next program (a pad, a phone); 1 2 3 and the buttons pick one
+		const hb = !! ( ctl && ctl.handbrake ); if ( hb && ! G.hb ) this.prog( ( K.prog + 1 ) % 3 ); G.hb = hb;
+		if ( G.intro > 0 ) { G.intro -= dt; this.jetShow( null ); this.coinSet( G, false ); return; }
 		// where the jet meets the car: the ray through the aim against the car's box, in the car's own frame
 		const car = D.car;
 		let hit = null;
@@ -454,29 +467,112 @@ export class Wash {
 			this._m.copy( car.root.matrixWorld ).invert();
 			const r = this.ray.ray.clone().applyMatrix4( this._m );
 			hit = r.intersectBox( D.box, this._p );
-			if ( hit ) { D.spray( hit, 0.62, dt * 2.6 ); this._q.copy( hit ).applyMatrix4( car.root.matrixWorld ); }
+			if ( hit ) this._q.copy( hit ).applyMatrix4( car.root.matrixWorld );
 
 		}
 
-		this.jetShow( hit ? this._q : null, cam, dt );
-		const left = D.left(), pct = Math.round( ( 1 - left ) / 0.9 * 100 );
-		this.hudSet( Math.min( 100, pct ) );
-		if ( left <= 0.1 ) return this.gunEnd( true );
-		if ( G.t > 1 && ctl && ( ctl.throttle || 0 ) > 0.3 ) return this.gunEnd( false );
+		const got = K.step( dt, hit );
+		D.U.uDirtFx.value.z += dt * 0.22; // the foam creeps down the car
+		for ( const p of got ) { this.tone( 880, 0.22, 0.16 ); this.tone( 1320, 0.3, 0.13, 0.07 ); this.coinDing( p ); }
+		const sec = Math.ceil( K.time ); if ( sec !== G.sec ) { G.sec = sec; if ( sec <= 10 && sec > 0 ) this.tone( 1000, 0.035, 0.1 ); }
+		this.jetShow( hit ? this._q : null, cam, dt, K.prog );
+		this.coinSet( G, !! hit );
+		if ( K.over ) return this.gunEnd();
+		if ( G.t > 2.5 && ctl && ( ctl.throttle || 0 ) > 0.3 ) return this.gunEnd();
 
 	}
 
-	gunEnd( full ) {
+	gunEnd() {
 
 		const G = this.gun; this.gun = null;
 		if ( G.it && G.it.parts ) G.it.parts.visible = true;
-		const before = G.lvl0;
-		if ( full ) this.dirt.clean(); else this.dirt.settle();
+		const before = G.lvl0, res = G.game.end();
+		if ( res.full ) { this.dirt.clean(); if ( res.waxed > 0.3 ) { this.dirt.gloss = GLOSS_M * res.waxed; this.dirt.push(); } } else this.dirt.settle();
 		this.done = G.w; this.dwell = 0;
-		this.jetShow( null ); this.hudHide();
-		this.o.onDone( G.w, before, full );
+		this.jetShow( null ); this.coinHide();
+		for ( let i = 0; i < Math.max( 1, res.medal ); i ++ ) this.tone( res.medal ? [ 660, 880, 1320 ][ i ] : 300, 0.28, 0.15, i * 0.13 );
+		this.o.onDone( G.w, before, res.full, res );
 
 	}
+
+	// a short note made in the browser (no sound file): a coin, a panel's chime, the last seconds, the medal
+	tone( f, dur, vol, after = 0, type = 'sine' ) {
+
+		const ctx = this.o.audio && this.o.audio.ctx, out = this.o.audio && this.o.audio.master;
+		if ( ! ctx || ! out ) return;
+		try {
+
+			const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime + after;
+			o.type = type; o.frequency.value = f; g.gain.setValueAtTime( 0, t0 ); g.gain.linearRampToValueAtTime( vol, t0 + 0.008 ); g.gain.exponentialRampToValueAtTime( 0.0008, t0 + dur );
+			o.connect( g ); g.connect( out ); o.start( t0 ); o.stop( t0 + dur + 0.02 );
+
+		} catch { /* no sound */ }
+
+	}
+
+	// the coin wash's board: the clock, the score and the multiplier, the three programs, the seven panels
+	coinShow() {
+
+		const t = this.o.t;
+		if ( ! this.coin ) {
+
+			const st = document.createElement( 'style' );
+			st.textContent = `body.coin-on #hud{display:none !important}
+#coinhud{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(560px,94vw);box-sizing:border-box;padding:8px 10px 7px;background:rgba(13,16,22,.8);border:1px solid rgba(255,255,255,.16);border-radius:8px;font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.06em;color:#e6e8ec;z-index:30;pointer-events:none;user-select:none;-webkit-user-select:none}
+#coinhud .top{display:flex;align-items:baseline;gap:14px}#coinhud .top b{font-size:30px;line-height:1;font-variant-numeric:tabular-nums;min-width:62px}#coinhud .top b.low{color:#ff6b5e}#coinhud .top span{flex:1;font-size:22px;font-variant-numeric:tabular-nums}#coinhud .top span small{font-size:12px;color:#aeb4bd;margin-left:5px;letter-spacing:.1em}
+#coinhud .top i{font-style:normal;font-size:22px;color:#aeb4bd;transition:color .15s,transform .15s;transform-origin:right}#coinhud .top i.on{color:#ffd66b;transform:scale(1.18)}
+#coinhud .prog{display:flex;gap:6px;margin:7px 0 6px}#coinhud .prog button{flex:1;pointer-events:auto;cursor:pointer;padding:7px 4px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#c9cdd3;font:600 15px "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#coinhud .prog b{font-weight:600;font-size:11px;opacity:.55;margin-right:7px}#coinhud .prog button.on{color:#0d1016;background:var(--c);border-color:var(--c)}#coinhud .prog button.want{border-color:var(--c);color:var(--c);animation:coinwant .9s infinite}
+@keyframes coinwant{50%{box-shadow:0 0 0 3px rgba(255,255,255,.28)}}
+#coinhud .pan{display:flex;gap:4px}#coinhud .pan span{position:relative;flex:1;overflow:hidden;padding:3px 2px;border-radius:4px;background:rgba(255,255,255,.08);font-size:11px;text-align:center;white-space:nowrap;text-transform:uppercase;color:#c9cdd3}
+#coinhud .pan em{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(138,216,255,.3)}#coinhud .pan u{position:relative;text-decoration:none}#coinhud .pan span.ok{background:#2fbf6b;color:#07130c}#coinhud .pan span.ok em{display:none}#coinhud .pan span.ding{animation:coinding .5s}
+@keyframes coinding{0%{transform:scale(1.25);background:#fff}}
+#coinhud .hint{display:block;margin-top:6px;font:500 12px "Barlow Condensed",sans-serif;letter-spacing:.04em;color:#aeb4bd;text-align:center}
+#coinaim{position:fixed;width:40px;height:40px;margin:-20px 0 0 -20px;border:2px solid #8ad8ff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none;z-index:30;opacity:.55;transition:opacity .1s,width .1s,height .1s,margin .1s}#coinaim.on{opacity:1;width:52px;height:52px;margin:-26px 0 0 -26px}
+@media (max-width:640px){#coinhud{top:8px;padding:6px 7px}#coinhud .top b{font-size:24px}#coinhud .top span,#coinhud .top i{font-size:18px}#coinhud .pan span{font-size:9px;letter-spacing:0}#coinhud .hint{display:none}#coinhud .prog button{font-size:13px;padding:8px 2px}#coinhud .prog b{display:none}}
+@media (max-height:520px){#coinhud{top:6px;width:min(480px,60vw)}#coinhud .pan,#coinhud .hint{display:none}}`;
+			document.head.appendChild( st );
+			const el = document.createElement( 'div' ); el.id = 'coinhud';
+			const COL = [ '#f2f6fa', '#8ad8ff', '#ffd66b' ];
+			el.innerHTML = `<div class="top"><b></b><span></span><i></i></div><div class="prog">${ PROGS.map( ( p, i ) => `<button data-p="${ i }" style="--c:${ COL[ i ] }"><b>${ i + 1 }</b><span></span></button>` ).join( '' ) }</div><div class="pan">${ PANELS.map( () => '<span><em></em><u></u></span>' ).join( '' ) }</div><small class="hint"></small>`;
+			document.body.appendChild( el );
+			const aim = document.createElement( 'div' ); aim.id = 'coinaim'; document.body.appendChild( aim );
+			const btn = [ ...el.querySelectorAll( '.prog button' ) ];
+			btn.forEach( ( b, i ) => { b.addEventListener( 'pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.prog( i ); } ); } );
+			this.coin = { el, aim, COL, clock: el.querySelector( '.top b' ), score: el.querySelector( '.top span' ), mult: el.querySelector( '.top i' ), btn, pan: [ ...el.querySelectorAll( '.pan span' ) ], hint: el.querySelector( '.hint' ) };
+
+		}
+
+		const C = this.coin;
+		C.btn.forEach( ( b, i ) => { b.lastChild.textContent = t( PROGS[ i ] ); } );
+		C.pan.forEach( ( s, i ) => { s.className = ''; s.lastChild.textContent = t( PANELS[ i ] ); s.firstChild.style.width = '0'; } );
+		C.hint.textContent = t( 'Programm: 1 2 3 või käsipidur | Rool keerab vaadet | Gaas: lõpeta' );
+		C.el.style.display = 'block'; C.aim.style.display = 'block'; C.s = {}; document.body.classList.add( 'coin-on' ); // (the driving HUD is off for the wash: the board stands where the eye is)
+		this.coinProg(); this.coinSet( this.gun, false );
+
+	}
+
+	coinProg() { const C = this.coin, G = this.gun; if ( ! C || ! G ) return; C.btn.forEach( ( b, i ) => b.classList.toggle( 'on', i === G.game.prog ) ); C.aim.style.borderColor = C.COL[ G.game.prog ]; }
+
+	coinDing( p ) { const C = this.coin; if ( ! C ) return; const s = C.pan[ p ]; s.classList.add( 'ok' ); s.classList.remove( 'ding' ); void s.offsetWidth; s.classList.add( 'ding' ); }
+
+	// every frame of a coin wash: only what changed goes to the page
+	coinSet( G, hit ) {
+
+		const C = this.coin; if ( ! C || ! G ) return;
+		const K = G.game, S = C.s, t = this.o.t, set = ( k, v, fn ) => { if ( S[ k ] !== v ) { S[ k ] = v; fn( v ); } };
+		const sec = G.intro > 0 ? TIME : Math.ceil( K.time );
+		set( 'clock', sec, v => { C.clock.textContent = `${ Math.floor( v / 60 ) }:${ String( v % 60 ).padStart( 2, '0' ) }`; C.clock.classList.toggle( 'low', v <= 10 ); } );
+		set( 'score', G.intro > 0 ? - 1 : Math.round( K.score ), v => { if ( v < 0 ) C.score.textContent = t( 'MÜNT SEES' ); else C.score.innerHTML = `${ v.toLocaleString( 'et-EE' ) }<small>${ t( 'punkti' ) }</small>`; } );
+		set( 'mult', K.mult, v => { C.mult.textContent = 'x' + String( v ).replace( '.', ',' ); C.mult.classList.toggle( 'on', v > 1 ); } );
+		set( 'want', K.next === K.prog ? - 1 : K.next, v => C.btn.forEach( ( b, i ) => b.classList.toggle( 'want', i === v ) ) );
+		for ( let p = 0; p < PANELS.length; p ++ ) set( 'p' + p, Math.round( ( 1 - K.left[ p ] ) * 20 ), v => { C.pan[ p ].firstChild.style.width = v * 5 + '%'; } );
+		set( 'work', !! ( hit && K.working ), v => C.aim.classList.toggle( 'on', v ) );
+		C.aim.style.left = ( this.aim.x + 1 ) / 2 * innerWidth + 'px'; C.aim.style.top = ( 1 - this.aim.y ) / 2 * innerHeight + 'px';
+
+	}
+
+	coinHide() { if ( this.coin ) { this.coin.el.style.display = 'none'; this.coin.aim.style.display = 'none'; document.body.classList.remove( 'coin-on' ); } }
 
 	// the camera of the self-service wash: round the car at arm's length, turned with the steering (main.js updateCamera)
 	camera( camera, v, dt ) {
@@ -489,7 +585,7 @@ export class Wash {
 	}
 
 	// the jet: a cone of spray from the lance (low on the right of the picture) to where it lands, a puff of mist there
-	jetShow( p, cam, dt ) {
+	jetShow( p, cam, dt, prog = 1 ) {
 
 		if ( ! this.jet ) {
 
@@ -503,17 +599,19 @@ export class Wash {
 		}
 
 		const J = this.jet; J.cone.visible = J.puff.visible = !! p;
-		this.hissSet( !! p );
+		this.hissSet( !! p, prog );
 		if ( ! p ) return;
 		J.t += dt || 0;
+		// foam is a thick white rope, the pressure wash a thin hard mist, wax a faint warm haze (one jet at a time: one material)
+		if ( J.prog !== prog ) { J.prog = prog; SPRAY.color.setHex( [ 0xffffff, 0xeaf4ff, 0xffe9b0 ][ prog ] ); SPRAY.opacity = [ 0.62, 0.32, 0.2 ][ prog ]; }
 		const from = this._p.set( 0.45, - 0.42, - 1.1 ).applyMatrix4( cam.matrixWorld );
-		J.cone.position.copy( from ); J.cone.lookAt( p ); J.cone.scale.set( 1, 1, from.distanceTo( p ) );
-		J.puff.position.copy( p ); J.puff.scale.setScalar( 0.8 + 0.3 * Math.sin( J.t * 31 ) );
+		const wd = [ 1.25, 1, 1.5 ][ prog ]; J.cone.position.copy( from ); J.cone.lookAt( p ); J.cone.scale.set( wd, wd, from.distanceTo( p ) );
+		J.puff.position.copy( p ); J.puff.scale.setScalar( ( 0.8 + 0.3 * Math.sin( J.t * 31 ) ) * wd );
 
 	}
 
 	// the hiss of the jet: filtered noise made in the browser (no sound file)
-	hissSet( on ) {
+	hissSet( on, prog = 1 ) {
 
 		const ctx = this.o.audio && this.o.audio.ctx, out = this.o.audio && this.o.audio.master;
 		if ( ! ctx || ! out ) return;
@@ -527,13 +625,14 @@ export class Wash {
 				const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = 0.6;
 				const g = ctx.createGain(); g.gain.value = 0;
 				src.connect( bp ); bp.connect( g ); g.connect( out ); src.start();
-				this.hiss = g;
+				this.hiss = g; this.hissBp = bp;
 
 			} catch { this.hiss = { gain: { setTargetAtTime() {} } }; }
 
 		}
 
-		this.hiss.gain.setTargetAtTime( on ? 0.16 : 0, ctx.currentTime, 0.08 );
+		if ( on && this.hissBp ) this.hissBp.frequency.setTargetAtTime( [ 1100, 3400, 5600 ][ prog ], ctx.currentTime, 0.05 ); // foam gurgles low, wax whispers
+		this.hiss.gain.setTargetAtTime( on ? [ 0.2, 0.16, 0.1 ][ prog ] : 0, ctx.currentTime, 0.08 );
 
 	}
 
@@ -546,22 +645,11 @@ export class Wash {
 			el.style.cssText = 'position:fixed;left:50%;top:86px;transform:translateX(-50%);min-width:300px;padding:8px 12px;background:rgba(13,16,22,.78);border:1px solid rgba(255,255,255,.18);border-radius:6px;font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e6e8ec;text-align:center;pointer-events:none;z-index:30';
 			el.innerHTML = '<div id="wh-t"></div><div style="height:6px;margin:6px 0 4px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden"><i id="wh-f" style="display:block;height:100%;width:0;background:#8ad8ff"></i></div><small id="wh-h" style="font:500 12px \'Barlow Condensed\',sans-serif;letter-spacing:.06em;text-transform:none;color:#c9cdd3"></small>';
 			document.body.appendChild( el );
-			const x = document.createElement( 'div' ); x.id = 'washaim';
-			x.style.cssText = 'position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #8ad8ff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none;z-index:30;display:none';
-			document.body.appendChild( x );
-			this.hud = { el, x, t: el.querySelector( '#wh-t' ), f: el.querySelector( '#wh-f' ), h: el.querySelector( '#wh-h' ) };
+			this.hud = { el, t: el.querySelector( '#wh-t' ), f: el.querySelector( '#wh-f' ), h: el.querySelector( '#wh-h' ) };
 
 		}
 
 		this.hud.el.style.display = 'block'; this.hud.t.textContent = title; this.hud.h.textContent = hint; this.hud.f.style.width = '0%'; this.hud.pct = - 1;
-
-	}
-
-	hudSet( pct ) {
-
-		const H = this.hud; if ( ! H ) return;
-		if ( pct !== H.pct ) { H.pct = pct; H.f.style.width = pct + '%'; H.t.textContent = this.o.t( 'ISETEENINDUSPESU' ) + ' ' + pct + ' %'; }
-		H.x.style.display = 'block'; H.x.style.left = ( this.aim.x + 1 ) / 2 * innerWidth + 'px'; H.x.style.top = ( 1 - this.aim.y ) / 2 * innerHeight + 'px';
 
 	}
 
@@ -574,12 +662,12 @@ export class Wash {
 
 	}
 
-	hudHide() { if ( this.hud ) { this.hud.el.style.display = 'none'; this.hud.x.style.display = 'none'; } }
+	hudHide() { if ( this.hud ) this.hud.el.style.display = 'none'; }
 
 	// leaving the street (menu, map teleport, a race starting): whatever wash is running ends where it is
 	cancel( v ) {
 
-		if ( this.gun ) { const G = this.gun; this.gun = null; if ( G.it && G.it.parts ) G.it.parts.visible = true; this.dirt.settle(); this.jetShow( null ); this.hudHide(); }
+		if ( this.gun ) { const G = this.gun; this.gun = null; if ( G.it && G.it.parts ) G.it.parts.visible = true; this.dirt.settle(); this.jetShow( null ); this.coinHide(); }
 		if ( this.seq ) { const S = this.seq; this.seq = null; this.dirt.settle(); if ( S.it ) { this.spin( S.it, 0, 0 ); if ( S.it.signal ) S.it.signal.material.color.setHex( 0x3cff6a ); } if ( v ) v.vel.set( 0, 0, 0 ); this.hudHide(); }
 
 	}
