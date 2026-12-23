@@ -322,6 +322,7 @@ async function setLayer( l ) {
 	const v = l === 'views';
 	$( 'title' ).innerHTML = v ? 'Huvi<b>punktid</b>' : 'Kaardi<b>vead</b>';
 	$( 'add' ).textContent = v ? '+ Uus huvipunkt' : '+ Märgi kaardilt';
+	$( 'build' ).style.display = $( 'built' ).style.display = v ? 'block' : 'none';
 	$( 'detail' ).style.display = 'none'; $( 'f-state' ).innerHTML = ''; $( 'f-kinds' ).innerHTML = ''; $( 'list' ).innerHTML = '';
 	history.replaceState( null, '', v ? '?kiht=views' : location.pathname );
 	if ( v ) await views.open(); else { sel = null; await load(); }

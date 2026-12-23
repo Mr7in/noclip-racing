@@ -122,6 +122,7 @@ import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
 import { applyPoi } from './poi.js';
+import { makeFlight, viewsAll, viewsIn } from './view-flight.js';
 import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
 import { tickReveal, revealPending, setWarm, setPrep, revealStats, revealPeek, setWarmLimit, forgetWarm } from './reveal.js';
@@ -3018,9 +3019,9 @@ function evCatalog() {
 	} );
 	row( t( 'Vaatekohad' ), `${P.views}/${P.viewsAll}`, '', () => {
 
-		const i = Math.max( 0, d.views.findIndex( ( _, k ) => ! game.found.views.has( k ) ) ), v = d.views[ i ];
-		openIntro( { k: 'view', kind: t( 'Avastused' ), title: t( 'Vaatekohad' ), text: t( 'Sinised valgussambad on vaatekohad: 19 paika\nSõida ketta sisse ja jää seisma: kaamera tõuseb droonina õhku\nKäidud koht läheb halliks, ka kaardil' ),
-			stats: [ [ `${P.views}/${P.viewsAll}`, t( 'leitud' ) ] ], marks: d.views.map( ( q, k ) => mk( q[ 1 ], q[ 2 ], kindCol( 'view', game.found.views.has( k ) ), ( k + 1 ) + '. ' + q[ 0 ], k === i ? 10 : 7, k === i ) ), go: () => { game.stop(); startGame(); game.goTo( v[ 1 ], v[ 2 ] ); } } );
+		const i = Math.max( 0, d.views.findIndex( ( q, k ) => ! q.off && ! game.found.views.has( k ) ) ), v = d.views[ i ];
+		openIntro( { k: 'view', kind: t( 'Avastused' ), title: t( 'Vaatekohad' ), text: t( 'Sinised valgussambad on vaatekohad\nSõida ketta sisse ja jää seisma: kaamera tõuseb droonina õhku\nKäidud koht läheb halliks, ka kaardil' ),
+			stats: [ [ `${P.views}/${P.viewsAll}`, t( 'leitud' ) ] ], marks: d.views.flatMap( ( q, k ) => q.off ? [] : [ mk( q[ 1 ], q[ 2 ], kindCol( 'view', game.found.views.has( k ) ), q[ 0 ], k === i ? 10 : 7, k === i ) ] ), go: () => { game.stop(); startGame(); game.goTo( v[ 1 ], v[ 2 ] ); } } );
 
 	} );
 	row( t( 'Tanklad' ), `${P.fuel}/${P.fuelAll}`, Object.keys( CHAIN_TOTAL ).filter( c => CHAIN_TOTAL[ c ] > 1 ).map( c => `${c} ${STATIONS.filter( q => q.chain === c && game.found.fuel.has( q.k ) ).length}/${CHAIN_TOTAL[ c ]}` ).slice( 0, 4 ).join( ' | ' ), () => {
@@ -3504,7 +3505,7 @@ function refreshAccount( msg ) {
 	$( 'u-acct' ).textContent = account.user || t( 'Logi sisse' ); $( 'u-acct' ).classList.toggle( 'on', !! account.user );
 	paintPlayer();
 	if ( hub && inMenu && menuView === 'home' ) hub.home();
-	let fnd = ''; try { if ( account.user && game.data ) fnd = `${t( 'Level' )} ${xp.level} | ${t( titleOf( xp.level ) )} | ${xp.total.toLocaleString( 'et-EE' )} XP | ${t( 'Vaatekohad' )} ${game.found.views.size}/${game.views.length} | ${t( 'Tallinna märgid' )} ${tokensFound()}/${TLN_N} | ${t( 'Tanklad' )} ${game.progress().fuel}/${STATIONS.length}`; } catch { /* game not ready */ }
+	let fnd = ''; try { if ( account.user && game.data ) fnd = `${t( 'Level' )} ${xp.level} | ${t( titleOf( xp.level ) )} | ${xp.total.toLocaleString( 'et-EE' )} XP | ${t( 'Vaatekohad' )} ${viewsIn( game.data, game.found.views )}/${viewsAll( game.data )} | ${t( 'Tallinna märgid' )} ${tokensFound()}/${TLN_N} | ${t( 'Tanklad' )} ${game.progress().fuel}/${STATIONS.length}`; } catch { /* game not ready */ }
 	$( 'ac-msg' ).textContent = msg !== undefined ? msg : account.enabled ? ( account.user ? fnd : t( 'Logi sisse, et sinu ajad läheksid edetabelisse.' ) ) : t( 'Kontod ei ole veel sisse lülitatud.' );
 
 }
@@ -4208,7 +4209,7 @@ async function openPlayer( name, quiet ) {
 	// the page itself: src/profile-page.js. Boards the game no longer has (a renamed zone) are left out
 	const rows = new Map( P.rows.map( r => [ r.board, r ] ) ), d = game.data;
 	playerPage( lbEl(), P, { avatar: avatarSVG( avatarOf( P.username, store ) ), badges: podiumBadges( P ), boardInfo, openBoard, carName, specOf, mine: P.username === account.user,
-		editEmblem: () => showView( 'emblem', { push: true } ), viewsAll: d ? d.views.length : 0, tokensAll: tokensAll(), distAll: DISTRICTS.length } );
+		editEmblem: () => showView( 'emblem', { push: true } ), viewsAll: d ? viewsAll( d ) : 0, tokensAll: tokensAll(), distAll: DISTRICTS.length } );
 	const into = mkEl( 'div', 'pp-boards' ); let any = false;
 	for ( const [ group, ids ] of allBoards() ) {
 
@@ -6222,6 +6223,24 @@ function updateCamera( dt ) {
 		// the car, looking the way of the view, swings round the car and climbs, and keeps the horizon in the picture:
 		// it looks far past the car, never steeply down at it. Buildings in the way pull the camera in.
 		const c = game.cine, k = Math.min( 1, c.t / c.dur ), e = k * k * ( 3 - 2 * k );
+		// the flight Martin drew on the work map (src/view-flight.js): along his curve, always looking at his target, over any roof in the way
+		if ( c.path ) {
+
+			if ( ! c.fly ) c.fly = makeFlight( c.path, ( x, z ) => world.height( x, z ), ( x, z, y ) => {
+
+				_cineO.set( x, y + 120, z ); _cineD.set( 0, - 1, 0 );
+				const h = world.raycast( _cineO, _cineD, 121 );
+				return h ? y + 120 - h.distance : null;
+
+			} );
+			const P = c.fly.at( e ), A = c.fly.aim, f = 58;
+			camera.position.set( P[ 0 ], P[ 1 ], P[ 2 ] ); camera.lookAt( A[ 0 ], A[ 1 ], A[ 2 ] );
+			camera.fov = camera.aspect < 1 ? 75 : f; camera.updateProjectionMatrix();
+			if ( ! c.fog ) { c.fog = [ scene.fog.near, scene.fog.far ]; scene.fog.near = Math.max( 700, scene.fog.near ); scene.fog.far = Math.max( 2200, scene.fog.far ); }
+			cineFog = c.fog; camPos.copy( camera.position ); camLook.copy( p );
+			return;
+
+		}
 		// a viewpoint with a camera of its own (Pakri: from far out over the sea in towards the lighthouse on its cliff)
 		if ( c.shot ) {
 

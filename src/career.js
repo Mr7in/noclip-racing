@@ -21,6 +21,7 @@
 //   account      the moments to ask for an account: a first leaderboard time, a new car, a district taken, a third session.
 //                A small card, never a wall, never in a race.
 
+import { viewsAll, viewsIn } from './view-flight.js';
 import { cityUrl } from './ver.js';
 import { DISTRICTS, TLN_N, townOfToken } from './badges.js';
 import { STATIONS } from './fuel-stations.js';
@@ -184,7 +185,7 @@ export class Career {
 		if ( ! d ) return null;
 		const it = [];
 		d.tokens.forEach( ( q, i ) => it.push( { kind: 'token', i, x: q[ 0 ], z: q[ 1 ] } ) );
-		d.views.forEach( ( q, i ) => it.push( { kind: 'view', i, x: q[ 1 ], z: q[ 2 ], name: q[ 0 ] } ) );
+		d.views.forEach( ( q, i ) => q.off || it.push( { kind: 'view', i, x: q[ 1 ], z: q[ 2 ], name: q[ 0 ] } ) );
 		for ( const s of STATIONS ) it.push( { kind: 'fuel', k: s.k, x: s.x, z: s.z, name: s.chain } );
 		for ( const f of this.food ) it.push( { kind: 'food', k: f.k, x: f.x, z: f.z, name: f.name } );
 		d.tracks.forEach( ( T, i ) => { if ( T.pts && T.pts.length ) { const k = ( T.gates && T.gates[ 0 ] ) || 0; it.push( { kind: T.gym ? 'gym' : 'circuit', i, id: T.id, x: T.pillar ? T.pillar[ 0 ] : T.pts[ k * 3 ], z: T.pillar ? T.pillar[ 1 ] : T.pts[ k * 3 + 1 ], name: T.name } ); } } );
@@ -971,11 +972,11 @@ export class Career {
 		if ( ! d ) return;
 		d.views.forEach( ( v, i ) => {
 
-			if ( this.found.photo.has( i ) || Math.hypot( v[ 1 ] - p.x, v[ 2 ] - p.z ) > 120 ) return;
+			if ( v.off || this.found.photo.has( i ) || Math.hypot( v[ 1 ] - p.x, v[ 2 ] - p.z ) > 120 ) return;
 			this.found.photo.add( i ); c.store.set( 'photo1', [ ...this.found.photo ] );
 			c.onFound( 'photo', i );
 			c.xp.add( CAREER_XP.photo, t( 'Foto' ) + ': ' + v[ 0 ], 'photo' );
-			c.toast( t( 'Foto' ) + ` | ${this.found.photo.size}/${d.views.length}` );
+			c.toast( t( 'Foto' ) + ` | ${viewsIn( d, this.found.photo )}/${viewsAll( d )}` );
 
 		} );
 
@@ -1027,7 +1028,7 @@ export class Career {
 			<div class="ds-more"><div><span class="ui-label">${t( 'Kõht tühi' )}</span><b>${this.found.food.size} / ${this.food.length}</b></div>
 			<div><span class="ui-label">${POLT.name}</span><b>${st.n} ${t( 'tellimust' )}</b></div>
 			<div><span class="ui-label">${t( 'Tänavarekordid' )}</span><b>${mine} / ${this.streets.length}</b></div>
-			<div><span class="ui-label">${t( 'Fotod' )}</span><b>${this.found.photo.size} / ${( c.game.data && c.game.data.views.length ) || 0}</b></div>
+			<div><span class="ui-label">${t( 'Fotod' )}</span><b>${c.game.data ? viewsIn( c.game.data, this.found.photo ) : 0} / ${c.game.data ? viewsAll( c.game.data ) : 0}</b></div>
 			${D ? `<div><span class="ui-label">${t( 'Päeva sõit' )}</span><b>${D.best ? c.fmtTime( D.best ) : t( 'sõitmata' )}</b></div>` : ''}</div>`;
 
 	}

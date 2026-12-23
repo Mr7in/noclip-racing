@@ -221,6 +221,8 @@ async function robotUser( env, request ) {
 // A mark: where the car stood (x, y, z, yaw), the camera, kind, severity 1..3, a note, a screenshot in R2 (devmarks/<id>.jpg)
 // and a state: uus -> parandamisel -> parandatud -> kontrollitud (or vale). Claude reads them from D1 with the Cloudflare connector.
 let devMade = false;
+// what "Ehita muudatused" on /map/dev/?kiht=views put into the game: a row a press, the newest counts (delete it = the one before is back)
+const VIEWS_LIVE = 'create table if not exists views_live (at integer primary key, user text not null, d text not null)';
 const DEV_KINDS = [ 'post', 'auto', 'jooned', 'ulekaik', 'viadukt', 'hupe', 'tee', 'hangub', 'hoone', 'objekt', 'muu' ], DEV_STATES = [ 'uus', 'parandamisel', 'parandatud', 'kontrollitud', 'vale' ];
 async function devUser( env, request ) {
 
@@ -231,6 +233,7 @@ async function devUser( env, request ) {
 			env.DB.prepare( 'create table if not exists devmarks (id text primary key, user text not null, x real not null, y real, z real not null, yaw real, cam text, kind text not null, sev integer not null, note text, state text not null, pic integer not null default 0, src text, ver text, at integer not null, upd integer not null, wide integer not null default 0)' ),
 			env.DB.prepare( 'create index if not exists devmarks_state on devmarks (state)' ),
 			env.DB.prepare( 'create table if not exists devviews (id text primary key, d text not null, user text not null, upd integer not null)' ),
+			env.DB.prepare( VIEWS_LIVE ),
 		] );
 		devMade = true;
 
@@ -1108,7 +1111,8 @@ const routes = {
 
 		await devUser( env, request );
 		const r = await env.DB.prepare( 'select id, d, upd from devviews' ).all();
-		return json( { views: r.results.map( q => ( { id: q.id, upd: q.upd, d: JSON.parse( q.d ) } ) ) } );
+		const l = await env.DB.prepare( 'select at, d from views_live order by at desc limit 1' ).first();
+		return json( { views: r.results.map( q => ( { id: q.id, upd: q.upd, d: JSON.parse( q.d ) } ) ), live: l ? { at: l.at, ...JSON.parse( l.d ) } : null } );
 
 	},
 
@@ -1126,6 +1130,47 @@ const routes = {
 		if ( q.note ) d.note = str( String( q.note ), 2000 );
 		await env.DB.prepare( 'insert into devviews (id, d, user, upd) values (?1, ?2, ?3, ?4) on conflict (id) do update set d = ?2, user = ?3, upd = ?4' ).bind( id, JSON.stringify( d ), user.username, Date.now() ).run();
 		return json( { ok: true } );
+
+	},
+
+	// the viewpoints into the game: the page sends every changed point worked out in full (src/devviews.js `built`); a new one gets the first
+	// free index from 48 up and keeps it for good, for players' found lists go by the index
+	async 'POST /api/dev/publish'( request, env ) {
+
+		const user = await devUser( env, request ), j = await body( request );
+		if ( ! Array.isArray( j.list ) || j.list.length > 64 ) throw new ApiError( 'bad_request' );
+		const n = v => { if ( typeof v !== 'number' || ! Number.isFinite( v ) || Math.abs( v ) > 200000 ) throw new ApiError( 'bad_request' ); return Math.round( v * 10 ) / 10; };
+		const p3 = a => { if ( ! Array.isArray( a ) || a.length !== 3 ) throw new ApiError( 'bad_request' ); return a.map( n ); };
+		const l = await env.DB.prepare( 'select d from views_live order by at desc limit 1' ).first(), was = l ? JSON.parse( l.d ) : {}, ids = was.ids || {}, list = [];
+		for ( const q of j.list ) {
+
+			const id = str( String( ( q && q.id ) ?? '' ), 24 ), o = {};
+			if ( /^\d{1,2}$/.test( id ) && + id < 48 ) o.i = + id;
+			else if ( /^n\d{1,16}$/.test( id ) ) { if ( ids[ id ] === undefined ) { const k = Math.max( 47, ...Object.values( ids ) ) + 1; if ( k > 63 ) throw new ApiError( 'bad_request' ); ids[ id ] = k; } o.i = ids[ id ]; }
+			else throw new ApiError( 'bad_request' );
+			o.id = id;
+			if ( q.name ) o.name = str( String( q.name ), 60 );
+			if ( q.x != null ) { o.x = n( q.x ); o.z = n( q.z ); }
+			if ( q.off ) o.off = true;
+			if ( q.a ) for ( const k of [ 'a', 'm', 'b', 'aim' ] ) o[ k ] = p3( q[ k ] );
+			list.push( o );
+
+		}
+		const at = Date.now(), d = { list, ids };
+		await env.DB.prepare( 'insert into views_live (at, user, d) values (?1, ?2, ?3)' ).bind( at, user.username, JSON.stringify( d ) ).run();
+		return json( { ok: true, live: { at, ...d } } );
+
+	},
+
+	// what the game reads at its start (src/modes.js load)
+	async 'GET /api/views'( request, env, ctx ) {
+
+		const url = new URL( request.url ), ck = new Request( url.origin + '/api/views' ), hit = await caches.default.match( ck );
+		if ( hit ) return hit;
+		let l = null; try { l = await env.DB.prepare( 'select at, d from views_live order by at desc limit 1' ).first(); } catch { /* nothing published yet */ }
+		const res = new Response( JSON.stringify( l ? { at: l.at, list: JSON.parse( l.d ).list } : { at: 0, list: [] } ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=20' } } );
+		ctx.waitUntil( caches.default.put( ck, res.clone() ) );
+		return res;
 
 	},
 

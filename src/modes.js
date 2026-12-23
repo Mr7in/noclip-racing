@@ -1,3 +1,4 @@
+import { viewsAll, viewsIn } from './view-flight.js';
 import { cityUrl } from './ver.js';
 import * as THREE from 'three';
 import { camCount } from './speedcams.js';
@@ -165,7 +166,11 @@ export class Game {
 
 	async load() {
 
+		// the viewpoints as published on /map/dev/ (src/view-flight.js); without the net the last ones this device saw
+		const live = fetch( '/api/views', { signal: AbortSignal.timeout ? AbortSignal.timeout( 4000 ) : undefined } ).then( r => r.ok ? r.json() : null ).catch( () => null )
+			.then( j => { if ( j && Array.isArray( j.list ) ) { this.store.set( 'viewsLive', j ); return j; } return this.store.get( 'viewsLive', null ); } );
 		try { this.data = await ( await fetch( cityUrl( 'game.json' ) ) ).json(); } catch { this.data = { tracks: [], sprints: [], cams: [], zones: [], views: [], tokens: [] }; }
+		this.data.liveViews = await live;
 		this.refreshZones();
 		return this.data;
 
@@ -357,7 +362,7 @@ export class Game {
 	progress() {
 
 		const d = this.data || { tokens: [], views: [], cams: [], zones: [] };
-		return { charge: CHARGERS.filter( s => this.found.charge.has( s.k ) ).length, chargeAll: CHARGERS.length, wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: tlnCount( this.found.tokens ), tokensAll: Math.min( TLN_N, d.tokens.length ), towns: TOWNS.map( T => townCount( this.found.tokens, T ) ), views: this.found.views.size, viewsAll: d.views.length, cams: camCount( d.cams, this.camBest )[ 0 ], camsAll: camCount( d.cams, this.camBest )[ 1 ], zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
+		return { charge: CHARGERS.filter( s => this.found.charge.has( s.k ) ).length, chargeAll: CHARGERS.length, wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: tlnCount( this.found.tokens ), tokensAll: Math.min( TLN_N, d.tokens.length ), towns: TOWNS.map( T => townCount( this.found.tokens, T ) ), views: viewsIn( d, this.found.views ), viewsAll: viewsAll( d ), cams: camCount( d.cams, this.camBest )[ 0 ], camsAll: camCount( d.cams, this.camBest )[ 1 ], zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
 
 	}
 
@@ -1262,7 +1267,7 @@ export class Game {
 		if ( ! this.cine && ! this.run && ( this.viewCool || 0 ) <= this.t && kmh <= 4 ) for ( let i = 0; i < d.views.length; i ++ ) {
 
 			const w = d.views[ i ];
-			if ( Math.abs( p.x - w[ 1 ] ) > 7 || Math.abs( p.z - w[ 2 ] ) > 7 || Math.hypot( p.x - w[ 1 ], p.z - w[ 2 ] ) > 7 || Math.abs( p.y - w[ 3 ] ) > 12 ) continue;
+			if ( Math.abs( p.x - w[ 1 ] ) > 7 || Math.abs( p.z - w[ 2 ] ) > 7 || Math.hypot( p.x - w[ 1 ], p.z - w[ 2 ] ) > 7 || w.off || ( ! w.yFree && Math.abs( p.y - w[ 3 ] ) > 12 ) ) continue;
 			const first = ! this.found.views.has( i );
 			if ( first ) {
 
@@ -1276,10 +1281,10 @@ export class Game {
 			this.viewCool = this.t + 30;
 			// the camera starts looking the way of the view (w[4], w[5]: the Old Town, or the open sea), from behind the car
 			this.cine = { t: 0, dur: 10, x: p.x, y: p.y, z: p.z, lx: w[ 4 ], lz: w[ 5 ], name: w[ 0 ], k: 1 };
-			const own = this.shots && this.shots[ w[ 0 ] ]; if ( own ) { this.cine.shot = own; this.cine.dur = own.dur; } // a viewpoint with a camera of its own (main.js)
+			const own = ! w.path && this.shots && this.shots[ w.own || w[ 0 ] ]; if ( w.path ) this.cine.path = w.path; else if ( own ) { this.cine.shot = own; this.cine.dur = own.dur; } // a viewpoint with a camera of its own (main.js)
 			document.body.classList.add( 'cine' );
 			const c = this.el.card;
-			c.innerHTML = `<small>${t( first ? 'AVASTATUD' : 'VAATEKOHT' )} | ${this.found.views.size}/${d.views.length}</small><b></b>`;
+			c.innerHTML = `<small>${t( first ? 'AVASTATUD' : 'VAATEKOHT' )} | ${viewsIn( d, this.found.views )}/${viewsAll( d )}</small><b></b>`;
 			c.lastChild.textContent = w[ 0 ];
 			c.style.opacity = 1;
 			break;

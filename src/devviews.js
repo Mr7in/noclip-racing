@@ -1,6 +1,6 @@
 // /map/dev/?kiht=views: every viewpoint (src/poi-data.json) on the photo map, with the flight the game makes there, for Martin to
 // correct by hand (23 Dec 2026). He drags the pillar, the camera's start (A), the curve's middle, its end (B) and what it looks at, and plays the flight on the map; each change is saved at once in D1
-// (`devviews`, GET /api/dev/views, POST /api/dev/view). Nothing here changes the game: Claude reads the rows and builds from them.
+// (`devviews`, GET /api/dev/views, POST /api/dev/view). The game sees them once he presses "Ehita muudatused" (POST /api/dev/publish -> GET /api/views, src/view-flight.js).
 // Pictures: scripts/poi/flights.py -> public/dev-views/<index>.webp (start, middle, end of the flight in one strip).
 import POI from './poi-data.json';
 import INFO from './devviews-data.json'; // [ verdict 0 good / 1 so-so / 2 bad, remark ] a viewpoint, from the pictures
@@ -48,7 +48,8 @@ export function makeViews( { $, api, esc, toPx, redraw, center, cv } ) {
 		return [ a2[ 0 ] + x * c - z * s, a2[ 1 ] + x * s + z * c, m[ 2 ] ];
 
 	};
-	const edited = q => { const d = ed( q.id ); return !! ( d.a || d.m || d.cam ); };
+	const edited = q => { const d = ed( q.id ); return !! ( d.a || d.m || d.cam || d.aim ); };
+	const nameOf = q => { const d = ed( q.id ); if ( d.name ) return d.name; const m = /muuda nimeks\s*["'„“”]?\s*([^"'„“”\n]+)/i.exec( d.note || '' ); return m ? m[ 1 ].trim() : q.name; }; // (names he wrote as a comment before there was a field)
 	const path = q => { // [ A, middle, B ]; a row from before the start could be set holds only `cam`, the end
 
 		const d = ed( q.id ), t = today( q ), a = d.a || t[ 0 ], b = d.cam || t[ 2 ];
@@ -67,6 +68,37 @@ export function makeViews( { $, api, esc, toPx, redraw, center, cv } ) {
 	};
 	const setPath = ( q, P, wait ) => set( q.id, { a: P[ 0 ], m: P[ 1 ], cam: P[ 2 ], st: 'muuda' }, wait );
 	const aim = q => { const p = pos( q ); return ed( q.id ).aim || [ p.x, p.z, 8 ]; };
+
+	// ---- into the game: every point that differs from the file, worked out in full ----
+	let live = null, busy = false;
+	const r1 = v => Math.round( v * 10 ) / 10, tri = p => p.map( r1 );
+	const built = () => all().map( q => {
+
+		const d = ed( q.id ), o = { id: q.id };
+		if ( d.st === 'kustuta' ) return { ...o, off: true };
+		const n = nameOf( q ); if ( ! q.v || n !== q.v[ 0 ] ) o.name = n;
+		if ( d.x != null ) { o.x = r1( d.x ); o.z = r1( d.z ); }
+		if ( ! q.v || edited( q ) ) { const P = path( q ); o.a = tri( P[ 0 ] ); o.m = tri( P[ 1 ] ); o.b = tri( P[ 2 ] ); o.aim = tri( aim( q ) ); }
+		return o;
+
+	} ).filter( o => Object.keys( o ).length > 1 );
+	const same = o => JSON.stringify( [ o.id, o.name || '', o.x ?? null, o.z ?? null, !! o.off, o.a || 0, o.m || 0, o.b || 0, o.aim || 0 ] );
+	const pending = () => { const now = new Set( built().map( same ) ), was = new Set( ( ( live && live.list ) || [] ).map( same ) ), ids = new Set(); for ( const s of now ) if ( ! was.has( s ) ) ids.add( JSON.parse( s )[ 0 ] ); for ( const s of was ) if ( ! now.has( s ) ) ids.add( JSON.parse( s )[ 0 ] ); return ids; };
+	function buildButton() {
+
+		const n = pending().size, B = $( 'build' ), T = live && new Date( live.at ).toLocaleString( 'et-EE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' } );
+		B.disabled = busy || ! n; B.textContent = busy ? 'Panen mängu…' : n ? `Ehita muudatused (${n})` : 'Kõik muudatused on mängus';
+		$( 'built' ).textContent = T ? `Viimati mängu pandud ${T}. Mängus näha poole minuti pärast, värskenda mängu lehte.` : 'Nupp paneb muudatused kohe mängu, kõigile mängijatele.';
+		B.onclick = async () => {
+
+			clearTimeout( timer ); if ( due ) { const id = due; due = null; save( id ); }
+			busy = true; buildButton();
+			try { live = ( await api( 'dev/publish', { body: { list: built() } } ) ).live; state = ''; } catch ( e ) { alert( 'Ei läinud mängu: ' + e.message ); }
+			busy = false; render();
+
+		};
+
+	}
 
 	// ---- the preview: the camera flies its path on the map in the game's own time ----
 	let play = null; // { t0, k }
@@ -112,7 +144,7 @@ export function makeViews( { $, api, esc, toPx, redraw, center, cv } ) {
 		if ( wait >= 0 ) timer = setTimeout( () => { due = null; save( id ); }, wait );
 
 	};
-	function count() { const n = [ ...edits.values() ].filter( d => d.st ).length; $( 'count' ).textContent = `${POI.views.length} huvipunkti | üle vaadatud ${n}${state ? ' | ' + state : ''}`; }
+	function count() { const n = [ ...edits.values() ].filter( d => d.st ).length; $( 'count' ).textContent = `${POI.views.length} huvipunkti | üle vaadatud ${n}${state ? ' | ' + state : ''}`; buildButton(); }
 
 	function render() {
 
@@ -120,7 +152,7 @@ export function makeViews( { $, api, esc, toPx, redraw, center, cv } ) {
 		$( 'list' ).innerHTML = all().map( q => {
 
 			const d = ed( q.id ), i = INFO[ q.id ];
-			return `<div class="row view${q.id === sel ? ' sel' : ''}" data-id="${q.id}"><span class="num">${q.n}</span><div><b>${esc( d.name || q.name )}</b><p>${esc( d.note || ( i && i[ 1 ] ) || '' )}</p></div><small style="color:${d.st ? '#fff' : i ? VC[ i[ 0 ] ] : '#fff'}">${d.st ? ST[ d.st ] : i ? [ 'Hea', 'Nii ja naa', 'Halb' ][ i[ 0 ] ] : 'Uus'}</small></div>`;
+			return `<div class="row view${q.id === sel ? ' sel' : ''}" data-id="${q.id}"><span class="num">${q.n}</span><div><b>${esc( nameOf( q ) )}</b><p>${esc( d.note || ( i && i[ 1 ] ) || '' )}</p></div><small style="color:${d.st ? '#fff' : i ? VC[ i[ 0 ] ] : '#fff'}">${d.st ? ST[ d.st ] : i ? [ 'Hea', 'Nii ja naa', 'Halb' ][ i[ 0 ] ] : 'Uus'}</small></div>`;
 
 		} ).join( '' );
 		for ( const r of $( 'list' ).children ) r.onclick = () => choose( r.dataset.id, true );
@@ -135,11 +167,11 @@ export function makeViews( { $, api, esc, toPx, redraw, center, cv } ) {
 		const d = ed( q.id ), i = INFO[ q.id ], p = pos( q ), P = path( q ), a = aim( q );
 		const bar = ( id, t, v, lo, hi ) => `<label>${t}: <span id="${id}-t">${Math.round( v )}</span> m</label><input type="range" id="${id}" min="${lo}" max="${hi}" value="${v}">`;
 		D.style.display = 'block';
-		D.innerHTML = `<h2>${q.n}. ${esc( d.name || q.name )}</h2>
-			${i ? `<div class="note">${esc( i[ 1 ] )}</div>` : ''}
+		D.innerHTML = `<h2>${q.n}. ${esc( nameOf( q ) )}</h2>
+			${i && ! d.st ? `<div class="note">${esc( i[ 1 ] )}</div>` : ''}
 			<div class="btns" style="margin:0 0 10px">${Object.entries( ST ).map( ( [ k, v ] ) => `<button class="btn${d.st === k ? ' cur' : ''}" data-st="${k}">${v}</button>` ).join( '' )}</div>
-			<label>Kommentaar</label><textarea id="v-note" rows="2" placeholder="Mis valesti, mida näidata">${esc( d.note || '' )}</textarea>
-			${q.v ? '' : `<label>Nimi</label><input type="text" id="v-name" value="${esc( d.name || '' )}">`}
+			<label>Kommentaar Claude'ile (mängu ei lähe)</label><textarea id="v-note" rows="2" placeholder="Mis valesti, mida näidata">${esc( d.note || '' )}</textarea>
+			<label>Nimi mängus</label><input type="text" id="v-name" maxlength="60" value="${esc( nameOf( q ) )}">
 			<div class="btns"><button class="btn primary" id="v-play">▶ Mängi lend ette</button><button class="btn" id="v-line">Sirge</button><button class="btn" id="v-swap">Vaheta A ja B</button></div>
 			<div class="sub" style="margin:8px 0">Kaamera lendab punktist A punkti B ${dur( q )} sekundiga. Lohista kaardil A, B ja kaare keskkohta.</div>
 			<div id="v-side"></div>
@@ -150,7 +182,7 @@ export function makeViews( { $, api, esc, toPx, redraw, center, cv } ) {
 		for ( const b of D.querySelectorAll( '[data-st]' ) ) b.onclick = () => { set( q.id, { st: d.st === b.dataset.st ? null : b.dataset.st } ); render(); detail(); };
 		$( 'v-note' ).oninput = e => { const n = e.target.value; set( q.id, { note: n, st: ed( q.id ).st || ( n ? 'muuda' : null ) }, 700 ); };
 		$( 'v-note' ).onchange = () => { render(); };
-		if ( $( 'v-name' ) ) { $( 'v-name' ).oninput = e => set( q.id, { name: e.target.value }, 700 ); $( 'v-name' ).onchange = () => render(); }
+		if ( $( 'v-name' ) ) { $( 'v-name' ).oninput = e => set( q.id, { name: e.target.value.trim() }, 700 ); $( 'v-name' ).onchange = () => render(); }
 		$( 'v-play' ).onclick = () => { run( ! play ); side( q ); };
 		$( 'v-line' ).onclick = () => { const P = path( q ); setPath( q, [ P[ 0 ], P[ 0 ].map( ( v, i ) => ( v + P[ 2 ][ i ] ) / 2 ), P[ 2 ] ] ); render(); detail(); run(); };
 		$( 'v-swap' ).onclick = () => { setPath( q, path( q ).reverse() ); render(); detail(); run(); };
@@ -184,7 +216,7 @@ export function makeViews( { $, api, esc, toPx, redraw, center, cv } ) {
 	return {
 		choose,
 		points: () => all().map( pos ),
-		async open() { sel = null; play = null; edits.clear(); for ( const r of ( await api( 'dev/views' ) ).views ) edits.set( r.id, r.d ); state = ''; render(); },
+		async open() { sel = null; play = null; edits.clear(); const j = await api( 'dev/views' ); live = j.live || null; for ( const r of j.views ) edits.set( r.id, r.d ); state = ''; render(); },
 		add() { placing = ! placing; cv.classList.toggle( 'add', placing ); state = placing ? 'Klõpsa kaardil, kuhu punkt tuleb' : ''; count(); },
 		grab( px, py, r ) {
 

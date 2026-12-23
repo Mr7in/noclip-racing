@@ -145,7 +145,9 @@ export class Beacons {
 
 		const G = this.g, d = G.data || { views: [], tracks: [], sprints: [], zones: [] };
 		for ( const v of [ ...this.views, ...this.events ] ) G.group.remove( v.g );
-		this.views = d.views.map( ( w, i ) => Object.assign( this.pillar( 'view', G.found.views.has( i ), w[ 1 ], w[ 3 ], w[ 2 ] ), { i, name: w[ 0 ], x: w[ 1 ], z: w[ 2 ] } ) );
+		this.views = d.views.map( ( w, i ) => Object.assign( this.pillar( 'view', G.found.views.has( i ), w[ 1 ], w[ 3 ], w[ 2 ] ), { i, name: w[ 0 ], x: w[ 1 ], z: w[ 2 ], yFree: !! w.yFree, off: !! w.off } ) );
+		for ( const v of this.views ) if ( v.off ) G.group.remove( v.g ); // taken out of the game on the work map
+		this.views = this.views.filter( v => ! v.off );
 		const ev = [];
 		d.tracks.forEach( ( T, i ) => {
 
@@ -260,7 +262,7 @@ export class Beacons {
 
 	update() {
 
-		const G = this.g, p = G.vehicle.pos, t = G.t, run = !! G.run, shot = !! ( G.cine && G.cine.shot );
+		const G = this.g, p = G.vehicle.pos, t = G.t, run = !! G.run, shot = !! ( G.cine && ( G.cine.shot || G.cine.path ) );
 		const dt = Math.max( 0, Math.min( 0.1, t - ( this.t0 ?? t ) ) ); this.t0 = t;
 		const step = !! ( this.hot && this.hot.step );
 		this.updatePlaces( p, t, dt, run || shot );
@@ -269,6 +271,7 @@ export class Beacons {
 			const d = Math.hypot( v.x - p.x, v.z - p.z ), sent = step && ! v.done && this.isHot( { kind: 'view', i: v.i } );
 			if ( shot ) { v.g.visible = false; continue; }
 			this.show( v, d < ( sent ? SENT_SHOW : VIEW_SHOW ), true, dt );
+			if ( v.yFree && v.g.visible && t - ( v.yt ?? - 9 ) > 2 ) { v.yt = t; v.g.position.y = G.world.ground( v.x, v.z, G.world.height( v.x, v.z ) + 30 ); } // moved by hand: it stands on the ground there
 
 		}
 

@@ -1,4 +1,5 @@
 import POI from './poi-data.json';
+import { layViews } from './view-flight.js';
 import TRACKS from './tracks-data.json';
 import { straightGates } from './gates.js';
 import DRIFT from './driftzones-data.json';
@@ -52,7 +53,7 @@ const DROP_TRACK_NAMES = new Set( [ 'Vanalinna ring', 'Pirita rannatee', 'Mustam
 
 export function applyPoi( d ) {
 
-	d.views = POI.views.map( v => v.slice() );
+	d.views = layViews( POI.views.map( v => v.slice() ), d.liveViews ); // what Martin published on the work map lies over the file
 	d.tokens = [ ...POI.tokens, ...POI.towns ].map( v => v.slice() ); // 0..99 Tallinn, then Keila and Paldiski (badges.js TOWNS)
 	d.zones = driftZones();
 	applyCams( d );
