@@ -1103,7 +1103,7 @@ const routes = {
 	},
 
 	// the viewpoint review on /map/dev/?kiht=views (src/devviews.js): Martin's corrections, one row a viewpoint. id: its index in
-	// src/poi-data.json, or n<time> for a new one; d: JSON { st, x, z, cam: [ x, z, h ], aim: [ x, z, h ], name, note }; no d = taken back
+	// src/poi-data.json, or n<time> for a new one; d: JSON { st, x, z, a, m, cam, aim: [ x, z, h ] each (the camera's start, the middle of its curve, its end, what it looks at), name, note }; no d = taken back
 	async 'GET /api/dev/views'( request, env ) {
 
 		await devUser( env, request );
@@ -1121,7 +1121,7 @@ const routes = {
 		const q = j.d, d = {};
 		if ( [ 'ok', 'muuda', 'kustuta' ].includes( q.st ) ) d.st = q.st;
 		if ( q.x != null && q.z != null ) { d.x = n( q.x ); d.z = n( q.z ); }
-		for ( const k of [ 'cam', 'aim' ] ) if ( Array.isArray( q[ k ] ) && q[ k ].length === 3 ) d[ k ] = q[ k ].map( n );
+		for ( const k of [ 'a', 'm', 'cam', 'aim' ] ) if ( Array.isArray( q[ k ] ) && q[ k ].length === 3 ) d[ k ] = q[ k ].map( n );
 		if ( q.name ) d.name = str( String( q.name ), 60 );
 		if ( q.note ) d.note = str( String( q.note ), 2000 );
 		await env.DB.prepare( 'insert into devviews (id, d, user, upd) values (?1, ?2, ?3, ?4) on conflict (id) do update set d = ?2, user = ?3, upd = ?4' ).bind( id, JSON.stringify( d ), user.username, Date.now() ).run();
