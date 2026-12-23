@@ -9,6 +9,7 @@
 //
 // Kept: store `ach` { c: counters, t: one digit per achievement (0..3), p: up to three shown on the profile, ti: title } and
 // `achs` { sets of places }, both in the account's save (cloudsave.js). Tiers never go down: a number may (a rating), a medal not.
+import { viewsAll, viewsIn } from './view-flight.js';
 import { ACH, ACH_BY } from './achieve-list.js';
 import { STATIONS, CHAIN_TOTAL } from './fuel-stations.js';
 import { WASHES } from './wash.js';
@@ -98,7 +99,7 @@ export class Achievements {
 		if ( D && D.tracks.length ) {
 
 			const T = D.tracks.filter( q => ! q.gym ), G = D.tracks.filter( q => q.gym ), done = q => !! ( g.best( q.id ) || g.best( q.id + '.r' ) );
-			d.tokens = tlnCount( F.tokens ); d.views = [ F.views.size, D.views.length ]; d.photos = [ cr.found.photo.size, D.views.length ];
+			d.tokens = tlnCount( F.tokens ); d.views = [ viewsIn( D, F.views ), viewsAll( D ) ]; d.photos = [ viewsIn( D, cr.found.photo ), viewsAll( D ) ];
 			d.zones = [ D.zones.filter( z => g.dzBest[ z.id ] ).length, D.zones.length ];
 			d.tracks = [ T.filter( done ).length, T.length ]; d.gyms = [ G.filter( done ).length, G.length ];
 			const tw = g.best( 'vigur-trepijooks' ); d.towert = tw ? tw.t : 0;
