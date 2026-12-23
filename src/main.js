@@ -82,7 +82,7 @@ import { LaitseRing, LaitseRx } from './laitse.js';
 import { Jaanimae, jaanimaeClear } from './jaanimae.js';
 import { Vasalemma, vasalemmaClear } from './vasalemma.js';
 import { clearAt as songGroundsClear, asphaltAt as songGroundsAsphalt } from './lauluvaljak.js';
-import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn } from './vabaduse.js';
+import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn, bastionWallGone } from './vabaduse.js';
 import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
 import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { QuarryWorks } from './quarry-works.js';
@@ -106,7 +106,8 @@ import { towerTracks, onTerrace } from './teletorn-climb.js';
 import { Pakri, clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls, SHOT as PAKRI_SHOT } from './pakri.js';
 import { Laane, clearAt as laaneClear, deckGone } from './laane.js';
 import { Landmarks, clearAt as landmarkClear, onPiritaSild, deckGone as rippGone } from './landmarks.js';
-import { setWallGone } from './walls.js';
+import { setWallGone, setWallGoneCity } from './walls.js';
+import { parkWallGone } from './vabaduse-park.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
@@ -760,7 +761,7 @@ const jaanimae = new Jaanimae( world, scene, c => setEnv( c, envTex, 0.9 ) ); ja
 const vasalemma = new Vasalemma( world, scene, c => setEnv( c, envTex, 0.9 ) ); vasalemma.onMask = c => malls.addMask( c ); // Vasalemma's rallycross track round the quarry lakes (src/vasalemma.js)
 const speedway = new Speedway( world, scene ); // Hipodroomi Speedway on the trotting track (src/speedway.js)
 const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma, speedway ]; // every purpose-built track of src/kart-track.js
-const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
+setWallGoneCity( ( x, z ) => parkWallGone( x, z ) || bastionWallGone( x, z ) ); const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
@@ -9348,7 +9349,7 @@ function frame( now ) {
 		crates.update( dt, at.x, vehicle.pos.y, at.z, ! game.run ); workshops.update( at.x, at.z );
 		if ( started && ! inMenu && ! spawning && ! paused && ! bench.on && ! wash.busy && ! wash.gun ) workshops.tick( vehicle, ! game.run && ! game.cine && ! game.hold );
 		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
-		vabaduse.update( dt, at.x, at.z );
+		vabaduse.update( dt, at.x, at.z, spawning ? undefined : at.y, camera.position.y );
 		skijump.update( dt, at.x, at.z );
 		maarjamae.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
