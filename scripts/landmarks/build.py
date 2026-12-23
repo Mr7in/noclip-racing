@@ -16,7 +16,7 @@ class Out:
     def poly(s, P, n, col, kind):
         for i in range(1, len(P) - 1): s.tri(P[0], P[i], P[i + 1], n, col, kind)
 class LM:
-    face = 0; nocut = False
+    face = 0; nocut = False; spin = None
     def __init__(s, id, P, skin, foot=0, frac=.6, photo=False, split=()):
         s.id = id; s.P = P; s.foot = foot; s.body = Out(); s.det = Out(); s.miss = 0; s.flags = []
         T, K, N = (np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros((0, 3))) if skin is None else shape_photo(P) if photo else shape(P, frac); used = []
@@ -193,6 +193,7 @@ class LM:
         d = dict(id=s.id, x=cx, z=cz, r=round(r + 1), v=hashlib.sha1(B).hexdigest()[:8], cut=[] if s.nocut else convex(s.P.buffer(.15, join_style=2)))
         if s.foot: d['foot'] = s.foot
         if s.flags: d['flags'] = s.flags
+        if s.spin: d['spin'] = s.spin  # a sign that turns: its outline, drawn by src/landmarks.js
         return d
 if __name__ == '__main__':
     import specs

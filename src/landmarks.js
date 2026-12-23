@@ -106,6 +106,16 @@ export function geometry( m ) {
 
 }
 
+// a sign that turns on its mast (Kaubamaja's on Gonsiori): p = the outline ( right, up ), t thick, one round in `turn` seconds. One draw, white and lit
+function turningSign( s, d ) {
+
+	const sh = new THREE.Shape(); for ( let i = 0; i < s.p.length; i += 2 ) i ? sh.lineTo( s.p[ i ], s.p[ i + 1 ] ) : sh.moveTo( s.p[ 0 ], s.p[ 1 ] );
+	const g = new THREE.ExtrudeGeometry( sh, { depth: s.t, bevelEnabled: false, curveSegments: 1 } ); g.translate( 0, 0, - s.t / 2 );
+	const o = new THREE.Mesh( g, new THREE.MeshLambertMaterial( { color: 0xffffff, emissive: 0x6a6a6a } ) );
+	o.position.set( s.x - d.x, s.y, s.z - d.z ); o.userData.sh = 1; return o;
+
+}
+
 export class Landmarks {
 
 	constructor( world, scene ) {
@@ -127,6 +137,7 @@ export class Landmarks {
 			if ( d.state !== 2 ) continue;
 			d.group.visible = l < ( d.foot && ! this.lite ? FAR : this.lite ? 700 : SHOW );
 			if ( d.det ) d.det.visible = l < DET[ this.lite ? 0 : 1 ];
+			if ( d.turn && d.group.visible ) { d.turn.visible = l < DET[ 1 ]; d.turn.rotation.y += dt * 2 * Math.PI / d.spin.turn; }
 
 		}
 
@@ -145,6 +156,7 @@ export class Landmarks {
 		const add = ( geo, shade ) => { const o = new THREE.Mesh( geo, m ); o.castShadow = shade; o.receiveShadow = true; if ( ! shade ) o.userData.sh = 1; group.add( o ); return o; };
 		if ( g ) add( g, true ); if ( det.index.length ) d.det = add( this.geo( this.open( det, bx, d, false ) ), false );
 		if ( d.flags ) { const c = buildCloth( d.flags.map( f => ( { ...f, x: f.x - d.x, z: f.z - d.z } ) ) ); group.add( c ); } // the flags on its poles
+		if ( d.spin ) { d.turn = turningSign( d.spin, d ); group.add( d.turn ); }
 		group.updateMatrixWorld( true );
 		if ( ! g ) { group.visible = false; this.scene.add( group ); stagger( group ); d.state = 2; return; } // water only: nothing solid
 		const sg = new THREE.BufferGeometry(); sg.setAttribute( 'position', new THREE.BufferAttribute( g.attributes.position.array, 3 ) ); sg.setIndex( new THREE.BufferAttribute( g.index.array.slice(), 1 ) );

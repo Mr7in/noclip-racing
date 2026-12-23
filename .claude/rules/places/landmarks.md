@@ -57,3 +57,13 @@ paths:
 - The gallery over Gonsiori is the landmark's own box on columns: the map's solid would have shut the street.
 - **Guesses**: which shop's name hangs over which window and what the posters say (the shops do exist in the centre), the number of flags (the row's line and ends are from the orthophoto), hull details of the ships, which Elron train stands where.
 - src/ground-paint.js: the plaza's dark rings and Rannamäe tee's walkers' half, draped on the map's ground when the car comes near.
+
+## Kaubamaja, second build (Martin, 24 Dec 2026): town3.py `kaubamaja`, `fashion`
+- The first build was wrong (invented slits, three roof names, Christmas posters). Now every window, wall and canopy is read off elevations of the photo model (packs of facades/v1 drawn
+  square on in the `VK` frame), looks off photographs: Commons "Kaubamaja street in Tallinn", "Tallinna Kaubamaja Laikmaa street" (2021), In Your Pocket (Gonsiori corner). **No name on the roof.**
+- `L.spin` -> `spin` in landmarks-data.json -> `turningSign()` in src/landmarks.js: a sign that turns on its mast, one draw, 14 s a round. Place and size (5 m, on the lift shaft over Gonsiori) from its shadow
+  on the 2023 orthophoto; the 14 s is a guess. It is a plain letter K, and names are plain type in the chain's colour (mall-law article 6): the store's own mark is not drawn or traced.
+- The corner posters are our own drawing (`fashion`), not the store's campaign; the real ones change every season.
+- **A solid that reaches into one of the map's passages gets a wall across it** (passageCaps): keep canopies and columns clear of the Gonsiori underpass (s 904.2..938.9, t < 213.8, under 12.1) and the arcade's pavement (s 886.2..890.8, under 10.1).
+- `L.P` must also cover the photo model's own canopies, or its blurred walls hang in front of the shop windows (seen only with /api passed on: scripts/perf/serve.mjs).
+- **Not seen / estimated**: the shop windows' rhythm, posts under Laikmaa's canopy, the courtyard side.
