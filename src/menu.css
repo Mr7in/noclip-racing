@@ -282,6 +282,7 @@ body.touch .opt { min-height:3rem; }
 body.touch .opt .val i { width:2.6rem; height:2.6rem; display:grid; place-items:center; font-size:1.5rem; }
 body.touch .sg { padding:.75rem .8rem; }
 body.touch .swc { width:2.5rem; height:2.5rem; }
+body.touch .swc.txt { width:auto; }
 body.touch .act, body.touch .ev, body.touch .big { min-height:3rem; }
 body.touch .tab { padding-top:.95rem; padding-bottom:.95rem; }
 body.touch #keys { display:none; }

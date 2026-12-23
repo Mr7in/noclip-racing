@@ -52,7 +52,7 @@
 			api.open = true; api.held.clear();
 			box.style.display = 'block'; box.classList.remove( 'out', 'gate' );
 			const names = {};
-			if ( api.names ) for ( const id of [ 'nitro', 'replay', 'map', 'hand', 'reset', 'cam', 'photo', 'spin', 'clutch', 'box', 'up', 'down', 'next' ] ) names[ id ] = api.names( id );
+			if ( api.names ) for ( const id of [ 'nitro', 'replay', 'map', 'hand', 'reset', 'cam', 'photo', 'spin', 'clutch', 'box', 'up', 'down', 'next', 'drone' ] ) names[ id ] = api.names( id );
 			send( { t: 'show', pic: api.pic = picture( o ), title: o.title, kind: o.kind, msg: o.msg, names, en: en() } );
 			f.focus();
 

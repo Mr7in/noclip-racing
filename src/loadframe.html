@@ -68,9 +68,11 @@
 		{ h: K, et: 'Hoia {nitro} koos gaasiga: nitro annab umbes kolm sekundit lisajõudu.', en: 'Hold {nitro} with the throttle: nitro gives about three seconds of extra power.', m: [ 'Hoia N₂O nuppu koos gaasiga: nitro annab umbes kolm sekundit lisajõudu.', 'Hold the N₂O button with the throttle: nitro gives about three seconds of extra power.' ] },
 		{ h: [ 'Kordus', 'Replay' ], et: 'Läks hästi? {replay} näitab viimased 25 sekundit uuesti.', en: 'Nailed it? {replay} plays the last 25 seconds again.', m: [ 'Läks hästi? Paus ja Kordus näitavad viimased 25 sekundit uuesti.', 'Nailed it? Pause and Replay play the last 25 seconds again.' ] },
 		{ h: K, et: '{map} avab kaardi. Klõpsa kohale ja oled kohe seal.', en: '{map} opens the map. Click a place and you are there.', m: [ 'Puuduta minikaarti, siis vali suurel kaardil koht ja oled kohe seal.', 'Tap the minimap, then pick a place on the big map and you are there.' ] },
+		{ h: [ 'Kontsert', 'Concert' ], et: 'Lil Pilla Palla annab lauluväljakul kontserti. Sõida lava ette ja saad kogu albumi oma pleierisse.', en: 'Lil Pilla Palla is on stage at the Song Festival Grounds. Drive up and the whole album is yours to play.' },
 		{ h: N, et: 'Vajuta kurvi alguses korraks {hand} ja hoia gaasi: nii läheb tagaots libisema.', en: 'Tap {hand} as the corner starts and stay on the throttle: that sends the tail sliding.', m: [ 'Vajuta kurvi alguses korraks P ja hoia gaasi: nii läheb tagaots libisema.', 'Tap P as the corner starts and stay on the throttle: that sends the tail sliding.' ] },
 		{ h: [ 'Kas teadsid?', 'Did you know?' ], et: 'Kesklinnas on alati vaba parkimiskoht. Jah, see on mäng.', en: 'There is always a free parking space downtown. Yes, this is a game.' },
 		{ h: K, et: '{reset} viib kolm sekundit tagasi. Võistlusel jätkad viimasest väravast.', en: '{reset} takes you back three seconds. In a race you go on from the last gate.', m: [ 'Paus ja Tagasi teele päästavad kraavist. Võistlusel jätkad viimasest väravast.', 'Pause and Back on the road get you out of a ditch. In a race you go on from the last gate.' ] },
+		{ h: [ 'Droon', 'Drone' ], et: 'Peata auto ja vajuta {drone}: katuselt tõuseb droon. Pildista maamärke või lase tal endale järele lennata.', en: 'Stop and press {drone}: a drone lifts off the roof. Photograph landmarks or let it follow you.', m: [ 'Peata auto, siis Paus ja Droon: katuselt tõuseb droon. Pildista maamärke või lase tal endale järele lennata.', 'Stop, then Pause and Drone: a drone lifts off the roof. Photograph landmarks or let it follow you.' ] },
 		{ h: [ 'Vaatekohad', 'Viewpoints' ], et: 'Sinine valgussammas on vaatekoht. Peatu selle sees, vaata ringi ja saad XP-d.', en: 'A blue pillar of light is a viewpoint. Stop inside it, look around and get XP.' },
 		{ h: [ 'Jaga', 'Share' ], et: 'Korduse nupp Jaga teeb su parimast hetkest videoklipi. 9:16 raam sobib telefoni ja TikTokki.', en: 'Share in the replay turns your best moment into a video clip. The 9:16 frame fits phones and TikTok.' },
 		{ h: N, et: 'Nitro täitub kõige kiiremini õhus ja driftides.', en: 'Nitro refills fastest in the air and in a drift.' },
@@ -116,7 +118,7 @@
 		{ h: [ 'Konto', 'Account' ], et: 'Logi sisse ja su autod, XP ja rekordid on igas seadmes kaasas.', en: 'Sign in and your cars, XP and records follow you to every device.' },
 		{ h: [ 'Kas teadsid?', 'Did you know?' ], et: 'Siin Tallinnas pole ummikuid, teetöid ega novembrit. Naudi.', en: 'This Tallinn has no traffic jams, no roadworks and no November. Enjoy.' },
 	];
-	const KEYS = { nitro: 'Shift', replay: 'K', map: 'M', hand: 'Tühik', reset: 'R', cam: 'C', photo: 'V', spin: 'Z', clutch: 'X', box: 'G', up: 'E', down: 'Q', next: 'N' };
+	const KEYS = { nitro: 'Shift', replay: 'K', map: 'M', hand: 'Tühik', reset: 'R', cam: 'C', photo: 'V', spin: 'Z', clutch: 'X', box: 'G', up: 'E', down: 'Q', next: 'N', drone: 'T' };
 
 	const $ = id => document.getElementById( id ), el = $( 'loading' ), touch = matchMedia( '(pointer: coarse)' ).matches;
 	const list = TIPS.filter( p => ! touch || p.m !== '' ), say = m => parent.postMessage( { loadscreen: 1, ...m }, '*' );

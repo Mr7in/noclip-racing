@@ -1,7 +1,7 @@
 # The concert's files (src/concert.js): Lil Pilla Palla's album "Pillerkaar" on the stage at Lauluväljak.
 #   python3 scripts/concert/build.py <folder with the album's mp3s>      (pictures and videos: scripts/concert/originals)
 # Writes public/music/lil-pilla-palla-<song>.mp3 (the sender's own stream, cover picture and tags taken out), public/music/art/pillerkaar-N.jpg,
-# public/concert/covers.webp (the four covers, 2 x 2), public/concert/screen-N.mp4 (the side screens' clips, no sound) and
+# public/concert/covers.webp (the four covers, 2 x 2), public/concert/screens.mp4 + .webp (all the clips side by side, no sound; `build.py clips` makes only these) and
 # public/concert/show.json: every song's length, tempo, first beat and its bass 20 times a second (what the lights and the car lamps follow).
 import sys, os, re, json, base64, subprocess, glob, numpy as np
 from PIL import Image
@@ -30,6 +30,14 @@ def analyse(x):
     # the bass 20 times a second, 0..255 against the song's own loud passages
     t20 = int(len(bass) / fr * 20); env = np.array([bass[int(i * fr / 20):int((i + 1) * fr / 20) + 1].max() for i in range(t20)]); env = np.clip(env / np.percentile(env, 97), 0, 1) ** .8
     return round(float(bpm), 2), round((off + 1) / fr, 3), (env * 255).astype(np.uint8)
+# every clip on one film, side by side (one decoder, one texture for all the screens): 320 x 560 a clip, each looped to the length of two rounds of the longest
+def clips():
+    V = sorted(glob.glob(os.path.join(HERE, 'originals', 'video-*.mp4'))); T = 30.1; W, H = 320, 560; n = len(V); out = os.path.join(PUB, 'concert', 'screens.mp4')
+    ins = sum([['-stream_loop', '-1', '-i', v] for v in V], []); fc = ';'.join('[%d:v]scale=%d:%d:flags=lanczos,setsar=1,fps=20,trim=duration=%s,setpts=PTS-STARTPTS[v%d]' % (i, W, H, T, i) for i in range(n)) + ';' + ''.join('[v%d]' % i for i in range(n)) + 'hstack=inputs=%d[o]' % n
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', fc, '-map', '[o]', '-an', '-t', str(T), '-c:v', 'libx264', '-profile:v', 'main', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-crf', '32', '-g', '60', '-movflags', '+faststart', out], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '4', '-i', out, '-frames:v', '1', '-vf', 'scale=900:-2', '-quality', '70', os.path.join(PUB, 'concert', 'screens.webp')], check=True)
+    print(n, 'clips on screens.mp4', os.path.getsize(out) // 1000, 'kB')
+if SRC == 'clips': clips(); raise SystemExit
 show = {'artist': 'Lil Pilla Palla', 'album': 'Pillerkaar', 'songs': []}
 for n, slug, name in SONGS:
     f = find(n); out = os.path.join(PUB, 'music', 'lil-pilla-palla-%s.mp3' % slug)
@@ -43,6 +51,5 @@ for i, c in enumerate(covers):
     im = Image.open(c).convert('RGB'); im.resize((512, 512), Image.LANCZOS).save(os.path.join(PUB, 'music', 'art', 'pillerkaar-%d.jpg' % (i + 1)), quality=82)
     sheet.paste(im.resize((512, 512), Image.LANCZOS), ((i % 2) * 512, (i // 2) * 512))
 sheet.save(os.path.join(PUB, 'concert', 'covers.webp'), quality=82)
-for i, v in enumerate(sorted(glob.glob(os.path.join(HERE, 'originals', 'video-*.mp4')))):
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', v, '-an', '-vf', 'scale=320:560,fps=24', '-c:v', 'libx264', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p', '-crf', '30', '-g', '48', '-movflags', '+faststart', os.path.join(PUB, 'concert', 'screen-%d.mp4' % (i + 1))], check=True)
+clips()
 print('show.json', os.path.getsize(os.path.join(PUB, 'concert', 'show.json')) // 1000, 'kB;', ', '.join('%s %d kB' % (f, os.path.getsize(os.path.join(PUB, 'concert', f)) // 1000) for f in sorted(os.listdir(os.path.join(PUB, 'concert')))))

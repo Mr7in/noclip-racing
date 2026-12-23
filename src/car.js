@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { encode, emblemCanvas } from './emblem.js';
-import { tunedWheel, paintRims, wheelsReady, OFFSETS, CAMBERS, RIM_SIZE, WHEEL_DATA } from './wheels.js';
+import { tunedWheel, paintRims, wheelsReady, OFFSETS, CAMBERS, wheelSizes, WHEEL_DATA } from './wheels.js';
 import { tailpipe, brakeKit, TIP_OUT } from './engine-kit.js';
 import { discMesh } from './aero-disc.js';
 
@@ -1482,7 +1482,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 					if ( i > 1 ) return;
 					w.spin.updateMatrixWorld( true );
-					const toSpin = new THREE.Matrix4().copy( w.spin.matrixWorld ).invert(), sx = Math.sign( w.x0 ) || 1, R = w.r || D.tyreR, r = R * ( tuned ? tuned.rim : DISC_R[ id ] || 0.66 );
+					const toSpin = new THREE.Matrix4().copy( w.spin.matrixWorld ).invert(), sx = Math.sign( w.x0 ) || 1, R = w.r || D.tyreR, r = tuned ? tuned.lip || R * 0.63 : R * ( DISC_R[ id ] || 0.66 );
 					let face = - 1, inner = - 1;
 					w.spin.traverse( o => {
 
@@ -1553,7 +1553,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 			if ( b ) wheels.forEach( ( w, i ) => {
 
-				const s = Math.sign( w.x0 ) || 1, R = w.r || D.tyreR, k = brakeKit( b, R, i < 2, tuned ? R * tuned.rim * 0.95 : R * 0.6 ), off = s * ( tuned ? - w.w * 0.08 : BRAKE_X );
+				const s = Math.sign( w.x0 ) || 1, R = w.r || D.tyreR, k = brakeKit( b, R, i < 2, tuned ? ( tuned.lip || R * 0.63 ) * 0.95 : R * 0.6 ), off = s * ( tuned ? - w.w * 0.08 : BRAKE_X );
 				// the right-hand side is the left one turned half round; its caliper then turned back over the axle
 				for ( const g of [ k.disc, k.cal ] ) { if ( s < 0 ) g.rotation.y = Math.PI; g.position.x = off; flagged( g ); }
 				if ( s < 0 ) k.cal.rotation.set( 0, 0, Math.PI );
@@ -1564,9 +1564,11 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		},
 		// ---- tuning shop wheels (src/wheels.js, 19 Dec 2026) ----
 		// Every car with a model and arches takes them (the F1 car's open wheels do not). wid null: the car's own wheels back.
-		// st = [ rim size, width, track, camber ] steps (wheels.js RIM_SIZE, WIDTHS, OFFSETS, CAMBERS); track and camber move
+		// st = [ rim size, width, track, camber ] steps (wheels.js wheelSizes, OFFSETS, CAMBERS); track and camber move
 		// the car's own wheels too. False when the wheel file is not in yet: call again when wheelPack() has resolved.
 		canTune: !! model && ! D.open,
+		// the rim and tyre sizes this car can take, for the garage's buttons (wheels.js wheelSizes)
+		get wheelSizes() { return this.canTune ? wheelSizes( wheels ) : null; },
 		get wheelId() { return tuned ? tuned.id : null; },
 		setWheels( wid, st ) {
 
@@ -1588,10 +1590,10 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			if ( ! wheelsReady() ) return false;
 			// lit and flagged like the wheels they replace (main.js sets the reflection and the shadow flags once, on the whole car)
 			let ref = null; wheels[ 0 ].own.traverse( o => { if ( o.isMesh && ! ref ) ref = o; } );
-			const mats = new Map(), parts = [], tr = [];
+			const mats = new Map(), parts = [], tr = [], Z = wheelSizes( wheels );
 			wheels.forEach( ( w, i ) => {
 
-				const t = tunedWheel( wid, { R: w.r, W: w.w, size: st[ 0 ] ?? 1, width: st[ 1 ] || 0, side: Math.sign( w.x0 ) || 1, front: i < 2, mats, brakes: id !== 'touring' } );
+				const t = tunedWheel( wid, { R: w.r, W: w.w, lip: Z.lip[ st[ 0 ] ?? 1 ], mm: Z.mm[ st[ 1 ] || 0 ][ i < 2 ? 0 : 1 ], side: Math.sign( w.x0 ) || 1, front: i < 2, mats, brakes: id !== 'touring' } );
 				if ( ! t ) return;
 				for ( const g of [ t.spin, t.still ] ) if ( g ) g.traverse( o => { if ( o.isMesh && ref ) { o.castShadow = ref.castShadow; o.receiveShadow = ref.receiveShadow; if ( ref.userData.sh ) o.userData.sh = 1; } } );
 				w.own.visible = false; w.spin.add( t.spin ); if ( t.still ) w.pivot.add( t.still );
@@ -1600,7 +1602,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			} );
 			if ( ! parts.length ) return false;
 			if ( ref ) for ( const m of mats.values() ) { m.envMap = ref.material.envMap; m.envMapIntensity = ref.material.envMapIntensity; m.needsUpdate = true; }
-			tuned = { id: wid, key, parts, mats, rims: tr, rim: WHEEL_DATA[ wid ].whole ? 0.63 : RIM_SIZE[ st[ 0 ] ?? 1 ] };
+			tuned = { id: wid, key, parts, mats, rims: tr, lip: WHEEL_DATA[ wid ].whole ? 0 : Z.lip[ st[ 0 ] ?? 1 ] };
 			paintRims( tr, rimHex );
 			return true;
 

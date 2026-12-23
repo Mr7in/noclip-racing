@@ -1165,8 +1165,8 @@ const OPTS = {
 	color: { label: 'Värv', values: [ 0, 1, 2, 3, 4, 'x' ], names: [ 'Tehase', 'Värv 2', 'Värv 3', 'Värv 4', 'Värv 5', 'Oma' ], get: () => typeof S.colors[ S.car ] === 'string' ? 'x' : S.colors[ S.car ] || 0, set: v => { setPaint( v === 'x' ? $( 'g-color' ).value : v ); } },
 	rim: { label: 'Velje värv', values: [ 0, 1, 2, 3, 4, 5 ], names: [ 'Tehase', 'Mustad', 'Kuldsed', 'Valged', 'Punased', 'Sinised' ], get: () => S.rims[ S.car ] || 0, set: v => { S.rims[ S.car ] = v; store.set( 'rims', S.rims ); applyRims(); } },
 	// stance (19 Dec 2026): rim size and tyre width only on a tuning shop rim, track and camber on any wheel
-	wsize: stOpt( 0, 'Velje suurus', [ 'S', 'M', 'L', 'XL' ] ),
-	wwidth: stOpt( 1, 'Rehvi laius', [ 'Tehase', 'Lai', 'Väga lai' ] ),
+	wsize: stOpt( 0, 'Velje suurus', 4, z => z.rimNames ),
+	wwidth: stOpt( 1, 'Rehvi laius', 3, z => z.tyreNames ),
 	woff: stOpt( 2, 'Rööbe', [ 'Tehase', '+12 mm', '+24 mm', '+36 mm' ] ),
 	wcam: stOpt( 3, 'Kalle', [ '0°', '2°', '4°', '6°' ] ),
 	height: { label: 'Kõrgus', values: [ 0, 1, 2 ], names: [ 'Tehase', 'Madal', 'Väga madal' ], get: () => S.height, set: v => { S.height = v; store.set( 'height', v ); applyTune(); } },
@@ -1421,9 +1421,12 @@ function shopOut() {
 
 }
 function shopLeave() { if ( ! shopCard.open ) return; shopCard.hide(); paused = false; keys.clear(); shopOut(); last = performance.now(); ulWait = last + 4000; } // (a new car's notice takes Enter too: not right after this card's)
-function stOpt( i, label, names ) {
+// names: the choices, or how many there are and where to read them off the car's real sizes (inches, mm: wheels.js wheelSizes)
+function stOpt( i, label, names, of ) {
 
-	return { label, values: names.map( ( _, k ) => k ), names, get: () => stanceOf( S.car )[ i ] ?? 0, set: v => { const st = [ ...stanceOf( S.car ) ]; st[ i ] = v; S.stance[ S.car ] = st; store.set( 'stance', S.stance ); applyWheels(); } };
+	const n = of ? names : names.length, none = Array( n ).fill( '' );
+	const real = () => { const c = [ showCar, car ].find( q => q && q.id === S.car ), z = c && c.wheelSizes; return z ? of( z ) : none; };
+	return { label, values: none.map( ( _, k ) => k ), get names() { return of ? real() : names; }, get: () => stanceOf( S.car )[ i ] ?? 0, set: v => { const st = [ ...stanceOf( S.car ) ]; st[ i ] = v; S.stance[ S.car ] = st; store.set( 'stance', S.stance ); applyWheels(); } };
 
 }
 
@@ -6974,7 +6977,8 @@ function showUnlock( id, act ) {
 
 	const el = $( 'unlock' ), key = $( 'ul-key' );
 	ulId = id; ulAct = act; ulT = act ? 8 : 5;
-	$( 'ul-img' ).src = `/cars/${id}.webp`;
+	el.classList.remove( 'album' ); $( 'ul-img' ).src = `/cars/${id}.webp`;
+	el.querySelector( 'small' ).textContent = t( 'Uus auto avatud' ); $( 'ul-sub' ).textContent = t( 'Ootab garaažis' );
 	$( 'ul-name' ).textContent = specOf( id ).name;
 	key.classList.toggle( 'pad', padSeen );
 	if ( padSeen ) key.innerHTML = DPAD_DOWN; else key.textContent = isTouch ? '' : 'Enter';
@@ -7013,6 +7017,23 @@ function zooTick( dt ) {
 
 }
 
+// the same card for the album (Martin, 23 Dec 2026): the first time at the concert at Lauluväljak
+let albumWait = false;
+function showAlbum() {
+
+	const el = $( 'unlock' );
+	albumWait = false; store.set( 'gigCard', 1 );
+	ulId = 'album'; ulAct = false; ulT = 10;
+	$( 'ul-img' ).src = './music/art/pillerkaar-1.jpg';
+	el.querySelector( 'small' ).textContent = t( 'Uus album avatud' ); $( 'ul-name' ).textContent = 'Lil Pilla Palla: Pillerkaar';
+	$( 'ul-sub' ).textContent = t( '10 lugu on nüüd alati sinu pleieris' );
+	el.style.top = hudSlot() + 'px'; el.style.setProperty( '--ul-t', ulT + 's' );
+	el.classList.remove( 'act', 'xp', 'on' ); el.classList.add( 'album' ); void el.offsetWidth; el.classList.add( 'on' );
+	document.body.classList.add( 'ul-on' );
+	audio.bov && audio.bov( 1 );
+
+}
+
 function closeUnlock() { ulId = null; ulAct = false; $( 'unlock' ).classList.remove( 'on' ); document.body.classList.remove( 'ul-on' ); }
 // "Try it now": the new car takes over right where you are, the drive goes on. Never in a race
 function tryUnlock() { const id = ulId; if ( ! ulAct || game.run ) return; closeUnlock(); if ( id && carOpen( id ) ) { selectCar( id ); toast( specOf( id ).name ); } }
@@ -7030,6 +7051,7 @@ function updateBadges( dt ) {
 		return;
 
 	}
+	if ( albumWait && ! $( 'achn' ).classList.contains( 'on' ) && started && ! inMenu && ! paused && ! spawning && ! mapOpen && ! game.cine && ! game.run && performance.now() >= ulWait ) { showAlbum(); return; }
 	if ( ! pendingUnlocks.length || ! started || inMenu || paused || spawning || mapOpen || game.cine || performance.now() < ulWait ) return;
 	if ( game.run ) { const id = pendingUnlocks.find( i => ! ulTold.has( i ) ); if ( id ) { ulTold.add( id ); showUnlock( id, false ); } }
 	else showUnlock( pendingUnlocks.shift(), true );
@@ -7064,13 +7086,13 @@ function gigArrive() {
 
 	track( 'gig', 'arrive', concert.now.song ? concert.now.song.f.replace( /\.\w+$/, '' ) : '' );
 	if ( concert.now.song && concert.now.on ) showNowPlaying( concert.now.song.f, t( 'Laval praegu' ) );
+	if ( ! store.get( 'gigCard', 0 ) ) albumWait = true; // the card comes as soon as nothing else stands there (updateBadges)
 	if ( store.get( 'gig1', 0 ) ) return;
 	store.set( 'gig1', 1 );
 	for ( const f of ALBUM ) if ( ! MUSIC.includes( f ) ) MUSIC.push( f );
 	audio.queue = [];
 	for ( const el of document.querySelectorAll( '[data-mp] .rows' ) ) el.innerHTML = ''; // the list is written again with the album in it
 	updateMiniPlayer();
-	toast( t( 'Album „Pillerkaar“ on nüüd sinu pleieris: 10 lugu' ), 5200 );
 
 }
 

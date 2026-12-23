@@ -399,7 +399,7 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
 - Picture: `id` (a run's id in `PICS`, or 'polt' from Polt's shift start, `travelPic`), else the nearest place within 900 m, else random,
   never the last one twice. Files public/loading/<name>.webp (1920 x 1080) and -s.webp (960 x 540, small screens and the blurred
   sides of an ultrawide). Originals 2688 x 1512 are on Martin's computer.
-- Hints: `TIPS`, 50, Estonian and English side by side here (not in i18n.js). One with a key needs `m`: the touch text, or '' to leave it out
+- Hints: `TIPS`, 52 (23 Dec 2026: the concert and the drone added), Estonian and English side by side here (not in i18n.js). One with a key needs `m`: the touch text, or '' to leave it out
   (43 on a touch screen). They go in order across loads (localStorage `tr.tip`), turn by themselves every 9 s until the player does.
   When a mode, key or number changes, change its hint. `node scripts/loadscreen-test.mjs` (npm test) checks count, keys, wording, files.
 - Input: arrow keys, D-pad left / right (read here; `pollPad` returns while the screen is open), the two buttons, a swipe. They never

@@ -8,7 +8,7 @@ import DATA from './concert-data.json';
 // Lil Pilla Palla presents the album "Pillerkaar" at Lauluväljak (Martin, 23 Dec 2026: "a low-poly concert under the song arch, on a
 // stage built for it, the way concerts are put up there; the audience is on the lawn's slope"). The standing version: it plays every day.
 //   - the stage stands on the square in front of the choir stand, the arch behind and over it, as touring shows are built there: a deck
-//     under a trussed roof, a black back wall with the album's covers and light strips, line arrays, two upright screens with the album's
+//     under a trussed roof, a black back wall with the album's covers and light strips, line arrays, eight upright screens (two on that wall) with the album's
 //     own clips, a barrier, the mixing tower on the lawn and two delay towers up the slope. Everything in the stage's own axes
 //     ( s along the arch's chord, m towards the field: scripts/landmarks/song.py ).
 //   - the city has no people, so the audience is cars: parked on the lawn in a fan round the stage (src/concert-data.json,
@@ -26,6 +26,8 @@ const O = [ 3755.5, - 924 ], D = [ - 0.383, 0.924 ], N = [ 0.924, 0.383 ]; // th
 const CS = 0, CM = 31; // the middle of the deck
 export const GIG = { x: O[ 0 ] + D[ 0 ] * CS + N[ 0 ] * 46, z: O[ 1 ] + D[ 1 ] * CS + N[ 1 ] * 46 }; // in front of the barrier: where the maps point
 const HEAR = 760, FULL = 95, THERE = 170, NEAR = 950, CARS_R = 520, LIVE_R = 420;
+const CLIPS = 5, CLIP_AT = [ 2, 3, 0, 4, 1, 2, 3, 0 ]; // clips on the film; what each screen starts with (the back wall two; per side: beside the stage, out on the square; the delay towers)
+const BACKWARDS = new Set( [ 'car_corolla_e11_lo', 'car_bmw_e39_lo' ] ); // parked.glb has these two with the nose at -z (scripts/concert/faces.py)
 const GAP = 5; // seconds of quiet between two songs
 const YAW = Math.atan2( - D[ 1 ], D[ 0 ] ); // a box's own x along s (its z then runs against m)
 const UP = new THREE.Vector3( 0, 1, 0 ), XA = new THREE.Vector3( 1, 0, 0 );
@@ -57,7 +59,7 @@ export class Concert {
 		this.state = 0; this.live = false; this.show = null; this.asked = false; this.t = 0;
 		this.group = new THREE.Group(); this.group.name = 'concert'; this.group.visible = false; scene.add( this.group );
 		this.d = Infinity; this.k = 0; // the car's distance from the stage; how much of the concert it hears, 0..1 (the car's own music steps back by it)
-		this.now = { i: - 1, t: 0, song: null, pulse: 0, bass: 0, lift: 0, beat: 0 };
+		this.now = { i: - 1, t: 0, song: null, pulse: 0, bass: 0, lift: 0, beat: 0, b: 0 };
 		this.been = false; this.stay = 0; this.heardFor = - 1; this.burstT = - 99; this.cheerT = - 99;
 		this.hook();
 
@@ -99,7 +101,7 @@ export class Concert {
 		n.i = i; n.t = t; n.song = s; n.on = t < s.dur;
 		if ( n.on ) {
 
-			const b = ( t - s.off ) * s.bpm / 60; n.beat = Math.floor( b ); n.pulse = b < 0 ? 0 : Math.exp( - 4.2 * ( b - Math.floor( b ) ) );
+			const b = ( t - s.off ) * s.bpm / 60; n.beat = Math.floor( b ); n.b = b; n.pulse = b < 0 ? 0 : Math.exp( - 4.2 * ( b - Math.floor( b ) ) );
 			const k = Math.min( s.e.length - 1, Math.floor( t * 20 ) ); n.bass = s.e[ k ] / 255; n.lift = smooth( ( s.full[ k ] - 0.3 ) / 0.3 );
 
 		} else { n.pulse = 0; n.bass = 0; n.lift = 0; }
@@ -210,13 +212,25 @@ export class Concert {
 	// ---------- solids ----------
 	hook() {
 
-		const W = this.world, me = this, closest = W.closest.bind( W ), raycast = W.raycast.bind( W ), tmp = {}, ray = new THREE.Raycaster();
+		const W = this.world, me = this, closest = W.closest.bind( W ), raycast = W.raycast.bind( W ), ray = new THREE.Raycaster();
 		W.closest = ( p, maxD, target ) => {
 
 			let best = closest( p, maxD, target );
-			if ( ! me.live || ! me.bvh || me.box.distanceToPoint( p ) > ( best ? best.distance : maxD ) ) return best;
-			const h = me.bvh.closestPointToPoint( p, tmp, 0, best ? best.distance : maxD );
-			if ( h && h.distance < ( best ? best.distance : maxD ) ) { best = { point: h.point.clone(), distance: h.distance }; if ( target ) target.copy( h.point ); }
+			if ( ! me.live || ! me.blocks || me.box.distanceToPoint( p ) > maxD ) return best;
+			// solid blocks, not shells: a point that got inside (a fast car) is answered from the nearest side, so it is always pushed out, never through
+			for ( const b of me.blocks ) {
+
+				const r = best ? best.distance : maxD, x = p.x - b.x, z = p.z - b.z; if ( x * x + z * z > ( b.r + r ) * ( b.r + r ) || p.y > b.y1 + r || p.y < b.y0 - r ) continue;
+				const a = x * b.ax + z * b.az, c = x * b.fx + z * b.fz, ea = Math.abs( a ) - b.ha, ec = Math.abs( c ) - b.hc;
+				let na = a, nc = c, ny = p.y, d;
+				if ( ea < 0 && ec < 0 && p.y < b.y1 && p.y > b.y0 ) { d = 1e-3; if ( ea > ec ) na = a - Math.sign( a || 1 ) * d; else nc = c - Math.sign( c || 1 ) * d; }
+				else { na = Math.max( - b.ha, Math.min( b.ha, a ) ); nc = Math.max( - b.hc, Math.min( b.hc, c ) ); ny = Math.max( b.y0, Math.min( b.y1, p.y ) ); d = Math.hypot( a - na, c - nc, p.y - ny ); }
+				if ( d >= r ) continue;
+				const point = new THREE.Vector3( b.x + b.ax * na + b.fx * nc, ny, b.z + b.az * na + b.fz * nc );
+				best = { point, distance: d }; if ( target ) target.copy( point );
+
+			}
+
 			return best;
 
 		};
@@ -241,7 +255,8 @@ export class Concert {
 
 		const all = [ ...this.S0, ...( this.S1 || [] ) ]; if ( ! all.length ) return;
 		const solid = mergeGeometries( all.map( g => { const n = g.index ? g.toNonIndexed() : g.clone(); for ( const k of Object.keys( n.attributes ) ) if ( k !== 'position' ) n.deleteAttribute( k ); return n; } ), false );
-		this.bvh = new MeshBVH( solid ); solid.boundsTree = this.bvh; solid.computeBoundingBox(); this.box = solid.boundingBox;
+		solid.boundsTree = new MeshBVH( solid ); solid.computeBoundingBox(); this.box = solid.boundingBox; // (the rays' shapes: cameras, the drone)
+		this.blocks = [ ...this.B0, ...( this.B1 || [] ) ]; for ( const b of this.blocks ) this.box.expandByPoint( new THREE.Vector3( b.x, b.y1, b.z ) );
 		this.solidMesh = new THREE.Mesh( solid, new THREE.MeshBasicMaterial() );
 
 	}
@@ -249,7 +264,7 @@ export class Concert {
 	// ---------- building ----------
 	build() {
 
-		const me = this, G = [], S = this.S0 = [];
+		const G = [], S = this.S0 = [], B = this.B0 = [];
 		const y0 = Math.min( this.gy( - 13, 24 ), this.gy( 13, 24 ), this.gy( 0, 38 ), this.gy( - 13, 38 ), this.gy( 13, 38 ) ) - 0.05; // the square is level to about 0.2 m
 		this.y0 = y0;
 		const mat = this.mat = new THREE.MeshLambertMaterial( { vertexColors: true, flatShading: true, side: THREE.DoubleSide } );
@@ -270,6 +285,8 @@ export class Concert {
 
 		};
 		const at = ( s, m, y ) => this.P( s, m, y0 + y );
+		// what a car cannot enter: a block as wide as the thing and as high as it goes
+		const block = ( s, m, y, ls, h, lm, o = {} ) => { const p = this.P( s, m ), c = Math.cos( o.yaw || 0 ), k = Math.sin( o.yaw || 0 ), y1 = ( o.abs ?? y0 ) + y; B.push( { x: p.x, z: p.z, y0: y1 - 1, y1: y1 + h, ha: ls / 2, hc: lm / 2, r: Math.hypot( ls, lm ) / 2, ax: D[ 0 ] * c + N[ 0 ] * k, az: D[ 1 ] * c + N[ 1 ] * k, fx: N[ 0 ] * c - D[ 0 ] * k, fz: N[ 1 ] * c - D[ 1 ] * k } ); };
 		// a truss between two points: four chords, a zigzag on its sides
 		const truss = ( a, b, w = 0.5, hex = 0xb4b9bd, step = 1.4 ) => {
 
@@ -286,8 +303,10 @@ export class Concert {
 		// ---- the deck: a black skirt, a dark floor, a pale edge to the audience ----
 		box( G, 0, ( M0 + M1 ) / 2, 0, SW * 2, DECK - 0.08, M1 - M0, BLK ); box( G, 0, ( M0 + M1 ) / 2, DECK - 0.08, SW * 2 + 0.1, 0.08, M1 - M0 + 0.1, 0x2a2d31 );
 		box( G, 0, M1 + 0.06, DECK - 0.2, SW * 2 + 0.1, 0.2, 0.06, 0xd9dcdf );
-		box( S, 0, ( M0 + M1 ) / 2, 0, SW * 2, 4, M1 - M0, 0xffffff );
-		for ( const g of [ - 1, 1 ] ) { box( G, g * ( SW + 2.6 ), M1 - 3.2, 0, 5.2, DECK - 0.08, 6.4, BLK ); box( G, g * ( SW + 2.6 ), M1 - 3.2, DECK - 0.08, 5.3, 0.08, 6.5, 0x2a2d31 ); box( S, g * ( SW + 2.6 ), M1 - 3.2, 0, 5.2, 4, 6.4, 0xffffff ); } // the wings the arrays hang over
+		box( S, 0, ( M0 + M1 ) / 2, 0, SW * 2, DECK, M1 - M0, 0xffffff );
+		// (the whole stage up to its roof is one block for cars: with the first one, 4 m high, a car that came down the slope or off the stand higher than that drove through the wall)
+		block( 0, ( M0 + M1 ) / 2, 0, SW * 2, RF + 2.2, M1 - M0 );
+		for ( const g of [ - 1, 1 ] ) { box( G, g * ( SW + 2.6 ), M1 - 3.2, 0, 5.2, DECK - 0.08, 6.4, BLK ); box( G, g * ( SW + 2.6 ), M1 - 3.2, DECK - 0.08, 5.3, 0.08, 6.5, 0x2a2d31 ); box( S, g * ( SW + 2.6 ), M1 - 3.2, 0, 5.2, DECK, 6.4, 0xffffff ); block( g * ( SW + 2.6 ), M1 - 3.2, 0, 5.4, RF + 1.6, 6.4 ); } // the wings the arrays hang over
 		// stairs at the back corners
 		for ( const g of [ - 1, 1 ] ) for ( let k = 0; k < 8; k ++ ) box( G, g * ( SW - 1.2 ), M0 - 0.3 - k * 0.3, 0, 1.6, DECK - ( k + 1 ) * 0.22, 0.3, 0x3a3d41 );
 
@@ -300,7 +319,24 @@ export class Concert {
 		box( G, 0, ( M0 + M1 ) / 2 + 0.6, RF + 1.25, SW * 2 + 2.4, 0.14, M1 - M0 + 3.4, 0x0d0e10, { pitch: Math.atan2( 1.3, M1 - M0 ) } ); // the skin
 		// the back wall and the sides' black gauze
 		box( G, 0, M0 + 0.15, DECK, SW * 2 - 1.3, RF - DECK + 0.4, 0.08, 0x0b0c0d );
-		for ( const g of [ - 1, 1 ] ) box( G, g * ( SW - 0.5 ), M0 + 4.2, DECK, 0.06, RF - DECK + 0.2, 7.4, 0x0d0e10 );
+		box( S, 0, M0 + 0.15, DECK, SW * 2 - 1.3, RF - DECK + 0.4, 0.1, 0xffffff );
+		for ( const g of [ - 1, 1 ] ) { box( G, g * ( SW - 0.5 ), M0 + 4.2, DECK, 0.06, RF - DECK + 0.2, 7.4, 0x0d0e10 ); box( S, g * ( SW - 0.5 ), M0 + 4.2, DECK, 0.1, RF - DECK + 0.2, 7.4, 0xffffff ); }
+		box( S, 0, ( M0 + M1 ) / 2 + 0.6, RF + 1.25, SW * 2 + 2.4, 0.14, M1 - M0 + 3.4, 0xffffff, { pitch: Math.atan2( 1.3, M1 - M0 ) } );
+
+		// ---- an upright screen, 5 x 8.75 m, on its scaffold: foot of the picture `sb` over the square, turned by `yaw` ----
+		const screens = [ [ - 7.9, M0 + 0.31, y0 + DECK + 0.75, 5.94, 10.4, 0, 0 ], [ 7.9, M0 + 0.31, y0 + DECK + 0.75, 5.94, 10.4, 0, 0 ] ]; // s, m, the picture's foot, w, h, yaw (the first two hang on the back wall)
+		const screen = ( ss, sm, sb, yaw ) => {
+
+			const W = 5.0, H = 8.75, c = Math.cos( yaw ), k = Math.sin( yaw ), g0 = Math.min( this.gy( ss - 3, sm ), this.gy( ss + 3, sm ), this.gy( ss, sm - 2 ) ) - 0.05, o = { abs: g0, yaw };
+			const L = ( a, b ) => [ ss + a * c - b * k, sm + a * k + b * c ], q = ( a, b, y ) => { const [ u, v ] = L( a, b ); return this.P( u, v, g0 + y ); }, bx = ( list, a, b, y, ls, h, lm, hex ) => { const [ u, v ] = L( a, b ); box( list, u, v, y, ls, h, lm, hex, o ); };
+			for ( const a of [ - 1, 1 ] ) for ( const b of [ - 0.5, - 2.1 ] ) truss( q( a * ( W / 2 - 0.15 ), b, 0 ), q( a * ( W / 2 - 0.15 ), b, sb + H + 0.3 ), 0.4, STEEL, 1.6 );
+			for ( const y of [ sb - 0.3, sb + H / 2, sb + H + 0.2 ] ) for ( const b of [ - 0.5, - 2.1 ] ) truss( q( - W / 2, b, y ), q( W / 2, b, y ), 0.35, STEEL, 1.25 );
+			bx( G, 0, - 0.25, sb - 0.12, W + 0.24, H + 0.24, 0.2, 0x0b0c0d );
+			for ( const a of [ - 1, 1 ] ) bx( G, a * 1.9, - 1.3, 0, 1.1, 0.9, 2.6, 0x8d9296 ); // ballast
+			bx( S, 0, - 1.3, 0, W + 0.4, sb + H, 2.8, 0xffffff ); { const [ u, v ] = L( 0, - 1.3 ); block( u, v, 0, W + 0.4, sb + H + 0.3, 2.8, o ); }
+			{ const [ u, v ] = L( 0, - 0.13 ); screens.push( [ u, v, g0 + sb, W, H, yaw, 0 ] ); }
+
+		};
 
 		// ---- sound: a line array each side, flown from its own tower on the wing; subs in a row before the deck ----
 		for ( const g of [ - 1, 1 ] ) {
@@ -309,13 +345,8 @@ export class Concert {
 			truss( at( s, m - 2.2, DECK ), at( s, m - 2.2, RF + 1.6 ), 0.62, STEEL, 1.5 ); truss( at( s, m - 2.6, RF + 1.3 ), at( s, m + 1.3, RF + 1.3 ), 0.5, STEEL, 1.3 );
 			for ( let k = 0; k < 9; k ++ ) { const a = k * 0.052; box( G, s, m + 0.7 - k * k * 0.014, RF + 0.55 - k * 0.47, 1.25, 0.42, 0.75, k & 1 ? 0x15161a : CAB, { pitch: - a } ); }
 			bar( at( s, m + 0.7, RF + 1.05 ), at( s, m + 0.7, RF + 0.95 ), 0.5, DK );
-			// the upright screen beside the stage on its scaffold
-			const ss = g * 21.6, sm = M1 - 2.4, SB = 3.0, SH = 8.75, SWd = 5.0;
-			for ( const a of [ - 1, 1 ] ) for ( const b of [ 0, 1 ] ) truss( at( ss + a * ( SWd / 2 - 0.15 ), sm - 0.5 - b * 1.6, 0 ), at( ss + a * ( SWd / 2 - 0.15 ), sm - 0.5 - b * 1.6, SB + SH + 0.3 ), 0.4, STEEL, 1.6 );
-			for ( const y of [ SB - 0.3, SB + SH / 2, SB + SH + 0.2 ] ) { truss( at( ss - SWd / 2, sm - 0.5, y ), at( ss + SWd / 2, sm - 0.5, y ), 0.35, STEEL, 1.25 ); truss( at( ss - SWd / 2, sm - 2.1, y ), at( ss + SWd / 2, sm - 2.1, y ), 0.35, STEEL, 1.25 ); }
-			box( G, ss, sm - 0.25, SB - 0.12, SWd + 0.24, SH + 0.24, 0.2, 0x0b0c0d );
-			for ( const a of [ - 1, 1 ] ) box( G, ss + a * 1.9, sm - 1.3, 0, 1.1, 0.9, 2.6, 0x8d9296 ); // ballast
-			box( S, ss, sm - 1.3, 0, SWd + 0.4, 5, 2.8, 0xffffff );
+			// the upright screen beside the stage, and one more out on the square, turned to the lawn's middle
+			screen( g * 21.6, M1 - 2.4, 3.0, 0 ); screen( g * 39, 49, 1.6, g * 0.42 );
 
 		}
 
@@ -344,7 +375,7 @@ export class Concert {
 		const BM = 43.5, BS = 25;
 		for ( let s = - BS; s < BS; s += 2.5 ) { box( G, s + 1.25, BM, 0, 2.44, 1.15, 0.08, 0xc9cdd0 ); box( G, s + 1.25, BM + 0.5, 0, 2.44, 0.06, 1.0, 0xaeb3b7 ); box( G, s + 1.25, BM - 0.45, 0, 2.44, 0.05, 0.9, 0xaeb3b7 ); }
 		for ( const g of [ - 1, 1 ] ) for ( let m = M1 - 4; m < BM; m += 2.5 ) box( G, g * BS, Math.min( m + 1.25, BM - 1.2 ), 0, 0.08, 1.15, 2.44, 0xc9cdd0 );
-		box( S, 0, BM, 0, BS * 2, 1.4, 0.5, 0xffffff ); for ( const g of [ - 1, 1 ] ) box( S, g * BS, ( M1 - 4 + BM ) / 2, 0, 0.5, 1.4, BM - M1 + 4, 0xffffff );
+		block( 0, ( M1 - 4 + BM + 0.25 ) / 2, 0, BS * 2 + 0.5, 1.4, BM + 0.25 - M1 + 4 ); /* the pit behind the barrier too */ box( S, 0, BM, 0, BS * 2, 1.4, 0.5, 0xffffff ); for ( const g of [ - 1, 1 ] ) box( S, g * BS, ( M1 - 4 + BM ) / 2, 0, 0.5, 1.4, BM - M1 + 4, 0xffffff );
 
 		// ---- the mixing tower on the lawn, two delay towers up the slope ----
 		{
@@ -354,14 +385,15 @@ export class Concert {
 			box( G, 0, m, 0, 6.6, 1.3, 5.2, BLK, o ); box( G, 0, m, 1.3, 6.7, 0.1, 5.3, 0x2a2d31, o ); box( G, 0, m, 4.0, 6.7, 0.1, 5.3, 0x2a2d31, o ); box( G, 0, m, 6.3, 7.2, 0.12, 5.9, 0x0d0e10, { abs: yb, pitch: - 0.06 } );
 			box( G, 0, m - 2.2, 1.4, 5.2, 0.95, 0.9, 0x1b1d20, o ); box( G, - 1.2, m - 2.2, 2.35, 1.5, 0.3, 0.7, 0x3a3d41, { abs: yb, pitch: 0.35 } ); box( G, 1.2, m - 2.2, 2.35, 1.5, 0.3, 0.7, 0x3a3d41, { abs: yb, pitch: 0.35 } );
 			box( G, 0, m + 2.55, 1.4, 6.6, 2.6, 0.06, 0x0d0e10, o ); for ( const a of [ - 2, 0, 2 ] ) box( G, a, m - 1.6, 4.1, 0.5, 0.6, 0.7, DK, o ); // the follow spots' floor
-			box( S, 0, m, 0, 6.8, 6.4, 5.4, 0xffffff, o );
+			box( S, 0, m, 0, 6.8, 6.4, 5.4, 0xffffff, o ); block( 0, m, 0, 6.8, 6.4, 5.4, o );
 			for ( const g of [ - 1, 1 ] ) {
 
 				const s = g * 33, dm = 121, yd = this.gy( s, dm ) - 0.05, od = { abs: yd };
 				truss( this.P( s, dm, yd ), this.P( s, dm, yd + 10.5 ), 0.62, STEEL, 1.5 ); truss( this.P( s, dm, yd + 10.2 ), this.P( s, dm + 1.8, yd + 10.2 ), 0.4, STEEL, 0.9 );
 				for ( let k = 0; k < 5; k ++ ) box( G, s, dm + 1.4 - k * k * 0.02, 9.2 - k * 0.47, 1.25, 0.42, 0.75, k & 1 ? 0x15161a : CAB, { abs: yd, pitch: - k * 0.06 } );
 				box( G, s, dm, 0, 2.4, 0.5, 2.4, 0x8d9296, od ); for ( const a of [ - 1, 1 ] ) box( G, s + a * 0.75, dm, 0.5, 0.8, 0.5, 2.2, 0x8d9296, od );
-				box( S, s, dm, 0, 2.5, 5, 2.5, 0xffffff, od );
+				box( S, s, dm, 0, 2.5, 10.4, 2.5, 0xffffff, od ); block( s, dm, 0, 2.5, 10.4, 2.5, od );
+				screens.push( [ s, dm + 1.36, yd + 1.7, 3.0, 5.25, 0, 0 ] ); box( G, s, dm + 1.24, 1.58, 3.24, 5.49, 0.2, 0x0b0c0d, od ); for ( const y of [ 2.6, 5.9 ] ) box( G, s, dm + 0.7, y, 0.9, 0.12, 1.1, DK, od ); // a screen on the tower, to the upper lawn
 
 			}
 
@@ -381,7 +413,7 @@ export class Concert {
 
 			// the strips: one mesh, every strip its own phase; cells of colour run up them with the song
 			const geo = []; const ph = [];
-			for ( const [ s, w, k ] of [ [ - 6.5, 2.4, 0 ], [ 6.5, 2.4, 1 ], [ - 9.6, 2.4, 2 ], [ 9.6, 2.4, 3 ], [ - 12.2, 1.4, 4 ], [ 12.2, 1.4, 5 ] ] ) { const g = new THREE.PlaneGeometry( w, 10.6 ); g.rotateY( YAW + Math.PI ); const p = at( s, M0 + 0.3, DECK + 0.8 + 5.3 ); g.translate( p.x, p.y, p.z ); geo.push( g ); for ( let i = 0; i < 4; i ++ ) ph.push( k ); }
+			for ( const [ s, w, k ] of [ [ - 12.15, 1.9, 0 ], [ 12.15, 1.9, 1 ] ] ) { const g = new THREE.PlaneGeometry( w, 10.6 ); g.rotateY( YAW + Math.PI ); const p = at( s, M0 + 0.3, DECK + 0.8 + 5.3 ); g.translate( p.x, p.y, p.z ); geo.push( g ); for ( let i = 0; i < 4; i ++ ) ph.push( k ); }
 			const g = mergeGeometries( geo, false ); g.setAttribute( 'ph', new THREE.Float32BufferAttribute( ph, 1 ) );
 			this.strips = new THREE.ShaderMaterial( { uniforms: { uT: { value: 0 }, uP: { value: 0 }, uL: { value: 0 }, uA: { value: INK.map( h => new THREE.Color( h ) ) } }, fog: false,
 				vertexShader: 'attribute float ph; varying vec2 vU; varying float vP; void main() { vU = uv; vP = ph; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
@@ -397,9 +429,15 @@ export class Concert {
 
 		}
 
-		// the album's two clips on the upright screens (they start when the car is near; a still of the cover until then)
-		this.screens = [];
-		for ( const g of [ - 1, 1 ] ) { const m = lit( cov, 0.8 ); this.screens.push( { mesh: face( 5.0, 8.75, g * 21.6, M1 - 2.4 - 0.13, 3.0 + 8.75 / 2, m ), mat: m, n: g < 0 ? 1 : 2, video: null } ); }
+		// ---- the screens: the album's five clips on one film (public/concert/screens.mp4, side by side), every screen a window on it, all of them one mesh ----
+		{
+
+			const geo = screens.map( ( [ s, m, y, w, h, yaw ] ) => { const g = new THREE.PlaneGeometry( w, h ); g.rotateY( YAW + Math.PI + yaw ); const p = this.P( s, m, y + h / 2 ); g.translate( p.x, p.y, p.z ); return g; } );
+			const still = L.load( './concert/screens.webp' ); still.colorSpace = THREE.SRGBColorSpace;
+			this.film = { mesh: new THREE.Mesh( mergeGeometries( geo, false ), lit( still, 0.85 ) ), n: screens.length, video: null, tex: null }; this.group.add( this.film.mesh ); this.setClips( 0 );
+
+		}
+
 		{
 
 			// the name over the stage, in the cover's own lettering: heavy black letters with a pink and a teal ghost
@@ -410,7 +448,7 @@ export class Concert {
 				put( 'LIL PILLA PALLA', 540, 900 ); put( 'PILLERKAAR', 1540, 820 ); x.fillStyle = '#ff2d95'; x.fillRect( 1050, 40, 8, 112 ); this.nameTex.needsUpdate = true; };
 			this.nameTex = new THREE.CanvasTexture( c ); this.nameTex.colorSpace = THREE.SRGBColorSpace; this.nameTex.anisotropy = 8; draw();
 			if ( document.fonts && document.fonts.load ) document.fonts.load( '700 150px "Barlow Condensed"' ).then( draw ).catch( () => {} );
-			const nm = lit( this.nameTex, 0.75 ); face( 26, 2.44, 0, M1 + 1.05, rise( M1 ) + 1.3, nm );
+			const nm = lit( this.nameTex, 0.75 ); face( 26, 2.44, 0, M1 + 2.5, rise( M1 ) + 1.3, nm ); // (before the roof skin's front edge, which cut it in half at first)
 			{ const g = new THREE.PlaneGeometry( 6.6, 0.62 ); g.rotateY( YAW ); const p = this.P( 0, 78 + 2.6, this.gy( 0, 78 ) + 3.6 ); g.translate( p.x, p.y, p.z ); this.group.add( new THREE.Mesh( g, nm ) ); } // and on the mixing tower's back, to the lawn
 
 		}
@@ -496,6 +534,16 @@ export class Concert {
 	// which of the four covers the back wall shows
 	setCover( k ) { const c = this.cover; if ( ! c ) return; k = ( ( k % 4 ) + 4 ) % 4; c.offset.set( ( k % 2 ) * 0.5, k < 2 ? 0.5 : 0 ); }
 
+	// which clip each screen shows: they move on by one with every song (a still of the same film until it plays)
+	setClips( k ) {
+
+		const F = this.film; if ( ! F ) return;
+		const uv = F.mesh.geometry.getAttribute( 'uv' ), e = 0.0008;
+		for ( let i = 0; i < F.n; i ++ ) { const c = ( ( CLIP_AT[ i % CLIP_AT.length ] + k ) % CLIPS + CLIPS ) % CLIPS, a = c / CLIPS + e, b = ( c + 1 ) / CLIPS - e; uv.setXY( i * 4, a, 1 ); uv.setXY( i * 4 + 1, b, 1 ); uv.setXY( i * 4 + 2, a, 0 ); uv.setXY( i * 4 + 3, b, 0 ); }
+		uv.needsUpdate = true;
+
+	}
+
 	// Lil Pilla Palla (public/concert/artist.glb, scripts/concert/build-artist.mjs): a person of a person's size and proportions, 1.8 m
 	// (Martin, 23 Dec 2026: the first one, of boxes and half as big again as life, was "Minecraft"). One skinned mesh, one picture,
 	// after the album's pictures: tousled white-blond hair, the woven headband, a small moustache, the red hoodie with the silver
@@ -540,7 +588,8 @@ export class Concert {
 			if ( ! o.isMesh ) return; const node = o.parent && o.parent.name.startsWith( 'car_' ) ? o.parent : o; if ( ! node.name.endsWith( '_lo' ) ) return;
 			// (the file is quantised and interleaved: read the plain numbers out, in metres, on the wheels)
 			const P = o.geometry.getAttribute( 'position' ), C = o.geometry.getAttribute( 'color' ), n = P.count, pos = new Float32Array( n * 3 ), cl = new Float32Array( n * 4 );
-			for ( let i = 0; i < n; i ++ ) { v.fromBufferAttribute( P, i ).applyMatrix4( o.matrixWorld ); pos.set( [ v.x, v.y, v.z ], i * 3 ); cl.set( [ C.getX( i ), C.getY( i ), C.getZ( i ), C.getW( i ) ], i * 4 ); }
+			const turn = BACKWARDS.has( node.name );
+			for ( let i = 0; i < n; i ++ ) { v.fromBufferAttribute( P, i ).applyMatrix4( o.matrixWorld ); if ( turn ) { v.x = - v.x; v.z = - v.z; } pos.set( [ v.x, v.y, v.z ], i * 3 ); cl.set( [ C.getX( i ), C.getY( i ), C.getZ( i ), C.getW( i ) ], i * 4 ); }
 			const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.BufferAttribute( pos, 3 ) ); g.setAttribute( 'color', new THREE.BufferAttribute( cl, 4 ) ); g.setIndex( new THREE.BufferAttribute( new Uint32Array( o.geometry.index.array ), 1 ) ); g.computeVertexNormals(); g.computeBoundingBox();
 			models.push( { g, box: g.boundingBox.clone() } ); nv += n; ni += g.index.count;
 
@@ -556,8 +605,8 @@ export class Concert {
 		pm.customProgramCacheKey = () => 'concert-cars1';
 		const mesh = this.cars = new THREE.BatchedMesh( CARS.length, nv, ni, pm ); mesh.perObjectFrustumCulled = true; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
 		for ( const m of models ) m.id = mesh.addGeometry( m.g );
-		const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), qp = new THREE.Quaternion(), one = new THREE.Vector3( 1, 1, 1 ), c = new THREE.Color(), S1 = this.S1 = [];
-		const lamps = [], lampCol = [], grp = [];
+		const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), qp = new THREE.Quaternion(), one = new THREE.Vector3( 1, 1, 1 ), c = new THREE.Color(), S1 = this.S1 = [], B1 = this.B1 = [];
+		const lamps = [], own = [];
 		CARS.forEach( ( [ s, m, a, km, kp ], i ) => {
 
 			const p = this.P( s, m ), y = W.ground( p.x, p.z, 60 ); p.y = y + 0.02;
@@ -568,32 +617,47 @@ export class Concert {
 			const M = models[ km % models.length ], id = mesh.addInstance( M.id );
 			mesh.setMatrixAt( id, m4.compose( p, q, one ) ); mesh.setColorAt( id, c.setRGB( ...PAINTS[ kp % PAINTS.length ] ) );
 			const B = M.box, len = B.max.z - B.min.z, wid = ( B.max.x - B.min.x ) * 0.84, sb = new THREE.BoxGeometry( wid, 1.5, len ); sb.applyQuaternion( q ); sb.translate( p.x, p.y + 0.75, p.z ); S1.push( sb );
-			// four lamps a car: white at the nose, red at the tail (which end is which does not matter to a blinking lamp)
-			for ( const e of [ 1, - 1 ] ) for ( const sd of [ - 1, 1 ] ) { lamps.push( new THREE.Vector3( sd * wid * 0.36, 0.68, e > 0 ? B.max.z + 0.02 : B.min.z - 0.02 ).applyQuaternion( q ).add( p ), yaw, e ); lampCol.push( e ); grp.push( i % 3 ); }
+			B1.push( { x: p.x, z: p.z, y0: p.y - 0.8, y1: p.y + 1.5, ha: wid / 2, hc: len / 2, r: Math.hypot( wid, len ) / 2, ax: hz, az: - hx, fx: hx, fz: hz } );
+			// four lamps a car: white at the nose, red at the tail (own: the car's two seeds, which end, which side)
+			for ( const e of [ 1, - 1 ] ) for ( const sd of [ - 1, 1 ] ) { lamps.push( new THREE.Vector3( sd * wid * 0.36, 0.68, e > 0 ? B.max.z + 0.02 : B.min.z - 0.02 ).applyQuaternion( q ).add( p ), yaw ); own.push( hash( i, 11 ), hash( i, 12 ), e, sd ); }
 
 		} );
 		this.group.add( mesh ); this.carTris = ni / 3 / models.length * CARS.length;
-		const n = lampCol.length, lm = this.lamps = new THREE.InstancedMesh( new THREE.PlaneGeometry( 0.34, 0.16 ), new THREE.MeshBasicMaterial( { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false } ), n );
-		for ( let i = 0; i < n; i ++ ) { qy.setFromAxisAngle( UP, lamps[ i * 3 + 1 ] ); lm.setMatrixAt( i, m4.compose( lamps[ i * 3 ], qy, one ) ); lm.setColorAt( i, c.setRGB( 0, 0, 0 ) ); }
-		lm.frustumCulled = false; lm.renderOrder = 7; this.lampEnd = lampCol; this.lampGrp = grp; this.lampLevel = [ - 1, - 1, - 1 ]; this.group.add( lm );
+		// Every car blinks to the song in a pattern of its own (Martin, 23 Dec 2026: "not in sync, each car differently, but to the music's
+		// rhythm"): its rate (half notes, beats, eighths), its place in the bar and a 16-step pattern come from its seeds; one kind swaps
+		// left and right. Every flash still falls on the song's own grid (`uB`, the beat count). All of it in the shader: nothing is uploaded a frame.
+		const n = lamps.length / 2, g = new THREE.PlaneGeometry( 0.95, 0.6 ); g.setAttribute( 'own', new THREE.InstancedBufferAttribute( new Float32Array( own ), 4 ) );
+		this.lampMat = new THREE.ShaderMaterial( { uniforms: { uB: { value: 0 }, uE: { value: 0 }, uF: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+			vertexShader: `attribute vec4 own; uniform float uB, uE, uF; varying vec2 vU; varying vec3 vC;
+				void main() { vU = uv * 2.0 - 1.0; float kind = floor( own.x * 6.0 ), rate = kind < 1.0 ? 0.5 : kind < 4.0 ? 1.0 : 2.0;
+					float x = uB * rate + floor( own.y * 4.0 ) * ( rate > 1.5 ? 0.5 : 0.25 ) * step( 0.35, fract( own.y * 7.0 ) ), k = floor( x );
+					float on = step( fract( sin( ( mod( k, 16.0 ) + 1.0 ) * 12.9898 + own.x * 78.233 ) * 43758.5453 ), 0.6 );
+					if ( kind == 3.0 ) on = step( 0.0, own.w * ( mod( k, 2.0 ) - 0.5 ) );
+					float v = max( uE * on * exp( - 3.6 * fract( x ) ), uF );
+					vC = mix( own.z > 0.0 ? vec3( 1.0, 0.97, 0.85 ) : vec3( 1.0, 0.05, 0.03 ), vec3( 1.0, 0.5, 0.04 ), step( 0.02, uF ) ) * v;
+					gl_Position = v < 0.01 ? vec4( 2.0, 2.0, 2.0, 1.0 ) : projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 ); }`,
+			fragmentShader: `varying vec2 vU; varying vec3 vC; void main() { float d = length( vU ), a = ( 1.0 - smoothstep( 0.22, 0.42, d ) ) * 1.3 + pow( max( 0.0, 1.0 - d ), 2.0 ) * 0.7; gl_FragColor = vec4( vC * a, a );
+				#include <tonemapping_fragment>
+				#include <colorspace_fragment>
+			}` } );
+		const lm = this.lamps = new THREE.InstancedMesh( g, this.lampMat, n );
+		for ( let i = 0; i < n; i ++ ) { qy.setFromAxisAngle( UP, lamps[ i * 2 + 1 ] ); lm.setMatrixAt( i, m4.compose( lamps[ i * 2 ], qy, one ) ); }
+		lm.frustumCulled = false; lm.renderOrder = 7; this.group.add( lm );
 		this.setSolids();
 
 	}
 
 	startVideo() {
 
-		for ( const s of this.screens ) {
-
-			if ( s.video ) continue;
-			const v = s.video = document.createElement( 'video' ); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute( 'playsinline', '' ); v.preload = 'auto'; v.src = './concert/screen-' + s.n + '.mp4';
-			v.addEventListener( 'playing', () => { const t = new THREE.VideoTexture( v ); t.colorSpace = THREE.SRGBColorSpace; s.mat.map = t; s.mat.emissiveMap = t; s.mat.needsUpdate = true; s.tex = t; }, { once: true } );
-			v.play().catch( () => { s.video = null; } );
-
-		}
+		const F = this.film; if ( ! F ) return;
+		if ( F.video ) { F.video.play().catch( () => {} ); return; }
+		const v = F.video = document.createElement( 'video' ); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute( 'playsinline', '' ); v.preload = 'auto'; v.src = './concert/screens.mp4';
+		v.addEventListener( 'playing', () => { const t = F.tex = new THREE.VideoTexture( v ), m = F.mesh.material; t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.emissiveMap = t; m.needsUpdate = true; }, { once: true } );
+		v.play().catch( () => { F.video = null; } );
 
 	}
 
-	stopVideo() { for ( const s of this.screens ) if ( s.video && ! s.video.paused ) s.video.pause(); }
+	stopVideo() { const v = this.film && this.film.video; if ( v && ! v.paused ) v.pause(); }
 
 	// ---------- what moves ----------
 	animate( dt ) {
@@ -602,12 +666,12 @@ export class Concert {
 		// beyond the lawn nothing moves and the clips rest
 		if ( this.beamMesh ) this.beamMesh.visible = this.d < 900;
 		if ( ! near ) { if ( this.vidOn ) { this.stopVideo(); this.vidOn = false; } if ( this.paper ) this.paper.count = 0; if ( this.cars ) this.cars.visible = this.d < CARS_R + 80; if ( this.lamps ) this.lamps.visible = false; if ( this.d > 900 ) return; }
-		else { if ( ! this.vidOn ) { this.startVideo(); this.vidOn = true; for ( const s of this.screens ) if ( s.video && s.video.paused ) s.video.play().catch( () => {} ); } if ( this.cars ) this.cars.visible = true; if ( this.lamps ) this.lamps.visible = true; }
+		else { if ( ! this.vidOn ) { this.startVideo(); this.vidOn = true; } if ( this.cars ) this.cars.visible = true; if ( this.lamps ) this.lamps.visible = true; }
 		const P = n.pulse, Lf = n.lift;
 		this.strips.uniforms.uT.value = t; this.strips.uniforms.uP.value = P; this.strips.uniforms.uL.value = n.on ? 0.25 + 0.75 * Lf : 0;
 		this.beams.uniforms.uT.value = t; this.beams.uniforms.uP.value = P * ( 0.4 + 0.6 * n.bass ); this.beams.uniforms.uL.value = n.on ? Lf : 0;
 		this.ink.uniforms.uT.value = t; this.ink.uniforms.uL.value = n.on ? Lf : 0; this.ink.uniforms.uS.value = ( this.opt.height ? this.opt.height() : 720 ) * 1.1;
-		if ( n.i !== this.coverFor && n.i >= 0 ) { this.coverFor = n.i; this.setCover( n.i ); }
+		if ( n.i !== this.coverFor && n.i >= 0 ) { this.coverFor = n.i; this.setCover( n.i ); this.setClips( n.i ); }
 		this.coverMat.emissiveIntensity = 0.7 + 0.25 * P;
 		if ( ! near ) return;
 		// the mirror balls turn
@@ -634,13 +698,11 @@ export class Concert {
 
 		}
 
-		// the cars' lamps: three groups take turns on the beat; after the horn the whole lawn flashes
-		if ( this.lamps ) {
+		// the cars' lamps: each its own pattern on the song's beat (the shader); after the horn the whole lawn flashes amber together
+		if ( this.lampMat ) {
 
-			const flash = Math.max( 0, 1 - ( t - this.cheerT ) / 2.2 ) * ( 0.5 + 0.5 * Math.sin( t * 22 ) ), c = this._c || ( this._c = new THREE.Color() ); let ch = false;
-			const lv = [ 0, 1, 2 ].map( g => Math.round( 12 * Math.max( flash, n.on ? ( ( ( n.beat % 3 ) + 3 ) % 3 === g ? P : 0 ) * ( 0.35 + 0.65 * Math.max( n.bass, Lf ) ) : 0 ) ) / 12 );
-			for ( let g = 0; g < 3; g ++ ) if ( lv[ g ] !== this.lampLevel[ g ] ) ch = true;
-			if ( ch ) { this.lampLevel = lv; for ( let i = 0; i < this.lampEnd.length; i ++ ) { const k = lv[ this.lampGrp[ i ] ]; if ( flash > 0.01 ) c.setRGB( 1.0 * k, 0.55 * k, 0.05 * k ); else if ( this.lampEnd[ i ] > 0 ) c.setRGB( 0.9 * k, 0.9 * k, 0.8 * k ); else c.setRGB( 0.95 * k, 0.05 * k, 0.03 * k ); this.lamps.setColorAt( i, c ); } this.lamps.instanceColor.needsUpdate = true; }
+			const u = this.lampMat.uniforms, age = t - this.cheerT;
+			u.uB.value = n.b; u.uE.value = n.on ? 0.45 + 0.75 * Math.max( n.bass, Lf ) : 0; u.uF.value = age < 2.2 ? ( 1 - age / 2.2 ) * ( 0.5 + 0.5 * Math.sin( t * 22 ) ) : 0;
 
 		}
 

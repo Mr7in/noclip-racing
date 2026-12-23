@@ -14,7 +14,7 @@ GO = """async ([x, z, yaw, tier]) => {
  const sleep = ms => new Promise(r => setTimeout(r, ms));
  for (let k = 0; k < 60 && !(C.state >= 2 && (tier < 3 || C.cars)); k++) await sleep(2000);
  await sleep(9000);
- return { state: C.state, live: C.live, d: Math.round(C.d), k: +C.k.toFixed(2), song: C.now.song && C.now.song.name, t: Math.round(C.now.t), on: C.now.on, tris: C.tris, cars: !!C.cars, video: C.screens ? C.screens.map(s => !!s.tex) : null, y: +g.vehicle.pos.y.toFixed(2) };
+ return { state: C.state, live: C.live, d: Math.round(C.d), k: +C.k.toFixed(2), song: C.now.song && C.now.song.name, t: Math.round(C.now.t), on: C.now.on, tris: C.tris, cars: !!C.cars, video: C.film ? !!C.film.tex : null, y: +g.vehicle.pos.y.toFixed(2) };
 }"""
 COST = """async () => {
  const g = window.__game, T = window.__tr, R = g.renderer, Q = T.concert, sleep = ms => new Promise(r => setTimeout(r, ms));

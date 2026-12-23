@@ -15,6 +15,20 @@ export const wheelName = id => DATA[ id ] ? DATA[ id ].name : '';
 // stance steps (garage rows): rim size as a share of the tyre's radius, width and track as factors / metres, camber in radians
 export const RIM_SIZE = [ 0.64, 0.7, 0.76, 0.82 ];
 export const WIDTHS = [ 1, 1.1, 1.2 ];
+// The garage shows real sizes (Martin, 23 Dec 2026): rims in whole inches, tyres in mm as they are sold (..5), worked out from the
+// car's own tyres and drawn at exactly that size. The steps above stay the stored choice. An inch size is the bead seat; the lip
+// drawn stands 15 mm outside it. Both axles take one rim size; the tyres get two widths only where they differ by 12 mm or more.
+const LIP = 0.015, tyreMm = m => Math.round( ( m * 1000 - 5 ) / 10 ) * 10 + 5;
+export function wheelSizes( wheels ) {
+
+	const mid = ( k, a, b ) => ( wheels[ a ][ k ] + wheels[ b ][ k ] ) / 2;
+	const R = ( mid( 'r', 0, 1 ) + mid( 'r', 2, 3 ) ) / 2, f = mid( 'w', 0, 1 ), b = mid( 'w', 2, 3 ), one = Math.abs( f - b ) < 0.012;
+	const inch = RIM_SIZE.map( k => Math.round( 2 * ( R * k - LIP ) / 0.0254 ) );
+	const mm = WIDTHS.map( k => ( one ? [ ( f + b ) / 2, ( f + b ) / 2 ] : [ f, b ] ).map( w => tyreMm( w * k ) ) );
+	return { inch, mm, lip: inch.map( i => i * 0.0254 / 2 + LIP ),
+		rimNames: inch.map( i => i + '"' ), tyreNames: mm.map( ( [ p, q ] ) => ( p === q ? p : p + '/' + q ) + ' mm' ) };
+
+}
 export const OFFSETS = [ 0, 0.012, 0.024, 0.036 ];
 export const CAMBERS = [ 0, 0.035, 0.07, 0.11 ]; // 0, 2, 4 and about 6 degrees, the top leaning in
 
@@ -64,7 +78,7 @@ function tyreGeo( R, W, r ) {
 
 }
 
-// One tuned wheel for a car's corner. o: { R tyre radius, W tyre width (metres), size / width steps, side (+1 the car's
+// One tuned wheel for a car's corner. o: { R tyre radius, W tyre width (metres), size / width steps or lip / mm (wheelSizes), side (+1 the car's
 // left: face to +X, -1 right), front, mats: a Map the caller keeps so a car's four wheels share one set of materials }.
 // Returns { spin: what turns with the wheel, still: brake caliper for the pivot (null on a whole wheel), rims: materials that
 // take the rim colour }, or null when the pack is not in yet.
@@ -72,7 +86,7 @@ export function tunedWheel( id, o ) {
 
 	const D = DATA[ id ], src = nodes && nodes[ id ];
 	if ( ! D || ! src ) return null;
-	const R = o.R, W = o.W * WIDTHS[ o.width || 0 ], mats = o.mats || new Map(), rims = [];
+	const R = o.R, W = o.mm ? o.mm / 1000 : o.W * WIDTHS[ o.width || 0 ], mats = o.mats || new Map(), rims = [];
 	const spin = new THREE.Group(), turn = new THREE.Group(); // turn: the right-hand side is the left one turned round
 	if ( o.side < 0 ) turn.rotation.y = Math.PI;
 	spin.add( turn );
@@ -92,15 +106,14 @@ export function tunedWheel( id, o ) {
 	let still = null; const brake = [];
 	if ( D.whole ) {
 
-		// the whole wheel keeps its own shape: only as wide as it is, scaled to the car's tyre radius, but never narrower
-		// than 80 % or wider than 125 % of the car's own tyre
-		const w = Math.min( W * 1.25, Math.max( W * 0.8, D.w * R ) );
+		// scaled to the car's tyre radius and the chosen width (mm); without one it keeps its own shape within 80..125 % of the tyre
+		const w = o.mm ? W : Math.min( W * 1.25, Math.max( W * 0.8, D.w * R ) );
 		m.scale.set( w / D.w, R, R );
 		turn.add( m );
 
 	} else {
 
-		const r = R * RIM_SIZE[ o.size ?? 1 ];
+		const r = o.lip || R * RIM_SIZE[ o.size ?? 1 ];
 		m.scale.set( W * 0.94 / D.w, r, r );
 		turn.add( m );
 		const tyre = new THREE.Mesh( tyreGeo( R, W, r ), mine( RUBBER ) ); tyre.castShadow = true; tyre.userData.shared = true; turn.add( tyre );
