@@ -745,6 +745,15 @@ export class World {
 
 	}
 
+	// ground that the lidar read off things standing on it (Lennusadam's museum ships ashore made hills of the quay, 23 Dec 2026): [ x0, z0, x1, z1, metres ], nodes over it come down to it
+	levels = [ [ - 299, - 1804, - 146, - 1771, 2.5 ] ];
+	levelTile( tx, ty, e ) {
+
+		const t = this.t, w = t.tile + 1, x0 = t.e0 + tx * t.tile * t.cell - ORIGIN_E, z0 = ORIGIN_N - t.n0 - ty * t.tile * t.cell;
+		for ( const [ a, b, c, d, h ] of this.levels ) for ( let j = Math.max( 0, Math.ceil( ( z0 - d ) / t.cell ) ); j < w && z0 - j * t.cell >= b; j ++ ) for ( let i = Math.max( 0, Math.ceil( ( a - x0 ) / t.cell ) ); i < w && x0 + i * t.cell <= c; i ++ ) { const k = j * w + i, v = h * 10; if ( e.data[ k ] > v ) e.data[ k ] = v; if ( e.smooth[ k ] > v ) e.smooth[ k ] = v; }
+
+	}
+
 	loadTerrain( tx, ty ) {
 
 		const key = tx + '_' + ty;
@@ -768,6 +777,7 @@ export class World {
 					e.data = data;
 					const hl = this.harbour && this.harbour.nodes[ key ];
 					if ( hl ) for ( let i = 0; i < hl.length; i += 3 ) { if ( hl[ i + 1 ] !== - 9999 ) data[ hl[ i ] ] = hl[ i + 1 ]; e.smooth[ hl[ i ] ] = hl[ i + 2 ]; }
+					this.levelTile( tx, ty, e );
 
 				} ).catch( () => {} );
 			this.tiles.set( key, e );

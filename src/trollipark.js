@@ -3,8 +3,8 @@ import { Bussipark } from './bussipark.js';
 import { corridor } from './vigur.js';
 import { COURSE, coursePath, trolliTracks, f } from './trollipark-course.js';
 
-// The trolley depot at Paldiski mnt 48 (Martin, 23 Dec 2026): its halls are the map's own blocks, the parked trolleys are the baked landmark
-// 'trollid' (scripts/landmarks/town2.py; places: scripts/landmarks/trollipark.json, written by scripts/trollipark/places.mjs so that none stands in the
+// The trolley depot at Paldiski mnt 48 (Martin, 23 Dec 2026): its halls are the map's own blocks, the parked trolleys are src/fleet.js'
+// (places: scripts/landmarks/trollipark.json, then scripts/models/fleet/places.py; the json is, written by scripts/trollipark/places.mjs so that none stands in the
 // course's lane) and Trollipargi vigursõit runs round the halls (src/trollipark-course.js). Built on the bus depot's class: ramp, cones, paint.
 export { trolliTracks };
 const CENTRE = new THREE.Vector2( ...f( 40, - 15 ) );

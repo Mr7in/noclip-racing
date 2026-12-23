@@ -124,7 +124,7 @@ function outOfLanes( roads, list ) {
 
 	if ( ! roads || ! roads.toKerb ) return list;
 	const out = [];
-	for ( const v of list ) { const k = roads.toKerb( v[ 0 ], v[ 1 ] ); if ( k === null ) continue; if ( k ) { v[ 0 ] = + k[ 0 ].toFixed( 2 ); v[ 1 ] = + k[ 1 ].toFixed( 2 ); } out.push( v ); }
+	for ( const v of list ) { if ( v[ 3 ] === 1 && v.length === 4 && v[ 2 ] === 0 ) { out.push( v ); continue; } const k = roads.toKerb( v[ 0 ], v[ 1 ] ); if ( k === null ) continue; if ( k ) { v[ 0 ] = + k[ 0 ].toFixed( 2 ); v[ 1 ] = + k[ 1 ].toFixed( 2 ); } out.push( v ); }
 	return out;
 
 }

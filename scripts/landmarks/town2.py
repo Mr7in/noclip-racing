@@ -67,13 +67,6 @@ class Car:  # one body of a vehicle: middle a -> b on the ground line, y = the r
 def bands(*B):  # [ ( from height, colour, kind ) ... ] rising
     f = lambda h: next((c, k) for y, c, k in reversed(B) if h >= y); f.h = [y for y, _, _ in B]; return f
 
-def coach(L, c, d, y):  # Lux Express: Irizar i8 on Scania, graphite, gold letters, a red line that grows to the rear
-    G = 0x44464b; c, d = np.array(c, float), np.array(d, float) / np.linalg.norm(d); C = Car(L, c - d * 6.95, c + d * 6.95, y, 2.55, 3.85, lean=(.15, .75), nose=(.12, .3))
-    C.shell(bands((0, 0x232427, 'metal'), (1.55, GL, 'glass'), (3.15, G, 'metal')), (G, 'metal'), lambda e, h: (GL, 'glass') if (1.25 < h < 3.4 if e else 2 < h < 3.1) else (G, 'metal') if e else (0xb3262b, 'metal'))
-    C.rect(-6.8, 6.4, .95, 1.55, G, 'metal'); C.rect(-6.85, 3.5, .8, .97, 0xd02a2e); C.rect(-6.9, -5.6, .5, 3.2, 0xb3262b, 'metal'); C.text(.2, 1.02, .42, 'LUX EXPRESS', 0xd9b36a)
-    for x in (-4.1, -2.6, -1.1, .4, 1.9, 3.4): C.rect(x - .04, x + .04, 1.55, 3.15, 0x3a3c40)
-    C.wheels([-3.9, -2.55, 4.1], .52); C.box(-4.6, -2.2, .9, 3.85, 4.02, 0x3a3b3f); C.box(.6, 2.6, .9, 3.85, 4.0, 0x3a3b3f)
-    for g in (1, -1): L.bar(C.at(6.35, g * 1.15, 3.3), C.at(7.3, g * 1.42, 3.05), .07, DK); L.bar(C.at(7.3, g * 1.42, 3.05), C.at(7.25, g * 1.42, 2.35), .2, DK); C.L.det.poly([C.at(6.97, g * .75, .72), C.at(6.97, g * 1.1, .72), C.at(6.95, g * 1.1, .95), C.at(6.95, g * .75, .95)], C.d, 0xe9edf0, 'flat')
 
 def bussijaam2():
     A = [(1925.5, 1089), (1930.4, 1092.4), (1952, 1052), (1947, 1049.4)]; B = [(1931, 1092.9), (1935.6, 1095.8), (1964, 1049.5), (1958.8, 1046.6)]; y = lambda z: 20.92 + (z - 1052) * .0214
@@ -91,26 +84,6 @@ def bussijaam2():
                 u2 = u + .94 / n * .5; a, b = f(u2 - .035, .5, y(1090 - 40 * u2)), f(u2 + .035, .5, y(1090 - 40 * u2)); L.bar(a + UP * .46, b + UP * .46, .32, 0x8a6a45); L.bar(a, a + UP * .45, .07, DK); L.bar(b, b + UP * .45, .07, DK)
             e = f(u, .93, hy(u) - .35); t = (f(1, .5, 0) - f(0, .5, 0)); t /= np.linalg.norm(t); w = np.array([t[2], 0, -t[0]])
             for sg in (1, -1): L.det.poly([e + w * sg * .03 * 0 + t * -sg * .03 + w * -.3, e + t * -sg * .03 + w * .3, e + t * -sg * .03 + w * .3 + UP * .5, e + t * -sg * .03 + w * -.3 + UP * .5], -t * sg, 0x1f4f9c, 'flat'); label(L.det, lambda r, h, sg=sg: e + t * -sg * .05 + w * r * sg + UP * (.1 + h), -t * sg, str(i + 1 + (8 if P is B else 0)), .3, WH)
-    for c, d in (((1894, 1051.5), (.985, .17)), ((1893.4, 1055.4), (.985, .17)), ((1892.8, 1059.3), (.985, .17)), ((1892.2, 1063.2), (.985, .17)), ((1891.6, 1067.1), (.985, .17)), ((1889.4, 1074), (.985, .17)), ((1925.5, 1076.5), (.87, -.42)), ((1938.5, 1061.5), (.47, -.88))): coach(L, c, d, 20.4 if c[0] < 1910 else 21.1)
-    return L
-
-def flirt(L, f, s0, y, n=3):  # Stadler FLIRT of Elron: orange, dark window band, white lines, a grey nose; cars of 23.5 m
-    OR, l = 0xe2571c, 23.6
-    for i in range(n):
-        a, b = f(s0 + i * (l + .7)), f(s0 + i * (l + .7) + l); e0, e1 = i == 0, i == n - 1; C = Car(L, a, b, y, 3.3, 4.3, lean=(2.3 if e0 else 0, 2.3 if e1 else 0), nose=(1.5 if e0 else 0, 1.5 if e1 else 0), sole=.4, tw=.72)
-        C.shell(bands((0, 0x3a3d40, 'metal'), (.95, OR, 'metal'), (1.95, GL, 'glass'), (3.0, OR, 'metal'), (3.6, 0x4b4f53, 'metal')), (0x5b6064, 'metal'), lambda e, h: (GL, 'glass') if h > 1.75 and h < 3.7 else (0xdfe1df, 'metal') if h > .9 else (0x3a3d40, 'metal') if (e0 if e == 0 else e1) else (0x2a2c2e, 'metal'))
-        for x in (-6.2, 0, 6.2): C.rect(x - .75, x + .75, .95, 3.35, 0xe9eae8, 'metal', .02); C.rect(x - .5, x - .06, 1.5, 3.1, GL, 'glass', .035); C.rect(x + .06, x + .5, 1.5, 3.1, GL, 'glass', .035)
-        for e, on in ((-1, e0), (1, e1)):
-            if on: C.slant(*sorted((e * 8.4, e * 7.9)), .95, 3.6, e * 1.6, 0xf2f3f1, .022); C.slant(*sorted((e * 9.1, e * 8.9)), .95, 3.6, e * 1.6, 0xf2f3f1, .022)
-        for x in (-l / 2 + 2.6, l / 2 - 2.6): C.wheels([x - 1.1, x + 1.1], .42, 0x232527, 0x55585a)
-        C.box(-7, -2.5, 1.1, 4.3, 4.75, 0x6a6f73); C.box(2, 5.5, 1.1, 4.3, 4.7, 0x6a6f73)
-        if i == 1: L.bar(C.at(-.8, 0, 4.4), C.at(.9, 0, 5.1), .07, DK); L.bar(C.at(.9, 0, 5.1), C.at(-.4, 0, 5.75), .07, DK); L.bar(C.at(-.4, -.8, 5.75), C.at(-.4, .8, 5.75), .08, DK)
-        C.text(3.1, 3.12, .36, 'elron', 0xf2f3f1)
-        if i: q = f(s0 + i * (l + .7) - .35); C2 = Car(L, f(s0 + i * (l + .7) - .75), f(s0 + i * (l + .7) + .05), y, 2.7, 3.9, sole=.6); C2.shell(bands((0, 0x26282a, 'flat')), (0x26282a, 'flat'))
-def elron():
-    L = LM('elron', grow([(-240, -370), (-239, -370), (-239, -369)], 1), None); L.nocut = True; y = 14.52
-    T = [[(-166.61, -407.53), (-240.33, -359.23), (-293.76, -323.45)], [(-171.71, -415.73), (-246.64, -366.55), (-298.26, -330.11)], [(-221.36, -322.97), (-233.76, -314.89), (-424.79, -189.88)], [(-155.57, -390.89), (-573.49, -118.22)]]
-    for t, s in zip(T, (9, 14, 16, 108)): flirt(L, path(t)[0], s, y)
     return L
 
 def twist(L, f, s0, y, rev=False):  # PESA Twist of TLT: white, red slanted dashes along the skirt and the roof's edge, three bodies
@@ -128,28 +101,6 @@ def trammid():
     L = LM('trammid', grow([(280, 1920), (281, 1920), (281, 1921)], 1), None); L.nocut = True; y = 21.72
     import json, os                                                                       # tracks of the map with room beside them, outside the halls (picked by hand of a script, 23 Dec 2026)
     for P, s in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/trammid.json')): f, _ = path(P); twist(L, f, s, y if f(s)[1] > 1885 else 21.5)
-    return L
-
-def trolley(L, c, d, y, long=False):  # Škoda 32 Tr / 33 Tr of TLT: white, blue slanted dashes on the high roof, dark glass, the poles laid down
-    B, d = 0x1b7fd0, np.array(d, float) / np.linalg.norm(d); c = np.array(c, float); S = [(-9.2, -2.6), (-1.8, 9.2)] if long else [(-6, 6)]; p = np.array([-d[1], d[0]])
-    for i, (x0, x1) in enumerate(S):
-        e0, e1 = i == 0, i == len(S) - 1; C = Car(L, c + d * x0, c + d * x1, y, 2.55, 3.3, lean=(.12 if e0 else 0, .45 if e1 else 0), nose=(.1 if e0 else 0, .25 if e1 else 0), sole=.25)
-        C.shell(bands((0, WH, 'metal'), (1.05, GL, 'glass'), (2.65, WH, 'metal')), (0xe8eaea, 'metal'), lambda e, h: ((GL, 'glass') if h > .95 and h < 2.95 else (B, 'metal') if h < .6 else (WH, 'metal')) if (e0 if e == 0 else e1) else (DK, 'flat'))
-        l = x1 - x0; h = 3.72; C.box(-l / 2 + .7, l / 2 - 1.1, 1.12, 3.3, h, WH)
-        x = -l / 2 + .9
-        while x < l / 2 - 1.9:
-            for g in (1, -1): L.det.poly([C.at(x, g * 1.135, 3.38), C.at(x + .5, g * 1.135, 3.38), C.at(x + .68, g * 1.135, 3.64), C.at(x + .18, g * 1.135, 3.64)], C.r * g, B, 'flat')
-            x += .95
-        for x in ((-4.2, -.3, 4.7) if not long else (-1.2, 1.6) if i == 0 else (-3, .3, 4.7)): C.side(1, [(x - .62, .3), (x + .62, .3), (x + .62, 2.62), (x - .62, 2.62)], 0x22262a, 'metal', .03); C.side(1, [(x - .54, .45), (x + .54, .45), (x + .54, 2.5), (x - .54, 2.5)], GL, 'glass', .04)
-        C.slant(-l / 2 + .5, -l / 2 + 1.6, .3, 1.0, .45, B); C.text(l / 2 - 3.1 if e1 else 0, .42, .42, 'tlt', 0x14406e); C.wheels([-l / 2 + 2.6, *([l / 2 - 2.7] if e1 else [])], .48)
-        if i: C2 = Car(L, c + d * -2.65, c + d * -1.75, y, 2.3, 3.15, sole=.35); C2.shell(bands((0, 0x2b2d2f, 'flat')), (0x2b2d2f, 'flat'))
-        if e0:
-            for g in (.35, -.35): L.bar(C.at(-l / 2 + 4.6, g, 3.85), C.at(-l / 2 - .6, g, 3.98), .06, 0x3a3d40)
-TROLLEYS = []  # filled by scripts/landmarks/trollipark.json: [ x, z, dx, dz, long ]
-def trollid():
-    import json, os
-    L = LM('trollid', grow([(-1690, 530), (-1689, 530), (-1689, 531)], 1), None); L.nocut = True
-    for x, z, dx, dz, lg in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/trollipark.json')): trolley(L, (x, z), (dx, dz), 6.0, lg)
     return L
 
 def viru():
@@ -173,6 +124,22 @@ def viru():
         for x in (-W - .55, W + .55): L.box(G, x, 19.6, 1.1, 53.9, .75, F, o=L.body)
         L.box(G, 0, 72.7, 2 * W + 2.2, .9, .85, F, o=L.body)
         L.det.poly([q(-W, 74, .1), q(W, 74, .1), q(W, 76.1, .1), q(-W, 76.1, .1)], n, 0x3a3b3a, 'metal'); label(L.det, lambda r, h: q(r, 74.25 + h, .5), n, 'HOTELL VIRU', 2.1, WH)
+        for tx, r0 in (('SOKOS', -9.2), ('HOTEL VIRU', 8.2)): label(L.det, lambda r, h, r0=r0: q(r + r0, 78.2 + h, -.6), n, tx, 2.2, 0xf6f6f4)
+        c_ = [q(-2.6 + 1.45 * math.cos(math.pi * k / 10), 79.3 + 1.45 * math.sin(math.pi * k / 10), -.6) for k in range(20)]; L.det.poly(c_, n, 0xd32a2f, 'flat')
+        for x in np.arange(-14, 18, 4): L.bar(q(x, 75.8, -1), q(x, 78.2, -.8), .12, 0x6a6f71, 'metal')
+    # the house's front to Narva mnt (Martin, 23 Dec 2026: it was a bare wall): glass on the ground, a white band, a long dark window, a white fascia; the way in under its canopy
+    from town3 import Frame, shops; f = Frame(.9972, -.0750); o, q = L.body, L.det; a, b, w = 811.6, 859.2, 51.65
+    f.box(o, a, b, w - 1.1, w + .4, 15.6, 18.4, WH, 'plaster'); f.box(o, a, b, w - 1.1, w + .4, 9.7, 11.5, WH, 'plaster'); shops(q, f, 'n', a + .4, b - .4, w - .1, 11.5, 15.6, 2.9); shops(q, f, 'n', a + .4, b - .4, w - .1, 6.1, 9.7, 3.6)
+    for s in np.arange(a + 1.5, b, 7.6): f.box(o, s - .25, s + .25, w - 1, w - .5, 5.4, 9.7, 0x3a3f42, 'metal')
+    f.box(o, 826, 850, w - 8.4, w - 1.1, 9.8, 10.6, WH, 'metal', top=(0x6a6f71, 'concrete')); f.box(q, 826.3, 849.7, w - 8.2, w - 1.2, 9.76, 9.8, 0xf7f3df, 'flat', skip='nsewt')
+    for s in (827.2, 834.5, 841.5, 848.8): L.turn(f(s, w - 7.6, 5.4), [(.2, 0), (.2, 4.4)], 10, 0xc9cccc, 'metal', o=o)
+    f.text(q, 839.2, w - 8.45, 9.88, 'SOKOS HOTEL VIRU', .56, 0x2a2d30, 'n'); f.box(q, 834.6, 837.4, w - 1.3, w - 1.1, 9.95, 11.2, 0xc62a2c, 'flat', skip='s'); f.text(q, 841.6, w - 1.16, 10.2, 'VIRU', .95, 0x24272b, 'n')
+    f.box(q, 836.2, 842.2, w - .5, w - .1, 6.0, 9.2, 0x2b3034, 'metal'); f.box(q, 836.5, 841.9, w - .56, w - .5, 6.0, 8.9, 0x3a5460, 'glass')
+    f.text(q, 820, w - 1.16, 16.2, 'viru', 1.5, 0x9aa0a2, 'n')
+    # advertisements on the white end slabs, one under another
+    for a_, S in ((274.5, 81), (94.5, -73.5)):
+        L.panel(a_, S, 30, 5.4, 22, 0x1b1d20, 'flat', d=.15)
+        for k, (c, w_) in enumerate(((0xf4f4f0, 'viru'), (0xd8ab45, 'ZARA'), (0xf4f4f0, 'NIKE'), (0xe0568a, 'ARKET'))): L.text(a_, S, 46.5 - 4.9 * k, 1.35, w_, c, d=.2)
     return L
 
 def olympia():
@@ -326,16 +293,6 @@ def marjaplatvorm():
     slab((3930.2, -2230.8), (3939.4, -2253.9), (3945.5, -2248.4), (3935.9, -2224.9), [(0, 7.4), (.16, 5.25), (.82, 5.25), (1, 7.2)]); slab((3920.3, -2208.6), (3929.3, -2229.8), (3934.9, -2223.9), (3926.2, -2202.6), [(0, 7.7), (.18, 5.25), (.88, 5.25), (1, 6.3)])
     return L
 
-def eestilipud():
-    # the car park of the memorial to the victims of communism: Estonian flags on the island in the middle (number and places a guess: the orthophoto shows a row of shadows there)
-    L = LM('eestilipud', grow([(4138, -2294), (4139, -2294), (4139, -2293)], 1), None); L.nocut = True
-    for i in range(7):
-        x, z, g = 4126 + 4 * i, -2294.6 + .12 * i, 11.85 + .02 * i; L.turn((x, g - .2, z), [(.09, 0), (.05, 9.4)], 8, 0xf0f1ef, 'metal', o=L.body); L.turn((x, g + 9.2, z), [(0, 0), (.11, .1), (0, .22)], 8, 0xd9b25e, 'metal'); L.turn((x, g - .1, z), [(.3, 0), (.3, .25), (.12, .3)], 10, 0x9a9c9a, 'concrete')
-        w = lambda s: .16 * math.sin(s * 3.2 + i) * s / 2.4; k = 7
-        for j in range(3):
-            for q in range(k):
-                a, b = 2.4 * q / k, 2.4 * (q + 1) / k; y = g + 9 - .5 * j - 0; P = [np.array([x + .07 + a, y - .5 - a * .06, z + w(a)]), np.array([x + .07 + b, y - .5 - b * .06, z + w(b)]), np.array([x + .07 + b, y - b * .06, z + w(b)]), np.array([x + .07 + a, y - a * .06, z + w(a)])]; n = np.cross(P[1] - P[0], P[3] - P[0]); n /= np.linalg.norm(n); L.det.poly(P, n, (0x1f7fd1, 0x17181a, 0xf6f7f6)[j], 'flat')
-    return L
 def speedway():
     # Hipodroomi Speedway's buildings (Martin, 23 Dec 2026; the oval itself: scripts/tracks/speedway.py, src/speedway.js). Nothing like it stands there: the law here is a short oval's own look: a white
     # wall right at the outer edge, posts and cables of a catch fence leaning in over it, grass banks behind the banked bends, a grandstand at the finish, a scoring pylon in the infield.
@@ -400,4 +357,4 @@ def speedway():
         for k in range(10): label(q, lambda r, z, k=k: f(r * g * 1, e + g * 1.33, 12.5 - k * 1.2 + z), m, str(k + 1), .82, 0xffc52e)
         label(q, lambda r, z: f(r * g, e + g * 1.58, 14.8 + z), m, 'TLN', .9, 0x101214)
     return L
-ALL = dict(speedway=speedway, bussijaam2=bussijaam2, elron=elron, trammid=trammid, trollid=trollid, viru=viru, olympia=olympia, turg=turg, toll=toll, vanapagan=vanapagan, marjaplatvorm=marjaplatvorm, eestilipud=eestilipud)
+ALL = dict(speedway=speedway, bussijaam2=bussijaam2, trammid=trammid, viru=viru, olympia=olympia, turg=turg, toll=toll, vanapagan=vanapagan, marjaplatvorm=marjaplatvorm)

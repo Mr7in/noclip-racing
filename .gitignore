@@ -8,3 +8,4 @@ scripts/models/raw/
 scripts/models/out/
 vite.proxy.config.mjs
 scripts/health/latest/
+*.so

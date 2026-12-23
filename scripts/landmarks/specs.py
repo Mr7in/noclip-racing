@@ -264,6 +264,17 @@ def lennusadam():
                 x0, x1 = -17.6 + 35.2 * i / 24, -17.6 + 35.2 * (i + 1) / 24; F = L.at(a, c + (x0 + x1) / 2, 13)
                 if F: Y = lambda x: 19.1 - (x / 17.6) ** 2 * 5.6 - 13; L.flatpoly((lambda r, h, d=0, F=F, m=(x0 + x1) / 2: F[0](r - m, h, d), *F[1:]), [(x0, Y(x0) - .55), (x1, Y(x1) - .55), (x1, Y(x1)), (x0, Y(x0))], .45, W, 'concrete')
         if a == 269: L.panel(a, list(cs), 3, 34, 10.2, 0x3f4a50, 'metal')
+    # the front to the plaza and the sea (Martin, 23 Dec 2026: it was a blank wall): two light pylons, a beam between them, ten sliding doors with glass in their upper third, the shell's arch over it
+    n = 180; c = 113
+    for r in np.arange(-17.1, 17.2, 3.8):
+        L.panel(n, c + r, 2.6, 3.6, 9.5, 0x7f8689, 'metal', d=.12); L.win(n, c + r, 8.3, 3.2, 3.2, bars=(3, 3), glass=0x33424a, bar=0xb9bec0, frame=0x5f666a, d=.12); L.panel(n, c + r + 1.9, 2.6, .22, 9.5, 0x4a5054, 'metal', d=.2)
+    F = L.at(n, c, 12.7); L.box(F, 0, 0, 39.6, 1.1, .55, W, 'concrete'); L.text(n, c, 12.85, .8, 'LENNUSADAM', 0x2b3034, d=.62)
+    for i in range(-5, 6):
+        r = 2.75 * i; h = 18.9 - (r / 16) ** 2 * 5
+        if h > 14.9: L.win(n, c + r, 14.2, 2.45, h - 14.2, bars=(3, 4), glass=0x39444a, bar=0x8d9296, frame=0xcfccc2)
+    for g in (-1, 1): L.box(F, g * 20.6, -10.2, 3.2, 11.3, .5, W, 'concrete'); L.panel(n, c + g * 20.6, 9, 1.2, 1.8, 0x33424a, 'glass', d=.56); L.panel(n, c + g * 20.6, 5.2, 1.2, 1.8, 0x33424a, 'glass', d=.56)
+    for i in range(24):
+        x0, x1 = -19 + 38 * i / 24, -19 + 38 * (i + 1) / 24; Y = lambda x: 19.9 - (x / 19) ** 2 * 5.9 - 12.7; L.flatpoly(F, [(x0, Y(x0) - .5), (x1, Y(x1) - .5), (x1, Y(x1)), (x0, Y(x0))], .5, W, 'concrete')
     # the entrance to the south, the gable to the sea
     for i in range(-4, 5):
         r = 2.9 * i; h = 18.4 - (r / 15) ** 2 * 5
@@ -337,7 +348,7 @@ def bussijaam():
         if m[1] > 24.6 or m[0] > 1926 and m[2] < 1046: return 0xb4b8ba, 'metal'
         return 0x59646a, 'metal'
     L = LM('bussijaam', area('bussijaam'), skin, frac=.4); w = dict(bars=(2, 1), glass=0x27323a, bar=0xe9ebea, frame=0x3b4145, sur=0xf3f4f2, surw=.3); f = 211; OG = 0xe08a2a
-    L.win(121, rng(-1896, -1865.6, 12), 26.4, 1.5, .95, **w); L.win(121, rng(-1896, -1865.6, 12), 23.1, 1.5, .95, **w); L.win(301, rng(1872, 1900.4, 12), 26.5, 1.4, .9, **w); L.win(301, rng(1872, 1900.4, 12), 23, 1.4, .9, **w); L.win(211, [-1142.4, -1139, -1135.6, -1132.8], 26, 1.4, 1, **w)
+    import town3; town3.bus_front(L); L.win(301, rng(1872, 1900.4, 12), 26.5, 1.4, .9, **w); L.win(301, rng(1872, 1900.4, 12), 23, 1.4, .9, **w); L.win(211, [-1142.4, -1139, -1135.6, -1132.8], 26, 1.4, 1, **w)
     L.panel(f, -1101, 20.2, 80, 2.9, 0x3a4d55, 'curtain', d=.05)
     for a, b in ((-1142, -1136), (-1127.6, -1123.4), (-1123, -1116.4), (-1094, -1085.6), (-1085.2, -1076.2)): L.panel(f, (a + b) / 2, 20.3, b - a, 2.7, OG, 'metal', d=.12)
     L.band(f, -1131, -1062, 24.1, 1.1, 1.9, 0xb4b6b4, 'metal', step=69); L.pil(f, rng(-1143, -1065, 14), 19.2, .35, 4.7, .3, 0x8d9396)
@@ -579,11 +590,11 @@ ALL['piritasild'] = piritasild
 ALL['keilajogi'] = keilajogi
 ALL['obelisk'] = obelisk
 ALL['teekond'] = teekond
-import song, town2
+import song, town2, town3
 ALL['laululava'] = song.stage
 ALL['tuletorn'] = song.firetower
 ALL['raaditorn'] = song.radiotower
 ALL['vaanasild'] = song.vaana
 ALL['ripp1'] = lambda: rippsild('ripp1', (-25468, 4571), (-25460, 4602), 10.72, 10.24, .42)  # on the map's own decks
 ALL['ripp2'] = lambda: rippsild('ripp2', (-25199, 4874), (-25205.5, 4897.5), 21.47, 21.33, 0)
-ALL.update(town2.ALL)
+ALL.update(town2.ALL); ALL.update(town3.ALL)

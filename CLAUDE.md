@@ -59,6 +59,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/rocca.md` | `src/rocca-data.json`, `scripts/rocca/**` | Rocca al Mare keskus after its photos (22 Dec 2026, night) |
 | `.claude/rules/places/kopli.md` | `src/kopli.js`, `src/kopli-course.js`, `src/ships.js`, `src/ships-data.json`, `scripts/kopli/**`, `scripts/ships/**`, `scripts/models/build-ships.mjs` | Built out (22 Dec 2026); Cargo ships: src/ships.js; Kopli vigursõit: src/kopli-course.js |
 | `.claude/rules/places/mustika.md` | `src/mustika-data.json`, `scripts/mustika/**` | Mustika keskus after its photos, the open ramp to its car park (22 Dec 2026, night) |
+| `.claude/rules/fleet.md` | `src/fleet.js`, `src/fleet-data.json`, `scripts/models/fleet/**` | Parked trolleys, Elron trains, Lux Express coaches (23 Dec 2026) |
 | `.claude/rules/places/bussipark.md` | `src/bussipark.js`, `src/bussipark-course.js`, `scripts/bussipark/**`, `scripts/models/build-bus.mjs` | The depot and Bussipargi vigursõit (18 Dec 2026) |
 | `.claude/rules/places/trollipark.md` | `src/trollipark*.js`, `scripts/trollipark/**` | The trolley depot at Paldiski mnt 48 and Trollipargi vigursõit (23 Dec 2026) |
 | `.claude/rules/places/zootrain.md` | `src/zootrain.js` | The zoo's children's train one can ride (23 Dec 2026) |

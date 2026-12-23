@@ -133,3 +133,7 @@ paths:
 - Martin: "asulamärgid on Eestis sinisega, mitte punasega". Every place name is one white-on-blue board (`placeFace` in signs.js); the boards struck through in red (t 1 and 4) are left out of the list, not out of the data.
 - `lift`: a sign whose road runs over a deck stands at the deck's edge (it used to stand on the ground under it: Keila, Keila-Joa, 14 of 561). It asks for the deck to go on 12 m each way along the sign's
   direction, so a sign under a bridge that only crosses its road (Lagedi, Soodevahe) stays. It also corrects a sign put up on the coarse far ground (TALLINN on Narva mnt stood 3 m under it).
+
+## Rannamäe tee's bollards (23 Dec 2026)
+- Martin: "need postid ... võrdsete vahedega ja jookseksid ühel joonel". OSM's row lay in the drawn lane and `outOfLanes` pushed its posts out one by one. `scripts/street/rannamae.py` (run after build-streetkit.py) lays
+  the row anew, 2.45 m from the lane's smoothed middle, one every 2 m; a fourth value 1 in `bol` means placed by hand: `outOfLanes` leaves it. The walkers' half behind them: src/ground-paint.js.
