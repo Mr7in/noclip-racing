@@ -136,7 +136,7 @@ def virukeskus():
         if x > 940 and 47 < z < 108 and y < 22: return 0x5f8076, 'curtain'
         if x > 918 and .075 * x + .9972 * z > 115.9 and t[:, 1].max() > 22.5: return None
         return (0xc9cdcf, 'metal')
-    L = LM('virukeskus', A, skin, frac=.35, foot=6, split=SP); o, q, F = L.body, L.det, VK
+    L = LM('virukeskus', A, skin, frac=.35, foot=6, split=SP); L.less('viru'); o, q, F = L.body, L.det, VK  # (the map has hotel and centre in one block: the tower stood here a second time, 1 mm off the hotel's own)
     # Laikmaa street and the corner of Narva mnt: metal over an arcade of round columns, a dark canopy edge, names and posters
     for t in np.arange(29.5, 116, 7.2): L.turn(F(962.2, t, 4), [(.34, 0), (.34, 7.1)], 8, 0xc9cccc, 'metal', o=o)
     for s in np.arange(927, 960, 7.2): L.turn(F(s, 24.0, 4.6), [(.34, 0), (.34, 6.5)], 8, 0xc9cccc, 'metal', o=o)

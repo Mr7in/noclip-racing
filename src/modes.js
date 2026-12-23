@@ -7,6 +7,7 @@ import { t } from './i18n.js';
 import { DriftScore } from './driftscore.js';
 import { TLN_N, TOWNS, townOfToken, tlnCount, townCount } from './badges.js';
 import { makeLogoToken, logoTime } from './logo.js';
+import { stagger } from './reveal.js';
 import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-stations.js';
 import { CHARGERS, BRAND_TOTAL, chargerAt, nearestCharger, chargeSecs } from './charge-stations.js';
 import { WASHES, WASH_TOTAL } from './wash.js';
@@ -1198,7 +1199,7 @@ export class Game {
 		if ( this.scanT <= 0 ) {
 
 			this.scanT = 0.5;
-			this.sync( this.near.tokens, d.tokens, 420, i => ! this.found.tokens.has( i ), ( t, i ) => { const m = makeLogoToken( ( townOfToken( i ) || {} ).id ); m.position.set( t[ 0 ], t[ 2 ], t[ 1 ] ); m.userData.y = t[ 2 ]; m.userData.ph = i * 1.7; return m; } );
+			this.sync( this.near.tokens, d.tokens, 420, i => ! this.found.tokens.has( i ), ( t, i ) => { const m = makeLogoToken( ( townOfToken( i ) || {} ).id ); stagger( m ); m.position.set( t[ 0 ], t[ 2 ], t[ 1 ] ); m.userData.y = t[ 2 ]; m.userData.ph = i * 1.7; return m; } );
 
 		}
 

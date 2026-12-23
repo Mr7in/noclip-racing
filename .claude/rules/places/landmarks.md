@@ -67,3 +67,15 @@ paths:
 - **A solid that reaches into one of the map's passages gets a wall across it** (passageCaps): keep canopies and columns clear of the Gonsiori underpass (s 904.2..938.9, t < 213.8, under 12.1) and the arcade's pavement (s 886.2..890.8, under 10.1).
 - `L.P` must also cover the photo model's own canopies, or its blurred walls hang in front of the shop windows (seen only with /api passed on: scripts/perf/serve.mjs).
 - **Not seen / estimated**: the shop windows' rhythm, posts under Laikmaa's canopy, the courtyard side.
+
+## Walls drawn twice, one shader for all (24 Dec 2026)
+- Martin: hotel Viru's end wall shimmers, other facades too, and coming there the game stood still for 3 s. `stall` events of that minute: `render` 1.8 s and 6.5 s.
+- **The same map block in two landmarks**: the map has hotel and centre as one block, so `viru` and `virukeskus` both drew the tower, 16 500 m2 within 1 mm in two colours.
+  `L.less('viru')` in the second one's spec drops what the first one's baked .bin already draws (build the first one first). `node scripts/landmarks/overlap.mjs` (first in npm test) fails
+  over 6 m2 shared by two landmarks; `-v` also lists two colours in one plane of one landmark (`GAP=0.006` for real fights only: at most 33 m2, 24 Dec).
+- **Passages closed twice**: world.js closed its cut (ceiling, side walls) where a landmark had taken the block away and closes it itself (`open`): the Gonsiori underpass, Balti jaam's ways. Now left to the landmark.
+- **One material, one program** (`material()`): the foot of the haze is a number a corner (`lk.y`), the origin comes from the matrix. Before it was a program a foot height: 6, 12, 30, 60 m compiled one after another on the way into
+  town. An unseen mesh puts it among those compiled behind the loading screen. Kristiine to Viru headless: 4 landmark programs on the way -> 0, compiles on a drawn frame 12 -> 6 (the TLN tokens are staggered now as well, modes.js).
+  Not proven to be the whole of the stall: watch `stall` events near Viru.
+- **Garages** (malls.js `buildGarage`): the coloured strip on every parapet stood in one plane with the panel (Ülemiste, 268 m2, all sides, all decks); the panel ends under it now.
+- Pictures of one place at a time: two headless browsers on tier 4 run the box out of memory.

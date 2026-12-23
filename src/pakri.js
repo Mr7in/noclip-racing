@@ -83,7 +83,7 @@ export const HAZE = foot => `
 {
 	float pkD = length( vAerRay ), pkY = cameraPosition.y + vAerRay.y;
 	float pkK = max( 1.0 - exp( - pkD / 9000.0 ), smoothstep( 2900.0, 3900.0, pkD ) ); // (the camera sees 4 km)
-	pkK = max( pkK, smoothstep( fogNear, fogFar, vFogDepth ) * ( 1.0 - smoothstep( ${ ( foot - 8 ).toFixed( 1 ) }, ${ ( foot + 14 ).toFixed( 1 ) }, pkY ) ) );
+	pkK = max( pkK, smoothstep( fogNear, fogFar, vFogDepth ) * ( 1.0 - smoothstep( ${ typeof foot === 'string' ? foot + ' - 8.0, ' + foot + ' + 14.0' : ( foot - 8 ).toFixed( 1 ) + ', ' + ( foot + 14 ).toFixed( 1 ) }, pkY ) ) );
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * aerTint( vAerRay ), pkK );
 }
 #endif

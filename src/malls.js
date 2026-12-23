@@ -1239,7 +1239,8 @@ export class Malls {
 			// the edge the ramp comes down onto stays open
 			if ( feet.some( f => f.at( ( a[ 0 ] + c[ 0 ] ) / 2, ( a[ 1 ] + c[ 1 ] ) / 2 ) !== null ) ) continue;
 			B.wall( 'concIn', a[ 0 ], a[ 1 ], c[ 0 ], c[ 1 ], y - 0.3, y - 0.3, top, top, 3, 0, null, true );
-			B.wall( 'stripe', a[ 0 ], a[ 1 ], c[ 0 ], c[ 1 ], y + 0.6, y + 0.6, y + 0.85, y + 0.85, 1, 0, null, false );
+			const sl = 0.02 / ( Math.hypot( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ] ) || 1 ), sx = ( a[ 1 ] - c[ 1 ] ) * sl, sz = ( c[ 0 ] - a[ 0 ] ) * sl; // 2 cm in front of the wall, or the two flicker
+			B.wall( 'stripe', a[ 0 ] + sx, a[ 1 ] + sz, c[ 0 ] + sx, c[ 1 ] + sz, y + 0.6, y + 0.6, y + 0.85, y + 0.85, 1, 0, null, false );
 
 		}
 
@@ -1287,10 +1288,11 @@ export class Malls {
 
 				const [ a, b ] = [ P( ...corners[ i ] ), P( ...corners[ ( i + 1 ) % 4 ] ) ];
 				const h = top ? PARAPET : 1.05;
+				// the panel ends where the coloured strip on its top begins: they stood in one plane and flickered (24 Dec 2026)
 				// outside faces: corners run counter-clockwise in (a, c) = right-handed?: draw both ways to be safe
-				B.wall( 'clad', a[ 0 ], a[ 1 ], b[ 0 ], b[ 1 ], y - SLAB - 0.1, y - SLAB - 0.1, y + h, y + h, 6, 0, y - SLAB, true );
-				B.wall( 'clad', b[ 0 ], b[ 1 ], a[ 0 ], a[ 1 ], y - SLAB - 0.1, y - SLAB - 0.1, y + h, y + h, 6, 0, y - SLAB, false );
-				B.wall( 'accent', a[ 0 ], a[ 1 ], b[ 0 ], b[ 1 ], y + h - 0.12, y + h - 0.12, y + h, y + h, 1, 0, null, false );
+				B.wall( 'clad', a[ 0 ], a[ 1 ], b[ 0 ], b[ 1 ], y - SLAB - 0.1, y - SLAB - 0.1, y + h - 0.12, y + h - 0.12, 6, 0, y - SLAB, true );
+				B.wall( 'clad', b[ 0 ], b[ 1 ], a[ 0 ], a[ 1 ], y - SLAB - 0.1, y - SLAB - 0.1, y + h - 0.12, y + h - 0.12, 6, 0, y - SLAB, false );
+				B.wall( 'accent', a[ 0 ], a[ 1 ], b[ 0 ], b[ 1 ], y + h - 0.12, y + h - 0.12, y + h, y + h, 1, 0, null, true );
 				B.wall( 'accent', b[ 0 ], b[ 1 ], a[ 0 ], a[ 1 ], y + h - 0.12, y + h - 0.12, y + h, y + h, 1, 0, null, false );
 
 			}
