@@ -168,7 +168,7 @@ def virukeskus():
     F.box(o, 803.5, 813.6, 98, 113, 11.6, 14.9, 0xe4e6e4, 'metal', top=(0x7b7f80, 'concrete')); F.box(q, 803.4, 803.5, 98.4, 112.6, 11.6, 11.75, 0xffffff, 'flat')
     for t in (98.7, 112.3): F.box(o, 803.8, 804.5, t - .35, t + .35, 7.0, 11.6, 0xdfe1df, 'metal')
     F.box(q, 813.1, 813.4, 99.5, 111.5, 7.4, 11.4, 0x1c2328, 'glass', skip='e'); vkeskus(q, F, 'w', 803.4, 105.5, 12.0, 2.2, 0x3c4347)
-    for t in (90.5, 93.2, 95.9): L.bar(F(801.5, t, 6.8), F(801.0, t, 15.2), .12, 0xc9cccc, 'metal'); q.poly([F(801.2, t, 9.6), F(801.2, t + 1.2, 9.6), F(801.05, t + 1.2, 14.8), F(801.05, t, 14.8)], -F.u, 0xd2256f, 'flat'); F.text(q, 801.0, t + .62, 11.8, 'viru', .5, 0xffffff, 'w')
+    for t in (90.5, 93.2, 95.9): L.bar(F(801.5, t, 6.8), F(801.0, t, 15.2), .12, 0xc9cccc, 'metal'); p = F(801.05, t, 14.8); L.flag(p[0], p[2], 14.8, 1.2, 'viru', 5.2, .1)
     # the inner office wing: its roof edge; lights along the car deck
     # the gallery over Gonsiori street to Kaubamaja: a glass box on four pairs of columns, the street runs under it
     F.box(o, 906.4, 936.8, 177.8, 215.8, 11.9, 18.4, 0x49636f, 'curtain', top=(0x54585a, 'concrete')); F.box(q, 906.1, 937.1, 177.8, 215.8, 11.5, 12.3, MET2, 'metal', skip='bt'); F.box(q, 906.1, 937.1, 177.8, 215.8, 17.9, 18.8, MET2, 'metal', skip='bt')
@@ -321,9 +321,6 @@ def eestilipud():
     Y = json.load(open(os.path.join(HERE, 'flags-y.json')))
     for i in range(N):
         x, z = A + (B - A) * i / (N - 1); g = float(np.interp(i / (N - 1), np.linspace(0, 1, len(Y)), Y)); L.turn((x, g - .3, z), [(.1, 0), (.05, 9.6)], 8, 0xf0f1ef, 'metal', o=L.body); L.turn((x, g + 9.3, z), [(0, 0), (.11, .1), (0, .22)], 8, 0xd9b25e, 'metal'); L.turn((x, g - .2, z), [(.32, 0), (.32, .4), (0, .4)], 10, 0xa8a59c, 'concrete')
-        w = lambda s: .17 * math.sin(s * 3.1 + i * 1.3) * s / 2.4; e = np.array([.96, 0, .28]); m_ = np.array([-.28, 0, .96]); k = 7
-        for j in range(3):
-            for q in range(k):
-                a, b = 2.6 * q / k, 2.6 * (q + 1) / k; y = g + 9.2 - .55 * j; o = np.array([x, 0, z]) + e * .07; P = [o + e * a + m_ * w(a) + UP * (y - .55 - a * .07), o + e * b + m_ * w(b) + UP * (y - .55 - b * .07), o + e * b + m_ * w(b) + UP * (y - b * .07), o + e * a + m_ * w(a) + UP * (y - a * .07)]; n = np.cross(P[1] - P[0], P[3] - P[0]); L.det.poly(P, n / np.linalg.norm(n), (0x1f7fd1, 0x17181a, 0xf6f7f6)[j], 'flat')
+        L.flag(x, z, g + 9.2, 2.6)
     return L
 ALL = dict(perroonid=perroonid, virukeskus=virukeskus, kaubamaja=kaubamaja, euroopamaja=euroopamaja, lennulaevad=lennulaevad, eestilipud=eestilipud)

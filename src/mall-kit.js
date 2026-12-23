@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildCloth } from './flags.js';
 
 // The facade kit of the shopping centres (Martin, 22 Dec 2026: "Kristiine must look like the real one; make a rule for all of
 // Tallinn's centres"). A centre's masses, decks and ramps are blocks of malls.js; what makes it that centre (fins, canopies,
@@ -44,7 +45,7 @@ function punch( g, y0, w, h ) {
 export function mallFacade( malls, B, d, gy ) {
 
 	const U = d.frame.u, V = d.frame.v, F = ( u, v ) => [ u * U[ 0 ] + v * V[ 0 ], u * U[ 1 ] + v * V[ 1 ] ];
-	const body = { p: [], c: [] }, glow = { p: [], c: [] }, text = [], dots = [], col = new THREE.Color();
+	const body = { p: [], c: [] }, glow = { p: [], c: [] }, text = [], dots = [], flags = [], col = new THREE.Color();
 	// four corners counter-clockwise from the front, each [ u, v, y ]
 	const quad = ( L, q, c, hard, both ) => {
 
@@ -141,6 +142,7 @@ export function mallFacade( malls, B, d, gy ) {
 
 		} else if ( e.t === 'dots' ) dots.push( { R: run( e.a, e.b, e.n ), y0: e.y0, y1: e.y1, s0: e.s0 || 0, o: e.o ?? 0.06 } ); // sheets with punched holes: a swarm drawn in the names' atlas; s0: metres into the pattern
 		else if ( e.t === 'tri' ) { for ( const [ u, v, y ] of e.p ) { const [ x, z ] = F( u, v ); L.p.push( x, y, z ); col.set( e.c ); L.c.push( col.r, col.g, col.b ); } }
+		else if ( e.t === 'flag' ) { const [ x, z ] = F( ...e.at ); flags.push( { x, z, top: e.top, w: e.w, code: e.c } ); } // a cloth on a pole of the facade's own ('bar'): src/flags.js
 		else if ( e.t === 'quad' ) quad( L, e.p, e.c, e.hard, e.both );
 		else if ( e.t === 'slab' ) slab( L, run( e.a, e.b, e.n ), 0, Math.hypot( e.b[ 0 ] - e.a[ 0 ], e.b[ 1 ] - e.a[ 1 ] ), e.y0, e.y1, e.o0 ?? 0, e.o ?? 0.12, e.c, e.hard );
 		else if ( e.t === 'bar' ) for ( let i = 0; i + 1 < e.p.length; i ++ ) bar( L, e.p[ i ], e.p[ i + 1 ], e.s, e.c, e.hard );
@@ -178,6 +180,7 @@ export function mallFacade( malls, B, d, gy ) {
 	const geo = L => { const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( L.p, 3 ) ); g.setAttribute( 'color', new THREE.Float32BufferAttribute( L.c, 3 ) ); g.computeVertexNormals(); return g; };
 	if ( body.p.length ) mesh( geo( body ), lift( new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.62, metalness: 0.05 } ), d.style.lift || 0 ), true );
 	if ( glow.p.length ) mesh( geo( glow ), new THREE.MeshBasicMaterial( { vertexColors: true } ), false );
+	if ( flags.length ) out.push( buildCloth( flags ) );
 	if ( text.length || dots.length ) {
 
 		const W = 1024, RH = 64, c = document.createElement( 'canvas' ), cells = new Map(), g = c.getContext( '2d' );

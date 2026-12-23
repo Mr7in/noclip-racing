@@ -57,7 +57,7 @@ paths:
   a bridge deck or under one (`decked`): it is not clear which level it stands on.
 - Flags on lamps (flags.js `buildLampFlags`), as Tallinn hangs them (Martin's picture, 10 Dec 2026): a grey clamp at 4.2 m, two
   short sockets along the street, a wooden staff in each at 45 degrees, a 0.95 x 0.6 m flag on each with its hoist along the
-  staff (top stripe at the tip) and the fly hanging down. One holder a lamp (`flagLamps`: Pirita bridge lists its lamps twice). Estonian flags on every lamp along Nõmme tee (Martin) and
+  staff (top stripe at the tip) and the cloth hanging by its own weight (flags.md). One holder a lamp (`flagLamps`: Pirita bridge lists its lamps twice). Estonian flags on every lamp along Nõmme tee (Martin) and
   Mustamäe's main streets (Ehitajate, Mustamäe, Akadeemia tee, Sõpruse pst, E. Vilde tee: the district keeps flags on its street
   posts), Tallinn flags on both sides of Pirita bridge's median lamps (Martin). A flag waits for its lamp (roads.js prop type 1) to
   be built (`lampFlagsTry`) and goes down with it. Add streets in FLAG_STREETS.

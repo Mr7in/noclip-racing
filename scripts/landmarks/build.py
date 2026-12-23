@@ -18,7 +18,7 @@ class Out:
 class LM:
     face = 0; nocut = False
     def __init__(s, id, P, skin, foot=0, frac=.6, photo=False, split=()):
-        s.id = id; s.P = P; s.foot = foot; s.body = Out(); s.det = Out(); s.miss = 0
+        s.id = id; s.P = P; s.foot = foot; s.body = Out(); s.det = Out(); s.miss = 0; s.flags = []
         T, K, N = (np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros((0, 3))) if skin is None else shape_photo(P) if photo else shape(P, frac); used = []
         for y in split: T, K, N = hsplit(T, K, N, y)
         # one plane, one colour: the photo's colour is the mean over every triangle lying in the same plane
@@ -153,6 +153,8 @@ class LM:
         for t3 in shapely.constrained_delaunay_triangles(U).geoms:
             c = list(t3.exterior.coords)[:3]; s.det.tri(*[put(p[0] - (x0 + x1) / 2, p[1] - h / 2, d) for p in c], n, col, 'flat')
     # ---- free pieces
+    def flag(s, x, z, top, w, code='ee', t=0, off=.06):  # the cloth moves, so it is not baked: src/flags.js flies it from the pole drawn here (top: its upper edge, w along the fly, t high)
+        s.flags.append(dict(x=round(float(x), 2), z=round(float(z), 2), top=round(float(top), 2), w=w, code=code, off=off, **({'t': t} if t else {})))
     def prism(s, P, y0, y1, col, kind='plaster', top=None, o=None):
         o = o or s.body; pl = Polygon(P); P = list(pl.exterior.coords)[:-1]; ccw = pl.exterior.is_ccw
         for i in range(len(P)):
@@ -190,6 +192,7 @@ class LM:
         print(f'{s.id}: body {H[1] // 3} tris, details {H[3] // 3}, {len(B) // 1024} KB, missed {s.miss}', flush=True)
         d = dict(id=s.id, x=cx, z=cz, r=round(r + 1), v=hashlib.sha1(B).hexdigest()[:8], cut=[] if s.nocut else convex(s.P.buffer(.15, join_style=2)))
         if s.foot: d['foot'] = s.foot
+        if s.flags: d['flags'] = s.flags
         return d
 if __name__ == '__main__':
     import specs

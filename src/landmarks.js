@@ -4,6 +4,7 @@ import DATA from './landmarks-data.json';
 import { HAZE, lift } from './pakri.js';
 import { cutMesh, passageCaps, boxBounds } from './passages.js';
 import { stagger } from './reveal.js';
+import { buildCloth } from './flags.js';
 
 // Tallinn's landmarks (Martin's list, 22 Dec 2026): the measured shape of the photo model with clean materials (limestone, plaster, tiles, sheet
 // metal, glass) and windows, doors and ornaments drawn where the photographs have them, instead of a grey block with a blurred photo on it.
@@ -143,6 +144,7 @@ export class Landmarks {
 		const group = d.group = new THREE.Group(); group.position.copy( at );
 		const add = ( geo, shade ) => { const o = new THREE.Mesh( geo, m ); o.castShadow = shade; o.receiveShadow = true; if ( ! shade ) o.userData.sh = 1; group.add( o ); return o; };
 		if ( g ) add( g, true ); if ( det.index.length ) d.det = add( this.geo( this.open( det, bx, d, false ) ), false );
+		if ( d.flags ) { const c = buildCloth( d.flags.map( f => ( { ...f, x: f.x - d.x, z: f.z - d.z } ) ) ); group.add( c ); } // the flags on its poles
 		group.updateMatrixWorld( true );
 		if ( ! g ) { group.visible = false; this.scene.add( group ); stagger( group ); d.state = 2; return; } // water only: nothing solid
 		const sg = new THREE.BufferGeometry(); sg.setAttribute( 'position', new THREE.BufferAttribute( g.attributes.position.array, 3 ) ); sg.setIndex( new THREE.BufferAttribute( g.index.array.slice(), 1 ) );

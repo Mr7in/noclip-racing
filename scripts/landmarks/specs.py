@@ -147,9 +147,7 @@ def toompea():
     for a in range(20, 360, 60):
         A = math.radians(a); S = hx * math.cos(A) - hz * math.sin(A); L.hole(a, S, 74, .5, 1.5, 'flat'); L.hole(a, S, 62, .4, 1.4, 'flat')
     L.turn((hx, top - 1.5, hz), [(.16, 0), (.09, 13)], 8, 0xe9e9e6, 'flat')
-    for i, c3 in enumerate((0x2f7fd0, 0x16181b, 0xf4f4f2)):  # sinimustvalge
-        y = top + 11.2 - i * 1.0; P = [np.array([hx + r * .95, y + d, hz + .35 * math.sin(r * 1.1) - r * .3]) for r, d in ((0, 0), (1.7, 0), (3.4, 0), (5, 0))]
-        for u, v in zip(P, P[1:]): L.det.poly([u - [0, 1.0, 0], v - [0, 1.0, 0], v, u], np.array([.3, 0, .95]), c3, 'flat')
+    L.flag(hx, hz, top + 11.2, 5, off=.12)  # sinimustvalge
     return L
 
 def margareeta():
@@ -484,7 +482,7 @@ def keilajoa():
     for a in range(0, 360, 45):
         A = math.radians(a); S = cx * math.cos(A) - cz * math.sin(A); L.win(a, S, top - 7.4, .95, 2, 'round', bars=(2, 2), sur=WH, bar=0x6b4a2c, frame=0x7a5530); L.win(a, S, top - 4.2, .8, .8, 'round', bars=(1, 1), sur=WH, frame=0x7a5530)
     L.turn((cx, top, cz), [(.08, 0), (.05, 8.5)], 6, 0xf0f0ee, 'flat')
-    for i, c3 in enumerate((0x2f7fd0, 0x16181b, 0xf4f4f2)): y = top + 8.2 - i * .55; L.det.poly([np.array(p, float) for p in ((cx, y - .55, cz), (cx + 2.4, y - .7, cz + .5), (cx + 2.4, y - .15, cz + .5), (cx, y, cz))], np.array([-.2, 0, .98]), c3, 'flat')
+    L.flag(cx, cz, top + 8.2, 2.6, off=.07)
     return L
 
 def rippsild(id, a, b, ya, yb, arch):  # one of the two hanging footbridges of Keila-Joa's park: iron posts, chains, a plank deck

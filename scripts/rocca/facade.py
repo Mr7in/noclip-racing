@@ -161,13 +161,14 @@ def facade( uv_of ):
 	add( 'sign', s = 'GYM!', at = P( - 4851.5, 1141.4 ), n = EN, y = 12.3, w = 4.6, h = 1.4, fg = WHITE, o = 0.15, big = 2 )
 	for z in ( 1140.2, 1143.0 ): add( 'bar', p = [ [ *P( - 4851.3, z ), 5.4 ], [ *P( - 4851.3, z ), 8.4 ] ], s = 0.35, c = '#f0e616', glow = 1 )
 
-	# ---- the flag poles in front ----
+	# ---- the flag poles in front (the cloth: src/flags.js, codes of its PLAIN) ----
+	PLAIN = { '#1f8c84': 'p0', '#3b6fc4': 'p1', '#e8c62a': 'p2', '#7fb2e0': 'p3' }
 	for p, c in [ ( v, '#1f8c84' ) for v in ( 518, 566, 616, 668, 717, 767 ) ] + [ ( 1287, '#3b6fc4' ), ( 1332, '#e8c62a' ), ( 1380, '#7fb2e0' ) ]:
 		u = r2( X( p ) ); g = ground( u ); add( 'bar', p = [ [ u, - 968.3, r2( g - 0.4 ) ], [ u, - 968.3, r2( g + 14 ) ] ], s = 0.13, c = '#e4e7e9', hard = 1 )
-		add( 'quad', p = [ [ u, - 968.3, r2( g + 12.2 ) ], [ u + 1.5, - 968.1, r2( g + 11.9 ) ], [ u + 1.5, - 968.1, r2( g + 13.5 ) ], [ u, - 968.3, r2( g + 13.9 ) ] ], c = c, both = 1 )
+		add( 'flag', at = [ u, - 968.3 ], top = r2( g + 13.9 ), w = 2.4, c = PLAIN[ c ] )
 	for p in ( 47, 240, 437, 645, 868 ):
 		u = r2( Z( p / 4 ) ); g = ground( u ); add( 'bar', p = [ [ u, - 969.2, r2( g - 0.4 ) ], [ u, - 969.2, r2( g + 14 ) ] ], s = 0.13, c = '#e4e7e9', hard = 1 )
-		add( 'quad', p = [ [ u, - 969.2, r2( g + 12.2 ) ], [ u + 1.5, - 969.0, r2( g + 11.9 ) ], [ u + 1.5, - 969.0, r2( g + 13.5 ) ], [ u, - 969.2, r2( g + 13.9 ) ] ], c = '#1c7a4c', both = 1 )
+		add( 'flag', at = [ u, - 969.2 ], top = r2( g + 13.9 ), w = 2.4, c = 'p4' )
 
 	# ---- the totem at the Haabersti junction: a dark shaft of four faces, a ring round its head (lidar: 11 m across, top 26.6) ----
 	tu, tw = uv_of( - 4808.5, 1257.0 ); h = 2.1

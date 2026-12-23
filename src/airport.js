@@ -1,3 +1,4 @@
+import { buildFlags } from './flags.js';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -588,17 +589,12 @@ export class Airport {
 		const ms = new THREE.Mesh( side, new THREE.MeshStandardMaterial( { map: hazard, roughness: 0.7, side: THREE.DoubleSide } ) );
 		this.group.add( mf, ms );
 		// two tall flags at the lip so the kicker shows from far away down the runway
-		const pole = new THREE.CylinderGeometry( 0.08, 0.08, 6, 6 ).translate( 0, 3, 0 );
-		const flag = new THREE.PlaneGeometry( 1.6, 1 ).translate( 0.8, 5.4, 0 );
-		const pm = new THREE.MeshStandardMaterial( { color: 0xdddddd } ), fm = new THREE.MeshStandardMaterial( { color: 0xff6a00, side: THREE.DoubleSide, emissive: 0x401800 } );
-		for ( const v of [ - hw - 1, hw + 1 ] ) {
+		this.group.add( buildFlags( [ - hw - 1, hw + 1 ].map( v => {
 
 			const x = r.lx - r.dz * v, z = r.lz + r.dx * v;
-			const g = new THREE.Group(); g.add( new THREE.Mesh( pole, pm ), new THREE.Mesh( flag, fm ) );
-			g.position.set( x, hY( x, z ), z );
-			this.group.add( g );
+			return { x, z, y: hY( x, z ), h: 6, w: 1.9, code: 'p5' };
 
-		}
+		} ) ).group );
 
 	}
 

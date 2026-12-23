@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { buildFlags } from './flags.js';
+import { buildFlags, rippling } from './flags.js';
 import { rampY, parkY, inPark, ceilY, CEIL, parkClear, rampCells, rampOver, buildPark } from './vabaduse-park.js';
 
 // Vabaduse väljak (Freedom Square), built by hand (Martin, 7 Dec 2026: "tee Vabaduse väljak täiesti ilusti korda").
@@ -645,7 +645,7 @@ export class Vabaduse {
 			roof: new THREE.MeshStandardMaterial( { map: roofTex(), vertexColors: true, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide } ),
 			pane: new THREE.MeshStandardMaterial( { color: 0xa9c4b8, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false } ), // clear glass, a touch green
 			glass: new THREE.MeshStandardMaterial( { color: 0x6a9cc4, roughness: 0.08, metalness: 0.45, emissive: 0x16324a, transparent: true, opacity: 0.8 } ),
-			banner: new THREE.MeshStandardMaterial( { map: bannerTex(), roughness: 0.92, side: THREE.DoubleSide } ),
+			banner: rippling( new THREE.MeshStandardMaterial( { map: bannerTex(), roughness: 0.92, side: THREE.DoubleSide } ), BANNER.w, BANNER.h, 0.11 ),
 			inscr: new THREE.MeshStandardMaterial( { map: inscriptionTex(), roughness: 0.4, metalness: 0.1 } ),
 			stop: new THREE.MeshBasicMaterial( { map: stopTex() } ),
 			dark: new THREE.MeshLambertMaterial( { color: 0x15171a } ),
@@ -1093,7 +1093,7 @@ export class Vabaduse {
 		const [ a, b ] = VV10, L = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), ux = ( b[ 0 ] - a[ 0 ] ) / L, uz = ( b[ 1 ] - a[ 1 ] ) / L;
 		const nx = - uz, nz = ux; // out of the building (towards the square, +z)
 		const off = 0.7, s = BANNER.from + BANNER.w / 2, y = this.base( a[ 0 ] + ux * s + nx * 3, a[ 1 ] + uz * s + nz * 3 ) + BANNER.y0 + BANNER.h / 2;
-		const geo = new THREE.PlaneGeometry( BANNER.w, BANNER.h, 24, 2 ), p = geo.attributes.position;
+		const geo = new THREE.PlaneGeometry( BANNER.w, BANNER.h, 40, 8 ), p = geo.attributes.position;
 		for ( let k = 0; k < p.count; k ++ ) p.setZ( k, Math.sin( p.getX( k ) * 0.9 ) * 0.06 + Math.sin( p.getX( k ) * 2.3 + 1 ) * 0.03 ); // the cloth is not quite flat
 		geo.computeVertexNormals();
 		const m = new THREE.Mesh( geo, this.mats.banner );

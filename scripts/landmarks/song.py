@@ -126,11 +126,8 @@ def stage():
     for e in (-1.35, 1.35): d.poly([P(e - 1.1, 17.6 - 20 + .05, rake(20) + .25), P(e + 1.1, 17.6 - 20 + .05, rake(20) + .25), P(e + 1.1, 17.6 - 20 + .05, y1 - .35), P(e - 1.1, 17.6 - 20 + .05, y1 - .35)], n, 0x20262b, 'glass')
     return L
 
-def flag(L, c, y, h, w=3.6, along=(.8, .6)):  # a mast from y, h high, the Estonian flag at its top: two-sided, a little swell
-    c = np.array(c, float); L.turn((c[0], 0, c[1]), [(.09, y), (.05, y + h), (0, y + h + .1)], 6, 0xf2f2f0, 'flat'); u = np.array([along[0], 0, along[1]]); u /= np.linalg.norm(u); n = np.array([-u[2], 0, u[0]]); H = w * 7 / 11; k = 6
-    f = lambda x, z: np.array([c[0], y + h - .15 - z, c[1]]) + u * x + n * (.16 * math.sin(x * 2.1) * x / w) - UP * (.1 * x / w)
-    for j, col in enumerate((0x1f73d1, 0x111315, 0xf6f6f4)):
-        for i in range(k): a, b = w * i / k, w * (i + 1) / k; z0, z1 = H * j / 3, H * (j + 1) / 3; L.det.poly([f(a, z1), f(b, z1), f(b, z0), f(a, z0)], n, col, 'flat')
+def flag(L, c, y, h, w=3.6):  # a mast from y, h high, the Estonian flag at its top
+    L.turn((c[0], 0, c[1]), [(.09, y), (.05, y + h), (0, y + h + .1)], 6, 0xf2f2f0, 'flat'); L.flag(c[0], c[1], y + h - .15, w)
 
 def firetower():
     x0, x1, z0, z1 = 3813.1, 3818.1, -965., -958.6; G = 10.6
