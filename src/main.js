@@ -63,8 +63,8 @@ import { Signs } from './signs.js';
 import { Harbour } from './harbour.js';
 import { Vanasadam, sadamTracks, sadamClear } from './vanasadam.js';
 import { Trollipark, trolliTracks, trolliClear, trolliKeepOut } from './trollipark.js';
-import { Speedway } from './speedway.js';
-import { ZooTrain } from './zootrain.js';
+import { Speedway, wayAt as speedwayWay } from './speedway.js';
+import { ZooTrain, zooTrackClear } from './zootrain.js';
 import { Bussipark, bussiparkTracks, bussiparkClear, bussiparkKeepOut } from './bussipark.js';
 import { Kristiine, kristiineTracks, kristiineClear } from './kristiine.js';
 import { Kopli, kopliTracks, kopliClear, kopliKeepOut } from './kopli.js';
@@ -782,7 +782,7 @@ const landmarks = new Landmarks( world, scene ); // the landmarks of Martin's li
 const laane = new Laane( world, scene ); // Keila church, the An-12 at Keila, the footbridge at Vääna-Jõesuu (src/laane.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
 const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
-world.treeClear = placeClear; roads.clearAt = ( x, z ) => placeClear( x, z ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
+world.treeClear = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 5 ); roads.clearAt = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 0.5 ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
 // places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts): the map's paved areas under them are left out
 roads.over = ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airport.over, fuel.over, vabaduse.over, ...KARTS.map( k => k.over ) ] ); // (and the kart tracks' asphalt, Vabaduse väljak's cover)
@@ -4573,7 +4573,8 @@ function readInput( dt ) {
 	// an empty tank (free roam only): the car creeps on its reserve, 30 km/h at most, so the next station can always be reached
 	if ( game.empty && ! game.run && vehicle.gear !== - 1 ) ctl.throttle = Math.abs( vehicle.speed ) * 3.6 > 30 ? 0 : Math.min( ctl.throttle, 0.45 );
 	// a self-service wash: the car stands while the player aims the gun; the steering turns the view, the throttle ends it
-	washRaw.throttle = ctl.throttle; washRaw.brake = ctl.brake; washRaw.steer = ctl.steer; washRaw.handbrake = ctl.handbrake;
+	if ( zooTrain.riding ) { washRaw.throttle = rate( washRaw.throttle, gas, 4, 8 ); washRaw.brake = rate( washRaw.brake || 0, brk, 5, 10 ); } else { washRaw.throttle = ctl.throttle; washRaw.brake = ctl.brake; } // (the train's pedals ramp on their own: the car's are held at nought below)
+	washRaw.steer = ctl.steer; washRaw.handbrake = hand;
 	if ( zooTrain.riding ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; } // on the zoo's train: the car waits, washRaw drives the train
 	if ( wash.gun ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; }
 	game.gas = ctl.throttle; game.brk = ctl.brake;
@@ -6093,7 +6094,11 @@ function updateCockpit( dt ) {
 
 }
 
+const driven = () => zooTrain.riding ? zooTrain.body : vehicle; // whom the camera follows and the speedometer reads: the car, or the zoo's train
 function updateCamera( dt ) {
+
+	const vehicle = driven();
+
 
 	postMat.uniforms.uRush.value = 0; // (set again below while driving)
 
@@ -6125,7 +6130,6 @@ function updateCamera( dt ) {
 
 	}
 
-	if ( zooTrain.riding ) { zooTrain.camera( camera ); camPos.copy( camera.position ); camLook.copy( p ); return; } // riding the zoo's train (src/zootrain.js)
 	if ( wash.gun ) { wash.camera( camera, vehicle, dt ); camPos.copy( camera.position ); camLook.copy( p ); return; } // a self-service wash: round the car, turned with the steering
 
 	if ( game.cine ) {
@@ -6186,7 +6190,7 @@ function updateCamera( dt ) {
 	let dy = yaw - camYaw;
 	dy = Math.atan2( Math.sin( dy ), Math.cos( dy ) );
 	camYaw += dy * Math.min( 1, dt * 4 );
-	const c = CAMS[ S.cam ];
+	let c = CAMS[ S.cam ]; if ( zooTrain.riding && ( c.cockpit || c.hood || c.bumper ) ) c = CAMS[ 5 ];
 	orbit.idle += dt;
 	if ( lookHeld ) orbit.idle = 0; // the view stays where you hold it
 	if ( orbit.idle > 1.6 && Math.abs( vehicle.speed ) > 2 ) {
@@ -6389,7 +6393,7 @@ function drawTachoBar() {
 	c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect( 136, 22, 2, H - 44 );
 	// speed
 	c.textAlign = 'right'; c.font = `600 92px ${FONT}`; c.fillStyle = '#ffffff';
-	c.fillText( Math.round( Math.abs( vehicle.speed ) * 3.6 ), 318, H / 2 + 6 );
+	c.fillText( Math.round( Math.abs( driven().speed ) * 3.6 ), 318, H / 2 + 6 );
 	c.textAlign = 'left'; c.font = `500 22px ${FONT}`; c.fillStyle = '#8d939c';
 	c.fillText( 'KM/H', 328, H / 2 + 30 );
 	c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect( 398, 22, 2, H - 44 );
@@ -6497,7 +6501,7 @@ function drawTacho() {
 	c.fillText( g, cx, cy + 86 );
 	c.fillStyle = '#ffffff';
 	c.font = `600 54px ${FONT}`;
-	c.fillText( Math.round( Math.abs( vehicle.speed ) * 3.6 ), cx, cy + 166 );
+	c.fillText( Math.round( Math.abs( driven().speed ) * 3.6 ), cx, cy + 166 );
 	c.font = `500 20px ${FONT}`;
 	c.fillStyle = '#8d939c';
 	c.fillText( 'KM/H', cx, cy + 200 );
@@ -7021,7 +7025,7 @@ function zooTick( dt ) {
 
 	const free = started && ! inMenu && ! spawning && ! paused && ! mapOpen && ! photo && ! game.run && ! game.cine && ! game.hold && ! bench.on && ! wash.busy && ! wash.gun && ! drone.on;
 	if ( zooTrain.riding && ( inMenu || spawning || game.run || bench.on ) ) zooTrain.stop();
-	zooTrain.audio = audio; washRaw.gas = washRaw.throttle; washRaw.brk = washRaw.brake;
+	zooTrain.audio = audio; washRaw.gas = washRaw.throttle; washRaw.brk = washRaw.brake; washRaw.hand = washRaw.handbrake;
 	zooTrain.update( dt, vehicle.pos.x, vehicle.pos.z, vehicle.speed, free, washRaw );
 	const on = free && ( zooTrain.riding || zooTrain.near );
 	if ( on !== zooShown ) { zooShown = on; zooT = 0; $( 'zprompt' ).classList.toggle( 'on', on ); document.body.classList.toggle( 'zoo-on', on ); }
@@ -7029,7 +7033,7 @@ function zooTick( dt ) {
 	zooT = 0.25;
 	const r = zooTrain.riding, k = $( 'zp-k' ), key = padSeen ? DPAD_DOWN : isTouch ? '' : 'Enter';
 	$( 'zp-t' ).textContent = t( 'Loomaaia rong' );
-	$( 'zp-d' ).textContent = r ? `${ Math.round( zooTrain.v * 3.6 ) } km/h  ·  ${ t( 'Ring' ) } ${ zooTrain.laps + 1 }` : t( 'Gaas ja pidur juhivad rongi, signaal vilistab' );
+	$( 'zp-d' ).textContent = r ? `${ Math.round( zooTrain.v * 3.6 ) } km/h, ${ t( 'Ring' ).toLowerCase() } ${ zooTrain.laps + 1 }` : t( 'Gaas ja pidur juhivad rongi, signaal vilistab' );
 	$( 'zp-s' ).textContent = r ? t( 'Tule maha' ) : t( 'Sõida rongiga' );
 	if ( k.dataset.k !== key ) { k.dataset.k = key; if ( padSeen ) k.innerHTML = key; else k.textContent = key; }
 	$( 'zprompt' ).style.top = hudSlot() + 'px';
@@ -9543,7 +9547,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { rbuf, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

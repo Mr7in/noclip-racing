@@ -344,7 +344,7 @@ def speedway():
     h = np.roll(P, -1, 0) - np.roll(P, 1, 0); h /= np.linalg.norm(h, axis=1)[:, None]; N = np.c_[-h[:, 1], h[:, 0]]; y = np.array(D['y']); sl = np.array(D['sl'])  # N: outwards
     L = LM('speedway', Polygon(P + N * 8), None); L.nocut = True; o, q = L.body, L.det
     def at(i, e, h=0): i %= n; return v3(P[i] + N[i] * (7 + e), y[i] - sl[i] * 7 + h)          # e metres outside the asphalt's edge, h over it
-    GAP = [(94, 108), (468, 482)]; gap = lambda i: any(a <= i % n < b for a, b in GAP)         # two ways in, one on each straight
+    GAP = [(80, 96)]; gap = lambda i: any(a <= i % n < b for a, b in GAP)         # the one way in, by the grandstand's south end (Martin, 23 Dec 2026: from the spectators' side, shut towards the trolley park)
     WALL, BLUE, TQ = 0xe9eae6, 0x1c4f9c, 0x17b8b0
     for i in range(0, n, 4):
         j = i + 4
@@ -385,6 +385,15 @@ def speedway():
         r = -X + 12 * k; r = min(max(r, -X + .3), X - .3); box(r - .15, r + .15, e1 - .1, e1 + .2, -.4, zr, 0xe6e8e7, 'metal'); L.bar(f(r, e1, zr), f(r, E0 + .5, zr + 1.1), .22, 0xe6e8e7, 'metal', q); L.bar(f(r, e1, zr - 1.6), f(r, E0 + 4.2, zr + .55), .12, 0xe6e8e7, 'metal', q)
     for s, g, c in ((.0, 1, 0xd8dcdb), (-.14, -1, 0xeceeed)): o.poly([f(-X - .6, e1 + .6, zr + s), f(X + .6, e1 + .6, zr + s), f(X + .6, E0, zr + 1.25 + s), f(-X - .6, E0, zr + 1.25 + s)], UP * g, c, 'metal')
     box(-X - .6, X + .6, E0 - .1, E0, zr + .75, zr + 2.1, BLUE, 'flat'); label(q, lambda r, z: f(-r, E0 - .13, zr + 1.0 + z), -nn, 'HIPODROOMI SPEEDWAY', .85, 0xf4f5f3)
+    # the arch over the way in, at the street: two posts and a board, read from the street
+    A0, A1 = np.array([-2022., 660.5]), np.array([-2015., 659.8]); u = (A1 - A0) / np.linalg.norm(A1 - A0); m = np.array([-u[1], u[0]]); G = lambda r, e, h: v3(A1 + m * r + u * e, 5.55 + h); du, dm = v3(u, 0), v3(m, 0)
+    for g in (-1, 1):
+        for k in range(4):
+            a = [(-.25, -.25), (.25, -.25), (.25, .25), (-.25, .25)]; (r0, e0), (r1, e1) = a[k], a[(k + 1) % 4]; nm = [-du, dm, du, -dm][k]; o.poly([G(g * 5.6 + r0, e0, -.6), G(g * 5.6 + r1, e1, -.6), G(g * 5.6 + r1, e1, 6.6), G(g * 5.6 + r0, e0, 6.6)], nm, WALL, 'metal')
+    for s, nm in ((-1, -du), (1, du)):
+        o.poly([G(-6.1, s * .3, 5.1), G(6.1, s * .3, 5.1), G(6.1, s * .3, 7.0), G(-6.1, s * .3, 7.0)], nm, BLUE, 'flat'); sg = s
+        label(q, lambda r, z: G(-r * sg, s * .33, 6.0 + z), nm, 'HIPODROOMI SPEEDWAY', .62, 0xf4f5f3); label(q, lambda r, z: G(-r * sg, s * .33, 5.35 + z), nm, 'SISSESÕIT' if s < 0 else 'HEAD TEED', .4, 0xffc52e)
+    for hh, nm in ((7.0, UP), (5.1, -UP)): o.poly([G(-6.1, -.3, hh), G(6.1, -.3, hh), G(6.1, .3, hh), G(-6.1, .3, hh)], nm, BLUE, 'flat')
     # the scoring pylon in the infield, the start line's gantry board beside it
     e = -26; box(-1.3, 1.3, e - 1.3, e + 1.3, -.5, 14, 0x1d2023, 'metal'); box(-1.55, 1.55, e - 1.55, e + 1.55, 14, 16.4, TQ, 'flat')
     for g, m in ((1, nn), (-1, -nn)):

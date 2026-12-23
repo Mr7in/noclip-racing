@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import TALLINN from './signs-data.json';
 import PLACES from './place-signs-data.json';
-const DATA = TALLINN.concat( PLACES );
+const DATA = TALLINN.concat( PLACES ).filter( d => d.t !== 1 && d.t !== 4 ); // (t 1 and 4, the names struck through in red for traffic leaving, are not put up any more)
 import { stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 
 // Town signs and distance boards at the Tallinn city limit (scripts/street/build-signs.py: where OpenStreetMap's main roads
-// cross the city boundary). t 0: the white TALLINN sign for traffic coming in, 1: the same struck through in red for
-// traffic leaving, 2: a blue board with road distances on the numbered main roads. Each stands on the right-hand verge and
+// cross the city boundary). t 0: the blue TALLINN sign for traffic coming in, 1: for traffic leaving (not put up since
+// 23 Dec 2026), 2: a blue board with road distances on the numbered main roads. Each stands on the right-hand verge and
 // faces the traffic it is for (yaw = the way that traffic drives). A few dozen in all, built when the car comes near.
-// Out of Tallinn (scripts/street/build-place-signs.py, src/place-signs-data.json, `n` the name): t 3 the white Asula sign
-// (571) into a town or alevik, 4 the same struck through (572) leaving it, 5 a blue name board into a village.
+// Out of Tallinn (scripts/street/build-place-signs.py, src/place-signs-data.json, `n` the name): t 3 the name of a town or
+// alevik, 4 leaving it (not put up), 5 the name of a village: all one blue board.
 
 const NEAR = 900, FAR = 1600;
 
@@ -23,22 +23,8 @@ function face( w, h, draw ) {
 
 }
 
-function townFace( name, end, w = 1.9 ) {
-
-	return face( w, 0.6, ( g, W, H ) => {
-
-		g.fillStyle = '#f4f4f1'; g.fillRect( 0, 0, W, H );
-		g.strokeStyle = '#111'; g.lineWidth = 10; g.strokeRect( 9, 9, W - 18, H - 18 );
-		g.fillStyle = '#111'; g.font = `700 ${Math.round( H * 0.56 )}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-		g.fillText( name, W / 2, H * 0.54, W - 60 );
-		if ( end ) { g.strokeStyle = '#d2201c'; g.lineWidth = 14; g.beginPath(); g.moveTo( 16, H - 16 ); g.lineTo( W - 16, 16 ); g.stroke(); }
-
-	} );
-
-}
-
-// a village's name: white on blue
-function villageFace( name, w ) {
+// a place's name: white on blue, every one (Martin, 23 Dec 2026: "asulamärgid on Eestis sinisega, mitte punasega")
+function placeFace( name, w = 1.9 ) {
 
 	return face( w, 0.6, ( g, W, H ) => {
 
@@ -97,9 +83,27 @@ export class Signs {
 
 			}
 
-			if ( it.mesh ) it.mesh.visible = d < FAR;
+			if ( it.mesh ) { it.mesh.visible = d < FAR; if ( d < 320 && ! it.up && ( it.n = ( it.n || 0 ) + 1 ) % 40 === 1 ) this.lift( it ); }
 
 		}
+
+	}
+
+	// A sign whose road runs over a bridge here stood on the ground under it (Keila, Keila-Joa; Martin, 23 Dec 2026): it goes up to the deck's edge. The deck has to
+	// go on along the sign's own direction for 12 m each way: a bridge that only crosses over its road leaves the sign where it is. Asked again while the car is near, the decks load late.
+	lift( it ) {
+
+		const W = this.world, d = it.d, g = it.mesh, y0 = W.height( d.x, d.z ), fx = Math.sin( d.yaw ), fz = Math.cos( d.yaw ), top = ( x, z ) => W.ground( x, z, 1e4 );
+		for ( let k = 0; k <= 12; k += 0.5 ) { // from the sign in over the road, to its left
+
+			const x = d.x + fz * k, z = d.z - fx * k, y = top( x, z );
+			if ( y - y0 < ( k < 3 ? 0.8 : 2.2 ) ) continue;
+			if ( [ - 12, - 6, 6, 12 ].some( a => Math.abs( top( x + fx * a, z + fz * a ) - y ) > 1.6 ) ) continue;
+			g.position.set( x + fz * 0.5, top( x + fz * 0.5, z - fx * 0.5 ), z - fx * 0.5 ); it.up = true; return true;
+
+		}
+		const y = top( d.x, d.z ); g.position.y = y - y0 < 0.8 ? y : y0; // (put up while the far, coarse ground was there: it could stand metres under the real one)
+		return false;
 
 	}
 
@@ -108,7 +112,7 @@ export class Signs {
 		const d = it.d, board = d.t === 2;
 		const named = d.t >= 3, w = board ? 3.4 : named ? Math.min( 3.4, Math.max( 1.2, 0.5 + 0.21 * d.n.length ) ) : 1.9, h = board ? 0.3 + 0.52 * d.rows.length : 0.6, low = board ? 2.0 : 1.7;
 		const g = new THREE.Group();
-		const mat = board ? boardFace( d.rows, w, h ) : d.t === 5 ? villageFace( d.n, w ) : townFace( named ? d.n : 'TALLINN', d.t === 1 || d.t === 4, w );
+		const mat = board ? boardFace( d.rows, w, h ) : placeFace( named ? d.n : 'TALLINN', w );
 		const f = new THREE.Mesh( new THREE.PlaneGeometry( w, h ), mat );
 		f.position.set( 0, low + h / 2, 0.04 );
 		const b = new THREE.Mesh( new THREE.BoxGeometry( w, h, 0.05 ), this.back );

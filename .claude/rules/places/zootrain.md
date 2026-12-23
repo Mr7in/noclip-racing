@@ -9,3 +9,6 @@ paths:
   steering turns the view, the horn is the whistle, the same key (or reset) ends the ride. The car waits on its handbrake; one left on the rails is put 3.4 m aside (`aside`).
 - roads.js `toy`: that loop has a narrow gauge (0.57 m) instead of the map's tram gauge. scripts/invariants match the ordinary rails' lines word for word: leave those as they are.
 - main.js: `zooTick`, `zooAct`, camera and control lines beside the self-service wash's.
+- Second pass (Martin, 23 Dec 2026: "teed autojuhtimisega samamoodi, et oleks üks ühele, aga uimane"): the car's own keys and camera drive it. `driven()` in main.js is whom the camera and the speedometer follow
+  (the car, or `zooTrain.body`). The pedals ramp in `washRaw` by themselves: the car's `ctl` is held at nought while riding, a ramp that starts from it never gets anywhere. 7 m/s ahead, 2.8 back.
+- `zooTrackClear` (3.2 m each side) keeps trees and street furniture off the track.

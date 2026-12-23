@@ -128,3 +128,8 @@ paths:
   of the area in <cache>/lod2 (Viimsi, Maardu, Rae, Jõelähtme, Kiili fetched as prepare-city does). Of 488 pair places: 72 at
   the houses, 92 with houses right at the line, 211 with no houses within 1.5 km on that road (Maardu's quarry land, roads
   through fields), 56 where the road could not be followed; those stay on the line. The village boards stay blue (Martin).
+
+## Place signs are blue, and stand on the bridge (23 Dec 2026)
+- Martin: "asulamärgid on Eestis sinisega, mitte punasega". Every place name is one white-on-blue board (`placeFace` in signs.js); the boards struck through in red (t 1 and 4) are left out of the list, not out of the data.
+- `lift`: a sign whose road runs over a deck stands at the deck's edge (it used to stand on the ground under it: Keila, Keila-Joa, 14 of 561). It asks for the deck to go on 12 m each way along the sign's
+  direction, so a sign under a bridge that only crosses its road (Lagedi, Soodevahe) stays. It also corrects a sign put up on the coarse far ground (TALLINN on Narva mnt stood 3 m under it).

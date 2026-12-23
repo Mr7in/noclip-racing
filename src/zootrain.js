@@ -4,11 +4,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // The zoo's children's train (Martin, 23 Dec 2026: "lisa loomaaeda rongirajale rong, see on lasteatraktsioon. sõidad autoga kõrvale ja saad sõita", with a photo of it):
 // a black steam-type engine with red wheel rims and one open turquoise wagon under a yellow and white awning, on the map's own closed loop of narrow track (169 m).
 // It goes round by itself and halts at its stop. A car that comes near makes it stand; beside it the player may take the driver's seat (Enter / D-pad down / a tap):
-// gas and brake drive the train, the camera follows it, the horn is its whistle. The same key ends the ride; the car has stood where it was left.
+// the pedals and the camera are the car's own, one to one, only the train is heavy; the horn is its whistle. The same key ends the ride; the car has stood where it was left.
 const T = [ - 4457.32, 1338.92, - 4472.74, 1322.62, - 4486.08, 1308.51, - 4488.59, 1306.54, - 4491.53, 1305.12, - 4494.66, 1304.48, - 4498.05, 1304.62, - 4500.67, 1305.21, - 4503.13, 1306.42, - 4505.51, 1308.11, - 4507.09, 1309.83, - 4508.44, 1311.91, - 4509.52, 1314.69, - 4509.94, 1317.92, - 4509.61, 1320.81, - 4508.24, 1324.25, - 4506.16, 1327.12, - 4477.32, 1357.82, - 4474.69, 1359.82, - 4471.35, 1361.43, - 4468.5, 1361.98, - 4465.24, 1361.8, - 4462.37, 1360.93, - 4460.21, 1359.75, - 4458.37, 1358.3, - 4456.49, 1356.06, - 4455.11, 1353.7, - 4454.32, 1351.14, - 4453.92, 1347.77, - 4454.34, 1344.61, - 4455.53, 1341.57 ];
 const N = T.length / 2, S = [ 0 ];
 for ( let i = 0; i < N; i ++ ) { const j = ( i + 1 ) % N; S.push( S[ i ] + Math.hypot( T[ 2 * j ] - T[ 2 * i ], T[ 2 * j + 1 ] - T[ 2 * i + 1 ] ) ); }
-const LEN = S[ N ], CX = - 4482, CZ = 1333, STOP = 24, CRUISE = 1.9, VMAX = 5.2, RAIL = 0.2, SHOW = 420;
+const LEN = S[ N ], CX = - 4482, CZ = 1333, STOP = 24, CRUISE = 1.9, VMAX = 7, BACK = 2.8, RAIL = 0.2, SHOW = 420;
 export const ZOO = [ CX, CZ ];
 function on( s, out ) { // the point of the loop at s metres
 
@@ -16,6 +16,15 @@ function on( s, out ) { // the point of the loop at s metres
 	let i = 0; while ( i < N - 1 && S[ i + 1 ] <= s ) i ++;
 	const j = ( i + 1 ) % N, t = ( s - S[ i ] ) / ( S[ i + 1 ] - S[ i ] );
 	return out.set( T[ 2 * i ] + ( T[ 2 * j ] - T[ 2 * i ] ) * t, 0, T[ 2 * i + 1 ] + ( T[ 2 * j + 1 ] - T[ 2 * i + 1 ] ) * t );
+
+}
+
+// no tree or street furniture within 3.2 m of the rails (Martin, 23 Dec 2026: trees stood on the track)
+export function zooTrackClear( x, z ) {
+
+	if ( x < - 4515 || x > - 4448 || z < 1299 || z > 1367 ) return false;
+	for ( let i = 0; i < N; i ++ ) { const j = ( i + 1 ) % N, ax = T[ 2 * i ], az = T[ 2 * i + 1 ], dx = T[ 2 * j ] - ax, dz = T[ 2 * j + 1 ] - az, t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / ( dx * dx + dz * dz ) ) ); if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < 3.2 ) return true; }
+	return false;
 
 }
 
@@ -135,8 +144,10 @@ export class ZooTrain {
 	constructor( world, scene ) {
 
 		this.world = world; this.scene = scene; this.group = null; this.riding = false; this.near = false;
-		this.s = STOP; this.v = 0; this.hold = 6; this.laps = 0; this.odo = 0; this.orbit = 0; this.t = 0; this.puffT = 0; this.solid = null;
+		this.s = STOP; this.v = 0; this.hold = 6; this.laps = 0; this.odo = 0; this.t = 0; this.puffT = 0; this.solid = null;
 		this.pos = new THREE.Vector3( CX, 0, CZ ); this.yaw = 0;
+		// what the driving camera and the speedometer read instead of the car while riding (main.js `driven`)
+		this.body = { vpos: new THREE.Vector3( CX, 0, CZ ), vel: new THREE.Vector3(), angVel: new THREE.Vector3(), quat: new THREE.Quaternion(), yaw: 0, speed: 0, steer: 0 }; this.body.pos = this.body.vpos;
 		const W = world, me = this, closest = W.closest.bind( W ), tmp = new THREE.Vector3();
 		// a train is no ghost: a car runs up against its two bodies, wherever they are (boxes on the frame's two poses)
 		W.closest = ( p, maxD, target ) => {
@@ -206,7 +217,7 @@ export class ZooTrain {
 	// a car left on the track or half over it: where it stands clear of the train, 3.4 m off the rails (null: it does already)
 	aside( x, z ) { const p = new THREE.Vector3(), b = new THREE.Vector3(); let m = 1e9; for ( let s = 0; s < LEN; s += 0.5 ) { on( s, p ); const d = Math.hypot( p.x - x, p.z - z ); if ( d < m ) { m = d; b.copy( p ); } } if ( m >= 3.3 ) return null; const k = 3.4 / Math.max( 0.01, m ); return m < 0.05 ? [ b.x + 3.4, b.z ] : [ b.x + ( x - b.x ) * k, b.z + ( z - b.z ) * k ]; }
 
-	start() { this.riding = true; this.near = false; this.orbit = 0; this.laps = 0; this.from = this.odo; this.whistle(); }
+	start() { this.riding = true; this.near = false; this.laps = 0; this.from = this.odo; this.whistle(); }
 	stop() { this.riding = false; this.hold = 8; }
 
 	// dt, the car's place and speed; free: the player may be asked now; ctl: gas, brake, steering while riding
@@ -222,10 +233,17 @@ export class ZooTrain {
 		let want;
 		if ( this.riding ) {
 
-			const gas = ctl.gas || 0, brk = ctl.brk || 0;
-			want = brk > 0.1 ? 0 : CRUISE + ( VMAX - CRUISE ) * gas;
-			this.orbit += ( ( ctl.steer || 0 ) * 1.3 - this.orbit ) * Math.min( 1, dt * 3 );
-			this.laps = Math.floor( ( this.odo - this.from ) / LEN );
+			// the car's own pedals, with a train's weight: gas pulls away slowly, let go and it rolls on, the brake stops it and then backs it up, the handbrake is the train's brake
+			const gas = ctl.gas || 0, brk = ctl.brk || 0, v = this.v;
+			let a = v > 0.01 ? - 0.1 : v < - 0.01 ? 0.1 : 0;
+			if ( gas > 0.05 ) a = v < - 0.05 ? 1.5 * gas : 0.85 * gas * Math.max( 0, 1 - v / VMAX );
+			if ( brk > 0.05 ) a = v > 0.05 ? - 1.5 * brk : - 0.55 * brk * Math.max( 0, 1 + v / BACK );
+			if ( ctl.hand ) a = Math.abs( v ) < 0.05 ? 0 : - 2 * Math.sign( v );
+			const w = v + a * dt; this.v = gas < 0.05 && brk < 0.05 && w * v <= 0 || ctl.hand && w * v <= 0 ? 0 : w;
+			this.laps = Math.max( 0, Math.floor( ( this.odo - this.from ) / LEN ) );
+			const y0 = this.yaw; this.b0 = this.b0 ?? y0; const w0 = Math.atan2( Math.sin( y0 - this.b0 ), Math.cos( y0 - this.b0 ) ) / dt; this.b0 = y0;
+			const B = this.body, fx = Math.cos( y0 ), fz = - Math.sin( y0 );
+			B.vpos.set( this.pos.x - fx * 1.5, this.pos.y + 0.75, this.pos.z - fz * 1.5 ); B.vel.set( fx * this.v, 0, fz * this.v ); B.yaw = Math.atan2( fx, fz ); B.speed = this.v; B.angVel.y = w0;
 
 		} else {
 
@@ -237,23 +255,12 @@ export class ZooTrain {
 
 		}
 
-		const k = want < this.v ? 2.2 : 0.9;
-		this.v += Math.max( - k * dt, Math.min( k * dt, want - this.v ) );
-		if ( this.v > 0.001 ) { this.s = ( this.s + this.v * dt ) % LEN; this.odo += this.v * dt; this.pose(); }
+		if ( ! this.riding ) { const k = want < this.v ? 2.2 : 0.9; this.v += Math.max( - k * dt, Math.min( k * dt, want - this.v ) ); }
+		if ( Math.abs( this.v ) > 0.001 ) { this.s = ( this.s + this.v * dt + LEN ) % LEN; this.odo += this.v * dt; this.pose(); }
 		// a chuff and a puff for every 0.55 m of way
-		this.puffT -= this.v * dt / 0.55;
-		if ( this.puffT <= 0 && this.v > 0.05 ) { this.puffT = 1; const p = this.puffs.find( q => q.t > 1.6 ); if ( p ) { p.t = 0; p.visible = true; p.position.set( 1.12, 1.98, 0 ).applyQuaternion( this.bodies[ 0 ].g.quaternion ).add( this.pos ); } if ( d < 90 || this.riding ) this.chuff( this.riding ? 1 : Math.max( 0, 1 - dc / 60 ) ); }
+		this.puffT -= Math.abs( this.v ) * dt / 0.55;
+		if ( this.puffT <= 0 && Math.abs( this.v ) > 0.05 ) { this.puffT = 1; const p = this.puffs.find( q => q.t > 1.6 ); if ( p ) { p.t = 0; p.visible = true; p.position.set( 1.12, 1.98, 0 ).applyQuaternion( this.bodies[ 0 ].g.quaternion ).add( this.pos ); } if ( d < 90 || this.riding ) this.chuff( this.riding ? 1 : Math.max( 0, 1 - dc / 60 ) ); }
 		for ( const p of this.puffs ) if ( p.t <= 1.6 ) { p.t += dt; p.position.y += dt * 0.9; p.scale.setScalar( 0.35 + p.t * 0.7 ); p.material.opacity = Math.max( 0, 0.5 * ( 1 - p.t / 1.6 ) ); if ( p.t > 1.6 ) p.visible = false; }
-
-	}
-
-	camera( cam ) { // behind and above, turned with the steering
-
-		const a = this.yaw + Math.PI + this.orbit * 1.9, r = 7.6, P = this.pos;
-		const x = P.x + Math.cos( a ) * r, z = P.z - Math.sin( a ) * r, y = Math.max( P.y + 3.1, this.world.ground( x, z, P.y + 4 ) + 0.8 );
-		this.eye = this.eye || new THREE.Vector3( x, y, z );
-		if ( this.eye.distanceToSquared( P ) > 400 ) this.eye.set( x, y, z );
-		this.eye.lerp( cam.position.set( x, y, z ), 0.08 ); cam.position.copy( this.eye ); cam.lookAt( P.x, P.y + 1.2, P.z );
 
 	}
 
