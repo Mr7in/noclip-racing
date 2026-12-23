@@ -101,9 +101,17 @@ export class Horizon {
 
 		const W = this.world;
 		while ( ! W.ready || ! W.manifest || ! W.coarse ) await new Promise( r => setTimeout( r, 300 ) );
-		const T = W.manifest.terrain;
+		this.start( 0 );
+
+	}
+
+	// (a page opened while a deploy spreads may not get the worker's file or the data at once: seen live, 24 Dec 2026. Five tries.)
+	start( n ) {
+
+		const W = this.world, T = W.manifest.terrain;
+		this.again = why => { console.warn( 'horizon', why ); this.worker.terminate(); this.ready = false; this.wait = 0; this.again = () => {}; if ( n < 4 ) setTimeout( () => this.start( n + 1 ), 4000 * ( n + 1 ) ); };
 		this.worker = new Worker( new URL( './horizon-worker.js', import.meta.url ), { type: 'module' } );
-		this.worker.onerror = e => { console.warn( 'horizon worker', e.message ); this.ready = false; };
+		this.worker.onerror = e => this.again( e.message || 'worker' );
 		this.worker.onmessage = e => this.got( e.data );
 		this.worker.postMessage( { url: new URL( './far/horizon.bin', document.baseURI ).href, coarse: W.coarse, F: { fe0: T.fe0, fn0: T.fn0, cw: T.coarseW, ch: T.coarseH, step: T.coarse } } );
 
@@ -111,7 +119,7 @@ export class Horizon {
 
 	got( m ) {
 
-		if ( m.fail ) { console.warn( 'horizon', m.fail ); return; }
+		if ( m.fail ) { this.again( m.fail ); return; }
 		const U = this.uniforms;
 		if ( m.map ) {
 
