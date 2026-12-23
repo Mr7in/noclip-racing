@@ -8,6 +8,24 @@ paths:
 
 # The concert at Lauluväljak: Lil Pilla Palla, "Pillerkaar"
 
+## Second pass: more screens, noses to the stage, own rhythms, the wall (23 Dec 2026, afternoon)
+Martin's list after his first drive. Where this differs from the section below, this holds.
+- **The wall one could drive through**: the first solid of the stage ended 4 m up, the LED wall at 14 m; a car off the slope or off the choir stand
+  higher than that went through it. Cars now meet solid **blocks** (`block()`, `closest` hook): the stage and wings up to the roof, the whole pit behind
+  the barrier, screens, towers, audience cars. A point inside a block is answered from its nearest side, so a fast car is pushed out, never through.
+  Rays (cameras, the drone) keep the real shapes (`S`). A car cannot stand on the deck: in the air before it there is an unseen wall up to the roof.
+  `python3 scripts/concert/drive.py`: 24 runs from every side, up to 400 km/h and 11 m up; `INSIDE` in a row = through. The first version failed at 5 m+.
+- **Screens**: eight, 9:16: two on the back wall (5.94 x 10.4 m) beside the cover, two beside the stage, two out on the square (s +-39, m 49, turned in),
+  two on the delay towers for the upper lawn. All five clips lie side by side on one film, public/concert/screens.mp4 (1600 x 560, 20 fps, 30 s, 5.3 MB;
+  `build.py clips`): one decoder, one texture, one mesh; a screen is a window in uv (`setClips`), every song moves them on by one. screens.webp is the still.
+  A new clip: scripts/concert/originals/video-N-*.mp4, `build.py clips`, `CLIPS` and `CLIP_AT` in concert.js.
+- **Noses**: parked.glb has the Corolla E11 and the BMW E39 the other way round (`BACKWARDS`; `scripts/concert/faces.py out.png` draws all twelve).
+  src/parked.js uses the same file and does not turn them: those two stand backwards in the city's rows too (not touched).
+- **Lamps**: in the shader, nothing uploaded a frame. Every car has a rate (half notes, beats, eighths), a place in the bar and a 16-step pattern from its
+  seeds, one kind swaps left and right; every flash falls on the song's beat count (`now.b`). The horn's amber flash is still all together.
+- **The album's card**: `showAlbum()` in main.js, the car notice's own row (#unlock.album), store `gigCard` (its own key, so players who had the album before the
+  card existed see it once), waits for an achievement's notice. The toast is gone. Two loading hints: the concert and the drone (52 now).
+
 ## The standing version (23 Dec 2026)
 - Martin: an in-game event, Lil Pilla Palla (his own Suno artist) presents the album "Pillerkaar" at Lauluväljak. He chose the standing version first
   (it plays every day), "a low-poly concert under the song arch on a stage built for it, the way concerts are put up there; the audience is on the lawn's

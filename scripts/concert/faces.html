@@ -1,0 +1,14 @@
+<!doctype html><title>x</title><body style="margin:0"><script type="module">
+// Every parked car's far model side-on, +z to the right: which way does its nose point? (scripts/concert/faces.py)
+import * as THREE from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const r = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true } ); r.setSize( 1300, 900 ); document.body.append( r.domElement );
+const s = new THREE.Scene(); s.background = new THREE.Color( 0x88aacc ); s.add( new THREE.HemisphereLight( 0xffffff, 0x888888, 3 ) ); const d = new THREE.DirectionalLight( 0xffffff, 2 ); d.position.set( - 3, 5, 9 ); s.add( d );
+const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder );
+L.load( '/models/parked.glb', g => {
+	g.scene.updateMatrixWorld( true ); let i = 0; const names = [];
+	g.scene.traverse( o => { if ( ! o.isMesh ) return; const n = o.parent && o.parent.name.startsWith( 'car_' ) ? o.parent : o; if ( ! n.name.endsWith( '_lo' ) ) return;
+		const geo = o.geometry.clone(), C = geo.getAttribute( 'color' ), c = new Float32Array( C.count * 3 ); for ( let k = 0; k < C.count; k ++ ) { const a = C.getW( k ); c.set( [ C.getX( k ) * ( 1 - a ) + a * .5, C.getY( k ) * ( 1 - a ) + a * .5, C.getZ( k ) * ( 1 - a ) + a * .5 ], k * 3 ); } geo.setAttribute( 'color', new THREE.BufferAttribute( c, 3 ) );
+		const m = new THREE.Mesh( geo, new THREE.MeshLambertMaterial( { vertexColors: true, side: THREE.DoubleSide } ) ); m.applyMatrix4( o.matrixWorld ); const w = new THREE.Group(); w.add( m ); w.rotation.y = Math.PI / 2; w.position.set( ( i % 3 ) * 6, - Math.floor( i / 3 ) * 3, 0 ); s.add( w ); names.push( n.name ); i ++; } );
+	const cam = new THREE.OrthographicCamera( - 3.3, 15.3, 2.9, - 9.98, 0.1, 100 ); cam.position.set( 0, 0, 30 ); r.render( s, cam ); document.title = 'ok ' + names.join( ' ' );
+}, undefined, e => { document.title = 'ok error ' + e; } );
+</script>

@@ -283,6 +283,7 @@ body.short #gthumb { right:2rem; max-width:none; top:14%; bottom:auto; height:36
 /* ---------- a car was opened: a small notice at the top of the screen, never a card over the road (main.js showUnlock).
    In free roam it carries the one action ("Proovi kohe": D-pad down, Enter, a tap); in a race it only tells. ---------- */
 #unlock { position:fixed; left:50%; top:12px; z-index:17; box-sizing:border-box; display:flex; align-items:center; gap:.86rem; max-width:calc(100vw - 1.7rem); padding:.5rem .57rem .64rem .86rem; background:var(--ui-surface); color:var(--ui-ink); border-radius:var(--ui-r-md); overflow:hidden; transform:translate(-50%,-.6rem); opacity:0; pointer-events:none; transition:opacity var(--ui-base) var(--ui-ease), transform var(--ui-base) var(--ui-ease); }
+#unlock.album img { width:4.6rem; aspect-ratio:1; object-fit:cover; border-radius:var(--ui-r-sm, 4px); }
 #unlock.on { opacity:1; transform:translate(-50%,0); }
 #unlock.act.on { pointer-events:auto; }
 #unlock img { flex:none; width:6.4rem; aspect-ratio:16/9; object-fit:contain; }
