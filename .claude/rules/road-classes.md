@@ -1,0 +1,87 @@
+---
+paths:
+  - "scripts/paint/plan-paint.py"
+  - "scripts/paint/merge-highways.py"
+  - "scripts/health/road-paint.py"
+---
+
+# Road classes: the constitution's chapter on roads (Martin, 23 Dec 2026)
+
+Martin, with a Mapillary photo of Paldiski mnt at Harku beside the game: "look what an Estonian highway looks like, what its
+paint is, that there is no pavement at its edge. All highways, their roundabouts and junctions are to be put right by that
+logic, and a constitution made by which every future highway and road is built." This file is that chapter. It belongs to
+`.claude/rules/map-constitution.md` (class A, carriageway) and binds every agent and every expansion.
+
+## 1. The rule comes first, the source checks it
+- **A road is laid by its class. The photo and the map only move, confirm or correct what the class lays; they never decide whether
+  a class line exists.** Before this, paint was laid where the photo's detector found it and nowhere else on a clear photo
+  ("clear photo, no paint = no paint", 7 Dec 2026): a pale, sun-bleached highway lost its lines for hundreds of metres, a line
+  began anywhere, a deck was painted off its approaches. That older rule still holds **in town and on small streets** (class S below).
+- What a source may do to a class line: move it sideways to where the paint really lies; say where the centre is solid, dashed or
+  double; add lines the class does not have (a turn pocket, a painted median).
+- A class line with no source behind it is a **guess**: flag 256 on the pack line (constitution, section 4: a guess is L1, a real
+  source replaces it later).
+- **A line never lies off the asphalt the game draws.** The photo's edge line can stand half a metre past the map's asphalt (ETAK's
+  edge, the way's axis): the line is pulled in to 0.35 m inside the drawn asphalt (`asphalt_reach`), never drawn on the verge.
+
+## 2. The classes
+`hwy` is set per piece in plan-paint.py `_out_of_town` (out of town = outside the hull of Tallinn's limit signs + 120 m, as roads.js `inTown`).
+
+| Class | Which ways | Cross-section the game lays | Paint by the rule |
+|---|---|---|---|
+| H1 highway | kind 1 (motorway .. secondary), marked, asphalt, out of town; two-way | lanes, a paved shoulder (ETAK's traffic area, drawn as asphalt), gravel verge 2.5 m (`VERGE`), ditch and grass. **No kerb, no footway at the edge**; a cycle track only where OSM maps one, apart from the road | a solid edge line each side, a centre line over the whole length: dashed 3 m on / 9 m off where nothing says otherwise, solid or double where the photo shows it, solid for 20 m before a crossing painted road |
+| H1d divided highway | the same, one carriageway a way (one-way) | as H1, a median instead of the centre | both edge lines; lane lines 3 / 9 m between lanes; a one-lane arm round a junction island has its two edge lines 3.5 m apart at least |
+| H2 marked side road | kind 2 (tertiary and below), marked, out of town | as mapped | as H1 only where the photo shows paint on a tenth of the run, or there is no photo; under 6 m wide no edge lines by the rule. Shown bare by a clear photo, it stays bare |
+| S street | everything in town, every unmarked way | the base map's carriageway, kerbs, footways | the photo's paint as before (`road-paint.md`) |
+| G gravel, track | `surf` set | no paint, ever | none |
+
+- Widths: the lines of H1 are **read** (10 cm orthophoto; here the edge lines lie 7.0 .. 7.6 m apart, i.e. 3.5 .. 3.75 m lanes),
+  not taken from a table. EVS 614:2022 (the Estonian road marking standard) is paywalled and was not read: the 3 / 9 m dash
+  and the 15 cm edge line are what the photos show on these roads, not a quotation of the standard. Replace them if someone reads it.
+- Decks and tunnels: a highway's lines cross its own bridge at the offsets they have on the approaches (level flag 16 / 32). The
+  photo is still not read on a deck (it is not a true orthophoto), so the lines are carried across, not computed apart.
+- Junction mouths: lines stop at the map's junction boxes (`jb`) and where another painted road crosses (a highway counts 1.2 m
+  wider there: its edge line and shoulder lie past the map width).
+
+## 3. How it is built
+- `scripts/paint/plan-paint.py` `highway()`: per chain, per run of highway pieces. The photo is read 2 m past the map's half
+  width (the map width is the lanes; the edge lines stand at or past it and were never seen before). The photo's line pieces are
+  joined into **tracks** (one painted line each: same offset within 0.6 m, gaps to 600 m). A track is structural with 50 m or 6 %
+  of the run seen. Edge = the structural track nearest the lanes' edge on each side (another one beside it is the asphalt's rim,
+  dropped). Edge lines are solid over the whole run, between and past their tracks at the track's distance from the lanes' edge.
+  Inner tracks run through their own gaps with a regular pattern (per metre solid / dashed / warning, majority over 60 m, no
+  stretch under 36 m). Where a two-way run still has no centre: the neighbours' offsets carried on, else the middle between the
+  two edge lines, dashed 3 / 9. Lines of one chain laid here are exempt from the 2.5 m rule (a painted median is two lines 1 m apart).
+- Highway lines carry flag 128 in the pack (256 with it when a guess). roads.js ignores both.
+- `HWY_ONLY=1` plans the highway chains alone; `scripts/paint/merge-highways.py <dir>` swaps only the highways' corridors in
+  public/paint (the town's hand work in the packs stays). Then `python3 scripts/paint/hand-hatch.py`: the gores laid by hand lie on highways.
+- `NO_HWY=1` gives the old planner.
+
+## 4. The measure
+- `python3 scripts/health/road-paint.py [--json f] [--list N]` (16 s, no browser): of the marked kind 1 and 2 road out of town,
+  outside junction boxes, the share with both edge lines, with a centre, **whole** (all of them), the bare kilometres, and
+  **breaks** (a line missing for 15 m+ between two places that have it) per 100 km.
+- Before (23 Dec 2026, 612 km): whole 7.1 %, both edges 11.2 %, centre 65.5 %, bare 135 km, 1 002 breaks (164 per 100 km).
+- After the first merge (24 Dec 2026, 1 084 highway runs planned over 642 photo sheets, 890 km of old line swapped for 16 320 line
+  pieces in 763 packs): whole 69.6 %, both edges 76.5 %, centre 88.2 %, bare 17 km, 470 breaks (77 per 100 km). What is left:
+  H2 roads a clear photo shows bare (by the rule), one-edge stretches where the drawn asphalt has no room, breaks at junction
+  boxes the detector does not know. Cost: paint triangles of a changed chunk +22 in the median, +1 200 at most (the whole map's
+  paint 672 000 -> 808 000). The perf gate's three places are in town and read nothing of this; no GPU run was made.
+- The detector was written by the builder the same night. By the constitution that is not a verdict: ChatGPT is to review it
+  or write its own, and "Matches" (a Mapillary frame against the game) is still the only proof that a road looks like the real one.
+
+## 5. Every new road and every expansion
+1. Classify first (`hwy`), then plan with the rule, then check-zebras.py (out of town with `MAPPED=1`), then road-paint.py: a new
+   area ships with whole >= 95 % on H1 and 0 lines off the asphalt, or it does not ship.
+2. No footway is drawn at a highway's edge unless OSM maps it as its own way; a paved band beside the lanes is shoulder.
+3. A hand fix on a highway (a hatched median, a gore) is an entry in hand-hatch.json keyed by place; it is laid again after
+   every merge.
+
+## Not done (23 Dec 2026)
+- Roundabouts and junction islands out of town are painted as far as the chains go (edge lines round the arms); give-way
+  triangles, hatched islands and turn arrows are not laid by rule.
+- A painted double centre with no track (pale road) comes out as one dashed line in its middle.
+- Towns out of Tallinn (Keila, Saue, Maardu, Paldiski) count as "out of town": their main streets get highway paint. Needs the
+  settlements' own limits (OSM `place` polygons or the place signs of 19 Dec).
+- The light paving band still drawn beside some two-way highways more than 4 m from the lanes (roads.js `useClass`, the 4 m reach).
+- City streets (class S) were not touched this night.

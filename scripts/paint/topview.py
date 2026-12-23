@@ -30,8 +30,8 @@ JS = """async ([E, N, S]) => {
  for (let k = 0; k < 600 && !ready(); k++) await new Promise(r => setTimeout(r, 200));
  await new Promise(r => setTimeout(r, 4000));
  g.freeze = true;
- const cam = g.camera; cam.fov = 2 * Math.atan(S / 2 / 900) * 180 / Math.PI; cam.aspect = 1; cam.near = 10; cam.far = 3000;
- const y = g.world.height(x, z) + 900; cam.position.set(x, y, z); cam.up.set(0, 0, -1); cam.lookAt(x, y - 10, z); cam.updateProjectionMatrix();
+ const cam = g.camera; const HH = 100; cam.fov = 2 * Math.atan(S / 2 / HH) * 180 / Math.PI; cam.aspect = 1; cam.near = 5; cam.far = 3000;
+ const y = g.world.height(x, z) + HH; cam.position.set(x, y, z); cam.up.set(0, 0, -1); cam.lookAt(x, y - 10, z); cam.updateProjectionMatrix();
  g.renderer.setSize(900, 900, false); g.renderer.render(g.scene, cam);
  return g.renderer.domElement.toDataURL('image/png');
 }"""

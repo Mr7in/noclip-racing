@@ -183,3 +183,11 @@ paths:
   paint sank under the asphalt in patches (detector 4: asphalt / paint 280 -> 23 m2 in 12 squares). All paint lifts +1.9 cm now
   (lines 0.097, areas and zebras 0.098, stop line rects 0.095; arrows stay at 0.1). invariants.mjs 41 keeps paint 2 cm over
   the highest asphalt lift: a new asphalt layer higher than 7.5 cm needs the paint raised with it.
+
+## Highways by the rule (23 Dec 2026)
+- Out of town a marked road is no longer painted by the photo alone: `.claude/rules/road-classes.md` (plan-paint.py `highway()`,
+  `HWY_ONLY=1`, merge-highways.py, flags 128 / 256, the measure scripts/health/road-paint.py). "Clear photo, no paint = no paint"
+  holds in town and on small streets only.
+- plan-paint.py keeps only `w`, `jb`, `ar`, `x`, `sl`, `gc` and the carriageway areas of each chunk in memory, and writes
+  index.json only when it plans the whole map into public/paint itself.
+- topview.py: the camera stands 100 m up (from 900 m the game drew only sky).

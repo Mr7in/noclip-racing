@@ -45,6 +45,9 @@ Read `.claude/rules/map-constitution.md` before any map change. In short:
   distances, buildings, landmarks and monuments. Then parking, furniture, nature.
 - **Nobody grades their own work.** If you built it, another agent judges it. Roles: Gemini judges pictures, ChatGPT / Codex
   writes detectors and tests and reviews the integrator's map changes, Grok keeps the list of places rebuilt after 2023.
+- **Roads are laid by their class** (`.claude/rules/road-classes.md`, Martin, 23 Dec 2026): a highway out of town has both edge
+  lines and a centre over its whole length, no kerb and no footway at its edge; the photo moves and corrects the lines, it does
+  not decide whether they exist. Measure: `python3 scripts/health/road-paint.py`.
 - A hand fix is keyed by place, never by a way id alone. An object without a verified source may be a plausible guess, marked
   as a guess in the data.
 

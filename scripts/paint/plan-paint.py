@@ -28,7 +28,8 @@ else: BOX = None; LOAD = None
 
 # ---------------- the map ----------------
 t0 = time.time()
-RAW = list( C.chunks( box = LOAD ) )
+# only what the plan reads of a chunk is kept (the whole map's chunks are several GB as Python objects)
+RAW = [ ( cx, cy, dict( { k: d[ k ] for k in ( 'w', 'jb', 'ar', 'x', 'sl', 'gc' ) if k in d }, a = [ a for a in d.get( 'a', [] ) if a[ 0 ] == 4 ] ) ) for cx, cy, d in C.chunks( box = LOAD ) ]
 P = A.pieces( box = LOAD ) if False else None
 def _pieces():
 	out = []; seen = set()
@@ -46,16 +47,22 @@ P = _pieces()
 # Out of town (the Tallinn signs' hull + 120 m, as build-rails.py and roads.js `inTown`) a main road (kind 1: primary, secondary) is painted as a
 # highway: edge lines and the long dashes. Out there it has no kerb any more (roads.js, 19 Dec 2026), and where there is no photo the computed
 # lanes had no edge line: the pale kerb had stood in for it (Martin: Haapsalu mnt, the roads to Keila)
+HWY_RULE = not os.environ.get( 'NO_HWY' )
 def _out_of_town():
 	from shapely.geometry import MultiPoint, Point
 	S = json.load( open( os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..', 'src', 'signs-data.json' ) ) )
 	town = MultiPoint( [ ( s[ 'x' ], s[ 'z' ] ) for s in S if s[ 't' ] in ( 0, 1 ) ] ).convex_hull.buffer( 120 )
-	n = 0
+	n = 0; h = 0
 	for p in P:
-		if p[ 'mark' ] == 1 and p[ 'kind' ] == 1 and not p[ 'surf' ]:
+		if p[ 'mark' ] and p[ 'kind' ] <= 2 and not p[ 'surf' ]:
 			m = p[ 'pts' ][ len( p[ 'pts' ] ) // 2 ]
-			if not town.contains( Point( m[ 0 ], m[ 1 ] ) ): p[ 'mark' ] = 2; n += 1
-	print( 'main roads out of town painted as highways:', n, flush = True )
+			if town.contains( Point( m[ 0 ], m[ 1 ] ) ): continue
+			if p[ 'kind' ] == 1:
+				if p[ 'mark' ] == 1: p[ 'mark' ] = 2; n += 1
+				p[ 'hwy' ] = 1
+			else: p[ 'hwy' ] = 2 # a smaller marked road out of town: by the rule only where the photo shows it painted (or there is no photo)
+			h += 1
+	print( 'main roads out of town painted as highways:', n, '| pieces under the highway rule:', h, flush = True )
 _out_of_town()
 # carriageway polygons of the base map, by chunk
 AREAS = collections.defaultdict( list )
@@ -107,7 +114,19 @@ for p in P:
 		if hw:
 			p[ 'width' ] = 2 * hw; p[ 'wide' ] = 1; NW += 1
 			WIDE.append( dict( hw = hw, pts = p[ 'pts' ].round( 2 ).tolist() ) )
-CHAINS = A.chains( P, lambda p: p[ 'mark' ] and not p[ 'surf' ] and p[ 'width' ] >= 4.6 )
+# a highway's one-lane carriageways (the arms round a junction's islands, 3.4 m in the map) are painted too: highway() lays their edge lines
+CHAINS = A.chains( P, lambda p: p[ 'mark' ] and not p[ 'surf' ] and ( p[ 'width' ] >= 4.6 or ( HWY_RULE and p.get( 'hwy' ) == 1 and p[ 'oneway' ] and p[ 'width' ] >= 3.0 ) ) )
+# HWY_ONLY=1: only the chains with a highway piece are planned (the rest of the packs stays as it is: scripts/paint/merge-highways.py
+# lays the result into public/paint). LISTS=<file>: the photo sheets those chains need, one NNNEEE a line, and stop.
+if os.environ.get( 'HWY_ONLY' ): CHAINS = [ ch for ch in CHAINS if any( P[ i ].get( 'hwy' ) for i, r in ch ) ]
+if os.environ.get( 'LISTS' ):
+	need = set()
+	for ch in CHAINS:
+		for i, r in ch:
+			for x, z in P[ i ][ 'pts' ]:
+				for dx in ( -20, 20 ):
+					for dz in ( -20, 20 ): need.add( f'{int( ( C.ON - z - dz ) // 1000 ) - 6000}{int( ( x + dx + C.OE ) // 1000 )}' )
+	open( os.environ[ 'LISTS' ], 'w' ).write( '\n'.join( sorted( need ) ) + '\n' ); print( len( need ), 'sheets' ); sys.exit()
 if os.environ.get( 'LISTW' ): json.dump( WIDE, open( os.environ[ 'LISTW' ], 'w' ) ); print( NW, 'widened' ); sys.exit()
 # Bridge decks: the photo shows the deck, not the street under it. Samples of every deck piece (2 m apart) with its half width
 # and height; a chain point that lies under a deck (2.5 m or more below it) is not read from the photo. Tunnels neither.
@@ -198,6 +217,216 @@ def smooth_v( u, kn ):
 	if len( kn ) > 2: vv = np.convolve( np.pad( vv, 12, 'edge' ), np.ones( 25 ) / 25, 'valid' )
 	return np.interp( u, uu, vv )
 
+# ---------------- highways: the rule first, the photo checks it (Martin, 23 Dec 2026) ----------------
+# Out of town a marked main road is painted over its WHOLE length: a line along each edge and a centre line (two-way). The plan
+# above trusted the photo alone and computed lanes only where the photo could not tell, so a pale, sun-bleached road whose
+# paint the detector lost had bare stretches, lines that began anywhere and a deck painted off its approaches (Paldiski mnt at
+# Harku). Here the photo's lines of a highway run are joined into tracks (one painted line each, however often the photo lost
+# it), every track runs through its gaps, the edge lines and the centre are carried to both ends of the run, and where the
+# photo shows no such line at all the class's own line is laid (.claude/rules/road-classes.md) and flagged a guess (256).
+# A smaller marked road (hwy 2) is treated so only when the photo shows paint on a tenth of it, or there is no photo.
+# What the game draws as asphalt out of town: the way's own ribbon and, beside it, the ground classes asphalt (6) and paving (7:
+# ETAK's traffic area, the paved shoulder; roads.js `useClass` draws it as asphalt within the half width + 4 m). An edge line is
+# never laid past it: the photo's edge line can lie 0.5 m off the map's asphalt (ETAK's edge, the way's axis), and a white line
+# on the grass is worse than a lane 0.3 m too narrow.
+GCS = { ( cx, cy ): d[ 'gc' ] for cx, cy, d in RAW if d.get( 'gc' ) }; GCA = {}
+def paved( pts ):
+	import base64, io
+	from PIL import Image
+	out = np.zeros( len( pts ), bool )
+	e = pts[ :, 0 ] + C.OE; nn = C.ON - pts[ :, 1 ]; cx = ( ( e - GE ) // CH ).astype( int ); cy = ( ( nn - GN ) // CH ).astype( int )
+	for key in set( zip( cx.tolist(), cy.tolist() ) ):
+		if key not in GCA:
+			g = GCS.get( key ); GCA[ key ] = np.array( Image.open( io.BytesIO( base64.b64decode( g ) ) ) )[ ..., 0 ] if g else None
+			if len( GCA ) > 400: GCA.pop( next( iter( GCA ) ) )
+		a = GCA[ key ]
+		if a is None: continue
+		m = ( cx == key[ 0 ] ) & ( cy == key[ 1 ] ); S = a.shape[ 0 ]; f = CH / S
+		i = np.clip( ( ( e[ m ] - GE - key[ 0 ] * CH ) / f ).astype( int ), 0, S - 1 ); j = np.clip( ( ( GN + ( key[ 1 ] + 1 ) * CH - nn[ m ] ) / f ).astype( int ), 0, S - 1 )
+		out[ m ] = ( a[ j, i ] == 6 ) | ( a[ j, i ] == 7 )
+	return out
+def asphalt_reach( full, a, b, hwa ):
+	"""per metre of the run: how far the drawn asphalt reaches left and right of the axis (never less than the way's half width)"""
+	uu = np.arange( a, b, 2 ); vs = np.arange( 0.25, 5.01, 0.25 ); R = np.zeros( ( 2, len( uu ) ) )
+	for si, sgn in enumerate( ( 1.0, -1.0 ) ):
+		U = np.repeat( uu, len( vs ) ).astype( float ); V = np.tile( vs, len( uu ) ); H_ = np.repeat( hwa[ uu ], len( vs ) )
+		ok = ( paved( at( full, U, sgn * ( H_ + V - 0.25 ) ) ) ).reshape( len( uu ), len( vs ) )
+		first_off = np.where( ( ~ok ).any( 1 ), ( ~ok ).argmax( 1 ), len( vs ) ); R[ si ] = hwa[ uu ] + first_off * 0.25
+	out = np.zeros( ( 2, b - a ) )
+	for si in range( 2 ):
+		r = R[ si ]; r = np.minimum.reduce( [ np.roll( r, k ) for k in ( -2, -1, 0, 1, 2 ) ] ) if len( r ) > 5 else r # the least over 10 m: a side road's mouth is not shoulder
+		out[ si ] = np.interp( np.arange( a, b ), uu, r )
+		if b - a > 15: out[ si ] = np.convolve( np.pad( out[ si ], 7, 'edge' ), np.ones( 15 ) / 15, 'valid' )
+	return out
+
+def highway( res, full, ch, ci, hid, kind, clr ):
+	n = len( full[ 'q' ] ); pk = full[ 'pk' ]; pcs = [ P[ pi ] for pi, rev in ch ]
+	cls = np.array( [ pcs[ k ].get( 'hwy', 0 ) for k in pk ] ); hwy = cls > 0
+	if not hwy.any(): return hwy
+	hwa = np.convolve( np.pad( full[ 'hw' ], 15, 'edge' ), np.ones( 31 ) / 31, 'valid' )
+	two = np.array( [ not pcs[ k ][ 'oneway' ] for k in pk ] ); lv = np.array( [ pcs[ k ][ 'type' ] if pcs[ k ][ 'type' ] in ( 1, 2 ) else 0 for k in pk ] )
+	nl = np.array( [ max( 1, pcs[ k ][ 'lanes' ] ) for k in pk ] )
+	PL = [ l for l in res[ 'lines' ] if l.get( 'src' ) == 0 and 'kn' in l ]
+	vof = lambda l, u: smooth_v( np.asarray( u, float ) - l[ 'a0' ], l[ 'kn' ] )
+	out = []; done = np.zeros( n, bool ); photo = have_photo( full[ 'q' ] )
+	for a, b in D.runs( hwy ):
+		a = int( a ); b = int( b ); Lr = b - a
+		if Lr < 12: continue
+		segs = []
+		for l in PL:
+			u0 = max( l[ 'gu' ][ 0 ], a ); u1 = min( l[ 'gu' ][ 1 ], b - 1 )
+			if u1 - u0 < 4: continue
+			uu = np.arange( u0, u1 + 1e-6, 1.0 ); vv = vof( l, uu )
+			if abs( float( np.median( vv ) ) ) > float( hwa[ int( u0 ):int( u1 ) + 1 ].mean() ) + 1.8: continue
+			segs.append( dict( u0 = float( u0 ), u1 = float( uu[ -1 ] ), uu = uu, vv = vv, l = l, ref = l[ 'gu' ][ 0 ] - l[ 'ph' ] if l[ 'on' ] else 0.0 ) )
+		cov_ph = sum( s_[ 'u1' ] - s_[ 'u0' ] for s_ in segs )
+		if cls[ a:b ].min() == 2 and photo and cov_ph < 0.1 * Lr: continue # a small road the photo shows bare: left as it was
+		# tracks: one painted line each. A piece joins the track that ended last before it at its own offset (0.6 m, a little more over a long gap)
+		segs.sort( key = lambda s_: s_[ 'u0' ] ); tracks = []
+		for s_ in segs:
+			best = None
+			for t in tracks:
+				ue = t[ -1 ][ 'u1' ]; ve = float( t[ -1 ][ 'vv' ][ -1 ] )
+				if s_[ 'u1' ] <= ue + 3:
+					if abs( float( np.interp( s_[ 'u0' ], t[ -1 ][ 'uu' ], t[ -1 ][ 'vv' ] ) ) - float( s_[ 'vv' ][ 0 ] ) ) < 0.5: best = ( -1, None ); break # the same line read twice (sections overlap)
+					continue
+				us = max( s_[ 'u0' ], ue ); vs = float( np.interp( us, s_[ 'uu' ], s_[ 'vv' ] ) ); gap = max( 0.0, s_[ 'u0' ] - ue )
+				if gap > 600 or abs( vs - ve ) > 0.6 + min( 0.5, gap / 400 ): continue
+				if best is None or gap < best[ 0 ]: best = ( gap, t )
+			if best is None: tracks.append( [ s_ ] ); continue
+			if best[ 1 ] is None: continue
+			t = best[ 1 ]; ue = t[ -1 ][ 'u1' ]
+			if s_[ 'u0' ] < ue: m = s_[ 'uu' ] >= ue; s_ = dict( s_, uu = s_[ 'uu' ][ m ], vv = s_[ 'vv' ][ m ], u0 = float( s_[ 'uu' ][ m ][ 0 ] ) )
+			t.append( s_ )
+		T = []
+		for t in tracks:
+			cv = sum( s_[ 'u1' ] - s_[ 'u0' ] for s_ in t )
+			u = np.concatenate( [ s_[ 'uu' ] for s_ in t ] ); v = np.concatenate( [ s_[ 'vv' ] for s_ in t ] )
+			T.append( dict( t = t, cov = cv, u0 = float( u[ 0 ] ), u1 = float( u[ -1 ] ), u = u, v = v, vm = float( np.median( v ) ), rel = float( np.median( np.abs( v ) - hwa[ np.clip( u.astype( int ), 0, n - 1 ) ] ) ),
+				structural = cv >= ( max( 50.0, 0.06 * Lr ) if Lr >= 150 else 0.3 * Lr ) ) )
+		S = [ t for t in T if t[ 'structural' ] ]
+		if PROBE: print( 'HWY', ci, 'run', a, b, 'photo m', round( cov_ph ), 'tracks', [ ( round( t[ 'vm' ], 1 ), round( t[ 'cov' ] ), round( t[ 'u0' ] ), round( t[ 'u1' ] ), int( t[ 'structural' ] ) ) for t in T ], flush = True )
+		for t in S: t[ 'role' ] = ( 'L' if t[ 'vm' ] > 0 else 'R' ) if t[ 'rel' ] > -1.3 else 'M'
+		# of two edge tracks on one side that run beside each other one is the edge line: the one nearer the lanes' edge, the better seen
+		# (the other is the asphalt's rim on the gravel, a kerb's shadow, the old line under the new)
+		for side in 'LR':
+			E = sorted( [ t for t in S if t[ 'role' ] == side ], key = lambda t: -t[ 'cov' ] * math.exp( -t[ 'rel' ] ** 2 / 1.3 ) ); keep = []
+			for t in E:
+				if any( min( t[ 'u1' ], k[ 'u1' ] ) - max( t[ 'u0' ], k[ 'u0' ] ) > 0.3 * ( t[ 'u1' ] - t[ 'u0' ] ) for k in keep ): t[ 'role' ] = 'x'
+				else: keep.append( t )
+		S = [ t for t in S if t[ 'role' ] != 'x' ]
+		ug = np.arange( a, b, dtype = float ); reach = asphalt_reach( full, a, b, hwa ) - 0.35
+		SOLID = ( 0, 0, 0.0, False ); DASH = ( 3.0, 12.0, 0.0, False ); WARN = ( 9.0, 12.0, 0.0, False )
+		def lay( uu, vv, pat, isphoto, guess, role ):
+			"""one line over uu (1 m steps) with its offsets; pat per point: ( on, per, ref, dbl ); cut where the pattern or the level changes"""
+			if len( uu ) < 4: return
+			key = [ ( pat[ i ][ 0 ], pat[ i ][ 1 ], round( pat[ i ][ 2 ] % pat[ i ][ 1 ], 2 ) if pat[ i ][ 1 ] else 0, pat[ i ][ 3 ], int( lv[ int( uu[ i ] ) ] ) ) for i in range( len( uu ) ) ]
+			i0 = 0
+			for i in range( 1, len( uu ) + 1 ):
+				if i < len( uu ) and key[ i ] == key[ i0 ] and uu[ i ] - uu[ i - 1 ] < 1.5: continue
+				if i - i0 >= 4:
+					on, per, ref, dbl, lvl = key[ i0 ]; i2 = min( len( uu ), i + 1 ) if i < len( uu ) and uu[ i ] - uu[ i - 1 ] < 1.5 else i; u_ = uu[ i0:i2 ]; v_ = vv[ i0:i2 ] # to the next piece's first point: no metre missing between them
+					out.append( dict( pts = at( full, u_, v_ ), w = 0.1 if dbl and not on else 0.15 if not on else 0.12, on = on, per = per, ph = float( u_[ 0 ] - pat[ i0 ][ 2 ] ) if on else 0, dbl = bool( dbl ),
+						src = 0 if isphoto[ i0:i ].mean() >= 0.5 else 1, kind = kind, len = float( u_[ -1 ] - u_[ 0 ] ), ci = ci, str = 1.0, lvl = lvl, hwr = 1, guess = int( guess ), t = 4 if role in 'LR' else 1 if on else 2 ) )
+				i0 = i
+		def track_line( t ):
+			"""an inner track from its first to its last point, straight across its gaps. Its pattern is the photo's, made regular: per
+			metre solid, dashed or the long warning dashes, the majority over 60 m, no stretch under 36 m; a gap takes its ends' pattern
+			when they agree and dashes otherwise. Dashes are the track's own most common ones, the highway's 3 / 12 m when it has none"""
+			uu = np.arange( math.ceil( t[ 'u0' ] ), math.floor( t[ 'u1' ] ) + 1e-6, 1.0 )
+			if len( uu ) < 4: return None
+			vv = np.interp( uu, t[ 'u' ], t[ 'v' ] ); isph = np.zeros( len( uu ), bool ); kd = np.full( len( uu ), -1 ); cnt = collections.Counter(); dbl = 0.0
+			for s_ in t[ 't' ]:
+				m = ( uu >= s_[ 'u0' ] ) & ( uu <= s_[ 'u1' ] ); isph |= m; l = s_[ 'l' ]
+				kd[ m ] = 0 if not l[ 'on' ] else 2 if l[ 'on' ] / l[ 'per' ] >= 0.6 else 1
+				if l[ 'on' ] and l[ 'on' ] / l[ 'per' ] < 0.6: cnt[ ( float( l[ 'on' ] ), float( l[ 'per' ] ) ) ] += int( m.sum() )
+				if l[ 'dbl' ]: dbl += int( m.sum() )
+			for i0, i1 in D.runs( kd < 0 ):
+				ka = kd[ i0 - 1 ] if i0 > 0 else -1; kb = kd[ i1 ] if i1 < len( uu ) else -1
+				kd[ i0:i1 ] = ka if ka == kb and ka >= 0 else 1
+			K3 = np.stack( [ np.convolve( np.pad( ( kd == k ).astype( float ), 30, 'edge' ), np.ones( 61 ), 'valid' ) for k in range( 3 ) ] ); kd = K3.argmax( 0 )
+			for _ in range( 4 ):
+				ch_ = np.flatnonzero( np.diff( kd ) ) + 1; bd = np.r_[ 0, ch_, len( kd ) ]; fixed = False
+				for j in range( len( bd ) - 1 ):
+					if bd[ j + 1 ] - bd[ j ] < 36 and len( bd ) > 2: kd[ bd[ j ]:bd[ j + 1 ] ] = kd[ bd[ j ] - 1 ] if j > 0 else kd[ bd[ j + 1 ] ]; fixed = True; break
+				if not fixed: break
+			dash = DASH
+			if cnt:
+				( on_, per_ ), c_ = cnt.most_common( 1 )[ 0 ]
+				if c_ >= 0.6 * sum( cnt.values() ) and per_ < 9: dash = ( on_, per_, 0.0, False ) # a town's short dashes; anything longer is the highway's own
+			D2 = dbl >= 0.5 * isph.sum() and isph.sum() > 0
+			pat = [ ( 0, 0, 0.0, bool( D2 ) ) if k == 0 else dash if k == 1 else WARN for k in kd ]
+			return uu, vv, pat, isph
+		# edges: one solid line a side over the whole run, where the photo's edge tracks lie (between and past them at their distance
+		# from the lanes' edge); with no edge line in the photo at all, the class's own
+		edge_v = {}
+		for side, sgn in ( ( 'L', 1.0 ), ( 'R', -1.0 ) ):
+			E = sorted( [ t for t in S if t[ 'role' ] == side ], key = lambda t: t[ 'u0' ] )
+			if not E:
+				if cls[ a:b ].min() == 2 and float( hwa[ a:b ].mean() ) < 3.0: continue # a narrow side road has no edge lines
+				edge_v[ side ] = sgn * np.minimum( np.maximum( hwa[ a:b ] - 0.3, np.where( two[ a:b ] | ( nl[ a:b ] > 1 ), 0.0, 1.75 ) ), reach[ 0 if sgn > 0 else 1 ] )
+				lay( ug, edge_v[ side ], [ SOLID ] * Lr, np.zeros( Lr, bool ), 1, side ); continue
+			U = np.concatenate( [ t[ 'u' ] for t in E ] ); R_ = np.concatenate( [ t[ 'v' ] - sgn * hwa[ np.clip( t[ 'u' ].astype( int ), 0, n - 1 ) ] for t in E ] ); o = np.argsort( U, kind = 'stable' ); U, R_ = U[ o ], R_[ o ]
+			vv = sgn * np.minimum( sgn * ( sgn * hwa[ a:b ] + np.interp( ug, U, R_ ) ), reach[ 0 if sgn > 0 else 1 ] ); isph = np.zeros( Lr, bool )
+			for t in E:
+				for s_ in t[ 't' ]: isph[ max( 0, int( s_[ 'u0' ] ) - a ):int( s_[ 'u1' ] ) - a + 1 ] = True
+			edge_v[ side ] = vv
+			lay( ug, vv, [ SOLID ] * Lr, isph, 0, side )
+		# the middle: every track through its own gaps; then the centre (two-way) carried over what is still bare
+		Mt = sorted( [ t for t in S if t[ 'role' ] == 'M' ], key = lambda t: t[ 'u0' ] ); cen = np.zeros( Lr, bool ); ML = []
+		for t in Mt:
+			r = track_line( t )
+			if r is None: continue
+			ML.append( dict( t = t, r = r ) )
+			if abs( t[ 'vm' ] ) < 2.2: cen[ r[ 0 ].astype( int ) - a ] = True
+		need = two[ a:b ] & ~cen
+		C_ = [ m_ for m_ in ML if abs( m_[ 't' ][ 'vm' ] ) < 2.2 ]
+		for g0, g1 in D.runs( need ):
+			g0 = int( g0 ); g1 = int( g1 )
+			if g1 - g0 < 6: continue
+			Lf = [ m_ for m_ in C_ if abs( m_[ 't' ][ 'u1' ] - ( a + g0 ) ) < 8 ]; Rt = [ m_ for m_ in C_ if abs( m_[ 't' ][ 'u0' ] - ( a + g1 ) ) < 8 ]
+			uu = ug[ max( 0, g0 - 1 ):g1 + 1 ]; nu = len( uu ); no = np.zeros( nu, bool )
+			if Lf and Rt and len( Lf ) == len( Rt ):
+				Lf.sort( key = lambda m_: m_[ 't' ][ 'v' ][ -1 ] ); Rt.sort( key = lambda m_: m_[ 't' ][ 'v' ][ 0 ] )
+				for x_, y_ in zip( Lf, Rt ):
+					pa = x_[ 'r' ][ 2 ][ -1 ]; pb = y_[ 'r' ][ 2 ][ 0 ]; g = pa if pa == pb else DASH
+					lay( uu, np.interp( uu, [ uu[ 0 ], uu[ -1 ] ], [ x_[ 't' ][ 'v' ][ -1 ], y_[ 't' ][ 'v' ][ 0 ] ] ), [ g ] * nu, no, 0, 'M' )
+			elif Lf or Rt:
+				src_ = Lf if ( Lf and ( not Rt or sum( m_[ 't' ][ 'cov' ] for m_ in Lf ) >= sum( m_[ 't' ][ 'cov' ] for m_ in Rt ) ) ) else Rt; left = src_ is Lf
+				for m_ in src_:
+					g = m_[ 'r' ][ 2 ][ -1 if left else 0 ]; v0 = float( m_[ 't' ][ 'v' ][ -1 if left else 0 ] )
+					lay( uu, np.full( nu, v0 ), [ g if g[ 0 ] else DASH ] * nu, no, 0, 'M' )
+			else:
+				# no centre line of the photo ends here: the nearest one's offset when the run has one, else the class's own (the axis)
+				if C_: k = min( C_, key = lambda m_: min( abs( m_[ 't' ][ 'u0' ] - ( a + g1 ) ), abs( m_[ 't' ][ 'u1' ] - ( a + g0 ) ) ) ); v0 = k[ 't' ][ 'vm' ]; gs = 0
+				else:
+					v0 = 0.0; gs = 1
+					if 'L' in edge_v and 'R' in edge_v: v0 = None
+				vv = ( edge_v[ 'L' ][ max( 0, g0 - 1 ):g1 + 1 ] + edge_v[ 'R' ][ max( 0, g0 - 1 ):g1 + 1 ] ) / 2 if v0 is None else np.full( nu, v0 ) # half way between the edge lines
+				lay( uu, vv, [ DASH ] * nu, no, gs, 'M' )
+		for m_ in ML: uu, vv, pat, isph = m_[ 'r' ]; lay( uu, vv, pat, isph, 0, 'M' )
+		# a one-way carriageway with no lane line of the photo anywhere: the class's own lanes
+		if not Mt and not two[ a:b ].any():
+			p = pcs[ pk[ ( a + b ) // 2 ] ]; rev = ch[ pk[ ( a + b ) // 2 ] ][ 1 ]
+			for off, tp in lane_lines( p ):
+				if tp == 4: continue
+				lay( ug, np.full( Lr, -off if rev else off ), [ DASH ] * Lr, np.zeros( Lr, bool ), 1, 'M' )
+		# the photo's own pieces of this run are replaced by the tracks. What was no track stays as read when it lies between the
+		# edge lines (a turn pocket's line); past them it goes (the asphalt's rim, the verge)
+		used = set( id( s_[ 'l' ] ) for t in S for s_ in t[ 't' ] ); gone = set()
+		inS = set( id( t ) for t in S )
+		for t in T:
+			if id( t ) in inS: continue
+			for s_ in t[ 't' ]:
+				i_ = int( np.clip( ( s_[ 'u0' ] + s_[ 'u1' ] ) / 2 - a, 0, Lr - 1 ) ); vm_ = float( np.median( s_[ 'vv' ] ) )
+				if t.get( 'role' ) == 'x' or ( 'L' in edge_v and vm_ > edge_v[ 'L' ][ i_ ] - 1.2 ) or ( 'R' in edge_v and vm_ < edge_v[ 'R' ][ i_ ] + 1.2 ) or s_[ 'u1' ] - s_[ 'u0' ] < 12: gone.add( id( s_[ 'l' ] ) )
+		res[ 'lines' ] = [ l for l in res[ 'lines' ] if id( l ) not in gone and ( id( l ) not in used or l[ 'gu' ][ 0 ] < a - 4 or l[ 'gu' ][ 1 ] > b + 3 ) ]
+		done[ a:b ] = True
+	if PROBE: print( 'HWYOUT', ci, [ ( l[ 't' ], l[ 'src' ], l[ 'on' ], round( l[ 'len' ] ), l[ 'guess' ] ) for l in out ], flush = True )
+	res[ 'lines' ] += out
+	res[ 'runs' ] = [ ( full[ 'q' ][ int( a ):int( b ):2 ].round( 2 ).tolist(), round( float( hwa[ int( a ):int( b ) ].max() ) + 2.0, 2 ) ) for a, b in D.runs( done ) ]
+	return done
+
 def do_chain( ci ):
 	global ORTHO
 	ax = chain_axis( ci ); q = ax[ 'q' ]; n = len( q ); L = n - 1; ch = CHAINS[ ci ]
@@ -210,10 +439,13 @@ def do_chain( ci ):
 	# long chains (a motorway runs for 30 km) are read in sections of 1.2 km that overlap by 40 m: the strips stay small, and
 	# what both sections find in the overlap is one line after the tidying
 	full = ax; cov = np.zeros( n ); clr = np.zeros( n ); seen_n = 0; hid = hidden( full, ch )
+	# a highway's map width is its lanes; its edge lines stand at the lanes' edge or on the paved shoulder past it. Out of town
+	# (no base map) the photo is read EDGE metres past the map's half width, or the edge lines are never seen (highway() below)
+	EDGE = 2.0; hwx = np.array( [ EDGE if HWY_RULE and P[ ch[ k ][ 0 ] ].get( 'hwy' ) else 0.0 for k in full[ 'piece' ] ] )
 	for a0 in ( range( 0, max( 1, L - 80 ), 1200 ) if have_photo( q ) else [] ):
 		b0 = min( n, a0 + 1241 )
 		if n - b0 < 120: b0 = n
-		ax = dict( q = full[ 'q' ][ a0:b0 ], n = full[ 'n' ][ a0:b0 ], t = full[ 't' ][ a0:b0 ], hw = full[ 'hw' ][ a0:b0 ] ); q = ax[ 'q' ]; ns = len( q )
+		ax = dict( q = full[ 'q' ][ a0:b0 ], n = full[ 'n' ][ a0:b0 ], t = full[ 't' ][ a0:b0 ], hw = full[ 'hw' ][ a0:b0 ] + hwx[ a0:b0 ] ); q = ax[ 'q' ]; ns = len( q )
 		if ORTHO is None: ORTHO = ST.Ortho( OF )
 		half = min( 16.0, float( ax[ 'hw' ].max() ) + 2.0 )
 		ar = areas_near( q )
@@ -240,6 +472,11 @@ def do_chain( ci ):
 				m_ = np.isfinite( Pr ); sc = float( ( Ps_[ m_ ] / base_ ).max() )
 				if PROBE: qq = q[ min( len( q ) - 1, ( a1 + 100 ) // 10 ) ]; print( 'PROBE', ci, round( float( qq[ 0 ] ) ), round( float( qq[ 1 ] ) ), round( sc, 2 ), round( float( np.nanmax( Ps_ ) ), 4 ), round( float( base_ ), 4 ), flush = True )
 				if sc >= FAINT and float( np.nanmax( Ps_ ) ) >= 0.02: faint[ a1:b1 ] = True
+				# the rows that stand out over these 20 m, for highway(): where the lines of a pale road lie although the detector lost them
+				if hwx[ a0:b0 ].any():
+					pk_ = [ i for i in range( 1, len( Ps_ ) - 1 ) if m_[ i ] and Ps_[ i ] >= 3.0 * base_ and Ps_[ i ] >= 0.015 and Ps_[ i ] >= Ps_[ i - 1 ] and Ps_[ i ] > Ps_[ i + 1 ] ]
+					res.setdefault( 'prof', [] ).append( ( a0 + ( a1 + b1 ) / 2 * ST.PX, [ ( float( v[ i ] ), float( Ps_[ i ] / base_ ) ) for i in pk_ ] ) )
+					if PROBE: print( 'PROF', ci, round( a0 + ( a1 + b1 ) / 2 * ST.PX ), [ ( round( float( v[ i ] ), 1 ), round( float( Ps_[ i ] / base_ ) ) ) for i in pk_ ], 'hw', round( float( full[ 'hw' ][ min( n - 1, int( a0 + a1 * ST.PX ) ) ] ), 1 ), flush = True )
 			cl &= ~faint
 			for uu in range( ns ):
 				c0, c1 = int( uu / ST.PX ), min( G.shape[ 1 ], int( ( uu + 1 ) / ST.PX ) )
@@ -297,10 +534,11 @@ def do_chain( ci ):
 					for s0, s1 in segs:
 						u = np.unique( np.r_[ np.arange( s0, s1, 0.5 ), s1 ] ); pts = at( ax, u, smooth_v( u, kn ) )
 						vv = smooth_v( np.array( [ s0, s1 ], float ), kn )
-						res[ 'lines' ].append( dict( pts = pts, w = 0.1 if dbl and not on else 0.15 if kind == 1 and not on else 0.12, on = on, per = per, ph = s0 - ph if on else 0, dbl = bool( dbl and not on ), src = 0, kind = kind, len = s1 - s0, ci = ci, str = min( 1.0, l[ 's' ] / 0.35 ), gu = ( a0 + s0, a0 + s1 ), gv = ( float( vv[ 0 ] ), float( vv[ 1 ] ) ) ) )
+						res[ 'lines' ].append( dict( pts = pts, w = 0.1 if dbl and not on else 0.15 if kind == 1 and not on else 0.12, on = on, per = per, ph = s0 - ph if on else 0, dbl = bool( dbl and not on ), src = 0, kind = kind, len = s1 - s0, ci = ci, str = min( 1.0, l[ 's' ] / 0.35 ), gu = ( a0 + s0, a0 + s1 ), gv = ( float( vv[ 0 ] ), float( vv[ 1 ] ) ), kn = kn, a0 = a0 ) )
 		if b0 >= n: break
 	ax = full; q = ax[ 'q' ]
 	use_photo = np.convolve( np.pad( cov, 30, 'edge' ), np.ones( 61 ) / 61, 'valid' ) >= 0.3
+	hwy = highway( res, full, ch, ci, hid, kind, clr ) if HWY_RULE else np.zeros( n, bool )
 	use_photo &= ~hid # under a deck and on it the photo's lines stop 3 m short: the lanes are computed across (7 Dec 2026)
 	# A street under a viaduct: the photo's lines on both sides are carried straight across the deck's shadow, so the lanes
 	# under the bridge are the same lines as before and after it. Computed lanes there met the photo's with a side step and
@@ -353,6 +591,7 @@ def do_chain( ci ):
 			if b_ - a_ >= 40 or hid[ a_:b_ ].any(): continue
 			if not ( ( a_ > 0 and lined[ a_ - 1 ] ) or ( b_ < n and lined[ b_ ] ) ): use_photo[ a_:b_ ] = True
 	res[ 'clear' ] = float( clr.sum() )
+	use_photo = use_photo | hwy # a highway's lines are all laid by highway()
 	# ---- computed lines where the photo gave none ----
 	if not use_photo.all():
 		u = np.arange( n, dtype = float )
@@ -371,7 +610,18 @@ def do_chain( ci ):
 def main():
 	todo = list( range( len( CHAINS ) ) )
 	J = int( os.environ.get( 'J', 2 ) ); out = []; t1 = time.time()
-	if J > 1 and not DEBUG:
+	# PART=k/n PARTS=<dir>: this process reads only every n-th chain and leaves its results in <dir> (a pool of workers hung on the
+	# whole map, 23 Dec 2026); PARTS=<dir> alone takes the results from there and goes on
+	import pickle, glob as _g
+	PART = os.environ.get( 'PART' ); PARTS = os.environ.get( 'PARTS' )
+	if PART:
+		k_, n_ = map( int, PART.split( '/' ) ); out = []
+		for i_, ci in enumerate( todo[ k_::n_ ] ):
+			out.append( do_chain( ci ) )
+			if i_ % 50 == 0: print( PART, i_, '/', len( todo[ k_::n_ ] ), round( time.time() - t1 ), 's', flush = True )
+		pickle.dump( out, open( f'{PARTS}/part-{k_}.pkl', 'wb' ) ); print( 'part', PART, 'done', flush = True ); sys.exit()
+	if PARTS: out = [ r for f_ in sorted( _g.glob( PARTS + '/part-*.pkl' ) ) for r in pickle.load( open( f_, 'rb' ) ) ]
+	elif J > 1 and not DEBUG:
 		with mp.Pool( J ) as pool:
 			for k, r in enumerate( pool.imap_unordered( do_chain, todo, chunksize = 4 ) ):
 				out.append( r )
@@ -379,13 +629,16 @@ def main():
 	else: out = [ do_chain( ci ) for ci in todo ]
 	out.sort( key = lambda r: r[ 'ci' ] )
 	lines = [ l for r in out for l in r[ 'lines' ] ]; quads = [ qd for r in out for qd in r[ 'quads' ] ]
+	global RUNS
+	RUNS = [ x for r in out for x in r.get( 'runs', [] ) ]
 	print( len( lines ), 'lines', len( quads ), 'quads', round( time.time() - t1 ), 's', flush = True )
 	# ---- computed lines stop where another painted carriageway crosses; the 20 m before that are solid ----
-	comp = [ l for l in lines if l[ 'src' ] ]
+	comp = [ l for l in lines if l[ 'src' ] or l.get( 'hwr' ) ]
 	global AXT
 	sx, st, sh, sc = [], [], [], []
 	for ci in range( len( CHAINS ) ):
-		ax = chain_axis( ci ); sx.append( ax[ 'q' ] ); st.append( ax[ 't' ] ); sh.append( ax[ 'hw' ] ); sc.append( np.full( len( ax[ 'q' ] ), ci ) )
+		ax = chain_axis( ci ); sx.append( ax[ 'q' ] ); st.append( ax[ 't' ] ); sc.append( np.full( len( ax[ 'q' ] ), ci ) )
+		sh.append( ax[ 'hw' ] + np.array( [ 1.2 if P[ CHAINS[ ci ][ k ][ 0 ] ].get( 'hwy' ) else 0.0 for k in ax[ 'piece' ] ] ) ) # a highway's edge line and shoulder lie past its map width: a side road's lines stop before them
 	SX = np.vstack( sx ); STT = np.vstack( st ); SH = np.concatenate( sh ); SC = np.concatenate( sc ); tree = cKDTree( SX )
 	AXT = ( SX, STT, SH, SC, tree )
 	if comp:
@@ -411,7 +664,7 @@ def main():
 					keep_lines.append( dict( part, pts = pts[ s0:s1 + 1 ], ph = l[ 'ph' ] + s0, len = float( s1 - s0 ) ) )
 					if b < len( pts ): keep_lines.append( dict( part, pts = pts[ s1:b ], on = 0, len = float( b - s1 ) ) )
 				else: keep_lines.append( part )
-		lines = [ l for l in lines if not l[ 'src' ] ] + keep_lines
+		lines = [ l for l in lines if not ( l[ 'src' ] or l.get( 'hwr' ) ) ] + keep_lines
 	# ---- every line belongs to one carriageway: where a line lies on another chain's carriageway that runs the same way and
 	# is nearer to it (in half widths), that chain reads the line itself. Two carriageways side by side used to paint each
 	# other's lines a second time, a little off ----
@@ -463,7 +716,7 @@ def main():
 	# road, the better one stays (photo before computed, then length x how clearly the photo shows it). Old paint ghosts,
 	# rails, kerb shadows and the same line read twice all sat 0.5 .. 1.7 m beside a real line (198 of 1 340 km in v2) ----
 	MINLAT = 2.5
-	lines = owned; lines.sort( key = lambda l: ( l[ 'src' ], - l[ 'len' ] * l.get( 'str', 1.0 ) ) )
+	lines = owned; lines.sort( key = lambda l: ( 0 if l.get( 'hwr' ) else 1, l[ 'src' ], - l[ 'len' ] * l.get( 'str', 1.0 ) ) )
 	PS, TS, LI, off = [], [], [], [ 0 ]
 	for k, l in enumerate( lines ):
 		pts = l[ 'pts' ]; d = np.r_[ 0, np.cumsum( np.linalg.norm( np.diff( pts, axis = 0 ), axis = 1 ) ) ]
@@ -476,9 +729,11 @@ def main():
 		pr = cKDTree( PS ).query_pairs( MINLAT + 0.8, output_type = 'ndarray' ); i, j = pr[ :, 0 ], pr[ :, 1 ]
 		m = LI[ i ] != LI[ j ]; i, j = i[ m ], j[ m ]
 		rel = PS[ j ] - PS[ i ]; lon = np.abs( ( rel * TS[ i ] ).sum( 1 ) ); lat = np.abs( rel[ :, 0 ] * TS[ i ][ :, 1 ] - rel[ :, 1 ] * TS[ i ][ :, 0 ] )
-		SRC = np.array( [ l[ 'src' ] for l in lines ] )
+		SRC = np.array( [ l[ 'src' ] for l in lines ] ); HWR = np.array( [ l[ 'ci' ] + 1 if l.get( 'hwr' ) else 0 for l in lines ] )
 		m = ( np.abs( ( TS[ i ] * TS[ j ] ).sum( 1 ) ) > 0.93 ) & ( lon < 0.8 ) & ( lat < MINLAT + 0.6 ); i, j = i[ m ], j[ m ]; lat = lat[ m ]
 		lo = np.where( LI[ i ] > LI[ j ], i, j ); hi = np.where( LI[ i ] > LI[ j ], j, i ) # lo: the sample of the lesser line
+		# the lines highway() laid on one chain were chosen together (a painted median is two lines a metre apart): they stay
+		m = ~( ( HWR[ LI[ lo ] ] > 0 ) & ( HWR[ LI[ lo ] ] == HWR[ LI[ hi ] ] ) ); lo, hi, lat = lo[ m ], hi[ m ], lat[ m ]
 		# a computed line needs a whole lane's room beside a line the photo shows (its lanes are a guess, the photo's are not)
 		m = lat < np.where( ( SRC[ LI[ lo ] ] == 1 ) & ( SRC[ LI[ hi ] ] == 0 ), MINLAT + 0.6, MINLAT ); lo, hi = lo[ m ], hi[ m ]
 		o = np.argsort( LI[ lo ], kind = 'stable' ); lo, hi = lo[ o ], hi[ o ]; bnd = np.searchsorted( LI[ lo ], np.arange( len( lines ) + 1 ) )
@@ -609,7 +864,7 @@ def write( final, quads, arrows ):
 			if not inbox( key ) or len( pts ) < 2: continue
 			per = l[ 'per' ] if l[ 'on' ] else 0
 			ph = ( ( l[ 'ph' ] + s0 ) % per ) if per else 0
-			chunk( key )[ 'l' ].append( [ int( round( l[ 'w' ] * 100 ) ), int( round( l[ 'on' ] * 100 ) ), int( round( per * 100 ) ), int( round( ph * 100 ) ), ( 1 if l[ 'dbl' ] else 0 ) | l.get( 'side', 0 ) | ( 16 if l.get( 'lvl' ) == 1 else 32 if l.get( 'lvl' ) == 2 else 0 ) ] + cm( pts ) ); nl += 1
+			chunk( key )[ 'l' ].append( [ int( round( l[ 'w' ] * 100 ) ), int( round( l[ 'on' ] * 100 ) ), int( round( per * 100 ) ), int( round( ph * 100 ) ), ( 1 if l[ 'dbl' ] else 0 ) | l.get( 'side', 0 ) | ( 16 if l.get( 'lvl' ) == 1 else 32 if l.get( 'lvl' ) == 2 else 0 ) | ( 128 if l.get( 'hwr' ) else 0 ) | ( 256 if l.get( 'guess' ) else 0 ) ] + cm( pts ) ); nl += 1
 	for qd in quads:
 		m = qd.mean( 0 ); key = ( int( ( m[ 0 ] + C.OE - GE ) // CH ), int( ( C.ON - m[ 1 ] - GN ) // CH ) )
 		if inbox( key ): chunk( key )[ 'q' ].append( cm( qd ) )
@@ -646,7 +901,8 @@ def write( final, quads, arrows ):
 	OUT = os.environ.get( 'OUT', 'public/paint' ); os.makedirs( OUT, exist_ok = True ); tot = 0
 	for pk, Pk in packs.items():
 		s = json.dumps( Pk, separators = ( ',', ':' ) ); open( f'{OUT}/{pk}.json', 'w' ).write( s ); tot += len( s )
-	if BOX is None: json.dump( { 'v': 2, 'packs': sorted( packs ) }, open( 'public/paint/index.json', 'w' ), separators = ( ',', ':' ) )
+	if BOX is None and OUT == 'public/paint': json.dump( { 'v': 2, 'packs': sorted( packs ) }, open( 'public/paint/index.json', 'w' ), separators = ( ',', ':' ) )
+	if HWY_RULE: json.dump( RUNS, open( f'{OUT}/hwy-runs.json', 'w' ), separators = ( ',', ':' ) )
 	print( nl, 'line pieces,', len( packs ), 'packs,', round( tot / 1e6, 1 ), 'MB' )
 
 def debug( final, quads, arrows = () ):
