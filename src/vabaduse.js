@@ -49,7 +49,7 @@ const RUINS = [ [ 172.3, 217.1, 185.1, 217.7, 185.6, 210.6, 182.6, 210.4, 182.8,
 	[ 207.7, 135.1, 211.2, 136.2, 226.5, 99.7, 214.7, 94.4 ], [ 187.6, 80.5, 191.1, 82.8, 192.6, 80.2, 195.5, 81.6, 205.0, 87.0, 211.4, 89.6 ], [ 213.5, 90.0, 227.8, 96.6, 233.6, 83.6, 225.2, 79.6, 222.6, 78.4 ], [ 226.1, 77.1, 199.4, 65.2, 196.0, 63.7 ],
 	[ 224.3, 57.3, 204.0, 56.9 ], [ 224.5, 50.5, 204.2, 50.1, 202.9, 50.1 ], [ 199.4, 50.0, 180.7, 49.4 ] ];
 // the Ingeri bastion's face west of the court, along the car park at its foot (OSM city_wall 48719924; top off the 1 m lidar: 22.3 to x 145, the hill's trees hide it further on: guess)
-const BASTION = [ [ 168.0, 342.2, 22.3 ], [ 165.4, 337.4, 22.3 ], [ 144.7, 350.8, 22.4 ], [ 130.7, 359.5, 24.0 ], [ 106.3, 374.8, 24.5 ] ];
+const BASTION = [ [ 168.0, 342.2, 22.3 ], [ 165.4, 337.4, 22.3 ], [ 147.5, 349.0, 22.4 ] ]; // (west of x 147 the face is 8..10 m high and src/harjumagi.js lays it from the lidar)
 export const bastionWallGone = ( x, z ) => { for ( let k = 1; k + 1 < BASTION.length; k ++ ) { const a = BASTION[ k ], c = BASTION[ k + 1 ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz ) ) ); if ( Math.hypot( x - a[ 0 ] - dx * t, z - a[ 1 ] - dz * t ) < 5 ) return true; } return false; };
 // trees in square boxes on the strip along the east edge and beside it (2023 orthophoto), benches by them (the architects' movable furniture)
 const PLANTERS = [ [ 255.0, 351.6 ], [ 255.2, 361.8 ], [ 255.0, 372.2 ], [ 254.8, 383.6 ], [ 264.2, 372.4 ], [ 264.2, 384.2 ] ];

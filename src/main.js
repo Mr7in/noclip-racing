@@ -89,6 +89,7 @@ import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { QuarryWorks } from './quarry-works.js';
 import { Concert, GIG } from './concert.js';
 import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
+import { Harjumagi, clearAt as harjuClear, ownAt as harjuOwn, wallGone as harjuWalls, over as harjuOver } from './harjumagi.js';
 import { Drag } from './drag.js'; // the drag race: lights, lines and the shift bar
 import { DroneLens, lensK } from './drone-lens.js'; // the drone camera's depth of field
 import { Drone } from './drone.js'; // the drone: flown by hand or after the car, takes pictures (src/drone-core.js)
@@ -764,12 +765,13 @@ const jaanimae = new Jaanimae( world, scene, c => setEnv( c, envTex, 0.9 ) ); ja
 const vasalemma = new Vasalemma( world, scene, c => setEnv( c, envTex, 0.9 ) ); vasalemma.onMask = c => malls.addMask( c ); // Vasalemma's rallycross track round the quarry lakes (src/vasalemma.js)
 const speedway = new Speedway( world, scene ); // Hipodroomi Speedway on the trotting track (src/speedway.js)
 const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma, speedway ]; // every purpose-built track of src/kart-track.js
-setWallGoneCity( ( x, z ) => parkWallGone( x, z ) || bastionWallGone( x, z ) ); const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
+setWallGoneCity( ( x, z ) => parkWallGone( x, z ) || bastionWallGone( x, z ) || harjuWalls( x, z ) ); const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
 const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's stands and walls from the lidar (Pirita tee)
 malls.addMask( maarjamae.maskCells() );
+const harjumagi = new Harjumagi( world, scene ); malls.addMask( harjumagi.maskCells() ); // Harjumägi: the Ingeri bastion's ground and faces from the lidar (src/harjumagi.js)
 const football = new Football( world, scene ); // football pitches: lines, goals, a ball; A. Le Coq Arena and its car football (src/football.js)
 malls.addMask( football.maskCells() );
 const keilaJuga = new KeilaJuga( world, scene ); // Keila juga, the waterfall at Keila-Joa (src/keilajuga.js)
@@ -782,11 +784,11 @@ DROP_DECKS.push( deckGone, rippGone ); LOW_RAIL.push( onPiritaSild );
 const landmarks = new Landmarks( world, scene ); // the landmarks of Martin's list: measured shapes, drawn surfaces and windows (src/landmarks.js)
 const laane = new Laane( world, scene ); // Keila church, the An-12 at Keila, the footbridge at Vääna-Jõesuu (src/laane.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
-const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || harjuClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 5 ); roads.clearAt = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 0.5 ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
-roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
+roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || harjuOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
 // places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts): the map's paved areas under them are left out
-roads.over = ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airport.over, fuel.over, vabaduse.over, ...KARTS.map( k => k.over ) ] ); // (and the kart tracks' asphalt, Vabaduse väljak's cover)
+roads.over = ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airport.over, fuel.over, vabaduse.over, harjuOver, ...KARTS.map( k => k.over ) ] ); // (and the kart tracks' asphalt, Vabaduse väljak's cover)
 roads.overSW = vabaduse.over; // (Vabaduse väljak's cover lies over the raised pavements too: they go under it)
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
 raceway.noRail = ( x, z ) => KARTS.some( k => k.clear( x, z, 8 ) );
@@ -5710,7 +5712,7 @@ function trySpawn( dt ) {
 	tabasalu.update( 0, spawning.at.x, spawning.at.z ); for ( const k of KARTS ) k.update( 0, spawning.at.x, spawning.at.z );
 	vabaduse.update( 0, spawning.at.x, spawning.at.z );
 	skijump.update( 0, spawning.at.x, spawning.at.z );
-	maarjamae.update( 0, spawning.at.x, spawning.at.z );
+	maarjamae.update( 0, spawning.at.x, spawning.at.z ); harjumagi.update( 0, spawning.at.x, spawning.at.z );
 	football.update( 0, spawning.at.x, spawning.at.z );
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
 	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z ); laane.update( 0, spawning.at.x, spawning.at.z ); landmarks.update( 0, spawning.at.x, spawning.at.z );
@@ -9367,7 +9369,7 @@ function frame( now ) {
 		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
 		vabaduse.update( dt, at.x, at.z, spawning ? undefined : at.y, camera.position.y );
 		skijump.update( dt, at.x, at.z );
-		maarjamae.update( dt, at.x, at.z );
+		maarjamae.update( dt, at.x, at.z ); harjumagi.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
 		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
@@ -9552,7 +9554,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

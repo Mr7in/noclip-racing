@@ -523,7 +523,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 {
 
 	const main = fs.readFileSync( path.join( ROOT, 'src', 'main.js' ), 'utf8' ), roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
-	assert.match( main, /^roads\.over = .*\[ airport\.over, fuel\.over, vabaduse\.over, \.\.\.KARTS\.map\( k => k\.over \) \]/m, 'main.js gives roads.js the airport paving, the forecourts, Vabaduse väljak\'s cover and the kart tracks (roads.over)' );
+	assert.match( main, /^roads\.over = .*\[ airport\.over, fuel\.over, vabaduse\.over, harjuOver, \.\.\.KARTS\.map\( k => k\.over \) \]/m, 'main.js gives roads.js the airport paving, the forecourts, Vabaduse väljak\'s cover, Harjumägi\'s moved ground and the kart tracks (roads.over)' );
 	assert.match( fs.readFileSync( path.join( ROOT, 'src', 'kart-track.js' ), 'utf8' ), /get over\(\)/, 'kart-track.js tells roads.js where its asphalt lies (the car park under Õismäe\'s track, -6544,3357)' );
 	assert.ok( ( roads.match( /this\.over && this\.over\.near\(/g ) || [] ).length >= 2, 'roads.js asks roads.over in the area loop and for GRID4' );
 	const D = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'airport-data.json' ), 'utf8' ) );
