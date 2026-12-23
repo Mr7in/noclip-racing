@@ -1926,6 +1926,9 @@
   "batmobile": {
    "like": "cuda"
   },
+  "vandura": {
+   "like": "cuda"
+  },
   "roadster": {
    "ev": true
   },

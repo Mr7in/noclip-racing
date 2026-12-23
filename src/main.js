@@ -6314,8 +6314,11 @@ function updateCamera( dt ) {
 	const oy = camYaw + orbit.yaw;
 	const f = new THREE.Vector3( Math.sin( oy ), 0, Math.cos( oy ) );
 	const sp = Math.abs( vehicle.speed );
-	const bk = c.back + ( c.fixed ? 0 : sp * ( c.near ? 0.022 : 0.04 ) );
-	const arm = Math.hypot( bk, c.up ), raw = Math.atan2( c.up, bk ) + orbit.pitch, el = Math.max( 0.04, Math.min( 1.45, raw ) );
+	// a long, tall car (spec `camBack` / `camUp`, metres: the Vandura's tail is 3.15 m behind its middle and its roof 2.2 m up) takes
+	// the chase views further back and higher, or the nearest ones sit inside it
+	const cs = specOf( S.car ) || {}, cUp = c.up + ( cs.camUp || 0 );
+	const bk = c.back + ( cs.camBack || 0 ) + ( c.fixed ? 0 : sp * ( c.near ? 0.022 : 0.04 ) );
+	const arm = Math.hypot( bk, cUp ), raw = Math.atan2( cUp, bk ) + orbit.pitch, el = Math.max( 0.04, Math.min( 1.45, raw ) );
 	// pulled lower than the ground allows, the camera stays down by the road and tilts up instead: towers, hotels, bridges from
 	// below (Martin, 23 Dec 2026)
 	const tiltUp = Math.max( 0, 0.04 - raw ), low = Math.min( 1, tiltUp * 4 );
@@ -6352,12 +6355,12 @@ function updateCamera( dt ) {
 	const dist = to.length();
 	to.normalize();
 	const hit = world.raycast( from, to, dist );
-	if ( hit ) want.copy( from ).addScaledVector( to, Math.max( 2, hit.distance - 0.6 ) );
+	if ( hit ) want.copy( from ).addScaledVector( to, Math.max( cs.camBack ? 3.4 + cs.camBack : 2, hit.distance - 0.6 ) ); // (under a low slab the ray ends 3 m back: behind a long car's tail, not in it)
 	// stay above what the car drives on, and under a tunnel ceiling or a deck the car is beneath
 	const gy = world.ground( want.x, want.z, p.y + 2 ) + 0.8 - low * 0.4;
 	if ( want.y < gy ) want.y = gy;
 	const top = Math.min( roads.ceiling( p.x, p.z, p.y ), roads.ceiling( want.x, want.z, p.y ), roads.ceiling( ( p.x + want.x ) / 2, ( p.z + want.z ) / 2, p.y ) );
-	if ( want.y > top - 0.5 ) { want.y = Math.max( gy - 0.3, top - 0.5 ); if ( top - p.y < 7 ) { const y = want.y; want.lerp( p, 0.35 ); want.y = y; } }
+	if ( want.y > top - 0.5 ) { want.y = Math.max( gy - 0.3, top - 0.5 ); if ( top - p.y < 7 ) { const y = want.y; want.lerp( p, cs.camBack ? 0.15 : 0.35 ); want.y = y; } }
 
 	camPos.lerp( want, 1 - Math.exp( - dt * ( orbit.idle < 0.3 ? 20 : 8 ) ) );
 	camLook.lerp( p.clone().addScaledVector( UP, 0.9 ).addScaledVector( f, c.look ), 1 - Math.exp( - dt * 14 ) );

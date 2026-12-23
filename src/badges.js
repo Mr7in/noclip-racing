@@ -66,7 +66,7 @@ export const levelFor = id => { const u = XP_UNLOCKS.find( x => x.id === id ); r
 export const needFor = ( id, total = 100 ) => { const u = UNLOCKS.find( x => x.id === id ); return u ? Math.min( u.n, total || u.n ) : 0; };
 
 // Secret cars (src/secret.js): open only once found on the map, and until then not shown anywhere (garage, counts)
-export const SECRET_CARS = new Set( [ 'batmobile' ] );
+export const SECRET_CARS = new Set( [ 'batmobile', 'vandura' ] );
 let secretFound = () => false;
 export const setSecretCheck = f => { secretFound = f; };
 export const isHidden = id => SECRET_CARS.has( id ) && ! secretFound( id );

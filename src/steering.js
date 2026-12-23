@@ -173,6 +173,12 @@ export const WHEELS = {
 	saab900: { D: 0.372, rim: [ 0.014, 0.016 ], mat: 'leather', st: 0x101011, dish: 0.06, hub: 0.3, thumb: 0,
 		plates: [ 348, 192, 270 ].map( rot => ( { o: [ [ 0.16, 0.15, 1 ], [ 0.5, 0.12, 1 ], [ 0.99, 0.085, 1 ], [ 0.99, - 0.085, 1 ], [ 0.5, - 0.12, 1 ], [ 0.16, - 0.15, 1 ] ], whole: true, rot, z: 0.003, t: 0.005, e: 0.0015, m: 'brushed' } ) ),
 		discs: [ [ 0, 0, 0.25, 0.004, 'brushed', 0.003 ], [ 0, 0, 0.205, 0.03, 'pad', 0.006 ], [ 0, 0, 0.14, 0.003, 0x1d3f94, 0.036 ] ], rings: [ [ 0, 0, 0.142, 0.0015, 0xc9ccd1, 0.037 ] ] },
+	// GMC Vandura (1983): GM's plain two-spoke truck wheel: a thin hard rim, one broad padded bar across, level with the middle,
+	// a flat horn pad on it (no maker's mark)
+	vandura: { D: 0.4, rim: [ 0.0125, 0.0145 ], mat: 'leather', st: null, dish: 0.07, hub: 0.34, thumb: 0,
+		plates: [
+			{ o: [ [ 0, 0.2 ], [ 0.4, 0.19 ], [ 0.72, 0.12 ], ...ENDS( 0.09, - 0.09 ), [ 0.74, - 0.13 ], [ 0.5, - 0.25 ], [ 0.28, - 0.32 ], [ 0, - 0.34 ] ], z: 0.006, t: 0.022, e: 0.007, m: 'hide' },
+			{ o: [ [ 0, 0.15 ], [ 0.36, 0.14 ], [ 0.46, 0.08 ], [ 0.46, - 0.12 ], [ 0.34, - 0.22 ], [ 0, - 0.25 ] ], z: 0.022, t: 0.03, e: 0.009, dome: [ 0.006, 0.6 ], m: 'pad' } ] },
 	// VW Golf R32 Mk4: the airbag sports wheel: a round-cornered triangular pad, a metal plate in the broad lower spoke
 	golf4: { D: 0.38, rim: [ 0.0155, 0.018 ], mat: 'leather', st: 0x2a2a2c, dish: 0.04, hub: 0.36, thumb: 0.24, thumbAt: 0.3,
 		plates: [

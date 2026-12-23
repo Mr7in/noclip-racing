@@ -85,3 +85,7 @@ Harju tänav kuni Raekoja platsini". His direct order for a landmark; the freeze
   dim, a faint additive cone hangs under each fitting, and the slab casts the sun's shadow, so the car is not sunlit down there. Still MeshBasic: no real lights.
 - Checked: the way in from the street to the west wing again (largest step 0.14 m at the mouth, nothing solid in the lane), pictures of the mouth, the trench from above
   and the hall (headless, by the builder). Not done: driven with the physics, the car's own look in the dark seen in the game.
+
+## A secret car in the west wing (23 Dec 2026)
+- Martin: the A-team's GMC Vandura hidden in the car park. src/secret.js SPOTS `vandura`: the bay from x 178.5 of the row 344..349, before the
+  Ingeri bastion's face, nose north. Keep that bay and the lane to it free. See cars.md, "The second secret car".

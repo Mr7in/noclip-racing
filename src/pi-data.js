@@ -1,5 +1,6 @@
 // Made by scripts/pi/build.mjs from the game's physics; do not edit by hand. Used by the game and the worker.
 export const STOCK_PI = {
+	vandura: 100,
 	omega: 475,
 	golf2: 500,
 	golf4: 583,

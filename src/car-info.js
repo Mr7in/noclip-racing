@@ -72,6 +72,9 @@ export const CAR_INFO = {
 	batmobile: { year: 1989, engine: [ 'Chevrolet V8', 'Chevrolet V8' ], size: [ 6622, 2398 ], nm: 0, story: [
 		'Tim Burtoni filmi Batman auto, mille kujundas Anton Fursti tiim. Kere all on kahest Chevrolet Impalast kokku keevitatud raam ja tavaline V8. Filmi jaoks ehitati Inglismaal Pinewoodi stuudios kaks autot.',
 		'The car of Tim Burton\'s Batman, designed by Anton Furst\'s team. Under the body are the frames of two Chevrolet Impalas joined together and an ordinary V8. Two cars were built for the film at Pinewood Studios in England.' ] },
+	vandura: { year: 1983, engine: [ '5,7 l V8', '5.7 l V8' ], size: [ 5131, 2019 ], acc: 13, top: 160, story: [
+		'Musta-halli keret, punast triipu ja katusespoilerit tunneb igaüks, kes 1980ndatel telekat vaatas. Tavaline Vandura oli Ameerika torumeeste ja bändide tööloom, raamil kere ja lihtne V8. Seda kaubikut toodeti peaaegu muutmata kujul 1971. aastast 1996. aastani.',
+		'Anyone who watched television in the 1980s knows the black and grey body, the red stripe and the roof spoiler. The plain Vandura was the workhorse of American plumbers and bands, a simple V8 in a box on wheels. The van was built almost unchanged from 1971 to 1996.' ] },
 	fiesta: { year: 2017, engine: [ '1,6 l turbo', '1.6 l turbo' ], size: [ 4130, 1875 ], story: [
 		'Selle autoga võitsid Ott Tänak ja Martin Järveoja 2017. aastal Sardiinias oma esimese MM-ralli ja samal suvel ka Saksamaa ralli. Sébastien Ogier tuli Fiestaga maailmameistriks ja M-Sport sai tootjate tiitli.',
 		'With this car Ott Tänak and Martin Järveoja won their first world rally, in Sardinia in 2017, and Rally Germany the same summer. Sébastien Ogier became world champion in a Fiesta and M-Sport took the manufacturers\' title.' ] },

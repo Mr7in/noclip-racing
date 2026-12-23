@@ -27,5 +27,6 @@
 "ioniq5n": {"r": [292, 217, 558, 303], "auto": false, "off": 0.004},
 "nvision74": {"r": [272, 212, 545, 296], "mode": "fit", "auto": false, "off": 0.004},
 "omega": {"r": [228, 203, 582, 303], "auto": false, "off": 0.012},
-"saab900": {"r": [190, 205, 540, 298], "auto": false, "off": 0.015}
+"saab900": {"r": [190, 205, 540, 298], "auto": false, "off": 0.015},
+"vandura": {"r": [262, 206, 548, 292], "auto": false, "off": 0.02, "pod": true}
 }

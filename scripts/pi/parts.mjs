@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { CAR_SPECS } from '../../src/vehicle.js';
 import { measure } from './measure.mjs';
 import { PART_FX, tunedSpec } from '../../src/part-fx.js';
-import { piFrom } from './build.mjs';
+import { piRaw as piFrom } from './build.mjs'; // the unfloored index: a part's points are a difference
 const only = process.argv[ 2 ] ? process.argv[ 2 ].split( ',' ) : null, out = {};
 const ENG_OUT = new Set( [ 'f108' ] ); // takes no engine part
 for ( const s of CAR_SPECS ) {

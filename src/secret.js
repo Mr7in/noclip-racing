@@ -3,6 +3,7 @@ import { buildCar, carModel } from './car.js';
 import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
 import MALLS from './malls-data.json';
+import { FLOOR as PARK_FLOOR } from './vabaduse-park.js';
 
 // Secret cars (Martin, 11 Dec 2026): a car that is nowhere in the menus until a player finds it standing somewhere on the
 // map. No pillar, no minimap mark, no hint.
@@ -19,6 +20,10 @@ const under = mustika && ( typeof mustika.under === 'string' ? JSON.parse( musti
 export const SPOTS = [
 	// nose to the east (towards the ramp), 14 m off the west wall, halfway between two column rows (8 m either side)
 	{ id: 'batmobile', x: - 3243, z: 2947.2, y: under ? under.y + 0.06 : 6.64, yaw: Math.PI / 2, armour: true },
+	// The A-team's GMC Vandura (Martin, 23 Dec 2026) waits in the car park under Vabaduse väljak: in from Kaarli pst, through the hall
+	// to the far west wing, in the bay before the Ingeri bastion's limestone face (row 344..349, the bay from x 178.5), nose north to
+	// the lane. No armour: drive up to it and the player is in. The floor is vabaduse-park.js FLOOR (14.2), 7 m under the square.
+	{ id: 'vandura', x: 179.75, z: 346.2, y: PARK_FLOOR + 0.02, yaw: Math.PI, armour: false },
 ];
 export const SECRET_IDS = SPOTS.map( s => s.id );
 const SHOW = 160, HIDE = 220, TAKE = 8.5; // metres: put up the parked car, take it down, find it (to its middle)

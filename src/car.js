@@ -209,6 +209,8 @@ Object.assign( DEFS, {
 	ioniq5n: stand( 'touring', { name: 'Ioniq 5 N NPX1', colors: [ 0x6f7477, 0x9cc4e0, 0xf1f1ee, 0x0e0f12, 0xd9541e, 0x8a1218 ], accent: 0xd0121b, zR: - 2.303, zF: 2.527, axle: [ 1.54, - 1.46 ], track: 0.847, tyreR: 0.38, archR: 0.47, sill: 0.16, rim: 0x1a1a1c, spokes: 10, sit: 0.11, wells: false, exhaust: [] } ),
 	// nvision74: outpiston's "2023 Hyundai N Vision 74 Concept"; the concept's silver first.
 	nvision74: stand( 'coupe', { name: 'N Vision 74', colors: [ 0xb9bcbf, 0xf1f1ee, 0x0e0f12, 0x9cc4e0, 0xd9541e, 0x8a1218 ], accent: 0xd0121b, zR: - 2.386, zF: 2.745, axle: [ 1.743, - 1.162 ], track: 0.842, tyreR: 0.369, archR: 0.46, sill: 0.12, rim: 0x1a1a1c, spokes: 5, sit: 0.085, wells: false, noRev: true, exhaust: [] } ),
+	// the A-team's van, the second secret car: the livery is the model's own picture, so no repaint; side pipes under the sills (no tail pipe)
+	vandura: stand( 'touring', { name: 'GMC Vandura', fixed: true, colors: [ 0x0b0b0d ], accent: 0x8a1218, zR: - 3.147, zF: 2.197, axle: [ 1.43, - 1.745 ], track: 0.898, tyreR: 0.336, archR: 0.45, sill: 0.3, rim: 0x8a1218, spokes: 12, sit: 0.048, exhaust: [] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
@@ -271,6 +273,7 @@ export const carFixed = id => !! ( DEFS[ id ] && DEFS[ id ].fixed ); // livery a
 //   i20     - "Hyundai i20 Wrc | www.vecarz.com" by heynic (BOOST7), CC BY 4.0; livery repainted
 //   f108    - "2008 BMW Sauber F1.08" by Tyler_Dave, CC BY 4.0; sponsor marks taken off
 //   batmobile - "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (the secret car)
+//   vandura - "GMC Vandura 1983 A-team van", 3ddd / 3dsky model 2893044 (the second secret car; scripts/models/vandura-prep.mjs)
 const MODELS = {};
 
 // Painted liveries for models that came without one, drawn in the paint shader from the body-frame position
@@ -445,7 +448,7 @@ function plateTexture( text ) {
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
 // material of a model's cabin -> [ colour (null: its own), roughness ]
 const CABIN = { coupe: { interior: [ 0x1d1e21, 0.85 ] }, zx: { 'Material.015': [ 0x1c1d20, 0.85 ] }, sierra: { Interior1: [ 0x77787e, 0.95 ] }, quattro: { 'interior.084': [ 0x141416, 0.95 ] }, m3e36: { phong13: [ null, 0.75 ] }, rs2: { material_4: [ 0x6a6b70, 0.5 ] } };
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900' ] );
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};
@@ -615,7 +618,7 @@ const NO_SPLITTER = new Set( [ 'pikes', 'batmobile' ] );
 export const aeroFits = ( id, part ) => carAero( id ) && ! ( part === 'splitter' && NO_SPLITTER.has( id ) );
 // the exhaust part's tips: cars whose tailpipe is something else (the Batmobile's nozzle, the Roadster's jets); a tip moved off
 // the measured place: [ x out, y up, z back, the pipe's end when the rays find none ] in metres; the brake's place on a factory wheel, out from the hub
-const TIPS_NO = new Set( [ 'batmobile', 'roadster' ] ), TIPS_AT = { celica: [ 0, 0, - 0.1 ], golf2: [ 0, 0, - 0.05 ], quattro: [ 0, 0, - 0.05 ], m3e36: [ 0.05, 0.07, 0, - 2.19 ], gryaris: [ - 0.13, 0.07, 0, - 2.07 ] }, TIP_Z = new Map(), BRAKE_X = 0.02;
+const TIPS_NO = new Set( [ 'batmobile', 'roadster', 'vandura' ] ), TIPS_AT = { celica: [ 0, 0, - 0.1 ], golf2: [ 0, 0, - 0.05 ], quattro: [ 0, 0, - 0.05 ], m3e36: [ 0.05, 0.07, 0, - 2.19 ], gryaris: [ - 0.13, 0.07, 0, - 2.07 ] }, TIP_Z = new Map(), BRAKE_X = 0.02;
 // the splitter's carbon
 const CARBON = new THREE.MeshStandardMaterial( { color: 0x17181b, roughness: 0.42, metalness: 0.25 } );
 const DISC_IDS = [ 'discs', 'dslot', 'dring' ], DISC_R = {}; // DISC_R: a factory rim's radius over its tyre's where 0.66 does not fit
@@ -1113,7 +1116,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		omega: [ 0.68, 0.865, 0.19, 0.07 ], saab900: [ 0.59, 0.52, 0.38, 0.09 ], // saab900: sheet height + sit
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
-		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ],
+		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], vandura: [ 0.78, 1.02, 0.1, 0.07 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ],
 		ioniq5n: [ 0.57, 0.92, 0.42, 0.055 ], nvision74: [ 0.56, 0.71, 0.36, 0.045 ] }[ id ] // (these two: sheet height + the car's `sit`) || [ 0.56, 0.9, 0.46, 0.26 ];
 	// Each glow is a small grid that follows the lamp: a ray from behind finds the body under every point of the
 	// grid, so the glow wraps round the corner with the lens and floats 3 cm clear of it, never inside the body.
@@ -1268,7 +1271,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		omega: [ 0.68, 0.625, 0.19, 0.04 ], saab900: [ 0.67, 0.585, 0.18, 0.035 ],
 		m3e36: [ 0.53, 0.82, 0.11, 0.05 ], evo190: [ 0.4, 0.655, 0.07, 0.1 ], rs2: [ 0.52, 0.7, 0.12, 0.08 ], m5e39: [ 0.52, 0.81, 0.12, 0.04 ],
 		supra: [ 0.3, 0.78, 0.07, 0.07 ], delta: [ 0.63, 0.67, 0.05, 0.05 ], quattro: [ 0.69, 0.8, 0.12, 0.08 ], pikes: [ 0.62, 0.62, 0.05, 0.06 ],
-		fiesta: [ 0.42, 0.84, 0.08, 0.05 ], cuda: [ 0.56, 0.795, 0.05, 0.08 ], batmobile: [ 0.88, 0.24, 0.08, 0.08 ],
+		fiesta: [ 0.42, 0.84, 0.08, 0.05 ], cuda: [ 0.56, 0.795, 0.05, 0.08 ], batmobile: [ 0.88, 0.24, 0.08, 0.08 ], vandura: [ 0.78, 0.91, 0.09, 0.03 ],
 		fabia: [ 0.56, 0.77, 0.07, 0.06 ], i20: [ 0.62, 0.845, 0.12, 0.04 ],
 		ioniq5n: [ 0.62, 0.44, 0.2, 0.05 ], // the Ioniq 5's reversing lamps are in the pixel strip of the rear bumper
 	}[ id ] || [ LAMPS[ 0 ] - LAMPS[ 2 ] / 2 - 0.05, LAMPS[ 1 ], 0.13, Math.min( 0.12, LAMPS[ 3 ] ) ];

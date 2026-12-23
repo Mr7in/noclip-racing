@@ -233,6 +233,15 @@ const CARS = [
 		rot: [ 0, 0, - 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1 ],
 		wheelVol: ( n, m ) => m === 'tyre',
 		pbr: { paint: /^paint$/, tyre: /^tyre$/, metal: /^$/ } },
+	// ---- the second secret car (Martin, 23 Dec 2026): hidden in the car park under Vabaduse väljak ----
+	// "GMC Vandura 1983 A-team van" (3ddd / 3dsky model 2893044, a free model; Martin's own file). An archviz model: one mesh,
+	// 550 000 triangles, decimetres, nose at -x. vandura-prep.mjs names its 30 numbered materials, lays the model's own livery
+	// picture on the body ('livery': kept at 2048), cuts the tyres off the cabin parts that share their material and thins the
+	// file itself, part by part (`tris` here is only a ceiling: budget() must not touch it).
+	// Wheelbase 125 in (the long G-15): that scale gives the real 2.02 m width.
+	{ id: 'vandura', src: 'raw/tr-vandura-prep.glb', bigTex: /^livery$/, wheelbase: 3.175, axle: [ 1.43, - 1.745 ], tris: 170000, err: 0.03, paint: [],
+		rot: [ 0, 0, - 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1 ],
+		wheelVol: /^tire$/ },
 ];
 const ONLY = process.env.CARS ? process.env.CARS.split( ',' ) : null;
 

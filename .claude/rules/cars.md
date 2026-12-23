@@ -634,3 +634,39 @@ paths:
 - Spec: 401 hp, 490 Nm at 5007, 6900 rpm, 5MT with a limited slip, ~1300 kg (not published), r 0.308. drive-test 0-100 4.9 s,
   268 km/h (claimed: over 270). PI 320 (D) -> 1119 (A); pi-parts row redone. Engine voice: 16V, GT28RS, chirping dump valve.
 - Checked: six views, lamp sheet, plates, cockpit poses, icon, emblem. Not checked: the real game, a drive, the sound by ear.
+
+## The second secret car: GMC Vandura, the A-team's van (23 Dec 2026)
+- Martin: "lisa see auto mängu ja peida Vabaduse väljaku maa-alusesse parklasse unlockitavaks autoks", with his own file: "GMC Vandura
+  1983 A-team van", 3ddd / 3dsky model 2893044 (a .rar with a 3ds Max file, an FBX and the textures). He was told the file is not CC BY
+  like the Sketchfab cars and said it is a free model; licences are his side (13 Dec).
+- The file is an archviz model: ONE mesh, 550 000 triangles, 30 V-Ray materials called "Material #n", decimetres, nose at -x, z DOWN in
+  the mesh (the node turns it), the texture links lost in the FBX. Pipeline:
+  `FBX2glTF --binary --input Vandura.FBX --output raw/tr-vandura.glb` (godotengine/FBX2glTF release binary),
+  `node vandura-prep.mjs raw/tr-vandura.glb raw/tr-vandura-prep.glb <texture folder>`, `CARS=vandura node build-cars.mjs`, copy to public/models.
+- vandura-prep.mjs: materials named by their index in the file (a contact sheet with one material red at a time told what is what);
+  the livery (grey over black, the red stripe) is the model's own "Unwrap_korpus 2.jpg" on the body's first texture coordinates
+  ('livery', `bigTex`); the tyre material also held the steering wheel and dash parts (cut by place); marker lamps amber in front, red behind;
+  the plates' own material is plain trim (the model carried a Nevada plate picture; no Estonian plate, the car is `fixed`).
+  **It thins the file itself, part by part** (BUDGET per material, 140 000 triangles, 2.1 MB): build-cars' `budget()` left 99 000 triangles
+  in the tyres and 4 800 in the body, or took the mirrors and the spoiler off; `tris: 170000` there is only a ceiling. The tyres (106 000
+  triangles of tread blocks) are turned again from their own outline, with a red rim ring to a 15 in bead (the source drew the rim's outer
+  half as a picture on the side wall). Springs, shafts and hub nuts only thin with `simplifySloppy`. The turbine rims do not thin (33 000).
+- Scale: wheelbase 125 in (3.175 m, the long G-15) gives the real 2.02 m body width; 5.34 m long with the bull bar and the spare.
+- Spec (vehicle.js): 5.7 l small-block, 165 hp net, 373 Nm, THM350 three-speed, 3.08 axle, open differential, 1 900 kg: the real van,
+  slow (drive-test 0-100 in 10.4 s, 164 km/h). `camBack` 1.6 / `camUp` 0.5 (new spec keys, main.js): the chase views stand further back
+  and higher, and under a low slab the camera stays behind the tail (the nearest views sat inside the van). Any long car can take them.
+- PI: the physics gave -407 (a lap 17 s slower than the Omega). scripts/pi/build.mjs `piFrom` is now floored at 100 (`piRaw` unfloored,
+  which parts.mjs uses for a part's points). pi-parts.js: the vandura row was added by hand from `node scripts/pi/parts.mjs vandura`.
+- car.js DEFS: `fixed`, `sit` 0.048, `exhaust: []` (side pipes under the sills: no tail flame), LAMPS the red upper part of the tail lamps
+  [ 0.78, 1.02 ], REV the clear strip under it; the drawn arch liners stay.
+- Sound: engine voice `vandura` (stock 350, mild cam, long side pipes). The recorded fallback borrows the 'Cuda's loops (`like`, audio.json
+  entry copied by hand); `npm run sounds` was not run for it.
+- Cockpit: the model's wheel is one mesh with the dash, the shape test finds no ring: build-data.py HAND (fitted to the source's rim),
+  entry added to cockpit-data.json by hand. steering.js: GM's two-spoke truck wheel. clusters.js: two round pods, the speedometer in
+  miles to 85 (as US cars of 1980..89), fuel with water / oil / volts, no rev counter; dash-rects `pod` (the dash is a flat box).
+  **The steering wheel and the cluster were drawn from memory, not from photographs** (the rule says photographs): look them up.
+- Hidden (secret.js SPOTS, badges.js SECRET_CARS): in the car park under Vabaduse väljak, the west wing, the bay before the Ingeri
+  bastion's limestone face (x 179.75, z 346.2, nose north to the lane), under a lamp. No armour: within 8.5 m on its level the player is in it.
+- Checked: six views and lamps (carcheck), cockpit poses, the icon; **the real game headless** (map fetched): the van stands in its bay
+  seen from the lane, driving up swaps the car, the achievement fires, the chase view in the garage and on the street. npm test.
+  Not checked: a drive with the physics by hand, the sound by ear, FPS on a device, a pad, a phone.

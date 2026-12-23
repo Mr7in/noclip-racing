@@ -427,6 +427,20 @@ export const CLUSTERS = {
 		],
 		over( x ) { lcd( x, 245, 232, 130, 30, '211480 km', '#0b0f0b', '#c9d6c9' ); },
 	},
+	// GMC Vandura (1983): two round pods in a flat black panel. Left the speedometer, in miles to 85 as every American car of
+	// 1980..89 had it by law; right the fuel gauge with the three small gauges of the gauge package (water, oil, volts). No rev counter.
+	vandura: {
+		W: 1024, H: 330,
+		bg: '#0a0a0b', rad: 14,
+		dials: [
+			{ cx: 300, cy: 165, r: 150, bezel: '#2a2b2e', bezelW: 0.05, min: 0, max: 85, a0: - 125, a1: 125, major: 10, minor: 2, fs: 0.13, numR: 0.7, text: [ [ 'MPH', 0, 0.42, 0.1, 600 ] ], val: s => Math.min( 88, s.kmh / 1.609 ), needle: '#ff6a1e', nw: 0.04 },
+			{ cx: 730, cy: 165, r: 150, bezel: '#2a2b2e', bezelW: 0.05, min: 0, max: 1, a0: - 55, a1: 55, major: 0.5, num: v => v === 0 ? 'E' : v === 1 ? 'F' : '½', fs: 0.14, numR: 0.72, tickR: 0.9, text: [ [ 'FUEL', 0, - 0.3, 0.09, 600 ] ], val: s => s.fuel, needle: '#ff6a1e', len: 0.62, tail: - 0.2, nw: 0.035, hub: 0 },
+			{ cx: 730, cy: 165, r: 150, noFace: true, min: 0, max: 1, a0: 215, a1: 250, major: 1, num: v => v === 0 ? 'C' : 'H', fs: 0.1, numR: 0.78, tickR: 0.92, val: () => TEMP, needle: '#ff6a1e', len: 0.6, tail: - 0.3, nw: 0.03, hub: 0 },
+			{ cx: 730, cy: 165, r: 150, noFace: true, min: 0, max: 1, a0: 163, a1: 197, major: 1, num: v => v === 0 ? 'L' : 'H', fs: 0.1, numR: 0.78, tickR: 0.92, val: oilP, needle: '#ff6a1e', len: 0.6, tail: - 0.3, nw: 0.03, hub: 0 },
+			{ cx: 730, cy: 165, r: 150, noFace: true, min: 0, max: 1, a0: 110, a1: 145, major: 1, num: v => v === 0 ? '−' : '+', fs: 0.1, numR: 0.78, tickR: 0.92, val: () => 0.6, needle: '#ff6a1e', len: 0.6, tail: - 0.3, nw: 0.03, hub: 0.12 },
+		],
+		over( x ) { lcd( x, 240, 238, 120, 26, '86412', '#141516', '#e2e2da' ); },
+	},
 	m3e36: {
 		W: 1024, H: 340,
 		bg: '#0d0d0e', rad: 90,

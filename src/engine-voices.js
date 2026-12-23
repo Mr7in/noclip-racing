@@ -115,6 +115,12 @@ export const VOICES = {
 		base: 0.42, roughIdle: 0.16, rough: 0.07, lope: 40, pulseDeg: 50, pulseMax: 0.0055, floor: 0.22, roar: 0.7, roarF: 700, hiss: 0.26, hissF: 1500,
 		lp0: 260, lpRpm: 135, lpLoad: 760, intake: 0.55, intakeF: 420, intakeQ: 1.1, rasp: 0.16, raspF: 900, overrun: 0.6, pops: 0.45, bangF: 90, crack: 0.75,
 		idleVol: 0.5, gain: 1.14, mech: 0.03, tick: 0.03, tickF: 2700 },
+	// GMC Vandura: the stock 350 small-block (same firing pattern as above) with a mild cam, one four-barrel and the show van's
+	// side pipes: an even, lazy burble, little lope, a deep hollow note from the long pipes, hardly any bangs
+	vandura: { bias: 0.12, layout: 'v8chrysler', seed: 1983, pipes: TWO( 3.3, 3.5 ), res: [ [ 52, 1.3, 0.95 ], [ 118, 1.8, 0.6 ], [ 280, 2.2, 0.26 ], [ 700, 3, 0.08 ] ],
+		base: 0.44, roughIdle: 0.08, rough: 0.05, lope: 12, pulseDeg: 50, pulseMax: 0.005, floor: 0.24, roar: 0.55, roarF: 560, hiss: 0.2, hissF: 1200,
+		lp0: 220, lpRpm: 120, lpLoad: 640, intake: 0.5, intakeF: 360, intakeQ: 1.1, rasp: 0.08, raspF: 700, overrun: 0.45, pops: 0.12, bangF: 85, crack: 0.4,
+		idleVol: 0.5, gain: 1.1, mech: 0.035, tick: 0.035, tickF: 2400 },
 	fiesta: { layout: 'i4', seed: 2017, turbo: true, als: 0.8, pops: 0.65, rasp: 0.45, lp0: 420, lpRpm: 160, lpLoad: 1100, pulseMax: 0.003, whistle: 1.0, whF: 1.2, spool: 0.15,
 		bovType: 'flutter', flutF: 30, bov: 0.9, gain: 1.15, base: 0.42, idleVol: 0.38 },
 	// Rally2: the same 1.6 four behind a smaller restrictor, a little lower and less anti-lag than the Rally1 cars

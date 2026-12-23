@@ -38,6 +38,7 @@
     - "Ford Fiesta WRC" by sohyalebret, https://sketchfab.com/3d-models/8b3f0c6876c74c0480ca04e698582db3
   - "2008 BMW Sauber F1.08" by Tyler_Dave (Dave Love) (CC BY 4.0; simplified, wheels separated, sponsor marks taken off, the driver's name changed, a driver's helmet added), https://sketchfab.com/3d-models/2008-bmw-sauber-f108-5bf3feb19ea24856af8deae8789c088e
   - The secret car: "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (CC BY 4.0, simplified, wheels separated), https://sketchfab.com/3d-models/9dc16afd88004eeb9aae7a066582288f
+  - The second secret car: "GMC Vandura 1983 A-team van", 3ddd / 3dsky model 2893044 (free model; simplified, tyres rebuilt, wheels separated)
   - "Tesla Roadster (2028)." by morolucky (CC BY 4.0; simplified, wheels separated and made one size front and rear), https://sketchfab.com/3d-models/tesla-roadster-2028-0caed2c3ad1e4dd8ad90b1bb11b23d38
   - "2024 Hyundai Ioniq 5 N NPX1 Concept" by ddiaz-design (CC BY-NC-SA 4.0; simplified, wheels separated, paint made tintable), https://sketchfab.com/3d-models/2024-hyundai-ioniq-5-n-npx1-concept-357dc384d32342dea4be8f2511b969b3
   - "2023 Hyundai N Vision 74 Concept" by outpiston (CC BY-NC-SA 4.0; simplified, wheels separated, front wheels made the rear size, paint made tintable), https://sketchfab.com/3d-models/b2bd6b90d9364c76956ab04510cb94fe

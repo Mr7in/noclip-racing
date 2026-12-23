@@ -9,7 +9,7 @@ from rimcomp import comps, score
 # lock-to-lock turns of the steering wheel, from the cars' own specifications (rally cars: their quick racks)
 TURNS = dict(rally=2.6, touring=3.0, coupe=3.3, sierra=2.6, porsche=3.0, evo=2.4, zx=2.9, celica=1.8, r34=2.6, gryaris=1.5,
              f40=2.4, golf2=3.8, m3e36=3.2, evo190=3.2, rs2=3.0, m5e39=3.2, supra=2.8, delta=2.6, quattro=2.0, pikes=1.8,
-             cuda=3.5, fiesta=1.6, fabia=1.6, i20=1.5, f108=1.0, golf4=2.9, ioniq5n=2.2, nvision74=2.2, omega=3.1, saab900=3.6)
+             cuda=3.5, fiesta=1.6, fabia=1.6, i20=1.5, f108=1.0, golf4=2.9, ioniq5n=2.2, nvision74=2.2, omega=3.1, saab900=3.6, vandura=4.0)
 # hand entries: c, tilt (deg, top leaning forward), R; own=False draws our own wheel (the model has none)
 HAND = {
     'celica': dict(c=[0.355, 0.80, 0.10], tilt=20, R=0.175, own=False),
@@ -19,6 +19,8 @@ HAND = {
     'i20': dict(pick=1),
     # the Omega kit's own steering wheels are left out (omega-prep.mjs): where they stood
     'omega': dict(c=[0.37, 0.775, 0.295], tilt=18, R=0.185, own=False),
+    # the Vandura's wheel is one mesh with its dash (an archviz file, thinned): the shape test finds no ring. Fitted to the source's rim
+    'vandura': dict(c=[0.487, 1.185, 1.056], tilt=22, R=0.185, own=False),
     # the electric Hyundais: paddles on the wheel, no lever to reach for. Their slab in cockpit-data.json is set by hand to
     # [-0.13, 0.08]: the models' deep hubs (with the N badge) and paddles stood through the built wheel
     'ioniq5n': dict(paddle=True),

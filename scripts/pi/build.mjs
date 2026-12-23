@@ -27,7 +27,9 @@ export function lapTime( m ) {
 	return lap;
 
 }
-export const piFrom = m => Math.round( 500 + K * ( T0 - lapTime( m ) ) );
+// never under 100: the 1983 Vandura (165 hp, a van's frontal area) laps 17 s slower than the next slowest car and came out at -407
+export const piRaw = m => Math.round( 500 + K * ( T0 - lapTime( m ) ) );
+export const piFrom = m => Math.max( 100, piRaw( m ) );
 
 // run as a script only: scripts/pi/parts.mjs imports lapTime and piFrom
 if ( import.meta.url === pathToFileURL( process.argv[ 1 ] ).href ) {
