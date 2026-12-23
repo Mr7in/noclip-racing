@@ -4,6 +4,7 @@ paths:
   - "src/guardrail.js"
   - "src/shopsigns.js"
   - "src/signs.js"
+  - "src/citygates.js"
   - "src/signs-data.json"
   - "src/props.js"
   - "scripts/rail-test.mjs"
@@ -131,9 +132,18 @@ paths:
 
 ## Place signs are blue, and stand on the bridge (23 Dec 2026)
 - Martin: "asulamärgid on Eestis sinisega, mitte punasega". Every place name is one white-on-blue board (`placeFace` in signs.js); the boards struck through in red (t 1 and 4) are left out of the list, not out of the data.
+- Martin, the same evening: a settlement's name on a sign is always in capitals. signs.js upper-cases it as it draws, town and village boards and the distance boards alike (the data keeps the plain names); the board is 0.235 m a letter wide.
 - `lift`: a sign whose road runs over a deck stands at the deck's edge (it used to stand on the ground under it: Keila, Keila-Joa, 14 of 561). It asks for the deck to go on 12 m each way along the sign's
   direction, so a sign under a bridge that only crosses its road (Lagedi, Soodevahe) stays. It also corrects a sign put up on the coarse far ground (TALLINN on Narva mnt stood 3 m under it).
 
 ## Rannamäe tee's bollards (23 Dec 2026)
 - Martin: "need postid ... võrdsete vahedega ja jookseksid ühel joonel". OSM's row lay in the drawn lane and `outOfLanes` pushed its posts out one by one. `scripts/street/rannamae.py` (run after build-streetkit.py) lays
   the row anew, 2.45 m from the lane's smoothed middle, one every 2 m; a fourth value 1 in `bol` means placed by hand: `outOfLanes` leaves it. The walkers' half behind them: src/ground-paint.js.
+
+## The city gates: black LED upside-down L's (23 Dec 2026): src/citygates.js
+- Martin's Street View shot of Tartu mnt: a pair of black L's at the road into Tallinn. Right of the traffic coming in "Tallinn" and the real time (Europe/Tallinn, his ask; the world stays at noon), right of the
+  traffic going out "HEAD TEED!"; the backs are blank. The city's logo on the real screen is left out on purpose.
+- Found in Google Street View, three pairs: Tartu mnt (Circle K before Raudkivi tee), Pärnu mnt (Pääsküla), Rannamõisa tee (Tiskre). Google's "Tallinna tähis" on Viljandi mnt is a low letter sign, on Paldiski mnt no gate shows;
+  none seen at the limit on Peterburi tee, Vana-Narva mnt, Randvere tee. A new pair is one row in `PAIRS`.
+- Size from two cameras on Tartu mnt (60 m apart): about 10 m high, arm 6.9 m, band 2.2 m, 1.2 m thick. Along the road at the measured place (Google's own pins agree within a few metres), across it the post's middle stands
+  5.5 m outside the game's kerb, so the arm ends over the kerb. One body mesh and one word a gate, one clock texture for all, redrawn once a minute and only near one.

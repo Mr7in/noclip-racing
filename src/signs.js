@@ -31,7 +31,7 @@ function placeFace( name, w = 1.9 ) {
 		g.fillStyle = '#0c4da2'; g.fillRect( 0, 0, W, H );
 		g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect( 10, 10, W - 20, H - 20 );
 		g.fillStyle = '#fff'; g.font = `700 ${Math.round( H * 0.5 )}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-		g.fillText( name, W / 2, H * 0.54, W - 60 );
+		g.fillText( name.toUpperCase(), W / 2, H * 0.54, W - 60 ); // capitals on every board (Martin, 23 Dec 2026)
 
 	} );
 
@@ -48,7 +48,7 @@ function boardFace( rows, w, h ) {
 		rows.forEach( ( [ name, km ], i ) => {
 
 			const y = 14 + rh * ( i + 0.54 );
-			g.textAlign = 'left'; g.fillText( name, 34, y );
+			g.textAlign = 'left'; g.fillText( name.toUpperCase(), 34, y );
 			g.textAlign = 'right'; g.fillText( String( km ), W - 34, y );
 
 		} );
@@ -110,7 +110,7 @@ export class Signs {
 	build( it ) {
 
 		const d = it.d, board = d.t === 2;
-		const named = d.t >= 3, w = board ? 3.4 : named ? Math.min( 3.4, Math.max( 1.2, 0.5 + 0.21 * d.n.length ) ) : 1.9, h = board ? 0.3 + 0.52 * d.rows.length : 0.6, low = board ? 2.0 : 1.7;
+		const named = d.t >= 3, w = board ? 3.4 : named ? Math.min( 3.4, Math.max( 1.2, 0.5 + 0.235 * d.n.length ) ) : 1.9, h = board ? 0.3 + 0.52 * d.rows.length : 0.6, low = board ? 2.0 : 1.7;
 		const g = new THREE.Group();
 		const mat = board ? boardFace( d.rows, w, h ) : placeFace( named ? d.n : 'TALLINN', w );
 		const f = new THREE.Mesh( new THREE.PlaneGeometry( w, h ), mat );

@@ -64,6 +64,7 @@ import { BOARD as COIN_BOARD } from './coinwash.js';
 import { Dirt } from './dirt.js';
 import { Malls, deckClear } from './malls.js';
 import { Signs } from './signs.js';
+import { CityGates, gateClear, gateView } from './citygates.js';
 import { Harbour } from './harbour.js';
 import { Vanasadam, sadamTracks, sadamClear } from './vanasadam.js';
 import { Trollipark, trolliTracks, trolliClear, trolliKeepOut } from './trollipark.js';
@@ -693,6 +694,7 @@ const washRaw = { throttle: 0, steer: 0, handbrake: false, lookX: 0, lookY: 0 };
 const wash = new Wash( world, scene, { dirt, camera, get audio() { return audio; }, t, get vehicle() { return vehicle; }, few: () => S.detail <= 1 ? 0.4 : S.detail === 2 ? 0.55 : 1, onDone: ( w, before, full, res ) => { if ( res ) track( 'coinwash', w.ch, [ 'none', 'bronze', 'silver', 'gold' ][ res.medal ], res.score ); game.washed( w, before, full, res ); } } );
 const malls = new Malls( world, scene ); // the big shopping centres, their roof decks, garages and underground car parks
 const signs = new Signs( world, scene ); // town signs and distance boards at the city limit
+const cityGates = new CityGates( world, scene ); // the black LED gates where the main roads come into Tallinn
 const harbour = new Harbour( world, scene ); // quay decks and walls in the harbours
 const vanasadam = new Vanasadam( world, scene ); // Admirali sild and the gymkhana on the D-terminal yard
 const ulemisteLot = new UlemisteLot( world, scene ); // Ülemiste keskus car park as on the photo: islands, trolley shelters, zebras, speed bumps (src/ulemiste-lot.js)
@@ -791,8 +793,8 @@ DROP_DECKS.push( deckGone, rippGone ); LOW_RAIL.push( onPiritaSild );
 const landmarks = new Landmarks( world, scene ); // the landmarks of Martin's list: measured shapes, drawn surfaces and windows (src/landmarks.js)
 const laane = new Laane( world, scene ); // Keila church, the An-12 at Keila, the footbridge at Vääna-Jõesuu (src/laane.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
-const placeClear = ( x, z ) => footballClear( x, z ) || platformClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || harjuClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
-world.treeClear = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 5 ); roads.clearAt = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 0.5 ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
+const placeClear = ( x, z ) => footballClear( x, z ) || platformClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || harjuClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ) || gateClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+world.treeClear = ( x, z ) => placeClear( x, z ) || gateView( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 5 ); roads.clearAt = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 0.5 ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || harjuOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
 // places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts): the map's paved areas under them are left out
 roads.over = ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airport.over, fuel.over, vabaduse.over, harjuOver, ...KARTS.map( k => k.over ) ] ); // (and the kart tracks' asphalt, Vabaduse väljak's cover)
@@ -5722,7 +5724,7 @@ function trySpawn( dt ) {
 	structures.update( spawning.at.x, spawning.at.z );
 	fuel.update( spawning.at.x, spawning.at.z ); charge.update( spawning.at.x, spawning.at.z ); wash.update( spawning.at.x, spawning.at.z );
 	malls.update( spawning.at.x, spawning.at.z );
-	signs.update( spawning.at.x, spawning.at.z );
+	signs.update( spawning.at.x, spawning.at.z ); cityGates.update( 1, spawning.at.x, spawning.at.z );
 	harbour.update( spawning.at.x, spawning.at.z );
 	vanasadam.update( 0, spawning.at.x, spawning.at.z );
 	bussipark.update( 0, spawning.at.x, spawning.at.z ); trollipark.update( 0, spawning.at.x, spawning.at.z );
@@ -9444,7 +9446,7 @@ function frame( now ) {
 		structures.update( at.x, at.z );
 		fuel.update( at.x, at.z ); charge.update( at.x, at.z ); wash.update( at.x, at.z );
 		malls.update( at.x, at.z );
-		signs.update( at.x, at.z );
+		signs.update( at.x, at.z ); cityGates.update( dt, at.x, at.z );
 		harbour.update( at.x, at.z );
 		vanasadam.update( dt, at.x, at.z );
 		bussipark.update( dt, at.x, at.z ); trollipark.update( dt, at.x, at.z );
