@@ -20,6 +20,9 @@ for ( const d of D ) {
 
 }
 
+// the way to a drive-through's door is kept free (src/wash-ways.js), and only there
+{ const { washWays } = await import( '../src/wash-ways.js' ), washWay = washWays( D ); const d = D.find( d => d.t === 0 && d.thru ), at = ( a, c ) => [ d.c[ 0 ] + d.u[ 0 ] * a - d.u[ 1 ] * c, d.c[ 1 ] + d.u[ 1 ] * a + d.u[ 0 ] * c ];
+	assert.ok( washWay( ...at( - d.l / 2 - 8, 0 ) ) && washWay( ...at( d.l / 2 + 8, 0 ) ), 'both doors of a hall one drives through' ); assert.ok( ! washWay( ...at( 0, d.w / 2 + 6 ) ) && ! washWay( ...at( - d.l / 2 - 30, 0 ) ), 'not beside it, not far out' ); }
 for ( const t of [ 0, 1, 2 ] ) assert.ok( D.filter( d => d.t === t ).length >= 10, 'ten or more of kind ' + t );
 
 // dirt: about 83 km of asphalt to full, grass about six times faster, a wash takes it all, half a wash leaves what was not sprayed

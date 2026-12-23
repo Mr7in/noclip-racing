@@ -688,7 +688,7 @@ const charge = new Charge( world, scene ); // EV charging stations (src/charge.j
 // dirt on the driven car and the car washes that take it off (src/dirt.js, src/wash.js; .claude/rules/carwash.md)
 const dirt = new Dirt( store );
 const washRaw = { throttle: 0, steer: 0, handbrake: false, lookX: 0, lookY: 0 }; // the controls as the player holds them (a wash takes the car over)
-const wash = new Wash( world, scene, { dirt, camera, get audio() { return audio; }, t, onDone: ( w, before, full, res ) => { if ( res ) track( 'coinwash', w.ch, [ 'none', 'bronze', 'silver', 'gold' ][ res.medal ], res.score ); game.washed( w, before, full, res ); } } );
+const wash = new Wash( world, scene, { dirt, camera, get audio() { return audio; }, t, get vehicle() { return vehicle; }, few: () => S.detail <= 1 ? 0.4 : S.detail === 2 ? 0.55 : 1, onDone: ( w, before, full, res ) => { if ( res ) track( 'coinwash', w.ch, [ 'none', 'bronze', 'silver', 'gold' ][ res.medal ], res.score ); game.washed( w, before, full, res ); } } );
 const malls = new Malls( world, scene ); // the big shopping centres, their roof decks, garages and underground car parks
 const signs = new Signs( world, scene ); // town signs and distance boards at the city limit
 const harbour = new Harbour( world, scene ); // quay decks and walls in the harbours
@@ -6147,6 +6147,7 @@ function updateCamera( dt ) {
 
 	}
 
+	if ( wash.show ) { wash.showCamera( camera, dt ); camPos.copy( camera.position ); camLook.copy( p ); camYaw = vehicle.yaw; return; } // a drive-through's show: its own cameras inside the hall (src/wash-show.js)
 	if ( wash.gun ) { wash.camera( camera, vehicle, dt ); camPos.copy( camera.position ); camLook.copy( p ); return; } // a self-service wash: round the car, turned with the steering
 
 	if ( game.cine ) {

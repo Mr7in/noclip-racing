@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import DATA from './wash-data.json';
 import { bake, stagger } from './reveal.js';
 import { paint, lettering, letterAspect } from './fuel-kit.js';
 import { CoinWash, PROGS, PANELS, TIME } from './coinwash.js';
 import { GLOSS_M } from './dirt.js';
+import { buildRig, barShow, barSet, barHide, PASS, PORTAL_STAGES, TUNNEL_STAGES } from './wash-show.js';
+import { WASH_W } from './fuel-kristiine.js';
 
 // Car washes (Martin, 18 Dec 2026; .claude/rules/carwash.md). src/wash-data.json comes from scripts/wash/wash.py: the car washes
 // OpenStreetMap has inside the game's area, each checked over the 10 cm orthophoto, in three kinds:
@@ -32,8 +36,11 @@ void CH;
 // The map's block is often a little bigger than the outline the plan was made from: in front of a door (both ends of a hall
 // the car drives through, the open sides of a roof) the cut reaches 2.5 m further, so no slice of wall is left standing there.
 const rectOf = ( w, m ) => { const e = w.t === 2 ? m : 2.5; return [ w.x, w.z, w.ux, w.uz, - w.l / 2 - e, w.l / 2 + ( w.thru ? e : m ), - w.w / 2 - m, w.w / 2 + m, 1000 ]; };
-export const WASH_CUTS = WASHES.filter( w => w.cut ).map( w => [ ...rectOf( w, 0.35 ), 1 ] );
+export const WASH_CUTS = WASHES.filter( w => w.cut ).map( w => [ ...rectOf( w, 0.35 ), 1, w.t === 2 ? 0 : w.thru ? 3 : 1 ] ); // (the last number: no wall is put across a door, passages.js passageCaps)
 export const WASH_PHOTO_CUTS = WASHES.filter( w => w.cut ).map( w => rectOf( w, 1 ) );
+
+// inside a hall the game builds, or in its doors' way (2.5 m out): world.js keeps other cuts' closing walls out of it
+export function washLane( x, z ) { for ( const w of WASHES ) { if ( w.t !== 0 || ! w.cut || Math.abs( w.x - x ) > 40 || Math.abs( w.z - z ) > 40 ) continue; const dx = x - w.x, dz = z - w.z, a = dx * w.ux + dz * w.uz, c = - dx * w.uz + dz * w.ux; if ( a > - w.l / 2 - 2.6 && a < w.l / 2 + ( w.thru ? 2.6 : - 0.3 ) && Math.abs( c ) < w.w / 2 + 0.2 ) return true; } return false; }
 
 const local = ( w, x, z ) => { const dx = x - w.x, dz = z - w.z; return [ dx * w.ux + dz * w.uz, - dx * w.uz + dz * w.ux ]; }; // [ along u, across ]
 const lanes = w => { const n = w.bays, out = []; for ( let i = 0; i < n; i ++ ) out.push( - w.w / 2 + ( i + 0.5 ) * w.w / n ); return out; };
@@ -74,27 +81,7 @@ const LOOK = { 'Circle K': [ 0xda291c, '#ffffff' ], Olerex: [ 0xffd200, '#111111
 const lookOf = w => LOOK[ w.ch ] || [ 0x2b3038, '#ffffff' ];
 const C = { steel: 0xe9ecee, wall: 0xcfd4d8, dark: 0x23262b, frame: 0x3a4048, floor: 0x55595e, blue: 0x2f7fd0, yellow: 0xf2c200, lamp: 0xfff6e0 };
 
-let BRUSH = null, WATER = null, SPRAY = null;
-function brushMat() {
-
-	if ( BRUSH ) return BRUSH;
-	const c = document.createElement( 'canvas' ); c.width = 64; c.height = 64; const g = c.getContext( '2d' );
-	for ( let i = 0; i < 8; i ++ ) { g.fillStyle = i % 2 ? '#1f5fc4' : '#e8eef6'; g.beginPath(); g.moveTo( i * 8, 0 ); g.lineTo( i * 8 + 8, 0 ); g.lineTo( i * 8 + 24, 64 ); g.lineTo( i * 8 + 16, 64 ); g.fill(); g.beginPath(); g.moveTo( i * 8 - 64, 0 ); g.lineTo( i * 8 - 56, 0 ); g.lineTo( i * 8 - 40, 64 ); g.lineTo( i * 8 - 48, 64 ); g.fill(); }
-	const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set( 2, 2 );
-	return BRUSH = new THREE.MeshStandardMaterial( { map: t, roughness: 1 } );
-
-}
-
-function waterMat() {
-
-	if ( WATER ) return WATER;
-	const c = document.createElement( 'canvas' ); c.width = 64; c.height = 128; const g = c.getContext( '2d' );
-	for ( let i = 0; i < 90; i ++ ) { g.fillStyle = `rgba(235,245,255,${0.15 + Math.random() * 0.4})`; g.fillRect( Math.random() * 64, Math.random() * 128, 1 + Math.random(), 8 + Math.random() * 22 ); }
-	const t = new THREE.CanvasTexture( c ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set( 3, 1 );
-	return WATER = new THREE.MeshBasicMaterial( { map: t, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide } );
-
-}
-
+let SPRAY = null;
 const NEAR = 420, FAR = 800, DETAIL = 110;
 
 export class Wash {
@@ -104,13 +91,15 @@ export class Wash {
 
 		this.world = world; this.o = o; this.dirt = o.dirt;
 		this.group = new THREE.Group(); scene.add( this.group );
-		this.items = WASHES.map( w => ( { w, state: 0, mesh: null, live: null, bvh: null, box: null, brushes: [], water: null } ) );
+		this.items = WASHES.map( w => ( { w, state: 0, mesh: null, live: null, bvh: null, box: null, rigs: null } ) );
 		this.seq = null; // a drive-through or a hand wash in progress
 		this.gun = null; // a self-service wash in progress
 		this.dwell = 0; this.at = null; this.done = null; // standing in a bay
 		this.aim = new THREE.Vector2( 0, - 0.1 ); this.orbit = 0;
 		this.ray = new THREE.Raycaster(); this._m = new THREE.Matrix4(); this._p = new THREE.Vector3(); this._q = new THREE.Vector3();
 		this.hud = null; this.jet = null; this.hiss = null;
+		// the pay terminal by a drive-through's way in, one model for all of them (scripts/models/build-washterm.mjs)
+		{ const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder ); this.term = L.loadAsync( './models/washterm.glb' ).then( g => { g.scene.traverse( o => { if ( o.isMesh ) { o.castShadow = true; o.material.metalness = 0; o.material.roughness = 0.5; } } ); return g.scene; } ).catch( () => null ); }
 		this.hook();
 		addEventListener( 'pointermove', e => { if ( this.gun ) this.aim.set( e.clientX / innerWidth * 2 - 1, - ( e.clientY / innerHeight * 2 - 1 ) ); } );
 		addEventListener( 'pointerdown', e => { if ( this.gun && ! ( e.target && e.target.closest && e.target.closest( '#coinhud' ) ) ) this.aim.set( e.clientX / innerWidth * 2 - 1, - ( e.clientY / innerHeight * 2 - 1 ) ); } );
@@ -153,7 +142,7 @@ export class Wash {
 
 				it.state = 1;
 				const [ tx, ty ] = this.world.tileKey( it.w.x + 542000, - it.w.z + 6589000 );
-				this.world.loadTerrain( tx, ty ).then( () => this.build( it ) ).catch( e => { console.warn( 'wash', e ); it.state = 0; } );
+				Promise.all( [ this.term, this.world.loadTerrain( tx, ty ) ] ).then( ( [ term ] ) => this.build( it, term ) ).catch( e => { console.warn( 'wash', e ); it.state = 0; } );
 
 			}
 
@@ -169,7 +158,7 @@ export class Wash {
 
 	}
 
-	build( it ) {
+	build( it, term ) {
 
 		const W = this.world, w = it.w, grp = new THREE.Group(), live = new THREE.Group(), solid = [];
 		const vx = - w.uz, vz = w.ux, yaw = Math.atan2( w.ux, w.uz ), HL = w.l / 2, HW = w.w / 2;
@@ -197,7 +186,7 @@ export class Wash {
 		const [ band, ink ] = lookOf( w ), mSteel = paint( C.steel ), mWall = paint( C.wall ), mDark = paint( C.dark ), mFrame = paint( C.frame ), mBand = paint( band );
 		const name = w.n.length <= 22 ? w.n : w.ch;
 		const L = lanes( w );
-		it.brushes = []; it.lamps = [];
+		const extras = [];
 
 		if ( w.t === 0 ) {
 
@@ -224,32 +213,22 @@ export class Wash {
 
 			}
 
-			// in each lane: wheel guides, lamps overhead, brush stations (two upright brushes and a roller over the roof), a rinse arch
-			const n = Math.max( 2, Math.min( 5, Math.round( w.l / 7 ) ) );
+			// in each lane: the wash's own equipment and its show (src/wash-show.js): a gantry in a short hall, nine stations in a wash street
+			it.rigs = [];
 			for ( const lc of L ) {
 
-				for ( const s of [ - 1, 1 ] ) box( w.l - 1.2, 0.1, 0.1, 0, lc + s * 1.25, y0 - 0.02, paint( C.yellow ), false, true );
 				box( w.l - 2, 0.05, 0.3, 0, lc, y0 + ( host ? 3.5 : H - 0.06 ), paint( C.lamp ), false, true );
-				for ( let i = 0; i < n; i ++ ) {
-
-					const a = - HL + ( i + 0.5 ) * w.l / n, [ x, z ] = at( a, lc );
-					for ( const s of [ - 1, 1 ] ) box( 0.16, 3.1, 0.16, a, lc + s * 1.75, y0, paint( C.blue ), false, true );
-					box( 0.16, 0.16, 3.66, a, lc, y0 + 3.1, paint( C.blue ), false, true );
-					if ( i % 2 === 0 ) {
-
-						for ( const s of [ - 1, 1 ] ) { const b = new THREE.Mesh( new THREE.CylinderGeometry( 0.44, 0.44, 2.3, 14, 1, true ), brushMat() ); const [ bx, bz ] = at( a, lc + s * 1.32 ); b.position.set( bx, y0 + 1.3, bz ); live.add( b ); it.brushes.push( [ b, 'y', s ] ); }
-						const r = new THREE.Mesh( new THREE.CylinderGeometry( 0.4, 0.4, 2.5, 14, 1, true ), brushMat() ); r.rotation.order = 'YXZ'; r.rotation.y = yaw; r.rotation.z = Math.PI / 2; r.position.set( x, y0 + 2.25, z ); live.add( r ); it.brushes.push( [ r, 'r', 1 ] );
-
-					} else {
-
-						const cur = new THREE.Mesh( new THREE.PlaneGeometry( 3.3, 2.9 ), waterMat() ); cur.position.set( x, y0 + 1.6, z ); cur.rotation.y = yaw; live.add( cur );
-
-					}
-
-				}
+				const rig = buildRig( { l: w.l, LW: host ? WASH_W : Math.min( 5.4, w.w / w.bays - 0.3 ), H: host ? 3.2 : H, chain: LOOK[ w.ch ] ? band : 0x1f5fc4, thru: w.thru, host, DW, DH } );
+				// on sloping ground the car rides the ground, not the hall's level floor: the equipment lies along the ground's line
+				// through the two doors (Jazz at Ülemiste: 0.9 m from end to end, the brushes hung in the air over the car)
+				const ya = gy( - HL + 0.6, lc ), yb = gy( HL - 0.6, lc ), lean = ! host && ( Math.abs( yb - ya ) > 0.12 || y0 - ( ya + yb ) / 2 > 0.1 );
+				const [ x, z ] = at( 0, lc ); rig.group.rotation.order = 'YXZ'; rig.group.position.set( x, lean ? ( ya + yb ) / 2 : y0, z ); rig.group.rotation.y = yaw; rig.pitch = lean ? Math.atan2( yb - ya, w.l - 1.2 ) : 0; rig.group.rotation.x = - rig.pitch; rig.y0 = lean ? Math.min( ya, yb ) : y0; rig.yaw = yaw;
+				live.add( rig.group ); it.rigs.push( { lane: lc, rig } );
 
 			}
 
+			// the pay terminal on the driver's side of the way in (public/models/washterm.glb), the screen towards the car
+			if ( term ) { const lc = L[ 0 ] - DW / 2 - 0.8, t = term.clone(), [ x, z ] = at( - HL - 2.3, lc ); t.position.set( x, gy( - HL - 2.3, lc ) - 0.05, z ); t.rotation.y = yaw + Math.PI / 2; extras.push( t ); box( 0.7, 1.7, 0.85, - HL - 2.3, lc, y0 - 0.3, mDark, true ).visible = false; }
 			// a signal by the way in: green when the wash is free
 			{ const lc = L[ 0 ] - DW / 2 - 0.5; box( 0.12, 2.4, 0.12, - HL - 0.6, lc, y0, mFrame, true, true ); box( 0.2, 0.5, 0.26, - HL - 0.6, lc, y0 + 2.4, mDark, false, true ); const lamp = box( 0.04, 0.16, 0.16, - HL - 0.72, lc, y0 + 2.58, new THREE.MeshBasicMaterial( { color: 0x3cff6a } ), false, true ); live.add( lamp ); it.signal = lamp; }
 
@@ -302,6 +281,7 @@ export class Wash {
 		for ( const o of keep ) grp.remove( o );
 		bake( grp, { colors: true, detail: 1.6 } );
 		for ( const o of keep ) grp.add( o );
+		for ( const o of extras ) grp.add( o );
 		stagger( grp ); stagger( live );
 		this.group.add( grp, live );
 		it.mesh = grp; it.live = live;
@@ -359,16 +339,25 @@ export class Wash {
 
 	start( q, v ) {
 
-		const w = q.w, dir = q.dir, it = this.item( w );
+		const w = q.w, dir = q.dir, it = this.item( w ), R = it && it.rigs && it.rigs.reduce( ( b, r ) => Math.abs( r.lane - q.lane ) < Math.abs( b.lane - q.lane ) ? r : b ), rig = R && R.rig;
+		if ( ! rig ) return; // the hall is not built yet
 		// in the frame of the way through: s along it from the hall's middle, e across from the lane's middle
 		const a0 = q.a * dir, e0 = ( q.c - q.lane ) * dir, yaw = Math.atan2( w.ux * dir, w.uz * dir );
 		let dy = v.yaw - yaw; while ( dy > Math.PI ) dy -= 2 * Math.PI; while ( dy < - Math.PI ) dy += 2 * Math.PI;
-		const sp = Math.max( 1.5, Math.min( 3.2, ( w.l + 6 ) / 11 ) );
-		this.seq = { w, it, dir, lane: q.lane, a: a0, a0, e0, dy0: dy, yaw, sp, v0: Math.max( 0.5, Math.abs( v.speed ) ), y: v.pos.y - 0.62, lvl0: this.dirt.lvl, t: 0, back: ! w.thru, phase: 0, hold: 0, end: w.thru ? w.l / 2 + 5.2 : w.l / 2 - 3.1 };
+		const HL = w.l / 2, sp = rig.tunnel ? Math.max( 2.2, Math.min( 3.2, ( w.l + 6 ) / 13 ) ) : 2.6;
+		this.seq = { w, it, rig, dir, lane: q.lane, a: a0, a0, e0, dy0: dy, yaw, sp, v0: Math.max( 0.5, Math.abs( v.speed ) ), y: v.pos.y - 0.62, lvl0: this.dirt.lvl, t: 0, back: ! w.thru, phase: 0, tw: - 1, out: 0,
+			stop: Math.min( - 0.2, HL - 5.2 ), end: HL + 5.2 };
+		rig.group.rotation.y = rig.yaw + ( dir < 0 ? Math.PI : 0 ); rig.group.rotation.x = - rig.pitch * dir; rig.group.updateMatrixWorld( true ); // (the stations stand in the order the car meets them)
+		rig.begin( this.group.parent, this.o.audio, this.dirt );
 		if ( it && it.signal ) it.signal.material.color.setHex( 0xff3b30 );
-		this.hudShow( this.o.t( w.thru ? 'AUTOPESU' : 'AUTOPESU' ), this.o.t( 'Käsipidur: jäta vahele' ) );
+		this.tone( 660, 0.12, 0.12 ); this.tone( 990, 0.18, 0.12, 0.1 );
+		barShow( ( w.n.length <= 26 ? w.n : w.ch ) + ( rig.tunnel ? ' | ' + this.o.t( 'PESUTÄNAV' ) : ' | ' + this.o.t( 'AUTOPESU' ) ), rig.tunnel ? TUNNEL_STAGES : PORTAL_STAGES, this.o.t, this.o.t( 'Käsipidur: jäta vahele' ) );
 
 	}
+
+	get show() { return ( this.seq && this.seq.rig ) || this.hold ? 1 : null; } // the show's own cameras are on (main.js updateCamera)
+
+	showCamera( camera, dt ) { const S = this.seq || this.hold; S.rig.camera( camera, S.a, S.rig.tunnel ? 1 : S.phase, Math.max( 0, Math.min( 0.999, S.tw / ( 4 * PASS ) ) ), S.back, dt ); }
 
 	// instead of vehicle.update while a wash has the car (main.js): the car is put on the lane by the clock
 	drive( v, world, dt, ctl ) {
@@ -385,33 +374,40 @@ export class Wash {
 
 		}
 
-		const skip = ctl && ctl.handbrake && S.t > 0.6;
-		const HL = w.l / 2;
+		const skip = ctl && ctl.handbrake && S.t > 0.6, HL = w.l / 2, rig = S.rig;
 		let sp = S.sp;
-		if ( S.phase === 0 ) {
+		if ( rig.tunnel ) {
 
-			// in: ease from the speed the car came with to the wash's own
+			// a wash street: carried through at one speed, the stations do their work as the car passes
 			sp = S.v0 + ( S.sp - S.v0 ) * Math.min( 1, S.t / 1.2 );
 			S.a += sp * dt;
-			if ( skip ) S.a = S.end;
-			if ( S.a >= S.end ) { S.a = S.end; if ( S.back ) { S.phase = 1; S.hold = 0; } else return this.finish( v, S.sp ); }
+			if ( skip || S.a >= S.end ) return this.finish( v, S.sp );
+
+		} else if ( S.phase === 0 ) {
+
+			// in: from the speed the car came with, slower and slower to the place under the gantry
+			sp = Math.min( S.v0 + ( S.sp - S.v0 ) * Math.min( 1, S.t / 1.0 ), 0.5 + ( S.stop - S.a ) * 1.5 );
+			S.a += sp * dt;
+			if ( skip ) S.a = S.stop;
+			if ( S.a >= S.stop - 0.02 ) { S.a = S.stop; S.phase = 1; S.tw = 0; sp = 0; this.tone( 180, 0.25, 0.12, 0, 'square' ); }
 
 		} else if ( S.phase === 1 ) {
 
-			sp = 0; S.hold += dt; if ( S.hold > 5 || skip ) S.phase = 2;
+			// the show: four passes of the gantry
+			sp = 0; S.tw += dt;
+			if ( skip || S.tw >= 4 * PASS + 0.35 ) { S.phase = 2; S.out = 0; S.tw = 4 * PASS; D.clean(); D.gloss = GLOSS_M * 0.6; D.push(); this.tone( 880, 0.2, 0.13 ); this.tone( 1320, 0.32, 0.12, 0.09 ); }
 
 		} else {
 
-			sp = - Math.min( 2.2, S.sp ); S.a += sp * dt;
-			if ( skip ) S.a = - HL - 5.5;
-			if ( S.a <= - HL - 5.5 ) return this.finish( v, 0 );
+			// out: on through the far door, or back the way it came where that end is shut
+			S.out += dt; sp = Math.min( S.sp, 0.4 + S.out * 2.2 ) * ( S.back ? - 1 : 1 ); S.a += sp * dt;
+			if ( skip ) S.a = S.back ? - HL - 5.5 : S.end;
+			if ( S.back ? S.a <= - HL - 5.5 : S.a >= S.end ) return this.finish( v, S.back ? 0 : S.sp );
 
 		}
 
-		// the dirt goes as the car passes under the brushes (through: by the way made; backing out: while it stands)
-		D.wipe( S.back ? ( S.phase === 0 ? 0 : S.phase === 1 ? S.hold / 4.6 : 1 ) : ( S.a + HL - 1 ) / ( w.l - 1 ) );
 		// onto the lane's middle and straight within the first metres
-		const k = Math.max( 0, 1 - ( S.a - S.a0 ) / 3.5 ), e = S.e0 * k * k * ( 3 - 2 * k ), yaw = S.yaw + S.dy0 * k * k;
+		const k = Math.max( 0, 1 - ( S.a - S.a0 ) / 3.5 ), e = S.phase ? 0 : S.e0 * k * k * ( 3 - 2 * k ), yaw = S.yaw + ( S.phase ? 0 : S.dy0 * k * k );
 		const a = S.a * S.dir, c = S.lane + e * S.dir, x = w.x + w.ux * a - w.uz * c, z = w.z + w.uz * a + w.ux * c;
 		const g = world.ground( x, z, S.y + 1.5 ); S.y += ( g - S.y ) * Math.min( 1, dt * 10 );
 		v.pos.set( x, S.y + 0.62, z ); v.vpos.copy( v.pos );
@@ -419,7 +415,9 @@ export class Wash {
 		v.vel.set( Math.sin( yaw ) * sp, 0, Math.cos( yaw ) * sp ); v.angVel.set( 0, 0, 0 );
 		for ( const wh of v.wheels ) { wh.omega = sp / ( v.radius || 0.32 ); wh.kappa = 0; wh.rho = 0; wh.slide = 0; wh.alpha = 0; }
 		v.steer = 0; v.drift = 0; v.slide = 0; v.throttle = 0; v.boost = 0; v.impact = 0; v.gear = sp < 0 ? - 1 : 1; v.rpm = 900;
-		this.spin( S.it, dt, 1 );
+		// the equipment, the foam and the water on the car, the lights, the sound, the bar
+		if ( S.phase < 2 || rig.tunnel ) barSet( rig.step( dt, S.a, rig.tunnel ? - 1 : S.phase === 1 ? S.tw : - 1, this.o.few ? this.o.few() : 1 ) );
+		else { rig.step( dt, S.a, 4 * PASS, this.o.few ? this.o.few() : 1 ); barSet( - 1 ); }
 
 	}
 
@@ -428,19 +426,10 @@ export class Wash {
 		const S = this.seq; this.seq = null;
 		const before = S.lvl0;
 		this.dirt.clean();
-		if ( ! S.hand ) { const yaw = S.yaw; v.vel.set( Math.sin( yaw ) * sp, 0, Math.cos( yaw ) * sp ); v.gear = 1; if ( S.it ) { this.spin( S.it, 0, 0 ); if ( S.it.signal ) S.it.signal.material.color.setHex( 0x3cff6a ); } }
+		if ( ! S.hand ) { const yaw = S.yaw; v.vel.set( Math.sin( yaw ) * sp, 0, Math.cos( yaw ) * sp ); v.gear = 1; if ( S.rig ) { S.rig.end(); this.lastRig = S.rig; this.dirt.gloss = GLOSS_M * 0.6; this.dirt.push(); } if ( S.rig && ! S.back && sp > 0 && S.a >= S.end - 0.1 ) { this.hold = S; S.holdT = 1.3; S.phase = 2; } if ( S.it && S.it.signal ) S.it.signal.material.color.setHex( 0x3cff6a ); barHide(); }
 		this.done = S.w; this.dwell = 0;
 		this.hudHide();
 		this.o.onDone( S.w, before, true );
-
-	}
-
-	// brushes turn and the rinse arches run while a car is in the hall
-	spin( it, dt, on ) {
-
-		if ( ! it ) return;
-		for ( const [ b, ax, s ] of it.brushes ) { if ( ax === 'y' ) b.rotation.y += dt * 9 * s; else b.rotateY( dt * 9 ); }
-		const m = waterMat(); m.opacity += ( ( on ? 0.85 : 0 ) - m.opacity ) * ( on ? Math.min( 1, dt * 4 ) : 1 ); m.map.offset.y += dt * 2.2;
 
 	}
 
@@ -653,12 +642,13 @@ export class Wash {
 
 	}
 
-	// the bar of a drive-through or hand wash: how far through (main.js, once a frame is too often: called from frame())
+	// the bar of a hand wash: how far through; the last drops of a drive-through fall after the car is out
 	frame( dt ) {
 
 		const S = this.seq, H = this.hud;
-		if ( S && H ) { const k = S.hand ? S.t / S.dur : S.back ? ( S.phase === 0 ? 0.3 * ( S.a - S.a0 ) / ( S.end - S.a0 ) : S.phase === 1 ? 0.3 + 0.5 * S.hold / 5 : 0.8 + 0.2 * ( S.end - S.a ) / ( S.end + S.w.l / 2 + 5.5 ) ) : ( S.a - S.a0 ) / ( S.end - S.a0 ); const p = Math.round( Math.max( 0, Math.min( 1, k ) ) * 100 ); if ( p !== H.pct ) { H.pct = p; H.f.style.width = p + '%'; } }
-		if ( ! S ) for ( const it of this.items ) if ( it.live && it.live.visible && it.brushes.length && waterMat().opacity > 0.01 ) { this.spin( it, dt, 0 ); break; }
+		if ( S && S.hand && H ) { const p = Math.round( Math.max( 0, Math.min( 1, S.t / S.dur ) ) * 100 ); if ( p !== H.pct ) { H.pct = p; H.f.style.width = p + '%'; } }
+		if ( ! S && this.lastRig ) this.lastRig.after( dt );
+		if ( this.hold ) { const H2 = this.hold, v = this.o.vehicle; H2.holdT -= dt; if ( v ) { const w = H2.w, a = ( ( v.pos.x - w.x ) * w.ux + ( v.pos.z - w.z ) * w.uz ) * H2.dir; H2.a = a; } if ( H2.holdT <= 0 || this.seq || this.gun ) this.hold = null; }
 
 	}
 
@@ -667,8 +657,9 @@ export class Wash {
 	// leaving the street (menu, map teleport, a race starting): whatever wash is running ends where it is
 	cancel( v ) {
 
+		this.hold = null;
 		if ( this.gun ) { const G = this.gun; this.gun = null; if ( G.it && G.it.parts ) G.it.parts.visible = true; this.dirt.settle(); this.jetShow( null ); this.coinHide(); }
-		if ( this.seq ) { const S = this.seq; this.seq = null; this.dirt.settle(); if ( S.it ) { this.spin( S.it, 0, 0 ); if ( S.it.signal ) S.it.signal.material.color.setHex( 0x3cff6a ); } if ( v ) v.vel.set( 0, 0, 0 ); this.hudHide(); }
+		if ( this.seq ) { const S = this.seq; this.seq = null; this.dirt.settle(); if ( S.rig ) { S.rig.end(); this.lastRig = S.rig; barHide(); } if ( S.it && S.it.signal ) S.it.signal.material.color.setHex( 0x3cff6a ); if ( v ) v.vel.set( 0, 0, 0 ); this.hudHide(); }
 
 	}
 

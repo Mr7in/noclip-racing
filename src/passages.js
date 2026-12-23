@@ -289,8 +289,10 @@ export function passageCaps( cut, key ) {
 			const W = ( p, q ) => quads.push( { ceiling: false, sample: g.sample, pts: [ P( p[ 0 ], p[ 1 ], yb ), P( q[ 0 ], q[ 1 ], yb ), P( q[ 0 ], q[ 1 ], yt ), P( p[ 0 ], p[ 1 ], yt ) ] } );
 			if ( g.c0 <= c0 + 0.05 ) W( [ g.a0, c0 ], [ g.a1, c0 ] );
 			if ( g.c1 >= c1 - 0.05 ) W( [ g.a0, c1 ], [ g.a1, c1 ] );
-			if ( g.a0 <= a0 + 0.05 ) W( [ a0, g.c0 ], [ a0, g.c1 ] );
-			if ( g.a1 >= a1 - 0.05 ) W( [ a1, g.c0 ], [ a1, g.c1 ] );
+			// (box[ 10 ]: ends that are a way in and stay open whatever the building does there, 1 the near one, 2 the far one. A car wash's
+			// doors: where the map's block went on past the cut's end a wall was put across the way in, 23 Dec 2026)
+			if ( ! ( g.box[ 10 ] & 1 ) && g.a0 <= a0 + 0.05 ) W( [ a0, g.c0 ], [ a0, g.c1 ] );
+			if ( ! ( g.box[ 10 ] & 2 ) && g.a1 >= a1 - 0.05 ) W( [ a1, g.c0 ], [ a1, g.c1 ] );
 			continue;
 
 		}

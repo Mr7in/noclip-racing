@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { washWays } from './wash-ways.js';
+import WASH_DATA from './wash-data.json';
+const washWay = washWays( WASH_DATA );
 
 // Every fuel station but the hand-built one at Kristiine (src/fuel-kristiine.js) is put together here, to the same standard:
 // a fascia in the chain's colours with its band and line, the name in plain type, a ribbed roof sheet on top, white trays and
@@ -226,6 +229,7 @@ export function buildStation( world, d, pump, slabMat ) {
 
 		const [ x, z ] = at( a, c );
 		if ( ! inPoly( O, x, z ) ) continue;
+		if ( washWay( x, z, 2.6 ) ) continue; // (an island in the way to a car wash's door: src/wash-ways.js)
 		const ix = alongU ? ax : cx, iz = alongU ? az : cz, jx = - iz, jz = ix; // the island's own axis, and across it (towards the lanes)
 		const yg = W.height( x, z ) + 0.07, on = s => [ x + ix * s, z + iz * s ];
 		box( 1.25, 0.16, l - 1.25, x, z, yg, mConc, ix, iz, true );
@@ -245,6 +249,7 @@ export function buildStation( world, d, pump, slabMat ) {
 		for ( const s of cols ) {
 
 			const [ px, pz ] = on( s ); no ++;
+			if ( washWay( px, pz ) ) continue;
 			if ( roofed ) {
 
 				const h = yb - yg + 0.03;
@@ -307,7 +312,10 @@ export function buildStation( world, d, pump, slabMat ) {
 	// ---------- the price pylon at the roadside ----------
 	if ( d.t ) {
 
-		const [ tx, tz, yaw ] = d.t, fx = Math.sin( yaw ), fz = Math.cos( yaw ), yg = W.height( tx, tz ) - 0.05, P = st.pylon, w = P.slim ? 1.35 : 1.7, hb = P.slim ? 4.4 : 3.5, hc = 0.85;
+		let [ tx, tz ] = d.t; const yaw = d.t[ 2 ], fx = Math.sin( yaw ), fz = Math.cos( yaw );
+		// (a pylon in the way to a car wash's door steps aside: the nearest free place, its own face's line first)
+		if ( washWay( tx, tz, 3.2 ) ) find: for ( let r = 3; r <= 13.5; r += 1.5 ) for ( let k = 0; k < 8; k ++ ) { const th = yaw + Math.PI / 2 + ( k % 2 ? - 1 : 1 ) * Math.ceil( k / 2 ) * Math.PI / 4, qx = d.t[ 0 ] + Math.sin( th ) * r, qz = d.t[ 1 ] + Math.cos( th ) * r; if ( ! washWay( qx, qz, 3.2 ) ) { tx = qx; tz = qz; break find; } }
+		const yg = W.height( tx, tz ) - 0.05, P = st.pylon, w = P.slim ? 1.35 : 1.7, hb = P.slim ? 4.4 : 3.5, hc = 0.85;
 		box( 0.42, 0.7, w - 0.2, tx, tz, yg, std( 'pbase', { color: 0x8f9396, roughness: 0.7 } ), fx, fz, true );
 		box( 0.36, hb, w, tx, tz, yg + 0.7, paint( P.body ), fx, fz, true );
 		box( 0.4, 0.1, w + 0.08, tx, tz, yg + 0.7 + hb, paint( P.trim ), fx, fz );

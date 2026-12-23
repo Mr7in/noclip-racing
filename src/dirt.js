@@ -39,7 +39,7 @@ const HZ = 96, HY = 40, HX = 24, HW = HZ + HX, HH = HY + HX, TOPY = 1.8, TOPX = 
 const GLSL_V = `
 uniform mat4 uDirtInv; uniform mat4 uDirtBody; varying vec3 vDirtP; varying vec3 vDirtB;`;
 const GLSL_F = `
-uniform vec4 uDirt; uniform vec4 uDirtFx; uniform vec4 uDirtBox; uniform sampler2D uDirtMask; varying vec3 vDirtP; varying vec3 vDirtB; float gDirt = 0.0; float gFoam = 0.0; float gWax = 0.0;
+uniform vec4 uDirt; uniform vec4 uDirtFx; uniform vec4 uDirtGlow; uniform vec4 uDirtBox; uniform sampler2D uDirtMask; varying vec3 vDirtP; varying vec3 vDirtB; float gDirt = 0.0; float gFoam = 0.0; float gWax = 0.0;
 uniform float uDirtHull; uniform float uDirtSeat; uniform vec4 uDirtCab; uniform sampler2D uDirtSkin;
 float dirtHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float dirtNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
@@ -85,7 +85,9 @@ if ( uDirt.a > 0.004 || uDirtFx.x > 0.0 ) {
 	if ( uDirtFx.x > 0.0 ) {
 		float fn = dirtNoise( vDirtP * 11.0 + vec3( 0.0, uDirtFx.z, 0.0 ) ) * 0.6 + dirtNoise( vDirtP * 31.0 ) * 0.4;
 		gFoam = smoothstep( 0.62 - 0.6 * dm.g, 0.78 - 0.6 * dm.g, fn + 0.25 * dm.g ) * step( 0.02, dm.g ) * dout;
-		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.96, 0.98 ) * ( 0.9 + 0.1 * fn ), gFoam * 0.94 );
+		vec3 fc = vec3( 0.93, 0.96, 0.98 );
+		if ( uDirtFx.w > 0.0 ) { float ft = fract( dirtNoise( vDirtP * 2.3 + vec3( 3.1, 0.0, 7.7 ) ) * 2.6 + vDirtP.z * 0.21 ); fc = mix( fc, ft < 0.34 ? vec3( 1.0, 0.36, 0.72 ) : ft < 0.67 ? vec3( 0.32, 0.7, 1.0 ) : vec3( 1.0, 0.86, 0.3 ), uDirtFx.w * 0.8 * smoothstep( 0.62, 0.38, dirtNoise( vDirtP * 17.0 + vec3( 0.0, uDirtFx.z * 2.0, 0.0 ) ) ) ); } // the drive-through's three-colour foam (src/wash-show.js)
+		diffuseColor.rgb = mix( diffuseColor.rgb, fc * ( 0.9 + 0.1 * fn ), gFoam * 0.94 );
 		gWax = max( dm.b, uDirtFx.y ) * dout * ( 1.0 - gFoam );
 		diffuseColor.rgb *= 1.0 - 0.1 * gWax;
 	}
@@ -171,7 +173,7 @@ export class Dirt {
 		this.foam = new Uint8Array( MW * MH ); this.wax = new Uint8Array( MW * MH ); this.pix = new Uint8Array( MW * MH * 4 ); this.fx = false;
 		this.gloss = 0; // metres the shine of a waxed car still lasts
 		this.tex = new THREE.DataTexture( this.pix, MW, MH, THREE.RGBAFormat ); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.up();
-		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtFx: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex },
+		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtFx: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtGlow: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex },
 			uDirtBody: { value: new THREE.Matrix4() }, uDirtCab: { value: new THREE.Vector4( - 2.2, 0.9, 1.2, - 1.3 ) }, uDirtSkin: { value: null }, uDirtSeat: { value: 0 } };
 		this.skin = new Uint8Array( HW * HH );
 		const sk = this.U.uDirtSkin.value = new THREE.DataTexture( this.skin, HW, HH, THREE.RedFormat ); sk.magFilter = sk.minFilter = THREE.LinearFilter; sk.needsUpdate = true;
@@ -238,7 +240,7 @@ export class Dirt {
 						
 						.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.96, max( gDirt, gFoam ) ); roughnessFactor *= 1.0 - 0.7 * gWax * ( 1.0 - gDirt );' )
 						.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - gDirt;' )
-						.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - 0.7 * gDirt;' )
+						.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - 0.7 * gDirt;\ntotalEmissiveRadiance += uDirtGlow.rgb * uDirtGlow.a * ( 0.1 + 0.9 * pow( 1.0 - abs( normal.z ), 2.0 ) ) * ( 1.0 - 0.6 * gDirt );' )
 						.replace( '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - gDirt;\n#endif' );
 
 				};
@@ -342,6 +344,29 @@ export class Dirt {
 		this.up();
 
 	}
+
+	// a drive-through's show (src/wash-show.js): one of 'mask', 'foam', 'wax' set to `val` (0..255) over the stretch of the car
+	// from f0 to f1 (0 nose .. 1 tail); foam and wax need the shader's wash branch on (`fx`)
+	band( what, f0, f1, val ) {
+
+		const A = this[ what ], u0 = Math.round( ( 1 - Math.max( 0, Math.min( 1, Math.max( f0, f1 ) ) ) ) * MW ), u1 = Math.round( ( 1 - Math.max( 0, Math.min( 1, Math.min( f0, f1 ) ) ) ) * MW );
+		if ( u1 <= u0 ) return;
+		for ( let v = 0; v < MH; v ++ ) A.fill( val, v * MW + u0, v * MW + u1 );
+		if ( what !== 'mask' && ! this.fx ) { this.fx = true; this.push(); }
+		this.dirtyTex = true;
+
+	}
+
+	// the car's own outline at a place along it (its frame, metres): how high the roof is, how far out the flank (the skin `attach`
+	// measured; the box where there is none). The brushes of a drive-through follow them.
+	roofAt( z ) { const zi = Math.max( 0, Math.min( HZ - 1, Math.floor( ( z - this.U.uDirtCab.value.x ) / LEN * HZ ) ) ); let m = 0; for ( let x = 0; x < 8; x ++ ) m = Math.max( m, this.skin[ ( HY + x ) * HW + zi ] ); return m > 20 ? m / 255 * TOPY : this.box.max.y * 0.8; }
+	sideAt( z ) { const zi = Math.max( 0, Math.min( HZ - 1, Math.floor( ( z - this.U.uDirtCab.value.x ) / LEN * HZ ) ) ); let m = 0; for ( let y = 6; y < HY; y ++ ) m = Math.max( m, this.skin[ y * HW + zi ] ); return m > 20 ? m / 255 * TOPX : this.box.max.x; }
+
+	// once a frame after the bands: one upload however many bands were set
+	flush() { if ( this.dirtyTex ) { this.dirtyTex = false; this.up(); } }
+
+	// the hall's lamps on the paint: a colour (0..1) and how strong; tri: the foam shows in three colours
+	glow( r, g, b, k, tri = 0 ) { this.U.uDirtGlow.value.set( r, g, b, k ); this.U.uDirtFx.value.w = tri; }
 
 	// the garage and the menus show the car clean
 	show( on ) { if ( this.shown !== on ) { this.shown = on; this.push(); } }

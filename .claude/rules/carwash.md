@@ -3,6 +3,8 @@ paths:
   - "src/wash.js"
   - "src/dirt.js"
   - "src/coinwash.js"
+  - "src/wash-show.js"
+  - "src/wash-ways.js"
   - "src/wash-data.json"
   - "scripts/wash/**"
   - "scripts/wash-test.mjs"
@@ -105,3 +107,51 @@ his next step for it, not built**. Scope and open ends: project doc `claude/mund
   software renderer is slow).
 - Not done: the duel; achievements for it (the list is fixed at 200); a phone or a pad in the hand (the phone's layout was only
   seen in a 844 x 390 window); glass takes no foam (transparent materials are not patched).
+
+## The show in a drive-through, missing washes, broken doors (23 Dec 2026)
+Martin: "the automatic washes and wash streets need a cooler animation, more eye candy; many stations that really have a wash
+have none; at some the way in or out is broken, a thing in front or a wall across; maybe Sketchfab has objects for the washes".
+
+- **Two kinds, as the real ones are (src/wash-show.js `buildRig`).** Portal (a hall under `TUNNEL_MIN` 20 m, or one with its far
+  end shut): the car stops under a gantry (two fluted side brushes that follow the car's flank, a roof roller that follows its
+  roofline, spray bar, blowers) that runs over it four times, `PASS` 2.5 s each: foam, brushes, rinse, dry; the doors roll down
+  for it (not at Kristiine, the lane is in the shop's own building). Tunnel (pesutänav): nine stations in a row, pre-soak,
+  three-colour foam, hanging cloth, side brushes, roof roller, side brushes, rinse, wax, blowers; the car is carried through.
+  The rig's frame: x across, y up, z the way the car goes; `start()` turns it round for a car that came in at the far end.
+- **On the car**: src/dirt.js `band( 'mask' | 'foam' | 'wax', f0, f1, val )` over a stretch of the car (0 nose .. 1 tail), `flush()`
+  once a frame; the dirt goes at the rinse, not at the brushes (`up()` shows foam only where dirt is left). `glow( r, g, b, k, tri )`:
+  the stage's colour on the paint's rim (`uDirtGlow`) and the foam in three colours (`uDirtFx.w`). `roofAt( z )`, `sideAt( z )`:
+  the car's own outline from the skin `attach` measured. After a wash the car shines for 0.6 `GLOSS_M`.
+- **No lamp is added** (a new lamp recompiles every lit material): unlit strips along the walls and on the gantry, an additive
+  floor plane, the glow on the paint. Drops: one `Points` for the whole game (460, `few()` from main.js: 0.4 on tiers 0..1, 0.55
+  on 2), in the scene only while a wash runs. Sound: three bands of one noise made in the browser (water, brushes, blowers).
+- **Cameras**: `wash.show` (main.js updateCamera) hands the picture to `Rig.camera`: cuts between places inside the hall, never a
+  move through a wall; the last one outside, held 1.3 s after the car is free (`hold`: the chase camera started inside the wall).
+  The driving HUD is off (`body.wash-on #hud`), a bar of the stages stands at the bottom (`barShow`, names in i18n.js).
+- **On sloping ground** the rig lies along the ground's line through the two doors (`pitch`): the car rides the ground, not the
+  hall's level floor (Jazz at Ülemiste: 0.9 m end to end).
+- **Cost**: a lane at rest is 7 to 10 draws within `DETAIL` 110 m; sheets, drops and the floor light only during a wash. Not
+  measured on a real GPU here (software renderer); the map constitution's freeze stands, Martin asked for this by name.
+- **The pay terminal** by every drive-through's way in: public/models/washterm.glb (15 kB, 160 triangles), Sketchfab "ATM Car Wash"
+  by ganic30 (CC BY), scripts/models/build-washterm.mjs. Looked at and not used: "Free Low-Poly Gas Station Props" (a static gantry,
+  the game's own moves), "Car Wash/Cars - high poly" (a toy, 168 000 triangles). `scripts/models/glb-check.py` shows any glb.
+- **Missing washes**: the chains' own lists (circlek.ee/pesulate-asukohad: 20 in the game's area; map.olerex.ee: 14) against the
+  game. Added, wing told on the 10 cm photo, `guess` 1 (which end is the way in is not known; both are open): Circle K Peetri,
+  Sõle, Laagri, Veskimöldre, Olerex Sõpruse pst 261. **Not added, the wing cannot be told from above**: Circle K Iru, Circle K
+  Lauluväljaku (opened May 2026, after the photo), Olerex Linnu tee, Tammsaare tee 53a, Viimsi, Peetri (the yellow bars there are
+  the drive-in hatch's), Olerex Väo (no station in the game). Alexela and Neste list no automatic wash. 90 washes now.
+- **Broken doors: `python3 scripts/wash/doors.py OUT [key ...]`** puts the car 9 m outside every door, takes a picture and probes
+  the way (`gap` under 1.2 m: a car does not pass). What it found and what was done:
+  - an open cut put a wall across its own end where the map's block went on past it: `WASH_CUTS` carry an eleventh number,
+    the ends that are doors (passages.js `passageCaps`: no wall there). Olerex Vabaduse pst, Smuuli, Circle K Tammsaare.
+  - another cut's closing wall stood in the lane (the fuel roof's beside Olerex Keila's wash): world.js drops closing walls
+    inside `washLane()`.
+  - a fuel roof's column and island, a price pylon in the way: src/wash-ways.js `washWay()`, asked by fuel-kit.js (the pylon
+    steps aside to the nearest free place). Circle K Petrooleumi.
+  - data (wash_fix.py): Aqua Haabersti and Olerex Vabaduse pst back out (thru 0, the far end meets a building); Circle K
+    Petrooleumi 14 m, not 20; Smuuli Jazz Pesutänav is the whole building, 44 m, both ends open; Circle K Tammsaare's door looks
+    east (a guess).
+  - Do not edit src/ while doors.py runs: the dev server reloads the page and the pictures show the menu.
+- `python3 scripts/wash/thru.py OUT [key ...]`: a picture every 1.5 s of a whole wash.
+- Not done: the seven washes above; fences give way and are not probed (a railing stands across Circle K Petrooleumi's way
+  out); glass takes no foam; no check on a phone or a pad; the sound was not heard (no audio in the test browser).

@@ -15,7 +15,7 @@ import { cutMesh, boxBounds, passageCaps, splitPassages } from './passages.js';
 import { CUT as KRISTIINE_CUT } from './fuel-kristiine.js';
 import { CUTS as MALL_CUTS } from './malls.js';
 import { STATION_CUTS } from './fuel-stations.js';
-import { WASH_CUTS } from './wash.js';
+import { WASH_CUTS, washLane } from './wash.js';
 import { CUTS as LV_CUTS } from './lauluvaljak.js';
 import { CUTS as VV_CUTS } from './vabaduse.js';
 import { CUTS as SJ_CUTS } from './skijump.js';
@@ -1296,7 +1296,9 @@ export class World {
 		if ( cut ) {
 
 			// close the hole: a ceiling (plain concrete, marked by aBT.x = -1000) and the side walls
-			const quads = passageCaps( cut.cut, v => v[ 5 ] + ',' + v[ 6 ] );
+			// (no closing wall may stand in a car wash's lane or doors: a fuel roof's cut beside a wash put its side wall along the middle of
+			// Olerex Keila's wash lane, scripts/wash/doors.py, 23 Dec 2026. The wash's own side walls lie just outside its hall and stay.)
+			const quads = passageCaps( cut.cut, v => v[ 5 ] + ',' + v[ 6 ] ).filter( q => q.ceiling || ! [ q.pts[ 0 ], q.pts[ 1 ], [ ( q.pts[ 0 ][ 0 ] + q.pts[ 1 ][ 0 ] ) / 2, 0, ( q.pts[ 0 ][ 2 ] + q.pts[ 1 ][ 2 ] ) / 2 ] ].some( p => washLane( p[ 0 ], p[ 2 ] ) ) );
 			const n0 = cut.pos.length / 3, n1 = n0 + quads.length * 4;
 			P = new Float32Array( n1 * 3 ); P.set( cut.pos );
 			UV = new Float32Array( n1 * 2 ); UV.set( cut.attrs[ 0 ] );
