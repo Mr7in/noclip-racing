@@ -18,7 +18,7 @@ paths:
 - Game events: src/telemetry.js queues anonymous events (random player id in localStorage, no personal data) and sends them in
   batches every 3 minutes and when the tab is hidden to POST /api/ev, which writes them to Workers Analytics Engine
   (dataset `tallinn_racing_events`, binding EV). Blobs: event, a, b, country, city, device, input, lang, session; doubles: n, v.
-- Events: start, daily (settings snapshot once a day), car, paint, set, drive, mode, finish, record, song (track, end/skip,
+- Events: start, first (the first drive's wait, performance.md "The menu first, the city later"), daily (settings snapshot once a day), car, paint, set, drive, mode, finish, record, song (track, end/skip,
   seconds played), fps (one a minute while driving: avg FPS, % of frames over 33 ms), input, error, end (session secs, drive secs).
   Also fpsx (the minute's frame JS by stage), stall (a frame over 1.5 s), dip + dipx (five slow seconds: where, what was loaded;
   at most six pairs a session), see performance.md.

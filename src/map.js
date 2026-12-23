@@ -1,6 +1,7 @@
 // 2D map drawn on a canvas from the game's own map data (src/map2d.js; until 19 Dec 2026 the Maa- ja Ruumiamet photo tiles).
 // Used three times: the small heading-up minimap in the HUD, the full-screen map (M) where a click teleports the car, and the
 // menu's intro maps.
+import { cityUrl } from './ver.js';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
 import { AREA_EN, areaAt, inArea } from './area.js';
 import { THEMES, renderTile } from './map2d.js';
@@ -155,7 +156,7 @@ function streetLabels() {
 
 	if ( labels || labelsAsked ) return labels;
 	labelsAsked = true;
-	fetch( './city/streets.json' ).then( r => r.json() ).then( S => {
+	fetch( cityUrl( 'streets.json' ) ).then( r => r.json() ).then( S => {
 
 		const out = [];
 		for ( const L of S.lines ) {

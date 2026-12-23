@@ -1,3 +1,4 @@
+import { modelUrl } from './ver.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -140,7 +141,7 @@ let scan = null;
 export async function loadA220( url = './models/a220.bin' ) {
 
 	if ( scan ) return scan;
-	const buf = await ( await fetch( url ) ).arrayBuffer();
+	const buf = await ( await fetch( modelUrl( url ) ) ).arrayBuffer();
 	const hl = new DataView( buf ).getUint32( 0, true );
 	const H = JSON.parse( new TextDecoder().decode( new Uint8Array( buf, 4, hl ) ) ), base = 4 + hl;
 	const out = {};

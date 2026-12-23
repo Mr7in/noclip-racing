@@ -417,6 +417,7 @@ paths:
   the main pass).
 
 ## The menu while the city loads (20 Dec 2026, afternoon)
+- **Superseded on 23 Dec 2026 by "The menu first, the city later" (end of this file): no city is drawn behind the first menu.**
 - Martin: the first menu came up but could not be navigated, the 3D city loading behind it. Cause: the loading screen leaves when the
   ground round the car stands, and the menu then gave the rest 14 + 10 ms in every frame, let every new mesh and shader in at
   once, and the parked cars' models (creased normals, 24 models) were one block of 0.6 .. 0.9 s 2.5 s after the start.
@@ -599,3 +600,24 @@ Checked: the rewritten matrices and colours equal those of a rebuild.
 - Martin felt a hitch when a fuel station's pillar appeared. Headless: the pillar added 3 draw calls and no program. The station is built within 600 m,
   often at the same moment; merging its parts (`bake`) was one block, 4.8 ms median and 14.4 longest of 24 stations. Now reveal.js `bakeIdle` hands the
   frame back every 2 ms (longest 3.3, same box); `bake` itself is unchanged for the others. **The cause on his machine is not proven.**
+
+## The menu first, the city later (23 Dec 2026, night)
+- Martin: the first boot and getting to drive take very long and the menu hangs while the 3D world loads behind it. Of two scoped ways (project doc
+  `claude/esimene-boot-skoop.md`) he chose this one. Before: `start` median 10 s on desktop and phone (7 days, 40 starts); 8 of 23 desktop sessions had one
+  `render` frame of 1.5 .. 2.2 s in the first seconds: shaders and textures of the city drawn behind the menu.
+- Now: boot() opens the menu (`loaded`) as soon as World.init and Game.load are in, on the loading screen's picture. Until the first drive `frame` stops at
+  `menuWork`: **nothing of the city is drawn behind the first menu**; it is built between the frames, nothing for 60 ms after a key. `spawning.bg` = the first
+  placing of the car behind the menu, it has no trip screen and must not touch loadScreen (the "press any key" gate may be up).
+- The first drive (`city.first`, trySpawn) waits behind the loading screen for physics, the car's own model, the built city (`whole`, 8 s at most), the shaders
+  (`warmUp`, 4 s at most), then `city.show` = 8 frames from the real camera with dt 1 ms, so the uploads land there (`firstShown`). After it all is as before,
+  the menu included (the live city behind it).
+- What the start does without comes in `cityArrived`: the other cars' models (`loadCars`, car.js), parked cars, amb.mp3 and world.mp3. A new big file for the
+  whole game belongs there too, not at module load.
+- vite.config.js `early-data` puts preload links for World.init's and Game.load's files into index.html. A file they stop asking for must leave that list.
+- **public/city and public/models are asked for with a version (src/ver.js `cityUrl`, `modelUrl`) and kept a week** (public/_headers). Never fetch from them
+  with a bare address: it would keep an old file for a week. three.js loaders get it by themselves once ver.js is loaded.
+- The garage opened before its warm-up shows the car's picture for at most 5 s (`showroomReady`), textures go to the card one a turn.
+- Event `first`: a = car, b = `whole` / `part` (the city was built when Sõida was pressed), n = ms from the press to the wheel, v = seconds since the page opened.
+  `start` (n) is now the seconds until the menu.
+- Headless, 50 Mbit/s, 40 ms, draw calls stubbed, old and new build side by side: menu 13.3 -> 4.5 s; Sõida pressed 1 s later: at the wheel after 17.4 -> 15.3 s;
+  pressed 12 s later: 0.1 -> 1.6 s behind the screen. With real drawing the longest block (2.9 s, software renderer) lies behind the screen. Real devices: not measured.

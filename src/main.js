@@ -11,7 +11,7 @@ import { loadJolt, JoltSim } from './jolt-vehicle.js';
 import { driftTune, DRIFT0, DTUNE } from './drive.js';
 import { voiceFor } from './engine-voices.js';
 import { WorldSounds } from './world-sounds.js';
-import { buildCar, rumble, rumbleStop, carModelsReady, carColors, carFixed, carTunable, aeroFits, carModel, hasCarModel } from './car.js';
+import { buildCar, rumble, rumbleStop, loadCars, carColors, carFixed, carTunable, aeroFits, carModel, hasCarModel } from './car.js';
 import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
 import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, AERO, AERO_UNLOCKS, aeroOpen, aeroSlot, PART_NOW, fxId, tunedSpec, fxText, STAGES, ENGINE, ENGINE_IDS, ENGINE_UNLOCKS, engineSort, engineName, engineOpen, carEngine } from './tuning.js';
 import { Crates, CRATES } from './crates.js';
@@ -1010,7 +1010,19 @@ function compileShow( root ) {
 	return Promise.all( ps );
 
 }
-let showWarmed = false;
+let showWarmed = false, showReady = false, showAsk = 0;
+// Opened before that was done (23 Dec 2026: the menu is there seconds earlier now), the garage shows the car's picture until it is,
+// five seconds at most: the first frame otherwise compiled everything at once and held the menu.
+function showroomReady() {
+
+	if ( showReady ) return true;
+	const now = performance.now(), th = $( 'gthumb' );
+	if ( ! showAsk ) { showAsk = now; warmShowroom(); }
+	if ( now - showAsk > 5000 ) { showReady = true; if ( showCar ) th.classList.remove( 'on' ); return true; }
+	if ( ! th.classList.contains( 'on' ) ) { th.src = `./cars/${viewId()}.webp`; th.classList.add( 'on' ); }
+	return false;
+
+}
 async function warmShowroom() {
 
 	if ( showWarmed ) return;
@@ -1022,8 +1034,10 @@ async function warmShowroom() {
 		await idle();
 		let c = showCache.get( id );
 		if ( ! c ) { c = buildShow( id ); showCache.set( id, c ); }
-		c.root.traverse( o => { const m = o.material; if ( m ) for ( const k of [ 'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap' ] ) if ( m[ k ] && m[ k ].image ) renderer.initTexture( m[ k ] ); } );
-		if ( ! renderer.compileAsync ) return;
+		const tex = new Set();
+		c.root.traverse( o => { const m = o.material; if ( m ) for ( const k of [ 'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap' ] ) if ( m[ k ] && m[ k ].image ) tex.add( m[ k ] ); } );
+		for ( const x of tex ) { await idle(); renderer.initTexture( x ); } // one a turn: the menu is in use meanwhile
+		if ( ! renderer.compileAsync ) { showReady = true; return; }
 		const on = c.root.parent === turntable;
 		if ( ! on ) turntable.add( c.root );
 		const p = compileShow( show );
@@ -1031,6 +1045,8 @@ async function warmShowroom() {
 		await p;
 
 	} catch { /* compiled on first use instead */ }
+	showReady = true;
+	if ( showCar ) $( 'gthumb' ).classList.remove( 'on' );
 
 }
 
@@ -1225,7 +1241,7 @@ function setAid( a ) {
 }
 
 // The car's physics (the driving model on a Jolt body, jolt-vehicle.js + drive.js) needs Jolt's WASM: it is fetched as
-// the page starts and the loading screen waits for it (`physReady`). Until `vehicle.sim` is set the car stands still.
+// the page starts and the first drive waits for it (trySpawn). Until `vehicle.sim` is set the car stands still.
 function startPhysics( tries = 3 ) {
 
 	return loadJolt().then( () => { vehicle.sim = new JoltSim( vehicle ); } ).catch( e => {
@@ -1238,7 +1254,7 @@ function startPhysics( tries = 3 ) {
 	} );
 
 }
-const physReady = startPhysics();
+startPhysics();
 
 let paintAt = - 1e6;
 function setPaint( v ) {
@@ -5049,9 +5065,9 @@ const audio = {
 
 		}
 		if ( this.bufs.spray ) { this.spray = this.ctx.createGain(); this.spray.gain.value = 0; loop( 'spray', this.spray ); }
-		this.loadAmb();
+		cityIn.then( () => this.loadAmb() ); // (after the city: 2.4 MB the menu does not play)
 		// surfaces, stones, scrapes, foliage, debris (src/world-sounds.js), in their own file
-		this.ws = new WorldSounds( this, world ); this.ws.load();
+		this.ws = new WorldSounds( this, world ); cityIn.then( () => this.ws.load() );
 		if ( this.bufs.gravel ) { this.gravel = this.ctx.createGain(); this.gravel.gain.value = 0; this.gravelSrc = loop( 'gravel', this.gravel ); }
 
 	},
@@ -5672,7 +5688,7 @@ const audio = {
 function spawnAt( v, exact = false, quick = false ) {
 
 	if ( liveRef ) liveRef.teleported();
-	spawning = { at: v.clone(), t: 0, p: 0, exact, quick }; // exact: the car goes exactly there (the ski jump's start deck), no search for open asphalt
+	spawning = { at: v.clone(), t: 0, p: 0, exact, quick, bg: inMenu && ! city.ready }; // exact: the car goes exactly there (the ski jump's start deck), no search for open asphalt
 	// a trip never starts under the pause menu: a paused frame returns before trySpawn, so the trip screen stood at 0 %
 	// until the player found the pause key (the results screen holds the game on purpose and starts no trips)
 	if ( paused && ! ( hub && hub.open ) ) { paused = false; $( 'pause' ).style.display = 'none'; document.body.classList.remove( 'p-open' ); last = performance.now(); }
@@ -5680,7 +5696,7 @@ function spawnAt( v, exact = false, quick = false ) {
 	skids.lift();
 	rumbleStop(); // the pad must not keep shaking through the trip screen
 	teleT = performance.now();
-	if ( quick ) { /* back on the road where the car stands: everything is loaded, no screen */ } else if ( booted ) travelShow(); else showStatus( t( 'Laen linna' ), t( 'Maa-ameti 3D-majad ja ortofoto' ) );
+	if ( quick || spawning.bg ) { /* back on the road where the car stands: everything is loaded, no screen; or behind the first menu */ } else travelShow();
 
 }
 
@@ -5726,9 +5742,18 @@ function trySpawn( dt ) {
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
 	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! trollipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
-	if ( booted ) travelProgress( ready, raster, places );
+	if ( ! spawning.bg ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
-	if ( spawning.whole && spawning.t < 8 && cityBusy() ) return; // a drive started out of the menu before the city stood
+	if ( spawning.whole && spawning.t < 8 && ( cityBusy() || ! roads.parked.mesh ) ) return; // a drive started out of the menu before the city stood
+	// The first drive: nothing of the city has been drawn yet (menuWork). Its shaders are compiled off the frame here, behind the
+	// loading screen (four seconds at most), and the car's physics and own model must be in.
+	if ( city.first && ! spawning.bg ) {
+
+		if ( spawning.t < 20 && ( ! vehicle.sim || ! car.real ) ) return;
+		if ( city.first === 1 ) { city.first = 2; Promise.race( [ warmUp( scene ), new Promise( r => setTimeout( r, 4000 ) ) ] ).catch( () => {} ).then( () => { city.first = 3; } ); }
+		if ( city.first === 2 ) return;
+
+	}
 
 	// prefer a spot on asphalt, clear of buildings and trees
 	const a = spawning.at;
@@ -5782,20 +5807,36 @@ function trySpawn( dt ) {
 
 	keepYaw = null;
 	vehicle.place( pick.x, pick.z, yaw, spawning.yRef );
+	const bg = spawning.bg;
 	spawning = null;
 	camPos.set( pick.x - Math.sin( yaw ) * 12, pick.y + 6, pick.z - Math.cos( yaw ) * 12 );
 	camLook.copy( pick );
 	camYaw = yaw;
 	hideStatus();
 	// what the player holds down already counts: the keyboard was the loading screen's until now
-	if ( booted ) { loadScreen.hide(); for ( const c of loadScreen.held ) keys.add( c ); }
+	// (the first drive: a few frames from the real camera first, `firstShown`)
+	if ( ! bg ) { if ( city.first ) { city.first = 0; city.show = 8; setTimeout( firstShown, 6000 ); } else tripShown(); }
 	hist.length = 0;
 	vehicle.impact = 0; lastBang = false;
 	// the seconds after a trip are loading, not the graphics card: neither the tier governor nor the resolution scaler
 	// may judge them (a few slow windows there took a real graphics card down tier by tier)
 	governor.settle( 6 ); adaptT = - 4; adaptDt.length = 0;
 	chunkT = 0;
-	if ( ! booted ) { booted = true; finishLoading(); }
+	cityArrived();
+
+}
+
+function tripShown() { loadScreen.hide(); for ( const c of loadScreen.held ) keys.add( c ); }
+
+// The first drive's first frames upload what the camera sees to the graphics card (one frame of 1.5 .. 3 s in the analytics), so
+// they are drawn behind the loading screen, with the game's clock all but standing (frame: dt). Then the screen goes.
+function firstShown() {
+
+	if ( ! city.show ) return;
+	city.show = 0;
+	last = performance.now(); teleT = last;
+	tripShown();
+	if ( ! bench.on ) track( 'first', S.car, city.whole ? 'whole' : 'part', Math.round( last - city.press ), Math.round( last / 100 ) / 10 );
 
 }
 
@@ -5850,53 +5891,72 @@ function trackStart() {
 }
 addEventListener( 'gamepadconnected', () => telemetry.setInput( 'pad' ) );
 
-// ---------- the city behind the menu (20 Dec 2026) ----------
-// Martin: the menu came up but could not be used, the city loading behind it took every frame (about 24 ms of building in
-// each, every new mesh and shader at once). The loading screen leaves when the ground round the car stands; the rest of the
-// city round it is built here, between the frames (idle.js), never right after a key or a click, and until it is whole the
-// menu stands on the loading screen's picture, with the city drawn behind it now and then so that its meshes and shaders reach
-// the graphics card a few at a time. Then the picture fades and the city is there, finished. A drive started before that
-// waits behind the loading screen (startGame).
-const city = { ready: false, t: 0, calm: 0, n: 0, touch: 0, move: 0 };
+// ---------- the first menu (20 Dec 2026, rebuilt 23 Dec 2026) ----------
+// Martin, 23 Dec 2026: the first boot and getting to drive take very long, the menu hangs while the 3D world loads behind it. Of his
+// two choices he took "the menu first, the city later": the menu opens as soon as the game's data is in, on the loading screen's
+// picture, and until the first drive the city is NOT drawn behind it. Drawing it was what froze the menu (frames of 1.5 .. 3 s, shaders
+// and textures on their way to the graphics card). Meanwhile menuWork builds the city round the car between the frames, never right
+// after a key or a click. The first drive waits behind the loading screen for the rest: shaders, first frames (trySpawn, firstShown).
+//   city.ready: the first drive has begun, the city is drawn (behind the menu too when the player comes back to it)
+//   city.first: 1 no drive yet, 2 its shaders are compiling, 3 compiled, 0 done; city.show: frames still to draw behind the screen
+//   city.whole: all round the car was built while the menu stood
+const city = { ready: false, whole: false, first: 1, show: 0, press: 0, calm: 0, w: 0, phase: 0, touch: 0, move: 0 };
 for ( const n of [ 'keydown', 'pointerdown', 'wheel' ] ) addEventListener( n, () => { city.touch = city.move = performance.now(); }, { capture: true, passive: true } );
 addEventListener( 'pointermove', () => { city.move = performance.now(); }, { capture: true, passive: true } );
-const cityBusy = () => world.jobs.length > 0 || world.making.size > 0 || !! roads.job || !! ( roads.queue && roads.queue.length ) || revealPending() > 0;
+const cityBuilding = () => world.jobs.length > 0 || world.making.size > 0 || !! roads.job || !! ( roads.queue && roads.queue.length );
+const cityBusy = () => cityBuilding() || revealPending() > 0;
 function cityWall( on ) {
 
 	const w = $( 'menuwall' );
-	if ( on ) { w.style.backgroundImage = `url(./loading/${loadScreen.pic}-s.webp)`; w.hidden = false; }
-	else if ( ! w.hidden ) { w.classList.add( 'out' ); setTimeout( () => { w.hidden = true; w.style.backgroundImage = ''; }, 900 ); }
+	if ( on ) { w.style.backgroundImage = `url(./loading/${loadScreen.pic}${ Math.max( innerWidth, innerHeight ) * devicePixelRatio > 1100 ? '' : '-s' }.webp)`; w.hidden = false; }
+	else if ( ! w.hidden ) { w.hidden = true; w.style.backgroundImage = ''; }
 
 }
 
-function cityDone() {
+// what the start does without comes once the ground, houses and streets round the car stand: the other cars' models, the parked
+// cars, the sounds of the world
+let cityCame;
+const cityIn = new Promise( r => { cityCame = r; } );
+let cityHere = false;
+function cityArrived() {
 
-	if ( city.ready ) return;
-	city.ready = true;
-	cityWall( false );
-	setTimeout( warmShowroom, 1200 ); // the garage's first opening: its car and lights compiled while the menu idles
-
-}
-
-// once a frame in the menu
-function cityTick( dt ) {
-
-	if ( city.ready || ! booted || spawning ) return;
-	city.t = city.t || performance.now(); // (the clock, not dt: a slow machine's dt is cut to 0.1 s)
-	city.calm = cityBusy() || ! roads.parked.mesh ? 0 : city.calm + dt;
-	if ( city.calm > 0.5 || performance.now() - city.t > 30000 ) cityDone();
+	if ( cityHere ) return;
+	cityHere = true;
+	cityCame();
+	loadCars();
+	roads.parked.load().catch( e => console.warn( 'parked cars', e ) );
 
 }
 
-function finishLoading() {
+// one frame of the menu before the first drive: nothing of the city is drawn
+// (`idleOnly`: the garage draws its turntable, the building stays between the frames)
+function menuWork( dt, idleOnly = false ) {
 
-	cityWall( true );
+	const now = performance.now(), B = window.__game.loadBudget, quiet = now - city.touch > 60;
+	city.w += dt;
+	stage( 'spawn' );
+	if ( city.w > 0.2 && ( quiet || B ) ) {
 
-	// the city is ready: the car's physics must be too. Before the loading screen goes, the shaders of everything the menu
-	// shows are compiled off the frame (Martin, 15 Dec 2026: "the menu's first load is slow"; the analytics showed one frame
-	// of 1.8 .. 3.5 s just after the start on his desktop: every program compiled on the first menu frame). Four seconds at
-	// most: what is not ready by then compiles on first use as before.
-	physReady.then( () => Promise.race( [ warmUp( scene ), new Promise( r => setTimeout( r, 4000 ) ) ] ).catch( () => {} ) ).then( loaded );
+		const d = city.w, p = vehicle.pos; city.w = 0;
+		if ( spawning ) trySpawn( d );
+		else {
+
+			const k = city.phase = ( city.phase + 1 ) % 3;
+			if ( k === 0 ) world.update( p.x, p.z ); else if ( k === 1 ) roads.update( p.x, p.z ); else facades.update( p.x, p.z );
+			city.calm = cityBuilding() || ! roads.parked.mesh ? 0 : city.calm + d;
+			if ( city.calm > 1 && ! city.whole ) city.whole = true;
+			// the garage's first opening: its car and lights made ready while nobody touches anything
+			if ( city.whole && now - city.move > 1500 ) warmShowroom();
+
+		}
+
+	}
+
+	stage( 'stream' );
+	const slice = B || ( idleOnly || ! quiet ? 0 : now - city.move > 800 ? 7 : starved() ? 2.5 : 0 );
+	world.jobBudget = roads.budget = world.frameAllow = slice;
+	roads.going = null; world.streetsDue = false;
+	world.animate( dt );
 
 }
 
@@ -5971,7 +6031,7 @@ function updateWater( dt ) {
 
 }
 
-let keepYaw = null, booted = false;
+let keepYaw = null;
 // R: three seconds back in time (the car's own trail), or back to the last gate in a run
 const hist = [];
 let histT = 0;
@@ -6116,7 +6176,7 @@ function updateCamera( dt ) {
 
 	if ( spawning ) {
 
-		const a = spawning.at, t = booted ? 0.7 : performance.now() * 0.0001; // behind the trip screen the camera stands still
+		const a = spawning.at, t = 0.7; // behind the trip screen the camera stands still
 		camera.position.set( a.x + Math.sin( t ) * 220, world.height( a.x, a.z ) + 170, a.z + Math.cos( t ) * 220 );
 		camera.lookAt( a.x, world.height( a.x, a.z ), a.z );
 		return;
@@ -6323,15 +6383,6 @@ function updateCamera( dt ) {
 function cycleCam() { const i = CAM_ORDER.indexOf( S.cam ); S.cam = CAM_ORDER[ ( i + 1 ) % CAM_ORDER.length ]; store.set( 'camv', S.cam ); toast( t( CAMS[ S.cam ].name ) ); }
 
 // ---------- HUD ----------
-function showStatus( a, b ) {
-
-	if ( ! booted ) { loadScreen.progress( 0, a ); return; }
-	const s = $( 'status' );
-	s.style.display = '';
-	s.textContent = a;
-	if ( b ) { const sm = document.createElement( 'small' ); sm.textContent = b; s.append( sm ); }
-
-}
 
 function hideStatus() { $( 'status' ).style.display = 'none'; }
 
@@ -8941,10 +8992,11 @@ async function boot() {
 	// music starts with the page when the browser allows it; otherwise the loading screen waits for the first key press
 	audio.unlock();
 	loadScreen.progress( 0.2 );
+	const data = game.load(); // (beside the world's data, not after it)
 	try { await world.init(); } catch ( e ) { loadScreen.progress( 0, t( 'Oih! Linna andmeid ei saanud laadida.' ) ); return; }
 	world.treesReady.then( () => cardSetup( TIERS[ S.detail ] ) );
-	loadScreen.progress( 0.45 );
-	await game.load();
+	loadScreen.progress( 0.8 );
+	await data;
 	// Tallinn Airport park: the cone course joins the circuits, the south apron is a drift zone
 	if ( game.data ) {
 
@@ -8975,8 +9027,9 @@ async function boot() {
 	// ?bench=1 opens the benchmark's page, for the account that may see it (the answer of devCheck comes a moment after the start)
 	if ( new URLSearchParams( location.search ).has( 'bench' ) ) { history.replaceState( null, '', location.pathname ); account.devOk().then( ok => { if ( ( ok || benchOpen() ) && inMenu ) { devRobot = devRobot || ok; showView( 'modes', { push: true, race: 'bench' } ); } } ); }
 	if ( new URLSearchParams( location.search ).has( 'polt' ) ) { history.replaceState( null, '', location.pathname ); track( 'polt-link', document.referrer ? new URL( document.referrer ).hostname : '' ); evCat = 'polt'; store.set( 'evcat', 'polt' ); showView( 'modes', { push: true, race: 'polt' } ); }
-	// parked cars load after the city is up, so they never hold back the start
-	setTimeout( () => roads.parked.load().catch( e => console.warn( 'parked cars', e ) ), 2500 );
+	// the menu opens now; the city round the car comes behind it (menuWork)
+	cityWall( true );
+	loaded();
 	goPlace( S.place );
 	last = performance.now();
 
@@ -8998,11 +9051,19 @@ function startGame( o = {} ) {
 		store.set( 'played', true );
 
 	}
-	// the city behind the menu is not whole yet: the rest of it behind the loading screen, unless what was started is a trip itself
+	// the first drive: the rest of the city, its shaders and first frames behind the loading screen, unless what was started is a trip itself
 	if ( ! city.ready ) {
 
-		cityDone();
-		if ( ! o.bench ) queueMicrotask( () => { if ( spawning || inMenu ) return; keepYaw = vehicle.yaw; spawnAt( vehicle.pos.clone(), true ); spawning.whole = true; } );
+		city.ready = true; city.press = performance.now();
+		cityWall( false );
+		// (the car's own place still loading behind the menu: the same trip goes on, now with its screen)
+		if ( ! o.bench ) queueMicrotask( () => {
+
+			if ( inMenu || spawning && ! spawning.bg ) return;
+			if ( spawning ) { spawning.bg = false; spawning.t = 0; travelShow(); } else { keepYaw = vehicle.yaw; spawnAt( vehicle.pos.clone(), true ); }
+			spawning.whole = true;
+
+		} );
 
 	}
 
@@ -9049,7 +9110,7 @@ $( 'go' ).onclick = () => startGame();
 let last = performance.now();
 let chunkT = 0, shadowT = 0, lastBang = false, teleT = - 1e9;
 const EDGE = {}; // where the car stands against the border of the play area
-let chunkPhase = 0, fastMs = 8; // which streamer updates this frame; the shortest recent frame (about the screen's refresh)
+let menuFrames = 0, chunkPhase = 0, fastMs = 8; // which streamer updates this frame; the shortest recent frame (about the screen's refresh)
 const _side = new THREE.Vector3();
 const IDLE_IN = { throttle: 0, brake: 0, steer: 0, handbrake: true, park: true }; // parked in the menu: all four wheels held
 // Where a long frame went (7 Dec 2026: Martin's game stood still for minutes after a trip across the map and nothing in
@@ -9185,7 +9246,7 @@ function loop( now ) {
 			frameT0 = 0;
 			// the time until the next frame the pacer draws goes to the loading (idle.js)
 			// (in the menu not right after a key or the mouse: the menu's own work goes first)
-			if ( ! inMenu || spawning || ! started || performance.now() - city.touch > 40 ) idleSlot( pacer.lastDraw, pacer.n * pacer.vs );
+			if ( ! inMenu || ! started || performance.now() - city.touch > 40 ) idleSlot( pacer.lastDraw, pacer.n * pacer.vs );
 
 		}
 
@@ -9207,7 +9268,7 @@ function frame( now ) {
 	// never under a millisecond (22 Dec 2026): `last` is set from performance.now() after a pause, a trip or a results screen, and
 	// the next animation frame's own time can lie before that (after a long step on the main thread by seconds). A negative
 	// dt ran the pedals' ramps backwards: full throttle, brake and nitro by themselves, for as long as the step had been.
-	const dt = Math.max( 0.001, Math.min( 0.1, ( now - last ) / 1000 ) );
+	const dt = city.show ? 0.001 : Math.max( 0.001, Math.min( 0.1, ( now - last ) / 1000 ) ); // (the first drive's frames behind the screen: firstShown)
 	last = now;
 
 	if ( ! started ) { pollPad( dt ); return; }
@@ -9223,7 +9284,19 @@ function frame( now ) {
 		frameStats( dt, false );
 		pollPad( dt );
 		if ( audio.ctx ) audio.update( 900, 0, 0, 0, 0, true );
-		renderShowroom( dt );
+		if ( showroomReady() ) renderShowroom( dt );
+		if ( ! city.ready && performance.now() - city.touch > 700 ) menuWork( dt, true );
+		return;
+
+	}
+
+	if ( inMenu && ! city.ready ) {
+
+		frameStats( dt, false );
+		pollPad( dt );
+		if ( inMenu && ! city.ready ) menuWork( dt ); // (the pad's button may just have started a drive)
+		if ( audio.ctx ) audio.update( 900, 0, 0, 0, 0, true );
+		if ( menuView === 'settings' ) drawTacho();
 		return;
 
 	}
@@ -9266,7 +9339,6 @@ function frame( now ) {
 
 		stage( 'spawn' );
 		trySpawn( dt );
-		if ( ! booted && spawning ) loadScreen.progress( 0.45 + 0.5 * Math.min( 1, spawning.t / 6 ) );
 
 	} else {
 
@@ -9329,11 +9401,10 @@ function frame( now ) {
 	// the kept shadow map is drawn again for new meshes only when one of them casts a shadow inside its box (far trees and
 	// street chunks 400 m out came in all the time at speed and kept it redrawing)
 	stage( 'reveal' );
-	// the menu draws the city on every second frame (the camera only drifts), on every fifth until the city is whole; what is
+	// the menu draws the city on every second frame (the camera only drifts; before the first drive not at all, menuWork); what is
 	// let in between two draws reaches the card on the next one, so the meshes come in on the frames that draw
-	if ( inMenu ) cityTick( dt );
-	const menuDraw = ! inMenu || spawning || ++ city.n % ( ! city.ready ? 5 : pacer.fps > 45 ? 2 : 1 ) === 0;
-	if ( menuDraw && tickReveal( window.__game.loadBudget || spawning ? Infinity : inMenu ? ( S.detail <= 2 ? 1e6 : 3e6 ) : Math.max( 120e3, ( S.detail <= 2 ? 8e6 : 24e6 ) * dt ), inMenu ? 40 : 16, inShadowBox ) ) shadowCache.dirty = true;
+	const menuDraw = ! inMenu || spawning || ++ menuFrames % ( pacer.fps > 45 ? 2 : 1 ) === 0;
+	if ( menuDraw && tickReveal( window.__game.loadBudget || spawning || city.show ? Infinity : inMenu ? ( S.detail <= 2 ? 1e6 : 3e6 ) : Math.max( 120e3, ( S.detail <= 2 ? 8e6 : 24e6 ) * dt ), inMenu ? 40 : 16, inShadowBox ) ) shadowCache.dirty = true;
 	// While driving the loading runs between the frames (idle.js); a slice in the frame only when that time has dried up
 	stage( 'stream' );
 	// When the idle time has dried up (`starved`) the loading gets a slice inside the frame, but only out of the room the
@@ -9348,7 +9419,7 @@ function frame( now ) {
 	const miss = spawning || inMenu ? 0 : roads.missing( vehicle.pos.x, vehicle.pos.z, vehicle.vel.x, vehicle.vel.z );
 	// (the menu loads between the frames like a drive: 14 + 10 ms in every frame made it unusable for its first seconds. Nobody
 	// at the keys or the mouse for 0.8 s: a slice in the frame too)
-	const slice = window.__game.loadBudget || ( spawning ? 0 : inMenu ? ( city.ready || performance.now() - city.touch < 60 ? 0 : performance.now() - city.move > 800 ? 7 : starved() ? 2.5 : 0 ) : miss ? share * miss : starved() ? room * 0.5 : 0 );
+	const slice = window.__game.loadBudget || ( spawning ? 0 : inMenu ? 0 : miss ? share * miss : starved() ? room * 0.5 : 0 );
 	world.jobBudget = window.__game.loadBudget || ( spawning ? 14 : slice );
 	roads.budget = window.__game.loadBudget || ( spawning ? 10 : slice );
 	world.frameAllow = world.jobBudget;
@@ -9517,10 +9588,11 @@ function frame( now ) {
 	// the city in the paint (carenv.js): a side of the reflection cube, not while a trip loads or the shadow map is due
 	// (in the menu too: the pass's shaders are compiled before the drive starts)
 	if ( ! spawning && menuDraw ) { stage( 'env' ); ENV_O.world = world; ENV_O.pos = vehicle.pos; ENV_O.dt = dt; carEnv.update( ENV_O ); stage( 'render' ); }
-	if ( menuDraw && ! ( spawning && booted && ( ++ travelFrame % 8 ) ) ) {
+	if ( menuDraw && ! ( spawning && ( city.first === 1 || city.first === 2 || ++ travelFrame % 8 ) ) ) {
 
 		if ( ! lite ) lookFx.flow( inMenu || spawning ? 0 : postMat.uniforms.uRush.value, camera, _lookCar.copy( vehicle.pos ).setY( vehicle.pos.y + 0.6 ), vehicle.vel, dt );
 		present( scene, camera );
+		if ( city.show && ! spawning && -- city.show === 0 ) { city.show = 1; firstShown(); }
 
 	}
 	stage( 'hud' );
@@ -9537,8 +9609,6 @@ function frame( now ) {
 
 // ---------- boot ----------
 selectCar( S.car );
-// real car models: swap them in as soon as they have loaded
-carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
 if ( import.meta.env.DEV ) window.__tr = { rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };

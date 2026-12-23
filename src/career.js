@@ -21,6 +21,7 @@
 //   account      the moments to ask for an account: a first leaderboard time, a new car, a district taken, a third session.
 //                A small card, never a wall, never in a race.
 
+import { cityUrl } from './ver.js';
 import { DISTRICTS, TLN_N, townOfToken } from './badges.js';
 import { STATIONS } from './fuel-stations.js';
 import { nearestCharger } from './charge-stations.js';
@@ -87,7 +88,7 @@ export class Career {
 		this.air = 0; this.lastT = 0;
 		this.dcentres = DISTRICTS.map( q => ( { name: q.name, ...c.toLest( q.lat, q.lon ) } ) );
 		fetch( './shopsigns.json' ).then( r => r.json() ).then( d => this.loadFood( d ) ).catch( () => {} );
-		fetch( './city/streets.json' ).then( r => r.json() ).then( d => this.loadStreets( d ) ).catch( () => {} );
+		fetch( cityUrl( 'streets.json' ) ).then( r => r.json() ).then( d => this.loadStreets( d ) ).catch( () => {} );
 		this.el = { goal: c.$( 'goal' ), gl: c.$( 'goal-l' ), gt: c.$( 'goal-t' ), gd: c.$( 'goal-d' ), ga: c.$( 'goal-a' ), gs: c.$( 'goal-s' ), prompt: c.$( 'cprompt' ), pt: c.$( 'cp-t' ), ps: c.$( 'cp-s' ), pk: c.$( 'cp-k' ), task: c.$( 'ctask' ), acp: c.$( 'acprompt' ) };
 		c.$( 'cp-go' ).onclick = () => this.act();
 		c.$( 'acp-go' ).onclick = () => { this.hideAcc(); c.googleStart(); };

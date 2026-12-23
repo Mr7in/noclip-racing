@@ -1,3 +1,4 @@
+import { cityUrl } from './ver.js';
 import * as THREE from 'three';
 import { camCount } from './speedcams.js';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
@@ -164,7 +165,7 @@ export class Game {
 
 	async load() {
 
-		try { this.data = await ( await fetch( './city/game.json' ) ).json(); } catch { this.data = { tracks: [], sprints: [], cams: [], zones: [], views: [], tokens: [] }; }
+		try { this.data = await ( await fetch( cityUrl( 'game.json' ) ) ).json(); } catch { this.data = { tracks: [], sprints: [], cams: [], zones: [], views: [], tokens: [] }; }
 		this.refreshZones();
 		return this.data;
 

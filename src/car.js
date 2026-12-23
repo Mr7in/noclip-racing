@@ -466,7 +466,14 @@ export function carModel( id ) {
 
 }
 export const hasCarModel = id => !! MODELS[ id ];
+// The models of the cars open from the start: 7 MB, of which the start needs only the player's own (makeCar asks for that one by
+// itself). The rest waits for `loadCars`: main.js calls it once the city round the car is in (23 Dec 2026).
+let goCars;
+export const loadCars = () => goCars();
+const carsAsked = new Promise( r => { goCars = r; } );
 export const carModelsReady = ( async () => {
+
+	await carsAsked;
 
 	await Promise.all( CAR_IDS.filter( id => ! LAZY_CARS.has( id ) ).map( id => carModel( id ) ) );
 	return Object.keys( MODELS ).length;

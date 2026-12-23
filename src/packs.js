@@ -1,5 +1,6 @@
 // The map's chunk files (250 m) come packed, one file per square kilometre and type (scripts/pack-city.mjs).
 // A pack is fetched once and kept while its chunks are in use nearby; a chunk is cut out of it on request.
+import { cityUrl } from './ver.js';
 const CELL = 4, KEEP = 40; // packs kept per type: the area around the car needs about a dozen
 const cache = { c: new Map(), t: new Map(), o: new Map(), n: new Map() };
 
@@ -16,7 +17,7 @@ function pack( type, cx, cy, read ) {
 
 }
 
-const readBin = id => fetch( `./city/${id}.bin` ).then( r => r.ok ? r.arrayBuffer() : Promise.reject() ).then( buf => {
+const readBin = id => fetch( cityUrl( id + '.bin' ) ).then( r => r.ok ? r.arrayBuffer() : Promise.reject() ).then( buf => {
 
 	const head = new Int32Array( buf, 0, 2 );
 	if ( head[ 0 ] !== 0x31505254 ) throw new Error( 'not a pack' );
@@ -26,7 +27,7 @@ const readBin = id => fetch( `./city/${id}.bin` ).then( r => r.ok ? r.arrayBuffe
 
 } );
 
-const readText = id => fetch( `./city/${id}.txt` ).then( r => r.ok ? r.text() : Promise.reject() ).then( text => {
+const readText = id => fetch( cityUrl( id + '.txt' ) ).then( r => r.ok ? r.text() : Promise.reject() ).then( text => {
 
 	const at = new Map();
 	for ( let a = 0; a < text.length; ) {

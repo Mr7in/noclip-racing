@@ -1,3 +1,4 @@
+import { cityUrl } from './ver.js';
 import * as THREE from 'three';
 import { vertexNormals, gridGeometry } from './lean.js';
 import { onIdle } from './idle.js';
@@ -506,19 +507,19 @@ export class World {
 
 	async init() {
 
-		this.manifest = await ( await fetch( './city/manifest.json' ) ).json();
+		this.manifest = await ( await fetch( cityUrl( 'manifest.json' ) ) ).json();
 		const t = this.manifest.terrain;
 		this.t = t;
 		// The frame grew west and south in Dec 2026 (62 x 50 km) and its tiles kept their numbers: ( 0, 0 ) is still the tile at
 		// e0, n0 and the new ones are negative. tx0, ty0 = the first tile, nx, ny = how many; a map from before has none of these.
 		t.tx0 = t.tx0 || 0; t.ty0 = t.ty0 || 0; t.nx = t.nx || t.tiles; t.ny = t.ny || t.tiles; t.coarseH = t.coarseH || t.coarseW;
 		t.fe0 = t.e0 + t.tx0 * t.tile * t.cell; t.fn0 = t.n0 + t.ty0 * t.tile * t.cell; // the frame's south-west corner
-		this.coarse = new Int16Array( await ( await fetch( './city/coarse.bin' ) ).arrayBuffer() );
+		this.coarse = new Int16Array( await ( await fetch( cityUrl( 'coarse.bin' ) ) ).arrayBuffer() );
 		await Promise.all( [ this.loadShallows(), this.loadCrisp(), this.loadEdges() ] );
 		await this.loadHarbour();
 		this.hasBuildings = new Set( this.manifest.chunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		this.hasTrees = new Set( this.manifest.treeChunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
-		try { Object.assign( this.manifest, await ( await fetch( './city/extra.json' ) ).json() ); } catch { /* optional */ }
+		try { Object.assign( this.manifest, await ( await fetch( cityUrl( 'extra.json' ) ) ).json() ); } catch { /* optional */ }
 		this.manifest.passages = splitPassages( ( this.manifest.passages || [] ).filter( b => ! bpDrop( b ) ) ).concat( [ KRISTIINE_CUT ], STATION_CUTS, WASH_CUTS, MALL_CUTS, LV_CUTS, VV_CUTS, SJ_CUTS, FB_CUTS, BP_CUTS, KP_CUTS, PK_CUTS, LN_CUTS, LM_CUTS, TT_CUTS, DECK_CUTS, HOUSE_CUTS ); // (and the old ski jump's blocks in Nõmme, src/skijump.js) // ... and Jaani kirik on Vabaduse väljak (src/vabaduse.js) // the song stage and its tower (src/lauluvaljak.js), the shop of the hand-built fuel station, roofs the map drew into a building, the hand-built shopping centres
 		this.ready = true;
 		this.treesReady = this.foliage.load().catch( e => console.warn( 'tree models', e ) );
@@ -764,7 +765,7 @@ export class World {
 			const t = this.t;
 			e.promise = tx < t.tx0 || ty < t.ty0 || tx >= t.tx0 + t.nx || ty >= t.ty0 + t.ny
 				? Promise.resolve()
-				: Promise.all( [ fetch( `./city/h_${key}.bin` ).then( r => r.arrayBuffer() ), t.smooth ? fetch( `./city/s_${key}.bin` ).then( r => r.arrayBuffer() ) : null ] ).then( ( [ b, sb ] ) => {
+				: Promise.all( [ fetch( cityUrl( `h_${key}.bin` ) ).then( r => r.arrayBuffer() ), t.smooth ? fetch( cityUrl( `s_${key}.bin` ) ).then( r => r.arrayBuffer() ) : null ] ).then( ( [ b, sb ] ) => {
 
 					let data = new Int16Array( b );
 					// smoothed heights come from the build (blurred across tile borders, 5 cm steps); stored here in decimetres

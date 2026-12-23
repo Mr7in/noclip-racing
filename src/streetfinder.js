@@ -1,6 +1,7 @@
 // Which street is the car on: the named streets of the city (public/city/streets.json, scripts/prepare-names.mjs)
 // in a 100 m grid of segments; the answer is the nearest named street, held a little so it does not flicker
 // between two streets at a junction.
+import { cityUrl } from './ver.js';
 const CELL = 100;
 
 export class StreetFinder {
@@ -11,7 +12,7 @@ export class StreetFinder {
 		this.grid = new Map(); // cell -> [ name, ax, az, bx, bz, .. ]
 		this.cur = - 1;
 		this.ready = false;
-		fetch( './city/streets.json' ).then( r => r.json() ).then( d => this.index( d ) ).catch( () => {} );
+		fetch( cityUrl( 'streets.json' ) ).then( r => r.json() ).then( d => this.index( d ) ).catch( () => {} );
 
 	}
 

@@ -1,3 +1,4 @@
+import { cityUrl } from './ver.js';
 import * as THREE from 'three';
 import { chunkJson } from './packs.js';
 
@@ -122,7 +123,7 @@ export class StreetNames {
 		this.atlas = null;
 		this.mat = null;
 		this.facades = null; // set by main: the photo facade layer
-		fetch( './city/names.json' ).then( r => r.json() ).then( k => { this.index = new Set( k ); } ).catch( () => { this.index = new Set(); } );
+		fetch( cityUrl( 'names.json' ) ).then( r => r.json() ).then( k => { this.index = new Set( k ); } ).catch( () => { this.index = new Set(); } );
 
 	}
 
