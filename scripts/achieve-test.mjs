@@ -1,6 +1,7 @@
 // The achievements' list and icons hold together (src/achieve-list.js, src/achieve-icons.js; .claude/rules/achievements.md).
 import { readFileSync } from 'node:fs';
 import { ACH, GROUPS } from '../src/achieve-list.js';
+import { DONE, doneText } from '../src/achieve-done.js';
 import { ICON_N, iconInner } from '../src/achieve-icons.js';
 import { SHAPES, OWN_SHAPES, decode, encode } from '../src/emblem.js';
 const bad = [], ok = ( v, m ) => { if ( ! v ) bad.push( m ); };
@@ -13,9 +14,16 @@ ACH.forEach( ( a, i ) => {
 	const T = a.tiers.filter( Number.isFinite ); for ( let k = 1; k < T.length; k ++ ) ok( a.low ? T[ k ] < T[ k - 1 ] : T[ k ] > T[ k - 1 ], `${a.n}: tiers out of order` );
 	const s = a.src.replace( '=', '' ); // something has to count it
 	ok( a.src[ 0 ] === '=' ? new RegExp( `d\\.${s}\\b` ).test( src ) : new RegExp( `'${s}'|\\.${s} = ` ).test( all ), `${a.n}: nothing counts ${a.src}` );
+	for ( const q of [ 'et', 'en' ] ) { // what the notice says was done (achieve-done.js)
+
+		const d = ( DONE.get( a.n ) || {} )[ q ]; ok( d && ! /[—·]/.test( d ), `${a.n}: no text for what was done (${q})` );
+		if ( d ) ok( doneText( a.n, 1, q === 'en' ).whole === ( a.tiers.length === 1 ), `${a.n}: a whole sentence is for one-offs only (${q})` );
+
+	}
 	ok( ! /[—·]/.test( a.name + a.what + a.en + a.whatEn ), `${a.n}: a dash or a middle dot` );
 
 } );
+ok( DONE.size === ACH.length, `${DONE.size} texts of what was done for ${ACH.length} achievements` );
 ok( new Set( ACH.map( a => a.src ) ).size === ACH.length, 'a counter used twice' );
 ok( GROUPS.reduce( ( s, g ) => s + g.items.length, 0 ) === ACH.length, 'the groups do not hold every achievement once' );
 ok( ICON_N === ACH.length, `${ICON_N} icons for ${ACH.length} achievements` );

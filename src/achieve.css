@@ -69,16 +69,39 @@ body.short .acols { grid-template-columns:13rem minmax(0,1fr) 19rem; } body.shor
 #achn.on { opacity:1; transform:translate(-50%,0); }
 #achn .tx { display:flex; flex-direction:column; gap:.1rem; min-width:0; } #achn small { font:600 .86rem/1.2 var(--ui-body); letter-spacing:.11em; text-transform:uppercase; color:var(--ui-focus); }
 #achn b { font:600 1.43rem/1.05 var(--ui-display); } #achn .tx span { font:400 .93rem/1.2 var(--ui-body); color:var(--ui-ink-2); }
+/* what was done (23 Dec 2026): the number counts up, the reached tier fills in its metal, then the next one's start */
+#achn .pr { display:flex; flex-direction:column; gap:.43rem; margin-top:.29rem; min-width:21rem; }
+#achn .pr .ln { display:flex; align-items:baseline; gap:.5rem; white-space:nowrap; }
+#achn .pr .nr { flex:none; font:700 1.29rem/1 var(--ui-mono); font-variant-numeric:tabular-nums; color:var(--m); }
+#achn .pr .dn { font:500 1.07rem/1.2 var(--ui-body); color:var(--ui-ink); }
+#achn .pr em { margin-left:auto; padding-left:1rem; font:600 .93rem/1 var(--ui-mono); font-style:normal; color:var(--ui-ink-2); }
+#achn .t1 { --m:var(--ui-bronze); } #achn .t2 { --m:var(--ui-silver); } #achn .t3 { --m:var(--ui-gold); }
+#achn .pr + .sub { margin-top:.36rem; }
+#achn .seg { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; height:.36rem; }
+#achn .seg i { overflow:hidden; background:var(--ui-surface-3); }
+#achn .seg u { display:block; height:100%; background:var(--m); transform:scaleX(0); transform-origin:0 50%; }
+#achn .seg .had u { transform:none; }
+#achn .seg .got u { animation:achfill 1.1s cubic-bezier(.22,.8,.3,1) .1s both; }
+#achn .seg .nxt u { opacity:.6; --to:var(--f,0); animation:achfill .5s var(--ui-ease) 1.15s both; }
+@keyframes achfill { from { transform:scaleX(0); } to { transform:scaleX(var(--to,1)); } }
 /* phones (21 Dec 2026): a thin strip on the top edge, standing in for the top HUD while it shows, never over the road */
 body.touch #achn { top:calc(env(safe-area-inset-top, 0px) + 4px); gap:.5rem; max-width:min(52vw, 26rem); padding:.29rem .86rem .29rem .36rem; border-radius:var(--ui-r-sm); background:rgba(13,16,22,.88); }
 body.touch #achn .ab { width:2rem; height:2rem; }
 body.touch #achn .tx { flex-direction:row; align-items:baseline; gap:.5rem; }
 body.touch #achn small { font-size:.71rem; letter-spacing:.08em; white-space:nowrap; }
 body.touch #achn b { font-size:1.07rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+/* the strip stays one badge high: name on top, what was done under it, the bar as its bottom edge */
+body.touch #achn { flex-wrap:nowrap; }
+body.touch #achn .tx:has(.pr) { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:.5rem; row-gap:.14rem; }
+body.touch #achn .pr { grid-column:1 / -1; min-width:0; margin:0; gap:.21rem; }
+body.touch #achn .pr .nr { font-size:.93rem; } body.touch #achn .pr .dn { font-size:.86rem; line-height:1.1; min-width:0; overflow:hidden; text-overflow:ellipsis; } body.touch #achn .pr em { flex:none; padding-left:.5rem; font-size:.79rem; }
+body.touch #achn .seg { height:3px; }
 @media (orientation:portrait) {
+	body.touch #achn .tx:has(.pr) { display:flex; align-items:stretch; }
+	body.touch #achn .pr em { display:none; } body.touch #achn .pr .ln { white-space:normal; }
 	body.touch #achn { left:8px; transform:translate(0,-.6rem); max-width:calc(100vw - 162px); }
 	body.touch #achn.on { transform:none; }
 	body.touch #achn .tx { flex-direction:column; align-items:flex-start; gap:0; }
 }
 body.touch.achn-on #mode, body.touch.achn-on #street, body.touch.achn-on #xpchip { opacity:0 !important; transition:opacity .2s; }
-@media (prefers-reduced-motion:reduce) { #achn { transition:none; } }
+@media (prefers-reduced-motion:reduce) { #achn { transition:none; } #achn .seg u { animation:none !important; transform:scaleX(var(--to,1)); } #achn .seg i:not(.had):not(.got):not(.nxt) u { transform:scaleX(0); } }

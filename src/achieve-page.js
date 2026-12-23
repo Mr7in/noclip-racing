@@ -4,6 +4,7 @@
 import { t, getLang } from './i18n.js';
 import { ACH, ACH_BY, GROUPS } from './achieve-list.js';
 import { achIcon } from './achieve-icons.js';
+import { doneText } from './achieve-done.js';
 import { LEVELS } from './courier.js';
 import { CLASSES } from './boonus.js';
 
@@ -142,21 +143,67 @@ export function initAchPage( o ) {
 
 // The notice: a slim row at the top, never over the road and never a pause (the unlock notice's rule, 5 Dec 2026). What comes
 // in during a run waits for its end; more than three at once (the first day, another device's save) is one line.
-// o: { $, top(), busy() -> true while nothing may show, sound() }
+// Under the name it says what was done and how far along that is (Martin, 23 Dec 2026): the number counts up ("100 puud"), the
+// tier just reached fills in its metal, the next one shows how much of it is there already.
+// o: { $, top(), busy() -> true while nothing may show, sound(), ach }
 export function initAchNotice( o ) {
 
-	const q = []; let left = 0, gap = 0;
+	const q = []; let left = 0, gap = 0, run = null; // run: the number counting up { el, from, to, fmt, t }
+	const COUNT = 1.1, still = matchMedia( '(prefers-reduced-motion:reduce)' );
 	const box = o.$( 'achn' );
 	// Phones (21 Dec 2026, Martin): the notice in the middle hid the road. On a touch screen it is a thin strip at the very top
 	// edge that stands in for the top HUD (mode box, street name, XP chip) while it shows; CSS body.touch #achn places it.
 	const phone = () => document.body.classList.contains( 'touch' );
 	const place = () => { box.style.top = phone() ? '' : o.top() + 'px'; };
-	function show( badge, small, name, sub ) {
+	function show( badge, small, name, sub, prog ) {
 
 		box.innerHTML = '';
-		const tx = el( 'span', 'tx' ); tx.append( el( 'small', '', small ), el( 'b', '', name ) ); if ( sub && ! phone() ) tx.append( el( 'span', '', sub ) );
+		const tx = el( 'span', 'tx' ); tx.append( el( 'small', '', small ), el( 'b', '', name ) ); if ( prog ) tx.append( prog ); if ( sub && ! phone() ) tx.append( el( 'span', 'sub', sub ) );
 		box.append( badge, tx );
-		place(); box.classList.add( 'on' ); document.body.classList.add( 'achn-on' ); left = phone() ? 3.5 : 4.5; o.sound();
+		if ( prog ) { // measured once with the final number in it
+
+			const dn = prog.querySelector( '.ln .dn' ), em = prog.querySelector( 'em' );
+			if ( em && dn.scrollWidth > dn.clientWidth ) em.remove(); // a narrow strip: what was done matters more than what is next
+			if ( run ) { run.el.style.minWidth = Math.ceil( run.el.offsetWidth ) + 'px'; run.el.textContent = run.fmt( run.from ); } // the row keeps its width while the number grows
+
+		}
+		place(); box.classList.add( 'on' ); document.body.classList.add( 'achn-on' ); left = ( phone() ? 3.5 : 4.5 ) + ( prog ? 1 : 0 ); o.sound();
+
+	}
+
+	// what was done: the number with its words, the bar of tiers under it. k: the tier just reached
+	function progress( a, k ) {
+
+		const { v: now, T } = o.ach.value( a ), one = T.length === 1, i = one ? 0 : k - 1, to = T[ i ];
+		const p = el( 'span', 'pr t' + k ), ln = el( 'span', 'ln' ); run = null;
+		// a place on a board can be lost again before the notice shows: never less than what the medal asked for
+		const v = to === null ? now : now === null ? to : a.low ? Math.min( now, to ) : Math.max( now, to );
+		const d = doneText( a.n, a.unit ? v : Math.floor( v ), en() );
+		if ( d.whole ) { p.append( el( 'span', 'dn', d.text ) ); return p; }
+		const round = v >= 100 || Math.abs( v - Math.round( v ) ) < 0.05, fmt = x => fmtVal( a, x, round ), n = el( 'b', 'nr', fmt( v ) );
+		ln.append( n, el( 'span', 'dn', d.text ) );
+		if ( ! a.low && a.unit !== 'bk' && a.unit !== 'polt' && ! still.matches ) {
+
+			run = { el: n, from: i > 0 && T[ i - 1 ] < v ? T[ i - 1 ] : 0, to: v, fmt, t: 0 };
+
+		}
+		const nx = ! one && k < 3 ? o.ach.next( a ) : null; // (it is past k already when two tiers came at once)
+		if ( nx && nx.tier === k + 1 && nx.to !== null ) ln.append( el( 'em', 't' + nx.tier, `${tierName( nx.tier )} ${fmtVal( a, nx.to, true )}` ) );
+		p.append( ln );
+		if ( ! one ) {
+
+			const bar = el( 'span', 'seg' );
+			for ( let j = 1; j <= 3; j ++ ) {
+
+				const s = el( 'i', 't' + j + ( j < k ? ' had' : j === k ? ' got' : j === k + 1 && nx && nx.tier === j ? ' nxt' : '' ) ), f = el( 'u' );
+				if ( j === k + 1 && nx && nx.tier === j ) f.style.setProperty( '--f', nx.f.toFixed( 3 ) );
+				s.append( f ); bar.append( s );
+
+			}
+			p.append( bar );
+
+		}
+		return p;
 
 	}
 
@@ -169,18 +216,26 @@ export function initAchNotice( o ) {
 		},
 		tick( dt ) {
 
+			if ( run ) {
+
+				run.t = Math.min( 1, run.t + dt / COUNT );
+				const s = run.fmt( run.from + ( run.to - run.from ) * ( 1 - ( 1 - run.t ) ** 3 ) );
+				if ( s !== run.el.textContent ) run.el.textContent = s;
+				if ( run.t >= 1 ) run = null;
+
+			}
 			if ( left > 0 ) { left -= dt; place(); if ( left <= 0 ) { box.classList.remove( 'on' ); document.body.classList.remove( 'achn-on' ); gap = 0.5; } return; }
 			if ( ( gap -= dt ) > 0 || ! q.length || o.busy() ) return;
 			if ( q.length > 3 ) {
 
 				const n = q.length, best = q.reduce( ( a, b ) => b.k > a.k ? b : a ), first = q.first;
-				q.length = 0; q.first = false;
+				q.length = 0; q.first = false; run = null;
 				show( achBadge( best.a.n, best.k ), t( 'Saavutused' ), t( first ? 'Sul on juba %n saavutust' : '%n uut saavutust' ).replace( '%n', n ), t( 'Vaata: Karjäär > Saavutused' ) );
 				return;
 
 			}
 			const { a, k } = q.shift(); q.first = false;
-			show( achBadge( a.n, k ), `${t( 'Saavutus' )} | ${tierName( k )}`, achName( a ), a.tiers.length === 1 ? t( 'Uus tiitel ja embleemi kujund' ) : k === 3 ? t( 'Uus tiitel' ) : k === 2 ? t( 'Uus embleemi kujund' ) : achWhat( a ) );
+			show( achBadge( a.n, k ), `${t( 'Saavutus' )} | ${tierName( k )}`, achName( a ), a.tiers.length === 1 ? t( 'Uus tiitel ja embleemi kujund' ) : k === 3 ? t( 'Uus tiitel' ) : k === 2 ? t( 'Uus embleemi kujund' ) : '', progress( a, k ) );
 
 		},
 	};

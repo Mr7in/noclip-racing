@@ -32,3 +32,10 @@ picked badges on the player page and "x % of players have it"; icons in one colo
   On `body.touch` it is now a thin strip on the top edge (achieve.css, `body.touch #achn`): badge 2 rem, one line in landscape,
   left of the minimap in portrait, no third line, 3.5 s. While it shows `body.achn-on` hides #mode, #street and #xpchip: it stands
   in for the top HUD and they come back after. Desktop is unchanged (topSlot()).
+
+## The notice says what was done (23 Dec 2026)
+- Martin: the name alone gave no context; he wants how many of what, as a small animated progress. Under the name: the number counts up with its
+  words ("30 ootekoda rammitud"), then three segments: tiers had, the one just reached filling in its metal, the start of the next; right, the next tier's number.
+- The words are `src/achieve-done.js`, one line per achievement (`one~many`, `!` = a whole sentence for one-offs). **A new achievement needs a line there too**; `npm test` checks.
+- The number is driven by `tick` (text written only when it changes), the bars are CSS transforms; width is measured once per notice. `prefers-reduced-motion`: no counting.
+- Phones: two rows and a 3 px bar, about 50 px high in landscape; the next tier's number goes when it does not fit, in portrait always. More than three at once is still one line without it.

@@ -6672,7 +6672,7 @@ const ach = new Achievements( { store, game, vehicle, career, boonus, live, road
 		shops: () => shopsSeen.size, shopsAll: WORKSHOPS.length, crates: () => CRATES.length - crates.left(), secret: () => secrets.keys().length },
 	places: { port: { x: 1500, z: - 1000 }, fall: { x: - 25250, z: 4795 }, song: { x: 3835, z: - 900 }, viru: { x: 575, z: 12 }, toompea: { x: - 36, z: 28 }, pakri: { x: - 39892, z: 5768 }, freedom: { x: 240, z: 356 }, ulemiste: { x: 3094, z: 1654 }, cliff: { x: - 23720, z: 2020 } },
 	onTier: ( won, first ) => { achNotice.push( won, first ); for ( const [ a, k ] of won ) if ( ! first ) track( 'ach', String( a.n ), String( k ) ); achSendT = performance.now() + 4000; } } );
-const achNotice = initAchNotice( { $, top: () => topSlot(), sound: () => audio.bov && audio.bov( 0.7 ),
+const achNotice = initAchNotice( { $, ach, top: () => topSlot(), sound: () => audio.bov && audio.bov( 0.7 ),
 	busy: () => ! started || inMenu || spawning || mapOpen || !! photo || !! replay || !! game.cine || ( paused && ! hub.open ) || ulId || !! ( game.run && game.run.state !== 'done' && ! hub.open ) } );
 const achPage = initAchPage( { $, ach, stats: () => account.achStats(), user: () => account.user, changed: () => { achSendT = performance.now() + 1200; paintCareerTabs(); } } );
 const achEv = ( kind, o ) => { if ( ! started || bench.on ) return; try { ach.ev( kind, o ); } catch ( e ) { achErr( e ); } };
