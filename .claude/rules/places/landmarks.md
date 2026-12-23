@@ -1,0 +1,32 @@
+---
+paths:
+  - src/landmarks.js
+  - src/landmarks-data.json
+  - scripts/landmarks/**
+  - public/landmarks/**
+---
+
+# Landmarks by hand (Martin's list, 22 Dec 2026; built the night after)
+- Martin asked for every landmark of the list that stands on the map, and gave all permissions. That order is why they were built while the
+  detail freeze of map-constitution.md was on. Out, not on the map: Jägala juga, Rummu, the Viru bog car park.
+- **In here**: raekoda, oleviste, niguliste, toompea (castle, Pikk Hermann), margareeta, kadriorg, kumu, estonia, lennusadam, baltijaam + pavil,
+  patarei, glehn, bussijaam, tornimae, raamat (Rahvusraamatukogu), linnahall, purje (Pirita olympic centre), klooster (Pirita convent), keilajoa
+  (castle), loomaaed (north gate), piritasild, keilajogi (the river in Keila-Joa's park), ripp1, ripp2 (its two hanging bridges).
+- **How one is made** (`python3 scripts/landmarks/build.py [id ...]` -> public/landmarks/<id>.bin, src/landmarks-data.json; needs the photo packs in
+  `.cache/`): the solid is the map's own LOD2 block (`shape`, grouped by building attribute; the photo model is finer but has holes, used only for raekoda,
+  margareeta, glehn), each plane gets one clean material (specs.py `skin`), then windows, doors, pilasters, cornices, lettering are put on the wall
+  by a ray at ( s, y ) read off elevation sheets: s = x cos a - z sin a for a view from heading a (0 = from the south, 90 = from the east), y = metres
+  above the sea. Built from nothing (skin None): klooster, loomaaed, the bridges, the river.
+- **Runtime** (src/landmarks.js): two draws at most, body and details (details within 330 m on the light path, 700 m else), own BVH hooked on
+  `W.closest` / `W.raycast`. `CUTS` take the map's block and photo walls away (world.js passages, flagged `lm` so a landmark is not cut by its own outline);
+  streets that run through one stay open (`open`). Loads at 1500 m. The light path shows them to 700 m.
+- **Triangles are wound to their normal** in `Out.tri`: the material is two-sided, and one wound the other way was lit from the wrong side (the zoo's
+  roof and the bridge's paving came out nearly black).
+- **Pirita sild**: the deck stays the map's. `LOW_RAIL` (roads.js) turns its solid parapet into a kerb there, `clearAt` drops the map's lamps on the median, and
+  the landmark brings the brown railings (solid), paving, 21 planters (solid) and 4 Y masts, each at its place on the 2023 orthophoto.
+- **Keila-Joa**: the map had grass where the river runs and a concrete slab for each hanging bridge. The slabs go (`deckGone`, DROP_DECKS); the river's cells were
+  grown on the 1 m lidar (scripts/landmarks/keila-river.json, drawn 0.16 m over it, no floating physics: it is shallow rapids). The falls and the pool are
+  src/keilajuga.js. The hanging bridges are solid as a whole: for people, not cars.
+- **Guesses** (no source seen, so L1 until one is): the rhythm of windows on back and yard sides, lettering style of BALTI JAAM and TALLINNA BUSSIJAAM, the
+  town hall's clock face, the look of Keila-Joa castle's porches (left as plain blocks), the convent's small annexe in the south-east (still the map's block).
+- Photographs were looked at for reference only; none is in the repo or the game.

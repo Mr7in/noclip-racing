@@ -36,7 +36,7 @@ import { decode as decodeEmblem } from './emblem.js';
 import { initEmblemEditor } from './emblem-editor.js';
 import { toLest } from './lest.js';
 import { store as bakeStore } from './bake.js';
-import { Roads, DROP_WAYS, DROP_DECKS } from './roads.js';
+import { Roads, DROP_WAYS, DROP_DECKS, LOW_RAIL } from './roads.js';
 import { Facades } from './facades.js';
 import { Skids } from './skids.js';
 import { Smoke } from './smoke.js';
@@ -97,6 +97,7 @@ import { SHOT as TOWER_SHOT } from './teletorn-tower.js';
 import { towerTracks, onTerrace } from './teletorn-climb.js';
 import { Pakri, clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls, SHOT as PAKRI_SHOT } from './pakri.js';
 import { Laane, clearAt as laaneClear, deckGone } from './laane.js';
+import { Landmarks, clearAt as landmarkClear, onPiritaSild, deckGone as rippGone } from './landmarks.js';
 import { setWallGone } from './walls.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
@@ -745,10 +746,11 @@ const tammRamp = new TammsaareRamp( world, scene ); // the Tammsaare tee footbri
 const teletorn = new Teletorn( world, scene ); malls.addMask( teletorn.maskCells() ); // the TV tower's entrance ramp, gallery and grass roof (src/teletorn.js)
 DROP_WAYS.add( 1003298 ).add( 1004451 ).add( 1012971 ); // the lighthouse yard's drives: pale gravel there, not asphalt
 const pakri = new Pakri( world, scene ); pakri.onMask = c => malls.addMask( c ); setWallGone( pakriWalls ); // Pakri cape: the klint, the lighthouses, the houses, the wind turbines (src/pakri.js)
-DROP_DECKS.push( deckGone );
+DROP_DECKS.push( deckGone, rippGone ); LOW_RAIL.push( onPiritaSild );
+const landmarks = new Landmarks( world, scene ); // the landmarks of Martin's list: measured shapes, drawn surfaces and windows (src/landmarks.js)
 const laane = new Laane( world, scene ); // Keila church, the An-12 at Keila, the footbridge at Vääna-Jõesuu (src/laane.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
-const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = ( x, z ) => placeClear( x, z ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
 // places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts): the map's paved areas under them are left out
@@ -5615,12 +5617,12 @@ function trySpawn( dt ) {
 	maarjamae.update( 0, spawning.at.x, spawning.at.z );
 	football.update( 0, spawning.at.x, spawning.at.z );
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
-	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z ); laane.update( 0, spawning.at.x, spawning.at.z );
+	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z ); laane.update( 0, spawning.at.x, spawning.at.z ); landmarks.update( 0, spawning.at.x, spawning.at.z );
 	garageRamps.update( 0, spawning.at.x, spawning.at.z );
 	stuntpark.update( 0, spawning.at.x, spawning.at.z );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
 	if ( booted ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 	if ( spawning.whole && spawning.t < 8 && cityBusy() ) return; // a drive started out of the menu before the city stood
@@ -8266,7 +8268,7 @@ function applyDetail() {
 	facades.radius = q.facR; // photos stay on the walls further out, so the change to drawn walls happens in the distance (below zero: no photos)
 	facades.sharp = ! light; // the sharpening costs four extra texture reads: the full look only
 	facades.maxTex = q.facTex; // photo facades at full resolution on computers; phones a quarter of the pixels (upload + mipmaps)
-	facades.lite = light; charge.lite = light;
+	facades.lite = light; charge.lite = light; landmarks.lite = light;
 	farCity.set( q.id >= 3 );
 	const fog = q.id >= 3 && farCity.ready ? FAR_FOG : q.fog;
 	scene.fog.near = fog[ 0 ]; scene.fog.far = fog[ 1 ];
@@ -8966,7 +8968,7 @@ function frame( now ) {
 		maarjamae.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
-		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z );
+		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
 		stuntpark.update( dt, at.x, at.z );
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );
@@ -9151,7 +9153,7 @@ if ( import.meta.env.DEV ) window.__tr = { rbuf, get replay() { return replay; }
 boot();
 
 // test hooks
-window.__game = { ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

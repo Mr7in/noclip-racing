@@ -62,7 +62,7 @@ import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
 export const OVER_SINK = 0.15; // metres a street's ribbon lies under a module's own paving (`roads.over`: a forecourt slab, the airport's apron), which stands 8.5..10 cm over the ground (invariants.mjs)
 export const PAVE_SINK = 0.06; // metres a service way's asphalt lies under a base map paved yard it crosses (invariants.mjs)
-export const DROP_DECKS = [];
+export const DROP_DECKS = [], LOW_RAIL = []; // LOW_RAIL: tests ( x, z ): a deck there has a kerb at its edge, its railing is drawn by hand (Pirita sild, src/landmarks.js)
 // ( flat, kind ) => void: moves the heights of a deck piece's points in place (src/tammsaare-ramp.js)
 export const DECK_LEVELS = [];
 // ways dropped from the map because a module builds what stands there (the upper linkspan at the D-terminal: src/silja.js)
@@ -3730,9 +3730,10 @@ export class Roads {
 
 				} else if ( room > 0.05 ) { const a = side * hw, b = side * ( e - ( isJoined ? 0 : 0.3 ) ); B.asphalt.strip( pts, Math.min( a, b ), Math.max( a, b ), 0.068, 4, ys ); }
 				if ( isJoined ) continue;
-				B.kerb.wall( pts, side * ( e - 0.3 ), ys, 0, 0.95 );
-				B.kerb.wall( pts, side * e, ys, - 0.9, 0.95 );
-				B.kerb.strip( pts, side * e - ( side > 0 ? 0.3 : 0 ), side * e + ( side > 0 ? 0 : 0.3 ), 0.95, 4, ys );
+				const top = LOW_RAIL.some( f => f( mid[ 0 ], mid[ 1 ] ) ) ? 0.28 : 0.95;
+				B.kerb.wall( pts, side * ( e - 0.3 ), ys, 0, top );
+				B.kerb.wall( pts, side * e, ys, - 0.9, top );
+				B.kerb.strip( pts, side * e - ( side > 0 ? 0.3 : 0 ), side * e + ( side > 0 ? 0 : 0.3 ), top, 4, ys );
 
 			}
 
