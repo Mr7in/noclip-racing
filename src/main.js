@@ -85,6 +85,8 @@ import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { QuarryWorks } from './quarry-works.js';
 import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
 import { Drag } from './drag.js'; // the drag race: lights, lines and the shift bar
+import { Drone } from './drone.js'; // the drone: flown by hand or after the car, takes pictures (src/drone-core.js)
+import { BOARD as DRONE_BOARD, TARGETS as DRONE_TARGETS, RANGE as DRONE_RANGE, BATT_START as DRONE_START } from './drone-core.js';
 import { BOARD as DRAG_BOARD, dragKeepOut, canDrag, at as dragAt, START as DRAG_START, DIST as DRAG_DIST, MID as DRAG_MID } from './drag-core.js';
 import { Football, clearAt as footballClear, ownAt as footballOwn, PITCHES } from './football.js';
 import { ViruGate, clearAt as viruClear } from './virugate.js';
@@ -2253,6 +2255,7 @@ const RACE = {
 	circuit: { img: 'k/circuit', name: 'Ringrajad' }, sprint: { img: 'k/sprint', name: 'Sprint' }, drift: { img: 'k/drift', name: 'Drift' },
 	gym: { img: 'k/gym', name: 'Vigursõit' }, jump: { img: 'k/jump', name: 'Hüpped' }, find: { img: 'k/find', name: 'Avastused' }, fb: { img: 'k/fb', name: 'Jalgpall' },
 	drag: { img: 'k/drag', name: 'Kiirendus' },
+	drone: { img: 'k/drone', name: 'Droon' },
 	polt: { img: 'k/polt', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
 	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
 	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
@@ -2262,7 +2265,7 @@ const RACE = {
 };
 // Laitse's two tracks are under Ringrajad; Avastused (from Karjäär's tiles), Kaardipatrull (B / the pause menu marks a fault)
 // and the benchmark (?bench=1) have no panel here (Martin, 20 Dec 2026)
-const RACE_PICK = [ 'circuit', 'sprint', 'drag', 'drift', 'gym', 'jump', 'fb', 'polt' ];
+const RACE_PICK = [ 'circuit', 'sprint', 'drag', 'drift', 'gym', 'jump', 'fb', 'drone', 'polt' ];
 // the benchmark is Martin's own tool for now (15 Dec 2026: "only I see it, no other user"): its page and link exist
 // only for an account in the worker's ROBOT_USERS (`devRobot`, set by devCheck), and on localhost for the test tools
 const benchOpen = () => !! devRobot || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
@@ -2469,7 +2472,7 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // The frames are public/menu/*.webp (live game shots, stylised); Polt uses its own picture.
 // v4 media (14 Dec 2026): one frame per mode shot in the game itself (srv shoot.py: photo mode, top tier, the real cars and
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
-const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', fb: 'k/fb', drag: 'k/drag', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
+const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', fb: 'k/fb', drag: 'k/drag', drone: 'k/drone', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
 const EV_IMG = new Set( [ 'drag.rocca', 'fb.alecoq', 'jaanimae', 'jump.nomme', 'jump.tll', 'kloostrimetsa3', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-kopli', 'vigur-kristiine2', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'vigur-trepijooks', 'vasalemma', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.t1', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
@@ -2656,7 +2659,7 @@ function sprintThumb( s ) {
 
 }
 
-const EV_CATS = [ [ 'circuit', 'Ringrajad' ], [ 'sprint', 'Sprint' ], [ 'drag', 'Kiirendus' ], [ 'drift', 'Drift' ], [ 'gym', 'Vigursõit' ], [ 'jump', 'Hüpped' ], [ 'fb', 'Jalgpall' ], [ 'find', 'Avastused' ] ];
+const EV_CATS = [ [ 'circuit', 'Ringrajad' ], [ 'sprint', 'Sprint' ], [ 'drag', 'Kiirendus' ], [ 'drift', 'Drift' ], [ 'gym', 'Vigursõit' ], [ 'jump', 'Hüpped' ], [ 'fb', 'Jalgpall' ], [ 'drone', 'Droon' ], [ 'find', 'Avastused' ] ];
 let evCat = store.get( 'evcat', 'circuit' ), evKey = null, detGen = 0, detT = 0;
 const leadersCache = { t: 0, v: null };
 async function leadersNow() {
@@ -2680,6 +2683,7 @@ function boardKind( id ) {
 	if ( id === 'courier' || id.startsWith( 'polt.' ) ) return 'courier';
 	if ( id.startsWith( 'fb.' ) ) return 'fb';
 	if ( id.startsWith( 'drag.' ) ) return 'drag';
+	if ( id.startsWith( 'drone.' ) ) return 'drone';
 	if ( id === 'patrol' || id.startsWith( 'patrol.' ) ) return 'patrol';
 	if ( id.startsWith( 'bk.' ) ) return null;
 	if ( /^(jump|st)\.|^speed$/.test( id ) ) return null;
@@ -2832,7 +2836,7 @@ const JUMP_TEXT = {
 };
 function evCatalog() {
 
-	const d = game.data, cats = { circuit: [], sprint: [], drift: [], jump: [], find: [], fb: [], drag: [] }, ORDER = [ 'circuit', 'sprint', 'drift', 'jump', 'find' ];
+	const d = game.data, cats = { circuit: [], sprint: [], drift: [], jump: [], find: [], fb: [], drag: [], drone: [] }, ORDER = [ 'circuit', 'sprint', 'drift', 'jump', 'find' ];
 	let cur = cats.circuit, hi = 0;
 	const row = ( title, right, sub, fn, board ) => cur.push( { title, right, sub, fn, board } );
 	const head = () => { cur = cats[ ORDER[ hi ++ ] ]; };
@@ -2969,6 +2973,17 @@ function evCatalog() {
 		text: t( T.id === 'keila' ? 'Kümme Keila vapiga märki: kuus linnas, neli linna ümber\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n10 märki: Opel Omega 3000' : 'Kümme Paldiski vapiga märki: kuus linnas, neli linna ümber\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n10 märki: Saab 900 Turbo' ),
 		stats: [ [ `${P.towns[ i ]}/${T.n}`, t( 'leitud' ) ] ], marks: [ mk( at[ 0 ], at[ 1 ], '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); game.goTo( at[ 0 ], at[ 1 ] ); } } ); } ) );
 
+	// the drone (src/drone.js): one card, the landmarks on the map (grey once they are in a picture), board drone.fotod
+	{
+
+		const n = drone.found.size, N = DRONE_TARGETS.length;
+		cats.drone.push( { title: t( 'Maamärgid pildile' ), right: `${n}/${N}`, sub: t( 'droon tõuseb auto katuselt' ), board: DRONE_BOARD, fn: () => openIntro( { k: 'drone', kind: t( 'Droon' ), title: t( 'Maamärgid pildile' ), board: DRONE_BOARD,
+			text: t( 'Peata auto ja vajuta T: droon tõuseb katuselt\nLenda maamärgi juurde ja tee pilt, nii et see on kaadri keskel\nLevi kaob 300 m kaugusel autost, seega sõida enne lähemale\nAku kestab umbes kolm minutit ja laeb auto katusel\nF või sõidu pealt T: droon lendab autole järele ja filmib' ),
+			stats: [ [ `${n}/${N}`, t( 'pildil' ) ], [ '300 m', t( 'levi' ) ], [ '3 min', t( 'aku' ) ] ],
+			marks: DRONE_TARGETS.map( T => mk( T.x, T.z, kindCol( 'drone', drone.found.has( T.id ) ), '', 6 ) ), focus: [ 2400, - 900, 6800 ], go: () => { game.stop(); startGame(); droneWant = true; } } ) } );
+
+	}
+
 	// the drag race in Rocca al Mare's car park (src/drag.js, modes.js startDrag): board drag.rocca
 	{
 
@@ -3044,7 +3059,7 @@ function evItems( cat ) {
 
 	} else if ( cat === 'sprint' ) C.forEach( ( it, i ) => add( it, i, sprintThumb( d.sprints[ i ] ), d.sprints[ i ].id || 'sprint.' + i ) );
 	else if ( cat === 'drift' ) { C.forEach( ( it, i ) => add( it, i, ICON.zone, 'zone.dz.' + d.zones[ i ].id ) ); }
-	else if ( cat === 'fb' || cat === 'drag' ) C.forEach( ( it, i ) => add( it, i, kindIcon( cat ), it.board ) );
+	else if ( cat === 'fb' || cat === 'drag' || cat === 'drone' ) C.forEach( ( it, i ) => add( it, i, kindIcon( cat ), it.board ) );
 	else if ( cat === 'jump' ) C.forEach( ( it, i ) => add( it, i, ICON.jump, it.board || ( i === 2 ? 'jump.nomme' : 'jump.dist' ) ) );
 	else C.forEach( ( it, i ) => add( it, i, [ ICON.cam, ICON.view, ICON.fuel, ICON.token, ICON.wash, kindIcon( 'charge' ) ][ i ] || ICON.view, i === 0 ? 'speed' : '' ) );
 	return out;
@@ -3073,7 +3088,7 @@ const DISC_ICON = { free: SVG( '<circle cx="24" cy="24" r="17"/><circle cx="24" 
 // the colour of each discipline (src/kinds.js); jumps have no pillar and keep the plain look
 const BENCH_ICON = SVG( '<path d="M7 35a17 17 0 1 1 34 0"/><path d="M24 35l9-13"/><circle cx="24" cy="35" r="2.6"/><path d="M12 35h3M33 35h3M24 18v3"/>' );
 const fmtPts = v => String( Math.round( v ) ).replace( /\B(?=(\d{3})+$)/g, ' ' ) + ' p';
-const DISC_KIND = { circuit: 'circuit', gym: 'gym', sprint: 'sprint', drift: 'drift', find: 'view', fb: 'fb', drag: 'drag' };
+const DISC_KIND = { circuit: 'circuit', gym: 'gym', sprint: 'sprint', drift: 'drift', find: 'view', fb: 'fb', drag: 'drag', drone: 'drone' };
 function buildEvTabs() {
 
 	const tabs = $( 'ev-tabs' ), d = game.data, P = game.progress();
@@ -3083,14 +3098,14 @@ function buildEvTabs() {
 	const sub = {
 		circuit: `${drivenT( false )} / ${allT( false )} ${t( 'sõidetud' )}`, gym: `${drivenT( true )} / ${allT( true )} ${t( 'sõidetud' )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length} / ${d.sprints.length} ${t( 'sõidetud' )}`,
-		drift: `${P.zones} / ${P.zonesAll} ${t( 'väljakut' )}`, fb: game.fbBest ? `${t( 'Rekord' )} ${game.fbBest.v} ${t( 'väravat' )}` : t( 'A. Le Coq Arena ja linna väljakud' ), drag: game.best( DRAG_BOARD ) ? `${t( 'Rekord' )} ${fmtDrag( game.best( DRAG_BOARD ).t )}` : t( 'Rocca al Mare, 201 m' ), jump: J.dist ? `${t( 'Parim' )} ${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : t( 'Rekordit pole' ),
+		drift: `${P.zones} / ${P.zonesAll} ${t( 'väljakut' )}`, fb: game.fbBest ? `${t( 'Rekord' )} ${game.fbBest.v} ${t( 'väravat' )}` : t( 'A. Le Coq Arena ja linna väljakud' ), drag: game.best( DRAG_BOARD ) ? `${t( 'Rekord' )} ${fmtDrag( game.best( DRAG_BOARD ).t )}` : t( 'Rocca al Mare, 201 m' ), drone: `${drone.found.size} / ${DRONE_TARGETS.length} ${t( 'maamärki pildil' )}`, jump: J.dist ? `${t( 'Parim' )} ${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : t( 'Rekordit pole' ),
 		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash + P.charge} / ${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll + P.chargeAll} ${t( 'leitud' )}`,
 	};
 	// v3: a compact chip, the count in the corner (the long line stays for the tooltip and the phone layout)
 	const num = {
 		circuit: `${drivenT( false )}/${allT( false )}`, gym: `${drivenT( true )}/${allT( true )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length}/${d.sprints.length}`,
-		drift: `${P.zones}/${P.zonesAll}`, fb: game.fbBest ? String( game.fbBest.v ) : '–', drag: game.best( DRAG_BOARD ) ? fmtDrag( game.best( DRAG_BOARD ).t ) : '–', jump: J.dist ? `${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : '–',
+		drift: `${P.zones}/${P.zonesAll}`, fb: game.fbBest ? String( game.fbBest.v ) : '–', drag: game.best( DRAG_BOARD ) ? fmtDrag( game.best( DRAG_BOARD ).t ) : '–', drone: `${drone.found.size}/${DRONE_TARGETS.length}`, jump: J.dist ? `${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : '–',
 		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash + P.charge}/${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll + P.chargeAll}`,
 	};
 	const tile = ( icon, name, line, n ) => { const b = document.createElement( 'button' ); b.className = 'disc nav'; b.innerHTML = `<span class="ic">${icon}</span><b></b><em></em><small></small><span class="dimg"></span>`; b.children[ 1 ].textContent = name; b.children[ 2 ].textContent = n || ''; b.children[ 3 ].textContent = line; b.title = line; tabs.append( b ); return b; };
@@ -3098,7 +3113,7 @@ function buildEvTabs() {
 	// menu v4 (14 Dec 2026): every discipline carries a stylised frame from the game, grey until picked or focused (discImages)
 	for ( const [ id, name ] of EV_CATS ) {
 
-		const b = tile( { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, fb: kindIcon( 'fb' ), drag: kindIcon( 'drag' ), find: ICON.view }[ id ], t( name ), sub[ id ], num[ id ] );
+		const b = tile( { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, fb: kindIcon( 'fb' ), drag: kindIcon( 'drag' ), drone: kindIcon( 'drone' ), find: ICON.view }[ id ], t( name ), sub[ id ], num[ id ] );
 		b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = id;
 		if ( DISC_KIND[ id ] ) b.dataset.k = DISC_KIND[ id ];
 		b.setAttribute( 'aria-selected', id === evCat );
@@ -3198,6 +3213,7 @@ const MODE_PAGE = {
 	gym: { line: 'Koonuste vahelt, tagurpidi ja ümber posti. Täpsus enne kiirust.', pts: 'Iga koonus maksab lisaaega\nVale külg või vahelejäänud värav: trahv\nStardis hoia pöörded rohelises: ideaalne start annab XP-d\nEdetabel: punktid iga raja esikümne eest' },
 	sprint: { line: 'Punktist punkti läbi linna. Tee vali ise.', pts: 'Kiireim aeg finišini võidab\nOtseteed on lubatud\nStardis hoia pöörded rohelises: ideaalne start annab XP-d\nEdetabel: punktid iga sprindi esikümne eest' },
 	drag: { line: 'Kaheksandik miili sirget, ainult manuaalkastiga.', pts: 'Iga käik õigel hetkel: roheline tsoon annab aega juurde\nEnne rohelist tuld liikuda ei tohi\nKummitus sõidab kõrvalrajal' },
+	drone: { line: 'Lennuta drooni auto katuselt ja pildista Tallinna maamärke.', pts: 'Levi ulatub autost 300 meetrini\nAku kestab umbes kolm minutit, auto katusel laeb uuesti\nJärgne mulle: droon lendab sõitvale autole järele\nEdetabel: kes on pildile saanud kõige rohkem maamärke' },
 	drift: { line: 'Neli minutit, üks väljak, nii palju punkte kui saad.', pts: 'Ainult väljaku sees lõpetatud kombo läheb arvesse\nVäljakult välja sõit kaotab pooleli kombo\nEdetabel: punktid iga väljaku esikümne eest' },
 	jump: { line: 'Trampliinid, künkad ja Nõmme suusahüppemägi.', pts: 'Pikim hüpe, kauem õhus, kõrgeim hüpe\nHarku stuntpargis iga hüpe eraldi\nEdetabel: punktid iga hüppe esikümne eest' },
 	find: { line: 'Märgid, vaatekohad, tanklad, laadijad ja kiiruskaamerad üle linna.', pts: 'Leia kõik Tallinna märgid ja ava autod\nVaatekohad annavad XP-d\nEdetabel: üldarvestus' },
@@ -3210,6 +3226,7 @@ function disciplineBoards( cat ) {
 	if ( cat === 'drift' ) return [ 'drift', ...( d.zones || [] ).map( z => 'zone.dz.' + z.id ) ];
 	if ( cat === 'fb' ) return [ 'fb.alecoq', 'fb.goals' ];
 	if ( cat === 'drag' ) return [ DRAG_BOARD ];
+	if ( cat === 'drone' ) return [ DRONE_BOARD ];
 	if ( cat === 'jump' ) return [ 'jump.nomme', ...STREET_JUMPS.map( S => 'jump.street.' + S.id ), ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ];
 	return null;
 
@@ -3226,7 +3243,7 @@ function modeLanding( cat ) {
 	const name = t( ( EV_CATS.find( c => c[ 0 ] === cat ) || [ 0, cat ] )[ 1 ] ), k = DISC_KIND[ cat ];
 	const sec = mkEl( 'section', 'mlp' ); if ( k ) sec.dataset.k = k;
 	const hero = mkEl( 'div', 'mlp-hero' ), ic = mkEl( 'span', 'mlp-ic' );
-	ic.innerHTML = { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, find: ICON.view }[ cat ] || '';
+	ic.innerHTML = { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, find: ICON.view }[ cat ] || ( KINDS[ cat ] ? kindIcon( cat ) : '' );
 	const txt = mkEl( 'div', 'mlp-txt' );
 	// menu v4: the mode's picture as a banner over the page, the name on it
 	const pic = mkEl( 'div', 'mlp-pic' );
@@ -3536,7 +3553,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival', 'ach', 'achs' ];
+const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival', 'ach', 'achs', 'drone1' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -3575,6 +3592,7 @@ async function syncRecords() {
 	if ( game.sjBest ) scores.push( { board: 'jump.nomme', v: game.sjBest.v, car: carId( game.sjBest.car ) } );
 	if ( game.fbBest ) scores.push( { board: 'fb.alecoq', v: game.fbBest.v, car: carId( game.fbBest.car ) } );
 	if ( game.fbGoals > 0 ) scores.push( { board: 'fb.goals', v: game.fbGoals, car: S.car } );
+	if ( drone.found.size ) scores.push( { board: DRONE_BOARD, v: drone.found.size, car: S.car } );
 	for ( const id in game.hpBest ) { const b = game.hpBest[ id ]; if ( b && /^[a-z0-9]{1,8}$/.test( id ) ) scores.push( { board: 'jump.harku.' + id, v: b.v, car: carId( b.car ) } ); }
 	for ( const id in game.sjsBest ) { const b = game.sjsBest[ id ]; if ( b && /^[a-z0-9]{1,12}$/.test( id ) ) scores.push( { board: 'jump.street.' + id, v: b.v, car: carId( b.car ) } ); }
 	if ( game.driftBest ) scores.push( { board: 'drift', v: game.driftBest.v, car: carId( game.driftBest.car ) } );
@@ -3645,6 +3663,7 @@ function boardInfo( id ) {
 
 	const d = game.data || { tracks: [], sprints: [] };
 	const fmtN = n => Math.round( n ).toLocaleString( 'et-EE' );
+	if ( id === DRONE_BOARD ) return { group: 'drone', name: t( 'Droon' ) + ' | ' + t( 'pildile saadud maamärgid' ), fmt: v => Math.round( v ) + ' / ' + DRONE_TARGETS.length };
 	if ( id === DRAG_BOARD ) return { group: 'drag', name: t( 'Kiirendus' ) + ' | Rocca al Mare, 201 m', fmt: v => fmtDrag( v / 1000 ) };
 	if ( id === 'fb.goals' ) return { group: 'fb', name: t( 'Jalgpall' ) + ' | ' + t( 'väravad mängudes teistega' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
 	if ( id === 'fb.alecoq' ) return { group: 'fb', name: 'A. Le Coq Arena | ' + t( 'autojalgpall' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
@@ -3706,6 +3725,7 @@ function allBoards() {
 		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],
 		[ t( 'Kaardipatrull' ), [ 'patrol', ...DISTRICTS.map( q => 'patrol.' + patrolSlug( q.name ) ) ] ],
 		[ t( 'Jalgpall' ), [ 'fb.alecoq', 'fb.goals' ] ],
+		[ t( 'Droon' ), [ DRONE_BOARD ] ],
 		[ t( 'Kindlustuse riskihinnang' ), [ 'bk.w.' + weekId(), 'bk.seeria', ...DISTRICTS.map( ( q, i ) => 'bk.d.' + i ) ] ],
 	];
 
@@ -4199,6 +4219,7 @@ addEventListener( 'keydown', e => {
 
 	}
 
+	if ( drone.on && droneKeyDown( e ) ) { e.preventDefault(); return; }
 	keys.add( e.code );
 	const acts = CTL.actionsOfKey( e.code );
 	if ( acts.length || [ 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space' ].includes( e.code ) ) e.preventDefault();
@@ -4215,7 +4236,8 @@ function keyAction( a ) {
 	else if ( a === 'up' ) vehicle.shift( 1 );
 	else if ( a === 'down' ) vehicle.shift( - 1 );
 	else if ( a === 'box' ) { cycle( 'box', 1 ); toast( t( OPTS.box.names[ OPTS.box.values.indexOf( S.aid.box ) ] ) ); }
-	else if ( a === 'cam' ) cycleCam();
+	else if ( a === 'cam' ) { if ( drone.following ) droneView(); else cycleCam(); }
+	else if ( a === 'drone' ) droneKey();
 	else if ( a === 'reset' ) { rewind(); achEv( 'reset' ); }
 	else if ( a === 'horn' ) { audio.horn(); achEv( 'horn' ); }
 	else if ( a === 'seat0' ) { if ( cockpitView() ) { S.seat[ car.id ] = [ 0, 0 ]; store.set( 'seat', S.seat ); toast( t( 'Iste algasendis' ) ); } }
@@ -4300,6 +4322,7 @@ function pollPad( dt ) {
 		return null;
 
 	}
+	if ( drone.on && ! paused && ! inMenu && ! mapOpen && ! photo && dronePad( gp, ev, dt ) ) return null;
 	// photo mode (16 Dec 2026): either stick orbits, LT / RT zoom, A saves, B / Start / the photo button close
 	if ( photo ) {
 
@@ -4362,7 +4385,7 @@ function pollPad( dt ) {
 	// RB camera, R3 clutch, D-pad up back on the road, D-pad left / right music, Back map, Start pause (D-pad down: the offer below)
 	if ( CTL.padPressed( ev, 'pause' ) ) { setPaused( true ); return null; }
 	if ( CTL.padPressed( ev, 'map' ) ) { openMap(); return null; }
-	for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'photo', 'fps', 'next', 'prev', 'play', 'bug', 'hop' ] ) if ( CTL.padPressed( ev, a ) ) keyAction( a );
+	for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'photo', 'drone', 'fps', 'next', 'prev', 'play', 'bug', 'hop' ] ) if ( CTL.padPressed( ev, a ) ) keyAction( a );
 	if ( ev[ 13 ] && ulId && ulAct ) tryUnlock(); // D-pad down: try the car that was just unlocked (free roam only)
 	else if ( ev[ 13 ] && career.hasOffer() ) career.act(); // or take what the career offers (start an event, a delivery)
 	return gp;
@@ -4574,7 +4597,7 @@ addEventListener( 'pointermove', e => {
 	if ( mouse ) lookHeld = ( e.buttons & 2 ) !== 0;
 	let dx, dy;
 	if ( e.pointerId === drag.id ) { dx = e.clientX - drag.x; dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; }
-	else if ( mouse && lookHeld ) { dx = e.movementX || 0; dy = e.movementY || 0; }
+	else if ( mouse && ( lookHeld || drone.piloting && document.pointerLockElement === canvasEl ) ) { dx = e.movementX || 0; dy = e.movementY || 0; }
 	else return;
 	if ( inMenu ) {
 
@@ -4587,6 +4610,7 @@ addEventListener( 'pointermove', e => {
 	if ( replay ) { if ( e.pointerId !== drag.id && ! mouse ) return; if ( mouse && ! e.buttons ) return; replayOrbit( - dx * 0.006, dy * 0.004 ); return; }
 	if ( photo ) { if ( e.pointerId !== drag.id && ! mouse ) return; if ( mouse && ! e.buttons ) return; photo.yaw -= dx * 0.006; photo.pitch = Math.max( - 0.05, Math.min( 1.4, photo.pitch + dy * 0.004 ) ); return; }
 	if ( paused || ! started ) return;
+	if ( drone.piloting ) { const k = mouse ? 0.0026 : 0.006, z = camera.fov / 60; drone.inp.yaw -= dx * k * z; drone.inp.pitch -= dy * k * z; return; }
 	// driving: moving the mouse alone does nothing; hold the right button and move to look around the car.
 	// A finger swipe on a touch screen still looks around.
 	if ( mouse && ! lookHeld ) return;
@@ -5926,6 +5950,7 @@ const camFeel = { g: 0, lastV: 0, vy: 0, bump: 0, t: 0, roll: 0, rush: 0 };
 const orbit = { yaw: 0, pitch: 0, idle: 99 };
 function orbitBy( dy, dp ) {
 
+	if ( drone.following && drone.view ) { drone.orbit( dy, dp ); return; } // the drone's shot: round the car, higher and lower
 	orbit.yaw = Math.atan2( Math.sin( orbit.yaw + dy ), Math.cos( orbit.yaw + dy ) );
 	orbit.pitch = Math.max( - 0.3, Math.min( 1.1, orbit.pitch + dp ) );
 	orbit.idle = 0;
@@ -5952,7 +5977,7 @@ function seatMove( dt ) {
 
 }
 function seatEye() { const a = seatOf( car.id ); cp.eye.copy( car.steer.eye ); cp.eye.y += a[ 0 ]; cp.eye.z += a[ 1 ]; return cp.eye; }
-const cockpitView = () => !! CAMS[ S.cam ].cockpit && ! inMenu && ! game.cine && ! spawning && !! car && !! car.steer;
+const cockpitView = () => !! CAMS[ S.cam ].cockpit && ! inMenu && ! game.cine && ! spawning && !! car && !! car.steer && ! ( drone.on && drone.view );
 function shiftCurve( t ) { return t < 0.12 ? t / 0.12 : t < 0.22 ? 1 : t < 0.4 ? 1 - ( t - 0.22 ) / 0.18 : 0; }
 function updateCockpit( dt ) {
 
@@ -6072,6 +6097,10 @@ function updateCamera( dt ) {
 	}
 
 	if ( cineFog ) { scene.fog.near = cineFog[ 0 ]; scene.fog.far = cineFog[ 1 ]; cineFog = null; camPos.copy( p ); camPos.y += 4; camYaw = vehicle.yaw; camera.fov = 55; camera.updateProjectionMatrix(); } // the shot is over: straight back behind the car
+
+	// the drone's picture (src/drone.js); when it ends the driving camera starts straight behind the car, as after a viewpoint's shot
+	if ( drone.on && drone.view ) { drone.camera( camera ); camPos.copy( camera.position ); camLook.copy( p ); droneCam = true; return; }
+	if ( droneCam ) { droneCam = false; camPos.copy( p ); camPos.y += 4; camYaw = vehicle.yaw; camera.fov = 55; camera.updateProjectionMatrix(); }
 
 	// follow the direction of travel when sliding, so drifts look good
 	const vh = _v.set( vehicle.vel.x, 0, vehicle.vel.z );
@@ -6500,6 +6529,7 @@ setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( !
 const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', pi: 0, paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.drag = new Drag( scene, world, $( 'drag' ) );
+const drone = new Drone( { scene, world, el: $( 'drone' ), store, t } );
 game.onBox = on => { vehicle.setAssist( on ? { ...S.aid, box: 'manual' } : S.aid ); }; // hand shifts for the run, the player's own box after it
 game.keyName = id => isTouch ? '+' : loadScreen.names( id );
 game.football = football; football.onGoal = ( L, e, who, age ) => game.fbGoal( L, e, who, age );
@@ -7800,6 +7830,202 @@ function placeSun() {
 
 }
 
+// ---------- the drone (Martin, 23 Dec 2026): flown by hand from the standing car or after the driven one ----------
+// The flight, the battery, the range and the photo test are src/drone-core.js, the model, the buzz and the screen src/drone.js.
+// Free roam only: a run, a viewpoint's shot, a wash, a trip, the replay and photo mode put it back on the car at once.
+// Notes: .claude/rules/drone.md
+let droneWant = false, droneCam = false, droneShotT = 0;
+const dTouch = { x: 0, y: 0, up: 0, id: null, x0: 0, y0: 0 }, _do = new THREE.Vector3(), _dv = new THREE.Vector3();
+const droneFree = () => started && ! inMenu && ! spawning && ! mapOpen && ! photo && ! replay && ! bench.on && ! wash.busy && ! wash.gun && ! game.run && ! game.cine && ! ( hub && hub.open ) && ! shopCard.open;
+function droneLock() { if ( isTouch || ! canvasEl.requestPointerLock ) return; try { const r = canvasEl.requestPointerLock(); if ( r && r.catch ) r.catch( () => {} ); } catch { /* the hand on a mouse button looks round instead */ } }
+function droneUi() {
+
+	document.body.classList.toggle( 'drone-pilot', drone.piloting );
+	if ( ! drone.piloting && document.pointerLockElement === canvasEl ) document.exitPointerLock();
+	drone.keysFor = '';
+	$( 'p-drone' ).textContent = t( drone.on ? 'Droon tagasi autosse' : 'Droon' );
+
+}
+
+// T, the pause menu's button, the page on Sõida: up from the roof (after a moving car straight away), or back down
+function droneKey() {
+
+	if ( drone.on ) { if ( drone.recall( 'hand' ) ) droneUi(); return; }
+	if ( ! droneFree() ) { if ( started && ! inMenu && game.run ) toast( t( 'Droon lendab ainult vabasõidus' ), 2200 ); return; }
+	if ( paused ) setPaused( false );
+	const moving = Math.abs( vehicle.speed ) > 2.5;
+	if ( ! drone.launch( vehicle, moving, audio ) ) { toast( `${t( 'Drooni aku laeb' )}: ${Math.round( drone.s.batt * 100 )} %`, 2200 ); return; }
+	track( 'drone', moving ? 'follow' : 'pilot' );
+	keys.clear(); nitroOff();
+	droneUi();
+	if ( moving ) drone.say( t( 'Droon lendab sulle järele' ), 3000 ); else droneLock();
+
+}
+
+// by hand <-> after the car
+function droneFollow() {
+
+	if ( drone.piloting ) { if ( drone.follow() ) { droneUi(); drone.say( t( 'Sõida, droon tuleb järele' ), 3000 ); track( 'drone', 'follow' ); } }
+	else if ( drone.following ) {
+
+		if ( Math.abs( vehicle.speed ) > 2.5 ) { drone.view ? drone.say( t( 'Peata auto, et drooni ise juhtida' ), 2600 ) : toast( t( 'Peata auto, et drooni ise juhtida' ), 2200 ); return; }
+		if ( drone.pilot() ) { keys.clear(); nitroOff(); droneUi(); droneLock(); }
+
+	}
+
+}
+
+// while it follows: the drone's picture or the car's own camera with the drone in the sky
+function droneView() { if ( ! drone.following ) return; drone.view = ! drone.view; droneUi(); toast( t( drone.view ? 'Drooni vaade' : 'Auto vaade' ) ); }
+
+function droneOff() {
+
+	const was = drone.on;
+	drone.dock(); drone.s.ev.length = 0;
+	if ( drone.root && ( drone.root.visible || was ) ) drone.land();
+	droneUi();
+
+}
+
+// The picture: saved like photo mode's, and every landmark that is the subject of it for the first time counts (board drone.fotod)
+function droneShot() {
+
+	if ( ! drone.on || ! drone.view || drone.mode === 'home' || droneShotT > 0 || paused ) return;
+	droneShotT = 0.7;
+	drone.camera( camera ); camera.updateMatrixWorld();
+	present( scene, camera );
+	savePicture();
+	career.onPhoto();
+	const s = drone.s;
+	const fresh = drone.shoot( camera, ( T, ty ) => {
+
+		// nothing between the lens and it (the landmark's own walls stop the ray short of its middle: that far is not asked)
+		_dv.set( T.x - s.x, ty - s.y, T.z - s.z );
+		const d = _dv.length(), far = d - Math.max( T.r * 1.5, 18 );
+		return far <= 1 || ! world.raycast( _do.set( s.x, s.y, s.z ), _dv.divideScalar( d ), far );
+
+	} );
+	track( 'drone', 'shot', fresh.map( T => T.id ).join( ',' ) );
+	if ( ! fresh.length ) { drone.say( t( 'Pilt salvestatud' ), 1500 ); return; }
+	for ( const T of fresh ) { xp.add( 150, t( 'Droonifoto' ), 'photo' ); game.pop( t( 'MAAMÄRK PILDIL' ), 'good', 3.5, `${t( T.name )} | ${drone.found.size}/${DRONE_TARGETS.length}` ); }
+	account.score( DRONE_BOARD, drone.found.size, S.car, presetOf( S.aid ) );
+
+}
+
+// a key while the drone is up; true = the drone took it
+function droneKeyDown( e ) {
+
+	drone.padOn = false;
+	if ( drone.mode === 'home' ) return false;
+	const acts = CTL.actionsOfKey( e.code ), enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+	if ( drone.piloting ) {
+
+		// by hand the whole keyboard is the drone's (E and Q climb and sink, they shift no gears)
+		if ( e.repeat ) return true;
+		if ( e.code === 'Escape' || acts.includes( 'drone' ) ) droneKey();
+		else if ( enter ) droneShot();
+		else if ( e.code === 'KeyF' ) droneFollow();
+		else if ( acts.includes( 'pause' ) ) setPaused( true );
+		else keys.add( e.code );
+		return true;
+
+	}
+
+	// after the car: the car is driven as ever; Enter takes the picture, F hands the drone back
+	if ( e.repeat ) return false;
+	if ( enter && drone.view ) { droneShot(); return true; }
+	if ( e.code === 'KeyF' ) { droneFollow(); return true; }
+	return false;
+
+}
+
+// the pad while the drone is up; true = it is the drone's alone (by hand). After the car the pad drives: only D-pad down
+// (the picture) and, standing, X (take the drone in hand) are the drone's; RB, the camera button, changes the view (keyAction).
+function dronePad( gp, ev, dt ) {
+
+	drone.padOn = true;
+	if ( drone.mode === 'home' ) return false;
+	if ( drone.following ) {
+
+		if ( ev[ 13 ] && drone.view && ! career.hasOffer() ) { ev[ 13 ] = false; droneShot(); }
+		if ( ev[ 2 ] && Math.abs( vehicle.speed ) < 2.5 ) { ev[ 2 ] = false; droneFollow(); }
+		return false;
+
+	}
+
+	const dz = v => Math.abs( v ) < 0.15 ? 0 : ( v - Math.sign( v ) * 0.15 ) / 0.85, I = drone.inp, b = i => gp.buttons[ i ] || { value: 0, pressed: false }, z = camera.fov / 60;
+	I.right += dz( gp.axes[ 0 ] || 0 ); I.fwd -= dz( gp.axes[ 1 ] || 0 );
+	I.yaw -= dz( gp.axes[ 2 ] || 0 ) * dt * 2.2 * z; I.pitch -= dz( gp.axes[ 3 ] || 0 ) * dt * 1.5 * z;
+	I.up += b( 7 ).value - b( 6 ).value;
+	if ( b( 10 ).pressed ) I.boost = true;
+	const zm = ( b( 4 ).pressed ? 1 : 0 ) - ( b( 5 ).pressed ? 1 : 0 );
+	if ( zm ) I.zoom = Math.exp( zm * dt * 1.4 );
+	if ( ev[ 0 ] ) droneShot(); else if ( ev[ 2 ] ) droneFollow(); else if ( ev[ 1 ] ) droneKey(); else if ( ev[ 9 ] ) setPaused( true );
+	return true;
+
+}
+
+// the frame's input while the drone is flown by hand: the keys, the touch stick and the pad fly it, the car stands held
+function droneInput( dt ) {
+
+	const k = c => keys.has( c ) ? 1 : 0, I = drone.inp, z = camera.fov / 60;
+	I.fwd = k( 'KeyW' ) - k( 'KeyS' ) + dTouch.y;
+	I.right = k( 'KeyD' ) - k( 'KeyA' ) + dTouch.x;
+	I.up = Math.max( k( 'KeyE' ), k( 'Space' ) ) - k( 'KeyQ' ) + dTouch.up;
+	I.boost = !! ( k( 'ShiftLeft' ) || k( 'ShiftRight' ) );
+	I.yaw += ( k( 'ArrowLeft' ) - k( 'ArrowRight' ) ) * dt * 1.6 * z;
+	I.pitch += ( k( 'ArrowUp' ) - k( 'ArrowDown' ) ) * dt * 1.1 * z;
+	pollPad( dt );
+	ctl.throttle = 0; ctl.brake = 0; ctl.steer = 0; ctl.handbrake = true; ctl.nitro = 0;
+	return IDLE_IN;
+
+}
+
+function droneFrame( dt ) {
+
+	if ( ! started || inMenu ) return;
+	if ( spawning ) { if ( drone.on ) droneOff(); return; }
+	if ( droneWant ) { droneWant = false; if ( ! drone.on ) droneKey(); }
+	if ( drone.on && ( game.run || game.cine || wash.busy || wash.gun || shopCard.open ) ) { droneOff(); toast( t( 'Droon tuli tagasi autosse' ), 1800 ); return; }
+	droneShotT -= dt;
+	const was = drone.on, ev = drone.update( dt, vehicle, camera );
+	for ( const e of ev ) {
+
+		if ( e === 'home:batt' ) toast( t( 'Drooni aku on tühi. Droon tuleb tagasi.' ), 2800 );
+		else if ( e === 'home:sig' ) toast( t( 'Levi kadus. Droon tuleb tagasi.' ), 2800 );
+		else if ( e === 'low' ) drone.say( t( 'Aku alla 20 %' ), 4000 );
+		else if ( e === 'weak' ) drone.say( t( 'Levi nõrk' ), 3000 );
+		else if ( e === 'dock' ) track( 'drone', 'dock', drone.s.why );
+
+	}
+
+	if ( ev.length || was !== drone.on ) droneUi();
+
+}
+
+// the drone's screen: its buttons (touch), the stick that flies it and the two that climb and sink
+{
+
+	const el = $( 'drone' );
+	const knob = () => { const i = el.querySelector( '.dr-sl i' ); if ( i ) i.style.transform = `translate(${ ( dTouch.x * 34 ).toFixed( 0 ) }px,${ ( - dTouch.y * 34 ).toFixed( 0 ) }px)`; };
+	el.addEventListener( 'pointerdown', e => {
+
+		const a = e.target.closest( '[data-a]' ), h = e.target.closest( '[data-h]' ), st = e.target.closest( '.dr-sl' );
+		if ( ! a && ! h && ! st ) return;
+		e.preventDefault(); audio.unlock();
+		if ( a ) { const k = a.dataset.a; if ( k === 'shot' ) droneShot(); else if ( k === 'follow' ) droneFollow(); else if ( k === 'view' ) droneView(); else droneKey(); }
+		else if ( h ) dTouch.up = h.dataset.h === 'up' ? 1 : - 1;
+		else { dTouch.id = e.pointerId; dTouch.x0 = e.clientX; dTouch.y0 = e.clientY; try { st.setPointerCapture( e.pointerId ); } catch { /* old browsers */ } }
+
+	} );
+	el.addEventListener( 'pointermove', e => { if ( e.pointerId !== dTouch.id ) return; const c = v => Math.max( - 1, Math.min( 1, v / 50 ) ); dTouch.x = c( e.clientX - dTouch.x0 ); dTouch.y = - c( e.clientY - dTouch.y0 ); knob(); } );
+	const end = e => { if ( e.pointerId === dTouch.id ) { dTouch.id = null; dTouch.x = dTouch.y = 0; knob(); } else dTouch.up = 0; };
+	for ( const n of [ 'pointerup', 'pointercancel' ] ) el.addEventListener( n, end );
+	// the mouse on the picture: a click takes the mouse (the look), the next ones take pictures
+	canvasEl.addEventListener( 'pointerdown', e => { if ( ! drone.piloting || e.pointerType !== 'mouse' || e.button !== 0 || paused ) return; if ( document.pointerLockElement === canvasEl ) droneShot(); else droneLock(); } );
+
+}
+
 // ---------- photo mode: the world stands still, the camera is free around the car ----------
 let photo = null;
 function photoMode( on ) {
@@ -7846,6 +8072,13 @@ function photoSave() {
 	if ( ! photo ) return;
 	present( scene, camera );
 	career.onPhoto();
+	savePicture();
+
+}
+
+// the frame on the canvas as a PNG (photo mode, the drone's camera)
+function savePicture() {
+
 	canvasEl.toBlob( b => {
 
 		if ( ! b ) return;
@@ -8214,7 +8447,7 @@ $( 'ph-save' ).onclick = photoSave;
 $( 'ph-x' ).onclick = () => photoMode( false );
 $( 'ph-in' ).onclick = () => { if ( photo ) photo.dist = Math.max( 3.2, photo.dist / 1.25 ); };
 $( 'ph-out' ).onclick = () => { if ( photo ) photo.dist = Math.min( 60, photo.dist * 1.25 ); };
-canvasEl.addEventListener( 'wheel', e => { if ( replay ) { e.preventDefault(); replayOrbit( 0, 0, Math.exp( e.deltaY * 0.0012 ) ); return; } if ( photo ) { e.preventDefault(); photo.dist = Math.max( 3.2, Math.min( 60, photo.dist * Math.exp( e.deltaY * 0.0012 ) ) ); } }, { passive: false } );
+canvasEl.addEventListener( 'wheel', e => { if ( replay ) { e.preventDefault(); replayOrbit( 0, 0, Math.exp( e.deltaY * 0.0012 ) ); return; } if ( photo ) { e.preventDefault(); photo.dist = Math.max( 3.2, Math.min( 60, photo.dist * Math.exp( e.deltaY * 0.0012 ) ) ); } else if ( drone.on && drone.view && ! paused && ! mapOpen ) { e.preventDefault(); drone.inp.zoom = Math.exp( e.deltaY * 0.0012 ); } }, { passive: false } );
 
 // ---------- start ----------
 // Far trees as pictures of the near models (treecards.js): the atlas is drawn once the tree models are in, at the tier's
@@ -8820,12 +9053,13 @@ function frame( now ) {
 
 	}
 
+	if ( drone.on && ( inMenu || photo || replay || bench.on ) ) droneOff();
 	if ( photo ) { if ( audio.ctx ) audio.update( vehicle.rpm, 0, 0, 0, 0, true ); pollPad( dt ); if ( photo ) photoFrame( dt ); return; }
 	if ( replay ) { pollPad( dt ); if ( replay ) replayFrame( dt ); return; }
 
 	stage( 'input' );
 	let input = IDLE_IN;
-	if ( inMenu ) pollPad( dt ); else input = readInput( dt );
+	if ( inMenu ) pollPad( dt ); else if ( drone.piloting && ! paused ) input = droneInput( dt ); else input = readInput( dt );
 	frameStats( dt, ! paused && ! spawning && ! inMenu );
 	if ( ! paused && ! spawning && ! inMenu && ! bench.on ) telemetry.frame( dt );
 	dipFrame( dt, ! paused && ! spawning && ! inMenu && ! photo && ! bench.on );
@@ -8974,6 +9208,7 @@ function frame( now ) {
 
 	}
 
+	droneFrame( dt );
 	stage( 'knock' );
 	tickKnock( dt ); tickScatter( dt );
 	roads.names.update( dt, at.x, at.z );
@@ -9152,7 +9387,7 @@ if ( import.meta.env.DEV ) window.__tr = { rbuf, get replay() { return replay; }
 boot();
 
 // test hooks
-window.__game = { landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note
@@ -9270,6 +9505,7 @@ $( 'dv-no' ).onclick = () => devAnswer( false );
 $( 'dv-cancel' ).onclick = () => { devShot = null; setPaused( false ); };
 $( 'p-dev' ).onclick = () => devOpen();
 $( 'p-photo' ).onclick = () => photoMode( true );
+$( 'p-drone' ).onclick = () => { setPaused( false ); droneKey(); };
 $( 'p-replay' ).onclick = () => replayOpen( 'pause' );
 $( 'dv-note' ).onclick = () => $( 'dv-note' ).focus();
 $( 'dv-note' ).onkeydown = e => {

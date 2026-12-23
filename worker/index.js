@@ -59,6 +59,7 @@ const SCORE_BOARDS = [
 	[ /^jump\.dist$/, 8, 3000 ], [ /^jump\.nomme$/, 5, 200 ], [ /^jump\.harku\.[a-z0-9]{1,8}$/, 1, 400 ], [ /^jump\.street\.[a-z0-9]{1,12}$/, 1, 400 ], [ /^jump\.air$/, 0.45, 30 ], [ /^jump\.h$/, 0, 500 ],
 	[ /^drift$/, 300, 1e7 ], [ /^zone\.[^\u0000-\u001f]{1,34}$/, 300, 1e7 ], [ /^speed$/, 40, 700 ], [ /^courier$/, 1, 5 ],
 	[ /^fb\.goals$/, 1, 100000 ], [ /^fb\.[a-z0-9]{1,12}$/, 1, 120 ], // car football: goals in two minutes (src/football.js)
+	[ /^drone\.fotod$/, 1, 60 ], // the drone: landmarks a player has in a picture (src/drone-core.js TARGETS)
 	[ /^polt\.shift$/, 1, 2000 ], [ /^polt\.eur$/, 1, 1e6 ], // Polt's pay in euros: the best shift, everything earned (career.js)
 	// Boonusklass (src/boonus.js, 14 Dec 2026): the longest clean streak in km; the week's and each district's points per km
 	// (shifted: (rate + 50) x 10). Those two hold the current value, not the best: they go down too (SET_BOARD)
@@ -66,7 +67,7 @@ const SCORE_BOARDS = [
 ];
 const SET_BOARD = /^bk\.(w|d)\./;
 const scoreBoard = b => typeof b === 'string' && b.length <= 40 && SCORE_BOARDS.find( ( [ re ] ) => re.test( b ) );
-const isScoreBoard = b => /^(jump\.|fb\.|drift$|zone\.|speed$|courier$|polt\.|patrol|bk\.)/.test( b );
+const isScoreBoard = b => /^(jump\.|fb\.|drift$|zone\.|speed$|courier$|polt\.|patrol|bk\.|drone\.)/.test( b );
 // overall standings: points for every top ten place on every board
 const POINTS = 'case r.rk when 1 then 25 when 2 then 18 when 3 then 15 when 4 then 12 when 5 then 10 when 6 then 8 when 7 then 6 when 8 then 4 when 9 then 2 when 10 then 1 else 0 end';
 // every player's best on every board, ranked (ties share a place); time boards hold milliseconds

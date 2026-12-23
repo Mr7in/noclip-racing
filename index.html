@@ -473,6 +473,47 @@
   #rp-offer b { color:var(--acc); } #rp-offer kbd { font:inherit; border:1px solid var(--line); padding:0 .4em; opacity:.8; }
   body.touch #rp-offer kbd { display:none; }
   @media (prefers-reduced-motion:reduce) { #replay, #rp-offer { transition:none; } }
+  /* the drone's screen (src/drone.js): the whole frame while it is flown by hand, a strip at the top while it follows the car */
+  #drone { position:fixed; inset:0; z-index:7; display:none; pointer-events:none; font-family:'Barlow Condensed',sans-serif; color:#e6f8ff; text-shadow:0 1px 8px rgba(0,0,0,.85); --dc:#7fe3ff; }
+  #drone.on { display:block; }
+  #drone .ui-label, #drone small { font:600 12px/1 'Barlow Condensed',sans-serif; letter-spacing:.16em; text-transform:uppercase; color:rgba(230,248,255,.75); display:block; }
+  #drone b { font:600 26px/1.05 'Barlow Condensed',sans-serif; letter-spacing:.04em; }
+  .dr-c { position:absolute; width:46px; height:46px; border:2px solid var(--dc); opacity:.85; }
+  .dr-c.tl { left:3.5vw; top:7vh; border-right:0; border-bottom:0; } .dr-c.tr { right:3.5vw; top:7vh; border-left:0; border-bottom:0; }
+  .dr-c.bl { left:3.5vw; bottom:7vh; border-right:0; border-top:0; } .dr-c.br { right:3.5vw; bottom:7vh; border-left:0; border-top:0; }
+  .dr-x { position:absolute; left:50%; top:50%; width:34px; height:34px; margin:-17px 0 0 -17px; background:linear-gradient(var(--dc),var(--dc)) 50% 0/2px 11px no-repeat, linear-gradient(var(--dc),var(--dc)) 50% 100%/2px 11px no-repeat, linear-gradient(var(--dc),var(--dc)) 0 50%/11px 2px no-repeat, linear-gradient(var(--dc),var(--dc)) 100% 50%/11px 2px no-repeat; opacity:.8; }
+  .dr-noise { position:absolute; inset:0; opacity:0; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .8 0 0 0 0 .8 0 0 0 1.4 -.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); animation:drnoise .28s steps(4) infinite; }
+  @keyframes drnoise { 0% { background-position:0 0; } 25% { background-position:-70px 40px; } 50% { background-position:50px -90px; } 75% { background-position:-120px -30px; } 100% { background-position:30px 80px; } }
+  .dr-fl { position:absolute; inset:0; background:#fff; opacity:0; transition:opacity .2s; } #drone.snap .dr-fl { opacity:.55; transition:none; }
+  .dr-top { position:absolute; left:50%; top:max(7vh,58px); transform:translateX(-50%); text-align:center; white-space:nowrap; }
+  .dr-top .dr-mode { display:inline-block; padding:3px 12px 4px; background:rgba(8,14,20,.6); border:1px solid var(--dc); color:var(--dc); font-size:19px; letter-spacing:.18em; text-transform:uppercase; }
+  .dr-top .dr-mode::before { content:''; display:inline-block; width:9px; height:9px; margin:0 9px 1px 0; border-radius:50%; background:#ff4a3a; animation:drrec 1.1s steps(2) infinite; }
+  @keyframes drrec { 50% { opacity:.15; } }
+  .dr-mini { display:none; margin-left:10px; font:600 19px/1 'Barlow Condensed',sans-serif; letter-spacing:.08em; }
+  .dr-msg { display:block; margin-top:8px; min-height:22px; font:600 20px/1.1 'Barlow Condensed',sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#ffd36b; }
+  .dr-l, .dr-r { position:absolute; top:max(15vh,110px); } .dr-l { left:calc(3.5vw + 18px); } .dr-r { right:calc(3.5vw + 18px); text-align:right; }
+  .dr-bar { display:block; width:150px; height:7px; margin-top:6px; background:rgba(8,14,20,.6); outline:1px solid rgba(127,227,255,.6); } .dr-bar i { display:block; height:100%; background:var(--dc); }
+  #drone.low .dr-bar i { background:#ff5a4a; } #drone.low .dr-batt { color:#ff8a7a; animation:drrec .8s steps(2) infinite; }
+  .dr-sig { display:inline-flex; gap:3px; align-items:flex-end; height:18px; margin-top:6px; } .dr-sig i { width:6px; background:rgba(230,248,255,.25); } .dr-sig i.on { background:var(--dc); }
+  .dr-sig i:nth-child(1) { height:5px; } .dr-sig i:nth-child(2) { height:8px; } .dr-sig i:nth-child(3) { height:11px; } .dr-sig i:nth-child(4) { height:14px; } .dr-sig i:nth-child(5) { height:18px; }
+  #drone.weak .dr-sig i.on { background:#ffb400; } #drone.weak .dr-dist { color:#ffd36b; }
+  .dr-b { position:absolute; left:calc(3.5vw + 18px); bottom:calc(7vh + 14px); display:flex; gap:26px; }
+  .dr-keys { position:absolute; left:50%; bottom:max(2.2vh,12px); transform:translateX(-50%); display:flex; gap:14px; flex-wrap:wrap; justify-content:center; width:92vw; font:500 13px/1.6 'Barlow',sans-serif; color:#d5dde3; }
+  .dr-keys kbd { font:600 12px/1 'Barlow Condensed',sans-serif; letter-spacing:.06em; padding:3px 6px; margin-right:6px; background:rgba(8,14,20,.7); border:1px solid rgba(230,248,255,.4); text-transform:uppercase; }
+  .dr-pads, .dr-stick, .dr-ud { display:none; pointer-events:auto; }
+  .dr-pads button, .dr-ud button { all:unset; cursor:pointer; padding:11px 14px; background:rgba(8,14,20,.65); border:1px solid rgba(230,248,255,.5); font:600 15px/1 'Barlow Condensed',sans-serif; letter-spacing:.12em; text-transform:uppercase; text-align:center; }
+  .dr-pads button[data-a=shot] { background:var(--dc); color:#06222c; text-shadow:none; border-color:var(--dc); }
+  /* after the car, on its way home: only the strip at the top, the picture's static and the shutter's flash */
+  #drone:not([data-m=pilot]) :is(.dr-c,.dr-x,.dr-l,.dr-r,.dr-b) { display:none; } #drone:not([data-m=pilot]) .dr-mini { display:inline; }
+  #drone:not([data-m=pilot]) .dr-top { top:auto; bottom:max(5.5vh,40px); } #drone:not([data-m=pilot]) .dr-msg { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin:0 0 6px; } #drone:not([data-m=pilot]) .dr-keys { font-size:12px; opacity:.85; width:auto; max-width:46vw; gap:4px 12px; bottom:max(1vh,6px); }
+  body.drone-pilot #hud, body.drone-pilot #touch, body.drone-pilot #rp-offer { display:none !important; }
+  body.touch .dr-keys { display:none; } body.touch .dr-pads { display:flex; gap:8px; position:absolute; right:14px; bottom:14px; }
+  body.touch #drone:not([data-m=pilot]) .dr-top { bottom:auto; top:max(5vh,52px); } body.touch #drone:not([data-m=pilot]) .dr-msg { position:static; transform:none; margin:6px 0 0; }
+  body.touch #drone:not([data-m=pilot]) .dr-pads { bottom:auto; top:calc(max(5vh,52px) + 44px); right:50%; transform:translateX(50%); } body.touch #drone[data-m=home] .dr-pads { display:none; }
+  body.touch #drone[data-m=pilot] .dr-stick { display:block; position:absolute; left:26px; bottom:26px; width:118px; height:118px; border-radius:50%; background:rgba(8,14,20,.4); border:1px solid rgba(230,248,255,.45); touch-action:none; }
+  body.touch .dr-b { left:164px; bottom:20px; gap:18px; } body.touch .dr-c { display:none; }
+  .dr-stick i { position:absolute; left:50%; top:50%; width:50px; height:50px; margin:-25px 0 0 -25px; border-radius:50%; background:rgba(127,227,255,.75); }
+  body.touch #drone[data-m=pilot] .dr-ud { display:flex; flex-direction:column; gap:8px; position:absolute; right:14px; bottom:74px; } .dr-ud button { width:38px; padding:14px 8px; }
   #photo { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:8; display:none; gap:8px; align-items:center; }
   #photo span { background:var(--bg); border:1px solid var(--line); padding:9px 14px; font:500 13px 'Barlow',sans-serif; color:#c9cdd3; white-space:nowrap; }
   #photo button { all:unset; cursor:pointer; background:var(--bg); border:1px solid var(--line); padding:9px 16px; font:600 15px 'Barlow Condensed',sans-serif; letter-spacing:.16em; text-transform:uppercase; }
@@ -714,6 +755,7 @@
           <button class="act nav" id="p-reset">Tagasi teele</button>
           <button class="act nav" id="p-replay">Kordus</button>
           <button class="act nav" id="p-photo">Fotorežiim</button>
+          <button class="act nav" id="p-drone">Droon</button>
           <button class="act nav" id="p-settings">Seaded</button>
           <button class="act nav" id="p-sound">Heli</button>
           <button class="act nav" id="p-ctl">Kontroller</button>
@@ -825,6 +867,7 @@
 <div id="replay"><button id="rp-play" aria-label="Peata">❚❚</button><div id="rp-line"><div id="rp-tl"><div id="rp-in"><div id="rp-cut"></div><div id="rp-marks"></div><div id="rp-ha"></div><div id="rp-hb"></div><div id="rp-head"></div></div></div><span id="rp-time"></span></div><button id="rp-rate">1×</button><button id="rp-cam">Järel</button><button id="rp-hold" style="display:none"><i></i></button><button id="rp-frame">Täisekraan</button><button id="rp-share">Jaga</button><button id="rp-x" aria-label="Sulge"><span>Sulge</span><i>✕</i></button></div>
 <div id="rp-recui"><span>Salvestan klippi</span><i><b id="rp-recbar"></b></i><button id="rp-recx">Katkesta</button></div>
 <div id="rp-done"><div class="box"><b>Klipp on valmis</b><video id="rp-vid" controls playsinline loop></video><small id="rp-note"></small><div class="row"><button id="rp-send">Jaga</button><button id="rp-save">Laadi alla</button><button id="rp-back">Tagasi</button></div></div></div>
+<div id="drone"></div>
 <div id="photo"><span>Lohista hiirega | rullik suumib | <b>ENTER</b> salvestab | <b>ESC</b> sulgeb</span><button id="ph-out" class="ph-z">−</button><button id="ph-in" class="ph-z">+</button><button id="ph-save">Salvesta pilt</button><button id="ph-x">Sulge</button></div>
 
 <div id="bigmap">
