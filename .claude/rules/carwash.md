@@ -2,6 +2,7 @@
 paths:
   - "src/wash.js"
   - "src/dirt.js"
+  - "src/coinwash.js"
   - "src/wash-data.json"
   - "scripts/wash/**"
   - "scripts/wash-test.mjs"
@@ -37,7 +38,8 @@ the surface; reward = collecting the washes and a clean-car XP boost. Scope and 
   Check after a new car: `npx vite --port 5199`, `python3 scripts/wash/cabin.py id,id OUTDIR mark` (dirt in magenta).
 - **Mask**: a 64 x 32 texture over the car (along it; across it unrolled from the left sill over the roof to the right sill)
   multiplies the dirt. `spray()` (the gun) rubs it out, `wipe( f )` (brushes, hand wash) clears from the nose back,
-  `settle()` turns what is left into the new level (a wash left half done), `clean()` ends a wash.
+  `settle()` turns what is left into the new level (a wash left half done), `clean()` ends a wash. Since 23 Dec the texture is
+  RGBA: r the mask, g the foam to be seen, b the wax (`up()` packs `mask`, `foam`, `wax`; never set `tex.needsUpdate` by hand).
 - **The list**: `python3 scripts/wash/osm.py Tallinn.osm.gz wash-osm.json` (bbbike extract: washes, fuel stations, the
   buildings and drivable ways within 90 m), then `SHEETS=dir python3 scripts/wash/wash.py wash-osm.json` writes
   src/wash-data.json and check sheets (the plan over the 10 cm orthophoto, 16 a sheet: red drive-through, blue self-service,
@@ -63,8 +65,7 @@ the surface; reward = collecting the washes and a clean-car XP boost. Scope and 
   drive-through: nose towards a door within 7 m, under 30 km/h: `seq`, main.js calls `wash.drive` instead of
   `vehicle.update` (the car is put on the lane by the clock, as the benchmark does), handbrake skips; `thru` 0: in, 5 s,
   backs out. Self-service: stand in a bay 0.8 s: `gun`, the car is held, the ray through the aim (pointer, right stick)
-  against the car's box sprays the mask, the steering turns the camera, 90 % clean ends it, throttle leaves early (what is
-  left stays). Hand wash: stand on the place 1.2 s. The jet's hiss is filtered noise made in the browser, no sound file.
+  against the car's box is where the jet lands, the steering turns the camera; what happens then is Mündipesu (below). Hand wash: stand on the place 1.2 s. The jet's hiss is filtered noise made in the browser, no sound file.
 - **Reward** (modes.js `washed`): a new wash `found.wash` (store `wash1`, /api/found `more.wash`, table found kind 'wash')
   XP.wash 75, a chain 300, all 1 000. A car that came in at least a quarter dirty and left clean: `xp.shine()`, +25 % XP
   for 300 s on top of the full tank's (xp.js: the two add up to +50 %), and XP.rewash 10 at a wash already found (once in ten
@@ -74,6 +75,33 @@ the surface; reward = collecting the washes and a clean-car XP boost. Scope and 
 - Tests: `node scripts/wash-test.mjs` (in npm test); `python3 scripts/wash/play.py OUT` plays all four flows in a browser
   against the proxy dev server and prints dirt, finds and XP.
 - Not done: dirt on other players' cars in the live city; the hand washes' doors on the buildings (only a place and a board);
-  wash sounds other than the gun's hiss; no check on a phone.
+  brush sounds in the halls; no check on a phone.
 
 - **The west (20 Dec 2026)**: five more (85): Alexela Paldiski (self-service, Martin's word), Keila: Olerex, Circle K, Linnapesulad, Jazz. Keys of places west of x -20 km are negative: the worker's /api/found takes them now (they were dropped in silence).
+
+## Mündipesu: the self-service wash as a game (23 Dec 2026)
+Martin: "the start and the mechanic are very good, but going to the wash is unpleasant, not a cool minigame; build something
+more engaging". He picked the coin wash of the three ideas offered; **a duel of two bays side by side in the live city is
+his next step for it, not built**. Scope and open ends: project doc `claude/mundipesu.md`.
+
+- **Rules: src/coinwash.js** (no three.js, no DOM; scripts/wash-test.mjs plays it with a steady hand). A coin buys `TIME` 60 s.
+  Three programs: Vaht soaks (`dirt.foam`), Survepesu takes the dirt off (`dirt.mask`), at `DRY` 0.28 of its speed and
+  `DRYPTS` 0.35 of its points where no foam has been, Läige (`dirt.wax`) only on clean cells. Seven panels (`PANELS`, cells by
+  place on the mask; the wheels are the strip under 0.72 of the side at each axle, `WHEEL` half speed); one with under 6 % left is
+  clean at once (chime, 25 points). The multiplier: + 0.25 every 1.2 s of unbroken useful work up to x3, 0.5 s of nothing
+  ends it. 10 points a second left once all is clean. Medals `MEDAL` 700 / 1100 / 1450: the test holds that a rinse alone
+  stays under silver, foam and rinse is silver, all three in time is gold. Change a rate: run the test, it prints the scores.
+- **In the game: src/wash.js** (`gunTick`, `gunEnd`, `coin*`). 1.5 s "MÜNT SEES", then the clock. Programs: keys 1 2 3 (caught
+  before the game's keys), the three buttons (the only part of the board that takes the pointer), the handbrake steps on
+  (pad, phone). The aim at the picture's edge turns the view too, so a mouse or a finger alone gets round the car. The
+  throttle ends it after 2.5 s. The driving HUD is off (`body.coin-on #hud`); the bay's partitions and columns (`parts`) are
+  hidden, the roof hangs for that minute. Sounds are made in the browser (`tone`, the hiss's filter moves with the program).
+- **Look**: foam and wax are in the dirt shader (`uDirtFx`: x on, y the shine left, z the foam's creep). Only the driven car, no
+  new draw call or texture unit. A waxed car shines for `GLOSS_M` 3 km (`dirt.gloss`, this session only), fading over the last 800 m.
+- **Reward** (modes.js `washed( w, before, full, res )`): 90 % clean counts as a full wash as before; gold makes the clean-car
+  boost + 35 % (`xp.shine( 1.4 )`), else + 25 %. Store `coin1` { best, n, medals }; a new best goes to the board `wash.mynt`
+  (worker SCORE_BOARDS), shown on Sõida > Avastused > Pesulad, whose page says how it is played.
+- Check in a browser: `python3 scripts/wash/coin.py OUT [W H]` (pictures of every step; it gives the clock more seconds, the
+  software renderer is slow).
+- Not done: the duel; achievements for it (the list is fixed at 200); a phone or a pad in the hand (the phone's layout was only
+  seen in a 844 x 390 window); glass takes no foam (transparent materials are not patched).

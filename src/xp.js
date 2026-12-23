@@ -85,7 +85,7 @@ export class Ledger {
 	// a full tank: XP is worth more for a while
 	boost() { this.boostT = performance.now() + XP.boost[ 1 ] * 1000; this.on.changed && this.on.changed(); }
 	boostLeft() { return Math.max( 0, ( this.boostT - performance.now() ) / 1000 ); }
-	shine() { this.shineT = performance.now() + XP.boost[ 1 ] * 1000; this.on.changed && this.on.changed(); }
+	shine( k = 1 ) { this.shineK = k; this.shineT = performance.now() + XP.boost[ 1 ] * 1000; this.on.changed && this.on.changed(); } // k: 1.4 after a gold medal in the coin wash (+35 %)
 	shineLeft() { return Math.max( 0, ( this.shineT - performance.now() ) / 1000 ); }
 
 	save() { this.store.set( 'xp', { t: this.total, s: this.sent, d: this.day } ); }
@@ -93,7 +93,7 @@ export class Ledger {
 	// add XP; returns what was actually given (after the cap)
 	add( n, label = '', kind = '' ) {
 
-		if ( ! NOBOOST.has( kind ) ) n *= 1 + ( XP.boost[ 0 ] - 1 ) * ( ( this.boostT > performance.now() ) + ( this.shineT > performance.now() ) ); // a full tank, a clean car: a quarter more each
+		if ( ! NOBOOST.has( kind ) ) n *= 1 + ( XP.boost[ 0 ] - 1 ) * ( ( this.boostT > performance.now() ) + ( this.shineT > performance.now() ? this.shineK || 1 : 0 ) ); // a full tank, a clean car: a quarter more each
 		if ( this.mult ) n *= this.mult( kind ); // career.js: double at the Thursday car meet
 		n = Math.round( n );
 		if ( ! ( n > 0 ) ) return 0;

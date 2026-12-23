@@ -1,7 +1,8 @@
 // Car washes and dirt: the list is sane and the dirt adds up as the scope says (npm test).
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { Dirt, DIRT_M } from '../src/dirt.js';
+import { Dirt, DIRT_M, GLOSS_M } from '../src/dirt.js';
+import { CoinWash, PANELS, MEDAL, TIME } from '../src/coinwash.js';
 
 const D = JSON.parse( readFileSync( new URL( '../src/wash-data.json', import.meta.url ) ) );
 const AREA = JSON.parse( readFileSync( new URL( './area.json', import.meta.url ) ) ).map( ( [ e, n ] ) => [ e - 542000, 6589000 - n ] );
@@ -38,4 +39,41 @@ dirt.clean(); assert.equal( dirt.lvl, 0 ); assert.equal( mem.dirt1.a, undefined,
 dirt.setCar( 'c' ); dirt.bump( 'tree', 0.5 ); const tree = dirt.lvl; assert.ok( tree > 0.018 && tree < 0.03, 'a tree at a middling hit: ' + tree );
 dirt.setCar( 'd' ); dirt.bump( 'metal', 0.5 ); assert.ok( dirt.lvl < tree / 2, 'a post leaves less than a tree' );
 dirt.setCar( 'e' ); dirt.bump( 'tree', 1 ); assert.ok( dirt.lvl > tree && dirt.col[ 2 ] < 0.1, 'harder: more; bark is brown' );
-console.log( 'wash-test ok:', D.length, 'washes' );
+
+// Mündipesu (src/coinwash.js), played by a steady hand: over the left side, the roof and the right side in rows, the view turned
+// in between (nothing sprayed for `turn` seconds). plan: [ program, metres a second ] passes.
+const rows = side => side === 0 ? [ [ 0.9, 0.3 ], [ 0.9, 0.95 ] ] : side === 1 ? [ [ 0.45, 1.4 ], [ - 0.45, 1.4 ] ] : [ [ - 0.9, 0.95 ], [ - 0.9, 0.3 ] ];
+const play = ( plan, turn = 1.2 ) => {
+
+	const d = new Dirt( store ); d.setCar( 'coin' ); d.lvl = 0.8;
+	const G = new CoinWash( d ), dt = 1 / 60; let dings = 0;
+	for ( const [ prog, speed ] of plan ) {
+
+		G.setProg( prog );
+		for ( let side = 0; side < 3; side ++ ) {
+
+			for ( let t = 0; t < turn && ! G.over; t += dt ) dings += G.step( dt, null ).length;
+			let dir = 1;
+			for ( const [ x, y ] of rows( side ) ) { for ( let z = - 2.1; z <= 2.1 && ! G.over; z += speed * dt ) dings += G.step( dt, { x, y, z: z * dir } ).length; dir = - dir; }
+
+		}
+
+	}
+
+	return { ...G.end(), dings, G, d };
+
+};
+const pro = play( [ [ 0, 2.6 ], [ 1, 1.5 ], [ 2, 2.6 ] ] ), rinse = play( [ [ 1, 0.5 ], [ 1, 0.5 ] ] ), noWax = play( [ [ 0, 2.0 ], [ 1, 1.2 ] ], 1.8 ), sloppy = play( [ [ 0, 4 ], [ 1, 3 ], [ 2, 4 ] ], 2.5 ), idle = play( [] );
+assert.equal( new Set( pro.G.pan ).size, PANELS.length, 'every panel has cells' );
+assert.ok( pro.G.n.every( n => n > 20 ), 'no panel is a sliver: ' + pro.G.n );
+assert.equal( pro.medal, 3, 'foam, rinse and wax in time is gold: ' + pro.score );
+assert.ok( pro.full && pro.dings === PANELS.length && pro.bonus > 0 && pro.time > 5, 'all seven panels chime and seconds are left: ' + pro.dings + ' ' + pro.time );
+assert.ok( rinse.medal <= 1 && rinse.score < MEDAL[ 1 ], 'the pressure wash alone stays under silver: ' + rinse.score );
+assert.equal( noWax.medal, 2, 'foam and rinse without wax is silver: ' + noWax.score );
+assert.ok( sloppy.medal < 3 && sloppy.top < pro.top, 'a hasty hand gets no gold and a smaller multiplier: ' + sloppy.score );
+assert.ok( idle.score === 0 && idle.medal === 0 && ! idle.full, 'nothing sprayed: nothing won' );
+assert.ok( pro.top <= 3 && pro.score < 4000, 'the score stays inside the board\'s range' );
+// the clock ends it; the layers are gone after the wash, the wax shines for GLOSS_M metres
+{ const d = new Dirt( store ); d.setCar( 'clock' ); d.lvl = 0.5; const G = new CoinWash( d ); for ( let t = 0; t < TIME + 1; t += 0.1 ) G.step( 0.1, null ); assert.ok( G.over, 'the clock ends the wash' ); assert.equal( d.U.uDirtFx.value.x, 1, 'the foam layer is on during a wash' ); d.settle(); assert.ok( Math.abs( d.lvl - 0.5 ) < 0.01, 'a wash with nothing done leaves the dirt' ); assert.equal( d.U.uDirtFx.value.x, 0 ); }
+{ const d = pro.d; d.clean(); d.gloss = GLOSS_M; d.push(); assert.equal( d.U.uDirtFx.value.y, 1, 'a waxed car shines' ); d.add( GLOSS_M, 1 ); assert.equal( d.U.uDirtFx.value.y, 0, 'and stops after three kilometres' ); assert.equal( d.U.uDirtFx.value.x, 0 ); }
+console.log( 'wash-test ok:', D.length, 'washes; coin wash: pro', pro.score, 'rinse', rinse.score, 'no wax', noWax.score, 'sloppy', sloppy.score );

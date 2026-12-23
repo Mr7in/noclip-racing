@@ -7,6 +7,7 @@ import { makeLogoToken, logoTime } from './logo.js';
 import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-stations.js';
 import { CHARGERS, BRAND_TOTAL, chargerAt, nearestCharger, chargeSecs } from './charge-stations.js';
 import { WASHES, WASH_TOTAL } from './wash.js';
+import { BOARD as COIN_BOARD, MEDAL_NAME } from './coinwash.js';
 import { inZone } from './poi.js';
 import { onDeck, LEVELS as T1_LEVELS } from './t1-plan.js';
 import { inStop } from './vigur.js';
@@ -79,6 +80,7 @@ export class Game {
 		// the TLN tokens and the viewpoints found (new lists in Dec 2026, so new keys); a signed-in player's lists also live on the server
 		this.found = { tokens: new Set( this.store.get( 'tokens2', [] ) ), views: new Set( this.store.get( 'views3', [] ) ), fuel: new Set( this.store.get( 'fuel1', [] ) ), wash: new Set( this.store.get( 'wash1', [] ) ), charge: new Set( this.store.get( 'charge1', [] ) ) };
 		this.washCool = {};
+		this.coin = this.store.get( 'coin1', null ) || { best: 0, n: 0, medals: [ 0, 0, 0 ] }; // Mündipesu: the best score, washes played, bronze / silver / gold won (src/coinwash.js)
 		this.fuelT = 0; this.fuelAt = null; this.fuelDone = null; this.fuelCool = {};
 		const cell = key => { const k = this.store.get( key, 1 ), lvl = Number.isFinite( k ) ? Math.max( 0, Math.min( 1, k ) ) : 1; return { key, lvl, saved: lvl, warn: lvl <= TANK_LOW, dry: lvl <= 0 }; };
 		this.cells = [ cell( 'tank' ), cell( 'batt' ) ]; // the fuel tank (every combustion car), the battery (every electric one)
@@ -1592,11 +1594,15 @@ export class Game {
 	// A wash done (src/wash.js): a wash new to the player goes into the collection (XP, more for a whole chain and for all of
 	// them). A car that came in really dirty (a quarter or more) and left clean earns the clean-car boost: XP worth a quarter
 	// more for five minutes, on top of a full tank's. `full` false: a self-service wash left half done (no boost).
-	washed( w, before, full ) {
+	// `res`: a coin wash's result (src/coinwash.js): the score and the medal go into the pop-up, a new best onto the board, and gold
+	// makes the clean-car boost + 35 % instead of + 25 %.
+	washed( w, before, full, res ) {
 
 		const have = k => WASHES.filter( s => ( ! k || s.ch === k ) && this.found.wash.has( s.k ) ).length;
 		const first = ! this.found.wash.has( w.k ), dirty = before >= 0.25 && full;
 		this.onAch && this.onAch( 'washed', { dirty, full, self: w.t === 1 } );
+		const gold = !! res && res.medal === 3, C = this.coin; let rec = false;
+		if ( res ) { C.n ++; if ( res.medal ) C.medals[ res.medal - 1 ] ++; if ( res.score > C.best ) { rec = C.best > 0; C.best = res.score; this.onScore && this.onScore( COIN_BOARD, res.score, this.vehicle.spec.id ); } this.store.set( 'coin1', C ); }
 		if ( first ) {
 
 			this.found.wash.add( w.k ); this.store.set( 'wash1', [ ...this.found.wash ] ); this.onFound && this.onFound( 'wash', w.k );
@@ -1609,10 +1615,11 @@ export class Game {
 			}
 
 		} else if ( dirty && ( this.washCool[ w.k ] || 0 ) <= this.t ) this.xp && this.xp.award( 'rewash' );
-		if ( dirty ) { this.washCool[ w.k ] = this.t + 600; this.xp && this.xp.shine(); }
+		if ( dirty ) { this.washCool[ w.k ] = this.t + 600; this.xp && this.xp.shine( gold ? 1.4 : 1 ); }
 		this.onMap && this.onMap();
 		this.audio.bov && this.audio.bov( 0.6 );
-		this.pop( `${t( first ? 'UUS PESULA' : full ? 'AUTO PUHAS' : 'PESU POOLELI' )} | ${have()}/${WASHES.length}`, 'good', 3.2, `${w.ch} ${have( w.ch )}/${WASH_TOTAL[ w.ch ]}${dirty ? ' | +25 % XP 5 min' : ''}` );
+		if ( res ) this.pop( `${res.medal ? t( MEDAL_NAME[ res.medal ] ) + ' | ' : ''}${res.score.toLocaleString( 'et-EE' )} ${t( 'punkti' )}`, res.medal ? 'good' : '', 5, [ rec ? t( 'UUS REKORD' ) : '', `${t( 'puhas' )} ${Math.round( res.clean * 100 )} %`, `${t( 'läige' )} ${Math.round( res.waxed * 100 )} %`, res.bonus ? `${t( 'aeg' )} +${res.bonus}` : '', first ? t( 'UUS PESULA' ) : '', dirty ? `+${gold ? 35 : 25} % XP 5 min` : full ? '' : t( 'PESU POOLELI' ) ].filter( Boolean ).join( ' | ' ) );
+		else this.pop( `${t( first ? 'UUS PESULA' : full ? 'AUTO PUHAS' : 'PESU POOLELI' )} | ${have()}/${WASHES.length}`, 'good', 3.2, `${w.ch} ${have( w.ch )}/${WASH_TOTAL[ w.ch ]}${dirty ? ' | +25 % XP 5 min' : ''}` );
 
 	}
 

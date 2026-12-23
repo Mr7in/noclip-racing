@@ -57,6 +57,7 @@ import { Airport, gymkhanaTracks, gymClear } from './airport.js';
 import { Structures } from './structures.js';
 import { Fuel } from './fuel.js';
 import { Wash, WASHES, WASH_TOTAL, WASH_KIND } from './wash.js';
+import { BOARD as COIN_BOARD } from './coinwash.js';
 import { Dirt } from './dirt.js';
 import { Malls, deckClear } from './malls.js';
 import { Signs } from './signs.js';
@@ -681,7 +682,7 @@ const charge = new Charge( world, scene ); // EV charging stations (src/charge.j
 // dirt on the driven car and the car washes that take it off (src/dirt.js, src/wash.js; .claude/rules/carwash.md)
 const dirt = new Dirt( store );
 const washRaw = { throttle: 0, steer: 0, handbrake: false, lookX: 0, lookY: 0 }; // the controls as the player holds them (a wash takes the car over)
-const wash = new Wash( world, scene, { dirt, camera, get audio() { return audio; }, t, onDone: ( w, before, full ) => game.washed( w, before, full ) } );
+const wash = new Wash( world, scene, { dirt, camera, get audio() { return audio; }, t, onDone: ( w, before, full, res ) => { if ( res ) track( 'coinwash', w.ch, [ 'none', 'bronze', 'silver', 'gold' ][ res.medal ], res.score ); game.washed( w, before, full, res ); } } );
 const malls = new Malls( world, scene ); // the big shopping centres, their roof decks, garages and underground car parks
 const signs = new Signs( world, scene ); // town signs and distance boards at the city limit
 const harbour = new Harbour( world, scene ); // quay decks and walls in the harbours
@@ -2725,6 +2726,7 @@ function boardKind( id ) {
 	if ( id.startsWith( 'fb.' ) ) return 'fb';
 	if ( id.startsWith( 'drag.' ) ) return 'drag';
 	if ( id.startsWith( 'drone.' ) ) return 'drone';
+	if ( id.startsWith( 'wash.' ) ) return 'wash';
 	if ( id === 'patrol' || id.startsWith( 'patrol.' ) ) return 'patrol';
 	if ( id.startsWith( 'bk.' ) ) return null;
 	if ( /^(jump|st)\.|^speed$/.test( id ) ) return null;
@@ -2994,8 +2996,8 @@ function evCatalog() {
 	row( t( 'Pesulad' ), `${P.wash}/${P.washAll}`, Object.keys( WASH_TOTAL ).filter( c => WASH_TOTAL[ c ] > 2 ).map( c => `${c} ${WASHES.filter( q => q.ch === c && game.found.wash.has( q.k ) ).length}/${WASH_TOTAL[ c ]}` ).slice( 0, 4 ).join( ' | ' ), () => {
 
 		const near = WASHES.filter( q => ! game.found.wash.has( q.k ) ).sort( ( a, b ) => Math.hypot( a.x - vehicle.pos.x, a.z - vehicle.pos.z ) - Math.hypot( b.x - vehicle.pos.x, b.z - vehicle.pos.z ) )[ 0 ] || WASHES[ 0 ];
-		openIntro( { k: 'wash', kind: t( 'Avastused' ), title: t( 'Pesulad' ), text: t( 'Auto läheb sõites mustaks: asfaldil aeglaselt, murul, kruusal ja liival kiiresti\nAutomaatpesula: sõida uksest sisse, väljud teiselt poolt puhtana\nIseteenindus: peatu boksis ja pese ise survepesuriga\nKäsipesula: peatu märgitud kohal\nUus pesula annab XP-d, must auto puhtaks: +25 % XP viieks minutiks' ),
-			stats: [ [ `${P.wash}/${P.washAll}`, t( 'leitud' ) ], [ Math.round( dirt.lvl * 100 ) + ' %', t( 'auto mustus' ) ] ],
+		openIntro( { k: 'wash', kind: t( 'Avastused' ), title: t( 'Pesulad' ), text: t( 'Auto läheb sõites mustaks: asfaldil aeglaselt, murul, kruusal ja liival kiiresti\nAutomaatpesula: sõida uksest sisse, väljud teiselt poolt puhtana\nIseteenindus on Mündipesu: 60 sekundit, vaht peale, survepesuga maha, läige lõpuks\nJuga püsib töös: kordaja kasvab kuni x3. Iga puhas paneel ja iga üle jäänud sekund annab punkte\nPronks 700, hõbe 1100, kuld 1450 punkti. Kuld: +35 % XP viieks minutiks, muidu +25 %\nKäsipesula: peatu märgitud kohal' ), board: COIN_BOARD,
+			stats: [ [ `${P.wash}/${P.washAll}`, t( 'leitud' ) ], [ Math.round( dirt.lvl * 100 ) + ' %', t( 'auto mustus' ) ], [ game.coin.best ? game.coin.best.toLocaleString( 'et-EE' ) : '-', t( 'Mündipesu rekord' ) ], [ game.coin.medals.slice().reverse().join( ' / ' ), t( 'kuld / hõbe / pronks' ) ] ],
 			marks: WASHES.map( q => mk( q.x, q.z, kindCol( 'wash', game.found.wash.has( q.k ) ), q === near ? t( 'START' ) : '', q === near ? 9 : 5, q === near ) ), go: () => { game.stop(); startGame(); const a = q => [ q.x - q.ux * ( q.l / 2 + ( q.t === 0 ? 9 : 6 ) ), q.z - q.uz * ( q.l / 2 + ( q.t === 0 ? 9 : 6 ) ) ]; game.goTo( ...a( near ), Math.atan2( near.ux, near.uz ) ); } } );
 
 	} );
@@ -3102,7 +3104,7 @@ function evItems( cat ) {
 	else if ( cat === 'drift' ) { C.forEach( ( it, i ) => add( it, i, ICON.zone, 'zone.dz.' + d.zones[ i ].id ) ); }
 	else if ( cat === 'fb' || cat === 'drag' || cat === 'drone' ) C.forEach( ( it, i ) => add( it, i, kindIcon( cat ), it.board ) );
 	else if ( cat === 'jump' ) C.forEach( ( it, i ) => add( it, i, ICON.jump, it.board || ( i === 2 ? 'jump.nomme' : 'jump.dist' ) ) );
-	else C.forEach( ( it, i ) => add( it, i, [ ICON.cam, ICON.view, ICON.fuel, ICON.token, ICON.wash, kindIcon( 'charge' ) ][ i ] || ICON.view, i === 0 ? 'speed' : '' ) );
+	else C.forEach( ( it, i ) => add( it, i, [ ICON.cam, ICON.view, ICON.fuel, ICON.token, ICON.wash, kindIcon( 'charge' ) ][ i ] || ICON.view, i === 0 ? 'speed' : i === 4 ? COIN_BOARD : '' ) );
 	return out;
 
 }
@@ -3634,6 +3636,7 @@ async function syncRecords() {
 	if ( game.fbBest ) scores.push( { board: 'fb.alecoq', v: game.fbBest.v, car: carId( game.fbBest.car ) } );
 	if ( game.fbGoals > 0 ) scores.push( { board: 'fb.goals', v: game.fbGoals, car: S.car } );
 	if ( drone.found.size ) scores.push( { board: DRONE_BOARD, v: drone.found.size, car: S.car } );
+	if ( game.coin.best > 0 ) scores.push( { board: COIN_BOARD, v: game.coin.best, car: S.car } );
 	for ( const id in game.hpBest ) { const b = game.hpBest[ id ]; if ( b && /^[a-z0-9]{1,8}$/.test( id ) ) scores.push( { board: 'jump.harku.' + id, v: b.v, car: carId( b.car ) } ); }
 	for ( const id in game.sjsBest ) { const b = game.sjsBest[ id ]; if ( b && /^[a-z0-9]{1,12}$/.test( id ) ) scores.push( { board: 'jump.street.' + id, v: b.v, car: carId( b.car ) } ); }
 	if ( game.driftBest ) scores.push( { board: 'drift', v: game.driftBest.v, car: carId( game.driftBest.car ) } );
@@ -3704,6 +3707,7 @@ function boardInfo( id ) {
 
 	const d = game.data || { tracks: [], sprints: [] };
 	const fmtN = n => Math.round( n ).toLocaleString( 'et-EE' );
+	if ( id === COIN_BOARD ) return { group: 'find', name: t( 'Mündipesu' ) + ' | ' + t( 'parim pesu' ), fmt: v => Math.round( v ).toLocaleString( 'et-EE' ) + ' ' + t( 'punkti' ) };
 	if ( id === DRONE_BOARD ) return { group: 'drone', name: t( 'Droon' ) + ' | ' + t( 'pildile saadud maamärgid' ), fmt: v => Math.round( v ) + ' / ' + DRONE_TARGETS.length };
 	if ( id === DRAG_BOARD ) return { group: 'drag', name: t( 'Kiirendus' ) + ' | Rocca al Mare, 201 m', fmt: v => fmtDrag( v / 1000 ) };
 	if ( id === 'fb.goals' ) return { group: 'fb', name: t( 'Jalgpall' ) + ' | ' + t( 'väravad mängudes teistega' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
@@ -3767,6 +3771,7 @@ function allBoards() {
 		[ t( 'Kaardipatrull' ), [ 'patrol', ...DISTRICTS.map( q => 'patrol.' + patrolSlug( q.name ) ) ] ],
 		[ t( 'Jalgpall' ), [ 'fb.alecoq', 'fb.goals' ] ],
 		[ t( 'Droon' ), [ DRONE_BOARD ] ],
+		[ t( 'Mündipesu' ), [ COIN_BOARD ] ],
 		[ t( 'Kindlustuse riskihinnang' ), [ 'bk.w.' + weekId(), 'bk.seeria', ...DISTRICTS.map( ( q, i ) => 'bk.d.' + i ) ] ],
 	];
 
@@ -7162,7 +7167,7 @@ setInterval( () => {
 
 	const a = xp.boostLeft(), b = xp.shineLeft(), left = Math.max( a, b ), chip = $( 'xpchip' ); // a full tank and a clean car: a quarter more each
 	chip.classList.toggle( 'boost', left > 0 );
-	if ( left > 0 ) $( 'xp-boost' ).textContent = `+${a > 0 && b > 0 ? 50 : 25} % ${Math.floor( left / 60 )}:${String( Math.floor( left % 60 ) ).padStart( 2, '0' )}`;
+	if ( left > 0 ) $( 'xp-boost' ).textContent = `+${Math.round( ( a > 0 ? 25 : 0 ) + ( b > 0 ? 25 * ( xp.shineK || 1 ) : 0 ) )} % ${Math.floor( left / 60 )}:${String( Math.floor( left % 60 ) ).padStart( 2, '0' )}`;
 
 }, 1000 );
 

@@ -18,6 +18,7 @@ import * as THREE from 'three';
 //     from behind (hullOf), and the shader leaves out what lies under that skin or is the skin seen from inside.
 // Only the car the player drives has it: parked cars, other players' cars and the garage's car are never dirty.
 
+export const GLOSS_M = 3000, GLOSS_FADE = 800; // a waxed car (the coin wash's Läige) shines for three kilometres, fading over the last 800 m
 export const DIRT_M = 83000; // metres of asphalt from clean to as dirty as it gets (Martin: 70 km was too slow, 25 km too fast; 20 Dec: half as fast, 50 km; 22 Dec: still too fast, 40 % slower, 83 km)
 // world.surface: 0 grass, 1 asphalt, 2 paving, 3 gravel road, 4 setts, 5 sand or earth road, 6 grass track, 7 hard ground
 const RATE = [ 6, 1, 1, 5, 1, 8, 6, 1.5 ];
@@ -29,7 +30,7 @@ const HIT = { tree: [ 0.024, [ 0.19, 0.16, 0.08 ] ], wood: [ 0.018, [ 0.24, 0.18
 	glass: [ 0.006, [ 0.3, 0.29, 0.27 ] ], plastic: [ 0.006, [ 0.3, 0.29, 0.27 ] ], car: [ 0.009, [ 0.3, 0.29, 0.27 ] ], robot: [ 0.009, [ 0.3, 0.29, 0.27 ] ], ground: [ 0.015, [ 0.2, 0.15, 0.09 ] ] };
 // an open cockpit has no skin over it: its materials by name
 const OPEN = { f108: /^(cockpit|steeringwheel|backsteer)$/ };
-const MW = 64, MH = 32;
+export const MW = 64, MH = 32;
 
 // the outer skin: one 8 bit texture of three views in the body's frame. Side (z, y): how far out |x| the car reaches;
 // above (z, |x|): how high; behind (|x|, y): how far back.
@@ -38,7 +39,7 @@ const HZ = 96, HY = 40, HX = 24, HW = HZ + HX, HH = HY + HX, TOPY = 1.8, TOPX = 
 const GLSL_V = `
 uniform mat4 uDirtInv; uniform mat4 uDirtBody; varying vec3 vDirtP; varying vec3 vDirtB;`;
 const GLSL_F = `
-uniform vec4 uDirt; uniform vec4 uDirtBox; uniform sampler2D uDirtMask; varying vec3 vDirtP; varying vec3 vDirtB; float gDirt = 0.0;
+uniform vec4 uDirt; uniform vec4 uDirtFx; uniform vec4 uDirtBox; uniform sampler2D uDirtMask; varying vec3 vDirtP; varying vec3 vDirtB; float gDirt = 0.0; float gFoam = 0.0; float gWax = 0.0;
 uniform float uDirtHull; uniform float uDirtSeat; uniform vec4 uDirtCab; uniform sampler2D uDirtSkin;
 float dirtHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float dirtNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
@@ -69,16 +70,25 @@ float dirtCabin( vec3 p, vec3 n ) {
 	float inner = d > - 0.06 && back > 0.25 && p.y > 0.35 ? smoothstep( 0.2, 0.45, in3 ) : 0.0;
 	return max( inner, smoothstep( 0.08, 0.13, d ) ); }`;
 const GLSL_COL = `
-if ( uDirt.a > 0.004 ) {
+if ( uDirt.a > 0.004 || uDirtFx.x > 0.0 ) {
 	vec3 dn3 = normalize( cross( dFdx( vDirtB ), dFdy( vDirtB ) ) + vec3( 0.0, 1e-9, 0.0 ) ); // the face's normal towards the eye, whichever way it is wound
 	float dh = clamp( vDirtP.y * uDirtBox.w, 0.0, 1.0 ), dz = ( vDirtP.z - uDirtBox.x ) * uDirtBox.y;
 	float dn = dirtNoise( vDirtP * 5.0 ) * 0.65 + dirtNoise( vDirtP * 19.0 ) * 0.35;
 	// low first; the tail and the flanks behind the wheels take more than the nose and the roof
 	float dk = uDirt.a * ( 1.5 - 1.75 * dh ) + uDirt.a * uDirt.a * 0.3 + uDirt.a * 0.3 * smoothstep( 0.45, 0.0, dz ) * ( 1.0 - dh * 0.6 );
-	dk = clamp( dk * ( 0.5 + 0.95 * dn ), 0.0, 0.88 ) * texture2D( uDirtMask, dirtUV( vDirtP ) ).r;
-	if ( uDirtHull > 0.5 ) dk *= 1.0 - dirtCabin( vDirtB, dn3 );
+	vec4 dm = texture2D( uDirtMask, dirtUV( vDirtP ) );
+	float dout = uDirtHull > 0.5 ? 1.0 - dirtCabin( vDirtB, dn3 ) : 1.0;
+	dk = clamp( dk * ( 0.5 + 0.95 * dn ), 0.0, 0.88 ) * dm.r * dout;
 	gDirt = dk;
 	diffuseColor.rgb = mix( diffuseColor.rgb, uDirt.rgb * ( 0.82 + 0.36 * dn ), dk );
+	// the coin wash (src/coinwash.js): foam lies on the car in lumps and runs thin as it is rinsed off; a waxed panel is wet and dark
+	if ( uDirtFx.x > 0.0 ) {
+		float fn = dirtNoise( vDirtP * 11.0 + vec3( 0.0, uDirtFx.z, 0.0 ) ) * 0.6 + dirtNoise( vDirtP * 31.0 ) * 0.4;
+		gFoam = smoothstep( 0.62 - 0.6 * dm.g, 0.78 - 0.6 * dm.g, fn + 0.25 * dm.g ) * step( 0.02, dm.g ) * dout;
+		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.96, 0.98 ) * ( 0.9 + 0.1 * fn ), gFoam * 0.94 );
+		gWax = max( dm.b, uDirtFx.y ) * dout * ( 1.0 - gFoam );
+		diffuseColor.rgb *= 1.0 - 0.1 * gWax;
+	}
 }`;
 
 // The car's outer skin out of its meshes (body frame), glass and all. `skip`: subtrees that are not skin (wheels, the
@@ -156,8 +166,12 @@ export class Dirt {
 		this.id = null; this.lvl = 0; this.col = [ 0.3, 0.29, 0.27 ];
 		this.saved = 0; this.shown = true; this.warned = false;
 		this.mask = new Uint8Array( MW * MH ).fill( 255 );
-		this.tex = new THREE.DataTexture( this.mask, MW, MH, THREE.RedFormat ); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true;
-		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex },
+		// the coin wash's layers (src/coinwash.js): how well a cell is soaked in foam, how well it is waxed. One texture: r the
+		// mask, g the foam still to be seen (soaked x what is left of the dirt), b the wax
+		this.foam = new Uint8Array( MW * MH ); this.wax = new Uint8Array( MW * MH ); this.pix = new Uint8Array( MW * MH * 4 ); this.fx = false;
+		this.gloss = 0; // metres the shine of a waxed car still lasts
+		this.tex = new THREE.DataTexture( this.pix, MW, MH, THREE.RGBAFormat ); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.up();
+		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtFx: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex },
 			uDirtBody: { value: new THREE.Matrix4() }, uDirtCab: { value: new THREE.Vector4( - 2.2, 0.9, 1.2, - 1.3 ) }, uDirtSkin: { value: null }, uDirtSeat: { value: 0 } };
 		this.skin = new Uint8Array( HW * HH );
 		const sk = this.U.uDirtSkin.value = new THREE.DataTexture( this.skin, HW, HH, THREE.RedFormat ); sk.magFilter = sk.minFilter = THREE.LinearFilter; sk.needsUpdate = true;
@@ -174,7 +188,16 @@ export class Dirt {
 		const s = this.all[ id ];
 		if ( Array.isArray( s ) && Number.isFinite( s[ 0 ] ) ) { this.lvl = Math.max( 0, Math.min( 1, s[ 0 ] ) ); this.col = [ s[ 1 ], s[ 2 ], s[ 3 ] ].map( v => Number.isFinite( v ) ? v : 0.3 ); } else { this.lvl = 0; this.col = [ 0.3, 0.29, 0.27 ]; }
 		this.saved = this.lvl; this.warned = this.lvl > 0.85;
-		this.mask.fill( 255 ); this.tex.needsUpdate = true;
+		this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.gloss = 0; this.up();
+
+	}
+
+	// the mask and the coin wash's layers into the texture
+	up() {
+
+		const P = this.pix, M = this.mask, F = this.foam, W = this.wax;
+		for ( let i = 0, j = 0; i < M.length; i ++, j += 4 ) { P[ j ] = M[ i ]; P[ j + 1 ] = F[ i ] * M[ i ] / 255; P[ j + 2 ] = W[ i ]; P[ j + 3 ] = 255; }
+		this.tex.needsUpdate = true;
 
 	}
 
@@ -213,7 +236,7 @@ export class Dirt {
 					sh.vertexShader = sh.vertexShader.replace( '#include <common>', '#include <common>' + GLSL_V ).replace( '#include <project_vertex>', 'vDirtP = ( uDirtInv * modelMatrix * vec4( transformed, 1.0 ) ).xyz; vDirtB = ( uDirtBody * modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#include <project_vertex>' );
 					sh.fragmentShader = sh.fragmentShader.replace( '#include <common>', '#include <common>' + GLSL_F ).replace( '#include <alphamap_fragment>', GLSL_COL + '\n#include <alphamap_fragment>' ) // (after color_fragment and what a livery adds to it: the Fiesta's drawn livery lay over the dirt)
 						
-						.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.96, gDirt );' )
+						.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.96, max( gDirt, gFoam ) ); roughnessFactor *= 1.0 - 0.7 * gWax * ( 1.0 - gDirt );' )
 						.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - gDirt;' )
 						.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - 0.7 * gDirt;' )
 						.replace( '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - gDirt;\n#endif' );
@@ -233,7 +256,7 @@ export class Dirt {
 
 	}
 
-	push() { const u = this.U.uDirt.value; u.set( this.col[ 0 ], this.col[ 1 ], this.col[ 2 ], this.shown ? this.lvl : 0 ); }
+	push() { const u = this.U.uDirt.value; u.set( this.col[ 0 ], this.col[ 1 ], this.col[ 2 ], this.shown ? this.lvl : 0 ); const g = this.shown ? Math.min( 1, this.gloss / GLOSS_FADE ) : 0, f = this.U.uDirtFx.value; f.y = g; f.x = this.fx || g > 0 ? 1 : 0; }
 
 	// every frame, once the car stands where it is drawn (before that the dirt lagged a frame behind a fast car): the car's
 	// frames for the shader. seat: the camera is in the cabin
@@ -243,6 +266,7 @@ export class Dirt {
 	add( metres, surf ) {
 
 		const r = RATE[ surf ] ?? 1, d = metres * r / DIRT_M;
+		if ( this.gloss > 0 ) { this.gloss = Math.max( 0, this.gloss - metres * r ); if ( this.gloss < GLOSS_FADE ) this.push(); }
 		if ( d <= 0 || this.lvl >= 1 ) return false;
 		// what is new mixes into what is on the car; a little dirt on a clean car takes the new colour at once
 		const T = TONE[ surf ] || TONE[ 1 ], k = d / ( this.lvl + d ) * ( r > 1 ? 1 : 0.6 );
@@ -282,27 +306,31 @@ export class Dirt {
 	left() { let s = 0; for ( let i = 0; i < this.mask.length; i ++ ) s += this.mask[ i ]; return s / ( this.mask.length * 255 ); }
 
 	// clean, all of it
-	clean() { this.lvl = 0; this.warned = false; this.mask.fill( 255 ); this.tex.needsUpdate = true; this.push(); this.save( true ); }
+	clean() { this.lvl = 0; this.warned = false; this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.up(); this.push(); this.save( true ); }
 
 	// a wash left half done: what the mask still holds stays on the car, spread evenly again
-	settle() { this.lvl *= this.left(); if ( this.lvl < 0.03 ) this.lvl = 0; this.warned = this.lvl > 0.85; this.mask.fill( 255 ); this.tex.needsUpdate = true; this.push(); this.save( true ); }
+	settle() { this.lvl *= this.left(); if ( this.lvl < 0.03 ) this.lvl = 0; this.warned = this.lvl > 0.85; this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.up(); this.push(); this.save( true ); }
+
+	// the cells of the mask within `radius` metres of a point in the car's frame: fn( cell, 1 at the middle .. 0 at the rim )
+	cells( p, radius, fn ) {
+
+		const B = this.U.uDirtBox.value, uv = ( x, y, z ) => { const s = Math.max( 0, Math.min( 1, 0.5 * Math.abs( x ) * B.z + 0.5 * ( 1 - y * B.w ) ) ); return [ Math.max( 0, Math.min( 1, ( z - B.x ) * B.y ) ) * MW, ( 0.5 + 0.5 * Math.sign( x || 1 ) * s ) * MH ]; };
+		const [ cu, cv ] = uv( p.x, p.y, p.z ), ru = radius * B.y * MW, rv = radius * 0.5 * ( B.z + B.w ) * 0.5 * MH + 0.8;
+		for ( let v = Math.max( 0, Math.floor( cv - rv ) ); v <= Math.min( MH - 1, Math.ceil( cv + rv ) ); v ++ ) for ( let u = Math.max( 0, Math.floor( cu - ru ) ); u <= Math.min( MW - 1, Math.ceil( cu + ru ) ); u ++ ) {
+
+			const d = Math.hypot( ( u + 0.5 - cu ) / ru, ( v + 0.5 - cv ) / rv );
+			if ( d < 1 ) fn( v * MW + u, 1 - d * d );
+
+		}
+
+	}
 
 	// the gun: a point in the car's frame, a radius in metres, how hard (0..1 of the dirt gone this call)
 	spray( p, radius, k ) {
 
-		const B = this.U.uDirtBox.value, uv = ( x, y, z ) => { const s = Math.max( 0, Math.min( 1, 0.5 * Math.abs( x ) * B.z + 0.5 * ( 1 - y * B.w ) ) ); return [ Math.max( 0, Math.min( 1, ( z - B.x ) * B.y ) ) * MW, ( 0.5 + 0.5 * Math.sign( x || 1 ) * s ) * MH ]; };
-		const [ cu, cv ] = uv( p.x, p.y, p.z ), ru = radius * B.y * MW, rv = radius * 0.5 * ( B.z + B.w ) * 0.5 * MH + 0.8;
 		let any = false;
-		for ( let v = Math.max( 0, Math.floor( cv - rv ) ); v <= Math.min( MH - 1, Math.ceil( cv + rv ) ); v ++ ) for ( let u = Math.max( 0, Math.floor( cu - ru ) ); u <= Math.min( MW - 1, Math.ceil( cu + ru ) ); u ++ ) {
-
-			const d = Math.hypot( ( u + 0.5 - cu ) / ru, ( v + 0.5 - cv ) / rv );
-			if ( d >= 1 ) continue;
-			const i = v * MW + u, n = Math.max( 0, this.mask[ i ] - 255 * k * ( 1 - d * d ) );
-			if ( n !== this.mask[ i ] ) { this.mask[ i ] = n; any = true; }
-
-		}
-
-		if ( any ) this.tex.needsUpdate = true;
+		this.cells( p, radius, ( i, w ) => { const n = Math.max( 0, this.mask[ i ] - 255 * k * w ); if ( n !== this.mask[ i ] ) { this.mask[ i ] = n; any = true; } } );
+		if ( any ) this.up();
 
 	}
 
@@ -311,7 +339,7 @@ export class Dirt {
 
 		const u1 = Math.round( ( 1 - Math.max( 0, Math.min( 1, f ) ) ) * MW );
 		for ( let v = 0; v < MH; v ++ ) for ( let u = u1; u < MW; u ++ ) this.mask[ v * MW + u ] = 0;
-		this.tex.needsUpdate = true;
+		this.up();
 
 	}
 
