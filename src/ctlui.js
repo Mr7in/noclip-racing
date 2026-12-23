@@ -15,15 +15,17 @@ const pct = v => Math.round( v * 100 ) + ' %';
 const num = v => ( Math.round( v * 10 ) / 10 ).toFixed( 1 );
 // sliders: key, label, min, max, step, format. src 't' = pad tune, 'w' = wheel
 const PAD_SL = [
+	[ 'Rool (vasak kang)', [ [ 'sSen', 'Rooli tundlikkus', pct ], [ 'sLag', 'Sujuvus (rohkem = rahulikum)', v => Math.round( v * 1000 ) + ' ms' ], [ 'sHs', 'Rahulikum suurel kiirusel', pct ],
+		[ 'sDz', 'Surnud tsoon', pct ], [ 'sMax', 'Täispööre juba', pct ], [ 'sCv', 'Tuimus keskel (0 = lineaarne)', pct ] ] ],
 	[ 'Gaasipäästik', [ [ 'gDz', 'Surnud tsoon', pct ], [ 'gMax', 'Täisgaas juba', pct ], [ 'gCv', 'Kõver (1 = lineaarne, rohkem = tuimem)', num ] ] ],
 	[ 'Piduripäästik', [ [ 'bDz', 'Surnud tsoon', pct ], [ 'bMax', 'Täispidur juba', pct ], [ 'bCv', 'Kõver (1 = lineaarne, rohkem = tuimem)', num ] ] ],
-	[ 'Rool (vasak kang)', [ [ 'sDz', 'Surnud tsoon', pct ], [ 'sMax', 'Täispööre juba', pct ], [ 'sCv', 'Tuimus keskel (0 = lineaarne)', pct ] ] ],
 	[ 'Vibratsioon', [ [ 'rum', 'Tugevus', pct ] ] ],
 ];
-const STEP = { gDz: 0.01, gMax: 0.01, gCv: 0.1, bDz: 0.01, bMax: 0.01, bCv: 0.1, sDz: 0.01, sMax: 0.01, sCv: 0.05, rum: 0.05, deg: 10, lock: 10, pdz: 0.01 };
+const STEP = { gDz: 0.01, gMax: 0.01, gCv: 0.1, bDz: 0.01, bMax: 0.01, bCv: 0.1, sDz: 0.01, sMax: 0.01, sCv: 0.05, sSen: 0.05, sLag: 0.01, sHs: 0.05, wDz: 0.005, wCv: 0.05, rum: 0.05, deg: 10, lock: 10, pdz: 0.01 };
 const deg = v => Math.round( v ) + '°';
 const WHEEL_SL = [ [ 'deg', 'Rooli pöördenurk (nagu rooli draiveris)', deg ], [ 'lock', 'Täislukk mängus (rooli pööre)', deg ],
-	[ 'pdz', 'Pedaalide surnud tsoon', pct ], [ 'gCv', 'Gaasipedaali kõver', num ], [ 'bCv', 'Piduripedaali kõver', num ] ];
+	[ 'wCv', 'Tuimus keskel (0 = lineaarne)', pct ], [ 'wDz', 'Rooli lõtk keskel', v => ( v * 100 ).toFixed( 1 ) + ' %' ],
+	[ 'pdz', 'Pedaalide surnud tsoon', pct ], [ 'gMax', 'Täisgaas juba', pct ], [ 'bMax', 'Täispidur juba', pct ], [ 'gCv', 'Gaasipedaali kõver', num ], [ 'bCv', 'Piduripedaali kõver', num ] ];
 const W_BTN = [ 'up', 'down', 'hand', 'nitro', 'spin', 'clutch', 'cam', 'reset', 'map', 'pause', 'box', 'horn', 'next', 'prev' ];
 // calibration steps: id, text, skippable
 const CAL = [
@@ -41,6 +43,7 @@ export function initCtlUI( { t, toast, padKind } ) {
 	const roots = [];
 	let wait = null; // { id, slot, el, prev: pad buttons pressed when it began, t0 }
 	let sub = 'keys';
+	let mSteer = 0, mT = 0; // the steering meter with the player's smoothing
 	let cal = null; // calibration: { i, base: { key: v }, ax: {}, track, st }
 
 	const pads = () => navigator.getGamepads ? [ ...navigator.getGamepads() ].filter( g => g && g.connected ) : [];
@@ -82,11 +85,16 @@ export function initCtlUI( { t, toast, padKind } ) {
 
 		const gp = pad();
 		let h = `<p class="ctl-tip top">${gp ? t( 'Ühendatud' ) + ': <b>' + esc( gp.id.replace( /\s*\(.*$/, '' ) ) + '</b>' : t( 'Pulti ei leitud. Ühenda pult ja vajuta mõnda nuppu.' )}</p>`;
-		h += `<h4 class="ctl-g">${t( 'Tundlikkus' )}</h4><div class="ctl-pre">`;
-		for ( const [ p, l ] of [ [ 'sharp', 'Tundlik' ], [ 'mid', 'Vaikimisi' ], [ 'dull', 'Tuim' ] ] ) h += `<button type="button" class="nav" data-pre="${p}" aria-pressed="${presetOn( p )}">${t( l )}</button>`;
-		h += '</div>';
-		h += `<h4 class="ctl-g">${t( 'Proovi: vajuta päästikuid' )}</h4>`;
-		h += meter( 'gas', 'Gaas' ) + meter( 'brake', 'Pidur' ) + meter( 'steer', 'Rool', true );
+		for ( const [ s, title, dull ] of [ [ 's-', 'Rooli tundlikkus', 'Rahulik' ], [ '', 'Päästikute tundlikkus', 'Tuim' ] ] ) {
+
+			h += `<h4 class="ctl-g">${t( title )}</h4><div class="ctl-pre">`;
+			for ( const [ p, l ] of [ [ 'sharp', 'Tundlik' ], [ 'mid', 'Vaikimisi' ], [ 'dull', dull ] ] ) h += `<button type="button" class="nav" data-pre="${s + p}" aria-pressed="${presetOn( s + p )}">${t( l )}</button>`;
+			h += '</div>';
+
+		}
+
+		h += `<h4 class="ctl-g">${t( 'Proovi: liiguta kangi ja vajuta päästikuid' )}</h4>`;
+		h += meter( 'steer', 'Rool', true ) + meter( 'gas', 'Gaas' ) + meter( 'brake', 'Pidur' );
 		for ( const [ g, rows ] of PAD_SL ) {
 
 			h += `<h4 class="ctl-g">${t( g )}</h4>`;
@@ -100,7 +108,8 @@ export function initCtlUI( { t, toast, padKind } ) {
 
 	}
 
-	function presetOn( p ) { const o = C.TUNE_PRESETS[ p ]; return Object.keys( o ).every( k => Math.abs( C.tuneOf( k ) - o[ k ] ) < 1e-3 ); }
+	const presetOf = p => p.startsWith( 's-' ) ? C.STEER_PRESETS[ p.slice( 2 ) ] : C.TUNE_PRESETS[ p ];
+	function presetOn( p ) { const o = presetOf( p ); return Object.keys( o ).every( k => Math.abs( C.tuneOf( k ) - o[ k ] ) < 1e-3 ); }
 
 	function wheelPage() {
 
@@ -130,8 +139,9 @@ export function initCtlUI( { t, toast, padKind } ) {
 		for ( const [ k, l, f ] of WHEEL_SL ) h += slider( 'w', k, l, f, C.WHEEL_LIM[ k ], w[ k ] );
 		h += `<p class="ctl-tip">${t( 'Pöördenurk peab olema sama mis rooli draiveris (Logitech G HUB, Thrustmasteri paneel, Fanatec). Täislukk: kui palju rooli keerata, et auto rattad oleks täiesti pööratud. Väiksem number = kiirem rool.' )}</p>`;
 		h += `<h4 class="ctl-g">${t( 'Rooli nupud' )}</h4>`;
-		for ( const id of W_BTN ) {
+		for ( const id of [ ...W_BTN, null, ...C.LEVER.map( l => l[ 0 ] ) ] ) {
 
+			if ( ! id ) { h += `<h4 class="ctl-g">${t( 'H-käigukang' )}</h4><p class="ctl-tip top">${t( 'Vajuta lahtrit ja pane kang käiku. Töötab manuaalkastiga (Seaded, Juhiabid, Käigukast).' )}</p>`; continue; }
 			const b = w.btn[ id ];
 			h += `<div class="ctl-row w"><span class="ctl-l">${t( C.labelOf( id ) )}</span><button type="button" class="ctl-k nav${b ? '' : ' empty'}" data-id="${id}" data-s="wbtn">${b ? t( 'Nupp' ) + ' ' + ( b.i + 1 ) : '—'}</button></div>`;
 
@@ -231,7 +241,7 @@ export function initCtlUI( { t, toast, padKind } ) {
 	}
 
 	// ---------- calibration ----------
-	function snapshot() { const o = {}; for ( const g of pads() ) g.axes.forEach( ( v, a ) => { o[ C.devKey( g ) + '\u0001' + a ] = v; } ); return o; }
+	function snapshot() { const o = {}; for ( const g of pads() ) for ( const [ a, v ] of C.axesOf( g ) ) o[ C.devKey( g ) + '\u0001' + a ] = v; return o; }
 	const split = k => { const i = k.lastIndexOf( '\u0001' ); return { d: k.slice( 0, i ), a: + k.slice( i + 1 ) }; };
 	const used = () => new Set( Object.values( cal.ax ).filter( Boolean ).map( x => x.d + '\u0001' + x.a ) );
 	function calStart() { cal = { i: 0, ax: {}, base: null, track: null }; refreshKeep( '.ctl-go' ); }
@@ -365,7 +375,7 @@ export function initCtlUI( { t, toast, padKind } ) {
 				const d = C.devKey( g );
 				if ( d === pk && ! C.wheelDevs().has( d ) ) continue; // the pad is not the wheel (unless it is the only device)
 				const prev = wait.all[ d ] || [];
-				const i = g.buttons.findIndex( ( b, j ) => b.pressed && ! prev[ j ] );
+				const i = g.buttons.findIndex( ( b, j ) => b.pressed && ! prev[ j ] && ! C.isPedalBtn( g, j ) );
 				wait.all[ d ] = g.buttons.map( b => b.pressed );
 				if ( i >= 0 ) return done( { d, i } );
 
@@ -376,16 +386,19 @@ export function initCtlUI( { t, toast, padKind } ) {
 		if ( sub === 'pad' ) {
 
 			const gp = pad();
+			if ( ! mT ) mT = now;
 			for ( const r of on ) {
 
 				if ( ! gp ) { setMeter( r, 'gas', 0, 0, '—' ); setMeter( r, 'brake', 0, 0, '—' ); setMeter( r, 'steer', 0, 0, '—', true ); continue; }
 				const g = C.padValue( gp, 'gas' ), b = C.padValue( gp, 'brake' ), ax = gp.axes[ 0 ] || 0;
-				const go = C.padGas( gp ), bo = C.padBrake( gp ), so = C.padSteer( ax );
+				const go = C.padGas( gp ), bo = C.padBrake( gp ), so = mSteer = C.steerLag( mSteer, C.padSteer( ax ), Math.min( 0.05, ( now - mT ) / 1000 ) / on.length );
 				setMeter( r, 'gas', g, go, pct( go ) );
 				setMeter( r, 'brake', b, bo, pct( bo ) );
 				setMeter( r, 'steer', ax, so, pct( Math.abs( so ) ), true );
 
 			}
+
+			mT = now;
 
 		} else if ( sub === 'wheel' && C.wheelCfg() ) {
 
@@ -437,7 +450,7 @@ export function initCtlUI( { t, toast, padKind } ) {
 			if ( b.dataset.sub ) { if ( sub !== b.dataset.sub ) { sub = b.dataset.sub; if ( wait ) wait = null; refreshKeep( `[data-sub="${sub}"]` ); } return; }
 			if ( b.classList.contains( 'ctl-reset' ) ) { C.reset(); refresh(); toast( t( 'Nupud taastatud' ) ); return; }
 			if ( b.classList.contains( 'ctl-treset' ) ) { C.resetTune(); refreshKeep( '.ctl-treset' ); toast( t( 'Puldi tundlikkus taastatud' ) ); return; }
-			if ( b.dataset.pre ) { C.setTunes( C.TUNE_PRESETS[ b.dataset.pre ] ); refreshKeep( `[data-pre="${b.dataset.pre}"]` ); return; }
+			if ( b.dataset.pre ) { C.setTunes( presetOf( b.dataset.pre ) ); refreshKeep( `[data-pre="${b.dataset.pre}"]` ); return; }
 			if ( b.classList.contains( 'ctl-on' ) ) return toggleWheel();
 			if ( b.classList.contains( 'ctl-cal' ) ) return calStart();
 			if ( b.classList.contains( 'ctl-go' ) ) { cal.base = snapshot(); return calNext(); }

@@ -208,7 +208,7 @@ export function bind( id, slot, value ) {
 
 }
 
-export const labelOf = id => BY[ id ] ? BY[ id ].label : id;
+export const labelOf = id => BY[ id ] ? BY[ id ].label : LEVER_ID.has( id ) ? ( id === 'gR' ? 'Tagurpidi' : id.slice( 1 ) + '. käik' ) : id;
 export const isStick = id => BY[ id ] && BY[ id ].pad === 'stick';
 export { RESERVED, PAD_RESERVED };
 
@@ -216,13 +216,21 @@ export { RESERVED, PAD_RESERVED };
 // ---------- pad feel: triggers and the steering stick (Seaded > Kontroller > Pult) ----------
 // g* gas trigger, b* brake trigger, s* steering stick: Dz dead zone (nothing below it), Max the travel that already gives full,
 // Cv the curve (power: 1 linear, higher = duller at the start). sCv is the stick's cubic share (0 linear .. 1 fully cubic).
+// sSen = the stick's sensitivity (1 = the plain curve; less = small and middling inputs steer less, a full stick still gives full
+// lock), sLag = smoothing (s, time constant), sHs = how much lock is taken off at 140 km/h (none under 40, none in a slide).
 // rum = rumble strength. Kept in the same diff as the buttons (`_t`), so it reaches the cookie and the account.
-export const TUNE0 = { gDz: 0.04, gMax: 0.95, gCv: 1.6, bDz: 0.04, bMax: 0.95, bCv: 1.8, sDz: 0.12, sMax: 1, sCv: 0.45, rum: 1 };
-export const TUNE_LIM = { gDz: [ 0, 0.4 ], gMax: [ 0.5, 1 ], gCv: [ 1, 3.5 ], bDz: [ 0, 0.4 ], bMax: [ 0.5, 1 ], bCv: [ 1, 3.5 ], sDz: [ 0, 0.35 ], sMax: [ 0.6, 1 ], sCv: [ 0, 1 ], rum: [ 0, 1 ] };
+export const TUNE0 = { gDz: 0.04, gMax: 0.95, gCv: 1.6, bDz: 0.04, bMax: 0.95, bCv: 1.8, sDz: 0.12, sMax: 1, sCv: 0.45, sSen: 0.7, sLag: 0.07, sHs: 0.25, rum: 1 };
+export const TUNE_LIM = { gDz: [ 0, 0.4 ], gMax: [ 0.5, 1 ], gCv: [ 1, 3.5 ], bDz: [ 0, 0.4 ], bMax: [ 0.5, 1 ], bCv: [ 1, 3.5 ], sDz: [ 0, 0.35 ], sMax: [ 0.6, 1 ], sCv: [ 0, 1 ], sSen: [ 0.2, 1 ], sLag: [ 0, 0.3 ], sHs: [ 0, 0.7 ], rum: [ 0, 1 ] };
 export const TUNE_PRESETS = {
 	sharp: { gDz: 0.03, gMax: 0.95, gCv: 1, bDz: 0.03, bMax: 0.95, bCv: 1.4 },
 	mid: { gDz: TUNE0.gDz, gMax: TUNE0.gMax, gCv: TUNE0.gCv, bDz: TUNE0.bDz, bMax: TUNE0.bMax, bCv: TUNE0.bCv },
 	dull: { gDz: 0.08, gMax: 1, gCv: 2.4, bDz: 0.08, bMax: 1, bCv: 2.6 },
+};
+// the stick's own presets, apart from the triggers' (Martin, 23 Dec 2026: the pad steers too sharply). sharp = as it was before
+export const STEER_PRESETS = {
+	sharp: { sSen: 1, sLag: 0, sHs: 0 },
+	mid: { sSen: TUNE0.sSen, sLag: TUNE0.sLag, sHs: TUNE0.sHs },
+	dull: { sSen: 0.45, sLag: 0.13, sHs: 0.45 },
 };
 let tune = { ...TUNE0 };
 const clampT = ( k, v ) => Math.max( TUNE_LIM[ k ][ 0 ], Math.min( TUNE_LIM[ k ][ 1 ], v ) );
@@ -241,9 +249,23 @@ export function padSteer( ax ) {
 	const a = Math.abs( ax );
 	if ( ! ( a > tune.sDz ) ) return 0;
 	const x = Math.min( 1, ( a - tune.sDz ) / Math.max( 0.05, tune.sMax - tune.sDz ) );
-	return - Math.sign( ax ) * ( ( 1 - tune.sCv ) * x + tune.sCv * x * x * x );
+	return - Math.sign( ax ) * ( tune.sSen * ( ( 1 - tune.sCv ) * x + tune.sCv * x * x * x ) + ( 1 - tune.sSen ) * x ** 5 );
 
 }
+// the steering follows the stick with a short lag, so a flick of the thumb is not a jerk of the wheels; quicker back to the
+// middle and across it, and in a slide (`free` 0..1), where the counter-steer has to be there in time
+export function steerLag( cur, target, dt, free = 0 ) {
+
+	const back = Math.abs( target ) < Math.abs( cur ) || target * cur < 0;
+	const tau = tune.sLag * ( back ? 0.6 : 1 ) * ( 1 - 0.5 * free );
+	const v = tau < 0.002 ? target : cur + ( target - cur ) * ( 1 - Math.exp( - dt / tau ) );
+	return Math.abs( v - target ) < 0.003 ? target : v;
+
+}
+export function speedLock( kmh, free = 0 ) { return 1 - tune.sHs * Math.min( 1, Math.max( 0, ( kmh - 40 ) / 100 ) ) * ( 1 - free ); }
+let padSt = 0;
+export function padSteerReset() { padSt = 0; }
+export function padSteerStep( ax, dt, kmh, free ) { return padSt = steerLag( padSt, padSteer( ax ) * speedLock( kmh, free ), dt, free ); }
 
 // ---------- steering wheels and pedals (Seaded > Kontroller > Rool ja pedaalid) ----------
 // A wheel (Logitech, Thrustmaster, Fanatec, Moza ...) shows up in the Gamepad API as its own device without the standard
@@ -251,8 +273,14 @@ export function padSteer( ax ) {
 // stored as ( device id, axis index ) plus its measured ends. Kept on this device only (store `wheel`): it belongs to the
 // hardware, not to the player. Wheel buttons can be bound to any driving action (`btn`).
 // ax.steer: { d, a, lo (full left), c (centre), hi (full right) }; pedals: { d, a, r (rest), f (fully pressed) }.
-const WHEEL0 = { on: true, ax: {}, deg: 900, lock: 540, pdz: 0.03, gCv: 1, bCv: 1.5, btn: {} };
-export const WHEEL_LIM = { deg: [ 180, 1080 ], lock: [ 90, 1080 ], pdz: [ 0, 0.25 ], gCv: [ 1, 3 ], bCv: [ 1, 3 ] };
+// An axis index of 100 + i is button i read as an axis: a wheel that Windows gives as an Xbox controller (G920, TMX, TX) has the
+// standard mapping and its pedals come as the triggers, buttons 6 and 7.
+// wDz / wCv: the wheel's play and softness round the centre; gMax / bMax: the pedal travel that already gives full (a load cell).
+const WHEEL0 = { on: true, ax: {}, deg: 900, lock: 540, wDz: 0, wCv: 0, pdz: 0.03, gMax: 1, bMax: 1, gCv: 1, bCv: 1.5, btn: {} };
+// an H-pattern shifter: every gate is a button that stays down while the lever is in it; no gate = neutral
+export const LEVER = [ [ 'g1', 1 ], [ 'g2', 2 ], [ 'g3', 3 ], [ 'g4', 4 ], [ 'g5', 5 ], [ 'g6', 6 ], [ 'g7', 7 ], [ 'gR', - 1 ] ];
+const LEVER_ID = new Set( LEVER.map( l => l[ 0 ] ) );
+export const WHEEL_LIM = { deg: [ 180, 1080 ], lock: [ 90, 1080 ], wDz: [ 0, 0.1 ], wCv: [ 0, 1 ], pdz: [ 0, 0.25 ], gMax: [ 0.4, 1 ], bMax: [ 0.4, 1 ], gCv: [ 1, 3 ], bCv: [ 1, 3 ] };
 let wheel = null;
 const seen = new Set(); // pedal axes that have moved since the page loaded (some drivers read 0 until the first touch)
 export const devKey = gp => ( gp && gp.id || '' ).slice( 0, 96 );
@@ -275,7 +303,7 @@ export function setWheelAxes( ax ) { wheel = { ...WHEEL0, ...( wheel || {} ), ax
 export function clearWheel() { wheel = null; store.set( 'wheel', null ); }
 export function bindWheel( id, b ) {
 
-	if ( ! wheel || ! BY[ id ] ) return null;
+	if ( ! wheel || ! BY[ id ] && ! LEVER_ID.has( id ) ) return null;
 	let note = null;
 	if ( b ) for ( const k in wheel.btn ) if ( k !== id && wheel.btn[ k ].d === b.d && wheel.btn[ k ].i === b.i ) { delete wheel.btn[ k ]; note = k; }
 	if ( b ) wheel.btn[ id ] = b; else delete wheel.btn[ id ];
@@ -295,7 +323,11 @@ export function pickPad( list ) {
 }
 
 function gpOf( list, d ) { for ( const g of list ) if ( g && g.connected && devKey( g ) === d ) return g; return null; }
-export function axisVal( list, x ) { const g = x && gpOf( list, x.d ); return g ? g.axes[ x.a ] : undefined; }
+export function axisVal( list, x ) { const g = x && gpOf( list, x.d ); return ! g ? undefined : x.a >= 100 ? btnValue( g.buttons[ x.a - 100 ] ) : g.axes[ x.a ]; }
+// every axis of a device as [ index, value ], the triggers of a standard-mapped one included (the calibration)
+export function axesOf( g ) { const r = g.axes.map( ( v, a ) => [ a, v ] ); if ( g.mapping === 'standard' ) for ( const i of [ 6, 7 ] ) if ( g.buttons[ i ] ) r.push( [ 100 + i, btnValue( g.buttons[ i ] ) ] ); return r; }
+// a button that is really a pedal cannot be bound to an action
+export const isPedalBtn = ( g, i ) => g.mapping === 'standard' && ( i === 6 || i === 7 );
 // steering -1 (full right) .. 1 (full left) as the drive model wants it, the wheel's own rotation against the in-game lock
 export function steerNorm( v, x ) {
 
@@ -305,13 +337,13 @@ export function steerNorm( v, x ) {
 
 }
 export function pedalNorm( v, x ) { const span = x.f - x.r; return Math.abs( span ) < 1e-3 ? 0 : Math.max( 0, Math.min( 1, ( v - x.r ) / span ) ); }
-function pedal( list, x, cv ) {
+function pedal( list, x, cv, max = 1 ) {
 
 	const v = axisVal( list, x );
 	if ( v === undefined ) return 0;
 	const key = x.d + '#' + x.a;
 	if ( v !== 0 ) seen.add( key ); else if ( ! seen.has( key ) && Math.abs( x.r ) > 0.5 ) return 0; // untouched pedal read as 0
-	return shape( pedalNorm( v, x ), wheel.pdz, 1, cv );
+	return shape( pedalNorm( v, x ), wheel.pdz, max, cv );
 
 }
 
@@ -325,7 +357,9 @@ export function wheelRead() {
 	if ( sv === undefined ) return null;
 	const n = steerNorm( sv, ax.steer ); // -1 left .. 1 right
 	const turn = n * wheel.deg / 2, half = Math.max( 45, Math.min( wheel.deg, wheel.lock ) / 2 );
-	const steer = - Math.max( - 1, Math.min( 1, Math.abs( n ) < 0.004 ? 0 : turn / half ) );
+	const raw = Math.min( 1, Math.abs( turn ) / half ), dz = Math.max( Math.abs( n ) < 0.004 ? 1 : 0, wheel.wDz );
+	const x = raw > dz ? ( raw - dz ) / ( 1 - dz ) : 0;
+	const steer = - Math.sign( n ) * ( ( 1 - wheel.wCv ) * x + wheel.wCv * x * x * x );
 	const held = {}, pressed = {};
 	for ( const id in wheel.btn ) {
 
@@ -335,10 +369,13 @@ export function wheelRead() {
 
 	}
 
+	let lever = null; // the H-pattern lever's gate (0 = between them), null without one
+	for ( const [ id, g ] of LEVER ) if ( wheel.btn[ id ] ) { if ( lever === null ) lever = 0; if ( held[ id ] ) lever = g; }
+
 	return {
-		steer,
-		gas: ax.gas ? pedal( list, ax.gas, wheel.gCv ) : 0,
-		brake: ax.brake ? pedal( list, ax.brake, wheel.bCv ) : 0,
+		steer, lever,
+		gas: ax.gas ? pedal( list, ax.gas, wheel.gCv, wheel.gMax ) : 0,
+		brake: ax.brake ? pedal( list, ax.brake, wheel.bCv, wheel.bMax ) : 0,
 		clutch: ax.clutch ? pedal( list, ax.clutch, 1 ) : 0,
 		hand: ax.hand ? pedal( list, ax.hand, 1 ) : 0,
 		held: id => !! held[ id ], pressed: id => !! pressed[ id ],
