@@ -78,7 +78,7 @@ import { OismaeKart } from './oismae-kart.js';
 import { LaitseRing, LaitseRx } from './laitse.js';
 import { Jaanimae, jaanimaeClear } from './jaanimae.js';
 import { Vasalemma, vasalemmaClear } from './vasalemma.js';
-import { Lauluvaljak, clearAt as songGroundsClear, asphaltAt as songGroundsAsphalt } from './lauluvaljak.js';
+import { clearAt as songGroundsClear, asphaltAt as songGroundsAsphalt } from './lauluvaljak.js';
 import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn } from './vabaduse.js';
 import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
 import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
@@ -731,7 +731,6 @@ const oismaeKart = new OismaeKart( world, scene ); // the Õismäe kart track, P
 const jaanimae = new Jaanimae( world, scene, c => setEnv( c, envTex, 0.9 ) ); jaanimae.onMask = c => malls.addMask( c ); // Jaanimäe rallirada, Rahula: the 2007 gravel track, its banks and paddock (src/jaanimae.js)
 const vasalemma = new Vasalemma( world, scene, c => setEnv( c, envTex, 0.9 ) ); vasalemma.onMask = c => malls.addMask( c ); // Vasalemma's rallycross track round the quarry lakes (src/vasalemma.js)
 const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma ]; // every purpose-built track of src/kart-track.js
-const lauluvaljak = new Lauluvaljak( world, scene ); // the song stage, its arch and the fire tower
 const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
@@ -5611,7 +5610,6 @@ function trySpawn( dt ) {
 	ulemisteLot.update( spawning.at.x, spawning.at.z );
 	cityCars.update( spawning.at.x, spawning.at.z );
 	tabasalu.update( 0, spawning.at.x, spawning.at.z ); for ( const k of KARTS ) k.update( 0, spawning.at.x, spawning.at.z );
-	lauluvaljak.update( 0, spawning.at.x, spawning.at.z );
 	vabaduse.update( 0, spawning.at.x, spawning.at.z );
 	skijump.update( 0, spawning.at.x, spawning.at.z );
 	maarjamae.update( 0, spawning.at.x, spawning.at.z );
@@ -5622,7 +5620,7 @@ function trySpawn( dt ) {
 	stuntpark.update( 0, spawning.at.x, spawning.at.z );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! lauluvaljak.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
 	if ( booted ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 	if ( spawning.whole && spawning.t < 8 && cityBusy() ) return; // a drive started out of the menu before the city stood
@@ -8962,7 +8960,6 @@ function frame( now ) {
 		crates.update( dt, at.x, vehicle.pos.y, at.z, ! game.run ); workshops.update( at.x, at.z );
 		if ( started && ! inMenu && ! spawning && ! paused && ! bench.on && ! wash.busy && ! wash.gun ) workshops.tick( vehicle, ! game.run && ! game.cine && ! game.hold );
 		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
-		lauluvaljak.update( dt, at.x, at.z );
 		vabaduse.update( dt, at.x, at.z );
 		skijump.update( dt, at.x, at.z );
 		maarjamae.update( dt, at.x, at.z );
@@ -9149,7 +9146,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { rbuf, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, lauluvaljak, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { rbuf, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, vabaduse, skijump, stuntpark, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

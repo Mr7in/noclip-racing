@@ -21,7 +21,9 @@ paths:
 - **An-12** (`AN`): the real one is an An-12A, "82 red" (airhistory.net); the model is mgg8's An-12BP (CC0) with its number and stars off, the rear doors cut open
   (build-an12.mjs OPEN), hi 62 000 / lo 9 000 triangles. Ramp and hold: `HOLD`, W.ground gives the floor only to a wheel already at its level (yRef). The crate there has `up: 1`
   (src/crates.js): only a car on the hold's floor gets it. That the real aircraft's ramp is open is made up.
-- **Bridge** (`BR`): the map's concrete deck is dropped (`deckGone`), the wooden one is solid as a whole, posts at both ends.
+- **Bridge**: `vaanasild` of src/landmarks.js since 23 Dec 2026 (scripts/landmarks/song.py `vaana`). The wooden one of 20 Dec was wrong: the real one (1989, Jaan Linno) hangs on
+  stays from one 10.7 m pylon of two tubes with blue plates, deck 32.8 x 2 m, stays at 6, 12 and 21 m, ramp down to the beach. Sizes: visitharku.com. `deckGone` still drops the map's concrete deck;
+  the box in `setSolid` keeps cars off.
 - **River water**: the map gives a river one level over its whole length; the Vääna river's water lay at 6.96 m over the beach. roads.js buildWater takes the chunk's own median
   where the two differ by more than 1.5 m (0.5 m made a step in the Pirita river). Not round Keila juga.
 - Left out, not known: Lidl Keila's and Lõunasadam's chargers (no exact place), Laulasmaa's and Keila Elmo's (no brand in OSM). Outside the play area: Rummu, Padise, the Vasalemma track.

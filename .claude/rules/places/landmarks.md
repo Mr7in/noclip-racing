@@ -13,6 +13,7 @@ paths:
   patarei, glehn, bussijaam, tornimae, raamat (Rahvusraamatukogu), linnahall, purje (Pirita olympic centre), klooster (Pirita convent), keilajoa
   (castle), loomaaed (north gate), piritasild, keilajogi (the river in Keila-Joa's park), ripp1, ripp2 (its two hanging bridges), obelisk and teekond
   (Maarjamäe: the 35 m obelisk, which the game did not have at all, and the two black walls of the memorial to the victims of communism).
+- **scripts/landmarks/song.py** (23 Dec 2026): laululava, tuletorn, raaditorn, vaanasild, drawn from nothing off photographs, lidar and published sizes.
 - **How one is made** (`python3 scripts/landmarks/build.py [id ...]` -> public/landmarks/<id>.bin, src/landmarks-data.json; needs the photo packs in
   `.cache/`): the solid is the map's own LOD2 block (`shape`, grouped by building attribute; the photo model is finer but has holes, used only for raekoda,
   margareeta, glehn), each plane gets one clean material (specs.py `skin`), then windows, doors, pilasters, cornices, lettering are put on the wall
@@ -35,5 +36,5 @@ paths:
   this change). Take them on tier 0.
 - A passage box is lengthened 1.2 m both ways for a landmark (src/landmarks.js build): the photo model's wall stood in front of it and shut Suur Rannavärav.
   After a change run a check that street points near the landmark keep 1 m to `W.closest` (done for all 25, 23 Dec 2026: no street newly blocked).
-- Reviewed in pictures, 23 Dec 2026: song stage, TV tower, Maarjamäe, Vabaduse väljak with its church and column, the Vääna-Jõesuu bridge, Raekoja plats (its cobbles
-  were right already). Not reviewed: the shopping centres (rebuilt the day before); Järve keskus has no facade of its own yet.
+- Seen in pictures, 23 Dec 2026: TV tower, Maarjamäe, Vabaduse väljak with its church and column, Raekoja plats. The song stage and the Vääna-Jõesuu bridge were passed the same night and were
+  both plainly wrong (Martin, next morning): **a review means the game's picture beside photographs of the real place from the same side**, never the picture alone. Not reviewed: the shopping centres (rebuilt the day before); Järve keskus has no facade of its own yet.

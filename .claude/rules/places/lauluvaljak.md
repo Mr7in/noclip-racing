@@ -3,27 +3,25 @@ paths:
   - "src/lauluvaljak.js"
   - "src/lauluvaljak-data.json"
   - "scripts/lauluvaljak/**"
+  - "scripts/landmarks/song.py"
 ---
 
 # Tallinna lauluväljak
 
-## Tallinna lauluväljak: the song stage and its tower (6 Dec 2026)
-- Martin asked for the Song Festival Grounds in detail. The Sketchfab model he pointed at (jmihelson, 1f4c4067...) is NOT
-  downloadable: it served as the look reference only (white shell, wooden ceiling, light grey choir rows, slim tower). Everything is
-  built from measured data: `python3 scripts/lauluvaljak/build.py <folder with the DSM sheets 589545, 590545, 589546, 590546
-  (+589544, 590544)>` -> src/lauluvaljak-data.json (shell height grid above the ground, rim, back curve, legs, tower, stair tower).
-  Heights are stored above the ground (the ground under the stage is a Laplace fill of the open ground round it), so the game lays
-  them on world.height().
-- src/lauluvaljak.js: the shell is the OSM outline (way 779419887) triangulated and lifted to the lidar roof (smoothed, sigma 1.7;
-  within 6 m of the open front the roof rises straight to the rim: the lidar's last metres mix the roof with the stage floor, OSM's lip
-  lies 2..3 m beyond the lidar's), sheet roof on top, wooden ceiling under it, the rounded rim along the front running down to the two
-  feet, the two legs (lobes) closed to the ground, the back wall with a glazed band. Choir stand: 22 level rows between the lip and the
-  back curve, aisles every 8th strip, held 2.4 m under the shell at the tips. Fire tower (OSM 551329613, lidar 41 m): piers, landings,
-  glazed lookout, fire bowl. The white stair tower at the south foot (lidar box) and the beam from the shell's north tip to the tower
-  (lidar about 7 m up). The map's blocks of the stage and tower are cut away (`CUTS`, prisms, world.js passages); trees and street
-  furniture inside them are cleared (`clearAt` as world.treeClear and roads.clearAt).
-- Collision: one BVH mesh (`solidGeo`: back wall, legs, low roof, rim near the ground, the first stand rows, towers, beam columns),
-  hooked into world.closest / raycast like the shopping centres.
+## A new stage from nothing (23 Dec 2026): scripts/landmarks/song.py
+- Martin: the old one was "a dumpling". It was the lidar's roof lifted off the map, smoothed; the arch was not an arch. **It is gone** (class, textures, build.py). Models
+  `laululava`, `tuletorn`, `raaditorn` of src/landmarks.js now; `src/lauluvaljak.js` keeps only CUTS (flagged `lm`, or the map's cut goes through our model too),
+  `clearAt` and `asphaltAt`.
+- **What the thing is**: a sheet hung between two arches, a saddle. Front: a steel tube 2 m thick, span 73 m, leaning out over the field, nothing under it. Rear: a white beam on
+  the back wall's piers. The sheet sags from front to back (t ^ 1.95 between the arches fits the lidar). Under it the stand, 42 steps of 0.87 m, six stairs, four ways in at the foot, a double
+  one at step 24. Both arches end in one concrete foot that runs down to the ground behind. Side walls of limestone with a white beam on them lead to the towers.
+- Axes: s along the chord between the feet (+ south), m towards the field, origin 3755.5, -924 (`P( s, m, y )`). All curves are parabolas fitted to the 1 m lidar.
+- Check for faces one sees from behind: rays from outside against the baked triangles (0.08 % of 22 600, all at the ground line).
+- The fire tower: 42 m, limestone shaft, stair with white landings on the south side, fire bowl, and the Estonian flag on its mast (Martin). The radio tower: three floors of band
+  windows to the field, four balconies at the south-east end, three masts.
+- Guesses: the back rooms' ground floor windows, the radio tower's yard side.
+
+## Rules that stay from 6 Dec 2026
 - **Circuits use only roads and paths that really exist on the map** (Martin, 6 Dec 2026). A first "Lauluväljaku ring" laid new
   asphalt over the field and the squares behind the arch; he had it removed the same morning. Never lay a circuit over grass. There is
   no closed loop of public car roads round the grounds (Narva mnt and Pirita tee meet only at Russalka, Mäe is a dead end), so Martin
@@ -36,18 +34,5 @@ paths:
   (`edges( i )` reads the path's width from world.surface), tyre stacks on the grass outside tight corners, flags beside the start.
   `python3 scripts/lauluvaljak/check.py` (vite on :5173): every 0.5 m on a path (no grass), widths (narrowest 3.8 m on the field's
   south-west edge path, squares up to 24 m), steps, solids and trees on the line. 6 Dec: 0 grass, 0 solid, 0 trees, step 0.11 m.
-- route.py / build-tracks.mjs take `ONLY=id,id`: route and rebuild just those circuits, every other entry of tracks-data.json stays.
-- Pictures: view.py at "3775,-925,75,100,10,10" (the stage from the field) and "3755,-920,130,250,20,10" (from behind).
-- Second pass (6 Dec 2026, Martin: the arch must be drawn very well, a music event will be held there). Look reference: the
-  photogrammetry model on Sketchfab (jmihelson, 1f4c4067..., viewable in the built-in browser's embed, not downloadable).
-  The roof is no longer the raw lidar: `this.roofAt( u, s )` is a smooth surface between the back eave (backPoly, Chaikin) and
-  the rim (lip between the two corners), he + ( hr - he ) * s ^ p with p fitted per strip to the lidar (16.6 m at the back,
-  30.4 m at the rim). Under it the golden pine ceiling (boards along the shell, emissive map so it reads in the shade) with
-  battens. The back is the curved glass front of the backstage block: limestone ground floor with windows, white band,
-  two storeys of glazing in mullions and transoms, a pillar every 5.6 m, the eave's white fascia. The rim is a big rounded
-  white beam. The lobes at the ends stay lidar, smoothed (ten passes), as open shells (white underside, walls only where
-  they come under 2.6 m). The stand: 30 light rows, four tunnel mouths and the conductor's box. The fire tower is limestone
-  piers round a glazed stair; the stair block at the south foot is a white frame with glass (its map block is cut now);
-  the north wing's back wall to the tower is limestone with a white coping (it was a beam on two columns).
 - The grounds' paths and squares are all one asphalt (`asphaltAt`, roads.asphaltAt): the base map drew them as light raised
   footways and paving beside the OSM paths' dark asphalt, a second lighter layer showing through (Martin, 6 Dec).

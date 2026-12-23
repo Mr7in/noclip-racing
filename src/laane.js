@@ -75,7 +75,6 @@ export class Laane {
 		this.parts = [
 			{ id: 'church', x: CH.o[ 0 ] + 25, z: CH.o[ 1 ], make: 4300, show: 4300, near: 500, build: g => this.buildChurch( g ) },
 			{ id: 'an12', x: AN.x, z: AN.z, make: 1500, show: 1500, near: 400, build: g => this.buildPlane( g ) },
-			{ id: 'bridge', x: - 22499, z: 1379, make: 900, show: 900, near: 400, build: g => this.buildBridge( g ) },
 		];
 		for ( const p of this.parts ) { p.state = 0; p.group = new THREE.Group(); p.group.visible = false; scene.add( p.group ); }
 		this.setSolid(); this.hook();
@@ -113,7 +112,7 @@ export class Laane {
 
 		}
 		an( - 1.6, 1.6, HOLD.z1, 14.6, 0.4, 4 ); an( - 2, 2, - 3.6, HOLD.z1, HOLD.top, 4.6 ); an( - 1.4, 1.4, 11, 13, 0, 1 ); // the cockpit, the hold's ceiling, the nose wheels
-		// the bridge: its deck, rails and posts as one body, so nothing drives over it
+		// the cable-stayed bridge (drawn by src/landmarks.js, vaanasild): one body, so nothing drives over it
 		box( [ ( BR.a[ 0 ] + BR.b[ 0 ] ) / 2, ( BR.a[ 1 ] + BR.b[ 1 ] ) / 2 ], bu, bl, 2.3, BR.yb - 1.2, 2.9 );
 		const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) );
 		this.bvh = new MeshBVH( g ); g.boundsTree = this.bvh;
@@ -269,33 +268,6 @@ export class Laane {
 		top.add( mesh( M.geo(), mat( {}, { light: 0.42 } ) ), mesh( G.geo(), new THREE.MeshBasicMaterial( { color: 0xfff3d2, side: THREE.DoubleSide } ), false ) );
 		top.position.set( AN.x, AN.y, AN.z ); top.rotation.y = Math.atan2( AN.n[ 0 ], AN.n[ 1 ] );
 		group.add( top );
-
-	}
-
-	// ---------- the footbridge at Vääna-Jõesuu ----------
-	buildBridge( group ) {
-
-		const M = new Mass(), v = [ - bu[ 1 ], bu[ 0 ] ], grey = 0x9a9184, pale = 0xaaa194, dark = 0x6f675b;
-		const h = t => { const k = t / bl; return BR.ya + ( BR.yb - BR.ya ) * k + ( BR.top - ( BR.ya + BR.yb ) / 2 ) * 4 * k * ( 1 - k ); };
-		const P = ( t, y, s ) => [ BR.a[ 0 ] + bu[ 0 ] * t + v[ 0 ] * s, y, BR.a[ 1 ] + bu[ 1 ] * t + v[ 1 ] * s ], W = 1.05, wide = t => t > 33.4 ? 1.75 : W;
-		for ( let t = 0, i = 0; t < bl - 0.1; t += 0.5, i ++ ) { const w = wide( t ) + 0.1, t1 = Math.min( bl, t + 0.46 ), y = h( t + 0.25 ), c = [ grey, pale, 0x91887b, 0xa39a8c ][ i * 7 % 4 ]; M.quad( P( t, y, - w ), P( t1, y, - w ), P( t1, y, w ), P( t, y, w ), c ); for ( const s of [ - w, w ] ) M.quad( P( t, y - 0.07, s ), P( t1, y - 0.07, s ), P( t1, y, s ), P( t, y, s ), dark ); }
-		for ( const s of [ - 1, 1 ] ) {
-
-			for ( let t = 0.1, n = 0; t < bl + 0.05; t += 2.07, n ++ ) {
-
-				const w = wide( t ) * s, y = h( Math.min( t, bl ) );
-				M.bar( P( t, y - 0.35, w ), P( t, y + 1.12, w ), 0.12, dark );
-				const t1 = Math.min( bl, t + 2.07 ), w1 = wide( t1 ) * s; if ( t1 - t < 0.4 ) break;
-				for ( const [ q, b, c ] of [ [ 1.12, 0.13, pale ], [ 0.75, 0.09, grey ], [ 0.4, 0.09, grey ] ] ) M.bar( P( t, y + q, w ), P( t1, h( t1 ) + q, w1 ), b, c );
-				M.bar( P( t, y - 0.2, W * s * 0.8 ), P( t1, h( t1 ) - 0.2, W * s * 0.8 ), 0.24, dark );
-				if ( n % 2 === 0 && t > 6 && t < 32 ) M.bar( P( t, - 1.2, s * 0.85 ), P( t, y - 0.1, s * 0.85 ), 0.26, 0x5d564c ); // the piles
-
-			}
-
-		}
-		// a post in the middle of each end: cars stay off
-		for ( const t of [ - 0.5, bl + 0.6 ] ) { const y = h( Math.max( 0, Math.min( bl, t ) ) ); M.bar( P( t, y - 0.8, 0 ), P( t, y + 0.95, 0 ), 0.2, dark ); M.bar( P( t, y + 0.7, 0 ), P( t, y + 0.86, 0 ), 0.22, 0xd8d4c8 ); }
-		group.add( mesh( M.geo(), mat() ) );
 
 	}
 
