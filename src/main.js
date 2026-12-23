@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { World, toWorld, WALL_AO, WALL_AO_OFF } from './world.js';
 import { FarCity } from './farcity.js';
+import { Horizon, HORIZON_GLSL } from './horizon.js';
 import { CLASSES as PI_CLASSES, classOf as piClass, classRange, piBadge, stockPi } from './pi.js';
 import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from './vehicle.js';
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
@@ -389,6 +390,7 @@ const sky = new THREE.Mesh( new THREE.SphereGeometry( 3000, 32, 16 ), new THREE.
 	vertexShader: 'varying vec3 vD; void main(){ vD = normalize( position ); vec4 p = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); gl_Position = p.xyww; }',
 	fragmentShader: `uniform vec3 uSun, uHor, uZen; uniform float uTime; varying vec3 vD;
 		${ AER_OFF ? '' : AER_TINT }
+		${ HORIZON_GLSL }
 		float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 		float noise( vec2 p ) {
 			vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
@@ -402,16 +404,7 @@ const sky = new THREE.Mesh( new THREE.SphereGeometry( 3000, 32, 16 ), new THREE.
 			float sh = 0.0;
 			c = mix( c, vec3( 0.88, 0.92, 0.96 ), ( 1.0 - smoothstep( 0.0, 0.05, h ) ) * 0.35 );
 			c = mix( c, uHor * 0.92, smoothstep( 0.0, -0.08, vD.y ) );
-			// the far city: where the loaded streets end the eye still finds roofs and treetops in the haze, and land
-			// (not sky) below the horizon
-			{
-				float px = clamp( fwidth( vD.y ), 0.00002, 0.0012 ); // an edge is a pixel wide, through the drone's long lens too (23 Dec 2026: it was a wide smear there)
-				float az = atan( vD.z, vD.x ), blk = floor( az * 70.0 );
-				float roof = 0.010 + 0.006 * hash( vec2( blk, 9.0 ) ) + step( 0.62, hash( vec2( blk, 3.0 ) ) ) * 0.014 * hash( vec2( blk, 17.0 ) );
-				float trees = 0.007 + 0.007 * noise( vec2( az * 160.0, 5.0 ) );
-				c = mix( c, uHor * vec3( 0.80, 0.83, 0.88 ), ( 1.0 - smoothstep( roof - px, roof + px, vD.y ) ) * 0.55 );
-				c = mix( c, uHor * vec3( 0.66, 0.74, 0.70 ), ( 1.0 - smoothstep( trees - px * 1.6, trees + px * 1.6, vD.y ) ) * 0.6 );
-			}
+			c = hzPaint( c, vD, uHor ); // the real land, sea and silhouettes to the horizon (src/horizon.js)
 			${ AER_OFF ? '' : '// the haze round the horizon takes the same tint as the streets\' haze (aerial.js), so the two meet without a seam\n\t\t\tc *= mix( aerTint( vD ), vec3( 1.0 ), smoothstep( 0.0, 0.18, abs( vD.y ) ) );' }
 			float s = max( dot( vD, uSun ), 0.0 );
 			// clouds on a flat layer high above: project the view ray onto it
@@ -658,10 +651,26 @@ scene.add( wall );
 // ---------- world, car ----------
 const world = new World( scene );
 // the far city beyond the loaded chunks (src/farcity.js): ground and blocks to the horizon on the upper tiers
+const horizon = new Horizon( world );
+Object.assign( sky.material.uniforms, horizon.uniforms );
 const farCity = new FarCity( world, SKY_SUN );
 scene.add( farCity.group );
+// The sky follows the camera, its horizon with it. On the light tiers the haze ends at 560..850 m: from the ground that is a line, but from the
+// drone the sea and land past it were a broad pale wall. Up there the drawn world is cut where the haze has eaten most of it and the sky's own map
+// takes over at the same strength (horizon.js); it comes in between 10 and 30 m over the ground, and draws less than before.
+function skyTo( dt ) {
+
+	sky.position.copy( camera.position );
+	const p = camera.position, lite = TIERS[ S.detail ].id < 3, F = scene.fog;
+	const up = lite && horizon.on > 0.99 && ! inMenu && ! ( game.cine && game.cine.shot ) ? Math.min( 1, Math.max( 0, ( p.y - Math.max( 0, world.heightRaw( p.x, p.z ) ) - 10 ) / 20 ) ) : 0;
+	const far = up > 0 ? 1 / ( 1 / 4000 + ( 1 / ( F.near + ( F.far - F.near ) * 0.7 ) - 1 / 4000 ) * up ) : 4000;
+	if ( Math.abs( far - camera.far ) > 1 ) { camera.far = far; camera.updateProjectionMatrix(); }
+	horizon.update( camera, lite, dt, up > 0.5 );
+
+}
 // with the far city drawn the haze reaches further: it fades kilometres of city instead of ending the world at 1.2 km
-const FAR_FOG = [ 320, 4600 ];
+// (24 Dec 2026: its end from 4.6 to 9 km. The world is drawn to 4 km; the sky's own horizon goes on from there with the same haze, so nothing has to vanish first)
+const FAR_FOG = [ 320, 9000 ];
 farCity.onReady = () => { if ( TIERS[ S.detail ].id >= 3 ) { scene.fog.near = FAR_FOG[ 0 ]; scene.fog.far = FAR_FOG[ 1 ]; droneFog = null; } };
 const vehicle = new Vehicle( world );
 vehicle.setAssist( S.aid ); vehicle.model = S.model;
@@ -8302,7 +8311,7 @@ function photoFrame( dt ) {
 	if ( camera.position.y < gy ) camera.position.y = gy;
 	camera.lookAt( p.x, p.y + 0.35, p.z );
 	if ( camera.fov !== 44 ) { camera.fov = 44; camera.updateProjectionMatrix(); }
-	sky.position.copy( camera.position );
+	skyTo( 1 / 60 );
 	dirt.frame();
 	present( scene, camera );
 
@@ -8515,7 +8524,7 @@ function replayFrame( dt ) {
 	const [ w, h ] = [ viewW || innerWidth, viewH || innerHeight ];
 	const cut = P.R.cut;
 	replayCamera( camera, P.cam, st, ( x, z, y ) => world.ground( x, z, y ), P.R, moving ? dt : 1, h > w, ( o, d, far ) => world.raycast( o, d, far ), s => rbuf.at( Math.min( rbuf.t1, P.t + s ), rpAhead ) );
-	sky.position.copy( camera.position );
+	skyTo( dt );
 	// Sound. In slow motion the engine turns slower with the film (a quarter of the revs at 0.25: lower and slower, as slowed
 	// tape), and so do the tyres and the wind. A film that stands is silent, and its throttle is held open a little: a lift is what
 	// the engine voice answers with bangs in the pipe (its afterfire is played by the page, past the mute), and a pause is no lift.
@@ -9583,7 +9592,7 @@ function frame( now ) {
 	car.animate( dt );
 
 	updateCamera( dt );
-	sky.position.copy( camera.position );
+	skyTo( dt );
 	sky.material.uniforms.uTime.value += dt; FX.t.value += dt;
 	updateShadows( dt );
 
@@ -9620,7 +9629,7 @@ if ( import.meta.env.DEV ) window.__tr = { rbuf, signs, zooTrain, trollipark, sp
 boot();
 
 // test hooks
-window.__game = { drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

@@ -48,7 +48,7 @@ export class CarEnv {
 
 		// the proxy scene: the game's sky, a ground plane, the ring
 		const ps = this.proxy = new THREE.Scene();
-		const sk = sky.clone(); sk.material = sky.material.clone(); sk.material.uniforms.uTime = sky.material.uniforms.uTime; sk.layers.set( 0 ); sk.scale.setScalar( 0.01 ); ps.add( sk );
+		const sk = sky.clone(); sk.material = sky.material.clone(); sk.material.defines = { HZ_NONE: 1 }; /* the ring stands for the horizon here */ sk.material.uniforms.uTime = sky.material.uniforms.uTime; sk.layers.set( 0 ); sk.scale.setScalar( 0.01 ); ps.add( sk );
 		this.groundMat = new THREE.MeshBasicMaterial( { color: 0x5c5a55 } );
 		const gr = new THREE.Mesh( new THREE.PlaneGeometry( 200, 200 ), this.groundMat ); gr.rotation.x = - Math.PI / 2; gr.position.y = - 1; ps.add( gr );
 		// the ring: two bands of N columns (houses at 20 m, trees at 17 m), four vertices a column: x, z fixed, y and colour rewritten

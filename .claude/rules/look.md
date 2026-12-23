@@ -13,6 +13,8 @@ paths:
   - "src/smoke.js"
   - "src/facades.js"
   - "src/farcity.js"
+  - "src/horizon*.js"
+  - "scripts/horizon/**"
   - "scripts/far/**"
 ---
 
@@ -286,3 +288,22 @@ paths:
   bend at 80, a lane change at 100, a 40 % start, 50 % braking and a 150 km/h cruise must give nothing; a handbrake turn,
   full braking without ABS and a rear-drive donut must give all. Not looked at in the real game by anyone yet.
 
+## The horizon in every view: the sky draws the real map (24 Dec 2026)
+- Martin (23 Dec): the even far city profile works in town, but by the sea and from the drone it does not. Cause: the sky shader painted roofs and
+  treetops from random numbers, the same in every direction, at a fixed angle (up to 1.7 deg) over eye level: houses on the open sea, and from
+  120 m a band in the air, because the drawn world ends at `camera.far` 4 km. Project doc `claude/horisont-skoop.md`.
+- **src/horizon.js** (`HORIZON_GLSL` in the sky dome's shader, no draw call): below the horizon each pixel's ray is followed to the round earth and
+  reads one picture of the land (`uHzMap`, 50 m a texel, alpha = ground height x 2); above it the silhouette from a table: 4096 (light tiers 2048)
+  directions x 3 rings (to 2.5, 8, 60 km) of [ top over the sea, distance, kind, tone ]. **Top and distance, never an angle**: a climbing camera
+  is right at once. A worker (horizon-worker.js, horizon-core.js) makes a new table after 140 m or 30 % of height; it dissolves over 0.7 s.
+- Data: `python3 scripts/far/build-horizon.py` -> public/far/horizon.bin (170 KB). Trees from the lidar's single trees, houses from blocks.bin,
+  lakes from map2d/o.bin. **Run after a new map version** (after build-far.py and map2d/build.py). Not surveyed: the northern ends of Naissaar and
+  Aegna, the Pakri islands (ellipses), woods and fields beyond the tree data in the far south and east.
+- Upper tiers: houses in the table only from 3.7 km (the far city draws the nearer), `FAR_FOG` ends at 9 km instead of 4.6 so the last drawn
+  kilometre is as strong as the first painted one. `hzKeep( d )` = how much colour is left: nothing further may be clearer than what is nearer.
+- Light tiers from the drone: past the haze's end sea and land were a broad pale wall. `skyTo` (main.js) cuts `camera.far` at 70 % of the haze
+  once the camera is 10..30 m over the ground, and the sky's map goes on from there. Less is drawn than before. The cut is still a faint line. On the ground
+  `camera.far` stays 4 km (Pakri's turbines and the tower are seen from afar). Spires and masts then come from `TOWERS`.
+- **Every loop that moves the camera calls `skyTo( dt )`** instead of copying the sky's position (driving, photo mode, replay).
+- carenv.js's small sky takes `HZ_NONE`: its camera stands at 0,0,0 and it has a ring of its own.
+- Check: `node scripts/horizon-test.mjs`; pictures `scripts/horizon/views.py` (sea, drone, zoom, town; any build, TIER=). **Not measured: a real GPU.**
