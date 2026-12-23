@@ -1,4 +1,4 @@
-// The 200 achievements (Martin, 20 Dec 2026; project doc claude/achievementid-skoop.md). One line each:
+// The achievements: 200 from Martin's first list, 201 the concert at Lauluväljak (23 Dec 2026) (Martin, 20 Dec 2026; project doc claude/achievementid-skoop.md). One line each:
 //   number | source | tiers | unit | nimi | name | mida teha | what to do
 // source: a counter of src/achievements.js (`kts`), or `=name`, a value worked out from what the game keeps already
 // (achievements.js `derive`). tiers: bronze, silver, gold; one number = a one-off (gold at once); `all` and `half` = of the
@@ -206,6 +206,7 @@ const TXT = `
 198|hitrun|5/10/20||Nutsin, aga lõpetasin|Cried but Finished|Lõpeta võistlus paljude kokkupõrgetega|Finish an event with many hits
 199|reset|10/100/1000||Lülita välja ja uuesti sisse|Turn It Off and On Again|Taasta auto teele|Put the car back on the road
 200|=golds|10/50/150||Mine korra õue|Go Outside for a Bit|Kogu kuldseid saavutusi|Collect gold achievements
+201|gig|1/5/10||Pillerkaar murul|Front Lawn Seats|Kuula Lil Pilla Palla kontserdil lugu lõpuni|Stay for a whole song at Lil Pilla Palla's concert
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -222,5 +223,5 @@ export const GROUPS = [
 	[ 'road', 'Kilomeetrid ja kiirus', 'Miles and Speed', 49, 68 ], [ 'drift', 'Külg ees', 'Sideways', 69, 80 ], [ 'race', 'Aja peale', 'Against the Clock', 81, 100 ],
 	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150 ],
 	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
-	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 200 ],
+	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201 ],
 ].map( ( [ id, name, en, a, b ] ) => ( { id, name, en, items: ACH.filter( q => q.n >= a && q.n <= b ) } ) );

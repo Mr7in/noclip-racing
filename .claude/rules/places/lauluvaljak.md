@@ -21,6 +21,8 @@ paths:
   windows to the field, four balconies at the south-east end, three masts.
 - Guesses: the back rooms' ground floor windows, the radio tower's yard side.
 
+- The stage built on the square before the stand, the audience of cars on the lawn and the album played there are `src/concert.js`: places/concert.md.
+
 ## Rules that stay from 6 Dec 2026
 - **Circuits use only roads and paths that really exist on the map** (Martin, 6 Dec 2026). A first "Lauluväljaku ring" laid new
   asphalt over the field and the squares behind the arch; he had it removed the same morning. Never lay a circuit over grass. There is

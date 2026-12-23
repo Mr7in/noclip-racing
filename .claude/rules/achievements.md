@@ -24,6 +24,7 @@ picked badges on the player page and "x % of players have it"; icons in one colo
   (POST /api/ach: the best of every device comes back). GET /api/ach: how many players hold each tier, kept 15 min. GET /api/player has `ach`.
 - The notice (`#achn`) is a slim row at the top, held back during a run, more than three at once are one line.
 - Not possible to reach yet: gold of 165 and 166 (wheels and wings still waiting for track records and Live city events).
+- 201 `gig` (23 Dec 2026): a whole song at the concert at Lauluväljak (src/concert.js `on.heard`), the first one added after the 200.
 - Thresholds were set without playing: tune them in the list. Raising one never takes a medal back.
 
 ## The notice on phones (21 Dec 2026)

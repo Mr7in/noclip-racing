@@ -288,6 +288,7 @@ const I = [ '',
 	at( P.car, 24, 30, 0.95 ) + p( 'M15 8l18 8M33 8l-18 8' ),
 	p( 'M15 11a17 17 0 1 0 18 0M24 4v19' ),
 	c( 24, 24, 9 ) + p( 'M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4' ), // 200
+	p( 'M4 40Q24 2 44 40' ) + p( 'M21 34V17l11-3v16' ) + c( 17, 34, 4 ) + c( 28, 30, 4 ), // 201: a note under the song arch
 ];
 
 export const ICON_N = I.length - 1;

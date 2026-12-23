@@ -1,0 +1,58 @@
+---
+paths:
+  - "src/concert.js"
+  - "src/concert-data.json"
+  - "scripts/concert/**"
+  - "public/concert/**"
+---
+
+# The concert at Lauluväljak: Lil Pilla Palla, "Pillerkaar"
+
+## The standing version (23 Dec 2026)
+- Martin: an in-game event, Lil Pilla Palla (his own Suno artist) presents the album "Pillerkaar" at Lauluväljak. He chose the standing version first
+  (it plays every day), "a low-poly concert under the song arch on a stage built for it, the way concerts are put up there; the audience is on the lawn's
+  slope". A dated live night comes after live city (multiplayer scope, "later"). Project doc `claude/lauluvaljaku-kontsert.md`.
+- **A layer of its own, tier 3 (Kõrge) and up** (`MIN_TIER`): the floor was `ok: false` that day (map constitution). Below tier 3 nothing is built,
+  drawn or solid. **The sound, the album for the player's list, the achievement and the map mark work on every tier**: they draw nothing.
+- **Where** (the song stage's own axes, scripts/landmarks/song.py: s along the arch's chord, m to the field): the square before the choir stand is
+  paved and level (12.0 m) from m 14 to 56, |s| under 60; the lawn starts at m 58 and climbs to 24 m at m 190, with paths across at m 92, 142, 172 and
+  one up the middle from m 100. The deck is m 23.5..38.5, s -14..14 (the stand's own foot ends at m 21); the barrier at m 43.5; the mixing tower at m 78;
+  delay towers at s ±33, m 121. The Lauluväljaku ring passes at |s| 59 and more: nothing of the concert is nearer than s ±25 to it on the square.
+- **The stage** is a plausible touring rig (a guess, L1), built in code in one merged mesh (22 000 triangles): deck, four truss towers and a trussed roof
+  with a black skin rising to the front, back wall, line arrays on the wings, subs, the desk on its riser (its cloth wears the headband; the cake stands on
+  it), cabinets, wedges, balloons, paper garlands, the barrier. The back wall shows the album's four covers (public/concert/covers.webp, one a song in
+  turn) between light strips (a shader: cells in the cover's three inks, pink, purple, teal). Two upright screens beside the stage play the album's two
+  clips (public/concert/screen-N.mp4, 320 x 560, no sound; a `VideoTexture`, started within 420 m). The name over the roof is a canvas in the menu's font.
+- **Lil Pilla Palla** after Martin's pictures: white-blond tufts with paper in them, a white headband with a red band, a moustache, a red hoodie with
+  the round silver brooch, wide light blue jeans, black shoes; the cake on a plate in the left hand (the party clip), the microphone in the right. Five
+  meshes, 1.5 x life, a bigger head (he must read from the lawn). He walks the deck's front, bounces on the beat, the cake goes up when the song lifts.
+- **The audience is cars** (the city has no people): 89 of the everyday parked cars' far models (public/models/parked.glb, loaded a second time here:
+  src/parked.js disposes its own) in one `BatchedMesh`, in a fan round the deck's middle, noses to the stage, pitched to the slope. Places:
+  `python3 scripts/concert/spots.py` in the running game -> src/concert-data.json ( s, m, angle, model, paint ): only lawn (no path within 3 m), no tree,
+  nothing solid, 7 m off the ring, the middle aisle open. Their lamps are one instanced mesh, three groups taking turns on the beat (white at the
+  nose, red at the tail); the horn within 260 m makes the whole lawn flash amber and fires the paper (`cheer`, at most every 4 s).
+- **The clock**: the songs run on the wall clock in album order with 5 s between, the same second for everyone (`clock()`): a live night needs no new
+  code. public/concert/show.json (scripts/concert/build.py) has each song's length, tempo, first beat and its bass 20 times a second; `now.pulse`
+  (the beat), `now.bass`, `now.lift` (how full the song is over four seconds) drive the strips, beams, ink plumes, the artist, the lamps and the paper.
+- **The sound** comes from the stage: an `Audio` of its own into a low-pass and a gain on the game's limiter. Heard from 760 m (only bass, 260 Hz),
+  full at 95 m; the car's own music steps back by `concert.k` (audio.musicTarget). The music setting is its level too; silent in the menu and the
+  benchmark. The songs are served without byte ranges, so a song is fetched whole and played from a blob to start in its middle; it is put right
+  when it is more than 0.4 s off the clock.
+- **For the player**: the first time within 170 m the album's ten songs go into the player's own list (store `gig1`, in the account's save; main.js
+  `ALBUM`, covers public/music/art/pillerkaar-N.jpg), with a toast and the now-playing card ("Laval praegu"). A song stood by for 60 % of its length
+  within 230 m counts as heard: achievement 201 `gig` (1 / 5 / 10). On the maps: kind `gig`, a purple disc with a note, a legend row.
+- **Also there, more of everything drawn**: beams from 16 lamps (one mesh, the swing in the vertex shader; faint at noon, the game has no night), three
+  plumes of the cover's ink as smoke (points, all in the shader), paper from two cannons and the roof (240 instanced quads, moved by hand for 7 s after a
+  song's start, a lift or the horn), two mirror balls.
+- **Solid**: the deck and wings, the screens' scaffolds, the subs, the barrier, the mixing tower, the delay towers and every audience car (boxes in
+  one BVH, closest / raycast hooks as the quarry's).
+- **Measured** headless on tier 4: from the lawn 214 -> 230 draw calls, 1 809 000 -> 1 861 000 triangles; at the barrier 201 -> 221, + 25 000. Nothing
+  is built or fetched beyond 950 m (show.json from 1 350 m), so the gate's three places do not change.
+- `python3 scripts/concert/shots.py out_ [tier]` (pictures and the cost), `python3 scripts/concert/play.py` (the sound by distance, the unlock, a song
+  heard, the horn, tiers 2 and 0, the map), `python3 scripts/concert/probe.py` (the ground and surfaces in the stage's axes).
+- Song no. 6 of the album was not among the files Martin sent: ten songs (1..5, 7..11). A new file: add it to `SONGS` in build.py and `ALBUM` in main.js.
+- play.py's "a song heard" step moves the clock by hand; with a 1 s margin it failed twice under the software renderer (no call of `on.heard`), with 1.5 s and the
+  clock read the same instant it passes and the trace shows one call. The cause of the two failures was not found: watch the counter in real play.
+- The pictures were judged by the builder alone; no game frame was laid beside a photo of a real show there (landmarks rule), no other model looked.
+- Not done: a sound for the horn's answer, applause between songs, a dated live night, anything on tiers 0..2 to look at, the Sõida menu has no page
+  for it (it is not a mode). Not checked: a real GPU, the sound by ear, a phone's video autoplay, Martin's own drive.

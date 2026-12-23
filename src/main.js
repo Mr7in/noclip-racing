@@ -83,6 +83,7 @@ import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn } from './vabadu
 import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
 import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { QuarryWorks } from './quarry-works.js';
+import { Concert, GIG } from './concert.js';
 import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
 import { Drag } from './drag.js'; // the drag race: lights, lines and the shift bar
 import { DroneLens, lensK } from './drone-lens.js'; // the drone camera's depth of field
@@ -784,6 +785,10 @@ raceway.noRail = ( x, z ) => KARTS.some( k => k.clear( x, z, 8 ) );
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)
 const ads = new Ads( world, scene ); roads.ads = ads; // outdoor adverts: billboards, LED screens, shelters (ads.js, public/ads)
 const stuntpark = new StuntPark( world, scene, { raceway, setEnv: c => setEnv( c, envTex, 0.9 ) } ); // the Harku quarry as a stunt park: jumps, banks, pillars, the paddock (src/stuntpark.js)
+// Lil Pilla Palla's concert at Lauluväljak (src/concert.js): the stage, the audience of cars, the album from the stage's own speakers
+const concert = new Concert( world, scene, { tier: () => S.detail, height: () => renderer.domElement.height, sound: () => audio.ctx && audio.comp ? { ctx: audio.ctx, out: audio.comp } : null, level: () => audio.muted || ! started || inMenu || bench.on ? 0 : S.music, on: {
+	song: ( s, near ) => { if ( near && started && ! inMenu && ! paused ) showNowPlaying( s.f, t( 'Laval praegu' ) ); },
+	arrive: () => gigArrive(), heard: () => achEv( 'gig' ), cheer: () => track( 'gig', 'cheer' ) } } );
 const quarryWorks = new QuarryWorks( world, scene, stuntpark, { tier: () => S.detail } ); // machines, the crushing plant, stockpiles and site cabins on the quarry's empty floor (src/quarry-works.js)
 airport.vehicle = vehicle;
 vanasadam.vehicle = vehicle;
@@ -4260,7 +4265,7 @@ function keyAction( a ) {
 	else if ( a === 'cam' ) { if ( drone.following ) droneView(); else cycleCam(); }
 	else if ( a === 'drone' ) droneKey();
 	else if ( a === 'reset' ) { rewind(); achEv( 'reset' ); }
-	else if ( a === 'horn' ) { audio.horn(); achEv( 'horn' ); }
+	else if ( a === 'horn' ) { audio.horn(); achEv( 'horn' ); concert.cheer(); }
 	else if ( a === 'seat0' ) { if ( cockpitView() ) { S.seat[ car.id ] = [ 0, 0 ]; store.set( 'seat', S.seat ); toast( t( 'Iste algasendis' ) ); } }
 	else if ( a === 'fps' ) $( 'fps' ).style.display = $( 'fps' ).style.display === 'none' ? 'block' : 'none';
 	else if ( a === 'map' ) openMap();
@@ -4642,22 +4647,27 @@ addEventListener( 'pointermove', e => {
 
 // ---------- audio: MP3 sprites in public/audio (engines per car, CC0 effects from Openverse), synth fallback ----------
 const MUSIC = [ 'tln447-1.mp3', 'tln447-2.mp3', 'tln447-3.mp3', 'tln447-4.mp3', 'tln447-5.mp3', 'tln-racing-1.mp3', 'tln-racing-2.mp3', 'tln-racing-3.mp3', 'tln-racing-4.mp3', 'tln-racing-5.mp3', 'tln-racing-6.mp3', 'tln-racing-7.mp3', 'tln-racing-8.mp3', 'tln-racing-9.mp3', 'tln-racing-10.mp3', 'tln-racing-11.mp3', 'tln-racing-12.mp3', 'sumin-exe-r100.mp3', 'sumin-exe-superkuul.mp3', 'sumin-exe-gj.mp3', 'sumin-exe-bisness.mp3', 'sumin-exe-juustuke.mp3', 'sumin-exe-vaata-mind.mp3', 'sumin-exe-nagu-fkn-loom.mp3', 'kopli-co-pilot-mersu-tagaiste.mp3', 'kopli-co-pilot-65.mp3' ];
+// Lil Pilla Palla's album "Pillerkaar" joins the list once the player has been to the concert at Lauluväljak (store `gig1`; src/concert.js)
+const ALBUM = [ 'pilla-palla', 'kes-aias', 'tuhi-tunn', 'kiik', 'no-cap-loits', 'libahunt', 'ajumada', 'ghostitud', 'cooked', 'suukene' ].map( s => 'lil-pilla-palla-' + s + '.mp3' );
+const ALBUM_NAMES = [ 'Pilla Palla', 'Kes aias?', 'Tühi tünn', 'Kiik (feat. Kiigepiiga)', 'No Cap Loits', 'Libahunt', 'Ajumäda', 'Ghostitud', 'Cooked', 'Suukene' ];
+if ( store.get( 'gig1', 0 ) ) MUSIC.push( ...ALBUM );
 const ARTIST = 'Ace Riker';
 // tracks by other artists; everything else is Ace Riker
-const artistOf = f => f.startsWith( 'sumin-exe-' ) ? 'sumin.exe' : f.startsWith( 'kopli-co-pilot-' ) ? 'Kopli Co-Pilot' : ARTIST;
+const artistOf = f => f.startsWith( 'lil-pilla-palla-' ) ? 'Lil Pilla Palla' : f.startsWith( 'sumin-exe-' ) ? 'sumin.exe' : f.startsWith( 'kopli-co-pilot-' ) ? 'Kopli Co-Pilot' : ARTIST;
 const TRACK_NAMES = { 'tln447-1.mp3': 'Ülemiste Overdrive', 'tln447-2.mp3': 'Kristiine Sunset', 'tln447-3.mp3': 'Mustamäe Static', 'tln447-4.mp3': 'Kesklinna Cruise', 'tln447-5.mp3': 'Kalamaja Neon', 'tln-racing-1.mp3': 'Lasnamäe Midnight', 'tln-racing-2.mp3': 'Pirita Afterglow', 'tln-racing-3.mp3': 'Viru Rush', 'tln-racing-4.mp3': 'Kadriorg Chrome', 'tln-racing-5.mp3': 'Old Town Redline', 'tln-racing-6.mp3': 'Noblessner Wave', 'tln-racing-7.mp3': 'Olympia Skyline', 'tln-racing-8.mp3': 'Laagri Exit', 'tln-racing-9.mp3': 'Sõpruse Boulevard', 'tln-racing-10.mp3': 'Järvevana Tunnel', 'tln-racing-11.mp3': 'Lilleküla After Hours', 'tln-racing-12.mp3': 'Õismäe Ring', 'sumin-exe-r100.mp3': 'R100', 'sumin-exe-superkuul.mp3': 'Superkuul', 'sumin-exe-gj.mp3': 'GJ', 'sumin-exe-bisness.mp3': 'Bisness', 'sumin-exe-juustuke.mp3': 'Juustuke', 'sumin-exe-vaata-mind.mp3': 'Vaata mind', 'sumin-exe-nagu-fkn-loom.mp3': 'Nagu fkn loom', 'kopli-co-pilot-mersu-tagaiste.mp3': 'Mersu tagaiste', 'kopli-co-pilot-65.mp3': '65' };
+ALBUM.forEach( ( f, i ) => { TRACK_NAMES[ f ] = ALBUM_NAMES[ i ]; } );
 // Every song its own cover (Martin, 15 Dec 2026): public/music/art/<song>.jpg, one of the game's own cars each, shot on the
 // garage turntable (512 px, a soft dark vignette). A new song without one gets the shared cover-1 / cover-2 until it has its own.
 const COVERS = [ './music/art/cover-1.jpg', './music/art/cover-2.jpg' ];
 const OWN_ART = new Set( MUSIC );
-const trackArt = f => OWN_ART.has( f ) ? './music/art/' + f.replace( /\.mp3$/, '.jpg' ) : COVERS[ Math.max( 0, MUSIC.indexOf( f ) ) % COVERS.length ];
+const trackArt = f => f.startsWith( 'lil-pilla-palla-' ) ? './music/art/pillerkaar-' + ( ALBUM.indexOf( f ) % 4 + 1 ) + '.jpg' : OWN_ART.has( f ) ? './music/art/' + f.replace( /\.mp3$/, '.jpg' ) : COVERS[ Math.max( 0, MUSIC.indexOf( f ) ) % COVERS.length ];
 let npT = 0;
 // now-playing card: slides in, stays ~5 s, then fades out slowly
-function showNowPlaying( f ) {
+function showNowPlaying( f, where ) {
 
 	const el = $( 'np' );
 	$( 'np-art' ).src = trackArt( f );
-	$( 'np-artist' ).textContent = artistOf( f );
+	$( 'np-artist' ).textContent = where ? where + ' | ' + artistOf( f ) : artistOf( f );
 	$( 'np-title' ).textContent = TRACK_NAMES[ f ] || f;
 	el.classList.add( 'on' );
 	clearTimeout( npT );
@@ -4915,7 +4925,7 @@ const audio = {
 		this.musicLevel();
 
 	},
-	musicTarget() { return this.muted ? 0 : S.music * 0.55; },
+	musicTarget() { return this.muted ? 0 : S.music * 0.55 * ( 1 - concert.k ); }, // (by the concert's stage the car's own music steps back: src/concert.js)
 	// car and world (engine, tyres, crashes, horn) share one level; the music has its own
 	sfxLevel() { if ( this.ctx ) this.master.gain.setTargetAtTime( 0.9 * S.sfx, this.ctx.currentTime, 0.05 ); },
 	// cockpit view: the sound of the car from inside it (Martin, 11 Dec 2026)
@@ -5664,7 +5674,7 @@ function trySpawn( dt ) {
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
 	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z ); laane.update( 0, spawning.at.x, spawning.at.z ); landmarks.update( 0, spawning.at.x, spawning.at.z );
 	garageRamps.update( 0, spawning.at.x, spawning.at.z );
-	stuntpark.update( 0, spawning.at.x, spawning.at.z ); quarryWorks.update( 0, spawning.at.x, spawning.at.z );
+	stuntpark.update( 0, spawning.at.x, spawning.at.z ); quarryWorks.update( 0, spawning.at.x, spawning.at.z ); concert.update( 0, spawning.at.x, spawning.at.z, { away: true } );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
 	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
@@ -6994,6 +7004,23 @@ function fuelMarks( E, N, r ) {
 
 }
 
+// the concert at Lauluväljak for the minimap and the big map
+function gigMarks( E, N, r ) { const p = worldToEN( GIG.x, GIG.z ); return Math.hypot( p.E - E, p.N - N ) < r ? [ { E: p.E, N: p.N, done: false, name: 'Lil Pilla Palla: Pillerkaar', sub: 'Tallinna lauluväljak' } ] : []; }
+// the first time at the stage: the album goes into the player's own list
+function gigArrive() {
+
+	track( 'gig', 'arrive', concert.now.song ? concert.now.song.f.replace( /\.\w+$/, '' ) : '' );
+	if ( concert.now.song && concert.now.on ) showNowPlaying( concert.now.song.f, t( 'Laval praegu' ) );
+	if ( store.get( 'gig1', 0 ) ) return;
+	store.set( 'gig1', 1 );
+	for ( const f of ALBUM ) if ( ! MUSIC.includes( f ) ) MUSIC.push( f );
+	audio.queue = [];
+	for ( const el of document.querySelectorAll( '[data-mp] .rows' ) ) el.innerHTML = ''; // the list is written again with the album in it
+	updateMiniPlayer();
+	toast( t( 'Album „Pillerkaar“ on nüüd sinu pleieris: 10 lugu' ), 5200 );
+
+}
+
 // car washes for the minimap and the big map: { E, N, done }
 function washMarks( E, N, r ) {
 
@@ -7233,7 +7260,7 @@ function renderMinimap( dt ) {
 		mini.tokens = nearBadges( E, N, 300 );
 		mini.crates = crates.near( vehicle.pos.x, vehicle.pos.z, 250 ).map( c => worldToEN( c.x, c.z ) );
 		const R = Math.max( 420, miniFW * 1.75 * mini.mpp ); // to the canvas' corners
-		mini.fuel = game.ev ? [] : fuelMarks( E, N, R ); mini.charge = game.ev ? chargeMarks( E, N, R ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, R ); mini.shop = shopMarks( E, N, R );
+		mini.fuel = game.ev ? [] : fuelMarks( E, N, R ); mini.charge = game.ev ? chargeMarks( E, N, R ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, R ); mini.shop = shopMarks( E, N, R ); mini.gig = gigMarks( E, N, R );
 		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < R && Math.abs( f.z - vehicle.pos.z ) < R ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 		const G = career.goal; mini.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ) } : null;
 		mini.route = navLineEN();
@@ -7308,7 +7335,7 @@ function openMap() {
 	mapLegend();
 	big.districts = career.districts();
 	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ), name: f.name }; } );
-	big.fuel = fuelMarks( E, N, 1e9 ); big.charge = chargeMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 ); big.shop = shopMarks( E, N, 1e9 );
+	big.fuel = fuelMarks( E, N, 1e9 ); big.charge = chargeMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 ); big.shop = shopMarks( E, N, 1e9 ); big.gig = gigMarks( E, N, 1e9 );
 	big.events = mapEvents( 0, 0, 1e9, true );
 	{ const P = patrolMapMarks( 0, 0, 0 ); big.heat = P.heat; big.tasks = P.tasks; } // Kaardipatrull: the heat map while patrolling
 	// the goal on the big map too (Martin, 14 Dec 2026: the minimap had Polt's address and its arrow, the big map nothing):
@@ -7333,7 +7360,7 @@ function openMap() {
 // with a kind is a switch: a click hides that kind on the big map and the minimap (kept in store `maplg`). Open by default on a
 // wide screen, behind the "Legend" button on a phone.
 const LG = Object.assign( { open: null, off: [] }, store.get( 'maplg', null ) || {} );
-const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti start' ], [ 'jump' ], [ 'fb' ], [ 'view' ], [ 'fuel' ], [ 'charge' ], [ 'wash' ], [ 'shop' ], [ 'food' ],
+const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti start' ], [ 'jump' ], [ 'fb' ], [ 'view' ], [ 'fuel' ], [ 'charge' ], [ 'wash' ], [ 'shop' ], [ 'food' ], [ 'gig' ],
 	[ 'dist', 'Linnaosa märgid', 'pill' ], [ 'live', 'Teised sõitjad', 'live' ] ];
 const LG_INFO = [ [ 'Sina', 'me' ], [ 'Eesmärk', 'goal' ], [ 'Juba käidud', 'done' ], [ 'Mänguala piir', 'edge' ] ];
 big.off = mini.off = new Set( LG.off );
@@ -7386,7 +7413,7 @@ function hoverText( h ) {
 
 		}
 
-		case 'fuel': case 'charge': case 'wash': case 'shop': case 'food':
+		case 'fuel': case 'charge': case 'wash': case 'shop': case 'food': case 'gig':
 			return { k: t( KINDS[ h.layer ].name ), n: q.name || t( KINDS[ h.layer ].name ), s: [ q.sub && t( q.sub ), seen || t( KINDS[ h.layer ].act ) ].filter( Boolean ).join( ' | ' ), c: kindCol( h.layer ) };
 		case 'districts': return { k: t( 'Linnaosa' ), n: q.name, s: `${q.done} / ${q.n} ${t( 'kohta leitud' )}`, c: '#2c9bff' };
 		case 'goal': return { k: t( 'Eesmärk' ), n: q.label || t( 'Eesmärk' ), s: '', c: q.col };
@@ -9258,7 +9285,7 @@ function frame( now ) {
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
 		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
-		stuntpark.update( dt, at.x, at.z ); quarryWorks.update( dt, at.x, at.z );
+		stuntpark.update( dt, at.x, at.z ); quarryWorks.update( dt, at.x, at.z ); concert.update( dt, at.x, at.z, { quiet: paused || mapOpen || !! photo, away: ! started || inMenu } );
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );
 
 	}
@@ -9438,7 +9465,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { rbuf, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, vabaduse, skijump, stuntpark, quarryWorks, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { rbuf, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

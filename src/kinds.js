@@ -18,6 +18,7 @@ export const KINDS = {
 	charge: { col: '#22e07a', name: 'Laadija', act: 'Peatu laadimiskohal elektriautoga' }, // green square with a bolt (map.js drawPoi; was pale mint, 21 Dec 2026): EV chargers (src/charge-stations.js)
 	wash: { col: '#2f9bff', name: 'Pesula', act: 'Sõida sisse või peatu boksis' }, // blue drop with waves on the maps: water (src/wash.js)
 	shop: { col: '#b8c2d0', name: 'Töökoda', act: 'Sõida uksest sisse' }, // steel; on the maps a dark hexagon (a nut) with an amber edge and a spanner: car repair workshops, the tuning shops (src/workshops.js)
+	gig: { col: '#8a2be2', name: 'Kontsert', act: 'Sõida lava ette ja pargi murule' }, // purple disc with a note on the maps: Lil Pilla Palla at Lauluväljak (src/concert.js)
 	food: { col: '#ff4a1c', name: 'Söögikoht', act: 'Peatu söögikoha ees' }, // red-orange disc with fork and knife on the maps
 	courier: { col: '#ff7a1a', name: 'Polt', act: 'Vii toit kliendile' }, // the courier firm (courier.js POLT)
 	token: { col: '#3b9dff', name: 'Linnamärk', act: 'Sõida märgist läbi' },
@@ -41,6 +42,7 @@ const P = {
 	wash: '<path d="M6 34h36M10 34l3-10h22l3 10M14 24l3-7h14l3 7"/><circle cx="15" cy="38" r="3"/><circle cx="33" cy="38" r="3"/><path d="M14 6v4M24 4v6M34 6v4"/>',
 	fb: '<circle cx="24" cy="24" r="17"/><path d="M24 15l8.5 6.2-3.2 10h-10.6l-3.2-10zM24 7v8M40.2 18.8l-7.7 2.4M34 37.8l-4.7-6.6M14 37.8l4.7-6.6M7.8 18.8l7.7 2.4"/>',
 	charge: '<path d="M27 5L11 27h11l-3 16 18-24H25z"/>',
+	gig: '<path d="M4 40Q24 2 44 40M21 34V17l11-3v16"/><circle cx="17" cy="34" r="4"/><circle cx="28" cy="30" r="4"/>',
 	fuel: '<rect x="9" y="8" width="20" height="32" rx="2.5"/><path d="M13 14h12v8H13zM6 40h26M29 26h4a3 3 0 0 1 3 3v6a3 3 0 0 0 6 0V18l-5-5"/>',
 	food: '<path d="M8 22a16 11 0 0 1 32 0z"/><path d="M7 27h34M9 33h30a3 3 0 0 1-3 4H12a3 3 0 0 1-3-4z"/>',
 	courier: '<rect x="8" y="14" width="22" height="18" rx="2"/><path d="M30 20h6l5 6v6H30M14 36a3 3 0 1 0 0.1 0M34 36a3 3 0 1 0 0.1 0"/>',
