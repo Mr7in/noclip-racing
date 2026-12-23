@@ -48,3 +48,24 @@ paths:
 - Checked (headless Chrome, software GL, the real map): take-off, flying, follow from standing, car view, recall, a picture of Raekoda
   counted and saved, Oleviste from 460 m, the menu pages at 1440 x 810, the phone layout at 844 x 390. **Not checked: a real GPU, a real
   phone's touch, a pad by hand, pointer lock by hand, the buzz by ear, a signed-in score on the live board.**
+
+## The lens: depth of field, a long zoom, looking up and down inverted (23 Dec 2026, afternoon)
+- Martin, after his first flight: the camera lens' depth of field, a telephoto ("more zoom"), up and down inverted.
+- **Zoom**: `FOV` 4..74 degrees (was 24..74): 15 x the picture it takes off with. The screen shows it ("Suum 4,7x"). The look's speed
+  already goes with the field of view. The photo test is unchanged (a landmark still has to be within 480 m or its `far`).
+- **Depth of field**: `src/drone-lens.js` `DroneLens`, only while the drone's picture is on, never on the light tiers (no post pass),
+  off with Seaded > "Kauguse hägu (Ultra, droon)" (`S.dof` 0). A soft copy at a quarter of the size (box + two Gauss rounds) mixed in
+  by `coc = K x min( |1 - focus / z|, 1.5 )`, `K = lensK( fov, follow )` = 0.2 by hand, 0.4 after the car, x ( 60 / fov ) ^ 1.6: at the
+  wide end the distance is a touch soft, on the long lens everything off the focus is thrown out. The saved picture has it too.
+- **Focus** (main.js `droneFrame`, `droneFocus`): after the car the car; by hand a ray six times a second through the middle of the
+  picture, then four points round it; sky and anything past 600 m leave the focus where it was. Eased over about a fifth of a second.
+- **Depth for it**: Ultra's look target has its depth texture. The other tiers' is multisampled with `resolveDepthBuffer: false`
+  (the note at `lookRT`: the stencil's blit cost 40 ms at 5120 x 1440); while the lens is on `lensDepth` gives it `droneLens.depth` and
+  resolves the depth only (never the stencil), and takes both away when the drone's picture ends. **Its cost on a real GPU at
+  Martin's 5120 x 1440 is not measured**: if the drone's picture drops frames there, that resolve is the first suspect.
+- With the lens on, Ultra's own distance softness is off for the frame (`ultra.dof = 0`), the lens does it.
+- **Inverted look**: `droneInv` (store `droneInv`, default on, in cloudsave): mouse, right stick, arrows and a swipe tip the camera the
+  other way. I swaps it while flying by hand. E / Q (climb, sink) are not inverted: he may have meant those, ask if he says it is wrong.
+- Checked headless (software GL): follow at a middle tier and on Ultra (car sharp, the square behind it soft), a roof in focus at
+  4,7x with the town behind it out, 17x on the sky holds the last focus, the frame is normal again after landing.
+  **Not checked: a real GPU's frame time with the depth resolve, MSAA edges through the lens, the feel of the inverted mouse.**

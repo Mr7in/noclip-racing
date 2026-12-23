@@ -85,6 +85,7 @@ import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { QuarryWorks } from './quarry-works.js';
 import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
 import { Drag } from './drag.js'; // the drag race: lights, lines and the shift bar
+import { DroneLens, lensK } from './drone-lens.js'; // the drone camera's depth of field
 import { Drone } from './drone.js'; // the drone: flown by hand or after the car, takes pictures (src/drone-core.js)
 import { BOARD as DRONE_BOARD, TARGETS as DRONE_TARGETS, RANGE as DRONE_RANGE, BATT_START as DRONE_START } from './drone-core.js';
 import { BOARD as DRAG_BOARD, dragKeepOut, canDrag, at as dragAt, START as DRAG_START, DIST as DRAG_DIST, MID as DRAG_MID } from './drag-core.js';
@@ -527,6 +528,21 @@ function present( scn, cam ) {
 
 }
 
+// The drone's lens: on with the drone's picture, off on the light tiers and with Seaded > Kauguse hägu off. Ultra's look target has
+// its depth as a texture already; the other tiers' multisampled one gets one for as long as the lens is on (its depth is then
+// resolved every frame, which the plain game never pays for: see the note at lookRT).
+let drone = null, droneLens = null, droneFocus = 30, lensWas = false;
+const lensOn = () => ! lite && S.dof > 0 && !! drone && drone.on && drone.view;
+function lensDepth( on ) {
+
+	if ( on && ! droneLens ) droneLens = new DroneLens( renderer );
+	if ( on === lensWas || ultraOn ) { lensWas = on; return; }
+	lensWas = on;
+	lookRT.depthTexture = on ? droneLens.depth : null; lookRT.resolveDepthBuffer = on;
+	lookRT.dispose();
+
+}
+
 const drawn = { calls: 0, tris: 0 }; // draw calls and triangles of the last scene pass (the `dip` event)
 function presentNow( scn, cam ) {
 
@@ -540,6 +556,9 @@ function presentNow( scn, cam ) {
 
 	}
 
+	// the drone camera's lens (src/drone-lens.js) needs the frame's depth as a texture: only while its picture is on
+	const lens = lensOn();
+	lensDepth( lens );
 	renderer.getDrawingBufferSize( _db );
 	// the scene's own size: the canvas' on Ultra, else the scaler's share of it (`rs`; the pass stretches it, src/lookfx.js)
 	const sk = ultraOn ? 1 : rs, sw = Math.max( 1, Math.round( _db.x * sk ) ), sh = Math.max( 1, Math.round( _db.y * sk ) );
@@ -549,7 +568,9 @@ function presentNow( scn, cam ) {
 	renderer.clear();
 	renderer.render( scn, cam );
 	drawn.calls = renderer.info.render.calls; drawn.tris = renderer.info.render.triangles; // the scene pass (the post pass resets the counters)
-	if ( ultraOn ) { ultra.dof = S.dof; ultra.render( lookRT, cam, ultraMat, viewW || innerWidth, viewH || innerHeight ); return; }
+	const src = lens ? droneLens.render( lookRT, lookRT.depthTexture, cam, droneFocus, lensK( cam.fov, drone.following ) ) : lookRT;
+	if ( ultraOn ) { ultra.dof = lens ? 0 : S.dof; ultra.render( src, cam, ultraMat, viewW || innerWidth, viewH || innerHeight ); return; } // (through the lens the distance is soft already)
+	postMat.uniforms.tSrc.value = src.texture;
 	renderer.setRenderTarget( null );
 	renderer.setViewport( 0, 0, viewW || innerWidth, viewH || innerHeight );
 	renderer.render( postScene, postCam );
@@ -1142,7 +1163,7 @@ const OPTS = {
 	tilt: { label: 'Kaamera kallutus', values: [ 1, 0 ], names: [ 'Kurvi sisse', 'Väljas' ], get: () => S.tilt, set: v => { S.tilt = v; store.set( 'tilt', v ); } },
 	susp: { label: 'Vedrustus', values: [ 0, 1, 2 ], names: SUSP.map( x => x.name ), get: () => S.susp, set: v => { S.susp = v; store.set( 'susp', v ); } },
 	rush: { label: 'Kiiruseefektid', values: [ 0, 1, 2 ], names: [ 'Väljas', 'Kerge', 'Tugev' ], get: () => S.rush, set: v => { S.rush = v; store.set( 'rush', v ); } },
-	dof: { label: 'Kauguse hägu (Ultra)', values: [ 0, 1, 2 ], names: [ 'Väljas', 'Kerge', 'Tugev' ], get: () => S.dof, set: v => { S.dof = v; store.set( 'dof', v ); } },
+	dof: { label: 'Kauguse hägu (Ultra, droon)', values: [ 0, 1, 2 ], names: [ 'Väljas', 'Kerge', 'Tugev' ], get: () => S.dof, set: v => { S.dof = v; store.set( 'dof', v ); } },
 	tacho: { label: 'Tahhomeeter', values: [ 0, 1 ], names: [ 'Analoog', 'Digiriba' ], get: () => S.tacho, set: v => { S.tacho = v; store.set( 'tacho', v ); applyTacho(); } },
 	lang: { label: 'Keel', values: [ 'et', 'en' ], names: [ 'Eesti', 'English' ], get: () => getLang(), set: v => { setLang( v ); applyLang(); } },
 	fps: { label: 'Kaadrilimiit', values: [ 'auto', 0, 120, 60 ], get names() { return [ t( 'Auto' ) + ' | ' + Math.round( pacer.fps ), 'Piiramata', '120', '60' ]; }, get: () => S.fps, set: v => { S.fps = v; store.set( 'fps', v ); pacer.setLimit( v ); } },
@@ -4610,7 +4631,7 @@ addEventListener( 'pointermove', e => {
 	if ( replay ) { if ( e.pointerId !== drag.id && ! mouse ) return; if ( mouse && ! e.buttons ) return; replayOrbit( - dx * 0.006, dy * 0.004 ); return; }
 	if ( photo ) { if ( e.pointerId !== drag.id && ! mouse ) return; if ( mouse && ! e.buttons ) return; photo.yaw -= dx * 0.006; photo.pitch = Math.max( - 0.05, Math.min( 1.4, photo.pitch + dy * 0.004 ) ); return; }
 	if ( paused || ! started ) return;
-	if ( drone.piloting ) { const k = mouse ? 0.0026 : 0.006, z = camera.fov / 60; drone.inp.yaw -= dx * k * z; drone.inp.pitch -= dy * k * z; return; }
+	if ( drone.piloting ) { const k = mouse ? 0.0026 : 0.006, z = camera.fov / 60; drone.inp.yaw -= dx * k * z; drone.inp.pitch -= dy * k * z * ( droneInv ? - 1 : 1 ); return; }
 	// driving: moving the mouse alone does nothing; hold the right button and move to look around the car.
 	// A finger swipe on a touch screen still looks around.
 	if ( mouse && ! lookHeld ) return;
@@ -6529,7 +6550,7 @@ setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( !
 const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', pi: 0, paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.drag = new Drag( scene, world, $( 'drag' ) );
-const drone = new Drone( { scene, world, el: $( 'drone' ), store, t } );
+drone = new Drone( { scene, world, el: $( 'drone' ), store, t } );
 game.onBox = on => { vehicle.setAssist( on ? { ...S.aid, box: 'manual' } : S.aid ); }; // hand shifts for the run, the player's own box after it
 game.keyName = id => isTouch ? '+' : loadScreen.names( id );
 game.football = football; football.onGoal = ( L, e, who, age ) => game.fbGoal( L, e, who, age );
@@ -7834,7 +7855,7 @@ function placeSun() {
 // The flight, the battery, the range and the photo test are src/drone-core.js, the model, the buzz and the screen src/drone.js.
 // Free roam only: a run, a viewpoint's shot, a wash, a trip, the replay and photo mode put it back on the car at once.
 // Notes: .claude/rules/drone.md
-let droneWant = false, droneCam = false, droneShotT = 0;
+let droneWant = false, droneCam = false, droneShotT = 0, droneFocusT = 0, droneInv = store.get( 'droneInv', true ); // droneInv: looking up and down the other way round (Martin, 23 Dec 2026), I swaps it
 const dTouch = { x: 0, y: 0, up: 0, id: null, x0: 0, y0: 0 }, _do = new THREE.Vector3(), _dv = new THREE.Vector3();
 const droneFree = () => started && ! inMenu && ! spawning && ! mapOpen && ! photo && ! replay && ! bench.on && ! wash.busy && ! wash.gun && ! game.run && ! game.cine && ! ( hub && hub.open ) && ! shopCard.open;
 function droneLock() { if ( isTouch || ! canvasEl.requestPointerLock ) return; try { const r = canvasEl.requestPointerLock(); if ( r && r.catch ) r.catch( () => {} ); } catch { /* the hand on a mouse button looks round instead */ } }
@@ -7925,6 +7946,7 @@ function droneKeyDown( e ) {
 		if ( e.code === 'Escape' || acts.includes( 'drone' ) ) droneKey();
 		else if ( enter ) droneShot();
 		else if ( e.code === 'KeyF' ) droneFollow();
+		else if ( e.code === 'KeyI' ) { droneInv = ! droneInv; store.set( 'droneInv', droneInv ); drone.say( t( droneInv ? 'Üles-alla vaade: pööratud' : 'Üles-alla vaade: tavaline' ), 2200 ); }
 		else if ( acts.includes( 'pause' ) ) setPaused( true );
 		else keys.add( e.code );
 		return true;
@@ -7955,7 +7977,7 @@ function dronePad( gp, ev, dt ) {
 
 	const dz = v => Math.abs( v ) < 0.15 ? 0 : ( v - Math.sign( v ) * 0.15 ) / 0.85, I = drone.inp, b = i => gp.buttons[ i ] || { value: 0, pressed: false }, z = camera.fov / 60;
 	I.right += dz( gp.axes[ 0 ] || 0 ); I.fwd -= dz( gp.axes[ 1 ] || 0 );
-	I.yaw -= dz( gp.axes[ 2 ] || 0 ) * dt * 2.2 * z; I.pitch -= dz( gp.axes[ 3 ] || 0 ) * dt * 1.5 * z;
+	I.yaw -= dz( gp.axes[ 2 ] || 0 ) * dt * 2.2 * z; I.pitch -= dz( gp.axes[ 3 ] || 0 ) * dt * 1.5 * z * ( droneInv ? - 1 : 1 );
 	I.up += b( 7 ).value - b( 6 ).value;
 	if ( b( 10 ).pressed ) I.boost = true;
 	const zm = ( b( 4 ).pressed ? 1 : 0 ) - ( b( 5 ).pressed ? 1 : 0 );
@@ -7974,7 +7996,7 @@ function droneInput( dt ) {
 	I.up = Math.max( k( 'KeyE' ), k( 'Space' ) ) - k( 'KeyQ' ) + dTouch.up;
 	I.boost = !! ( k( 'ShiftLeft' ) || k( 'ShiftRight' ) );
 	I.yaw += ( k( 'ArrowLeft' ) - k( 'ArrowRight' ) ) * dt * 1.6 * z;
-	I.pitch += ( k( 'ArrowUp' ) - k( 'ArrowDown' ) ) * dt * 1.1 * z;
+	I.pitch += ( k( 'ArrowUp' ) - k( 'ArrowDown' ) ) * dt * 1.1 * z * ( droneInv ? - 1 : 1 );
 	pollPad( dt );
 	ctl.throttle = 0; ctl.brake = 0; ctl.steer = 0; ctl.handbrake = true; ctl.nitro = 0;
 	return IDLE_IN;
@@ -8000,6 +8022,37 @@ function droneFrame( dt ) {
 	}
 
 	if ( ev.length || was !== drone.on ) droneUi();
+	// the lens' focus: after the car the car; by hand what the middle of the picture shows (a ray six times a second, else the ground)
+	if ( drone.on && drone.view ) {
+
+		const s = drone.s;
+		if ( drone.following ) droneFocus = Math.hypot( s.lx - s.x, s.ly - s.y, s.lz - s.z );
+		else {
+
+			if ( ( droneFocusT -= dt ) <= 0 ) {
+
+				droneFocusT = 0.16;
+				// (the sky gives the lens nothing to hold on to: it stays where it was, as a camera's autofocus does)
+				// The middle of the picture first; when that is sky, four points round it (a tower's tip beside the cross still gets the focus).
+				let d = Infinity;
+				for ( const [ ox, oy ] of [ [ 0, 0 ], [ 0, - 0.3 ], [ - 0.3, 0 ], [ 0.3, 0 ], [ 0, 0.3 ] ] ) {
+
+					_dv.set( ox, oy, 0.5 ).unproject( camera ).sub( camera.position ).normalize();
+					const hit = world.raycast( _do.set( s.x, s.y, s.z ), _dv, 600 ), g = _dv.y < - 0.02 ? ( s.alt + 0.5 ) / - _dv.y : Infinity;
+					d = Math.min( hit ? hit.distance : Infinity, g );
+					if ( d < 600 ) break;
+
+				}
+
+				if ( d < 600 ) drone.focusTo = Math.max( 2, d );
+
+			}
+
+			droneFocus *= Math.pow( ( drone.focusTo || droneFocus ) / droneFocus, Math.min( 1, dt * 5 ) );
+
+		}
+
+	}
 
 }
 
@@ -8447,7 +8500,7 @@ $( 'ph-save' ).onclick = photoSave;
 $( 'ph-x' ).onclick = () => photoMode( false );
 $( 'ph-in' ).onclick = () => { if ( photo ) photo.dist = Math.max( 3.2, photo.dist / 1.25 ); };
 $( 'ph-out' ).onclick = () => { if ( photo ) photo.dist = Math.min( 60, photo.dist * 1.25 ); };
-canvasEl.addEventListener( 'wheel', e => { if ( replay ) { e.preventDefault(); replayOrbit( 0, 0, Math.exp( e.deltaY * 0.0012 ) ); return; } if ( photo ) { e.preventDefault(); photo.dist = Math.max( 3.2, Math.min( 60, photo.dist * Math.exp( e.deltaY * 0.0012 ) ) ); } else if ( drone.on && drone.view && ! paused && ! mapOpen ) { e.preventDefault(); drone.inp.zoom = Math.exp( e.deltaY * 0.0012 ); } }, { passive: false } );
+canvasEl.addEventListener( 'wheel', e => { if ( replay ) { e.preventDefault(); replayOrbit( 0, 0, Math.exp( e.deltaY * 0.0012 ) ); return; } if ( photo ) { e.preventDefault(); photo.dist = Math.max( 3.2, Math.min( 60, photo.dist * Math.exp( e.deltaY * 0.0012 ) ) ); } else if ( drone.on && drone.view && ! paused && ! mapOpen ) { e.preventDefault(); drone.inp.zoom = Math.exp( e.deltaY * 0.0018 ); } }, { passive: false } );
 
 // ---------- start ----------
 // Far trees as pictures of the near models (treecards.js): the atlas is drawn once the tree models are in, at the tier's
@@ -8477,7 +8530,7 @@ function applyDetail() {
 	if ( ! q.lite ) {
 
 		const dt = q.ultra ? ultra.depth : null;
-		if ( lookRT.samples !== q.msaa || lookRT.depthTexture !== dt ) { lookRT.samples = q.msaa; lookRT.depthTexture = dt; lookRT.dispose(); }
+		if ( lookRT.samples !== q.msaa || lookRT.depthTexture !== dt ) { lookRT.samples = q.msaa; lookRT.depthTexture = dt; lookRT.resolveDepthBuffer = false; lensWas = false; lookRT.dispose(); }
 
 	}
 	setLite( q.lite );

@@ -12,7 +12,7 @@ export const BATT_SECS = 210; // a full battery in a hover; flying fast and clim
 export const BATT_LOW = 0.2, BATT_START = 0.15; // the warning; under this it does not take off
 export const CHARGE_SECS = 40; // empty to full on the car's roof
 export const V_MAX = 17, V_BOOST = 27, V_UP = 7, V_FOLLOW = 46, V_HOME = 32; // m/s: by hand, with the boost held, up and down, after the car, on its way back
-export const FOV = [ 24, 74 ], FOV0 = 60;
+export const FOV = [ 4, 74 ], FOV0 = 60; // 4 degrees: a long telephoto, fifteen times the picture it takes off with
 export const PITCH = [ - 1.45, 0.5 ];
 export const F_DIST = [ 5, 45 ], F_ELEV = [ 0.06, 1.3 ];
 export const BOARD = 'drone.fotod';

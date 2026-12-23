@@ -24,7 +24,7 @@ function build() {
 	paint( new THREE.BoxGeometry( 0.03, 0.02, 0.012 ).translate( 0.06, 0.0, 0.152 ), 0.2, 1.6, 0.4 ); // green lamps at the front
 	paint( new THREE.BoxGeometry( 0.03, 0.02, 0.012 ).translate( - 0.06, 0.0, 0.152 ), 0.2, 1.6, 0.4 );
 	paint( new THREE.BoxGeometry( 0.05, 0.02, 0.012 ).translate( 0, 0.0, - 0.152 ), 1.8, 0.15, 0.1 ); // red at the back
-	const body = new THREE.Mesh( mergeGeometries( parts.map( g => g.toNonIndexed() ) ), new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.55, metalness: 0.2 } ) );
+	const body = new THREE.Mesh( mergeGeometries( parts.map( g => g.index ? g.toNonIndexed() : g ) ), new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.55, metalness: 0.2 } ) );
 	const discs = mergeGeometries( [ [ 1, 1 ], [ - 1, 1 ], [ 1, - 1 ], [ - 1, - 1 ] ].map( ( [ sx, sz ] ) => new THREE.CircleGeometry( 0.15, 20 ).rotateX( - Math.PI / 2 ).translate( sx * 0.26, 0.066, sz * 0.26 ) ) );
 	const rot = new THREE.Mesh( discs, new THREE.MeshBasicMaterial( { color: 0x15171a, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide } ) );
 	const root = new THREE.Group(); root.add( body, rot ); root.visible = false; root.name = 'drone';
@@ -193,11 +193,11 @@ export class Drone {
 <div class="dr-top"><b class="dr-mode"></b><span class="dr-mini"></span><span class="dr-msg"></span></div>
 <div class="dr-l"><span class="ui-label">${t( 'Aku' )}</span><b class="dr-batt"></b><i class="dr-bar"><i></i></i></div>
 <div class="dr-r"><span class="ui-label">${t( 'Levi' )}</span><b class="dr-dist"></b><i class="dr-sig"><i></i><i></i><i></i><i></i><i></i></i></div>
-<div class="dr-b"><span><small>${t( 'Lennukõrgus' )}</small><b class="dr-alt"></b></span><span><small>${t( 'Kiirus' )}</small><b class="dr-v"></b></span><span><small>${t( 'Fotod' )}</small><b class="dr-n"></b></span></div>
+<div class="dr-b"><span><small>${t( 'Lennukõrgus' )}</small><b class="dr-alt"></b></span><span><small>${t( 'Kiirus' )}</small><b class="dr-v"></b></span><span><small>${t( 'Suum' )}</small><b class="dr-zoom"></b></span><span><small>${t( 'Fotod' )}</small><b class="dr-n"></b></span></div>
 <div class="dr-keys"></div>
 <div class="dr-pads"><button data-a="follow"></button><button data-a="shot">${t( 'Pilt' )}</button><button data-a="view"></button><button data-a="back">${t( 'Tagasi' )}</button></div>
 <div class="dr-stick dr-sl"><i></i></div><div class="dr-ud"><button data-h="up">▲</button><button data-h="down">▼</button></div>`;
-			this.q = Object.fromEntries( [ 'mode', 'mini', 'msg', 'batt', 'bar', 'dist', 'sig', 'alt', 'v', 'n', 'keys' ].map( k => [ k, el.querySelector( '.dr-' + k ) ] ) );
+			this.q = Object.fromEntries( [ 'mode', 'mini', 'msg', 'batt', 'bar', 'dist', 'sig', 'alt', 'v', 'zoom', 'n', 'keys' ].map( k => [ k, el.querySelector( '.dr-' + k ) ] ) );
 			this.q.noise = el.querySelector( '.dr-noise' ); this.q.bF = el.querySelector( '[data-a=follow]' ); this.q.bV = el.querySelector( '[data-a=view]' );
 
 		}
@@ -227,6 +227,7 @@ export class Drone {
 		q.noise.style.opacity = this.view ? Math.max( 0, Math.min( 0.85, ( s.dist / C.RANGE - C.WEAK ) / ( 1 - C.WEAK ) * 0.85 ) ).toFixed( 2 ) : 0;
 		q.alt.textContent = Math.round( s.alt ) + ' m';
 		q.v.textContent = Math.round( s.speed * 3.6 ) + ' km/h';
+		{ const z = Math.tan( C.FOV0 * Math.PI / 360 ) / Math.tan( s.fov * Math.PI / 360 ); q.zoom.textContent = ( z < 9.95 ? z.toFixed( 1 ) : z.toFixed( 0 ) ).replace( '.', ',' ) + 'x'; }
 		q.n.textContent = this.found.size + ' / ' + C.TARGETS.length;
 		if ( this.msgT && performance.now() > this.msgT ) { q.msg.textContent = ''; this.msgT = 0; }
 		const k = s.mode + ( this.view ? 1 : 0 ) + ( this.padOn ? 'p' : 'k' );
@@ -235,7 +236,7 @@ export class Drone {
 			this.keysFor = k;
 			const K = this.padOn
 				? ( s.mode === 'pilot' ? [ [ 'L', 'lenda' ], [ 'R', 'vaata' ], [ 'RT LT', 'üles alla' ], [ 'LB RB', 'suum' ], [ 'A', 'pilt' ], [ 'X', 'järgne mulle' ], [ 'B', 'tagasi autosse' ] ] : [ [ 'R', 'tiiruta' ], [ 'D-pad ↓', 'pilt' ], [ 'RB', 'vaade' ], [ 'X', 'seistes: juhi ise' ] ] )
-				: ( s.mode === 'pilot' ? [ [ 'WASD', 'lenda' ], [ 'Hiir', 'vaata' ], [ 'E Q', 'üles alla' ], [ 'Shift', 'kiiremini' ], [ 'Rullik', 'suum' ], [ 'Enter', 'pilt' ], [ 'F', 'järgne mulle' ], [ 'T', 'tagasi autosse' ] ] : [ [ 'Parem hiireklahv', 'tiiruta' ], [ 'Rullik', 'kaugus' ], [ 'Enter', 'pilt' ], [ 'F', 'juhi ise' ], [ 'C', 'vaade' ], [ 'T', 'tagasi autosse' ] ] );
+				: ( s.mode === 'pilot' ? [ [ 'WASD', 'lenda' ], [ 'Hiir', 'vaata' ], [ 'E Q', 'üles alla' ], [ 'Shift', 'kiiremini' ], [ 'Rullik', 'suum' ], [ 'Enter', 'pilt' ], [ 'F', 'järgne mulle' ], [ 'I', 'pööra üles-alla' ], [ 'T', 'tagasi autosse' ] ] : [ [ 'Parem hiireklahv', 'tiiruta' ], [ 'Rullik', 'kaugus' ], [ 'Enter', 'pilt' ], [ 'F', 'juhi ise' ], [ 'C', 'vaade' ], [ 'T', 'tagasi autosse' ] ] );
 			q.keys.innerHTML = s.mode === 'home' ? '' : K.filter( r => this.view || r[ 1 ] !== 'pilt' ).map( ( [ a, b ] ) => `<span><kbd>${a}</kbd>${t( b )}</span>` ).join( '' );
 			q.bF.textContent = t( s.mode === 'follow' ? 'Juhi ise' : 'Järgne mulle' );
 			el.querySelector( '[data-a=shot]' ).style.display = this.view ? '' : 'none';

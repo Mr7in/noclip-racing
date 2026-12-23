@@ -18,7 +18,7 @@ export const SAVE_KEYS = [
 	'car', 'colors', 'rims', 'wheels', 'stance', 'aero', 'shops', 'shopAsked', 'engine', 'height', 'tune', 'parts', 'partsShown', 'unlocksShown', 'xpkeep', 'starter',
 	// progress the server does not hold elsewhere: onboarding, districts, the courier and Polt, the daily run, fuel, battery,
 	// dirt, drift zones, jumps, football, speed cameras, Boonusklass, lifetime numbers
-	'played', 'onb', 'distDone', 'acp', 'sess', 'cour', 'courBest', 'courR', 'polt', 'daily', 'tank', 'batt', 'dirt1', 'dz1', 'jumps', 'sj1', 'sjs1', 'hp1', 'fb1', 'fbg', 'drift', 'cams', 'evday', 'life', 'bk', 'ach', 'achs', 'drone1', 'drone.n',
+	'played', 'onb', 'distDone', 'acp', 'sess', 'cour', 'courBest', 'courR', 'polt', 'daily', 'tank', 'batt', 'dirt1', 'dz1', 'jumps', 'sj1', 'sjs1', 'hp1', 'fb1', 'fbg', 'drift', 'cams', 'evday', 'life', 'bk', 'ach', 'achs', 'drone1', 'drone.n', 'droneInv',
 ];
 const PREFIX = [ 'plate.' ]; // every car's number plate (car.js writes tsoit2.plate.<id>)
 // these change all the time while driving: sent at most every two minutes (and when the page is put away)
