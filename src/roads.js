@@ -4858,12 +4858,15 @@ export class Roads {
 			const g = piece[ 0 ], street = piece[ 1 ], pts = [];
 			for ( let k = 2; k + 1 < piece.length; k += 2 ) pts.push( [ piece[ k ], piece[ k + 1 ] ] );
 			if ( pts.length < 2 ) continue;
-			const hg = g / 2 + 0.036;
+			// the zoo's children's railway (src/zootrain.js): the map gives it the tram's gauge, the real one is a narrow toy track
+			const toy = pts[ 0 ][ 0 ] < - 4440 && pts[ 0 ][ 0 ] > - 4525 && pts[ 0 ][ 1 ] > 1295 && pts[ 0 ][ 1 ] < 1370;
+			const hg = toy ? 0.32 : g / 2 + 0.036, bedW = toy ? 0.55 : 1;
 			if ( ! street ) {
 
 				// ballast bed and sleepers
-				B.gravel.strip( pts, - hg - 1.0, hg + 1.0, 0.085, 3 );
-				for ( let k = 0; k + 1 < pts.length; k ++ ) fillSeg( pts[ k ][ 0 ], pts[ k ][ 1 ], pts[ k + 1 ][ 0 ], pts[ k + 1 ][ 1 ], hg + 1.0, 3 );
+				if ( toy ) B.gravel.strip( pts, - hg - bedW, hg + bedW, 0.085, 3 );
+				else B.gravel.strip( pts, - hg - 1.0, hg + 1.0, 0.085, 3 );
+				for ( let k = 0; k + 1 < pts.length; k ++ ) fillSeg( pts[ k ][ 0 ], pts[ k ][ 1 ], pts[ k + 1 ][ 0 ], pts[ k + 1 ][ 1 ], hg + bedW, 3 );
 				for ( const r of runs( pts, ( x, z, sd ) => true, 0.65 ) ) for ( let k = 0; k + 1 < r.length; k ++ ) {
 
 					const ax = r[ k + 1 ][ 0 ] - r[ k ][ 0 ], az = r[ k + 1 ][ 1 ] - r[ k ][ 1 ], l = Math.hypot( ax, az ) || 1;
@@ -4873,7 +4876,8 @@ export class Roads {
 					const x0 = r[ k ][ 0 ], z0 = r[ k ][ 1 ], cx = az / l, cz = - ax / l, e = hg + 1.0;
 					const yL = W.heightSmooth( x0 + cx * e, z0 + cz * e ), yR = W.heightSmooth( x0 - cx * e, z0 - cz * e );
 					const bedY = ( x, z ) => { const t = ( ( x - x0 ) * cx + ( z - z0 ) * cz ) / ( 2 * e ) + 0.5; return yR + ( yL - yR ) * t; };
-					B.sleeper.rect( x0, z0, ax / l, az / l, 0.12, hg + 0.32, 0.14, bedY );
+					if ( toy ) B.sleeper.rect( x0, z0, ax / l, az / l, 0.12, hg + 0.2, 0.14, bedY );
+					else B.sleeper.rect( x0, z0, ax / l, az / l, 0.12, hg + 0.32, 0.14, bedY );
 
 				}
 

@@ -534,6 +534,13 @@ def piritasild():
         for g in (1, -1):
             b = P(u, v + g * .28); L.turn(b, [(.11, 0), (.075, 9.2)], 6, MA, 'flat', o=L.body); L.bar(b + up * 9.15, b + V * g * 3.9 + up * 11.1, .09, MA); L.bar(b + V * g * 3.8 + up * 11.1, b + V * g * 4.8 + up * 11.25, .2, 0x4a4d50)
         L.bar(P(u, v - .28, 6), P(u, v + .28, 6), .06, MA); L.bar(P(u, v - 1.1, 7), P(u, v + 1.1, 7), .04, MA)
+    # the abutments: the map leaves a 2..3 m gap between the deck's end and the bank on the north-east side (holes in the median and in both footways); a slab
+    # a little under the streets with its side walls closes it (the ground there: src/landmarks.js abutment)
+    for u0, u1 in ((53.5, 58), (58, 64)):
+        A = lambda u, v, y=0: C + U * u + V * v + up * (5.585 - (u - 53.5) * .009 + y)
+        for v0, v1, k, kd, dy in ((-15.3, -11.4, PV, 'slab', 0), (-11.4, -2.9, 0x4a4b4d, 'flat', -.05), (-2.9, 2.9, PV, 'slab', 0), (2.9, 11.4, 0x4a4b4d, 'flat', -.05), (11.4, 15.4, PV, 'slab', 0)):
+            L.det.poly([A(u0, v0, dy), A(u1, v0, dy), A(u1, v1, dy), A(u0, v1, dy)], up, kd == 'slab' and 0xa19d93 or k, kd)
+        for g, e in ((1, 15.4), (-1, 15.3)): L.body.poly([A(u0, g * e, -4.6), A(u1, g * e, -4.6), A(u1, g * e, .12), A(u0, g * e, .12)], V * g, CO, 'concrete'); L.body.poly([A(u0, g * e, .12), A(u1, g * e, .12), A(u1, g * (e - .3), .12), A(u0, g * (e - .3), .12)], up, CO, 'concrete')
     return L
 
 def keilajogi():
@@ -572,10 +579,11 @@ ALL['piritasild'] = piritasild
 ALL['keilajogi'] = keilajogi
 ALL['obelisk'] = obelisk
 ALL['teekond'] = teekond
-import song
+import song, town2
 ALL['laululava'] = song.stage
 ALL['tuletorn'] = song.firetower
 ALL['raaditorn'] = song.radiotower
 ALL['vaanasild'] = song.vaana
 ALL['ripp1'] = lambda: rippsild('ripp1', (-25468, 4571), (-25460, 4602), 10.72, 10.24, .42)  # on the map's own decks
 ALL['ripp2'] = lambda: rippsild('ripp2', (-25199, 4874), (-25205.5, 4897.5), 21.47, 21.33, 0)
+ALL.update(town2.ALL)

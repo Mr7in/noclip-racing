@@ -38,3 +38,12 @@ paths:
   After a change run a check that street points near the landmark keep 1 m to `W.closest` (done for all 25, 23 Dec 2026: no street newly blocked).
 - Seen in pictures, 23 Dec 2026: TV tower, Maarjamäe, Vabaduse väljak with its church and column, Raekoja plats. The song stage and the Vääna-Jõesuu bridge were passed the same night and were
   both plainly wrong (Martin, next morning): **a review means the game's picture beside photographs of the real place from the same side**, never the picture alone. Not reviewed: the shopping centres (rebuilt the day before); Järve keskus has no facade of its own yet.
+
+## Martin's list of 23 Dec 2026: scripts/landmarks/town2.py
+- **In here** (his order overrides the map freeze, as above): bussijaam2 (platform roofs, Lux Express coaches), elron (orange FLIRTs at Balti jaam), trammid (7 trams, places in trammid.json: only tracks under the open
+  sky, the map's own hall covers the others), trollid (places in trollipark.json, written by scripts/trollipark/places.mjs), viru, olympia, turg (Balti jaama turg), toll (Suur Tõll), vanapagan (officially "Kalevipoeg",
+  Glehn's), marjaplatvorm (the seaside platforms over Pirita tee), eestilipud (the memorial's car park), speedway (wall, catch fence, banks, stand, pylon).
+- `Car` in town2.py makes any long vehicle from a plan, two leans and a colour-by-height function; `label( o, put, n, txt )` writes on a frame: **a text on a face whose normal is -nn needs -r**, else it reads mirrored.
+- Pirita sild: `abutment()` in landmarks.js closes the ground at the north-east end; the slabs are in specs.py. Kloostrimetsa's tape on the bridge: scripts/tracks/pirita-tape.py, run after dress.py.
+- **Guesses**: Suur Tõll's funnel colours and deckhouses, the flags' number and places, Kalevipoeg's looks beyond his outline, the market's window rhythm. Nothing was copied from a photo: orthophoto, lidar, facade views, press pictures.
+- Wikimedia Commons answers 429 after a handful of requests from the workspace: do not hammer it.

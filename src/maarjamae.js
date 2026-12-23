@@ -10,6 +10,9 @@ import D from './maarjamae-data.json';
 // world's ground is masked there) on 0.5 m cells, the stands one smooth sheet whose texture draws the rows of steps (v = height),
 // a face wherever two cells part by 2 m+, solid where it is a wall. Over 3 m in from our edge the heights blend into the world's ground.
 
+// the plaza's edge over Pirita tee's slope hangs free (landmark 'marjaplatvorm' draws the concrete): no faces of the grid there, they stood as a ragged curtain
+const EDGE = [ 4031.6, - 2160.2, 4012, - 2181.4, 3999, - 2194.2, 3989.8, - 2172.9, 3980.6, - 2150.3, 3995, - 2138.6, 4015, - 2121.2 ];
+const onEdge = ( x, z ) => { for ( let k = 0; k + 3 < EDGE.length; k += 2 ) { const ax = EDGE[ k ], az = EDGE[ k + 1 ], dx = EDGE[ k + 2 ] - ax, dz = EDGE[ k + 3 ] - az, L = dx * dx + dz * dz, t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / L ) ); if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < 2.6 ) return true; } return false; };
 const X0 = D.x0, Z0 = D.z0, NX = D.nx, NZ = D.nz, R = D.r || 1, CX = 4028, CZ = - 2156, NEAR = 650, SHOW = 1100;
 const LH = new Float32Array( NX * NZ ), CL = new Uint8Array( NX * NZ ), BL = new Float32Array( NX * NZ );
 for ( let k = 0; k < NX * NZ; k ++ ) { LH[ k ] = D.h[ k ] / 10; CL[ k ] = + D.c[ k ]; }
@@ -292,7 +295,7 @@ export class Maarjamae {
 				if ( dmax < ( own( ii, jj ) ? 0.01 : 0.05 ) ) continue;
 				if ( dmax > 0.45 || CL[ k ] === 2 || ( own( ii, jj ) && CL[ jj * NX + ii ] === 2 ) ) {
 
-					face( cP, cC, dmax > 0.45 ? WALL : shade( Math.min( y0, o0 ), k ), x0, z0, x1, z1, y0, y1, o0, o1 );
+					if ( dmax < 1.5 || ! onEdge( ( x0 + x1 ) / 2, ( z0 + z1 ) / 2 ) ) face( cP, cC, dmax > 0.45 ? WALL : shade( Math.min( y0, o0 ), k ), x0, z0, x1, z1, y0, y1, o0, o1 );
 					if ( dmax > 0.7 ) face( sP, null, null, x0, z0, x1, z1, Math.max( y0, o0 ), Math.max( y1, o1 ), Math.min( y0, o0 ) - 0.3, Math.min( y1, o1 ) - 0.3 );
 
 				} else face( cP, cC, WALL, x0, z0, x1, z1, y0, y1, o0, o1 ); // a low lip between ground cells or to the world's ground: a concrete edge

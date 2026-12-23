@@ -94,3 +94,6 @@ big map plus one turn card at the top of the screen, **nothing is drawn on the s
 - Hand list (node, routes through named places): Toompea (Toompuiestee > Wismari > Toompea > Lossi plats), Falgi tee one way,
   Smuuli / Laagna, Haabersti ring, Kristiine, Tartu mnt's median gap as one turn round. Read as a driver would: they hold.
 - Not done: driving a route by hand; the card on a real phone.
+
+## The nearest street: op `street` (23 Dec 2026)
+- `nav.nearestStreet( x, z )` -> { x, z, yaw, d } on the right-hand lane. A trip from the big map (`mapTrip`) lands there: it used to put the car inside a house. The spawn search also skips spots under a roof.

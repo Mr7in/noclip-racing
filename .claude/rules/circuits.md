@@ -390,3 +390,9 @@ paths:
   (415 k against 363 k). Only within 120 m of a paddock; the perf gate's three places have none.
 - Which real team stands where: dress.py `lteams` a circuit (by the order the places are found), stuntpark two; each real team at
   three paddocks.
+
+## Hipodroomi Speedway (23 Dec 2026; Martin: "Hipodroomi peale ehita Hipodroomi Speedway")
+- An invented track on a real place: 1 000 m, 14 m wide, straights 236 m, bends R 84 banked 8 deg (1.97 m), anticlockwise. The south bend is the trotting track's own; the real north half is a building site by now, the map has a field.
+- scripts/tracks/speedway.py -> src/speedway-data.json; class src/speedway.js on kart-track.js (id `speedway`), its infield lawn and grass surface there; wall, fence, banks' backs, stand and pylon = landmark `speedway` (town2.py).
+  Two 12 m gaps in the wall, one on each straight. `sl` = crossfall per metre to the left, so a bank to the left bend is negative.
+- Checked: `TRACK=speedway python3 scripts/tracks/kart-drive.py rally`: two laps and one in reverse count (40.2 s flying, driver capped at 108 km/h), nothing hit.

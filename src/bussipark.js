@@ -90,6 +90,17 @@ const ONE = new THREE.Vector3( 1, 1, 1 );
 
 export class Bussipark {
 
+	// what is this yard's own (src/trollipark.js is built on this class with a course and a yard of its own)
+	get D() { return COURSE; }
+	get C() { return CENTRE; }
+	path() { return coursePath(); }
+	busList() { return allBuses(); }
+	corners() { return [ [ - 4700, 3020 ], [ - 4560, 2940 ], [ - 4440, 2870 ], [ - 4520, 3150 ], [ - 4640, 2920 ] ]; }
+	inWash( x, z ) { const dx = x - WASH.o[ 0 ], dz = z - WASH.o[ 1 ], a = dx * WU[ 0 ] + dz * WU[ 1 ]; return a > - 1 && a < WASH.len + 1 && Math.abs( dx * WASH.n[ 0 ] + dz * WASH.n[ 1 ] - 10 ) < 10; }
+	buildYard() { this.buildCanopies(); this.buildWash(); this.buildRamps(); this.buildCourse(); this.busSolids(); this.loadBuses(); }
+	words( D, K, word, toe ) { return [ word( 'SLAALOM', ...D.slalom[ 0 ], 24 ), word( 'HÜPE', ...toe( K[ 0 ] ), 14 ), word( '360°', ...D.posts.x1, 26 ), word( 'PESULA', ...w( - 34, WASH.lanes[ 1 ] ), 0 ),
+		word( 'HÜPE', ...toe( K[ 1 ] ), 14 ), word( 'SÕÕRIK', - 4447, 2851, 4 ), word( 'FINAAL', ...toe( K[ 2 ] ), 16 ) ]; }
+
 	constructor( world, scene ) {
 
 		this.world = world;
@@ -101,26 +112,26 @@ export class Bussipark {
 		this.vehicle = null; this.onCone = null;
 		this.posts = [];
 		this.solids = []; // [ bounds tree, box ]: buses, canopy posts and roofs, the wash hall's walls
-		this.buses = allBuses();
+		this.buses = this.busList();
 		this.lodT = 0; this.hiSet = '';
 		this.hook();
 
 	}
 
 	// the yard's height: what the buses, the cones and the paint stand on (the ramps not counted)
-	y0( x, z ) { return this.world.ground( x, z, 1e4 ) - ( kickAt( COURSE.kickers, x, z ) || 0 ); }
+	y0( x, z ) { return this.world.ground( x, z, 1e4 ) - ( kickAt( this.D.kickers, x, z ) || 0 ); }
 	hY( x, z ) { return this.world.ground( x, z, 1e4 ); }
 
 	hook() {
 
 		const W = this.world, me = this;
 		const ground = W.ground.bind( W ), treesNear = W.treesNear.bind( W ), closest = W.closest.bind( W );
-		const near = ( x, z ) => Math.abs( x - CENTRE.x ) < 320 && Math.abs( z - CENTRE.y ) < 280;
+		const near = ( x, z ) => Math.abs( x - me.C.x ) < 320 && Math.abs( z - me.C.y ) < 280;
 		W.ground = ( x, z, yRef ) => {
 
 			const g = ground( x, z, yRef );
 			if ( ! near( x, z ) ) return g;
-			const k = kickAt( COURSE.kickers, x, z ); // the trailers stand on the yard
+			const k = kickAt( me.D.kickers, x, z ); // the trailers stand on the yard
 			return k === null ? g : g + k;
 
 		};
@@ -169,20 +180,20 @@ export class Bussipark {
 
 	}
 
-	pending( x, z ) { return this.state !== 2 && Math.hypot( x - CENTRE.x, z - CENTRE.y ) < 330; }
+	pending( x, z ) { return this.state !== 2 && Math.hypot( x - this.C.x, z - this.C.y ) < 330; }
 
 	update( dt, x, z ) {
 
-		const d = Math.hypot( x - CENTRE.x, z - CENTRE.y );
+		const d = Math.hypot( x - this.C.x, z - this.C.y );
 		if ( d < BUILD_R && this.state === 0 ) {
 
 			// the yard's streets carry its heights: wait for them at the corners of the yard and in the middle
-			const R = this.world.roads, P = [ [ - 4700, 3020 ], [ - 4560, 2940 ], [ - 4440, 2870 ], [ - 4520, 3150 ], [ - 4640, 2920 ] ];
+			const R = this.world.roads, P = this.corners();
 			const ready = R && P.every( ( [ px, pz ] ) => { const r = R.rasterAt( px, pz ); return r && r[ 0 ].shaped; } );
 			if ( ready ) {
 
 				this.state = 1;
-				try { this.buildCanopies(); this.buildWash(); this.buildRamps(); this.buildCourse(); this.busSolids(); this.loadBuses(); } catch ( e ) { console.warn( 'bussipark', e ); }
+				try { this.buildYard(); } catch ( e ) { console.warn( 'bussipark', e ); }
 				this.courseDone = true;
 				this.state = 2;
 
@@ -325,7 +336,7 @@ export class Bussipark {
 	buildRamps() {
 
 		const G = [];
-		for ( const k of COURSE.kickers ) {
+		for ( const k of this.D.kickers ) {
 
 			const N = 10, hw = k.w / 2, P = [], K = [];
 			const at = ( u, v, h ) => { const x = k.x + k.dx * ( u - k.len ) - k.dz * v, z = k.z + k.dz * ( u - k.len ) + k.dx * v; return [ x, this.y0( x, z ) + h, z ]; };
@@ -411,18 +422,17 @@ export class Bussipark {
 	// ---------- the course ----------
 	buildCourse() {
 
-		const C = coursePath(), n = C.length, D = COURSE, hY = ( x, z ) => this.hY( x, z ), y0 = ( x, z ) => this.y0( x, z );
+		const C = this.path(), n = C.length, D = this.D, hY = ( x, z ) => this.hY( x, z ), y0 = ( x, z ) => this.y0( x, z );
 		const idx = ( x, z ) => { let k = 0, bd = Infinity; C.forEach( ( p, i ) => { const d = ( p[ 0 ] - x ) ** 2 + ( p[ 1 ] - z ) ** 2; if ( d < bd ) { bd = d; k = i; } } ); return k; };
 		// a word on the line `back` metres before the path point nearest ( x, z ), read in the driving direction
 		const word = ( text, x, z, back, h ) => { const k = Math.max( 0, idx( x, z ) - Math.round( back / 3 ) ), p = C[ k ], q = C[ Math.min( n - 1, k + 1 ) ]; return { text, x: p[ 0 ], z: p[ 1 ], dx: q[ 0 ] - p[ 0 ], dz: q[ 1 ] - p[ 1 ], h }; };
 		const K = D.kickers, toe = k => [ k.x - k.dx * k.len, k.z - k.dz * k.len ];
-		const inWash = ( x, z ) => { const dx = x - WASH.o[ 0 ], dz = z - WASH.o[ 1 ], a = dx * WU[ 0 ] + dz * WU[ 1 ]; return a > - 1 && a < WASH.len + 1 && Math.abs( dx * WASH.n[ 0 ] + dz * WASH.n[ 1 ] - 10 ) < 10; };
-		const flat = this.y0( ...w( WASH.len / 2, 10 ) );
+		const inWash = ( x, z ) => this.inWash( x, z );
+		const flat = D === COURSE ? this.y0( ...w( WASH.len / 2, 10 ) ) : 0;
 		const V = buildVigur( { path: C, y0: ( x, z ) => inWash( x, z ) ? flat + 0.04 : y0( x, z ), yAt: ( x, z ) => inWash( x, z ) ? flat + 0.04 : hY( x, z ),
 			open: true, stop: { x: C[ n - 1 ][ 0 ], z: C[ n - 1 ][ 1 ], yaw: Math.atan2( C[ n - 1 ][ 0 ] - C[ n - 2 ][ 0 ], C[ n - 1 ][ 1 ] - C[ n - 2 ][ 1 ] ) },
 			kickers: K,
-			labels: [ { text: 'START', x: C[ 2 ][ 0 ], z: C[ 2 ][ 1 ], dx: C[ 3 ][ 0 ] - C[ 2 ][ 0 ], dz: C[ 3 ][ 1 ] - C[ 2 ][ 1 ] }, word( 'SLAALOM', ...D.slalom[ 0 ], 24 ), word( 'HÜPE', ...toe( K[ 0 ] ), 14 ), word( '360°', ...D.posts.x1, 26 ), word( 'PESULA', ...w( - 34, WASH.lanes[ 1 ] ), 0 ),
-				word( 'HÜPE', ...toe( K[ 1 ] ), 14 ), word( 'SÕÕRIK', - 4447, 2851, 4 ), word( 'FINAAL', ...toe( K[ 2 ] ), 16 ) ] } );
+			labels: [ { text: 'START', x: C[ 2 ][ 0 ], z: C[ 2 ][ 1 ], dx: C[ 3 ][ 0 ] - C[ 2 ][ 0 ], dz: C[ 3 ][ 1 ] - C[ 2 ][ 1 ] }, ...this.words( D, K, word, toe ) ] } );
 		this.group.add( V.group );
 		this.posts.push( ...V.posts );
 		// the start line (chequered) across the lane

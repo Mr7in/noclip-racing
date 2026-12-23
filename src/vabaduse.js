@@ -9,8 +9,8 @@ import { buildFlags } from './flags.js';
 //   - the War of Independence Victory Column (2009): a 23.5 m shaft of frosted glass plates with the Cross of Liberty on top,
 //     on its granite terrace on the slope of Harjumägi, five Estonian flags, the stair down to the square, the retaining walls
 //   - the square: pale granite slabs, the dark band that marks the outline of the old bastion, the strip of setts, the steps down
-//     to the glass hall on the south side, nine 18 m light masts along the east edge
-//   - the glass hall and the bus stop "Vabaduse väljak" along its street front (OSM shelter 1091322874)
+//     into the sunken south end, nine 18 m light masts along the east edge
+//   - the bus stop "Vabaduse väljak": a glass canopy along the street over the sunken end (OSM shelter 1091322874)
 //   - Jaani kirik (St John's, 1867): every part OSM maps (heights, roofs), yellow plaster, white trim, the tower and its spire
 //   - the Estonian and Ukrainian flag on the front of Vabaduse väljak 10 (a banner since 2022, ERR 11 Jun 2026)
 //   - the mouth of Harju tänav: setts, the low walls of the ruin garden
@@ -60,8 +60,25 @@ const LAWN = [ [ 171.3, 313.1 ], [ 173.0, 313.6 ], [ 178.2, 315.0 ], [ 178.9, 31
 const ST_B = [ 194.2, 299.8 ], ST_N = [ - 0.9568, - 0.2907 ], ST_RUN = 6.99, ST_D = [ - 0.2907, 0.9568 ];
 // the ramp down to the car park: from the parking lot (south-west end) to the trench's floor
 const RA = [ 167.4, 340.4 ], RB = [ 183.6, 322.6 ], RA_Y = 19.0, RB_Y = 13.4;
-// the glass hall over the sunken end of the square and the bus stop along its street front (ways 95258785, 1091322874)
-const HALL_N = [ [ 206.6, 376.8 ], [ 252.6, 381.1 ] ], HALL_S = [ [ 206.1, 385.9 ], [ 252.5, 391.6 ] ], STOP_S = [ [ 206.4, 389.0 ], [ 251.4, 395.3 ] ];
+// the sunken south end of the square, open to the sky (Martin, 23 Dec 2026: "katki ja valesti tehtud"; it used to be one big glass hall). Read off the 1 m
+// lidar (median of 5 m, 588542 dsm) and the 2023 orthophoto: broad steps fan down from the square to 13.6 m, 4.7 m under the street; walls on three
+// sides; the bus stop is a 46 m glass canopy along the pavement (OSM shelter 1091322874) with a glass wall towards the drop.
+const PIT_X = [ 206.4, 252.8 ], PIT_Z0 = 346, PIT_S = x => 385.9 + ( x - 206.1 ) * 0.1229;
+const PIT_H = [ // x 208, 212 .. 252; z 344, 348 .. 380 (metres; NaN-free, the masts' cells filled by hand)
+	[ 18.1, 17.9, 17.8, 17.8, 17.7, 17.7, 17.6, 17.5, 17.4, 17.4, 17.4, 17.3 ], [ 18.1, 17.9, 17.8, 17.8, 17.7, 17.6, 17.6, 17.5, 17.4, 17.3, 17.3, 17.2 ],
+	[ 18.0, 17.9, 17.8, 17.7, 17.7, 17.6, 17.5, 17.2, 16.9, 16.9, 16.9, 16.9 ], [ 17.9, 17.9, 17.8, 17.7, 17.6, 17.2, 16.9, 16.5, 16.4, 16.4, 16.4, 16.4 ],
+	[ 18.0, 17.9, 17.7, 17.3, 16.9, 16.5, 16.2, 16.0, 16.0, 15.9, 15.9, 15.8 ], [ 17.8, 17.3, 16.9, 16.5, 16.1, 15.8, 15.7, 15.6, 15.5, 15.4, 15.3, 15.2 ],
+	[ 17.2, 16.5, 16.1, 15.8, 15.4, 15.2, 15.1, 15.1, 15.0, 14.9, 14.7, 14.6 ], [ 16.2, 15.8, 15.4, 15.0, 14.8, 14.7, 14.5, 14.5, 14.3, 14.3, 14.2, 14.1 ],
+	[ 15.4, 15.0, 14.6, 14.3, 14.2, 14.2, 14.1, 14.0, 13.8, 13.8, 13.8, 13.7 ], [ 14.6, 14.2, 13.9, 13.8, 13.7, 13.7, 13.7, 13.6, 13.6, 13.6, 13.6, 13.6 ], [ 14.0, 13.8, 13.7, 13.6, 13.6, 13.6, 13.6, 13.6, 13.6, 13.6, 13.6, 13.6 ],
+];
+function pitY( x, z ) {
+
+	if ( x < PIT_X[ 0 ] || x > PIT_X[ 1 ] || z < PIT_Z0 || z > PIT_S( x ) + 0.3 ) return null;
+	const u = Math.max( 0, Math.min( 10.999, ( x - 208 ) / 4 ) ), v = Math.max( 0, Math.min( 9.999, ( z - 344 ) / 4 ) ), i = Math.floor( u ), j = Math.floor( v ), a = u - i, b = v - j;
+	return ( PIT_H[ j ][ i ] * ( 1 - a ) + PIT_H[ j ][ i + 1 ] * a ) * ( 1 - b ) + ( PIT_H[ j + 1 ][ i ] * ( 1 - a ) + PIT_H[ j + 1 ][ i + 1 ] * a ) * b;
+
+}
+const HALL_S = [ [ 206.1, 385.9 ], [ 252.5, 391.6 ] ], STOP_S = [ [ 206.4, 389.0 ], [ 251.4, 395.3 ] ];
 // light masts (OSM street_lamp, height 18, lamp_type led, direction 270: the arm over the square)
 const MASTS = [ [ 253.9, 294.2 ], [ 254.0, 306.6 ], [ 254.2, 318.3 ], [ 254.5, 330.4 ], [ 254.8, 342.3 ], [ 254.8, 354.4 ], [ 255.4, 366.2 ], [ 254.8, 379.7 ], [ 255.5, 390.5 ] ];
 // the flagpoles on the terrace (OSM man_made=flagpole, country EE, lit)
@@ -141,7 +158,7 @@ function coverCell( x, z ) {
 			const cx = x0 + a + 0.5, cz = z0 + b + 0.5;
 			if ( ! inPoly( SQ, cx, cz ) && ! touch( x0 + a, z0 + b ) && ! inLawn( cx, cz ) ) continue;
 			if ( inPoly( WELL, cx, cz ) || inPoly( TRENCH, cx, cz ) || inPoly( STAIRS, cx, cz ) || inPoly( STAIRS2, cx, cz ) ) continue;
-			if ( cz > HALL_N[ 0 ][ 1 ] + ( cx - HALL_N[ 0 ][ 0 ] ) * 0.093 && cx > 205 && cx < 254 ) continue;
+			if ( cz > PIT_S( cx ) + 0.6 && cx > PIT_X[ 0 ] && cx < PIT_X[ 1 ] ) continue; // (the pavement of the bus stop is the map's)
 			COVER[ b * ( x1 - x0 ) + a ] = 1;
 
 		}
@@ -173,13 +190,13 @@ export function clearAt( x, z ) {
 	if ( ownY( x, z ) !== null ) return true;
 	if ( x > 270 && inPoly( CHURCH_HULL, x, z ) ) return true;
 	for ( const m of MASTS ) if ( Math.abs( x - m[ 0 ] ) < 2.5 && Math.abs( z - m[ 1 ] ) < 2.5 ) return true;
-	if ( z > 375 && x > 204 && x < 254 && z < 397 ) return true;
+	if ( z > PIT_Z0 && x > 204 && x < 254 && z < 397 ) return true;
 	return false;
 
 }
 
 // the map's own surfaces (base map squares, footways) are not drawn where we lay our own ground
-export function ownAt( x, z ) { return ownY( x, z ) !== null || inLawn( x, z ); }
+export function ownAt( x, z ) { return ownY( x, z ) !== null || inLawn( x, z ) || pitY( x, z ) !== null; }
 
 // ---------- textures ----------
 function canvasTex( w, h, draw, repeat = true ) {
@@ -221,8 +238,13 @@ function squareTex() {
 		const sx0 = X( SETTS[ 0 ] ), sx1 = X( SETTS[ 1 ] );
 		c.fillStyle = '#8f8b84'; c.fillRect( sx0, 0, sx1 - sx0, H );
 		for ( let y = 0; y < H; y += 2.4 ) for ( let x = sx0 + ( ( y / 2.4 ) % 2 ) * 1.2; x < sx1; x += 2.4 ) { const l = 0.75 + rnd() * 0.45; c.fillStyle = `rgb(${ 150 * l | 0 },${ 145 * l | 0 },${ 138 * l | 0 })`; c.fillRect( x, y, 2, 2 ); }
-		// the steps down to the glass hall: risers every 0.75 m between the stair (way 136279281) and the east wall
-		for ( let z = 352.5; z < 377.5; z += 0.75 ) { c.fillStyle = 'rgba(70,70,68,0.55)'; c.fillRect( X( 207 ), Z( z ), X( 252 ) - X( 207 ), 3 ); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect( X( 207 ), Z( z ) + 3, X( 252 ) - X( 207 ), 2 ); }
+		// the steps down into the sunken end: a riser every 0.16 m of height, so they fan out as the real ones do
+		for ( let y = 17.2; y > 13.7; y -= 0.16 ) {
+
+			const Q = []; for ( let x = 206.4; x <= 252.9; x += 0.5 ) { let z = PIT_Z0; while ( z < 385 && pitY( x, z ) > y ) z += 0.1; if ( z > PIT_Z0 + 0.2 && z < 384.9 ) Q.push( [ X( x ), Z( z ) ] ); }
+			for ( const [ col, w, o ] of [ [ 'rgba(62,62,60,0.75)', 3.2, 0 ], [ 'rgba(255,255,255,0.4)', 1.6, - 2.6 ] ] ) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); Q.forEach( ( p, i ) => i ? c.lineTo( p[ 0 ], p[ 1 ] + o ) : c.moveTo( p[ 0 ], p[ 1 ] + o ) ); c.stroke(); }
+
+		}
 		// the terrace and the stair: dark grey granite
 		c.fillStyle = '#717376';
 		for ( const Q of [ TERRACE ] ) { c.beginPath(); Q.forEach( ( p, i ) => i ? c.lineTo( X( p[ 0 ] ), Z( p[ 1 ] ) ) : c.moveTo( X( p[ 0 ] ), Z( p[ 1 ] ) ) ); c.fill(); }
@@ -525,6 +547,7 @@ export class Vabaduse {
 
 		}
 
+		if ( own ) for ( let x = 206; x < 253; x ++ ) for ( let z = PIT_Z0; z < 393; z ++ ) if ( pitY( x + 0.5, z + 0.5 ) !== null ) out.push( [ x + 0.5, z + 0.5 ] );
 		return out;
 
 	}
@@ -540,7 +563,7 @@ export class Vabaduse {
 			return y > - Infinity ? y : this.base( x, z );
 
 		}
-		const o = ownY( x, z );
+		const o = ownY( x, z ) ?? pitY( x, z );
 		if ( o !== null ) return o;
 		const b = Math.max( this.base( x, z ), this.world.height( x, z ) + 0.03 );
 		return inLawn( x, z ) ? Math.max( b, P2_Y ) : b;
@@ -578,6 +601,7 @@ export class Vabaduse {
 			clere: new THREE.MeshStandardMaterial( { map: clereTex(), vertexColors: true, roughness: 0.85, emissive: 0x1c1608, side: THREE.DoubleSide } ),
 			tower: new THREE.MeshStandardMaterial( { map: towerTex(), vertexColors: true, roughness: 0.85, emissive: 0x1c1608, side: THREE.DoubleSide } ),
 			roof: new THREE.MeshStandardMaterial( { map: roofTex(), vertexColors: true, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide } ),
+			pane: new THREE.MeshStandardMaterial( { color: 0xa9c4b8, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false } ), // clear glass, a touch green
 			glass: new THREE.MeshStandardMaterial( { color: 0x6a9cc4, roughness: 0.08, metalness: 0.45, emissive: 0x16324a, transparent: true, opacity: 0.8 } ),
 			banner: new THREE.MeshStandardMaterial( { map: bannerTex(), roughness: 0.92, side: THREE.DoubleSide } ),
 			inscr: new THREE.MeshStandardMaterial( { map: inscriptionTex(), roughness: 0.4, metalness: 0.1 } ),
@@ -908,49 +932,64 @@ export class Vabaduse {
 
 	}
 
-	// ---------- the glass hall on the south side and the bus stop on its street front ----------
+	// ---------- the sunken end's walls, the bus stop's glass canopy along the street, the glass roof over the car park across it ----------
 	buildHall() {
 
-		const g = new Geo(), f = new Geo(), S = this.solid;
-		const [ n0, n1 ] = HALL_N, [ s0, s1 ] = HALL_S, [ t0, t1 ] = STOP_S;
-		const yn = 16.9, ys = 20.9;
-		const ySt = p => this.base( p[ 0 ], p[ 1 ] + 1.2 ); // the pavement in front
-		// glass: the roof sloping up to the street, the street front, the two ends, the low north face over the steps
-		g.quad( [ n0[ 0 ], yn, n0[ 1 ] ], [ s0[ 0 ], ys, s0[ 1 ] ], [ s1[ 0 ], ys, s1[ 1 ] ], [ n1[ 0 ], yn, n1[ 1 ] ], WHITE );
-		g.quad( [ s0[ 0 ], ySt( s0 ) - 0.2, s0[ 1 ] ], [ s1[ 0 ], ySt( s1 ) - 0.2, s1[ 1 ] ], [ s1[ 0 ], ys, s1[ 1 ] ], [ s0[ 0 ], ys, s0[ 1 ] ], WHITE );
-		g.quad( [ n0[ 0 ], 14.2, n0[ 1 ] ], [ n1[ 0 ], 14.2, n1[ 1 ] ], [ n1[ 0 ], yn, n1[ 1 ] ], [ n0[ 0 ], yn, n0[ 1 ] ], WHITE );
-		for ( const [ a, b ] of [ [ n0, s0 ], [ s1, n1 ] ] ) g.quad( [ a[ 0 ], 14.2, a[ 1 ] ], [ b[ 0 ], 14.2, b[ 1 ] ], [ b[ 0 ], ys, b[ 1 ] ], [ a[ 0 ], yn, a[ 1 ] ], WHITE );
-		this.add( g.build(), this.mats.glass, false ).renderOrder = 1;
-		// steel: mullions every 1.5 m on the front and the roof, transoms, the frame round it
-		const L = Math.hypot( s1[ 0 ] - s0[ 0 ], s1[ 1 ] - s0[ 1 ] ), n = Math.round( L / 1.5 );
+		const G = new Geo(), g = new Geo(), f = new Geo(), S = this.solid, STONE = C( 0xb9b6ad ), COPE = C( 0xd3c6ab );
+		const [ s0, s1 ] = HALL_S, [ t0, t1 ] = STOP_S, L = Math.hypot( s1[ 0 ] - s0[ 0 ], s1[ 1 ] - s0[ 1 ] ), ux = ( s1[ 0 ] - s0[ 0 ] ) / L, uz = ( s1[ 1 ] - s0[ 1 ] ) / L;
+		const mix = ( a, b, t ) => [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t ];
+		// a wall from the floor to the level beside it; a glass railing on top where the drop is over 0.8 m
+		const wall = ( a, b, ox, oz, rail ) => {
+
+			const l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), n = Math.ceil( l / 2 );
+			for ( let k = 0; k < n; k ++ ) {
+
+				const p = mix( a, b, k / n ), q = mix( a, b, ( k + 1 ) / n ), top = v => this.base( v[ 0 ] + ox, v[ 1 ] + oz ) + 0.12, low = v => ( pitY( v[ 0 ] - ox * 0.6, Math.min( v[ 1 ] - oz * 0.6, PIT_S( v[ 0 ] ) ) ) ?? 17 );
+				const tp = top( p ), tq = top( q ), lp = low( p ), lq = low( q );
+				if ( Math.max( tp - lp, tq - lq ) < 0.3 ) continue;
+				G.strip( p, q, lp - 0.6, tp, lq - 0.6, tq, 0.4, STONE, 2 ); S.strip( p, q, lp - 0.6, tp + ( rail ? 1 : 0 ), lq - 0.6, tq + ( rail ? 1 : 0 ), 0.4, WHITE );
+				if ( ! rail || Math.max( tp - lp, tq - lq ) < 0.8 ) continue;
+				g.quad( [ p[ 0 ], tp, p[ 1 ] ], [ q[ 0 ], tq, q[ 1 ] ], [ q[ 0 ], tq + 1, q[ 1 ] ], [ p[ 0 ], tp + 1, p[ 1 ] ], WHITE ); f.strip( p, q, tp + 1, tp + 1.05, tq + 1, tq + 1.05, 0.06, STEEL );
+
+			}
+
+		};
+		wall( [ PIT_X[ 0 ], PIT_Z0 ], [ PIT_X[ 0 ], s0[ 1 ] ], - 1.2, 0, true ); wall( [ PIT_X[ 1 ], s1[ 1 ] ], [ PIT_X[ 1 ], PIT_Z0 ], 1.2, 0, true ); wall( s1, s0, 0, 1.2, false );
+		// the canopy: glass on a light steel frame, 2.6 m over the pavement, from the drop's edge to the kerb side; a glass wall along the drop
+		const cy = p => this.base( p[ 0 ], p[ 1 ] + 1.2 ) + 2.62, a0 = [ s0[ 0 ], cy( s0 ), s0[ 1 ] ], a1 = [ s1[ 0 ], cy( s1 ), s1[ 1 ] ], b0 = [ t0[ 0 ], cy( s0 ) + 0.28, t0[ 1 ] ], b1 = [ t1[ 0 ], cy( s1 ) + 0.28, t1[ 1 ] ];
+		g.quad( a0, b0, b1, a1, WHITE );
+		g.quad( [ s0[ 0 ], a0[ 1 ] - 2.5, s0[ 1 ] ], [ s1[ 0 ], a1[ 1 ] - 2.5, s1[ 1 ] ], a1, a0, WHITE );
+		const n = Math.round( L / 1.5 );
 		for ( let k = 0; k <= n; k ++ ) {
 
-			const t = k / n, s = [ s0[ 0 ] + ( s1[ 0 ] - s0[ 0 ] ) * t, s0[ 1 ] + ( s1[ 1 ] - s0[ 1 ] ) * t ], q = [ n0[ 0 ] + ( n1[ 0 ] - n0[ 0 ] ) * t, n0[ 1 ] + ( n1[ 1 ] - n0[ 1 ] ) * t ];
-			const yb = ySt( s ) - 0.2;
-			f.strip( [ s[ 0 ], s[ 1 ] - 0.01 ], [ s[ 0 ], s[ 1 ] + 0.01 ], yb, ys, yb, ys, 0.12, STEEL );
-			f.strip( s, q, ys + 0.02, ys + 0.1, yn + 0.02, yn + 0.1, 0.08, STEEL );
+			const t = k / n, p = mix( s0, s1, t ), q = mix( t0, t1, t ), y = a0[ 1 ] + ( a1[ 1 ] - a0[ 1 ] ) * t;
+			f.strip( p, q, y - 0.02, y + ( k % 3 ? 0.05 : - 0.16 ) + 0.02, y + 0.26, y + ( k % 3 ? 0.33 : 0.12 ) + 0.02, k % 3 ? 0.05 : 0.09, STEEL );
+			if ( k % 3 === 0 ) { f.box( p[ 0 ], p[ 1 ], y - 2.72, ux, uz, 0.12, 0.12, 2.72, STEEL ); S.box( p[ 0 ], p[ 1 ], y - 2.72, ux, uz, 0.2, 0.2, 2.72, WHITE ); }
 
 		}
-		for ( const y of [ 19.2 ] ) f.strip( s0, s1, y, y + 0.08, y, y + 0.08, 0.1, STEEL );
-		f.strip( s0, s1, ys - 0.05, ys + 0.12, ys - 0.05, ys + 0.12, 0.25, STEEL ); f.strip( n0, n1, yn - 0.05, yn + 0.12, yn - 0.05, yn + 0.12, 0.25, STEEL );
-		// the bus stop: a flat canopy over the pavement on slim posts, benches along the glass, the stop's sign
-		const cy = ys + 0.35;
-		f.quad( [ s0[ 0 ], cy, s0[ 1 ] ], [ t0[ 0 ], cy, t0[ 1 ] ], [ t1[ 0 ], cy, t1[ 1 ] ], [ s1[ 0 ], cy, s1[ 1 ] ], PALE );
-		f.quad( [ s1[ 0 ], cy + 0.25, s1[ 1 ] ], [ t1[ 0 ], cy + 0.25, t1[ 1 ] ], [ t0[ 0 ], cy + 0.25, t0[ 1 ] ], [ s0[ 0 ], cy + 0.25, s0[ 1 ] ], PALE );
-		for ( let k = 0; k <= 6; k ++ ) { const t = k / 6, p = [ t0[ 0 ] + ( t1[ 0 ] - t0[ 0 ] ) * t + ( t1[ 1 ] - t0[ 1 ] ) / L * 0.25, t0[ 1 ] + ( t1[ 1 ] - t0[ 1 ] ) * t - ( t1[ 0 ] - t0[ 0 ] ) / L * 0.25 ]; const yb = this.base( p[ 0 ], p[ 1 ] ); f.box( p[ 0 ], p[ 1 ], yb, 1, 0, 0.12, 0.12, cy - yb, STEEL ); S.box( p[ 0 ], p[ 1 ], yb, 1, 0, 0.2, 0.2, cy - yb, STEEL ); }
-		const ux = ( s1[ 0 ] - s0[ 0 ] ) / L, uz = ( s1[ 1 ] - s0[ 1 ] ) / L;
-		for ( const t of [ 0.18, 0.5, 0.82 ] ) { const p = [ s0[ 0 ] + ( s1[ 0 ] - s0[ 0 ] ) * t - uz * 0.55, s0[ 1 ] + ( s1[ 1 ] - s0[ 1 ] ) * t + ux * 0.55 ], yb = this.base( p[ 0 ], p[ 1 ] ); f.box( p[ 0 ], p[ 1 ], yb + 0.42, ux, uz, 3.0, 0.45, 0.06, C( 0x7b5a3a ) ); f.box( p[ 0 ], p[ 1 ], yb, ux, uz, 0.1, 0.4, 0.42, STEEL ); }
-		this.add( f.build(), this.mats.metal );
-		// the fascia with the stop's name, on the canopy's street edge
-		const fa = new THREE.Mesh( new THREE.PlaneGeometry( L, 0.25 ), this.mats.stop );
-		const mid = [ ( t0[ 0 ] + t1[ 0 ] ) / 2, ( t0[ 1 ] + t1[ 1 ] ) / 2 ];
-		fa.position.set( mid[ 0 ] - uz * 0.01, cy + 0.125, mid[ 1 ] + ux * 0.01 ); fa.rotation.y = - Math.atan2( uz, ux );
-		this.group.add( fa );
-		// the solid: the whole hall
-		S.strip( s0, s1, 13, ys + 0.6, 13, ys + 0.6, 0.6, WHITE );
-		S.strip( n0, n1, 13, yn + 0.4, 13, yn + 0.4, 0.4, WHITE );
-		S.quad( [ n0[ 0 ], yn, n0[ 1 ] ], [ s0[ 0 ], ys, s0[ 1 ] ], [ s1[ 0 ], ys, s1[ 1 ] ], [ n1[ 0 ], yn, n1[ 1 ] ], WHITE );
-		for ( const [ a, b ] of [ [ n0, s0 ], [ s1, n1 ] ] ) S.strip( a, b, 13, yn + 0.4, 13, ys + 0.4, 0.4, WHITE );
+		for ( const [ p, q, y0, y1 ] of [ [ s0, s1, a0[ 1 ], a1[ 1 ] ], [ t0, t1, b0[ 1 ], b1[ 1 ] ] ] ) f.strip( p, q, y0 - 0.06, y0 + 0.06, y1 - 0.06, y1 + 0.06, 0.1, STEEL );
+		f.strip( s0, s1, a0[ 1 ] - 1.62, a0[ 1 ] - 1.56, a1[ 1 ] - 1.62, a1[ 1 ] - 1.56, 0.07, STEEL );
+		S.strip( s0, s1, a0[ 1 ] - 3, a0[ 1 ], a1[ 1 ] - 3, a1[ 1 ], 0.15, WHITE );
+		// benches along the glass, the stop's name on the kerb side of the roof
+		for ( const t of [ 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 ] ) { const p = mix( s0, s1, t ), x = p[ 0 ] - uz * 0.55, z = p[ 1 ] + ux * 0.55, yb = this.base( x, z ); f.box( x, z, yb + 0.42, ux, uz, 3.0, 0.45, 0.06, C( 0x7b5a3a ) ); for ( const e of [ - 1.2, 1.2 ] ) f.box( x + ux * e, z + uz * e, yb, ux, uz, 0.08, 0.4, 0.42, STEEL ); }
+		const fa = new THREE.Mesh( new THREE.PlaneGeometry( 16, 0.25 ), this.mats.stop ), mid = mix( t0, t1, 0.5 );
+		fa.position.set( mid[ 0 ] - uz * 0.07, ( b0[ 1 ] + b1[ 1 ] ) / 2 - 0.02, mid[ 1 ] + ux * 0.07 ); fa.rotation.y = - Math.atan2( uz, ux ); this.group.add( fa );
+		// across the street: the car park's glass roof, a long triangle with a limestone rim 1 m over the pavement (orthophoto, lidar 19.4 .. 19.8)
+		const T = [ [ 206, 403.6 ], [ 252.8, 409.7 ], [ 252.8, 411.4 ], [ 206, 419.9 ] ], y = p => 19.75 - ( p[ 0 ] - 206 ) * 0.0095, I = [ [ 207.2, 405 ], [ 249.4, 410.5 ], [ 249.4, 410.7 ], [ 207.2, 418.4 ] ];
+		for ( let k = 0; k < 4; k ++ ) {
+
+			const p = T[ k ], q = T[ ( k + 1 ) % 4 ], i = I[ k ], j = I[ ( k + 1 ) % 4 ];
+			G.quad( [ p[ 0 ], 17, p[ 1 ] ], [ q[ 0 ], 17, q[ 1 ] ], [ q[ 0 ], y( q ), q[ 1 ] ], [ p[ 0 ], y( p ), p[ 1 ] ], STONE ); G.quad( [ p[ 0 ], y( p ), p[ 1 ] ], [ i[ 0 ], y( i ), i[ 1 ] ], [ j[ 0 ], y( j ), j[ 1 ] ], [ q[ 0 ], y( q ), q[ 1 ] ], COPE );
+			S.strip( p, q, 17, y( p ) + 0.3, 17, y( q ) + 0.3, 0.3, WHITE );
+
+		}
+		const yg = p => y( p ) - 0.06, at = p => [ p[ 0 ], yg( p ), p[ 1 ] ]; G.quad( ...I.map( p => [ p[ 0 ], y( p ) - 0.5, p[ 1 ] ] ), C( 0x2b3337 ) ); g.quad( at( I[ 0 ] ), at( I[ 3 ] ), at( I[ 2 ] ), at( I[ 1 ] ), WHITE );
+		S.quad( at( T[ 0 ] ), at( T[ 3 ] ), at( T[ 2 ] ), at( T[ 1 ] ), WHITE );
+		const zn = x => 405 + ( x - 207.2 ) * 0.1303, zs = x => 418.4 - ( x - 207.2 ) * 0.1825;
+		for ( let x = 209; x < 248; x += 3.3 ) f.strip( [ x, zn( x ) ], [ x, zs( x ) ], yg( [ x ] ) - 0.02, yg( [ x ] ) + 0.06, yg( [ x ] ) - 0.02, yg( [ x ] ) + 0.06, 0.14, PALE );
+		for ( let z = 406.5; z < 418; z += 1.7 ) { const xb = Math.min( 249.2, z < 410.6 ? 207.2 + ( z - 405 ) / 0.1303 : 207.2 + ( 418.4 - z ) / 0.1825 ); if ( xb > 209 ) f.strip( [ 207.2, z ], [ xb, z ], yg( [ 207.2 ] ) - 0.02, yg( [ 207.2 ] ) + 0.06, yg( [ xb ] ) - 0.02, yg( [ xb ] ) + 0.06, 0.1, PALE ); }
+		this.add( G.build(), this.mats.vc ); this.add( f.build(), this.mats.metal );
+		this.add( g.build(), this.mats.pane, false ).renderOrder = 1;
 
 	}
 

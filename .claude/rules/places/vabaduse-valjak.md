@@ -41,3 +41,7 @@ paths:
   The car stands on the cover itself (W.ground hook, `coverAt` on the cover's own triangles, once built): 3.5 cm higher than on the paving before.
 - After: 1 716 -> 52 cells, all on the cover's rim (paving 1..8 cm over it at the well's east side, 194,294). 0_0: no place left on the square; lanes.py and holes.py 0 places there. Pictures before / after at 3 places
   (headless shows no flicker; nothing else changed). Before the square is built (650 m) the ground's class texture shows there instead of the paving. Test: invariants.mjs 29, 43; golden.json 2 places.
+
+## The bus stop under the glass roof (23 Dec 2026; Martin: "peatus on katki ja valesti tehtud")
+- The well's south end is open to the pavement by steps (`pitY`, `PIT_H`, `PIT_S`); a 46 m glass canopy stands at the kerb (`STOP_S`), a triangular glass roof over the street's other side. `ownAt` takes `pitY` in, so the
+  base map's footways are not drawn over the steps.

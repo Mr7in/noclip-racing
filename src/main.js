@@ -62,6 +62,9 @@ import { Malls, deckClear } from './malls.js';
 import { Signs } from './signs.js';
 import { Harbour } from './harbour.js';
 import { Vanasadam, sadamTracks, sadamClear } from './vanasadam.js';
+import { Trollipark, trolliTracks, trolliClear, trolliKeepOut } from './trollipark.js';
+import { Speedway } from './speedway.js';
+import { ZooTrain } from './zootrain.js';
 import { Bussipark, bussiparkTracks, bussiparkClear, bussiparkKeepOut } from './bussipark.js';
 import { Kristiine, kristiineTracks, kristiineClear } from './kristiine.js';
 import { Kopli, kopliTracks, kopliClear, kopliKeepOut } from './kopli.js';
@@ -137,7 +140,7 @@ THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const $ = id => document.getElementById( id );
-const UP = new THREE.Vector3( 0, 1, 0 );
+const UP = new THREE.Vector3( 0, 1, 0 ), DOWN = new THREE.Vector3( 0, - 1, 0 );
 const BOUNDARY = 11000; // metres from the city centre: how far the overview map is warmed (the play area itself is a polygon, src/area.js)
 
 // ---------- prefs ----------
@@ -755,7 +758,8 @@ const laitseRing = new LaitseRing( world, scene ), laitseRx = new LaitseRx( worl
 const oismaeKart = new OismaeKart( world, scene ); // the Õismäe kart track, Paldiski mnt 229a (src/oismae-kart.js)
 const jaanimae = new Jaanimae( world, scene, c => setEnv( c, envTex, 0.9 ) ); jaanimae.onMask = c => malls.addMask( c ); // Jaanimäe rallirada, Rahula: the 2007 gravel track, its banks and paddock (src/jaanimae.js)
 const vasalemma = new Vasalemma( world, scene, c => setEnv( c, envTex, 0.9 ) ); vasalemma.onMask = c => malls.addMask( c ); // Vasalemma's rallycross track round the quarry lakes (src/vasalemma.js)
-const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma ]; // every purpose-built track of src/kart-track.js
+const speedway = new Speedway( world, scene ); // Hipodroomi Speedway on the trotting track (src/speedway.js)
+const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma, speedway ]; // every purpose-built track of src/kart-track.js
 const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
@@ -774,7 +778,7 @@ DROP_DECKS.push( deckGone, rippGone ); LOW_RAIL.push( onPiritaSild );
 const landmarks = new Landmarks( world, scene ); // the landmarks of Martin's list: measured shapes, drawn surfaces and windows (src/landmarks.js)
 const laane = new Laane( world, scene ); // Keila church, the An-12 at Keila, the footbridge at Vääna-Jõesuu (src/laane.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
-const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
+const placeClear = ( x, z ) => footballClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
 world.treeClear = placeClear; roads.clearAt = ( x, z ) => placeClear( x, z ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
 // places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts): the map's paved areas under them are left out
@@ -794,6 +798,8 @@ airport.vehicle = vehicle;
 vanasadam.vehicle = vehicle;
 const bussipark = new Bussipark( world, scene ); // TLT's bus depot at Kadaka tee: canopies, buses, the wash hall, Bussipargi vigursõit (src/bussipark.js)
 bussipark.vehicle = vehicle;
+const trollipark = new Trollipark( world, scene ); trollipark.vehicle = vehicle; // the trolley depot at Paldiski mnt 48: Trollipargi vigursõit (src/trollipark.js)
+const zooTrain = new ZooTrain( world, scene ); // the zoo's children's train on its loop: park beside it and ride (src/zootrain.js)
 const kristiine = new Kristiine( world, scene ); // Kristiine vigursõit on the centre's covered parking floor and roof deck (src/kristiine.js; the car park itself is a site of malls.js)
 kristiine.vehicle = vehicle;
 const kopli = new Kopli( world, scene ); // the tip of the Kopli peninsula: the oil terminal's tanks, cranes, the plate hall, the bulk carrier's decks, Kopli vigursõit (src/kopli.js)
@@ -4263,9 +4269,9 @@ function keyAction( a ) {
 	else if ( a === 'down' ) vehicle.shift( - 1 );
 	else if ( a === 'box' ) { cycle( 'box', 1 ); toast( t( OPTS.box.names[ OPTS.box.values.indexOf( S.aid.box ) ] ) ); }
 	else if ( a === 'cam' ) { if ( drone.following ) droneView(); else cycleCam(); }
-	else if ( a === 'drone' ) droneKey();
-	else if ( a === 'reset' ) { rewind(); achEv( 'reset' ); }
-	else if ( a === 'horn' ) { audio.horn(); achEv( 'horn' ); concert.cheer(); }
+	else if ( a === 'drone' ) { if ( ! zooTrain.riding ) droneKey(); }
+	else if ( a === 'reset' ) { if ( zooTrain.riding ) { zooAct(); return; } rewind(); achEv( 'reset' ); }
+	else if ( a === 'horn' ) { if ( zooTrain.riding ) { zooTrain.whistle(); return; } audio.horn(); achEv( 'horn' ); concert.cheer(); }
 	else if ( a === 'seat0' ) { if ( cockpitView() ) { S.seat[ car.id ] = [ 0, 0 ]; store.set( 'seat', S.seat ); toast( t( 'Iste algasendis' ) ); } }
 	else if ( a === 'fps' ) $( 'fps' ).style.display = $( 'fps' ).style.display === 'none' ? 'block' : 'none';
 	else if ( a === 'map' ) openMap();
@@ -4413,6 +4419,7 @@ function pollPad( dt ) {
 	if ( CTL.padPressed( ev, 'map' ) ) { openMap(); return null; }
 	for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'photo', 'drone', 'fps', 'next', 'prev', 'play', 'bug', 'hop' ] ) if ( CTL.padPressed( ev, a ) ) keyAction( a );
 	if ( ev[ 13 ] && ulId && ulAct ) tryUnlock(); // D-pad down: try the car that was just unlocked (free roam only)
+	else if ( ev[ 13 ] && zooShown ) zooAct(); // the zoo's train: on and off
 	else if ( ev[ 13 ] && career.hasOffer() ) career.act(); // or take what the career offers (start an event, a delivery)
 	return gp;
 
@@ -4539,7 +4546,8 @@ function readInput( dt ) {
 	// an empty tank (free roam only): the car creeps on its reserve, 30 km/h at most, so the next station can always be reached
 	if ( game.empty && ! game.run && vehicle.gear !== - 1 ) ctl.throttle = Math.abs( vehicle.speed ) * 3.6 > 30 ? 0 : Math.min( ctl.throttle, 0.45 );
 	// a self-service wash: the car stands while the player aims the gun; the steering turns the view, the throttle ends it
-	washRaw.throttle = ctl.throttle; washRaw.steer = ctl.steer; washRaw.handbrake = ctl.handbrake;
+	washRaw.throttle = ctl.throttle; washRaw.brake = ctl.brake; washRaw.steer = ctl.steer; washRaw.handbrake = ctl.handbrake;
+	if ( zooTrain.riding ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; } // on the zoo's train: the car waits, washRaw drives the train
 	if ( wash.gun ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; }
 	game.gas = ctl.throttle; game.brk = ctl.brake;
 	return ctl;
@@ -5624,7 +5632,7 @@ const audio = {
 function spawnAt( v, exact = false, quick = false ) {
 
 	if ( liveRef ) liveRef.teleported();
-	spawning = { at: v.clone(), t: 0, p: 0, exact }; // exact: the car goes exactly there (the ski jump's start deck), no search for open asphalt
+	spawning = { at: v.clone(), t: 0, p: 0, exact, quick }; // exact: the car goes exactly there (the ski jump's start deck), no search for open asphalt
 	// a trip never starts under the pause menu: a paused frame returns before trySpawn, so the trip screen stood at 0 %
 	// until the player found the pause key (the results screen holds the game on purpose and starts no trips)
 	if ( paused && ! ( hub && hub.open ) ) { paused = false; $( 'pause' ).style.display = 'none'; document.body.classList.remove( 'p-open' ); last = performance.now(); }
@@ -5661,7 +5669,7 @@ function trySpawn( dt ) {
 	signs.update( spawning.at.x, spawning.at.z );
 	harbour.update( spawning.at.x, spawning.at.z );
 	vanasadam.update( 0, spawning.at.x, spawning.at.z );
-	bussipark.update( 0, spawning.at.x, spawning.at.z );
+	bussipark.update( 0, spawning.at.x, spawning.at.z ); trollipark.update( 0, spawning.at.x, spawning.at.z );
 	kristiine.update( 0, spawning.at.x, spawning.at.z );
 	kopli.update( 0, spawning.at.x, spawning.at.z ); cargoShips.update( spawning.at.x, spawning.at.z );
 	ulemisteLot.update( spawning.at.x, spawning.at.z );
@@ -5677,14 +5685,14 @@ function trySpawn( dt ) {
 	stuntpark.update( 0, spawning.at.x, spawning.at.z ); quarryWorks.update( 0, spawning.at.x, spawning.at.z ); concert.update( 0, spawning.at.x, spawning.at.z, { away: true } );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! trollipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
 	if ( booted ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 	if ( spawning.whole && spawning.t < 8 && cityBusy() ) return; // a drive started out of the menu before the city stood
 
 	// prefer a spot on asphalt, clear of buildings and trees
 	const a = spawning.at;
-	let pick = null, fallback = null, narrow = null;
+	let pick = null, fallback = null, narrow = null, covered = null;
 	const wide = ( x, z ) => [ [ 4, 0 ], [ - 4, 0 ], [ 0, 4 ], [ 0, - 4 ] ].filter( ( [ dx, dz ] ) => world.surface( x + dx, z + dz ) === 1 ).length >= 3;
 	if ( spawning.exact ) pick = new THREE.Vector3( a.x, world.ground( a.x, a.z, spawning.yRef !== undefined ? spawning.yRef : world.height( a.x, a.z ) + 3 ), a.z );
 	for ( let r = 0; r <= 120 && ! pick; r += 3 ) {
@@ -5697,6 +5705,9 @@ function trySpawn( dt ) {
 			const p = new THREE.Vector3( x, world.height( x, z ) + 1, z );
 			if ( world.normal( x, z ).y < 0.97 || roads.waterLevel( x, z ) !== null ) continue;
 			if ( world.closest( p, 4 ) || world.treesNear( x, z, 3 ).length ) continue;
+			// a roof over the spot: inside a house (its walls can be further off than the 4 m above)
+			const hy = p.y + 60, roof = ! spawning.quick && world.raycast( _v.set( x, hy, z ), DOWN, 58 );
+			if ( roof ) { if ( ! covered ) covered = p; continue; }
 			if ( ! fallback ) fallback = p;
 			if ( world.surface( x, z ) !== 1 ) continue;
 			if ( ! narrow ) narrow = p;
@@ -5708,7 +5719,7 @@ function trySpawn( dt ) {
 
 	}
 
-	pick = pick || narrow || fallback || new THREE.Vector3( a.x, world.height( a.x, a.z ) + 1, a.z );
+	pick = pick || narrow || fallback || covered || new THREE.Vector3( a.x, world.height( a.x, a.z ) + 1, a.z );
 
 	let yaw = keepYaw;
 	if ( yaw === null ) {
@@ -5983,7 +5994,7 @@ function orbitBy( dy, dp ) {
 
 	if ( drone.following && drone.view ) { drone.orbit( dy, dp ); return; } // the drone's shot: round the car, higher and lower
 	orbit.yaw = Math.atan2( Math.sin( orbit.yaw + dy ), Math.cos( orbit.yaw + dy ) );
-	orbit.pitch = Math.max( - 0.3, Math.min( 1.1, orbit.pitch + dp ) );
+	orbit.pitch = Math.max( - 1.2, Math.min( 1.1, orbit.pitch + dp ) );
 	orbit.idle = 0;
 
 }
@@ -6087,6 +6098,7 @@ function updateCamera( dt ) {
 
 	}
 
+	if ( zooTrain.riding ) { zooTrain.camera( camera ); camPos.copy( camera.position ); camLook.copy( p ); return; } // riding the zoo's train (src/zootrain.js)
 	if ( wash.gun ) { wash.camera( camera, vehicle, dt ); camPos.copy( camera.position ); camLook.copy( p ); return; } // a self-service wash: round the car, turned with the steering
 
 	if ( game.cine ) {
@@ -6199,7 +6211,10 @@ function updateCamera( dt ) {
 	const f = new THREE.Vector3( Math.sin( oy ), 0, Math.cos( oy ) );
 	const sp = Math.abs( vehicle.speed );
 	const bk = c.back + ( c.fixed ? 0 : sp * ( c.near ? 0.022 : 0.04 ) );
-	const arm = Math.hypot( bk, c.up ), el = Math.max( 0.04, Math.min( 1.45, Math.atan2( c.up, bk ) + orbit.pitch ) );
+	const arm = Math.hypot( bk, c.up ), raw = Math.atan2( c.up, bk ) + orbit.pitch, el = Math.max( 0.04, Math.min( 1.45, raw ) );
+	// pulled lower than the ground allows, the camera stays down by the road and tilts up instead: towers, hotels, bridges from
+	// below (Martin, 23 Dec 2026)
+	const tiltUp = Math.max( 0, 0.04 - raw ), low = Math.min( 1, tiltUp * 4 );
 	const want = p.clone().addScaledVector( f, - arm * Math.cos( el ) ).addScaledVector( UP, arm * Math.sin( el ) );
 	if ( dt > 0 ) {
 
@@ -6235,7 +6250,7 @@ function updateCamera( dt ) {
 	const hit = world.raycast( from, to, dist );
 	if ( hit ) want.copy( from ).addScaledVector( to, Math.max( 2, hit.distance - 0.6 ) );
 	// stay above what the car drives on, and under a tunnel ceiling or a deck the car is beneath
-	const gy = world.ground( want.x, want.z, p.y + 2 ) + 0.8;
+	const gy = world.ground( want.x, want.z, p.y + 2 ) + 0.8 - low * 0.4;
 	if ( want.y < gy ) want.y = gy;
 	const top = Math.min( roads.ceiling( p.x, p.z, p.y ), roads.ceiling( want.x, want.z, p.y ), roads.ceiling( ( p.x + want.x ) / 2, ( p.z + want.z ) / 2, p.y ) );
 	if ( want.y > top - 0.5 ) { want.y = Math.max( gy - 0.3, top - 0.5 ); if ( top - p.y < 7 ) { const y = want.y; want.lerp( p, 0.35 ); want.y = y; } }
@@ -6254,6 +6269,7 @@ function updateCamera( dt ) {
 	if ( sp > 30 ) { const k = Math.min( 1, ( sp - 30 ) / 30 ) * ( 0.03 + 0.012 * S.rush ), T = camFeel.t; camera.position.x += ( Math.sin( T * 13.1 ) + Math.sin( T * 21.7 + 1 ) ) * k * 0.5; camera.position.y += ( Math.sin( T * 17.3 + 2 ) + Math.sin( T * 29.9 ) ) * k * 0.5; }
 
 	camera.lookAt( camLook );
+	if ( tiltUp ) camera.rotateX( tiltUp );
 	if ( camFeel.roll ) camera.rotateZ( camFeel.roll );
 	camera.fov += ( ( c.near ? 60 : 55 ) + ( c.fixed ? Math.min( 5, sp * 0.085 ) + NOS.on * 3 : Math.min( 20, sp * 0.34 ) + Math.max( 0, camFeel.g ) * 3.2 * Math.min( 1, S.rush ) * Math.min( 1, sp / 15 ) + NOS.on * 7 ) - camera.fov ) * Math.min( 1, dt * 3 );
 	camera.updateProjectionMatrix();
@@ -6960,6 +6976,31 @@ function showUnlock( id, act ) {
 
 }
 
+// ---------- the zoo's children's train (src/zootrain.js) ----------
+// beside it a notice offers the driver's seat; while riding the same row tells the speed and how to get off
+let zooShown = false, zooT = 0;
+function zooAct() { if ( zooTrain.riding ) { zooTrain.stop(); toast( t( 'Tagasi autosse' ) ); } else if ( zooTrain.near && zooShown ) { zooTrain.audio = audio; const q = zooTrain.aside( vehicle.pos.x, vehicle.pos.z ); if ( q ) vehicle.place( q[ 0 ], q[ 1 ], vehicle.yaw, vehicle.pos.y + 0.6 ); zooTrain.start(); track( 'zootrain', 'ride', 1 ); } zooT = 0; }
+$( 'zp-go' ).onclick = zooAct;
+addEventListener( 'keydown', e => { if ( zooShown && ( e.code === 'Enter' || e.code === 'NumpadEnter' ) && ! inMenu && ! paused && ! mapOpen && ! photo ) { e.preventDefault(); e.stopImmediatePropagation(); zooAct(); } }, true );
+function zooTick( dt ) {
+
+	const free = started && ! inMenu && ! spawning && ! paused && ! mapOpen && ! photo && ! game.run && ! game.cine && ! game.hold && ! bench.on && ! wash.busy && ! wash.gun && ! drone.on;
+	if ( zooTrain.riding && ( inMenu || spawning || game.run || bench.on ) ) zooTrain.stop();
+	zooTrain.audio = audio; washRaw.gas = washRaw.throttle; washRaw.brk = washRaw.brake;
+	zooTrain.update( dt, vehicle.pos.x, vehicle.pos.z, vehicle.speed, free, washRaw );
+	const on = free && ( zooTrain.riding || zooTrain.near );
+	if ( on !== zooShown ) { zooShown = on; zooT = 0; $( 'zprompt' ).classList.toggle( 'on', on ); document.body.classList.toggle( 'zoo-on', on ); }
+	if ( ! on || ( zooT -= dt ) > 0 ) return;
+	zooT = 0.25;
+	const r = zooTrain.riding, k = $( 'zp-k' ), key = padSeen ? DPAD_DOWN : isTouch ? '' : 'Enter';
+	$( 'zp-t' ).textContent = t( 'Loomaaia rong' );
+	$( 'zp-d' ).textContent = r ? `${ Math.round( zooTrain.v * 3.6 ) } km/h  ·  ${ t( 'Ring' ) } ${ zooTrain.laps + 1 }` : t( 'Gaas ja pidur juhivad rongi, signaal vilistab' );
+	$( 'zp-s' ).textContent = r ? t( 'Tule maha' ) : t( 'Sõida rongiga' );
+	if ( k.dataset.k !== key ) { k.dataset.k = key; if ( padSeen ) k.innerHTML = key; else k.textContent = key; }
+	$( 'zprompt' ).style.top = hudSlot() + 'px';
+
+}
+
 function closeUnlock() { ulId = null; ulAct = false; $( 'unlock' ).classList.remove( 'on' ); document.body.classList.remove( 'ul-on' ); }
 // "Try it now": the new car takes over right where you are, the drive goes on. Never in a race
 function tryUnlock() { const id = ulId; if ( ! ulAct || game.run ) return; closeUnlock(); if ( id && carOpen( id ) ) { selectCar( id ); toast( specOf( id ).name ); } }
@@ -7477,9 +7518,10 @@ const mapTip = () => t( tripLock() ? ( isTouch ? 'Lohista | näpista suumiks' : 
 	: isTouch ? 'Lohista | näpista suumiks | <b>puuduta kohta</b> = teleport' : padSeen ? 'Kang liigutab | RT/LT suumib | <b>A</b> = teleport | <b>B</b> sulgeb' : 'Lohista | rullik suumib | <b>kliki</b> = teleport | <b>M</b> sulgeb' );
 
 // the player's own click, tap, Enter or A on the big map. teleport() itself has no lock: the robots and the check scripts use it
-function mapTrip( E, N ) { const why = tripLock(); if ( why ) mapNote( why, 3500 ); else teleport( E, N ); }
+function mapTrip( E, N ) { const why = tripLock(); if ( why ) mapNote( why, 3500 ); else teleport( E, N, true ); }
 
-function teleport( E, N ) {
+let tripN = 0;
+async function teleport( E, N, street = false ) {
 
 	let { x, z } = enToWorld( E, N );
 	const a = areaAt( x, z );
@@ -7487,7 +7529,12 @@ function teleport( E, N ) {
 	if ( ! a.inside ) { mapNote( t( 'See koht on mängualast väljas. Vali koht kaardi värvilisel osal.' ) ); return; }
 	if ( a.d < 60 ) { x += a.nx * ( 60 - a.d ); z += a.nz * ( 60 - a.d ); }
 	closeMap();
-	keepYaw = null;
+	// the player's click lands on the nearest street, in its lane and facing its way (Martin, 23 Dec 2026: a click on a house put
+	// the car inside it); without the graph the old search for open ground round the spot, which now keeps out of houses
+	const n = ++ tripN, q = street ? await nav.nearestStreet( x, z ) : null;
+	if ( n !== tripN || street && tripLock() ) return;
+	if ( q && areaAt( q.x, q.z ).inside ) ( { x, z } = q );
+	keepYaw = q ? q.yaw : null;
 	// a drift session does not travel: it used to run on at the new place, count 20 s "out of the area" and then stop the
 	// game there with its results screen, in the middle of whatever the player was doing by then
 	if ( game.run && game.run.type === 'drift' ) game.stop();
@@ -8545,7 +8592,7 @@ function cardSetup( q ) {
 }
 
 // no parked car on the bus depot's course, before a car wash or in a way in (nopark.js)
-const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || kopliKeepOut( x, z ) || noPark( WASH_DATA, x, z ) || chargeKeepOut( x, z ) || shopKeepOut( x, z ) || dragKeepOut( x, z ); // (a charging stall is kept for the player)
+const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || trolliKeepOut( x, z ) || kopliKeepOut( x, z ) || noPark( WASH_DATA, x, z ) || chargeKeepOut( x, z ) || shopKeepOut( x, z ) || dragKeepOut( x, z ); // (a charging stall is kept for the player)
 function applyDetail() {
 
 	forgetWarm(); // (the benchmark and the settings come here without setTier)
@@ -8848,7 +8895,7 @@ async function boot() {
 		// Tabasalu karting circuit: the circuit joins the list (with the other circuits, ahead of the gymkhana courses), the kerbs, cones and the paddock are built when you get near
 		// (Lauluväljaku ring was taken out of the game on 11 Dec 2026: the grounds stay, the circuit and its gantry, tyres and flags are gone)
 		game.data.tracks.push( tabasalu.track(), ...KARTS.map( k => k.track() ) );
-		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ), ...bussiparkTracks( ( x, z ) => world.height( x, z ) ), ...kristiineTracks(), ...kopliTracks( ( x, z ) => world.height( x, z ) ), ...stuntTracks( ( x, z ) => world.height( x, z ) ), ...towerTracks() );
+		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ), ...bussiparkTracks( ( x, z ) => world.height( x, z ) ), ...trolliTracks( ( x, z ) => world.height( x, z ) ), ...kristiineTracks(), ...kopliTracks( ( x, z ) => world.height( x, z ) ), ...stuntTracks( ( x, z ) => world.height( x, z ) ), ...towerTracks() );
 		// the hand-set points of interest: viewpoints, sprints, TLN tokens and the drift areas (src/poi.js; the map's round
 		// drift zones, the airport's and the car meet's are gone since 6 Dec 2026)
 		applyPoi( game.data );
@@ -8860,10 +8907,10 @@ async function boot() {
 	// a cone down in a vigursõit run: one second, shown big (Martin, 13 Dec 2026: it must be plain that the cone cost a second)
 	airport.onCone = () => { const r = game.run; if ( r && r.T && r.T.gym && r.state === 'run' ) { r.t += 1; r.cones = ( r.cones || 0 ) + 1; game.pop( '+1 s', 'pen', 1.5, t( 'KOONUS' ) + ( r.cones > 1 ? ` | ${t( 'kokku' )} +${r.cones} s` : '' ) ); audio.clack && audio.clack( 1 ); } };
 	vanasadam.onCone = airport.onCone;
-	bussipark.onCone = airport.onCone;
+	bussipark.onCone = airport.onCone; trollipark.onCone = airport.onCone;
 	kristiine.onCone = airport.onCone;
 	kopli.onCone = airport.onCone;
-	game.onGymStart = () => { airport.resetCones(); vanasadam.resetCones(); bussipark.resetCones(); kristiine.resetCones(); kopli.resetCones(); };
+	game.onGymStart = () => { airport.resetCones(); vanasadam.resetCones(); bussipark.resetCones(); trollipark.resetCones(); kristiine.resetCones(); kopli.resetCones(); };
 	syncRecords();
 	started = true;
 	if ( inMenu && menuView === 'home' ) hub.home(); // the tiles need the tracks, which have just arrived
@@ -9263,13 +9310,14 @@ function frame( now ) {
 
 		stage( 'scenery' );
 		airport.update( dt, at.x, at.z );
+		zooTick( dt );
 		structures.update( at.x, at.z );
 		fuel.update( at.x, at.z ); charge.update( at.x, at.z ); wash.update( at.x, at.z );
 		malls.update( at.x, at.z );
 		signs.update( at.x, at.z );
 		harbour.update( at.x, at.z );
 		vanasadam.update( dt, at.x, at.z );
-		bussipark.update( dt, at.x, at.z );
+		bussipark.update( dt, at.x, at.z ); trollipark.update( dt, at.x, at.z );
 		kristiine.update( dt, at.x, at.z );
 		kopli.update( dt, at.x, at.z ); cargoShips.update( at.x, at.z );
 		ulemisteLot.update( at.x, at.z );
@@ -9465,7 +9513,7 @@ selectCar( S.car );
 carModelsReady.then( n => { if ( ! n ) return; makeCar( S.car ); if ( showCar ) makeShowCar(); } );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { rbuf, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { rbuf, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

@@ -62,6 +62,15 @@ export class Nav {
 
 	}
 
+	// the nearest street to a point: { x, z, yaw } or null (the map's trips always land on a street, main.js teleport)
+	async nearestStreet( x, z, ms = 4000 ) {
+
+		this.start();
+		const r = await Promise.race( [ this.ask( { op: 'street', x, z } ), new Promise( res => setTimeout( () => res( null ), ms ) ) ] );
+		return r && r.r || null;
+
+	}
+
 	setDest( d ) { this.dest = d ? { ...d, key: 'd' + Math.round( d.x ) + ',' + Math.round( d.z ) } : null; }
 
 	// every frame: the car ( pos, yaw, speed ), what the game wants to reach (the mission or null), the street record's line

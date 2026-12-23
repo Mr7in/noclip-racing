@@ -16,7 +16,13 @@ export const CUTS = DATA.flatMap( d => d.cut.map( c => Object.assign( [ 'P', 100
 // Pirita sild: between its ends the deck's edge is a kerb and the lamps of the map go; the railings, the paved median with its planters and
 // the Y masts are the landmark 'piritasild'
 export const onPiritaSild = ( x, z ) => { const u = ( x - 5163 ) * 0.711 - ( z + 3297 ) * 0.703, v = ( x - 5163 ) * 0.703 + ( z + 3297 ) * 0.711; return Math.abs( u ) < 75 && Math.abs( v ) < 24; };
-export const clearAt = ( x, z ) => { const u = ( x - 5163 ) * 0.711 - ( z + 3297 ) * 0.703, v = ( x - 5163 ) * 0.703 + ( z + 3297 ) * 0.711; return Math.abs( u ) < 62 && Math.abs( v ) < 3.4; };
+// Tallinna bussijaam's yard: the platforms have two long roofs (landmark 'bussijaam2'), not the map's six small street shelters standing askew
+const BUS = [ 1862, 1058, 1927, 1019, 1968, 1045, 1934, 1101, 1890, 1093 ];
+const inBus = ( x, z ) => { if ( x < 1860 || x > 1970 || z < 1018 || z > 1102 ) return false; let c = false; for ( let i = 0, j = BUS.length - 2; i < BUS.length; j = i, i += 2 ) if ( ( BUS[ i + 1 ] > z ) !== ( BUS[ j + 1 ] > z ) && x < ( BUS[ j ] - BUS[ i ] ) * ( z - BUS[ i + 1 ] ) / ( BUS[ j + 1 ] - BUS[ i + 1 ] ) + BUS[ i ] ) c = ! c; return c; };
+export const clearAt = ( x, z ) => { if ( inBus( x, z ) ) return true; const u = ( x - 5163 ) * 0.711 - ( z + 3297 ) * 0.703, v = ( x - 5163 ) * 0.703 + ( z + 3297 ) * 0.711; return Math.abs( u ) < 62 && Math.abs( v ) < 3.4; };
+
+// the gap between Pirita sild's deck and its north-east bank (Martin, 23 Dec 2026: holes on the approaches): the slab's level, drawn by the landmark
+export const abutment = ( x, z ) => { const u = ( x - 5163 ) * 0.711 - ( z + 3297 ) * 0.703, v = ( x - 5163 ) * 0.703 + ( z + 3297 ) * 0.711; return u > 53.5 && u < 64 && v > - 15.3 && v < 15.4 ? 5.585 - ( u - 53.5 ) * 0.009 : null; };
 
 // the map's concrete decks where the two hanging footbridges of Keila-Joa's park are (roads.js DROP_DECKS; [ x, z, y, ... ])
 const RIPP = [ [ -25468, 4571, -25460, 4602 ], [ -25199, 4874, -25205.5, 4897.5 ] ];
@@ -163,6 +169,12 @@ export class Landmarks {
 
 	hook() {
 
+		{
+
+			const W = this.world, ground = W.ground.bind( W );
+			W.ground = ( x, z, yRef ) => { const y = ground( x, z, yRef ); if ( y > 5.2 || x < 5190 || x > 5225 || z < - 3355 || z > - 3322 ) return y; const a = abutment( x, z ); return a !== null && ! ( yRef < a - 1.5 ) && y < a - 0.12 ? a : y; };
+
+		}
 		const W = this.world, closest = W.closest.bind( W ), raycast = W.raycast.bind( W ), tmp = {}, q = new THREE.Vector3(), ray = new THREE.Raycaster();
 		const near = ( d, p, r ) => d.state === 2 && d.box && Math.abs( p.x - d.x ) < d.r + r && Math.abs( p.z - d.z ) < d.r + r && d.box.distanceToPoint( q.set( p.x - d.x, p.y, p.z - d.z ) ) <= r;
 		W.closest = ( p, maxD, target ) => {

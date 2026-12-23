@@ -66,8 +66,8 @@ export class KeilaJuga {
 		if ( this.group.visible ) {
 
 			this.t += dt;
-			for ( const [ m, s ] of this.flow ) m.map.offset.y = this.t * s;
-			this.foam.map.offset.set( Math.sin( this.t * 0.3 ) * 0.05, this.t * 0.04 );
+			for ( const [ m, s ] of this.flow ) m.map.offset.y = - this.t * s; // minus: v grows down the fall, so the picture must slide back for the water to run down (23 Dec 2026, it climbed)
+			this.foam.map.offset.set( Math.sin( this.t * 0.3 ) * 0.05, - this.t * 0.04 ); // out from the foot into the pool
 			const P = this.spray.geometry.attributes.position, V = this.sprayV;
 			for ( let i = 0; i < V.length; i ++ ) {
 

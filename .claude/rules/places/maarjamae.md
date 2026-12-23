@@ -30,3 +30,6 @@ paths:
   0.9 m only at walls, which are solid), npm test, vite build.
 - Known: the outer walls' tops are a 0.5 m saw tooth along the diagonal; the stands' back faces mix grass and concrete cells
   where the photo's class is smeared; the black band across the plaza's north end is a map object that was there before.
+
+## The seaward edge (23 Dec 2026; Martin: "platvorm on kalda poolt katki")
+- `EDGE` / `onEdge`: along this line (radius 2.6 m) the terrain's ragged faces are not drawn, the platform's own wall is. The platform's continuation over Pirita tee is the baked landmark marjaplatvorm (scripts/landmarks/town2.py).

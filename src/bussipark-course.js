@@ -69,10 +69,9 @@ export const COURSE = {
 
 let pathCache = null;
 // the run smoothed (corner cutting, twice, the ends kept) and laid out again at 3 m; the last point is the finish line
-export function coursePath() {
+export function coursePath() { return pathCache || ( pathCache = smoothPath( COURSE.points() ) ); }
+export function smoothPath( Q ) {
 
-	if ( pathCache ) return pathCache;
-	let Q = COURSE.points();
 	for ( let it = 0; it < 2; it ++ ) {
 
 		const R = [ Q[ 0 ] ];
@@ -94,7 +93,7 @@ export function coursePath() {
 
 	const e = Q[ Q.length - 1 ], l = out[ out.length - 1 ];
 	if ( Math.hypot( e[ 0 ] - l[ 0 ], e[ 1 ] - l[ 1 ] ) > 1 ) out.push( e ); else out[ out.length - 1 ] = e;
-	return ( pathCache = out );
+	return out;
 
 }
 
@@ -111,9 +110,10 @@ export function keepBus( x, z, hx = 0, hz = 0, r = 6 ) {
 // the course for the game's circuit machinery (gates, ghost, leaderboards), as airport.js gymkhanaTracks: one gate per slalom
 // cone, standing off the line on the side the line passes it
 const SL_OUT = 6;
-export function bussiparkTracks( hY ) {
+// ( C0, D0: another yard's line and course, src/trollipark-course.js )
+export function bussiparkTracks( hY, C0, D0 ) {
 
-	const C = coursePath(), D = COURSE, n = C.length, pts = [];
+	const C = C0 || coursePath(), D = D0 || COURSE, n = C.length, pts = [];
 	for ( const [ x, z ] of C ) pts.push( + x.toFixed( 2 ), + z.toFixed( 2 ), + ( hY ? hY( x, z ) : 11.5 ).toFixed( 2 ) );
 	let len = 0;
 	for ( let i = 0; i + 1 < n; i ++ ) len += Math.hypot( C[ i + 1 ][ 0 ] - C[ i ][ 0 ], C[ i + 1 ][ 1 ] - C[ i ][ 1 ] );
