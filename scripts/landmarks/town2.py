@@ -132,7 +132,7 @@ def viru():
     f.box(o, a, b, w - 1.1, w + .4, 15.6, 18.4, WH, 'plaster'); f.box(o, a, b, w - 1.1, w + .4, 9.7, 11.5, WH, 'plaster'); shops(q, f, 'n', a + .4, b - .4, w - .1, 11.5, 15.6, 2.9); shops(q, f, 'n', a + .4, b - .4, w - .1, 6.1, 9.7, 3.6)
     for s in np.arange(a + 1.5, b, 7.6): f.box(o, s - .25, s + .25, w - 1, w - .5, 5.4, 9.7, 0x3a3f42, 'metal')
     f.box(o, 826, 850, w - 8.4, w - 1.1, 9.8, 10.6, WH, 'metal', top=(0x6a6f71, 'concrete')); f.box(q, 826.3, 849.7, w - 8.2, w - 1.2, 9.76, 9.8, 0xf7f3df, 'flat', skip='nsewt')
-    for s in (827.2, 834.5, 841.5, 848.8): L.turn(f(s, w - 7.6, 5.4), [(.2, 0), (.2, 4.4)], 10, 0xc9cccc, 'metal', o=o)
+    for s in (827.2, 834.5, 841.5, 848.8): L.bar(f(s, w - 7.6, 10.6), f(s, w - 1.1, 14.4), .09, 0xc9cccc, 'metal')  # hung on rods: the hotel's drive runs under it
     f.text(q, 839.2, w - 8.45, 9.88, 'SOKOS HOTEL VIRU', .56, 0x2a2d30, 'n'); f.box(q, 834.6, 837.4, w - 1.3, w - 1.1, 9.95, 11.2, 0xc62a2c, 'flat', skip='s'); f.text(q, 841.6, w - 1.16, 10.2, 'VIRU', .95, 0x24272b, 'n')
     f.box(q, 836.2, 842.2, w - .5, w - .1, 6.0, 9.2, 0x2b3034, 'metal'); f.box(q, 836.5, 841.9, w - .56, w - .5, 6.0, 8.9, 0x3a5460, 'glass')
     f.text(q, 820, w - 1.16, 16.2, 'viru', 1.5, 0x9aa0a2, 'n')
