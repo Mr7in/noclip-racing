@@ -373,7 +373,7 @@ const EN = {
 	// modes list
 	'Sõida kuhu tahad. Kaamerad, driftitsoonid ja avastused on alati sees.': 'Drive wherever you like. Speed cameras, drift zones and discoveries are always on.',
 	'Ringrajad': 'Circuits', 'Sprint: punktist punkti, tee valid ise': 'Sprint: point to point, pick your own route', 'Driftitsoonid': 'Drift zones', 'Avastused': 'Discoveries',
-	'Kiiruskaamerad': 'Speed cameras', 'Vaatekohad': 'Viewpoints', 'TLN-märgid': 'TLN tokens',
+	'Kiiruskaamera': 'Speed camera', 'Sõida mööda nii kiiresti kui julged': 'Drive past as fast as you dare', 'piirang': 'limit', 'Kiiruskaamerad': 'Speed cameras', 'Vaatekohad': 'Viewpoints', 'TLN-märgid': 'TLN tokens',
 	'väravat': 'gates', '3 ringi': '3 laps', 'linnulennult': 'as the crow flies', 'Parim kombo': 'Best combo', 'Suurim kiirus': 'Top speed',
 	'Võidusõidud': 'Races', 'Suund': 'Direction', 'Õigetpidi': 'Forward', 'Tagurpidi': 'Reverse', 'tagurpidi': 'reverse', 'TEELT VÄLJAS': 'OFF THE ROAD', 'aeg jookseb 3x': 'the clock runs 3x', 'tsooni läbimõõt': 'zone diameter',
 	// intros

@@ -241,7 +241,7 @@ export class TileMap {
 
 		};
 		look( 'districts', this.districts, off.has( 'dist' ) );
-		for ( const n of [ 'fuel', 'charge', 'wash', 'shop', 'food', 'gig' ] ) look( n, this[ n ], off.has( n ) );
+		for ( const n of [ 'cam', 'fuel', 'charge', 'wash', 'shop', 'food', 'gig' ] ) look( n, this[ n ], off.has( n ) );
 		look( 'events', this.events ); look( 'tasks', this.tasks ); look( 'marks', this.marks );
 		// (a goal without a name of its own leaves the word to the place it stands on)
 		if ( best === null || ( this.goal && this.goal.label ) ) look( 'goal', this.goal && [ this.goal ] );
@@ -465,7 +465,7 @@ export class TileMap {
 		// services (Martin, 21 Dec 2026: on the minimap food and workshops looked alike, too small and too close in colour): each
 		// kind has its own shape and its own glyph, bigger on the small minimap; see drawPoi below. Grey once visited, the shape stays.
 		const S = this.ico || 1;
-		for ( const n of [ 'fuel', 'charge', 'wash', 'shop', 'food', 'gig' ] ) {
+		for ( const n of [ 'cam', 'fuel', 'charge', 'wash', 'shop', 'food', 'gig' ] ) {
 
 			if ( this.off.has( n ) ) continue;
 			for ( const q of this[ n ] || [] ) {
@@ -633,18 +633,19 @@ export const enToWorld = ( E, N ) => ( { x: E - ORIGIN_E, z: - ( N - ORIGIN_N ) 
 
 // One marker per kind of service, drawn round (x, y) at scale s (1 = the big map's size). Shapes differ so colour is never the
 // only cue: fuel a yellow square with a pump, charging a green square with a bolt, wash a blue drop, workshop a dark hexagon
-// (a nut) with a spanner, food a red-orange disc with fork and knife, part crates a magenta box. The big map's legend draws
+// (a nut) with a spanner, food a red-orange disc with fork and knife, a speed camera a white box with a lens, part crates a magenta box. The big map's legend draws
 // its swatches with this too (main.js mapLegend), so the legend and the map always match.
-export const POI_COL = { fuel: '#ffc400', charge: '#22e07a', wash: '#2f9bff', shop: '#2b3038', food: '#ff4a1c', crate: '#e535c4', gig: '#8a2be2' };
+export const POI_COL = { fuel: '#ffc400', charge: '#22e07a', wash: '#2f9bff', shop: '#2b3038', food: '#ff4a1c', crate: '#e535c4', gig: '#8a2be2', cam: '#f4f6f8' };
 export function drawPoi( ctx, kind, x, y, s = 1, done = false ) {
 
-	const bg = done ? '#8a8f98' : POI_COL[ kind ] || '#fff', ink = done ? '#eef0f3' : ( kind === 'fuel' || kind === 'charge' ) ? '#14161a' : '#fff';
+	const bg = done ? '#8a8f98' : POI_COL[ kind ] || '#fff', ink = done ? '#eef0f3' : ( kind === 'fuel' || kind === 'charge' || kind === 'cam' ) ? '#14161a' : '#fff';
 	ctx.save(); ctx.translate( x, y ); ctx.scale( s, s );
 	ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 	ctx.beginPath();
 	switch ( kind ) {
 
 		case 'fuel': case 'charge': case 'crate': ctx.roundRect( - 6.5, - 6.5, 13, 13, kind === 'crate' ? 1 : 2.5 ); break;
+		case 'cam': ctx.roundRect( - 7.5, - 5, 15, 10.5, 2 ); break;
 		case 'wash': ctx.moveTo( 0, - 8.5 ); ctx.bezierCurveTo( 4, - 3.5, 6.5, - 0.5, 6.5, 2 ); ctx.arc( 0, 2, 6.5, 0, Math.PI ); ctx.bezierCurveTo( - 6.5, - 0.5, - 4, - 3.5, 0, - 8.5 ); break;
 		case 'shop': for ( let i = 0; i < 6; i ++ ) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo( Math.cos( a ) * 7.4, Math.sin( a ) * 7.4 ); } ctx.closePath(); break;
 		default: ctx.arc( 0, 0, 6.8, 0, 7 );
@@ -673,6 +674,8 @@ export function drawPoi( ctx, kind, x, y, s = 1, done = false ) {
 			ctx.stroke(); ctx.beginPath(); ctx.moveTo( 2.4, 4 ); ctx.lineTo( 2.4, - 4 ); ctx.quadraticCurveTo( 4.4, - 2, 3.6, 0.6 ); ctx.lineTo( 2.4, 0.6 ); ctx.lineWidth = 1.3; ctx.stroke(); break;
 		case 'gig': // a note
 			ctx.beginPath(); ctx.ellipse( - 1.6, 3, 2.1, 1.6, - 0.4, 0, 7 ); ctx.fill(); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo( 0.3, 2.6 ); ctx.lineTo( 0.3, - 4.4 ); ctx.lineTo( 3.6, - 3.2 ); ctx.lineTo( 3.6, - 1.2 ); ctx.stroke(); break;
+		case 'cam': // the lens and the flash
+			ctx.beginPath(); ctx.arc( - 1.2, 0.4, 3, 0, 7 ); ctx.fill(); ctx.fillStyle = done ? ink : '#e0442e'; ctx.fillRect( 3.4, - 3, 2.4, 2.2 ); break;
 		case 'crate': // straps
 			ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo( - 6.5, - 1 ); ctx.lineTo( 6.5, - 1 ); ctx.moveTo( 0, - 6.5 ); ctx.lineTo( 0, 6.5 ); ctx.stroke(); break;
 

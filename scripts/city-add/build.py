@@ -1,6 +1,7 @@
 # Makes a small addition to the live map: the files of public/city that differ from the map city.json names, as one archive in git that
 # scripts/fetch-city.mjs lays over the downloaded map. No upload to R2 is needed for it.
 #   python3 scripts/city-add/build.py <folder of the map without the addition> <name>
+# (several additions: the folder is the map WITH the earlier ones, so every archive holds only its own; they are laid on in city.json's order)
 # Vasalemma (20 Dec 2026): the quarry lakes round the rallycross track stand at 21.7 m, as in the dry summers the track was raced in (the
 # 2016 lidar: 21.9; the map's model has 22.9, which puts the causeway under water).
 import sys, os, json, filecmp, subprocess, hashlib
@@ -32,7 +33,7 @@ def trim( w ):
 		else: put(); run = []
 	put(); return out
 n = 0
-for px in ( 474, 475 ):
+for px in ( 474, 475 ) if NAME.startswith( 'vasalemma' ) else ():
 	for py in ( 572, 573 ):
 		f = '%s/pk_o_%d_%d.txt' % ( CITY, px, py ); out = []
 		for line in open( f, encoding = 'utf8' ):
@@ -50,9 +51,9 @@ for px in ( 474, 475 ):
 				v = json.dumps( d, separators = ( ',', ':' ), ensure_ascii = False )
 			out.append( k + '\t' + v + '\n' )
 		open( f, 'w', encoding = 'utf8' ).write( ''.join( out ) )
-print( 'lake pieces at 21.7 m:', n )
+if n: print( 'lake pieces at 21.7 m:', n )
 A, B = set( os.listdir( OLD ) ), set( os.listdir( CITY ) ); L = sorted( f for f in B if f not in A or not filecmp.cmp( OLD + '/' + f, CITY + '/' + f, False ) )
 open( '/tmp/city-add.txt', 'w' ).write( '\n'.join( L ) ); f = HERE + '/' + NAME + '.tgz'
-subprocess.run( 'tar --sort=name --mtime=2026-12-20 --owner=0 --group=0 -C "%s" -cf - -T /tmp/city-add.txt | gzip -9n > "%s"' % ( CITY, f ), shell = True, check = True )
+subprocess.run( 'tar --sort=name --mtime=2026-12-23 --owner=0 --group=0 -C "%s" -cf - -T /tmp/city-add.txt | gzip -9n > "%s"' % ( CITY, f ), shell = True, check = True )
 C = json.load( open( ROOT + '/scripts/city.json' ) ); C[ 'add' ] = [ a for a in C.get( 'add', [] ) if a[ 'file' ] != NAME + '.tgz' ] + [ { 'file': NAME + '.tgz', 'sha256': hashlib.sha256( open( f, 'rb' ).read() ).hexdigest() } ]
 json.dump( C, open( ROOT + '/scripts/city.json', 'w' ) ); print( len( L ), 'files,', os.path.getsize( f ), 'bytes' )

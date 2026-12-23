@@ -23,6 +23,7 @@ import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under 
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import OFF_STREETS from './wall-streets.json'; // street points beside a wall that take the wall's ground correction: their own height is off the bare ground (scripts/walls/off-streets.py)
 import { WEST_ID, wayIds } from './way-ids.js';
+import { camProps } from './speedcams.js';
 import { levelTram } from './tram-decks.js';
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import FOOT_LEVELS from './foot-levels.json'; // footbridges and the paths up to them, heights off the lidar (scripts/levels/foot-levels.py)
@@ -1981,6 +1982,7 @@ export class Roads {
 			}
 
 			if ( d ) wayIds( d, c.e0, c.n0 ); // before any hand list by way id (after the extended decks above, which know the pack's own numbers)
+			if ( d ) camProps( d, c.e0, c.n0 ); // the speed cameras of the register
 			if ( d ) underAt( d ); // way-tunnels.json entries found by place (the west's ids change with every build)
 			levelTram( d ); // tram beds on bridges, level with the carriageways beside them
 			// areas of the neighbours this chunk's own areas reach under (an OSM car park listed whole here running on over a paved yard there): only for underOf, where the list was made for this pack

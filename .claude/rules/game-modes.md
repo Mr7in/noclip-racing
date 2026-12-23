@@ -10,6 +10,8 @@ paths:
   - "src/driftscore.js"
   - "src/driftzones-data.json"
   - "src/xp.js"
+  - "src/speedcams.js"
+  - "scripts/speedcams/**"
   - "src/boonus.js"
   - "scripts/boonus/**"
   - "src/map.js"
@@ -358,3 +360,13 @@ paths:
   on board the order is marked 1 star (Martin's yes, 20 Dec 2026), the button says "(1 ★)"; before that it is free. A menu jump is the same.
 - Checked headless (900 x 560): free roam, sprint, circuit, vigursõit, stair run, drift, ski jump, football, both halves of an order,
   a menu jump, a street record. Not with a real pad or phone.
+
+## Speed cameras: the real ones, on the maps too (23 Dec 2026)
+- Martin: the cameras along the highways were missing. The cabins of the west stood as furniture (OSM, prop 4), but the game's list came from the first map's game.json (12), so they flashed nobody, and no map showed any camera.
+- src/speedcams.json <- `python3 scripts/speedcams/build.py` from the Transport Administration's register (Tarktee layer `tram/speed_cameras`, address in the script; km, limit, measuring direction), place from OSM where it has the
+  cabin. Check of the directions: every cabin comes out on the right-hand side of the traffic it measures. Twice a year fetch the register again (cabins move) and rebuild.
+- src/speedcams.js: `applyCams` (poi.js) keeps the old twelve at their index (players' best speeds are stored by it) and appends 18; `camProps` (roads.js, as a chunk loads) puts one cabin, turned to the traffic, in place of the map's copies.
+- Maps: kind `cam` (white box with a lens), legend row, hover card with the limit and your best. Test: invariants.mjs 47.
+- Indexes 7..11 are places the first build made up: no cabin, not in the register. They still count and flash, the maps leave them out; ask Martin before dropping them. In the register but outside the play area: Saku (330 m),
+  Saustinõmme (530 m), Jaanika (1.4 km), Harju 4 and 5.
+

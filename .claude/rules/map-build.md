@@ -464,6 +464,16 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
 - IDS: the strip's way numbers start at 50000 so they meet none of the west's (which start from 0 again and get WEST_ID in the game).
 - prepare-extra.mjs read a small bridges.bin as Node's shared buffer pool ("Map maximum size exceeded", all streets skipped without an error code): it copies the file now. Grep its log for "skipped".
 
+### Suurupi, the second addition (23 Dec 2026)
+- Martin marked it on the big map: the coast between Vääna-Jõesuu and Muraste. +20 km2 (1 276 -> 1 295); before it: area-2026-12-20.json. Built with area-suurupi.json (a box, 1.6 km of
+  overlap), `TOWNS_ONLY=Harku_vald E_MAX=529400`, then `OLD_AREA=area-2026-12-20.json KEEP_TERRAIN=1 IDS=60000 merge-city.py`, pack-city, `city-add/build.py <live map> suurupi-2026-12-23` (40 files, 2.3 MB).
+  paint: plan-paint 517700 6588700 528700 6594200, merge-paint, check-zebras MAPPED=1; nav graph; cross-areas.mjs; map2d whole, only packs d 477..488 x 595..602, their m and o.bin kept. 26 squares rolled (steps.py): 0 steps.
+- Several additions: `<live map>` is the map WITH the earlier ones; city.json `add` lays them on in order.
+- When overpass.openstreetmap.fr answers 502: OSM's own `api/0.6/map?bbox=` in boxes of 0.04 x 0.027 degrees gives a small area (15 calls). Write it one element a line with `"/>` and no space before the slash: fetch-dsm.py and
+  prepare-extra.mjs cut the lines by position. Single tags come from `https://postpass.geofabrik.de/api/interpreter` (SQL).
+- geoportaal.maaruum.ee can leave a download hanging at 0 bytes and hand out broken orthophoto zips: start it again, run fetch-ortho.sh until no new sheet comes ("none" is sometimes only a refusal).
+- Not there: place signs, road signs, the klint's vertical face (the 5 m terrain's slope), the two Suurupi lighthouses by hand.
+
 ## Detector 3, invariant 25: the terrain edges match the tiles (map health, 20 Dec 2026, night)
 - `scripts/health/invariants.mjs` 25: world.js still moves every tile to its true place (`centre`), and public/terrain-edges.bin holds, for every tile of the manifest, the neighbours' h / s values along its east and north edge
   as the tiles are now (sampled every 8th node, all tiles, about 10 s). A map build or scripts/city-add that changes h_ / s_ tiles without `python3 scripts/terrain/model.py` fails here, before the whole terrain's seams go off.

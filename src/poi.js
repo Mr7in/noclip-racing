@@ -4,6 +4,7 @@ import { straightGates } from './gates.js';
 import DRIFT from './driftzones-data.json';
 import STUNT from './stuntpark-data.json';
 import { T1_ZONE } from './t1-plan.js';
+import { applyCams } from './speedcams.js';
 
 // Points of interest set by hand (Dec 2026), laid over the map's city/game.json: the viewpoints (19 of them, exactly at the
 // coordinates Martin gave), the sprints, the 100 TLN tokens on the main roads and the list of drift zones. Built by
@@ -54,6 +55,7 @@ export function applyPoi( d ) {
 	d.views = POI.views.map( v => v.slice() );
 	d.tokens = [ ...POI.tokens, ...POI.towns ].map( v => v.slice() ); // 0..99 Tallinn, then Keila and Paldiski (badges.js TOWNS)
 	d.zones = driftZones();
+	applyCams( d );
 	// the sprints that stay keep the id they had ('sprint.<index in the old list>'), so records and leaderboards stay where they were
 	const keep = d.sprints.map( ( s, i ) => ( { ...s, id: s.id || 'sprint.' + i } ) ).filter( s => ! DROP_SPRINTS.has( s.name ) );
 	POI.sprints.forEach( ( s, i ) => { const id = 'sprint.' + ( 4 + i ); if ( ! keep.some( k => k.id === id ) ) keep.push( { ...s, id } ); } );

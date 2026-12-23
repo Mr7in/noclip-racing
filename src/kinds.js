@@ -20,6 +20,7 @@ export const KINDS = {
 	shop: { col: '#b8c2d0', name: 'Töökoda', act: 'Sõida uksest sisse' }, // steel; on the maps a dark hexagon (a nut) with an amber edge and a spanner: car repair workshops, the tuning shops (src/workshops.js)
 	gig: { col: '#8a2be2', name: 'Kontsert', act: 'Sõida lava ette ja pargi murule' }, // purple disc with a note on the maps: Lil Pilla Palla at Lauluväljak (src/concert.js)
 	food: { col: '#ff4a1c', name: 'Söögikoht', act: 'Peatu söögikoha ees' }, // red-orange disc with fork and knife on the maps
+	cam: { col: '#f4f6f8', name: 'Kiiruskaamera', act: 'Sõida mööda nii kiiresti kui julged' }, // white box with a lens on the maps: the real cameras (src/speedcams.js)
 	courier: { col: '#ff7a1a', name: 'Polt', act: 'Vii toit kliendile' }, // the courier firm (courier.js POLT)
 	token: { col: '#3b9dff', name: 'Linnamärk', act: 'Sõida märgist läbi' },
 	patrol: { col: '#e5484d', name: 'Kaardipatrull', act: 'Vajuta B: kas viga on parandatud?' }, // map faults (main.js patrol, 14 Dec 2026)
@@ -45,6 +46,7 @@ const P = {
 	gig: '<path d="M4 40Q24 2 44 40M21 34V17l11-3v16"/><circle cx="17" cy="34" r="4"/><circle cx="28" cy="30" r="4"/>',
 	fuel: '<rect x="9" y="8" width="20" height="32" rx="2.5"/><path d="M13 14h12v8H13zM6 40h26M29 26h4a3 3 0 0 1 3 3v6a3 3 0 0 0 6 0V18l-5-5"/>',
 	food: '<path d="M8 22a16 11 0 0 1 32 0z"/><path d="M7 27h34M9 33h30a3 3 0 0 1-3 4H12a3 3 0 0 1-3-4z"/>',
+	cam: '<rect x="6" y="14" width="36" height="24" rx="4"/><circle cx="21" cy="26" r="7"/><path d="M33 21h4"/>',
 	courier: '<rect x="8" y="14" width="22" height="18" rx="2"/><path d="M30 20h6l5 6v6H30M14 36a3 3 0 1 0 0.1 0M34 36a3 3 0 1 0 0.1 0"/>',
 	shop: '<path d="M31 6a9 9 0 0 0-8.6 11.8L7 33.2a4 4 0 0 0 0 5.8l2 2a4 4 0 0 0 5.8 0L30.2 25.6A9 9 0 0 0 42 17l-6 6-7-1.5L27.5 14.5l6-6A9 9 0 0 0 31 6z"/>',
 	token: '<path d="M10 8h28v14c0 10-6 16-14 20C16 38 10 32 10 22z"/>',

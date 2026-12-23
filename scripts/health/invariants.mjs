@@ -757,4 +757,28 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	console.log( 'ground under the laid surfaces: ok' );
 
 }
+// 47. The speed cameras are the register's (23 Dec 2026, src/speedcams.js): the first twelve keep their index (players' best speeds hang on it), every real one is in the game's
+// list once, its cabin stands once in the furniture and clear of the lanes, and all lie inside the play area.
+{
+
+	const { CAMS, applyCams, camProps } = await import( '../../src/speedcams.js' );
+	const G = JSON.parse( fs.readFileSync( path.join( ROOT, 'public', 'city', 'game.json' ), 'utf8' ) ), old = G.cams.slice( 0, 12 ).map( c => c.slice() ), d = applyCams( G );
+	old.forEach( ( c, i ) => assert.deepEqual( d.cams[ i ].slice( 0, 2 ), c, 'camera ' + i + ' keeps its place' ) );
+	assert.equal( applyCams( d ).cams.length, 30, 'twelve old ones and 18 new, also when run twice' );
+	const AREA = JSON.parse( fs.readFileSync( path.join( ROOT, 'scripts', 'area.json' ), 'utf8' ) );
+	for ( const [ name, x, z, , ax, az ] of CAMS ) {
+
+		assert.equal( d.cams.filter( c => c[ 2 ] === name ).length, 1, name + ' once' );
+		let c = false; const e = x + 542000, n = 6589000 - z;
+		for ( let i = 0, j = AREA.length - 1; i < AREA.length; j = i ++ ) if ( ( AREA[ i ][ 1 ] > n ) !== ( AREA[ j ][ 1 ] > n ) && e < ( AREA[ j ][ 0 ] - AREA[ i ][ 0 ] ) * ( n - AREA[ i ][ 1 ] ) / ( AREA[ j ][ 1 ] - AREA[ i ][ 1 ] ) + AREA[ i ][ 0 ] ) c = ! c;
+		assert.ok( c, name + ' inside the area' );
+		assert.ok( Math.hypot( x - ax, z - az ) < 16, name + ' by its road' );
+		const e0 = 40500 + Math.floor( ( e - 40500 ) / 250 ) * 250, n0 = 5993000 + Math.floor( ( n - 5993000 ) / 250 ) * 250;
+		const P = { p: [ 4, x + 1, z, 0, 4, x, z - 1, 1, 1, x, z + 5, 0 ] }; camProps( P, e0, n0 );
+		assert.equal( P.p.filter( ( v, k ) => k % 4 === 0 && v === 4 && Math.hypot( P.p[ k + 1 ] - x, P.p[ k + 2 ] - z ) < 5 ).length, 1, name + ': one cabin' );
+
+	}
+	console.log( 'speed cameras: ok (' + CAMS.length + ' real ones)' );
+
+}
 console.log( 'map invariants: ok' );

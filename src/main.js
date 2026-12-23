@@ -7145,6 +7145,15 @@ function washMarks( E, N, r ) {
 
 }
 
+// speed cameras for the minimap and the big map: grey once you have been caught there, with your best speed
+function camMarks( E, N, r ) {
+
+	const out = [];
+	( game.data && game.data.cams || [] ).forEach( ( c, i ) => { if ( c[ 4 ] ) return; const p = worldToEN( c[ 0 ], c[ 1 ] ), b = game.camBest[ i ]; if ( Math.hypot( p.E - E, p.N - N ) < r ) out.push( { E: p.E, N: p.N, done: !! b, name: c[ 2 ] || '', sub: [ c[ 3 ] ? t( 'piirang' ) + ' ' + c[ 3 ] + ' km/h' : '', b ? t( 'rekord' ) + ' ' + b + ' km/h' : '' ].filter( Boolean ).join( ' | ' ) } ); } );
+	return out;
+
+}
+
 // EV chargers for the minimap and the big map: { E, N, done }
 function chargeMarks( E, N, r ) {
 
@@ -7375,7 +7384,7 @@ function renderMinimap( dt ) {
 		mini.tokens = nearBadges( E, N, 300 );
 		mini.crates = crates.near( vehicle.pos.x, vehicle.pos.z, 250 ).map( c => worldToEN( c.x, c.z ) );
 		const R = Math.max( 420, miniFW * 1.75 * mini.mpp ); // to the canvas' corners
-		mini.fuel = game.ev ? [] : fuelMarks( E, N, R ); mini.charge = game.ev ? chargeMarks( E, N, R ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, R ); mini.shop = shopMarks( E, N, R ); mini.gig = gigMarks( E, N, R );
+		mini.fuel = game.ev ? [] : fuelMarks( E, N, R ); mini.charge = game.ev ? chargeMarks( E, N, R ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, R ); mini.shop = shopMarks( E, N, R ); mini.gig = gigMarks( E, N, R ); mini.cam = camMarks( E, N, R );
 		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < R && Math.abs( f.z - vehicle.pos.z ) < R ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 		const G = career.goal; mini.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ) } : null;
 		mini.route = navLineEN();
@@ -7450,7 +7459,7 @@ function openMap() {
 	mapLegend();
 	big.districts = career.districts();
 	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ), name: f.name }; } );
-	big.fuel = fuelMarks( E, N, 1e9 ); big.charge = chargeMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 ); big.shop = shopMarks( E, N, 1e9 ); big.gig = gigMarks( E, N, 1e9 );
+	big.fuel = fuelMarks( E, N, 1e9 ); big.charge = chargeMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 ); big.shop = shopMarks( E, N, 1e9 ); big.gig = gigMarks( E, N, 1e9 ); big.cam = camMarks( E, N, 1e9 );
 	big.events = mapEvents( 0, 0, 1e9, true );
 	{ const P = patrolMapMarks( 0, 0, 0 ); big.heat = P.heat; big.tasks = P.tasks; } // Kaardipatrull: the heat map while patrolling
 	// the goal on the big map too (Martin, 14 Dec 2026: the minimap had Polt's address and its arrow, the big map nothing):
@@ -7475,7 +7484,7 @@ function openMap() {
 // with a kind is a switch: a click hides that kind on the big map and the minimap (kept in store `maplg`). Open by default on a
 // wide screen, behind the "Legend" button on a phone.
 const LG = Object.assign( { open: null, off: [] }, store.get( 'maplg', null ) || {} );
-const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti start' ], [ 'jump' ], [ 'fb' ], [ 'view' ], [ 'fuel' ], [ 'charge' ], [ 'wash' ], [ 'shop' ], [ 'food' ], [ 'gig' ],
+const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti start' ], [ 'jump' ], [ 'fb' ], [ 'view' ], [ 'fuel' ], [ 'charge' ], [ 'wash' ], [ 'shop' ], [ 'food' ], [ 'cam' ], [ 'gig' ],
 	[ 'dist', 'Linnaosa märgid', 'pill' ], [ 'live', 'Teised sõitjad', 'live' ] ];
 const LG_INFO = [ [ 'Sina', 'me' ], [ 'Eesmärk', 'goal' ], [ 'Juba käidud', 'done' ], [ 'Mänguala piir', 'edge' ] ];
 big.off = mini.off = new Set( LG.off );
@@ -7528,7 +7537,7 @@ function hoverText( h ) {
 
 		}
 
-		case 'fuel': case 'charge': case 'wash': case 'shop': case 'food': case 'gig':
+		case 'fuel': case 'charge': case 'wash': case 'shop': case 'food': case 'gig': case 'cam':
 			return { k: t( KINDS[ h.layer ].name ), n: q.name || t( KINDS[ h.layer ].name ), s: [ q.sub && t( q.sub ), seen || t( KINDS[ h.layer ].act ) ].filter( Boolean ).join( ' | ' ), c: kindCol( h.layer ) };
 		case 'districts': return { k: t( 'Linnaosa' ), n: q.name, s: `${q.done} / ${q.n} ${t( 'kohta leitud' )}`, c: '#2c9bff' };
 		case 'goal': return { k: t( 'Eesmärk' ), n: q.label || t( 'Eesmärk' ), s: '', c: q.col };
