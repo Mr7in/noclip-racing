@@ -202,7 +202,7 @@ const S = {
 	gfx: store.get( 'gfx', 'auto' ),
 	detail: 2, // the tier in use (set below)
 	cam: store.get( 'camv', 0 ), // the camera last used (CAMS index; Lähedal is index 5, Eriti lähedal 7)
-	rpPhone: store.get( 'rpPhone', 'tall' ), // how the bystander of the replay's camera "Telefon" holds the phone: tall | wide
+	rpPhone: store.get( 'rpPhone2', 'tall' ), // how the bystander of the replay's camera "Telefon" holds the phone: tall | wide
 	rpFrame: store.get( 'rpFrame', 'full' ), // the replay's frame: full | tall (9:16) | wide (16:9)
 	seat: store.get( 'seat', {} ), // the cockpit view's seat per car: [ up, forward ] in metres (seatMove)
 	cfov: store.get( 'cfov', 62 ), // the cockpit view's field of view (vertical degrees)
@@ -8290,7 +8290,7 @@ function replayOpen( src ) {
 	const m = rbuf.marks.filter( m => m.t > rbuf.t0 + 0.5 && m.t <= rbuf.t1 ).pop();
 	const a = Math.max( rbuf.t0, Math.min( rbuf.t1 - 2, m ? m.t - 5 : rbuf.t1 - 8 ) );
 	// b: the clip's end (the cut on the timeline). three seconds after the moment, so what came of it is in it
-	replay = { t: a, a, b: m ? Math.min( rbuf.t1, Math.max( a + 2, m.t + 3 ) ) : rbuf.t1, grab: '', cut: false, play: true, rate: 1, cam: 'chase', frame: REPLAY_FRAMES.includes( S.rpFrame ) ? S.rpFrame : 'full', idle: 0, drag: false,
+	replay = { t: a, a, b: m ? Math.min( rbuf.t1, Math.max( a + 2, m.t + 3 ) ) : rbuf.t1, grab: '', cut: false, play: true, rate: 1, cam: 'phone', frame: REPLAY_FRAMES.includes( S.rpFrame ) ? S.rpFrame : 'full', idle: 0, drag: false,
 		wF: 0, wR: 0, R: replayRig() };
 	replay.R.trees = replayTrees;
 	replay.R.hand.wide = S.rpPhone === 'wide';
@@ -8366,7 +8366,7 @@ function replayKey( code ) {
 	if ( code === 'Escape' || code === 'KeyK' ) return replayClose();
 	if ( code === 'Space' || code === 'Enter' ) { P.play = ! P.play; if ( P.play && ( P.t >= P.b - 0.05 || P.t < P.a ) ) { P.t = P.a; P.R.cut = true; } }
 	else if ( code === 'KeyC' ) { P.cam = REPLAY_CAMS[ ( REPLAY_CAMS.indexOf( P.cam ) + 1 ) % REPLAY_CAMS.length ]; P.R.cut = true; track( 'replay', 'cam', P.cam ); }
-	else if ( code === 'KeyV' ) { if ( P.cam !== 'phone' ) return; P.R.hand.wide = ! P.R.hand.wide; S.rpPhone = P.R.hand.wide ? 'wide' : 'tall'; store.set( 'rpPhone', S.rpPhone ); track( 'replay', 'phone', S.rpPhone ); }
+	else if ( code === 'KeyV' ) { if ( P.cam !== 'phone' ) return; P.R.hand.wide = ! P.R.hand.wide; S.rpPhone = P.R.hand.wide ? 'wide' : 'tall'; store.set( 'rpPhone2', S.rpPhone ); track( 'replay', 'phone', S.rpPhone ); }
 	else if ( code === 'KeyS' ) { P.rate = REPLAY_RATES[ ( REPLAY_RATES.indexOf( P.rate ) + 1 ) % REPLAY_RATES.length ]; }
 	else if ( code === 'KeyF' ) { P.frame = REPLAY_FRAMES[ ( REPLAY_FRAMES.indexOf( P.frame ) + 1 ) % REPLAY_FRAMES.length ]; S.rpFrame = P.frame; store.set( 'rpFrame', P.frame ); fitView(); track( 'replay', 'frame', P.frame ); }
 	else if ( code === 'ArrowLeft' ) replaySeek( P.t - ( P.play ? 0.5 : 0.1 ) ); else if ( code === 'ArrowRight' ) replaySeek( P.t + ( P.play ? 0.5 : 0.1 ) );

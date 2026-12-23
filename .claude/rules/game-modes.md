@@ -318,6 +318,8 @@ paths:
   "too far" counts from its distance when taken, and nothing changes while the film stands. Also: places are level with the ground
   under the car, not with the car (a high jump had none); `side` looks at the car again (its look sat behind a `//`);
   the streaks of speed (lookfx.js) are put out when the film opens. replay-test.mjs drives all four cameras at 0..300 km/h.
+- **The film opens in `phone`, held upright** (Martin, 23 Dec 2026, afternoon): `replayOpen` sets `cam: 'phone'` (was `chase`), and
+  the hold is stored as `rpPhone2` (was `rpPhone`), so everyone starts upright once; V still turns it and that choice is kept.
 - **Two more cameras, `track` ("Rajal") and `phone` ("Telefon")** (23 Dec 2026, Martin). The cameras that stand at the roadside
   (`tv`, `track`, `phone`) share replay.js `STANDS` + `standAt`: how far ahead, how far off the line, when to move on.
   `replayCamera`'s last argument is now `film( s )`, the car s seconds on. main.js `replayTrees` keeps them out of crowns (the
