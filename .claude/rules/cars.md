@@ -679,3 +679,18 @@ paths:
   more grip or a tighter differential and the tail no longer comes round (13 deg at grip 0.95).
 - PI: the floor of 100 in scripts/pi/build.mjs stays but no car is on it now. pi-parts.js row from `node scripts/pi/parts.mjs vandura`.
 - The lines above about the stock spec (165 hp, 10.4 s, PI 100) are history. Not checked: a drive by hand, the sound by ear.
+
+## The Vandura's shell from the inside: `cabin_lining` and a bulkhead (24 Dec 2026)
+- Martin: "seestpoolt välja vaadates seinad paistavad läbi kõik", in the cockpit view and from the chase view through the rear windows
+  (one saw the street through the walls). The source's body is single sheets and the game draws front faces only: from the cabin there
+  were no walls, roof or floor. Nobody had looked from inside before it shipped: the check sheets are all from outside.
+- vandura-prep.mjs: `cabin_lining` (dark, rough) = the triangles of the paint, the floor, the lamps, trims, chrome, the black parts and the
+  red ones again, turned round and thinned to a third with open edges locked (27 700 triangles); never seen from outside, so no offset.
+  Without the lamps and trims a bright square stood in the wall at each; without the black parts a slit between the rear doors.
+  Plus a two-faced bulkhead ahead of the pedals (under the dash one looked out through the grille).
+- 168 000 triangles, 2.35 MB now; `tris` in build-cars.mjs is 220 000 (a ceiling only: `budget()` must not run on this car).
+- **For every new car: look from the driver's eye in all four directions and through the rear window from the chase view** (glb-check.py
+  with the camera inside: small `dist`, `cx / cy / cz` at the head). Left as they are: the spoiler's feet show red in the roof's rear
+  corners inside; the roof hatch behind the cab lamps is the model's own glass.
+- Checked: glb-check from inside (ahead, back, both sides, down, up at the roof), pose.py cockpit views with the game's car code, the six
+  views from outside. Not checked: in the real game on a device.

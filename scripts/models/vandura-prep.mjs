@@ -141,6 +141,38 @@ for ( const p of mesh.listPrimitives() ) {
 	p.setIndices( doc.createAccessor().setType( 'SCALAR' ).setArray( new Uint32Array( out ) ).setBuffer( root.listBuffers()[ 0 ] ) );
 }
 
+// The shell from the inside (Martin, 24 Dec 2026: "seestpoolt välja vaadates seinad paistavad läbi", from the cockpit and through
+// the windows from behind). The body's panels are single sheets and the game draws front faces only, so the walls, roof and floor
+// were not there from the cabin. 'cabin_lining': the paint's and the floor's own triangles again, turned round (never seen from
+// outside, so no offset and no z-fight) and thinned to a third with the window openings' edges locked.
+{
+	const lin = mat( 'cabin_lining', [ 0.045, 0.045, 0.05, 1 ], 0, 0.92 ), buf = root.listBuffers()[ 0 ]; let n = 0;
+	for ( const p of mesh.listPrimitives() ) {
+		// (the lamps, the fuel flap and the door trims close holes in the sheet: without them a bright square stood in the wall at each)
+		if ( ! /^(carpaint|under|redlamp|amber|lampglass|headlight|trim|chrome|black|red)$/.test( p.getMaterial().getName() ) ) continue;
+		const pos = p.getAttribute( 'POSITION' ), idx = new Uint32Array( p.getIndices().getArray() );
+		const out = idx.length < 900 ? idx : MeshoptSimplifier.simplify( idx, new Float32Array( pos.getArray() ), 3, Math.floor( idx.length / 9 ) * 3, 0.004, [ 'LockBorder' ] )[ 0 ];
+		const rev = new Uint32Array( out.length ); for ( let t = 0; t < out.length; t += 3 ) { rev[ t ] = out[ t ]; rev[ t + 1 ] = out[ t + 2 ]; rev[ t + 2 ] = out[ t + 1 ]; }
+		// its own positions and normals (the shared ones point outwards)
+		const map = new Map(), P = [], N = [], I = [], v = [], nor = p.getAttribute( 'NORMAL' );
+		for ( const i of rev ) { if ( ! map.has( i ) ) { map.set( i, P.length / 3 ); pos.getElement( i, v ); P.push( v[ 0 ], v[ 1 ], v[ 2 ] ); if ( nor ) { nor.getElement( i, v ); N.push( - v[ 0 ], - v[ 1 ], - v[ 2 ] ); } else N.push( 0, 0, 1 ); } I.push( map.get( i ) ); }
+		mesh.addPrimitive( doc.createPrimitive().setMaterial( lin )
+			.setAttribute( 'POSITION', doc.createAccessor().setType( 'VEC3' ).setArray( new Float32Array( P ) ).setBuffer( buf ) )
+			.setAttribute( 'NORMAL', doc.createAccessor().setType( 'VEC3' ).setArray( new Float32Array( N ) ).setBuffer( buf ) )
+			.setIndices( doc.createAccessor().setType( 'SCALAR' ).setArray( new Uint32Array( I ) ).setBuffer( buf ) ) );
+		n += I.length / 3;
+	}
+	// a bulkhead ahead of the pedals: the file has none, so under the dash one looked out through the grille (both faces)
+	{
+		const x = - 20.4, y0 = - 8.6, y1 = 7.7, z0 = - 10.6, z1 = - 3.9, P = [ x, y0, z0, x, y1, z0, x, y1, z1, x, y0, z1 ];
+		mesh.addPrimitive( doc.createPrimitive().setMaterial( lin )
+			.setAttribute( 'POSITION', doc.createAccessor().setType( 'VEC3' ).setArray( new Float32Array( [ ...P, ...P ] ) ).setBuffer( buf ) )
+			.setAttribute( 'NORMAL', doc.createAccessor().setType( 'VEC3' ).setArray( new Float32Array( [ 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, - 1, 0, 0, - 1, 0, 0, - 1, 0, 0, - 1, 0, 0 ] ) ).setBuffer( buf ) )
+			.setIndices( doc.createAccessor().setType( 'SCALAR' ).setArray( new Uint32Array( [ 0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6 ] ) ).setBuffer( buf ) ) );
+	}
+	console.log( 'cabin_lining', n );
+}
+
 // the livery: the top strip of the 4096 px sheet holds the whole van (the rest is black); kept as it is so the coordinates stay
 if ( texDir ) {
 	const img = await sharp( readFileSync( texDir + '/Unwrap_korpus 2.jpg' ) ).resize( 2048, 2048 ).png().toBuffer();
