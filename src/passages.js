@@ -177,6 +177,9 @@ function prismPlanes( b ) {
 
 }
 
+// is a place inside a prism's outline
+export const inPrism = ( b, x, z ) => prismPlanes( b ).slice( 0, ( b.length - 2 ) / 2 ).every( f => f( [ x, 0, z ] ) <= 0 );
+
 // mesh: { pos: Float32Array (world xyz), attrs: [ Float32Array of size k per vertex ], index: array | null }
 // Returns null when nothing is touched, else { pos, attrs, index (Uint32Array), cut: [ { box, poly } ] }
 // where poly are the removed pieces (to close the hole).

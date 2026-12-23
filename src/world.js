@@ -12,7 +12,7 @@ import { Foliage, patchHide, hiddenDepth, patchWind, windTick, treeFade } from '
 import { TreeCards } from './treecards.js';
 import HOUSE_CUTS from './house-passages.json'; // car ways the map drew through a solid house: arches into yards, roads under a wing (scripts/passages/house-cuts.py)
 import DECK_CUTS from './deckcuts-data.json'; // map buildings that stand up through a bridge deck: cut out above it (open boxes, src/passages.js); and the grass roof of the underground garage at -3518,-2716, which is the lawn behind its retaining walls
-import { cutMesh, boxBounds, passageCaps, splitPassages } from './passages.js';
+import { cutMesh, boxBounds, passageCaps, splitPassages, inPrism } from './passages.js';
 import { CUT as KRISTIINE_CUT } from './fuel-kristiine.js';
 import { CUTS as MALL_CUTS } from './malls.js';
 import { STATION_CUTS } from './fuel-stations.js';
@@ -1299,7 +1299,10 @@ export class World {
 			// close the hole: a ceiling (plain concrete, marked by aBT.x = -1000) and the side walls
 			// (no closing wall may stand in a car wash's lane or doors: a fuel roof's cut beside a wash put its side wall along the middle of
 			// Olerex Keila's wash lane, scripts/wash/doors.py, 23 Dec 2026. The wash's own side walls lie just outside its hall and stay.)
-			const quads = passageCaps( cut.cut, v => v[ 5 ] + ',' + v[ 6 ] ).filter( q => q.ceiling || ! [ q.pts[ 0 ], q.pts[ 1 ], [ ( q.pts[ 0 ][ 0 ] + q.pts[ 1 ][ 0 ] ) / 2, 0, ( q.pts[ 0 ][ 2 ] + q.pts[ 1 ][ 2 ] ) / 2 ] ].some( p => washLane( p[ 0 ], p[ 2 ] ) ) );
+			// (where a landmark takes the whole block away it draws the passage through itself, ceiling and walls: src/landmarks.js `open`. Closed here as
+			// well, the Gonsiori underpass and the ways through Balti jaam had every wall twice in one plane and flickered, 24 Dec 2026)
+			const lms = [ ...new Set( cut.cut.map( q => q.box ).filter( b => b.lm ) ) ], owned = q => lms.some( b => inPrism( b, ( q.pts[ 0 ][ 0 ] + q.pts[ 2 ][ 0 ] ) / 2, ( q.pts[ 0 ][ 2 ] + q.pts[ 2 ][ 2 ] ) / 2 ) );
+			const quads = passageCaps( cut.cut, v => v[ 5 ] + ',' + v[ 6 ] ).filter( q => ! lms.length || ! owned( q ) ).filter( q => q.ceiling || ! [ q.pts[ 0 ], q.pts[ 1 ], [ ( q.pts[ 0 ][ 0 ] + q.pts[ 1 ][ 0 ] ) / 2, 0, ( q.pts[ 0 ][ 2 ] + q.pts[ 1 ][ 2 ] ) / 2 ] ].some( p => washLane( p[ 0 ], p[ 2 ] ) ) );
 			const n0 = cut.pos.length / 3, n1 = n0 + quads.length * 4;
 			P = new Float32Array( n1 * 3 ); P.set( cut.pos );
 			UV = new Float32Array( n1 * 2 ); UV.set( cut.attrs[ 0 ] );

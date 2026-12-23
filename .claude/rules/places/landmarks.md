@@ -57,3 +57,15 @@ paths:
 - The gallery over Gonsiori is the landmark's own box on columns: the map's solid would have shut the street.
 - **Guesses**: which shop's name hangs over which window and what the posters say (the shops do exist in the centre), the number of flags (the row's line and ends are from the orthophoto), hull details of the ships, which Elron train stands where.
 - src/ground-paint.js: the plaza's dark rings and Rannamäe tee's walkers' half, draped on the map's ground when the car comes near.
+
+## Walls drawn twice, one shader for all (24 Dec 2026)
+- Martin: hotel Viru's end wall shimmers, other facades too, and coming there the game stood still for 3 s. `stall` events of that minute: `render` 1.8 s and 6.5 s.
+- **The same map block in two landmarks**: the map has hotel and centre as one block, so `viru` and `virukeskus` both drew the tower, 16 500 m2 within 1 mm in two colours.
+  `L.less('viru')` in the second one's spec drops what the first one's baked .bin already draws (build the first one first). `node scripts/landmarks/overlap.mjs` (first in npm test) fails
+  over 6 m2 shared by two landmarks; `-v` also lists two colours in one plane of one landmark (`GAP=0.006` for real fights only: at most 33 m2, 24 Dec).
+- **Passages closed twice**: world.js closed its cut (ceiling, side walls) where a landmark had taken the block away and closes it itself (`open`): the Gonsiori underpass, Balti jaam's ways. Now left to the landmark.
+- **One material, one program** (`material()`): the foot of the haze is a number a corner (`lk.y`), the origin comes from the matrix. Before it was a program a foot height: 6, 12, 30, 60 m compiled one after another on the way into
+  town. An unseen mesh puts it among those compiled behind the loading screen. Kristiine to Viru headless: 4 landmark programs on the way -> 0, compiles on a drawn frame 12 -> 6 (the TLN tokens are staggered now as well, modes.js).
+  Not proven to be the whole of the stall: watch `stall` events near Viru.
+- Left: Ülemiste keskus, the wall over the car park house's west side (x 3108.6, z 1514..1590): 268 m2 of the facade in one plane with the garage's parapets, seen from the roofs only.
+- Pictures of one place at a time: two headless browsers on tier 4 run the box out of memory.

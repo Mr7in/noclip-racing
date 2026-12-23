@@ -35,6 +35,17 @@ class LM:
         s.ray()
     def ray(s):
         T = np.array(s.body.T, float); s.A = T[:, 0]; s.E1 = T[:, 1] - T[:, 0]; s.E2 = T[:, 2] - T[:, 0]; s.NN = np.array(s.body.N, float)
+    def less(s, id):  # what the baked landmark `id` already draws goes out of this one: one map block that two outlines both took is drawn twice and flickers (overlap.mjs)
+        d = next(q for q in json.load(open(ROOT + 'src/landmarks-data.json')) if q['id'] == id); b = open(ROOT + f'public/landmarks/{id}.bin', 'rb').read(); _, nv, ni, *_ = struct.unpack('<6I', b[:24])
+        T = (np.frombuffer(b, '<i2', nv * 4, 24).reshape(-1, 4)[:, :3] / 100. + [d['x'], 0, d['z']])[np.frombuffer(b, '<u4' if nv > 65535 else '<u2', ni, 24 + nv * 16)].reshape(-1, 3, 3)
+        e, f = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; N = np.cross(e, f); l = np.linalg.norm(N, axis=1); g = l > .004; T, e, f, N = T[g], e[g], f[g], N[g] / l[g, None]
+        ee, ff, ef = (e * e).sum(1), (f * f).sum(1), (e * f).sum(1); D = ee * ff - ef * ef; keep = []
+        for i, (t, n) in enumerate(zip(s.body.T, s.body.N)):
+            t = np.array(t, float); same = abs(N @ np.array(n)) > .998; inn = 0; P = [t.mean(0), *(t * .8 + t.mean(0) * .2)]
+            for p in P:
+                q = p - T[:, 0]; u = (q * e).sum(1); v = (q * f).sum(1); a = (ff * u - ef * v) / D; c = (ee * v - ef * u) / D; inn += bool((same & (abs((q * N).sum(1)) < .04) & (a > -.004) & (c > -.004) & (a + c < 1.004)).any())
+            if inn < 4: keep.append(i)
+        print(f'{s.id}: {len(s.body.T) - len(keep)} of {len(s.body.T)} triangles are {id} already'); s.body.T, s.body.N, s.body.K = ([q[i] for i in keep] for q in (s.body.T, s.body.N, s.body.K)); s.ray()
     def hit(s, a, S, y, skip=0):  # the wall seen at (S, y) from heading a: point, outward normal
         u = np.array([math.cos(a), 0, -math.sin(a)]); n = np.array([math.sin(a), 0, math.cos(a)]); o = u * S + n * 7000 + np.array([0, y, 0]); d = -n
         h = np.cross(d, s.E2); det = (s.E1 * h).sum(1); ok = abs(det) > 1e-7; f = np.where(ok, 1 / np.where(ok, det, 1), 0); q0 = o - s.A; U = f * (q0 * h).sum(1); q = np.cross(q0, s.E1); V = f * (q @ d); t = f * (s.E2 * q).sum(1)

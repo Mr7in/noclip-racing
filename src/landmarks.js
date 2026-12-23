@@ -63,18 +63,23 @@ const LOOK = `
 		diffuseColor.rgb *= mix( 1.0, ( 0.92 + 0.12 * lmH( vec2( floor( c ), row ) ) ) * ( 0.86 + 0.14 * smoothstep( 0.0, 0.03, min( f.x, f.y ) ) ), nearby ) * ( 0.92 + 0.1 * big );
 	} else if ( k == 8.0 ) diffuseColor.rgb *= 0.7 + 0.35 * lmN( q * vec2( 1.1, 0.9 ) ) + 0.25 * nearby * ( lmN( q * 9.0 ) - 0.5 ); // grass and earth on a roof
 }`;
-export function material( foot, at ) {
+// One material, one program for every landmark (24 Dec 2026). It was a material a landmark and a program for every height of foot (6, 12, 30, 60 m ...):
+// driving into the centre compiled five nearly equal long shaders one after another, and Martin's card stood still for 1.8 and 6.5 s at Viru. The
+// landmark's own place comes from its matrix, its foot (metres over the sea where the haze starts, 0 = the city's own haze) with every corner (lk.y).
+let MAT = null;
+export function material() {
 
-	const m = new THREE.MeshLambertMaterial( { vertexColors: true, side: THREE.DoubleSide } );
+	if ( MAT ) return MAT;
+	const m = MAT = new THREE.MeshLambertMaterial( { vertexColors: true, side: THREE.DoubleSide } );
 	m.onBeforeCompile = s => {
 
-		lift( s, 0.2 ); s.uniforms.uLmO = { value: at };
-		s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nattribute float lk; varying vec3 vLmP; varying vec3 vLmN; varying float vLmK;' ).replace( '#include <begin_vertex>', '#include <begin_vertex>\nvLmP = position; vLmN = normal; vLmK = lk;' );
-		s.fragmentShader = s.fragmentShader.replace( '#include <common>', '#include <common>\nuniform vec3 uLmO;' + GLSL ).replace( '#include <color_fragment>', '#include <color_fragment>' + LOOK.replaceAll( 'vLmO', 'uLmO' ) );
-		if ( foot && THREE.ShaderChunk.fog_fragment.includes( 'aerTint' ) ) s.fragmentShader = s.fragmentShader.replace( '#include <fog_fragment>', HAZE( foot ) );
+		lift( s, 0.2 );
+		s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nattribute vec2 lk; varying vec3 vLmP; varying vec3 vLmN; varying float vLmK; varying vec3 vLmO; varying float vLmF;' ).replace( '#include <begin_vertex>', '#include <begin_vertex>\nvLmP = position; vLmN = normal; vLmK = lk.x; vLmF = lk.y; vLmO = modelMatrix[ 3 ].xyz;' );
+		s.fragmentShader = s.fragmentShader.replace( '#include <common>', '#include <common>\nvarying vec3 vLmO; varying float vLmF;' + GLSL ).replace( '#include <color_fragment>', '#include <color_fragment>' + LOOK );
+		if ( THREE.ShaderChunk.fog_fragment.includes( 'aerTint' ) ) s.fragmentShader = s.fragmentShader.replace( '#include <fog_fragment>', 'if ( vLmF < 0.5 ) {\n#include <fog_fragment>\n} else {' + HAZE( 'vLmF' ) + '}' );
 
 	};
-	m.customProgramCacheKey = () => 'landmark' + foot;
+	m.customProgramCacheKey = () => 'landmark';
 	return m;
 
 }
@@ -97,11 +102,11 @@ export function parse( buf ) {
 	return out;
 
 }
-export function geometry( m ) {
+export function geometry( m, foot = 0 ) {
 
 	const g = new THREE.BufferGeometry(), N = Int8Array.from( m.nrm, v => Math.round( v * 127 ) ), C = Uint16Array.from( m.col, v => Math.round( v * 65535 ) );
 	g.setAttribute( 'position', new THREE.BufferAttribute( m.pos, 3 ) ); g.setAttribute( 'normal', new THREE.BufferAttribute( N, 3, true ) ); g.setAttribute( 'color', new THREE.BufferAttribute( C, 3, true ) );
-	g.setAttribute( 'lk', new THREE.BufferAttribute( Uint8Array.from( m.lk ), 1 ) ); g.setIndex( new THREE.BufferAttribute( m.index, 1 ) ); g.computeBoundingSphere();
+	g.setAttribute( 'lk', new THREE.BufferAttribute( Uint8Array.from( { length: m.lk.length * 2 }, ( _, i ) => i & 1 ? foot : m.lk[ i >> 1 ] ), 2 ) ); g.setIndex( new THREE.BufferAttribute( m.index, 1 ) ); g.computeBoundingSphere();
 	return g;
 
 }
@@ -112,6 +117,8 @@ export class Landmarks {
 
 		this.world = world; this.scene = scene; this.lite = false;
 		this.items = DATA.map( d => ( { ...d, state: 0, tries: 0 } ) );
+		// a mesh of nothing, so the shader is compiled with the rest behind the loading screen (main.js warmUp( scene )), wherever the drive starts
+		const seed = new THREE.Mesh( geometry( { pos: new Float32Array( 9 ), nrm: new Float32Array( 9 ), col: new Float32Array( 9 ), lk: [ 0, 0, 0 ], index: new Uint16Array( [ 0, 1, 2 ] ) } ), material() ); seed.visible = false; seed.receiveShadow = true; seed.userData.sh = 1; scene.add( seed );
 		this.hook();
 
 	}
@@ -140,10 +147,10 @@ export class Landmarks {
 		// the streets that run through a landmark (a gate, an arcade) stay open
 		const bx = this.world.manifest.passages.filter( b => { if ( b.lm ) return false; const q = boxBounds( b ); return q[ 1 ] > d.x - d.r && q[ 0 ] < d.x + d.r && q[ 3 ] > d.z - d.r && q[ 2 ] < d.z + d.r; } )
 			.map( b => b.length === 9 && typeof b[ 0 ] === 'number' ? Object.assign( b.slice(), { 4: b[ 4 ] - 1.2, 5: b[ 5 ] + 1.2 } ) : b ); // 1.2 m longer both ways: the photo model's wall stands a little in front of the map's block (Suur Rannavärav stayed shut)
-		const g = body.index.length ? this.geo( this.open( body, bx, d, true ) ) : null, at = new THREE.Vector3( d.x, 0, d.z ), m = material( d.foot || 0, at );
+		const g = body.index.length ? geometry( this.open( body, bx, d, true ), d.foot ) : null, at = new THREE.Vector3( d.x, 0, d.z ), m = material();
 		const group = d.group = new THREE.Group(); group.position.copy( at );
 		const add = ( geo, shade ) => { const o = new THREE.Mesh( geo, m ); o.castShadow = shade; o.receiveShadow = true; if ( ! shade ) o.userData.sh = 1; group.add( o ); return o; };
-		if ( g ) add( g, true ); if ( det.index.length ) d.det = add( this.geo( this.open( det, bx, d, false ) ), false );
+		if ( g ) add( g, true ); if ( det.index.length ) d.det = add( geometry( this.open( det, bx, d, false ), d.foot ), false );
 		if ( d.flags ) { const c = buildCloth( d.flags.map( f => ( { ...f, x: f.x - d.x, z: f.z - d.z } ) ) ); group.add( c ); } // the flags on its poles
 		group.updateMatrixWorld( true );
 		if ( ! g ) { group.visible = false; this.scene.add( group ); stagger( group ); d.state = 2; return; } // water only: nothing solid
@@ -153,8 +160,6 @@ export class Landmarks {
 		group.visible = false; this.scene.add( group ); stagger( group ); d.state = 2;
 
 	}
-
-	geo( m ) { return geometry( m ); }
 
 	open( m, boxes, d, caps ) {
 
