@@ -14,6 +14,8 @@ paths:
   - "src/emblem.js"
   - "src/emblem-editor.js"
   - "src/loadscreen.js"
+  - "src/profile-page.js"
+  - "src/profile.css"
   - "src/loadframe.html"
   - "public/loading/**"
 ---
@@ -444,3 +446,13 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
   for it (`loadScreen.open`). A new window blur / focus listener has to think of this too.
 - Every screen opens on a random hint (Martin), never the last one; `tr.tip` is gone. The picture pushes in slowly (scale 1.015 to 1.1
   over 26 s with 1.2 % drift to a random side), off with prefers-reduced-motion.
+
+## A player's page (23 Dec 2026)
+- Martin: another player's profile was only a list of board places; it must be a profile page and a flex: name, emblem, driving statistics.
+  `src/profile-page.js` + `src/profile.css`, opened by main.js `openPlayer` from any board row. `#v-boards.lbp` hides the list and the head, so
+  the page has the full width. Order: emblem / name / level / title / favourite car, the numbers, podium badges, Rekordid, Enim sõidetud autod,
+  Paturegister (what was smashed, the biggest six), Kogu, then the board places in two columns (one on a phone).
+- The driving numbers come from the player's save on the server: worker `profileStats` picks them **one by one**. The save also holds the plate,
+  settings and more: never pass it on. They run up to two minutes behind (cloudsave.js SLOW). A player without a save has `stats: null`: those tiles and cards
+  are left out, never drawn as 0.
+- Checked in the built game (swiftshader, live boards, made-up statistics) at 1440 x 810 and 390 x 844, and the worker on a local D1. Not on a real phone or with a pad.

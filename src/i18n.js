@@ -265,6 +265,12 @@ const EN = {
 	'tellimus ootab kullerit': 'an order is waiting for a courier', 'TELLIMUS PEAL': 'ORDER ON BOARD', 'reiting': 'rating', 'vahetus': 'shift', 'boonus': 'bonus', 'UUS TASE': 'NEW LEVEL',
 	'päeva väljakutse': "the day's challenge", 'päeva väljakutse tehtud': "the day's challenge done", 'uus tellimus': 'new order', 'Võtan': 'Take it', 'VAHETUS LÄBI': 'SHIFT OVER',
 	'Peatu söögikoha ees ja võta tellimus peale': 'Stop in front of the place and pick the order up', 'Kulleri tase': 'Courier level', 'reiting vähemalt': 'rating at least', 'Reiting': 'Rating',
+	// A player's page (src/profile-page.js)
+	'Lemmikauto': 'Favourite car', 'Rekordiauto': 'Record car', 'Rekordid': 'Records', 'Enim sõidetud autod': 'Most driven cars', 'Paturegister': 'Rap sheet', 'Kogu': 'Collection', 'Kohad edetabelites': 'Leaderboard places',
+	'Rajal alates': 'Driving since', 'Esikohta': 'First places', 'Kohta esikolmikus': 'Top 3 places', 'hõbedat': 'silver', 'pronksi': 'bronze', 'Polti tellimusi viidud': 'Polt orders delivered',
+	'Asju lõhutud': 'Things smashed', 'Puid rammitud': 'Trees rammed', 'Pargitud autosid mõlgitud': 'Parked cars dented', 'Maju proovitud': 'Buildings tested', 'Ootekodasid lammutatud': 'Bus shelters demolished',
+	'Autosid uputatud': 'Cars sunk', 'Katusele jäädud': 'Ended up on the roof', 'Tünne keeratud': 'Barrel rolls', 'Kiiruskaameraid välgatanud': 'Speed cameras flashed',
+	'jaanuar': 'January', 'veebruar': 'February', 'märts': 'March', 'aprill': 'April', 'mai': 'May', 'juuni': 'June', 'juuli': 'July', 'august': 'August', 'september': 'September', 'oktoober': 'October', 'november': 'November', 'detsember': 'December',
 	// Boonusklass (src/boonus.js)
 	'Kindlustuse riskihinnang': 'Insurance Risk Score', 'Kindlustuse kuumakse': 'Monthly insurance premium', 'Puhas seeria': 'Clean streak', 'Pikim seeria': 'Longest streak', 'Sel nädalal': 'This week',
 	'Pikim puhas seeria': 'Longest clean streak', 'Nädala riskihinnang': "Week's risk score", 'nädal': 'week', 'Puhtaim juht': 'Cleanest driver',

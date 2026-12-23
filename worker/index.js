@@ -25,7 +25,7 @@
 //   GET  /api/board?id=...[&since=day|week][&cls=D|C|B|A|S|R] (Bearer optional) -> { rows: [ { rank, username, v, car, pi } ], n, me }   pi, cls: src/pi.js
 //   GET  /api/leaders                                       (Bearer optional) -> { boards, me, overall, myOverall }
 //   GET  /api/group?ids=a,b,...                             (Bearer optional) -> { rows: [ { rank, username, pts, wins, podiums } ], n, me }   a discipline's standings
-//   GET  /api/player?u=...                                  -> { username, rows: [ { board, v, car, rank, n } ], overall, found: { views, tokens } }
+//   GET  /api/player?u=...                                  -> { username, rows: [ { board, v, car, rank, n } ], overall, xp, ach, found: { views, tokens }, since: 'yyyy-mm', stats }   stats: profileStats
 //   GET  /api/found                                         (Bearer) -> { views: [ k ], tokens: [ k ], fuel: [ k ] }
 //   POST /api/found    { views: [ k ], tokens: [ k ], fuel: [ k ] } (Bearer) -> { ok: true, views, tokens, fuel }   viewpoints, TLN tokens, fuel stations found
 //   POST /api/ev       { pid, sid, device, input, lang, ev: [ [ name, a, b, n, v ] ] }  -> 204   anonymous game events
@@ -588,6 +588,26 @@ function achPublic( r ) {
 	if ( ! r ) return null;
 	const n = k => r.t.split( k ).length - 1;
 	return { pins: r.pins ? r.pins.split( ',' ).map( Number ).map( q => [ q, + r.t[ q - 1 ] || 0 ] ) : [], title: r.title, gold: n( '3' ), silver: n( '2' ), bronze: n( '1' ) };
+
+}
+
+// What a player's page shows of their save (src/profile-page.js, 23 Dec 2026): driving numbers and nothing else. The save also holds
+// settings, the number plate and where the car stood last: a new number is named here one by one, never the save passed on.
+const PROFILE_COUNTS = [ 'smash', 'tree', 'parked', 'house', 'shelter', 'sink', 'roof', 'roll', 'cam', 'vmax' ];
+function profileStats( data ) {
+
+	let S; try { S = JSON.parse( data ); } catch { return null; }
+	if ( ! S || typeof S !== 'object' ) return null;
+	const get = k => { try { return JSON.parse( S[ k ][ 1 ] ); } catch { return null; } };
+	const n = ( v, max = 1e9 ) => typeof v === 'number' && Number.isFinite( v ) && v > 0 ? Math.min( max, Math.round( v * 10 ) / 10 ) : 0;
+	const id = v => typeof v === 'string' && /^[a-z0-9]{1,20}$/.test( v );
+	const L = get( 'life' ) || {}, A = ( get( 'ach' ) || {} ).c || {}, Q = ( get( 'achs' ) || {} ).cars || {}, D = get( 'distDone' );
+	const c = {}; for ( const k of PROFILE_COUNTS ) if ( n( A[ k ] ) ) c[ k ] = n( A[ k ] );
+	return {
+		km: n( L.km ), races: n( L.races ), ms: n( L.ms, 1e12 ),
+		cars: Object.entries( Q ).filter( q => id( q[ 0 ] ) && n( q[ 1 ] ) >= 1 ).map( q => [ q[ 0 ], n( q[ 1 ] ) ] ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 5 ),
+		c, orders: n( ( get( 'cour' ) || {} ).n ), streak: n( ( get( 'bk' ) || {} ).bs ) / 1000, dist: Array.isArray( D ) ? Math.min( 99, D.length ) : 0,
+	};
 
 }
 
@@ -1875,19 +1895,23 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 
 		const name = ( new URL( request.url ).searchParams.get( 'u' ) || '' ).toLowerCase();
 		if ( ! name || name.length > 20 ) throw new ApiError( 'bad_request' );
-		const user = await env.DB.prepare( 'select id, username from users where username_lower = ? and confirmed = 1' ).bind( name ).first();
+		const user = await env.DB.prepare( 'select id, username, created_at from users where username_lower = ? and confirmed = 1' ).bind( name ).first();
 		if ( ! user ) throw new ApiError( 'not_found', 404 );
 		const xon = await has( env, 'xp' );
-		await achTable( env );
-		const [ R, O, F, X, A ] = await env.DB.batch( [
+		await achTable( env ); await savesTable( env );
+		const [ R, O, F, X, A, S ] = await env.DB.batch( [
 			env.DB.prepare( `${RANKED} select board, v, car, assist, rk as rank, n from r where user_id = ? order by rk, board` ).bind( user.id ),
 			env.DB.prepare( `${OVERALL} select rank, pts, wins, podiums, boards from ro where user_id = ?` ).bind( user.id ),
 			env.DB.prepare( 'select kind, count(*) as n from found where user_id = ? group by kind' ).bind( user.id ),
 			xon ? env.DB.prepare( 'select total from xp where user_id = ?' ).bind( user.id ) : env.DB.prepare( 'select 0 as total' ),
 			env.DB.prepare( 'select t, pins, title from achievements where user_id = ?' ).bind( user.id ),
+			env.DB.prepare( 'select data, updated_at from saves where user_id = ?' ).bind( user.id ),
 		] );
+		// a save from before a progress reset by hand is not this player's any more
+		let reset = 0; try { const r = await env.DB.prepare( 'select at from resets where user_id = ?' ).bind( user.id ).first(); reset = r ? r.at : 0; } catch { /* no such table */ }
+		const sv = S.results[ 0 ], stats = sv && sv.updated_at >= reset ? profileStats( sv.data ) : null;
 		const fc = k => ( F.results.find( r => r.kind === k ) || { n: 0 } ).n;
-		return board( { username: user.username, xp: ( X.results[ 0 ] || { total: 0 } ).total, rows: R.results, overall: O.results[ 0 ] || null, ach: achPublic( A.results[ 0 ] ), found: { views: fc( 'view' ), tokens: fc( 'token' ) } }, false );
+		return board( { username: user.username, xp: ( X.results[ 0 ] || { total: 0 } ).total, rows: R.results, overall: O.results[ 0 ] || null, ach: achPublic( A.results[ 0 ] ), stats, since: user.created_at ? new Date( user.created_at ).toISOString().slice( 0, 7 ) : '', found: { views: fc( 'view' ), tokens: fc( 'token' ) } }, false );
 
 	},
 

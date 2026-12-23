@@ -26,6 +26,8 @@ import './ui.css';
 import './ui-v2.css';
 import './menu-v4.css';
 import './achieve.css';
+import './profile.css';
+import { playerPage } from './profile-page.js';
 import { Achievements } from './achievements.js'; // the 200 achievements (.claude/rules/achievements.md)
 import { initAchPage, initAchNotice, achBadge, achName } from './achieve-page.js';
 import { ACH_BY } from './achieve-list.js';
@@ -3903,7 +3905,7 @@ function lbStart( title, sub, kind ) {
 	$( 'lb-h' ).textContent = title;
 	$( 'lb-kind' ).textContent = kind || t( 'Edetabel' );
 	{ const k = sub && sub.board ? boardKind( sub.board ) : null; if ( k ) $( 'lb-kind' ).dataset.k = k; else delete $( 'lb-kind' ).dataset.k; }
-	lbEl().innerHTML = ''; $( 'lb-rival' ).innerHTML = ''; $( 'lb-filt' ).innerHTML = ''; $( 'lb-side' ).innerHTML = ''; $( 'v-boards' ).classList.toggle( 'lbc', !! ( sub && sub.board ) );
+	lbEl().innerHTML = ''; $( 'lb-rival' ).innerHTML = ''; $( 'lb-filt' ).innerHTML = ''; $( 'lb-side' ).innerHTML = ''; $( 'v-boards' ).classList.toggle( 'lbc', !! ( sub && sub.board ) ); $( 'v-boards' ).classList.toggle( 'lbp', !! ( sub && sub.player ) );
 	$( 'lb-detail' ).querySelector( '.dbody' ).scrollTop = 0;
 	return ++ lbGen;
 
@@ -4168,38 +4170,31 @@ async function openPlayer( name, quiet ) {
 	const back = lbSub && ! lbSub.player ? lbSub : lbPrevSub;
 	lbPrevSub = back;
 	lbPrev = back ? () => redrawSub( back ) : null;
-	const gen = lbStart( name, { player: name }, t( 'Mängija' ) );
+	const gen = lbStart( t( 'Mängija' ), { player: name }, t( 'Mängija' ) );
 	if ( ! quiet ) openDetail();
 	const wait = lbNote( t( 'Laen…' ) );
 	const P = await account.player( name );
 	if ( gen !== lbGen ) return;
 	wait.remove();
-	if ( lbPrev ) lbNote( '‹ ' + t( 'Tagasi' ), () => lbPrev() );
+	if ( lbPrev ) lbNote( '‹ ' + t( 'Tagasi' ), () => lbPrev() ).classList.add( 'pp-back' );
 	if ( ! P ) { lbNote( t( 'Mängijat ei leitud.' ) ); return; }
-	if ( P.overall ) lbNote( `${t( 'Üldarvestus' )}: ${P.overall.rank}. | ${P.overall.pts} p | ${P.overall.wins} × 1.` );
-	{ const B = podiumBadges( P ); if ( B ) lbEl().append( B ); }
-	if ( P.ach && P.ach.gold + P.ach.silver + P.ach.bronze ) { // the achievements: title, the three on show, how many of each metal
-
-		const A = P.ach, d = mkEl( 'div', 'lbach' ), T = ACH_BY.get( A.title );
-		if ( T ) d.append( mkEl( 'b', '', achName( T ) ) );
-		for ( const [ n, k ] of A.pins ) { const a = ACH_BY.get( n ); if ( a ) { const b = achBadge( n, k ); b.title = achName( a ); d.append( b ); } }
-		d.append( mkEl( 'span', '', `${t( 'Saavutused' )} ${A.gold + A.silver + A.bronze}/200 | ${t( 'kulda' )} ${A.gold}` ) );
-		lbEl().append( d );
-
-	}
-	const rows = new Map( P.rows.map( r => [ r.board, r ] ) );
-	let any = false;
+	// the page itself: src/profile-page.js. Boards the game no longer has (a renamed zone) are left out
+	const rows = new Map( P.rows.map( r => [ r.board, r ] ) ), d = game.data;
+	playerPage( lbEl(), P, { avatar: avatarSVG( avatarOf( P.username, store ) ), badges: podiumBadges( P ), boardInfo, openBoard, carName, specOf, mine: P.username === account.user,
+		editEmblem: () => showView( 'emblem', { push: true } ), viewsAll: d ? d.views.length : 0, tokensAll: tokensAll(), distAll: DISTRICTS.length } );
+	const into = mkEl( 'div', 'pp-boards' ); let any = false;
 	for ( const [ group, ids ] of allBoards() ) {
 
 		const mine = ids.filter( id => rows.has( id ) );
 		if ( ! mine.length ) continue;
-		lbHead( group ); any = true;
-		for ( const id of mine ) { const r = rows.get( id ), info = boardInfo( id ); lbLine( r.rank, info.name, info.fmt( r.v ), `${carName( r.car )} | ${r.rank}/${r.n}`, P.username === account.user, () => openBoard( id ), r.assist ); }
+		const G = mkEl( 'div', 'pp-group' ); lbHead( group, G ); any = true;
+		for ( const id of mine ) { const r = rows.get( id ), info = boardInfo( id ); lbLine( r.rank, info.name, info.fmt( r.v ), [ carName( r.car ), `${r.rank}/${r.n}` ].filter( Boolean ).join( ' | ' ), false, () => openBoard( id ), r.assist, G ); }
+		into.append( G );
 
 	}
 
-	// boards the game no longer has (a renamed zone) are left out
-	if ( ! any ) lbNote( t( 'Sellel mängijal pole veel tulemusi.' ) );
+	lbEl().append( mkEl( 'h3', 'pp-h', t( 'Kohad edetabelites' ) ) );
+	if ( any ) lbEl().append( into ); else lbNote( t( 'Sellel mängijal pole veel tulemusi.' ) );
 
 }
 let lbPrevSub = null;
