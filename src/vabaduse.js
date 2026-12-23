@@ -78,6 +78,9 @@ function pitY( x, z ) {
 	return ( PIT_H[ j ][ i ] * ( 1 - a ) + PIT_H[ j ][ i + 1 ] * a ) * ( 1 - b ) + ( PIT_H[ j + 1 ][ i ] * ( 1 - a ) + PIT_H[ j + 1 ][ i + 1 ] * a ) * b;
 
 }
+// the pavement of the stop: the map's terrain drops to the floor 2 to 3 m south of the real edge (it was read under the old hall), so the strip between is laid here
+const STOP_EDGE = x => 390.1 + ( x - 212 ) * 0.1435;
+function stopY( x, z ) { return x < PIT_X[ 0 ] || x > PIT_X[ 1 ] || z < PIT_S( x ) + 0.1 || z > STOP_EDGE( x ) ? null : 18.52 - ( x - 212 ) * 0.0172; }
 const HALL_S = [ [ 206.1, 385.9 ], [ 252.5, 391.6 ] ], STOP_S = [ [ 206.4, 389.0 ], [ 251.4, 395.3 ] ];
 // light masts (OSM street_lamp, height 18, lamp_type led, direction 270: the arm over the square)
 const MASTS = [ [ 253.9, 294.2 ], [ 254.0, 306.6 ], [ 254.2, 318.3 ], [ 254.5, 330.4 ], [ 254.8, 342.3 ], [ 254.8, 354.4 ], [ 255.4, 366.2 ], [ 254.8, 379.7 ], [ 255.5, 390.5 ] ];
@@ -156,7 +159,7 @@ function coverCell( x, z ) {
 		for ( let b = 0; b < z1 - z0; b ++ ) for ( let a = 0; a < x1 - x0; a ++ ) {
 
 			const cx = x0 + a + 0.5, cz = z0 + b + 0.5;
-			if ( ! inPoly( SQ, cx, cz ) && ! touch( x0 + a, z0 + b ) && ! inLawn( cx, cz ) ) continue;
+			if ( ! inPoly( SQ, cx, cz ) && ! touch( x0 + a, z0 + b ) && ! inLawn( cx, cz ) && pitY( cx, Math.min( cz, PIT_S( cx ) ) ) === null ) continue; // (the sunken floor to its very wall: past the square's outline the sea showed through)
 			if ( inPoly( WELL, cx, cz ) || inPoly( TRENCH, cx, cz ) || inPoly( STAIRS, cx, cz ) || inPoly( STAIRS2, cx, cz ) ) continue;
 			if ( cz > PIT_S( cx ) + 0.6 && cx > PIT_X[ 0 ] && cx < PIT_X[ 1 ] ) continue; // (the pavement of the bus stop is the map's)
 			COVER[ b * ( x1 - x0 ) + a ] = 1;
@@ -196,7 +199,7 @@ export function clearAt( x, z ) {
 }
 
 // the map's own surfaces (base map squares, footways) are not drawn where we lay our own ground
-export function ownAt( x, z ) { return ownY( x, z ) !== null || inLawn( x, z ) || pitY( x, z ) !== null; }
+export function ownAt( x, z ) { return ownY( x, z ) !== null || inLawn( x, z ) || pitY( x, z ) !== null || stopY( x, z ) !== null; }
 
 // ---------- textures ----------
 function canvasTex( w, h, draw, repeat = true ) {
@@ -499,9 +502,9 @@ export class Vabaduse {
 
 		const W = this.world, me = this;
 		const ground = W.ground.bind( W ), surface = W.surface.bind( W ), closest = W.closest.bind( W ), raycast = W.raycast.bind( W );
-		this.base = ( x, z ) => ground( x, z, W.height( x, z ) + 3 );
-		W.ground = ( x, z, yRef ) => { const y = ownY( x, z ); if ( y !== null ) return y; if ( me.coverH && coverCell( x, z ) ) { const c = me.coverAt( x, z ); if ( c === c ) return c; } if ( inLawn( x, z ) ) return Math.max( ground( x, z, yRef ), P2_Y ); return ground( x, z, yRef ); };
-		W.surface = ( x, z ) => { if ( ownY( x, z ) !== null ) return 2; if ( inLawn( x, z ) ) return 0; return surface( x, z ); };
+		this.base = ( x, z ) => stopY( x, z ) ?? ground( x, z, W.height( x, z ) + 3 );
+		W.ground = ( x, z, yRef ) => { const y = ownY( x, z ) ?? stopY( x, z ); if ( y !== null ) return y; if ( me.coverH && coverCell( x, z ) ) { const c = me.coverAt( x, z ); if ( c === c ) return c; } if ( inLawn( x, z ) ) return Math.max( ground( x, z, yRef ), P2_Y ); return ground( x, z, yRef ); };
+		W.surface = ( x, z ) => { if ( ownY( x, z ) !== null || stopY( x, z ) !== null ) return 2; if ( inLawn( x, z ) ) return 0; return surface( x, z ); };
 		const tmp = {}, tp = new THREE.Vector3();
 		W.closest = ( p, maxD, target ) => {
 
@@ -563,7 +566,7 @@ export class Vabaduse {
 			return y > - Infinity ? y : this.base( x, z );
 
 		}
-		const o = ownY( x, z ) ?? pitY( x, z );
+		const o = ownY( x, z ) ?? pitY( x, x > PIT_X[ 0 ] && x < PIT_X[ 1 ] && z < PIT_S( x ) + 1.6 ? Math.min( z, PIT_S( x ) ) : z ); // (the floor's last cells reach under the wall)
 		if ( o !== null ) return o;
 		const b = Math.max( this.base( x, z ), this.world.height( x, z ) + 0.03 );
 		return inLawn( x, z ) ? Math.max( b, P2_Y ) : b;
@@ -954,6 +957,12 @@ export class Vabaduse {
 			}
 
 		};
+		for ( let x = PIT_X[ 0 ]; x < PIT_X[ 1 ] - 0.1; x += 1.16 ) { // the stop's paving
+
+			const e = Math.min( PIT_X[ 1 ], x + 1.16 ), v = ( a, z ) => [ a, stopY( a, z - 0.01 ) + 0.01, z ], c = C( 0xa7a39a ).multiplyScalar( 0.94 + 0.12 * ( ( Math.round( x / 1.16 ) * 7 ) % 5 ) / 4 );
+			G.quad( v( x, PIT_S( x ) + 0.12 ), v( x, STOP_EDGE( x ) ), v( e, STOP_EDGE( e ) ), v( e, PIT_S( e ) + 0.12 ), c );
+
+		}
 		wall( [ PIT_X[ 0 ], PIT_Z0 ], [ PIT_X[ 0 ], s0[ 1 ] ], - 1.2, 0, true ); wall( [ PIT_X[ 1 ], s1[ 1 ] ], [ PIT_X[ 1 ], PIT_Z0 ], 1.2, 0, true ); wall( s1, s0, 0, 1.2, false );
 		// the canopy: glass on a light steel frame, 2.6 m over the pavement, from the drop's edge to the kerb side; a glass wall along the drop
 		const cy = p => this.base( p[ 0 ], p[ 1 ] + 1.2 ) + 2.62, a0 = [ s0[ 0 ], cy( s0 ), s0[ 1 ] ], a1 = [ s1[ 0 ], cy( s1 ), s1[ 1 ] ], b0 = [ t0[ 0 ], cy( s0 ) + 0.28, t0[ 1 ] ], b1 = [ t1[ 0 ], cy( s1 ) + 0.28, t1[ 1 ] ];
@@ -971,7 +980,7 @@ export class Vabaduse {
 		f.strip( s0, s1, a0[ 1 ] - 1.62, a0[ 1 ] - 1.56, a1[ 1 ] - 1.62, a1[ 1 ] - 1.56, 0.07, STEEL );
 		S.strip( s0, s1, a0[ 1 ] - 3, a0[ 1 ], a1[ 1 ] - 3, a1[ 1 ], 0.15, WHITE );
 		// benches along the glass, the stop's name on the kerb side of the roof
-		for ( const t of [ 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 ] ) { const p = mix( s0, s1, t ), x = p[ 0 ] - uz * 0.55, z = p[ 1 ] + ux * 0.55, yb = this.base( x, z ); f.box( x, z, yb + 0.42, ux, uz, 3.0, 0.45, 0.06, C( 0x7b5a3a ) ); for ( const e of [ - 1.2, 1.2 ] ) f.box( x + ux * e, z + uz * e, yb, ux, uz, 0.08, 0.4, 0.42, STEEL ); }
+		for ( const t of [ 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 ] ) { const p = mix( s0, s1, t ), x = p[ 0 ] - uz * 0.75, z = p[ 1 ] + ux * 0.75, yb = this.base( x, z ); f.box( x, z, yb + 0.42, ux, uz, 3.0, 0.45, 0.06, C( 0x7b5a3a ) ); for ( const e of [ - 1.2, 1.2 ] ) f.box( x + ux * e, z + uz * e, yb, ux, uz, 0.08, 0.4, 0.42, STEEL ); }
 		const fa = new THREE.Mesh( new THREE.PlaneGeometry( 16, 0.25 ), this.mats.stop ), mid = mix( t0, t1, 0.5 );
 		fa.position.set( mid[ 0 ] - uz * 0.07, ( b0[ 1 ] + b1[ 1 ] ) / 2 - 0.02, mid[ 1 ] + ux * 0.07 ); fa.rotation.y = - Math.atan2( uz, ux ); this.group.add( fa );
 		// across the street: the car park's glass roof, a long triangle with a limestone rim 1 m over the pavement (orthophoto, lidar 19.4 .. 19.8)

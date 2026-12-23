@@ -45,3 +45,5 @@ paths:
 ## The bus stop under the glass roof (23 Dec 2026; Martin: "peatus on katki ja valesti tehtud")
 - The well's south end is open to the pavement by steps (`pitY`, `PIT_H`, `PIT_S`); a 46 m glass canopy stands at the kerb (`STOP_S`), a triangular glass roof over the street's other side. `ownAt` takes `pitY` in, so the
   base map's footways are not drawn over the steps.
+- The map's terrain drops to the floor 2..3 m south of the real edge: `stopY` / `STOP_EDGE` lay the stop's pavement over that strip (ground, surface, `ownAt`, paving in buildHall). The floor's cells go to the wall even past the
+  square's outline (`coverCell`), else the sea shows through.
