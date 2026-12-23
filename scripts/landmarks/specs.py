@@ -543,8 +543,34 @@ def keilajogi():
     for t in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/keila-river.json')): L.det.poly([np.array(t[k:k + 3]) + [0, .16, 0] for k in (0, 3, 6)], np.array([0, 1., 0]), 0x33423f, 'glass')
     return L
 
+def obelisk():
+    # Maarjamäe's obelisk, 35 m: a four-sided curved blade on four stubs. Foot and turn: 2023 orthophoto, 1 m lidar; the outline after a photograph
+    C = np.array([3994.9, 0, -2121.3]); L = LM('obelisk', Polygon([(3991, -2125), (3999, -2125), (3999, -2117), (3991, -2117)]), None, foot=14); G = 14.3; a = math.atan2(1.3, 3.0) + math.pi / 4
+    W = lambda t: 1.85 * math.sqrt(2) * max(0, 1 - t ** 1.8); K = [np.array([math.cos(a + k * math.pi / 2), 0, math.sin(a + k * math.pi / 2)]) for k in range(4)]; n = 14
+    for i in range(n):
+        t, u = i / n, (i + 1) / n
+        for k in range(4):
+            p, q = K[k], K[(k + 1) % 4]; m = (p + q) / np.linalg.norm(p + q); y = lambda v: np.array([0, G - 1 + 36 * v, 0]); L.body.poly([C + p * W(t) + y(t), C + q * W(t) + y(t), C + q * W(u) + y(u), C + p * W(u) + y(u)], m, 0xb7b5ad, 'slab')
+    for k in K: c = C + k * 2.75; L.prism([tuple((c + np.array([dx, 0, dz]))[[0, 2]]) for dx, dz in ((-.45, -.45), (.45, -.45), (.45, .45), (-.45, .45))], G - .6, G + 1.5, 0xb7b5ad, 'slab', top=(0xb7b5ad, 'slab'))
+    return L
+
+def teekond():
+    # Kommunismiohvrite memoriaal, "Teekond": two black walls either side of a passage, open where the path crosses. Lines: 2023 orthophoto, heights: 1 m lidar
+    N = [(4027, -2277.5, 14.6), (4047, -2272.4, 15.6), (4111, -2269.7, 16.2)], [(4114.2, -2269.6, 16.2), (4150, -2268, 16.1), (4227, -2264.5, 15)]
+    L = LM('teekond', Polygon([p[:2] for r in N for p in r] + [(x, z + 4.6) for r in N[::-1] for x, z, _ in r[::-1]]), None, foot=12); B = 0x44484c
+    for r in N:
+        for off, sg in ((0, -1), (4.2, 1)):
+            for (x0, z0, y0), (x1, z1, y1) in zip(r, r[1:]):
+                for w, s_ in ((0, -1), (.45, 1)):
+                    m = np.array([z1 - z0, 0, x0 - x1], float); m /= np.linalg.norm(m); m = m if m[2] * s_ > 0 else -m; L.body.poly([np.array(p, float) for p in ((x0, 2 if x0 < 4040 else 8, z0 + off + w), (x1, 2 if x0 < 4040 else 8, z1 + off + w), (x1, y1, z1 + off + w), (x0, y0, z0 + off + w))], m, B, 'slab')
+                L.body.poly([np.array(p, float) for p in ((x0, y0, z0 + off), (x1, y1, z1 + off), (x1, y1, z1 + off + .45), (x0, y0, z0 + off + .45))], np.array([0, 1., 0]), 0x585c60, 'slab')
+            for x, z, y, s_ in ((*r[0], -1), (*r[-1], 1)): L.body.poly([np.array(p, float) for p in ((x, 2 if x < 4040 else 8, z + off), (x, 2 if x < 4040 else 8, z + off + .45), (x, y, z + off + .45), (x, y, z + off))], np.array([s_, 0, 0.]), B, 'slab')
+    return L
+
 ALL = dict(raekoda=raekoda, oleviste=oleviste, niguliste=niguliste, toompea=toompea, margareeta=margareeta, kadriorg=kadriorg, kumu=kumu, estonia=estonia, lennusadam=lennusadam, baltijaam=baltijaam, pavil=pavil, patarei=patarei, glehn=glehn, bussijaam=bussijaam, tornimae=tornimae, raamat=raamat, linnahall=linnahall, purje=purje, klooster=klooster, keilajoa=keilajoa, loomaaed=loomaaed)
 ALL['piritasild'] = piritasild
 ALL['keilajogi'] = keilajogi
+ALL['obelisk'] = obelisk
+ALL['teekond'] = teekond
 ALL['ripp1'] = lambda: rippsild('ripp1', (-25468, 4571), (-25460, 4602), 10.72, 10.24, .42)  # on the map's own decks
 ALL['ripp2'] = lambda: rippsild('ripp2', (-25199, 4874), (-25205.5, 4897.5), 21.47, 21.33, 0)

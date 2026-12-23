@@ -11,7 +11,8 @@ paths:
   detail freeze of map-constitution.md was on. Out, not on the map: Jägala juga, Rummu, the Viru bog car park.
 - **In here**: raekoda, oleviste, niguliste, toompea (castle, Pikk Hermann), margareeta, kadriorg, kumu, estonia, lennusadam, baltijaam + pavil,
   patarei, glehn, bussijaam, tornimae, raamat (Rahvusraamatukogu), linnahall, purje (Pirita olympic centre), klooster (Pirita convent), keilajoa
-  (castle), loomaaed (north gate), piritasild, keilajogi (the river in Keila-Joa's park), ripp1, ripp2 (its two hanging bridges).
+  (castle), loomaaed (north gate), piritasild, keilajogi (the river in Keila-Joa's park), ripp1, ripp2 (its two hanging bridges), obelisk and teekond
+  (Maarjamäe: the 35 m obelisk, which the game did not have at all, and the two black walls of the memorial to the victims of communism).
 - **How one is made** (`python3 scripts/landmarks/build.py [id ...]` -> public/landmarks/<id>.bin, src/landmarks-data.json; needs the photo packs in
   `.cache/`): the solid is the map's own LOD2 block (`shape`, grouped by building attribute; the photo model is finer but has holes, used only for raekoda,
   margareeta, glehn), each plane gets one clean material (specs.py `skin`), then windows, doors, pilasters, cornices, lettering are put on the wall
@@ -30,3 +31,9 @@ paths:
 - **Guesses** (no source seen, so L1 until one is): the rhythm of windows on back and yard sides, lettering style of BALTI JAAM and TALLINNA BUSSIJAAM, the
   town hall's clock face, the look of Keila-Joa castle's porches (left as plain blocks), the convent's small annexe in the south-east (still the map's block).
 - Photographs were looked at for reference only; none is in the repo or the game.
+- Local pictures of the old town and the centre come out black or with garbled photos on the full tiers: the software renderer runs out of memory (the same before
+  this change). Take them on tier 0.
+- A passage box is lengthened 1.2 m both ways for a landmark (src/landmarks.js build): the photo model's wall stood in front of it and shut Suur Rannavärav.
+  After a change run a check that street points near the landmark keep 1 m to `W.closest` (done for all 25, 23 Dec 2026: no street newly blocked).
+- Reviewed in pictures, 23 Dec 2026: song stage, TV tower, Maarjamäe, Vabaduse väljak with its church and column, the Vääna-Jõesuu bridge, Raekoja plats (its cobbles
+  were right already). Not reviewed: the shopping centres (rebuilt the day before); Järve keskus has no facade of its own yet.
