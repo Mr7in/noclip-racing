@@ -88,7 +88,7 @@ export function makeViews( { $, api, esc, toPx, redraw, center, cv } ) {
 
 		const n = pending().size, B = $( 'build' ), T = live && new Date( live.at ).toLocaleString( 'et-EE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' } );
 		B.disabled = busy || ! n; B.textContent = busy ? 'Panen mängu…' : n ? `Ehita muudatused (${n})` : 'Kõik muudatused on mängus';
-		$( 'built' ).textContent = T ? `Viimati mängu pandud ${T}. Mängus näha poole minuti pärast, värskenda mängu lehte.` : 'Nupp paneb muudatused kohe mängu, kõigile mängijatele.';
+		$( 'built' ).textContent = T ? `Viimati mängu pandud ${T}. Mängus näed kohe, kui mängu lehte värskendad.` : 'Nupp paneb muudatused kohe mängu, kõigile mängijatele.';
 		B.onclick = async () => {
 
 			clearTimeout( timer ); if ( due ) { const id = due; due = null; save( id ); }

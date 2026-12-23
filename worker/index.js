@@ -1163,14 +1163,11 @@ const routes = {
 	},
 
 	// what the game reads at its start (src/modes.js load)
-	async 'GET /api/views'( request, env, ctx ) {
+	async 'GET /api/views'( request, env ) {
 
-		const url = new URL( request.url ), ck = new Request( url.origin + '/api/views' ), hit = await caches.default.match( ck );
-		if ( hit ) return hit;
+		// never cached: a hit in the edge cache went out with the zone's own max-age of 4 hours, and a press of the button must show at the next start
 		let l = null; try { l = await env.DB.prepare( 'select at, d from views_live order by at desc limit 1' ).first(); } catch { /* nothing published yet */ }
-		const res = new Response( JSON.stringify( l ? { at: l.at, list: JSON.parse( l.d ).list } : { at: 0, list: [] } ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=20' } } );
-		ctx.waitUntil( caches.default.put( ck, res.clone() ) );
-		return res;
+		return new Response( JSON.stringify( l ? { at: l.at, list: JSON.parse( l.d ).list } : { at: 0, list: [] } ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } } );
 
 	},
 

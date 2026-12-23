@@ -167,7 +167,7 @@ export class Game {
 	async load() {
 
 		// the viewpoints as published on /map/dev/ (src/view-flight.js); without the net the last ones this device saw
-		const live = fetch( '/api/views', { signal: AbortSignal.timeout ? AbortSignal.timeout( 4000 ) : undefined } ).then( r => r.ok ? r.json() : null ).catch( () => null )
+		const live = fetch( '/api/views', { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout( 4000 ) : undefined } ).then( r => r.ok ? r.json() : null ).catch( () => null )
 			.then( j => { if ( j && Array.isArray( j.list ) ) { this.store.set( 'viewsLive', j ); return j; } return this.store.get( 'viewsLive', null ); } );
 		try { this.data = await ( await fetch( cityUrl( 'game.json' ) ) ).json(); } catch { this.data = { tracks: [], sprints: [], cams: [], zones: [], views: [], tokens: [] }; }
 		this.data.liveViews = await live;

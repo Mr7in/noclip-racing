@@ -519,7 +519,7 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
   flight; he drags the pillar, the camera and "vaatab siia", sets the heights, comments, marks ok / muuda / kustuta, adds new ones. Every change is a row in D1 `devviews` (id = index in poi-data.json `views`,
   or n<time> for a new one; d = JSON { st, x, z, a, m, cam, aim: [ x, z, h ] each, name, note }, h over the ground). The flight is a parabola in all three axes from `a` (start) through `m` at half way to `cam` (end), eased like `cine`; a row with `cam` alone is
   from before 23 Dec evening: its start and curve are today's flight's, carried along (devviews.js `path`). The button "Ehita muudatused" (Martin, 24 Dec 2026: no message to Claude needed) works every changed point out in full and
-  stores it as the newest row of D1 `views_live` (POST /api/dev/publish); the game lays it over poi-data.json at its start (GET /api/views, 20 s cache; src/view-flight.js `layViews`, `makeFlight`). **Keep the `devviews` rows**: they are
+  stores it as the newest row of D1 `views_live` (POST /api/dev/publish); the game lays it over poi-data.json at its start (GET /api/views, never cached; src/view-flight.js `layViews`, `makeFlight`). **Keep the `devviews` rows**: they are
   the page's state, a point without a row falls back to the file at the next press. Undo a press: delete the newest `views_live` row. New points get index 48..63 for good (`ids`); a removed one stays in `views` with `off`:
   count with `viewsAll` / `viewsIn`, never `views.length`. Notes (`note`) are for Claude, the game never sees them. Test: scripts/views-test.mjs.
 - The page draws the play area's border from scripts/area.json (dimmed outside), on both tabs; a new area shows by itself.
