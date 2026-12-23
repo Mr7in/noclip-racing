@@ -12,6 +12,8 @@ paths:
   - "src/packs.js"
   - "src/robot.js"
   - "src/devmap.js"
+  - "src/devviews.js"
+  - "scripts/poi/**"
   - "scripts/sweep/**"
   - "scripts/photo/**"
   - "scripts/bot/**"
@@ -501,3 +503,11 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
   inside something). 14 squares: 2 638 places, 9 728 m2, a third of it cobble against asphalt.
 - First cause, live: cobble had asphalt's offset (-0.5, -4); 2 600 of its 3 400 m2 lay within 3 mm. Cobble -0.5, -5 now (paving -5.5 still over it): 14 squares 9 728 -> 6 950 m2. invariants.mjs 27. Not seen in the
   headless pictures (no z-fighting there); the blotches those show are the crossing part, which stays: a sett crossing or street end laid on another grid than the asphalt under it.
+
+## Viewpoints reviewed by hand: /map/dev/?kiht=views (23 Dec 2026)
+- Martin: the points stand in random places and the flights look the wrong way or stick behind houses; he corrects them on the work map. The tab "Huvipunktid" (src/devviews.js) shows all 35 with today's
+  flight; he drags the pillar, the camera and "vaatab siia", sets the heights, comments, marks ok / muuda / kustuta, adds new ones. Every change is a row in D1 `devviews` (id = index in poi-data.json `views`,
+  or n<time> for a new one; d = JSON { st, x, z, cam: [ x, z, h ], aim: [ x, z, h ], name, note }, h over the ground). **Nothing in the game reads it**: read the rows, build from them, then delete the rows done.
+- Why most flights end wrong: main.js `cine` starts looking at the view's target but turns 1.9 rad (109 degrees) round the car, so its last and widest picture looks away from it; and for 17 of the points the target
+  is only the Old Town, kilometres off. Players' found lists go by index: never delete or reorder rows of `views`, retire a point in place.
+- Pictures: `python3 scripts/poi/flights.py OUT [index ...]` (vite on 5173) -> public/dev-views/<index>.webp. Remarks: src/devviews-data.json (by eye, from the pictures).

@@ -2,6 +2,8 @@
 // Maa-amet photo map, with their screenshots and states. Accounts on the worker's ROBOT_USERS list only (GET /api/dev/*).
 // Kept apart from the game: no three.js, no world. The tile maths are the same as src/map.js TileMap.
 
+import { makeViews } from './devviews.js'; // the second layer: the viewpoints
+
 const ORIGIN_E = 542000, ORIGIN_N = 6589000;
 const TMS = 'https://tiles.maaamet.ee/tm/tms/1.0.0/', GRID_E = 40500, GRID_N = 5993000, RES0 = 4000, MAXZ = 14;
 // the quick tags of Kaardipatrull (14 Dec 2026); hoone and objekt are the older tags of marks made before
@@ -79,6 +81,8 @@ function draw() {
 
 	}
 
+	if ( layer === 'views' ) { views.draw( ctx, W, H ); return; }
+
 	// the marks: a pin per fault, the chosen one bigger with the car's heading
 	for ( const m of shown() ) {
 
@@ -114,12 +118,19 @@ addEventListener( 'resize', () => { dirty = true; } );
 {
 
 	const pts = new Map();
-	let moved = 0;
-	cv.addEventListener( 'pointerdown', e => { cv.setPointerCapture( e.pointerId ); pts.set( e.pointerId, [ e.clientX, e.clientY ] ); moved = pts.size > 1 ? 99 : 0; } );
+	let moved = 0, grab = null; // grab: a viewpoint's handle under the pointer
+	cv.addEventListener( 'pointerdown', e => { cv.setPointerCapture( e.pointerId ); if ( layer === 'views' && ! pts.size ) { const r = cv.getBoundingClientRect(); grab = views.grab( e.clientX - r.left, e.clientY - r.top, e.pointerType === 'mouse' ? 13 : 24 ); } pts.set( e.pointerId, [ e.clientX, e.clientY ] ); moved = pts.size > 1 ? 99 : 0; } );
 	cv.addEventListener( 'pointermove', e => {
 
 		const p = pts.get( e.pointerId );
-		if ( ! p ) return;
+		if ( ! p ) { if ( layer === 'views' ) { const r = cv.getBoundingClientRect(); cv.classList.toggle( 'hand', !! views.grab( e.clientX - r.left, e.clientY - r.top, 13 ) ); } return; }
+		if ( grab && pts.size === 1 ) {
+
+			moved += Math.abs( e.clientX - p[ 0 ] ) + Math.abs( e.clientY - p[ 1 ] ); p[ 0 ] = e.clientX; p[ 1 ] = e.clientY;
+			if ( moved > 5 ) { const r = cv.getBoundingClientRect(), w = toWorld( e.clientX - r.left, e.clientY - r.top ); views.move( grab, w.x, w.z ); }
+			return;
+
+		}
 		if ( pts.size === 2 ) {
 
 			const [ a, b ] = [ ...pts.values() ], d0 = Math.hypot( a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] );
@@ -137,9 +148,12 @@ addEventListener( 'resize', () => { dirty = true; } );
 	} );
 	const up = e => {
 
+		const g = grab; if ( ! pts.size || pts.size === 1 ) grab = null;
+		if ( g && moved > 5 ) { pts.delete( e.pointerId ); views.drop(); return; }
 		if ( ! pts.delete( e.pointerId ) || e.type !== 'pointerup' || moved > 6 ) return;
 		const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
 		if ( adding ) { const w = toWorld( px, py ); adding.x = Math.round( w.x ); adding.z = Math.round( w.z ); $( 'f-where' ).textContent = `x ${adding.x}  z ${adding.z}`; dirty = true; return; }
+		if ( layer === 'views' ) { const w = toWorld( px, py ); views.click( px, py, w.x, w.z ); return; }
 		let best = null, bd = 18;
 		for ( const m of shown() ) { const [ x, y ] = toPx( m.x, m.z ), d = Math.hypot( x - px, y - py ); if ( d < bd ) { bd = d; best = m; } }
 		if ( best ) choose( best.id, false );
@@ -162,7 +176,7 @@ function zoomAt( f, px, py ) {
 
 function fit() {
 
-	const list = shown();
+	const list = layer === 'views' ? views.points() : shown();
 	if ( ! list.length ) { view.E = ORIGIN_E; view.N = ORIGIN_N; view.mpp = 8; dirty = true; return; }
 	let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
 	for ( const m of list ) { x0 = Math.min( x0, m.x ); x1 = Math.max( x1, m.x ); z0 = Math.min( z0, m.z ); z1 = Math.max( z1, m.z ); }
@@ -258,6 +272,7 @@ function formChips() {
 
 $( 'add' ).onclick = () => {
 
+	if ( layer === 'views' ) { views.add(); return; }
 	adding = { x: null, z: null }; fk = new Set(); fs = 2; fw = false; formChips();
 	$( 'f-note' ).value = ''; $( 'f-where' ).textContent = 'Klõpsa kaardil kohta';
 	$( 'form' ).style.display = 'block'; cv.classList.add( 'add' );
@@ -288,6 +303,24 @@ async function load() {
 
 }
 
+// ---------- the two layers ----------
+let layer = 'marks';
+const views = makeViews( { $, api, esc, toPx, redraw: () => { dirty = true; }, center: ( x, z, mpp ) => { view.E = x + ORIGIN_E; view.N = ORIGIN_N - z; view.mpp = mpp; dirty = true; }, cv } );
+async function setLayer( l ) {
+
+	layer = l; closeForm(); cv.classList.remove( 'hand' );
+	for ( const b of $( 'tabs' ).children ) b.classList.toggle( 'cur', b.dataset.l === l );
+	const v = l === 'views';
+	$( 'title' ).innerHTML = v ? 'Huvi<b>punktid</b>' : 'Kaardi<b>vead</b>';
+	$( 'add' ).textContent = v ? '+ Uus huvipunkt' : '+ Märgi kaardilt';
+	$( 'detail' ).style.display = 'none'; $( 'f-state' ).innerHTML = ''; $( 'f-kinds' ).innerHTML = ''; $( 'list' ).innerHTML = '';
+	history.replaceState( null, '', v ? '?kiht=views' : location.pathname );
+	if ( v ) await views.open(); else { sel = null; await load(); }
+	fit();
+
+}
+for ( const b of $( 'tabs' ).children ) b.onclick = () => setLayer( b.dataset.l ).catch( e => alert( e.message ) );
+
 ( function frame() { if ( dirty ) { dirty = false; draw(); } requestAnimationFrame( frame ); } )();
 
 ( async () => {
@@ -295,6 +328,8 @@ async function load() {
 	if ( ! token ) return stop( 'Logi enne <a href="/" style="color:#f5b041">mängus</a> sisse.' );
 	try {
 
+		const q = new URLSearchParams( location.search );
+		if ( q.get( 'kiht' ) === 'views' ) { const v = q.get( 'v' ); await setLayer( 'views' ); if ( v ) views.choose( String( v - 1 ), true ); return; }
 		await load();
 		const id = new URLSearchParams( location.search ).get( 'id' );
 		if ( id && marks.some( m => m.id === id ) ) choose( id, true ); else fit();

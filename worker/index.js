@@ -230,6 +230,7 @@ async function devUser( env, request ) {
 		await env.DB.batch( [
 			env.DB.prepare( 'create table if not exists devmarks (id text primary key, user text not null, x real not null, y real, z real not null, yaw real, cam text, kind text not null, sev integer not null, note text, state text not null, pic integer not null default 0, src text, ver text, at integer not null, upd integer not null, wide integer not null default 0)' ),
 			env.DB.prepare( 'create index if not exists devmarks_state on devmarks (state)' ),
+			env.DB.prepare( 'create table if not exists devviews (id text primary key, d text not null, user text not null, upd integer not null)' ),
 		] );
 		devMade = true;
 
@@ -1078,6 +1079,33 @@ const routes = {
 		await devUser( env, request );
 		const r = await env.DB.prepare( 'select id, user, x, y, z, yaw, cam, kind, sev, note, state, pic, src, ver, at, upd, wide from devmarks order by at desc limit 2000' ).all();
 		return json( { marks: r.results } );
+
+	},
+
+	// the viewpoint review on /map/dev/?kiht=views (src/devviews.js): Martin's corrections, one row a viewpoint. id: its index in
+	// src/poi-data.json, or n<time> for a new one; d: JSON { st, x, z, cam: [ x, z, h ], aim: [ x, z, h ], name, note }; no d = taken back
+	async 'GET /api/dev/views'( request, env ) {
+
+		await devUser( env, request );
+		const r = await env.DB.prepare( 'select id, d, upd from devviews' ).all();
+		return json( { views: r.results.map( q => ( { id: q.id, upd: q.upd, d: JSON.parse( q.d ) } ) ) } );
+
+	},
+
+	async 'POST /api/dev/view'( request, env ) {
+
+		const user = await devUser( env, request ), j = await body( request ), id = str( j.id, 24 );
+		if ( ! /^(\d{1,3}|n\d{1,16})$/.test( id ) ) throw new ApiError( 'bad_request' );
+		if ( ! j.d ) { await env.DB.prepare( 'delete from devviews where id = ?' ).bind( id ).run(); return json( { ok: true } ); }
+		const n = v => { v = Number( v ); if ( ! Number.isFinite( v ) || Math.abs( v ) > 200000 ) throw new ApiError( 'bad_request' ); return Math.round( v * 10 ) / 10; };
+		const q = j.d, d = {};
+		if ( [ 'ok', 'muuda', 'kustuta' ].includes( q.st ) ) d.st = q.st;
+		if ( q.x != null && q.z != null ) { d.x = n( q.x ); d.z = n( q.z ); }
+		for ( const k of [ 'cam', 'aim' ] ) if ( Array.isArray( q[ k ] ) && q[ k ].length === 3 ) d[ k ] = q[ k ].map( n );
+		if ( q.name ) d.name = str( String( q.name ), 60 );
+		if ( q.note ) d.note = str( String( q.note ), 2000 );
+		await env.DB.prepare( 'insert into devviews (id, d, user, upd) values (?1, ?2, ?3, ?4) on conflict (id) do update set d = ?2, user = ?3, upd = ?4' ).bind( id, JSON.stringify( d ), user.username, Date.now() ).run();
+		return json( { ok: true } );
 
 	},
 
