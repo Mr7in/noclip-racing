@@ -419,6 +419,7 @@ body.touch #ctlhint { display:none; }
 #v-garage .panel .opt.t-sw .cur { grid-column:2; grid-row:1; }
 #v-garage .panel .opt.t-sw .sws { grid-column:1 / -1; gap:.57rem; flex-wrap:wrap; }
 #v-garage .panel .opt .swc { width:2.43rem; height:2.43rem; }
+#v-garage .panel .opt .swc.txt { width:auto; min-width:0; padding:0 1rem; white-space:nowrap; } /* a word (Tehase / Stock), not a round swatch */
 #v-garage .panel .opt.row input[type=color] { width:100%; height:2.29rem; }
 #v-garage .panel .opt.row input[type=text] { width:100%; box-sizing:border-box; text-align:left; padding:.5rem .71rem; }
 /* the car's card: kind and drive on top, name, bars with their label and value over them, the one action */

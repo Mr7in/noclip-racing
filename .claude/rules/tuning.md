@@ -265,3 +265,12 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
 - PI: pi-parts.js lost the wing, skirt and scoop columns by hand (the others measured unchanged, no new run needed).
 - Achievement 166 counts the discs (`=discs`, 1/2/3, "Hiir rattas"); its icon is a disc now (the emblem shape of that number too).
 - Tiles: public/aero-parts.webp, `python3 scripts/icons/parts.py tiles` (AERO's order).
+
+## Real sizes on the wheels page: inches and mm (23 Dec 2026)
+- Martin: no S / M / L / XL, the rim's real inches; the tyre's width in mm; "Tehase" did not fit on its button.
+- wheels.js `wheelSizes( car.wheels )` (car.js getter `wheelSizes`): the four rim steps rounded to whole inches of this car's tyres,
+  the three widths to a tyre size ending in 5; two widths ("285/325 mm") only where the axles differ by 12 mm or more ('Cuda, N Vision
+  74, Batmobile). **What is drawn is exactly what the button says** (`lip`, `mm` into `tunedWheel`). The store still holds steps, so old saves stay.
+- A `whole` wheel now takes the chosen width exactly (its three width buttons used to do nothing when its own shape set the width).
+- The widths come from the game's car models, some of which stand on wider tyres than the real car (RS2 295, GR Yaris 305).
+- `.swc.txt` (a word among the colour swatches) must be `width:auto` in every rule that sizes `.swc`.

@@ -1163,8 +1163,8 @@ const OPTS = {
 	color: { label: 'Värv', values: [ 0, 1, 2, 3, 4, 'x' ], names: [ 'Tehase', 'Värv 2', 'Värv 3', 'Värv 4', 'Värv 5', 'Oma' ], get: () => typeof S.colors[ S.car ] === 'string' ? 'x' : S.colors[ S.car ] || 0, set: v => { setPaint( v === 'x' ? $( 'g-color' ).value : v ); } },
 	rim: { label: 'Velje värv', values: [ 0, 1, 2, 3, 4, 5 ], names: [ 'Tehase', 'Mustad', 'Kuldsed', 'Valged', 'Punased', 'Sinised' ], get: () => S.rims[ S.car ] || 0, set: v => { S.rims[ S.car ] = v; store.set( 'rims', S.rims ); applyRims(); } },
 	// stance (19 Dec 2026): rim size and tyre width only on a tuning shop rim, track and camber on any wheel
-	wsize: stOpt( 0, 'Velje suurus', [ 'S', 'M', 'L', 'XL' ] ),
-	wwidth: stOpt( 1, 'Rehvi laius', [ 'Tehase', 'Lai', 'Väga lai' ] ),
+	wsize: stOpt( 0, 'Velje suurus', 4, z => z.rimNames ),
+	wwidth: stOpt( 1, 'Rehvi laius', 3, z => z.tyreNames ),
 	woff: stOpt( 2, 'Rööbe', [ 'Tehase', '+12 mm', '+24 mm', '+36 mm' ] ),
 	wcam: stOpt( 3, 'Kalle', [ '0°', '2°', '4°', '6°' ] ),
 	height: { label: 'Kõrgus', values: [ 0, 1, 2 ], names: [ 'Tehase', 'Madal', 'Väga madal' ], get: () => S.height, set: v => { S.height = v; store.set( 'height', v ); applyTune(); } },
@@ -1416,9 +1416,12 @@ function shopOut() {
 
 }
 function shopLeave() { if ( ! shopCard.open ) return; shopCard.hide(); paused = false; keys.clear(); shopOut(); last = performance.now(); ulWait = last + 4000; } // (a new car's notice takes Enter too: not right after this card's)
-function stOpt( i, label, names ) {
+// names: the choices, or how many there are and where to read them off the car's real sizes (inches, mm: wheels.js wheelSizes)
+function stOpt( i, label, names, of ) {
 
-	return { label, values: names.map( ( _, k ) => k ), names, get: () => stanceOf( S.car )[ i ] ?? 0, set: v => { const st = [ ...stanceOf( S.car ) ]; st[ i ] = v; S.stance[ S.car ] = st; store.set( 'stance', S.stance ); applyWheels(); } };
+	const n = of ? names : names.length, none = Array( n ).fill( '' );
+	const real = () => { const c = [ showCar, car ].find( q => q && q.id === S.car ), z = c && c.wheelSizes; return z ? of( z ) : none; };
+	return { label, values: none.map( ( _, k ) => k ), get names() { return of ? real() : names; }, get: () => stanceOf( S.car )[ i ] ?? 0, set: v => { const st = [ ...stanceOf( S.car ) ]; st[ i ] = v; S.stance[ S.car ] = st; store.set( 'stance', S.stance ); applyWheels(); } };
 
 }
 
