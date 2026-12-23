@@ -229,6 +229,9 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
 - Drivable car: "Saab 900 T16S Aero" by stefanvanderweele (3D Warehouse, General Model License), https://3dwarehouse.sketchup.com/model/u1d33fd56-0463-4fcd-be35-399ff7ea2a35/Saab-900-T16S-Aero
   (prepared with scripts/models/saab900-prep.py and build-cars.mjs; the Aero rims and tyres are built in the prep script)
 - The An-12 at Keila: "Antonov An-12BP 04 red" by mgg8 (CC0), https://sketchfab.com/3d-models/antonov-an-12bp-cub-04-red-86ac4b63bf0047e186ff58746848c1d2 (scripts/models/build-an12.mjs)
+- Lil Pilla Palla on the Lauluväljak stage: the clothes and the dance from "Male Dancing Animation" by OverseerThuror (CC BY 4.0), https://sketchfab.com/3d-models/male-dancing-animation-ec899d0b6254487fb0fb6f8b111dc642
+  (recoloured, marks removed, its head not used); the head and the singing arms from "Brandon Singing" by decentralized13 (CC BY 4.0), https://sketchfab.com/3d-models/brandon-singing-9ed6cfabab7d4a9fbf36599c8d5bdb95
+  (hair, headband, moustache, brooch and microphone made here; scripts/concert/build-artist.mjs)
 - Railway viaducts and bridge outlines (src/structures-data.json, scripts/prepare-structures.mjs): © OpenStreetMap contributors
 - Fuel pumps: one dispenser from "Gas Station / PETROL PUMP" by NEYCER (CC BY 4.0), https://sketchfab.com/3d-models/777b6f55e7584abeab2eb59b6b7fd06d
   (prepared with scripts/models/build-pump.mjs)

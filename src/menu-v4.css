@@ -898,6 +898,10 @@ body.nrw #menu #v-garage .gi-b #glock { flex:1 1 100%; }
 #v-garage .wcard em[data-src=track] { color:#b48cff; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 2h2v20H5zM8 3h12l-3 4 3 4H8z'/></svg>"); }
 #v-garage .wcard em[data-src=shop] { color:#d9b38c; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M15.5 2a6 6 0 0 0-5.7 7.9L2.6 17.1a2 2 0 0 0 0 2.8l1.5 1.5a2 2 0 0 0 2.8 0l7.2-7.2A6 6 0 0 0 22 8.5l-4 4-4-1-1-4 4-4a6 6 0 0 0-1.5-1.5z'/></svg>"); }
 #v-garage .wcard em[data-src=live] { color:#4fc3ff; --src:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='4'/><path d='M5.6 5.6a9 9 0 0 0 0 12.8l1.4-1.4a7 7 0 0 1 0-10zM18.4 5.6a9 9 0 0 1 0 12.8l-1.4-1.4a7 7 0 0 0 0-10z'/></svg>"); }
+/* how far a locked part is (23 Dec 2026): a bar along the card's foot in the source's colour, "3 / 10 töökoda" over it */
+#v-garage .wcard.locked.prog { padding-bottom:.86rem; }
+#v-garage .wcard.locked.prog::before { content:''; position:absolute; left:.36rem; right:.36rem; bottom:.32rem; height:.29rem; background:linear-gradient(#d9b38c, #d9b38c) 0 0 / var(--pg, 0%) 100% no-repeat, rgba(255,255,255,.16); }
+#v-garage .wcard.locked.prog:has(em[data-src=xp])::before { background-image:linear-gradient(#ffc233, #ffc233); }
 #v-garage .wcard small.fx { font:500 .79rem/1.2 var(--ui-mono); color:var(--ui-ink-2); text-align:center; white-space:pre-line; }
 #v-garage .wcard small.fx::first-line { color:var(--ui-ink); font-weight:700; }
 #v-garage .wcard small.fx:empty { display:none; }
