@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/vabaduse.js"
+  - "src/vabaduse-park.js"
 ---
 
 # Vabaduse väljak
@@ -47,3 +48,30 @@ paths:
   base map's footways are not drawn over the steps.
 - The map's terrain drops to the floor 2..3 m south of the real edge: `stopY` / `STOP_EDGE` lay the stop's pavement over that strip (ground, surface, `ownAt`, paving in buildHall). The floor's cells go to the wall even past the
   square's outline (`coverCell`), else the sea shows through.
+
+## The underground car park, its real way in, the bastion's face, Harju tänav to Raekoja plats (23 Dec 2026)
+Martin: "ehita kogu Vabaduse väljak uuesti koos bastioni müüridega, maa-alune parkla (vaata, kus see korrektne sissesõit on), Harju mägi koos bastioni seintega,
+Harju tänav kuni Raekoja platsini". His direct order for a landmark; the freeze (map-constitution 1) was red, the car park is drawn only for a car in it or by its trench.
+- Sources: the architects' plans (eestiarhitektuur.ee/projekt/freedom-square, `..._06_plan-underground.jpg`, `..._07_plan-ground.jpg`), the 10 cm orthophoto 2023, the 1 m lidar
+  (588542, 589542), OSM (parking 262407802 `underground`, its aisle 392363165 `tunnel`, city_wall 48719924, the park's retaining walls, Harju 60100466 / 830713101, Kullassepa 8075184).
+- **The way in is in Kaarli pst**, not under the column: an open trench along the south rim of the glass triangle, mouth at its WEST end (lidar 18.5 at x 213 down to 14.6 at
+  x 250), portal at the east end under the island's nose, then north under the street and the east strip (OSM's aisle) into the hall. `src/vabaduse-park.js`: `RAMP` / `rampY`
+  (always: open to the sky, the world's ground masked by `rampCells`, the map's lidar walls there dropped by walls.js `setWallGoneCity`), `PARK` / `parkY` (only for something
+  under the slab: `yRef < ceilY + 0.25` in the W.ground hook, so the square, the street and the stop over it are untouched), `roads.ceiling` for the camera (`hookRoads`),
+  the slab in `roofMesh` for the camera's ray only (a car on the square is 1 m over it: not in the body's BVH).
+- Inside: MeshBasic materials (no sun down there), one floor picture (bays 2.5 x 5 m, arrows), board-marked concrete, the Ingeri bastion's face in limestone along the west
+  wing (photos), columns, ducts, lamp strips; all in `parkGroup`, shown for a car or camera under 17.2 m or within the trench's box (`update( dt, x, z, y, camY )`).
+- **Guesses** (no source): floor 14.2 m and clear height 2.6 m (portal sign: 2,4 m), the hall's exact outline (x 199..265.5, z 287 to 2.5 m short of the south stairs' top
+  edge, the west wing under the paving before the bastion), where columns and bay rows stand, no parked cars, no stairs or lifts up, the lanterns on Harju tänav (one every 24 m).
+- What was the "car park ramp in its trench" under the column since 7 Dec is the open court before the bastion's face (lidar: gravel 14.8, the slot to 13.2): limestone on
+  the hill's side, no portal, no yellow line. `BASTION`: the face on along the car park at the hill's foot (OSM city_wall; top 22.3 off the lidar to x 145, a guess further west).
+- The square's picture: slabs 1.2 x 3 m (the architects' figure), the dark strip along the east edge with six tree boxes (orthophoto) and benches, the sunken end as a plain
+  slope (west) and pale steps (east of `STAIR_X`).
+- Harju tänav: the setts strip now runs the whole OSM axis to Raekoja plats (3.6 m either side, 2.5 m in Kullassepa; `onHarju` keeps props off all of it), the park's
+  retaining walls from OSM (`RUINS`, 17 ways; from under the lower side to 0.75 m over the higher).
+- Checked: W.ground every 0.25 m from the street down the trench, round the bay, along the lane, through the hall into the west wing: largest step 0.04 m, nothing solid in
+  the lane (0.7 m over the floor, 0.9 m reach); the square, the stop and the street above read as before; roads.ceiling 16.8 below, none above; npm test. Pictures from the
+  headless page only, by the agent that built it. **Not done:** driven with the game's physics, FPS on a device, the draw count at the square itself (the gate's three places
+  do not see it), an independent judge, pictures beside photos of the same views.
+- Open: Harjumägi itself is still the map's terrain (only the bastion's two faces are by hand); the west part of the square (tents on the 2023 photo) has no furniture; the
+  pedestrian passage, its shops and the exhibition hall under the south stairs are not built; the terrace's outline is the old one.

@@ -82,7 +82,7 @@ import { LaitseRing, LaitseRx } from './laitse.js';
 import { Jaanimae, jaanimaeClear } from './jaanimae.js';
 import { Vasalemma, vasalemmaClear } from './vasalemma.js';
 import { clearAt as songGroundsClear, asphaltAt as songGroundsAsphalt } from './lauluvaljak.js';
-import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn } from './vabaduse.js';
+import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn, bastionWallGone } from './vabaduse.js';
 import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
 import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
 import { QuarryWorks } from './quarry-works.js';
@@ -106,7 +106,8 @@ import { towerTracks, onTerrace } from './teletorn-climb.js';
 import { Pakri, clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls, SHOT as PAKRI_SHOT } from './pakri.js';
 import { Laane, clearAt as laaneClear, deckGone } from './laane.js';
 import { Landmarks, clearAt as landmarkClear, onPiritaSild, deckGone as rippGone } from './landmarks.js';
-import { setWallGone } from './walls.js';
+import { setWallGone, setWallGoneCity } from './walls.js';
+import { parkWallGone } from './vabaduse-park.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
@@ -762,7 +763,7 @@ const jaanimae = new Jaanimae( world, scene, c => setEnv( c, envTex, 0.9 ) ); ja
 const vasalemma = new Vasalemma( world, scene, c => setEnv( c, envTex, 0.9 ) ); vasalemma.onMask = c => malls.addMask( c ); // Vasalemma's rallycross track round the quarry lakes (src/vasalemma.js)
 const speedway = new Speedway( world, scene ); // Hipodroomi Speedway on the trotting track (src/speedway.js)
 const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma, speedway ]; // every purpose-built track of src/kart-track.js
-const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
+setWallGoneCity( ( x, z ) => parkWallGone( x, z ) || bastionWallGone( x, z ) ); const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
@@ -4460,6 +4461,20 @@ function nitroStep( dt, held ) {
 
 }
 
+// an H-pattern shifter: the car takes the gate the lever is in, between two gates it is in neutral (not in a drag race, which
+// grades every change). Only a move of the lever does anything, so paddles work beside it.
+let leverWas = null;
+function leverTo( g ) {
+
+	if ( g === leverWas ) return;
+	const first = leverWas === null, drag = game.run && game.run.type === 'drag';
+	leverWas = g;
+	if ( ( first || drag ) && g === 0 ) return;
+	if ( vehicle.auto ) { if ( g ) toast( t( 'Käigukang töötab manuaalkastiga: vali see Seaded, Juhiabid' ) ); return; }
+	if ( g !== vehicle.gear ) vehicle.shift( g - vehicle.gear );
+
+}
+
 function readInput( dt ) {
 
 	const k = id => CTL.keyHeld( keys, id );
@@ -4475,8 +4490,11 @@ function readInput( dt ) {
 	if ( gp ) {
 
 		// the stick and the triggers go through the player's dead zone, full point and curve (Seaded > Kontroller > Pult)
-		const ps = CTL.padSteer( gp.axes[ 0 ] || 0 );
-		if ( ps ) { steer = ps; analog = true; }
+		// and its smoothing and high-speed calm (23 Dec 2026, Martin: the pad steers too sharply). A slide or the handbrake gives
+		// the full lock back, as on keys. Keys and the touch slider win while the stick rests.
+		const free = hand || CTL.padValue( gp, 'hand' ) > 0.5 ? 1 : Math.min( 1, Math.max( 0, ( ( vehicle.drift || 0 ) - 0.1 ) / 0.2 ) );
+		if ( steer && ! CTL.padSteer( gp.axes[ 0 ] || 0 ) ) CTL.padSteerReset();
+		else { const ps = CTL.padSteerStep( gp.axes[ 0 ] || 0, dt, Math.abs( vehicle.speed || 0 ) * 3.6, free ); if ( ps ) { steer = ps; analog = true; } }
 
 		// right stick: look around the car
 		const rx = gp.axes[ 2 ] || 0, ry = gp.axes[ 3 ] || 0, rd = 0.15;
@@ -4494,7 +4512,7 @@ function readInput( dt ) {
 		if ( pv( 'clutch' ) > 0.5 ) clutch = true;
 		// a key action put on the pad's left / right steering cannot be: the stick steers
 
-	}
+	} else CTL.padSteerReset();
 
 	// a steering wheel and pedals (calibrated in Seaded > Kontroller > Rool ja pedaalid): the wheel steers 1:1 against the set
 	// lock, the pedals are analog, its buttons drive any action
@@ -4514,6 +4532,7 @@ function readInput( dt ) {
 		else if ( paused || mapOpen ) { /* the rest only while driving */ }
 		else if ( wh.pressed( 'map' ) ) openMap();
 		else for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'next', 'prev', 'hop' ] ) if ( wh.pressed( a ) ) keyAction( a );
+		if ( wh.lever !== null && ! paused && ! mapOpen ) leverTo( wh.lever );
 
 	}
 
@@ -9337,7 +9356,7 @@ function frame( now ) {
 		crates.update( dt, at.x, vehicle.pos.y, at.z, ! game.run ); workshops.update( at.x, at.z );
 		if ( started && ! inMenu && ! spawning && ! paused && ! bench.on && ! wash.busy && ! wash.gun ) workshops.tick( vehicle, ! game.run && ! game.cine && ! game.hold );
 		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
-		vabaduse.update( dt, at.x, at.z );
+		vabaduse.update( dt, at.x, at.z, spawning ? undefined : at.y, camera.position.y );
 		skijump.update( dt, at.x, at.z );
 		maarjamae.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );

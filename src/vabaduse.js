@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { buildFlags } from './flags.js';
+import { rampY, parkY, inPark, ceilY, CEIL, parkClear, rampCells, buildPark } from './vabaduse-park.js';
 
 // Vabaduse väljak (Freedom Square), built by hand (Martin, 7 Dec 2026: "tee Vabaduse väljak täiesti ilusti korda").
 // Everything is measured, nothing guessed: OpenStreetMap outlines and parts (ways below), the 1 m lidar surface model
@@ -38,8 +39,21 @@ const OUTLINE = [ 331.8, 344.4, 333.1, 338.5, 329.7, 334.9, 327.4, 334.4, 328.8,
 // the square (way 8075399, pedestrian area, setts and granite)
 const SQUARE = [ 194.4, 285.3, 194.4, 283.0, 194.0, 280.4, 199.6, 280.3, 201.8, 280.3, 209.8, 279.1, 252.5, 276.9, 264.4, 276.0, 264.9, 279.7, 264.9, 281.5, 264.8, 299.9, 264.8, 301.5, 265.5, 321.9, 265.3, 333.1, 265.2, 341.4, 265.2, 347.4, 265.4, 352.0, 265.6, 381.3, 265.7, 391.9, 259.3, 391.7, 252.5, 391.6, 206.1, 385.9, 201.6, 382.9, 195.5, 382.6, 195.4, 374.2, 195.4, 372.9, 195.4, 371.7, 195.3, 369.7, 195.3, 368.3, 183.8, 374.1, 178.1, 362.7, 177.3, 361.1, 168.0, 342.2, 193.7, 327.8, 193.7, 319.3, 193.7, 317.0, 189.4, 315.6, 191.7, 307.8, 194.2, 299.8, 194.2, 289.6, 194.2, 288.9, 194.3, 286.9 ];
 // Harju tänav from the square into the Old Town (way 60100466) and the ruin garden's walls (516115270, 516115272)
-const HARJU = [ 201.8, 280.3, 202.9, 228.6, 203.6, 222.9, 204.7, 214.3 ];
-const RUINS = [ [ 172.3, 217.1, 185.1, 217.7, 185.6, 210.6, 182.6, 210.4, 182.8, 202.4, 185.8, 202.6, 186.3, 198.1, 177.9, 196.0 ], [ 197.6, 191.2, 200.3, 191.6, 197.3, 212.8, 195.0, 212.7, 194.7, 218.4 ] ];
+// (23 Dec 2026: all of it to Raekoja plats: Harju 60100466 + 830713101, then Kullassepa 8075184, OSM `pedestrian`, setts)
+const HARJU = [ 201.8, 280.3, 202.9, 228.6, 203.6, 222.9, 204.7, 214.3, 206.0, 203.6, 206.9, 190.7, 208.7, 175.2, 210.8, 161.4, 214.6, 146.7, 218.0, 135.1, 232.8, 100.5, 242.3, 80.1, 259.3, 38.7, 259.2, 22.7, 261.8, - 3.4, 266.4, - 29.6 ];
+const HARJU_W = z => z < 36 ? 2.5 : 3.6; // half width of the setts: Kullassepa is a lane between houses
+const RUINS = [ [ 172.3, 217.1, 185.1, 217.7, 185.6, 210.6, 182.6, 210.4, 182.8, 202.4, 185.8, 202.6, 186.3, 198.1, 177.9, 196.0 ], [ 197.6, 191.2, 200.3, 191.6, 197.3, 212.8, 195.0, 212.7, 194.7, 218.4 ],
+	// the rest of the ruin garden and the park's terraces up to Niguliste (OSM retaining walls 516115278, 516115280, 516404135..7, 849473756..60, 849473772..6)
+	[ 180.6, 179.6, 181.4, 176.0, 179.2, 175.5, 180.4, 171.6, 183.9, 159.5 ], [ 200.8, 175.7, 202.1, 175.9, 200.7, 188.3, 190.9, 186.0, 192.0, 178.5, 191.2, 178.3, 191.8, 173.9 ], [ 184.6, 157.6, 185.3, 155.2, 176.8, 152.5 ],
+	[ 200.8, 171.8, 202.6, 172.2, 204.0, 161.5, 194.5, 158.4, 189.2, 156.6 ], [ 192.2, 171.4, 194.5, 158.4 ], [ 190.2, 153.2, 194.1, 154.3, 204.9, 157.9, 206.4, 150.7, 208.5, 144.1, 210.0, 139.6, 206.5, 138.5 ], [ 208.5, 144.1, 205.4, 143.1 ], [ 198.8, 141.0, 195.4, 139.8 ],
+	[ 207.7, 135.1, 211.2, 136.2, 226.5, 99.7, 214.7, 94.4 ], [ 187.6, 80.5, 191.1, 82.8, 192.6, 80.2, 195.5, 81.6, 205.0, 87.0, 211.4, 89.6 ], [ 213.5, 90.0, 227.8, 96.6, 233.6, 83.6, 225.2, 79.6, 222.6, 78.4 ], [ 226.1, 77.1, 199.4, 65.2, 196.0, 63.7 ],
+	[ 224.3, 57.3, 204.0, 56.9 ], [ 224.5, 50.5, 204.2, 50.1, 202.9, 50.1 ], [ 199.4, 50.0, 180.7, 49.4 ] ];
+// the Ingeri bastion's face west of the court, along the car park at its foot (OSM city_wall 48719924; top off the 1 m lidar: 22.3 to x 145, the hill's trees hide it further on: guess)
+const BASTION = [ [ 168.0, 342.2, 22.3 ], [ 165.4, 337.4, 22.3 ], [ 144.7, 350.8, 22.4 ], [ 130.7, 359.5, 24.0 ], [ 106.3, 374.8, 24.5 ] ];
+export const bastionWallGone = ( x, z ) => { for ( let k = 1; k + 1 < BASTION.length; k ++ ) { const a = BASTION[ k ], c = BASTION[ k + 1 ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz ) ) ); if ( Math.hypot( x - a[ 0 ] - dx * t, z - a[ 1 ] - dz * t ) < 5 ) return true; } return false; };
+// trees in square boxes on the strip along the east edge and beside it (2023 orthophoto), benches by them (the architects' movable furniture)
+const PLANTERS = [ [ 255.0, 351.6 ], [ 255.2, 361.8 ], [ 255.0, 372.2 ], [ 254.8, 383.6 ], [ 264.2, 372.4 ], [ 264.2, 384.2 ] ];
+const BENCHES = [ [ 247.0, 300.0, 0 ], [ 247.0, 314.0, 0 ], [ 247.0, 328.0, 0 ], [ 208.5, 296.0, 0 ], [ 208.5, 318.0, 0 ], [ 208.5, 340.0, 0 ] ];
 // the column (OSM node 618451610 and the lidar's peak), its terrace and stairs (ways 96205329, 96205326), the stair well of the
 // passage (601136875, lidar 14.5 m) and the car park ramp's trench (lidar 13.0 .. 19.0 m), traced on the orthophoto
 const COLUMN = [ 168.2, 299.3 ];
@@ -58,8 +72,9 @@ const TRENCH = [ [ 181.8, 315.2 ], [ 189.4, 315.6 ], [ 193.7, 317.0 ], [ 193.7, 
 const LAWN = [ [ 171.3, 313.1 ], [ 173.0, 313.6 ], [ 178.2, 315.0 ], [ 178.9, 312.4 ], [ 182.8, 313.6 ], [ 181.8, 315.2 ], [ 180.6, 321.0 ], [ 179.6, 328.8 ], [ 165.6, 339.6 ], [ 159.0, 332.0 ], [ 158.0, 318.0 ] ];
 // stairs: bottom edge on the square, top edge on the terrace; 21 steps (OSM)
 const ST_B = [ 194.2, 299.8 ], ST_N = [ - 0.9568, - 0.2907 ], ST_RUN = 6.99, ST_D = [ - 0.2907, 0.9568 ];
-// the ramp down to the car park: from the parking lot (south-west end) to the trench's floor
-const RA = [ 167.4, 340.4 ], RB = [ 183.6, 322.6 ], RA_Y = 19.0, RB_Y = 13.4;
+// the open court in front of the Ingeri bastion's face (lidar: gravel at 14.8 under the terrace, the slot along the wall falls to 13.2 at its south-west end).
+// It was built as the car park's ramp until 23 Dec 2026; the car park's way in is in Kaarli pst (src/vabaduse-park.js)
+const RA = [ 167.4, 340.4 ], RB = [ 183.6, 322.6 ], RA_Y = 13.3, RB_Y = 14.8;
 // the sunken south end of the square, open to the sky (Martin, 23 Dec 2026: "katki ja valesti tehtud"; it used to be one big glass hall). Read off the 1 m
 // lidar (median of 5 m, 588542 dsm) and the 2023 orthophoto: broad steps fan down from the square to 13.6 m, 4.7 m under the street; walls on three
 // sides; the bus stop is a 46 m glass canopy along the pavement (OSM shelter 1091322874) with a glass wall towards the drop.
@@ -93,6 +108,8 @@ const BANNER = { from: 7.0, w: 25.5, y0: 9.6, h: 12.6, ua: 10.2 }; // (its right
 // the dark band across the square: the outline of the bastion that stood here (orthophoto)
 const BAND = [ [ 194.2, 320.4 ], [ 218.5, 303.2 ], [ 247.0, 331.5 ], [ 252.6, 321.8 ] ];
 const SETTS = [ 198.5, 205.0 ]; // the strip of setts down the square (x)
+const EAST = [ 250.6, 258.2 ]; // the dark strip along the east edge, where the masts and the tree boxes stand
+const STAIR_X = z => 251.5 - ( z - 348 ) * 0.843; // in the sunken end: west of this line a plain concrete slope, east of it the broad steps (orthophoto)
 
 // ---------- small helpers ----------
 const inPoly = ( Q, x, z ) => { let c = false; for ( let i = 0, j = Q.length - 1; i < Q.length; j = i ++ ) if ( ( Q[ i ][ 1 ] > z ) !== ( Q[ j ][ 1 ] > z ) && x < ( Q[ j ][ 0 ] - Q[ i ][ 0 ] ) * ( z - Q[ i ][ 1 ] ) / ( Q[ j ][ 1 ] - Q[ i ][ 1 ] ) + Q[ i ][ 0 ] ) c = ! c; return c; };
@@ -141,7 +158,7 @@ function ownY( x, z ) {
 	if ( inPoly( STAIRS, x, z ) ) { const t = ( ( x - ST_B[ 0 ] ) * ST_N[ 0 ] + ( z - ST_B[ 1 ] ) * ST_N[ 1 ] ) / ST_RUN; return SQ_Y + ( TER_Y - SQ_Y ) * Math.max( 0, Math.min( 1, t ) ); }
 	if ( inPoly( TERRACE, x, z ) ) return TER_Y;
 	if ( inPoly( WELL, x, z ) ) return WELL_Y;
-	if ( inPoly( TRENCH, x, z ) ) { const dx = RB[ 0 ] - RA[ 0 ], dz = RB[ 1 ] - RA[ 1 ], t = ( ( x - RA[ 0 ] ) * dx + ( z - RA[ 1 ] ) * dz ) / ( dx * dx + dz * dz ); return RA_Y + ( RB_Y - RA_Y ) * Math.max( 0, Math.min( 1, t ) ); }
+	if ( inPoly( TRENCH, x, z ) ) { const dx = RB[ 0 ] - RA[ 0 ], dz = RB[ 1 ] - RA[ 1 ], t = ( ( x - RA[ 0 ] ) * dx + ( z - RA[ 1 ] ) * dz ) / ( dx * dx + dz * dz ); return RA_Y + ( RB_Y - RA_Y ) * Math.max( 0, Math.min( 1, t * 1.6 ) ); }
 	return null;
 
 }
@@ -173,11 +190,12 @@ function coverCell( x, z ) {
 // Harju tänav's carriageway (3.8 m either side of its axis): no benches, trees or posts on it (Kaardipatrull mxme0xkb)
 function onHarju( x, z ) {
 
-	if ( x < 194 || x > 214 || z < 210 || z > 284 ) return false;
+	if ( x < 194 || x > 272 || z < - 34 || z > 284 ) return false;
+	const hw = HARJU_W( z ) + 0.2;
 	for ( let k = 0; k < HJ.length - 1; k ++ ) {
 
 		const a = HJ[ k ], c = HJ[ k + 1 ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz ) ) );
-		if ( Math.hypot( x - a[ 0 ] - dx * t, z - a[ 1 ] - dz * t ) < 3.8 ) return true;
+		if ( Math.hypot( x - a[ 0 ] - dx * t, z - a[ 1 ] - dz * t ) < hw ) return true;
 
 	}
 	return false;
@@ -189,8 +207,8 @@ const inLawn = ( x, z ) => x > 155 && x < 185 && z > 310 && z < 342 && inPoly( L
 export function clearAt( x, z ) {
 
 	if ( onHarju( x, z ) ) return true;
-	if ( x < 150 || x > 340 || z < 270 || z > 400 ) return false;
-	if ( ownY( x, z ) !== null ) return true;
+	if ( x < 150 || x > 340 || z < 270 || z > 430 ) return false;
+	if ( ownY( x, z ) !== null || parkClear( x, z ) ) return true;
 	if ( x > 270 && inPoly( CHURCH_HULL, x, z ) ) return true;
 	for ( const m of MASTS ) if ( Math.abs( x - m[ 0 ] ) < 2.5 && Math.abs( z - m[ 1 ] ) < 2.5 ) return true;
 	if ( z > PIT_Z0 && x > 204 && x < 254 && z < 397 ) return true;
@@ -199,7 +217,7 @@ export function clearAt( x, z ) {
 }
 
 // the map's own surfaces (base map squares, footways) are not drawn where we lay our own ground
-export function ownAt( x, z ) { return ownY( x, z ) !== null || inLawn( x, z ) || pitY( x, z ) !== null || stopY( x, z ) !== null; }
+export function ownAt( x, z ) { return ownY( x, z ) !== null || rampY( x, z ) !== null || inLawn( x, z ) || pitY( x, z ) !== null || stopY( x, z ) !== null; }
 
 // ---------- textures ----------
 function canvasTex( w, h, draw, repeat = true ) {
@@ -225,13 +243,16 @@ function squareTex() {
 
 		const X = x => ( x - x0 ) * P, Z = z => ( z - z0 ) * P;
 		c.fillStyle = '#c4c3bd'; c.fillRect( 0, 0, W, H );
-		// granite slabs, 3.3 m along x, 1.5 m along z, every row shifted (the orthophoto's joints), each a touch different
-		for ( let z = 276; z < z1; z += 1.5 ) {
+		// granite slabs 1.2 x 3 m (the architects' own figure), long side along x, every row shifted, each a touch different
+		for ( let z = 276; z < z1; z += 1.2 ) {
 
-			const off = ( Math.round( ( z - 276 ) / 1.5 ) % 3 ) * 1.1;
-			for ( let x = 190 - off; x < x1; x += 3.3 ) { const l = 0.95 + rnd() * 0.08, g = 196 * l | 0; c.fillStyle = `rgb(${ g },${ g - 1 },${ g - 6 })`; c.fillRect( X( x ), Z( z ), 3.3 * P - 1, 1.5 * P - 1 ); }
+			const off = ( Math.round( ( z - 276 ) / 1.2 ) % 2 ) * 1.5;
+			for ( let x = 189 - off; x < x1; x += 3 ) { const l = 0.94 + rnd() * 0.09, g = 198 * l | 0; c.fillStyle = `rgb(${ g },${ g - 1 },${ g - 6 })`; c.fillRect( X( x ), Z( z ), 3 * P - 1, 1.2 * P - 1 ); }
 
 		}
+		// the strip along the east edge: small dark stones
+		{ const ex0 = X( EAST[ 0 ] ), ex1 = X( EAST[ 1 ] ); c.fillStyle = '#6b6c6b'; c.fillRect( ex0, Z( 284 ), ex1 - ex0, Z( 392.5 ) - Z( 284 ) );
+			for ( let y = Z( 284 ); y < Z( 392.5 ); y += 3.2 ) for ( let x = ex0 + ( ( y / 3.2 | 0 ) % 2 ) * 1.6; x < ex1 - 2; x += 3.2 ) { const l = 0.8 + rnd() * 0.4; c.fillStyle = `rgb(${ 112 * l | 0 },${ 113 * l | 0 },${ 112 * l | 0 })`; c.fillRect( x, y, 2.7, 2.7 ); } }
 		noise( c, W, H, 90000, 26 );
 		// the dark band (grey granite, 2.2 m)
 		c.strokeStyle = '#7d7f7c'; c.lineWidth = 2.2 * P; c.lineJoin = 'miter'; c.beginPath();
@@ -241,11 +262,15 @@ function squareTex() {
 		const sx0 = X( SETTS[ 0 ] ), sx1 = X( SETTS[ 1 ] );
 		c.fillStyle = '#8f8b84'; c.fillRect( sx0, 0, sx1 - sx0, H );
 		for ( let y = 0; y < H; y += 2.4 ) for ( let x = sx0 + ( ( y / 2.4 ) % 2 ) * 1.2; x < sx1; x += 2.4 ) { const l = 0.75 + rnd() * 0.45; c.fillStyle = `rgb(${ 150 * l | 0 },${ 145 * l | 0 },${ 138 * l | 0 })`; c.fillRect( x, y, 2, 2 ); }
-		// the steps down into the sunken end: a riser every 0.16 m of height, so they fan out as the real ones do
+		// the sunken end: a plain concrete slope in its west half, broad pale steps in the east half (one half to walk, one to sit: the architects)
+		c.fillStyle = '#b9b8b2'; c.beginPath(); c.moveTo( X( 206.4 ), Z( 372.6 ) ); c.lineTo( X( 252.6 ), Z( 347.2 ) ); c.lineTo( X( 252.9 ), Z( 392 ) ); c.lineTo( X( 206.4 ), Z( 386.4 ) ); c.closePath(); c.fill();
+		c.fillStyle = '#d6c9ab'; c.beginPath(); c.moveTo( X( 252.6 ), Z( 347.2 ) ); c.lineTo( X( 252.9 ), Z( 392 ) ); c.lineTo( X( STAIR_X( 384 ) ), Z( 389 ) ); c.closePath(); c.fill();
+		c.strokeStyle = 'rgba(60,60,58,0.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo( X( 206.4 ), Z( 372.6 ) ); c.lineTo( X( 252.6 ), Z( 347.2 ) ); c.stroke();
+		// the steps: a riser every 0.16 m of height, so they fan out as the real ones do
 		for ( let y = 17.2; y > 13.7; y -= 0.16 ) {
 
-			const Q = []; for ( let x = 206.4; x <= 252.9; x += 0.5 ) { let z = PIT_Z0; while ( z < 385 && pitY( x, z ) > y ) z += 0.1; if ( z > PIT_Z0 + 0.2 && z < 384.9 ) Q.push( [ X( x ), Z( z ) ] ); }
-			for ( const [ col, w, o ] of [ [ 'rgba(62,62,60,0.75)', 3.2, 0 ], [ 'rgba(255,255,255,0.4)', 1.6, - 2.6 ] ] ) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); Q.forEach( ( p, i ) => i ? c.lineTo( p[ 0 ], p[ 1 ] + o ) : c.moveTo( p[ 0 ], p[ 1 ] + o ) ); c.stroke(); }
+			const Q = []; for ( let x = 206.4; x <= 252.9; x += 0.5 ) { let z = PIT_Z0; while ( z < 385 && pitY( x, z ) > y ) z += 0.1; if ( z > PIT_Z0 + 0.2 && z < 384.9 && x > STAIR_X( z ) ) Q.push( [ X( x ), Z( z ) ] ); }
+			for ( const [ col, w, o ] of [ [ 'rgba(72,66,54,0.75)', 3.2, 0 ], [ 'rgba(255,255,255,0.4)', 1.6, - 2.6 ] ] ) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); Q.forEach( ( p, i ) => i ? c.lineTo( p[ 0 ], p[ 1 ] + o ) : c.moveTo( p[ 0 ], p[ 1 ] + o ) ); c.stroke(); }
 
 		}
 		// the terrace and the stair: dark grey granite
@@ -463,15 +488,18 @@ export class Vabaduse {
 		scene.add( this.group );
 		this.state = 0;
 		this.hook();
+		if ( world.roads ) this.hookRoads( world.roads );
 
 	}
 
 	// near the place but not built yet: a spawn there waits for it
 	pending( x, z ) { return this.state !== 2 && Math.hypot( x - CX, z - CZ ) < 300; }
 
-	update( dt, x, z ) {
+	update( dt, x, z, y, camY ) {
 
 		const d = Math.hypot( x - CX, z - CZ );
+		// the car park is drawn for a car in it or near its trench, not for one on the square over it
+		if ( this.parkGroup ) this.parkGroup.visible = x > 190 && x < 285 && z > 395 && z < 445 || ( y !== undefined && y < CEIL + 0.4 || camY !== undefined && camY < CEIL + 0.4 ) && x > 160 && x < 275 && z > 280 && z < 430;
 		if ( this.state === 0 && d < NEAR ) { this.state = 1; this.build().catch( e => { console.warn( 'vabaduse', e ); this.state = 0; } ); }
 		this.group.visible = this.state === 2 && d < SHOW;
 
@@ -503,8 +531,8 @@ export class Vabaduse {
 		const W = this.world, me = this;
 		const ground = W.ground.bind( W ), surface = W.surface.bind( W ), closest = W.closest.bind( W ), raycast = W.raycast.bind( W );
 		this.base = ( x, z ) => stopY( x, z ) ?? ground( x, z, W.height( x, z ) + 3 );
-		W.ground = ( x, z, yRef ) => { const y = ownY( x, z ) ?? stopY( x, z ); if ( y !== null ) return y; if ( me.coverH && coverCell( x, z ) ) { const c = me.coverAt( x, z ); if ( c === c ) return c; } if ( inLawn( x, z ) ) return Math.max( ground( x, z, yRef ), P2_Y ); return ground( x, z, yRef ); };
-		W.surface = ( x, z ) => { if ( ownY( x, z ) !== null || stopY( x, z ) !== null ) return 2; if ( inLawn( x, z ) ) return 0; return surface( x, z ); };
+		W.ground = ( x, z, yRef ) => { const r = rampY( x, z ); if ( r !== null ) return r; if ( yRef !== undefined && yRef < CEIL + 0.5 ) { const p = parkY( x, z ); if ( p !== null && yRef < ceilY( x, z ) + 0.25 ) return p; } const y = ownY( x, z ) ?? stopY( x, z ); if ( y !== null ) return y; if ( me.coverH && coverCell( x, z ) ) { const c = me.coverAt( x, z ); if ( c === c ) return c; } if ( inLawn( x, z ) ) return Math.max( ground( x, z, yRef ), P2_Y ); return ground( x, z, yRef ); };
+		W.surface = ( x, z ) => { if ( rampY( x, z ) !== null ) return 1; if ( ownY( x, z ) !== null || stopY( x, z ) !== null ) return 2; if ( inLawn( x, z ) ) return 0; return surface( x, z ); };
 		const tmp = {}, tp = new THREE.Vector3();
 		W.closest = ( p, maxD, target ) => {
 
@@ -528,12 +556,22 @@ export class Vabaduse {
 				ray.set( origin, dir ); ray.far = best ? best.distance : far; ray.firstHitOnly = true;
 				const h = ray.intersectObject( me.solidMesh, false );
 				if ( h.length && ( ! best || h[ 0 ].distance < best.distance ) ) best = h[ 0 ];
+				// the car park's slab, for a ray that starts under it (the camera behind a car down there)
+				if ( me.roofMesh && origin.y < CEIL + 0.6 ) { ray.far = best ? best.distance : far; const r = ray.intersectObject( me.roofMesh, false ); if ( r.length ) best = r[ 0 ]; }
 
 			}
 
 			return best;
 
 		};
+
+	}
+
+	// the camera stays under the car park's slab while the car is under it (roads.ceiling, as the shopping centres' decks do: malls.js)
+	hookRoads( roads ) {
+
+		const ceiling = roads.ceiling.bind( roads );
+		roads.ceiling = ( x, z, y ) => { const top = ceiling( x, z, y ); return y < CEIL + 0.3 && inPark( x, z ) ? Math.min( top, ceilY( x, z ) ) : top; };
 
 	}
 
@@ -551,6 +589,7 @@ export class Vabaduse {
 		}
 
 		if ( own ) for ( let x = 206; x < 253; x ++ ) for ( let z = PIT_Z0; z < 393; z ++ ) if ( pitY( x + 0.5, z + 0.5 ) !== null ) out.push( [ x + 0.5, z + 0.5 ] );
+		if ( own ) out.push( ...rampCells() );
 		return out;
 
 	}
@@ -621,6 +660,9 @@ export class Vabaduse {
 		this.buildChurch(); await idle();
 		this.buildHall(); this.buildMasts(); await idle();
 		this.buildBanner(); this.buildHarju(); await idle();
+		this.buildFurniture(); this.buildBastion(); await idle();
+		this.Geo = Geo; this.tessellate = tessellate; this.parkGroup = new THREE.Group(); this.group.add( this.parkGroup ); buildPark( this ); await idle();
+		if ( this.roofGeo ) { this.roofGeo.boundsTree = new MeshBVH( this.roofGeo ); this.roofMesh = new THREE.Mesh( this.roofGeo, new THREE.MeshBasicMaterial( { side: THREE.DoubleSide } ) ); }
 		const g = this.solid.build( false );
 		this.bvh = new MeshBVH( g ); g.boundsTree = this.bvh;
 		g.computeBoundingBox(); this.box = g.boundingBox;
@@ -666,6 +708,7 @@ export class Vabaduse {
 
 		const G = new Geo(), R = new Geo(), Lw = new Geo(), S = this.solid, gr = C( 0xffffff ), D = C( 0x666666 );
 		// a wall along a -> b: from below the lower side to the higher side (+ a railing where the drop is over a metre)
+		const Lm = new Geo();
 		const wall = ( a, b, th = 0.5, opts = {} ) => {
 
 			const L = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), n = Math.max( 1, Math.ceil( L / 1.0 ) ), nx = ( b[ 1 ] - a[ 1 ] ) / L, nz = - ( b[ 0 ] - a[ 0 ] ) / L;
@@ -677,7 +720,7 @@ export class Vabaduse {
 				const hp = Math.max( side( p, 1 ), side( p, - 1 ) ), hq = Math.max( side( q, 1 ), side( q, - 1 ) );
 				const lp = Math.min( side( p, 1 ), side( p, - 1 ) ), lq = Math.min( side( q, 1 ), side( q, - 1 ) );
 				const tp = hp + ( opts.cap ?? 0.15 ), tq = hq + ( opts.cap ?? 0.15 );
-				G.strip( p, q, lp - 0.6, tp, lq - 0.6, tq, th, gr, 2.0 );
+				( opts.lime ? Lm : G ).strip( p, q, lp - 0.6, tp, lq - 0.6, tq, th, gr, opts.lime ? 2.5 : 2.0 );
 				S.strip( p, q, lp - 0.6, tp, lq - 0.6, tq, th, gr );
 				if ( ( hp - lp > 1.0 || hq - lq > 1.0 ) && opts.rail !== false ) {
 
@@ -691,7 +734,7 @@ export class Vabaduse {
 			}
 
 		};
-		const ring = ( Q, skip = [] ) => { for ( let i = 0; i < Q.length; i ++ ) if ( ! skip.includes( i ) ) wall( Q[ i ], Q[ ( i + 1 ) % Q.length ] ); };
+		const ring = ( Q, skip = [], lime = [] ) => { for ( let i = 0; i < Q.length; i ++ ) if ( ! skip.includes( i ) ) wall( Q[ i ], Q[ ( i + 1 ) % Q.length ], lime.includes( i ) ? 0.9 : 0.5, { lime: lime.includes( i ) } ); };
 		// the terrace's edges (the stair's top edge is open)
 		ring( TERRACE, [ 4 ] );
 		// the stair well of the passage under the terrace, and the stair's sides
@@ -699,8 +742,8 @@ export class Vabaduse {
 		wall( STAIRS[ 0 ], STAIRS[ 5 ] ); wall( STAIRS[ 2 ], STAIRS[ 3 ] );
 		wall( STAIRS2[ 0 ], STAIRS2[ 1 ], 0.4 ); wall( STAIRS2[ 3 ], STAIRS2[ 2 ], 0.4 ); // the Harjumägi stairs' sides
 		// the trench: its far wall (with the inscription along its top), the square's side, the north end
-		ring( TRENCH, [ 0, 4 ] ); // (its north edge is the stair's side)
-		this.add( G.build(), this.mats.granite );
+		ring( TRENCH, [ 0 ], [ 4, 5, 6, 7 ] ); // (its north edge is the stair's side; the hill's side is the bastion's limestone face)
+		this.add( G.build(), this.mats.granite ); this.add( Lm.build(), this.mats.lime );
 		const rm = this.add( R.build(), new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.15, metalness: 0.2, emissive: 0x303a40, transparent: true, opacity: 0.35, depthWrite: false } ), false );
 		rm.renderOrder = 2;
 
@@ -748,26 +791,11 @@ export class Vabaduse {
 		for ( const Q of [ WELL, TRENCH ] ) for ( const [ A, B, Cc ] of tessellate( Q, 1.2 ) ) {
 
 			const v = p => [ p[ 0 ], ownY( p[ 0 ], p[ 1 ] ) + 0.03, p[ 1 ] ];
-			fl.tri( v( A ), v( Cc ), v( B ), C( 0x34363a ) );
-
-		}
-		const ax = RB[ 0 ] - RA[ 0 ], az = RB[ 1 ] - RA[ 1 ], AL = Math.hypot( ax, az ), ux = ax / AL, uz = az / AL;
-		for ( let s = 1; s < AL; s += 3 ) {
-
-			const P = ( t, c ) => [ RA[ 0 ] + ux * t - uz * c, RA[ 1 ] + uz * t + ux * c ];
-			const e = P( s, - 0.07 ), f = P( s, 0.07 ), g = P( s + 1.5, 0.07 ), h = P( s + 1.5, - 0.07 ), y = q => ownY( q[ 0 ], q[ 1 ] ) + 0.05;
-			fl.quad( [ e[ 0 ], y( e ), e[ 1 ] ], [ h[ 0 ], y( h ), h[ 1 ] ], [ g[ 0 ], y( g ), g[ 1 ] ], [ f[ 0 ], y( f ), f[ 1 ] ], C( 0xf2d34a ) );
+			fl.tri( v( A ), v( Cc ), v( B ), Q === TRENCH ? C( 0xa39b86 ) : C( 0x34363a ) ); // (the court's floor is pale gravel)
 
 		}
 		this.add( fl.build(), this.mats.vc, false );
 
-		// the car park's portal at the bottom of the ramp (in the square's wall, under it)
-		const pz = [ 193.4, 322.4 ], py = this.level( 192.5, 322.4 );
-		const por = new Geo();
-		por.box( pz[ 0 ] - 0.1, pz[ 1 ], py, 0, 1, 6.2, 0.4, 3.0, C( 0x101214 ) );
-		por.box( pz[ 0 ] - 0.25, pz[ 1 ], py + 3.0, 0, 1, 6.8, 0.3, 0.35, C( 0xe8e8e2 ) );
-		this.add( por.build(), this.mats.vc, false );
-		S.box( pz[ 0 ], pz[ 1 ], py - 1, 0, 1, 7, 0.8, 5, C( 0 ) );
 		// the passage's door in the stair well (Raidkivimuuseum, the bastion passages)
 		const dw = new Geo();
 		dw.box( 189.75, 293.6, WELL_Y, 0, 1, 2.4, 0.3, 2.6, C( 0x15171a ) );
@@ -1020,6 +1048,45 @@ export class Vabaduse {
 
 	}
 
+	// ---------- trees in boxes, benches ----------
+	buildFurniture() {
+
+		const g = new Geo(), S = this.solid, BOX = C( 0x5a4634 ), EARTH = C( 0x3a2f26 ), TRUNK = C( 0x4f3f30 ), WOOD = C( 0x8a6642 ), LEG = C( 0x3a3d40 );
+		for ( const [ x, z ] of PLANTERS ) {
+
+			const y = this.level( x, z );
+			g.box( x, z, y, 1, 0, 1.7, 1.7, 1.0, BOX ); g.box( x, z, y + 0.94, 1, 0, 1.5, 1.5, 0.08, EARTH ); S.box( x, z, y, 1, 0, 1.7, 1.7, 1.0, BOX );
+			g.cyl( x, z, y + 1.0, 2.2, 0.09, 0.06, 6, TRUNK );
+			// a young lime: three lumps of leaves, lighter on top
+			for ( const [ dy, r0, r1, h, col ] of [ [ 2.6, 0.7, 1.35, 0.9, 0x3f6e2c ], [ 3.5, 1.35, 1.15, 0.9, 0x4c8134 ], [ 4.4, 1.15, 0.25, 0.9, 0x5c943c ] ] ) g.cyl( x, z, y + dy, h, r0, r1, 9, C( col ) );
+
+		}
+		for ( const [ x, z, a ] of BENCHES ) {
+
+			const y = this.level( x, z ), ux = Math.sin( a ), uz = Math.cos( a );
+			g.box( x, z, y + 0.4, ux, uz, 2.4, 0.5, 0.07, WOOD ); for ( const e of [ - 0.95, 0.95 ] ) g.box( x + ux * e, z + uz * e, y, ux, uz, 0.07, 0.44, 0.4, LEG );
+			S.box( x, z, y, ux, uz, 2.4, 0.5, 0.47, WOOD );
+
+		}
+		this.add( g.build(), this.mats.vc );
+
+	}
+
+	// ---------- the Ingeri bastion's face along the car park at the foot of Harjumägi ----------
+	buildBastion() {
+
+		const g = new Geo(), S = this.solid, W = C( 0xffffff );
+		for ( let k = 0; k + 1 < BASTION.length; k ++ ) {
+
+			const a = BASTION[ k ], b = BASTION[ k + 1 ], L = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), n = Math.max( 1, Math.round( L / 2 ) ), ux = ( b[ 0 ] - a[ 0 ] ) / L, uz = ( b[ 1 ] - a[ 1 ] ) / L;
+			const at = t => { const x = a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t, z = a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t, lo = Math.min( this.level( x - uz * 1.5, z + ux * 1.5 ), this.level( x + uz * 1.5, z - ux * 1.5 ) ), hi = Math.max( this.level( x - uz * 2.5, z + ux * 2.5 ), this.level( x + uz * 2.5, z - ux * 2.5 ) ); return [ [ x, z ], lo - 0.5, Math.min( lo + 8, Math.max( a[ 2 ] + ( b[ 2 ] - a[ 2 ] ) * t, hi + 0.4 ) ) ]; };
+			for ( let q = 0; q < n; q ++ ) { const [ p0, l0, t0 ] = at( q / n ), [ p1, l1, t1 ] = at( ( q + 1 ) / n ); g.strip( p0, p1, l0, t0, l1, t1, 1.1, W, 2.5 ); S.strip( p0, p1, l0, t0, l1, t1, 1.1, W ); }
+
+		}
+		this.add( g.build(), this.mats.lime );
+
+	}
+
 	// ---------- the flags on the front of Vabaduse väljak 10 ----------
 	buildBanner() {
 
@@ -1046,23 +1113,39 @@ export class Vabaduse {
 
 		const g = new Geo(), S = this.solid;
 		const P = [], U = [], I = [];
-		for ( let k = 0; k < HJ.length - 1; k ++ ) {
+		// the axis a metre at a time, the strip's edges square to it (mitred at the bends), on what the map draws there
+		const A = []; for ( let k = 0; k < HJ.length - 1; k ++ ) { const a = HJ[ k ], c = HJ[ k + 1 ], L = Math.hypot( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ] ), n = Math.ceil( L ); for ( let q = k ? 1 : 0; q <= n; q ++ ) A.push( [ a[ 0 ] + ( c[ 0 ] - a[ 0 ] ) * q / n, a[ 1 ] + ( c[ 1 ] - a[ 1 ] ) * q / n ] ); }
+		for ( let i = 0; i < A.length; i ++ ) {
 
-			const a = HJ[ k ], c = HJ[ k + 1 ], L = Math.hypot( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ] ), n = Math.ceil( L ), ux = ( c[ 0 ] - a[ 0 ] ) / L, uz = ( c[ 1 ] - a[ 1 ] ) / L;
-			for ( let q = 0; q < n; q ++ ) {
-
-				const base = P.length / 3;
-				for ( const t of [ q / n, ( q + 1 ) / n ] ) for ( const w of [ - 3.6, 3.6 ] ) { const x = a[ 0 ] + ( c[ 0 ] - a[ 0 ] ) * t - uz * w, z = a[ 1 ] + ( c[ 1 ] - a[ 1 ] ) * t + ux * w; P.push( x, Math.max( this.base( x, z ), this.world.height( x, z ) + 0.03 ) + 0.04, z ); U.push( x / 2.5, z / 2.5 ); }
-				I.push( base, base + 2, base + 3, base, base + 3, base + 1 );
-
-			}
+			const p = A[ Math.max( 0, i - 2 ) ], q = A[ Math.min( A.length - 1, i + 2 ) ], L = Math.hypot( q[ 0 ] - p[ 0 ], q[ 1 ] - p[ 1 ] ), ux = ( q[ 0 ] - p[ 0 ] ) / L, uz = ( q[ 1 ] - p[ 1 ] ) / L, hw = HARJU_W( A[ i ][ 1 ] );
+			for ( const w of [ - hw, hw ] ) { const x = A[ i ][ 0 ] - uz * w, z = A[ i ][ 1 ] + ux * w; P.push( x, Math.max( this.base( x, z ), this.world.height( x, z ) + 0.03 ) + 0.04, z ); U.push( x / 2.5, z / 2.5 ); }
+			if ( i ) { const b = ( i - 1 ) * 2; I.push( b, b + 2, b + 3, b, b + 3, b + 1 ); }
 
 		}
 		const sg = new THREE.BufferGeometry(); sg.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); sg.setAttribute( 'uv', new THREE.Float32BufferAttribute( U, 2 ) ); sg.setIndex( I ); sg.computeVertexNormals();
 		this.add( sg, this.mats.sett, false );
 		// no bollards across the mouth: Harju is driven in the game (Kaardipatrull mxme0xkb)
 		// the ruin garden's walls (the houses bombed in March 1944): limestone, knee to waist high
-		for ( const R of RUINS ) { const Q = pairs( R ); for ( let i = 0; i < Q.length - 1; i ++ ) { const a = Q[ i ], c = Q[ i + 1 ], ya = this.base( a[ 0 ], a[ 1 ] ), yc = this.base( c[ 0 ], c[ 1 ] ); g.strip( a, c, ya - 0.3, ya + 0.9, yc - 0.3, yc + 0.9, 0.55, WHITE, 2.5 ); S.strip( a, c, ya - 0.3, ya + 0.9, yc - 0.3, yc + 0.9, 0.55, WHITE ); } }
+		for ( const R of RUINS ) { const Q = pairs( R ); for ( let i = 0; i < Q.length - 1; i ++ ) {
+
+			// (a retaining wall: from under the lower side to knee height over the higher one)
+			const a = Q[ i ], c = Q[ i + 1 ], L = Math.hypot( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ] ) || 1, nx = ( c[ 1 ] - a[ 1 ] ) / L, nz = - ( c[ 0 ] - a[ 0 ] ) / L;
+			if ( onHarju( ( a[ 0 ] + c[ 0 ] ) / 2, ( a[ 1 ] + c[ 1 ] ) / 2 ) ) continue;
+			const lv = p => { const u = this.base( p[ 0 ] + nx, p[ 1 ] + nz ), d = this.base( p[ 0 ] - nx, p[ 1 ] - nz ); return [ Math.min( u, d ) - 0.3, Math.max( u, d ) + 0.75 ]; }, [ la, ta ] = lv( a ), [ lc, tc ] = lv( c );
+			g.strip( a, c, la, ta, lc, tc, 0.55, WHITE, 2.5 ); S.strip( a, c, la, ta, lc, tc, 0.55, WHITE );
+
+		} }
+		// lanterns along the park's side of Harju tänav (guess: a post every 24 m; the Old Town's black lantern on a 4 m post)
+		const lp = new Geo(), BLK = C( 0x1c1e20 ), GLS = C( 0xf3e7c0 );
+		for ( let i = 8; i < A.length; i += 24 ) {
+
+			if ( A[ i ][ 1 ] < 40 ) break; // (Kullassepa's lanterns hang on the houses)
+			const p = A[ Math.max( 0, i - 2 ) ], q = A[ Math.min( A.length - 1, i + 2 ) ], L = Math.hypot( q[ 0 ] - p[ 0 ], q[ 1 ] - p[ 1 ] ), x = A[ i ][ 0 ] + ( q[ 1 ] - p[ 1 ] ) / L * 4.4, z = A[ i ][ 1 ] - ( q[ 0 ] - p[ 0 ] ) / L * 4.4, y = this.base( x, z );
+			lp.cyl( x, z, y, 0.5, 0.11, 0.07, 8, BLK ); lp.cyl( x, z, y + 0.5, 3.3, 0.055, 0.045, 8, BLK ); lp.cyl( x, z, y + 3.8, 0.12, 0.05, 0.2, 6, BLK ); lp.cyl( x, z, y + 3.92, 0.5, 0.2, 0.26, 6, GLS ); lp.cyl( x, z, y + 4.42, 0.22, 0.3, 0.03, 6, BLK );
+			S.box( x, z, y, 1, 0, 0.2, 0.2, 4.4, WHITE );
+
+		}
+		this.add( lp.build(), this.mats.vc );
 		this.add( g.build(), this.mats.lime );
 
 	}
