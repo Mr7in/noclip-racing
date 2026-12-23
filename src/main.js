@@ -395,11 +395,12 @@ const sky = new THREE.Mesh( new THREE.SphereGeometry( 3000, 32, 16 ), new THREE.
 			// the far city: where the loaded streets end the eye still finds roofs and treetops in the haze, and land
 			// (not sky) below the horizon
 			{
+				float px = clamp( fwidth( vD.y ), 0.00002, 0.0012 ); // an edge is a pixel wide, through the drone's long lens too (23 Dec 2026: it was a wide smear there)
 				float az = atan( vD.z, vD.x ), blk = floor( az * 70.0 );
 				float roof = 0.010 + 0.006 * hash( vec2( blk, 9.0 ) ) + step( 0.62, hash( vec2( blk, 3.0 ) ) ) * 0.014 * hash( vec2( blk, 17.0 ) );
 				float trees = 0.007 + 0.007 * noise( vec2( az * 160.0, 5.0 ) );
-				c = mix( c, uHor * vec3( 0.80, 0.83, 0.88 ), ( 1.0 - smoothstep( roof - 0.0012, roof + 0.0012, vD.y ) ) * 0.55 );
-				c = mix( c, uHor * vec3( 0.66, 0.74, 0.70 ), ( 1.0 - smoothstep( trees - 0.002, trees + 0.002, vD.y ) ) * 0.6 );
+				c = mix( c, uHor * vec3( 0.80, 0.83, 0.88 ), ( 1.0 - smoothstep( roof - px, roof + px, vD.y ) ) * 0.55 );
+				c = mix( c, uHor * vec3( 0.66, 0.74, 0.70 ), ( 1.0 - smoothstep( trees - px * 1.6, trees + px * 1.6, vD.y ) ) * 0.6 );
 			}
 			${ AER_OFF ? '' : '// the haze round the horizon takes the same tint as the streets\' haze (aerial.js), so the two meet without a seam\n\t\t\tc *= mix( aerTint( vD ), vec3( 1.0 ), smoothstep( 0.0, 0.18, abs( vD.y ) ) );' }
 			float s = max( dot( vD, uSun ), 0.0 );
@@ -535,11 +536,12 @@ function present( scn, cam ) {
 // The drone's lens: on with the drone's picture, off on the light tiers and with Seaded > Kauguse hägu off. Ultra's look target has
 // its depth as a texture already; the other tiers' multisampled one gets one for as long as the lens is on (its depth is then
 // resolved every frame, which the plain game never pays for: see the note at lookRT).
-let drone = null, droneLens = null, droneFocus = 30, lensWas = false;
+let drone = null, droneLens = null, droneFocus = 0, lensWas = false, droneFog = null; // droneFog: the haze as the tier set it, while a zoomed lens looks through it
 const lensOn = () => ! lite && S.dof > 0 && !! drone && drone.on && drone.view;
 function lensDepth( on ) {
 
 	if ( on && ! droneLens ) droneLens = new DroneLens( renderer );
+	if ( on && ! lensWas ) droneLens.reset();
 	if ( on === lensWas || ultraOn ) { lensWas = on; return; }
 	lensWas = on;
 	lookRT.depthTexture = on ? droneLens.depth : null; lookRT.resolveDepthBuffer = on;
@@ -650,7 +652,7 @@ const farCity = new FarCity( world, SKY_SUN );
 scene.add( farCity.group );
 // with the far city drawn the haze reaches further: it fades kilometres of city instead of ending the world at 1.2 km
 const FAR_FOG = [ 320, 4600 ];
-farCity.onReady = () => { if ( TIERS[ S.detail ].id >= 3 ) { scene.fog.near = FAR_FOG[ 0 ]; scene.fog.far = FAR_FOG[ 1 ]; } };
+farCity.onReady = () => { if ( TIERS[ S.detail ].id >= 3 ) { scene.fog.near = FAR_FOG[ 0 ]; scene.fog.far = FAR_FOG[ 1 ]; droneFog = null; } };
 const vehicle = new Vehicle( world );
 vehicle.setAssist( S.aid ); vehicle.model = S.model;
 vehicle.tune = S.tune[ S.car ] || {};
@@ -1255,9 +1257,12 @@ function fitWheels( c, wid = wheelOf( c.id ) ) {
 function srcTag( b, u, open ) {
 
 	const e = b.querySelector( 'em' );
-	if ( ! u ) { e.textContent = ''; delete e.dataset.src; return; }
+	if ( ! u ) { e.textContent = ''; delete e.dataset.src; b.classList.remove( 'prog' ); return; }
 	e.dataset.src = open ? 'own' : u.src;
-	e.textContent = open ? t( 'Sinu oma' ) : u.src === 'xp' ? `${ t( 'Level' ) } ${ u.lv }` : u.src === 'shop' && u.n ? t( '%n töökoda' ).replace( '%n', u.n ) : t( SRC_NAME[ u.src ] );
+	// how far along it is (Martin, 23 Dec 2026): so many of the workshops, or the level, with a bar under it
+	const a = u.src === 'shop' ? shopsSeen.size : u.src === 'xp' ? xp.level : 0, n = u.src === 'shop' ? u.n : u.src === 'xp' ? u.lv : 0, go = ! open && n > 0;
+	e.textContent = open ? t( 'Sinu oma' ) : u.src === 'xp' ? `${ t( 'Level' ) } ${ a } / ${ n }` : go ? t( '%n töökoda' ).replace( '%n', `${ Math.min( a, n ) } / ${ n }` ) : t( SRC_NAME[ u.src ] );
+	b.classList.toggle( 'prog', go ); if ( go ) b.style.setProperty( '--pg', ( Math.min( 1, a / n ) * 100 ).toFixed( 1 ) + '%' );
 	b.title = open ? '' : lockText( u );
 
 }
@@ -6576,7 +6581,14 @@ setInterval( () => { if ( inMenu && document.visibilityState !== 'hidden' && ( !
 const liveMe = { pos: null, quat: null, speed: 0, steer: 0, rpm: 0, brake: 0, reverse: false, smoke: false, nitro: 0, run: false, car: '', pi: 0, paint: 0, lv: 0, playing: false };
 game.skijump = skijump;
 game.drag = new Drag( scene, world, $( 'drag' ) );
-drone = new Drone( { scene, world, el: $( 'drone' ), store, t } );
+drone = new Drone( { scene, world, el: $( 'drone' ), store, t, roof: () => { // how high the car's roof is over its place: one ray down on the model (at take-off and when it turns home)
+
+	if ( ! car || ! car.root ) return 0;
+	const p = vehicle.vpos, r = new THREE.Raycaster( new THREE.Vector3( p.x, p.y + 6, p.z ), new THREE.Vector3( 0, - 1, 0 ), 0, 6 ); r.layers.mask = - 1;
+	const h = r.intersectObject( car.root, true ).find( q => q.point.y - p.y > 0.5 && q.point.y - p.y < 3 );
+	return h ? h.point.y - p.y : 0;
+
+} } );
 game.onBox = on => { vehicle.setAssist( on ? { ...S.aid, box: 'manual' } : S.aid ); }; // hand shifts for the run, the player's own box after it
 game.keyName = id => isTouch ? '+' : loadScreen.names( id );
 game.football = football; football.onGoal = ( L, e, who, age ) => game.fbGoal( L, e, who, age );
@@ -7931,7 +7943,7 @@ function placeSun() {
 // The flight, the battery, the range and the photo test are src/drone-core.js, the model, the buzz and the screen src/drone.js.
 // Free roam only: a run, a viewpoint's shot, a wash, a trip, the replay and photo mode put it back on the car at once.
 // Notes: .claude/rules/drone.md
-let droneWant = false, droneCam = false, droneShotT = 0, droneFocusT = 0, droneInv = store.get( 'droneInv', true ); // droneInv: looking up and down the other way round (Martin, 23 Dec 2026), I swaps it
+let droneWant = false, droneCam = false, droneShotT = 0, droneInv = store.get( 'droneInv', true ); // droneInv: looking up and down the other way round (Martin, 23 Dec 2026), I swaps it
 const dTouch = { x: 0, y: 0, up: 0, id: null, x0: 0, y0: 0 }, _do = new THREE.Vector3(), _dv = new THREE.Vector3();
 const droneFree = () => started && ! inMenu && ! spawning && ! mapOpen && ! photo && ! replay && ! bench.on && ! wash.busy && ! wash.gun && ! game.run && ! game.cine && ! ( hub && hub.open ) && ! shopCard.open;
 function droneLock() { if ( isTouch || ! canvasEl.requestPointerLock ) return; try { const r = canvasEl.requestPointerLock(); if ( r && r.catch ) r.catch( () => {} ); } catch { /* the hand on a mouse button looks round instead */ } }
@@ -7978,6 +7990,7 @@ function droneView() { if ( ! drone.following ) return; drone.view = ! drone.vie
 function droneOff() {
 
 	const was = drone.on;
+	if ( droneFog ) { scene.fog.near = droneFog[ 0 ]; droneFog = null; }
 	drone.dock(); drone.s.ev.length = 0;
 	if ( drone.root && ( drone.root.visible || was ) ) drone.land();
 	droneUi();
@@ -8098,37 +8111,13 @@ function droneFrame( dt ) {
 	}
 
 	if ( ev.length || was !== drone.on ) droneUi();
-	// the lens' focus: after the car the car; by hand what the middle of the picture shows (a ray six times a second, else the ground)
-	if ( drone.on && drone.view ) {
-
-		const s = drone.s;
-		if ( drone.following ) droneFocus = Math.hypot( s.lx - s.x, s.ly - s.y, s.lz - s.z );
-		else {
-
-			if ( ( droneFocusT -= dt ) <= 0 ) {
-
-				droneFocusT = 0.16;
-				// (the sky gives the lens nothing to hold on to: it stays where it was, as a camera's autofocus does)
-				// The middle of the picture first; when that is sky, four points round it (a tower's tip beside the cross still gets the focus).
-				let d = Infinity;
-				for ( const [ ox, oy ] of [ [ 0, 0 ], [ 0, - 0.3 ], [ - 0.3, 0 ], [ 0.3, 0 ], [ 0, 0.3 ] ] ) {
-
-					_dv.set( ox, oy, 0.5 ).unproject( camera ).sub( camera.position ).normalize();
-					const hit = world.raycast( _do.set( s.x, s.y, s.z ), _dv, 600 ), g = _dv.y < - 0.02 ? ( s.alt + 0.5 ) / - _dv.y : Infinity;
-					d = Math.min( hit ? hit.distance : Infinity, g );
-					if ( d < 600 ) break;
-
-				}
-
-				if ( d < 600 ) drone.focusTo = Math.max( 2, d );
-
-			}
-
-			droneFocus *= Math.pow( ( drone.focusTo || droneFocus ) / droneFocus, Math.min( 1, dt * 5 ) );
-
-		}
-
-	}
+	// the lens' focus: after the car the car; by hand the lens finds it itself in the drawn frame (0: src/drone-lens.js, the autofocus)
+	const seen = drone.on && drone.view;
+	if ( seen ) { const s = drone.s; droneFocus = drone.following ? Math.hypot( s.lx - s.x, s.ly - s.y, s.lz - s.z ) : 0; }
+	// a long lens looks through the haze: its near edge moves out with the zoom, its far end (where the world's edge hides) stays
+	const zoom = seen && drone.piloting ? Math.min( 1, Math.max( 0, Math.log2( 60 / drone.s.fov ) / 3 ) ) : 0;
+	if ( zoom > 0 && ! droneFog ) droneFog = [ scene.fog.near, scene.fog.far ];
+	if ( droneFog ) { scene.fog.near = droneFog[ 0 ] + ( droneFog[ 1 ] - droneFog[ 0 ] ) * 0.45 * zoom; if ( zoom <= 0 ) droneFog = null; }
 
 }
 
@@ -8633,7 +8622,7 @@ function applyDetail() {
 	facades.lite = light; charge.lite = light; landmarks.lite = light;
 	farCity.set( q.id >= 3 );
 	const fog = q.id >= 3 && farCity.ready ? FAR_FOG : q.fog;
-	scene.fog.near = fog[ 0 ]; scene.fog.far = fog[ 1 ];
+	scene.fog.near = fog[ 0 ]; scene.fog.far = fog[ 1 ]; droneFog = null;
 	world.setAO( q.ao, Math.min( 420, q.fog[ 1 ] * 0.6 ) );
 	WALL_AO.value = WALL_AO_OFF ? 0 : q.wallAO ?? 1; // walls darker at the foot and low in a street canyon (world.js buildingMaterial)
 	// shadows: none at all on the lowest tier (the shadow pass draws every caster a second time: 0.9 M triangles a frame

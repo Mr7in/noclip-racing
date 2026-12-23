@@ -5,7 +5,10 @@
 // Frame: the game's own (y up, a heading's forward is ( sin yaw, cos yaw ), a turn to the right makes the yaw smaller).
 
 export const RANGE = 300; // metres from the car, in a straight line: past it the picture is gone
-export const WEAK = 0.8; // of the range: static in the picture from here on
+export const WEAK = 0.7; // of the range: static in the picture from here on, and nothing but static at its end (`noise`)
+export const PAST = 1.15, LOST_SECS = 3.5; // by hand it can be flown this far past the range, blind; after so long out there it turns home by itself
+export const ROOF = 0.8, HOVER = 2.6; // the car's roof over its place when nobody measured it; how high over the roof it stops before it sinks
+export const REST_SECS = 2.2; // on the roof: the rotors run down, then it fades out
 export const CEIL = 120; // metres over the ground (the height a real drone may fly at in the EU's open category)
 export const FLOOR = 0.6;
 export const BATT_SECS = 210; // a full battery in a hover; flying fast and climbing take more
@@ -51,6 +54,8 @@ export const TARGETS = [
 export const TARGET_BY = new Map( TARGETS.map( T => [ T.id, T ] ) );
 
 const clamp = ( v, a, b ) => v < a ? a : v > b ? b : v;
+// how much of the picture the static has eaten, 0..1: starts at WEAK, everything at the range itself
+export const noise = s => { const u = clamp( ( s.dist / RANGE - WEAK ) / ( 1 - WEAK ), 0, 1 ); return u ** 1.4; };
 const wrap = a => Math.atan2( Math.sin( a ), Math.cos( a ) );
 
 // mode: 'dock' on the car (charging), 'pilot' flown by hand (the car stands), 'follow' after the car (the car is driven),
@@ -58,7 +63,7 @@ const wrap = a => Math.atan2( Math.sin( a ), Math.cos( a ) );
 export function makeState() {
 
 	return { mode: 'dock', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: - 0.15, fov: FOV0, batt: 1, sig: 1, dist: 0, alt: 0, speed: 0,
-		ang: 0, elev: 0.35, fd: 11, head: 0, lx: 0, ly: 0, lz: 0, lostT: 0, homeT: 0, low: false, weak: false, bump: 0, why: '', ev: [] };
+		ang: 0, elev: 0.35, fd: 11, head: 0, lx: 0, ly: 0, lz: 0, lostT: 0, homeT: 0, land: '', restT: 0, rpm: 0, low: false, weak: false, bump: 0, why: '', ev: [] };
 
 }
 
@@ -70,6 +75,7 @@ export function launch( s, car, moving ) {
 
 	if ( ! canLaunch( s ) ) return false;
 	const fx = Math.sin( car.yaw ), fz = Math.cos( car.yaw );
+	s.land = ''; s.restT = 0; s.rpm = 0.5;
 	s.x = car.x - fx * 1.2; s.y = car.y + 2.4; s.z = car.z - fz * 1.2;
 	s.vx = car.vx || 0; s.vy = 2.5; s.vz = car.vz || 0;
 	s.yaw = car.yaw; s.pitch = - 0.15; s.fov = FOV0; s.lostT = 0; s.homeT = 0; s.low = s.batt < BATT_LOW; s.weak = false; s.why = '';
@@ -109,13 +115,14 @@ export function pilot( s ) {
 export function recall( s, why = 'hand' ) {
 
 	if ( s.mode === 'dock' || s.mode === 'home' ) return false;
-	s.mode = 'home'; s.homeT = 0; s.why = why; s.ev.push( 'home:' + why );
+	if ( s.mode === 'follow' ) s.yaw = s.head;
+	s.mode = 'home'; s.homeT = 0; s.land = 'fly'; s.restT = 0; s.why = why; s.ev.push( 'home:' + why );
 	return true;
 
 }
 
 // on the car at once (a trip across the map, a race starting, the replay)
-export function dock( s ) { if ( s.mode === 'dock' ) return false; s.mode = 'dock'; s.vx = s.vy = s.vz = 0; s.sig = 1; s.dist = 0; s.ev.push( 'dock' ); return true; }
+export function dock( s ) { if ( s.mode === 'dock' ) return false; s.mode = 'dock'; s.land = ''; s.rpm = 0; s.vx = s.vy = s.vz = 0; s.sig = 1; s.dist = 0; s.ev.push( 'dock' ); return true; }
 
 // orbit and distance of the follow shot (the look-around stick, the mouse, the wheel)
 export function orbit( s, dAng, dElev, kDist = 1 ) {
@@ -130,7 +137,7 @@ export function step( s, dt, inp, env ) {
 
 	const car = env.car;
 	if ( s.mode === 'dock' ) { s.batt = Math.min( 1, s.batt + dt / CHARGE_SECS ); s.x = car.x; s.y = car.y + 1.4; s.z = car.z; s.speed = 0; s.alt = 0; s.dist = 0; s.sig = 1; return s; }
-	const px = s.x, py = s.y, pz = s.z;
+	const px = s.x, py = s.y, pz = s.z, ox = s.vx, oy = s.vy, oz = s.vz;
 	const cvx = car.vx || 0, cvz = car.vz || 0, carV = Math.hypot( cvx, cvz );
 	let solid = true;
 
@@ -161,12 +168,37 @@ export function step( s, dt, inp, env ) {
 
 	} else {
 
-		// home: straight to the car's roof, through anything (nobody is looking through it any more)
+		// Home as a real drone comes home (Martin, 23 Dec 2026: it landed too fast): it flies to a point over the roof and slows down on
+		// the way, stands there, sinks straight down on to the roof, the rotors run down and it is gone (drone.js fades it).
+		// Through anything (nobody is looking through it any more); everything is measured against the moving car.
 		solid = false; s.homeT += dt;
-		const dx = car.x - s.x, dy = car.y + 1.4 - s.y, dz = car.z - s.z, d = Math.hypot( dx, dy, dz );
-		const v = Math.max( V_HOME, carV + 15 );
-		if ( d < Math.max( 2.5, v * dt * 1.5 ) || s.homeT > 8 ) { dock( s ); return s; }
-		s.vx = dx / d * v; s.vy = dy / d * v; s.vz = dz / d * v;
+		const roof = car.y + ( car.roof || ROOF ) + 0.1, dx = car.x - s.x, dz = car.z - s.z, h = Math.hypot( dx, dz ), up = s.y - roof;
+		if ( s.homeT > 40 ) { dock( s ); return s; }
+		if ( s.land === 'fly' ) {
+
+			const ty = roof + HOVER + Math.min( 14, h * 0.3 ), dy = ty - s.y, d = Math.hypot( dx, dy, dz ) || 1e-6;
+			const top = Math.max( V_HOME, carV + 30 ), v = Math.min( top, 0.6 + d * 1.1, Math.sqrt( 2 * 7 * d ) + 0.3 ); // the braking of a real one: 7 m/s²
+			const k = Math.min( 1, dt * 4 );
+			s.vx += ( dx / d * v + cvx - s.vx ) * k; s.vy += ( dy / d * v + ( car.vy || 0 ) - s.vy ) * k; s.vz += ( dz / d * v + cvz - s.vz ) * k;
+			if ( d < 0.35 ) { s.land = 'down'; s.ev.push( 'over' ); }
+
+		} else if ( s.land === 'down' ) {
+
+			// straight down: a metre a second, half of that over the last bit; it holds itself over the middle
+			const v = up > 0.7 ? 1 : 0.45, k = Math.min( 1, dt * 5 );
+			s.vx += ( dx * 3 + cvx - s.vx ) * k; s.vz += ( dz * 3 + cvz - s.vz ) * k; s.vy += ( ( car.vy || 0 ) - v - s.vy ) * k;
+			if ( up <= 0.02 ) { s.land = 'rest'; s.restT = 0; s.ev.push( 'touch' ); }
+
+		}
+		s.yaw = wrap( s.yaw + wrap( ( s.land === 'fly' && h > 12 ? Math.atan2( dx, dz ) : car.yaw ) - s.yaw ) * Math.min( 1, dt * 2.5 ) );
+		if ( s.land === 'rest' ) {
+
+			s.restT += dt; s.x = car.x; s.y = roof; s.z = car.z; s.vx = cvx; s.vy = 0; s.vz = cvz; s.speed = 0; s.dist = 0; s.alt = 0;
+			s.rpm = Math.max( 0, s.rpm - dt * 0.8 );
+			if ( s.restT >= REST_SECS ) dock( s );
+			return s;
+
+		}
 
 	}
 
@@ -195,17 +227,18 @@ export function step( s, dt, inp, env ) {
 
 	// the ground under it and the ceiling over that
 	const g = env.ground( nx, nz, ny + 2 );
-	if ( ny < g + FLOOR ) { ny = g + FLOOR; if ( s.vy < 0 ) s.vy = 0; }
+	if ( s.mode !== 'home' && ny < g + FLOOR ) { ny = g + FLOOR; if ( s.vy < 0 ) s.vy = 0; }
 	if ( solid && ny > g + CEIL ) { ny = g + CEIL; if ( s.vy > 0 ) s.vy = 0; }
 
-	// the range: by hand it cannot be flown past it; after the car it can fall behind, and then the picture goes
+	// the range: at its end the picture is nothing but static. By hand it can go a little past it, blind, and has LOST_SECS to turn back;
+	// after the car it can fall behind
 	let dx = nx - car.x, dy = ny - car.y, dz = nz - car.z, d = Math.hypot( dx, dy, dz );
-	if ( s.mode === 'pilot' && d > RANGE ) {
+	if ( s.mode === 'pilot' && d > RANGE * PAST ) {
 
-		const k = RANGE / d; nx = car.x + dx * k; ny = Math.max( g + FLOOR, car.y + dy * k ); nz = car.z + dz * k;
+		const k = RANGE * PAST / d; nx = car.x + dx * k; ny = Math.max( g + FLOOR, car.y + dy * k ); nz = car.z + dz * k;
 		const ux = dx / d, uy = dy / d, uz = dz / d, vn = s.vx * ux + s.vy * uy + s.vz * uz;
 		if ( vn > 0 ) { s.vx -= ux * vn; s.vy -= uy * vn; s.vz -= uz * vn; }
-		d = RANGE;
+		d = RANGE * PAST;
 
 	}
 
@@ -213,15 +246,25 @@ export function step( s, dt, inp, env ) {
 	s.dist = d; s.alt = ny - g; s.speed = Math.hypot( s.vx, s.vy, s.vz );
 	s.sig = clamp( 1 - d / RANGE, 0, 1 );
 	s.bump = Math.max( 0, s.bump - dt );
+	// how hard the motors work: 1 holds it in the air. The stick counts at once, before the drone has moved (that is the sound of it);
+	// sinking works them too, unevenly, in their own wash
+	{
+
+		const byHand = s.mode === 'pilot', acc = Math.hypot( s.vx - ox, s.vy - oy, s.vz - oz ) / Math.max( dt, 1e-3 ), upk = byHand ? clamp( inp.up || 0, - 1, 1 ) : clamp( s.vy / V_UP, - 1, 1 );
+		const flat = byHand ? Math.min( 1, Math.hypot( inp.fwd || 0, inp.right || 0 ) ) : Math.min( 1, Math.hypot( s.vx - cvx * 0.6, s.vz - cvz * 0.6 ) / V_BOOST );
+		const want = 1 + ( upk > 0 ? 0.6 * upk : - 0.32 * upk ) + flat * ( byHand && inp.boost ? 0.5 : 0.26 ) + Math.min( 0.3, acc * 0.012 );
+		s.rpm += ( Math.min( 1.9, want ) - s.rpm ) * Math.min( 1, dt * ( want > s.rpm ? 9 : 5 ) );
+
+	}
 	if ( s.mode === 'home' ) return s;
 
 	const weak = d > RANGE * WEAK;
 	if ( weak && ! s.weak ) s.ev.push( 'weak' );
 	s.weak = weak;
+	s.lostT = d >= RANGE ? s.lostT + dt : 0;
+	if ( s.lostT > ( s.mode === 'follow' ? 1.5 : LOST_SECS ) ) { recall( s, 'sig' ); return s; }
 	if ( s.mode === 'follow' ) {
 
-		s.lostT = d > RANGE ? s.lostT + dt : 0;
-		if ( s.lostT > 1.5 ) { recall( s, 'sig' ); return s; }
 		// what it looks at: the car, a touch ahead of it at speed
 		const k = Math.min( 1, dt * 8 );
 		s.lx += ( car.x + cvx * 0.12 - s.lx ) * k; s.ly += ( car.y + 0.7 - s.ly ) * k; s.lz += ( car.z + cvz * 0.12 - s.lz ) * k;

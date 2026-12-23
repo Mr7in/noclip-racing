@@ -21,10 +21,14 @@ const run = ( s, env, inp, secs, each ) => { for ( let t = 0; t < secs; t += 1 /
 // the range holds it, the ceiling holds it
 { const car = car0(), env = flat( car ), s = C.makeState(); C.launch( s, car, false );
 	let weak = false;
-	run( s, env, IN( { fwd: 1, boost: true } ), 20, () => { if ( s.ev.includes( 'weak' ) ) weak = true; s.ev.length = 0; } );
-	ok( s.dist <= C.RANGE + 0.01 && s.dist > C.RANGE - 2, 'stops at the range: ' + s.dist.toFixed( 1 ) );
-	ok( weak && s.sig < 0.02, 'weak signal told, none left at the end' );
-	ok( s.mode === 'pilot', 'by hand it is not called home at the range' );
+	let past = 0, full = 0, home = - 1;
+	run( s, env, IN( { fwd: 1, boost: true } ), 30, t => { if ( s.ev.includes( 'weak' ) ) weak = true; if ( s.mode === 'pilot' ) { past = Math.max( past, s.dist ); full = Math.max( full, C.noise( s ) ); } if ( s.ev.includes( 'home:sig' ) ) { home = t; return false; } s.ev.length = 0; } );
+	ok( past > C.RANGE && past <= C.RANGE * C.PAST + 0.01, 'a little past the range and no further: ' + past.toFixed( 1 ) );
+	ok( weak && full === 1, 'weak signal told, nothing but static at the range: ' + full );
+	ok( home > 0, 'left out there it turns home by itself' );
+	const sb = C.makeState(); C.launch( sb, car, false ); let backAt = - 1;
+	run( sb, env, IN( { fwd: 1, boost: true } ), 30, () => sb.dist < C.RANGE + 5 ); run( sb, env, IN( { fwd: - 1, boost: true } ), 6, () => { if ( sb.mode !== 'pilot' ) backAt = 1; } );
+	ok( backAt < 0 && C.noise( sb ) < 0.3, 'turned back in time the picture returns: ' + C.noise( sb ).toFixed( 2 ) );
 	const s2 = C.makeState(); C.launch( s2, car, false );
 	run( s2, env, IN( { up: 1 } ), 30 );
 	ok( Math.abs( s2.alt - C.CEIL ) < 0.01, 'ceiling ' + s2.alt.toFixed( 1 ) );
@@ -46,7 +50,7 @@ const run = ( s, env, inp, secs, each ) => { for ( let t = 0; t < secs; t += 1 /
 	run( s, env, IN(), C.BATT_SECS + 30, t => { if ( low < 0 && s.ev.includes( 'low' ) ) low = t; if ( home < 0 && s.ev.includes( 'home:batt' ) ) home = t; if ( s.ev.includes( 'dock' ) ) { dock = t; return false; } s.ev.length = 0; } );
 	ok( low > C.BATT_SECS * 0.7 && low < C.BATT_SECS * 0.82, 'low battery at ' + low.toFixed( 0 ) + ' s' );
 	ok( home > C.BATT_SECS * 0.9 && home < C.BATT_SECS * 1.02, 'empty at ' + home.toFixed( 0 ) + ' s' );
-	ok( dock > home && dock < home + 3 && s.mode === 'dock', 'home and down' );
+	ok( dock > home && dock < home + 14 && s.mode === 'dock', 'home and down' );
 	ok( ! C.canLaunch( s ), 'no take-off on an empty battery' );
 	run( s, env, IN(), C.CHARGE_SECS * C.BATT_START + 1 );
 	ok( C.canLaunch( s ), 'charged enough after ' + ( C.CHARGE_SECS * C.BATT_START ).toFixed( 0 ) + ' s' );
@@ -85,14 +89,23 @@ const run = ( s, env, inp, secs, each ) => { for ( let t = 0; t < secs; t += 1 /
 	let lost = - 1, dock = - 1;
 	for ( let t = 0; t < 60; t += 1 / 60 ) { car.z += car.vz / 60; C.step( s, 1 / 60, IN(), env ); if ( lost < 0 && s.ev.includes( 'home:sig' ) ) lost = t; if ( s.ev.includes( 'dock' ) ) { dock = t; break; } s.ev.length = 0; }
 	ok( lost > 3 && lost < 20, 'signal lost behind a 290 km/h car after ' + lost.toFixed( 1 ) + ' s' );
-	ok( dock > lost && dock < lost + 8.1, 'and it is back on the roof ' + ( dock - lost ).toFixed( 1 ) + ' s later' ); }
+	ok( dock > lost && dock < lost + 32, 'and it is back on the roof ' + ( dock - lost ).toFixed( 1 ) + ' s later' ); }
 
 // recall by hand, and the instant dock
 { const car = car0(), env = flat( car ), s = C.makeState(); C.launch( s, car, false );
 	run( s, env, IN( { fwd: 1, up: 0.5 } ), 5 );
-	ok( C.recall( s ) && s.mode === 'home', 'recall' );
-	run( s, env, IN(), 6 );
+	ok( C.recall( s ) && s.mode === 'home', 'recall' ); let v = 0;
+	// it comes home like a real one: it does not touch the roof faster than half a metre a second, straight from above, and rests before it goes
+	let touch = null, down = 0, side = 0;
+	run( s, env, IN(), 40, () => { if ( s.land === 'down' ) { down += 1 / 60; side = Math.max( side, Math.hypot( s.x, s.z ) ); } if ( ! touch && s.land === 'rest' ) touch = { v, y: s.y }; else if ( s.land === 'down' ) v = s.vy; return s.mode !== 'dock'; } );
 	ok( s.mode === 'dock', 'home after a recall' );
+	ok( touch && touch.v < 0 && touch.v > - 0.6, 'a soft touch: ' + ( touch && touch.v.toFixed( 2 ) ) + ' m/s' );
+	ok( down > 2 && down < 6 && side < 0.6, 'straight down for ' + down.toFixed( 1 ) + ' s, ' + side.toFixed( 2 ) + ' m off the middle' );
+	// and on to a car that drives off meanwhile
+	{ const c2 = car0(), e2 = flat( c2 ), q = C.makeState(); c2.vz = 14; C.launch( q, c2, true ); for ( let t = 0; t < 5; t += 1 / 60 ) { c2.z += 14 / 60; C.step( q, 1 / 60, IN(), e2 ); } C.recall( q ); let secs = 0, off = 0; for ( ; q.mode !== 'dock' && secs < 60; secs += 1 / 60 ) { c2.z += 14 / 60; C.step( q, 1 / 60, IN(), e2 ); if ( q.land === 'down' ) off = Math.max( off, Math.hypot( q.x - c2.x, q.z - c2.z ) ); }
+		ok( secs < 14 && off < 0.6, 'on a car at 50 km/h: ' + secs.toFixed( 1 ) + ' s, ' + off.toFixed( 2 ) + ' m off' ); }
+	// the motors: up, down and forward all work them harder than a hover
+	{ const rpm = i => { const q = C.makeState(); C.launch( q, car, false ); q.y += 30; run( q, env, IN( i ), 1 ); return q.rpm; }, h = rpm( {} ); ok( rpm( { up: 1 } ) > h + 0.4 && rpm( { up: - 1 } ) > h + 0.2 && rpm( { fwd: 1 } ) > h + 0.15 && rpm( { fwd: 1, boost: true } ) > h + 0.35, 'motors: ' + [ h, rpm( { up: 1 } ), rpm( { up: - 1 } ), rpm( { fwd: 1 } ) ].map( v => v.toFixed( 2 ) ).join() ); }
 	C.launch( s, car, false ); ok( C.dock( s ) && ! C.flying( s ), 'dock at once' ); }
 
 // the photo test: Raekoda from 150 m straight ahead is the subject; off to the side, behind, far away or filling the frame it is not

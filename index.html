@@ -482,8 +482,7 @@
   .dr-c.tl { left:3.5vw; top:7vh; border-right:0; border-bottom:0; } .dr-c.tr { right:3.5vw; top:7vh; border-left:0; border-bottom:0; }
   .dr-c.bl { left:3.5vw; bottom:7vh; border-right:0; border-top:0; } .dr-c.br { right:3.5vw; bottom:7vh; border-left:0; border-top:0; }
   .dr-x { position:absolute; left:50%; top:50%; width:34px; height:34px; margin:-17px 0 0 -17px; background:linear-gradient(var(--dc),var(--dc)) 50% 0/2px 11px no-repeat, linear-gradient(var(--dc),var(--dc)) 50% 100%/2px 11px no-repeat, linear-gradient(var(--dc),var(--dc)) 0 50%/11px 2px no-repeat, linear-gradient(var(--dc),var(--dc)) 100% 50%/11px 2px no-repeat; opacity:.8; }
-  .dr-noise { position:absolute; inset:0; opacity:0; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .8 0 0 0 0 .8 0 0 0 1.4 -.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); animation:drnoise .28s steps(4) infinite; }
-  @keyframes drnoise { 0% { background-position:0 0; } 25% { background-position:-70px 40px; } 50% { background-position:50px -90px; } 75% { background-position:-120px -30px; } 100% { background-position:30px 80px; } }
+  .dr-noise { position:absolute; inset:0; width:100%; height:100%; display:none; image-rendering:pixelated; }
   .dr-fl { position:absolute; inset:0; background:#fff; opacity:0; transition:opacity .2s; } #drone.snap .dr-fl { opacity:.55; transition:none; }
   .dr-top { position:absolute; left:50%; top:max(7vh,58px); transform:translateX(-50%); text-align:center; white-space:nowrap; }
   .dr-top .dr-mode { display:inline-block; padding:3px 12px 4px; background:rgba(8,14,20,.6); border:1px solid var(--dc); color:var(--dc); font-size:19px; letter-spacing:.18em; text-transform:uppercase; }
@@ -500,6 +499,7 @@
   .dr-b { position:absolute; left:calc(3.5vw + 18px); bottom:calc(7vh + 14px); display:flex; gap:26px; }
   .dr-keys { position:absolute; left:50%; bottom:max(2.2vh,12px); transform:translateX(-50%); display:flex; gap:14px; flex-wrap:wrap; justify-content:center; width:92vw; font:500 13px/1.6 'Barlow',sans-serif; color:#d5dde3; }
   .dr-keys kbd { font:600 12px/1 'Barlow Condensed',sans-serif; letter-spacing:.06em; padding:3px 6px; margin-right:6px; background:rgba(8,14,20,.7); border:1px solid rgba(230,248,255,.4); text-transform:uppercase; }
+  @media (max-width:1240px) { body:not(.touch) .dr-b { bottom:calc(7vh + 46px); } }
   .dr-pads, .dr-stick, .dr-ud { display:none; pointer-events:auto; }
   .dr-pads button, .dr-ud button { all:unset; cursor:pointer; padding:11px 14px; background:rgba(8,14,20,.65); border:1px solid rgba(230,248,255,.5); font:600 15px/1 'Barlow Condensed',sans-serif; letter-spacing:.12em; text-transform:uppercase; text-align:center; }
   .dr-pads button[data-a=shot] { background:var(--dc); color:#06222c; text-shadow:none; border-color:var(--dc); }

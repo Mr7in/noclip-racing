@@ -23,9 +23,13 @@ paths:
   it), cabinets, wedges, balloons, paper garlands, the barrier. The back wall shows the album's four covers (public/concert/covers.webp, one a song in
   turn) between light strips (a shader: cells in the cover's three inks, pink, purple, teal). Two upright screens beside the stage play the album's two
   clips (public/concert/screen-N.mp4, 320 x 560, no sound; a `VideoTexture`, started within 420 m). The name over the roof is a canvas in the menu's font.
-- **Lil Pilla Palla** after Martin's pictures: white-blond tufts with paper in them, a white headband with a red band, a moustache, a red hoodie with
-  the round silver brooch, wide light blue jeans, black shoes; the cake on a plate in the left hand (the party clip), the microphone in the right. Five
-  meshes, 1.5 x life, a bigger head (he must read from the lawn). He walks the deck's front, bounces on the beat, the cake goes up when the song lifts.
+- **Lil Pilla Palla** is a person since the evening of 23 Dec 2026 (Martin: the first one, five meshes of boxes at 1.5 x life, was "Minecraft"; take
+  a human off Sketchfab, a person's real size): public/concert/artist.glb, 1.8 m, one skinned mesh of 19 900 triangles, one picture, 424 KB, fetched
+  within 420 m. `node scripts/concert/build-artist.mjs` (raw files and sources in its head; artist-atlas.py paints the picture): the clothes and the
+  dance from a scan of a real man (**his head and every mark on the clothes are left out**), the head and the singing arms from a made-up avatar, the
+  hair, headband, moustache, brooch and microphone made in the script after the album's pictures. Clips `dance` (hips, legs, spine) and `sing` (neck,
+  head, arms) share no bone: the dance's round is locked to 4 (2, 6, 8) beats of the song, the singing runs on its own clock, both slow between songs.
+  The picture is also his emissive map (0.5, up on the beat): under the roof the sun does not reach him. The cake stands on the desk only.
 - **The audience is cars** (the city has no people): 89 of the everyday parked cars' far models (public/models/parked.glb, loaded a second time here:
   src/parked.js disposes its own) in one `BatchedMesh`, in a fan round the deck's middle, noses to the stage, pitched to the slope. Places:
   `python3 scripts/concert/spots.py` in the running game -> src/concert-data.json ( s, m, angle, model, paint ): only lawn (no path within 3 m), no tree,

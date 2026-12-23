@@ -2,6 +2,7 @@
 paths:
   - "src/drone.js"
   - "src/drone-core.js"
+  - "src/drone-lens.js"
   - "scripts/drone-test.mjs"
 ---
 
@@ -14,7 +15,7 @@ paths:
   sound files**), the screen `#drone`. main.js "the drone": `droneKey`, `droneFollow`, `droneView`, `droneShot`, `droneOff`,
   `droneKeyDown`, `dronePad`, `droneInput`, `droneFrame`.
 - **Modes** (`s.mode`): `dock` on the roof (charges, 40 s from empty), `pilot` flown by hand while the car stands held (`IDLE_IN`),
-  `follow` after the driven car, `home` on its own way back (through anything; lands within 8 s whatever the car does).
+  `follow` after the driven car, `home` on its own way back (through anything; how it lands: the last section).
   T (action `drone`, rebindable; no pad button is free, the pause menu's "Droon" is the pad's and the phone's way) takes off: from a
   standing car into `pilot`, from a moving one (over 2.5 m/s) straight into `follow`. T again, B, Esc: home.
 - **Free roam only**: `droneFree`. A run, a viewpoint's shot, a wash, a workshop card, a trip, the replay, photo mode and the menu put
@@ -69,3 +70,22 @@ paths:
 - Checked headless (software GL): follow at a middle tier and on Ultra (car sharp, the square behind it soft), a roof in focus at
   4,7x with the town behind it out, 17x on the sky holds the last focus, the frame is normal again after landing.
   **Not checked: a real GPU's frame time with the depth resolve, MSAA edges through the lens, the feel of the inverted mouse.**
+
+## Second flight: sharp far away, static that blinds, motors, a real landing (23 Dec 2026, evening)
+- Martin: at full zoom the distance stayed blurred; past the range the picture must go until one sees nothing; more of the propellers by ear and
+  the motors must tear up with the throttle, up or down; it landed too fast, it should come in buzzing, sink slowly on to the roof and vanish quietly.
+- **Autofocus on the GPU** (`DroneLens.mFocus`): the rays through the near streets never hit the far city, so the focus stayed near. Now one pixel
+  (ping-pong, float) holds the focus distance read off the drawn frame's depth in the middle of the picture; sky = 3 km. By hand main.js passes
+  `droneFocus = 0` = autofocus, after the car the car's distance as before. No read-back, no `world.raycast` for it any more.
+- The blur falls off with the focus distance (`45 / f`, none from 350 m on) and has a dead zone of 5 % round the focus; `LENS.pow` 1.6 -> 1.3.
+- Also blurred there: the sky dome's painted skyline had edges a fixed angle wide; they are a pixel wide now (`fwidth`). The haze's near edge moves
+  out with the zoom (`droneFog`, put back when the drone's picture ends or the tier sets the haze). The far city is plain blocks: sharp, not detailed.
+- **Static** (`noise( s )`, `Drone.static`): from 70 % of the range, everything at 300 m; a 320 x 180 canvas at 25 pictures a second, and a hiss. By
+  hand it flies on to `PAST` (345 m) blind and has `LOST_SECS` 3.5 s to turn back, then it comes home by itself (`home:sig`).
+- **Motors** (`s.rpm`, 1 = hover; class `Buzz`): the stick counts at once: up +0.6, down +0.32 with the motors hunting, forward +0.26, with Shift +0.5.
+  Four detuned motors, a low-pass that opens with rpm, the wash as band noise. Louder: 0.17 through its own picture (was 0.035), 0.42 beside it.
+- **Landing** (`s.land`): `fly` (brakes at 7 m/s² to a point 2.6 m over the roof), `down` (1 m/s, 0.45 over the last 0.7 m), `rest` (2.2 s: rotors run
+  down, the last 0.9 s it fades), then dock. All against the moving car; dock by force only after 40 s. The roof's height is one ray down on the
+  car's model at take-off and at the turn home (`o.roof`).
+- Checked headless: npm test (soft touch, a car at 50 km/h, blind and back in time), pictures at 252 / 280 / 302 m, Oleviste at 16x, Tornimäe's blocks at
+  1.4 km, the landing on the 22B. **Not checked: the sound by ear, a real GPU's frame rate, the landing on every car.**

@@ -265,3 +265,8 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
 - PI: pi-parts.js lost the wing, skirt and scoop columns by hand (the others measured unchanged, no new run needed).
 - Achievement 166 counts the discs (`=discs`, 1/2/3, "Hiir rattas"); its icon is a disc now (the emblem shape of that number too).
 - Tiles: public/aero-parts.webp, `python3 scripts/icons/parts.py tiles` (AERO's order).
+
+## Locked parts show how far they are (23 Dec 2026)
+- Martin: on the garage's upgrade page a locked part must also show the progression, how many workshops are still to be opened. `srcTag` (main.js):
+  "3 / 10 töökoda" or "Level 3 / 16" and a bar along the card's foot in the source's colour (`.wcard.prog`, `--pg`; menu-v4.css), on the wheels' page too.
+  Crates, circuits and the Live city have no count, so no bar.

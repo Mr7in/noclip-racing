@@ -487,7 +487,7 @@ export class Concert {
 
 		}
 
-		this.buildArtist( at( 0, M1 - 3.2, DECK ) );
+		this.buildArtist( at( 0, M1 - 2.4, DECK ) );
 		this.setSolids();
 		this.animate( 0 );
 
@@ -496,41 +496,29 @@ export class Concert {
 	// which of the four covers the back wall shows
 	setCover( k ) { const c = this.cover; if ( ! c ) return; k = ( ( k % 4 ) + 4 ) % 4; c.offset.set( ( k % 2 ) * 0.5, k < 2 ? 0.5 : 0 ); }
 
-	// Lil Pilla Palla after Martin's pictures: white-blond tousled hair with paper in it, a white headband with a red woven band, a small
-	// moustache, a red hoodie with a round silver brooch on the chest, wide light blue jeans, black shoes with white stitching; a slice of
-	// cake on a plate in one hand (as in the album's clip), the microphone in the other. Half as big again as life, so the lawn sees him.
+	// Lil Pilla Palla (public/concert/artist.glb, scripts/concert/build-artist.mjs): a person of a person's size and proportions, 1.8 m
+	// (Martin, 23 Dec 2026: the first one, of boxes and half as big again as life, was "Minecraft"). One skinned mesh, one picture,
+	// after the album's pictures: tousled white-blond hair, the woven headband, a small moustache, the red hoodie with the silver
+	// brooch, light blue jeans, black shoes, the microphone in the right hand. The cake stands on the desk.
 	buildArtist( p ) {
 
-		const g = this.artist = new THREE.Group(), M = this.mat, parts = {};
-		const mk = ( list ) => { const m = new THREE.Mesh( mergeGeometries( list, false ), M ); m.castShadow = true; return m; };
-		const b = ( w, h, d, x, y, z, hex ) => { const q = new THREE.BoxGeometry( w, h, d ); q.translate( x, y, z ); return tint( q, hex ); };
-		const cy = ( r0, r1, h, x, y, z, hex, n = 8 ) => { const q = new THREE.CylinderGeometry( r0, r1, h, n ); q.translate( x, y, z ); return tint( q, hex ); };
-		const RED = 0xc4444b, JEAN = 0xa9c3dc, SKIN = 0xe9c6b0, HAIR = 0xece7d8, SILVER = 0xd8dde2;
-		// legs and shoes
-		const legs = []; for ( const s of [ - 1, 1 ] ) { legs.push( cy( 0.13, 0.2, 0.86, s * 0.21, 0.5, 0, JEAN, 7 ), b( 0.2, 0.12, 0.36, s * 0.21, 0.06, 0.06, 0x121316 ), b( 0.2, 0.03, 0.3, s * 0.21, 0.125, 0.07, 0xf1efe9 ) ); }
-		g.add( mk( legs ) );
-		// the body: hoodie, its pocket, the hood on the back, the brooch
-		const body = parts.body = new THREE.Group(); body.position.y = 0.9; g.add( body );
-		// (a cylinder lying along z: the brooch on the chest, the plate and the microphone in arms held forward)
-		const cz = ( r0, r1, h, x, y, z, hex, n = 8 ) => { const q = new THREE.CylinderGeometry( r0, r1, h, n ); q.rotateX( Math.PI / 2 ); q.translate( x, y, z ); return tint( q, hex ); };
-		const tor = [ cy( 0.27, 0.36, 0.74, 0, 0.36, 0, RED, 8 ), b( 0.42, 0.2, 0.05, 0, 0.14, 0.31, 0xb23c43 ), b( 0.38, 0.22, 0.2, 0, 0.72, - 0.2, 0xb23c43 ), cz( 0.085, 0.085, 0.03, 0.13, 0.5, 0.315, SILVER, 10 ) ];
-		tor.push( cy( 0.012, 0.012, 0.24, - 0.06, 0.55, 0.3, 0xa7353c, 4 ), cy( 0.012, 0.012, 0.24, 0.02, 0.55, 0.31, 0xa7353c, 4 ) ); // the hood's cords
-		body.add( mk( tor ) );
-		// the head: face, moustache, eyes, the headband, the hair in tufts with paper in it
-		const head = parts.head = new THREE.Group(); head.position.y = 0.96; head.scale.setScalar( 1.4 ); body.add( head ); // (a big head reads from the lawn)
-		const hd = [ b( 0.22, 0.26, 0.23, 0, 0.02, 0, SKIN ), b( 0.1, 0.018, 0.02, 0, - 0.055, 0.118, 0xc7a47a ), b( 0.03, 0.02, 0.02, - 0.05, 0.03, 0.118, 0x5a6f86 ), b( 0.03, 0.02, 0.02, 0.05, 0.03, 0.118, 0x5a6f86 ), b( 0.03, 0.06, 0.03, 0, 0.0, 0.125, 0xddb9a2 ),
-			cy( 0.155, 0.155, 0.1, 0, 0.11, 0, 0xf4f2ec, 10 ), cy( 0.16, 0.16, 0.045, 0, 0.11, 0, 0xb0202b, 10 ) ];
-		for ( let k = 0; k < 9; k ++ ) { const a = k / 9 * Math.PI * 2, q = new THREE.ConeGeometry( 0.075, 0.2, 5 ); q.rotateZ( - Math.cos( a ) * 0.7 ); q.rotateX( Math.sin( a ) * 0.7 ); q.translate( Math.cos( a ) * 0.09, 0.24, Math.sin( a ) * 0.09 ); hd.push( tint( q, HAIR ) ); }
-		{ const q = new THREE.ConeGeometry( 0.1, 0.2, 6 ); q.translate( 0, 0.27, 0 ); hd.push( tint( q, HAIR ) ); }
-		for ( let k = 0; k < 6; k ++ ) hd.push( b( 0.035, 0.008, 0.025, Math.cos( k * 2.1 ) * 0.1, 0.27 + ( k % 2 ) * 0.04, Math.sin( k * 2.1 ) * 0.1, PAPER[ k ] ) );
-		for ( const s of [ - 1, 1 ] ) hd.push( b( 0.03, 0.12, 0.12, s * 0.12, 0.0, - 0.02, HAIR ) );
-		head.add( mk( hd ) );
-		// arms from the shoulders: the left carries the plate with the cake, the right the microphone
-		const arm = ( side, extra ) => { const a = new THREE.Group(); a.position.set( side * 0.33, 0.64, 0 ); const l = [ cy( 0.1, 0.085, 0.62, 0, - 0.3, 0, RED, 6 ), b( 0.1, 0.1, 0.1, 0, - 0.66, 0, SKIN ), ...extra ]; a.add( mk( l ) ); body.add( a ); return a; };
-		// (an arm held forward has its own z upwards: the plate lies on the hand and the cake stands on it, the microphone points up at the mouth)
-		parts.cake = arm( - 1, [ cz( 0.17, 0.17, 0.015, 0, - 0.68, 0.06, 0xf4f4f0, 10 ), b( 0.13, 0.15, 0.05, 0, - 0.68, 0.095, 0xe9cf8e ), b( 0.132, 0.152, 0.014, 0, - 0.68, 0.127, 0xb0202b ), b( 0.13, 0.15, 0.05, 0, - 0.68, 0.159, 0xe9cf8e ), b( 0.14, 0.16, 0.03, 0, - 0.68, 0.199, 0xfbf7ee ) ] );
-		parts.mic = arm( 1, [ cz( 0.022, 0.022, 0.2, 0, - 0.66, 0.1, 0x1b1d20, 6 ), cz( 0.042, 0.042, 0.07, 0, - 0.66, 0.22, 0x8d9296, 6 ) ] );
-		g.scale.setScalar( 1.5 ); g.position.copy( p ); this.artistAt = p.clone(); this.parts = parts; this.group.add( g );
+		this.artistAt = p.clone(); this.artist = null; this.artistAsked = false; this.danceAt = 0;
+
+	}
+
+	loadArtist() {
+
+		this.artistAsked = true;
+		const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder );
+		L.load( './concert/artist.glb', gltf => {
+
+			const g = new THREE.Group(); g.add( gltf.scene ); g.position.copy( this.artistAt ); g.rotation.y = YAW + Math.PI;
+			gltf.scene.traverse( o => { if ( o.isMesh ) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const m = o.material; if ( m.map ) { m.map.anisotropy = 4; m.emissiveMap = m.map; m.emissive.set( 0xffffff ); m.emissiveIntensity = 0.5; this.artistMat = m; } } } );
+			const mx = new THREE.AnimationMixer( gltf.scene ), act = n => mx.clipAction( gltf.animations.find( a => a.name === n ) );
+			this.mixer = mx; this.dance = act( 'dance' ); this.sing = act( 'sing' ); this.dance.play(); this.sing.play();
+			this.artist = g; this.group.add( g );
+
+		}, undefined, e => { console.warn( 'concert artist', e ); this.artistAsked = false; } );
 
 	}
 
@@ -624,15 +612,25 @@ export class Concert {
 		if ( ! near ) return;
 		// the mirror balls turn
 		{ const m4 = this._m || ( this._m = new THREE.Matrix4() ), q = this._q || ( this._q = new THREE.Quaternion() ), one = this._one || ( this._one = new THREE.Vector3( 1, 1, 1 ) ); this.ballAt.forEach( ( p, i ) => this.balls.setMatrixAt( i, m4.compose( p, q.setFromAxisAngle( UP, t * ( i ? - 0.5 : 0.6 ) ), one ) ) ); this.balls.instanceMatrix.needsUpdate = true; }
-		// Lil Pilla Palla: walks the deck's front from side to side, bounces on the beat, the cake goes up when the song lifts
-		{
+		// Lil Pilla Palla dances at the deck's front, one round of the dance to a whole number of beats, and sings; between two songs he
+		// slows down. He drifts a little to the side as he steps and turns to one half of the lawn and the other.
+		if ( ! this.artist && ! this.artistAsked ) this.loadArtist();
+		if ( this.artist ) {
 
-			const a = this.artist, p = this.parts, walk = Math.sin( t * 0.27 ) * 6.5, dir = Math.cos( t * 0.27 ), on = n.on ? 1 : 0;
-			a.position.set( this.artistAt.x + D[ 0 ] * walk, this.artistAt.y + 0.07 * P * on, this.artistAt.z + D[ 1 ] * walk );
-			a.rotation.y = YAW + Math.PI + 0.55 * dir * ( 0.4 + 0.6 * on ) + 0.12 * Math.sin( t * 1.9 );
-			p.body.rotation.x = 0.06 + 0.07 * P * on; p.body.rotation.z = 0.05 * Math.sin( t * 2.4 ) * on; p.head.rotation.x = - 0.05 + 0.12 * P * on; p.head.rotation.y = 0.25 * Math.sin( t * 0.8 );
-			p.mic.rotation.x = - 1.85 + 0.1 * P * on; p.mic.rotation.z = - 0.42;
-			p.cake.rotation.x = - 1.0 - 0.75 * Lf * on - 0.1 * P * on; p.cake.rotation.z = 0.3;
+			const a = this.artist, len = this.dance.getClip().duration, sg = n.song;
+			let rate = 0.22 / len;
+			if ( n.on && sg ) {
+
+				let beats = 4; for ( const q of [ 2, 6, 8 ] ) if ( Math.abs( Math.log( q * 60 / sg.bpm / len ) ) < Math.abs( Math.log( beats * 60 / sg.bpm / len ) ) ) beats = q;
+				rate = sg.bpm / 60 / beats; const want = ( n.t - sg.off ) * rate, d = want - this.danceAt; this.danceAt += ( d - Math.round( d ) ) * Math.min( 1, dt * 2.5 );
+
+			}
+			this.danceAt += rate * dt;
+			if ( this.artistMat ) this.artistMat.emissiveIntensity = 0.5 + 0.18 * P * ( n.on ? 1 : 0 ); // the follow spot: the roof keeps the sun off him
+			this.dance.time = ( ( this.danceAt % 1 ) + 1 ) % 1 * len; this.singAt = ( ( this.singAt || 0 ) + dt * ( n.on ? 1 : 0.35 ) ) % this.sing.getClip().duration; this.sing.time = this.singAt; this.mixer.update( 0 );
+			const side = Math.sin( t * 0.11 ) * 1.6;
+			a.position.set( this.artistAt.x + D[ 0 ] * side, this.artistAt.y, this.artistAt.z + D[ 1 ] * side );
+			a.rotation.y = YAW + Math.PI + 0.5 * Math.sin( t * 0.23 );
 
 		}
 

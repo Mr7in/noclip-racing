@@ -10,7 +10,7 @@ const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4( positio
 const mat = ( uniforms, fragmentShader ) => new THREE.ShaderMaterial( { depthTest: false, depthWrite: false, uniforms, vertexShader: VS, fragmentShader } );
 
 // how soft the far distance gets at the widest lens, by hand and after the car (a touch more there: the car is the subject)
-export const LENS = { hand: 0.2, follow: 0.4, pow: 1.6 };
+export const LENS = { hand: 0.2, follow: 0.4, pow: 1.3 };
 export const lensK = ( fov, follow ) => ( follow ? LENS.follow : LENS.hand ) * Math.pow( 60 / fov, LENS.pow );
 
 export class DroneLens {
@@ -22,6 +22,23 @@ export class DroneLens {
 		this.quad = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), null ); this.quad.frustumCulled = false; this.scene.add( this.quad );
 		const rt = () => new THREE.WebGLRenderTarget( 1, 1, { type: THREE.HalfFloatType, depthBuffer: false } );
 		this.s4 = [ rt(), rt() ]; this.out = rt(); this.w = 0; this.h = 0;
+		// The autofocus (Martin, 23 Dec 2026: far away at full zoom the picture stayed blurred). One pixel holds the distance the lens is
+		// focused at, read off the drawn frame's own depth in the middle of the picture, so whatever is drawn there can be in focus: the
+		// far city, a tower's tip, a tree, not only what a ray through the near streets hits. Sky = the far distance. No read-back.
+		this.af = [ 0, 1 ].map( () => new THREE.WebGLRenderTarget( 1, 1, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } ) );
+		this.afNew = true; this.afT = 0;
+		this.mFocus = mat( { tDepth: { value: null }, tWas: { value: null }, uCam: { value: new THREE.Vector4() } }, `
+			uniform sampler2D tDepth, tWas; uniform vec4 uCam; varying vec2 vUv; // uCam: near, far, how much of the way this frame, width / height
+			float at( vec2 o ){ float d = texture2D( tDepth, vec2( 0.5 ) + o * vec2( 1.0 / uCam.w, 1.0 ) ).x; return d > 0.999999 ? 1e5 : uCam.x * uCam.y / ( uCam.y - d * ( uCam.y - uCam.x ) ); }
+			void main(){
+				// the cross first: the nearest thing on it (a mast against the sky); only when all of it is sky, a wider ring
+				float z = at( vec2( 0.0 ) );
+				z = min( z, min( min( at( vec2( 0.012, 0.0 ) ), at( vec2( - 0.012, 0.0 ) ) ), min( at( vec2( 0.0, 0.012 ) ), at( vec2( 0.0, - 0.012 ) ) ) ) );
+				if ( z > 9e4 ) for ( int i = 0; i < 8; i ++ ) { float a = float( i ) * 0.785398; z = min( z, at( 0.11 * vec2( cos( a ), sin( a ) ) ) ); }
+				z = clamp( z, 1.0, 3000.0 );
+				float was = texture2D( tWas, vec2( 0.5 ) ).x;
+				gl_FragColor = vec4( was > 0.0 ? was * pow( z / was, uCam.z ) : z, 0.0, 0.0, 1.0 );
+			}` );
 		this.depth = new THREE.DepthTexture( 1, 1 ); this.depth.format = THREE.DepthStencilFormat; this.depth.type = THREE.UnsignedInt248Type;
 		this.depth.magFilter = this.depth.minFilter = THREE.NearestFilter;
 		this.mBox = mat( { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } }, `
@@ -39,23 +56,28 @@ export class DroneLens {
 				gl_FragColor = vec4( c, 1.0 );
 			}` );
 		// uLens: the focus distance (m), the strength, the camera's near and far
-		this.mMix = mat( { tSrc: { value: null }, tSoft: { value: null }, tDepth: { value: null }, uLens: { value: new THREE.Vector4() } }, `
-			uniform sampler2D tSrc, tSoft, tDepth; uniform vec4 uLens; varying vec2 vUv;
+		this.mMix = mat( { tSrc: { value: null }, tSoft: { value: null }, tDepth: { value: null }, tFocus: { value: null }, uLens: { value: new THREE.Vector4() } }, `
+			uniform sampler2D tSrc, tSoft, tDepth, tFocus; uniform vec4 uLens; varying vec2 vUv;
 			void main(){
+				float f = uLens.x > 0.0 ? uLens.x : texture2D( tFocus, vec2( 0.5 ) ).x;
+				// as with a real lens the depth that is sharp grows with the distance: past 45 m the blur falls off, from 350 m on all of the distance is sharp
+				float k = uLens.y * min( 1.0, 45.0 / f ) * ( 1.0 - smoothstep( 120.0, 350.0, f ) );
 				float d = texture2D( tDepth, vUv ).x, z = uLens.z * uLens.w / ( uLens.w - d * ( uLens.w - uLens.z ) );
 				// behind the focus it grows to the lens' strength and no further; in front of it as fast, to one and a half times that
-				float coc = clamp( uLens.y * min( abs( 1.0 - uLens.x / z ), 1.5 ), 0.0, 1.0 );
+				float coc = clamp( k * min( max( abs( 1.0 - f / z ) - 0.05, 0.0 ), 1.5 ), 0.0, 1.0 );
 				vec3 a = texture2D( tSrc, vUv ).rgb, b = texture2D( tSoft, vUv ).rgb;
 				gl_FragColor = vec4( mix( a, b, coc * coc * ( 3.0 - 2.0 * coc ) ), 1.0 );
 			}` );
 
 	}
 
-	get materials() { return [ this.mBox, this.mGauss, this.mMix ]; }
+	get materials() { return [ this.mBox, this.mGauss, this.mFocus, this.mMix ]; }
 
 	pass( material, target ) { this.quad.material = material; this.r.setRenderTarget( target ); this.r.render( this.scene, this.cam ); }
 
-	// src: the look target with the frame in it; depth: its depth texture. Returns the target that holds the picture through the lens.
+	reset() { this.afNew = true; } // the lens goes on afresh: straight to what is in front of it
+
+	// src: the look target with the frame in it; depth: its depth texture; focus: metres, 0 = the autofocus. Returns the target that holds the picture through the lens.
 	render( src, depth, camera, focus, k ) {
 
 		const W = src.width, H = src.height;
@@ -70,8 +92,15 @@ export class DroneLens {
 
 		}
 
-		const U = this.mMix.uniforms;
-		U.tSrc.value = src.texture; U.tSoft.value = this.s4[ 0 ].texture; U.tDepth.value = depth; U.uLens.value.set( Math.max( 0.5, focus ), k, camera.near, camera.far );
+		if ( ! ( focus > 0 ) ) {
+
+			const F = this.mFocus.uniforms, now = performance.now(), dt = Math.min( 0.1, ( now - this.afT ) / 1000 ); this.afT = now;
+			F.tDepth.value = depth; F.tWas.value = this.af[ 0 ].texture; F.uCam.value.set( camera.near, camera.far, this.afNew ? 1 : 1 - Math.exp( - 7 * dt ), W / H ); this.afNew = false;
+			this.pass( this.mFocus, this.af[ 1 ] ); this.af.reverse();
+
+		}
+		const U = this.mMix.uniforms; U.tFocus.value = this.af[ 0 ].texture;
+		U.tSrc.value = src.texture; U.tSoft.value = this.s4[ 0 ].texture; U.tDepth.value = depth; U.uLens.value.set( focus > 0 ? Math.max( 0.5, focus ) : 0, k, camera.near, camera.far );
 		this.pass( this.mMix, this.out );
 		return this.out;
 
