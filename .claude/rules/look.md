@@ -67,6 +67,7 @@ paths:
   terrain + 0.16 (over streets and raised pavements), fading out with distance. One draw call a chunk, about 500 triangles a
   chunk, under 1 ms a chunk to build on the job queue. Tier knob `ao` (strength: 0.46 Mini without shadows .. 0.38 Täis);
   `world.setAO( k, far )`, 0 = off.
+- 23 Dec 2026: the band's `vO` and alpha are clamped (ao.js). Unclamped, MSAA's extrapolated varying on far slivers gave an alpha in the thousands: black specks along the horizon. See drone.md, the last section.
 
 ## Visual upgrade, first pass: tree cards and leaf shadows (8 Dec 2026, evening)
 - Scope and order of the whole upgrade: project doc `claude/visuaaliuuendus-skoop.md` (trigger: MBC's Earth engine on X). The

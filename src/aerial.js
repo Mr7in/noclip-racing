@@ -88,3 +88,11 @@ if ( ! AER_OFF ) {
 `;
 
 }
+
+// No material writes a colour below zero into the float frame (23 Dec 2026; Martin: black specks that flicker along the horizon in
+// the drone's picture). Under MSAA a pixel is shaded once, at its centre, also when the centre lies outside a thin triangle seen
+// edge-on: the varyings (vertex colours, paint, glow) are then extrapolated past their range and the lit colour came out at -1 .. -60.
+// One such sample makes the resolved pixel black, and a blur (the drone's lens, Ultra's bloom) smears it. Clamped, the sample is at
+// worst dark and the pixel keeps the other samples' colour. With or without `?noaer`.
+THREE.ShaderChunk.opaque_fragment = THREE.ShaderChunk.opaque_fragment.replace( 'vec4( outgoingLight, diffuseColor.a )', 'vec4( max( outgoingLight, vec3( 0.0 ) ), diffuseColor.a )' );
+if ( ! THREE.ShaderChunk.opaque_fragment.includes( 'max( outgoingLight' ) ) console.warn( 'aerial.js: three\'s opaque_fragment changed, the clamp is not in' );

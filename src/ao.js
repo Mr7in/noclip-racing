@@ -12,7 +12,10 @@ const aoMaterial = new THREE.ShaderMaterial( {
 	vertexShader: `attribute float aO; varying float vO; varying float vD;
 		void main() { vO = aO; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); vD = - mv.z; gl_Position = projectionMatrix * mv; }`,
 	fragmentShader: `uniform float uK; uniform float uFar; varying float vO; varying float vD;
-		void main() { float a = vO * vO * ( 3.0 - 2.0 * vO ); a *= uK * ( 1.0 - smoothstep( uFar * 0.55, uFar, vD ) ); if ( a < 0.004 ) discard; gl_FragColor = vec4( 0.0, 0.0, 0.0, a ); }`,
+		// vO is clamped: under MSAA a sample outside a thin triangle seen edge-on (a far band at eye height) gets the varying extrapolated far
+		// past 0..1, the curve then gave an alpha in the thousands and the blend wrote a large negative colour: black specks along the
+		// horizon, and a dark smear once the drone's lens blurred them (Martin, 23 Dec 2026)
+		void main() { float o = clamp( vO, 0.0, 1.0 ), a = o * o * ( 3.0 - 2.0 * o ); a = clamp( a * uK * ( 1.0 - smoothstep( uFar * 0.55, uFar, vD ) ), 0.0, 1.0 ); if ( a < 0.004 ) discard; gl_FragColor = vec4( 0.0, 0.0, 0.0, a ); }`,
 	transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: - 6, polygonOffsetUnits: - 16,
 } );
 

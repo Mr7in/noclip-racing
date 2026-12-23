@@ -45,7 +45,7 @@ export class DroneLens {
 			uniform sampler2D tSrc; uniform vec2 uTexel; varying vec2 vUv;
 			void main(){
 				vec3 c = ( texture2D( tSrc, vUv + uTexel * vec2( - 1.0, - 1.0 ) ).rgb + texture2D( tSrc, vUv + uTexel * vec2( 1.0, - 1.0 ) ).rgb + texture2D( tSrc, vUv + uTexel * vec2( - 1.0, 1.0 ) ).rgb + texture2D( tSrc, vUv + uTexel * vec2( 1.0, 1.0 ) ).rgb ) * 0.25;
-				gl_FragColor = vec4( min( c, vec3( 24.0 ) ), 1.0 );
+				gl_FragColor = vec4( clamp( c, vec3( 0.0 ), vec3( 24.0 ) ), 1.0 ); // (never below zero: one negative pixel of the frame would smear into a dark blot)
 			}` );
 		this.mGauss = mat( { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, `
 			uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;
@@ -65,7 +65,7 @@ export class DroneLens {
 				float d = texture2D( tDepth, vUv ).x, z = uLens.z * uLens.w / ( uLens.w - d * ( uLens.w - uLens.z ) );
 				// behind the focus it grows to the lens' strength and no further; in front of it as fast, to one and a half times that
 				float coc = clamp( k * min( max( abs( 1.0 - f / z ) - 0.05, 0.0 ), 1.5 ), 0.0, 1.0 );
-				vec3 a = texture2D( tSrc, vUv ).rgb, b = texture2D( tSoft, vUv ).rgb;
+				vec3 a = max( texture2D( tSrc, vUv ).rgb, vec3( 0.0 ) ), b = texture2D( tSoft, vUv ).rgb;
 				gl_FragColor = vec4( mix( a, b, coc * coc * ( 3.0 - 2.0 * coc ) ), 1.0 );
 			}` );
 

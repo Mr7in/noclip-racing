@@ -89,3 +89,16 @@ paths:
   car's model at take-off and at the turn home (`o.roof`).
 - Checked headless: npm test (soft touch, a car at 50 km/h, blind and back in time), pictures at 252 / 280 / 302 m, Oleviste at 16x, Tornimäe's blocks at
   1.4 km, the landing on the 22B. **Not checked: the sound by ear, a real GPU's frame rate, the landing on every car.**
+
+## Black specks that flickered along the horizon while it follows (23 Dec 2026, late afternoon)
+- Martin: in follow me black artefacts appear at about the horizon's height and flicker. Reproduced headless on Täis (4x MSAA) at Laagna tee:
+  500..600 black pixels in the horizon's band of a 1920 x 540 frame, some of them smeared into dark blots by the lens.
+- **Not the lens' own fault: negative colours in the frame.** Under MSAA a pixel is shaded at its centre also when the centre is outside a
+  thin triangle seen edge-on, and the varyings are extrapolated. src/ao.js's band (`vO` far outside 0..1) then had an alpha in the
+  thousands and the blend wrote -1000 and worse; vertex-coloured materials (parked cars, street props) gave -1 .. -60. Far ground-level
+  slivers sit at the horizon from the drone's height, and following the car's focus is near, so the horizon gets the soft copy.
+- Fixed in three places: ao.js clamps `vO` and its alpha; src/aerial.js swaps three's `opaque_fragment` so no built-in material writes
+  below zero; drone-lens.js's box and mix passes clamp their input at zero. After: 0..3 near-black pixels in the same frames, none negative
+  in 25 scanned frames. **A new ShaderMaterial that blends by a varying: clamp the varying.**
+- How it was found: /?notrack headless, the scene drawn again into an own 4x target, read back as half floats, then one material hidden
+  at a time with a 5 px scissor round the bad pixel. **Not checked: a real GPU.**
