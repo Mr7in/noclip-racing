@@ -894,13 +894,16 @@ export function driveStep( sim, J, dt, inp ) {
 		w.len = j.GetSuspensionLength() - sim.droop;
 		w.comp = v.rest - w.len;
 		w.omega = k.om[ i ];
-		if ( ! w.contact ) { w.slide = 0; w.rho = 0; w.kappa = 0; w.alpha = 0; continue; }
+		if ( ! w.contact ) { w.slide = 0; w.rho = 0; w.kappa = 0; w.alpha = 0; w.sl = 0; w.st = 0; continue; }
 		const p = j.GetContactPosition();
 		w.cp = ( w.cp || new t.a.constructor() ).set( p.GetX(), p.GetY(), p.GetZ() );
 		w.kappa = clamp( k.kap[ i ], - 1.5, 1.5 ); w.alpha = Math.atan( k.al[ i ] );
 		const rho = c.sys ? Math.hypot( w.kappa / c.sxs, k.al[ i ] / c.sys ) : 0;
 		w.slide = Math.min( 1, Math.max( 0, rho - 1.15 ) * 0.5 );
 		w.rho = rho; // 1 = the whole print slides (tyre marks)
+		// how fast the rubber rubs over the street, m/s: along the tyre (tread speed less the road's) and across it. Marks,
+		// smoke and squeal come from these (src/tyre-fx.js), not from rho alone: past its peak at town speed a tyre only scrubs
+		w.sl = c.on ? Math.abs( w.omega * R - c.vx ) : 0; w.st = c.on ? Math.abs( c.vy ) : 0;
 
 	}
 

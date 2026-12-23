@@ -8,6 +8,8 @@ paths:
   - "src/carenv.js"
   - "src/streetfx.js"
   - "src/skids.js"
+  - "src/tyre-fx.js"
+  - "scripts/tyre-fx-test.mjs"
   - "src/smoke.js"
   - "src/facades.js"
   - "src/farcity.js"
@@ -263,3 +265,23 @@ paths:
   car's box left sharp). Martin did not like Ultra's haze and bloom on 16 Dec: if this reads as more haze, the default goes to 0.
 - **Not measured on a real GPU**: the nine reads of a stretched frame over a full-size canvas, and the four of the edge test on
   Kõrge. Read `fps` events' `g` (GPU ms) and `r` before and after on Martin's desktop; `?nostretch&noaa` is the old cost.
+
+## Marks, smoke and squeal only from a tyre that really slides: src/tyre-fx.js (23 Dec 2026)
+- Martin, 23 Dec 2026: marks and smoke came far too easily, every turn at low speed drew lines and made the tyres whine;
+  they belong only to a tyre that really slides or a wheel that spins, as in the real world. Measured before: full lock at
+  20 km/h drew marks 98 % of the time and squealed 96 % (the old rule read `w.rho`, and past its peak angle a tyre is at
+  rho 2..4 in any town corner; the squeal also took the body's slide angle from 3 deg).
+- **One rule for all three, `tyreFx( w, out )`:** from how fast the rubber rubs over the street (drive.js `w.sl` along the
+  tyre = |omega R - the road's speed under it|, `w.st` across it, m/s) once the whole print slides (rho 0.95..1.3). Squeal
+  3.5..11 m/s, marks 4.5..12.5 (grey to black, a running mark carries on a little lower), smoke 7.5..20 (1.5 lower hot).
+  The numbers are `FX`. This supersedes the bullets above about rho 1.05, "the rear tyres whenever the car drifts" and
+  "the driven tyres on a full-throttle start": no extra terms, do not bring them back. A 195 hp car leaves no start lines,
+  a 400 hp one does; ABS braking leaves next to nothing; full lock held at 50 km/h (6 m/s of scrub) is a faint grey trace.
+- main.js: the wheels loop calls it for every tyre on the ground (marks and smoke on hard surfaces only), the loudest
+  tyre's `squeal` is the `slide` audio.update gets (the body's slide angle is no longer in it) and `audio.rubV` lets a
+  wheel spinning on the spot be heard. The replay film has only the slide angle: heard from 8 deg, full by 28.
+  `w.slide` (drive.js) is no longer read by the game.
+- `node scripts/tyre-fx-test.mjs [cars] [-v]` (in npm test): town corners on full lock at 15 / 25 km/h, half lock at 40, a
+  bend at 80, a lane change at 100, a 40 % start, 50 % braking and a 150 km/h cruise must give nothing; a handbrake turn,
+  full braking without ABS and a rear-drive donut must give all. Not looked at in the real game by anyone yet.
+

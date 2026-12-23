@@ -40,6 +40,7 @@ import { Roads, DROP_WAYS, DROP_DECKS, LOW_RAIL } from './roads.js';
 import { Facades } from './facades.js';
 import { Skids } from './skids.js';
 import { Smoke } from './smoke.js';
+import { tyreFx } from './tyre-fx.js';
 import { ShopSigns } from './shopsigns.js';
 import { Ads } from './ads.js';
 import { TileMap, worldToEN, enToWorld, tileGen, warmOverview, prefetchTiles, setMapTheme, mapTheme, ME_COL, drawPoi, POI_COL } from './map.js';
@@ -672,6 +673,7 @@ roads.names.facades = facades;
 roads.onPropFall = p => { audio.bang( p.type === 3 ? 0.8 : 0.45, p.type === 3 ? 'glass' : p.type === 10 ? 'hedge' : p.type === 11 ? 'stone' : p.type === 5 || ( p.type >= 7 && p.type <= 9 ) ? 'wood' : p.type === 6 ? 'plastic' : 'metal' ); rumble( 0.6, 0.4, 120 ); };
 const skids = new Skids( scene );
 const smoke = new Smoke( scene ); // white tyre smoke from hard slides (smoke.js)
+const _tfx = { mark: 0, half: 0, lat: 0, smoke: 0, squeal: 0, rub: 0 }; let tyreSq = 0, tyreRub = 0; // this frame's tyres (tyre-fx.js)
 // ruts: torn turf on grass (dark earth), lighter scuffs on gravel and sand
 const ruts = new Skids( scene, [ 0.07, 0.055, 0.035 ], 0.13 ), ruts2 = new Skids( scene, [ 0.25, 0.21, 0.16 ], 0.13 );
 const liftMarks = skids.lift.bind( skids );
@@ -5178,9 +5180,10 @@ const audio = {
 		if ( this.tyre ) {
 
 			// slide 0..1: the slide angle of a drift and the slip of a spinning or locked wheel (main loop)
-			const T = this.tyre, sl = Math.min( 1, slide ), sp = Math.min( 1, speed / 5 );
+			// (rubV: the rubbing speed of the loudest tyre, set by the main loop for this call: a wheel spinning on the spot is heard)
+			const T = this.tyre, sl = Math.min( 1, slide ), sp = Math.min( 1, Math.max( speed, this.rubV || 0 ) / 5 ); this.rubV = 0;
 			const hard = surf === 1 || surf === 2 || surf === 4, grass = surf === 0 || surf === 6;
-			const q = Math.max( 0, Math.min( 1, ( sl - 0.12 ) / 0.5 ) ), lv = Math.pow( q, 1.3 ) * sp * mute;
+			const q = Math.max( 0, Math.min( 1, ( sl - 0.04 ) / 0.6 ) ), lv = Math.pow( q, 1.3 ) * sp * mute;
 			// fast and slow squeal share the slide by speed (slow under ~30 km/h, fast over ~70)
 			const fw = Math.max( 0, Math.min( 1, ( speed - 8 ) / 12 ) ), pitch = 0.9 + 0.14 * sl + 0.08 * Math.min( 1, speed / 40 );
 			this.slotRun( T.fast, hard ? lv * 0.34 * ( 0.35 + 0.65 * fw ) : 0, pitch, t );
@@ -8448,7 +8451,7 @@ function replayFrame( dt ) {
 	// Sound. In slow motion the engine turns slower with the film (a quarter of the revs at 0.25: lower and slower, as slowed
 	// tape), and so do the tyres and the wind. A film that stands is silent, and its throttle is held open a little: a lift is what
 	// the engine voice answers with bangs in the pipe (its afterfire is played by the page, past the mute), and a pause is no lift.
-	if ( audio.ctx ) audio.update( Math.max( 320, st.rpm * P.rate ), moving ? st.throttle : Math.max( 0.2, st.throttle ), moving ? Math.min( 1, Math.abs( st.slide ) * 2 ) : 0, Math.abs( st.speed ) * P.rate, 0, ! moving );
+	if ( audio.ctx ) audio.update( Math.max( 320, st.rpm * P.rate ), moving ? st.throttle : Math.max( 0.2, st.throttle ), moving ? Math.min( 1, Math.max( 0, Math.abs( st.slide ) - 0.14 ) * 2.8 ) : 0, Math.abs( st.speed ) * P.rate, 0, ! moving ); // (the film keeps the slide angle only: heard from 8 deg, full by 28)
 	dirt.frame();
 	// "Telefon": the bystander's arms and phone, and the film on its screen (filmer.js)
 	if ( P.cam === 'phone' ) { if ( ! filmer ) filmer = new Filmer( scene ); filmer.pose( camera, P.R.hand, P.t - P.a ); filmer.film( renderer, camera, P.R.hand, dt, lite, cut, w, h ); } else if ( filmer ) filmer.hide();
@@ -9406,45 +9409,17 @@ function frame( now ) {
 		const rb = w.contact && w.cp ? roads.railBump( w.cp.x, w.cp.z ) : 0;
 		if ( rb > 0.012 && ! w.onRail && Math.abs( vehicle.speed ) > 1.5 ) { audio.clack( Math.min( 1, Math.abs( vehicle.speed ) / 15 ) ); if ( i === 0 ) rumble( 0.25, 0.4, 60 ); }
 		w.onRail = rb > 0.012;
-		// Tyre marks: any tyre whose whole print slides lays rubber, whether it is locked under braking, spinning on the
-		// power or going sideways in a drift (w.rho: 1 = all of the print slides). Strong from the first metre (Martin: they
-		// must show clearly); a tyre carrying little weight (the inside ones in a corner) draws fainter. The rear tyres
-		// also draw whenever the car is in a drift, the driven ones on a hard launch. A standing car draws only with a
-		// spinning or locked wheel.
+		// Tyre marks and smoke: only from a tyre whose rubber really rubs over the street, a locked or spinning wheel or one
+		// going sideways (src/tyre-fx.js, Martin 23 Dec 2026: every turn at low speed drew lines and squealed). A tyre
+		// carrying little weight (the inside ones in a corner) draws fainter.
 		let mark = 0, half = 0.115, lat = 0, smokeK = 0;
-		if ( ! spawning && w.contact && hard && w.cp ) {
+		if ( ! spawning && w.contact && w.cp ) {
 
-			const moving = Math.abs( vehicle.speed ) > 1.5 || Math.abs( w.kappa ) > 0.3;
-			const slip = moving ? Math.min( 1, Math.max( 0, ( ( w.rho || 0 ) - 1.05 ) / 0.7 ) ) : 0;
-			const drift = w.front ? 0 : Math.min( 1, Math.abs( vehicle.slide ) * 2.6 ) * vehicle.drift;
-			// a hard launch: the handling model keeps a driven tyre near its peak on a straight (no smoking wheelspin), but a
-			// tyre pulling that hard still prints: full throttle from low speed draws the two lines of a start, fading by 50 km/h
-			const sp = Math.abs( vehicle.speed );
-			const launch = ctl.throttle > 0.9 && vehicle.gear > 0 && w.kappa > 0.015 && sp < 14 ? 0.14 + 0.5 * ( 1 - sp / 14 ) : 0;
-			const m = Math.max( slip, drift, launch );
-			// how fast the rubber rubs over the street: along the tyre (locked: the car's speed; spinning: the tread's
-			// speed less the car's) and across it (the slide). Slow rubbing leaves a grey trace, fast a black band.
-			const lonV = Math.abs( Math.abs( w.omega ) * 0.31 - sp ), latV = sp * Math.abs( Math.sin( w.alpha || 0 ) );
-			const slipV = Math.hypot( lonV, latV );
-			lat = latV / ( latV + lonV + 0.01 );
-			const hot = Math.min( 1, Math.max( 0, ( ( w.temp || 60 ) - 60 ) / 70 ) ); // a hot tyre lays more rubber and smokes
-			const load = Math.min( 1.15, 0.4 + ( w.Fz || 0 ) / 4500 );
-			if ( m > 0.12 ) {
+			tyreFx( w, _tfx );
+			if ( _tfx.squeal > tyreSq ) tyreSq = _tfx.squeal; if ( _tfx.rub > tyreRub ) tyreRub = _tfx.rub;
+			if ( hard ) { mark = _tfx.mark; half = _tfx.half; lat = _tfx.lat; smokeK = _tfx.smoke; }
 
-				const rub = Math.min( 1, Math.max( 0, ( slipV - 1.5 ) / 11 ) );
-				mark = ( 0.2 + 0.45 * m + 0.45 * rub ) * load * ( 0.92 + 0.16 * hot );
-				// the width: a tyre going along its own line prints its tread width; sideways the print is its width seen
-				// across the slide plus its length (about 17 cm), and a heavily loaded, hard slid tyre smears wider still
-				const ang = Math.atan2( latV, lonV + 0.01 );
-				half = 0.5 * ( 0.23 * Math.abs( Math.cos( ang ) ) + 0.17 * Math.abs( Math.sin( ang ) ) ) * ( 0.85 + 0.2 * Math.min( 1, m + rub * 0.5 ) ) * Math.min( 1.1, 0.8 + ( w.Fz || 0 ) / 15000 );
-
-			}
-
-			// smoke: only when the rubber really rubs fast (a burnout, a long drift, a hard lock-up), more from a hot tyre
-			const fume = Math.min( 1, Math.max( 0, ( slipV - 4 ) / 12 ) ) * Math.min( 1, Math.max( 0, ( ( w.rho || 0 ) - 1 ) / 0.6 ) ) * ( 0.65 + 0.5 * hot ) * Math.min( 1, load );
-			if ( fume > 0.03 ) smokeK = fume;
-
-		}
+		} else w.marking = false;
 
 		skids.add( i, mark > 0 ? w.cp : null, _side, mark, mark > 0 ? w.cp.y + 0.02 : 0, half, lat );
 		smoke.emit( i, smokeK, w.cp, vehicle.vel, dt ); if ( smokeK > rpSmoke ) rpSmoke = smokeK;
@@ -9484,8 +9459,8 @@ function frame( now ) {
 	if ( vehicle.impact > 0.15 && ! lastBang ) { if ( ! inMenu && ! spawning ) achEv( 'hit', { kind: vehicle.hitKind } ); audio.bang( vehicle.impact, vehicle.hitSound || vehicle.hitKind ); rumble( vehicle.impact, vehicle.impact, 160 ); if ( started && ! inMenu && ! spawning ) { boonus.hit( vehicle.hitKind, vehicle.impact, bkNeutral(), bkDist ); if ( ! wash.busy && ! wash.gun && dirt.bump( vehicle.hitKind, vehicle.impact ) ) game.pop( t( 'AUTO ON MUST' ), '', 3.5, t( 'Pesulad on kaardil helesinised' ) ); } } // (a hit dirties the car too: trees, fences, walls)
 	lastBang = vehicle.impact > 0.15; vehicle.hitSound = null;
 	vehicle.impact *= Math.exp( - dt * 6 );
-	// what the tyres sound like: wheelspin and lock-up, and the slide angle of a drift
-	const slide = Math.max( Math.min( 1, Math.abs( vehicle.slide ) * 2 ) * ( vehicle.wheels.some( w => w.contact ) ? 1 : 0 ), ...vehicle.wheels.map( w => w.contact ? w.slide : 0 ) );
+	// what the tyres sound like: a tyre that really slides (wheelspin, lock-up, going sideways), never one that only turns
+	const slide = tyreSq; audio.rubV = tyreRub; tyreSq = 0; tyreRub = 0; // (src/tyre-fx.js: the loudest tyre, by how fast its rubber rubs)
 	audio.update( vehicle.rpm, vehicle.throttle, slide, Math.abs( vehicle.speed ), vehicle.boost, inMenu || !! game.cine, vehicle.wheels[ 2 ].contact ? vehicle.wheels[ 2 ].surf : 1, vehicle.wheels );
 	if ( audio.ws && ! inMenu && ! spawning && ! game.cine ) audio.ws.drive( dt, vehicle, slide );
 	audio.around( dt, vehicle.pos, vehicle.yaw, Math.abs( vehicle.speed ), inMenu || paused || audio.muted );
