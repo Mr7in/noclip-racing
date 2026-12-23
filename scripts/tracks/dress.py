@@ -39,7 +39,7 @@ SITES = {
 	# circuit. No kerbs, tyre walls or catch fences; instead plastic tape on thin posts along the verges (knocked flat by a car,
 	# the tape goes down with its post), galvanised crash barrier on the outside of the corners, red and white curve chevrons
 	# where the road turns, and foam pads round the trees standing close to the road (raceway.js, from the map's trees).
-	'kloostrimetsa3': dict( name = 'KLOOSTRIMETSA RING', side = 1, tents = ( 0, 0, 0 ), lorries = [], stands = [], pad = None, flagrow = ( - 30, 10, 2.6 ), style = 'forest', gantry = 'if-free' ),
+	'kloostrimetsa4': dict( name = 'KLOOSTRIMETSA RING', side = 1, tents = ( 0, 0, 0 ), lorries = [], stands = [], pad = None, flagrow = ( - 30, 10, 2.6 ), style = 'forest', gantry = 'if-free' ),
 	# (Vanalinna ring, Pirita rannatee, Mustamäe ring, Lasnamäe kanal, Nõmme metsaring, Rannamõisa pankrannik and Õismäe ring were
 	# taken out of the game on 11 Dec 2026, Martin: their sites and dressing are gone.)
 	# Tondiringid (Martin, 9 Dec 2026, his drawing): Tondi tänav out and back. Start between the Pöialpoisi and Kajaka roundabouts on

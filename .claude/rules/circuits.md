@@ -206,7 +206,7 @@ paths:
 
 ## Forest stage, road barriers, trees, engine synth (6 Dec 2026, night)
 <!-- This section was split by topic. Its other bullets are in .claude/rules/street-furniture.md, .claude/rules/look.md, .claude/rules/audio.md. -->
-- Kloostrimetsa ring (`kloostrimetsa3`, the map's own track in public/city/game.json; dress.py now reads those too) is dressed as a
+- Kloostrimetsa ring (since 24 Dec 2026 `kloostrimetsa4` in tracks-data.json, see the last section; before `kloostrimetsa3`, the map's own) is dressed as a
   forest stage (SITES `style: 'forest'`): no kerbs, tyre walls or catch fences; galvanised W-beam (`rails`, solid posts every metre)
   on the outside of corners over 30 deg, red / white curve chevrons (`chev`, knock-down) over 35 deg, braking boards before corners
   over 45 deg, plastic tape on thin red / white posts along both verges 2.4 m beyond the asphalt (`tape`; each post is its own knock
@@ -396,3 +396,16 @@ paths:
 - scripts/tracks/speedway.py -> src/speedway-data.json; class src/speedway.js on kart-track.js (id `speedway`), its infield lawn and grass surface there; wall, fence, banks' backs, stand and pylon = landmark `speedway` (town2.py).
   One 16 m gap in the wall (metres 80..96, town2.py `GAP`), by the grandstand's south end: speedway.js `WAY` lays 9 m of asphalt to it from the street, an arch stands over it. Shut towards the trolley park (Martin, 23 Dec 2026). `sl` = crossfall per metre to the left, so a bank to the left bend is negative.
 - Checked: `TRACK=speedway python3 scripts/tracks/kart-drive.py rally`: two laps and one in reverse count (40.2 s flying, driver capped at 108 km/h), nothing hit.
+
+## Kloostrimetsa ring as it was raced; gates as wide as their carriageway (24 Dec 2026)
+- Martin: the race crossed Pirita sild on the left half, against today's traffic. The map's lap (`kloostrimetsa3`, still in game.json, dropped in
+  poi.js `DROP_TRACKS`) went by the traffic rules over the seaward half and round the median at Rummu tee: 6 262 m. The real one was 6 026 m (1965..2006,
+  anticlockwise); `scripts/tracks/kloostrimetsa.py` takes the landward carriageway from the map's own reverse lap: 5 988 m, `kloostrimetsa4`, 26 gates.
+  724 m against the one-way on purpose (exception to the rule at the top, like Linnaring 2006). The reverse lap uses the same half and is legal. New id
+  because the lap changed: old times stay under `kloostrimetsa3`, unlisted.
+- A gate without `gws` counts a pass up to 22 m from its middle: the other half of a dual carriageway passed too. `scripts/tracks/gate-widths.mjs`
+  measures the carriageway at every such gate of the street circuits (Kloostrimetsa, Linnaring 2006 / 2007, Tondiringid) and fails when a neighbouring
+  carriageway's middle is within reach. Measured widths end in .1, hand-set ones are whole and stay.
+- modes.js `missed`: driving past a gate beside it says VÄRAV JÄI VAHELE (only gates with `w`, not vigursõit). R goes back to the last gate.
+- dress.py knows no bridge ways (type 1): on Lükati sild it had stood a crash barrier 0.9 m from the lap line. pirita-tape.py clears that bridge too.
+- Order after a new map: kloostrimetsa.py (linnaring.py, tondiringid.py), gate-widths.mjs, `ONLY=kloostrimetsa4 dress.py`, pirita-tape.py.

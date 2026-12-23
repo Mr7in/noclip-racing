@@ -17,7 +17,7 @@ RW = json.load( open( os.path.join( ROOT, 'src', 'raceway-data.json' ) ) )
 ONLY = sys.argv[ 1: ]
 # Martin, 10 Dec 2026: these are a game's best practices, not FIA homologation. A circuit laid where a real race ran keeps its
 # start where it was (Kloostrimetsa is the old Kloostrimetsa ring; the Linnaring layouts are Martin's drawings of the street race).
-HIST = { 'kloostrimetsa3', 'linnaring2006', 'linnaring2007' }
+HIST = { 'kloostrimetsa4', 'linnaring2006', 'linnaring2007' }
 
 def resample( pts, step = 5.0 ):
 	P = [ ( pts[ i ], pts[ i + 1 ] ) for i in range( 0, len( pts ), 3 ) ]

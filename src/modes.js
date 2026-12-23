@@ -1020,6 +1020,17 @@ export class Game {
 
 	}
 
+	// past a gate that has a width of its own, but beside it (the other half of a dual carriageway, a corner cut): say so, once a pass
+	missed( r, g, p ) {
+
+		if ( ! g.w || r.T.gym ) return;
+		const dx = p.x - g.x, dz = p.z - g.z, along = dx * Math.sin( g.yaw ) + dz * Math.cos( g.yaw ), across = Math.abs( dx * Math.cos( g.yaw ) - dz * Math.sin( g.yaw ) );
+		const was = r.wide;
+		r.wide = across < 45 && Math.abs( p.y - g.y ) < 8 ? { n: r.next, along } : null;
+		if ( was && r.wide && was.n === r.next && was.along < 0 && along >= 0 && along < 25 && across >= g.w / 2 + 1.5 ) this.pop( tr( 'VÄRAV JÄI VAHELE' ), 'bad', 2.6, tr( 'sõida sellest läbi või mine tagasi viimasesse väravasse' ) );
+
+	}
+
 	circuit( r, dt ) {
 
 		const v = this.vehicle, p = v.pos, G = r.gates, n = G.length;
@@ -1061,7 +1072,7 @@ export class Game {
 			r.inBox = r.T.tower ? onTerrace( p ) && p.y < DECK_Y + 1.15 : inStop( G[ F ], p.x, p.z );
 			if ( ! r.inBox || Math.hypot( v.vel.x, v.vel.z ) > 0.9 ) return;
 
-		} else if ( ! this.crossed( r, g, p ) ) return;
+		} else if ( ! this.crossed( r, g, p ) ) { this.missed( r, g, p ); return; }
 		r.side = null;
 		const at = r.box ? 0 : isF ? 0 : r.next % n || n;
 		if ( at === 0 && r.T.gym && ! r.box ) { r.box = true; r.next = n; this.pop( t( r.T.tower ? 'PEATU TERRASSIL' : 'PEATU KASTIS' ), '', 2.2, t( 'kell käib, kuni auto seisab' ) ); this.audio.clack && this.audio.clack( 1 ); return; }

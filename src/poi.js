@@ -48,7 +48,7 @@ const DROP_SPRINTS = new Set( [ 'Telliskivi - Ülemiste' ] );
 // Lasnamäe kanal (still listed in public/city/game.json until the next map build) are dropped here; Nõmme metsaring,
 // Rannamõisa pankrannik and Õismäe ring are gone from tracks-data.json, Lauluväljaku ring from main.js. Their dressing
 // (kerbs, tyres, flags, boards, gantries, paddocks) is gone from raceway-data.json, so the streets there are plain city again.
-export const DROP_TRACKS = new Set( [ 'vanalinn2', 'pirita2', 'mustamae2', 'lasnamae2', 'nomme', 'rannamoisa', 'oismae', 'lauluvaljak' ] );
+export const DROP_TRACKS = new Set( [ 'vanalinn2', 'pirita2', 'mustamae2', 'lasnamae2', 'nomme', 'rannamoisa', 'oismae', 'lauluvaljak', 'kloostrimetsa3' ] ); // kloostrimetsa3: the lap by today's traffic rules; as it was raced it is kloostrimetsa4 (tracks-data.json, 24 Dec 2026)
 const DROP_TRACK_NAMES = new Set( [ 'Vanalinna ring', 'Pirita rannatee', 'Mustamäe ring', 'Lasnamäe kanal', 'Nõmme metsaring', 'Rannamõisa pankrannik', 'Õismäe ring', 'Lauluväljaku ring' ] );
 
 export function applyPoi( d ) {

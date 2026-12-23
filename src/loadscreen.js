@@ -10,7 +10,7 @@
 	// picture: file in public/loading (1920 x 1080, <name>-s.webp 960 x 540), where it was taken (game x, z), the runs that always get it
 	const PICS = [
 		[ 'pirita', 3507, - 1216 ], [ 'vabaduse', 255, 335 ], [ 'laagna', 3119, 142 ],
-		[ 'kloostrimetsa', 6176, - 2531, 'kloostrimetsa3' ], [ 'linnaring2006', 4654, - 769, 'linnaring2006' ], [ 'linnaring2007', 3196, 165, 'linnaring2007' ],
+		[ 'kloostrimetsa', 6176, - 2531, 'kloostrimetsa4' ], [ 'linnaring2006', 4654, - 769, 'linnaring2006' ], [ 'linnaring2007', 3196, 165, 'linnaring2007' ],
 		[ 'tabasalu', - 10940, 2861, 'tabasalu' ], [ 'tondi', - 1021, 3342, 'tondiringid2' ], [ 'reidi', 2743, - 705 ],
 		[ 'ulemiste', 2949, 1701, 'dz.ulemiste' ], [ 'vanasadam', 1800, - 800, 'vigur-sadam', 'dz.vanasadam' ], [ 'nomme', - 3851, 5329, 'nomme' ],
 		[ 'lennurada', 6818, 2543, 'vigur-tll2' ], [ 'harku', - 10188, 4520, 'vigur-harku', 'dz.harku' ], [ 'kakumae', - 7704, - 1374 ],
