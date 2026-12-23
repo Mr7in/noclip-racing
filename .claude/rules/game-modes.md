@@ -367,6 +367,7 @@ paths:
   cabin. Check of the directions: every cabin comes out on the right-hand side of the traffic it measures. Twice a year fetch the register again (cabins move) and rebuild.
 - src/speedcams.js: `applyCams` (poi.js) keeps the old twelve at their index (players' best speeds are stored by it) and appends 18; `camProps` (roads.js, as a chunk loads) puts one cabin, turned to the traffic, in place of the map's copies.
 - Maps: kind `cam` (white box with a lens), legend row, hover card with the limit and your best. Test: invariants.mjs 47.
-- Indexes 7..11 are places the first build made up: no cabin, not in the register. They still count and flash, the maps leave them out; ask Martin before dropping them. In the register but outside the play area: Saku (330 m),
+- Only real cameras (Martin, 23 Dec 2026, evening): 7..11 were made up and 1, 6 are not in the register: switched off (`OFF`, the slots stay so no index moves); five OSM cabins the register lacks are not built (`NOT_CAMS`).
+  Where OSM and the register are over 8 m apart the register is right (orthophoto: Hingu, Tutermaa). In the register but outside the play area: Saku (330 m),
   Saustinõmme (530 m), Jaanika (1.4 km), Harju 4 and 5.
 

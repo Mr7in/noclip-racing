@@ -2981,10 +2981,10 @@ function evCatalog() {
 	const top = Math.max( 0, ...Object.values( game.camBest ) );
 	row( t( 'Kiiruskaamerad' ), `${P.cams}/${P.camsAll}`, top ? `${t( 'Suurim kiirus' )}: ${top} km/h` : '', () => {
 
-		const i = Math.max( 0, d.cams.findIndex( ( _, k ) => ! game.camBest[ k ] ) ), c = d.cams[ i ];
+		const i = Math.max( 0, d.cams.findIndex( ( q, k ) => ! q[ 4 ] && ! game.camBest[ k ] ) ), c = d.cams[ i ];
 		openIntro( { kind: t( 'Avastused' ), title: t( 'Kiiruskaamerad' ), text: t( 'Sõida kaamerast mööda nii kiiresti kui julged\nKirja läheb sinu suurim kiirus iga kaamera all\nKaamerad on kaardil punased täpid\nAlustad esimese käimata kaamera juurest' ),
 			stats: [ [ `${P.cams}/${P.camsAll}`, t( 'leitud' ) ], [ top ? top + ' km/h' : '-', t( 'rekord' ) ] ],
-			marks: d.cams.map( ( q, k ) => mk( q[ 0 ], q[ 1 ], game.camBest[ k ] ? '#8a8f98' : '#e0442e', k === i ? t( 'START' ) : game.camBest[ k ] ? game.camBest[ k ] + '' : '', k === i ? 9 : 6 ) ), go: () => { game.stop(); startGame(); game.goTo( c[ 0 ], c[ 1 ] ); } } );
+			marks: d.cams.flatMap( ( q, k ) => q[ 4 ] ? [] : [ mk( q[ 0 ], q[ 1 ], game.camBest[ k ] ? '#8a8f98' : '#e0442e', k === i ? t( 'START' ) : game.camBest[ k ] ? game.camBest[ k ] + '' : '', k === i ? 9 : 6 ) ] ), go: () => { game.stop(); startGame(); game.goTo( c[ 0 ], c[ 1 ] ); } } );
 
 	} );
 	row( t( 'Vaatekohad' ), `${P.views}/${P.viewsAll}`, '', () => {

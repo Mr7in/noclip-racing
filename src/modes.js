@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { camCount } from './speedcams.js';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
 import { t } from './i18n.js';
 import { DriftScore } from './driftscore.js';
@@ -355,7 +356,7 @@ export class Game {
 	progress() {
 
 		const d = this.data || { tokens: [], views: [], cams: [], zones: [] };
-		return { charge: CHARGERS.filter( s => this.found.charge.has( s.k ) ).length, chargeAll: CHARGERS.length, wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: tlnCount( this.found.tokens ), tokensAll: Math.min( TLN_N, d.tokens.length ), towns: TOWNS.map( T => townCount( this.found.tokens, T ) ), views: this.found.views.size, viewsAll: d.views.length, cams: Object.keys( this.camBest ).length, camsAll: d.cams.length, zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
+		return { charge: CHARGERS.filter( s => this.found.charge.has( s.k ) ).length, chargeAll: CHARGERS.length, wash: WASHES.filter( s => this.found.wash.has( s.k ) ).length, washAll: WASHES.length, fuel: STATIONS.filter( s => this.found.fuel.has( s.k ) ).length, fuelAll: STATIONS.length, tokens: tlnCount( this.found.tokens ), tokensAll: Math.min( TLN_N, d.tokens.length ), towns: TOWNS.map( T => townCount( this.found.tokens, T ) ), views: this.found.views.size, viewsAll: d.views.length, cams: camCount( d.cams, this.camBest )[ 0 ], camsAll: camCount( d.cams, this.camBest )[ 1 ], zones: d.zones.filter( z => this.dzBest[ z.id ] ).length, zonesAll: d.zones.length };
 
 	}
 
@@ -1192,6 +1193,7 @@ export class Game {
 		for ( let i = 0; i < d.cams.length; i ++ ) {
 
 			const c = d.cams[ i ];
+			if ( c[ 4 ] ) continue; // (no camera there: speedcams.js)
 			if ( Math.abs( p.x - c[ 0 ] ) > 16 || Math.abs( p.z - c[ 1 ] ) > 16 || kmh < 40 ) continue;
 			if ( ( this.camCool.get( i ) || 0 ) > this.t ) continue;
 			this.camCool.set( i, this.t + 6 );

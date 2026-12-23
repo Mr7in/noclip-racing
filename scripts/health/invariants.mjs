@@ -761,10 +761,12 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 // list once, its cabin stands once in the furniture and clear of the lanes, and all lie inside the play area.
 {
 
-	const { CAMS, applyCams, camProps } = await import( '../../src/speedcams.js' );
+	const { CAMS, applyCams, camCount, camProps } = await import( '../../src/speedcams.js' );
 	const G = JSON.parse( fs.readFileSync( path.join( ROOT, 'public', 'city', 'game.json' ), 'utf8' ) ), old = G.cams.slice( 0, 12 ).map( c => c.slice() ), d = applyCams( G );
 	old.forEach( ( c, i ) => assert.deepEqual( d.cams[ i ].slice( 0, 2 ), c, 'camera ' + i + ' keeps its place' ) );
 	assert.equal( applyCams( d ).cams.length, 30, 'twelve old ones and 18 new, also when run twice' );
+	assert.deepEqual( camCount( d.cams, { 0: 90, 7: 120 } ), [ 1, CAMS.length ], 'only real cameras count' );
+	assert.ok( d.cams.every( c => c[ 4 ] || CAMS.some( q => q[ 0 ] === c[ 2 ] ) ), 'every camera that catches is in the register' );
 	const AREA = JSON.parse( fs.readFileSync( path.join( ROOT, 'scripts', 'area.json' ), 'utf8' ) );
 	for ( const [ name, x, z, , ax, az ] of CAMS ) {
 

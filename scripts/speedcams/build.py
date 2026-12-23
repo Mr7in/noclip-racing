@@ -3,7 +3,8 @@
 # Which ones exist, on what road and which way they measure: the Transport Administration's own layer
 #   https://tarktee.ee/tarktee/rest/services/tram/speed_cameras/MapServer/0/query?f=json&where=1%3D1&outFields=*&outSR=3301   (register-<date>.json;
 #   direction 1 = measures traffic towards growing kilometres, 2 = the other way, 3 = both). Its points are whole metres; where OpenStreetMap has the cabin
-#   within 100 m (osm-<date>.json, postpass.geofabrik.de) its place is taken.
+#   within 8 m (osm-<date>.json, postpass.geofabrik.de) its place is taken. Further apart the register is right: at Hingu (85 m) and Tutermaa (15 m) the
+# orthophoto shows the cabin's pad on the register's point and nothing on OSM's.
 # Out: [ name, x, z (the cabin), yaw (the lens, prop 4's +z, looks at the traffic it measures), axis x, axis z (where a passing car is caught), limit ].
 import json, os, glob, math
 from pyproj import Transformer
@@ -28,7 +29,8 @@ for name, nr, road, km, lim, dr, e, n in sorted( REG, key = lambda q: ( q[ 1 ], 
 		continue
 	near = min( OSM, key = lambda o: math.hypot( o[ 0 ] - x, o[ 1 ] - z ) ); d = math.hypot( near[ 0 ] - x, near[ 1 ] - z )
 	if any( math.hypot( near[ 0 ] - b[ 6 ] + 542000, near[ 1 ] - 6589000 + b[ 7 ] ) < d - 1 for b in REG ): d = 999 # that cabin is another one of the register's
-	if d < 100: x, z = near[ : 2 ]; lim = lim or ( near[ 2 ] and int( near[ 2 ] ) )
+	if d < 100: lim = lim or ( near[ 2 ] and int( near[ 2 ] ) )
+	if d < 8: x, z = near[ : 2 ]
 	cx, cy = int( ( x + 542000 - 40500 ) // 250 ), int( ( 6589000 - z - 5993000 ) // 250 ); best = None
 	for i in ( -1, 0, 1 ):
 		for j in ( -1, 0, 1 ):
