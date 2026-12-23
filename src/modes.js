@@ -1642,6 +1642,7 @@ export class Game {
 		const e = this.el.mode, r = this.run;
 		const C = this.combo;
 		document.body.classList.toggle( 'run', !! r );
+		this.banner = ''; // 'zone': the box only names the area one stands in (src/phone-hud.js gives its place away after a while)
 		if ( ! r ) {
 
 			// free roam: a jump in the air, the drift combo and the zone name show up
@@ -1661,8 +1662,8 @@ export class Game {
 				e.innerHTML = `<small>${this.zone ? t( 'DRIFTIVÄLJAK' ) + ' | ' + this.zone.name : 'DRIFT'}</small><b>${Math.round( C.score / 10 ) * 10}<span class="dmul">×${C.mult.toFixed( 1 )}</span></b><i>${deg}° | ${kmh} km/h</i>${tag}`;
 
 			}
-			else if ( this.zone && this.zone.stunt ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'STUNTPARK' )} | ${this.zone.name}</small><i>${t( 'Hüpped ja drift annavad punkte koos' )} | ${t( 'Freestyle: peatu roosas ringis paddocki ees' )}${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
-			else if ( this.zone ) { const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'DRIFTIVÄLJAK' )} | ${this.zone.name}</small><i>${t( 'Alusta: peatu roosas ringis' )} | ${Math.round( DRIFT_SECS / 60 )} min${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
+			else if ( this.zone && this.zone.stunt ) { this.banner = 'zone'; const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'STUNTPARK' )} | ${this.zone.name}</small><i>${t( 'Hüpped ja drift annavad punkte koos' )} | ${t( 'Freestyle: peatu roosas ringis paddocki ees' )}${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
+			else if ( this.zone ) { this.banner = 'zone'; const b = this.dzBest[ this.zone.id ]; e.style.display = 'block'; e.innerHTML = `<small>${t( 'DRIFTIVÄLJAK' )} | ${this.zone.name}</small><i>${t( 'Alusta: peatu roosas ringis' )} | ${Math.round( DRIFT_SECS / 60 )} min${b ? ' | ' + t( 'rekord' ) + ' ' + b.toLocaleString( 'et-EE' ) : ''}</i>`; }
 			else e.style.display = 'none';
 			return;
 

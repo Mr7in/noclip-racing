@@ -1,0 +1,70 @@
+/* The driving HUD on a touch screen: one card per place (src/phone-hud.js picks, .claude/rules/menu-design.md "The phone's HUD").
+   Selectors carry `#hud` / `#touch` so they win over the older `body.touch` lines in index.html whatever the order. */
+body.touch { --hm:10px; --hmap:116px; --hw:min(300px, calc(100vw - var(--hmap) - 3 * var(--hm))); }
+
+/* ---- top left: pause, and one strip with the level's bar over the fuel's ---- */
+body.touch #hud #pbtn { left:var(--hm); top:var(--hm); border-radius:6px; }
+body.touch #hud #xpchip { left:calc(var(--hm) + 50px); top:var(--hm); width:calc(var(--hw) - 50px); height:44px; padding:0 10px 0 7px; opacity:1; border-color:var(--line); }
+body.touch #hud #xpchip .bx { display:flex; align-items:center; gap:8px; height:16px; margin-bottom:14px; }
+body.touch #hud #xpchip .tr { flex:1; }
+body.touch #hud #xp-boost { float:none; margin:0; font-size:12px; white-space:nowrap; }
+body.touch #hud #fuelchip { left:calc(var(--hm) + 50px + 46px); top:calc(var(--hm) + 23px); width:calc(var(--hw) - 50px - 57px); height:16px; padding:0; gap:8px; background:none; border:0; opacity:1; }
+body.touch #hud #fuelchip > span { display:none; }
+body.touch #hud #fuelchip .tr { flex:1; }
+body.touch #hud #fuelchip :is(small,b,em) { font-size:12px; letter-spacing:.02em; }
+
+/* ---- top right: the map, the frame counter in its corner, the street's name under it ---- */
+body.touch #hud #mapframe { width:var(--hmap); height:var(--hmap); left:auto; right:var(--hm); top:var(--hm); bottom:auto; box-shadow:none; }
+body.touch #hud #fps { right:calc(var(--hm) + 3px); top:calc(var(--hm) + var(--hmap) - 19px); min-width:0; padding:0 4px; font-size:11px; }
+body.touch #hud #street { left:auto; right:calc(var(--hm) + 2px); top:calc(var(--hm) + var(--hmap) + 6px); width:calc(var(--hmap) - 4px); max-width:none; padding:2px 5px 3px; border-width:1px; box-shadow:0 0 0 1px #1c3a8c; font-size:12px; text-align:center; }
+
+/* ---- the card slot under the strip: every card has the same place and width, one shows ---- */
+body.touch #hud :is(#goal,#navcard,#np,#ctask) { left:var(--hm); right:auto; top:62px; bottom:auto; width:var(--hw); max-width:none; min-width:0; transform:none; }
+body.touch:not([data-ha=goal]) #hud #goal, body.touch:not([data-ha=task]) #hud #ctask, body.touch:not([data-ha=song]) #hud #np { visibility:hidden; }
+body.touch #hud #np { gap:10px; padding:5px 12px 5px 5px; border-radius:6px; transition:opacity .3s; }
+body.touch #hud #np img { width:42px; height:42px; }
+body.touch #hud #np b { font-size:17px; letter-spacing:.06em; }
+body.touch #hud #ctask { padding:6px 10px 7px; text-align:left; }
+body.touch #hud #ctask small { justify-content:flex-start; }
+body.touch #hud #navcard { padding:6px 10px 6px 6px; }
+body.touch[data-hb=nav] #hud #navcard { top:var(--hrow, 138px); }
+
+/* notices in the middle: the most important one alone */
+body.touch[data-hn=unlock] :is(#zprompt,#cprompt,#rp-offer), body.touch[data-hn=zoo] :is(#cprompt,#rp-offer), body.touch[data-hn=prompt] #rp-offer { visibility:hidden; pointer-events:none; }
+
+/* ---- the buttons: gears only when the driver shifts ---- */
+body.touch.autobox #touch :is([data-k=up],[data-k=down]) { display:none; }
+body.touch #hud #tacho.bar { width:130px; height:auto; aspect-ratio:480/200; }
+
+@media (orientation:portrait) {
+	body.touch #hud #mode { left:var(--hm); top:62px; width:var(--hw); min-width:0; transform:none; padding:5px 10px 7px; border-radius:6px; }
+	body.touch #hud #mode i { line-height:1.3; }
+	body.touch:not([data-ha=mode]) #hud #mode { visibility:hidden; }
+	body.touch #achn#achn { left:var(--hm); top:62px; max-width:var(--hw); }
+	body.touch.achn-on #hud :is(#xpchip,#street) { opacity:1 !important; }
+	body.touch #hud #tlnbar { top:154px; }
+	body.touch #hud #pop { top:36%; width:92vw; }
+	body.touch #hud #cprompt, body.touch #hud #zprompt { width:max-content; max-width:calc(100vw - 20px); box-sizing:border-box; }
+	body.touch #acprompt { top:154px; }
+	body.touch #drone#drone:not([data-m=pilot]) .dr-top { top:154px; }
+	body.touch #drone#drone:not([data-m=pilot]) .dr-pads { top:198px; }
+	/* the dial or the strip over the steering track, never on the car; higher when the gear buttons are out */
+	body.touch #hud #tacho { left:var(--hm); right:auto; bottom:138px; transform:none; }
+	body.touch #hud #tacho:not(.bar) { width:112px; height:112px; }
+	body.touch #touch [data-k=up] { right:132px !important; bottom:134px !important; width:48px !important; height:48px !important; }
+	body.touch #touch [data-k=down] { right:186px !important; bottom:134px !important; width:48px !important; height:48px !important; }
+	body.touch:not(.autobox) #hud #tacho { bottom:190px; }
+}
+@media (orientation:landscape) {
+	body.touch { --hw:min(250px, 32vw); }
+	body.touch #touch #steer { width:min(36vw, 300px); }
+	body.touch #hud #tacho.bar { left:50%; bottom:6px; transform:translateX(-50%); }
+	body.touch :is(#cprompt,#zprompt) .tx p { max-width:calc(100vw - 2 * var(--hw) - 200px); }
+}
+body.view-settings.touch #hud #tacho.bar { left:50%; transform:translateX(-50%); }
+/* on its side: what stands in the top centre keeps between the left column and the map */
+@media (orientation:landscape) {
+	body.touch #hud :is(#mode,#toast) { width:max-content; min-width:0; max-width:calc(100vw - 2 * var(--hw) - 50px); box-sizing:border-box; }
+	body.touch #hud #toast { text-align:center; }
+}
+@media (orientation:landscape) and (max-width:760px) { body.touch :is(#cprompt,#zprompt) .tx p { display:none; } }

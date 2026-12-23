@@ -37,7 +37,7 @@ const FADE = 0.5; // seconds a mark takes to come and go: it used to stand there
 const LABEL = { view: 110, event: 110, goal: 110, place: 180 }; // labels beyond these distances are not drawn
 const NEAR_FULL = 110; // closer than this: the full label (kind, distance, name, what to do)
 const PLACE_FULL = 40; // an everyday place says what to do there only this close; before that its icon and name
-const MAX_LABELS = 4, MAX_PLACES = 3;
+const MAX_LABELS = matchMedia( '(pointer: coarse)' ).matches ? 2 : 4, MAX_PLACES = matchMedia( '(pointer: coarse)' ).matches ? 1 : 3; // a phone: fewer (23 Dec 2026)
 
 // One material, one program and one draw call for a mark (it was three: beam, disc, ring). `part`: 0 the beam (a quad turned to
 // the camera, never thinner than about two pixels), 1 the diamond on it, 2 the curtain, 3 the ring, 4 the disc inside it.
