@@ -7211,6 +7211,8 @@ async function navNearest( kind ) {
 // every 24; its centre sits on whole pixels of the map, so a new picture lies exactly over the old one; the tiles round the car
 // are drawn ahead of need; a tile that comes in redraws it only when the picture was waiting for one; and it follows the
 // car as drawn (`vpos`), not the physics' 120 steps a second.
+// what the marks on the ground (src/beacons.js placeList) need from here: the food places, and which food places and workshops are found
+game.foodList = () => career.food; game.placeFound = { food: career.found.food, shop: shopsSeen };
 const miniStamp = () => game.found.tokens.size + ',' + game.found.fuel.size + ',' + game.found.wash.size + ',' + game.found.charge.size + ',' + shopsSeen.size + ',' + career.found.food.size + ',' + game.found.views.size + ',' + crates.owned.size;
 function renderMinimap( dt ) {
 

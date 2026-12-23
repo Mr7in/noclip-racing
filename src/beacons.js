@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { t } from './i18n.js';
 import SJ from './street-jumps.json';
 import { KINDS, kindCol, kindIcon } from './kinds.js';
+import { STATIONS } from './fuel-stations.js';
+import { CHARGERS } from './charge-stations.js';
+import { WASHES } from './wash.js';
+import { WORKSHOPS } from './workshops.js';
 
 // Light pillars and their labels (Martin, 9 Dec 2026: "every pillar was yellow or blue and empty, you could not tell what it
 // was; give each kind its own colour and write on it what it is and what to do, the way games do it").
@@ -19,18 +23,21 @@ import { KINDS, kindCol, kindIcon } from './kinds.js';
 //  - `beam`: where the player is being sent (Polt's order, an onboarding step), every viewpoint within VIEW_SHOW (one already found
 //    is paler) and every event start within EVENT_SHOW. (The first version, some hours old, had beams only at viewpoints not found
 //    yet: Martin has found 32 of 35 and saw no pillar anywhere, 23 Dec 2026.)
-//  - `ring` only: the car football start under the arena's roof;
-//  - nothing: fuel stations, food places (their marks on the maps do it), also when they are the "next" suggestion.
+//  - `ring` only, with a small label (icon and name): the everyday places, within PLACE_SHOW, the nearest PLACE_MAX of them: fuel
+//    stations (chargers in an electric car), food places, car washes, workshops. No beam, so nothing of them over the roofs
+//    (Martin, 23 Dec 2026: with nothing at all there "the activities stay hidden, the map is too empty"). Also the car football
+//    start under the arena's roof.
 // Colours by kind: src/kinds.js. Labels are HTML projected from the mark (crisp text, the menu's font, no texture per name).
 
 const BEAM_H = 85, HEAD = 4; // the beam's height; the diamond over its top
-const VIEW_SHOW = 800, EVENT_SHOW = 500, SENT_SHOW = 4000, RING_SHOW = 150;
+const VIEW_SHOW = 800, EVENT_SHOW = 800, SENT_SHOW = 4000, RING_SHOW = 150, PLACE_SHOW = 300, PLACE_MAX = 8;
 const FADE = 0.5; // seconds a mark takes to come and go: it used to stand there from one frame to the next
 // Martin, 9 Dec 2026 (after the first try): labels from far away and many at once got in the way of driving. Now a label
 // appears only when the car is about 100 m from its pillar, at most two at a time; far away the coloured pillar says enough.
-const LABEL = { view: 110, event: 110, goal: 110 }; // labels beyond these distances are not drawn
+const LABEL = { view: 110, event: 110, goal: 110, place: 180 }; // labels beyond these distances are not drawn
 const NEAR_FULL = 110; // closer than this: the full label (kind, distance, name, what to do)
-const MAX_LABELS = 2;
+const PLACE_FULL = 40; // an everyday place says what to do there only this close; before that its icon and name
+const MAX_LABELS = 4, MAX_PLACES = 3;
 
 // One material, one program and one draw call for a mark (it was three: beam, disc, ring). `part`: 0 the beam (a quad turned to
 // the camera, never thinner than about two pixels), 1 the diamond on it, 2 the curtain, 3 the ring, 4 the disc inside it.
@@ -100,6 +107,7 @@ export class Beacons {
 		this.mat = markMat();
 		this.geo = { beam: markGeo( true ), ring: markGeo( false ) };
 		this.views = []; this.events = [];
+		this.places = null; this.placeOn = new Map(); this.placeFree = []; this.placeT = 0; // everyday places: a list, and a few meshes that go round
 		this.goal = null; this.goalG = null; this.hot = null;
 
 	}
@@ -158,11 +166,66 @@ export class Beacons {
 
 	}
 
+	// every everyday place: { kind, k, x, z, s (the ring's size), name }; where the car stops, or before the door it drives into
+	placeList() {
+
+		const out = [], food = this.g.foodList ? this.g.foodList() : [];
+		if ( ! food.length ) return null; // not in yet
+		for ( const q of STATIONS ) out.push( { kind: 'fuel', k: q.k, x: q.x, z: q.z, s: 0.8, name: q.chain } );
+		for ( const q of CHARGERS ) out.push( { kind: 'charge', k: q.k, x: q.x, z: q.z, s: 0.55, name: q.brand } );
+		for ( const q of WASHES ) { const a = q.t === 0 ? - q.l / 2 - 4.5 : 0; out.push( { kind: 'wash', k: q.k, x: q.x + q.ux * a, z: q.z + q.uz * a, s: 0.55, name: q.n } ); }
+		for ( const q of WORKSHOPS ) out.push( { kind: 'shop', k: q.k, x: q.x - q.ux * 5.5, z: q.z - q.uz * 5.5, s: 0.55, name: q.n } );
+		for ( const q of food ) out.push( { kind: 'food', k: q.k, x: q.x, z: q.z, s: 0.6, name: q.name } );
+		return out;
+
+	}
+
+	updatePlaces( p, t, dt, off ) {
+
+		const G = this.g, on = this.placeOn;
+		if ( off ) { for ( const m of on.values() ) { m.a = 0; m.g.visible = false; } return; }
+		if ( ( this.placeT -= dt ) <= 0 ) {
+
+			this.placeT = 0.4;
+			if ( ! this.places && ! ( this.places = this.placeList() ) ) return;
+			const own = this.own && this.goal, near = [];
+			for ( const q of this.places ) {
+
+				q.d = Math.hypot( q.x - p.x, q.z - p.z );
+				if ( q.d > PLACE_SHOW || q.kind === ( G.ev ? 'fuel' : 'charge' ) ) continue; // what this car runs on, like the minimap
+				if ( own && Math.hypot( q.x - own.x, q.z - own.z ) < 12 ) continue; // Polt's or a step's beam stands there
+				near.push( q );
+
+			}
+
+			near.sort( ( a, b ) => a.d - b.d ); near.length = Math.min( near.length, PLACE_MAX );
+			for ( const [ q, m ] of on ) m.want = near.includes( q );
+			for ( const q of near ) if ( ! on.has( q ) ) {
+
+				const m = this.placeFree.pop() || this.pillar( q.kind, false, 0, 0, 0 );
+				m.a = 0; m.want = true; m.yt = - 9; m.g.scale.set( q.s, 0.6, q.s ); on.set( q, m );
+
+			}
+
+		}
+
+		for ( const [ q, m ] of on ) {
+
+			this.show( m, m.want, false, dt );
+			if ( ! m.want && m.a <= 0 ) { on.delete( q ); this.placeFree.push( m ); continue; }
+			const f = G.found[ q.kind ] || ( G.placeFound && G.placeFound[ q.kind ] ); // food and workshops: main.js
+			this.paint( m, q.kind, !! f && f.has( q.k ) );
+			if ( t - m.yt > 2 ) { m.yt = t; m.g.position.set( q.x, G.world.ground( q.x, q.z, G.world.height( q.x, q.z ) + 30 ), q.z ); }
+
+		}
+
+	}
+
 	// out of the picture while a replay is filmed (a long lens looked straight through one); update() brings the rest back
 	hide( on ) {
 
 		const g = this.goalG;
-		if ( on ) { this.goalWas = !! g && g.g.visible; for ( const P of [ ...this.views, ...this.events, ...( g ? [ g ] : [] ) ] ) P.g.visible = false; }
+		if ( on ) { this.goalWas = !! g && g.g.visible; for ( const P of [ ...this.views, ...this.events, ...this.placeOn.values(), ...( g ? [ g ] : [] ) ] ) P.g.visible = false; }
 		else if ( g && this.goalWas ) g.g.visible = true;
 
 	}
@@ -200,6 +263,7 @@ export class Beacons {
 		const G = this.g, p = G.vehicle.pos, t = G.t, run = !! G.run, shot = !! ( G.cine && G.cine.shot );
 		const dt = Math.max( 0, Math.min( 0.1, t - ( this.t0 ?? t ) ) ); this.t0 = t;
 		const step = !! ( this.hot && this.hot.step );
+		this.updatePlaces( p, t, dt, run || shot );
 		for ( const v of this.views ) {
 
 			const d = Math.hypot( v.x - p.x, v.z - p.z ), sent = step && ! v.done && this.isHot( { kind: 'view', i: v.i } );
@@ -238,6 +302,14 @@ export class Beacons {
 				if ( ! v.g.visible ) continue;
 				const d = Math.hypot( v.x - p.x, v.z - p.z );
 				if ( d < LABEL.view ) out.push( { x: v.x, y: v.g.position.y, z: v.z, kind: 'view', done: v.done, title: v.name, act: KINDS.view.act, d, hot: this.isHot( { kind: 'view', i: v.i } ), max: LABEL.view } );
+
+			}
+
+			for ( const [ q, m ] of this.placeOn ) {
+
+				if ( ! m.g.visible ) continue;
+				const d = Math.hypot( q.x - p.x, q.z - p.z );
+				if ( d < LABEL.place ) out.push( { x: q.x, y: m.g.position.y, z: q.z, kind: q.kind, done: m.done, title: q.name, act: KINDS[ q.kind ].act, d, hot: false, place: true, max: LABEL.place } );
 
 			}
 
@@ -311,18 +383,20 @@ export class BeaconLabels {
 		const text = this.T <= 0; // words (distance) change at most 5 x a second
 		if ( text ) this.T = 0.2;
 		const W = innerWidth, H = innerHeight;
-		items.sort( ( a, b ) => ( b.hot - a.hot ) || a.d - b.d );
+		items.sort( ( a, b ) => ( b.hot - a.hot ) || ( a.place ? 1 : 0 ) - ( b.place ? 1 : 0 ) || a.d - b.d ); // an everyday place never pushes out a race or a viewpoint
 		const placed = [];
-		let n = 0;
+		let n = 0, places = 0;
 		for ( const q of items ) {
 
 			if ( n >= MAX_LABELS ) break;
+			if ( q.place && places >= MAX_PLACES ) continue;
 			// fade: out close up (you are there and the start prompt speaks) and towards the far limit
 			const a = Math.min( 1, ( q.d - 14 ) / 16, ( q.max - q.d ) / 25 );
 			if ( a <= 0.02 ) continue;
-			const full = q.d < NEAR_FULL;
+			const full = q.d < ( q.place ? PLACE_FULL : NEAR_FULL );
 			this.v.set( q.x, q.y + 4.5, q.z ).project( camera ); // low on the pillar, near the ground: not in the middle of the view
 			if ( this.v.z > 1 || this.v.z < - 1 || Math.abs( this.v.x ) > 1.15 || Math.abs( this.v.y ) > 1.15 ) continue;
+			if ( q.place ) places ++;
 			const L = this.el( n ++ );
 			const key = q.kind + ( q.done ? 'd' : '' ) + ( full ? 'f' : 'c' ) + ( q.hot ? 'h' : '' ) + q.title;
 			if ( key !== L.key ) {
