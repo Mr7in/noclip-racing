@@ -99,7 +99,7 @@ export class Wash {
 		this.ray = new THREE.Raycaster(); this._m = new THREE.Matrix4(); this._p = new THREE.Vector3(); this._q = new THREE.Vector3();
 		this.hud = null; this.jet = null; this.hiss = null;
 		// the pay terminal by a drive-through's way in, one model for all of them (scripts/models/build-washterm.mjs)
-		{ const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder ); this.term = L.loadAsync( './models/washterm.glb' ).then( g => { g.scene.traverse( o => { if ( o.isMesh ) { o.castShadow = true; o.material.metalness = 0; o.material.roughness = 0.5; } } ); return g.scene; } ).catch( () => null ); }
+		{ const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder ); this.term = L.loadAsync( './models/washterm.glb' ).then( g => { g.scene.traverse( o => { if ( o.isMesh ) { o.material.metalness = 0; o.material.roughness = 0.5; } } ); return g.scene; } ).catch( () => null ); }
 		this.hook();
 		addEventListener( 'pointermove', e => { if ( this.gun ) this.aim.set( e.clientX / innerWidth * 2 - 1, - ( e.clientY / innerHeight * 2 - 1 ) ); } );
 		addEventListener( 'pointerdown', e => { if ( this.gun && ! ( e.target && e.target.closest && e.target.closest( '#coinhud' ) ) ) this.aim.set( e.clientX / innerWidth * 2 - 1, - ( e.clientY / innerHeight * 2 - 1 ) ); } );
@@ -227,8 +227,8 @@ export class Wash {
 
 			}
 
-			// the pay terminal on the driver's side of the way in (public/models/washterm.glb), the screen towards the car
-			if ( term ) { const lc = L[ 0 ] - DW / 2 - 0.8, t = term.clone(), [ x, z ] = at( - HL - 2.3, lc ); t.position.set( x, gy( - HL - 2.3, lc ) - 0.05, z ); t.rotation.y = yaw + Math.PI / 2; extras.push( t ); box( 0.7, 1.7, 0.85, - HL - 2.3, lc, y0 - 0.3, mDark, true ).visible = false; }
+			// the pay terminal on the driver's side of the way in (public/models/washterm.glb), the screen towards the car; a small thing: only near, no shadow pass
+			if ( term ) { const lc = L[ 0 ] - DW / 2 - 0.8, t = term.clone(), [ x, z ] = at( - HL - 2.3, lc ); t.position.set( x, gy( - HL - 2.3, lc ) - 0.05, z ); t.rotation.y = yaw + Math.PI / 2; t.traverse( o => { if ( o.isMesh ) { o.userData.detail = 1; o.castShadow = false; } } ); t.userData.detail = 1; extras.push( t ); box( 0.7, 1.7, 0.85, - HL - 2.3, lc, y0 - 0.3, mDark, true ).visible = false; }
 			// a signal by the way in: green when the wash is free
 			{ const lc = L[ 0 ] - DW / 2 - 0.5; box( 0.12, 2.4, 0.12, - HL - 0.6, lc, y0, mFrame, true, true ); box( 0.2, 0.5, 0.26, - HL - 0.6, lc, y0 + 2.4, mDark, false, true ); const lamp = box( 0.04, 0.16, 0.16, - HL - 0.72, lc, y0 + 2.58, new THREE.MeshBasicMaterial( { color: 0x3cff6a } ), false, true ); live.add( lamp ); it.signal = lamp; }
 
