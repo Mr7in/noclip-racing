@@ -670,3 +670,12 @@ paths:
 - Checked: six views and lamps (carcheck), cockpit poses, the icon; **the real game headless** (map fetched): the van stands in its bay
   seen from the lane, driving up swaps the car, the achievement fires, the chase view in the garage and on the street. npm test.
   Not checked: a drive with the physics by hand, the sound by ear, FPS on a device, a pad, a phone.
+
+## The Vandura is the television van, not the stock one (24 Dec 2026)
+- Martin, asked whether the real 165 hp van should be livelier: "peab olema jah telesarja paugupill". vehicle.js: a built 350 (about
+  385 hp, 570 Nm, 6 100 rpm), 3.73 axle with a limited slip (0.4), grip 0.86, `wheelie` 0.6, `popRpm` 2600 (bangs on every lift);
+  engine voice with a hot cam's lope, short side pipes, pops 0.5. drive-test: 0-100 in 5.0 s, 200 km/h on the limiter in third.
+- Grip 0.86, lsd 0.4 and arb [ 12000, 12000 ] are what the handbrake turn needs on this wheelbase (bar 18.3 deg; it gets 18):
+  more grip or a tighter differential and the tail no longer comes round (13 deg at grip 0.95).
+- PI: the floor of 100 in scripts/pi/build.mjs stays but no car is on it now. pi-parts.js row from `node scripts/pi/parts.mjs vandura`.
+- The lines above about the stock spec (165 hp, 10.4 s, PI 100) are history. Not checked: a drive by hand, the sound by ear.

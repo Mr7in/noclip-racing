@@ -1,10 +1,10 @@
 // Made by scripts/pi/build.mjs from the game's physics; do not edit by hand. Used by the game and the worker.
 export const STOCK_PI = {
-	vandura: 100,
 	omega: 475,
 	golf2: 500,
+	vandura: 531,
 	golf4: 583,
-	batmobile: 633,
+	batmobile: 632,
 	coupe: 665,
 	evo190: 671,
 	touring: 716,

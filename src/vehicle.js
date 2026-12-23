@@ -107,12 +107,13 @@ export const CAR_SPECS = [
 	// (TH400: 2.48 / 1.48 / 1.00) on a 3.08 axle. 6.6 m long, about 1 800 kg (glass-fibre body), 52 % on the nose, Mickey Thompson
 	// tyres. Hidden: not in the garage until a player finds it parked on the map (src/secret.js). popRpm: it backfires on
 	// every lift from 2 300 rpm (others from 3 600): the bangs out of the tail's nozzle are its sound (Martin, 13 Dec 2026).
-	// GMC Vandura G-15 (1983), the second secret car (Martin, 23 Dec 2026): the long 125 in van with the 5.7 l small-block (LS9, one
-	// four-barrel), 165 hp net @ 3800 and 373 Nm @ 1600, THM350 three-speed automatic 2.52 / 1.52 / 1.00 on a 3.08 axle with an open
-	// differential, about 1 900 kg with the bull bar, the roof spoiler and the spare; ~55 % on the nose. As the real van: slow off the
-	// line, tall and soft, a lot of frontal area (0-100 in about 13 s, 160 km/h). camBack / camUp: main.js moves the chase views back and up.
-	{ id: 'vandura', name: 'GMC Vandura (1983)', drive: 'rwd', camBack: 1.6, camUp: 0.5, split: 0, mass: 1900, axle: [ 1.43, - 1.745 ], track: 0.898, r: 0.336, turbo: false, redline: 4400, limit: 4800, final: 3.08, gears: [ 2.52, 1.52, 1.0 ],
-		curve: [ [ 800, 335 ], [ 1600, 373 ], [ 2400, 366 ], [ 3200, 338 ], [ 3800, 309 ], [ 4400, 262 ], [ 4800, 225 ] ], hp: 165, grip: 0.84, lsd: 0.15, cda: 0.85, arb: [ 13000, 8000 ], arc: { aGrip: 16.4, aDrift: 10.5, b0: 25, b1: 20, power: 1.3, powerDrift: 1 } },
+	// GMC Vandura G-15 (1983), the second secret car (Martin, 23 Dec 2026). First built as the stock van (165 hp, 0-100 in 10.4 s);
+	// Martin, 24 Dec 2026: "peab olema telesarja paugupill". So the television van, not the showroom one: the 350 small-block built
+	// up (big four-barrel, hot cam, headers into the side pipes: about 385 hp, 570 Nm), THM350 three-speed 2.52 / 1.52 / 1.00 on a
+	// 3.73 axle with a limited slip, 1 900 kg, ~55 % on the nose, wide tyres. It bangs out of the side pipes on every lift (popRpm).
+	// Still a tall brick: a lot of frontal area. camBack / camUp: main.js moves the chase views back and up.
+	{ id: 'vandura', name: 'GMC Vandura (1983)', drive: 'rwd', camBack: 1.6, camUp: 0.5, popRpm: 2600, split: 0, mass: 1900, axle: [ 1.43, - 1.745 ], track: 0.898, r: 0.336, turbo: false, redline: 5800, limit: 6100, final: 3.73, gears: [ 2.52, 1.52, 1.0 ],
+		curve: [ [ 800, 420 ], [ 2000, 520 ], [ 3000, 560 ], [ 3800, 570 ], [ 4600, 545 ], [ 5200, 510 ], [ 5800, 455 ], [ 6100, 410 ] ], hp: 385, grip: 0.86, lsd: 0.4, cda: 0.8, arb: [ 12000, 12000 ], wheelie: 0.6, arc: { aGrip: 16.4, aDrift: 10.5, b0: 25, b1: 20, power: 1.3, powerDrift: 1 } },
 	{ id: 'batmobile', name: 'Batmobile (1989)', drive: 'rwd', popRpm: 2300, split: 0, mass: 1800, axle: [ 1.865, - 2.02 ], track: 0.895, r: 0.43, turbo: false, redline: 5800, limit: 6100, final: 3.08, gears: [ 2.48, 1.48, 1.0 ],
 		curve: [ [ 800, 400 ], [ 2000, 500 ], [ 3000, 545 ], [ 3600, 560 ], [ 4500, 530 ], [ 5200, 480 ], [ 6100, 400 ] ], hp: 380, grip: 0.95, lsd: 0.5, cda: 0.58, arb: [ 16000, 9000 ], arc: { aGrip: 16.4, aDrift: 10.5, b0: 25, b1: 20, power: 1.3, powerDrift: 1 } },
 	// Ford Fiesta WRC (M-Sport, 2017 to 2019): 1.6 turbo on a 36 mm restrictor, 380 hp, six-speed sequential.
