@@ -2,6 +2,7 @@
 // Maa-amet photo map, with their screenshots and states. Accounts on the worker's ROBOT_USERS list only (GET /api/dev/*).
 // Kept apart from the game: no three.js, no world. The tile maths are the same as src/map.js TileMap.
 
+import AREA from '../scripts/area.json'; // the play area's border, [ E, N ]: the same file the game's wall is built from (src/area.js)
 import { makeViews } from './devviews.js'; // the second layer: the viewpoints
 
 const ORIGIN_E = 542000, ORIGIN_N = 6589000;
@@ -80,6 +81,14 @@ function draw() {
 		ctx.drawImage( t.img, ( e0 - view.E ) * k + W / 2, ( view.N - n1 ) * k + H / 2, tileM * k + 0.5, tileM * k + 0.5 );
 
 	}
+
+	// the play area: dimmed outside, the border itself a dashed line
+	ctx.beginPath();
+	AREA.forEach( ( [ E, N ], i ) => { const [ px, py ] = toPx( E - ORIGIN_E, ORIGIN_N - N ); i ? ctx.lineTo( px, py ) : ctx.moveTo( px, py ); } );
+	ctx.closePath();
+	ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 6; ctx.stroke();
+	ctx.strokeStyle = '#ff5b4a'; ctx.lineWidth = 3; ctx.setLineDash( [ 12, 7 ] ); ctx.stroke(); ctx.setLineDash( [] );
+	ctx.rect( - 10, - 10, W + 20, H + 20 ); ctx.fillStyle = 'rgba(8,10,16,.5)'; ctx.fill( 'evenodd' );
 
 	if ( layer === 'views' ) { views.draw( ctx, W, H ); return; }
 

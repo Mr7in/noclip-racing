@@ -518,6 +518,7 @@ Scope, Martin's decisions and what is still to do: project doc `claude/laane-lai
 - Martin: the points stand in random places and the flights look the wrong way or stick behind houses; he corrects them on the work map. The tab "Huvipunktid" (src/devviews.js) shows all 35 with today's
   flight; he drags the pillar, the camera and "vaatab siia", sets the heights, comments, marks ok / muuda / kustuta, adds new ones. Every change is a row in D1 `devviews` (id = index in poi-data.json `views`,
   or n<time> for a new one; d = JSON { st, x, z, cam: [ x, z, h ], aim: [ x, z, h ], name, note }, h over the ground). **Nothing in the game reads it**: read the rows, build from them, then delete the rows done.
+- The page draws the play area's border from scripts/area.json (dimmed outside), on both tabs; a new area shows by itself.
 - Why most flights end wrong: main.js `cine` starts looking at the view's target but turns 1.9 rad (109 degrees) round the car, so its last and widest picture looks away from it; and for 17 of the points the target
   is only the Old Town, kilometres off. Players' found lists go by index: never delete or reorder rows of `views`, retire a point in place.
 - Pictures: `python3 scripts/poi/flights.py OUT [index ...]` (vite on 5173) -> public/dev-views/<index>.webp. Remarks: src/devviews-data.json (by eye, from the pictures).

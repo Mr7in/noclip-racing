@@ -43,6 +43,8 @@ h1 b{color:var(--focus)}
 .btn.primary{background:var(--focus);color:var(--on)}
 .btn.cur{outline:2px solid var(--focus);outline-offset:-2px}
 #tools{position:absolute;left:12px;top:12px;display:flex;gap:6px}
+#key{position:absolute;right:12px;bottom:12px;background:rgba(11,14,21,.88);padding:6px 10px;font:600 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.05em;pointer-events:none}
+#key i{display:inline-block;width:26px;border-top:3px dashed #ff5b4a;margin-right:8px;vertical-align:middle}
 #msg{position:absolute;inset:0;display:none;place-items:center;background:var(--bg);z-index:5;text-align:center;padding:24px}
 #msg div{max-width:420px}
 #form{position:absolute;left:12px;bottom:12px;width:340px;background:var(--s1);border:1px solid var(--line);padding:12px;display:none}
@@ -65,6 +67,7 @@ h1 b{color:var(--focus)}
   <div id="mapwrap">
     <canvas id="map"></canvas>
     <div id="tools"><button class="btn" id="add">+ Märgi kaardilt</button><button class="btn" id="fit">Kõik vaatesse</button><a class="btn" href="/">Mängu</a></div>
+    <div id="key"><i></i>Mängu piir</div>
     <div id="form">
       <div class="sub" id="f-where"></div>
       <div class="chips" id="f-kind"></div>
