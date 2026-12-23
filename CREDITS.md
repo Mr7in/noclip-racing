@@ -45,6 +45,12 @@
   - "Low-Poly General Cargo Vessel (Game Ready)" by muyayaconcept, https://sketchfab.com/3d-models/ce2f9b812db24421b0b2dcd5bb68536a
   - "Bulk Carrier - TFCC HERITAGE - IBEE Corp" by Gwenael_Herve, https://sketchfab.com/3d-models/e78b4f1fdc094a63bb7d6c24d8e7e7dd
   - "Container Ship" by lavawave, https://sketchfab.com/3d-models/4f7cf10593824061bfe2e36ffd823cde
+- Quarry machines in the Harku quarry (Sketchfab, all CC BY 4.0; each thinned, the textures turned into vertex colours, the moving ones cut into rigid parts that keep their author's animation):
+  - "Excavator Animation" by tori1243, https://sketchfab.com/3d-models/940258497f9f4eba9710bb359a9e777e
+  - "JCB 435B Loader" by yusufes, https://sketchfab.com/3d-models/8438e782f8fd4b2db7a75963914d7984
+  - "KOMATSU HD-465-7EO" by drcrazzie, https://sketchfab.com/3d-models/2bf4dcd62e484f01bcb446af263bd65c
+  - "Bulldozer" by RobbyHollister, https://sketchfab.com/3d-models/2137d93b5a804161bc65b44d583aa68e
+  - "Quarry Conveyor system Kit" by dumokanart, https://sketchfab.com/3d-models/badf50e9d6ea47ac814e1cae037799ed
 - Team logos of Team-O Racing (team-o.racing), EST1 Racing (est1racing.com) and Stickit (stickit.ee) belong to those teams; shown on their flags, tents and transporters in the paddocks.
 - Tuning shop wheels (Sketchfab, all CC BY 4.0; simplified, scaled to each car, tyres and brakes made by the game, makers' names and marks taken off):
   - Apex SW8: "Spoon SW388 (Low&High Poly)" by TinoD2, https://sketchfab.com/3d-models/069b86d4b4a2492e92eb3349805479f9

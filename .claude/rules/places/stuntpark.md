@@ -3,6 +3,9 @@ paths:
   - "src/stuntpark.js"
   - "src/stuntpark-data.json"
   - "scripts/stuntpark/**"
+  - "src/quarry-works.js"
+  - "src/quarry-works-data.json"
+  - "scripts/models/build-quarry.mjs"
 ---
 
 # Harku stuntpark
@@ -84,3 +87,43 @@ paths:
   (`site.tape`, about 380 posts). **Tyres**: raceway sites take `marks` = single stacks [ x, z, colour 0..3 ] (raceway.js: black,
   white, black, red); they fly like every tyre stack. A white stack each side of every toe, a red one beside every lip, the slalom
   posts and the inside of the course's turns.
+
+## The working quarry: machines, the crushing plant, stockpiles, site cabins (23 Dec 2026)
+- Martin: "too much empty ground in the quarry, bring life into it: quarry machines and mining equipment from Sketchfab, little
+  mining houses; could we get a machine to move?" Project doc `claude/harku-karjaari-tehnika.md`.
+- **A layer of its own, tier 3 (Kõrge) and up** (src/quarry-works.js `MIN_TIER`): the map's detail was frozen (map constitution, the
+  floor was `ok: false` that day), and new detail may come only as a layer tiers 0 and 2 do not load. Below tier 3 nothing is
+  fetched, drawn or hooked: no piles, no solids. So the floor differs by tier there; nothing of it is in a jump's lane.
+- **Where**: scripts/stuntpark/works.py -> src/quarry-works-data.json. Positions are picked by hand on the park's ground raster in
+  the three parts of the floor no jump uses; the script only checks (on the floor, 4 m from its edge, out of every jump's lane 120 m
+  before the toe to 175 m past the lip, 12 m from the course, pillars, containers and the way in, 25 m from the paddock and the
+  stands) and fails with `bad` over 0. Run it again after plan.py moves a jump.
+  North-west bay: a dig at the north face (excavator, rock pile behind it, a dumper in front), the crushing plant (feed pile, the
+  wheel loader's Y, a tracked jaw crusher, two stacking conveyors onto two stockpiles), the site cabins north of the way in (an
+  office two cabins high with its stair, two more cabins, a toilet, the diesel tank, a parked dumper and loader). Middle, north
+  side: a second dig, two stockpiles. North-east: a stockpile, a loader, a dumper, a cabin. Stacks of cut limestone blocks.
+  All of it is a plausible working quarry (L1, a guess), not Harku's real plant.
+- **Models**: `node scripts/models/build-quarry.mjs` -> public/models/quarry.glb (245 kB). Five Sketchfab models, all CC BY
+  (CREDITS.md), fetched with the Sketchfab MCP to Martin's Downloads\karjaar: tori1243's excavator (11 000 triangles), yusufes'
+  JCB 435B loader (9 000), drcrazzie's Komatsu HD465 (7 400), RobbyHollister's "Bulldozer" (it is a wheel loader, 6 200),
+  dumokanart's conveyor kit (the assembled one without legs, 3 400). As the ships: colours in the vertices, flat-shaded.
+  A moving model keeps the file's node tree with one mesh on every node that moves, and the author's clip (rotations only) under
+  the machine's name; the JCB's skin is cut into rigid parts, one a bone. Check sheet: `npx vite --port 5199`,
+  `python3 scripts/models/quarry-check.py out_ '[{"only":"loader","dist":15,"t":2.4}]'`.
+  Gotchas: colours rounded in even linear steps turned dark tyres and tracks maroon and green (rounded on a square-root scale
+  now); `simplifySloppy` wants a target divisible by 3; the file's positions are quantised under each node's own matrix, so a
+  node goes into the scene whole, never its bare geometry. Not used: "Stone Crusher AO" (a medieval wooden one), the Portacabin
+  (648 nodes for a box): the crusher, cabins, toilet, tank and blocks are built in code.
+- **What moves** (only within 420 m of the place): the excavators loop their clip (swing 180 degrees, dig behind, swing back
+  over the dumper; the clip's drive forward is dropped); the wheel loader drives a Y (two quadratic curves from the turning
+  point: to the feed pile, to the crusher's hopper; `STEPS` seconds a step), the game turns its tyres by the metres driven and
+  bends its joint by the turn, the clip is scrubbed by hand (0..0.9 s scoop, to 2.2 s arms up, 4.8..5.6 s tip, to 6.65 s down);
+  stones ride the belts and fall on the piles (one instanced mesh).
+- **Physics**: piles are ground (ground / surface 7 / plane hooks; a cone at 31 degrees with a rounded top: a car drives up and
+  over). Cabins, the crusher, standing machines, the tank and blocks are boxes in one BVH (closest / raycast). The loader is a
+  box that moves with it, answered in the closest hook (a point inside goes out through the nearest side). Conveyors and the
+  excavator's arm are not solid.
+- Machines are models within 520 m of their place, plain yellow boxes beyond. Cost measured headless on tier 4 with the car
+  50 m south of the plant: 140 -> 148 draw calls, 311 000 -> 362 000 triangles.
+- Not done: sounds (engines, the crusher, a reversing beeper), dust, tracks that turn, a dumper that drives, the kit's own
+  conveyor legs. Not checked: a real GPU, Martin's own drive, a hit on the moving loader at speed.

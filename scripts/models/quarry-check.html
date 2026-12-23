@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>quarry.glb check</title><style>body{margin:0;background:#9fb4c8}canvas{display:block}</style>
+<script type="module">
+// Check sheet for public/models/quarry.glb (scripts/models/build-quarry.mjs): npx vite --port 5199, open /scripts/models/quarry-check.html
+// window.shot( { t: clip seconds, az, el, dist, only } ) poses the clips and the camera; window.ready is true when the file is in.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const R = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: true } ); R.setSize( innerWidth, innerHeight ); document.body.appendChild( R.domElement );
+const scene = new THREE.Scene(); scene.background = new THREE.Color( 0x9fb4c8 ); const cam = new THREE.PerspectiveCamera( 35, innerWidth / innerHeight, 0.5, 500 );
+scene.add( new THREE.HemisphereLight( 0xcfe2ff, 0x8a7f6a, 1.6 ) ); const sun = new THREE.DirectionalLight( 0xffffff, 2.2 ); sun.position.set( 3, 8, 5 ); scene.add( sun );
+const g = new THREE.GridHelper( 80, 80, 0x444444, 0x777777 ); scene.add( g );
+const ax = new THREE.AxesHelper( 3 ); scene.add( ax );
+const mat = new THREE.MeshLambertMaterial( { vertexColors: true, flatShading: true, side: THREE.DoubleSide } );
+const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder );
+let mixers = [], roots = {};
+L.load( '/models/quarry.glb', o => {
+	let x = - 26;
+	for ( const name of [ 'excavator', 'loader', 'dumper', 'loader2', 'conveyor' ] ) {
+		const n = o.scene.getObjectByName( name ), grp = new THREE.Group(); grp.add( n ); const st = o.scene.getObjectByName( name + '_still' ); if ( st ) grp.add( st );
+		grp.traverse( m => { if ( m.isMesh ) m.material = mat; } );
+		grp.position.set( x, 0, 0 ); x += name === 'loader2' ? 16 : 12; scene.add( grp ); roots[ name ] = grp;
+		const clip = o.animations.find( a => a.name === name ); if ( clip ) { const mx = new THREE.AnimationMixer( grp ); mx.clipAction( clip ).play(); mixers.push( mx ); }
+	}
+	window.names = []; o.scene.traverse( n => window.names.push( n.name ) ); window.roots = roots; window.THREE = THREE;
+	window.ready = true; shot( {} );
+} );
+window.shot = ( { t = 0, az = 0.6, el = 0.35, dist = 60, only, cx = 0, steer = 0, roll = 0 } = {} ) => {
+	for ( const m of mixers ) m.setTime( t );
+	roots.loader.traverse( n => { if ( n.name === 'Steering' ) { n.userData.q = n.userData.q || n.quaternion.clone(); n.quaternion.copy( n.userData.q ).multiply( new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 0, 0, 1 ), steer ) ); } if ( /^Tire_/.test( n.name ) ) { n.userData.q = n.userData.q || n.quaternion.clone(); n.quaternion.copy( n.userData.q ).multiply( new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 1, 0, 0 ), roll ) ); } } );
+	let c = new THREE.Vector3( cx, 2, 0 );
+	if ( only ) { c = roots[ only ].position.clone(); c.y = 2; }
+	cam.position.set( c.x + Math.sin( az ) * Math.cos( el ) * dist, c.y + Math.sin( el ) * dist, c.z + Math.cos( az ) * Math.cos( el ) * dist ); cam.lookAt( c );
+	R.render( scene, cam ); return R.info.render.triangles;
+};
+</script>
