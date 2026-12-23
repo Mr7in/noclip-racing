@@ -274,3 +274,15 @@ paths:
 - Martin: drop "Sõidumudel" from Seaded > Juhiabid; Arkaad is good and is the only model players get. `S.model` is always
   `'arcade'` (main.js), the option is no longer built into `#maids` / `#paids`, and a `model` saved in the account is ignored.
   The `'drive'` code in drive.js / vehicle.js stays for now; the `OPTS.model` entry is kept but not shown anywhere.
+
+## The pad steers calmer; wheel gaps closed (23 Dec 2026)
+- Martin: the pad's steering is too sensitive, too abrupt; he wants to turn it down himself, and full wheel + pedal support. Cause: the
+  stick went into `ctl.steer` raw every frame (keys had a rate limit and a speed cut since 15 Dec, the pad had neither).
+- controls.js `TUNE0`: `sSen` 0.7 (scales small and middling inputs; x^5 fills up, so a full stick is still full lock), `sLag` 0.07 s
+  (`steerLag`, quicker back to and across the middle, half in a slide), `sHs` 0.25 (`speedLock`: lock off from 40 to 140 km/h; none in a
+  slide or on the handbrake, or counter-steer would be short). main.js readInput: `padSteerStep`. `STEER_PRESETS` Tundlik (= exactly
+  the old feel) / Vaikimisi / Rahulik, apart from the triggers' presets. The meter on the page runs through the same lag.
+- Wheel: `axesOf` gives a standard-mapped device's buttons 6 / 7 as axes 106 / 107 (a wheel shown as an Xbox controller has its pedals
+  as triggers: the calibration never found them). New: `wCv`, `wDz`, `gMax`, `bMax`. H-pattern: `LEVER` ids g1..g7, gR in
+  `wheel.btn`, `wheelRead().lever` (0 between gates, null without one), main.js `leverTo`; semi / manual box only.
+- `node scripts/pad-test.mjs` (in npm test). Not tried on a real pad or wheel. Still no force feedback.

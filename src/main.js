@@ -4456,6 +4456,20 @@ function nitroStep( dt, held ) {
 
 }
 
+// an H-pattern shifter: the car takes the gate the lever is in, between two gates it is in neutral (not in a drag race, which
+// grades every change). Only a move of the lever does anything, so paddles work beside it.
+let leverWas = null;
+function leverTo( g ) {
+
+	if ( g === leverWas ) return;
+	const first = leverWas === null, drag = game.run && game.run.type === 'drag';
+	leverWas = g;
+	if ( ( first || drag ) && g === 0 ) return;
+	if ( vehicle.auto ) { if ( g ) toast( t( 'Käigukang töötab manuaalkastiga: vali see Seaded, Juhiabid' ) ); return; }
+	if ( g !== vehicle.gear ) vehicle.shift( g - vehicle.gear );
+
+}
+
 function readInput( dt ) {
 
 	const k = id => CTL.keyHeld( keys, id );
@@ -4471,8 +4485,11 @@ function readInput( dt ) {
 	if ( gp ) {
 
 		// the stick and the triggers go through the player's dead zone, full point and curve (Seaded > Kontroller > Pult)
-		const ps = CTL.padSteer( gp.axes[ 0 ] || 0 );
-		if ( ps ) { steer = ps; analog = true; }
+		// and its smoothing and high-speed calm (23 Dec 2026, Martin: the pad steers too sharply). A slide or the handbrake gives
+		// the full lock back, as on keys. Keys and the touch slider win while the stick rests.
+		const free = hand || CTL.padValue( gp, 'hand' ) > 0.5 ? 1 : Math.min( 1, Math.max( 0, ( ( vehicle.drift || 0 ) - 0.1 ) / 0.2 ) );
+		if ( steer && ! CTL.padSteer( gp.axes[ 0 ] || 0 ) ) CTL.padSteerReset();
+		else { const ps = CTL.padSteerStep( gp.axes[ 0 ] || 0, dt, Math.abs( vehicle.speed || 0 ) * 3.6, free ); if ( ps ) { steer = ps; analog = true; } }
 
 		// right stick: look around the car
 		const rx = gp.axes[ 2 ] || 0, ry = gp.axes[ 3 ] || 0, rd = 0.15;
@@ -4490,7 +4507,7 @@ function readInput( dt ) {
 		if ( pv( 'clutch' ) > 0.5 ) clutch = true;
 		// a key action put on the pad's left / right steering cannot be: the stick steers
 
-	}
+	} else CTL.padSteerReset();
 
 	// a steering wheel and pedals (calibrated in Seaded > Kontroller > Rool ja pedaalid): the wheel steers 1:1 against the set
 	// lock, the pedals are analog, its buttons drive any action
@@ -4510,6 +4527,7 @@ function readInput( dt ) {
 		else if ( paused || mapOpen ) { /* the rest only while driving */ }
 		else if ( wh.pressed( 'map' ) ) openMap();
 		else for ( const a of [ 'up', 'down', 'cam', 'reset', 'horn', 'box', 'next', 'prev', 'hop' ] ) if ( wh.pressed( a ) ) keyAction( a );
+		if ( wh.lever !== null && ! paused && ! mapOpen ) leverTo( wh.lever );
 
 	}
 
