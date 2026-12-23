@@ -110,7 +110,7 @@ import { Pakri, clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls
 import { Laane, clearAt as laaneClear, deckGone } from './laane.js';
 import { Landmarks, clearAt as landmarkClear, onPiritaSild, deckGone as rippGone } from './landmarks.js';
 import { setWallGone, setWallGoneCity } from './walls.js';
-import { parkWallGone } from './vabaduse-park.js';
+import { parkWallGone, rampWay } from './vabaduse-park.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
@@ -791,6 +791,7 @@ world.treeClear = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || spe
 roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || harjuOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
 // places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts): the map's paved areas under them are left out
 roads.over = ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airport.over, fuel.over, vabaduse.over, harjuOver, ...KARTS.map( k => k.over ) ] ); // (and the kart tracks' asphalt, Vabaduse väljak's cover)
+roads.goneWay = rampWay; // (the map's own way down the car park's trench lay level over it)
 roads.overSW = vabaduse.over; // (Vabaduse väljak's cover lies over the raised pavements too: they go under it)
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
 raceway.noRail = ( x, z ) => KARTS.some( k => k.clear( x, z, 8 ) );

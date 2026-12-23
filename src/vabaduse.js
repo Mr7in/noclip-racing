@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { buildFlags } from './flags.js';
-import { rampY, parkY, inPark, ceilY, CEIL, parkClear, rampCells, buildPark } from './vabaduse-park.js';
+import { rampY, parkY, inPark, ceilY, CEIL, parkClear, rampCells, rampOver, buildPark } from './vabaduse-park.js';
 
 // Vabaduse väljak (Freedom Square), built by hand (Martin, 7 Dec 2026: "tee Vabaduse väljak täiesti ilusti korda").
 // Everything is measured, nothing guessed: OpenStreetMap outlines and parts (ways below), the 1 m lidar surface model
@@ -519,8 +519,8 @@ export class Vabaduse {
 	get over() {
 
 		return this._over || ( this._over = {
-			near: flat => { let a = Infinity, b = - Infinity, c = Infinity, d = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { a = Math.min( a, flat[ k ] ); b = Math.max( b, flat[ k ] ); c = Math.min( c, flat[ k + 1 ] ); d = Math.max( d, flat[ k + 1 ] ); } return b > SQ_BB[ 0 ] && a < SQ_BB[ 2 ] && d > SQ_BB[ 1 ] && c < SQ_BB[ 3 ]; },
-			at: ( x, z ) => coverCell( x, z )
+			near: flat => { let a = Infinity, b = - Infinity, c = Infinity, d = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { a = Math.min( a, flat[ k ] ); b = Math.max( b, flat[ k ] ); c = Math.min( c, flat[ k + 1 ] ); d = Math.max( d, flat[ k + 1 ] ); } return b > SQ_BB[ 0 ] && a < SQ_BB[ 2 ] && d > SQ_BB[ 1 ] && c < 430; },
+			at: ( x, z ) => coverCell( x, z ) || rampOver( x, z ) // (and nothing of the map's paving over the car park's trench)
 		} );
 
 	}

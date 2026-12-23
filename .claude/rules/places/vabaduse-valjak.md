@@ -75,3 +75,13 @@ Harju tänav kuni Raekoja platsini". His direct order for a landmark; the freeze
   do not see it), an independent judge, pictures beside photos of the same views.
 - Open: Harjumägi itself is still the map's terrain (only the bastion's two faces are by hand); the west part of the square (tents on the 2023 photo) has no furniture; the
   pedestrian passage, its shops and the exhibition hall under the south stairs are not built; the terrace's outline is the old one.
+
+## The trench's old way, a dark car park (23 Dec 2026, evening; Martin: "vana tee on jäänud, mingi no-clip toimub seal", "parkla on liiga üle valgustatud")
+- The map's own service way down the ramp (kind 3, 4.5 m, 201.5,425 -> 251.4,416.7) was still drawn, level at the street's height over the trench: the car drove through it.
+  roads.js `goneWay( flat, kind )` (set in main.js to vabaduse-park.js `rampWay`) takes a car way out of the chunk data whole; `over` / `overSW` now take the base map's
+  paving and raised pavements off the trench too (`rampOver`). The strips outside the walls are square to them (they were pushed out from the trench's middle, so the south
+  one was a sliver); an asphalt apron lies before the mouth.
+- Light: the floor's picture is dark with a pool under every lamp (`lamps()`, one list for the pools, the fittings and the cones), walls, columns, ducts and the slab are
+  dim, a faint additive cone hangs under each fitting, and the slab casts the sun's shadow, so the car is not sunlit down there. Still MeshBasic: no real lights.
+- Checked: the way in from the street to the west wing again (largest step 0.14 m at the mouth, nothing solid in the lane), pictures of the mouth, the trench from above
+  and the hall (headless, by the builder). Not done: driven with the physics, the car's own look in the dark seen in the game.

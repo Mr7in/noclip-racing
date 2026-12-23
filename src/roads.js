@@ -2108,7 +2108,7 @@ export class Roads {
 			if ( d ) wayWidths( d );
 			if ( d ) handRails( d );
 			if ( d ) crossingRails( d );
-			if ( d ) { handIslands( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); pitWays( d ); }
+			if ( d ) { handIslands( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); pitWays( d ); if ( this.goneWay && d.w && ! d.gone ) { d.gone = true; d.w = d.w.filter( w => ! this.goneWay( w[ 7 ], w[ 0 ] ) ); } } // (goneWay: a place takes a car way of the map out whole, main.js: the trench of Vabaduse väljak's car park)
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing
