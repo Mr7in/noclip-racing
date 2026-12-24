@@ -6,6 +6,7 @@ import { buildVigur, kickH, corridor } from './vigur.js';
 import { SEA_LEVEL } from './roads.js';
 import { COURSE, coursePath, kopliTracks, HALL, h, toH, SHIP, sh, toShip, deckY, inAir, q, QU, QN, K_ON, K_OFF, DOCK } from './kopli-course.js';
 import { YARD, inHall, TIP, BUILD_R, SHOW_R } from './kopli-rules.js';
+import { staggerAdds } from './reveal.js';
 export { kopliClear } from './kopli-rules.js';
 
 // The tip of the Kopli peninsula (Martin, 22 Dec 2026: "build the peninsula out: BLRT's yard, a shipyard with warehouses,
@@ -92,7 +93,7 @@ export class Kopli {
 	constructor( world, scene ) {
 
 		this.world = world;
-		this.group = new THREE.Group(); this.group.visible = false; scene.add( this.group );
+		this.group = staggerAdds( new THREE.Group() ); this.group.visible = false; scene.add( this.group );
 		this.yard = 0; this.tip = 0; // 0 not built, 2 built
 		this.cones = []; this.flying = []; this.coneBox = [ 0, 0, - 1, - 1 ];
 		this.vehicle = null; this.onCone = null;

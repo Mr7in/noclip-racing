@@ -7,6 +7,7 @@ import DATA from './airport-data.json';
 import { buildA220, loadA220, LIVERIES } from './a220.js';
 import { buildVigur, kicker, kickAt, corridor } from './vigur.js';
 import { COURSES, coursePath, X0, Z0, MW, MH, over as pavingOver, maskNow, buildPaving } from './airport-rules.js';
+import { staggerAdds } from './reveal.js';
 export { gymClear } from './airport-rules.js';
 
 // Tallinn Airport (Lennart Meri) as a fun park.
@@ -128,7 +129,7 @@ export class Airport {
 	constructor( world, scene ) {
 
 		this.world = world;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() );
 		this.group.visible = false;
 		scene.add( this.group );
 		this.state = 0; // 0 nothing, 1 building, 2 ready

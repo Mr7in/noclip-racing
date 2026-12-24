@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import DATA from './quarry-works-data.json';
+import { staggerAdds } from './reveal.js';
 
 // The working quarry on the Harku stuntpark's empty floor (Martin, 23 Dec 2026: "too much empty ground in the quarry, bring
 // life into it: quarry machines from Sketchfab, little mining houses; could a machine move?").
@@ -77,7 +78,7 @@ export class QuarryWorks {
 
 		this.world = world; this.scene = scene; this.park = park; this.tier = opt.tier || ( () => 4 );
 		this.state = 0; this.live = false; this.gltf = null; this.t = 0;
-		this.group = new THREE.Group(); this.group.visible = false; scene.add( this.group );
+		this.group = staggerAdds( new THREE.Group() ); this.group.visible = false; scene.add( this.group );
 		this.mat = new THREE.MeshLambertMaterial( { vertexColors: true, flatShading: true, side: THREE.DoubleSide } );
 		this.zones = ZONES.map( z => ( { ...z, hi: null, far: null, near: false, mixers: [] } ) );
 		this.loader = null; this.lb = { x: 0, z: 0, hx: 1, hz: 0, y: 0, on: false }; // the loader's moving box

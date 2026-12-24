@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { PITS, pitAt, along, floorAt, outside } from './pits.js';
+import { staggerAdds } from './reveal.js';
 
 // Sunk ramps into underground garages (map health find -3267,4583, 18 Dec 2026): a concrete floor going down between two walls to
 // a pointed end. The list is src/garage-ramps.json, the geometry src/pits.js. Here: the floor (world.ground / surface), the walls with a coping and
@@ -18,7 +19,7 @@ export class GarageRamps {
 		this.world = world;
 		this.items = PITS.map( P => {
 
-			const group = new THREE.Group(); group.visible = false; scene.add( group );
+			const group = staggerAdds( new THREE.Group() ); group.visible = false; scene.add( group );
 			return { P, c: centre( P ), group, state: 0, bvh: null, box: null, mesh: null };
 
 		} );

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as C from './drone-core.js';
+import { staggerAdds } from './reveal.js';
 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _l = new THREE.Vector3(), _a = [ 0, 0, 1 ];
 
@@ -111,7 +112,7 @@ export class Drone {
 
 		this.setCar( vehicle ); this.car.roof = this.o.roof ? this.o.roof() : 0;
 		if ( ! C.launch( this.s, this.car, moving ) ) return false;
-		if ( ! this.root ) { this.root = build(); this.o.scene.add( this.root ); }
+		if ( ! this.root ) { this.root = staggerAdds( build() ); this.o.scene.add( this.root ); }
 		this.root.visible = true; this.view = true;
 		if ( audio && audio.ctx ) { this.buzz.out = audio.master; this.buzz.start( audio.ctx, audio.master ); }
 		this.hud( true );

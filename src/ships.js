@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { SEA_LEVEL } from './roads.js';
 import { SHIP as KSHIP, sh as kopliShip, QU, DOCK } from './kopli-course.js';
 import DATA from './ships-data.json';
+import { staggerAdds } from './reveal.js';
 
 // Cargo ships at the quays of Kopli, Muuga and Paldiski (Martin, 22 Dec 2026: "find some cargo ships on Sketchfab and moor
 // them at the quay, in the other ports too, Paldiski and Maardu, big container ships").
@@ -176,7 +177,7 @@ export class CargoShips {
 
 	build( P ) {
 
-		const g = P.group = new THREE.Group(); this.scene.add( g );
+		const g = P.group = staggerAdds( new THREE.Group() ); this.scene.add( g );
 		const S = [], c = new THREE.Color();
 		for ( const s of P.ships ) {
 

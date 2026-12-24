@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { staggerAdds } from './reveal.js';
 
 // Part crates (Martin, 19 Dec 2026, project doc claude/tuuning-skoop.md): seven crates hidden in real places, each
 // holds one tuning part (five wheels, two aero discs: src/tuning.js, src 'crate'). Drive up to one outside a race and the
@@ -96,7 +97,7 @@ export class Crates {
 			const has = this.owned.has( s.part ), d = has ? 1e9 : Math.hypot( s.x - x, s.z - z );
 			const want = d < ( s.mesh ? HIDE : SHOW );
 			if ( ! want && s.mesh ) { this.scene.remove( s.mesh ); s.mesh = null; }
-			else if ( want && ! s.mesh ) { s.mesh = build(); s.mesh.position.set( s.x, s.y, s.z ); this.scene.add( s.mesh ); }
+			else if ( want && ! s.mesh ) { s.mesh = build(); s.mesh.position.set( s.x, s.y, s.z ); staggerAdds( s.mesh ); this.scene.add( s.mesh ); }
 			if ( s.mesh ) { const p = s.mesh.userData.spin; p.rotation.y += dt * 0.6; p.position.y = 0.45 + Math.sin( this.t * 1.7 ) * 0.08; }
 			if ( free && ! has && d < TAKE && ( s.up ? y > s.y : Math.abs( y - s.y ) < 3.5 ) ) { this.owned.add( s.part ); if ( s.mesh ) { this.scene.remove( s.mesh ); s.mesh = null; } this.onFind( s ); }
 

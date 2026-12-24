@@ -8073,7 +8073,7 @@ const shadowCache = { x: 1e9, z: 1e9, t: 0, dirty: true, fresh: false, n: 0 };
 // The shadow pass's own programs (24 Dec 2026). A caster is drawn into the shadow map with a depth material three.js picks for it: one program for
 // each of plain / instanced, one side / both sides, with / without a cut-out texture. warmUp() cannot reach them (compile() makes the programs of
 // the colour pass only), so each was linked on the frame its first caster came into the sun's box: on Martin's desktop 1.14 s at the 6th second of
-// the long drive (cut-out, both sides), an instanced one 12 s later and one of 0.4 s at 200 s. Eight specks that cover the eight kinds stand in the
+// the long drive (cut-out, both sides), an instanced one 12 s later and one of 0.4 s at 200 s. Seventeen specks, one of each kind of caster the game has, stand in the
 // scene for the first two shadow maps of a level, behind the loading screen; their source materials are kept, so the programs stay.
 const depthWarm = { group: null, at: 0 };
 function warmDepth() {
@@ -8081,15 +8081,33 @@ function warmDepth() {
 	const W = depthWarm;
 	if ( ! W.group ) {
 
+		// The kinds are the ones the game's casters really are (scripts/perf/shaders.py over the long drive and a tour of 60 places, decoded from the
+		// programs' keys): three.js's key for a depth program also holds whether the geometry has normals (all of ours do), whether the caster's
+		// material has a texture (it gives the depth material the map even when nothing is cut out), instance colours, and a BatchedMesh's own bits.
 		const g = new THREE.BufferGeometry(); // one point three times: nothing is drawn
-		g.setAttribute( 'position', new THREE.BufferAttribute( new Float32Array( 9 ), 3 ) ); g.setAttribute( 'uv', new THREE.BufferAttribute( new Float32Array( 6 ), 2 ) );
+		g.setAttribute( 'position', new THREE.BufferAttribute( new Float32Array( 9 ), 3 ) ); g.setAttribute( 'normal', new THREE.BufferAttribute( new Float32Array( 9 ), 3 ) ); g.setAttribute( 'uv', new THREE.BufferAttribute( new Float32Array( 6 ), 2 ) );
 		const tex = new THREE.DataTexture( new Uint8Array( [ 255, 255, 255, 255 ] ), 1, 1 ); tex.needsUpdate = true;
+		const white = new THREE.Color( 1, 1, 1 ), F = THREE.FrontSide, D = THREE.DoubleSide;
 		W.group = new THREE.Group(); W.group.name = 'depth-warm';
-		for ( const inst of [ 0, 1 ] ) for ( const side of [ THREE.FrontSide, THREE.DoubleSide ] ) for ( const cut of [ 0, 1 ] ) {
+		// [ kind: 0 mesh, 1 instanced, 2 instanced with colours, 3 batched with colours; texture; cut-out; side ]
+		// The order matters. Casters that cut nothing out share ONE depth material; three.js sets its map and side from each caster but picks
+		// its program anew only when the kind of object changes (plain, instanced, with colours), with whatever map and side are set just then.
+		// So any of the four (texture or not, one side or both) can go with any kind: the kinds alternate here, each speck a change of kind.
+		const KINDS = [];
+		for ( const [ map, side ] of [ [ 0, F ], [ 0, D ], [ 1, F ], [ 1, D ] ] ) for ( const kind of [ 0, 1, 2 ] ) KINDS.push( [ kind, map, 0, side ] );
+		KINDS.push( [ 3, 0, 0, F ], [ 0, 0, 0, F ], [ 3, 1, 0, D ], [ 1, 1, 1, F ], [ 1, 1, 1, D ] ); // batched; cut-outs get a depth material of their own
+		for ( const [ kind, map, cut, side ] of KINDS ) {
 
-			const m = new THREE.MeshBasicMaterial( cut ? { map: tex, alphaTest: 0.5, side } : { side } );
-			const o = inst ? new THREE.InstancedMesh( g, m, 1 ) : new THREE.Mesh( g, m );
-			o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; o.userData.sh = 1; // (sh: tagOne leaves the flags alone)
+			const m = new THREE.MeshBasicMaterial( { side } ); if ( map ) m.map = tex; if ( cut ) m.alphaTest = 0.5;
+			let o;
+			try {
+
+				if ( kind === 3 ) { o = new THREE.BatchedMesh( 1, 3, 0, m ); const id = o.addInstance( o.addGeometry( g ) ); o.setColorAt( id, white ); }
+				else if ( kind ) { o = new THREE.InstancedMesh( g, m, 1 ); if ( kind === 2 ) o.setColorAt( 0, white ); }
+				else o = new THREE.Mesh( g, m );
+
+			} catch { continue; }
+			o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if ( o.isBatchedMesh ) o.perObjectFrustumCulled = false; o.userData.sh = 1; // (sh: tagOne leaves the flags alone)
 			W.group.add( o );
 
 		}
@@ -9762,7 +9780,7 @@ function frame( now ) {
 selectCar( S.car );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { openBench, benchStart, depthWarm, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, depthWarm, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

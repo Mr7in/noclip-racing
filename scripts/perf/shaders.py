@@ -5,12 +5,13 @@
 # (main.js, reveal.js), which compile off the frame. This drives the first SECS seconds of a benchmark drive and lists every program that did not.
 #
 #   python3 scripts/perf/shaders.py [out.json]      (dev server on :5173)   TIER=4 ROUTE=city SECS=40
+#   TOUR=places.json python3 scripts/perf/shaders.py   instead of a drive, the car is put at each [name, x, z] of the list (places off the routes)
 #
 # Each row: the second of the drive, 'render' or 'warm', the material's type and name, the scene and target it was drawn into, and the mesh that
 # first used it with its ancestors' names. What the list means is not timing: swiftshader's milliseconds say nothing, the count and the names do.
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-TIER = int(os.environ.get('TIER', '4')); ROUTE = os.environ.get('ROUTE', 'city'); SECS = int(os.environ.get('SECS', '40'))
+TIER = int(os.environ.get('TIER', '4')); ROUTE = os.environ.get('ROUTE', 'city'); SECS = int(os.environ.get('SECS', '40')); TOUR = os.environ.get('TOUR', '')
 HOOK = """() => { const R = window.__tr.renderer, S = window.__tr.scene, M = window.__SH = { had: R.info.programs.filter(p => /^depth/.test(p.cacheKey || '')).map(p => p.cacheKey), rows: [], mode: '', scene: null, last: null, t0: performance.now() };
  // the material a program is being made for: every material's onBeforeCompile is called just before (three.js initMaterial)
  let m = null; S.traverse(o => { if (!m && o.isMesh) m = [].concat(o.material)[0]; }); let P = m; while (P && !Object.prototype.hasOwnProperty.call(P, 'onBeforeCompile')) P = Object.getPrototypeOf(P);
@@ -41,21 +42,32 @@ async def main():
         for i in range(60):
             await pg.evaluate("() => window.__game.startGame()"); await pg.wait_for_timeout(1000)
             if not await pg.evaluate("() => window.__game.inMenu || !!window.__game.spawning"): break
-        await pg.evaluate('t => window.__game.setTier(t)', TIER); await pg.wait_for_timeout(25000); await pg.evaluate(HOOK) # (at the level first, as the device is: a level change links everything anew)
-        await pg.evaluate("([t, r]) => window.__tr.benchStart(t, r)", [TIER, ROUTE])
-        state = ''
-        for i in range(900):
-            await pg.wait_for_timeout(1000)
-            st = await pg.evaluate("() => { const b = window.__tr.bench; return b ? [b.state, Math.round(b.s || 0)] : ['?', 0]; }")
-            if st[0] != state: state = st[0]; print('bench', st, 'programs so far', await pg.evaluate("() => window.__SH.rows.length"), flush=True); await pg.evaluate("s => { window.__SH.rows.push({ mark: s, t: Math.round((performance.now() - window.__SH.t0) / 100) / 10 }); }", state)
-            if st[0] == 'run' and st[1] > SECS * 36: break
-            if st[0] == '': break
+        await pg.evaluate('t => window.__tr.pinTier(t)', TIER); await pg.wait_for_timeout(25000); await pg.evaluate(HOOK) # (at the level first, as the device is: a level change links everything anew)
+        if TOUR:
+            # a tour: the car is put at each place of the list in turn (a place's meshes arrive at once that way; what counts is whether a program is linked on the frame)
+            QUIET = "() => { const g = window.__game, W = g.world, R = g.roads; return !W.jobs.length && !W.making.size && !(R.queue && R.queue.length) && !R.job && [...R.chunks.values()].every(c => c.group); }"
+            for name, x, z in json.load(open(TOUR)):
+                await pg.evaluate("s => { window.__SH.rows.push({ mark: s, t: Math.round((performance.now() - window.__SH.t0) / 100) / 10 }); }", name)
+                await pg.evaluate("([x, z]) => window.__game.vehicle.place(x, z, 0)", [x, z]); ok = 0
+                for k in range(24):
+                    await pg.wait_for_timeout(1000); ok = ok + 1 if await pg.evaluate(QUIET) else 0
+                    if ok >= 4 and k > 10: break
+                print(name, k, 'on a frame so far', await pg.evaluate("() => window.__SH.rows.filter(r => r.mode === 'render').length"), 'level', await pg.evaluate('() => window.__game.S ? window.__game.S.detail : -1'), flush=True)
+        else:
+            await pg.evaluate("([t, r]) => window.__tr.benchStart(t, r)", [TIER, ROUTE])
+            state = ''
+            for i in range(900):
+                await pg.wait_for_timeout(1000)
+                st = await pg.evaluate("() => { const b = window.__tr.bench; return b ? [b.state, Math.round(b.s || 0)] : ['?', 0]; }")
+                if st[0] != state: state = st[0]; print('bench', st, 'programs so far', await pg.evaluate("() => window.__SH.rows.length"), flush=True); await pg.evaluate("s => { window.__SH.rows.push({ mark: s, t: Math.round((performance.now() - window.__SH.t0) / 100) / 10 }); }", state)
+                if st[0] == 'run' and st[1] > SECS * 36: break
+                if st[0] == '': break
         rows = await pg.evaluate("() => window.__SH.rows")
         json.dump({'rows': rows, 'depthBefore': await pg.evaluate('() => window.__SH.had')}, open(out, 'w'), indent=1)
         on = [r for r in rows if r.get('mode') == 'render']
         print(len(rows), 'rows;', len(on), 'programs linked on a drawn frame;', len([r for r in rows if r.get('mode') == 'warm']), 'warmed;', len([r for r in rows if r.get('mode') == 'other']), 'elsewhere')
         for r in rows:
-            if 'mark' in r: print('  ---- bench', r['mark'], 'at', r['t'], 's'); continue
+            if 'mark' in r: print('  ----', r['mark'], 'at', r['t'], 's'); continue
             if r['mode'] != 'warm': print('  %6.1f %-6s %-22s %-24s %-11s %-14s %s' % (r['t'], r['mode'], r['type'][:22], r['name'][:24], r['scene'][:11], r['target'], r['who'][:60]), '|', r.get('fl', '')[:150])
         if errs: print('errors', errs[:3])
         await b.close()

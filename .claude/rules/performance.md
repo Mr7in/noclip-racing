@@ -713,3 +713,26 @@ modules whose answers were closures made beside their meshes, with ( world, scen
   wrapper answers toString() with the original's text.
 - Not checked: his desktop. What a headless run cannot show: how long a warm-up itself takes there, and programs of other levels and routes.
   Places off the benchmark's route are not covered: 30 of the 49 place modules still add without stagger.
+
+## The other places, and what a shadow program really is (25 Dec 2026, night)
+- Martin: yes to the places off the benchmark's route. `staggerAdds()` now also in airport, bussipark, kristiine, structures, tabasalu, kopli,
+  quarry-works, live, zootrain, ships, fleet, garage-ramps, crates, ground-paint, drone, drag, jaanimae and vasalemma (their own ground).
+  Left as they were: the effects made once at the start (smoke, skids, tyre scatter, car shadow, tree cards, the wash drops, knock, filmer, the
+  replay and lens quads).
+- `TOUR=places.json python3 scripts/perf/shaders.py`: the car is put at each `[name, x, z]` in turn, the level pinned (`__tr.pinTier`; left to
+  itself the governor drops the level in the headless browser and every program is linked anew, which reads as 60 offenders at one place).
+  60 places (the 35 viewpoints, places.py's list, a dozen by map coordinates), about 30 minutes.
+- **Programs linked on a drawn frame over the 60 places, Täis: 20 before the shadow fix below, 10 after** (8 of them at two places). A clean
+  "before everything" tour was not run: the first one had the level drop in it. Tabasalu alone was 26 at the low level.
+- **A shadow program, corrected.** Casters that cut nothing out share ONE depth material. three.js sets its `map` and `side` from every caster,
+  but picks its program anew only when the kind of object changes (plain, instanced, instanced with colours, batched, skinned), with whatever
+  map and side are set at that moment. The key also holds whether the geometry has normals. So the variants are kind x texture x side, and which
+  ones get linked depends on the order casters happen to be drawn in. The first specks (eight, no normals, cut-out for "texture") matched none
+  of the real ones. Now 17, with normals, the kinds alternating so each speck is a change of kind: 32 depth programs stand ready after a level
+  is set. A caster with a cut-out (map and alphaTest) gets a depth material of its own: two specks for those.
+- What still links on a frame (not fixed):
+  - Kristiine keskus (`[malls]`), five MeshStandard programs, and an instanced Lambert with an emissive map straight under the scene. The
+    malls do use stagger: most likely a texture arrives after the warm-up and the material gains a map, which is another program. Not looked into.
+  - The concert: its screen's Lambert when the video's emissive map comes on, and the skinned dancers' two depth programs (no skinned speck).
+  - `[ulemisteLot]` one MeshStandard (flat shaded) seen from T1; one ShaderMaterial under the scene at Järve keskus.
+- Not checked: any real device. The bus depot and Kopli did not build at the tour's coordinates in the test browser, so they were not exercised.

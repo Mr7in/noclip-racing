@@ -9,6 +9,7 @@ import { carLod, buildStill } from './car.js';
 import { TEAMS } from './flags.js';
 import { nextIdle } from './idle.js';
 import { SITE, X, JOKER, along, JB, inB, box2, CX, CZ, vasalemmaClear, gravelAt, VASALEMMA } from './vasalemma-rules.js';
+import { staggerAdds } from './reveal.js';
 export { vasalemmaClear } from './vasalemma-rules.js';
 const Base = kartTrack( D, { id: 'vasalemma', name: 'Vasalemma rallikross', board: 'VASALEMMA  RALLIKROSS', flags: [ 'ee', 't0', 't2', 't4', 't6', 't8' ], gw: 16, level: true, site: SITE, pale: true, rubber: 0.35, tyreRows: [ [ 0xe9e9e4, 0xb3261e ], [ 0xe9e9e4, 0xb3261e, 0xe9e9e4, 0xb3261e, 0x1b1b1c, 0xb3261e, 0xe9e9e4, 0x1b1b1c ] ], // red and white; every other row with black ones among them (Martin)
 	intro: 'Vasalemma rallikrossirada: 1,4 km, asfalt ja kruus\nKaks hüpet, start järvede vahel tammil\nJokker on lubatud, aga pikem\nNeli ratast rajalt väljas: ring ei loe' }, TRACKS.vasalemma );
@@ -114,7 +115,7 @@ export class Vasalemma extends Base {
 		}
 
 		this.land = SITE.build( this.world, ( x, z ) => { const h = Base.lane( x, z ); return !! h && h.e < 0.6; }, T );
-		this.scene.add( this.land ); // not in the group: the world's own ground is cut out here, so this one is always drawn
+		staggerAdds( this.land ); this.scene.add( this.land ); // not in the group: the world's own ground is cut out here, so this one is always drawn
 
 	}
 

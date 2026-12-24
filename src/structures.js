@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import DATA from './structures-data.json';
 import HAND from './structures-hand.json'; // railway bridges the map has no outline for, by hand (Kaardipatrull)
 import { Builder, levelCrossing } from './roads.js';
+import { staggerAdds } from './reveal.js';
 
 // Bridges the street renderer leaves out (scripts/prepare-structures.mjs): railway viaducts over streets and
 // bridge outlines with no road on them (the Rail Baltica bridges at Ülemiste). Each is a concrete deck on its
@@ -20,7 +21,7 @@ export class Structures {
 	constructor( world, scene ) {
 
 		this.world = world;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() );
 		scene.add( this.group );
 		// (g: the map build measured this one lying on the ground, nothing to build)
 		// (the stair from Vabaduse väljak up to the Victory Column's terrace, mapped as a bridge, is built by src/vabaduse.js)

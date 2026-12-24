@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { t } from './i18n.js';
 import { launchZone } from './launch.js';
 import * as D from './drag-core.js';
+import { staggerAdds } from './reveal.js';
 
 // The drag race's look and feel round the run (modes.js dragRun): the light tree and the lines on the strip, drawn only while a
 // run is on, and the big rev bar with its green zone. The numbers are in drag-core.js.
@@ -50,7 +51,7 @@ export class Drag {
 
 	show() {
 
-		if ( ! this.group ) { this.group = this.build(); this.scene.add( this.group ); }
+		if ( ! this.group ) { this.group = staggerAdds( this.build() ); this.scene.add( this.group ); }
 		this.group.visible = true; this.shown = ''; this.setLights( 0, false, false );
 		this.el.className = 'on'; this.sagT = 0; this.wordT = 0; this.note( '' );
 

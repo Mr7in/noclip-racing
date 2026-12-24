@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import RANNAMAE from './rannamae-data.json';
+import { staggerAdds } from './reveal.js';
 
 // Paving laid over the map's own ground, draped on it when the car comes near (Martin, 23 Dec 2026):
 //   - Lennusadam's plaza between the hangar and Suur Tõll: rings of dark setts round the point in front of the hangar's doors, one ring every 12.15 m, dark and light by turns
@@ -60,7 +61,7 @@ export class GroundPaint {
 
 				it.g = new THREE.Group();
 				for ( const [ pos, idx, mat ] of it.make( this.world ) ) { if ( ! idx.length ) continue; const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( pos, 3 ) ); const up = new Float32Array( pos.length ); for ( let i = 1; i < up.length; i += 3 ) up[ i ] = 1; g.setAttribute( 'normal', new THREE.BufferAttribute( up, 3 ) ); g.setIndex( idx ); const m = new THREE.Mesh( g, mat ); m.receiveShadow = true; m.userData.sh = 1; m.renderOrder = 1; it.g.add( m ); }
-				this.scene.add( it.g );
+				staggerAdds( it.g ); this.scene.add( it.g );
 
 			}
 			if ( it.g ) it.g.visible = d < it.far;

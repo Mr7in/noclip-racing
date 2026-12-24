@@ -80,6 +80,9 @@ Whole run: laptop avg 45.1 -> 49.4, 1 % low 6.1 -> 8.8, frames over 100 ms 71 ->
 shop boards in one frame did not stand the square still on these two. No desktop row came in. Left on the phone at the square: one frame of 177 ms
 (161 ms of it script in the frame callback, unnamed).
 
+## staggerAdds in every place (25 Dec 2026)
+See performance.md, "The other places, and what a shadow program really is": 23 place modules call it; `TOUR=` mode of scripts/perf/shaders.py is the check.
+
 ## The order after Vabaduse (not done)
 Parked cars' models and the street's own chunks arriving in one frame; a shader kit compiled behind the loading screen (the desktop's multi-second
 compiles on Pirita tee); then Tabasalu (31 MP, 31 MB, 23 programs), T1, Vanasadam and the other places without `stagger`.

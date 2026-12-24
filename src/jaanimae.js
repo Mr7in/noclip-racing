@@ -9,6 +9,7 @@ import { carLod, buildStill } from './car.js';
 import { TEAMS } from './flags.js';
 import { nextIdle } from './idle.js';
 import { SITE, X, along, inside, PATHS, gravelAt, CX, CZ, jaanimaeClear, JAANIMAE } from './jaanimae-rules.js';
+import { staggerAdds } from './reveal.js';
 export { jaanimaeClear } from './jaanimae-rules.js';
 const Base = kartTrack( D, { id: 'jaanimae', name: 'Jaanimäe rallirada', board: 'JAANIMÄE  RALLIRADA', flags: [ 'ee', 't1', 't3', 't7', 't8' ], gw: 14, level: true, site: SITE, tyres: [ 0x2b2b2c, 0x232324, 0x2f2f30, 0xcfcfc8 ], pale: true, rubber: 0.2,
 	intro: 'Jaanimäe rallirada: 2 km kruusa, 26 kurvi\nRada on nagu 2007. aasta rahvasprintidel\nNeli ratast rajalt väljas: ring ei loe' }, TRACKS.jaanimae );
@@ -110,7 +111,7 @@ export class Jaanimae extends Base {
 		}
 
 		this.land = SITE.build( this.world, ( x, z ) => { const h = Base.lane( x, z ); return !! h && h.e < 0.6; }, T );
-		this.scene.add( this.land ); // not in the group: the world's own ground is cut out here, so this one is always drawn
+		staggerAdds( this.land ); this.scene.add( this.land ); // not in the group: the world's own ground is cut out here, so this one is always drawn
 
 	}
 

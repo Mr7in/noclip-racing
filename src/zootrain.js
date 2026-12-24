@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { N, S, T } from './zootrain-rules.js';
+import { staggerAdds } from './reveal.js';
 export { zooTrackClear } from './zootrain-rules.js';
 const LEN = S[ N ], CX = - 4482, CZ = 1333, STOP = 24, CRUISE = 1.9, VMAX = 7, BACK = 2.8, RAIL = 0.2, SHOW = 420;
 export const ZOO = [ CX, CZ ];
@@ -176,7 +177,7 @@ export class ZooTrain {
 		const pc = document.createElement( 'canvas' ); pc.width = pc.height = 64; const p2 = pc.getContext( '2d' ), gr = p2.createRadialGradient( 32, 32, 2, 32, 32, 31 ); gr.addColorStop( 0, 'rgba(255,255,255,.75)' ); gr.addColorStop( 1, 'rgba(255,255,255,0)' ); p2.fillStyle = gr; p2.fillRect( 0, 0, 64, 64 );
 		const pt = new THREE.CanvasTexture( pc );
 		this.puffs = Array.from( { length: 8 }, () => { const s = new THREE.Sprite( new THREE.SpriteMaterial( { map: pt, transparent: true, depthWrite: false, opacity: 0 } ) ); s.visible = false; s.t = 9; g.add( s ); return s; } );
-		this.scene.add( g ); this.pose();
+		staggerAdds( g ); this.scene.add( g ); this.pose();
 
 	}
 

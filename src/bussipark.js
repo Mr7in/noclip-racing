@@ -7,6 +7,7 @@ import { coneGeometry } from './airport.js';
 import { buildVigur, kickAt, kickH, corridor } from './vigur.js';
 import DATA from './bussipark-data.json';
 import { COURSE, coursePath, keepBus, WASH, w, bussiparkTracks } from './bussipark-course.js';
+import { staggerAdds } from './reveal.js';
 export { bussiparkClear } from './bussipark-rules.js';
 
 // TLT's bus depot at Kadaka tee 62a (Martin, 18 Dec 2026; scope: project doc claude/bussipargi-vigursoit-skoop.md):
@@ -101,7 +102,7 @@ export class Bussipark {
 	constructor( world, scene ) {
 
 		this.world = world;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() );
 		this.group.visible = false;
 		scene.add( this.group );
 		this.state = 0;

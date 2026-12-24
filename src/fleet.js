@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import DATA from './fleet-data.json';
+import { staggerAdds } from './reveal.js';
 
 // The town's parked public transport (Martin, 23 Dec 2026: "otsi nendele trollidele mingisugune mudel Sketchfabist, tee need trollid ikkagi ilusad"): the trolley park's
 // trolleys, Elron's trains at Balti jaam with their own names, the Lux Express coaches of the bus station. One file, public/models/fleet.glb (scripts/models/fleet/build.sh:
@@ -103,7 +104,7 @@ export class Fleet {
 
 		}
 		const T = this.text( S ); if ( T ) g.add( T );
-		S.group.matrixAutoUpdate = false; this.scene.add( g );
+		S.group.matrixAutoUpdate = false; staggerAdds( g ); this.scene.add( g );
 
 	}
 

@@ -4,6 +4,7 @@ import { buildVigur } from './vigur.js';
 import { coneGeometry } from './airport.js';
 import { COURSE, LEVEL, coursePath, kristiineTracks, surf, f as F } from './kristiine-course.js';
 import { CENTRE } from './kristiine-rules.js';
+import { staggerAdds } from './reveal.js';
 export { kristiineClear } from './kristiine-rules.js';
 
 // Kristiine keskus, a model of its own (Martin, 22 Dec 2026: "the car park lies diagonally to the centre and the streets",
@@ -127,7 +128,7 @@ export class Kristiine {
 	constructor( world, scene ) {
 
 		this.world = world;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() );
 		this.group.visible = false;
 		scene.add( this.group );
 		this.state = 0;

@@ -9,6 +9,7 @@ import { Batch, item, fall } from './knock.js';
 import { planLine, rubberStrip } from './racingline.js';
 import { TYRE_H } from './raceway.js';
 import { stackPost } from './tyrescatter.js';
+import { staggerAdds } from './reveal.js';
 
 // Tabasalu kardirada (Harku tee 67): the karting circuit as a mode and as a place to drive around.
 //   - the circuit "Tabasalu kardirada" joins the circuits (about 1 km, 7 corners, forward and reverse)
@@ -102,7 +103,7 @@ export class Tabasalu {
 		this.L = L;
 		const T = this.L.T;
 		this.cx = T.P.reduce( ( a, p ) => a + p[ 0 ], 0 ) / T.n; this.cz = T.P.reduce( ( a, p ) => a + p[ 1 ], 0 ) / T.n;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() );
 		this.group.visible = false;
 		scene.add( this.group );
 		this.state = 0;
