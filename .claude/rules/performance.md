@@ -671,3 +671,17 @@ modules whose answers were closures made beside their meshes, with ( world, scen
 - Checked headless (software renderer, Mini): the whole 290 s, the car on the carriageway at five places (the sea on the right on Pirita tee, the centre's
   houses), `end` at 10 314 m, the card with eight stretches. Not checked: any real device, the board with a real run, a phone's memory over 10 km.
 
+
+## The graphics context was lost on the desktop (24 Dec 2026, afternoon; cause not found)
+- Martin's desktop (RTX 4060, Täis, 5120 x 1305), the long benchmark, twice (13:38 and 17:06): a white picture with the HUD over it, "240 FPS".
+  His earlier run that day (11:18, bench_run 20) was whole; the laptop and the phone ran the same build at 14:13 without it.
+- What the events say (Analytics Engine, sessions 095ti7lk and u45hysgb): after `bench start` only `fps` rows of 240 with no `ren` in the frame's
+  parts, and `mem` rows of `g26 t20` (26 geometries, 20 textures: the renderer's counts start again after a restored context). No `error` row. So the
+  context went and three.js stopped drawing. This is read off the events, nobody saw the browser's message.
+- A guess, not checked: Chrome's GPU watchdog. The morning run had one frame of 8.1 s on Pirita tee with five programs linked in it (`T1G10P5`) and
+  2.3 and 2.2 s more; a longer one of those ends the GPU process. Went live between the whole run and the broken ones: Sketchfab boats on the upper
+  levels (e8e5c687), highway shoulders and paint (068e2c59), Haabersti's ramps, the place constitution with Vabaduse (bdda9a11).
+- Not reproduced: headless (swiftshader) at Täis draws Pirita tee and Vabaduse whole.
+- Now (main.js, by the renderer): `webglcontextlost` writes the event `gl | lost | <bench state, metres, level, size, programs, geometries, textures>`,
+  shows a notice and reloads the page once; a second loss within two minutes leaves the notice with a button.
+- Next: which programs link on the frame at Täis in the first 30 s of Läbi linna (they are not warmed), and warm them behind the loading screen.

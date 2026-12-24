@@ -13,6 +13,7 @@ const EN = {
 	// benchmark (15 Dec 2026)
 	'Nõkse': 'Hitches', 'varjukaardi kaadris': 'on a shadow map frame', 'videokaart': 'graphics card', 'laadimine': 'loading', 'joonistamine': 'drawing', 'uued majad': 'new buildings', 'mälukoristus': 'garbage collection', 'brauser': 'browser', 'füüsika': 'physics',
 	'VALMIS': 'DONE', 'Viimane tulemus': 'Last result', 'Vaata edetabelit': 'See the leaderboard', 'Tulemuse näitamine ebaõnnestus': 'Could not show the result',
+	'Graafika katkes. Laen mängu uuesti.': 'The graphics stopped. Loading the game again.', 'Graafika katkes teist korda.': 'The graphics stopped a second time.', 'Laadi uuesti': 'Reload',
 	'Jõudlustest': 'Benchmark', '90 sekundit, sama sõit igas seadmes': '90 seconds, the same drive on every device', 'Sama sõit igas seadmes: läbi linna või Sõpruse pst': 'The same drive on every device: across the city or Sõpruse pst', 'Mõõdab keskmist FPS-i ja 1% low näitu': 'Measures average FPS and the 1% low', 'Tulemus läheb seadmete edetabelisse': 'The result goes on the device leaderboard',
 	'Vali level': 'Pick a level', 'Sinu seadme level': "Your device's level", 'Mõõtmata': 'Not measured', 'Test lukustab leveli ja eraldusvõime, et seadmeid saaks omavahel võrrelda.': 'The test locks the level and the resolution so devices can be compared.',
 	'Mõõda oma seadet': 'Measure your device', 'ESC katkestab': 'ESC stops it', 'Laen linna': 'Loading the city', 'Jõudlustest katkestatud': 'Benchmark stopped',

@@ -354,6 +354,24 @@ fitUI();
 // 4x MSAA target and puts one quad on the canvas, where a second MSAA buffer was 7 M samples x 4 of memory for nothing.
 const renderer = new THREE.WebGLRenderer( { canvas: $( 'c' ), antialias: TIERS[ S.detail ].aa && TIERS[ S.detail ].lite, stencil: true, powerPreference: 'high-performance' } );
 const gpuTimer = new GpuTimer( renderer.getContext() );
+// The graphics context can go (24 Dec 2026, Martin's desktop, RTX 4060 at 5120 x 1305, twice at the start of the long benchmark: a white picture with
+// the HUD over it at 240 FPS, nothing drawn, for hours). three.js stops drawing and the game knew nothing. Now: an event with what was going on, a
+// notice, and one reload of the page (a second loss within two minutes leaves the notice up with a button, no loop). Cause not found yet: read the
+// 'gl' events (performance.md, "The graphics context was lost").
+renderer.domElement.addEventListener( 'webglcontextlost', () => {
+
+	let last = 0; try { last = + sessionStorage.getItem( 'tr-gl-lost' ) || 0; sessionStorage.setItem( 'tr-gl-lost', Date.now() ); } catch { /* private mode */ }
+	const again = Date.now() - last < 120000;
+	let st = ''; try { st = ( bench.on ? 'bench ' + bench.state + ' ' + Math.round( bench.s || 0 ) + 'm' : 'game' ) + ' t' + S.detail + ' ' + innerWidth + 'x' + innerHeight + ' p' + renderer.info.programs.length + ' g' + renderer.info.memory.geometries + ' x' + renderer.info.memory.textures; } catch { /* lost before the game was up */ }
+	track( 'gl', 'lost', st, Math.round( performance.now() / 1000 ), again ? 1 : 0 ); telemetry.flush();
+	const d = document.createElement( 'div' );
+	d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:1rem;align-items:center;justify-content:center;background:#0d1017;color:#fff;font:600 1.2rem system-ui,sans-serif;text-align:center;padding:2rem';
+	d.textContent = t( 'Graafika katkes. Laen mängu uuesti.' );
+	if ( again ) { const b = document.createElement( 'button' ); b.textContent = t( 'Laadi uuesti' ); b.style.cssText = 'font:inherit;padding:.6rem 1.4rem;border-radius:.5rem;border:0;cursor:pointer'; b.onclick = () => location.reload(); d.textContent = t( 'Graafika katkes teist korda.' ); d.appendChild( b ); }
+	document.body.appendChild( d );
+	if ( ! again ) setTimeout( () => location.reload(), 1500 );
+
+} );
 renderer.setSize( innerWidth, innerHeight );
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // Only the light (phone) path draws straight to the screen; there the materials' own tone curve is the same ACES fit the
