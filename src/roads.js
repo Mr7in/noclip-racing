@@ -457,10 +457,28 @@ function wwEnd( x, z ) {
 	return 0;
 
 }
+// A highway is its lanes and its paved shoulders (road-classes.md, Martin, 24 Dec 2026: "the road narrows and widens under the lines"). Out
+// of town the map's width is OSM lanes x 3.3 .. 3.4 m, the real edge lines stand 3.6 .. 3.8 m from the axis with 0.5 m+ of asphalt past
+// them, and the asphalt beside the way was ETAK's ragged traffic area, so the edge lines had to be pulled in and out to stay on it.
+// A marked main road on the ground out of town is HWY_SHOULDER wider (a metre a side), a smaller marked road half of that; the
+// paint plan (scripts/paint/plan-paint.py SHOULDER) counts on exactly these numbers.
+export const HWY_SHOULDER = 2.0;
 function wayWidths( d ) {
 
 	if ( d.widened ) return;
 	d.widened = true;
+	for ( const w of d.w || [] ) {
+
+		const X0 = w[ 11 ], f0 = w[ 7 ];
+		if ( w[ 0 ] > 2 || w[ 4 ] || w[ 6 ] || w[ 10 ] || ! Array.isArray( X0 ) || ! ( X0[ 0 ] > 0 ) || ! f0 || f0.length < 4 ) continue;
+		const m = ( f0.length >> 2 ) << 1;
+		if ( inTown( f0[ m ], f0[ m + 1 ] ) ) continue;
+		const e = w[ 0 ] === 1 ? HWY_SHOULDER : HWY_SHOULDER / 2;
+		w[ 1 ] += e; X0[ 4 ] += e; X0[ 8 ] += e; w.wide = 1;
+
+	}
+	const G0 = d.g;
+	if ( G0 ) for ( let k = 0; k < G0.length; k += 10 ) if ( G0[ k + 8 ] === 1 && ! G0[ k + 7 ] && ! G0[ k + 9 ] && ! inTown( ( G0[ k ] + G0[ k + 3 ] ) / 2, ( G0[ k + 1 ] + G0[ k + 4 ] ) / 2 ) ) G0[ k + 6 ] += HWY_SHOULDER / 2; // (a ghost has no mark: main roads only)
 	for ( const w of d.w || [] ) {
 
 		const nw = WW.get( w[ 12 ] ), X = w[ 11 ];
@@ -3879,7 +3897,7 @@ export class Roads {
 		const flatQ = W.harbourBits( key ) ? ( x, z ) => W.harbourFlat( x, z ) : null;
 		// ways widened by hand (WAY_WIDTHS): the base map's pavement that lay in the new width is cut away, triangles split to ~1 m
 		const wwSeg = [];
-		if ( WW.size ) for ( const w of d.w || [] ) { if ( ! WW.has( w[ 12 ] ) ) continue; const f = w[ 7 ]; for ( let k = 0; k + 3 < f.length; k += 2 ) wwSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], w[ 1 ] / 2 ); }
+		for ( const w of d.w || [] ) { if ( ! WW.has( w[ 12 ] ) && ! w.wide ) continue; const f = w[ 7 ]; for ( let k = 0; k + 3 < f.length; k += 2 ) wwSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], w[ 1 ] / 2 ); }
 		const wwIn = wwSeg.length ? ( x, z ) => {
 
 			for ( let k = 0; k < wwSeg.length; k += 5 ) {

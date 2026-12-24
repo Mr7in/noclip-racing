@@ -115,3 +115,21 @@ logic, and a constitution made by which every future highway and road is built."
   settlements' own limits (OSM `place` polygons or the place signs of 19 Dec).
 - The light paving band still drawn beside some two-way highways more than 4 m from the lanes (roads.js `useClass`, the 4 m reach).
 - City streets (class S) were not touched this night.
+
+## The road is wider than its lanes; lines meet; turn pockets (Martin, 24 Dec 2026, morning)
+Martin drove Hüüru again: "the road still narrows in a couple of places, at the bridge the lines run together, and the wide asphalt in a
+junction's corners are lanes too, for turning off the main road and onto it; there are thousands of such places".
+- **Why it narrowed.** The map's way width is the lanes only. The edge line stood at the lane's edge and `asphalt_reach` pulled it in
+  wherever the drawn asphalt was a little narrower, so the line wandered with the mesh. The rule now is the real one: an Estonian highway
+  has a paved shoulder outside its edge line.
+- **`HWY_SHOULDER` (src/roads.js, 2.0 m) and `SHOULDER` (plan-paint.py) are one number in two files, keep them equal.** `wayWidths`
+  widens every marked ground asphalt way out of town: kind 1 by 2.0 m (1 m a side), kind 2 by 1.0 m; the way gets `wide`, its pavement
+  cut follows. The planner counts on that asphalt (`reach` is at least the map half width plus the shoulder less 0.3) so the edge line
+  keeps its own place and the shoulder lies outside it. Decks and tunnels keep their width.
+- **`join_edges`.** Two chains' edge lines that end within 14 m of each other, 0.12 .. 2.2 m apart sideways and running the same way are
+  brought to their middle over 40 m: the step at a bridge's end or where the map cut the road into two ways.
+- **Turn pockets (`pockets` in `highway()`).** Where the drawn asphalt runs 3 m+ past the edge line for 25 .. 180 m on the ground beside
+  a junction box (45 m), the edge line is dashed 1 m / 1 m along it and a solid line runs along the pocket's outer edge, tapered to the
+  edge line over 15 m at both ends. A bay away from any junction (bus stop, lay-by) keeps its solid edge.
+- **Not done:** arrows in a pocket, a pocket the map did not draw as asphalt (the photo shows one, the mesh does not), a left-turn lane
+  in the middle of the road (the centre lines are still read from the photo there).

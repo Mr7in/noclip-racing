@@ -273,10 +273,10 @@ def asphalt_reach( full, a, b, hwa, lv = None, one = None ):
 		U = np.repeat( uu, len( vs ) ).astype( float ); V = np.tile( vs, len( uu ) ); H_ = np.repeat( hwa[ uu ], len( vs ) )
 		ok = ( paved( at( full, U, sgn * ( H_ + V - 0.25 ) ) ) ).reshape( len( uu ), len( vs ) )
 		first_off = np.where( ( ~ok ).any( 1 ), ( ~ok ).argmax( 1 ), len( vs ) ); R[ si ] = hwa[ uu ] + first_off * 0.25
-	out = np.zeros( ( 2, b - a ) )
+	out = np.zeros( ( 2, b - a ) ); raw = np.zeros( ( 2, b - a ) )
 	for si in range( 2 ):
 		r = R[ si ]; r = np.minimum.reduce( [ np.roll( r, k ) for k in ( -2, -1, 0, 1, 2 ) ] ) if len( r ) > 5 else r # the least over 10 m: a side road's mouth is not shoulder
-		o = np.interp( np.arange( a, b ), uu, r )
+		o = np.interp( np.arange( a, b ), uu, r ); raw[ si ] = o
 		# a deck has no ground class under it: the reach of its approaches is carried across (Martin, 24 Dec 2026: past the Hüüru
 		# bridge the lines drew together). The line keeps its distance over the least reach of 80 m and tapers over 60 m: the drawn
 		# asphalt's ragged edge used to pull it in and out every few metres
@@ -286,8 +286,18 @@ def asphalt_reach( full, a, b, hwa, lv = None, one = None ):
 			k = min( 40, ( b - a ) // 2 ); p = np.pad( o, k, 'edge' ); o = np.min( np.lib.stride_tricks.sliding_window_view( p, 2 * k + 1 ), axis = 1 )
 			k2 = min( 30, ( b - a ) // 3 ); o = np.convolve( np.pad( o, k2, 'edge' ), np.ones( 2 * k2 + 1 ) / ( 2 * k2 + 1 ), 'valid' )
 		out[ si ] = o
-	return out
+	return out, raw
 
+# the middles of the map's junction boxes: a turn pocket is beside a junction (a bus bay or a lay-by keeps its solid edge line)
+def _jbc():
+	out = {}
+	for cx, cy, d in RAW:
+		for bx in d.get( 'jb', [] ):
+			na = int( bx[ 0 ] ); fl = np.array( bx[ 1 + na * 3: ], float ).reshape( -1, 2 )
+			if len( fl ) >= 3: out[ ( round( fl[ 0, 0 ], 1 ), round( fl[ 0, 1 ], 1 ) ) ] = fl.mean( 0 )
+	return cKDTree( np.array( list( out.values() ) ) ) if out else None
+JBC = _jbc()
+SHOULDER = { 1: 2.0, 2: 1.0 } # what roads.js `wayWidths` adds to a highway's width (HWY_SHOULDER, half of it on a smaller marked road)
 def highway( res, full, ch, ci, hid, kind, clr ):
 	n = len( full[ 'q' ] ); pk = full[ 'pk' ]; pcs = [ P[ pi ] for pi, rev in ch ]
 	cls = np.array( [ pcs[ k ].get( 'hwy', 0 ) for k in pk ] ); hwy = cls > 0
@@ -344,7 +354,12 @@ def highway( res, full, ch, ci, hid, kind, clr ):
 				if any( min( t[ 'u1' ], k[ 'u1' ] ) - max( t[ 'u0' ], k[ 'u0' ] ) > 0.3 * ( t[ 'u1' ] - t[ 'u0' ] ) for k in keep ): t[ 'role' ] = 'x'
 				else: keep.append( t )
 		S = [ t for t in S if t[ 'role' ] != 'x' ]
-		ug = np.arange( a, b, dtype = float ); reach = asphalt_reach( full, a, b, hwa, lv, ~two & ( nl <= 1 ) ) - 0.35
+		ug = np.arange( a, b, dtype = float ); reach, rawr = asphalt_reach( full, a, b, hwa, lv, ~two & ( nl <= 1 ) ); reach = reach - 0.35
+		# the game draws the way itself half a shoulder wider on each side (roads.js wayWidths): that asphalt is always there, smooth and
+		# as wide all along, so the edge lines keep to the photo and are pulled in only past it
+		shw = np.convolve( np.pad( np.array( [ SHOULDER.get( c_, 0 ) / 2 for c_ in cls[ a:b ] ] ) * ( lv[ a:b ] == 0 ), 20, 'edge' ), np.ones( 41 ) / 41, 'valid' ) if Lr > 41 else np.array( [ SHOULDER.get( c_, 0 ) / 2 for c_ in cls[ a:b ] ] )
+		if ( lv[ a:b ] > 0 ).any() and ( lv[ a:b ] == 0 ).any(): g_ = lv[ a:b ] == 0; shw = np.interp( np.arange( Lr ), np.flatnonzero( g_ ), shw[ g_ ] ) # a deck keeps its approaches' lines
+		reach = np.maximum( reach, ( hwa[ a:b ] + shw - 0.3 )[ None, : ] )
 		SOLID = ( 0, 0, 0.0, False ); DASH = ( 3.0, 12.0, 0.0, False ); WARN = ( 9.0, 12.0, 0.0, False )
 		def lay( uu, vv, pat, isphoto, guess, role ):
 			"""one line over uu (1 m steps) with its offsets; pat per point: ( on, per, ref, dbl ); cut where the pattern or the level changes"""
@@ -388,6 +403,23 @@ def highway( res, full, ch, ci, hid, kind, clr ):
 			D2 = dbl >= 0.5 * isph.sum() and isph.sum() > 0
 			pat = [ ( 0, 0, 0.0, bool( D2 ) ) if k == 0 else dash if k == 1 else WARN for k in kd ]
 			return uu, vv, pat, isph
+		def pockets( side, sgn, vv ):
+			"""Turn pockets and bays (Martin, 24 Dec 2026: "the wide asphalt in the junctions' corners are lanes too, for turning off the main road and
+			onto it"): where the drawn asphalt runs 2.8 m+ past the edge line for 25 .. 250 m, the edge line is dashed 1 / 1 m along it and a solid
+			line runs along the pocket's outer edge, tapered in to the edge line over 15 m at both ends. Returns the edge line's pattern."""
+			pat = [ SOLID ] * Lr
+			if cls[ a:b ].min() != 1: return pat
+			wide = ( rawr[ 0 if sgn > 0 else 1 ] - np.abs( vv ) >= 3.0 ) & ( lv[ a:b ] == 0 )
+			for p0, p1 in D.runs( wide ):
+				p0 = int( p0 ); p1 = int( p1 )
+				if not 25 <= p1 - p0 <= 180: continue
+				if JBC is None or not any( JBC.query_ball_point( at( full, ug[ p0:p1:8 ], sgn * np.abs( vv[ p0:p1:8 ] ) ), 45.0 ) ): continue
+				outer = float( np.percentile( rawr[ 0 if sgn > 0 else 1 ][ p0:p1 ], 20 ) ) - 0.45; uu = ug[ p0:p1 ]; k = min( 15, ( p1 - p0 ) // 3 )
+				ov = np.full( p1 - p0, outer ); ev = np.abs( vv[ p0:p1 ] ); ramp = np.linspace( 0, 1, k )
+				ov[ :k ] = ev[ :k ] + ( outer - ev[ :k ] ) * ramp; ov[ -k: ] = ev[ -k: ] + ( outer - ev[ -k: ] ) * ramp[ ::-1 ]
+				lay( uu, sgn * ov, [ SOLID ] * ( p1 - p0 ), np.zeros( p1 - p0, bool ), 1, side )
+				for i in range( p0, p1 ): pat[ i ] = ( 1.0, 2.0, 0.0, False )
+			return pat
 		# edges: one solid line a side over the whole run, where the photo's edge tracks lie (between and past them at their distance
 		# from the lanes' edge); with no edge line in the photo at all, the class's own
 		edge_v = {}
@@ -395,14 +427,14 @@ def highway( res, full, ch, ci, hid, kind, clr ):
 			E = sorted( [ t for t in S if t[ 'role' ] == side ], key = lambda t: t[ 'u0' ] )
 			if not E:
 				if cls[ a:b ].min() == 2 and float( hwa[ a:b ].mean() ) < 3.0: continue # a narrow side road has no edge lines
-				edge_v[ side ] = sgn * np.minimum( np.maximum( hwa[ a:b ] - 0.3, np.where( two[ a:b ] | ( nl[ a:b ] > 1 ), 0.0, 1.75 ) ), reach[ 0 if sgn > 0 else 1 ] )
-				lay( ug, edge_v[ side ], [ SOLID ] * Lr, np.zeros( Lr, bool ), 1, side ); continue
+				edge_v[ side ] = sgn * np.minimum( np.maximum( hwa[ a:b ] + np.minimum( shw, 0.5 ) - 0.3, np.where( two[ a:b ] | ( nl[ a:b ] > 1 ), 0.0, 1.75 ) ), reach[ 0 if sgn > 0 else 1 ] ) # with no photo: lanes of 3.6 m
+				lay( ug, edge_v[ side ], pockets( side, sgn, edge_v[ side ] ), np.zeros( Lr, bool ), 1, side ); continue
 			U = np.concatenate( [ t[ 'u' ] for t in E ] ); R_ = np.concatenate( [ t[ 'v' ] - sgn * hwa[ np.clip( t[ 'u' ].astype( int ), 0, n - 1 ) ] for t in E ] ); o = np.argsort( U, kind = 'stable' ); U, R_ = U[ o ], R_[ o ]
 			vv = sgn * np.minimum( sgn * ( sgn * hwa[ a:b ] + np.interp( ug, U, R_ ) ), reach[ 0 if sgn > 0 else 1 ] ); isph = np.zeros( Lr, bool )
 			for t in E:
 				for s_ in t[ 't' ]: isph[ max( 0, int( s_[ 'u0' ] ) - a ):int( s_[ 'u1' ] ) - a + 1 ] = True
 			edge_v[ side ] = vv
-			lay( ug, vv, [ SOLID ] * Lr, isph, 0, side )
+			lay( ug, vv, pockets( side, sgn, vv ), isph, 0, side )
 		# the middle: every track through its own gaps; then the centre (two-way) carried over what is still bare
 		Mt = sorted( [ t for t in S if t[ 'role' ] == 'M' ], key = lambda t: t[ 'u0' ] ); cen = np.zeros( Lr, bool ); ML = []
 		for t in Mt:
@@ -855,10 +887,44 @@ def main():
 				final.append( dict( l, pts = np.vstack( [ sp[ a ], pts[ mm ], sp[ b - 1 ] ] ), ph = l[ 'ph' ] + s[ a ] ) )
 	for l in final: l.pop( '_d', None ); l.pop( '_s', None )
 	print( len( final ), 'lines after tidying', round( time.time() - t1 ), 's', flush = True )
+	join_edges( final )
 	islands( final )
 	edges( final )
 	arrows = place_arrows( final, quads )
 	return final, quads, arrows
+
+def join_edges( final ):
+	"""Where one chain's edge line ends and another's begins on the same road (a road of two chains, a carriageway that becomes two),
+	the two were read apart and can stand up to 2 m beside each other: a jog, or lines that draw together (Martin, 24 Dec 2026, Hüüru).
+	Each such pair of ends is brought to its middle, the shift tapering to nothing over 40 m of both lines."""
+	E = [ l for l in final if l.get( 'hwr' ) and l.get( 't' ) == 4 and len( l[ 'pts' ] ) > 2 ]
+	ends = []
+	for l in E:
+		p = np.asarray( l[ 'pts' ], float ); d = np.r_[ 0, np.cumsum( np.linalg.norm( np.diff( p, axis = 0 ), axis = 1 ) ) ]
+		if d[ -1 ] < 12: continue
+		s = np.arange( 0, d[ -1 ] + 1e-9, 1.0 ); sp = np.stack( [ np.interp( s, d, p[ :, 0 ] ), np.interp( s, d, p[ :, 1 ] ) ], 1 ); l[ 'pts' ] = sp
+		for e in ( 0, 1 ):
+			t = sp[ -1 ] - sp[ -7 ] if e else sp[ 6 ] - sp[ 0 ]; t = t / ( np.linalg.norm( t ) + 1e-9 )
+			ends.append( ( sp[ -1 ] if e else sp[ 0 ], t, l, e ) )
+	if not ends: return
+	T = cKDTree( np.array( [ e[ 0 ] for e in ends ] ) ); done = set(); n = 0
+	for i, ( p, t, l, e ) in enumerate( ends ):
+		if i in done: continue
+		best = None
+		for j in T.query_ball_point( p, 14.0 ):
+			q, t2, l2, e2 = ends[ j ]
+			if j == i or j in done or l2 is l or l2[ 'ci' ] == l[ 'ci' ] or abs( float( t @ t2 ) ) < 0.96: continue
+			g = q - p; lat = abs( float( g[ 0 ] * t[ 1 ] - g[ 1 ] * t[ 0 ] ) ); lon = float( g @ t ) * ( 1 if e else -1 ) # lon > 0: the other end lies on past this one
+			if not 0.12 <= lat <= 2.2 or lon < -3: continue
+			if best is None or lat < best[ 0 ]: best = ( lat, j )
+		if best is None: continue
+		j = best[ 1 ]; q, t2, l2, e2 = ends[ j ]; nrm = np.array( [ t[ 1 ], -t[ 0 ] ] ); off = float( ( q - p ) @ nrm ) / 2
+		for ln, en, sh in ( ( l, e, off ), ( l2, e2, -off ) ):
+			sp = ln[ 'pts' ]; k = min( 40, len( sp ) - 1 ); w = np.linspace( 0, 1, k + 1 ) ** 2 * ( 3 - 2 * np.linspace( 0, 1, k + 1 ) ) # smooth 0 -> 1
+			if en: sp[ -k - 1: ] += nrm * ( sh * w )[ :, None ]
+			else: sp[ : k + 1 ] += nrm * ( sh * w[ ::-1 ] )[ :, None ]
+		done.add( i ); done.add( j ); n += 1
+	print( n, 'edge line ends joined', flush = True )
 
 def islands( final ):
 	"""Painted islands (road-classes.md): where the inner edge lines of two carriageways of a highway run 1 .. 9 m apart with nothing between
