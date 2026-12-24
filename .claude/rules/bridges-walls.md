@@ -482,3 +482,36 @@ paths:
   in two greys; on a sloped deck the level cap crossed it (25 places, 280 m2: 1434,1946; 1484,-1359; -847,937; Rail Baltica 10487,-1239).
   structures.js reads the deck over the cap's whole length: the column stops at the lowest underside minus the cap, the cap runs
   to 8 cm over the highest underside, at most to 0.2 m under the deck's top. 8 squares: the pair 25 -> 0. invariants.mjs 40.
+
+## Viaducts driven with the real car; nothing laid stands up a wall (Martin, night of 24 Dec 2026)
+- Martin: "all viaducts and big junctions are still broken, on some one cannot drive at all". The older checks (drive-check.py, lanes.py) passed at
+  Haabersti, Ülemiste and Pärnu mnt, so the measure was wrong, not the complaint. Three new tools in scripts/bridges (vite on :5173 or `URL=`):
+  - `phys-drive.py "x,z,r" ...`: the game's own car is driven over every deck of the place and along every street under a deck or a railway viaduct, each
+    lane, both ways on a two-way street, 140 m (80 m under) before and after. Finds: `stuck`, `fell` (1.5 m under the way), `off` (5 m off the lane),
+    `air` (wheels up 0.35 s+ at 50 km/h), `bump` (the ground under a wheel 10 cm+ off the line of its last two frames; a number over 100 is a vertical hit in
+    m/s2). Lane lines follow each piece's own width, lanes and tapers (road-profile.js `widthFn`): with one width for a whole route the car was sent over
+    a slip lane's edge and the "faults" were the test's. A three-lane two-way deck has one lane a side. Decks under 4 m wide (foot ramps) are no seeds.
+  - `upright.py`: m2 of laid surface and paint steeper than 31 degrees, by material and build step (the page runs with `__dbg`). `ALL=1` lists walls too.
+  - `edge-check.py`: the outer wheel track of every carriageway against the way's own height (a cliff or a bank inside the lane), and `teeth`.
+  - `probe-dbg.py` = walls/probe.py with `__dbg` on. The list of places: every car deck of the packs, joined within 350 m: 133 places, 11.2 km of deck.
+  - Two headless browsers at once ran out of memory here (a page crashed); a vite dev page reloads when src/ is edited: one run at a time, no edits meanwhile.
+- **Base line, all 133 places, 1 261 drives: 74 places clean, 23 stuck, 6 off, 80 in the air.** What that was:
+  1. **Asphalt up the walls of every walled ramp** (seen, not felt): the map's own retaining walls (`rw`) are no `cut` for Builder.polygon, so base map areas
+     (type 4 above all) reaching over both levels ran up the wall in shards, with lane lines as white poles (Haabersti -5405,1652: 1 559 steep faces in 44 m).
+     Now `upright()` in Builder.polygon splits a triangle that stands steeper than 31 degrees over 0.35 m+ down to 0.7 m and drops what is still steep;
+     layOnGrid (area-grid.js) leaves such half cells out; `Builder.dropUpright()` takes what is left out of every laid surface, `mark`, `wear` and `iron` before
+     the mesh is made. Physics is untouched (the car stands on the rasters). Haabersti: 1 574 m2 of upright asphalt and paint -> 2.
+  2. **A crash barrier across the road** (13811,-2347, nine drives ended on it): the rail of the road below climbed the abutment and stood across the lanes of
+     the road over it. raceway.js `railLevels` cut only the low side of a 1.5 m jump ("falling off an embankment"); now the high side goes too (`bottom`).
+  3. **Pirita, 250 x 210 m of park under water, the road a causeway** (5545,-3320, Martin's mark my00gyn0, 7 stuck / off and 12 flights): the map's river
+     polygon holds the land inside the old loops (the islands' holes were lost joining the rings). roads.js buildWater: in a piece that fills a twelfth of the
+     chunk, when half of it lies 0.8 m+ over its lowest 3 %, a cell 0.5 m+ over that low level stays land. Flat pieces are untouched. A rebuild should keep
+     the inner rings (prepare-extra `joinRings` / `inPoly`) and this can go.
+- Not the map's fault, learnt on the way: Pärnu mnt under its viaduct (-542,3747) and the Maardu bridge (13284,-5285) only failed while the test ignored
+  tapers and odd lane counts. Haabersti's two viaducts are one lane each on a 6.3 m slab (ways 16146 / 16353, w 3.4): driven clean on the centre line.
+- **Left, in the base line's order** (`.cache/phys-all.json` is not kept; run the place again): 15183,-7088 Muuga port, a torn seam between way 9358 and the port
+  yard, steps to 0.58 m and a 1.3 s flight; -13103,31565 a 190 m/s2 hit and 1.2 s in the air (west); 1255,-177 the linkspan way 3424; -2307,3360 way 21951 (a 16 m
+  service deck); Ülemiste 2695,1481 lane 4 of 13293 (a hit of 200 m/s2) and the pair of 0.19 m steps at 2614,1396; about 90 drives with such pairs of +-0.15..0.2 m
+  two or three metres apart (a kerb or island lying in a wheel track: -1385,3633; 6291,-449; 8606,8621; -8850,2780 has +-0.37): one cause to look for, not 90 places.
+- Checked: phys-drive before / after at the changed places (13649,-2236 9 stuck -> 0; 5492,-3462 7 + 12 -> 0; Haabersti, Ülemiste, Pärnu mnt, Pirita sild no
+  worse), pictures before / after, npm test, the perf gate's two commands.

@@ -1187,6 +1187,20 @@ export class Builder {
 		const mid = ( a, b ) => [ ( a[ 0 ] + b[ 0 ] ) / 2, ( a[ 1 ] + b[ 1 ] ) / 2 ];
 		const d2 = ( a, b ) => ( a[ 0 ] - b[ 0 ] ) ** 2 + ( a[ 1 ] - b[ 1 ] ) ** 2;
 		const level = a => this.p.a[ vid( a ) * 3 + 1 ];
+		// (24 Dec 2026) A surface never stands up a wall. The map's own retaining walls (`rw`: a ramp up to a viaduct beside the street it left) are no `cut`,
+		// so the base map's areas that reach over both levels ran up the wall's face as shards of asphalt, 4..8 m high (Haabersti -5405,1652; every walled ramp).
+		// A triangle whose corners lie 0.35 m+ apart in height and that stands steeper than 31 degrees is split down to 0.7 m and what is still steep is left out.
+		const hk = new Map(), hy = a => { const k = ( Math.round( a[ 0 ] * 100 ) + 2097152 ) * 4194304 + Math.round( a[ 1 ] * 100 ) + 2097152; let y = hk.get( k ); if ( y === undefined ) { y = typeof yAt === 'number' ? yAt : yAt ? yAt( a[ 0 ], a[ 1 ] ) : W.heightSmooth( a[ 0 ], a[ 1 ] ); hk.set( k, y ); } return y; };
+		const upright = ( a, b, c ) => {
+
+			if ( typeof yAt === 'number' || ! W ) return false;
+			const ya = hy( a ), yb = hy( b ), yc = hy( c );
+			if ( Math.max( ya, yb, yc ) - Math.min( ya, yb, yc ) < 0.35 ) return false;
+			const ux = b[ 0 ] - a[ 0 ], uy = yb - ya, uz = b[ 1 ] - a[ 1 ], vx = c[ 0 ] - a[ 0 ], vy = yc - ya, vz = c[ 1 ] - a[ 1 ];
+			const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+			return ny * ny < 0.735 * ( nx * nx + ny * ny + nz * nz ); // ( steeper than 31 degrees, a 60 % slope )
+
+		};
 		const split = ( a, b, c, depth ) => {
 
 			const ab = d2( a, b ), bc = d2( b, c ), ca = d2( c, a ), m = Math.max( ab, bc, ca );
@@ -1208,6 +1222,15 @@ export class Builder {
 			}
 			if ( ! X && ( m < e2 || depth > 11 || idx.length > 60000 ) ) {
 
+				if ( upright( a, b, c ) ) {
+
+					if ( m < 0.5 || depth > 22 || idx.length > 60000 ) return;
+					if ( m === ab ) { const q = mid( a, b ); split( a, q, c, depth + 1 ); split( q, b, c, depth + 1 ); }
+					else if ( m === bc ) { const q = mid( b, c ); split( a, b, q, depth + 1 ); split( a, q, c, depth + 1 ); }
+					else { const q = mid( c, a ); split( a, b, q, depth + 1 ); split( q, b, c, depth + 1 ); }
+					return;
+
+				}
 				if ( side ) { const sa = side( a[ 0 ], a[ 1 ] ), sb = side( b[ 0 ], b[ 1 ] ), sc = side( c[ 0 ], c[ 1 ] ); if ( Math.min( sa, sb, sc ) < 0 && Math.max( sa, sb, sc ) > 0 ) return; }
 				if ( wet && wet( ( a[ 0 ] + b[ 0 ] + c[ 0 ] ) / 3, ( a[ 1 ] + b[ 1 ] + c[ 1 ] ) / 3 ) ) return;
 				// over a street's cells the surface bends with the street: an edge whose middle lies 4 cm+ off is split there (the neighbour over the same
@@ -1263,6 +1286,31 @@ export class Builder {
 		const T = pitNear( x0, x1, z0, z1 ) ? q.tris.flatMap( t => pitOutside( t ) ).filter( c => c.length > 2 ) : q.tris;
 		yield* layOnGrid( this, T, lift, grid, q.old, tick );
 		q.done();
+
+	}
+
+	// (24 Dec 2026) Nothing one drives or walks on stands up, nor does paint. Triangles steeper than 31 degrees (a 60 % slope) whose corners lie 0.35 m+ apart in
+	// height are taken out of the index: a lane line that ran up an abutment as a white pole, a joint cap or a gap sheet with one corner on the ramp above
+	// (scripts/bridges/upright.py counts them). Builder.polygon and layOnGrid split their areas finer first, so those end close to the wall.
+	dropUpright() {
+
+		const P = this.p.a, I = this.i.a, n = this.i.length, tg = this.tg; let o = 0, t = 0;
+		for ( let k = 0; k + 2 < n; k += 3 ) {
+
+			while ( tg && t < tg.length && tg[ t ][ 0 ] <= k ) tg[ t ++ ][ 0 ] = o;
+			const a = I[ k ] * 3, b = I[ k + 1 ] * 3, c = I[ k + 2 ] * 3, ya = P[ a + 1 ], yb = P[ b + 1 ], yc = P[ c + 1 ];
+			if ( Math.max( ya, yb, yc ) - Math.min( ya, yb, yc ) >= 0.35 ) {
+
+				const ux = P[ b ] - P[ a ], uy = yb - ya, uz = P[ b + 2 ] - P[ a + 2 ], vx = P[ c ] - P[ a ], vy = yc - ya, vz = P[ c + 2 ] - P[ a + 2 ];
+				const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+				if ( ny * ny < 0.735 * ( nx * nx + ny * ny + nz * nz ) ) continue;
+
+			}
+			I[ o ] = I[ k ]; I[ o + 1 ] = I[ k + 1 ]; I[ o + 2 ] = I[ k + 2 ]; o += 3;
+
+		}
+		while ( tg && t < tg.length ) tg[ t ++ ][ 0 ] = o;
+		this.i.length = o;
 
 	}
 
@@ -5101,6 +5149,7 @@ export class Roads {
 		for ( const k in B ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
+			if ( LAID.has( k ) || k === 'mark' || k === 'wear' || k === 'iron' ) B[ k ].dropUpright();
 			const m = B[ k ].mesh( this.mats[ k ], order[ k ], LAID.has( k ) );
 			if ( m ) { g.add( m ); if ( this.batch ) this.batch.take( c, k, m ); } // (street-batch.js: the mesh stays in the group, hidden, and is drawn from its material's batch)
 
@@ -5641,9 +5690,21 @@ export class Roads {
 				if ( Math.abs( m - level ) > 1.5 ) lv = Math.max( SEA_LEVEL, Math.round( m * 20 ) / 20 );
 
 			}
+			// (24 Dec 2026) A water polygon that fills a twelfth of the chunk or more and whose ground is not flat is not all water: the map's Pirita river polygon holds the land
+			// inside its old loops too (the island's hole was lost when the rings were joined), so 250 x 210 m of park north of the bridge stood under water with its
+			// trees and the road a causeway (5545,-3320; Martin's mark my00gyn0). Real water is the lidar's flat low part: a cell 0.5 m+ over the piece's own low
+			// level ( its lowest 3 % ) stays land there, when half the piece lies 0.8 m+ over that. Flat pieces (lakes, the sea, a river's own bed) are left as they are.
+			let dry = null;
+			if ( mine.length > N * N * 0.08 ) {
+
+				const h = []; for ( let q = 0, st = Math.max( 1, mine.length / 600 | 0 ); q < mine.length; q += st ) h.push( W.heightRaw( ox + mine[ q ] % N + 0.5, oz - ( mine[ q ] / N | 0 ) - 0.5 ) );
+				h.sort( ( a, b ) => a - b ); const lo = h[ h.length * 0.03 | 0 ], mid = h[ h.length >> 1 ];
+				if ( mid - lo > 0.8 ) dry = lo + 0.5;
+
+			}
 			let li = levels.indexOf( lv );
 			if ( li < 0 ) { if ( levels.length >= 254 ) continue; levels.push( lv ); li = levels.length - 1; }
-			for ( const k of mine ) water[ k ] = li + 1;
+			for ( const k of mine ) if ( dry === null || W.heightRaw( ox + k % N + 0.5, oz - ( k / N | 0 ) - 0.5 ) < dry ) water[ k ] = li + 1;
 
 		}
 

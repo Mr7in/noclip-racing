@@ -146,6 +146,8 @@ export function* layOnGrid( B, pieces, lift, g, old, tick = null ) {
 
 		const A = area( P );
 		if ( A < EPS ) return;
+		// (24 Dec 2026) a half cell that stands up a wall (31 degrees and 0.35 m+ from corner to corner) is no surface: left out, as Builder.polygon does it
+		if ( Math.max( ya, yb, yc ) - Math.min( ya, yb, yc ) >= 0.35 && ( yb - ya ) * ( yb - ya ) + ( yc - yb ) * ( yc - yb ) > 0.36 * s * s ) return;
 		let q = halves.get( key );
 		if ( ! q ) halves.set( key, q = { x, z, s, up, ya, yb, yc, A: 0, P: [] } );
 		q.A += A; q.P.push( P );

@@ -712,6 +712,7 @@ export class Raceway {
 			}
 			if ( S.length < 2 ) continue;
 			const Y = S.map( ( [ x, z ] ) => this.ground( x, z ) );
+			const bottom = ( k, r ) => { let t = Infinity; for ( let q = Math.max( 0, k - r ); q <= Math.min( S.length - 1, k + r ); q ++ ) t = Math.min( t, Y[ q ] ); return t; };
 			const top = ( k, r ) => { let t = - Infinity; for ( let q = Math.max( 0, k - r ); q <= Math.min( S.length - 1, k + r ); q ++ ) t = Math.max( t, Y[ q ] ); return t; };
 			const decked = ( x, z, y ) => { const h = W.height( x, z ); return W.ground( x, z, Math.max( h, y ) + 15 ) > Math.max( h, y ) + 2; };
 			const keep = S.map( ( [ x, z ], k ) => {
@@ -722,6 +723,9 @@ export class Raceway {
 				if ( d !== null && d > 1 ) return false; // across a street's lane
 				const y = Y[ k ];
 				if ( top( k, 10 ) - y >= 1.5 ) return false; // falling off an embankment
+				// (24 Dec 2026) and the other side of that jump: the rail of the road below, laid on the ground, climbed the abutment and stood across the lanes of the
+				// road that crosses over it (13811,-2347: nine drives of scripts/bridges/phys-drive.py ended on it). No rail climbs 1.5 m in 10 m: up there it goes too, in a lane or beside one
+				if ( y - bottom( k, 10 ) >= 1.5 ) return false;
 				// beside or under a deck, well under where the run comes from: the rail is the bridge's, laid on the ground below
 				return ! ( top( k, 40 ) - y >= 2 && [ [ 0, 0 ], [ 5, 0 ], [ - 5, 0 ], [ 0, 5 ], [ 0, - 5 ] ].some( ( [ a, b ] ) => decked( x + a, z + b, y ) ) );
 
