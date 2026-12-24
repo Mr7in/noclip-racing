@@ -3293,8 +3293,21 @@ export class Roads {
 
 				const T = B.rwall, e = 0.05; // a hair longer, so segments meet on a bend
 				const ux = ( bx - ax ) / l * e, uz = ( bz - az ) / l * e;
+				// (24 Dec 2026, Martin's picture of Haabersti's ramp beside the real one; .claude/rules/viaducts.md) A wall that holds a ramp up over the street
+				// beside it ends at the ramp's kerb, 15 cm over its asphalt, and carries a steel guard rail: the real ramps have no concrete parapet. It was a slab
+				// a metre high and a metre wide from the ramp's first metre on. The face grows from nothing as the ramp climbs; the car is held as before (rwb).
+				// As many triangles as before (the freeze): the face under the ramp is not drawn, the kerb is a slant from the asphalt up, the beam one quad.
+				const bank = ! abut && ay > fy - 0.1 && by > fy - 0.1 && Math.max( ay, by ) > fy + 0.1;
+				if ( bank ) {
+
+					a1 = ay + 0.15; b1 = by + 0.15;
+					const G = B.rail, o = 0.1;
+					G.quad( G.vu( ax + lx * o - ux, ay + 0.47, az + lz * o - uz, 0, 0 ), G.vu( bx + lx * o + ux, by + 0.47, bz + lz * o + uz, l, 0 ), G.vu( bx + lx * o + ux, by + 0.8, bz + lz * o + uz, l, 0.3 ), G.vu( ax + lx * o - ux, ay + 0.8, az + lz * o - uz, 0, 0.3 ) );
+
+				}
 				for ( const [ o, top ] of [ [ 0.2, true ], [ - 0.2, false ] ] ) {
 
+					if ( bank && ! top ) continue;
 					const p0 = T.v( ax + lx * o - ux, az + lz * o - uz, 0, a0 ), p1 = T.v( bx + lx * o + ux, bz + lz * o + uz, 0, b0 );
 					const q0 = T.v( ax + lx * o - ux, az + lz * o - uz, 0, a1 ), q1 = T.v( bx + lx * o + ux, bz + lz * o + uz, 0, b1 );
 					T.quad( p0, p1, q1, q0 );
@@ -3311,8 +3324,9 @@ export class Roads {
 				}
 
 				// the coping on top, wider to the outside (it covers the ground's edge over a cutting)
-				const c0 = T.v( ax - lx * 0.25 - ux, az - lz * 0.25 - uz, 0, a1 ), c1 = T.v( bx - lx * 0.25 + ux, bz - lz * 0.25 + uz, 0, b1 );
-				const d0 = T.v( ax + lx * 0.7 - ux, az + lz * 0.7 - uz, 0, a1 ), d1 = T.v( bx + lx * 0.7 + ux, bz + lz * 0.7 + uz, 0, b1 );
+				const cw = bank ? 0.22 : 0.7; // (a ramp's kerb is as wide as its wall)
+				const c0 = T.v( ax - lx * 0.25 - ux, az - lz * 0.25 - uz, 0, bank ? ay + 0.01 : a1 ), c1 = T.v( bx - lx * 0.25 + ux, bz - lz * 0.25 + uz, 0, bank ? by + 0.01 : b1 );
+				const d0 = T.v( ax + lx * cw - ux, az + lz * cw - uz, 0, a1 ), d1 = T.v( bx + lx * cw + ux, bz + lz * cw + uz, 0, b1 );
 				T.quad( c0, c1, d1, d0 );
 
 			}
