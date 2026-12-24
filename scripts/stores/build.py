@@ -54,6 +54,7 @@ def label( s, c ):
 	if c == 'selver': return 'ABC' if re.search( r'\bABC\b', n ) else ''
 	return ''
 PC = json.load( open( HERE + '/photocut.json' ) ) if os.path.exists( HERE + '/photocut.json' ) else {}
+SC = json.load( open( HERE + '/shellcut.json' ) ) if os.path.exists( HERE + '/shellcut.json' ) else {} # porches of the map's own block (shell-check.mjs)
 BAYS = {}
 for b in json.load( open( HERE + '/shelters.json' ) ): BAYS.setdefault( b[ 's' ], [] ).append( [ v for p in b[ 'p' ] for v in p ] )
 out = []
@@ -103,6 +104,7 @@ for s in PLAN:
 	if s[ 'id' ] in MAST: d[ 'mast' ] = MAST[ s[ 'id' ] ]
 	d[ 'cut' ] = [ [ round( v, 2 ) for p in list( q.exterior.coords )[ : - 1 ] for v in p ] for q in convex_pieces( Polygon( cutF.exterior ) ) ]
 	d[ 'cut' ] += [ [ round( v, 2 ) for p in q for v in p ] for q in s[ 'roofs' ] ]
+	if s[ 'id' ] in SC: d[ 'cut' ].append( SC[ s[ 'id' ] ] )
 	xs = [ p[ 0 ] for p in F.exterior.coords ]; zs = [ p[ 1 ] for p in F.exterior.coords ]
 	d[ 'c' ] = [ round( ( min( xs ) + max( xs ) ) / 2, 1 ), round( ( min( zs ) + max( zs ) ) / 2, 1 ) ]; d[ 'r' ] = round( math.hypot( max( xs ) - min( xs ), max( zs ) - min( zs ) ) / 2 + 5, 1 )
 	print( d[ 'id' ], d[ 'chain' ], d.get( 'title' ) or d.get( 'word', '' ), len( blocks ), 'roofs', [ round( b[ 'y' ] - tg, 1 ) for b in blocks ], 'cut', len( d[ 'cut' ] ), 'NEW' if guess else '' )

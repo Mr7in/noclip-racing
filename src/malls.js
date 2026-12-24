@@ -646,6 +646,7 @@ export class Malls {
 
 		if ( ! this.masked && this.world.manifest ) { this.masked = true; this.planMasks(); }
 		if ( this.world.roads ) this.hookRoads( this.world.roads );
+		const F = this.group.parent && this.group.parent.fog, fog = F ? F.far : Infinity;
 		for ( const S of this.sites ) {
 
 			const d = Math.hypot( x - S.d.c[ 0 ], z - S.d.c[ 1 ] ) - S.d.r;
@@ -658,7 +659,8 @@ export class Malls {
 
 			}
 
-			if ( S.mesh ) S.mesh.visible = d < NEAR + 600;
+			if ( S.mesh ) S.mesh.visible = d < ( S.d.store ? Math.min( NEAR + 600, fog + 60 ) : NEAR + 600 ); // (a store behind the fog's end is one colour with it: many of them, so none is drawn there)
+			if ( S.fine ) for ( const m of S.fine ) m.visible = d < 380; // a store's names and lit panels: a few pixels past that, and two draws for each store in sight
 			if ( S.near ) S.near.visible = d < 170; // trolley shelters: small, only near the car
 
 		}
@@ -920,6 +922,7 @@ export class Malls {
 		stagger( grp ); // shaders and buffers before it shows (reveal.js)
 		this.group.add( grp );
 		S.mesh = grp;
+		if ( d.store ) S.fine = grp.children.filter( m => m.material && m.material.isMeshBasicMaterial );
 		if ( d.bays ) { const t = buildTrolleys( d.bays, d.chain === 'mall' ? ( d.shops[ 0 ] || [] )[ 0 ] : d.chain, ( x, z ) => W.ground( x, z, W.height( x, z ) + 3 ) ); stagger( t.grp ); this.group.add( t.grp ); S.near = t.grp; S.near.visible = false; S.posts = t.posts; }
 		if ( B.solid.length ) {
 
