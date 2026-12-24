@@ -75,6 +75,7 @@ import { Bussipark, bussiparkTracks, bussiparkClear, bussiparkKeepOut } from './
 import { Kristiine, kristiineTracks, kristiineClear } from './kristiine.js';
 import { Kopli, kopliTracks, kopliClear, kopliKeepOut } from './kopli.js';
 import { CargoShips } from './ships.js';
+import { Marinas } from './marinas.js';
 import { Fleet } from './fleet.js';
 import { GroundPaint } from './ground-paint.js';
 import { hookPlatforms, clearAt as platformClear } from './platforms.js';
@@ -604,6 +605,20 @@ const ENV_O = {
 	onCost( ms, peak, rate ) { track( 'env', 'cost', ms.toFixed( 2 ) + ' ' + peak.toFixed( 2 ) + ' ' + Math.round( rate ) ); }, // once a session: what the scene mode costs on this machine
 };
 const studioEnv = pmrem.fromScene( new RoomEnvironment(), 0.03 ).texture;
+// What the water mirrors: the sky alone, made once. With the car's map (carEnv) the sea showed the ring of houses and trees that stands round the car, with no
+// parallax: a hall beside the quay lay as a grey slab with upright edges over the whole bay in its direction, and the slabs jumped as the ring was redrawn side by
+// side (Martin, Kakumäe: "veepiir säbeleb", 24 Dec 2026). Below the horizon the map is the haze's colour, so a ripple that tips a ray down mirrors no ground.
+const waterEnv = ( () => {
+
+	const sc = new THREE.Scene(), sk = sky.clone();
+	sk.material = sky.material.clone(); sk.material.defines = { ...( sky.material.defines || {} ), HZ_NONE: 1 }; sk.material.uniforms.uTime = sky.material.uniforms.uTime;
+	sk.layers.set( 0 ); sk.scale.setScalar( 0.01 ); sc.add( sk );
+	const fl = new THREE.Mesh( new THREE.PlaneGeometry( 200, 200 ), new THREE.MeshBasicMaterial( { color: HORIZON, fog: false } ) ); fl.rotation.x = - Math.PI / 2; fl.position.y = - 0.4; sc.add( fl );
+	const tex = pmrem.fromScene( sc, 0, 0.1, 100 ).texture;
+	sk.material.dispose(); fl.geometry.dispose(); fl.material.dispose();
+	return tex;
+
+} )();
 
 function setEnv( car, env, k = 1 ) {
 
@@ -680,7 +695,7 @@ world.onTreeFall = h => audio.play( 'treefall', Math.min( 1, 0.4 + h / 25 ) );
 const roads = new Roads( world );
 const BATCH = /[?&]batch=1\b/.test( location.search ) ? true : /[?&]batch=0\b/.test( location.search ) ? false : null;
 roads.bakeStore = bakeStore( /[?&]nobake\b/.test( location.search ) ); // street chunks this device has built once come from its cache (src/bake.js); ?nobake turns it off
-roads.env = envTex;
+roads.env = waterEnv; // the sky alone, not the car's surroundings
 const facades = new Facades( world );
 facades.renderer = renderer; // photo pages go up a strip a frame (upload.js)
 roads.names.renderer = renderer; // new street name plates are sent to the card piece by piece
@@ -834,6 +849,7 @@ hookPlatforms( world ); // Balti jaam's platforms (src/platforms.js)
 const groundPaint = new GroundPaint( world, scene ); // Lennusadam's rings, Rannamäe tee's walkers' half (src/ground-paint.js)
 const fleet = new Fleet( world, scene ); // the parked trolleys, Elron's trains, Lux Express coaches (src/fleet.js)
 const cargoShips = new CargoShips( world, scene ); // cargo ships at the quays of Kopli, Muuga and Paldiski (src/ships.js)
+const marinas = new Marinas( world, scene, () => TIERS[ S.detail ].id < 3 ); // pontoons, moored boats and flags in the small harbours (src/marinas.js)
 tabasalu.vehicle = vehicle; for ( const k of KARTS ) k.vehicle = vehicle;
 roads.bare = ( x, z ) => tabasalu.site( x, z ) || KARTS.some( k => k.site( x, z ) ); // ... and lays its own aprons: the map's pavements along the raceway road are left out
 roads.hidden = ( x, z ) => tabasalu.covers( x, z ) || KARTS.some( k => k.covers( x, z ) ); // the kart track draws its own surface over the map's raceway road
@@ -5739,7 +5755,7 @@ function trySpawn( dt ) {
 	vanasadam.update( 0, spawning.at.x, spawning.at.z );
 	bussipark.update( 0, spawning.at.x, spawning.at.z ); trollipark.update( 0, spawning.at.x, spawning.at.z );
 	kristiine.update( 0, spawning.at.x, spawning.at.z );
-	kopli.update( 0, spawning.at.x, spawning.at.z ); cargoShips.update( spawning.at.x, spawning.at.z ); fleet.update( spawning.at.x, spawning.at.z );
+	kopli.update( 0, spawning.at.x, spawning.at.z ); cargoShips.update( spawning.at.x, spawning.at.z ); marinas.update( spawning.at.x, spawning.at.z ); fleet.update( spawning.at.x, spawning.at.z );
 	ulemisteLot.update( spawning.at.x, spawning.at.z );
 	cityCars.update( spawning.at.x, spawning.at.z );
 	tabasalu.update( 0, spawning.at.x, spawning.at.z ); for ( const k of KARTS ) k.update( 0, spawning.at.x, spawning.at.z );
@@ -9479,7 +9495,7 @@ function frame( now ) {
 		vanasadam.update( dt, at.x, at.z );
 		bussipark.update( dt, at.x, at.z ); trollipark.update( dt, at.x, at.z );
 		kristiine.update( dt, at.x, at.z );
-		kopli.update( dt, at.x, at.z ); cargoShips.update( at.x, at.z ); fleet.update( at.x, at.z ); groundPaint.update( at.x, at.z, ! spawning );
+		kopli.update( dt, at.x, at.z ); cargoShips.update( at.x, at.z ); marinas.update( at.x, at.z ); fleet.update( at.x, at.z ); groundPaint.update( at.x, at.z, ! spawning );
 		ulemisteLot.update( at.x, at.z );
 		cityCars.update( at.x, at.z );
 		secrets.update( dt, at.x, vehicle.pos.y, at.z, S.car, ! game.run );
@@ -9648,7 +9664,7 @@ if ( import.meta.env.DEV ) window.__tr = { rbuf, signs, zooTrain, trollipark, sp
 boot();
 
 // test hooks
-window.__game = { horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

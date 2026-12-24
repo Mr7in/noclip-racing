@@ -30,7 +30,7 @@ export const TEAMS = [
 
 // one colour: Rocca al Mare's row (green-blue, blue, yellow, pale blue, green), the runway kicker's orange
 const PLAIN = { p0: '#1f8c84', p1: '#3b6fc4', p2: '#e8c62a', p3: '#7fb2e0', p4: '#1c7a4c', p5: '#ff6a00', viru: '#d2256f' };
-const CODES = [ 'ee', 'tln', 'harku', 'lv', 'lt', 'fi', 'se', 'dk', 'no', 'pl', ...TEAMS.map( ( t, i ) => 't' + i ), ...Object.keys( PLAIN ) ];
+const CODES = [ 'ee', 'tln', 'harku', 'lv', 'lt', 'fi', 'se', 'dk', 'no', 'pl', ...TEAMS.map( ( t, i ) => 't' + i ), ...Object.keys( PLAIN ), 'maardu', 'viimsi' ]; // (new codes go at the end: a flag's cell is its place in this list)
 const COLS = 4, ROWS = Math.ceil( CODES.length / COLS ), CW = 264, CHH = 168; // 11 : 7 cells
 
 function star( x, cx, cy, r, n, col ) {
@@ -84,6 +84,23 @@ function draw( x, code, w, h ) {
 	else if ( code === 'se' ) cross( '#006aa7', '#fecc02' );
 	else if ( code === 'dk' ) cross( '#c8102e', '#ffffff' );
 	else if ( code === 'no' ) cross( '#ba0c2f', '#ffffff', '#00205b' );
+	else if ( code === 'maardu' ) { x.fillStyle = '#009fda'; x.fillRect( 0, 0, w, h ); x.fillStyle = '#ffffff'; x.fillRect( 0, h * 2 / 7, w, h * 3 / 7 ); } // Maardu linn: blue, white, blue 2 : 3 : 2 (Pantone 299; FOTW)
+	else if ( code === 'viimsi' ) {
+
+		// Viimsi vald: a blue cloth, the arms in the middle in a white frame. The arms (the parish statute; FOTW): a blue shield, a silver point down from its
+		// top edge onto a silver wave, the foot black
+		x.fillStyle = '#0072ce'; x.fillRect( 0, 0, w, h );
+		const sw = h * 0.44, sh = h * 0.54, cx = w / 2, top = h * 0.23;
+		const shield = k => { x.beginPath(); x.moveTo( cx - sw / 2 - k, top - k ); x.lineTo( cx + sw / 2 + k, top - k ); x.lineTo( cx + sw / 2 + k, top + sh * 0.55 ); x.quadraticCurveTo( cx + sw / 2 + k, top + sh * 0.9 + k, cx, top + sh + k ); x.quadraticCurveTo( cx - sw / 2 - k, top + sh * 0.9 + k, cx - sw / 2 - k, top + sh * 0.55 ); x.closePath(); };
+		shield( h * 0.03 ); x.fillStyle = '#ffffff'; x.fill();
+		x.save(); shield( 0 ); x.fillStyle = '#0072ce'; x.fill(); x.clip();
+		x.fillStyle = '#111111'; x.fillRect( cx - sw / 2, top + sh * 0.66, sw, sh );
+		x.fillStyle = '#e9edf2';
+		x.beginPath(); x.moveTo( cx - sw * 0.36, top ); x.lineTo( cx + sw * 0.36, top ); x.lineTo( cx, top + sh * 0.56 ); x.closePath(); x.fill();
+		x.beginPath(); x.moveTo( cx - sw / 2, top + sh * 0.58 ); for ( let i = 0; i <= 12; i ++ ) x.lineTo( cx - sw / 2 + sw * i / 12, top + sh * ( 0.56 + ( i % 2 ? 0.035 : - 0.035 ) ) ); for ( let i = 12; i >= 0; i -- ) x.lineTo( cx - sw / 2 + sw * i / 12, top + sh * ( 0.68 + ( i % 2 ? 0.035 : - 0.035 ) ) ); x.closePath(); x.fill();
+		x.restore();
+
+	}
 	else if ( code === 'harku' ) {
 
 		bars( '#ffffff', '#005eb8' );

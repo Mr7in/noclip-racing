@@ -125,3 +125,20 @@ paths:
 - `python3 scripts/harbour/water-map.py x0 z0 x1 z1 out.png [m per px]`: the raster as a picture with the quay edges and a grid.
 - The 2023 flight strip ends in the bay south-west of both Paldiski ports: beyond it the sea is the terrain's.
 
+
+## The water's edge crawled: two sheets of sea, and the car's surroundings mirrored in it (Martin at Kakumäe, 24 Dec 2026)
+- Martin: "the quay and the waterline at Kakumäe flicker badly, look every such quay over." Two causes, both on every shore of the map, none in the quays:
+  - **The sea was drawn twice.** roads.js `buildWater` laid a sheet of its own (the chunk's 1 m raster: terrain under -0.2 m, a harbour's wet cells) at 0.0 m over
+    the big sheet at -0.14 m. Its mask ends where the bed is 0.2 m down, so it stopped a few metres short of every bank with a soft edge: two waterlines, and
+    from about 300 m the two sheets fought for depth. Now a raster level at `SEA_LEVEL` is not drawn: the ground is cut away over those cells anyway and the big
+    sheet shows under it, in the harbour zones too. The raster itself stays (`c.water`, `waterLevel`: a car sinks as before). Rivers and lakes keep their sheets.
+  - **The water mirrored the car's reflection map** (carEnv, 12 Dec): the ring of houses and trees round the car, with no parallax. A hall beside the quay lay
+    over the bay as a grey slab with upright edges, and the slabs jumped as the cube was redrawn side by side. main.js `waterEnv`: the sky alone (the sky
+    dome with `HZ_NONE` over a plane in the haze's colour), made once with three's PMREM at load. `roads.env` is that map.
+- scripts/marinas-test.mjs fails if either comes back.
+- **How it was found**: a picture pair with nothing changed but `camera.near` (0.3 and 0.32): only pixels where two surfaces fight for depth differ, texture
+  detail does not. A camera moved 3 mm lights up every paving joint instead. Then scene groups hidden one by one (the sea sheet, the rasters, the env map).
+  A near-plane pair also flags whatever the near plane cuts (a light pillar's ring, the car's roof): look at the difference picture, not at the number.
+- Still as it was: outside the harbour zones a quay is a bank of the 5 m terrain sloping into the water, lawn green where the ground class says so
+  (Kakumäe's moles, Pirita). Vertical quay walls there want zones in build-harbour.py without a flat zone (the script levels everything within 300 m of
+  the water when a zone has no `FLAT` polygon: give it a switch first).

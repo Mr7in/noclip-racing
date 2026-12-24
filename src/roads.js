@@ -5648,6 +5648,10 @@ export class Roads {
 		c.water = water; c.levels = levels;
 		levels.forEach( ( level, li ) => {
 
+			// The sea is the big sheet's (update()), in a harbour and at a river's mouth too: the ground is cut away over these cells and the sheet shows under it.
+			// A second sheet of this raster lay 0.14 m over the first one, ended a few metres short of every shore with a soft edge (the mask's last cell is where the
+			// bed is 0.2 m down) and fought the first one for depth from 300 m on: two waterlines along every quay that crawled as the camera moved (Martin, Kakumäe, 24 Dec 2026).
+			if ( Math.abs( level - SEA_LEVEL ) < 0.005 ) return;
 			const data = new Uint8Array( N * N * 4 );
 			let any = false;
 			for ( let k = 0; k < N * N; k ++ ) if ( water[ k ] === li + 1 ) { data[ k * 4 + 1 ] = 255; any = true; }
