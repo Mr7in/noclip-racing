@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { buildFlags, rippling } from './flags.js';
-import { rampY, parkY, inPark, ceilY, CEIL, parkClear, rampCells, rampOver, buildPark } from './vabaduse-park.js';
+import { stagger } from './reveal.js';
+import { nextIdle, idleStep } from './idle.js';
+import { placeTex, bakeCheck } from './place-tex.js';
+import { rampY, parkY, inPark, ceilY, CEIL, parkClear, rampCells, rampOver, buildPark, floorCanvas, concreteCanvas, stoneCanvas, signCanvas } from './vabaduse-park.js';
 import { CHURCH_HULL, TERRACE, LAWN, PIT_Z0, pitY, inPoly, SQ_BB, SQ_PX, HARJU_W, BASTION, TER_Y, SQ_Y, WELL_Y, P2_Y, STAIRS, STAIRS2, ST2_P, WELL, TRENCH, ST_B, ST_N, ST_RUN, ST_D, PIT_X, PIT_S, STOP_EDGE, stopY, MASTS, pairs, OUT, HJ, ownY, coverCell, onHarju, inLawn } from './vabaduse-rules.js';
 import { over as squareOver } from './vabaduse-rules.js';
 export { bastionWallGone, clearAt, ownAt } from './vabaduse-rules.js';
@@ -84,26 +87,23 @@ function tessellate( Q, maxE ) {
 
 }
 // the map's block of the church goes: ours stands there (a convex prism in the passage format, src/passages.js)
+// the painters of the baked textures, for scripts/places/bake-tex.py (a dev server only)
+export const BAKE = import.meta.env.DEV ? () => ( { 'vabaduse/square': squareCanvas, 'vabaduse/banner': bannerCanvas, 'vabaduse/floor': floorCanvas,
+	'vabaduse/glass': glassCanvas, 'vabaduse/granite': graniteCanvas, 'vabaduse/lime': limeCanvas, 'vabaduse/sett': settCanvas, 'vabaduse/hall': hallCanvas, 'vabaduse/clere': clereCanvas,
+	'vabaduse/tower': towerCanvas, 'vabaduse/roof': roofCanvas, 'vabaduse/inscription': inscriptionCanvas, 'vabaduse/stop': stopCanvas,
+	'vabaduse/concrete': concreteCanvas, 'vabaduse/stone': stoneCanvas, 'vabaduse/sign': signCanvas } ) : null;
 export const CUTS = [ CHURCH_HULL, [ [ 184.4, 288.4 ], [ 194.8, 288.4 ], [ 194.8, 300.4 ], [ 184.4, 297.4 ] ] ].map( h => [ 'P', 1000, ...h.flat().map( v => + v.toFixed( 2 ) ) ] ); // (and the map's block over the stair well)
 
 // ---------- textures ----------
-function canvasTex( w, h, draw, repeat = true ) {
-
-	const c = document.createElement( 'canvas' ); c.width = w; c.height = h;
-	draw( c.getContext( '2d' ), w, h );
-	const t = new THREE.CanvasTexture( c );
-	if ( repeat ) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-	t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-	return t;
-
-}
+const paint = ( w, h, draw ) => { const c = document.createElement( 'canvas' ); c.width = w; c.height = h; draw( c.getContext( '2d' ), w, h ); return c; };
 let seed = 7;
 const rnd = () => ( seed = ( seed * 16807 ) % 2147483647 ) / 2147483647;
 const noise = ( x, w, h, n, a ) => { for ( let i = 0; i < n; i ++ ) { const v = ( rnd() - 0.5 ) * a; x.fillStyle = v > 0 ? `rgba(255,255,255,${ v / 255 })` : `rgba(0,0,0,${ - v / 255 })`; x.fillRect( rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1 + rnd() * 1.5 ); } };
-function squareTex() {
+// (the square's paving and the banner are baked files now, src/place-tex.js: these two only paint for scripts/places/bake-tex.py)
+function squareCanvas() {
 
 	const [ x0, z0, x1, z1 ] = SQ_BB, P = SQ_PX, W = ( x1 - x0 ) * P, H = ( z1 - z0 ) * P;
-	return canvasTex( W, H, ( c ) => {
+	return paint( W, H, ( c ) => {
 
 		const X = x => ( x - x0 ) * P, Z = z => ( z - z0 ) * P;
 		c.fillStyle = '#c4c3bd'; c.fillRect( 0, 0, W, H );
@@ -151,12 +151,12 @@ function squareTex() {
 		c.strokeStyle = '#717376'; c.lineWidth = 2.6 * P; c.beginPath(); c.moveTo( X( 181.0 ), Z( 316 ) ); c.lineTo( X( 179.6 ), Z( 328.8 ) ); c.lineTo( X( 165.6 ), Z( 339.6 ) ); c.stroke();
 		c.restore();
 
-	}, false );
+	} );
 
 }
 
 // frosted glass plates of the column: pale, faintly green, a fine dark joint round every plate (2 x 18 plates a face)
-const glassTex = () => canvasTex( 128, 512, ( x, w, h ) => {
+const glassCanvas = () => paint( 128, 512, ( x, w, h ) => {
 
 	x.fillStyle = '#d7dfdb'; x.fillRect( 0, 0, w, h );
 	for ( let i = 0; i < 2; i ++ ) for ( let j = 0; j < 8; j ++ ) { const l = 0.94 + rnd() * 0.09; x.fillStyle = `rgb(${ 212 * l | 0 },${ 222 * l | 0 },${ 216 * l | 0 })`; x.fillRect( i * 64 + 2, j * 64 + 2, 60, 60 ); }
@@ -166,7 +166,7 @@ const glassTex = () => canvasTex( 128, 512, ( x, w, h ) => {
 } );
 
 // dark polished granite (walls, the column's plinth)
-const graniteTex = () => canvasTex( 256, 256, ( x, w, h ) => {
+const graniteCanvas = () => paint( 256, 256, ( x, w, h ) => {
 
 	x.fillStyle = '#9fa1a4'; x.fillRect( 0, 0, w, h );
 	noise( x, w, h, 9000, 40 );
@@ -175,7 +175,7 @@ const graniteTex = () => canvasTex( 256, 256, ( x, w, h ) => {
 } );
 
 // limestone: the ruin walls, the passage's walls
-const limeTex = () => canvasTex( 256, 256, ( x, w, h ) => {
+const limeCanvas = () => paint( 256, 256, ( x, w, h ) => {
 
 	x.fillStyle = '#bdb6a4'; x.fillRect( 0, 0, w, h );
 	for ( let r = 0; r < 10; r ++ ) for ( let c = 0; c < 6; c ++ ) { const l = 0.85 + rnd() * 0.2, o = r % 2 ? 22 : 0; x.fillStyle = `rgb(${ 196 * l | 0 },${ 188 * l | 0 },${ 168 * l | 0 })`; x.fillRect( c * 44 + o - 22, r * 26, 42 + rnd() * 6, 24 ); }
@@ -184,7 +184,7 @@ const limeTex = () => canvasTex( 256, 256, ( x, w, h ) => {
 } );
 
 // setts for Harju tänav: rows of small grey granite stones
-const settTex = () => canvasTex( 256, 256, ( x, w, h ) => {
+const settCanvas = () => paint( 256, 256, ( x, w, h ) => {
 
 	x.fillStyle = '#5e5b56'; x.fillRect( 0, 0, w, h );
 	for ( let r = 0; r < 16; r ++ ) for ( let c = 0; c < 17; c ++ ) { const l = 0.75 + rnd() * 0.45; x.fillStyle = `rgb(${ 150 * l | 0 },${ 146 * l | 0 },${ 140 * l | 0 })`; x.beginPath(); x.roundRect( c * 16 + ( r % 2 ) * 8 - 8 + 1, r * 16 + 1, 14, 14, 3 ); x.fill(); }
@@ -193,7 +193,7 @@ const settTex = () => canvasTex( 256, 256, ( x, w, h ) => {
 } );
 
 // the church's walls: yellow plaster, a grey plinth, tall round-arched windows with white frames, a white cornice (one bay, 4.6 x 12 m)
-const hallTex = () => canvasTex( 256, 668, ( x, w, h ) => {
+const hallCanvas = () => paint( 256, 668, ( x, w, h ) => {
 
 	const M = 256 / 4.6, Y = m => h - m * M;
 	x.fillStyle = '#e9b949'; x.fillRect( 0, 0, w, h );
@@ -211,7 +211,7 @@ const hallTex = () => canvasTex( 256, 668, ( x, w, h ) => {
 } );
 
 // the clerestory over the aisle roofs: plaster with small round windows (one bay)
-const clereTex = () => canvasTex( 256, 445, ( x, w, h ) => {
+const clereCanvas = () => paint( 256, 445, ( x, w, h ) => {
 
 	const M = 256 / 4.6;
 	x.fillStyle = '#e9b949'; x.fillRect( 0, 0, w, h ); noise( x, w, h, 4000, 16 );
@@ -223,7 +223,7 @@ const clereTex = () => canvasTex( 256, 445, ( x, w, h ) => {
 
 // the tower (one face, 30 m): plinth, the west door's level, a window, a round clock window, the belfry's three arched louvres,
 // white corner quoins and the cornice
-const towerTex = () => canvasTex( 256, 1280, ( x, w, h ) => {
+const towerCanvas = () => paint( 256, 1280, ( x, w, h ) => {
 
 	const M = h / 30, Y = m => h - m * M;
 	x.fillStyle = '#e9b949'; x.fillRect( 0, 0, w, h ); noise( x, w, h, 12000, 16 );
@@ -242,7 +242,7 @@ const towerTex = () => canvasTex( 256, 1280, ( x, w, h ) => {
 } );
 
 // metal roofs: grey-green standing seams
-const roofTex = () => canvasTex( 128, 128, ( x, w, h ) => {
+const roofCanvas = () => paint( 128, 128, ( x, w, h ) => {
 
 	x.fillStyle = '#7f908b'; x.fillRect( 0, 0, w, h ); noise( x, w, h, 2500, 18 );
 	x.fillStyle = 'rgba(40,50,48,0.35)'; for ( let i = 0; i < 4; i ++ ) x.fillRect( i * 32, 0, 2, h );
@@ -250,7 +250,7 @@ const roofTex = () => canvasTex( 128, 128, ( x, w, h ) => {
 } );
 
 // the banner: Ukraine's flag and Estonia's side by side, one cloth (fabric seams, grommets at the edge)
-const bannerTex = () => canvasTex( 2048, 1160, ( x, w, h ) => {
+const bannerCanvas = () => paint( 2048, 1160, ( x, w, h ) => {
 
 	const ua = Math.round( w * BANNER.ua / BANNER.w );
 	x.fillStyle = '#0057b7'; x.fillRect( 0, 0, ua, h / 2 );
@@ -267,7 +267,7 @@ const bannerTex = () => canvasTex( 2048, 1160, ( x, w, h ) => {
 }, false );
 
 // "EESTI VABADUSSÕDA 1918–1920" along the top of the trench's far wall (bronze letters on black granite)
-const inscriptionTex = () => canvasTex( 2048, 128, ( x, w, h ) => {
+const inscriptionCanvas = () => paint( 2048, 128, ( x, w, h ) => {
 
 	x.fillStyle = '#1d1f22'; x.fillRect( 0, 0, w, h ); noise( x, w, h, 6000, 22 );
 	x.fillStyle = '#c9a25b'; x.font = '600 74px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -276,7 +276,7 @@ const inscriptionTex = () => canvasTex( 2048, 128, ( x, w, h ) => {
 }, false );
 
 // the bus stop's fascia
-const stopTex = () => canvasTex( 1024, 64, ( x, w, h ) => {
+const stopCanvas = () => paint( 1024, 64, ( x, w, h ) => {
 
 	x.fillStyle = '#e9ecee'; x.fillRect( 0, 0, w, h );
 	x.fillStyle = '#1f2a33'; x.font = '600 40px Arial, sans-serif'; x.textBaseline = 'middle';
@@ -341,7 +341,7 @@ class Geo {
 
 const C = hex => new THREE.Color( hex );
 const WHITE = C( 0xffffff ), TRIM = C( 0xefe7d2 ), STEEL = C( 0x8f979d ), DARK = C( 0x2a2d31 ), SPIRE = C( 0x3a3f44 ), GOLD = C( 0xd6a93e ), PALE = C( 0xe6e6e1 ), LAWN_C = C( 0x5b8a3e );
-const idle = () => new Promise( r => setTimeout( r, 0 ) );
+const step = f => idleStep( 'vabaduse', f ); // a step of the build in the shared idle time (src/idle.js), not a timer of its own: it knows the frame's deadline
 
 export class Vabaduse {
 
@@ -488,48 +488,56 @@ export class Vabaduse {
 		const need = [ [ 200, 300 ], [ 250, 300 ], [ 200, 380 ], [ 250, 380 ], [ 300, 330 ], [ 170, 320 ] ];
 		for ( let t = 0; t < 240 && ! ( W.roads && need.every( ( [ x, z ] ) => W.roads.rasterAt( x, z ) ) ); t ++ ) await new Promise( r => setTimeout( r, 250 ) );
 		const tex = ( t, rx, ry ) => { t.repeat.set( rx, ry ); return t; };
+		// The place constitution (24 Dec 2026, .claude/rules/place-constitution.md). All of this used to be one task: twelve canvases painted here, the
+		// paving's 1792 x 1984 px alone 0.3 s (0.41..0.54 s on Martin's laptop and phone), and the place showed whole on one frame, every texture,
+		// buffer and shader with it: the long benchmark stood 3.9 s there on the laptop and 2.6 s on the phone. Now the three big textures are files
+		// (decoded off this thread, sent up in strips before anything shows), the small ones are painted one an idle turn, and the meshes come in
+		// through stagger() at the end.
+		const [ sqT, banT, floorT ] = await Promise.all( [ placeTex( 'vabaduse/square' ), placeTex( 'vabaduse/banner' ), placeTex( 'vabaduse/floor' ) ] );
+		this.floorTex = floorT;
+		if ( import.meta.env.DEV ) for ( const [ k, f ] of Object.entries( BAKE() ) ) bakeCheck( k, f );
+		// the ten small ones too are files now (they were 1..32 ms of painting each on arrival): plain textures, small enough to go up whole
+		const TILES = { granite: 1, lime: 1, sett: 1, glass: 1, hall: 1, clere: 1, tower: 1, roof: 1, inscription: 0, stop: 0, concrete: 1, stone: 1, sign: 0 }, T = {};
+		await Promise.all( Object.keys( TILES ).map( async k => { T[ k ] = await placeTex( 'vabaduse/' + k, { tile: true, repeat: !! TILES[ k ] } ); } ) );
+		T.inscr = T.inscription;
+		this.parkTex = { concrete: T.concrete, stone: T.stone, sign: T.sign };
 		this.mats = {
 			vc: new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide } ),
 			metal: new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.35, metalness: 0.75, side: THREE.DoubleSide } ),
-			square: new THREE.MeshStandardMaterial( { map: squareTex(), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 3 } ),
-			granite: new THREE.MeshStandardMaterial( { map: graniteTex(), vertexColors: true, roughness: 0.6, metalness: 0.0, emissive: 0x2a2b2d, side: THREE.DoubleSide } ),
-			lime: new THREE.MeshStandardMaterial( { map: limeTex(), vertexColors: true, roughness: 0.95, side: THREE.DoubleSide } ),
-			sett: new THREE.MeshStandardMaterial( { map: settTex(), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 3 } ),
-			glassCol: new THREE.MeshStandardMaterial( { map: glassTex(), vertexColors: true, roughness: 0.3, metalness: 0.0, emissive: 0x4a524f, side: THREE.DoubleSide } ),
-			hall: new THREE.MeshStandardMaterial( { map: hallTex(), vertexColors: true, roughness: 0.85, emissive: 0x1c1608, side: THREE.DoubleSide } ),
-			clere: new THREE.MeshStandardMaterial( { map: clereTex(), vertexColors: true, roughness: 0.85, emissive: 0x1c1608, side: THREE.DoubleSide } ),
-			tower: new THREE.MeshStandardMaterial( { map: towerTex(), vertexColors: true, roughness: 0.85, emissive: 0x1c1608, side: THREE.DoubleSide } ),
-			roof: new THREE.MeshStandardMaterial( { map: roofTex(), vertexColors: true, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide } ),
+			square: new THREE.MeshStandardMaterial( { map: sqT, color: sqT ? 0xffffff : 0xc4c3bd, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 3 } ),
+			granite: new THREE.MeshStandardMaterial( { map: T.granite, vertexColors: true, roughness: 0.6, metalness: 0.0, emissive: 0x2a2b2d, side: THREE.DoubleSide } ),
+			lime: new THREE.MeshStandardMaterial( { map: T.lime, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide } ),
+			sett: new THREE.MeshStandardMaterial( { map: T.sett, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 3 } ),
+			glassCol: new THREE.MeshStandardMaterial( { map: T.glass, vertexColors: true, roughness: 0.3, metalness: 0.0, emissive: 0x4a524f, side: THREE.DoubleSide } ),
+			hall: new THREE.MeshStandardMaterial( { map: T.hall, vertexColors: true, roughness: 0.85, emissive: 0x1c1608, side: THREE.DoubleSide } ),
+			clere: new THREE.MeshStandardMaterial( { map: T.clere, vertexColors: true, roughness: 0.85, emissive: 0x1c1608, side: THREE.DoubleSide } ),
+			tower: new THREE.MeshStandardMaterial( { map: T.tower, vertexColors: true, roughness: 0.85, emissive: 0x1c1608, side: THREE.DoubleSide } ),
+			roof: new THREE.MeshStandardMaterial( { map: T.roof, vertexColors: true, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide } ),
 			pane: new THREE.MeshStandardMaterial( { color: 0xa9c4b8, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false } ), // clear glass, a touch green
 			glass: new THREE.MeshStandardMaterial( { color: 0x6a9cc4, roughness: 0.08, metalness: 0.45, emissive: 0x16324a, transparent: true, opacity: 0.8 } ),
-			banner: rippling( new THREE.MeshStandardMaterial( { map: bannerTex(), roughness: 0.92, side: THREE.DoubleSide } ), BANNER.w, BANNER.h, 0.11 ),
-			inscr: new THREE.MeshStandardMaterial( { map: inscriptionTex(), roughness: 0.4, metalness: 0.1 } ),
-			stop: new THREE.MeshBasicMaterial( { map: stopTex() } ),
+			banner: rippling( new THREE.MeshStandardMaterial( { map: banT, color: banT ? 0xffffff : 0x8a8f96, roughness: 0.92, side: THREE.DoubleSide } ), BANNER.w, BANNER.h, 0.11 ),
+			inscr: new THREE.MeshStandardMaterial( { map: T.inscr, roughness: 0.4, metalness: 0.1 } ),
+			stop: new THREE.MeshBasicMaterial( { map: T.stop } ),
 			dark: new THREE.MeshLambertMaterial( { color: 0x15171a } ),
 		};
 		this.solid = new Geo();
 		if ( this.onMask ) this.onMask( this.maskCells( true, false ) ); // the lawn's cells, now that the terrain is known
 		// the Harjumägi stairs end on the square's cover as the game lays it there (the lidar's 18.1 is a little under it)
 		{ const P = ST2_P[ ST2_P.length - 1 ], [ zn, zs ] = st2Z( P[ 0 ] ); let y = - Infinity; for ( let z = zn; z <= zs; z += 1.2 ) y = Math.max( y, this.base( P[ 0 ] + 0.8, z ), this.world.height( P[ 0 ] + 0.8, z ) + 0.03 ); if ( y > 15 && y < 21 ) P[ 1 ] = y + 0.035; }
-		this.buildSquare(); await idle();
-		this.buildTerrace(); await idle();
-		this.buildColumn(); await idle();
-		this.buildChurch(); await idle();
-		this.buildHall(); this.buildMasts(); await idle();
-		this.buildBanner(); this.buildHarju(); await idle();
-		this.buildFurniture(); this.buildBastion(); await idle();
-		this.Geo = Geo; this.tessellate = tessellate; this.parkGroup = new THREE.Group(); this.group.add( this.parkGroup ); buildPark( this ); await idle();
+		for ( const k of [ 'buildSquare', 'buildTerrace', 'buildColumn', 'buildChurch', 'buildHall', 'buildMasts', 'buildBanner', 'buildHarju', 'buildFurniture', 'buildBastion' ] ) { const r = await step( () => this[ k ]() ); if ( r && typeof r.next === 'function' ) while ( ! ( await step( () => r.next() ) ).done ); }
+		this.Geo = Geo; this.tessellate = tessellate; this.parkGroup = new THREE.Group(); this.group.add( this.parkGroup ); { const r = buildPark( this ); while ( ! ( await step( () => r.next() ) ).done ); }
 		if ( this.roofGeo ) { this.roofGeo.boundsTree = new MeshBVH( this.roofGeo ); this.roofMesh = new THREE.Mesh( this.roofGeo, new THREE.MeshBasicMaterial( { side: THREE.DoubleSide } ) ); }
 		const g = this.solid.build( false );
 		this.bvh = new MeshBVH( g ); g.boundsTree = this.bvh;
 		g.computeBoundingBox(); this.box = g.boundingBox;
 		this.solidMesh = new THREE.Mesh( g, new THREE.MeshBasicMaterial() );
+		stagger( this.group ); // a few meshes a frame by the bytes they send up, each shader compiled in the background first (src/reveal.js)
 		this.state = 2;
 
 	}
 
 	// ---------- the square's cover: a 1 m grid laid on the street surface, one texture over it all ----------
-	buildSquare() {
+	* buildSquare() { // in parts (a generator; build() runs each part as its own idle step): the whole grid at once was the build's longest step
 
 		const [ x0, z0, x1, z1 ] = SQ_BB, P = [], I = [], U = [];
 		const nx = x1 - x0, nz = z1 - z0, idx = new Int32Array( ( nx + 1 ) * ( nz + 1 ) ).fill( - 1 );
@@ -540,13 +548,19 @@ export class Vabaduse {
 			return idx[ k ];
 
 		};
-		for ( let j = 0; j < nz; j ++ ) for ( let i = 0; i < nx; i ++ ) {
+		for ( let j = 0; j < nz; j ++ ) {
 
-			if ( ! coverCell( x0 + i + 0.5, z0 + j + 0.5 ) ) continue;
-			const a = vert( i, j ), b = vert( i + 1, j ), c = vert( i + 1, j + 1 ), d = vert( i, j + 1 );
-			I.push( a, d, c, a, c, b );
+			for ( let i = 0; i < nx; i ++ ) {
+
+				if ( ! coverCell( x0 + i + 0.5, z0 + j + 0.5 ) ) continue;
+				const a = vert( i, j ), b = vert( i + 1, j ), c = vert( i + 1, j + 1 ), d = vert( i, j + 1 );
+				I.push( a, d, c, a, c, b );
+
+			}
+			if ( j % 24 === 23 ) yield;
 
 		}
+		yield;
 		const g = new THREE.BufferGeometry();
 		g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) );
 		g.setAttribute( 'uv', new THREE.Float32BufferAttribute( U, 2 ) );
@@ -561,7 +575,7 @@ export class Vabaduse {
 	// ---------- the terrace: walls, the stairs, the stair well, the trench and its ramp, railings ----------
 	level( x, z ) { const o = ownY( x, z ); if ( o !== null ) return o; if ( inLawn( x, z ) ) return Math.max( this.base( x, z ), P2_Y ); return this.base( x, z ); }
 
-	buildTerrace() {
+	* buildTerrace() { // in parts, as buildSquare
 
 		const G = new Geo(), R = new Geo(), Lw = new Geo(), S = this.solid, gr = C( 0xffffff ), D = C( 0x666666 );
 		// a wall along a -> b: from below the lower side to the higher side (+ a railing where the drop is over a metre)
@@ -598,12 +612,14 @@ export class Vabaduse {
 		wall( WELL[ 1 ], WELL[ 2 ] ); wall( WELL[ 0 ], WELL[ 1 ] );
 		wall( STAIRS[ 0 ], STAIRS[ 5 ] ); wall( STAIRS[ 2 ], STAIRS[ 3 ] );
 		wall( STAIRS2[ 0 ], STAIRS2[ 1 ], 0.4 ); wall( STAIRS2[ 3 ], STAIRS2[ 2 ], 0.4 ); // the Harjumägi stairs' sides
+		yield;
 		// the trench: its far wall (with the inscription along its top), the square's side, the north end
 		ring( TRENCH, [ 0 ], [ 4, 5, 6, 7 ] ); // (its north edge is the stair's side; the hill's side is the bastion's limestone face)
 		this.add( G.build(), this.mats.granite ); this.add( Lm.build(), this.mats.lime );
 		const rm = this.add( R.build(), new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.15, metalness: 0.2, emissive: 0x303a40, transparent: true, opacity: 0.35, depthWrite: false } ), false );
 		rm.renderOrder = 2;
 
+		yield;
 		// the stairs: 21 granite steps from the square up to the terrace
 		const st = new Geo();
 		for ( let k = 0; k < 21; k ++ ) {
@@ -616,6 +632,7 @@ export class Vabaduse {
 			st.quad( [ a[ 0 ], yb - 0.02, a[ 1 ] ], [ a[ 0 ], y, a[ 1 ] ], [ b[ 0 ], y, b[ 1 ] ], [ b[ 0 ], yb - 0.02, b[ 1 ] ], C( 0x86888b ), [ [ 0, 0 ], [ 0, 0.1 ], [ 4, 0.1 ], [ 4, 0 ] ] );
 
 		}
+		yield;
 		// the Harjumägi stairs north of the terrace: a riser every ~15 cm on the flights, flat landings (ST2_P), the sides walled
 		for ( let i = 0; i + 1 < ST2_P.length; i ++ ) {
 
@@ -643,6 +660,7 @@ export class Vabaduse {
 		}
 		this.add( st.build(), this.mats.vc, false );
 
+		yield;
 		// floors: the stair well and the trench's ramp (dark asphalt following its slope, a yellow centre line)
 		const fl = new Geo();
 		for ( const Q of [ WELL, TRENCH ] ) for ( const [ A, B, Cc ] of tessellate( Q, 1.2 ) ) {
@@ -653,6 +671,7 @@ export class Vabaduse {
 		}
 		this.add( fl.build(), this.mats.vc, false );
 
+		yield;
 		// the passage's door in the stair well (Raidkivimuuseum, the bastion passages)
 		const dw = new Geo();
 		dw.box( 189.75, 293.6, WELL_Y, 0, 1, 2.4, 0.3, 2.6, C( 0x15171a ) );
@@ -662,6 +681,7 @@ export class Vabaduse {
 		for ( let k = 0; k < 20; k ++ ) { const x = 193.9 - k * 0.2, y = SQ_Y - ( k + 1 ) * ( SQ_Y - WELL_Y ) / 20; ws.box( x, 296.6, WELL_Y - 0.1, 1, 0, 0.2, 2.6, y - WELL_Y + 0.1, C( 0x55585b ) ); }
 		this.add( ws.build(), this.mats.granite, false );
 
+		yield;
 		// the inscription along the top of the trench's far wall, facing the square
 		const ia = TRENCH[ 7 ], ib = TRENCH[ 6 ], yT = this.level( ia[ 0 ] - 1.5, ia[ 1 ] + 3 ) + 0.15;
 		const L = Math.hypot( ib[ 0 ] - ia[ 0 ], ib[ 1 ] - ia[ 1 ] ), nx = ( ib[ 1 ] - ia[ 1 ] ) / L, nz = - ( ib[ 0 ] - ia[ 0 ] ) / L; // towards the trench (east)
@@ -669,6 +689,7 @@ export class Vabaduse {
 		ins.position.set( ( ia[ 0 ] + ib[ 0 ] ) / 2 + nx * 0.27, yT - 0.5, ( ia[ 1 ] + ib[ 1 ] ) / 2 + nz * 0.27 ); ins.rotation.y = Math.atan2( nx, nz );
 		this.group.add( ins );
 
+		yield;
 		// the low walls of the lawn and a few benches on the terrace
 		const bn = new Geo();
 		for ( const [ x, z ] of [ [ 166, 303 ], [ 166.8, 307.5 ] ] ) { bn.box( x, z, TER_Y, 0.2907, - 0.9568, 2.0, 0.55, 0.45, C( 0x6b4a2e ) ); S.box( x, z, TER_Y, 0.2907, - 0.9568, 2.0, 0.55, 0.45, D ); }

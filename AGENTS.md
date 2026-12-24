@@ -51,6 +51,11 @@ Read `.claude/rules/map-constitution.md` before any map change. In short:
 - A hand fix is keyed by place, never by a way id alone. An object without a verified source may be a plausible guess, marked
   as a guess in the data.
 
+## The place constitution (Martin, 24 Dec 2026)
+`.claude/rules/place-constitution.md` binds everyone who builds or changes a hand-built place: nothing straight into the scene (`stagger`),
+build in `idleStep` parts, textures as baked files (`placeTex`, scripts/places/bake-tex.py), no new shader, and
+`ONLY="<place>" python3 scripts/perf/places.py` must pass before the pull request.
+
 ## Before you open a pull request
 ```
 git fetch origin main && git rebase origin/main

@@ -61,7 +61,8 @@ function lamps() {
 
 }
 
-function floorTex() {
+// (a baked file now, 'vabaduse/floor' of src/place-tex.js: this only paints for scripts/places/bake-tex.py)
+export function floorCanvas() {
 
 	const P = 10, W = ( BB[ 2 ] - BB[ 0 ] ) * P, H = ( BB[ 3 ] - BB[ 1 ] ) * P, c = document.createElement( 'canvas' ); c.width = W; c.height = H;
 	const g = c.getContext( '2d' ), X = x => ( x - BB[ 0 ] ) * P, Z = z => ( z - BB[ 1 ] ) * P;
@@ -86,14 +87,13 @@ function floorTex() {
 	g.globalCompositeOperation = 'lighter';
 	for ( const [ x, z, warm ] of lamps() ) { const r = 5.4 * P, G = g.createRadialGradient( X( x ), Z( z ), 0, X( x ), Z( z ), r ); G.addColorStop( 0, warm ? 'rgba(150,120,80,0.9)' : 'rgba(150,150,138,0.95)' ); G.addColorStop( 0.35, warm ? 'rgba(90,70,45,0.5)' : 'rgba(88,90,84,0.55)' ); G.addColorStop( 1, 'rgba(0,0,0,0)' ); g.fillStyle = G; g.fillRect( X( x ) - r, Z( z ) - r, 2 * r, 2 * r ); }
 	g.globalCompositeOperation = 'source-over';
-	const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-	return t;
+	return c;
 
 }
 
-const tile = ( w, h, draw ) => { const c = document.createElement( 'canvas' ); c.width = w; c.height = h; draw( c.getContext( '2d' ), w, h ); const t = new THREE.CanvasTexture( c ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const tile = ( w, h, draw ) => { const c = document.createElement( 'canvas' ); c.width = w; c.height = h; draw( c.getContext( '2d' ), w, h ); return c; }; // painters for the bake only (vabaduse.js BAKE): the game takes the files, v.parkTex
 // board-marked concrete: the walls and the slab
-const concreteTex = () => tile( 256, 256, ( x, w, h ) => {
+export const concreteCanvas = () => tile( 256, 256, ( x, w, h ) => {
 
 	let s = 5; const rnd = () => ( s = ( s * 16807 ) % 2147483647 ) / 2147483647;
 	x.fillStyle = '#c3c2bc'; x.fillRect( 0, 0, w, h );
@@ -103,7 +103,7 @@ const concreteTex = () => tile( 256, 256, ( x, w, h ) => {
 
 } );
 // the bastion's face inside the car park: coursed limestone, warm in the lamps
-const stoneTex = () => tile( 256, 256, ( x, w, h ) => {
+export const stoneCanvas = () => tile( 256, 256, ( x, w, h ) => {
 
 	let s = 3; const rnd = () => ( s = ( s * 16807 ) % 2147483647 ) / 2147483647;
 	x.fillStyle = '#8f866f'; x.fillRect( 0, 0, w, h );
@@ -112,17 +112,17 @@ const stoneTex = () => tile( 256, 256, ( x, w, h ) => {
 
 } );
 // the portal's board: blue, a white P, the clear height
-const signTex = () => { const c = document.createElement( 'canvas' ); c.width = 1024; c.height = 192; const x = c.getContext( '2d' ); x.fillStyle = '#c9c8c2'; x.fillRect( 0, 0, 1024, 192 ); x.fillStyle = '#1d59a8'; x.fillRect( 380, 16, 264, 160 ); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect( 392, 28, 240, 136 ); x.fillStyle = '#fff'; x.font = '700 120px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText( 'P', 512, 100 );
+export const signCanvas = () => { const c = document.createElement( 'canvas' ); c.width = 1024; c.height = 192; const x = c.getContext( '2d' ); x.fillStyle = '#c9c8c2'; x.fillRect( 0, 0, 1024, 192 ); x.fillStyle = '#1d59a8'; x.fillRect( 380, 16, 264, 160 ); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect( 392, 28, 240, 136 ); x.fillStyle = '#fff'; x.font = '700 120px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText( 'P', 512, 100 );
 	x.fillStyle = '#fff'; x.beginPath(); x.arc( 200, 96, 62, 0, 7 ); x.fill(); x.strokeStyle = '#d22'; x.lineWidth = 14; x.beginPath(); x.arc( 200, 96, 55, 0, 7 ); x.stroke(); x.fillStyle = '#111'; x.font = '700 44px Arial, sans-serif'; x.fillText( '2,4 m', 200, 98 );
-	x.fillStyle = '#1f2a33'; x.font = '600 40px Arial, sans-serif'; x.fillText( 'VABADUSE VÄLJAK', 830, 98 ); const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+	x.fillStyle = '#1f2a33'; x.font = '600 40px Arial, sans-serif'; x.fillText( 'VABADUSE VÄLJAK', 830, 98 ); return c; };
 
 // ---------- the build: v is the Vabaduse instance ( v.Geo, v.add, v.solid, v.base, v.group ) ----------
-export function buildPark( v ) {
+export function* buildPark( v ) { // in parts: vabaduse.js runs each as its own idle step
 
 	const Geo = v.Geo, C = h => new THREE.Color( h ), S = v.solid, WHITE = C( 0xffffff );
 	// inside nothing is lit by the sun: plain materials, the shade painted in
-	const mFloor = new THREE.MeshBasicMaterial( { map: floorTex() } ), mCon = new THREE.MeshBasicMaterial( { map: concreteTex(), vertexColors: true, side: THREE.DoubleSide } );
-	const mStone = new THREE.MeshBasicMaterial( { map: stoneTex(), vertexColors: true, side: THREE.DoubleSide } ), mPlain = new THREE.MeshBasicMaterial( { vertexColors: true, side: THREE.DoubleSide } );
+	const mFloor = new THREE.MeshBasicMaterial( { map: v.floorTex, color: v.floorTex ? 0xffffff : 0x34363a } ), mCon = new THREE.MeshBasicMaterial( { map: v.parkTex.concrete, vertexColors: true, side: THREE.DoubleSide } );
+	const mStone = new THREE.MeshBasicMaterial( { map: v.parkTex.stone, vertexColors: true, side: THREE.DoubleSide } ), mPlain = new THREE.MeshBasicMaterial( { vertexColors: true, side: THREE.DoubleSide } );
 	const inAdd = ( g, m ) => { const o = new THREE.Mesh( g, m ); o.matrixAutoUpdate = false; v.parkGroup.add( o ); return o; };
 	const tri = v.tessellate( PARK, 6 );
 	// floor (up) and slab (down)
@@ -133,6 +133,7 @@ export function buildPark( v ) {
 		const gc = new THREE.BufferGeometry(); gc.setAttribute( 'position', new THREE.Float32BufferAttribute( Pc, 3 ) ); gc.setAttribute( 'uv', new THREE.Float32BufferAttribute( Uc, 2 ) ); gc.setAttribute( 'color', new THREE.Float32BufferAttribute( new Float32Array( Pc.length ).fill( 0.2 ), 3 ) ); inAdd( gc, mCon ).castShadow = true; // (dark between the lamps; it shades the car under it from the sun)
 		// the slab for the camera's ray (not for the car's body: a car on the square is 1 m over it)
 		v.roofGeo = gc; }
+	yield;
 	// walls: every edge of the outline, the portal left open; the bastion's face in limestone
 	const con = new Geo(), lime = new Geo(), PALE = C( 0x62635f ), DADO = C( 0x3d3e40 ), DIM = C( 0xa59a84 );
 	const wallTo = ( geo, a, b, col ) => { const fy = p => ( parkY( p[ 0 ], p[ 1 ] ) ?? FLOOR + ( p[ 0 ] > 252.4 && p[ 1 ] > 398 ? bay( p[ 1 ] ) : 0 ) ), ya = FLOOR + ( a[ 0 ] > 252.4 && a[ 1 ] > 398 ? bay( a[ 1 ] ) : 0 ), yb = FLOOR + ( b[ 0 ] > 252.4 && b[ 1 ] > 398 ? bay( b[ 1 ] ) : 0 ); void fy;
@@ -149,6 +150,7 @@ export function buildPark( v ) {
 	for ( const [ a, b ] of [ [ [ 199.2, 287.2 ], [ 265.3, 287.2 ] ], [ [ 265.3, 287.2 ], [ 265.3, 406 ] ], [ [ 259.5, 408.8 ], [ 259.5, 345.4 ] ], [ [ 199.2, 329 ], [ 199.2, 287.2 ] ] ] ) con.strip( a, b, FLOOR, FLOOR + 0.5, FLOOR, FLOOR + 0.5, 0.34, DADO );
 	// a piece of the old wall kept standing in the west wing, a slab on a mushroom column over it (photo)
 	lime.strip( [ 176.5, 352.5 ], [ 184.5, 356 ], FLOOR - 0.1, FLOOR + 1.9, FLOOR - 0.1, FLOOR + 1.5, 1.3, DIM, 2.56 ); S.strip( [ 176.5, 352.5 ], [ 184.5, 356 ], FLOOR - 0.1, FLOOR + 1.9, FLOOR - 0.1, FLOOR + 1.5, 1.3, WHITE );
+	yield;
 	// columns with their mushroom heads
 	const col = new Geo(), CC = C( 0x70716d ), CS = C( 0x4c4d4b );
 	for ( const [ x, z ] of columns() ) {
@@ -176,6 +178,7 @@ export function buildPark( v ) {
 	for ( const o of [ duct, lamp ] ) { col.p.push( ...o.p ); col.c.push( ...o.c ); col.u.push( ...o.u ); }
 	inAdd( con.build( false ), mCon ); inAdd( lime.build( false ), mStone ); inAdd( col.build( false ), mPlain );
 
+	yield;
 	// ---------- the trench ----------
 	const tr = new Geo(), ASPH = C( 0x3a3c40 ), CONC = C( 0xbdbbb3 ), YEL = C( 0xe8c53a );
 	const N0 = RAMP[ 0 ], N1 = RAMP[ 1 ], S1 = RAMP[ 2 ], S0 = RAMP[ 3 ], mix = ( a, b, t ) => [ a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * t, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * t ];
@@ -195,6 +198,7 @@ export function buildPark( v ) {
 		}
 
 	}
+	yield;
 	// the pavement between the walls and the 1 m cells of the world's ground the trench takes (else the sea shows through beside the walls)
 	{ const cen = [ 232, 419.5 ], R = RAMP, PAVE = C( 0x9a9892 ), yb = p => { const y = v.base( ...p ), h = v.world.height( ...p ); return ( y === y && y > h - 0.5 ? Math.max( y, h ) : Math.max( h, 17.9 ) ) - 0.03; };
 		for ( const i of [ 0, 1, 2 ] ) {
@@ -209,16 +213,17 @@ export function buildPark( v ) {
 	{ const a0 = RAMP[ 3 ], b0 = RAMP[ 0 ], L = Math.hypot( b0[ 0 ] - a0[ 0 ], b0[ 1 ] - a0[ 1 ] ), ux = ( b0[ 0 ] - a0[ 0 ] ) / L, uz = ( b0[ 1 ] - a0[ 1 ] ) / L, nx = - RU[ 0 ], nz = - RU[ 1 ], m = 5;
 		const at = t => { const s = - 0.3 + ( L + 0.6 ) * t, p = [ a0[ 0 ] + ux * s, a0[ 1 ] + uz * s ], q = [ p[ 0 ] + nx * 3, p[ 1 ] + nz * 3 ], yq = v.base( ...q ); return [ [ p[ 0 ], fy( p ) + 0.02, p[ 1 ] ], [ q[ 0 ], ( yq === yq ? yq : MOUTH_Y ) - 0.01, q[ 1 ] ] ]; };
 		for ( let k = 0; k < m; k ++ ) { const [ p0, q0 ] = at( k / m ), [ p1, q1 ] = at( ( k + 1 ) / m ); tr.quad( p0, q0, q1, p1, ASPH ); } }
+	yield;
 	// the portal: the wall over the opening, the board on it
 	{ const top = Math.max( v.base( 254.5, 416 ), 18.0 ) + 0.95, y0 = PORTAL_Y + CLEAR;
 		tr.strip( [ 252.5, 411.4 ], [ 252.5, 419.8 ], y0, top, y0, top, 0.5, CONC, 2.56 ); S.strip( [ 252.5, 411.4 ], [ 252.5, 419.8 ], y0, top + 0.2, y0, top + 0.2, 0.5, WHITE );
-		const h = Math.min( 1.25, top - y0 - 0.1 ), sg = new THREE.Mesh( new THREE.PlaneGeometry( h * 1024 / 192, h ), new THREE.MeshBasicMaterial( { map: signTex() } ) );
+		const h = Math.min( 1.25, top - y0 - 0.1 ), sg = new THREE.Mesh( new THREE.PlaneGeometry( h * 1024 / 192, h ), new THREE.MeshBasicMaterial( { map: v.parkTex.sign } ) );
 		sg.position.set( 252.2, y0 + ( top - y0 ) / 2, 415.6 ); sg.rotation.y = - Math.PI / 2; v.group.add( sg );
 		// the nose's parapet round the bay's roof is the street's own kerb; a P post at the mouth
 		const PX = 216.2, PZ = 427.0, post = new Geo(), my = v.base( PX, PZ );
 		post.box( PX, PZ, my, 1, 0, 0.12, 0.12, 3.2, C( 0x8f979d ) ); post.box( PX, PZ, my + 2.3, RU[ 1 ], - RU[ 0 ], 0.9, 0.08, 0.9, C( 0x1d59a8 ) ); post.box( PX, PZ, my + 2.52, RU[ 1 ], - RU[ 0 ], 0.34, 0.1, 0.46, C( 0xffffff ) );
 		v.add( post.build(), v.mats.vc ); S.box( PX, PZ, my, 1, 0, 0.2, 0.2, 3.2, WHITE ); }
-	v.add( tr.build(), new THREE.MeshStandardMaterial( { map: concreteTex(), vertexColors: true, roughness: 0.9, emissive: 0x3a3a36, side: THREE.DoubleSide } ), false );
+	v.add( tr.build(), new THREE.MeshStandardMaterial( { map: v.parkTex.concrete, vertexColors: true, roughness: 0.9, emissive: 0x3a3a36, side: THREE.DoubleSide } ), false );
 
 }
 

@@ -40,6 +40,7 @@ import { initEmblemEditor } from './emblem-editor.js';
 import { toLest } from './lest.js';
 import { store as bakeStore } from './bake.js';
 import { Roads, DROP_WAYS, DROP_DECKS, LOW_RAIL } from './roads.js';
+import { setPlaceTex } from './place-tex.js';
 import { placeClear, treeClear, noRail, ROAD_RULES, wallGoneCity, wallGone, DROP_WAY_IDS, DROP_DECK_TESTS, LOW_RAIL_TESTS } from './place-rules.js';
 import { Facades } from './facades.js';
 import { Skids } from './skids.js';
@@ -128,7 +129,7 @@ import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
 import { tickReveal, revealPending, setWarm, setPrep, revealStats, revealPeek, setWarmLimit, forgetWarm } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
-import { slot as idleSlot, starved, idleStats, nextIdle } from './idle.js';
+import { slot as idleSlot, starved, idleStats, nextIdle, idleSteps } from './idle.js';
 import { CarShadow } from './carshadow.js';
 import { CarEnv, REFL } from './carenv.js';
 import { treeFade } from './foliage.js';
@@ -799,6 +800,7 @@ const jaanimae = new Jaanimae( world, scene, c => setEnv( c, envTex, 0.9 ) ); ja
 const vasalemma = new Vasalemma( world, scene, c => setEnv( c, envTex, 0.9 ) ); vasalemma.onMask = c => malls.addMask( c ); // Vasalemma's rallycross track round the quarry lakes (src/vasalemma.js)
 const speedway = new Speedway( world, scene ); // Hipodroomi Speedway on the trotting track (src/speedway.js)
 const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma, speedway ]; // every purpose-built track of src/kart-track.js
+setPlaceTex( renderer, () => S.detail ); // the places' baked textures: half size on the light levels (src/place-tex.js)
 setWallGoneCity( wallGoneCity ); const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
@@ -9666,7 +9668,7 @@ function frame( now ) {
 selectCar( S.car );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

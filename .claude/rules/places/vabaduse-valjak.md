@@ -89,3 +89,8 @@ Harju tänav kuni Raekoja platsini". His direct order for a landmark; the freeze
 ## A secret car in the west wing (23 Dec 2026)
 - Martin: the A-team's GMC Vandura hidden in the car park. src/secret.js SPOTS `vandura`: the bay from x 178.5 of the row 344..349, before the
   Ingeri bastion's face, nose north. Keep that bay and the lane to it free. See cars.md, "The second secret car".
+
+## Built by the place constitution (24 Dec 2026)
+- See `.claude/rules/place-constitution.md`, "Vabaduse väljak as the example". Every texture here is a file in public/tex/vabaduse; after changing a
+  painter (`*Canvas` in vabaduse.js, vabaduse-park.js) run `python3 scripts/places/bake-tex.py`. The build stages are generators: put a `yield`
+  between the parts of a new long stage. The car park takes its textures from `v.parkTex`.

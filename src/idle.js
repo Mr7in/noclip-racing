@@ -77,5 +77,19 @@ export function nextIdle() {
 
 }
 
+// One step of a place's build in idle time, timed (the place constitution, .claude/rules/place-constitution.md, article 2): `await idleStep( 'vabaduse',
+// () => this.buildSquare() )`. `idleSteps[ tag ]` = [ steps, the longest in ms, its number ]; scripts/perf/places.py reads it and fails a place whose
+// longest step holds the frame.
+export const idleSteps = {};
+export async function idleStep( tag, fn ) {
+
+	await nextIdle();
+	const t = performance.now(), r = fn(), d = performance.now() - t, q = idleSteps[ tag ] || ( idleSteps[ tag ] = [ 0, 0, 0 ] );
+	if ( d > q[ 1 ] ) { q[ 1 ] = d; q[ 2 ] = q[ 0 ]; }
+	q[ 0 ] ++; if ( import.meta.env.DEV ) ( q[ 3 ] || ( q[ 3 ] = [] ) ).push( Math.round( d ) ); // every step's ms, for scripts/perf/places.py
+	return r;
+
+}
+
 export const starved = () => performance.now() - lastIdle > 250;
 export const idleLeft = () => deadline - performance.now();

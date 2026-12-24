@@ -1,0 +1,85 @@
+{
+ "vabaduse/banner": {
+  "h": 1160,
+  "hash": "17dttt9",
+  "s": 1,
+  "w": 2048
+ },
+ "vabaduse/clere": {
+  "h": 445,
+  "hash": "1w5p79a",
+  "w": 256
+ },
+ "vabaduse/concrete": {
+  "h": 256,
+  "hash": "qsjt3c",
+  "w": 256
+ },
+ "vabaduse/floor": {
+  "h": 1370,
+  "hash": "vkyi5c",
+  "s": 1,
+  "w": 1020
+ },
+ "vabaduse/glass": {
+  "h": 512,
+  "hash": "1dukr6l",
+  "w": 128
+ },
+ "vabaduse/granite": {
+  "h": 256,
+  "hash": "1r8fz6u",
+  "w": 256
+ },
+ "vabaduse/hall": {
+  "h": 668,
+  "hash": "1btwq9v",
+  "w": 256
+ },
+ "vabaduse/inscription": {
+  "h": 128,
+  "hash": "7j54b0",
+  "w": 2048
+ },
+ "vabaduse/lime": {
+  "h": 256,
+  "hash": "ez8vm4",
+  "w": 256
+ },
+ "vabaduse/roof": {
+  "h": 128,
+  "hash": "1fbfpp",
+  "w": 128
+ },
+ "vabaduse/sett": {
+  "h": 256,
+  "hash": "1mqv3rr",
+  "w": 256
+ },
+ "vabaduse/sign": {
+  "h": 192,
+  "hash": "u6ysno",
+  "w": 1024
+ },
+ "vabaduse/square": {
+  "h": 1984,
+  "hash": "5cec50",
+  "s": 1,
+  "w": 1792
+ },
+ "vabaduse/stone": {
+  "h": 256,
+  "hash": "97cz0e",
+  "w": 256
+ },
+ "vabaduse/stop": {
+  "h": 64,
+  "hash": "4mo4n9",
+  "w": 1024
+ },
+ "vabaduse/tower": {
+  "h": 1280,
+  "hash": "1cey4zh",
+  "w": 256
+ }
+}
