@@ -72,9 +72,12 @@ for name in names:
 			p, d, s, sp = samples( l )
 			if inside( sp ).mean() >= 0.8: L.append( l[ :4 ] + [ l[ 4 ] | 128 ] + l[ 5: ] ); add += 1
 		tot[ 'new_lines' ] += add
-		c[ 'l' ] = L; c.setdefault( 'q', [] )
+		# give-way triangles and island stripes of the rule (a ninth number 66): the old ones go, the fresh plan's come
+		c[ 'q' ] = [ q for q in c.get( 'q', [] ) if not ( len( q ) > 8 and q[ 8 ] == 66 ) ] + [ q for q in new.get( key, { 'q': [] } ).get( 'q', [] ) if len( q ) > 8 and q[ 8 ] == 66 ]
+		tot[ 'rule_quads' ] += sum( 1 for q in c[ 'q' ] if len( q ) > 8 and q[ 8 ] == 66 )
+		c[ 'l' ] = L
 		if c[ 'l' ] or c[ 'q' ] or c.get( 'a' ) or c.get( 'c' ): out[ key ] = c
 	if out and not DRY: open( o, 'w' ).write( json.dumps( out, separators = ( ',', ':' ) ) ); packs.add( name[ : -5 ] )
 	tot[ 'packs' ] += 1
 if not DRY: idx[ 'packs' ] = sorted( packs ); json.dump( idx, open( OUT + '/index.json', 'w' ), separators = ( ',', ':' ) )
-print( 'packs', tot[ 'packs' ], '| old line taken out of the corridors', round( tot[ 'old_m_out' ] / 1000, 1 ), 'km | highway lines laid', tot[ 'new_lines' ], '| packs now', len( packs ) )
+print( 'packs', tot[ 'packs' ], '| old line taken out of the corridors', round( tot[ 'old_m_out' ] / 1000, 1 ), 'km | highway lines laid', tot[ 'new_lines' ], '| give-way triangles and island stripes', tot[ 'rule_quads' ], '| packs now', len( packs ) )

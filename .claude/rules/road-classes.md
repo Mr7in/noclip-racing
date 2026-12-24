@@ -90,6 +90,23 @@ logic, and a constitution made by which every future highway and road is built."
 - Measure after: whole 69.5 %, breaks 428. Checked: four oblique views along Paldiski mnt at Hüüru before and after (bands gone, lines parallel
   through the bridge and the junction).
 
+## Junctions by the rule (24 Dec 2026, morning; Martin: "at junctions the paint is all wrong, the islands are not done")
+- A **T** of the plan (plan-paint.py `TEES`): a painted chain that ends on another chain's axis, 12 m+ from that chain's own ends and
+  across it (under 53 deg from square does not count: where a divided road's carriageways part is no T). Two such ends within 14 m
+  from opposite sides are a crossroads (`x`): there the through road's lines stop as before.
+- Through road at a T (`tee_adjust`): its centre and lane lines and its far edge line run on through the junction (they used to stop
+  15 m before and after it); its near edge line is dashed 1 m on / 1 m off across the mouth (line type `t` 5, never cut again).
+- Ending road: its lines stop where it first meets any other chain's carriageway, walking back from its end (`stop`, `rad`): its end
+  node can lie on the far carriageway of a divided road (Hüüru), and a road that bends in beside the through road used to paint on
+  along its lanes. Before that point a **give-way row**: triangles 0.5 x 0.7 m every 0.7 m across the approach lane (the right half of a
+  two-way road, all of a one-way one that runs towards the junction), tips towards the driver.
+- **Painted islands** (`islands()`): where the inner edge lines of two chains run 1 .. 9 m apart, facing each other, with no chain's
+  carriageway between them, the gap is hatched: a 0.4 m stripe every 3 m, skewed. The real island there is often raised; this is the guess.
+- Triangles and stripes are quads with a ninth number 66 in the packs; merge-highways.py swaps exactly those.
+- Checked at Hüüru (Paldiski mnt / the Vääna road) from above beside the 10 cm photo: the give-way row sits where the photo has it, the
+  hatched island where the photo has its hatching, the side road's lines stop at its mouth. Not laid: stop lines, turn arrows by
+  rule, roundabouts' own paint. The map's raised paving islands that the photo does not show are still drawn.
+
 ## Not done (23 Dec 2026)
 - Roundabouts and junction islands out of town are painted as far as the chains go (edge lines round the arms); give-way
   triangles, hatched islands and turn arrows are not laid by rule.

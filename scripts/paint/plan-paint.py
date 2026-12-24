@@ -29,7 +29,7 @@ else: BOX = None; LOAD = None
 # ---------------- the map ----------------
 t0 = time.time()
 # only what the plan reads of a chunk is kept (the whole map's chunks are several GB as Python objects)
-RAW = [ ( cx, cy, dict( { k: d[ k ] for k in ( 'w', 'jb', 'ar', 'x', 'sl', 'gc' ) if k in d }, a = [ a for a in d.get( 'a', [] ) if a[ 0 ] == 4 ] ) ) for cx, cy, d in C.chunks( box = LOAD ) ]
+RAW = [ ( cx, cy, dict( { k: d[ k ] for k in ( 'w', 'jb', 'ar', 'x', 'sl', 'gc', 'sw' ) if k in d }, a = [ a for a in d.get( 'a', [] ) if a[ 0 ] == 4 ] ) ) for cx, cy, d in C.chunks( box = LOAD ) ]
 P = A.pieces( box = LOAD ) if False else None
 def _pieces():
 	out = []; seen = set()
@@ -245,6 +245,27 @@ def paved( pts ):
 		i = np.clip( ( ( e[ m ] - GE - key[ 0 ] * CH ) / f ).astype( int ), 0, S - 1 ); j = np.clip( ( ( GN + ( key[ 1 ] + 1 ) * CH - nn[ m ] ) / f ).astype( int ), 0, S - 1 )
 		out[ m ] = ( a[ j, i ] == 6 ) | ( a[ j, i ] == 7 )
 	return out
+# the raised pavements and islands the game draws (`sw`: triangles), as a 0.5 m mask per chunk: no painted island where a raised one stands
+SWS = { ( cx, cy ): d[ 'sw' ] for cx, cy, d in RAW if d.get( 'sw' ) }; SWA = {}
+def raised( pts ):
+	out = np.zeros( len( pts ), bool )
+	e = pts[ :, 0 ] + C.OE; nn = C.ON - pts[ :, 1 ]; cx = ( ( e - GE ) // CH ).astype( int ); cy = ( ( nn - GN ) // CH ).astype( int )
+	for key in set( zip( cx.tolist(), cy.tolist() ) ):
+		if key not in SWA:
+			m = None; S_ = SWS.get( key )
+			for sw in ( S_ if isinstance( S_, list ) else [ S_ ] if S_ else [] ):
+				if not isinstance( sw, dict ) or not sw.get( 'v' ) or not sw.get( 'i' ): continue
+				if m is None: m = np.zeros( ( 500, 500 ), np.uint8 )
+				v = np.array( sw[ 'v' ], float ).reshape( -1, 2 ); px = np.stack( [ ( v[ :, 0 ] + C.OE - GE - key[ 0 ] * CH ) / 0.5, ( GN + ( key[ 1 ] + 1 ) * CH - ( C.ON - v[ :, 1 ] ) ) / 0.5 ], 1 )
+				tri = np.array( sw[ 'i' ], int ).reshape( -1, 3 ); cv2.fillPoly( m, [ np.round( px[ t ] ).astype( np.int32 ) for t in tri ], 1 )
+			SWA[ key ] = m
+			if len( SWA ) > 400: SWA.pop( next( iter( SWA ) ) )
+		a = SWA[ key ]
+		if a is None: continue
+		m_ = ( cx == key[ 0 ] ) & ( cy == key[ 1 ] )
+		i = np.clip( ( ( e[ m_ ] - GE - key[ 0 ] * CH ) / 0.5 ).astype( int ), 0, 499 ); j = np.clip( ( ( GN + ( key[ 1 ] + 1 ) * CH - nn[ m_ ] ) / 0.5 ).astype( int ), 0, 499 )
+		out[ m_ ] = a[ j, i ] > 0
+	return out
 def asphalt_reach( full, a, b, hwa, lv = None, one = None ):
 	"""per metre of the run: how far the drawn asphalt reaches left and right of the axis (never less than the way's half width)"""
 	uu = np.arange( a, b, 2 ); vs = np.arange( 0.25, 5.01, 0.25 ); R = np.zeros( ( 2, len( uu ) ) )
@@ -337,7 +358,7 @@ def highway( res, full, ch, ci, hid, kind, clr ):
 				if i - i0 >= 4:
 					on, per, ref, dbl, lvl = key[ i0 ]; i2 = min( len( uu ), i + 1 ) if i < len( uu ) and uu[ i ] - uu[ i - 1 ] < 1.5 else i; u_ = uu[ i0:i2 ]; v_ = vv[ i0:i2 ] # to the next piece's first point: no metre missing between them
 					out.append( dict( pts = at( full, u_, v_ ), w = 0.1 if dbl and not on else 0.15 if not on else 0.12, on = on, per = per, ph = float( u_[ 0 ] - pat[ i0 ][ 2 ] ) if on else 0, dbl = bool( dbl ),
-						src = 0 if isphoto[ i0:i ].mean() >= 0.5 else 1, kind = kind, len = float( u_[ -1 ] - u_[ 0 ] ), ci = ci, str = 1.0, lvl = lvl, hwr = 1, guess = int( guess ), t = 4 if role in 'LR' else 1 if on else 2 ) )
+						src = 0 if isphoto[ i0:i ].mean() >= 0.5 else 1, kind = kind, len = float( u_[ -1 ] - u_[ 0 ] ), ci = ci, str = 1.0, lvl = lvl, hwr = 1, guess = int( guess ), t = 4 if role in 'LR' else 1 if on else 2, sd = 1 if role == 'L' else -1 if role == 'R' else 0 ) )
 				i0 = i
 		def track_line( t ):
 			"""an inner track from its first to its last point, straight across its gaps. Its pattern is the photo's, made regular: per
@@ -651,9 +672,69 @@ def main():
 		sh.append( ax[ 'hw' ] + np.array( [ 1.2 if P[ CHAINS[ ci ][ k ][ 0 ] ].get( 'hwy' ) else 0.0 for k in ax[ 'piece' ] ] ) ) # a highway's edge line and shoulder lie past its map width: a side road's lines stop before them
 	SX = np.vstack( sx ); STT = np.vstack( st ); SH = np.concatenate( sh ); SC = np.concatenate( sc ); tree = cKDTree( SX )
 	AXT = ( SX, STT, SH, SC, tree )
+	# ---- T junctions of the plan (road-classes.md, junctions): a painted chain that ENDS on another chain's axis, away from that chain's
+	# own ends and across it. The through road keeps its centre line and its far edge line through the junction, its near edge line
+	# is dashed across the mouth, the ending road gives way (a row of triangles before the through road's edge). Two chains ending
+	# within 14 m of each other from opposite sides make a crossroads: there the through road's lines stop as before ----
+	global TEES, GQ
+	TEES = []; GQ = []
+	SI = np.concatenate( [ np.arange( len( q ) ) for q in sx ] ); SL = np.concatenate( [ np.full( len( q ), len( q ) ) for q in sx ] )
+	for cj in range( len( CHAINS ) ):
+		q = sx[ cj ]
+		if len( q ) < 25: continue
+		for end in ( 0, 1 ):
+			e = q[ -1 if end else 0 ]; inw = q[ -16 if end else 15 ] - e; inw = inw / ( np.linalg.norm( inw ) + 1e-9 )
+			nb = [ k for k in tree.query_ball_point( e, 4.0 ) if SC[ k ] != cj and 12 <= SI[ k ] < SL[ k ] - 12 and abs( float( STT[ k ] @ inw ) ) < 0.6 ] # across it: where a divided road's carriageways part or join is no T
+			if not nb: continue
+			k = min( nb, key = lambda k: np.linalg.norm( SX[ k ] - e ) )
+			pi, rev = CHAINS[ cj ][ -1 if end else 0 ]; p = P[ pi ]
+			TEES.append( dict( e = e, inw = inw, cj = cj, ci = int( SC[ k ] ), hwj = float( sh[ cj ][ -1 if end else 0 ] ), hwi = float( SH[ k ] ), end = end, hwy = bool( P[ CHAINS[ int( SC[ k ] ) ][ 0 ][ 0 ] ].get( 'hwy' ) or p.get( 'hwy' ) ),
+				axi = SX[ [ k2 for k2 in tree.query_ball_point( e, 60.0 ) if SC[ k2 ] == SC[ k ] ] ],
+				x = 0, one = bool( p[ 'oneway' ] ), to_end = ( not rev ) if end else bool( rev ), kj = p[ 'kind' ], w = p[ 'width' ] ) )
+	# where the ending road stops: walking back from its end, the first metre that lies on no other chain's carriageway (its end
+	# node can lie on the far carriageway of a divided road, across the near one: Hüüru)
+	for t_ in TEES:
+		q = sx[ t_[ 'cj' ] ]; n_ = len( q ); stop = None
+		for d_ in range( 1, min( 45, n_ - 2 ) ):
+			p_ = q[ n_ - 1 - d_ if t_[ 'end' ] else d_ ]; nb = [ k for k in tree.query_ball_point( p_, 9.0 ) if SC[ k ] != t_[ 'cj' ] ]
+			if not nb or not ( np.linalg.norm( SX[ nb ] - p_, axis = 1 ) <= SH[ nb ] + 0.5 ).any(): stop = d_; break
+		t_[ 'stop' ] = stop if stop is not None else int( round( t_[ 'hwi' ] + 1.0 ) )
+		t_[ 'rad' ] = float( np.linalg.norm( q[ n_ - 1 - t_[ 'stop' ] if t_[ 'end' ] else t_[ 'stop' ] ] - t_[ 'e' ] ) )
+	for a_ in TEES:
+		for b_ in TEES:
+			if a_ is not b_ and a_[ 'ci' ] == b_[ 'ci' ] and np.linalg.norm( a_[ 'e' ] - b_[ 'e' ] ) < 14 and float( a_[ 'inw' ] @ b_[ 'inw' ] ) < -0.3: a_[ 'x' ] = 1
+	TT = cKDTree( np.array( [ t_[ 'e' ] for t_ in TEES ] ) ) if TEES else None
+	def tee_adjust( l, sp, tg, cut ):
+		"""( thru, mouth ): cut samples of a highway line that run on through a T, and those of its near edge line, dashed across the mouth"""
+		thru = np.zeros( len( sp ), bool ); mouth = np.zeros( len( sp ), bool )
+		if TT is None or not l.get( 'hwr' ) or not cut.any(): return thru, mouth
+		for k in set( k for nb in TT.query_ball_point( sp[ cut ], 30.0 ) for k in nb ):
+			t_ = TEES[ k ]
+			if t_[ 'ci' ] != l[ 'ci' ] or t_[ 'x' ]: continue
+			d = sp - t_[ 'e' ]; zone = cut & ( np.abs( ( d * tg ).sum( 1 ) ) <= t_[ 'hwj' ] + 9 ) & ( np.linalg.norm( d, axis = 1 ) < 40 )
+			if not zone.any(): continue
+			i = int( np.argmin( np.linalg.norm( d, axis = 1 ) ) ); side = 1 if float( t_[ 'inw' ] @ np.array( [ tg[ i ][ 1 ], -tg[ i ][ 0 ] ] ) ) > 0 else -1
+			if l.get( 't' ) == 4 and l.get( 'sd' ) == side: mouth |= zone
+			else: thru |= zone
+		return thru & ~mouth, mouth
+	def mouth_lines( l, pts_of, mouth ):
+		return [ dict( l, pts = pts_of( a, b ), on = 1.0, per = 2.0, ph = 0.0, len = float( b - a ), t = 5 ) for a, b in D.runs( mouth ) if b - a >= 3 ]
+	# give way: a row of triangles across the ending road's approach lane, before the through road's edge line
+	for t_ in TEES:
+		if not t_[ 'hwy' ] or ( t_[ 'one' ] and not t_[ 'to_end' ] ): continue
+		q = sx[ t_[ 'cj' ] ]; d0 = t_[ 'stop' ] + 1; i = len( q ) - 1 - d0 if t_[ 'end' ] else d0
+		if not 2 <= i < len( q ) - 2: continue
+		c = q[ i ]; a_ = -t_[ 'inw' ]; r_ = np.array( [ -a_[ 1 ], a_[ 0 ] ] ); hw = t_[ 'w' ] / 2 # a_: the way the yielding driver goes; r_: his right
+		lo, hi = ( -hw + 0.5, hw - 0.5 ) if t_[ 'one' ] else ( 0.35, hw - 0.5 )
+		if hi - lo < 1.6: continue
+		nT = max( 2, int( ( hi - lo ) / 0.7 ) ); st = ( hi - lo ) / nT
+		for k in range( nT ):
+			m = c + r_ * ( lo + ( k + 0.5 ) * st )
+			GQ.append( np.array( [ m + r_ * 0.25, m - r_ * 0.25, m - r_ * 0.02 - a_ * 0.7, m + r_ * 0.02 - a_ * 0.7 ] ) )
 	if comp:
 		keep_lines = []
 		for l in comp:
+			if l.get( 't' ) == 5: keep_lines.append( l ); continue
 			pts = l[ 'pts' ]; tg = np.gradient( pts, axis = 0 ); tg /= np.linalg.norm( tg, axis = 1 )[ :, None ] + 1e-12
 			cut = np.zeros( len( pts ), bool )
 			for i, nb in enumerate( tree.query_ball_point( pts, 14.0 ) ):
@@ -662,6 +743,13 @@ def main():
 				if not m.any(): continue
 				nb = nb[ m ]; d = np.linalg.norm( SX[ nb ] - pts[ i ], axis = 1 )
 				cut[ i ] = bool( ( ( d <= SH[ nb ] + 0.2 ) & ( np.abs( STT[ nb ] @ tg[ i ] ) < 0.9 ) ).any() )
+			# a road that ends on a through road stops at that road's edge however it bends in to meet it (its last metres ran on along the through road's lanes)
+			for t_ in TEES:
+				if t_[ 'cj' ] != l[ 'ci' ] or not len( t_[ 'axi' ] ): continue
+				cut |= np.linalg.norm( pts - t_[ 'e' ], axis = 1 ) < t_[ 'rad' ] + 0.3
+			if not cut.any(): keep_lines.append( l ); continue
+			thru, mouth = tee_adjust( l, pts, tg, cut ); cut &= ~thru
+			keep_lines += mouth_lines( l, lambda a, b: pts[ a:b ], mouth )
 			if not cut.any(): keep_lines.append( l ); continue
 			for a, b in D.runs( ~cut ):
 				if b - a < 4: continue
@@ -704,6 +792,7 @@ def main():
 		return out
 	owned = []
 	for l in lines:
+		if l.get( 't' ) == 5: owned.append( l ); continue
 		pts = l[ 'pts' ]; d = np.r_[ 0, np.cumsum( np.linalg.norm( np.diff( pts, axis = 0 ), axis = 1 ) ) ]
 		if d[ -1 ] < 1.5: continue
 		s = np.arange( 0, d[ -1 ] + 1e-9, 1.0 ); sp = np.stack( [ np.interp( s, d, pts[ :, 0 ] ), np.interp( s, d, pts[ :, 1 ] ) ], 1 )
@@ -716,6 +805,9 @@ def main():
 			ro = float( ( dd[ own ] / SH[ nb ][ own ] ).min() ) if own.any() else 9.0
 			cut[ i ] = float( ( dd[ oth ] / SH[ nb ][ oth ] ).min() ) < ro - 0.05
 		if l.get( 'lvl' ) != 1: cut |= in_junction( sp, tg ) # the junction boxes are on the ground: a deck over one keeps its lanes
+		if cut.any():
+			thru, mouth = tee_adjust( l, sp, tg, cut ); cut &= ~thru
+			owned += mouth_lines( l, lambda a, b: sp[ a:b ], mouth )
 		if not cut.any(): owned.append( l ); continue
 		for a, b in D.runs( ~cut ):
 			if s[ b - 1 ] - s[ a ] < 3: continue
@@ -763,9 +855,51 @@ def main():
 				final.append( dict( l, pts = np.vstack( [ sp[ a ], pts[ mm ], sp[ b - 1 ] ] ), ph = l[ 'ph' ] + s[ a ] ) )
 	for l in final: l.pop( '_d', None ); l.pop( '_s', None )
 	print( len( final ), 'lines after tidying', round( time.time() - t1 ), 's', flush = True )
+	islands( final )
 	edges( final )
 	arrows = place_arrows( final, quads )
 	return final, quads, arrows
+
+def islands( final ):
+	"""Painted islands (road-classes.md): where the inner edge lines of two carriageways of a highway run 1 .. 9 m apart with nothing between
+	them but the gap (the arms round a junction's island, the nose where a divided road begins), the gap is hatched: a stripe every 3 m
+	from one line to the other, skewed. The real island there is often raised; a hatched one is the guess (quads carry 66 as a ninth number)."""
+	E = [ l for l in final if l.get( 'hwr' ) and l.get( 't' ) == 4 and l.get( 'sd' ) and len( l[ 'pts' ] ) > 1 ]
+	if not E: return
+	PS, TS, OS, CI = [], [], [], []
+	for l in E:
+		pts = l[ 'pts' ]; d = np.r_[ 0, np.cumsum( np.linalg.norm( np.diff( pts, axis = 0 ), axis = 1 ) ) ]; s = np.arange( 0, d[ -1 ] + 1e-9, 1.0 )
+		sp = np.stack( [ np.interp( s, d, pts[ :, 0 ] ), np.interp( s, d, pts[ :, 1 ] ) ], 1 ); tg = np.gradient( sp, axis = 0 ) if len( sp ) > 1 else np.zeros_like( sp ); tg /= np.linalg.norm( tg, axis = 1 )[ :, None ] + 1e-12
+		l[ '_isp' ] = ( len( PS ) and sum( len( p ) for p in PS ), sp )
+		PS.append( sp ); TS.append( tg ); OS.append( np.stack( [ tg[ :, 1 ], -tg[ :, 0 ] ], 1 ) * l[ 'sd' ] ); CI.append( np.full( len( sp ), l[ 'ci' ] ) )
+	PS = np.vstack( PS ); TS = np.vstack( TS ); OS = np.vstack( OS ); CI = np.concatenate( CI ); T = cKDTree( PS ); SXa, STa, SHa, SCa, tr = AXT
+	# only round junctions: one of the two chains is an arm (600 m at most), or the place is within 120 m of an end of either chain (the
+	# nose where a divided road begins). The median between two long carriageways is grass and a barrier, whatever the ground class says
+	cnt = np.bincount( SCa ); first = np.r_[ 0, np.cumsum( cnt )[ :-1 ] ]; ENDS = { ci: ( SXa[ first[ ci ] ], SXa[ first[ ci ] + cnt[ ci ] - 1 ] ) for ci in range( len( cnt ) ) if cnt[ ci ] }
+	n = 0
+	for l in E:
+		o0, sp = l.pop( '_isp' ); o0 = int( o0 ); last = -9.0
+		for i in range( 0, len( sp ) ):
+			if i - last < 3.0: continue
+			p = sp[ i ]; out = OS[ o0 + i ]
+			nb = [ k for k in T.query_ball_point( p, 9.0 ) if CI[ k ] > l[ 'ci' ] ]
+			if not nb: continue
+			nb = np.array( nb ); g = PS[ nb ] - p; dist = np.linalg.norm( g, axis = 1 )
+			ok = ( dist >= 1.0 ) & ( ( g @ out ) > 0.9 * dist ) & ( ( -g * OS[ nb ] ).sum( 1 ) > 0.75 * dist ) & ( np.abs( TS[ nb ] @ TS[ o0 + i ] ) > 0.85 )
+			if not ok.any(): continue
+			k = nb[ ok ][ np.argmin( dist[ ok ] ) ]; q = PS[ k ]; gap = float( np.linalg.norm( q - p ) )
+			ca, cb = l[ 'ci' ], int( CI[ k ] )
+			if min( cnt[ ca ], cnt[ cb ] ) > 600 and min( np.linalg.norm( e_ - p ) for c_ in ( ca, cb ) for e_ in ENDS[ c_ ] ) > 120: continue
+			# nothing but the gap between them: no chain's axis lies on the way across
+			mids = p + ( q - p ) * np.linspace( 0.15, 0.85, 5 )[ :, None ]; dd, ii = tr.query( mids )
+			if ( dd < SHa[ ii ] - 1.4 ).any(): continue
+			# and the gap is asphalt in the game (a divided highway's grass median is no painted island: 12 000 stripes lay on the grass at first)
+			if not paved( p + ( q - p ) * np.linspace( 0.3, 0.7, 4 )[ :, None ] ).all(): continue
+			if raised( p + ( q - p ) * np.linspace( 0.0, 1.0, 9 )[ :, None ] ).any(): continue # a raised island is drawn there (or right beside the lane): no hatching over or along it
+			u = ( q - p ) / gap; t = TS[ o0 + i ]; sk = t * min( gap, 3.0 ) * 0.5
+			a_ = p + u * 0.25; b_ = q - u * 0.25 + sk
+			GQ.append( np.array( [ a_ - t * 0.2, a_ + t * 0.2, b_ + t * 0.2, b_ - t * 0.2 ] ) ); last = i; n += 1
+	print( n, 'island stripes', len( TEES ), 'T junctions', sum( t_[ 'x' ] for t_ in TEES ), 'of them crossroads', flush = True )
 
 def edges( final ):
 	"""a line along the carriageway edge gets wheel-track wear only on its inner side: flag 2 = none on the left, 4 = none on the right"""
@@ -880,6 +1014,9 @@ def write( final, quads, arrows ):
 		if inbox( key ): chunk( key )[ 'q' ].append( cm( qd ) )
 	for key, q, yaw, m in arrows:
 		if inbox( key ): chunk( key ).setdefault( 'a', [] ).extend( cm( q ) + [ int( round( yaw * 1000 ) ), m ] )
+	for qd in GQ: # give-way triangles and island stripes laid by the rule: a ninth number 66 (merge-highways.py swaps exactly these)
+		m = qd.mean( 0 ); key = ( int( ( m[ 0 ] + C.OE - GE ) // CH ), int( ( C.ON - m[ 1 ] - GN ) // CH ) )
+		if inbox( key ): chunk( key )[ 'q' ].append( cm( qd ) + [ 66 ] )
 	# zebra crossings and stop lines of the map (OSM) where the photo gave none: a crossing with no photo crossing within 9 m,
 	# stop lines only where there is no photo at all
 	qc = np.array( [ qd.mean( 0 ) for qd in quads ] ) if quads else np.zeros( ( 0, 2 ) ); qt = cKDTree( qc ) if len( qc ) else None
