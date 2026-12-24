@@ -551,7 +551,7 @@ function wayMoves( d ) {
 		const m = MOVES.get( d.gi[ q ] );
 		if ( ! m ) continue;
 		for ( const e of [ 0, 3 ] ) { const r = movedTo( m, G[ k + e ], G[ k + e + 1 ] ); if ( r ) { G[ k + e ] = r[ 2 ]; G[ k + e + 1 ] = r[ 3 ]; if ( r.length > 4 ) G[ k + e + 2 ] = r[ 4 ]; } }
-		if ( m.w ) G[ k + 6 ] = Math.min( G[ k + 6 ], m.w / 2 );
+		if ( m.w ) G[ k + 6 ] = m.wide ? m.w / 2 : Math.min( G[ k + 6 ], m.w / 2 ); // (`wide`: the way was drawn narrower than the road, 24 Dec 2026)
 
 	}
 	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0, A = d[ K ]; k < A.length; k += 5 ) for ( const m of WAY_MOVES ) {
@@ -576,6 +576,30 @@ function wayMoves( d ) {
 		if ( ! best ) continue;
 		const v = best[ 0 ], s = Math.sign( best[ 1 ] || 1 ) * ( v[ 7 ] - v[ 6 ] );
 		d.rw[ k + e ] += v[ 2 ] + v[ 4 ] * s; d.rw[ k + e + 1 ] += v[ 3 ] + v[ 5 ] * s;
+		if ( e === 0 && d.rw[ k + 7 ] > 0 ) d.rw[ k + 7 ] += 2 * ( v[ 7 ] - v[ 6 ] ); // the room between the two walls
+
+	}
+	// `nose`: a ramp's walls begin where it leaves the ground, as low as it is there (.claude/rules/viaducts.md, 24 Dec 2026). The build walls a ramp only
+	// from where it stands 0.9 m up, so its first 25 m had an open edge over ragged ground and then a wall a metre high at once (Haabersti, -5058,1409)
+	for ( const w of d.w || [] ) {
+
+		const m = MOVES.get( w[ 12 ] );
+		if ( ! m || ! m.nose || ! d.rw || ! Array.isArray( w[ 9 ] ) ) continue;
+		const f = w[ 7 ], ys = w[ 9 ], n = f.length / 2, hw = w[ 1 ] / 2 + 0.2, R = d.rw, n0 = R.length;
+		let foot = Infinity;
+		for ( let k = 0; k < n0; k += 8 ) for ( let i = 0; i < n; i ++ ) if ( R[ k + 7 ] > 0 && Math.hypot( R[ k ] - f[ 2 * i ], R[ k + 1 ] - f[ 2 * i + 1 ] ) < hw + 1.5 ) foot = Math.min( foot, R[ k + 6 ] );
+		if ( foot === Infinity ) continue;
+		const nrm = i => { const a = Math.max( 0, i - 1 ), b = Math.min( n - 1, i + 1 ), dx = f[ 2 * b ] - f[ 2 * a ], dz = f[ 2 * b + 1 ] - f[ 2 * a + 1 ], l = Math.hypot( dx, dz ) || 1; return [ dz / l, - dx / l ]; };
+		const walled = ( x, z ) => { for ( let k = 0; k < n0; k += 8 ) { const ax = R[ k ], az = R[ k + 1 ], dx = R[ k + 3 ] - ax, dz = R[ k + 4 ] - az, t = Math.min( 1, Math.max( 0, ( ( x - ax ) * dx + ( z - az ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ); if ( Math.hypot( ax + dx * t - x, az + dz * t - z ) < 1.2 ) return true; } return false; };
+		for ( let i = 0; i < n - 1; i ++ ) for ( const sd of [ 1, - 1 ] ) {
+
+			const [ ax, az ] = nrm( i ), [ bx, bz ] = nrm( i + 1 );
+			const A = [ f[ 2 * i ] + ax * sd * hw, f[ 2 * i + 1 ] + az * sd * hw, ys[ i ] ], Bp = [ f[ 2 * i + 2 ] + bx * sd * hw, f[ 2 * i + 3 ] + bz * sd * hw, ys[ i + 1 ] ];
+			if ( Math.max( A[ 2 ], Bp[ 2 ] ) < foot + 0.12 || walled( ( A[ 0 ] + Bp[ 0 ] ) / 2, ( A[ 1 ] + Bp[ 1 ] ) / 2 ) ) continue;
+			const [ P, Q ] = sd > 0 ? [ A, Bp ] : [ Bp, A ]; // the ground side is on the left of a wall's a -> b
+			R.push( P[ 0 ], P[ 1 ], P[ 2 ], Q[ 0 ], Q[ 1 ], Q[ 2 ], Math.min( foot, P[ 2 ], Q[ 2 ] ), 2 * hw );
+
+		}
 
 	}
 
@@ -5126,6 +5150,7 @@ export class Roads {
 
 					},
 					// the ground is cut away over a road tunnel; a strip between two carriageways over it was open down to the tunnel's roof (the ring road at -10181,14035)
+					hard: ( u, v ) => W.groundClass( ox + u / 2 + 0.25, oz - v / 2 - 0.25 ) !== 0,
 					bare: T2 ? ( i, j ) => { const k = j * N + i; return T2[ k ] === T2[ k ] && !! c.mask && c.mask.image.data[ k * 4 ] > 127; } : null,
 					out: ( i, j, y ) => { const k = j * N + i, [ x, z ] = at( i, j ), over = T2 && y > T2[ k ] + 4; return DK && DK[ k ] === DK[ k ] || ! over && ( T2 && T2[ k ] === T2[ k ] || c.mask && CO[ k ] < 2 && c.mask.image.data[ k * 4 ] > 127 ) || XM && XM[ k ] || this.own && this.own( x, z ) || !! pitAt( x, z, 1 ) || this.waterLevel( x, z ) !== null || W.harbour && W.harbourWater( x, z ) === true; } } );
 				if ( ! c.alive ) return;
