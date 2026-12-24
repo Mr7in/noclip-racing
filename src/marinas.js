@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SEA_LEVEL } from './roads.js';
 import { buildFlags } from './flags.js';
 import DATA from './marinas-data.json';
+import { staggerAdds } from './reveal.js';
 
 // Small harbours with life in them (Martin, 24 Dec 2026: "pane väikseid kaatreid ja purjekaid, tekita elu sadamatesse, igale poole lipp").
 //   - src/marinas-data.json (scripts/marinas/build.py): per harbour the floating pontoons read off the 2023 orthophoto and cut to the game's own water,
@@ -210,6 +211,7 @@ export class Marinas {
 
 		}
 
+		staggerAdds( g ); // (every mesh comes in warmed: reveal.js)
 		this.scene.add( g );
 
 	}

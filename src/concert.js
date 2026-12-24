@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import DATA from './concert-data.json';
+import { staggerAdds } from './reveal.js';
 
 // Lil Pilla Palla presents the album "Pillerkaar" at Lauluväljak (Martin, 23 Dec 2026: "a low-poly concert under the song arch, on a
 // stage built for it, the way concerts are put up there; the audience is on the lawn's slope"). The standing version: it plays every day.
@@ -57,7 +58,8 @@ export class Concert {
 
 		this.world = world; this.scene = scene; this.opt = opt; this.tier = opt.tier || ( () => 4 ); this.on = opt.on || {};
 		this.state = 0; this.live = false; this.show = null; this.asked = false; this.t = 0;
-		this.group = new THREE.Group(); this.group.name = 'concert'; this.group.visible = false; scene.add( this.group );
+		this.group = staggerAdds( new THREE.Group() ); this.group.name = 'concert'; // (every mesh comes in warmed: reveal.js)
+		 this.group.visible = false; scene.add( this.group );
 		this.d = Infinity; this.k = 0; // the car's distance from the stage; how much of the concert it hears, 0..1 (the car's own music steps back by it)
 		this.now = { i: - 1, t: 0, song: null, pulse: 0, bass: 0, lift: 0, beat: 0, b: 0 };
 		this.been = false; this.stay = 0; this.heardFor = - 1; this.burstT = - 99; this.cheerT = - 99;

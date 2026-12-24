@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SEA_LEVEL, DROP_WAYS } from './roads.js';
+import { staggerAdds } from './reveal.js';
 
 // Muuga, the passenger terminal's gangway (OSM way 36160, a service road bridge, flat at 8 m): the map built it as an open
 // asphalt deck that meets no road at either end and lies 10..15 m off the real covered walkway (2023 photo; 1 m lidar: the quay at
@@ -22,7 +23,7 @@ export class Harbour {
 	constructor( world, scene ) {
 
 		this.world = world;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() ); // (every mesh comes in warmed: reveal.js)
 		scene.add( this.group );
 		this.items = null;
 		this.deck = new THREE.MeshLambertMaterial( { color: 0xa9a7a0, emissive: 0x2a2926 } );

@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Silja, SILJA, shipW, shipLineY, STERN, DECK_HALF, DOOR_HALF } from './silja.js';
 import { SADAM_COURSE, coursePath, YU, yard } from './vanasadam-rules.js';
+import { staggerAdds } from './reveal.js';
 export { SADAM_COURSE, sadamClear } from './vanasadam-rules.js';
 
 // Vanasadam (Tallinn's Old City Harbour), Martin 6 Dec 2026:
@@ -103,7 +104,7 @@ export class Vanasadam {
 	constructor( world, scene ) {
 
 		this.world = world;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() ); // (every mesh comes in warmed: reveal.js)
 		this.group.visible = false;
 		scene.add( this.group );
 		this.state = 0;

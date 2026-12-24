@@ -1,0 +1,62 @@
+# shaders.py : which shader programs are linked ON A DRAWN FRAME (not warmed ahead), and whose materials they are.
+#
+# A program linked inside renderer.render() stops the picture: 50..80 ms each on Windows as a rule, 0.4..1.1 s for the big ones (Martin's desktop,
+# 24 Dec 2026: 1.14 s and 0.97 s on Pirita tee, 8 s with a cold shader cache). Everything about to appear should come through warmUp() / stagger()
+# (main.js, reveal.js), which compile off the frame. This drives the first SECS seconds of a benchmark drive and lists every program that did not.
+#
+#   python3 scripts/perf/shaders.py [out.json]      (dev server on :5173)   TIER=4 ROUTE=city SECS=40
+#
+# Each row: the second of the drive, 'render' or 'warm', the material's type and name, the scene and target it was drawn into, and the mesh that
+# first used it with its ancestors' names. What the list means is not timing: swiftshader's milliseconds say nothing, the count and the names do.
+import asyncio, json, os, sys
+from playwright.async_api import async_playwright
+TIER = int(os.environ.get('TIER', '4')); ROUTE = os.environ.get('ROUTE', 'city'); SECS = int(os.environ.get('SECS', '40'))
+HOOK = """() => { const R = window.__tr.renderer, S = window.__tr.scene, M = window.__SH = { had: R.info.programs.filter(p => /^depth/.test(p.cacheKey || '')).map(p => p.cacheKey), rows: [], mode: '', scene: null, last: null, t0: performance.now() };
+ // the material a program is being made for: every material's onBeforeCompile is called just before (three.js initMaterial)
+ let m = null; S.traverse(o => { if (!m && o.isMesh) m = [].concat(o.material)[0]; }); let P = m; while (P && !Object.prototype.hasOwnProperty.call(P, 'onBeforeCompile')) P = Object.getPrototypeOf(P);
+ const base = P.onBeforeCompile, own = new WeakMap();
+ Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { const f = own.get(this) || base, self = this; const w = function (prm) { M.last = self; M.prm = prm; return f.apply(self, arguments); }; w.toString = () => f.toString(); return w; /* (its text is part of the program's key) */ }, set(f) { own.set(this, f); } });
+ const who = mat => { let hit = null; const seek = sc => sc && sc.traverse(o => { if (!hit && (o.isMesh || o.isPoints || o.isLine || o.isSprite) && [].concat(o.material).includes(mat)) hit = o; }); seek(M.scene); if (!hit) seek(S);
+  if (!hit) return ''; const names = []; let o = hit; const owners = new Map(); for (const src of [window.__tr, window.__game]) for (const k in src) { try { const v = src[k]; if (v && v.group && v.group.isObject3D) owners.set(v.group, k); if (v && v.isObject3D) owners.set(v, k); } catch {} }
+  while (o) { if (owners.has(o)) names.push('[' + owners.get(o) + ']'); else if (o.name) names.push(o.name); o = o.parent; } return (hit.isInstancedMesh ? 'instanced ' : '') + names.slice(0, 5).join(' < '); };
+ const arr = R.info.programs, push = arr.push;
+ arr.push = function (p) { const mat = M.last, q = M.prm || {}; M.last = null; M.prm = null; const tg = R.getRenderTarget();
+  const fl = ['instancing', 'instancingColor', 'map', 'alphaMap', 'alphaTest', 'skinning', 'morphTargets', 'vertexColors', 'fog', 'envMap', 'shadowMapEnabled', 'flatShading', 'doubleSided', 'transmission', 'clearcoat', 'normalMap', 'emissiveMap', 'aoMap', 'lightMap', 'useDepthPacking', 'premultipliedAlpha'].filter(k => q[k]).join(' ') + (q.numDirLights !== undefined ? ' dir' + q.numDirLights + ' pt' + q.numPointLights + ' sh' + q.numDirLightShadows + ' clip' + q.numClippingPlanes + ' tone' + q.toneMapping + ' out:' + q.outputColorSpace : '');
+  M.rows.push({ t: Math.round((performance.now() - M.t0) / 100) / 10, mode: M.mode || 'other', type: mat ? mat.type : p.name, name: mat ? (mat.name || '') : '', key: (p.cacheKey || '').length,
+   scene: M.scene ? (M.scene === S ? 'city' : (M.scene.name || 'other scene')) : '', target: tg ? (tg.isWebGLCubeRenderTarget ? 'cube ' : '') + tg.width + 'x' + tg.height : 'screen', who: mat ? who(mat) : '', fl, ck: /^depth/.test(p.cacheKey || '') ? p.cacheKey : undefined });
+  return push.apply(this, arguments); };
+ const render = R.render.bind(R), compile = R.compile.bind(R);
+ R.render = function (sc, cam) { const was = M.mode, ws = M.scene; if (!was) M.mode = 'render'; M.scene = sc; try { return render(sc, cam); } finally { M.mode = was; M.scene = ws; } };
+ R.compile = function (sc, cam, target) { const was = M.mode, ws = M.scene; M.mode = 'warm'; M.scene = target || sc; try { return compile(sc, cam, target); } finally { M.mode = was; M.scene = ws; } }; }"""
+async def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else '/tmp/shaders.json'
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        pg = await b.new_page(viewport={'width': 960, 'height': 400}); pg.set_default_timeout(60000); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        await pg.goto('http://127.0.0.1:5173/?notrack&nobake', wait_until='commit')
+        for i in range(120):
+            await pg.wait_for_timeout(1000)
+            if await pg.evaluate("() => !!(window.__game && window.__game.world && window.__game.world.ready && !window.__game.spawning && window.__tr)"): break
+        for i in range(60):
+            await pg.evaluate("() => window.__game.startGame()"); await pg.wait_for_timeout(1000)
+            if not await pg.evaluate("() => window.__game.inMenu || !!window.__game.spawning"): break
+        await pg.evaluate('t => window.__game.setTier(t)', TIER); await pg.wait_for_timeout(25000); await pg.evaluate(HOOK) # (at the level first, as the device is: a level change links everything anew)
+        await pg.evaluate("([t, r]) => window.__tr.benchStart(t, r)", [TIER, ROUTE])
+        state = ''
+        for i in range(900):
+            await pg.wait_for_timeout(1000)
+            st = await pg.evaluate("() => { const b = window.__tr.bench; return b ? [b.state, Math.round(b.s || 0)] : ['?', 0]; }")
+            if st[0] != state: state = st[0]; print('bench', st, 'programs so far', await pg.evaluate("() => window.__SH.rows.length"), flush=True); await pg.evaluate("s => { window.__SH.rows.push({ mark: s, t: Math.round((performance.now() - window.__SH.t0) / 100) / 10 }); }", state)
+            if st[0] == 'run' and st[1] > SECS * 36: break
+            if st[0] == '': break
+        rows = await pg.evaluate("() => window.__SH.rows")
+        json.dump({'rows': rows, 'depthBefore': await pg.evaluate('() => window.__SH.had')}, open(out, 'w'), indent=1)
+        on = [r for r in rows if r.get('mode') == 'render']
+        print(len(rows), 'rows;', len(on), 'programs linked on a drawn frame;', len([r for r in rows if r.get('mode') == 'warm']), 'warmed;', len([r for r in rows if r.get('mode') == 'other']), 'elsewhere')
+        for r in rows:
+            if 'mark' in r: print('  ---- bench', r['mark'], 'at', r['t'], 's'); continue
+            if r['mode'] != 'warm': print('  %6.1f %-6s %-22s %-24s %-11s %-14s %s' % (r['t'], r['mode'], r['type'][:22], r['name'][:24], r['scene'][:11], r['target'], r['who'][:60]), '|', r.get('fl', '')[:150])
+        if errs: print('errors', errs[:3])
+        await b.close()
+asyncio.run(main())

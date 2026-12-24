@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import DATA from './workshops-data.json';
 import { lettering, letterAspect } from './fuel-kit.js';
+import { staggerAdds } from './reveal.js';
 
 // Car repair workshops (Martin, 19 Dec 2026; .claude/rules/tuning.md, "Stage 3"): forty real workshops (20 Dec: twenty more,
 // the west too), spread evenly over the map; the door says AUTOREMONT, not the firm's name (Martin, 20 Dec 2026) (scripts/workshops/osm.py + pick.py -> src/workshops-data.json). Each has a door on
@@ -26,7 +27,7 @@ export class Workshops {
 	constructor( world, scene, o ) {
 
 		this.world = world; this.o = o;
-		this.group = new THREE.Group(); scene.add( this.group );
+		this.group = staggerAdds( new THREE.Group() ); scene.add( this.group ); // (every mesh comes in warmed: reveal.js)
 		this.items = WORKSHOPS.map( w => ( { w, state: 0, mesh: null, a0: 0, y0: 0 } ) );
 		this.armed = true; this.last = null;
 

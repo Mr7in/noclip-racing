@@ -77,6 +77,26 @@ export function stagger( obj ) {
 
 }
 
+// Everything that is ever added under `root` goes through stagger(), whoever adds it and when (24 Dec 2026). A place that fills its group over
+// time (a model that arrives from the network, a part built when the car is near) had to remember stagger() at each add, and five did not: the
+// concert, the harbours, Vanasadam, the workshops and the marinas linked 14 programs on drawn frames of Martin's desktop run, 0.4..1 s each.
+// One call where the group is made: staggerAdds( this.group ).
+const patched = new WeakSet();
+export function staggerAdds( root ) {
+
+	const patch = g => {
+
+		if ( patched.has( g ) ) return;
+		patched.add( g );
+		const add = g.add;
+		g.add = function ( ...objs ) { for ( const o of objs ) if ( o && o.isObject3D ) { stagger( o ); o.traverse( patch ); } return add.apply( this, objs ); };
+
+	};
+	stagger( root ); root.traverse( patch );
+	return root;
+
+}
+
 // returns how many meshes came in (main.js draws the kept shadow map again when any did)
 // `test( mesh )`, when given, picks which of the meshes let in count (main.js: shadow casters inside the shadow box);
 // returns that count, else how many came in

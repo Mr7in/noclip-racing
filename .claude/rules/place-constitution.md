@@ -23,14 +23,16 @@ paths:
 ## The seven articles
 1. **Nothing goes straight into the scene.** A place's group stays hidden until built and goes in through `stagger( group )` (src/reveal.js): meshes
    are let in a few a frame by their bytes, their shader compiled first.
+   A group that is filled over time (a model from the network, a part built when the car is near): `this.group = staggerAdds( new THREE.Group() )`
+   where it is made, and everything ever added under it comes in warmed, whoever adds it (reveal.js, 24 Dec 2026, evening).
 2. **Build in the shared idle time, in small steps.** `await idleStep( '<place>', () => ... )` (src/idle.js), no timer of your own. A stage that
    takes long is a generator with `yield` between its parts (vabaduse.js `* buildSquare`, `* buildTerrace`; `* buildPark`); the build loop runs
    each part as its own step.
 3. **A budget per place**, measured on arrival by scripts/perf/places.py: the place's own meshes first drawn in one frame at most 4 MB of buffers
    and 2.5 MP of textures, its longest build step at most 16 ms (headless, swiftshader, two cores: slower than Martin's phone). One texture at
    most 1 MP on the light levels.
-4. **No new shader for a place.** Use the materials the game already has compiled; a place that needs its own program says why in its notes.
-   (The tool prints the programs linked per frame but cannot tell whose they are: read the number.)
+4. **No shader linked on a drawn frame.** A place's own programs are fine when they are warmed ahead (articles 1 and 2 do that);
+   `python3 scripts/perf/shaders.py` lists every program linked inside a drawn frame on a benchmark drive, with its owner: the list is empty.
 5. **Textures are files, not painted on arrival.** A painter stays in the module for the bake only: `export const BAKE = import.meta.env.DEV ?
    () => ( { 'place/name': painter } ) : null`, the module's name in `MODULES` of scripts/places/bake-tex.py, then `python3 scripts/places/bake-tex.py`
    (the dev server running). The game takes `await placeTex( 'place/name' )` (src/place-tex.js): decoded off the main thread, a big one sent up in

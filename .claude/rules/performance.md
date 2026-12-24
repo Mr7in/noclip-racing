@@ -696,3 +696,20 @@ modules whose answers were closures made beside their meshes, with ( world, scen
 - His desktop's third run of Läbi linna (bench_run 23, 20:27): 134 FPS, 1 % low 26.2, p99 18.6 ms, 10 frames over 100 ms, 19 243 p (the morning's:
   73, 6.3, 35.8, 18, 10 070; that one ran with the screen at 80 Hz, so its average is capped, the lows and p99 compare). The context was not lost.
   Longest frames: 1.14 s at 6.5 s and 0.97 s at 16.4 s (programs linked in the frame), 0.5 s at 75 s, 0.4 s four times.
+
+## No shader linked on a drawn frame: scripts/perf/shaders.py (24 Dec 2026, night)
+- Martin's desktop run of Läbi linna still had frames of 1.14, 0.97, 0.5 and four of 0.4 s, all with programs linked in them (`P1`..`P4` in the
+  run's `hit` rows). `scripts/perf/shaders.py` drives a benchmark route at a level (TIER, ROUTE, SECS) and lists every program made inside
+  renderer.render() rather than in a warm-up, with the material, its variant flags and the mesh's owner. Headless, so no times: names and counts.
+- Before (whole drive, Täis): 15. Seven of the concert at Lauluväljak (13 to 30 s: his 16.4 to 18.3 s frames), two of the harbours' quay kit,
+  Silja and Isabella and the cones at Vanasadam (his 56.9 and 75.2 s), one of the workshops, two of the shadow pass (his 200.5 s). After: 0.
+- **The five places** filled their groups without stagger(): now `staggerAdds( group )` (reveal.js) where the group is made.
+- **The shadow pass** has its own programs, which compile() never makes: three.js draws a caster with one depth material whose map, alpha test
+  and side it sets from the caster's material, so each of plain / instanced, one side / both, with / without a cut-out is a program, linked when the
+  first such caster comes into the sun's box. main.js `warmDepth()`: eight specks (one point three times) covering the eight stand in the scene for
+  the first four shadow maps after a level is set, behind the loading screen. Four, not one: the first map after shadows come on is drawn with the
+  frame before's light counts (no shadow), a different program from every later map's.
+- The tool's own trap: a program's key holds the text of the material's onBeforeCompile, so a wrapper round it makes every program look new. The
+  wrapper answers toString() with the original's text.
+- Not checked: his desktop. What a headless run cannot show: how long a warm-up itself takes there, and programs of other levels and routes.
+  Places off the benchmark's route are not covered: 30 of the 49 place modules still add without stagger.

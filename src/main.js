@@ -8070,9 +8070,41 @@ function tagNew() {
 // most 45 % of the box's half width): at 144 km/h it was drawn every 6 m, seven times a second, and those were the slow
 // frames. Not on a frame that let new meshes in (reveal.js): both are first-draw work for the card, it waits up to three frames.
 const shadowCache = { x: 1e9, z: 1e9, t: 0, dirty: true, fresh: false, n: 0 };
+// The shadow pass's own programs (24 Dec 2026). A caster is drawn into the shadow map with a depth material three.js picks for it: one program for
+// each of plain / instanced, one side / both sides, with / without a cut-out texture. warmUp() cannot reach them (compile() makes the programs of
+// the colour pass only), so each was linked on the frame its first caster came into the sun's box: on Martin's desktop 1.14 s at the 6th second of
+// the long drive (cut-out, both sides), an instanced one 12 s later and one of 0.4 s at 200 s. Eight specks that cover the eight kinds stand in the
+// scene for the first two shadow maps of a level, behind the loading screen; their source materials are kept, so the programs stay.
+const depthWarm = { group: null, at: 0 };
+function warmDepth() {
+
+	const W = depthWarm;
+	if ( ! W.group ) {
+
+		const g = new THREE.BufferGeometry(); // one point three times: nothing is drawn
+		g.setAttribute( 'position', new THREE.BufferAttribute( new Float32Array( 9 ), 3 ) ); g.setAttribute( 'uv', new THREE.BufferAttribute( new Float32Array( 6 ), 2 ) );
+		const tex = new THREE.DataTexture( new Uint8Array( [ 255, 255, 255, 255 ] ), 1, 1 ); tex.needsUpdate = true;
+		W.group = new THREE.Group(); W.group.name = 'depth-warm';
+		for ( const inst of [ 0, 1 ] ) for ( const side of [ THREE.FrontSide, THREE.DoubleSide ] ) for ( const cut of [ 0, 1 ] ) {
+
+			const m = new THREE.MeshBasicMaterial( cut ? { map: tex, alphaTest: 0.5, side } : { side } );
+			const o = inst ? new THREE.InstancedMesh( g, m, 1 ) : new THREE.Mesh( g, m );
+			o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; o.userData.sh = 1; // (sh: tagOne leaves the flags alone)
+			W.group.add( o );
+
+		}
+
+	}
+	if ( ! W.group.parent ) scene.add( W.group );
+	W.at = shadowCache.n;
+
+}
 function updateShadows( dt ) {
 
 	const C = shadowCache, p = vehicle.pos;
+	// four maps drawn with them, one after another: the first map after shadows come on is drawn with the light counts of the frame before (no
+	// shadow yet), which is another program than every later map's
+	if ( depthWarm.group && depthWarm.group.parent ) { if ( C.n > depthWarm.at + 3 ) scene.remove( depthWarm.group ); else C.dirty = true; }
 	C.t += dt;
 	const fresh = C.fresh; C.fresh = false;
 	if ( ! sun.castShadow ) return;
@@ -8786,6 +8818,7 @@ const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || trolliKeepOut( x
 function applyDetail() {
 
 	forgetWarm(); // (the benchmark and the settings come here without setTier)
+	warmDepth(); // (a level with shadows after one without: the shadow pass's programs, before a caster needs them)
 	ladder.clear( true ); // (the tier's own values come back below)
 
 
@@ -9729,7 +9762,7 @@ function frame( now ) {
 selectCar( S.car );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { openBench, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { openBench, benchStart, depthWarm, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks
