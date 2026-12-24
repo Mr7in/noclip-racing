@@ -2211,8 +2211,12 @@ export class Roads {
 					for ( const w of ( d && d.w ) || [] ) {
 
 						const slip = w[ 0 ] === 2 && w[ 3 ] && ! w[ 5 ] && ! w[ 10 ]; // a slip road: only the test that wants no footway near
-						if ( w[ 0 ] !== 1 && ! slip ) continue;
-						const F = w[ 7 ], R0 = slip ? 0 : w[ 1 ] / 2 + 4, R = w[ 1 ] / 2 + ( slip ? 4 : w[ 3 ] ? 10 : 4 ); // the wider reach only on a divided road's carriageway
+						// a marked two-way road with no sidewalk tag is a highway too (road-classes.md, Martin, 24 Dec 2026: paving slabs along the
+						// roads and in the corners of their junctions): the wide reach, kept off every footway OSM maps (`byWalk`). A smaller
+						// marked road (kind 2) has no near band of its own: all of its reach wants no footway near
+						const open2 = ! w[ 3 ] && ! w[ 5 ] && ! w[ 10 ], side2 = w[ 0 ] === 2 && open2 && w[ 11 ] && w[ 11 ][ 0 ] > 0;
+						if ( w[ 0 ] !== 1 && ! slip && ! side2 ) continue;
+						const F = w[ 7 ], R0 = slip || side2 ? 0 : w[ 1 ] / 2 + 4, R = w[ 1 ] / 2 + ( slip ? 4 : side2 ? 6 : w[ 3 ] ? 10 : open2 ? 14 : 4 );
 						for ( let k = 0; k + 3 < F.length; k += 2 ) {
 
 							const ax = F[ k ], az = F[ k + 1 ], bx = F[ k + 2 ], bz = F[ k + 3 ];
@@ -3780,13 +3784,14 @@ export class Roads {
 			// the one that wants no footway mapped along the piece (half is set so that + 6 gives half width + 4)
 			// and only beside a carriageway of a divided big road (kind 1, one way): a village's main street keeps its pavements
 			const slip = w[ 0 ] === 2 && w[ 3 ] && ! w[ 5 ] && ! w[ 10 ];
-			if ( w[ 0 ] !== 1 && ! slip ) continue;
-			const f = w[ 7 ], half = w[ 1 ] / 2 + ( slip ? - 2 : 4 );
+			const open2 = ! w[ 3 ] && ! w[ 5 ] && ! w[ 10 ], side2 = w[ 0 ] === 2 && open2 && w[ 11 ] && w[ 11 ][ 0 ] > 0; // as in useClass: a marked road with no sidewalk tag
+			if ( w[ 0 ] !== 1 && ! slip && ! side2 ) continue;
+			const f = w[ 7 ], half = w[ 1 ] / 2 + ( slip || side2 ? - 2 : 4 );
 			for ( let k = 0; k + 3 < f.length; k += 2 ) {
 
 				const mx = ( f[ k ] + f[ k + 2 ] ) / 2, mz = ( f[ k + 1 ] + f[ k + 3 ] ) / 2;
 				if ( inTown( mx, mz ) || ( slip && ! nearDual( mx, mz ) ) ) continue;
-				shSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], half, slip || w[ 3 ] ? 6 : 0 );
+				shSeg.push( f[ k ], f[ k + 1 ], f[ k + 2 ], f[ k + 3 ], half, slip || w[ 3 ] || open2 ? 6 : 0 );
 
 			}
 
@@ -4373,7 +4378,9 @@ export class Roads {
 				// out of town (the Tallinn signs' hull + 120 m): a kerb only on a side OSM tags a sidewalk on, or where a footway or cycleway is mapped
 				// within 6 m of the edge (a village street with its pavement, a bus stop's platform path); the rest is the asphalt's edge on the shoulder
 				const tagged = !! ( side & ( sg > 0 ? 1 : 2 ) );
-				const wayOut = ! tagged && ( ! inTown( flat[ 0 ], flat[ 1 ] ) || ! inTown( flat[ flat.length - 2 ], flat[ flat.length - 1 ] ) );
+				// a highway's `sidewalk` tag out of town is the path beside it, not a pavement on a kerb at the lanes' edge (Martin, 24 Dec 2026: Hüüru): it
+				// counts like no tag, the kerb and its paving band stand only where a footway is really mapped alongside
+				const wayOut = ( ! tagged || kind === 1 ) && ( ! inTown( flat[ 0 ], flat[ 1 ] ) || ! inTown( flat[ flat.length - 2 ], flat[ flat.length - 1 ] ) );
 				const keepK = ! wayOut ? keepK1 : ( x, z, s, ux, uz ) => { if ( ! inTown( x, z ) ) { const o = sg * ( hwAt( s ) + 3 ); if ( ! walkBy( x + uz * o, z - ux * o, 3.2 ) ) return false; } return keepK1( x, z, s, ux, uz ); };
 				// where the base map's carriageway goes on beyond most of this side (a parking lane, Telliskivi), a short run left
 				// between the dropped stretches and a junction is not a kerb either: a slanted pale strip of pavement stood in the

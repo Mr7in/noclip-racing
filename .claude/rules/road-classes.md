@@ -77,6 +77,19 @@ logic, and a constitution made by which every future highway and road is built."
 3. A hand fix on a highway (a hatched median, a gore) is an entry in hand-hatch.json keyed by place; it is laid again after
    every merge.
 
+## Second pass, after Martin drove it (24 Dec 2026, 01:32: "the direction is right; the lines make odd jogs, past the Hüüru bridge they draw together, paving along the road and in the junctions' corners")
+- Every line `highway()` lays is smoothed across the road over 40 m (`lay`): where two readings of the photo met 0.6 m apart the line had a step.
+- `asphalt_reach`: a deck has no ground class under it, so its reach was the bare half width and the edge lines drew in on and after
+  every bridge; the approaches' reach is carried across. The reach is the least over 80 m, tapered over 60 m (the drawn asphalt's ragged
+  edge pulled the line in and out). A one-lane arm keeps 2.1 m a side. The half width itself is smoothed over 60 m.
+- roads.js, out of town: (1) a kind-1 way's `sidewalk` tag counts like no tag: the kerb and its 2.35 m paving band stand only where a
+  footway is mapped within reach (`walkBy`); Hüüru's main road had a pavement on a kerb at the lanes' edge on both sides. (2) `useClass` and the
+  raised pavements (`shSeg`): a two-way kind-1 way with no sidewalk tag reaches 14 m (was 4) for paving -> asphalt, a marked two-way kind-2 way
+  6 m; both only where no footway or cycleway is mapped within 4 m of the cell. Not checked at Viimsi's centre (the reason the wide reach was
+  kept off two-way roads on 13 Dec): look there first if pavements are missing.
+- Measure after: whole 69.5 %, breaks 428. Checked: four oblique views along Paldiski mnt at Hüüru before and after (bands gone, lines parallel
+  through the bridge and the junction).
+
 ## Not done (23 Dec 2026)
 - Roundabouts and junction islands out of town are painted as far as the chains go (edge lines round the arms); give-way
   triangles, hatched islands and turn arrows are not laid by rule.

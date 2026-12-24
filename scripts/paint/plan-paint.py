@@ -245,7 +245,7 @@ def paved( pts ):
 		i = np.clip( ( ( e[ m ] - GE - key[ 0 ] * CH ) / f ).astype( int ), 0, S - 1 ); j = np.clip( ( ( GN + ( key[ 1 ] + 1 ) * CH - nn[ m ] ) / f ).astype( int ), 0, S - 1 )
 		out[ m ] = ( a[ j, i ] == 6 ) | ( a[ j, i ] == 7 )
 	return out
-def asphalt_reach( full, a, b, hwa ):
+def asphalt_reach( full, a, b, hwa, lv = None, one = None ):
 	"""per metre of the run: how far the drawn asphalt reaches left and right of the axis (never less than the way's half width)"""
 	uu = np.arange( a, b, 2 ); vs = np.arange( 0.25, 5.01, 0.25 ); R = np.zeros( ( 2, len( uu ) ) )
 	for si, sgn in enumerate( ( 1.0, -1.0 ) ):
@@ -255,15 +255,23 @@ def asphalt_reach( full, a, b, hwa ):
 	out = np.zeros( ( 2, b - a ) )
 	for si in range( 2 ):
 		r = R[ si ]; r = np.minimum.reduce( [ np.roll( r, k ) for k in ( -2, -1, 0, 1, 2 ) ] ) if len( r ) > 5 else r # the least over 10 m: a side road's mouth is not shoulder
-		out[ si ] = np.interp( np.arange( a, b ), uu, r )
-		if b - a > 15: out[ si ] = np.convolve( np.pad( out[ si ], 7, 'edge' ), np.ones( 15 ) / 15, 'valid' )
+		o = np.interp( np.arange( a, b ), uu, r )
+		# a deck has no ground class under it: the reach of its approaches is carried across (Martin, 24 Dec 2026: past the Hüüru
+		# bridge the lines drew together). The line keeps its distance over the least reach of 80 m and tapers over 60 m: the drawn
+		# asphalt's ragged edge used to pull it in and out every few metres
+		if lv is not None and ( lv[ a:b ] > 0 ).any() and ( lv[ a:b ] == 0 ).any(): g = lv[ a:b ] == 0; o = np.interp( np.arange( b - a ), np.flatnonzero( g ), o[ g ] )
+		if one is not None: o = np.maximum( o, np.where( one[ a:b ], 2.1 + 0.35, 0 ) )
+		if b - a > 20:
+			k = min( 40, ( b - a ) // 2 ); p = np.pad( o, k, 'edge' ); o = np.min( np.lib.stride_tricks.sliding_window_view( p, 2 * k + 1 ), axis = 1 )
+			k2 = min( 30, ( b - a ) // 3 ); o = np.convolve( np.pad( o, k2, 'edge' ), np.ones( 2 * k2 + 1 ) / ( 2 * k2 + 1 ), 'valid' )
+		out[ si ] = o
 	return out
 
 def highway( res, full, ch, ci, hid, kind, clr ):
 	n = len( full[ 'q' ] ); pk = full[ 'pk' ]; pcs = [ P[ pi ] for pi, rev in ch ]
 	cls = np.array( [ pcs[ k ].get( 'hwy', 0 ) for k in pk ] ); hwy = cls > 0
 	if not hwy.any(): return hwy
-	hwa = np.convolve( np.pad( full[ 'hw' ], 15, 'edge' ), np.ones( 31 ) / 31, 'valid' )
+	hwa = np.convolve( np.pad( full[ 'hw' ], 30, 'edge' ), np.ones( 61 ) / 61, 'valid' ) if n > 61 else full[ 'hw' ].astype( float )
 	two = np.array( [ not pcs[ k ][ 'oneway' ] for k in pk ] ); lv = np.array( [ pcs[ k ][ 'type' ] if pcs[ k ][ 'type' ] in ( 1, 2 ) else 0 for k in pk ] )
 	nl = np.array( [ max( 1, pcs[ k ][ 'lanes' ] ) for k in pk ] )
 	PL = [ l for l in res[ 'lines' ] if l.get( 'src' ) == 0 and 'kn' in l ]
@@ -315,11 +323,13 @@ def highway( res, full, ch, ci, hid, kind, clr ):
 				if any( min( t[ 'u1' ], k[ 'u1' ] ) - max( t[ 'u0' ], k[ 'u0' ] ) > 0.3 * ( t[ 'u1' ] - t[ 'u0' ] ) for k in keep ): t[ 'role' ] = 'x'
 				else: keep.append( t )
 		S = [ t for t in S if t[ 'role' ] != 'x' ]
-		ug = np.arange( a, b, dtype = float ); reach = asphalt_reach( full, a, b, hwa ) - 0.35
+		ug = np.arange( a, b, dtype = float ); reach = asphalt_reach( full, a, b, hwa, lv, ~two & ( nl <= 1 ) ) - 0.35
 		SOLID = ( 0, 0, 0.0, False ); DASH = ( 3.0, 12.0, 0.0, False ); WARN = ( 9.0, 12.0, 0.0, False )
 		def lay( uu, vv, pat, isphoto, guess, role ):
 			"""one line over uu (1 m steps) with its offsets; pat per point: ( on, per, ref, dbl ); cut where the pattern or the level changes"""
 			if len( uu ) < 4: return
+			if len( uu ) > 12:
+				k = min( 20, len( uu ) // 3 ); vv = np.convolve( np.pad( np.asarray( vv, float ), k, 'edge' ), np.ones( 2 * k + 1 ) / ( 2 * k + 1 ), 'valid' ) # 40 m: a step of 0.6 m becomes a taper nobody sees
 			key = [ ( pat[ i ][ 0 ], pat[ i ][ 1 ], round( pat[ i ][ 2 ] % pat[ i ][ 1 ], 2 ) if pat[ i ][ 1 ] else 0, pat[ i ][ 3 ], int( lv[ int( uu[ i ] ) ] ) ) for i in range( len( uu ) ) ]
 			i0 = 0
 			for i in range( 1, len( uu ) + 1 ):
