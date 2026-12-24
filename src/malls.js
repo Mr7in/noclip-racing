@@ -15,6 +15,8 @@ import { stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 import { inPoly, Ramp } from './malls-rules.js';
 export { deckClear } from './malls-rules.js';
+import { STORES, CHAIN_NAME } from './chain-kit.js';
+import { buildTrolleys } from './trolleys.js';
 
 // The big shopping centres (Kristiine, Rocca al Mare, Mustika, Ülemiste, Nautica), built by hand from measured data
 // (scripts/malls/build-malls.py -> malls-data.json): the masses are the OSM outlines cut into roof terraces by the lidar;
@@ -34,6 +36,10 @@ for ( const s of DECK.sites ) if ( ! DATA.sites.includes( s ) ) DATA.sites.push(
 // Kristiine keskus is a model of its own (scripts/kristiine/build.py, src/kristiine.js; Martin, 22 Dec 2026): its site takes the place of
 // the one build-malls.py cut from the lidar. Ülemiste, Rocca al Mare and Mustika the same (scripts/ulemiste, scripts/rocca, scripts/mustika)
 for ( const s of [ ...KR.sites, ...UL.sites, ...RO.sites, ...MU.sites ] ) if ( ! DATA.sites.includes( s ) ) { const k = DATA.sites.findIndex( q => q.id === s.id ); if ( k >= 0 ) DATA.sites.splice( k, 1, s ); else DATA.sites.push( s ); }
+
+// the food and builders' stores (scripts/stores, src/chain-kit.js; Martin, 24 Dec 2026): each takes the place of the plain box build-malls.py made there
+// (GONE without another: w451796776, Arsenal keskus, an old red brick factory: the map's own photo walls show it better than a box)
+{ const own = new Set( [ 'tondi-selver', 'tondi-krauta', 'w451796776', ...STORES.map( s => s.id ) ] ); if ( ! DATA.sites.includes( STORES[ 0 ] ) ) DATA.sites.splice( 0, DATA.sites.length, ...DATA.sites.filter( s => ! own.has( s.id ) ), ...STORES ); }
 
 // T1 keskus: only its parking house with the two spiral ramps is ours (src/t1-plan.js, src/t1.js); the shops round it stay the map's
 if ( ! DATA.sites.includes( T1_SITE ) ) DATA.sites.push( T1_SITE );
@@ -77,7 +83,8 @@ export function replacedRampY( x, z, margin = 0 ) {
 
 // is (x, z) on or within `m` metres of a centre that carries its own facade? (shopsigns.js hangs no board there: what is on the walls is in the data)
 const FACED = DATA.sites.filter( s => s.facade );
-export const onFacade = ( x, z, m = 1.5 ) => FACED.some( s => Math.hypot( x - s.c[ 0 ], z - s.c[ 1 ] ) < s.r + 10 && s.blocks.some( b => b.p.some( ( a, i ) => {
+// (a store's front carries the chain's name only: the boards of the pharmacy or the florist in the same house stay)
+export const onFacade = ( x, z, m = 1.5, name = '' ) => FACED.some( s => ( ! s.store || CHAIN_NAME.test( name ) ) && Math.hypot( x - s.c[ 0 ], z - s.c[ 1 ] ) < s.r + 10 && s.blocks.some( b => b.p.some( ( a, i ) => {
 
 	const c = b.p[ ( i + 1 ) % b.p.length ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) );
 	return Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ) < Math.max( m, s.near || 0 ); // near: this centre's shops stand back under canopies
@@ -488,6 +495,16 @@ export class Malls {
 
 		};
 
+		// the trolley shelters stop a car
+		const treesNear = W.treesNear.bind( W );
+		W.treesNear = ( x, z, r, out = [] ) => {
+
+			treesNear( x, z, r, out );
+			for ( const S of me.sites ) if ( S.posts && Math.abs( x - S.d.c[ 0 ] ) < S.d.r + 140 && Math.abs( z - S.d.c[ 1 ] ) < S.d.r + 140 ) for ( const p of S.posts ) if ( Math.abs( p.x - x ) < r + p.r && Math.abs( p.z - z ) < r + p.r ) out.push( p );
+			return out;
+
+		};
+
 		const tmp = {}, tp = new THREE.Vector3();
 		W.closest = ( p, maxD, target ) => {
 
@@ -642,6 +659,7 @@ export class Malls {
 			}
 
 			if ( S.mesh ) S.mesh.visible = d < NEAR + 600;
+			if ( S.near ) S.near.visible = d < 170; // trolley shelters: small, only near the car
 
 		}
 
@@ -874,7 +892,7 @@ export class Malls {
 		if ( d.park ) kristiineExtras( this, B, d, gy );
 		if ( d.t1 ) { t1Extras( B, d, gy ); M.concIn.color.set( 0xffffff ); M.concIn.emissiveIntensity = 1.15; M.udeck.emissiveIntensity = 1; } // pale new concrete, lit floors
 		B.kit = !! d.facade;
-		if ( d.facade ) mallFacade( this, B, d, gy ); // what is on the walls: src/mall-kit.js, .claude/rules/mall-law.md
+		if ( d.facade ) mallFacade( this, B, d.store ? { ...d, facade: d.facade( gy ) } : d, gy ); // what is on the walls: src/mall-kit.js, .claude/rules/mall-law.md
 		// --- ramps
 		for ( const r of d.ramps ) if ( r.kind === 'bank' ) this.buildBank( B, r ); else this.buildRamp( B, r, gy, d );
 		for ( const u of d.under ) this.buildUnder( B, u, d );
@@ -902,6 +920,7 @@ export class Malls {
 		stagger( grp ); // shaders and buffers before it shows (reveal.js)
 		this.group.add( grp );
 		S.mesh = grp;
+		if ( d.bays ) { const t = buildTrolleys( d.bays, d.chain === 'mall' ? ( d.shops[ 0 ] || [] )[ 0 ] : d.chain, ( x, z ) => W.ground( x, z, W.height( x, z ) + 3 ) ); stagger( t.grp ); this.group.add( t.grp ); S.near = t.grp; S.near.visible = false; S.posts = t.posts; }
 		if ( B.solid.length ) {
 
 			const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( B.solid, 3 ) );

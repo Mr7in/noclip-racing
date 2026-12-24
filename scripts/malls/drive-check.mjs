@@ -15,12 +15,12 @@ const src = [ 'malls-rules.js', 'malls.js' ].map( f => readFileSync( new URL( '.
 	.replace( /^import .*$/mg, '' ).replace( /^export \{.*\} from .*$/mg, '' ).replace( /^export /mg, '' ) ).join( '\n' );
 const THREE = { Group: class { add() {} }, Vector3: class { constructor() {} }, Raycaster: class {} };
 const T1 = await import( '../../src/t1-plan.js' );
-const Malls = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'MU', 'mergeGeometries', 'MeshBVH', 'T1_SITE', 'T1_CUTS', 'Helix', src + '\nreturn Malls;' )( THREE, DATA, DECK, KR, UL, RO, MU, null, null, T1.T1_SITE, T1.T1_CUTS, T1.Helix );
+const Malls = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'MU', 'mergeGeometries', 'MeshBVH', 'T1_SITE', 'T1_CUTS', 'Helix', 'STORES', src + '\nreturn Malls;' )( THREE, DATA, DECK, KR, UL, RO, MU, null, null, T1.T1_SITE, T1.T1_CUTS, T1.Helix, [] ) /* the stores have no decks: scripts/stores/check.mjs */;
 let fails = 0;
 const base = ( x, z ) => { // flat ground at the foot of each ramp (the terrain is not loaded here)
 	return 0;
 };
-const world = { ground: () => 0, surface: () => 1, closest: () => null, raycast: () => null, setMask() {}, scene: null };
+const world = { ground: () => 0, surface: () => 1, closest: () => null, raycast: () => null, treesNear() {}, setMask() {}, scene: null };
 const M = new Malls( world, { add() {} } );
 const groundAt = ( x, z, yRef, g ) => { const y = M.groundAt( x, z, yRef, () => g ); return y === null ? g : y; };
 function drive( name, pts, g0, endY, startY ) {
@@ -94,7 +94,7 @@ for ( const S of M.sites ) {
 	const CS = new Function( 'KR', 'kicker', strip( 'kristiine-course.js' ) + '\nreturn { COURSE, LEVEL, ROOF, coursePath, kristiineTracks, f, toUV };' )( KR, kicker );
 	const kristiineExtras = new Function( 'THREE', 'KR', 'buildVigur', 'kickAt', 'coneGeometry', 'COURSE', 'LEVEL', 'coursePath', 'kristiineTracks', 'F', 'toUV', strip( 'kristiine-rules.js' ) + '\n' + strip( 'kristiine.js' ) + '\nreturn kristiineExtras;' )( T3, KR, null, null, null, CS.COURSE, CS.LEVEL, CS.coursePath, CS.kristiineTracks, CS.f, CS.toUV );
 	const KIT = new Function( 'THREE', 'buildCloth', strip( 'mall-kit.js' ) + '\nreturn { mallFacade, lift };' )( T3, () => new T3.Mesh() );
-	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'MU', 'kristiineExtras', 'mallFacade', 'lift', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', 'T1_SITE', 'T1_CUTS', 'Helix', 't1Extras', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, UL, RO, MU, kristiineExtras, KIT.mallFacade, KIT.lift, mg, MeshBVH, () => {}, () => Promise.resolve(), T1.T1_SITE, T1.T1_CUTS, T1.Helix, ( await import( '../../src/t1.js' ) ).t1Extras );
+	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'MU', 'kristiineExtras', 'mallFacade', 'lift', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', 'T1_SITE', 'T1_CUTS', 'Helix', 't1Extras', 'STORES', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, UL, RO, MU, kristiineExtras, KIT.mallFacade, KIT.lift, mg, MeshBVH, () => {}, () => Promise.resolve(), T1.T1_SITE, T1.T1_CUTS, T1.Helix, ( await import( '../../src/t1.js' ) ).t1Extras, [] );
 	// the game's terrain (smoothed), as world.smoothAt
 	const TT = {};
 	const smoothAt = ( x, z ) => {
@@ -107,7 +107,7 @@ for ( const S of M.sites ) {
 	// (a ramp that starts outdoors, Mustika's: its open part is one of the map's sunk ramps, src/garage-ramps.json)
 	const PIT = JSON.parse( readFileSync( new URL( '../../src/garage-ramps.json', import.meta.url ) ) );
 	const PITS = new Function( 'LIST', readFileSync( new URL( '../../src/pits.js', import.meta.url ), 'utf8' ).replace( /^import .*$/mg, '' ).replace( /^export /mg, '' ) + '\nreturn { pitAt, floorAt, along };' )( PIT );
-	const W2 = { ground: ( x, z ) => { const P = PITS.pitAt( x, z ); return P ? PITS.floorAt( P, PITS.along( P, x, z ) ) + 0.06 : smoothAt( x, z ) + 0.065; }, surface: () => 1, closest: () => null, raycast: () => null, setMask() {}, smoothAt };
+	const W2 = { ground: ( x, z ) => { const P = PITS.pitAt( x, z ); return P ? PITS.floorAt( P, PITS.along( P, x, z ) ) + 0.06 : smoothAt( x, z ) + 0.065; }, surface: () => 1, closest: () => null, raycast: () => null, treesNear() {}, setMask() {}, smoothAt };
 	const M2 = new Real( W2, { add() {} } );
 	const tmp = {}, P = new T3.Vector3();
 	const walls = ( S, path, name, y0 ) => {

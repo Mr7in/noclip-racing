@@ -114,7 +114,7 @@ export class ShopSigns {
 			let h = null;
 			for ( const up of [ 3.2, 2.4 ] ) { o.set( sx, gy + up, sz ); h = W.raycast( o, dir, reach ); if ( h ) break; }
 			if ( ! h ) { miss ++; continue; }
-			if ( onFacade( h.point.x, h.point.z ) ) continue; // a shopping centre built after its photos: its walls carry only the names the real ones do (mall-law.md)
+			if ( onFacade( h.point.x, h.point.z, 1.5, name ) ) continue; // a shopping centre built after its photos: its walls carry only the names the real ones do (mall-law.md)
 			// the wall's own facing when it is a wall (not a roof): boards square to the facade, not to the ray
 			let nx = - dx, nz = - dz;
 			if ( h.face ) { const n = h.face.normal.clone().transformDirection( h.object.matrixWorld ); if ( Math.abs( n.y ) < 0.5 && n.x * - dx + n.z * - dz > 0.3 ) { const l = Math.hypot( n.x, n.z ); nx = n.x / l; nz = n.z / l; } }

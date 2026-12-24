@@ -4,14 +4,14 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
 import { cutMesh, boxBounds } from '../../src/passages.js';
 const src = readFileSync( 'src/malls.js', 'utf8' ), json = f => JSON.parse( readFileSync( 'src/' + f ) );
-const sites = [ ...src.matchAll( /from '\.\/([\w-]+-data\.json)'/g ) ].flatMap( m => json( m[ 1 ] ).sites || [] ).filter( s => s.facade && ( ! process.argv[ 2 ] || s.id === process.argv[ 2 ] ) );
+const sites = [ ...src.replace( './chain-kit.js', './stores-data.json' ).matchAll( /from '\.\/([\w-]+-data\.json)'/g ) ].flatMap( m => json( m[ 1 ] ).sites || [] ).filter( s => ( s.facade || s.chain ) && ( ! process.argv[ 2 ] || s.id === process.argv[ 2 ] ) );
 const i0 = src.indexOf( 'const wider' ), code = src.slice( i0, src.indexOf( '\n', src.indexOf( 'export const PHOTO_CUTS' ) ) ).replace( 'export const', 'const' );
 const M = json( '../dist/city/manifest.json' ), Q = Number( readFileSync( 'src/facades.js', 'utf8' ).match( /const Q = ([\d. /]+)/ )[ 1 ].split( '/' ).reduce( ( a, b ) => a / b ) );
 const C = '.cache/facades/'; mkdirSync( C, { recursive: true } ); if ( process.env.PACKS ) mkdirSync( process.env.PACKS, { recursive: true } );
-let bad = 0;
+let bad = 0; const all = {}; // JSON=file: the places by centre (scripts/stores/photocut.py)
 for ( const s of sites ) {
 
-	const cuts = new Function( 'DATA', code + '\nreturn PHOTO_CUTS;' )( { sites: [ s ] } ).concat( s.cut.map( c => [ 'P', 1000, ...c ] ) );
+	const cuts = new Function( 'DATA', code + '\nreturn PHOTO_CUTS;' )( { sites: [ { ...s, facade: 1 } ] } ).concat( s.cut.map( c => [ 'P', 1000, ...c ] ) );
 	const E = s.c[ 0 ] + 542000, N = 6589000 - s.c[ 1 ], left = new Map(), R = s.r + 15;
 	for ( let kx = Math.floor( ( E - R - M.gridE ) / M.chunk ); kx <= ( E + R - M.gridE ) / M.chunk; kx ++ ) for ( let ky = Math.floor( ( N - R - M.gridN ) / M.chunk ); ky <= ( N + R - M.gridN ) / M.chunk; ky ++ ) {
 
@@ -39,7 +39,7 @@ for ( const s of sites ) {
 	const L = [ ...left.values() ].filter( e => e.a > 3 ).sort( ( a, b ) => b.a - a.a ), f = v => v.toFixed( 1 );
 	console.log( ( L.length ? 'left ' : 'ok   ' ) + s.id + ': ' + L.length + ' places with photo walls within 6 m of the house' );
 	for ( const e of L.slice( 0, 25 ) ) console.log( `   ${ e.a.toFixed( 0 ) } m2  x ${ f( e.x0 ) }..${ f( e.x1 ) }  z ${ f( e.z0 ) }..${ f( e.z1 ) }  y ${ f( e.y0 ) }..${ f( e.y1 ) }` );
-	bad += L.length;
+	bad += L.length; all[ s.id ] = L.map( e => [ e.x0, e.z0, e.x1, e.z1 ].map( v => + v.toFixed( 1 ) ) );
 
 }
 function near( s, x, z, m ) {
@@ -48,4 +48,5 @@ function near( s, x, z, m ) {
 		const dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ); if ( Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ) < m ) return true; } return ins; } );
 
 }
+if ( process.env.JSON ) writeFileSync( process.env.JSON, globalThis.JSON.stringify( all ) );
 process.exitCode = bad ? 1 : 0;

@@ -65,6 +65,7 @@ import { Wash, WASHES, WASH_TOTAL, WASH_KIND } from './wash.js';
 import { BOARD as COIN_BOARD } from './coinwash.js';
 import { Dirt } from './dirt.js';
 import { Malls } from './malls.js';
+import { onShelter } from './chain-kit.js';
 import { Signs } from './signs.js';
 import { CityGates } from './citygates.js';
 import { Harbour } from './harbour.js';
@@ -8746,7 +8747,7 @@ function cardSetup( q ) {
 }
 
 // no parked car on the bus depot's course, before a car wash or in a way in (nopark.js)
-const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || trolliKeepOut( x, z ) || kopliKeepOut( x, z ) || noPark( WASH_DATA, x, z ) || chargeKeepOut( x, z ) || shopKeepOut( x, z ) || dragKeepOut( x, z ); // (a charging stall is kept for the player)
+const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || trolliKeepOut( x, z ) || kopliKeepOut( x, z ) || noPark( WASH_DATA, x, z ) || onShelter( x, z ) || chargeKeepOut( x, z ) || shopKeepOut( x, z ) || dragKeepOut( x, z ); // (a charging stall is kept for the player)
 function applyDetail() {
 
 	forgetWarm(); // (the benchmark and the settings come here without setTier)

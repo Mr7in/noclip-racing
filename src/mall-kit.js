@@ -170,7 +170,8 @@ export function mallFacade( malls, B, d, gy ) {
 	for ( const [ k, P ] of [ ...B.parts ] ) {
 
 		const m = M[ k ], L = m.isMeshBasicMaterial ? glow : body;
-		if ( m.map || m.transparent || m.side !== THREE.FrontSide || k === 'ufloor' ) continue;
+		if ( d.store ? k === 'front' || k === 'clad' : m.map || m.transparent || m.side !== THREE.FrontSide || k === 'ufloor' ) continue;
+		if ( m.map ) m.color.set( k === 'roof' ? '#a4a6a8' : '#b9b8b2' ); // a store: its roof and copings plain, two draws less
 		for ( let i = 0; i < P.p.length; i += 3 ) { L.p.push( P.p[ i ], P.p[ i + 1 ], P.p[ i + 2 ] ); L.c.push( m.color.r, m.color.g, m.color.b ); }
 		B.parts.delete( k );
 
