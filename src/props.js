@@ -211,6 +211,18 @@ export function models() {
 		face( Box( 0.065, 0.2, 0.004 ), 0xffffff, 0.115, 2.385, 0.08 ),
 		part( Box( 0.62, 0.62, 0.02 ), 0x9a9ea2, 0, 2.3, 0.035 ),
 	] ), 2.7, 0.08 ];
+	// which side to pass an obstacle on (blue discs with white arrows, Vienna D,2 / D,3; 24 Dec 2026, .claude/rules/viaducts.md rule 8): 32 either side
+	// (the gore before a ramp's rail end where the lanes part), 33 on the right. The arrows point down and out, as on the real discs.
+	for ( const [ t, sides ] of [ [ 32, [ - 1, 1 ] ], [ 33, [ 1 ] ] ] ) MODELS[ t ] = [ mergeGeometries( [
+		part( Cyl( 0.04, 0.04, 2.3 ), POLE, 0, 1.15, 0 ),
+		face( new THREE.CircleGeometry( 0.35, 24 ), 0x1f5fbf, 0, 2.05, 0.048 ),
+		// (seen from the front +x is the viewer's right)
+		...sides.flatMap( sd => { const cx = sides.length > 1 ? sd * 0.1 : 0; return [
+			face( Box( 0.075, 0.3, 0.004 ), 0xffffff, cx + sd * 0.02, 2.09, 0.054, 0, 0, sd * Math.PI / 4 ),
+			face( new THREE.CircleGeometry( 0.105, 3 ), 0xffffff, cx + sd * 0.14, 1.97, 0.056, 0, 0, - Math.PI / 2 + sd * Math.PI / 4 ),
+		]; } ),
+		part( new THREE.CircleGeometry( 0.35, 24 ), 0x9a9ea2, 0, 2.05, 0.044, 0, Math.PI ),
+	] ), 2.45, 0.08 ];
 	// speed limits (Estonian sign 361): 30 to 90 km/h, types 23 to 29
 	for ( let v = 3; v <= 9; v ++ ) MODELS[ 20 + v ] = [ mergeGeometries( [
 		part( Cyl( 0.04, 0.04, 2.4 ), POLE, 0, 1.2, 0 ),

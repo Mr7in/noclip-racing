@@ -191,3 +191,4 @@ paths:
 - plan-paint.py keeps only `w`, `jb`, `ar`, `x`, `sl`, `gc` and the carriageway areas of each chunk in memory, and writes
   index.json only when it plans the whole map into public/paint itself.
 - topview.py: the camera stands 100 m up (from 900 m the game drew only sky).
+- (24 Dec 2026) hand-hatch.json `edge` / `off` / `deck` / `clear`: solid lines along a way the packs have none for (a ramp or deck moved or widened by hand); flag 64 + 128. See viaducts.md article 8.

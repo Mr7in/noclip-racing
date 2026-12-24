@@ -79,6 +79,46 @@ def chevrons( e ):
 			chunk( cx, cz )[ 'q' ].append( [ round( v * 100 ) for p in c for v in p ] + [ HAND ] ); n += 1
 	print( f"{e.get( 'mark', '' )} chevrons: {n} arms" )
 
+def edge_lines( e ):
+	# solid lines along a carriageway the packs have none for (a ramp or a deck moved or widened by hand: .claude/rules/viaducts.md rule 7, 24 Dec 2026):
+	# `edge` = the way's line, `off` = where the lines run (m left of it), `deck`: 1 on a bridge deck, `clear`: pack lines lying wholly within that many
+	# metres of the line go first (strays of the old, narrower road). Its lines carry flag 64 + 128, so a second run finds them.
+	P = e[ 'edge' ]; MINE = HAND | 128
+	def lat( x, z ):
+		best = ( 1e9, 0 )
+		for k in range( len( P ) - 1 ):
+			a, b = P[ k ], P[ k + 1 ]; dx, dz = b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ]; l2 = dx * dx + dz * dz or 1
+			t = max( 0, min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / l2 ) ); d = math.hypot( x - a[ 0 ] - dx * t, z - a[ 1 ] - dz * t )
+			if d < best[ 0 ]: best = ( d, t if k in ( 0, len( P ) - 2 ) else 0.5 )
+		return best[ 0 ]
+	reach = max( [ abs( o ) for o in e[ 'off' ] ] + [ e.get( 'clear', 0 ) ] ) + 0.3
+	keys = set()
+	for x, z in P:
+		for dx in ( - reach, 0, reach ):
+			for dz in ( - reach, 0, reach ): keys.add( key_of( x + dx, z + dz ) )
+	gone = 0
+	for f, key in sorted( keys ):
+		if f not in packs: packs[ f ] = json.load( open( f ) ) if os.path.exists( f ) else {}
+		ch = packs[ f ].get( key )
+		if not ch: continue
+		keep = []
+		for l in ch.get( 'l', [] ):
+			pts = [ ( l[ k ] / 100, l[ k + 1 ] / 100 ) for k in range( 5, len( l ) - 1, 2 ) ]
+			if l[ 4 ] & 128 and l[ 4 ] & HAND and all( lat( x, z ) < reach for x, z in pts ): continue
+			if not l[ 4 ] & HAND and e.get( 'clear' ) and all( lat( x, z ) < e[ 'clear' ] for x, z in pts ): gone += 1; continue
+			keep.append( l )
+		ch[ 'l' ] = keep
+	n = 0
+	N = []
+	for k in range( len( P ) ):
+		a, b = P[ max( 0, k - 1 ) ], P[ min( len( P ) - 1, k + 1 ) ]; l = math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) or 1
+		N.append( ( ( b[ 1 ] - a[ 1 ] ) / l, - ( b[ 0 ] - a[ 0 ] ) / l ) ) # left of the line (x east, z south)
+	for o in e[ 'off' ]:
+		for k in range( len( P ) - 1 ):
+			a = ( P[ k ][ 0 ] + N[ k ][ 0 ] * o, P[ k ][ 1 ] + N[ k ][ 1 ] * o ); b = ( P[ k + 1 ][ 0 ] + N[ k + 1 ][ 0 ] * o, P[ k + 1 ][ 1 ] + N[ k + 1 ][ 1 ] * o )
+			chunk( ( a[ 0 ] + b[ 0 ] ) / 2, ( a[ 1 ] + b[ 1 ] ) / 2 )[ 'l' ].append( [ 12, 0, 0, 0, MINE | ( 16 if e.get( 'deck' ) else 0 ) ] + [ round( v * 100 ) for q in ( a, b ) for v in q ] ); n += 1
+	print( f"{e.get( 'id', '' )} edge lines: {n} pieces, {gone} pack lines out" )
+
 def side_band( e ):
 	# a hatched band between a lane line and the carriageway's edge (mxm0l4lu): `left` is the lane line (pack dashes there are
 	# taken out and the line is drawn solid, as on the photo), `right` the band's outer edge (the game's kerb less 0.3 m, so no
@@ -145,6 +185,7 @@ def side_band( e ):
 
 for e in LIST:
 	if 'left' in e: side_band( e ); continue
+	if 'edge' in e: edge_lines( e ); continue
 	if 'tip' in e: chevrons( e ); continue
 	ax, az = e[ 'a' ]; bx, bz = e[ 'b' ]; L = math.hypot( bx - ax, bz - az )
 	ux, uz = ( bx - ax ) / L, ( bz - az ) / L

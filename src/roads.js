@@ -63,6 +63,12 @@ import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
 export const OVER_SINK = 0.15; // metres a street's ribbon lies under a module's own paving (`roads.over`: a forecourt slab, the airport's apron), which stands 8.5..10 cm over the ground (invariants.mjs)
 export const PAVE_SINK = 0.06; // metres a service way's asphalt lies under a base map paved yard it crosses (invariants.mjs)
+// Signs put up by hand (type of src/props.js, x, z, yaw: the face looks that way): where a rail's end stands between lanes that part (viaducts.md rule 8)
+const HAND_SIGNS = [
+	[ 32, - 5034.3, 1394.3, 2.03 ], // Haabersti, the up-ramp's north rail end: through lanes pass on its right, the ramp's lane on its left
+	[ 33, - 5032.2, 1400.9, 2.03 ], // its south rail end: the ramp's lane passes on the right of it
+];
+const STEEL_DECKS = [ [ - 5530, 1455, - 5150, 1770 ] ]; // Haabersti viaduct (Paldiski mnt over Rannamõisa tee / Ehitajate tee): Mapillary 2025..2026
 export const DROP_DECKS = [], LOW_RAIL = []; // LOW_RAIL: tests ( x, z ): a deck there has a kerb at its edge, its railing is drawn by hand (Pirita sild, src/landmarks.js)
 // ( flat, kind ) => void: moves the heights of a deck piece's points in place (src/tammsaare-ramp.js)
 export const DECK_LEVELS = [];
@@ -1940,6 +1946,13 @@ export class Roads {
 		// kerb and rows of lamp fittings along the ceiling. Both glow on their own (emissive / unlit), like the lit tunnel does.
 		this.mats.tunpanel = new THREE.MeshLambertMaterial( { color: 0xd4d5d0, emissive: 0x77776f, side: THREE.DoubleSide } );
 		this.mats.tunlamp = new THREE.MeshBasicMaterial( { color: 0xfff3d6, side: THREE.DoubleSide } );
+		// (24 Dec 2026, .claude/rules/viaducts.md rule 4) A bridge railing as Tallinn's viaducts have it (Mapillary, Haabersti 2025..2026): galvanised steel, a post
+		// every 2 m, a hand rail and two rails under it, 0.95 m over a kerb. One quad a wall segment: the bars are the picture's alpha (u = metres / 2, v = 0 kerb .. 1 top).
+		{ const c = document.createElement( 'canvas' ); c.width = 128; c.height = 64; const x = c.getContext( '2d' );
+			x.fillStyle = '#8b9196'; x.fillRect( 0, 0, 9, 64 ); x.fillStyle = '#aab0b4'; x.fillRect( 2, 0, 4, 64 ); // the post
+			for ( const [ y, h ] of [ [ 0, 8 ], [ 22, 5 ], [ 42, 5 ] ] ) { x.fillStyle = '#8b9196'; x.fillRect( 0, y, 128, h ); x.fillStyle = '#b4babe'; x.fillRect( 0, y + 1, 128, Math.max( 1, h - 3 ) ); }
+			const t = new THREE.CanvasTexture( c ); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 4;
+			this.mats.brail = new THREE.MeshLambertMaterial( { map: t, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x16181a } ); }
 		this.mats.rwall = new THREE.MeshLambertMaterial( { color: 0xb4b2ab, emissive: 0x34332f, side: THREE.DoubleSide } ); // retaining walls: light concrete
 		this.mats.pae = new THREE.MeshLambertMaterial( { map: T.pae, emissive: 0x1c1b18, side: THREE.DoubleSide } ); // limestone faces of a rock cutting
 		// the concrete shoulder between the outer lane and the rock
@@ -2198,6 +2211,7 @@ export class Roads {
 			if ( d && ! d.footed ) { footLevels( d, c.e0, c.n0 ); footEnds( d ); }
 			if ( d ) wayTunnels( d );
 			if ( d ) wayWidths( d );
+			if ( d && ! d.signed ) { d.signed = true; for ( const [ t, x, z, yaw ] of HAND_SIGNS ) if ( x >= c.e0 - ORIGIN_E && x < c.e0 - ORIGIN_E + 250 && - z >= c.n0 - ORIGIN_N && - z < c.n0 - ORIGIN_N + 250 ) ( d.p || ( d.p = [] ) ).push( t, x, z, yaw ); }
 			if ( d ) handRails( d );
 			if ( d ) crossingRails( d );
 			if ( d ) { handIslands( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); pitWays( d ); if ( this.goneWay && d.w && ! d.gone ) { d.gone = true; d.w = d.w.filter( w => ! this.goneWay( w[ 7 ], w[ 0 ] ) ); } } // (goneWay: a place takes a car way of the map out whole, main.js: the trench of Vabaduse väljak's car park)
@@ -2432,7 +2446,7 @@ export class Roads {
 		const B = {
 			asphalt: new Builder( W, 4 ), parking: new Builder( W, 4 ), walk: new Builder( W, 4 ), paving: new Builder( W, 2.4 ), cobble: new Builder( W, 2 ),
 			gravel: new Builder( W, 3 ), sand: new Builder( W, 3.4 ), turf: new Builder( W, 3 ), kerb: Object.assign( new Builder( W, 1 ), { alongUV: true } ), mark: new Builder( W, 1 ), iron: new Builder( W, 1 ),
-			rail: new Builder( W, 1 ), sleeper: new Builder( W, 1 ), tunnel: new Builder( W, 3 ), tunpanel: new Builder( W, 3 ), tunlamp: new Builder( W, 1 ), rwall: new Builder( W, 3 ), wear: new Builder( W, 2 ), pae: new Builder( W, 8 ), verge: new Builder( W, 4 ),
+			rail: new Builder( W, 1 ), sleeper: new Builder( W, 1 ), tunnel: new Builder( W, 3 ), tunpanel: new Builder( W, 3 ), tunlamp: new Builder( W, 1 ), brail: new Builder( W, 1 ), rwall: new Builder( W, 3 ), wear: new Builder( W, 2 ), pae: new Builder( W, 8 ), verge: new Builder( W, 4 ),
 		};
 		// junction lookup (this chunk); markings and kerbs stop short of junctions
 		const J = d.j || [], JS = 5;
@@ -3352,8 +3366,8 @@ export class Roads {
 				if ( bank ) {
 
 					a1 = ay + 0.15; b1 = by + 0.15;
-					const G = B.rail, o = - 0.15; // (over the kerb's inner half: the car is held 0.3 m inside the wall's line)
-					G.quad( G.vu( ax + lx * o - ux, ay + 0.47, az + lz * o - uz, 0, 0 ), G.vu( bx + lx * o + ux, by + 0.47, bz + lz * o + uz, l, 0 ), G.vu( bx + lx * o + ux, by + 0.8, bz + lz * o + uz, l, 0.3 ), G.vu( ax + lx * o - ux, ay + 0.8, az + lz * o - uz, 0, 0.3 ) );
+					const G = B.brail, o = - 0.15; // (over the kerb's inner half: the car is held 0.3 m inside the wall's line)
+					G.quad( G.vu( ax + lx * o - ux, ay + 0.13, az + lz * o - uz, 0, 1 ), G.vu( bx + lx * o + ux, by + 0.13, bz + lz * o + uz, l / 2, 1 ), G.vu( bx + lx * o + ux, by + 1.08, bz + lz * o + uz, l / 2, 0 ), G.vu( ax + lx * o - ux, ay + 1.08, az + lz * o - uz, 0, 0 ) );
 
 				}
 				for ( const [ o, top ] of [ [ 0.2, true ], [ - 0.2, false ] ] ) {
@@ -3867,7 +3881,15 @@ export class Roads {
 
 				} else if ( room > 0.05 ) { const a = side * hw, b = side * ( e - ( isJoined ? 0 : 0.3 ) ); B.asphalt.strip( pts, Math.min( a, b ), Math.max( a, b ), 0.068, 4, ys ); }
 				if ( isJoined ) continue;
-				const top = LOW_RAIL.some( f => f( mid[ 0 ], mid[ 1 ] ) ) ? 0.28 : 0.95;
+				// (24 Dec 2026) a viaduct with a steel railing on a kerb, not a concrete parapet (STEEL_DECKS: boxes x0, z0, x1, z1 looked at on photos)
+				const steel = STEEL_DECKS.some( b => mid[ 0 ] > b[ 0 ] && mid[ 0 ] < b[ 2 ] && mid[ 1 ] > b[ 1 ] && mid[ 1 ] < b[ 3 ] );
+				const top = steel || LOW_RAIL.some( f => f( mid[ 0 ], mid[ 1 ] ) ) ? 0.28 : 0.95;
+				if ( steel ) { const G = B.brail, o = side * ( e - 0.15 ); let u = 0; for ( let k = 0; k + 1 < pts.length; k ++ ) {
+
+					const [ px, pz ] = pts[ k ], [ qx, qz ] = pts[ k + 1 ], l = Math.hypot( qx - px, qz - pz ) || 1, nx = ( qz - pz ) / l * o, nz = - ( qx - px ) / l * o;
+					G.quad( G.vu( px + nx, ys[ k ] + 0.26, pz + nz, u, 1 ), G.vu( qx + nx, ys[ k + 1 ] + 0.26, qz + nz, u + l / 2, 1 ), G.vu( qx + nx, ys[ k + 1 ] + 1.21, qz + nz, u + l / 2, 0 ), G.vu( px + nx, ys[ k ] + 1.21, pz + nz, u, 0 ) ); u += l / 2;
+
+				} }
 				B.kerb.wall( pts, side * ( e - 0.3 ), ys, 0, top );
 				B.kerb.wall( pts, side * e, ys, - 0.9, top );
 				B.kerb.strip( pts, side * e - ( side > 0 ? 0.3 : 0 ), side * e + ( side > 0 ? 0 : 0.3 ), top, 4, ys );
@@ -5228,7 +5250,7 @@ export class Roads {
 		yield; if ( ! c.alive ) return;
 		if ( this.bakeStore ) { yield; if ( ! c.alive ) return; try { this.bakeStore.put( key, bakeRecord( this, c, B, g ) ); } catch ( e ) { this.bakeStore.skip ++; this.bakeStore.last = String( e.message ); } } // (a chunk whose middle left something a bake cannot hold is built every time)
 		} // middle
-		const order = { parking: 1, walk: 1, iron: 5, gravel: 1, sand: 1, turf: 1, paving: 2, cobble: 2, asphalt: 3, wear: 4, kerb: 4, mark: 5, rail: 5, sleeper: 2, tunnel: 4, tunpanel: 4, tunlamp: 5, rwall: 4, pae: 4, verge: 2 };
+		const order = { parking: 1, walk: 1, iron: 5, gravel: 1, sand: 1, turf: 1, paving: 2, cobble: 2, asphalt: 3, wear: 4, kerb: 4, mark: 5, rail: 5, sleeper: 2, tunnel: 4, tunpanel: 4, tunlamp: 5, brail: 5, rwall: 4, pae: 4, verge: 2 };
 		for ( const k in B ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
@@ -5352,7 +5374,7 @@ export class Roads {
 			// small things of the street (manhole covers, tram rails and sleepers) are a draw call each per chunk and a
 			// fraction of a pixel beyond the first ring: chunks further out leave them out (8 Dec 2026). Not the kerb
 			// material: the decks' edges and parapets are drawn with it and are seen from far away.
-			const far = this.farHide || ( this.farHide = new Set( [ this.mats.iron, this.mats.rail, this.mats.sleeper, this.mats.wear ].filter( Boolean ) ) ); // + the soft wheel tracks (11 Dec 2026: transparent, sorted, a draw call a chunk, invisible far out)
+			const far = this.farHide || ( this.farHide = new Set( [ this.mats.iron, this.mats.rail, this.mats.brail, this.mats.sleeper, this.mats.wear ].filter( Boolean ) ) ); // + the soft wheel tracks (11 Dec 2026: transparent, sorted, a draw call a chunk, invisible far out)
 			for ( const o of c.group.children ) {
 
 				if ( o.isMesh && far.has( o.material ) ) { o.visible = ring <= 1; continue; }
@@ -5429,8 +5451,8 @@ export class Roads {
 			}
 
 			if ( this.clearAt && this.clearAt( x, z ) ) continue; // a place that lays its own ground (the Lauluväljak circuit)
-			// nothing but the signal poles stands in a lane: to the kerb, or left out (toKerb)
-			if ( type !== 2 && type !== 3 ) { const k = this.toKerb( x, z ); if ( k === null ) continue; if ( k ) { x = k[ 0 ]; z = k[ 1 ]; } }
+			// nothing but the signal poles and the hand signs of a gore (32, 33: HAND_SIGNS) stands in a lane: to the kerb, or left out (toKerb)
+			if ( type !== 2 && type !== 3 && type !== 32 && type !== 33 ) { const k = this.toKerb( x, z ); if ( k === null ) continue; if ( k ) { x = k[ 0 ]; z = k[ 1 ]; } }
 			let y = W.height( x, z );
 			// a lamp over water stands on the bridge deck (Pirita bridge's median lamps stood in the river)
 			if ( type === 1 && W.heightRaw( x, z ) < - 0.35 ) { const d = W.ground( x, z, y + 20 ); if ( d > y + 1.5 ) y = d; }
