@@ -142,7 +142,8 @@ paths:
 - Maps: event starts and viewpoints as kind-coloured discs with a white mark (map.js `events`; big map names them zoomed in);
   the goal diamond and the minimap mission arrow take the goal's colour; drift areas are pink.
 - **Big map legend (19 Dec 2026, Martin: "which colour means what").** #bm-legend, bottom left (main.js `mapLegend`, rows `LG_ROWS` /
-  `LG_INFO`, colours from kinds.js): open by default on a wide screen, behind the bar's "Legend" button on a phone. A row with a kind
+  `LG_INFO`, colours from kinds.js): open by default on a wide screen, behind the bar's "Legend" button on a phone
+  (24 Dec 2026: there it and #bm-nav start folded at every open, one at a time, a tap on the map folds: main.js `mapPanels`). A row with a kind
   is a switch: it hides that kind on the big map and the minimap (`TileMap.off`, one Set shared by both; store `maplg` { open, off }).
   A new kind of marker on the map needs its row here. Event `map-legend` (kind, on / off). The map under the markers is the game's
   own since the same day: map2d.md.
