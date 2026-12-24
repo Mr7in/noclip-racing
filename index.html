@@ -206,8 +206,10 @@
   #bigmap #bm-nav button:hover { background:rgba(255,255,255,.07); }
   #bigmap #bm-nav button.on { background:#19a3ff; color:#fff; }
   #bigmap #bm-nav button.busy { opacity:.5; }
-  #bigmap #bm-n-x { color:#ff9a8a; display:none; } #bm-nav.has #bm-n-x { display:flex; }
-  body.touch #bm-nav { width:170px; bottom:62px; } body.touch #bigmap #bm-nav button { height:30px; font-size:14px; }
+  #bigmap #bm-nav #bm-n-x { color:#ff9a8a; } #bigmap #bm-nav:not(.has) #bm-n-x { display:none; }
+  #bm-nav h4 { cursor:pointer; } #bm-nav h4::after { content:''; flex:none; align-self:center; width:7px; height:7px; margin:-3px 2px 0 0; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  #bm-nav h4 small { margin-left:auto; } #bm-nav.shut h4 { margin-bottom:0; } #bm-nav.shut h4::after { margin-top:4px; transform:rotate(-135deg); } #bigmap #bm-nav.shut button { display:none; }
+  body.touch #bm-nav { width:170px; bottom:62px; padding-top:0; } body.touch #bm-nav h4 { height:44px; margin-bottom:0; align-items:center; } body.touch #bm-nav.shut { padding-bottom:0; } body.touch #bigmap #bm-nav button { height:30px; font-size:14px; }
   #bigmap .tip.warn { border-color:var(--acc); color:#fff; }
   #bigmap .tip { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); background:var(--bg); border:1px solid var(--line); padding:8px 16px; font:500 13px 'Barlow',sans-serif; color:#c9cdd3; white-space:nowrap; }
   #attr { display:none; position:absolute; left:50%; bottom:3px; transform:translateX(-50%); font:11px 'Barlow',sans-serif; color:rgba(255,255,255,.75); text-shadow:0 1px 2px #000; white-space:nowrap; }
@@ -885,7 +887,7 @@
   </div>
   <div id="bm-legend"></div>
   <div id="bm-hover"><small></small><b></b><span></span></div>
-  <div id="bm-nav"><h4>Navigeeri<small id="bm-nav-s"></small></h4><button id="bm-pick">Vali kaardilt</button><button id="bm-n-fuel">Lähim tankla</button><button id="bm-n-wash">Lähim pesula</button><button id="bm-n-shop">Lähim töökoda</button><button id="bm-n-food">Lähim söögikoht</button><button id="bm-n-x">Tühista teekond</button></div>
+  <div id="bm-nav"><h4 id="bm-nav-h" role="button" tabindex="0">Navigeeri<small id="bm-nav-s"></small></h4><button id="bm-pick">Vali kaardilt</button><button id="bm-n-fuel">Lähim tankla</button><button id="bm-n-wash">Lähim pesula</button><button id="bm-n-shop">Lähim töökoda</button><button id="bm-n-food">Lähim söögikoht</button><button id="bm-n-x">Tühista teekond</button></div>
   <div class="tip" id="bm-tip">Lohista | rullik suumib | kliki = teleport | <b>M</b> sulgeb</div>
 </div>
 

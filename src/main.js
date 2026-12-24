@@ -7406,17 +7406,28 @@ function navCard( dt ) {
 // the big map's navigation panel (#bm-nav): pick a place on the map (a click then sets the destination instead of a trip; a
 // right click always does), the nearest fuel station / charger, car wash or food place by road, or drop the destination
 let navPick = false, navPanelT = 0, navBusy = false;
+// On a phone the legend and this panel covered most of the map (Martin, 24 Dec 2026): both start folded every time the map
+// opens, only one is open at a time, and a tap on the map folds an open one instead of making a trip. A wide screen keeps both open.
+const mapSmall = () => isTouch || innerWidth <= 760;
+let navOpen = true;
+function mapPanels( which ) { // phone: 'lg', 'nav' or '' (both folded)
+
+	LG.open = which === 'lg'; navOpen = which === 'nav';
+	mapLegend(); navPanel();
+
+}
 function navPanel() {
 
 	const el = $( 'bm-nav' );
 	if ( ! el ) return;
-	el.classList.toggle( 'has', !! nav.dest );
+	el.classList.toggle( 'has', !! nav.dest ); el.classList.toggle( 'shut', ! navOpen );
+	$( 'bm-nav-h' ).setAttribute( 'aria-expanded', navOpen );
 	$( 'bm-pick' ).classList.toggle( 'on', navPick );
 	$( 'bm-pick' ).textContent = t( navPick ? 'Vali koht kaardil…' : 'Vali kaardilt' );
 	$( 'bm-n-fuel' ).textContent = t( game.ev ? 'Lähim laadija' : 'Lähim tankla' );
 	for ( const b of el.querySelectorAll( '#bm-n-fuel,#bm-n-wash,#bm-n-shop,#bm-n-food' ) ) b.classList.toggle( 'busy', navBusy );
 	const m = nav.dest && nav.target && nav.target.src === 'dest' ? nav.next() : null;
-	$( 'bm-nav-s' ).textContent = m ? fmtNavD( m.left ) : nav.dest ? ( nav.target ? t( 'ootel' ) : '…' ) : ''; // ootel: a mission leads first, the pick waits
+	$( 'bm-nav-s' ).textContent = navBusy ? '…' : m ? fmtNavD( m.left ) : nav.dest ? ( nav.target ? t( 'ootel' ) : '…' ) : ''; // ootel: a mission leads first, the pick waits
 	$( 'bm-tip' ).classList.toggle( 'warn', navPick );
 	if ( navPick ) $( 'bm-tip' ).innerHTML = t( isTouch ? '<b>Puuduta kohta</b>, kuhu tahad teekonda' : '<b>Kliki kohta</b>, kuhu tahad teekonda | parem klikk töötab alati' );
 
@@ -7443,7 +7454,7 @@ async function navNearest( kind ) {
 		: kind === 'wash' ? WASHES.map( q => ( { x: q.x, z: q.z, label: q.n } ) ) : kind === 'shop' ? WORKSHOPS.map( q => ( { x: q.x - q.ux * 7, z: q.z - q.uz * 7, label: t( 'Autoremont' ) } ) ) : career.food.map( q => ( { x: q.x, z: q.z, label: q.name } ) );
 	const near = all.filter( q => areaAt( q.x, q.z ).inside ).sort( ( a, b ) => Math.hypot( a.x - p.x, a.z - p.z ) - Math.hypot( b.x - p.x, b.z - p.z ) ).slice( 0, 6 );
 	if ( ! near.length ) return;
-	navBusy = true; navPanel();
+	navBusy = true; if ( mapSmall() ) navOpen = false; navPanel();
 	const r = await nav.nearest( { x: p.x, z: p.z, hx: Math.sin( vehicle.yaw ), hz: Math.cos( vehicle.yaw ) }, near );
 	navBusy = false;
 	const q = r ? near[ r.i ] : near[ 0 ];
@@ -7552,7 +7563,7 @@ function openMap() {
 	big.E = E; big.N = N; big.mpp = 2.2;
 	big.car = { E, N, yaw: vehicle.yaw };
 	big.zoneNow = game.run && game.run.type === 'drift' && game.run.state !== 'done' ? game.run.Z.id : null;
-	mapLegend();
+	if ( mapSmall() ) mapPanels( '' ); else mapLegend();
 	big.districts = career.districts();
 	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ), name: f.name }; } );
 	big.fuel = fuelMarks( E, N, 1e9 ); big.charge = chargeMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 ); big.shop = shopMarks( E, N, 1e9 ); big.gig = gigMarks( E, N, 1e9 ); big.cam = camMarks( E, N, 1e9 );
@@ -7578,7 +7589,7 @@ function openMap() {
 
 // The big map's legend (Martin, 19 Dec 2026: "which colour means what"). Every row is drawn like its marker on the map; a row
 // with a kind is a switch: a click hides that kind on the big map and the minimap (kept in store `maplg`). Open by default on a
-// wide screen, behind the "Legend" button on a phone.
+// wide screen; on a phone always folded at first, behind the "Legend" button (mapPanels).
 const LG = Object.assign( { open: null, off: [] }, store.get( 'maplg', null ) || {} );
 const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti start' ], [ 'jump' ], [ 'fb' ], [ 'view' ], [ 'fuel' ], [ 'charge' ], [ 'wash' ], [ 'shop' ], [ 'food' ], [ 'cam' ], [ 'gig' ],
 	[ 'dist', 'Linnaosa märgid', 'pill' ], [ 'live', 'Teised sõitjad', 'live' ] ];
@@ -7600,6 +7611,7 @@ function mapLegend() {
 	el.style.display = LG.open ? '' : 'none';
 	$( 'bm-lg' ).classList.toggle( 'on', LG.open );
 	if ( ! LG.open ) return;
+	el.scrollTop = 0;
 	el.innerHTML = `<h4>${t( 'Legend' )}<small>${t( isTouch ? 'puuduta, et peita' : 'kliki, et peita' )}</small></h4>` +
 		LG_ROWS.map( ( [ k, name, shape ] ) => `<button data-lg="${k}" class="${big.off.has( k ) ? 'off' : ''}">${POI_COL[ k ] ? `<i class="poi" style="background-image:url(${poiSwatch( k )})"></i>` : `<i class="${shape || 'dot'}" style="--c:${KINDS[ k ] ? KINDS[ k ].col : '#2c9bff'}"></i>`}${t( name || KINDS[ k ].name )}</button>` ).join( '' ) +
 		'<hr>' + LG_INFO.map( ( [ name, shape ] ) => `<div><i class="${shape}" style="--c:${shape === 'done' ? DONE_COL : ME_COL}"></i>${t( name )}</div>` ).join( '' );
@@ -7758,6 +7770,7 @@ async function teleport( E, N, street = false ) {
 		const had = pts.delete( e.pointerId );
 		if ( had && e.type === 'pointerup' && moved < 8 && ! pinch && pts.size === 0 ) {
 
+			if ( mapSmall() && ( LG.open || navOpen ) ) { mapPanels( '' ); return; } // the tap that folds a panel is not a trip
 			const r = c.getBoundingClientRect(), p = big.toEN( e.clientX - r.left, e.clientY - r.top );
 			if ( navPick || e.button === 2 ) navPickAt( p.E, p.N ); else mapTrip( p.E, p.N );
 
@@ -7773,12 +7786,13 @@ async function teleport( E, N, street = false ) {
 	$( 'bm-out' ).onclick = () => big.zoomAt( 1 / 0.6 );
 	$( 'bm-x' ).onclick = () => closeMap();
 	$( 'bm-car' ).onclick = () => { const p = worldToEN( vehicle.pos.x, vehicle.pos.z ); big.E = p.E; big.N = p.N; };
-	$( 'bm-pick' ).onclick = () => { navPick = ! navPick; navPanel(); };
+	$( 'bm-pick' ).onclick = () => { navPick = ! navPick; if ( ! navPick ) $( 'bm-tip' ).innerHTML = mapTip(); if ( mapSmall() ) navOpen = false; navPanel(); };
+	$( 'bm-nav-h' ).onclick = () => { if ( mapSmall() ) mapPanels( navOpen ? '' : 'nav' ); else { navOpen = ! navOpen; navPanel(); } };
 	$( 'bm-n-fuel' ).onclick = () => navNearest( game.ev ? 'charge' : 'fuel' );
 	$( 'bm-n-wash' ).onclick = () => navNearest( 'wash' ); $( 'bm-n-shop' ).onclick = () => navNearest( 'shop' );
 	$( 'bm-n-food' ).onclick = () => navNearest( 'food' );
-	$( 'bm-n-x' ).onclick = () => { nav.setDest( null ); navPick = false; navPanel(); track( 'nav', 'clear' ); };
-	$( 'bm-lg' ).onclick = () => { LG.open = ! LG.open; store.set( 'maplg', LG ); mapLegend(); };
+	$( 'bm-n-x' ).onclick = () => { nav.setDest( null ); navPick = false; if ( mapSmall() ) navOpen = false; navPanel(); track( 'nav', 'clear' ); };
+	$( 'bm-lg' ).onclick = () => { if ( mapSmall() ) { mapPanels( LG.open ? '' : 'lg' ); return; } LG.open = ! LG.open; store.set( 'maplg', LG ); mapLegend(); };
 	$( 'bm-th' ).onclick = () => { setMapTheme( mapTheme() === 'dark' ? 'light' : 'dark' ); store.set( 'mapth', mapTheme() ); miniFW = 0; track( 'map-theme', mapTheme() ); };
 
 }
