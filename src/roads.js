@@ -5150,7 +5150,6 @@ export class Roads {
 
 					},
 					// the ground is cut away over a road tunnel; a strip between two carriageways over it was open down to the tunnel's roof (the ring road at -10181,14035)
-					hard: ( u, v ) => W.groundClass( ox + u / 2 + 0.25, oz - v / 2 - 0.25 ) !== 0,
 					bare: T2 ? ( i, j ) => { const k = j * N + i; return T2[ k ] === T2[ k ] && !! c.mask && c.mask.image.data[ k * 4 ] > 127; } : null,
 					out: ( i, j, y ) => { const k = j * N + i, [ x, z ] = at( i, j ), over = T2 && y > T2[ k ] + 4; return DK && DK[ k ] === DK[ k ] || ! over && ( T2 && T2[ k ] === T2[ k ] || c.mask && CO[ k ] < 2 && c.mask.image.data[ k * 4 ] > 127 ) || XM && XM[ k ] || this.own && this.own( x, z ) || !! pitAt( x, z, 1 ) || this.waterLevel( x, z ) !== null || W.harbour && W.harbourWater( x, z ) === true; } } );
 				if ( ! c.alive ) return;
