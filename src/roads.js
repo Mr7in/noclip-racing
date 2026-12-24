@@ -18,6 +18,7 @@ import { StreetNames } from './streetnames.js';
 import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
 import noWalls from './no-walls.json';
+import ISLANDS_OFF from './islands-off.json';
 import { near as pitNear, pitAt, outside as pitOutside, dropWays as pitWays } from './pits.js'; // sunk garage ramps: the base map's areas are cut out of them
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
@@ -1824,6 +1825,72 @@ function joinLines( own, nb, e ) {
 
 }
 
+// Islands the base map raised that are only paint on the road (road-classes.md, "Islands the map raised", 24 Dec 2026; scripts/islands/find.py
+// reads the photo): one point inside each piece, by 250 m cell. The piece and its kerb are not drawn; plan-paint.py hatches the place.
+const ISL_OFF = new Map();
+for ( let k = 0; k < ISLANDS_OFF.p.length; k += 2 ) { const q = Math.floor( ISLANDS_OFF.p[ k ] / 250 ) + ',' + Math.floor( ISLANDS_OFF.p[ k + 1 ] / 250 ); ( ISL_OFF.get( q ) || ISL_OFF.set( q, [] ).get( q ) ).push( ISLANDS_OFF.p[ k ], ISLANDS_OFF.p[ k + 1 ] ); }
+const islOff = ( ax, az, bx, bz, cx, cz ) => {
+
+	const q0 = Math.floor( Math.min( ax, bx, cx ) / 250 ), q1 = Math.floor( Math.max( ax, bx, cx ) / 250 ), r0 = Math.floor( Math.min( az, bz, cz ) / 250 ), r1 = Math.floor( Math.max( az, bz, cz ) / 250 );
+	for ( let q = q0; q <= q1; q ++ ) for ( let r = r0; r <= r1; r ++ ) {
+
+		const L = ISL_OFF.get( q + ',' + r );
+		if ( L ) for ( let k = 0; k < L.length; k += 2 ) {
+
+			const px = L[ k ], pz = L[ k + 1 ], d1 = ( px - bx ) * ( az - bz ) - ( ax - bx ) * ( pz - bz ), d2 = ( px - cx ) * ( bz - cz ) - ( bx - cx ) * ( pz - cz ), d3 = ( px - ax ) * ( cz - az ) - ( cx - ax ) * ( pz - az );
+			if ( ! ( ( d1 < 0 || d2 < 0 || d3 < 0 ) && ( d1 > 0 || d2 > 0 || d3 > 0 ) ) ) return true;
+
+		}
+
+	}
+	return false;
+
+};
+
+// a paved area of the map (OSM's traffic island, types 1 and 2) with a listed island's point in it: the same island again, not drawn either
+const islArea = flat => {
+
+	let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
+	for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
+	if ( x1 - x0 > 120 || z1 - z0 > 120 ) return false; // (a square or a yard is no island)
+	for ( let q = Math.floor( x0 / 250 ); q <= Math.floor( x1 / 250 ); q ++ ) for ( let r = Math.floor( z0 / 250 ); r <= Math.floor( z1 / 250 ); r ++ ) {
+
+		const L = ISL_OFF.get( q + ',' + r );
+		if ( L ) for ( let k = 0; k < L.length; k += 2 ) {
+
+			const px = L[ k ], pz = L[ k + 1 ]; let ins = false;
+			for ( let i = 0, j = flat.length - 2; i < flat.length; j = i, i += 2 ) if ( ( flat[ i + 1 ] > pz ) !== ( flat[ j + 1 ] > pz ) && px < ( flat[ j ] - flat[ i ] ) * ( pz - flat[ i + 1 ] ) / ( flat[ j + 1 ] - flat[ i + 1 ] ) + flat[ i ] ) ins = ! ins;
+			if ( ins ) return true;
+
+		}
+
+	}
+	return false;
+
+};
+// the triangles of a chunk's raised pavements that belong to a listed island (pieces as the pavements are built: joined by their corners)
+const ISL_TRIS = new WeakMap();
+const islTris = d => {
+
+	const SW = d && d.sw;
+	if ( ! SW || ! SW.v || ! ISL_OFF.size ) return null;
+	if ( ISL_TRIS.has( SW ) ) return ISL_TRIS.get( SW );
+	const V = SW.v, I = SW.i, hit = [];
+	for ( let k = 0; k < I.length; k += 3 ) { const a = I[ k ], b = I[ k + 1 ], q = I[ k + 2 ]; if ( islOff( V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ] ) ) hit.push( a ); }
+	let T = null;
+	if ( hit.length ) {
+
+		const up = new Int32Array( V.length / 2 ).map( ( _, k ) => k ), find = k => { while ( up[ k ] !== k ) k = up[ k ] = up[ up[ k ] ]; return k; };
+		for ( let k = 0; k < I.length; k += 3 ) { const a = find( I[ k ] ); up[ find( I[ k + 1 ] ) ] = a; up[ find( I[ k + 2 ] ) ] = a; }
+		const G = new Set( hit.map( find ) ); T = [];
+		for ( let k = 0; k < I.length; k += 3 ) if ( G.has( find( I[ k ] ) ) ) T.push( V[ I[ k ] * 2 ], V[ I[ k ] * 2 + 1 ], V[ I[ k + 1 ] * 2 ], V[ I[ k + 1 ] * 2 + 1 ], V[ I[ k + 2 ] * 2 ], V[ I[ k + 2 ] * 2 + 1 ] );
+
+	}
+	ISL_TRIS.set( SW, T );
+	return T;
+
+};
+
 // lane arrows: flat shapes in metres, u along the lane and v to the left. m: 1 left, 2 straight on, 4 right
 function arrowShape( m ) {
 
@@ -2347,6 +2414,30 @@ export class Roads {
 
 					}
 					for ( const [ q, k ] of TAKE ) moveShare( arr, q, 7, 6, k );
+					// an island the map raised that is paint on the road (islands-off.json): its paving is the road's asphalt, a cell round it too
+					const IT = islTris( d );
+					if ( IT ) for ( let k = 0; k < IT.length; k += 6 ) {
+
+						const ax = IT[ k ], az = IT[ k + 1 ], bx = IT[ k + 2 ], bz = IT[ k + 3 ], cx = IT[ k + 4 ], cz = IT[ k + 5 ];
+						const a0 = Math.max( 0, Math.floor( ( Math.min( ax, bx, cx ) - x0 ) / f ) - 1 ), a1 = Math.min( S - 1, Math.ceil( ( Math.max( ax, bx, cx ) - x0 ) / f ) + 1 );
+						const b0 = Math.max( 0, Math.floor( ( z1 - Math.max( az, bz, cz ) ) / f ) - 1 ), b1 = Math.min( S - 1, Math.ceil( ( z1 - Math.min( az, bz, cz ) ) / f ) + 1 );
+						for ( let b = b0; b <= b1; b ++ ) for ( let a = a0; a <= a1; a ++ ) {
+
+							const q = b * S + a;
+							if ( arr[ q ] !== 7 && arr.rgba[ q * 4 + 1 ] !== 7 ) continue;
+							const x = x0 + ( a + 0.5 ) * f, z = z1 - ( b + 0.5 ) * f;
+							let inT = false;
+							for ( const [ ox_, oz_ ] of [ [ 0, 0 ], [ f, 0 ], [ - f, 0 ], [ 0, f ], [ 0, - f ] ] ) {
+
+								const px = x + ox_, pz = z + oz_, d1 = ( px - bx ) * ( az - bz ) - ( ax - bx ) * ( pz - bz ), d2 = ( px - cx ) * ( bz - cz ) - ( bx - cx ) * ( pz - cz ), d3 = ( px - ax ) * ( cz - az ) - ( cx - ax ) * ( pz - az );
+								if ( ! ( ( d1 < 0 || d2 < 0 || d3 < 0 ) && ( d1 > 0 || d2 > 0 || d3 > 0 ) ) ) { inT = true; break; }
+
+							}
+							if ( inT ) moveShare( arr, q, 7, 6, 1 );
+
+						}
+
+					}
 
 				}
 				// out of town, ETAK's traffic area takes in the embankments of a big road and the slopes down to a road under its
@@ -3689,6 +3780,7 @@ export class Roads {
 		for ( const [ type, flat ] of d.a || [] ) {
 
 			if ( ! RANK[ type ] || flat.length < 6 ) continue;
+			if ( ( type === 1 || type === 2 ) && ISL_OFF.size && islArea( flat ) ) continue;
 			let x0 = Infinity, x1 = - Infinity, z0 = Infinity, z1 = - Infinity;
 			for ( let k = 0; k < flat.length; k += 2 ) { x0 = Math.min( x0, flat[ k ] ); x1 = Math.max( x1, flat[ k ] ); z0 = Math.min( z0, flat[ k + 1 ] ); z1 = Math.max( z1, flat[ k + 1 ] ); }
 			ARV.push( { r: RANK[ type ], t: type, flat, x0, x1, z0, z1 } );
@@ -3804,6 +3896,7 @@ export class Roads {
 
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 			if ( TAG ) TAG( 'area' + type );
+			if ( ( type === 1 || type === 2 ) && ISL_OFF.size && islArea( flat ) ) continue; // (islands-off.json)
 
 			const wallCut = areaCut, under0 = underOf( type, flat ), other0 = otherLevelOf( type, flat );
 			// a place that lays its own paving over the ground (the airport's aprons, runway and taxiways, `roads.over`): the base map's
@@ -4077,7 +4170,8 @@ export class Roads {
 			// triangle by triangle it left saw-toothed shards of islands and medians standing in the road (Martin, 10 Dec 2026)
 			let dropT = null, ringDrop = null;
 			const sho = SW === d.sw && shSeg.length;
-			if ( lanesSeg.length || sho ) {
+			const isl = SW === d.sw && ISL_OFF.size > 0;
+			if ( lanesSeg.length || sho || isl ) {
 
 				const up = new Int32Array( V.length / 2 ).map( ( _, k ) => k ), find = k => { while ( up[ k ] !== k ) k = up[ k ] = up[ up[ k ] ]; return k; };
 				for ( let k = 0; k < I.length; k += 3 ) { const a = find( I[ k ] ); up[ find( I[ k + 1 ] ) ] = a; up[ find( I[ k + 2 ] ) ] = a; }
@@ -4094,6 +4188,7 @@ export class Roads {
 
 				}
 				const gone = new Set();
+				if ( isl ) for ( let k = 0; k < I.length; k += 3 ) { const a = I[ k ], b = I[ k + 1 ], q = I[ k + 2 ]; if ( islOff( V[ a * 2 ], V[ a * 2 + 1 ], V[ b * 2 ], V[ b * 2 + 1 ], V[ q * 2 ], V[ q * 2 + 1 ] ) ) gone.add( find( a ) ); }
 				for ( const [ r, t ] of tot ) if ( ( inl.get( r ) || 0 ) > t * 0.5 || ( ( far.get( r ) || 0 ) > t * 0.5 && ( wk.get( r ) || 0 ) < t * 0.15 ) ) gone.add( r );
 				dropT = k => gone.has( find( I[ k ] ) );
 				const at = new Map();

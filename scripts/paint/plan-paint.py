@@ -244,23 +244,50 @@ def paved( pts ):
 		m = ( cx == key[ 0 ] ) & ( cy == key[ 1 ] ); S = a.shape[ 0 ]; f = CH / S
 		i = np.clip( ( ( e[ m ] - GE - key[ 0 ] * CH ) / f ).astype( int ), 0, S - 1 ); j = np.clip( ( ( GN + ( key[ 1 ] + 1 ) * CH - nn[ m ] ) / f ).astype( int ), 0, S - 1 )
 		out[ m ] = ( a[ j, i ] == 6 ) | ( a[ j, i ] == 7 )
-	return out
+	return out | dropped( pts ) if IOFF else out
 # the raised pavements and islands the game draws (`sw`: triangles), as a 0.5 m mask per chunk: no painted island where a raised one stands
-SWS = { ( cx, cy ): d[ 'sw' ] for cx, cy, d in RAW if d.get( 'sw' ) }; SWA = {}
+SWS = { ( cx, cy ): d[ 'sw' ] for cx, cy, d in RAW if d.get( 'sw' ) }; SWA = {}; SWO = {}
+# ... less the islands the photo shows as paint (scripts/islands/find.py -> src/islands-off.json): the game drops those, their place is asphalt
+_io = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..', 'src', 'islands-off.json' ); IOFF = collections.defaultdict( list )
+if os.path.exists( _io ):
+	_p = json.load( open( _io ) )[ 'p' ]
+	for k in range( 0, len( _p ), 2 ): IOFF[ ( int( ( _p[ k ] + C.OE - GE ) // CH ), int( ( C.ON - _p[ k + 1 ] - GN ) // CH ) ) ].append( ( _p[ k ], _p[ k + 1 ] ) )
+def swmask( key ):
+	if key not in SWA:
+		m = None; S_ = SWS.get( key ); off = None
+		for sw in ( S_ if isinstance( S_, list ) else [ S_ ] if S_ else [] ):
+			if not isinstance( sw, dict ) or not sw.get( 'v' ) or not sw.get( 'i' ): continue
+			if m is None: m = np.zeros( ( 500, 500 ), np.uint8 )
+			v = np.array( sw[ 'v' ], float ).reshape( -1, 2 ); px = np.stack( [ ( v[ :, 0 ] + C.OE - GE - key[ 0 ] * CH ) / 0.5, ( GN + ( key[ 1 ] + 1 ) * CH - ( C.ON - v[ :, 1 ] ) ) / 0.5 ], 1 )
+			tri = np.array( sw[ 'i' ], int ).reshape( -1, 3 ); cv2.fillPoly( m, [ np.round( px[ t ] ).astype( np.int32 ) for t in tri ], 1 )
+		# an island runs over the chunk's seam: its point may lie in the neighbour, so the neighbours' points are tried too
+		pts_ = [ p for dx in ( -1, 0, 1 ) for dy in ( -1, 0, 1 ) for p in IOFF.get( ( key[ 0 ] + dx, key[ 1 ] + dy ), [] ) ]
+		if m is not None and pts_:
+			_, lab = cv2.connectedComponents( m ); off = np.zeros_like( m )
+			for x, z in pts_:
+				i = int( ( x + C.OE - GE - key[ 0 ] * CH ) / 0.5 ); j = int( ( GN + ( key[ 1 ] + 1 ) * CH - ( C.ON - z ) ) / 0.5 )
+				for di, dj in ( ( 0, 0 ), ( 1, 0 ), ( -1, 0 ), ( 0, 1 ), ( 0, -1 ) ):
+					if 0 <= i + di < 500 and 0 <= j + dj < 500 and lab[ j + dj, i + di ]: off[ lab == lab[ j + dj, i + di ] ] = 1; break
+			m[ off > 0 ] = 0
+		SWA[ key ] = m; SWO[ key ] = off
+		if len( SWA ) > 400: k_ = next( iter( SWA ) ); SWA.pop( k_ ); SWO.pop( k_, None )
+	return SWA[ key ], SWO.get( key )
+def dropped( pts ):
+	"""in an island the game no longer raises"""
+	out = np.zeros( len( pts ), bool )
+	if not IOFF: return out
+	e = pts[ :, 0 ] + C.OE; nn = C.ON - pts[ :, 1 ]; cx = ( ( e - GE ) // CH ).astype( int ); cy = ( ( nn - GN ) // CH ).astype( int )
+	for key in set( zip( cx.tolist(), cy.tolist() ) ):
+		o = swmask( key )[ 1 ]
+		if o is None: continue
+		m = ( cx == key[ 0 ] ) & ( cy == key[ 1 ] ); i = np.clip( ( ( e[ m ] - GE - key[ 0 ] * CH ) / 0.5 ).astype( int ), 0, 499 ); j = np.clip( ( ( GN + ( key[ 1 ] + 1 ) * CH - nn[ m ] ) / 0.5 ).astype( int ), 0, 499 )
+		out[ m ] = o[ j, i ] > 0
+	return out
 def raised( pts ):
 	out = np.zeros( len( pts ), bool )
 	e = pts[ :, 0 ] + C.OE; nn = C.ON - pts[ :, 1 ]; cx = ( ( e - GE ) // CH ).astype( int ); cy = ( ( nn - GN ) // CH ).astype( int )
 	for key in set( zip( cx.tolist(), cy.tolist() ) ):
-		if key not in SWA:
-			m = None; S_ = SWS.get( key )
-			for sw in ( S_ if isinstance( S_, list ) else [ S_ ] if S_ else [] ):
-				if not isinstance( sw, dict ) or not sw.get( 'v' ) or not sw.get( 'i' ): continue
-				if m is None: m = np.zeros( ( 500, 500 ), np.uint8 )
-				v = np.array( sw[ 'v' ], float ).reshape( -1, 2 ); px = np.stack( [ ( v[ :, 0 ] + C.OE - GE - key[ 0 ] * CH ) / 0.5, ( GN + ( key[ 1 ] + 1 ) * CH - ( C.ON - v[ :, 1 ] ) ) / 0.5 ], 1 )
-				tri = np.array( sw[ 'i' ], int ).reshape( -1, 3 ); cv2.fillPoly( m, [ np.round( px[ t ] ).astype( np.int32 ) for t in tri ], 1 )
-			SWA[ key ] = m
-			if len( SWA ) > 400: SWA.pop( next( iter( SWA ) ) )
-		a = SWA[ key ]
+		a = swmask( key )[ 0 ]
 		if a is None: continue
 		m_ = ( cx == key[ 0 ] ) & ( cy == key[ 1 ] )
 		i = np.clip( ( ( e[ m_ ] - GE - key[ 0 ] * CH ) / 0.5 ).astype( int ), 0, 499 ); j = np.clip( ( ( GN + ( key[ 1 ] + 1 ) * CH - nn[ m_ ] ) / 0.5 ).astype( int ), 0, 499 )
@@ -304,7 +331,7 @@ def highway( res, full, ch, ci, hid, kind, clr ):
 	if not hwy.any(): return hwy
 	hwa = np.convolve( np.pad( full[ 'hw' ], 30, 'edge' ), np.ones( 61 ) / 61, 'valid' ) if n > 61 else full[ 'hw' ].astype( float )
 	two = np.array( [ not pcs[ k ][ 'oneway' ] for k in pk ] ); lv = np.array( [ pcs[ k ][ 'type' ] if pcs[ k ][ 'type' ] in ( 1, 2 ) else 0 for k in pk ] )
-	nl = np.array( [ max( 1, pcs[ k ][ 'lanes' ] ) for k in pk ] )
+	nl = np.array( [ max( 1, pcs[ k ][ 'lanes' ] ) for k in pk ] ); revp = np.array( [ bool( ch[ k ][ 1 ] ) for k in pk ] )
 	PL = [ l for l in res[ 'lines' ] if l.get( 'src' ) == 0 and 'kn' in l ]
 	vof = lambda l, u: smooth_v( np.asarray( u, float ) - l[ 'a0' ], l[ 'kn' ] )
 	out = []; done = np.zeros( n, bool ); photo = have_photo( full[ 'q' ] )
@@ -419,6 +446,17 @@ def highway( res, full, ch, ci, hid, kind, clr ):
 				ov[ :k ] = ev[ :k ] + ( outer - ev[ :k ] ) * ramp; ov[ -k: ] = ev[ -k: ] + ( outer - ev[ -k: ] ) * ramp[ ::-1 ]
 				lay( uu, sgn * ov, [ SOLID ] * ( p1 - p0 ), np.zeros( p1 - p0, bool ), 1, side )
 				for i in range( p0, p1 ): pat[ i ] = ( 1.0, 2.0, 0.0, False )
+				# its arrows (road-classes.md, "Arrows in a turn pocket"): only in a pocket that leads to its junction, as traffic runs
+				mid = a + ( p0 + p1 ) // 2; dirn = ( -1 if revp[ mid ] else 1 ) if not two[ mid ] else ( -1 if sgn > 0 else 1 )
+				pp = at( full, uu, sgn * ev ); dj, _ = JBC.query( pp ); j = int( np.argmin( dj ) ); fr = j / max( 1, p1 - p0 - 1 ); fr = fr if dirn > 0 else 1 - fr
+				if fr >= 0.6 and outer - float( np.median( ev ) ) >= 2.6:
+					m_ = 4 if ( sgn > 0 ) == ( dirn < 0 ) else 1
+					if m_ == 1: continue # on the left of its traffic it is the gap to the other carriageway, no lane
+					for back in ( 22, 47 ):
+						i = j - dirn * back
+						if not ( k <= i < p1 - p0 - k ) or ov[ i ] - ev[ i ] < 2.6: continue
+						q_ = at( full, uu[ i:i + 1 ], [ sgn * ( ev[ i ] + ov[ i ] ) / 2 ] )[ 0 ]; i2 = min( i + 1, p1 - p0 - 1 ); t_ = ( at( full, uu[ i2:i2 + 1 ], [ 0.0 ] )[ 0 ] - at( full, uu[ i2 - 1:i2 ], [ 0.0 ] )[ 0 ] ) * dirn
+						res.setdefault( 'parr', [] ).append( ( q_.round( 2 ).tolist(), round( math.atan2( t_[ 0 ], t_[ 1 ] ), 3 ), m_ ) )
 			return pat
 		# edges: one solid line a side over the whole run, where the photo's edge tracks lie (between and past them at their distance
 		# from the lanes' edge); with no edge line in the photo at all, the class's own
@@ -694,6 +732,8 @@ def main():
 	lines = [ l for r in out for l in r[ 'lines' ] ]; quads = [ qd for r in out for qd in r[ 'quads' ] ]
 	global RUNS
 	RUNS = [ x for r in out for x in r.get( 'runs', [] ) ]
+	global PARR
+	PARR = [ x for r in out for x in r.get( 'parr', [] ) ]
 	print( len( lines ), 'lines', len( quads ), 'quads', round( time.time() - t1 ), 's', flush = True )
 	# ---- computed lines stop where another painted carriageway crosses; the 20 m before that are solid ----
 	comp = [ l for l in lines if l[ 'src' ] or l.get( 'hwr' ) ]
@@ -1025,7 +1065,14 @@ def place_arrows( final, quads ):
 			placed.append( q )
 			key = ( int( ( q[ 0 ] + C.OE - GE ) // CH ), int( ( C.ON - q[ 1 ] - GN ) // CH ) )
 			out.append( ( key, q, math.atan2( t[ 0 ], t[ 1 ] ), int( m ) ) )
-	print( len( out ), 'arrows placed, dropped', dict( drop ) )
+	# the rule's arrows in the turn pockets (m + 64: merge-highways.py swaps exactly these); none where the map's own arrow stands
+	npk = 0
+	for q, yaw, m in PARR:
+		q = np.array( q )
+		if any( np.linalg.norm( q - r ) < 9.0 for r in placed ): continue
+		placed.append( q ); npk += 1
+		out.append( ( ( int( ( q[ 0 ] + C.OE - GE ) // CH ), int( ( C.ON - q[ 1 ] - GN ) // CH ) ), q, yaw, int( m ) | 64 ) )
+	print( len( out ), 'arrows placed,', npk, 'of them in turn pockets, dropped', dict( drop ) )
 	return out
 
 def simplify( pts, tol = 0.02 ):
@@ -1078,7 +1125,9 @@ def write( final, quads, arrows ):
 	for qd in quads:
 		m = qd.mean( 0 ); key = ( int( ( m[ 0 ] + C.OE - GE ) // CH ), int( ( C.ON - m[ 1 ] - GN ) // CH ) )
 		if inbox( key ): chunk( key )[ 'q' ].append( cm( qd ) )
+	gt = cKDTree( np.array( [ qd.mean( 0 ) for qd in GQ ] ) ) if GQ else None
 	for key, q, yaw, m in arrows:
+		if m & 64 and gt is not None and gt.query_ball_point( q, 6.0 ): continue # a pocket's arrow in a hatched island: the "pocket" was the gap between two carriageways
 		if inbox( key ): chunk( key ).setdefault( 'a', [] ).extend( cm( q ) + [ int( round( yaw * 1000 ) ), m ] )
 	for qd in GQ: # give-way triangles and island stripes laid by the rule: a ninth number 66 (merge-highways.py swaps exactly these)
 		m = qd.mean( 0 ); key = ( int( ( m[ 0 ] + C.OE - GE ) // CH ), int( ( C.ON - m[ 1 ] - GN ) // CH ) )

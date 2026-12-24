@@ -45,6 +45,13 @@ def inside( sp ):
 names = sorted( set( os.path.basename( f ) for f in glob.glob( NEW + '/q_*.json' ) ) )
 idx = json.load( open( OUT + '/index.json' ) ); packs = set( idx[ 'packs' ] )
 tot = collections.Counter()
+# a pocket long enough for both of its arrows is a turn lane; one with room for the near arrow only (under 62 m) is mostly a bus bay
+# beside a junction: its arrow is left out. Pairs are looked for over the whole plan (a pocket runs over a chunk's seam)
+RA = []
+for name in names:
+	for c_ in json.load( open( NEW + '/' + name ) ).values():
+		A_ = c_.get( 'a', [] ); RA += [ ( A_[ k ], A_[ k + 1 ] ) for k in range( 0, len( A_ ), 4 ) if A_[ k + 3 ] & 64 ]
+paired = lambda x, z: any( 1500 ** 2 < ( x - a ) ** 2 + ( z - b ) ** 2 < 3500 ** 2 for a, b in RA )
 for name in names:
 	new = json.load( open( NEW + '/' + name ) ); o = OUT + '/' + name; old = json.load( open( o ) ) if os.path.exists( o ) else {}
 	out = {}
@@ -75,9 +82,16 @@ for name in names:
 		# give-way triangles and island stripes of the rule (a ninth number 66): the old ones go, the fresh plan's come
 		c[ 'q' ] = [ q for q in c.get( 'q', [] ) if not ( len( q ) > 8 and q[ 8 ] == 66 ) ] + [ q for q in new.get( key, { 'q': [] } ).get( 'q', [] ) if len( q ) > 8 and q[ 8 ] == 66 ]
 		tot[ 'rule_quads' ] += sum( 1 for q in c[ 'q' ] if len( q ) > 8 and q[ 8 ] == 66 )
+		# the rule's arrows in turn pockets (m + 64): the old ones go, the fresh plan's come, none within 9 m of an arrow that stays
+		A = c.get( 'a', [] ); keep = [ A[ k:k + 4 ] for k in range( 0, len( A ), 4 ) if not A[ k + 3 ] & 64 ]
+		NA = new.get( key, {} ).get( 'a', [] )
+		for k in range( 0, len( NA ), 4 ):
+			if NA[ k + 3 ] & 64 and paired( NA[ k ], NA[ k + 1 ] ) and not any( ( a_[ 0 ] - NA[ k ] ) ** 2 + ( a_[ 1 ] - NA[ k + 1 ] ) ** 2 < 900 ** 2 for a_ in keep ): keep.append( NA[ k:k + 4 ] ); tot[ 'pocket_arrows' ] += 1
+		if keep: c[ 'a' ] = [ v for a_ in keep for v in a_ ]
+		elif 'a' in c: del c[ 'a' ]
 		c[ 'l' ] = L
 		if c[ 'l' ] or c[ 'q' ] or c.get( 'a' ) or c.get( 'c' ): out[ key ] = c
 	if out and not DRY: open( o, 'w' ).write( json.dumps( out, separators = ( ',', ':' ) ) ); packs.add( name[ : -5 ] )
 	tot[ 'packs' ] += 1
 if not DRY: idx[ 'packs' ] = sorted( packs ); json.dump( idx, open( OUT + '/index.json', 'w' ), separators = ( ',', ':' ) )
-print( 'packs', tot[ 'packs' ], '| old line taken out of the corridors', round( tot[ 'old_m_out' ] / 1000, 1 ), 'km | highway lines laid', tot[ 'new_lines' ], '| give-way triangles and island stripes', tot[ 'rule_quads' ], '| packs now', len( packs ) )
+print( 'packs', tot[ 'packs' ], '| old line taken out of the corridors', round( tot[ 'old_m_out' ] / 1000, 1 ), 'km | highway lines laid', tot[ 'new_lines' ], '| give-way triangles and island stripes', tot[ 'rule_quads' ], '| pocket arrows', tot[ 'pocket_arrows' ], '| packs now', len( packs ) )

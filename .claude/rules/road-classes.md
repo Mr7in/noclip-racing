@@ -3,6 +3,8 @@ paths:
   - "scripts/paint/plan-paint.py"
   - "scripts/paint/merge-highways.py"
   - "scripts/health/road-paint.py"
+  - "scripts/islands/**"
+  - "src/islands-off.json"
 ---
 
 # Road classes: the constitution's chapter on roads (Martin, 23 Dec 2026)
@@ -133,3 +135,28 @@ junction's corners are lanes too, for turning off the main road and onto it; the
   edge line over 15 m at both ends. A bay away from any junction (bus stop, lay-by) keeps its solid edge.
 - **Not done:** arrows in a pocket, a pocket the map did not draw as asphalt (the photo shows one, the mesh does not), a left-turn lane
   in the middle of the road (the centre lines are still read from the photo there).
+
+## Islands the map raised; arrows in a turn pocket (24 Dec 2026, evening)
+- **Islands that are only paint.** The base map's traffic islands come in as raised paving on a kerb (`sw`), often with OSM's paved
+  area (`a`, type 1 / 2) over the same place. Out of town many are a hatched patch of the lanes' own asphalt (Hüüru: a 52 m2 sett strip
+  between the carriageways where the photo has hatching). `python3 scripts/islands/find.py` (10 min, needs the photo sheets) takes
+  every piece of raised pavement of 4 .. 900 m2 that stands in a marked road's own width or has carriageways passing on two sides
+  (2 444 candidates), reads the 10 cm photo under it and beside it in the lanes, and lists it in `src/islands-off.json` when its
+  surface, white paint apart, is the lanes' asphalt: lightness within 6 (Lab L, 0..255), colour within 5, even (std 10 at most), 400 m2
+  at most. 343 islands. `.cache/islands/sheet-NN.jpg` shows every candidate with its numbers, sorted by lightness: look there
+  before changing a threshold. Darker pieces (grass verge) and paler ones (concrete, a real island) stay.
+- **The game** (roads.js `ISL_OFF`, `islOff`, `islTris`, `islArea`): a listed piece and its kerb are not built, the paved area with the
+  point in it is not drawn, the ground class under it is asphalt. **The planner** (`swmask`, `dropped`): the place counts as paved and
+  not raised, so `islands()` hatches it. Order after a new list: find.py, then the plan, then merge-highways.py.
+- **Arrows in a turn pocket** (`pockets`): a pocket that leads to its junction (the junction box lies in the last 40 % of it as
+  traffic runs: right-hand traffic on a two-way road, the way's own direction on a one-way one) gets right-turn arrows 22 m and 47 m
+  before the junction, in the middle between the dashed edge and the outer line, where the pocket is 2.6 m+ wide. A pocket after its
+  junction (the lane for joining) gets none. None on the left of the traffic (that "pocket" is the gap to the other carriageway), none
+  within 6 m of a hatched island's stripe, none within 9 m of an arrow of the map. In the packs they carry m + 64; merge-highways.py
+  swaps exactly those. arrowShape reads only bits 1, 2, 4.
+  merge-highways.py keeps an arrow only with its pair 15 .. 35 m away: a pocket with room for the near arrow alone (under 62 m) is
+  mostly a bus bay beside a junction (seen at 521525, 6576539: "BUS" on the photo). 84 arrows on the map, 876 rule quads (453 stripes).
+- Checked from above beside the photo: Hüüru (the sett strip is gone, the hatching lies where the photo has it) and four listed
+  islands picked at random (no paving left in the road). The arrows were too small to judge in those pictures: not checked by eye.
+- **Not done:** the dashed edge and outer line of a "pocket" on the median side of a one-way carriageway are still laid; left-turn
+  lanes in the road's middle; an island with trees' shadow over it in the photo (uneven) stays raised.
