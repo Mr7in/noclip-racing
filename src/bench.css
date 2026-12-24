@@ -53,3 +53,9 @@ body.nrw #v-modes .bntab .lbr b .bn-sub { display:block !important; }
 #bench-res .br-sec small { color:var(--ui-dim,#9aa0aa); font:600 .72rem/1.2 var(--ui-body,sans-serif); text-transform:uppercase; letter-spacing:.04em; }
 #bench-res .br-sec > :nth-child(5n+1) { text-align:left; font-family:var(--ui-body,sans-serif); }
 #bench-res .br-sec b.worst { color:var(--ui-focus,#f5b041); }
+
+/* your own runs under the board of devices (24 Dec 2026) */
+#v-modes .bn-h { margin:1.4rem 0 .5rem; }
+#v-modes .bnruns .lbr i.up { color:#3ecf6a; font-style:normal; }
+#v-modes .bnruns .lbr i.dn { color:#e0442e; font-style:normal; }
+#v-modes .bnruns .lbr:not(.mine) { opacity:.72; }

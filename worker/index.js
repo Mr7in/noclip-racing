@@ -31,6 +31,7 @@
 //   POST /api/ev       { pid, sid, device, input, lang, ev: [ [ name, a, b, n, v ] ] }  -> 204   anonymous game events
 //   POST /api/bench    { pid, tier, ver, avg, low, w, h, gpu, dev, ... } (Bearer optional) -> { ok, pts, rank, n }   a benchmark run (src/bench.js)
 //   GET  /api/bench?tier=0..4[&dev=][&pid=]                 (Bearer optional) -> { rows, n, me }   the board of devices for a level
+//   GET  /api/bench/runs?ver=[&pid=]                        (Bearer) -> { runs }   every run of the asker's devices on one drive
 //   GET  /api/perf/floor                                    -> { limit, ok, devices: [ { name, tier, gpu, p99, low, avg, stalls, at, ok } ] }   the 60 FPS floor (map constitution)
 
 import { sendMail } from './email.js';
@@ -1816,6 +1817,22 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 		const mine = pid || uid ? await env.DB.prepare( `${base} select r.rank, r.pts, r.avg, r.low from r where r.pid = ?4 or (?5 <> '' and r.user_id = ?5) order by r.rank limit 1` ).bind( ver, tier, dev, pid, uid ).first() : null;
 		const n = results.length ? results[ 0 ].n : 0;
 		return json( { tier, ver, n, rows: results.map( r => ( { rank: r.rank, username: r.username || '', dev: r.dev, gpu: r.gpu, w: r.w, h: r.h, avg: r.avg, low: r.low, pts: r.pts, mine: !! r.mine } ) ), me: mine ? { rank: mine.rank, pts: mine.pts, avg: mine.avg, low: mine.low } : null } );
+
+	},
+
+	// Every run of one drive by the asker's own devices, newest first (Martin, 24 Dec 2026: the board showed one row a device, its best, so he could
+	// not tell whether a new number was better or worse than before): ?ver=[&pid=] -> { runs: [ { id, pid, tier, dev, gpu, w, h, hz, avg, low, p99, stalls, pts, at } ] }
+	// His devices are this browser's pid and every pid that has a board row under his account (a run row itself holds no account).
+	async 'GET /api/bench/runs'( request, env ) {
+
+		const q = new URL( request.url ).searchParams;
+		const ver = q.get( 'ver' ) ? num( q.get( 'ver' ), 1, 99 ) : BENCH_VER, pid = q.get( 'pid' ) || '';
+		if ( pid && ! /^[a-z0-9]{4,16}$/.test( pid ) ) throw new ApiError( 'bad_request' );
+		const me = await robotUser( env, request );
+		await benchTable( env );
+		const { results } = await env.DB.prepare( `select id, pid, tier, dev, gpu, w, h, hz, avg, low, p99, stalls, pts, at from bench_run
+			where ver = ?1 and (pid = ?2 or pid in (select pid from bench where user_id = ?3)) order by at desc limit 120` ).bind( ver, pid, me.id ).all();
+		return json( { ver, runs: results } );
 
 	},
 

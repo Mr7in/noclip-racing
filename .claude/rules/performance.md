@@ -685,3 +685,14 @@ modules whose answers were closures made beside their meshes, with ( world, scen
 - Now (main.js, by the renderer): `webglcontextlost` writes the event `gl | lost | <bench state, metres, level, size, programs, geometries, textures>`,
   shows a notice and reloads the page once; a second loss within two minutes leaves the notice with a button.
 - Next: which programs link on the frame at Täis in the first 30 s of Läbi linna (they are not warmed), and warm them behind the loading screen.
+
+## The board shows every run of your own (24 Dec 2026, evening)
+- Martin: "mul pole õrna aimu, kas see skoor 19243 on hea või halb, ja kõik mu eelmised testid, ma siin edetabelis ei näe neid". The board had one
+  row a device (table `bench`, its best); every run was in `bench_run` all along (23 rows since 15 Dec).
+- `GET /api/bench/runs?ver=[&pid=]` (ROBOT_USERS): the runs of this browser's pid and of every pid with a board row under the account, one drive
+  (`ver`), all levels. main.js `benchBoard` lists them under the devices as "Sinu sõidud": this level's first, newest first, p99 and frames over
+  100 ms, and the change in points from the run before on the same device and level. Checked headless with his six rows of Läbi linna (the
+  endpoint's SQL run on D1 by hand); not seen in his browser.
+- His desktop's third run of Läbi linna (bench_run 23, 20:27): 134 FPS, 1 % low 26.2, p99 18.6 ms, 10 frames over 100 ms, 19 243 p (the morning's:
+  73, 6.3, 35.8, 18, 10 070; that one ran with the screen at 80 Hz, so its average is capped, the lows and p99 compare). The context was not lost.
+  Longest frames: 1.14 s at 6.5 s and 0.97 s at 16.4 s (programs linked in the frame), 0.5 s at 75 s, 0.4 s four times.

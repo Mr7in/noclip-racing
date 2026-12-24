@@ -9051,6 +9051,35 @@ async function benchBoard( tab, side, filt, tier ) {
 
 	}
 
+	// Your own runs of this drive, every one, newest first (Martin, 24 Dec 2026: "mul pole õrna aimu, kas see skoor on hea või halb, ja kõik mu
+	// eelmised testid, ma siin edetabelis ei näe neid"). All his devices and levels, this level's first; each row says how it stands to the run before
+	// it on the same device and level.
+	account.benchRuns( bench.ver, benchPid() ).then( H => {
+
+		if ( gen !== benchGen || ! H || ! H.runs.length ) return;
+		const prev = new Map(), runs = H.runs.slice().reverse(); // oldest first, to find each run's predecessor
+		for ( const r of runs ) { const k = r.pid + ':' + r.tier; r.prev = prev.get( k ) || null; prev.set( k, r ); }
+		runs.reverse(); runs.sort( ( a, b ) => ( a.tier === tier ? 0 : 1 ) - ( b.tier === tier ? 0 : 1 ) || b.at - a.at );
+		tab.append( mkEl( 'div', 'bn-h ui-label', t( 'Sinu sõidud' ) + ' | ' + runs.length ) );
+		const sh = mkEl( 'div', 'lbtab bntab bnruns' ), hd = mkEl( 'div', 'lbtab-h' ); tab.append( sh );
+		[ '', t( 'Sõit' ), t( 'p99 | üle 100 ms' ), 'FPS', '1% low', t( 'Punktid' ) ].forEach( ( h, i ) => hd.append( mkEl( 'span', 'h' + i, h ) ) ); sh.append( hd );
+		const two = n => String( n ).padStart( 2, '0' );
+		for ( const r of runs ) {
+
+			const d = new Date( r.at ), when = `${two( d.getDate() )}.${two( d.getMonth() + 1 )} ${two( d.getHours() )}:${two( d.getMinutes() )}`;
+			const k = r.prev ? Math.round( ( r.pts / r.prev.pts - 1 ) * 100 ) : null;
+			const b = mkEl( 'div', 'lbr' + ( r.tier === tier ? ' mine' : '' ) );
+			const nm = mkEl( 'b', '', when + ' | ' + t( TIER_NAMES[ r.tier ] ) );
+			nm.append( mkEl( 'small', 'bn-sub', `${r.gpu.replace( /^(NVIDIA GeForce |Intel\(R\) |AMD )/, '' ).slice( 0, 28 )} | ${r.w}×${r.h}` + ( k === null ? '' : ' | ' + ( k > 0 ? '+' : '' ) + k + ' % ' + t( 'eelmisest' ) ) ) );
+			b.append( mkEl( 'i', k === null || ! k ? '' : k > 0 ? 'up' : 'dn', k === null || ! k ? '–' : k > 0 ? '▲' : '▼' ), nm,
+				mkEl( 'span', '', ( r.p99 == null ? '–' : r.p99.toFixed( 1 ) + ' ms' ) + ' | ' + ( r.stalls == null ? '–' : r.stalls ) ),
+				mkEl( 'u', '', Math.round( r.avg ) ), mkEl( 'u', '', Math.round( r.low ) ), mkEl( 'em', '', fmtPts( r.pts ).replace( ' p', '' ) ) );
+			sh.append( b );
+
+		}
+
+	} );
+
 	const card = mkEl( 'div', 'lbme ui-tile' );
 	card.append( mkEl( 'span', 'ui-label', t( 'Sinu seade' ) + ' | ' + t( TIER_NAMES[ tier ] ) ) );
 	const big = mkEl( 'div', 'big' ); big.append( mkEl( 'b', '', G.me ? G.me.rank + '.' : '–' ), mkEl( 'span', '', G.me ? fmtPts( G.me.pts ) : `${G.n} ${t( 'seadet' )}` ) ); card.append( big );
@@ -9700,7 +9729,7 @@ function frame( now ) {
 selectCar( S.car );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { openBench, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks
