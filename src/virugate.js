@@ -2,23 +2,13 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { stagger } from './reveal.js';
-
-// The Viru gate (Kaardipatrull mxmdvche, 17 Dec 2026: "Viru tänava algus on teistsugune, vaata pilte"): the two round towers
-// with their red tiled cone roofs that stand either side of Viru tänav where it enters the Old Town were missing (the city's
-// building model has no such shapes there; the square ran straight into the street). Measured on the 1 m lidar (sheet 588542):
-// the square at 7.0 m, the north tower's eaves ~11 m over it and its apex 16 m, the south one's 10.5 / 15 m, both 2.9..3.0 m
-// in radius; the street between them (8.8 m clear) and the 2.4 m path south of the south tower stay free. Solid for the car.
-const TOWERS = [
-	{ x: 576.0, z: 5.3, r: 2.9, eave: 11.0, apex: 16.0 },
-	{ x: 573.4, z: 20.0, r: 3.0, eave: 10.5, apex: 15.0 },
-];
+import { TOWERS } from './virugate-rules.js';
+export { clearAt } from './virugate-rules.js';
 // the flower stalls (Viru väravate lilleturg): one red-roofed row against the terrace wall south-east of the gate, x 581..643 (2023
 // photo: the roof band; its front laid 0.15 m in front of the game's terrace wall face, measured by rays). Bays of 2.5 m, open
 // fronts with flowers, the roof rising from 2.7 m at the front (0.6 m overhang) to 3.4 m at the back.
 const STALLS = { a: [ 581, 21.73 ], b: [ 643, 17.67 ], off: - 0.15, depth: 3.6, eave: 2.7, back: 3.4, bay: 2.5 };
 const CX = 575, CZ = 12, NEAR = 700, SHOW = 1600;
-
-export const clearAt = ( x, z ) => TOWERS.some( T => Math.hypot( x - T.x, z - T.z ) < T.r + 0.6 ); // no lamps, benches or trees in a tower
 
 // one stall bay: a green fascia with the name band, the open front with buckets of flowers, a counter
 function bayTex() {

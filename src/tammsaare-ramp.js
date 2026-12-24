@@ -3,15 +3,8 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { stagger } from './reveal.js';
 import { DECK_LEVELS } from './roads.js';
-
-// The footbridge over Tammsaare tee and its spiral ramp (Kaardipatrull mxjky4q9, 17 Dec 2026: "viadukt ja jooned on vale").
-// The real bridge crosses level at 34.0 m (1 m lidar, sheet 585541, the road under it at 27.5) and lands on the north side on an
-// oval ramp: an earth mound inside a low inner parapet, a 3.5 m band of red paving between it and a high outer concrete wall,
-// running from the bridge (south-east) west, round the north and down to the ground at the north-east opening, and a flight
-// of stairs on the east side from the bridge straight down to the same opening (2023 photo, 10 cm). The map has only the
-// ring path on the ground, and the deck's last 8 m dived 6 m down into it (a dark slope). Measured on the photo:
-// outer wall's face an ellipse 17.0 x 11.2 m round (-791.4, 3794.5), the mound's edge 13.75 x 6.9 m round (-791.3, 3794.1).
-const C = [ - 791.4, 3794.5 ], AO = 17.0, BO = 11.2;
+import { C, AO, BO, so } from './tammsaare-ramp-rules.js';
+export { ownAt, clearAt } from './tammsaare-ramp-rules.js';
 const CI = [ - 791.3, 3794.1 ], AI = 13.75, BI = 6.9;
 const Y_TOP = 34.0, MOUND = 33.0;
 // angles in degrees, x = cos, z = sin (z runs south): the bridge meets the ring at 57.7, the ramp runs on through the south and
@@ -20,13 +13,8 @@ const Y_TOP = 34.0, MOUND = 33.0;
 const J = 57.7, RE = 296, SB = - 10, OPEN = [ 296, 350 ], LAND = 8; // a level landing as wide as the bridge (+-8 deg) where it meets the ring
 const JOINT = [ - 782.6, 3803.8 ];
 const NEAR = 600, SHOW = 1400;
-
-const so = ( x, z ) => Math.hypot( ( x - C[ 0 ] ) / AO, ( z - C[ 1 ] ) / BO );
 const si = ( x, z ) => Math.hypot( ( x - CI[ 0 ] ) / AI, ( z - CI[ 1 ] ) / BI );
 const thetaOf = ( x, z ) => { let t = Math.atan2( ( z - C[ 1 ] ) / BO, ( x - C[ 0 ] ) / AO ) * 180 / Math.PI; while ( t < - 64 ) t += 360; while ( t >= 296 ) t -= 360; return t; };
-
-export const ownAt = ( x, z ) => so( x, z ) < 1;
-export const clearAt = ( x, z ) => so( x, z ) < 1.08; // no lamps, benches, trees or hedges on the ramp
 
 // the bridge stays level to the ring (the map's last points went down to the road)
 DECK_LEVELS.push( ( f, kind ) => {

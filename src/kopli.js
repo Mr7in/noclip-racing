@@ -5,6 +5,8 @@ import { coneGeometry } from './airport.js';
 import { buildVigur, kickH, corridor } from './vigur.js';
 import { SEA_LEVEL } from './roads.js';
 import { COURSE, coursePath, kopliTracks, HALL, h, toH, SHIP, sh, toShip, deckY, inAir, q, QU, QN, K_ON, K_OFF, DOCK } from './kopli-course.js';
+import { YARD, inHall, TIP, BUILD_R, SHOW_R } from './kopli-rules.js';
+export { kopliClear } from './kopli-rules.js';
 
 // The tip of the Kopli peninsula (Martin, 22 Dec 2026: "build the peninsula out: BLRT's yard, a shipyard with warehouses,
 // production halls and tanks; cargo ships at the quay; a gymkhana between and inside the halls, a jump onto a ship's deck and
@@ -24,7 +26,6 @@ import { COURSE, coursePath, kopliTracks, HALL, h, toH, SHIP, sh, toShip, deckY,
 // Physics hooks wrap world.ground / surface / treesNear / closest like bussipark.js.
 
 export { kopliTracks };
-const YARD = new THREE.Vector2( - 4930, - 2790 ), TIP = new THREE.Vector2( - 5200, - 3400 ), BUILD_R = 750, SHOW_R = 1700;
 const STEEL = 0x8c9196, DARK = 0x2c2e31, YELLOW = 0xf2c014, WALL = 0xb4bec8, ROOF = 0x5a7ca6, CRANE = 0xe2b21c, RUST = 0x7d4a36, TANK = 0xeceeea, PLATE = 0x4f5459;
 
 // the map's block of the plate hall, all of it: a prism (world.js closes a box cut with a ceiling and side walls)
@@ -49,14 +50,9 @@ const CRANES = [ [ ...q( 146, 9.5 ), - QN[ 0 ], - QN[ 1 ] ], [ ...q( 180, 9.5 ),
 
 // the floating dock in the south basin (the western of BLRT's two in the photo): middle, the way its length runs, length, width
 export { DOCK };
-
-// the course's lane and a metre either side: no street furniture or tree of the map stands in it (main.js placeClear)
-let clearFn = null;
-export function kopliClear( x, z ) { if ( Math.abs( x - YARD.x ) > 400 || Math.abs( z - YARD.y ) > 330 ) return false; return ( clearFn || ( clearFn = corridor( [ coursePath() ], 5.5 ) ) )( x, z ) || inHall( x, z, 2 ); }
 // no parked car of the map on the course or in the hall
 let outFn = null;
 export function kopliKeepOut( x, z ) { if ( Math.abs( x - YARD.x ) > 400 || Math.abs( z - YARD.y ) > 330 ) return false; return ( outFn || ( outFn = corridor( [ coursePath() ], 8.5 ) ) )( x, z ) || inHall( x, z, 4 ); }
-function inHall( x, z, m = 0 ) { const [ a, c ] = toH( x, z ); return Math.abs( a ) < HALL.half + m && Math.abs( c ) < HALL.hw + m; }
 
 function canvasTex( wd, hh, draw ) {
 

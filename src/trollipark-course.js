@@ -3,7 +3,7 @@
 // Frame: f( a, b ), square to the halls: a metres east-north-east, b metres south-south-east from the middle of the big hall. Free ground:
 // the yard between the halls (b -72..-32, a -48..60), the lane along the big hall (a 49..67), a grass verge (a 68..77, b -84..47), the lane
 // behind it (a 79..104, b -92..47).
-import { kicker } from './vigur.js';
+import { kicker } from './vigur-rules.js';
 import { smoothPath, bussiparkTracks } from './bussipark-course.js';
 
 const O = [ - 1690, 545 ], A = [ 0.842, - 0.5395 ], B = [ 0.5395, 0.842 ];

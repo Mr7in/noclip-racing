@@ -5,6 +5,7 @@ import { buildFlags } from './flags.js';
 import { rubberStrip } from './racingline.js';
 import { TYRE_H } from './raceway.js';
 import { stackPost } from './tyrescatter.js';
+import { kartRules } from './kart-rules.js';
 
 const hash0 = ( a, b ) => { const h = Math.sin( a * 12.9898 + b * 78.233 ) * 43758.5453; return h - Math.floor( h ); };
 // gravel: pale, grainy, no sheen
@@ -31,23 +32,16 @@ export const gravelMat = pale => pale ? new THREE.MeshLambertMaterial( { map: ca
 // Since LaitseRallyPark (19 Dec 2026) the data may also carry: `sf` the surface per metre (1 asphalt, 3 gravel: its own ribbon, no edge lines),
 // `up` + `yo` + `bridge` for a lap that crosses itself on a viaduct: the deck leg has its own raster (`RASU`), the two legs' heights at the
 // crossing are the data's (`yo`: metre, height, weight against the terrain), and `lane( x, z, yRef )` picks the leg by height.
-export function kartTrack( D, O ) {
+export function kartTrack( D, O, K = kartRules( D, !! O.level ) ) {
 
-const n = D.P.length, STEP = D.len / n;
+const { n, STEP, KW, HD, NX, NZ, W1, half, pt, UP, X0, Z0, X1, Z1 } = K; // the lap's geometry and its raster: src/kart-rules.js
+
 const RIB = 0.06;  // the track's top over the terrain
 const SKIRT = 0.45; // the asphalt's edge runs down to the ground over this much
 const BANK = 1.2; // (a place with its own ground) the track's edge meets the bank beside it over this much
-const KW = 1.0;    // kerb width, all of it outside the asphalt's edge
 const idle = () => new Promise( r => setTimeout( r, 0 ) );
 const hash = ( a, b ) => { const h = Math.sin( a * 12.9898 + b * 78.233 ) * 43758.5453; return h - Math.floor( h ); };
 
-// heading ( sin, cos ) and left normal ( cos, - sin ) per point
-const HD = D.P.map( ( _, i ) => { const a = D.P[ ( i + n - 1 ) % n ], b = D.P[ ( i + 1 ) % n ]; return Math.atan2( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ); } );
-const NX = HD.map( h => Math.cos( h ) ), NZ = HD.map( h => - Math.sin( h ) );
-const W1 = i => ( ( i % n ) + n ) % n;
-const half = ( i, side ) => ( side > 0 ? D.hl : D.hr )[ W1( i ) ];
-const pt = ( i, o ) => { const k = W1( i ); return [ D.P[ k ][ 0 ] + NX[ k ] * o, D.P[ k ][ 1 ] + NZ[ k ] * o ]; };
-const UP = new Uint8Array( n ); if ( D.up ) for ( let k = 0; k < D.up[ 1 ]; k ++ ) UP[ W1( D.up[ 0 ] + k ) ] = 1; // the leg on the viaduct and its ramps
 const YO = new Map(); if ( D.yo ) for ( const [ i, y, w ] of D.yo ) YO.set( i, [ y, w ] );
 const SF = D.sf || null;
 let WORLD = null;
@@ -75,64 +69,8 @@ for ( const k of D.kerbs ) for ( let q = 0; q < k.m; q ++ ) KT[ k.side ][ W1( k.
 // over the track's top, e metres beyond the edge
 const kerbH = ( i, side, e ) => { const t = KT[ side ][ i ]; return ! t || e < 0 || e > KW ? 0 : e < 0.3 ? 0.012 + ( t - 0.012 ) * e / 0.3 : t; };
 
-// ---- which metre of the lap a place belongs to: a half metre raster over the site, made once ----
-const CELL = 0.5, PAD = 17;
-const X0 = Math.min( ...D.P.map( p => p[ 0 ] ) ) - PAD, Z0 = Math.min( ...D.P.map( p => p[ 1 ] ) ) - PAD;
-const X1 = Math.max( ...D.P.map( p => p[ 0 ] ) ) + PAD, Z1 = Math.max( ...D.P.map( p => p[ 1 ] ) ) + PAD;
-const RW = Math.ceil( ( X1 - X0 ) / CELL ), RH = Math.ceil( ( Z1 - Z0 ) / CELL );
-let RAS = null, RASU = null;
-function raster() { RAS = fill( i => ! UP[ i ] ); if ( D.up ) RASU = fill( i => UP[ i ] ); }
-function fill( pick ) {
-
-	const RAS = new Int16Array( RW * RH ).fill( - 1 );
-	const best = new Float32Array( RW * RH ).fill( 1e9 ), R = 16;
-	for ( let i = 0; i < n; i ++ ) {
-
-		if ( ! pick( i ) ) continue;
-		const [ x, z ] = D.P[ i ], sx = - NZ[ i ], sz = NX[ i ]; // along: ( sin h, cos h )
-		const a0 = Math.max( 0, Math.floor( ( x - R - X0 ) / CELL ) ), a1 = Math.min( RW - 1, Math.ceil( ( x + R - X0 ) / CELL ) );
-		const b0 = Math.max( 0, Math.floor( ( z - R - Z0 ) / CELL ) ), b1 = Math.min( RH - 1, Math.ceil( ( z + R - Z0 ) / CELL ) );
-		for ( let b = b0; b <= b1; b ++ ) for ( let a = a0; a <= a1; a ++ ) {
-
-			const dx = X0 + ( a + 0.5 ) * CELL - x, dz = Z0 + ( b + 0.5 ) * CELL - z, al = Math.abs( dx * sx + dz * sz );
-			if ( al > 1.6 ) continue;
-			const o = dx * NX[ i ] + dz * NZ[ i ], e = Math.abs( o ) - half( i, o > 0 ? 1 : - 1 );
-			const d = Math.max( e, - 1 ) * 4 + al + Math.abs( o ) * 0.01; // the leg whose asphalt is nearest, then the metre right beside it
-			if ( e < 9 && d < best[ b * RW + a ] ) { best[ b * RW + a ] = d; RAS[ b * RW + a ] = i; }
-
-		}
-
-	}
-
-	return RAS;
-
-}
-
-// { i, side, e }: the metre of the lap, the side, metres beyond the asphalt's edge (negative: on it); null: nowhere near
-const HIT = { i: 0, side: 1, e: 0 }, HITU = { i: 0, side: 1, e: 0 };
-function look( R, H, x, z ) {
-
-	const i = R[ Math.min( RH - 1, Math.floor( ( z - Z0 ) / CELL ) ) * RW + Math.min( RW - 1, Math.floor( ( x - X0 ) / CELL ) ) ];
-	if ( i < 0 ) return null;
-	const dx = x - D.P[ i ][ 0 ], dz = z - D.P[ i ][ 1 ], o = dx * NX[ i ] + dz * NZ[ i ], al = - dx * NZ[ i ] + dz * NX[ i ];
-	const side = o > 0 ? 1 : - 1, j = W1( i + ( al > 0 ? 1 : - 1 ) ), f = Math.min( 1, Math.abs( al ) / STEP );
-	H.i = i; H.side = side; H.e = Math.abs( o ) - ( half( i, side ) * ( 1 - f ) + half( j, side ) * f );
-	return H;
-
-}
-// yRef: the height the asker stands at. Where the lap crosses itself the deck is the answer unless yRef lies clearly under it.
-function lane( x, z, yRef ) {
-
-	if ( x <= X0 || x >= X1 || z <= Z0 || z >= Z1 ) return null;
-	if ( ! RAS ) raster();
-	const a = look( RAS, HIT, x, z );
-	if ( ! RASU ) return a;
-	const b = look( RASU, HITU, x, z );
-	if ( ! b || b.e > KW + 0.4 ) return a;
-	if ( ! a || a.e > 1.5 ) return b;
-	return yRef !== undefined && yRef < yOf( b.i, x, z ) - 1.6 ? a : b;
-
-}
+// which metre of the lap a place belongs to (K.lane). yRef: the height the asker stands at. Where the lap crosses itself the deck is the answer unless yRef lies clearly under it.
+const lane = ( x, z, yRef ) => K.lane( x, z, yRef, yOf );
 
 const L = {
 	T: { P: D.P, hd: HD, n, len: D.len }, gates: D.gates, kerbs: D.kerbs, tyres: [], walls: [], boards: [], poles: [], tents: [], cars: [], lorries: [], misc: [], cones: [],
@@ -189,24 +127,17 @@ return class extends Tabasalu {
 	}
 
 	buildGrid() {}
-	covers( x, z ) { const h = lane( x, z ); return !! h && h.e < 1.5; } // the map's own raceway road under it is not drawn
+	covers( x, z ) { return K.covers( x, z ); } // the map's own raceway road under it is not drawn
 	// for roads.js (`roads.over`): the map's paved areas (a car park under Õismäe's track) are left out under the track's asphalt. Draped on other grids the two
 	// crossed a cm over, a cm under and the car park showed through the track in patches (flat.py, 21 Dec 2026: 960 m2 at -6544,3357)
-	get over() {
-
-		return this._over || ( this._over = {
-			near: flat => { let a = Infinity, b = - Infinity, c = Infinity, d = - Infinity; for ( let k = 0; k < flat.length; k += 2 ) { a = Math.min( a, flat[ k ] ); b = Math.max( b, flat[ k ] ); c = Math.min( c, flat[ k + 1 ] ); d = Math.max( d, flat[ k + 1 ] ); } return b > X0 && a < X1 && d > Z0 && c < Z1; },
-			at: ( x, z ) => { const h = lane( x, z ); return !! h && h.e < 0.25; }
-		} );
-
-	}
-	site( x, z ) { const h = lane( x, z ); return !! h && h.e < 1.5; }
+	get over() { return K.over; }
+	site( x, z ) { return K.site( x, z ); }
 	// no map trees on the track, its kerbs or in the tyres. Street furniture (m 8): the map has the rows of tyres as 250 m of fence
 	// panels 4 to 7 m beside the asphalt; the tyres are built here, so the panels go
 	// where the map's own streets must not raise or cut the ground (O.level; roads.js `level`): the map sinks its raceway road under the viaduct by 2.5 m and
 	// lifts the one over it; the track lies on the terrain and its own heights. 1 on the track, 0 from 12 m off its edge.
-	level( x, z ) { if ( ! O.level ) return 0; const h = lane( x, z ); if ( ! h ) return 0; const t = Math.min( 1, Math.max( 0, ( 12 - h.e ) / 8 ) ); return t * t * ( 3 - 2 * t ); }
-	clear( x, z, m = 3 ) { const h = lane( x, z ); return !! h && h.e < m; }
+	level( x, z ) { return K.level( x, z ); }
+	clear( x, z, m = 3 ) { return K.clear( x, z, m ); }
 	// i: the lap's metre when the asker knows it; else the leg nearest in height to the last answer (things laid along the lap ask in order)
 	trackY( x, z, i ) {
 

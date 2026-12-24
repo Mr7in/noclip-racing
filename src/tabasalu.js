@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildCar, carModelsReady } from './car.js';
 import { coneGeometry } from './airport.js';
 import { layout, at, headingAt, STEP, HALF, PAVED, ISLANDS } from './tabasalu-layout.js';
+import { band } from './tabasalu-rules.js';
 import { buildFlags, tickFlags } from './flags.js';
 import { Batch, item, fall } from './knock.js';
 import { planLine, rubberStrip } from './racingline.js';
@@ -144,25 +145,21 @@ export class Tabasalu {
 	// the grid of centre line points, 8 m cells, for the nearest-distance question of the surface hook
 	buildGrid() {
 
-		this.grid = new Map();
-		const T = this.L.T;
-		for ( let i = 0; i < T.n; i ++ ) { const p = T.P[ i ], k = Math.floor( p[ 0 ] / 8 ) + ',' + Math.floor( p[ 1 ] / 8 ); let c = this.grid.get( k ); if ( ! c ) this.grid.set( k, c = [] ); c.push( p ); }
+		this.band = band( this.L.T ); this.grid = this.band.grid; // src/tabasalu-rules.js
 
 	}
 
 	// the map's own raceway road lies inside this band: roads.js leaves it out (the hidden predicate)
-	covers( x, z ) { return this.onTrack( x, z, HALF + 1.5 ); }
+	covers( x, z ) { return this.band.covers( x, z ); }
 	// the whole site: the map's guessed pavements along the raceway road (they lay as grey slabs along and across the track) are not drawn
-	site( x, z ) { return Math.abs( x - this.cx ) < 300 && Math.abs( z - this.cz ) < 300 && this.onTrack( x, z, HALF + 16 ); }
+	site( x, z ) { return this.band.site( x, z ); }
 
 	// the top of the resurfaced track, the same for the picture and the physics
 	trackY( x, z ) { return this.world.height( x, z ) + RIB; }
 
 	onTrack( x, z, r = HALF - 0.05 ) {
 
-		const a = Math.floor( x / 8 ), b = Math.floor( z / 8 ), R2 = r ** 2;
-		for ( let i = a - 1; i <= a + 1; i ++ ) for ( let j = b - 1; j <= b + 1; j ++ ) { const c = this.grid.get( i + ',' + j ); if ( c ) for ( const p of c ) if ( ( p[ 0 ] - x ) ** 2 + ( p[ 1 ] - z ) ** 2 < R2 ) return true; }
-		return false;
+		return this.band.on( x, z, r );
 
 	}
 

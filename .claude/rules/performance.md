@@ -1,6 +1,8 @@
 ---
 paths:
   - "src/quality.js"
+  - "src/place-rules.js"
+  - "src/*-rules.js"
   - "src/pacing.js"
   - "src/reveal.js"
   - "src/pool.js"
@@ -621,3 +623,30 @@ Checked: the rewritten matrices and colours equal those of a rebuild.
   `start` (n) is now the seconds until the menu.
 - Headless, 50 Mbit/s, 40 ms, draw calls stubbed, old and new build side by side: menu 13.3 -> 4.5 s; Sõida pressed 1 s later: at the wheel after 17.4 -> 15.3 s;
   pressed 12 s later: 0.1 -> 1.6 s behind the screen. With real drawing the longest block (2.9 s, software renderer) lies behind the screen. Real devices: not measured.
+
+## The places' rules apart from their meshes: src/place-rules.js (24 Dec 2026)
+
+Step 1 of taking the street builder off the main thread ("why it is not in a Web Worker" above; Martin said yes on 24 Dec). The builder asked about 25 place
+modules whose answers were closures made beside their meshes, with ( world, scene ). Now:
+
+- **`src/place-rules.js` is the one module the builder, the world, walls.js and raceway.js are wired from** (`ROAD_RULES`: clearAt, asphaltAt, own, over,
+  goneWay, overSW, bare, hidden, level; `treeClear`, `noRail`, `wallGoneCity`, `wallGone`, the lists for DROP_WAYS, DROP_DECKS, LOW_RAIL). It answers from
+  data alone: no scene, no mesh, no page. main.js only assigns it.
+- **Every place keeps its rules in `<place>-rules.js`** and its class reads the same file, so the picture and the builder cannot disagree. A rules file may
+  import JSON, other rules files and three's maths (CatmullRomCurve3); never the place's own class file, roads.js, world.js, reveal.js, flags.js, a canvas.
+  **A new place that tells the builder anything puts that into a rules file and adds it to place-rules.js**, not into main.js.
+- The tracks: `src/kart-rules.js` `kartRules( D, level )` is the lap's raster and its five answers; `src/track-rules.js` makes one per track and hands the
+  same object to the class (`kartTrack( D, O, K )`). Jaanimäe and Vasalemma add their own (the joker, the gravel, the site's grid) in their rules files:
+  a class that answers more than its lap's rules must say so there (the sample below found exactly that).
+- The airport's paving mask was stroked on a canvas at the first question. It is a file now, `src/airport-mask.json` (run lengths, 23 KB, Chrome's fill),
+  read by airport-rules.js. airport.js `canvasMask` still draws it and a dev server compares the two; `python3 scripts/airport/mask.py` after a change of
+  airport-data.json.
+- `node scripts/place-rules-test.mjs` (in `npm test`): bundles place-rules.js, fails if its graph reaches a module that has a rules file of its own or
+  names the page, loads it in Node and asks a dozen places.
+- Proof that nothing changed: every hook sampled in the running game before (0.5 m grid over the 10 196 blocks of 16 m where any rule says yes, found
+  on a 4 m grid over the whole map; 10.4 million points a hook) and the new module asked the same in Node: no difference. builder-bench.py HASH at 13
+  places (63 chunks; the old code twice: stable): see the project doc `claude/ehitus-pealoimest-valja-skoop.md` for the result of the run.
+- How the files were made: the top-level statements a rule needs (scope analysis), moved verbatim; the class file imports back what it still uses.
+- Not done: steps 2 (builder output as plain buffers and fields) and 3 (the model in the worker). The world's heights and the neighbours' chunks are
+  the next things the builder reads that a worker does not have.
+

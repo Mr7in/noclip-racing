@@ -6,7 +6,7 @@
 //   h( a, c )  the plate hall (the blue-roofed hall between the scrap yard and the white tent halls): a along it from its
 //              middle (south-east is +), c across (north-east, away from the water, is +)
 //   sh( X, W ) the bulk carrier at the quay: X from amidships towards the bow, W from the centre line towards the quay
-import { kicker } from './vigur.js';
+import { kicker } from './vigur-rules.js';
 
 export const Q0 = [ - 4994, - 2738 ], QU = [ 0.840, 0.542 ], QN = [ 0.542, - 0.840 ];
 export const q = ( s, d ) => [ Q0[ 0 ] + QU[ 0 ] * s + QN[ 0 ] * d, Q0[ 1 ] + QU[ 1 ] * s + QN[ 1 ] * d ];

@@ -10,8 +10,9 @@ const KR = JSON.parse( readFileSync( new URL( '../../src/kristiine-data.json', i
 const UL = JSON.parse( readFileSync( new URL( '../../src/ulemiste-data.json', import.meta.url ) ) );
 const RO = JSON.parse( readFileSync( new URL( '../../src/rocca-data.json', import.meta.url ) ) );
 const MU = JSON.parse( readFileSync( new URL( '../../src/mustika-data.json', import.meta.url ) ) );
-const src = readFileSync( new URL( '../../src/malls.js', import.meta.url ), 'utf8' )
-	.replace( /^import .*$/mg, '' ).replace( /^export /mg, '' );
+// (malls.js with its rules file, src/malls-rules.js: `inPoly`, `Ramp` and `deckClear` live there since 24 Dec 2026)
+const src = [ 'malls-rules.js', 'malls.js' ].map( f => readFileSync( new URL( '../../src/' + f, import.meta.url ), 'utf8' )
+	.replace( /^import .*$/mg, '' ).replace( /^export \{.*\} from .*$/mg, '' ).replace( /^export /mg, '' ) ).join( '\n' );
 const THREE = { Group: class { add() {} }, Vector3: class { constructor() {} }, Raycaster: class {} };
 const T1 = await import( '../../src/t1-plan.js' );
 const Malls = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'MU', 'mergeGeometries', 'MeshBVH', 'T1_SITE', 'T1_CUTS', 'Helix', src + '\nreturn Malls;' )( THREE, DATA, DECK, KR, UL, RO, MU, null, null, T1.T1_SITE, T1.T1_CUTS, T1.Helix );
@@ -88,10 +89,10 @@ for ( const S of M.sites ) {
 	const fake = () => new Proxy( {}, { get: ( t, k ) => k === 'measureText' ? () => ( { width: 10 } ) : k === 'createLinearGradient' ? () => ( { addColorStop() {} } ) : () => {} } );
 	globalThis.document = { createElement: () => ( { width: 1, height: 1, getContext: fake } ) };
 	// Kristiine's own things (src/kristiine.js: columns, the atrium's glass, the walls under the roof ramp) are part of what a car can hit
-	const strip = f => readFileSync( new URL( '../../src/' + f, import.meta.url ), 'utf8' ).replace( /^import .*$/mg, '' ).replace( /^export /mg, '' );
+	const strip = f => readFileSync( new URL( '../../src/' + f, import.meta.url ), 'utf8' ).replace( /^import .*$/mg, '' ).replace( /^export \{.*\} from .*$/mg, '' ).replace( /^export /mg, '' );
 	const kicker = ( x, z, dx, dz, o = {} ) => { const l = Math.hypot( dx, dz ) || 1; return { x, z, dx: dx / l, dz: dz / l, len: 5, h: 0.55, w: 7, back: 1.4, ...o }; };
 	const CS = new Function( 'KR', 'kicker', strip( 'kristiine-course.js' ) + '\nreturn { COURSE, LEVEL, ROOF, coursePath, kristiineTracks, f, toUV };' )( KR, kicker );
-	const kristiineExtras = new Function( 'THREE', 'KR', 'buildVigur', 'kickAt', 'coneGeometry', 'COURSE', 'LEVEL', 'coursePath', 'kristiineTracks', 'F', 'toUV', strip( 'kristiine.js' ) + '\nreturn kristiineExtras;' )( T3, KR, null, null, null, CS.COURSE, CS.LEVEL, CS.coursePath, CS.kristiineTracks, CS.f, CS.toUV );
+	const kristiineExtras = new Function( 'THREE', 'KR', 'buildVigur', 'kickAt', 'coneGeometry', 'COURSE', 'LEVEL', 'coursePath', 'kristiineTracks', 'F', 'toUV', strip( 'kristiine-rules.js' ) + '\n' + strip( 'kristiine.js' ) + '\nreturn kristiineExtras;' )( T3, KR, null, null, null, CS.COURSE, CS.LEVEL, CS.coursePath, CS.kristiineTracks, CS.f, CS.toUV );
 	const KIT = new Function( 'THREE', 'buildCloth', strip( 'mall-kit.js' ) + '\nreturn { mallFacade, lift };' )( T3, () => new T3.Mesh() );
 	const Real = new Function( 'THREE', 'DATA', 'DECK', 'KR', 'UL', 'RO', 'MU', 'kristiineExtras', 'mallFacade', 'lift', 'mergeGeometries', 'MeshBVH', 'stagger', 'nextIdle', 'T1_SITE', 'T1_CUTS', 'Helix', 't1Extras', src + '\nreturn Malls;' )( T3, DATA, DECK, KR, UL, RO, MU, kristiineExtras, KIT.mallFacade, KIT.lift, mg, MeshBVH, () => {}, () => Promise.resolve(), T1.T1_SITE, T1.T1_CUTS, T1.Helix, ( await import( '../../src/t1.js' ) ).t1Extras );
 	// the game's terrain (smoothed), as world.smoothAt

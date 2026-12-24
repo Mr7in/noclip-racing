@@ -2,41 +2,16 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import D from './jaanimae-data.json';
 import { kartTrack, gravelMat } from './kart-track.js';
+import { TRACKS } from './track-rules.js';
 import { SiteGround } from './site-ground.js';
 import { canvasTex, box } from './tabasalu.js';
 import { carLod, buildStill } from './car.js';
 import { TEAMS } from './flags.js';
 import { nextIdle } from './idle.js';
-
-// Jaanimäe rallirada (Jaanimäe Ring, Rahula küla, Saku vald): the gravel track of the folk sprints and the youth rally sprint, as it lay in
-// 2007 (Martin, 20 Dec 2026), clockwise. The lap is src/kart-track.js; what is this place's own:
-//   - the ground: a 2 m grid off the lidar of 2009 and 2013 (src/site-ground.js), because the earth banks between the legs are the track
-//   - the way in from the Rahula - Saku road, the service area on the field beside it, the judges' bus with the notice board, the old building in the middle
-// Where everything stands: scripts/tracks/jaanimae.py, read off the 2007 orthophoto.
-const X = D.ex, SITE = new SiteGround( D.site );
+import { SITE, X, along, inside, PATHS, gravelAt, CX, CZ, jaanimaeClear, JAANIMAE } from './jaanimae-rules.js';
+export { jaanimaeClear } from './jaanimae-rules.js';
 const Base = kartTrack( D, { id: 'jaanimae', name: 'Jaanimäe rallirada', board: 'JAANIMÄE  RALLIRADA', flags: [ 'ee', 't1', 't3', 't7', 't8' ], gw: 14, level: true, site: SITE, tyres: [ 0x2b2b2c, 0x232324, 0x2f2f30, 0xcfcfc8 ], pale: true, rubber: 0.2,
-	intro: 'Jaanimäe rallirada: 2 km kruusa, 26 kurvi\nRada on nagu 2007. aasta rahvasprintidel\nNeli ratast rajalt väljas: ring ei loe' } );
-
-const seg = ( x, z, a, b ) => { const dx = b[ 0 ] - a[ 0 ], dz = b[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ); return Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ); };
-const along = ( P, x, z ) => { let d = 1e9; for ( let i = 0; i + 1 < P.length; i ++ ) d = Math.min( d, seg( x, z, P[ i ], P[ i + 1 ] ) ); return d; };
-const inside = ( Q, x, z ) => { let c = false; for ( let i = 0, j = Q.length - 1; i < Q.length; j = i ++ ) if ( ( Q[ i ][ 1 ] > z ) !== ( Q[ j ][ 1 ] > z ) && x < ( Q[ j ][ 0 ] - Q[ i ][ 0 ] ) * ( z - Q[ i ][ 1 ] ) / ( Q[ j ][ 1 ] - Q[ i ][ 1 ] ) + Q[ i ][ 0 ] ) c = ! c; return c; };
-const PATHS = [ ...X.paths, [ 5, X.lane ] ];
-// gravel beside the track: a 1 m raster, made once
-const all = [ ...X.pads.flat(), ...PATHS.flatMap( p => p[ 1 ] ) ], GX = Math.floor( Math.min( ...all.map( p => p[ 0 ] ) ) ) - 4, GZ = Math.floor( Math.min( ...all.map( p => p[ 1 ] ) ) ) - 4;
-const GW = Math.ceil( Math.max( ...all.map( p => p[ 0 ] ) ) ) + 4 - GX, GH = Math.ceil( Math.max( ...all.map( p => p[ 1 ] ) ) ) + 4 - GZ;
-let RAS = null;
-function gravelAt( x, z ) {
-
-	const i = Math.floor( x - GX ), j = Math.floor( z - GZ );
-	if ( i < 0 || j < 0 || i >= GW || j >= GH ) return false;
-	if ( ! RAS ) { RAS = new Uint8Array( GW * GH ); for ( let b = 0; b < GH; b ++ ) for ( let a = 0; a < GW; a ++ ) { const px = GX + a + 0.5, pz = GZ + b + 0.5; if ( X.pads.some( Q => inside( Q, px, pz ) ) || PATHS.some( ( [ w, P ] ) => along( P, px, pz ) < w / 2 ) ) RAS[ b * GW + a ] = 1; } }
-	return RAS[ j * GW + i ] === 1;
-
-}
-// the service field and the visitors' parking: no map trees, fences or lamps (today there are heaps of soil with bushes)
-const FIELD = [ ...X.tents, ...X.vans, ...X.visitors, X.bus, X.toilets ];
-const CX = D.P.reduce( ( a, p ) => a + p[ 0 ], 0 ) / D.P.length, CZ = D.P.reduce( ( a, p ) => a + p[ 1 ], 0 ) / D.P.length;
-export const jaanimaeClear = ( x, z ) => Math.abs( x - CX ) < 320 && Math.abs( z - CZ ) < 340 && ( SITE.at( x, z ) !== null || gravelAt( x, z ) || FIELD.some( p => Math.hypot( p[ 0 ] - x, p[ 1 ] - z ) < 9 ) );
+	intro: 'Jaanimäe rallirada: 2 km kruusa, 26 kurvi\nRada on nagu 2007. aasta rahvasprintidel\nNeli ratast rajalt väljas: ring ei loe' }, TRACKS.jaanimae );
 
 export class Jaanimae extends Base {
 
@@ -63,10 +38,10 @@ export class Jaanimae extends Base {
 	}
 
 	// the map's own driveway to the track is laid here as gravel; its raceway way lies on the lap
-	covers( x, z ) { return super.covers( x, z ) || along( X.paths[ 0 ][ 1 ], x, z ) < 4 || gravelAt( x, z ); }
-	site( x, z ) { return super.site( x, z ) || gravelAt( x, z ); }
-	clear( x, z, m ) { return super.clear( x, z, m ) || jaanimaeClear( x, z ); }
-	level( x, z ) { return SITE.at( x, z ) !== null ? 1 : super.level( x, z ); }
+	covers( x, z ) { return JAANIMAE.covers( x, z ); } // src/jaanimae-rules.js, as the next three
+	site( x, z ) { return JAANIMAE.site( x, z ); }
+	clear( x, z, m ) { return JAANIMAE.clear( x, z, m ); }
+	level( x, z ) { return JAANIMAE.level( x, z ); }
 
 	hook() {
 

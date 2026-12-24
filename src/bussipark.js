@@ -7,6 +7,7 @@ import { coneGeometry } from './airport.js';
 import { buildVigur, kickAt, kickH, corridor } from './vigur.js';
 import DATA from './bussipark-data.json';
 import { COURSE, coursePath, keepBus, WASH, w, bussiparkTracks } from './bussipark-course.js';
+export { bussiparkClear } from './bussipark-rules.js';
 
 // TLT's bus depot at Kadaka tee 62a (Martin, 18 Dec 2026; scope: project doc claude/bussipargi-vigursoit-skoop.md):
 //   - the seven green-roofed canopies of the yard and the buses parked at them, read off the April 2023 orthophoto
@@ -32,10 +33,6 @@ export const CUTS = [ prism( - 9, 66, - 4, 52 ), prism( - 18, - 9, - 4, 11 ) ];
 // the map's own two covered lanes through that building (OSM: one through the hall at c 15, one through the wing at c 39):
 // their passage boxes go, or world.js leaves each one's ceiling and side walls standing in the new hall
 export const dropPassage = b => { if ( b[ 0 ] === 'P' ) return false; const dx = b[ 0 ] - WASH.o[ 0 ], dz = b[ 1 ] - WASH.o[ 1 ], a = dx * WU[ 0 ] + dz * WU[ 1 ], c = dx * WASH.n[ 0 ] + dz * WASH.n[ 1 ]; return a > - 20 && a < 70 && c > - 6 && c < 54; };
-
-// the course's lane (9 m) and a metre either side: no street furniture of the map stands in it (main.js placeClear)
-let clearFn = null;
-export function bussiparkClear( x, z ) { return ( clearFn || ( clearFn = corridor( [ coursePath() ], 5.5 ) ) )( x, z ); }
 
 // no parked car of the map on the course, nor inside a bus
 let outFn = null, outBuses = null;

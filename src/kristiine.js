@@ -3,6 +3,8 @@ import KR from './kristiine-data.json';
 import { buildVigur } from './vigur.js';
 import { coneGeometry } from './airport.js';
 import { COURSE, LEVEL, coursePath, kristiineTracks, surf, f as F } from './kristiine-course.js';
+import { CENTRE } from './kristiine-rules.js';
+export { kristiineClear } from './kristiine-rules.js';
 
 // Kristiine keskus, a model of its own (Martin, 22 Dec 2026: "the car park lies diagonally to the centre and the streets",
 // "build the centre as a separate model, properly"). The masses, decks and ramps are one site of src/malls.js on the data of
@@ -15,7 +17,6 @@ import { COURSE, LEVEL, coursePath, kristiineTracks, surf, f as F } from './kris
 export { kristiineTracks };
 const SITE = KR.sites[ 0 ], PARK = SITE.park;
 const SLAB = 0.45; // as malls.js
-const CENTRE = F( - 1210, 745 );
 
 const yawU = Math.atan2( - PARK.u[ 1 ], PARK.u[ 0 ] ); // turns a box's local x onto u
 
@@ -118,15 +119,6 @@ export function kristiineExtras( malls, B, d, gy ) {
 
 // ---------- Kristiine vigursõit ----------
 const ONE = new THREE.Vector3( 1, 1, 1 );
-let clearFn = null;
-// (the map has no lamps or signs up here; the corridor keeps parked cars and props off if it ever does)
-export function kristiineClear( x, z ) {
-
-	if ( Math.abs( x - CENTRE[ 0 ] ) > 160 || Math.abs( z - CENTRE[ 1 ] ) > 160 ) return false;
-	if ( ! clearFn ) { const C = coursePath(); clearFn = ( px, pz ) => { for ( const p of C ) if ( ( p[ 0 ] - px ) ** 2 + ( p[ 1 ] - pz ) ** 2 < 30 ) return true; return false; }; }
-	return clearFn( x, z );
-
-}
 
 function canvasTex( wd, h, draw ) { const c = document.createElement( 'canvas' ); c.width = wd; c.height = h; draw( c.getContext( '2d' ) ); const t = new THREE.CanvasTexture( c ); t.colorSpace = THREE.SRGBColorSpace; return t; }
 

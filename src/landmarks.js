@@ -5,6 +5,7 @@ import { HAZE, lift } from './pakri.js';
 import { cutMesh, passageCaps, boxBounds } from './passages.js';
 import { stagger } from './reveal.js';
 import { buildCloth } from './flags.js';
+export { onPiritaSild, clearAt, deckGone } from './landmarks-rules.js';
 
 // Tallinn's landmarks (Martin's list, 22 Dec 2026): the measured shape of the photo model with clean materials (limestone, plaster, tiles, sheet
 // metal, glass) and windows, doors and ornaments drawn where the photographs have them, instead of a grey block with a blurred photo on it.
@@ -14,20 +15,8 @@ const MAKE = 1500, NEAR = 330, DET = [ 330, 700 ], SHOW = 1500, FAR = 4300;
 // the map's own blocks and photo walls there go (src/world.js); marked, so a landmark is not cut by its own outline
 export const CUTS = DATA.flatMap( d => d.cut.map( c => Object.assign( [ 'P', 1000, ...c ], { lm: 1 } ) ) );
 
-// Pirita sild: between its ends the deck's edge is a kerb and the lamps of the map go; the railings, the paved median with its planters and
-// the Y masts are the landmark 'piritasild'
-export const onPiritaSild = ( x, z ) => { const u = ( x - 5163 ) * 0.711 - ( z + 3297 ) * 0.703, v = ( x - 5163 ) * 0.703 + ( z + 3297 ) * 0.711; return Math.abs( u ) < 75 && Math.abs( v ) < 24; };
-// Tallinna bussijaam's yard: the platforms have two long roofs (landmark 'bussijaam2'), not the map's six small street shelters standing askew
-const BUS = [ 1862, 1058, 1927, 1019, 1968, 1045, 1934, 1101, 1890, 1093 ];
-const inBus = ( x, z ) => { if ( x < 1860 || x > 1970 || z < 1018 || z > 1102 ) return false; let c = false; for ( let i = 0, j = BUS.length - 2; i < BUS.length; j = i, i += 2 ) if ( ( BUS[ i + 1 ] > z ) !== ( BUS[ j + 1 ] > z ) && x < ( BUS[ j ] - BUS[ i ] ) * ( z - BUS[ i + 1 ] ) / ( BUS[ j + 1 ] - BUS[ i + 1 ] ) + BUS[ i ] ) c = ! c; return c; };
-export const clearAt = ( x, z ) => { if ( inBus( x, z ) ) return true; const u = ( x - 5163 ) * 0.711 - ( z + 3297 ) * 0.703, v = ( x - 5163 ) * 0.703 + ( z + 3297 ) * 0.711; return Math.abs( u ) < 62 && Math.abs( v ) < 3.4; };
-
 // the gap between Pirita sild's deck and its north-east bank (Martin, 23 Dec 2026: holes on the approaches): the slab's level, drawn by the landmark
 export const abutment = ( x, z ) => { const u = ( x - 5163 ) * 0.711 - ( z + 3297 ) * 0.703, v = ( x - 5163 ) * 0.703 + ( z + 3297 ) * 0.711; return u > 53.5 && u < 64 && v > - 15.3 && v < 15.4 ? 5.585 - ( u - 53.5 ) * 0.009 : null; };
-
-// the map's concrete decks where the two hanging footbridges of Keila-Joa's park are (roads.js DROP_DECKS; [ x, z, y, ... ])
-const RIPP = [ [ -25468, 4571, -25460, 4602 ], [ -25199, 4874, -25205.5, 4897.5 ] ];
-export const deckGone = P => RIPP.some( ( [ ax, az, bx, bz ] ) => { for ( let i = 0; i + 1 < P.length; i += 3 ) { const dx = bx - ax, dz = bz - az, t = Math.max( 0, Math.min( 1, ( ( P[ i ] - ax ) * dx + ( P[ i + 1 ] - az ) * dz ) / ( dx * dx + dz * dz ) ) ); if ( Math.hypot( P[ i ] - ax - dx * t, P[ i + 1 ] - az - dz * t ) > 9 ) return false; } return true; } );
 
 // lk = the material's kind (scripts/landmarks/build.py KIND)
 const GLSL = `

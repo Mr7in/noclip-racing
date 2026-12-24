@@ -4,26 +4,9 @@ import { stagger } from './reveal.js';
 import { T, buildTower, buildPlace, clearAt as placeClear } from './teletorn-tower.js';
 import { rampY as climbY, slope, onTerrace, ROOF as POD_ROOF, DECK_Y } from './teletorn-climb.js';
 import { buildRamp } from './teletorn-ramp.js'; // the tower itself, its podium and the yard round it
-
-// The TV tower's entrance (map health find 8293,-3992, 18 Dec 2026): from the square a concrete ramp climbs 24.6 -> 29 m between parapets
-// to the tower's foot; beside it runs a gallery at ground level under concrete beams, and east of that the building under a grass roof,
-// 29.6 m at the gallery and down to the lawn on the east side. The map had flat paving and lawn there. Lines off the 2023 photo, heights off the
-// 1 m lidar. The ramp and the roof can be driven on.
-const C = [ 8309, - 3939 ], RT = 26.4, RR = 29.4; // the tower's round foot; the paved ring round it, where the grass roof ends in a wall
-const MID = [ 8302, - 4008 ], NEAR = 700, SHOW = 1600, ZN = - 4048, ZS = - 3960, SEE = 4300;
-const line = ( P, z ) => { let k = 0; while ( k + 4 < P.length && z > P[ k + 2 ] ) k += 2; return P[ k + 1 ] + ( P[ k + 3 ] - P[ k + 1 ] ) * ( z - P[ k ] ) / ( P[ k + 2 ] - P[ k ] ); };
-const W0 = z => line( [ - 4041.9, 8270.5, - 4000, 8286.1, - 3968, 8298 ], z ); // the ramp's west edge, its east edge, the roof's west and east edge
-const W1 = z => line( [ - 4047.4, 8292.4, - 4000, 8298.6, - 3968, 8302.6 ], z );
-const G0 = z => line( [ - 4048, 8297.2, - 4000, 8301.4, - 3964, 8305 ], z );
-const G1 = z => line( [ - 4048, 8330.5, - 4010, 8334.5, - 3960, 8334.5 ], z );
-const front = x => - 4041.9 - ( x - 8270.5 ) * 0.2466; // the ramp's foot on the square
-const tower = ( x, z, r = RT ) => Math.hypot( x - C[ 0 ], z - C[ 1 ] ) < r;
-const onRamp = ( x, z ) => z < ZS && z > front( x ) && x > W0( z ) && x < W1( z ) && ! tower( x, z );
-const onRoof = ( x, z ) => z < ZS && z > ZN && x > G0( z ) && x < G1( z ) && ! tower( x, z, RR );
+import { C, RT, RR, MID, NEAR, SHOW, ZN, ZS, SEE, line, W0, W1, G0, G1, front, tower, onRamp, onRoof } from './teletorn-rules.js';
+export { ownAt, clearAt } from './teletorn-rules.js';
 const ROOF = [ 8297, 29.6, 8302, 29.5, 8306, 28.9, 8310, 28.4, 8314, 27.9, 8318, 27.2, 8322, 26.5, 8326, 25.7, 8330, 24.9, 8336, 24.0 ];
-
-export const ownAt = ( x, z ) => onRamp( x, z ) || onRoof( x, z );
-export const clearAt = ( x, z ) => placeClear( x, z ) || z > ZN - 1 && z < ZS && x > 8265 && x < 8337 && ! tower( x, z ) && x > W0( z ) - 1 && x < G1( z ) + 0.5; // no lamps, benches or trees
 
 export class Teletorn {
 

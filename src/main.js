@@ -40,6 +40,7 @@ import { initEmblemEditor } from './emblem-editor.js';
 import { toLest } from './lest.js';
 import { store as bakeStore } from './bake.js';
 import { Roads, DROP_WAYS, DROP_DECKS, LOW_RAIL } from './roads.js';
+import { placeClear, treeClear, noRail, ROAD_RULES, wallGoneCity, wallGone, DROP_WAY_IDS, DROP_DECK_TESTS, LOW_RAIL_TESTS } from './place-rules.js';
 import { Facades } from './facades.js';
 import { Skids } from './skids.js';
 import { Smoke } from './smoke.js';
@@ -57,27 +58,27 @@ import { t, getLang, setLang, localize } from './i18n.js';
 import { Launch } from './launch.js';
 import { account, usePi } from './account.js';
 import { PART_PI } from './pi-parts.js';
-import { Airport, gymkhanaTracks, gymClear } from './airport.js';
+import { Airport, gymkhanaTracks } from './airport.js';
 import { Structures } from './structures.js';
 import { Fuel } from './fuel.js';
 import { Wash, WASHES, WASH_TOTAL, WASH_KIND } from './wash.js';
 import { BOARD as COIN_BOARD } from './coinwash.js';
 import { Dirt } from './dirt.js';
-import { Malls, deckClear } from './malls.js';
+import { Malls } from './malls.js';
 import { Signs } from './signs.js';
-import { CityGates, gateClear, gateView } from './citygates.js';
+import { CityGates } from './citygates.js';
 import { Harbour } from './harbour.js';
-import { Vanasadam, sadamTracks, sadamClear } from './vanasadam.js';
-import { Trollipark, trolliTracks, trolliClear, trolliKeepOut } from './trollipark.js';
-import { Speedway, wayAt as speedwayWay } from './speedway.js';
-import { ZooTrain, zooTrackClear } from './zootrain.js';
-import { Bussipark, bussiparkTracks, bussiparkClear, bussiparkKeepOut } from './bussipark.js';
-import { Kristiine, kristiineTracks, kristiineClear } from './kristiine.js';
-import { Kopli, kopliTracks, kopliClear, kopliKeepOut } from './kopli.js';
+import { Vanasadam, sadamTracks } from './vanasadam.js';
+import { Trollipark, trolliTracks, trolliKeepOut } from './trollipark.js';
+import { Speedway } from './speedway.js';
+import { ZooTrain } from './zootrain.js';
+import { Bussipark, bussiparkTracks, bussiparkKeepOut } from './bussipark.js';
+import { Kristiine, kristiineTracks } from './kristiine.js';
+import { Kopli, kopliTracks, kopliKeepOut } from './kopli.js';
 import { CargoShips } from './ships.js';
 import { Fleet } from './fleet.js';
 import { GroundPaint } from './ground-paint.js';
-import { hookPlatforms, clearAt as platformClear } from './platforms.js';
+import { hookPlatforms } from './platforms.js';
 import { noPark } from './nopark.js';
 import WASH_DATA from './wash-data.json';
 import { UlemisteLot } from './ulemiste-lot.js';
@@ -88,36 +89,33 @@ import { CHARGERS, BRAND_TOTAL, nearestCharger, chargeKeepOut } from './charge-s
 import { Tabasalu } from './tabasalu.js';
 import { OismaeKart } from './oismae-kart.js';
 import { LaitseRing, LaitseRx } from './laitse.js';
-import { Jaanimae, jaanimaeClear } from './jaanimae.js';
-import { Vasalemma, vasalemmaClear } from './vasalemma.js';
-import { clearAt as songGroundsClear, asphaltAt as songGroundsAsphalt } from './lauluvaljak.js';
-import { Vabaduse, clearAt as freedomClear, ownAt as freedomOwn, bastionWallGone } from './vabaduse.js';
-import { SkiJump, clearAt as skiClear, ownAt as skiOwn } from './skijump.js';
-import { StuntPark, clearAt as stuntClear, stuntTracks } from './stuntpark.js';
+import { Jaanimae } from './jaanimae.js';
+import { Vasalemma } from './vasalemma.js';
+import { Vabaduse } from './vabaduse.js';
+import { SkiJump } from './skijump.js';
+import { StuntPark, stuntTracks } from './stuntpark.js';
 import { QuarryWorks } from './quarry-works.js';
 import { Concert, GIG } from './concert.js';
-import { Maarjamae, clearAt as memorialClear, ownAt as memorialOwn } from './maarjamae.js';
-import { Harjumagi, clearAt as harjuClear, ownAt as harjuOwn, wallGone as harjuWalls, over as harjuOver } from './harjumagi.js';
+import { Maarjamae } from './maarjamae.js';
+import { Harjumagi } from './harjumagi.js';
 import { Drag } from './drag.js'; // the drag race: lights, lines and the shift bar
 import { DroneLens, lensK } from './drone-lens.js'; // the drone camera's depth of field
 import { Drone } from './drone.js'; // the drone: flown by hand or after the car, takes pictures (src/drone-core.js)
 import { BOARD as DRONE_BOARD, TARGETS as DRONE_TARGETS, RANGE as DRONE_RANGE, BATT_START as DRONE_START } from './drone-core.js';
 import { BOARD as DRAG_BOARD, dragKeepOut, canDrag, at as dragAt, START as DRAG_START, DIST as DRAG_DIST, MID as DRAG_MID } from './drag-core.js';
-import { Football, clearAt as footballClear, ownAt as footballOwn, PITCHES } from './football.js';
-import { ViruGate, clearAt as viruClear } from './virugate.js';
+import { Football, PITCHES } from './football.js';
+import { ViruGate } from './virugate.js';
 import { KeilaJuga } from './keilajuga.js';
 import { CAR_INFO, carFigures } from './car-info.js';
 import { GarageRamps } from './garage-ramps.js';
-import { pitAt, clearAt as pitClear } from './pits.js';
-import { TammsaareRamp, clearAt as rampClear, ownAt as rampOwn } from './tammsaare-ramp.js';
-import { Teletorn, clearAt as towerClear, ownAt as towerOwn } from './teletorn.js';
+import { TammsaareRamp } from './tammsaare-ramp.js';
+import { Teletorn } from './teletorn.js';
 import { SHOT as TOWER_SHOT } from './teletorn-tower.js';
 import { towerTracks, onTerrace } from './teletorn-climb.js';
-import { Pakri, clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls, SHOT as PAKRI_SHOT } from './pakri.js';
-import { Laane, clearAt as laaneClear, deckGone } from './laane.js';
-import { Landmarks, clearAt as landmarkClear, onPiritaSild, deckGone as rippGone } from './landmarks.js';
+import { Pakri, SHOT as PAKRI_SHOT } from './pakri.js';
+import { Laane } from './laane.js';
+import { Landmarks } from './landmarks.js';
 import { setWallGone, setWallGoneCity } from './walls.js';
-import { parkWallGone, rampWay } from './vabaduse-park.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
@@ -784,7 +782,7 @@ const jaanimae = new Jaanimae( world, scene, c => setEnv( c, envTex, 0.9 ) ); ja
 const vasalemma = new Vasalemma( world, scene, c => setEnv( c, envTex, 0.9 ) ); vasalemma.onMask = c => malls.addMask( c ); // Vasalemma's rallycross track round the quarry lakes (src/vasalemma.js)
 const speedway = new Speedway( world, scene ); // Hipodroomi Speedway on the trotting track (src/speedway.js)
 const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma, speedway ]; // every purpose-built track of src/kart-track.js
-setWallGoneCity( ( x, z ) => parkWallGone( x, z ) || bastionWallGone( x, z ) || harjuWalls( x, z ) ); const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
+setWallGoneCity( wallGoneCity ); const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
 malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
@@ -797,21 +795,17 @@ const keilaJuga = new KeilaJuga( world, scene ); // Keila juga, the waterfall at
 const viruGate = new ViruGate( world, scene ); // the Viru gate's two round towers at the head of Viru tänav (src/virugate.js)
 const tammRamp = new TammsaareRamp( world, scene ); // the Tammsaare tee footbridge's spiral ramp (src/tammsaare-ramp.js)
 const teletorn = new Teletorn( world, scene ); malls.addMask( teletorn.maskCells() ); // the TV tower's entrance ramp, gallery and grass roof (src/teletorn.js)
-DROP_WAYS.add( 1003298 ).add( 1004451 ).add( 1012971 ); // the lighthouse yard's drives: pale gravel there, not asphalt
-const pakri = new Pakri( world, scene ); pakri.onMask = c => malls.addMask( c ); setWallGone( pakriWalls ); // Pakri cape: the klint, the lighthouses, the houses, the wind turbines (src/pakri.js)
-DROP_DECKS.push( deckGone, rippGone ); LOW_RAIL.push( onPiritaSild );
+for ( const id of DROP_WAY_IDS ) DROP_WAYS.add( id ); // the lighthouse yard's drives: pale gravel there, not asphalt
+const pakri = new Pakri( world, scene ); pakri.onMask = c => malls.addMask( c ); setWallGone( wallGone ); // Pakri cape: the klint, the lighthouses, the houses, the wind turbines (src/pakri.js)
+DROP_DECKS.push( ...DROP_DECK_TESTS ); LOW_RAIL.push( ...LOW_RAIL_TESTS );
 const landmarks = new Landmarks( world, scene ); // the landmarks of Martin's list: measured shapes, drawn surfaces and windows (src/landmarks.js)
 const laane = new Laane( world, scene ); // Keila church, the An-12 at Keila, the footbridge at Vääna-Jõesuu (src/laane.js)
 const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.maskCells() ); // sunk ramps into underground garages (src/garage-ramps.json)
-const placeClear = ( x, z ) => footballClear( x, z ) || platformClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || harjuClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || oismaeKart.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ) || gateClear( x, z ); // (and the Harku quarry's floor, src/stuntpark.js; the gymkhana courses' lanes)
-world.treeClear = ( x, z ) => placeClear( x, z ) || gateView( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 5 ); roads.clearAt = ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 0.5 ) || KARTS.some( k => k.clear( x, z, 8 ) ); roads.asphaltAt = songGroundsAsphalt; // no trees or street furniture inside the stage and the towers, on the terrace, under the masts
-roads.own = ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || harjuOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z );
-// places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts): the map's paved areas under them are left out
-roads.over = ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airport.over, fuel.over, vabaduse.over, harjuOver, ...KARTS.map( k => k.over ) ] ); // (and the kart tracks' asphalt, Vabaduse väljak's cover)
-roads.goneWay = rampWay; // (the map's own way down the car park's trench lay level over it)
-roads.overSW = vabaduse.over; // (Vabaduse väljak's cover lies over the raised pavements too: they go under it)
+// What the hand-built places tell the builder and the world about a spot (whose ground, what may stand there, whose paving lies over the map's) is one module of
+// rules read from data alone, src/place-rules.js: no scene in it, so the builder can ask it off the main thread too. The places' classes above read the same rules.
+world.treeClear = treeClear; Object.assign( roads, ROAD_RULES );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
-raceway.noRail = ( x, z ) => KARTS.some( k => k.clear( x, z, 8 ) );
+raceway.noRail = noRail;
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)
 const ads = new Ads( world, scene ); roads.ads = ads; // outdoor adverts: billboards, LED screens, shelters (ads.js, public/ads)
 const stuntpark = new StuntPark( world, scene, { raceway, setEnv: c => setEnv( c, envTex, 0.9 ) } ); // the Harku quarry as a stunt park: jumps, banks, pillars, the paddock (src/stuntpark.js)
@@ -835,9 +829,6 @@ const groundPaint = new GroundPaint( world, scene ); // Lennusadam's rings, Rann
 const fleet = new Fleet( world, scene ); // the parked trolleys, Elron's trains, Lux Express coaches (src/fleet.js)
 const cargoShips = new CargoShips( world, scene ); // cargo ships at the quays of Kopli, Muuga and Paldiski (src/ships.js)
 tabasalu.vehicle = vehicle; for ( const k of KARTS ) k.vehicle = vehicle;
-roads.bare = ( x, z ) => tabasalu.site( x, z ) || KARTS.some( k => k.site( x, z ) ); // ... and lays its own aprons: the map's pavements along the raceway road are left out
-roads.hidden = ( x, z ) => tabasalu.covers( x, z ) || KARTS.some( k => k.covers( x, z ) ); // the kart track draws its own surface over the map's raceway road
-roads.level = ( x, z ) => { let f = 0; for ( const k of KARTS ) f = Math.max( f, k.level( x, z ) ); return f; }; // Laitse: the map's raceway road does not move the ground under the track
 let car = null;
 
 function makeCar( id ) {

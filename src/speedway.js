@@ -1,22 +1,21 @@
 import * as THREE from 'three';
 import D from './speedway-data.json';
 import { kartTrack } from './kart-track.js';
+import { TRACKS } from './track-rules.js';
+import { WAY, wayAt } from './speedway-rules.js';
+export { wayAt } from './speedway-rules.js';
 
 // Hipodroomi Speedway (Martin, 23 Dec 2026: "Hipodroomi peale ehita 'Hipodroomi Speedway' ja lisa sinna ringrada"): a 1 000 m oval on Tallinn's trotting track, bends
 // banked by 8 degrees (scripts/tracks/speedway.py). The class is src/kart-track.js; the outer wall, its catch fence, the banks' backs, the grandstand, the pit wall and
 // the scoring tower are the baked landmark 'speedway' (scripts/landmarks/town2.py), solid like every landmark.
 const Oval = kartTrack( D, { id: 'speedway', name: 'Hipodroomi Speedway', board: 'HIPODROOMI  SPEEDWAY', gw: 14, flags: [ 'ee', 'tln', 't0', 't1', 't2', 't3', 't4', 't5' ],
-	intro: 'Hipodroomi Speedway: 1 km ovaal, kaks 8-kraadise kaldega kurvi\nGaas põhja, välissein andeks ei anna\nNeli ratast rajalt väljas: ring ei loe' } );
+	intro: 'Hipodroomi Speedway: 1 km ovaal, kaks 8-kraadise kaldega kurvi\nGaas põhja, välissein andeks ei anna\nNeli ratast rajalt väljas: ring ei loe' }, TRACKS.speedway );
 
 // The infield is grass (the map has half of it as bare building ground): a lawn on the game's own terrain, inside the asphalt's left edge.
 const n = D.P.length, IN = [];
 for ( let i = 0; i < n; i += 5 ) { const a = D.P[ ( i + n - 1 ) % n ], b = D.P[ ( i + 1 ) % n ], h = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ); IN.push( [ D.P[ i ][ 0 ] + ( b[ 1 ] - a[ 1 ] ) / h * 7, D.P[ i ][ 1 ] - ( b[ 0 ] - a[ 0 ] ) / h * 7 ] ); }
 const X0 = Math.min( ...IN.map( p => p[ 0 ] ) ), X1 = Math.max( ...IN.map( p => p[ 0 ] ) ), Z0 = Math.min( ...IN.map( p => p[ 1 ] ) ), Z1 = Math.max( ...IN.map( p => p[ 1 ] ) );
 function infield( x, z ) { if ( x < X0 || x > X1 || z < Z0 || z > Z1 ) return false; let c = false; for ( let i = 0, j = IN.length - 1; i < IN.length; j = i ++ ) { const a = IN[ i ], b = IN[ j ]; if ( ( a[ 1 ] > z ) !== ( b[ 1 ] > z ) && x < ( b[ 0 ] - a[ 0 ] ) * ( z - a[ 1 ] ) / ( b[ 1 ] - a[ 1 ] ) + a[ 0 ] ) c = ! c; } return c; }
-
-// The way in from the street, past the grandstand's south end (Martin, 23 Dec 2026): 9 m of asphalt on the game's own ground, from Hipodroomi's street to the gap in the wall (town2.py GAP).
-const WAY = new THREE.CatmullRomCurve3( [ [ - 2033, 663 ], [ - 2022, 660.5 ], [ - 2008, 659.4 ], [ - 1995, 658.8 ], [ - 1980.5, 655 ] ].map( p => new THREE.Vector3( p[ 0 ], 0, p[ 1 ] ) ) ).getSpacedPoints( 60 );
-export function wayAt( x, z, m = 0 ) { if ( x < - 2100 || x > - 1970 || z < 645 || z > 695 ) return false; for ( const p of WAY ) if ( ( x - p.x ) ** 2 + ( z - p.z ) ** 2 < ( 4.6 + m ) ** 2 ) return true; return false; }
 
 export class Speedway extends Oval {
 

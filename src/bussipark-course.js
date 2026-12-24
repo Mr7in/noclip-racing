@@ -3,7 +3,7 @@
 // Frames: the yard's bays are square to its canopies: f( a, b ) is a metres along the canopies (north-north-east) and b metres
 // across them (east-south-east) from the middle of the second canopy. The wash hall has its own: w( a, c ), a along the hall
 // from its south-west wall, c across from its north-west wall (the two drive-through lanes are at c 5.5 and 14.5).
-import { kicker } from './vigur.js';
+import { kicker } from './vigur-rules.js';
 
 const O = [ - 4642.7, 3054.3 ], U = [ 0.5205, - 0.854 ], P = [ 0.854, 0.5205 ];
 export const f = ( a, b ) => [ O[ 0 ] + a * U[ 0 ] + b * P[ 0 ], O[ 1 ] + a * U[ 1 ] + b * P[ 1 ] ];

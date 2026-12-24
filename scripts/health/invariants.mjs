@@ -523,8 +523,11 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 {
 
 	const main = fs.readFileSync( path.join( ROOT, 'src', 'main.js' ), 'utf8' ), roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
-	assert.match( main, /^roads\.over = .*\[ airport\.over, fuel\.over, vabaduse\.over, harjuOver, \.\.\.KARTS\.map\( k => k\.over \) \]/m, 'main.js gives roads.js the airport paving, the forecourts, Vabaduse väljak\'s cover, Harjumägi\'s moved ground and the kart tracks (roads.over)' );
-	assert.match( fs.readFileSync( path.join( ROOT, 'src', 'kart-track.js' ), 'utf8' ), /get over\(\)/, 'kart-track.js tells roads.js where its asphalt lies (the car park under Õismäe\'s track, -6544,3357)' );
+	// (24 Dec 2026: the hooks are src/place-rules.js `ROAD_RULES`, answered from data alone; main.js assigns them to roads.js)
+	const rules = fs.readFileSync( path.join( ROOT, 'src', 'place-rules.js' ), 'utf8' );
+	assert.match( rules, /^\tover: .*\[ airportOver, fuelOver, freedomOver, harjuOver, \.\.\.KARTS\.map\( k => k\.over \) \]/m, 'place-rules.js gives roads.js the airport paving, the forecourts, Vabaduse väljak\'s cover, Harjumägi\'s moved ground and the kart tracks (roads.over)' );
+	assert.match( main, /Object\.assign\( roads, ROAD_RULES \)/, 'main.js wires place-rules.js into roads.js' );
+	assert.match( ( fs.readFileSync( path.join( ROOT, 'src', 'kart-track.js' ), 'utf8' ) + fs.readFileSync( path.join( ROOT, 'src', 'kart-rules.js' ), 'utf8' ) ), /get over\(\)/, 'kart-track.js tells roads.js where its asphalt lies (the car park under Õismäe\'s track, -6544,3357)' );
 	assert.ok( ( roads.match( /this\.over && this\.over\.near\(/g ) || [] ).length >= 2, 'roads.js asks roads.over in the area loop and for GRID4' );
 	const D = JSON.parse( fs.readFileSync( path.join( ROOT, 'src', 'airport-data.json' ), 'utf8' ) );
 	const inP = ( f, x, z ) => { let r = false; for ( let i = 0, j = f.length - 1; i < f.length; j = i ++ ) if ( ( f[ i ][ 1 ] > z ) !== ( f[ j ][ 1 ] > z ) && x < ( f[ j ][ 0 ] - f[ i ][ 0 ] ) * ( z - f[ i ][ 1 ] ) / ( f[ j ][ 1 ] - f[ i ][ 1 ] ) + f[ i ][ 0 ] ) r = ! r; return r; };
@@ -700,9 +703,10 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 // anything lay within 1 cm of the cover or over it, all now on its rim).
 {
 
-	const main = fs.readFileSync( path.join( ROOT, 'src', 'main.js' ), 'utf8' ), vab = fs.readFileSync( path.join( ROOT, 'src', 'vabaduse.js' ), 'utf8' ), roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
-	assert.match( main, /roads\.over = [^\n]*vabaduse\.over/, 'the square\'s cover is one of roads.over' );
-	assert.match( main, /roads\.overSW = vabaduse\.over;/, 'and of the raised pavements' );
+	const main = fs.readFileSync( path.join( ROOT, 'src', 'main.js' ), 'utf8' ), vab = ( fs.readFileSync( path.join( ROOT, 'src', 'vabaduse.js' ), 'utf8' ) + fs.readFileSync( path.join( ROOT, 'src', 'vabaduse-rules.js' ), 'utf8' ) ), roads = fs.readFileSync( path.join( ROOT, 'src', 'roads.js' ), 'utf8' );
+	{ const rules = fs.readFileSync( path.join( ROOT, 'src', 'place-rules.js' ), 'utf8' ); // (24 Dec 2026: the hooks live in src/place-rules.js)
+		assert.match( rules, /\tover: [^\n]*freedomOver/, 'the square\'s cover is one of roads.over' );
+		assert.match( rules, /\toverSW: freedomOver,/, 'and of the raised pavements' ); }
 	assert.match( vab, /if \( ! coverCell\( x0 \+ i \+ 0\.5, z0 \+ j \+ 0\.5 \) \) continue;/, 'buildSquare lays the cells `over` names, no others' );
 	assert.match( vab, /at: \( x, z \) => coverCell\( x, z \)/, 'over.at is the cover\'s cells' );
 	assert.match( vab, /if \( me\.coverH && coverCell\( x, z \) \) \{ const c = me\.coverAt\( x, z \); if \( c === c \) return c; \}/, 'the car stands on the cover' );
