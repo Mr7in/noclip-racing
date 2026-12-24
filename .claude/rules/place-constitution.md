@@ -42,6 +42,15 @@ paths:
    place gets a row in `PLACES` with its tag (its name in the DEV handle `window.__tr`). `npm test` runs scripts/places/tex-test.mjs (every
    manifest row has its files, no stray file).
 
+8. **The world's ground under a place goes last** (24 Dec 2026, afternoon). Take ground cells out (`onMask`, malls.addMask) only after the place's
+   meshes are all in: `await` until `revealed( group )` (src/reveal.js), then mask. Never at the start of the game or of the build.
+
+## Water showed at Vabaduse väljak (Martin, 24 Dec 2026, after his second long benchmark)
+- "Vabaduse väljakul paistis vesi." main.js took the terrace's, the stairs', the well's and the trench's ground cells out when the game started; the
+  place used to show whole a moment after its build, so the holes were seldom seen. Built in idle steps and let in by stagger they stood open for
+  the whole build, the sea under them. Now vabaduse.js masks at the very end (article 8). Checked headless: before the build the ground is whole,
+  after it the stairs, well and trench are as before. Not reproduced on his devices: the cause is the likely one, not a seen one.
+
 ## The measuring tool: scripts/perf/places.py
 - Drives the car to each place (headless Chrome on the dev server :5173), waits until streets, world and the place itself are built, and prints:
   textures and buffers sent up in all and in the heaviest frame, programs linked, script tasks over 50 ms, the place's own steps
@@ -58,6 +67,16 @@ paths:
   in public/tex/vabaduse (19 files, 640 kB), three with half-size copies. Pictures from six camera places look as before (the small textures' noise
   differs a little: their painters now run in another order).
 - Not checked: a real GPU. The build now takes about 31 idle turns: half a second at 60 FPS, about 15 s in the headless browser at 10 FPS.
+
+## Martin's second run of Läbi linna (bench_run 21, 22; 24 Dec 2026, 14:00)
+| | Vabaduse stretch before | after |
+|---|---|---|
+| Laptop, Intel UHD, Mini | 25.7 FPS, longest frame 3923 ms | 46.9 FPS, 207 ms |
+| Phone, Adreno 722, Kerge | 44 FPS, 2592 ms | 58.4 FPS, 178 ms |
+
+Whole run: laptop avg 45.1 -> 49.4, 1 % low 6.1 -> 8.8, frames over 100 ms 71 -> 54; phone 1 % low 14.2 -> 18. The parked car, street chunks and
+shop boards in one frame did not stand the square still on these two. No desktop row came in. Left on the phone at the square: one frame of 177 ms
+(161 ms of it script in the frame callback, unnamed).
 
 ## The order after Vabaduse (not done)
 Parked cars' models and the street's own chunks arriving in one frame; a shader kit compiled behind the loading screen (the desktop's multi-second

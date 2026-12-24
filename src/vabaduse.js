@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { buildFlags, rippling } from './flags.js';
-import { stagger } from './reveal.js';
+import { stagger, revealed } from './reveal.js';
 import { nextIdle, idleStep } from './idle.js';
 import { placeTex, bakeCheck } from './place-tex.js';
 import { rampY, parkY, inPark, ceilY, CEIL, parkClear, rampCells, rampOver, buildPark, floorCanvas, concreteCanvas, stoneCanvas, signCanvas } from './vabaduse-park.js';
@@ -521,7 +521,7 @@ export class Vabaduse {
 			dark: new THREE.MeshLambertMaterial( { color: 0x15171a } ),
 		};
 		this.solid = new Geo();
-		if ( this.onMask ) this.onMask( this.maskCells( true, false ) ); // the lawn's cells, now that the terrain is known
+		const cells = this.maskCells( true, true ); // the world's ground that goes under the place (the lawn's cells need the terrain, known now); taken out at the end
 		// the Harjumägi stairs end on the square's cover as the game lays it there (the lidar's 18.1 is a little under it)
 		{ const P = ST2_P[ ST2_P.length - 1 ], [ zn, zs ] = st2Z( P[ 0 ] ); let y = - Infinity; for ( let z = zn; z <= zs; z += 1.2 ) y = Math.max( y, this.base( P[ 0 ] + 0.8, z ), this.world.height( P[ 0 ] + 0.8, z ) + 0.03 ); if ( y > 15 && y < 21 ) P[ 1 ] = y + 0.035; }
 		for ( const k of [ 'buildSquare', 'buildTerrace', 'buildColumn', 'buildChurch', 'buildHall', 'buildMasts', 'buildBanner', 'buildHarju', 'buildFurniture', 'buildBastion' ] ) { const r = await step( () => this[ k ]() ); if ( r && typeof r.next === 'function' ) while ( ! ( await step( () => r.next() ) ).done ); }
@@ -533,6 +533,11 @@ export class Vabaduse {
 		this.solidMesh = new THREE.Mesh( g, new THREE.MeshBasicMaterial() );
 		stagger( this.group ); // a few meshes a frame by the bytes they send up, each shader compiled in the background first (src/reveal.js)
 		this.state = 2;
+		// The world's ground under the terrace, the stairs, the well and the trench goes only when every mesh of the place is in (Martin, 24 Dec 2026:
+		// "Vabaduse väljakul paistis vesi"). main.js used to take those cells out at the start of the game, and the place then showed whole a moment
+		// after its build; built in idle steps and let in by stagger() the holes stood open for seconds, the sea under them.
+		for ( let t = 0; t < 1200 && ! revealed( this.group ); t ++ ) await nextIdle();
+		if ( this.onMask ) this.onMask( cells );
 
 	}
 

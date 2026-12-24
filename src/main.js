@@ -802,7 +802,7 @@ const speedway = new Speedway( world, scene ); // Hipodroomi Speedway on the tro
 const KARTS = [ oismaeKart, laitseRing, laitseRx, jaanimae, vasalemma, speedway ]; // every purpose-built track of src/kart-track.js
 setPlaceTex( renderer, () => S.detail ); // the places' baked textures: half size on the light levels (src/place-tex.js)
 setWallGoneCity( wallGoneCity ); const vabaduse = new Vabaduse( world, scene ); // Vabaduse väljak: the Victory Column, the square, Jaani kirik, the flags on Vabaduse väljak 10
-malls.addMask( vabaduse.maskCells( false ) ); vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
+vabaduse.onMask = c => malls.addMask( c ); // the world's ground goes where the terrace, the stairs and the car park's ramp lay their own
 const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inrun, landing hill, the jump challenge (modes.js)
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
 const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's stands and walls from the lidar (Pirita tee)

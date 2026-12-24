@@ -60,6 +60,9 @@ function bytesOf( o ) {
 
 }
 
+// true once every staggered mesh under obj has been let in (a place opens the world's ground under itself only then: place constitution, article 8)
+export function revealed( obj ) { let ok = true; obj.traverse( o => { if ( o.userData.rv !== undefined ) ok = false; } ); return ok; }
+
 export function stagger( obj ) {
 
 	obj.traverse( o => {
