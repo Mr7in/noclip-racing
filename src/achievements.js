@@ -43,7 +43,7 @@ export class Achievements {
 		this.t = String( s.t || '' ).replace( /[^0-3]/g, '0' ).padEnd( N, '0' ).slice( 0, N ).split( '' ).map( Number );
 		this.pins = Array.isArray( s.p ) ? s.p.filter( n => ACH_BY.has( n ) ).slice( 0, 3 ) : [];
 		this.title = ACH_BY.has( s.ti ) ? s.ti : 0;
-		this.sets = {}; for ( const k of [ 'sinkcars', 'malls', 'pitches', 'fooddist', 'classes', 'cells' ] ) this.sets[ k ] = new Set( Array.isArray( q[ k ] ) ? q[ k ] : [] );
+		this.sets = {}; for ( const k of [ 'sinkcars', 'malls', 'pitches', 'fooddist', 'classes', 'cells', 'cartchains' ] ) this.sets[ k ] = new Set( Array.isArray( q[ k ] ) ? q[ k ] : [] );
 		this.cars = q.cars && typeof q.cars === 'object' ? { ...q.cars } : {}; // kilometres per car
 		this.top = { one: s.o1 | 0, three: s.o3 | 0 }; // places on the boards, from the server (topRows)
 		this.dirty = false; this.saveT = 0; this.checkT = 0; this.halfT = 0; this.slowT = 0; this.d = null;
@@ -79,7 +79,7 @@ export class Achievements {
 		d.jumpd = J.dist ? J.dist.v : 0; d.jumpt = J.air ? J.air.v : 0; d.jumph = J.h ? J.h.v : 0;
 		d.camv = Math.max( 0, ...Object.values( g.camBest || {} ) );
 		d.driftbest = g.driftBest ? g.driftBest.v : 0;
-		d.sinkcars = this.sets.sinkcars.size; d.malls = this.sets.malls.size; d.cells = this.sets.cells.size; d.classes = this.sets.classes.size;
+		d.sinkcars = this.sets.sinkcars.size; d.malls = this.sets.malls.size; d.cells = this.sets.cells.size; d.classes = this.sets.classes.size; d.cartchains = this.sets.cartchains.size;
 		d.pitches = [ this.sets.pitches.size, 91 ]; d.fooddist = [ this.sets.fooddist.size, DISTRICTS.length ];
 		d.top1 = this.top.one; d.top3 = this.top.three;
 		const P = S.get( 'polt', null ) || {}, O2 = S.get( 'cour', null ) || {};
@@ -191,7 +191,10 @@ export class Achievements {
 				x.fellAt = now;
 				for ( const [ k, q ] of x.down ) if ( now - q > 3 ) x.down.delete( k );
 				const seen = x.down.has( key ); x.down.set( key, now ); if ( seen ) return;
-				if ( what ) this.add( what );
+				// trolley shelters (trolleys.js): a line counts every trolley in it; the most within ten seconds; whose shelters
+				if ( what === 'carts' ) { this.add( 'carts', tr.n ); x.carts = ( x.carts || [] ).filter( q => now - q[ 0 ] < 10 ); x.carts.push( [ now, tr.n ] ); this.max( 'cartburst', x.carts.reduce( ( s, q ) => s + q[ 1 ], 0 ) ); }
+				else if ( what === 'cartshed' ) { this.add( 'cartshed' ); if ( tr.chain ) this.put( 'cartchains', tr.chain ); }
+				else if ( what ) this.add( what );
 				else if ( o.kind === 'wood' ) { if ( tr.type === 5 ) this.smashed( 'bench' ); }
 				else if ( o.kind === 'plastic' ) { if ( tr.type === - 1 ) this.add( 'board' ); }
 				else this.smashed( o.kind );

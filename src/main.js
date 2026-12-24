@@ -121,6 +121,7 @@ import { setWallGone, setWallGoneCity } from './walls.js';
 import { Raceway } from './raceway.js';
 import { tickKnock } from './knock.js';
 import { initScatter, tickScatter } from './tyrescatter.js';
+import { tickLoose } from './trolley-scatter.js';
 import { applyPoi } from './poi.js';
 import { makeFlight, viewsAll, viewsIn } from './view-flight.js';
 import { telemetry, track } from './telemetry.js';
@@ -9521,7 +9522,7 @@ function frame( now ) {
 
 	droneFrame( dt );
 	stage( 'knock' );
-	tickKnock( dt ); tickScatter( dt );
+	tickKnock( dt ); tickScatter( dt ); tickLoose( dt, vehicle, world );
 	roads.names.update( dt, at.x, at.z );
 	wall.material.uniforms.uCar.value.copy( vehicle.pos );
 

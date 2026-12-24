@@ -207,6 +207,10 @@ const TXT = `
 199|reset|10/100/1000||Lülita välja ja uuesti sisse|Turn It Off and On Again|Taasta auto teele|Put the car back on the road
 200|=golds|10/50/150||Mine korra õue|Go Outside for a Bit|Kogu kuldseid saavutusi|Collect gold achievements
 201|gig|1/5/10||Pillerkaar murul|Front Lawn Seats|Kuula Lil Pilla Palla kontserdil lugu lõpuni|Stay for a whole song at Lil Pilla Palla's concert
+202|carts|100/1000/5000||Müntki tagasi ei saa|There Goes the Coin|Löö ostukärud laiali|Send shopping trolleys flying
+203|cartshed|5/30/150||Kärud viidud|Trolleys Returned|Sõida kärumaju puruks|Smash trolley shelters
+204|cartburst|20/40/80||Must reede|Black Friday|Löö 10 sekundiga laiali võimalikult palju kärusid|Send as many trolleys as you can flying within 10 seconds
+205|=cartchains|3/6/10||Kliendikaart igasse poodi|A Loyalty Card for Every Shop|Lõhu eri kettide kärumaju|Smash trolley shelters of different chains
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -217,11 +221,11 @@ export const ACH = TXT.trim().split( '\n' ).map( l => {
 } );
 export const ACH_BY = new Map( ACH.map( a => [ a.n, a ] ) );
 
-// [ id, nimi, name, first, last ]
+// [ id, nimi, name, first, last, and a second run: first, last ]
 export const GROUPS = [
-	[ 'smash', 'Lammutustööd', 'Demolition', 1, 20 ], [ 'water', 'Veeteed', 'Waterways', 21, 32 ], [ 'air', 'Õhuruum', 'Airspace', 33, 48 ],
+	[ 'smash', 'Lammutustööd', 'Demolition', 1, 20, 202, 205 ], [ 'water', 'Veeteed', 'Waterways', 21, 32 ], [ 'air', 'Õhuruum', 'Airspace', 33, 48 ],
 	[ 'road', 'Kilomeetrid ja kiirus', 'Miles and Speed', 49, 68 ], [ 'drift', 'Külg ees', 'Sideways', 69, 80 ], [ 'race', 'Aja peale', 'Against the Clock', 81, 100 ],
 	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150 ],
 	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
 	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201 ],
-].map( ( [ id, name, en, a, b ] ) => ( { id, name, en, items: ACH.filter( q => q.n >= a && q.n <= b ) } ) );
+].map( ( [ id, name, en, a, b, c = 0, d = 0 ] ) => ( { id, name, en, items: ACH.filter( q => q.n >= a && q.n <= b || q.n >= c && q.n <= d ) } ) );

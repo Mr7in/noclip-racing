@@ -359,7 +359,8 @@ export class Vehicle {
 				// stand 0.7 m apart, so a car going in knocked the one ahead and met its neighbours from the side; those stayed up and
 				// wedged it, and a car that had spun to a stop beside a wall could not push through at all. Now every stack a moving
 				// car touches flies, whatever the speed or angle; one already knocked this step is skipped.
-				if ( tr.tyres ) {
+				// So does a trolley shelter and a line of trolleys (trolleys.js), from `crash` m/s on; slower than that they are solid.
+				if ( tr.tyres || tr.crash && ( tr.fallen || Math.hypot( this.vel.x, this.vel.z ) >= tr.crash ) ) {
 
 					const sp = Math.hypot( this.vel.x, this.vel.z );
 					if ( ! tr.fallen && sp > 0.3 ) {
@@ -368,7 +369,7 @@ export class Vehicle {
 						if ( this.onFell ) this.onFell( tr, this._kind ); // the achievements count it (achievements.js)
 						// the speed a stack takes: all of `loss` met head on, a quarter of it when the car only brushes along the wall
 						this.vel.multiplyScalar( 1 - tr.loss * Math.min( 1, Math.max( 0.25, - vn / sp ) ) );
-						if ( sp > 2 ) { this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind; this.hitSound = 'tyres'; }
+						if ( sp > 2 ) { this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind; this.hitSound = tr.snd || 'tyres'; }
 
 					}
 

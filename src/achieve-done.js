@@ -204,6 +204,10 @@ const TXT = `
 199|kord teele taastatud~korda teele taastatud|time put back on the road~times put back on the road
 200|kuldne saavutus~kuldset saavutust|gold achievement~gold achievements
 201|lugu kontserdil lõpuni~lugu kontserdil lõpuni|whole song at the concert~whole songs at the concert
+202|käru laiali löödud~käru laiali löödud|trolley sent flying~trolleys sent flying
+203|kärumaja puruks~kärumaja puruks|trolley shelter smashed~trolley shelters smashed
+204|käru 10 sekundiga~käru 10 sekundiga|trolley in 10 seconds~trolleys in 10 seconds
+205|keti kärumaja puruks~keti kärumajad puruks|chain's shelter smashed~chains' shelters smashed
 `;
 
 export const DONE = new Map( TXT.trim().split( '\n' ).map( l => { const [ n, et, en ] = l.split( '|' ); return [ + n, { et, en } ]; } ) );

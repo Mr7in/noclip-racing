@@ -3,6 +3,7 @@ paths:
   - "scripts/stores/**"
   - "src/chain-kit.js"
   - "src/trolleys.js"
+  - "src/trolley-scatter.js"
   - "src/stores-data.json"
 ---
 
@@ -22,7 +23,7 @@ Magaziin, and one plain look for smaller shopping centres. 127 trolley shelters 
 - A store **replaces** the plain box of the same id in malls-data.json. `GONE` in malls.js also drops a box with nothing in its place: Arsenal
   keskus is an old red brick factory and the map's photo walls show it better.
 - Shops on the ground floor of flats and offices are not sites: photo wall and the board of shopsigns.js.
-- `src/trolleys.js`: pipe frame, clear walls, a blue board "KÄRUD", nested trolleys; two draws a store, seen within 170 m, posts are solid. It stands in stalls
+- `src/trolleys.js`: pipe frame, clear walls, a blue board "KÄRUD", nested trolleys; two draws a store, seen within 170 m. It stands in stalls
   taken out of public/park, square to the row and open to the aisle; `onShelter` keeps street furniture off it.
 - Draw cost: roofs and plinths are merged into the body (`d.store` in mall-kit.js). Keep it so: the freeze of map-constitution.md holds.
   Names and lit panels only within 380 m, nothing behind the fog's end (malls.js `update`). Gate, 24 Dec 2026: Tähesaju -24 calls, Tondi -15,
@@ -48,3 +49,11 @@ Magaziin, and one plain look for smaller shopping centres. 127 trolley shelters 
   Merko (Bauhaus 2017), Rimi Peterburi (ERR), keilakeskus.ee, tabasalukeskus.ee, the chains' own sites for colours.
 - Not photo-true yet: Järve, Lasnamäe Centrum, Magistral, Mustamäe Keskus, Sikupilli, Viimsi (plain look, right name). The second Depo
   (Lasnamäe) opens in spring 2027. Prisma became Coop in autumn 2026.
+
+## The shelters break (Martin, 24 Dec 2026)
+- "One must be able to drive through them so that the trolleys fly apart": a line of trolleys flies at 4 km/h, the whole frame comes down at
+  14 km/h (`crash` on the post, vehicle.js, beside the tyre stacks); slower, the frame is a wall. A shelter takes 10 % of the speed, a line 4 %.
+- What broke leaves the store's merged mesh (its corners collapse) and flies on in `src/trolley-scatter.js`: two shared InstancedMeshes, 160 trolleys
+  and 144 pieces, not drawn until something is broken. A trolley on its wheels rolls on, the car kicks what lies about. They do not meet walls.
+- `mend()`: whole again once the car is 300 m from the store (Ülemiste 450 m). Ülemiste's own shelters are the same ones now (ulemiste-lot.js).
+- Achievements 202..205 (group Lammutustööd): trolleys, shelters, most trolleys in 10 s, shelters of different chains. `scripts/stores/trolley-test.mjs` in npm test.

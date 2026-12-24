@@ -11,6 +11,7 @@ const at = ( g, x, y, s = 1, r = 0, flip = false ) => `<g transform="translate($
 const txt = ( t, x, y, s = 16 ) => `<text x="${x}" y="${y}" font-family="Arial,sans-serif" font-weight="900" font-size="${s}" text-anchor="middle" fill="currentColor" stroke="none">${t}</text>`;
 
 const P = {
+	cart: p( 'M4 9h6l5 21h21l5-15H12' ) + c( 18, 38, 3.5 ) + c( 33, 38, 3.5 ),
 	car: p( 'M9 32H5v-7l6-2 6-7h13l7 7 6 2v7h-4M30 32H18' ) + c( 13.5, 32, 4 ) + c( 34.5, 32, 4 ),
 	wagon: p( 'M9 32H5V17h24l8 7 6 2v6h-4M30 32H18M19 17v7h17' ) + c( 13.5, 32, 4 ) + c( 34.5, 32, 4 ),
 	f1: p( 'M4 22v-6h6v10h8l4-5h5l3 5 14 3v3h-5M28 32H16' ) + c( 11, 31, 5 ) + c( 34, 31, 5 ),
@@ -289,6 +290,10 @@ const I = [ '',
 	p( 'M15 11a17 17 0 1 0 18 0M24 4v19' ),
 	c( 24, 24, 9 ) + p( 'M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4' ), // 200
 	p( 'M4 40Q24 2 44 40' ) + p( 'M21 34V17l11-3v16' ) + c( 17, 34, 4 ) + c( 28, 30, 4 ), // 201: a note under the song arch
+	at( P.cart, 25, 27, 0.85, - 24 ) + p( 'M4 40h9M4 32h5' ), // 202: a trolley in the air
+	p( 'M6 43V17Q24 3 42 17v26' ) + at( P.cart, 24, 30, 0.55 ), // 203: a trolley in its shelter
+	at( P.cart, 14, 33, 0.5, - 20 ) + at( P.cart, 34, 33, 0.5, 20 ) + at( P.cart, 24, 13, 0.5 ), // 204
+	at( P.cart, 24, 17, 0.6 ) + dot( 10, 40 ) + dot( 19, 40 ) + dot( 29, 40 ) + dot( 38, 40 ), // 205
 ];
 
 export const ICON_N = I.length - 1;
