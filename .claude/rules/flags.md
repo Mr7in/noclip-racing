@@ -18,3 +18,5 @@ paths:
 - `rippling( material, w, h, deep )`: a cloth stretched on a wall (Vabaduse väljak 10), shallow waves only.
 - A flag that is knocked down (`fl.x` = 0, src/knock.js) lies as its `position` has it.
 - All flags stream the same way, `WIND`. Cloth casts no shadow. Cost (tier 0, against the version before): 0..1 % more draws, up to 1.2 % more triangles where measured.
+- Codes are cells of one atlas in the order of `CODES`: **a new code goes at the end**. 24 Dec 2026: `maardu` (blue, white, blue 2 : 3 : 2), `viimsi` (blue, the arms in a white frame:
+  a silver point down onto a silver wave, the foot black) for the harbours (places/marinas.md).

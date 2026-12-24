@@ -307,3 +307,6 @@ paths:
 - **Every loop that moves the camera calls `skyTo( dt )`** instead of copying the sky's position (driving, photo mode, replay).
 - carenv.js's small sky takes `HZ_NONE`: its camera stands at 0,0,0 and it has a ring of its own.
 - Check: `node scripts/horizon-test.mjs`; pictures `scripts/horizon/views.py` (sea, drone, zoom, town; any build, TIER=). **Not measured: a real GPU.**
+
+## What the water mirrors (24 Dec 2026)
+- The sea, lakes and rivers mirror `waterEnv` (main.js): the sky alone, made once. Not carEnv: its ring of houses round the car lay over a whole bay as slabs (places/harbours.md).
