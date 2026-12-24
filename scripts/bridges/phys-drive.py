@@ -5,10 +5,10 @@
 #   off    the car left the lane by 5 m+ (thrown off, slid down a bank)
 #   bump   a step of 10 cm+ in what a wheel stands on from one frame to the next (in metres), or a vertical hit over 120 m/s2
 #   air    wheels off the ground for 0.35 s+ at 50 km/h (a crest that throws the car)
-# Vite on :5173 (URL= for another address). OUT= json. SPEED= m/s (default 14).
+# Vite on :5173 (URL= for another address). OUT= json. SPEED= m/s (default 14). EDGE= m: also a line that far in from each edge of the carriageway (negative: the left edge of a two-way road too).
 import asyncio, os, sys, json
 from playwright.async_api import async_playwright
-JS = r"""async ([x, z, R, SPEED, UNDER]) => {
+JS = r"""async ([x, z, R, SPEED, UNDER, EDGE, WAYS, WHY]) => {
  const g = window.__game, W = g.world, RD = g.roads, v = g.vehicle;
  g.S.muted = true; if (g.audio) g.audio.muted = true;
  g.loadBudget = 400; g.freeze = false; g.teleport(x + 542000, 6589000 - z);
@@ -63,20 +63,23 @@ JS = r"""async ([x, z, R, SPEED, UNDER]) => {
  const DT = 1 / 60, out = [];
  const tick = () => new Promise(r => setTimeout(r, 0));
  for (const rt of routes) {
+  if (WAYS.length && !WAYS.includes(rt.id)) continue; // WAYS=ids: only the routes seeded by these ways
   const runs = [];
   const perDir = rt.one ? rt.lanes : Math.max(1, Math.floor(rt.lanes / 2));
-  for (const back of rt.one ? [0] : [0, 1]) for (let ln = 0; ln < perDir; ln++) {
+  // EDGE (m): besides the lanes, a line that far in from the carriageway's own edge, right of the direction and (one-way) left: a player does not keep to the middle
+  for (const back of rt.one ? [0] : [0, 1]) for (const side of EDGE ? (rt.one || EDGE < 0 ? [0, 1, -1] : [0, 1]) : [0]) for (let ln = 0; ln < (side ? 1 : perDir); ln++) {
    const L = back ? rt.line.slice().reverse() : rt.line;
    // the lane's line, to the right of the direction of travel; every point by its own piece's width and lanes (a slip lane beside a ramp is 3.4 m wide)
    const Q = []; for (let k = 0; k < L.length; k++) { const a = L[Math.max(0, k - 1)], b = L[Math.min(L.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const wd = L[k][3], n = L[k][4], one = L[k][5], i = Math.min(ln, n - 1), pitch = one ? wd / n : wd / 2 / n, off = one ? (i + 0.5) * pitch - wd / 2 : (i + 0.5) * pitch;
+    const wd = L[k][3], n = L[k][4], one = L[k][5], i = Math.min(ln, n - 1), pitch = one ? wd / n : wd / 2 / n, off = side ? side * (wd / 2 - Math.abs(EDGE)) : one ? (i + 0.5) * pitch - wd / 2 : (i + 0.5) * pitch;
     Q.push([L[k][0] - (b[1] - a[1]) / l * off, L[k][1] + (b[0] - a[0]) / l * off, L[k][2]]); }
    // resample every 2 m
    const S = []; for (let k = 0; k + 1 < Q.length; k++) { const a = Q[k], b = Q[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 2)); for (let j = 0; j < n; j++) S.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n, a[2] + (b[2] - a[2]) * j / n]); }
    S.push(Q[Q.length - 1]);
    if (S.length < 8) continue;
-   const res = { under: rt.under || 0, way: rt.id, lane: ln, back, from: [Math.round(S[0][0]), Math.round(S[0][1])], to: [Math.round(S[S.length - 1][0]), Math.round(S[S.length - 1][1])], m: S.length * 2, stuck: [], fell: [], off: [], bump: [], air: [], ok: 0 };
+   const res = { under: rt.under || 0, way: rt.id, lane: side ? (side > 0 ? 'R' : 'L') : ln, back, from: [Math.round(S[0][0]), Math.round(S[0][1])], to: [Math.round(S[S.length - 1][0]), Math.round(S[S.length - 1][1])], m: S.length * 2, stuck: [], fell: [], off: [], bump: [], air: [], ok: 0 };
    v.place(S[2][0], S[2][1], Math.atan2(S[4][0] - S[2][0], S[4][1] - S[2][1]), S[2][2] + 1);
+   const why = { pen: 0, kind: null, lat: 0, at: null };
    let k = 2, prevVy = 0, airT = 0, noProg = 0, lastK = 2, settle = 30, cool = 0; const WH = [[0.76, 1.28], [-0.76, 1.28], [0.77, -1.27], [-0.77, -1.27]], hist = [[], [], [], []];
    for (let step = 0; step < 60 * 240; step++) {
     const p = v.pos; let best = k, bd = 1e9;
@@ -89,7 +92,9 @@ JS = r"""async ([x, z, R, SPEED, UNDER]) => {
     if (settle > 0) { settle--; prevVy = v.vel.y; hist.forEach(q => q.length = 0); continue; }
     const at = [Math.round(p.x), Math.round(p.z)], lat = Math.sqrt(bd), down = S[k][2] - (p.y - 0.62);
     const contact = v.wheels.some(w => w.contact);
-    if (!contact) airT += DT; else { if (airT > 0.35) res.air.push([...at, +airT.toFixed(2)]); airT = 0; }
+    // WHY=1: what touched the car before a flight: the deepest barrier reach into a body sphere since the wheels last stood, and what kind of hit the car itself noted
+    if (WHY) { let pen = 0; const n = new p.constructor(); for (const s of v.spheres || []) { const c = s.clone().applyQuaternion(v.quat).add(p); pen = Math.max(pen, RD.barrier(c, n) || 0, W.railHit ? 0 : 0); } if (pen > why.pen) { why.pen = pen; why.at = at; } if (v._kind) why.kind = v._kind; why.lat = Math.max(why.lat, lat); }
+    if (!contact) airT += DT; else { if (airT > 0.35) res.air.push(WHY ? [...at, +airT.toFixed(2), 'pen', +why.pen.toFixed(2), why.kind || '-', 'lat', +why.lat.toFixed(2), 'roll', +(Math.asin(2 * (v.quat.w * v.quat.z - v.quat.x * v.quat.y)) || 0).toFixed(2)] : [...at, +airT.toFixed(2)]); airT = 0; if (WHY) { why.pen = 0; why.kind = null; why.lat = 0; v._kind = null; } }
     const ay = (v.vel.y - prevVy) / DT; prevVy = v.vel.y;
     // a bump is a step in what the wheels stand on: the ground under a wheel 10 cm+ off the line through where it stood the two frames before
     // (the body's own bouncing is no fault of the road), or a vertical hit over 120 m/s2
@@ -126,7 +131,7 @@ async def main():
         out = os.environ.get('OUT', '.cache/phys-drive.json'); res = json.load(open(out)) if os.path.exists(out) and os.environ.get('KEEP') else {}
         for s in sys.argv[1:]:
             a = [float(v) for v in s.split(',')]
-            try: r = await pg.evaluate(JS, [a[0], a[1], a[2] if len(a) > 2 else 200, float(os.environ.get('SPEED', 14)), 0 if os.environ.get('DECKS') else 1])
+            try: r = await pg.evaluate(JS, [a[0], a[1], a[2] if len(a) > 2 else 200, float(os.environ.get('SPEED', 14)), 0 if os.environ.get('DECKS') else 1, float(os.environ.get('EDGE', 0)), [int(v) for v in os.environ.get('WAYS', '').split(',') if v], 1 if os.environ.get('WHY') else 0])
             except Exception as e: print(s, 'FAILED', str(e)[:200], flush=True); continue
             res[s] = r
             T = { k: sum(len(q[k]) for q in r) for k in ('stuck', 'fell', 'off', 'bump', 'air') }

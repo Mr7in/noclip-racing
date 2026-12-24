@@ -585,7 +585,7 @@ function wayMoves( d ) {
 
 		const m = MOVES.get( w[ 12 ] );
 		if ( ! m || ! m.nose || ! d.rw || ! Array.isArray( w[ 9 ] ) ) continue;
-		const f = w[ 7 ], ys = w[ 9 ], n = f.length / 2, hw = w[ 1 ] / 2 + 0.2, R = d.rw, n0 = R.length;
+		const f = w[ 7 ], ys = w[ 9 ], n = f.length / 2, hw = w[ 1 ] / 2 + 0.4, R = d.rw, n0 = R.length; // (the build's walls stand 0.4 m beyond the kerb)
 		let foot = Infinity;
 		for ( let k = 0; k < n0; k += 8 ) for ( let i = 0; i < n; i ++ ) if ( R[ k + 7 ] > 0 && Math.hypot( R[ k ] - f[ 2 * i ], R[ k + 1 ] - f[ 2 * i + 1 ] ) < hw + 1.5 ) foot = Math.min( foot, R[ k + 6 ] );
 		if ( foot === Infinity ) continue;
@@ -2576,7 +2576,7 @@ export class Roads {
 		const CAP = new Uint8Array( N * N );
 		const level = t => LV[ t ] || ( LD[ t ] = new Float32Array( N * N ).fill( 1e9 ), LA[ t ] = new Float32Array( N * N ).fill( NaN ), LV[ t ] = new Float32Array( N * N ).fill( NaN ) );
 		let foot = null;
-		const fillSeg = ( ax, az, bx, bz, hw, code, lv, ya, yb, taper = null, isFoot = false, flat = false ) => { // (flat: a wide slab ends square, 2 m past its last point for a bend)
+		const fillSeg = ( ax, az, bx, bz, hw, code, lv, ya, yb, taper = null, isFoot = false, flat = false, lim = null ) => { // (lim: [ left, right ] m from the line, a walled street's reach on each side) // (flat: a wide slab ends square, 2 m past its last point for a bend)
 
 			const [ ai, aj ] = cell( ax, az ), [ bi, bj ] = cell( bx, bz );
 			const i0 = Math.max( 0, Math.floor( Math.min( ai, bi ) - hw ) ), i1 = Math.min( N - 1, Math.ceil( Math.max( ai, bi ) + hw ) );
@@ -2596,6 +2596,7 @@ export class Roads {
 				if ( e2 > hw * hw ) continue;
 				// hw bounds the search. Use the same width as the mesh at this station.
 				if ( taper && e2 > taper( t ) ** 2 ) continue;
+				if ( lim ) { const lat = ( ( px - ai ) * - dy + ( py - aj ) * dx ) / Math.sqrt( l2 ); if ( lat > lim[ 0 ] || - lat > lim[ 1 ] ) continue; }
 				// (a street running along the foot of a wall is drawn a little wider than it is: its cells beyond the wall are not street)
 				if ( flat && Math.max( - t0, t0 - 1 ) * Math.sqrt( l2 ) > 2 ) continue;
 				if ( wallCut && e2 > 0.2 && wallCut( ox + px, oz - py, ox + px + ex, oz - py - ey ) ) continue;
@@ -2697,6 +2698,26 @@ export class Roads {
 		const walls = []; // bridge and tunnel edges the car cannot cross: ax, az, ay, bx, bz, by, half width, type
 
 		// ---- pass 1: heights and surface types (own roads, and the neighbours' roads that reach into this chunk) ----
+		// (24 Dec 2026, .claude/rules/viaducts.md rule 5) Between its walls a street is street right up to them. The raster has whole metre cells and was filled to
+		// the kerb + 0.25 m, so in the last 0.7 m before a ramp's wall a wheel stood by turns on the street and on the ground beside or under it: the box under the
+		// wheel jumped with it and the car was thrown a metre up, on every walled ramp, as soon as it left the middle. `bankAt`: a wall that holds this segment up, per side.
+		const BANKW = []; for ( let k = 0, R = d.rw || []; k < R.length; k += 8 ) if ( R[ k + 7 ] >= 0 && R[ k + 2 ] > R[ k + 6 ] - 0.1 && R[ k + 5 ] > R[ k + 6 ] - 0.1 && Math.max( R[ k + 2 ], R[ k + 5 ] ) > R[ k + 6 ] + 0.1 ) BANKW.push( ( R[ k ] + R[ k + 3 ] ) / 2, ( R[ k + 1 ] + R[ k + 4 ] ) / 2, ( R[ k + 2 ] + R[ k + 5 ] ) / 2 );
+		const bankAt = ( ax, az, bx, bz, half, y ) => {
+
+			if ( ! BANKW.length ) return null;
+			const dx = bx - ax, dz = bz - az, l = Math.hypot( dx, dz ) || 1; let L = 0, R = 0;
+			for ( let k = 0; k < BANKW.length; k += 3 ) {
+
+				const px = BANKW[ k ] - ax, pz = BANKW[ k + 1 ] - az, t = ( px * dx + pz * dz ) / ( l * l );
+				if ( t < - 0.6 || t > 1.6 || Math.abs( BANKW[ k + 2 ] - y ) > 1.2 ) continue;
+				const lat = ( px * dz - pz * dx ) / l, a = Math.abs( lat ); // + = left of a -> b
+				if ( a < half - 0.2 || a > half + 1.5 ) continue;
+				if ( lat > 0 ) L = L ? Math.min( L, a ) : a; else R = R ? Math.min( R, a ) : a;
+
+			}
+			return L || R ? [ L || half + 0.25, R || half + 0.25 ] : null;
+
+		};
 		for ( const w of d.w || [] ) {
 
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
@@ -2723,7 +2744,9 @@ export class Roads {
 				} else if ( ys ) {
 
 					const taper = wAt && ! type && kind <= 3 ? t => wAt( sA + t * ( sB - sA ) ) / 2 + 0.25 : null;
-					fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 2 ], flat[ k + 3 ], hw + ( type ? 0.05 : 0 ), code, LEVEL[ type ], ys[ q ], ys[ q + 1 ], taper );
+					const bank = ! type && kind <= 3 ? bankAt( flat[ k ], flat[ k + 1 ], flat[ k + 2 ], flat[ k + 3 ], half, ( ys[ q ] + ys[ q + 1 ] ) / 2 ) : null;
+					if ( bank ) fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 2 ], flat[ k + 3 ], Math.max( bank[ 0 ], bank[ 1 ] ) + 0.75, code, 0, ys[ q ], ys[ q + 1 ], null, false, false, bank );
+					else fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 2 ], flat[ k + 3 ], hw + ( type ? 0.05 : 0 ), code, LEVEL[ type ], ys[ q ], ys[ q + 1 ], taper );
 					if ( type ) walls.push( flat[ k ], flat[ k + 1 ], ys[ q ], flat[ k + 2 ], flat[ k + 3 ], ys[ q + 1 ], half, type );
 
 				} else fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 2 ], flat[ k + 3 ], hw, code );
@@ -3267,7 +3290,11 @@ export class Roads {
 				const l = Math.hypot( bx - ax, bz - az ) || 1, lx = ( bz - az ) / l, lz = - ( bx - ax ) / l;
 				let [ a0, a1 ] = ends( ay, fy ), [ b0, b1 ] = ends( by, fy );
 				if ( abut ) { a1 = ay - 0.12; b1 = by - 0.12; } // an abutment: up to just under the street that runs on onto the deck
-				rwb.push( ax, az, bx, bz, Math.min( a0, b0 ), Math.max( a1, b1 ) );
+				// (24 Dec 2026, .claude/rules/viaducts.md rule 5) A wall that holds a street up stops the car at the street's kerb, 0.3 m inside its own line: the build
+				// stands it 0.4 m beyond the kerb, and the street's raster has whole metre cells, so past the kerb a wheel stood by turns on the street and on the
+				// ground beside or 3 m under it; the box under the wheel jumped with it and threw the car a metre up. Off its middle line every walled ramp did that.
+				const hold = k < CUT0 && ! abut && ay > fy - 0.1 && by > fy - 0.1 && Math.max( ay, by ) > fy + 0.1 ? 0.3 : 0;
+				rwb.push( ax - lx * hold, az - lz * hold, bx - lx * hold, bz - lz * hold, Math.min( a0, b0 ), Math.max( a1, b1 ) );
 				const mx = ( ax + bx ) / 2, mz = ( az + bz ) / 2;
 				if ( mx < cx0 || mx >= cx0 + 250 || mz > cz1 || mz <= cz1 - 250 ) continue;
 				if ( k >= CUT0 ) {
@@ -3325,7 +3352,7 @@ export class Roads {
 				if ( bank ) {
 
 					a1 = ay + 0.15; b1 = by + 0.15;
-					const G = B.rail, o = 0.1;
+					const G = B.rail, o = - 0.15; // (over the kerb's inner half: the car is held 0.3 m inside the wall's line)
 					G.quad( G.vu( ax + lx * o - ux, ay + 0.47, az + lz * o - uz, 0, 0 ), G.vu( bx + lx * o + ux, by + 0.47, bz + lz * o + uz, l, 0 ), G.vu( bx + lx * o + ux, by + 0.8, bz + lz * o + uz, l, 0.3 ), G.vu( ax + lx * o - ux, ay + 0.8, az + lz * o - uz, 0, 0.3 ) );
 
 				}
@@ -3349,7 +3376,7 @@ export class Roads {
 
 				// the coping on top, wider to the outside (it covers the ground's edge over a cutting)
 				const cw = bank ? 0.22 : 0.7; // (a ramp's kerb is as wide as its wall)
-				const c0 = T.v( ax - lx * 0.25 - ux, az - lz * 0.25 - uz, 0, bank ? ay + 0.01 : a1 ), c1 = T.v( bx - lx * 0.25 + ux, bz - lz * 0.25 + uz, 0, bank ? by + 0.01 : b1 );
+				const ci = bank ? 0.45 : 0.25, c0 = T.v( ax - lx * ci - ux, az - lz * ci - uz, 0, bank ? ay + 0.01 : a1 ), c1 = T.v( bx - lx * ci + ux, bz - lz * ci + uz, 0, bank ? by + 0.01 : b1 ); // (a ramp's kerb starts on the asphalt's edge, 0.4 m inside the wall)
 				const d0 = T.v( ax + lx * cw - ux, az + lz * cw - uz, 0, a1 ), d1 = T.v( bx + lx * cw + ux, bz + lz * cw + uz, 0, b1 );
 				T.quad( c0, c1, d1, d0 );
 
