@@ -6,9 +6,9 @@ import DATA from './marinas-data.json';
 // Small harbours with life in them (Martin, 24 Dec 2026: "pane väikseid kaatreid ja purjekaid, tekita elu sadamatesse, igale poole lipp").
 //   - src/marinas-data.json (scripts/marinas/build.py): per harbour the floating pontoons read off the 2023 orthophoto and cut to the game's own water,
 //     their fingers, the boats ( x, z, heading in degrees, kind, length, hull colour ) and the flag poles ( x, z, code ).
-//   - the boats are drawn here, not loaded: five kinds (sailing yacht, cabin cruiser, open day boat, RIB, fishing boat), each a lofted hull and a few boxes,
-//     90..150 triangles, colours in the vertices. Meant as stand-ins: the Sketchfab models Martin asked for could not be fetched that night (his computer,
-//     which holds the Sketchfab connection, was off) and can take their place in `kind()`.
+//   - the boats: a sailing yacht, a motor yacht and a fishing boat from Sketchfab (src/boats-geo.json, scripts/models/build-boats.mjs; CREDITS.md), 420..500
+//     triangles each with the colours in the vertices, fetched when the first harbour is built. The open day boat and the RIB are drawn here (`kind()`), and so is
+//     every boat on the light tiers (90..150 triangles: the map's detail is frozen for them until they hold 60 FPS).
 //   - **one mesh a harbour**: every boat, walkway and finger is merged into one geometry when the car comes within NEAR: one draw call, no shadow pass,
 //     nothing per frame. The light tiers (Mini..Kerge) draw every second boat and hide the harbour sooner. Flags are flags.js' (two meshes).
 //   - nothing here is solid: a car that drives off a quay sinks between the boats as it does in open water.
@@ -113,7 +113,7 @@ export class Marinas {
 
 		this.world = world; this.scene = scene; this.lite = lite;
 		this.mat = new THREE.MeshLambertMaterial( { vertexColors: true, flatShading: true, side: THREE.DoubleSide } );
-		this.kinds = new Map();
+		this.kinds = new Map(); this.geo = null; this.asked = false; // the Sketchfab boats, once fetched
 		this.list = DATA.marinas.map( m => ( { ...m, state: 0, group: null } ) );
 
 	}
@@ -125,6 +125,8 @@ export class Marinas {
 
 			const d = Math.hypot( x - M.x, z - M.z ) - M.r;
 			if ( M.state === 0 && d < NEAR ) {
+
+				if ( ! this.lite() && ! this.geo ) { if ( ! this.asked ) { this.asked = true; import( './boats-geo.json' ).then( m => { this.geo = m.default; } ).catch( e => { console.warn( 'marinas', e ); this.geo = {}; } ); } continue; }
 
 				M.state = 1;
 				// the flags stand on the ground: its tiles first
@@ -151,7 +153,9 @@ export class Marinas {
 		for ( const [ bx, bz, hd, ti, len, ci ] of boats ) {
 
 			const name = T[ ti ][ 0 ], hull = HULLS[ name ][ ci % HULLS[ name ].length ], key = name + hull;
-			let K = this.kinds.get( key ); if ( ! K ) this.kinds.set( key, K = kind( name, hull ) );
+			const G = ! lite && this.geo && this.geo[ name ];
+			let K = this.kinds.get( G ? name : key );
+			if ( ! K ) { K = G ? { p: Float32Array.from( G.p, v => v / 100 ), c: Float32Array.from( G.c, v => v / 255 ) } : kind( name, hull ); this.kinds.set( G ? name : key, K ); }
 			const k = len / T[ ti ][ 1 ];
 			m4.compose( v.set( bx, WATER, bz ), q.setFromAxisAngle( Y, hd * Math.PI / 180 ), sc.set( k, k, k ) );
 			parts.push( [ K, m4.clone() ] ); n += K.p.length;

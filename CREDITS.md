@@ -44,6 +44,10 @@
   - "2023 Hyundai N Vision 74 Concept" by outpiston (CC BY-NC-SA 4.0; simplified, wheels separated, front wheels made the rear size, paint made tintable), https://sketchfab.com/3d-models/b2bd6b90d9364c76956ab04510cb94fe
   - "MAN Lion's City 12G (EfficiencyHybrid)" by KarpWorkz (CC BY 4.0; Made By KarpWorkz; thinned to one vertex-coloured mesh, repainted in TLT's livery), https://sketchfab.com/3d-models/f4910577387c491bb37832d4abb1b01e
 - Paddock transporters: "MAN TGX 2010 V8 - High-Detail Semi-Truck" by DevPoly3D (CC BY 4.0; thinned, the cab repainted in each team's colour, its rear axle also under the game's semi-trailers), https://sketchfab.com/3d-models/34ce748d9a4b4de7b035cfe5cb97f5d1
+- Moored boats in the small harbours (Sketchfab, all CC BY 4.0; each thinned to one vertex-coloured mesh, the yacht's sails taken off and her hull painted):
+  - "Sailboat" by 10660404, https://sketchfab.com/3d-models/d21d6e63411944dcb74fe326554b9a99
+  - "Luxury Motor Yacht - Low Poly" by mehras1365, https://sketchfab.com/3d-models/2b80fd50e49440049fb28eea0cf6b25e
+  - "Low Poly Fishing Boat" by muyayaconcept, https://sketchfab.com/3d-models/8554595b733c46ccabc6dc6a90adaa6f
 - Cargo ships at the quays of Kopli, Muuga and Paldiski (Sketchfab, all CC BY 4.0; each thinned to one vertex-coloured mesh, the bulk carrier's cranes and hatch covers a part of their own):
   - "Low-Poly General Cargo Vessel (Game Ready)" by muyayaconcept, https://sketchfab.com/3d-models/ce2f9b812db24421b0b2dcd5bb68536a
   - "Bulk Carrier - TFCC HERITAGE - IBEE Corp" by Gwenael_Herve, https://sketchfab.com/3d-models/e78b4f1fdc094a63bb7d6c24d8e7e7dd

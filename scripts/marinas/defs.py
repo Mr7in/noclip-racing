@@ -1,7 +1,7 @@
 # The small harbours and the kinds of boat: read by probe.py and build.py.
 # the kinds of boat: nominal length, beam (src/marinas.js draws them at these sizes, scaled to a boat's own length), hull colours to pick from
 TYPES = [
-	( 'sail', 10.0, 3.3, 5 ), ( 'cruiser', 9.0, 3.1, 3 ), ( 'day', 6.0, 2.2, 5 ), ( 'rib', 5.5, 2.1, 3 ), ( 'fish', 11.0, 3.8, 4 ),
+	( 'sail', 10.0, 3.7, 5 ), ( 'cruiser', 9.0, 3.1, 3 ), ( 'day', 6.0, 2.2, 5 ), ( 'rib', 5.5, 2.1, 3 ), ( 'fish', 11.0, 6.0, 4 ),  # (sail, cruiser, fish: the Sketchfab models' own beams, scripts/models/build-boats.mjs)
 ]
 TI = { t[ 0 ]: i for i, t in enumerate( TYPES ) }
 MARINA_MIX = { 'sail': 0.46, 'cruiser': 0.24, 'day': 0.22, 'rib': 0.08 }
