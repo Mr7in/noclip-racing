@@ -650,3 +650,24 @@ modules whose answers were closures made beside their meshes, with ( world, scen
 - Not done: steps 2 (builder output as plain buffers and fields) and 3 (the model in the worker). The world's heights and the neighbours' chunks are
   the next things the builder reads that a worker does not have.
 
+## The long benchmark drive: Läbi linna (24 Dec 2026)
+- Martin (24 Dec 2026, about to run the three devices): Sõpruse pst alone has too little in it; he wants a longer drive through the city with the sea,
+  far views, many houses, the light pillars, "so that we test everything".
+- bench.js `BENCH_ROUTES`: `sopruse` (ver 1, 90 s, as before) and `city` (ver 2, 290 s, 10.3 km): Pirita tee from under the Maarjamäe memorial along the bay,
+  Narva mnt at Russalka, Reidi tee, Ahtri, Mere pst, Viru väljak, Narva mnt, Maneeži, Gonsiori, Estonia pst, Vabaduse väljak, Kaarli pst, Luise, Endla,
+  Kristiine, Sõpruse pst to Tammsaare tee. Same speed and mechanics (place = time, 130 km/h). `bench.setRoute( id )`, `bench.begin( tier, id )`,
+  `benchStart( tier, id )`, `openBench( tier, id )`; the route array is `bench.P` (`bench.R` is the result).
+- The route: `node scripts/perf/bench-city.mjs` writes src/bench-city.json (route + sections). Routed by src/nav-route.js through named streets (`VIA`),
+  a two-way street 1.6 m right of its centre, jogs of under 6 m with a turn in them dropped, corners rounded, a point every 4 m. `CITY=1` checks it against
+  the game's own carriageways: 0 of 2 595 points past an edge. Put a via point INSIDE its street, not at a junction (the snap took Narva mnt for Reidi tee
+  and the router went round by Petrooleumi), and the last one is snapped by the way the drive arrives (it made a U-turn on Sõpruse pst otherwise).
+- **Stretches**: the long drive's result has `sec`: [ name, avg FPS, 1 % low, longest frame ms, draw calls, k triangles ] for Pirita tee, Reidi tee, Sadam ja
+  Viru, Kesklinn, Vabaduse väljak, Endla, Kristiine, Sõpruse pst. On the result card (the lowest 1 % low in yellow), in "Kopeeri tulemus", and in
+  `bench_run.hit` as `sec` (the JSON may be 6 kB now). `select id, dev, tier, avg, low, p99, json_extract(hit, '$.sec') from bench_run where ver = 2 order by at desc`.
+- Each drive has its own board and its own saved results: the version is the board (worker `BENCH_VERS = [ 1, 2 ]`; stores `bench` / `benchLast` for the
+  short one, `bench2` / `benchLast2` for the long). The menu lists the long drive first (keys `bench:c<tier>`), then the short one (`bench:<tier>`).
+- **The performance floor still reads ver 1 only** (/api/perf/floor): the freeze's yardstick did not move. Whether the long drive becomes the floor is
+  Martin's to say once its numbers are in.
+- Checked headless (software renderer, Mini): the whole 290 s, the car on the carriageway at five places (the sea on the right on Pirita tee, the centre's
+  houses), `end` at 10 314 m, the card with eight stretches. Not checked: any real device, the board with a real run, a phone's memory over 10 km.
+

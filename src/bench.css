@@ -47,3 +47,9 @@ body.nrw #v-modes .bntab .lbr b .bn-sub { display:block !important; }
 #bench-hud.done { border-color:#3ecf6a; }
 #bench-hud.done b { color:#3ecf6a; }
 #bench-hud.done .bh-bar i { background:#3ecf6a; }
+
+/* the long drive's stretches on the result card: name, FPS, 1 % low, the longest frame, draw calls */
+#bench-res .br-sec { display:grid; grid-template-columns:1fr repeat(4, auto); gap:.2rem 1.1rem; margin:.7rem 0 .2rem; font:500 .93rem/1.25 var(--ui-mono,monospace); text-align:right; }
+#bench-res .br-sec small { color:var(--ui-dim,#9aa0aa); font:600 .72rem/1.2 var(--ui-body,sans-serif); text-transform:uppercase; letter-spacing:.04em; }
+#bench-res .br-sec > :nth-child(5n+1) { text-align:left; font-family:var(--ui-body,sans-serif); }
+#bench-res .br-sec b.worst { color:var(--ui-focus,#f5b041); }

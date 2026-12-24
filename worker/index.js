@@ -628,6 +628,8 @@ async function emblemTable( env ) {
 // run. The points are counted here from the frame rates, the level and the pixels (the same sum as bench.js `points`), so a
 // client cannot simply send a number; the frame rates themselves are taken on trust (it is a toy board, nothing is won).
 const BENCH_VER = 1, BENCH_K = [ 0.35, 0.5, 0.65, 0.85, 1, 1.3 ];
+// the drives of src/bench.js `BENCH_ROUTES` by their version: 1 Sõpruse pst (90 s; the performance floor reads this one only), 2 Läbi linna (290 s, 24 Dec 2026)
+const BENCH_VERS = [ 1, 2 ];
 const benchPoints = ( avg, low, tier, px ) => Math.round( ( 0.75 * avg + 0.25 * low ) * BENCH_K[ tier ] * Math.sqrt( Math.max( 0.1, px / 2073600 ) ) * 100 );
 let benchMade = false;
 async function benchTable( env ) {
@@ -1779,7 +1781,7 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 		const pid = str( j.pid, 16 ), dev = str( j.dev, 10 ), gpu = str( j.gpu, 80 ).replace( /[\u0000-\u001f<>]/g, '' ).trim() || 'GPU';
 		if ( ! /^[a-z0-9]{4,16}$/.test( pid ) || ! [ 'desktop', 'phone', 'tablet' ].includes( dev ) ) throw new ApiError( 'bad_request' );
 		const tier = num( j.tier, 0, 5 ), ver = num( j.ver, 1, 99 );
-		if ( ! Number.isInteger( tier ) || ver !== BENCH_VER ) throw new ApiError( 'bad_request' );
+		if ( ! Number.isInteger( tier ) || ! BENCH_VERS.includes( ver ) ) throw new ApiError( 'bad_request' );
 		const avg = num( j.avg, 1, 400 ), low = num( j.low, 0.1, 400 ), w = Math.round( num( j.w, 100, 16000 ) ), h = Math.round( num( j.h, 100, 16000 ) );
 		if ( low > avg + 0.5 ) throw new ApiError( 'bad_request' );
 		const opt = ( v, hi ) => { const n = Number( v ); return Number.isFinite( n ) && n >= 0 && n <= hi ? n : null; };
@@ -1791,8 +1793,8 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 			on conflict (pid, tier, ver) do update set user_id = coalesce(excluded.user_id, bench.user_id), dev = excluded.dev, gpu = excluded.gpu, w = excluded.w, h = excluded.h, hz = excluded.hz, avg = excluded.avg, low = excluded.low, p99 = excluded.p99, js = excluded.js, gpums = excluded.gpums, calls = excluded.calls, tris = excluded.tris, stalls = excluded.stalls, pts = excluded.pts, car = excluded.car, at = excluded.at
 			where excluded.pts > bench.pts` )
 			.bind( pid, tier, ver, me ? me.id : null, dev, gpu, w, h, opt( j.hz, 1000 ), avg, low, opt( j.p99, 60000 ), opt( j.js, 60000 ), opt( j.gpums, 60000 ), opt( j.calls, 1e6 ), opt( j.tris, 1e9 ), opt( j.stalls, 1e5 ), pts, typeof j.car === 'string' ? j.car.slice( 0, 24 ) : null, now ).run();
-		// the run itself, kept whatever its points (hit: { pace, hitN, why, hit } as JSON, at most 4 kB)
-		let hit = null; try { if ( j.hit && typeof j.hit === 'object' ) { hit = JSON.stringify( j.hit ); if ( hit.length > 4000 ) hit = null; } } catch { hit = null; }
+		// the run itself, kept whatever its points (hit: { pace, hitN, why, hit, sec: the long drive's stretches } as JSON, at most 6 kB)
+		let hit = null; try { if ( j.hit && typeof j.hit === 'object' ) { hit = JSON.stringify( j.hit ); if ( hit.length > 6000 ) hit = null; } } catch { hit = null; }
 		await env.DB.prepare( 'insert into bench_run (pid, tier, ver, dev, gpu, w, h, hz, avg, low, p99, js, gpums, calls, tris, stalls, pts, car, hit, at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)' )
 			.bind( pid, tier, ver, dev, gpu, w, h, opt( j.hz, 1000 ), avg, low, opt( j.p99, 60000 ), opt( j.js, 60000 ), opt( j.gpums, 60000 ), opt( j.calls, 1e6 ), opt( j.tris, 1e9 ), opt( j.stalls, 1e5 ), pts, typeof j.car === 'string' ? j.car.slice( 0, 24 ) : null, hit, now ).run();
 		const r = await env.DB.prepare( 'select (select count(*) from bench where ver = ?1 and tier = ?2) as n, (select count(*) from bench b where b.ver = ?1 and b.tier = ?2 and b.pts > m.pts) + 1 as rank, m.pts as best from bench m where m.pid = ?3 and m.tier = ?2 and m.ver = ?1' ).bind( ver, tier, pid ).first();

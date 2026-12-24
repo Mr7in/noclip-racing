@@ -13,13 +13,23 @@
 // The result (onDone( R )): avg = frames drawn / seconds, low = the 1 % low (the rate of the slowest 1 % of the frames),
 // p99 = the 99th percentile frame in ms, js / gpu = median frame JS and GPU ms (gpu 0 without the timer), calls / tris =
 // the scene pass's averages, stalls = frames over 100 ms, pts = the points (see `points`).
-import ROUTE from './bench-route.json';
+import SOPRUSE from './bench-route.json';
+import CITY from './bench-city.json';
 import './bench.css';
 
 export const BENCH_VER = 1; // the route, speed or scoring changed: a new number starts the device board afresh
 export const BENCH_SECS = 90;
+// The drives (24 Dec 2026, Martin: Sõpruse pst alone does not show enough; a longer one with the sea, far views, the dense centre and the light pillars).
+// Each has its own `ver`, which is its board on the server (worker/index.js: the performance floor reads ver 1, the short drive, only).
+//   sopruse  90 s, 3.1 km: Kristiine, Sõpruse pst, Mustamäe (the first one; every number before 24 Dec is this drive)
+//   city    290 s, 10.3 km: Pirita tee under Maarjamäe along the bay, Reidi tee, the harbour, Viru väljak, round Kaubamaja to Estonia pst, Vabaduse
+//           väljak, Kaarli pst, Endla, Kristiine, Sõpruse pst to Tammsaare tee (scripts/perf/bench-city.mjs). Its result also says how each stretch
+//           went (`sec`), so a slow place has a name.
+export const BENCH_ROUTES = {
+	sopruse: { ver: BENCH_VER, secs: BENCH_SECS, R: SOPRUSE, sec: null, name: 'Kristiine, Sõpruse pst, Mustamäe' },
+	city: { ver: 2, secs: 290, R: CITY.route, sec: CITY.sections, name: 'Läbi linna: Pirita tee, sadam, kesklinn, Kristiine' },
+};
 const SETTLE = 5, VMAX = 36, RAMP = 8, STEP = 4, STOP = 2.5; // ... ; seconds braking to a stand at the end (not measured) // seconds standing at the start; m/s; seconds to reach it; metres between route points
-const N = ROUTE.length / 2;
 // how heavy a level is to draw, for the points: the same frame rate is worth more on a higher level
 export const TIER_K = [ 0.35, 0.5, 0.65, 0.85, 1, 1.3 ];
 
@@ -67,18 +77,28 @@ export class Bench {
 		this.hud = document.createElement( 'div' ); this.hud.id = 'bench-hud'; this.hud.hidden = true;
 		this.hud.innerHTML = '<b></b><span class="bh-bar"><i></i></span><em></em><small></small>';
 		document.body.append( this.hud );
-		const p = this.at( 0 ); this.start = { x: p[ 0 ], z: p[ 1 ], yaw: p[ 2 ] };
-		// the route as a flat [ x, z, ... ] for the menu's map (every 10th point)
-		this.line = []; for ( let i = 0; i < N; i += 10 ) if ( i * STEP <= distAt( BENCH_SECS ) ) this.line.push( ROUTE[ i * 2 ], ROUTE[ i * 2 + 1 ] );
+		this.setRoute( 'sopruse' );
 
 	}
 
 	get on() { return this.state !== ''; }
 
+	// which drive: its points, length, version; not while one runs
+	setRoute( id ) {
+
+		if ( this.on || ! BENCH_ROUTES[ id ] ) return;
+		const D = BENCH_ROUTES[ id ]; this.route = id; this.P = D.R; this.N = D.R.length / 2; this.secs = D.secs; this.ver = D.ver; this.name = D.name; this.sections = D.sec;
+		const p = this.at( 0 ); this.start = { x: p[ 0 ], z: p[ 1 ], yaw: p[ 2 ] };
+		// the route as a flat [ x, z, ... ] for the menu's map (every 10th point)
+		this.line = []; for ( let i = 0; i < this.N; i += 10 ) if ( i * STEP <= distAt( this.secs ) ) this.line.push( this.P[ i * 2 ], this.P[ i * 2 + 1 ] );
+		this.km = distAt( this.secs ) / 1000;
+
+	}
+
 	// the place and heading s metres along the route
 	at( s ) {
 
-		const k = Math.max( 0, Math.min( N - 1.001, s / STEP ) ), i = Math.floor( k ), f = k - i;
+		const ROUTE = this.P, N = this.N, k = Math.max( 0, Math.min( N - 1.001, s / STEP ) ), i = Math.floor( k ), f = k - i;
 		const x = ROUTE[ i * 2 ] + ( ROUTE[ i * 2 + 2 ] - ROUTE[ i * 2 ] ) * f, z = ROUTE[ i * 2 + 1 ] + ( ROUTE[ i * 2 + 3 ] - ROUTE[ i * 2 + 1 ] ) * f;
 		// the heading over 12 m, so the nose does not twitch at every route point
 		const j = Math.min( N - 1, i + 3 ), h = Math.max( 0, i - 1 );
@@ -86,9 +106,12 @@ export class Bench {
 
 	}
 
-	begin( tier ) {
+	begin( tier, route ) {
 
-		this.state = 'load'; this.tier = tier; this.y = null; this.pitch = 0;
+		if ( route ) this.setRoute( route );
+		this.state = 'load'; this.tier = tier; this.y = null; this.pitch = 0; this.s = 0; this.si = 0;
+		// the stretches of a long drive: the frame gaps, draw calls and triangles of each
+		this.secs_ = this.sections ? this.sections.map( () => ( { iv: [], calls: 0, tris: 0, n: 0 } ) ) : null;
 		this.iv.length = 0; this.js.length = 0; this.gpu.length = 0; this.calls = 0; this.tris = 0; this.n = 0; this.last = 0; this.stalls = 0;
 		this.hit.length = 0; this.prev = null; this.why = {}; this.hitN = 0; this.hitS = 0; this.typ = 0; this.jsTyp = 0; this.loaf.length = 0; this.cals.length = 0; this.calTyp = 0; this.progs = 0; this.warms = 0;
 		this.shown = null; this.hud.hidden = false; this.paint( this.o.t( 'Laen linna' ), 0, '' );
@@ -115,8 +138,9 @@ export class Bench {
 		// 2026: the car just stopped and he could not tell whether the test was over)
 		const end = this.state === 'end', te = end ? Math.min( STOP, ( now - this.tEnd ) / 1000 ) : 0;
 		// (hold: tests stop the clock at a second of the run, __game.bench.hold = 49)
-		const run = this.state === 'run', t = run ? ( this.hold ?? Math.min( BENCH_SECS, ( now - this.t0 ) / 1000 ) ) : end ? BENCH_SECS : 0;
+		const BENCH_SECS = this.secs, run = this.state === 'run', t = run ? ( this.hold ?? Math.min( BENCH_SECS, ( now - this.t0 ) / 1000 ) ) : end ? BENCH_SECS : 0;
 		const s = distAt( t ) + VMAX * te - VMAX * te * te / ( 2 * STOP ), sp = run ? speedAt( t ) : end ? VMAX * ( 1 - te / STOP ) : 0, [ x, z, yaw ] = this.at( s );
+		this.s = s; if ( this.sections ) while ( this.si < this.sections.length - 1 && s > this.sections[ this.si ][ 1 ] ) this.si ++;
 		const g = world.ground( x, z, this.y === null ? world.height( x, z ) + 3 : this.y + 1.5 );
 		const was = this.y === null ? g : this.y;
 		this.y = this.y === null ? g : this.y + ( g - this.y ) * Math.min( 1, dt * 10 );
@@ -172,6 +196,7 @@ export class Bench {
 		if ( this.last ) {
 
 			const d = now - this.last, n = this.iv.push( d ); if ( d > 100 ) this.stalls ++;
+			if ( this.secs_ ) this.secs_[ this.si ].iv.push( d );
 			if ( n >= 60 && n % 60 === 0 ) { const a = this.iv.slice( - 240 ).sort( ( x, y ) => x - y ); this.typ = a[ a.length >> 1 ]; }
 			const typ = this.typ;
 			if ( P && F && typ && d > typ * 1.7 + 2 ) {
@@ -199,6 +224,7 @@ export class Bench {
 		this.last = now;
 		this.js.push( js ); if ( gpu > 0 ) this.gpu.push( gpu );
 		this.calls += calls; this.tris += tris; this.n ++;
+		if ( this.secs_ ) { const q = this.secs_[ this.si ]; q.calls += calls; q.tris += tris; q.n ++; }
 
 	}
 
@@ -209,7 +235,9 @@ export class Bench {
 		const sum = iv.reduce( ( a, b ) => a + b, 0 ), med = a => { const s = a.slice().sort( ( x, y ) => x - y ); return s.length ? s[ s.length >> 1 ] : 0; };
 		const k = Math.max( 1, Math.round( n * 0.01 ) ); let worst = 0; for ( let i = n - k; i < n; i ++ ) worst += iv[ i ];
 		const r1 = v => Math.round( v * 10 ) / 10;
-		return { ver: BENCH_VER, tier: this.tier, avg: r1( n * 1000 / sum ), low: r1( k * 1000 / worst ), p99: r1( iv[ Math.min( n - 1, Math.floor( n * 0.99 ) ) ] ),
+		// a long drive's stretches: [ name, avg FPS, 1 % low, the longest frame in ms, draw calls, thousands of triangles ]
+		const sec = this.secs_ ? this.secs_.map( ( q, i ) => { const a = q.iv.slice().sort( ( x, y ) => x - y ), m = a.length; if ( m < 10 ) return [ this.sections[ i ][ 0 ], 0, 0, 0, 0, 0 ]; const t = a.reduce( ( x, y ) => x + y, 0 ), w = Math.max( 1, Math.round( m * 0.01 ) ); let ws = 0; for ( let j = m - w; j < m; j ++ ) ws += a[ j ]; return [ this.sections[ i ][ 0 ], r1( m * 1000 / t ), r1( w * 1000 / ws ), Math.round( a[ m - 1 ] ), Math.round( q.calls / ( q.n || 1 ) ), Math.round( q.tris / ( q.n || 1 ) / 1000 ) ]; } ) : null;
+		return { ver: this.ver, route: this.route, sec, tier: this.tier, avg: r1( n * 1000 / sum ), low: r1( k * 1000 / worst ), p99: r1( iv[ Math.min( n - 1, Math.floor( n * 0.99 ) ) ] ),
 			hitN: this.hitN || 0, hitS: this.hitS || 0, why: Object.fromEntries( Object.entries( this.why ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 6 ).map( ( [ k, v ] ) => [ k, Math.round( v ) ] ) ), hit: this.hit.slice(), loaf: this.loaf.slice(), cal: Math.round( ( this.calTyp || 0 ) * 1000 ) / 1000, progs: this.progs, warms: this.warms, pace: r1( this.typ || 0 ),
 			js: r1( med( this.js ) ), gpu: r1( med( this.gpu ) ), calls: Math.round( this.calls / this.n ), tris: Math.round( this.tris / this.n ), stalls: this.stalls, frames: n, secs: r1( sum / 1000 ) };
 
