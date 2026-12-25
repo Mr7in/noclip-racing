@@ -6,7 +6,7 @@ summary: After five pilot junctions, 424 more now have lights and lane signs rea
 cover: city-signals-after
 used: Mapillary street photos; Aerial photos at 10 cm a pixel; AI models that read the boards and check the result; Sign faces drawn by a script
 ---
-The [first five junctions](signals.html) were placed by hand. That does not scale to a city. The other 424 were made by scripts, with an AI model reading the photos.
+The first five junctions were placed by hand. That does not scale to a city. The other 424 were made by scripts, with an AI model reading the photos.
 
 ![At Pallasti tänav. Before: poles guessed from the map. After: the portal, its lights and its boards.](city-signals-before|city-signals-after)
 

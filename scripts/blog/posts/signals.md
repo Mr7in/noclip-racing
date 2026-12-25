@@ -28,4 +28,4 @@ The real timing of the lights is not public to us, so the stages are ours. Cross
 
 The pilot covers Kristiine, Haabersti, Ülemiste, Järvevana tee and Tammsaare tee. About 300 junctions with lights are left.
 
-Later the same day the rest of the city followed: [Traffic lights for the whole city](city-signals.html).
+Later the same day the rest of the city followed: see "Traffic lights for the whole city".
