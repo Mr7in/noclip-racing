@@ -269,6 +269,11 @@ if ( isTouch && TIERS[ S.detail ] && TIERS[ S.detail ].ultra ) S.detail = S.gfx 
 // the old on/off sound switch became two levels (game sound, music): "off" there means both at zero
 if ( store.get( 'muted', false ) ) { S.sfx = 0; S.music = 0; store.set( 'sfx', 0 ); store.set( 'music', 0 ); store.set( 'muted', false ); }
 if ( store.get( 'fpsv', 0 ) < 2 ) { store.set( 'fps', 'auto' ); store.set( 'fpsv', 2 ); }
+// ?vr (src/vr.js, .claude/rules/vr.md): the trial of a headset. The scene goes straight to the target on every level, as on phones (the look pass
+// is a screen's), with MSAA; the level is held: Kerge in the headset alone, Kõrge from a computer, ?vr=0..4 by hand. Nothing of it is stored.
+const VR_ASK = /[?&]vr(?:=(\d))?(?=&|$)/.exec( location.search ), QUEST = /OculusBrowser|Quest \d/.test( navigator.userAgent );
+let vr = null;
+if ( VR_ASK ) { for ( const q of TIERS ) { q.lite = true; q.aa = true; } S.gfx = S.detail = VR_ASK[ 1 ] ? Math.min( 4, + VR_ASK[ 1 ] ) : QUEST ? 2 : 3; S.car = 'touring'; }
 const pacer = new Pacer();
 pacer.setLimit( S.fps );
 telemetry.pace = () => 'p' + Math.round( pacer.fps ) + ( gpuTimer.ok ? ' g' + gpuTimer.median().toFixed( 1 ) : '' ) + ' r' + pr.toFixed( 2 ) + ' t' + S.detail;
@@ -477,6 +482,7 @@ const sky = new THREE.Mesh( new THREE.SphereGeometry( 3000, 32, 16 ), new THREE.
 sky.renderOrder = - 10;
 sky.frustumCulled = false;
 sky.layers.set( 2 );
+if ( VR_ASK ) sky.layers.enable( 0 ); // (three.js keeps layer 2 for the right eye: the left one had no sky)
 scene.add( sky );
 
 const camera = new THREE.PerspectiveCamera( 55, innerWidth / innerHeight, 0.3, 4000 );
@@ -609,6 +615,8 @@ function lensDepth( on ) {
 
 const drawn = { calls: 0, tris: 0 }; // draw calls and triangles of the last scene pass (the `dip` event)
 function presentNow( scn, cam ) {
+
+	if ( vr && vr.on ) { if ( scn === scene ) { vr.draw(); drawn.calls = renderer.info.render.calls; drawn.tris = renderer.info.render.triangles; } return; }
 
 	if ( lite ) {
 
@@ -963,7 +971,7 @@ function selectCar( id ) {
 	gview = null;
 	if ( S.car !== id ) track( 'car', id );
 	S.car = id;
-	store.set( 'car', id );
+	if ( ! VR_ASK ) store.set( 'car', id );
 	const spec = tunedSpec( specOf( id ), fittedParts( id ) ); // the fitted parts in the car's data (tuning.js)
 	vehicle.setSpec( spec );
 	vehicle.setAssist( S.aid );
@@ -4481,7 +4489,7 @@ const padPrev = {};
 let padNavT = 0, padHeld = 0, padSeen = false, padLast = null, wheelTold = false;
 function pollPad( dt ) {
 
-	const all = navigator.getGamepads ? navigator.getGamepads() : [];
+	let all = navigator.getGamepads ? navigator.getGamepads() : []; if ( vr ) all = vr.pads( all );
 	if ( ! wheelTold && ! CTL.wheelCfg() && [ ...all ].some( g => g && g.connected && CTL.looksLikeWheel( g ) ) ) { wheelTold = true; toast( t( 'Rool leitud: seadista see Seaded › Kontroller › Rool ja pedaalid' ) ); }
 	const gp = CTL.pickPad( all ); // never the wheel or the pedals (src/controls.js)
 	if ( ! gp ) return null;
@@ -6266,7 +6274,7 @@ function seatMove( dt ) {
 
 }
 function seatEye() { const a = seatOf( car.id ); cp.eye.copy( car.steer.eye ); cp.eye.y += a[ 0 ]; cp.eye.z += a[ 1 ]; return cp.eye; }
-const cockpitView = () => !! CAMS[ S.cam ].cockpit && ! inMenu && ! game.cine && ! spawning && !! car && !! car.steer && ! ( drone.on && drone.view );
+const cockpitView = () => vr && vr.on ? ! inMenu && ! spawning && !! car && !! car.steer : !! CAMS[ S.cam ].cockpit && ! inMenu && ! game.cine && ! spawning && !! car && !! car.steer && ! ( drone.on && drone.view );
 function shiftCurve( t ) { return t < 0.12 ? t / 0.12 : t < 0.22 ? 1 : t < 0.4 ? 1 - ( t - 0.22 ) / 0.18 : 0; }
 function updateCockpit( dt ) {
 
@@ -6548,7 +6556,8 @@ function updateCamera( dt ) {
 
 }
 
-function cycleCam() { const i = CAM_ORDER.indexOf( S.cam ); S.cam = CAM_ORDER[ ( i + 1 ) % CAM_ORDER.length ]; store.set( 'camv', S.cam ); toast( t( CAMS[ S.cam ].name ) ); }
+function cycleCam() { if ( vr && vr.on ) { vr.centre = true; return; } // (in the headset: look straight ahead again)
+	 const i = CAM_ORDER.indexOf( S.cam ); S.cam = CAM_ORDER[ ( i + 1 ) % CAM_ORDER.length ]; store.set( 'camv', S.cam ); toast( t( CAMS[ S.cam ].name ) ); }
 
 // ---------- HUD ----------
 
@@ -8165,6 +8174,7 @@ let pr = Math.min( MAX_PR, isTouch ? 1.25 : 1.75 ), slowN = 0, fpsN = 0, fpsT = 
 let cpr = pr;
 function setPR( v ) {
 
+	if ( vr && vr.on ) return; // the headset's target has its own size
 	v = Math.max( 0.3, v );
 	const q = TIERS[ S.detail ], c = lookFx.stretch && ! q.lite && ! q.ultra ? Math.max( v, MAX_PR ) : v;
 	if ( Math.abs( v - pr ) < 0.01 && Math.abs( c - cpr ) < 0.005 ) return;
@@ -9537,9 +9547,11 @@ function stallReport( kind, ms ) {
 
 }
 
+let VR_NOW = - 1;
 function loop( now ) {
 
-	requestAnimationFrame( loop );
+	if ( ! ( vr && vr.on && now === VR_NOW ) ) requestAnimationFrame( loop );
+	if ( vr && vr.on && now !== VR_NOW ) return; // the headset's own clock runs the game (vr.js)
 	{
 
 		const t = performance.now();
@@ -9598,7 +9610,8 @@ function frame( now ) {
 	// frame pacing (pacing.js): draw on every n-th refresh of the screen, an even rate (and an even 30 when the governor
 	// found that the lowest graphics tier cannot hold 60 on this device)
 	pacer.cap = governor.cap;
-	if ( ! pacer.tick( now ) ) return;
+	if ( vr && vr.on ) { pacer.lastDraw = now; pacer.n = 1; pacer.vs = 1000 / ( vr.hz || 72 ); if ( starved() ) idleSlot( performance.now(), 4 ); } // the headset sets the pace
+	else if ( ! pacer.tick( now ) ) return;
 	frameT0 = performance.now(); BF.idle0 = idleStats.all;
 	// the benchmark's yardstick: the same small sum every frame. When it takes several times its usual, the whole thread was slow
 	// (another thread had the core, the phone throttled), not the game's own work that frame (bench.js flag `x`).
@@ -9917,7 +9930,7 @@ function frame( now ) {
 	{ const j = !! vehicle.spec.jets; if ( j !== tpHopOn ) { tpHopOn = j; $( 'tpHop' ).style.display = j ? '' : 'none'; } } // the touch jump button: thruster cars only
 	car.animate( dt );
 
-	updateCamera( dt );
+	updateCamera( dt ); if ( vr && vr.on ) vr.seat();
 	skyTo( dt );
 	sky.material.uniforms.uTime.value += dt; FX.t.value += dt;
 	updateShadows( dt );
@@ -9936,14 +9949,15 @@ function frame( now ) {
 
 	}
 	stage( 'hud' );
-	if ( ! spawning && ! inMenu ) { renderMinimap( dt ); updateStreet( dt ); }
+	const page = ! ( vr && vr.on ); // (the page behind the headset is not read)
+	if ( page && ! spawning && ! inMenu ) { renderMinimap( dt ); updateStreet( dt ); }
 	// the words on the light pillars (src/beacons.js): what each one is and what to do there
 	// the career's three numbers (prototype "Karjäär", 15 Dec 2026): kilometres driven and time played, counted here, kept on
 	// this device (store 'life'); races are counted when the results open
 	if ( ! spawning && ! inMenu && ! paused && started && ! bench.on && dt > 0 && dt < 0.5 ) { achTick( dt ); life.ms += dt * 1000; life.km += Math.min( 120, Math.abs( vehicle.speed || 0 ) ) * dt / 1000; if ( ( life.dirty += dt ) > 15 ) saveLife(); }
-	if ( ! spawning && ! inMenu && ! mapOpen && ! paused && started && game.beacons ) beaconLabels.frame( camera, game.beacons.labelItems(), career.keyName(), dt ); else beaconLabels.hide();
+	if ( page && ! spawning && ! inMenu && ! mapOpen && ! paused && started && game.beacons ) beaconLabels.frame( camera, game.beacons.labelItems(), career.keyName(), dt ); else beaconLabels.hide();
 	updateBadges( dt );
-	if ( ! inMenu || menuView === 'settings' ) drawTacho(); // settings: the rev counter shows as a live preview
+	if ( page && ( ! inMenu || menuView === 'settings' ) ) drawTacho(); // settings: the rev counter shows as a live preview
 
 }
 
@@ -9951,6 +9965,18 @@ function frame( now ) {
 selectCar( S.car );
 openMenu();
 requestAnimationFrame( loop );
+if ( VR_ASK ) import( './vr.js' ).then( m => {
+
+	let was = null;
+	vr = new m.VR( { renderer, scene, camera, track, quest: QUEST, scale: Math.min( 1.5, Math.max( 0.4, + ( /[?&]vrscale=([\d.]+)/.exec( location.search ) || [] )[ 1 ] || ( QUEST ? 0.8 : 1 ) ) ),
+		frame: now => { VR_NOW = now; try { loop( now ); } finally { VR_NOW = - 1; } },
+		state: () => ! started || inMenu ? 'menu' : spawning ? 'load' : 'drive',
+		eye: seatEye, car: () => car, gpu: () => gpuTimer.last, tier: () => S.detail,
+		onStart: () => { was = { cam: S.cam, fov: camera.fov }; S.cam = 6; if ( photo ) photoMode( false ); if ( mapOpen ) closeMap(); if ( paused ) setPaused( false ); },
+		onEnd: () => { S.cam = was.cam; camera.fov = was.fov; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); pacer.vs = 1000 / pacer.hz; pacer.n = pacer.minN(); pacer.settle(); cpr = - 1; setPR( pr ); last = performance.now(); } } );
+	window.__game.vr = vr;
+
+} );
 if ( import.meta.env.DEV ) window.__tr = { railway, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
