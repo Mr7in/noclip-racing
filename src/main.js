@@ -130,7 +130,7 @@ import { telemetry, track } from './telemetry.js';
 import { TIERS, TIER_NAMES, gpuName, guessTier, Governor } from './quality.js';
 import { tickReveal, revealPending, setWarm, setPrep, revealStats, revealPeek, setWarmLimit, forgetWarm } from './reveal.js';
 import { Pacer, GpuTimer } from './pacing.js';
-import { slot as idleSlot, starved, idleStats, nextIdle, idleSteps } from './idle.js';
+import { slot as idleSlot, starved, idleStats, nextIdle, idleSteps, idleTrace } from './idle.js';
 import { CarShadow } from './carshadow.js';
 import { CarEnv, REFL } from './carenv.js';
 import { treeFade } from './foliage.js';
@@ -145,6 +145,9 @@ import { Filmer } from './filmer.js';
 import * as CTL from './controls.js';
 import { initCtlUI } from './ctlui.js';
 import { Bench, BENCH_VER, BENCH_ROUTES, points as benchPoints } from './bench.js';
+import { Probe } from './bench-probe.js';
+import { DepthWarm } from './depth-warm.js';
+import { canvasAsBytes } from './tex-bytes.js';
 import { Ultra } from './ultra.js';
 import { LOOK_GLSL, LookFx } from './lookfx.js';
 import { Ladder } from './ladder.js';
@@ -362,6 +365,13 @@ try { renderer = new THREE.WebGLRenderer( { canvas: $( 'c' ), antialias: TIERS[ 
 
 }
 const gapSeen = { ms: 0, at: 0 }; // the last long gap between two frames, for the 'gl' event
+// A shader program is kept for the whole session (25 Dec 2026). three.js deletes a program when the last material that uses it is disposed: the
+// game's own parked cars come and go five at a time, and whenever the last one left, their programs went with it. The next car compiled them
+// again (off the frame) and DREW them for the first time again, which on Windows is where the driver does its own compiling: 0.1..0.7 s with the
+// picture standing, a dozen times in the long benchmark drive (of 94 programs made in one run, some 60 had existed before). One more use is
+// counted on every program as it is made, so its count never falls to nothing. Their number is bounded by the kinds of material in the game.
+{ const arr = renderer.info.programs; if ( arr ) { const push = arr.push; arr.push = function ( p ) { if ( p && p.usedTimes > 0 ) p.usedTimes ++; return push.apply( this, arguments ); }; } }
+const texBytes = canvasAsBytes( renderer ); // canvases to sRGB textures as bytes on Direct3D (src/tex-bytes.js: 50..800 ms a canvas in the graphics process otherwise)
 const gpuTimer = new GpuTimer( renderer.getContext() );
 // The graphics context can go (24 Dec 2026, Martin's desktop, RTX 4060 at 5120 x 1305, twice at the start of the long benchmark: a white picture with
 // the HUD over it at 240 FPS, nothing drawn, for hours). three.js stops drawing and the game knew nothing. Now: an event with what was going on, a
@@ -542,6 +552,10 @@ function ultraSetup() {
 
 }
 { const q = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), postMat ); q.frustumCulled = false; postScene.add( q ); }
+// The post pass's own program was first linked on the first drawn frame of a drive (0.3 s on Martin's desktop, 25 Dec 2026: the menu is not drawn
+// through it). Asked for ahead, as it will be drawn: to the screen (a program's key follows the target).
+function warmPost() { const was = renderer.getRenderTarget(); try { renderer.setRenderTarget( null ); renderer.compileAsync( postScene, postCam ); } catch { /* */ } renderer.setRenderTarget( was ); }
+warmPost();
 const _db = new THREE.Vector2(), _lookCar = new THREE.Vector3();
 // Light graphics (phones): no half-float target with 4x MSAA and no full-screen post pass, the costliest thing a phone
 // GPU can be asked for (memory bandwidth). The scene goes straight to the canvas (its own MSAA resolves on the tile).
@@ -773,6 +787,34 @@ setPrep( o => tagOne( o ) );
 if ( isTouch ) setWarmLimit( 1, 1 ); // phones: one shader compile at a time (reveal.js)
 setWarm( o => { const v = o.layers.mask; o.layers.mask = o.userData.rv; const p = warmUp( o ); o.layers.mask = v; return p; } );
 const cityCars = new CityCars( roads.parked, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the game's own cars among the parked ones
+// every street car's light copy drawn once behind the first loading screen (citycars.js warmSet): small and under the ground before the camera,
+// through the frames the screen still covers (frame: carWarmTick), then thrown away; their programs stay
+let carWarm = null;
+const CAR_WARM_MS = + ( /[?&]carwarm=(\d+)/.exec( location.search ) || [] )[ 1 ] || 7000; // the longest the first loading screen waits for them (?carwarm=: test tools on machines with no graphics card)
+function warmCars() {
+
+	if ( carWarm || isTouch || S.detail < 2 ) return Promise.resolve();
+	const W = carWarm = { g: null, cars: [], n: 0, dead: false };
+	return cityCars.warmSet( CAR_WARM_MS * 0.5 ).then( cars => {
+
+		if ( W.dead ) { for ( const c of cars ) c.dispose(); return; }
+		const g = new THREE.Group(); g.name = 'car-warm'; g.scale.setScalar( 0.02 );
+		for ( const c of cars ) { c.root.position.set( 0, 0, 0 ); c.root.traverse( o => { o.frustumCulled = false; } ); g.add( c.root ); }
+		W.cars = cars;
+		return warmUp( g ).then( () => { if ( W.dead ) { for ( const c of cars ) c.dispose(); return; } W.g = g; carWarmTick(); scene.add( g ); } );
+
+	} ).catch( () => {} );
+
+}
+const _cwF = new THREE.Vector3();
+function carWarmTick() {
+
+	const W = carWarm; if ( ! W || W.dead ) return;
+	if ( W.g ) { camera.getWorldDirection( _cwF ); W.g.position.copy( camera.position ).addScaledVector( _cwF, 16 ); W.g.position.y -= 4; }
+	// the screen has gone (or was never up): out. Cars that came too late are not drawn at all: their first draw would stop the first seconds of the drive.
+	if ( ! spawning && ! city.show && ( ! W.g || ++ W.n > 2 ) ) { W.dead = true; if ( W.g ) scene.remove( W.g ); for ( const c of W.cars ) c.dispose(); }
+
+}
 // car repair workshops (src/workshops.js): drive in through the door and a card asks whether to put the parts you have won on
 // the car (shopOpen, below the garage's part functions); the answer puts the car back before the door, nose out. Visits are the
 // workshop tasks: tuning.js parts with src 'shop' open at their `n` different workshops.
@@ -1196,6 +1238,7 @@ let started = false, paused = false, inMenu = true;
 let benchRes = null, benchKeep = null;
 const benchTmp = { e: new THREE.Euler() };
 const bench = new Bench( { t, onDone: R => benchDone( R ) } );
+bench.probe = new Probe( renderer, scene ); // the run second by second and what each hitch was (bench-probe.js)
 const CAMS = [
 	{ name: 'Taga', back: 8.5, up: 2.7, look: 4 },
 	{ name: 'Kaugel', back: 14, up: 5, look: 3 },
@@ -5840,7 +5883,7 @@ function trySpawn( dt ) {
 	if ( city.first && ! spawning.bg ) {
 
 		if ( spawning.t < 20 && ( ! vehicle.sim || ! car.real ) ) return;
-		if ( city.first === 1 ) { city.first = 2; Promise.race( [ warmUp( scene ), new Promise( r => setTimeout( r, 4000 ) ) ] ).catch( () => {} ).then( () => { city.first = 3; } ); }
+		if ( city.first === 1 ) { city.first = 2; Promise.all( [ Promise.race( [ warmUp( scene ), new Promise( r => setTimeout( r, 4000 ) ) ] ), Promise.race( [ warmCars(), new Promise( r => setTimeout( r, CAR_WARM_MS ) ) ] ) ] ).catch( () => {} ).then( () => { city.first = 3; } ); }
 		if ( city.first === 2 ) return;
 
 	}
@@ -8168,64 +8211,20 @@ function tagNew() {
 // most 45 % of the box's half width): at 144 km/h it was drawn every 6 m, seven times a second, and those were the slow
 // frames. Not on a frame that let new meshes in (reveal.js): both are first-draw work for the card, it waits up to three frames.
 const shadowCache = { x: 1e9, z: 1e9, t: 0, dirty: true, fresh: false, n: 0 };
-// The shadow pass's own programs (24 Dec 2026). A caster is drawn into the shadow map with a depth material three.js picks for it: one program for
-// each of plain / instanced, one side / both sides, with / without a cut-out texture. warmUp() cannot reach them (compile() makes the programs of
-// the colour pass only), so each was linked on the frame its first caster came into the sun's box: on Martin's desktop 1.14 s at the 6th second of
-// the long drive (cut-out, both sides), an instanced one 12 s later and one of 0.4 s at 200 s. Seventeen specks, one of each kind of caster the game has, stand in the
-// scene for the first two shadow maps of a level, behind the loading screen; their source materials are kept, so the programs stay.
-const depthWarm = { group: null, at: 0 };
-function warmDepth() {
-
-	const W = depthWarm;
-	if ( ! W.group ) {
-
-		// The kinds are the ones the game's casters really are (scripts/perf/shaders.py over the long drive and a tour of 60 places, decoded from the
-		// programs' keys): three.js's key for a depth program also holds whether the geometry has normals (all of ours do), whether the caster's
-		// material has a texture (it gives the depth material the map even when nothing is cut out), instance colours, and a BatchedMesh's own bits.
-		const g = new THREE.BufferGeometry(); // one point three times: nothing is drawn
-		g.setAttribute( 'position', new THREE.BufferAttribute( new Float32Array( 9 ), 3 ) ); g.setAttribute( 'normal', new THREE.BufferAttribute( new Float32Array( 9 ), 3 ) ); g.setAttribute( 'uv', new THREE.BufferAttribute( new Float32Array( 6 ), 2 ) );
-		const tex = new THREE.DataTexture( new Uint8Array( [ 255, 255, 255, 255 ] ), 1, 1 ); tex.needsUpdate = true;
-		const gn = g.clone(); gn.deleteAttribute( 'normal' );
-		const gs = g.clone(); gs.setAttribute( 'skinIndex', new THREE.BufferAttribute( new Uint16Array( 12 ), 4 ) ); gs.setAttribute( 'skinWeight', new THREE.BufferAttribute( new Float32Array( 12 ), 4 ) );
-		const white = new THREE.Color( 1, 1, 1 ), F = THREE.FrontSide, D = THREE.DoubleSide;
-		W.group = new THREE.Group(); W.group.name = 'depth-warm';
-		// [ kind: 0 mesh, 1 instanced, 2 instanced with colours, 3 batched with colours, 4 skinned; texture; cut-out; side ]
-		// The order matters. Casters that cut nothing out share ONE depth material; three.js sets its map and side from each caster but picks
-		// its program anew only when the kind of object changes (plain, instanced, with colours), with whatever map and side are set just then.
-		// So any of the four (texture or not, one side or both) can go with any kind: the kinds alternate here, each speck a change of kind.
-		const KINDS = [];
-		for ( const [ map, side ] of [ [ 0, F ], [ 0, D ], [ 1, F ], [ 1, D ] ] ) for ( const kind of [ 0, 1, 2, 4 ] ) KINDS.push( [ kind, map, 0, side ] );
-		KINDS.push( [ 3, 0, 0, F ], [ 0, 0, 0, F ], [ 3, 1, 0, D ], [ 1, 1, 1, F ], [ 1, 1, 1, D ] ); // batched; cut-outs get a depth material of their own
-		for ( const [ map, side ] of [ [ 0, F ], [ 0, D ], [ 1, F ], [ 1, D ] ] ) KINDS.push( [ 5, map, 0, side ], [ 1, map, 0, side ] ); // a plain mesh whose geometry has no normals (some hand-built ones)
-		for ( const [ kind, map, cut, side ] of KINDS ) {
-
-			const m = new THREE.MeshBasicMaterial( { side } ); if ( map ) m.map = tex; if ( cut ) m.alphaTest = 0.5;
-			let o;
-			try {
-
-				if ( kind === 3 ) { o = new THREE.BatchedMesh( 1, 3, 0, m ); const id = o.addInstance( o.addGeometry( g ) ); o.setColorAt( id, white ); }
-				else if ( kind === 5 ) o = new THREE.Mesh( gn, m );
-				else if ( kind === 4 ) { o = new THREE.SkinnedMesh( gs, m ); const bone = new THREE.Bone(); o.add( bone ); o.bind( new THREE.Skeleton( [ bone ] ) ); } // (the concert's dancers)
-				else if ( kind ) { o = new THREE.InstancedMesh( g, m, 1 ); if ( kind === 2 ) o.setColorAt( 0, white ); }
-				else o = new THREE.Mesh( g, m );
-
-			} catch { continue; }
-			o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if ( o.isBatchedMesh ) o.perObjectFrustumCulled = false; o.userData.sh = 1; // (sh: tagOne leaves the flags alone)
-			W.group.add( o );
-
-		}
-
-	}
-	if ( ! W.group.parent ) scene.add( W.group );
-	W.at = shadowCache.n;
-
-}
+// The shadow pass's own programs: src/depth-warm.js (the specks that make them ahead; 24 Dec 2026, made to work on a real start on 25 Dec).
+const depthWarm = new DepthWarm( renderer, scene, camera, store, () => [ [ world.cards ? world.cards.depth : null, [ 2, 1 ] ] ] );
+let depthKey = '';
+function warmDepth() { if ( sun.castShadow ) depthWarm.arm(); }
 function updateShadows( dt ) {
 
 	const C = shadowCache, p = vehicle.pos;
-	// four maps drawn with them, one after another: the first map after shadows come on is drawn with the light counts of the frame before (no
-	// shadow yet), which is another program than every later map's
-	if ( depthWarm.group && depthWarm.group.parent ) { if ( C.n > depthWarm.at + 3 ) scene.remove( depthWarm.group ); else C.dirty = true; }
+	// The warm-up specks of the shadow pass (depth-warm.js): stood up again whenever the state the programs depend on may have changed (the level,
+	// the menu, a trip's end), redrawn into the map at once while they stand (also behind the loading screen, where the game's clock all but
+	// stands), gone after three real maps; no shadows, no specks.
+	const dk = ( inMenu ? 'm' : '' ) + ( spawning ? 's' : '' ) + S.detail + ( sun.castShadow ? 'c' : '' );
+	if ( dk !== depthKey ) { depthKey = dk; if ( sun.castShadow ) depthWarm.arm(); else depthWarm.rest(); }
+	carWarmTick();
+	if ( sun.castShadow && depthWarm.tick() ) { C.dirty = true; C.t = Math.max( C.t, 0.13 ); C.wait = 9; }
 	C.t += dt;
 	const fresh = C.fresh; C.fresh = false;
 	if ( ! sun.castShadow ) return;
@@ -8939,6 +8938,7 @@ const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || trolliKeepOut( x
 function applyDetail() {
 
 	forgetWarm(); // (the benchmark and the settings come here without setTier)
+	warmPost();
 	warmDepth(); // (a level with shadows after one without: the shadow pass's programs, before a caster needs them)
 	// A new level is new programs for every material (another target, shadows on or off). What is in view links on the next frame, which a change
 	// of level always cost; what is loaded but out of view used to link when the car first turned to it, one frame at a time. Those are made now,
@@ -9110,7 +9110,7 @@ function benchResult( R, size ) {
 	const L = store.get( benchStore( 'benchLast', R.route ), {} ); L[ R.tier ] = { ver: R.ver, pts: R.pts, avg: R.avg, low: R.low, w: R.w, h: R.h, gpu: R.gpuName, at: Date.now() }; store.set( benchStore( 'benchLast', R.route ), L );
 	openMenu(); evKey = benchKeyOf( R.tier, R.route ); showView( 'modes', { push: true, race: 'bench' } );
 	benchShow( R );
-	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { sec: R.sec || undefined, pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit, loaf: R.loaf, cal: R.cal, progs: R.progs, warms: R.warms, fac: R.fac } } ).then( A => {
+	if ( ! benchQuiet && devRobot ) account.benchSend( { pid: benchPid(), tier: R.tier, ver: R.ver, avg: R.avg, low: R.low, p99: R.p99, js: R.js, gpums: R.gpu, calls: R.calls, tris: R.tris, stalls: R.stalls, w: R.w, h: R.h, hz: R.hz, gpu: R.gpuName, dev: R.dev, car: R.car, hit: { sec: R.sec || undefined, pace: R.pace, n: R.hitN, s: R.hitS, why: R.why, hit: R.hit, loaf: R.loaf, cal: R.cal, progs: R.progs, warms: R.warms, fac: R.fac, tl: R.tl || undefined, hx: R.hx || undefined, links: R.links || undefined, lf: R.lf || undefined, idle: R.idle || undefined } } ).then( A => {
 
 		if ( ! A || ! benchRes || benchRes.hidden ) return;
 		benchRes.querySelector( '.br-place' ).textContent = A.rank ? `${t( 'Koht seadmete edetabelis' )}: ${A.rank}. / ${A.n} (${t( TIER_NAMES[ R.tier ] )})` : '';
@@ -9134,6 +9134,33 @@ function benchShow( R ) {
 	card.append( mkEl( 'p', 'br-det', det.join( ' | ' ) ) );
 	// the hitches and what they were (bench.js `frame`): the three biggest causes by the ms they cost
 	if ( R.hitN ) { const N = { gpu: 'videokaart', idle: 'laadimine', stream: 'laadimine', render: 'joonistamine', reveal: 'uued majad', gc: 'mälukoristus', '?': 'brauser', physics: 'füüsika', hud: 'HUD' }; card.append( mkEl( 'p', 'br-det', `${t( 'Nõkse' )} ${R.hitN} (${t( 'varjukaardi kaadris' )} ${R.hitS}): ` + Object.entries( R.why ).slice( 0, 3 ).map( ( [ k, v ] ) => `${t( N[ k ] || k )} ${v} ms` ).join( ', ' ) ) ); }
+	// The run second by second (bench-probe.js; Martin, 25 Dec 2026: the average was high and the picture still stopped): frames drawn each
+	// second as the grey line, every second with a gap over 50 ms as a red bar as tall as its longest gap, and under it what each stop was.
+	if ( R.tl && R.tl.f.length > 5 ) {
+
+		const f = R.tl.f, w = R.tl.w, n = f.length, hx = R.hx || [], L = R.links || [];
+		const over = hx.filter( h => h[ 1 ] > 50 ), long = hx.reduce( ( m, h ) => Math.max( m, h[ 1 ] ), 0 );
+		card.append( mkEl( 'p', 'br-det br-hx', `${t( 'Katkumisi üle 50 ms' )}: ${over.length} | ${t( 'üle 100 ms' )}: ${hx.filter( h => h[ 1 ] > 100 ).length} | ${t( 'pikim' )} ${long} ms` ) );
+		const cv = mkEl( 'canvas', 'br-tl' ); cv.width = 920; cv.height = 150; card.append( cv );
+		const c = cv.getContext( '2d' ), W = cv.width, H = cv.height, top = Math.max( 30, ...f ), ms = Math.max( 200, ...w ), x = i => 4 + i * ( W - 8 ) / Math.max( 1, n - 1 );
+		c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect( 0, 0, W, H );
+		if ( R.sec && BENCH_ROUTES[ R.route ].sec ) { c.fillStyle = 'rgba(255,255,255,.35)'; c.font = '11px sans-serif'; let from = 0; for ( const q of BENCH_ROUTES[ R.route ].sec ) { const X = x( from / 36 ); from = q[ 1 ]; c.fillRect( X, 0, 1, H ); c.fillText( q[ 0 ], X + 4, 12 ); } }
+		c.fillStyle = '#e0442e'; for ( let i = 0; i < n; i ++ ) if ( w[ i ] > 50 ) { const h = Math.max( 4, ( H - 22 ) * Math.min( 1, w[ i ] / ms ) ); c.fillRect( x( i ) - 1.5, H - h, 3, h ); }
+		c.strokeStyle = '#9fb4c8'; c.lineWidth = 1.5; c.beginPath(); for ( let i = 0; i < n; i ++ ) { const y = H - 4 - ( H - 26 ) * f[ i ] / top; if ( i ) c.lineTo( x( i ), y ); else c.moveTo( x( i ), y ); } c.stroke();
+		c.fillStyle = 'rgba(255,255,255,.6)'; c.fillText( Math.round( top ) + ' FPS', W - 60, 26 ); c.fillStyle = '#e0442e'; c.fillText( Math.round( ms ) + ' ms', W - 60, 40 );
+		// what each of the longest stops was
+		const why = h => h[ 8 ] && h[ 8 ].length ? t( 'shader kaadri sees' ) + ': ' + h[ 8 ].map( i => L[ i ] ? L[ i ][ 2 ] : '?' ).join( ', ' )
+			: h[ 10 ] ? t( 'laadimise tükk' ) + ': ' + String( h[ 10 ] ).replace( /\(?assets\/[\w.-]+:1:/g, '(' ).slice( 0, 90 )
+			: h[ 9 ] && h[ 2 ] < h[ 1 ] * 0.5 ? t( 'uue asja esimene joonistus' ) + ': ' + h[ 9 ].slice( 0, 2 ).join( ', ' )
+			: h[ 7 ] ? `${t( 'mälukoristus' )} ${h[ 7 ]} MB`
+			: h[ 2 ] > h[ 1 ] * 0.5 ? `${t( 'mängu kood' )} (${h[ 3 ] || 'js'})`
+			: h[ 5 ] + h[ 6 ] > 6 ? `${t( 'üleslaadimine videokaardile' )} ${Math.round( h[ 5 ] + h[ 6 ] )} MB`
+			: t( 'brauser või videokaart, mängu koodist väljas' );
+		const tb = mkEl( 'div', 'br-sec br-hxt' ); for ( const h of [ t( 'Sekund' ), 'ms', t( 'Mis see oli' ) ] ) tb.append( mkEl( 'small', '', h ) );
+		for ( const h of hx.slice().sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 10 ) ) tb.append( mkEl( 'b', '', String( h[ 0 ] ) ), mkEl( 'span', '', String( h[ 1 ] ) ), mkEl( 'span', 'why', why( h ) + ( h[ 4 ] ? ' [' + h[ 4 ] + ']' : '' ) ) );
+		if ( hx.length ) card.append( tb );
+
+	}
 	// a long drive's stretches: where it was slow has a name (bench.js `sec`)
 	if ( R.sec ) { const tb = mkEl( 'div', 'br-sec' ); for ( const h of [ t( 'Lõik' ), 'FPS', '1% low', t( 'pikim kaader' ), t( 'joonistuskäsku' ) ] ) tb.append( mkEl( 'small', '', h ) ); for ( const q of R.sec ) { if ( ! q[ 1 ] ) continue; const lo = Math.min( ...R.sec.filter( x => x[ 1 ] ).map( x => x[ 2 ] ) ); tb.append( mkEl( 'span', '', q[ 0 ] ), mkEl( 'b', '', q[ 1 ].toFixed( 0 ) ), mkEl( 'b', q[ 2 ] === lo ? 'worst' : '', q[ 2 ].toFixed( 0 ) ), mkEl( 'span', '', q[ 3 ] + ' ms' ), mkEl( 'span', '', String( q[ 4 ] ) ) ); } card.append( tb ); }
 	// a screen that could not show more: say so (the frame rate hit the refresh rate, the device has room left)
@@ -9890,7 +9917,7 @@ function frame( now ) {
 selectCar( S.car );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, depthWarm, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

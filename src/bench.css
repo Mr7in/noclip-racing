@@ -59,3 +59,9 @@ body.nrw #v-modes .bntab .lbr b .bn-sub { display:block !important; }
 #v-modes .bnruns .lbr i.up { color:#3ecf6a; font-style:normal; }
 #v-modes .bnruns .lbr i.dn { color:#e0442e; font-style:normal; }
 #v-modes .bnruns .lbr:not(.mine) { opacity:.72; }
+
+/* the run second by second and what each stop was (25 Dec 2026) */
+#bench-res .br-tl { width:100%; height:auto; display:block; margin:.6rem 0 .3rem; border-radius:.4rem; }
+#bench-res .br-hxt { grid-template-columns:4.5rem 4rem 1fr; }
+#bench-res .br-hxt > * { text-align:left; font-family:var(--ui-body,sans-serif); }
+#bench-res .br-hxt .why { text-align:left; white-space:normal; overflow-wrap:anywhere; }

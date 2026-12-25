@@ -49,6 +49,32 @@ export class CityCars {
 
 	}
 
+	// One light copy of every street car, for main.js to draw once behind the first loading screen (25 Dec 2026). A shader program's FIRST DRAW
+	// is where Windows' driver does its own compiling, in the graphics process: compiled ahead or not, the picture stopped for 0.1..0.7 s when
+	// the first car of a kind came in, mid-drive (the benchmark's "?" hitches with one mesh let in). Drawn once at the start, with the programs
+	// kept for the session (main.js), no car costs that again.
+	async warmSet( ms = 3500 ) {
+
+		const out = [], t0 = performance.now();
+		await Promise.all( COMMON.map( ( [ id ] ) => carLod( id ).catch( () => false ) ) );
+		for ( const [ id ] of COMMON ) {
+
+			if ( performance.now() - t0 > ms ) break;
+			try {
+
+				if ( ! await carLod( id ) ) continue;
+				await nextIdle();
+				const cols = carColors( id ), car = buildStill( id, carFixed( id ) ? 0 : '#' + cols[ 0 ].toString( 16 ).padStart( 6, '0' ) );
+				if ( this.setEnv ) this.setEnv( car );
+				out.push( car );
+
+			} catch { /* a model that did not come: its first car compiles as before */ }
+
+		}
+		return out;
+
+	}
+
 	hide( s ) {
 
 		if ( s.car ) { this.scene.remove( s.car.root, s.car.shadow ); s.car.dispose(); s.car = null; }

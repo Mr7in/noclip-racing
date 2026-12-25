@@ -100,6 +100,10 @@ export function staggerAdds( root ) {
 // returns how many meshes came in (main.js draws the kept shadow map again when any did)
 // `test( mesh )`, when given, picks which of the meshes let in count (main.js: shadow casters inside the shadow box);
 // returns that count, else how many came in
+// a watcher of every mesh let in (the benchmark's probe, while a run is on)
+let onLet = null;
+export function setOnLet( f ) { onLet = f; }
+
 export function tickReveal( budget, most = Infinity, test = null ) {
 
 	let spent = 0, n = 0, hit = 0, warms = 0;
@@ -159,6 +163,7 @@ export function tickReveal( budget, most = Infinity, test = null ) {
 		// frame, 15..40 ms a program and 50..80 on Windows, 3..4 times in the benchmark's 90 s. Now its first mesh while driving is warmed like any other;
 		// for a program that exists that costs next to nothing. 22 Dec 2026)
 		queue.shift(); stats.lets = ( stats.lets || 0 ) + 1;
+		if ( onLet ) { try { onLet( o ); } catch { /* a watcher never breaks a frame */ } }
 		o.layers.mask = o.userData.rv;
 		o.userData.rv = undefined;
 		if ( ! o.parent ) continue; // unloaded before its turn

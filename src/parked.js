@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { nextIdle } from './idle.js';
+import { stagger } from './reveal.js';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
 
 // Parked cars in the big surface parking lots: 1990s to 2010s, no Russian makes.
@@ -179,6 +180,7 @@ export class ParkedCars {
 		mesh.receiveShadow = true;
 		for ( const m of this.models ) { await nextIdle(); m.hiId = mesh.addGeometry( m.hi ); m.loId = mesh.addGeometry( m.lo ); m.hi.dispose(); m.lo.dispose(); }
 		this.mesh = mesh;
+		stagger( mesh ); // (its program is made off the frame: it was linked on a drawn frame 15 s into the first drive, 120 ms on Martin's desktop)
 		this.roads.group.add( mesh );
 		// a soft dark patch under every car ties it to the ground
 		const cv = document.createElement( 'canvas' ); cv.width = cv.height = 64;
@@ -188,6 +190,7 @@ export class ParkedCars {
 		const sh = new THREE.InstancedMesh( new THREE.PlaneGeometry( 2.5, 5.4 ).rotateX( - Math.PI / 2 ), new THREE.MeshBasicMaterial( { map: new THREE.CanvasTexture( cv ), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: - 4, polygonOffsetUnits: - 12 } ), max + PROP_SHADE );
 		sh.count = 0; sh.frustumCulled = false; sh.renderOrder = 6; sh.userData.sh = 1;
 		this.shadows = sh;
+		stagger( sh );
 		this.roads.group.add( sh );
 		// the chunks already standing, between the frames (a chunk built meanwhile has filled its own: c.cars)
 		for ( const c of [ ...this.roads.chunks.values() ] ) if ( c.group && c.alive ) {

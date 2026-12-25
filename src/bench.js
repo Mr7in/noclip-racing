@@ -120,7 +120,7 @@ export class Bench {
 
 	arrived( now ) { if ( this.state === 'load' ) { this.state = 'settle'; this.t0 = now; } }
 
-	abort() { this.state = ''; this.R = null; this.hud.hidden = true; this.hud.classList.remove( 'done' ); }
+	abort() { if ( this.probe ) this.probe.stop(); this.state = ''; this.R = null; this.hud.hidden = true; this.hud.classList.remove( 'done' ); }
 
 	paint( head, k, fps ) {
 
@@ -133,7 +133,7 @@ export class Bench {
 	// the car on the route by the clock; q, up, side: scratch objects of main.js (THREE is not imported here)
 	drive( v, world, now, dt, tmp ) {
 
-		if ( this.state === 'settle' && now - this.t0 >= SETTLE * 1000 ) { this.state = 'run'; this.t0 = now; this.last = 0; }
+		if ( this.state === 'settle' && now - this.t0 >= SETTLE * 1000 ) { this.state = 'run'; this.t0 = now; this.last = 0; if ( this.probe ) this.probe.start(); }
 		// the end: the numbers are taken at 90 s, then the car brakes to a stand on the route and the bar says so (Martin, 15 Dec
 		// 2026: the car just stopped and he could not tell whether the test was over)
 		const end = this.state === 'end', te = end ? Math.min( STOP, ( now - this.tEnd ) / 1000 ) : 0;
@@ -196,6 +196,7 @@ export class Bench {
 		if ( this.last ) {
 
 			const d = now - this.last, n = this.iv.push( d ); if ( d > 100 ) this.stalls ++;
+			let pc = '', pf = ''; // the cause and flags of this gap, for the probe
 			if ( this.secs_ ) this.secs_[ this.si ].iv.push( d );
 			if ( n >= 60 && n % 60 === 0 ) { const a = this.iv.slice( - 240 ).sort( ( x, y ) => x - y ); this.typ = a[ a.length >> 1 ]; }
 			const typ = this.typ;
@@ -205,6 +206,7 @@ export class Bench {
 				let top = '', tv = 0; for ( const k in P.st ) if ( P.st[ k ] > tv ) { tv = P.st[ k ]; top = k; }
 				const cause = P.js - this.jsTyp > over * 0.5 ? top || 'js' : idle > over * 0.5 ? 'idle' : P.gpu > typ * 1.3 ? 'gpu' : '?';
 				this.why[ cause ] = ( this.why[ cause ] || 0 ) + over; this.hitN ++; if ( P.sh ) this.hitS ++;
+				pc = cause; pf = ( P.sh ? 'S' : '' ) + ( P.warm ? 'W' + P.warm : '' ) + ( P.lets ? 'L' + P.lets : '' ) + ( P.tex ? 'T' + P.tex : '' ) + ( P.geo ? 'G' + P.geo : '' ) + ( P.prog ? 'P' + P.prog : '' );
 				const H = this.hit;
 				if ( H.length < 12 || d > H[ H.length - 1 ][ 1 ] ) {
 
@@ -217,6 +219,7 @@ export class Bench {
 
 			}
 
+			if ( this.probe ) this.probe.frame( ( now - this.t0 ) / 1000, d, P ? P.js : 0, pc, pf );
 		}
 
 		if ( F ) { const p = this.prev || ( this.prev = { st: {} } ); p.js = js; p.gpu = gpu; p.idle1 = F.idle1; p.sh = F.sh; p.warm = F.warm; p.lets = F.lets; p.tex = F.tex; p.geo = F.geo; p.prog = F.prog; p.cal = F.cal; if ( this.n > 0 ) { this.progs += F.prog || 0; this.warms += F.warm || 0; } if ( F.cal > 0 ) { this.cals.push( F.cal ); if ( this.cals.length === 120 || this.cals.length % 600 === 0 ) { const a = this.cals.slice( - 600 ).sort( ( x, y ) => x - y ); this.calTyp = a[ a.length >> 1 ]; } } for ( const k in p.st ) p.st[ k ] = 0; for ( const k in F.st ) p.st[ k ] = F.st[ k ]; }
@@ -235,9 +238,10 @@ export class Bench {
 		const sum = iv.reduce( ( a, b ) => a + b, 0 ), med = a => { const s = a.slice().sort( ( x, y ) => x - y ); return s.length ? s[ s.length >> 1 ] : 0; };
 		const k = Math.max( 1, Math.round( n * 0.01 ) ); let worst = 0; for ( let i = n - k; i < n; i ++ ) worst += iv[ i ];
 		const r1 = v => Math.round( v * 10 ) / 10;
+		const pr = this.probe ? this.probe.stop() : null; // the run second by second, every gap over 50 ms, every program made (bench-probe.js)
 		// a long drive's stretches: [ name, avg FPS, 1 % low, the longest frame in ms, draw calls, thousands of triangles ]
 		const sec = this.secs_ ? this.secs_.map( ( q, i ) => { const a = q.iv.slice().sort( ( x, y ) => x - y ), m = a.length; if ( m < 10 ) return [ this.sections[ i ][ 0 ], 0, 0, 0, 0, 0 ]; const t = a.reduce( ( x, y ) => x + y, 0 ), w = Math.max( 1, Math.round( m * 0.01 ) ); let ws = 0; for ( let j = m - w; j < m; j ++ ) ws += a[ j ]; return [ this.sections[ i ][ 0 ], r1( m * 1000 / t ), r1( w * 1000 / ws ), Math.round( a[ m - 1 ] ), Math.round( q.calls / ( q.n || 1 ) ), Math.round( q.tris / ( q.n || 1 ) / 1000 ) ]; } ) : null;
-		return { ver: this.ver, route: this.route, sec, tier: this.tier, avg: r1( n * 1000 / sum ), low: r1( k * 1000 / worst ), p99: r1( iv[ Math.min( n - 1, Math.floor( n * 0.99 ) ) ] ),
+		return { tl: pr ? pr.tl : null, hx: pr ? pr.hx : null, links: pr ? pr.links : null, lf: pr ? pr.lf : null, idle: pr ? pr.idle : null, ver: this.ver, route: this.route, sec, tier: this.tier, avg: r1( n * 1000 / sum ), low: r1( k * 1000 / worst ), p99: r1( iv[ Math.min( n - 1, Math.floor( n * 0.99 ) ) ] ),
 			hitN: this.hitN || 0, hitS: this.hitS || 0, why: Object.fromEntries( Object.entries( this.why ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] ).slice( 0, 6 ).map( ( [ k, v ] ) => [ k, Math.round( v ) ] ) ), hit: this.hit.slice(), loaf: this.loaf.slice(), cal: Math.round( ( this.calTyp || 0 ) * 1000 ) / 1000, progs: this.progs, warms: this.warms, pace: r1( this.typ || 0 ),
 			js: r1( med( this.js ) ), gpu: r1( med( this.gpu ) ), calls: Math.round( this.calls / this.n ), tris: Math.round( this.tris / this.n ), stalls: this.stalls, frames: n, secs: r1( sum / 1000 ) };
 

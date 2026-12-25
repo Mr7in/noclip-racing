@@ -56,6 +56,10 @@ Read `.claude/rules/map-constitution.md` before any map change. In short:
 build in `idleStep` parts, textures as baked files (`placeTex`, scripts/places/bake-tex.py), no new shader, and
 `ONLY="<place>" python3 scripts/perf/places.py` must pass before the pull request.
 
+Textures (25 Dec 2026, `.claude/rules/performance.md`, the last section): a texture's picture is a file or a canvas made off the page
+(src/tex-bytes.js makes those processor canvases and sends them as bytes); never a canvas that is on the page, never over 2048 x 2048 while
+driving. On Windows a card canvas going into a colour texture stops the picture for 0.1..0.8 s and no tool in the test browser shows it.
+
 ## Before you open a pull request
 ```
 git fetch origin main && git rebase origin/main

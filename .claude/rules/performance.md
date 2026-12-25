@@ -17,6 +17,10 @@ paths:
   - "src/bake.js"
   - "src/street-batch.js"
   - "scripts/bake/**"
+  - "src/depth-warm.js"
+  - "src/tex-bytes.js"
+  - "src/bench-probe.js"
+  - "src/citycars.js"
 ---
 
 # Graphics tiers, frame pacing, loading, stalls
@@ -784,3 +788,71 @@ modules whose answers were closures made beside their meshes, with ( world, scen
   About 0.2 s a page in the worker here; three times as many pages came in in the same time. Light levels, chips without S3TC (phones) and
   any failure go the old way. `?nobc` is the old way for A/B. `mem` and `gl | lost` carry `f<pages>/<MB>`.
 - Not checked: a real graphics card, his desktop, Safari / Firefox.
+
+## The stops of 0.1..1.3 s on the desktop: what they really were (25 Dec 2026; Martin: "sellele sa pead kindlasti lahenduse leidma")
+Martin's fifth desktop run of Läbi linna (RTX 4060, Täis, 133 FPS on average): the picture still stood for a moment "quite steadily". The run's
+hitch list said `render SP1` (1310, 402, 292 ms) and `?` (670, 494, 117, 107, 98, 83, 73 ms: a few ms of script, the rest outside the game's code).
+**The test browser has no graphics card and showed none of this. What settled it was measuring in the game's own page on that desktop** (the
+Claude desktop app's browser pane runs tallinn.racing on his card: `ANGLE (NVIDIA GeForce RTX 4060 Direct3D11)`; `window.__game` gives the
+renderer and scene; a test mesh in a scene of its own, each step followed by a `readPixels` that waits for the graphics process).
+
+What that card does, measured:
+| step | time |
+|---|---|
+| a new program, compiled ahead (`compileAsync`), until ready | 30..100 ms, off the frame; six at once: 55 ms |
+| the same program not compiled ahead (first use on a frame) | 50..75 ms of JS on that frame |
+| its uniforms and attributes asked (`askPrograms`) | 0.1..0.4 ms |
+| the first draw of a ready program | 1..35 ms (nothing special) |
+| **a 2D canvas into an sRGB texture** (three.js `CanvasTexture`) | **1024 x 1024: 107 ms, 2048 x 2048: 300 ms, 1024 x 4096: 450 ms; JS sees 0.5 ms** |
+| the same canvas into a plain RGBA8 texture | 1 ms |
+| a decoded picture file (`ImageBitmap`) into an sRGB texture, 2048 x 2048 | 6 ms of JS + 2 ms |
+| 4096 x 4096 of bytes | 300 ms whatever the source |
+
+So, in the order of what they cost:
+1. **Canvas textures** (`?` hitches). For an sRGB texture Chrome cannot copy a canvas on the card; the graphics process reads it back and stands
+   meanwhile. 154 such uploads and 49 megapixels in one drive (scripts' own count), the big ones the shop boards: one canvas of 1024 x up to 4096
+   a cell, ten cells in the centre. **src/tex-bytes.js** (on Direct3D renderers; `?texbytes` forces it in the test browser): every canvas the
+   game makes off the page is a processor canvas (`willReadFrequently`), and a canvas bound for an sRGB texture is sent as bytes. A fresh
+   1024 x 4096 canvas texture's first frame on his card: 13..24 ms of JS + 8..18 ms, was 0.5 + 450. Same texels (checked on the card with flip-Y
+   and premultiply both ways). **Rule: a texture's picture is a file (placeTex) or a processor canvas, never a card canvas; nothing over
+   2048 x 2048 goes up while driving.**
+2. **The shadow pass's programs** (`render SP1`). The warm-up of 24 Dec never worked on a real start: its specks left after four shadow maps had
+   been *asked for*, and behind the menu and the loading screen an asked map is not drawn. **src/depth-warm.js** (its head has the whole story):
+   the same programs are first compiled off the frame, as MeshDepthMaterials set up the way three.js sets its shared one, under a bound target
+   and with an empty scene as the target scene (the shadow pass draws with no scene: fog is in a program's key), the scene's lights handed in;
+   then specks are cast into three maps that are really drawn (`onBeforeShadow` counts). Kinds: a seed list from his card plus every kind the
+   device has ever linked (localStorage `depthKinds2`), the tree cards' custom depth material in every side and with or without normals.
+   `scripts/perf/depth-warm.py` (a player's own start, 40 s of the long drive): 0 depth programs made on a drawn frame, was 26.
+3. **Programs thrown away and made again.** three.js deletes a program when its last material is disposed. The game's own parked cars come and
+   go five at a time: 94 programs were made in one long drive, 68 of them for the second time or more. Every program now counts one use more
+   than it has (main.js, at the renderer): none is deleted in a session. 26 made in the same drive after it.
+4. **The street cars' first time.** `cityCars.warmSet()` builds one light copy of each of the twelve street cars, main.js draws them small under
+   the ground before the camera through the frames the first loading screen still covers (`warmCars`, `carWarmTick`; the screen waits up to 7 s
+   for them, `?carwarm=` for tools), then throws them away: their programs stay (3). Not on touch devices or under Kerge.
+5. **The post pass's program** was first linked on the first drawn frame of a drive (the menu is not drawn through it): `warmPost()`.
+6. The parked cars' batched mesh and their shadow patches go through `stagger` (their program was linked on a frame 15 s into the first drive).
+
+**What a run tells now (src/bench-probe.js; Martin: measure the momentary frame rate, not the average).** While a run is on the probe keeps:
+`tl` frames and the longest gap of every second (the card's chart: grey line, red bars); `hx` every gap over 50 ms with the frame's JS, cause and
+flags, MB of textures and buffers sent in the half second before, MB the JS heap fell by (a garbage collection), the programs made in the gap,
+the meshes let into the picture on that frame (`reveal.js setOnLet`) and the longest piece of loading that ran in the gap; `links` every program
+made (r: on a drawn frame, w: warmed); `lf` the long tasks' scripts over 30 ms with the function's place in the built file; `idle` the longest
+pieces of work that followed a wait for idle time (`idle.js idleTrace`: who waited, how long its next piece ran). The card lists the ten longest
+stops with what each was. The worker keeps up to 60 000 characters of it in `bench_run.hit`.
+
+Tools and how the causes were found, for the next time:
+- `scripts/perf/depth-warm.py`: programs made on a drawn frame from the page's first moment, the car warm-up's sequence.
+- A drive in the test browser with the scene drawn only every 12th..20th time runs at speed (4000 frames in 290 s): the game's own code, the
+  uploads and the programs made are the same as on a device, only the card's time is missing. That is how the city cars' programs (made again
+  at 102, 110, 122 ... 274 s) and the canvases were counted. The seconds matched Martin's hitches (274.7, 281.7 s).
+- `idleTrace` in the dev build names every long piece by its caller (`askPrograms` was 1 s in the test browser, which links there; 0.4 ms on a card).
+
+Not done, known:
+- A canvas texture of 4 megapixels is still 13..24 ms of JS on the frame it is first drawn (reading its pixels, sending them). Shop boards should
+  go up in strips like the facade pages (upload.js), or be several smaller textures.
+- Only Direct3D was measured. Whether other systems read a canvas back for an sRGB texture is not known; the fix is off there.
+- First programs of places met in play (the concert's nine, two for a shopping centre's lifted walls, the ships' two) are compiled ahead but
+  were not timed on a card after these changes. The next desktop run's card says which stops are left.
+- Not seen on any device yet: everything above after the build. Checked in the test browser: tests, build, the card, the same view with and
+  without the canvas fix (pictures equal but for the random number plate).
+
