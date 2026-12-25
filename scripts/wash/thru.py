@@ -21,7 +21,7 @@ async def main():
             if not await pg.evaluate("() => window.__game.inMenu || !!window.__game.spawning"): break
         await pg.evaluate("(t) => window.__game.setTier(t, 'hand')", int(os.environ.get('TIER', '3')))
         keys = KEYS or await pg.evaluate("() => { const W = window.__game.wash.items.map(i => i.w).filter(w => w.t === 0); const near = (x, z) => W.slice().sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)); return [near(-882, 1042)[0].k, near(-882, 1042).filter(w => w.cut && w.thru)[0].k] }")
-        go = """([k, back, sp]) => { const g = window.__game, w = g.wash.items.map(i => i.w).find(w => w.k === k), v = g.vehicle; g.wash.done = null; const d = g.dirt; d.lvl = 0.85; d.col = [0.2, 0.15, 0.09]; d.push();
+        go = """([k, back, sp]) => { const g = window.__game, w = g.wash.items.map(i => i.w).find(w => w.k === k), v = g.vehicle; g.wash.done = null; const d = g.dirt; d.clean(); d.mud = 0.85; d.push();
             const yaw = Math.atan2(w.ux, w.uz); g.goTo ? 0 : 0; v.place(w.x - w.ux * (w.l / 2 + back), w.z - w.uz * (w.l / 2 + back), yaw); v.vel.set(Math.sin(yaw) * sp, 0, Math.cos(yaw) * sp); return w.n + ' t' + w.t + ' thru' + w.thru + ' l' + w.l + ' bays' + w.bays }"""
         for k in keys:
             # stand off first so the hall and the street get built, then roll in

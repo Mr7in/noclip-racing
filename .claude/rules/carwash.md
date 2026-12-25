@@ -2,6 +2,7 @@
 paths:
   - "src/wash.js"
   - "src/dirt.js"
+  - "src/windscreen.js"
   - "src/coinwash.js"
   - "src/wash-show.js"
   - "src/wash-ways.js"
@@ -155,3 +156,28 @@ have none; at some the way in or out is broken, a thing in front or a wall acros
 - `python3 scripts/wash/thru.py OUT [key ...]`: a picture every 1.5 s of a whole wash.
 - Not done: the seven washes above; fences give way and are not probed (a railing stands across Circle K Petrooleumi's way
   out); glass takes no foam; no check on a phone or a pad; the sound was not heard (no audio in the test browser).
+
+## Dirt by surface, wheels that turn with their dirt, the windscreen and its wipers (25 Dec 2026)
+Martin: "on the F1 the dirt on the wheels stands still, it breaks the illusion of moving; on asphalt the car still gets dirty too
+fast, maybe only the sides a little; different surfaces should bring different dirt: gravel dust, grass and earth mud, most round
+the wheel arches and the tail; the windscreen gets dirty and wipers start by themselves". This replaces the one level and one
+colour (`RATE`, `TONE`, `col`) of the first section; the washes, the mask and the cabin rule are as they were.
+
+- **Three layers a car** (src/dirt.js): `film` (asphalt: grey sills, behind the wheels, the tail, never the bonnet or roof; slows
+  towards `FILM_CAP` 0.4, `DIRT_M` 160 km at the first metre's rate, so asphalt alone never makes a really dirty car), `dust` (gravel 17 km to
+  full, sand yellower: `sand`), `mud` (grass 14 km, sand / earth road 10 km as 70 % dust, 30 % mud). `SOFT` is the table. Over 1 in all, the others
+  give way (`lay`). `lvl` is the sum, still what achievements, washes and the menu read; setting it scales the layers. Store
+  `dirt1`: [ lvl, film, dust, mud, sand, wheels' film, dust, mud ]; the old four numbers are read by their colour.
+- **Wheels** have their own three (`wh`): muddy in about 220 m, dusty in 350 m, thrown off again on asphalt (mud 700 m, dust 1.5 km). Their pattern
+  is taken in the wheel's turning frame (`uDirtWh`, four matrices, `wheelFrames()`; define `DIRT_WHEEL`, program key `|dirtw`) and blurs
+  to rings from 14 to 55 rad/s (`uDirtOm`), or it would flicker. Calipers and fixed covers (on `pivot`, not `spin`) keep the body's pattern.
+- **Mud is wet** when fresh (dark, shiny; `wet`), dry in 70 s of driving (`dirt.tick`).
+- **Windscreen** (src/windscreen.js): `attach` takes the see-through triangles round the cabin out of the car's model into one mesh and finds
+  the windscreen by place and lean, so a new car needs no data; no windscreen on f108, batmobile, roadster. `RUN` 0.5 dirty (about 450 m of grass,
+  1.1 km of gravel, 7 km of asphalt, or a tree) starts the wipers: four strokes, each leaves a quarter in streaks; the corners the blades do not reach
+  keep their dirt until a wash. The blades are drawn in the glass's shader and only while they move (parked ones in the models stay where they are).
+  One draw call, only while there is dirt on the glass; the mesh is drawn once with a new car so its shader is not linked in the middle of a drive.
+  Sound: `audio.wipe`, made in the browser. A right-hand-drive car wipes the other way round.
+- The dirt's colours are set for the game's light, not the test page's (paler there).
+- Check: `npx vite --port 5199`, `python3 scripts/wash/layers.py id,id OUTDIR`: every surface, a wheel at two angles and at speed, the wipers from outside and the seat.
+- Not done: dirt on other players' cars; the models' own wiper arms do not move; the wipers do not run in a replay; no real GPU, phone or ear on it yet.

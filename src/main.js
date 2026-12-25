@@ -5092,6 +5092,18 @@ const audio = {
 		src.connect( f ).connect( g ).connect( this.master ); src.start();
 
 	},
+	// a stroke of the wipers (src/windscreen.js): rubber over wet glass, a soft knock where it turns; first: the washer's squirt
+	wipe( first ) {
+
+		const c = this.ctx; if ( ! c || this.muted ) return;
+		const n = Math.floor( c.sampleRate * 0.6 ), b = c.createBuffer( 1, n, c.sampleRate ), d = b.getChannelData( 0 );
+		for ( let i = 0, y = 0; i < n; i ++ ) { const k = i / n, w = Math.random() * 2 - 1; y += ( w - y ) * ( first ? 0.6 : 0.22 ); d[ i ] = y * Math.sin( Math.PI * k ) * 0.7 + Math.sin( i / c.sampleRate * 2 * Math.PI * 95 ) * Math.exp( - k * 40 ) * 0.5; }
+		const src = c.createBufferSource(); src.buffer = b;
+		const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = first ? 2600 : 1100; f.Q.value = 0.6;
+		const g = c.createGain(); g.gain.value = this.inCabin ? 0.22 : 0.07;
+		src.connect( f ).connect( g ).connect( this.master ); src.start();
+
+	},
 	musicLevel() {
 
 		if ( ! this.mel ) return;
@@ -9612,6 +9624,8 @@ function frame( now ) {
 		if ( bench.on ) bench.drive( vehicle, world, performance.now(), dt, benchTmp ); else if ( wash.busy ) wash.drive( vehicle, world, dt, washRaw ); else vehicle.update( dt, input ); // (a drive-through wash takes the car along its lane)
 		// the car picks up dirt with the distance driven, by what is under the wheels (races too; never in the air)
 		if ( started && ! inMenu && ! bench.on && ! wash.busy && Math.abs( vehicle.speed ) > 1.4 && Math.abs( vehicle.speed ) < 110 && vehicle.wheels[ 2 ].contact && dirt.add( Math.abs( vehicle.speed ) * dt, vehicle.wheels[ 2 ].surf ?? 1 ) ) game.pop( t( 'AUTO ON MUST' ), '', 3.5, t( 'Pesulad on kaardil helesinised' ) );
+		// the wipers, the mud drying, how fast the wheels turn (src/windscreen.js)
+		{ const w = dirt.tick( dt, vehicle.wheels ); if ( w && started && ! inMenu && ! spawning ) audio.wipe( w === 'start' ); }
 		stage( 'world' );
 		updateWater( dt );
 		trail( dt );
