@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 const LEAF_DEEP = new THREE.Color( 0.82, 0.88, 0.8 );
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { patchLeaf } from './glint.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 // Real tree models (Gravel Rally tree pack by Deni S., CC BY 4.0) for the trees closest to the car.
@@ -184,7 +185,7 @@ export class Foliage {
 				// deeper summer green (visual target, 11 Dec 2026): set on the model's own material before the far cards are
 				// drawn from it (treecards.js takes `color` as the tint), so near model and far card change together
 				if ( ! mat.userData.wind && /leaf|leaves|needle|foli|branch/i.test( mat.name || '' ) ) { if ( mat.color ) mat.color.multiply( LEAF_DEEP ); if ( mat.emissive ) mat.emissive.multiply( LEAF_DEEP ); }
-				if ( ! mat.userData.wind ) { mat.userData.wind = 1; patchNear( mat ); patchWind( mat, 0.0007, /leaf|leaves|needle|foli|branch/i.test( mat.name || '' ) ? 0.025 : 0 ); }
+				if ( ! mat.userData.wind ) { mat.userData.wind = 1; if ( mat.map && /leaf|leaves|needle|foli|branch/i.test( mat.name || '' ) ) patchLeaf( mat ); patchNear( mat ); patchWind( mat, 0.0007, /leaf|leaves|needle|foli|branch/i.test( mat.name || '' ) ? 0.025 : 0 ); }
 				const im = new THREE.InstancedMesh( g, mat, this.max );
 				im.count = 0; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true;
 				im.userData.sh = 1;

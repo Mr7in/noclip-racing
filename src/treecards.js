@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { fadeUniforms, wind } from './foliage.js';
+import { GLINT, THROUGH_GLSL, LEAF_TINT } from './glint.js';
 
 // Tree cards (8 Dec 2026): one tree look at every distance. Every far tree used to be a flat-shaded blob (60..120
 // triangles of crown, a cone stack or a pine ball, plus a trunk: three draw calls a chunk), which is what a street looked
@@ -50,6 +51,7 @@ const CARD_V = depth => `
 uniform vec4 uNear; uniform vec2 uFar; uniform float uWind;
 uniform vec2 uDim[ ${ ROWS } ];
 varying vec2 vUv; varying float vTreeNear; varying float vTreeFar; varying float vTreeSeed; varying float vKeep; varying vec3 vN; varying float vTint;
+${ depth ? '' : 'varying vec3 vRay;' }
 #include <common>
 #include <fog_pars_vertex>
 void main() {
@@ -96,6 +98,7 @@ void main() {
 	${ depth
 		? 'if ( sx <= 0.0 || tD < 0.5 * ( uNear.z + uNear.w ) || vTreeFar <= 0.0 || vKeep <= 0.0 ) p = org;'
 		: 'if ( sx <= 0.0 || vTreeNear >= 0.999 || vTreeFar <= 0.0 || vKeep <= 0.0 ) p = org;' }
+	${ depth ? '' : 'vRay = p - cameraPosition;' }
 	vec4 mvPosition = viewMatrix * vec4( p, 1.0 );
 	gl_Position = projectionMatrix * mvPosition;
 	#include <fog_vertex>
@@ -111,8 +114,9 @@ const CARD_F = `
 uniform sampler2D map; uniform vec2 uTex;
 uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd;
 varying vec2 vUv; varying float vTreeNear; varying float vTreeFar; varying float vTreeSeed; varying float vKeep; varying vec3 vN; varying float vTint;
+uniform vec2 uGlint; varying vec3 vRay;
 #include <common>
-#include <fog_pars_fragment>
+#include <fog_pars_fragment>${ THROUGH_GLSL }
 void main() {
 	${ ALPHA }
 	{ ${ DITHER } if ( tN < vTreeNear || tN >= vTreeFar || tN >= vKeep ) discard; }
@@ -120,6 +124,12 @@ void main() {
 	// half-wrapped sun: a crown is not a ball, light gets through it
 	float ndl = clamp( dot( n, uSun ) * 0.6 + 0.4, 0.0, 1.0 );
 	vec3 irr = ( uSunCol * ndl + mix( uGnd, uSky, 0.5 + 0.5 * n.y ) ) * 0.31831;
+	// looking towards the sun: light through the leaves, as on the near models (glint.js), most at the crown's thin rim
+	if ( uGlint.y > 0.0 ) {
+		vec3 ray = normalize( vRay );
+		float rim = 1.0 - saturate( - dot( n, ray ) );
+		irr += uSunCol * ${ LEAF_TINT } * ( 0.31831 * glintThrough( ray, uSun ) * uGlint.y * ( 0.2 + 0.6 * rim ) );
+	}
 	gl_FragColor = vec4( t.rgb * irr * vTint, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
@@ -235,7 +245,7 @@ export class TreeCards {
 			map: { value: null }, uTex: { value: new THREE.Vector2( 1, 1 ) },
 			uNear: fadeUniforms.near, uFar: fadeUniforms.far, uWind: wind,
 			uDim: { value: this.dims },
-			uSun: { value: sun }, uSunCol: { value: o.sunCol }, uSky: { value: o.sky }, uGnd: { value: o.ground },
+			uSun: { value: sun }, uSunCol: { value: o.sunCol }, uSky: { value: o.sky }, uGnd: { value: o.ground }, uGlint: GLINT.v,
 		};
 		this.mat = new THREE.ShaderMaterial( {
 			name: 'treecard', vertexShader: CARD_V( false ), fragmentShader: CARD_F, fog: true, side: THREE.DoubleSide,

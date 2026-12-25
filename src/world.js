@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GenerateMeshBVHWorker } from 'three-mesh-bvh/worker';
 import { REFL } from './carenv.js';
 import { fxPatch } from './streetfx.js';
+import { GLINT, GLASS_GLSL } from './glint.js';
 import { Foliage, patchHide, hiddenDepth, patchWind, windTick, treeFade } from './foliage.js';
 import { TreeCards } from './treecards.js';
 import HOUSE_CUTS from './house-passages.json'; // car ways the map drew through a solid house: arches into yards, roads under a wing (scripts/passages/house-cuts.py)
@@ -226,7 +227,7 @@ function buildingMaterial() {
 	const m = new THREE.MeshStandardMaterial( { color: 0xffffff, roughness: 0.85, metalness: 0, flatShading: true, side: THREE.DoubleSide, map: PLACEHOLDER } );
 	m.onBeforeCompile = s => {
 
-		s.uniforms.uWallAO = WALL_AO;
+		s.uniforms.uWallAO = WALL_AO; s.uniforms.uGlint = GLINT.v;
 		s.vertexShader = s.vertexShader
 			// flat: a vertex shared by two buildings must not blend their heights (that hashed into per-pixel speckles)
 			.replace( '#include <common>', '#include <common>\nattribute vec2 aBT;\nvarying vec3 vWPos;\nflat varying vec2 vBT;' )
@@ -236,7 +237,7 @@ function buildingMaterial() {
 			.replace( '#include <common>', `#include <common>
 				varying vec3 vWPos;
 				flat varying vec2 vBT;
-				uniform float uWallAO;
+				uniform float uWallAO;${ GLASS_GLSL }
 				float gRoof; vec3 gPhoto; float gGlass;
 				float h1( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
 				float gAA = 0.03;
@@ -319,6 +320,13 @@ function buildingMaterial() {
 			.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix( metalnessFactor, 0.35, gGlass * ( 1.0 - gRoof ) );' )
 			.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gPhoto * gRoof * 0.95;\n// a passage ceiling gets no sun: a little bounce light from the street\nif ( vBT.x < - 500.0 ) totalEmissiveRadiance += vec3( 0.09, 0.087, 0.082 );' );
 
+		// windows mirror the sky at a shallow angle; every pane hangs a little differently (glint.js)
+		s.fragmentShader = s.fragmentShader.replace( '#include <opaque_fragment>', `
+				if ( uGlint.x > 0.0 && gGlass > 0.01 ) {
+					float gTilt = ( h1( floor( u / pitch ) * 1.7 + fl * 5.1 + seed * 9.0 ) - 0.5 ) * 0.09 * ( 1.0 - far );
+					outgoingLight = glintGlass( outgoingLight, gGlass * ( 1.0 - gRoof ) * mix( 0.6, 1.0, smoothstep( 0.0, 5.0, y ) ), normal, normalize( vViewPosition ), gTilt );
+				}
+				#include <opaque_fragment>` );
 		fxPatch( s, { pos: 'vWPos' } ); // cloud shadows on the walls (streetfx.js)
 	};
 

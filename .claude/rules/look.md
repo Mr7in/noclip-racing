@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/ao.js"
+  - "src/glint.js"
   - "src/lookfx.js"
   - "src/ultra.js"
   - "src/foliage.js"
@@ -310,3 +311,14 @@ paths:
 
 ## What the water mirrors (24 Dec 2026)
 - The sea, lakes and rivers mirror `waterEnv` (main.js): the sky alone, made once. Not carEnv: its ring of houses round the car lay over a whole bay as slabs (places/harbours.md).
+
+## Windows that mirror the sky, sun through the leaves: src/glint.js (25 Dec 2026)
+- Martin asked which tricks from a list of twelve would better the picture at no price in loading or frame rate. Two were built: fresnel on the
+  drawn houses' windows (world.js buildingMaterial) and light through the leaves when looking towards the sun (near models' leaf materials and
+  the tree cards, the same formula, so the near dissolve still swaps like for like). In the materials that were there: no pass, texture, draw call
+  or program more. Tier knob `glint` = [ windows, leaves ]: 1, 1 on Kõrge, Täis, Ultra; 0 below (the blocks are skipped). `?noglint` at load for
+  A/B in the benchmark, `__game.GLINT.v.value.set( w, l )` live.
+- **Photo walls are left out, tried and dropped**: glass guessed from the photo (darker than the wall round it, not warm in colour) took dark brick
+  and balconies for glass, and on a wall in the shade the mirrored sky is the wall's own tone, so the windows vanished. It would need a real
+  window mask for each photo page. So the windows' part shows only where the drawn walls do: outside the photo chunks and beyond `facR`.
+- Checked in the test browser at Täis, the same frame off and on: draw calls the same with the scene loaded. **Not measured: a real GPU.**

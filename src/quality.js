@@ -18,19 +18,19 @@
 
 export const TIERS = [
 	// 0 Mini: integrated graphics that cannot do more. No shadow pass, plain fences and tree blobs, near fog.
-	{ id: 0, cards: [ 128, 192 ], shade: 0.5, name: 'Mini', parkR: 90, wallAO: 1, fx: [ 0, 0, 0 ], ao: 0.46, smoke: 60, lite: true, aa: false, px: 0.9e6, prMax: 1, prMin: 0.5, shadow: 0, shadowExt: 0, world: 2, roads: 1, fog: [ 170, 560 ], fence: 0, propRing: 1, crown: 0, foliage: [ 0, 0 ], parked: true, cityCars: 0, facR: 0, facTex: 512, msaa: 0 },
+	{ id: 0, cards: [ 128, 192 ], shade: 0.5, name: 'Mini', parkR: 90, wallAO: 1, glint: [ 0, 0 ], fx: [ 0, 0, 0 ], ao: 0.46, smoke: 60, lite: true, aa: false, px: 0.9e6, prMax: 1, prMin: 0.5, shadow: 0, shadowExt: 0, world: 2, roads: 1, fog: [ 170, 560 ], fence: 0, propRing: 1, crown: 0, foliage: [ 0, 0 ], parked: true, cityCars: 0, facR: 0, facTex: 512, msaa: 0 },
 	// 1 Madal: a small shadow map for the car and the houses beside the street
-	{ id: 1, cards: [ 128, 192 ], shade: 0.5, name: 'Madal', parkR: 130, wallAO: 1, fx: [ 0.45, 0, 0 ], ao: 0.44, smoke: 100, lite: true, aa: false, px: 1.4e6, prMax: 1.25, prMin: 0.6, shadow: 1024, shadowExt: 38, world: 2, roads: 1, fog: [ 240, 700 ], fence: 0, propRing: 1, crown: 0, foliage: [ 60, 70 ], parked: true, cityCars: 1, facR: 120, facTex: 512, msaa: 0 },
+	{ id: 1, cards: [ 128, 192 ], shade: 0.5, name: 'Madal', parkR: 130, wallAO: 1, glint: [ 0, 0 ], fx: [ 0.45, 0, 0 ], ao: 0.44, smoke: 100, lite: true, aa: false, px: 1.4e6, prMax: 1.25, prMin: 0.6, shadow: 1024, shadowExt: 38, world: 2, roads: 1, fog: [ 240, 700 ], fence: 0, propRing: 1, crown: 0, foliage: [ 60, 70 ], parked: true, cityCars: 1, facR: 120, facTex: 512, msaa: 0 },
 	// 2 Kerge: the phone path as it was (no look pass, no instanced shadow casters)
-	{ id: 2, cards: [ 128, 192 ], shade: 0.5, name: 'Kerge', parkR: 200, wallAO: 1, fx: [ 0.45, 0.2, 0 ], ao: 0.42, smoke: 140, lite: true, aa: true, px: 2.2e6, prMax: 1.5, prMin: 0.8, shadow: 1024, shadowExt: 55, world: 2, roads: 1, fog: [ 300, 850 ], fence: 1, propRing: 9, crown: 1, foliage: [ 80, 260 ], parked: true, cityCars: 2, facR: 170, facTex: 512, msaa: 0 },
+	{ id: 2, cards: [ 128, 192 ], shade: 0.5, name: 'Kerge', parkR: 200, wallAO: 1, glint: [ 0, 0 ], fx: [ 0.45, 0.2, 0 ], ao: 0.42, smoke: 140, lite: true, aa: true, px: 2.2e6, prMax: 1.5, prMin: 0.8, shadow: 1024, shadowExt: 55, world: 2, roads: 1, fog: [ 300, 850 ], fence: 1, propRing: 9, crown: 1, foliage: [ 80, 260 ], parked: true, cityCars: 2, facR: 170, facTex: 512, msaa: 0 },
 	// 3 Kõrge: the full look with 2x MSAA and a little less of everything far away
-	{ id: 3, cards: [ 192, 288 ], shade: 0.5, name: 'Kõrge', wallAO: 1, fx: [ 0.45, 0.2, 0.06 ], ao: 0.38, smoke: 240, lite: false, aa: true, px: 5.0e6, prMax: 1.75, prMin: 0.8, shadow: 2048, shadowExt: 70, world: 3, roads: 2, fog: [ 240, 1150 ], fence: 1, propRing: 9, crown: 1, foliage: [ 110, 420 ], parked: false, cityCars: 4, facR: 300, facTex: 2048, msaa: 2 },
+	{ id: 3, cards: [ 192, 288 ], shade: 0.5, name: 'Kõrge', wallAO: 1, glint: [ 1, 1 ], fx: [ 0.45, 0.2, 0.06 ], ao: 0.38, smoke: 240, lite: false, aa: true, px: 5.0e6, prMax: 1.75, prMin: 0.8, shadow: 2048, shadowExt: 70, world: 3, roads: 2, fog: [ 240, 1150 ], fence: 1, propRing: 9, crown: 1, foliage: [ 110, 420 ], parked: false, cityCars: 4, facR: 300, facTex: 2048, msaa: 2 },
 	// 4 Täis: everything, as the desktop game was before the tiers
-	{ id: 4, cards: [ 192, 288 ], shade: 0.5, name: 'Täis', wallAO: 1, fx: [ 0.45, 0.2, 0.06 ], ao: 0.38, smoke: 320, lite: false, aa: true, px: 8.3e6, prMax: 1.75, prMin: 0.8, shadow: 2048, shadowExt: 85, world: 3, roads: 2, fog: [ 260, 1250 ], fence: 1, propRing: 9, crown: 1, foliage: [ 130, 650 ], parked: false, cityCars: 5, facR: 400, facTex: 4096, msaa: 4 },
+	{ id: 4, cards: [ 192, 288 ], shade: 0.5, name: 'Täis', wallAO: 1, glint: [ 1, 1 ], fx: [ 0.45, 0.2, 0.06 ], ao: 0.38, smoke: 320, lite: false, aa: true, px: 8.3e6, prMax: 1.75, prMin: 0.8, shadow: 2048, shadowExt: 85, world: 3, roads: 2, fog: [ 260, 1250 ], fence: 1, propRing: 9, crown: 1, foliage: [ 130, 650 ], parked: false, cityCars: 5, facR: 400, facTex: 4096, msaa: 4 },
 	// 5 Ultra (16 Dec 2026, src/ultra.js): never picked by the game itself (the governor's top is Täis), only by hand or by the
 	// benchmark. No MSAA: more pixels than the screen (ss) and FXAA; ambient occlusion and bloom in the post passes; a 4096
 	// shadow map over the same reach (twice as sharp), more detailed trees near the car, more of the game's cars parked
-	{ id: 5, ultra: true, ss: 1.3, cards: [ 256, 384 ], shade: 0.5, name: 'Ultra', wallAO: 1, fx: [ 0.45, 0.2, 0.06 ], ao: 0.3, smoke: 420, lite: false, aa: true, px: 12.5e6, prMax: 2.6, prMin: 0.8, shadow: 4096, shadowExt: 85, world: 3, roads: 2, fog: [ 260, 1250 ], fence: 1, propRing: 9, crown: 1, foliage: [ 170, 900 ], parked: false, cityCars: 8, facR: 520, facTex: 4096, msaa: 0 },
+	{ id: 5, ultra: true, ss: 1.3, cards: [ 256, 384 ], shade: 0.5, name: 'Ultra', wallAO: 1, glint: [ 1, 1 ], fx: [ 0.45, 0.2, 0.06 ], ao: 0.3, smoke: 420, lite: false, aa: true, px: 12.5e6, prMax: 2.6, prMin: 0.8, shadow: 4096, shadowExt: 85, world: 3, roads: 2, fog: [ 260, 1250 ], fence: 1, propRing: 9, crown: 1, foliage: [ 170, 900 ], parked: false, cityCars: 8, facR: 520, facTex: 4096, msaa: 0 },
 ];
 // px (8 Dec 2026): the pixel budget is a ceiling now; where the GPU's clock can be read (pacing.js GpuTimer) the resolution
 // follows the GPU's time, so the upper tiers may go up to a 5120 x 1440 screen's own resolution (7.4 M) when there is room.
@@ -39,6 +39,7 @@ export const TIERS = [
 // fence: 0 = every fence panel plain, 1 = pickets within one chunk of the car, plain beyond
 // crown: 0 = every far tree a plain blob, 1 = three-lump crowns within one chunk, 2 = everywhere
 // wallAO: walls darker at the foot and low in a street canyon (world.js WALL_AO; 0 = off; a uniform, no recompile)
+// glint: [ windows that mirror the sky, sun through the leaves ] (glint.js; 0 = the block is skipped)
 // ao: darkness of the band where walls meet the ground (world.js aoSkirt; stronger where there are no shadows), 0 = off
 // smoke: how many tyre smoke puffs may be alive (smoke.js; fewer are drawn bigger)
 // propRing: street furniture is drawn in chunks at most this many chunks away
