@@ -86,7 +86,6 @@ if ( uDirt.a > 0.004 || uDirtFx.x > 0.0 ) {
 		float fn = dirtNoise( vDirtP * 11.0 + vec3( 0.0, uDirtFx.z, 0.0 ) ) * 0.6 + dirtNoise( vDirtP * 31.0 ) * 0.4;
 		gFoam = smoothstep( 0.62 - 0.6 * dm.g, 0.78 - 0.6 * dm.g, fn + 0.25 * dm.g ) * step( 0.02, dm.g ) * dout;
 		vec3 fc = vec3( 0.93, 0.96, 0.98 );
-		if ( uDirtFx.w > 0.0 ) { float ft = fract( dirtNoise( vDirtP * 2.3 + vec3( 3.1, 0.0, 7.7 ) ) * 2.6 + vDirtP.z * 0.21 ); fc = mix( fc, ft < 0.34 ? vec3( 1.0, 0.36, 0.72 ) : ft < 0.67 ? vec3( 0.32, 0.7, 1.0 ) : vec3( 1.0, 0.86, 0.3 ), uDirtFx.w * 0.8 * smoothstep( 0.62, 0.38, dirtNoise( vDirtP * 17.0 + vec3( 0.0, uDirtFx.z * 2.0, 0.0 ) ) ) ); } // the drive-through's three-colour foam (src/wash-show.js)
 		diffuseColor.rgb = mix( diffuseColor.rgb, fc * ( 0.9 + 0.1 * fn ), gFoam * 0.94 );
 		gWax = max( dm.b, uDirtFx.y ) * dout * ( 1.0 - gFoam );
 		diffuseColor.rgb *= 1.0 - 0.1 * gWax;
@@ -171,6 +170,7 @@ export class Dirt {
 		// the coin wash's layers (src/coinwash.js): how well a cell is soaked in foam, how well it is waxed. One texture: r the
 		// mask, g the foam still to be seen (soaked x what is left of the dirt), b the wax
 		this.foam = new Uint8Array( MW * MH ); this.wax = new Uint8Array( MW * MH ); this.pix = new Uint8Array( MW * MH * 4 ); this.fx = false;
+		this.foamFree = false; // foam is seen where the dirt is gone too (the hand wash's sponges: src/wash-hand.js)
 		this.gloss = 0; // metres the shine of a waxed car still lasts
 		this.tex = new THREE.DataTexture( this.pix, MW, MH, THREE.RGBAFormat ); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.up();
 		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtFx: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtGlow: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex },
@@ -198,7 +198,7 @@ export class Dirt {
 	up() {
 
 		const P = this.pix, M = this.mask, F = this.foam, W = this.wax;
-		for ( let i = 0, j = 0; i < M.length; i ++, j += 4 ) { P[ j ] = M[ i ]; P[ j + 1 ] = F[ i ] * M[ i ] / 255; P[ j + 2 ] = W[ i ]; P[ j + 3 ] = 255; }
+		for ( let i = 0, j = 0; i < M.length; i ++, j += 4 ) { P[ j ] = M[ i ]; P[ j + 1 ] = this.foamFree ? F[ i ] : F[ i ] * M[ i ] / 255; P[ j + 2 ] = W[ i ]; P[ j + 3 ] = 255; }
 		this.tex.needsUpdate = true;
 
 	}
@@ -240,7 +240,7 @@ export class Dirt {
 						
 						.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.96, max( gDirt, gFoam ) ); roughnessFactor *= 1.0 - 0.7 * gWax * ( 1.0 - gDirt );' )
 						.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - gDirt;' )
-						.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - 0.7 * gDirt;\ntotalEmissiveRadiance += uDirtGlow.rgb * uDirtGlow.a * ( 0.1 + 0.9 * pow( 1.0 - abs( normal.z ), 2.0 ) ) * ( 1.0 - 0.6 * gDirt );' )
+						.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - 0.7 * gDirt;\ntotalEmissiveRadiance += uDirtGlow.rgb * uDirtGlow.a * ( 0.1 + 0.9 * pow( 1.0 - abs( normal.z ), 2.0 ) ) * ( 1.0 - 0.6 * gDirt ) * ( 1.0 - gFoam );' ) // (the hall's coloured lamps do not tint the foam: it is white, Martin, 25 Dec)
 						.replace( '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - gDirt;\n#endif' );
 
 				};
@@ -362,11 +362,20 @@ export class Dirt {
 	roofAt( z ) { const zi = Math.max( 0, Math.min( HZ - 1, Math.floor( ( z - this.U.uDirtCab.value.x ) / LEN * HZ ) ) ); let m = 0; for ( let x = 0; x < 8; x ++ ) m = Math.max( m, this.skin[ ( HY + x ) * HW + zi ] ); return m > 20 ? m / 255 * TOPY : this.box.max.y * 0.8; }
 	sideAt( z ) { const zi = Math.max( 0, Math.min( HZ - 1, Math.floor( ( z - this.U.uDirtCab.value.x ) / LEN * HZ ) ) ); let m = 0; for ( let y = 6; y < HY; y ++ ) m = Math.max( m, this.skin[ y * HW + zi ] ); return m > 20 ? m / 255 * TOPX : this.box.max.x; }
 
+	// the same at one point, blended between the skin's cells (a sponge slides over them): how high the car is at ( z, x ), how far
+	// out its flank at ( z, y ); a wheel arch is no skin, there the flank goes on
+	skinAt( row, z ) { const f = Math.max( 0, Math.min( HZ - 1.001, ( z - this.U.uDirtCab.value.x ) / LEN * HZ - 0.5 ) ), i = Math.floor( f ), a = this.skin[ row * HW + i ], b = this.skin[ row * HW + i + 1 ]; return ( a > 20 && b > 20 ? a + ( b - a ) * ( f - i ) : Math.max( a, b ) ) / 255; }
+	topAt( z, x ) { const v = this.skinAt( HY + Math.min( HX - 1, Math.floor( Math.abs( x ) / TOPX * HX ) ), z ) * TOPY; return v > 0.25 ? v : this.roofAt( z ); }
+	flankAt( z, y ) { const v = this.skinAt( Math.max( 0, Math.min( HY - 1, Math.floor( y / TOPY * HY ) ) ), z ) * TOPX, s = this.sideAt( z ); return v > s * 0.6 ? v : s; }
+
+	// a sponge at a point of the car's frame: the dirt goes and foam (0..255) lies there; flush() shows it
+	scrub( p, radius, foam ) { this.cells( p, radius, ( i, w ) => { const k = Math.min( 1, w * 1.8 ); this.mask[ i ] = Math.min( this.mask[ i ], 255 * ( 1 - k ) ); this.foam[ i ] = Math.max( this.foam[ i ], foam * k ); } ); if ( ! this.fx ) { this.fx = true; this.push(); } this.dirtyTex = true; }
+
 	// once a frame after the bands: one upload however many bands were set
 	flush() { if ( this.dirtyTex ) { this.dirtyTex = false; this.up(); } }
 
-	// the hall's lamps on the paint: a colour (0..1) and how strong; tri: the foam shows in three colours
-	glow( r, g, b, k, tri = 0 ) { this.U.uDirtGlow.value.set( r, g, b, k ); this.U.uDirtFx.value.w = tri; }
+	// the hall's lamps on the paint: a colour (0..1) and how strong
+	glow( r, g, b, k ) { this.U.uDirtGlow.value.set( r, g, b, k ); }
 
 	// the garage and the menus show the car clean
 	show( on ) { if ( this.shown !== on ) { this.shown = on; this.push(); } }

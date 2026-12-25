@@ -43,6 +43,10 @@ dirt.setCar( 'c' ); dirt.bump( 'tree', 0.5 ); const tree = dirt.lvl; assert.ok( 
 dirt.setCar( 'd' ); dirt.bump( 'metal', 0.5 ); assert.ok( dirt.lvl < tree / 2, 'a post leaves less than a tree' );
 dirt.setCar( 'e' ); dirt.bump( 'tree', 1 ); assert.ok( dirt.lvl > tree && dirt.col[ 2 ] < 0.1, 'harder: more; bark is brown' );
 
+// the hand wash's sponge (src/wash-hand.js): the dirt goes where it rubs and nowhere else, foam is seen there although the dirt is gone
+{ const d = new Dirt( store ); d.setCar( 'hand' ); d.lvl = 0.8; d.foamFree = true; d.scrub( { x: 0.9, y: 0.5, z: 1 }, 0.3, 235 ); d.flush(); const hit = d.mask.findIndex( m => m === 0 );
+	assert.ok( hit >= 0 && d.pix[ hit * 4 + 1 ] > 200, 'foam on the clean trail' ); assert.ok( d.left() > 0.9, 'the rest is still dirty' ); d.clean(); assert.equal( Math.max( ...d.foam ), 0, 'no foam after the wash' ); }
+
 // Mündipesu (src/coinwash.js), played by a steady hand: over the left side, the roof and the right side in rows, the view turned
 // in between (nothing sprayed for `turn` seconds). plan: [ program, metres a second ] passes.
 const rows = side => side === 0 ? [ [ 0.9, 0.3 ], [ 0.9, 0.95 ] ] : side === 1 ? [ [ 0.45, 1.4 ], [ - 0.45, 1.4 ] ] : [ [ - 0.9, 0.95 ], [ - 0.9, 0.3 ] ];

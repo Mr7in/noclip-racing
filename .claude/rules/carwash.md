@@ -4,6 +4,7 @@ paths:
   - "src/dirt.js"
   - "src/coinwash.js"
   - "src/wash-show.js"
+  - "src/wash-hand.js"
   - "src/wash-ways.js"
   - "src/wash-data.json"
   - "scripts/wash/**"
@@ -67,7 +68,7 @@ the surface; reward = collecting the washes and a clean-car XP boost. Scope and 
   drive-through: nose towards a door within 7 m, under 30 km/h: `seq`, main.js calls `wash.drive` instead of
   `vehicle.update` (the car is put on the lane by the clock, as the benchmark does), handbrake skips; `thru` 0: in, 5 s,
   backs out. Self-service: stand in a bay 0.8 s: `gun`, the car is held, the ray through the aim (pointer, right stick)
-  against the car's box is where the jet lands, the steering turns the camera; what happens then is Mündipesu (below). Hand wash: stand on the place 1.2 s. The jet's hiss is filtered noise made in the browser, no sound file.
+  against the car's box is where the jet lands, the steering turns the camera; what happens then is Mündipesu (below). Hand wash: stand on the place 1.2 s (the show: The invisible crew, below). The jet's hiss is filtered noise made in the browser, no sound file.
 - **Reward** (modes.js `washed`): a new wash `found.wash` (store `wash1`, /api/found `more.wash`, table found kind 'wash')
   XP.wash 75, a chain 300, all 1 000. A car that came in at least a quarter dirty and left clean: `xp.shine()`, +25 % XP
   for 300 s on top of the full tank's (xp.js: the two add up to +50 %), and XP.rewash 10 at a wash already found (once in ten
@@ -116,11 +117,11 @@ have none; at some the way in or out is broken, a thing in front or a wall acros
   end shut): the car stops under a gantry (two fluted side brushes that follow the car's flank, a roof roller that follows its
   roofline, spray bar, blowers) that runs over it four times, `PASS` 2.5 s each: foam, brushes, rinse, dry; the doors roll down
   for it (not at Kristiine, the lane is in the shop's own building). Tunnel (pesutänav): nine stations in a row, pre-soak,
-  three-colour foam, hanging cloth, side brushes, roof roller, side brushes, rinse, wax, blowers; the car is carried through.
+  foam, hanging cloth, side brushes, roof roller, side brushes, rinse, wax, blowers; the car is carried through.
   The rig's frame: x across, y up, z the way the car goes; `start()` turns it round for a car that came in at the far end.
 - **On the car**: src/dirt.js `band( 'mask' | 'foam' | 'wax', f0, f1, val )` over a stretch of the car (0 nose .. 1 tail), `flush()`
-  once a frame; the dirt goes at the rinse, not at the brushes (`up()` shows foam only where dirt is left). `glow( r, g, b, k, tri )`:
-  the stage's colour on the paint's rim (`uDirtGlow`) and the foam in three colours (`uDirtFx.w`). `roofAt( z )`, `sideAt( z )`:
+  once a frame; the dirt goes at the rinse, not at the brushes (`up()` shows foam only where dirt is left). `glow( r, g, b, k )`:
+  the stage's colour on the paint's rim (`uDirtGlow`) (not on the foam). `roofAt( z )`, `sideAt( z )`:
   the car's own outline from the skin `attach` measured. After a wash the car shines for 0.6 `GLOSS_M`.
 - **No lamp is added** (a new lamp recompiles every lit material): unlit strips along the walls and on the gantry, an additive
   floor plane, the glow on the paint. Drops: one `Points` for the whole game (460, `few()` from main.js: 0.4 on tiers 0..1, 0.55
@@ -155,3 +156,23 @@ have none; at some the way in or out is broken, a thing in front or a wall acros
 - `python3 scripts/wash/thru.py OUT [key ...]`: a picture every 1.5 s of a whole wash.
 - Not done: the seven washes above; fences give way and are not probed (a railing stands across Circle K Petrooleumi's way
   out); glass takes no foam; no check on a phone or a pad; the sound was not heard (no audio in the test browser).
+
+## The invisible crew: the hand wash's show; white foam (25 Dec 2026)
+Martin: "the käsipesulad, where you just drive into the marked spot, should have something cheap but satisfying too"; of two ideas
+(a foam ball and one giant bucket of water, or this) he picked the invisible crew. "The foam in the automatic wash should simply be
+white, not pink, blue and yellow."
+
+- **src/wash-hand.js**, about 8.5 s (`HAND_TIME`): a bucket lands beside the car, three sponges hop out, scrub the two flanks and the
+  roof in three strokes on a beat (`STROKE`), a cloth takes the foam off from nose to tail and leaves the wax, the sponges plop back.
+  The handbrake skips, but only a fresh pull (it may still be on from parking). The shine lasts as after a drive-through.
+- **Frames**: the crew stands on `car.body` (its origin is at the ground, the skin of dirt.js is measured in it); the mask is in the
+  root's frame (at the axles, 0.6 m up), so `scrub()` gets y + body.position.y. In the root's frame everything floated 0.6 m high.
+- **dirt.js**: `scrub( p, r, foam )` clears the dirt and lays foam at one point; `foamFree` shows foam where the dirt is gone (elsewhere
+  foam x what is left of the dirt); `topAt( z, x )`, `flankAt( z, y )` the skin at a point.
+- **The eye** takes the corner of the car away from the building, and stands nearer where something solid is in its arc (`begin`).
+- **Cost**: 5 draws, one set for the whole game, hidden but during a wash; its programs are warmed when the first hand wash is built
+  (`o.warm`). Drops and noise are the drive-through's (`drops`, `noise` in wash-show.js).
+- **White foam**: the shader's three colours, the curtain's and the flakes' are gone, and the hall's lamps do not tint foam. The lamps
+  themselves still change colour with the stage.
+- Check: `python3 scripts/wash/hand.py OUT [key]` (steps the clock, so a slow renderer shows every moment).
+- Not done: glass takes no foam; no real phone, pad or GPU; the sound was not heard.

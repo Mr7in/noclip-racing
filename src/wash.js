@@ -8,7 +8,8 @@ import { bake, stagger } from './reveal.js';
 import { paint, lettering, letterAspect } from './fuel-kit.js';
 import { CoinWash, PROGS, PANELS, TIME } from './coinwash.js';
 import { GLOSS_M } from './dirt.js';
-import { buildRig, barShow, barSet, barHide, PASS, PORTAL_STAGES, TUNNEL_STAGES } from './wash-show.js';
+import { buildRig, barShow, barSet, barHide, PASS, PORTAL_STAGES, TUNNEL_STAGES, HAND_STAGES } from './wash-show.js';
+import { crew, HAND_TIME } from './wash-hand.js';
 import { WASH_W } from './fuel-kristiine.js';
 
 // Car washes (Martin, 18 Dec 2026; .claude/rules/carwash.md). src/wash-data.json comes from scripts/wash/wash.py: the car washes
@@ -18,7 +19,7 @@ import { WASH_W } from './fuel-kristiine.js';
 //   t 1  self-service (selvepesula, mündipesula): bays side by side under a roof; stop in one and wash the car yourself
 //        with the lance (mouse, right stick or finger). Since 23 Dec 2026 this is Mündipesu, a game against the clock with
 //        three programs, panels, a streak and a medal: the rules are src/coinwash.js, this file aims, draws and sounds it.
-//   t 2  hand wash (käsipesula): a marked place in front of the building; stop there and the car is washed for you.
+//   t 2  hand wash (käsipesula): a marked place in front of the building; stop there and the car is washed for you, by sponges and a cloth nobody holds (src/wash-hand.js).
 // A wash's frame: origin c, `u` the way the car drives (into the hall or the bay, at the wall for a hand wash), v = ( -uz, ux )
 // across it; l along u, w across (all lanes or bays together).
 // This file: the list and its keys (the collection in modes.js), the buildings' cuts (world.js, facades.js), the structures
@@ -97,7 +98,7 @@ export class Wash {
 		this.dwell = 0; this.at = null; this.done = null; // standing in a bay
 		this.aim = new THREE.Vector2( 0, - 0.1 ); this.orbit = 0;
 		this.ray = new THREE.Raycaster(); this._m = new THREE.Matrix4(); this._p = new THREE.Vector3(); this._q = new THREE.Vector3();
-		this.hud = null; this.jet = null; this.hiss = null;
+		this.jet = null; this.hiss = null;
 		// the pay terminal by a drive-through's way in, one model for all of them (scripts/models/build-washterm.mjs)
 		{ const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder ); this.term = L.loadAsync( './models/washterm.glb' ).then( g => { g.scene.traverse( o => { if ( o.isMesh ) { o.material.metalness = 0; o.material.roughness = 0.5; } } ); return g.scene; } ).catch( () => null ); }
 		this.hook();
@@ -269,6 +270,7 @@ export class Wash {
 
 			// a hand wash: the place marked on the yard, a board with the name by the wall
 			const y = y0 - 0.03;
+			crew( this.o.warm ); // the sponges, the bucket and the cloth, ready before the car stands here
 			for ( const s of [ - 1, 1 ] ) box( w.l, 0.02, 0.1, 0, s * HW, y, paint( C.blue ), false, true );
 			box( 0.1, 0.02, w.w, - HL, 0, y, paint( C.blue ), false, true );
 			box( 0.1, 2.3, 0.1, HL - 0.2, - HW - 0.5, y0, mFrame, true );
@@ -330,8 +332,9 @@ export class Wash {
 
 		} else if ( q.w.t === 2 && this.dwell > 1.2 ) {
 
-			this.seq = { w: q.w, hand: true, t: 0, dur: 2.6, lvl0: D.lvl, x: v.pos.x, z: v.pos.z, yaw: v.yaw, y: v.pos.y - 0.62 };
-			this.hudShow( this.o.t( 'KÄSIPESU' ), '' );
+			this.seq = { w: q.w, hand: true, t: 0, dur: HAND_TIME, lvl0: D.lvl, x: v.pos.x, z: v.pos.z, yaw: v.yaw, y: v.pos.y - 0.62, hb: true, show: null };
+			if ( D.car ) { this.seq.show = crew( this.o.warm ); this.seq.show.begin( { scene: this.group.parent, audio: this.o.audio, dirt: D, world: this.world, w: q.w } ); }
+			barShow( ( q.w.n.length <= 26 ? q.w.n : q.w.ch ) + ' | ' + this.o.t( 'KÄSIPESU' ), HAND_STAGES, this.o.t, this.o.t( 'Käsipidur: jäta vahele' ) );
 
 		}
 
@@ -355,9 +358,9 @@ export class Wash {
 
 	}
 
-	get show() { return ( this.seq && this.seq.rig ) || this.hold ? 1 : null; } // the show's own cameras are on (main.js updateCamera)
+	get show() { return ( this.seq && ( this.seq.rig || this.seq.show ) ) || this.hold ? 1 : null; } // the show's own cameras are on (main.js updateCamera)
 
-	showCamera( camera, dt ) { const S = this.seq || this.hold; S.rig.camera( camera, S.a, S.rig.tunnel ? 1 : S.phase, Math.max( 0, Math.min( 0.999, S.tw / ( 4 * PASS ) ) ), S.back, dt ); }
+	showCamera( camera, dt ) { const S = this.seq || this.hold; if ( S.show ) return S.show.camera( camera ); S.rig.camera( camera, S.a, S.rig.tunnel ? 1 : S.phase, Math.max( 0, Math.min( 0.999, S.tw / ( 4 * PASS ) ) ), S.back, dt ); }
 
 	// instead of vehicle.update while a wash has the car (main.js): the car is put on the lane by the clock
 	drive( v, world, dt, ctl ) {
@@ -366,10 +369,12 @@ export class Wash {
 		S.t += dt;
 		if ( S.hand ) {
 
-			// a hand wash: the car stands, the dirt goes from nose to tail
-			D.wipe( S.t / S.dur * 1.05 );
+			// a hand wash: the car stands, the sponges and the cloth do it (src/wash-hand.js). A fresh pull of the handbrake skips
+			// (it may still be on from parking)
+			const hb = !! ( ctl && ctl.handbrake ), skip = hb && ! S.hb; S.hb = hb;
+			if ( S.show ) barSet( S.show.step( dt, this.o.few ? this.o.few() : 1 ) ); else D.wipe( S.t / S.dur * 1.05 );
 			v.pos.set( S.x, S.y + 0.62, S.z ); v.vpos.copy( v.pos ); v.vel.set( 0, 0, 0 ); v.angVel.set( 0, 0, 0 ); v.throttle = 0; v.rpm = 900;
-			if ( S.t >= S.dur ) this.finish( v, 0 );
+			if ( skip || S.t >= S.dur ) this.finish( v, 0 );
 			return;
 
 		}
@@ -427,8 +432,8 @@ export class Wash {
 		const before = S.lvl0;
 		this.dirt.clean();
 		if ( ! S.hand ) { const yaw = S.yaw; v.vel.set( Math.sin( yaw ) * sp, 0, Math.cos( yaw ) * sp ); v.gear = 1; if ( S.rig ) { S.rig.end(); this.lastRig = S.rig; this.dirt.gloss = GLOSS_M * 0.6; this.dirt.push(); } if ( S.rig && ! S.back && sp > 0 && S.a >= S.end - 0.1 ) { this.hold = S; S.holdT = 1.3; S.phase = 2; } if ( S.it && S.it.signal ) S.it.signal.material.color.setHex( 0x3cff6a ); barHide(); }
+		if ( S.hand ) { if ( S.show ) { S.show.end(); this.lastRig = S.show; } this.dirt.gloss = GLOSS_M * 0.6; this.dirt.push(); barHide(); }
 		this.done = S.w; this.dwell = 0;
-		this.hudHide();
 		this.o.onDone( S.w, before, true );
 
 	}
@@ -625,41 +630,21 @@ export class Wash {
 
 	}
 
-	// ---------- the bar on screen ----------
-	hudShow( title, hint ) {
-
-		if ( ! this.hud ) {
-
-			const el = document.createElement( 'div' ); el.id = 'washhud';
-			el.style.cssText = 'position:fixed;left:50%;top:86px;transform:translateX(-50%);min-width:300px;padding:8px 12px;background:rgba(13,16,22,.78);border:1px solid rgba(255,255,255,.18);border-radius:6px;font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e6e8ec;text-align:center;pointer-events:none;z-index:30';
-			el.innerHTML = '<div id="wh-t"></div><div style="height:6px;margin:6px 0 4px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden"><i id="wh-f" style="display:block;height:100%;width:0;background:#8ad8ff"></i></div><small id="wh-h" style="font:500 12px \'Barlow Condensed\',sans-serif;letter-spacing:.06em;text-transform:none;color:#c9cdd3"></small>';
-			document.body.appendChild( el );
-			this.hud = { el, t: el.querySelector( '#wh-t' ), f: el.querySelector( '#wh-f' ), h: el.querySelector( '#wh-h' ) };
-
-		}
-
-		this.hud.el.style.display = 'block'; this.hud.t.textContent = title; this.hud.h.textContent = hint; this.hud.f.style.width = '0%'; this.hud.pct = - 1;
-
-	}
-
-	// the bar of a hand wash: how far through; the last drops of a drive-through fall after the car is out
+	// the last drops of a wash fall after it is over
 	frame( dt ) {
 
-		const S = this.seq, H = this.hud;
-		if ( S && S.hand && H ) { const p = Math.round( Math.max( 0, Math.min( 1, S.t / S.dur ) ) * 100 ); if ( p !== H.pct ) { H.pct = p; H.f.style.width = p + '%'; } }
+		const S = this.seq;
 		if ( ! S && this.lastRig ) this.lastRig.after( dt );
 		if ( this.hold ) { const H2 = this.hold, v = this.o.vehicle; H2.holdT -= dt; if ( v ) { const w = H2.w, a = ( ( v.pos.x - w.x ) * w.ux + ( v.pos.z - w.z ) * w.uz ) * H2.dir; H2.a = a; } if ( H2.holdT <= 0 || this.seq || this.gun ) this.hold = null; }
 
 	}
-
-	hudHide() { if ( this.hud ) this.hud.el.style.display = 'none'; }
 
 	// leaving the street (menu, map teleport, a race starting): whatever wash is running ends where it is
 	cancel( v ) {
 
 		this.hold = null;
 		if ( this.gun ) { const G = this.gun; this.gun = null; if ( G.it && G.it.parts ) G.it.parts.visible = true; this.dirt.settle(); this.jetShow( null ); this.coinHide(); }
-		if ( this.seq ) { const S = this.seq; this.seq = null; this.dirt.settle(); if ( S.rig ) { S.rig.end(); this.lastRig = S.rig; barHide(); } if ( S.it && S.it.signal ) S.it.signal.material.color.setHex( 0x3cff6a ); if ( v ) v.vel.set( 0, 0, 0 ); this.hudHide(); }
+		if ( this.seq ) { const S = this.seq; this.seq = null; if ( S.show ) { S.show.end(); this.lastRig = S.show; } if ( S.hand ) barHide(); this.dirt.settle(); if ( S.rig ) { S.rig.end(); this.lastRig = S.rig; barHide(); } if ( S.it && S.it.signal ) S.it.signal.material.color.setHex( 0x3cff6a ); if ( v ) v.vel.set( 0, 0, 0 ); }
 
 	}
 

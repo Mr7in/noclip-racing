@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // animation, more eye candy"; .claude/rules/carwash.md "The show"). Two kinds, as the real ones are:
 //   portal  (a fuel station's wash, a hall under 20 m or one with its far end shut): the car stops in the middle and a gantry
 //           with two side brushes, a roof roller, a spray bar and blowers runs over it four times: foam, brushes, rinse, dry.
-//   tunnel  (pesutänav, 20 m and longer): the car is carried through nine stations in a row: pre-soak, three-colour foam,
+//   tunnel  (pesutänav, 20 m and longer): the car is carried through nine stations in a row: pre-soak, foam (plain white: Martin, 25 Dec),
 //           hanging cloth, side brushes, the roof roller, side brushes again, rinse, wax, blowers.
 // This file builds a lane's equipment (`buildRig`, local frame: x across, y up from the floor, z the way the car goes; the
 // group is turned round for a car that came in from the far end), moves it (`Rig.step`), puts the foam, the water and the
@@ -15,11 +15,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // only while a wash runs. No lamps are added to the scene (a new lamp recompiles every lit material): the colours are
 // unlit strips, a floor light drawn additive and `dirt.glow` on the car's own paint.
 
-export const SOAK = 0, FOAM = 1, BRUSH = 2, RINSE = 3, WAX = 4, DRY = 5;
-const NAME = [ 'EELPESU', 'VAHT', 'HARJAD', 'LOPUTUS', 'VAHA', 'KUIVATUS' ];
-const HEX = [ 0x3aa8ff, 0xff4fc4, 0x8a6bff, 0x38e6ff, 0xffb02e, 0xf2f6ff ];
+export const SOAK = 0, FOAM = 1, BRUSH = 2, RINSE = 3, WAX = 4, DRY = 5, SPONGE = 6, CLOTH_ST = 7; // (the last two: the hand wash, src/wash-hand.js)
+const NAME = [ 'EELPESU', 'VAHT', 'HARJAD', 'LOPUTUS', 'VAHA', 'KUIVATUS', 'KÄSNAD', 'LAPP' ];
+const HEX = [ 0x3aa8ff, 0xff4fc4, 0x8a6bff, 0x38e6ff, 0xffb02e, 0xf2f6ff, 0xffc928, 0xff7a1a ];
 const RGB = HEX.map( h => new THREE.Color( h ) );
-export const PORTAL_STAGES = [ FOAM, BRUSH, RINSE, DRY ], TUNNEL_STAGES = [ SOAK, FOAM, BRUSH, RINSE, WAX, DRY ];
+export const PORTAL_STAGES = [ FOAM, BRUSH, RINSE, DRY ], TUNNEL_STAGES = [ SOAK, FOAM, BRUSH, RINSE, WAX, DRY ], HAND_STAGES = [ SPONGE, CLOTH_ST ];
 export const stageName = i => NAME[ i ];
 export const PASS = 2.5; // seconds a pass of the gantry takes (four of them)
 export const TUNNEL_MIN = 20; // metres: a hall this long with both ends open is a tunnel
@@ -58,13 +58,13 @@ function brushMat( hex ) {
 
 }
 
-// a curtain of water, of foam in three colours, of wax: a picture that runs down the sheet
+// a curtain of water, of white foam, of wax: a picture that runs down the sheet
 function sheet( kind ) {
 
 	if ( kind === 0 && WATERM ) return WATERM; if ( kind === 1 && FOAMM ) return FOAMM; if ( kind === 2 && WAXM ) return WAXM;
 	const t = canvasTex( 128, 128, ( g ) => {
 
-		if ( kind === 1 ) { const C = [ '255,90,190', '90,180,255', '255,220,90', '255,255,255' ]; for ( let i = 0; i < 150; i ++ ) { g.fillStyle = `rgba(${ C[ i % 4 ] },${ 0.35 + Math.random() * 0.5 })`; const r = 3 + Math.random() * 7, x = ( i % 4 ) * 32 + Math.random() * 32, y = Math.random() * 128; g.beginPath(); g.ellipse( x, y, r, r * ( 1.4 + Math.random() * 1.6 ), 0, 0, 7 ); g.fill(); } }
+		if ( kind === 1 ) { const C = [ '255,255,255', '238,246,252', '255,255,255', '226,238,247' ]; for ( let i = 0; i < 150; i ++ ) { g.fillStyle = `rgba(${ C[ i % 4 ] },${ 0.35 + Math.random() * 0.5 })`; const r = 3 + Math.random() * 7, x = ( i % 4 ) * 32 + Math.random() * 32, y = Math.random() * 128; g.beginPath(); g.ellipse( x, y, r, r * ( 1.4 + Math.random() * 1.6 ), 0, 0, 7 ); g.fill(); } }
 		else for ( let i = 0; i < 170; i ++ ) { g.fillStyle = kind === 2 ? `rgba(255,${ 190 + Math.random() * 40 | 0 },90,${ 0.12 + Math.random() * 0.3 })` : `rgba(232,246,255,${ 0.14 + Math.random() * 0.42 })`; g.fillRect( Math.random() * 128, Math.random() * 128, 1 + Math.random() * 1.4, 10 + Math.random() * 30 ); }
 
 	}, [ 2, 1 ] );
@@ -176,7 +176,7 @@ class Drops {
 
 const _v2 = new THREE.Vector2(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Vector3();
 let DROPS = null;
-const WHITE = new THREE.Color( 0xeef6ff ), FOAMC = [ new THREE.Color( 0xff6ac6 ), new THREE.Color( 0x6ab8ff ), new THREE.Color( 0xffe070 ), new THREE.Color( 0xffffff ) ], AMBER = new THREE.Color( 0xffc860 );
+const WHITE = new THREE.Color( 0xeef6ff ), FOAMC = [ 0xffffff, 0xf2f8fd, 0xffffff, 0xe6f0f8 ].map( h => new THREE.Color( h ) ), AMBER = new THREE.Color( 0xffc860 );
 
 // ---------- the sound: three bands of one noise (water, brushes, blowers), made in the browser ----------
 class Noise {
@@ -207,6 +207,12 @@ class Noise {
 	}
 
 }
+
+// the same drops and noise for the hand wash's crew (src/wash-hand.js)
+export function drops( scene ) { if ( ! DROPS ) DROPS = new Drops(); if ( DROPS.mesh.parent !== scene ) scene.add( DROPS.mesh ); DROPS.clear(); DROPS.mesh.visible = true; return DROPS; }
+export function dropsAfter( dt ) { if ( DROPS && DROPS.mesh.visible && ! DROPS.step( dt ) ) DROPS.mesh.visible = false; }
+let NOISE = null;
+export function noise( audio ) { if ( ! NOISE || NOISE.audio !== audio || ! NOISE.ok ) { NOISE = new Noise( audio ); NOISE.audio = audio; } return NOISE; }
 
 // ---------- a lane's equipment ----------
 // o: { l (the hall's length), LW (clear width of the lane), H (clear height), chain (the band's colour), thru, host }
@@ -323,11 +329,7 @@ class Rig {
 	// portal: tw seconds since the car stopped (0 .. 4 PASS)
 	begin( scene, audio, dirt ) {
 
-		if ( ! DROPS ) DROPS = new Drops();
-		if ( DROPS.mesh.parent !== scene ) scene.add( DROPS.mesh );
-		DROPS.clear(); DROPS.mesh.visible = true; DROPS.cap = N;
-		if ( ! Rig.noise || Rig.noise.audio !== audio || ! Rig.noise.ok ) { Rig.noise = new Noise( audio ); Rig.noise.audio = audio; }
-		this.noise = Rig.noise; this.door = 0;
+		drops( scene ); this.noise = noise( audio ); this.door = 0;
 		this.glow.visible = true; this.t = 0; this.stage = - 1; this.tw = 0; this.acc = 0;
 		this.box = dirt.box; this.dirt = dirt;
 		if ( this.tunnel ) for ( const S of this.st ) S.on = 0;
@@ -426,7 +428,7 @@ class Rig {
 		for ( const m of this.ledMats ) m.color.copy( this.col ).multiplyScalar( 1.15 * pulse );
 		if ( this.stLed ) this.stLed.material.color.setScalar( 0.9 + 0.3 * pulse );
 		floorMat().color.copy( this.col ); floorMat().opacity = 0.34 * pulse;
-		D.glow( this.col.r, this.col.g, this.col.b, 0.42 * pulse, 1 );
+		D.glow( this.col.r, this.col.g, this.col.b, 0.42 * pulse );
 		if ( this.noise ) this.noise.set( water, brushS, air );
 		DROPS.step( dt );
 		this.stage = stage;
@@ -445,14 +447,14 @@ class Rig {
 		if ( this.doors ) for ( const d of this.doors ) d.scale.y = 0.07;
 		if ( this.gan ) { this.gan.position.z = this.park; this.side.forEach( ( b, i ) => { b.position.x = ( i ? 1 : - 1 ) * ( this.LEGX - 0.2 ); } ); this.top.position.y = this.HG - this.R - 0.12; }
 		if ( this.st ) for ( const S of this.st ) { S.on = 0; if ( S.side ) S.side.forEach( ( b, i ) => { b.position.x = ( i ? 1 : - 1 ) * ( this.LEGX - 0.2 ); } ); if ( S.top ) S.top.position.y = this.HG - this.R - 0.12; if ( S.cloth ) S.cloth.rotation.x = 0; }
-		if ( this.dirt ) this.dirt.glow( 0, 0, 0, 0, 0 );
+		if ( this.dirt ) this.dirt.glow( 0, 0, 0, 0 );
 		if ( this.noise ) this.noise.set( 0, 0, 0 );
 		this.stage = - 1;
 
 	}
 
 	// the drops live on a little after the car is out (and are put away then)
-	after( dt ) { if ( DROPS && DROPS.mesh.visible && ! DROPS.step( dt ) ) DROPS.mesh.visible = false; }
+	after( dt ) { dropsAfter( dt ); }
 
 	// ---------- the cameras ----------
 	// a: the car's middle along the lane; phase 0 in, 1 the show, 2 out; k: the show's share done. Cuts, never a move through a wall.
