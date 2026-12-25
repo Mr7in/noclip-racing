@@ -23,6 +23,8 @@ The driving model has been replaced or rebuilt six times. Each time the numbers 
 
 For two weeks both models lived side by side with a switch. On 20 December the switch was removed. Everyone drives the same model now.
 
+Rear-wheel drive was reworked again on 25 December: [the rear tyres that gave up three times](/blog/power-drift).
+
 ## What the arcade layer does
 
 The simulation still decides grip, weight and torque. The layer on top changes three things:
