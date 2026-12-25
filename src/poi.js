@@ -1,3 +1,4 @@
+import { RACES } from './railrace.js';
 import POI from './poi-data.json';
 import { layViews } from './view-flight.js';
 import TRACKS from './tracks-data.json';
@@ -60,6 +61,7 @@ export function applyPoi( d ) {
 	// the sprints that stay keep the id they had ('sprint.<index in the old list>'), so records and leaderboards stay where they were
 	const keep = d.sprints.map( ( s, i ) => ( { ...s, id: s.id || 'sprint.' + i } ) ).filter( s => ! DROP_SPRINTS.has( s.name ) );
 	POI.sprints.forEach( ( s, i ) => { const id = 'sprint.' + ( 4 + i ); if ( ! keep.some( k => k.id === id ) ) keep.push( { ...s, id } ); } );
+	for ( const R of RACES ) if ( ! keep.some( k => k.id === R.id ) ) keep.push( { ...R } ); // against the train (src/railrace.js): last, and never the daily drive's
 	d.sprints = keep;
 	// the circuits of Dec 2026 (scripts/tracks): Nõmme metsaring and Rannamõisa pankrannik, routed with real traffic rules, and
 	// Linnaring 2006 / 2007, the two layouts of the Lasnamäe street race laid by hand (linnaring.py). All lie on the game's

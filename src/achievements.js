@@ -17,6 +17,8 @@ import { WASHES } from './wash.js';
 import { CHARGERS } from './charge-stations.js';
 import { DISTRICTS, tlnCount } from './badges.js';
 import SIGNS from './signs-data.json';
+import { STOPS } from './stops-rules.js';
+import { trainTime } from './railrace.js';
 
 const N = ACH.length;
 const BMW = new Set( [ 'coupe', 'm3e36', 'm5e39' ] );
@@ -44,7 +46,7 @@ export class Achievements {
 		this.t = String( s.t || '' ).replace( /[^0-3]/g, '0' ).padEnd( N, '0' ).slice( 0, N ).split( '' ).map( Number );
 		this.pins = Array.isArray( s.p ) ? s.p.filter( n => ACH_BY.has( n ) ).slice( 0, 3 ) : [];
 		this.title = ACH_BY.has( s.ti ) ? s.ti : 0;
-		this.sets = {}; for ( const k of [ 'sinkcars', 'malls', 'pitches', 'fooddist', 'classes', 'cells', 'cartchains' ] ) this.sets[ k ] = new Set( Array.isArray( q[ k ] ) ? q[ k ] : [] );
+		this.sets = {}; for ( const k of [ 'sinkcars', 'malls', 'pitches', 'fooddist', 'classes', 'cells', 'cartchains', 'stopsn' ] ) this.sets[ k ] = new Set( Array.isArray( q[ k ] ) ? q[ k ] : [] );
 		this.cars = q.cars && typeof q.cars === 'object' ? { ...q.cars } : {}; // kilometres per car
 		this.top = { one: s.o1 | 0, three: s.o3 | 0 }; // places on the boards, from the server (topRows)
 		this.dirty = false; this.saveT = 0; this.checkT = 0; this.halfT = 0; this.slowT = 0; this.d = null;
@@ -80,7 +82,7 @@ export class Achievements {
 		d.jumpd = J.dist ? J.dist.v : 0; d.jumpt = J.air ? J.air.v : 0; d.jumph = J.h ? J.h.v : 0;
 		d.camv = Math.max( 0, ...Object.values( g.camBest || {} ) );
 		d.driftbest = g.driftBest ? g.driftBest.v : 0;
-		d.sinkcars = this.sets.sinkcars.size; d.malls = this.sets.malls.size; d.cells = this.sets.cells.size; d.classes = this.sets.classes.size; d.cartchains = this.sets.cartchains.size;
+		d.sinkcars = this.sets.sinkcars.size; d.malls = this.sets.malls.size; d.cells = this.sets.cells.size; d.classes = this.sets.classes.size; d.cartchains = this.sets.cartchains.size; d.stopsn = [ this.sets.stopsn.size, STOPS.length ];
 		d.pitches = [ this.sets.pitches.size, 91 ]; d.fooddist = [ this.sets.fooddist.size, DISTRICTS.length ];
 		d.top1 = this.top.one; d.top3 = this.top.three;
 		const P = S.get( 'polt', null ) || {}, O2 = S.get( 'cour', null ) || {};
@@ -283,6 +285,15 @@ export class Achievements {
 
 			}
 
+			// the railway (src/railway.js tricks, src/crossings.js, src/stops.js): metres are kept in kilometres
+			case 'rail': {
+
+				const k = o.what; if ( k === 'trainside' ) this.add( 'trainside', o.n / 1000 ); else if ( k === 'raildrive' ) this.add( 'raildrive', o.n / 1000 ); else if ( k === 'stop' ) this.put( 'stopsn', o.n );
+				else if ( k === 'trainpass' ) this.add( 'trainpass' ); else if ( k === 'trainclose' ) this.add( 'trainclose' ); else if ( k === 'trainhit' ) this.add( 'trainhit' ); else if ( k === 'trainover' ) this.add( 'trainover' ); else if ( k === 'gate' ) this.add( 'gates' );
+				return;
+
+			}
+
 			// what the XP ledger hears (xp.js award)
 			case 'xp':
 				if ( o.kind === 'cam' ) this.add( 'cam' ); else if ( o.kind === 'best' ) this.add( 'pb' ); else if ( o.kind === 'rival' ) this.add( 'rival' );
@@ -293,7 +304,7 @@ export class Achievements {
 			case 'finish': {
 
 				const { r, t, isBest } = o, id = r.type === 'sprint' ? r.id : r.T.id.replace( /\.r$/, '' ), gym = r.type !== 'sprint' && r.T.gym;
-				if ( r.type === 'sprint' ) this.add( 'sprints' );
+				if ( r.type === 'sprint' ) { this.add( 'sprints' ); if ( r.S.train && t < trainTime( r.S ) ) this.add( 'trainwin' ); }
 				else if ( ! gym ) {
 
 					this.add( 'laps' );

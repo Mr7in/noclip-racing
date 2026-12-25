@@ -16,6 +16,9 @@ import { BOARD as COIN_BOARD, MEDAL_NAME } from './coinwash.js';
 import { inZone } from './poi.js';
 import { onDeck, LEVELS as T1_LEVELS } from './t1-plan.js';
 import { inStop } from './vigur.js';
+import { trainTime, trainLeft } from './railrace.js'; // the race against the train
+import { railDist } from './railway-rules.js';
+import { top as stopTop } from './stops-rules.js';
 import { along, climb, onTerrace, STEPS, FALLS, PENALTY, DECK_Y } from './teletorn-climb.js'; // Teletorni trepijooks
 import { Beacons } from './beacons.js';
 import SJ from './street-jumps.json';
@@ -1163,7 +1166,8 @@ export class Game {
 		// no short cuts through courtyards and lawns: off the road (after a moment's grace) the clock runs three times as fast
 		if ( r.state === 'run' && ! this.hold ) {
 
-			const off = this.roads.surface( p.x, p.z ) === 0 && this.roads.at( p.x, p.z ) && this.roads.deckY( p.x, p.z, p.y ) === null && this.vehicle.onGround !== false;
+			const T = r.S.train ? trainTime( r.S ) : null; if ( T !== null && r.t >= T && ! r.trainIn ) { r.trainIn = true; this.pop( tr( 'RONG JÕUDIS KOHALE' ), 'bad', 3, fmtTime( T ) ); }
+			const off = ! ( r.S.train && ( railDist( p.x, p.z, 3.4 ) < 3.4 || stopTop( p.x, p.z ) !== null ) ) && this.roads.surface( p.x, p.z ) === 0 && this.roads.at( p.x, p.z ) && this.roads.deckY( p.x, p.z, p.y ) === null && this.vehicle.onGround !== false;
 			r.offT = off ? ( r.offT || 0 ) + dt : 0;
 			if ( r.offT > 0.8 ) { r.t += dt * 2; r.pen = ( r.pen || 0 ) + dt * 2; if ( ! r.offShown ) { r.offShown = true; this.pop( tr( 'TEELT VÄLJAS' ), 'bad', 1.6, tr( 'aeg jookseb 3x' ) ); } }
 			else if ( ! off ) r.offShown = false;
@@ -1183,7 +1187,7 @@ export class Game {
 			this.audio.bov && this.audio.bov( 1 );
 			r.state = 'done';
 			this.result = { name: r.S.name, t, best: r.best.t };
-			this.onFinish && this.onFinish( { kind: 'sprint', id: r.id, name: r.S.name, t, prev, isBest, pen: r.pen || 0, idx: this.data.sprints.indexOf( r.S ) } );
+			this.onFinish && this.onFinish( { kind: 'sprint', train: r.S.train ? trainTime( r.S ) : null, id: r.id, name: r.S.name, t, prev, isBest, pen: r.pen || 0, idx: this.data.sprints.indexOf( r.S ) } );
 			setTimeout( () => { if ( this.run === r ) this.stop(); }, 4200 );
 
 		}
@@ -1741,7 +1745,7 @@ export class Game {
 			if ( r.T.gym ) e.innerHTML = `<small>${t( 'VIGURSÕIT' )} | ${t( r.T.name )} | ${r.box ? 'STOP' : r.T.tower ? t( 'aste' ) + ' ' + ( r.steps || 0 ) + '/' + STEPS : t( 'värav' ) + ' ' + ( ( ( r.next - 1 ) % n ) + 1 ) + '/' + n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.cones ? ' | ' + t( 'koonused' ) + ' +' + r.cones + ' s' : ''}</i>${r.box && r.state === 'run' ? `<em class="dtag">${t( r.inBox ? 'JÄÄ SEISMA' : r.T.tower ? 'PEATU TERRASSIL' : 'PEATU KOLLASES KASTIS' )}</em>` : ''}`;
 			else e.innerHTML = `<small>${r.T.name} | ${t( 'ring' )} ${r.lap + 1} | ${t( 'värav' )} ${( ( r.next - 1 ) % n ) + 1}/${n}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'}${r.laps.length ? ' | ' + t( 'eelmine' ) + ' ' + fmtTime( r.laps[ r.laps.length - 1 ] ) : ''} | ${dist}</i>${r.bad ? `<em class="dtag">${t( 'RING EI LOE' )}</em>` : ''}`;
 
-		} else e.innerHTML = `<small>SPRINT | ${r.S.name}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'} | ${t( 'finišini' )} ${dist}${r.pen ? ' | +' + r.pen.toFixed( 1 ) + ' s' : ''}</i>`;
+		} else e.innerHTML = `<small>SPRINT | ${r.S.name}</small><b>${fmtTime( r.t )}</b><i>${t( 'parim' )} ${r.best ? fmtTime( r.best.t ) : '-'} | ${t( 'finišini' )} ${dist}${r.pen ? ' | +' + r.pen.toFixed( 1 ) + ' s' : ''}</i>${r.S && r.S.train && trainTime( r.S ) ? `<em class="dtag">${t( 'RONG' )} | ${r.t >= trainTime( r.S ) ? t( 'kohal' ) : ( trainLeft( r.S, r.t ) / 1000 ).toFixed( 1 ) + ' km'}</em>` : ''}`;
 		if ( r.rival || ( r.ghost && r.gd !== null && r.gd !== undefined ) ) {
 
 			const x = document.createElement( 'em' ); x.className = 'rival';

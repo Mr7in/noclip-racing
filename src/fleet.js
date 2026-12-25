@@ -11,21 +11,28 @@ import { staggerAdds } from './reveal.js';
 // real models thinned to 7 000 triangles, the livery painted in one atlas a vehicle), a light level beyond HI m, both instanced; places: src/fleet-data.json (places.py).
 // Numbers and names are one mesh of small boards a site. Every vehicle is solid (a box) through world.closest.
 
-const HI = 42, NEAR = 900, FAR = 1300, Y = new THREE.Vector3( 0, 1, 0 ), ONE = new THREE.Vector3( 1, 1, 1 );
-const BOX = { trolley: [ [ - 5.93, 6.1, 0.3, 3.3, 1.28 ] ], lux: [ [ - 6.8, 6.7, 0.3, 3.95, 1.4 ] ], elron_cab: [ [ 9.3, 29.2, 0.3, 3.9, 1.45 ], [ 29.2, 30.5, 0.3, 2.4, 1.2 ] ], elron_mid: [ [ - 9.3, 9.3, 0.3, 3.9, 1.45 ] ] };
+const HI = { trolley: 42, lux: 42, elron_cab: 120, elron_mid: 120 }, NEAR = 900, FAR = 1300, Y = new THREE.Vector3( 0, 1, 0 ), ONE = new THREE.Vector3( 1, 1, 1 );
+const BOX = { trolley: [ [ - 5.93, 6.1, 0.3, 3.3, 1.28 ] ], lux: [ [ - 6.8, 6.7, 0.3, 3.95, 1.4 ] ], elron_cab: [ [ 9.3, 28.6, 0.3, 4.1, 1.75 ], [ 28.6, 30.6, 0.3, 2.4, 1.35 ] ], elron_mid: [ [ - 9.3, 9.3, 0.3, 4.1, 1.75 ] ] };
 const MID = { elron_cab: 20 }; // where a model's own middle lies along it
 const SITES = [ [ 'trolley' ], [ 'elron_cab', 'elron_mid' ], [ 'lux' ] ].map( K => { const V = DATA.filter( v => K.includes( v.k ) ), x = V.reduce( ( s, v ) => s + v.p[ 0 ], 0 ) / V.length, z = V.reduce( ( s, v ) => s + v.p[ 2 ], 0 ) / V.length;
 	return { K, V, x, z, r: Math.max( ...V.map( v => Math.hypot( v.p[ 0 ] - x, v.p[ 2 ] - z ) ) ) + 34, group: null, solids: null }; } );
 const matrixOf = p => new THREE.Matrix4().compose( new THREE.Vector3( p[ 0 ], p[ 1 ], p[ 2 ] ), new THREE.Quaternion().setFromAxisAngle( Y, Math.atan2( - p[ 4 ], p[ 3 ] ) ), ONE );
 
-// boards of text on a vehicle: [ text, height, corner points of its middle line in the model's frame, script letters ]. The side of a cab, both sides; its number high on the side and on the nose
+// boards of text on a vehicle: [ text, height, corner points of its middle line in the model's frame, 1 script letters / 2 the destination's amber ]. The side of a cab, both sides; its number high on the side and on the nose
 function boards( v ) {
 
 	if ( v.k === 'trolley' ) return [ [ v.n, 0.2, [ 6.135, 0.74, 0.62 + 0.2 ], [ 6.125, 0.74, 0.62 - 0.2 ] ] ];
 	if ( v.k !== 'elron_cab' ) return [];
-	const w = 0.13 * v.name.length, x0 = 27.95 - w / 2, x1 = 27.95 + w / 2, z = x => 1.285 - Math.max( 0, x - 28 ) * 0.078;
-	return [ [ v.name, 0.3, [ x0, 1.54, z( x0 ) ], [ x1, 1.54, z( x1 ) ], 1 ], [ v.name, 0.3, [ x1, 1.54, - z( x1 ) ], [ x0, 1.54, - z( x0 ) ], 1 ],
-		[ v.n, 0.17, [ 26.1, 3.1, 1.24 ], [ 26.6, 3.1, 1.24 ] ], [ v.n, 0.17, [ 26.6, 3.1, - 1.24 ], [ 26.1, 3.1, - 1.24 ] ], [ v.n, 0.15, [ 30.43, 1.76, 0.2 ], [ 30.43, 1.76, - 0.2 ] ] ];
+	return trainBoards( v.name, v.n, 'Tallinn' );
+
+}
+
+// what an Elron cab car wears besides its paint (scripts/models/fleet/flirt.py): its name on the white line, its number high behind the cab and under the windscreen, where it goes
+export function trainBoards( name, n, to ) {
+
+	const w = 0.1 * name.length, x0 = 27.0 - w / 2, x1 = 27.0 + w / 2, z = 1.735;
+	return [ [ name, 0.2, [ x0, 1.36, z ], [ x1, 1.36, z ], 1 ], [ name, 0.2, [ x1, 1.36, - z ], [ x0, 1.36, - z ], 1 ],
+		[ n, 0.17, [ 25.3, 3.12, 1.73 ], [ 25.8, 3.12, 1.73 ] ], [ n, 0.17, [ 25.8, 3.12, - 1.73 ], [ 25.3, 3.12, - 1.73 ] ], [ n, 0.17, [ 30.44, 1.6, 0.25 ], [ 30.44, 1.6, - 0.25 ] ], [ to, 0.2, [ 28.98, 3.23, 0.5 ], [ 28.98, 3.23, - 0.5 ], 2 ] ];
 
 }
 
@@ -122,7 +129,7 @@ export class Fleet {
 
 		for ( const P of S.parts ) {
 
-			const near = P.V.map( v => { const m = MID[ v.k ] || 0; return Math.hypot( x - v.p[ 0 ] - v.p[ 3 ] * m, z - v.p[ 2 ] - v.p[ 4 ] * m ) < HI; } ), key = near.map( Number ).join( '' );
+			const near = P.V.map( v => { const m = MID[ v.k ] || 0; return Math.hypot( x - v.p[ 0 ] - v.p[ 3 ] * m, z - v.p[ 2 ] - v.p[ 4 ] * m ) < HI[ v.k ]; } ), key = near.map( Number ).join( '' );
 			if ( key === P.key ) continue; P.key = key;
 			P.hi.count = P.lo.count = 0; near.forEach( ( n, i ) => { const im = n ? P.hi : P.lo; im.setMatrixAt( im.count ++, P.M[ i ] ); } );
 			for ( const im of [ P.hi, P.lo ] ) { im.instanceMatrix.needsUpdate = true; im.visible = im.count > 0; }
@@ -131,12 +138,14 @@ export class Fleet {
 
 	}
 
-	text( S ) {
+	text( S ) { return this.boardMesh( S.V.flatMap( v => { const M = matrixOf( v.p ); return boards( v ).map( b => ( { M, b } ) ); } ) ); }
 
-		const B = S.V.flatMap( v => { const M = matrixOf( v.p ); return boards( v ).map( b => ( { M, b } ) ); } ); if ( ! B.length ) return null;
+	boardMesh( B ) { // one mesh of small boards of text: [ { M: the vehicle's matrix, b: a board } ]
+
+		if ( ! B.length ) return null;
 		const words = [ ...new Set( B.map( q => q.b[ 0 ] + '|' + ( q.b[ 4 ] || 0 ) ) ) ], H = 44, cols = 4, rows = Math.ceil( words.length / cols ), c = document.createElement( 'canvas' ); c.width = 1024; c.height = THREE.MathUtils.ceilPowerOfTwo( rows * H );
 		const x = c.getContext( '2d' ), at = {}; x.fillStyle = '#ffffff'; x.textBaseline = 'middle'; x.textAlign = 'center';
-		words.forEach( ( w, i ) => { const [ t, s ] = w.split( '|' ), cx = ( i % cols + 0.5 ) * 256, cy = ( Math.floor( i / cols ) + 0.5 ) * H; x.font = s === '1' ? 'italic 600 34px "Brush Script MT", "Segoe Script", Georgia, serif' : '700 34px Arial, Helvetica, sans-serif'; x.fillText( t, cx, cy, 250 ); at[ w ] = [ cx, cy, Math.min( 250, x.measureText( t ).width + 4 ) ]; } );
+		words.forEach( ( w, i ) => { const [ t, s ] = w.split( '|' ), cx = ( i % cols + 0.5 ) * 256, cy = ( Math.floor( i / cols ) + 0.5 ) * H; x.font = s === '1' ? 'italic 600 34px "Brush Script MT", "Segoe Script", Georgia, serif' : '700 34px Arial, Helvetica, sans-serif'; x.fillStyle = s === '2' ? '#ffb340' : s === '1' ? '#4a4b4e' : '#ffffff'; x.fillText( t, cx, cy, 250 ); at[ w ] = [ cx, cy, Math.min( 250, x.measureText( t ).width + 4 ) ]; } );
 		const map = new THREE.CanvasTexture( c ); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
 		const pos = [], uv = [], nor = [], idx = [], a = new THREE.Vector3(), b = new THREE.Vector3(), u = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3();
 		for ( const { M, b: [ t, h, p0, p1, s ] } of B ) {

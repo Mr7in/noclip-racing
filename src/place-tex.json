@@ -9,6 +9,12 @@
   "hash": "nleo90",
   "w": 256
  },
+ "stops/names": {
+  "h": 512,
+  "hash": "mew6bm",
+  "s": 1,
+  "w": 1024
+ },
  "t1/skin": {
   "h": 256,
   "hash": "1ezkw00",

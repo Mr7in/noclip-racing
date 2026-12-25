@@ -214,6 +214,15 @@ const TXT = `
 209|ühe kilomeetri keskmisena|averaged over a kilometre
 210|järjest gaas põhjas|flat out in one go
 211|kütust põletatud|of fuel burnt
+212|rongi kõrval|beside a train
+213|rongist möödutud~rongist möödutud|train overtaken~trains overtaken
+214|kord rongi nina eest läbi~korda rongi nina eest läbi|crossing in front of a train~crossings in front of a train
+215|kord rongile ette jäädud~korda rongile ette jäädud|time in a train's way~times in a train's way
+216|tõkkepuu murtud~tõkkepuud murtud|barrier broken~barriers broken
+217|mööda rööpaid|along the tracks
+218|peatuse perroonil käidud~peatuse perroonil käidud|stop's platform visited~stops' platforms visited
+219|võit rongi üle~võitu rongi üle|win over the train~wins over the train
+220|!Üle rongi lennatud|!Flew over a train
 `;
 
 export const DONE = new Map( TXT.trim().split( '\n' ).map( l => { const [ n, et, en ] = l.split( '|' ); return [ + n, { et, en } ]; } ) );

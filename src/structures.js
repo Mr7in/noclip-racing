@@ -50,7 +50,15 @@ export class Structures {
 
 	hook() {
 
-		const W = this.world, closest = W.closest.bind( W ), me = this, tmp = {};
+		const W = this.world, closest = W.closest.bind( W ), ground = W.ground.bind( W ), me = this, tmp = {};
+		// a railway bridge's deck and the banks at its ends are ground for whoever is up there (26 Dec 2026): as solid meshes the body's spheres caught on them at every end
+		W.ground = ( x, z, yRef ) => {
+
+			let y = ground( x, z, yRef ); if ( yRef === undefined ) return y;
+			for ( const it of me.items ) { if ( ! it.floor || Math.abs( x - it.cx ) > it.r + 100 || Math.abs( z - it.cz ) > it.r + 100 ) continue; const a = it.floor( x, z ); if ( a !== null && yRef > a - 1.5 && ( y === null || y < a ) ) y = a; }
+			return y;
+
+		};
 		W.closest = ( p, maxD, target ) => {
 
 			let best = closest( p, maxD, target );
@@ -160,7 +168,7 @@ export class Structures {
 		const top = ( x, z ) => { const t = ( U( x, z ) - u0 ) / ( u1 - u0 || 1 ); return yA + ( yB - yA ) * Math.min( 1, Math.max( 0, t ) ); };
 		it.dbg = { yA, yB, low, u0, u1, ax, az, v0, v1 };
 
-		const G = [];
+		let topN = 0; const G = [];
 		// ---- embankments: the railway comes up to the deck on a bank of fill, not down into the street cutting ----
 		// surface of the fill at distance d beyond an end and e metres beside the track bed
 		const BANK = 1.5, SH = 1.2;
@@ -232,7 +240,7 @@ export class Structures {
 			g.setAttribute( 'color', new THREE.Float32BufferAttribute( Cn, 3 ) );
 			g.setIndex( [ ...idx, ...face ] );
 			g.computeVertexNormals();
-			G.push( [ g, this.mats.fill ] );
+			G.push( [ g, this.mats.fill, 0, true ] );
 
 		}
 
@@ -241,19 +249,33 @@ export class Structures {
 		const tris = THREE.ShapeUtils.triangulateShape( shape, [] );
 		const P = [];
 		for ( const t of tris ) for ( const k of t ) P.push( O[ k ][ 0 ], top( O[ k ][ 0 ], O[ k ][ 1 ] ), O[ k ][ 1 ] );
-		for ( const t of tris ) for ( const k of [ t[ 0 ], t[ 2 ], t[ 1 ] ] ) P.push( O[ k ][ 0 ], top( O[ k ][ 0 ], O[ k ][ 1 ] ) - TH, O[ k ][ 1 ] );
+		const overTracks = ( a, c ) => b.r.some( r => { const p = r[ 0 ], q = r[ r.length - 1 ], l = Math.hypot( q[ 0 ] - p[ 0 ], q[ 1 ] - p[ 1 ] ) || 1, ux = ( q[ 0 ] - p[ 0 ] ) / l, uz = ( q[ 1 ] - p[ 1 ] ) / l, L = [ [ p[ 0 ] - ux * 6, p[ 1 ] - uz * 6 ], ...r, [ q[ 0 ] + ux * 6, q[ 1 ] + uz * 6 ] ], w = ( m, n, k ) => ( n[ 0 ] - m[ 0 ] ) * ( k[ 1 ] - m[ 1 ] ) - ( n[ 1 ] - m[ 1 ] ) * ( k[ 0 ] - m[ 0 ] ); for ( let k = 0; k + 1 < L.length; k ++ ) if ( w( L[ k ], L[ k + 1 ], a ) * w( L[ k ], L[ k + 1 ], c ) < 0 && w( a, c, L[ k ] ) * w( a, c, L[ k + 1 ] ) < 0 ) return true; return false; } );
+		const edge = i => { const a = O[ i ], c = O[ ( i + 1 ) % O.length ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], l = Math.hypot( dx, dz ) || 1; return Math.abs( ( dx * ax + dz * az ) / l ) > 0.7 && ! overTracks( a, c ); }; // (a long side, not an end; on a skew bridge the end may run more along the tracks than across them)
+		// twin railway bridges a metre apart: where a long side runs beside another track (nearer than a car's half width) it is a plain slab side, seen but not in the way
+		const joined = O.map( ( a, i ) => { if ( ! hasRail || ! edge( i ) ) return false; const c = O[ ( i + 1 ) % O.length ], n = Math.max( 2, Math.ceil( Math.hypot( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ] ) / 2 ) ); for ( let k = 0; k <= n; k ++ ) if ( railDist( a[ 0 ] + ( c[ 0 ] - a[ 0 ] ) * k / n, a[ 1 ] + ( c[ 1 ] - a[ 1 ] ) * k / n, 3 ) < 1.6 ) return true; return false; } );
 		const wall = ( a, b, ya0, ya1, yb0, yb1 ) => P.push( a[ 0 ], ya0, a[ 1 ], b[ 0 ], yb0, b[ 1 ], b[ 0 ], yb1, b[ 1 ], a[ 0 ], ya0, a[ 1 ], b[ 0 ], yb1, b[ 1 ], a[ 0 ], ya1, a[ 1 ] );
+		for ( let i = 0; i < O.length; i ++ ) if ( ! edge( i ) || joined[ i ] ) { const a = O[ i ], c = O[ ( i + 1 ) % O.length ], ta = top( a[ 0 ], a[ 1 ] ), tc = top( c[ 0 ], c[ 1 ] ); wall( a, c, ta - TH, ta, tc - TH, tc ); } // (with the top: seen, but not in the way of a car coming on to a railway bridge)
+		topN = P.length;
+		for ( const t of tris ) for ( const k of [ t[ 0 ], t[ 2 ], t[ 1 ] ] ) P.push( O[ k ][ 0 ], top( O[ k ][ 0 ], O[ k ][ 1 ] ) - TH, O[ k ][ 1 ] );
 		for ( let i = 0; i < O.length; i ++ ) {
 
 			const a = O[ i ], c = O[ ( i + 1 ) % O.length ];
 			const ta = top( a[ 0 ], a[ 1 ] ), tc = top( c[ 0 ], c[ 1 ] );
-			wall( a, c, ta - TH, ta, tc - TH, tc );
+			if ( joined[ i ] ) continue;
+			if ( edge( i ) ) wall( a, c, ta - TH, ta, tc - TH, tc );
 			const dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], l = Math.hypot( dx, dz ) || 1;
-			const along = Math.abs( ( dx * ax + dz * az ) / l );
-			if ( along > 0.7 ) {
+			if ( edge( i ) ) {
 
 				// parapet along the long sides
-				wall( a, c, ta, ta + 1.1, tc, tc + 1.1 );
+				if ( ! hasRail ) wall( a, c, ta, ta + 1.1, tc, tc + 1.1 );
+				else { // a railway bridge: a low concrete edge and a steel railing on it, as on Eesti Raudtee's own (26 Dec 2026)
+
+					wall( a, c, ta, ta + 0.35, tc, tc + 0.35 );
+					const n = Math.max( 1, Math.round( l / 2 ) ), q = t => [ a[ 0 ] + dx * t, a[ 1 ] + dz * t ], ty = t => ta + ( tc - ta ) * t;
+					for ( const h1 of [ 0.68, 1.02 ] ) wall( a, c, ta + h1, ta + h1 + 0.07, tc + h1, tc + h1 + 0.07 );
+					for ( let k = 0; k <= n; k ++ ) { const t0 = Math.max( 0, k / n - 0.035 / l ), t1 = Math.min( 1, k / n + 0.035 / l ); wall( q( t0 ), q( t1 ), ty( t0 ) + 0.35, ty( t0 ) + 1.08, ty( t1 ) + 0.35, ty( t1 ) + 1.08 ); }
+
+				}
 
 			} else {
 
@@ -271,7 +293,7 @@ export class Structures {
 		// world-space UVs for the concrete
 		const uv = []; for ( let i = 0; i < P.length; i += 3 ) uv.push( ( P[ i ] + P[ i + 2 ] ) / 4, P[ i + 1 ] / 4 );
 		deck.setAttribute( 'uv', new THREE.Float32BufferAttribute( uv, 2 ) );
-		G.push( [ deck, this.mats.concrete ] );
+		G.push( [ deck, this.mats.concrete, 0, false, hasRail ? topN : 0 ] );
 
 		// ---- piers: wall piers across the deck, as on a real viaduct, in the gaps between the street's carriageways
 		// (the median, the pavements) and never on a street or path under the deck ----
@@ -313,6 +335,7 @@ export class Structures {
 		const trackLines = [], mine = r => { const a = r[ 0 ], c = r[ r.length - 1 ]; return railDist( ( a[ 0 ] + c[ 0 ] ) / 2, ( a[ 1 ] + c[ 1 ] ) / 2, 2.4 ) < 2.4; }; // (a main line: src/railway.js lays its bed up to the deck)
 		for ( const r of b.r ) {
 
+			if ( mine( r ) ) continue; // (src/railway.js draws its own tracks over the bridge too)
 			const line = r.map( q => [ q[ 0 ], q[ 1 ] ] );
 			if ( ! mine( r ) ) for ( const bk of banks ) {
 
@@ -353,13 +376,13 @@ export class Structures {
 
 		const grp = new THREE.Group();
 		const solid = [];
-		for ( const [ g, m, flat ] of G ) {
+		for ( const [ g, m, flat, soft, cut ] of G ) {
 
 			const mesh = new THREE.Mesh( g, m );
 			if ( flat ) m.side = THREE.DoubleSide;
 			mesh.castShadow = true; mesh.receiveShadow = true;
 			grp.add( mesh );
-			if ( ! flat ) { const s = g.index ? g.toNonIndexed() : g.clone(); for ( const k of Object.keys( s.attributes ) ) if ( k !== 'position' ) s.deleteAttribute( k ); solid.push( s ); }
+			if ( ! flat && ! soft ) { if ( cut ) { const q = new THREE.BufferGeometry(); q.setAttribute( 'position', new THREE.Float32BufferAttribute( P.slice( cut ), 3 ) ); solid.push( q ); continue; } const s = g.index ? g.toNonIndexed() : g.clone(); for ( const k of Object.keys( s.attributes ) ) if ( k !== 'position' ) s.deleteAttribute( k ); solid.push( s ); }
 
 		}
 
@@ -370,6 +393,15 @@ export class Structures {
 		it.bvh = new MeshBVH( all );
 		all.computeBoundingBox();
 		it.box = all.boundingBox;
+		// the deck inside its outline, the banks beyond its ends with their slopes, nothing over a street beside them
+		if ( hasRail ) it.floor = ( x, z ) => {
+
+			const u = U( x, z ), v = V( x, z ); if ( v < v0 - 16 || v > v1 + 16 ) return null;
+			if ( u >= u0 - 0.3 && u <= u1 + 0.3 && v > v0 - 0.3 && v < v1 + 0.3 && ( inO( x, z ) || inO( x + ax * 0.4, z + az * 0.4 ) || inO( x - ax * 0.4, z - az * 0.4 ) ) ) return top( x, z );
+			const bk = banks.find( k => k.sgn < 0 ? u < u0 : u > u1 ); if ( ! bk ) return null; const d = Math.abs( u - bk.uE ); if ( d > bk.D || onStreet( x, z ) ) return null;
+			const y = bankY( bk, d, Math.max( 0, v0 - SH - v, v - ( v1 + SH ) ) ); return y > h( x, z ) - 0.09 ? y : null;
+
+		};
 		it.state = 2;
 
 	}

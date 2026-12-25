@@ -1,5 +1,6 @@
 # The main railway lines of the map (Martin, 25 Dec 2026), .claude/rules/places/railway.md:
 #   python3 scripts/rail/build.py REFDIR      -> public/rail.bin, src/rail-lines.json
+# REFDIR also holds all.json: every railway=* way and node of the map (Overpass, the query is in railway.md): the branch lines, the platforms, the barriers.
 # REFDIR holds yard.json and OpenStreetMap's relations as rel_<id>.json (api/0.6/relation/<id>/full.json): Elron's R31 and R14 both ways, and Rail Baltica (rbfull.json).
 # A line is a chain of points every STEP metres with the height of its rail head: over the ground's dips on a bank, level with every street it crosses,
 # at the deck's own height on a bridge. What stands beside it (the next track, a street) decides how the bank ends on that side.
@@ -123,6 +124,51 @@ def node(x, z): return min((n for n in N if n in EDGES), key=lambda n: math.hypo
 for k, a, b in (('rb1', (2949, 1466), (476, 25223)), ('rb2', (2734, 1472), (481, 25221)), ('rb3', (3035, 1466), (3841, 1460))):
     P, _ = resample([NODES[n][:2] for n in go(node(*a), node(*b), 'rb')]); P = clip(smooth(P)); P, L = resample([tuple(p) for p in P]); LINES.append({'id': k, 'P': P, 'g': 1.435, 'lift': 0.45 if k == 'rb3' else 1.1}); print(k, len(P), round(L / 1000, 1), 'km', P[0].round(), P[-1].round())
 
+# ---------- the other lines: every main and branch track none of the above runs on (Muuga, Kopli, Kohila, Riisipere, Kloogaranna) ----------
+ALL = json.load(open(f'{R}/all.json'))['elements']; AN = {}
+for e in ALL:
+    if e['type'] == 'node': E_, N_ = T.transform(e['lon'], e['lat']); AN[e['id']] = (E_ - 542000, 6589000 - N_)
+DONE = {}
+def lay(P):
+    for a, b in zip(P, P[1:]):
+        for k in range(6): p = (a[0] + (b[0] - a[0]) * k / 6, a[1] + (b[1] - a[1]) * k / 6); DONE.setdefault((int(p[0] // 25), int(p[1] // 25)), []).append(p)
+for L in LINES: lay(L['P'])
+def off(p):                # how far the nearest line so far is
+    a, b = int(p[0] // 25), int(p[1] // 25); m = 99
+    for u in (a - 1, a, a + 1):
+        for v in (b - 1, b, b + 1):
+            for q in DONE.get((u, v), ()): m = min(m, math.dist(p, q))
+    return m
+WS = [w for w in ALL if w['type'] == 'way' and w.get('tags', {}).get('railway') == 'rail' and w['tags'].get('usage') in ('main', 'branch') and 'service' not in w['tags']]
+AT = {}
+for w in WS:
+    for n in (w['nodes'][0], w['nodes'][-1]): AT.setdefault(n, []).append(w['id'])
+BY = {w['id']: w for w in WS}; used = set(); CH = []
+def turn(a, b, c): u, v = (b[0] - a[0], b[1] - a[1]), (c[0] - b[0], c[1] - b[1]); return (u[0] * v[0] + u[1] * v[1]) / (math.hypot(*u) * math.hypot(*v) or 1)
+for w in sorted(WS, key=lambda w: w['id']):
+    if w['id'] in used: continue
+    used.add(w['id']); C = list(w['nodes'])
+    for _ in (0, 1):       # grown at both ends, straight on
+        while True:
+            o = [(turn(AN[C[-2]], AN[C[-1]], AN[(q := BY[i]['nodes'] if BY[i]['nodes'][0] == C[-1] else BY[i]['nodes'][::-1])[1]]), i, q) for i in AT.get(C[-1], ()) if i not in used]
+            o = [k for k in o if k[0] > 0.9]
+            if not o: break
+            _, i, q = max(o); used.add(i); C += q[1:]
+        C = C[::-1]
+    CH.append(([AN[n] for n in C], any(BY[i]['tags'].get('electrified') == 'contact_line' for i in used if BY[i]['nodes'][0] in C)))
+nb = 0
+for C, el in sorted(CH, key=lambda c: -len(c[0])):
+    P, l = resample(C)
+    if l < 40: continue
+    P = smooth(P); ok = [land(p) and not (2700 < p[0] < 3850 and 1395 < p[1] < 1482) and ground(*p) == ground(*p) and off(p) > (2.2 if 3 < i < len(P) - 4 else 0) for i, p in enumerate(P)]; i = 0
+    while i < len(P):      # only where no line has been laid, over the map's own land
+        j = i
+        while j < len(P) and ok[j]: j += 1
+        if j - i > 8:
+            Q, l = resample([tuple(p) for p in P[i:j]]); LINES.append({'id': f'b{nb}', 'P': Q, 'g': 1.52, 'lift': 0.45, 'e': int(el)}); nb += 1; print(LINES[-1]['id'], len(Q), round(l / 1000, 2), 'km', Q[0].round(), Q[-1].round(), 'wire' if el else '')
+            lay(Q)
+        i = j + 1
+
 # ---------- the map's streets and bridges ----------
 G = {}; CELL = 25
 for f in glob.glob(f'{ROOT}/public/city/pk_o_*.txt'):
@@ -158,7 +204,7 @@ def crossings(P):
                     if deck(p, 3) or q[4] is None: continue
                     sn = abs(den) / (math.hypot(rx, rz) * math.hypot(sx, sz))
                     if sn < 0.3: continue
-                    out.append((i + t, q[4] + (q[5] - q[4]) * s, q[6] / sn, q[7]))
+                    out.append((i + t, q[4] + (q[5] - q[4]) * s, q[6] / sn, q[7], (sx / math.hypot(sx, sz), sz / math.hypot(sx, sz)), q[6]))
     return out
 
 # heights fixed by hand: the station's plateau at Ülemiste (the lidar saw the building pit there; the deck west of it stands at 43.0, the yard east of it at 44.8)
@@ -168,6 +214,11 @@ hold = lambda p: np.interp(p[0], [h[0] for h in (HOLD_RB if p[1] > 1450 else HOL
 PLAT = json.load(open(f'{ROOT}/src/platforms-data.json')); ux, uz = PLAT['u']; ul = math.hypot(ux, uz); ux /= ul; uz /= ul
 bj = lambda p: -700 < p[0] < -100 and -520 < p[1] < 0
 X = []
+def near_i(M, p):
+    if 'ix' not in M:
+        M['ix'] = {}
+        for k, q in enumerate(M['P']): M['ix'].setdefault((int(q[0] // 25), int(q[1] // 25)), []).append(k)
+    a, b = int(p[0] // 25), int(p[1] // 25); return [k for u in (a - 1, a, a + 1) for v in (b - 1, b, b + 1) for k in M['ix'].get((u, v), ())]
 for L in LINES:
     P = L['P']; n = len(P); d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; nr = np.stack([-d[:, 1], d[:, 0]], 1); L['nr'] = nr
     h = np.array([max(ground(*(P[i] + nr[i] * o)) for o in (-1.5, 0, 1.5)) for i in range(n)])
@@ -183,13 +234,16 @@ for L in LINES:
             if b.get('y'): fixed[i] = b['y'][0] + (b['y'][1] - b['y'][0]) * (float((P[i] - a) @ e) - u0) / (u1 - u0) - 0.1
         v = hold(P[i])
         if v is not None and np.isnan(fixed[i]): fixed[i] = v
+        if L['id'][0] == 'b' and np.isnan(fixed[i]):   # (a branch leaves a line at that line's height)
+            q = min(((math.dist(P[i], M['P'][k]), M['y'][k]) for M in LINES[:LINES.index(L)] if 'y' in M for k in near_i(M, P[i])), default=(99, 0))
+            if q[0] < 9: fixed[i] = q[1]
         if bj(P[i]): fade[i] = 0
         if L['g'] < 1.5 and P[i][0] < 4000 and P[i][1] < 1600: fade[i] = max(0, min(1, (P[i][0] - 3700) / 300))
-    for t, y, w, kind in C:
+    for t, y, w, kind, sd, hw in C:
         if kind > 3 and L['g'] < 1.5: continue
         for i in range(max(0, int(t) - 14), min(n, int(t) + 16)):
-            e = max(0, abs(i - t) * STEP - w - 2.5); cap[i] = min(cap[i], y + 0.2 - 0.09 + e * (GRADE if L['g'] > 1.5 else 0.022)); fade[i] = min(fade[i], min(1, e / 25)); L['x'][i] |= e < 14
-        X.append([rnd(float(np.interp(t, range(n), P[:, 0]))), rnd(float(np.interp(t, range(n), P[:, 1]))), kind, L['id'], rnd(w)])
+            e = max(0, abs(i - t) * STEP - w - 2.5); cap[i] = min(cap[i], y + 0.2 - 0.09 + e * (0.03 if L['id'][0] == 'b' else GRADE if L['g'] > 1.5 else 0.022)); fade[i] = min(fade[i], min(1, e / 25)); L['x'][i] |= e < 14
+        X.append([rnd(float(np.interp(t, range(n), P[:, 0]))), rnd(float(np.interp(t, range(n), P[:, 1]))), kind, L['id'], rnd(w), sd, hw, y])
     dk = [i for i in range(n) if not np.isnan(fixed[i])]
     y = h + 0.2 + L['lift'] * fade
     L['fixed'] = fixed
@@ -240,6 +294,13 @@ for li, L in enumerate(LINES):
             if abs(o) < 0.9:
                 if lj < li: L['dup'][i] = 1; L['y'][i] = q['y'][j]
             elif abs(o) < 11 and abs(q['y'][j] - L['y'][i]) < 1.2: S[0 if o < 0 else 1] = min(S[0 if o < 0 else 1], abs(o) / 2)
+        if L['deck'][i]:                                                  # on a bridge: to the next track, or to the parapet
+            b = deck(P[i])
+            for s in (0, 1):
+                e = 0.5
+                while e < 9 and inside(P[i] + L['nr'][i] * (e + 0.3) * (-1 if s == 0 else 1), b['o']): e += 0.25
+                L['side'][i][s] = -min(S[s], e)
+            continue
         for s in (0, 1):
             if S[s] < 99: L['side'][i][s] = -S[s]; continue      # (negative: half way to the next track)
             sg = -1 if s == 0 else 1; e = 99
@@ -257,7 +318,7 @@ for L in LINES:
     n = len(L['P']); out += struct.pack('<I', n); out += (np.round(L['P'] * 100)).astype('<i4').tobytes(); out += np.round(L['y'] * 100).astype('<i2').tobytes()
     sd = np.clip(np.round(L['side'] * 8), -127, 127).astype('i1'); out += sd.tobytes(); out += (L['dup'] + 2 * L['deck'] + 4 * L['x']).astype('u1').tobytes()
     while len(out) % 4: out += b'\0'
-    meta.append({'id': L['id'], 'g': L['g'], 'n': n, 'len': rnd(float(np.linalg.norm(np.diff(L['P'], axis=0), axis=1).sum()))})
+    meta.append({**({} if L.get('e', 1) else {'e': 0}), 'id': L['id'], 'g': L['g'], 'n': n, 'len': rnd(float(np.linalg.norm(np.diff(L['P'], axis=0), axis=1).sum()))})
 open(f'{ROOT}/public/rail.bin', 'wb').write(out)
 ST = {}
 for k, rt in (('ei', R31i), ('wo', R14o), ('wi', R14i), ('eo', R31o), ('wk', R14o)):
@@ -270,6 +331,19 @@ for k, rt in (('ei', R31i), ('wo', R14o), ('wi', R14i), ('eo', R31o), ('wk', R14
     if k in ('ei', 'eo'): i = int(np.hypot(P[:, 0] - 3325, P[:, 1] - 1432).argmin()); q.append([rnd(s[i]), 'Ülemiste'])     # (OSM's stop there went with the old platforms)
     ST[k] = sorted(q)
 # car crossings, one a place: the horn sounds before them
-json.dump({'step': STEP, 'lines': meta, 'stops': ST, 'x': [x[:2] + [x[4]] for x in X if x[2] <= 3 and x[3] in LEGS]}, open(f'{ROOT}/src/rail-lines.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+# the level crossings as places: one street over one or more tracks -> [ x, z, the street's direction, half its width, from and to (m along the street, the outer tracks), height, 1 = barriers ]
+BAR = [(AN[e['id']], e['tags'].get('crossing:barrier')) for e in ALL if e['type'] == 'node' and e.get('tags', {}).get('railway') == 'level_crossing']
+SITE = []
+for x in sorted((x for x in X if x[2] <= 3), key=lambda x: (x[2], x[3])):
+    for q in SITE:
+        v = (x[0] - q[0], x[1] - q[1]); a = v[0] * q[2] + v[1] * q[3]; b = abs(v[0] * q[3] - v[1] * q[2])
+        if b < 9 and q[5] - 26 < a < q[6] + 26: q[5] = min(q[5], a); q[6] = max(q[6], a); q[4] = max(q[4], x[6]); q[8].add(x[3]); break
+    else: SITE.append([x[0], x[1], x[5][0], x[5][1], x[6], 0, 0, x[7], {x[3]}])
+XS = []
+for q in SITE:
+    b = [k[1] for k in BAR if math.hypot(k[0][0] - q[0] - q[2] * (q[5] + q[6]) / 2, k[0][1] - q[1] - q[3] * (q[5] + q[6]) / 2) < 28]; run = any(not k.startswith(('b', 'rb')) for k in q[8])
+    XS.append([*map(rnd, q[:2]), *[round(v, 3) for v in q[2:4]], *map(rnd, q[4:8]), int(run and 'no' not in b), sorted(q[8])])
+print('crossings as places', len(XS), 'with barriers', sum(q[8] for q in XS))
+json.dump({'step': STEP, 'sites': XS, 'lines': meta, 'stops': ST, 'x': [x[:2] + [x[4]] for x in X if x[2] <= 3 and x[3] in LEGS]}, open(f'{ROOT}/src/rail-lines.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('rail.bin', len(out), 'bytes; stops', {k: len(v) for k, v in ST.items()}, [n for _, n in ST['ei']], 'car crossings', sum(x[2] <= 3 for x in X))
 np.save('/tmp/rail_lines.npy', np.array([(L['id'], L['P'], L['y'], L['h'], L['side'], L['dup']) for L in LINES], dtype=object), allow_pickle=True)

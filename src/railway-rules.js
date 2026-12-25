@@ -23,7 +23,8 @@ export function decodeRail( buf ) {
 		for ( let i = 0; i < n; i ++, o ++ ) f[ i ] = dv.getUint8( o );
 		o = o + 3 & ~ 3;
 		for ( let i = 1; i < n; i ++ ) S[ i ] = S[ i - 1 ] + Math.hypot( P[ i * 2 ] - P[ i * 2 - 2 ], P[ i * 2 + 1 ] - P[ i * 2 - 1 ] );
-		const L = { ...m, li: LINES.length, n, P, y, side, f, S, L: S[ n - 1 ], rb: m.id.startsWith( 'rb' ) }; LINES.push( L );
+		const L = { ...m, li: LINES.length, n, P, y, side, f, S, L: S[ n - 1 ], rb: m.id.startsWith( 'rb' ), run: ! /^[br]/.test( m.id ) }; // (run: Elron's trains use it)
+		 LINES.push( L );
 		for ( let i = 0; i + 1 < n; i ++ ) { const k = key( Math.floor( ( P[ i * 2 ] + P[ i * 2 + 2 ] ) / 2 / CELL ) + 4096, Math.floor( ( P[ i * 2 + 1 ] + P[ i * 2 + 3 ] ) / 2 / CELL ) + 4096 ); let g = GRID.get( k ); if ( ! g ) GRID.set( k, g = [] ); g.push( L.li, i ); }
 
 	}
@@ -50,20 +51,22 @@ function each( x, z, r, f ) {
 	}
 
 }
+export { each as onLines };
 // how far the nearest main track is (Infinity past r)
 export function railDist( x, z, r = 12 ) { let d = Infinity; if ( LINES.length ) each( x, z, r, ( L, i, t, o ) => { d = Math.min( d, Math.abs( o ) ); } ); return d; }
 
-// the bank's surface: the ballast's top, the rails' heads on it, the slope beside it; null off it, on a bridge, at a level crossing (the street serves there)
-export function railTop( x, z ) {
+// what a car stands on: the ballast's top, the rails' heads on it, the slope beside it, a bridge's deck from parapet to parapet (only for who is up there: yRef);
+// null off it and at a level crossing (the street serves there)
+export function railTop( x, z, yRef ) {
 
 	if ( ! LINES.length ) return null;
 	let top = null;
 	each( x, z, 17, ( L, i, t, o, y ) => {
 
-		if ( L.f[ i ] & 2 || L.f[ i ] & 4 && L.f[ i + 1 ] & 4 ) return;
+		const deck = L.f[ i ] & 2 || L.f[ i + 1 ] & 2; if ( deck ? ! ( yRef > y - 1.5 ) : L.f[ i ] & 4 && L.f[ i + 1 ] & 4 ) return;
 		const a = Math.abs( o ), s = L.side[ i * 2 + ( o < 0 ? 0 : 1 ) ];
 		if ( s < 0 ? a > - s + 0.3 : a > s ) return;
-		let h = y - HEAD - ( a > HALF ? Math.min( ( a - HALF ) * SLOPE, s < 0 ? 0.4 : 99 ) : 0 );
+		let h = y - HEAD + ( deck ? 0.03 : 0 ) - ( a > HALF && ! deck ? Math.min( ( a - HALF ) * SLOPE, s < 0 ? 0.4 : 99 ) : 0 );
 		const d = Math.abs( a - L.g / 2 - 0.036 ); if ( d < 0.14 ) h += 0.05 * 0.5 * ( 1 + Math.cos( Math.PI * d / 0.14 ) );
 		if ( top === null || h > top ) top = h;
 
@@ -138,12 +141,20 @@ function run( id, from = null ) { // [ line, legs [ t0, t1, s0, s1, v ], the tim
 	return { L, G, T: t, s0: off[ 0 ], s1: off[ off.length - 1 ] };
 
 }
-const along = ( R, t ) => { // place and speed on a run
+export const along = ( R, t ) => { // place and speed on a run
 
 	for ( const [ a, b, s0, s1, v ] of R.G ) { if ( t < a ) return [ s0, 0 ]; if ( t > b ) continue; const u = t - a, w = b - t, r = v / ACC; return u < r ? [ s0 + ACC * u * u / 2, ACC * u ] : w < r ? [ s1 - ACC * w * w / 2, ACC * w ] : [ s0 + v * ( u - r / 2 ), v ]; }
 	return [ R.s1, 0 ];
 
 };
+// a run between two named stops of a line with the halts between them (src/railrace.js)
+export function tripOf( id, from, to ) {
+
+	const S = META.stops[ id ], a = S.findIndex( q => q[ 1 ] === from ), b = S.findIndex( q => q[ 1 ] === to ), off = S.slice( a, b + 1 ).map( q => q[ 0 ] ), G = []; let t = 3; // (three seconds for the doors)
+	for ( let i = 0; i + 1 < off.length; i ++ ) { const D = off[ i + 1 ] - off[ i ], v = Math.min( VMAX, Math.sqrt( ACC * D ) ), T = D / v + v / ACC; G.push( [ t, t + T, off[ i ], off[ i + 1 ], v ] ); t += T + ( i + 2 < off.length ? HALT : 0 ); }
+	return { L: line( id ), G, T: t, s0: off[ 0 ], s1: off[ off.length - 1 ] };
+
+}
 let PLAN = null;
 // [ seconds into the period a train enters in the east, through to Paldiski ]: found by scripts/rail/test.mjs --search, no two trains meet on one track
 export const STARTS = [ [ 0, true ], [ 480, false ], [ 945, false ], [ 1440, false ], [ 1920, false ] ];
@@ -186,3 +197,5 @@ export function pointAt( L, s, out ) {
 }
 // level crossings with a street a car drives: [ x, z, half width ]
 export const CROSSINGS = META.x;
+// the same as places, one a street: [ x, z, the street's direction, half its width, the outer tracks along it, height, barriers, lines ] (src/crossings.js)
+export const SITES = META.sites;

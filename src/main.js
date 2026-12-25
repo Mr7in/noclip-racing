@@ -88,6 +88,10 @@ import { CargoShips } from './ships.js';
 import { Marinas } from './marinas.js';
 import { Fleet } from './fleet.js';
 import { Railway } from './railway.js';
+import { Stops } from './stops.js';
+import { Crossings } from './crossings.js';
+import { STOPS, stopAt } from './stops-rules.js';
+import { trainTime, trainAt, trip } from './railrace.js';
 import { Linda } from './linda.js';
 import { T1Show } from './t1-show.js';
 import { GroundPaint } from './ground-paint.js';
@@ -943,7 +947,7 @@ const kopli = new Kopli( world, scene ); // the tip of the Kopli peninsula: the 
 kopli.vehicle = vehicle;
 hookPlatforms( world ); // Balti jaam's platforms (src/platforms.js)
 const groundPaint = new GroundPaint( world, scene ); // Lennusadam's rings, Rannamäe tee's walkers' half (src/ground-paint.js)
-const fleet = new Fleet( world, scene ), linda = new Linda( world, scene ), t1show = new T1Show( world, scene ), railway = new Railway( world, scene, fleet ); // the main lines and the running trains (src/railway.js); the parked trolleys, Elron's trains, Lux Express coaches (src/fleet.js)
+const fleet = new Fleet( world, scene ), linda = new Linda( world, scene ), t1show = new T1Show( world, scene ), railway = new Railway( world, scene, fleet ), stops = new Stops( world, scene ), crossings = new Crossings( world, scene, railway ); let stopWas = - 1; // the main lines and the running trains (src/railway.js); the parked trolleys, Elron's trains, Lux Express coaches (src/fleet.js)
 const cargoShips = new CargoShips( world, scene ); // cargo ships at the quays of Kopli, Muuga and Paldiski (src/ships.js)
 const marinas = new Marinas( world, scene, () => TIERS[ S.detail ].id < 3 ); // pontoons, moored boats and flags in the small harbours (src/marinas.js)
 tabasalu.vehicle = vehicle; for ( const k of KARTS ) k.vehicle = vehicle;
@@ -3075,8 +3079,8 @@ function evCatalog() {
 	d.sprints.forEach( ( s, i ) => {
 
 		const sid = s.id || 'sprint.' + i, b = game.best( sid ), km = ( s.air / 1000 ).toFixed( 1 ) + ' km';
-		row( s.name, b ? fmtTime( b.t ) : '-:--', `${km} ${t( 'linnulennult' )}`, () => openIntro( { kind: t( 'Sprint' ), title: s.name, board: sid, text: t( 'Stardist finišisse nii kiiresti kui saad, tee valid ise\nPüsi tänavatel: murul, hoovis ja platsil jookseb kell 3 korda kiiremini\nFiniš: punane märk minikaardil ja punane värav tänaval\nKaart avaneb M-klahviga' ),
-			stats: [ [ km, t( 'linnulennult' ) ], [ b ? fmtTime( b.t ) : '-:--', t( 'parim' ) ] ], rival: true,
+		row( s.name, b ? fmtTime( b.t ) : '-:--', `${km} ${t( 'linnulennult' )}`, () => openIntro( { kind: t( 'Sprint' ), title: s.name, board: sid, text: s.train ? t( 'Elroni rong väljub sinuga samal hetkel ja peatub igas vahepeatuses\nJõua järgmisse jaama enne rongi, tee valid ise\nRööbastel ja perroonidel tohib sõita: seal aeg kiiremini ei jookse\nTõkkepuud lähevad katki, rong mitte' ) : t( 'Stardist finišisse nii kiiresti kui saad, tee valid ise\nPüsi tänavatel: murul, hoovis ja platsil jookseb kell 3 korda kiiremini\nFiniš: punane märk minikaardil ja punane värav tänaval\nKaart avaneb M-klahviga' ),
+			stats: [ ...( s.train && trainTime( s ) ? [ [ fmtTime( trainTime( s ) ), t( 'rongi aeg' ) ] ] : [] ), [ km, t( 'linnulennult' ) ], [ b ? fmtTime( b.t ) : '-:--', t( 'parim' ) ] ], rival: true,
 			marks: [ mk( s.a[ 0 ], s.a[ 1 ], '#3ecf6a', t( 'START' ), 13, true ), mk( s.b[ 0 ], s.b[ 1 ], '#e0442e', t( 'FINIŠ' ), 13, true ) ], go: () => { startGame(); game.startSprint( i ); } } ) );
 
 	} );
@@ -6975,6 +6979,9 @@ const ach = new Achievements( { store, game, vehicle, career, boonus, live, road
 const achNotice = initAchNotice( { $, ach, top: () => topSlot(), sound: () => audio.bov && audio.bov( 0.7 ),
 	busy: () => ! started || inMenu || spawning || mapOpen || !! photo || !! replay || !! game.cine || ( paused && ! hub.open ) || ulId || !! ( game.run && game.run.state !== 'done' && ! hub.open ) } );
 const achPage = initAchPage( { $, ach, stats: () => account.achStats(), user: () => account.user, changed: () => { achSendT = performance.now() + 1200; paintCareerTabs(); } } );
+railway.on = ( what, n ) => achEv( 'rail', { what, n } ); crossings.on = railway.on;
+// a race's own train: it leaves with the green light and is alone on the rails (src/railrace.js)
+railway.race = each => { const r = game.run, S = r && r.type === 'sprint' && r.S; if ( ! S || ! S.train || ! trip( S ) ) return false; const [ s, v ] = trainAt( S, r.state === 'run' || r.state === 'done' ? r.t : 0 ); each( 5, trip( S ).L, s, v ); return true; };
 const achEv = ( kind, o ) => { if ( ! started || bench.on ) return; try { ach.ev( kind, o ); } catch ( e ) { achErr( e ); } };
 let achBad = false;
 function achErr( e ) { if ( achBad ) return; achBad = true; console.warn( 'achievements', e ); track( 'error', 'ach', String( e && e.message ).slice( 0, 80 ) ); } // counting must never stop the game
@@ -9851,7 +9858,7 @@ function frame( now ) {
 		vanasadam.update( dt, at.x, at.z );
 		bussipark.update( dt, at.x, at.z ); trollipark.update( dt, at.x, at.z );
 		kristiine.update( dt, at.x, at.z );
-		kopli.update( dt, at.x, at.z ); cargoShips.update( at.x, at.z ); marinas.update( at.x, at.z ); fleet.update( at.x, at.z ); linda.update( at.x, at.z ); t1show.update( at.x, at.z ); railway.audio = audio; railway.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); groundPaint.update( at.x, at.z, ! spawning );
+		kopli.update( dt, at.x, at.z ); cargoShips.update( at.x, at.z ); marinas.update( at.x, at.z ); fleet.update( at.x, at.z ); linda.update( at.x, at.z ); t1show.update( at.x, at.z ); stops.update( at.x, at.z ); crossings.audio = audio; crossings.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); railway.audio = audio; if ( ! inMenu && ! spawning && vehicle.onGround !== false ) { const q = stopAt( vehicle.pos.x, vehicle.pos.z ); if ( q !== stopWas ) { stopWas = q; if ( q >= 0 ) achEv( 'rail', { what: 'stop', n: STOPS[ q ].n } ); } } railway.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); groundPaint.update( at.x, at.z, ! spawning );
 		ulemisteLot.update( at.x, at.z );
 		cityCars.update( at.x, at.z );
 		secrets.update( dt, at.x, vehicle.pos.y, at.z, S.car, ! game.run );
@@ -10029,11 +10036,11 @@ if ( VR_ASK ) import( './vr.js' ).then( m => {
 	window.__game.vr = vr;
 
 } );
-if ( import.meta.env.DEV ) window.__tr = { railway, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks
-window.__game = { railway, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

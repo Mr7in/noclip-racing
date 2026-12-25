@@ -2,7 +2,7 @@
 // player builds a picture from simple shapes, and the same picture rides on the car as a sticker under the driver's mirror).
 // An emblem is up to 24 layers on a 256 x 256 grid. Each layer: shape, centre x, y, size (% of the shape's 100 unit box),
 // rotation in degrees, colour, mirrored. Kept as a short string, the same on the device, on the server and in the live city:
-//   "s,x,y,k,r,rrggbb,f;s,x,y,k,r,rrggbb,f;..."   (s 0..211, x y 0..256, k 10..250, r 0..359, f 0 / 1)
+//   "s,x,y,k,r,rrggbb,f;s,x,y,k,r,rrggbb,f;..."   (s 0..231, x y 0..256, k 10..250, r 0..359, f 0 / 1)
 // A new shape goes at the END of SHAPES (the index is stored). worker/index.js checks the same format (EMBLEM_RE).
 
 import { iconShape, ICON_N } from './achieve-icons.js';

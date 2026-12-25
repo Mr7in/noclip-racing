@@ -217,6 +217,15 @@ const TXT = `
 209|thirst|40/60/80|L/100 km|Paagis on auk|There's a Hole in the Tank|Aja ühe kilomeetri keskmine kulu lakke|Drive up the average use over one kilometre
 210|brick|10/25/60|s|Telliskivi pedaalil|Brick on the Pedal|Hoia gaas järjest põhjas|Keep the throttle flat in one go
 211|litres|20/200/1000|L|Naftašeigi lemmikklient|The Oil Sheikh's Favourite|Põleta kütust kokku|Burn fuel in total
+212|trainside|1/10/50|km|Sama suund, teine pilet|Same Way, Other Ticket|Sõida liikuva Elroni rongi kõrval|Drive alongside a moving Elron train
+213|trainpass|3/30/150||Elron, näeme jaamas|See You at the Station|Sõida liikuvast rongist ette|Overtake a moving train
+214|trainclose|1/10/50||Mahub küll|Plenty of Room|Ületa rööpad vahetult rongi nina eest|Cross the rails right in front of a train
+215|trainhit|1/10/50||Rong väljus graafikus|Departed on Schedule|Jää rongile ette|Get in a train's way
+216|gates|3/25/150||Tõkkepuu tõmbas lühema|The Barrier Drew the Short Straw|Sõida raudteel kinnisest tõkkepuust läbi|Drive through closed level crossing barriers
+217|raildrive|1/10/50|km|Rööpmelaius ei klapi|Wrong Gauge|Sõida mööda rööpaid|Drive along the railway tracks
+218|=stopsn|3/12/all||Järgmine peatus|Next Stop|Sõida eri rongipeatuste perroonile|Drive onto the platforms of different railway stops
+219|trainwin|1/10/50||Kiirem kui kiirrong|Faster Than the Express|Võida võidusõit rongiga|Win a race against the train
+220|trainover|1||Katusel pole kontrolöri|No Conductor on the Roof|Lenda autoga üle sõitva rongi|Fly over a train
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -232,6 +241,7 @@ export const GROUPS = [
 	[ 'smash', 'Lammutustööd', 'Demolition', 1, 20, 202, 205 ], [ 'water', 'Veeteed', 'Waterways', 21, 32 ], [ 'air', 'Õhuruum', 'Airspace', 33, 48 ],
 	[ 'road', 'Kilomeetrid ja kiirus', 'Miles and Speed', 49, 68 ], [ 'drift', 'Külg ees', 'Sideways', 69, 80 ], [ 'race', 'Aja peale', 'Against the Clock', 81, 100 ],
 	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150 ],
+	[ 'train', 'Raudtee', 'Railway', 212, 220 ],
 	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166, 206, 211 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
 	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201 ],
 ].map( ( [ id, name, en, a, b, c = 0, d = 0 ] ) => ( { id, name, en, items: ACH.filter( q => q.n >= a && q.n <= b || q.n >= c && q.n <= d ) } ) );

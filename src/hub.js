@@ -395,6 +395,7 @@ export function initHub( c ) {
 			if ( o.rival ) srow( o.rival.name, `${T( o.rival.t )} | ${t( o.t < o.rival.t ? 'võit' : 'kaotus' )}` );
 
 		}
+		if ( o.train ) srow( t( 'Elroni rong' ), `${T( o.train )} | ${t( o.t < o.train ? 'võit' : 'kaotus' )}` );
 		if ( o.kind === 'circuit' && o.laps > 1 && ! ( o.lapList && o.lapList.length ) ) srow( t( 'Ringe sõidetud' ), o.laps );
 		if ( o.falls !== undefined ) srow( t( 'Kukkumised' ), o.falls ? `${o.falls} | +${o.falls * 5} s` : t( 'puhas sõit' ) );
 		else if ( o.gym ) srow( t( 'Koonused' ), o.cones ? `${o.cones} | +${o.cones} s` : t( 'puhas sõit' ) );

@@ -300,6 +300,15 @@ const I = [ '',
 	p( 'M8 6h32v24H8zM16 6V2h9v4M8 14h32' ) + p( 'M24 30v3' ) + p( 'M24 35c4 5 5 6 5 8a5 5 0 0 1-10 0c0-2 1-3 5-8z' ), // 209: a leaking can
 	p( 'M6 16h27v13H6zM19 16v-9h19v9M33 22h9v-6' ) + p( 'M10 42l28-13' ), // 210: a brick on the pedal
 	p( 'M10 8h28v34H10zM10 19h28M10 31h28' ) + p( 'M24 21.500c2 2 2.500 3 2.500 4a2.500 2.500 0 0 1-5 0c0-1 .5-2 2.500-4z' ), // 211: an oil drum
+	p( 'M4 10h22q8 0 12 14H4zM10 15h8v5h-8zM24 15h4l4 5h-8zM4 29h34' ) + at( P.car, 26, 38, 0.5 ), // 212: a car beside the train
+	p( 'M20 8h22v13H12q2-10 8-13zM30 12h7v5h-7zM8 26h34' ) + p( 'M44 38H8M17 30l-9 8 9 8' ), // 213: past it
+	p( 'M6 6h18v24H6zM6 21h18M10 11h10v6H10z' ) + dot( 11, 26, 1.6 ) + dot( 19, 26, 1.6 ) + p( 'M4 38h40M4 44h40M32 30V10M27 16l5-6 5 6' ), // 214: just before its nose
+	p( 'M12 4h24v26q0 6-6 6H18q-6 0-6-6zM12 20h24M17 10h14v6H17zM18 36l-6 8M30 36l6 8' ) + dot( 18, 28, 1.8 ) + dot( 30, 28, 1.8 ), // 215: the train comes
+	p( 'M8 44V20M4 44h8M8 24l13-6M27 15l3 6 14-9-3-6zM21 18l3-6M34 26l3 5M27 30v6' ), // 216: a broken barrier
+	p( 'M16 4L8 44M32 4l8 40M14 12h20M12 22h24M10 32h28M8 42h32' ), // 217: the tracks
+	p( 'M4 36h40v7H4zM10 36V24q0-8 8-10M6 14q12-6 20 0t18-2M32 36V16' ), // 218: a platform's canopy
+	p( 'M8 6h15v22H8zM8 18h15' ) + p( 'M30 44V8h14l-4 5 4 5H30' ) + p( 'M8 34h15M8 41h15' ), // 219: the flag before the train
+	p( 'M4 30h40v12H4zM10 34h7v4h-7zM31 34h7v4h-7z' ) + at( P.car, 24, 13, 0.62, - 14 ), // 220: over its roof
 ];
 
 export const ICON_N = I.length - 1;

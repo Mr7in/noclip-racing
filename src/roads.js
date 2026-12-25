@@ -2030,7 +2030,7 @@ export class Roads {
 		// manhole and drain covers: dark cast iron, a little shine
 		this.mats.iron = new THREE.MeshStandardMaterial( { color: 0x34322f, roughness: 0.55, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 6 } );
 		this.mats.rail = new THREE.MeshLambertMaterial( { color: 0xc4c8cc, emissive: 0x2a2c2e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 1, polygonOffsetUnits: - 8 } );
-		this.mats.sleeper = new THREE.MeshLambertMaterial( { color: 0x5b4b3d, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.5, polygonOffsetUnits: - 4 } );
+		this.mats.sleeper = new THREE.MeshLambertMaterial( { color: 0x8c857a, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.5, polygonOffsetUnits: - 4 } );
 		world.barrier = ( p, n ) => this.barrier( p, n );
 		this.mats.tunnel =  new THREE.MeshLambertMaterial( { color: 0x8d8f8c, emissive: 0x403f3a, side: THREE.DoubleSide } );
 		// inside a tunnel (Kaardipatrull mxn6q5qp "tunnel ei ole reaalne", mxoinj4y, 16 Dec 2026): the box lies in the sun's

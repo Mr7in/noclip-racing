@@ -189,7 +189,7 @@ export class Career {
 		for ( const s of STATIONS ) it.push( { kind: 'fuel', k: s.k, x: s.x, z: s.z, name: s.chain } );
 		for ( const f of this.food ) it.push( { kind: 'food', k: f.k, x: f.x, z: f.z, name: f.name } );
 		d.tracks.forEach( ( T, i ) => { if ( T.pts && T.pts.length ) { const k = ( T.gates && T.gates[ 0 ] ) || 0; it.push( { kind: T.gym ? 'gym' : 'circuit', i, id: T.id, x: T.pillar ? T.pillar[ 0 ] : T.pts[ k * 3 ], z: T.pillar ? T.pillar[ 1 ] : T.pts[ k * 3 + 1 ], name: T.name } ); } } );
-		d.sprints.forEach( ( S, i ) => it.push( { kind: 'sprint', i, id: S.id || 'sprint.' + i, x: S.a[ 0 ], z: S.a[ 1 ], name: S.name } ) );
+		d.sprints.forEach( ( S, i ) => S.train || it.push( { kind: 'sprint', i, id: S.id || 'sprint.' + i, x: S.a[ 0 ], z: S.a[ 1 ], name: S.name } ) );
 		( d.zones || [] ).forEach( ( Z, i ) => it.push( { kind: 'drift', i, id: Z.id, x: Z.start[ 0 ], z: Z.start[ 1 ], name: Z.name } ) );
 		for ( const q of it ) q.d = this.districtOf( q.x, q.z );
 		this.items = it;
@@ -916,7 +916,7 @@ export class Career {
 
 		const d = this.c.game.data;
 		if ( ! d || ! d.sprints.length ) return null;
-		const day = today(), h = seedOf( 'tr-daily-' + day ), i = h % d.sprints.length, car = STARTERS[ ( h >>> 8 ) % STARTERS.length ];
+		const day = today(), h = seedOf( 'tr-daily-' + day ), i = h % d.sprints.filter( q => ! q.train ).length, car = STARTERS[ ( h >>> 8 ) % STARTERS.length ];
 		const st = this.c.store.get( 'daily', {} ), mine = st.day === day ? st : { day, tries: 0, best: null };
 		return { day, id: 'daily.' + day.replace( /-/g, '' ), i, S: d.sprints[ i ], car, tries: mine.tries, best: mine.best, left: Math.max( 0, 3 - mine.tries ) };
 
