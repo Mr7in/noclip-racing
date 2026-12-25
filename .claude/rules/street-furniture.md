@@ -147,3 +147,7 @@ paths:
   none seen at the limit on Peterburi tee, Vana-Narva mnt, Randvere tee. A new pair is one row in `PAIRS`.
 - Size from two cameras on Tartu mnt (60 m apart): about 10 m high, arm 6.9 m, band 2.2 m, 1.2 m thick. Along the road at the measured place (Google's own pins agree within a few metres), across it the post's middle stands
   5.5 m outside the game's kerb, so the arm ends over the kerb. One body mesh and one word a gate, one clock texture for all, redrawn once a minute and only near one.
+
+## One number, one kind (25 Dec 2026)
+- The "pass this side" discs of 24 Dec took prop 32, the port's mesh fence: every metre of fence on Reidi tee and in the harbours (710 panels round 2300,-640) was a blue sign. They are
+  34 and 35 now; `node scripts/prop-ids-test.mjs` (in npm test) fails when a number of src/props.js is used twice. Next free: 36.

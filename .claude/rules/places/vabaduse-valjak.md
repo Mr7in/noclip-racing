@@ -94,3 +94,9 @@ Harju tänav kuni Raekoja platsini". His direct order for a landmark; the freeze
 - See `.claude/rules/place-constitution.md`, "Vabaduse väljak as the example". Every texture here is a file in public/tex/vabaduse; after changing a
   painter (`*Canvas` in vabaduse.js, vabaduse-park.js) run `python3 scripts/places/bake-tex.py`. The build stages are generators: put a `yield`
   between the parts of a new long stage. The car park takes its textures from `v.parkTex`.
+
+## Edges of the terrace, stairs, well and court (25 Dec 2026)
+- The court under the column had no north wall (it was taken for the stairs' side, a metre off): `WEDGE`, the sliver between, lies at the stairs' level (`ownY`), the wall stands.
+- The square's cover lays the 1 m cells an edge runs through in quarters (`rimCell`, `rimKind`, `rimY`): whole cells spiked down over the edge or were left out, the sea beside the walls.
+  A raised rim over the map's paving gets a stone edge. The court's floor asks `trenchY`, not `ownY` (a corner on the outline fell to 0).
+- `BASTION`'s low piece runs on to the high wall (145.2,350.5). places.py: longest step 13 ms. Frame at 230,340: tier 0 452 -> 454 calls, +0.6 % triangles; tier 4 505 -> 506, +0.5 %.

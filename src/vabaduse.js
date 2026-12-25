@@ -5,7 +5,7 @@ import { stagger, revealed } from './reveal.js';
 import { nextIdle, idleStep } from './idle.js';
 import { placeTex, bakeCheck } from './place-tex.js';
 import { rampY, parkY, inPark, ceilY, CEIL, parkClear, rampCells, rampOver, buildPark, floorCanvas, concreteCanvas, stoneCanvas, signCanvas } from './vabaduse-park.js';
-import { CHURCH_HULL, TERRACE, LAWN, PIT_Z0, pitY, inPoly, SQ_BB, SQ_PX, HARJU_W, BASTION, TER_Y, SQ_Y, WELL_Y, P2_Y, STAIRS, STAIRS2, ST2_P, WELL, TRENCH, ST_B, ST_N, ST_RUN, ST_D, PIT_X, PIT_S, STOP_EDGE, stopY, MASTS, pairs, OUT, HJ, ownY, coverCell, onHarju, inLawn } from './vabaduse-rules.js';
+import { CHURCH_HULL, TERRACE, LAWN, PIT_Z0, pitY, inPoly, SQ_BB, SQ_PX, HARJU_W, BASTION, TER_Y, SQ_Y, WELL_Y, P2_Y, STAIRS, STAIRS2, WEDGE, ST2_P, WELL, TRENCH, ST_B, ST_N, ST_RUN, ST_D, PIT_X, PIT_S, STOP_EDGE, stopY, MASTS, pairs, OUT, HJ, ownY, trenchY, rimKind, coverCell, onHarju, inLawn } from './vabaduse-rules.js';
 import { over as squareOver } from './vabaduse-rules.js';
 export { bastionWallGone, clearAt, ownAt } from './vabaduse-rules.js';
 
@@ -469,6 +469,27 @@ export class Vabaduse {
 
 	}
 
+	// does an edge of the terrace, a stair or a pit run through this 1 m cell?
+	rimCell( x, z ) {
+
+		if ( x < 154 || x > 197 || z < 278 || z > 346 ) return false;
+		const C = this.rimC || ( this.rimC = new Uint8Array( 44 * 69 ) ), n = ( z - 278 ) * 44 + x - 154; // asked several times: kept (1 no, 2 yes)
+		if ( C[ n ] ) return C[ n ] === 2;
+		const k = rimKind( x + 0.125, z + 0.125 ); C[ n ] = 1;
+		for ( let v = 0; v < 4 && C[ n ] === 1; v ++ ) for ( let u = 0; u < 4; u ++ ) if ( rimKind( x + 0.125 + u * 0.25, z + 0.125 + v * 0.25 ) !== k ) { C[ n ] = 2; break; }
+		return C[ n ] === 2;
+
+	}
+
+	// the cover's level beside those edges: a point past the edge takes the nearest level on the near side
+	rimY( x, z ) {
+
+		if ( ! rimKind( x, z ) ) return this.coverY( x, z );
+		for ( let r = 0.15; r < 2; r += 0.15 ) for ( let a = 0; a < 16; a ++ ) { const X = x + Math.cos( a * Math.PI / 8 ) * r, Z = z + Math.sin( a * Math.PI / 8 ) * r; if ( ! rimKind( X, Z ) ) return this.coverY( X, Z ); }
+		return this.coverY( x, z );
+
+	}
+
 	add( geo, mat, cast = true ) {
 
 		const m = new THREE.Mesh( geo, mat );
@@ -546,7 +567,7 @@ export class Vabaduse {
 
 		const [ x0, z0, x1, z1 ] = SQ_BB, P = [], I = [], U = [];
 		const nx = x1 - x0, nz = z1 - z0, idx = new Int32Array( ( nx + 1 ) * ( nz + 1 ) ).fill( - 1 );
-		const vert = ( i, j ) => {
+		const rims = [], vert = ( i, j ) => {
 
 			const k = j * ( nx + 1 ) + i;
 			if ( idx[ k ] < 0 ) { const x = x0 + i, z = z0 + j; idx[ k ] = P.length / 3; P.push( x, this.coverY( x, z ) + 0.035, z ); U.push( i / nx, 1 - j / nz ); }
@@ -557,14 +578,58 @@ export class Vabaduse {
 
 			for ( let i = 0; i < nx; i ++ ) {
 
-				if ( ! coverCell( x0 + i + 0.5, z0 + j + 0.5 ) ) continue;
+				const rim = this.rimCell( x0 + i, z0 + j );
+				if ( ! rim && ! coverCell( x0 + i + 0.5, z0 + j + 0.5 ) ) continue;
 				const a = vert( i, j ), b = vert( i + 1, j ), c = vert( i + 1, j + 1 ), d = vert( i, j + 1 );
+				if ( rim ) { rims.push( [ i, j ] ); continue; }
 				I.push( a, d, c, a, c, b );
 
 			}
 			if ( j % 24 === 23 ) yield;
 
 		}
+		yield;
+		// the cells an edge runs through (terrace, stairs, well, court): in quarters, each on the level of the side its middle is on. Whole cells either
+		// spiked down over the edge (a saw along the court) or were left out (the sea showed through beside the walls); Martin, 25 Dec 2026
+		const lay = ( x, z, y ) => { P.push( x, y + 0.035, z ); U.push( ( x - x0 ) / nx, 1 - ( z - z0 ) / nz ); return P.length / 3 - 1; }, q = 0.25;
+		// the raised lawn's own rim over the map's paving stood open underneath: a stone edge round the cover where it ends over the ground by the terrace
+		const E = [];
+		for ( let j = 279 - z0; j < 347 - z0; j ++ ) { if ( j % 12 === 11 ) yield; for ( let i = Math.max( 1, 155 - x0 ); i < 197 - x0; i ++ ) if ( ! this.rimCell( x0 + i, z0 + j ) && coverCell( x0 + i + 0.5, z0 + j + 0.5 ) ) for ( const [ di, dj, e, f ] of [ [ - 1, 0, [ 0, 0 ], [ 0, 1 ] ], [ 1, 0, [ 1, 1 ], [ 1, 0 ] ], [ 0, - 1, [ 1, 0 ], [ 0, 0 ] ], [ 0, 1, [ 0, 1 ], [ 1, 1 ] ] ] ) {
+
+			if ( this.rimCell( x0 + i + di, z0 + j + dj ) || coverCell( x0 + i + di + 0.5, z0 + j + dj + 0.5 ) ) continue;
+			const [ a, b ] = [ e, f ].map( v => { const k = vert( i + v[ 0 ], j + v[ 1 ] ) * 3; return [ P[ k ], P[ k + 1 ], P[ k + 2 ] ]; } ), c = [ b[ 0 ], b[ 1 ] - 2, b[ 2 ] ], d = [ a[ 0 ], a[ 1 ] - 2, a[ 2 ] ];
+			if ( Math.max( a[ 1 ] - this.base( a[ 0 ] + di, a[ 2 ] + dj ), b[ 1 ] - this.base( b[ 0 ] + di, b[ 2 ] + dj ) ) > 0.12 ) E.push( ...a, ...d, ...c, ...a, ...c, ...b );
+
+		} }
+		yield;
+		for ( let r = 0; r < rims.length; r ++ ) {
+
+			const X = x0 + rims[ r ][ 0 ], Z = z0 + rims[ r ][ 1 ];
+			for ( let v = 0; v < 4; v ++ ) for ( let u = 0; u < 4; u ++ ) {
+
+				const x = X + u * q, z = Z + v * q, C4 = [ [ x, z ], [ x, z + q ], [ x + q, z + q ], [ x + q, z ] ];
+				let k = rimKind( x + q / 2, z + q / 2 );
+				if ( k === 3 ) continue;
+				if ( k === 2 ) { // on a stair: only where its own end meets the cover on one level
+					const o = ownY( x + q / 2, z + q / 2 ), c = C4.find( ( [ a, b ] ) => { const n = rimKind( a, b ); return n < 2 && Math.abs( ( n ? ownY( a, b ) : this.rimY( a, b ) ) - o ) < 0.2; } );
+					if ( ! c ) continue;
+					k = rimKind( c[ 0 ], c[ 1 ] );
+				}
+				const [ a, d, c, b ] = C4.map( ( [ a, b ] ) => lay( a, b, k ? rimKind( a, b ) === 1 ? ownY( a, b ) : ownY( x + q / 2, z + q / 2 ) ?? TER_Y : this.rimY( a, b ) ) );
+				I.push( a, d, c, a, c, b );
+				if ( ! k ) for ( const [ dx, dz, e, f ] of [ [ - q, 0, a, d ], [ q, 0, c, b ], [ 0, - q, b, a ], [ 0, q, d, c ] ] ) { // the lawn's tip over the sliver beside the stairs
+
+					if ( ! inPoly( WEDGE, x + q / 2 + dx, z + q / 2 + dz ) ) continue;
+					const A = P.slice( e * 3, e * 3 + 3 ), B = P.slice( f * 3, f * 3 + 3 );
+					E.push( ...A, A[ 0 ], A[ 1 ] - 2, A[ 2 ], B[ 0 ], B[ 1 ] - 2, B[ 2 ], ...A, B[ 0 ], B[ 1 ] - 2, B[ 2 ], ...B );
+
+				}
+
+			}
+			if ( r % 12 === 11 ) yield;
+
+		}
+		if ( E.length ) { const eg = new THREE.BufferGeometry(); eg.setAttribute( 'position', new THREE.Float32BufferAttribute( E, 3 ) ); eg.computeVertexNormals(); this.add( eg, new THREE.MeshStandardMaterial( { color: 0xa9a394, roughness: 0.95, side: THREE.DoubleSide } ), false ); }
 		yield;
 		const g = new THREE.BufferGeometry();
 		g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) );
@@ -619,7 +684,7 @@ export class Vabaduse {
 		wall( STAIRS2[ 0 ], STAIRS2[ 1 ], 0.4 ); wall( STAIRS2[ 3 ], STAIRS2[ 2 ], 0.4 ); // the Harjumägi stairs' sides
 		yield;
 		// the trench: its far wall (with the inscription along its top), the square's side, the north end
-		ring( TRENCH, [ 0 ], [ 4, 5, 6, 7 ] ); // (its north edge is the stair's side; the hill's side is the bastion's limestone face)
+		ring( TRENCH, [], [ 4, 5, 6, 7 ] ); // (its north edge beside the stairs too: without a wall there one looked and drove under them; the hill's side is the bastion's limestone face)
 		this.add( G.build(), this.mats.granite ); this.add( Lm.build(), this.mats.lime );
 		const rm = this.add( R.build(), new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.15, metalness: 0.2, emissive: 0x303a40, transparent: true, opacity: 0.35, depthWrite: false } ), false );
 		rm.renderOrder = 2;
@@ -634,7 +699,7 @@ export class Vabaduse {
 			const s0 = - 0.4, s1 = 16.6;
 			const a = A( t0, s0 ), b = A( t0, s1 ), c = A( t1, s1 ), d = A( t1, s0 ), yb = y - ( TER_Y - SQ_Y ) / 21;
 			st.quad( [ a[ 0 ], y, a[ 1 ] ], [ d[ 0 ], y, d[ 1 ] ], [ c[ 0 ], y, c[ 1 ] ], [ b[ 0 ], y, b[ 1 ] ], C( 0xa4a6a8 ), [ [ 0, 0 ], [ 0, 0.5 ], [ 4, 0.5 ], [ 4, 0 ] ] );
-			st.quad( [ a[ 0 ], yb - 0.02, a[ 1 ] ], [ a[ 0 ], y, a[ 1 ] ], [ b[ 0 ], y, b[ 1 ] ], [ b[ 0 ], yb - 0.02, b[ 1 ] ], C( 0x86888b ), [ [ 0, 0 ], [ 0, 0.1 ], [ 4, 0.1 ], [ 4, 0 ] ] );
+			st.quad( [ a[ 0 ], yb - ( k ? 0.02 : 0.6 ), a[ 1 ] ], [ a[ 0 ], y, a[ 1 ] ], [ b[ 0 ], y, b[ 1 ] ], [ b[ 0 ], yb - ( k ? 0.02 : 0.6 ), b[ 1 ] ], C( 0x86888b ), [ [ 0, 0 ], [ 0, 0.1 ], [ 4, 0.1 ], [ 4, 0 ] ] );
 
 		}
 		yield;
@@ -670,7 +735,7 @@ export class Vabaduse {
 		const fl = new Geo();
 		for ( const Q of [ WELL, TRENCH ] ) for ( const [ A, B, Cc ] of tessellate( Q, 1.2 ) ) {
 
-			const v = p => [ p[ 0 ], ownY( p[ 0 ], p[ 1 ] ) + 0.03, p[ 1 ] ];
+			const v = p => [ p[ 0 ], ( Q === TRENCH ? trenchY( p[ 0 ], p[ 1 ] ) : WELL_Y ) + 0.03, p[ 1 ] ]; // (by the floor's own rule: a corner on the outline fell to the sea's level and tore the floor)
 			fl.tri( v( A ), v( Cc ), v( B ), Q === TRENCH ? C( 0xa39b86 ) : C( 0x34363a ) ); // (the court's floor is pale gravel)
 
 		}

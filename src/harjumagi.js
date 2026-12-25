@@ -6,6 +6,12 @@ import { X0, Z0, NX, NZ, R, CL, SM, cellOf, BL, CX, CZ, NEAR, SHOW, ownAt } from
 export { ownAt, clearAt, over, wallGone } from './harjumagi-rules.js';
 // the bastion's faces: lines the grid steps on (build.py FACES); a wall of our own stands on each, the grid's ragged faces there are not drawn
 const FACES = D.faces, onFace = ( x, z, r = 1.6 ) => { for ( let k = 0; k + 1 < FACES.length; k ++ ) { const ax = FACES[ k ][ 0 ], az = FACES[ k ][ 1 ], dx = FACES[ k + 1 ][ 0 ] - ax, dz = FACES[ k + 1 ][ 1 ] - az, t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / ( dx * dx + dz * dz ) ) ); if ( Math.hypot( x - ax - dx * t, z - az - dz * t ) < r ) return true; } return false; };
+// metres into the hill from the nearest face (negative: outside, at its foot)
+const depthIn = ( x, z ) => { let b = Infinity, s = 0; for ( let k = 0; k + 1 < FACES.length; k ++ ) { const ax = FACES[ k ][ 0 ], az = FACES[ k ][ 1 ], dx = FACES[ k + 1 ][ 0 ] - ax, dz = FACES[ k + 1 ][ 1 ] - az, t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / ( dx * dx + dz * dz ) ) ), d = Math.hypot( x - ax - dx * t, z - az - dz * t ); if ( d < b ) { b = d; s = Math.sign( ( dx * ( z - az ) - dz * ( x - ax ) ) * ( dx * ( D.centre[ 1 ] - az ) - dz * ( D.centre[ 0 ] - ax ) ) ); } } return b * s; };
+// the cells behind the walls' tops (the lidar has a sunken way there, 5 m deep): their steps are slopes, on the drawn ground and under the car alike
+const SOFT = new Uint8Array( NX * NZ ); for ( let k = 0; k < NX * NZ; k ++ ) if ( CL[ k ] ) { const d = depthIn( X0 + ( k % NX + 0.5 ) * R, Z0 + ( Math.floor( k / NX ) + 0.5 ) * R ); if ( d > 3 && d < 20 ) SOFT[ k ] = 1; }
+// how far along the faces' whole line a point is from its two open ends (m; negative: past an end), for the faces left out beside a wall
+const endRoom = ( x, z ) => { const e = ( a, b ) => { const L = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ); return ( ( x - a[ 0 ] ) * ( b[ 0 ] - a[ 0 ] ) + ( z - a[ 1 ] ) * ( b[ 1 ] - a[ 1 ] ) ) / L; }; const n = FACES.length; return Math.min( Math.hypot( x - FACES[ 0 ][ 0 ], z - FACES[ 0 ][ 1 ] ) < 20 ? e( FACES[ 0 ], FACES[ 1 ] ) : 99, Math.hypot( x - FACES[ n - 1 ][ 0 ], z - FACES[ n - 1 ][ 1 ] ) < 20 ? e( FACES[ n - 1 ], FACES[ n - 2 ] ) : 99 ); };
 function limeTex() {
 
 	const c = document.createElement( 'canvas' ); c.width = c.height = 256; const x = c.getContext( '2d' ); let s = 9; const rnd = () => ( s = ( s * 16807 ) % 2147483647 ) / 2147483647;
@@ -23,7 +29,7 @@ function lidarAt( x, z ) {
 
 	const k0 = cellOf( x, z ), y0 = SM[ k0 ];
 	const fx = ( x - X0 ) / R - 0.5, fz = ( z - Z0 ) / R - 0.5, i = Math.floor( fx ), j = Math.floor( fz ), a = fx - i, b = fz - j;
-	const h = ( ii, jj ) => { if ( ii < 0 || jj < 0 || ii >= NX || jj >= NZ ) return y0; const k = jj * NX + ii; return CL[ k ] && Math.abs( SM[ k ] - y0 ) < 1.5 ? SM[ k ] : y0; };
+	const h = ( ii, jj ) => { if ( ii < 0 || jj < 0 || ii >= NX || jj >= NZ ) return y0; const k = jj * NX + ii; return CL[ k ] && Math.abs( SM[ k ] - y0 ) < ( SOFT[ k0 ] && SOFT[ k ] ? 4 : 1.5 ) ? SM[ k ] : y0; };
 	return ( h( i, j ) * ( 1 - a ) + h( i + 1, j ) * a ) * ( 1 - b ) + ( h( i, j + 1 ) * ( 1 - a ) + h( i + 1, j + 1 ) * a ) * b;
 
 }
@@ -169,7 +175,8 @@ export class Harjumagi {
 				const v = [];
 				let edge = false;
 				for ( const [ a, b ] of [ [ ci - 1, cj - 1 ], [ ci, cj - 1 ], [ ci - 1, cj ], [ ci, cj ] ] ) { if ( own( a, b ) ) v.push( cy[ b * NX + a ] ); else { edge = true; v.push( vis( X0 + ci * R, Z0 + cj * R ) ); } }
-				if ( Math.max( ...v ) - Math.min( ...v ) < 2 ) return edge ? vis( X0 + ci * R, Z0 + cj * R ) : v.reduce( ( p, q ) => p + q, 0 ) / 4;
+				const soft = [ [ ci - 1, cj - 1 ], [ ci, cj - 1 ], [ ci - 1, cj ], [ ci, cj ] ].every( ( [ a, b ] ) => own( a, b ) && SOFT[ b * NX + a ] );
+				if ( Math.max( ...v ) - Math.min( ...v ) < ( soft ? 4 : 2 ) ) return edge ? vis( X0 + ci * R, Z0 + cj * R ) : v.reduce( ( p, q ) => p + q, 0 ) / 4;
 
 			} else {
 
@@ -239,11 +246,12 @@ export class Harjumagi {
 				} else { o0 = vis( x0, z0 ); o1 = vis( x1, z1 ); }
 				const dmax = Math.max( Math.abs( y0 - o0 ), Math.abs( y1 - o1 ) );
 				{ const up = y0 + y1 > o0 + o1; NX_ = up ? di : - di; NZ_ = up ? dj : - dj; } // toward the lower cell
-				if ( dmax < ( own( ii, jj ) ? 0.01 : 0.05 ) ) continue;
+				if ( dmax < 0.01 ) continue; // (0.05 at our edge left hairlines of sea along the hill)
 				if ( dmax > 0.45 ) {
 
-					if ( dmax > 1.5 && onFace( ( x0 + x1 ) / 2, ( z0 + z1 ) / 2 ) ) continue; // (the wall stands here)
-					if ( dmax > 1.2 && onFace( ( x0 + x1 ) / 2, ( z0 + z1 ) / 2, 14 ) ) continue; // (at a wall's foot or top: a spike of the old bank, not a bank)
+					const room = dmax > 1.2 ? endRoom( ( x0 + x1 ) / 2, ( z0 + z1 ) / 2 ) : 0; // (past a wall's end nothing hides the step: left out there, the sky showed through the hill and a car drove in; Martin, 25 Dec 2026)
+					if ( dmax > 1.5 && room > 0 && onFace( ( x0 + x1 ) / 2, ( z0 + z1 ) / 2 ) ) continue; // (the wall stands here)
+					if ( dmax > 1.2 && room > 6 && depthIn( ( x0 + x1 ) / 2, ( z0 + z1 ) / 2 ) < 0 && onFace( ( x0 + x1 ) / 2, ( z0 + z1 ) / 2, 14 ) ) continue; // (at a wall's foot: a spike of the old bank. Behind the top nothing is left out: the sea showed through the hill)
 					face( gP, null, null, x0, z0, x1, z1, y0, y1, o0, o1 ); // a bank: earth
 					if ( dmax > 0.7 ) face( sP, null, null, x0, z0, x1, z1, Math.max( y0, o0 ), Math.max( y1, o1 ), Math.min( y0, o0 ) - 0.3, Math.min( y1, o1 ) - 0.3 );
 
@@ -294,6 +302,31 @@ export class Harjumagi {
 
 			}
 			for ( const [ k, e ] of [ [ 0, 0 ], [ FACES.length - 2, 1 ] ] ) { const [ ax, az ] = FACES[ k ], [ bx, bz ] = FACES[ k + 1 ], L = Math.hypot( bx - ax, bz - az ), nx = - ( bz - az ) / L * TH, nz = ( bx - ax ) / L * TH, x = e ? bx : ax, z = e ? bz : az, g = ( o ) => this.groundAt( x + nx * o, z + nz * o ) ?? this.base( x + nx * o, z + nz * o ), lo = Math.min( g( 3 ), g( - 3 ) ) - 0.6, hi = Math.max( g( 3 ), g( - 3 ) ) + 0.55; quad( [ x - nx, lo, z - nz ], [ x + nx, lo, z + nz ], [ x + nx, hi, z + nz ], [ x - nx, hi, z - nz ], [ 0, lo / 2.6 ], [ 0.65, lo / 2.6 ], [ 0.65, hi / 2.6 ], [ 0, hi / 2.6 ] ); } // (the ends: closed)
+			// at each open end the wall turns into the hill, as far as the ground behind it is higher than beside it (the bank past the end is lower)
+			for ( const [ k, e ] of [ [ 0, 0 ], [ FACES.length - 2, 1 ] ] ) {
+
+				// (where the high ground's edge really runs behind the north-east end: north, not square to the face)
+				const A = FACES[ k + e ], B = FACES[ k + 1 - e ], L = Math.hypot( B[ 0 ] - A[ 0 ], B[ 1 ] - A[ 1 ] ), vx = ( A[ 0 ] - B[ 0 ] ) / L, vz = ( A[ 1 ] - B[ 1 ] ) / L;
+				let nx = - vz, nz = vx; if ( ( D.centre[ 0 ] - A[ 0 ] ) * nx + ( D.centre[ 1 ] - A[ 1 ] ) * nz < 0 ) { nx = - nx; nz = - nz; }
+				if ( e ) { nx = - 0.05; nz = - 0.9987; }
+				let ox = - nz, oz = nx; if ( ox * vx + oz * vz < 0 ) { ox = - ox; oz = - oz; } // o: out past the end
+				const sx = A[ 0 ] + ( e ? 0.9 : 0 ) * ox, sz = A[ 1 ] + ( e ? 0.9 : 0 ) * oz; // (outside the ragged edge of the high cells)
+				const g = ( x, z ) => this.groundAt( x, z ) ?? this.base( x, z );
+				const row = t => { const x = sx + nx * t, z = sz + nz * t, lo = Math.min( g( x + ox * 1.2, z + oz * 1.2 ), g( x + ox * 2.4, z + oz * 2.4 ) ), hi = Math.max( g( x - ox * 1.2, z - oz * 1.2 ), g( x - ox * 2.4, z - oz * 2.4 ) ); return [ x, z, lo - 0.6, Math.max( lo, hi ) + 0.55, hi - lo ]; };
+				const rows = [ row( - TH ) ]; for ( let t = 1 - TH; t < 16; t ++ ) { const q = row( t ); rows.push( q ); if ( q[ 4 ] < 2.6 && t > 3 ) break; }
+				for ( let q = 0; q < rows.length; q ++ ) if ( q < 4 ) rows[ q ][ 3 ] = Math.max( rows[ q ][ 3 ], row( 2.6 )[ 3 ] );
+				for ( let q = rows.length - 2; q >= 0; q -- ) rows[ q ][ 3 ] = Math.max( rows[ q ][ 3 ], rows[ q + 1 ][ 3 ] ); // (the top only falls away from the corner)
+				for ( let r = 1; r < rows.length; r ++ ) {
+
+					const p = rows[ r - 1 ], q = rows[ r ], t = r - TH;
+					const f = ( r, w, y ) => [ r[ 0 ] + ox * w, y, r[ 1 ] + oz * w ], S = 2.6, s0 = ( t - 1 ) / S, s1 = t / S;
+					for ( const w of [ 0.45, - 0.45 ] ) { quad( f( p, w, p[ 2 ] ), f( q, w, q[ 2 ] ), f( q, w, q[ 3 ] ), f( p, w, p[ 3 ] ), [ s0, p[ 2 ] / S ], [ s1, q[ 2 ] / S ], [ s1, q[ 3 ] / S ], [ s0, p[ 3 ] / S ] ); solid( f( p, w, p[ 2 ] ), f( q, w, q[ 2 ] ), f( q, w, q[ 3 ] ), f( p, w, p[ 3 ] ) ); }
+					quad( f( p, 0.45, p[ 3 ] ), f( q, 0.45, q[ 3 ] ), f( q, - 0.45, q[ 3 ] ), f( p, - 0.45, p[ 3 ] ), [ s0, 0 ], [ s1, 0 ], [ s1, 0.35 ], [ s0, 0.35 ] );
+					if ( r === rows.length - 1 ) quad( f( q, 0.45, q[ 2 ] ), f( q, - 0.45, q[ 2 ] ), f( q, - 0.45, q[ 3 ] ), f( q, 0.45, q[ 3 ] ), [ 0, q[ 2 ] / S ], [ 0.35, q[ 2 ] / S ], [ 0.35, q[ 3 ] / S ], [ 0, q[ 3 ] / S ] );
+
+				}
+
+			}
 			// the salient corners: a square pier closes the wedge the two walls leave
 			for ( let k = 1; k + 1 < FACES.length; k ++ ) {
 

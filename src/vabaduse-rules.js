@@ -9,7 +9,7 @@ export const SQUARE = [ 194.4, 285.3, 194.4, 283.0, 194.0, 280.4, 199.6, 280.3, 
 export const HARJU = [ 201.8, 280.3, 202.9, 228.6, 203.6, 222.9, 204.7, 214.3, 206.0, 203.6, 206.9, 190.7, 208.7, 175.2, 210.8, 161.4, 214.6, 146.7, 218.0, 135.1, 232.8, 100.5, 242.3, 80.1, 259.3, 38.7, 259.2, 22.7, 261.8, - 3.4, 266.4, - 29.6 ];
 export const HARJU_W = z => z < 36 ? 2.5 : 3.6; // half width of the setts: Kullassepa is a lane between houses
 // the Ingeri bastion's face west of the court, along the car park at its foot (OSM city_wall 48719924; top off the 1 m lidar: 22.3 to x 145, the hill's trees hide it further on: guess)
-export const BASTION = [ [ 168.0, 342.2, 22.3 ], [ 165.4, 337.4, 22.3 ], [ 147.5, 349.0, 22.4 ] ]; // (west of x 147 the face is 8..10 m high and src/harjumagi.js lays it from the lidar)
+export const BASTION = [ [ 168.0, 342.2, 22.3 ], [ 165.4, 337.4, 22.3 ], [ 145.2, 350.5, 22.6 ] ]; // (west of x 147 the face is 8..10 m high and src/harjumagi.js lays it from the lidar)
 export const bastionWallGone = ( x, z ) => { for ( let k = 1; k + 1 < BASTION.length; k ++ ) { const a = BASTION[ k ], c = BASTION[ k + 1 ], dx = c[ 0 ] - a[ 0 ], dz = c[ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz ) ) ); if ( Math.hypot( x - a[ 0 ] - dx * t, z - a[ 1 ] - dz * t ) < 5 ) return true; } return false; };
 export const TER_Y = 21.35, SQ_Y = 18.4, WELL_Y = 14.5, P2_Y = 21.9;
 export const TERRACE = [ [ 161.4, 310.3 ], [ 167.4, 289.2 ], [ 189.6, 288.9 ], [ 189.6, 298.4 ], [ 187.5, 297.8 ], [ 182.8, 313.6 ], [ 178.9, 312.4 ], [ 178.2, 315.0 ], [ 173.0, 313.6 ], [ 171.3, 313.1 ] ];
@@ -18,6 +18,8 @@ export const STAIRS = [ [ 194.2, 299.8 ], [ 191.7, 307.8 ], [ 189.4, 315.6 ], [ 
 // 2023 orthophoto: 26.8 x 4.8 m, three flights with landings at the lamp posts; 1 m lidar under the trees, Kaardipatrull mxmdzir1).
 // The map had a 2.4 m path on the sloping ground there. ST2_P: the profile along x (the bottom joins the square's cover, set in hook())
 export const STAIRS2 = [ [ 166.0, 280.8 ], [ 194.4, 280.6 ], [ 194.4, 285.4 ], [ 166.0, 285.6 ] ];
+// the sliver between the stairs' south side and the court's north wall: at the stairs' level (nothing laid it: the sea showed through; Martin, 25 Dec 2026)
+export const WEDGE = [ [ 182.8, 313.6 ], [ 189.4, 315.6 ], [ 181.8, 315.2 ] ];
 export const ST2_P = [ [ 166.0, 24.3 ], [ 167.6, 24.3 ], [ 175.6, 22.1 ], [ 179.6, 22.05 ], [ 181.8, 21.05 ], [ 185.6, 20.95 ], [ 187.2, 20.25 ], [ 189.2, 20.2 ], [ 194.4, 18.1 ] ];
 export const st2Y = x => { const P = ST2_P; if ( x <= P[ 0 ][ 0 ] ) return P[ 0 ][ 1 ]; for ( let k = 0; k + 1 < P.length; k ++ ) if ( x <= P[ k + 1 ][ 0 ] ) return P[ k ][ 1 ] + ( P[ k + 1 ][ 1 ] - P[ k ][ 1 ] ) * ( x - P[ k ][ 0 ] ) / ( P[ k + 1 ][ 0 ] - P[ k ][ 0 ] ); return P[ P.length - 1 ][ 1 ]; };
 export const WELL = [ [ 189.6, 288.9 ], [ 194.2, 288.9 ], [ 194.2, 299.8 ], [ 189.6, 298.4 ] ];
@@ -70,17 +72,21 @@ export const grow = ( poly, d ) => { const cx = poly.reduce( ( a, p ) => a + p[ 
 export const CHURCH_HULL = grow( hull( OUT ), 1.0 );
 
 // the places that lay their own ground
+// the court's floor (a plane sloping along the wall; its corners too, which lie on the outline, not in it)
+export function trenchY( x, z ) { const dx = RB[ 0 ] - RA[ 0 ], dz = RB[ 1 ] - RA[ 1 ], t = ( ( x - RA[ 0 ] ) * dx + ( z - RA[ 1 ] ) * dz ) / ( dx * dx + dz * dz ); return RA_Y + ( RB_Y - RA_Y ) * Math.max( 0, Math.min( 1, t * 1.6 ) ); }
 export function ownY( x, z ) {
 
 	if ( x < 155 || x > 196 || z < 280 || z > 345 ) return null;
 	if ( z < 286 && x > 165 && inPoly( STAIRS2, x, z ) ) return st2Y( x );
-	if ( inPoly( STAIRS, x, z ) ) { const t = ( ( x - ST_B[ 0 ] ) * ST_N[ 0 ] + ( z - ST_B[ 1 ] ) * ST_N[ 1 ] ) / ST_RUN; return SQ_Y + ( TER_Y - SQ_Y ) * Math.max( 0, Math.min( 1, t ) ); }
+	if ( inPoly( STAIRS, x, z ) || inPoly( WEDGE, x, z ) ) { const t = ( ( x - ST_B[ 0 ] ) * ST_N[ 0 ] + ( z - ST_B[ 1 ] ) * ST_N[ 1 ] ) / ST_RUN; return SQ_Y + ( TER_Y - SQ_Y ) * Math.max( 0, Math.min( 1, t ) ); }
 	if ( inPoly( TERRACE, x, z ) ) return TER_Y;
 	if ( inPoly( WELL, x, z ) ) return WELL_Y;
-	if ( inPoly( TRENCH, x, z ) ) { const dx = RB[ 0 ] - RA[ 0 ], dz = RB[ 1 ] - RA[ 1 ], t = ( ( x - RA[ 0 ] ) * dx + ( z - RA[ 1 ] ) * dz ) / ( dx * dx + dz * dz ); return RA_Y + ( RB_Y - RA_Y ) * Math.max( 0, Math.min( 1, t * 1.6 ) ); }
+	if ( inPoly( TRENCH, x, z ) ) return trenchY( x, z );
 	return null;
 
 }
+// whose ground a point is: 0 the square's (or the hill's), 1 the terrace's or the wedge's (the cover lies on them), 2 a floor of its own (stairs), 3 a pit's
+export const rimKind = ( x, z ) => x < 154 || x > 198 || z < 278 || z > 347 ? 0 : inPoly( WELL, x, z ) || inPoly( TRENCH, x, z ) ? 3 : inPoly( STAIRS, x, z ) || inPoly( STAIRS2, x, z ) ? 2 : inPoly( TERRACE, x, z ) || inPoly( WEDGE, x, z ) ? 1 : 0;
 // the square's cover: the 1 m cells of SQ_BB it is laid on (the square, the lawn, the cells the terrace and stairs touch; not the well, the trench, the
 // stairs or under the glass hall, they have their own floors). Kept once, for buildSquare, the car's ground and roads.js (`over`)
 export let COVER = null;

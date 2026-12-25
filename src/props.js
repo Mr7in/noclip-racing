@@ -211,9 +211,9 @@ export function models() {
 		face( Box( 0.065, 0.2, 0.004 ), 0xffffff, 0.115, 2.385, 0.08 ),
 		part( Box( 0.62, 0.62, 0.02 ), 0x9a9ea2, 0, 2.3, 0.035 ),
 	] ), 2.7, 0.08 ];
-	// which side to pass an obstacle on (blue discs with white arrows, Vienna D,2 / D,3; 24 Dec 2026, .claude/rules/viaducts.md rule 8): 32 either side
-	// (the gore before a ramp's rail end where the lanes part), 33 on the right. The arrows point down and out, as on the real discs.
-	for ( const [ t, sides ] of [ [ 32, [ - 1, 1 ] ], [ 33, [ 1 ] ] ] ) MODELS[ t ] = [ mergeGeometries( [
+	// which side to pass an obstacle on (blue discs with white arrows, Vienna D,2 / D,3; 24 Dec 2026, .claude/rules/viaducts.md rule 9): 34 either side
+	// (the gore before a ramp's rail end where the lanes part), 35 on the right (not 32: that is the port's fence above). The arrows point down and out, as on the real discs.
+	for ( const [ t, sides ] of [ [ 34, [ - 1, 1 ] ], [ 35, [ 1 ] ] ] ) MODELS[ t ] = [ mergeGeometries( [
 		part( Cyl( 0.04, 0.04, 2.3 ), POLE, 0, 1.15, 0 ),
 		face( new THREE.CircleGeometry( 0.35, 24 ), 0x1f5fbf, 0, 2.05, 0.048 ),
 		// (seen from the front +x is the viewer's right)

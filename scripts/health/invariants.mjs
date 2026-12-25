@@ -707,7 +707,7 @@ const edges = V => { let n = 0; for ( let j = 0; j < N - 1; j ++ ) for ( let i =
 	{ const rules = fs.readFileSync( path.join( ROOT, 'src', 'place-rules.js' ), 'utf8' ); // (24 Dec 2026: the hooks live in src/place-rules.js)
 		assert.match( rules, /\tover: [^\n]*freedomOver/, 'the square\'s cover is one of roads.over' );
 		assert.match( rules, /\toverSW: freedomOver,/, 'and of the raised pavements' ); }
-	assert.match( vab, /if \( ! coverCell\( x0 \+ i \+ 0\.5, z0 \+ j \+ 0\.5 \) \) continue;/, 'buildSquare lays the cells `over` names, no others' );
+	assert.match( vab, /if \( ! rim && ! coverCell\( x0 \+ i \+ 0\.5, z0 \+ j \+ 0\.5 \) \) continue;/, 'buildSquare lays the cells `over` names, no others' );
 	assert.match( vab, /at: \( x, z \) => coverCell\( x, z \)/, 'over.at is the cover\'s cells' );
 	assert.match( vab, /if \( me\.coverH && coverCell\( x, z \) \) \{ const c = me\.coverAt\( x, z \); if \( c === c \) return c; \}/, 'the car stands on the cover' );
 	assert.match( roads, /if \( swOver && swOver\( \( V\[ a \* 2 \]/, 'raised pavement triangles go under the cover' );

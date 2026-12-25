@@ -26,5 +26,13 @@ paths:
 - Checked: W.ground on a 0.5 m raster over the box (no NaN; top 37.0, rim 31.3, foot 19.4 against the lidar's 37, 31, 19.5), pictures of the north-east and south-west
   faces and from above (headless, by the builder). **Not done:** the west face looked at close, driven with the physics, FPS on a device, the draw count there (about
   9 000 cells = 18 000 triangles more within 600 m; not a layer tiers 0 and 2 leave out), an independent judge, pictures beside photos.
-- Open: steps of the raster that are not solid at the hill's north-west corner (x 0..6, z 246..250, 2..3 m) and by Komandandi tee; the top's plaza, kiosks and benches are
+- Open: the top's plaza, kiosks and benches are
   the map's; the tennis courts and the west of the hull untouched; the north slope to Komandandi tee is only as good as its cells (no wall line there).
+
+## Seen through and driven into (Martin, 25 Dec 2026: "Harjumäe bastionid paistavad läbi, korralik no-clip")
+- buildGround left out every step over 1.2 m within 14 m of a face ("a spike of the old bank"), on BOTH sides and past the walls' ends, drawn and solid alike. So beside
+  the north-east end (144.7,350.8) one looked and drove into the hill, and behind the wall's top (x 88..110, z 366..380, a 5 m deep sunken way on the lidar) the sea showed.
+- Now: left out only outside, at the foot (`depthIn` < 0) and 6 m+ from an open end (`endRoom`); `SOFT` cells (3..20 m behind a face) join up over steps to 4 m, in the drawn
+  ground and in `lidarAt` alike; a wing wall turns into the hill at each open end (at the north-east end north, where the high cells' edge runs).
+- Checked: rays at every 1.1 m+ step of W.ground over the hill and the terrace: 902 without a solid -> 539 (the rest are banks behind the walls and map walls elsewhere in the box);
+  driven with the physics at 54 km/h at the wall's end, the low wall and the high wall: it stops at each. Not done: a real device.

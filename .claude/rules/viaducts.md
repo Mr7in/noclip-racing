@@ -40,7 +40,7 @@ Not a source for an agent: Google Street View and Maps (Google's terms; claude/r
    1 or 4 is broken; do not fill it with a rule of its own.
 8. **Paint.** A solid edge line each side of ramp and deck, 0.45 m inside the kerb (hand-hatch.json `edge`); chevrons in the gore where a lane
    leaves for the ramp or joins from it (`tip`, `back` for a merge), where the orthophoto has them.
-9. **Signs.** Where a railing's end stands between lanes that part, a blue disc says which side to pass (props 32 either side, 33 right;
+9. **Signs.** Where a railing's end stands between lanes that part, a blue disc says which side to pass (props 34 either side, 35 right;
    roads.js `HAND_SIGNS`). Signs that a photo shows go up as the photo shows them; these two kinds go up by rule.
 10. **Cost.** Draw calls and triangles are counted at the place itself, gate.py with `PLACES` set to a point beside the ramp, on a build of main
     and one of the change. A point on the ramp is no measure when the change moves the car or the camera there (see below).
@@ -56,7 +56,7 @@ Not a source for an agent: Google Street View and Maps (Google's terms; claude/r
   both `wide` (a ghost takes the wider half width) and `nose`. The deck ways are not moved: the lane line jogs at the joint, the surface does not.
 - roads.js: `bank` walls (723 segments, 5.1 km map-wide) end at the kerb with the railing; `hold` 0.3 m; `bankAt` / `lim` in the raster.
 - Paint: edge lines on both ramps and both decks, chevrons in the exit gore (x -5008..-4978) and the merge gore (x -5014..-5001).
-- Signs: 32 at the up-ramp's north railing end, 33 at its south one.
+- Signs: 34 at the up-ramp's north railing end, 35 at its south one.
 - Measured: phys-drive -5268,1544,200: 24 drives through, 0 stuck / fell / off / air, 18 bumps of 0.1..0.27 m, all in the junction under the decks
   (as before). 2716,1356,150 (Ülemiste's walled ramps): 55 drives, 0 air. upright.py 2.1 m2. npm test.
 - Cost beside the ramp (-5050,1392), against main 068e2c59: tier 0 291 -> 290 calls, 469 658 -> 470 332 triangles (+0.14 %); tier 4 331 -> 328,

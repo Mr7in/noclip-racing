@@ -68,8 +68,8 @@ export const OVER_SINK = 0.15; // metres a street's ribbon lies under a module's
 export const PAVE_SINK = 0.06; // metres a service way's asphalt lies under a base map paved yard it crosses (invariants.mjs)
 // Signs put up by hand (type of src/props.js, x, z, yaw: the face looks that way): where a rail's end stands between lanes that part (viaducts.md rule 8)
 const HAND_SIGNS = [
-	[ 32, - 5034.3, 1394.3, 2.03 ], // Haabersti, the up-ramp's north rail end: through lanes pass on its right, the ramp's lane on its left
-	[ 33, - 5032.2, 1400.9, 2.03 ], // its south rail end: the ramp's lane passes on the right of it
+	[ 34, - 5034.3, 1394.3, 2.03 ], // Haabersti, the up-ramp's north rail end: through lanes pass on its right, the ramp's lane on its left
+	[ 35, - 5032.2, 1400.9, 2.03 ], // its south rail end: the ramp's lane passes on the right of it
 ];
 const STEEL_DECKS = [ [ - 5530, 1455, - 5150, 1770 ] ]; // Haabersti viaduct (Paldiski mnt over Rannamõisa tee / Ehitajate tee): Mapillary 2025..2026
 export const DROP_DECKS = [], LOW_RAIL = []; // LOW_RAIL: tests ( x, z ): a deck there has a kerb at its edge, its railing is drawn by hand (Pirita sild, src/landmarks.js)
@@ -5567,8 +5567,8 @@ export class Roads {
 			}
 
 			if ( this.clearAt && this.clearAt( x, z ) ) continue; // a place that lays its own ground (the Lauluväljak circuit)
-			// nothing but the signal poles and the hand signs of a gore (32, 33: HAND_SIGNS) stands in a lane: to the kerb, or left out (toKerb)
-			if ( type !== 2 && type !== 3 && type !== 32 && type !== 33 ) { const k = this.toKerb( x, z ); if ( k === null ) continue; if ( k ) { x = k[ 0 ]; z = k[ 1 ]; } }
+			// nothing but the signal poles and the hand signs of a gore (34, 35: HAND_SIGNS) stands in a lane: to the kerb, or left out (toKerb)
+			if ( type !== 2 && type !== 3 && type !== 34 && type !== 35 ) { const k = this.toKerb( x, z ); if ( k === null ) continue; if ( k ) { x = k[ 0 ]; z = k[ 1 ]; } }
 			let y = W.height( x, z );
 			// a lamp over water stands on the bridge deck (Pirita bridge's median lamps stood in the river)
 			if ( type === 1 && W.heightRaw( x, z ) < - 0.35 ) { const d = W.ground( x, z, y + 20 ); if ( d > y + 1.5 ) y = d; }
