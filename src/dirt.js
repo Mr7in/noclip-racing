@@ -322,7 +322,7 @@ export class Dirt {
 
 		} );
 		if ( ! b.isEmpty() ) { this.box.copy( b ); this.box.min.y = Math.max( 0, b.min.y ); U.uDirtBox.value.set( b.min.z, 1 / Math.max( 1, b.max.z - b.min.z ), 1 / Math.max( 0.4, Math.max( b.max.x, - b.min.x ) ), 1 / Math.max( 0.6, b.max.y ) ); }
-		this.screen.attach( car, new Set( [ ...wheels, ...never ] ) );
+		this.screen.attach( car, new Set( [ ...wheels, ...never ] ), z0 === null ? undefined : ( x, y, z ) => this.outer( x, y, z ) );
 		this.push();
 
 	}
@@ -339,7 +339,26 @@ export class Dirt {
 
 	// every frame, once the car stands where it is drawn (before that the dirt lagged a frame behind a fast car): the car's
 	// frames for the shader. seat: the camera is in the cabin
-	frame( seat = false ) { if ( this.car ) { this.car.root.updateMatrixWorld(); this.U.uDirtSeat.value = seat ? 1 : 0; this.U.uDirtInv.value.copy( this.car.root.matrixWorld ).invert(); this.U.uDirtBody.value.copy( this.car.body.matrixWorld ).invert(); this.wheelFrames(); this.screen.frame(); } }
+	frame( seat = false ) { if ( this.car ) { this.car.root.updateMatrixWorld(); this.U.uDirtSeat.value = seat ? 1 : 0; this.U.uDirtBody.value.copy( this.car.body.matrixWorld ).invert(); this.stick();  this.wheelFrames(); this.screen.frame(); } }
+
+	// is a point (body frame) on the outside of the car, by the skin hullOf measured? Within a cell each way, for a steep pane
+	outer( x, y, z ) {
+
+		const K = this.skin, cl = ( v, n ) => Math.max( 0, Math.min( n - 1, v ) ), z0 = this.U.uDirtCab.value.x, gz = Math.floor( ( z - z0 ) / LEN * HZ ), gy = cl( Math.floor( y / TOPY * HY ), HY ), gx = cl( Math.floor( Math.abs( x ) / TOPX * HX ), HX );
+		let top = 9, side = 9, back = 0;
+		for ( let k = - 1; k <= 1; k ++ ) { const c = cl( gz + k, HZ ); top = Math.min( top, K[ ( HY + gx ) * HW + c ] / 255 * TOPY ); side = Math.min( side, K[ cl( gy + k, HY ) * HW + c ] / 255 * TOPX ); back = Math.max( back, K[ cl( gy + k, HY ) * HW + HZ + gx ] / 255 * LEN ); }
+		return top - y < 0.07 || side - Math.abs( x ) < 0.07 || z - z0 - back < 0.07;
+
+	}
+
+	// where the pattern, the heights and the wash mask are read: the car's frame as the body sits at rest, carried by the body. It leans,
+	// dives and squats with the shell; taken off the root the paint moved and the dirt stayed where it was (Martin, 26 Dec 2026)
+	stick() {
+
+		const b = this.car.body, p = b.userData.p0 || b.position, m = this.U.uDirtInv.value.copy( this.U.uDirtBody.value ).elements;
+		m[ 12 ] += p.x; m[ 13 ] += p.y; m[ 14 ] += p.z;
+
+	}
 
 	// body frame -> each wheel's own turning frame (the shader's dirt on it goes round with it)
 	wheelFrames() {

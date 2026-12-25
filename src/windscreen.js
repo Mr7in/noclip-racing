@@ -17,6 +17,42 @@ const FULL = { 0: 900, 1: 14000, 2: 14000, 3: 2200, 4: 14000, 5: 1700, 6: 900, 7
 const HITS = { tree: 0.35, wood: 0.2, wall: 0.18, ground: 0.25 };
 const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
+// The two fans that wipe the most of a windscreen: points spread over the glass by area, a coarse search over where the blades turn and how
+// long they are, each swinging as far as it still finds glass. Returns [ pivot across, length, end angle, rest angle ] for each and the share wiped.
+const REST = 0.03;
+export function fit( pos, kind, s, y0, slope, hw, H ) {
+
+	const T = []; let sum = 0;
+	for ( let i = 0; i < kind.length; i += 3 ) {
+
+		if ( ! kind[ i ] ) continue;
+		const q = [ 0, 1, 2 ].map( k => [ pos[ ( i + k ) * 3 ] * s, ( pos[ ( i + k ) * 3 + 1 ] - y0 ) * slope ] );
+		sum += Math.abs( ( q[ 1 ][ 0 ] - q[ 0 ][ 0 ] ) * ( q[ 2 ][ 1 ] - q[ 0 ][ 1 ] ) - ( q[ 2 ][ 0 ] - q[ 0 ][ 0 ] ) * ( q[ 1 ][ 1 ] - q[ 0 ][ 1 ] ) ); T.push( [ sum, q ] );
+
+	}
+	const N = 400, P = [];
+	for ( let k = 0, t = 0; k < N; k ++ ) {
+
+		const at = ( k + 0.5 ) / N * sum; while ( t < T.length - 1 && T[ t ][ 0 ] < at ) t ++;
+		let u = ( k * 0.754877666 ) % 1, v = ( k * 0.569840291 ) % 1; if ( u + v > 1 ) { u = 1 - u; v = 1 - v; }
+		const [ a, b, c ] = T[ t ][ 1 ]; P.push( [ a[ 0 ] + u * ( b[ 0 ] - a[ 0 ] ) + v * ( c[ 0 ] - a[ 0 ] ), a[ 1 ] + u * ( b[ 1 ] - a[ 1 ] ) + v * ( c[ 1 ] - a[ 1 ] ) ] );
+
+	}
+	// one blade: which points it wipes
+	const fan = ( px, L ) => {
+
+		const near = P.map( ( [ x, y ] ) => { const dx = px - x; return Math.hypot( dx, y ) < L ? Math.atan2( y, dx ) : - 1; } ), an = near.filter( v => v > REST ).sort( ( p, q ) => p - q );
+		const end = Math.min( 2.3, ( an[ Math.floor( an.length * 0.99 ) ] || 1.6 ) + 0.02 );
+		return { f: [ px, L, end, REST ], on: near.map( v => v > REST && v < end ) };
+
+	};
+	const A = [], B = []; let best = null;
+	for ( const L of [ 0.94, 1.02, 1.1 ] ) { for ( let k = 0; k < 7; k ++ ) A.push( fan( hw * ( 0.2 + k * 0.09 ), H * L ) ); for ( let k = 0; k < 8; k ++ ) B.push( fan( hw * ( - 0.5 + k * 0.09 ), H * L ) ); }
+	for ( const a of A ) for ( const b of B ) { let n = 0; for ( let i = 0; i < N; i ++ ) if ( a.on[ i ] || b.on[ i ] ) n ++; const c = n / N - ( a.f[ 1 ] + b.f[ 1 ] ) / H * 0.02; if ( ! best || c > best.c ) best = { c, cover: n / N, A: a.f, B: b.f }; }
+	return best;
+
+}
+
 export class Screen {
 
 	constructor( dirt ) {
@@ -59,8 +95,8 @@ export class Screen {
 
 	}
 
-	// skip: subtrees that are not the shell (wheels, the steering wheel, a driver)
-	attach( car, skip ) {
+	// skip: subtrees that are not the shell (wheels, the steering wheel, a driver). outer( x, y, z ): does the point lie on the car's outside
+	attach( car, skip, outer = () => true ) {
 
 		if ( this.mesh ) { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh = null; }
 		this.has = false;
@@ -81,9 +117,11 @@ export class Screen {
 				if ( y < E.y - 0.34 || z > E.z + 1.7 ) continue;
 				n.subVectors( c, b ).cross( e.subVectors( a, b ) ); const s = n.length(); if ( s < 1e-8 ) continue;
 				n.divideScalar( s ); if ( n.z < 0 ) n.negate();
-				if ( n.y > 0.93 ) continue; // a sunroof, a clear panel on the roof (the i20's flag)
+				if ( n.y > ( z > E.z + 0.25 && n.z > 0.2 ? 0.98 : 0.93 ) ) continue; // a sunroof, a clear panel on the roof (the i20's flag)
 				// the windscreen: ahead of the eyes, leaning back, facing forward
 				const w = z > E.z + 0.2 && n.z > 0.2 && n.y > 0.12 && Math.abs( n.x ) < 0.75;
+				// the instruments' glass, a screen on the dash: the cabin stays clean. (A windscreen at the height of the eyes is one, whatever hangs over it: the F40's roof flap)
+				if ( ! ( w && y > E.y - 0.12 ) && ! outer( ( a.x + b.x + c.x ) / 3, y, z ) ) continue;
 				if ( w ) area += s / 2;
 				else if ( Math.abs( n.x ) < 0.3 && z > E.z ) continue; // panes across the cabin, lamps
 				for ( const v of [ a, b, c ] ) { pos.push( v.x, v.y, v.z ); kind.push( w ? 1 : 0 ); }
@@ -96,10 +134,10 @@ export class Screen {
 		const W = []; for ( let i = 0; i < kind.length; i ++ ) if ( kind[ i ] ) W.push( [ pos[ i * 3 ], pos[ i * 3 + 1 ], pos[ i * 3 + 2 ] ] );
 		const mid = W.filter( p => Math.abs( p[ 0 ] ) < 0.45 ), by = ( mid.length > 6 ? mid : W ).slice().sort( ( p, q ) => p[ 1 ] - q[ 1 ] ), lo = by[ Math.floor( by.length * 0.02 ) ], hi = by[ Math.floor( by.length * 0.98 ) ];
 		const hw = Math.max( ...W.map( p => Math.abs( p[ 0 ] ) ) ), rise = Math.max( 0.15, hi[ 1 ] - lo[ 1 ] ), H = Math.hypot( rise, hi[ 2 ] - lo[ 2 ] );
-		// two blades side by side, parked towards the passenger; the right-hand-drive cars the other way round
-		const s = Math.sign( E.x ) || 1, L = Math.min( H * 0.94, hw * 0.88 );
-		this.U.uWsBox.value.set( lo[ 1 ] - 0.01, H / rise, s, hw );
-		this.U.uWsA.value.set( hw * 0.66, L, 1.62, 0.12 ); this.U.uWsB.value.set( - hw * 0.12, L * 0.94, 1.75, 0.12 );
+		// two blades side by side, parked towards the passenger; the right-hand-drive cars the other way round. Their places are fitted to this glass
+		const s = Math.sign( E.x ) || 1, y0 = lo[ 1 ] - 0.05, F = fit( pos, kind, s, y0, H / rise, hw, H + 0.05 );
+		this.U.uWsBox.value.set( y0, H / rise, s, hw ); this.cover = F.cover;
+		this.U.uWsA.value.set( ...F.A ); this.U.uWsB.value.set( ...F.B );
 		const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( pos, 3 ) ); g.setAttribute( 'aWs', new THREE.Float32BufferAttribute( kind, 1 ) ); g.computeVertexNormals();
 		const mat = new THREE.MeshLambertMaterial( { color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: - 1, polygonOffsetUnits: - 2 } );
 		mat.name = 'windscreen_dirt';

@@ -1,4 +1,5 @@
 // Car washes and dirt: the list is sane and the dirt adds up as the scope says (npm test).
+import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { Dirt, FILM_CAP, SOFT, GLOSS_M } from '../src/dirt.js';
@@ -49,6 +50,11 @@ dirt.clean(); assert.equal( dirt.lvl, 0 ); assert.equal( mem.dirt1.a, undefined,
 dirt.setCar( 'c' ); dirt.bump( 'tree', 0.5 ); const tree = dirt.lvl; assert.ok( tree > 0.018 && tree < 0.03 && dirt.mud === tree, 'a tree at a middling hit: ' + tree );
 dirt.setCar( 'd' ); dirt.bump( 'metal', 0.5 ); assert.ok( dirt.lvl < tree / 2, 'a post leaves less than a tree' );
 dirt.setCar( 'e' ); dirt.bump( 'tree', 1 ); assert.ok( dirt.lvl > tree, 'harder: more' );
+// the dirt leans with the body: a point of the shell reads the same place of the pattern however the body rolls, dives or heaves
+{ const root = new THREE.Group(), body = new THREE.Group(); root.add( body ); root.position.set( 40, 3, - 7 ); root.rotation.y = 0.8; body.position.y = - 0.56; body.userData.p0 = body.position.clone();
+	const d = new Dirt( store ), pt = new THREE.Vector3( 0.8, 0.7, - 1.6 ), at = () => { d.frame(); return pt.clone().applyMatrix4( body.matrixWorld ).applyMatrix4( d.U.uDirtInv.value ); };
+	d.car = { root, body, wheels: [] }; const rest = at(); assert.ok( rest.distanceTo( pt.clone().add( body.position ) ) < 1e-6, 'at rest: the car frame, as the wash mask is laid out' );
+	body.rotation.set( 0.05, 0, 0.09 ); body.position.set( 0.04, - 0.61, 0.02 ); assert.ok( at().distanceTo( rest ) < 1e-6, 'leaning, diving: the dirt goes with the shell' ); }
 // the wipers (src/windscreen.js): they start by themselves, wipe the fans clean, stop; the corners keep their dirt; asphalt seldom needs them
 { const S = dirt.screen; dirt.setCar( 'w' ); S.has = true; let runs = 0, t = 0;
 	const go = ( km, surf ) => { runs = 0; for ( let m = 0; m < km * 1000; m += 0.4 ) { dirt.add( 0.4, surf ); if ( dirt.tick( 1 / 60 ) === 'start' ) runs ++; } return runs; };

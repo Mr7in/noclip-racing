@@ -202,3 +202,14 @@ white, not pink, blue and yellow."
   themselves still change colour with the stage.
 - Check: `python3 scripts/wash/hand.py OUT [key]` (steps the clock, so a slow renderer shows every moment).
 - Not done: glass takes no foam; no real phone, pad or GPU; the sound was not heard.
+
+### The dirt leans with the body (26 Dec 2026)
+The pattern was read in `car.root`'s frame, and the root does not roll or dive (src/bodymotion.js moves `car.body` under it), so the paint moved and the dirt
+stayed. `uDirtInv` is now the body's own frame shifted by its rest position (`stick()` in src/dirt.js): the same numbers as before at rest, so the
+wash mask, the box and the brushes are unchanged. Anything new that sticks to the shell reads `vDirtP` or `vDirtB`, never the root. Test: scripts/wash-test.mjs.
+
+### The wipers reach nearly the whole windscreen; no dirt on the instruments' glass (26 Dec 2026)
+- `fit()` in src/windscreen.js places both blades for each car's own glass (pivots, length, swing) by the share of it they wipe: 94..100 % on every car, small corners stay
+  dirty. The old fixed fans left about half. `cover` is printed by scripts/wash/layers.py.
+- Instrument covers and dash screens are see-through too and were taken for windows: below the eyes a pane counts only if it lies on the car's outside
+  (`dirt.outer()`, the skin of `hullOf`). Check a new car from the seat with a dirty screen (view `c`, `a: 0.9`).

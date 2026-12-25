@@ -13,14 +13,14 @@ scene.add( new THREE.HemisphereLight( 0xdfeaff, 0x505050, 1.8 ) ); const s = new
 const floor = new THREE.Mesh( new THREE.PlaneGeometry( 60, 60 ).rotateX( - Math.PI / 2 ), new THREE.MeshLambertMaterial( { color: 0x777777 } ) ); scene.add( floor );
 let car, d;
 window.load = async ( id, paint = 0 ) => { if ( car ) scene.remove( car.root ); const ok = await carModel( id ); car = buildCar( id, paint ); car.id = id; scene.add( car.root ); car.root.position.y = 0.56; car.root.updateMatrixWorld( true );
-	d = new Dirt( { get: ( k, x ) => x, set() {} } ); d.setCar( id ); const t = performance.now(); d.attach( car ); d.push(); d.frame(); return { ok, ms: performance.now() - t, screen: d.screen.has, tris: d.screen.mesh ? d.screen.mesh.geometry.attributes.position.count / 3 : 0 }; };
-// drives: [ [ km, surface ] .. ]; o: view 'f' 'r' 's' 'w' (front wheel) 'c' (the driver's eyes) 'g' (the glass); roll: wheel angle; om; k, dir, a, b, out: the wipers
+	d = new Dirt( { get: ( k, x ) => x, set() {} } ); d.setCar( id ); const t = performance.now(); d.attach( car ); d.push(); d.frame(); return { ok, ms: performance.now() - t, screen: d.screen.has, cover: d.screen.has ? Math.round( d.screen.cover * 100 ) : 0, tris: d.screen.mesh ? d.screen.mesh.geometry.attributes.position.count / 3 : 0 }; };
+// drives: [ [ km, surface ] .. ]; o: view 'f' 'r' 's' 'w' (front wheel) 'c' (the driver's eyes) 'g' (the glass); roll: wheel angle; lean, pitch: the body on its springs, radians; om; k, dir, a, b, out: the wipers
 window.shot = ( drives, view, o = {} ) => { d.clean(); d.screen.has = false; for ( const [ km, surf ] of drives ) for ( let m = 0; m < km * 1000; m += 10 ) d.add( 10, surf ); if ( o.dry ) d.wet = 0;
 	const S = d.screen; for ( const k of [ 'a', 'b', 'out', 'k', 'dir', 'wash' ] ) if ( o[ k ] !== undefined ) S[ k ] = o[ k ];
-	for ( const w of car.wheels ) w.spin.rotation.x = o.roll || 0; d.om.fill( o.om || 0 ); d.push(); car.root.updateMatrixWorld( true );
+	for ( const w of car.wheels ) w.spin.rotation.x = o.roll || 0; d.om.fill( o.om || 0 ); car.body.rotation.set( o.pitch || 0, 0, o.lean || 0 ); d.push(); car.root.updateMatrixWorld( true );
 	const e = car.steer ? car.steer.eye : new THREE.Vector3( 0.35, 1.1, - 0.2 ), w0 = car.wheels.reduce( ( a, w ) => w.pivot.position.x + w.pivot.position.z > a.x + a.z ? w.pivot.position : a, car.wheels[ 0 ].pivot.position );
 	const V = { f: [ [ 3.4, 1.6, 4.6 ], [ 0, 0.55, 0 ], 34 ], r: [ [ 3.6, 1.6, - 4.6 ], [ 0, 0.55, 0 ], 34 ], s: [ [ 5.6, 1.1, 0 ], [ 0, 0.55, 0 ], 36 ], w: [ [ w0.x + 1.6, w0.y + 0.25, w0.z + 0.5 ], [ w0.x, w0.y, w0.z ], 36 ], c: [ [ e.x, e.y, e.z ], [ e.x * 0.6, e.y - 0.08, e.z + 1 ], 70 ], g: [ [ 0.5, e.y + 0.7, e.z + 3.4 ], [ 0, e.y - 0.1, e.z + 0.5 ], 32 ] }[ view ];
-	const c = new THREE.PerspectiveCamera( V[ 2 ], W / H, 0.05, 100 ); c.position.copy( car.body.localToWorld( new THREE.Vector3( ...V[ 0 ] ) ) ); c.lookAt( car.body.localToWorld( new THREE.Vector3( ...V[ 1 ] ) ) );
+	const c = new THREE.PerspectiveCamera( V[ 2 ], W / H, 0.05, 100 ); c.position.copy( car.body.localToWorld( new THREE.Vector3( ...V[ 0 ] ) ) ); c.up.set( 0, 1, 0 ).applyQuaternion( car.body.getWorldQuaternion( new THREE.Quaternion() ) ); c.lookAt( car.body.localToWorld( new THREE.Vector3( ...V[ 1 ] ) ) );
 	d.frame( view === 'c' ); R.render( scene, c ); return R.domElement.toDataURL( 'image/jpeg', 0.88 ); };
 window.ready = true;
 </script>
