@@ -102,6 +102,7 @@ paths:
   ~100 m, Iru 85 of 3 627, three other interchanges 0..6 m; npm test.
 
 ## Traffic lights OSM maps where there are none (Kaardipatrull, 17 Dec 2026)
+- Junctions built from photos have their own lights and boards: signals.md.
 - Mark mxrrq5j7 (Martin, Harku, Rannamõisa tee roundabout south arm at -10093,599: "no traffic lights here, too many signs"):
   OSM tags the splitter islands' crossings `crossing=traffic_signals`, so prepare-extra put seven signal poles (prop 2, each with
   a blue crossing sign on top) round the ring. The 2023 photo and Martin: none.

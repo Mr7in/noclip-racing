@@ -72,6 +72,7 @@ import { Malls } from './malls.js';
 import { onShelter } from './chain-kit.js';
 import { Signs } from './signs.js';
 import { CityGates } from './citygates.js';
+import { Signals } from './signals.js';
 import { Harbour } from './harbour.js';
 import { Vanasadam, sadamTracks } from './vanasadam.js';
 import { Trollipark, trolliTracks, trolliKeepOut } from './trollipark.js';
@@ -768,6 +769,7 @@ const washRaw = { throttle: 0, steer: 0, handbrake: false, lookX: 0, lookY: 0 };
 const wash = new Wash( world, scene, { dirt, camera, warm: r => warmUp( r ), get audio() { return audio; }, t, get vehicle() { return vehicle; }, few: () => S.detail <= 1 ? 0.4 : S.detail === 2 ? 0.55 : 1, onDone: ( w, before, full, res ) => { if ( res ) track( 'coinwash', w.ch, [ 'none', 'bronze', 'silver', 'gold' ][ res.medal ], res.score ); game.washed( w, before, full, res ); } } );
 const malls = new Malls( world, scene ); // the big shopping centres, their roof decks, garages and underground car parks
 const signs = new Signs( world, scene ); // town signs and distance boards at the city limit
+const signals = new Signals( world, scene ); // the real junctions' lights and lane signs
 const cityGates = new CityGates( world, scene ); // the black LED gates where the main roads come into Tallinn
 const harbour = new Harbour( world, scene ); // quay decks and walls in the harbours
 const vanasadam = new Vanasadam( world, scene ); // Admirali sild and the gymkhana on the D-terminal yard
@@ -5864,7 +5866,7 @@ function trySpawn( dt ) {
 	structures.update( spawning.at.x, spawning.at.z );
 	fuel.update( spawning.at.x, spawning.at.z ); charge.update( spawning.at.x, spawning.at.z ); wash.update( spawning.at.x, spawning.at.z );
 	malls.update( spawning.at.x, spawning.at.z );
-	signs.update( spawning.at.x, spawning.at.z ); cityGates.update( 1, spawning.at.x, spawning.at.z );
+	signs.update( spawning.at.x, spawning.at.z ); cityGates.update( 1, spawning.at.x, spawning.at.z ); signals.update( 1, spawning.at.x, spawning.at.z );
 	harbour.update( spawning.at.x, spawning.at.z );
 	vanasadam.update( 0, spawning.at.x, spawning.at.z );
 	bussipark.update( 0, spawning.at.x, spawning.at.z ); trollipark.update( 0, spawning.at.x, spawning.at.z );
@@ -9776,7 +9778,7 @@ function frame( now ) {
 		structures.update( at.x, at.z );
 		fuel.update( at.x, at.z ); charge.update( at.x, at.z ); wash.update( at.x, at.z );
 		malls.update( at.x, at.z );
-		signs.update( at.x, at.z ); cityGates.update( dt, at.x, at.z );
+		signs.update( at.x, at.z ); cityGates.update( dt, at.x, at.z ); signals.update( dt, at.x, at.z );
 		harbour.update( at.x, at.z );
 		vanasadam.update( dt, at.x, at.z );
 		bussipark.update( dt, at.x, at.z ); trollipark.update( dt, at.x, at.z );

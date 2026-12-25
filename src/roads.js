@@ -1,3 +1,4 @@
+import { ownSignal } from './signals-rules.js';
 import YARD from './ulemiste-yard.json';
 import { ribbonMask, inMask, fullMask } from './ribbons.js';
 import { AreaGrid, layOnGrid } from './area-grid.js';
@@ -5540,7 +5541,7 @@ export class Roads {
 			let x = P[ k + 1 ], z = P[ k + 2 ];
 			let yaw = P[ k + 3 ];
 			if ( type === 3 ) { x -= Math.sin( yaw ) * 1.4; z -= Math.cos( yaw ) * 1.4; } // shelter sits back from the kerb
-			if ( type === 2 && NO_SIGNALS.some( r => x > r[ 0 ] && x < r[ 2 ] && z > r[ 1 ] && z < r[ 3 ] ) ) continue; // (NO_SIGNALS)
+			if ( type === 2 && ( ownSignal( x, z ) || NO_SIGNALS.some( r => x > r[ 0 ] && x < r[ 2 ] && z > r[ 1 ] && z < r[ 3 ] ) ) ) continue; // (NO_SIGNALS; a junction built from photos: signals.js)
 			if ( type === 5 && OPEN_SQUARES.some( r => x > r[ 0 ] && x < r[ 2 ] && z > r[ 1 ] && z < r[ 3 ] ) ) continue; // (OPEN_SQUARES)
 			// a bench stands along the nearest path or street and looks onto it (the map gives every bench yaw 0, so on a path that
 			// runs at a slant they stood askew; Martin, 13 Dec 2026)
