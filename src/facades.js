@@ -1,7 +1,7 @@
 import { REFL } from './carenv.js';
 import { fxPatch } from './streetfx.js';
 import * as THREE from 'three';
-import { uploadGradually, freeTexture } from './upload.js';
+import { uploadGradually, uploadPacked, freeTexture } from './upload.js';
 import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
@@ -190,9 +190,12 @@ export class Facades {
 			if ( ! n ) continue;
 			// decoded off the main thread; phones take the pages at half size
 			const k = Math.min( 1, this.maxTex / 2048 );
-			const img = await createImageBitmap( blob, k < 1 ? { resizeWidth: Math.round( 2048 * k ), resizeHeight: Math.max( 1, Math.round( ph * k ) ), resizeQuality: 'high' } : undefined );
+			// computers: packed in a worker, an eighth of the memory (upload.js uploadPacked); null where that cannot be had
+			let tex = this.renderer && ! this.lite ? await uploadPacked( this.renderer, blob, { width: k < 1 ? Math.round( 2048 * k ) : 0, height: k < 1 ? Math.max( 4, Math.round( ph * k / 4 ) * 4 ) : 0, next: nextIdle, alive: () => c.alive } ) : null;
+			if ( ! c.alive ) { if ( tex ) freeTexture( this.renderer, tex ); return; }
+			const img = tex ? null : await createImageBitmap( blob, k < 1 ? { resizeWidth: Math.round( 2048 * k ), resizeHeight: Math.max( 1, Math.round( ph * k ) ), resizeQuality: 'high' } : undefined );
 			await nextIdle(); // one page at a time, between the frames (idle.js)
-			if ( ! c.alive ) { if ( img.close ) img.close(); return; }
+			if ( ! c.alive ) { if ( tex ) freeTexture( this.renderer, tex ); else if ( img.close ) img.close(); return; }
 			const pos = new Int16Array( buf, posOff + v0 * 6, n * 3 ), uv = new Float32Array( buf, uvOff + v0 * 8, n * 2 ), reg = new Uint16Array( buf, regOff + v0 * 8, n * 4 );
 			const g = new THREE.BufferGeometry();
 			let scale = Q;
@@ -229,8 +232,7 @@ export class Facades {
 			}
 
 			g.computeBoundingSphere();
-			let tex;
-			if ( this.renderer ) {
+			if ( tex ) { /* packed */ } else if ( this.renderer ) {
 
 				// the photo goes to the graphics card a strip a frame with its mip levels made off the main thread (upload.js):
 				// a page in one go was 20..35 ms on the frame it first showed (8 Dec 2026)
@@ -238,6 +240,7 @@ export class Facades {
 				if ( img.close ) img.close();
 				if ( ! tex ) { g.dispose(); return; }
 				if ( ! c.alive ) { freeTexture( this.renderer, tex ); g.dispose(); return; }
+				tex.userData.bytes = 2048 * k * ph * k * 16 / 3;
 
 			} else {
 
@@ -291,6 +294,9 @@ export class Facades {
 		return { n: A.length, wait: med( 1 ), dist: med( 2 ), near: A.filter( r => r[ 3 ] && r[ 2 ] < 150 ).length, r: this.radius };
 
 	}
+
+	// the photo pages on the graphics card now: [ how many, MB ] (the `mem` event)
+	held() { let n = 0, b = 0; for ( const c of this.chunks.values() ) for ( const m of c.meshes ) { n ++; b += ( m.material.map && m.material.map.userData.bytes ) || 0; } return [ n, Math.round( b / 1e6 ) ]; }
 
 	drop( key, c ) {
 

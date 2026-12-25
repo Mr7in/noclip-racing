@@ -371,7 +371,7 @@ renderer.domElement.addEventListener( 'webglcontextlost', e => {
 
 	let last = 0; try { last = + sessionStorage.getItem( 'tr-gl-lost' ) || 0; sessionStorage.setItem( 'tr-gl-lost', Date.now() ); } catch { /* private mode */ }
 	const again = Date.now() - last < 120000;
-	let st = '', more = ''; try { st = ( bench.on ? 'bench ' + bench.state + ' ' + Math.round( bench.s || 0 ) + 'm' : 'game' ) + ' t' + S.detail + ' ' + innerWidth + 'x' + innerHeight + ' p' + renderer.info.programs.length + ' g' + renderer.info.memory.geometries + ' x' + renderer.info.memory.textures; } catch { /* lost before the game was up */ }
+	let st = '', more = ''; try { st = ( bench.on ? 'bench ' + bench.state + ' ' + Math.round( bench.s || 0 ) + 'm' : 'game' ) + ' t' + S.detail + ' ' + innerWidth + 'x' + innerHeight + ' p' + renderer.info.programs.length + ' g' + renderer.info.memory.geometries + ' x' + renderer.info.memory.textures + ' f' + facades.held().join( '/' ); } catch { /* lost before the game was up */ }
 	// (25 Dec 2026) blob10: place, km/h, the GPU's ms, the last long gap and how long ago, replay / menu / hidden, compiles going, the browser's words
 	try { const p = vehicle.pos, rs = revealStats(); more = `${ Math.round( p.x ) },${ Math.round( p.z ) } ${ Math.round( Math.abs( vehicle.speed ) * 3.6 ) }kmh g${ gpuTimer.ok ? gpuTimer.median().toFixed( 1 ) : '-' } gap${ Math.round( gapSeen.ms ) }@${ gapSeen.at ? Math.round( ( performance.now() - gapSeen.at ) / 1000 ) : '-' }s w${ rs[ 2 ] } dpr${ devicePixelRatio }${ replay ? ' replay' : '' }${ inMenu ? ' menu' : '' }${ document.hidden ? ' hidden' : '' }${ document.hasFocus() ? '' : ' nofocus' } `; } catch { /* the same */ }
 	track( 'gl', 'lost', st, Math.round( performance.now() / 1000 ), again ? 1 : 0, more + '| ' + ( e.statusMessage || '' ) ); telemetry.flush();
@@ -485,14 +485,14 @@ const ladder = new Ladder( [
 let ladT = 0, pauseDrawT = 0;
 // A long session's health, every two minutes of a tab in view (22 Dec 2026; Martin: fine at first, stutters badly after some
 // twenty minutes, "does the browser's memory fill up?"). Event `mem`: a = JS heap MB (Chrome only, else 0), b = g<geometries>
-// t<textures> p<programs> c<draw calls of the last frame> o<objects in the scene> d<DOM nodes>, n = minutes since the page
+// t<textures> p<programs> c<draw calls of the last frame> o<objects in the scene> d<DOM nodes> f<photo pages>/<MB of them>, n = minutes since the page
 // loaded, v = the tier. Headless, Kerge: all of these stand still over 10 minutes paused and over two benchmark laps.
 setInterval( () => {
 
 	if ( ! started || document.visibilityState === 'hidden' ) return;
 	let o = 0; scene.traverse( () => { o ++; } );
 	const m = renderer.info.memory, h = performance.memory ? Math.round( performance.memory.usedJSHeapSize / 1048576 ) : 0;
-	track( 'mem', String( h ), `g${ m.geometries } t${ m.textures } p${ renderer.info.programs.length } c${ renderer.info.render.calls } o${ o } d${ document.getElementsByTagName( '*' ).length }${ roads.bakeStore ? ` b${ roads.bakeStore.hit }/${ roads.bakeStore.miss }/${ roads.bakeStore.err }` : '' }${ paused ? ' P' : '' }`, Math.round( performance.now() / 60000 ), S.detail );
+	track( 'mem', String( h ), `g${ m.geometries } t${ m.textures } p${ renderer.info.programs.length } c${ renderer.info.render.calls } o${ o } d${ document.getElementsByTagName( '*' ).length }${ roads.bakeStore ? ` b${ roads.bakeStore.hit }/${ roads.bakeStore.miss }/${ roads.bakeStore.err }` : '' }${ ( f => ` f${ f[ 0 ] }/${ f[ 1 ] }` )( facades.held() ) }${ paused ? ' P' : '' }`, Math.round( performance.now() / 60000 ), S.detail );
 
 }, 120000 );
 const postFrag = ultra => `uniform sampler2D tSrc; varying vec2 vUv;

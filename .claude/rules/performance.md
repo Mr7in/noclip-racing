@@ -768,10 +768,19 @@ modules whose answers were closures made beside their meshes, with ( world, scen
   built game: both losses, back in the game after 112 s without a key. Events `gl | blocked`, `gl | none`, `gl | back`.
 - `gl | lost` carries blob10: place, km/h, the GPU's ms, the last gap over 250 ms and how long before, replay / menu / hidden / nofocus, compiles
   going, the browser's words. `error` carries the column and the whole message (a null read at main.js 680..1459 came twice today, not found).
-- **Why the context goes: still open.** Only his desktop has sent the event.
-  - Memory is unlikely: counted at the GL calls over ten places at Täis, 0.55 GB in a 960 x 400 window; at his size the 4x target adds ~0.4 GB.
-    He has 8. (Without most photo facades; they were not loaded in the test.)
-  - Not a heavy frame in the last case: 131 FPS, GPU 6.5 ms, then a gap of 1.5 s with no new programs, 28 s before.
-  - His chrome://gpu: driver 610.88 (32.0.16.1088), Windows build 26300, GPU process init 10.8 s, the RTX 4060 listed twice. NVIDIA's own
-    feedback thread for 610.88 has nvlddmkm errors with Chrome. The page was saved after Chrome had restarted, so the crash lines were gone.
-  - Next: Windows' Event Viewer, System, source nvlddmkm / Display at those minutes. Entries there = the driver was reset.
+- Why the context went: the next section.
+
+## Out of memory: the photo pages, now packed as BC1 (25 Dec 2026)
+- Two of Martin's Chrome crash files (chrome://crashes, 2 s before each `gl | lost`): the graphics process, `D3D11 create texture2d`,
+  CheckOutOfMemory, "Device removed reason: S_OK". So no driver reset (Windows' System log is empty at those minutes too): **out of memory**.
+  The process held 5.3 and 6.0 GB, 199 and 227 of its blocks between 8 and 64 MB.
+- What fills it: the photo pages of the houses, 2048 px wide RGBA with mip levels, 11..22 MB each. Counted from all 1933 packs: within reach at Täis
+  up to **208 pages, 3.25 GB** (chunk 2008_2383, the old town's edge), half of the chunks over 0.7 GB; Ultra 4.1 GB. That the blocks in the crash
+  files are these pages is read off their number and size, not proven one by one.
+- An earlier count here said 0.55 GB and "not memory": it was made on the dev server, where the photo packs do not load. **Measure memory on a build
+  through scripts/perf/serve.mjs, which passes /api on.**
+- Now (upload.js `uploadPacked`, bc1.js, bc1-worker.js): a page is decoded and packed as BC1 with its levels in two workers and goes up in one go.
+  1.9 MB a page instead of 17; the worst place about 0.4 GB. PSNR 38..39 dB on real pages, no difference seen at Vabaduse väljak.
+  About 0.2 s a page in the worker here; three times as many pages came in in the same time. Light levels, chips without S3TC (phones) and
+  any failure go the old way. `?nobc` is the old way for A/B. `mem` and `gl | lost` carry `f<pages>/<MB>`.
+- Not checked: a real graphics card, his desktop, Safari / Firefox.

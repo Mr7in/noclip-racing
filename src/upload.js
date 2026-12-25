@@ -64,6 +64,48 @@ export async function uploadGradually( renderer, img, { anisotropy = 8, next, al
 
 }
 
+// Photo pages packed as BC1 (25 Dec 2026): 2048 x 1548 is 17 MB as RGBA with its mip levels, 2.1 MB so. In the old town 208 pages
+// stand within reach at Täis, 3.25 GB: Chrome's graphics process ran out of memory and took the game down (performance.md, "Out of
+// memory: the photo pages"). Decoded and packed in two workers (src/bc1-worker.js), all levels ready. null = not on this device (phones'
+// chips have no BC1) or it failed: the caller goes the old way.
+let packers = null, packId = 0; const packWait = new Map();
+function s3tc( gl ) { const e = gl.getExtension( 'WEBGL_compressed_texture_s3tc_srgb' ); return e && typeof OffscreenCanvas !== 'undefined' && ! /[?&]nobc\b/.test( location.search ) ? e : null; }
+export async function uploadPacked( renderer, blob, { width = 0, height = 0, anisotropy = 8, next, alive = () => true } ) {
+
+	const gl = renderer.getContext(), st = renderer.state, x = s3tc( gl );
+	if ( ! x || packers === false ) return null;
+	if ( ! packers ) try {
+
+		packers = [ 0, 1 ].map( () => new Worker( new URL( './bc1-worker.js', import.meta.url ), { type: 'module' } ) );
+		for ( const w of packers ) {
+
+			w.onmessage = e => { const f = packWait.get( e.data.id ); packWait.delete( e.data.id ); if ( f ) f( e.data ); };
+			w.onerror = () => { packers = false; for ( const f of packWait.values() ) f( { error: 'worker' } ); packWait.clear(); };
+
+		}
+
+	} catch { packers = false; return null; }
+
+	const id = ++ packId, r = await new Promise( ok => { packWait.set( id, ok ); packers[ id & 1 ].postMessage( { id, blob, w: width, h: height } ); } );
+	if ( r.error ) return null;
+	await next();
+	if ( ! alive() ) return null;
+	const tex = gl.createTexture(), F = x.COMPRESSED_SRGB_S3TC_DXT1_EXT, a = aniso( gl );
+	st.bindTexture( gl.TEXTURE_2D, tex, gl.TEXTURE0 );
+	gl.texStorage2D( gl.TEXTURE_2D, r.levels.length, F, r.w, r.h );
+	gl.texParameteri( gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR );
+	gl.texParameteri( gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR );
+	gl.texParameteri( gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE );
+	gl.texParameteri( gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE );
+	if ( a ) gl.texParameterf( gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, Math.min( anisotropy, renderer.capabilities.getMaxAnisotropy() ) );
+	let bytes = 0;
+	r.levels.forEach( ( l, i ) => { gl.compressedTexSubImage2D( gl.TEXTURE_2D, i, 0, 0, Math.max( 1, r.w >> i ), Math.max( 1, r.h >> i ), F, l ); bytes += l.length; } );
+	const t = new THREE.ExternalTexture( tex );
+	t.userData.gl = tex; t.userData.bytes = bytes;
+	return t;
+
+}
+
 export function freeTexture( renderer, t ) {
 
 	if ( ! t || ! t.userData.gl ) return;
