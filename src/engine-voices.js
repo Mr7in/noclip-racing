@@ -88,6 +88,10 @@ export const VOICES = {
 	saab900: { layout: 'i4', seed: 902, turbo: true, pipes: [ { len: 2.5, fb: - 0.5, damp: 0.42 } ], rasp: 0.24, lp0: 470, lpRpm: 130, lpLoad: 800, whistle: 1.35, whoosh: 1.25, whF: 0.95, spool: 0.36, muffle: 170, bov: 1, bovType: 'chirp', pops: 0.45, intake: 0.28, gain: 1.05 },
 	// Golf R32: 3.2 VR6 24v, a deep hollow howl through two centre-less pipes, a burble on the overrun
 	golf4: { bias: 0.14, layout: 'vr6', seed: 32, intake: 0.4, intakeF: 430, intakeTone: 0.3, rasp: 0.16, lp0: 260, lpRpm: 115, gain: 0.95, pops: 0.2 },
+	// S54B32: the hardest-revving of BMW's straight sixes: six throttle plates right behind the headlamp, a metallic rasp over 5 000
+	m3e46: { bias: 0.14, layout: 'i6', seed: 54, intake: 0.6, intakeF: 620, intakeTone: 0.42, rasp: 0.34, lp0: 330, lpRpm: 145, pops: 0.28, gain: 1.02 },
+	// Ferrari's Dino 2.4 V6 with three twin-choke Webers just behind the driver's ears, two short open pipes: a hard bark, bangs on the lift
+	stratos: { bias: 0.14, layout: 'v6', seed: 246, pipes: TWO( 1.5, 1.6 ), res: [ [ 96, 1.4, 0.75 ], [ 230, 2, 0.5 ], [ 520, 2.6, 0.26 ], [ 1200, 3, 0.1 ] ], intake: 0.7, intakeF: 560, intakeTone: 0.45, rasp: 0.42, lp0: 400, lpRpm: 160, pops: 0.6, gain: 1.05 },
 	m3e36: { bias: 0.14, layout: 'i6', seed: 50, intake: 0.45, intakeF: 560, intakeTone: 0.35, rasp: 0.2, lp0: 320, lpRpm: 130, pops: 0.22 },
 	evo190: { layout: 'i4', seed: 190, intake: 0.45, intakeF: 580, intakeTone: 0.35, rasp: 0.25, lp0: 330, lpRpm: 135, pops: 0.22 },
 	rs2: { layout: 'i5', seed: 2, turbo: true, whistle: 1.1, whF: 0.95, spool: 0.4, muffle: 200, bov: 1, bovType: 'vta', rasp: 0.15, pops: 0.22 },

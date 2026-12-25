@@ -1,0 +1,71 @@
+/* The daily streak (src/streak.js): the strip on top of Avaleht and the day's card. Flat surfaces, yellow = earned / now, blue = the cars */
+#home .hub { grid-template-rows:auto minmax(0,1fr) auto; }
+#home .hpanels { grid-row:2; }
+#home .hub-tiles { grid-row:3; }
+#hub-streak { grid-column:1; grid-row:1; pointer-events:auto; }
+.sk { display:grid; grid-template-columns:15rem minmax(0,1fr) 17rem; align-items:center; gap:1.6rem; box-sizing:border-box; width:100%; padding:.7rem 1.43rem; text-align:left; cursor:pointer; color:var(--ui-ink); background:var(--ui-surface); border:1px solid var(--ui-line); border-left:4px solid var(--ui-focus); border-radius:var(--ui-r-md); font-family:var(--ui-body); }
+.sk:hover, .sk.focus { border-color:var(--ui-focus); }
+.sk-a, .sk-z { display:flex; flex-direction:column; gap:.2rem; min-width:0; }
+.sk-z { text-align:right; }
+.sk b { font:italic 700 2rem/1 var(--ui-display); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:.25em; }
+.sk-z b { font-size:1.57rem; }
+.sk small { font:500 1rem/1.2 var(--ui-body); color:var(--ui-ink-2); }
+.sk.got .sk-a small { color:var(--ui-good); }
+.sk-days { display:grid; grid-template-columns:repeat(30,minmax(0,1fr)); gap:.21rem; align-items:end; }
+.sk-d { position:relative; display:block; height:.86rem; background:var(--ui-surface-2); border-radius:2px; }
+.sk-d > i { display:none; font-style:normal; }
+.sk-d.m { background:var(--ui-collect); opacity:.75; }
+.sk-d.on { background:var(--ui-focus); opacity:1; }
+.sk-d.now:not(.on) { outline:2px solid var(--ui-focus); outline-offset:1px; }
+.sk .sk-days { padding-top:3.3rem; }
+.sk .sk-pic { position:absolute; bottom:1.1rem; left:50%; transform:translateX(-50%); width:5.6rem; height:3.1rem; object-fit:contain; }
+.sk-pic.q, .sk-np.q { display:grid; place-items:center; font:italic 700 2.2rem/1 var(--ui-display); color:var(--ui-collect-hi); }
+.sk .sk-d:last-child .sk-pic { left:auto; right:-.4rem; transform:none; }
+.sk .sk-d:last-child .sk-pic.q { width:2rem; }
+
+.sa-card.sk-card { width:min(54rem,100%); max-height:calc(100vh - 2rem); overflow-y:auto; }
+.sk-head { display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; }
+.sk-xp { font:italic 700 2.86rem/1 var(--ui-display); color:var(--ui-focus); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.sk-card .sk-days { grid-template-columns:repeat(10,minmax(0,1fr)); gap:.43rem; margin:1.3rem 0 1.1rem; align-items:stretch; }
+.sk-card .sk-d { height:3.7rem; border-radius:var(--ui-r-sm); background:var(--ui-surface-2); opacity:1; border:1px solid var(--ui-line); box-sizing:border-box; }
+.sk-card .sk-d.m { border-color:var(--ui-collect); }
+.sk-card .sk-d > i { display:block; position:absolute; left:.43rem; top:.29rem; font:600 1rem/1 var(--ui-mono); color:var(--ui-ink-2); }
+.sk-card .sk-d.on { background:var(--ui-focus); border-color:var(--ui-focus); }
+.sk-card .sk-d.on > i { color:#17181d; }
+.sk-card .sk-pic { position:absolute; right:.15rem; bottom:.1rem; width:78%; height:76%; object-fit:contain; }
+.sk-card .sk-pic.q { width:auto; right:.6rem; font-size:1.9rem; }
+.sk-card .sk-d.on .sk-pic.q { color:#17181d; }
+.sk-next { display:grid; grid-template-columns:10rem minmax(0,1fr); gap:1.2rem; align-items:center; padding:.9rem 1.1rem; background:var(--ui-surface); border:1px solid var(--ui-line); border-radius:var(--ui-r-md); }
+.sk-next > div { display:flex; flex-direction:column; gap:.4rem; min-width:0; }
+.sk-next b { font:600 1.71rem/1.05 var(--ui-display); }
+.sk-next small, .sk-say { font:500 1.07rem/1.35 var(--ui-body); color:var(--ui-ink-2); }
+.sk-np { width:10rem; height:5.6rem; object-fit:contain; }
+.sk-say { margin:.9rem 0 0; }
+.sk-won { display:grid; place-items:center; margin-top:.8rem; background:var(--ui-surface); border-radius:var(--ui-r-md); overflow:hidden; }
+.sk-big { width:min(26rem,90%); height:12rem; object-fit:contain; }
+@media (prefers-reduced-motion:no-preference) {
+	.sk-card.fresh .sk-d.now { animation:sk-stamp .5s .35s cubic-bezier(.2,1.6,.4,1) both; }
+	.sk-card.fresh .sk-big { animation:sk-drive .75s .3s cubic-bezier(.12,.8,.3,1) both; }
+	.sk:not(.got) .sk-d.now { animation:sk-call 1.8s ease-in-out infinite; }
+}
+@keyframes sk-stamp { from { transform:scale(2.1) rotate(-9deg); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes sk-drive { from { transform:translateX(-120%); } to { transform:none; } }
+@keyframes sk-call { 50% { background:var(--ui-focus); } }
+
+/* phones: upright two rows, sideways one low row without the pictures */
+body.nrw #home .hub { grid-template-rows:none; }
+body.nrw .sk { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.7rem 1rem; padding:.8rem 1rem; flex:none; }
+body.nrw .sk .sk-days { grid-column:1 / -1; grid-row:2; }
+body.nrw .sk b { font-size:1.6rem; } body.nrw .sk-z b { font-size:1.29rem; }
+body.nrw .sk .sk-pic { width:2.9rem; height:2rem; } body.nrw .sk .sk-days { padding-top:2.3rem; } body.nrw .sk .sk-pic.q { font-size:1.6rem; }
+body.nrw .sk-card { padding:1.1rem 1rem 0; }
+body.nrw .sk-card h3 { font-size:2rem; } body.nrw .sk-xp { font-size:2rem; }
+body.nrw .sk-big { height:8.6rem; } body.nrw .sk-card .sk-d { height:2.7rem; } body.nrw .sk-card .sk-days { margin:.8rem 0; }
+.sk-card .sa-acts { position:sticky; bottom:0; background:var(--ui-surface-low); padding:.7rem 0 1rem; margin-top:.4rem; }
+body.nrw .sk-card .sk-days { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.36rem; }
+body.nrw .sk-next { grid-template-columns:7rem minmax(0,1fr); } body.nrw .sk-np { width:7rem; }
+body.short .sk { flex:none; padding:.4rem 1rem; grid-template-columns:11rem minmax(0,1fr) 13rem; gap:1rem; }
+body.short .sk .sk-days { padding-top:0; } body.short .sk .sk-pic { display:none; }
+body.short .sk .ui-label { display:none; } body.short .sk b { font-size:1.29rem; }
+body.short .sk-card .sk-days { grid-template-columns:repeat(15,minmax(0,1fr)); margin:.6rem 0; } body.short .sk-card .sk-d { height:2.6rem; }
+body.short .sk-big { height:7rem; } body.short .sk-card { padding:1rem 1.4rem 0; }

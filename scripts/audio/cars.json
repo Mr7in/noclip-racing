@@ -382,5 +382,26 @@
   "cyl": 4,
   "source": "uses the sierra engine (2.0 turbo four); the engine voice is its own",
   "like": "sierra"
+ },
+ "m3e46": {
+  "q": [
+   "bmw m3 e46",
+   "bmw s54 engine",
+   "bmw m3",
+   "inline 6 engine"
+  ],
+  "cyl": 6,
+  "source": "uses the m3e36 engine (straight six); the engine voice is its own",
+  "like": "m3e36"
+ },
+ "stratos": {
+  "q": [
+   "lancia stratos",
+   "ferrari dino v6",
+   "v6 engine"
+  ],
+  "cyl": 6,
+  "source": "uses the zx engine (V6); the engine voice is its own",
+  "like": "zx"
  }
 }

@@ -177,6 +177,8 @@ Object.assign( DEFS, {
 	evo190: stand( 'coupe', { name: '190E Evo II', fixed: true, colors: [ 0x16181d ], accent: 0x111111, zR: - 2.4, zF: 2.03, axle: [ 1.28, - 1.385 ], track: 0.723, tyreR: 0.32, archR: 0.41, sill: 0.15, rim: 0x2a2b2e, spokes: 5, exhaust: [ [ 0.351, 0.251 ] ] } ),
 	// Polt's courier car: VW Golf R32 Mk4 (Deep Blue Pearl first, then the R32's other colours)
 	// the two towns' cars (Martin, 20 Dec 2026): Keila's Omega, Paldiski's Saab
+	m3e46: stand( 'coupe', { name: 'M3 E46', sit: 0.05, colors: [ 0x1f5fa8, 0xe8c51c, 0x9c1420, 0xb9bcc0, 0x111214, 0xf1f1ee ], accent: 0x111111, zR: - 2.342, zF: 2.15, axle: [ 1.37, - 1.361 ], track: 0.75, tyreR: 0.326, archR: 0.42, sill: 0.15, rim: 0xc3c7cc, spokes: 10, exhaust: [ [ 0.25, 0.23 ], [ 0.33, 0.23 ], [ - 0.25, 0.23 ], [ - 0.33, 0.23 ] ] } ),
+	stratos: stand( 'rally', { name: 'Stratos HF', fixed: true, sit: 0.047, colors: [ 0xf2f2f0 ], accent: 0x0a7a35, zR: - 1.72, zF: 2.1, axle: [ 1.24, - 0.94 ], track: 0.754, tyreR: 0.32, archR: 0.41, sill: 0.17, rim: 0xe2c21a, spokes: 5, exhaust: [ [ 0.355, 0.215 ], [ - 0.355, 0.215 ] ] } ),
 	omega: stand( 'coupe', { name: 'Omega 3000', colors: [ 0x0b0c10, 0xf1f1ee, 0x8f1220, 0xb9bcc0, 0x16264f ], accent: 0x111111, zR: - 2.424, zF: 2.17, axle: [ 1.24, - 1.49 ], track: 0.735, tyreR: 0.301, archR: 0.38, sill: 0.2, rim: 0xc3c7cc, spokes: 15, exhaust: [ [ 0.35, 0.25 ] ] } ),
 	saab900: stand( 'coupe', { name: 'Saab 900 Turbo 16S', colors: [ 0x3b3e43, 0x0a0a0b, 0x8c1518, 0xf1f1ee, 0xb9bcc0 ], accent: 0x111111, zR: - 2.64, zF: 2.052, axle: [ 1.01, - 1.507 ], track: 0.731, tyreR: 0.308, archR: 0.39, sill: 0.16, rim: 0xc3c7cc, spokes: 3, sit: 0.038, exhaust: [ [ 0.434, 0.245 ], [ 0.509, 0.245 ] ] } ),
 	golf4: stand( 'coupe', { name: 'Golf R32', colors: [ 0x14245e, 0xb9bcc0, 0x101114, 0xb3131b, 0xf1f1ee ], accent: 0x111111, zR: - 2.24, zF: 1.9, axle: [ 1.007, - 1.51 ], track: 0.75, tyreR: 0.318, archR: 0.39, sill: 0.14, rim: 0xc3c7cc, spokes: 14, sit: 0.055, exhaust: [ [ - 0.44, 0.22 ], [ 0.44, 0.22 ] ] } ),
@@ -265,6 +267,7 @@ export const carFixed = id => !! ( DEFS[ id ] && DEFS[ id ].fixed ); // livery a
 //   golf4   - "Volkswagen Golf MK4 1.6/1.9TDI/GTI/R32" by szymonpasterczyk734, CC BY 4.0; put together as the R32, tyres added
 //   omega   - "Opel Omega A 1986-1998" by szymonpasterczyk734, CC BY 4.0; put together as the 3000 (scripts/models/omega-prep.mjs)
 //   saab900 - "Saab 900 T16S Aero" by stefanvanderweele (3D Warehouse); prepared by scripts/models/saab900-prep.py (Aero rims built there)
+//   m3e46   - "BMW M3 E46" by MMC Works (Marcio Meireles), CC BY 4.0; stratos - "Lancia Stratos HF - Rally" by James Slater, CC BY 4.0
 //   XP cars (Sketchfab, downloadable): golf2 "1992 Volkswagen Golf GTI Mk2", m3e36 "1993 BMW M3 Coupe (E36)",
 //   evo190 "1990 Mercedes-Benz 190E 2.5-16 Evolution II", rs2 "1995 Audi RS2 Avant", m5e39 "2003 BMW M5 E39",
 //   supra "Toyota Supra MK4", delta "Lancia Delta HF Integrale Martini 1992", quattro "Audi Sport Quattro S1 Group B",
@@ -339,6 +342,7 @@ const PLATES = { rally: { f: [ 0.47, 1.882 ], r: [ 0.37, - 2.369, 0, 0.093 ] }, 
 	// XP cars, read off orthographic front and rear views with a 5 cm grid and ray-cast depth (Dec 2026)
 	// the R34's rear recess is cut for a short Japanese plate: the EU plate sits over it, low enough to leave the reversing lamps free
 	r34: { f: [ 0.505, 2.174, 0, 0 ], r: [ 0.465, - 2.447, 0, 0 ] },
+	m3e46: { f: [ 0.42, 2.142, 0, 0 ], r: [ 0.72, - 2.292, 0, 0.1 ] },
 	omega: { f: [ 0.4, 2.17, 0, 0.06 ], r: [ 0.735, - 2.347, 0, - 0.02 ] }, saab900: { f: [ 0.4, 2.042, 0, 0 ], r: [ 0.57, - 2.503, 0, 0 ] },
 	golf4: { f: [ 0.45, 1.897, 0, - 0.138 ], r: [ 0.4, - 2.197, 0, 0.221 ] }, golf2: { f: [ 0.43, 1.752, 0, - 0.012 ], r: [ 0.83, - 2.129, 0, 0.301 ] }, m3e36: { f: [ 0.34, 2.041, 0, 0.121 ], r: [ 0.758, - 2.242, 0, 0.102 ] }, rs2: { f: [ 0.43, 2.008, 0, - 0.014 ], r: [ 0.38, - 2.446, 0, - 0.109 ] },
 	m5e39: { f: [ 0.39, 2.239, 0, 0.035 ], r: [ 0.61, - 2.463, 0, 0.307 ] }, supra: { f: [ 0.41, 2.11, 0, 0.241 ], r: [ 0.565, - 2.308, 0, - 0.015 ] }, fiesta: { f: [ 0.53, 1.809 ], r: [ 0.756, - 2.007, 0, 0.074 ] } };
@@ -451,7 +455,7 @@ function plateTexture( text ) {
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
 // material of a model's cabin -> [ colour (null: its own), roughness ]
 const CABIN = { coupe: { interior: [ 0x1d1e21, 0.85 ] }, zx: { 'Material.015': [ 0x1c1d20, 0.85 ] }, sierra: { Interior1: [ 0x77787e, 0.95 ] }, quattro: { 'interior.084': [ 0x141416, 0.95 ] }, m3e36: { phong13: [ null, 0.75 ] }, rs2: { material_4: [ 0x6a6b70, 0.5 ] } };
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900' ] );
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900', 'm3e46', 'stratos' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};
@@ -1116,6 +1120,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		rally: [ 0.6, 0.725, 0.4, 0.08 ], touring: [ 0.69, 0.92, 0.09, 0.17 ], coupe: [ 0.56, 0.645, 0.27, 0.13 ], sierra: [ 0.6, 0.68, 0.32, 0.14 ],
 		porsche: [ 0.49, 0.55, 0.09, 0.07 ], evo: [ 0.56, 0.83, 0.34, 0.11 ], zx: [ 0.512, 0.813, 0.39, 0.05 ],
 		celica: [ 0.47, 0.76, 0.25, 0.14 ], r34: [ 0.57, 0.84, 0.35, 0.18 ], gryaris: [ 0.64, 0.99, 0.18, 0.15 ], f40: [ 0.567, 0.593, 0.14, 0.14 ],
+		m3e46: [ 0.62, 0.77, 0.2, 0.1 ], stratos: [ 0.65, 0.647, 0.18, 0.18 ],
 		omega: [ 0.68, 0.865, 0.19, 0.07 ], saab900: [ 0.59, 0.52, 0.38, 0.09 ], // saab900: sheet height + sit
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
@@ -1272,6 +1277,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		porsche: [ 0.565, 0.55, 0.05, 0.07 ], evo: [ 0.52, 0.92, 0.2, 0.05 ], zx: [ 0.222, 0.784, 0.12, 0.1 ], celica: [ 0.475, 0.77, 0.08, 0.05 ],
 		r34: [ 0.26, 0.566, 0.16, 0.06 ], gryaris: [ 0.585, 1.0, 0.06, 0.05 ], f40: [ 0.735, 0.3, 0.12, 0.05 ], golf2: [ 0.59, 0.88, 0.1, 0.07 ], golf4: [ 0.63, 0.725, 0.24, 0.05 ],
 		omega: [ 0.68, 0.625, 0.19, 0.04 ], saab900: [ 0.67, 0.585, 0.18, 0.035 ],
+		m3e46: [ 0.43, 0.785, 0.1, 0.02 ], stratos: [ 0.4, 0.647, 0.11, 0.045 ],
 		m3e36: [ 0.53, 0.82, 0.11, 0.05 ], evo190: [ 0.4, 0.655, 0.07, 0.1 ], rs2: [ 0.52, 0.7, 0.12, 0.08 ], m5e39: [ 0.52, 0.81, 0.12, 0.04 ],
 		supra: [ 0.3, 0.78, 0.07, 0.07 ], delta: [ 0.63, 0.67, 0.05, 0.05 ], quattro: [ 0.69, 0.8, 0.12, 0.08 ], pikes: [ 0.62, 0.62, 0.05, 0.06 ],
 		fiesta: [ 0.42, 0.84, 0.08, 0.05 ], cuda: [ 0.56, 0.795, 0.05, 0.08 ], batmobile: [ 0.88, 0.24, 0.08, 0.08 ], vandura: [ 0.78, 0.91, 0.09, 0.03 ],

@@ -21,7 +21,9 @@ import { Crates, CRATES } from './crates.js';
 import { Workshops, WORKSHOPS, shopKeepOut } from './workshops.js';
 import { ShopCard } from './shopcard.js';
 import { cloudCheck, cloudFlush } from './cloudsave.js';
-import { UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor, TOWNS, TLN_N, townOfCar, townOfToken, tlnCount, townCount, setTownTokens } from './badges.js';
+import { initStreak } from './streak.js';
+import { MILES as STREAK_MILES } from './streak-core.js';
+import { setStreakDays, streakFor, UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor, TOWNS, TLN_N, townOfCar, townOfToken, tlnCount, townCount, setTownTokens } from './badges.js';
 import { Secrets } from './secret.js';
 import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL, levelOfV1 } from './xp.js';
 import './menu.css';
@@ -297,12 +299,15 @@ function paintPlayer() {
 // A new player starts with four cars and the rest of the old garage comes in the first levels (badges.js EARLY); whoever
 // played before 7 Dec 2026 keeps everything (decided once per device; an account reset makes the device new again)
 { let st = store.get( 'starter', null ); if ( st === null ) { st = store.get( 'played', false ) ? 'legacy' : 'new'; store.set( 'starter', st ); } setNewPlayer( st === 'new' ); }
+let streak = null; // src/streak.js: the daily streak's strip and card (set with the hub)
 let hub = null; // src/hub.js: the home tiles, the career screen and the results screen (set once the Game exists)
 const xp = new Ledger( store, { gain: ( n, label, kind ) => { xpGain( n, label ); hub && hub.runGain( n, label, kind ); }, level: L => xpLevelUp( L ), changed: () => xpChanged() } );
 // secret cars (src/secret.js): what this device has found, read from the store until the Secrets object takes over
 setSecretCheck( id => ( store.get( 'secret1', [] ) || [] ).includes( id ) );
 // Polt's cars (badges.js POLT_CARS) open with the courier level, which the store keeps (career.js poltState)
 setPoltLevel( () => ( store.get( 'polt', null ) || {} ).lvl || 0 );
+// the daily streak's cars (src/streak-core.js) open from the furthest day the account reached; the last answer is kept with the session
+setStreakDays( () => account.user && account.streak ? account.streak.hi : 0 );
 // the full garage bought once (account.paid, see "Paid unlock" in .claude/rules/backend.md) opens every car but the secret ones
 // the XP curve got slower on 15 Dec 2026: a car a player had already opened by level under the old curve stays open
 // (store 'xpkeep': the level reached then, taken once on this device)
@@ -1738,10 +1743,10 @@ buildOpts( $( 'gopts' ), [ 'height', 'susp' ] );
 // the garage: every car on one grid, no groups to open (Martin, 9 Dec 2026: the cars were hidden in three tabs). Each card
 // says which progression it belongs to (from the start, the XP road with its level, the Tallinn badges with their count).
 // Order: the cars open from the start, then the XP road by level, then the badge cars by count.
-const groupOf = id => levelFor( id ) ? 'xp' : UNLOCKS.some( u => u.id === id ) ? 'badge' : townOfCar( id ) ? 'town' : poltFor( id ) ? 'polt' : SECRET_CARS.has( id ) ? 'secret' : 'own';
-const GORDER = { own: 0, xp: 1, badge: 2, town: 3, polt: 4, secret: 5 };
+const groupOf = id => levelFor( id ) ? 'xp' : UNLOCKS.some( u => u.id === id ) ? 'badge' : townOfCar( id ) ? 'town' : streakFor( id ) ? 'streak' : poltFor( id ) ? 'polt' : SECRET_CARS.has( id ) ? 'secret' : 'own';
+const GORDER = { own: 0, streak: 1, xp: 2, badge: 3, town: 4, polt: 5, secret: 6 };
 const garageCars = () => CAR_SPECS.filter( c => ! isHidden( c.id ) ).map( ( c, i ) => ( { id: c.id, i } ) )
-	.sort( ( a, b ) => ( GORDER[ groupOf( a.id ) ] - GORDER[ groupOf( b.id ) ] ) || ( levelFor( a.id ) - levelFor( b.id ) ) || ( needFor( a.id ) - needFor( b.id ) ) || a.i - b.i )
+	.sort( ( a, b ) => ( GORDER[ groupOf( a.id ) ] - GORDER[ groupOf( b.id ) ] ) || ( levelFor( a.id ) - levelFor( b.id ) ) || ( needFor( a.id ) - needFor( b.id ) ) || ( streakFor( a.id ) - streakFor( b.id ) ) || a.i - b.i )
 	.map( c => c.id );
 for ( const spec of CAR_SPECS ) {
 
@@ -1860,14 +1865,14 @@ function refreshUI() {
 		// the progression the car belongs to, on every card, open or not
 		const g = groupOf( id ), tk = b.querySelector( '.gtrk' );
 		tk.className = 'gtrk ' + g + ( open ? ' open' : '' );
-		tk.textContent = g === 'xp' ? `XP | ${t( 'level' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'town' ? `${townOfCar( id ).name} | ${townOfCar( id ).n}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
+		tk.textContent = g === 'xp' ? `XP | ${t( 'level' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'town' ? `${townOfCar( id ).name} | ${townOfCar( id ).n}` : g === 'streak' ? `${t( 'Seeria' )} | ${streakFor( id )} ${t( 'päeva' )}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
 		b.title = `${sp.name} | ${sp.hp} ${t( 'hj' )} | ${DRIVE[ sp.drive ]}`;
 		// the next car to open in its group shows how far it is
-		const T = townOfCar( id ), nextUp = ! open && ! poltFor( id ) && ( T ? true :  levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
+		const T = townOfCar( id ), sd = streakFor( id ), sN = account.user && account.streak ? account.streak.n : 0, nextUp = ! open && ! poltFor( id ) && ( T || sd ? true :  levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
 		const br = b.querySelector( '.ui-bar' );
 		br.style.visibility = nextUp ? '' : 'hidden';
 		br.classList.toggle( 'collect', ! levelFor( id ) );
-		if ( nextUp ) br.firstChild.style.width = Math.min( 100, ( levelFor( id ) ? xp.total / xpFor( levelFor( id ) ) : T ? townCount( tokenSet(), T ) / T.n : nF / needFor( id, nAll ) ) * 100 ) + '%';
+		if ( nextUp ) br.firstChild.style.width = Math.min( 100, ( levelFor( id ) ? xp.total / xpFor( levelFor( id ) ) : sd ? sN / sd : T ? townCount( tokenSet(), T ) / T.n : nF / needFor( id, nAll ) ) * 100 ) + '%';
 
 	}
 
@@ -1958,6 +1963,13 @@ function refreshUI() {
 		$( 'gl-txt' ).textContent = `Polt | ${L.name[ en ]} | ${Math.min( I.n, L.n )} / ${L.n} ${t( 'tellimust' )}`;
 		$( 'gl-bar' ).style.width = Math.min( 100, I.n / L.n * 100 ) + '%';
 		$( 'gl-sub' ).textContent = t( 'Polti kulleri auto. Vii kohale %n tellimust ja hoia kulleri reiting vähemalt %r tärni peal. Tellimuse saad, kui peatud söögikoha ees, või lehelt Sõida > Polt.' ).replace( '%n', L.n ).replace( '%r', ( L.rate || 0 ).toFixed( 1 ).replace( '.', en ? '.' : ',' ) );
+
+	} else if ( lockv && streakFor( vid ) ) {
+
+		const d = streakFor( vid ), n = account.user && account.streak ? account.streak.n : 0;
+		$( 'gl-txt' ).textContent = `${n} / ${d} ${t( 'päeva' )}`;
+		$( 'gl-bar' ).style.width = Math.min( 100, n / d * 100 ) + '%';
+		$( 'gl-sub' ).textContent = t( account.user ? 'Ava mäng iga päev. 30 päeva seerias saad selle auto %n. päeval.' : 'Logi sisse ja ava mäng iga päev. 30 päeva seerias saad selle auto %n. päeval.' ).replace( '%n', d );
 
 	} else if ( lockv && townOfCar( vid ) ) {
 
@@ -2167,7 +2179,7 @@ function focusContent() {
 	const scr = document.querySelector( '#menu .screen.on' );
 	if ( ! scr ) return moveFocus( 0 );
 	const list = [ ...scr.querySelectorAll( '.nav' ) ].filter( isShown );
-	const el = menuView === 'garage' ? scr.querySelector( '.gcard[aria-pressed=true]' ) : list.find( e => e.getAttribute( 'role' ) !== 'tab' ) || list[ 0 ];
+	const el = menuView === 'garage' ? scr.querySelector( '.gcard[aria-pressed=true]' ) : list.find( e => e.getAttribute( 'role' ) !== 'tab' && e.id !== 'hub-streak' ) || list[ 0 ]; // Enter on a fresh menu drives, it does not open the streak
 	focusOn( el );
 
 }
@@ -2734,6 +2746,7 @@ function showView( v, o = {} ) {
 	if ( v === 'boards' ) buildBoards();
 	if ( v === 'home' ) paintHomePanels();
 	if ( v === 'home' && hub ) hub.home();
+	if ( v === 'home' && streak ) { streak.strip( $( 'hub-streak' ) ); streak.check(); }
 	if ( v === 'career' && hub ) setCareerTab( o.tab || 'main' );
 	if ( v === 'emblem' ) emblemEd.open();
 	if ( v !== 'garage' ) garageFromDrive = false;
@@ -3634,10 +3647,10 @@ function setAcMode( m, focus ) {
 
 const acBusy = on => { for ( const id of [ 'ac-in', 'ac-up', 'ac-gok', 'ac-google' ] ) $( id ).disabled = on; };
 for ( const id of [ 'ac-user', 'ac-mail', 'ac-pass' ] ) $( id ).onkeydown = e => { if ( e.code === 'Enter' || e.code === 'NumpadEnter' ) { e.stopPropagation(); e.preventDefault(); $( acMode === 'name' ? 'ac-gok' : acMode === 'up' ? 'ac-up' : 'ac-in' ).click(); return; } fieldKey( e ); };
-$( 'ac-in' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'in' ) { setAcMode( 'in', 'ac-mail' ); return refreshAccount(); } acBusy( true ); try { await account.signIn( $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
+$( 'ac-in' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'in' ) { setAcMode( 'in', 'ac-mail' ); return refreshAccount(); } acBusy( true ); try { await account.signIn( $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); streak && resetReady.then( () => streak.check() ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-up' ).onclick = async () => { if ( ! account.enabled ) return refreshAccount(); if ( acMode !== 'up' ) { setAcMode( 'up', 'ac-user' ); return refreshAccount( t( 'Vali kasutajanimi, kirjuta e-post ja salasõna ning vajuta Loo konto.' ) ); } acBusy( true ); try { const r = await account.signUp( $( 'ac-user' ).value, $( 'ac-mail' ).value.trim(), $( 'ac-pass' ).value ); $( 'ac-pass' ).value = ''; setAcMode( 'in' ); refreshAccount( r === 'confirm' ? t( 'Saatsime sulle kinnituskirja. Ava kiri ja kinnita oma e-post.' ) : undefined ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-google' ).onclick = async () => { acBusy( true ); refreshAccount( t( 'Viime sind Google\'isse…' ) ); if ( ! await account.googleStart() ) { acBusy( false ); refreshAccount( t( 'Google\'iga sisselogimine ei õnnestunud. Proovi uuesti.' ) ); } };
-$( 'ac-gok' ).onclick = async () => { acBusy( true ); try { await account.googleName( $( 'ac-user' ).value ); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
+$( 'ac-gok' ).onclick = async () => { acBusy( true ); try { await account.googleName( $( 'ac-user' ).value ); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); streak && resetReady.then( () => streak.check() ); } catch ( e ) { refreshAccount( e.message ); } acBusy( false ); };
 $( 'ac-gno' ).onclick = () => { account.googleCancel(); $( 'ac-user' ).value = ''; setAcMode( 'in' ); refreshAccount(); };
 $( 'ac-rename' ).onkeydown = e => { if ( e.code === 'Enter' || e.code === 'NumpadEnter' ) { e.stopPropagation(); e.preventDefault(); $( 'ac-rnok' ).click(); return; } fieldKey( e ); };
 $( 'ac-rnok' ).onclick = async () => {
@@ -3649,7 +3662,7 @@ $( 'ac-rnok' ).onclick = async () => {
 	catch ( e ) { refreshAccount( e.message ); account.me().then( () => refreshAccount( e.message ) ); }
 
 };
-$( 'ac-off' ).onclick = () => { cloudFlush(); account.signOut(); refreshAccount(); if ( ! carOpen( S.car ) ) selectCar( CAR_SPECS.find( c => carOpen( c.id ) ).id ); refreshUI(); };
+$( 'ac-off' ).onclick = () => { cloudFlush(); account.signOut(); refreshAccount(); streak && streak.strip( $( 'hub-streak' ) ); if ( ! carOpen( S.car ) ) selectCar( CAR_SPECS.find( c => carOpen( c.id ) ).id ); refreshUI(); };
 $( 'ac-glink' ).onclick = async () => {
 
 	const b = $( 'ac-glink' ); b.disabled = true;
@@ -3672,7 +3685,7 @@ account.fromLink().then( r => {
 	if ( r === 'linked' ) { showView( 'settings', { tab: 'acct' } ); refreshAccount( t( 'Google\'i konto on seotud. Nüüd saad sisse logida ka Google\'iga.' ) ); return; }
 	if ( r === 'name' ) { $( 'ac-user' ).value = account.pending.suggest; setAcMode( 'name' ); showView( 'settings', { tab: 'acct' } ); setAcMode( 'name', 'ac-user' ); refreshAccount( '' ); return; }
 	refreshAccount( typeof r === 'string' ? r : undefined );
-	if ( r === true ) { resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); }
+	if ( r === true ) { resetReady = account.me().then( j => { checkReset( j ); refreshAccount(); paidSeen(); } ); syncRecords(); openSignAsk( 'welcome' ); streak && resetReady.then( () => streak.check() ); }
 	else if ( typeof r === 'string' ) showView( 'settings', { tab: 'acct' } );
 
 } );
@@ -6884,6 +6897,22 @@ hub = initHub( { ach: () => ach, achBadge, achName: n => achName( ACH_BY.get( n 
 	setupLine: () => [ 'height', 'susp' ].map( k => { const o = OPTS[ k ]; return o ? `${t( o.label )}: ${t( o.names[ o.values.indexOf( o.get() ) ] ?? '' )}` : ''; } ).filter( Boolean ).join( ' | ' ),
 	career: () => career, boonus: () => boonus, startDaily: () => { if ( ! career.dailyOf() || career.dailyOf().left <= 0 ) return; startGame(); career.startDaily(); } } );
 
+// ---------- the daily streak (src/streak.js, 26 Dec 2026): the strip on top of Avaleht and the day's card ----------
+{
+
+	const ld = $( 'loading' ), shut = e => ! e || ! e.getClientRects().length || getComputedStyle( e ).visibility === 'hidden' || getComputedStyle( e ).opacity === '0';
+	streak = initStreak( { account, xp, specOf, peekCar, audio, track, signIn: () => openSignAsk( 'ask' ), closeCard: closeSignAsk,
+		ready: () => inMenu && menuView === 'home' && shut( ld ) && $( 'signask' ).hidden && ! $( 'buy' ).classList.contains( 'on' ) && document.visibilityState === 'visible',
+		openCard: ( card, acts ) => { const box = $( 'signask' ); saPrev = document.querySelector( '.nav.focus' ); box.innerHTML = ''; box.append( card ); box.hidden = false; box.onclick = e => { if ( e.target === box ) closeSignAsk(); }; focusOn( acts.querySelector( 'button' ) ); },
+		// the day's card tells of its car: no second notice for it
+		changed: () => { for ( const m of STREAK_MILES ) if ( m.car && carOpen( m.car ) && ! shownUnlocks.has( m.car ) ) { shownUnlocks.add( m.car ); track( 'unlock', m.car, 'streak' ); store.set( 'unlocksShown', [ ...shownUnlocks ] ); } refreshUI(); streak.strip( $( 'hub-streak' ) ); } } );
+	streak.strip( $( 'hub-streak' ) );
+	resetReady.then( () => streak.check() );
+	addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'visible' && inMenu ) streak.check(); } );
+	setInterval( () => { if ( inMenu && menuView === 'home' && document.visibilityState === 'visible' ) streak.check(); }, 60000 ); // midnight in the open menu
+
+}
+
 // ---------- the career (src/career.js): districts, the next goal, onboarding, food, courier, street records, daily drive ----------
 kindCSS();
 const beaconLabels = new BeaconLabels( $( 'hud' ) || document.body );
@@ -7279,7 +7308,7 @@ if ( new URLSearchParams( location.search ).get( 'paid' ) ) {
 let shownParts = null, firstParts = false;
 function checkUnlocks() {
 
-	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ), ...TOWNS.map( T => T.car ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
+	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ), ...TOWNS.map( T => T.car ), ...STREAK_MILES.map( m => m.car ).filter( Boolean ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
 	// a wheel that opened (tuning.js): one line at the top. What is open the first time this runs is not news.
 	// (a save from before the aero and engine parts knows none of them: what is open then is not news either)
 	if ( ! shownParts ) { shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) ); firstParts = ! [ ...AERO.map( a => a.id ), ...ENGINE_IDS, 'duck' ].some( id => shownParts.has( id ) ); }

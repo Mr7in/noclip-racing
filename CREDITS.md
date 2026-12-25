@@ -230,6 +230,8 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
 - Drivable cars: "Ford Sierra Cosworth RS500" by TheTallOne, https://sketchfab.com/3d-models/ford-sierra-cosworth-rs500-4ce93fca01c2461fa27a6dcab7b01aaf
   and "Porsche 911 (930) Turbo 1975" by Lexyc16, https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136
   (prepared with scripts/models/build-cars.mjs)
+- Drivable cars: "BMW M3 E46" by MMC Works (Márcio Meireles, CC BY 4.0), https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497
+- Drivable cars: "Lancia Stratos HF - Rally - Alitalia Livery" by James Slater (CC BY 4.0; sponsor marks removed), https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547
 - Drivable cars: "Opel Omega A 1986-1998" by szymonpasterczyk734 (CC BY 4.0), https://sketchfab.com/3d-models/opel-omega-a-1986-1998-5d4997cd8c804d7497a02367523710e5
   (scripts/models/build-cars.mjs)
 - Drivable car: "Saab 900 T16S Aero" by stefanvanderweele (3D Warehouse, General Model License), https://3dwarehouse.sketchup.com/model/u1d33fd56-0463-4fcd-be35-399ff7ea2a35/Saab-900-T16S-Aero

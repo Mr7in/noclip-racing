@@ -243,6 +243,16 @@ const CARS = [
 	{ id: 'vandura', src: 'raw/tr-vandura-prep.glb', bigTex: /^livery$/, wheelbase: 3.175, axle: [ 1.43, - 1.745 ], tris: 220000, err: 0.03, paint: [],
 		rot: [ 0, 0, - 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1 ],
 		wheelVol: /^tire$/ },
+	// ---- the daily streak's cars (src/streak.js, 26 Dec 2026) ----
+	// "Lancia Stratos HF - Rally" by James Slater (his own model, CC BY 4.0). Centimetres, nose at -x, four materials. Its livery picture
+	// goes through livery/clean-stratos.py first (every sponsor, crew and rally mark off; the colours, HF, Lancia and the number stay).
+	{ id: 'stratos', src: 'raw/tr-stratos-clean.glb', bigTex: /^livery$/, wheelbase: 2.18, axle: [ 1.24, - 0.94 ], tris: 100000, err: 0.02, paint: [],
+		rot: [ 0, 0, - 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1 ],
+		wheelVol: /^tyre$/, skinWheels: /^(tyre|mechanical)$/ },
+	// "BMW M3 E46" by MMC Works / Marcio Meireles (modelled by himself in Blender, CC BY 4.0): 847 000 triangles, no paint picture
+	{ id: 'm3e46', src: 'raw/tr-m3e46-prep.glb', wheelbase: 2.731, axle: [ 1.37, - 1.361 ], tris: 110000, err: 0.02,
+		wheelVol: /^tire-low$/, wheelKeep: /Calipers/, paint: [ 'Car_Paint_-_All_Colors' ], paintColor: [ 0.02, 0.12, 0.33 ], paintPBR: [ 0.45, 0.28 ],
+		matFix: { 'glass-simple': m => m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ), 'Glass_ext-tinted': m => m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ) } },
 ];
 const ONLY = process.env.CARS ? process.env.CARS.split( ',' ) : null;
 

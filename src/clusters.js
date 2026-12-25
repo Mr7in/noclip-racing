@@ -401,6 +401,33 @@ export const CLUSTERS = {
 		over( x ) { lamps( x, 462, 60, 4, 2, 22, [ '#8c2a22', '#1d1f22', '#2f6b3a', '#1d1f22', '#b08a1e', '#1d1f22', '#2a4c9a', '#8c2a22' ] ); lcd( x, 437, 150, 150, 70, 'R32', '#1a0605', '#ff4a36' ); lcd( x, 452, 240, 120, 36, '12:40', '#1a0605', '#ff4a36' ); },
 	},
 
+	// BMW M3 E46: four dials in thin silver rings on black, red needles; the rev counter to 9 with its warning band and the oil
+	// thermometer in the foot
+	m3e46: {
+		W: 1024, H: 340,
+		bg: '#0d0d0e', rad: 90,
+		dials: [
+			aux( 92, 205, 74, 'fuel', { bezel: '#d4d7da', needle: '#ff3b1e' } ),
+			speedo( { cx: 345, cy: 162, r: 148, bezel: '#d4d7da', bezelW: 0.04, max: 280, a0: - 130, a1: 130, needle: '#ff3b1e', fs: 0.13, text: [ [ 'km/h', 0, - 0.34, 0.085, 500 ] ] } ),
+			tacho( { cx: 680, cy: 162, r: 148, bezel: '#d4d7da', bezelW: 0.04, max: 9, a0: - 130, a1: 110, needle: '#ff3b1e', zones: [ [ 7.5, 8, '#e6a21e', 0.06 ], [ 8, 9, RED, 0.06 ] ], text: [ [ '1/min ×1000', 0, - 0.34, 0.08, 500 ] ] } ),
+			inset( 680, 162, 148, { min: 70, max: 150, major: 40, minor: 2, num: v => String( v ), val: () => 98, needle: '#ff3b1e' } ),
+			aux( 932, 205, 74, 'temp', { bezel: '#d4d7da', needle: '#ff3b1e' } ),
+		],
+		over( x ) { mLogo( x, 350, 230, 22 ); lcd( x, 280, 285, 130, 28, '118204 km', '#1a0c08', '#ff6a3a' ); },
+	},
+	// Lancia Stratos HF: a flat black panel of round black dials with white figures and orange-red needles; speedometer and rev
+	// counter in the middle, fuel and water outside
+	stratos: {
+		W: 1024, H: 330,
+		bg: '#101011', rad: 12,
+		dials: [
+			aux( 110, 170, 74, 'fuel', { needle: '#ff5a1e' } ),
+			tacho( { cx: 360, cy: 168, r: 142, max: 10, a0: - 135, a1: 135, needle: '#ff5a1e', zones: [ [ 7.8, 10, RED, 0.07 ] ], text: [ [ 'giri ×1000', 0, 0.5, 0.08, 500 ] ] } ),
+			speedo( { cx: 676, cy: 168, r: 142, max: 280, a0: - 135, a1: 135, needle: '#ff5a1e', fs: 0.125, text: [ [ 'km/h', 0, 0.55, 0.085, 500 ] ] } ),
+			aux( 916, 170, 74, 'temp', { needle: '#ff5a1e' } ),
+		],
+	},
+
 	// BMW M3 E36: four dials in silver rings: fuel, speedometer to 280, rev counter to 8 with the oil thermometer, water
 	// Opel Omega 3000 (A): one wide flat glass, rev counter left, speedometer right, the four small gauges outside and between
 	omega: {

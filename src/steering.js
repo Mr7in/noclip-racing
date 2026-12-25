@@ -106,6 +106,16 @@ export const WHEELS = {
 			{ o: [ [ 0, 0.26 ], [ 0.4, 0.23 ], [ 0.68, 0.16 ], ...ENDS( 0.17, - 0.13 ), [ 0.76, - 0.12 ], [ 0.54, - 0.22 ], [ 0.33, - 0.42 ], [ 0.18, - 0.6 ], [ 0.14, - 0.76 ], ...FOOT( 0.18 ) ], z: 0.006, t: 0.022, e: 0.007, m: 'hide' },
 			{ o: [ [ 0, 0.3 ], [ 0.32, 0.27 ], [ 0.54, 0.18 ], [ 0.6, 0.06 ], [ 0.5, - 0.1 ], [ 0.3, - 0.33 ], [ 0.15, - 0.52 ], [ 0, - 0.56 ] ], z: 0.022, t: 0.032, e: 0.011, dome: [ 0.01, 0.6 ], m: 'pad' } ],
 		discs: [ [ 0, 0.06, 0.125, 0.003, 'gloss', 0.031 ] ], bars: [ [ 0, - 0.68, 0.16, 0.014, 'dark', 0.006, 0.001 ], [ 0, - 0.72, 0.16, 0.014, 'dark', 0.006, 0.001 ], [ 0, - 0.83, 0.12, 0.06, 'gloss', 0.006, 0.0014 ] ] },
+	// BMW M3 E46: the three-spoke M sports wheel: small round pad, two level spokes, one narrow split spoke down
+	m3e46: { D: 0.375, rim: [ 0.0155, 0.019 ], mat: 'leather', st: 0x1c1c1e, m: true, dish: 0.04, hub: 0.35, thumb: 0.22, thumbAt: 0.3,
+		plates: [
+			{ o: [ [ 0, 0.27 ], [ 0.3, 0.23 ], [ 0.6, 0.12 ], ...ENDS( 0.12, - 0.12 ), [ 0.7, - 0.12 ], [ 0.45, - 0.2 ], [ 0.27, - 0.36 ], [ 0.14, - 0.56 ], [ 0.12, - 0.76 ], ...FOOT( 0.13 ) ], z: 0.006, t: 0.022, e: 0.007, m: 'hide' },
+			{ o: [ [ 0, 0.3 ], [ 0.24, 0.26 ], [ 0.38, 0.13 ], [ 0.4, 0 ], [ 0.34, - 0.16 ], [ 0.2, - 0.3 ], [ 0, - 0.36 ] ], z: 0.022, t: 0.03, e: 0.011, dome: [ 0.01, 0.6 ], m: 'pad' } ],
+		discs: [ [ 0, 0.02, 0.11, 0.003, 'gloss', 0.031 ] ], bars: [ [ 0, - 0.72, 0.1, 0.02, 'dark', 0.006, 0.001 ] ] },
+	// Lancia Stratos: a small suede rim on three plain black spokes, plain horn button
+	stratos: { D: 0.35, rim: [ 0.0145, 0.0165 ], mat: 'suede', st: null, dish: 0.07, hub: 0.26, thumb: 0,
+		plates: [ { o: [ [ 0, 0.27 ], [ 0.2, 0.2 ], [ 0.32, 0.08 ], [ 0.6, 0.06 ], ...ENDS( 0.07, - 0.07 ), [ 0.6, - 0.06 ], [ 0.3, - 0.12 ], [ 0.16, - 0.26 ], [ 0.08, - 0.55 ], ...FOOT( 0.08 ) ], z: 0.0025, t: 0.005, e: 0.0012, m: 'plate' } ],
+		discs: [ [ 0, 0, 0.2, 0.016, 'pad', 0.0025 ] ] },
 	// Mercedes 190E 2.5-16 Evo II: the big soft airbag wheel: a wide pad arched over the top, side spokes, two splayed legs
 	evo190: { D: 0.395, rim: [ 0.0135, 0.0165 ], mat: 'leather', st: 0x101011, dish: 0.04, hub: 0.4, thumb: 0.06,
 		plates: [

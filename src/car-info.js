@@ -78,6 +78,12 @@ export const CAR_INFO = {
 	fiesta: { year: 2017, engine: [ '1,6 l turbo', '1.6 l turbo' ], size: [ 4130, 1875 ], story: [
 		'Selle autoga võitsid Ott Tänak ja Martin Järveoja 2017. aastal Sardiinias oma esimese MM-ralli ja samal suvel ka Saksamaa ralli. Sébastien Ogier tuli Fiestaga maailmameistriks ja M-Sport sai tootjate tiitli.',
 		'With this car Ott Tänak and Martin Järveoja won their first world rally, in Sardinia in 2017, and Rally Germany the same summer. Sébastien Ogier became world champion in a Fiesta and M-Sport took the manufacturers\' title.' ] },
+	m3e46: { year: 2001, engine: [ '3,2 l, 6 silindrit', '3.2 l straight-six' ], size: [ 4492, 1780 ], acc: 5.2, top: 250, story: [
+		'Viimane kuuesilindriline M3 enne V8-t. Mootor pöörab 8000-ni ja annab üle 100 hobujõu liitri kohta ilma turbota. Paljude meelest on just see kõige ilusam M3, mis kunagi tehtud.',
+		'The last six-cylinder M3 before the V8. The engine revs to 8,000 and makes over 100 PS a litre without a turbo. Plenty of people call it the best-looking M3 ever made.' ] },
+	stratos: { year: 1976, engine: [ '2,4 l V6, Ferrari Dino', '2.4 l V6 from the Ferrari Dino' ], size: [ 3710, 1750 ], story: [
+		'Esimene auto, mis ehitati algusest peale ralli võitmiseks. Lühike nagu mikroauto, Ferrari mootor istme taga. Lancia tuli sellega kolm korda järjest maailmameistriks, 1974 kuni 1976.',
+		'The first car designed from a clean sheet to win rallies. As short as a city car, with a Ferrari engine behind the seats. Lancia won three world titles in a row with it, 1974 to 1976.' ] },
 	omega: { year: 1990, engine: [ '3,0 l 24V, 6 silindrit', '3.0 l 24V straight-six' ], size: [ 4738, 1772 ], acc: 7.6, top: 240, story: [
 		'Opeli vastus BMW-le: tagavedu, kolmeliitrine kuuene ja 24 klappi. Tavaline Omega oli 1987. aastal Euroopa aasta auto, 3000 oli selle vihasem vend. Samast kerest tegi Lotus ühe oma aja kiireima sedaani.',
 		'Opel\'s answer to BMW: rear drive, a three-litre six and 24 valves. The plain Omega was European Car of the Year for 1987, the 3000 was its angry brother. Lotus turned the same body into one of the fastest saloons of its day.' ] },

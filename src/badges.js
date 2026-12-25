@@ -1,3 +1,5 @@
+import { streakDay } from './streak-core.js';
+
 // Tallinn badges (the TLN tokens hidden around the map) unlock cars: 25 found opens the Celica, 50 the Skyline,
 // 75 the Rally1 Yaris and all 100 the F40. Every other car is open from the start.
 // A locked car can be looked at in the garage in full detail but not driven.
@@ -70,7 +72,7 @@ export const SECRET_CARS = new Set( [ 'batmobile', 'vandura' ] );
 let secretFound = () => false;
 export const setSecretCheck = f => { secretFound = f; };
 export const isHidden = id => SECRET_CARS.has( id ) && ! secretFound( id );
-export const isOpen = ( id, found, total, level = 99 ) => ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id ) && townOpen( id );
+export const isOpen = ( id, found, total, level = 99 ) => ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id ) && townOpen( id ) && streakOpen( id );
 
 // Cars that Polt, the courier firm, gives its couriers (career.js / courier.js LEVELS): open from that courier level on.
 // Seen in the garage from the start, locked until the level is reached.
@@ -79,6 +81,12 @@ let poltLevel = () => 0;
 export const setPoltLevel = f => { poltLevel = f; };
 export const poltFor = id => POLT_CARS[ id ] || 0;
 export const poltOpen = id => ! POLT_CARS[ id ] || poltLevel() >= POLT_CARS[ id ];
+
+// Cars the daily streak opens (src/streak-core.js MILES): open from the furthest day the account ever reached
+let streakHi = () => 0;
+export const setStreakDays = f => { streakHi = f; };
+export const streakFor = id => streakDay( id );
+export const streakOpen = id => ! streakDay( id ) || streakHi() >= streakDay( id );
 
 // the next car still to come, or null when everything is open
 export const nextUnlock = ( found, total ) => UNLOCKS.find( u => found < needFor( u.id, total ) ) || null;

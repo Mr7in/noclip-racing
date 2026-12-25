@@ -102,6 +102,15 @@ export const CAR_SPECS = [
 	// slip, 25 mm lower, six-pot front brakes, 205/50 ZR16, over 270 km/h. Wheelbase 2517 mm; about 1300 kg (not published). Ratios set to the road speeds.
 	{ id: 'saab900', name: 'Saab 900 Turbo 16S', drive: 'fwd', split: 1, mass: 1300, axle: [ 1.01, - 1.507 ], track: 0.75, r: 0.308, turbo: true, redline: 6900, limit: 7000, final: 3.6, gears: [ 3.3, 1.95, 1.35, 1.02, 0.8 ],
 		curve: [ [ 800, 130 ], [ 1800, 205 ], [ 2500, 300 ], [ 3010, 370 ], [ 4000, 452 ], [ 5007, 490 ], [ 6006, 469 ], [ 6500, 415 ], [ 7000, 350 ] ], hp: 401, grip: 1.0, lsd: 0.4, cda: 0.4, arb: [ 15000, 19000 ], arc: { aGrip: 16.5, aDrift: 10.5, b0: 21, b1: 15, power: 1.0, powerDrift: 0 } },
+	// ---- the daily streak's cars (src/streak.js, 26 Dec 2026) ----
+	// BMW M3 (E46, 2001): S54B32 3.2 straight six, 343 PS @ 7900, 365 Nm @ 4900, 8000 rpm, Getrag six-speed, 3.62 axle with the M variable
+	// locking differential, 1570 kg, wheelbase 2731 mm, 0-100 km/h 5.2 s, 250 km/h (limited)
+	{ id: 'm3e46', name: 'BMW M3 E46', drive: 'rwd', split: 0, mass: 1570, axle: [ 1.37, - 1.361 ], track: 0.75, r: 0.326, turbo: false, redline: 7900, limit: 8000, final: 3.62, gears: [ 4.23, 2.53, 1.67, 1.23, 1.0, 0.83 ],
+		curve: [ [ 800, 220 ], [ 2000, 290 ], [ 3000, 325 ], [ 4000, 350 ], [ 4900, 365 ], [ 6000, 352 ], [ 7000, 333 ], [ 7900, 305 ], [ 8000, 296 ] ], hp: 343, grip: 1.03, lsd: 0.35, cda: 0.38, arb: [ 17000, 17500 ], arc: { aGrip: 16.8, aDrift: 10.5, b0: 25, b1: 20, power: 1.6, powerDrift: 1 } },
+	// Lancia Stratos HF, Group 4 rally trim (1976): the Dino 2.4 V6 across the car behind the seats, about 270 PS @ 7800, 890 kg, five gears,
+	// wheelbase 2180 mm (the shortest in the game: it turns on the spot), 57 % on the rear wheels. Ratios set to the road speeds (rally gearing, ~230 km/h).
+	{ id: 'stratos', name: 'Lancia Stratos HF', drive: 'rwd', split: 0, mass: 960, axle: [ 1.24, - 0.94 ], track: 0.754, r: 0.32, turbo: false, redline: 7800, limit: 8000, final: 3.82, gears: [ 3.2, 2.1, 1.55, 1.2, 0.98 ],
+		curve: [ [ 900, 130 ], [ 2500, 190 ], [ 4000, 235 ], [ 5500, 262 ], [ 6500, 260 ], [ 7800, 243 ], [ 8000, 232 ] ], hp: 270, grip: 1.0, lsd: 0.35, cda: 0.46, arb: [ 13000, 13000 ], arc: { aGrip: 16.5, aDrift: 10.5, b0: 24, b1: 19, power: 1.4, powerDrift: 1 } },
 	// The secret car (Martin, 11 Dec 2026): the 1989 film Batmobile. Underneath it was a stretched Chevrolet Impala chassis
 	// with a Chevy small-block V8 (350, about 380 hp with the hot cam the stunt cars ran) and a three-speed automatic
 	// (TH400: 2.48 / 1.48 / 1.00) on a 3.08 axle. 6.6 m long, about 1 800 kg (glass-fibre body), 52 % on the nose, Mickey Thompson

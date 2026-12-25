@@ -88,6 +88,9 @@ export const account = {
 		try { const j = await call( 'me', { auth: true } ); if ( session ) { session.google = !! j.google; session.pass = j.password !== false; session.paid = !! j.paid; session.renameAt = j.renameAt || 0; if ( j.username ) session.username = j.username; save(); } return j; } catch { return null; }
 
 	},
+	// the daily streak (src/streak.js): counts today; the last answer is kept with the session, so its cars are open before the server answers
+	get streak() { return session ? session.streak || null : null; },
+	async streakPing() { if ( ! session ) return null; try { const j = await call( 'streak', { method: 'POST', auth: true, body: {} } ); if ( session && j && j.n ) { session.streak = { n: j.n, hi: j.hi, free: j.free, last: j.last }; save(); } return j; } catch { return null; } },
 	// the user name can change once a week (POST /api/username): when the next change is allowed (ms, 0 = now; known after me())
 	get renameAt() { return session ? session.renameAt || 0 : 0; },
 	async rename( username ) {

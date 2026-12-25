@@ -705,3 +705,14 @@ paths:
   Wheels, wing and body kit as before. car-info text, icon redone.
 - public/loading/vabaduse(.webp, -s.webp) and og.jpg showed the silver car: the same picture with the paint recoloured, the printed areas
   filled from a render of the game's model through the matched camera. The 2688 px original on Martin's computer is still silver.
+
+## BMW M3 E46 and Lancia Stratos HF, the streak's first cars; where a model comes from (26 Dec 2026)
+- **Look inside the .glb before using a model, whatever licence its page states**: material and node names tell where it was taken from. Turned down on 26 Dec:
+  M3 GTR (`KIT00_BODY_*`, `BASE_A`: Need for Speed), Porsche 992 GT3 R (`EXT_/INT_`, `GEO_RIM_BLUR`, `WorldGridMaterial`: Assetto Corsa), McLaren F1 GTR
+  ("KUNOS" on the sill), Mazda 787B ("Model by ... (Roblox)", uploaded again by another), Porsche 911 GT3, Huracan, BMW M Hybrid V8, two Silvia S15.
+  F1.08 and 205 T16 in the game come from one of the same uploaders: not looked into yet.
+- `m3e46`: MMC Works, CC BY 4.0. `scripts/models/m3e46-prep.py` sets the front wheels straight (modelled turned 20 deg). `stratos`: James Slater, CC BY 4.0;
+  `scripts/models/livery/clean-stratos.py` takes the sponsors, names and plates off the livery; colours, 10, HF and LANCIA stay.
+- Guesses: clusters and steering wheels of both drawn from memory, not from photographs; no search for their own engine recordings (loops borrowed from m3e36
+  and zx, the engine voice has its own entry). The M3's ceiling shows the body's blue from inside.
+- Wanted next, all to be bought or found clean: Mazda 787B (hidden in the city, `src/secret.js` pattern), a GT3 car, a McLaren F1 GTR class car for day 30.

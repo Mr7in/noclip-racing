@@ -8,6 +8,7 @@
 //   POST /api/google   { id_token, nonce, username? }       -> { token, username, email } or { need: 'username', suggest }   (first time: pick a name)
 //   POST /api/logout                                        (Bearer)
 //   GET  /api/me                                            (Bearer) -> { username, email, google, password }
+//   POST /api/streak                                        (Bearer) -> { n, last, free, hi, fresh, used, fell, today }   the daily streak: counts today once
 //   POST /api/google/link   { id_token, nonce }              (Bearer) -> { ok, google: true }   joins a Google account to this one
 //   POST /api/google/unlink                                 (Bearer) -> { ok, google: false }  (not for an account without a password)
 //   POST /api/forgot   { email, lang }                      -> { ok: true }   (always, whether the email exists or not)
@@ -35,6 +36,7 @@
 //   GET  /api/fuel                                          -> { day, p: { chain: { 95, 98, D, LPG } }, at }   the chains' real fuel prices, read once a day
 //   GET  /api/perf/floor                                    -> { limit, ok, devices: [ { name, tier, gpu, p99, low, avg, stalls, at, ok } ] }   the 60 FPS floor (map constitution)
 
+import { step as streakStep, dayOf as streakDayOf } from '../src/streak-core.js';
 import { sendMail } from './email.js';
 import { fuelPrices, refreshFuel } from './fuel.js';
 import { LiveLobby, LiveRoom, CAP } from './live.js';
@@ -370,6 +372,20 @@ async function maybeUser( env, request ) {
 // Any of the three missing = the offer is not shown anywhere.
 const PAY_PRICE = '1,99 €';   // VAT included; the amount itself lives in Stripe (the link's price), this is what the button says
 const payOn = env => !! ( env.STRIPE_PAY_LINK && env.STRIPE_PAY_LINK_ID && env.STRIPE_WEBHOOK_SECRET );
+// ---- the daily streak (Martin, 26 Dec 2026): src/streak-core.js holds the rules, the server the days ----
+let streaksMade = false;
+async function streakRow( env, userId ) {
+
+	// also in migrations/0025_streak.sql
+	if ( ! streaksMade ) { await env.DB.prepare( 'create table if not exists streaks (user_id text primary key references users (id) on delete cascade, n integer not null, last integer not null, free integer not null, hi integer not null, at integer not null)' ).run(); streaksMade = true; }
+	const row = await env.DB.prepare( 'select n, last, free, hi, at from streaks where user_id = ?' ).bind( userId ).first();
+	if ( ! row ) return null;
+	// a progress reset by hand (table resets) starts this over too
+	let reset = 0; try { const r = await env.DB.prepare( 'select at from resets where user_id = ?' ).bind( userId ).first(); reset = r ? r.at : 0; } catch { /* no such table */ }
+	return reset > row.at ? { gone: true } : row;
+
+}
+
 let purchasesMade = false;
 async function purchasesTable( env ) {
 
@@ -1392,6 +1408,23 @@ const routes = {
 		await env.DB.prepare( 'create table if not exists resets (user_id text primary key, at integer not null)' ).run();
 		const r = await env.DB.prepare( 'select at from resets where user_id = ?' ).bind( user.id ).first();
 		return json( { username: user.username, email: user.email, google: !! user.google, password: ! user.nopass, reset: r ? r.at : 0, paid: await paidFor( env, user.id ), renameAt: await renameAt( env, user.id ) } );
+
+	},
+
+	// the game was opened by a signed-in player: counts the day once (Tallinn's clock). `fresh` says this call counted it: only then is there XP
+	async 'POST /api/streak'( request, env ) {
+
+		const user = await signedIn( env, request );
+		await rateLimit( env, 'streak:' + user.id, 120, 3600000 );
+		const now = Date.now(), today = streakDayOf( now ), row = await streakRow( env, user.id ), gone = !! ( row && row.gone ), s = streakStep( gone ? null : row, today );
+		if ( s.fresh ) {
+
+			// two tabs at once: the row changes for the first one only
+			const r = await env.DB.prepare( 'insert into streaks (user_id, n, last, free, hi, at) values (?1, ?2, ?3, ?4, ?5, ?6) on conflict (user_id) do update set n = excluded.n, last = excluded.last, free = excluded.free, hi = excluded.hi, at = excluded.at where streaks.last < excluded.last or ?7 = 1' ).bind( user.id, s.n, s.last, s.free, s.hi, now, gone ? 1 : 0 ).run();
+			if ( ! ( r.meta && r.meta.changes ) ) { const q = await streakRow( env, user.id ); return json( { ...streakStep( q, today ), today } ); }
+
+		}
+		return json( { ...s, today } );
 
 	},
 

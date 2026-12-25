@@ -51,7 +51,7 @@ export const XP = {
 	capPerMin: 450,
 };
 const CAPPED = new Set( [ 'km', 'drift', 'air', 'cam' ] );
-const NOBOOST = new Set( [ 'fuel', 'charge', 'wash', 'daily', 'patrol' ] ); // patrol: the server's number, the same on the patrol board
+const NOBOOST = new Set( [ 'fuel', 'charge', 'wash', 'daily', 'patrol', 'streak' ] ); // patrol: the server's number, the same on the patrol board
 
 // Titles shown in the profile and next to the name. The level where each one starts.
 export const TITLES = [
