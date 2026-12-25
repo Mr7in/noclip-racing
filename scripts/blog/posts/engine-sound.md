@@ -1,33 +1,42 @@
 ---
-title: An engine you can take apart
+title: We made a wasp by accident
 date: 2026-12-09
 order: 3
-summary: Recorded loops, then a wasp, then a model that fires each cylinder at its own angle. With a small engine to play with.
+summary: Four attempts at an engine sound in ten days. One was boring, one was an insect. With a little engine you can play.
 cover: street
 used: AudioWorklet on the browser's audio thread; Firing order and exhaust pipes as a model; Real recordings for turbo, tyres and hits; Open recordings under CC0 and CC BY
+why: story
 ---
-> Written on 25 December from the project's own log.
+> We wrote this one on 25 December, looking back through the project's own log.
 
-An engine is a row of small explosions. How many, how far apart and through which pipe is most of what you hear.
+An engine is a row of small explosions. How many there are, how far apart they come and what pipe they go through: that's most of what you're hearing when a car goes past and you turn your head.
+
+Don't take our word for it. Pick one and press the button.
 
 {{ui Firing}}
 
-> The sound above is a sketch made for this page. The one in the game has more pipes, noise, load and wear.
+> That's a sketch we made for this page. The one in the game has more pipes, more noise, and it knows how hard you're pushing it.
 
-## Four attempts in ten days
+## Attempt one: the loop
 
-**Loops.** On day two, each car got recordings cut into loops. They were real and they were boring. After a minute you hear the loop, not the car.
+On day two every car got real recordings, cut into loops. Real engines! Really boring! After about a minute you don't hear the car any more. You hear the loop.
 
-**The wasp.** On 6 December a calculated layer went on top. It was described as a wasp, and it left the next day.
+## Attempt two: the wasp
 
-**Grains.** Then the recordings again, but read in tiny overlapping pieces that never repeat in the same order. Better. Still only as good as the recording, and nobody records a rare car under full load in a tunnel for free.
+On 6 December we put a calculated layer on top, to liven things up. The feedback was one word, more or less, and the word was "wasp". It was gone the next day.
 
-**The model.** Since 9 December the engine is calculated. The crank turns, each cylinder fires at its own angle, and each pulse travels down a pipe that rings. Uneven pipes make the burble of a flat four. An odd number of cylinders makes the warble of a five. It is compared with real recordings of the same car, in eight bands of pitch.
+## Attempt three: confetti
 
-## What is still recorded
+Back to the recordings, but this time chopped into tiny overlapping crumbs that never come in the same order twice. Much better. But you're still only as good as your recording, and for some reason nobody goes out and records a rare car at full load for free.
 
-Some sounds are not worth calculating. Turbo whistle, blow-off and bangs from the exhaust are recordings, and the model only says when. So are the tyres, with 37 takes from a chirp to a long slide. When you hit something, the sound depends on what it was: rail, glass, wood, tree.
+## Attempt four: just build the engine
 
-## Why it runs on its own thread
+So since 9 December we calculate the thing. The crank turns. Each cylinder fires at its own angle. Each pulse goes down a pipe, and the pipe rings.
 
-A browser has a separate thread for sound. When the picture drops a frame, the engine does not notice. Ears are less forgiving than eyes: a missed frame is a flicker, a missed piece of sound is a click.
+And then the characters turn up all by themselves. Give a flat four uneven pipes and it burbles. Give an engine five cylinders and it warbles. Nobody told it to. We compare it with recordings of the same car in eight bands of pitch, to stop ourselves from getting carried away.
+
+Some things we don't bother to calculate. The turbo whistle, the blow-off and the bangs from the exhaust are recordings, and the engine only says when. The tyres are recorded as well, 37 takes, from a chirp to a very long slide. And when you hit something, it matters what it was: a rail, glass, wood, a tree. You'll want to find out for yourself.
+
+## Ears are pickier than eyes
+
+A browser has a separate thread for sound, and the whole engine lives there. If the picture drops a frame, you might not notice. If the sound drops a crumb, it clicks, and you'll hear it from the next room. So the picture may have a bad moment. The engine may not.

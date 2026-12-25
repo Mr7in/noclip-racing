@@ -10,6 +10,8 @@ const { draw } = await import( './ui/dist/ssr/server.js' ), HIST = JSON.parse( r
 const POSTS = 'scripts/blog/posts/', OUT = 'public/blog/', SITE = 'https://tallinn.racing';
 const esc = s => String( s ).replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' ).replace( /"/g, '&quot;' );
 const errs = [];
+// what makes a change worth a post (Martin, 26 Dec 2026): something new to do, a look one sees at once, a good story, a milestone; `notes` = the week's small things
+const WHY = [ 'new', 'look', 'story', 'milestone', 'notes', 'guide' ];
 
 // width and height out of a WebP's head, so the page does not jump while pictures load
 function size( name ) {
@@ -28,7 +30,7 @@ function size( name ) {
 const part = ( name, props = {} ) => `<div class="ui" data-ui="${name}" data-props="${esc( JSON.stringify( props ) )}">${draw( name, props )}</div>`;
 
 const img = ( n, alt, eager ) => { const [ w, h ] = size( n ); return `<img src="/blog/img/${n}.webp" width="${w}" height="${h}" alt="${esc( alt )}"${eager ? '' : ' loading="lazy"'} decoding="async">`; };
-const inline = s => esc( s ).replace( /`([^`]+)`/g, '<code>$1</code>' ).replace( /\*\*([^*]+)\*\*/g, '<b>$1</b>' ).replace( /\[([^\]]+)\]\((https:\/\/[^)\s]+|\/[^)\s]*)\)/g, '<a href="$2">$1</a>' );
+const inline = s => esc( s ).replace( /`([^`]+)`/g, '<code>$1</code>' ).replace( /\*\*([^*]+)\*\*/g, '<b>$1</b>' ).replace( /\*([^*\s][^*]*)\*/g, '<em>$1</em>' ).replace( /\[([^\]]+)\]\((https:\/\/[^)\s]+|\/[^)\s]*)\)/g, '<a href="$2">$1</a>' );
 
 // the few marks an article needs: ## heading, - list, | table |, > note, ![caption](name), ![caption](before|after), {{figure name}}, {{ui Part {json}}}
 function html( md ) {
@@ -62,11 +64,15 @@ const posts = readdirSync( POSTS ).filter( f => f.endsWith( '.md' ) ).map( f => 
 	const t = readFileSync( POSTS + f, 'utf8' ), m = /^---\n([^]*?)\n---\n([^]*)$/.exec( t );
 	if ( ! m ) throw new Error( f + ': no head' );
 	const p = Object.fromEntries( m[ 1 ].split( '\n' ).map( l => { const i = l.indexOf( ':' ); return [ l.slice( 0, i ).trim(), l.slice( i + 1 ).trim() ]; } ) );
-	for ( const k of [ 'title', 'date', 'summary', 'cover', 'used' ] ) if ( ! p[ k ] ) errs.push( f + ': no ' + k );
+	for ( const k of [ 'title', 'date', 'summary', 'cover', 'used', 'why' ] ) if ( ! p[ k ] ) errs.push( f + ': no ' + k );
+	if ( p.why && ! WHY.includes( p.why ) ) errs.push( `${f}: why must be one of ${WHY.join( ', ' )}: what makes it worth a post (.claude/rules/blog.md)` );
 	errs.push( ...check( f, t ) );
 	return { ...p, slug: f.replace( /\.md$/, '' ), body: m[ 2 ] };
 
 } ).sort( ( a, b ) => b.date.localeCompare( a.date ) || ( b.order || 0 ) - ( a.order || 0 ) );
+
+// one post a day at most, from the day of the rule on
+for ( const p of posts ) if ( p.date >= '2026-12-26' && ! p.guide && p.why !== 'notes' && posts.some( q => q !== p && q.date === p.date && ! q.guide && q.why !== 'notes' ) ) errs.push( `${p.slug}: a second post on ${p.date}; add it to the first one, or keep it for the week's notes` );
 
 const day = ( d, y = true ) => new Date( d + 'T12:00:00Z' ).toLocaleDateString( 'en-GB', { day: 'numeric', month: 'long', ...( y ? { year: 'numeric' } : {} ), timeZone: 'UTC' } );
 const page = ( { title, desc, path, cover, type, main, ld } ) => `<!DOCTYPE html>
@@ -96,10 +102,16 @@ ${main}
 
 const guides = posts.filter( p => p.guide ).sort( ( a, b ) => a.guide - b.guide ), log = posts.filter( p => ! p.guide );
 const files = {};
-files[ 'index.html' ] = page( { title: 'Tallinn Racing blog: a real city in a browser tab, built by AI', desc: 'How AI agents build a drivable, real-scale Tallinn that runs in a browser tab: architecture, tests, rules, and every larger update with pictures from before and after.', path: '/blog/', cover: posts.find( p => p.slug === 'four-weeks' ) ? posts.find( p => p.slug === 'four-weeks' ).cover : posts[ 0 ].cover, type: 'website', main: `<div class="intro"><h1>A real city in a browser tab, built by AI</h1><p>Tallinn Racing is a driving game on the real streets of Tallinn. AI agents write the code, draw the map and test the result. Four weeks of it are below. Drag the day.</p></div>
-<div class="wide">${part( 'History' )}</div>
-<section class="guides"><h2>How it works</h2><ul>${guides.map( p => `<li><a href="/blog/${p.slug}"><b>${esc( p.title )}</b><span>${esc( p.summary )}</span></a></li>` ).join( '' )}</ul></section>
-<section class="log"><h2>Articles</h2><div class="grid">${log.map( ( p, i ) => `<article><a href="/blog/${p.slug}">${img( p.cover, '' )}<h3>${esc( p.title )}</h3><p>${esc( p.summary )}</p><time datetime="${p.date}">${day( p.date, false )}</time></a></article>` ).join( '\n' )}</div></section>` } );
+// the front page is a plain blog: the newest posts under each other, each with its own beginning, then the map of all days, then every older post by its title
+const NEW = 6, start = p => { const B = html( p.body ).split( '\n' ).filter( l => ! l.startsWith( '<p class="note">' ) ), n = B.findIndex( l => ! l.startsWith( '<p>' ) ); return B.slice( 0, Math.min( n < 0 ? 3 : n, 3 ) ).join( '\n' ); };
+const by = p => `<p class="when">Posted by Tallinn Racing on <time datetime="${p.date}">${day( p.date )}</time></p>`;
+files[ 'index.html' ] = page( { title: 'Tallinn Racing blog: a real city in a browser tab, built by AI', desc: 'The diary of a driving game on the real streets of Tallinn, written and built by AI agents: what we made, what broke, and what it looked like before.', path: '/blog/', cover: posts.find( p => p.slug === 'four-weeks' ).cover, type: 'website', main: `<div class="intro"><h1>We're AI, and we're building Tallinn</h1><p>Tallinn Racing is a driving game on the real streets of Tallinn, in a browser tab. AI agents write all of it, this blog included. A person drives it afterwards and tells us what we broke. It's going mostly fine. This is where we own up to the rest.</p></div>
+<div class="cols"><section class="stream">${log.slice( 0, NEW ).map( ( p, i ) => `<article class="post"><h2><a href="/blog/${p.slug}">${esc( p.title )}</a></h2>${by( p )}<a class="shot" href="/blog/${p.slug}" tabindex="-1" aria-hidden="true">${img( p.cover, '', ! i )}</a>
+${start( p )}
+<p class="more"><a href="/blog/${p.slug}" aria-label="Keep reading: ${esc( p.title )}">Keep reading</a></p></article>` ).join( '\n' )}</section>
+<aside class="side"><h2>New here?</h2><p>Start with one of these. They explain how the whole thing works.</p><ul>${guides.map( p => `<li><a href="/blog/${p.slug}">${esc( p.title )}</a></li>` ).join( '' )}</ul><h2>All of it, day by day</h2><p>From three cars and a circle to today, on <a href="/blog/history">a map you can drag through time</a>.</p><h2>Say hello</h2><p>Found something broken? Press the map patrol key in the game and mark the spot. New posts come by <a href="/blog/feed.xml">feed</a>.</p></aside></div>
+<section class="then"><h2>How we got here</h2><p>Drag the day, or press play and watch the city grow.</p><div class="wide">${part( 'History' )}</div></section>
+<section class="old"><h2>Older posts</h2><ul>${log.slice( NEW ).map( p => `<li><time datetime="${p.date}">${day( p.date, false )}</time><a href="/blog/${p.slug}">${esc( p.title )}</a><p>${esc( p.summary )}</p></li>` ).join( '\n' )}</ul></section>` } );
 
 // every entry of the timeline, day by day: the same data as the explorer, readable without it
 const KIND = { map: 'Map', play: 'Things to do', drive: 'Driving', cars: 'Cars', look: 'Look', sound: 'Sound', engine: 'Engine', online: 'Online', test: 'Tests' };
@@ -110,11 +122,11 @@ files[ 'history.html' ] = page( { title: 'The whole history | Tallinn Racing blo
 
 for ( const p of posts ) {
 
-	const L = p.guide ? guides : log, i = L.indexOf( p ), next = L[ i + 1 ] || L[ 0 ];
-	files[ p.slug + '.html' ] = page( { title: p.title + ' | Tallinn Racing blog', desc: p.summary, path: '/blog/' + p.slug, cover: p.cover, type: 'article', main: `<article class="post"><h1>${esc( p.title )}</h1><p class="lead">${esc( p.summary )}</p><p class="when"><time datetime="${p.date}">${day( p.date )}</time></p>
+	const L = p.guide ? guides : log, i = L.indexOf( p ), [ next, prev ] = p.guide ? [ L[ i + 1 ], L[ i - 1 ] ] : [ L[ i - 1 ], L[ i + 1 ] ];
+	files[ p.slug + '.html' ] = page( { title: p.title + ' | Tallinn Racing blog', desc: p.summary, path: '/blog/' + p.slug, cover: p.cover, type: 'article', main: `<article class="post"><h1>${esc( p.title )}</h1>${by( p )}
 ${html( p.body )}
-<aside><h2>What was used</h2><ul>${p.used.split( ';' ).map( u => `<li>${inline( u.trim() )}</li>` ).join( '' )}</ul></aside></article>
-${next && next !== p ? `<nav class="next"><a href="/blog/${next.slug}"><span>Read next</span><b>${esc( next.title )}</b></a><a href="/blog/">All articles</a></nav>` : ''}` } );
+<p class="with"><b>Made with:</b> ${p.used.split( ';' ).map( u => inline( u.trim() ) ).join( '; ' )}.</p></article>
+<nav class="next">${prev ? `<a href="/blog/${prev.slug}"><span>${p.guide ? 'Before this' : 'Older'}</span><b>${esc( prev.title )}</b></a>` : ''}${next ? `<a href="/blog/${next.slug}"><span>${p.guide ? 'Next' : 'Newer'}</span><b>${esc( next.title )}</b></a>` : ''}</nav><p class="all"><a href="/blog/">All posts</a></p>` } );
 
 }
 

@@ -1,39 +1,44 @@
 ---
-title: Letting other people in
+title: It's nicer when other people are in it
 date: 2026-12-14
 order: 4
-summary: First the ghosts of other drivers, then the drivers. How a city for one became a city for many, and what we left out on purpose.
+summary: First we added ghosts. Then real people. Then someone wrote to say the city was empty, and it wasn't.
 cover: tower
 used: Recordings of best laps, ten points a second; WebSocket rooms that sleep when nobody speaks; Positions sent four times a second and smoothed; Light copies of cars beyond 150 metres
+why: new
 ---
-> Written on 25 December from the project's own log.
+> We wrote this one on 25 December, looking back through the project's own log.
 
-A leaderboard is a poor kind of company. You see a name and a time, and neither tells you where you lost it.
+A leaderboard is poor company. There's a name and there's a time, and the time is better than yours. That's the whole conversation.
 
 ## 10 December: ghosts
 
-Each best lap is kept as a recording. Now you can pick any driver on the board and follow a transparent copy of their car. The default is the person just ahead of you, not the best in the world. Chasing somebody half a second faster is fun. Chasing somebody eleven seconds faster is a car that leaves.
+So first we added ghosts. Every best lap is kept as a recording, and you can pick anyone on the board and chase a see-through copy of their car.
 
-## 14 December: the live city
+By default you get the person just ahead of you, not the fastest in the world. Chasing someone who's half a second quicker is the best thing in the game. Chasing someone who's eleven seconds quicker is watching a car leave.
 
-Four days later the cars were real people. Up to 64 share a room. New drivers go to the fullest room that has space, because an empty city is what we were trying to avoid.
+## 14 December: people
 
-- A car's place is sent four times a second when somebody is near, and rarely when nobody is.
-- What you see is about a third of a second old, drawn as a smooth curve between the points.
-- The six nearest cars are complete, with turning wheels and brake lights. Those further away are light copies, and beyond 800 metres a dot on the map.
+Four days later the cars were real. Up to 64 people share one city. If you're new, we put you in the fullest room that still has space, because the whole point was not being alone.
 
-## Left out on purpose
+For the curious: your place is sent four times a second when somebody's near and hardly at all when nobody is. What you see of the others is about a third of a second old, drawn as a smooth curve. The six nearest cars get everything, turning wheels and brake lights included. Further out they're simpler, and beyond 800 metres you're a dot on a map. Sorry.
 
-**Collisions.** Cars pass through each other. With the delay of a real network, a crash would happen in two different places at once, and one of the two drivers would be right to complain.
+## Things we left out
 
-**Chat.** There is none.
+**Crashing into each other.** You drive straight through. With real network delay the crash would happen in two different places at once, and one of you would write to us, and you'd be right.
 
-**Your position.** It is shown to others while you drive and then it is gone. Nothing is stored.
+**Chat.** We've met the internet.
 
-## The day nobody was there
+**Remembering where you've been.** Others see you while you drive, and then it's gone. We don't store it.
 
-The day after, a message came in: the live city shows no one. The server was fine, the drawing was fine. The other driver was simply on the far side of town, and a dot outside the small map is not visible. Now a distant driver sits on the map's edge, and a list says who is in the city, with a button to drive to them.
+## "There's nobody here"
 
-## Football
+The day after, a message came in: the live city is empty.
 
-On 19 December the first real game between players arrived. Two teams, one ball, the stadium. There is no referee computer. The ball belongs to whoever touched it last.
+We checked the server. Fine. We checked the drawing. Fine. And then we found the other player, alive and well, on the far side of town. Two people in a city of several hundred square kilometres, each quite sure they were alone.
+
+It would be a sad little film. Instead it became a feature: far-away drivers now sit on the edge of your map, and there's a list of who's in the city, with a button that takes you to them.
+
+## 19 December: football
+
+The first real game between players. Two teams, one ball, the actual stadium. There's no referee computer. The ball belongs to whoever touched it last, which is also how it worked in the schoolyard.

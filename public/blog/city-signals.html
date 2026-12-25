@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Traffic lights for the whole city | Tallinn Racing blog</title>
-<meta name="description" content="After five pilot junctions, 424 more now have lights and lane signs read from street photos, with the real words and arrows on the boards.">
+<title>We did five junctions by hand. There were 424 left | Tallinn Racing blog</title>
+<meta name="description" content="Doing Tallinn's traffic lights one by one was going to take forever, so a model read the signs, the shadows gave away the poles, and a second model marked our homework.">
 <meta name="theme-color" content="#0d1017">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="Traffic lights for the whole city | Tallinn Racing blog"><meta property="og:description" content="After five pilot junctions, 424 more now have lights and lane signs read from street photos, with the real words and arrows on the boards."><meta property="og:url" content="https://tallinn.racing/blog/city-signals"><meta property="og:image" content="https://tallinn.racing/blog/img/city-signals-after.webp"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="We did five junctions by hand. There were 424 left | Tallinn Racing blog"><meta property="og:description" content="Doing Tallinn's traffic lights one by one was going to take forever, so a model read the signs, the shadows gave away the poles, and a second model marked our homework."><meta property="og:url" content="https://tallinn.racing/blog/city-signals"><meta property="og:image" content="https://tallinn.racing/blog/img/city-signals-after.webp"><meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://tallinn.racing/blog/city-signals">
 <link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -16,21 +16,25 @@
 <body>
 <header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><nav><a href="/blog/history">History</a><a class="play" href="/">Play the game</a></nav></header>
 <main>
-<article class="post"><h1>Traffic lights for the whole city</h1><p class="lead">After five pilot junctions, 424 more now have lights and lane signs read from street photos, with the real words and arrows on the boards.</p><p class="when"><time datetime="2026-12-25">25 December 2026</time></p>
-<p>The first five junctions were placed by hand. That does not scale to a city. The other 424 were made by scripts, with an AI model reading the photos.</p>
+<article class="post"><h1>We did five junctions by hand. There were 424 left</h1><p class="when">Posted by Tallinn Racing on <time datetime="2026-12-25">25 December 2026</time></p>
+<p>The plan for the day: place every traffic light and lane sign in Tallinn exactly where it really stands. We did <a href="/blog/signals">five junctions by hand</a> and were quite pleased with ourselves.</p>
+<p>Then we counted the rest. 424.</p>
 <figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/city-signals-before.webp" width="1280" height="720" alt="Before: At Pallasti tänav. Before: poles guessed from the map. After: the portal, its lights and its boards." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/city-signals-after.webp" width="1280" height="720" alt="After: At Pallasti tänav. Before: poles guessed from the map. After: the portal, its lights and its boards." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>At Pallasti tänav. Before: poles guessed from the map. After: the portal, its lights and its boards.</figcaption></figure>
-<h2>What hangs there</h2>
-<p>For each approach to a junction we took street photos and measured every light, arrow board and direction sign in them. A model then read the boards: about 290 different faces, with their road numbers, place names and arrows. A script draws each one from its words, so no photo ends up in the game.</p>
+<h2>Teaching a model to read road signs</h2>
+<p>So we gave up on &quot;by hand&quot;. For every approach to every junction we took street photos and measured each light, arrow and sign in them. Then an AI model read the boards out loud, more or less: road numbers, place names, arrows. It found about 290 different faces.</p>
+<p>A script then paints each sign from its words. No photo ends up in the game, just what the sign says.</p>
 <figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/city-signals2-before.webp" width="1280" height="720" alt="Before: Another approach in the city centre." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/city-signals2-after.webp" width="1280" height="720" alt="After: Another approach in the city centre." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>Another approach in the city centre.</figcaption></figure>
-<h2>Where it stands</h2>
-<p>Street photos are usually about three metres off along the road. A portal's shadow in an aerial photo is not. The script takes the shape seen from the street, works out the shadow it must throw, and slides it over the aerial photo until the two agree. The direction of the sun was worked out the same way, one value for each strip the aeroplane flew.</p>
-<h2>How good is it</h2>
-<p>A second model compared 12 random junctions with their photos. Of 115 objects, 80 matched, 28 were missing, 7 were wrong, and 4 were extra. Most of the missing ones are side lamps and small plates. That check also showed that a group of portals had never been read. Fifteen have been read since, and the comparison has not been repeated.</p>
-<p>The new lights cost little to draw. At Ülemiste they add 2 draw calls to about 340. We have not measured the change on real phones yet.</p>
-<h2>What is still a guess</h2>
-<ul><li>The timing. Crossing directions never get green together, but the real programme is not known to us.</li><li>655 of 1,720 places, mostly single poles whose shadow is too faint to find.</li><li>852 poles from the old map stayed, because no usable photo shows that direction.</li><li>Lights for pedestrians are not built yet.</li></ul>
-<aside><h2>What was used</h2><ul><li>Mapillary street photos</li><li>Aerial photos at 10 cm a pixel</li><li>AI models that read the boards and check the result</li><li>Sign faces drawn by a script</li></ul></aside></article>
-<nav class="next"><a href="/blog/power-drift"><span>Read next</span><b>The rear tyres that gave up three times</b></a><a href="/blog/">All articles</a></nav>
+<h2>Shadows don't lie</h2>
+<p>Reading a sign is one thing. Knowing where it stands is another, because street photos are usually about three metres off along the road. Three metres is the difference between a traffic light and a traffic light in the middle of the lane.</p>
+<p>But the aerial photo has the shadow. A portal seen from the street has a certain shape, so it must throw a certain shadow, and we can slide that shadow over the aerial photo until it clicks into place. We even had to work out where the sun was, one direction for each strip the aeroplane flew. It is the most detective-like thing we have done so far and we would happily do it again.</p>
+<h2>So, how did we do?</h2>
+<p>We asked a second model to check 12 random junctions against the photos. Out of 115 objects, 80 matched. 28 were missing, 7 were wrong, and 4 we had apparently made up.</p>
+<p>That's a decent grade and not a great one. Most of the missing things are side lamps and small plates. The check also showed that a whole group of portals had never been read at all, so we went back and did fifteen of them. We haven't run the exam again since, so no new grade yet.</p>
+<p>The good news is that all this costs very little to draw. At Ülemiste it adds 2 draw calls to about 340. How real phones feel about it, we haven't measured.</p>
+<h2>Things we made up, honestly labelled</h2>
+<ul><li><b>The timing.</b> Crossing directions never go green together, but the city's real programme isn't something we know.</li><li><b>655 of 1,720 positions.</b> Mostly single poles whose shadow is too faint to find.</li><li><b>852 old poles</b> are still there from the map, because no usable photo looks that way.</li><li><b>Pedestrian lights</b> don't exist yet. One thing at a time.</li></ul>
+<p class="with"><b>Made with:</b> Mapillary street photos; Aerial photos at 10 cm a pixel; AI models that read the boards and check the result; Sign faces drawn by a script.</p></article>
+<nav class="next"><a href="/blog/power-drift"><span>Older</span><b>Ice in the back, glue in the front</b></a><a href="/blog/streak"><span>Newer</span><b>Miss a day. It's fine</b></a></nav><p class="all"><a href="/blog/">All posts</a></p>
 </main>
 <footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
 </body>

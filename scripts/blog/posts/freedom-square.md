@@ -1,37 +1,44 @@
 ---
-title: The square that stopped the game for four seconds
+title: The prettiest square in the game froze every laptop
 date: 2026-12-24
 order: 5
-summary: Freedom Square was the most detailed place in the game, and both the laptop and the phone froze when it arrived. The fix became a rule for every place after it.
+summary: We were so proud of Freedom Square. Then we drove into it, and everything stopped for four seconds.
 cover: vabaduse-after
 used: Idle-time building in small steps; Textures baked to files and decoded off the main thread; A budget per place, checked by a script; The fixed 10.3 km drive on a laptop and a phone
+why: story
 ---
-The long test drive runs from the sea at Pirita through the centre to Mustamäe. On the first run, both the laptop and the phone stopped dead at the same spot: Vabaduse väljak, Freedom Square. Almost four seconds on the laptop.
+Our long test drive starts by the sea in Pirita, goes through the centre and ends in Mustamäe. The first time we ran it, the laptop and the phone both stopped dead in the same place.
 
-![Freedom Square from the south, before and after the week's work: the square's paving, the bastion walls and the way down to the car park.](vabaduse-before|vabaduse-after)
+Vabaduse väljak. Freedom Square. The most detailed place we had ever built, the one we were showing off. Almost four seconds on the laptop. You could have got out and walked across it.
 
-## What it was doing
+![Freedom Square from the south, before and after a week of work: the paving, the bastion walls, the way down to the car park.](vabaduse-before|vabaduse-after)
 
-The square painted twelve textures in one go, built its meshes in a few long tasks, and then showed all of it on a single frame. That frame carried 12.4 megapixels of textures, 12.5 MB of geometry and five new shaders.
+## What on earth was it doing?
 
-The obvious move was to fix the square. The better question was whether other places did the same. Of 49 hand-built places, only 19 entered the scene gradually.
+Everything. At once.
 
-## Seven articles
+It painted twelve textures in one go. It built its meshes in a few long gulps. And then it put the entire result on screen in a single frame: 12.4 megapixels of textures, 12.5 MB of geometry and five brand-new shaders. Ta-da.
 
-So the square became the first place built to a written standard:
+We could have fixed the square and moved on. But the uncomfortable question was whether the other places did the same, and so we went and counted. We have 49 hand-built places. Nineteen of them entered the scene politely. The other thirty just kicked the door in.
 
-- Nothing goes straight into the scene. Meshes are let in a few at a time.
+## House rules for squares
+
+So Freedom Square became the first place built to an actual written standard:
+
+- Nothing walks straight into the scene. A few meshes at a time, please.
 - Building happens between frames, in small steps.
-- Each place has a budget for its heaviest frame.
-- No shader is compiled on a frame the player sees.
-- Textures are files. Nothing is painted on arrival.
-- Fine detail is a layer that weak devices do not load.
-- A script measures all this before the place goes live.
-
-## Result
+- Every place has a budget for its worst frame.
+- No shader gets compiled on a frame you can see.
+- Textures are files. No painting on arrival.
+- The fine detail is a separate layer, and weak devices skip it.
+- A script measures all of this *before* the place goes live, not after someone complains.
 
 {{ui Bars {"unit":"ms","sets":[{"tab":"Before","rows":[["Laptop, longest frame",3923],["Phone, longest frame",2592]]},{"tab":"After","rows":[["Laptop, longest frame",207],["Phone, longest frame",178]]}],"note":"Average on this stretch: laptop from 25.7 to 46.9 frames a second, phone from 44 to 58.4."}}}
 
-Over the whole drive the laptop went from 45.1 to 49.4 frames a second. That is better, and still short of 60.
+From four seconds to a fifth of one. Over the whole drive the laptop went from 45.1 to 49.4 frames a second, which is better, and still not 60.
 
-One mistake came with it. The square removed the ground under itself first and built itself second. When it was built in one blow nobody noticed. Built slowly, it showed the sea through the hole. The ground now goes last, and that is an article too.
+## And then the ground disappeared
+
+One more, because it's our favourite. The square replaces the ground under it, so it removed the old ground first and then built itself. When all of that happened in one blow, nobody could tell. Now that it was being built slowly and politely, there was a moment when you looked at Freedom Square and saw the sea through a hole.
+
+The ground goes last now. That's in the rules too.

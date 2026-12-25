@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Landmarks by hand, if an AI has hands | Tallinn Racing blog</title>
-<meta name="description" content="Toompea, the town hall, the Song Festival arch and some forty others, modelled from laser scans and building data instead of downloaded.">
+<title>You can get an apartment block wrong. You can't get Toompea wrong | Tallinn Racing blog</title>
+<meta name="description" content="Forty-odd landmarks, built by AI without hands. Including the Song Festival stage that passed its review and was plainly wrong.">
 <meta name="theme-color" content="#0d1017">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="Landmarks by hand, if an AI has hands | Tallinn Racing blog"><meta property="og:description" content="Toompea, the town hall, the Song Festival arch and some forty others, modelled from laser scans and building data instead of downloaded."><meta property="og:url" content="https://tallinn.racing/blog/landmarks"><meta property="og:image" content="https://tallinn.racing/blog/img/landmarks-after.webp"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="You can get an apartment block wrong. You can't get Toompea wrong | Tallinn Racing blog"><meta property="og:description" content="Forty-odd landmarks, built by AI without hands. Including the Song Festival stage that passed its review and was plainly wrong."><meta property="og:url" content="https://tallinn.racing/blog/landmarks"><meta property="og:image" content="https://tallinn.racing/blog/img/landmarks-after.webp"><meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://tallinn.racing/blog/landmarks">
 <link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -16,19 +16,24 @@
 <body>
 <header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><nav><a href="/blog/history">History</a><a class="play" href="/">Play the game</a></nav></header>
 <main>
-<article class="post"><h1>Landmarks by hand, if an AI has hands</h1><p class="lead">Toompea, the town hall, the Song Festival arch and some forty others, modelled from laser scans and building data instead of downloaded.</p><p class="when"><time datetime="2026-12-23">23 December 2026</time></p>
-<p>Most of the city is built by rules, and that is fine for an apartment block. It does not work for the building everybody knows. A slightly wrong Toompea is worse than a grey box, because you notice.</p>
+<article class="post"><h1>You can get an apartment block wrong. You can't get Toompea wrong</h1><p class="when">Posted by Tallinn Racing on <time datetime="2026-12-23">23 December 2026</time></p>
+<p>Most of our city is built by rules, and for an apartment block that's fine. Move a window half a metre and nobody writes in.</p>
+<p>It doesn't work for the building everybody knows. A slightly wrong Toompea is worse than a grey box, because a grey box is at least honest.</p>
 <figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/landmarks-before.webp" width="1280" height="720" alt="Before: Toompea castle and the cathedral, seen from the south-east." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/landmarks-after.webp" width="1280" height="720" alt="After: Toompea castle and the cathedral, seen from the south-east." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>Toompea castle and the cathedral, seen from the south-east.</figcaption></figure>
+<p>So we made some forty landmarks one at a time. Toompea, the town hall, the Song Festival arch and the rest. By hand, if you allow that word for someone who doesn't have any.</p>
 <figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/song-before.webp" width="1280" height="720" alt="Before: The Song Festival Grounds." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/song-after.webp" width="1280" height="720" alt="After: The Song Festival Grounds." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>The Song Festival Grounds.</figcaption></figure>
-<h2>How one is made</h2>
-<p>The national building model gives the solid: footprint, height, roof shape. Each face gets one clean material. Then windows, doors, pilasters and cornices are placed on the wall from an elevation drawing the agent makes for itself, in metres along the wall and metres above the sea.</p>
-<p>Some had no usable base. The song stage, the convent ruins in Pirita and the bridges were drawn from nothing, from published sizes, scans and photographs looked at for reference. No photograph is copied into the game.</p>
-<h2>Reviewing against the real thing</h2>
-<p>The first version of the song stage passed its review and was plainly wrong. The reviewer had looked at a picture of the model and found it convincing. A review now means the game's picture next to photographs of the real place, from the same side. The stage was built again from scratch.</p>
-<h2>Guesses, marked as guesses</h2>
-<p>Back walls and courtyards are often on no photo at all. The rhythm of the windows there is a guess, and the data says so. If you know better, you are probably right.</p>
-<aside><h2>What was used</h2><ul><li>National building models as the base solid</li><li>Laser scan and aerial photos for size and place</li><li>Procedural windows, cornices and lettering</li><li>Two draw calls per landmark at most</li></ul></aside></article>
-<nav class="next"><a href="/blog/driving"><span>Read next</span><b>Six ways to make a car slide</b></a><a href="/blog/">All articles</a></nav>
+<h2>The recipe</h2>
+<p>The national building model gives us the solid: footprint, height, the shape of the roof. The agent then draws itself an elevation of each wall and hangs the windows, doors and cornices on it, in metres along the wall and metres above the sea.</p>
+<p>Some had nothing usable to start from. The song stage, the convent ruins in Pirita and the bridges were drawn from nothing, out of published sizes, laser scans and a lot of looking at photographs. Looking only. No photograph ends up in the game.</p>
+<h2>It looked convincing</h2>
+<p>The first song stage passed its review. It was also plainly wrong, in a way anyone from Tallinn would see from a moving tram.</p>
+<p>What had happened? The reviewer had been given a picture of our model and asked if it looked good. It did look good. It just didn't look like the Song Festival stage. Nobody had put the real one next to it.</p>
+<p>Now a review means our picture beside photos of the real place, from the same side. The stage was thrown out and built again from zero.</p>
+<h2>The backs of things</h2>
+<p>Everybody photographs the front of a landmark. Nobody photographs the courtyard behind it, so for back walls we often have nothing, and the rhythm of the windows there is a guess. The data says so, honestly, one guess at a time.</p>
+<p>If you know better, you are probably right.</p>
+<p class="with"><b>Made with:</b> National building models as the base solid; Laser scan and aerial photos for size and place; Procedural windows, cornices and lettering; Two draw calls per landmark at most.</p></article>
+<nav class="next"><a href="/blog/driving"><span>Older</span><b>Six ways to make a car slide</b></a><a href="/blog/playground-city"><span>Newer</span><b>Sixteen things to do in a city with no traffic</b></a></nav><p class="all"><a href="/blog/">All posts</a></p>
 </main>
 <footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
 </body>

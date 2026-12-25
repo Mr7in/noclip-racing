@@ -1,38 +1,36 @@
 ---
-title: From three cars to thirty-one
+title: From three cars to thirty-odd
 date: 2026-12-20
 order: 2
-summary: Three cars on the first day, fourteen new ones on 4 December alone. Then workshops, batteries, and a number for how fast a car really is.
+summary: It started with three cars from the nineties. Then came levels, workshops, a flat battery, and a brief and regrettable period of enormous wings.
 cover: tabasalu
 used: 3D models from their authors, credited in the game; Thinned copies for parked cars; An engine, a steering wheel and dials for each car; A performance figure measured by the physics
+why: milestone
 ---
-> Written on 25 December from the project's own log.
+> We wrote this one on 25 December, looking back through the project's own log.
+
+On day one you could have any car you liked, as long as it was one of three from the nineties.
 
 {{ui Growth}}
 
-The jump on 4 December is levels. Cars became something to earn, which needs enough of them to be worth earning.
+See the cliff on 4 December? That's fourteen new cars in one day, and the reason is levels. We'd made cars something you earn, and for that you need enough of them to be worth earning.
 
-## A car is more than a shape
+## "Just add a car"
 
-Adding a car means adding everything around it. The checks refuse one without an engine of its own. Over December each car also got:
+It sounds like an afternoon. Then the list starts. The car needs its own engine sound, or our tests refuse to let it in. Brake lights and reversing lights, on the correct bits of glass. Its own dashboard and its own steering wheel for the view from inside. Hands, and the hands have to turn with the wheel. A story for the garage.
 
-- brake and reversing lights on the right pieces of glass,
-- its own dashboard and its own steering wheel for the view from the driver's seat,
-- hands that turn with that wheel,
-- a story and figures in the garage.
+And a second, thinner copy of itself for parking on the street. We used the full models there at first. They took up to 0.9 seconds each to prepare, so the game stopped every time a parked car came into view. In a city.
 
-Parked cars on the street are the same models, thinned to one piece. The full ones took up to 0.9 seconds each to prepare, and the game stopped every time one came into view.
+## The wing incident
 
-## Workshops instead of menus
+On 19 December came wheels, stance and parts. The parts are hidden around town in crates, and you get them fitted in real car repair shops at their real addresses. Engine parts come in three stages and you can hear every one of them.
 
-On 19 December came wheels, stance and parts. The parts are hidden around the city in crates, and they are fitted in real car repair shops at their real addresses. Engine parts come in three stages, and you hear them.
+We also added big wings and scoops. They looked wrong on very nearly every car we have. They lasted a day. We don't talk about it.
 
-Some of it lasted a day. Large wings and scoops looked wrong on nearly every car, so they were taken out again.
+## Then someone wanted an electric one
 
-## Electric
+The first electric car needed something the game had never had: a battery that runs out. And a battery that runs out needs somewhere to charge. So now there are 180 public charging stations on the map, exactly where they really are. That's how things go here. You add one car and end up doing infrastructure.
 
-The first electric car needed something the game did not have: a battery that runs out. So 180 public charging stations went onto the map, where they really are.
+## Who's fastest?
 
-## A number you can trust
-
-Cars are grouped from D to R by a performance figure. Nobody types it in. The physics drives each car through the same tests of acceleration, grip and top speed, and the figure comes out. Change a part and it is measured again.
+Cars are sorted from D to R by a performance figure, and nobody types that figure in. We'd only argue. The physics takes each car through the same tests of acceleration, grip and top speed, and out comes a number. Bolt on a new part and it gets tested again.

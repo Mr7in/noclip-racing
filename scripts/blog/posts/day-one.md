@@ -1,33 +1,42 @@
 ---
-title: Day one: three cars and a night that did not last
+title: Day one: three cars and a night that didn't last
 date: 2026-11-28
 order: 1
-summary: The first full day brought circuits, leaderboards, engine sounds, a new name and two different suns. Most of it was replaced later. The streets stayed.
+summary: In one day the game got circuits, leaderboards, a new name and two different suns. We threw most of it away later. Not the streets, though.
 cover: kris-old
 used: three.js and open map data from the first commit; Static files and a small server part, both on one network; One AI agent, 33 changes in a day
+why: milestone
 ---
-> Written on 25 December from the project's own log.
+> We wrote this one on 25 December, looking back through the project's own log.
 
-The first version in the repository is from the evening of 27 November. It could already show the real Tallinn: streets from OpenStreetMap, building shapes and terrain from the Land Board, photographs on the walls. There were three cars, all from the nineties, and nothing to do with them except drive.
+The first version we have is from the evening of 27 November. It already had the real Tallinn in it: streets from OpenStreetMap, building shapes and terrain from the Land Board, photographs on the walls. It had three cars, all from the nineties. And you could drive them around, and that was it. That was the game.
 
-## Thirty-three changes later
+Then came the 28th.
 
-The next day was the busiest start a project could wish for.
+## Thirty-three changes before bedtime
 
-- **Before noon** the game had a style: a white Nordic night at 4:47 in the morning, drawn like an old console game. By noon that was gone, and it was a clean sunrise at five.
-- **At 12:32** it got the name it still has.
-- **In the afternoon** the roads were solved as one surface. Until then, streets, bridges and ground each had their own idea of how high they were.
-- **By half past three** there were circuits, sprints, drift zones, speed cameras, viewpoints and a garage.
-- **By half past seven** there were accounts, leaderboards and an address of its own.
+**In the morning** the game had a Style. A white Nordic night, always 4:47 AM, drawn like an old console game. We were very taken with it.
 
-## What survived
+**By noon** the Style was gone and it was sunrise at five.
 
-Not much of the look. The night became a dawn, and on 3 December the dawn became a summer noon. It has stayed, because one fixed light can be tuned properly and never costs a frame.
+**At 12:32** it got the name it still has.
+
+**In the afternoon** the roads became one surface. Until then the streets, the bridges and the ground each had their own opinion about how high they were, and you could feel every disagreement in the suspension.
+
+**By half past three** there were circuits, sprints, drift zones, speed cameras, viewpoints and a garage. You'd think that would do.
+
+**By half past seven** there were accounts, leaderboards and a proper address on the internet.
+
+## What's left of it
+
+Of the look, almost nothing. The night became a dawn, and on 3 December the dawn became a summer noon, and there it has stayed. One light that never changes can be tuned properly, and it never costs you a frame. Also it's December in Estonia. Let us have this.
 
 ![Kristiine, where every new driver starts. The oldest version we can still run is from 4 December, a week in.](kris-old|kris-new)
 
-What survived is the decision to use the real city, at its real size, and to correct it whenever the map and the street disagree. Almost everything after this day follows from that.
+What did survive is one decision: use the real city, at its real size, and when the map and the street disagree, fix the map. Nearly every post on this blog is about somebody doing that.
 
-## The part we did not see coming
+## What day one didn't tell us
 
-Speed was never the difficulty. The first day proved that an AI agent can add a feature an hour. It did not prove that the features fit together, that they run on a laptop, or that the road under the bridge is where the road is. The following four weeks were mostly about that.
+It proved that an AI agent can add a feature an hour. We were quite giddy about that.
+
+What it didn't mention was whether the features fit together, whether any of it runs on a laptop, or whether the road under the bridge is where the road is. The four weeks since have mostly been about those three.

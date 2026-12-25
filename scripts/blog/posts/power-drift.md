@@ -1,51 +1,56 @@
 ---
-title: The rear tyres that gave up three times
+title: Ice in the back, glue in the front
 date: 2026-12-25
 order: 10
-summary: Rear-wheel-drive cars felt like they had ice under the tail and glue under the nose. The measurements agreed. Now they hold a power slide.
+summary: Rear-wheel drive was broken in a way everyone could feel and nobody had measured. Then we measured it. Then we fixed it too much. Twice.
 cover: power-drift-after
 used: Jolt Physics as WebAssembly; Our own tyre model; Scripted test drives of sixteen cars; A person with a gamepad and a keyboard
+why: story
 ---
-The person driving said it plainly: press the throttle in a rear-wheel-drive car and the rear wheels spin up so fast that the tail is on ice, while the front tyres grip like mad. He was right, and it could be measured.
+The driver had one complaint about rear-wheel-drive cars. Touch the throttle and the back is on ice, while the front grips like mad.
+
+So we measured it. The driver was right, and it was worse than it sounded.
 
 ![Four seconds from above, the same car with the same input](power-drift-before|power-drift-after)
 
-## The numbers
+## Eleven out of sixteen
 
-A script drove every rear-wheel-drive car at 60 km/h, turned the stick a little and held full throttle. In that slide the front tyres carried about 1.2 g of side grip. The rear ones carried between 0.25 and 0.75 g. Eleven of sixteen cars turned right round.
+We had a script take every rear-wheel-drive car to 60 km/h, turn the stick a little and floor it. In that slide the front tyres had about 1.2 g of side grip. The rear ones had between 0.25 and 0.75. Eleven of the sixteen cars simply turned round and looked at where they had come from.
 
-The cause was three good ideas on top of each other. The throttle took some side grip from the rear tyres. A spinning tyre lost more. At low speed a third rule loosened them again, so that a car could turn doughnuts. Each was sensible alone. Nothing was ever taken from the front.
+What did it? Three good ideas in a trench coat.
 
-## A car that turned with its wheels still
+One: throttle takes some side grip from the rear tyres. Sensible, real tyres do that. Two: a spinning tyre loses more. Also sensible. Three: at low speed, loosen them again so people can do doughnuts. Very sensible, people love doughnuts. Stack all three and the rear tyres have given up three times before you reach the corner. And not one of us had ever thought to take anything from the front.
 
-The same evening the driver found something stranger: hold the clutch, press the throttle, turn the wheel, and the car spun on the spot. The wheels stood still and left no marks.
+## Meanwhile, a haunted car
 
-To make doughnuts easy, the game had been turning the car by itself. That push listened to the throttle pedal and never asked if the wheels were driving. It is gone. A doughnut now comes from spinning tyres or not at all, and a test holds the clutch in every car to keep it so.
+The same evening the driver found something better. Hold the clutch. Press the throttle. Turn the wheel. The car spins on the spot, with its wheels standing perfectly still. No tyre marks. No explanation.
 
-## What changed
+The explanation was, of course, us. To make doughnuts easier, the game had been quietly turning the car by itself. That little push listened to the throttle pedal and never asked if the wheels were actually connected to anything. It is gone now. If you want a doughnut, you have to spin some tyres for it, and a test holds the clutch in every single car to make sure the ghost stays out.
 
-- A spinning rear tyre keeps 72 % of its side grip in most cars. It was 45 %.
-- The wheels may spin less, and less still as the angle grows.
-- In a slide on the throttle, the front tyres give up to 40 % of their grip.
-- The growth of the angle is damped. Nothing pushes the nose back, and the steering never turns by itself.
+## What we changed
+
+- A spinning rear tyre keeps 72 % of its side grip in most cars. It used to keep 45 %.
+- The wheels can't spin up quite as wildly, and less the further sideways you are.
+- In a slide on the throttle, the front tyres finally have to give something up too.
+- The angle grows more calmly. We don't push the nose back and we never steer for you.
 
 | Full throttle | Cars that spun before | After |
 |---|---|---|
 | Gamepad, 60 km/h | 11 of 16 | 0 |
 | Handbrake at 80 km/h, then throttle | 11 of 16 | 0 |
 
-Most cars now settle between 26 and 42 degrees and carry speed out of the corner.
+Most cars now settle somewhere between 26 and 42 degrees and carry speed out of the corner, which is the entire point of the exercise.
 
-## The regression we nearly shipped
+## Too tidy
 
-The first version was too tidy. On a keyboard, after a handbrake turn, the slide died as soon as the steering key was released. That had been the driver's complaint a week earlier. Now a slide started with the handbrake runs on for a moment, and an ordinary bend does not.
+Our first version was very well behaved. So well behaved that on a keyboard, after a handbrake turn, the slide died the moment you let go of the steering key. Which was exactly what the driver had complained about a week earlier. We had rebuilt an old bug, with better numbers. It never shipped. A slide you start with the handbrake now runs on for a moment.
 
 ## The next evening
 
 > Added on 26 December.
 
-The driver came back with one manoeuvre: handbrake, turn, release, full throttle, wheel held into the bend. In the weaker cars the slide faded from 33 degrees to 16 while he was still asking for it. The front tyres now gave away too much. They give up to 15 % today, less in two cars, and a slide started with the handbrake lasts until the driver lifts or steers out of it. In six kinds of entry, no car falls under 20 degrees.
+Handbrake, turn, release, full throttle, hold the wheel into the bend. In the weaker cars the slide faded from 33 degrees to 16 while the driver was still very much asking for it. This time the front tyres were being too generous: we had let them give away up to 40 % of their grip. It is up to 15 % now, less in two cars, and a handbrake slide lasts until you lift or steer out of it. We tried six ways of starting one, and no car drops under 20 degrees.
 
-## Still open
+## Still on the list
 
-The most powerful cars no longer turn a tight doughnut from a standstill. They gather speed in a widening slide instead. All of this was measured on flat asphalt by a script. Whether it is fun is for the thumb to say.
+The most powerful cars have lost their tight doughnut from a standstill. They wander off in a widening circle instead, gathering speed, which is funny once. And all of this was measured on flat asphalt by a script that has never had fun in its life. So go and try it, and trust your thumbs over our table.
