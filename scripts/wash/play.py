@@ -23,8 +23,8 @@ async def main():
         shot = lambda n: pg.screenshot(path=f'{P}-{n}.jpg', type='jpeg', quality=85)
         wait = lambda cond, n=60: (pg.wait_for_function(cond, timeout=n * 1000))
         # 1. dirt: three levels and tones on the car where it stands
-        for n, (lvl, col) in enumerate([(0.35, [0.3, 0.29, 0.27]), (0.75, [0.2, 0.15, 0.09]), (1.0, [0.5, 0.42, 0.29])]):
-            await pg.evaluate("([l, c]) => { const d = window.__game.dirt; d.lvl = l; d.col = c; d.push(); window.__game.orbit.yaw = 2.3; }", [lvl, col])
+        for n, (lvl, kind) in enumerate([(0.35, 'film'), (0.75, 'mud'), (1.0, 'dust')]):
+            await pg.evaluate("([l, c]) => { const d = window.__game.dirt; d.clean(); d[c] = l; d.wh[c] = l; d.push(); window.__game.orbit.yaw = 2.3; }", [lvl, kind])
             await pg.wait_for_timeout(1500); await shot('dirt%d' % n)
         # 2. the drive-through at Kristiine: put the car in front of the door, roll in
         go = """([k, back, sp]) => { const g = window.__game, w = g.wash.items.map(i => i.w).find(w => w.k === k), v = g.vehicle; g.wash.done = null;
@@ -36,7 +36,7 @@ async def main():
         await pg.wait_for_timeout(2500); await shot('thru1')
         await wait("() => !window.__game.wash.seq", 60); await pg.wait_for_timeout(1200); await shot('thru2'); print(' out', await pg.evaluate(st))
         # 3. self-service: stop in a bay, aim the gun over the car
-        await pg.evaluate("() => { const d = window.__game.dirt; d.lvl = 0.9; d.col = [0.2, 0.15, 0.09]; d.push(); }")
+        await pg.evaluate("() => { const d = window.__game.dirt; d.clean(); d.mud = 0.9; d.push(); }")
         print('self-service', await pg.evaluate("([k]) => { const g = window.__game, w = g.wash.items.map(i => i.w).find(w => w.k === k), v = g.vehicle; g.wash.done = null; const c = -w.w / 2 + 0.5 * w.w / w.bays; v.place(w.x - w.uz * c, w.z + w.ux * c, Math.atan2(w.ux, w.uz)); return w.n }", [ks[1]]))
         await wait("() => window.__game.wash.gun", 40); await pg.wait_for_timeout(800); await shot('gun0'); print(' gun', await pg.evaluate(st))
         for k in range(40):

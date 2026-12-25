@@ -16,7 +16,7 @@ window.shots = async ( id, mark ) => {
 	const ok = await carModel( id ), car = buildCar( id, 0 ); car.id = id; scene.add( car.root ); car.root.position.y = 0.56; car.root.updateMatrixWorld( true );
 	const d = new Dirt( { get: ( k, x ) => x, set() {} } ); d.setCar( id );
 	const t = performance.now(); d.attach( car ); const ms = performance.now() - t;
-	d.lvl = 1; d.col = mark ? [ 4, 0, 4 ] : [ 0.3, 0.2, 0.1 ]; d.push(); d.frame();
+	d.mud = 0.5; d.dust = 0.5; d.wh = { film: 0.3, dust: 0.5, mud: 0.6 }; d.push(); if ( mark ) { d.mud = 0; d.U.uDirtLay.value.set( 0, 1, 0, 0 ); d.U.uDirtWheel.value.set( 0, 1, 0, 0 ); d.U.uDirt.value.set( 4, 0, 4, 1 ); } d.frame();
 	const e = car.steer ? car.steer.eye : new THREE.Vector3( 0.35, 1.1, - 0.2 ), k = Math.sign( e.x ) || 1, out = [];
 	const at = ( p, q, fov, seat ) => { d.frame( seat ); const c = new THREE.PerspectiveCamera( fov, W / H, 0.05, 100 ); c.position.copy( car.body.localToWorld( new THREE.Vector3( ...p ) ) ); c.lookAt( car.body.localToWorld( new THREE.Vector3( ...q ) ) ); R.render( scene, c ); out.push( R.domElement.toDataURL( 'image/jpeg', 0.85 ) ); };
 	at( [ e.x, e.y, e.z ], [ e.x, e.y - 0.1, e.z + 1 ], 75, true );
