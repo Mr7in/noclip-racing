@@ -875,7 +875,7 @@ const routes = {
 
 		};
 		if ( k === 'features' ) return json( { data: ( await ask( 'map_features', { bbox: box(), limit: '2000', fields: 'id,object_value,object_type,geometry,aligned_direction,first_seen_at,last_seen_at,images' } ) ).data || [] } );
-		if ( k === 'images' ) return json( { data: ( await ask( 'images', { bbox: box(), limit: '2000', fields: 'id,captured_at,computed_geometry,computed_compass_angle,computed_altitude,camera_type,is_pano,camera_parameters,computed_rotation,width,height,sequence' } ) ).data || [] } );
+		if ( k === 'images' ) return json( { data: ( await ask( 'images', { bbox: box(), limit: String( Math.min( 2000, Math.max( 1, Number( q.get( 'n' ) ) || 2000 ) ) ), fields: 'id,captured_at,computed_geometry,computed_compass_angle,is_pano,sequence', ...( /^\d{4}-\d\d-\d\d$/.test( q.get( 'from' ) || '' ) ? { start_captured_at: q.get( 'from' ) + 'T00:00:00Z' } : {} ) } ) ).data || [] } );
 		if ( k !== 'det' && k !== 'pic' ) throw new ApiError( 'bad_request' );
 		const im = await ask( img, { fields: 'geometry,computed_geometry,thumb_2048_url' } ), c = ( im.computed_geometry || im.geometry || {} ).coordinates || [];
 		if ( ! ( c[ 0 ] >= job.x0 && c[ 0 ] <= job.x1 && c[ 1 ] >= job.y0 && c[ 1 ] <= job.y1 ) ) throw new ApiError( 'not_found', 404 );
