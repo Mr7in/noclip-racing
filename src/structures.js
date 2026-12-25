@@ -7,6 +7,7 @@ import DATA from './structures-data.json';
 import HAND from './structures-hand.json'; // railway bridges the map has no outline for, by hand (Kaardipatrull)
 import { Builder, levelCrossing } from './roads.js';
 import { staggerAdds } from './reveal.js';
+import { railDist } from './railway-rules.js';
 
 // Bridges the street renderer leaves out (scripts/prepare-structures.mjs): railway viaducts over streets and
 // bridge outlines with no road on them (the Rail Baltica bridges at Ülemiste). Each is a concrete deck on its
@@ -171,7 +172,7 @@ export class Structures {
 			for ( let d = 2; d <= 90; d += 2 ) { const [ x, z ] = at( uE + sgn * d, vm ); Lf = d; if ( h( x, z ) >= yE - 0.15 ) break; }
 			const [ ex, ez ] = at( uE + sgn * 1, vm );
 			if ( yE - h( ex, ez ) < 0.4 || yE - h( ex, ez ) > 9 ) continue; // already level, or a real viaduct on tall piers
-			banks.push( { sgn, yE, uE, Lf, D: Lf + 8 } );
+			banks.push( { sgn, yE: yE - ( railDist( ex, ez, 12 ) < 12 ? 0.14 : 0 ), uE, Lf, D: Lf + 8 } ); // (under the main line's own bed)
 
 		}
 
@@ -200,7 +201,7 @@ export class Structures {
 				const t = h( x, z ) - 0.09, e = Math.max( 0, v0 - SH - v, v - ( v1 + SH ) ), Pv = onStreet( x, z ) ? - 1e9 : bankY( bk, d, e );
 				const y = Math.max( t, Pv );
 				Pn.push( x, y, z ); T.push( t ); F.push( Pv > t + 0.01 ? 1 : 0 ); Y.push( y );
-				if ( e < 0.05 ) Cn.push( 0.2, 0.19, 0.17 ); else if ( Pv > t + 0.01 ) Cn.push( 0.05, 0.14, 0.03 ); else Cn.push( 0.06, 0.17, 0.035 );
+				if ( e < 0.05 ) Cn.push( 0.2, 0.19, 0.17 ); else if ( Pv > t + 0.01 ) Cn.push( 0.17, 0.215, 0.055 ); else Cn.push( 0.19, 0.225, 0.06 );
 
 			}
 
@@ -309,11 +310,11 @@ export class Structures {
 		if ( piers.length ) G.push( [ mergeGeometries( piers.map( g => { g.deleteAttribute( 'uv' ); return g; } ) ), this.mats.dark ] );
 
 		// tracks: ballast bed, sleepers left out, two rails (1520 mm). They run on over the banks until the land rails take over.
-		const trackLines = [];
+		const trackLines = [], mine = r => { const a = r[ 0 ], c = r[ r.length - 1 ]; return railDist( ( a[ 0 ] + c[ 0 ] ) / 2, ( a[ 1 ] + c[ 1 ] ) / 2, 2.4 ) < 2.4; }; // (a main line: src/railway.js lays its bed up to the deck)
 		for ( const r of b.r ) {
 
 			const line = r.map( q => [ q[ 0 ], q[ 1 ] ] );
-			for ( const bk of banks ) {
+			if ( ! mine( r ) ) for ( const bk of banks ) {
 
 				// continue the rail beyond the end of the bridge on this side, straight on
 				const first = bk.sgn < 0 ? U( r[ 0 ][ 0 ], r[ 0 ][ 1 ] ) < U( r[ r.length - 1 ][ 0 ], r[ r.length - 1 ][ 1 ] ) : U( r[ 0 ][ 0 ], r[ 0 ][ 1 ] ) > U( r[ r.length - 1 ][ 0 ], r[ r.length - 1 ][ 1 ] );

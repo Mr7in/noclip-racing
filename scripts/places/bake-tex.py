@@ -7,7 +7,7 @@ import asyncio, base64, json, os
 from playwright.async_api import async_playwright
 URL = os.environ.get('URL', 'http://127.0.0.1:5173/')
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
-MODULES = ['vabaduse']
+MODULES = ['vabaduse', 'railway', 'linda', 't1-show']
 JS = """async (mods) => { const { painterHash } = await import('/src/place-tex.js'); const out = {};
  const enc = c => new Promise(r => c.toBlob(b => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); }, 'image/webp', 0.9));
  for (const m of mods) { const B = (await import('/src/' + m + '.js')).BAKE(); for (const [name, fn] of Object.entries(B)) { const c = fn(), s = document.createElement('canvas'); s.width = Math.round(c.width / 2); s.height = Math.round(c.height / 2);

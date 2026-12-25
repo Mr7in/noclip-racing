@@ -76,6 +76,12 @@ export const levelOf = y => LEVELS.findIndex( L => Math.abs( y - L[ 2 ] ) < 0.4 
 // which parking level a point stands on, off the drums ( -1: none )
 export const onDeck = ( x, z, y ) => { const [ u, v ] = toUV( x, z ); return u > 14 && u < UE && v > VN && v < VS ? levelOf( y ) : - 1; };
 
+// ---------- the west and north fronts: the outline of OSM way 418807762 from the south-west corner round to the north-east, u, v; FRONT_S: metres along it ----------
+export const FRONT = [ [ -17.6, -11.0 ], [ -17.6, -38.9 ], [ -17.4, -40.3 ], [ -14.6, -51.0 ], [ -11.5, -60.3 ], [ -8.4, -66.1 ], [ -5.2, -69.8 ], [ -3.6, -71.7 ], [ 2.8, -76.9 ], [ 6.7, -79.0 ], [ 10.0, -80.7 ], [ 10.9, -81.0 ], [ 17.7, -83.3 ], [ 26.6, -84.3 ], [ 31.1, -84.3 ], [ 93.6, -84.3 ], [ 211.6, -84.2 ], [ 215.2, -83.8 ], [ 221.5, -82.3 ], [ 239.4, -69.9 ], [ 243.6, -63.2 ], [ 245.2, -59.8 ], [ 247.3, -53.9 ], [ 248.7, -47.2 ], [ 248.9, -39.6 ], [ 248.0, -33.4 ], [ 244.3, -19.9 ] ];
+export const FRONT_S = FRONT.reduce( ( S, p, i ) => ( S.push( i ? S[ i - 1 ] + Math.hypot( p[ 0 ] - FRONT[ i - 1 ][ 0 ], p[ 1 ] - FRONT[ i - 1 ][ 1 ] ) : 0 ), S ), [] );
+// the Skywheel: hub, height, radius of its rim; 27 cabins (the centre's page); a turn in 150 s (estimated: a ride is 12 minutes)
+export const WHEEL = { hub: [ 26.5, - 24.8 ], y: 100, R: 19.6, n: 27, T: 150 };
+
 // ---------- the site for malls.js ----------
 const xz = P => P.map( q => f( ...q ).map( n => + n.toFixed( 2 ) ) );
 const prism = ( P, bottom, top = 1000 ) => Object.assign( [ 'P', top, ...xz( P ).flat() ], { bottom } );

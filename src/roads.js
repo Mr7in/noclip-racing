@@ -29,6 +29,7 @@ import OFF_STREETS from './wall-streets.json'; // street points beside a wall th
 import { WEST_ID, wayIds } from './way-ids.js';
 import { camProps } from './speedcams.js';
 import { levelTram } from './tram-decks.js';
+import { trimRails } from './railway-rules.js';
 import WAY_LEVELS from './way-levels.json'; // ground streets' heights re-read off the lidar where the map's were wrong (scripts/levels/way-levels.py)
 import FOOT_LEVELS from './foot-levels.json'; // footbridges and the paths up to them, heights off the lidar (scripts/levels/foot-levels.py)
 import WAY_TUNNELS from './way-tunnels.json'; // streets that pass under a road the map drew over them on the ground (scripts/levels/underpass.py)
@@ -2304,6 +2305,7 @@ export class Roads {
 			if ( d ) wayWidths( d );
 			if ( d && ! d.signed ) { d.signed = true; for ( const [ t, x, z, yaw ] of HAND_SIGNS ) if ( x >= c.e0 - ORIGIN_E && x < c.e0 - ORIGIN_E + 250 && - z >= c.n0 - ORIGIN_N && - z < c.n0 - ORIGIN_N + 250 ) ( d.p || ( d.p = [] ) ).push( t, x, z, yaw ); }
 			if ( d ) handRails( d );
+			if ( d ) trimRails( d ); // the main lines are drawn by src/railway.js
 			if ( d ) crossingRails( d );
 			if ( d ) { handIslands( d, c.e0, c.n0 ); hwyPockets( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); pitWays( d ); if ( this.goneWay && d.w && ! d.gone ) { d.gone = true; d.w = d.w.filter( w => ! this.goneWay( w[ 7 ], w[ 0 ] ) ); } } // (goneWay: a place takes a car way of the map out whole, main.js: the trench of Vabaduse väljak's car park)
 			if ( d && d.w ) rampOffGround( d );

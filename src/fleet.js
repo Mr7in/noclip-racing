@@ -52,6 +52,15 @@ export class Fleet {
 
 	}
 
+	// the models are there (or will be): f() when they are; the running trains (src/railway.js) ask too
+	ready( f ) {
+
+		if ( this.gltf ) { f(); return; }
+		( this.wait || ( this.wait = [] ) ).push( f ); if ( this.loading ) return;
+		this.loading = true; const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder ); L.load( './models/fleet.glb', o => { o.scene.updateMatrixWorld( true ); this.gltf = o; this.t = 0; for ( const g of this.wait.splice( 0 ) ) g(); }, undefined, e => console.warn( 'fleet', e ) );
+
+	}
+
 	update( x, z ) {
 
 		if ( -- this.t > 0 ) return; this.t = 15;
@@ -62,7 +71,7 @@ export class Fleet {
 			if ( d < NEAR && ! S.group ) {
 
 				if ( this.gltf ) this.build( S );
-				else if ( ! this.loading ) { this.loading = true; const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder ); L.load( './models/fleet.glb', o => { o.scene.updateMatrixWorld( true ); this.gltf = o; this.t = 0; }, undefined, e => console.warn( 'fleet', e ) ); }
+				else if ( ! this.loading ) this.ready( () => {} );
 
 			}
 			if ( ! S.group ) continue;

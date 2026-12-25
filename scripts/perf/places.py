@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 URL = os.environ.get('URL', 'http://127.0.0.1:5173/')
 BUDGET = {'texMP': 2.5, 'bufMB': 4.0, 'prog': 2, 'step': 16}
 PLACES = [('tavaline tänav, Mustamäe', -2400, 3600), ('tavaline tänav, kesklinn', 600, 600), ('Vabaduse väljak', 219, 330, 'vabaduse'), ('Lauluväljak', 3731, -923), ('Maarjamäe', 3974, -2204), ('A. Le Coq Arena', -438, 1724),
-  ('Kristiine keskus', -1138, 1067), ('Viru värav ja Kaubamaja', 800, 60), ('Vanasadam', 900, -700), ('Lennujaam', 4500, 2400), ('Teletorn', 8300, -2600), ('T1 keskus', 2984, 1415),
+  ('Kristiine keskus', -1138, 1067), ('Viru värav ja Kaubamaja', 800, 60), ('Vanasadam', 900, -700), ('Lennujaam', 4500, 2400), ('Teletorn', 8300, -2600), ('T1 keskus', 2984, 1415, 't1show'), ('Linda terminal', 3300, 1482, 'linda'), ('Raudtee Tondi', -560, 3150, 'railway'),
   ('Bussipark', -4700, 3020), ('Harku stuntpark', -10680, 4260), ('Õismäe kardirada', -6493, 3381), ('Tabasalu kardirada', -10928, 2861), ('Tankla, Sõpruse', -3543, 4371), ('Pirita sild ja TOP', 6200, -3900)]
 HOOK = """() => { const g = window.__game, gl = g.renderer.getContext(); const M = window.__M = { frame: 0, tex: 0, texPx: 0, texBig: 0, buf: 0, bufB: 0, prog: 0, perFrame: {}, loaf: [] };
  const F = () => M.perFrame[M.frame] || (M.perFrame[M.frame] = [0, 0, 0, 0, 0]);

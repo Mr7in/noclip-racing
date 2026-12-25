@@ -11,6 +11,8 @@ import { fxPatch } from './streetfx.js';
 import { GLINT, GLASS_GLSL } from './glint.js';
 import { Foliage, patchHide, hiddenDepth, patchWind, windTick, treeFade } from './foliage.js';
 import { TreeCards } from './treecards.js';
+import { LINDA_CUTS, LINDA_LEVELS } from './linda-rules.js';
+import { loadRail, eachBed } from './railway-rules.js';
 import HOUSE_CUTS from './house-passages.json'; // car ways the map drew through a solid house: arches into yards, roads under a wing (scripts/passages/house-cuts.py)
 import DECK_CUTS from './deckcuts-data.json'; // map buildings that stand up through a bridge deck: cut out above it (open boxes, src/passages.js); and the grass roof of the underground garage at -3518,-2716, which is the lawn behind its retaining walls
 import { cutMesh, boxBounds, passageCaps, splitPassages, inPrism } from './passages.js';
@@ -523,12 +525,12 @@ export class World {
 		t.tx0 = t.tx0 || 0; t.ty0 = t.ty0 || 0; t.nx = t.nx || t.tiles; t.ny = t.ny || t.tiles; t.coarseH = t.coarseH || t.coarseW;
 		t.fe0 = t.e0 + t.tx0 * t.tile * t.cell; t.fn0 = t.n0 + t.ty0 * t.tile * t.cell; // the frame's south-west corner
 		this.coarse = new Int16Array( await ( await fetch( cityUrl( 'coarse.bin' ) ) ).arrayBuffer() );
-		await Promise.all( [ this.loadShallows(), this.loadCrisp(), this.loadEdges() ] );
+		await Promise.all( [ this.loadShallows(), this.loadCrisp(), this.loadEdges(), loadRail() ] );
 		await this.loadHarbour();
 		this.hasBuildings = new Set( this.manifest.chunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		this.hasTrees = new Set( this.manifest.treeChunks.map( c => c[ 0 ] + '_' + c[ 1 ] ) );
 		try { Object.assign( this.manifest, await ( await fetch( cityUrl( 'extra.json' ) ) ).json() ); } catch { /* optional */ }
-		this.manifest.passages = splitPassages( ( this.manifest.passages || [] ).filter( b => ! bpDrop( b ) ) ).concat( [ KRISTIINE_CUT ], STATION_CUTS, WASH_CUTS, MALL_CUTS, LV_CUTS, VV_CUTS, SJ_CUTS, FB_CUTS, BP_CUTS, KP_CUTS, PK_CUTS, LN_CUTS, LM_CUTS, TT_CUTS, DECK_CUTS, HOUSE_CUTS ); // (and the old ski jump's blocks in Nõmme, src/skijump.js) // ... and Jaani kirik on Vabaduse väljak (src/vabaduse.js) // the song stage and its tower (src/lauluvaljak.js), the shop of the hand-built fuel station, roofs the map drew into a building, the hand-built shopping centres
+		this.manifest.passages = splitPassages( ( this.manifest.passages || [] ).filter( b => ! bpDrop( b ) ) ).concat( [ KRISTIINE_CUT ], LINDA_CUTS, STATION_CUTS, WASH_CUTS, MALL_CUTS, LV_CUTS, VV_CUTS, SJ_CUTS, FB_CUTS, BP_CUTS, KP_CUTS, PK_CUTS, LN_CUTS, LM_CUTS, TT_CUTS, DECK_CUTS, HOUSE_CUTS ); // (and the old ski jump's blocks in Nõmme, src/skijump.js) // ... and Jaani kirik on Vabaduse väljak (src/vabaduse.js) // the song stage and its tower (src/lauluvaljak.js), the shop of the hand-built fuel station, roofs the map drew into a building, the hand-built shopping centres
 		this.ready = true;
 		this.treesReady = this.foliage.load().catch( e => console.warn( 'tree models', e ) );
 
@@ -755,11 +757,18 @@ export class World {
 	}
 
 	// ground that the lidar read off things standing on it (Lennusadam's museum ships ashore made hills of the quay, 23 Dec 2026): [ x0, z0, x1, z1, metres ], nodes over it come down to it
-	levels = [ [ - 299, - 1804, - 146, - 1771, 2.5 ] ];
+	levels = [ [ - 299, - 1804, - 146, - 1771, 2.5 ], ...LINDA_LEVELS ];
 	levelTile( tx, ty, e ) {
 
 		const t = this.t, w = t.tile + 1, x0 = t.e0 + tx * t.tile * t.cell - ORIGIN_E, z0 = ORIGIN_N - t.n0 - ty * t.tile * t.cell;
 		for ( const [ a, b, c, d, h ] of this.levels ) for ( let j = Math.max( 0, Math.ceil( ( z0 - d ) / t.cell ) ); j < w && z0 - j * t.cell >= b; j ++ ) for ( let i = Math.max( 0, Math.ceil( ( a - x0 ) / t.cell ) ); i < w && x0 + i * t.cell <= c; i ++ ) { const k = j * w + i, v = h * 10; if ( e.data[ k ] > v ) e.data[ k ] = v; if ( e.smooth[ k ] > v ) e.smooth[ k ] = v; }
+		// under the railway's ballast (src/railway-rules.js, 25 Dec 2026): a heap or a road's bank it passes through comes down below the bed
+		eachBed( x0, z0 - ( w - 1 ) * t.cell, x0 + ( w - 1 ) * t.cell, z0, ( ax, az, bx, bz, ya, yb ) => {
+
+			const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, i0 = Math.max( 0, Math.ceil( ( Math.min( ax, bx ) - 5 - x0 ) / t.cell ) ), i1 = Math.min( w - 1, Math.floor( ( Math.max( ax, bx ) + 5 - x0 ) / t.cell ) ), j0 = Math.max( 0, Math.ceil( ( z0 - Math.max( az, bz ) - 5 ) / t.cell ) ), j1 = Math.min( w - 1, Math.floor( ( z0 - Math.min( az, bz ) + 5 ) / t.cell ) );
+			for ( let j = j0; j <= j1; j ++ ) for ( let i = i0; i <= i1; i ++ ) { const x = x0 + i * t.cell - ax, z = z0 - j * t.cell - az, u = Math.max( 0, Math.min( 1, ( x * dx + z * dz ) / l2 ) ); if ( Math.hypot( x - dx * u, z - dz * u ) > 4.6 ) continue; const k = j * w + i, v = ( ya + ( yb - ya ) * u - 0.42 ) * 10; if ( e.data[ k ] > v ) e.data[ k ] = v; if ( e.smooth[ k ] > v ) e.smooth[ k ] = v; }
+
+		} );
 
 	}
 

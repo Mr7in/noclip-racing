@@ -1,4 +1,19 @@
 {
+ "linda/names": {
+  "h": 256,
+  "hash": "1d8u3q7",
+  "w": 512
+ },
+ "rail/bed": {
+  "h": 192,
+  "hash": "nleo90",
+  "w": 256
+ },
+ "t1/skin": {
+  "h": 256,
+  "hash": "1ezkw00",
+  "w": 512
+ },
  "vabaduse/banner": {
   "h": 1160,
   "hash": "17dttt9",

@@ -1,4 +1,4 @@
-import { f, O0, ring, inArc, Helix, LEVELS, ROOF, DRUMS, UW, UE, VN, VS, LINK, BRIDGE, DECK, BRIDGE_P, LINK_P, COLS, ROW } from './t1-plan.js';
+import { f, O0, ring, inArc, Helix, LEVELS, ROOF, DRUMS, UW, UE, VN, VS, LINK, BRIDGE, DECK, BRIDGE_P, LINK_P, COLS, ROW, WHEEL, FRONT, FRONT_S } from './t1-plan.js';
 
 // T1 keskus: the parking house drawn (its shape and what is measured: src/t1-plan.js, .claude/rules/places/t1.md). Called by
 // malls.js build() for the site 't1'. Concrete goes into the site's own builder B; names, dark cladding, the wheel and other
@@ -159,26 +159,64 @@ export function t1Extras( B, d, gy ) {
 	at( w, 274, 'P', 44.6, 1.3, 0.9, { bg: '#17181a', bw: 1.7, bh: 1.7, o: 0.3 } );
 	at( w, 290, 'SISSESÕIT', 44.6, 2.6, 0.42, { bg: BLUE, bw: 2.9, bh: 0.8, o: 0.3 } );
 	at( e, 214, 'VÄLJASÕIT', 43.6, 2.6, 0.42, { bg: '#b3261e', bw: 2.9, bh: 0.8, o: 0.3 } );
-	// the names on the frame over the south front (photo from above 2023; all three on the centre's list, 22 Dec 2026)
-	for ( const [ s, u, c, wd ] of [ [ 'SUPER SKYPARK', 79, '#49b4ea', 13 ], [ 'RADEMAR OUTLET', 106, '#f3f4f5', 15 ], [ 'CINAMON', 122.5, '#ff4b3e', 11 ] ] ) sign( s, u, VS, 72.6, [ 0, 1 ], wd, 1.7, { fg: c, bg: '#26282b', bw: wd + 1, bh: 2.6, o: 0.4 } );
+	// the names on the frame over the south front (photo from above 2023; the third, Cinamon, closed: ERR, its board is gone)
+	for ( const [ s, u, c, wd ] of [ [ 'SUPER SKYPARK', 79, '#49b4ea', 13 ], [ 'RADEMAR OUTLET', 106, '#f3f4f5', 15 ] ] ) sign( s, u, VS, 72.6, [ 0, 1 ], wd, 1.7, { fg: c, bg: '#26282b', bw: wd + 1, bh: 2.6, o: 0.4 } );
 	F.push( { t: 'bar', p: [ K( 72, VS + 0.1, 71.1 ), K( 129.5, VS + 0.1, 71.1 ) ], s: 0.18, c: '#777a7c' } );
 	for ( let u = 73; u < 130; u += 8 ) F.push( { t: 'bar', p: [ K( u, VS + 0.1, 69.4 ), K( u, VS + 0.1, 73.9 ) ], s: 0.16, c: '#777a7c' } );
 
-	// ---------- the Skywheel on the roof: 40 m across, its top 120 m above the sea ----------
+	// ---------- the Skywheel's stand on the roof: the wheel itself turns (src/t1-show.js) ----------
 	{
 
-		const hub = [ 26.5, - 24.8 ], R = 19.6, yc = 100, p = ( a, r, o ) => K( hub[ 0 ] + r * Math.cos( a ), hub[ 1 ] + o, yc + r * Math.sin( a ) ), n = 28;
-		for ( const o of [ - 0.9, 0.9 ] ) {
-
-			F.push( { t: 'bar', p: Array.from( { length: n + 1 }, ( _, i ) => p( i * 2 * Math.PI / n, R, o ) ), s: 0.34, c: WHITE } );
-			for ( let i = 0; i < 14; i ++ ) F.push( { t: 'bar', p: [ p( i * 2 * Math.PI / 14, 0.6, o * 1.6 ), p( i * 2 * Math.PI / 14, R, o ) ], s: 0.14, c: WHITE } );
-			for ( const s of [ - 1, 1 ] ) F.push( { t: 'bar', p: [ K( hub[ 0 ], hub[ 1 ] + o * 2.4, yc ), K( hub[ 0 ] + s * 8.5, hub[ 1 ] + o * 6.5, 74.5 ) ], s: 0.75, c: WHITE } );
-
-		}
-		F.push( { t: 'bar', p: [ K( hub[ 0 ], hub[ 1 ] - 2.6, yc ), K( hub[ 0 ], hub[ 1 ] + 2.6, yc ) ], s: 1.5, c: WHITE } );
-		for ( let i = 0; i < n; i ++ ) { const a = i * 2 * Math.PI / n, u = hub[ 0 ] + R * Math.cos( a ), y = yc + R * Math.sin( a ); F.push( { t: 'bar', p: [ K( u, hub[ 1 ], y - 2.2 ), K( u, hub[ 1 ], y - 0.2 ) ], s: 1.5, c: '#8fb3cc' } ); }
+		const [ hu, hv ] = WHEEL.hub, y = WHEEL.y;
+		for ( const o of [ - 1, 1 ] ) for ( const s of [ - 1, 1 ] ) { F.push( { t: 'bar', p: [ K( hu + s * 0.5, hv + o * 2.4, y ), K( hu + s * 8.5, hv + o * 6.5, 74.5 ) ], s: 0.85, c: WHITE } ); F.push( { t: 'bar', p: [ K( hu + s * 0.3, hv + o * 2.4, y ), K( hu + s * 3.4, hv + o * 6.2, 74.5 ) ], s: 0.55, c: WHITE } ); F.push( { t: 'bar', p: [ K( hu + s * 4.4, hv + o * 4.45, 87.3 ), K( hu + s * 1.9, hv + o * 4.35, 87.3 ) ], s: 0.35, c: WHITE } ); }
+		F.push( { t: 'bar', p: [ K( hu, hv - 2.7, y ), K( hu, hv + 2.7, y ) ], s: 1.5, c: WHITE } );
+		// the boarding deck with its glass rail and the white arch over it
+		F.push( { t: 'bar', p: [ K( hu - 11, hv, 75.6 ), K( hu + 11, hv, 75.6 ) ], s: 1.1, c: '#d4d7d8' } );
+		for ( const o of [ - 6.6, 6.6 ] ) F.push( { t: 'bar', p: Array.from( { length: 9 }, ( _, i ) => K( hu + ( i / 8 - 0.5 ) * 17, hv + o, 74.6 + 3 * Math.sin( i / 8 * Math.PI ) ) ), s: 0.6, c: WHITE } );
 
 	}
+	fronts( F, K, g, sign );
 	d.facade = F;
+
+}
+
+// ---------- the north and west fronts (Martin, 25 Dec 2026: "terve T1 keskus tee ilusaks") ----------
+// The metal sheets with their pattern of slanted panels are src/t1-show.js; here what stands on them: the concrete plinth, bars of light, windows, the glass
+// tower over the doors, pale sheets in the east, names in plain letters. After photos of October 2022 and of the centre's own page (visitestonia.com).
+function fronts( F, K, g, sign ) {
+
+	const at = ( s, o = 0 ) => { let i = 0; while ( i < FRONT_S.length - 2 && FRONT_S[ i + 1 ] < s ) i ++; const p = FRONT[ i ], q = FRONT[ i + 1 ], l = FRONT_S[ i + 1 ] - FRONT_S[ i ], t = ( s - FRONT_S[ i ] ) / l, n = [ ( q[ 1 ] - p[ 1 ] ) / l, - ( q[ 0 ] - p[ 0 ] ) / l ]; return { p: [ p[ 0 ] + ( q[ 0 ] - p[ 0 ] ) * t + n[ 0 ] * o, p[ 1 ] + ( q[ 1 ] - p[ 1 ] ) * t + n[ 1 ] * o ], n }; };
+	const cutS = ( a, b ) => [ a, ...FRONT_S.filter( s => s > a + 0.05 && s < b - 0.05 ), b ];
+	// a band along the front, corners from the front anticlockwise (the way runs from its right to its left)
+	const band = ( s0, s1, y0, y1, o, c, x = {} ) => { const S = cutS( s0, s1 ); for ( let i = 0; i + 1 < S.length; i ++ ) { const p = at( S[ i ] + 1e-4, o ).p, q = at( S[ i + 1 ] - 1e-4, o ).p, h = ( y, s ) => typeof y === 'function' ? y( s ) : y; F.push( { t: 'quad', p: [ K( ...q, h( y0, S[ i + 1 ] ) ), K( ...p, h( y0, S[ i ] ) ), K( ...p, h( y1, S[ i ] ) ), K( ...q, h( y1, S[ i + 1 ] ) ) ], c, ...x } ); } };
+	const END = FRONT_S[ FRONT_S.length - 1 ], line = ( s0, y0, s1, y1, w, c, o = 0.62 ) => { const n = Math.max( 1, Math.round( Math.abs( s1 - s0 ) / 4 ) ); F.push( { t: 'bar', p: Array.from( { length: n + 1 }, ( _, i ) => K( ...at( s0 + ( s1 - s0 ) * i / n, o ).p, y0 + ( y1 - y0 ) * i / n ) ), s: w, c } ); };
+	for ( let s = 0; s < END; s += 24 ) { const e = Math.min( END, s + 24 ), a = at( s, 1 ).p, b = at( e - 0.01, 1 ).p; band( s, e, Math.min( g( ...a ), g( ...b ) ) - 0.6, 43.9, 0.6, '#d5d0c6' ); }
+	for ( const [ a, b, y ] of [ [ 0, 27.5, 74.95 ], [ 27.5, 131, 70.3 ], [ 131, 219, 62.95 ], [ 219, END, 70.2 ] ] ) line( a + 0.2, y + 0.1, b - 0.1, y + 0.1, 0.42, '#3a3d3f', 0.35 );
+	// bars of light across the pattern
+	for ( const [ a, ya, b, yb ] of [ [ 22, 74.5, 26, 44 ], [ 41, 70, 36, 44 ], [ 62, 70, 82, 44 ], [ 118, 70, 105, 44 ], [ 129, 69.8, 136, 44 ], [ 148, 62.6, 142, 44 ], [ 155, 62.6, 166, 44 ], [ 210, 62.6, 202, 44 ] ] ) line( a, ya, b, yb, 0.3, '#f1dfe3' );
+	// the restaurants' windows round the corner, a smaller pair under them
+	for ( const [ a, b, y0, y1 ] of [ [ 69, 127, 60.4, 66.6 ], [ 119, 129, 54.2, 58.2 ], [ 139, 173, 57.4, 61.2 ] ] ) { band( a, b, y0, y1, 0.55, '#5c7c90' ); for ( let s = a; s <= b; s += 2.4 ) line( s, y0, s, y1, 0.12, '#1d2226', 0.6 ); for ( const y of [ y0, ( y0 + y1 ) / 2, y1 ] ) line( a, y, b, y, 0.14, '#1d2226', 0.6 ); for ( let s = a + 1.2; s < b; s += 7.2 ) band( s, s + 2.4, y0 + 0.2, ( y0 + y1 ) / 2 - 0.1, 0.57, '#d9b878' ); }
+	// the main doors: a tower of glass before the front
+	{
+
+		const u0 = 108.9, u1 = 128, v0 = - 84.3, v1 = - 89.7, y0 = g( 118, v1 ), y1 = 56.4, C = [ [ u1, v0 ], [ u1, v1 + 2 ], [ u1 - 3, v1 ], [ u0 + 3, v1 ], [ u0, v1 + 2 ], [ u0, v0 ] ];
+		for ( let i = 0; i < 5; i ++ ) { const p = C[ i ], q = C[ i + 1 ], l = Math.hypot( q[ 0 ] - p[ 0 ], q[ 1 ] - p[ 1 ] ), n = Math.max( 1, Math.round( l / 2.2 ) ); F.push( { t: 'quad', p: [ K( ...p, y0 ), K( ...q, y0 ), K( ...q, y1 ), K( ...p, y1 ) ], c: '#b4c6c6', hard: true } ); F.push( { t: 'quad', p: [ K( ...p, y1 ), K( ...q, y1 ), K( ...q, y1 + 1.3 ), K( ...p, y1 + 1.3 ) ], c: '#3a3d3f' } ); for ( let k = 0; k <= n; k ++ ) F.push( { t: 'bar', p: [ K( p[ 0 ] + ( q[ 0 ] - p[ 0 ] ) * k / n, p[ 1 ] + ( q[ 1 ] - p[ 1 ] ) * k / n, y0 ), K( p[ 0 ] + ( q[ 0 ] - p[ 0 ] ) * k / n, p[ 1 ] + ( q[ 1 ] - p[ 1 ] ) * k / n, y1 ) ], s: 0.16, c: '#2a2e31' } ); for ( let y = y0 + 3.2; y < y1; y += 2.6 ) F.push( { t: 'bar', p: [ K( ...p, y ), K( ...q, y ) ], s: 0.14, c: '#2a2e31' } ); }
+		F.push( { t: 'quad', p: [ K( ...C[ 5 ], y1 + 1.3 ), K( ...C[ 4 ], y1 + 1.3 ), K( ...C[ 1 ], y1 + 1.3 ), K( ...C[ 0 ], y1 + 1.3 ) ], c: '#8b8d8e' }, { t: 'quad', p: [ K( ...C[ 4 ], y1 + 1.3 ), K( ...C[ 3 ], y1 + 1.3 ), K( ...C[ 2 ], y1 + 1.3 ), K( ...C[ 1 ], y1 + 1.3 ) ], c: '#8b8d8e' } );
+		for ( const u of [ 114.2, 118.6 ] ) F.push( { t: 'quad', p: [ K( u + 4.2, v1 - 0.05, y0 ), K( u, v1 - 0.05, y0 ), K( u, v1 - 0.05, y0 + 2.7 ), K( u + 4.2, v1 - 0.05, y0 + 2.7 ) ], c: '#26343c' } );
+		sign( 'T1', 118.5, v1, y1 + 0.65, [ 0, - 1 ], 1.6, 0.95, { fg: '#ffffff' } );
+
+	}
+	// dark glass between the pattern and the pale sheets, then the sheets with their slits of windows, a glass stair at the east end
+	band( 219, 231, 43.9, 70, 0.6, '#1c2125' ); for ( let y = 47; y < 69; y += 3.2 ) line( 219, y, 231, y, 0.12, '#444b50', 0.66 ); for ( let s = 219; s <= 231; s += 3 ) line( s, 44, s, 70, 0.14, '#444b50', 0.66 );
+	{ const A = [ '#e3dbd0', '#d6cec3', '#ebe3d9', '#cbc3b9' ]; let k = 0; for ( const s0 of Array.from( { length: 33 }, ( _, i ) => 231 + i * 4 ) ) { const e = Math.min( END - 9, s0 + 4 ); if ( e <= s0 ) break; for ( let y = 43.9; y < 69.9; y += 4.35 ) { k = ( k * 5 + 3 + Math.round( s0 ) ) % 4; band( s0 + 0.03, e - 0.03, y + 0.03, Math.min( 70.1, y + 4.32 ), 0.5, A[ k ] ); } } band( 231, END - 9, 43.9, 70.1, 0.45, '#8f887f' ); }
+	for ( const y of [ 50, 54.4, 58.8, 63.2 ] ) band( 236 + ( y - 50 ) * 0.8, 286, y, y + 0.95, 0.56, '#20262b' );
+	for ( const [ a, b ] of [ [ 252, 245 ], [ 270, 281 ], [ 299, 292 ] ] ) line( a, 69.8, b, 44, 0.24, '#5b5652', 0.6 );
+	band( END - 9, END, 43.9, 70, 0.6, '#b9cccf' ); for ( let s = END - 9; s <= END; s += 2.25 ) line( s, 43.9, s, 70, 0.16, '#2a2e31', 0.68 ); for ( let y = 47; y < 70; y += 3.3 ) line( END - 9, y, END, y, 0.14, '#2a2e31', 0.68 );
+	// names (plain letters, no marks: mall-law.md article 6)
+	const name = ( t, s, y, w, h, o = {} ) => { const q = at( s, 0.75 ); sign( t, ...q.p, y, q.n, w, h, { o: 0.5, big: 2, weight: 800, ...o } ); };
+	name( 'T1', 17, 63.5, 6, 6.4 ); name( 'MALL OF', 17, 58.6, 7, 1.5 ); name( 'TALLINN', 17, 56.7, 7, 1.5 );
+	name( 'SELVER', 51, 65.2, 10.5, 2.5, { fg: '#e32227' } ); name( 'LIDL', 51, 59.6, 8, 2.7, { fg: '#ffd400' } );
+	name( 'SUPER SKYPARK', 91, 69, 15, 1.9, { bg: '#17426f', bw: 16.5, bh: 3, o: 1 } );
+	name( 'T1', 99, 51.6, 13, 9.4, { fg: '#ef4f97' } ); name( 'MALL OF', 84.5, 52.4, 11.5, 2.4 ); name( 'TALLINN', 84.5, 49.2, 11.5, 2.4 );
 
 }
