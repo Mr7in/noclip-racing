@@ -719,3 +719,19 @@ j481/0 p4
 j481/2 p1
 j482/0 p@-9.5
 j482/1 13=oL; 15=L|SR; p17
+# read last (25 Dec 2026, late): portals the first round had passed over
+j048/0 6=L > b r4 g67 PÄRNU / b r8 g265 PALDISKI / b r8 KEILA; 12=b S w390 TABASALU; 14=b S w390 TABASALU / b R @ship g20 STOCKHOLM / b g67 HELSINGI / KESKLINN, C; x15; 17=R > b @ship g20 STOCKHOLM / b g67 HELSINGI / KESKLINN, C
+j190/7 8=L|SR
+j191/3 8=t30; x7 x14 x15
+j191/6 11=Lc; 16=Lc; 33=b S r4 g67 PÄRNU / n S Nõmme Ujula; x46 x50 x63 x55
+j197/0 13=S KESKLINN, C; 22=b R y15 RAPLA / S KESKLINN, C; 18=t30; x19 x35
+j197/4 8=busS
+j201/1 20=S > MUSTAMÄE / ÕISMÄE; 24=S; 27=S
+j201/4 8=b S r4 g67 PÄRNU S; 11=noT; 15=S NÕMME; 16=R; p5 p18; x29
+j201/7 7=SL
+j208/0 12=S > b r4 g67 PÄRNU / b y15 RAPLA < S; 16=NÕMME S
+j209/0 11=S > HAABERSTI / MUSTAMÄE / TAMMSAARE tee; 14=S KESKUS, C S; 19=S > b g20 STOCKHOLM / b g67 HELSINGI / LASNAMÄE / LENNUJAAM @plane / JÄRVEVANA tee
+j211/1 6=S > HAABERSTI / MUSTAMÄE / TAMMSAARE tee; 12=S KESKUS, C S; 36=R > b g20 STOCKHOLM / b g67 HELSINGI / LASNAMÄE / LENNUJAAM @plane / JÄRVEVANA tee; x27
+j213/0 8=SR; 19=S KESKLINN
+j213/2 9=R; 11=R
+j253/0 9=S|S|SR; x25

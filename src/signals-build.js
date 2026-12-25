@@ -8,7 +8,7 @@ import { phases } from './signals-rules.js';
 
 const BEAM = 6.1; // the beam's axis over the higher foot (m)
 const GALV = [ 0.6, 0.62, 0.64 ], DARK = [ 0.42, 0.44, 0.46 ], RUST = [ 0.23, 0.18, 0.15 ], BLACK = [ 0.035, 0.037, 0.04 ], BACK = [ 0.55, 0.57, 0.59 ], WHITE = [ 1, 1, 1 ];
-const DISCS = new Set( [ 'noU', 'noR', 'noL', 'h35', 'h40', 'h44', 'bike', 'either', 'right', 'left', 'noentry', 'nostop', 'nopark', 'v30', 'v40', 'v50', 'v70' ] );
+const DISCS = new Set( [ 'noU', 'noR', 'noL', 'h35', 'h40', 'h44', 'bike', 'either', 'right', 'left', 'noentry', 'nostop', 'nopark', 'v30', 'v40', 'v50', 'v70', 't30', 'noT' ] );
 const LAMP = [ [ 1, [ 1, 0.07, 0.03 ] ], [ 2, [ 1, 0.55, 0.02 ] ], [ 3, [ 0.05, 1, 0.45 ] ] ]; // red, amber, green from the top
 
 // the vertices of one junction

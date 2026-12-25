@@ -24,7 +24,8 @@ def small(): # signs on the posts the pilot had no need of
 	disc, ring, slash = plates.disc, plates.ring, plates.slash; t = plates.disc( 'left' ); ring( t, BLUE, W, .03 ); c = t.c; c.set_source_rgb( *W ); c.translate( .5, .5 ); c.rotate( math.radians( 45 ) ); c.rectangle( -.055, -.3, .11, .36 ); c.move_to( 0, .3 ); c.line_to( .19, .04 ); c.line_to( -.19, .04 ); c.close_path(); c.fill()
 	t = plates.disc( 'noentry' ); ring( t, RED, W, .02 ); t.c.set_source_rgb( *W ); t.c.rectangle( .17, .41, .66, .18 ); t.c.fill()
 	for n in ( 'nostop', 'nopark' ): t = plates.disc( n ); ring( t, BLUE, RED, .1 ); slash( t ); ( t.c.move_to( .84, .16 ), t.c.line_to( .16, .84 ), t.c.stroke() ) if n == 'nostop' else None
-	for n, w in ( ( 'v30', '30' ), ( 'v40', '40' ), ( 'v50', '50' ), ( 'v70', '70' ), ( 'h35', '3,5m' ), ( 'h44', '4,4m' ) ): t = plates.disc( n ); ring( t, W, RED, .11 ); t.text( .5, .5 + ( .17 if n[ 0 ] == 'v' else .09 ), .34 if n[ 0 ] == 'v' else .2, w, K, .5, .62 )
+	for n, w in ( ( 'v30', '30' ), ( 'v40', '40' ), ( 'v50', '50' ), ( 'v70', '70' ), ( 'h35', '3,5m' ), ( 'h44', '4,4m' ), ( 't30', '30t' ) ): t = plates.disc( n ); ring( t, W, RED, .11 ); t.text( .5, .5 + ( .17 if n[ 0 ] == 'v' else .09 ), .34 if n[ 0 ] == 'v' else .2, w, K, .5, .62 )
+	t = plates.disc( 'noT' ); ring( t, W, RED, .11 ); c = t.c; c.set_source_rgb( *K ); c.rectangle( .22, .36, .36, .2 ); c.rectangle( .6, .42, .16, .14 ); c.fill(); [ ( c.arc( a, .6, .045, 0, 7 ), c.fill() ) for a in ( .3, .42, .68 ) ]
 	t = T( 'prio', .7, .7 ); c = t.c; c.set_source_rgb( *W ); c.paint()
 	for r, col in ( ( .345, K ), ( .335, W ), ( .24, YEL ) ): c.move_to( .35, .35 - r ); c.line_to( .35 + r, .35 ); c.line_to( .35, .35 + r ); c.line_to( .35 - r, .35 ); c.close_path(); c.set_source_rgb( *col ); c.fill()
 	t = T( 'stop', .75, .75 ); c = t.c; c.set_source_rgb( *RED ); c.paint(); c.set_source_rgb( *W ); c.set_line_width( .025 )
@@ -43,6 +44,7 @@ def row( r ): # -> ( colour, [ token ] )
 		elif re.match( r'^r\d+$', t ): o.append( ( 't', t[ 1: ], RED ) )
 		elif re.match( r'^g\d+$', t ): o.append( ( 't', 'E ' + t[ 1: ], GREEN ) )
 		elif re.match( r'^w\d+$', t ): o.append( ( 't', t[ 1: ], W ) )
+		elif re.match( r'^y\d+$', t ): o.append( ( 't', t[ 1: ], YEL ) )
 		elif t[ 0 ] == '@': o.append( ( 'i', t[ 1: ] ) )
 		elif o and o[ -1 ][ 0 ] == 'w': o[ -1 ] = ( 'w', o[ -1 ][ 1 ] + ' ' + t )
 		else: o.append( ( 'w', t ) )

@@ -34,7 +34,7 @@ from the freeze (map-constitution.md section 1): measured before and after, a ri
 
 ## The rest of the city (25 Dec 2026): 424 junctions, 1711 portals and poles, made by scripts
 - Data: `public/signals/city.json` (fetched after start, not in the bundle), cells of junctions within 170 m = one mesh each; faces in `city-<n>.webp` (1024 wide, one atlas a cell, loaded
-  when near). `src/signals-own.json`: circles where the map's guessed poles go, and `stay` = the poles in them that no photo replaces (849 of 2801: still a guess).
+  when near). `src/signals-own.json`: circles where the map's guessed poles go, and `stay` = the poles in them that no photo replaces (852 of 2801: still a guess).
 - Order (scripts/signals, everything between in `.cache/sig`): `clusters.py`, `light-fetch.py` / `lane-fetch.py`, `solve.py`, `gather.py`, `assemble.py` (what hangs where, in the drivers' frame), a person
   or model reads every portal's photo into `labels.txt` + `labels-boards.txt` (`closeup.py` cuts the boards large), `layout.py` (portals, masts, poles), `place.py sun`, `place.py place`,
   `place.py place weak`, `place.py lone`, `city.py`. Never edit city.json by hand: fix the label or the script and run city.py.
