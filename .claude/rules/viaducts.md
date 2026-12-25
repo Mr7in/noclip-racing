@@ -63,6 +63,28 @@ Not a source for an agent: Google Street View and Maps (Google's terms; claude/r
   +0.1 %. On the ramp the gate reads +5.3 % on tier 0, but the car it places across the ramp is turned along it by the old walls in main and not
   in the change: the camera looks 44 degrees elsewhere (measured), so that number compares two views.
 
+## Haabersti, the west ramp and the two-way deck (25 Dec 2026; Martin from his phone: "siin liitekoht on ikka katki")
+- What his picture showed, going up the west ramp (way 16212) to the two-way deck (16422): a double middle line running aslant up the ramp
+  and a Y of lines at the crest, a dark block at the crest's left. Three causes, all three article 3:
+  - **The map tapers a ramp to the deck's carriageway** (`w[11][4]`, 6.8 m here) while the deck's slab is 9.8 m between its railings. The ramp's
+    walls stood 1.5..2 m inside the deck's railings. way-moves.json **`w0`** = the ramp's width at its first point (9.4 = slab less 0.4).
+    A sideways move of the joint to the slab's middle was tried and taken out: deck and ramp lines are one straight line, the move bent it 0.26 m.
+  - **A footway on a kerb on the deck, nothing on the ramp**: the kerb's end stood in the ramp's lane. Inside `STEEL_DECKS` a deck's sides are
+    asphalt shoulder up to the kerb with the railing (the real guard rail with a footway behind it is not modelled: Left).
+  - **The paint of two map ways that meet**: the plan's lines for the ramp (double, curved with the taper) and for the deck (dashes) did not
+    meet. hand-hatch.json: `haabersti-west-ramp` and `haabersti-deck-16422` lay a solid middle line and edge lines at 3.4 m through the joint as
+    one line (Mapillary 1068519948426654, 1025439480297291); `clear` takes the plan's lines out.
+- **Where two one-way decks leave a two-way deck** each deck's own edge lines cross the other's lane (a Y across the road at -5339,1594). The
+  inner lines begin where they cross each other (`haabersti-apex-middle` leads the middle line there), the outer lines are joined to the two-way
+  deck's edge lines over 12 m (`haabersti-apex-nw`, `-se`). **An `edge` entry removes hand edge lines lying wholly within its reach, other
+  entries' too**: an entry that only clears (`off: []`, `haabersti-deck-16422-clear`) stays before the entries whose lines lie near it.
+- **A ramp's walls go down to its foot** (article 4 at the other end): the build's walls ended 25 m before the foot, where the ramp still stood
+  0.75 m over the ground: from there the carriageway fell 0.5 m to both sides within its own width (bumps of 0.1..0.25 m in the edge drives).
+  `nose` on 16212: walls and railing to where it is 0.12 m up; the lidar's plateau is level, 10 m wide, down to -5500,1748.
+- Measured after: surface level from wall to wall 8 m either side of the joint, 16.14 -> 16.05 across it; `WAYS=16212,16422 EDGE=-1.6` at 20 m/s
+  6 runs through, nothing at the joint; -5268,1544,200: 24 through, 0 air. Still there: bumps of 0.12 m at -5480,1725 (where the old walls end)
+  and flights of 0.5 s on the one-way deck 16146 driven the wrong way a metre off its line (no step in its surface: the kerb, see below).
+
 ## What throws a car, learnt here
 - A parapet's end inside the lane (article 3). The centre line drive did not see it: article 11.
 - The raster's edge before a wall (article 6): on main, 0.4 m off the middle of the old ramp gave a flight of 0.2..1.4 s every 10..20 m.
@@ -80,6 +102,8 @@ Not a source for an agent: Google Street View and Maps (Google's terms; claude/r
 ## Left at Haabersti
 - The decks' lane (3.4 m) is not in the middle of its slab and the deck ways' lines are not moved (article 2 for the decks): paint and traffic
   follow the old line there.
-- The west ramp (way 16212, two-way), the two-way deck 16422 (no edge lines yet) and the middle are not compared.
+- The real two-way deck has a guard rail at the carriageway's edge and a footway behind it; the game has a shoulder and one railing.
+- Driven the wrong way on a one-way deck, a metre off its line, the car hops for half a second at three places (16146: -5228,1507, -5207,1493,
+  -5180,1475); the surface has no step there. Not found yet.
 - The gores' chevrons are placed off the orthophoto to a few metres, between the game's own lane edges.
 - No photo of the noses' real signs: the two discs stand by rule.
