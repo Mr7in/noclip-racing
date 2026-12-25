@@ -27,3 +27,5 @@ Every light and sign of a junction is one mesh with one material. The lamps chan
 The real timing of the lights is not public to us, so the stages are ours. Crossing directions never get green together. Two places are marked as guesses in the data because no photo settled them.
 
 The pilot covers Kristiine, Haabersti, Ülemiste, Järvevana tee and Tammsaare tee. About 300 junctions with lights are left.
+
+Later the same day the rest of the city followed: [Traffic lights for the whole city](city-signals.html).
