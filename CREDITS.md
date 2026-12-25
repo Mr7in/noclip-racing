@@ -20,7 +20,7 @@
   - "Mitsubishi Lancer Evolution 6 | www.vecarz.com" by heynic (CC BY 4.0; ddiaz-design's "1999 Mitsubishi Lancer Evolution 6 Tommi Makinen"), https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-6-wwwvecarzcom-c3d5dcd8ff724bc88c46760d92fc5188
   - "Nissan Fairlady 300ZX (Z32) 1989" by Lexyc16 (CC BY-NC 4.0, repainted), https://sketchfab.com/3d-models/nissan-fairlady-300zx-z32-1989-8c04336a4ed84f6f836760db8256f9f0
   - "Toyota Celica WRC Carlos Sainz" by niev, https://sketchfab.com/3d-models/toyota-celica-wrc-carlos-sainz-02acd33a74ab44d6b97e4f3aab82c5bf
-  - "Nissan R34 Brians Fast Furious | www.vecarz.com" by heynic (after ddiaz-design and DRIVER-FIRE), https://sketchfab.com/3d-models/nissan-r34-brians-fast-furious-wwwvecarzcom-412aa249c2f548eebf64bdb35f3553af
+  - "Nissan R34 Brians Fast Furious | www.vecarz.com" by heynic (after ddiaz-design and DRIVER-FIRE), https://sketchfab.com/3d-models/nissan-r34-brians-fast-furious-wwwvecarzcom-412aa249c2f548eebf64bdb35f3553af (changed: livery and decals taken off, painted plain blue)
   - "Toyota GR Yaris Rally WRC | www.vecarz.com" by heynic (after BOOST7), https://sketchfab.com/3d-models/toyota-gr-yaris-rally-wrc-wwwvecarzcom-1c2ce5ff548f4ab49d72183d1e0f2afe
   - "LB-Works Ferrari F40 | www.vecarz.com" by heynic (after bohmerang), https://sketchfab.com/3d-models/lb-works-ferrari-f40-wwwvecarzcom-011cad3526e945799d6e98dde6390182
   - "Skoda Fabia RS WRC | www.vecarz.com" by heynic (CC BY 4.0; after BOOST7; livery repainted), https://sketchfab.com/3d-models/skoda-fabia-rs-wrc-wwwvecarzcom-faf858b3ae324e398c15db62bfe015d5

@@ -694,3 +694,12 @@ paths:
   corners inside; the roof hatch behind the cab lamps is the model's own glass.
 - Checked: glb-check from inside (ahead, back, both sides, down, up at the roof), pose.py cockpit views with the game's car code, the six
   views from outside. Not checked: in the real game on a device.
+
+## The Skyline R34 in plain Bayside Blue (25 Dec 2026)
+- Martin: keep the model, take the Fast and Furious skin off, leave the Skyline its original blue. `node scripts/models/r34-blue.mjs` on
+  the published r34.glb (after build-cars.mjs, once): the livery texture off the paint material, plain 0x1248a6, the film's plate texture gone.
+- The stripes and decals are cut INTO the panels (nothing lies under them): do not delete them, the body gets holes. Their normals were
+  crooked at the cuts and read as dents in one colour, so the script reads the paint's normals off the surface again (sigma 3 cm, 32 degrees).
+- Still `fixed` (no paint choice, no Estonian plate), wheels, wing and body kit as before. DEFS colour, car-info text, icon redone.
+- public/loading/vabaduse(.webp, -s.webp) and og.jpg showed the silver car: the same picture with the paint recoloured, the printed areas
+  filled from a render of the game's model through the matched camera. The 2688 px original on Martin's computer is still silver.

@@ -31,8 +31,8 @@ export const CAR_INFO = {
 		'Carlos Sainz võitis selle autoga 1992. aastal neli MM-rallit ja oma teise maailmameistritiitli. Järgmisel kahel aastal tulid nii sõitjate kui ka tootjate tiitel. Võistlusloaks tegi Toyota 5000 tänavaautot.',
 		'Carlos Sainz won four world rallies and his second world title with this car in 1992. The next two years brought both the drivers\' and the manufacturers\' titles. Toyota built 5,000 road cars to be allowed to enter it.' ] },
 	r34: { year: 1999, engine: [ '2,6 l kahe turboga, 6 silindrit', '2.6 l twin-turbo straight-six' ], size: [ 4600, 1785 ], top: 250, story: [
-		'Viimane Skyline\'i nime kandev GT-R, müügil 1999 kuni 2002. Paberil oli tal 280 hj, tegelikult rohkem. See hõbe-sinine auto on Briani Skyline filmist 2 Fast 2 Furious.',
-		'The last GT-R to carry the Skyline name, sold from 1999 to 2002. On paper it had 280 PS, in truth more. This silver and blue one is Brian\'s Skyline from 2 Fast 2 Furious.' ] },
+		'Viimane Skyline\'i nime kandev GT-R, müügil 1999 kuni 2002. Paberil oli tal 280 hj, tegelikult rohkem. See auto on Nissani enda sinises, mille nimi on Bayside Blue.',
+		'The last GT-R to carry the Skyline name, sold from 1999 to 2002. On paper it had 280 PS, in truth more. This one wears Nissan\'s own blue, called Bayside Blue.' ] },
 	gryaris: { year: 2023, engine: [ '1,6 l turbo + elektrimootor', '1.6 l turbo + electric motor' ], size: [ 4225, 1875 ], story: [
 		'Toyota auto ralli MM-i hübriidajastule, mis algas 2022. aastal: turbomootorit aitas 100 kW elektrimootor. Kalle Rovanperä võitis sellega maailmameistritiitli nii 2022. kui ka 2023. aastal.',
 		'Toyota\'s car for the hybrid era of world rallying, which began in 2022: a 100 kW electric motor helped the turbo engine. Kalle Rovanperä won the world title with it in both 2022 and 2023.' ] },

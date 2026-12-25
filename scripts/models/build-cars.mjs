@@ -63,10 +63,11 @@ const CARS = [
 		// into a black hole (10 Dec 2026); the 64k-triangle calipers still go
 		drop: n => { const k = +( / Object_(\d+)$/.exec( n ) || [] )[ 1 ]; return k >= 81 && k <= 87 || k >= 148 || [ 99, 116, 129, 146 ].includes( k ); },
 		wheel: ( n, m ) => { const k = +( / Object_(\d+)$/.exec( n ) || [] )[ 1 ]; return k >= 88 && k <= 147; } },
-	// "Nissan R34 Brians Fast Furious | www.vecarz.com" (ddiaz-design's R34 in Brian's silver and blue)
+	// "Nissan R34 Brians Fast Furious | www.vecarz.com" (ddiaz-design's R34; run r34-blue.mjs on the
+	// result: it takes the film livery off, the car is plain Bayside Blue since 25 Dec 2026)
 	{ id: 'r34', src: 'raw/r34.glb', trueWheels: true, wheelbase: 2.665, axle: [ 1.2, - 1.465 ], tris: 75000, paint: [],
 		wheelMat: /Wheel1A|riminside|^material$/,
-		// the side and rear glass came wine red: Brian's car has plain dark-tinted glass
+		// the side and rear glass came wine red: plain dark-tinted glass instead
 		matFix: { 'rNissan_SkylineGTRR34F2_1999Window_Material1.001': m => m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ) },
 		pbr: { paint: /Paint_Material|Coloured_Material/, tyre: /^material$|Wheel1A_Material1\.00[3-5]/, metal: /Wheel1A|riminside|cal_m|Calliper|Grille[24]A|ambar|red_glass/ } },
 	// "Toyota GR Yaris Rally WRC | www.vecarz.com" (2023 Rally1, Ogier's #17 Monte livery): four wheel meshes

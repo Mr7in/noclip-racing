@@ -130,7 +130,7 @@ const DEFS = {
 		lights: { front: 'rect', rear: 'wide' },
 	},
 	r34: {
-		name: 'Skyline GT-R R34', fixed: true, colors: [ 0xb9bcc2 ], accent: 0x1b3d9c,
+		name: 'Skyline GT-R R34', fixed: true, colors: [ 0x1248a6 ], accent: 0x111111,
 		zR: - 2.47, zF: 2.17, axle: [ 1.2, - 1.465 ], track: 0.737, tyreR: 0.33, archR: 0.42, sill: 0.15,
 		belt: [ [ - 2.47, 0.84 ], [ - 2.3, 0.96 ], [ - 1.6, 0.98 ], [ 0.8, 0.93 ], [ 1.6, 0.82 ], [ 2.1, 0.74 ], [ 2.17, 0.6 ] ],
 		hw: [ [ - 2.47, 0.78 ], [ - 2.3, 0.88 ], [ - 1.4, 0.92 ], [ 0.7, 0.9 ], [ 1.4, 0.92 ], [ 2.05, 0.86 ], [ 2.17, 0.76 ] ],

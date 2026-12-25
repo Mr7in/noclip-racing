@@ -43,7 +43,7 @@ export const CAR_SPECS = [
 	// Toyota Celica GT-Four ST185, Carlos Sainz's 1992 Castrol WRC car: 2.0 turbo 3S-GTE on a 38 mm restrictor
 	{ id: 'celica', name: 'Toyota Celica GT-Four WRC', drive: 'awd', split: 0.5, mass: 1240, axle: [ 1.06, - 1.465 ], track: 0.75, r: 0.31, turbo: true, redline: 7000, limit: 7300, final: 4.285, gears: [ 3.166, 1.904, 1.392, 1.064, 0.82 ],
 		curve: [ [ 800, 150 ], [ 2000, 260 ], [ 2800, 370 ], [ 4000, 400 ], [ 5000, 380 ], [ 6000, 345 ], [ 6800, 300 ], [ 7300, 255 ] ], hp: 299, grip: 1.07, lsd: 0.55, cda: 0.42, arb: [ 15000, 17500 ], arc: { aGrip: 17.4, aDrift: 12, b0: 20, b1: 14, power: 1.5, powerDrift: 0 } },
-	// Brian's Skyline GT-R R34 (2 Fast 2 Furious): RB26DETT twin turbo, ATTESA E-TS (rear-biased AWD), Getrag six-speed
+	// Skyline GT-R R34 in Bayside Blue: RB26DETT twin turbo, ATTESA E-TS (rear-biased AWD), Getrag six-speed
 	{ id: 'r34', name: 'Nissan Skyline GT-R R34', drive: 'awd', split: 0.3, mass: 1560, axle: [ 1.2, - 1.465 ], track: 0.78, r: 0.33, turbo: true, redline: 8000, limit: 8200, final: 3.545, gears: [ 3.827, 2.36, 1.685, 1.312, 1.0, 0.793 ],
 		curve: [ [ 800, 150 ], [ 2000, 250 ], [ 3000, 360 ], [ 4400, 420 ], [ 5500, 410 ], [ 6500, 380 ], [ 7500, 330 ], [ 8200, 280 ] ], hp: 330, grip: 1.06, lsd: 0.5, cda: 0.41, arb: [ 17000, 17000 ], arc: { aGrip: 17.2, aDrift: 11.5, b0: 20, b1: 14, power: 1.5, powerDrift: 0 } },
 	// Toyota GR Yaris Rally1 (2023 WRC): 1.6 turbo plus the 100 kW hybrid boost, five-speed sequential
