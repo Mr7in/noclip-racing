@@ -3,7 +3,7 @@ import YARD from './ulemiste-yard.json';
 import { ribbonMask, inMask, fullMask } from './ribbons.js';
 import { AreaGrid, layOnGrid } from './area-grid.js';
 import { markOf, lips, lipsSteps, relay } from './relay.js';
-import { widthFn, reachesDeck, overDeck, bankHeight, yardHeight, nearJunction, footLevel } from './road-profile.js';
+import { widthFn, reachesDeck, overDeck, deckRim, bankHeight, yardHeight, nearJunction, footLevel } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
 import { rimSeeds, clearOf } from './rim-seeds.js';
 import { quayLevel, onClimb } from './quay-level.js';
@@ -6375,7 +6375,20 @@ export class Roads {
 	// height of the driving surface under yRef: bridge deck, tunnel floor or street; null off the roads
 	driveY( x, z, yRef ) {
 
-		const c = this.at( x, z );
+		const y = this.driveOn( x, z, yRef ), c = this._at;
+		if ( ! c || ! c.deck || yRef === undefined ) return y;
+		// a wheel past the deck's last cell and still inside the parapet: the deck carries it (road-profile.js deckRim), unless there is ground at about that level
+		const fx = this._fx, fy = this._fy;
+		const d = this.sample( c.deck, fx, fy );
+		if ( d === d ) return y;
+		const r = deckRim( c.deck, c.footDeck, 250, fx, fy, yRef );
+		return r === r && ( y === null ? this.world.height( x, z ) : y ) < r - 0.5 ? r + 0.065 : y;
+
+	}
+
+	driveOn( x, z, yRef ) {
+
+		const c = this._at = this.at( x, z );
 		if ( ! c ) return null;
 		const fx = this._fx, fy = this._fy;
 		if ( c.tun && c.tunH < 5 && yRef !== undefined ) { // a low underpass: its floor is less than 1.5 m + a car under the deck over it

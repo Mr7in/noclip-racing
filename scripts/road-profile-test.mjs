@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { widthFn, reachesDeck, bankHeight, yardHeight, nearJunction, footLevel } from '../src/road-profile.js';
+import { widthFn, reachesDeck, deckRim, bankHeight, yardHeight, nearJunction, footLevel } from '../src/road-profile.js';
 import { rollLanes } from './health/roll-lanes.js';
 
 import yard from '../src/ulemiste-yard.json' with { type: 'json' };
@@ -65,3 +65,15 @@ assert.equal(nearJunction(junctions,0,0,1.5,1),true);
 assert.equal(nearJunction(junctions,0,0,1.5,2),true);
 assert.equal(nearJunction(junctions,20,0,1.5,0),true);
 assert.equal(nearJunction(junctions,25,0,1.5,0),false);
+// a car deck's rim: one cell past the deck's last one carries a wheel at the deck's level, not a car below, not beside a footbridge, not two cells out
+{
+
+	const N = 10, V = new Float32Array( N * N ).fill( NaN ), foot = new Uint8Array( N * N );
+	for ( let j = 0; j < N; j ++ ) for ( let i = 0; i < 5; i ++ ) V[ j * N + i ] = 12;
+	assert.equal( deckRim( V, null, N, 5.4, 5.5, 12.4 ), 12 );
+	assert.ok( Number.isNaN( deckRim( V, null, N, 6.4, 5.5, 12.4 ) ), 'two cells out' );
+	assert.ok( Number.isNaN( deckRim( V, null, N, 5.4, 5.5, 6.5 ) ), 'the street below' );
+	assert.ok( Number.isNaN( deckRim( V, null, N, 5.4, 5.5, undefined ) ), 'things laid along a road' );
+	foot.fill( 1 ); assert.ok( Number.isNaN( deckRim( V, foot, N, 5.4, 5.5, 12.4 ) ), 'a footbridge' );
+
+}

@@ -26,6 +26,26 @@ export function overDeck( deck, street, yRef ) {
 
 }
 
+// The rim of a car deck (Martin, 25 Dec 2026: "the car falls through"). The deck's raster is whole metre cells and ends in teeth up to a metre inside the
+// parapet, which stops the car's body and not its outer wheels: a wheel past the last cell stood on the street 6..9 m below, the car rolled 60 degrees
+// against the parapet and stuck (edge drives of 134 places). A cell's width round a car deck carries a wheel that is at the deck's level.
+// V: the deck's cells (N x N), foot: cells of footbridges (no rim there: they are not driven), ( fx, fy ) in cells. NaN: no rim here.
+export function deckRim( V, foot, N, fx, fy, yRef ) {
+
+	if ( yRef === undefined ) return NaN; // only for something that stands there, never for what is laid out along a road
+	const i = Math.floor( fx ), j = Math.floor( fy );
+	let best = 2.5, y = NaN;
+	for ( let b = Math.max( 0, j - 1 ); b <= Math.min( N - 1, j + 1 ); b ++ ) for ( let a = Math.max( 0, i - 1 ); a <= Math.min( N - 1, i + 1 ); a ++ ) {
+
+		const k = b * N + a, v = V[ k ], d = ( a + 0.5 - fx ) ** 2 + ( b + 0.5 - fy ) ** 2;
+		if ( v !== v || d >= best || yRef < v - 0.3 || ( foot && foot[ k ] ) ) continue;
+		best = d; y = v;
+
+	}
+	return y;
+
+}
+
 // Pirita, north bank. Along and across the path between the two surveyed
 // points. The smoothed hillside contains the high road even before spreading.
 // Cap the off-road surface at the path and taper back into the existing bank.
