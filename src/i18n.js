@@ -68,7 +68,7 @@ const EN = {
 	'Külalisena näed teisi, aga sind ei näe keegi. Logi sisse, et olla linnas nähtav.': 'As a guest you see the others but nobody sees you. Sign in to be seen in the city.',
 	'Kutsu sõber siia': 'Invite a friend here',
 	'Link kopeeritud': 'Link copied',
-	'Kus olid': 'Where you were',
+	'Kus pooleli jäid': 'Where you left off',
 	'Vali kummituseks': 'Pick as ghost',
 	'Alguskoht': 'Start place',
 	'Liitu linnaga': 'Join the city',

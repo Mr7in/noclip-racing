@@ -456,6 +456,15 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
 - Two layers of `#ls-pics img` and `#ls-backs i` (ultrawide sides). The frame tells the page which picture is up (`t: 'pic'`): the menu stands on `loadScreen.pic`.
 - prefers-reduced-motion: the pictures change, nothing zooms.
 
+## The game opens where you left off (26 Dec 2026)
+- Martin: after a restart the same car in the same place, by default; the place can always be overridden (Kristiine or any other).
+- src/last-spot.js: store `spot` = [ x, y, z, yaw ], written by main.js `keepSpot` every 3 s of driving, on opening the menu and when the page goes away (captured, so
+  before cloudsave.js sends). In `SAVE_KEYS` (slow), so it follows the account to other devices. Kept only with three wheels down, upright, not in the water; in a
+  race only on the city's own asphalt. Not in the benchmark, /?robot, ?vr.
+- `goPlace( -1 )` = that place, exactly (`exact` + `yRef`, so a car park underground is found again); boot() always asks for it, a new player gets Kristiine.
+- The override is the Live linn page's button Alguskoht (`livePlace`): a picked place counts once, then it is "Kus pooleli jäid" again.
+- `node scripts/last-spot-test.mjs` (npm test). Checked in the headless game: a street in Mustamäe, the car park under Vabaduse väljak, under a deck near Kristiine, the override.
+
 ## A player's page (23 Dec 2026)
 - Martin: another player's profile was only a list of board places; it must be a profile page and a flex: name, emblem, driving statistics.
   `src/profile-page.js` + `src/profile.css`, opened by main.js `openPlayer` from any board row. `#v-boards.lbp` hides the list and the head, so

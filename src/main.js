@@ -57,6 +57,7 @@ import { Nav, navText, navIcon, fmtNavD } from './nav.js';
 import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
 import { areaAt, wallGeometry } from './area.js';
+import { readSpot, takeSpot, spotMoved } from './last-spot.js';
 import { Game, fmtTime, fmtDrag, DRIFT_SECS, FB_SECS, STREET_JUMPS } from './modes.js';
 import { ECO, THIRSTY, gaugeK } from './fuel-use.js';
 import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
@@ -210,6 +211,9 @@ const PLACES = [
 
 }
 
+// the start place: PLACES[ i ], or -1 = where the player left off (src/last-spot.js), the default as soon as there is such a place
+const lastSpot = () => readSpot( store.get( 'spot', null ), ( x, z ) => areaAt( x, z ).inside );
+const placeName = i => PLACES[ i ] ? PLACES[ i ].name : 'Kus pooleli jäid';
 const placeVec = p => { const { E, N } = toLest( p.lat, p.lon ); return toWorld( E, N ); };
 
 // ---------- settings ----------
@@ -222,7 +226,7 @@ const S = {
 	aid: store.get( 'aidv', 0 ) >= 4 ? store.get( 'aid', { ...DEFAULT_AID } ) : { ...DEFAULT_AID },
 	// driving model (Dec 2026, Martin: a switch to compare): 'arcade' (the new drift-friendly model, the default) or 'drive'
 	model: 'arcade', // the arcade model only; the switch is gone from settings (Martin, 20 Dec 2026)
-	place: 0, // the game always opens at Kristiine
+	place: lastSpot() ? - 1 : 0, // -1 where the player left off, else PLACES[ i ]; a new player opens at Kristiine
 	// graphics: 'auto' (the governor picks and moves the tier, quality.js) or a tier 0..4 fixed by hand
 	gfx: store.get( 'gfx', 'auto' ),
 	detail: 2, // the tier in use (set below)
@@ -1319,7 +1323,7 @@ const OPTS = {
 	woff: stOpt( 2, 'Rööbe', [ 'Tehase', '+12 mm', '+24 mm', '+36 mm' ] ),
 	wcam: stOpt( 3, 'Kalle', [ '0°', '2°', '4°', '6°' ] ),
 	height: { label: 'Kõrgus', values: [ 0, 1, 2 ], names: [ 'Tehase', 'Madal', 'Väga madal' ], get: () => S.height, set: v => { S.height = v; store.set( 'height', v ); applyTune(); } },
-	place: { label: 'Koht', values: PLACES.map( ( _, i ) => i ), names: PLACES.map( p => p.name ), get: () => S.place, set: v => { S.place = v; store.set( 'place', v ); if ( ! started ) return; if ( inMenu ) { game.stop(); goPlace( v ); } else pendingPlace = v; } },
+	place: { label: 'Koht', values: [ - 1, ...PLACES.map( ( _, i ) => i ) ], names: [ placeName( - 1 ), ...PLACES.map( p => p.name ) ], get: () => S.place, set: v => { S.place = v; if ( ! started ) return; if ( inMenu ) { game.stop(); goPlace( v ); } else pendingPlace = v; } },
 	cam: { label: 'Kaamera', values: CAM_ORDER, names: CAM_ORDER.map( i => CAMS[ i ].name ), get: () => S.cam, set: v => { S.cam = v; store.set( 'camv', v ); } },
 	cfov: { label: 'Salongi vaateväli', values: [ 52, 57, 62, 67, 72, 78 ], names: [ '52°', '57°', '62°', '67°', '72°', '78°' ], get: () => S.cfov, set: v => { S.cfov = v; store.set( 'cfov', v ); } },
 	tilt: { label: 'Kaamera kallutus', values: [ 1, 0 ], names: [ 'Kurvi sisse', 'Väljas' ], get: () => S.tilt, set: v => { S.tilt = v; store.set( 'tilt', v ); } },
@@ -2002,7 +2006,7 @@ function refreshUI() {
 		$( 'ci-fig' ).innerHTML = $( 'gn-fig' ).innerHTML = carFigures( sp, en ).map( f => `<div><dt>${ t( f[ 0 ] ) }</dt><dd><b>${ f[ 1 ] }</b> ${ t( f[ 2 ] ) }${ f[ 3 ] ? `<small>${ f[ 3 ] }</small>` : '' }</dd></div>` ).join( '' );
 
 	}
-	$( 'go-sub' ).textContent = sp.name + ' | ' + t( PLACES[ S.place ].name );
+	$( 'go-sub' ).textContent = sp.name + ' | ' + t( placeName( S.place ) );
 	$( 'u-sound' ).classList.toggle( 'off', S.music <= 0 && S.sfx <= 0 );
 	for ( const v of document.querySelectorAll( '[data-mp] .vl' ) ) { v.value = Math.round( S.music * 100 ); v.style.setProperty( '--p', S.music * 100 + '%' ); }
 	if ( inMenu && ( menuView === 'garage' || showCar ) && ( ! showCar || showCar.id !== viewId() ) ) makeShowCar();
@@ -2338,7 +2342,7 @@ function setPaused( on ) {
 	$( 'pause' ).style.display = on ? 'block' : 'none';
 	document.body.classList.toggle( 'p-open', on );
 	if ( on ) { clearTimeout( npT ); $( 'np' ).classList.remove( 'on' ); updateMiniPlayer(); }
-	$( 'p-where' ).textContent = game.run ? ( game.run.T || game.run.S || game.run.Z || game.run ).name : PLACES[ S.place ].name;
+	$( 'p-where' ).textContent = game.run ? ( game.run.T || game.run.S || game.run.Z || game.run ).name : career.districtOf( vehicle.pos.x, vehicle.pos.z );
 	$( 'p-restart' ).style.display = game.run ? '' : 'none';
 	$( 'p-stop' ).style.display = game.run || career.onOrder ? '' : 'none'; // an order can be given up here: the map takes nobody away from it
 	$( 'p-stop' ).textContent = t( game.run || ! career.onOrder ? 'Lõpeta režiim' : 'Loobu tellimusest' ) + ( ! game.run && career.courier ? ' (1 ★)' : '' );
@@ -2776,6 +2780,7 @@ addEventListener( 'resize', () => requestAnimationFrame( placePill ) );
 function openMenu() {
 
 	nitroOff();
+	keepSpot();
 	inMenu = true;
 	$( 'menu' ).style.display = 'block';
 	$( 'hud' ).style.display = 'none';
@@ -2924,7 +2929,7 @@ function showDetail( o ) {
 	if ( o.table ) o.table( $( 'eb-tab' ), $( 'in-side' ), $( 'eb-filt' ) );
 	// the start place, one button (Live linn, 15 Dec 2026: the list of places took half the page)
 	$( 'in-place' ).style.display = o.place ? '' : 'none';
-	if ( o.place ) { const paint = () => { $( 'in-place' ).textContent = t( 'Alguskoht' ) + ': ' + ( livePlace < 0 ? t( 'Kus olid' ) : t( PLACES[ livePlace ].name ) ) + '  ⇄'; }; paint(); $( 'in-place' ).onclick = () => { livePlace = livePlace + 1 >= PLACES.length ? - 1 : livePlace + 1; paint(); }; }
+	if ( o.place ) { const paint = () => { $( 'in-place' ).textContent = t( 'Alguskoht' ) + ': ' + ( livePlace < 0 ? t( 'Kus pooleli jäid' ) + ' (' + career.districtOf( vehicle.pos.x, vehicle.pos.z ) + ')' : t( PLACES[ livePlace ].name ) ) + '  ⇄'; }; paint(); $( 'in-place' ).onclick = () => { livePlace = livePlace + 1 >= PLACES.length ? - 1 : livePlace + 1; paint(); }; }
 	$( 'in-stats' ).innerHTML = '';
 	for ( const [ v, l ] of o.stats || [] ) { const d = document.createElement( 'div' ); d.innerHTML = '<b></b><small></small>'; d.children[ 0 ].textContent = v; d.children[ 1 ].textContent = l; $( 'in-stats' ).append( d ); }
 	$( 'in-dir' ).style.display = o.dir ? '' : 'none';
@@ -3358,7 +3363,7 @@ function openLiveRoom( r ) {
 	for ( const p of PLACES ) { const v = placeVec( p ); dots.unshift( mk( v.x, v.z, '#8d93a3', W.length ? '' : t( p.name ), 3 ) ); }
 	// a driver's row: drive to them (their room, a start next to them)
 	const toThem = q => { track( 'live', 'goto', r.id ); live.join( r.id ); game.stop(); startGame(); game.goTo( q.x, q.z ); };
-	const join = () => { live.join( r.id ); if ( livePlace >= 0 && livePlace !== S.place ) { S.place = livePlace; store.set( 'place', livePlace ); game.stop(); goPlace( livePlace ); } startGame(); };
+	const join = () => { live.join( r.id ); if ( livePlace >= 0 ) { const p = livePlace; livePlace = - 1; game.stop(); goPlace( p ); } startGame(); }; // (a picked place counts once: next time it is where you were again)
 	openIntro( { k: 'free', kind: t( 'Live linn' ), title: t( 'Ruumis praegu' ) + ' | ' + roomName( r.id ), text: '',
 		marks: dots, cta: t( 'Liitu linnaga' ), place: true, go: join,
 		table: ( tab, side ) => {
@@ -3759,7 +3764,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'rival', 'ach', 'achs', 'drone1' ];
+const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'spot', 'rival', 'ach', 'achs', 'drone1' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -6240,13 +6245,30 @@ function resetCar() {
 
 function goPlace( i ) {
 
-	S.place = ( i + PLACES.length ) % PLACES.length;
-	store.set( 'place', S.place );
+	const at = i < 0 ? lastSpot() : null;
+	S.place = at ? - 1 : Math.max( 0, i ) % PLACES.length;
 	keepYaw = null;
 	refreshUI();
+	if ( at ) { career.jumped( at.x, at.z ); keepYaw = at.yaw; spawnAt( new THREE.Vector3( at.x, 0, at.z ), true ); spawning.yRef = at.y + 1; return; }
 	{ const v = placeVec( PLACES[ S.place ] ); career.jumped( v.x, v.z ); spawnAt( v ); }
 
 }
+
+// Where the car is, kept every 3 s while driving and when the page goes away (src/last-spot.js). The listeners capture: they run before
+// cloudsave.js sends the account's save. Not the benchmark, the map robot or a headset trial: those move the car about by themselves.
+const spot = { t: 0, last: store.get( 'spot', null ), off: VR_ASK || new URLSearchParams( location.search ).has( 'robot' ), up: new THREE.Vector3() };
+function keepSpot() {
+
+	spot.t = 3;
+	if ( spot.off || ! started || inMenu || spawning || bench.on || game.cine ) return;
+	const p = vehicle.pos;
+	const v = takeSpot( { x: p.x, y: p.y, z: p.z, yaw: vehicle.yaw, up: spot.up.set( 0, 1, 0 ).applyQuaternion( vehicle.quat ).y, contacts: vehicle.wheels.filter( w => w.contact ).length, sinking: sink.on,
+		race: !! game.run, street: game.run && world.surface( p.x, p.z ) === 1 ? world.ground( p.x, p.z, p.y + 1 ) : null } );
+	if ( v && spotMoved( spot.last, v ) ) { spot.last = v; store.set( 'spot', v ); S.place = - 1; }
+
+}
+addEventListener( 'pagehide', keepSpot, true );
+addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'hidden' ) keepSpot(); }, true );
 
 // ---------- camera ----------
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
@@ -9406,7 +9428,7 @@ async function boot() {
 	// the menu opens now; the city round the car comes behind it (menuWork)
 	cityWall( true );
 	loaded();
-	goPlace( S.place );
+	goPlace( - 1 ); // where the player left off; a new player: Kristiine
 	last = performance.now();
 
 }
@@ -9418,7 +9440,7 @@ function startGame( o = {} ) {
 	syncCar();
 	audio.unlock();
 	// the song playing in the menu plays on into the drive (Martin, 9 Dec 2026: no new song when a drive starts)
-	if ( ! o.bench ) track( 'drive', S.car, presetOf( S.aid ), o.resume ? 'garage' : S.place );
+	if ( ! o.bench ) track( 'drive', S.car, presetOf( S.aid ), o.resume ? 'garage' : S.place < 0 ? 'last' : S.place );
 	// the first drive of a new player is the onboarding (career.js); a third visit without an account gets the account card
 	if ( ! o.bench ) {
 
@@ -9436,7 +9458,7 @@ function startGame( o = {} ) {
 		if ( ! o.bench ) queueMicrotask( () => {
 
 			if ( inMenu || spawning && ! spawning.bg ) return;
-			if ( spawning ) { spawning.bg = false; spawning.t = 0; travelShow(); } else { keepYaw = vehicle.yaw; spawnAt( vehicle.pos.clone(), true ); }
+			if ( spawning ) { spawning.bg = false; spawning.t = 0; travelShow(); } else { keepYaw = vehicle.yaw; const y = vehicle.pos.y + 1; spawnAt( vehicle.pos.clone(), true ); spawning.yRef = y; } // (yRef: on the level it stands on)
 			spawning.whole = true;
 
 		} );
@@ -9760,6 +9782,7 @@ function frame( now ) {
 	}
 
 	stage( 'game' );
+	if ( started && ! inMenu && ! spawning && ! paused && ( spot.t -= dt ) <= 0 ) keepSpot();
 	if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) football.step( dt, vehicle ); // the balls (src/ball.js)
 	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning ) navTick( dt ); if ( started && ! spawning && ! paused && ! wash.busy ) boonusTick( dt ); }
 	if ( ( inMenu || spawning || bench.on || game.run ) && ( wash.busy || wash.gun ) ) wash.cancel( vehicle );
