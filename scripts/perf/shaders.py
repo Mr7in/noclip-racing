@@ -5,13 +5,14 @@
 # (main.js, reveal.js), which compile off the frame. This drives the first SECS seconds of a benchmark drive and lists every program that did not.
 #
 #   python3 scripts/perf/shaders.py [out.json]      (dev server on :5173)   TIER=4 ROUTE=city SECS=40
+#   REAL=1   the level is saved before the page loads and nothing is warmed by hand: a player's own order of things (start, drive, benchmark)
 #   TOUR=places.json python3 scripts/perf/shaders.py   instead of a drive, the car is put at each [name, x, z] of the list (places off the routes)
 #
 # Each row: the second of the drive, 'render' or 'warm', the material's type and name, the scene and target it was drawn into, and the mesh that
 # first used it with its ancestors' names. What the list means is not timing: swiftshader's milliseconds say nothing, the count and the names do.
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-TIER = int(os.environ.get('TIER', '4')); ROUTE = os.environ.get('ROUTE', 'city'); SECS = int(os.environ.get('SECS', '40')); TOUR = os.environ.get('TOUR', '')
+TIER = int(os.environ.get('TIER', '4')); ROUTE = os.environ.get('ROUTE', 'city'); SECS = int(os.environ.get('SECS', '40')); TOUR = os.environ.get('TOUR', ''); REAL = os.environ.get('REAL', '')
 HOOK = """() => { const R = window.__tr.renderer, S = window.__tr.scene, M = window.__SH = { tried: new Set(), had: R.info.programs.map(p => p.cacheKey), rows: [], mode: '', scene: null, last: null, t0: performance.now() };
  // the material a program is being made for: every material's onBeforeCompile is called just before (three.js initMaterial)
  let m = null; S.traverse(o => { if (!m && o.isMesh) m = [].concat(o.material)[0]; }); let P = m; while (P && !Object.prototype.hasOwnProperty.call(P, 'onBeforeCompile')) P = Object.getPrototypeOf(P);
@@ -36,6 +37,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         pg = await b.new_page(viewport={'width': 960, 'height': 400}); pg.set_default_timeout(60000); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        if REAL: await pg.add_init_script("try { localStorage.setItem('tsoit2.gfx', '%d'); } catch (e) {}" % TIER) # the level is the saved one from the page's start, as on a player's device
         await pg.goto('http://127.0.0.1:5173/?notrack&nobake', wait_until='commit')
         for i in range(120):
             await pg.wait_for_timeout(1000)
@@ -43,8 +45,11 @@ async def main():
         for i in range(60):
             await pg.evaluate("() => window.__game.startGame()"); await pg.wait_for_timeout(1000)
             if not await pg.evaluate("() => window.__game.inMenu || !!window.__game.spawning"): break
-        await pg.evaluate('t => window.__tr.pinTier(t)', TIER); await pg.wait_for_timeout(25000); await pg.evaluate('() => { window.__tr.warmScene(); }') # (what a device that starts at this level has from its first drive: everything loaded compiled behind the loading screen)
-        await pg.wait_for_timeout(15000); await pg.evaluate(HOOK) # (at the level first, as the device is: a level change links everything anew)
+        if REAL: await pg.wait_for_timeout(15000)
+        else:
+            await pg.evaluate('t => window.__tr.pinTier(t)', TIER); await pg.wait_for_timeout(25000); await pg.evaluate('() => { window.__tr.warmScene(); }') # (what a device that starts at this level has from its first drive: everything loaded compiled behind the loading screen)
+            await pg.wait_for_timeout(15000)
+        await pg.evaluate(HOOK) # (at the level first, as the device is: a level change links everything anew)
         if TOUR:
             # a tour: the car is put at each place of the list in turn (a place's meshes arrive at once that way; what counts is whether a program is linked on the frame)
             QUIET = "() => { const g = window.__game, W = g.world, R = g.roads; return !W.jobs.length && !W.making.size && !(R.queue && R.queue.length) && !R.job && [...R.chunks.values()].every(c => c.group); }"

@@ -1,7 +1,7 @@
 // Car washes and dirt: the list is sane and the dirt adds up as the scope says (npm test).
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { Dirt, DIRT_M, GLOSS_M } from '../src/dirt.js';
+import { Dirt, FILM_CAP, SOFT, GLOSS_M } from '../src/dirt.js';
 import { CoinWash, PANELS, MEDAL, TIME } from '../src/coinwash.js';
 
 const D = JSON.parse( readFileSync( new URL( '../src/wash-data.json', import.meta.url ) ) );
@@ -25,23 +25,37 @@ for ( const d of D ) {
 	assert.ok( washWay( ...at( - d.l / 2 - 8, 0 ) ) && washWay( ...at( d.l / 2 + 8, 0 ) ), 'both doors of a hall one drives through' ); assert.ok( ! washWay( ...at( 0, d.w / 2 + 6 ) ) && ! washWay( ...at( - d.l / 2 - 30, 0 ) ), 'not beside it, not far out' ); }
 for ( const t of [ 0, 1, 2 ] ) assert.ok( D.filter( d => d.t === t ).length >= 10, 'ten or more of kind ' + t );
 
-// dirt: about 83 km of asphalt to full, grass about six times faster, a wash takes it all, half a wash leaves what was not sprayed
+// dirt (25 Dec 2026): asphalt leaves a film that stops at FILM_CAP, gravel dust, grass mud; a wash takes it all, half a wash leaves what was not sprayed
 const mem = {}, store = { get: ( k, d ) => k in mem ? mem[ k ] : d, set: ( k, v ) => { mem[ k ] = v; } };
+const drive = ( d, km, surf ) => { for ( let m = 0; m < km * 1000; m += 20 ) d.add( 20, surf ); };
 const dirt = new Dirt( store ); dirt.setCar( 'a' );
-for ( let m = 0; m < DIRT_M / 2; m += 20 ) dirt.add( 20, 1 );
-assert.ok( Math.abs( dirt.lvl - 0.5 ) < 0.01, 'half dirty after half of DIRT_M on asphalt: ' + dirt.lvl );
+drive( dirt, 20, 1 ); assert.ok( dirt.lvl > 0.08 && dirt.lvl < 0.13, '20 km of asphalt barely shows: ' + dirt.lvl );
+drive( dirt, 600, 1 ); assert.ok( dirt.film > 0.38 && dirt.lvl <= FILM_CAP + 1e-6 && dirt.dust === 0 && dirt.mud === 0, 'asphalt alone stops at the cap: ' + dirt.lvl );
 dirt.setCar( 'b' ); assert.equal( dirt.lvl, 0, 'another car starts clean' );
-let km = 0; while ( dirt.lvl < 1 && km < 100 ) { dirt.add( 100, 0 ); km += 0.1; }
-assert.ok( Math.abs( km - DIRT_M / 6000 ) < 0.5, 'grass: six times faster than asphalt, was ' + km.toFixed( 1 ) );
-assert.ok( dirt.col[ 0 ] < 0.25 && dirt.col[ 2 ] < 0.12, 'mud is brown' );
-dirt.setCar( 'a' ); assert.ok( Math.abs( dirt.lvl - 0.5 ) < 0.01, 'each car keeps its own dirt' );
-dirt.wipe( 0.5 ); assert.ok( Math.abs( dirt.left() - 0.5 ) < 0.05, 'half wiped' );
-dirt.settle(); assert.ok( Math.abs( dirt.lvl - 0.25 ) < 0.03, 'a wash left half done leaves half the dirt' );
+let km = 0; while ( dirt.lvl < 0.999 && km < 100 ) { drive( dirt, 0.1, 0 ); km += 0.1; }
+assert.ok( Math.abs( km - SOFT[ 0 ][ 0 ] / 1000 ) < 0.5, 'grass: about 14 km to full, was ' + km.toFixed( 1 ) );
+assert.ok( dirt.mud > 0.99 && dirt.wh.mud > 0.95 && dirt.wet === 1, 'mud, wet, on the wheels too' );
+dirt.tick( 80 ); assert.equal( dirt.wet, 0, 'mud dries' );
+drive( dirt, 4, 1 ); assert.ok( dirt.wh.mud < 0.25 && dirt.mud > 0.9, 'asphalt cleans the tyres, not the body' );
+drive( dirt, 17, 3 ); assert.ok( dirt.dust > 0.9 && dirt.lvl <= 1 && dirt.mud < 0.1, 'gravel covers the mud with dust' );
+dirt.save( true ); const kept = [ dirt.film, dirt.dust, dirt.mud ];
+dirt.setCar( 'a' ); assert.ok( Math.abs( dirt.film - FILM_CAP ) < 0.03, 'each car keeps its own dirt' );
+dirt.setCar( 'b' ); [ 'film', 'dust', 'mud' ].forEach( ( k, i ) => assert.ok( Math.abs( dirt[ k ] - kept[ i ] ) < 0.002, 'and which kind: ' + k ) );
+mem.dirt1.old = [ 0.6, 0.2, 0.15, 0.09 ]; dirt.all = mem.dirt1; dirt.setCar( 'old' ); assert.equal( dirt.mud, 0.6, 'dirt saved the old way is still there' );
+dirt.setCar( 'a' ); const l0 = dirt.lvl; dirt.wipe( 0.5 ); assert.ok( Math.abs( dirt.left() - 0.5 ) < 0.05, 'half wiped' );
+dirt.settle(); assert.ok( Math.abs( dirt.lvl - l0 / 2 ) < 0.03, 'a wash left half done leaves half the dirt' );
 dirt.clean(); assert.equal( dirt.lvl, 0 ); assert.equal( mem.dirt1.a, undefined, 'a clean car is not kept' );
-// hits: a tree leaves more than a post, a harder hit more than a light one, and it is brown
-dirt.setCar( 'c' ); dirt.bump( 'tree', 0.5 ); const tree = dirt.lvl; assert.ok( tree > 0.018 && tree < 0.03, 'a tree at a middling hit: ' + tree );
+// hits: a tree leaves more than a post, a harder hit more than a light one, and it is mud
+dirt.setCar( 'c' ); dirt.bump( 'tree', 0.5 ); const tree = dirt.lvl; assert.ok( tree > 0.018 && tree < 0.03 && dirt.mud === tree, 'a tree at a middling hit: ' + tree );
 dirt.setCar( 'd' ); dirt.bump( 'metal', 0.5 ); assert.ok( dirt.lvl < tree / 2, 'a post leaves less than a tree' );
-dirt.setCar( 'e' ); dirt.bump( 'tree', 1 ); assert.ok( dirt.lvl > tree && dirt.col[ 2 ] < 0.1, 'harder: more; bark is brown' );
+dirt.setCar( 'e' ); dirt.bump( 'tree', 1 ); assert.ok( dirt.lvl > tree, 'harder: more' );
+// the wipers (src/windscreen.js): they start by themselves, wipe the fans clean, stop; the corners keep their dirt; asphalt seldom needs them
+{ const S = dirt.screen; dirt.setCar( 'w' ); S.has = true; let runs = 0, t = 0;
+	const go = ( km, surf ) => { runs = 0; for ( let m = 0; m < km * 1000; m += 0.4 ) { dirt.add( 0.4, surf ); if ( dirt.tick( 1 / 60 ) === 'start' ) runs ++; } return runs; };
+	assert.ok( go( 6, 1 ) === 0, 'not in six kilometres of a clean street' );
+	const g = go( 6, 3 ); assert.ok( g >= 3 && g <= 8, 'gravel: every kilometre or so, was ' + g + ' in 6 km' );
+	S.a = 0.9; dirt.tick( 0.01 ); assert.equal( S.dir, 1 ); while ( S.dir && t < 10 ) { dirt.tick( 1 / 60 ); t += 1 / 60; }
+	assert.ok( S.a === 0 && t < 5 && S.out > 0.3, 'clean in ' + t.toFixed( 1 ) + ' s, the corners not' ); dirt.clean(); assert.equal( S.out, 0, 'a wash does the corners' ); S.has = false; }
 
 // the hand wash's sponge (src/wash-hand.js): the dirt goes where it rubs and nowhere else, foam is seen there although the dirt is gone
 { const d = new Dirt( store ); d.setCar( 'hand' ); d.lvl = 0.8; d.foamFree = true; d.scrub( { x: 0.9, y: 0.5, z: 1 }, 0.3, 235 ); d.flush(); const hit = d.mask.findIndex( m => m === 0 );

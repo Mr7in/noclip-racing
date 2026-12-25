@@ -24,7 +24,7 @@ async def main():
         st = "() => { const g = window.__game, G = g.wash.gun, K = G && G.game, d = g.dirt; return K ? { t: +K.time.toFixed(1), prog: K.prog, score: Math.round(K.score), mult: K.mult, clean: +K.clean.toFixed(2), soak: +K.soak.toFixed(2), wax: +K.waxed.toFixed(2), ok: K.ok.map(Number).join(''), next: K.next } : { gun: false, lvl: +d.lvl.toFixed(2), gloss: Math.round(d.gloss), coin: g.game.coin, shine: Math.round(g.xp.shineLeft()), k: g.xp.shineK, pop: document.querySelector('#pop') ? document.querySelector('#pop').textContent : '' } }"
         shot = lambda n: pg.screenshot(path=f'{P}-{n}.jpg', type='jpeg', quality=85)
         k = await pg.evaluate("() => { const W = window.__game.wash.items.map(i => i.w); return W.filter(w => w.t === 1).sort((a, b) => Math.hypot(a.x + 2542, a.z - 1748) - Math.hypot(b.x + 2542, b.z - 1748))[0].k }")
-        await pg.evaluate("() => { const d = window.__game.dirt; d.lvl = 0.9; d.col = [0.2, 0.15, 0.09]; d.push(); }")
+        await pg.evaluate("() => { const d = window.__game.dirt; d.clean(); d.mud = 0.9; d.push(); }")
         print('bay', await pg.evaluate("([k]) => { const g = window.__game, w = g.wash.items.map(i => i.w).find(w => w.k === k), v = g.vehicle; g.wash.done = null; const c = -w.w / 2 + 0.5 * w.w / w.bays; v.place(w.x - w.uz * c, w.z + w.ux * c, Math.atan2(w.ux, w.uz)); return w.n }", [k]))
         await pg.wait_for_function("() => window.__game.wash.gun", timeout=40000); await pg.wait_for_timeout(500); await shot('0coin')
         await pg.wait_for_function("() => window.__game.wash.gun.intro <= 0", timeout=20000)

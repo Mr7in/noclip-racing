@@ -1,15 +1,20 @@
 import * as THREE from 'three';
+import { Screen } from './windscreen.js';
 
 // Dirt on the player's car (Martin, 18 Dec 2026: "the car gets dirty as you drive and you go and wash it", a cosmetic
 // mechanic like the fuel tank; see .claude/rules/carwash.md). Handling never reads it.
 //
-//   - How dirty: one number a car (0 clean .. 1 as dirty as it gets) and the colour of what is on it, kept per car id in the
-//     browser (store `dirt1`), like the tank. Asphalt and paving dirty it slowly (DIRT_M metres to full), gravel, grass,
-//     sand and earth several times faster (RATE, by the surface code of world.surface under the wheels).
-//   - How it looks: no textures. Every opaque material of the driven car gets a few lines in its shader: the dirt sits low
-//     first (sills, behind the wheels, the tail), climbs with the level and never quite reaches the roof; value noise breaks
-//     it up. It takes the paint's shine away (roughness up, clearcoat and metal down). Transparent parts (the glazing of
-//     the models, lamp glows) are left alone.
+//   - How dirty: three layers a car (0..1 each, together never over 1), by the surface under the wheels (25 Dec 2026, Martin:
+//     "different surfaces should bring different dirt"): `film` the grey road film of asphalt, low on the flanks and the
+//     tail and never more than FILM_CAP; `dust` of gravel and sand, pale, all over; `mud` of grass and earth, brown splashes
+//     that start round the wheel arches and at the tail and climb. `lvl` is their sum (achievements, washes, the menu).
+//     Kept per car id in the browser (store `dirt1`), like the tank.
+//   - The wheels have layers of their own (`wh`): dirty within a few hundred metres off the road, and they throw it off
+//     again on asphalt. Their dirt is drawn in the wheel's own frame, so it goes round with the wheel; at speed it blurs to rings.
+//   - Fresh mud is wet (dark, shiny) and dries in about a minute (`wet`).
+//   - The windscreen: src/windscreen.js.
+//   - How it looks: no textures. Every opaque material of the driven car gets a few lines in its shader. Dirt takes the
+//     paint's shine away (roughness up, clearcoat and metal down).
 //   - The wash mask: a 64 x 32 texture over the car (along it, and unrolled across it from the left sill over the roof to the
 //     right sill) that multiplies the dirt. The pressure gun of a self-service wash rubs it out where it points (spray()),
 //     the brushes of a drive-through wipe it from nose to tail (wipe()).
@@ -19,15 +24,15 @@ import * as THREE from 'three';
 // Only the car the player drives has it: parked cars, other players' cars and the garage's car are never dirty.
 
 export const GLOSS_M = 3000, GLOSS_FADE = 800; // a waxed car (the coin wash's Läige) shines for three kilometres, fading over the last 800 m
-export const DIRT_M = 83000; // metres of asphalt from clean to as dirty as it gets (Martin: 70 km was too slow, 25 km too fast; 20 Dec: half as fast, 50 km; 22 Dec: still too fast, 40 % slower, 83 km)
-// world.surface: 0 grass, 1 asphalt, 2 paving, 3 gravel road, 4 setts, 5 sand or earth road, 6 grass track, 7 hard ground
-const RATE = [ 6, 1, 1, 5, 1, 8, 6, 1.5 ];
-// what each surface leaves on the car: grey road film, light gravel dust, brown mud, pale sand (linear-ish sRGB)
-const TONE = [ [ 0.2, 0.15, 0.09 ], [ 0.3, 0.29, 0.27 ], [ 0.3, 0.29, 0.27 ], [ 0.46, 0.42, 0.35 ], [ 0.3, 0.29, 0.27 ], [ 0.5, 0.42, 0.29 ], [ 0.2, 0.15, 0.09 ], [ 0.36, 0.34, 0.3 ] ];
-// what a hit leaves, by vehicle.hitKind: [ how much at a middling hit, its colour ]. A tree is bark, leaves and earth; wood is
-// fences and benches (all halved 20 Dec with DIRT_M, x 0.6 on 22 Dec); a wall is plaster dust; the rest (posts, rails, shelters, boards, parked cars) a little grey.
-const HIT = { tree: [ 0.024, [ 0.19, 0.16, 0.08 ] ], wood: [ 0.018, [ 0.24, 0.18, 0.11 ] ], wall: [ 0.015, [ 0.44, 0.42, 0.39 ] ], rail: [ 0.0075, [ 0.3, 0.29, 0.27 ] ], metal: [ 0.006, [ 0.3, 0.29, 0.27 ] ],
-	glass: [ 0.006, [ 0.3, 0.29, 0.27 ] ], plastic: [ 0.006, [ 0.3, 0.29, 0.27 ] ], car: [ 0.009, [ 0.3, 0.29, 0.27 ] ], robot: [ 0.009, [ 0.3, 0.29, 0.27 ] ], ground: [ 0.015, [ 0.2, 0.15, 0.09 ] ] };
+export const FILM_CAP = 0.4; // asphalt alone never makes a car dirtier than this: grey sills and tail (Martin, 25 Dec 2026: "on asphalt maybe only the sides")
+export const DIRT_M = 160000; // metres of asphalt to a full film at the first metre's rate; it slows towards FILM_CAP (70 km at first, then 25, 50, 83: "still too fast" each time, also on 25 Dec)
+// world.surface: 0 grass, 1 asphalt, 2 paving, 3 gravel road, 4 setts, 5 sand or earth road, 6 grass track, 7 hard ground.
+// SOFT: metres to full, how that splits into dust and mud, how yellow the dust is (0 gravel .. 1 sand)
+export const SOFT = { 0: [ 14000, 0, 1, 0 ], 3: [ 17000, 1, 0, 0 ], 5: [ 10000, 0.7, 0.3, 1 ], 6: [ 14000, 0, 1, 0 ], 7: [ 40000, 1, 0, 0.3 ] };
+// what a hit leaves, by vehicle.hitKind: how much at a middling hit, in which layer. A tree is bark, leaves and earth; wood is
+// fences and benches; a wall is plaster dust; the rest (posts, rails, shelters, boards, parked cars) a little grey.
+const HIT = { tree: [ 0.024, 'mud' ], wood: [ 0.018, 'mud' ], wall: [ 0.015, 'dust' ], rail: [ 0.0075, 'film' ], metal: [ 0.006, 'film' ], glass: [ 0.006, 'film' ], plastic: [ 0.006, 'film' ], car: [ 0.009, 'film' ], robot: [ 0.009, 'film' ], ground: [ 0.015, 'mud' ] };
+const LAYERS = [ 'film', 'dust', 'mud' ], c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 // an open cockpit has no skin over it: its materials by name
 const OPEN = { f108: /^(cockpit|steeringwheel|backsteer)$/ };
 export const MW = 64, MH = 32;
@@ -38,8 +43,14 @@ const HZ = 96, HY = 40, HX = 24, HW = HZ + HX, HH = HY + HX, TOPY = 1.8, TOPX = 
 
 const GLSL_V = `
 uniform mat4 uDirtInv; uniform mat4 uDirtBody; varying vec3 vDirtP; varying vec3 vDirtB;`;
+// a wheel: the point in the frame that turns with it. Which of the four, by where it is in the body (front / rear, left / right)
+const GLSL_VW = `
+uniform mat4 uDirtWh[ 4 ]; uniform vec4 uDirtOm; uniform vec4 uDirtCab; varying vec3 vDirtW; varying float vDirtBlur;`;
+const GLSL_VW2 = `
+int dwi = ( abs( vDirtB.z - uDirtCab.z ) < abs( vDirtB.z - uDirtCab.w ) ? 0 : 2 ) + ( vDirtB.x > 0.0 ? 0 : 1 );
+vDirtW = ( uDirtWh[ dwi ] * vec4( vDirtB, 1.0 ) ).xyz; vDirtBlur = smoothstep( 14.0, 55.0, abs( uDirtOm[ dwi ] ) );`;
 const GLSL_F = `
-uniform vec4 uDirt; uniform vec4 uDirtFx; uniform vec4 uDirtGlow; uniform vec4 uDirtBox; uniform sampler2D uDirtMask; varying vec3 vDirtP; varying vec3 vDirtB; float gDirt = 0.0; float gFoam = 0.0; float gWax = 0.0;
+uniform vec4 uDirt; uniform vec4 uDirtLay; uniform vec4 uDirtWheel; uniform vec4 uDirtFx; uniform vec4 uDirtGlow; uniform vec4 uDirtBox; uniform sampler2D uDirtMask; varying vec3 vDirtP; varying vec3 vDirtB; float gDirt = 0.0; float gFoam = 0.0; float gWax = 0.0; float gWet = 0.0;
 uniform float uDirtHull; uniform float uDirtSeat; uniform vec4 uDirtCab; uniform sampler2D uDirtSkin;
 float dirtHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float dirtNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
@@ -69,18 +80,47 @@ float dirtCabin( vec3 p, vec3 n ) {
 	}
 	float inner = d > - 0.06 && back > 0.25 && p.y > 0.35 ? smoothstep( 0.2, 0.45, in3 ) : 0.0;
 	return max( inner, smoothstep( 0.08, 0.13, d ) ); }`;
+// linear colours
+const FILM = 'vec3( 0.105, 0.098, 0.088 )', MUD = 'mix( vec3( 0.29, 0.205, 0.12 ), vec3( 0.14, 0.092, 0.05 ), uDirtLay.w )';
+// uDirt: rgb the dust's colour, a the sum of the layers; uDirtLay, uDirtWheel: film, dust, mud, and the mud's wetness (body), nothing (wheels)
 const GLSL_COL = `
-if ( uDirt.a > 0.004 || uDirtFx.x > 0.0 ) {
-	vec3 dn3 = normalize( cross( dFdx( vDirtB ), dFdy( vDirtB ) ) + vec3( 0.0, 1e-9, 0.0 ) ); // the face's normal towards the eye, whichever way it is wound
-	float dh = clamp( vDirtP.y * uDirtBox.w, 0.0, 1.0 ), dz = ( vDirtP.z - uDirtBox.x ) * uDirtBox.y;
-	float dn = dirtNoise( vDirtP * 5.0 ) * 0.65 + dirtNoise( vDirtP * 19.0 ) * 0.35;
-	// low first; the tail and the flanks behind the wheels take more than the nose and the roof
-	float dk = uDirt.a * ( 1.5 - 1.75 * dh ) + uDirt.a * uDirt.a * 0.3 + uDirt.a * 0.3 * smoothstep( 0.45, 0.0, dz ) * ( 1.0 - dh * 0.6 );
+if ( uDirt.a + uDirtWheel.x + uDirtWheel.y + uDirtWheel.z > 0.004 || uDirtFx.x > 0.0 ) {
 	vec4 dm = texture2D( uDirtMask, dirtUV( vDirtP ) );
-	float dout = uDirtHull > 0.5 ? 1.0 - dirtCabin( vDirtB, dn3 ) : 1.0;
-	dk = clamp( dk * ( 0.5 + 0.95 * dn ), 0.0, 0.88 ) * dm.r * dout;
-	gDirt = dk;
-	diffuseColor.rgb = mix( diffuseColor.rgb, uDirt.rgb * ( 0.82 + 0.36 * dn ), dk );
+	float dout = 1.0, kf, kd, km, dn;
+#ifdef DIRT_WHEEL
+	// spokes, rim and tyre: patches that go round with the wheel, rings once it turns too fast to see them
+	float wr = length( vDirtW.yz ), wt = smoothstep( 0.17, 0.29, wr );
+	float ds = dirtNoise( vec3( wr * 26.0, vDirtW.x * 9.0, 3.0 ) );
+	dn = mix( dirtNoise( vDirtW * 13.0 ) * 0.6 + dirtNoise( vDirtW * 41.0 ) * 0.4, 0.3 + 0.4 * ds, vDirtBlur );
+	kf = uDirtWheel.x * ( 0.45 + 0.5 * dn );
+	kd = uDirtWheel.y * clamp( 0.45 + 0.3 * wt + 0.6 * ( dn - 0.4 ), 0.0, 0.9 );
+	km = smoothstep( - 0.08, mix( 0.1, 0.35, vDirtBlur ), uDirtWheel.z * ( 0.62 + 0.4 * wt ) - dn ) * 0.95;
+#else
+	vec3 dn3 = normalize( cross( dFdx( vDirtB ), dFdy( vDirtB ) ) + vec3( 0.0, 1e-9, 0.0 ) ); // the face's normal towards the eye, whichever way it is wound
+	dout = uDirtHull > 0.5 ? 1.0 - dirtCabin( vDirtB, dn3 ) : 1.0;
+	float dh = clamp( vDirtP.y * uDirtBox.w, 0.0, 1.0 ), dz = ( vDirtP.z - uDirtBox.x ) * uDirtBox.y, da = dirtNoise( vDirtP * 19.0 );
+	dn = dirtNoise( vDirtP * 5.0 ) * 0.65 + da * 0.35;
+	// what the wheels throw: round each arch, reaching further back and up than forward
+	vec2 af = vec2( vDirtB.z - uDirtCab.z, vDirtB.y - 0.32 ), ar = vec2( vDirtB.z - uDirtCab.w, vDirtB.y - 0.32 );
+	af.x *= af.x > 0.0 ? 1.5 : 0.62; ar.x *= ar.x > 0.0 ? 1.5 : 0.62;
+	float arch = ( 1.0 - smoothstep( 0.3, 0.95, min( length( af ), length( ar ) ) ) ) * smoothstep( 0.35, 0.65, abs( vDirtB.x ) );
+	float sill = smoothstep( 0.5, 0.1, dh ), tail = smoothstep( 0.2, 0.0, dz ) * ( 1.0 - 0.55 * dh ), up = clamp( abs( dn3.y ), 0.0, 1.0 ) * smoothstep( 0.3, 0.6, dh );
+	// road film: sills, behind the wheels, the tail. Nothing on the bonnet and the roof
+	float fv = uDirtLay.x / ${ FILM_CAP.toFixed( 2 ) };
+	kf = clamp( fv * ( 0.55 * sill + 0.4 * arch + 0.55 * tail ), 0.0, 0.72 ) * ( 0.5 + 0.9 * dn );
+	// dust: a pale veil over everything, thickest at the tail and on what lies flat
+	kd = ( 1.0 - pow( 1.0 - min( uDirtLay.y, 1.0 ), 3.0 ) ) * clamp( 0.5 + 0.2 * up + 0.3 * tail + 0.2 * sill, 0.0, 0.92 ) * ( 0.72 + 0.5 * dn );
+	// mud: splashes with an edge, at the arches from the first few hundred metres, the roof last
+	float mv = sqrt( uDirtLay.z ), field = max( arch * 1.5, max( sill * 0.75, tail * 0.95 ) );
+	// a thin veil that fades out, and over it fine splatter that thickens to a crust
+	float mt = mv * ( 0.22 + field ) + 0.05 * field * step( 0.001, mv ), ms = ( dirtNoise( vDirtP * vec3( 13.0, 12.0, 8.0 ) ) * 0.3 + da * 0.25 + dirtNoise( vDirtP * vec3( 47.0, 47.0, 36.0 ) ) * 0.45 - 0.5 ) * 1.5 + 0.56;
+	km = max( clamp( mt * 0.95 - 0.16, 0.0, 0.8 ) * ( 0.55 + 0.8 * dn ), smoothstep( - 0.06, 0.12, mt - ms ) * 0.93 );
+#endif
+	float dk0 = dm.r * dout; kf *= dk0; kd = min( kd, 0.9 ) * dk0; km *= dk0;
+	diffuseColor.rgb = mix( diffuseColor.rgb, ${ FILM } * ( 0.8 + 0.4 * dn ), kf );
+	diffuseColor.rgb = mix( diffuseColor.rgb, uDirt.rgb * ( 0.85 + 0.3 * dn ), kd );
+	diffuseColor.rgb = mix( diffuseColor.rgb, ${ MUD } * ( 0.7 + 0.6 * dn ), km );
+	gDirt = 1.0 - ( 1.0 - kf ) * ( 1.0 - kd ) * ( 1.0 - km ); gWet = km * uDirtLay.w;
 	// the coin wash (src/coinwash.js): foam lies on the car in lumps and runs thin as it is rinsed off; a waxed panel is wet and dark
 	if ( uDirtFx.x > 0.0 ) {
 		float fn = dirtNoise( vDirtP * 11.0 + vec3( 0.0, uDirtFx.z, 0.0 ) ) * 0.6 + dirtNoise( vDirtP * 31.0 ) * 0.4;
@@ -164,7 +204,8 @@ export class Dirt {
 
 		this.store = store;
 		this.all = store.get( 'dirt1', {} ) || {};
-		this.id = null; this.lvl = 0; this.col = [ 0.3, 0.29, 0.27 ];
+		this.id = null; this.film = this.dust = this.mud = 0; this.sand = 0; this.wet = 0; this.wh = { film: 0, dust: 0, mud: 0 }; this.om = [ 0, 0, 0, 0 ];
+		this.screen = new Screen( this );
 		this.saved = 0; this.shown = true; this.warned = false;
 		this.mask = new Uint8Array( MW * MH ).fill( 255 );
 		// the coin wash's layers (src/coinwash.js): how well a cell is soaked in foam, how well it is waxed. One texture: r the
@@ -173,12 +214,30 @@ export class Dirt {
 		this.foamFree = false; // foam is seen where the dirt is gone too (the hand wash's sponges: src/wash-hand.js)
 		this.gloss = 0; // metres the shine of a waxed car still lasts
 		this.tex = new THREE.DataTexture( this.pix, MW, MH, THREE.RGBAFormat ); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.up();
-		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtFx: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtGlow: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex },
+		this.U = { uDirt: { value: new THREE.Vector4( 0.3, 0.29, 0.27, 0 ) }, uDirtLay: { value: new THREE.Vector4() }, uDirtWheel: { value: new THREE.Vector4() }, uDirtWh: { value: [ 0, 1, 2, 3 ].map( () => new THREE.Matrix4() ) }, uDirtOm: { value: new THREE.Vector4() }, uDirtFx: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtGlow: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, uDirtBox: { value: new THREE.Vector4( - 2.2, 1 / 4.4, 1 / 0.9, 1 / 1.4 ) }, uDirtInv: { value: new THREE.Matrix4() }, uDirtMask: { value: this.tex },
 			uDirtBody: { value: new THREE.Matrix4() }, uDirtCab: { value: new THREE.Vector4( - 2.2, 0.9, 1.2, - 1.3 ) }, uDirtSkin: { value: null }, uDirtSeat: { value: 0 } };
 		this.skin = new Uint8Array( HW * HH );
 		const sk = this.U.uDirtSkin.value = new THREE.DataTexture( this.skin, HW, HH, THREE.RedFormat ); sk.magFilter = sk.minFilter = THREE.LinearFilter; sk.needsUpdate = true;
 		this.box = new THREE.Box3( new THREE.Vector3( - 0.9, 0, - 2.2 ), new THREE.Vector3( 0.9, 1.4, 2.2 ) ); // the car in its own frame (attach measures it)
 		this.car = null;
+
+	}
+
+	// how dirty in one number. Setting it scales what is on the car (a clean one takes it as the old one-number dirt: half dust, half mud)
+	get lvl() { return Math.min( 1, this.film + this.dust + this.mud ); }
+	set lvl( v ) {
+
+		const s = this.film + this.dust + this.mud;
+		if ( s > 0 ) { for ( const k of LAYERS ) { this[ k ] *= v / s; this.wh[ k ] *= Math.min( 1, v / s ); } } else { this.dust = this.mud = v / 2; }
+
+	}
+
+	// more of one layer; over 1 in all the others give way (a muddy car on a gravel road turns dusty)
+	lay( k, d ) {
+
+		this[ k ] = Math.min( 1, this[ k ] + d );
+		const o = this.film + this.dust + this.mud - this[ k ], over = o + this[ k ] - 1;
+		if ( over > 0 && o > 0 ) for ( const q of LAYERS ) if ( q !== k ) this[ q ] *= Math.max( 0, 1 - over / o );
 
 	}
 
@@ -188,9 +247,17 @@ export class Dirt {
 		this.save( true );
 		this.id = id;
 		const s = this.all[ id ];
-		if ( Array.isArray( s ) && Number.isFinite( s[ 0 ] ) ) { this.lvl = Math.max( 0, Math.min( 1, s[ 0 ] ) ); this.col = [ s[ 1 ], s[ 2 ], s[ 3 ] ].map( v => Number.isFinite( v ) ? v : 0.3 ); } else { this.lvl = 0; this.col = [ 0.3, 0.29, 0.27 ]; }
+		this.film = this.dust = this.mud = this.sand = this.wet = 0; this.wh = { film: 0, dust: 0, mud: 0 };
+		if ( Array.isArray( s ) && Number.isFinite( s[ 0 ] ) ) {
+
+			const n = i => Number.isFinite( s[ i ] ) ? c01( s[ i ] ) : 0;
+			// saved before 25 Dec 2026: [ level, r, g, b ]. Brown was mud, pale dust, grey the road
+			if ( s.length < 8 ) { const v = n( 0 ); if ( n( 1 ) < 0.27 ) this.mud = v; else if ( n( 1 ) > 0.36 ) this.dust = v; else { this.film = Math.min( FILM_CAP, v ); } this.wh = { film: this.film, dust: this.dust, mud: this.mud }; }
+			else { [ this.film, this.dust, this.mud, this.sand ] = [ n( 1 ), n( 2 ), n( 3 ), n( 4 ) ]; this.wh = { film: n( 5 ), dust: n( 6 ), mud: n( 7 ) }; }
+
+		}
 		this.saved = this.lvl; this.warned = this.lvl > 0.85;
-		this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.gloss = 0; this.up();
+		this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.gloss = 0; this.up(); this.screen.reset( this.lvl );
 
 	}
 
@@ -221,11 +288,11 @@ export class Dirt {
 			U.uDirtSkin.value.needsUpdate = true;
 
 		}
-		const shell = { value: z0 === null ? 0 : 1 }, wheel = { value: 0 };
+		const shell = { value: z0 === null ? 0 : 1 }, wheel = { value: 0 }, spins = new Set( ( car.wheels || [] ).map( w => w.spin ).filter( Boolean ) );
 		car.root.traverse( o => {
 
 			if ( ! o.isMesh || o === car.shadow || under( o, never ) ) return;
-			const hull = under( o, wheels ) ? wheel : shell;
+			const hull = under( o, wheels ) ? wheel : shell, turns = under( o, spins );
 			for ( const mat of Array.isArray( o.material ) ? o.material : [ o.material ] ) {
 
 				if ( ! mat || seen.has( mat ) || ( OPEN[ car.id ] && OPEN[ car.id ].test( mat.name ) ) || ! mat.isMeshStandardMaterial || mat.transparent || mat.opacity < 1 || /glass|window|klaas|lens|light|lamp/i.test( mat.name || '' ) || ( ! /paint/i.test( mat.name ) && mat.roughness <= 0.12 && mat.color.r + mat.color.g + mat.color.b < 0.25 ) ) continue; // (dark and mirror smooth: glazing painted as a solid, but not dark paint: the M5 never got dirty)
@@ -235,16 +302,17 @@ export class Dirt {
 
 					if ( before ) before.call( mat, sh, r );
 					Object.assign( sh.uniforms, U, { uDirtHull: hull } );
-					sh.vertexShader = sh.vertexShader.replace( '#include <common>', '#include <common>' + GLSL_V ).replace( '#include <project_vertex>', 'vDirtP = ( uDirtInv * modelMatrix * vec4( transformed, 1.0 ) ).xyz; vDirtB = ( uDirtBody * modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#include <project_vertex>' );
-					sh.fragmentShader = sh.fragmentShader.replace( '#include <common>', '#include <common>' + GLSL_F ).replace( '#include <alphamap_fragment>', GLSL_COL + '\n#include <alphamap_fragment>' ) // (after color_fragment and what a livery adds to it: the Fiesta's drawn livery lay over the dirt)
+					if ( turns ) sh.fragmentShader = '#define DIRT_WHEEL\n' + sh.fragmentShader;
+					sh.vertexShader = sh.vertexShader.replace( '#include <common>', '#include <common>' + GLSL_V + ( turns ? GLSL_VW : '' ) ).replace( '#include <project_vertex>', 'vDirtP = ( uDirtInv * modelMatrix * vec4( transformed, 1.0 ) ).xyz; vDirtB = ( uDirtBody * modelMatrix * vec4( transformed, 1.0 ) ).xyz;' + ( turns ? GLSL_VW2 : '' ) + '\n#include <project_vertex>' );
+					sh.fragmentShader = sh.fragmentShader.replace( '#include <common>', '#include <common>' + GLSL_F + ( turns ? 'varying vec3 vDirtW; varying float vDirtBlur;' : '' ) ).replace( '#include <alphamap_fragment>', GLSL_COL + '\n#include <alphamap_fragment>' ) // (after color_fragment and what a livery adds to it: the Fiesta's drawn livery lay over the dirt)
 						
-						.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.96, max( gDirt, gFoam ) ); roughnessFactor *= 1.0 - 0.7 * gWax * ( 1.0 - gDirt );' )
+						.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.96 - 0.55 * gWet, max( gDirt, gFoam ) ); roughnessFactor *= 1.0 - 0.7 * gWax * ( 1.0 - gDirt );' )
 						.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - gDirt;' )
 						.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - 0.7 * gDirt;\ntotalEmissiveRadiance += uDirtGlow.rgb * uDirtGlow.a * ( 0.1 + 0.9 * pow( 1.0 - abs( normal.z ), 2.0 ) ) * ( 1.0 - 0.6 * gDirt ) * ( 1.0 - gFoam );' ) // (the hall's coloured lamps do not tint the foam: it is white, Martin, 25 Dec)
 						.replace( '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - gDirt;\n#endif' );
 
 				};
-				mat.customProgramCacheKey = () => key + '|dirt';
+				mat.customProgramCacheKey = () => key + ( turns ? '|dirtw' : '|dirt' );
 				mat.needsUpdate = true;
 
 			}
@@ -254,26 +322,69 @@ export class Dirt {
 
 		} );
 		if ( ! b.isEmpty() ) { this.box.copy( b ); this.box.min.y = Math.max( 0, b.min.y ); U.uDirtBox.value.set( b.min.z, 1 / Math.max( 1, b.max.z - b.min.z ), 1 / Math.max( 0.4, Math.max( b.max.x, - b.min.x ) ), 1 / Math.max( 0.6, b.max.y ) ); }
+		this.screen.attach( car, new Set( [ ...wheels, ...never ] ) );
 		this.push();
 
 	}
 
-	push() { const u = this.U.uDirt.value; u.set( this.col[ 0 ], this.col[ 1 ], this.col[ 2 ], this.shown ? this.lvl : 0 ); const g = this.shown ? Math.min( 1, this.gloss / GLOSS_FADE ) : 0, f = this.U.uDirtFx.value; f.y = g; f.x = this.fx || g > 0 ? 1 : 0; }
+	push() {
+
+		const on = this.shown ? 1 : 0, u = this.U, y = this.sand, w = this.wh;
+		u.uDirt.value.set( 0.36 + 0.07 * y, 0.31 + 0.015 * y, 0.235 - 0.05 * y, this.lvl * on );
+		u.uDirtLay.value.set( this.film * on, this.dust * on, this.mud * on, this.wet );
+		u.uDirtWheel.value.set( w.film * on, w.dust * on, w.mud * on, 0 );
+		const g = on * Math.min( 1, this.gloss / GLOSS_FADE ), f = u.uDirtFx.value; f.y = g; f.x = this.fx || g > 0 ? 1 : 0;
+
+	}
 
 	// every frame, once the car stands where it is drawn (before that the dirt lagged a frame behind a fast car): the car's
 	// frames for the shader. seat: the camera is in the cabin
-	frame( seat = false ) { if ( this.car ) { this.car.root.updateMatrixWorld(); this.U.uDirtSeat.value = seat ? 1 : 0; this.U.uDirtInv.value.copy( this.car.root.matrixWorld ).invert(); this.U.uDirtBody.value.copy( this.car.body.matrixWorld ).invert(); } }
+	frame( seat = false ) { if ( this.car ) { this.car.root.updateMatrixWorld(); this.U.uDirtSeat.value = seat ? 1 : 0; this.U.uDirtInv.value.copy( this.car.root.matrixWorld ).invert(); this.U.uDirtBody.value.copy( this.car.body.matrixWorld ).invert(); this.wheelFrames(); this.screen.frame(); } }
+
+	// body frame -> each wheel's own turning frame (the shader's dirt on it goes round with it)
+	wheelFrames() {
+
+		const C = this.U.uDirtCab.value;
+		( this.car.wheels || [] ).forEach( ( w, k ) => {
+
+			if ( ! w.spin ) return;
+			const z = w.pivot.position.z, i = ( Math.abs( z - C.z ) < Math.abs( z - C.w ) ? 0 : 2 ) + ( w.pivot.position.x > 0 ? 0 : 1 );
+			this.U.uDirtWh.value[ i ].copy( w.spin.matrixWorld ).invert().multiply( this.car.body.matrixWorld );
+			this.U.uDirtOm.value.setComponent( i, this.om[ k ] || 0 );
+
+		} );
+
+	}
+
+	// every frame of driving: how fast the wheels turn, the mud dries, the wipers. Returns what the wipers did (windscreen.js)
+	tick( dt, wheels ) {
+
+		if ( wheels ) for ( let i = 0; i < 4; i ++ ) this.om[ i ] = wheels[ i ] ? wheels[ i ].omega : 0;
+		if ( this.wet > 0 ) { this.wet = Math.max( 0, this.wet - dt / 70 ); this.U.uDirtLay.value.w = this.wet; }
+		return this.screen.tick( dt );
+
+	}
 
 	// metres driven with the wheels on surface `surf`; returns true the first time the car is as good as fully dirty
 	add( metres, surf ) {
 
-		const r = RATE[ surf ] ?? 1, d = metres * r / DIRT_M;
-		if ( this.gloss > 0 ) { this.gloss = Math.max( 0, this.gloss - metres * r ); if ( this.gloss < GLOSS_FADE ) this.push(); }
-		if ( d <= 0 || this.lvl >= 1 ) return false;
-		// what is new mixes into what is on the car; a little dirt on a clean car takes the new colour at once
-		const T = TONE[ surf ] || TONE[ 1 ], k = d / ( this.lvl + d ) * ( r > 1 ? 1 : 0.6 );
-		for ( let i = 0; i < 3; i ++ ) this.col[ i ] += ( T[ i ] - this.col[ i ] ) * Math.min( 1, k );
-		this.lvl = Math.min( 1, this.lvl + d );
+		if ( ! ( metres > 0 ) ) return false;
+		const S = SOFT[ surf ], W = this.wh, to = ( k, v, m ) => { W[ k ] += ( v - W[ k ] ) * ( 1 - Math.exp( - metres / m ) ); };
+		if ( this.gloss > 0 ) { this.gloss = Math.max( 0, this.gloss - metres * ( S ? DIRT_M / 2 / S[ 0 ] : 1 ) ); }
+		if ( S ) {
+
+			const d = metres / S[ 0 ];
+			if ( S[ 1 ] ) { this.sand += ( S[ 3 ] - this.sand ) * Math.min( 1, d * S[ 1 ] / ( this.dust + d ) ); this.lay( 'dust', d * S[ 1 ] ); to( 'dust', 0.95 * S[ 1 ], 350 ); } else to( 'dust', 0.1, 600 );
+			if ( S[ 2 ] ) { this.lay( 'mud', d * S[ 2 ] ); to( 'mud', Math.min( 1, S[ 2 ] * 1.6 ), 220 ); this.wet = Math.min( 1, this.wet + metres / 60 * S[ 2 ] ); } else to( 'mud', 0.25, 900 );
+
+		} else {
+
+			// asphalt: the film slows towards its cap; the tyres throw the mud and dust off
+			if ( this.film < FILM_CAP ) this.lay( 'film', Math.min( FILM_CAP - this.film, metres / DIRT_M * ( 1 - this.film / FILM_CAP ) ) );
+			to( 'mud', Math.min( 0.22, this.mud ), 700 ); to( 'dust', Math.min( 0.3, this.dust ), 1500 ); to( 'film', Math.min( 0.55, 0.05 + this.film * 1.6 ), 9000 );
+
+		}
+		this.screen.add( metres, surf );
 		this.push(); this.save();
 		if ( this.lvl > 0.85 && ! this.warned ) { this.warned = true; return true; }
 		return false;
@@ -285,10 +396,7 @@ export class Dirt {
 	bump( kind, impact ) {
 
 		const H = HIT[ kind ] || HIT.metal, d = H[ 0 ] * ( 0.5 + Math.min( 1, impact ) );
-		if ( this.lvl >= 1 ) return false;
-		const k = Math.min( 1, d / ( this.lvl + d ) );
-		for ( let i = 0; i < 3; i ++ ) this.col[ i ] += ( H[ 1 ][ i ] - this.col[ i ] ) * k;
-		this.lvl = Math.min( 1, this.lvl + d );
+		this.lay( H[ 1 ], d ); this.screen.hit( kind, impact );
 		this.push(); this.save( true );
 		if ( this.lvl > 0.85 && ! this.warned ) { this.warned = true; return true; }
 		return false;
@@ -299,7 +407,7 @@ export class Dirt {
 
 		if ( ! this.id || ( ! now && Math.abs( this.lvl - this.saved ) < 0.01 ) || this.lvl === this.saved ) return;
 		this.saved = this.lvl;
-		if ( this.lvl <= 0 ) delete this.all[ this.id ]; else this.all[ this.id ] = [ + this.lvl.toFixed( 3 ), ...this.col.map( v => + v.toFixed( 3 ) ) ];
+		if ( this.lvl <= 0 ) delete this.all[ this.id ]; else this.all[ this.id ] = [ this.lvl, this.film, this.dust, this.mud, this.sand, this.wh.film, this.wh.dust, this.wh.mud ].map( v => + v.toFixed( 3 ) );
 		this.store.set( 'dirt1', this.all );
 
 	}
@@ -308,10 +416,10 @@ export class Dirt {
 	left() { let s = 0; for ( let i = 0; i < this.mask.length; i ++ ) s += this.mask[ i ]; return s / ( this.mask.length * 255 ); }
 
 	// clean, all of it
-	clean() { this.lvl = 0; this.warned = false; this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.up(); this.push(); this.save( true ); }
+	clean() { this.film = this.dust = this.mud = this.wet = 0; this.wh = { film: 0, dust: 0, mud: 0 }; this.screen.reset( 0 ); this.warned = false; this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.up(); this.push(); this.save( true ); }
 
 	// a wash left half done: what the mask still holds stays on the car, spread evenly again
-	settle() { this.lvl *= this.left(); if ( this.lvl < 0.03 ) this.lvl = 0; this.warned = this.lvl > 0.85; this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.up(); this.push(); this.save( true ); }
+	settle() { const k = this.left(); this.screen.scale( k ); if ( this.lvl > 0 ) this.lvl *= k; if ( this.lvl < 0.03 ) { this.film = this.dust = this.mud = 0; this.wh = { film: 0, dust: 0, mud: 0 }; } this.warned = this.lvl > 0.85; this.mask.fill( 255 ); this.foam.fill( 0 ); this.wax.fill( 0 ); this.fx = false; this.up(); this.push(); this.save( true ); }
 
 	// the cells of the mask within `radius` metres of a point in the car's frame: fn( cell, 1 at the middle .. 0 at the rim )
 	cells( p, radius, fn ) {

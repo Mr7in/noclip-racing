@@ -848,6 +848,46 @@ const routes = {
 
 	},
 
+	// Mapillary for the junction builder (scripts/signals, 25 Dec 2026): what stands in one box, read with the worker's token.
+	// A job is a row of `mly_jobs` that only the account's owner can write (D1, no route does): a random 32 hex id, a box, an end
+	// time. The id opens that box and nothing else, read only. k = features (signs and lights Mapillary placed), images, det (what
+	// it saw on one image), pic (one image's pixels).
+	async 'GET /api/mly/job'( request, env ) {
+
+		const q = new URL( request.url ).searchParams, id = String( q.get( 'id' ) || '' ), k = q.get( 'k' ), img = String( q.get( 'img' ) || '' );
+		if ( ! /^[0-9a-f]{32}$/.test( id ) || ( ( k === 'det' || k === 'pic' ) && ! /^\d{5,20}$/.test( img ) ) ) throw new ApiError( 'bad_request' );
+		if ( ! env.MAPILLARY_TOKEN ) throw new RobotStop( 'Workeril puudub saladus MAPILLARY_TOKEN', 503 );
+		const job = await env.DB.prepare( 'select x0, y0, x1, y1 from mly_jobs where id = ?1 and until > ?2' ).bind( id, Date.now() ).first();
+		if ( ! job ) throw new ApiError( 'not_found', 404 );
+		const ask = async ( path, p ) => {
+
+			const r = await fetch( 'https://graph.mapillary.com/' + path + '?' + new URLSearchParams( { access_token: env.MAPILLARY_TOKEN, ...p } ) );
+			if ( ! r.ok ) throw new RobotStop( 'Mapillary ' + r.status, 502 );
+			return r.json();
+
+		};
+		// a part of the job's box (sub = x0,y0,x1,y1): Mapillary refuses or cuts short a box with much in it
+		const box = () => {
+
+			const b = q.get( 'sub' ) ? q.get( 'sub' ).split( ',' ).map( Number ) : [ job.x0, job.y0, job.x1, job.y1 ];
+			if ( b.length !== 4 || b.some( v => ! Number.isFinite( v ) ) || b[ 0 ] < job.x0 || b[ 1 ] < job.y0 || b[ 2 ] > job.x1 || b[ 3 ] > job.y1 || b[ 0 ] >= b[ 2 ] || b[ 1 ] >= b[ 3 ] ) throw new ApiError( 'bad_request' );
+			return b.join( ',' );
+
+		};
+		if ( k === 'features' ) return json( { data: ( await ask( 'map_features', { bbox: box(), limit: '2000', fields: 'id,object_value,object_type,geometry,aligned_direction,first_seen_at,last_seen_at,images' } ) ).data || [] } );
+		if ( k === 'images' ) return json( { data: ( await ask( 'images', { bbox: box(), limit: '2000', fields: 'id,captured_at,computed_geometry,computed_compass_angle,computed_altitude,camera_type,is_pano,camera_parameters,computed_rotation,width,height,sequence' } ) ).data || [] } );
+		if ( k !== 'det' && k !== 'pic' ) throw new ApiError( 'bad_request' );
+		const im = await ask( img, { fields: 'geometry,computed_geometry,thumb_2048_url' } ), c = ( im.computed_geometry || im.geometry || {} ).coordinates || [];
+		if ( ! ( c[ 0 ] >= job.x0 && c[ 0 ] <= job.x1 && c[ 1 ] >= job.y0 && c[ 1 ] <= job.y1 ) ) throw new ApiError( 'not_found', 404 );
+		if ( k === 'det' ) return json( { data: ( await ask( img + '/detections', { fields: 'id,value,geometry' } ) ).data || [] } );
+		const u = new URL( im.thumb_2048_url || '' );
+		if ( u.protocol !== 'https:' || ! /(^|\.)(fbcdn\.net|mapillary\.com)$/.test( u.hostname ) ) throw new ApiError( 'not_found', 404 );
+		const r = await fetch( u.toString() );
+		if ( ! r.ok ) throw new RobotStop( 'photo ' + r.status, 502 );
+		return new Response( r.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store' } } );
+
+	},
+
 	// robot 4: one photo's result (scores, what stands over the camera, the side by side picture as a JPEG data URL)
 	async 'POST /api/robot/shot'( request, env ) {
 
@@ -1794,8 +1834,8 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 			on conflict (pid, tier, ver) do update set user_id = coalesce(excluded.user_id, bench.user_id), dev = excluded.dev, gpu = excluded.gpu, w = excluded.w, h = excluded.h, hz = excluded.hz, avg = excluded.avg, low = excluded.low, p99 = excluded.p99, js = excluded.js, gpums = excluded.gpums, calls = excluded.calls, tris = excluded.tris, stalls = excluded.stalls, pts = excluded.pts, car = excluded.car, at = excluded.at
 			where excluded.pts > bench.pts` )
 			.bind( pid, tier, ver, me ? me.id : null, dev, gpu, w, h, opt( j.hz, 1000 ), avg, low, opt( j.p99, 60000 ), opt( j.js, 60000 ), opt( j.gpums, 60000 ), opt( j.calls, 1e6 ), opt( j.tris, 1e9 ), opt( j.stalls, 1e5 ), pts, typeof j.car === 'string' ? j.car.slice( 0, 24 ) : null, now ).run();
-		// the run itself, kept whatever its points (hit: { pace, hitN, why, hit, sec: the long drive's stretches } as JSON, at most 6 kB)
-		let hit = null; try { if ( j.hit && typeof j.hit === 'object' ) { hit = JSON.stringify( j.hit ); if ( hit.length > 6000 ) hit = null; } } catch { hit = null; }
+		// the run itself, kept whatever its points (hit: { pace, hitN, why, hit, sec: the long drive's stretches } as JSON, at most 40 kB)
+		let hit = null; try { if ( j.hit && typeof j.hit === 'object' ) { hit = JSON.stringify( j.hit ); if ( hit.length > 60000 ) { delete j.hit.lf; delete j.hit.idle; hit = JSON.stringify( j.hit ); } if ( hit.length > 60000 ) { delete j.hit.links; delete j.hit.hx; hit = JSON.stringify( j.hit ); if ( hit.length > 60000 ) hit = null; } } } catch { hit = null; }
 		await env.DB.prepare( 'insert into bench_run (pid, tier, ver, dev, gpu, w, h, hz, avg, low, p99, js, gpums, calls, tris, stalls, pts, car, hit, at) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)' )
 			.bind( pid, tier, ver, dev, gpu, w, h, opt( j.hz, 1000 ), avg, low, opt( j.p99, 60000 ), opt( j.js, 60000 ), opt( j.gpums, 60000 ), opt( j.calls, 1e6 ), opt( j.tris, 1e9 ), opt( j.stalls, 1e5 ), pts, typeof j.car === 'string' ? j.car.slice( 0, 24 ) : null, hit, now ).run();
 		const r = await env.DB.prepare( 'select (select count(*) from bench where ver = ?1 and tier = ?2) as n, (select count(*) from bench b where b.ver = ?1 and b.tier = ?2 and b.pts > m.pts) + 1 as rank, m.pts as best from bench m where m.pid = ?3 and m.tier = ?2 and m.ver = ?1' ).bind( ver, tier, pid ).first();

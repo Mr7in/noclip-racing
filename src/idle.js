@@ -63,13 +63,27 @@ export function slot( start, ms ) {
 
 export function onIdle( fn ) { workers.push( fn ); }
 
+// Who the long steps are (25 Dec 2026). A build that waits here runs on, after its turn comes, for as long as its next piece takes, in the idle
+// time or, when there is none, inside an animation frame: one piece of 100 ms is a stop of 100 ms whatever it was waiting for. The benchmark's
+// "?" hitches at the same seconds of the long drive on two days were these (the frame's own account does not see them). While `idleTrace.on`
+// every wait remembers who asked (the call's stack) and every piece over `min` ms that followed is kept: [ performance.now(), ms, who ].
+export const idleTrace = { on: false, min: 12, rows: [] };
+function who() { try { return new Error().stack.split( '\n' ).slice( 3, 6 ).map( l => l.trim().replace( /^at /, '' ).replace( /\(?https?:\/\/[^/]+\//, '(' ).replace( /\?[tv]=[\w.]+/, '' ) ).join( ' < ' ); } catch { return ''; } }
+function timed( r, st ) {
+
+	const a = performance.now(); r();
+	queueMicrotask( () => { const d = performance.now() - a, R = idleTrace.rows; if ( d >= idleTrace.min ) { R.push( [ a, d, st ] ); if ( R.length > 300 ) R.shift(); } } ); // (queued after the waiter's own continuation: its piece is over)
+
+}
+
 // resolves in the next idle time (or on the next animation frame when there is none for 300 ms)
 export function nextIdle() {
 
 	return new Promise( r => {
 
 		let done = false;
-		const go = () => { if ( ! done ) { done = true; r(); } };
+		const st = idleTrace.on ? who() : null;
+		const go = () => { if ( ! done ) { done = true; if ( st !== null ) timed( r, st ); else r(); } };
 		waiting.push( go );
 		setTimeout( () => { if ( ! done ) requestAnimationFrame( go ); }, 300 ); // (300: served one a task now, 11 Dec 2026)
 
