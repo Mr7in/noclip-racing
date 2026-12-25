@@ -1,5 +1,5 @@
 // The loading screen: the page's first load and every trip (a race start, the map, the live city). One screen for both
-// (Martin, 20 Dec 2026, the manner of Ghost Recon Wildlands): one of his 17 pictures over the whole screen, a hint bottom left
+// (Martin, 20 Dec 2026, the manner of Ghost Recon Wildlands): his 17 pictures over the whole screen, one after the other in slow motion, a hint bottom left
 // that the player turns with the arrows, the D-pad or a finger, the place and the progress bottom right.
 // What is on the screen is src/loadframe.html, a page in a sandboxed frame that runs in its own process (Chrome, Edge); this file
 // is the game's side of it: it picks the picture, sends what to show and takes the keys back. NOT a module: vite.config.js puts
@@ -16,6 +16,7 @@
 		[ 'lennurada', 6818, 2543, 'vigur-tll2' ], [ 'harku', - 10188, 4520, 'vigur-harku', 'dz.harku' ], [ 'kakumae', - 7704, - 1374 ],
 		[ 'kristiine', - 936, 1039 ], [ 'polt', null, null, 'polt' ],
 	];
+	const ALL = PICS.map( a => a[ 0 ] ); // the frame goes on through these while the screen is up
 	const NEAR = 900; // metres: further than this from every picture's place the picture is a random one
 
 	const FRAME = /*FRAME*/''; // vite.config.js: src/loadframe.html as a string
@@ -53,7 +54,7 @@
 			box.style.display = 'block'; box.classList.remove( 'out', 'gate' );
 			const names = {};
 			if ( api.names ) for ( const id of [ 'nitro', 'replay', 'map', 'hand', 'reset', 'cam', 'photo', 'spin', 'clutch', 'box', 'up', 'down', 'next', 'drone' ] ) names[ id ] = api.names( id );
-			send( { t: 'show', pic: api.pic = picture( o ), title: o.title, kind: o.kind, msg: o.msg, names, en: en() } );
+			send( { t: 'show', pic: api.pic = picture( o ), pics: ALL, title: o.title, kind: o.kind, msg: o.msg, names, en: en() } );
 			f.focus();
 
 		},
@@ -77,6 +78,7 @@
 		const m = e.data;
 		if ( e.source !== f.contentWindow || ! m || ! m.loadscreen ) return;
 		if ( m.t === 'ready' ) { ready = true; for ( const q of queue ) send( q ); queue = []; if ( api.open ) f.focus(); }
+		else if ( m.t === 'pic' ) { if ( ALL.includes( m.pic ) ) ls.set( 'tr.pic', api.pic = m.pic ); }
 		else if ( m.t === 'key' ) {
 
 			if ( m.down ) api.held.add( m.code ); else { api.held.delete( m.code ); if ( ! api.open && api.release ) api.release( m.code ); }
@@ -89,7 +91,7 @@
 	addEventListener( 'keydown', e => { if ( api.open && ( e.code === 'ArrowLeft' || e.code === 'ArrowRight' ) ) { e.preventDefault(); e.stopImmediatePropagation(); f.focus(); } }, true );
 
 	api.open = true;
-	const first = { pic: api.pic = picture( {} ), boot: true, p: 0.05, msg: en() ? 'Loading the city' : 'Laen linna', en: en() };
+	const first = { pic: api.pic = picture( {} ), pics: ALL, boot: true, p: 0.05, msg: en() ? 'Loading the city' : 'Laen linna', en: en() };
 	f.setAttribute( 'sandbox', 'allow-scripts' ); f.allow = 'gamepad'; f.title = 'Tallinn Racing';
 	f.srcdoc = FRAME.replace( '<script>', () => '<script>window.FIRST=' + JSON.stringify( first ) + ';<\/script><script>' );
 	box.append( f );

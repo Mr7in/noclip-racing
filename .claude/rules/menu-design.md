@@ -448,6 +448,14 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
 - Every screen opens on a random hint (Martin), never the last one; `tr.tip` is gone. The picture pushes in slowly (scale 1.015 to 1.1
   over 26 s with 1.2 % drift to a random side), off with prefers-reduced-motion.
 
+## The loading pictures change and move (26 Dec 2026)
+- Martin: more life on the loading screens: a subtle zoom into or out of a corner, and more than one picture. loadframe.html `picture()`: the first is still
+  the one loadscreen.js picks (place, run, random), then the other 16 at random, one every 6.5 s with a 1.2 s fade. Each goes the other way than the one
+  before it (into a corner, out of one; scale 1.02 .. 1.24 over 16 s, about 9 % while it is up). Replaces the 26 s push of 20 Dec.
+- The next picture is fetched 2.5 s after the last came up and shown only when decoded, so a short trip loads one file. One that fails is passed over.
+- Two layers of `#ls-pics img` and `#ls-backs i` (ultrawide sides). The frame tells the page which picture is up (`t: 'pic'`): the menu stands on `loadScreen.pic`.
+- prefers-reduced-motion: the pictures change, nothing zooms.
+
 ## A player's page (23 Dec 2026)
 - Martin: another player's profile was only a list of board places; it must be a profile page and a flex: name, emblem, driving statistics.
   `src/profile-page.js` + `src/profile.css`, opened by main.js `openPlayer` from any board row. `#v-boards.lbp` hides the list and the head, so
