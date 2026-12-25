@@ -296,5 +296,18 @@ paths:
   `node scripts/clutch-test.mjs` (in npm test) holds it, and that a donut still comes from the spinning tyres.
 - Measured: a donut is now 80..150 deg/s (was 130..175, the same in every car); handbrake turns from 50 km/h slide up to 13 deg less;
   0-100 and the PI are the same. powerLoss and the grip cuts still go by `fwdIn` on purpose: by the clutch, the clutch kick was gone.
-- It does NOT cure the spin at speed (60 km/h, stick 0.4, flat): that is the rear tyres' grip being cut several times over.
-  The proposal for that waits for Martin: project doc `claude/tagaveo-power-drift-skoop.md`.
+- It did not cure the spin at speed; the next section does.
+
+## Rear drive holds a power drift (25 Dec 2026, night; Martin approved the proposal)
+- Martin (pad and keys): on full throttle the tail is on ice and the front grips like mad. Measured: 1.2 g of side grip in front, 0.25..0.75 g
+  behind; from 60 km/h, stick 0.4, throttle flat, eleven of sixteen rear-drive cars went round. The throttle cut the rear grip three times over.
+- All in `AM.cls.rwd` (drive.js; each field is explained there), rear drive only: `keep`, `power` / `ask`, `spin` / `spinA`, `front`, `hold` /
+  `holdA` (damps only the growth of the angle: no push back, no wheel that turns by itself), `dV` / `dW` / `low` (donut), `keyRun`.
+  `spec.slide { }` in vehicle.js overrides them for one car: porsche, vandura, nvision74, roadster.
+- `keyRun`: on keys a slide the HANDBRAKE started runs on ~1.4 s with the key let go, then fades over as long again. A plain key tap
+  does not get it, or the car could not be got straight (drive-test, arcade, "keys, flat out").
+- `node scripts/power-drift-test.mjs` (in npm test): nobody goes round; most cars sit at 26..42 deg, the Roadster up to 47; let go, straight in
+  under 2.5 s. `MODEL=arcade drive-test` keeps two misses: golf2 0-100 with TC (old), the Roadster's handbrake turn 100 deg (must be over 100).
+- From a standstill with full lock Porsche, F40, F1, Roadster and N Vision gather speed in a widening power slide instead of a tight donut
+  (45..60 deg/s); the others 80..117 deg/s.
+- PI rebuilt (at most +16, no car changed class), pi-parts too. Not driven by hand; flat asphalt only.

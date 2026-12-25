@@ -33,7 +33,7 @@ export const CAR_SPECS = [
 		curve: [ [ 800, 130 ], [ 2500, 185 ], [ 3500, 205 ], [ 4750, 230 ], [ 6000, 218 ], [ 6750, 202 ], [ 7400, 175 ] ], hp: 195, grip: 1.0, lsd: 0.25, cda: 0.38, arb: [ 14000, 17000 ], arc: { aGrip: 16.6, aDrift: 10.5, b0: 25, b1: 20, power: 1.42, powerDrift: 1 } },
 	{ id: 'sierra', name: 'Ford Sierra RS500', drive: 'rwd', split: 0, mass: 1220, axle: [ 1.17, - 1.44 ], track: 0.73, r: 0.302, turbo: true, redline: 6500, limit: 6800, final: 3.64, gears: [ 2.95, 1.94, 1.34, 1.0, 0.8 ],
 		curve: [ [ 800, 120 ], [ 2000, 170 ], [ 3000, 240 ], [ 4500, 278 ], [ 5500, 270 ], [ 6000, 262 ], [ 6800, 220 ] ], hp: 224, grip: 0.99, lsd: 0.4, cda: 0.4, arb: [ 14000, 19000 ], arc: { aGrip: 16.4, aDrift: 10.5, b0: 24, b1: 19, power: 1.4, powerDrift: 1 } },
-	{ id: 'porsche', name: 'Porsche 911 Turbo', drive: 'rwd', split: 0, mass: 1140, axle: [ 1.41, - 0.86 ], track: 0.72, r: 0.317, turbo: true, redline: 6800, limit: 7000, final: 4.222, gears: [ 2.25, 1.304, 0.893, 0.656 ],
+	{ id: 'porsche', slide: { keep: 0.55, power: 1, ask: 0.75, spin: 0.6 }, name: 'Porsche 911 Turbo', drive: 'rwd', split: 0, mass: 1140, axle: [ 1.41, - 0.86 ], track: 0.72, r: 0.317, turbo: true, redline: 6800, limit: 7000, final: 4.222, gears: [ 2.25, 1.304, 0.893, 0.656 ],
 		curve: [ [ 800, 130 ], [ 2500, 200 ], [ 3200, 290 ], [ 4000, 343 ], [ 5000, 335 ], [ 5500, 332 ], [ 6200, 300 ], [ 7000, 255 ] ], hp: 260, grip: 1.03, lsd: 0.3, cda: 0.39, arb: [ 20000, 12000 ], arc: { aGrip: 17, aDrift: 10.5, b0: 25, b1: 20, power: 1.8, powerDrift: 1 } },
 	{ id: 'evo', name: 'Lancer Evo VI TME', drive: 'awd', split: 0.42, mass: 1360, axle: [ 1.03, - 1.48 ], track: 0.75, r: 0.317, turbo: true, redline: 7000, limit: 7500, final: 4.529, gears: [ 2.785, 1.95, 1.407, 1.031, 0.761 ],
 		curve: [ [ 800, 140 ], [ 2000, 245 ], [ 2600, 340 ], [ 3000, 373 ], [ 4500, 365 ], [ 5500, 340 ], [ 6500, 303 ], [ 7000, 278 ], [ 7500, 235 ] ], hp: 280, grip: 1.05, lsd: 0.5, cda: 0.41, arb: [ 15000, 18500 ], arc: { aGrip: 17, aDrift: 11.5, b0: 20, b1: 14, power: 1.5, powerDrift: 0 } },
@@ -112,7 +112,7 @@ export const CAR_SPECS = [
 	// up (big four-barrel, hot cam, headers into the side pipes: about 385 hp, 570 Nm), THM350 three-speed 2.52 / 1.52 / 1.00 on a
 	// 3.73 axle with a limited slip, 1 900 kg, ~55 % on the nose, wide tyres. It bangs out of the side pipes on every lift (popRpm).
 	// Still a tall brick: a lot of frontal area. camBack / camUp: main.js moves the chase views back and up.
-	{ id: 'vandura', name: 'GMC Vandura (1983)', drive: 'rwd', camBack: 1.6, camUp: 0.5, popRpm: 2600, split: 0, mass: 1900, axle: [ 1.43, - 1.745 ], track: 0.898, r: 0.336, turbo: false, redline: 5800, limit: 6100, final: 3.73, gears: [ 2.52, 1.52, 1.0 ],
+	{ id: 'vandura', slide: { keep: 0.5, power: 1, ask: 0.75, spin: 0.6 }, name: 'GMC Vandura (1983)', drive: 'rwd', camBack: 1.6, camUp: 0.5, popRpm: 2600, split: 0, mass: 1900, axle: [ 1.43, - 1.745 ], track: 0.898, r: 0.336, turbo: false, redline: 5800, limit: 6100, final: 3.73, gears: [ 2.52, 1.52, 1.0 ],
 		curve: [ [ 800, 420 ], [ 2000, 520 ], [ 3000, 560 ], [ 3800, 570 ], [ 4600, 545 ], [ 5200, 510 ], [ 5800, 455 ], [ 6100, 410 ] ], hp: 385, grip: 0.86, lsd: 0.4, cda: 0.8, arb: [ 12000, 12000 ], wheelie: 0.6, arc: { aGrip: 16.4, aDrift: 10.5, b0: 25, b1: 20, power: 1.3, powerDrift: 1 } },
 	{ id: 'batmobile', name: 'Batmobile (1989)', drive: 'rwd', popRpm: 2300, split: 0, mass: 1800, axle: [ 1.865, - 2.02 ], track: 0.895, r: 0.43, turbo: false, redline: 5800, limit: 6100, final: 3.08, gears: [ 2.48, 1.48, 1.0 ],
 		curve: [ [ 800, 400 ], [ 2000, 500 ], [ 3000, 545 ], [ 3600, 560 ], [ 4500, 530 ], [ 5200, 480 ], [ 6100, 400 ] ], hp: 380, grip: 0.95, lsd: 0.5, cda: 0.58, arb: [ 16000, 9000 ], arc: { aGrip: 16.4, aDrift: 10.5, b0: 25, b1: 20, power: 1.3, powerDrift: 1 } },
@@ -150,7 +150,7 @@ export const CAR_SPECS = [
 	// Torque flat to 6 820 rpm, then 1 000 kW, gone past 21 000 rpm (338 km/h); only the thrusters take it on to `top` m/s.
 	// fans, direct (no clutch): see drive.js. ev: no engine voice and no recording, the motor whine is synthesised (main.js audio.evSet). jets: the
 	// thrusters (main.js JETS, drive.js `jets`): F the rear thrust in N with the tank open, hop the jump's take-off speed (m/s).
-	{ id: 'roadster', name: 'Tesla Roadster (SpaceX)', drive: 'rwd', split: 0, mass: 1700, axle: [ 1.37, - 1.48 ], track: 0.785, r: 0.308, turbo: false, redline: 23000, limit: 23500, final: 1.0, gears: [ 7.05 ],
+	{ id: 'roadster', slide: { keep: 0.45, power: 1.4, ask: 1.2, spin: 0.75 }, name: 'Tesla Roadster (SpaceX)', drive: 'rwd', split: 0, mass: 1700, axle: [ 1.37, - 1.48 ], track: 0.785, r: 0.308, turbo: false, redline: 23000, limit: 23500, final: 1.0, gears: [ 7.05 ],
 		curve: [ [ 0, 1400 ], [ 6820, 1400 ], [ 8000, 1194 ], [ 10000, 955 ], [ 12500, 764 ], [ 15000, 637 ], [ 17500, 546 ], [ 20000, 477 ], [ 20800, 70 ], [ 23000, 20 ], [ 23500, 0 ] ], hp: 1340, grip: 1.15, lsd: 0.6, cda: 0.32, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true, direct: true,
 		fans: { g: 1, v0: 22.4, v1: 55, wing: 2, vw: 89.4, rear: 0.66 }, jets: { F: 52000, hop: 9.9, top: 104 }, arb: [ 18000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 1 } },
 	// ---- Hyundai Ioniq 5 N NPX1 (Martin, 19 Dec 2026) ----
@@ -168,7 +168,7 @@ export const CAR_SPECS = [
 	// 0-100 km/h in about 4 s, over 250 km/h, 2 472 kg, about 40 : 60 front to rear, wheelbase 2 905 mm.
 	// In the game it runs on its battery like the other electric cars (Martin: "add these 2 electric cars"); the fuel cell is not modelled.
 	// One reduction (9.2, Hyundai publishes none): flat 900 Nm to 5 300 rpm, then 500 kW; 16 850 motor rpm is 255 km/h on 0.369 m tyres.
-	{ id: 'nvision74', name: 'Hyundai N Vision 74', drive: 'rwd', split: 0, mass: 2472, axle: [ 1.743, - 1.162 ], track: 0.842, r: 0.369, turbo: false, redline: 16850, limit: 17000, final: 1.0, gears: [ 9.2 ],
+	{ id: 'nvision74', slide: { keep: 0.55, power: 1, ask: 0.75, spin: 0.6 }, name: 'Hyundai N Vision 74', drive: 'rwd', split: 0, mass: 2472, axle: [ 1.743, - 1.162 ], track: 0.842, r: 0.369, turbo: false, redline: 16850, limit: 17000, final: 1.0, gears: [ 9.2 ],
 		curve: [ [ 0, 900 ], [ 5300, 900 ], [ 6500, 735 ], [ 8000, 597 ], [ 10000, 477 ], [ 12000, 398 ], [ 14000, 341 ], [ 17000, 281 ] ], hp: 680, grip: 1.2, lsd: 0.7, cda: 0.7, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true,
 		arb: [ 20000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 1 } },
 ];
