@@ -874,10 +874,10 @@ const routes = {
 			return b.join( ',' );
 
 		};
-		if ( k === 'features' ) return json( { data: ( await ask( 'map_features', { bbox: box(), limit: '2000', fields: 'id,object_value,object_type,geometry,aligned_direction,first_seen_at,last_seen_at,images' } ) ).data || [] } );
+		if ( k === 'features' ) return json( { data: ( await ask( 'map_features', { bbox: box(), limit: '2000', fields: 'id,object_value,object_type,geometry,aligned_direction,first_seen_at,last_seen_at,images', ...( /^[a-z0-9,-]{3,300}$/.test( q.get( 'v' ) || '' ) ? { object_values: q.get( 'v' ) } : {} ) } ) ).data || [] } );
 		if ( k === 'images' ) return json( { data: ( await ask( 'images', { bbox: box(), limit: String( Math.min( 2000, Math.max( 1, Number( q.get( 'n' ) ) || 2000 ) ) ), fields: 'id,captured_at,computed_geometry,computed_compass_angle,is_pano,sequence', ...( /^\d{4}-\d\d-\d\d$/.test( q.get( 'from' ) || '' ) ? { start_captured_at: q.get( 'from' ) + 'T00:00:00Z' } : {} ) } ) ).data || [] } );
 		if ( k !== 'det' && k !== 'pic' ) throw new ApiError( 'bad_request' );
-		const im = await ask( img, { fields: 'geometry,computed_geometry,thumb_2048_url' + ( k === 'det' ? ',computed_rotation,computed_altitude,camera_parameters,camera_type,width,height' : '' ) } ), c = ( im.computed_geometry || im.geometry || {} ).coordinates || [];
+		const im = await ask( img, { fields: 'geometry,computed_geometry,thumb_2048_url' + ( k === 'det' ? ',captured_at,sequence,is_pano,computed_compass_angle,computed_rotation,computed_altitude,camera_parameters,camera_type,width,height' : '' ) } ), c = ( im.computed_geometry || im.geometry || {} ).coordinates || [];
 		if ( ! ( c[ 0 ] >= job.x0 && c[ 0 ] <= job.x1 && c[ 1 ] >= job.y0 && c[ 1 ] <= job.y1 ) ) throw new ApiError( 'not_found', 404 );
 		if ( k === 'det' ) { // what the photo shows, with the camera's place, turn and lens (the picture's own address stays here)
 
