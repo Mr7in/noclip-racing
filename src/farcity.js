@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
+import { staggerAdds } from './reveal.js';
 
 // The far city (14 Dec 2026, Martin: "in the distance there is always a light blue band, like sky, on a long straight
 // road and above all from the viewpoints; it breaks the illusion. Find out how games fake looking far").
@@ -29,7 +30,7 @@ export class FarCity {
 	constructor( world, sun ) {
 
 		this.world = world; this.sunDir = sun;
-		this.group = new THREE.Group(); this.group.name = 'farcity';
+		this.group = staggerAdds( new THREE.Group() ); this.group.name = 'farcity';
 		this.group.visible = false;
 		this.ready = false; this.want = false; this.loading = null;
 		this.maskData = new Uint8Array( MASK * MASK );

@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import DATA from './ulemiste-lot-data.json';
 import { buildTrolleys } from './trolleys.js';
 import { initLoose, showLoose } from './trolley-scatter.js';
-import { stagger } from './reveal.js';
+import { stagger, staggerAdds } from './reveal.js';
 
 // Ülemiste keskus, the open car park west of the centre (OSM way 48915225), dressed as it is on the 10 cm orthophoto
 // (16 Dec 2026; replaces the Thursday car meet's 48 cars, which made the picture stutter and drop resolution there):
@@ -80,7 +80,7 @@ export class UlemisteLot {
 	constructor( world, scene ) {
 
 		this.world = world; this.scene = scene;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() );
 		this.group.visible = false;
 		scene.add( this.group );
 		this.state = 0;

@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import DATA from './concert-data.json';
-import { staggerAdds } from './reveal.js';
+import { staggerAdds, stagger } from './reveal.js';
 
 // Lil Pilla Palla presents the album "Pillerkaar" at Lauluväljak (Martin, 23 Dec 2026: "a low-poly concert under the song arch, on a
 // stage built for it, the way concerts are put up there; the audience is on the lawn's slope"). The standing version: it plays every day.
@@ -654,7 +654,10 @@ export class Concert {
 		const F = this.film; if ( ! F ) return;
 		if ( F.video ) { F.video.play().catch( () => {} ); return; }
 		const v = F.video = document.createElement( 'video' ); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute( 'playsinline', '' ); v.preload = 'auto'; v.src = './concert/screens.mp4';
-		v.addEventListener( 'playing', () => { const t = F.tex = new THREE.VideoTexture( v ), m = F.mesh.material; t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.emissiveMap = t; m.needsUpdate = true; }, { once: true } );
+		v.addEventListener( 'playing', () => { // a video texture is another program than the still's: a material of its own, warmed off the frame, the screen back when it is ready (it used
+			// to be linked on the frame the film began: scripts/perf/shaders.py, 25 Dec 2026)
+			const t = F.tex = new THREE.VideoTexture( v ), m = F.mesh.material.clone(); t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.emissiveMap = t;
+			F.mesh.material = m; F.mesh.userData.rw = undefined; stagger( F.mesh ); }, { once: true } );
 		v.play().catch( () => { F.video = null; } );
 
 	}

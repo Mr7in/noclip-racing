@@ -12,7 +12,7 @@
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 TIER = int(os.environ.get('TIER', '4')); ROUTE = os.environ.get('ROUTE', 'city'); SECS = int(os.environ.get('SECS', '40')); TOUR = os.environ.get('TOUR', '')
-HOOK = """() => { const R = window.__tr.renderer, S = window.__tr.scene, M = window.__SH = { had: R.info.programs.filter(p => /^depth/.test(p.cacheKey || '')).map(p => p.cacheKey), rows: [], mode: '', scene: null, last: null, t0: performance.now() };
+HOOK = """() => { const R = window.__tr.renderer, S = window.__tr.scene, M = window.__SH = { tried: new Set(), had: R.info.programs.map(p => p.cacheKey), rows: [], mode: '', scene: null, last: null, t0: performance.now() };
  // the material a program is being made for: every material's onBeforeCompile is called just before (three.js initMaterial)
  let m = null; S.traverse(o => { if (!m && o.isMesh) m = [].concat(o.material)[0]; }); let P = m; while (P && !Object.prototype.hasOwnProperty.call(P, 'onBeforeCompile')) P = Object.getPrototypeOf(P);
  const base = P.onBeforeCompile, own = new WeakMap();
@@ -20,15 +20,16 @@ HOOK = """() => { const R = window.__tr.renderer, S = window.__tr.scene, M = win
  const who = mat => { let hit = null; const seek = sc => sc && sc.traverse(o => { if (!hit && (o.isMesh || o.isPoints || o.isLine || o.isSprite) && [].concat(o.material).includes(mat)) hit = o; }); seek(M.scene); if (!hit) seek(S);
   if (!hit) return ''; const names = []; let o = hit; const owners = new Map(); for (const src of [window.__tr, window.__game]) for (const k in src) { try { const v = src[k]; if (v && v.group && v.group.isObject3D) owners.set(v.group, k); if (v && v.isObject3D) owners.set(v, k); } catch {} }
   while (o) { if (owners.has(o)) names.push('[' + owners.get(o) + ']'); else if (o.name) names.push(o.name); o = o.parent; } return (hit.isInstancedMesh ? 'instanced ' : '') + names.slice(0, 5).join(' < '); };
+ const meshOf = mat => { let hit = null; S.traverse(o => { if (!hit && o.material && [].concat(o.material).includes(mat)) hit = o; }); if (!hit) return 'no mesh in the scene'; const g = hit.geometry; return hit.type + ' ' + (hit.name || '') + ' v' + (g && g.attributes.position ? g.attributes.position.count : 0) + ' rw' + hit.userData.rw + ' rv' + hit.userData.rv + ' sh' + hit.userData.sh + ' cast' + hit.castShadow + ' recv' + hit.receiveShadow + ' matver' + mat.version + ' ' + (mat.name || '') + ' at ' + [hit.matrixWorld.elements[12], hit.matrixWorld.elements[14]].map(Math.round); };
  const arr = R.info.programs, push = arr.push;
  arr.push = function (p) { const mat = M.last, q = M.prm || {}; M.last = null; M.prm = null; const tg = R.getRenderTarget();
   const fl = ['instancing', 'instancingColor', 'map', 'alphaMap', 'alphaTest', 'skinning', 'morphTargets', 'vertexColors', 'fog', 'envMap', 'shadowMapEnabled', 'flatShading', 'doubleSided', 'transmission', 'clearcoat', 'normalMap', 'emissiveMap', 'aoMap', 'lightMap', 'useDepthPacking', 'premultipliedAlpha'].filter(k => q[k]).join(' ') + (q.numDirLights !== undefined ? ' dir' + q.numDirLights + ' pt' + q.numPointLights + ' sh' + q.numDirLightShadows + ' clip' + q.numClippingPlanes + ' tone' + q.toneMapping + ' out:' + q.outputColorSpace : '');
   M.rows.push({ t: Math.round((performance.now() - M.t0) / 100) / 10, mode: M.mode || 'other', type: mat ? mat.type : p.name, name: mat ? (mat.name || '') : '', key: (p.cacheKey || '').length,
-   scene: M.scene ? (M.scene === S ? 'city' : (M.scene.name || 'other scene')) : '', target: tg ? (tg.isWebGLCubeRenderTarget ? 'cube ' : '') + tg.width + 'x' + tg.height : 'screen', who: mat ? who(mat) : '', fl, ck: /^depth/.test(p.cacheKey || '') ? p.cacheKey : undefined });
+   scene: M.scene ? (M.scene === S ? 'city' : (M.scene.name || 'other scene')) : '', target: tg ? (tg.isWebGLCubeRenderTarget ? 'cube ' : '') + tg.width + 'x' + tg.height : 'screen', who: mat ? who(mat) : '', fl, ld: window.__tr.loading, tried: mat ? (M.tried.has(mat.uuid) ? 1 : 0) : -1, mesh: mat ? meshOf(mat) : '', id: mat ? mat.uuid : '', ck: p.cacheKey, uni: mat && mat.uniforms ? Object.keys(mat.uniforms).slice(0, 8).join(',') : '', frag: mat && mat.fragmentShader ? mat.fragmentShader.replace(/\s+/g, ' ').slice(0, 160) : '' });
   return push.apply(this, arguments); };
  const render = R.render.bind(R), compile = R.compile.bind(R);
  R.render = function (sc, cam) { const was = M.mode, ws = M.scene; if (!was) M.mode = 'render'; M.scene = sc; try { return render(sc, cam); } finally { M.mode = was; M.scene = ws; } };
- R.compile = function (sc, cam, target) { const was = M.mode, ws = M.scene; M.mode = 'warm'; M.scene = target || sc; try { return compile(sc, cam, target); } finally { M.mode = was; M.scene = ws; } }; }"""
+ R.compile = function (sc, cam, target) { const was = M.mode, ws = M.scene; M.mode = 'warm'; M.scene = target || sc; sc.traverse(o => { for (const m of [].concat(o.material || [])) if (m) M.tried.add(m.uuid); }); try { return compile(sc, cam, target); } finally { M.mode = was; M.scene = ws; } }; }"""
 async def main():
     out = sys.argv[1] if len(sys.argv) > 1 else '/tmp/shaders.json'
     async with async_playwright() as p:
@@ -42,7 +43,8 @@ async def main():
         for i in range(60):
             await pg.evaluate("() => window.__game.startGame()"); await pg.wait_for_timeout(1000)
             if not await pg.evaluate("() => window.__game.inMenu || !!window.__game.spawning"): break
-        await pg.evaluate('t => window.__tr.pinTier(t)', TIER); await pg.wait_for_timeout(25000); await pg.evaluate(HOOK) # (at the level first, as the device is: a level change links everything anew)
+        await pg.evaluate('t => window.__tr.pinTier(t)', TIER); await pg.wait_for_timeout(25000); await pg.evaluate('() => { window.__tr.warmScene(); }') # (what a device that starts at this level has from its first drive: everything loaded compiled behind the loading screen)
+        await pg.wait_for_timeout(15000); await pg.evaluate(HOOK) # (at the level first, as the device is: a level change links everything anew)
         if TOUR:
             # a tour: the car is put at each place of the list in turn (a place's meshes arrive at once that way; what counts is whether a program is linked on the frame)
             QUIET = "() => { const g = window.__game, W = g.world, R = g.roads; return !W.jobs.length && !W.making.size && !(R.queue && R.queue.length) && !R.job && [...R.chunks.values()].every(c => c.group); }"

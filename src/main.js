@@ -8087,15 +8087,18 @@ function warmDepth() {
 		const g = new THREE.BufferGeometry(); // one point three times: nothing is drawn
 		g.setAttribute( 'position', new THREE.BufferAttribute( new Float32Array( 9 ), 3 ) ); g.setAttribute( 'normal', new THREE.BufferAttribute( new Float32Array( 9 ), 3 ) ); g.setAttribute( 'uv', new THREE.BufferAttribute( new Float32Array( 6 ), 2 ) );
 		const tex = new THREE.DataTexture( new Uint8Array( [ 255, 255, 255, 255 ] ), 1, 1 ); tex.needsUpdate = true;
+		const gn = g.clone(); gn.deleteAttribute( 'normal' );
+		const gs = g.clone(); gs.setAttribute( 'skinIndex', new THREE.BufferAttribute( new Uint16Array( 12 ), 4 ) ); gs.setAttribute( 'skinWeight', new THREE.BufferAttribute( new Float32Array( 12 ), 4 ) );
 		const white = new THREE.Color( 1, 1, 1 ), F = THREE.FrontSide, D = THREE.DoubleSide;
 		W.group = new THREE.Group(); W.group.name = 'depth-warm';
-		// [ kind: 0 mesh, 1 instanced, 2 instanced with colours, 3 batched with colours; texture; cut-out; side ]
+		// [ kind: 0 mesh, 1 instanced, 2 instanced with colours, 3 batched with colours, 4 skinned; texture; cut-out; side ]
 		// The order matters. Casters that cut nothing out share ONE depth material; three.js sets its map and side from each caster but picks
 		// its program anew only when the kind of object changes (plain, instanced, with colours), with whatever map and side are set just then.
 		// So any of the four (texture or not, one side or both) can go with any kind: the kinds alternate here, each speck a change of kind.
 		const KINDS = [];
-		for ( const [ map, side ] of [ [ 0, F ], [ 0, D ], [ 1, F ], [ 1, D ] ] ) for ( const kind of [ 0, 1, 2 ] ) KINDS.push( [ kind, map, 0, side ] );
+		for ( const [ map, side ] of [ [ 0, F ], [ 0, D ], [ 1, F ], [ 1, D ] ] ) for ( const kind of [ 0, 1, 2, 4 ] ) KINDS.push( [ kind, map, 0, side ] );
 		KINDS.push( [ 3, 0, 0, F ], [ 0, 0, 0, F ], [ 3, 1, 0, D ], [ 1, 1, 1, F ], [ 1, 1, 1, D ] ); // batched; cut-outs get a depth material of their own
+		for ( const [ map, side ] of [ [ 0, F ], [ 0, D ], [ 1, F ], [ 1, D ] ] ) KINDS.push( [ 5, map, 0, side ], [ 1, map, 0, side ] ); // a plain mesh whose geometry has no normals (some hand-built ones)
 		for ( const [ kind, map, cut, side ] of KINDS ) {
 
 			const m = new THREE.MeshBasicMaterial( { side } ); if ( map ) m.map = tex; if ( cut ) m.alphaTest = 0.5;
@@ -8103,6 +8106,8 @@ function warmDepth() {
 			try {
 
 				if ( kind === 3 ) { o = new THREE.BatchedMesh( 1, 3, 0, m ); const id = o.addInstance( o.addGeometry( g ) ); o.setColorAt( id, white ); }
+				else if ( kind === 5 ) o = new THREE.Mesh( gn, m );
+				else if ( kind === 4 ) { o = new THREE.SkinnedMesh( gs, m ); const bone = new THREE.Bone(); o.add( bone ); o.bind( new THREE.Skeleton( [ bone ] ) ); } // (the concert's dancers)
 				else if ( kind ) { o = new THREE.InstancedMesh( g, m, 1 ); if ( kind === 2 ) o.setColorAt( 0, white ); }
 				else o = new THREE.Mesh( g, m );
 
@@ -8837,6 +8842,10 @@ function applyDetail() {
 
 	forgetWarm(); // (the benchmark and the settings come here without setTier)
 	warmDepth(); // (a level with shadows after one without: the shadow pass's programs, before a caster needs them)
+	// A new level is new programs for every material (another target, shadows on or off). What is in view links on the next frame, which a change
+	// of level always cost; what is loaded but out of view used to link when the car first turned to it, one frame at a time. Those are made now,
+	// off the frame (25 Dec 2026: scripts/perf/shaders.py put the car at the start after a change of level and counted seven).
+	if ( typeof started !== 'undefined' && started && ! inMenu ) warmUp( scene ).catch( () => {} );
 	ladder.clear( true ); // (the tier's own values come back below)
 
 
@@ -9780,7 +9789,7 @@ function frame( now ) {
 selectCar( S.car );
 openMenu();
 requestAnimationFrame( loop );
-if ( import.meta.env.DEV ) window.__tr = { pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, depthWarm, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, depthWarm, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

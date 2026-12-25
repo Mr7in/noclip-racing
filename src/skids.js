@@ -48,6 +48,8 @@ export class Skids {
 		this.next = 0; // the quad written next, over all blocks
 		this.count = 0; // quads laid since the page loaded (test tools)
 		this.last = [ null, null, null, null ];
+		this.block( 0 ); // the first block stands from the start (drawn empty): the marks' program is then made with the rest of the city behind the
+		// loading screen, not on the frame of the first skid (scripts/perf/shaders.py, 25 Dec 2026)
 
 	}
 

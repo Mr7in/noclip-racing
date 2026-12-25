@@ -736,3 +736,25 @@ modules whose answers were closures made beside their meshes, with ( world, scen
   - The concert: its screen's Lambert when the video's emissive map comes on, and the skinned dancers' two depth programs (no skinned speck).
   - `[ulemisteLot]` one MeshStandard (flat shaded) seen from T1; one ShaderMaterial under the scene at Järve keskus.
 - Not checked: any real device. The bus depot and Kopli did not build at the tour's coordinates in the test browser, so they were not exercised.
+
+## The leftovers put right (25 Dec 2026, morning; Martin: "tee kõik leiud korda")
+- **Most of the ten were the tool's doing.** It set the level after the game had started at Mini, and a new level is new programs for every
+  material: what stood out of view at the start linked when the car was first turned to it (Kristiine keskus's six, Järve's one). The tool
+  now warms the scene after it sets the level, as a device that starts at that level has from its first drive (`__tr.warmScene`).
+  The same thing is real when the governor or the player changes the level in a game: `applyDetail` now calls `warmUp( scene )`, so what is
+  loaded but out of view is made off the frame. What is in view still links on the next frame, as a change of level always did.
+- The tool says why a program was linked: whether its material ever went through a warm-up (`tried`), which mesh carries it (`mesh`: its
+  reveal flags, shadow flags, the material's version) and, in /tmp-style analysis, which field of the key differs from the nearest program.
+- Fixed in the game:
+  - malls.js, farcity.js and ulemiste-lot.js make their group with `staggerAdds` (what other modules hang there later came in unwarmed).
+  - The concert's screen: the video texture is another program than the still's. The film's material is a clone, the mesh goes through
+    stagger again (`userData.rw = undefined` first, or reveal lets it straight in as warmed once).
+  - Shadow programs: skinned casters (the dancers) and plain meshes whose geometry has no normals have specks now too (33 in all).
+  - Tyre marks (skids.js): the first block is made in the constructor. It used to be made at the first skid, its program linked on that frame.
+- **60 places at Täis: 2 linked on a frame** (20, then 10 before). The tyre marks were one (fixed after the tour). The other is not explained:
+  at Muuga sadam a flat-shaded Lambert with vertex colours straight under the scene, 39 054 vertices, that did go through the warm-up. The long
+  drive: 0 again.
+- Checked in the test browser: the bus depot and Kopli build and come in whole at their own centres (14 and 12 meshes, none held); Tabasalu's
+  1180 meshes come in 16 a frame (main.js `tickReveal`'s limit while driving): about 1.2 s at 60 FPS, begun 650 m away.
+- Not checked: any real device; effects that are first made in play other than the tyre marks (wash-show.js and carshadow.js add outside
+  their constructors).

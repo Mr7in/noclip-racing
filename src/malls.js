@@ -11,7 +11,7 @@ import { kristiineExtras } from './kristiine.js';
 import { mallFacade, lift } from './mall-kit.js';
 import { T1_SITE, T1_CUTS, Helix } from './t1-plan.js';
 import { t1Extras } from './t1.js';
-import { stagger } from './reveal.js';
+import { stagger, staggerAdds } from './reveal.js';
 import { nextIdle } from './idle.js';
 import { inPoly, Ramp } from './malls-rules.js';
 export { deckClear } from './malls-rules.js';
@@ -362,7 +362,7 @@ export class Malls {
 	constructor( world, scene ) {
 
 		this.world = world;
-		this.group = new THREE.Group();
+		this.group = staggerAdds( new THREE.Group() ); // (also what other modules hang here later: trolleys, lifts, charging sheets)
 		scene.add( this.group );
 		this.sites = DATA.sites.map( s => ( { d: s, state: 0, mesh: null, bvh: null, box: null, flats: [], ramps: [], under: [], ceil: [] } ) );
 		// the drivable parts are known from the start (heights are absolute): the car can stand on a deck before the
