@@ -208,6 +208,12 @@ const TXT = `
 203|kärumaja puruks~kärumaja puruks|trolley shelter smashed~trolley shelters smashed
 204|käru 10 sekundiga~käru 10 sekundiga|trolley in 10 seconds~trolleys in 10 seconds
 205|keti kärumaja puruks~keti kärumajad puruks|chain's shelter smashed~chains' shelters smashed
+206|järjest säästlikult|in a row, frugally
+207|ühe paagi või akuga|on one tank or battery
+208|järjest veeretud|rolled in one go
+209|ühe kilomeetri keskmisena|averaged over a kilometre
+210|järjest gaas põhjas|flat out in one go
+211|kütust põletatud|of fuel burnt
 `;
 
 export const DONE = new Map( TXT.trim().split( '\n' ).map( l => { const [ n, et, en ] = l.split( '|' ); return [ + n, { et, en } ]; } ) );

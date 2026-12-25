@@ -294,6 +294,12 @@ const I = [ '',
 	p( 'M6 43V17Q24 3 42 17v26' ) + at( P.cart, 24, 30, 0.55 ), // 203: a trolley in its shelter
 	at( P.cart, 14, 33, 0.5, - 20 ) + at( P.cart, 34, 33, 0.5, 20 ) + at( P.cart, 24, 13, 0.5 ), // 204
 	at( P.cart, 24, 17, 0.6 ) + dot( 10, 40 ) + dot( 19, 40 ) + dot( 29, 40 ) + dot( 38, 40 ), // 205
+	p( 'M24 5c7 0 12 11 12 18a12 12 0 0 1-24 0C12 16 17 5 24 5zM6 43l36-5' ), // 206: an egg on the pedal
+	at( P.fuel, 17, 24, 0.72 ) + p( 'M34 30l9 0M39 26l5 4-5 4' ) + p( 'M34 12h10M34 19h10' ), // 207: far on one tank
+	at( P.car, 27, 18, 0.7, 14 ) + p( 'M4 24l40 15M4 14h7M4 8h12' ), // 208: rolling downhill
+	p( 'M8 6h32v24H8zM16 6V2h9v4M8 14h32' ) + p( 'M24 30v3' ) + p( 'M24 35c4 5 5 6 5 8a5 5 0 0 1-10 0c0-2 1-3 5-8z' ), // 209: a leaking can
+	p( 'M6 16h27v13H6zM19 16v-9h19v9M33 22h9v-6' ) + p( 'M10 42l28-13' ), // 210: a brick on the pedal
+	p( 'M10 8h28v34H10zM10 19h28M10 31h28' ) + p( 'M24 21.500c2 2 2.500 3 2.500 4a2.500 2.500 0 0 1-5 0c0-1 .5-2 2.500-4z' ), // 211: an oil drum
 ];
 
 export const ICON_N = I.length - 1;
