@@ -9,6 +9,7 @@ import { idleStep } from './idle.js';
 import { placeLite } from './place-tex.js';
 import { JUNCTIONS, CYCLE } from './signals-rules.js';
 import { buildJunction } from './signals-build.js';
+import { Fall } from './signals-fall.js';
 import OWN from './signals-own.json' with { type: 'json' };
 export { ownSignal } from './signals-rules.js';
 
@@ -25,7 +26,7 @@ export class Signals {
 		this.posts = []; this.mats = new Map(); this.atlas = null;
 		// the rest of the city: its own file, asked for once the page is up; a cell = the junctions within 170 m, one mesh, its faces in one of the city's atlases
 		this.ask();
-		// a portal's posts stop a car, a lone pole goes down (world.treesNear, as the city gates' posts)
+		// the posts: a wall to a slow car, a fast one takes the whole mast or portal down (signals-fall.js; world.treesNear, as the city gates' posts)
 		const near = world.treesNear.bind( world );
 		world.treesNear = ( x, z, r, out = [] ) => { near( x, z, r, out ); for ( const p of this.posts ) if ( ! p.fallen && Math.abs( p.x - x ) < r && Math.abs( p.z - z ) < r ) out.push( p ); return out; };
 
@@ -100,6 +101,7 @@ export class Signals {
 
 			if ( ! it.mesh ) continue;
 			it.mesh.visible = d < show;
+			if ( it.falls && it.falls.length && ! it.mesh.visible && it.state === 2 ) { it.falls = []; it.state = 1; this.material( it.j.a ).then( mat => idleStep( 'signals', () => this.build( it, mat ) ) ); } // (out of sight: mended)
 			if ( d < 320 && it.state === 2 && this.moved( it ) ) { it.state = 1; this.material( it.j.a ).then( mat => idleStep( 'signals', () => this.build( it, mat ) ) ); } // (the streets came in and lie elsewhere than the bare ground)
 
 		}
@@ -111,31 +113,42 @@ export class Signals {
 	build( it, mat ) {
 
 		const { build, posts } = buildJunction( it.j, ( x, z ) => { const y = this.ground( x, z ); return isFinite( y ) ? y : 0; }, it.j.a === undefined ? undefined : this.atlas[ it.j.a ] ), geo = build.geometry();
-		const down = it.posts.map( p => p.fallen );
+		const down = it.falls || []; it.falls = []; this.falls = this.falls.filter( f => f.it !== it );
 		if ( it.mesh ) { it.mesh.geometry.dispose(); it.mesh.geometry = geo; }
 		else { const g = new THREE.Group(); it.mesh = new THREE.Mesh( geo, mat ); it.mesh.name = 'signals ' + it.j.name; it.mesh.matrixAutoUpdate = false; it.mesh.userData.sh = 1; g.add( it.mesh ); stagger( g ); this.group.add( g ); }
 		this.posts = this.posts.filter( p => p.it !== it );
-		it.posts = posts.map( ( p, i ) => ( { type: - 1, it, fallen: false, ...p, fell( dx, dz ) { this.it.sig.drop( this, dx, dz ); } } ) ); it.sig = this;
-		it.posts.forEach( ( p, i ) => { if ( down[ i ] ) { p.fallen = true; this.turn( p, 1, 0, Math.PI / 2 ); } } );
-		this.posts.push( ...it.posts ); it.state = 2;
+		it.posts = posts; it.items = [ ...new Set( posts.map( p => p.item ) ) ];
+		for ( const p of posts ) Object.assign( p, { type: - 1, solid: true, heavy: true, kind: 'metal', snd: 'metal', fallen: false, fell: ( dx, dz, sp ) => this.drop( it, p, dx, dz, sp ) } );
+		for ( const f of down ) this.lay( it, f, true ); // (what lay on the ground lies there again)
+		this.posts.push( ...posts.filter( p => ! p.bare ) ); it.state = 2;
 
 	}
 
-	// a lone pole struck by the car goes over about its foot
-	drop( p, dx, dz ) { if ( p.solid || p.fallen ) return; p.fallen = true; const l = Math.hypot( dx, dz ) || 1; this.falls.push( { p, dx: dx / l, dz: dz / l, a: 0, v: 1.5 } ); }
+	// struck by the car: the whole mast or portal goes over, and what hangs on the same post with it
+	drop( it, p, dx, dz, sp = 8 ) {
 
-	turn( p, dx, dz, a ) {
+		if ( p.item.fallen ) return;
+		const l = Math.hypot( dx, dz ) || 1;
+		for ( const t of it.items ) { const k = t === p.item ? p.k : t.posts.findIndex( q => ( q.bare || p.bare ) && Math.hypot( q.x - p.x, q.z - p.z ) < 0.5 ); if ( k >= 0 && ! t.fallen ) this.lay( it, { n: it.items.indexOf( t ), k, dx: dx / l, dz: dz / l, sp } ); }
 
-		const at = p.it.mesh.geometry.attributes.position, v = new THREE.Vector3(), q = new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( dz, 0, - dx ), a );
-		for ( let i = p.from; i < p.to; i ++ ) { v.fromBufferAttribute( at, i ); v.x -= p.x; v.y -= p.y; v.z -= p.z; v.applyQuaternion( q ); at.setXYZ( i, v.x + p.x, v.y + p.y + 0.004 * a, v.z + p.z ); }
-		at.needsUpdate = true;
+	}
+
+	lay( it, f, still ) {
+
+		const t = it.items[ f.n ]; if ( ! t ) return;
+		t.fallen = true; for ( const q of t.posts ) q.fallen = true; it.falls.push( f );
+		const at = it.mesh.geometry.attributes, F = new Fall( at.position.array, t.from, t.to, t.posts, f.k, f.dx, f.dz, f.sp );
+		for ( let i = t.from; i < t.to; i ++ ) if ( at.lamp.getX( i ) > 0.5 ) at.lamp.setXYZ( i, 9, 0, 0 ); // (no current: its lamps are out)
+		at.lamp.needsUpdate = true; F.it = it;
+		if ( still ) F.finish(); else this.falls.push( F );
+		at.position.needsUpdate = true;
 
 	}
 
 	fall( dt ) {
 
-		for ( const f of this.falls ) { f.v += 9 * dt * Math.max( 0.3, Math.sin( f.a ) ); const a = Math.min( Math.PI / 2, f.a + f.v * dt ); this.turn( f.p, f.dx, f.dz, a - f.a ); f.a = a; }
-		this.falls = this.falls.filter( f => f.a < Math.PI / 2 - 1e-4 );
+		for ( const f of this.falls ) { f.step( dt ); const p = f.it.mesh.geometry.attributes.position; p.addUpdateRange( f.from * 3, ( f.to - f.from ) * 3 ); p.needsUpdate = true; if ( f.landed > 0.05 && this.onLand ) this.onLand( f.landed ); }
+		this.falls = this.falls.filter( f => ! f.done );
 
 	}
 

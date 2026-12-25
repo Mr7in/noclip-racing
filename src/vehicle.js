@@ -402,7 +402,8 @@ export class Vehicle {
 				// wedged it, and a car that had spun to a stop beside a wall could not push through at all. Now every stack a moving
 				// car touches flies, whatever the speed or angle; one already knocked this step is skipped.
 				// So does a trolley shelter and a line of trolleys (trolleys.js), from `crash` m/s on; slower than that they are solid.
-				if ( tr.tyres || tr.crash && ( tr.fallen || Math.hypot( this.vel.x, this.vel.z ) >= tr.crash ) ) {
+				// So do the posts of traffic lights and sign portals (signals-fall.js, `heavy`): a heavier car needs less speed, and one caught on a corner turns the car.
+				if ( tr.tyres || tr.crash && ( tr.fallen || Math.hypot( this.vel.x, this.vel.z ) >= tr.crash * ( tr.heavy ? Math.sqrt( 1400 / this.mass ) : 1 ) ) ) {
 
 					const sp = Math.hypot( this.vel.x, this.vel.z );
 					if ( ! tr.fallen && sp > 0.3 ) {
@@ -411,7 +412,8 @@ export class Vehicle {
 						if ( this.onFell ) this.onFell( tr, this._kind ); // the achievements count it (achievements.js)
 						// the speed a stack takes: all of `loss` met head on, a quarter of it when the car only brushes along the wall
 						this.vel.multiplyScalar( 1 - tr.loss * Math.min( 1, Math.max( 0.25, - vn / sp ) ) );
-						if ( sp > 2 ) { this.impact = Math.max( this.impact, 0.35 ); this.hitKind = this._kind; this.hitSound = tr.snd || 'tyres'; }
+						if ( tr.heavy ) { const J = 0.6 * tr.loss * this.mass; this.angVel.y += ( ( c.z - this.pos.z ) * - this.vel.x + ( c.x - this.pos.x ) * this.vel.z ) * J / this.inertia.y; }
+						if ( sp > 2 ) { this.impact = Math.max( this.impact, tr.heavy ? 0.3 + tr.loss * 1.8 : 0.35 ); this.hitKind = this._kind; this.hitSound = tr.snd || 'tyres'; }
 
 					}
 

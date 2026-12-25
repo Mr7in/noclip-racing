@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import ATLAS from './signals-atlas.json' with { type: 'json' };
 import { phases } from './signals-rules.js';
+import { TOUGH } from './signals-fall.js';
 
 const BEAM = 6.1; // the beam's axis over the higher foot (m)
 const GALV = [ 0.6, 0.62, 0.64 ], DARK = [ 0.42, 0.44, 0.46 ], RUST = [ 0.23, 0.18, 0.15 ], BLACK = [ 0.035, 0.037, 0.04 ], BACK = [ 0.55, 0.57, 0.59 ], WHITE = [ 1, 1, 1 ];
@@ -102,7 +103,7 @@ class Build {
 
 }
 
-// everything of one junction, on the ground `y( x, z )`; also its posts for the car: { x, z, y, r, h, solid, from, to } (the vertices of a pole that falls)
+// everything of one junction, on the ground `y( x, z )`; also its posts for the car: { x, z, y, r, h, crash, loss, item } (item: the gantry's corners from..to and all its posts; it falls whole, signals-fall.js)
 // A cell of the city (public/signals/city.json) is several junctions in one mesh: `j.j`, faces from its own atlas.
 export function buildJunction( j, ground, atlas ) {
 
@@ -125,16 +126,19 @@ function build( j, ground, B, posts ) {
 	};
 	for ( const G of j.gantries ) {
 
+		const g0 = B.p.length / 3, mine = [];
 		const Q = G.posts, h = THREE.MathUtils.degToRad( G.h ), Y = Q.map( q => ground( q[ 0 ], q[ 1 ] ) ), truss = !! G.truss;
 		// where the beam runs: over the posts, or from one post out to `arm` (x, z of its end)
 		const R = G.arm ? [ Q[ 0 ], G.arm ] : Q, beam = R.length > 1, top = Math.max( ...Y.filter( ( _, i ) => Q[ i ][ 2 ] !== 0 ) ) + ( G.top || BEAM );
+		// everything of the gantry goes down together: its posts share one thing
+		const done = () => { const it = { from: g0, to: B.p.length / 3, posts: mine, fallen: false }; mine.forEach( ( p, k ) => { p.item = it; p.k = k; posts.push( p ); } ); };
 		const right = beam ? null : [ Math.cos( h ), Math.sin( h ) ];
 		const unit = ( a, b ) => { const x = b[ 0 ] - a[ 0 ], z = b[ 1 ] - a[ 1 ], l = Math.hypot( x, z ), s = x * Math.cos( h ) + z * Math.sin( h ) < 0 ? - 1 : 1; return [ [ x / l * s, z / l * s ], l, s ]; }; // (u: the driver's right)
 		const front = u => [ - u[ 1 ], u[ 0 ] ];
 		Q.forEach( ( q, i ) => {
 
 			if ( q[ 2 ] === 0 ) return; // (the beam reaches out past the post: no foot here)
-			const u = beam ? unit( R[ Math.min( i, R.length - 2 ) ], R[ Math.min( i, R.length - 2 ) + 1 ] )[ 0 ] : right, from = B.p.length / 3;
+			const u = beam ? unit( R[ Math.min( i, R.length - 2 ) ], R[ Math.min( i, R.length - 2 ) + 1 ] )[ 0 ] : right;
 			B.at( [ q[ 0 ], Y[ i ], q[ 1 ] ], u, front( u ) );
 			const H = beam ? top - Y[ i ] + ( G.mast || 0.12 ) : G.pole || 3.6, r = truss ? 0.2 : beam ? 0.1 : 0.055;
 			if ( G.bare ) { /* the post is another gantry's: a mast with arms both ways */ } else if ( truss ) {
@@ -145,10 +149,10 @@ function build( j, ground, B, posts ) {
 
 			} else { B.bar( [ 0, - 0.5, 0 ], [ 0, H, 0 ], r * 1.15, r, GALV, beam ? 9 : 7 ); if ( beam ) B.bar( [ 0, - 0.3, 0 ], [ 0, 0.22, 0 ], 0.21, 0.21, DARK, 9 ); }
 			for ( const [ k, a, list ] of G.on || [] ) if ( k === i ) stack( list, a, r );
-			if ( ! G.bare ) posts.push( { x: q[ 0 ], z: q[ 1 ], y: Y[ i ], h: H, r: beam ? r + 0.06 : 0.09, solid: beam, from, to: B.p.length / 3 } );
+			mine.push( { x: q[ 0 ], z: q[ 1 ], y: Y[ i ], h: H, r: beam ? r + 0.06 : 0.09, bare: !! G.bare, ...TOUGH[ ! beam ? 'pole' : Q.filter( v => v[ 2 ] !== 0 ).length > 1 ? 'portal' : 'mast' ] } );
 
 		} );
-		if ( ! beam ) continue;
+		if ( ! beam ) { done(); continue; }
 		for ( let i = 0; i + 1 < R.length; i ++ ) {
 
 			const [ u, l, s ] = unit( R[ i ], R[ i + 1 ] );
@@ -168,6 +172,8 @@ function build( j, ground, B, posts ) {
 			}
 
 		}
+
+		done();
 
 	}
 

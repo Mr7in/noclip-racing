@@ -796,7 +796,7 @@ const washRaw = { throttle: 0, steer: 0, handbrake: false, lookX: 0, lookY: 0 };
 const wash = new Wash( world, scene, { dirt, camera, warm: r => warmUp( r ), get audio() { return audio; }, t, get vehicle() { return vehicle; }, few: () => S.detail <= 1 ? 0.4 : S.detail === 2 ? 0.55 : 1, onDone: ( w, before, full, res ) => { if ( res ) track( 'coinwash', w.ch, [ 'none', 'bronze', 'silver', 'gold' ][ res.medal ], res.score ); game.washed( w, before, full, res ); } } );
 const malls = new Malls( world, scene ); // the big shopping centres, their roof decks, garages and underground car parks
 const signs = new Signs( world, scene ); // town signs and distance boards at the city limit
-const signals = new Signals( world, scene ); // the real junctions' lights and lane signs
+const signals = new Signals( world, scene ); signals.onLand = k => audio.bang( 0.25 + 0.6 * k, 'metal' ); // the real junctions' lights and lane signs
 const cityGates = new CityGates( world, scene ); // the black LED gates where the main roads come into Tallinn
 const harbour = new Harbour( world, scene ); // quay decks and walls in the harbours
 const vanasadam = new Vanasadam( world, scene ); // Admirali sild and the gymkhana on the D-terminal yard
