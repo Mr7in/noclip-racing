@@ -60,6 +60,10 @@ Textures (25 Dec 2026, `.claude/rules/performance.md`, the last section): a text
 (src/tex-bytes.js makes those processor canvases and sends them as bytes); never a canvas that is on the page, never over 2048 x 2048 while
 driving. On Windows a card canvas going into a colour texture stops the picture for 0.1..0.8 s and no tool in the test browser shows it.
 
+## The public blog (25 Dec 2026)
+Larger changes get an article on https://tallinn.racing/blog/ (`.claude/rules/blog.md`). The integrator writes it. In your pull request give a picture of the
+place from before and after, from the same camera, and the numbers. Never put the owner's or a company's name on a public page.
+
 ## Before you open a pull request
 ```
 git fetch origin main && git rebase origin/main

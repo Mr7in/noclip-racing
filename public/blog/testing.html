@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How we test a city nobody can check by hand | Tallinn Racing blog</title>
+<meta name="description" content="Robot drivers, rebuilt bugs, one fixed drive on three devices, and a rule that whoever built a thing does not get to grade it.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="How we test a city nobody can check by hand | Tallinn Racing blog"><meta property="og:description" content="Robot drivers, rebuilt bugs, one fixed drive on three devices, and a rule that whoever built a thing does not get to grade it."><meta property="og:url" content="https://tallinn.racing/blog/testing"><meta property="og:image" content="https://tallinn.racing/blog/img/haabersti-after.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/testing">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css">
+<script src="/blog/blog.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><a class="play" href="/">Play the game</a></header>
+<main>
+<article class="post"><h1>How we test a city nobody can check by hand</h1><p class="lead">Robot drivers, rebuilt bugs, one fixed drive on three devices, and a rule that whoever built a thing does not get to grade it.</p><p class="when"><time datetime="2026-12-25">25 December 2026</time></p>
+<p>A driving game on thousands of kilometres of real road has more places than anyone can look at. An AI can also change all of them in an afternoon. Testing is the part of this project that decides whether that is a good thing.</p>
+<h2>Robots drive every street</h2>
+<p>The first full sweep rolled a virtual wheel along 4,321 km of road and dropped the car with real physics in 4,640 places. It looked for steps, holes, walls across a lane and spots where a car gets stuck. The second run listed 1,037 places worth fixing, 191 of them serious.</p>
+<p>The rule for fixing is <b>by cause, not by place</b>. Hundreds of findings usually come from one mistake in how a junction or a kerb is generated.</p>
+<p>The headline number is jumps per 100 km of lane inside the city. It started at 5.0 on 19 December and was down to 1.0 three days later.</p>
+<h2>A measure can lie</h2>
+<p>The checks once said a big junction was clean while the car was plainly being thrown into the air there. They measured the surface. They did not measure driving. So the test became the game's own car, driving every lane of every bridge and every street under one:</p>
+<div class="tw"><table><tr><th>Bridges and viaducts, first run</th><th></th></tr><tr><td>Places</td><td>133</td></tr><tr><td>Drives</td><td>1,261</td></tr><tr><td>Places with no fault at all</td><td>74</td></tr><tr><td>Car got stuck</td><td>23 times</td></tr><tr><td>Car left the road</td><td>6 times</td></tr><tr><td>Car flew</td><td>80 times</td></tr></table></div>
+<p>Two of the places turned out to be faults of the test itself. That happens often enough that a new detector is first run against old, known bugs. If it cannot find a bug we put back on purpose, it does not count.</p>
+<h2>One fixed drive, three devices</h2>
+<p>Frame rate is measured on one drive that never changes: 10.3 km through the city in 290 seconds. The car's place follows from the clock, so every device sees the same street in the same second. We care about the slowest one percent of frames more than the average, because that is what a player feels.</p>
+<p>The target is 60 frames a second on an office laptop with integrated graphics, a phone and a gaming desktop. <b>We are not there on all three.</b> Until we are, new map detail is frozen unless it is measured and costs next to nothing.</p>
+<h2>Before anything goes live</h2>
+<ul><li>About 50 automatic checks: driving, physics, sounds, routes, map rules, the game modes.</li><li>A count of draw calls and triangles at fixed places, compared with the live version.</li><li>Pictures of the changed place from before and after.</li><li>For anything about looks, a judge that is not the builder: another AI model, or a person.</li></ul>
+<h2>What the tests do not see</h2>
+<p>Most tests run on a machine without a graphics card. It counts work well and measures time badly. One of our worst stutters was invisible there, and <a href="/blog/stutter">that story</a> is worth its own page. When an article here says something was not measured on real hardware, that is why.</p>
+<aside><h2>What was used</h2><ul><li>Headless Chrome with a software renderer</li><li>The game's own physics as a test driver</li><li>Python and Node test scripts</li><li>Laser scan and aerial photos as the reference</li><li>A laptop, a phone and a desktop</li></ul></aside></article>
+<nav class="next"><a href="/blog/rules"><span>Read next</span><b>The rules the AI agents work by</b></a><a href="/blog/">All articles</a></nav>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The square that stopped the game for four seconds | Tallinn Racing blog</title>
+<meta name="description" content="Freedom Square was the most detailed place in the game, and both the laptop and the phone froze when it arrived. The fix became a rule for every place after it.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="The square that stopped the game for four seconds | Tallinn Racing blog"><meta property="og:description" content="Freedom Square was the most detailed place in the game, and both the laptop and the phone froze when it arrived. The fix became a rule for every place after it."><meta property="og:url" content="https://tallinn.racing/blog/freedom-square"><meta property="og:image" content="https://tallinn.racing/blog/img/vabaduse-after.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/freedom-square">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css">
+<script src="/blog/blog.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><a class="play" href="/">Play the game</a></header>
+<main>
+<article class="post"><h1>The square that stopped the game for four seconds</h1><p class="lead">Freedom Square was the most detailed place in the game, and both the laptop and the phone froze when it arrived. The fix became a rule for every place after it.</p><p class="when"><time datetime="2026-12-24">24 December 2026</time></p>
+<p>The long test drive runs from the sea at Pirita through the centre to Mustamäe. On the first run, both the laptop and the phone stopped dead at the same spot: Vabaduse väljak, Freedom Square. Almost four seconds on the laptop.</p>
+<figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/vabaduse-before.webp" width="1280" height="720" alt="Before: Freedom Square from the south, before and after the week's work: the square's paving, the bastion walls and the way down to the car park." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/vabaduse-after.webp" width="1280" height="720" alt="After: Freedom Square from the south, before and after the week's work: the square's paving, the bastion walls and the way down to the car park." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>Freedom Square from the south, before and after the week's work: the square's paving, the bastion walls and the way down to the car park.</figcaption></figure>
+<h2>What it was doing</h2>
+<p>The square painted twelve textures in one go, built its meshes in a few long tasks, and then showed all of it on a single frame. That frame carried 12.4 megapixels of textures, 12.5 MB of geometry and five new shaders.</p>
+<p>The obvious move was to fix the square. The better question was whether other places did the same. Of 49 hand-built places, only 19 entered the scene gradually.</p>
+<h2>Seven articles</h2>
+<p>So the square became the first place built to a written standard:</p>
+<ul><li>Nothing goes straight into the scene. Meshes are let in a few at a time.</li><li>Building happens between frames, in small steps.</li><li>Each place has a budget for its heaviest frame.</li><li>No shader is compiled on a frame the player sees.</li><li>Textures are files. Nothing is painted on arrival.</li><li>Fine detail is a layer that weak devices do not load.</li><li>A script measures all this before the place goes live.</li></ul>
+<h2>Result</h2>
+<div class="tw"><table><tr><th>Freedom Square stretch</th><th>Before</th><th>After</th></tr><tr><td>Laptop, average</td><td>25.7 FPS</td><td>46.9 FPS</td></tr><tr><td>Laptop, longest frame</td><td>3,923 ms</td><td>207 ms</td></tr><tr><td>Phone, average</td><td>44 FPS</td><td>58.4 FPS</td></tr><tr><td>Phone, longest frame</td><td>2,592 ms</td><td>178 ms</td></tr></table></div>
+<p>Over the whole drive the laptop went from 45.1 to 49.4 frames a second. That is better, and still short of 60.</p>
+<p>One mistake came with it. The square removed the ground under itself first and built itself second. When it was built in one blow nobody noticed. Built slowly, it showed the sea through the hole. The ground now goes last, and that is an article too.</p>
+<aside><h2>What was used</h2><ul><li>Idle-time building in small steps</li><li>Textures baked to files and decoded off the main thread</li><li>A budget per place, checked by a script</li><li>The fixed 10.3 km drive on a laptop and a phone</li></ul></aside></article>
+<nav class="next"><a href="/blog/harbours"><span>Read next</span><b>521 boats and one sea too many</b></a><a href="/blog/">All articles</a></nav>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>

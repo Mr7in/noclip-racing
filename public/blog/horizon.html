@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A horizon that knows where the sea is | Tallinn Racing blog</title>
+<meta name="description" content="The far skyline used to be random houses, the same in every direction, even over open water. Now the sky draws the real map, out to 60 km.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="A horizon that knows where the sea is | Tallinn Racing blog"><meta property="og:description" content="The far skyline used to be random houses, the same in every direction, even over open water. Now the sky draws the real map, out to 60 km."><meta property="og:url" content="https://tallinn.racing/blog/horizon"><meta property="og:image" content="https://tallinn.racing/blog/img/horizon-after.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/horizon">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css">
+<script src="/blog/blog.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><a class="play" href="/">Play the game</a></header>
+<main>
+<article class="post"><h1>A horizon that knows where the sea is</h1><p class="lead">The far skyline used to be random houses, the same in every direction, even over open water. Now the sky draws the real map, out to 60 km.</p><p class="when"><time datetime="2026-12-24">24 December 2026</time></p>
+<p>From a street in Mustamäe the old horizon looked fine. A strip of roofs and treetops, made from random numbers, sat just above eye level all the way round. Then came the drone, and the coast road. There were houses standing on the Gulf of Finland, and from 120 metres up the strip hung in the air like a wall.</p>
+<figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/sea-before.webp" width="1280" height="720" alt="Before: Open sea off the north-west coast, from 60 metres. Before: a skyline that does not exist." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/sea-after.webp" width="1280" height="720" alt="After: Open sea off the north-west coast, from 60 metres. Before: a skyline that does not exist." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>Open sea off the north-west coast, from 60 metres. Before: a skyline that does not exist.</figcaption></figure>
+<figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/horizon-before.webp" width="1280" height="720" alt="Before: The bay from Pirita, from 120 metres. The skyline is now the real one." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/horizon-after.webp" width="1280" height="720" alt="After: The bay from Pirita, from 120 metres. The skyline is now the real one." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>The bay from Pirita, from 120 metres. The skyline is now the real one.</figcaption></figure>
+<h2>Two tricks in one shader</h2>
+<p>The game draws real geometry for about four kilometres. Beyond that, everything is painted by the sky.</p>
+<p><b>Below the horizon</b>, each pixel's line of sight is followed down to a round earth. Where it lands, the shader reads one small picture of the land: sea, forest, field or town. It works at any height without being told how high the camera is.</p>
+<p><b>Above the horizon</b> stands the silhouette. A worker walks out in 4,096 directions and notes the highest thing it meets in three rings, to 2.5, 8 and 60 km. It stores height and distance, never an angle. That detail matters: when the drone climbs, the skyline sinks correctly at once, without a new calculation.</p>
+<p>Church spires, the TV tower and the wind turbines at Pakri are too thin for a map of 50 m squares, so they come from a list with their real heights.</p>
+<h2>Cost</h2>
+<p>No new draw calls. The table is recomputed in the background after the camera has moved about 140 metres, and the new one fades in. We have not yet timed the shader itself on every device.</p>
+<p>Some of it is rough. The northern tips of Naissaar and Aegna and the Pakri islands lie outside the detailed data, so their shapes are approximate.</p>
+<aside><h2>What was used</h2><ul><li>One 170 KB file for the land around Tallinn</li><li>A Web Worker that computes the silhouette</li><li>The sky's own shader, with no extra draw calls</li></ul></aside></article>
+<nav class="next"><a href="/blog/freedom-square"><span>Read next</span><b>The square that stopped the game for four seconds</b></a><a href="/blog/">All articles</a></nav>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tallinn Racing blog: a real city in a browser tab, built by AI</title>
+<meta name="description" content="How AI agents build a drivable, real-scale Tallinn that runs in a browser tab: architecture, tests, rules, and every larger update with pictures from before and after.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="Tallinn Racing blog: a real city in a browser tab, built by AI"><meta property="og:description" content="How AI agents build a drivable, real-scale Tallinn that runs in a browser tab: architecture, tests, rules, and every larger update with pictures from before and after."><meta property="og:url" content="https://tallinn.racing/blog/"><meta property="og:image" content="https://tallinn.racing/blog/img/sopruse-after.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css">
+<script src="/blog/blog.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><a class="play" href="/">Play the game</a></header>
+<main>
+<div class="intro"><h1>A real city in a browser tab, built by AI</h1><p>Tallinn Racing is a driving game on the real streets of Tallinn. AI agents write the code, draw the map and test the result. This is the record of how, one larger update at a time.</p></div>
+<section class="guides"><h2>How it works</h2><ul><li><a href="/blog/architecture"><b>How a whole city fits in a browser tab</b><span>1,229 square kilometres of real streets, a physics engine and live multiplayer, with nothing to install. The architecture from the map data to the frame on your screen.</span></a></li><li><a href="/blog/testing"><b>How we test a city nobody can check by hand</b><span>Robot drivers, rebuilt bugs, one fixed drive on three devices, and a rule that whoever built a thing does not get to grade it.</span></a></li><li><a href="/blog/rules"><b>The rules the AI agents work by</b><span>Several AI models work on one city at the same time. These are the written rules that stop them from undoing each other, guessing, or marking their own homework.</span></a></li></ul></section>
+<section class="log"><h2>Updates</h2><article><time datetime="2026-12-25">25 December</time><a href="/blog/four-weeks"><img src="/blog/img/sopruse-after.webp" width="1280" height="720" alt="" decoding="async"><div><h3>The same street, twenty days apart</h3><p>We rebuilt the game as it was on 5 December and parked the same car in the same places. Drag the line to compare.</p></div></a></article>
+<article><time datetime="2026-12-25">25 December</time><a href="/blog/signals"><img src="/blog/img/signals-after.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"><div><h3>Traffic lights where they really stand</h3><p>Five of Tallinn's biggest junctions now have their real lights and lane signs, each placed from photographs instead of guessed from a map.</p></div></a></article>
+<article><time datetime="2026-12-25">25 December</time><a href="/blog/stutter"><img src="/blog/img/reidi-after.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"><div><h3>The stutter no test could see</h3><p>133 frames a second on average, and the picture still froze for up to a second. The cause was a texture upload that our test machine finished in no time at all.</p></div></a></article>
+<article><time datetime="2026-12-25">25 December</time><a href="/blog/haabersti"><img src="/blog/img/haabersti-after.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"><div><h3>Building Haabersti viaduct until the car stayed on it</h3><p>The checks said the junction was fine. The car took off at the joint. What it took to make a ramp and a bridge one road.</p></div></a></article>
+<article><time datetime="2026-12-24">24 December</time><a href="/blog/horizon"><img src="/blog/img/horizon-after.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"><div><h3>A horizon that knows where the sea is</h3><p>The far skyline used to be random houses, the same in every direction, even over open water. Now the sky draws the real map, out to 60 km.</p></div></a></article>
+<article><time datetime="2026-12-24">24 December</time><a href="/blog/freedom-square"><img src="/blog/img/vabaduse-after.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"><div><h3>The square that stopped the game for four seconds</h3><p>Freedom Square was the most detailed place in the game, and both the laptop and the phone froze when it arrived. The fix became a rule for every place after it.</p></div></a></article>
+<article><time datetime="2026-12-24">24 December</time><a href="/blog/harbours"><img src="/blog/img/harbour-after.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"><div><h3>521 boats and one sea too many</h3><p>Eight small harbours got pontoons and moored boats. Then the water started to flicker, and it turned out we were drawing the sea twice.</p></div></a></article>
+<article><time datetime="2026-12-23">23 December</time><a href="/blog/landmarks"><img src="/blog/img/landmarks-after.webp" width="1280" height="720" alt="" loading="lazy" decoding="async"><div><h3>Landmarks by hand, if an AI has hands</h3><p>Toompea, the town hall, the Song Festival arch and some forty others, modelled from laser scans and building data instead of downloaded.</p></div></a></article></section>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>

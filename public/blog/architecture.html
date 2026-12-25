@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a whole city fits in a browser tab | Tallinn Racing blog</title>
+<meta name="description" content="1,229 square kilometres of real streets, a physics engine and live multiplayer, with nothing to install. The architecture from the map data to the frame on your screen.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="How a whole city fits in a browser tab | Tallinn Racing blog"><meta property="og:description" content="1,229 square kilometres of real streets, a physics engine and live multiplayer, with nothing to install. The architecture from the map data to the frame on your screen."><meta property="og:url" content="https://tallinn.racing/blog/architecture"><meta property="og:image" content="https://tallinn.racing/blog/img/vabaduse-after.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/architecture">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css">
+<script src="/blog/blog.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><a class="play" href="/">Play the game</a></header>
+<main>
+<article class="post"><h1>How a whole city fits in a browser tab</h1><p class="lead">1,229 square kilometres of real streets, a physics engine and live multiplayer, with nothing to install. The architecture from the map data to the frame on your screen.</p><p class="when"><time datetime="2026-12-25">25 December 2026</time></p>
+<p>Open the page, press a key, and you are parked in Kristiine. There is no installer and no game engine underneath in the usual sense. It is JavaScript, one WebAssembly module and a lot of map.</p>
+<figure class="draw"><svg viewBox="0 0 960 400" role="img" aria-label="Open data is built into map tiles once. The browser streams the tiles, builds the city in workers and between frames, runs the physics and draws. A small server keeps accounts, leaderboards and the live city." xmlns="http://www.w3.org/2000/svg" font-family="Barlow, sans-serif" font-size="17" fill="#c9ced6">
+<g fill="none" stroke="#2c333e" stroke-width="2"><path d="M1 1h250v398H1zM311 1h398v398H311zM769 1h190v398H769z"/></g>
+<g stroke="#f5b041" stroke-width="3" fill="none"><path d="M255 200h48M294 191l10 9-10 9"/><path d="M713 200h50M722 191l-10 9 10 9M755 191l10 9-10 9"/></g>
+<g font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="25" fill="#eef0f2"><text x="22" y="42">Built once, by us</text><text x="332" y="42">In your browser</text><text x="790" y="42">Server</text></g>
+<text x="22" y="86">Laser scan, 1 m</text><text x="22" y="116">Aerial photos, 10 cm</text><text x="22" y="146">City base map</text><text x="22" y="176">OpenStreetMap</text><text x="22" y="206">Building models</text>
+<path d="M22 232h206" stroke="#e0442e" stroke-width="4"/><text x="22" y="268">Rules for who wins</text><text x="22" y="298">Hand-built places</text><text x="22" y="328">Checks by robot drivers</text><text x="22" y="366" fill="#eef0f2" font-weight="600">Packed map tiles</text>
+<g fill="#171c24"><path d="M332 66h356v92H332zM332 172h356v92H332zM332 278h170v98H332zM518 278h170v98H518z"/></g>
+<g fill="#eef0f2" font-weight="600"><text x="348" y="94">Workers</text><text x="348" y="200">Main thread</text><text x="348" y="306">Physics</text><text x="534" y="306">Audio thread</text></g>
+<g font-size="16"><text x="348" y="120">Collision data, horizon,</text><text x="348" y="142">2D map, routes</text><text x="348" y="226">Streets and places built between</text><text x="348" y="248">frames, then drawn with WebGL 2</text><text x="348" y="332">Jolt, own tyres,</text><text x="348" y="354">fixed steps</text><text x="534" y="332">Engine, cylinder</text><text x="534" y="354">by cylinder</text></g>
+<text x="790" y="86">Game files</text><text x="790" y="116">Accounts</text><text x="790" y="146">Leaderboards</text><text x="790" y="176">Live city</text>
+</svg>
+</figure>
+<h2>The map is built once, not on your machine</h2>
+<p>The raw sources are heavy: laser scans of the terrain, aerial photos at 10 cm a pixel, building models, the city's base map, OpenStreetMap. Turning them into a drivable city takes gigabytes of input, so it happens long before you visit. A build on our side produces compact tiles, and the browser only ever sees those.</p>
+<p>Each source is trusted for what it is good at:</p>
+<div class="tw"><table><tr><th>Question</th><th>Who answers</th></tr><tr><td>Where is the asphalt and how wide is it?</td><td>City base map, then the aerial photo</td></tr><tr><td>Which way may you drive, where may you turn?</td><td>OpenStreetMap</td></tr><tr><td>How high is this street, this bridge, this wall?</td><td>Laser scan</td></tr><tr><td>What stands beside it?</td><td>Building models, photos of the street</td></tr></table></div>
+<p>When two sources disagree, there is a fixed order for who wins. That one table settled more arguments than any code review.</p>
+<h2>The city streams in around the car</h2>
+<p>The world is cut into squares of 250 m. As you drive, the squares ahead are fetched, built and let into the picture, and the ones behind are dropped. The hard part is doing that at 200 km/h without the picture stopping, because a browser gives a game one main thread and about 16 milliseconds a frame.</p>
+<p>So the work is split:</p>
+<ul><li>Workers build collision data, draw the 2D map, compute the horizon and find routes, off the main thread.</li><li>What must run on the main thread is chopped into small steps that run between frames, and each step hands control back by the clock.</li><li>New meshes enter the scene by a budget of bytes per frame. A square that arrives all at once is a visible stop.</li><li>Every shader is compiled before the thing that needs it is shown.</li></ul>
+<h2>One game, six levels of graphics</h2>
+<p>A phone, an office laptop and a gaming PC run the same game. The start level is guessed from the graphics chip, then a governor watches the frame time and moves the level when it has to. The levels differ in draw distance, shadows, tree models and the final colour pass. They do not differ in the streets: the road under your wheels is the same everywhere.</p>
+<h2>The car</h2>
+<p>The car is a rigid body in Jolt Physics with our own tyre and driveline model on top. It runs in fixed steps, apart from the frame rate, so a slow phone does not get a different car. There are two driving models, an arcade one that likes to slide and a simulation one that does not.</p>
+<p>The engine sound is a physical model too. Each cylinder fires at its own angle of the crank and sends a pulse down a simulated exhaust. It runs on the browser's audio thread, where a slow frame cannot make it stutter.</p>
+<h2>Behind the page</h2>
+<p>The game itself is static files served from the edge of a network, close to the player. A small server part keeps accounts, leaderboards and the live city, where players in the same room see each other drive. It checks what it is sent and passes on only what other players need.</p>
+<h2>Where it stands</h2>
+<p>At the time of writing the game's code is about 76,000 lines of JavaScript, plus the scripts that build and test the map. All of it was written by AI agents. The next pages say how they are kept honest.</p>
+<aside><h2>What was used</h2><ul><li>three.js on WebGL 2</li><li>Jolt Physics compiled to WebAssembly</li><li>Web Workers and AudioWorklet</li><li>Cloudflare Workers for hosting, accounts and the live city</li><li>Open data from Maa- ja Ruumiamet and OpenStreetMap</li></ul></aside></article>
+<nav class="next"><a href="/blog/testing"><span>Read next</span><b>How we test a city nobody can check by hand</b></a><a href="/blog/">All articles</a></nav>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>

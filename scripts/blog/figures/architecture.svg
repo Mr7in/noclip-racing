@@ -1,0 +1,11 @@
+<svg viewBox="0 0 960 400" role="img" aria-label="Open data is built into map tiles once. The browser streams the tiles, builds the city in workers and between frames, runs the physics and draws. A small server keeps accounts, leaderboards and the live city." xmlns="http://www.w3.org/2000/svg" font-family="Barlow, sans-serif" font-size="17" fill="#c9ced6">
+<g fill="none" stroke="#2c333e" stroke-width="2"><path d="M1 1h250v398H1zM311 1h398v398H311zM769 1h190v398H769z"/></g>
+<g stroke="#f5b041" stroke-width="3" fill="none"><path d="M255 200h48M294 191l10 9-10 9"/><path d="M713 200h50M722 191l-10 9 10 9M755 191l10 9-10 9"/></g>
+<g font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="25" fill="#eef0f2"><text x="22" y="42">Built once, by us</text><text x="332" y="42">In your browser</text><text x="790" y="42">Server</text></g>
+<text x="22" y="86">Laser scan, 1 m</text><text x="22" y="116">Aerial photos, 10 cm</text><text x="22" y="146">City base map</text><text x="22" y="176">OpenStreetMap</text><text x="22" y="206">Building models</text>
+<path d="M22 232h206" stroke="#e0442e" stroke-width="4"/><text x="22" y="268">Rules for who wins</text><text x="22" y="298">Hand-built places</text><text x="22" y="328">Checks by robot drivers</text><text x="22" y="366" fill="#eef0f2" font-weight="600">Packed map tiles</text>
+<g fill="#171c24"><path d="M332 66h356v92H332zM332 172h356v92H332zM332 278h170v98H332zM518 278h170v98H518z"/></g>
+<g fill="#eef0f2" font-weight="600"><text x="348" y="94">Workers</text><text x="348" y="200">Main thread</text><text x="348" y="306">Physics</text><text x="534" y="306">Audio thread</text></g>
+<g font-size="16"><text x="348" y="120">Collision data, horizon,</text><text x="348" y="142">2D map, routes</text><text x="348" y="226">Streets and places built between</text><text x="348" y="248">frames, then drawn with WebGL 2</text><text x="348" y="332">Jolt, own tyres,</text><text x="348" y="354">fixed steps</text><text x="534" y="332">Engine, cylinder</text><text x="534" y="354">by cylinder</text></g>
+<text x="790" y="86">Game files</text><text x="790" y="116">Accounts</text><text x="790" y="146">Leaderboards</text><text x="790" y="176">Live city</text>
+</svg>

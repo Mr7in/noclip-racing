@@ -28,3 +28,7 @@
   Cache-Control: public, max-age=604800
 /models/*
   Cache-Control: public, max-age=604800
+
+# the blog: our own files only, no outside script, frame or form, whatever an article holds (scripts/blog)
+/blog/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'

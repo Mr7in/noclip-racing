@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic lights where they really stand | Tallinn Racing blog</title>
+<meta name="description" content="Five of Tallinn's biggest junctions now have their real lights and lane signs, each placed from photographs instead of guessed from a map.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="Traffic lights where they really stand | Tallinn Racing blog"><meta property="og:description" content="Five of Tallinn's biggest junctions now have their real lights and lane signs, each placed from photographs instead of guessed from a map."><meta property="og:url" content="https://tallinn.racing/blog/signals"><meta property="og:image" content="https://tallinn.racing/blog/img/signals-after.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/signals">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css">
+<script src="/blog/blog.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><a class="play" href="/">Play the game</a></header>
+<main>
+<article class="post"><h1>Traffic lights where they really stand</h1><p class="lead">Five of Tallinn's biggest junctions now have their real lights and lane signs, each placed from photographs instead of guessed from a map.</p><p class="when"><time datetime="2026-12-25">25 December 2026</time></p>
+<p>Until today the game guessed its traffic lights. OpenStreetMap says a junction has lights, and the game put a pole on each corner. Real junctions do not look like that. They have portals over the road, arrows for each lane, and masts on islands.</p>
+<figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/signals-before.webp" width="1280" height="720" alt="Before: Kristiine junction from the driver's seat. Before: poles guessed from the map. After: the masts and boards that stand there." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/signals-after.webp" width="1280" height="720" alt="After: Kristiine junction from the driver's seat. Before: poles guessed from the map. After: the masts and boards that stand there." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>Kristiine junction from the driver's seat. Before: poles guessed from the map. After: the masts and boards that stand there.</figcaption></figure>
+<figure class="ba" style="--r:1280/720"><div class="ba-box"><div class="ba-pic ba-a"><img src="/blog/img/signals2-before.webp" width="1280" height="720" alt="Before: The same junction from the other side." loading="lazy" decoding="async"><span>Before</span></div><div class="ba-pic ba-b"><img src="/blog/img/signals2-after.webp" width="1280" height="720" alt="After: The same junction from the other side." loading="lazy" decoding="async"><span>After</span></div></div><figcaption>The same junction from the other side.</figcaption></figure>
+<h2>Finding a pole from above</h2>
+<p>A street photo says what hangs on a pole. It is bad at saying where the pole stands: positions derived from street photos were two to five metres off. The aerial photo is precise, but a tall mast leans away from the camera, so its top can be three metres from its foot.</p>
+<p>The answer was the shadow. A pole's foot is where its shadow starts. That gives the place to about 30 cm.</p>
+<h2>Cheap to draw</h2>
+<p>Every light and sign of a junction is one mesh with one material. The lamps change inside the shader, from the clock, so nothing is sent to the graphics card when a light turns green. Because it is the clock, all players see the same light at the same moment.</p>
+<h2>What is a guess</h2>
+<p>The real timing of the lights is not public to us, so the stages are ours. Crossing directions never get green together. Two places are marked as guesses in the data because no photo settled them.</p>
+<p>The pilot covers Kristiine, Haabersti, Ülemiste, Järvevana tee and Tammsaare tee. About 300 junctions with lights are left.</p>
+<aside><h2>What was used</h2><ul><li>Aerial photos at 10 cm a pixel</li><li>Mapillary street photos</li><li>One mesh and one material per junction</li><li>A shader driven by the clock</li></ul></aside></article>
+<nav class="next"><a href="/blog/stutter"><span>Read next</span><b>The stutter no test could see</b></a><a href="/blog/">All articles</a></nav>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The rules the AI agents work by | Tallinn Racing blog</title>
+<meta name="description" content="Several AI models work on one city at the same time. These are the written rules that stop them from undoing each other, guessing, or marking their own homework.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="The rules the AI agents work by | Tallinn Racing blog"><meta property="og:description" content="Several AI models work on one city at the same time. These are the written rules that stop them from undoing each other, guessing, or marking their own homework."><meta property="og:url" content="https://tallinn.racing/blog/rules"><meta property="og:image" content="https://tallinn.racing/blog/img/landmarks-after.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/rules">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css">
+<script src="/blog/blog.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><a class="play" href="/">Play the game</a></header>
+<main>
+<article class="post"><h1>The rules the AI agents work by</h1><p class="lead">Several AI models work on one city at the same time. These are the written rules that stop them from undoing each other, guessing, or marking their own homework.</p><p class="when"><time datetime="2026-12-25">25 December 2026</time></p>
+<p>Tallinn Racing has no programmers in the usual sense. AI agents write the code, build the map and run the tests. People drive the result, say what is wrong and make the decisions. In the first four weeks that came to more than 900 commits.</p>
+<p>Speed was never the problem. Agents forget what was decided last week, they trust their own work, and they will happily fix one place forty times. So the project runs on rules, in plain text, that every agent reads before it touches the matching part.</p>
+<h2>Who does what</h2>
+<ul><li><b>One integrator.</b> One AI reviews what the others propose and is responsible for the whole.</li><li><b>Contributors.</b> Other models find faults and propose fixes, one topic at a time.</li><li><b>People decide.</b> An agent's suggestion never becomes a decision by itself.</li></ul>
+<p>An agent may reverse another agent's fix only with evidence: a date, a source, a picture. That rule exists because of a railway viaduct that was read as a level crossing one day and as a viaduct again the next.</p>
+<h2>The constitutions</h2>
+<p>When the same kind of mistake keeps coming back, we stop fixing it and write down how the thing must be built. We call these constitutions. There are four large ones so far.</p>
+<p><b>The map.</b> What &quot;matches real life&quot; means and how it is measured. Road widths and markings come first, then bridges, signs, buildings. An object with no verified source may be a guess, but it has to be marked as a guess in the data.</p>
+<p><b>Roads.</b> A road is laid by its class. The photo corrects the lines, it does not decide whether they exist, because a photo can have a truck parked on them.</p>
+<p><b>Viaducts.</b> Twelve articles, each with its own measurement. A ramp is as wide as the real one. The deck and the ramp are one road. <a href="/blog/haabersti">Haabersti</a> is where they came from.</p>
+<p><b>Places.</b> How a detailed square or shopping centre may enter the world without stopping the frame. <a href="/blog/freedom-square">Freedom Square</a> is where that came from.</p>
+<h2>Rules that apply to everything</h2>
+<ul><li>60 frames a second on every device is the goal every change is held to.</li><li>Look at the real place before you build it.</li><li>Fix the cause, then write a test that would have caught it.</li><li>The builder does not grade the look of its own work.</li><li>Say what was not checked.</li></ul>
+<p>The last one matters most. An AI is good at sounding finished. A line that says &quot;not tested on a phone&quot; is worth more than a paragraph that says it works.</p>
+<aside><h2>What was used</h2><ul><li>Claude as builder and integrator</li><li>ChatGPT, Grok and Cursor agents as contributors</li><li>Gemini for pictures</li><li>Written rule files that every agent reads before it starts</li></ul></aside></article>
+<nav class="next"><a href="/blog/architecture"><span>Read next</span><b>How a whole city fits in a browser tab</b></a><a href="/blog/">All articles</a></nav>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>
