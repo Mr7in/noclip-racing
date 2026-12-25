@@ -78,12 +78,12 @@ assert.equal(nearJunction(junctions,25,0,1.5,0),false);
 
 }
 
-// a footway's own bridge beside a road's: the car deck keeps its cells, a street on the ground too, a footbridge high over a road stays
+// a footway's own bridge beside a road's: the car deck keeps its cells, a street on the ground too, a footbridge with no car deck under it stays
 {
 
 	const V = Float32Array.from( [ 24.8, 10, 23.4, 24 ] ), foot = Uint8Array.from( [ 1, 1, 1, 1 ] );
-	assert.equal( footBeside( V, foot, Float32Array.from( [ 25.8, NaN, NaN, 17 ] ), Float32Array.from( [ NaN, 4, 25.4, NaN ] ) ), 2 );
-	assert.ok( Math.abs( V[ 0 ] - 25.8 ) < 1e-5 && V[ 1 ] === 10 && Number.isNaN( V[ 2 ] ) && V[ 3 ] === 24 );
-	assert.deepEqual( [ ...foot ], [ 0, 1, 0, 1 ] );
+	assert.equal( footBeside( V, foot, Float32Array.from( [ 25.8, NaN, NaN, 17 ] ), Float32Array.from( [ NaN, 4, 25.4, 24.5 ] ) ), 3 );
+	assert.ok( Math.abs( V[ 0 ] - 25.8 ) < 1e-5 && V[ 1 ] === 10 && Number.isNaN( V[ 2 ] ) && V[ 3 ] === 17, 'the deck far under a footway, a street between them' );
+	assert.deepEqual( [ ...foot ], [ 0, 1, 0, 0 ] );
 
 }
