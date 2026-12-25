@@ -572,11 +572,11 @@ const emblemOk = c => {
 
 	if ( typeof c !== 'string' || ! c || c.length > 800 ) return false;
 	const L = c.split( ';' );
-	return L.length <= 24 && L.every( l => { const m = EMBLEM_LAYER.exec( l ); return m && + m[ 1 ] < 217 && + m[ 2 ] <= 256 && + m[ 3 ] <= 256 && + m[ 4 ] >= 10 && + m[ 4 ] <= 250 && + m[ 5 ] < 360; } );
+	return L.length <= 24 && L.every( l => { const m = EMBLEM_LAYER.exec( l ); return m && + m[ 1 ] < 223 && + m[ 2 ] <= 256 && + m[ 3 ] <= 256 && + m[ 4 ] >= 10 && + m[ 4 ] <= 250 && + m[ 5 ] < 360; } );
 
 };
 // ---- Achievements (src/achievements.js, 20 Dec 2026): one digit (0..3) per achievement, up to three shown on the profile, a title ----
-const ACH_N = 205, ACH_RE = /^[0-3]{200,400}$/;
+const ACH_N = 211, ACH_RE = /^[0-3]{200,400}$/;
 let achMade = false;
 async function achTable( env ) {
 

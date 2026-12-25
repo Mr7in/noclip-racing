@@ -9,6 +9,7 @@
 //
 // Kept: store `ach` { c: counters, t: one digit per achievement (0..3), p: up to three shown on the profile, ti: title } and
 // `achs` { sets of places }, both in the account's save (cloudsave.js). Tiers never go down: a number may (a rating), a medal not.
+import { ECO } from './fuel-use.js';
 import { viewsAll, viewsIn } from './view-flight.js';
 import { ACH, ACH_BY } from './achieve-list.js';
 import { STATIONS, CHAIN_TOTAL } from './fuel-stations.js';
@@ -375,6 +376,27 @@ export class Achievements {
 	// a place counts when the car comes into it, again only after it has been well away from it
 	visit( k, p, x, z, r ) { const I = this.x.inside, d = Math.hypot( p.x - x, p.z - z ); if ( ! I[ k ] && d < r ) { I[ k ] = true; this.add( k ); } else if ( I[ k ] && d > r * 2 + 150 ) I[ k ] = false; }
 
+	// what the engine drinks (src/fuel-use.js); per 100 km counts petrol only, a battery has no L/100
+	fuel( km, sp, kmh, dt ) {
+
+		const { x } = this, g = this.c.game, U = g.use, free = ! g.run, cell = g.cell;
+		if ( ! U || ! cell ) return;
+		if ( ! U.ev ) {
+
+			this.add( 'litres', U.used );
+			const q = x.use1 || ( x.use1 = { km: 0, l: 0 } ); q.km += km; q.l += U.used; // kilometre by kilometre
+			if ( q.km >= 1 ) { this.max( 'thirst', Math.round( q.l / q.km * 100 ) ); q.km = q.l = 0; }
+			if ( free ) { const e = x.eco || ( x.eco = { km: 0, l: 0 } ); e.km += km; e.l += U.used; if ( e.km > 0.3 && e.l / e.km * 100 > ECO ) e.km = e.l = 0; else if ( e.km > 0.3 ) this.max( 'ecorun', e.km ); }
+
+		} else if ( x.eco ) x.eco.km = x.eco.l = 0;
+		if ( g.gas > 0.97 && kmh > 30 ) { x.brick = ( x.brick || 0 ) + dt; this.max( 'brick', x.brick ); } else x.brick = 0;
+		if ( free && g.gas < 0.02 && g.brk < 0.02 && sp > 5 ) { x.coast = ( x.coast || 0 ) + km * 1000; this.max( 'coast', x.coast ); } else x.coast = 0;
+		if ( x.cellKey !== undefined && x.cellKey !== cell.key || cell.lvl > ( x.cellLvl ?? 1 ) + 0.3 ) this.n.tkm = 0; // filled up, or the other kind of car
+		x.cellKey = cell.key; x.cellLvl = cell.lvl;
+		if ( free && cell.lvl > 0 ) { this.add( 'tkm', km ); this.max( 'tankkm', this.n.tkm ); }
+
+	}
+
 	// ---------- every frame ----------
 	tick( dt ) {
 
@@ -394,6 +416,7 @@ export class Achievements {
 
 			const id = v.spec.id, surf = W[ 2 ].surf ?? 1;
 			this.cars[ id ] = ( this.cars[ id ] || 0 ) + km; this.dirty = true;
+			this.fuel( km, sp, kmh, dt );
 			if ( kmh > 130 ) this.add( 'km130', km );
 			if ( on === 4 ) this.max( 'vmax', Math.min( kmh, 420 ) );
 			if ( surf === 0 || surf === 6 ) this.add( 'kmgrass', km ); else if ( surf === 3 ) this.add( 'kmgravel', km );
