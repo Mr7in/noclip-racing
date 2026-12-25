@@ -716,3 +716,5 @@ paths:
 - Guesses: clusters and steering wheels of both drawn from memory, not from photographs; no search for their own engine recordings (loops borrowed from m3e36
   and zx, the engine voice has its own entry). The M3's ceiling shows the body's blue from inside.
 - Wanted next, all to be bought or found clean: Mazda 787B (hidden in the city, `src/secret.js` pattern), a GT3 car, a McLaren F1 GTR class car for day 30.
+- The Stratos has its own `slide: { keep: 0.6, power: 0.8, ask: 0.6, spin: 0.6, front: 0.05 }`: without it the slide after the handbrake fell to 18 deg
+  (power-drift-test asks for 20); now 33..36. After a new car run `scripts/pi/parts.mjs <id>` too and put the row into src/pi-parts.js.

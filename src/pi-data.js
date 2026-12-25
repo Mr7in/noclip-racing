@@ -17,7 +17,7 @@ export const STOCK_PI = {
 	fabia: 943,
 	evo: 947,
 	delta: 987,
-	stratos: 989,
+	stratos: 988,
 	m3e46: 1020,
 	r34: 1057,
 	porsche: 1061,

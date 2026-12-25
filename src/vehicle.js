@@ -109,7 +109,7 @@ export const CAR_SPECS = [
 		curve: [ [ 800, 220 ], [ 2000, 290 ], [ 3000, 325 ], [ 4000, 350 ], [ 4900, 365 ], [ 6000, 352 ], [ 7000, 333 ], [ 7900, 305 ], [ 8000, 296 ] ], hp: 343, grip: 1.03, lsd: 0.35, cda: 0.38, arb: [ 17000, 17500 ], arc: { aGrip: 16.8, aDrift: 10.5, b0: 25, b1: 20, power: 1.6, powerDrift: 1 } },
 	// Lancia Stratos HF, Group 4 rally trim (1976): the Dino 2.4 V6 across the car behind the seats, about 270 PS @ 7800, 890 kg, five gears,
 	// wheelbase 2180 mm (the shortest in the game: it turns on the spot), 57 % on the rear wheels. Ratios set to the road speeds (rally gearing, ~230 km/h).
-	{ id: 'stratos', name: 'Lancia Stratos HF', drive: 'rwd', split: 0, mass: 960, axle: [ 1.24, - 0.94 ], track: 0.754, r: 0.32, turbo: false, redline: 7800, limit: 8000, final: 3.82, gears: [ 3.2, 2.1, 1.55, 1.2, 0.98 ],
+	{ id: 'stratos', slide: { keep: 0.6, power: 0.8, ask: 0.6, spin: 0.6, front: 0.05 }, name: 'Lancia Stratos HF', drive: 'rwd', split: 0, mass: 960, axle: [ 1.24, - 0.94 ], track: 0.754, r: 0.32, turbo: false, redline: 7800, limit: 8000, final: 3.82, gears: [ 3.2, 2.1, 1.55, 1.2, 0.98 ],
 		curve: [ [ 900, 130 ], [ 2500, 190 ], [ 4000, 235 ], [ 5500, 262 ], [ 6500, 260 ], [ 7800, 243 ], [ 8000, 232 ] ], hp: 270, grip: 1.0, lsd: 0.35, cda: 0.46, arb: [ 13000, 13000 ], arc: { aGrip: 16.5, aDrift: 10.5, b0: 24, b1: 19, power: 1.4, powerDrift: 1 } },
 	// The secret car (Martin, 11 Dec 2026): the 1989 film Batmobile. Underneath it was a stretched Chevrolet Impala chassis
 	// with a Chevy small-block V8 (350, about 380 hp with the hot cam the stunt cars ran) and a three-speed automatic
