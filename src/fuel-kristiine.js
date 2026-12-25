@@ -1,3 +1,4 @@
+import { priceOf } from './fuel-prices.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KRISTIINE } from './fuel-kristiine-rules.js';
@@ -90,7 +91,7 @@ const washDoor = () => canvasTex( 'wash', 128, 128, ( g ) => {
 const board = () => canvasTex( 'board', 256, 420, ( g ) => {
 
 	g.fillStyle = '#d3211c'; g.fillRect( 0, 0, 256, 420 );
-	[ [ '95', '1.709', '#2c9a48', '#ffffff' ], [ 'D', '1.559', '#17181b', '#ffffff' ] ].forEach( ( [ n, p, tile, ink ], i ) => {
+	[ [ '95', '#2c9a48', '#ffffff' ], [ 'D', '#17181b', '#ffffff' ] ].forEach( ( [ n, tile, ink ], i ) => {
 
 		const y = 14 + i * 118;
 		g.fillStyle = '#17181b'; g.fillRect( 10, y, 236, 104 );
@@ -98,7 +99,7 @@ const board = () => canvasTex( 'board', 256, 420, ( g ) => {
 		g.fillStyle = ink; g.font = '700 46px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText( n, 53, y + 46 );
 		g.font = '700 15px Arial, Helvetica, sans-serif'; g.fillText( 'miles', 53, y + 80 );
 		g.fillStyle = '#2a0907'; g.fillRect( 98, y + 14, 140, 76 );
-		g.fillStyle = '#ff4a2e'; g.font = '700 58px "Courier New", monospace'; g.fillText( p, 168, y + 55, 130 );
+		g.fillStyle = '#ff4a2e'; g.font = '700 58px "Courier New", monospace'; g.fillText( priceOf( 'Circle K', n ), 168, y + 55, 130 );
 
 	} );
 	g.fillStyle = '#f5a31c'; g.fillRect( 16, 256, 224, 150 );

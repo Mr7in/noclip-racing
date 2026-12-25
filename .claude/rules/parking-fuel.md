@@ -4,6 +4,8 @@ paths:
   - "src/fuel-kit.js"
   - "src/fuel-kristiine.js"
   - "src/fuel-stations.js"
+  - "src/fuel-prices.js"
+  - "worker/fuel.js"
   - "src/fuel-data.json"
   - "scripts/ground/fuel.py"
   - "scripts/ground/fuel_fix.py"
@@ -185,3 +187,12 @@ paths:
   L/100 and 45..60 km a tank, full throttle and hard brakes 45..70 L/100 and some 15 km. Races, the air and standing still still burn nothing.
 - Drawn by main.js `drawUse` (round dial: arc and number on the left) and in the strip where the rev number stood. Zones ECO 12, THIRSTY 22.
 - `node scripts/fuel-use-test.mjs` (in npm test). Achievements 206..211.
+
+## Real prices on the price boards (25 Dec 2026)
+- worker/fuel.js reads https://xydata.ee/kutus/ once a day (the cron; one request, own User-Agent): average posted prices of Circle K, Neste,
+  Alexela, Olerex. Table `fuel_prices` (migrations/0024, one row), GET /api/fuel -> { day, p, at }, an hour at the edge. A page that reads oddly
+  changes nothing (`parsePrices` answers null); a missed day is caught up by the next request, one try in six hours.
+- src/fuel-prices.js: `priceOf( chain, fuel )` for the boards (fuel-kit.js, fuel-kristiine.js), `pricesReady()` before the first station is
+  built (a board is painted once; 3 s at the most, then the built-in prices of 25 Dec 2026). Small chains show the mean of the big four, CNG is fixed.
+- Do not read kütusehind.ee or kyts.ee (terms forbid robots), fuelest.ee (its data answers 401 to others) or tanklad.ee (API closed in robots.txt, old prices).
+- Test: `node scripts/fuel-prices-test.mjs [saved page]` (in npm test).

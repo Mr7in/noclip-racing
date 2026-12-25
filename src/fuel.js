@@ -8,6 +8,7 @@ import { bakeIdle, stagger } from './reveal.js';
 import { nextIdle } from './idle.js';
 import { KRISTIINE, buildKristiine } from './fuel-kristiine.js';
 import { COURTS, CG, courtAt as courtOf, over as courtsOver } from './fuel-rules.js';
+import { pricesReady } from './fuel-prices.js';
 import { buildStation, paint, lettering, letterAspect } from './fuel-kit.js';
 
 // Fuel stations (scripts/ground/fuel.py: the roofs OpenStreetMap draws on a fuel station's ground, with the roof's own
@@ -122,7 +123,7 @@ export class Fuel {
 
 				it.state = 1;
 				const [ tx, ty ] = this.world.tileKey( it.cx + 542000, - it.cz + 6589000 );
-				Promise.all( [ this.pump, this.world.loadTerrain( tx, ty ) ] ).then( ( [ pump ] ) => nextIdle().then( () => this.build( it, pump ) ) ).catch( e => { console.warn( 'fuel', e ); it.state = 0; } );
+				Promise.all( [ this.pump, this.world.loadTerrain( tx, ty ), pricesReady() ] ).then( ( [ pump ] ) => nextIdle().then( () => this.build( it, pump ) ) ).catch( e => { console.warn( 'fuel', e ); it.state = 0; } );
 
 			}
 

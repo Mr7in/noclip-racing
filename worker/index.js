@@ -32,9 +32,11 @@
 //   POST /api/bench    { pid, tier, ver, avg, low, w, h, gpu, dev, ... } (Bearer optional) -> { ok, pts, rank, n }   a benchmark run (src/bench.js)
 //   GET  /api/bench?tier=0..4[&dev=][&pid=]                 (Bearer optional) -> { rows, n, me }   the board of devices for a level
 //   GET  /api/bench/runs?ver=[&pid=]                        (Bearer) -> { runs }   every run of the asker's devices on one drive
+//   GET  /api/fuel                                          -> { day, p: { chain: { 95, 98, D, LPG } }, at }   the chains' real fuel prices, read once a day
 //   GET  /api/perf/floor                                    -> { limit, ok, devices: [ { name, tier, gpu, p99, low, avg, stalls, at, ok } ] }   the 60 FPS floor (map constitution)
 
 import { sendMail } from './email.js';
+import { fuelPrices, refreshFuel } from './fuel.js';
 import { LiveLobby, LiveRoom, CAP } from './live.js';
 import { STOCK_PI } from '../src/pi-data.js';
 import { stockPi, classRange, classOf } from '../src/pi.js';
@@ -1881,6 +1883,18 @@ select ro.rank, u.username, ro.pts, ro.wins, ro.podiums, ro.boards, ro.n, ro.use
 
 	},
 
+	// the fuel chains' prices of the day for the stations' boards (worker/fuel.js); kept an hour at the edge
+	async 'GET /api/fuel'( request, env, ctx ) {
+
+		const url = new URL( request.url ), cache = caches.default, ck = new Request( url.origin + '/api/fuel' ), hit = await cache.match( ck );
+		if ( hit ) return hit;
+		const j = await fuelPrices( env, ctx );
+		const out = new Response( JSON.stringify( j ), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + ( j.at ? 3600 : 300 ) } } );
+		ctx.waitUntil( cache.put( ck, out.clone() ) );
+		return out;
+
+	},
+
 	// The performance floor of the map constitution (.claude/rules/map-constitution.md, Martin 22 Dec 2026): no new map detail while
 	// a contract device misses it. The newest benchmark run of each contract device on its own level; a device passes when the
 	// p99 frame is at most 16.7 ms (60 FPS) and no frame took over 100 ms. Public like /api/map/score; holds no player data.
@@ -2244,10 +2258,11 @@ export default {
 
 	},
 
-	// once a day: drop expired tokens, old counters and accounts that were never confirmed
+	// once a day: the fuel prices; drop expired tokens, old counters and accounts that were never confirmed
 	async scheduled( event, env ) {
 
 		const now = Date.now();
+		try { await refreshFuel( env, 3600000 ); } catch ( e ) { console.error( 'fuel prices', String( e ) ); }
 		await env.DB.batch( [
 			env.DB.prepare( 'delete from tokens where expires_at < ?' ).bind( now ),
 			env.DB.prepare( 'delete from rate where reset_at < ?' ).bind( now ),

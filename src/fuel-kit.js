@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { washWays } from './wash-ways.js';
 import WASH_DATA from './wash-data.json';
+import { priceOf } from './fuel-prices.js';
 const washWay = washWays( WASH_DATA );
 
 // Every fuel station but the hand-built one at Kristiine (src/fuel-kristiine.js) is put together here, to the same standard:
@@ -15,11 +16,11 @@ const washWay = washWays( WASH_DATA );
 // Jetoil red. Names are plain lettering, never the chains' logos.
 
 const hex = c => '#' + c.toString( 16 ).padStart( 6, '0' );
-// fuels on a pylon: [ name, price, tile colour, tile ink ]
-const F95 = [ '95', '1.629', '#2c9a48', '#ffffff' ], F98 = [ '98', '1.679', '#2c9a48', '#ffffff' ], FD = [ 'D', '1.489', '#17181b', '#ffffff' ], FLPG = [ 'LPG', '0.799', '#1c6fb8', '#ffffff' ], FCNG = [ 'CNG', '1.449', '#1c8a8a', '#ffffff' ];
+// fuels on a pylon: [ name, tile colour, tile ink ]; the prices are the chains' real ones (fuel-prices.js)
+const F95 = [ '95', '#2c9a48', '#ffffff' ], F98 = [ '98', '#2c9a48', '#ffffff' ], FD = [ 'D', '#17181b', '#ffffff' ], FLPG = [ 'LPG', '#1c6fb8', '#ffffff' ], FCNG = [ 'CNG', '#1c8a8a', '#ffffff' ];
 export const STYLES = [
 	{ re: /circle\s*k/i, name: 'CIRCLE K', fascia: 0xd3211c, line: 0xf3f2ee, band: 0xf28a1e, ink: '#ffffff', col: 0xc6c9cc, round: 1, corner: 0xf28a1e, hoop: 0xb4b8bc, bin: 0xd3211c,
-		pylon: { body: 0xd3211c, cap: 0xd3211c, trim: 0xf28a1e, ink: '#ffffff', digit: '#ff4a2e', fuels: [ [ '95', '1.709', '#2c9a48', '#ffffff' ], [ 'D', '1.559', '#17181b', '#ffffff' ] ], panel: [ '#f5a31c', 'miles' ] }, sign: 0xd3211c },
+		pylon: { body: 0xd3211c, cap: 0xd3211c, trim: 0xf28a1e, ink: '#ffffff', digit: '#ff4a2e', fuels: [ [ '95', '#2c9a48', '#ffffff' ], [ 'D', '#17181b', '#ffffff' ] ], panel: [ '#f5a31c', 'miles' ] }, sign: 0xd3211c },
 	{ re: /neste/i, name: 'NESTE', fascia: 0x0f3f9e, line: null, band: 0x62b22f, ink: '#ffffff', col: 0x62b22f, round: 0, hoop: 0x0f3f9e, bin: 0x0f3f9e,
 		pylon: { body: 0x0f3f9e, cap: 0x62b22f, trim: 0xf3f2ee, ink: '#ffffff', digit: '#ffe14a', fuels: [ F95, F98, FD ] }, sign: 0x0f3f9e },
 	{ re: /alexela/i, name: 'ALEXELA', fascia: 0x1b8ad3, line: 0xf3f2ee, band: null, ink: '#ffffff', col: 0x1b8ad3, round: 0, hoop: 0xb4b8bc, bin: 0x1b8ad3,
@@ -64,13 +65,13 @@ const board = ( st, auto ) => canvasTex( 'b' + st.name + ( auto ? 'a' : '' ), 25
 	const P = st.pylon, rows = P.fuels.length + ( P.panel ? 1.3 : 0 ) + ( auto ? 0.7 : 0 ), rh = Math.min( 124, 500 / rows );
 	g.fillStyle = hex( P.body ); g.fillRect( 0, 0, 256, 512 );
 	let y = 8;
-	for ( const [ n, p, tile, ink ] of P.fuels ) {
+	for ( const [ n, tile, ink ] of P.fuels ) {
 
 		g.fillStyle = '#15161a'; g.fillRect( 10, y, 236, rh - 10 );
 		g.fillStyle = tile; g.fillRect( 18, y + 8, 74, rh - 26 ); g.strokeStyle = '#f3f2ee'; g.lineWidth = 2; g.strokeRect( 18, y + 8, 74, rh - 26 );
 		g.fillStyle = ink; g.font = `700 ${n.length > 2 ? 30 : 46}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText( n, 55, y + rh / 2 - 4 );
 		g.fillStyle = '#1d0806'; g.fillRect( 102, y + 12, 136, rh - 34 );
-		g.fillStyle = P.digit; g.font = '700 54px "Courier New", monospace'; g.fillText( p, 170, y + rh / 2 - 3, 126 );
+		g.fillStyle = P.digit; g.font = '700 54px "Courier New", monospace'; g.fillText( priceOf( st.name, n ), 170, y + rh / 2 - 3, 126 );
 		y += rh;
 
 	}
