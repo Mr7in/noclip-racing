@@ -129,8 +129,9 @@ const DEFS = {
 		stripe: null, rim: 0xe8e8e8, spokes: 5, extras: [ 'lip' ], exhaust: [ [ - 0.43, 0.27 ] ],
 		lights: { front: 'rect', rear: 'wide' },
 	},
+	// paints of the R34 GT-R: Bayside Blue (the model's), Athlete Silver, white, black, Midnight Purple, Millennium Jade
 	r34: {
-		name: 'Skyline GT-R R34', fixed: true, colors: [ 0x1248a6 ], accent: 0x111111,
+		name: 'Skyline GT-R R34', colors: [ 0x1248a6, 0xb9bcc0, 0xf1f1ee, 0x0d0e12, 0x2c1a4a, 0x7f8c7c ], accent: 0x111111,
 		zR: - 2.47, zF: 2.17, axle: [ 1.2, - 1.465 ], track: 0.737, tyreR: 0.33, archR: 0.42, sill: 0.15,
 		belt: [ [ - 2.47, 0.84 ], [ - 2.3, 0.96 ], [ - 1.6, 0.98 ], [ 0.8, 0.93 ], [ 1.6, 0.82 ], [ 2.1, 0.74 ], [ 2.17, 0.6 ] ],
 		hw: [ [ - 2.47, 0.78 ], [ - 2.3, 0.88 ], [ - 1.4, 0.92 ], [ 0.7, 0.9 ], [ 1.4, 0.92 ], [ 2.05, 0.86 ], [ 2.17, 0.76 ] ],
@@ -336,6 +337,8 @@ const PLATES = { rally: { f: [ 0.47, 1.882 ], r: [ 0.37, - 2.369, 0, 0.093 ] }, 
 	// the Tommi Makinen Edition carries its front plate on a pad off to the left of the bumper (third number: x)
 	evo: { f: [ 0.368, 1.896, 0.37, 0.074 ], r: [ 0.55, - 2.422, 0, - 0.163 ] }, zx: { f: [ 0.36, 2.006, 0, - 0.09 ], r: [ 0.42, - 2.304, 0, 0.029 ] }, // the 300ZX's rear recess is cut for a short US plate: the EU plate sits over it
 	// XP cars, read off orthographic front and rear views with a 5 cm grid and ray-cast depth (Dec 2026)
+	// the R34's rear recess is cut for a short Japanese plate: the EU plate sits over it, low enough to leave the reversing lamps free
+	r34: { f: [ 0.505, 2.174, 0, 0 ], r: [ 0.465, - 2.447, 0, 0 ] },
 	omega: { f: [ 0.4, 2.17, 0, 0.06 ], r: [ 0.735, - 2.347, 0, - 0.02 ] }, saab900: { f: [ 0.4, 2.042, 0, 0 ], r: [ 0.57, - 2.503, 0, 0 ] },
 	golf4: { f: [ 0.45, 1.897, 0, - 0.138 ], r: [ 0.4, - 2.197, 0, 0.221 ] }, golf2: { f: [ 0.43, 1.752, 0, - 0.012 ], r: [ 0.83, - 2.129, 0, 0.301 ] }, m3e36: { f: [ 0.34, 2.041, 0, 0.121 ], r: [ 0.758, - 2.242, 0, 0.102 ] }, rs2: { f: [ 0.43, 2.008, 0, - 0.014 ], r: [ 0.38, - 2.446, 0, - 0.109 ] },
 	m5e39: { f: [ 0.39, 2.239, 0, 0.035 ], r: [ 0.61, - 2.463, 0, 0.307 ] }, supra: { f: [ 0.41, 2.11, 0, 0.241 ], r: [ 0.565, - 2.308, 0, - 0.015 ] }, fiesta: { f: [ 0.53, 1.809 ], r: [ 0.756, - 2.007, 0, 0.074 ] } };

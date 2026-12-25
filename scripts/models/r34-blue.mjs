@@ -15,7 +15,7 @@ for ( const [ re, col ] of [ [ /1999Paint_Material1$/, [ ...BLUE.map( lin ), 1 ]
 	if ( ! m ) throw new Error( 'no material ' + re );
 	const t = m.getBaseColorTexture();
 	m.setBaseColorTexture( null ); // the plate's (the film's name, multiplied by black: never seen) goes too
-	if ( col ) m.setBaseColorFactor( col );
+	if ( col ) m.setBaseColorFactor( col ).setName( 'paint' ); // the name the game repaints (car.js)
 	if ( t && t.listParents().every( p => p.propertyType === 'Root' ) ) t.dispose();
 
 }
@@ -26,7 +26,7 @@ for ( const [ re, col ] of [ [ /1999Paint_Material1$/, [ ...BLUE.map( lin ), 1 ]
 const EDGE = Math.cos( 32 * Math.PI / 180 ), STEP = 0.012, SIG = + process.env.SIG || 0.03, R = SIG * 2.2, LENGTH = 4.64;
 for ( const mesh of root.listMeshes() ) for ( const p of mesh.listPrimitives() ) {
 
-	if ( ! /1999Paint_Material1$/.test( p.getMaterial().getName() ) ) continue;
+	if ( p.getMaterial().getName() !== 'paint' ) continue;
 	const P = p.getAttribute( 'POSITION' ), N = p.getAttribute( 'NORMAL' ), I = p.getIndices().getArray(), n = P.getCount();
 	const lo = P.getMinNormalized( [] ), k0 = LENGTH / Math.max( ...P.getMaxNormalized( [] ).map( ( m, k ) => m - lo[ k ] ) ); // metres
 	const V = Array.from( { length: n }, ( _, i ) => P.getElement( i, [] ).map( ( x, k ) => ( x - lo[ k ] ) * k0 ) ), own = V.map( () => [ 0, 0, 0 ] );

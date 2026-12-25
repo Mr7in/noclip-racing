@@ -31,7 +31,7 @@ paths:
   offer with the button comes when the run is over. It waits for the badge bar / level-up (`ulWait`). In a race the level-up is a
   slim row under the timer (`#lvlup.mini`) and the badge bar moves under the timer too. Keep new in-drive notices in that row.
 - Minimap: unfound badges within 300 m (`mini.tokens`). Big map: badges still to find per district (`DISTRICTS`, nearest centre).
-- The four badge cars are `fixed` in car.js DEFS: livery and wheels exactly as the model came, so the garage hides colour, rims and
+- The badge cars (not the Skyline since 25 Dec 2026) are `fixed` in car.js DEFS: livery and wheels exactly as the model came, so the garage hides colour, rims and
   plate for them (#v-garage.fixed, body.carfixed for the pause menu) and they carry no Estonian plate.
 - Models: scripts/models/build-cars.mjs (raw files are Martin's Downloads: tr-celica_wrc.glb, tr-r34_brian.glb, tr-gryaris_wrc.glb,
   tr-f40_lbworks.glb). New options there: `wheelMat` (wheel parts by material), `wheel( label, material )`, `drop` as a function,
@@ -700,6 +700,8 @@ paths:
   the published r34.glb (after build-cars.mjs, once): the livery texture off the paint material, plain 0x1248a6, the film's plate texture gone.
 - The stripes and decals are cut INTO the panels (nothing lies under them): do not delete them, the body gets holes. Their normals were
   crooked at the cuts and read as dents in one colour, so the script reads the paint's normals off the surface again (sigma 3 cm, 32 degrees).
-- Still `fixed` (no paint choice, no Estonian plate), wheels, wing and body kit as before. DEFS colour, car-info text, icon redone.
+- No longer `fixed` (Martin, same evening): its paint material is named `paint`, six factory paints in the garage (Bayside Blue first), and
+  it carries Estonian plates (PLATES r34; the rear one low, over the short Japanese recess, clear of the reversing lamps).
+  Wheels, wing and body kit as before. car-info text, icon redone.
 - public/loading/vabaduse(.webp, -s.webp) and og.jpg showed the silver car: the same picture with the paint recoloured, the printed areas
   filled from a render of the game's model through the matched camera. The 2688 px original on Martin's computer is still silver.
