@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { widthFn, reachesDeck, deckRim, bankHeight, yardHeight, nearJunction, footLevel } from '../src/road-profile.js';
+import { widthFn, reachesDeck, deckRim, footBeside, bankHeight, yardHeight, nearJunction, footLevel } from '../src/road-profile.js';
 import { rollLanes } from './health/roll-lanes.js';
 
 import yard from '../src/ulemiste-yard.json' with { type: 'json' };
@@ -75,5 +75,15 @@ assert.equal(nearJunction(junctions,25,0,1.5,0),false);
 	assert.ok( Number.isNaN( deckRim( V, null, N, 5.4, 5.5, 6.5 ) ), 'the street below' );
 	assert.ok( Number.isNaN( deckRim( V, null, N, 5.4, 5.5, undefined ) ), 'things laid along a road' );
 	foot.fill( 1 ); assert.ok( Number.isNaN( deckRim( V, foot, N, 5.4, 5.5, 12.4 ) ), 'a footbridge' );
+
+}
+
+// a footway's own bridge beside a road's: the car deck keeps its cells, a street on the ground too, a footbridge high over a road stays
+{
+
+	const V = Float32Array.from( [ 24.8, 10, 23.4, 24 ] ), foot = Uint8Array.from( [ 1, 1, 1, 1 ] );
+	assert.equal( footBeside( V, foot, Float32Array.from( [ 25.8, NaN, NaN, 17 ] ), Float32Array.from( [ NaN, 4, 25.4, NaN ] ) ), 2 );
+	assert.ok( Math.abs( V[ 0 ] - 25.8 ) < 1e-5 && V[ 1 ] === 10 && Number.isNaN( V[ 2 ] ) && V[ 3 ] === 24 );
+	assert.deepEqual( [ ...foot ], [ 0, 1, 0, 1 ] );
 
 }

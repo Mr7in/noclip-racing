@@ -3,7 +3,7 @@ import YARD from './ulemiste-yard.json';
 import { ribbonMask, inMask, fullMask } from './ribbons.js';
 import { AreaGrid, layOnGrid } from './area-grid.js';
 import { markOf, lips, lipsSteps, relay } from './relay.js';
-import { widthFn, reachesDeck, overDeck, deckRim, bankHeight, yardHeight, nearJunction, footLevel } from './road-profile.js';
+import { widthFn, reachesDeck, overDeck, deckRim, footBeside, bankHeight, yardHeight, nearJunction, footLevel } from './road-profile.js';
 import { blendForks, forkWays, PAD } from './forks.js';
 import { rimSeeds, clearOf } from './rim-seeds.js';
 import { quayLevel, onClimb } from './quay-level.js';
@@ -2898,8 +2898,10 @@ export class Roads {
 
 		for ( let k = 0; k < J.length; k += JS ) fillSeg( J[ k ], J[ k + 1 ], J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, 1, LEVEL[ J[ k + 4 ] ], J[ k + 3 ], J[ k + 3 ] );
 		// footbridges
+		const carDeck = d.d?.length && LV[ 1 ] ? LV[ 1 ].slice() : null;
 		if ( d.d?.length ) foot = new Uint8Array( N * N );
 		for ( const [ , width, , , flat ] of d.d || [] ) for ( let k = 0; k + 5 < flat.length; k += 3 ) fillSeg( flat[ k ], flat[ k + 1 ], flat[ k + 3 ], flat[ k + 4 ], width / 2 + 0.3, 0, 1, flat[ k + 2 ], flat[ k + 5 ], null, true );
+		if ( foot && LV[ 1 ] ) footBeside( LV[ 1 ], foot, carDeck, LV[ 0 ] ); // (a footway mapped as a bridge of its own beside a car deck never lies in its lanes)
 		pedLevels( d, LV, level, cell, ox, oz, N, W, TC );
 
 		// nearly parallel streets lying over each other (forks, slip lanes, twin carriageways): one surface that runs over from one to the other (forks.js)

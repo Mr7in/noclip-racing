@@ -91,6 +91,10 @@ Not a source for an agent: Google Street View and Maps (Google's terms; claude/r
   parapet, which stops the body and not the outer wheels. A wheel past it stood on the street 6..9 m below: the car rolled 60 degrees against the parapet, flew and stuck.
   Only edge drives see it. `deckRim` (road-profile.js, called by `driveY`): a cell's width round a car deck carries a wheel at the deck's level. Physics only.
   Before -> after, stuck / air: 13285,-5283 10 / 60 -> 0 / 0; 10062,3172 6 / 13 -> 0 / 0; -5462,13555 2 / 13 -> 0 / 0; 2133,8967 2 / 6 -> 0 / 0.
+- **A footway mapped as a bridge of its own took the car deck's outer lane** (25 Dec 2026): OSM draws the footway beside a road bridge as a second bridge; its cells won
+  there (nearer axis) and it is eased down to the bank at its ends, so the lane's edge dropped 0.6..2.1 m at the deck's end. `footBeside` (road-profile.js): within 3 m of a car
+  deck, or up to 3 m under a ground street, the car's surface stays. -25087,4950 fell 5 / air 12 -> 0 / 0; -13102,31564 air 9 -> 0; -11339,6487 air 9 -> 1. Physics only: the drawn
+  footway still sags beside the deck there (scripts/levels/foot-levels.py is its tool).
 - A parapet's end inside the lane (article 3). The centre line drive did not see it: article 11.
 - The raster's edge before a wall (article 6): on main, 0.4 m off the middle of the old ramp gave a flight of 0.2..1.4 s every 10..20 m.
 - Still open, and not this place's: with the rest fixed a car that scrapes along a railing at speed still hops now and then (0.2..0.5 s). No wheel

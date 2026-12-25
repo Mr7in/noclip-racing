@@ -46,6 +46,25 @@ export function deckRim( V, foot, N, fx, fy, yRef ) {
 
 }
 
+// A footway that OSM maps as a bridge of its own beside a road's (25 Dec 2026): its cells took the car deck's outer lane (the nearer axis wins), and it is eased
+// down to the bank at its ends, so the lane's edge dropped 0.6..2.1 m at the deck's end and threw the car on five bridges of the west and the ring road.
+// Where the car deck lies within 3 m of it, or a street on the ground up to 3 m over it, that carries the car. A footbridge high over a road keeps its cells.
+// V deck cells after the footbridges, car the same before them (null: no car deck here), road the ground streets' cells
+export function footBeside( V, foot, car, road ) {
+
+	let n = 0;
+	for ( let k = 0; k < V.length; k ++ ) {
+
+		if ( ! foot[ k ] ) continue;
+		const c = car ? car[ k ] : NaN, r = road ? road[ k ] : NaN;
+		if ( Math.abs( c - V[ k ] ) < 3 ) { V[ k ] = c; foot[ k ] = 0; n ++; }
+		else if ( r - V[ k ] > 0.1 && r - V[ k ] < 3 ) { V[ k ] = NaN; foot[ k ] = 0; n ++; }
+
+	}
+	return n;
+
+}
+
 // Pirita, north bank. Along and across the path between the two surveyed
 // points. The smoothed hillside contains the high road even before spreading.
 // Cap the off-road surface at the path and taper back into the existing bank.
