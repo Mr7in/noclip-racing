@@ -40,6 +40,12 @@ Most cars now settle between 26 and 42 degrees and carry speed out of the corner
 
 The first version was too tidy. On a keyboard, after a handbrake turn, the slide died as soon as the steering key was released. That had been the driver's complaint a week earlier. Now a slide started with the handbrake runs on for a moment, and an ordinary bend does not.
 
+## The next evening
+
+> Added on 26 December.
+
+The driver came back with one manoeuvre: handbrake, turn, release, full throttle, wheel held into the bend. In the weaker cars the slide faded from 33 degrees to 16 while he was still asking for it. The front tyres now gave away too much. They give up to 15 % today, less in two cars, and a slide started with the handbrake lasts until the driver lifts or steers out of it. In six kinds of entry, no car falls under 20 degrees.
+
 ## Still open
 
 The most powerful cars no longer turn a tight doughnut from a standstill. They gather speed in a widening slide instead. All of this was measured on flat asphalt by a script. Whether it is fun is for the thumb to say.

@@ -302,12 +302,23 @@ paths:
 - Martin (pad and keys): on full throttle the tail is on ice and the front grips like mad. Measured: 1.2 g of side grip in front, 0.25..0.75 g
   behind; from 60 km/h, stick 0.4, throttle flat, eleven of sixteen rear-drive cars went round. The throttle cut the rear grip three times over.
 - All in `AM.cls.rwd` (drive.js; each field is explained there), rear drive only: `keep`, `power` / `ask`, `spin` / `spinA`, `front`, `hold` /
-  `holdA` (damps only the growth of the angle: no push back, no wheel that turns by itself), `dV` / `dW` / `low` (donut), `keyRun`.
-  `spec.slide { }` in vehicle.js overrides them for one car: porsche, vandura, nvision74, roadster.
-- `keyRun`: on keys a slide the HANDBRAKE started runs on ~1.4 s with the key let go, then fades over as long again. A plain key tap
-  does not get it, or the car could not be got straight (drive-test, arcade, "keys, flat out").
+  `holdA` (damps only the growth of the angle: no push back, no wheel that turns by itself), `dV` / `dW` / `low` (donut).
+  `spec.slide { }` in vehicle.js overrides them for one car: porsche, f40, vandura, nvision74, roadster.
 - `node scripts/power-drift-test.mjs` (in npm test): nobody goes round; most cars sit at 26..42 deg, the Roadster up to 47; let go, straight in
   under 2.5 s. `MODEL=arcade drive-test` keeps two misses: golf2 0-100 with TC (old), the Roadster's handbrake turn 100 deg (must be over 100).
 - From a standstill with full lock Porsche, F40, F1, Roadster and N Vision gather speed in a widening power slide instead of a tight donut
   (45..60 deg/s); the others 80..117 deg/s.
 - PI rebuilt (at most +16, no car changed class), pi-parts too. Not driven by hand; flat asphalt only.
+
+## After the handbrake the slide holds until the driver ends it (26 Dec 2026)
+- Martin: handbrake, turn, handbrake off, throttle flat: the car is dragged out of the power drift and drives straight, "like a strong traction control".
+  Asked, he said: rear drive (weak and strong), the wheel HELD INTO the bend, the nose is drawn to where the car is going, and it must last
+  "until I finish it myself" (lift, or steer out).
+- Measured: M3 E30, pad held in: 33 deg fell to 16..19. Cause: `front` 0.4 of the night before; the front tyres gave way so far that nothing
+  held the angle. Now `front` 0.15 (porsche 0, f40 0.05), `push` x 1.35 (or the held slide bled its speed).
+- Keys: a slide the handbrake started (`k.hbSlide`) keeps its wheelspin and gets no pull straight while the throttle is down, key held or not. It ends on a
+  lift or after `keyOut` 0.15 s of the other key. A plain key tap never gets it (drive-test, "keys, flat out").
+- The wheelie (cuda, vandura) is off in a slide or with the wheel turned (arcade): the lifted nose put them straight at once.
+- power-drift-test holds it: least angle 1..4 s after the handbrake over 20 deg in six entries (60 / 80 / 110 km/h, pad and keys), out in
+  under 2 s. Measured 24..44 deg. With the wheel let go on the PAD a weak car still comes straight in 3..4 s (not what he asked about).
+- A strong car on a flat throttle needs full opposite lock to come out on the pad; lifting is the quick way (1..1.5 s).

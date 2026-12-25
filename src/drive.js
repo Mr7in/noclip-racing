@@ -111,8 +111,8 @@ export const AM = {
 		// keep: side grip a spinning rear tyre keeps (AM.spinKeep for the others); spinA: share of the wheelspin allowance taken
 		// back as the angle grows; front: front side grip given up in a slide on the throttle; hold: 1/s, damps only the GROWTH of
 		// the angle, from holdA[ 0 ] rad, in full at [ 1 ] (it never pushes the nose back and never steers); dV, dW (m/s): the
-		// donut is on under dV - dW and gone at dV; low: the grip given up while turning tight at walking pace (lowK); keyRun: below. spec.slide { } overrides any of them for one car.
-		rwd: { power: 0.5, ask: 0.35, rear: 1, spin: 0.45, donut: 2.2, dBite: 2600, dSide: 0.6, keep: 0.72, spinA: 0.5, front: 0.4, hold: 14, holdA: [ 0.35, 0.8 ], dV: 8, dW: 4, low: 1.75, keyRun: 1.4 },
+		// donut is on under dV - dW and gone at dV; low: the grip given up while turning tight at walking pace (lowK); keyOut: below; push: x AM.push. spec.slide { } overrides any of them for one car.
+		rwd: { power: 0.5, ask: 0.35, rear: 1, spin: 0.45, donut: 2.2, dBite: 2600, dSide: 0.6, keep: 0.72, spinA: 0.5, front: 0.15, hold: 14, holdA: [ 0.35, 0.8 ], dV: 8, dW: 4, low: 1.75, keyOut: 0.15, push: 1.35 },
 		fwd: { power: 0, ask: 0, rear: 1, spin: 0.4, donut: 0.4 },
 		awd: { power: 0.3, ask: 0, rear: 1.05, spin: 0.3, donut: 0.6 },
 	},
@@ -412,11 +412,12 @@ export function driveStep( sim, J, dt, inp ) {
 	// A tyre spinning far past its peak has almost no side grip left, so with the throttle held flat (a key is all or
 	// nothing) the tail stayed out for good and the car could not be driven straight. So how much spin is allowed follows
 	// what the driver asks for: steering held = a power slide, steering let go = the tyres bite again and the car straightens.
-	// keys, a slide with the key let go (AC.keyRun s): it runs on for that long on the throttle, then fades over as long again and
-	// the car comes straight (keys are all or nothing: held for good, it could not be got straight)
-	// Only a slide the handbrake started: a key tapped in a plain bend must not hang on.
-	if ( v.handT > 0.5 ) k.hbSlide = true; else if ( v.drift === 0 ) k.hbSlide = false;
-	const run = ARC && AC.keyRun && k.hbSlide && inp.analog === false ? clamp( 2 - ( k.keyIdle || 0 ) / AC.keyRun, 0, 1 ) : 0;
+	// a slide the handbrake started goes on until the driver ends it: lifts, or steers against it (Martin, 26 Dec 2026: "until I
+	// finish it myself"). On keys that means with the key let go too: a tap the other way (AC.keyOut s) hands the car back to the
+	// pull that puts it straight. A key tapped in a plain bend never gets it, or the car could not be got straight.
+	if ( v.handT > 0.5 ) { k.hbSlide = true; k.outT = 0; } else if ( v.drift === 0 || throttle < 0.3 ) k.hbSlide = false;
+	if ( k.hbSlide && v.handT === 0 && inp.steer * sig < - 0.01 && Math.abs( inp.steer ) > 0.3 ) { k.outT += dt; if ( k.outT > ( AC && AC.keyOut || 9 ) ) k.hbSlide = false; }
+	const run = ARC && AC.keyOut && k.hbSlide && inp.analog === false ? 1 : 0;
 	const ask = Math.max( Math.abs( inp.steer ), v.handT, ARC ? v.drift * ( inp.analog !== false ? 1 : Math.max( DTUNE.spin, run ) ) : 0 ); // arcade: a slide that is on stays on
 	k.ask += clamp( ask - k.ask, - dt / 0.35, dt / 0.12 );
 	const aK = clamp( ( a - 0.25 ) / 0.5, 0, 1 ); // how deep in a slide: 0 at 14 deg, 1 at 43
@@ -763,7 +764,7 @@ export function driveStep( sim, J, dt, inp ) {
 		if ( gr > 0 ) T -= Iy0( v ) * AC.hold * gr * clamp( ( a - AC.holdA[ 0 ] ) / ( AC.holdA[ 1 ] - AC.holdA[ 0 ] ), 0, 1 ) * Math.sign( sig );
 		sim.tv.Set( up.x * T, up.y * T, up.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
 		const hc = hk0 * DTUNE.carry, kc = AM.carry * hc * ( 0.3 + 0.7 * fwdIn ) * act;
-		const Fl = clamp( - m * kc * vL, - m * AM.carryMax * hc, m * AM.carryMax * hc ), Fp = m * AM.push * DTUNE.push * fwdIn * act * ( v.gear > 0 ? v.shiftT > 0 ? 1 : k.clutch : 0 ); // (no push with the clutch out: nothing drives the car then)
+		const Fl = clamp( - m * kc * vL, - m * AM.carryMax * hc, m * AM.carryMax * hc ), Fp = m * AM.push * DTUNE.push * ( AC.push || 1 ) * fwdIn * act * ( v.gear > 0 ? v.shiftT > 0 ? 1 : k.clutch : 0 ); // (no push with the clutch out: nothing drives the car then)
 		sim.tv.Set( left.x * Fl + fwd.x * Fp, left.y * Fl + fwd.y * Fp, left.z * Fl + fwd.z * Fp );
 		bi.AddForce( id, sim.tv, J.EActivation_Activate );
 
@@ -868,11 +869,11 @@ export function driveStep( sim, J, dt, inp ) {
 	// Flat out off the line in first or second the nose comes up and the front wheels leave the road, as a drag-strip Hemi
 	// does. Our own lift, not Jolt's: a road car's tyres cannot lift the nose by themselves. It holds the body at a pitch
 	// (PD on the angle with the weight on the front axle as feed-forward), the higher the harder the rear tyres pull; it fades
-	// with speed (gone by 95 km/h), drops at every shift (the clutch is out) and never pushes the nose down.
+	// with speed (gone by 95 km/h), drops at every shift (the clutch is out) and in a slide (the nose up put the car straight after the handbrake) and never pushes the nose down.
 	if ( spec.wheelie ) {
 
 		const rearOn = W[ 2 ].contact && W[ 3 ].contact, kmh = vF * 3.6;
-		const go = rearOn && v.gear >= 1 && v.gear <= 2 && throttle > 0.9 && k.clutch > 0.9 && ! hand && vF > - 0.5 && kmh < 95;
+		const go = rearOn && v.gear >= 1 && v.gear <= 2 && throttle > 0.9 && k.clutch > 0.9 && ! hand && ( ! ARC || v.drift < 0.2 && Math.abs( inp.steer ) < 0.4 ) && vF > - 0.5 && kmh < 95;
 		const fade = clamp( ( 95 - kmh ) / 45, 0, 1 ) * k.tcK;
 		v.wheelieK = go ? Math.min( fade, ( v.wheelieK || 0 ) + dt / 0.35 ) : Math.max( 0, ( v.wheelieK || 0 ) - dt / 0.3 );
 		if ( v.wheelieK > 0 ) {
