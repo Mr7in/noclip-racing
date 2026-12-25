@@ -142,3 +142,16 @@ paths:
 - Still as it was: outside the harbour zones a quay is a bank of the 5 m terrain sloping into the water, lawn green where the ground class says so
   (Kakumäe's moles, Pirita). Vertical quay walls there want zones in build-harbour.py without a flat zone (the script levels everything within 300 m of
   the water when a zone has no `FLAT` polygon: give it a switch first).
+
+## Kopli's south end and Meeruse harbour are in the game (Martin, 25 Dec 2026)
+- Martin, with a picture of the big map: take the left-out bits in, the harbour quays and the little piece of land. The border ran through both Kopli piers' heads and cut Meeruse harbour off
+  (x -4100..-3700, z -1660..-1430). scripts/area.json: three corners moved out to sea (before it: area-2026-12-23.json). No map build: streets, houses and ground were there already (KEEP, 600 m past the border).
+  Only one unnamed service way came in, so the nav graph is as it was.
+- build-harbour.py: zone `kopli` runs to N 6590250, new zone `meeruse`. **Always build them together: `ONLY=kopli,meeruse`** (sheets E 536..538, N 6590..6592); they share street chunks (merged now) and a terrain tile.
+  A run of the unchanged script gave today's file byte for byte, so the rest of harbour.json is untouched.
+- New in the script: `HAND_WATER` / `HAND_LAND` (quay corners read by eye off the 10 cm photo: Bekker's berth, Meeruse; a ship alongside had read as holes and islands), `LEVEL_RIM` (a water node touching the
+  quay takes its height, as quay-lidar.py does: without it the edge sloped to 0.3..1.2 m and showed teeth), long straights cut 4 m from their corners.
+- src/harbour.js: a piece of edge ending at a corner took its normal from one side only and lost its wall (a 100 m quay without one); the neighbours come from the whole edge now, in every harbour.
+- public/walls: Bekker's quay edge (537750_6590750, 537750_6591000) taken out: the lidar wall stood 6 m inside the real edge. A new build-walls.py run would bring it back.
+- Checked: steps.py two squares 0 places; lanes.py -4125,-1875 0 (-3375,-1125 is 'incomplete' with and without this change); the car stands on both quays and on four pier heads, one keyboard drive down Meeruse's
+  breakwater. Not checked: a real GPU, a phone, frame cost. Not there: ships in Meeruse, the gravel heaps. A click on the big map still lands on the nearest named street, not on the quay.
