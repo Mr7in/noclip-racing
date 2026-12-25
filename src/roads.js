@@ -541,6 +541,8 @@ function wayMoves( d ) {
 		const f = w[ 7 ], o = f.slice(), n = f.length / 2, wide = () => { const F = widthFn( w ), W0 = w[ 1 ]; let s = ( w[ 11 ] && w[ 11 ][ 1 ] ) || 0; return Array.from( { length: n }, ( _, i ) => { if ( i ) s += Math.hypot( o[ 2 * i ] - o[ 2 * i - 2 ], o[ 2 * i + 1 ] - o[ 2 * i - 1 ] ); return ( F ? F( s ) : W0 ) / 2; } ); };
 		const H0 = wide(), ys = Array.isArray( w[ 9 ] ) ? w[ 9 ] : [];
 		if ( m.w ) { w[ 1 ] = m.w; const X = w[ 11 ]; if ( Array.isArray( X ) ) for ( const k of [ 4, 8 ] ) if ( X[ k ] > m.w ) X[ k ] = m.w; }
+		// `w0`: the width at the way's first point, where the map tapers it to a narrower deck's carriageway but the deck's slab is wider (viaducts.md article 3)
+		if ( m.w0 && Array.isArray( w[ 11 ] ) && ! ( w[ 11 ][ 1 ] > 0 ) ) w[ 11 ][ 4 ] = m.w0;
 		const H1 = wide();
 		for ( let i = 0; i < n; i ++ ) {
 
@@ -3963,7 +3965,8 @@ export class Roads {
 					if ( walkNear( ( pts[ k ][ 0 ] + pts[ k + 1 ][ 0 ] ) / 2 + dz / l * o, ( pts[ k ][ 1 ] + pts[ k + 1 ][ 1 ] ) / 2 - dx / l * o, ( e - hw ) / 2 + 1 ) ) walkIn ++;
 
 				}
-				if ( room > 1.1 && ! isJoined && ( ( ! open && width >= 6 && room < 3.4 ) || walkIn > ( pts.length - 1 ) * 0.5 ) ) {
+				// (25 Dec 2026) Haabersti's two-way deck: its ramp is asphalt from wall to wall, a footway on a kerb ended in the ramp's lanes
+				if ( room > 1.1 && ! isJoined && ! STEEL_DECKS.some( b => mid[ 0 ] > b[ 0 ] && mid[ 0 ] < b[ 2 ] && mid[ 1 ] > b[ 1 ] && mid[ 1 ] < b[ 3 ] ) && ( ( ! open && width >= 6 && room < 3.4 ) || walkIn > ( pts.length - 1 ) * 0.5 ) ) {
 
 					// a wide band with a mapped walk in it: the hard shoulder first, then the walk (3.8 m or so) up to the parapet
 					const wl = X ? X[ side > 0 ? 4 : 5 ] || 0 : 0, h0 = wl - 1.9 > hw + 0.9 ? wl - 1.9 : hw;
