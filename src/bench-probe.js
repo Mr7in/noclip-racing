@@ -74,7 +74,7 @@ export class Probe {
 		const gl = R.getContext(), wrap = ( name, fn ) => { const f = gl[ name ]; if ( typeof f !== 'function' ) return; gl[ name ] = function () { try { fn.apply( null, arguments ); } catch { /* */ } return f.apply( this, arguments ); }; this.undo.push( () => { delete gl[ name ]; } ); };
 		const size = a => a && a.byteLength !== undefined ? a.byteLength : a && a.width ? a.width * a.height * 4 : typeof a === 'number' ? a : 0;
 		wrap( 'bufferData', ( t, d ) => { P.buf += size( d ); } );
-		wrap( 'bufferSubData', ( t, o, d ) => { P.buf += size( d ); } );
+		wrap( 'bufferSubData', ( t, o, d, so, len ) => { P.buf += len ? len * ( d.BYTES_PER_ELEMENT || 1 ) : size( d ); } ); // (three.js sends a part of a big array as the whole array with a start and a length: the first count read 65 MB for a few kB)
 		wrap( 'texImage2D', function () { const a = arguments; P.tex += a.length >= 9 ? a[ 3 ] * a[ 4 ] * 4 : size( a[ 5 ] ); } );
 		wrap( 'texSubImage2D', function () { const a = arguments; P.tex += a.length >= 9 ? a[ 4 ] * a[ 5 ] * 4 : size( a[ 6 ] ); } );
 		wrap( 'texStorage2D', ( t, l, f, w, h ) => { P.tex += 0 * w * h; } );

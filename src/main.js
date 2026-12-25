@@ -372,6 +372,13 @@ const gapSeen = { ms: 0, at: 0 }; // the last long gap between two frames, for t
 // picture standing, a dozen times in the long benchmark drive (of 94 programs made in one run, some 60 had existed before). One more use is
 // counted on every program as it is made, so its count never falls to nothing. Their number is bounded by the kinds of material in the game.
 { const arr = renderer.info.programs; if ( arr ) { const push = arr.push; arr.push = function ( p ) { if ( p && p.usedTimes > 0 ) p.usedTimes ++; return push.apply( this, arguments ); }; } }
+// A change of level makes every program anew (another target, shadows): the ones no material uses any more would stay for good. They go then.
+function dropIdlePrograms() {
+
+	const arr = renderer.info.programs; if ( ! arr ) return;
+	for ( let i = arr.length - 1; i >= 0; i -- ) { const p = arr[ i ]; if ( p.usedTimes === 1 ) { p.usedTimes = 0; arr[ i ] = arr[ arr.length - 1 ]; arr.pop(); try { p.destroy(); } catch { /* */ } } } // (as three.js releaseProgram does)
+
+}
 const texBytes = canvasAsBytes( renderer ); // canvases to sRGB textures as bytes on Direct3D (src/tex-bytes.js: 50..800 ms a canvas in the graphics process otherwise)
 const gpuTimer = new GpuTimer( renderer.getContext() );
 // The graphics context can go (24 Dec 2026, Martin's desktop, RTX 4060 at 5120 x 1305, twice at the start of the long benchmark: a white picture with
@@ -8956,6 +8963,8 @@ const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || trolliKeepOut( x
 function applyDetail() {
 
 	forgetWarm(); // (the benchmark and the settings come here without setTier)
+	if ( applyDetail.was !== undefined && applyDetail.was !== S.detail ) dropIdlePrograms();
+	applyDetail.was = S.detail;
 	warmPost();
 	warmDepth(); // (a level with shadows after one without: the shadow pass's programs, before a caster needs them)
 	// A new level is new programs for every material (another target, shadows on or off). What is in view links on the next frame, which a change
