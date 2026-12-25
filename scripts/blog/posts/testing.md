@@ -20,14 +20,9 @@ The headline number is jumps per 100 km of lane inside the city. It started at 5
 
 The checks once said a big junction was clean while the car was plainly being thrown into the air there. They measured the surface. They did not measure driving. So the test became the game's own car, driving every lane of every bridge and every street under one:
 
-| Bridges and viaducts, first run | |
-|---|---|
-| Places | 133 |
-| Drives | 1,261 |
-| Places with no fault at all | 74 |
-| Car got stuck | 23 times |
-| Car left the road | 6 times |
-| Car flew | 80 times |
+{{ui Bars {"unit":"","sets":[{"tab":"Bridges, first run","rows":[["Places driven",133],["No fault at all",74]]},{"tab":"What went wrong","rows":[["Car flew",80],["Car got stuck",23],["Car left the road",6]]}]}}}
+
+That was 1,261 drives in all.
 
 Two of the places turned out to be faults of the test itself. That happens often enough that a new detector is first run against old, known bugs. If it cannot find a bug we put back on purpose, it does not count.
 

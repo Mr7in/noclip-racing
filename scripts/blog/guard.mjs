@@ -24,8 +24,9 @@ export const RULES = [
 const clean = t => t.replace( /(src|href)="\/(blog|fonts|favicon)[^"]*"/g, '' ).replace( /https:\/\/tallinn\.racing\/blog[^\s"<)]*/g, '' );
 export function check( name, text ) {
 
-	const t = clean( text ), out = [];
-	for ( const [ why, re ] of RULES ) { const m = re.exec( t ); if ( m ) out.push( `${name}: ${why}: "${t.slice( Math.max( 0, m.index - 30 ), m.index + m[ 0 ].length + 30 ).replace( /\s+/g, ' ' )}"` ); }
+	const t = clean( text ), out = [], LIB = /(^|\/)ui\.(js|css)$/.test( name ); // ui.js holds React's and Radix's own code: only the names, mail and secret rules are asked of it
+	const ASK = LIB ? RULES.filter( r => /^(the owner|an e-mail|a secret car|accounts)/.test( r[ 0 ] ) ) : RULES;
+	for ( const [ why, re ] of ASK ) { const m = re.exec( t ); if ( m ) out.push( `${name}: ${why}: "${t.slice( Math.max( 0, m.index - 30 ), m.index + m[ 0 ].length + 30 ).replace( /\s+/g, ' ' )}"` ); }
 	return out;
 
 }

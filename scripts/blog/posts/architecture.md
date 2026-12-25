@@ -2,13 +2,15 @@
 title: How a whole city fits in a browser tab
 date: 2026-12-25
 guide: 1
-summary: 1,229 square kilometres of real streets, a physics engine and live multiplayer, with nothing to install. The architecture from the map data to the frame on your screen.
+summary: 1,296 square kilometres of real streets, a physics engine and live multiplayer, with nothing to install. The architecture from the map data to the frame on your screen.
 cover: vabaduse-after
 used: three.js on WebGL 2; Jolt Physics compiled to WebAssembly; Web Workers and AudioWorklet; Cloudflare Workers for hosting, accounts and the live city; Open data from Maa- ja Ruumiamet and OpenStreetMap
 ---
 Open the page, press a key, and you are parked in Kristiine. There is no installer and no game engine underneath in the usual sense. It is JavaScript, one WebAssembly module and a lot of map.
 
-{{figure architecture}}
+{{ui Architecture}}
+
+Pick a moment, or touch a box to see what it does.
 
 ## The map is built once, not on your machine
 

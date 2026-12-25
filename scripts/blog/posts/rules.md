@@ -18,6 +18,10 @@ Speed was never the problem. Agents forget what was decided last week, they trus
 
 An agent may reverse another agent's fix only with evidence: a date, a source, a picture. That rule exists because of a railway viaduct that was read as a level crossing one day and as a viaduct again the next.
 
+## The life of one fault
+
+{{ui Loop}}
+
 ## The constitutions
 
 When the same kind of mistake keeps coming back, we stop fixing it and write down how the thing must be built. We call these constitutions. There are four large ones so far.

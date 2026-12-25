@@ -30,12 +30,7 @@ So the square became the first place built to a written standard:
 
 ## Result
 
-| Freedom Square stretch | Before | After |
-|---|---|---|
-| Laptop, average | 25.7 FPS | 46.9 FPS |
-| Laptop, longest frame | 3,923 ms | 207 ms |
-| Phone, average | 44 FPS | 58.4 FPS |
-| Phone, longest frame | 2,592 ms | 178 ms |
+{{ui Bars {"unit":"ms","sets":[{"tab":"Before","rows":[["Laptop, longest frame",3923],["Phone, longest frame",2592]]},{"tab":"After","rows":[["Laptop, longest frame",207],["Phone, longest frame",178]]}],"note":"Average on this stretch: laptop from 25.7 to 46.9 frames a second, phone from 44 to 58.4."}}}
 
 Over the whole drive the laptop went from 45.1 to 49.4 frames a second. That is better, and still short of 60.
 

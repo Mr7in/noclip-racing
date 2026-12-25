@@ -1,0 +1,4 @@
+{ "name": "tallinn-racing-blog-ui", "private": true, "type": "module",
+  "scripts": { "build": "vite build && vite build --ssr server.tsx" },
+  "dependencies": { "react": "19.3.1", "react-dom": "19.3.1", "radix-ui": "1.9.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "tailwind-merge": "^3.0.0", "lucide-react": "*" },
+  "devDependencies": { "vite": "8.4.0", "@tailwindcss/vite": "4.3.5", "tailwindcss": "4.3.5", "typescript": "*" } }

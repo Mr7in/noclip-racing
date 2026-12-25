@@ -1,0 +1,26 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" important;
+@source "./components"; @source "./parts";
+
+/* shadcn/ui's names for the game's own colours */
+:root { --background:#0d1017; --foreground:#eef0f2; --card:#141922; --card-foreground:#eef0f2; --popover:#1c222d; --popover-foreground:#eef0f2; --primary:#f5b041; --primary-foreground:#14171c; --secondary:#1c222d; --secondary-foreground:#eef0f2;
+	--muted:#1c222d; --muted-foreground:#a8afbb; --accent:#262e3b; --accent-foreground:#eef0f2; --destructive:#e0442e; --border:#2c333e; --input:#2c333e; --ring:#f5b041; --radius:.3rem; }
+@theme inline { --color-background:var(--background); --color-foreground:var(--foreground); --color-card:var(--card); --color-card-foreground:var(--card-foreground); --color-popover:var(--popover); --color-popover-foreground:var(--popover-foreground);
+	--color-primary:var(--primary); --color-primary-foreground:var(--primary-foreground); --color-secondary:var(--secondary); --color-secondary-foreground:var(--secondary-foreground); --color-muted:var(--muted); --color-muted-foreground:var(--muted-foreground);
+	--color-accent:var(--accent); --color-accent-foreground:var(--accent-foreground); --color-destructive:var(--destructive); --color-border:var(--border); --color-input:var(--input); --color-ring:var(--ring);
+	--radius-sm:calc(var(--radius) - 2px); --radius-md:var(--radius); --radius-lg:calc(var(--radius) + 2px); --font-head:'Barlow Condensed', sans-serif;
+	--animate-accordion-down:accordion-down .2s ease-out; --animate-accordion-up:accordion-up .2s ease-out; }
+@keyframes accordion-down { from { height:0; } to { height:var(--radix-accordion-content-height); } }
+@keyframes accordion-up { from { height:var(--radix-accordion-content-height); } to { height:0; } }
+
+/* Tailwind's reset only inside our parts: the articles have their own */
+.ui, .ui *, [data-radix-popper-content-wrapper] * { box-sizing:border-box; border:0 solid var(--border); }
+.ui button { appearance:none; background:none; color:inherit; font:inherit; padding:0; cursor:pointer; text-align:inherit; }
+.ui p, .ui ul, .ui h3, .ui h4 { margin:0; } .ui ul { list-style:none; padding:0; }
+.ui svg text { font-family:'Barlow', sans-serif; }
+.ui { --wide:min(100vw - 2.5rem, 68rem); }
+
+.flow { stroke-dasharray:7 9; animation:flow 1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset:-16; } }
+.area { transition:opacity .5s ease-out; }
+@media (prefers-reduced-motion:reduce) { .flow { animation:none; } .area { transition:none; } }

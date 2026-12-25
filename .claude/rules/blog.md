@@ -27,6 +27,15 @@ Larger = a player sees or feels it, or a number of the tests moved. Not: a singl
 4. `npm run blog`, look at the page, commit posts, pictures and pages together.
 5. An older article that is no longer true gets a line that says so; numbers in it stay as they were on its date.
 
+## The history and the interactive parts (25 Dec 2026; Martin: the whole history from the start, impeccable, shadcn elements, interactive drawings)
+- `scripts/blog/ui`: React + shadcn/ui (components/ui, copied from its registry) and our own parts: History (the day slider with the map that grows), Architecture,
+  Firing, Horizon, Bars, Loop, Growth, Playground. Its own package.json: nothing of it reaches the game. `cd scripts/blog/ui && npm ci && npm run build`, then
+  `npm run blog`; public/blog/ui.js and ui.css are in git. In an article: `{{ui Name {json}}}` on a line of its own (props: parts/<name>.tsx).
+- **After every larger change add a row to `history.json`** (`events`: day, kind, one plain sentence; `days`: the day and its number of commits; `areas` when the
+  map grows, `cars` without the secret ones), then build both.
+- The first state is drawn into the page (dist/ssr), so an article reads without the script. shadcn's colour names are taken in ui.css: blog.css must not use `--muted` and the like.
+- Chapters written later than their date say so in their first line.
+
 ## How it is written
 Plain English for a curious developer. What was wrong, why, what was done, the numbers, what is still open. Every number from a rule file, a commit or a measurement;
 what was not measured is said. No em dash, no middle dot, no praise of ourselves. 300..600 words.

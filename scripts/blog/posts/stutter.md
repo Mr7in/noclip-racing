@@ -3,7 +3,7 @@ title: The stutter no test could see
 date: 2026-12-25
 order: 7
 summary: 133 frames a second on average, and the picture still froze for up to a second. The cause was a texture upload that our test machine finished in no time at all.
-cover: reidi-after
+cover: t1
 used: GPU timing on a real desktop card; Chrome's Direct3D 11 path; Background compression of photo textures to BC1; A probe that records every stop during the fixed drive
 ---
 The desktop had a fast graphics card and an average of 133 frames a second. The person driving still said it stopped, steadily, all through the city. The log agreed: gaps of 0.1 to 1.3 seconds, with only a few milliseconds of our own code inside them.
@@ -14,14 +14,7 @@ The test browser showed nothing. It has no graphics card.
 
 So the measuring moved into the game's own page on that desktop. One test object, one step at a time, and a wait after each until the graphics process had really finished.
 
-| Step on that card | Time |
-|---|---|
-| Shader compiled ahead of time | 30 to 100 ms, but off the frame |
-| Picture file into a texture, 2048 x 2048 | 8 ms |
-| Drawn canvas into a colour texture, 1024 x 1024 | 107 ms |
-| The same, 2048 x 2048 | 300 ms |
-| The same, 1024 x 4096 | 450 ms |
-| The same canvas into a texture without colour conversion | 1 ms |
+{{ui Bars {"unit":"ms","sets":[{"tab":"As a canvas","rows":[["1024 x 1024",107],["2048 x 2048",300],["1024 x 4096",450]]},{"tab":"As plain bytes","rows":[["1024 x 4096, best case",21],["1024 x 4096, worst case",42]]},{"tab":"As a picture file","rows":[["2048 x 2048",8]]}],"line":[16.7,"One frame at 60 a second"]}}}
 
 A canvas is a picture the page draws itself. We used them for shop signs, 154 uploads in one drive. On this path the browser could not copy a canvas on the card when the texture needed colour conversion. It read the pixels back to the processor and sent them again, and everything waited. JavaScript was told the job took half a millisecond.
 

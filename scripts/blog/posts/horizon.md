@@ -22,6 +22,10 @@ The game draws real geometry for about four kilometres. Beyond that, everything 
 
 Church spires, the TV tower and the wind turbines at Pakri are too thin for a map of 50 m squares, so they come from a list with their real heights.
 
+Try it. The sum is short: the higher you stand, the further the earth lets you see.
+
+{{ui Horizon}}
+
 ## Cost
 
 No new draw calls. The table is recomputed in the background after the camera has moved about 140 metres, and the new one fades in. We have not yet timed the shader itself on every device.

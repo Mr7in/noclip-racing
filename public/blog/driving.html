@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six ways to make a car slide | Tallinn Racing blog</title>
+<meta name="description" content="From a scripted drift to a full simulation and back to an arcade car with a simulation inside. How the driving found its feel.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="Six ways to make a car slide | Tallinn Racing blog"><meta property="og:description" content="From a scripted drift to a full simulation and back to an arcade car with a simulation inside. How the driving found its feel."><meta property="og:url" content="https://tallinn.racing/blog/driving"><meta property="og:image" content="https://tallinn.racing/blog/img/kris-new.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/driving">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css"><link rel="stylesheet" href="/blog/ui.css">
+<script src="/blog/blog.js" defer></script><script type="module" src="/blog/ui.js"></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><nav><a href="/blog/history">History</a><a class="play" href="/">Play the game</a></nav></header>
+<main>
+<article class="post"><h1>Six ways to make a car slide</h1><p class="lead">From a scripted drift to a full simulation and back to an arcade car with a simulation inside. How the driving found its feel.</p><p class="when"><time datetime="2026-12-20">20 December 2026</time></p>
+<p class="note">Written on 25 December from the project's own log.</p>
+<p>The driving model has been replaced or rebuilt six times. Each time the numbers got better. Each time somebody had to sit down with a gamepad and say whether it was any fun.</p>
+<h2>The short version</h2>
+<div class="tw"><table><tr><th>When</th><th>What</th><th>Why it changed</th></tr><tr><td>28 November</td><td>A drift by script: press the button, the car turns</td><td>It looked right and felt like nothing</td></tr><tr><td>28 November</td><td>Tyres with real slip</td><td>The rear came round too eagerly</td></tr><tr><td>29 November</td><td>Driver aids, a handbrake that bites, a clutch that dumps</td><td>Good on a pad, hopeless on keys</td></tr><tr><td>2 December</td><td>A physics engine under the car</td><td>It bounced, rocked and tipped over on straight roads</td></tr><tr><td>5 December</td><td>A full simulation with separate setups for front, rear and four-wheel drive</td><td>Honest, and hard work for most people</td></tr><tr><td>6 December</td><td>An arcade layer on top of the simulation</td><td>This is the one that stayed</td></tr></table></div>
+<p>For two weeks both models lived side by side with a switch. On 20 December the switch was removed. Everyone drives the same model now.</p>
+<h2>What the arcade layer does</h2>
+<p>The simulation still decides grip, weight and torque. The layer on top changes three things:</p>
+<ul><li>The angle of a slide has a soft limit, so a slide is something you hold and not something you survive.</li><li>In a slide the stick steers the angle, not the front wheels alone.</li><li>On the throttle, the car is pulled along its nose. Lift, and it winds back.</li></ul>
+<h2>The thumb decides</h2>
+<p>A player wrote that four-wheel drive spun too easily and rear-wheel drive too hard. That sounds backwards, and it was: the slide layer took more grip from the wrong cars. Each layout has its own settings since.</p>
+<p>Keyboards were the hardest. A key is fully on or fully off, so a keyboard driver cannot feather a throttle. The game does part of it for them, and only for them. On an analogue stick the same help felt like somebody else holding the wheel, so it was cut by three quarters.</p>
+<h2>How we test a feeling</h2>
+<p>We test what can be tested. A script drives the same corner with the same inputs and notes the largest angle, the time in the slide and the speed at the exit. That catches a change nobody intended. It cannot tell you that a car is fun. For that there is still only the pad.</p>
+<aside><h2>What was used</h2><ul><li>Jolt Physics as WebAssembly</li><li>Our own tyre, clutch and differential model</li><li>Scripted test drives with fixed inputs</li><li>A person with a gamepad</li></ul></aside></article>
+<nav class="next"><a href="/blog/garage"><span>Read next</span><b>From three cars to thirty-one</b></a><a href="/blog/">All articles</a></nav>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>

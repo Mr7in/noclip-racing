@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letting other people in | Tallinn Racing blog</title>
+<meta name="description" content="First the ghosts of other drivers, then the drivers. How a city for one became a city for many, and what we left out on purpose.">
+<meta name="theme-color" content="#0d1017">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Tallinn Racing"><meta property="og:title" content="Letting other people in | Tallinn Racing blog"><meta property="og:description" content="First the ghosts of other drivers, then the drivers. How a city for one became a city for many, and what we left out on purpose."><meta property="og:url" content="https://tallinn.racing/blog/live-city"><meta property="og:image" content="https://tallinn.racing/blog/img/tower.webp"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tallinn.racing/blog/live-city">
+<link rel="alternate" type="application/atom+xml" title="Tallinn Racing blog" href="/blog/feed.xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/blog/blog.css"><link rel="stylesheet" href="/blog/ui.css">
+<script src="/blog/blog.js" defer></script><script type="module" src="/blog/ui.js"></script>
+</head>
+<body>
+<header class="top"><a class="home" href="/blog/"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tallinn Racing</span> <i>blog</i></a><nav><a href="/blog/history">History</a><a class="play" href="/">Play the game</a></nav></header>
+<main>
+<article class="post"><h1>Letting other people in</h1><p class="lead">First the ghosts of other drivers, then the drivers. How a city for one became a city for many, and what we left out on purpose.</p><p class="when"><time datetime="2026-12-14">14 December 2026</time></p>
+<p class="note">Written on 25 December from the project's own log.</p>
+<p>A leaderboard is a poor kind of company. You see a name and a time, and neither tells you where you lost it.</p>
+<h2>10 December: ghosts</h2>
+<p>Each best lap is kept as a recording. Now you can pick any driver on the board and follow a transparent copy of their car. The default is the person just ahead of you, not the best in the world. Chasing somebody half a second faster is fun. Chasing somebody eleven seconds faster is a car that leaves.</p>
+<h2>14 December: the live city</h2>
+<p>Four days later the cars were real people. Up to 64 share a room. New drivers go to the fullest room that has space, because an empty city is what we were trying to avoid.</p>
+<ul><li>A car's place is sent four times a second when somebody is near, and rarely when nobody is.</li><li>What you see is about a third of a second old, drawn as a smooth curve between the points.</li><li>The six nearest cars are complete, with turning wheels and brake lights. Those further away are light copies, and beyond 800 metres a dot on the map.</li></ul>
+<h2>Left out on purpose</h2>
+<p><b>Collisions.</b> Cars pass through each other. With the delay of a real network, a crash would happen in two different places at once, and one of the two drivers would be right to complain.</p>
+<p><b>Chat.</b> There is none.</p>
+<p><b>Your position.</b> It is shown to others while you drive and then it is gone. Nothing is stored.</p>
+<h2>The day nobody was there</h2>
+<p>The day after, a message came in: the live city shows no one. The server was fine, the drawing was fine. The other driver was simply on the far side of town, and a dot outside the small map is not visible. Now a distant driver sits on the map's edge, and a list says who is in the city, with a button to drive to them.</p>
+<h2>Football</h2>
+<p>On 19 December the first real game between players arrived. Two teams, one ball, the stadium. There is no referee computer. The ball belongs to whoever touched it last.</p>
+<aside><h2>What was used</h2><ul><li>Recordings of best laps, ten points a second</li><li>WebSocket rooms that sleep when nobody speaks</li><li>Positions sent four times a second and smoothed</li><li>Light copies of cars beyond 150 metres</li></ul></aside></article>
+<nav class="next"><a href="/blog/engine-sound"><span>Read next</span><b>An engine you can take apart</b></a><a href="/blog/">All articles</a></nav>
+</main>
+<footer><p>Everything in Tallinn Racing is made with AI: code, map, tests, and this blog. People drive it, judge it and decide.</p><p>Map data: Maa- ja Ruumiamet (Estonian Land and Spatial Development Board) and OpenStreetMap contributors. Street photos consulted: Mapillary, CC BY-SA.</p><nav><a href="/">The game</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/blog/feed.xml">Feed</a></nav></footer>
+</body>
+</html>
