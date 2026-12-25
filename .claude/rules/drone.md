@@ -20,7 +20,7 @@ paths:
   standing car into `pilot`, from a moving one (over 2.5 m/s) straight into `follow`. T again, B, Esc: home.
 - **Free roam only**: `droneFree`. A run, a viewpoint's shot, a wash, a workshop card, a trip, the replay, photo mode and the menu put
   it on the car at once (`droneOff`). Not built: filming a run with it.
-- **Limits** (drone-core.js): `RANGE` 300 m from the car in a straight line (static over the picture from 80 %, by hand it cannot be
+- **Limits** (drone-core.js): `RANGE` 300 m from the car in a straight line (static over the picture from 90 %, by hand it cannot be
   flown past it; after the car it can fall behind: 1.5 s past the range = "Levi kadus", home), `CEIL` 120 m over the ground under it
   (the EU's open category), `BATT_SECS` 210 s in a hover (flat out about 140 s, chasing a fast car less), warning at 20 %, empty = home,
   no take-off under 15 %. Speeds: 61 km/h by hand, 97 with Shift / L3, up to 166 after the car.
@@ -80,7 +80,7 @@ paths:
 - The blur falls off with the focus distance (`45 / f`, none from 350 m on) and has a dead zone of 5 % round the focus; `LENS.pow` 1.6 -> 1.3.
 - Also blurred there: the sky dome's painted skyline had edges a fixed angle wide; they are a pixel wide now (`fwidth`). The haze's near edge moves
   out with the zoom (`droneFog`, put back when the drone's picture ends or the tier sets the haze). The far city is plain blocks: sharp, not detailed.
-- **Static** (`noise( s )`, `Drone.static`): from 70 % of the range, everything at 300 m; a 320 x 180 canvas at 25 pictures a second, and a hiss. By
+- **Static** (`noise( s )`, `Drone.static`): from 90 % of the range (270 m; was 70 %, Martin 25 Dec 2026: 210 m was too early), everything at 300 m; a 320 x 180 canvas at 25 pictures a second, and a hiss. By
   hand it flies on to `PAST` (345 m) blind and has `LOST_SECS` 3.5 s to turn back, then it comes home by itself (`home:sig`).
 - **Motors** (`s.rpm`, 1 = hover; class `Buzz`): the stick counts at once: up +0.6, down +0.32 with the motors hunting, forward +0.26, with Shift +0.5.
   Four detuned motors, a low-pass that opens with rpm, the wash as band noise. Louder: 0.17 through its own picture (was 0.035), 0.42 beside it.

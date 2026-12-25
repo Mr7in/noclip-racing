@@ -5,7 +5,7 @@
 // Frame: the game's own (y up, a heading's forward is ( sin yaw, cos yaw ), a turn to the right makes the yaw smaller).
 
 export const RANGE = 300; // metres from the car, in a straight line: past it the picture is gone
-export const WEAK = 0.7; // of the range: static in the picture from here on, and nothing but static at its end (`noise`)
+export const WEAK = 0.9; // of the range: static in the picture from here on, and nothing but static at its end (`noise`)
 export const PAST = 1.15, LOST_SECS = 3.5; // by hand it can be flown this far past the range, blind; after so long out there it turns home by itself
 export const ROOF = 0.8, HOVER = 2.6; // the car's roof over its place when nobody measured it; how high over the roof it stops before it sinks
 export const REST_SECS = 2.2; // on the roof: the rotors run down, then it fades out
