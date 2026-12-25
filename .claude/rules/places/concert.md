@@ -8,6 +8,12 @@ paths:
 
 # The concert at Lauluväljak: Lil Pilla Palla, "Pillerkaar"
 
+## The music player shows the stage's song (25 Dec 2026)
+- Martin: at the concert the player still showed the car's old song. `gigPlayer()` in main.js, every frame after `concert.update`: from `concert.k` 0.5
+  (about 230 m; back under 0.35) every `[data-mp]` player has the stage's song, cover, time line and row (`gigSong`). Previous, play, next, the time line
+  and the list's rows are held (`gigHolds()`, a toast), as the stage runs on everyone's clock; the volume works. Leaving gives the car's own song back.
+- The car's songs that change unheard beside the stage no longer raise the now-playing card. Check: `python3 scripts/concert/player.py`.
+
 ## Second pass: more screens, noses to the stage, own rhythms, the wall (23 Dec 2026, afternoon)
 Martin's list after his first drive. Where this differs from the section below, this holds.
 - **The wall one could drive through**: the first solid of the stage ended 4 m up, the LED wall at 14 m; a car off the slope or off the choir stand

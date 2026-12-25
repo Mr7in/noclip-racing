@@ -2237,6 +2237,7 @@ document.addEventListener( 'click', e => {
 	audio.unlock();
 	if ( el.id === 'mp' ) b.blur(); // SPACE must stay the handbrake, not press the button again
 	const a = b.dataset.a;
+	if ( ( b.dataset.f || a === 'next' || a === 'prev' || a === 'play' ) && gigHolds() ) return;
 	if ( b.dataset.f ) audio.playTrack( b.dataset.f );
 	else if ( a === 'size' ) mpToggle();
 	else if ( a === 'next' ) audio.nextTrack( true );
@@ -4368,6 +4369,7 @@ function keyAction( a ) {
 	else if ( a === 'map' ) openMap();
 	else if ( a === 'photo' ) photoMode( true );
 	else if ( a === 'replay' ) replayOpen( 'key' );
+	else if ( ( a === 'next' || a === 'prev' || a === 'play' ) && gigHolds() ) return;
 	else if ( a === 'next' ) audio.nextTrack( true );
 	else if ( a === 'prev' ) audio.prevTrack();
 	else if ( a === 'play' ) audio.togglePlay();
@@ -4805,9 +4807,29 @@ function setProgress( el, f, dur ) {
 
 }
 
+// At Lauluväljak the players show what the stage plays, not the car's own song, which has stepped back by then (Martin, 25 Dec 2026).
+// The stage's song runs on everyone's clock: no skipping, pausing or seeking in it; the volume works (src/concert.js)
+let gigSong = null, gigTick = 0;
+function gigPlayer() {
+
+	const song = started && ! inMenu && concert.k > ( gigSong ? 0.35 : 0.5 ) ? concert.now.song : null;
+	if ( song !== gigSong ) {
+
+		const left = gigSong && ! song;
+		gigSong = song;
+		updateMiniPlayer();
+		if ( left ) audio.musicLevel(); // a song that ended by the stage left the next one waiting
+
+	} else if ( song && performance.now() - gigTick > 250 ) { gigTick = performance.now(); updateProgress(); }
+
+}
+
+// true (and says so) while the stage holds the player's buttons
+function gigHolds() { if ( gigSong ) toast( t( 'Laval praegu' ) + ': ' + ( TRACK_NAMES[ gigSong.f ] || gigSong.name ) ); return !! gigSong; }
+
 function updateProgress() {
 
-	const m = audio.mel, dur = m && isFinite( m.duration ) ? m.duration : 0, f = dur ? m.currentTime / dur : 0;
+	const m = audio.mel, dur = gigSong ? gigSong.dur : m && isFinite( m.duration ) ? m.duration : 0, f = dur ? Math.min( 1, ( gigSong ? concert.now.t : m.currentTime ) / dur ) : 0;
 	for ( const el of document.querySelectorAll( '[data-mp]' ) ) {
 
 		const sk = el.querySelector( '.sk' );
@@ -4821,11 +4843,12 @@ function updateProgress() {
 
 function updateMiniPlayer() {
 
-	const f = audio.track, playing = !! audio.mel && ! audio.mel.paused;
+	const f = gigSong ? gigSong.f : audio.track, playing = !! gigSong || !! audio.mel && ! audio.mel.paused;
 	const hs = $( 'hb-song' );
 	if ( hs ) { hs.querySelector( 'b' ).textContent = f ? `${artistOf( f )} | ${TRACK_NAMES[ f ] || f}` : ''; hs.classList.toggle( 'on', !! f && playing ); }
 	for ( const el of document.querySelectorAll( '[data-mp]' ) ) {
 
+		el.classList.toggle( 'live', !! gigSong ); el.querySelector( '.sk' ).disabled = !! gigSong;
 		if ( f ) { el.querySelector( 'img' ).src = trackArt( f ); el.querySelector( 'small' ).textContent = artistOf( f ); el.querySelector( 'b' ).textContent = TRACK_NAMES[ f ] || f; }
 		const play = el.querySelector( '[data-a=play]' );
 		if ( play.dataset.on !== String( playing ) ) { play.dataset.on = playing; play.innerHTML = playing ? MPI.pause : MPI.play; }
@@ -5030,7 +5053,7 @@ const audio = {
 		this.seekFor = null;
 		if ( this.blobUrl ) { URL.revokeObjectURL( this.blobUrl ); this.blobUrl = null; }
 		this.userPaused = false;
-		if ( started && ! inMenu && ! paused ) showNowPlaying( this.track );
+		if ( started && ! inMenu && ! paused && ! gigSong ) showNowPlaying( this.track );
 		updateMiniPlayer();
 		this.musicLevel();
 
@@ -9646,7 +9669,7 @@ function frame( now ) {
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
 		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
-		stuntpark.update( dt, at.x, at.z ); quarryWorks.update( dt, at.x, at.z ); concert.update( dt, at.x, at.z, { quiet: paused || mapOpen || !! photo, away: ! started || inMenu } );
+		stuntpark.update( dt, at.x, at.z ); quarryWorks.update( dt, at.x, at.z ); concert.update( dt, at.x, at.z, { quiet: paused || mapOpen || !! photo, away: ! started || inMenu } ); gigPlayer();
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );
 
 	}
