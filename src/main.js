@@ -6471,7 +6471,7 @@ function toast( t, ms = 1300 ) { const el = $( 'toast' ); el.textContent = t; el
 function topSlot() {
 
 	let y = hudSlot();
-	for ( const id of [ 'rp-offer', 'cprompt', 'ctask', 'lvlup' ] ) {
+	for ( const id of [ 'navcard', 'rp-offer', 'cprompt', 'ctask', 'lvlup' ] ) {
 
 		const el = $( id );
 		if ( ! el || ! el.classList.contains( 'on' ) || ( id === 'lvlup' && ! el.classList.contains( 'mini' ) ) ) continue;
@@ -6486,7 +6486,9 @@ function feedTop() {
 
 	const y = topSlot(), ts = $( 'toast' ), on = ts.style.opacity === '1';
 	ts.style.top = y + 'px';
-	$( 'xpfeed' ).style.top = ( on ? y + ts.offsetHeight + 6 : y ) + 'px';
+	const m = $( 'fdmeters' ), my = on ? y + ts.offsetHeight + 6 : y, mh = m.offsetHeight; // the XP and insurance scales, then the lines
+	m.style.top = my + 'px';
+	$( 'xpfeed' ).style.top = ( mh ? my + mh + 4 : my ) + 'px';
 
 }
 
@@ -6779,7 +6781,7 @@ const career = new Career( { store, game, xp, account, vehicle, worldToEN, toLes
 // Boonusklass (src/boonus.js, Martin 14 Dec 2026): clean driving in every mode. A hit or the wrong side shows in the XP feed in
 // red, a class change in the centre with the monthly premium; clean kilometres are worth 1.5 x XP.
 const boonus = new Boonus( store, {
-	hit: ( n, label ) => xpPenalty( n, label ),
+	hit: ( n, label, was ) => { xpPenalty( n, label ); bkShow( was, boonus.level ); },
 	cls: ( i, b ) => game.pop( `${t( 'Kindlustuse riskihinnang' )} ${CLASSES[ i ]}`, i > b ? 'good' : 'bad', 3, `${t( 'Kindlustuse kuumakse' )}: ${PREMIUM[ i ]} € (${i > b ? '−' : '+'}${Math.abs( PREMIUM[ i ] - PREMIUM[ b ] )} €)` ),
 } );
 xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
@@ -6848,6 +6850,7 @@ function boonusTick( dt ) {
 		bkDist = bkDistrict( v.pos.x, v.pos.z );
 	}
 	boonus.update( { dt, speed: sp, ground: v.wheels.some( w => w.contact ), lane: bkLane, neutral: bkNeutral(), race: !! game.run, district: bkDist } );
+	bkPaint();
 	// the boards: every three minutes what changed (the week and district boards hold the latest value, not the best)
 	bkSendT -= dt;
 	if ( bkSendT <= 0 ) {
@@ -6932,6 +6935,58 @@ function makeGhostCar( id, paint ) {
 
 }
 
+// ---------- the two scales (Martin, 25 Dec 2026: +XP and the insurance hits had no context) ----------
+// A scale moves in two steps, so the eye sees how much: up = the white part jumps ahead and the fill follows, down = the fill
+// drops at once and the white part shrinks after it. from, to: 0..1. Runs on the compositor's clock, nothing per frame.
+function meterMove( el, from, to, color ) {
+
+	const g = el.querySelector( '.ghost' ), f = el.querySelector( '.fill' ), up = to >= from, w = k => ( Math.max( 0, Math.min( 1, k ) ) * 100 ).toFixed( 1 ) + '%';
+	for ( const e of [ g, f ] ) { e.style.transition = 'none'; e.style.width = w( from ); }
+	if ( color ) f.style.background = color;
+	void el.offsetWidth;
+	( up ? g : f ).style.transition = 'width .15s ease-out'; ( up ? f : g ).style.transition = 'width .7s cubic-bezier(.2,.8,.2,1) .35s';
+	g.style.width = f.style.width = w( to );
+
+}
+const fdT = {};
+function fdOn( id, ms ) { const e = $( id ); e.classList.add( 'on' ); feedTop(); clearTimeout( fdT[ id ] ); fdT[ id ] = setTimeout( () => { e.classList.remove( 'on' ); feedTop(); }, ms ); }
+function xpShow( n ) { // the level's bar with what was just earned
+
+	const el = $( 'fd-xp' ), a = xpFor( xp.level ), need = xpFor( xp.level + 1 ) - a, top = xp.level >= MAX_LEVEL;
+	el.querySelector( 'b' ).textContent = `${t( 'Level' )} ${xp.level}`;
+	el.querySelector( 'em' ).textContent = top ? xp.total.toLocaleString( 'et-EE' ) + ' XP' : `${( xp.total - a ).toLocaleString( 'et-EE' )} / ${need.toLocaleString( 'et-EE' )} XP`;
+	meterMove( el, top ? 1 : ( xp.total - n - a ) / need, levelFrac( xp.total ) ); // past a level: the new level's bar fills from empty
+	fdOn( 'fd-xp', 3400 );
+
+}
+const bkColor = v => v < 18 ? '#ff5a4a' : v < 44 ? '#ffb400' : '#5fe08f'; // M classes red, B0..B2 amber, better green
+const bkEur = () => PREMIUM[ boonus.cls ] + ' €';
+function bkShow( from, to ) {
+
+	const el = $( 'fd-bk' );
+	el.querySelector( 'b' ).textContent = t( 'Kindlustus' ); el.querySelector( 'em' ).textContent = bkEur();
+	meterMove( el, from / 100, to / 100, bkColor( to ) );
+	fdOn( 'fd-bk', 3000 );
+
+}
+let bkWas = - 1, bkEl = '', bkGlowT = 0, bkDrainT = 0;
+function bkPaint() { // every frame while driving; writes only when the scale has moved half a step
+
+	const v = boonus.level, off = bkNeutral(), now = performance.now(), chip = $( 'bkchip' ), txt = bkEur() + t( 'Kindlustus' );
+	if ( Math.abs( v - bkWas ) >= 0.5 || txt !== bkEl ) {
+
+		if ( bkWas >= 0 ) bkGlowT = now + 2500;
+		meterMove( chip, ( bkWas < 0 ? v : bkWas ) / 100, v / 100, bkColor( v ) );
+		$( 'bk-eur' ).textContent = bkEur(); $( 'bk-name' ).textContent = t( 'Kindlustus' );
+		bkWas = v; bkEl = txt;
+
+	}
+	if ( boonus.drain && now > bkDrainT ) { bkDrainT = now + 500; if ( bkShown >= 0 ) bkShow( bkShown, v ); bkShown = v; } else if ( ! boonus.drain ) bkShown = - 1;
+	const cls = off ? 'off' : boonus.drain ? 'bad' : now < bkGlowT ? 'on' : '';
+	if ( chip.className !== cls ) chip.className = cls;
+
+}
+let bkShown = - 1; // the scale at the last look while the wrong side drains it
 const xpFloats = [];
 let xpChipT = 0, xpLvT = 0;
 let ulWait = 0; // the car notice waits until the badge bar or the level-up has had its turn
@@ -6955,6 +7010,7 @@ function xpGain( n, label ) {
 	const chip = $( 'xpchip' );
 	chip.classList.add( 'on' ); clearTimeout( xpChipT ); xpChipT = setTimeout( () => chip.classList.remove( 'on' ), 3500 );
 	if ( ! label ) return;
+	xpShow( n );
 	const box = $( 'xpfeed' ), e = document.createElement( 'div' );
 	e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = '+' + n + ' XP'; e.lastChild.textContent = t( label );
 	box.prepend( e ); xpFloats.push( e );
@@ -6964,11 +7020,11 @@ function xpGain( n, label ) {
 
 }
 
-// a Boonusklass penalty in the same feed, in red: "−32 POST"; n = 0 for the wrong side / the pavement (only the label)
+// a Boonusklass penalty in the same feed, in red: "−3 % POST" (of the whole scale); n = 0 for the wrong side / the pavement (only the label)
 function xpPenalty( n, label ) {
 
 	const box = $( 'xpfeed' ), e = document.createElement( 'div' );
-	e.className = 'neg'; e.innerHTML = '<b class="neg"></b><span></span>'; e.firstChild.textContent = n ? '−' + n : '!'; e.lastChild.textContent = t( label );
+	e.className = 'neg'; e.innerHTML = '<b class="neg"></b><span></span>'; e.firstChild.textContent = n ? '−' + n + ' %' : '!'; e.lastChild.textContent = t( label );
 	box.prepend( e ); xpFloats.push( e );
 	while ( box.children.length > 3 ) box.lastChild.remove();
 	feedTop();

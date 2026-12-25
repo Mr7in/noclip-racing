@@ -7,18 +7,25 @@
 //   + PER_100 x streak multiplier for every 100 m on the road (over 20 km/h, not in a neutral area)
 //   - a hit: base by what was hit x (dv / 10 m/s)^1.5, between 0.3 and 3 (dv from vehicle.impact = dv / 15)
 //   - the wrong side or the pavement / lawn: a steady drain per metre (after a short grace)
-// The class comes from the points per km over the last WINDOW km, so one evening does not make or break it. The clean
+// The class comes from one scale, `level` 0..100, that the player sees filling and emptying while driving (Martin, 25 Dec
+// 2026: he wanted to feel how well or badly it goes, and M3 came far too easily from a few crashes in the first 5 km). A
+// cost of n points takes a share of what is there (exp( -n / LOSS )), so the last class takes real wrecking to reach, and
+// clean metres fill it (twice as fast below B0). The points per km live on in the week's and the districts' boards. The clean
 // streak (km without an incident) grows the multiplier and is its own leaderboard. Any incident ends the streak, also in a
 // neutral area (drift, gymkhana, ski jump, the Harku stunt park), where no points move.
 
 export const CLASSES = [ 'M3', 'M2', 'M1', 'B0', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10' ];
 // monthly insurance premium per class, euros
 export const PREMIUM = [ 95, 72, 54, 40, 34, 29, 25, 22, 19, 16, 13, 11, 9, 7 ];
-// points per km at which each class starts (index 1.. of CLASSES; M3 is anything below the first)
-const AT = [ - 15, - 8, - 2, 2, 3.5, 5, 6.5, 8, 9, 10, 11.5, 13, 14 ];
+// the scale (0..100) at which each class starts (index 1.. of CLASSES; M3 is anything below the first)
+const BAND = [ 4, 10, 18, 28, 36, 44, 52, 60, 68, 76, 84, 90, 96 ];
+const START_LEVEL = 25; // a new driver: B0, a quarter full
+const LOSS = 250; // points that take the scale down to 1/e
+const FILL_100 = 0.1; // 100 clean metres, x the streak multiplier: B0 to B10 in about 30 km
+const EDGE = 0.7; // a class is lost only this far below its start (no flicker on a border)
+// the boards: points per km at which each class starts
+const AT = [ - 45, - 25, - 10, 2, 3.5, 5, 6.5, 8, 9, 10, 11.5, 13, 14 ];
 export const START = 3; // B0
-const WINDOW = 50; // km in the rolling class
-const MIN_KM = 5; // below this the class stays B0
 export const WEEK_MIN_KM = 25; // the weekly board needs this much driving in the week
 export const DIST_MIN_KM = 5; // a district's board needs this much in the district
 const PER_100 = 0.5;
@@ -33,6 +40,7 @@ const HITS = {
 };
 
 export const classOf = rate => { let i = 0; while ( i < AT.length && rate >= AT[ i ] ) i ++; return i; };
+export const classAt = ( v, now = - 1 ) => { let i = 0; while ( i < BAND.length && v >= BAND[ i ] ) i ++; return i === now - 1 && v > BAND[ i ] - EDGE ? now : i; };
 export const titleOfClass = i => i === CLASSES.length - 1 ? 'Eeskujulik juht' : i === 0 ? 'Kaskofirma õudusunenägu' : '';
 // the board value: points per km, shifted so it is always positive (worker: bk.w / bk.d boards take 1..1500)
 export const boardV = rate => Math.max( 1, Math.min( 1500, Math.round( ( rate + 50 ) * 10 ) ) );
@@ -49,34 +57,38 @@ export function weekId( d = new Date() ) {
 
 export class Boonus {
 
-	// store: the game's localStorage wrapper; on: { hit( n, label ), cls( i, before ), streakEnd( km ) }
+	// store: the game's localStorage wrapper; on: { hit( n = how much of the scale went, label, was ), cls( i, before ), streakEnd( km ) }
 	constructor( store, on = {} ) {
 
 		this.store = store; this.on = on;
 		const s = store.get( 'bk', null ) || {};
-		this.win = Array.isArray( s.win ) ? s.win.slice( - WINDOW ) : []; // net points of each finished km
-		this.curM = s.cm || 0; this.curV = s.cv || 0; // the km being driven
+		this.odo = s.km || 0; // km counted
+		this.level = typeof s.q === 'number' ? Math.max( 0, Math.min( 100, s.q ) ) : START_LEVEL;
+		if ( typeof s.q !== 'number' && Array.isArray( s.win ) ) { // saved before 25 Dec 2026: the middle of the class its last 50 km give
+
+			this.odo = s.win.length + ( s.cm || 0 ) / 1000;
+			if ( this.odo >= 5 ) { const i = classOf( ( s.win.reduce( ( a, b ) => a + b, 0 ) + ( s.cv || 0 ) ) / this.odo ); this.level = ( ( BAND[ i - 1 ] || 0 ) + ( BAND[ i ] || 100 ) ) / 2; }
+
+		}
 		this.streak = s.st || 0; this.best = s.bs || 0; // metres
 		this.wk = s.wk && s.wk.id === weekId() ? s.wk : { id: weekId(), m: 0, v: 0 };
 		this.dist = s.ds || {}; // district index -> { m, v }
-		this.cls = this.classNow();
-		this.wrongT = 0; this.offT = 0; this.acc = 0; this.saveT = 0; this.clean = false; this.lastHit = 0;
+		this.cls = classAt( this.level );
+		this.wrongT = 0; this.offT = 0; this.acc = 0; this.saveT = 0; this.clean = false; this.drain = false; this.lastHit = 0; // drain: the wrong side or the pavement is costing right now
 
 	}
 
-	save() { this.store.set( 'bk', { win: this.win, cm: Math.round( this.curM ), cv: + this.curV.toFixed( 2 ), st: Math.round( this.streak ), bs: Math.round( this.best ), wk: { id: this.wk.id, m: Math.round( this.wk.m ), v: + this.wk.v.toFixed( 2 ) }, ds: this.dist } ); }
+	save() { this.store.set( 'bk', { km: + this.odo.toFixed( 2 ), q: + this.level.toFixed( 2 ), st: Math.round( this.streak ), bs: Math.round( this.best ), wk: { id: this.wk.id, m: Math.round( this.wk.m ), v: + this.wk.v.toFixed( 2 ) }, ds: this.dist } ); }
 
-	km() { return this.win.length + this.curM / 1000; }
-	rate() { const k = this.km(); return k > 0 ? ( this.win.reduce( ( a, b ) => a + b, 0 ) + this.curV ) / k : 0; }
-	classNow() { return this.km() < MIN_KM ? START : classOf( this.rate() ); }
+	km() { return this.odo; }
 	mult() { return ( MULT.find( ( [ m ] ) => this.streak >= m ) || [ 0, 1 ] )[ 1 ]; }
 	premium() { return PREMIUM[ this.cls ]; }
 	weekRate() { return this.wk.m > 0 ? this.wk.v / ( this.wk.m / 1000 ) : 0; }
 
-	// points into the running km, the week and the district
+	// points into the scale, the week and the district
 	points( v, district ) {
 
-		this.curV += v;
+		if ( v < 0 ) this.level *= Math.exp( v / LOSS );
 		if ( this.wk.id !== weekId() ) this.wk = { id: weekId(), m: 0, v: 0 };
 		this.wk.v += v;
 		if ( district >= 0 ) { const D = this.dist[ district ] || ( this.dist[ district ] = { m: 0, v: 0 } ); D.v = + ( D.v + v ).toFixed( 2 ); }
@@ -85,9 +97,8 @@ export class Boonus {
 
 	metres( m, district ) {
 
-		this.curM += m; this.wk.m += m;
+		this.odo += m / 1000; this.wk.m += m;
 		if ( district >= 0 ) { const D = this.dist[ district ] || ( this.dist[ district ] = { m: 0, v: 0 } ); D.m = Math.round( D.m + m ); }
-		while ( this.curM >= 1000 ) { this.curM -= 1000; this.win.push( + this.curV.toFixed( 2 ) ); this.curV = 0; if ( this.win.length > WINDOW ) this.win.shift(); }
 
 	}
 
@@ -104,8 +115,9 @@ export class Boonus {
 		this.breakStreak();
 		if ( neutral ) { this.save(); return; }
 		const n = Math.round( base * f );
+		const was = this.level;
 		this.points( - n, district );
-		this.on.hit && this.on.hit( n, label );
+		this.on.hit && this.on.hit( Math.round( was - this.level ), label, was );
 		this.check();
 
 	}
@@ -114,7 +126,7 @@ export class Boonus {
 	// neutral, race (a circuit or sprint: no lane rule), district }
 	update( s ) {
 
-		this.clean = false;
+		this.clean = false; this.drain = false;
 		if ( ! s.ground || s.dt <= 0 ) return;
 		const sp = Math.abs( s.speed ), m = sp * s.dt;
 		if ( sp < 1 || sp > 120 ) return;
@@ -126,12 +138,14 @@ export class Boonus {
 		this.metres( m, s.district );
 		if ( this.wrongT > GRACE ) {
 
-			if ( this.wrongT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 0, 'Vastassuund' ); }
+			if ( this.wrongT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 0, 'Vastassuund', this.level ); }
+			this.drain = true;
 			this.points( - WRONG_PER_M * m, s.district );
 
 		} else if ( this.offT > GRACE ) {
 
-			if ( this.offT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 0, 'Kõnnitee' ); }
+			if ( this.offT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 0, 'Kõnnitee', this.level ); }
+			this.drain = true;
 			this.points( - OFF_PER_M * m, s.district );
 
 		} else if ( L.on && sp > 5.5 && ! wrong && ! off ) {
@@ -139,7 +153,7 @@ export class Boonus {
 			this.clean = true;
 			this.streak += m; this.best = Math.max( this.best, this.streak );
 			this.acc += m;
-			while ( this.acc >= 100 ) { this.acc -= 100; this.points( PER_100 * this.mult(), s.district ); }
+			while ( this.acc >= 100 ) { this.acc -= 100; this.points( PER_100 * this.mult(), s.district ); this.level = Math.min( 100, this.level + FILL_100 * this.mult() * ( this.level < BAND[ START - 1 ] ? 2 : 1 ) ); }
 
 		}
 
@@ -151,7 +165,7 @@ export class Boonus {
 
 	check() {
 
-		const c = this.classNow();
+		const c = classAt( this.level, this.cls );
 		if ( c !== this.cls ) { const b = this.cls; this.cls = c; this.save(); this.on.cls && this.on.cls( c, b ); }
 
 	}

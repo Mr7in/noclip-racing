@@ -216,7 +216,8 @@ paths:
   0.8 m past the centre is wrong; one-way: against the piece). OSM oneway=-1 is not in the chunks: such ways would read backwards.
   Checked on the real map: `python3 scripts/boonus/lane-check.py "x,z" ...` (dev server on 5173); Kesklinn, Kristiine, Lasnamäe
   52/53 two-way and 45/45 one-way pieces right.
-- Nothing stays on screen while driving (Martin: "B7 · 13 €/kuus · 4,2 km" was too confusing): a hit shows in the XP feed in red
+- **Changed 25 Dec 2026, see "The insurance scale" below:** the class no longer comes from the 50 km average, and a scale is on screen.
+- Nothing stayed on screen while driving (Martin: "B7 · 13 €/kuus · 4,2 km" was too confusing): a hit shows in the XP feed in red
   (`xpPenalty`, "−16 POST"), a class change in the centre with the premium change. The card is on the career page (hub.js `bk-card`):
   class, title, "Kindlustuse kuumakse: 13 €", streaks, this week's km.
 - Boards (worker SCORE_BOARDS, kept out of the overall standings): `bk.w.<yyyyww>` the week's class (needs 25 km in the week),
@@ -371,3 +372,14 @@ paths:
   Where OSM and the register are over 8 m apart the register is right (orthophoto: Hingu, Tutermaa). In the register but outside the play area: Saku (330 m),
   Saustinõmme (530 m), Jaanika (1.4 km), Harju 4 and 5.
 
+## The insurance scale and the XP bar in the feed (25 Dec 2026)
+- Martin: +XP lines had no context (how much do I have), the same for the insurance hits: a scale that empties when he wrecks and fills
+  when he drives well; and the worst class came too easily (a few crashes in the first 5 km gave M3).
+- src/boonus.js: one scale `level` 0..100 (new driver 25 = B0), classes are its bands (`BAND`, M3 under 4). A cost of n points takes a share,
+  x exp( -n / LOSS ), so it never falls off a cliff; 100 clean metres give `FILL_100` x streak multiplier, double below B0. Tested: a hard post
+  every km settles at M1, one every 300 m at M2, three crashes at the start stay B0, 20 km on the wrong side is M3. Tuning: LOSS, FILL_100, BAND.
+  Store `bk`: `q` the scale, `km`; an old save (`win`) becomes the middle of its class. The week's and district boards still hold points per km,
+  with the M classes' limits widened (`AT` -45 / -25 / -10).
+- HUD: `#bkchip` under the fuel chip (scale + monthly premium, hidden on neutral ground), `#fdmeters` over the feed: the level's bar on every
+  labelled gain, the insurance scale on every hit and while the wrong side drains it. main.js `meterMove`, `xpShow`, `bkShow`, `bkPaint`.
+  A penalty line reads "−3 % POST": per cent of the whole scale.

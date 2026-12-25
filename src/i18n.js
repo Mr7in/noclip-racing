@@ -275,7 +275,7 @@ const EN = {
 	'Autosid uputatud': 'Cars sunk', 'Katusele jäädud': 'Ended up on the roof', 'Tünne keeratud': 'Barrel rolls', 'Kiiruskaameraid välgatanud': 'Speed cameras flashed',
 	'jaanuar': 'January', 'veebruar': 'February', 'märts': 'March', 'aprill': 'April', 'mai': 'May', 'juuni': 'June', 'juuli': 'July', 'august': 'August', 'september': 'September', 'oktoober': 'October', 'november': 'November', 'detsember': 'December',
 	// Boonusklass (src/boonus.js)
-	'Kindlustuse riskihinnang': 'Insurance Risk Score', 'Kindlustuse kuumakse': 'Monthly insurance premium', 'Puhas seeria': 'Clean streak', 'Pikim seeria': 'Longest streak', 'Sel nädalal': 'This week',
+	'Kindlustus': 'Insurance', 'Kindlustuse riskihinnang': 'Insurance Risk Score', 'Kindlustuse kuumakse': 'Monthly insurance premium', 'Puhas seeria': 'Clean streak', 'Pikim seeria': 'Longest streak', 'Sel nädalal': 'This week',
 	'Pikim puhas seeria': 'Longest clean streak', 'Nädala riskihinnang': "Week's risk score", 'nädal': 'week', 'Puhtaim juht': 'Cleanest driver',
 	'Eeskujulik juht': 'Model driver', 'Kaskofirma õudusunenägu': "The insurer's nightmare", 'Hinnang selgub pärast 5 km sõitu': 'Your score shows after 5 km of driving', 'veel': 'to go',
 	'Puhas sõit õigel pool teed parandab hinnangut, kokkupõrked ja vastassuund halvendavad': 'Clean driving on the right side improves the score, crashes and the wrong side make it worse',
