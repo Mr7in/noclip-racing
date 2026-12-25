@@ -13,7 +13,8 @@ import { ORIGIN_E, ORIGIN_N } from './world.js';
 import { ROOF_CUTS as FUEL_ROOF_CUTS } from './fuel-stations.js';
 import { WASH_PHOTO_CUTS } from './wash.js';
 import { PHOTO_CUTS as MALL_PHOTO_CUTS } from './malls.js';
-const ROOF_CUTS = FUEL_ROOF_CUTS.concat( WASH_PHOTO_CUTS, MALL_PHOTO_CUTS ); // (and the car washes the game builds itself, src/wash.js)
+import { T1_PHOTO_CUTS } from './t1-plan.js';
+const ROOF_CUTS = FUEL_ROOF_CUTS.concat( WASH_PHOTO_CUTS, MALL_PHOTO_CUTS, T1_PHOTO_CUTS ); // (and the car washes the game builds itself, src/wash.js)
 
 const PACK = './api/r2/facades/v1/';
 const Q = 0.02; // metres per unit of the packed positions

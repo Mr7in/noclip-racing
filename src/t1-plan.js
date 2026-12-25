@@ -90,6 +90,9 @@ const disc = ( D, r ) => Array.from( { length: 16 }, ( _, k ) => ring( D, r, k *
 export const T1_CUTS = [ ...DRUMS.map( D => prism( disc( D, 12.6 ).map( ( [ u, v ] ) => [ u, Math.max( v, - 10.65 ) ] ).filter( ( q, i, A ) => Math.hypot( q[ 0 ] - A.at( i - 1 )[ 0 ], q[ 1 ] - A.at( i - 1 )[ 1 ] ) > 0.05 ) ) ), prism( [ [ 5, - 3.3 ], [ UW + 0.1, - 3.3 ], [ UW + 0.1, 7.95 ], [ 40.8, 8.8 ], [ 5, 8.8 ] ] ), prism( [ [ 40.8, 7.9 ], [ 46.6, 7.9 ], [ 46.6, 18.6 ], [ 40.8, 17 ] ] ), prism( [ [ 142.9, 24 ], [ 150.6, 24 ], [ 150.6, 35 ], [ 142.9, 35 ] ] ),
 	prism( [ [ UW, - 2.6 ], [ 158.4, - 2.6 ], [ 158.4, 25.3 ], [ 71.3, 25.3 ], [ UW, 18.4 ] ], 47.3, ROOF + 0.05 ),
 	prism( [ [ 12, - 32 ], [ 38, - 32 ], [ 38, - 15 ], [ 12, - 15 ] ], 75.6 ) ]; // the lidar's stumps of the wheel's legs
+// the map's photo walls (live only, from R2) of the main house and 10 m before it: the game draws these fronts itself (fronts() in t1.js), the photos lay over them.
+// The south with the drums and the decks keeps its photos (v > -10.6).
+export const T1_PHOTO_CUTS = [ prism( [ [ - 28, - 10.7 ], [ - 28, - 60 ], [ 0, - 95 ], [ 244, - 97 ], [ 264, - 80 ], [ 264, - 19 ] ] ) ];
 export const T1_SITE = { id: 't1', name: 'T1', t1: true, style: { wall: '#8f9193', band: '#55524e', accent: '#1f5fb4', glass: '#5d7a92' }, frame: { u: U, v: V },
 	blocks: [], ramps: [], garages: [], under: [], signs: [], portals: [], cut: [], c: f( 75, 12 ), r: 110,
 	flats: LEVELS.map( L => ( { p: xz( FLOOR ), y: L[ 2 ] } ) ), spirals: DRUMS };
