@@ -50,7 +50,7 @@ export class Harbour {
 					const p = e.slice( a, k + 2 );
 					let x = 0, z = 0;
 					for ( let i = 0; i < p.length; i += 2 ) { x += p[ i ]; z += p[ i + 1 ]; }
-					this.items.push( { p, x: x / ( p.length / 2 ), z: z / ( p.length / 2 ), state: 0, mesh: null } );
+					this.items.push( { p, e, at: a / 2, x: x / ( p.length / 2 ), z: z / ( p.length / 2 ), state: 0, mesh: null } );
 					a = k; len = 0;
 
 				}
@@ -99,8 +99,10 @@ export class Harbour {
 		for ( let i = 0; i < n; i ++ ) {
 
 			const x = p[ i * 2 ], z = p[ i * 2 + 1 ];
-			const a = Math.max( 0, i - 1 ), b = Math.min( n - 1, i + 1 );
-			let dx = p[ b * 2 ] - p[ a * 2 ], dz = p[ b * 2 + 1 ] - p[ a * 2 + 1 ];
+			// (the neighbours come from the whole edge: a piece that ends at a corner took its normal from one side only, looked along the other side,
+			// found water there and left a 100 m quay without its wall; Meeruse, 25 Dec 2026)
+			const e = it.e, k = it.at + i, a = Math.max( 0, k - 1 ), b = Math.min( e.length / 2 - 1, k + 1 );
+			let dx = e[ b * 2 ] - e[ a * 2 ], dz = e[ b * 2 + 1 ] - e[ a * 2 + 1 ];
 			const L = Math.hypot( dx, dz ) || 1; dx /= L; dz /= L;
 			const nx = dz, nz = - dx; // left of the walking direction = land
 			const top = W.height( x + nx * 1.5, z + nz * 1.5 );

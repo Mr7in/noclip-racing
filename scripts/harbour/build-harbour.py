@@ -30,7 +30,11 @@ ZONES = [
 	( 'vanasadam', 542150, 6589350, 544330, 6590720, 3 ),
 	( 'muuga', 552950, 6594300, 556900, 6597300, 6 ),
 	# Kopli: BLRT's shipyard, the Bekker and Meeruse quays and the oil terminal at the peninsula's tip (22 Dec 2026). Sheets E 536..537, N 6590..6592.
-	( 'kopli', 536520, 6590820, 537900, 6592720, 4 ),
+	# (25 Dec 2026: to the south end of the Bekker mole; it was cut off at N 6590820 with the old border of the play area)
+	( 'kopli', 536520, 6590250, 537900, 6592720, 4 ),
+	# Meeruse harbour south-east of Bekker: its long breakwater and the quay, not the stony beach east of it (25 Dec 2026). Sheets E 537..538, N 6590..6591. Build it together with kopli:
+	# ONLY=kopli,meeruse (they share street chunks and a terrain tile)
+	( 'meeruse', 537900, 6590250, 538230, 6591080, 4 ),
 	# Paldiski (22 Dec 2026): Lõunasadam (sheets 576505, 577504, 577505); Põhjasadam (579502) is not in the file, see below. The 2023 photo's flight strip ends in the bay
 	# south-west of both: the sea beyond it stays as the terrain has it.
 	( 'paldiski-s', 504150, 6576950, 505150, 6577750, 4 ),
@@ -51,9 +55,14 @@ FLAT = { 'vanasadam': [ ( 1130, 1150 ), ( 1250, 1300 ), ( 1500, 1480 ), ( 1900, 
 	( 1960, 720 ), ( 1650, 715 ), ( 1450, 810 ), ( 1350, 840 ), ( 1200, 880 ), ( 1120, 1000 ) ],
 	# Kopli: the quay aprons of both basins and the two piers, KOPLI_FLAT below
 	# Kopli: the aprons of both basins, the scrap quay between them, the west mole and the long outer pier (game x, -z)
-	'kopli': [ ( - 5420, 3300 ), ( - 5290, 3295 ), ( - 5010, 3130 ), ( - 4930, 3000 ), ( - 4870, 2790 ), ( - 4700, 2690 ), ( - 4540, 2560 ), ( - 4460, 2480 ), ( - 4460, 2150 ), ( - 5420, 2150 ) ],
+	'kopli': [ ( - 5420, 3300 ), ( - 5290, 3295 ), ( - 5010, 3130 ), ( - 4930, 3000 ), ( - 4870, 2790 ), ( - 4700, 2690 ), ( - 4540, 2560 ), ( - 4460, 2480 ), ( - 4460, 2200 ), ( - 4300, 2085 ), ( - 4255, 2090 ), ( - 4190, 2040 ), ( - 4110, 1960 ), ( - 4110, 1930 ), ( - 4200, 1900 ), ( - 4380, 1700 ), ( - 5420, 1700 ) ],
+	# Meeruse: the breakwater from the gravel yard's foot, and the quay with its two basins
+	'meeruse': [ ( - 4100, 1640 ), ( - 4020, 1640 ), ( - 3990, 1668 ), ( - 3900, 1660 ), ( - 3800, 1610 ), ( - 3770, 1585 ), ( - 3770, 1440 ), ( - 4100, 1400 ) ],
 	'paldiski-s': [ ( - 37760, - 11380 ), ( - 37020, - 11380 ), ( - 37020, - 12050 ), ( - 37760, - 12050 ) ],
 	'paldiski-n': [ ( - 39950, - 9080 ), ( - 39560, - 9080 ), ( - 39300, - 9800 ), ( - 39300, - 10000 ), ( - 39950, - 10000 ) ] }
+
+# zones whose quays are level to their edge (see the terrain nodes below), up to this northing: Kopli's basins north of it are as Kopli vigursõit was tuned on them
+LEVEL_RIM = { 'kopli': 6590960, 'meeruse': 1e9 }
 
 def nd_any( a, j, i, r ):
 	return bool( a[ max( 0, j - r ):j + r + 1, max( 0, i - r ):i + r + 1 ].any() )
@@ -95,6 +104,9 @@ FORCE_SHIP = [
 	( - 5110, - 2968, - 40, 70, 90, 18 ), ( - 5125, - 2812, 55, 30, 76, 16 ), ( - 4930, - 2673, 140, 92, 180, 38 ), ( - 4775, - 2580, 126, 80, 156, 26 ),
 	( - 4640, - 2505, 70, 40, 88, 16 ), ( - 5087, - 2567, - 30, 60, 80, 16 ), ( - 5035, - 2458, 120, 85, 156, 50 ), ( - 4938, - 2350, 75, 80, 118, 26 ),
 	( - 4845, - 2262, 50, 45, 74, 24 ), ( - 4790, - 2212, 30, 25, 40, 20 ), ( - 4908, - 2342, 1, 1, 420, 38 ), ( - 4890, - 2365, 1, 0.3, 64, 44 ), ( - 4658, - 2388, - 65, 155, 176, 50 ), ( - 4600, - 2370, 60, - 95, 120, 42 ),
+	# Bekker mole and Meeruse, April 2023: a cargo ship and a tug at the mole; a tug and small craft in Meeruse
+	( - 4427, - 1823, 59, 95, 118, 20 ), ( - 4390, - 1760, 10, 28, 32, 9 ), ( - 4002, - 1507, 8, 38, 42, 12 ), ( - 4017, - 1632, 8, - 18, 22, 8 ),
+	( - 3978, - 1646, 22, 14, 28, 8 ), ( - 3924, - 1604, 14, - 20, 26, 8 ), ( - 3824, - 1510, 14, - 22, 32, 9 ), ( - 3829, - 1530, 12, - 10, 14, 6 ),
 	# Paldiski Lõunasadam, May 2023: the ro-ro ship at the east quay of the basin, a small ship beside her
 	( - 37408, 11645, 80, 145, 180, 36 ), ( - 37490, 11662, 0, 1, 60, 20 ),
 ]
@@ -103,6 +115,15 @@ FORCE_LAND = [
 	( - 4925, - 2325, 1, 1, 500, 9 ),  # Kopli: the long outer pier from the west mole's head to the south-east
 	( - 39750, 9370, 300, - 130, 330, 12 ),  # Paldiski Põhjasadam: the long pier to the west-south-west
 ]
+# quays whose corners were read by eye off the 10 cm photo (game x, z; within half a metre or so): first the water polygons, then the land ones, laid over what the photo's reading
+# said (25 Dec 2026: a ship alongside, her shadow and the mooring dolphins at Bekker's berth had come out as holes and islands)
+_BEKKER = [ ( - 4258, - 2068.5 ), ( - 4212, - 2018 ), ( - 4144, - 1943 ), ( - 4139, - 1950 ), ( - 4127, - 1946 ), ( - 4117, - 1937 ), ( - 4103, - 1925 ), ( - 4097.5, - 1915 ), ( - 4080, - 1895 ), ( - 4072, - 1879 ),
+	( - 4060, - 1859 ), ( - 4045, - 1838 ) ]
+_MEERUSE = [ ( - 3927, - 1656 ), ( - 3898, - 1628 ), ( - 3934, - 1591 ), ( - 3847, - 1511 ), ( - 3799, - 1558 ), ( - 3784, - 1545 ), ( - 3832, - 1495 ), ( - 3786, - 1452 ) ]
+HAND_WATER = [ _BEKKER + [ ( - 4060, - 1820 ), ( - 4300, - 1850 ), ( - 4440, - 1920 ) ],
+	[ ( - 4000, - 1664 ), ( - 3949, - 1631 ) ] + _MEERUSE + [ ( - 3786, - 1400 ), ( - 3992, - 1400 ), ( - 3992, - 1441 ), ( - 4028, - 1588 ), ( - 4030, - 1616 ) ] ]
+HAND_LAND = [ _BEKKER + [ ( - 4030, - 1850 ), ( - 4060, - 1960 ), ( - 4200, - 2075 ), ( - 4250, - 2084 ) ], _MEERUSE + [ ( - 3765, - 1456 ), ( - 3765, - 1656 ) ],
+	[ ( - 4000, - 1664 ), ( - 3949, - 1631 ), ( - 3927, - 1656 ), ( - 3960, - 1680 ), ( - 4000, - 1680 ) ] ]
 # boxes where the photo is not asked at all (game x0, z0, x1, z1): tank shadows on the north-east shore of Kopli read as water
 KEEP = [ ( - 5200, - 3520, - 5040, - 3360 ), ( - 4480, - 3170, - 4420, - 3100 ), ( - 4400, - 3720, - 4100, - 2900 ) ]
 # boxes the photo gets wrong: ships at a berth are bright like a quay [ E0, N0, E1, N1 ] -> water
@@ -187,12 +208,19 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 		gx = E0 + ii + 0.5 - ORIGIN_E; gz = - ( N1 - jj - 0.5 - ORIGIN_N )
 		a = ( gx - x ) * ux + ( gz - z ) * uz; b = - ( gx - x ) * uz + ( gz - z ) * ux
 		M[ ( np.abs( a ) < L / 2 ) & ( np.abs( b ) < Wd / 2 ) ] = True
+	Mp = M
 	M = nd.binary_opening( nd.binary_closing( M, iterations = 1 ), iterations = 1 )
+	# (two zones that meet in the water: the opening takes the rim's water away and leaves a strip of land along the seam; 25 Dec 2026)
+	if ONLY:
+		for e in ( 0, 1 ): M[ e, : ] = Mp[ e, : ]; M[ - 1 - e, : ] = Mp[ - 1 - e, : ]; M[ :, e ] = Mp[ :, e ]; M[ :, - 1 - e ] = Mp[ :, - 1 - e ]
 	M |= have & ~ nd.binary_opening( ~ M, iterations = THIN )
 	jj, ii = np.mgrid[ 0:M.shape[ 0 ], 0:M.shape[ 1 ] ]; gx = E0 + ii + 0.5 - ORIGIN_E; gz = - ( N1 - jj - 0.5 - ORIGIN_N )
 	for x, z, dx, dz, L, Wd in FORCE_LAND:
 		l = ( dx * dx + dz * dz ) ** 0.5; ux, uz = dx / l, dz / l
 		M[ ( np.abs( ( gx - x ) * ux + ( gz - z ) * uz ) < L / 2 ) & ( np.abs( - ( gx - x ) * uz + ( gz - z ) * ux ) < Wd / 2 ) ] = False
+	for L_, wet_ in [ ( q, True ) for q in HAND_WATER ] + [ ( q, False ) for q in HAND_LAND ]:
+		q = rfeatures.rasterize( [ ( Polygon( [ ( ORIGIN_E + x, ORIGIN_N - z ) for x, z in L_ ] ), 1 ) ], out_shape = M.shape, transform = rasterio.transform.Affine( 1, 0, E0, 0, - 1, N1 ), fill = 0 ) == 1
+		M[ q ] = wet_
 	for x0, z0, x1, z1 in KEEP:
 		k = ( gx > x0 ) & ( gx < x1 ) & ( gz > z0 ) & ( gz < z1 ); M[ k ] = sea0[ k ]
 	# ---- straight edges: the land as polygons, simplified and straightened, then the water raster drawn again from them
@@ -286,10 +314,18 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 			sm = np.fromfile( CITY + f's_{tx}_{ty}.bin', dtype = np.int16 ).reshape( S, S ) / 2
 			near = nd.binary_dilation( hit, iterations = 3 ); wetn = new <= - 2
 			lsum = nd.uniform_filter( np.where( wetn, 0, new ).astype( np.float64 ), 3 ); lcnt = nd.uniform_filter( ( ~ wetn ).astype( np.float64 ), 3 )
+			# LEVEL_RIM (25 Dec 2026): a water node touching the quay takes the quay's height in the smoothed field, as quay-lidar.py does for Vanasadam (the water itself is cut out by the
+			# 1 m raster). Without it the last 3.5 m of a quay sloped to the sea's -0.6: tops of 0.3..1.2 m, no cap drawn there, teeth of ground along the edge.
+			rim = np.zeros( ( S, S ), bool )
+			if name in LEVEL_RIM:
+				rim = wetn & nd.binary_dilation( ~ wetn, np.ones( ( 3, 3 ) ) )
+				Ng = T[ 'n0' ] + ty * 2000 + np.arange( S ) * 5; Eg = T[ 'e0' ] + tx * 2000 + np.arange( S ) * 5
+				rim &= ( ( Ng > N0 + 5 ) & ( Ng < min( N1, LEVEL_RIM[ name ] ) ) )[ :, None ] & ( ( Eg >= E0 ) & ( Eg < E1 ) )[ None, : ]
+				near |= rim
 			lst = nodes.setdefault( f'{tx}_{ty}', [] )
 			for gy, gx in zip( *np.nonzero( near ) ):
 				hv = int( new[ gy, gx ] ) if hit[ gy, gx ] else - 9999
-				sv = - 6 if wetn[ gy, gx ] else ( float( new[ gy, gx ] ) if flat[ gy, gx ] else round( float( lsum[ gy, gx ] / max( 1e-6, lcnt[ gy, gx ] ) ), 1 ) )
+				sv = max( 12, round( float( lsum[ gy, gx ] / max( 1e-6, lcnt[ gy, gx ] ) ), 1 ) ) if rim[ gy, gx ] else - 6 if wetn[ gy, gx ] else ( float( new[ gy, gx ] ) if flat[ gy, gx ] else round( float( lsum[ gy, gx ] / max( 1e-6, lcnt[ gy, gx ] ) ), 1 ) )
 				if hv == - 9999 and abs( sv - sm[ gy, gx ] ) < 0.5: continue
 				lst += [ int( gy * S + gx ), hv, sv ]
 			if not lst: del nodes[ f'{tx}_{ty}' ]
@@ -308,6 +344,9 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 				bits[ r, a0 - i0:a1 - i0 ] = M[ j, a0:a1 ]; inz[ r, a0 - i0:a1 - i0 ] = True; pv[ r, a0 - i0:a1 - i0 ] = pave[ j, a0:a1 ]
 			if not inz.any(): continue
 			pk = np.packbits( bits.ravel() ).tobytes() + np.packbits( inz.ravel() ).tobytes() + np.packbits( pv.ravel() ).tobytes()
+			if f'{kx}_{ky}' in chunks:  # a chunk two zones of this run share: each keeps its own cells
+				was = np.frombuffer( zlib.decompress( base64.b64decode( chunks[ f'{kx}_{ky}' ] ) ), np.uint8 )
+				pk = ( np.frombuffer( pk, np.uint8 ) | was ).tobytes()
 			chunks[ f'{kx}_{ky}' ] = base64.b64encode( zlib.compress( pk, 9 ) ).decode()
 	# quay edges: the land polygons' rings (exterior anticlockwise, holes clockwise: land on the left), not along the zone's border
 	on = lambda p: p[ 0 ] < E0 + 3 or p[ 0 ] > E1 - 3 or p[ 1 ] < N0 + 3 or p[ 1 ] > N1 - 3
@@ -325,6 +364,9 @@ for name, E0, N0, E1, N1, THIN in ZONES:
 			for a, b in zip( C, C[ 1: ] ):
 				if on( a ) and on( b ): flush(); run = []; continue
 				if not run: run = [ a ]
+				# a long straight is cut 4 m from its corners: harbour.js leaves out a piece with a doubtful corner, and that was a 170 m quay without a wall (Bekker, 25 Dec 2026)
+				L_ab = ( ( b[ 0 ] - a[ 0 ] ) ** 2 + ( b[ 1 ] - a[ 1 ] ) ** 2 ) ** 0.5
+				if L_ab > 20: run += [ ( a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * f, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * f ) for f in ( 4 / L_ab, 1 - 4 / L_ab ) ]
 				run.append( b )
 			flush()
 
