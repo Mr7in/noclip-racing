@@ -853,6 +853,20 @@ Not done, known:
 - Only Direct3D was measured. Whether other systems read a canvas back for an sRGB texture is not known; the fix is off there.
 - First programs of places met in play (the concert's nine, two for a shopping centre's lifted walls, the ships' two) are compiled ahead but
   were not timed on a card after these changes. The next desktop run's card says which stops are left.
-- Not seen on any device yet: everything above after the build. Checked in the test browser: tests, build, the card, the same view with and
-  without the canvas fix (pictures equal but for the random number plate).
+- Checked in the test browser: tests, build, the card, the same view with and without the canvas fix (pictures equal but for the random number
+  plate), five changes of level (no error).
+
+**On his card after the build (the same evening, production, through the app's browser pane).** The pane was hidden, so its animation frames did
+not come at all; the page was written again with a `requestAnimationFrame` that a 6 ms timer also serves (fetch `/`, a script put first in the
+head, `document.write`), and the long drive was started by hand as `benchStart` does it (`bench.begin( 4, 'city' )`, `startGame( { bench: true } )`,
+`game.goTo( bench.start ... )`; the pane is not signed in, nothing is sent). 1024 x 768, Täis.
+- The fix is on there: the canvas and upload calls are the patched ones, programs are kept.
+- **Not one program was made on a drawn frame** in the first drive and 90 s of the long one (14 made ahead: the concert's, the ships').
+- The same first 30 s driven a second time in that session: 78..136 frames in every second, the longest gap of each second 16..79 ms.
+- The first time, straight after the level was set from Kõrge to Täis by hand, three stretches of several seconds had frames of 0.2..0.5 s
+  (3.7..10 s, 20..29 s, 33..39 s), cause `gpu`, a few MB sent, no program made on a frame. **Not explained.** The likeliest reading: a change of
+  level makes all 250 programs anew, and the graphics process was still compiling them (a compile "off the frame" is off the page's thread, not
+  off the graphics process). Martin's own runs start at the saved level and do not have this; his next run's card will show whether anything like
+  it is left. The pane's own state (hidden, frames from a timer) may be part of it.
+- The benchmark stopped by itself there after 30..90 s (the pause menu comes up when the pane loses the app's focus). Good for half-minute checks.
 
