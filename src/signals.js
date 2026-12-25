@@ -9,9 +9,11 @@ import { idleStep } from './idle.js';
 import { placeLite } from './place-tex.js';
 import { JUNCTIONS, CYCLE } from './signals-rules.js';
 import { buildJunction } from './signals-build.js';
+import OWN from './signals-own.json' with { type: 'json' };
 export { ownSignal } from './signals-rules.js';
 
 const NEAR = 650; // built from here (m)
+const CITY = OWN.v; // the city file's own number: a new one is fetched, an old one stays in the browser
 
 export class Signals {
 
@@ -20,19 +22,31 @@ export class Signals {
 		this.world = world; this.t = 0; this.time = { value: 0 }; this.falls = [];
 		this.group = new THREE.Group(); this.group.name = 'signals'; scene.add( this.group );
 		this.items = JUNCTIONS.map( j => ( { j, x: j.c[ 0 ], z: j.c[ 1 ], state: 0, mesh: null, posts: [], y: null } ) );
-		this.posts = [];
+		this.posts = []; this.mats = new Map(); this.atlas = null;
+		// the rest of the city: its own file, asked for once the page is up; a cell = the junctions within 170 m, one mesh, its faces in one of the city's atlases
+		this.ask();
 		// a portal's posts stop a car, a lone pole goes down (world.treesNear, as the city gates' posts)
 		const near = world.treesNear.bind( world );
 		world.treesNear = ( x, z, r, out = [] ) => { near( x, z, r, out ); for ( const p of this.posts ) if ( ! p.fallen && Math.abs( p.x - x ) < r && Math.abs( p.z - z ) < r ) out.push( p ); return out; };
 
 	}
 
+	ask() {
+
+		fetch( `/signals/city.json?v=${ CITY }` ).then( r => { if ( ! r.ok ) throw new Error( r.status ); return r.json(); } ).then( d => {
+
+			this.atlas = d.atlas; for ( const j of d.cells ) this.items.push( { j, x: j.c[ 0 ], z: j.c[ 1 ], state: 0, mesh: null, posts: [], y: null } );
+
+		} ).catch( e => { console.warn( 'signals: the city', e ); setTimeout( () => this.ask(), 30000 ); } );
+
+	}
+
 	ground( x, z ) { const h = this.world.height( x, z ); return this.world.ground( x, z, h + 3 ); }
 
-	material() {
+	material( a ) { // a: the city's atlas, undefined the pilot's
 
-		if ( this.mat ) return this.mat;
-		this.mat = new Promise( ( ok, no ) => new THREE.TextureLoader().load( '/signals/signs.webp', ok, undefined, no ) ).then( map => {
+		if ( this.mats.has( a ) ) return this.mats.get( a );
+		const mat = new Promise( ( ok, no ) => new THREE.TextureLoader().load( a === undefined ? '/signals/signs.webp' : `/signals/city-${ a }.webp?v=${ CITY }`, ok, undefined, no ) ).then( map => {
 
 			map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = placeLite() ? 4 : 8;
 			const m = new THREE.MeshLambertMaterial( { map, vertexColors: true } ), T = this.time;
@@ -63,8 +77,8 @@ export class Signals {
 			return m;
 
 		} );
-		this.mat.catch( () => { this.mat = null; } );
-		return this.mat;
+		this.mats.set( a, mat ); mat.catch( () => { this.mats.delete( a ); } );
+		return mat;
 
 	}
 
@@ -76,17 +90,17 @@ export class Signals {
 		const show = placeLite() ? 420 : 700;
 		for ( const it of this.items ) {
 
-			const d = Math.hypot( x - it.x, z - it.z );
+			const d = Math.hypot( x - it.x, z - it.z ) - ( it.j.j ? it.j.r * 0.6 : 0 ); // (a cell is wide: from its edge)
 			if ( it.state === 0 && d < NEAR ) {
 
 				it.state = 1; const [ tx, ty ] = this.world.tileKey( it.x + 542000, - it.z + 6589000 );
-				Promise.all( [ this.material(), this.world.loadTerrain( tx, ty ) ] ).then( ( [ mat ] ) => idleStep( 'signals', () => this.build( it, mat ) ) ).catch( e => { console.warn( 'signals', it.j.name, e ); it.state = 3; setTimeout( () => { it.state = 0; }, 20000 ); } );
+				Promise.all( [ this.material( it.j.a ), this.world.loadTerrain( tx, ty ) ] ).then( ( [ mat ] ) => idleStep( 'signals', () => this.build( it, mat ) ) ).catch( e => { console.warn( 'signals', it.j.name, e ); it.state = 3; setTimeout( () => { it.state = 0; }, 20000 ); } );
 
 			}
 
 			if ( ! it.mesh ) continue;
 			it.mesh.visible = d < show;
-			if ( d < 320 && it.state === 2 && this.moved( it ) ) { it.state = 1; this.material().then( mat => idleStep( 'signals', () => this.build( it, mat ) ) ); } // (the streets came in and lie elsewhere than the bare ground)
+			if ( d < 320 && it.state === 2 && this.moved( it ) ) { it.state = 1; this.material( it.j.a ).then( mat => idleStep( 'signals', () => this.build( it, mat ) ) ); } // (the streets came in and lie elsewhere than the bare ground)
 
 		}
 
@@ -96,7 +110,7 @@ export class Signals {
 
 	build( it, mat ) {
 
-		const { build, posts } = buildJunction( it.j, ( x, z ) => { const y = this.ground( x, z ); return isFinite( y ) ? y : 0; } ), geo = build.geometry();
+		const { build, posts } = buildJunction( it.j, ( x, z ) => { const y = this.ground( x, z ); return isFinite( y ) ? y : 0; }, it.j.a === undefined ? undefined : this.atlas[ it.j.a ] ), geo = build.geometry();
 		const down = it.posts.map( p => p.fallen );
 		if ( it.mesh ) { it.mesh.geometry.dispose(); it.mesh.geometry = geo; }
 		else { const g = new THREE.Group(); it.mesh = new THREE.Mesh( geo, mat ); it.mesh.name = 'signals ' + it.j.name; it.mesh.matrixAutoUpdate = false; it.mesh.userData.sh = 1; g.add( it.mesh ); stagger( g ); this.group.add( g ); }

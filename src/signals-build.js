@@ -8,13 +8,13 @@ import { phases } from './signals-rules.js';
 
 const BEAM = 6.1; // the beam's axis over the higher foot (m)
 const GALV = [ 0.6, 0.62, 0.64 ], DARK = [ 0.42, 0.44, 0.46 ], RUST = [ 0.23, 0.18, 0.15 ], BLACK = [ 0.035, 0.037, 0.04 ], BACK = [ 0.55, 0.57, 0.59 ], WHITE = [ 1, 1, 1 ];
-const DISCS = new Set( [ 'noU', 'noR', 'noL', 'h40', 'bike', 'either', 'right' ] );
+const DISCS = new Set( [ 'noU', 'noR', 'noL', 'h35', 'h40', 'h44', 'bike', 'either', 'right', 'left', 'noentry', 'nostop', 'nopark', 'v30', 'v40', 'v50', 'v70' ] );
 const LAMP = [ [ 1, [ 1, 0.07, 0.03 ] ], [ 2, [ 1, 0.55, 0.02 ] ], [ 3, [ 0.05, 1, 0.45 ] ] ]; // red, amber, green from the top
 
 // the vertices of one junction
 class Build {
 
-	constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.l = []; this.i = []; const w = ATLAS.t.white; this.wu = ( w[ 0 ] + w[ 2 ] / 2 ) / ATLAS.w; this.wv = 1 - ( w[ 1 ] + w[ 3 ] / 2 ) / ATLAS.h; }
+	constructor( atlas = ATLAS ) { this.atlas = atlas; this.p = []; this.n = []; this.uv = []; this.c = []; this.l = []; this.i = []; const w = atlas.t.white; this.wu = ( w[ 0 ] + w[ 2 ] / 2 ) / atlas.w; this.wv = 1 - ( w[ 1 ] + w[ 3 ] / 2 ) / atlas.h; }
 	at( o, u, n ) { this.o = o; this.u = u; this.f = n; return this; } // origin, right, towards the driver (level vectors)
 	v( a, y, d, na, ny, nd, U, V, col, lamp ) {
 
@@ -50,13 +50,15 @@ class Build {
 		for ( let i = 0; i < k; i ++ ) this.i.push( a[ i ], a[ i + 1 ], b[ i + 1 ], a[ i ], b[ i + 1 ], b[ i ] );
 
 	}
-	uvOf( name ) { const t = ATLAS.t[ name ]; if ( ! t ) throw new Error( 'signals: no face ' + name ); return { u0: t[ 0 ] / ATLAS.w, u1: ( t[ 0 ] + t[ 2 ] ) / ATLAS.w, v0: 1 - ( t[ 1 ] + t[ 3 ] ) / ATLAS.h, v1: 1 - t[ 1 ] / ATLAS.h, w: t[ 4 ], h: t[ 5 ] }; }
+	uvOf( name ) { const A = this.atlas, t = A.t[ name ]; if ( ! t ) throw new Error( 'signals: no face ' + name ); return { u0: t[ 0 ] / A.w, u1: ( t[ 0 ] + t[ 2 ] ) / A.w, v0: 1 - ( t[ 1 ] + t[ 3 ] ) / A.h, v1: 1 - t[ 1 ] / A.h, w: t[ 4 ], h: t[ 5 ] }; }
 	// a face at (a, y), its plate's middle; the back is bare metal
 	face( name, a, y, d ) {
 
 		const q = this.uvOf( name ), w = q.w / 2, h = q.h / 2, GL = [ - 1, 0, 0 ];
 		let S = [ [ - 1, - 1 ], [ 1, - 1 ], [ 1, 1 ], [ - 1, 1 ] ];
 		if ( name === 'yield' ) S = [ [ 0, - 1 ], [ 1, 1 ], [ - 1, 1 ] ];
+		if ( name === 'prio' ) S = [ [ 0, - 1 ], [ 1, 0 ], [ 0, 1 ], [ - 1, 0 ] ];
+		if ( name === 'stop' ) S = Array.from( { length: 8 }, ( _, i ) => [ Math.cos( ( i + 0.5 ) / 4 * Math.PI ), Math.sin( ( i + 0.5 ) / 4 * Math.PI ) ] );
 		if ( DISCS.has( name ) ) S = Array.from( { length: 16 }, ( _, i ) => [ Math.cos( i / 8 * Math.PI ), Math.sin( i / 8 * Math.PI ) ] );
 		for ( const s of [ 1, - 1 ] ) {
 
@@ -101,15 +103,24 @@ class Build {
 }
 
 // everything of one junction, on the ground `y( x, z )`; also its posts for the car: { x, z, y, r, h, solid, from, to } (the vertices of a pole that falls)
-export function buildJunction( j, ground ) {
+// A cell of the city (public/signals/city.json) is several junctions in one mesh: `j.j`, faces from its own atlas.
+export function buildJunction( j, ground, atlas ) {
 
-	const B = new Build(), P = phases( j ), posts = [];
+	const B = new Build( atlas ), posts = [];
+	for ( const q of j.j || [ j ] ) build( q, ground, B, posts );
+	return { build: B, posts };
+
+}
+
+function build( j, ground, B, posts ) {
+
+	const P = phases( j );
 	const green = g => { if ( ! P[ g ] ) throw new Error( `signals: ${ j.name } has no group ${ g }` ); return P[ g ]; };
 	// what hangs on a post, one over the other from 2.3 m up. An entry: 'yield', 'sig:<lens>:<group>' or '@4' (go on from 4 m)
 	const stack = ( list, a, r ) => {
 
 		let y = 2.3;
-		for ( const it of list ) { if ( it[ 0 ] === '@' ) { y = + it.slice( 1 ); continue; } const [ k, lens, g ] = it.split( ':' ); if ( k === 'sig' ) { B.light( a, y + 0.47, r, lens, green( g ) ); y += 1.02; } else { const h = B.uvOf( k ).h; B.face( k, a, y + h / 2, r + 0.03 ); y += h + 0.04; } }
+		for ( const it of list ) { if ( /^@\d/.test( it ) ) { y = + it.slice( 1 ); continue; } const [ k, lens, g ] = it.split( ':' ); if ( k === 'sig' ) { B.light( a, y + 0.47, r, lens, green( g ) ); y += 1.02; } else { const h = B.uvOf( k ).h; B.face( k, a, y + h / 2, r + 0.03 ); y += h + 0.04; } }
 
 	};
 	for ( const G of j.gantries ) {
@@ -160,7 +171,4 @@ export function buildJunction( j, ground ) {
 
 	}
 
-	return { build: B, posts };
-
 }
-

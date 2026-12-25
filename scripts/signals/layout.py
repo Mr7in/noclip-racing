@@ -44,7 +44,7 @@ def layout( a, lab = {} ):
 		if pi == 0: I = I + [ dict( id = -1 - q, k = 'add', c = c, y = y, w = .75, h = .75, n = 9, det = {}, f = f ) for q, ( c, y, f ) in enumerate( lab.get( 'add', [] ) ) ]
 		f = { t[ 'id' ]: t.get( 'f' ) or face( t, lab ) for t in I }
 		if 'only' in lab: # a second portal of the same approach: what its line names, and what is on its own post
-			c = [ every[ q ][ 'c' ] if isinstance( q, int ) else float( q ) for q in lab[ 'post' ] ]; I = [ t for t in I if t[ 'id' ] in lab[ 'set' ] or t[ 'k' ] == 'add' or t[ 'y' ] <= BEAM + 1.5 and min( abs( t[ 'c' ] - q ) for q in c ) < .9 ]
+			c = [ every[ q ][ 'c' ] if isinstance( q, int ) else float( q ) for q in lab[ 'post' ] ]; I = [ t for t in I if t[ 'id' ] in lab[ 'set' ] or t[ 'k' ] == 'add' or t[ 'y' ] <= BEAM + 1.5 and min( ( abs( t[ 'c' ] - q ) for q in c ), default = 9 ) < .9 ]
 			if not any( t[ 'id' ] in lab[ 'set' ] or t[ 'id' ] in lab[ 'post' ] or t[ 'k' ] == 'add' for t in I ): continue
 		near = [ t[ 'c' ] for t in I if t[ 'k' ] == 'light' and t[ 'y' ] <= BEAM ] + [ every[ q ][ 'c' ] if isinstance( q, int ) and q in every else float( q ) for q in lab.get( 'post', [] ) if not isinstance( q, int ) or q in every ]
 		posty = lambda t: f[ t[ 'id' ] ] in ( 'yield', 'cross', 'prio', 'either', 'right', 'bikex', 'nostop' ) and any( abs( t[ 'c' ] - c ) < 1.3 for c in near ) and t[ 'id' ] not in lab.get( 'set', {} )
