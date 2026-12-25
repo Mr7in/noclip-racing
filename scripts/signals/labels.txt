@@ -1,0 +1,721 @@
+# What a person (Claude, 25 Dec 2026) read off each approach's photo, on top of what Mapillary's detector knew; the syntax: head of layout.py.
+# A board: rows with / between, a row = colour (b blue, w white, n brown; default w), arrows L S R SL SR ..., tags r4 (red) g20 (green E 20) w11 (white), @plane @ship @bus @truck, words.
+j002/1 1=oL
+j003/0 p5
+j003/1 p1
+j004/1 6=oL; 7=L|SR
+j004/4 3=oL; 5=L|SR
+j004/5 skip
+j004/7 8=L|SR
+j005/0 8=oL; 12=b L|S; p@-4.3
+j005/1 p1
+j008/0 3=b L|SR; p@-10.4; +-11,1.2=oL
+j008/3 2=b L|SR; 1=oL
+j009/0 truss; 1=oL; 3=oL; +-6.4=o; p1 p9
+j010/3 truss; 10=oL; p4 p22
+j012/0 5=oL; 11=b S r8 g265 PALDISKI / b r8 KEILA; 14=L MÄEKÜLA tn
+j013/2 3=S; 5=S; 6=busS; p2 p8
+j013/4 1=oL
+j015/2 7=S|S; 4=oL; p4
+j017/0 5=LSR
+j017/1 skip
+j017/3 +-14.5=L; +-7.7=o; +1.3=R; +-17.7,1.2=oL; p@-17.7 p16
+j017/8 16=SR; +-9.7=L; +-12.8,1.2=oL; p@-12.8 p19
+j018/0 16=b S r8 g265 PALDISKI / b S r8 KEILA; p@-3.6
+j018/3 p@-22
+j019/0 skip
+j019/1 p1
+j020/3 7=busS
+j020/6 6=SR
+j022/0 7=S|S; p10
+j022/1 skip
+j022/2 2=S|S; p5
+j023/0 skip
+j023/1 6=L|S|S; p2
+j023/2 p8
+j024/0 skip
+j025/2 9=?; 34=?; p3 p22
+j025/3 5=L > n Eesti Vabaõhumuuseum / n Estonian Open Air Museum / LÕUKA tn; 14=busS; 3=oL
+j026/0 p5
+j027/3 5=S > b g20 STOCKHOLM / b g67 HELSINGI / KESKLINN, C; 8=R; 10=JÄRVEOTSA tee R; p2 p14
+j027/4 6=b S r8 g265 PALDISKI / b S r8 KEILA
+j028/0 10=SR; +-5.4=led; p4 p13
+j029/0 15=busS; x20 x22 x23 x25 x26 x28 x29; p5 p14 p18
+j029/1 p4 p19 p26
+j030/1 skip
+j030/3 p@-16.4
+j030/4 3=oL; 4=L|S; 5=b S @truck
+j031/3 p4 x5
+j032/3 skip
+j032/5 4=led; 11=busS; 1=oL; x44; p1 p13
+j033/1 p5
+j035/2 4=S|S; 13=R; p10
+j036/0 9=L KAERAVÄLJA tn; 15=S > b @ship g20 STOCKHOLM / b @ship g67 HELSINGI / KESKLINN, C; 19=S > b r1 g20 NARVA / b r2 g263 TARTU / b r8 KEILA / LENNUJAAM @plane / MUSTAMÄE; 21=busS; p10 p24
+j037/1 skip
+j038/3 2=oL; 9=busS; p2 p16
+j039/0 13=S > b @ship g20 STOCKHOLM / b @ship g67 HELSINGI / KESKLINN, C; 15=S > b w390 TABASALU / LENNUJAAM @plane / ROCCA AL MARE; +-0.7,1.7=o; p4 p@-0.9
+j039/1 p6
+j041/0 p9; x30 x31
+j041/1 11=S|SR; p@-11
+j042/1 p3
+j047/0 p@-0.3
+j051/0 p4
+j051/1 p@-8
+j053/0 2=SL; p1 p6
+j053/2 8=L ÕISMÄE tee; 11=S > b r8 g265 PALDISKI / b w390 TABASALU / b r8 KEILA; 15=S > b @ship g20 STOCKHOLM / b @ship g67 HELSINGI / KESKLINN, C; 4=oL; p4 p23
+j053/4 15=S NÕMME S / S MUSTAMÄE S / ÕISMÄE tee R; 6=oL
+j054/0 8=?; 11=led; +-15.2=L|S; p@-8.4
+j054/1 skip
+j056/0 10=VIKERKAARE tn R / n Nõmme Ujula R; x23; p15
+j057/0 x8
+j053/4 15=S NÕMME S / S MUSTAMÄE S / ÕISMÄE tee R; 6=oL; p6 p19
+j059/0 x17 x19 x24 x25; p12
+j060/1 6=L; 7=S; 14=R; p11
+j060/6 23=R
+j061/0 5=S > b r4 g67 PÄRNU / b r8 g265 PALDISKI / b r8 KEILA; 6=S > b r1 g20 NARVA / b r2 g263 TARTU / MUSTAMÄE; 8=b S w390 TABASALU
+j061/2 1=L; 15=busS; p4 p22 p16
+j061/3 5=L; x12; p4
+j062/0 8=S|S; p11
+j062/3 2=L; 3=oL; 11=r8 w390 / g67 g265; 13=R; 14=n LOOMAAED / ZOO R; 26=oL; p8 p16
+j062/5 1=SL; p4
+j063/0 22=?; x19 x23; p16
+j064/0 17=busS; p3 p27
+j065/0 12=busS; p4 p17
+j066/0 x1 x3 x21; p17
+j066/1 skip
+j066/3 p2
+j067/0 2=SR; p@1.6
+j067/4 3=oL; 5=S; p3 p7
+j068/0 skip
+j068/1 20=R; x26 x30; p4 p22
+j069/0 x29; 9=?; 11=led; 12=?; p5 p24
+j071/3 p8; x6
+j073/0 8=led; 9=S; 11=S; 1=oL; p1 p14
+j075/1 7=?; p12; x14
+j076/0 13=oL; 17=oL; 22=L > MUSTAMÄE / NÕMME (KESKUS); x33 x34; p11 p32
+j076/0b 33=R; 34=b R r4 PÄRNU; p42
+j076/2 4=L; 6=?; 14=?; 22=R; 23=R; 26=g67 / b r8 g265 PALDISKI / b w390 KLOOGA / b r8 KEILA; 27=R; 28=HAABERSTI R; p12 p39; x13 x17
+j076/4 skip
+j076/5 11=L > NÕMME (KESKUS); 12=L; 13=oL; 14=L; 17=L; 21=?; 23=R; x42 x53; p8 p29
+j076/5b 42=R; 53=ÕISMÄE; p@25
+j076/8 4=?; 6=L > ÕISMÄE / LOOMAAED; 14=S; 16=S; 17=?; x28 x29; p12 p22
+j076/8b 28=R; 29=NÕMME (KESKUS); p32
+j077/0 p4
+j077/1 skip
+j077/2 p7; x9 x10
+j078/1 4=L MUSTAMÄE / S NÕMME (KESKUS) / b S PÄRNU / R ÕISMÄE / 150 m; 7=b L|S|S|R; p4
+j078/2 4=LR; p6
+j078/3 skip
+j078/4 23=L|S|S|R; 21=oL; p21
+j079/1 p68 p13; x19
+j079/3 42=oL; 33=L|S|R; 36=?; x24 x27; p47
+j080/0 9=S|S; x17; p11
+j080/0b 17=R; p@13.7
+j080/1 skip
+j080/2 27=oL; 28=L; 8=L > NÕMME (KESKUS); x17 x19; p13
+j080/2b 17=o; 19=S|S; +0.5=r8 w390 / g67 g265; p25
+j080/4 3=oL; 4=LL; 5=L > ÕISMÄE / LOOMAAED; 1=oL; 6=oL; x9; p6
+j080/4b 9=R; p@14
+j082/3 7=L|S|R; p10
+j083/0 8=S|S; p10
+j084/0 p8; x20 x5
+j084/1 p9
+j085/0 15=L|SR; x24 x53 x54; p18
+j085/2 20=S|S; x46 x49 x38 x39; p26
+j085/2b 46=R; p38
+j085/6 45=L|S|S; p49; x56 x30
+j085/8 7=L; p10
+j088/0 p9
+j089/2 7=L|S|S; p14; x38 x33 x15
+j089/5 8=S|SR; p@-12
+j089/7 skip
+j090/1 42=busS; 22=oL; p29 p47
+j090/2 skip
+j090/2b 37=R; p42
+j090/4 6=S|S; p11
+j091/6 skip
+j091/6b 54=L; p@-1
+j091/6c 72=R; p@14.5
+j091/9 3=SL; p@7; x13 x15
+j091/10 9=S|S; p6
+j092/1 p11
+j093/0 skip
+j093/1 21=R; p9 p27
+j093/2 13=led; 22=R; p8 p26
+j094/1 11=L > PÕHJA-EESTI / REGIONAALHAIGLA; 9=oL; x45 x47 x44; p9 p26
+j094/7 25=busS; p5 p28
+j095/0 +-12.5,1=o; p@-12.5
+j095/1 p4
+j096/0 p4
+j097/0 p1 p6
+j098/4 x4 x14
+j099/1 11=L|SR; p22
+j099/6 6=yield; 7=L|SR; p12
+j099/5 7=L|S|SR; p@3.2
+j100/0 10=S|SR; x15 x17; p14
+j100/1 x21
+j101/1 13=S|SR; p@-9.5
+j103/0 p1
+j103/1 p16
+j104/0 skip
+j105/0 1=SL|R; p3
+j105/2 pole
+j105/5 3=b r4 PÄRNU R; 4=R; p5
+j105/7 1=yield; 2=L|SR; p5
+j106/0 +2.6,2=o; p1 p@3.8
+j108/0 50=L NÕMME; 29=r8 w390 / g67 g265; x45 x46 x52; p18 p34
+j108/3 x41 x36; p7 p28
+j108/5 13=L > KESKLINN / CENTRE; 26=b S r1 NARVA / b S r2 TARTU / b S r4 PÄRNU; x35 x37 x46; p6 p32
+j109/1 2=SL; +-0.7=S; +-17.2,1.5=o; p@-14.2 p@1
+j109/2 x3 x24; +3,5.5=S|SR; p@5
+j110/0 17=R; p@-2 p14
+j110/1 p5
+j110/3 14=L; +-4.6=S; +-4=o; +-1.4=S; x4; p13 p16
+j111/0 13=S|SR; p@-5.6
+j111/1 p4
+j113/0 8=S|S|busS; x15; p11
+j113/1 skip
+j114/0 18=S|S; p@-7.7
+j114/1 10=SL|S; p6
+j115/3 16=L; x15; p13 p24
+j117/0 10=S|S; p6
+j118/0 p5
+j118/2 6=S|S|busS; p@-12.2
+j118/4 4=L|SR; p5
+j119/0 2=led; p7
+j120/0 +-11.7,1.5=o; p@-11.7
+j121/1 15=led; p@-9.6
+j122/0 x17; p@-15.3
+j122/1 skip
+j122/2 x14; p@-10.6
+j123/0 skip
+j123/2 17=S|S|R; p7 p23
+j123/3 4=LR; x6; p8
+j123/4 5=oL; p@-11.3
+j125/0 x16; 3=oL
+j125/1 2=oL
+j126/1 11=R
+j126/4 9=L|S|S; x17 x19; p15
+j127/1 10=S|SR; p@-12.4
+j128/0 39=SÕPRUSE pst; 17=L; 18=yield; 20=S; 21=VILDE tee; 26=SÕPRUSE pst; 27=R; 30=yield; x14; p11 p24
+j128/1 x7 x9; 33=busS; p20
+j128/1b 7=L; 9=?; p13
+j129/3 skip
+j129/4 pole; 17=oL; x15 x22 x23
+j130/0 p@-9.6
+j130/1 p@-14.9
+j131/4 p7
+j133/0 p6
+j133/1 10=S|SR; x21 x22; p@-9.1
+j134/0 p2
+j134/1 p7
+j135/0 20=L|S|S; x30 x31 x22; p29
+j135/1 pole
+j135/6 7=LR; p2
+j136/1 pole; x7 x8
+j136/2 24=L; 25=S; 27=S; 31=SR; 21=oL; +-7.3=o; x22; p21 p32
+j136/3 pole
+j136/4 +-6.6=S > b g20 STOCKHOLM @ship / b g67 HELSINGI @ship / PIRITA / BALTI JAAM / PALDISKI mnt; +-8=o; 2=S > LASNAMÄE / KESKUS, C / ENDLA tn; +-0.3=busS; p@-11 p@1.5
+j137/2 2=L; 3=S; 5=led; p1 p7
+j138/0 pole
+j138/2 pole; x20
+j139/0 10=L|S|SR; 7=oL; x28 x31 x34 x45 x46; p@-17.5
+j139/2 pole
+j140/2 skip
+j140/3 p2
+j140/7 p@-21
+j143/2 3=L|S; x1 x4 x12 x13; p7
+j144/0 2=yield; 3=LSR; p6
+j144/1 pole; x20
+j144/3 22=S|SR; p@-6.7
+j145/2 17=S|S|R; 22=led; x31; p29
+j145/3 skip
+j146/0 +7.7,1.5=o; p1
+j146/1 +-10.2=led; p@-11.7
+j148/2 7=S|S; 9=S HIPODROOM; p@-13.7
+j149/0 x26 x25; p@0
+j149/0 skip
+j149/1 x6 x15 x8 x23; p@-1.3
+j149/2 5=led; p2
+j150/0 skip
+j150/1 9=L; 13=L; p7
+j151/1 p@-13.3
+j152/2 skip
+j152/3 16=busS; p22
+j153/2 3=L|S|S; p8
+j153/7 5=SL|S|SR; x7; p@-9
+j154/0 14=SL; p6 p18
+j154/3 7=?; 14=S; x94; p2 p28
+j154/3b 94=R; p@3
+j154/5 8=L NÕMME tee; 14=busS; x11 x29 x42; p4 p18
+j155/0 1=L; 10=busS; x2; +-4.1,1.7=o; p@-20.7 p@-4.1
+j155/1 pole; x15
+j155/5 4=L; 9=busS; p@-17 p@-1
+j155/7 5=L|SR; p6
+j156/0 5=S|SR; p@-12.2
+j156/1 7=S|SR; p1
+j158/1 22=LSR; x5 x29; p18
+j158/5 7=yield; 8=L|SR; x13; p11
+j159/1 p@-10.2
+j160/0 3=SL|S; p5
+j161/0 14=S|SR; p@-6.7
+j161/1 p7
+j162/0 5=L > NÕMME / RAHUMÄE tee; 15=b r8 g265 PALDISKI / b KEILA / b w390 TABASALU / S HAABERSTI S / S MUSTAMÄE S; p6 p28
+j162/2 18=L > b r8 g265 PALDISKI / b KEILA / b w390 TABASALU / HAABERSTI / MUSTAMÄE; 31=R > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU / LASNAMÄE; x35 x36 x40 x42; p8 p28
+j162/4 3=?; 12=S > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU / LENNUJAAM @plane / LASNAMÄE < S; 14=busS; 20=R > NÕMME / RAHUMÄE tee; p9 p17
+j162/5 pole
+j162/6 8=L > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU / LASNAMÄE < L; 13=oL; 20=S > NÕMME / RAHUMÄE tee; x9 x33 x35 x44; p@-15 p25
+j162/7 pole; x19
+j164/2 14=b r8 g265 PALDISKI / b KEILA / b w390 TABASALU / HAABERSTI / MUSTAMÄE / KESKLINN, C < S; 19=b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU / KESKLINN, C < S; p@-9.3 p@0.4
+j164/3 7=S|SR; x1 x6; p11
+j164/5 15=L|S; 18=oL; 7=oL; p@-6.6
+j167/0 4=S; 6=led; 13=R; p1 p15
+j168/0 12=S|SR; p@-6.7
+j168/1 p2
+j169/0 x14 x21; p16
+j169/1 skip
+j170/1 5=L PÕHJA-TALLINN L; 10=busS; x18 x19; p16 p14
+j171/3 x8; p@4
+j172/0 p6
+j172/1 4=led; +-19.3,2=o; p@-19.2 p12
+j174/0 x27 x28 x31 x32 x33; p7
+j174/1 16=S|SR; +-11,2=o; +4.4,2=o; p@-10
+j176/0 x13 x18; p21
+j177/2 pole; x12
+j177/3 10=L|SR
+j177/4 3=stop; 4=L|SR; p10
+j178/0 skip
+j178/3 +-10.1=led; p2
+j180/0 11=L|S|S; p3 p21
+j180/1 p3
+j181/1 12=S|SR; p@-7.2
+j182/0 11=S|SR; p@-9.3
+j185/2 4=b L|S|S|S; p7
+j185/3 3=yield; 12=R; x2 x18 x19 x21 x22 x23; p7
+j185/4 1=L; 5=S > KOPLI / BALTI JAAM / TULIKA tn; 7=S > LASNAMÄE / KESKUS, C / ENDLA tn; 8=busS; +-3.6,1.5=o; p@-16 p@-3.6
+j185/5 skip
+j186/0 p5; x12
+j186/0b +-1.3,6=L|S|S; p@3
+j186/1 12=S|SR; p@-9.5
+j187/0 p5
+j187/2 10=S|SR; p@-10.2
+j192/0 pole
+j192/6 p2
+j193/1 8=L MUSTAMÄE; 11=L MUSTAMÄE; 12=busS; 20=?; 28=S ÕISMÄE; x15 x17 x22 x23 x24; p2 p@13.6
+j193/3 x19; p4 p14
+j193/5 16=busS; x4 x5 x38 x39; p@-2 p19
+j193/5b 38=L; 39=L; p1 p7
+j193/6 8=busS; p1 p9
+j193/9 4=R; 5=yield; 6=RR; p2 p9
+j193/10 5=L; 7=L; 8=busS; x1; p2 p10
+j194/0 6=L|SR; p11
+j194/3 pole
+j196/0 8=SR; p@7.8
+j196/1 15=yield; 16=LL; x22 x24 x25 x26 x27; p10 p19
+j196/2 pole; x18
+j196/3 6=S @ship g20 g67; 4=h35; 9=h40; 11=led; x3 x8 x10 x20 x25; p@-21.2 p15
+j198/0 9=?; x1 x3 x8; p7
+j198/0b 1=oL; 3=L; p2
+j198/1 skip
+j198/2 13=S|S|R; +-12.2=led; p23
+j199/2 p@2.5; x14
+j200/0 skip
+j200/2 p2
+j200/3 p@-12.3
+j202/0 x5; p19
+j204/0 x27 x49; p41 p45
+j204/2 16=L; 2=S; 3=?; 4=S; 10=busS; p@-16 p13
+j205/1 skip
+j205/2 15=SL; p10 p19
+j205/4 14=Sj; 25=R; p11 p23
+j206/0 2=L TEHNIKA tn; 3=S MUSTAMÄE; 5=S ÕISMÄE; 6=busS; p1 p@-5.4
+j206/2 1=oL; 3=L; 7=L; x13; p9
+j207/1 p1 p9
+j210/0 truss; 7=S MUSTAMÄE; 8=S ÕISMÄE; x2; p4 p12
+j210/1 truss; 3=L; 5=L; 6=busS; x9 x10 x11; p@-15.5 p@4.8
+j216/0 p4
+j216/1 skip
+j216/2 p5
+j217/0 9=?
+j217/3 15=oL; 19=L|S|S; p21
+j218/1 13=R; x2 x3 x4 x5 x9 x11 x12; p7
+j218/2 x8 x9; p23
+j219/0 pole
+j219/3 p@-18
+j220/0 +-6.6,1.5=o; p@-6.6
+j220/1 p@-3.2
+j221/1 p2
+j221/2 23=noL; +-10,1.6=o; x10 x16; p@-10
+j222/1 27=oL; 28=h44; 29=?; x12 x13 x15; p30
+j223/1 10=?; p6
+j224/0 x8; p@-17
+j224/0b 8=o; p11
+j225/1 6=b S VILJANDI mnt / b RAPLA; 8=?; p5 p9
+j225/3 1=oL; 2=?; 6=?; p10
+j226/1 x4 x10; p@-14.7
+j227/2 20=?; x28; p@-13.6
+j227/3 30=?; 37=?; p@-14 p@2.4
+j228/0 12=?; p15
+j228/1 p13
+j229/0 pole
+j229/2 pole; x12 x13 x14 x15
+j229/6 13=?; x15; p5 p24
+j230/0 truss; 35=?; 37=SR; 38=b S r1 NARVA / b S r2 TARTU / b S r4 PÄRNU; x18 x22 x23; p@-19 p39
+j230/2 1=L; 3=S MUSTAMÄE; 5=S ÕISMÄE; p6
+j232/1 2=L; 4=busS; 9=prio; +-24=L; x32; p@-28 p5 p12
+j233/0 3=?; p5
+j233/2 pole
+j233/5 p1
+j234/0 x10; p@-7
+j234/1 6=?; x14; p8
+j235/0 7=?; x24; p1
+j236/0 3=?; x2 x4 x12; p8
+j236/1 10=?; 13=prio; 15=S BALTI JAAM / S KOPLI / S ÕISMÄE; p4 p17
+j236/2 skip
+j236/3 +0.9=R; x5 x6 x9 x10; p2
+j238/0 x8; p4 p12
+j238/2 7=busS; x8; p1 p14
+j239/0 p5
+j240/0 pole; x6
+j241/0 x19 x23; p4
+j242/2 1=?; 3=busS; 4=?; +-11.2=led; p@-12.6 p7
+j243/0 2=?; 3=oL; 4=?; 8=?; 11=busS; p5 p19
+j243/3 p1 p10
+j243/4 6=R; p2 p12
+j243/6 skip
+j244/0 12=led; x18; p15
+j244/1 p16
+j245/0 p13
+j245/1 x2; p22
+j248/0 pole; x8 x9
+j248/1 35=L; 21=R; x29 x32; p14
+j248/2 skip
+j248/4 25=?; p@0.3
+j249/1 skip
+j249/2 17=R; p20
+j249/6 14=S; x24 x10 x11 x1 x2; p16
+j249/6b 24=R; p@17
+j249/7 7=S; 8=yield; 9=S; 11=busS; 19=yield; 20=R; x21 x28 x42; p1 p12
+j250/0 10=?; x16; p13
+j250/2 pole; x15 x16
+j250/4 15=?; 20=?; x66; p27
+j251/1 5=yield; x3 x6; p7
+j251/2 12=?; 13=?; p6 p17
+j252/0 x8 x9 x19; p18
+j252/2 x6; p@-19
+j253/5 2=?; x17 x22; p7
+j256/0 7=S > HAABERSTI / KRISTIINE; 9=R KOPLI / R KALARANNA tn / n Lennusadam; p2 p16
+j257/3 p4
+j257/6 p5
+j258/0 p13
+j258/4 pole; x10 x6 x7
+j259/0 6=?; 8=led; p11
+j259/3 skip
+j259/4 x18 x2; p6
+j260/0 7=S; 17=?; 25=led; 33=?; x12 x38; p1 p21 p43
+j261/1 3=?; 4=stop; p12
+j261/3 p6
+j261/7 +1.6,1.6=o; p@1.5
+j263/0 3=?; 4=?; x5 x18; p@14.5
+j264/0 4=?; p5
+j264/1 x9 x10; p@-14
+j265/0 4=?; x18 x19; p9
+j266/0 skip
+j266/1 2=L; 3=L > KALAMAJA / KOPLI; 4=?; 6=S; 8=?; x19; p1 p11
+j266/2 4=S; 6=S > KESKLINN / BALTI JAAM; 9=S KOPLI; 11=?; 12=?; p1 p15
+j267/1 6=?; p1
+j268/1 4=?; 17=?; x8 x19; p1 p13
+j269/0 pole; x4 x8 x25 x26
+j270/1 x1 x2; 9=R; 12=?; p19
+j270/2 p16
+j271/0 13=?; x16; p@-11.5 p19
+j272/0 7=led; 11=?; 15=?; 19=?; x2; p1 p25
+j273/0 2=oL; p5
+j273/3 2=L|SR; x8 x10; p5
+j274/0 pole; x24 x25
+j274/3 p27
+j275/1 10=yield; 11=busS; 12=?; x18 x19; p@-17.3 p14
+j275/3 17=?; p15
+j276/0 1=?; p@-18
+j276/1 skip
+j276/2 2=busS; p@3.3
+j278/0 4=oL; x10 x11 x12 x15; p7
+j281/0 2=oL; x1; p7
+j282/2 x11 x4; p2
+j282/2b 11=busS; p14
+j283/2 skip
+j284/3 skip
+j284/4 x10 x12 x19; p7
+j284/5 2=?; p3
+j284/6 pole; x4 x5 x9
+j284/7 pole; x14
+j285/0 pole; x3 x7
+j286/0 pole
+j286/1 7=?; p1
+j286/2 skip
+j286/4 5=yield; x3 x8 x9 x17 x18; p1 p16
+j286/6 11=busS; x8; p4 p16
+j287/1 6=?; p5 p11
+j287/3 skip
+j287/4 13=?; p15
+j287/5 skip
+j287/5b 37=L; 38=o; p36
+j288/0 4=?; p2 p9
+j288/6 4=?; 5=?; p1 p10
+j289/0 13=busS; x15 x18; p4 p17
+j290/1 x21; p7 p17
+j290/2 6=?; 8=?; 11=S; 27=R; p1 p15
+j290/6 p11
+j290/9 4=?; 5=yield; 6=?; p9
+j291/1 p3
+j291/3 x7 x13; p3
+j292/3 pole
+j293/0 p1
+j293/1 7=led; p@-4.8
+j294/2 pole; x7 x9 x18 x36 x37
+j295/0 7=oL; 10=S|S; x21; p12
+j295/5 3=S; 5=S; 10=busS; p1 p12
+j296/0 3=oL; 4=?; p9
+j296/5 12=led; 13=?; p@-9.6
+j297/4 9=L; p10
+j298/0 pole; x18
+j298/1 7=oL; 9=?; p10
+j299/1 16=?; x5 x17 x10; p@-15.6 p7
+j300/0 x24 x27 x28; p6 p21
+j300/1 12=?; 16=?; x25 x26 x28 x29; p6 p19
+j300/5 12=?; 17=?; 21=?; x47 x48 x85; p2 p67
+j300/7 skip
+j300/10 9=?; 12=?; 18=?; 19=?; p@-19 p15
+j302/6 18=S; 43=S; 58=?; x2 x3 x8 x10 x20 x21 x23 x35 x53 x60 x64; p13 p61
+j302/7 9=?; 13=?; x7 x8 x12 x31 x42 x43 x44; p6 p17
+j304/0 10=?; 11=?; p6 p13
+j306/0 pole
+j306/2 5=?; p6
+j306/3 pole; x13 x14 x23
+j306/5 pole; x31
+j308/0 11=?; 13=busS; x20; p3 p5
+j308/3 14=?; 15=yield; 17=?; +4,2=o; p4 p@4
+j309/2 +-3.9=SR; +-0.5=led; +2.7,1.8=o; p@2.6
+j309/3 p2
+j310/3 3=S; 4=S; p1 p6
+j312/0 5=S > KESKLINN / CENTER; 8=R; 11=F.R. Kreutzwaldi tn R; x9 x10 x23; p2 p17
+j312/2 5=yield; 6=?; x4; p10
+j312/4 20=L F.R. Kreutzwaldi tn; 21=L; 24=b S r2 TARTU S / b S r1 g20 NARVA S; x4; p18 p26
+j312/7 pole; x1 x2
+j313/0 7=?; 12=?; p2 p15
+j313/1 21=?; 24=?; x37; p12 p28
+j314/0 x5; p6
+j316/0 3=yield; 4=?; x8; p5
+j316/4 x3; p2 p@-2
+j316/7 x9; p10
+j318/1 13=S; 49=S; 20=?; 26=?; 33=?; x29 x30 x50; p1 p41
+j318/3 6=?; 10=?; 20=R; x15 x18; p1 p17
+j319/0 p4
+j319/1 p@-21
+j323/0 11=?; 12=?; x1; p4 p@0.3
+j323/3 25=?; x39 x48 x51 x54 x59 x69 x81; p6 p28
+j323/7 13=?; 20=?; 21=?; p8 p22
+j325/0 x5 x6 x12 x17 x18; p16
+j326/1 2=?; 3=?; p1 p4
+j326/3 pole; x3
+j328/0 p6
+j329/1 7=?; 14=?; +5.4=o; p@-8.8 p15
+j329/3 pole; x3 x10 x14
+j329/5 3=?; 4=?; 6=?; p1 p7
+j329/7 20=?; 22=?; x26 x28; p15
+j330/0 3=oL; 4=?; 5=?; p@7
+j330/2 2=?; 3=?; 4=yield; 5=?; p1 p6
+j330/3 8=S; x17; p7 p12
+j332/2 p6
+j333/0 3=L; 7=R; 8=?; p4
+j333/1 2=S LASNAMÄE; 3=?; +-5.9=o; +-11.8,1.8=o; p@-11.8 p4
+j333/3 1=oL; 3=?; x8 x11 x14 x15; p5
+j335/0 15=?; 18=?; +-9.7=L; +1.9,1.6=o; x27; p@-16 p@1.9
+j335/3 9=?; x21; p@-11.2 p13
+j335/5 16=?; 12=?; +1.1=o; +-6.3,1.7=oL; p@-6.3 p14
+j335/6 30=?; +-9.2=led; x15; p@-11.5 p31
+j336/6 13=?; p9 p19
+j337/0 pole; x3 x10 x12 x13 x19 x20 x21 x22 x23
+j338/1 8=S > KESKLINN / CENTER < S; x6 x11 x12 x17; p@-5.3 p25
+j338/2 skip
+j338/4 6=yield; 7=?; x12; p4 p16
+j338/8 skip
+j338/9 5=?; 6=R; 7=?; 8=R; p3 p10
+j339/4 x12 x13 x19; p4
+j340/0 8=?; 10=?; p2 p13
+j340/1 7=?; 16=?; x21; p2 p12
+j342/4 7=?; 9=S; 13=?; 20=?; x40; p3 p22
+j342/6 27=?; 29=L|S|S; x6 x9 x12 x14; p24
+j343/5 pole; x9 x10
+j343/7 x2 x4 x6 x23 x25; p@-16 p8
+j345/3 p2
+j345/4 3=S; 5=?; p7 p6
+j345/6 2=yield; 3=?; +-5.9=o; p4
+j346/1 p10
+j346/3 +3.1=led; p3
+j348/2 x3; p@-4.5
+j348/4 x12; p@-11.2
+j349/0 12=?; 17=?; +-1.5=o; x37 x38 x84 x88 x93 x100 x105 x106; p4 p22
+j349/5 pole; x1 x12 x14 x21 x22 x26 x29 x30
+j350/1 9=?; p3
+j351/1 2=?; 4=?; 7=?; +-17.2=led; p1 p8
+j351/2 9=?; 11=S; 20=R; p17
+j351/3 9=L|SR; x16; p6
+j353/0 x3 x9 x10; p1 p7
+j353/1 x3 x5 x7 x14; p1 p9
+j354/2 12=oL; 13=?; 17=?; 24=?; 28=busS; p18 p@4.3
+j354/5 2=oL; 3=L; 6=?; 8=led; 10=?; 14=?; 16=R; p1 p13
+j355/0 x1; p9
+j357/1 p@6.2
+j357/3 pole; x1
+j357/4 skip
+j358/0 7=?; +-1.5=b S @ship g20 HELSINGI / A-TERMINAL / b R @ship g20 STOCKHOLM / b g67 HELSINGI / D-TERMINAL; p2 p@2
+j358/1 4=?; +-5=o; +-2.8=S > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU / LASNAMÄE; x15; p2 p8
+j359/1 3=?; 5=busS; x9; p1 p7
+j359/1b 9=?; p8
+j360/1 4=S KESKUS, C S; 7=S PALLASTI tn; x12; p1 p10
+j362/0 7=S MUSTAMÄE; 9=S > b @ship g20 STOCKHOLM / b @ship g67 HELSINGI; p2 p14
+j362/1 4=S PIRITA S; 6=S > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU / LASNAMÄE; x3; p1 p9
+j363/0 10=?; 13=?; 14=?; p2 p20
+j364/0 pole
+j365/0 31=?; x1 x19 x20 x21; p@-12.6
+j366/1 pole; x1 x2 x9 x12
+j366/3 3=?; p4
+j366/5 skip
+j366/7 7=yield; 8=L|SR; +-7.2=o; +3,1.7=o; p@3
+j367/0 3=L > MUSTAMÄE / KRISTIINE; 5=?; 10=?; p1 p8
+j367/1 skip
+j367/3 3=S > b r1 g20 NARVA / b g20 STOCKHOLM @ship / b g67 HELSINGI @ship; 7=?; p2 p10
+j368/2 +-11.4,1.7=o; x13; p@-11.4
+j368/4 4=?; 6=L|S|S; p2
+j369/0 4=S > b r8 g265 PALDISKI / MUSTAMÄE / KRISTIINE / JÄRVEVANA tee < S; 9=S > b r2 g263 TARTU / b r4 g67 PÄRNU / LENNUJAAM / KESKUS, C / TARTU mnt < S; p12 p11
+j371/0 10=?; 14=?; p4 p17
+j374/0 3=S > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU / LASNAMÄE < S; p1 p5
+j374/2 5=S KESKUS, C; 6=S > b @ship g20 STOCKHOLM / b @ship g67 HELSINGI / MUSTAMÄE; x21; p1 p15
+j374/4 4=S KESKUS, C S; 6=?; p1 p9
+j376/0 3=?; 5=?; p1 p7
+j377/1 6=?; p3
+j377/3 pole; x1 x2 x6 x13 x15
+j378/1 10=?; 11=?; 14=?; p5
+j380/0 10=S; 13=S; 15=S; p4 p18
+j380/1 8=busS; +2.9,1.7=o; p1 p@2.8
+j381/0 p1
+j386/0 5=S; 8=S; 12=busS; +-10,1.7=o; p@-10 p14
+j386/1 8=busS; p2 p11
+j387/0 4=?; 6=?; 7=?; p1 p10
+j388/0 1=?; 3=?; x31; p23 p4
+j389/0 x11; p14
+j389/1 p12
+j390/0 4=?; 7=busS; p2 p11
+j391/2 x17; p4 p11
+j392/3 8=?; 22=?; p2 p@9 p@22
+j392/4 2=?; 6=?; 14=led; p30
+j394/0 11=busS; p@-17 p15
+j396/0 3=led; +-5=o; +4.2=busS; +5=o; +7.4,1.6=o; x8 x9 x11; p@-9.2 p@7.4
+j399/0 15=?; x2; p16
+j399/4 4=?; p7
+j400/0 11=busS; p2 p12
+j403/1 6=oL; 14=?; x33; p19
+j403/4 5=?; 11=busS; +-14.5,1.7=o; x22 x23 x36 x41; p@-14.5 p15
+j405/2 skip
+j405/4 9=SL; 15=SR; x6; p2 p18
+j405/6 skip
+j406/1 p2
+j407/2 3=oL; 14=oL; 5=L|S|S; p6
+j407/4 2=S > b r2 g263 TARTU / b r4 g67 PÄRNU / b r11 g265 RINGTEE < S; 3=busS; 4=R RAUDKIVI tee; +-1.3=o; p@-12 p@4.5
+j408/0 6=L|S|S; 7=?; 8=led; x12; p10
+j408/4 4=S|S; x8; p6
+j408/4b 8=?; p@13.5
+j409/1 13=led; 54=L; 17=SR; x14 x43 x44; p9 p19
+j409/3 x21 x37; p@-13.6 p14
+j410/0 5=?; 7=oL; 9=?; p2 p12
+j410/1 1=?; +-14.3=o; x6; p2
+j410/4 4=?; 6=?; p2 p11
+j411/1 3=R > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU / L KESKUS, C; p@-17 p4
+j411/3 18=S MAARDU; 19=S > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU; +-13.3,1.7=o; x21; p@-13.3 p20
+j413/0 18=busS; p1 p19
+j414/1 5=?; x17 x25 x30 x33; p@-17
+j414/1b 17=R; p13
+j414/2 skip
+j414/5 9=?; x28 x40; p7
+j415/0 p2
+j415/1 6=L > b g20 STOCKHOLM @ship / b g67 HELSINGI @ship / KESKLINN, C / PIRITA; p2 p12
+j417/4 9=S|S; x12 x13 x15 x16; p11
+j417/4b 12=R; 13=?; p@19
+j419/0 x6; p4 p@4
+j419/1 p@-14
+j420/0 8=S > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU < S; p4 p12
+j422/0 2=yield; 3=L|SR; p5
+j422/3 5=?; p9
+j422/5 p@-3
+j423/0 13=?; +-14.5,1.7=o; +2.6,1.7=o; x1 x2; p@-14.5 p@2.6
+j426/1 x17 x18; p12
+j426/1b 17=yield; 18=R; p@-3
+j427/0 p2
+j427/1 p1
+j427/2 x22; p@-10
+j428/0 x18; p21
+j430/0 7=?; x8; p1 p14
+j430/2 x3 x12 x21 x29; p16
+j430/2b 21=R; p@-7.5
+j431/0 x13 x15 x16; p7
+j431/0b 13=R; 15=yield; p@7.5
+j433/0 p1
+j435/1 3=S; 6=led; 7=R; p1 p8
+j435/2 11=?; 17=S; 19=?; p1 p22
+j437/0 7=?; 20=?; 26=R; p1 p12 p23
+j437/3 4=yield; 6=?; 18=?; 25=R; 26=yield; p29 p15 p21
+j437/5 pole; x1 x2 x4 x7 x9 x13 x14 x18 x21
+j440/0 21=L; 13=SR; 12=yield; p4 p14
+j440/3 3=S; 4=busS; +-4.7=S; +-6.1=o; +2.6,1.9=o; p1 p@2.6
+j445/0 p3
+j445/1 p@-9.2
+j447/1 x10; p9
+j448/1 16=S KESKLINN, C S; 18=?; p@-14 p19
+j448/2 1=S > b r1 g20 NARVA / b r2 g263 TARTU / b r4 g67 PÄRNU < S; +-14.3,1.7=o; x9; p@-14.3 p7
+j448/3 2=LR; p@-6
+j449/0 p2 p20
+j449/1 19=busS; p1 p28
+j453/0 5=LU; 6=yield; 7=?; 12=yield; 13=R; p1 p@-4.4
+j454/6 3=yield; 4=SL; p8
+j457/2 2=oL; 9=R; p@-21.5 p13
+j459/0 p3
+j459/1 x25; p9
+j460/0 4=yield; 6=?; x16 x18; p11
+j460/0b 16=yield; 18=?; p@-5.5
+j460/1 33=?; 38=oL; 40=S; 42=S; 43=R; +1.4,1.7=o; p37 p@1.4
+j461/0 16=yield; 17=?; x1 x11; p10
+j461/1 16=S|S; p18
+j461/2 5=S|S|S; x21 x23; p9
+j462/1 5=S|S; x15; p2
+j462/2 5=yield; 6=?; x12 x16 x20; p11
+j462/2b 16=R; p@12.5
+j462/4 33=L; x29; p32
+j463/1 5=S|S; x12 x13; p8
+j463/3 4=L; 11=R; p7
+j463/4 1=oL; 2=L; 8=S|S; p5
+j464/2 13=?; x4 x31 x33 x40; p@-4.5
+j465/5 4=?; p5
+j466/1 3=?; p@2.5
+j466/3 8=L|S|S; 11=stop; p15
+j466/4 12=yield; 13=?; 14=?; x26 x37; p20
+j467/3 x5; p9
+j467/3b 5=?; p18
+j467/5 2=L; 17=S|S; p8
+j468/0 p@-11.2 p6
+j468/1 8=SR; x10; p1 p13
+j468/5 5=SR; +-2.9=led; x22; p1 p10
+j469/0 3=?; p@-8 p5
+j473/0 2=led; +-5=o; p1 p5
+j474/0 12=SL; 14=S; 16=busS; p5 p19
+j475/2 5=R; x6 x7; p1 p@2.5
+j475/3 8=S; +-12=oL; x6 x7; p11
+j476/1 6=?; p3 p8
+j476/3 3=?; 4=?; p1 p6
+j477/1 pole; x3
+j477/2 +-10.6=b L MUUGA AEDLINN; p13
+j479/5 4=b L|SR; 7=?; p9
+j481/0 p4
+j481/2 p1
+j482/0 p@-9.5
+j482/1 13=oL; 15=L|SR; p17
