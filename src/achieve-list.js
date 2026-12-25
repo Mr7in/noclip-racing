@@ -211,6 +211,12 @@ const TXT = `
 203|cartshed|5/30/150||Kärud viidud|Trolleys Returned|Sõida kärumaju puruks|Smash trolley shelters
 204|cartburst|20/40/80||Must reede|Black Friday|Löö 10 sekundiga laiali võimalikult palju kärusid|Send as many trolleys as you can flying within 10 seconds
 205|=cartchains|3/6/10||Kliendikaart igasse poodi|A Loyalty Card for Every Shop|Lõhu eri kettide kärumaju|Smash trolley shelters of different chains
+206|ecorun|3/10/30|km|Muna pedaali all|Egg Under the Pedal|Sõida järjest nii, et keskmine kulu on kuni 12 L/100 km|Keep your average at 12 L/100 km or less in one go
+207|tankkm|25/40/55|km|Tankla omanik nutab|The Station Owner Is Crying|Sõida ühe paagi või akuga võimalikult kaugele|Go as far as you can on one tank or battery
+208|coast|300/800/1500|m|Bensiin on kallis|Petrol Isn't Cheap|Veere järjest ilma gaasi ja pidurita|Roll in one go without throttle or brake
+209|thirst|40/60/80|L/100 km|Paagis on auk|There's a Hole in the Tank|Aja ühe kilomeetri keskmine kulu lakke|Drive up the average use over one kilometre
+210|brick|10/25/60|s|Telliskivi pedaalil|Brick on the Pedal|Hoia gaas järjest põhjas|Keep the throttle flat in one go
+211|litres|20/200/1000|L|Naftašeigi lemmikklient|The Oil Sheikh's Favourite|Põleta kütust kokku|Burn fuel in total
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -226,6 +232,6 @@ export const GROUPS = [
 	[ 'smash', 'Lammutustööd', 'Demolition', 1, 20, 202, 205 ], [ 'water', 'Veeteed', 'Waterways', 21, 32 ], [ 'air', 'Õhuruum', 'Airspace', 33, 48 ],
 	[ 'road', 'Kilomeetrid ja kiirus', 'Miles and Speed', 49, 68 ], [ 'drift', 'Külg ees', 'Sideways', 69, 80 ], [ 'race', 'Aja peale', 'Against the Clock', 81, 100 ],
 	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150 ],
-	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
+	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166, 206, 211 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
 	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201 ],
 ].map( ( [ id, name, en, a, b, c = 0, d = 0 ] ) => ( { id, name, en, items: ACH.filter( q => q.n >= a && q.n <= b || q.n >= c && q.n <= d ) } ) );

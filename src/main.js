@@ -55,6 +55,7 @@ import { Live } from './live.js';
 import { StreetFinder } from './streetfinder.js';
 import { areaAt, wallGeometry } from './area.js';
 import { Game, fmtTime, fmtDrag, DRIFT_SECS, FB_SECS, STREET_JUMPS } from './modes.js';
+import { ECO, THIRSTY, gaugeK } from './fuel-use.js';
 import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
 import { t, getLang, setLang, localize } from './i18n.js';
 import { Launch } from './launch.js';
@@ -3064,7 +3065,7 @@ function evCatalog() {
 	row( t( 'Tanklad' ), `${P.fuel}/${P.fuelAll}`, Object.keys( CHAIN_TOTAL ).filter( c => CHAIN_TOTAL[ c ] > 1 ).map( c => `${c} ${STATIONS.filter( q => q.chain === c && game.found.fuel.has( q.k ) ).length}/${CHAIN_TOTAL[ c ]}` ).slice( 0, 4 ).join( ' | ' ), () => {
 
 		const near = STATIONS.filter( q => ! game.found.fuel.has( q.k ) ).sort( ( a, b ) => Math.hypot( a.x - vehicle.pos.x, a.z - vehicle.pos.z ) - Math.hypot( b.x - vehicle.pos.x, b.z - vehicle.pos.z ) )[ 0 ] || STATIONS[ 0 ];
-		openIntro( { k: 'fuel', kind: t( 'Avastused' ), title: t( 'Tanklad' ), text: t( 'Ligi sada tanklat, kaardil kollased (käidud hallid)\nVabasõidus kulub kütust: täis paak kestab umbes 35 km\nTankimiseks peatu varikatuse all tankuri kõrval\nUus tankla annab XP-d, terve kett lisaboonuse\nIga tankimine: +25 % XP viieks minutiks' ),
+		openIntro( { k: 'fuel', kind: t( 'Avastused' ), title: t( 'Tanklad' ), text: t( 'Ligi sada tanklat, kaardil kollased (käidud hallid)\nVabasõidus kulub kütust: rahulikult sõites kestab täis paak kuni 60 km, gaas põhjas 15 km\nTankimiseks peatu varikatuse all tankuri kõrval\nUus tankla annab XP-d, terve kett lisaboonuse\nIga tankimine: +25 % XP viieks minutiks' ),
 			stats: [ [ `${P.fuel}/${P.fuelAll}`, t( 'leitud' ) ], [ '+25 %', t( 'XP 5 minutiks' ) ] ],
 			marks: STATIONS.map( q => mk( q.x, q.z, game.found.fuel.has( q.k ) ? '#8a8f98' : '#ffb400', q === near ? t( 'START' ) : '', q === near ? 9 : 5, q === near ) ), go: () => { game.stop(); startGame(); game.goTo( near.x, near.z ); } } );
 
@@ -4661,7 +4662,7 @@ function readInput( dt ) {
 	washRaw.steer = ctl.steer; washRaw.handbrake = hand;
 	if ( zooTrain.riding ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; } // on the zoo's train: the car waits, washRaw drives the train
 	if ( wash.gun ) { ctl.throttle = 0; ctl.brake = 0; ctl.handbrake = true; ctl.steer = 0; ctl.nitro = 0; ctl.clutch = false; }
-	game.gas = ctl.throttle; game.brk = ctl.brake;
+	game.gas = ctl.throttle; game.brk = ctl.brake; game.nitro = NOS.on;
 	return ctl;
 
 }
@@ -6584,7 +6585,8 @@ function drawTachoBar() {
 	c.fillText( BOXTAG[ vehicle.box ], 988, 40 );
 	{ const fl = hudFlags(); if ( fl.length ) { c.textAlign = 'right'; let x = 1176; c.font = `700 24px ${FONT}`; for ( const [ txt, col ] of fl ) { c.fillStyle = col; c.fillText( txt, x, 40 ); x -= c.measureText( txt ).width + 12; } c.textAlign = 'left'; } }
 	c.font = `500 20px ${FONT}`; c.fillStyle = '#8d939c';
-	c.fillText( Math.round( rpmS / 10 ) * 10 + ' P/MIN', 988, 72 );
+	{ const [ n, u ] = game.use.text(); c.fillStyle = game.use.color(); c.font = `700 24px ${FONT}`; c.fillText( n, 988, 72 ); const w = c.measureText( n ).width; c.fillStyle = '#8d939c'; c.font = `500 18px ${FONT}`; c.fillText( u, 988 + w + 5, 73 ); } // consumption right now (the segments already show the revs)
+	c.font = `500 20px ${FONT}`; c.fillStyle = '#8d939c';
 	for ( const [ y, v, col ] of [ [ 56, ctl.brake, '#e0442e' ], [ 67, ctl.throttle, '#5fd08a' ] ] ) { c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect( 1104, y, 72, 6 ); c.fillStyle = col; c.fillRect( 1104, y, 72 * Math.max( 0, Math.min( 1, v ) ), 6 ); c.fillStyle = '#8d939c'; }
 	if ( vehicle.spec.turbo ) {
 
@@ -6611,6 +6613,21 @@ function hudFlags() {
 	if ( ctl.clutch || vehicle.clutchPedal ) f.push( [ t( 'SIDUR' ), '#f4c27a' ] );
 	if ( ctl.spin ) f.push( [ 'TC OFF', '#f4c27a' ] );
 	return f;
+
+}
+
+// the consumption gauge on the dial (Martin, 25 Dec 2026): an arc on the left inside the numbers, green / amber / red, filled to
+// what the engine drinks right now, the number under its foot (src/fuel-use.js)
+const USE_ZONES = [ [ 0, gaugeK( ECO ), 'rgba(95,208,138,.28)' ], [ gaugeK( ECO ), gaugeK( THIRSTY ), 'rgba(244,194,122,.28)' ], [ gaugeK( THIRSTY ), 1, 'rgba(224,68,46,.32)' ] ];
+function drawUse( c, cx, cy ) {
+
+	const U = game.use, u0 = Math.PI * 0.9, u1 = Math.PI * 1.42, at = k => u0 + ( u1 - u0 ) * k, r = 110, k = gaugeK( U.now );
+	c.lineCap = 'butt'; c.lineWidth = 9;
+	for ( const [ a, b, col ] of USE_ZONES ) { c.beginPath(); c.arc( cx, cy, r, at( a ), at( b ) - ( b < 1 ? 0.02 : 0 ) ); c.strokeStyle = col; c.stroke(); }
+	if ( k > 0.01 ) { c.beginPath(); c.arc( cx, cy, r, u0, at( k ) ); c.strokeStyle = U.color(); c.stroke(); }
+	const [ n, u ] = U.text();
+	c.textAlign = 'center'; c.fillStyle = U.color(); c.font = `700 32px ${FONT}`; c.fillText( n, cx - 70, cy + 48 );
+	c.fillStyle = '#8d939c'; c.font = `600 16px ${FONT}`; c.fillText( u, cx - 70, cy + 71 );
 
 }
 
@@ -6659,6 +6676,7 @@ function drawTacho() {
 	c.strokeStyle = '#e0442e'; c.lineWidth = 5; c.lineCap = 'round';
 	c.beginPath(); c.moveTo( cx - Math.cos( a ) * 18, cy - Math.sin( a ) * 18 ); c.lineTo( cx + Math.cos( a ) * ( R - 34 ), cy + Math.sin( a ) * ( R - 34 ) ); c.stroke();
 	c.beginPath(); c.arc( cx, cy, 10, 0, Math.PI * 2 ); c.fillStyle = '#e0442e'; c.fill();
+	drawUse( c, cx, cy );
 	// gear + speed
 	const g = vehicle.gear === - 1 ? 'R' : vehicle.gear === 0 ? 'N' : String( vehicle.gear );
 	c.fillStyle = hot ? '#e0442e' : '#ffffff';

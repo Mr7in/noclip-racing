@@ -176,3 +176,12 @@ paths:
 - 20 Dec 2026 (Martin: add them too): fuel_fix.py `POINTS` = [ chain, forecourt outline ] read off the 25 cm photo; apply() adds each as
   an open, unmanned station (`open`, `auto`, no pylon) unless a roof lies within 20 m. 137 roofs now. Alexela
   (-11425, 1752) was added the same day the same way (138 roofs); the two unnamed fuel areas south of Keila (-32426, 23449; -30253, 20939) and Alexela (-24680, 35166) lie outside the play area.
+
+## Consumption: the gauge on the dial, calm against flat out (25 Dec 2026)
+- Martin: a gauge of what the engine drinks right now on the tacho; calm driving normal, flat out high and the tank empties faster; achievements for both.
+- src/fuel-use.js (pure): `perHour` = friction with the revs + torque curve x revs x throttle (^1.3, dearer at high revs, x nitro); foot off in gear = 0.0. `FuelUse`
+  smooths it for the needle (`now`, L/100 km, L/h under 5 km/h) and for the tank (`burn`). Electric cars: kWh, 2.2 kWh reads as a litre, braking below zero.
+- The tank (replaces x ( 0.55 + 0.9 x throttle ) above): metres x `burnK( burn )` / TANK_M. Measured on the real handling model with autopilots: steady 50 km/h 8..12
+  L/100 and 45..60 km a tank, full throttle and hard brakes 45..70 L/100 and some 15 km. Races, the air and standing still still burn nothing.
+- Drawn by main.js `drawUse` (round dial: arc and number on the left) and in the strip where the rev number stood. Zones ECO 12, THIRSTY 22.
+- `node scripts/fuel-use-test.mjs` (in npm test). Achievements 206..211.

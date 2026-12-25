@@ -9,6 +9,7 @@ import { TLN_N, TOWNS, townOfToken, tlnCount, townCount } from './badges.js';
 import { makeLogoToken, logoTime } from './logo.js';
 import { stagger } from './reveal.js';
 import { STATIONS, CHAIN_TOTAL, stationAt, nearestStation } from './fuel-stations.js';
+import { FuelUse, burnK } from './fuel-use.js';
 import { CHARGERS, BRAND_TOTAL, chargerAt, nearestCharger, chargeSecs } from './charge-stations.js';
 import { WASHES, WASH_TOTAL } from './wash.js';
 import { BOARD as COIN_BOARD, MEDAL_NAME } from './coinwash.js';
@@ -31,7 +32,7 @@ export const FBM_SECS = 180; // a match with others in the live city (worker/liv
 const TEAMS = [ 'KODU', 'KÜLALISED' ];
 const DRIFT_AWAY = 20, DRIFT_STILL = 1, DRIFT_PAD = 7; // DRIFT_PAD: metres round an area's pink pillar where stopping starts the session
 
-// The tank: a full one lasts about 35 km of free roam (more when you lift, less flat out). Races never burn fuel.
+// The tank: a full one lasts 45..60 km of calm free roam and some 15 km flat out (src/fuel-use.js, 25 Dec 2026). Races never burn fuel.
 // Low at 15 %: a hint to the nearest station. Empty: the car creeps on its reserve at 30 km/h (main.js readInput), it never stops dead.
 // An electric car (spec.ev) has a battery instead (19 Dec 2026, .claude/rules/charging.md): its own level, shown in per cent,
 // filled at a charger and a little by braking. `tank` and `empty` below are whichever of the two the car runs on.
@@ -88,7 +89,8 @@ export class Game {
 		this.fuelT = 0; this.fuelAt = null; this.fuelDone = null; this.fuelCool = {};
 		const cell = key => { const k = this.store.get( key, 1 ), lvl = Number.isFinite( k ) ? Math.max( 0, Math.min( 1, k ) ) : 1; return { key, lvl, saved: lvl, warn: lvl <= TANK_LOW, dry: lvl <= 0 }; };
 		this.cells = [ cell( 'tank' ), cell( 'batt' ) ]; // the fuel tank (every combustion car), the battery (every electric one)
-		this.gas = 0; this.brk = 0;
+		this.gas = 0; this.brk = 0; this.nitro = 0; // the pedals this frame (main.js readInput)
+		this.use = new FuelUse(); // what the engine drinks right now: the dial's gauge, how fast the tank empties
 		this.plugT = 0; this.plugAt = null; this.plugDone = null; this.plugCool = {}; this.charging = null;
 		this.camBest = this.store.get( 'cams', {} );
 		// best score of a four-minute drift session per area (new areas and a new mode on 6 Dec 2026, so a new key)
@@ -978,13 +980,14 @@ export class Game {
 		this.always( dt, kmh, spawning );
 		// XP for the kilometres: on the road, wheels down, really moving (not while the car is held on a start line)
 		if ( this.xp && ! spawning && ! this.hold && kmh > 5 && kmh < 400 && v.wheels.some( w => w.contact ) ) this.xp.award( 'dist', Math.abs( v.speed ) * dt );
-		// the tank empties with the distance driven, faster on a heavy foot; not in a race, not in the air
+		if ( ! spawning ) this.use.tick( dt, { spec: v.spec, rpm: v.rpm, gas: this.gas, brake: this.brk, nitro: this.nitro, inGear: v.gear !== 0 && ! v.clutchPedal, kmh } );
+		// the tank empties with the distance driven, by what the engine drinks (src/fuel-use.js); not in a race, not in the air
 		if ( ! spawning && ! this.hold && ! this.run && this.tank > 0 && kmh > 5 && kmh < 400 && v.wheels.some( w => w.contact ) ) {
 
 			const c = this.cell, ev = this.ev, m = Math.abs( v.speed ) * dt;
 			// an electric car's motors brake it and put some back (forward only: the brake is the reverse gear's throttle too)
 			const back = ev && v.speed > 2 ? REGEN * ( this.brk || 0 ) : 0;
-			c.lvl = Math.max( 0, Math.min( 1, c.lvl - m * ( 0.55 + 0.9 * ( this.gas || 0 ) - back ) / TANK_M ) );
+			c.lvl = Math.max( 0, Math.min( 1, c.lvl - m * ( burnK( this.use.burn ) - back ) / TANK_M ) );
 			if ( c.lvl > TANK_LOW + 0.02 ) c.warn = false;
 			this.keepCell();
 			if ( c.lvl <= TANK_LOW && ! c.warn ) {
