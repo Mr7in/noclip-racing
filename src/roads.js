@@ -19,6 +19,8 @@ import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
 import noWalls from './no-walls.json';
 import ISLANDS_OFF from './islands-off.json';
+import HWY_WIDTHS from './hwy-widths.json';
+import HWY_POCKETS from './hwy-pockets.json';
 import { near as pitNear, pitAt, outside as pitOutside, dropWays as pitWays } from './pits.js'; // sunk garage ramps: the base map's areas are cut out of them
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
@@ -240,6 +242,19 @@ function underLevels( d ) {
 	const G = d.g;
 	if ( G && d.gi ) for ( let k = 0, q = 0; k < G.length; k += 10, q ++ ) for ( const e of [ 0, 3 ] ) { const y = at( d.gi[ q ], G[ k + e ], G[ k + e + 1 ] ); if ( y !== null ) G[ k + e + 2 ] = y; }
 	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) for ( let k = 0, A = d[ K ]; k < A.length; k += 5 ) for ( let q = 0; q < V.length; q += 3 ) if ( Math.hypot( A[ k ] - V[ q ], A[ k + 1 ] - V[ q + 1 ] ) < 1 ) { A[ k + 3 ] = V[ q + 2 ]; break; }
+
+}
+// Asphalt beside a highway that the photo has and the game did not draw (src/hwy-pockets.json, scripts/paint/photo-reach.py; road-classes.md,
+// "The photo's asphalt", 25 Dec 2026: Martin at Kiia, "the turn pocket is missing altogether"): turn pockets, bays, a third lane, the
+// side of a road whose axis the map drew off its middle. Each polygon goes into the chunk of its first point as an asphalt yard (type 0).
+const HWY_POCK = new Map();
+for ( const p of HWY_POCKETS.p ) { const q = Math.floor( p[ 0 ] / 250 ) + ',' + Math.ceil( p[ 1 ] / 250 ); ( HWY_POCK.get( q ) || HWY_POCK.set( q, [] ).get( q ) ).push( p ); }
+function hwyPockets( d, e0, n0 ) {
+
+	if ( d.hwyPock ) return;
+	d.hwyPock = true;
+	const L = HWY_POCK.get( ( e0 - 542000 ) / 250 + ',' + ( 6589000 - n0 ) / 250 );
+	if ( L ) for ( const p of L ) ( d.a || ( d.a = [] ) ).push( [ 0, p.slice() ] );
 
 }
 // hand islands (src/hand-islands.json): each goes into the data of the chunk holding its first point as a base map island
@@ -469,7 +484,7 @@ function wwEnd( x, z ) {
 // them, and the asphalt beside the way was ETAK's ragged traffic area, so the edge lines had to be pulled in and out to stay on it.
 // A marked main road on the ground out of town is HWY_SHOULDER wider (a metre a side), a smaller marked road half of that; the
 // paint plan (scripts/paint/plan-paint.py SHOULDER) counts on exactly these numbers.
-export const HWY_SHOULDER = 2.0;
+export const HWY_SHOULDER = 2.0, HWY_DECK = 1.0;
 function wayWidths( d ) {
 
 	if ( d.widened ) return;
@@ -477,10 +492,16 @@ function wayWidths( d ) {
 	for ( const w of d.w || [] ) {
 
 		const X0 = w[ 11 ], f0 = w[ 7 ];
-		if ( w[ 0 ] > 2 || w[ 4 ] || w[ 6 ] || w[ 10 ] || ! Array.isArray( X0 ) || ! ( X0[ 0 ] > 0 ) || ! f0 || f0.length < 4 ) continue;
+		// a bridge (level 1) too, by HWY_DECK: its approaches' edge lines stand 0.2 m past the map's width and run on over it (Hüüru sild,
+		// Martin, 25 Dec 2026: "the road is narrow at the bridge"), so the deck's asphalt must reach past them; the rest of the shoulder ends at the bridge
+		const deck = w[ 4 ] === 1;
+		// the photo's own width where the asphalt is wider than the map's lanes on both sides (hwy-widths.json, key: the ends in decimetres)
+		{ const D = v => Math.floor( v * 10 + 0.5 ), o = f0 && f0.length >= 4 && HWY_WIDTHS.w[ D( f0[ 0 ] ) + ',' + D( f0[ 1 ] ) + ',' + D( f0[ f0.length - 2 ] ) + ',' + D( f0[ f0.length - 1 ] ) ];
+			if ( o && o > w[ 1 ] && w[ 0 ] <= 2 && Array.isArray( X0 ) && X0.length > 8 ) { const k = o - w[ 1 ]; w[ 1 ] = o; X0[ 4 ] += k; X0[ 8 ] += k; } }
+		if ( w[ 0 ] > 2 || ( w[ 4 ] && ! deck ) || w[ 6 ] || w[ 10 ] || ! Array.isArray( X0 ) || ! ( X0[ 0 ] > 0 ) || ! f0 || f0.length < 4 ) continue;
 		const m = ( f0.length >> 2 ) << 1;
 		if ( inTown( f0[ m ], f0[ m + 1 ] ) ) continue;
-		const e = w[ 0 ] === 1 ? HWY_SHOULDER : HWY_SHOULDER / 2;
+		const e = deck ? HWY_DECK : w[ 0 ] === 1 ? HWY_SHOULDER : HWY_SHOULDER / 2;
 		w[ 1 ] += e; X0[ 4 ] += e; X0[ 8 ] += e; w.wide = 1;
 
 	}
@@ -2281,7 +2302,7 @@ export class Roads {
 			if ( d && ! d.signed ) { d.signed = true; for ( const [ t, x, z, yaw ] of HAND_SIGNS ) if ( x >= c.e0 - ORIGIN_E && x < c.e0 - ORIGIN_E + 250 && - z >= c.n0 - ORIGIN_N && - z < c.n0 - ORIGIN_N + 250 ) ( d.p || ( d.p = [] ) ).push( t, x, z, yaw ); }
 			if ( d ) handRails( d );
 			if ( d ) crossingRails( d );
-			if ( d ) { handIslands( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); pitWays( d ); if ( this.goneWay && d.w && ! d.gone ) { d.gone = true; d.w = d.w.filter( w => ! this.goneWay( w[ 7 ], w[ 0 ] ) ); } } // (goneWay: a place takes a car way of the map out whole, main.js: the trench of Vabaduse väljak's car park)
+			if ( d ) { handIslands( d, c.e0, c.n0 ); hwyPockets( d, c.e0, c.n0 ); handTunnels( d, c.e0, c.n0 ); pitWays( d ); if ( this.goneWay && d.w && ! d.gone ) { d.gone = true; d.w = d.w.filter( w => ! this.goneWay( w[ 7 ], w[ 0 ] ) ); } } // (goneWay: a place takes a car way of the map out whole, main.js: the trench of Vabaduse väljak's car park)
 			if ( d && d.w ) rampOffGround( d );
 			// a retaining wall that holds nothing (the street and the ground outside it within 0.3 m at both ends) is no wall: the
 			// map put ~200 such along streets whose lidar heights match the ground beside them, drawn as 1 m concrete walls standing

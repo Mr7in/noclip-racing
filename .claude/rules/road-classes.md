@@ -5,6 +5,8 @@ paths:
   - "scripts/health/road-paint.py"
   - "scripts/islands/**"
   - "src/islands-off.json"
+  - "src/hwy-widths.json"
+  - "src/hwy-pockets.json"
 ---
 
 # Road classes: the constitution's chapter on roads (Martin, 23 Dec 2026)
@@ -160,3 +162,32 @@ junction's corners are lanes too, for turning off the main road and onto it; the
   islands picked at random (no paving left in the road). The arrows were too small to judge in those pictures: not checked by eye.
 - **Not done:** the dashed edge and outer line of a "pocket" on the median side of a one-way carriageway are still laid; left-turn
   lanes in the road's middle; an island with trees' shadow over it in the photo (uneven) stays raised.
+
+## The photo's asphalt: widths, side asphalt, bridges (Martin, 25 Dec 2026)
+Martin at the Hüüru bridge and the Kiia junction: "narrow places like this, find and mend them on the whole map; the turn pocket is
+missing altogether". Both were the map, not the paint: a way's width is OSM lanes x 3.4 m (three real lanes drawn as two, an axis
+0.6 m off the road's middle), and asphalt the base map did not draw (a turn pocket, a third lane, a bay) was not in the game at all.
+- **`python3 scripts/paint/photo-reach.py`** (35 min, needs the photo sheets; a box as four numbers for a trial, then it prints and
+  writes nothing into src). Along every marked road out of town (kind 1, 2; 738 km of chains) a section a metre: outward from the
+  lanes while the 10 cm photo looks like the lanes' own asphalt (Lab lightness within 18 or 2.5 sd, colour within 6; white paint
+  counted in), until a metre holds one such sample at most. 14 m = open (a mouth, a yard), not used.
+- **`src/hwy-widths.json`** (654 pieces): a piece whose asphalt is wider than the game draws it on BOTH sides (25th percentile a side,
+  1.0 m+ over the map; a bridge 0.4 m+) gets a new map width = the photo's width less the shoulder. A bridge between two approaches is
+  as wide as the narrower of them (a railing's shadow hides its own edge). Key: the piece's ends in decimetres, floor( v * 10 + 0.5 ),
+  the same line in roads.js `wayWidths` and in plan-paint.py: the map's way ids are not unique.
+- **`src/hwy-pockets.json`** (3 673 polygons, 99 ha, 1.2 MB; simplified to 0.2 m): asphalt 0.8 m+ past the drawn road on one side for
+  20 m+ (80th percentile 1.5 m+), not on a bridge. roads.js `hwyPockets` lays each as an asphalt yard (area type 0) in the chunk of
+  its first point. Twelve picked at random were all real asphalt on the photo (turn lanes, hatched middles, third lanes).
+- **`.cache/reach/reach.npz`** for the planner (`photo_reach`): the edge lines may stand as far as the photo's asphalt (6 m past the
+  lanes at most) and `pockets()` finds a pocket on the photo's asphalt too. Not in git: run photo-reach.py before a plan.
+- **Bridges** (`HWY_DECK`, 1.0 m): a bridge of a marked road out of town is drawn half a metre a side wider, so its approaches' edge
+  lines (0.2 m past the map's width) run on over it on asphalt. Tunnels keep their width.
+- Order: photo-reach.py, islands/find.py if the list is to change, the plan (two parts, then tidy), merge-highways.py, hand-hatch.py.
+- **The frame**, counted with the perf gate's own counter at two places out of town (gate.py with PLACES Hüüru -11400,6570 and Kiia
+  -13800,8600, dev server): Hüüru tier 0 calls 169 -> 165, triangles +0.3 %, tier 4 +0.1 %; Kiia tier 0 calls 107 -> 109, triangles
+  +2.8 %, tier 4 +0.4 %. Inside the allowance; the gate's three places in town do not see this change. Not run on a real device.
+  hwy-pockets.json adds 1.2 MB (before gzip) to the bundle.
+- Checked by eye from above beside the photo and along the road: the Hüüru bridge and junction, Kiia. At Kiia the photo has no lane of
+  its own for turning, only a wider rounded corner: that is drawn now, no pocket is painted there.
+- **Not done:** the axis itself stays where the map has it (the wider side is side asphalt, the lanes are not re-centred); lanes are
+  still read from the photo within 2 m of the map's width, so a third lane the map does not know gets no line of its own everywhere.

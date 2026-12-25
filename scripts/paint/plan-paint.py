@@ -44,6 +44,28 @@ def _pieces():
 				tram = w[ 10 ] if len( w ) > 10 else 0, mark = X[ 0 ] if X else 0, pts = np.array( f, float ).reshape( -1, 2 ), ys = np.array( w[ 9 ], float ) if len( w ) > 9 and w[ 9 ] else None ) )
 	return out
 P = _pieces()
+# the photo's own widths and reach of the asphalt (scripts/paint/photo-reach.py, road-classes.md "The photo's asphalt"): a piece the photo shows
+# wider on both sides has its new map width here as in roads.js wayWidths; PREACH: every metre of every highway, how far the asphalt runs
+_src = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..', 'src' ); _hw = json.load( open( _src + '/hwy-widths.json' ) )[ 'w' ] if os.path.exists( _src + '/hwy-widths.json' ) else {}
+_dm = lambda v: str( math.floor( v * 10 + 0.5 ) ); _nw = 0
+for p in P:
+	o = _hw.get( ','.join( _dm( v ) for v in ( p[ 'pts' ][ 0, 0 ], p[ 'pts' ][ 0, 1 ], p[ 'pts' ][ -1, 0 ], p[ 'pts' ][ -1, 1 ] ) ) )
+	if o and o > p[ 'width' ] and p[ 'kind' ] <= 2: p[ 'width' ] = o; _nw += 1
+PREACH = None
+if os.path.exists( '.cache/reach/reach.npz' ):
+	_r = np.load( '.cache/reach/reach.npz' ); PREACH = dict( q = _r[ 'q' ].astype( float ), n = _r[ 'n' ].astype( float ), r = _r[ 'r' ].astype( float ) ); PREACH[ 't' ] = cKDTree( PREACH[ 'q' ] )
+print( _nw, 'pieces at the photo\'s width,', 0 if PREACH is None else len( PREACH[ 'q' ] ) // 1000, 'km of photo reach', flush = True )
+def photo_reach( pts, nrm ):
+	"""the photo's asphalt edge left and right of axis points (2 x N, metres; nan where not read or open: a mouth, a yard)"""
+	out = np.full( ( 2, len( pts ) ), np.nan )
+	if PREACH is None: return out
+	d, i = PREACH[ 't' ].query( pts, distance_upper_bound = 3.0 ); ok = np.isfinite( d ); i = np.where( ok, i, 0 )
+	Q = PREACH[ 'q' ][ i ]; N = PREACH[ 'n' ][ i ]; ok &= np.abs( ( N * nrm ).sum( 1 ) ) > 0.9
+	for si, sg in enumerate( ( 1, -1 ) ):
+		r = PREACH[ 'r' ][ si ][ i ]; e = Q + sg * N * np.nan_to_num( r )[ :, None ]; v = ( ( e - pts ) * nrm ).sum( 1 ); g = ok & np.isfinite( r ) & ( r < 13 )
+		for so, sgo in enumerate( ( 1, -1 ) ):
+			m = g & ( sgo * v > 0 ); out[ so, m ] = np.abs( v[ m ] )
+	return out
 # Out of town (the Tallinn signs' hull + 120 m, as build-rails.py and roads.js `inTown`) a main road (kind 1: primary, secondary) is painted as a
 # highway: edge lines and the long dashes. Out there it has no kerb any more (roads.js, 19 Dec 2026), and where there is no photo the computed
 # lanes had no edge line: the pale kerb had stood in for it (Martin: Haapsalu mnt, the roads to Keila)
@@ -382,6 +404,10 @@ def highway( res, full, ch, ci, hid, kind, clr ):
 				else: keep.append( t )
 		S = [ t for t in S if t[ 'role' ] != 'x' ]
 		ug = np.arange( a, b, dtype = float ); reach, rawr = asphalt_reach( full, a, b, hwa, lv, ~two & ( nl <= 1 ) ); reach = reach - 0.35
+		# ... and as far as the photo's asphalt runs (the game lays that asphalt: hwy-pockets.json), 6 m past the lanes at most
+		_p0 = at( full, ug, np.zeros( len( ug ) ) ); _n0 = at( full, ug, np.ones( len( ug ) ) ) - _p0; prch = np.minimum( photo_reach( _p0, _n0 ), hwa[ a:b ][ None, : ] + 6.0 )
+		prch[ :, lv[ a:b ] > 0 ] = np.nan
+		reach = np.where( np.isnan( prch ), reach, np.maximum( reach, prch - 0.35 ) ); rawr = np.fmax( rawr, prch )
 		# the game draws the way itself half a shoulder wider on each side (roads.js wayWidths): that asphalt is always there, smooth and
 		# as wide all along, so the edge lines keep to the photo and are pulled in only past it
 		shw = np.convolve( np.pad( np.array( [ SHOULDER.get( c_, 0 ) / 2 for c_ in cls[ a:b ] ] ) * ( lv[ a:b ] == 0 ), 20, 'edge' ), np.ones( 41 ) / 41, 'valid' ) if Lr > 41 else np.array( [ SHOULDER.get( c_, 0 ) / 2 for c_ in cls[ a:b ] ] )
