@@ -79,17 +79,27 @@ function html( m, lang, link, origin, unsub ) {
 }
 
 // kind: a key of TEXT. `unsub`: the off-switch page of the record mails (a footer link and the List-Unsubscribe headers,
-// so Gmail shows its own unsubscribe button). Returns true when Resend took the email.
+// so Gmail shows its own unsubscribe button). Returns true when a sender took the email.
+// Cloudflare's own Email Sending first (binding EMAIL, from hello@tallinn.racing). When it refuses, Resend from the old address, so nobody is
+// left without a confirmation or reset mail; that way out goes once the first one has proved itself (error `mail: cloudflare` in the logs).
 export async function sendMail( env, kind, lang, to, link, origin, vars = null, unsub = null ) {
 
-	if ( ! env.RESEND_API_KEY ) return false;
-	let m = TEXT[ kind ][ lang === 'en' ? 'en' : 'et' ];
+	const L = lang === 'en' ? 'en' : 'et';
+	let m = TEXT[ kind ][ L ];
 	if ( vars ) m = Object.fromEntries( Object.entries( m ).map( ( [ k, v ] ) => [ k, v.replace( /%(\w+)/g, ( a, n ) => vars[ n ] ?? a ) ] ) );
+	const mail = { to, subject: m.subject, html: html( m, L, link, origin, unsub ), text: m.title + '\n\n' + m.body + '\n\n' + link + '\n\n' + m.foot + ( unsub ? '\n' + STOP[ L ] + ': ' + unsub : '' ),
+		...( unsub ? { headers: { 'List-Unsubscribe': '<' + unsub + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {} ) };
+	if ( env.EMAIL ) try {
+
+		await env.EMAIL.send( { ...mail, from: { email: env.MAIL_ADDRESS, name: 'Tallinn Racing' } } );
+		return true;
+
+	} catch ( e ) { console.error( 'mail: cloudflare', e && e.code, e && e.message ); }
+	if ( ! env.RESEND_API_KEY ) return false;
 	const r = await fetch( 'https://api.resend.com/emails', {
 		method: 'POST',
 		headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-		body: JSON.stringify( { from: env.MAIL_FROM, to: [ to ], subject: m.subject, html: html( m, lang === 'en' ? 'en' : 'et', link, origin, unsub ), text: m.title + '\n\n' + m.body + '\n\n' + link + '\n\n' + m.foot + ( unsub ? '\n' + STOP[ lang === 'en' ? 'en' : 'et' ] + ': ' + unsub : '' ),
-			...( unsub ? { headers: { 'List-Unsubscribe': '<' + unsub + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {} ) } ),
+		body: JSON.stringify( { ...mail, from: env.MAIL_FROM, to: [ to ] } ),
 	} );
 	if ( ! r.ok ) console.error( 'resend', r.status, await r.text() );
 	return r.ok;

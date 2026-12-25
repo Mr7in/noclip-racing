@@ -10,9 +10,11 @@
 	// big files (photo archive, facade packs) live in R2; /api/r2/<key> reads them, writing needs the upload key
 	// anonymous game events (src/telemetry.js -> POST /api/ev), queried with the Analytics Engine SQL API
 	"analytics_engine_datasets": [ { "binding": "EV", "dataset": "tallinn_racing_events" } ],
+	// the game's mails (worker/email.js): tallinn.racing must be onboarded in Email Sending first
+	"send_email": [ { "name": "EMAIL", "allowed_sender_addresses": [ "hello@tallinn.racing" ] } ],
 	"r2_buckets": [ { "binding": "R2", "bucket_name": "tallinn-racing-eu" } ],
 	// GOOGLE_CLIENT_ID: the OAuth client id of "Sign in with Google" (public, no secret is used); empty = the button is not shown
-	"vars": { "GOOGLE_CLIENT_ID": "695499653556-5h03mshlob6pb2ndalep930odjpl2mka.apps.googleusercontent.com", "MAIL_FROM": "Tallinn Racing <racing@noclip.ee>", "ROBOT_USERS": "MR7IN", "R2_UPLOAD_SHA": "f719bd83eb34e18467ad1adccd2c5940c01cb0b7de9921aaaadd59d0040d020f",
+	"vars": { "GOOGLE_CLIENT_ID": "695499653556-5h03mshlob6pb2ndalep930odjpl2mka.apps.googleusercontent.com", "MAIL_FROM": "Tallinn Racing <racing@noclip.ee>", "MAIL_ADDRESS": "hello@tallinn.racing", "ROBOT_USERS": "MR7IN", "R2_UPLOAD_SHA": "f719bd83eb34e18467ad1adccd2c5940c01cb0b7de9921aaaadd59d0040d020f",
 		// the paid full garage: one Stripe Payment Link (noclip OÜ account); both empty or the secret missing = the offer is not shown
 		"STRIPE_PAY_LINK": "https://buy.stripe.com/dRmeVeb5D0Au6eA7Nv48000", "STRIPE_PAY_LINK_ID": "plink_1UnFrKKDkEcwa3ZY4SYfF8oS",
 		// the live city's limit guard (worker/live.js): Durable Object requests and GB-s a day before live slows (80 %) and
