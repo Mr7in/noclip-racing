@@ -758,3 +758,20 @@ modules whose answers were closures made beside their meshes, with ( world, scen
   1180 meshes come in 16 a frame (main.js `tickReveal`'s limit while driving): about 1.2 s at 60 FPS, begun 650 m away.
 - Not checked: any real device; effects that are first made in play other than the tyre marks (wash-show.js and carshadow.js add outside
   their constructors).
+
+## Chrome blocks the page after a second loss: src/gl-guard.js (25 Dec 2026)
+- Martin's desktop lost the context three times in 15 minutes of ordinary driving (12:46, 12:53, 13:01 UTC; Täis, 5120 x 1305). After the
+  second the reload ended in a black page: "Web page caused context loss and was blocked", `new WebGLRenderer` threw, nothing was shown.
+- Reproduced in Chrome by killing its GPU process (`--type=gpu-process`) twice: after the second loss the page gets no context. **A reload
+  the page makes itself, from a timer or from a button's click, or a link, does not lift the block; F5 does at once; it runs out in ~115 s.**
+- Now `glWait()`: a notice that says F5, a try every 5 s, a reload when a context is given (three in ten minutes at most). Checked with the
+  built game: both losses, back in the game after 112 s without a key. Events `gl | blocked`, `gl | none`, `gl | back`.
+- `gl | lost` carries blob10: place, km/h, the GPU's ms, the last gap over 250 ms and how long before, replay / menu / hidden / nofocus, compiles
+  going, the browser's words. `error` carries the column and the whole message (a null read at main.js 680..1459 came twice today, not found).
+- **Why the context goes: still open.** Only his desktop has sent the event.
+  - Memory is unlikely: counted at the GL calls over ten places at Täis, 0.55 GB in a 960 x 400 window; at his size the 4x target adds ~0.4 GB.
+    He has 8. (Without most photo facades; they were not loaded in the test.)
+  - Not a heavy frame in the last case: 131 FPS, GPU 6.5 ms, then a gap of 1.5 s with no new programs, 28 s before.
+  - His chrome://gpu: driver 610.88 (32.0.16.1088), Windows build 26300, GPU process init 10.8 s, the RTX 4060 listed twice. NVIDIA's own
+    feedback thread for 610.88 has nvlddmkm errors with Chrome. The page was saved after Chrome had restarted, so the crash lines were gone.
+  - Next: Windows' Event Viewer, System, source nvlddmkm / Display at those minutes. Entries there = the driver was reset.

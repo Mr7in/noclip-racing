@@ -81,5 +81,5 @@ export const telemetry = {
 
 addEventListener( 'pagehide', () => { track( 'end', '', '', Math.round( ( performance.now() - t0 ) / 1000 ), Math.round( telemetry.drive.secs ) ); send( true ); } );
 addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'hidden' ) send( true ); } );
-addEventListener( 'error', e => { if ( errors ++ < MAX_ERRORS ) track( 'error', ( e.message || '' ).slice( 0, 60 ), ( ( e.filename || '' ).split( '/' ).pop() + ':' + e.lineno ).slice( 0, 60 ) ); } );
+addEventListener( 'error', e => { if ( errors ++ < MAX_ERRORS ) track( 'error', ( e.message || '' ).slice( 0, 60 ), ( ( e.filename || '' ).split( '/' ).pop() + ':' + e.lineno ).slice( 0, 60 ), 0, 0, e.lineno + ':' + e.colno + ' ' + ( e.message || '' ) ); } ); // (blob10: the column and the whole message, a built file's line is thousands of characters)
 addEventListener( 'unhandledrejection', e => { if ( errors ++ < MAX_ERRORS ) track( 'error', String( e.reason && e.reason.message || e.reason ).slice( 0, 60 ), 'promise' ); } );

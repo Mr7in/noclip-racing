@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { glNotice, glWait } from './gl-guard.js';
 import { AER_OFF, AER_TINT } from './aerial.js'; // first: swaps three's fog chunks before anything compiles (aerial perspective)
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -352,23 +353,29 @@ fitUI();
 // ---------- renderer / scene ----------
 // The canvas' own MSAA only where the scene is drawn straight to it (the light tiers): the full look draws into its own
 // 4x MSAA target and puts one quad on the canvas, where a second MSAA buffer was 7 M samples x 4 of memory for nothing.
-const renderer = new THREE.WebGLRenderer( { canvas: $( 'c' ), antialias: TIERS[ S.detail ].aa && TIERS[ S.detail ].lite, stencil: true, powerPreference: 'high-performance' } );
+let renderer;
+try { renderer = new THREE.WebGLRenderer( { canvas: $( 'c' ), antialias: TIERS[ S.detail ].aa && TIERS[ S.detail ].lite, stencil: true, powerPreference: 'high-performance' } ); } catch ( e ) {
+
+	// no context: most of all Chrome's block after a second loss (src/gl-guard.js); the game cannot start, so the rest of this file does not run
+	glWait( ( what, why, n ) => { track( 'gl', what, why, n, 0 ); telemetry.flush(); }, isTouch );
+	throw e;
+
+}
+const gapSeen = { ms: 0, at: 0 }; // the last long gap between two frames, for the 'gl' event
 const gpuTimer = new GpuTimer( renderer.getContext() );
 // The graphics context can go (24 Dec 2026, Martin's desktop, RTX 4060 at 5120 x 1305, twice at the start of the long benchmark: a white picture with
 // the HUD over it at 240 FPS, nothing drawn, for hours). three.js stops drawing and the game knew nothing. Now: an event with what was going on, a
 // notice, and one reload of the page (a second loss within two minutes leaves the notice up with a button, no loop). Cause not found yet: read the
 // 'gl' events (performance.md, "The graphics context was lost").
-renderer.domElement.addEventListener( 'webglcontextlost', () => {
+renderer.domElement.addEventListener( 'webglcontextlost', e => {
 
 	let last = 0; try { last = + sessionStorage.getItem( 'tr-gl-lost' ) || 0; sessionStorage.setItem( 'tr-gl-lost', Date.now() ); } catch { /* private mode */ }
 	const again = Date.now() - last < 120000;
-	let st = ''; try { st = ( bench.on ? 'bench ' + bench.state + ' ' + Math.round( bench.s || 0 ) + 'm' : 'game' ) + ' t' + S.detail + ' ' + innerWidth + 'x' + innerHeight + ' p' + renderer.info.programs.length + ' g' + renderer.info.memory.geometries + ' x' + renderer.info.memory.textures; } catch { /* lost before the game was up */ }
-	track( 'gl', 'lost', st, Math.round( performance.now() / 1000 ), again ? 1 : 0 ); telemetry.flush();
-	const d = document.createElement( 'div' );
-	d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:1rem;align-items:center;justify-content:center;background:#0d1017;color:#fff;font:600 1.2rem system-ui,sans-serif;text-align:center;padding:2rem';
-	d.textContent = t( 'Graafika katkes. Laen mängu uuesti.' );
-	if ( again ) { const b = document.createElement( 'button' ); b.textContent = t( 'Laadi uuesti' ); b.style.cssText = 'font:inherit;padding:.6rem 1.4rem;border-radius:.5rem;border:0;cursor:pointer'; b.onclick = () => location.reload(); d.textContent = t( 'Graafika katkes teist korda.' ); d.appendChild( b ); }
-	document.body.appendChild( d );
+	let st = '', more = ''; try { st = ( bench.on ? 'bench ' + bench.state + ' ' + Math.round( bench.s || 0 ) + 'm' : 'game' ) + ' t' + S.detail + ' ' + innerWidth + 'x' + innerHeight + ' p' + renderer.info.programs.length + ' g' + renderer.info.memory.geometries + ' x' + renderer.info.memory.textures; } catch { /* lost before the game was up */ }
+	// (25 Dec 2026) blob10: place, km/h, the GPU's ms, the last long gap and how long ago, replay / menu / hidden, compiles going, the browser's words
+	try { const p = vehicle.pos, rs = revealStats(); more = `${ Math.round( p.x ) },${ Math.round( p.z ) } ${ Math.round( Math.abs( vehicle.speed ) * 3.6 ) }kmh g${ gpuTimer.ok ? gpuTimer.median().toFixed( 1 ) : '-' } gap${ Math.round( gapSeen.ms ) }@${ gapSeen.at ? Math.round( ( performance.now() - gapSeen.at ) / 1000 ) : '-' }s w${ rs[ 2 ] } dpr${ devicePixelRatio }${ replay ? ' replay' : '' }${ inMenu ? ' menu' : '' }${ document.hidden ? ' hidden' : '' }${ document.hasFocus() ? '' : ' nofocus' } `; } catch { /* the same */ }
+	track( 'gl', 'lost', st, Math.round( performance.now() / 1000 ), again ? 1 : 0, more + '| ' + ( e.statusMessage || '' ) ); telemetry.flush();
+	glNotice( again ? t( 'Graafika katkes teist korda.' ) : t( 'Graafika katkes. Laen mängu uuesti.' ), again );
 	if ( ! again ) setTimeout( () => location.reload(), 1500 );
 
 } );
@@ -9386,6 +9393,7 @@ function loop( now ) {
 		const t = performance.now();
 		if ( started && ! stall.hid && document.visibilityState === 'visible' ) {
 
+			if ( stall.end && t - stall.end + stall.ms > 250 ) { gapSeen.ms = t - stall.end + stall.ms; gapSeen.at = t; }
 			if ( stall.end && stall.ms > 1500 ) stallReport( stall.worst + ':' + Math.round( stall.ms ), stall.ms );
 			else if ( stall.end && t - stall.end > 1500 ) stallReport( 'gap', t - stall.end );
 
