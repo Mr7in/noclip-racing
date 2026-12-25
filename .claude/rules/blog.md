@@ -13,7 +13,7 @@ and the technology used; a tech demo and later a portfolio. **That everything is
 
 ## Who speaks
 - "Tallinn Racing" and "we". **Never Martin's name, never noclip OÜ, anywhere public** (a company of its own is coming): privacy.html and terms.html say
-  Tallinn Racing too since 25 Dec 2026. Still there: the contact address racing@noclip.ee, until a working address on tallinn.racing exists.
+  Tallinn Racing too since 25 Dec 2026. The contact address is hello@tallinn.racing.
 - The AI models may be named by role. A person is "the person driving", not a name.
 
 ## After every larger change (always, without asking; Martin chose "live at once after the safety check")
