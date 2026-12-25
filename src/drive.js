@@ -106,7 +106,7 @@ export const AM = {
 	//    the front wheels ask for (a bump, a lift, the tail stepping out a degree) is damped away on the body, 1/s
 	hsKmh: [ 70, 140 ], hsExpo: 0.9, hsDamp: 7,
 	cls: {
-		rwd: { power: 1, ask: 0.75, rear: 1, spin: 0.75, donut: 2.2, dBite: 2600, dSide: 0.6, dRate: 3.2 },
+		rwd: { power: 1, ask: 0.75, rear: 1, spin: 0.75, donut: 2.2, dBite: 2600, dSide: 0.6 },
 		fwd: { power: 0, ask: 0, rear: 1, spin: 0.4, donut: 0.4 },
 		awd: { power: 0.3, ask: 0, rear: 1.05, spin: 0.3, donut: 0.6 },
 	},
@@ -746,20 +746,9 @@ export function driveStep( sim, J, dt, inp ) {
 		if ( a > DTUNE.cap ) T -= Iy0( v ) * AM.capK * ( inp.analog === false ? Math.max( hk0, AM.keyCap ) * DTUNE.hold : hk ) * ( a - DTUNE.cap ) * Math.sign( sig );
 		sim.tv.Set( up.x * T, up.y * T, up.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
 		const hc = hk0 * DTUNE.carry, kc = AM.carry * hc * ( 0.3 + 0.7 * fwdIn ) * act;
-		const Fl = clamp( - m * kc * vL, - m * AM.carryMax * hc, m * AM.carryMax * hc ), Fp = m * AM.push * DTUNE.push * fwdIn * act * ( v.gear > 0 ? 1 : 0 );
+		const Fl = clamp( - m * kc * vL, - m * AM.carryMax * hc, m * AM.carryMax * hc ), Fp = m * AM.push * DTUNE.push * fwdIn * act * ( v.gear > 0 ? v.shiftT > 0 ? 1 : k.clutch : 0 ); // (no push with the clutch out: nothing drives the car then)
 		sim.tv.Set( left.x * Fl + fwd.x * Fp, left.y * Fl + fwd.y * Fp, left.z * Fl + fwd.z * Fp );
 		bi.AddForce( id, sim.tv, J.EActivation_Activate );
-
-	}
-
-	// the arcade model's donut (rear drive, AC.dRate rad/s): at walking pace on a lot of lock and full throttle the spinning
-	// rear tyres push the tail round the front wheels. A yaw pull up to that rate, only ever into the steered side (16 Dec 2026,
-	// Martin: from a standstill, wheel to the stop and the throttle flat, the tail stepped out a little and came back straight)
-	if ( ARC && AC.dRate && donutK > 0 && onGround >= 3 && v.gear > 0 ) {
-
-		const r = v.angVel.dot( up ), want = AC.dRate * clamp( inp.steer, - 1, 1 );
-		const e = want > 0 ? Math.max( 0, want - r ) : Math.min( 0, want - r );
-		if ( e ) { const T = Iy0( v ) * 5 * e * donutK * fwdIn; sim.tv.Set( up.x * T, up.y * T, up.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate ); }
 
 	}
 

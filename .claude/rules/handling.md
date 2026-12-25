@@ -12,6 +12,7 @@ paths:
   - "scripts/controls-test.mjs"
   - "src/launch.js"
   - "scripts/launch-test.mjs"
+  - "scripts/clutch-test.mjs"
   - "scripts/flip-test.mjs"
   - "scripts/jolt-route/**"
 ---
@@ -217,7 +218,7 @@ paths:
   (v.drift > 0.2) never down to first; in a slide or a donut it changes up on the road speed, not the spinning tyres.
   Rear drive (`AM.cls.rwd`): ask 0.75, spin 0.75 (were 0.5 / 0.55); donut: `donutK` (walking pace, lock over 0.6, throttle over
   half), clutch bites 2 600 rpm higher (`dBite`), rear side grip x (1 - 0.6 donutK) (`dSide`), and a yaw pull towards 3.2 rad/s
-  into the steered side only (`dRate`). Measured: full lock + full throttle from a standstill = a steady donut at ~160 deg/s,
+  into the steered side only (`dRate`; gone since 25 Dec 2026, see the last section). Measured: full lock + full throttle from a standstill = a steady donut at ~160 deg/s,
   tail ~85 deg out, in all rear-drive cars (the 'Cuda lifts its nose instead, as before); keys, handbrake at 80 km/h then flat,
   counter-key held: supra holds 39..49 deg for 3 s (was pulled to ~15). Pad changed little (arcade-test).
 - drive-test (arcade) has the same two failures as before this change: golf2 0-100 with TC, cuda's key tap at 85 km/h (3.3 s,
@@ -286,3 +287,14 @@ paths:
   as triggers: the calibration never found them). New: `wCv`, `wDz`, `gMax`, `bMax`. H-pattern: `LEVER` ids g1..g7, gR in
   `wheel.btn`, `wheelRead().lever` (0 between gates, null without one), main.js `leverTo`; semi / manual box only.
 - `node scripts/pad-test.mjs` (in npm test). Not tried on a real pad or wheel. Still no force feedback.
+
+## No turning without drive: the donut's yaw pull is gone (25 Dec 2026)
+- Martin: clutch held, throttle flat, full lock: a rear-drive car turned round on the spot with its wheels still and no marks. Cause:
+  the donut's yaw pull (`AM.cls.rwd.dRate`, 16 Dec) went by the throttle pedal, not by what the tyres did; brake + throttle and
+  handbrake + throttle turned it too (430..530 deg in 4 s). Removed. The arcade push along the nose (`Fp`) now goes with `k.clutch`.
+- **Never put a yaw torque or a push on the body that goes by the pedal alone**: with the clutch out nothing may move the car.
+  `node scripts/clutch-test.mjs` (in npm test) holds it, and that a donut still comes from the spinning tyres.
+- Measured: a donut is now 80..150 deg/s (was 130..175, the same in every car); handbrake turns from 50 km/h slide up to 13 deg less;
+  0-100 and the PI are the same. powerLoss and the grip cuts still go by `fwdIn` on purpose: by the clutch, the clutch kick was gone.
+- It does NOT cure the spin at speed (60 km/h, stick 0.4, flat): that is the rear tyres' grip being cut several times over.
+  The proposal for that waits for Martin: project doc `claude/tagaveo-power-drift-skoop.md`.
