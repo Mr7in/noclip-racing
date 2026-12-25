@@ -164,3 +164,27 @@ j469/0 3=RAADIKU tn / KÄRBERI tn < R
 j476/1 6=b S KESKLINN, C / b LASNAMÄE / b L LINNUSE tee
 j476/3 3=L > b HAABNEEME / PIRITA; 4=b S MUUGA / b MAARDU / b VANA-NARVA mnt / R LINNUSE tee
 j479/5 7=b S @ship A-PÄÄSLA / b A-GATE / b CHECK-IN
+# masts with one arm that a pole across the road made look like a portal: which side the post is
+j018/3 mastl
+j041/1 mastl
+j051/1 mastl
+j101/1 mastl
+j111/0 mastl
+j121/1 mastl
+j122/0 mastl
+j127/1 mastl
+j133/1 mastl
+j144/3 mastl
+j151/1 mastl
+j161/0 mastl
+j168/0 mastl
+j181/1 mastl
+j182/0 mastl
+j186/1 mastl
+j187/2 mastl
+j188/1 mastl
+j220/0 mastl
+j293/1 mastl
+j190/0 mastr
+j190/4 mastr
+j348/2 mastr

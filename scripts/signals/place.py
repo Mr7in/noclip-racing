@@ -113,7 +113,8 @@ def shifted( q, off ):
 	S, F, B, sh, pk, r = c[ best ]; rd = math.radians( a[ 'h' ] ); return k, g[ 'a' ], dict( posts = [ [ round( v[ 0 ] + sh[ 0 ], 2 ), round( v[ 1 ] + sh[ 1 ], 2 ) ] for v in F ], line = [ [ round( v[ 0 ] + sh[ 0 ], 2 ), round( v[ 1 ] + sh[ 1 ], 2 ) ] for v in B ], score = round( S, 2 ), peak = round( pk, 2 ), road = round( r, 2 ), fit = best, along = round( sh[ 0 ] * math.sin( rd ) - sh[ 1 ] * math.cos( rd ), 2 ), across = round( sh[ 0 ] * math.cos( rd ) + sh[ 1 ] * math.sin( rd ), 2 ) )
 def place():
 	S = [ s for s in structures() if beamy( s[ 2 ] ) ]; o = {}
-	if sys.argv[ 2: ]: o = json.load( open( '.cache/sig/placed.json' ) ); S = [ s for s in S if o.get( '%s@%s' % ( s[ 0 ], s[ 2 ][ 'a' ] ), { 'score': 0 } )[ 'score' ] < 6 ] # (only the weak ones again)
+	if sys.argv[ 2: ] and '/' in sys.argv[ 2 ]: o = json.load( open( '.cache/sig/placed.json' ) ); S = [ s for s in S if s[ 0 ] in sys.argv[ 2: ] ] # (only these)
+	elif sys.argv[ 2: ]: o = json.load( open( '.cache/sig/placed.json' ) ); S = [ s for s in S if o.get( '%s@%s' % ( s[ 0 ], s[ 2 ][ 'a' ] ), { 'score': 0 } )[ 'score' ] < 6 ] # (only the weak ones again)
 	with mp.Pool( 2 ) as p:
 		for i, ( k, A, r ) in enumerate( p.imap_unordered( portal, S, 4 ) ):
 			o[ '%s@%s' % ( k, A ) ] = r
@@ -151,3 +152,12 @@ if __name__ == '__main__':
 	if sys.argv[ 1 ] == 'sun': suns()
 	if sys.argv[ 1 ] == 'place': place()
 	if sys.argv[ 1 ] == 'one': [ print( portal( s ) ) for s in structures() if beamy( s[ 2 ] ) and s[ 0 ] in sys.argv[ 2: ] ]
+	if sys.argv[ 1 ] == 'gaps': # does the beam's shadow go on past the last thing on it, to the post? { key: [ left, middle, right ] } (a mast with one arm and a pole beside it look like a portal in a photo)
+		D = json.load( open( '.cache/sig/placed.json' ) ); o = {}
+		for k, a, g in structures():
+			r = D.get( '%s@%s' % ( k, g[ 'a' ] ) ) if beamy( g ) else None
+			if not r or len( g[ 'posts' ] ) != 2 or not g[ 'beam' ] or r[ 'score' ] < 3 or len( r[ 'posts' ] ) != 2: continue
+			C, e0, e1 = ends( g ); p, q = r[ 'line' ]; P = Pic( ( p[ 0 ] + q[ 0 ] ) / 2, ( p[ 1 ] + q[ 1 ] ) / 2 ); s = sun( r[ 'fit' ][ 0 ] ); H = r[ 'fit' ][ 1 ]; at = lambda c: ( p[ 0 ] + ( q[ 0 ] - p[ 0 ] ) * ( c - e0 ) / ( e1 - e0 ) + s[ 0 ] * H, p[ 1 ] + ( q[ 1 ] - p[ 1 ] ) * ( c - e0 ) / ( e1 - e0 ) + s[ 1 ] * H )
+			l = min( b[ 0 ] - b[ 3 ] / 2 for b in g[ 'beam' ] ) - .5; h = max( b[ 0 ] + b[ 3 ] / 2 for b in g[ 'beam' ] ) + .5; f = lambda u, v: round( float( P.line( at( u ), at( v ), 3 ).max() ), 1 ) if v - u > 1.3 else None
+			o[ '%s@%s' % ( k, g[ 'a' ] ) ] = [ f( C[ 0 ] + .4, l ), f( l + .5, h - .5 ), f( h, C[ 1 ] - .4 ) ]
+		json.dump( o, open( '.cache/sig/gaps.json', 'w' ) ); print( len( o ) )

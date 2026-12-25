@@ -26,6 +26,7 @@ def read( p = 'scripts/signals/labels.txt' ):
 	b = p.replace( '.txt', '-boards.txt' )
 	for l in open( b, encoding = 'utf8' ) if os.path.exists( b ) else []:
 		l = l.split( '#' )[ 0 ].strip(); k, _, r = l.partition( ' ' )
+		if r.strip() in ( 'mastl', 'mastr' ): o.setdefault( k, dict( set = {}, drop = set(), post = [], arm = [], flags = set(), add = [] ) )[ 'flags' ].add( r.strip() ); continue
 		for t in r.split( ';' ) if l else []:
 			i, _, f = t.strip().partition( '=' )
 			if f.strip() == '-': o[ k ][ 'drop' ].add( int( i ) ); o[ k ][ 'set' ].pop( int( i ), None )
@@ -72,6 +73,7 @@ def layout( a, lab = {} ):
 				if len( g[ 'posts' ] ) == 2 and g[ 'posts' ][ 1 ] - g[ 'posts' ][ 0 ] < 2: g[ 'posts' ] = g[ 'posts' ][ :1 ]
 				if not g[ 'posts' ]: g[ 'posts' ] = [ mid[ 0 ] if mid else c1 + .8 ]
 				if len( g[ 'posts' ] ) == 2: g[ 'posts' ] = [ g[ 'posts' ][ 0 ] ] + [ m for m in mid if min( m - g[ 'posts' ][ 0 ], g[ 'posts' ][ 1 ] - m ) > 3 ] + [ g[ 'posts' ][ 1 ] ]
+			if len( g[ 'posts' ] ) > 1 and lab.get( 'flags', set() ) & { 'mastl', 'mastr' }: g[ 'posts' ] = g[ 'posts' ][ :1 ] if 'mastl' in lab[ 'flags' ] else g[ 'posts' ][ -1: ]
 			q = g[ 'posts' ]
 			if len( q ) == 1 and c0 < q[ 0 ] - 1.2 and c1 > q[ 0 ] + 1.2: g[ 'over' ] = ( c0 - .3, c1 + .3 )
 			elif len( q ) == 1: g[ 'arm' ] = c0 - .5 if q[ 0 ] > ( c0 + c1 ) / 2 else c1 + .5
