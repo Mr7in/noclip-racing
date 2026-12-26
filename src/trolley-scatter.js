@@ -120,14 +120,17 @@ export function initLoose( scene ) {
 	mat.onBeforeCompile = s => { s.vertexShader = 'attribute float aT;\n' + s.vertexShader.replace( '#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tif ( aT < 0.5 ) vColor.rgb = color.rgb;\n#endif' ); };
 	mat.customProgramCacheKey = () => 'cart';
 	carts = new Loose( cartGeo(), mat, 160, true );
-	bits = new Loose( new THREE.BoxGeometry( 1, 1, 1 ), new THREE.MeshStandardMaterial( { roughness: 0.5, metalness: 0.15 } ), 144, false );
+	bits = new Loose( new THREE.BoxGeometry( 1, 1, 1 ), new THREE.MeshStandardMaterial( { roughness: 0.5, metalness: 0.15 } ), 220, false );
 	group = new THREE.Group(); group.add( carts.mesh, bits.mesh ); stagger( group ); scene.add( group );
 
 }
 
 // drawn once near a shelter so that the programs are ready, then only when something has broken
-export function showLoose( on ) {
+const WANT = new Set(); // who has something breakable near (the stores, Nõmme turg)
+export function showLoose( on, who = 'malls' ) {
 
+	if ( on ) WANT.add( who ); else WANT.delete( who );
+	on = WANT.size > 0;
 	if ( ! group ) return;
 	group.visible = on; if ( ! on ) return;
 	for ( const S of [ carts, bits ] ) S.mesh.visible = ! S.seen || S.T.some( Boolean );

@@ -9,6 +9,7 @@
 //
 // Kept: store `ach` { c: counters, t: one digit per achievement (0..3), p: up to three shown on the profile, ti: title } and
 // `achs` { sets of places }, both in the account's save (cloudsave.js). Tiers never go down: a number may (a rating), a medal not.
+import { FOUNT, GLEHN, onBridge, inMarket } from './nomme-turg-rules.js';
 import { ECO } from './fuel-use.js';
 import { viewsAll, viewsIn } from './view-flight.js';
 import { ACH, ACH_BY } from './achieve-list.js';
@@ -197,6 +198,8 @@ export class Achievements {
 				// trolley shelters (trolleys.js): a line counts every trolley in it; the most within ten seconds; whose shelters
 				if ( what === 'carts' ) { this.add( 'carts', tr.n ); x.carts = ( x.carts || [] ).filter( q => now - q[ 0 ] < 10 ); x.carts.push( [ now, tr.n ] ); this.max( 'cartburst', x.carts.reduce( ( s, q ) => s + q[ 1 ], 0 ) ); }
 				else if ( what === 'cartshed' ) { this.add( 'cartshed' ); if ( tr.chain ) this.put( 'cartchains', tr.chain ); }
+				else if ( what === 'thuja' ) this.smashed( 'bench' ); // (the café's hedge at Nõmme turg)
+				else if ( what === 'stall' ) this.add( 'stall' );
 				else if ( what ) this.add( what );
 				else if ( o.kind === 'wood' ) { if ( tr.type === 5 ) this.smashed( 'bench' ); }
 				else if ( o.kind === 'plastic' ) { if ( tr.type === - 1 ) this.add( 'board' ); }
@@ -336,6 +339,7 @@ export class Achievements {
 
 			// an order delivered (career.js): { stars, left, warm, bag, x, z, tip, n, day }
 			case 'order':
+				if ( o.market ) this.add( 'turgfood' );
 				if ( o.stars >= 4.95 ) this.add( 'star5' ); if ( o.stars < 2 ) this.add( 'star1' );
 				if ( o.left >= 0 && o.left <= 5 ) this.add( 'lastsec' ); if ( o.left < 0 ) this.add( 'cold' );
 				if ( o.bag.some( q => q === 'K' || q === 'R' ) ) this.add( 'kebab' ); if ( o.bag.includes( 'B' ) ) this.add( 'burger' );
@@ -448,6 +452,7 @@ export class Achievements {
 		// one drift held
 		if ( v.drift > 0 && Math.abs( v.slide ) > 0.15 && kmh > 15 && on ) { x.dr = ( x.dr || 0 ) + dt; x.drOff = 0; this.max( 'driftsec', x.dr ); } else if ( ( x.drOff = ( x.drOff || 0 ) + dt ) > 0.6 ) x.dr = 0;
 
+		this.fountain( dt, p, v, kmh, on );
 		// turning: full circles on the spot, and rounds of the same circle
 		if ( x.yaw !== null ) {
 
@@ -496,6 +501,32 @@ export class Achievements {
 
 	}
 
+	// laps round the market's fountain at Nõmme, in a row: at least 40 % of a lap's time sideways, never slower than a walk for long, never further than 34 m
+	fountain( dt, p, v, kmh, on ) {
+
+		const x = this.x, dx = p.x - FOUNT[ 0 ], dz = p.z - FOUNT[ 1 ];
+		if ( Math.abs( dx ) > 34 || Math.abs( dz ) > 34 ) { x.fl = null; return; }
+		const a = Math.atan2( dx, dz ), F = x.fl || ( x.fl = { a, sum: 0, t: 0, side: 0, n: 0, slow: 0 } );
+		let d = a - F.a; if ( d > Math.PI ) d -= 2 * Math.PI; else if ( d < - Math.PI ) d += 2 * Math.PI; F.a = a;
+		F.slow = kmh < 6 ? F.slow + dt : 0; if ( F.slow > 2 ) { x.fl = null; return; }
+		F.sum += d; F.t += dt; if ( on && kmh > 12 && Math.abs( v.slide || 0 ) > 0.15 ) F.side += dt;
+		if ( Math.abs( F.sum ) < 2 * Math.PI ) return;
+		F.n = F.side > F.t * 0.4 ? F.n + 1 : 0; F.sum = 0; F.t = 0; F.side = 0;
+		if ( F.n ) this.max( 'fountlap', F.n );
+
+	}
+
+	// Glehn's memorial, the footbridge (on it or under it) and the market on one day
+	nomme( p ) {
+
+		if ( p.x < - 3260 || p.x > - 3040 || p.z < 5240 || p.z > 5440 ) return;
+		const n = this.n, d = dayNo(), b = onBridge( p.x, p.z ); if ( n.lennd !== d ) { n.lennd = d; n.lennm = 0; }
+		const m = n.lennm | ( near( p, GLEHN[ 0 ], GLEHN[ 1 ], 16 ) ? 1 : 0 ) | ( b[ 0 ] > - 4 && b[ 0 ] < 76 && Math.abs( b[ 1 ] ) < 8 ? 2 : 0 ) | ( inMarket( p.x, p.z ) ? 4 : 0 );
+		if ( m === n.lennm ) return;
+		n.lennm = m; this.dirty = true; if ( m === 7 ) this.add( 'lenn' );
+
+	}
+
 	// twice a second: where the car is
 	half( dt, p, kmh, on ) {
 
@@ -518,6 +549,7 @@ export class Achievements {
 
 			const k = Math.floor( ( p.x + 45000 ) / 1000 ) * 100 + Math.floor( ( p.z + 30000 ) / 1000 ); this.put( 'cells', k );
 			if ( TALLINN.has( D ) && kmh > 5 ) x.fromTown = true; else if ( D === 'Paldiski' && x.fromTown ) { x.fromTown = false; this.add( 'paldiski' ); }
+			this.nomme( p );
 			if ( kmh > 5 ) {
 
 				this.visit( 'viru', p, P.viru.x, P.viru.z, 14 ); this.visit( 'toompea', p, P.toompea.x, P.toompea.z, 170 );

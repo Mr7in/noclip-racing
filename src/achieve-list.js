@@ -226,6 +226,10 @@ const TXT = `
 218|=stopsn|3/12/all||Järgmine peatus|Next Stop|Sõida eri rongipeatuste perroonile|Drive onto the platforms of different railway stops
 219|trainwin|1/10/50||Kiirem kui kiirrong|Faster Than the Express|Võida võidusõit rongiga|Win a race against the train
 220|trainover|1||Katusel pole kontrolöri|No Conductor on the Roof|Lenda autoga üle sõitva rongi|Fly over a train
+221|stall|10/100/500||Turupäev|Market Day|Lükka Nõmme turul letid ümber|Knock over the stalls at Nõmme market
+222|lenn|1/3/7||Seie saagu lenn|Let There Be a Town|Käi ühel päeval Glehni kuju, Nõmme silla ja turu juures|Visit Glehn's statue, Nõmme bridge and the market on the same day
+223|fountlap|1/5/20||Turutiir|Market Lap|Drifti järjest täisringe ümber turu purskkaevu|Drift full laps in a row round the market fountain
+224|turgfood|1/10/50||Kartulikott|Sack of Potatoes|Vii Polti tellimusi Nõmme turult|Deliver Polt orders from Nõmme market
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -240,7 +244,7 @@ export const ACH_BY = new Map( ACH.map( a => [ a.n, a ] ) );
 export const GROUPS = [
 	[ 'smash', 'Lammutustööd', 'Demolition', 1, 20, 202, 205 ], [ 'water', 'Veeteed', 'Waterways', 21, 32 ], [ 'air', 'Õhuruum', 'Airspace', 33, 48 ],
 	[ 'road', 'Kilomeetrid ja kiirus', 'Miles and Speed', 49, 68 ], [ 'drift', 'Külg ees', 'Sideways', 69, 80 ], [ 'race', 'Aja peale', 'Against the Clock', 81, 100 ],
-	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150 ],
+	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150, 221, 224 ],
 	[ 'train', 'Raudtee', 'Railway', 212, 220 ],
 	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166, 206, 211 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
 	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201 ],

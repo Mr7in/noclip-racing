@@ -36,6 +36,6 @@ T( 'over on Vabaduse väljak', H.over.at( 219, 330 ), true ); T( 'overSW there',
 T( 'over.near far from everything', H.over.near( [ 0, - 9000, 10, - 9010 ] ), false );
 { let n = 0; for ( let x = 3300; x < 7600; x += 10 ) for ( let z = 1900; z < 3000; z += 10 ) if ( H.over.at( x + 0.5, z + 0.5 ) ) n ++; if ( n < 6000 || n > 9000 ) fail( 'the airport\'s paving: ' + n + ' of the 10 m samples, about 7 400 expected (src/airport-mask.json)' ); }
 T( 'treeClear in a city gate\'s view counts trees out', typeof R.treeClear( 0, 0 ), 'boolean' );
-if ( R.DROP_DECK_TESTS.length !== 2 || R.LOW_RAIL_TESTS.length !== 1 || R.DROP_WAY_IDS.length !== 3 ) fail( 'the lists for roads.js changed length' );
+if ( R.DROP_DECK_TESTS.length !== 3 || R.LOW_RAIL_TESTS.length !== 1 || R.DROP_WAY_IDS.length !== 3 ) fail( 'the lists for roads.js changed length' );
 if ( bad ) process.exit( 1 );
 console.log( 'place-rules: ' + mods.length + ' modules, no page, no mesh module' );

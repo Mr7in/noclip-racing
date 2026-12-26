@@ -23,6 +23,7 @@ import ISLANDS_OFF from './islands-off.json';
 import HWY_WIDTHS from './hwy-widths.json';
 import HWY_POCKETS from './hwy-pockets.json';
 import { near as pitNear, pitAt, outside as pitOutside, dropWays as pitWays } from './pits.js'; // sunk garage ramps: the base map's areas are cut out of them
+import { bankAt as leanAt, bankNear as leanNear } from './road-bank.js'; // streets that lean into their bends
 import HAND_TUNNELS from './hand-tunnels.json'; // pedestrian underpasses under road decks or streets, by hand off the lidar
 import HAND_ISLANDS from './hand-islands.json'; // traffic islands the map has no polygon for, by hand off the photo (Kaardipatrull mxmd0ep7)
 import OFF_STREETS from './wall-streets.json'; // street points beside a wall that take the wall's ground correction: their own height is off the bare ground (scripts/walls/off-streets.py)
@@ -157,6 +158,7 @@ function handTunnels( d, e0, n0 ) {
 		( d.w || ( d.w = [] ) ).push( [ 3, h.w, 0, 0, 2, 0, 0, flat, 0, ys ] );
 		for ( const [ a, b ] of [ [ 0, 3 ], [ n - 3, n - 6 ] ] ) { const dx = p[ b ] - p[ a ], dz = p[ b + 1 ] - p[ a + 1 ], l = Math.hypot( dx, dz ) || 1; ( d.tm || ( d.tm = [] ) ).push( p[ a ], p[ a + 1 ], p[ a + 2 ], dx / l, dz / l, h.w / 2 + 0.3 ); }
 		if ( h.h ) d.tunH = h.h; // (none: a road tunnel's 5 m)
+		if ( h.lid === 0 ) d.tunNoLid = true; // (a place lays the ground round it: src/nomme-hill.js)
 		if ( h.cover ) d.tunCover = true; // (under an embankment, not a deck: see the lid below)
 
 	}
@@ -4571,7 +4573,7 @@ export class Roads {
 						for ( const sd of [ - 1, 1 ] ) B.asphalt.strip( pts, Math.min( sd * ( hw - 0.1 ), sd * ( hw + 0.34 ) ), Math.max( sd * ( hw - 0.1 ), sd * ( hw + 0.34 ) ), 0.06, 4, ys ); // the floor runs to the walls
 						const EO = hw + 2.6, off = [ - EO, - hw - 1.4, - hw - 0.45, 0, hw + 0.45, hw + 1.4, EO ];
 						let prev = null;
-						for ( let q = 0; q + 1 < n2; q ++ ) {
+						for ( let q = 0; q + 1 < n2 && ! d.tunNoLid; q ++ ) {
 
 							const a = P2[ q ], b = P2[ q + 1 ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) || 1, ux = ( b[ 0 ] - a[ 0 ] ) / l, uz = ( b[ 1 ] - a[ 1 ] ) / l, m = Math.max( 1, Math.round( l ) );
 							for ( let s = q ? 1 : 0; s <= m; s ++ ) {
@@ -5374,11 +5376,13 @@ export class Roads {
 		yield; if ( ! c.alive ) return;
 		if ( this.bakeStore ) { yield; if ( ! c.alive ) return; try { this.bakeStore.put( key, bakeRecord( this, c, B, g ) ); } catch ( e ) { this.bakeStore.skip ++; this.bakeStore.last = String( e.message ); } } // (a chunk whose middle left something a bake cannot hold is built every time)
 		} // middle
+		const LEAN = leanNear( ox, oz - N, ox + N, oz ); // a street that leans into its bend (src/road-bank.js): last of all, or what caps and levels the surfaces above would take it out again
 		const order = { parking: 1, walk: 1, iron: 5, gravel: 1, sand: 1, turf: 1, paving: 2, cobble: 2, asphalt: 3, wear: 4, kerb: 4, mark: 5, rail: 5, sleeper: 2, tunnel: 4, tunpanel: 4, tunlamp: 5, brail: 5, rwall: 4, pae: 4, verge: 2 };
 		for ( const k in B ) {
 			if ( tick() ) { yield; if ( ! c.alive ) return; sliceT = performance.now(); }
 
 			if ( LAID.has( k ) || k === 'mark' || k === 'wear' || k === 'iron' ) B[ k ].dropUpright();
+			if ( LEAN && k !== 'tunnel' && k !== 'tunpanel' && k !== 'tunlamp' ) { const P = B[ k ].p.a; for ( let q = 0, e = B[ k ].p.length; q < e; q += 3 ) P[ q + 1 ] += leanAt( P[ q ], P[ q + 2 ], P[ q + 1 ] ); }
 			const m = B[ k ].mesh( this.mats[ k ], order[ k ], LAID.has( k ) );
 			if ( m ) { g.add( m ); if ( this.batch ) this.batch.take( c, k, m ); } // (street-batch.js: the mesh stays in the group, hidden, and is drawn from its material's batch)
 

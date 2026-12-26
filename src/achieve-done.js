@@ -223,6 +223,10 @@ const TXT = `
 218|peatuse perroonil käidud~peatuse perroonil käidud|stop's platform visited~stops' platforms visited
 219|võit rongi üle~võitu rongi üle|win over the train~wins over the train
 220|!Üle rongi lennatud|!Flew over a train
+221|turulett ümber lükatud~turuletti ümber lükatud|market stall knocked over~market stalls knocked over
+222|päev Glehni, silla ja turuga~päeva Glehni, silla ja turuga|day with Glehn, the bridge and the market~days with Glehn, the bridge and the market
+223|driftiring ümber purskkaevu~driftiringi ümber purskkaevu|drift lap round the fountain~drift laps round the fountain
+224|turu tellimus kohale viidud~turu tellimust kohale viidud|market order delivered~market orders delivered
 `;
 
 export const DONE = new Map( TXT.trim().split( '\n' ).map( l => { const [ n, et, en ] = l.split( '|' ); return [ + n, { et, en } ]; } ) );

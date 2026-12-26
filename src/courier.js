@@ -26,10 +26,12 @@ const MENUS = {
 	pizza: [ 'P', 'D', 'S' ],
 	grill: [ 'G', 'F', 'D', 'S' ],
 	burger: [ 'B', 'F', 'D', 'S' ],
+	'Nõmme turg': [ 'T', 'V', 'Y', 'H', 'L' ],
 };
 const ITEM = {
 	B: [ 'burger', 'burger' ], F: [ 'friikad', 'fries' ], D: [ 'kola', 'cola' ], S: [ 'kaste', 'dip' ], K: [ 'kebab', 'kebab' ],
 	N: [ 'nuggetid', 'nuggets' ], M: [ 'kokteil', 'shake' ], C: [ 'kanatiivad', 'wings' ], R: [ 'dürüm', 'wrap' ],
+	T: [ 'kartulikott', 'sack of potatoes' ], V: [ 'maasikad', 'strawberries' ], Y: [ 'kurgid', 'cucumbers' ], H: [ 'mesi', 'honey' ], L: [ 'lillekimp', 'flowers' ],
 	P: [ 'pitsa', 'pizza' ], G: [ 'šašlõkk', 'shashlik' ],
 };
 const TYPES = [ [ /kebab|kebap|döner|doner|shaurma|shawarma/i, 'kebab' ], [ /pizza|pitsa/i, 'pizza' ], [ /burger/i, 'burger' ], [ /grill/i, 'grill' ] ];
@@ -83,7 +85,12 @@ const L = [
 	[ 'jump', 'P', 'Pitsa kate maandus karbi kaane sisekülge.', 'The pizza topping landed on the inside of the lid.' ],
 	[ 'jump', 'P', 'Pitsa tegi karbis pannkoogi kombel saltot.', 'The pizza flipped in its box like a pancake.' ],
 	[ 'jump', 'G', 'Šašlõkk lendas vardast lahti.', 'The shashlik flew off its skewer.' ],
+	[ 'jump', 'T', 'Kartulid tegid kotis väikese maavärina.', 'The potatoes had a small earthquake in the sack.' ],
+	[ 'jump', 'V', 'Maasikatest sai toormoos.', 'The strawberries turned into raw jam.' ],
 	// hits
+	[ 'crash', 'T', 'Kartulikotist sai kartulipuder.', 'The sack of potatoes is mash now.' ],
+	[ 'crash', 'H', 'Mesi leidis tee istme alla. Sinna ta jääb.', 'The honey found its way under the seat. It is staying there.' ],
+	[ 'crash', 'L', 'Lillekimbust jäid järele varred.', 'Only the stems are left of the flowers.' ],
 	[ 'crash', 'P', 'Pitsast sai calzone.', 'The pizza is a calzone now.' ],
 	[ 'crash', 'P', 'Kõik kaheksa lõiku on nüüd üks lõik.', 'All eight slices are one slice now.' ],
 	[ 'crash', 'G', 'Liha ja marineeritud sibul on nüüd üks tervik.', 'The meat and the pickled onion have become one.' ],
@@ -112,6 +119,7 @@ const L = [
 	[ 'crash', '', 'Toidukott tegi turvapadja tööd.', "The food bag did the airbag's job." ],
 	[ 'crash', 'K', 'Küüslauk lõhnab nüüd igal pool. Igavesti.', 'Everything smells of garlic now. Forever.' ],
 	// hard braking
+	[ 'brake', 'T', 'Üks kartul veeres pedaali alla.', 'One potato rolled under the pedal.' ],
 	[ 'brake', '', 'Kott sõitis istmelt põrandale.', 'The bag slid off the seat onto the floor.' ],
 	[ 'brake', 'D', 'Kola loksus üle ääre.', 'The cola sloshed over the rim.' ],
 	[ 'brake', 'F', 'Friikad kuhjusid karbi esiotsa.', 'The fries piled up at the front of the box.' ],

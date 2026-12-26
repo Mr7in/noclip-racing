@@ -17,7 +17,8 @@ export class Rails {
 	constructor() { this.cells = new Map(); this.runs = []; this.dirty = new Set(); }
 
 	// runs: [ [ x, z, x, z, ... ] ], ground( x, z ) -> y. Returns one mesh for all of them (vertex colours), or null.
-	build( runs, ground, mat ) {
+	// tube: a town railing instead of the W-beam: two pipes, knee and hip high (Nõmme mägi), stations a metre apart in the picture; it gives in the same way
+	build( runs, ground, mat, tube = false ) {
 
 		const pos = [], col = [], idx = [], sta = [], wgt = [];
 		const galv = new THREE.Color( 0xb6bbc1 ), dark = new THREE.Color( 0x8d9197 ), back = new THREE.Color( 0x9fa4aa );
@@ -75,14 +76,20 @@ export class Rails {
 				}
 
 			};
-			face( 1 ); face( - 1 );
+			if ( tube ) for ( const [ h, r ] of [ [ 0.5, 0.025 ], [ 0.95, 0.03 ] ] ) {
+
+				const o = pos.length / 3, K = []; for ( let k = 0; k < n; k += 2 ) K.push( k ); if ( K[ K.length - 1 ] !== n - 1 ) K.push( n - 1 );
+				for ( const k of K ) for ( const [ a, b ] of [ [ - r, 0 ], [ 0, r ], [ r, 0 ] ] ) { pos.push( P[ k * 3 ] + N[ k * 2 ] * a, P[ k * 3 + 1 ] + h + b, P[ k * 3 + 2 ] + N[ k * 2 + 1 ] * a ); col.push( galv.r, galv.g, galv.b ); sta.push( k ); wgt.push( 1 ); }
+				for ( let i = 0; i + 1 < K.length; i ++ ) for ( const [ a, b ] of [ [ 0, 1 ], [ 1, 2 ], [ 2, 0 ] ] ) { const p = o + i * 3, q = p + 3; idx.push( p + a, p + b, q + a, p + b, q + b, q + a ); }
+
+			} else { face( 1 ); face( - 1 ); }
 			// posts every 2 m (every 4th station): a box whose top follows the beam and whose foot stays put
 			for ( let k = 0; k < n; k += 4 ) {
 
-				const o = pos.length / 3, tx = - N[ k * 2 + 1 ], tz = N[ k * 2 ], cx = P[ k * 3 ] - N[ k * 2 ] * 0.1, cz = P[ k * 3 + 2 ] - N[ k * 2 + 1 ] * 0.1, y = P[ k * 3 + 1 ];
+				const o = pos.length / 3, tx = - N[ k * 2 + 1 ], tz = N[ k * 2 ], back2 = tube ? 0 : 0.1, cx = P[ k * 3 ] - N[ k * 2 ] * back2, cz = P[ k * 3 + 2 ] - N[ k * 2 + 1 ] * back2, y = P[ k * 3 + 1 ];
 				const corner = ( a, b ) => [ cx + tx * a + N[ k * 2 ] * b, cz + tz * a + N[ k * 2 + 1 ] * b ];
-				const C4 = [ corner( - 0.05, - 0.06 ), corner( 0.05, - 0.06 ), corner( 0.05, 0.06 ), corner( - 0.05, 0.06 ) ];
-				for ( const [ h, w ] of [ [ - 0.5, 0 ], [ 0.72, 1 ] ] ) for ( const q of C4 ) { pos.push( q[ 0 ], y + h, q[ 1 ] ); col.push( dark.r, dark.g, dark.b ); sta.push( k ); wgt.push( w ); }
+				const pw = tube ? 0.025 : 0.05, pd = tube ? 0.025 : 0.06, C4 = [ corner( - pw, - pd ), corner( pw, - pd ), corner( pw, pd ), corner( - pw, pd ) ];
+				for ( const [ h, w ] of [ [ - 0.5, 0 ], [ tube ? 0.95 : 0.72, 1 ] ] ) for ( const q of C4 ) { pos.push( q[ 0 ], y + h, q[ 1 ] ); col.push( dark.r, dark.g, dark.b ); sta.push( k ); wgt.push( w ); }
 				for ( let s = 0; s < 4; s ++ ) { const a = o + s, b = o + ( s + 1 ) % 4; idx.push( a, b, a + 4, b, b + 4, a + 4 ); }
 				idx.push( o + 4, o + 5, o + 6, o + 4, o + 6, o + 7 );
 

@@ -230,5 +230,21 @@
 [-4212, -2060, 45, "lidar", 1.5, "port yard, old stockpile in the model"],
 [-944.5, 7828.7, 50, "off", 0, "gravel lot, heap in the model"],
 [-929.3, 7858.7, 40, "off", 0, "gravel lot, heap in the model"],
-[8297, -4008, 50, "set", 24.6, "TV tower: a heap of the old survey under the entrance gallery (src/teletorn.js)"]
+[8297, -4008, 50, "set", 24.6, "TV tower: a heap of the old survey under the entrance gallery (src/teletorn.js)"],
+[-3449, 5068, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3429, 5087, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3413, 5110, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3402, 5132, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3388, 5156, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3377, 5178, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3360, 5200, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3339, 5218, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3314, 5231, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3291, 5237, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3264, 5244, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3237, 5251, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3212, 5263, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3195, 5285, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3189, 5312, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"],
+[-3188, 5340, 42, "dtm", 0, "Nõmme mägi: the slope beside Ehitajate tee"]
 ]

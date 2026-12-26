@@ -33,6 +33,8 @@ import { railClear } from './railway-rules.js';
 import { clearAt as stopClear } from './stops-rules.js';
 import { zooTrackClear } from './zootrain-rules.js';
 import { wayAt as speedwayWay } from './speedway-rules.js';
+import { ownAt as hillOwn, clearAt as hillClear, over as hillOver } from './nomme-hill-rules.js';
+import { clearAt as turgClear, deckGone as nommeGone } from './nomme-turg-rules.js';
 import { over as fuelOver } from './fuel-rules.js';
 import { TABASALU } from './tabasalu-rules.js';
 import { TRACKS } from './track-rules.js';
@@ -41,7 +43,7 @@ import { TRACKS } from './track-rules.js';
 const KARTS = [ TRACKS.oismae, TRACKS.laitseRing, TRACKS.laitseRx, JAANIMAE, VASALEMMA, TRACKS.speedway ];
 
 // no trees or street furniture inside the stage and the towers, on the terrace, under the masts (and the Harku quarry's floor, the gymkhana courses' lanes)
-export const placeClear = ( x, z ) => footballClear( x, z ) || platformClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || harjuClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || TRACKS.oismae.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ) || gateClear( x, z ) || railClear( x, z ) || stopClear( x, z ) || lindaClear( x, z );
+export const placeClear = ( x, z ) => hillClear( x, z ) || turgClear( x, z ) || footballClear( x, z ) || platformClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || harjuClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || TRACKS.oismae.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ) || gateClear( x, z ) || railClear( x, z ) || stopClear( x, z ) || lindaClear( x, z );
 // world.js `treeClear`: no map tree there (also in a city gate's line of sight, on the zoo train's loop, on the way into the speedway)
 export const treeClear = ( x, z ) => placeClear( x, z ) || gateView( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 5 );
 // raceway.js `noRail`: no crash barrier of a street circuit across a purpose-built track
@@ -52,12 +54,12 @@ export const ROAD_RULES = {
 	clearAt: ( x, z ) => placeClear( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 0.5 ) || KARTS.some( k => k.clear( x, z, 8 ) ),
 	asphaltAt: songGroundsAsphalt,
 	// a place that lays its own ground: the map's surfaces there are not drawn
-	own: ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || harjuOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || !! pitAt( x, z ),
+	own: ( x, z ) => footballOwn( x, z ) || freedomOwn( x, z ) || skiOwn( x, z ) || memorialOwn( x, z ) || harjuOwn( x, z ) || rampOwn( x, z ) || towerOwn( x, z ) || pakriOwn( x, z ) || hillOwn( x, z ) || !! pitAt( x, z ),
 	// places that lay their own paving over the map (the airport's aprons, runway and taxiways; the fuel stations' forecourts; the kart tracks' asphalt; Vabaduse
 	// väljak's cover): the map's paved areas under them are left out
-	over: ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airportOver, fuelOver, freedomOver, harjuOver, ...KARTS.map( k => k.over ) ] ),
+	over: ( O => ( { near: flat => O.some( o => o.near( flat ) ), at: ( x, z ) => O.some( o => o.at( x, z ) ) } ) )( [ airportOver, fuelOver, freedomOver, harjuOver, hillOver, ...KARTS.map( k => k.over ) ] ),
 	goneWay: rampWay, // (the map's own way down the car park's trench lay level over it)
-	overSW: freedomOver, // (Vabaduse väljak's cover lies over the raised pavements too: they go under it)
+	overSW: { near: f => freedomOver.near( f ) || hillOver.near( f ), at: ( x, z ) => freedomOver.at( x, z ) || hillOver.at( x, z ) }, // (Vabaduse väljak's cover lies over the raised pavements too: they go under it)
 	// a kart track lays its own aprons (the map's pavements along the raceway road are left out), draws its own surface over the map's raceway road, and at
 	// Laitse the map's raceway road does not move the ground under the track
 	bare: ( x, z ) => TABASALU.site( x, z ) || KARTS.some( k => k.site( x, z ) ),
@@ -69,7 +71,7 @@ export const ROAD_RULES = {
 export const wallGoneCity = ( x, z ) => parkWallGone( x, z ) || bastionWallGone( x, z ) || harjuWalls( x, z );
 export const wallGone = pakriWalls;
 // roads.js DROP_WAYS, DROP_DECKS, LOW_RAIL: the lighthouse yard's drives at Pakri (pale gravel there, not asphalt); decks built by hand elsewhere (Vääna-Jõesuu's
-// footbridge, Keila-Joa's hanging bridges); a deck whose railing is drawn by hand (Pirita sild)
+// footbridge, Keila-Joa's hanging bridges, Nõmme sild); a deck whose railing is drawn by hand (Pirita sild)
 export const DROP_WAY_IDS = [ 1003298, 1004451, 1012971 ];
-export const DROP_DECK_TESTS = [ deckGone, rippGone ];
+export const DROP_DECK_TESTS = [ deckGone, rippGone, nommeGone ];
 export const LOW_RAIL_TESTS = [ onPiritaSild ];

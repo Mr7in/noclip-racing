@@ -115,6 +115,8 @@ import { QuarryWorks } from './quarry-works.js';
 import { Concert, GIG } from './concert.js';
 import { Maarjamae } from './maarjamae.js';
 import { Harjumagi } from './harjumagi.js';
+import { NommeHill } from './nomme-hill.js';
+import { NommeTurg } from './nomme-turg.js';
 import { Drag } from './drag.js'; // the drag race: lights, lines and the shift bar
 import { DroneLens, lensK } from './drone-lens.js'; // the drone camera's depth of field
 import { Drone } from './drone.js'; // the drone: flown by hand or after the car, takes pictures (src/drone-core.js)
@@ -912,6 +914,8 @@ const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inru
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
 const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's stands and walls from the lidar (Pirita tee)
 malls.addMask( maarjamae.maskCells() );
+const nommeTurg = new NommeTurg( world, scene ); // Nõmme turg: stalls that fly, the fountain; Nõmme sild's deck (src/nomme-turg.js)
+const nommeHill = new NommeHill( world, scene ); nommeHill.onMask = c => malls.addMask( c ); nommeHill.rails = ( runs, ground ) => raceway.rails.build( runs, ground, new THREE.MeshLambertMaterial( { vertexColors: true } ), true ); // Nõmme mägi: the footways and the slope beside Ehitajate tee from the lidar (src/nomme-hill.js)
 const harjumagi = new Harjumagi( world, scene ); malls.addMask( harjumagi.maskCells() ); // Harjumägi: the Ingeri bastion's ground and faces from the lidar (src/harjumagi.js)
 const football = new Football( world, scene ); // football pitches: lines, goals, a ball; A. Le Coq Arena and its car football (src/football.js)
 malls.addMask( football.maskCells() );
@@ -5947,7 +5951,7 @@ function trySpawn( dt ) {
 	tabasalu.update( 0, spawning.at.x, spawning.at.z ); for ( const k of KARTS ) k.update( 0, spawning.at.x, spawning.at.z );
 	vabaduse.update( 0, spawning.at.x, spawning.at.z );
 	skijump.update( 0, spawning.at.x, spawning.at.z );
-	maarjamae.update( 0, spawning.at.x, spawning.at.z ); harjumagi.update( 0, spawning.at.x, spawning.at.z );
+	maarjamae.update( 0, spawning.at.x, spawning.at.z ); harjumagi.update( 0, spawning.at.x, spawning.at.z ); nommeHill.update( spawning.at.x, spawning.at.z ); nommeTurg.update( 0, spawning.at.x, spawning.at.z );
 	football.update( 0, spawning.at.x, spawning.at.z );
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
 	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z ); laane.update( 0, spawning.at.x, spawning.at.z ); landmarks.update( 0, spawning.at.x, spawning.at.z );
@@ -9914,7 +9918,7 @@ function frame( now ) {
 		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
 		vabaduse.update( dt, at.x, at.z, spawning ? undefined : at.y, camera.position.y );
 		skijump.update( dt, at.x, at.z );
-		maarjamae.update( dt, at.x, at.z ); harjumagi.update( dt, at.x, at.z );
+		maarjamae.update( dt, at.x, at.z ); harjumagi.update( dt, at.x, at.z ); nommeHill.update( at.x, at.z ); nommeTurg.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
 		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); rescue.update( dt, started && ! inMenu && ! paused && ! bench.on, car ); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
@@ -10083,7 +10087,7 @@ if ( VR_ASK ) import( './vr.js' ).then( m => {
 	window.__game.vr = vr;
 
 } );
-if ( import.meta.env.DEV ) window.__tr = { railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { nommeHill, nommeTurg, railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

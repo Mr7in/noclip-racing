@@ -11,6 +11,8 @@
 # nodes, so the step stands behind the paving's edge and not on it (the later zone wins where two overlap).
 # Mode "fill" = "lidar" also under the sea level: a building pit of the old survey (-1..-4 m) that the game filled with water.
 # Mode "set" = level ground at `cap` metres (round a sunk ramp, src/garage-ramps.json: the cut lays its own floor, the model has only a blurred hollow).
+# Mode "dtm" = the 1 m bare ground itself (scripts/walls/fetch-dtm.py, folder DTM or .cache/dtm): a steep wooded slope, where the 5 m model rounds the banks and the
+# surface model is all crowns (Nõmme mägi, 26 Dec 2026). ONLY=<word in why> lays just those zones over the published file (the other zones' sheets are not needed).
 # Near walls.js walls the game adds a correction made for the smoothed terrain: it is taken off the node first, and nodes within
 # 8 m of a wall (where the correction jumps), rock cuttings, ports and the sea stay as they are.
 # world.js `loadCrisp` reads the result: per terrain tile [ node, height dm or -9999, smoothed dm ] as public/harbour.json's nodes.
@@ -73,7 +75,14 @@ def walled( x, z ): # the correction at a point, and the distance to the nearest
 				l = ( bx - ax ) ** 2 + ( bz - az ) ** 2 or 1; t = min( 1, max( 0, ( ( x - ax ) * ( bx - ax ) + ( z - az ) * ( bz - az ) ) / l ) ); d = min( d, math.hypot( ax + t * ( bx - ax ) - x, az + t * ( bz - az ) - z ) )
 	return float( wallC( e, n )[ 0 ][ max( 0, j - 1 ):j + 1, max( 0, i - 1 ):i + 1 ].mean() ), d
 OUT = {}; W = {}
-for x, z, R, mode, cap, *_ in Z:
+ONLY = os.environ.get( 'ONLY' ); BARE = {}
+def bare( x, z ): # the median of 3 x 3 m of the bare ground
+	import rasterio
+	E, N = x + 542000, 6589000 - z; e, n = int( E // 5000 ) * 5, int( N // 5000 ) * 5; f = '%s/%d%d%d%d%d.tif' % ( os.environ.get( 'DTM', '.cache/dtm' ), ( n - 5900 ) // 100, ( e - 200 ) // 100, ( n - 5900 ) % 100 // 10, ( e - 200 ) % 100 // 10, 1 + ( e % 10 >= 5 ) + 2 * ( n % 10 >= 5 ) )
+	if f not in BARE: BARE[ f ] = rasterio.open( f )
+	r, c = BARE[ f ].index( E, N ); q = BARE[ f ].read( 1, window = ( ( r - 1, r + 2 ), ( c - 1, c + 2 ) ) ); return float( np.median( q ) )
+for x, z, R, mode, cap, *why in Z:
+	if ONLY and ONLY not in ' '.join( why ): continue
 	if mode == 'off': continue # tried, did not help: kept so `add` does not take it again
 	g0x, g0y, n = round( ( x + 16000 ) / 5 ), round( ( 19000 - z ) / 5 ), int( R // 5 ) + 1; K = 2 * n + 1
 	A = np.full( ( K, K ), np.nan ); B = A.copy(); T = A.copy(); H = np.zeros( ( K, K ), bool )
@@ -88,6 +97,7 @@ for x, z, R, mode, cap, *_ in Z:
 				else: T[ j, i ] = np.nan
 			if mode == 'model' and ( l := lid( px, pz, 2, 90 ) ) is not None and r - l > 0.6: T[ j, i ] = l # the surface model is never under the ground: an old heap
 			if mode == 'set': T[ j, i ] = cap
+			if mode == 'dtm': T[ j, i ] = bare( px, pz )
 			if mode == 'low': T[ j, i ] = min( r, min( ( l for a in ( -4, 0, 4 ) for b in ( -4, 0, 4 ) if ( l := lid( px + a, pz + b, 1, 90 ) ) is not None ), default = r ) )
 			key = '%d_%d' % ( gx // 400, gy // 400 ); C, dw = walled( px, pz ); T[ j, i ] -= C; H[ j, i ] = ( r < 0.4 and mode != 'fill' ) or dw < 8 or ( gy % 400 * S + gx % 400 ) in HN.get( key, () ) or held( px, pz ) < 0
 	if mode in ( 'lidar', 'fill' ): # a car, a tree or a house on the yard: from the open ground round it
@@ -98,8 +108,11 @@ for x, z, R, mode, cap, *_ in Z:
 			if H[ j, i ]: continue
 			w = min( 1, max( 0, ( R - math.hypot( i - n, j - n ) * 5 ) / min( FEATHER, R / 2 ) ), dh[ j, i ] / 10 )
 			k = ( g0x - n + i, g0y - n + j )
-			if w > 0 and w >= W.get( k, 0 ): W[ k ] = w; OUT[ k ] = ( T[ j, i ] * w + A[ j, i ] * ( 1 - w ) if mode in ( 'lidar', 'fill' ) else None, T[ j, i ] * w + B[ j, i ] * ( 1 - w ), B[ j, i ] )
+			if w > 0 and w >= W.get( k, 0 ): W[ k ] = w; OUT[ k ] = ( T[ j, i ] * w + A[ j, i ] * ( 1 - w ) if mode in ( 'lidar', 'fill', 'dtm' ) else None, T[ j, i ] * w + B[ j, i ] * ( 1 - w ), B[ j, i ] )
 D = {}; c = 0
+if ONLY: # everything of the published file but the nodes laid now
+	D = json.load( open( 'public/terrain-crisp.json' ) ); new = { ( '%d_%d' % ( tx, ty ), j * S + i ) for gx, gy in OUT for tx, i in [ ( gx // 400, gx % 400 ) ] + ( [ ( gx // 400 - 1, 400 ) ] if gx % 400 == 0 else [] ) for ty, j in [ ( gy // 400, gy % 400 ) ] + ( [ ( gy // 400 - 1, 400 ) ] if gy % 400 == 0 else [] ) }
+	for t, l in D.items(): D[ t ] = [ v for k in range( 0, len( l ), 3 ) if ( t, l[ k ] ) not in new for v in l[ k:k + 3 ] ]
 for ( gx, gy ), ( h, s, b ) in sorted( OUT.items() ):
 	if abs( s - b ) < 0.08 and h is None: continue
 	c += 1

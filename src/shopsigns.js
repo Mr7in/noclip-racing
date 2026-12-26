@@ -1,3 +1,4 @@
+import { inMarket } from './nomme-turg-rules.js';
 import * as THREE from 'three';
 import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
@@ -67,7 +68,7 @@ export class ShopSigns {
 		this.group = new THREE.Group(); this.group.name = 'shopsigns'; scene.add( this.group );
 		fetch( './shopsigns.json' ).then( r => r.ok ? r.json() : [] ).then( d => {
 
-			d = d.filter( s => ! WORKSHOPS.some( w => Math.hypot( s[ 0 ] - w.x, s[ 1 ] - w.z ) < 8 ) ); // a workshop's door carries its own board (workshops.js)
+			d = d.filter( s => ! WORKSHOPS.some( w => Math.hypot( s[ 0 ] - w.x, s[ 1 ] - w.z ) < 8 ) && ! inMarket( s[ 0 ], s[ 1 ], 8 ) ); // Nõmme turg has its own plain boards (nomme-turg.js); a workshop's door carries its own board (workshops.js)
 
 			for ( const s of d ) { const k = Math.floor( s[ 0 ] / CELL ) + '_' + Math.floor( s[ 1 ] / CELL ); let c = this.cells.get( k ); if ( ! c ) this.cells.set( k, c = { k, x: ( Math.floor( s[ 0 ] / CELL ) + 0.5 ) * CELL, z: ( Math.floor( s[ 1 ] / CELL ) + 0.5 ) * CELL, list: [], mesh: null, tries: 0, next: 0 } ); c.list.push( s ); }
 

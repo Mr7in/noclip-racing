@@ -1,3 +1,4 @@
+import { bankAt } from './road-bank.js'; // streets that lean into their bends
 import { cityUrl } from './ver.js';
 import * as THREE from 'three';
 import { vertexNormals, gridGeometry } from './lean.js';
@@ -926,7 +927,7 @@ export class World {
 	// height of the ground photo: a little below the terrain, and well below any street drawn on top
 	visGround( x, z ) {
 
-		const h = ( this.roads ? this.sample( x, z, true ) + this.roads.visAdjAt( x, z ) - this.roads.dipAt( x, z ) : this.height( x, z ) ) - GROUND_SINK;
+		const h = ( this.roads ? this.sample( x, z, true ) + this.roads.visAdjAt( x, z ) - this.roads.dipAt( x, z ) + bankAt( x, z ) : this.height( x, z ) ) - GROUND_SINK;
 		// under water the ground drops away, so the water surface always shows; only well inside the water
 		// does it drop deep (the ground mesh is coarse: a deep drop at the shore would show as a trench)
 		const R = this.roads;
@@ -940,8 +941,9 @@ export class World {
 
 	}
 
-	// drivable surface under yRef: bridge deck, street (smoothed) or ground
-	ground( x, z, yRef ) {
+	// drivable surface under yRef: bridge deck, street (smoothed) or ground; with the street's lean where it has one (src/road-bank.js)
+	ground( x, z, yRef ) { const y = this.groundLevel( x, z, yRef ); return y + bankAt( x, z, y ); }
+	groundLevel( x, z, yRef ) {
 
 		if ( this.roads ) {
 

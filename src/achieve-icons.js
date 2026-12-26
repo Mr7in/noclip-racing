@@ -309,6 +309,10 @@ const I = [ '',
 	p( 'M4 36h40v7H4zM10 36V24q0-8 8-10M6 14q12-6 20 0t18-2M32 36V16' ), // 218: a platform's canopy
 	p( 'M8 6h15v22H8zM8 18h15' ) + p( 'M30 44V8h14l-4 5 4 5H30' ) + p( 'M8 34h15M8 41h15' ), // 219: the flag before the train
 	p( 'M4 30h40v12H4zM10 34h7v4h-7zM31 34h7v4h-7z' ) + at( P.car, 24, 13, 0.62, - 14 ), // 220: over its roof
+	p( 'M6 18h36l-4-10H10zM10 18v24M38 18v24M10 30h28' ) + p( 'M18 8l-2 10M30 8l2 10' ), // 221: a market stall
+	p( 'M4 30c10-12 30-12 40 0M4 36h40M12 36V25M24 36V21M36 36V25' ) + p( 'M12 36l-4 8M36 36l4 8' ), // 222: the footbridge
+	p( 'M10 34h28v8H10zM24 34V14M24 14c-6-6-10 0-10 8M24 14c6-6 10 0 10 8' ) + p( 'M4 26a21 21 0 0 1 8-16M44 26a21 21 0 0 0-8-16' ), // 223: the fountain
+	p( 'M16 14c-10 8-12 28-4 30h24c8-2 6-22-4-30zM16 14l-4-8h24l-4 8zM16 14h16' ) + p( 'M20 28c3-4 8-2 8 2s-6 6-8 3-1-4 0-5z' ), // 224: a sack of potatoes
 ];
 
 export const ICON_N = I.length - 1;

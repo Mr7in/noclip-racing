@@ -21,6 +21,7 @@
 //   account      the moments to ask for an account: a first leaderboard time, a new car, a district taken, a third session.
 //                A small card, never a wall, never in a race.
 
+import { GATE as MARKET } from './nomme-turg-rules.js';
 import { viewsAll, viewsIn } from './view-flight.js';
 import { cityUrl } from './ver.js';
 import { DISTRICTS, TLN_N, townOfToken } from './badges.js';
@@ -41,6 +42,7 @@ const CHAINS = [ [ /mcdonald/i, "McDonald's" ], [ /hesburger/i, 'Hesburger' ], [
 const LOCAL = /^(staap|räägupesa)$/i;
 const KINDS = /kebab|kebap|döner|doner|shaurma|shawarma|burger|grill/i;
 const WEST_X = - 14000, SHOP = /pagari|leivapood|pood$/i;
+const TURG = 'Nõmme turg';
 const SKIP = /autostaap|gallery|baar$|pubi?$/i;
 function foodChain( name ) {
 
@@ -116,6 +118,8 @@ export class Career {
 			this.food.push( { k, x, z, name: name.replace( /…$/, '' ), chain: west && ! chain && ! KINDS.test( name ) ? t( 'Lääne-Harju' ) : foodChain( name ) } );
 
 		}
+
+		{ const [ x, z ] = MARKET, k = keyOf( x, z ); if ( ! seen.has( k ) ) this.food.push( { k, x, z, name: TURG, chain: TURG } ); } // Nõmme turg: a sack of potatoes for Polt (26 Dec 2026)
 
 		this.foodTotal = {};
 		for ( const f of this.food ) this.foodTotal[ f.chain ] = ( this.foodTotal[ f.chain ] || 0 ) + 1;
@@ -686,7 +690,7 @@ export class Career {
 			const day0 = !! ( this.poltState().d && this.poltState().d.day === today() && this.poltState().d.done ), k0 = this.shift ? this.shift.streak : 0;
 			const eur = this.delivered( C, now, warm > HOT, st.n, R );
 			const S = this.shift;
-			c.ach && c.ach( 'order', { stars: now, left, bag: C.bag, x: C.x, z: C.z, tip: Math.max( 0, eur - pay( C.d, 0, k0 ) ), n: S.n, day: ! day0 && this.poltState().d.done } );
+			c.ach && c.ach( 'order', { stars: now, left, bag: C.bag, x: C.x, z: C.z, market: C.from === TURG, tip: Math.max( 0, eur - pay( C.d, 0, k0 ) ), n: S.n, day: ! day0 && this.poltState().d.done } );
 			c.game.pop( ( left > 0 ? t( 'KOHAL!' ) : t( 'HILJA, AGA KOHAL' ) ) + '  ' + starText( now ) + '  +' + eurText( eur ), now >= 4 ? 'good' : '', 4.5, `${POLT.name} | ${t( 'reiting' )} ${R.avg.toFixed( 2 ).replace( '.', getLang() === 'en' ? '.' : ',' )} ★ | ${t( 'vahetus' )} ${S.n} ${t( 'tellimust' )}, ${eurText( S.eur )}${S.streak > 0 ? ` | ${t( 'boonus' )} +${Math.min( 5, S.streak ) * 10} %` : ''}` );
 			c.track( 'courier', 'done', String( now ), Math.round( C.t ), Math.round( R.avg * 100 ) );
 			setTimeout( () => this.nextOrder(), 3500 );
