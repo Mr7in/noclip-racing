@@ -61,7 +61,7 @@ def shape(P, frac=.6, near=25):  # whole buildings that stand mostly in the outl
     m = T.mean(1); ins = np.array([P.contains(Point(q[0], q[2])) for q in m]); keep = np.zeros(len(T), bool)
     for k in np.unique(c[ins]): g = c == k; keep |= g & ((l[g & ins].sum() / l[g].sum()) > frac)
     T, a, l = T[keep], a[keep], l[keep]; N = a / l[:, None]; m = T.mean(1)
-    if pT:
+    if sum(map(len, pT)):
         pT = np.concatenate(pT); pK = np.concatenate(pK); pa = np.cross(pT[:, 1] - pT[:, 0], pT[:, 2] - pT[:, 0]); pl = np.linalg.norm(pa, axis=1) + 1e-9; pn = pa / pl[:, None]
         # sample points on the photo triangles, the nearest with the same facing
         n = np.minimum(40, np.maximum(1, (pl / 2).astype(int))); idx = np.repeat(np.arange(len(pT)), n); r = np.random.RandomState(1).rand(len(idx), 2); r[r.sum(1) > 1] = 1 - r[r.sum(1) > 1]
