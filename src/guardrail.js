@@ -78,7 +78,7 @@ export class Rails {
 			};
 			if ( tube ) for ( const [ h, r ] of [ [ 0.5, 0.025 ], [ 0.95, 0.03 ] ] ) {
 
-				const o = pos.length / 3, K = []; for ( let k = 0; k < n; k += 2 ) K.push( k ); if ( K[ K.length - 1 ] !== n - 1 ) K.push( n - 1 );
+				const o = pos.length / 3, K = []; for ( let k = 0; k < n; k += 4 ) K.push( k ); if ( K[ K.length - 1 ] !== n - 1 ) K.push( n - 1 );
 				for ( const k of K ) for ( const [ a, b ] of [ [ - r, 0 ], [ 0, r ], [ r, 0 ] ] ) { pos.push( P[ k * 3 ] + N[ k * 2 ] * a, P[ k * 3 + 1 ] + h + b, P[ k * 3 + 2 ] + N[ k * 2 + 1 ] * a ); col.push( galv.r, galv.g, galv.b ); sta.push( k ); wgt.push( 1 ); }
 				for ( let i = 0; i + 1 < K.length; i ++ ) for ( const [ a, b ] of [ [ 0, 1 ], [ 1, 2 ], [ 2, 0 ] ] ) { const p = o + i * 3, q = p + 3; idx.push( p + a, p + b, q + a, p + b, q + b, q + a ); }
 

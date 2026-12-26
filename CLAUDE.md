@@ -79,6 +79,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/zootrain.md` | `src/zootrain.js` | The zoo's children's train one can ride (23 Dec 2026) |
 | `.claude/rules/places/football.md` | `src/football.js`, `src/ball.js`, `src/football-data.json`, `scripts/football/**` | Pitches with lines and goals, the arena and car football (19 Dec 2026) |
 | `.claude/rules/places/keilajuga.md` | `src/keilajuga.js` | Keila juga, the waterfall at Keila-Joa (19 Dec 2026) |
+| `.claude/rules/places/nomme.md` | `src/nomme-*.js`, `src/road-bank.*`, `scripts/nomme/**`, `scripts/landmarks/nomme.py` | The climb of Ehitajate tee (a street that leans: src/road-bank.js), Nõmme sild one can drive over, the memorial, Nõmme turg with stalls that fly (26 Dec 2026) |
 | `.claude/rules/places/pakri.md` | `src/pakri.js`, `src/pakri-data.json`, `scripts/pakri/**` | Pakri cape: the lighthouse, the klint, the houses, 26 wind turbines (20 Dec 2026) |
 | `.claude/rules/places/laane.md` | `src/laane.js`, `src/logo-towns.json`, `scripts/poi/town-*.py`, `scripts/models/build-an12.mjs` | The west: Keila church, the An-12, the Vääna-Jõesuu bridge, Keila's and Paldiski's tokens, river levels (20 Dec 2026) |
 

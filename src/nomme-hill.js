@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SHEETS, T, TU, at, inBox, floorAt, ROOF } from './nomme-hill-rules.js';
 import { staggerAdds, revealed } from './reveal.js';
 import { idleStep } from './idle.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SiteGround } from './site-ground.js';
 
 // Nõmme mägi: what lies beside Ehitajate tee on the hill (Martin, 26 Dec 2026: "kõik korda teha, täpselt nii, nagu ta on päriselus; praegu on seal auke, mis
@@ -42,6 +43,19 @@ export class NommeHill {
 
 	}
 
+	soil( key ) { const C = this.soils || ( this.soils = new Map() ); let m = C.get( key ); if ( ! m ) C.set( key, m = Object.assign( this.world.groundMat( key ), { side: THREE.DoubleSide } ) ); return m; }
+
+	// one mesh for each material: the six sheets were 27 draws a frame, on the phone tier too
+	join2( from ) {
+
+		const by = new Map(); for ( const m of from.children ) { const k = m.material.uuid + Object.keys( m.geometry.attributes ).sort(); by.has( k ) ? by.get( k ).push( m ) : by.set( k, [ m ] ); }
+		for ( const L of by.values() ) { const o = L.length > 1 ? new THREE.Mesh( mergeGeometries( L.map( m => m.geometry ) ), L[ 0 ].material ) : L[ 0 ]; o.receiveShadow = true; o.userData.sh = 1; this.group.add( o ); }
+
+	}
+
+	// the loading screen waits: the map's own ground is left out here, so a half-built hill shows the sky through it
+	pending( x, z ) { return ! this.done && Math.hypot( x - CX, z - CZ ) < 420; }
+
 	update( x, z ) {
 
 		const d = Math.hypot( x - CX, z - CZ ); this.group.visible = d < SHOW && this.state > 0;
@@ -55,12 +69,14 @@ export class NommeHill {
 		while ( ! need.every( f => R.rasterAt( f[ 0 ], f[ 1 ] ) && W.gclass.has( SiteGround.key( W, f[ 0 ], f[ 1 ] ) ) ) ) await new Promise( r => setTimeout( r, 250 ) );
 		await idleStep( 'nomme-hill', () => this.join() );
 		this.state = 2;
+		this.parts = new THREE.Group();
 		for ( const S of SHEETS ) await idleStep( 'nomme-hill', () => this.sheet( S ) );
-		await idleStep( 'nomme-hill', () => this.steps() ); await idleStep( 'nomme-hill', () => this.paths() ); await idleStep( 'nomme-hill', () => this.railings() );
+		await idleStep( 'nomme-hill', () => this.steps() ); await idleStep( 'nomme-hill', () => this.paths() ); await idleStep( 'nomme-hill', () => this.join2( this.parts ) ); await idleStep( 'nomme-hill', () => this.railings() );
 		this.group.visible = true;
+		this.done = true;
 		while ( ! revealed( this.group ) ) await new Promise( r => setTimeout( r, 120 ) ); // (place constitution, article 8: the world's ground goes last)
 		const cells = []; for ( const S of SHEETS ) for ( let k = 0; k + 1 < S.f.length; k ++ ) { const f = S.f[ k ]; for ( let i = - 23; i <= 23; i ++ ) for ( let j = - 23; j <= 23; j ++ ) cells.push( Math.floor( f[ 0 ] + i ) * 65536 + Math.floor( f[ 1 ] + j ) ); }
-		const out = []; for ( const c of new Set( cells ) ) { const x = Math.floor( c / 65536 ), z = c - x * 65536; const X = x + 0.5, Z = z + 0.5; if ( [ [ 0, 0 ], [ - 1, 0 ], [ 1, 0 ], [ 0, - 1 ], [ 0, 1 ] ].every( ( [ a, b ] ) => { const q = at( X + a * 1.2, Z + b * 1.2 ); return q && q.o > 6.8 && q.o < q.S.o[ q.S.o.length - 1 ] - 0.6; } ) ) out.push( [ X, Z ] ); }
+		const out = []; for ( const c of new Set( cells ) ) { const x = Math.floor( c / 65536 ), z = c - x * 65536; const X = x + 0.5, Z = z + 0.5; if ( [ [ 0, 0 ], [ - 1, 0 ], [ 1, 0 ], [ 0, - 1 ], [ 0, 1 ] ].every( ( [ a, b ] ) => { const q = at( X + a * 2.4, Z + b * 2.4 ); return q && q.o > 6.8 && q.o < q.S.o[ q.S.o.length - 1 ] - 0.6; } ) ) out.push( [ X, Z ] ); }
 		if ( this.onMask ) this.onMask( out );
 
 	}
@@ -101,11 +117,15 @@ export class NommeHill {
 		// the kerb's face down to the asphalt, and a skirt under the outer rim
 		const K = by.get( 'k' ), wall = ( i, h, B ) => { const a = P[ i ], b = P[ i + m ], F = [ [ a[ 0 ], a[ 1 ], a[ 2 ] ], [ b[ 0 ], b[ 1 ], b[ 2 ] ], [ b[ 0 ], b[ 1 ] - h, b[ 2 ] ], [ a[ 0 ], a[ 1 ] - h, a[ 2 ] ] ]; const f = S.f[ i / m | 0 ]; for ( const q of [ 0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0 ] ) { B.p.push( ...F[ q ] ); B.n.push( 0, 1, 0 ); B.u.push( 0, 0 ); } };
 		for ( let k = 0; k + 1 < n; k ++ ) wall( k * m, 0.3, K );
+		// an apron of earth under the outer rim and both ends (from the slope on), a metre out and half a metre down: no crack to the sky where the map's ground begins
+		const flap = ( i, j, dx, dz ) => { const a = P[ i ], b = P[ j ], B = bin( SiteGround.key( W, a[ 0 ], a[ 2 ] ), null, 1 ), F = [ a, b, [ b[ 0 ] + dx, b[ 1 ] - 0.6, b[ 2 ] + dz ], [ a[ 0 ] + dx, a[ 1 ] - 0.6, a[ 2 ] + dz ] ]; const up = ( b[ 2 ] - a[ 2 ] ) * dx - ( b[ 0 ] - a[ 0 ] ) * dz > 0; /* seen from above, or it is lit from below: black */ for ( const q of up ? [ 0, 1, 2, 0, 2, 3 ] : [ 0, 2, 1, 0, 3, 2 ] ) { B.p.push( ...F[ q ] ); B.n.push( 0, 1, 0 ); B.u.push( 0, 0 ); } };
+		for ( let k = 0; k + 1 < n; k ++ ) { const f = S.f[ k ]; flap( k * m + m - 1, k * m + 2 * m - 1, f[ 3 ] * S.side, - f[ 2 ] * S.side ); }
+		for ( const [ k, d ] of [ [ 0, - 1 ], [ n - 1, 1 ] ] ) for ( let j = S.walk; j + 1 < m; j ++ ) flap( k * m + j, k * m + j + 1, S.f[ k ][ 2 ] * d, S.f[ k ][ 3 ] * d );
 		for ( const [ key, B ] of by ) {
 
 			const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( B.p, 3 ) ); g.setAttribute( 'normal', new THREE.Float32BufferAttribute( B.n, 3 ) );
 			if ( B.mat ) g.setAttribute( 'uv', new THREE.Float32BufferAttribute( B.u, 2 ) );
-			const M = new THREE.Mesh( g, B.mat || W.groundMat( key ) ); M.receiveShadow = true; M.userData.sh = 1; this.group.add( M );
+			const M = new THREE.Mesh( g, B.mat || this.soil( key ) ); M.receiveShadow = true; M.userData.sh = 1; this.parts.add( M );
 
 		}
 
@@ -123,7 +143,7 @@ export class NommeHill {
 
 		}
 		const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( p, 3 ) ); g.computeVertexNormals();
-		const M = new THREE.Mesh( g, new THREE.MeshLambertMaterial( { color: 0xaeaba2, side: THREE.DoubleSide } ) ); M.receiveShadow = true; M.userData.sh = 1; this.group.add( M );
+		const M = new THREE.Mesh( g, new THREE.MeshLambertMaterial( { color: 0xaeaba2, side: THREE.DoubleSide } ) ); M.receiveShadow = true; M.userData.sh = 1; this.parts.add( M );
 
 	}
 
@@ -138,12 +158,12 @@ export class NommeHill {
 			for ( let i = 0; i + 1 < R.length; i ++ ) for ( let k = 0; k < 2; k ++ ) { const A = R[ i ][ k ], B = R[ i ][ k + 1 ], C = R[ i + 1 ][ k ], D = R[ i + 1 ][ k + 1 ]; if ( ! A[ 3 ] && ! D[ 3 ] ) continue; for ( const q of [ A, C, D, A, D, B ] ) { p.push( q[ 0 ], q[ 1 ], q[ 2 ] ); u.push( q[ 0 ] / 4, q[ 2 ] / 4 ); } }
 
 		}
-		const add = ( P, U, m ) => { const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); if ( U ) { g.setAttribute( 'uv', new THREE.Float32BufferAttribute( U, 2 ) ); g.setAttribute( 'normal', new THREE.Float32BufferAttribute( P.map( ( _, k ) => k % 3 === 1 ? 1 : 0 ), 3 ) ); } else g.computeVertexNormals(); const M = new THREE.Mesh( g, m ); M.receiveShadow = true; M.userData.sh = 1; this.group.add( M ); };
+		const add = ( P, U, m ) => { const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); if ( U ) { g.setAttribute( 'uv', new THREE.Float32BufferAttribute( U, 2 ) ); g.setAttribute( 'normal', new THREE.Float32BufferAttribute( P.map( ( _, k ) => k % 3 === 1 ? 1 : 0 ), 3 ) ); } else g.computeVertexNormals(); const M = new THREE.Mesh( g, m ); M.receiveShadow = true; M.userData.sh = 1; this.parts.add( M ); };
 		add( p, u, W.roads.mats.asphalt );
 		for ( const s of [ - 1, 1 ] ) for ( let k = 0; k + 3 < T.length; k += 3 ) { const o = 2.56 * s, A = [ T[ k ] - TU[ 1 ] * o, T[ k + 1 ] + TU[ 0 ] * o ], B = [ T[ k + 3 ] - TU[ 1 ] * o, T[ k + 4 ] + TU[ 0 ] * o ], a = [ A[ 0 ], T[ k + 2 ] - 0.6, A[ 1 ] ], b = [ B[ 0 ], T[ k + 5 ] - 0.6, B[ 1 ] ], d = [ A[ 0 ], T[ k + 2 ] + ROOF - 0.02, A[ 1 ] ], e = [ B[ 0 ], T[ k + 5 ] + ROOF - 0.02, B[ 1 ] ]; for ( const q of [ a, b, e, a, e, d ] ) c.push( ...q ); }
 		// earth against the box's sides, from the slab's edge out to the slope
 		const e = []; for ( const s of [ - 1, 1 ] ) { let A = null; for ( let q = 0; q <= 38; q ++ ) { const x = T[ 0 ] + TU[ 0 ] * q * 0.92, z = T[ 1 ] + TU[ 1 ] * q * 0.92, P = [ 2.56, 3.8 ].map( o => { const X = x - TU[ 1 ] * o * s, Z = z + TU[ 0 ] * o * s, h = at( X, Z ), y = h ? this.level( h ) : null; return y === null ? null : [ X, o < 3 ? Math.min( floorAt( X, Z ) + ROOF - 0.04, y + 0.5 ) : y - 0.06, Z ]; } ); if ( A && A[ 0 ] && A[ 1 ] && P[ 0 ] && P[ 1 ] ) for ( const v of s > 0 ? [ A[ 0 ], P[ 1 ], P[ 0 ], A[ 0 ], A[ 1 ], P[ 1 ] ] : [ A[ 0 ], P[ 0 ], P[ 1 ], A[ 0 ], P[ 1 ], A[ 1 ] ] ) e.push( ...v ); A = P; } }
-		if ( e.length ) add( e, null, Object.assign( W.groundMat( SiteGround.key( W, T[ 0 ], T[ 1 ] ) ), { side: THREE.DoubleSide } ) );
+		if ( e.length ) add( e, null, this.soil( SiteGround.key( W, T[ 0 ], T[ 1 ] ) ) );
 		add( c, null, new THREE.MeshLambertMaterial( { color: 0xaaa89f, side: THREE.DoubleSide } ) );
 
 	}

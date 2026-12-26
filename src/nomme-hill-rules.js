@@ -1,6 +1,13 @@
 // nomme-hill.js's rules for the street builder and the world: whose ground it is beside Ehitajate tee on the hill, with no scene and no mesh (src/place-rules.js)
 import D from './nomme-hill-data.json';
 export const SHEETS = D.sheets, T = D.tunnel, EDGE = 5.6;
+// where two sheets meet, the finer one's end row takes its neighbour's heights: they stood up to 28 cm apart and the sky showed through the crack
+for ( const A of SHEETS ) for ( const B of SHEETS ) if ( A !== B && A.side === B.side && A.o.length >= B.o.length ) for ( const [ k, q ] of [ [ A.f.length - 1, 0 ], [ 0, B.f.length - 1 ] ] ) {
+
+	if ( Math.hypot( A.f[ k ][ 0 ] - B.f[ q ][ 0 ], A.f[ k ][ 1 ] - B.f[ q ][ 1 ] ) > 0.6 ) continue;
+	A.o.forEach( ( o, j ) => { if ( o > B.o[ B.o.length - 1 ] ) return; let i = 0; while ( i + 2 < B.o.length && B.o[ i + 1 ] < o ) i ++; const t = ( o - B.o[ i ] ) / ( B.o[ i + 1 ] - B.o[ i ] ); A.h[ k ][ j ] = B.h[ q ][ i ] * ( 1 - t ) + B.h[ q ][ i + 1 ] * t; } );
+
+}
 const CELL = 12, G = new Map(); // which stations a grid square is near
 let x0 = 1e9, x1 = - 1e9, z0 = 1e9, z1 = - 1e9;
 SHEETS.forEach( ( S, n ) => { for ( let k = 0; k + 1 < S.f.length; k ++ ) { const [ x, z ] = S.f[ k ], R = 26; x0 = Math.min( x0, x - R ); x1 = Math.max( x1, x + R ); z0 = Math.min( z0, z - R ); z1 = Math.max( z1, z + R ); for ( let i = Math.floor( ( x - R ) / CELL ); i <= Math.floor( ( x + R ) / CELL ); i ++ ) for ( let j = Math.floor( ( z - R ) / CELL ); j <= Math.floor( ( z + R ) / CELL ); j ++ ) { const q = i * 65536 + j; let L = G.get( q ); if ( ! L ) G.set( q, L = [] ); L.push( n * 1000 + k ); } } } );

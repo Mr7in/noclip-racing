@@ -9,7 +9,7 @@ import { P, ab, G, STALLS, FOUNT, deckAt, deckSlope, onBridge, DIR } from './nom
 // Nõmme turg (Martin, 26 Dec 2026): what moves and breaks on the market. The hall, the kiosks, the roofs, the trough and the red bridge are landmarks
 // (scripts/landmarks/nomme.py). Here: the block paving, the stalls under the four roofs (any car that moves sends one flying; `mend` puts them back once
 // the car is far away), the thujas by the café, the fountain's five jets, and the bridge's deck as ground for the wheels. Notes: .claude/rules/places/nomme.md
-const MAKE = 420, SHOW = 260, NEAR = 130, FAR = 300, YAW = Math.atan2( 0.916, - 0.401 );
+const MAKE = 420, SHOW = 260, STALLS_AT = 170, NEAR = 130, FAR = 300, YAW = Math.atan2( 0.916, - 0.401 );
 const col = new THREE.Color();
 const bag = () => ( { pos: [], nrm: [], col: [], lk: [], index: [] } );
 function face( M, q, n, c, k = 7 ) { const i = M.pos.length / 3; col.set( c ); for ( const p of q ) { M.pos.push( ...p ); M.nrm.push( ...n ); M.col.push( col.r, col.g, col.b ); M.lk.push( k ); } for ( let j = 2; j < q.length; j ++ ) M.index.push( i, i + j - 1, i + j ); }
@@ -48,7 +48,7 @@ export class NommeTurg {
 		const d = Math.hypot( x - FOUNT[ 0 ], z - FOUNT[ 1 ] );
 		if ( this.state === 0 ) { if ( d < MAKE ) { this.state = 1; this.build(); } }
 		if ( this.state !== 2 ) return;
-		this.group.visible = d < SHOW;
+		this.group.visible = d < SHOW; this.stallMesh.visible = this.water.visible = d < STALLS_AT;
 		const near = d < NEAR; if ( near !== this.near ) { this.near = near; showLoose( near, 'turg' ); }
 		if ( d > FAR ) this.mend();
 		if ( d < SHOW ) { this.t += dt; this.water.scale.y = 1 + 0.05 * Math.sin( this.t * 5.3 ) + 0.03 * Math.sin( this.t * 11.7 ); this.water.updateMatrix(); }
@@ -62,7 +62,7 @@ export class NommeTurg {
 		initLoose( this.scene );
 		const g = this.group = staggerAdds( new THREE.Group() ), m = material(); g.visible = false; this.scene.add( g );
 		const add = ( M, shade ) => { M.pos = Float32Array.from( M.pos ); M.index = Uint16Array.from( M.index ); // (under 65 536 corners)
-			 const o = new THREE.Mesh( geometry( M, 54 ), m ); o.castShadow = shade; o.receiveShadow = true; o.userData.sh = 1; stagger( o ); g.add( o ); return o; };
+			 const o = new THREE.Mesh( geometry( M ), m ); o.castShadow = shade; o.receiveShadow = true; o.userData.sh = 1; stagger( o ); g.add( o ); return o; };
 		await idleStep( 'nomme-turg', () => add( this.paving(), false ) ); await idleStep( 'nomme-turg', () => { this.stallMesh = add( this.stalls(), false ); } ); await idleStep( 'nomme-turg', () => this.jets() );
 		this.state = 2;
 

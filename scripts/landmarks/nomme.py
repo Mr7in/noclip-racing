@@ -85,7 +85,7 @@ MO, MU, MV = (-3165.1, 5369.8), (.401, .916), (.916, -.401); G = 53.5
 GR, TR, RF, WF = 0xb3bd98, 0x66715a, 0xa9b4b8, 0xe4e6df
 poly = lambda R, m=0: Polygon([tuple(np.array(MO) + np.array(MU) * a + np.array(MV) * b) for a, b in ((R[0] - m, R[2] - m), (R[1] + m, R[2] - m), (R[1] + m, R[3] + m), (R[0] - m, R[3] + m))])
 def hall():
-    L = LM('turuhoone', poly((-.8, 39.8, -1.2, 12.9)), None, foot=54); F = Fr(L, MO, MU, MV); b = L.body
+    L = LM('turuhoone', poly((-.8, 39.8, -1.2, 12.9)), None); F = Fr(L, MO, MU, MV); b = L.body
     def block(R, y0, y1, skip=(), col=GR):
         for k in ('a0', 'a1', 'b0', 'b1'):
             if k in skip: continue
@@ -129,7 +129,7 @@ YE, RD, KR = 0xd9a441, 0xb8504a, 0x9fb1bf
 KIOSK = [('K2', (2, 23.4, 24.1, 32), YE), ('K3', (27, 33.6, 26, 35.9), RD), ('K4', (18.4, 23.1, 36.4, 55.2), RD), ('K5', (25.3, 32, 46.8, 56), RD), ('K6', (24.7, 31.6, 56.7, 66.8), RD), ('K7', (0, 10, 58, 64.6), YE), ('K8', (11.4, 21.5, 58.2, 66), YE), ('K9', (-.6, 9.4, 68, 75.8), YE), ('K10', (10.8, 20.4, 68, 76.4), YE), ('K11', (23.8, 31, 67.8, 77.8), RD), ('K12', (36, 45, 27.4, 65), RD), ('K1', (-15, -10.4, -.2, 14), YE)]
 STALLS = [(-14.6, -8, 16.6, 44.6), (-6, .9, 17, 45), (-16.6, -10, 47, 75.4), (-8.2, -1.9, 48, 76)]; SIGN = {'K2': 'VORST JA JUUST', 'K4': 'KOHVIK', 'K7': 'KALA', 'K8': 'SAI JA KOOK', 'K9': 'MESI', 'K10': 'MAIUSED', 'K5': 'LILLED', 'K6': 'KÄSITÖÖ', 'K3': 'PÄHKLID', 'K12': 'AIAKAUP', 'K11': 'LIHA'}  # what they sell, no firm's name
 def market():
-    L = LM('nommeturg', MultiPolygon([poly(R, .3) for _, R, _ in KIOSK] + [poly(R, .3) for R in STALLS]), None, foot=54); F = Fr(L, MO, MU, MV); b = L.body
+    L = LM('nommeturg', MultiPolygon([poly(R, .3) for _, R, _ in KIOSK] + [poly(R, .3) for R in STALLS]), None); F = Fr(L, MO, MU, MV); b = L.body
     for name, R, col in KIOSK:
         W = (R[0] + .6, R[1] - .6, R[2] + .6, R[3] - .6); E = 56.25; TRM = 0xb5542f if col == YE else 0x7d2c2c
         for k in ('a0', 'a1', 'b0', 'b1'):
