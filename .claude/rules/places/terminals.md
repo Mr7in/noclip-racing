@@ -12,7 +12,7 @@ paths:
 
 ## The rule
 - **A house the game draws itself has neither the map's photo nor the map's plain block any more.** The photo model is another model than ours: it stands up to 4 m off, so a cut along our
-  outline left canopies, fronts and end walls hanging before the drawn house. On 26 Dec 2026 that was so at about 45 of 286 drawn houses.
+  outline left canopies, fronts and end walls hanging before the drawn house. On 26 Dec 2026 that was so at 80 of 286 drawn houses (photo, plain block or both).
 - `WRITE=1 node scripts/facades/doubles.mjs` finds the map's houses that are ours and writes them, triangle by triangle, to src/photo-own.json; facades.js folds the photo away, world.js leaves the block
   out (it is solid too). Houses next door are other pieces of the mesh and stay whole. **Run it after every new or moved site, store or landmark, and after a map build** (`--stale` in npm test fails otherwise).
 - It keeps a map house that reaches more than 4 m past our outline: something there was not drawn by us. `node scripts/facades/doubles.mjs` lists those ("stays"); the ones worth a look: euroopamaja, margareeta,
