@@ -23,7 +23,7 @@ import DATA from './raceway-data.json';
 // Solid things join world.treesNear (as the kart track's do). Grandstands, tents, transporters, tyre walls and the gantry stop a
 // car; advertising boards, braking boards, marshal huts and flag poles go down flat when hit (src/knock.js).
 
-const CELL = 220, BUILD_R = 430, SHOW_R = 760;
+const CELL = 220, BUILD_R = 430, SHOW_R = 760, SIGN_R = 420; // (SIGN_R: traffic signs are 0.8 m wide, two pixels at 400 m)
 // a tyre wall is 0.6 m high, but the car's body spheres sit 0.62 m over the ground (vehicle.js), and collide() skips a post whose
 // top is under a sphere's centre: at 0.6 the car passed through the stacks as if they were not there. With a car's height the
 // car meets every stack, and any stack a moving car touches is knocked apart and its tyres fly (tyrescatter.js, vehicle.collide)
@@ -135,7 +135,7 @@ export class Raceway {
 
 		this.world = world; this.scene = scene; this.setEnv = setEnv; this.warm = warm;
 		this.cells = new Map(); this.clusters = []; this.mats = null; this.busy = false;
-		this.rails = new Rails(); this.lampFlags = []; this.kerbGrid = new Map(); this.flagLamps = new Set();
+		this.rails = new Rails(); this.lampFlags = []; this.kerbGrid = new Map(); this.banSigns = []; this.flagLamps = new Set();
 		world.railHit = ( c, cp, vel ) => this.rails.hit( c, cp, vel );
 		for ( const id in DATA ) this.plan( id, DATA[ id ] );
 		// crash barriers along the main roads outside town (scripts/street/build-rails.py), fetched on their own
@@ -146,6 +146,8 @@ export class Raceway {
 		this.hook();
 
 	}
+
+	banNear( x, z ) { return this.banSigns.some( s => Math.abs( s[ 0 ] - x ) < 22 && Math.abs( s[ 1 ] - z ) < 22 ); } // a no entry sign one can see here (one that found no room off the lanes is not built, and then nothing is forbidden)
 
 	// every item goes to the 220 m piece it stands in
 	plan( id, R ) {
@@ -277,7 +279,7 @@ export class Raceway {
 		for ( const c of this.clusters ) {
 
 			const ex = c.x - x, ez = c.z - z, d = Math.sqrt( ex * ex + ez * ez ); // (Math.hypot makes garbage: 1.8 MB a second here)
-			if ( c.group ) c.group.visible = d < SHOW_R;
+			if ( c.group ) c.group.visible = d < ( c.id === 'liiklusmargid' ? SIGN_R : SHOW_R );
 			if ( c.state === 0 && d < nd && this.world.roads && this.world.roads.rasterAt( c.at[ 0 ], c.at[ 1 ] ) ) { nd = d; next = c; }
 
 		}
@@ -332,10 +334,15 @@ export class Raceway {
 				for ( const cx of [ 64, 128, 192 ] ) { x.beginPath(); x.moveTo( cx + d * 26, r * 128 + 64 ); x.lineTo( cx - d * 18, r * 128 + 20 ); x.lineTo( cx - d * 34, r * 128 + 20 ); x.lineTo( cx + d * 10, r * 128 + 64 ); x.lineTo( cx - d * 34, r * 128 + 108 ); x.lineTo( cx - d * 18, r * 128 + 108 ); x.closePath(); x.fill(); }
 
 			} ) ), side: THREE.DoubleSide } ),
-			// traffic sign plates, a row each: give way (red rimmed triangle, point down), STOP (red octagon), roundabout (blue disc)
-			tsign: new THREE.MeshLambertMaterial( { map: canvasTex( 128, 384, ( x ) => {
+			// traffic sign plates, a row each: give way (red rimmed triangle, point down), STOP (red octagon), roundabout (blue disc),
+			// no entry (red disc, white bar), no vehicles (white disc, red rim), one-way street (blue square, white arrow up) (26 Dec 2026, scripts/street/build-bans.py)
+			tsign: new THREE.MeshLambertMaterial( { map: canvasTex( 128, 896, ( x ) => {
 
-				x.clearRect( 0, 0, 128, 384 );
+				x.clearRect( 0, 0, 128, 896 ); x.fillStyle = '#9a9da2'; x.fillRect( 0, 770, 128, 126 ); // (the last row is the poles' grey)
+				const disc = ( cy, r, col ) => { x.beginPath(); x.arc( 64, cy, r, 0, Math.PI * 2 ); x.fillStyle = col; x.fill(); };
+				disc( 448, 61, '#f6f6f2' ); disc( 448, 58, '#d8281e' ); x.fillStyle = '#f6f6f2'; x.fillRect( 20, 436, 88, 24 );
+				disc( 576, 61, '#d8281e' ); disc( 576, 44, '#f6f6f2' );
+				x.fillStyle = '#f6f6f2'; x.fillRect( 3, 643, 122, 122 ); x.fillStyle = '#1f5fbf'; x.fillRect( 7, 647, 114, 114 ); x.fillStyle = '#f6f6f2'; x.fillRect( 53, 690, 22, 60 ); x.beginPath(); x.moveTo( 64, 655 ); x.lineTo( 98, 698 ); x.lineTo( 30, 698 ); x.closePath(); x.fill();
 				x.beginPath(); x.moveTo( 6, 10 ); x.lineTo( 122, 10 ); x.lineTo( 64, 118 ); x.closePath(); x.fillStyle = '#d8281e'; x.fill();
 				x.beginPath(); x.moveTo( 26, 22 ); x.lineTo( 102, 22 ); x.lineTo( 64, 94 ); x.closePath(); x.fillStyle = '#f6f6f2'; x.fill();
 				x.beginPath(); for ( let k = 0; k < 8; k ++ ) { const a = Math.PI / 8 + k * Math.PI / 4; x.lineTo( 64 + Math.cos( a ) * 60, 192 + Math.sin( a ) * 60 ); } x.closePath(); x.fillStyle = '#f6f6f2'; x.fill();
@@ -345,7 +352,7 @@ export class Raceway {
 				x.strokeStyle = '#f6f6f2'; x.lineWidth = 9; x.fillStyle = '#f6f6f2';
 				for ( let k = 0; k < 3; k ++ ) { const a0 = k * 2.094 - 1.9, a1 = a0 + 1.35; x.beginPath(); x.arc( 64, 320, 30, a0, a1 ); x.stroke(); const ex = 64 + Math.cos( a1 ) * 30, ey = 320 + Math.sin( a1 ) * 30, tx = - Math.sin( a1 ), ty = Math.cos( a1 ); x.beginPath(); x.moveTo( ex + tx * 12, ey + ty * 12 ); x.lineTo( ex - ty * 10 - tx * 4, ey + tx * 10 - ty * 4 ); x.lineTo( ex + ty * 10 - tx * 4, ey - tx * 10 - ty * 4 ); x.closePath(); x.fill(); }
 
-			} ), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide } ),
+			} ), alphaTest: 0.5, side: THREE.DoubleSide } ),
 			rail: new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.42, metalness: 0.55, side: THREE.DoubleSide } ),
 			// island post sign 413 (keep right: white arrow down to the right on blue) and the parking barrier's arm stripes
 			isl: new THREE.MeshLambertMaterial( { map: canvasTex( 128, 128, ( x ) => {
@@ -504,16 +511,17 @@ export class Raceway {
 		for ( const v of I.tsign || [] ) {
 
 			const [ x, z, yaw, type ] = v, y = this.ground( x, z ), it = item( x, y, z );
-			it.what = type === 1 ? 'stopsign' : 'yield';
-			soft.add( box( 0.06, 2.6, 0.06, x, y + 1.3, z, 0x9a9da2 ), it );
-			const plate = ( row, h, sz ) => { const f = new THREE.PlaneGeometry( sz, sz ), uv = f.attributes.uv; for ( let q = 0; q < 4; q ++ ) uv.setY( q, q < 2 ? 1 - row / 3 : 1 - ( row + 1 ) / 3 ); f.rotateY( yaw ); f.translate( x + Math.sin( yaw ) * 0.04, y + h, z + Math.cos( yaw ) * 0.04 ); ts.add( f, it ); };
-			plate( type === 1 ? 1 : 0, 2.25, 0.9 );
+			if ( type === 3 || type === 4 ) this.banSigns.push( [ x, z ] );
+			it.what = type === 1 ? 'stopsign' : type < 3 ? 'yield' : 'sign';
+			{ const g = new THREE.BoxGeometry( 0.06, 2.6, 0.06 ).translate( x, y + 1.3, z ), uv = g.attributes.uv; for ( let q = 0; q < uv.count; q ++ ) uv.setXY( q, 0.5, 0.5 / 7 ); ts.add( g, it ); } // (pole and plate in one mesh: one draw a cell, three before)
+			const plate = ( row, h, sz ) => { const f = new THREE.PlaneGeometry( sz, sz ), uv = f.attributes.uv; for ( let q = 0; q < 4; q ++ ) uv.setY( q, q < 2 ? 1 - row / 7 : 1 - ( row + 1 ) / 7 ); f.rotateY( yaw ); f.translate( x + Math.sin( yaw ) * 0.04, y + h, z + Math.cos( yaw ) * 0.04 ); ts.add( f, it ); };
+			plate( type > 2 ? type : type === 1 ? 1 : 0, 2.25, type > 2 ? 0.8 : 0.9 );
 			if ( type === 2 ) plate( 2, 1.55, 0.7 );
 			this.soft( x, z, y, 2.6, 0.08, it );
 
 		}
 
-		{ const m = ts.mesh( M.tsign ); if ( m ) { m.userData.sh = 1; c.group.add( m ); } }
+		{ const m = ts.mesh( M.tsign ); if ( m ) { m.castShadow = true; m.userData.sh = 1; c.group.add( m ); } }
 		this.furniture( c, I, soft, M );
 		if ( c.R.style === 'forest' ) this.treePads( c, solid );
 		await idle();

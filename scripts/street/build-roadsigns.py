@@ -1,3 +1,4 @@
+# (Run build-bans.py after this: it adds the no entry and one-way signs, types 3..5.)
 # Traffic signs from OpenStreetMap (Dec 2026): "Anna teed" (give way) and STOP where OSM maps them (highway=give_way / stop
 # nodes on the approach), and at every roundabout entry a give-way sign with the blue roundabout sign under it. Each sign stands
 # on the right-hand verge of the lane that must give way, facing the cars that come. Writes public/roadsigns.json, a site for

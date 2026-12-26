@@ -10,7 +10,7 @@ import { XP, xpFor, levelOf, levelFrac, titleOf, TITLES, MAX_LEVEL } from './xp.
 import { UNLOCKS, XP_UNLOCKS, needFor, POLT_CARS, TOWNS } from './badges.js';
 import { avatarSVG, avatarOf } from './avatar.js';
 import { poltLogo } from './courier.js';
-import { CLASSES, PREMIUM, titleOfClass } from './boonus.js';
+import { CLASSES, needleAt, titleOfClass } from './boonus.js';
 
 const el = ( tag, cls, text ) => { const e = document.createElement( tag ); if ( cls ) e.className = cls; if ( text !== undefined && text !== null ) e.textContent = text; return e; };
 const num = n => Math.round( n ).toLocaleString( 'et-EE' );
@@ -316,8 +316,9 @@ export function initHub( c ) {
 		if ( B ) {
 
 			const k = el( 'button', 'ui-tile c5-card nav' ), r1 = el( 'div', 'r1' );
-			r1.append( el( 'b', '', CLASSES[ B.cls ] ), el( 'span', '', `${PREMIUM[ B.cls ]} € / ${t( 'kuu' )}` ) );
-			k.append( el( 'span', 'ui-label', t( 'Kindlustuse riskihinnang' ) ), r1, el( 'small', '', `${t( 'Puhas seeria' )} ${( B.streak / 1000 ).toFixed( 1 ).replace( '.', ',' )} km` ) );
+			r1.append( el( 'b', '', CLASSES[ B.cls ] ), el( 'span', '', `${Math.round( B.premium() )} € / ${t( 'kuu' )}` ) );
+			const sc = el( 'span', 'bkscale' ), nd = el( 'b' ), en = el( 'span', 'bkends' ); nd.style.left = ( needleAt( B.level ) * 100 ).toFixed( 1 ) + '%'; sc.append( nd ); en.append( el( 'small', '', t( 'kallis' ) ), el( 'small', '', t( 'odav' ) ) );
+			k.append( el( 'span', 'ui-label', t( 'Kindlustuse riskihinnang' ) ), r1, sc, en, el( 'small', '', `${t( 'Puhas seeria' )} ${( B.streak / 1000 ).toFixed( 1 ).replace( '.', ',' )} km` ) );
 			k.onclick = () => c.showView( 'boards' );
 			right.append( k );
 

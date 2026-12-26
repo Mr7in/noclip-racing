@@ -152,3 +152,17 @@ paths:
 ## One number, one kind (25 Dec 2026)
 - The "pass this side" discs of 24 Dec took prop 32, the port's mesh fence: every metre of fence on Reidi tee and in the harbours (710 panels round 2300,-640) was a blue sign. They are
   34 and 35 now; `node scripts/prop-ids-test.mjs` (in npm test) fails when a number of src/props.js is used twice. Next free: 36.
+
+## No entry and one-way signs (26 Dec 2026): scripts/street/fetch-bans.py, build-bans.py, ban-check.mjs
+- Martin: add the signs that forbid the way and those of one-way streets; driving past one puts the insurance up.
+- Rows of type 3 no entry, 4 no vehicles, 5 "Ühesuunaline tee" in public/roadsigns.json; public/roadbans.json `bans` = the line behind each such sign (src/road-rules.js). Order, also after build-roadsigns.py (it drops them):
+  ```
+  Q='[out:json][timeout:600][maxsize:1000000000];(way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|pedestrian)$"](59.12,23.95,59.60,25.12);)->.w;(.w;.w>;);out body;node["traffic_sign"](59.12,23.95,59.60,25.12);out body;'
+  curl -s --data-urlencode "data=$Q" https://overpass.openstreetmap.fr/api/interpreter -o .cache/osm/roads.json
+  python3 scripts/street/fetch-bans.py && python3 scripts/street/build-bans.py && node scripts/street/ban-check.mjs fix
+  ```
+  fetch-bans takes about 40 minutes, stops and goes on where it was; the city's job id is a row of D1 `mly_jobs` (signals.md), in `.cache/sig/city.key`. Mapillary ignores `object_values`: everything comes.
+- A sign needs three photos since 2021, a corner within 38 m and a street of ours it can belong to: no entry only against a one-way (or on a yard's two-way lane), never on a two-way street. About two thirds of Mapillary's
+  no entry points fail that. One-way streets with no photo of their end get theirs by the rule (227 + 229 of about 1 100, a guess). Turn bans, parking bans and what is written under a sign are not built.
+- `ban-check.mjs` (npm test): no street the navigator may take has such a sign. A sign without room off the lanes is not built, and then nothing is forbidden there (`raceway.banNear`).
+- Pole and plate are one mesh, the plate's material is no longer `transparent` (two draws) and sign cells are hidden beyond 420 m: one draw a cell, three before. Kesklinn on tier 0: 361 draws before and after, +0.07 % triangles.

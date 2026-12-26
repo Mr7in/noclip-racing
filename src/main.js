@@ -63,7 +63,8 @@ import { areaAt, wallGeometry } from './area.js';
 import { readSpot, takeSpot, spotMoved } from './last-spot.js';
 import { Game, fmtTime, fmtDrag, DRIFT_SECS, FB_SECS, STREET_JUMPS } from './modes.js';
 import { ECO, THIRSTY, gaugeK } from './fuel-use.js';
-import { Boonus, CLASSES, PREMIUM, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
+import { Boonus, CLASSES, PREMIUM, premiumAt, needleAt, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
+import { RoadRules } from './road-rules.js';
 import { t, getLang, setLang, localize } from './i18n.js';
 import { Launch } from './launch.js';
 import { account, usePi } from './account.js';
@@ -7109,8 +7110,8 @@ const career = new Career( { store, game, xp, account, vehicle, worldToEN, toLes
 // Boonusklass (src/boonus.js, Martin 14 Dec 2026): clean driving in every mode. A hit or the wrong side shows in the XP feed in
 // red, a class change in the centre with the monthly premium; clean kilometres are worth 1.5 x XP.
 const boonus = new Boonus( store, {
-	hit: ( n, label, was ) => { xpPenalty( n, label ); bkShow( was, boonus.level ); },
-	cls: ( i, b ) => game.pop( `${t( 'Kindlustuse riskihinnang' )} ${CLASSES[ i ]}`, i > b ? 'good' : 'bad', 3, `${t( 'Kindlustuse kuumakse' )}: ${PREMIUM[ i ]} € (${i > b ? '−' : '+'}${Math.abs( PREMIUM[ i ] - PREMIUM[ b ] )} €)` ),
+	hit: ( label, was ) => { xpPenalty( boonus.premium() - premiumAt( was ), label ); bkShow( was, boonus.level ); },
+	cls: ( i, b ) => game.pop( `${t( 'Kindlustuse riskihinnang' )} ${CLASSES[ i ]}`, i > b ? 'good' : 'bad', 3, `${t( 'Kindlustuse kuumakse' )}: ${Math.round( boonus.premium() )} €` ),
 } );
 xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
 // neutral ground for the Boonusklass: the Boonusklass counts only in free roam and on Polt courier jobs (Martin, 14 Dec 2026);
@@ -7235,6 +7236,28 @@ function openDare() {
 }
 
 // paint: a colour index or an own hex (the colour the time was driven in); the body panels take it, the rest stays ghost blue
+// red lights and signs that forbid the way (Martin, 26 Dec 2026): src/road-rules.js says what was driven past, here is what it costs
+const roadRules = new RoadRules( {
+	light: ( c, waited ) => { achEv( c === 'red' ? 'redlight' : c === 'amber' ? 'amberlight' : 'greenlight', { waited } ); if ( c === 'red' ) offence( 'red', 'PUNANE TULI' ); else if ( c === 'amber' ) xpNote( 'Foor oli ju roosa' ); },
+	ban: kind => { achEv( 'noentry' ); offence( 'ban', kind ? 'SÕIDUKEELD' : 'SISSESÕIDU KEELD' ); },
+} );
+function offence( kind, title ) {
+
+	const r = boonus.offence( kind, bkNeutral(), bkDist ); if ( ! r ) return;
+	game.pop( t( title ), 'bad', 3, `${t( 'Kindlustusmakse tõuseb' )}: ${eur1( r[ 0 ] )} → ${eur1( r[ 1 ] )} €` );
+	track( 'offence', kind );
+
+}
+for ( const [ f, set ] of [ [ '/signals/gates.json', d => roadRules.setLights( d.gates ) ], [ '/roadbans.json', d => roadRules.setBans( d.bans ) ] ] ) fetch( f ).then( r => r.ok ? r.json() : null ).then( d => { if ( d ) set( d ); } ).catch( () => {} );
+const rrPoles = []; let rrT = 0;
+function rulesTick( dt ) {
+
+	const p = vehicle.pos; rrT -= dt;
+	if ( rrT <= 0 ) { rrT = 0.4; rrPoles.length = 0; for ( const c of roads.chunks.values() ) if ( c.signals ) for ( const q of c.signals ) if ( ! q.head && ! q.fallen && Math.abs( q.x - p.x ) < 50 && Math.abs( q.z - p.z ) < 50 ) rrPoles.push( q ); } // the map's plain lights
+	roadRules.update( { dt, x: p.x, z: p.z, vx: vehicle.vel.x, vz: vehicle.vel.z, now: Date.now(), off: bkNeutral(), poles: rrPoles, clock: roads.t, pass: kind => kind === 1 && career.onOrder || ! raceway.banNear( p.x, p.z ) } ); // (a courier may drive past "no vehicles", as the navigator leads him)
+
+}
+
 function makeGhostCar( id, paint ) {
 
 	const key = id + '|' + ( paint === undefined || paint === null ? '' : paint );
@@ -7290,13 +7313,22 @@ function xpShow( n ) { // the level's bar with what was just earned
 	fdOn( 'fd-xp', 3400 );
 
 }
-const bkColor = v => v < 18 ? '#ff5a4a' : v < 44 ? '#ffb400' : '#5fe08f'; // M classes red, B0..B2 amber, better green
-const bkEur = () => PREMIUM[ boonus.cls ] + ' €';
+// The insurance scale (Martin, 26 Dec 2026: an empty red bar told him nothing): red, amber and green are always there and a needle moves between them, where it came from is lit for a moment.
+function needleMove( el, from, to ) {
+
+	const s = el.querySelector( '.bkscale' ), i = s.firstElementChild, n = s.lastElementChild, a = needleAt( from ) * 100, b = needleAt( to ) * 100, w = k => k.toFixed( 1 ) + '%';
+	n.style.transition = i.style.transition = 'none'; n.style.left = w( a ); i.style.left = w( Math.min( a, b ) ); i.style.width = w( Math.abs( b - a ) ); i.style.opacity = 1;
+	void s.offsetWidth;
+	n.style.transition = 'left .7s cubic-bezier(.2,.8,.2,1)'; i.style.transition = 'opacity .8s ease-out .9s'; n.style.left = w( b ); i.style.opacity = 0;
+
+}
+const eur1 = v => v.toFixed( 1 ).replace( '.', getLang() === 'en' ? '.' : ',' );
+const bkEur = () => `${Math.round( boonus.premium() )} € / ${t( 'kuu' )}`;
 function bkShow( from, to ) {
 
 	const el = $( 'fd-bk' );
-	el.querySelector( 'b' ).textContent = t( 'Kindlustus' ); el.querySelector( 'em' ).textContent = bkEur();
-	meterMove( el, from / 100, to / 100, bkColor( to ) );
+	el.querySelector( '.nm' ).textContent = t( 'Kindlustus' ); el.querySelector( 'em' ).textContent = bkEur();
+	needleMove( el, from, to );
 	fdOn( 'fd-bk', 3000 );
 
 }
@@ -7307,8 +7339,8 @@ function bkPaint() { // every frame while driving; writes only when the scale ha
 	if ( Math.abs( v - bkWas ) >= 0.5 || txt !== bkEl ) {
 
 		if ( bkWas >= 0 ) bkGlowT = now + 2500;
-		meterMove( chip, ( bkWas < 0 ? v : bkWas ) / 100, v / 100, bkColor( v ) );
-		$( 'bk-eur' ).textContent = bkEur(); $( 'bk-name' ).textContent = t( 'Kindlustus' );
+		needleMove( chip, bkWas < 0 ? v : bkWas, v );
+		$( 'bk-eur' ).textContent = bkEur(); $( 'bk-name' ).textContent = t( 'Kindlustus' ); $( 'bk-lo' ).textContent = t( 'kallis' ); $( 'bk-hi' ).textContent = t( 'odav' );
 		bkWas = v; bkEl = txt;
 
 	}
@@ -7352,11 +7384,21 @@ function xpGain( n, label ) {
 }
 
 // a Boonusklass penalty in the same feed, in red: "−3 % POST" (of the whole scale); n = 0 for the wrong side / the pavement (only the label)
-function xpPenalty( n, label ) {
+function xpPenalty( n, label ) { // n: what it puts on the monthly premium, euros
 
 	const box = $( 'xpfeed' ), e = document.createElement( 'div' );
-	e.className = 'neg'; e.innerHTML = '<b class="neg"></b><span></span>'; e.firstChild.textContent = n ? '−' + n + ' %' : '!'; e.lastChild.textContent = t( label );
+	e.className = 'neg'; e.innerHTML = '<b class="neg"></b><span></span>'; e.firstChild.textContent = n >= 0.05 ? '+' + eur1( n ) + ' €' : '!'; e.lastChild.textContent = t( label );
 	box.prepend( e ); xpFloats.push( e );
+	while ( box.children.length > 3 ) box.lastChild.remove();
+	feedTop();
+	setTimeout( () => { e.classList.add( 'out' ); setTimeout( () => e.remove(), 600 ); }, 2200 );
+
+}
+
+function xpNote( text ) { // a line in the feed that costs and gives nothing
+
+	const box = $( 'xpfeed' ), e = document.createElement( 'div' );
+	e.innerHTML = '<span></span>'; e.firstChild.textContent = t( text ); box.prepend( e ); xpFloats.push( e );
 	while ( box.children.length > 3 ) box.lastChild.remove();
 	feedTop();
 	setTimeout( () => { e.classList.add( 'out' ); setTimeout( () => e.remove(), 600 ); }, 2200 );
@@ -9948,7 +9990,7 @@ function frame( now ) {
 	stage( 'game' );
 	if ( started && ! inMenu && ! spawning && ! paused && ( spot.t -= dt ) <= 0 ) keepSpot();
 	if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) football.step( dt, vehicle ); // the balls (src/ball.js)
-	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning ) navTick( dt ); if ( started && ! spawning && ! paused && ! wash.busy ) boonusTick( dt ); }
+	if ( ! inMenu && ! bench.on ) { game.update( dt, !! spawning ); if ( started ) career.update( dt ); if ( started && ! spawning ) navTick( dt ); if ( started && ! spawning && ! paused && ! wash.busy ) { boonusTick( dt ); rulesTick( dt ); } }
 	if ( ( inMenu || spawning || bench.on || game.run ) && ( wash.busy || wash.gun ) ) wash.cancel( vehicle );
 	else if ( started && ! inMenu && ! spawning && ! paused && ! bench.on ) wash.tick( dt, vehicle, ! game.run && ! game.cine && ! game.hold, washRaw );
 	wash.frame( dt );
@@ -10197,7 +10239,7 @@ if ( import.meta.env.DEV ) window.__tr = { kiik, nommeHill, nommeTurg, railway, 
 boot();
 
 // test hooks
-window.__game = { rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { roadRules, rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

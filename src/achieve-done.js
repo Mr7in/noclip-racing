@@ -232,6 +232,10 @@ const TXT = `
 227|järjest hobuse tempos|in one go at a horse's pace
 228|palkmaja proovitud~palkmaja proovitud|log house tested~log houses tested
 229|tiir Kaera-Jaani~tiiru Kaera-Jaani|turn of Kaera-Jaan~turns of Kaera-Jaan
+230|kord punasega läbi~korda punasega läbi|time through on red~times through on red
+231|kord roosaga läbi~korda roosaga läbi|time through on pink~times through on pink
+232|punane ära oodatud~punast ära oodatud|red light waited out~red lights waited out
+233|keelumärk eiratud~keelumärki eiratud|sign ignored~signs ignored
 `;
 
 export const DONE = new Map( TXT.trim().split( '\n' ).map( l => { const [ n, et, en ] = l.split( '|' ); return [ + n, { et, en } ]; } ) );

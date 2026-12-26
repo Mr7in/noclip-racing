@@ -318,6 +318,10 @@ const I = [ '',
 	p( 'M12 42l3-17c-5 1-8 0-10-3l10-9 3-6 4 5c9 2 13 9 12 18l2 12' ) + dot( 18, 15 ) + p( 'M26 14c6 3 9 8 9 15M22 42l1-8' ), // 227: a horse
 	p( 'M5 14h38M5 24h38M5 34h38M12 8v32M36 8v32' ) + p( 'M20 19l8 10M28 19l-8 10' ), // 228: a log corner, no nails
 	dot( 16, 9 ) + dot( 32, 9 ) + p( 'M16 14v12l-5 14M16 26l5 14M32 14v12l-5 14M32 26l5 14M16 18l8 4 8-4M8 22l8-5M40 22l-8-5' ), // 229: two dancers
+	p( 'M15 4h18v40H15z' ) + dot( 24, 12, 4.5 ) + c( 24, 24, 3.5 ) + c( 24, 36, 3.5 ), // 230: a light on red
+	p( 'M15 4h18v40H15z' ) + c( 24, 12, 3.5 ) + dot( 24, 24, 4.5 ) + c( 24, 36, 3.5 ) + p( 'M6 19l4 2M4 26h5M42 19l-4 2M44 26h-5' ), // 231: on amber
+	p( 'M8 4h16v38H8z' ) + c( 16, 12, 3 ) + c( 16, 23, 3 ) + dot( 16, 34, 4 ) + p( 'M31 14h12M31 36h12M33 14c0 7 8 7 8 11s-8 4-8 11M41 14c0 7-8 7-8 11s8 4 8 11' ), // 232: green after the hourglass
+	c( 24, 24, 18 ) + fill( 'M12 20h24v8H12z' ), // 233: no entry
 ];
 
 export const ICON_N = I.length - 1;

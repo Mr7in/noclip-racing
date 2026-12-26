@@ -13,6 +13,7 @@ paths:
   - "src/speedcams.js"
   - "scripts/speedcams/**"
   - "src/boonus.js"
+  - "src/road-rules.js"
   - "scripts/boonus/**"
   - "src/map.js"
   - "scripts/drift/**"
@@ -383,3 +384,11 @@ paths:
 - HUD: `#bkchip` under the fuel chip (scale + monthly premium, hidden on neutral ground), `#fdmeters` over the feed: the level's bar on every
   labelled gain, the insurance scale on every hit and while the wrong side drains it. main.js `meterMove`, `xpShow`, `bkShow`, `bkPaint`.
   A penalty line reads "−3 % POST": per cent of the whole scale.
+
+## The insurance scale is a scale with a needle; offences (26 Dec 2026)
+- Martin: an empty red bar said nothing; he wants the red end, the amber and the green all there and himself moving between them.
+- `.bkscale` (index.html): three fixed colours, `needleAt( level )` (boonus.js) puts the needle, a third each for M classes, B0..B2, B3 and better; a new driver stands in the amber. "kallis" / "odav" under the ends (not on phones:
+  the goal card is there). `needleMove` in main.js; the same scale in the feed and on the career card. `meterMove` is only the XP bar's now.
+- The premium moves with the scale (`premiumAt`, a class's table value in the middle of its band), so every offence shows euros: "+4,0 € PUNANE TULI". The class and its boards are as they were.
+- `Boonus.offence( 'red' | 'ban' )`: 40 and 30 points (a post at 36 km/h is 15), ends the clean streak. Called by `offence()` in main.js from src/road-rules.js (signals.md, street-furniture.md). Amber costs nothing.
+  A Polt courier may drive past "no vehicles", not past "no entry".

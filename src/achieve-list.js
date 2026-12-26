@@ -235,6 +235,10 @@ const TXT = `
 227|evmslow|300/1000/3000|m|Hobune oli kiirem|The Horse Was Faster|Sõida muuseumis järjest kuni 15 km/h|Drive at 15 km/h or less in one go at the museum
 228|evmlog|3/30/200||Ilma ühegi naelata|Not a Single Nail|Kontrolli autoga, kas muuseumi palkmajad peavad|Test with your car whether the museum's log houses hold
 229|evmdance|5/50/300||Kaera-Jaan|Kaera-Jaan, the Folk Dance|Tee Vabaõhumuuseumis täisringe koha peal|Spin full circles on the spot at the Open Air Museum
+230|redlight|5/50/500||Punane on ka värv|Red Is Just a Colour|Sõida punase tulega foorist läbi|Drive through a red light
+231|amberlight|5/50/300||Foor oli ju roosa|It Was Basically Pink|Sõida kollase tulega foorist läbi|Drive through a light on amber
+232|waitgreen|5/50/500||Ootasin ära nagu inimene|Waited Like a Decent Person|Oota punase taga ära ja sõida edasi rohelisega|Wait behind a red light and go on green
+233|noentry|3/30/300||Telliskivi oli kaunistuseks|The No Entry Sign Was Decoration|Sõida keelumärgist mööda|Drive past a sign that forbids the way
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -252,5 +256,5 @@ export const GROUPS = [
 	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150, 221, 229 ],
 	[ 'train', 'Raudtee', 'Railway', 212, 220 ],
 	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166, 206, 211 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
-	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201 ],
+	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201, 230, 233 ],
 ].map( ( [ id, name, en, a, b, c = 0, d = 0 ] ) => ( { id, name, en, items: ACH.filter( q => q.n >= a && q.n <= b || q.n >= c && q.n <= d ) } ) );

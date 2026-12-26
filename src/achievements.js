@@ -299,6 +299,9 @@ export class Achievements {
 
 			}
 
+			// the lights (src/road-rules.js): 'redlight', 'amberlight' and 'noentry' are plain counters
+			case 'greenlight': if ( o.waited ) this.add( 'waitgreen' ); return;
+
 			// what the XP ledger hears (xp.js award)
 			case 'xp':
 				if ( o.kind === 'cam' ) this.add( 'cam' ); else if ( o.kind === 'best' ) this.add( 'pb' ); else if ( o.kind === 'rival' ) this.add( 'rival' );

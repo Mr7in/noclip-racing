@@ -22,6 +22,12 @@ const BAND = [ 4, 10, 18, 28, 36, 44, 52, 60, 68, 76, 84, 90, 96 ];
 const START_LEVEL = 25; // a new driver: B0, a quarter full
 const LOSS = 250; // points that take the scale down to 1/e
 const FILL_100 = 0.1; // 100 clean metres, x the streak multiplier: B0 to B10 in about 30 km
+// the premium moves with the scale, not in class steps, so every offence costs something one can read (Martin, 26 Dec 2026): a class's PREMIUM in the middle of its band
+const MID = CLASSES.map( ( _, i ) => ( ( BAND[ i - 1 ] ?? 0 ) + ( BAND[ i ] ?? 100 ) ) / 2 );
+export function premiumAt( v ) { if ( v <= MID[ 0 ] ) return PREMIUM[ 0 ]; for ( let i = 1; i < MID.length; i ++ ) if ( v < MID[ i ] ) return PREMIUM[ i - 1 ] + ( PREMIUM[ i ] - PREMIUM[ i - 1 ] ) * ( v - MID[ i - 1 ] ) / ( MID[ i ] - MID[ i - 1 ] ); return PREMIUM[ PREMIUM.length - 1 ]; }
+// where the needle stands on the drawn scale (0..1): a third each for red (the M classes), amber (B0..B2) and green (B3 and better); a new driver is in the amber, near the middle
+export const RED_TO = BAND[ 2 ], AMBER_TO = BAND[ 5 ];
+export const needleAt = v => v < RED_TO ? v / RED_TO / 3 : v < AMBER_TO ? ( 1 + ( v - RED_TO ) / ( AMBER_TO - RED_TO ) ) / 3 : ( 2 + ( v - AMBER_TO ) / ( 100 - AMBER_TO ) ) / 3;
 const EDGE = 0.7; // a class is lost only this far below its start (no flicker on a border)
 // the boards: points per km at which each class starts
 const AT = [ - 45, - 25, - 10, 2, 3.5, 5, 6.5, 8, 9, 10, 11.5, 13, 14 ];
@@ -38,6 +44,8 @@ const HITS = {
 	wall: [ 40, 'Maja' ], rail: [ 5, 'Piire' ], metal: [ 15, 'Post' ], glass: [ 15, 'Ootekoda' ], wood: [ 15, 'Pink' ], plastic: [ 15, 'Tahvel' ],
 	tree: [ 25, 'Puu' ], car: [ 25, 'Pargitud auto' ], ground: [ 25, 'Katus' ], robot: [ 40, 'Teine auto' ],
 };
+
+const OFFENCES = { red: [ 40, 'Punane tuli' ], ban: [ 30, 'Keelumärk' ] };
 
 export const classOf = rate => { let i = 0; while ( i < AT.length && rate >= AT[ i ] ) i ++; return i; };
 export const classAt = ( v, now = - 1 ) => { let i = 0; while ( i < BAND.length && v >= BAND[ i ] ) i ++; return i === now - 1 && v > BAND[ i ] - EDGE ? now : i; };
@@ -57,7 +65,7 @@ export function weekId( d = new Date() ) {
 
 export class Boonus {
 
-	// store: the game's localStorage wrapper; on: { hit( n = how much of the scale went, label, was ), cls( i, before ), streakEnd( km ) }
+	// store: the game's localStorage wrapper; on: { hit( label, was = the scale before ), cls( i, before ), streakEnd( km ) }
 	constructor( store, on = {} ) {
 
 		this.store = store; this.on = on;
@@ -82,7 +90,7 @@ export class Boonus {
 
 	km() { return this.odo; }
 	mult() { return ( MULT.find( ( [ m ] ) => this.streak >= m ) || [ 0, 1 ] )[ 1 ]; }
-	premium() { return PREMIUM[ this.cls ]; }
+	premium() { return premiumAt( this.level ); }
 	weekRate() { return this.wk.m > 0 ? this.wk.v / ( this.wk.m / 1000 ) : 0; }
 
 	// points into the scale, the week and the district
@@ -114,11 +122,19 @@ export class Boonus {
 		const dv = impact * 15, f = Math.max( 0.3, Math.min( 3, Math.pow( dv / 10, 1.5 ) ) );
 		this.breakStreak();
 		if ( neutral ) { this.save(); return; }
-		const n = Math.round( base * f );
-		const was = this.level;
-		this.points( - n, district );
-		this.on.hit && this.on.hit( Math.round( was - this.level ), label, was );
-		this.check();
+		this.cost( Math.round( base * f ), label, district );
+
+	}
+
+	cost( n, label, district ) { const was = this.level; this.points( - n, district ); this.on.hit && this.on.hit( label, was ); this.check(); }
+
+	// a red light, a sign that forbids the way (src/road-rules.js): 'red' | 'ban'. -> the premium before and after, null on neutral ground
+	offence( kind, neutral, district ) {
+
+		if ( neutral ) return null;
+		const [ n, label ] = OFFENCES[ kind ], a = this.premium();
+		this.breakStreak(); this.cost( n, label, district ); this.save();
+		return [ a, this.premium() ];
 
 	}
 
@@ -138,13 +154,13 @@ export class Boonus {
 		this.metres( m, s.district );
 		if ( this.wrongT > GRACE ) {
 
-			if ( this.wrongT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 0, 'Vastassuund', this.level ); }
+			if ( this.wrongT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 'Vastassuund', this.level ); }
 			this.drain = true;
 			this.points( - WRONG_PER_M * m, s.district );
 
 		} else if ( this.offT > GRACE ) {
 
-			if ( this.offT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 0, 'Kõnnitee', this.level ); }
+			if ( this.offT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 'Kõnnitee', this.level ); }
 			this.drain = true;
 			this.points( - OFF_PER_M * m, s.district );
 

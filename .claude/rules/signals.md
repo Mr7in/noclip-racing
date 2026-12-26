@@ -53,3 +53,12 @@ from the freeze (map-constitution.md section 1): measured before and after, a ri
 - The wires, lane detectors and street name plates on the posts are not built.
 - Painted arrows within 60 m before a board say what the board says (scripts/paint/junction-lay.py `arrows`); lanes under a sign with words only are not checked.
 - The place of Ülemiste's board mast west of the junction and the side the ramp pole at Järvevana faces are guesses.
+
+## The lights mean something: gates (26 Dec 2026): scripts/signals/gates.py, src/road-rules.js
+- Martin: a red light driven past puts the insurance up; achievements for red, for waiting and going on green, for amber ("foor oli ju roosa").
+- `python3 scripts/signals/gates.py` -> public/signals/gates.json: a line over the lanes of every approach, **run it after city.py and after new road paint** (872 gates of 429 junctions: 447 on the painted stop line,
+  348 a metre before the first post, 31 found back over the crossed street because only the heads behind it were read; 61 approaches have no lanes of ours and no gate). Slip lanes whose boards carry no light are left out.
+  It reads the chunks' own pieces: `citydata.ways()` joins ways of two map builds that share a number.
+- src/road-rules.js `RoadRules`: the car's middle crosses the line; `lightAt` is the shader's clock in JS (**change both together**); red with amber is red, blinking green is green. Judged 6 m on, or where round light and
+  arrow differ once it is clear which way the car turned. The map's plain poles (prop 2) count by their own clock, on the right of the lanes, 9 m wide.
+- The real programme of the lights is still not known, so nobody was "really" red there. Runs and stunt areas are neutral, as for the rest of the insurance.
