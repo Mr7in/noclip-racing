@@ -8,6 +8,9 @@ paths:
 
 # The concert at Lauluväljak: Lil Pilla Palla, "Pillerkaar"
 
+## The swing at the Open Air Museum is a second, small concert (26 Dec 2026)
+- src/kiik.js extends `Concert`: `opt.at`, `opt.reach` (how far it is heard), `perform()` (the singer), `buildLamps()`. Change one, look at both. Notes: places/evm.md.
+
 ## The music player shows the stage's song (25 Dec 2026)
 - Martin: at the concert the player still showed the car's old song. `gigPlayer()` in main.js, every frame after `concert.update`: from `concert.k` 0.5
   (about 230 m; back under 0.35) every `[data-mp]` player has the stage's song, cover, time line and row (`gigSong`). Previous, play, next, the time line

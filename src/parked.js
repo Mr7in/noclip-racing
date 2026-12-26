@@ -204,6 +204,16 @@ export class ParkedCars {
 		const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qt = new THREE.Quaternion(), pos = new THREE.Vector3(), col = new THREE.Color(), probe = new THREE.Vector3(), up = new THREE.Vector3();
 		const Y = new THREE.Vector3( 0, 1, 0 ), ONE = new THREE.Vector3( 1, 1, 1 );
 		let seen = 0;
+		// cars a place asks for by hand, in no car park: the audience round the Open Air Museum's swing (src/kiik.js). [ x, z, yaw, model id, paint ]
+		for ( const [ x, z, yaw, id, paint ] of this.extra || [] ) if ( x + 542000 >= c.e0 && x + 542000 < c.e0 + 250 && 6589000 - z >= c.n0 && 6589000 - z < c.n0 + 250 && mesh.instanceCount < mesh.maxInstanceCount ) {
+
+			const model = this.models.find( m => m.id === id ); if ( ! model ) { console.warn( 'parked: no such car', id ); continue; }
+			const y = W.height( x, z ), fx = Math.sin( yaw ), fz = Math.cos( yaw ), k = mesh.addInstance( model.loId );
+			for ( const s of [ - 1, - 0.34, 0.34, 1 ].map( v => v * ( model.len / 2 - 0.42 ) ) ) c.props.push( { type: - 1, solid: true, x: x + fx * s, z: z + fz * s, y, h: model.high, r: 0.42, fallen: false, fell() {} } );
+			mesh.setMatrixAt( k, m4.compose( pos.set( x, y + 0.02, z ), q.setFromAxisAngle( Y, yaw ), ONE ) ); mesh.setColorAt( k, col.setRGB( ...PAINTS[ paint % PAINTS.length ][ 0 ] ) );
+			c.cars.push( { id: k, model, x, z, y, yaw, hi: false } ); this.dirty = true;
+
+		}
 		const stalls = [];
 		for ( const R of c.park || [] ) {
 

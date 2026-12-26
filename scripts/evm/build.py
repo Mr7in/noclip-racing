@@ -26,5 +26,6 @@ SITES = [ ( 'Sassi-Jaani', '26855066', 48 ), ( 'Köstriaseme', '26855037', 40 ),
 	( 'Kalma tuulik', '921824767', 36 ), ( 'Rusi', '26855392', 40 ), ( 'Ritsu', '26855414', 36 ), ( 'Jüri-Jaagu', '26889187', 34 ), ( 'Šveitsi villa', '26855441', 32 ), ( 'Kolhoosi kortermaja', '1133061462', 36 ), ( 'Kerase', '26855469', 36 ) ]
 S = []
 for n, i, r in SITES: c = Polygon( W[ i ][ 0 ] ).centroid; d = min( LineString( list( zip( w[ 2::2 ], w[ 3::2 ] ) ) ).distance( c ) for w in out if w[ 0 ] > 2.3 ); S.append( [ n, round( c.x ), round( c.y ), r ] ); print( n, 'nearest wide path %.0f m' % d, '' if d < r - 6 else '  <-- too far' )
+for n, x, z, r in ( ( 'Saaremaa tuulikud', -6054, 48, 38 ), ( 'Kiigeplats', -5740, 18, 34 ) ): S.append( [ n, x, z, r ] ) # (evm2.py)
 json.dump( { 'P': [ round( v ) for q in M.simplify( 2 ).exterior.coords[ :-1 ] for v in q ], 'W': out, 'S': S }, open( ROOT + 'src/evm-data.json', 'w' ), separators = ( ',', ':' ), ensure_ascii = False )
 print( len( out ), 'paths', round( sum( LineString( list( zip( w[ 2::2 ], w[ 3::2 ] ) ) ).length for w in out ) ), 'm', os.path.getsize( ROOT + 'src/evm-data.json' ), 'bytes' )

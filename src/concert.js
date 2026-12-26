@@ -33,7 +33,7 @@ const YAW = Math.atan2( - D[ 1 ], D[ 0 ] ); // a box's own x along s (its z then
 const UP = new THREE.Vector3( 0, 1, 0 ), XA = new THREE.Vector3( 1, 0, 0 );
 const INK = [ 0xff2d95, 0x8a2be2, 0x19d3da ]; // the cover's ink in water: pink, purple, teal
 const PAPER = [ 0xff4fa3, 0xffd23f, 0x35c9ff, 0x7bd66a, 0xff6b3d, 0xffffff, 0xb06bff ]; // confetti
-const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * ( 3 - 2 * t );
+export const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * ( 3 - 2 * t );
 const hash = ( a, b ) => { const h = Math.sin( a * 12.9898 + b * 78.233 ) * 43758.5453; return h - Math.floor( h ); };
 const col = h => { const c = new THREE.Color( h ); return [ c.r, c.g, c.b ]; };
 function tint( g, hex ) {
@@ -57,8 +57,9 @@ export class Concert {
 
 		this.world = world; this.scene = scene; this.opt = opt; this.tier = opt.tier || ( () => 4 ); this.on = opt.on || {};
 		this.state = 0; this.live = false; this.show = null; this.asked = false; this.t = 0;
-		this.group = staggerAdds( new THREE.Group() ); this.group.name = 'concert'; // (every mesh comes in warmed: reveal.js)
+		this.group = staggerAdds( new THREE.Group() ); this.group.name = opt.name || 'concert'; // (every mesh comes in warmed: reveal.js)
 		 this.group.visible = false; scene.add( this.group );
+		this.O = opt.at || O; this.R = opt.reach || { hear: HEAR, full: FULL, k: 330, kw: 200, lp: 520, lw: 400, cheer: 260, loud: 0.9 }; // (the swing at the Open Air Museum is a small concert of its own: src/kiik.js)
 		this.d = Infinity; this.k = 0; // the car's distance from the stage; how much of the concert it hears, 0..1 (the car's own music steps back by it)
 		this.now = { i: - 1, t: 0, song: null, pulse: 0, bass: 0, lift: 0, beat: 0, b: 0 };
 		this.been = false; this.stay = 0; this.heardFor = - 1; this.burstT = - 99; this.cheerT = - 99;
@@ -66,7 +67,7 @@ export class Concert {
 
 	}
 
-	P( s, m, y = 0 ) { return new THREE.Vector3( O[ 0 ] + D[ 0 ] * s + N[ 0 ] * m, y, O[ 1 ] + D[ 1 ] * s + N[ 1 ] * m ); }
+	P( s, m, y = 0 ) { return new THREE.Vector3( this.O[ 0 ] + D[ 0 ] * s + N[ 0 ] * m, y, this.O[ 1 ] + D[ 1 ] * s + N[ 1 ] * m ); }
 	gy( s, m ) { return this.world.ground( O[ 0 ] + D[ 0 ] * s + N[ 0 ] * m, O[ 1 ] + D[ 1 ] * s + N[ 1 ] * m, 60 ); }
 
 	// ---------- the show's clock ----------
@@ -115,7 +116,7 @@ export class Concert {
 	sound( quiet ) {
 
 		const A = this.opt.sound && this.opt.sound(), n = this.now, lvl = this.opt.level ? this.opt.level() : 1;
-		const far = this.d > HEAR || ! this.show || lvl <= 0 || ! A;
+		const R = this.R, far = this.d > R.hear || ! this.show || lvl <= 0 || ! A;
 		if ( far ) { this.k = 0; if ( this.el && ! this.el.paused ) this.el.pause(); if ( this.gain && A ) this.gain.gain.setTargetAtTime( 0, A.ctx.currentTime, 0.2 ); return; }
 		if ( ! this.el ) {
 
@@ -128,11 +129,11 @@ export class Concert {
 		}
 
 		// near: 1 at the barrier, falling away with the distance; from afar only the bass comes through
-		const u = Math.max( 0, 1 - Math.max( 0, this.d - FULL ) / ( HEAR - FULL ) ), near = u * u * u * 0.9 + 0.1 * u;
-		this.k = smooth( ( 330 - this.d ) / 200 );
+		const u = Math.max( 0, 1 - Math.max( 0, this.d - R.full ) / ( R.hear - R.full ) ), near = u * u * u * 0.9 + 0.1 * u;
+		this.k = smooth( ( R.k - this.d ) / R.kw );
 		const ct = A.ctx.currentTime;
-		this.gain.gain.setTargetAtTime( lvl * 0.9 * near * ( quiet ? 0.45 : 1 ), ct, 0.25 );
-		this.lp.frequency.setTargetAtTime( quiet ? 600 : 260 * Math.pow( 80, smooth( ( 520 - this.d ) / 400 ) ), ct, 0.3 );
+		this.gain.gain.setTargetAtTime( lvl * R.loud * near * ( quiet ? 0.45 : 1 ), ct, 0.25 );
+		this.lp.frequency.setTargetAtTime( quiet ? 600 : 260 * Math.pow( 80, smooth( ( R.lp - this.d ) / R.lw ) ), ct, 0.3 );
 		if ( ! n.song ) return;
 		// the songs are served without byte ranges, so a stream cannot start in its middle: the whole file goes into memory first
 		const f = n.song.f, want = n.on, S = this.show;
@@ -203,7 +204,7 @@ export class Concert {
 	// the horn: the lawn answers, paper flies
 	cheer() {
 
-		if ( this.d > 260 || this.t - this.cheerT < 4 ) return false;
+		if ( this.d > this.R.cheer || this.t - this.cheerT < 4 ) return false;
 		this.cheerT = this.t; this.burstT = this.t;
 		if ( this.on.cheer ) this.on.cheer();
 		return true;
@@ -561,11 +562,11 @@ export class Concert {
 		const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder );
 		L.load( './concert/artist.glb', gltf => {
 
-			const g = new THREE.Group(); g.add( gltf.scene ); g.position.copy( this.artistAt ); g.rotation.y = YAW + Math.PI;
+			const g = new THREE.Group(); g.add( gltf.scene ); g.position.copy( this.artistAt ); g.rotation.y = this.faceY ?? YAW + Math.PI;
 			gltf.scene.traverse( o => { if ( o.isMesh ) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const m = o.material; if ( m.map ) { m.map.anisotropy = 4; m.emissiveMap = m.map; m.emissive.set( 0xffffff ); m.emissiveIntensity = 0.5; this.artistMat = m; } } } );
 			const mx = new THREE.AnimationMixer( gltf.scene ), act = n => mx.clipAction( gltf.animations.find( a => a.name === n ) );
 			this.mixer = mx; this.dance = act( 'dance' ); this.sing = act( 'sing' ); this.dance.play(); this.sing.play();
-			this.artist = g; this.group.add( g );
+			this.artist = g; ( this.artistIn || this.group ).add( g );
 
 		}, undefined, e => { console.warn( 'concert artist', e ); this.artistAsked = false; } );
 
@@ -623,6 +624,15 @@ export class Concert {
 
 		} );
 		this.group.add( mesh ); this.carTris = ni / 3 / models.length * CARS.length;
+		this.buildLamps( lamps, own );
+		this.setSolids();
+
+	}
+
+	// lamps: place and yaw in turn; own: four numbers a lamp
+	buildLamps( lamps, own ) {
+
+		const m4 = new THREE.Matrix4(), qy = new THREE.Quaternion(), one = new THREE.Vector3( 1, 1, 1 );
 		// Every car blinks to the song in a pattern of its own (Martin, 23 Dec 2026: "not in sync, each car differently, but to the music's
 		// rhythm"): its rate (half notes, beats, eighths), its place in the bar and a 16-step pattern come from its seeds; one kind swaps
 		// left and right. Every flash still falls on the song's own grid (`uB`, the beat count). All of it in the shader: nothing is uploaded a frame.
@@ -643,7 +653,6 @@ export class Concert {
 		const lm = this.lamps = new THREE.InstancedMesh( g, this.lampMat, n );
 		for ( let i = 0; i < n; i ++ ) { qy.setFromAxisAngle( UP, lamps[ i * 2 + 1 ] ); lm.setMatrixAt( i, m4.compose( lamps[ i * 2 ], qy, one ) ); }
 		lm.frustumCulled = false; lm.renderOrder = 7; this.group.add( lm );
-		this.setSolids();
 
 	}
 
@@ -661,6 +670,23 @@ export class Concert {
 	}
 
 	stopVideo() { const v = this.film && this.film.video; if ( v && ! v.paused ) v.pause(); }
+
+	// the dance locked to the beats, the singing on its own clock
+	perform( dt ) {
+
+		const n = this.now, P = n.pulse, len = this.dance.getClip().duration, sg = n.song;
+		let rate = 0.22 / len;
+		if ( n.on && sg ) {
+
+		let beats = 4; for ( const q of [ 2, 6, 8 ] ) if ( Math.abs( Math.log( q * 60 / sg.bpm / len ) ) < Math.abs( Math.log( beats * 60 / sg.bpm / len ) ) ) beats = q;
+		rate = sg.bpm / 60 / beats; const want = ( n.t - sg.off ) * rate, d = want - this.danceAt; this.danceAt += ( d - Math.round( d ) ) * Math.min( 1, dt * 2.5 );
+
+		}
+		this.danceAt += rate * dt;
+		if ( this.artistMat ) this.artistMat.emissiveIntensity = 0.5 + 0.18 * P * ( n.on ? 1 : 0 ); // the follow spot: the roof keeps the sun off him
+		this.dance.time = ( ( this.danceAt % 1 ) + 1 ) % 1 * len; this.singAt = ( ( this.singAt || 0 ) + dt * ( n.on ? 1 : 0.35 ) ) % this.sing.getClip().duration; this.sing.time = this.singAt; this.mixer.update( 0 );
+
+	}
 
 	// ---------- what moves ----------
 	animate( dt ) {
@@ -684,17 +710,7 @@ export class Concert {
 		if ( ! this.artist && ! this.artistAsked ) this.loadArtist();
 		if ( this.artist ) {
 
-			const a = this.artist, len = this.dance.getClip().duration, sg = n.song;
-			let rate = 0.22 / len;
-			if ( n.on && sg ) {
-
-				let beats = 4; for ( const q of [ 2, 6, 8 ] ) if ( Math.abs( Math.log( q * 60 / sg.bpm / len ) ) < Math.abs( Math.log( beats * 60 / sg.bpm / len ) ) ) beats = q;
-				rate = sg.bpm / 60 / beats; const want = ( n.t - sg.off ) * rate, d = want - this.danceAt; this.danceAt += ( d - Math.round( d ) ) * Math.min( 1, dt * 2.5 );
-
-			}
-			this.danceAt += rate * dt;
-			if ( this.artistMat ) this.artistMat.emissiveIntensity = 0.5 + 0.18 * P * ( n.on ? 1 : 0 ); // the follow spot: the roof keeps the sun off him
-			this.dance.time = ( ( this.danceAt % 1 ) + 1 ) % 1 * len; this.singAt = ( ( this.singAt || 0 ) + dt * ( n.on ? 1 : 0.35 ) ) % this.sing.getClip().duration; this.sing.time = this.singAt; this.mixer.update( 0 );
+			const a = this.artist; this.perform( dt );
 			const side = Math.sin( t * 0.11 ) * 1.6;
 			a.position.set( this.artistAt.x + D[ 0 ] * side, this.artistAt.y, this.artistAt.z + D[ 1 ] * side );
 			a.rotation.y = YAW + Math.PI + 0.5 * Math.sin( t * 0.23 );

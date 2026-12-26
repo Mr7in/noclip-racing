@@ -5,7 +5,7 @@ HERE = os.path.dirname( os.path.abspath( __file__ ) ); ROOT = HERE + '/../../'
 import xml.etree.ElementTree as ET
 from pyproj import Transformer
 from shapely.geometry import Polygon
-NOT = { '26854894', '26854955', '26854980', '26855350', '26855424', '26855441', '26855449', '26855475', '26855480', '26855482', '1133061460', '1133061461', '26920100', '26854928', '26854946', '26855512' } # the last one, Sutlepa chapel, is scripts/landmarks/churches.py's
+NOT = { '26854894', '26854955', '26854980', '26855350', '26855424', '26855441', '26855449', '26855475', '26855480', '26855482', '1133061460', '1133061461', '26920100', '26854928', '26854946', '26855512', '226603173', '228907575' } # the last three are built elsewhere: Sutlepa chapel (scripts/landmarks/churches.py), the swing ground's shelter and Ülendi mill (evm2.py)'s
 T = Transformer.from_crs( 4326, 3301, always_xy = True ); R = ET.parse( ROOT + '.cache/evm/osm.xml' ).getroot(); N = {}
 for n in R.iter( 'node' ): e, q = T.transform( float( n.get( 'lon' ) ), float( n.get( 'lat' ) ) ); N[ n.get( 'id' ) ] = ( e - 542000, 6589000 - q )
 P = json.load( open( ROOT + 'src/evm-data.json' ) )[ 'P' ]; M = Polygon( list( zip( P[ ::2 ], P[ 1::2 ] ) ) ); out = []

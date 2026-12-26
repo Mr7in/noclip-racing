@@ -79,7 +79,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/fleet.md` | `src/fleet.js`, `src/fleet-data.json`, `scripts/models/fleet/**` | Parked trolleys, Elron trains, Lux Express coaches (23 Dec 2026) |
 | `.claude/rules/places/bussipark.md` | `src/bussipark.js`, `src/bussipark-course.js`, `scripts/bussipark/**`, `scripts/models/build-bus.mjs` | The depot and Bussipargi vigursõit (18 Dec 2026) |
 | `.claude/rules/places/trollipark.md` | `src/trollipark*.js`, `scripts/trollipark/**` | The trolley depot at Paldiski mnt 48 and Trollipargi vigursõit (23 Dec 2026) |
-| `.claude/rules/places/evm.md` | `src/evm-rules.js`, `src/evm-data.json`, `scripts/evm/**`, `scripts/landmarks/evm.py` | The Open Air Museum: the main gate in detail, log farms, real path widths, five achievements (26 Dec 2026) |
+| `.claude/rules/places/evm.md` | `src/evm-rules.js`, `src/evm-data.json`, `scripts/evm/**`, `scripts/landmarks/evm*.py`, `src/kiik.js` | The Open Air Museum: the main gate in detail, log farms, real path widths, five achievements; the swing ground with Lil Pilla Palla, the Saaremaa mills (26 Dec 2026) |
 | `.claude/rules/places/zootrain.md` | `src/zootrain.js` | The zoo's children's train one can ride (23 Dec 2026) |
 | `.claude/rules/places/football.md` | `src/football.js`, `src/ball.js`, `src/football-data.json`, `scripts/football/**` | Pitches with lines and goals, the arena and car football (19 Dec 2026) |
 | `.claude/rules/places/keilajuga.md` | `src/keilajuga.js` | Keila juga, the waterfall at Keila-Joa (19 Dec 2026) |

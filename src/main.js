@@ -116,6 +116,7 @@ import { SkiJump } from './skijump.js';
 import { StuntPark, stuntTracks } from './stuntpark.js';
 import { QuarryWorks } from './quarry-works.js';
 import { Concert, GIG } from './concert.js';
+import { Kiik, KIIK, AUDIENCE } from './kiik.js';
 import { Maarjamae } from './maarjamae.js';
 import { Harjumagi } from './harjumagi.js';
 import { NommeHill } from './nomme-hill.js';
@@ -953,6 +954,9 @@ const stuntpark = new StuntPark( world, scene, { raceway, setEnv: c => setEnv( c
 const concert = new Concert( world, scene, { tier: () => S.detail, height: () => renderer.domElement.height, sound: () => audio.ctx && audio.comp ? { ctx: audio.ctx, out: audio.comp } : null, level: () => audio.muted || ! started || inMenu || bench.on ? 0 : S.music, on: {
 	song: ( s, near ) => { if ( near && started && ! inMenu && ! paused ) showNowPlaying( s.f, t( 'Laval praegu' ) ); },
 	arrive: () => gigArrive(), heard: () => achEv( 'gig' ), cheer: () => track( 'gig', 'cheer' ) } } );
+// the village swing by the sea at the Open Air Museum, Lil Pilla Palla singing "Kiik" on it (src/kiik.js); `gigAt()`: which of the two the car hears
+const kiik = new Kiik( world, scene, { tier: () => S.detail, sound: concert.opt.sound, level: concert.opt.level, on: { arrive: s => { track( 'gig', 'swing' ); showNowPlaying( s.f, t( 'Külakiigel praegu' ) ); }, cheer: () => track( 'gig', 'cheer' ) } } );
+const gigAt = () => kiik.k > concert.k ? kiik : concert;
 const quarryWorks = new QuarryWorks( world, scene, stuntpark, { tier: () => S.detail } ); // machines, the crushing plant, stockpiles and site cabins on the quarry's empty floor (src/quarry-works.js)
 airport.vehicle = vehicle;
 vanasadam.vehicle = vehicle;
@@ -4563,7 +4567,7 @@ function keyAction( a ) {
 	else if ( a === 'drone' ) { if ( ! zooTrain.riding ) droneKey(); }
 	else if ( a === 'reset' ) { if ( zooTrain.riding ) { zooAct(); return; } rewind(); achEv( 'reset' ); }
 	else if ( ( a === 'horn' || a === 'hop' || a === 'airhorn' ) && ! zooTrain.riding && rescue.key( a ) ) { if ( a !== 'hop' ) achEv( 'horn' ); }
-	else if ( a === 'horn' ) { if ( zooTrain.riding ) { zooTrain.whistle(); return; } audio.horn(); achEv( 'horn' ); concert.cheer(); }
+	else if ( a === 'horn' ) { if ( zooTrain.riding ) { zooTrain.whistle(); return; } audio.horn(); achEv( 'horn' ); concert.cheer(); kiik.cheer(); }
 	else if ( a === 'seat0' ) { if ( cockpitView() ) { S.seat[ car.id ] = [ 0, 0 ]; store.set( 'seat', S.seat ); toast( t( 'Iste algasendis' ) ); } }
 	else if ( a === 'fps' ) $( 'fps' ).style.display = $( 'fps' ).style.display === 'none' ? 'block' : 'none';
 	else if ( a === 'map' ) openMap();
@@ -5012,7 +5016,7 @@ function setProgress( el, f, dur ) {
 let gigSong = null, gigTick = 0;
 function gigPlayer() {
 
-	const song = started && ! inMenu && concert.k > ( gigSong ? 0.35 : 0.5 ) ? concert.now.song : null;
+	const song = started && ! inMenu && gigAt().k > ( gigSong ? 0.35 : 0.5 ) ? gigAt().now.song : null;
 	if ( song !== gigSong ) {
 
 		const left = gigSong && ! song;
@@ -5029,7 +5033,7 @@ function gigHolds() { if ( gigSong ) toast( t( 'Laval praegu' ) + ': ' + ( TRACK
 
 function updateProgress() {
 
-	const m = audio.mel, dur = gigSong ? gigSong.dur : m && isFinite( m.duration ) ? m.duration : 0, f = dur ? Math.min( 1, ( gigSong ? concert.now.t : m.currentTime ) / dur ) : 0;
+	const m = audio.mel, dur = gigSong ? gigSong.dur : m && isFinite( m.duration ) ? m.duration : 0, f = dur ? Math.min( 1, ( gigSong ? gigAt().now.t : m.currentTime ) / dur ) : 0;
 	for ( const el of document.querySelectorAll( '[data-mp]' ) ) {
 
 		const sk = el.querySelector( '.sk' );
@@ -5266,7 +5270,7 @@ const audio = {
 		this.musicLevel();
 
 	},
-	musicTarget() { return this.muted ? 0 : S.music * 0.55 * ( 1 - concert.k ); }, // (by the concert's stage the car's own music steps back: src/concert.js)
+	musicTarget() { return this.muted ? 0 : S.music * 0.55 * ( 1 - gigAt().k ); }, // (by the concert's stage the car's own music steps back: src/concert.js)
 	// car and world (engine, tyres, crashes, horn) share one level; the music has its own
 	sfxLevel() { if ( this.ctx ) this.master.gain.setTargetAtTime( 0.9 * S.sfx, this.ctx.currentTime, 0.05 ); },
 	// cockpit view: the sound of the car from inside it (Martin, 11 Dec 2026)
@@ -6028,7 +6032,7 @@ function trySpawn( dt ) {
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
 	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z ); laane.update( 0, spawning.at.x, spawning.at.z ); landmarks.update( 0, spawning.at.x, spawning.at.z );
 	garageRamps.update( 0, spawning.at.x, spawning.at.z );
-	stuntpark.update( 0, spawning.at.x, spawning.at.z ); quarryWorks.update( 0, spawning.at.x, spawning.at.z ); concert.update( 0, spawning.at.x, spawning.at.z, { away: true } );
+	stuntpark.update( 0, spawning.at.x, spawning.at.z ); quarryWorks.update( 0, spawning.at.x, spawning.at.z ); concert.update( 0, spawning.at.x, spawning.at.z, { away: true } ); kiik.update( 0, spawning.at.x, spawning.at.z, { away: true } );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
 	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! nommeHill.pending( spawning.at.x, spawning.at.z ) && ! nommeTurg.pending( spawning.at.x, spawning.at.z ) && ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! trollipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
@@ -7626,7 +7630,8 @@ function fuelMarks( E, N, r ) {
 }
 
 // the concert at Lauluväljak for the minimap and the big map
-function gigMarks( E, N, r ) { const p = worldToEN( GIG.x, GIG.z ); return Math.hypot( p.E - E, p.N - N ) < r ? [ { E: p.E, N: p.N, done: false, name: 'Lil Pilla Palla: Pillerkaar', sub: 'Tallinna lauluväljak' } ] : []; }
+const GIGS = [ [ GIG, 'Lil Pilla Palla: Pillerkaar', 'Tallinna lauluväljak' ], [ KIIK, 'Lil Pilla Palla: Kiik', 'Vabaõhumuuseumi kiigeplats' ] ];
+function gigMarks( E, N, r ) { return GIGS.map( ( [ g, name, sub ] ) => ( { ...worldToEN( g.x, g.z ), done: false, name, sub } ) ).filter( p => Math.hypot( p.E - E, p.N - N ) < r ); }
 // the first time at the stage: the album goes into the player's own list
 function gigArrive() {
 
@@ -9227,7 +9232,7 @@ function applyDetail() {
 	roads.parked.drawR = q.parkR || Infinity; // parked cars drawn only this near on the light tiers (14 Dec 2026)
 	cityCars.max = q.cityCars;
 	smoke.setMax( q.smoke );
-	roads.parked.clear = vehicle.pos;
+	roads.parked.clear = vehicle.pos; roads.parked.extra = AUDIENCE;
 	roads.parked.keepOut = keepOutOfTheWay;
 	facades.radius = q.facR; // photos stay on the walls further out, so the change to drawn walls happens in the distance (below zero: no photos)
 	facades.sharp = ! light; // the sharpening costs four extra texture reads: the full look only
@@ -10024,7 +10029,7 @@ function frame( now ) {
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
 		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); rescue.update( dt, started && ! inMenu && ! paused && ! bench.on, car ); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
-		stuntpark.update( dt, at.x, at.z ); quarryWorks.update( dt, at.x, at.z ); concert.update( dt, at.x, at.z, { quiet: paused || mapOpen || !! photo, away: ! started || inMenu } ); gigPlayer();
+		stuntpark.update( dt, at.x, at.z ); quarryWorks.update( dt, at.x, at.z ); concert.update( dt, at.x, at.z, { quiet: paused || mapOpen || !! photo, away: ! started || inMenu } ); kiik.update( dt, at.x, at.z, { quiet: paused || mapOpen || !! photo, away: ! started || inMenu } ); gigPlayer();
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );
 
 	}
@@ -10188,7 +10193,7 @@ if ( VR_ASK ) import( './vr.js' ).then( m => {
 	window.__game.vr = vr;
 
 } );
-if ( import.meta.env.DEV ) window.__tr = { nommeHill, nommeTurg, railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { kiik, nommeHill, nommeTurg, railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks

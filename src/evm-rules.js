@@ -29,9 +29,12 @@ const at = ( x, z ) => x < X0 - 9 || x > X1 + 9 || z < Z0 - 9 || z > Z1 + 9 ? nu
 // The main gate's own axes: s along the ticket office's front from its west corner, t towards the car park (scripts/landmarks/evm.py has the same)
 const GX = - 5786.5, GZ = 646.4, UX = 0.8304, UZ = 0.5572;
 export const gateST = ( x, z ) => [ ( x - GX ) * UX + ( z - GZ ) * UZ, - ( x - GX ) * UZ + ( z - GZ ) * UX ];
+// The second pass's ground (scripts/landmarks/evm2.py, src/kiik.js): x, z, radius. The swing and its audience, the fire, the shelter in three circles, the four mills with their sails
+const FREE = [ [ - 5746.2, 22.7, 5.5 ], [ - 5747, 7.5, 10 ], [ - 5757.5, 9.2, 4 ], [ - 5737, 8.4, 4 ], [ - 5724.6, 8.2, 4.5 ], [ - 5732.5, 26.5, 3.5 ], [ - 5738.5, - 4.8, 2.2 ], [ - 5733.4, - 2.2, 2.2 ], [ - 5690, 51.5, 7.5 ], [ - 5685.3, 58.6, 7.5 ], [ - 5680.6, 65.6, 7.5 ], [ - 5767.4, 4.4, 5.5 ], [ - 6059.4, 21.4, 7 ], [ - 6054.4, 47.3, 6 ], [ - 6058.2, 75.4, 7 ] ];
 // No tree, lamp, fence panel or parked car in the gate and the ticket office, nor a tree on a path
 export function clearAt( x, z ) {
 
+	if ( x > X0 && x < X1 && z > Z0 && z < Z1 ) for ( const f of FREE ) if ( Math.hypot( x - f[ 0 ], z - f[ 1 ] ) < f[ 2 ] ) return true;
 	const L = at( x, z ); if ( ! L ) return false;
 	const s = ( x - GX ) * UX + ( z - GZ ) * UZ, t = - ( x - GX ) * UZ + ( z - GZ ) * UX;
 	if ( s > - 21.5 && s < 27 && t > - 12.5 && t < 2.2 ) return true;
