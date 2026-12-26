@@ -2089,7 +2089,7 @@ function refreshUI() {
 		$( 'ci-fig' ).innerHTML = $( 'gn-fig' ).innerHTML = carFigures( sp, en ).map( f => `<div><dt>${ t( f[ 0 ] ) }</dt><dd><b>${ f[ 1 ] }</b> ${ t( f[ 2 ] ) }${ f[ 3 ] ? `<small>${ f[ 3 ] }</small>` : '' }</dd></div>` ).join( '' );
 
 	}
-	$( 'go-sub' ).textContent = sp.name + ' | ' + t( placeName( S.place ) );
+	$( 'go-sub' ).textContent = specOf( S.car ).name + ' | ' + t( placeName( S.place ) );
 	$( 'u-sound' ).classList.toggle( 'off', S.music <= 0 && S.sfx <= 0 );
 	for ( const v of document.querySelectorAll( '[data-mp] .vl' ) ) { v.value = Math.round( S.music * 100 ); v.style.setProperty( '--p', S.music * 100 + '%' ); }
 	if ( inMenu && ( onTable() || showCar ) && ( ! showCar || showCar.id !== viewId() ) ) makeShowCar();
