@@ -98,7 +98,7 @@ function markGeo( beam ) {
 
 }
 
-export const EVENT_KINDS = [ 'circuit', 'gym', 'sprint', 'drift', 'jump', 'fb' ];
+export const EVENT_KINDS = [ 'circuit', 'gym', 'sprint', 'drift', 'jump', 'fb', 'off' ];
 
 export class Beacons {
 
@@ -161,6 +161,8 @@ export class Beacons {
 		( d.zones || [] ).forEach( ( Z, i ) => { if ( Z.start ) ev.push( { kind: 'drift', i, id: Z.id, name: Z.name, x: Z.start[ 0 ], z: Z.start[ 1 ], y: null, ids: [], act: Z.stunt ? 'Peatu ringis: freestyle, 4 minutit' : null } ); } );
 		// the ski jump (src/skijump.js): its pillar at the outrun; stopping in it puts the car on the start deck (modes.js)
 		if ( G.skijump ) { const P = G.skijump.pillar; ev.push( { kind: 'jump', i: 0, id: 'jump.nomme', name: t( 'Nõmme suusahüppemägi' ), x: P.x, z: P.z, y: null, ids: [] } ); }
+		// the 4x4 trail up Vanaka (src/offroad.js): the ring stands in its first gate; driving through starts the clock
+		ev.push( { kind: 'off', i: 0, id: 'off.vanaka', name: 'Vanaka', x: - 3170.93, z: 5033.44, y: null, ids: [ 'off.vanaka' ], act: t( KINDS.off.act ) } );
 		// car football (src/football.js): a small ring inside A. Le Coq Arena, behind the south goal line
 		if ( G.football ) { const P = G.football.pillar; ev.push( { kind: 'fb', i: 0, id: 'fb.alecoq', name: 'A. Le Coq Arena', x: P.x, z: P.z, y: P.y, ids: [], small: true, act: KINDS.fb.act } ); }
 		// the rescue mode's two homes (src/rescue.js): a small ring in the open bay; stopping in it gives a callout

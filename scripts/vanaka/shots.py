@@ -18,13 +18,15 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         pg = await b.new_page(viewport={'width': W, 'height': H}); pg.set_default_timeout(0); pg.on('pageerror', lambda e: print('PAGEERROR', e, flush=True)); pg.on('console', lambda m: print('CONSOLE', m.text[:300], flush=True) if 'vanaka' in m.text or 'offroad' in m.text else None)
-        await pg.goto('http://127.0.0.1:5173/?notrack&offroad')
+        await pg.goto('http://127.0.0.1:5173/?notrack')
         for i in range(400):
             await pg.wait_for_timeout(1000)
             if await pg.evaluate("() => { if (window.__game) window.__game.loadBudget = 400; return !!(window.__game && window.__game.world && window.__game.world.ready && !window.__game.spawning) }"): break
         for i in range(160):
             await pg.evaluate("() => window.__game.startGame()"); await pg.wait_for_timeout(1000)
             if not await pg.evaluate("() => window.__game.inMenu || !!window.__game.spawning"): break
+        await pg.evaluate("""async () => { const g = window.__game, V = await import('/src/vanaka-core.js'), a = V.GATES[0], b = V.LINE[4], c = V.LINE[7]; g.selectCar('defender'); for (let i = 0; i < 100 && (g.vehicle.spec.id !== 'defender' || !g.vanaka || g.vanaka.state !== 2); i++) { if (i === 0 || i === 30) g.vehicle.place(b[0], b[1], Math.atan2(c[0] - b[0], c[1] - b[1])); await new Promise(r => setTimeout(r, 1000)); } g.vehicle.place(b[0], b[1], Math.atan2(c[0] - b[0], c[1] - b[1])); }""")
+        if os.environ.get('CLEAN'): await pg.add_style_tag(content='body > *:not(canvas):not(#app){visibility:hidden!important} canvas:not(:first-of-type){visibility:hidden!important}')
         await pg.evaluate("t => window.__game.setTier(t, 'hand')", TIER); await pg.wait_for_timeout(20000)
         print('start', await pg.evaluate("() => { const g = window.__game, v = g.vehicle; return { car: v.spec.id, x: +v.pos.x.toFixed(1), z: +v.pos.z.toFixed(1), y: +v.pos.y.toFixed(2), yaw: +v.yaw.toFixed(2), state: g.vanaka && g.vanaka.state, masked: g.vanaka && !!g.vanaka.masked } }"), flush=True)
         for s in ST:

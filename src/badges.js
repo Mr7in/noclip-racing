@@ -71,10 +71,7 @@ export const needFor = ( id, total = 100 ) => { const u = UNLOCKS.find( x => x.i
 export const SECRET_CARS = new Set( [ 'batmobile', 'vandura', 'groupc' ] );
 let secretFound = () => false;
 export const setSecretCheck = f => { secretFound = f; };
-// Cars still on trial: seen and open only behind their flag (?offroad: the first 4x4 and its trail on Vanaka, 26 Dec 2026)
-export const TRIAL_CARS = new Set( [ 'defender' ] );
-export const OFFROAD = typeof location !== 'undefined' && /[?&]offroad\b/.test( location.search );
-export const isHidden = id => SECRET_CARS.has( id ) && ! secretFound( id ) || TRIAL_CARS.has( id ) && ! OFFROAD;
+export const isHidden = id => SECRET_CARS.has( id ) && ! secretFound( id );
 // Cars the rescue mode gives (src/rescue.js): so many callouts answered from its own station. In the mode itself everybody drives them (main.js loan)
 export const RESCUE_CARS = { scania: { site: 'fire', n: 6 }, sprinter: { site: 'med', n: 6 } };
 let rescueDone = () => 0;

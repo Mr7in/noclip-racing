@@ -3,7 +3,7 @@ import { stagger, revealed } from './reveal.js';
 import { idleStep } from './idle.js';
 import * as V from './vanaka-core.js';
 
-// The trail up Vanaka, drawn and hooked into the world (Martin, 26 Dec 2026; on trial behind ?offroad: without the flag this file is not loaded). The numbers
+// The trail up Vanaka, drawn and hooked into the world (Martin, 26 Dec 2026). The numbers
 // are src/vanaka-core.js. Four meshes: the ground in the world's own ground materials, the trail's wear over it, everything that stands in the way, the water.
 const NEAR = 420, SHOW = 520;
 const rng = s => () => ( s = ( s * 16807 ) % 2147483647 ) / 2147483647;
@@ -68,10 +68,8 @@ export class Vanaka {
 
 		const W = this.world, m = W.manifest;
 		for ( let t = 0; t < 240 && ! ( W.roads && V.GATES.every( g => W.roads.rasterAt( g[ 0 ], g[ 1 ] ) ) ); t ++ ) await new Promise( r => setTimeout( r, 250 ) );
-		await idleStep( 'vanaka', () => this.ground( m ) );
-		await idleStep( 'vanaka', () => this.wear() );
-		await idleStep( 'vanaka', () => this.things() );
-		await idleStep( 'vanaka', () => this.water() );
+		// generators: each part is its own idle step (the place constitution, article 2)
+		for ( const k of [ 'ground', 'wear', 'things', 'water' ] ) { const g = this[ k ]( m ); while ( ! ( await idleStep( 'vanaka', () => g.next() ) ).done ); }
 		stagger( this.group ); this.state = 2;
 
 	}
@@ -99,21 +97,21 @@ export class Vanaka {
 	}
 	cell( i, j ) { const k = j * V.NX + i, N = V.NONE; return V.H[ k ] !== N && V.H[ k + 1 ] !== N && V.H[ k + V.NX ] !== N && V.H[ k + V.NX + 1 ] !== N; }
 
-	ground( m ) {
+	* ground( m ) {
 
 		const tops = new Map();
-		for ( let j = 0; j < V.NZ - 1; j ++ ) for ( let i = 0; i < V.NX - 1; i ++ ) if ( this.cell( i, j ) ) {
+		for ( let j = 0; j < V.NZ - 1; j ++ ) { if ( j % 24 === 23 ) yield; for ( let i = 0; i < V.NX - 1; i ++ ) if ( this.cell( i, j ) ) {
 
 			const x = V.X0 + i, z = V.Z0 + j, key = Math.floor( ( x + 0.5 + 542000 - m.gridE ) / m.chunk ) + '_' + Math.floor( ( 6589000 - z - 0.5 - m.gridN ) / m.chunk ), a = this.node( i, j ), b = this.node( i + 1, j ), c = this.node( i + 1, j + 1 ), d = this.node( i, j + 1 );
 			let T = tops.get( key ); if ( ! T ) tops.set( key, T = [] ); T.push( x, a, z, x, d, z + 1, x + 1, c, z + 1, x, a, z, x + 1, c, z + 1, x + 1, b, z );
 
-		}
-		for ( const [ key, T ] of tops ) this.add( T, this.world.groundMat( key ) );
+		} }
+		for ( const [ key, T ] of tops ) { yield; this.add( T, this.world.groundMat( key ) ); }
 
 	}
 
 	// the trail's wear: two wheel tracks in needles, sand and mud, fading out to the sides
-	wear() {
+	* wear() {
 
 		const P = [], C = [], U = [], L = V.LINE, OFF = [ - 2.6, - 1.7, - 1.15, - 0.75, - 0.35, 0, 0.35, 0.75, 1.15, 1.7, 2.6 ], AL = [ 0, 0.35, 0.8, 1, 0.75, 0.6, 0.75, 1, 0.8, 0.35, 0 ], r = rng( 7 ), W = this.world;
 		const ink = { 8: [ 0.56, 0.45, 0.29 ], 9: [ 0.085, 0.06, 0.038 ], 13: [ 0.2, 0.135, 0.078 ], 3: [ 0.3, 0.27, 0.22 ] };
@@ -121,29 +119,34 @@ export class Vanaka {
 		const row = k => { const a = L[ Math.max( 0, k - 1 ) ], b = L[ Math.min( L.length - 1, k + 1 ) ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), nx = ( b[ 1 ] - a[ 1 ] ) / l, nz = - ( b[ 0 ] - a[ 0 ] ) / l, end = Math.min( 1, k / 4, ( L.length - 1 - k ) / 4 );
 			return OFF.map( ( o, q ) => { const x = L[ k ][ 0 ] + nx * o, z = L[ k ][ 1 ] + nz * o, s = V.surfAt( L[ k ][ 0 ], L[ k ][ 1 ] ), c = ink[ s ] || ink[ s === 10 || s === 11 ? 13 : 13 ], g = 0.86 + 0.28 * r(); return [ x, drawn( x, z ) + 0.02, z, c[ 0 ] * g, c[ 1 ] * g, c[ 2 ] * g, AL[ q ] * end * ( s === 8 ? 0.5 : 0.92 ), o, k ]; } ); };
 		let was = row( 0 );
-		for ( let k = 1; k < L.length; k ++ ) { const now = row( k ); for ( let q = 0; q + 1 < OFF.length; q ++ ) for ( const p of [ was[ q ], was[ q + 1 ], now[ q + 1 ], was[ q ], now[ q + 1 ], now[ q ] ] ) { P.push( p[ 0 ], p[ 1 ], p[ 2 ] ); C.push( p[ 3 ], p[ 4 ], p[ 5 ], p[ 6 ] ); U.push( p[ 7 ] / 2, p[ 8 ] / 2 ); } was = now; }
+		for ( let k = 1; k < L.length; k ++ ) { if ( k % 40 === 39 ) yield; const now = row( k ); for ( let q = 0; q + 1 < OFF.length; q ++ ) for ( const p of [ was[ q ], was[ q + 1 ], now[ q + 1 ], was[ q ], now[ q + 1 ], now[ q ] ] ) { P.push( p[ 0 ], p[ 1 ], p[ 2 ] ); C.push( p[ 3 ], p[ 4 ], p[ 5 ], p[ 6 ] ); U.push( p[ 7 ] / 2, p[ 8 ] / 2 ); } was = now; }
+		yield;
 		// a grain over it: needles, sand, crumbs (made here: 64 KB)
 		const n = 128, px = new Uint8Array( n * n * 4 ); for ( let k = 0; k < n * n; k ++ ) { const v = 165 + 90 * r() * ( r() > 0.25 ? 1 : 0.2 ); px[ k * 4 ] = v; px[ k * 4 + 1 ] = v; px[ k * 4 + 2 ] = v; px[ k * 4 + 3 ] = 255; }
-		const T = new THREE.DataTexture( px, n, n ); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.magFilter = THREE.LinearFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.anisotropy = 4; T.needsUpdate = true;
+		const T = new THREE.DataTexture( px, n, n ); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.magFilter = THREE.LinearFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.anisotropy = 4; T.needsUpdate = true; yield;
 		const o = this.add( P, new THREE.MeshStandardMaterial( { vertexColors: true, map: T, transparent: true, depthWrite: false, roughness: 1, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 2 } ), C );
 		o.geometry.setAttribute( 'uv', new THREE.Float32BufferAttribute( U, 2 ) );
 
 	}
 
 	// rocks, stumps, logs, roots and the gates' posts: one mesh, each exactly as big as what the wheels feel
-	things() {
+	* things() {
 
 		const P = [], C = [], r = rng( 11 ), at = ( x, z ) => this.at( x, z ) ?? this.base( x, z );
 		const tri = ( a, b, c, k ) => { P.push( ...a, ...b, ...c ); for ( const q of [ a, b, c ] ) { const g = 0.9 + 0.2 * r(); C.push( k[ 0 ] * g, k[ 1 ] * g, k[ 2 ] * g ); } };
 		const quad = ( a, b, c, d, k ) => { tri( a, b, c, k ); tri( a, c, d, k ); };
 		const ico = new THREE.IcosahedronGeometry( 1, 2 ).attributes.position;
+		let nr = 0;
 		for ( const [ x, z, a, b, h, yaw ] of V.ROCKS ) {
+
+			if ( ++ nr % 6 === 0 ) yield;
 
 			const y = at( x, z ), c = Math.cos( yaw ), s = Math.sin( yaw ), k = 0.2 + 0.09 * r(), col = [ k * 1.04, k, k * 0.92 ], f1 = r() * 6, f2 = r() * 6;
 			const v = q => { let X = ico.getX( q ), Y = ico.getY( q ), Z = ico.getZ( q ); const e = 1 + 0.05 * Math.sin( X * 5 + f1 ) * Math.cos( Z * 4 + f2 ) + 0.035 * Math.sin( Y * 9 + f2 ); X *= a * e; Z *= b * e; return [ x + X * c - Z * s, y + Y * h * e - ( Y < 0 ? 0.1 : 0 ), z + X * s + Z * c ]; };
 			for ( let q = 0; q < ico.count; q += 3 ) { const A = v( q ), Bq = v( q + 1 ), Cq = v( q + 2 ); if ( Math.max( A[ 1 ], Bq[ 1 ], Cq[ 1 ] ) > y - 0.12 ) tri( A, Bq, Cq, ( A[ 1 ] + Bq[ 1 ] + Cq[ 1 ] ) / 3 > y + h * 0.72 && r() > 0.45 ? [ 0.09, 0.115, 0.04 ] : col ); } // (moss on some of the tops)
 
 		}
+		yield;
 		const BARK = [ 0.125, 0.082, 0.052 ], CUT = [ 0.52, 0.38, 0.21 ], ring = ( x, y, z, R, n, f = 0 ) => Array.from( { length: n }, ( _, q ) => { const a = q / n * 2 * Math.PI, e = R * ( 1 + f * Math.sin( q * 2.4 ) ); return [ x + Math.cos( a ) * e, y, z + Math.sin( a ) * e ]; } );
 		for ( const [ x, z, R, h ] of V.STUMPS ) {
 
@@ -156,8 +159,10 @@ export class Vanaka {
 			for ( let i = 0; i + 1 < rows.length; i ++ ) for ( let q = 0; q < n; q ++ ) { const w = ( q + 1 ) % n; quad( rows[ i ][ q ], rows[ i ][ w ], rows[ i + 1 ][ w ], rows[ i + 1 ][ q ], k ); }
 			if ( ends ) for ( const [ R0, p, sg ] of [ [ rows[ 0 ], pts[ 0 ], 1 ], [ rows.at( - 1 ), pts.at( - 1 ), - 1 ] ] ) for ( let q = 0; q < n; q ++ ) { const w = ( q + 1 ) % n; sg > 0 ? tri( R0[ w ], R0[ q ], p, CUT ) : tri( R0[ q ], R0[ w ], p, CUT ); }
 		};
+		yield;
 		for ( const [ ax, az, bx, bz, R ] of V.LOGS ) { const ya = V.own( ax, az )?.y ?? at( ax, az ), yb = V.own( bx, bz )?.y ?? at( bx, bz ); bar( [ 0, 0.25, 0.5, 0.75, 1 ].map( t => { const x = ax + ( bx - ax ) * t, z = az + ( bz - az ) * t; return [ x, Math.max( at( x, z ) - R, ya + ( yb - ya ) * t ) + R * 0.85, z ]; } ), R, 12, BARK, true ); }
-		for ( const [ ax, az, bx, bz, R ] of V.ROOTS ) { const n = Math.max( 2, Math.ceil( Math.hypot( bx - ax, bz - az ) / 0.45 ) ); bar( Array.from( { length: n + 1 }, ( _, q ) => { const t = q / n, x = ax + ( bx - ax ) * t, z = az + ( bz - az ) * t; return [ x, at( x, z ) + R * 0.55, z ]; } ), R, 7, [ 0.17, 0.115, 0.075 ] ); }
+		for ( const [ ax, az, bx, bz, R ] of V.ROOTS ) { if ( ++ nr % 10 === 0 ) yield; const n = Math.max( 2, Math.ceil( Math.hypot( bx - ax, bz - az ) / 0.45 ) ); bar( Array.from( { length: n + 1 }, ( _, q ) => { const t = q / n, x = ax + ( bx - ax ) * t, z = az + ( bz - az ) * t; return [ x, at( x, z ) + R * 0.55, z ]; } ), R, 7, [ 0.17, 0.115, 0.075 ] ); }
+		yield;
 		// the gates: two posts with a red and white head either side of the way
 		for ( const [ x, z, tx, tz ] of V.GATES ) for ( const sg of [ - 1, 1 ] ) {
 
@@ -165,15 +170,17 @@ export class Vanaka {
 			for ( const [ y0, y1, k ] of [ [ - 0.3, 0.7, [ 0.3, 0.2, 0.11 ] ], [ 0.7, 0.86, [ 0.62, 0.05, 0.04 ] ], [ 0.86, 1.02, [ 0.85, 0.85, 0.82 ] ], [ 1.02, 1.18, [ 0.62, 0.05, 0.04 ] ] ] ) bar( [ [ px, y + y0, pz + 0.0001 ], [ px + 0.0001, y + y1, pz ] ], 0.055, 8, k );
 
 		}
+		yield;
 		this.add( P, new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true } ), C, true );
 
 	}
 
-	water() {
+	* water() {
 
 		const P = [], lv = V.POOL.lv, [ cx, cz ] = V.POOL_AT;
 		for ( let x = Math.floor( cx - 14 ); x < cx + 14; x ++ ) for ( let z = Math.floor( cz - 14 ); z < cz + 14; z ++ ) { let wet = false; for ( const [ a, b ] of [ [ 0, 0 ], [ 1, 0 ], [ 0, 1 ], [ 1, 1 ], [ 0.5, 0.5 ] ] ) if ( V.pool( x + a, z + b ) !== null ) wet = true; if ( wet ) P.push( x, lv, z, x, lv, z + 1, x + 1, lv, z + 1, x, lv, z, x + 1, lv, z + 1, x + 1, lv, z ); }
-		this.pond = this.add( P, new THREE.MeshStandardMaterial( { color: 0x68685a, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.84, envMapIntensity: 1.8, normalMap: this.ripple(), normalScale: new THREE.Vector2( 0.12, 0.12 ) } ) ); this.pond.renderOrder = 2;
+		yield; const waves = this.ripple(); yield;
+		this.pond = this.add( P, new THREE.MeshStandardMaterial( { color: 0x68685a, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.84, envMapIntensity: 1.8, normalMap: waves, normalScale: new THREE.Vector2( 0.12, 0.12 ) } ) ); this.pond.renderOrder = 2;
 		this.pond.geometry.setAttribute( 'uv', new THREE.Float32BufferAttribute( P.flatMap( ( v, k ) => k % 3 === 0 ? [ v / 6.5, P[ k + 2 ] / 6.5 ] : [] ), 2 ) );
 
 	}

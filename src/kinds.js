@@ -13,6 +13,7 @@ export const KINDS = {
 	drone: { col: '#7fe3ff', name: 'Droon', act: '' }, // pale cyan like its screen; no pillar: T, the pause menu or the menu (src/drone.js)
 	view: { col: '#3b9dff', name: 'Vaatekoht', act: 'Peatu ringi keskel' },
 	jump: { col: '#f4f7fb', name: 'Hüpe', act: 'Peatu ringis: auto viiakse torni tippu' }, // white: the ski jump (src/skijump.js)
+	off: { col: '#c98d4b', name: 'Maastik', act: 'Maasturiga läbi värava: kell läheb käima' }, // sand brown: the 4x4 trails (src/offroad.js)
 	fb: { col: '#c8f03c', name: 'Jalgpall', act: 'Peatu ringis: 2 minutit, löö väravaid' }, // lime: car football in A. Le Coq Arena (src/football.js)
 	fuel: { col: '#ffc400', name: 'Tankla', act: 'Peatu katuse all' },
 	charge: { col: '#22e07a', name: 'Laadija', act: 'Peatu laadimiskohal elektriautoga' }, // green square with a bolt (map.js drawPoi; was pale mint, 21 Dec 2026): EV chargers (src/charge-stations.js)
@@ -37,6 +38,7 @@ const P = {
 	fire: '<path d="M25 5c2 8 11 11 11 22a12 12 0 0 1-24 0c0-6 4-8 5-13 3 2 4 4 4 7 3-4 5-9 4-16z"/><path d="M24 39c-4 0-5-3-5-5 0-3 3-4 5-8 2 4 5 5 5 8 0 2-1 5-5 5z"/>',
 	med: '<path d="M5 14h24v20H5zM29 20h7l7 7v7H29M17 18v10M12 23h10"/><circle cx="13" cy="37" r="3.5"/><circle cx="36" cy="37" r="3.5"/>',
 	circuit: '<path d="M10 34C5 24 12 10 24 10s15 4 14 12-8 6-8 12 8 6 8 6"/>',
+	off: '<path d="M4 38c6 0 7-9 13-9s6 5 11 5 8-14 16-14"/><circle cx="15" cy="18" r="8"/><circle cx="15" cy="18" r="2.4"/>',
 	drag: '<path d="M16 5h16v38H16z"/><circle cx="24" cy="13" r="3.6"/><circle cx="24" cy="24" r="3.6"/><circle cx="24" cy="35" r="3.6"/>',
 	drone: '<rect x="18" y="19" width="12" height="10" rx="2"/><path d="M18 21L11 14M30 21l7-7M18 27l-7 7M30 27l7 7"/><circle cx="10" cy="13" r="5"/><circle cx="38" cy="13" r="5"/><circle cx="10" cy="35" r="5"/><circle cx="38" cy="35" r="5"/>',
 	sprint: '<circle cx="10" cy="36" r="4"/><circle cx="38" cy="12" r="4"/><path d="M13 33Q30 30 24 24T35 15" stroke-dasharray="4 3.5"/>',
