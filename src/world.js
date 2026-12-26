@@ -19,6 +19,7 @@ import DECK_CUTS from './deckcuts-data.json'; // map buildings that stand up thr
 import { cutMesh, boxBounds, passageCaps, splitPassages, inPrism } from './passages.js';
 import { CUT as KRISTIINE_CUT } from './fuel-kristiine.js';
 import { CUTS as MALL_CUTS } from './malls.js';
+import OWN from './photo-own.json'; // whole houses of the map that the game draws itself (scripts/facades/doubles.mjs)
 import { STATION_CUTS } from './fuel-stations.js';
 import { WASH_CUTS, washLane } from './wash.js';
 import { CUTS as LV_CUTS } from './lauluvaljak.js';
@@ -1312,6 +1313,8 @@ export class World {
 		}
 
 		let P = pos, UV = uv, BT = bt, I = idx.subarray( 0, ni );
+		const own = OWN.block[ Math.round( ( c.e0 - this.manifest.gridE ) / this.manifest.chunk ) + '_' + Math.round( ( c.n0 - this.manifest.gridN ) / this.manifest.chunk ) ];
+		if ( own ) { const K = I.slice(); let w = 0, r = 0; for ( let i = 0; i <= own.length; i += 2 ) { const e = i < own.length ? own[ i ] * 3 : I.length; K.set( I.subarray( r, e ), w ); w += e - r; r = e + own[ i + 1 ] * 3; } I = K.subarray( 0, w ); }
 		const cut = this.passageCut( { pos, attrs: [ uv, bt ], index: I } );
 		if ( cut ) {
 

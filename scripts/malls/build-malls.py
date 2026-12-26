@@ -184,9 +184,7 @@ SITES = [
 	# (only its small west wing is): its outline is traced off the lidar surface model (`poly`, game x / z).
 	dict( id = 'd-terminal', name = 'D-terminal', ids = [ 26886044, 978710326 ], sign = 'D-TERMINAL', auto = True, names = [ ( 1470, -712 ), ( 1560, -800 ) ],
 		style = dict( wall = '#d6dadd', band = '#2c3e55', accent = '#0b5ea8', glass = '#4a6a86', sign = '#0b5ea8' ) ),
-	dict( id = 'a-terminal', name = 'A-terminal', ids = [ 26904872 ], sign = 'A-TERMINAL', auto = True, names = [ ( 1196, -925 ) ],
-		poly = [ ( 1225, - 860.5 ), ( 1199.5, - 907 ), ( 1184.5, - 938 ), ( 1208, - 949.5 ), ( 1221, - 952 ), ( 1225.5, - 939 ), ( 1242.5, - 906 ), ( 1254, - 881.5 ) ],
-		style = dict( wall = '#e3e1da', band = '#3a4654', accent = '#0b5ea8', glass = '#4f6f8a', sign = '#0b5ea8' ) ),
+	# (the A-terminal is a landmark of its own since 26 Dec 2026: scripts/landmarks/terminals.py)
 	dict( id = 'kruiisiterminal', name = 'Kruiisiterminal', ids = [ 1044490747 ], sign = 'KRUIISITERMINAL', auto = True, names = [ ( 1395, -1215 ) ],
 		style = dict( wall = '#cfd3d4', band = '#33414f', accent = '#0b5ea8', glass = '#4a6c88', sign = '#0b5ea8' ) ),
 ]

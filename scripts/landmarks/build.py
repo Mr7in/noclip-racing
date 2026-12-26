@@ -13,7 +13,7 @@ class Out:
         if kind in ('tiles', 'metal') and max(r) - min(r) > 25: g = sum(r) / 3; r = tuple(int(g + (v - g) * .72) for v in r)  # (the game's own light makes these two loud)
         if np.dot(np.cross(np.subtract(b, a), np.subtract(c, a)), n) < 0: b, c = c, b  # wound to face its normal: a two-sided material turns the light over otherwise
         s.T.append((a, b, c)); s.N.append(n); s.K.append((*r, KIND[kind]))
-    def poly(s, P, n, col, kind):
+    def poly(s, P, n, col, kind='flat'):
         for i in range(1, len(P) - 1): s.tri(P[0], P[i], P[i + 1], n, col, kind)
 class LM:
     face = 0; nocut = False; spin = None
