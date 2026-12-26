@@ -5,6 +5,7 @@ import { HAZE, lift } from './pakri.js';
 import { cutMesh, passageCaps, boxBounds } from './passages.js';
 import { stagger } from './reveal.js';
 import { buildCloth } from './flags.js';
+import { IDS, FAR_AT, LITE_AT } from './skyline-data.js'; // from there on src/skyline.js draws Tallinn's marks
 export { onPiritaSild, clearAt, deckGone } from './landmarks-rules.js';
 
 // Tallinn's landmarks (Martin's list, 22 Dec 2026): the measured shape of the photo model with clean materials (limestone, plaster, tiles, sheet
@@ -62,6 +63,9 @@ const LOOK = `
 		diffuseColor.rgb *= mix( 1.0, ( 0.8 + 0.34 * lmH( vec2( floor( c ), row ) ) ) * ( 0.66 + 0.34 * smoothstep( 0.0, 0.12, fract( q.y / 0.3 ) ) ), nearby ) * ( 0.84 + 0.2 * big + 0.1 * mid );
 	} else if ( k == 13.0 ) { // weatherboards lying
 		diffuseColor.rgb *= mix( 1.0, 0.72 + 0.28 * smoothstep( 0.0, 0.14, fract( q.y / 0.17 ) ), nearby ) * ( 0.92 + 0.1 * big );
+	} else if ( k == 14.0 ) { // brick: courses near by, burnt darker here and there (the power station's chimney)
+		float row = floor( q.y / 0.085 ), c = q.x / 0.27 + 0.5 * mod( row, 2.0 ); vec2 f = vec2( fract( c ) * 0.27, fract( q.y / 0.085 ) * 0.085 );
+		diffuseColor.rgb *= mix( 1.0, ( 0.74 + 0.46 * lmH( vec2( floor( c ), row ) ) ) * ( 0.8 + 0.2 * smoothstep( 0.0, 0.012, min( f.x, f.y ) ) ), nearby ) * ( 0.84 + 0.18 * big + 0.12 * lmN( q * vec2( 0.7, 2.2 ) ) );
 	} else if ( k == 8.0 ) diffuseColor.rgb *= 0.7 + 0.35 * lmN( q * vec2( 1.1, 0.9 ) ) + 0.25 * nearby * ( lmN( q * 9.0 ) - 0.5 ); // grass and earth on a roof
 }`;
 // One material, one program for every landmark (24 Dec 2026). It was a material a landmark and a program for every height of foot (6, 12, 30, 60 m ...):
@@ -134,6 +138,7 @@ export class Landmarks {
 
 	}
 
+	shows( id ) { const d = this.by || ( this.by = new Map( this.items.map( q => [ q.id, q ] ) ) ), q = d.get( id ); return !! q && q.state === 2 && q.group.visible; }
 	pending( x, z ) { return this.items.some( d => d.state < 2 && Math.hypot( x - d.x, z - d.z ) < NEAR + d.r ); }
 
 	update( dt, x, z ) {
@@ -143,7 +148,7 @@ export class Landmarks {
 			const l = Math.hypot( x - d.x, z - d.z ) - d.r;
 			if ( d.state === 0 && l < MAKE && this.world.manifest && this.world.manifest.passages ) { d.state = 1; this.build( d ).catch( e => { console.warn( 'landmark', d.id, e ); d.tries ++; setTimeout( () => { d.state = 0; }, 4000 * d.tries ); } ); }
 			if ( d.state !== 2 ) continue;
-			d.group.visible = l < ( d.foot && ! this.lite ? FAR : this.lite ? 700 : SHOW );
+			d.group.visible = l < ( IDS.has( d.id ) ? this.lite ? LITE_AT : FAR_AT : d.foot && ! this.lite ? FAR : this.lite ? 700 : SHOW );
 			if ( d.det ) d.det.visible = l < DET[ this.lite ? 0 : 1 ];
 			if ( d.turn && d.group.visible ) { d.turn.visible = l < DET[ 1 ]; d.turn.rotation.y += dt * 2 * Math.PI / d.spin.turn; }
 

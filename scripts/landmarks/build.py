@@ -4,7 +4,7 @@
 import sys, json, math, struct, hashlib, os
 import numpy as np
 from lib import *
-KIND = dict(plaster=0, stone=1, tiles=2, metal=3, glass=4, concrete=5, slab=6, flat=7, grass=8, curtain=9, log=10, thatch=11, shingle=12, boards=13)
+KIND = dict(plaster=0, stone=1, tiles=2, metal=3, glass=4, concrete=5, slab=6, flat=7, grass=8, curtain=9, log=10, thatch=11, shingle=12, boards=13, brick=14)
 hexc = lambda h: ((h >> 16) & 255, (h >> 8) & 255, h & 255)
 class Out:
     def __init__(s): s.T = []; s.N = []; s.K = []

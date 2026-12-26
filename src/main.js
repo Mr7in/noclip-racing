@@ -8,6 +8,7 @@ import { GLINT, setGlint } from './glint.js';
 import { World, toWorld, WALL_AO, WALL_AO_OFF } from './world.js';
 import { FarCity } from './farcity.js';
 import { Horizon, HORIZON_GLSL } from './horizon.js';
+import { Skyline } from './skyline.js';
 import { CLASSES as PI_CLASSES, classOf as piClass, classRange, piBadge, stockPi } from './pi.js';
 import { Vehicle, CAR_SPECS, IDLE, ASSIST_PRESETS, DEFAULT_AID, presetOf } from './vehicle.js';
 import { loadJolt, JoltSim } from './jolt-vehicle.js';
@@ -755,7 +756,7 @@ scene.add( wall );
 // ---------- world, car ----------
 const world = new World( scene );
 // the far city beyond the loaded chunks (src/farcity.js): ground and blocks to the horizon on the upper tiers
-const horizon = new Horizon( world );
+const horizon = new Horizon( world ), skyline = new Skyline( scene ); // skyline: Oleviste, the TV tower, the chimney and the spires from kilometres away
 Object.assign( sky.material.uniforms, horizon.uniforms );
 const farCity = new FarCity( world, SKY_SUN );
 scene.add( farCity.group );
@@ -770,8 +771,10 @@ function skyTo( dt ) {
 	const far = up > 0 ? 1 / ( 1 / 4000 + ( 1 / ( F.near + ( F.far - F.near ) * 0.7 ) - 1 / 4000 ) * up ) : 4000;
 	if ( Math.abs( far - camera.far ) > 1 ) { camera.far = far; camera.updateProjectionMatrix(); }
 	horizon.update( camera, lite, dt, up > 0.5 );
+	skyline.update( camera, renderer.domElement.height, horizon.block, dt );
 
 }
+skyline.shown = id => id === 'teletorn' ? teletorn.tall.visible : landmarks.shows( id ); // a place's own model stands there
 // with the far city drawn the haze reaches further: it fades kilometres of city instead of ending the world at 1.2 km
 // (24 Dec 2026: its end from 4.6 to 9 km. The world is drawn to 4 km; the sky's own horizon goes on from there with the same haze, so nothing has to vanish first)
 const FAR_FOG = [ 320, 9000 ];

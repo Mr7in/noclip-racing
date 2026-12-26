@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
+import { Skyline } from './skyline.js';
 import { R2, COL } from './horizon-core.js';
 import PAKRI from './pakri-data.json';
 
@@ -21,13 +22,7 @@ const MOVE = 140, FADE = 0.7; // metres before a new table, seconds of the disso
 // [ E, N, top over the sea, half width, from ]: what is narrower than a 50 m cell. Nearer than `from` the game's own model stands there.
 const g = ( x, z, top, w, from = 3800 ) => [ ORIGIN_E + x, ORIGIN_N - z, top, w, from ];
 export const TOWERS = [
-	g( 434, - 511, 134, 4 ), g( 434, - 511, 70, 9 ), // Oleviste: 124 m on ground at 10 m; the tower under the spire
-	g( 151, 93, 125, 4 ), g( 151, 93, 75, 8 ), // Niguliste, 105 m
-	g( 294, - 31, 78, 3 ), // Raekoda, 64 m
-	g( - 72, 551.1, 87, 2.2 ), g( - 72, 551.1, 68, 4.3 ), g( - 78.4, 535.3, 87, 2.2 ), g( - 78.4, 535.3, 68, 4.3 ), // Kaarli kirik's two towers
-	g( - 78.9, - 34.8, 110, 2 ), g( - 78.9, - 34.8, 86, 6 ), // Toomkirik
-	g( - 44.2, 112.9, 91, 5 ), g( 305, - 146.4, 62, 1.8 ), g( 5650.6, - 1663.6, 84, 5.4 ), g( 10461.8, 8445.6, 78, 2.4 ), g( 15852.7, - 5589.3, 75, 2.6 ), // Nevski, Pühavaimu, Lasnamäe, Jüri, Maardu
-	g( 8307, - 3940, 338, 2.5 ), g( 8307, - 3940, 214, 7 ), g( 8307, - 3940, 200, 17 ), g( 8307, - 3940, 190, 6 ), // the TV tower: mast, neck, bowl
+	// (Oleviste, the other spires, the TV tower, the chimney: src/skyline.js)
 	g( - 39856.7, 5726.3, 76, 5 ), // Pakri lighthouse
 	...PAKRI.turb.map( t => g( t[ 0 ], t[ 1 ], t[ 2 ] + t[ 3 ], 2.2 ) ),
 ];
@@ -136,6 +131,7 @@ export class Horizon {
 		}
 
 		if ( m.id !== this.id ) return;
+		this.block = m.block; // how high the land stands before each of Tallinn's marks (src/skyline.js)
 		// the new table goes into the slot that is not seen, then the picture dissolves over to it
 		const b = this.to ? 0 : 1, ask = this.ask, key = b ? 'uHzB' : 'uHzA', az = ask.o.az;
 		let t = U[ key ].value;
@@ -159,7 +155,7 @@ export class Horizon {
 		if ( ! this.ready || this.wait || this.mix !== this.to ) return;
 		const eye = Math.max( 1.5, p.y );
 		if ( have && have.lite === lite && have.high === high && Math.hypot( p.x - have.x, p.z - have.z ) < MOVE && Math.abs( eye - have.eye ) < Math.max( 4, have.eye * 0.3 ) ) return;
-		this.ask = { x: p.x, z: p.z, eye, lite, high, o: { az: lite ? 2048 : 4096, grow: lite ? 0.009 : 0.006, near: lite ? high ? 540 : 650 : 900, houses: lite ? 0 : 3700, towers: high ? NEAR : TOWERS } };
+		this.ask = { x: p.x, z: p.z, eye, lite, high, o: { az: lite ? 2048 : 4096, grow: lite ? 0.009 : 0.006, near: lite ? high ? 540 : 650 : 900, houses: lite ? 0 : 3700, towers: high ? NEAR : TOWERS, marks: Skyline.ask() } };
 		this.wait = 1;
 		this.worker.postMessage( { id: ++ this.id, E: ORIGIN_E + p.x, N: ORIGIN_N - p.z, eye, o: this.ask.o } );
 

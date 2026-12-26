@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ORIGIN_E, ORIGIN_N } from './world.js';
 import { staggerAdds } from './reveal.js';
+import { cap } from './skyline-data.js';
 
 // The far city (14 Dec 2026, Martin: "in the distance there is always a light blue band, like sky, on a long straight
 // road and above all from the viewpoints; it breaks the illusion. Find out how games fake looking far").
@@ -165,6 +166,7 @@ export class FarCity {
 		const R = new Int16Array( buf, 20, n * 4 ), tone = new Uint8Array( buf, 20 + n * 8, n );
 		// the TV tower is its own model, seen from 4 km (src/teletorn-tower.js): its cells lie flat here
 		for ( let r = 0; r < n; r ++ ) if ( R[ r * 4 + 2 ] > 400 && Math.hypot( e0 + ( R[ r * 4 ] + 0.5 ) * cell - 550307, n0 + ( R[ r * 4 + 1 ] + 0.5 ) * cell - 6592940 ) < 60 ) R[ r * 4 + 2 ] = R[ r * 4 + 3 ];
+		for ( let r = 0; r < n; r ++ ) { const c = cap( e0 + ( R[ r * 4 ] + 0.5 ) * cell - ORIGIN_E, ORIGIN_N - n0 - ( R[ r * 4 + 1 ] + 0.5 ) * cell, cell ); if ( c !== null && R[ r * 4 + 2 ] > c * 10 ) R[ r * 4 + 2 ] = c * 10; } // the spires and the chimney: src/skyline.js
 		const top = new Map();
 		for ( let r = 0; r < n; r ++ ) top.set( R[ r * 4 ] * 65536 + R[ r * 4 + 1 ], R[ r * 4 + 2 ] / 10 );
 		// wall plaster tones (linear): light grey, warm white, beige, a pale yellow, panel grey

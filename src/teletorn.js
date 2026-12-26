@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { stagger } from './reveal.js';
+import { FAR_AT } from './skyline-data.js';
 import { T, buildTower, buildPlace, clearAt as placeClear } from './teletorn-tower.js';
 import { rampY as climbY, slope, onTerrace, ROOF as POD_ROOF, DECK_Y } from './teletorn-climb.js';
 import { buildRamp } from './teletorn-ramp.js'; // the tower itself, its podium and the yard round it
@@ -29,7 +30,7 @@ export class Teletorn {
 
 		const d = Math.hypot( x - MID[ 0 ], z - MID[ 1 ] );
 		if ( ! this.towered && d < SEE ) { this.towered = true; this.fine = buildTower( this.tall ); stagger( this.tall ); }
-		this.tall.visible = !! this.towered && d < SEE;
+		this.tall.visible = !! this.towered && d < FAR_AT; // further off: src/skyline.js
 		if ( this.fine ) this.fine.visible = d < 800;
 		if ( this.state === 0 && d < NEAR ) { this.state = 1; this.build().catch( e => { console.warn( 'teletorn', e ); this.state = 0; } ); }
 		this.group.visible = this.state === 2 && d < SHOW;

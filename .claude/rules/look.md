@@ -290,6 +290,7 @@ paths:
   full braking without ABS and a rear-drive donut must give all. Not looked at in the real game by anyone yet.
 
 ## The horizon in every view: the sky draws the real map (24 Dec 2026)
+- 26 Dec 2026: Oleviste, the other spires, the TV tower and the chimney are no longer in this table: src/skyline.js, places/towers.md. Pakri's lighthouse and turbines still are.
 - Martin (23 Dec): the even far city profile works in town, but by the sea and from the drone it does not. Cause: the sky shader painted roofs and
   treetops from random numbers, the same in every direction, at a fixed angle (up to 1.7 deg) over eye level: houses on the open sea, and from
   120 m a band in the air, because the drawn world ends at `camera.far` 4 km. Project doc `claude/horisont-skoop.md`.

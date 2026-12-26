@@ -46,19 +46,19 @@ def oleviste():
     W = 0xe9e2d2
     def skin(m, n, k, t):
         tower = m[0] < 416 and -525 < m[2] < -507.5
-        if tower and m[1] > 72.9: return (0x5f9a8b if n[1] < .9 else 0x4d7f73), 'metal'
+        if tower and m[1] > 72.9: return None  # the helm and what stands round it: towers.py
         if n[1] > .25: return GREY, 'metal'
         if m[1] > 48 and not tower and n[1] > -.2 and abs(n[1]) < .2 and m[0] > 441 and m[1] > 55: return 0x5b8479, 'metal'
         return (0xece7db if tower else W), 'plaster'
     L = LM('oleviste', area('oleviste'), skin, foot=40, split=(72.9,))
     g = dict(top='point', bars=(3, 5), sur=0xc9bfae, surw=.22, bar=0x8a8478, frame=0x7c766a, glass=0x2a3036)
-    for x, z in ((402.4, -510), (413.9, -510), (402.4, -522.2), (413.9, -522.2)): L.turn((x, 0, z), [(.95, 73), (.95, 75), (.7, 75.4), (0, 83.2)], 8, 0x5f9a8b, 'metal', o=L.body)
+    import towers; towers.oleviste_top(L)
     L.turn((443.2, 0, -516), [(1.05, 50), (1.05, 58.6), (1.25, 58.8), (.9, 60), (0, 65.2)], 8, [0xe9e2d2, 0xe9e2d2, 0x5b8479, 0x5b8479], ['plaster', 'plaster', 'metal', 'metal'], o=L.body); L.turn((444, 0, -495.8), [(1.5, 38), (1.5, 48.6), (1.7, 48.9), (1.1, 51), (0, 57)], 8, [0xe9e2d2, 0xe9e2d2, 0x7c6a58, 0x7c6a58], ['plaster', 'plaster', 'metal', 'metal'], o=L.body); L.ray()
     # tower: S 179: top labels -410..-400; each side five blind arches, three open; two small windows; the great west window
     for a, c in ((179, -400.3), (359, 399.4), (269, -522.7), (89, 522.3)):
         for i in (-2, -1, 0, 1, 2): L.panel(a, c + i * 2.72, 60.6, 1.85, 5.9, 0xd8d0c0, top='round', d=.04)
         for i in (-1, 0, 1): L.hole(a, c + i * 2.72, 61, 1.5, 5.1, 'round')
-        L.panel(a, [c - 4, c + 4], 66.9, 2.4, .5, 0x9fb0b0)
+        for i in (-1, 0, 1): L.panel(a, c + i * 4.1, 66.9, 1.8, 4.5, 0xd3cabb, top='point', d=.04)  # the upper row of blind arches
         L.band(a, c - 7.6, c + 7.6, 72.5, .5, .3, 0xd9d2c4, step=2)
         L.hole(a, [c - 2.2, c + 2.2], 69.7, .5, 1.1, 'round')
         L.win(a, [c - 2.3, c + 2.3], 50.1, 1, 2.4, 'round', bars=(1, 1), sur=0xd5ccbb)
@@ -70,7 +70,6 @@ def oleviste():
     L.win(359, [401, 409, 416, 423.6, 431], 21.2, 1.75, 7.6, **g); L.win(359, [437.6, 443, 451.4], 21.4, 1.7, 7.4, **g); L.win(359, 457.4, 21.4, 1.5, 7.4, **g); L.win(359, 416, 32, .8, 2.6, **{**g, 'bars': (1, 1)})
     L.win(89, [500.8, 504.8, 513.4, 520.2, 526.2, 531.8], 21.4, 1.5, 7.6, **g)
     L.pil(179, [-436.2, -428.8, -421.4, -414, -406.4, -399.4], 15.2, .9, 11.5, .75, 0xd9d0bf); L.pil(359, [405, 412.4, 427.4, 434.6], 15.2, .9, 11.5, .75, 0xd9d0bf); L.pil(89, [510, 517, 523.6, 529.3], 15.4, .8, 11.5, .7, 0xd9d0bf)
-    L.turn((408.1, 135.6, -515.8), [(.06, 0), (.04, 3.6)], 5, 0x6d5a2a, 'flat'); L.turn((408.1, 136.4, -515.8), [(0, -.35), (.35, 0), (0, .35)], 8, 0xd8a93a, 'flat'); L.bar((407.4, 138.4, -515.8), (408.8, 138.4, -515.8), .1, 0xd8a93a)
     return L
 
 def niguliste():
@@ -281,33 +280,6 @@ def lennusadam():
         if h > 14.4: L.win(359, c + r, 13.7, 2.4, h - 13.7, bars=(3, 4), glass=0x39444a, bar=0x8d9296, frame=0xcfccc2)
     L.win(359, [c - 14.4, c - 8.6, c - 2.9, c + 2.9, c + 8.6, c + 14.4], 3.5, 5.2, 4, bars=(5, 3), glass=0x335058, bar=0x9fb0b0, frame=0xcfccc2); L.band(359, c - 17.6, c + 17.6, 8, .5, .3, 0x5d4a40, 'flat', step=4)
     L.win(359, [c - 21.6, c + 21.6], 10.4, 2.8, 1.5, bars=(6, 2), glass=0x39444a, bar=0x55595a); L.win(359, [c - 21.6, c + 21.6], 5.4, 2.8, 1.5, bars=(6, 2), glass=0x39444a, bar=0x55595a)
-    return L
-
-def baltijaam():
-    def skin(m, n, k, t):
-        if n[1] > .25: return 0x7d7c80, 'concrete'
-        return 0xd9d5c9, 'plaster'
-    L = LM('baltijaam', area('baltijaam'), skin, frac=.4); w = dict(bars=(1, 5), glass=0x2f3a42, bar=0x9a978e, frame=0x4c5052)
-    L.win(213, rng(-77.6, -17.4, 26), 21.4, 1.4, 5.5, **w); L.band(213, -80, -14.8, 28.3, .5, .25, 0xe6e2d6, step=8)
-    L.win(213, [v for v in rng(-78, -8, 15)], 16.4, 4, 3, bars=(3, 1), glass=0x2b3438, bar=0x777a7a, frame=0x55595a)
-    # the street side: a wide glazed recess under a plain band with small square vents
-    L.panel(33, 47, 16.8, 45.4, 8.3, 0x4a5d68, 'curtain', d=.08); L.panel(33, 75, 16.8, 9.6, 8.3, 0x4a5d68, 'curtain', d=.08); L.band(33, 24.2, 80, 25.1, .3, .5, 0xe6e2d6, step=8); L.band(33, 24.2, 69.8, 20.6, .35, .3, 0xb9b6ac, step=8); L.pil(33, [24.3, 69.9, 79.9], 15.8, .5, 9.4, .5, 0xd9d5c9)
-    L.hole(33, rng(27.8, 75.4, 11), 26.3, .45, .8, 'flat', col=0x6e6d68)
-    L.win(123, [382.6, 384.4, 387.7, 389.5, 392.7, 394.4, 397.4, 399.2], 21.6, .75, 5.4, **w); L.win(303, [-398.8, -397, -395.2, -391, -389.1, -387.2, -383, -381, -379.2], 21.6, .75, 5.2, **w)
-    L.hole(123, [382.6, 384.4, 387.7, 389.5, 393], 16.9, .9, 2, 'flat', col=0x4b4238)
-    F = L.at(123, 378.4, 26.2)
-    for i in range(12): q = i / 6 * math.pi; x, y = 1.05 * math.sin(q), 1.05 * math.cos(q); L.flatpoly(F, [(x * .78 - y * .06, y * .78 + x * .06), (x * .78 + y * .06, y * .78 - x * .06), (x + y * .06, y - x * .06), (x - y * .06, y + x * .06)], .08, 0x3c4042)
-    L.flatpoly(F, [(-.05, -.15), (.05, -.15), (.05, .8), (-.05, .8)], .1, 0x3c4042); L.flatpoly(F, [(-.15, -.05), (.6, -.05), (.6, .05), (-.15, .05)], .1, 0x3c4042)
-    L.text(123, 387.5, 19.2, .8, 'BALTI JAAM', 0x2e4a3f, d=.16)
-    return L
-
-def pavil():
-    def skin(m, n, k, t):
-        if n[1] > .25: return (0xdfe1de, 'metal') if m[1] > 21.6 else (0x8f8e8d, 'concrete')
-        return (0x4c626d, 'curtain') if m[1] > 21.2 and n[1] > -.2 else (0xcfcbc0, 'plaster')
-    L = LM('pavil', area('pavil'), skin, frac=.4); w = dict(bars=(4, 1), glass=0x33434b, bar=0x8d9296, frame=0x6c7275)
-    L.win(123, rng(398, 436, 9), 16.6, 4, 3, **w); L.win(33, rng(105.6, 122.6, 5) if 0 else [], 16.6, 4, 3, **w); L.win(213, [-137.2, -133, -128.8, -124.8], 16.6, 3.8, 3, **w)
-    for a, s0, s1 in ((123, 395, 453), (213, -146, -103.5), (303, -453, -394), (33, 103.5, 146)): L.band(a, s0 + 1, s1 - 1, 20.2, .5, .3, 0xe6e4dc, step=.8)
     return L
 
 def patarei():
@@ -581,19 +553,19 @@ def teekond():
             for x, z, y, s_ in ((*r[0], -1), (*r[-1], 1)): L.body.poly([np.array(p, float) for p in ((x, 2 if x < 4040 else 8, z + off), (x, 2 if x < 4040 else 8, z + off + .45), (x, y, z + off + .45), (x, y, z + off))], np.array([s_, 0, 0.]), B, 'slab')
     return L
 
-ALL = dict(raekoda=raekoda, oleviste=oleviste, niguliste=niguliste, toompea=toompea, margareeta=margareeta, kadriorg=kadriorg, kumu=kumu, estonia=estonia, lennusadam=lennusadam, baltijaam=baltijaam, pavil=pavil, patarei=patarei, glehn=glehn, bussijaam=bussijaam, tornimae=tornimae, raamat=raamat, linnahall=linnahall, purje=purje, klooster=klooster, keilajoa=keilajoa, loomaaed=loomaaed)
+ALL = dict(raekoda=raekoda, oleviste=oleviste, niguliste=niguliste, toompea=toompea, margareeta=margareeta, kadriorg=kadriorg, kumu=kumu, estonia=estonia, lennusadam=lennusadam, patarei=patarei, glehn=glehn, bussijaam=bussijaam, tornimae=tornimae, raamat=raamat, linnahall=linnahall, purje=purje, klooster=klooster, keilajoa=keilajoa, loomaaed=loomaaed)
 ALL['piritasild'] = piritasild
 ALL['keilajogi'] = keilajogi
 ALL['obelisk'] = obelisk
 ALL['teekond'] = teekond
-import song, town2, town3, town4, churches, evm
+import song, town2, town3, town4, churches, evm, towers, station
 ALL['laululava'] = song.stage
 ALL['tuletorn'] = song.firetower
 ALL['raaditorn'] = song.radiotower
 ALL['vaanasild'] = song.vaana
 ALL['ripp1'] = lambda: rippsild('ripp1', (-25468, 4571), (-25460, 4602), 10.72, 10.24, .42)  # on the map's own decks
 ALL['ripp2'] = lambda: rippsild('ripp2', (-25199, 4874), (-25205.5, 4897.5), 21.47, 21.33, 0)
-ALL.update(town2.ALL); ALL.update(town3.ALL); ALL.update(town4.ALL); ALL.update(churches.ALL); ALL.update(evm.ALL)
+ALL.update(town2.ALL); ALL.update(town3.ALL); ALL.update(town4.ALL); ALL.update(churches.ALL); ALL.update(evm.ALL); ALL.update(towers.ALL); ALL.update(station.ALL)
 import nomme
 ALL['nommesild'] = nomme.bridge
 ALL['glehnkuju'] = nomme.memorial

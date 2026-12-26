@@ -40,9 +40,16 @@ def perroonid():
         # lamps: a dark mast with two arms of light across the platform, every 9.7 m; benches, a bin and the platform's number between them
         tm = (t0 + t1) / 2; k = 0; s = s0 + 5
         while s < s1 - 3:
-            y = h0; BJ.box(o, s - .16, s + .16, tm - .16, tm + .16, y, y + .9, POST, 'metal', skip='bt'); BJ.box(q, s - .09, s + .09, tm - .11, tm + .11, y + .9, y + 4.5, POST, 'metal', skip='b')
+            # a broad steel mast that leans out over its foot and back again, by turns to one side and the other, two arms of light on it (photographs, 26 Dec 2026)
+            y = h0; w = 1 if k % 2 else -1; C = [(.62, .0, .34), (.52, .9, .3), (.3, 2.3, .26), (.02, 3.7, .22), (-.12, 4.45, .2)]
+            BJ.box(o, s - .2, s + .2, tm + w * .62 - .28, tm + w * .62 + .28, y, y + .5, POST, 'metal', skip='b')
+            for (a, h, b), (a1, h1, b1) in zip(C, C[1:]):
+                A = [(tm + w * a - b / 2, h), (tm + w * a + b / 2, h), (tm + w * a1 + b1 / 2, h1), (tm + w * a1 - b1 / 2, h1)]
+                for e, m in ((-.09, -BJ.u), (.09, BJ.u)): q.poly([BJ(s + e, t, y + v) for t, v in A], m, POST, 'metal')
+                for (t, v), (t1, v1), m in ((A[0], A[3], -BJ.n), (A[1], A[2], BJ.n)): q.poly([BJ(s - .09, t, y + v), BJ(s + .09, t, y + v), BJ(s + .09, t1, y + v1), BJ(s - .09, t1, y + v1)], m, POST, 'metal')
+            m = tm - w * .12
             for g in (-1, 1):
-                L.bar(BJ(s, tm, y + 4.3), BJ(s, tm + g * 1.9, y + 4.85), .1, POST, 'metal', q); q.poly([BJ(s - .12, tm + g * .5, y + 4.42), BJ(s + .12, tm + g * .5, y + 4.42), BJ(s + .12, tm + g * 1.9, y + 4.78), BJ(s - .12, tm + g * 1.9, y + 4.78)], -UP, 0xf3f4ee, 'flat')
+                L.bar(BJ(s, m, y + 4.4), BJ(s, m + g * 2.15, y + 4.75), .13, 0xc4c8c9, 'metal', q); q.poly([BJ(s - .1, m + g * .4, y + 4.36), BJ(s + .1, m + g * .4, y + 4.36), BJ(s + .1, m + g * 2.1, y + 4.66), BJ(s - .1, m + g * 2.1, y + 4.66)], -UP, 0xf8f9f4, 'flat')
             if k % 3 == 1:
                 BJ.box(o, s + 3.6, s + 5.6, tm - .25, tm + .25, y + .38, y + .46, 0x8a6a45, 'flat'); BJ.box(q, s + 3.6, s + 5.6, tm - .03, tm + .03, y + .46, y + .85, 0x8a6a45, 'flat')
                 for a in (3.8, 5.3): BJ.box(q, s + a, s + a + .08, tm - .2, tm + .2, y, y + .4, DK, 'metal')
@@ -72,10 +79,7 @@ def perroonid():
         for h in (20.15, 21.3): BJ.box(q, a, min(s, 66 if t < -411 else s), t - .012, t + .012, h, h + .024, 0x3b3f42, 'flat', skip='ew')
         for p in (-150, -104, -52, 8, 66):
             if a <= p <= s: L.bar(BJ(p, t, 21.6), BJ(p, t, 20.17), .04, 0x5a6064, 'metal', q)
-    # TALLINN on the edge of the hall's canopy, read from the trains
-    BJ.box(o, 8.7, 17.4, -410.3, -391.4, 19.5, 20.3, 0xb9bcba, 'metal', top=(0x6a6e70, 'metal'))
-    for t in (-409.6, -403.5, -397.7, -392): BJ.box(o, 9.3, 9.65, t - .17, t + .17, 14.5, 19.5, 0x8d9396, 'metal', skip='bt')
-    for i, c in enumerate('TALLINN'): BJ.text(q, 8.9, -409 + 2.02 * i, 20.42, c, 1.5, 0x25292d, 'w')
+    # (the canopy and the name TALLINN, on the roof's edge and not on the canopy: station.py)
     return L
 def bus_front(L):
     # Tallinna bussijaam's own front, the hollow curve to the north-east: grey perforated sheets, two rows of windows in pairs, the orange name with the cube on the roof's edge, the slanting canopy over a glazed way in, orange at the corner
