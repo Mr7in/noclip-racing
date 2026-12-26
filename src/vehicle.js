@@ -403,6 +403,16 @@ export class Vehicle {
 			// trees: big enough hit knocks them over, otherwise they act like a post
 			for ( const tr of this.trees || [] ) {
 
+				// a trail's rock, stump or log (src/vanaka-core.js): it stops what is lower than its top, 15 cm over the ground under a road car's sill. A car on the
+				// detailed wheel contact meets them with its tyres and its floor instead
+				if ( tr.rock ) {
+
+					if ( this.spec.tyre || c.y - this.pos.y > 0.3 || c.y - 0.42 > tr.y + tr.h || c.y < tr.y - 1 ) continue;
+					const dx = c.x - tr.x, dz = c.z - tr.z, d = Math.hypot( dx, dz ); if ( d >= 0.32 + tr.r || d < 1e-4 ) continue;
+					this._kind = tr.kind; this.resolve( c, new V3( dx / d, 0, dz / d ), 0.32 + tr.r - d, 0.1, 0.3 );
+					continue;
+
+				}
 				if ( c.y > tr.y + tr.h || c.y < tr.y - 1 ) continue;
 				const dx = c.x - tr.x, dz = c.z - tr.z, d = Math.hypot( dx, dz ), min = 0.6 + tr.r;
 				if ( d >= min || d < 1e-4 ) continue;
