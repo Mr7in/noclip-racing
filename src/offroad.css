@@ -11,3 +11,9 @@
 #ofr i.on { background: #f0b429; color: #14110a; }
 #ofr .c { min-width: 92px; display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; }
 #ofr .c b { font-size: 22px; }
+#ofr i { white-space: nowrap; }
+/* a phone lying down: the pedals and the dial have the bottom, so the panel is small and at the top */
+@media ( max-height: 500px ) {
+	#ofr { bottom: auto; top: max( 6px, env( safe-area-inset-top ) ); padding: 4px 8px; gap: 8px; font-size: 11px; }
+	#ofr .v { min-width: 58px; } #ofr .v b { font-size: 18px; } #ofr .c { min-width: 62px; } #ofr .c b { font-size: 16px; } #ofr .t { gap: 3px; } #ofr i { padding: 1px 5px; }
+}
