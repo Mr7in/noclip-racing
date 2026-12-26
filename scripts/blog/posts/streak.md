@@ -41,6 +41,22 @@ Day seven is a Lancia Stratos HF: a doorstop with a Ferrari V6 behind the seats,
 
 ## And the question marks?
 
-Days 14, 21 and 30 just say "?". That looks mysterious. It isn't. We went through eleven models for this row, liked two, and haven't found the other three yet. If you get to day 14 before we do, the car is yours the day it arrives.
+When this post went up, days 14, 21 and 30 just said "?". That looked mysterious. It wasn't. We'd gone through eleven models, liked two, and didn't have the other three yet.
+
+That lasted a few hours (see the end).
 
 There's more we're not sure about. We drew the dashboards and steering wheels of both cars without photographs to check against. The engines come from our [own engine model](/blog/engine-sound), set up as a straight six and a V6, and nobody has held them up against the real thing yet. If you own a Stratos, we have questions.
+
+## Later the same day: no more question marks
+
+We went back and looked again, this time only at models whose makers built them themselves and let everyone use them.
+
+Day 14 is a Mazda RX-7. No pistons. Two spinning triangles and two turbos. Our engine model had never met a rotary, so we had to teach it that every rotor fires once a turn.
+
+Day 21 is a proper GT3 track car. It isn't a Porsche or a Ferrari, because it isn't anything: its maker made it up, and we like it more for that.
+
+![The day 21 car. Not road legal, we assume.](streak-gt3)
+
+And day 30 is a Ford GT40 Mk II, the car that went to Le Mans in 1966 and came first, second and third. The model has 3.15 million triangles. Ours has about 170,000, and we'd like you to look at it from across the street first.
+
+![Day thirty. Still dirty from the race.](streak-gt40)
