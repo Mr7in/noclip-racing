@@ -50,6 +50,18 @@ const LOOK = `
 	} else if ( k == 6.0 ) { // cut stone slabs
 		float row = floor( q.y / 0.6 ), c = q.x / 1.2 + 0.5 * mod( row, 2.0 ); vec2 f = vec2( fract( c ) * 1.2, fract( q.y / 0.6 ) * 0.6 );
 		diffuseColor.rgb *= mix( 1.0, ( 0.92 + 0.12 * lmH( vec2( floor( c ), row ) ) ) * ( 0.86 + 0.14 * smoothstep( 0.0, 0.03, min( f.x, f.y ) ) ), nearby ) * ( 0.92 + 0.1 * big );
+	} else if ( k == 10.0 ) { // round logs, notched one over the other, grey with age (the Open Air Museum's farms, 26 Dec 2026)
+		float row = floor( q.y / 0.26 ), f = fract( q.y / 0.26 ), g = lmH( vec2( row, 5.0 ) );
+		diffuseColor.rgb *= mix( 1.0, ( 0.42 + 0.68 * sin( f * 3.1416 ) ) * ( 0.88 + 0.24 * g ), nearby ) * ( 0.84 + 0.22 * lmN( vec2( q.x * 0.5, row * 3.7 ) ) + 0.1 * mid );
+	} else if ( k == 11.0 ) { // thatch: reed in courses, streaked down the slope, moss low down
+		float fall = lmN( vec2( q.x * 9.0, q.y * 0.7 ) ), lay = fract( q.y / 0.55 + 0.25 * lmN( q * vec2( 0.8, 0.3 ) ) );
+		diffuseColor.rgb *= ( 0.74 + 0.3 * big + 0.16 * mid ) * mix( 1.0, 0.8 + 0.3 * fall, nearby ) * mix( 1.0, 0.84 + 0.16 * smoothstep( 0.0, 0.3, lay ), nearby );
+		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.13, 0.17, 0.06 ), 0.4 * smoothstep( 0.52, 0.8, big ) );
+	} else if ( k == 12.0 ) { // split shingles, laid over each other
+		float row = floor( q.y / 0.3 ), c = q.x / 0.13 + lmH( vec2( row, 2.0 ) ) * 9.0;
+		diffuseColor.rgb *= mix( 1.0, ( 0.8 + 0.34 * lmH( vec2( floor( c ), row ) ) ) * ( 0.66 + 0.34 * smoothstep( 0.0, 0.12, fract( q.y / 0.3 ) ) ), nearby ) * ( 0.84 + 0.2 * big + 0.1 * mid );
+	} else if ( k == 13.0 ) { // weatherboards lying
+		diffuseColor.rgb *= mix( 1.0, 0.72 + 0.28 * smoothstep( 0.0, 0.14, fract( q.y / 0.17 ) ), nearby ) * ( 0.92 + 0.1 * big );
 	} else if ( k == 8.0 ) diffuseColor.rgb *= 0.7 + 0.35 * lmN( q * vec2( 1.1, 0.9 ) ) + 0.25 * nearby * ( lmN( q * 9.0 ) - 0.5 ); // grass and earth on a roof
 }`;
 // One material, one program for every landmark (24 Dec 2026). It was a material a landmark and a program for every height of foot (6, 12, 30, 60 m ...):

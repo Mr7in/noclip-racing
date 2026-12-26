@@ -59,6 +59,7 @@ export const STYLES = [
 	[ '#ffffff', '#3d7a2e', '#3d7a2e' ], // 41 florist
 ];
 
+import { gateST } from './evm-rules.js';
 export class ShopSigns {
 
 	constructor( world, scene ) {
@@ -69,6 +70,7 @@ export class ShopSigns {
 		fetch( './shopsigns.json' ).then( r => r.ok ? r.json() : [] ).then( d => {
 
 			d = d.filter( s => ! WORKSHOPS.some( w => Math.hypot( s[ 0 ] - w.x, s[ 1 ] - w.z ) < 8 ) && ! inMarket( s[ 0 ], s[ 1 ], 8 ) ); // Nõmme turg has its own plain boards (nomme-turg.js); a workshop's door carries its own board (workshops.js)
+			d = d.filter( s => { if ( Math.abs( s[ 0 ] + 5780 ) > 60 ) return true; const [ a, b ] = gateST( s[ 0 ], s[ 1 ] ); return ! ( a > - 25 && a < 30 && b > - 14 && b < 6 ); } ); // the Open Air Museum's gate has its own letters (scripts/landmarks/evm.py)
 
 			for ( const s of d ) { const k = Math.floor( s[ 0 ] / CELL ) + '_' + Math.floor( s[ 1 ] / CELL ); let c = this.cells.get( k ); if ( ! c ) this.cells.set( k, c = { k, x: ( Math.floor( s[ 0 ] / CELL ) + 0.5 ) * CELL, z: ( Math.floor( s[ 1 ] / CELL ) + 0.5 ) * CELL, list: [], mesh: null, tries: 0, next: 0 } ); c.list.push( s ); }
 

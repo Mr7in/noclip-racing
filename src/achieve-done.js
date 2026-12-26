@@ -227,6 +227,11 @@ const TXT = `
 222|päev Glehni, silla ja turuga~päeva Glehni, silla ja turuga|day with Glehn, the bridge and the market~days with Glehn, the bridge and the market
 223|driftiring ümber purskkaevu~driftiringi ümber purskkaevu|drift lap round the fountain~drift laps round the fountain
 224|turu tellimus kohale viidud~turu tellimust kohale viidud|market order delivered~market orders delivered
+225|muuseumi teedel|on the museum's paths
+226|talu ja tuulikut~talu ja tuulikut|old house visited~old houses visited
+227|järjest hobuse tempos|in one go at a horse's pace
+228|palkmaja proovitud~palkmaja proovitud|log house tested~log houses tested
+229|tiir Kaera-Jaani~tiiru Kaera-Jaani|turn of Kaera-Jaan~turns of Kaera-Jaan
 `;
 
 export const DONE = new Map( TXT.trim().split( '\n' ).map( l => { const [ n, et, en ] = l.split( '|' ); return [ + n, { et, en } ]; } ) );

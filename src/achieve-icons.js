@@ -313,6 +313,11 @@ const I = [ '',
 	p( 'M4 30c10-12 30-12 40 0M4 36h40M12 36V25M24 36V21M36 36V25' ) + p( 'M12 36l-4 8M36 36l4 8' ), // 222: the footbridge
 	p( 'M10 34h28v8H10zM24 34V14M24 14c-6-6-10 0-10 8M24 14c6-6 10 0 10 8' ) + p( 'M4 26a21 21 0 0 1 8-16M44 26a21 21 0 0 0-8-16' ), // 223: the fountain
 	p( 'M16 14c-10 8-12 28-4 30h24c8-2 6-22-4-30zM16 14l-4-8h24l-4 8zM16 14h16' ) + p( 'M20 28c3-4 8-2 8 2s-6 6-8 3-1-4 0-5z' ), // 224: a sack of potatoes
+	p( 'M3 26L24 7l21 19M9 22v19h30V22' ) + p( 'M24 37c-5-4-7-6-7-9a3.500 3.500 0 0 1 7-1.500a3.500 3.500 0 0 1 7 1.500c0 3-2 5-7 9z' ), // 225: a farmhouse with a heart
+	p( 'M2 27L13 9h22l11 18zM7 27v14h34V27M7 34h34' ) + p( 'M21 41v-9h7v9M17 9l-3 18M24 9v18M31 9l3 18' ), // 226: a barn-dwelling under its thatch
+	p( 'M12 42l3-17c-5 1-8 0-10-3l10-9 3-6 4 5c9 2 13 9 12 18l2 12' ) + dot( 18, 15 ) + p( 'M26 14c6 3 9 8 9 15M22 42l1-8' ), // 227: a horse
+	p( 'M5 14h38M5 24h38M5 34h38M12 8v32M36 8v32' ) + p( 'M20 19l8 10M28 19l-8 10' ), // 228: a log corner, no nails
+	dot( 16, 9 ) + dot( 32, 9 ) + p( 'M16 14v12l-5 14M16 26l5 14M32 14v12l-5 14M32 26l5 14M16 18l8 4 8-4M8 22l8-5M40 22l-8-5' ), // 229: two dancers
 ];
 
 export const ICON_N = I.length - 1;

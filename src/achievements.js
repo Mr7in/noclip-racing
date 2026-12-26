@@ -20,6 +20,7 @@ import { DISTRICTS, tlnCount } from './badges.js';
 import SIGNS from './signs-data.json';
 import { STOPS } from './stops-rules.js';
 import { trainTime } from './railrace.js';
+import { FARMS, inMuseum } from './evm-rules.js';
 
 const N = ACH.length;
 const BMW = new Set( [ 'coupe', 'm3e36', 'm5e39' ] );
@@ -47,7 +48,7 @@ export class Achievements {
 		this.t = String( s.t || '' ).replace( /[^0-3]/g, '0' ).padEnd( N, '0' ).slice( 0, N ).split( '' ).map( Number );
 		this.pins = Array.isArray( s.p ) ? s.p.filter( n => ACH_BY.has( n ) ).slice( 0, 3 ) : [];
 		this.title = ACH_BY.has( s.ti ) ? s.ti : 0;
-		this.sets = {}; for ( const k of [ 'sinkcars', 'malls', 'pitches', 'fooddist', 'classes', 'cells', 'cartchains', 'stopsn' ] ) this.sets[ k ] = new Set( Array.isArray( q[ k ] ) ? q[ k ] : [] );
+		this.sets = {}; for ( const k of [ 'sinkcars', 'malls', 'pitches', 'fooddist', 'classes', 'cells', 'cartchains', 'stopsn', 'evmfarms' ] ) this.sets[ k ] = new Set( Array.isArray( q[ k ] ) ? q[ k ] : [] );
 		this.cars = q.cars && typeof q.cars === 'object' ? { ...q.cars } : {}; // kilometres per car
 		this.top = { one: s.o1 | 0, three: s.o3 | 0 }; // places on the boards, from the server (topRows)
 		this.dirty = false; this.saveT = 0; this.checkT = 0; this.halfT = 0; this.slowT = 0; this.d = null;
@@ -83,7 +84,7 @@ export class Achievements {
 		d.jumpd = J.dist ? J.dist.v : 0; d.jumpt = J.air ? J.air.v : 0; d.jumph = J.h ? J.h.v : 0;
 		d.camv = Math.max( 0, ...Object.values( g.camBest || {} ) );
 		d.driftbest = g.driftBest ? g.driftBest.v : 0;
-		d.sinkcars = this.sets.sinkcars.size; d.malls = this.sets.malls.size; d.cells = this.sets.cells.size; d.classes = this.sets.classes.size; d.cartchains = this.sets.cartchains.size; d.stopsn = [ this.sets.stopsn.size, STOPS.length ];
+		d.sinkcars = this.sets.sinkcars.size; d.malls = this.sets.malls.size; d.cells = this.sets.cells.size; d.classes = this.sets.classes.size; d.cartchains = this.sets.cartchains.size; d.stopsn = [ this.sets.stopsn.size, STOPS.length ]; d.evmfarms = [ this.sets.evmfarms.size, FARMS.length ];
 		d.pitches = [ this.sets.pitches.size, 91 ]; d.fooddist = [ this.sets.fooddist.size, DISTRICTS.length ];
 		d.top1 = this.top.one; d.top3 = this.top.three;
 		const P = S.get( 'polt', null ) || {}, O2 = S.get( 'cour', null ) || {};
@@ -221,6 +222,7 @@ export class Achievements {
 				if ( o.kind === 'wood' ) return;
 				this.smashed( o.kind === 'wall' ? 'house' : o.kind );
 				if ( o.kind === 'wall' ) this.max( 'wallv', Math.max( ...x.hist, 0 ) );
+				if ( o.kind === 'wall' && inMuseum( p.x, p.z ) ) this.add( 'evmlog' );
 				this.add( 'smash' );
 				return;
 
@@ -458,7 +460,7 @@ export class Achievements {
 
 			let dy = v.yaw - x.yaw; if ( dy > Math.PI ) dy -= 2 * Math.PI; else if ( dy < - Math.PI ) dy += 2 * Math.PI;
 			const tight = on >= 2 && kmh > 4 && Math.abs( dy ) / dt > 0.9 && ( kmh / 3.6 ) / ( Math.abs( dy ) / dt + 1e-4 ) < 8;
-			if ( tight && ( ! x.spinYaw || Math.sign( dy ) === Math.sign( x.spinYaw ) ) ) { x.spinYaw += dy; x.spinOff = 0; if ( Math.abs( x.spinYaw ) >= 2 * Math.PI ) { x.spinYaw = dy * 0.01 || 0; this.add( 'donut' ); this.trick( 'donut' ); } }
+			if ( tight && ( ! x.spinYaw || Math.sign( dy ) === Math.sign( x.spinYaw ) ) ) { x.spinYaw += dy; x.spinOff = 0; if ( Math.abs( x.spinYaw ) >= 2 * Math.PI ) { x.spinYaw = dy * 0.01 || 0; this.add( 'donut' ); if ( x.evm ) this.add( 'evmdance' ); this.trick( 'donut' ); } }
 			else if ( ( x.spinOff = ( x.spinOff || 0 ) + dt ) > 0.5 ) x.spinYaw = 0;
 			if ( kmh < 8 || ! x.c0 || Math.hypot( p.x - x.c0.x, p.z - x.c0.z ) > 130 || x.rndYaw * dy < - 0.004 ) { x.rndYaw = 0; x.c0 = { x: p.x, z: p.z }; }
 			else { x.rndYaw += dy; if ( ! tight ) this.max( 'round', Math.floor( Math.abs( x.rndYaw ) / ( 2 * Math.PI ) ) ); }
@@ -568,6 +570,15 @@ export class Achievements {
 			if ( c.terrace( p ) && kmh > 2 ) this.add( 'terrace', dt );
 
 		}
+		// the Open Air Museum (evm-rules.js): kilometres, farms, the longest go at a horse's pace
+		x.evm = inMuseum( p.x, p.z );
+		if ( x.evm && on ) {
+
+			if ( kmh > 2 ) this.add( 'evmkm', kmh / 3600 * dt );
+			for ( const [ n, fx, fz, r ] of FARMS ) if ( near( p, fx, fz, r ) ) this.put( 'evmfarms', n );
+			if ( kmh > 15 ) x.trot = 0; else if ( kmh > 2 ) { x.trot = ( x.trot || 0 ) + kmh / 3.6 * dt; this.max( 'evmslow', x.trot ); }
+
+		} else x.trot = 0;
 		// days, the Thursday meet
 		const d = dayNo();
 		if ( d !== this.n.day ) { this.n.row = d - ( this.n.day || 0 ) === 1 ? ( this.n.row || 0 ) + 1 : 1; this.n.day = d; this.max( 'dayrow', this.n.row ); this.dirty = true; }

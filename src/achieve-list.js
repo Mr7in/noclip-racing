@@ -230,6 +230,11 @@ const TXT = `
 222|lenn|1/3/7||Seie saagu lenn|Let There Be a Town|Käi ühel päeval Glehni kuju, Nõmme silla ja turu juures|Visit Glehn's statue, Nõmme bridge and the market on the same day
 223|fountlap|1/5/20||Turutiir|Market Lap|Drifti järjest täisringe ümber turu purskkaevu|Drift full laps in a row round the market fountain
 224|turgfood|1/10/50||Kartulikott|Sack of Potatoes|Vii Polti tellimusi Nõmme turult|Deliver Polt orders from Nõmme market
+225|evmkm|3/25/100|km|Vabaõhumuuseumi fänn|Open Air Museum Superfan|Sõida Vabaõhumuuseumi territooriumil|Drive in the grounds of the Open Air Museum
+226|=evmfarms|6/15/all||Rehielamu ekspert|Barn-Dwelling Expert|Käi Vabaõhumuuseumis eri talude, tuulikute ja kõrtsi juures|Visit different farms, windmills and the inn at the Open Air Museum
+227|evmslow|300/1000/3000|m|Hobune oli kiirem|The Horse Was Faster|Sõida muuseumis järjest kuni 15 km/h|Drive at 15 km/h or less in one go at the museum
+228|evmlog|3/30/200||Ilma ühegi naelata|Not a Single Nail|Kontrolli autoga, kas muuseumi palkmajad peavad|Test with your car whether the museum's log houses hold
+229|evmdance|5/50/300||Kaera-Jaan|Kaera-Jaan, the Folk Dance|Tee Vabaõhumuuseumis täisringe koha peal|Spin full circles on the spot at the Open Air Museum
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -244,7 +249,7 @@ export const ACH_BY = new Map( ACH.map( a => [ a.n, a ] ) );
 export const GROUPS = [
 	[ 'smash', 'Lammutustööd', 'Demolition', 1, 20, 202, 205 ], [ 'water', 'Veeteed', 'Waterways', 21, 32 ], [ 'air', 'Õhuruum', 'Airspace', 33, 48 ],
 	[ 'road', 'Kilomeetrid ja kiirus', 'Miles and Speed', 49, 68 ], [ 'drift', 'Külg ees', 'Sideways', 69, 80 ], [ 'race', 'Aja peale', 'Against the Clock', 81, 100 ],
-	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150, 221, 224 ],
+	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150, 221, 229 ],
 	[ 'train', 'Raudtee', 'Railway', 212, 220 ],
 	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166, 206, 211 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
 	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201 ],

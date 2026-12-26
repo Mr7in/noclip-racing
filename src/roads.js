@@ -64,6 +64,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ORIGIN_E, ORIGIN_N, CELL, cellGrid } from './world.js';
 import { onIdle } from './idle.js';
 import { StreetBatch } from './street-batch.js';
+import { museumWays } from './evm-rules.js';
 import { record as bakeRecord, apply as bakeApply } from './bake.js'; // a chunk's computed surfaces kept on the device (bake.js)
 import { onReplacedRamp, replacedRampY } from './malls.js';
 // tests on a deck's points ( x, z, y, ... ): true drops the map's deck (a module that builds that bridge itself adds one)
@@ -2305,6 +2306,7 @@ export class Roads {
 			if ( d && ! d.footed ) { footLevels( d, c.e0, c.n0 ); footEnds( d ); }
 			if ( d ) wayTunnels( d );
 			if ( d ) wayWidths( d );
+			if ( d && ! d.museum ) { d.museum = true; museumWays( d, c.e0 - ORIGIN_E, ORIGIN_N - c.n0 ); } // the Open Air Museum's paths: their real widths and surfaces (evm-rules.js)
 			if ( d && ! d.signed ) { d.signed = true; for ( const [ t, x, z, yaw ] of HAND_SIGNS ) if ( x >= c.e0 - ORIGIN_E && x < c.e0 - ORIGIN_E + 250 && - z >= c.n0 - ORIGIN_N && - z < c.n0 - ORIGIN_N + 250 ) ( d.p || ( d.p = [] ) ).push( t, x, z, yaw ); }
 			if ( d ) handRails( d );
 			if ( d ) trimRails( d ); // the main lines are drawn by src/railway.js
@@ -2898,6 +2900,8 @@ export class Roads {
 
 		}
 
+		// the museum's paths where a neighbour's piece runs in over the seam (a footpath has no ghost): the tyres are on gravel there too
+		for ( const q of d.mw || [] ) fillSeg( q[ 0 ], q[ 1 ], q[ 2 ], q[ 3 ], q[ 4 ] / 2, codeOf( 4, q[ 5 ] ) );
 		for ( let k = 0; k < J.length; k += JS ) fillSeg( J[ k ], J[ k + 1 ], J[ k ], J[ k + 1 ], J[ k + 2 ] + 0.4, 1, LEVEL[ J[ k + 4 ] ], J[ k + 3 ], J[ k + 3 ] );
 		// footbridges
 		const carDeck = d.d?.length && LV[ 1 ] ? LV[ 1 ].slice() : null;
