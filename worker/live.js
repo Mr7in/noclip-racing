@@ -56,6 +56,7 @@ async function sha256( s ) {
 
 const piOk = ( pi, car ) => { const s = stockPi( car ); return Number.isInteger( pi ) && s && pi >= s && pi <= s + 320 ? pi : 0; }; // the car's index with its tuning parts, 0 = the factory one
 const carOk = c => typeof c === 'string' && /^[a-z0-9_-]{1,24}$/.test( c );
+const lookOk = l => typeof l === 'string' && /^[a-z0-9]{0,10}\.[a-z0-9]{0,10}\.[a-z0-9]{0,10}$/.test( l ) ? l : ''; // the streak's paint, wrap and sticker (src/car-look.js)
 const paintOk = p => ( Number.isInteger( p ) && p >= 0 && p < 64 ) || ( typeof p === 'string' && /^#[0-9a-f]{6}$/i.test( p ) );
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -189,14 +190,14 @@ export class LiveRoom extends DurableObject {
 		this.req ++;
 		const pair = new WebSocketPair(), [ client, server ] = Object.values( pair );
 		this.ctx.acceptWebSocket( server );
-		const p = { id: 0, room: this.name, uid: 0, u: '', car: '', paint: 0, lv: 0, pi: 0, vis: false, x: NaN, y: 0, z: NaN, t: 0, win: 0, winT: 0, dotsT: 0, at: Date.now() };
+		const p = { id: 0, room: this.name, uid: 0, u: '', car: '', paint: 0, lk: '', lv: 0, pi: 0, vis: false, x: NaN, y: 0, z: NaN, t: 0, win: 0, winT: 0, dotsT: 0, at: Date.now() };
 		this.P.set( server, p );
 		server.serializeAttachment( this.att( p ) );
 		return new Response( null, { status: 101, webSocket: client } );
 
 	}
 
-	att( p ) { return { id: p.id, room: p.room, uid: p.uid, u: p.u, car: p.car, paint: p.paint, lv: p.lv, pi: p.pi, vis: p.vis }; }
+	att( p ) { return { id: p.id, room: p.room, uid: p.uid, u: p.u, car: p.car, paint: p.paint, lk: p.lk || '', lv: p.lv, pi: p.pi, vis: p.vis }; }
 
 	send( ws, m ) { try { ws.send( typeof m === 'string' || m instanceof ArrayBuffer || ArrayBuffer.isView( m ) ? m : JSON.stringify( m ) ); } catch { /* gone */ } }
 
@@ -243,15 +244,15 @@ export class LiveRoom extends DurableObject {
 			// the same player in a second tab: the old one goes
 			if ( p.uid ) for ( const [ w, q ] of this.P ) if ( w !== ws && q.uid === p.uid ) this.drop( w, 4003, 'elsewhere' );
 			p.id = this.nextId ++; if ( this.nextId > 65000 ) this.nextId = 1;
-			p.car = carOk( j.car ) ? j.car : 'rally'; p.paint = paintOk( j.paint ) ? j.paint : 0;
+			p.car = carOk( j.car ) ? j.car : 'rally'; p.paint = paintOk( j.paint ) ? j.paint : 0; p.lk = lookOk( j.lk );
 			p.lv = Number.isInteger( j.lv ) && j.lv > 0 && j.lv < 1000 ? j.lv : 0;
 			p.pi = piOk( j.pi, p.car );
 			p.t = now;
 			ws.serializeAttachment( this.att( p ) );
 			const others = [];
-			for ( const q of this.P.values() ) if ( q !== p && q.id && q.vis ) others.push( { id: q.id, u: q.u, car: q.car, paint: q.paint, lv: q.lv, pi: q.pi } );
+			for ( const q of this.P.values() ) if ( q !== p && q.id && q.vis ) others.push( { id: q.id, u: q.u, car: q.car, paint: q.paint, lk: q.lk || '', lv: q.lv, pi: q.pi } );
 			this.send( ws, { t: 'w', id: p.id, room: this.name, vis: p.vis, level: this.level, n: this.headcount(), cap: CAP, near: NEAR, players: others } );
-			if ( p.vis ) this.toAll( { t: 'j', id: p.id, u: p.u, car: p.car, paint: p.paint, lv: p.lv, pi: p.pi }, ws );
+			if ( p.vis ) this.toAll( { t: 'j', id: p.id, u: p.u, car: p.car, paint: p.paint, lk: p.lk || '', lv: p.lv, pi: p.pi }, ws );
 			this.dots( ws, p, now );
 			this.report();
 			return;
@@ -263,10 +264,10 @@ export class LiveRoom extends DurableObject {
 		if ( j.t === 'car' && p.id ) {
 
 			if ( ! carOk( j.car ) || ! paintOk( j.paint ) ) return;
-			p.car = j.car; p.paint = j.paint; p.pi = piOk( j.pi, p.car );
+			p.car = j.car; p.paint = j.paint; p.lk = lookOk( j.lk ); p.pi = piOk( j.pi, p.car );
 			if ( Number.isInteger( j.lv ) && j.lv > 0 && j.lv < 1000 ) p.lv = j.lv;
 			ws.serializeAttachment( this.att( p ) );
-			if ( p.vis ) this.toAll( { t: 'c', id: p.id, car: p.car, paint: p.paint, lv: p.lv, pi: p.pi }, ws );
+			if ( p.vis ) this.toAll( { t: 'c', id: p.id, car: p.car, paint: p.paint, lk: p.lk || '', lv: p.lv, pi: p.pi }, ws );
 
 		}
 

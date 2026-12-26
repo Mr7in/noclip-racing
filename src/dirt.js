@@ -306,8 +306,7 @@ export class Dirt {
 					sh.vertexShader = sh.vertexShader.replace( '#include <common>', '#include <common>' + GLSL_V + ( turns ? GLSL_VW : '' ) ).replace( '#include <project_vertex>', 'vDirtP = ( uDirtInv * modelMatrix * vec4( transformed, 1.0 ) ).xyz; vDirtB = ( uDirtBody * modelMatrix * vec4( transformed, 1.0 ) ).xyz;' + ( turns ? GLSL_VW2 : '' ) + '\n#include <project_vertex>' );
 					sh.fragmentShader = sh.fragmentShader.replace( '#include <common>', '#include <common>' + GLSL_F + ( turns ? 'varying vec3 vDirtW; varying float vDirtBlur;' : '' ) ).replace( '#include <alphamap_fragment>', GLSL_COL + '\n#include <alphamap_fragment>' ) // (after color_fragment and what a livery adds to it: the Fiesta's drawn livery lay over the dirt)
 						
-						.replace( '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.96 - 0.55 * gWet, max( gDirt, gFoam ) ); roughnessFactor *= 1.0 - 0.7 * gWax * ( 1.0 - gDirt );' )
-						.replace( '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - gDirt;' )
+						.replace( '#include <normal_fragment_begin>', 'roughnessFactor = mix( roughnessFactor, 0.96 - 0.55 * gWet, max( gDirt, gFoam ) ); roughnessFactor *= 1.0 - 0.7 * gWax * ( 1.0 - gDirt ); metalnessFactor *= 1.0 - gDirt;\n#include <normal_fragment_begin>' ) // (after a special paint's own values: car-look.js)
 						.replace( '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - 0.7 * gDirt;\ntotalEmissiveRadiance += uDirtGlow.rgb * uDirtGlow.a * ( 0.1 + 0.9 * pow( 1.0 - abs( normal.z ), 2.0 ) ) * ( 1.0 - 0.6 * gDirt ) * ( 1.0 - gFoam );' ) // (the hall's coloured lamps do not tint the foam: it is white, Martin, 25 Dec)
 						.replace( '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - gDirt;\n#endif' );
 

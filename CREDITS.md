@@ -76,6 +76,17 @@
   - Oval Aero: "Hoosier Tire on Aero Wheel" by grantdyer30, https://sketchfab.com/3d-models/999400c54aca44f399b5f4a3982a49f1
   - Ice Stud: "Studded Tyre [derivative]" by romullus, https://sketchfab.com/3d-models/8500728c373d4d269e84ed3c2360b3e8
   - Trail Six: "Wheel For Toyota Hilux Revo 2015 (SR5)" by Asadawut.Kaewma, https://sketchfab.com/3d-models/2dd024bf9a364b268cfcf3a1a6602ba5
+- The daily streak's wheels (Sketchfab, all CC BY 4.0; the same changes, bolt rings made anew):
+  - Vault Disc: "Rotiform VCE" by jonver87, https://sketchfab.com/3d-models/05783beda2a74aa8981fb374e9088b4f
+  - Split Ten: "Rotiform ZMO" by jonver87, https://sketchfab.com/3d-models/4193e4cd0fdc481688e3a437e4e5d130
+  - Rally Bronze: "Enkei RPT1" by jonver87, https://sketchfab.com/3d-models/b1eff30145c14e7e85348a0b22b991d0
+  - Cyclone: "Rotiform SEA" by jonver87, https://sketchfab.com/3d-models/6dd27000a1cf433490be246b67868022
+  - Six Shooter: "Rotiform SIX" by jonver87, https://sketchfab.com/3d-models/35d0043f1c774ddfaa7c3983eb3bc8c0
+  - Retro Fan: "Rotiform BM1" by jonver87, https://sketchfab.com/3d-models/abb6a1de9bd54492baff6843cad8a429
+  - Monolith: "Rotiform EMA" by jonver87, https://sketchfab.com/3d-models/403b46a5f85a4ddfbff2de8eb1f7742e
+  - Gold Lace: "Rotiform LHR" by jonver87, https://sketchfab.com/3d-models/89a4f55b4d164153863a8f1350aa7786
+  - Gold Star: "Work Zistance W5S" by st.angelo, https://sketchfab.com/3d-models/4782c4e02ff94e5dac18c87fa4c69e36
+  - Red Blade: "Smokehaus Racing - Turbine M2 Alloy Wheel" by Smokahontas, https://sketchfab.com/3d-models/8001493da8084d8dadafa42d3c501df1
 - Parked cars (Sketchfab, all CC BY 4.0, simplified and recoloured):
   - "Audi A4 B8", "Opel Astra G", "Volkswagen Passat B5", "Volkswagen Passat B6", "Skoda Octavia 2000", "Volvo S60 R" by Ruletă (romanian_guy_0069), https://sketchfab.com/romanian_guy_0069
   - "BMW E39 Free" by Black Snow (BlackSnow02), https://sketchfab.com/3d-models/bmw-e39-free-531a5a93da5d493d9918eb36f011c20d

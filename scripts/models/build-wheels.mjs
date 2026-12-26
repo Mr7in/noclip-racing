@@ -44,6 +44,24 @@ export const WHEELS = [
 		// the car maker's emblem on the centre cap (its chrome badge, rim_027, is dropped above)
 		tex: { Material_236591: { nonormal: true, ops: [ { box: [ 0.722, 0.212, 0.796, 0.29 ], all: 1 } ] } } },
 ];
+// The daily streak's wheels (26 Dec 2026, Martin: new ones off Sketchfab, not parts the game already gives): a file of their own,
+// public/models/wheels2.glb, so the first one does not grow and need not be built again. SET=2 node build-wheels.mjs, then
+// out/wheels2.glb to public/models and out/wheels2-data.json's entries (`f: 2`) to the end of src/wheels-data.json.
+// studs: [ radius, how many, how far out ] in lip radii: the split rim's bolt ring as plain hexagons (the files' own are 24..40 000 triangles)
+const DARK = [ 0.012, 0.012, 0.014 ];
+export const STREAK_WHEELS = [
+	{ id: 'vault', paint: [ 'wheel.002' ], name: 'Vault Disc', src: 'wheel-vce.glb', by: 'jonver87', model: 'Rotiform VCE', axis: 'z', keep: () => true, tex: { material: { flat: DARK } } },
+	{ id: 'tenner', paint: [ 'Material.001' ], name: 'Split Ten', src: 'wheel-zmo.glb', by: 'jonver87', model: 'Rotiform ZMO', axis: 'z', studs: [ 0.733, 20, 0.0 ], keep: ( n, m ) => ! /^(Material\.002|bolts)$/.test( m ), tex: { 'Material.005': { flat: DARK } } },
+	{ id: 'bronze', paint: [ 'Material.002' ], name: 'Rally Bronze', src: 'wheel-rpt1.glb', by: 'jonver87', model: 'Enkei RPT1', axis: 'z', tris: 11000, keep: n => ! /Object_4/.test( n ) },
+	{ id: 'cyclone', paint: [ 'Material.003' ], name: 'Cyclone', src: 'wheel-sea.glb', by: 'jonver87', model: 'Rotiform SEA', axis: 'z', studs: [ 0.72, 30, 0 ], keep: ( n, m ) => m !== 'Material.002', tex: { 'Material.008': { flat: DARK } } },
+	{ id: 'sixer', paint: [ 'Material' ], name: 'Six Shooter', src: 'wheel-six.glb', by: 'jonver87', model: 'Rotiform SIX', axis: 'z', studs: [ 0.735, 30, 0 ], keep: ( n, m ) => m !== 'bolts', tex: { 'Material.001': { flat: DARK } } },
+	{ id: 'retrofan', paint: [ 'Material.001' ], name: 'Retro Fan', src: 'wheel-bm1.glb', by: 'jonver87', model: 'Rotiform BM1', axis: 'z', studs: [ 0.755, 30, 0 ], keep: ( n, m ) => m !== 'Material.006', tex: { 'Material.002': { flat: DARK } } },
+	{ id: 'monolith', paint: [ 'wheel' ], name: 'Monolith', src: 'wheel-ema.glb', by: 'jonver87', model: 'Rotiform EMA', axis: 'z', keep: ( n, m ) => m !== 'Material_001', tex: { Material: { flat: DARK } } },
+	{ id: 'goldlace', paint: [ 'Material.003' ], name: 'Gold Lace', src: 'wheel-lhr.glb', by: 'jonver87', model: 'Rotiform LHR', axis: 'z', flip: 1, push: [ /^(Material\.003|Material\.005|cap_logo)$/, 0.36 ], tris: 14000, studs: [ 0.735, 30, 0 ], keep: ( n, m ) => m !== 'Material.004', tex: { cap_logo: { flat: DARK } } },
+	{ id: 'goldstar', paint: [ 'Material' ], name: 'Gold Star', src: 'wheel-w5s.glb', by: 'st.angelo', model: 'Work Zistance W5S', axis: 'z', tris: 12000, studs: [ 0.84, 40, 0 ], keep: n => ! /^Circle\.0(0[4-9]|[123]\d|4[0-3])_/.test( n ), tex: { 'Material.002': { flat: DARK }, Material: { flat: [ 0.62, 0.41, 0.09 ], nonormal: true, plainmr: 0.26 } } },
+	{ id: 'blade', name: 'Red Blade', src: 'wheel-turbine.glb', by: 'Smokahontas', model: 'Smokehaus Racing - Turbine M2 Alloy Wheel', axis: 'z', tris: 14000, keep: ( n, m ) => m === 'Rim_M' },
+];
+const SET2 = process.env.SET === '2', NAME = SET2 ? 'wheels2' : 'wheels';
 // per wheel overrides to try something on the check sheet (scripts/icons/wheels.py), e.g. FIX='{"apex":{"flip":1}}'
 const FIX = JSON.parse( process.env.FIX || '{}' );
 
@@ -53,7 +71,7 @@ const scene = out.createScene( 'wheels' );
 const data = {};
 mkdirSync( 'out', { recursive: true } );
 
-for ( const W of WHEELS ) {
+for ( const W of SET2 ? STREAK_WHEELS : WHEELS ) {
 
 	if ( only && ! only.includes( W.id ) ) continue;
 	Object.assign( W, FIX[ W.id ] || {} );
@@ -105,6 +123,21 @@ for ( const W of WHEELS ) {
 	if ( det( M ) < 0 ) throw new Error( 'left-handed frame' );
 	for ( const m of parts ) { transformMesh( m, M ); sc.addChild( doc.createNode( m.getName() || 'part' ).setMesh( m ) ); }
 
+	// push: [ materials, how far ] in lip radii: a face that lies so deep that the game's brake disc would stand in front of it comes out
+	if ( W.push ) for ( const m of parts ) for ( const p of m.listPrimitives() ) if ( W.push[ 0 ].test( p.getMaterial().getName() ) ) { const P = p.getAttribute( 'POSITION' ), v = [ 0, 0, 0 ]; for ( let i = 0; i < P.getCount(); i ++ ) { P.getElement( i, v ); v[ 0 ] += W.push[ 1 ]; P.setElement( i, v ); } }
+	if ( W.studs ) {
+
+		// where the bolts of the file sit is read off the face: the farthest point outwards near that radius
+		const [ sr, sn2, off ] = W.studs, pos = [], idx = []; let fx = - 9;
+		for ( const m of parts ) for ( const p of m.listPrimitives() ) { const P = p.getAttribute( 'POSITION' ), v = [ 0, 0, 0 ]; for ( let i = 0; i < P.getCount(); i ++ ) { P.getElement( i, v ); if ( Math.abs( Math.hypot( v[ 1 ], v[ 2 ] ) - sr ) < 0.02 ) fx = Math.max( fx, v[ 0 ] ); } }
+		for ( let k = 0; k < sn2; k ++ ) { const a = k / sn2 * 2 * Math.PI, cy = Math.cos( a ) * sr, cz = Math.sin( a ) * sr, b = pos.length / 3; for ( const x of [ fx - 0.01, fx + 0.022 + off ] ) for ( let j = 0; j < 6; j ++ ) pos.push( x, cy + 0.014 * Math.cos( j * Math.PI / 3 ), cz + 0.014 * Math.sin( j * Math.PI / 3 ) ); for ( let j = 0; j < 6; j ++ ) { const q = ( j + 1 ) % 6; idx.push( b + j, b + q, b + 6 + q, b + j, b + 6 + q, b + 6 + j ); } for ( let j = 1; j < 5; j ++ ) idx.push( b + 6, b + 6 + j, b + 7 + j ); }
+		const flat = new Float32Array( idx.length * 3 ), nor = new Float32Array( idx.length * 3 );
+		for ( let t = 0; t < idx.length; t += 3 ) { const q = [ 0, 1, 2 ].map( i => pos.slice( idx[ t + i ] * 3, idx[ t + i ] * 3 + 3 ) ), u = q[ 1 ].map( ( v, i ) => v - q[ 0 ][ i ] ), w = q[ 2 ].map( ( v, i ) => v - q[ 0 ][ i ] ), n = [ u[ 1 ] * w[ 2 ] - u[ 2 ] * w[ 1 ], u[ 2 ] * w[ 0 ] - u[ 0 ] * w[ 2 ], u[ 0 ] * w[ 1 ] - u[ 1 ] * w[ 0 ] ], l = Math.hypot( ...n ) || 1; q.forEach( ( v, i ) => { flat.set( v, ( t + i ) * 3 ); nor.set( n.map( x => x / l ), ( t + i ) * 3 ); } ); }
+		const bf = root.listBuffers()[ 0 ], ac = A => doc.createAccessor().setType( 'VEC3' ).setArray( A ).setBuffer( bf );
+		sc.addChild( doc.createNode( 'studs' ).setMesh( doc.createMesh( 'studs' ).addPrimitive( doc.createPrimitive().setAttribute( 'POSITION', ac( flat ) ).setAttribute( 'NORMAL', ac( nor ) ).setMaterial( doc.createMaterial( 'studs' ).setMetallicFactor( 1 ).setRoughnessFactor( 0.25 ).setBaseColorFactor( [ 0.8, 0.8, 0.82, 1 ] ) ) ) ) );
+
+	}
+
 	// ---- materials ----
 	for ( const m of root.listMaterials() ) {
 
@@ -119,6 +152,7 @@ for ( const W of WHEELS ) {
 
 		const T = W.tex && W.tex[ m.getName() ]; if ( ! T ) continue;
 		if ( T.flat ) { m.setBaseColorTexture( null ); m.setBaseColorFactor( [ ...T.flat, 1 ] ); }
+		if ( T.plainmr ) { m.setMetallicRoughnessTexture( null ); m.setOcclusionTexture( null ); m.setMetallicFactor( 1 ); m.setRoughnessFactor( T.plainmr ); }
 		if ( T.nonormal ) m.setNormalTexture( null );
 		if ( T.plain ) { m.setNormalTexture( null ); m.setMetallicRoughnessTexture( null ); m.setOcclusionTexture( null ); m.setMetallicFactor( 0 ); m.setRoughnessFactor( 0.86 ); }
 		if ( T.ops ) { const t = m.getBaseColorTexture(); t.setImage( await retouch( Buffer.from( t.getImage() ), T.ops ) ).setMimeType( 'image/png' ); }
@@ -141,7 +175,7 @@ for ( const W of WHEELS ) {
 	// one name space: two wheels' "Material.001" must not be taken for one
 	for ( const m of root.listMaterials() ) { const o = map.get( m ); if ( o ) o.setName( W.id + ':' + m.getName() ); }
 	scene.addChild( g );
-	data[ W.id ] = { name: W.name, w: + wid.toFixed( 3 ), ...( W.whole ? { whole: 1 } : {} ), ...( W.paint ? { paint: W.paint } : {} ) };
+	data[ W.id ] = { name: W.name, w: + wid.toFixed( 3 ), ...( W.whole ? { whole: 1 } : {} ), ...( W.paint ? { paint: W.paint } : {} ), ...( SET2 ? { f: 2 } : {} ) };
 	console.log( W.id.padEnd( 9 ), W.axis, 'face', face > 0 ? '+' : '-', 'R', R.toPrecision( 4 ), 'w/R', wid.toFixed( 2 ), 'tris', t0, '->', t1, 'mats', root.listMaterials().map( m => m.getName() ).join( ', ' ) );
 	if ( only ) { const one = new Document(); one.createBuffer(); const m2 = copyToDocument( one, out, [ g ] ); one.createScene().addChild( m2.get( g ) ); await io.write( `out/wheels-${W.id}.glb`, one ); }
 
@@ -154,9 +188,9 @@ if ( ! only ) {
 	for ( const a of out.getRoot().listAccessors() ) a.setBuffer( buf );
 	for ( const b of out.getRoot().listBuffers().slice( 1 ) ) b.dispose();
 	await out.transform( prune(), meshopt( { encoder: MeshoptEncoder, level: 'medium' } ) );
-	await io.write( 'out/wheels.glb', out );
-	writeFileSync( 'out/wheels-data.json', JSON.stringify( data, null, '\t' ) + '\n' );
-	console.log( 'out/wheels.glb, out/wheels-data.json' );
+	await io.write( `out/${NAME}.glb`, out );
+	writeFileSync( `out/${NAME}-data.json`, JSON.stringify( data, null, '\t' ) + '\n' );
+	console.log( `out/${NAME}.glb, out/${NAME}-data.json` );
 
 }
 

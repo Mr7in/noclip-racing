@@ -32,24 +32,26 @@ export function wheelSizes( wheels ) {
 export const OFFSETS = [ 0, 0.012, 0.024, 0.036 ];
 export const CAMBERS = [ 0, 0.035, 0.07, 0.11 ]; // 0, 2, 4 and about 6 degrees, the top leaning in
 
-let pack = null, nodes = null;
-// the file is fetched the first time a tuned wheel is wanted (2 MB nobody needs on a factory car)
-export function wheelPack( url = './models/wheels.glb' ) {
+const packs = {}, nodes = {};
+// a file is fetched the first time one of its wheels is wanted (2 MB nobody needs on a factory car): wheels.glb the tuning shop's sixteen,
+// wheels2.glb the daily streak's (`f: 2` in the data)
+const fileOf = id => DATA[ id ] && DATA[ id ].f ? 'wheels' + DATA[ id ].f : 'wheels';
+export function wheelPack( id, dir = './models/' ) {
 
-	if ( pack ) return pack;
+	const f = fileOf( id );
+	if ( packs[ f ] ) return packs[ f ];
 	const loader = new GLTFLoader(); loader.setMeshoptDecoder( MeshoptDecoder );
-	return pack = loader.loadAsync( url ).then( g => {
+	return packs[ f ] = loader.loadAsync( dir + f + '.glb' ).then( g => {
 
-		nodes = {};
 		g.scene.updateMatrixWorld( true );
-		for ( const n of g.scene.children ) if ( n.name.startsWith( 'w_' ) ) nodes[ n.name.slice( 2 ) ] = n;
 		g.scene.traverse( o => { if ( o.isMesh ) { o.userData.shared = true; if ( o.material.map ) o.material.map.anisotropy = 8; } } );
+		for ( const n of g.scene.children ) if ( n.name.startsWith( 'w_' ) ) nodes[ n.name.slice( 2 ) ] = n;
 		return true;
 
-	} ).catch( e => { console.warn( 'wheels', e ); pack = null; return false; } );
+	} ).catch( e => { console.warn( 'wheels', e ); delete packs[ f ]; return false; } );
 
 }
-export const wheelsReady = () => !! nodes;
+export const wheelsReady = id => !! nodes[ id ];
 
 const RUBBER = new THREE.MeshStandardMaterial( { color: 0x0b0b0c, roughness: 0.86, metalness: 0 } ); RUBBER.name = 'tyre';
 const DISC = new THREE.MeshStandardMaterial( { color: 0x8d9094, metalness: 0.9, roughness: 0.42 } ); DISC.name = 'disc';
@@ -84,7 +86,7 @@ function tyreGeo( R, W, r ) {
 // take the rim colour }, or null when the pack is not in yet.
 export function tunedWheel( id, o ) {
 
-	const D = DATA[ id ], src = nodes && nodes[ id ];
+	const D = DATA[ id ], src = nodes[ id ];
 	if ( ! D || ! src ) return null;
 	const R = o.R, W = o.mm ? o.mm / 1000 : o.W * WIDTHS[ o.width || 0 ], mats = o.mats || new Map(), rims = [];
 	const spin = new THREE.Group(), turn = new THREE.Group(); // turn: the right-hand side is the left one turned round

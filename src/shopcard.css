@@ -23,7 +23,7 @@ body.shop-open #hud, body.shop-open #touch { visibility:hidden; }
 .sc-part em { font:400 .86rem/1.2 var(--ui-body); color:var(--ui-muted); }
 /* a part's picture: the garage's own strips */
 .pw { --w:4.6rem; flex:none; display:grid; place-items:center; width:var(--w); height:var(--w); background-repeat:no-repeat; color:var(--ui-ink); }
-.pw.wheel { background-image:url(/wheels.webp); background-size:1600% 100%; }
+.pw.wheel { background-image:url(/wheels.webp); background-size:2600% 100%; }
 .pw.engine { background-image:url(/engine-parts.webp); background-size:300% 900%; }
 .pw.aero { background-image:url(/aero-parts.webp); background-size:400% 100%; }
 .sc-parts.n1 .pw { --w:6.4rem; }

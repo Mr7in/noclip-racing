@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><base href="/"><title>looks</title><body style="margin:0;background:#12151a">
+<script type="module">
+// Special paints, wraps and door stickers (src/car-look.js) on the cars. Run: npx vite --port 5199, then python3 scripts/icons/looks.py
+//   sheet( cars, looks ): a row a car, a column a look; tiles(): the garage and streak tiles, public/looks.webp, in the order of LOOK_KINDS
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildCar, carModel } from '/src/car.js';
+import { PAINTS, WRAPS, STICKERS, stickerCanvas } from '/src/car-look.js';
+const renderer = new THREE.WebGLRenderer( { antialias: true, alpha: true, preserveDrawingBuffer: true } );
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setClearColor( 0, 0 );
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator( renderer ).fromScene( new RoomEnvironment(), 0.03 ).texture; scene.environmentIntensity = 0.75;
+const sun = new THREE.DirectionalLight( 0xffffff, 2.2 ); sun.position.set( 5, 6, 3 ); scene.add( sun );
+scene.add( new THREE.HemisphereLight( 0xcfe0ff, 0x30343c, 0.9 ) );
+const cam = new THREE.PerspectiveCamera( 24, 1, 0.1, 60 ), built = new Map();
+async function shot( id, look, W, H, dir = [ 1, 0.42, 0.62 ], col = 0, d = 11.2 ) {
+
+	if ( ! built.has( id ) ) { await carModel( id ); const c = buildCar( id, 0 ); c.root.position.y = 0.56; c.root.updateMatrixWorld( true ); built.set( id, c ); }
+	const c = built.get( id ); if ( typeof col === 'string' ) c.setHex( col ); else c.setColor( col ); c.setLook( look );
+	renderer.setSize( W, H ); cam.aspect = W / H; cam.updateProjectionMatrix();
+	const m = new THREE.Box3().setFromObject( c.body ).getCenter( new THREE.Vector3() );
+	cam.position.set( ...dir ).normalize().multiplyScalar( d ).add( m ); cam.lookAt( m );
+	scene.add( c.root ); renderer.render( scene, cam ); scene.remove( c.root );
+	return renderer.domElement;
+
+}
+window.sheet = async ( ids, looks, o = {} ) => {
+
+	const W = o.w || 420, H = o.h || 230, c = document.createElement( 'canvas' ); c.width = W * looks.length; c.height = H * ids.length; const g = c.getContext( '2d' ); g.fillStyle = '#78818b'; g.fillRect( 0, 0, c.width, c.height );
+	for ( const [ i, id ] of ids.entries() ) for ( const [ k, l ] of looks.entries() ) { g.drawImage( await shot( id, l, W, H, o.dir, o.col || 0, o.d ), k * W, i * H ); g.fillStyle = '#fff'; g.font = '15px sans-serif'; g.fillText( id + ' ' + l, 8 + k * W, i * H + 18 ); }
+	return c.toDataURL( 'image/jpeg', 0.88 );
+
+};
+window.tiles = async () => {
+
+	const L = [ ...Object.keys( PAINTS ).map( k => [ 'supra', k + '..', [ 1, 0.42, 0.62 ], 0 ] ), ...Object.keys( WRAPS ).map( k => [ 'supra', '.' + k + '.', [ 1, 0.55, 0.45 ], '#' + new THREE.Color( WRAPS[ k ].base ).getHexString() ] ), ...Object.keys( STICKERS ) ];
+	const W = 240, H = 150, c = document.createElement( 'canvas' ); c.width = W * L.length; c.height = H; const g = c.getContext( '2d' );
+	for ( const [ i, a ] of L.entries() ) if ( typeof a === 'string' ) g.drawImage( stickerCanvas( a, 300 ), i * W + 48, 3, 144, 144 ); else g.drawImage( await shot( a[ 0 ], a[ 1 ], W * 2, H * 2, a[ 2 ], a[ 3 ], 7.9 ), i * W, 0, W, H );
+	return c.toDataURL( 'image/png' );
+
+};
+await document.fonts.load( 'italic 900 40px "Barlow Condensed"' ).catch( () => 0 );
+window.ready = true;
+</script>

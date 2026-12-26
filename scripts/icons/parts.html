@@ -49,7 +49,7 @@ window.cars = async ( ids, o = {} ) => {
 
 		await carModel( id );
 		const car = buildCar( id, o.color || 0 );
-		if ( o.wheels ) { await wheelPack( '/models/wheels.glb' ); car.setWheels( o.wheels, o.stance || [ 1, 0, 0, 0 ] ); }
+		if ( o.wheels ) { await wheelPack( o.wheels, '/models/' ); car.setWheels( o.wheels, o.stance || [ 1, 0, 0, 0 ] ); }
 		if ( o.aero && car.setAero ) car.setAero( o.aero );
 		if ( o.engine ) car.setEngine( o.engine );
 		car.root.updateMatrixWorld( true );

@@ -3,6 +3,7 @@
 // (part crates hidden in town, a circuit's record, a workshop's task, a Live city event) come with the later stages:
 // until then those parts are in the garage to look at, with how they will be won.
 import { WHEEL_IDS } from './wheels.js';
+import { giftOpen, giftDay } from './streak-gifts.js';
 
 // src: xp (lv = the level), crate, track, shop, live. Martin's split, 19 Dec 2026: six wheels on levels, four in crates,
 // three for circuits, two from workshops, one from the Live city.
@@ -12,18 +13,19 @@ export const WHEEL_UNLOCKS = {
 	mesh: { src: 'track' }, oval: { src: 'track' }, sideways: { src: 'track' },
 	rotary: { src: 'shop', n: 3 }, trail: { src: 'shop', n: 20 },
 	stud: { src: 'crate' }, // was the Live city's; in the An-12's crate since the wings went (20 Dec 2026, evening)
+	...Object.fromEntries( WHEEL_IDS.filter( id => giftDay( 'wheel', id ) ).map( id => [ id, { src: 'streak', d: giftDay( 'wheel', id ) } ] ) ), // the daily streak's
 };
-export const SRC_NAME = { xp: 'XP', crate: 'Jupikast linnas', track: 'Ringraja rekord', shop: 'Töökojad', live: 'Live linna sündmus' };
+export const SRC_NAME = { xp: 'XP', crate: 'Jupikast linnas', track: 'Ringraja rekord', shop: 'Töökojad', live: 'Live linna sündmus', streak: 'Päevaseeria' };
 // the wheels in the garage's order: the level ones by level, then by how they are won
-const ORDER = { xp: 0, crate: 1, track: 2, shop: 3, live: 4 };
-const ordered = ( ids, U ) => ids.filter( id => U[ id ] ).sort( ( a, b ) => ( ORDER[ U[ a ].src ] - ORDER[ U[ b ].src ] ) || ( ( U[ a ].lv || 0 ) - ( U[ b ].lv || 0 ) ) || ids.indexOf( a ) - ids.indexOf( b ) );
+const ORDER = { xp: 0, crate: 1, track: 2, shop: 3, live: 4, streak: 5 };
+const ordered = ( ids, U ) => ids.filter( id => U[ id ] ).sort( ( a, b ) => ( ORDER[ U[ a ].src ] - ORDER[ U[ b ].src ] ) || ( ( U[ a ].lv || U[ a ].d || 0 ) - ( U[ b ].lv || U[ b ].d || 0 ) ) || ids.indexOf( a ) - ids.indexOf( b ) );
 export const WHEEL_ORDER = ordered( WHEEL_IDS, WHEEL_UNLOCKS );
 // owned: a Set of part ids won in the game (crates, records, tasks, events); all: everything open (the tuning pack, a test)
 export function wheelOpen( id, level, owned, all, U = WHEEL_UNLOCKS ) {
 
 	const u = U[ id ];
 	if ( ! u ) return false;
-	if ( all || ( owned && owned.has( id ) ) ) return true;
+	if ( all || ( owned && owned.has( id ) ) || giftOpen( 'wheel', id ) ) return true;
 	return u.src === 'xp' && level >= u.lv;
 
 }

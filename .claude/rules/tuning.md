@@ -279,3 +279,6 @@ Scope and Martin's decisions: project doc `claude/tuuning-skoop.md`. Read it bef
 - Martin: on the garage's upgrade page a locked part must also show the progression, how many workshops are still to be opened. `srcTag` (main.js):
   "3 / 10 töökoda" or "Level 3 / 16" and a bar along the card's foot in the source's colour (`.wcard.prog`, `--pg`; menu-v4.css), on the wheels' page too.
   Crates, circuits and the Live city have no count, so no bar.
+
+## Ten more wheels, the daily streak's (26 Dec 2026)
+- A second file, wheels2.glb, and `wheelPack( id )` / `wheelsReady( id )` go by the wheel. `src: 'streak'`, `d` = the day. See streak.md. They are in no workshop, crate or level.

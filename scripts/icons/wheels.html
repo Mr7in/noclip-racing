@@ -47,6 +47,6 @@ window.tiles = ( ids = WHEEL_IDS, px = 160 ) => {
 	return c.toDataURL( 'image/png' );
 
 };
-await wheelPack( q.get( 'pack' ) || '/scripts/models/out/wheels.glb' );
+await Promise.all( [ 'apex', WHEEL_IDS.at( - 1 ) ].map( id => wheelPack( id, q.get( 'pack' ) || '/models/' ) ) ); // PACK=/scripts/models/out/ looks at a fresh build
 window.ready = true;
 </script>

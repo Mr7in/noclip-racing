@@ -96,5 +96,82 @@
 		"paint": [
 			"Material_236591"
 		]
+	},
+	"vault": {
+		"name": "Vault Disc",
+		"w": 1.118,
+		"paint": [
+			"wheel.002"
+		],
+		"f": 2
+	},
+	"tenner": {
+		"name": "Split Ten",
+		"w": 1.159,
+		"paint": [
+			"Material.001"
+		],
+		"f": 2
+	},
+	"bronze": {
+		"name": "Rally Bronze",
+		"w": 0.928,
+		"paint": [
+			"Material.002"
+		],
+		"f": 2
+	},
+	"cyclone": {
+		"name": "Cyclone",
+		"w": 1.159,
+		"paint": [
+			"Material.003"
+		],
+		"f": 2
+	},
+	"sixer": {
+		"name": "Six Shooter",
+		"w": 1.224,
+		"paint": [
+			"Material"
+		],
+		"f": 2
+	},
+	"retrofan": {
+		"name": "Retro Fan",
+		"w": 1.05,
+		"paint": [
+			"Material.001"
+		],
+		"f": 2
+	},
+	"monolith": {
+		"name": "Monolith",
+		"w": 1.152,
+		"paint": [
+			"wheel"
+		],
+		"f": 2
+	},
+	"goldlace": {
+		"name": "Gold Lace",
+		"w": 1.213,
+		"paint": [
+			"Material.003"
+		],
+		"f": 2
+	},
+	"goldstar": {
+		"name": "Gold Star",
+		"w": 1.029,
+		"paint": [
+			"Material"
+		],
+		"f": 2
+	},
+	"blade": {
+		"name": "Red Blade",
+		"w": 0.615,
+		"f": 2
 	}
 }

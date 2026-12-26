@@ -7,6 +7,7 @@ import { splitWheel, makeSteer, helmetMap } from './cockpit.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
+import { BODY_MATS, NO_LOOK, setMatLook, lookOf, PAINTS } from './car-look.js';
 import { encode, emblemCanvas } from './emblem.js';
 import { tunedWheel, paintRims, wheelsReady, OFFSETS, CAMBERS, wheelSizes, WHEEL_DATA } from './wheels.js';
 import { tailpipe, brakeKit, TIP_OUT } from './engine-kit.js';
@@ -897,7 +898,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 	// ---- the real car model replaces the procedural body and wheels when it has loaded ----
 	const model = MODELS[ id ];
-	const paints = [], inners = [];
+	const paints = [], inners = [], lookMats = []; // lookMats: what takes a special paint, a wrap and the door sticker (car-look.js)
 	let shell = null, steer = null;
 	const plates = []; // they are bolted to the shell: they drop with it in the garage
 	const rims = [];
@@ -911,7 +912,9 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			if ( ! o.isMesh ) return;
 			o.castShadow = true; o.receiveShadow = true;
 			o.material = o.material.clone(); // per car: the game and the showroom set different reflections
-			if ( o.material.name === 'paint' || o.material.name === 'paint_tint' ) {
+			const isPaint = o.material.name === 'paint' || o.material.name === 'paint_tint';
+			if ( NO_LOOK.has( id ) ) { /* service colours */ } else if ( isPaint || BODY_MATS[ id ] && BODY_MATS[ id ].test( o.material.name ) ) lookMats.push( { m: o.material, toBody: o.matrixWorld.clone(), atlas: ! isPaint } );
+			if ( isPaint ) {
 
 				// paint_tint: the paint lives in a texture atlas (made white where the body colour was), so a colour
 				// tints it and the map stays on
@@ -1411,7 +1414,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 	}
 
-		let ci = 0, tuned = null, rimHex = null, aero = {};
+		let ci = 0, tuned = null, rimHex = null, aero = {}, lookBox = null, inHex = false, lastHex = null; // inHex: a special paint has coloured the inner panels
 		const kit = [], kitMats = new Map(); // kit: the engine parts' pieces (setEngine)
 	const car = {
 		// garage: the shell drops over the wheels by this much (metres)
@@ -1428,6 +1431,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		showRoom: wheelTop ? Math.max( 0, Math.min( ...wheelTop.map( ( t, i ) => t - wheels[ i ].pivot.position.y ) ) ) : 0.08,
 		setColor( i ) {
 
+			lastHex = null;
 			ci = ( ( i % D.colors.length ) + D.colors.length ) % D.colors.length;
 			M.paint.color.setHex( D.colors[ ci ] );
 			// model paint: colour 0 is the car's own livery, the others repaint it
@@ -1619,7 +1623,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			}
 
 			if ( ! wid ) return true;
-			if ( ! wheelsReady() ) return false;
+			if ( ! wheelsReady( wid ) ) return false;
 			// lit and flagged like the wheels they replace (main.js sets the reflection and the shadow flags once, on the whole car)
 			let ref = null; wheels[ 0 ].own.traverse( o => { if ( o.isMesh && ! ref ) ref = o; } );
 			const mats = new Map(), parts = [], tr = [], Z = wheelSizes( wheels );
@@ -1642,11 +1646,32 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		// any paint colour (garage colour picker)
 		setHex( hex ) {
 
+			lastHex = hex;
 			M.paint.color.set( hex );
 			for ( const p of paints ) { p.m.color.set( hex ); p.m.map = p.tint ? p.map : null; if ( p.liv ) p.liv.value = 0; p.m.needsUpdate = true; }
 			for ( const p of inners ) { p.m.color.set( hex ).multiplyScalar( 0.6 ); p.m.map = null; p.m.needsUpdate = true; }
 
 		},
+		// a special paint, a wrap and the sticker on both doors, on whatever paint the car has ('gold.topo.gull', '' takes them off).
+		// Put on before the dirt (dirt.attach), whose shader lines go round these
+		setLook( code ) {
+
+			if ( ! lookMats.length || ! shell ) return;
+			if ( ! lookBox ) {
+
+				const b = new THREE.Box3(), q = new THREE.Box3();
+				shell.traverse( o => { const L = o.isMesh && lookMats.find( k => k.m === o.material ); if ( ! L ) return; if ( ! o.geometry.boundingBox ) o.geometry.computeBoundingBox(); b.union( q.copy( o.geometry.boundingBox ).applyMatrix4( L.toBody ) ); } );
+				lookBox = { z: ( D.axle[ 0 ] + D.axle[ 1 ] ) / 2 - 0.08, y: Math.max( 0.46, b.max.y * 0.42 ), tail: b.min.z, len: Math.max( 1, b.max.z - b.min.z ) };
+
+			}
+			setMatLook( id, lookMats, code, lookBox );
+			const p = PAINTS[ lookOf( code )[ 0 ] ];
+			if ( p ) for ( const k of inners ) { k.m.color.setHex( p.c ).multiplyScalar( 0.5 ); k.m.map = null; k.m.needsUpdate = true; }
+			else if ( inHex ) { inHex = false; if ( lastHex ) car.setHex( lastHex ); else car.setColor( ci ); }
+			if ( p ) inHex = true;
+
+		},
+		hasLook: lookMats.length > 0,
 		// the emblem sticker on the driver's door (layers from src/emblem.js; null takes it off)
 		setEmblem( L ) {
 

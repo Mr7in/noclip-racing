@@ -22,6 +22,8 @@ import { Workshops, WORKSHOPS, shopKeepOut } from './workshops.js';
 import { ShopCard } from './shopcard.js';
 import { cloudCheck, cloudFlush } from './cloudsave.js';
 import { initStreak } from './streak.js';
+import { setGiftDays, giftHi, giftOpen, giftDay } from './streak-gifts.js';
+import { PAINTS, WRAPS, STICKERS, LOOK_KINDS, NO_LOOK, lookOf, lookCode, paintHexOf } from './car-look.js';
 import { MILES as STREAK_MILES } from './streak-core.js';
 import { setStreakDays, streakFor, UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor, RESCUE_CARS, setRescueDone, rescueFor, TOWNS, TLN_N, townOfCar, townOfToken, tlnCount, townCount, setTownTokens } from './badges.js';
 import { Secrets } from './secret.js';
@@ -254,6 +256,7 @@ const S = {
 	height: store.get( 'height', 0 ),
 	rims: store.get( 'rims', {} ),
 	aero: store.get( 'aero', {} ), // aero parts per car: { splitter: 1, discs | dslot | dring: 1 } (tuning.js AERO)
+	look: store.get( 'look', {} ), // special paint, wrap and sticker per car: 'gold.topo.gull' (car-look.js)
 	wheels: store.get( 'wheels', {} ), // tuning shop wheel per car (wheels.js id; none = the car's own)
 	stance: store.get( 'stance', {} ), // per car [ rim size, tyre width, track, camber ] steps (wheels.js)
 	engine: store.get( 'engine', {} ), // engine parts per car: the stage (1..3) of each kind on, { turbo: 2, brakes: 1 } (tuning.js ENGINE)
@@ -320,7 +323,7 @@ setSecretCheck( id => ( store.get( 'secret1', [] ) || [] ).includes( id ) );
 setRescueDone( site => ( ( store.get( 'resc', null ) || {} ).n || {} )[ site ] || 0 ); // src/rescue-core.js RescueBook
 setPoltLevel( () => ( store.get( 'polt', null ) || {} ).lvl || 0 );
 // the daily streak's cars (src/streak-core.js) open from the furthest day the account reached; the last answer is kept with the session
-setStreakDays( () => account.user && account.streak ? account.streak.hi : 0 );
+setStreakDays( () => account.user && account.streak ? account.streak.hi : 0 ); setGiftDays( () => account.user && account.streak ? account.streak.hi : 0 );
 // the full garage bought once (account.paid, see "Paid unlock" in .claude/rules/backend.md) opens every car but the secret ones
 // the XP curve got slower on 15 Dec 2026: a car a player had already opened by level under the old curve stays open
 // (store 'xpkeep': the level reached then, taken once on this device)
@@ -334,6 +337,12 @@ for ( const k in PART_NOW ) if ( partsOwned.has( k ) ) partsOwned.add( PART_NOW[
 const wheelIsOpen = id => wheelOpen( id, xp.level, partsOwned, TUNE_ALL );
 const stanceOf = id => S.stance[ id ] || [ 1, 0, 0, 0 ];
 const wheelOf = id => { const w = S.wheels[ id ]; return w && WHEEL_DATA[ w ] && wheelIsOpen( w ) ? w : null; };
+// the looks (car-look.js), gifts of the daily streak: what of a car's look is open; glPeek: a locked one looked at on the turntable car
+const LOOK_KIND = [ 'paint', 'wrap', 'sticker' ], lookIsOpen = ( i, id ) => TUNE_ALL || giftOpen( LOOK_KIND[ i ], id );
+const lookNow = id => NO_LOOK.has( id ) ? '' : lookCode( lookOf( S.look[ id ] ).map( ( v, i ) => v && lookIsOpen( i, v ) ? v : '' ) );
+let glPeek = null;
+const lookWith = ( id, i, v ) => { const L = lookOf( lookNow( id ) ); L[ i ] = v; return lookCode( L ); };
+function fitLook( c ) { if ( c.setLook ) c.setLook( glPeek && c === showCar && c.id === S.car ? lookWith( c.id, ...glPeek ) : lookNow( c.id ) ); }
 const aeroIsOpen = id => aeroOpen( id, xp.level, partsOwned, TUNE_ALL );
 // the aero parts a car has on: open ones; gaPeek: a locked one looked at on the turntable car
 const aeroOf = id => { const o = {}; for ( const k in S.aero[ id ] || {} ) if ( AERO_UNLOCKS[ k ] && aeroIsOpen( k ) && aeroFits( id, k ) ) o[ k ] = 1; return o; };
@@ -970,7 +979,7 @@ function makeCar( id ) {
 	car.setEmblem( ownEmblem() );
 	setEnv( car, envTex, 0.9 );
 	car.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( car ); fitAero( car ); fitEngine( car );
+	fitWheels( car ); fitAero( car ); fitEngine( car ); fitLook( car );
 	scene.add( car.root, car.shadow );
 	// the car casts no shadow into the kept shadow map (it would stay behind as a ghost): it gets its projected one
 	car.root.traverse( o => { if ( o.isMesh ) { o.castShadow = false; o.receiveShadow = true; o.userData.sh = 1; } } );
@@ -1058,7 +1067,7 @@ function buildShow( id ) {
 	setEnv( c, studioEnv, 0.55 );
 	c.root.position.y = 0.56;
 	c.setRim( RIMS[ S.rims[ id ] || 0 ] );
-	fitWheels( c ); fitAero( c ); fitEngine( c );
+	fitWheels( c ); fitAero( c ); fitEngine( c ); fitLook( c );
 	return c;
 
 }
@@ -1091,7 +1100,7 @@ function makeShowCar() {
 
 	showCache.set( vid, c ); // newest last
 	for ( const [ id, old ] of showCache ) { if ( showCache.size <= SHOW_KEEP ) break; showCache.delete( id ); old.dispose(); }
-	showCar = c;
+	showCar = c; fitLook( c );
 	turntable.add( c.root );
 
 }
@@ -1395,7 +1404,7 @@ function setPaint( v ) {
 	if ( S.colors[ S.car ] !== v && performance.now() - paintAt > 1500 ) { paintAt = performance.now(); ach.add( 'paint' ); } // (a drag on the colour picker is one change)
 	S.colors[ S.car ] = v; store.set( 'colors', S.colors );
 	track( 'paint', S.car, typeof v === 'string' ? 'own' : v );
-	for ( const c of [ car, showCar ] ) if ( c && c.id === S.car ) { if ( typeof v === 'string' ) c.setHex( v ); else c.setColor( v ); }
+	for ( const c of [ car, showCar ] ) if ( c && c.id === S.car ) { if ( typeof v === 'string' ) c.setHex( v ); else c.setColor( v ); fitLook( c ); }
 
 }
 
@@ -1407,7 +1416,7 @@ function applyRims() { for ( const c of [ car, showCar ] ) if ( c && ( c !== car
 function fitWheels( c, wid = wheelOf( c.id ) ) {
 
 	if ( ! c.setWheels || c.setWheels( wid, stanceOf( c.id ) ) ) { fitEngine( c ); if ( c.aeroSet && c.aeroSet.some( k => aeroSlot( k ) === 'discs' ) ) fitAero( c, c === showCar && c.id === S.car ? aeroPeek() : undefined ); return; } // the discs sit on the wheel that is on
-	wheelPack().then( ok => {
+	wheelPack( wid ).then( ok => {
 
 		if ( ! ok ) return;
 		if ( c === car ) makeCar( c.id );
@@ -1424,8 +1433,8 @@ function srcTag( b, u, open ) {
 	if ( ! u ) { e.textContent = ''; delete e.dataset.src; b.classList.remove( 'prog' ); return; }
 	e.dataset.src = open ? 'own' : u.src;
 	// how far along it is (Martin, 23 Dec 2026): so many of the workshops, or the level, with a bar under it
-	const a = u.src === 'shop' ? shopsSeen.size : u.src === 'xp' ? xp.level : 0, n = u.src === 'shop' ? u.n : u.src === 'xp' ? u.lv : 0, go = ! open && n > 0;
-	e.textContent = open ? t( 'Sinu oma' ) : u.src === 'xp' ? `${ t( 'Level' ) } ${ a } / ${ n }` : go ? t( '%n töökoda' ).replace( '%n', `${ Math.min( a, n ) } / ${ n }` ) : t( SRC_NAME[ u.src ] );
+	const a = u.src === 'shop' ? shopsSeen.size : u.src === 'xp' ? xp.level : u.src === 'streak' ? giftHi() : 0, n = u.src === 'shop' ? u.n : u.src === 'xp' ? u.lv : u.src === 'streak' ? u.d : 0, go = ! open && n > 0;
+	e.textContent = open ? t( 'Sinu oma' ) : u.src === 'xp' ? `${ t( 'Level' ) } ${ a } / ${ n }` : u.src === 'streak' ? `${ t( 'Päev' ) } ${ a } / ${ n }` : go ? t( '%n töökoda' ).replace( '%n', `${ Math.min( a, n ) } / ${ n }` ) : t( SRC_NAME[ u.src ] );
 	b.classList.toggle( 'prog', go ); if ( go ) b.style.setProperty( '--pg', ( Math.min( 1, a / n ) * 100 ).toFixed( 1 ) + '%' );
 	b.title = open ? '' : lockText( u );
 
@@ -1433,6 +1442,7 @@ function srcTag( b, u, open ) {
 // why a part is locked, in one line: its level, a crate to find, or a way that comes with a later tuning stage
 const lockText = u => u.src === 'xp' ? t( 'Lukus: avaneb levelil %l. Sul on level %n.' ).replace( '%l', u.lv ).replace( '%n', xp.level )
 	: u.src === 'shop' && u.n ? t( 'Lukus: sõida sisse %a töökotta (kaardil pruunikad märgid). Käidud %k/%a.' ).replace( /%a/g, u.n ).replace( '%k', shopsSeen.size )
+	: u.src === 'streak' ? t( 'Lukus: 30 päeva seeria %d. päeva kingitus. Käi iga päev mängus.' ).replace( '%d', u.d )
 	: u.src === 'crate' ? t( 'Lukus: peidus jupikastis kuskil Tallinnas. Kast ilmub minikaardile, kui oled sellest 250 m kaugusel.' )
 		: t( 'Lukus: %s. Tuleb mängu järgmise tuuninguuuendusega.' ).replace( '%s', t( SRC_NAME[ u.src ] ) );
 // the aero parts (car.js setAero): built from the car's own shell, no file to wait for
@@ -1464,6 +1474,21 @@ function pickEngine( p ) {
 
 	}
 	if ( showCar && showCar.id === S.car ) fitEngine( showCar );
+	carStale = true;
+	refreshUI();
+
+}
+// a paint, a wrap or a sticker (i: 0, 1, 2): a click on the one that is on takes it off, a locked one is only looked at
+function pickLook( i, id ) {
+
+	if ( ! lookIsOpen( i, id ) ) { glPeek = glPeek && glPeek[ 1 ] === id ? null : [ i, id ]; track( 'set', 'lookpeek', id ); }
+	else {
+
+		glPeek = null; const on = lookOf( lookNow( S.car ) )[ i ] === id;
+		S.look[ S.car ] = lookWith( S.car, i, on ? '' : id ); store.set( 'look', S.look ); track( 'set', 'look', id + ( on ? ':off' : ':on' ) );
+
+	}
+	if ( showCar && showCar.id === S.car ) fitLook( showCar );
 	carStale = true;
 	refreshUI();
 
@@ -1733,6 +1758,26 @@ for ( const [ slot, name, line ] of [ [ 'discs', 'Aerokettad Hiireform', 'Esirat
 	$( 'gae' ).append( g );
 
 }
+// the daily streak's paints, wraps and stickers on the colour page: public/looks.webp, one strip in LOOK_KINDS' order (scripts/icons/looks.py)
+{
+
+	let at = 0; const all = LOOK_KINDS.reduce( ( a, K ) => a + Object.keys( K ).length, 0 );
+	[ [ 'Erivärvid', 'Terve auto uues värvis' ], [ 'Kujundused', 'Muster auto värvi peale' ], [ 'Kleebised', 'Mõlemale uksele' ] ].forEach( ( [ name, line ], i ) => {
+
+		const g = document.createElement( 'div' ); g.className = 'ekind'; g.innerHTML = `<h4>${ t( name ) }</h4><p>${ t( line ) }</p><div class="erow"></div>`;
+		for ( const id in LOOK_KINDS[ i ] ) {
+
+			const b = document.createElement( 'button' ); b.className = 'wcard nav'; b.dataset.l = id; b.dataset.i = i;
+			b.innerHTML = `<i class="look" style="background-position:${ at ++ / ( all - 1 ) * 100 }% 0"></i><b>${ t( LOOK_KINDS[ i ][ id ].name ) }</b><em></em>`;
+			b.onclick = () => { pickLook( i, id ); focusOn( b ); };
+			g.lastChild.append( b );
+
+		}
+		$( 'glook' ).append( g );
+
+	} );
+
+}
 // the engine parts (20 Dec 2026): six kinds, each a row of three stages. The pictures are one strip, public/engine-parts.webp
 // (scripts/icons/engine.py), a row per kind and engine sort; the names and pictures follow the car (refreshUI)
 const ENG_ROW = { turbo: 0, 'turbo-na': 1, 'turbo-ev': 2, exhaust: 3, 'exhaust-ev': 4, ecu: 5, weight: 6, tyres: 7, brakes: 8 };
@@ -1788,7 +1833,7 @@ function setGarageCat( k ) {
 	if ( ! [ 'cars', 'info', 'paint', 'wheels', 'engine', 'setup' ].includes( k ) ) k = 'cars';
 	if ( $( 'v-garage' ).classList.contains( 'lockv' ) && k !== 'info' ) k = 'cars';
 	if ( k === 'info' && ! document.body.classList.contains( 'nrw' ) && ! document.body.classList.contains( 'short' ) ) k = 'cars'; // a computer shows the card all the time
-	if ( $( 'v-garage' ).classList.contains( 'fixed' ) && k === 'paint' ) k = 'setup';
+	if ( $( 'v-garage' ).classList.contains( 'nolook' ) && k === 'paint' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'notune' ) && k === 'wheels' ) k = 'setup';
 	if ( $( 'v-garage' ).classList.contains( 'noengine' ) && k === 'engine' ) k = 'setup';
 	if ( $( 'v-garage' ).dataset.gc !== k ) document.querySelector( '#v-garage .panel .scroll' ).scrollTop = 0; // every page starts at its top, not where the car list was left
@@ -1815,7 +1860,7 @@ $( 'g-go' ).onclick = garageGo;
 // garage: an open car becomes the one you drive, a locked one is only shown (with what is still missing)
 function garagePick( id ) {
 
-	gwPeek = null; gaPeek = null; gePeek = null;
+	gwPeek = null; gaPeek = null; gePeek = null; glPeek = null;
 	if ( carOpen( id ) ) selectCar( id );
 	else { gview = id; track( 'set', 'peek', id ); refreshUI(); }
 	warmGarage();
@@ -1870,7 +1915,7 @@ function refreshUI() {
 
 	}
 
-	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gaPeek = null; gePeek = null; }
+	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gaPeek = null; gePeek = null; glPeek = null; }
 	const vid = viewId(), nF = tokensFound(), nAll = tokensAll();
 	for ( const b of document.querySelectorAll( '.gcard' ) ) {
 
@@ -1898,6 +1943,22 @@ function refreshUI() {
 	const lockv = ! carOpen( vid );
 	$( 'v-garage' ).classList.toggle( 'lockv', lockv );
 	$( 'v-garage' ).classList.toggle( 'fixed', carFixed( vid ) );
+	$( 'v-garage' ).classList.toggle( 'nolook', NO_LOOK.has( vid ) );
+	{
+
+		const on = lookOf( lookNow( S.car ) );
+		for ( const b of $( 'glook' ).querySelectorAll( '.wcard' ) ) {
+
+			const i = + b.dataset.i, id = b.dataset.l, open = lookIsOpen( i, id );
+			b.setAttribute( 'aria-pressed', on[ i ] === id || !! ( glPeek && glPeek[ 1 ] === id ) ); b.classList.toggle( 'locked', ! open );
+			srcTag( b, { src: 'streak', d: giftDay( LOOK_KIND[ i ], id ) }, open );
+			if ( open && on[ i ] === id ) b.querySelector( 'em' ).textContent = t( 'Peal' );
+
+		}
+		$( 'glook-info' ).textContent = glPeek ? lockText( { src: 'streak', d: giftDay( LOOK_KIND[ glPeek[ 0 ] ], glPeek[ 1 ] ) } ) : '';
+		if ( glPeek ) $( 'glook' ).querySelectorAll( '.ekind' )[ glPeek[ 0 ] ].append( $( 'glook-info' ) );
+
+	}
 	$( 'v-garage' ).classList.toggle( 'notune', ! carTunable( vid ) );
 	$( 'v-garage' ).classList.toggle( 'noengine', ! carEngine( vid ) );
 	if ( carEngine( vid ) ) {
@@ -6970,11 +7031,37 @@ hub = initHub( { ach: () => ach, achBadge, achName: n => achName( ACH_BY.get( n 
 {
 
 	const ld = $( 'loading' ), shut = e => ! e || ! e.getClientRects().length || getComputedStyle( e ).visibility === 'hidden' || getComputedStyle( e ).opacity === '0';
-	streak = initStreak( { account, xp, specOf, peekCar, audio, track, signIn: () => openSignAsk( 'ask' ), closeCard: closeSignAsk,
+	// a day's gift on screen (streak.js): its name and kind, its picture, and putting it on the car
+	const KIND = { paint: 'Erivärv', wrap: 'Kujundus', sticker: 'Kleebis', wheel: 'Velg' }, TABLE = { paint: PAINTS, wrap: WRAPS, sticker: STICKERS }, LOOKS = LOOK_KINDS.flatMap( K => Object.keys( K ) );
+	const giftView = {
+
+		kind: g => t( KIND[ g.kind ] ),
+		name: g => TABLE[ g.kind ] ? t( TABLE[ g.kind ][ g.id ].name ) : WHEEL_DATA[ g.id ].name,
+		pic: g => { const L = TABLE[ g.kind ] ? LOOKS : WHEEL_IDS; return [ TABLE[ g.kind ] ? 'look' : 'wheel', `${ L.indexOf( g.id ) / ( L.length - 1 ) * 100 }% 0` ]; },
+		fits: g => ( g.kind === 'wheel' && wheelPack( g.id ), carOpen( S.car ) ) && ( TABLE[ g.kind ] ? ! NO_LOOK.has( S.car ) : partFits( S.car, g.id ) ),
+		// onto the car the player drives, and the garage opens on its page
+		use: g => {
+
+			showView( 'garage', { push: true } );
+			if ( giftView.fits( g ) ) {
+
+				const i = LOOK_KIND.indexOf( g.kind );
+				if ( i >= 0 ) { if ( lookOf( lookNow( S.car ) )[ i ] !== g.id ) pickLook( i, g.id ); }
+				else pickWheel( g.id );
+				setGarageCat( i >= 0 ? 'paint' : 'wheels' );
+
+			}
+
+		},
+
+	};
+	streak = initStreak( { account, xp, specOf, peekCar, audio, track, signIn: () => openSignAsk( 'ask' ), closeCard: closeSignAsk, giftView,
 		ready: () => inMenu && menuView === 'home' && shut( ld ) && $( 'signask' ).hidden && ! $( 'buy' ).classList.contains( 'on' ) && document.visibilityState === 'visible',
 		openCard: ( card, acts ) => { const box = $( 'signask' ); saPrev = document.querySelector( '.nav.focus' ); box.innerHTML = ''; box.append( card ); box.hidden = false; box.onclick = e => { if ( e.target === box ) closeSignAsk(); }; focusOn( acts.querySelector( 'button' ) ); },
 		// the day's card tells of its car: no second notice for it
-		changed: () => { for ( const m of STREAK_MILES ) if ( m.car && carOpen( m.car ) && ! shownUnlocks.has( m.car ) ) { shownUnlocks.add( m.car ); track( 'unlock', m.car, 'streak' ); store.set( 'unlocksShown', [ ...shownUnlocks ] ); } refreshUI(); streak.strip( $( 'hub-streak' ) ); } } );
+		changed: () => { for ( const m of STREAK_MILES ) if ( m.car && carOpen( m.car ) && ! shownUnlocks.has( m.car ) ) { shownUnlocks.add( m.car ); track( 'unlock', m.car, 'streak' ); store.set( 'unlocksShown', [ ...shownUnlocks ] ); }
+			if ( shownParts ) { for ( const id of TUNE_PARTS ) if ( giftOpen( 'wheel', id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'gift', id ); } store.set( 'partsShown', [ ...shownParts ] ); }
+			refreshUI(); streak.strip( $( 'hub-streak' ) ); } } );
 	streak.strip( $( 'hub-streak' ) );
 	resetReady.then( () => streak.check() );
 	addEventListener( 'visibilitychange', () => { if ( document.visibilityState === 'visible' && inMenu ) streak.check(); } );
@@ -9990,7 +10077,7 @@ function frame( now ) {
 	stage( 'live' );
 	{ const m = liveMe, rev = vehicle.gear === - 1; m.pos = vehicle.vpos; m.quat = vehicle.quat; m.speed = vehicle.speed; m.steer = vehicle.steer; m.rpm = vehicle.rpm;
 		m.brake = inMenu ? 0 : rev ? ctl.throttle : ctl.brake; m.reverse = ! inMenu && rev; m.nitro = NOS.on; m.run = !! game.run || bench.on;
-		m.car = S.car; m.pi = tunedPi( S.car ); m.paint = S.colors[ S.car ] || 0; m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo || !! replay;
+		m.car = S.car; m.pi = tunedPi( S.car ); m.paint = S.colors[ S.car ] || 0; m.look = lookNow( S.car ); m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo || !! replay;
 		try { live.update( dt, m ); } catch ( e ) { if ( ! live.err ) { live.err = 1; console.warn( 'live', e ); track( 'error', 'live', String( e && e.message ).slice( 0, 80 ) ); } } }
 	car.shadow.position.set( vehicle.vpos.x, gy + 0.1, vehicle.vpos.z );
 	car.shadow.rotation.z = vehicle.yaw;

@@ -60,3 +60,13 @@ Day 21 is a proper GT3 track car. It isn't a Porsche or a Ferrari, because it is
 And day 30 is a Ford GT40 Mk II, the car that went to Le Mans in 1966 and came first, second and third. The model has 3.15 million triangles. Ours has about 170,000, and we'd like you to look at it from across the street first.
 
 ![Day thirty. Still dirty from the race.](streak-gt40)
+
+## Even later: no empty days
+
+Five cars in thirty days leaves twenty-five days with nothing but XP. That looked thin the moment we saw all thirty boxes in a row, so now every one of them has something in it.
+
+There are ten new sets of wheels, six special paints, five wraps and four door stickers. Gold is on day 29, because you should have to wait for gold. One of the stickers is a seagull and another is a sprat. This is Tallinn, we don't make the rules.
+
+![Two in gold, two with the contour lines and the seagull.](streak-gifts)
+
+They go on almost every car in the game, the ones with a painted race livery too. The fire engine and the ambulance said no.
