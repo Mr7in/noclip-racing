@@ -16,7 +16,7 @@ class Out:
     def poly(s, P, n, col, kind='flat'):
         for i in range(1, len(P) - 1): s.tri(P[0], P[i], P[i + 1], n, col, kind)
 class LM:
-    face = 0; nocut = False; spin = None; named = 0; floor = 0; whole = 0  # whole: no passage of the map is cut through it, it has its own; named: its fronts carry the names the real ones do, no shop board of OSM's hangs there (src/shopsigns.js); floor: driven on up to this height (src/landmarks.js walls)
+    face = 0; nocut = False; spin = None; named = 0; floor = 0; whole = 0; extra = ()  # extra: more outlines where the map's own blocks and photo walls go (a canopy the photo model has before the front); whole: no passage of the map is cut through it, it has its own; named: its fronts carry the names the real ones do, no shop board of OSM's hangs there (src/shopsigns.js); floor: driven on up to this height (src/landmarks.js walls)
     def __init__(s, id, P, skin, foot=0, frac=.6, photo=False, split=()):
         s.id = id; s.P = P; s.foot = foot; s.body = Out(); s.det = Out(); s.miss = 0; s.flags = []
         T, K, N = (np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros((0, 3))) if skin is None else shape_photo(P) if photo else shape(P, frac); used = []
@@ -201,7 +201,7 @@ class LM:
             B += A[:, :4].astype('<i2').tobytes() + A[:, 4:8].astype('i1').tobytes() + A[:, 8:].astype('u1').tobytes() + np.array(I, '<u4' if len(A) > 65535 else '<u2').tobytes(); B += b'\0' * (-len(B) % 4); H += [len(A), len(I)]
         B = struct.pack('<6I', 0x314b4d4c, *H, 0) + B; os.makedirs(ROOT + 'public/landmarks', exist_ok=True); open(ROOT + f'public/landmarks/{s.id}.bin', 'wb').write(B)
         print(f'{s.id}: body {H[1] // 3} tris, details {H[3] // 3}, {len(B) // 1024} KB, missed {s.miss}', flush=True)
-        d = dict(id=s.id, x=cx, z=cz, r=round(r + 1), v=hashlib.sha1(B).hexdigest()[:8], cut=[] if s.nocut else convex(s.P.buffer(.15, join_style=2)))
+        d = dict(id=s.id, x=cx, z=cz, r=round(r + 1), v=hashlib.sha1(B).hexdigest()[:8], cut=[] if s.nocut else convex(s.P.buffer(.15, join_style=2)) + [c for q in s.extra for c in convex(q)])
         if s.foot: d['foot'] = s.foot
         if s.flags: d['flags'] = s.flags
         if s.floor: d['floor'] = s.floor
