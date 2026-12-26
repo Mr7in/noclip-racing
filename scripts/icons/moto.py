@@ -1,7 +1,7 @@
 # Pictures of a motorcycle in its poses: npx vite --port 5173, then python3 scripts/icons/moto.py OUT.jpg [id]
 import asyncio, sys, cv2, numpy as np
 from playwright.async_api import async_playwright
-P = [dict(yaw=-1.57), dict(yaw=-0.7), dict(yaw=2.6, soft=1), dict(yaw=-1.57, soft=1, thr=1), dict(yaw=0.15, lean=0.6, steer=0.1, el=0.05), dict(yaw=2.9, lean=-0.6, steer=-0.12), dict(yaw=-1.57, pitch=0.55, wl=1, thr=1, front=-0.1), dict(yaw=-1.2, air=1, front=-0.11, rear=-0.11, y=0.9, soft=1), dict(yaw=-0.6, steer=0.5, front=0.12, rear=0.12, brk=1)]
+P = [dict(yaw=-1.57), dict(yaw=-0.7), dict(yaw=2.6, soft=1), dict(yaw=-1.57, soft=1, thr=1), dict(yaw=0.15, lean=0.6, steer=0.1, el=0.05), dict(yaw=2.9, lean=-0.6, steer=-0.12), dict(yaw=-1.57, pitch=0.55, wl=1, thr=1, front=-0.1), dict(yaw=-1.2, air=1, front=-0.11, rear=-0.11, y=0.9, soft=1), dict(yaw=-0.6, steer=0.5, front=0.12, rear=0.12, brk=1), dict(yaw=-1.57, wt=1, thr=.7), dict(yaw=-1.57, wt=-1, thr=.7), dict(yaw=-1.57, wt=1, air=1, front=-.11, rear=-.11, y=.8), dict(yaw=-1.3, walk=1, step=.02), dict(yaw=-1.3, walk=1, step=.5), dict(yaw=-0.4, walk=1, step=.75)]
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])

@@ -14,7 +14,7 @@ function run( spec, studs ) {
 	world.s = ICE; c.throttle = 0.5; while ( v.speed * 3.6 < 40 && t < 40 ) { v.update( DT, c ); t += DT; } o.t40 = t;
 	// 50..0 km/h, on asphalt up to speed
 	v = mk( spec, studs ); c = ctl(); c.throttle = 1; t = 0; while ( v.speed * 3.6 < 50 && t < 20 ) { v.update( DT, c ); t += DT; }
-	world.s = ICE; const p = v.pos.clone(); c.throttle = 0; c.brake = 1; t = 0; while ( Math.hypot( v.vel.x, v.vel.z ) > 0.4 && t < 40 ) { v.update( DT, c ); t += DT; } o.stop = v.pos.distanceTo( p );
+	world.s = ICE; const p = v.pos.clone(); c.throttle = 0; c.brake = 1; c.handbrake = !! spec.moto; t = 0; while ( Math.hypot( v.vel.x, v.vel.z ) > 0.4 && t < 40 ) { v.update( DT, c ); t += DT; } o.stop = v.pos.distanceTo( p );
 	// a held turn at 36 km/h: how far the way of the car has turned after 2.5 s
 	v = mk( spec, studs ); c = ctl(); c.throttle = 1; t = 0; while ( v.speed * 3.6 < 36 && t < 20 ) { v.update( DT, c ); t += DT; }
 	world.s = ICE; c.throttle = 0.12; c.steer = spec.moto ? 1 : 0.5; // (a motorcycle's stick asks for a share of the grip, half a stick is half the bend: moto.js motoSteer)

@@ -25,7 +25,7 @@ export class MotoLook {
 		this.fork = at( this.head, parts.fork ); this.slide = new THREE.Group(); this.slide.add( parts.slide ); parts.slide.position.sub( this.head ); this.fork.add( this.slide );
 		this.swing = at( this.sw, parts.swing );
 		const r = this.hubR.clone().sub( this.sw ); this.rl = r.length(); this.ra = Math.atan2( r.y, - r.z );
-		this.s = { sit: 1, lean: 0, thr: 0, foot: 0, steer: 0, up: 0 }; this.off = null;
+		this.s = { sit: 1, lean: 0, thr: 0, foot: 0, steer: 0, up: 0, wt: 0, walk: 0 }; this.off = null;
 		const a = rider && driverNow(); if ( a ) this.mount( id, a );
 		this.pose( 0, {} );
 		if ( this.rider ) this.shade();
@@ -44,7 +44,7 @@ export class MotoLook {
 
 	}
 
-	// q: { steer, thr, brk, soft (loose ground: he stands), air, wl (the wheelie held), fall, t, vel, ground( x, z, y ) }; all optional
+	// q: { steer, thr, brk, soft (loose ground: he stands), air, wl (the wheelie held), wt (his weight, -1 ahead .. 1 back), walk (0..1 pushing it back with both feet), step (the shove, 0..1), fall, t, vel, ground( x, z, y ) }; all optional
 	pose( dt, q ) {
 
 		const D = this.D, W = this.wheels, S = this.s, st = q.steer || 0, k = r => dt > 0 ? 1 - Math.exp( - dt * r ) : 1;
@@ -64,9 +64,11 @@ export class MotoLook {
 		const e = this.body.matrixWorld.elements, lean = - Math.asin( clamp( e[ 1 ] / ( Math.hypot( e[ 0 ], e[ 1 ], e[ 2 ] ) || 1 ), - 1, 1 ) ); // + = to the left
 		const up = clamp( Math.max( q.air > 0.12 ? 1 : 0, ( q.wl || 0 ) * 0.35, q.soft || 0 ) * ( 1 - clamp( ( Math.abs( lean ) - 0.3 ) / 0.25, 0, 1 ) * ( q.air > 0.12 ? 0 : 1 ) ), 0, 1 );
 		S.up += ( up - S.up ) * k( 5 ); S.lean += ( lean - S.lean ) * k( 14 ); S.thr += ( ( q.thr || 0 ) - ( q.brk || 0 ) - S.thr ) * k( 7 );
+		S.wt += ( ( ( q.wl || 0 ) > 0.05 ? Math.max( q.wl, q.wt || 0 ) : q.wt || 0 ) - S.wt ) * k( 12 );
+		const wk = S.walk = q.walk || 0, sp = q.step || 0, sh = sp < 0.55 ? sp / 0.55 : 1 - ( sp - 0.55 ) / 0.45; // sh: the feet from beside him to ahead of him as the bike goes back under them, then back again off the ground
 		const foot = q.air > 0.12 ? 0 : clamp( ( Math.abs( S.lean ) - 0.42 ) / 0.2, 0, 1 ) * ( 1 - S.up ); S.foot += ( foot - S.foot ) * k( 8 );
-		const wl = q.wl || 0, u = S.up, pel = A( D.sit ).lerp( A( D.stand ), u ).add( V( - S.lean * 0.1, 0.02 * Math.abs( S.lean ), S.foot * 0.12 - S.thr * 0.03 - wl * 0.06 ) );
-		const fwd = 0.3 + 0.42 * u + 0.1 * S.thr - 0.12 * wl, roll = S.lean * 0.42; // (on dirt he pushes the bike down under him and stays more upright)
+		const bk = Math.max( 0, S.wt ), ah = Math.max( 0, - S.wt ), u = S.up, pel = A( D.sit ).lerp( A( D.stand ), u ).add( V( - S.lean * 0.1, 0.02 * Math.abs( S.lean ) - 0.03 * wk, S.foot * 0.12 - wk * 0.02 * Math.sin( sh * Math.PI ) - S.thr * 0.03 - bk * ( 0.07 + 0.05 * u ) + ah * 0.13 ) );
+		const fwd = 0.3 + 0.42 * u + 0.1 * S.thr - 0.12 * bk + 0.22 * ah, roll = S.lean * 0.42; // (on dirt he pushes the bike down under him and stays more upright)
 		const J = R.J, b = R.bones, B = R.at;
 		const qSp = new THREE.Quaternion().setFromAxisAngle( Z, roll ).multiply( new THREE.Quaternion().setFromAxisAngle( Y, st * 0.25 ) ).multiply( new THREE.Quaternion().setFromAxisAngle( X, fwd ) );
 		const qHd = new THREE.Quaternion().setFromAxisAngle( Z, S.lean * 0.75 ).multiply( new THREE.Quaternion().setFromAxisAngle( Y, st * 0.5 + clamp( S.lean * 0.35, - 0.3, 0.3 ) ) ).multiply( new THREE.Quaternion().setFromAxisAngle( X, 0.08 + 0.1 * u ) );
@@ -78,7 +80,7 @@ export class MotoLook {
 			const sg = s === 'l' ? 1 : - 1, G = V( sg * D.grip[ 0 ], D.grip[ 1 ], D.grip[ 2 ] ).sub( this.head ).applyQuaternion( qs ).add( this.head );
 			R.reach( s, T( J[ 'shoulder_' + s ] ), G, V( - sg * 0.12, - 0.28, 1 ).normalize().applyQuaternion( qs ), V( 0, - 1, - 0.25 ), qSp, V( sg * 1, 0.25, - 0.5 ) );
 			// the feet: on the pegs, the inside one out ahead in a bend
-			const out = sg * S.lean > 0 ? S.foot : 0, H = J[ 'hip_' + s ].clone().sub( J.pelvis ).add( pel ), P = V( sg * D.peg[ 0 ], D.peg[ 1 ] + 0.085, D.peg[ 2 ] - 0.05 ).lerp( V( sg * 0.42, 0.5, 0.42 ), out );
+			const out = sg * S.lean > 0 ? S.foot : 0, H = J[ 'hip_' + s ].clone().sub( J.pelvis ).add( pel ), P = V( sg * D.peg[ 0 ], D.peg[ 1 ] + 0.085, D.peg[ 2 ] - 0.05 ).lerp( V( sg * 0.42, 0.5, 0.42 ), out ).lerp( V( sg * 0.33, 0.1 + ( sp > 0.55 ? 0.09 * Math.sin( ( sp - 0.55 ) / 0.45 * Math.PI ) : 0 ), - 0.16 + 0.42 * sh ), wk );
 			R.leg( s, H, P, V( sg * ( 0.5 + 0.25 * out ), 0.35, 1 ), V( sg * 0.12, - 0.12 - 0.2 * ( 1 - out ) * 0, 1 ), new THREE.Quaternion() );
 
 		}

@@ -15,6 +15,11 @@ Martin, 26 Dec 2026: "Ratas püsib ise püsti. Ehita esimene 2taktiline 300 ktm"
 - **It keeps itself up.** The steering asks for a bend, the lean that balances it follows (`leanT`), a torque holds the body there. The lean is real, so
   tyre side forces and wheel heights come from it. It falls only on a hard hit, a bad landing, a flip or a spin (`FALL`), lies about 1.3 s and is
   lifted up by itself. The clock runs on.
+- **Controls (Martin, 26 Dec 2026, after his first rides):** the left stick up and down is the rider's weight (`inp.lean`, -1 ahead .. +1 back): a real shift of load,
+  with throttle the front comes up as far as he pulls, in the air it turns the bike; it counts less while steering, the thumb wanders. The brake (LT) is the
+  front brake only, the handbrake the rear one only. No reverse gear: brake held at a standstill = neutral, idle, both feet on the ground, shove by shove (`motoPedals`, `k.back`).
+- **No arcade drift layer on a bike** (drive.js `! mo`): it is made for a car's inertia and threw the bike from side to side at full lock and full throttle until he fell.
+  Its own slide control is in `motoHold`: the tail may hang out as far as stick and throttle ask, beyond that it comes back damped. moto-test runs 108 such starts on bumps.
 - **The nitro button is the wheelie** (`ctl.wheelie`), there is no nitro. In the air the brake drops the nose and the bars turn it.
 - **Look:** src/moto-look.js turns the fork, slides it, swings the arm and poses the rider (the driver figure of cockpit.js) from the wheels' heights
   and the body's attitude alone, so replays, ghosts and other players' bikes need no new data. `MOTO[ id ]` holds the points; pictures of nine poses:

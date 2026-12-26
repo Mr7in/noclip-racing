@@ -1324,7 +1324,7 @@ function motoPose( dt ) {
 	const v = vehicle, m = v.moto || {}, sp = Math.abs( v.speed ), c = CAMS[ S.cam ] || {};
 	if ( ! m.fall ) motoV.lerp( v.vel, 0.3 );
 	car.root.updateMatrixWorld();
-	car.moto.pose( dt, { steer: v.steer, thr: ctl.throttle, brk: ctl.brake, soft: MOTO_SOFT( v.wheels[ 2 ].surf ) * Math.min( 1, sp / 4 ), air: m.air || 0, wl: m.wl || 0, fall: m.fall || 0, vel: v.vel, vel0: motoV, ground: ( x, z, y ) => world.ground( x, z, y ) } );
+	car.moto.pose( dt, { steer: v.steer, thr: ctl.throttle, brk: m.walk ? 0 : Math.max( ctl.brake, ctl.handbrake ? 0.6 : 0 ), walk: m.walk || 0, step: m.step || 0, soft: MOTO_SOFT( v.wheels[ 2 ].surf ) * Math.min( 1, sp / 4 ), air: m.air || 0, wl: m.wl || 0, wt: m.wt || 0, fall: m.fall || 0, vel: v.vel, vel0: motoV, ground: ( x, z, y ) => world.ground( x, z, y ) } );
 	if ( car.moto.rider ) { const eyes = ( c.hood || c.cockpit ) && ! inMenu && ! game.cine && ! m.fall && ! ( drone.on && drone.view ); if ( car.moto.eyes !== eyes ) { car.moto.eyes = eyes; for ( const h of car.moto.rider.head ) h.visible = ! eyes && h.userData.part !== 'hans'; } }
 
 }
@@ -3420,7 +3420,7 @@ function evCatalog() {
 			go: () => { game.stop(); startGame(); offStart( 'defender' ); } } ) } );
 		const M = game.best( OFF_MOTO );
 		cats.off.push( { title: t( 'Vanakas enduroga' ), right: M ? fmtTime( M.t ) : '-', sub: `360 m | ${t( 'mootorratas' )}`, board: OFF_MOTO, fn: () => openIntro( { k: 'off', kind: t( 'Maastik' ), title: t( 'Vanakas enduroga' ), board: OFF_MOTO,
-			text: t( 'Ratas püsib ise püsti: sina annad gaasi ja suuna\nVõta hoogu: aeglaselt jääd kividesse ja vette kinni\nNitronupp tõstab esiratta, sellega saad üle palkide\nÕhus: pidur langetab nina, rool pöörab\nPuu otsa sõites kukud, siis tõused ise üles ja kell käib edasi' ),
+			text: t( 'Ratas püsib ise püsti: sina annad gaasi ja suuna\nVõta hoogu: aeglaselt jääd kividesse ja vette kinni\nVasak kang alla: keha taha ja esiratas tõuseb, üles: keha ette. Klaviatuuril tõstab esiratta nitronupp\nPidur on esipidur, käsipidur tagapidur. Seistes pidurit hoides lükkad ratast jalgadega tagasi\nPuu otsa sõites kukud, siis tõused ise üles ja kell käib edasi' ),
 			stats: [ [ M ? fmtTime( M.t ) : '-', t( 'rekord' ) ], [ '360 m', t( 'distants' ) ], [ '30 m', t( 'tõus' ) ] ], marks: [ mk( OFF_START[ 0 ], OFF_START[ 1 ], '#3ecf6a', t( 'START' ), 9, true ), mk( ...OFF_END, '#e0442e', t( 'FINIŠ' ), 8, true ) ], focus: [ ...OFF_AT, 420 ],
 			go: () => { game.stop(); startGame(); offStart( 'ktm300' ); } } ) } );
 
@@ -4964,6 +4964,7 @@ function readInput( dt ) {
 	ctl.spin = spin; // wheelspin: traction control and the soft wheelspin limit let go while held (drive.js)
 	ctl.clutch = clutch; // the clutch pedal: the engine revs free, let go from high revs = a clutch kick
 	ctl.nitro = nitroStep( dt, nos );
+	{ const y = gp && vehicle.spec.moto ? gp.axes[ 1 ] || 0 : 0, a = Math.abs( y ); ctl.lean = a < 0.2 ? 0 : Math.sign( y ) * Math.min( 1, ( a - 0.2 ) / 0.7 ); } // the left stick up and down: the rider's weight ahead and back (moto.js)
 	ctl.wheelie = nos && !! vehicle.spec.moto; // a motorcycle has no nitro: the button lifts the front wheel (moto.js)
 	ctl.analog = analog; // pad stick or touch slider (keys and touch buttons are all-or-nothing)
 	ctl.wheel = wheelOn; // a real wheel: no extra softening of small inputs at speed (drive.js hsExpo is for the stick)
@@ -10375,7 +10376,7 @@ function frame( now ) {
 	audio.update( vehicle.rpm, vehicle.throttle, slide, Math.abs( vehicle.speed ), vehicle.boost, inMenu || !! game.cine, vehicle.wheels[ 2 ].contact ? vehicle.wheels[ 2 ].surf : 1, vehicle.wheels );
 	if ( audio.ws && ! inMenu && ! spawning && ! game.cine ) audio.ws.drive( dt, vehicle, slide );
 	audio.around( dt, vehicle.pos, vehicle.yaw, Math.abs( vehicle.speed ), inMenu || paused || audio.muted );
-	{ const rev = vehicle.gear === - 1; car.setBrake( inMenu ? 0 : rev ? ctl.throttle : ctl.brake ); car.setReverse( ! inMenu && rev ? 1 : 0 ); }
+	{ const rev = vehicle.gear === - 1; car.setBrake( inMenu ? 0 : rev ? ctl.throttle : vehicle.moto ? vehicle.moto.walk ? 0 : Math.max( ctl.brake, ctl.handbrake ? 1 : 0 ) : ctl.brake ); car.setReverse( ! inMenu && rev ? 1 : 0 ); }
 	for ( const [ kind, k ] of vehicle.events ) {
 
 		if ( inMenu ) break;

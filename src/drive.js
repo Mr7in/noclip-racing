@@ -3,7 +3,7 @@ import { IDLE, GRIP, DRAG, ICE, STUD_GRIP } from './vehicle.js';
 import { tankReset, tankStep, tipRisk } from './tank.js';
 import { WheelContact, SOFT, range } from './wheel-contact.js'; // the detailed wheel contact, for the cars whose data asks for it (spec.tyre)
 import { wade } from './wade.js';
-import { motoReset, motoSense, motoSteer, motoHold, motoAfter } from './moto.js'; // the motorcycles (spec.moto)
+import { motoReset, motoPedals, motoSense, motoSteer, motoHold, motoAfter } from './moto.js'; // the motorcycles (spec.moto)
 
 // The driving model (Dec 2026; since 5 Dec 2026 the game's only handling model): the car's body and suspension are Jolt's, but the tyres,
 // the driveline, the steering and the driver aids are ours: a brush tyre with a static and a sliding friction value,
@@ -302,7 +302,8 @@ export function driveStep( sim, J, dt, inp ) {
 
 	// ---------- pedals (the same rules as the other models: the brake reverses at a standstill in auto / semi) ----------
 	let throttle = inp.throttle, brake = inp.brake;
-	if ( AS.box !== 'manual' ) {
+	if ( spec.moto ) [ throttle, brake ] = motoPedals( sim, inp, vF, AS.box !== 'manual' );
+	else if ( AS.box !== 'manual' ) {
 
 		if ( v.gear === - 1 ) { throttle = inp.brake; brake = inp.throttle; }
 		if ( v.gear >= 1 && inp.brake > 0.1 && inp.throttle < 0.1 && vF < 0.6 ) v.gear = - 1;
@@ -742,7 +743,7 @@ export function driveStep( sim, J, dt, inp ) {
 			} else k.kap[ i ] = 0;
 
 			// brakes: ABS lets a locking wheel go; the handbrake holds the rear wheels
-			let Tb = ( i < 2 ? P.brakeF : P.brakeR ) * brakeIn; if ( mo ) Tb *= i < 2 ? mo.front : mo.back;
+			let Tb = ( i < 2 ? P.brakeF : P.brakeR ) * brakeIn; if ( mo ) Tb *= i < 2 ? mo.front : 0; // (a bike: the brake is the front one, the handbrake the rear one)
 			if ( c.on && Tb > 0 && Math.abs( c.vx ) > 2.8 ) {
 
 				const lock = - k.kap[ i ] * Math.sign( c.vx );
@@ -816,7 +817,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 		const still = Math.abs( vF ) < 0.3 && v.vel.length() < 0.6 && throttle < 0.05 && onGround >= 3 && ! v.rightOn;
 		let g = 0; for ( const c of C ) if ( c.on ) g += c.Fz * c.mus * 0.8;
-		fine.hold( v, still, g, push );
+		fine.hold( v, still && ! ( mo && mo.back ), g, push ); // (not while a rider pushes his bike back)
 
 	}
 
@@ -829,7 +830,7 @@ export function driveStep( sim, J, dt, inp ) {
 	if ( spec.jets ) jetStep( v, sim, J, dt, inp, up, fwd, onGround );
 
 	// the arcade model's drift layer
-	if ( ARC && onGround >= 3 && vF > 5 ) {
+	if ( ARC && ! mo && onGround >= 3 && vF > 5 ) { // (a bike has its own: moto.js motoHold)
 
 		const act = Math.min( 1, a / 0.12 ), m = spec.mass, hk0 = inp.analog === false ? keyHk( k, inp, dt ) : AM.stickHold, hk = hk0 * DTUNE.hold;
 		let T = - Iy0( v ) * AM.rateD * hk * v.slideRate * act;
@@ -851,7 +852,7 @@ export function driveStep( sim, J, dt, inp ) {
 	}
 
 	// the arcade model at speed: yaw beyond what the front wheels ask for is damped while the car is not sliding (see AM.hsDamp)
-	if ( ARC && onGround >= 3 && vF > 15 && v.handT === 0 ) {
+	if ( ARC && ! mo && onGround >= 3 && vF > 15 && v.handT === 0 ) {
 
 		const k2 = clamp( ( vF * 3.6 - AM.hsKmh[ 0 ] ) / ( AM.hsKmh[ 1 ] - AM.hsKmh[ 0 ] ), 0, 1 ) * clamp( 1 - ( a - 0.05 ) / 0.07, 0, 1 );
 		if ( k2 > 0 ) {
@@ -893,7 +894,7 @@ export function driveStep( sim, J, dt, inp ) {
 	}
 
 	// roll: damped, and held past ~11 deg (a tall vehicle is only damped a little: it may go over)
-	if ( mo ) motoHold( sim, dt, inp, { up, fwd, left, Ix: v.inertia.z, Ip: v.inertia.x, torque: ( x, y, z ) => { sim.tv.Set( x, y, z ); bi.AddTorque( id, sim.tv, J.EActivation_Activate ); } } );
+	if ( mo ) motoHold( sim, dt, inp, { up, fwd, left, Ix: v.inertia.z, Ip: v.inertia.x, torque: ( x, y, z ) => { sim.tv.Set( x, y, z ); bi.AddTorque( id, sim.tv, J.EActivation_Activate ); }, force: F => { sim.tv.Set( fwd.x * F, fwd.y * F, fwd.z * F ); bi.AddForce( id, sim.tv, J.EActivation_Activate ); } } );
 	else if ( onGround && fine ) {
 
 		// (its own springs and bars hold it: only a little of the roll's speed is taken off)

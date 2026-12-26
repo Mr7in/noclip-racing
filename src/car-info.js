@@ -73,8 +73,8 @@ export const CAR_INFO = {
 		'Tim Burtoni filmi Batman auto, mille kujundas Anton Fursti tiim. Kere all on kahest Chevrolet Impalast kokku keevitatud raam ja tavaline V8. Filmi jaoks ehitati Inglismaal Pinewoodi stuudios kaks autot.',
 		'The car of Tim Burton\'s Batman, designed by Anton Furst\'s team. Under the body are the frames of two Chevrolet Impalas joined together and an ordinary V8. Two cars were built for the film at Pinewood Studios in England.' ] },
 	ktm300: { year: 2024, engine: [ '293 cm³ kahetaktiline, 1 silinder', '293 cc two-stroke single' ], size: [ 2170, 850 ], story: [
-		'Kahetaktiline enduro: kerge, kuri ja terav. Ratas püsib ise püsti, aga puule ta järele ei anna. Nitronupp tõstab esiratta, õhus pöörad roolist ja nina langeb piduriga.',
-		'A two-stroke enduro: light, sharp and short-tempered. It keeps itself upright, but trees do not move for it. The nitro button lifts the front wheel; in the air the bars turn it and the brake drops its nose.' ] },
+		'Kahetaktiline enduro: kerge, kuri ja terav. Ratas püsib ise püsti, aga puule ta järele ei anna. Puldi vasak kang viib keha ette või taha ja tõstab esiratta, klaviatuuril teeb seda nitronupp.',
+		'A two-stroke enduro: light, sharp and short-tempered. It keeps itself upright, but trees do not move for it. The left stick moves your weight ahead or back and lifts the front wheel; on a keyboard the nitro button does it.' ] },
 	defender: { year: 1997, engine: [ '2,5 l diislineli 300Tdi, turbo', '2.5 l 300Tdi diesel four, turbo' ], size: [ 3883, 1790 ], story: [
 		'Jäigad sillad, aeglusti ja difrilukud, katuseni ulatuv snorkel. Lase rehvidest õhku välja ja ta ronib sinna, kuhu teised jalgsi lähevad.',
 		'Solid axles, a low range, locking differentials and a snorkel up to the roof. Let some air out of the tyres and it climbs where others walk.' ] },
