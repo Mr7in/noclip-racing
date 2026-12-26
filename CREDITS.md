@@ -237,9 +237,9 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
 - Drivable car: "Saab 900 T16S Aero" by stefanvanderweele (3D Warehouse, General Model License), https://3dwarehouse.sketchup.com/model/u1d33fd56-0463-4fcd-be35-399ff7ea2a35/Saab-900-T16S-Aero
   (prepared with scripts/models/saab900-prep.py and build-cars.mjs; the Aero rims and tyres are built in the prep script)
 - The An-12 at Keila: "Antonov An-12BP 04 red" by mgg8 (CC0), https://sketchfab.com/3d-models/antonov-an-12bp-cub-04-red-86ac4b63bf0047e186ff58746848c1d2 (scripts/models/build-an12.mjs)
-- The parked trolleys: "Solaris Trollino 12" by tonielpro520 (CC BY 4.0), https://sketchfab.com/3d-models/5d29722e2f974c57ae6867bd7d548853; Elron's trains: a Stadler FLIRT by hotdoghans (CC BY 4.0),
-  https://sketchfab.com/3d-models/3f45e0d560614aab98cee987cb7347e9; the Lux Express coaches: "Irizar i6" by agungkuncoro13021986 (CC BY 4.0), https://sketchfab.com/3d-models/1fceed1b3de04398ab2b81be87b7c5e7
-  (all three thinned to their outer shell and repainted, scripts/models/fleet)
+- The parked trolleys: "Solaris Trollino 12" by tonielpro520 (CC BY 4.0), https://sketchfab.com/3d-models/5d29722e2f974c57ae6867bd7d548853;
+  the Lux Express coaches: "Irizar i6" by agungkuncoro13021986 (CC BY 4.0), https://sketchfab.com/3d-models/1fceed1b3de04398ab2b81be87b7c5e7
+  (both thinned to their outer shell and repainted, scripts/models/fleet)
 - Lil Pilla Palla on the Lauluväljak stage: the clothes and the dance from "Male Dancing Animation" by OverseerThuror (CC BY 4.0), https://sketchfab.com/3d-models/male-dancing-animation-ec899d0b6254487fb0fb6f8b111dc642
   (recoloured, marks removed, its head not used); the head and the singing arms from "Brandon Singing" by decentralized13 (CC BY 4.0), https://sketchfab.com/3d-models/brandon-singing-9ed6cfabab7d4a9fbf36599c8d5bdb95
   (hair, headband, moustache, brooch and microphone made here; scripts/concert/build-artist.mjs)

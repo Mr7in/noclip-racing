@@ -27,6 +27,7 @@ picked badges on the player page and "x % of players have it"; icons in one colo
 - 201 `gig` (23 Dec 2026): a whole song at the concert at Lauluväljak (src/concert.js `on.heard`), the first one added after the 200.
 - 202..205 (24 Dec 2026): trolleys and trolley shelters (stores.md); they sit in the first group by GROUPS' second run of numbers.
 - 206..211 (25 Dec 2026): fuel use (parking-fuel.md, "Consumption"), counted in `fuel()`; second run of numbers of the service group.
+- 212..220 (26 Dec 2026): the railway (places/railway.md, "Against the train"), a group of their own, case 'rail'.
 - Thresholds were set without playing: tune them in the list. Raising one never takes a medal back.
 
 ## The notice on phones (21 Dec 2026)
