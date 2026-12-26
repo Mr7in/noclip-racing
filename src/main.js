@@ -40,6 +40,8 @@ import { Achievements } from './achievements.js'; // the 200 achievements (.clau
 import { initAchPage, initAchNotice, achBadge, achName } from './achieve-page.js';
 import { ACH_BY } from './achieve-list.js';
 import './pi.css';
+import './phone-hud.css';
+import { PhoneHud } from './phone-hud.js'; // a touch screen: one card per place in the HUD
 import { initHub } from './hub.js';
 import { avatarSVG, avatarOf, initEmblems, ownEmblem, ownCode, setOwnEmblem } from './avatar.js';
 import { decode as decodeEmblem } from './emblem.js';
@@ -6791,7 +6793,7 @@ function cycleCam() { if ( vr && vr.on ) { vr.centre = true; return; } // (in th
 
 function hideStatus() { $( 'status' ).style.display = 'none'; }
 
-let toastT = 0;
+let toastT = 0, phoneHud = null; // phoneHud: set on a touch screen once the game is there
 function toast( t, ms = 1300 ) { const el = $( 'toast' ); el.textContent = t; el.style.opacity = 1; feedTop(); clearTimeout( toastT ); toastT = setTimeout( () => { el.style.opacity = 0; feedTop(); }, ms ); }
 // Top centre is the one place for short messages (Martin, 14 Dec 2026: the left edge had the street name, the XP chip, the
 // goal card and the XP feed on top of each other). The toast and the XP / Boonusklass feed stack under whatever already
@@ -6800,7 +6802,7 @@ function toast( t, ms = 1300 ) { const el = $( 'toast' ); el.textContent = t; el
 function topSlot() {
 
 	let y = hudSlot();
-	for ( const id of [ 'navcard', 'rp-offer', 'cprompt', 'ctask', 'lvlup' ] ) {
+	for ( const id of isTouch ? [ 'rp-offer', 'cprompt', 'zprompt', 'unlock', 'tlnbar', 'lvlup' ] : [ 'navcard', 'rp-offer', 'cprompt', 'ctask', 'lvlup' ] ) {
 
 		const el = $( id );
 		if ( ! el || ! el.classList.contains( 'on' ) || ( id === 'lvlup' && ! el.classList.contains( 'mini' ) ) ) continue;
@@ -6827,7 +6829,7 @@ function applyTacho() {
 
 	const el = $( 'tacho' ), bar = S.tacho === 1;
 	el.classList.toggle( 'bar', bar );
-	el.width = bar ? 1200 : 500; el.height = bar ? 132 : 500;
+	el.width = bar ? ( isTouch ? 480 : 1200 ) : 500; el.height = bar ? ( isTouch ? 200 : 132 ) : 500;
 	placeWidgets();
 	if ( started ) drawTacho(); // resizing wiped the canvas: behind the pause menu nothing else would redraw it
 
@@ -6911,6 +6913,36 @@ function drawTachoBar() {
 
 }
 
+// the strip on a phone (23 Dec 2026): the wide one came out 190 px wide there and could not be read. Gear, speed, revs, nitro.
+function drawTachoPhone() {
+
+	const rpmS = shownRpm(), c = tctx, W = 480, H = 200, hot = rpmS > vehicle.redline - 250;
+	c.clearRect( 0, 0, W, H );
+	c.beginPath(); c.roundRect( 1, 1, W - 2, H - 2, 22 );
+	c.fillStyle = 'rgba(13,16,22,.72)'; c.fill();
+	c.textBaseline = 'middle'; c.textAlign = 'left';
+	c.font = `700 124px ${FONT}`; c.fillStyle = hot ? '#e0442e' : '#f4c27a';
+	c.fillText( vehicle.gear === - 1 ? 'R' : vehicle.gear === 0 ? 'N' : String( vehicle.gear ), 24, 78 );
+	c.textAlign = 'right'; c.fillStyle = limitColor();
+	c.fillText( Math.round( Math.abs( driven().speed ) * 3.6 ), 360, 78 );
+	c.textAlign = 'left'; c.font = `600 42px ${FONT}`; c.fillStyle = '#a9b0ba'; if ( ! limits.limit ) c.fillText( 'KM/H', 374, 104, 84 );
+	const fl = hudFlags()[ 0 ];
+	drawLimit( c, 416, fl ? 94 : 72, fl ? 36 : 46 ); c.textAlign = 'left'; // the limit's sign in place of the unit
+	if ( fl ) { c.font = `700 42px ${FONT}`; c.fillStyle = fl[ 1 ]; c.fillText( fl[ 0 ], 374, limits.limit ? 32 : 52, 84 ); }
+	const max = Math.ceil( ( vehicle.limit + 300 ) / 1000 ) * 1000, n = 20, sw = 432 / n;
+	for ( let i = 0; i < n; i ++ ) {
+
+		const r = ( i + 0.5 ) / n * max, on = r <= rpmS, red = r >= vehicle.redline;
+		c.fillStyle = on ? ( red || hot ? '#e0442e' : '#eceef1' ) : red ? 'rgba(224,68,46,.35)' : 'rgba(255,255,255,.14)';
+		c.fillRect( 24 + i * sw, 142, sw - 5, 24 );
+
+	}
+
+	c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect( 24, 176, 427, 9 );
+	c.fillStyle = NOS.on > 0 ? '#9fd4ff' : '#3d8bff'; c.fillRect( 24, 176, 427 * NOS.tank, 9 );
+
+}
+
 // lamps on the dial: handbrake, the clutch held, the wheelspin button (traction control let go)
 function hudFlags() {
 
@@ -6961,7 +6993,7 @@ function drawTacho() {
 	const now = performance.now();
 	if ( now - tachoT < 15 ) return;
 	tachoT = now;
-	if ( S.tacho === 1 ) return drawTachoBar();
+	if ( S.tacho === 1 ) return isTouch ? drawTachoPhone() : drawTachoBar();
 
 	const c = tctx, W = 500, cx = 250, cy = 250, R = 220;
 	c.clearRect( 0, 0, W, W );
@@ -7121,6 +7153,12 @@ drone = new Drone( { scene, world, el: $( 'drone' ), store, t, roof: () => { // 
 
 } } );
 game.onBox = on => { vehicle.setAssist( on ? { ...S.aid, box: 'manual' } : S.aid ); }; // hand shifts for the run, the player's own box after it
+if ( isTouch ) phoneHud = new PhoneHud( { $, game, auto: () => vehicle.auto, place: y => { // what stands in the middle follows the cards above it
+
+	for ( const id of [ 'unlock', 'zprompt', 'cprompt', 'rp-offer' ] ) { const el = $( id ); if ( el.classList.contains( 'on' ) && el.style.top !== y + 'px' ) el.style.top = y + 'px'; }
+	feedTop();
+
+} } );
 game.keyName = id => isTouch ? '+' : loadScreen.names( id );
 game.football = football; football.onGoal = ( L, e, who, age ) => game.fbGoal( L, e, who, age );
 game.stunt = stuntpark;
@@ -7669,9 +7707,9 @@ const DPAD_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7
 // the free row at the top: under the race timer when it shows, else at the top edge (clear of the street plate and the minimap)
 function hudSlot() {
 
+	if ( phoneHud ) return phoneHud.slot(); // a touch screen: under the cards that show (src/phone-hud.js)
 	const r = $( 'mode' ).getBoundingClientRect(), under = r.height ? Math.round( r.bottom + 8 ) : 0;
-	if ( isTouch && innerHeight > innerWidth ) return Math.max( 162, under ); // a phone held upright: below the minimap
-	return under || ( isTouch || innerWidth < 1300 ? 54 : 12 );
+	return under || ( innerWidth < 1300 ? 54 : 12 );
 
 }
 
@@ -10338,6 +10376,7 @@ function frame( now ) {
 	if ( ! spawning && ! inMenu && ! paused && started && ! bench.on && dt > 0 && dt < 0.5 ) { achTick( dt ); life.ms += dt * 1000; life.km += Math.min( 120, Math.abs( vehicle.speed || 0 ) ) * dt / 1000; if ( ( life.dirty += dt ) > 15 ) saveLife(); }
 	if ( page && ! spawning && ! inMenu && ! mapOpen && ! paused && started && game.beacons ) beaconLabels.frame( camera, game.beacons.labelItems(), career.keyName(), dt ); else beaconLabels.hide();
 	updateBadges( dt );
+	if ( phoneHud && ! inMenu ) { phoneHud.update( dt ); beaconLabels.top = phoneHud.free; }
 	if ( page && ( ! inMenu || menuView === 'settings' ) ) drawTacho(); // settings: the rev counter shows as a live preview
 
 }
@@ -10362,7 +10401,7 @@ if ( import.meta.env.DEV ) window.__tr = { ice: icePads[ 0 ], ice2: icePads[ 1 ]
 boot();
 
 // test hooks
-window.__game = { raceway, limits, boonus, roadRules, rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { get phoneHud() { return phoneHud; }, showNowPlaying, toast, raceway, limits, boonus, roadRules, rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

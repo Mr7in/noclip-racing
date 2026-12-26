@@ -11,6 +11,8 @@ paths:
   - "src/beacons.js"
   - "index.html"
   - "scripts/avatars-sheet.mjs"
+  - "src/phone-hud.js"
+  - "src/phone-hud.css"
   - "src/emblem.js"
   - "src/emblem-editor.js"
   - "src/loadscreen.js"
@@ -474,3 +476,19 @@ Prototype artboard "Edetabel C: tulemuste stend" (Carnado style), picked over A 
   settings and more: never pass it on. They run up to two minutes behind (cloudsave.js SLOW). A player without a save has `stats: null`: those tiles and cards
   are left out, never drawn as 0.
 - Checked in the built game (swiftshader, live boards, made-up statistics) at 1440 x 810 and 390 x 844, and the worker on a local D1. Not on a real phone or with a pad.
+
+## The phone's HUD: one card per place (23 Dec 2026)
+- Martin sent a picture: drift area box, song card, goal card, fuel and XP chips and the minimap all over each other. Now a touch screen
+  has fixed places and each holds ONE card: `pick()` in src/phone-hud.js chooses (tested by scripts/phone-hud-test.mjs), ten times a
+  second, body `data-ha` / `data-hb` / `data-hn`, and src/phone-hud.css hides the rest. A new HUD card goes into `pick()`, never at a
+  place of its own. Desktop is untouched (`phoneHud` is null there).
+- Card slot, most important first: achievement, run / combo / jump, street record or courier, navigator, "you are in a drift area" (6 s,
+  `Game.banner` = 'zone'), song, next goal. The navigator gets a second row when something else holds the slot. On its side the
+  phone keeps the mode box and the achievement in the top centre.
+- One strip beside pause: level, XP bar over the fuel bar (no words; the distance and arrow to a station come when it is low).
+  The street plate is under the minimap, the FPS in its corner. Gear buttons only show without the automatic box (`body.autobox`).
+- `hudSlot()` on a touch screen is `phoneHud.slot()`: toasts, XP lines and prompts stand under whatever cards show and move with them.
+- The digital strip has its own drawing on phones (`drawTachoPhone`). Upright it and the dial stand over the steering track, not on the car.
+- Went live 26 Dec 2026 with what had come meanwhile: the insurance is a thin scale under the strip (#bkchip), the speed limit's sign stands in
+  the phone's strip, the 4x4's (#ofr) and the rescue vehicles' (#resc) panels stand under the cards (`--hpan`, `PANELS`), the feed under them.
+- Checked headless with overlap tests at 412 x 745, 360 x 640, 844 x 390, 667 x 375. Not on a real phone.

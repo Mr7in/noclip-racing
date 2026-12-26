@@ -38,7 +38,7 @@ const FADE = 0.5; // seconds a mark takes to come and go: it used to stand there
 const LABEL = { view: 110, event: 110, goal: 110, place: 180 }; // labels beyond these distances are not drawn
 const NEAR_FULL = 110; // closer than this: the full label (kind, distance, name, what to do)
 const PLACE_FULL = 40; // an everyday place says what to do there only this close; before that its icon and name
-const MAX_LABELS = 4, MAX_PLACES = 3;
+const MAX_LABELS = matchMedia( '(pointer: coarse)' ).matches ? 2 : 4, MAX_PLACES = matchMedia( '(pointer: coarse)' ).matches ? 1 : 3; // a phone: fewer (23 Dec 2026)
 
 // One material, one program and one draw call for a mark (it was three: beam, disc, ring). `part`: 0 the beam (a quad turned to
 // the camera, never thinner than about two pixels), 1 the diamond on it, 2 the curtain, 3 the ring, 4 the disc inside it.
@@ -362,6 +362,7 @@ export class BeaconLabels {
 		this.pool = [];
 		this.v = new THREE.Vector3();
 		this.T = 0;
+		this.top = 0; // labels stay under this line (0: anywhere)
 
 	}
 
@@ -438,12 +439,13 @@ export class BeaconLabels {
 
 			// screen position: bottom middle of the label on the pillar, moved up while it overlaps one placed before
 			let x = ( this.v.x * 0.5 + 0.5 ) * W - L.w / 2, y = ( - this.v.y * 0.5 + 0.5 ) * H - L.h;
-			x = Math.max( 6, Math.min( W - L.w - 6, x ) );
+			x = Math.max( 6, Math.min( W - L.w - 6 - ( this.top > 0 && W > H ? 126 : 0 ), x ) ); // (a phone on its side: the map, its street plate and the buttons hold the right edge)
+			const low = this.top > 0 && y < this.top; if ( low ) y = this.top; // a phone: never under the HUD's cards (src/phone-hud.js `free`)
 			for ( let k = 0; k < 4; k ++ ) {
 
 				const o = placed.find( r => x < r.x + r.w && x + L.w > r.x && y < r.y + r.h && y + L.h > r.y );
 				if ( ! o ) break;
-				y = o.y - L.h - 4;
+				y = low || o.y - L.h - 4 < this.top ? o.y + o.h + 4 : o.y - L.h - 4;
 
 			}
 
