@@ -329,6 +329,25 @@ const I = [ '',
 	c( 16, 19, 12 ) + c( 34, 33, 11 ) + p( 'M16 14v10M11 19h10M34 28v10' ), // 238: two discs, a plus
 	p( 'M5 22L16 11l11 11v19H5zM13 41V30h6v11' ) + p( 'M32 41V9M32 9h12v5h-6v5h6v5H32' ), // 239: a house and a flag
 	p( 'M8 42l22-22M4 43h22' ) + c( 34, 15, 10 ) + p( 'M30 15h8' ), // 240: a sign lying over
+	p( 'M8 44V20h9v24zM5 44h15' ) + p( 'M17 26L44 12M24 22l3 5M33 18l3 5' ) + dot( 12.5, 26 ), // 241: a car park barrier
+	p( 'M6 44V14l5-6 5 6v30M19 44V14l5-6 5 6v30M32 44V14l5-6 5 6v30' ), // 242: planks
+	p( 'M6 8v36M42 8v36M6 12h36M6 40h36M6 26l14-14M6 40l28-28M20 40l22-22M34 40l8-8M42 26L28 12M42 40L14 12M28 40L6 18M14 40l-8-8' ), // 243: chain link
+	p( 'M4 16h40M4 38h40M9 44V10l3-5 3 5v34M21 44V10l3-5 3 5v34M33 44V10l3-5 3 5v34' ), // 244: iron bars
+	p( 'M6 42V22a7 7 0 0 1 9-8 9 9 0 0 1 17-1 8 8 0 0 1 10 9v20zM15 26h.1M26 22h.1M34 30h.1M21 34h.1' ), // 245: a hedge
+	p( 'M4 40V22l5-5 5 5v18M34 40V22l5-5 5 5v18' ) + p( 'M24 42V10M17 17l7-7 7 7' ), // 246: straight through the fence
+	p( 'M12 16h24l-3 28H15zM8 16h32M19 16V9h10v7M20 23l1 14M28 23l-1 14' ), // 247: a litter bin
+	p( 'M17 44V15a7 7 0 0 1 14 0v29zM10 44h28M17 22h14M17 29h14' ), // 248: a bollard
+	p( 'M24 44V28M16 44h16' ) + p( 'M24 5l14 23H10z' ) + p( 'M24 13v7' ), // 249: a sign
+	p( 'M15 40V18a9 9 0 0 1 18 0v22zM11 44h26M11 18h26M9 24h6v8H9zM33 24h6v8h-6zM24 9V5' ) + c( 24, 28, 3.5 ), // 250: a hydrant
+	p( 'M5 10h38v32H5zM18 10v32M30 10v32M5 21h13M5 31h13M30 21h13M30 31h13' ) + p( 'M21 18h6v7h-6z' ), // 251: a parcel locker
+	p( 'M6 42V20a5 5 0 0 1 10 0v22M19 42V20a5 5 0 0 1 10 0v22M32 42V20a5 5 0 0 1 10 0v22' ), // 252: hoops
+	p( 'M9 18h30v22H9zM6 18l4-8h28l4 8z' ) + c( 15, 43, 2 ) + c( 33, 43, 2 ) + p( 'M19 32l5-8 5 8z' ), // 253: a recycling container
+	p( 'M7 30h34l-4 14H11zM24 30V18M14 30v-7M34 30v-7' ) + c( 24, 12, 5 ) + c( 14, 19, 3.5 ) + c( 34, 19, 3.5 ), // 254: a flower box
+	p( 'M10 16h28M4 28h40M16 16L9 42M32 16l7 26' ), // 255: a picnic table
+	p( 'M11 8h26v22H11zM17 14h14M24 30v14M17 44h14' ) + p( 'M16 20l8 5 8-5' ), // 256: a post box
+	p( 'M9 9h30v32H9zM6 9h36M12 44h24M24 9v32' ) + p( 'M18 17l-4 8h4l-2 7' ), // 257: a cabinet
+	p( 'M4 42V14h14l4 8 5-3 3 9 6-2 2 8h6v8zM4 23h18M4 33h26M13 14v9M9 23v10M20 23v10M14 33v9M26 33v9' ), // 258: a wall that came down
+	p( 'M10 5h28v38H14a4 4 0 0 1-4-4zM10 39a4 4 0 0 1 4-4h24' ) + p( 'M17 25v-8h14v8M17 21h14M19 25v4M29 25v4' ), // 259: the catalogue
 ];
 
 export const ICON_N = I.length - 1;

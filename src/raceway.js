@@ -160,12 +160,16 @@ function speedPlates( x ) {
 
 }
 
+// the kinds of `mob`: the achievements' counters (achievements.js), and the parcel firms' colours [ body, doors ]
+const MOB = [ 'hydrant', 'locker', 'recyc', 'rack', 'postbox', '', 'cabinet', 'planter', 'picnic', 'railing' ];
+const LOCKER = [ [ 0xf06a10, 0xf6f4ee ], [ 0xb8b9ba, 0xa9133a ], [ 0x1f3d8a, 0xe9ecf0 ], [ 0x4d7a2a, 0xeef0ea ], [ 0xe0b31c, 0x35383c ], [ 0xf2c200, 0xc4161c ], [ 0x5a6066, 0xd7dadc ] ];
+
 export class Raceway {
 
 	constructor( world, scene, setEnv, warm ) {
 
 		this.world = world; this.scene = scene; this.setEnv = setEnv; this.warm = warm;
-		this.cells = new Map(); this.clusters = []; this.mats = null; this.busy = false;
+		this.mobR = 420; this.cells = new Map(); this.clusters = []; this.mats = null; this.busy = false;
 		this.rails = new Rails(); this.lampFlags = []; this.kerbGrid = new Map(); this.banSigns = []; this.flagLamps = new Set();
 		world.railHit = ( c, cp, vel ) => this.rails.hit( c, cp, vel );
 		for ( const id in DATA ) this.plan( id, DATA[ id ] );
@@ -173,7 +177,11 @@ export class Raceway {
 		// and the traffic signs from the map (scripts/street/build-roadsigns.py: give way, stop, roundabout entries)
 		// and the street furniture of scripts/street/build-streetkit.py: bollards, parking barriers, island posts, OSM's guard
 		// rails, flags on the street lamps
-		for ( const f of [ './roadrails.json', './roadsigns.json', './streetkit.json' ] ) fetch( f ).then( r => r.ok ? r.json() : null ).then( d => { if ( d ) for ( const id in d ) this.plan( id, d[ id ] ); } ).catch( () => {} );
+		for ( const f of [ './roadrails.json', './roadsigns.json', './streetkit.json' ] ) fetch( f ).then( r => r.ok ? r.json() : null ).then( d => { if ( ! d ) return;
+			const T = d.tanavad; if ( T && T.mob ) { d.mobel = { name: 'MÖÖBEL', style: 'street', mob: T.mob }; delete T.mob; } // pieces of their own: drawn near the car only (`mobR`, by tier: main.js)
+			for ( const id in d ) this.plan( id, d[ id ] );
+
+		} ).catch( () => {} );
 		this.hook();
 
 	}
@@ -205,7 +213,7 @@ export class Raceway {
 
 		for ( const v of R.chev || [] ) put( 'chev', v[ 0 ], v[ 1 ], v );
 		for ( const v of R.marks || [] ) put( 'marks', v[ 0 ], v[ 1 ], v ); // single tyre stacks marking things: [ x, z, colour 0..3 ]
-		for ( const key of [ 'tsign', 'bol', 'lgate', 'isl', 'lflag' ] ) for ( const v of R[ key ] || [] ) put( key, v[ 0 ], v[ 1 ], v );
+		for ( const key of [ 'tsign', 'bol', 'lgate', 'isl', 'lflag', 'mob' ] ) for ( const v of R[ key ] || [] ) put( key, v[ 0 ], v[ 1 ], v );
 		// a transporter's room: the gap along its heading to the next one in the row (the rig's length is cut to it, src below)
 		for ( const v of R.lorries || [] ) {
 
@@ -310,7 +318,7 @@ export class Raceway {
 		for ( const c of this.clusters ) {
 
 			const ex = c.x - x, ez = c.z - z, d = Math.sqrt( ex * ex + ez * ez ); // (Math.hypot makes garbage: 1.8 MB a second here)
-			if ( c.group ) c.group.visible = d < ( c.id === 'liiklusmargid' ? SIGN_R : SHOW_R );
+			if ( c.group ) c.group.visible = d < ( c.id === 'liiklusmargid' ? SIGN_R : c.id === 'mobel' ? this.mobR : SHOW_R );
 			if ( c.state === 0 && d < nd && this.world.roads && this.world.roads.rasterAt( c.at[ 0 ], c.at[ 1 ] ) ) { nd = d; next = c; }
 
 		}
@@ -796,7 +804,7 @@ export class Raceway {
 		// bollards: a dark steel post with two reflective bands; concrete blocks; flower planters
 		for ( const v of I.bol || [] ) {
 
-			const [ x, z, k ] = v, y = this.ground( x, z ), it = item( x, y, z );
+			const [ x, z, k ] = v, y = this.ground( x, z ), it = item( x, y, z ); it.what = k === 2 ? 'planter' : 'bollard'; // (what: the achievements' counter)
 			if ( k === 0 ) {
 
 				const g = new THREE.CylinderGeometry( 0.065, 0.075, 0.95, 8 ).toNonIndexed(); g.translate( x, y + 0.475, z ); soft.add( paint( g, 0x2a2d30 ), it );
@@ -819,25 +827,31 @@ export class Raceway {
 
 		}
 
-		// parking barriers: a grey post with the motor box, a red and white arm across the way; the arm snaps down when hit
+		// parking barriers as Tallinn has them (Mapillary, 26 Dec 2026): an orange motor box, a white arm with red reflectors, on some a
+		// fork post the arm's end rests on. Where they stand: scripts/street/build-furniture.py. The whole of it goes down when hit.
 		for ( const v of I.lgate || [] ) {
 
-			const [ x, z, yaw, len, open ] = v, y = this.ground( x, z ), it = item( x, y, z ), fx = Math.sin( yaw ), fz = Math.cos( yaw );
-			soft.add( box( 0.3, 1.0, 0.3, x, y + 0.5, z, 0xc9ccd0, yaw ), it );
-			const n = Math.max( 2, Math.round( len / 0.5 ) );
-			// open: OSM's opening hours have it open at noon (Kristiine's ramp, 26 Dec 2026): the arm stands up, nobody drives through it
-			if ( open ) for ( let q = 0; q < n; q ++ ) { const a = 0.1 + ( q + 0.5 ) * ( len - 0.2 ) / n; soft.add( box( 0.07, ( len - 0.2 ) / n + 0.002, 0.06, x + fx * 0.18, y + 0.9 + a, z + fz * 0.18, q % 2 ? 0xf3f3ef : 0xd8281e, yaw ), it ); }
-			else for ( let q = 0; q < n; q ++ ) { const a = 0.2 + ( q + 0.5 ) * ( len - 0.2 ) / n; soft.add( box( 0.06, 0.07, ( len - 0.2 ) / n + 0.002, x + fx * a, y + 0.95, z + fz * a, q % 2 ? 0xf3f3ef : 0xd8281e, yaw ), it ); }
-			if ( ! open ) for ( let a = 0.8; a < len; a += 0.7 ) this.soft( x + fx * a, z + fz * a, y + 0.3, 0.8, 0.05, it );
+			const [ x, z, yaw, len, kind ] = v, y = this.ground( x, z ), it = item( x, y, z ), fx = Math.sin( yaw ), fz = Math.cos( yaw ), e = len - 0.1; it.what = 'lgate';
+			soft.add( box( 0.34, 1.02, 0.3, x, y + 0.51, z, 0xf26a34, yaw ), it ); soft.add( box( 0.36, 0.05, 0.32, x, y + 1.045, z, 0x3a3d41, yaw ), it );
+			const by = this.ground( x + fx * e, z + fz * e ) - y, tilt = Math.max( - 0.12, Math.min( 0.12, Math.atan2( by * 0.5, len ) ) ), at = a => y + 0.93 + Math.tan( tilt ) * a; // (on a slope the arm leans a little with it)
+			const bar = ( w, h, a0, a1, c ) => { const g = new THREE.BoxGeometry( w, h, a1 - a0 ).toNonIndexed(); g.rotateX( - tilt ); g.rotateY( yaw ); const m = ( a0 + a1 ) / 2; g.translate( x + fx * m, at( m ), z + fz * m ); soft.add( paint( g, c ), it ); };
+			// kind 2, open: OSM's opening hours have it open at noon (Kristiine's ramp, 26 Dec 2026): the arm stands up, nobody drives through it
+			if ( kind === 2 ) { soft.add( box( 0.06, len - 0.1, 0.1, x + fx * 0.2, y + 0.93 + ( len - 0.1 ) / 2, z + fz * 0.2, 0xf2f2ee, yaw ), it ); for ( let a = 0.7; a < len - 0.2; a += 1.1 ) soft.add( box( 0.066, 0.28, 0.106, x + fx * 0.2, y + 0.93 + a, z + fz * 0.2, 0xc9241c, yaw ), it ); this.soft( x, z, y, 1.0, 0.18, it ); continue; }
+			bar( 0.05, 0.1, - 0.35, len, 0xf2f2ee );
+			const n = Math.max( 2, Math.round( len / 1.1 ) ); for ( let q = 0; q < n; q ++ ) { const a = 0.35 + ( q + 0.5 ) * ( len - 0.45 ) / n; bar( 0.056, 0.105, a - 0.14, a + 0.14, 0xc9241c ); }
+			if ( kind === 1 ) { const px = x + fx * e, pz = z + fz * e, py = this.ground( px, pz ), f = item( px, py, pz ); soft.add( box( 0.12, 0.88, 0.12, px, py + 0.44, pz, 0xf26a34, yaw ), f ); f.what = 'fork'; this.soft( px, pz, py, 0.9, 0.1, f ); }
+			for ( let a = 0.8; a < len - 0.3; a += 0.7 ) this.soft( x + fx * a, z + fz * a, y + 0.3, 0.8, 0.05, it );
 			this.soft( x, z, y, 1.0, 0.18, it );
 
 		}
+
+		this.mobiles( I, soft );
 
 		// keep-right posts on island noses: a grey post, the blue disc (413) facing the traffic, a yellow-black reflector
 		const sg = new Batch();
 		for ( const v of I.isl || [] ) {
 
-			const [ x, z, yaw ] = v, y = this.ground( x, z ), it = item( x, y, z ), fx = Math.sin( yaw ), fz = Math.cos( yaw );
+			const [ x, z, yaw ] = v, y = this.ground( x, z ), it = item( x, y, z ), fx = Math.sin( yaw ), fz = Math.cos( yaw ); it.what = 'sign';
 			soft.add( box( 0.06, 1.9, 0.06, x, y + 0.95, z, 0x9a9da2 ), it );
 			soft.add( box( 0.2, 0.42, 0.05, x + fx * 0.04, y + 0.55, z + fz * 0.04, 0xf2c200, yaw ), it );
 			for ( let q = 0; q < 3; q ++ ) soft.add( box( 0.205, 0.05, 0.052, x + fx * 0.04, y + 0.41 + q * 0.13, z + fz * 0.04, 0x16181c, yaw ), it );
@@ -851,6 +865,40 @@ export class Raceway {
 		// flags on the street lamps: a holder from the pole at 4.5 m pointing over the road, the cloth hanging from it.
 		// The lamps are the streets' own (roads.js props): a flag waits until its lamp has been built (`lampFlagsTry`)
 		if ( I.lflag && I.lflag.length ) { c.flagWait = I.lflag.slice(); c.flagTries = 0; this.lampFlagsTry( c ); }
+
+	}
+
+	// ---- what else stands about the city (scripts/street/build-furniture.py `mob`: [ x, z, yaw, kind, arg ], the front looks along yaw; all from
+	// OpenStreetMap, 26 Dec 2026). Few boxes each: they are merged into the piece's one mesh of soft things, so no draw call of their own.
+	mobiles( I, soft ) {
+
+		const W = this.world, decked = ( x, z ) => { const h = W.height( x, z ); return W.ground( x, z, h + 15 ) > h + 2; };
+		for ( const [ x, z, yaw, kind, arg ] of I.mob || [] ) {
+
+			if ( decked( x, z ) || W.roads && ( W.roads.clearAt && W.roads.clearAt( x, z ) || W.roads.laneDepth( x, z ) > 0.1 ) || W.heightRaw( x, z ) < - 0.35 ) continue; // (a place that lays its own ground, a lane, water)
+			const y = this.ground( x, z ), it = item( x, y, z ), s = Math.sin( yaw ), c = Math.cos( yaw ), wx = ( a, b ) => x + a * c + b * s, wz = ( a, b ) => z - a * s + b * c;
+			// a box in the thing's own frame: a across, b towards its front
+			const B = ( w, h, d, a, h0, b, col ) => soft.add( box( w, h, d, wx( a, b ), y + h0 + h / 2, wz( a, b ), col, yaw ), it );
+			const T = ( r1, r0, h, h0, col, n = 8, a = 0, b = 0 ) => { const g = new THREE.CylinderGeometry( r1, r0, h, n ).toNonIndexed(); g.translate( wx( a, b ), y + h0 + h / 2, wz( a, b ) ); soft.add( paint( g, col ), it ); };
+			const post = ( a, b, h, r, loss ) => { this.soft( wx( a, b ), wz( a, b ), y, h, r, it ); if ( loss ) this.loss( wx( a, b ), wz( a, b ), loss ); };
+			it.what = MOB[ kind ];
+			if ( kind === 0 ) { T( 0.11, 0.12, 0.78, 0, 0xc4231b ); T( 0.03, 0.14, 0.16, 0.78, 0xa81d16 ); B( 0.42, 0.13, 0.13, 0, 0.5, 0, 0xa81d16 ); post( 0, 0, 0.95, 0.12, 0.05 ); } // a red pillar hydrant
+			else if ( kind === 1 ) { // a parcel locker in its firm's colour, no name on it
+				const [ col, door ] = LOCKER[ arg ] || LOCKER[ 6 ];
+				B( 2.9, 2.2, 0.62, 0, 0, 0, col ); B( 3.1, 0.07, 1.1, 0, 2.2, 0.2, col ); for ( const a of [ - 1.05, - 0.35, 0.35, 1.05 ] ) B( 0.64, 1.95, 0.02, a, 0.14, 0.312, door ); B( 0.3, 0.42, 0.03, 0, 1.15, 0.325, 0x16181c );
+				for ( const a of [ - 1.1, 0, 1.1 ] ) post( a, 0, 2.2, 0.26, 0.12 );
+			} else if ( kind === 2 ) { // a recycling container: paper blue, packaging yellow, glass green, clothes white
+				const col = [ 0x2458a6, 0xe0b31c, 0x2f7a3e, 0x2458a6, 0xe7e6e0 ][ arg ] || 0x2458a6;
+				if ( arg === 4 ) { B( 1.15, 1.75, 1.0, 0, 0.05, 0, col ); B( 0.7, 0.3, 0.03, 0, 1.25, 0.505, 0x2c2f33 ); } else { B( 1.35, 1.0, 1.0, 0, 0.18, 0, 0x4a5055 ); B( 1.4, 0.14, 1.06, 0, 1.18, 0, col ); B( 1.2, 0.12, 0.7, 0, 1.32, - 0.06, col ); }
+				post( - 0.4, 0, 1.5, 0.26, 0.09 ); post( 0.4, 0, 1.5, 0.26, 0.09 );
+			} else if ( kind === 3 ) for ( let q = 0; q < Math.min( 6, arg ); q ++ ) { const a = ( q - ( Math.min( 6, arg ) - 1 ) / 2 ) * 0.85; B( 0.045, 0.8, 0.045, a, 0, - 0.36, 0xb4babe ); B( 0.045, 0.8, 0.045, a, 0, 0.36, 0xb4babe ); B( 0.045, 0.045, 0.76, a, 0.78, 0, 0xb4babe ); post( a, 0, 0.82, 0.12 ); } // hoops, one a stand
+			else if ( kind === 4 ) { B( 0.5, 0.62, 0.36, 0, 0.75, 0, 0xf06a10 ); B( 0.38, 0.05, 0.02, 0, 1.22, 0.185, 0x26282b ); B( 0.08, 0.76, 0.08, 0, 0, 0, 0x4a4e52 ); post( 0, 0, 1.4, 0.2, 0.04 ); }
+			else if ( kind === 6 ) { const col = [ 0xd9d8d2, 0x9ba0a3, 0x4e6b52 ][ arg ]; B( 0.95, 1.15, 0.36, 0, 0.12, 0, col ); B( 1.0, 0.05, 0.42, 0, 1.27, 0, col ); B( 0.9, 0.12, 0.3, 0, 0, 0, 0x7d7f80 ); B( 0.015, 1.05, 0.01, 0, 0.17, 0.182, 0x6b6e70 ); post( - 0.25, 0, 1.3, 0.22, 0.05 ); post( 0.25, 0, 1.3, 0.22, 0.05 ); }
+			else if ( kind === 7 ) { B( 1.2, 0.55, 0.6, 0, 0, 0, 0x8b9096 ); B( 1.1, 0.28, 0.5, 0, 0.5, 0, 0x47803a ); for ( const [ a, b, q ] of [ [ - 0.32, 0.1, 0xd23b4a ], [ 0.05, - 0.08, 0xf1c232 ], [ 0.36, 0.08, 0xd86fb0 ] ] ) B( 0.2, 0.1, 0.2, a, 0.76, b, q ); post( - 0.3, 0, 0.8, 0.24, 0.08 ); post( 0.3, 0, 0.8, 0.24 ); }
+			else if ( kind === 8 ) { const w = arg ? 0xaaa79d : 0x8a6440, l = arg ? 0x97948b : 0x6d4d30; B( 1.8, 0.06, 0.75, 0, 0.7, 0, w ); for ( const b of [ - 0.66, 0.66 ] ) B( 1.8, 0.05, 0.27, 0, 0.42, b, w ); for ( const a of [ - 0.65, 0.65 ] ) { B( 0.08, 0.7, 0.5, a, 0, 0, l ); B( 0.08, 0.08, 1.5, a, 0.35, 0, l ); } post( - 0.5, 0, 0.8, 0.26, 0.05 ); post( 0.5, 0, 0.8, 0.26 ); }
+			else if ( kind === 9 ) for ( const [ a, b ] of [ [ - 0.75, - 0.8 ], [ 0.75, 0.8 ] ] ) { for ( const e of [ - 0.6, 0.6 ] ) B( 0.05, 1.05, 0.05, a + e, 0, b, 0xd9b21c ); for ( const h of [ 0.55, 1.0 ] ) B( 1.25, 0.05, 0.05, a, h, b, 0xd9b21c ); post( a, b, 1.05, 0.2, 0.03 ); } // two staggered rails across a cycle path
+
+		}
 
 	}
 

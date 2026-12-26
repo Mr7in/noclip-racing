@@ -11,6 +11,8 @@ paths:
   - "src/props.js"
   - "scripts/rail-test.mjs"
   - "scripts/prop-check.mjs"
+  - "src/fences.js"
+  - "public/furniture.json"
 ---
 
 # Street furniture, signs, barriers, flags on lamps
@@ -185,3 +187,27 @@ paths:
   street's is left out (winter signs, road works, another street's). A zone's end is put up only where the same street goes on: Mapillary has one for every twenty ways in.
 - The map's own speed signs (props 23..29, 361 guesses from OSM in the packs) are no longer drawn (roads.js).
 - `SpeedLimits.find`: the nearest line that runs the car's way; a new number shows after 7 m on it, `SLACK` 4 s to brake, `TOL` 5 km/h free. Not in runs or the stunt park, no cost with the siren on.
+
+## Fences, benches, bins, barriers (26 Dec 2026): src/fences.js, scripts/street/build-furniture.py
+- Martin: one kind of fence is too few (add plank, wire, metal coloured, green), the furniture as it is in Tallinn, the barriers where they really stand, an achievement for each kind.
+- **Fences**: sixteen looks (`STYLES`), one geometry of 16 triangles, one material, so one draw call a chunk (or pool block) for all of them; boards, wires and bars are drawn in the shader from the panel's metres.
+  In a chunk's `d.b` a panel is `FENCE` (40) + look; the map's own 9 and 12 are turned into those by `furnish` (roads.js). The look rides in the instance's depth, scale z = 1 + look / 64 (props.js uses the same for
+  benches and bins: one geometry holds four looks, the shader folds away the other three). A new look: a row at the END of `STYLES`, a letter in build-furniture.py.
+- See-through by dropped pixels: alpha to coverage where the look target has samples (`samples`, set with the tier in main.js), a pixel grid where it has none.
+- Which look: OSM's fence_type / material / height / colour where tagged (about 1 in 10), else by what is there (school: green panels, industry: security mesh, ball court: 3 m mesh, churchyard: iron bars), else by a hash of
+  the plot (the cadastre) with weights read off 40 Mapillary photos. **The look of an untagged fence is a guess**, its place is not.
+- **Order** (needs public/city, 2 minutes, 6 GB): the two Overpass queries below, the cadastre (https://s3.pilw.io/rp-kemit-kataster/ANDMED/Harju_maakond_KATASTER_SHP.zip unpacked in .cache/osm/kat), then build-streetkit.py,
+  rannamae.py, build-furniture.py. **Run it after every map build**: public/furniture.json counts the chunk's panels and props in the map's order (another map: every fence falls back to one look).
+  ```
+  furn.json: [out:json][timeout:600][maxsize:1500000000][bbox:59.12,23.95,59.60,25.12];(node["barrier"];way["barrier"];node["amenity"~"^(bench|waste_basket|recycling|bicycle_parking|post_box|parcel_locker|drinking_water|vending_machine|clock)$"];way["amenity"~"^(bench|bicycle_parking)$"];node["leisure"="picnic_table"];node["emergency"="fire_hydrant"];node["man_made"~"^(street_cabinet|planter)$"];node["street_cabinet"];node["advertising"];node["highway"="milestone"];)->.f;(.f;.f>;);out body;way(bn.f)["highway"];(._;>;);out body;
+  ctx.json:  (same head)(way["building"];way["landuse"];way["amenity"~"^(school|kindergarten|parking|grave_yard|hospital|university|college|prison|fuel)$"];way["leisure"~"^(park|pitch|garden|stadium|sports_centre|playground|dog_park)$"];way["power"~"substation|plant"];way["man_made"];way["railway"];way["aeroway"~"aerodrome|apron"];)->.f;(.f;.f>;);out body;
+  ```
+- **Barriers** (`lgate`): the old builder took the direction from the first way of the node, so about 1 in 5 arms stood along the drive or askew, and 46 stood where the real one is inside a garage. Now: across the two
+  branches that run straightest through the node, as long as the game's street is wide, two arms from 7.6 m, none inside a house, under ground or at a railway (crossings.js has those). The orange box and white arm are
+  Mapillary's. Which side the box stands on and which arm has a fork post are guesses.
+- Benches and bins: gone from OSM or inside a house = left out, new ones added. Looks after the city's own survey (uuringud.tallinn.ee/file_download/827): brown park bench, backless, the old town's white one, concrete;
+  dark box, washed concrete, wood, galvanised.
+- `mob` (raceway.js `mobiles`): hydrants, parcel lockers (the firm's colour, no name), recycling containers, bike hoops, post boxes, cabinets, planters, picnic tables, cycle barriers. Merged into the piece's one mesh.
+  Kind 5 is free: the poster columns are ads.js and solid.
+- The light tiers draw a bench and a bin of 40 and 20 triangles that the look only tints (`lite5`, `lite6`), and the `mob` pieces within 200 m of the car (`raceway.mobR`; 420 m above).
+- To look: `scripts/street/furniture-page.html` (vite; every look side by side), `python3 scripts/street/look-furniture.py OUT name:x,z,az,dist,height` (the game, free camera).

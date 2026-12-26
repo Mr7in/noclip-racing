@@ -61,6 +61,25 @@ let AREAOVER = null;
 const areaOver = () => AREAOVER || ( AREAOVER = fetch( './area-over.json' ).then( r => r.ok ? r.json() : null ).catch( () => null ) );
 const deckExt = () => DECKEXT || ( DECKEXT = /nodeckext/.test( location.search ) ? Promise.resolve( null ) : fetch( './deckext.json' ).then( r => r.ok ? r.json() : null ).catch( () => null ) ); // ?nodeckext: the map as built (to compare)
 import { models, LENS, LENS_Z } from './props.js';
+import { FENCE, STYLES as FENCES, LOOK_STEP, unpack as fenceLooks, fenceGeo, fenceMat } from './fences.js';
+// what every fence, bench and bin looks like and which props are not there in reality (scripts/street/build-furniture.py -> public/furniture.json)
+let FURN = null;
+const furniture = () => FURN || ( FURN = fetch( './furniture.json' ).then( r => r.ok ? r.json() : null ).catch( () => null ) );
+function furnish( d, F ) {
+
+	if ( d.furn ) return;
+	d.furn = true;
+	const b = d.b || [], P = d.p || []; let n = 0;
+	for ( let k = 0; k < b.length; k += 5 ) if ( b[ k ] === 9 || b[ k ] === 12 ) n ++;
+	const L = F && fenceLooks( F[ 0 ], n ); n = 0;
+	for ( let k = 0; k < b.length; k += 5 ) if ( b[ k ] === 9 || b[ k ] === 12 ) { b[ k ] = FENCE + ( L ? L[ n ] : b[ k ] === 9 ? 6 : 0 ); n ++; }
+	if ( ! F || ( n && ! L ) ) return; // made for another map
+	const look = d.looks = new Map(), V = F[ 1 ], A = F[ 2 ] || [];
+	for ( let k = 0; k < V.length; k += 2 ) { const q = V[ k ] * 4; if ( V[ k + 1 ] === 15 ) P[ q ] = 0; else look.set( P[ q + 1 ] + ',' + P[ q + 2 ], V[ k + 1 ] ); }
+	if ( A.length && ! d.p ) d.p = P;
+	for ( let k = 0; k < A.length; k += 4 ) { P.push( A[ k ], A[ k + 1 ], A[ k + 2 ], 0 ); if ( A[ k + 3 ] ) look.set( A[ k + 1 ] + ',' + A[ k + 2 ], A[ k + 3 ] ); }
+
+}
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ORIGIN_E, ORIGIN_N, CELL, cellGrid } from './world.js';
 import { onIdle } from './idle.js';
@@ -2179,7 +2198,9 @@ export class Roads {
 
 		};
 
-		Promise.all( [ chunkJson( 'o', kx, ky ).catch( () => null ), paintFor( c.e0, c.n0 ), parkFor( c.e0, c.n0 ), wallsFor( c.e0, c.n0 ), deckExt(), walkFix(), areaOver() ] ).then( ( [ d, paint, park, wl, dx, wf, ao ] ) => {
+		Promise.all( [ chunkJson( 'o', kx, ky ).catch( () => null ), paintFor( c.e0, c.n0 ), parkFor( c.e0, c.n0 ), wallsFor( c.e0, c.n0 ), deckExt(), walkFix(), areaOver(), furniture() ] ).then( ( [ d, paint, park, wl, dx, wf, ao, fu ] ) => {
+
+			if ( d ) furnish( d, fu && fu.c[ key ] ); // before anything adds or drops props: the list counts them
 
 			// bridges the map built too short, made as long as the lidar says (scripts/bridges/extend-decks.py): the chunk's
 			// changed parts laid over it, when the chunk is the one the patch was made for
@@ -2316,7 +2337,7 @@ export class Roads {
 			}
 
 			// fences in a port are security fences, not garden pickets
-			if ( d && d.b ) for ( let k = 0; k < d.b.length; k += 5 ) if ( d.b[ k ] === 9 && inPort( this.world, d.b[ k + 1 ], d.b[ k + 2 ] ) ) d.b[ k ] = 32;
+			if ( d && d.b ) for ( let k = 0; k < d.b.length; k += 5 ) if ( d.b[ k ] >= FENCE && inPort( this.world, d.b[ k + 1 ], d.b[ k + 2 ] ) ) d.b[ k ] = FENCE + 11;
 			// junction discs and caps of a dropped ramp hang where its top was (a black disc in the sky over the D-terminal yard)
 			for ( const K of [ 'j', 'jc' ] ) if ( d && d[ K ] && DROP_PIERS.length ) { const q = [], A = d[ K ]; for ( let k = 0; k < A.length; k += 5 ) if ( ! ( A[ k + 3 ] > 5 && DROP_PIERS.some( f => f( A[ k ], A[ k + 1 ] ) ) ) ) for ( let e = 0; e < 5; e ++ ) q.push( A[ k + e ] ); d[ K ] = q; }
 			if ( d && WAY_MOVES.length ) wayMoves( d );
@@ -5497,10 +5518,7 @@ export class Roads {
 
 	}
 
-	// Street furniture by distance (quality.js): a picket fence panel is 120 triangles a metre and there are thousands of
-	// metres of them in a chunk (0.8 M triangles around the car, the biggest single item of a frame on a weak GPU).
-	// Pickets are drawn within one chunk of the car (`fence` 1) or nowhere (0); further out, and on the low tiers, the panel
-	// is a post and one board (24 triangles, same colours, same matrices). Chunks beyond `propRing` draw no furniture.
+	// Street furniture by distance (quality.js). Chunks beyond `propRing` draw none. The fences are one kind for all their looks (fences.js).
 	propLod( one ) {
 
 		if ( this.cx === undefined ) return;
@@ -5511,13 +5529,13 @@ export class Roads {
 			const ring = Math.max( Math.abs( c.kx - this.cx ), Math.abs( c.ky - this.cy ) );
 			for ( const v of c.pviews || [] ) {
 
-				const want = ring > this.propRing ? null : v.type === 9 ? ( this.fence && ring <= 1 ? 9 : 'fenceLow' ) : v.type;
+				const want = ring > this.propRing ? null : v.type;
 				if ( v.want === want ) continue;
 				v.want = want;
 				if ( v.view ) { v.view.release(); v.view = null; }
 				if ( want === null ) continue;
 				if ( ! this.propPools ) { this.propPools = new Pools( this.group, 2000 ); this.propSetup = m => { m.userData.sh = 1; m.userData.pooled = 1; }; }
-				const pool = this.propPools.get( 'p' + want, M[ want ][ 0 ], M.mat, v.ax, v.az, v.ay, { cap: 4096, setup: this.propSetup } );
+				const pool = this.propPools.get( 'p' + want, want === 'fence' ? fenceGeo() : M[ want ][ 0 ], want === 'fence' ? fenceMat() : M.mat, v.ax, v.az, v.ay, { cap: 4096, setup: this.propSetup } );
 				v.view = new View( pool, v.list.length );
 				v.list.forEach( ( p, i ) => v.view.setMatrixAt( i, this.matrix( p, _pm ) ) );
 
@@ -5534,7 +5552,6 @@ export class Roads {
 				const type = o.userData.prop;
 				if ( type === undefined ) continue;
 				o.visible = ring <= this.propRing;
-				if ( type === 9 ) { const geo = M[ this.fence && ring <= 1 ? 9 : 'fenceLow' ][ 0 ]; if ( o.geometry !== geo ) o.geometry = geo; }
 
 			}
 
@@ -5545,7 +5562,7 @@ export class Roads {
 	// a generator: it yields between pieces of work and the caller (buildSteps) decides whether the frame's time is up
 	*buildProps( c, P, g, B = [] ) {
 
-		const M = models(), W = this.world;
+		const M = models(), W = this.world, looks = c.data && c.data.looks;
 		const byType = {};
 		// two speed limit signs with different limits side by side, facing the same way (the map signs the limit of each
 		// way that leaves a fork 12 m in, so where a slip road parts from the main road both stood together: 50 and 70,
@@ -5609,7 +5626,7 @@ export class Roads {
 			let y = W.height( x, z );
 			// a lamp over water stands on the bridge deck (Pirita bridge's median lamps stood in the river)
 			if ( type === 1 && W.heightRaw( x, z ) < - 0.35 ) { const d = W.ground( x, z, y + 20 ); if ( d > y + 1.5 ) y = d; }
-			( byType[ type ] || ( byType[ type ] = [] ) ).push( { type, x, z, y, yaw, h: M[ type ][ 1 ], r: M[ type ][ 2 ], fallen: false } );
+			( byType[ type ] || ( byType[ type ] = [] ) ).push( { type, x, z, y, yaw, h: M[ type ][ 1 ], r: M[ type ][ 2 ], fallen: false, look: looks && ( type === 5 || type === 6 ) ? looks.get( P[ k + 1 ] + ',' + P[ k + 2 ] ) || 0 : 0 } );
 
 		}
 
@@ -5627,6 +5644,13 @@ export class Roads {
 			if ( this.laneDepth( x, z ) > 0.3 ) continue; // a fence or hedge panel across a lane
 			if ( W.heightRaw( x, z ) < - 0.35 ) continue; // nor in the water: a fence line ran across the Pirita river under the bridge (18 Dec 2026)
 			if ( onWay && onWay( x, z, B[ k + 3 ], B[ k + 4 ] ) ) continue;
+			if ( type >= FENCE ) { // (9: sounds like wood, 12: like metal; `what`: the achievements' counter)
+
+				const look = type - FENCE, F = FENCES[ look ];
+				( byType.fence || ( byType.fence = [] ) ).push( { type: F.what === 'plank' ? 9 : F.what === 'concfence' ? 11 : 12, what: F.what, x, z, y: W.height( x, z ), yaw: B[ k + 3 ], len: B[ k + 4 ], h: F.h, sy: F.h, look, r: 0.5, fallen: false } );
+				continue;
+
+			}
 			( byType[ type ] || ( byType[ type ] = [] ) ).push( { type, x, z, y: W.height( x, z ), yaw: B[ k + 3 ], len: B[ k + 4 ], h: M[ type ][ 1 ], r: M[ type ][ 2 ], fallen: false } );
 
 		}
@@ -5647,7 +5671,7 @@ export class Roads {
 				// (or none, beyond propRing) is decided in propLod.
 				let ax = 0, az = 0, ay = 0;
 				for ( const p of list ) { ax += p.x; az += p.z; ay += p.y; }
-				const v = { type: + type, list, ax: ax / list.length, az: az / list.length, ay: ay / list.length, want: undefined, view: null,
+				const v = { type: type === 'fence' ? type : + type, list, ax: ax / list.length, az: az / list.length, ay: ay / list.length, want: undefined, view: null,
 					setMatrixAt( k, m ) { if ( this.view ) this.view.setMatrixAt( k, m ); }, instanceMatrix: { needsUpdate: false } };
 				list.forEach( ( p, i ) => { p.mesh = v; p.slot = i; p.chunk = c; p.fell = ( dx, dz ) => this.fell( p, dx, dz ); c.props.push( p ); } );
 				c.pviews.push( v );
@@ -5655,9 +5679,9 @@ export class Roads {
 
 			}
 
-			const im = new THREE.InstancedMesh( M[ type ][ 0 ], M.mat, list.length );
+			const im = type === 'fence' ? new THREE.InstancedMesh( fenceGeo(), fenceMat(), list.length ) : new THREE.InstancedMesh( ( M[ 'lite' + type ] || M[ type ] )[ 0 ], M.mat, list.length ); // (lite5, lite6: this path is the light tiers')
 			im.userData.sh = 1; // street furniture: no shadow casting (cheap shadow pass)
-			im.userData.prop = + type;
+			im.userData.prop = type === 'fence' ? type : + type;
 			list.forEach( ( p, i ) => {
 
 				p.mesh = im; p.slot = i; p.chunk = c;
@@ -5823,7 +5847,7 @@ export class Roads {
 
 		const q = new THREE.Quaternion().setFromAxisAngle( Y, p.yaw );
 		if ( p.fall ) q.premultiply( new THREE.Quaternion().setFromAxisAngle( p.fall.axis, p.fall.angle ) );
-		return m.compose( new THREE.Vector3( p.x, p.y, p.z ), q, p.len ? SC.set( p.len * 1.02, 1, 1 ) : ONE );
+		return m.compose( new THREE.Vector3( p.x, p.y, p.z ), q, p.len ? SC.set( p.len * 1.02, p.sy || 1, 1 + ( p.look || 0 ) * LOOK_STEP ) : p.look ? SC.set( 1, 1, 1 + p.look * LOOK_STEP ) : ONE ); // (the look rides in the depth: fences.js, props.js)
 
 	}
 

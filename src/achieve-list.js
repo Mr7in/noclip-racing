@@ -246,6 +246,25 @@ const TXT = `
 238|overmax|50/100/180|km/h|Liitsin kaks märki kokku|I Added Two Signs Together|Ületa lubatud kiirust nii palju korraga|Go this far over the speed limit
 239|yard90|1/10/50||Õueala Grand Prix|Residential Yard Grand Prix|Sõida õuealal üle 90 km/h|Do over 90 km/h in a residential yard zone
 240|limitsign|3/30/300||Piirang on tühistatud|Speed Limit Cancelled|Sõida kiirusepiirangu märk maha|Knock down a speed limit sign
+241|lgate|10/100/500||Šlangbaumi meister|Grand Master of Barriers|Sõida parklate tõkkepuid maha|Drive through car park barriers
+242|plank|50/1000/10000||Naaber võib nüüd sisse vaadata|The Neighbours Can See In Now|Sõida plankaedu ja lippaedu maha|Flatten plank and picket fences
+243|wire|50/1000/8000||Võrk jäi vahele|Caught in the Net|Sõida võrkaedu ja paneelaedu maha|Flatten wire and mesh fences
+244|ironfence|25/250/2500||Vanametalli kokkuost|Scrap Metal Wanted|Sõida metallaedu ja piirdeid maha|Flatten metal fences and railings
+245|hedge|50/1000/10000||Hekk sai pügatud|The Hedge Got a Trim|Sõida hekist läbi|Drive through hedges
+246|fenceburst|10/25/60||Otse on lühem|The Shortcut Was Shorter|Võta 10 sekundiga maha võimalikult palju aiapaneele|Flatten as many fence panels as you can within 10 seconds
+247|bin|10/100/1000||Prügi sai sorteeritud|Waste Sorted|Sõida prügikaste ümber|Knock over litter bins
+248|bollard|10/100/1000||Pollar põlvitas|The Bollard Took a Knee|Sõida pollareid ja betoonplokke ümber|Knock over bollards and concrete blocks
+249|sign|10/100/1000||Märgiline tähendus|A Sign of the Times|Sõida liiklusmärke maha|Knock down traffic signs
+250|hydrant|3/30/150||Päästeamet palus helistada|The Fire Brigade Called|Sõida otsa tuletõrjehüdrantidele|Drive into fire hydrants
+251|locker|3/30/150||Pakk on kohal|Your Parcel Has Arrived|Sõida pakiautomaate ümber|Knock over parcel lockers
+252|rack|5/50/500||Rattaga oleks kiirem|A Bike Would Be Quicker|Sõida rattahoidjaid maha|Flatten bicycle racks
+253|recyc|5/50/300||Ringmajandus|Circular Economy|Lükka pakendi- ja paberikonteinereid ümber|Knock over recycling containers
+254|planter|5/50/300||Lilled sulle, linn|Flowers for the City|Sõida lillekaste ümber|Knock over flower boxes
+255|picnic|3/30/150||Piknik jääb ära|Picnic Cancelled|Sõida piknikulaudu ümber|Knock over picnic tables
+256|postbox|1/10/50||Kiri läks teele|The Letter Is on Its Way|Sõida postkaste maha|Knock down post boxes
+257|cabinet|3/30/150||Kvartal jäi pimedaks|Lights Out on the Block|Sõida otsa elektrikappidele|Drive into electrical cabinets
+258|concfence|10/100/1000||Müür langes|The Wall Came Down|Sõida kivimüüre ja betoonaedu maha|Bring down stone walls and concrete fences
+259|=furnkinds|5/10/all||Linnamööbli kataloog|The Street Furniture Catalogue|Lõhu eri liiki linnamööblit ja aedu|Break different kinds of street furniture and fences
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -258,7 +277,7 @@ export const ACH_BY = new Map( ACH.map( a => [ a.n, a ] ) );
 
 // [ id, nimi, name, first, last, and a second run: first, last ]
 export const GROUPS = [
-	[ 'smash', 'Lammutustööd', 'Demolition', 1, 20, 202, 205 ], [ 'water', 'Veeteed', 'Waterways', 21, 32 ], [ 'air', 'Õhuruum', 'Airspace', 33, 48 ],
+	[ 'smash', 'Lammutustööd', 'Demolition', 1, 20, 202, 205 ], [ 'street', 'Linnamööbel ja aiad', 'Street Furniture and Fences', 241, 259 ], [ 'water', 'Veeteed', 'Waterways', 21, 32 ], [ 'air', 'Õhuruum', 'Airspace', 33, 48 ],
 	[ 'road', 'Kilomeetrid ja kiirus', 'Miles and Speed', 49, 68 ], [ 'drift', 'Külg ees', 'Sideways', 69, 80 ], [ 'race', 'Aja peale', 'Against the Clock', 81, 100 ],
 	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150, 221, 229 ],
 	[ 'train', 'Raudtee', 'Railway', 212, 220 ],

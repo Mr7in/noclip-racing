@@ -13,6 +13,9 @@ const twice = ids.filter( ( v, k ) => ids.indexOf( v ) !== k );
 if ( twice.length ) throw new Error( 'prop ids used twice: ' + twice.join( ', ' ) );
 const hand = roads.match( /const HAND_SIGNS = \[([\s\S]*?)\n\];/ )[ 1 ], used = [ ...hand.matchAll( /^\t\[ (\d+),/gm ) ].map( m => + m[ 1 ] );
 if ( ! used.length || used.some( v => ! pass.includes( v ) ) ) throw new Error( 'HAND_SIGNS in roads.js use a number that is not a pass-this-side sign: ' + used );
-const fence = + roads.match( /inPort\( this\.world, d\.b\[ k \+ 1 \], d\.b\[ k \+ 2 \] \) \) d\.b\[ k \] = (\d+)/ )[ 1 ];
-if ( pass.includes( fence ) || ! ids.includes( fence ) ) throw new Error( 'the port fence is drawn as a sign: ' + fence );
+import { FENCE, STYLES, unpack } from '../src/fences.js';
+if ( ids.some( v => v >= FENCE && v < FENCE + STYLES.length ) ) throw new Error( 'a prop has the number of a fence look' );
+const furn = JSON.parse( fs.readFileSync( new URL( '../public/furniture.json', import.meta.url ), 'utf8' ) ); let panels = 0;
+for ( const k in furn.c ) { const s = furn.c[ k ][ 0 ], n = [ ...s.matchAll( /[a-z](\d*)/g ) ].reduce( ( q, m ) => q + ( + m[ 1 ] || 1 ), 0 ); if ( s && ! unpack( s, n ) ) throw new Error( 'furniture.json: ' + k ); panels += n; }
+if ( panels < 1e6 || ! /d\.b\[ k \] = FENCE \+ 11/.test( roads ) ) throw new Error( 'fence looks: ' + panels );
 console.log( `prop ids ok (${ ids.length } kinds)` );

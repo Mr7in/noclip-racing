@@ -48,6 +48,7 @@ import { toLest } from './lest.js';
 import { store as bakeStore } from './bake.js';
 import { Roads, DROP_WAYS, DROP_DECKS, LOW_RAIL } from './roads.js';
 import { setPlaceTex } from './place-tex.js';
+import { samples as fenceSamples } from './fences.js';
 import { placeClear, treeClear, noRail, ROAD_RULES, wallGoneCity, wallGone, DROP_WAY_IDS, DROP_DECK_TESTS, LOW_RAIL_TESTS } from './place-rules.js';
 import { Facades } from './facades.js';
 import { Skids } from './skids.js';
@@ -9346,6 +9347,8 @@ function applyDetail() {
 	roads.radius = q.roads; roads.farR = Math.max( q.roads, q.world ); roads.farPaint = q.id >= 2;
 	roads.setBatch( BATCH === null ? q.id >= 3 : BATCH, q.roads > 1 ? 40 : 25 ); // street surfaces in one draw call a material (street-batch.js); on from Kõrge up until real phones are measured, ?batch=1 / ?batch=0 by hand
  // plain streets as far as the ground is drawn (far-streets.js)
+	raceway.mobR = q.id >= 3 ? 420 : 200; // hydrants, lockers, bike hoops: near the car only on the light tiers
+	fenceSamples.value = q.lite ? 0 : q.ultra ? 0 : q.msaa || 0;
 	roads.fence = q.fence; roads.propRing = q.propRing; roads.propLod();
 	roads.parked.phone = q.parked;
 	roads.parked.drawR = q.parkR || Infinity; // parked cars drawn only this near on the light tiers (14 Dec 2026)
@@ -10325,7 +10328,7 @@ if ( import.meta.env.DEV ) window.__tr = { get vanaka() { return vanaka; }, mura
 boot();
 
 // test hooks
-window.__game = { limits, boonus, roadRules, rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { raceway, limits, boonus, roadRules, rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

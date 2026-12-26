@@ -42,6 +42,11 @@ function stopText( y, z ) {
 
 }
 const Cyl = ( r0, r1, h, s = 8 ) => new THREE.CylinderGeometry( r0, r1, h, s );
+// looks of one kind of furniture in one geometry: `vr` says which look a part belongs to (0 on everything else, as is the look of a plain instance)
+const STEEL = 0x34383c;
+const tag = ( g, k ) => { g.setAttribute( 'vr', new THREE.BufferAttribute( new Float32Array( g.attributes.position.count ).fill( k ), 1 ) ); return g; };
+const look = ( k, boxes ) => boxes.map( ( [ w, h, d, x, y, z, hex ] ) => { const b = Box( w, h, d ); b.setIndex( [ ...b.index.array ].filter( ( _, i ) => i < 18 || i >= 24 ) ); return tag( part( b, hex, x, y, z ), k ); } ); // (no underside)
+const can = ( k, r1, r0, h, hex, yl, lid ) => [ tag( part( new THREE.CylinderGeometry( r1, r0, h, 9, 1, true ), hex, 0, h / 2, 0 ), k ), tag( part( new THREE.ConeGeometry( r1 + 0.015, 0.05, 9, 1, false ), lid, 0, yl, 0 ), k ) ];
 const POLE = 0x6f7478, DARK = 0x2b2e31;
 const GALV = 0x8c9195, GALV_DARK = 0x6a6f73, BLACK = 0x17191a, FRAME = 0x35383b, GLASS = 0x7d9199;
 
@@ -127,13 +132,26 @@ export function models() {
 			part( Box( 0.3, 0.3, 0.04 ), 0x141414, 0, 3.6, 0.41 ),
 			part( Box( 0.5, 0.1, 0.02 ), 0xf2c300, 0, 3.2, 0.41 ),
 		] ), 3.9, 0.2 ],
-		5: [ mergeGeometries( [ // bench
-			part( Box( 1.7, 0.06, 0.45 ), 0x8a5a33, 0, 0.45, 0 ),
-			part( Box( 1.7, 0.38, 0.05 ), 0x8a5a33, 0, 0.75, - 0.22 ),
-			part( Box( 0.06, 0.45, 0.45 ), DARK, - 0.75, 0.22, 0 ),
-			part( Box( 0.06, 0.45, 0.45 ), DARK, 0.75, 0.22, 0 ),
+		// benches and bins as they stand in Tallinn (the city's own furniture survey of 2018, uuringud.tallinn.ee/file_download/827, and
+		// Mapillary; 26 Dec 2026). One geometry holds every look, the shader folds away the ones an instance is not (`look` below).
+		5: [ mergeGeometries( [
+			// 0: the park bench: brown slats, dark steel legs that carry on as the arms
+			...look( 0, [ [ 1.8, 0.05, 0.2, 0, 0.45, 0.12, 0x7c4a2c ], [ 1.8, 0.05, 0.2, 0, 0.45, - 0.11, 0x7c4a2c ], [ 1.8, 0.13, 0.04, 0, 0.62, - 0.25, 0x7c4a2c ], [ 1.8, 0.13, 0.04, 0, 0.79, - 0.28, 0x7c4a2c ],
+				...[ - 0.78, 0.78 ].flatMap( x => [ [ 0.06, 0.62, 0.06, x, 0.31, 0.22, STEEL ], [ 0.06, 0.86, 0.06, x, 0.43, - 0.24, STEEL ], [ 0.06, 0.05, 0.5, x, 0.63, - 0.02, STEEL ] ] ) ] ),
+			// 1: no back: pale slats on two dark frames
+			...look( 1, [ [ 1.8, 0.06, 0.21, 0, 0.45, 0.12, 0xb98a56 ], [ 1.8, 0.06, 0.21, 0, 0.45, - 0.12, 0xb98a56 ], [ 0.07, 0.42, 0.42, - 0.72, 0.21, 0, STEEL ], [ 0.07, 0.42, 0.42, 0.72, 0.21, 0, STEEL ] ] ),
+			// 2: the old town's: white slats on dark green cast iron
+			...look( 2, [ [ 2.1, 0.04, 0.2, 0, 0.44, 0.12, 0xe6e5df ], [ 2.1, 0.04, 0.2, 0, 0.44, - 0.11, 0xe6e5df ], [ 2.1, 0.11, 0.035, 0, 0.6, - 0.26, 0xe6e5df ], [ 2.1, 0.11, 0.035, 0, 0.74, - 0.3, 0xe6e5df ], [ 2.1, 0.09, 0.035, 0, 0.87, - 0.34, 0xe6e5df ],
+				...[ - 0.88, 0.88 ].flatMap( x => [ [ 0.07, 0.6, 0.09, x, 0.3, 0.22, 0x18382c ], [ 0.07, 0.92, 0.07, x, 0.46, - 0.27, 0x18382c ], [ 0.07, 0.07, 0.5, x, 0.61, - 0.02, 0x18382c ] ] ) ] ),
+			// 3: concrete ends, a grey plank between them
+			...look( 3, [ [ 1.7, 0.07, 0.4, 0, 0.45, 0, 0x8d8576 ], [ 0.24, 0.55, 0.5, - 0.86, 0.27, 0, 0xaaa79d ], [ 0.24, 0.55, 0.5, 0.86, 0.27, 0, 0xaaa79d ] ] ),
 		] ), 0.95, 0.6 ],
-		6: [ part( Cyl( 0.24, 0.2, 0.85, 10 ), 0x2f5d3a, 0, 0.42, 0 ), 0.85, 0.28 ],
+		6: [ mergeGeometries( [
+			// 0: the dark steel box under its own little roof
+			...look( 0, [ [ 0.42, 0.78, 0.36, 0, 0.45, 0, 0x3d4349 ], [ 0.05, 0.22, 0.3, - 0.18, 0.93, 0, 0x3d4349 ], [ 0.05, 0.22, 0.3, 0.18, 0.93, 0, 0x3d4349 ], [ 0.46, 0.05, 0.42, 0, 1.06, 0, 0x2f3439 ], [ 0.12, 0.06, 0.12, 0, 0.03, 0, 0x2f3439 ] ] ),
+			// 1: washed concrete, 2: brown wooden slats, 3: galvanised with a lid
+			...can( 1, 0.27, 0.25, 0.72, 0xa79d90, 0.73, 0x2b2e31 ), ...can( 2, 0.24, 0.2, 0.84, 0x5f3d28, 0.86, 0x2b2e31 ), ...can( 3, 0.2, 0.2, 0.8, 0x8f979c, 0.98, 0x7c848a ), ...look( 3, [ [ 0.3, 0.16, 0.03, 0, 0.88, - 0.15, 0x8f979c ] ] ),
+		] ), 1.05, 0.28 ],
 		// give way (Estonian sign 211): point-down triangle, 0.9 m side, white face, red border, thin white rim;
 		// grey metal back. The back is the same triangle seen from behind, so it must also point down.
 		7: [ mergeGeometries( [
@@ -151,23 +169,13 @@ export function models() {
 			...stopText( 2.15, 0.056 ),
 			part( new THREE.CircleGeometry( 0.42, 8 ), 0x9a9ea2, 0, 2.15, 0.044, 0, Math.PI, Math.PI / 8 ),
 		] ), 2.6, 0.08 ],
-		// fence / hedge / wall panels: 1 m long along +X, scaled to the panel length
-		9: [ mergeGeometries( [
-			part( Box( 0.08, 1.3, 0.08 ), 0x4a4f52, - 0.48, 0.65, 0 ),
-			part( Box( 1, 0.05, 0.04 ), 0x5b6064, 0, 1.15, 0 ),
-			part( Box( 1, 0.05, 0.04 ), 0x5b6064, 0, 0.3, 0 ),
-			...[ - 0.36, - 0.24, - 0.12, 0, 0.12, 0.24, 0.36 ].map( x => part( Box( 0.05, 1.2, 0.02 ), 0x7a5a3c, x, 0.68, 0.025 ) ),
-		] ), 1.3, 0.5 ],
+		// hedge / wall panels: 1 m long along +X, scaled to the panel length (the fences: fences.js)
 		10: [ part( Box( 1.02, 1.25, 0.8 ), 0x3d6b33, 0, 0.62, 0 ), 1.25, 0.55 ],
 		11: [ mergeGeometries( [
 			part( Box( 1.01, 1.7, 0.3 ), 0xb2a690, 0, 0.85, 0 ),
 			part( Box( 1.03, 0.08, 0.36 ), 0x8d8473, 0, 1.73, 0 ),
 		] ), 1.75, 0.5 ],
-		// garden board fence (light: one post + one board panel)
-		12: [ mergeGeometries( [
-			part( Box( 0.09, 1.35, 0.09 ), 0x5e4a35, - 0.48, 0.67, 0 ),
-			part( Box( 1, 1.1, 0.03 ), 0x9a7650, 0, 0.66, 0 ),
-		] ), 1.35, 0.5 ],		// pedestrian crossing (Estonian sign 611) at a zebra without lights: blue square, white triangle, walking figure
+		// pedestrian crossing (Estonian sign 611) at a zebra without lights: blue square, white triangle, walking figure
 		13: [ mergeGeometries( [
 			part( Cyl( 0.04, 0.04, 2.6 ), POLE, 0, 1.3, 0 ),
 			face( Box( 0.6, 0.6, 0.03 ), 0x1f5fbf, 0, 2.35, 0.06 ),
@@ -179,17 +187,11 @@ export function models() {
 			part( Box( 0.62, 0.62, 0.02 ), 0x9a9ea2, 0, 2.35, 0.035 ),
 		] ), 2.7, 0.08 ],
 	};
-	// the picket fence (9) from a distance and on the low graphics tiers: the post and one board in the pickets' colour
-	MODELS.fenceLow = [ mergeGeometries( [
-		part( Box( 0.08, 1.3, 0.08 ), 0x4a4f52, - 0.48, 0.65, 0 ),
-		part( Box( 0.9, 1.2, 0.03 ), 0x73573c, 0, 0.68, 0.02 ),
-	] ), 1.3, 0.5 ];
-	// a port's security fence (fences on the harbour's flat quays, roads.js): galvanised posts, rails and a wire mesh, 2.2 m
-	MODELS[ 32 ] = [ mergeGeometries( [
-		part( Box( 0.07, 2.2, 0.07 ), 0x8e9496, - 0.48, 1.1, 0 ),
-		...[ 0.08, 1.15, 2.15 ].map( y => part( Box( 1, 0.04, 0.03 ), 0x8e9496, 0, y, 0 ) ),
-		...[ - 0.4, - 0.3, - 0.2, - 0.1, 0, 0.1, 0.2, 0.3, 0.4 ].map( x => part( Box( 0.012, 2.1, 0.012 ), 0x6f7577, x, 1.1, 0.02 ) ),
-	] ), 2.2, 0.5 ];
+	// the light tiers' bench and bin (40 and 20 triangles; the full ones hold four looks): one shape, the look only tints it. `vr` 7 wood, 8 wood that
+	// a backless bench has not, 9 the legs, 10 a bin's body, 11 its lid
+	const lite = ( k, b ) => look( k, [ b ] )[ 0 ];
+	MODELS.lite5 = [ mergeGeometries( [ lite( 7, [ 1.8, 0.05, 0.44, 0, 0.45, 0, 0x7c4a2c ] ), lite( 8, [ 1.8, 0.32, 0.05, 0, 0.72, - 0.25, 0x7c4a2c ] ), lite( 9, [ 0.07, 0.44, 0.46, - 0.76, 0.22, 0, STEEL ] ), lite( 9, [ 0.07, 0.44, 0.46, 0.76, 0.22, 0, STEEL ] ) ] ) ];
+	MODELS.lite6 = [ mergeGeometries( [ lite( 10, [ 0.42, 0.84, 0.38, 0, 0.42, 0, 0x3d4349 ] ), lite( 11, [ 0.46, 0.06, 0.42, 0, 0.98, 0, 0x2f3439 ] ) ] ) ];
 	// bus stop without a shelter (Estonian sign 541): blue plate, white field, a dark bus
 	MODELS[ 30 ] = [ mergeGeometries( [
 		part( Cyl( 0.04, 0.04, 2.7 ), POLE, 0, 1.35, 0 ),
@@ -212,7 +214,7 @@ export function models() {
 		part( Box( 0.62, 0.62, 0.02 ), 0x9a9ea2, 0, 2.3, 0.035 ),
 	] ), 2.7, 0.08 ];
 	// which side to pass an obstacle on (blue discs with white arrows, Vienna D,2 / D,3; 24 Dec 2026, .claude/rules/viaducts.md rule 9): 34 either side
-	// (the gore before a ramp's rail end where the lanes part), 35 on the right (not 32: that is the port's fence above). The arrows point down and out, as on the real discs.
+	// (the gore before a ramp's rail end where the lanes part), 35 on the right (9, 12 and 32 were fences until 26 Dec 2026). The arrows point down and out, as on the real discs.
 	for ( const [ t, sides ] of [ [ 34, [ - 1, 1 ] ], [ 35, [ 1 ] ] ] ) MODELS[ t ] = [ mergeGeometries( [
 		part( Cyl( 0.04, 0.04, 2.3 ), POLE, 0, 1.15, 0 ),
 		face( new THREE.CircleGeometry( 0.35, 24 ), 0x1f5fbf, 0, 2.05, 0.048 ),
@@ -253,8 +255,9 @@ export function models() {
 	MODELS.mat.onBeforeCompile = sh => {
 
 		sh.vertexShader = sh.vertexShader
-			.replace( '#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;' )
-			.replace( '#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;' );
+			.replace( '#include <common>', '#include <common>\nattribute float glow;\nattribute float vr;\nvarying float vGlow;' )
+			// the look rides in the instance's depth: scale z = 1 + look / 64 (roads.js matrix); parts of the other looks fold into a point
+			.replace( '#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;\n#ifdef USE_INSTANCING\nfloat lk = ( length( instanceMatrix[ 2 ].xyz ) - 1.0 ) * 64.0;\nif ( vr > 6.5 ) {\nif ( vr > 7.5 && vr < 8.5 && abs( lk - 1.0 ) < 0.5 ) transformed *= 0.0;\nif ( vr < 8.5 ) { if ( lk > 2.5 ) vColor.rgb = vec3( 0.27, 0.23, 0.18 ); else if ( lk > 1.5 ) vColor.rgb = vec3( 0.78, 0.77, 0.73 ); else if ( lk > 0.5 ) vColor.rgb = vec3( 0.48, 0.26, 0.095 ); }\nelse if ( vr < 9.5 ) { if ( lk > 2.5 ) vColor.rgb = vec3( 0.4, 0.385, 0.34 ); else if ( lk > 1.5 ) vColor.rgb = vec3( 0.01, 0.04, 0.025 ); }\nelse if ( vr < 10.5 ) { if ( lk > 2.5 ) vColor.rgb = vec3( 0.27, 0.31, 0.33 ); else if ( lk > 1.5 ) vColor.rgb = vec3( 0.115, 0.047, 0.021 ); else if ( lk > 0.5 ) vColor.rgb = vec3( 0.385, 0.34, 0.28 ); }\n} else if ( abs( lk - vr ) > 0.5 && lk > - 32.0 ) transformed *= 0.0;\n#endif' );
 		sh.fragmentShader = sh.fragmentShader
 			.replace( '#include <common>', '#include <common>\nvarying float vGlow;' )
 			.replace( '#include <color_fragment>', '#include <color_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * max( vGlow, 0.0 ) * 0.5;' )

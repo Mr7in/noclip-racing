@@ -32,6 +32,7 @@ picked badges on the player page and "x % of players have it"; icons in one colo
 - 225..229 (26 Dec 2026): the Open Air Museum (places/evm.md), counted in `half()`, on a hit and on a full circle; they continue the map group's second run (221..229).
 - 221..224 (26 Dec 2026): Nõmme (places/nomme.md); second run of numbers of the map group.
 - 212..220 (26 Dec 2026): the railway (places/railway.md, "Against the train"), a group of their own, case 'rail'.
+- 241..259 (26 Dec 2026): street furniture and fences by kind (street-furniture.md), a group of their own; counted in `ev( 'fell' )` by `what` or, for the map's props, by type (`TYPE_KIND`). A bollard counts as a post too.
 - Thresholds were set without playing: tune them in the list. Raising one never takes a medal back.
 
 ## The notice on phones (21 Dec 2026)

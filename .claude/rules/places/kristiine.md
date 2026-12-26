@@ -96,6 +96,6 @@ paths:
   only is no slope now. This was the open point of viaducts.md ("a car that scrapes along a railing hops"): Haabersti's edge drives 4 -> 1 flights. Also `Ramp.rim` / `Flat.near` in malls.js:
   a wheel past the edge stays at the ramp's level (as deckRim does on bridges), and the roof ramp's opening is as wide for the wheels as it is drawn.
 - **After the 10 cm photo (April 2023) and OSM**: white parapets from the real foot (they stood 4.65 m out into the yard), a dark portal with a red and white height bar, eleven fins on white masts
-  on the car park side, a white centre line. The lift gate (OSM node, open 07:40..23:00) lay across the lane: its arm stands up now (`lgate` fifth number in streetkit.json, raceway.js).
+  on the car park side, a white centre line. The lift gate (OSM node, open 07:40..23:00) lay across the lane: its arm stands up now (`lgate` fifth number 2 in streetkit.json, `HAND` in build-furniture.py).
 - Estimated: the portal's height, the fins' height (off their shadows). No photo from the ground was found. Fewer triangles than before at all six views (the ramp's straight pieces are joined).
 - Not checked: a drive by hand, a real GPU, a phone.

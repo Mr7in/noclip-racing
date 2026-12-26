@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Fences, benches, bins: every look</title><style>body{margin:0}</style>
+<script type="module">
+// every look of src/fences.js and of the benches and bins of src/props.js side by side: vite, then /scripts/street/furniture-page.html?d=<metres away>&ms=<0|4>
+import * as THREE from 'three';
+import { fenceGeo, fenceMat, samples, STYLES } from '/src/fences.js';
+import { models } from '/src/props.js';
+const q = new URLSearchParams( location.search ), D = + q.get( 'd' ) || 9, ms = + ( q.get( 'ms' ) ?? 4 ); samples.value = ms;
+const r = new THREE.WebGLRenderer( { antialias: ms > 0, preserveDrawingBuffer: true } ); r.setSize( 1600, 900 ); document.body.append( r.domElement );
+const s = new THREE.Scene(); s.background = new THREE.Color( 0xa9c4dc ); s.add( new THREE.HemisphereLight( 0xcfe4ff, 0x7a8a60, 1.6 ) ); const sun = new THREE.DirectionalLight( 0xffffff, 2.5 ); sun.position.set( 3, 8, 6 ); s.add( sun );
+const g = new THREE.Mesh( new THREE.PlaneGeometry( 400, 400 ).rotateX( - Math.PI / 2 ), new THREE.MeshLambertMaterial( { color: 0x6f8a4e } ) ); s.add( g );
+const m = new THREE.Matrix4(), Q = new THREE.Quaternion(), im = new THREE.InstancedMesh( fenceGeo(), fenceMat(), STYLES.length * 2 ); let k = 0;
+STYLES.forEach( ( f, i ) => { const row = i >> 3, x0 = ( i % 8 - 3.5 ) * 4.6; for ( const o of [ - 1, 1 ] ) im.setMatrixAt( k ++, m.compose( new THREE.Vector3( x0 + o, 0, - row * 5 ), Q, new THREE.Vector3( 2.04, f.h, 1 + i / 64 ) ) ); } ); s.add( im );
+const M = models(); if ( q.has( 'lite' ) ) { M[ 5 ] = M.lite5; M[ 6 ] = M.lite6; } for ( const [ t, x0 ] of [ [ 5, - 9 ], [ 6, 3 ] ] ) { const b = new THREE.InstancedMesh( M[ t ][ 0 ], M.mat, 4 ); for ( let i = 0; i < 4; i ++ ) b.setMatrixAt( i, m.compose( new THREE.Vector3( x0 + i * ( t === 5 ? 2.8 : 1.4 ), 0, 3.5 ), Q.setFromAxisAngle( new THREE.Vector3( 0, 1, 0 ), 0.35 ), new THREE.Vector3( 1, 1, 1 + i / 64 ) ) ); s.add( b ); Q.identity(); }
+const c = new THREE.PerspectiveCamera( 60, 16 / 9, 0.1, 500 ); c.position.set( 0, D > 20 ? 1.8 : 4.2, D + 5 ); c.lookAt( 0, 0.8, - 1 ); r.render( s, c ); document.title = 'ready';
+</script>

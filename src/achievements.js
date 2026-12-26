@@ -30,6 +30,9 @@ const WEST = new Set( [ 'Keila', 'Paldiski' ] );
 const ROLL = Math.PI * 2 * 0.85; // a whole turn in the air, less what the landing takes
 // shopping centres [ name, x, z, r ] (malls-data.json: the places called a centre)
 const MALLS = [ [ 'Kristiine', - 896, 1138, 165 ], [ 'Rocca', - 5007, 1175, 221 ], [ 'Mustika', - 3252, 2961, 153 ], [ 'Ülemiste', 3094, 1654, 202 ], [ 'Nautica', 1261, - 522, 146 ], [ 'Lasnamäe Centrum', 7041, - 476, 152 ], [ 'Sikupilli', 2505, 1123, 146 ], [ 'Järve', - 1106, 4843, 186 ], [ 'Magistral', - 2370, 3966, 95 ], [ 'Mustamäe', - 2883, 3170, 105 ], [ 'Viimsi', 4827, - 7639, 92 ], [ 'Arsenal', - 1318, - 1625, 119 ], [ 'Peetri', 3759, 4310, 78 ], [ 'IKEA', 5096, 10879, 124 ], [ 'Tabasalu', - 10785, 966, 68 ], [ 'Lasnamäe', 4667, - 9, 84 ] ];
+// street furniture by props.js number, and everything that counts as a kind of it ('wire', 'plank' ... are the fences: fences.js; the rest raceway.js MOB)
+const TYPE_KIND = { 6: 'bin', 10: 'hedge', 11: 'concfence', 7: 'sign', 8: 'sign', 13: 'sign', 30: 'sign', 31: 'sign', 34: 'sign', 35: 'sign' };
+const FURNITURE = new Set( [ 'lgate', 'plank', 'wire', 'ironfence', 'hedge', 'bin', 'bollard', 'sign', 'hydrant', 'locker', 'rack', 'recyc', 'planter', 'picnic', 'postbox', 'cabinet', 'concfence' ] );
 const night = () => { const h = new Date().getHours(); return h >= 22 || h < 6; }; // the player's own clock: the city's is always noon
 const dayNo = () => { const d = new Date(); return Math.round( Date.UTC( d.getFullYear(), d.getMonth(), d.getDate() ) / 864e5 ); };
 const near = ( p, x, z, r ) => Math.abs( p.x - x ) < r && Math.abs( p.z - z ) < r && Math.hypot( p.x - x, p.z - z ) < r;
@@ -48,7 +51,7 @@ export class Achievements {
 		this.t = String( s.t || '' ).replace( /[^0-3]/g, '0' ).padEnd( N, '0' ).slice( 0, N ).split( '' ).map( Number );
 		this.pins = Array.isArray( s.p ) ? s.p.filter( n => ACH_BY.has( n ) ).slice( 0, 3 ) : [];
 		this.title = ACH_BY.has( s.ti ) ? s.ti : 0;
-		this.sets = {}; for ( const k of [ 'sinkcars', 'malls', 'pitches', 'fooddist', 'classes', 'cells', 'cartchains', 'stopsn', 'evmfarms' ] ) this.sets[ k ] = new Set( Array.isArray( q[ k ] ) ? q[ k ] : [] );
+		this.sets = {}; for ( const k of [ 'sinkcars', 'malls', 'pitches', 'fooddist', 'classes', 'cells', 'cartchains', 'stopsn', 'evmfarms', 'furnkinds' ] ) this.sets[ k ] = new Set( Array.isArray( q[ k ] ) ? q[ k ] : [] );
 		this.cars = q.cars && typeof q.cars === 'object' ? { ...q.cars } : {}; // kilometres per car
 		this.top = { one: s.o1 | 0, three: s.o3 | 0 }; // places on the boards, from the server (topRows)
 		this.dirty = false; this.saveT = 0; this.checkT = 0; this.halfT = 0; this.slowT = 0; this.d = null;
@@ -84,7 +87,7 @@ export class Achievements {
 		d.jumpd = J.dist ? J.dist.v : 0; d.jumpt = J.air ? J.air.v : 0; d.jumph = J.h ? J.h.v : 0;
 		d.camv = Math.max( 0, ...Object.values( g.camBest || {} ) );
 		d.driftbest = g.driftBest ? g.driftBest.v : 0;
-		d.sinkcars = this.sets.sinkcars.size; d.malls = this.sets.malls.size; d.cells = this.sets.cells.size; d.classes = this.sets.classes.size; d.cartchains = this.sets.cartchains.size; d.stopsn = [ this.sets.stopsn.size, STOPS.length ]; d.evmfarms = [ this.sets.evmfarms.size, FARMS.length ];
+		d.sinkcars = this.sets.sinkcars.size; d.malls = this.sets.malls.size; d.cells = this.sets.cells.size; d.classes = this.sets.classes.size; d.cartchains = this.sets.cartchains.size; d.furnkinds = [ this.sets.furnkinds.size, FURNITURE.size ]; d.stopsn = [ this.sets.stopsn.size, STOPS.length ]; d.evmfarms = [ this.sets.evmfarms.size, FARMS.length ];
 		d.pitches = [ this.sets.pitches.size, 91 ]; d.fooddist = [ this.sets.fooddist.size, DISTRICTS.length ];
 		d.top1 = this.top.one; d.top3 = this.top.three;
 		const P = S.get( 'polt', null ) || {}, O2 = S.get( 'cour', null ) || {};
@@ -205,6 +208,13 @@ export class Achievements {
 				else if ( o.kind === 'wood' ) { if ( tr.type === 5 ) this.smashed( 'bench' ); }
 				else if ( o.kind === 'plastic' ) { if ( tr.type === - 1 ) this.add( 'board' ); }
 				else this.smashed( o.kind );
+				// street furniture and fences by kind (26 Dec 2026): what has no counter of its own above
+				if ( what === 'bollard' ) this.smashed( 'metal' );
+				const sort = what || ( tr.item || tr.c !== undefined ? '' : TYPE_KIND[ tr.type ] || ( tr.type >= 23 && tr.type <= 29 ? 'sign' : '' ) );
+				const plate = what === 'yield' || what === 'stopsign' || what === 'limitsign'; // (they have counters of their own and are traffic signs all the same)
+				if ( plate ) this.add( 'sign' ); else if ( sort && ! what ) this.add( sort );
+				if ( plate || FURNITURE.has( sort ) ) this.put( 'furnkinds', plate ? 'sign' : sort );
+				if ( sort === 'plank' || sort === 'wire' || sort === 'ironfence' || sort === 'concfence' || sort === 'hedge' ) { x.panels = ( x.panels || [] ).filter( q => now - q < 10 ); x.panels.push( now ); this.max( 'fenceburst', x.panels.length ); }
 				this.add( 'smash' );
 				x.fells = x.fells.filter( q => now - q < 10 ); x.fells.push( now ); this.max( 'burst', x.fells.length );
 				return;

@@ -243,6 +243,25 @@ const TXT = `
 238|üle lubatud kiiruse|over the limit
 239|kord õuealal üle 90~korda õuealal üle 90|time over 90 in a yard~times over 90 in a yard
 240|kiirusemärk maas~kiirusemärki maas|speed sign down~speed signs down
+241|tõkkepuu maha sõidetud~tõkkepuud maha sõidetud|barrier flattened~barriers flattened
+242|aiapaneel lapiti~aiapaneeli lapiti|fence panel flattened~fence panels flattened
+243|võrkaia jupp maas~võrkaia juppi maas|mesh panel flattened~mesh panels flattened
+244|metallaia jupp maas~metallaia juppi maas|metal panel flattened~metal panels flattened
+245|heki jupp pügatud~heki juppi pügatud|piece of hedge trimmed~pieces of hedge trimmed
+246|aiapaneel 10 sekundiga~aiapaneeli 10 sekundiga|panel in 10 seconds~panels in 10 seconds
+247|prügikast ümber~prügikasti ümber|bin knocked over~bins knocked over
+248|pollar maas~pollarit maas|bollard down~bollards down
+249|liiklusmärk maas~liiklusmärki maas|sign down~signs down
+250|hüdrant maas~hüdranti maas|hydrant down~hydrants down
+251|pakiautomaat ümber~pakiautomaati ümber|parcel locker knocked over~parcel lockers knocked over
+252|rattahoidja maas~rattahoidjat maas|bike rack flattened~bike racks flattened
+253|konteiner ümber~konteinerit ümber|container knocked over~containers knocked over
+254|lillekast ümber~lillekasti ümber|flower box knocked over~flower boxes knocked over
+255|piknikulaud ümber~piknikulauda ümber|picnic table knocked over~picnic tables knocked over
+256|postkast maas~postkasti maas|post box down~post boxes down
+257|elektrikapp ümber~elektrikappi ümber|cabinet knocked over~cabinets knocked over
+258|müürijupp maas~müürijuppi maas|piece of wall down~pieces of wall down
+259|liik linnamööblit lõhutud~liiki linnamööblit lõhutud|kind of furniture broken~kinds of furniture broken
 `;
 
 export const DONE = new Map( TXT.trim().split( '\n' ).map( l => { const [ n, et, en ] = l.split( '|' ); return [ + n, { et, en } ]; } ) );
