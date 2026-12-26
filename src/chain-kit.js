@@ -192,8 +192,11 @@ function mast( [ x, z, h ], C, gy, n ) {
 export const STORES = DATA.sites.map( s => { const C = { ...CHAINS[ s.chain ], ...LOOKS[ s.id ] }; return { ...s, store: 1, style: { wall: C.wall, band: C.band, accent: C.box, glass: '#56748c', plinth: '#7d8083', lift: 0.14 }, ramps: [], garages: [], under: [], signs: [], portals: [], frame: { u: [ 1, 0 ], v: [ 0, 1 ] },
 	facade: gy => { const W = wallOf( s.front, gy ), F = C.make( W, C, s ); if ( s.side ) F.push( ...sideName( wallOf( s.side, gy ), C, s ) ); if ( s.mast ) F.push( ...mast( s.mast, C, gy, s.front.n ) ); return F; } }; } );
 
+// a house that is a landmark of its own (Järve keskus): only its trolley shelters are kept here, hung on a crumb of a block hidden inside the house
+export const LOTS = ( DATA.lots || [] ).map( s => ( { ...s, store: 1, style: { wall: '#777777', band: '#777777', accent: '#777777', glass: '#777777' }, ramps: [], garages: [], under: [], signs: [], portals: [], cut: [], blocks: [ { y: s.y, p: [ s.c, [ s.c[ 0 ] + 0.5, s.c[ 1 ] ], [ s.c[ 0 ] + 0.5, s.c[ 1 ] + 0.5 ], [ s.c[ 0 ], s.c[ 1 ] + 0.5 ] ], h: [], deck: 0, f: [ 0, 0, 0, 0 ] } ] } ) );
+
 // is a shop board of the map (shopsigns.js) one the store's own front already carries?
 export const CHAIN_NAME = /selver|coop|konsum|maxima|\blidl|\brimi\b|grossi|bauhof|k-?rauta|bauhaus|\bdepo\b|espak|decora|ehituse abc|magaziin/i;
 // the trolley shelters: no parked car on them
-const BAYS = DATA.sites.flatMap( s => ( s.bays || [] ).map( b => [ ( b[ 0 ] + b[ 4 ] ) / 2, ( b[ 1 ] + b[ 5 ] ) / 2, Math.hypot( b[ 4 ] - b[ 0 ], b[ 5 ] - b[ 1 ] ) / 2 ] ) );
+const BAYS = DATA.sites.concat( DATA.lots || [] ).flatMap( s => ( s.bays || [] ).map( b => [ ( b[ 0 ] + b[ 4 ] ) / 2, ( b[ 1 ] + b[ 5 ] ) / 2, Math.hypot( b[ 4 ] - b[ 0 ], b[ 5 ] - b[ 1 ] ) / 2 ] ) );
 export const onShelter = ( x, z ) => BAYS.some( b => Math.hypot( b[ 0 ] - x, b[ 1 ] - z ) < b[ 2 ] + 0.3 );

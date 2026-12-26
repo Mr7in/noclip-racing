@@ -4,7 +4,7 @@
 import sys, json, math, struct, hashlib, os
 import numpy as np
 from lib import *
-KIND = dict(plaster=0, stone=1, tiles=2, metal=3, glass=4, concrete=5, slab=6, flat=7, grass=8, curtain=9, log=10, thatch=11, shingle=12, boards=13, brick=14)
+KIND = dict(plaster=0, stone=1, tiles=2, metal=3, glass=4, concrete=5, slab=6, flat=7, grass=8, curtain=9, log=10, thatch=11, shingle=12, boards=13, brick=14, inside=15)  # inside: a room no sun reaches (Järve's car park), drawn in its own colour, no light on it
 hexc = lambda h: ((h >> 16) & 255, (h >> 8) & 255, h & 255)
 class Out:
     def __init__(s): s.T = []; s.N = []; s.K = []
@@ -16,7 +16,7 @@ class Out:
     def poly(s, P, n, col, kind='flat'):
         for i in range(1, len(P) - 1): s.tri(P[0], P[i], P[i + 1], n, col, kind)
 class LM:
-    face = 0; nocut = False; spin = None; named = 0; floor = 0  # named: its fronts carry the names the real ones do, no shop board of OSM's hangs there (src/shopsigns.js); floor: driven on up to this height (src/landmarks.js walls)
+    face = 0; nocut = False; spin = None; named = 0; floor = 0; whole = 0  # whole: no passage of the map is cut through it, it has its own; named: its fronts carry the names the real ones do, no shop board of OSM's hangs there (src/shopsigns.js); floor: driven on up to this height (src/landmarks.js walls)
     def __init__(s, id, P, skin, foot=0, frac=.6, photo=False, split=()):
         s.id = id; s.P = P; s.foot = foot; s.body = Out(); s.det = Out(); s.miss = 0; s.flags = []
         T, K, N = (np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros((0, 3))) if skin is None else shape_photo(P) if photo else shape(P, frac); used = []
@@ -206,6 +206,7 @@ class LM:
         if s.flags: d['flags'] = s.flags
         if s.floor: d['floor'] = s.floor
         if s.named: d['named'] = 1
+        if s.whole: d['whole'] = 1
         if s.spin: d['spin'] = s.spin  # a sign that turns: its outline, drawn by src/landmarks.js
         return d
 if __name__ == '__main__':

@@ -14,14 +14,14 @@ def path(P):  # a polyline -> f( s ) = point, total length
     def f(s):
         s = min(max(s, 0), S[-1]); i = max(i for i in range(len(P) - 1) if S[i] <= s + 1e-9); return P[i] + (P[i + 1] - P[i]) * (s - S[i]) / max(1e-9, S[i + 1] - S[i])
     return f, S[-1]
-def label(o, put, n, txt, h, col):  # letters on a frame put( r, h ), centred
+def label(o, put, n, txt, h, col, kind='flat'):  # letters on a frame put( r, h ), centred
     from matplotlib.textpath import TextPath
     from matplotlib.font_manager import FontProperties
     U = None
     for q in TextPath((0, 0), txt, size=h * 1.37, prop=FontProperties(family='DejaVu Sans', weight='bold')).to_polygons(closed_only=True):
         if len(q) > 3: g = Polygon(q).buffer(0).simplify(h * .03); U = g if U is None else U.symmetric_difference(g)
     x0, _, x1, _ = U.bounds
-    for t in shapely.constrained_delaunay_triangles(U).geoms: o.tri(*[put(p[0] - (x0 + x1) / 2, p[1]) for p in list(t.exterior.coords)[:3]], n, col, 'flat')
+    for t in shapely.constrained_delaunay_triangles(U).geoms: o.tri(*[put(p[0] - (x0 + x1) / 2, p[1]) for p in list(t.exterior.coords)[:3]], n, col, kind)
 class Car:  # one body of a vehicle: middle a -> b on the ground line, y = the road or the rail's top
     def __init__(s, L, a, b, y, W, H, lean=(0, 0), nose=(0, 0), sole=.32, tw=.86):
         a, b = np.array(a, float), np.array(b, float); s.L, s.H, s.w, s.y, s.sole = L, H, W / 2, y, sole; s.len = np.linalg.norm(b - a); s.d = np.append((b - a) / s.len, 0)[[0, 2, 1]]; s.r = np.array([-s.d[2], 0, s.d[0]]); s.c = v3((a + b) / 2, y); s.lean, s.nose, s.tw = lean, nose, tw

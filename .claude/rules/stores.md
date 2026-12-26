@@ -47,7 +47,7 @@ Magaziin, and one plain look for smaller shopping centres. 127 trolley shelters 
   height by chain (`guess`: Keila keskus, Lidl Keila, Linnamäe, Mustamäe tee, Vesiveski ...); lots-rule.py's 292 stalls (Keila keskus and others).
 - Looked at, not copied: ERR (Sikupilli Coop and its trolley house 2026, Depo 2020/21, Selver 2025, Maxima 2018/20, Bauhof 2013/18, Lidl 2021),
   Merko (Bauhaus 2017), Rimi Peterburi (ERR), keilakeskus.ee, tabasalukeskus.ee, the chains' own sites for colours.
-- Not photo-true yet: Järve, Lasnamäe Centrum, Magistral, Mustamäe Keskus, Sikupilli, Viimsi (plain look, right name). The second Depo
+- Järve is a landmark now (places/jarve.md). Not photo-true yet: Lasnamäe Centrum, Magistral, Mustamäe Keskus, Sikupilli, Viimsi (plain look, right name). The second Depo
   (Lasnamäe) opens in spring 2027. Prisma became Coop in autumn 2026.
 
 ## The shelters break (Martin, 24 Dec 2026)

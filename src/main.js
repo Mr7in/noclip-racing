@@ -124,6 +124,7 @@ import { Harjumagi } from './harjumagi.js';
 import { NommeHill } from './nomme-hill.js';
 import { NommeTurg } from './nomme-turg.js';
 import { hookCruise } from './cruise.js';
+import { hookJarve, maskCells as jarveCells, PARKED as JARVE_CARS } from './jarve.js';
 import { Drag } from './drag.js'; // the drag race: lights, lines and the shift bar
 import { DroneLens, lensK } from './drone-lens.js'; // the drone camera's depth of field
 import { Drone } from './drone.js'; // the drone: flown by hand or after the car, takes pictures (src/drone-core.js)
@@ -934,6 +935,7 @@ const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inru
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
 const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's stands and walls from the lidar (Pirita tee)
 malls.addMask( maarjamae.maskCells() );
+hookJarve( world ); malls.addMask( jarveCells() ); // Järve keskus' car park under the house (src/jarve.js)
 hookCruise( world ); // the cruise terminal's roof promenade is a road (src/cruise.js)
 const nommeTurg = new NommeTurg( world, scene ); // Nõmme turg: stalls that fly, the fountain; Nõmme sild's deck (src/nomme-turg.js)
 const nommeHill = new NommeHill( world, scene ); nommeHill.onMask = c => malls.addMask( c ); nommeHill.rails = ( runs, ground ) => raceway.rails.build( runs, ground, new THREE.MeshLambertMaterial( { vertexColors: true } ), true ); // Nõmme mägi: the footways and the slope beside Ehitajate tee from the lidar (src/nomme-hill.js)
@@ -9319,7 +9321,7 @@ function applyDetail() {
 	roads.parked.drawR = q.parkR || Infinity; // parked cars drawn only this near on the light tiers (14 Dec 2026)
 	cityCars.max = q.cityCars;
 	smoke.setMax( q.smoke );
-	roads.parked.clear = vehicle.pos; roads.parked.extra = AUDIENCE;
+	roads.parked.clear = vehicle.pos; roads.parked.extra = AUDIENCE.concat( JARVE_CARS );
 	roads.parked.keepOut = keepOutOfTheWay;
 	facades.radius = q.facR; // photos stay on the walls further out, so the change to drawn walls happens in the distance (below zero: no photos)
 	facades.sharp = ! light; // the sharpening costs four extra texture reads: the full look only

@@ -66,7 +66,8 @@ const LOOK = `
 	} else if ( k == 14.0 ) { // brick: courses near by, burnt darker here and there (the power station's chimney)
 		float row = floor( q.y / 0.085 ), c = q.x / 0.27 + 0.5 * mod( row, 2.0 ); vec2 f = vec2( fract( c ) * 0.27, fract( q.y / 0.085 ) * 0.085 );
 		diffuseColor.rgb *= mix( 1.0, ( 0.74 + 0.46 * lmH( vec2( floor( c ), row ) ) ) * ( 0.8 + 0.2 * smoothstep( 0.0, 0.012, min( f.x, f.y ) ) ), nearby ) * ( 0.84 + 0.18 * big + 0.12 * lmN( q * vec2( 0.7, 2.2 ) ) );
-	} else if ( k == 8.0 ) diffuseColor.rgb *= 0.7 + 0.35 * lmN( q * vec2( 1.1, 0.9 ) ) + 0.25 * nearby * ( lmN( q * 9.0 ) - 0.5 ); // grass and earth on a roof
+	} else if ( k == 15.0 ) diffuseColor.rgb *= 0.93 + 0.1 * mid + 0.04 * nearby * lmN( q * 7.0 ); // a room under a roof: see material()
+	else if ( k == 8.0 ) diffuseColor.rgb *= 0.7 + 0.35 * lmN( q * vec2( 1.1, 0.9 ) ) + 0.25 * nearby * ( lmN( q * 9.0 ) - 0.5 ); // grass and earth on a roof
 }`;
 // One material, one program for every landmark (24 Dec 2026). It was a material a landmark and a program for every height of foot (6, 12, 30, 60 m ...):
 // driving into the centre compiled five nearly equal long shaders one after another, and Martin's card stood still for 1.8 and 6.5 s at Viru. The
@@ -80,7 +81,7 @@ export function material() {
 
 		lift( s, 0.2 );
 		s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nattribute vec2 lk; varying vec3 vLmP; varying vec3 vLmN; varying float vLmK; varying vec3 vLmO; varying float vLmF;' ).replace( '#include <begin_vertex>', '#include <begin_vertex>\nvLmP = position; vLmN = normal; vLmK = lk.x; vLmF = lk.y; vLmO = modelMatrix[ 3 ].xyz;' );
-		s.fragmentShader = s.fragmentShader.replace( '#include <common>', '#include <common>\nvarying vec3 vLmO; varying float vLmF;' + GLSL ).replace( '#include <color_fragment>', '#include <color_fragment>' + LOOK );
+		s.fragmentShader = s.fragmentShader.replace( '#include <common>', '#include <common>\nvarying vec3 vLmO; varying float vLmF;' + GLSL ).replace( '#include <color_fragment>', '#include <color_fragment>' + LOOK ).replace( '#include <opaque_fragment>', 'if ( vLmK > 14.5 ) outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>' ); // (kind 15: lamps, not the sun)
 		if ( THREE.ShaderChunk.fog_fragment.includes( 'aerTint' ) ) s.fragmentShader = s.fragmentShader.replace( '#include <fog_fragment>', 'if ( vLmF < 0.5 ) {\n#include <fog_fragment>\n} else {' + HAZE( 'vLmF' ) + '}' );
 
 	};
@@ -191,7 +192,7 @@ export class Landmarks {
 
 	open( m, boxes, d, caps ) {
 
-		if ( ! boxes.length ) return m;
+		if ( ! boxes.length || d.whole ) return m; // `whole`: it draws its own way through (Järve keskus' car park), the map's passage is not cut
 		const pos = m.pos.slice(); for ( let i = 0; i < pos.length; i += 3 ) { pos[ i ] += d.x; pos[ i + 2 ] += d.z; }
 		const c = cutMesh( { pos, attrs: [ m.nrm, m.col, m.lk ], index: m.index }, boxes );
 		if ( ! c ) return m;

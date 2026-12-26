@@ -72,7 +72,8 @@ or law for how we build shopping centres, so we do the same with all of Tallinn'
 | Rocca al Mare | done 22 Dec 2026 (places/rocca.md) |
 | Mustika | done 22 Dec 2026 (places/mustika.md) |
 | Nautica | done 26 Dec 2026 as a landmark (places/terminals.md) |
-| Järve (next), Magistral, Lasnamäe Centrum, Mustamäe Keskus | plain common look with the right name, 24 Dec 2026 (stores.md); not photo-true |
+| Järve | built out as a landmark with its car park, 26 Dec 2026 (places/jarve.md) |
+| Magistral, Lasnamäe Centrum, Mustamäe Keskus | plain common look with the right name, 24 Dec 2026 (stores.md); not photo-true |
 | Arsenal | the map's photo walls (an old brick factory) |
 | T1 | parking house, spiral ramps and south front done 22 Dec 2026 (places/t1.md); the other fronts are the map's photo walls |
 | Kaubamaja | done 24 Dec 2026 as a landmark (places/landmarks.md) |

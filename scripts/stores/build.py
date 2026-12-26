@@ -109,5 +109,6 @@ for s in PLAN:
 	d[ 'c' ] = [ round( ( min( xs ) + max( xs ) ) / 2, 1 ), round( ( min( zs ) + max( zs ) ) / 2, 1 ) ]; d[ 'r' ] = round( math.hypot( max( xs ) - min( xs ), max( zs ) - min( zs ) ) / 2 + 5, 1 )
 	print( d[ 'id' ], d[ 'chain' ], d.get( 'title' ) or d.get( 'word', '' ), len( blocks ), 'roofs', [ round( b[ 'y' ] - tg, 1 ) for b in blocks ], 'cut', len( d[ 'cut' ] ), 'NEW' if guess else '' )
 	out.append( d )
-json.dump( dict( sites = out ), open( f'{ROOT}/src/stores-data.json', 'w' ), separators = ( ',', ':' ), ensure_ascii = False )
+LOTS = json.load( open( f'{ROOT}/src/stores-data.json' ) ).get( 'lots', [] ) # written by hand: the shelters before a house that is a landmark
+json.dump( dict( sites = out, lots = LOTS ), open( f'{ROOT}/src/stores-data.json', 'w' ), separators = ( ',', ':' ), ensure_ascii = False )
 print( len( out ), 'stores', os.path.getsize( f'{ROOT}/src/stores-data.json' ), 'bytes' )

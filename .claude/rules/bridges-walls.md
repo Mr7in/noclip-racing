@@ -356,7 +356,7 @@ paths:
 - Left out by eye: footways on a road's own deck (deckwalks-data.json, not drawn as bridges), the Vanasadam gallery, boardwalks under trees, 9888,-1070 (the path west of it is not in the map).
 - Checked: steps.py 6 squares (-2.29, 4.49 and -0.85 m gone, none new), boxes 4_24 68 -> 0, 9_22 26 -> 0, 8_3 145 -> 141, 8_2 1007 same; ground profile up and over two of the bridges (no step over
   0.06 m, stairs slope 0.41 per 0.5 m); drive-check 0; pictures; npm test.
-- Järve keskus (-1033,4846): the ramp down under the mall was a hump across the car park's lane. Now a sunk ramp (`jarve-keskus` in garage-ramps.json) with a shut door; new option `drop`
+- Järve keskus (-1033,4846): the ramp down under the mall was a hump across the car park's lane. Now a sunk ramp (`jarve-keskus` in garage-ramps.json) with a shut door (open since 26 Dec 2026: places/jarve.md); new option `drop`
   (way ids that run on inside the house, with their `rw` walls), `NO_WALLS` for the rest of the map's walls there, crisp zones "set" at the yard's level. Box -3_9 337 -> 217.
 - Same evening: a footbridge whose end lies in a street's lane takes the street's height there (roads.js `footEnds`, eased over 8 m; -10330,328 was a 0.4 m pit; about 25 ends map-wide within 1.5 m
   of the street). Single street rows by hand: scripts/levels/hand-rows.json (17138, 10617).
