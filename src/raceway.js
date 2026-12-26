@@ -129,6 +129,37 @@ function outOfLanes( roads, list ) {
 
 }
 
+// Traffic sign plates, a row each (materials().tsign). Rows 0..5 and the poles' grey (6) are drawn there; from row 7 on the speed limits (Martin, 26 Dec 2026; drawn after photos of Tallinn's own signs),
+// `type` of a tsign row + 1: 6..16 a limit of 10..110, 17 18 19 the zone "ALA" 20 30 40, 20 21 22 its end, 23 a yard (õueala), 24 its end
+const TROWS = 26;
+function speedPlates( x ) {
+
+	const white = '#f6f6f2', red = '#d8281e', ink = '#16181c', num = ( v, cy, px, col ) => { x.fillStyle = col; x.font = `bold ${ px }px Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.save(); x.translate( 64, cy ); x.scale( v > 99 ? 0.74 : 0.92, 1 ); x.fillText( v, 0, px * 0.05 ); x.restore(); };
+	const disc = ( cy, r, col, sx = 1 ) => { x.beginPath(); x.ellipse( 64, cy, r * sx, r, 0, 0, Math.PI * 2 ); x.fillStyle = col; x.fill(); };
+	for ( let k = 1; k < 12; k ++ ) { const cy = ( 6 + k ) * 128 + 64; disc( cy, 62, white ); disc( cy, 60, red ); disc( cy, 47, white ); num( k * 10, cy, 60, ink ); }
+	for ( let k = 0; k < 6; k ++ ) { // the plate is 0.7 x 1.05 m on a square cell: what is on it is drawn wide
+
+		const y = ( 18 + k ) * 128, end = k > 2, v = 20 + k % 3 * 10; x.fillStyle = '#3a3d42'; x.fillRect( 2, y + 2, 124, 124 ); x.fillStyle = white; x.fillRect( 6, y + 5, 116, 118 );
+		const ring = end ? '#5a5d62' : red, cy = y + 78; disc( cy, 38, ring, 1.5 * 0.94 ); disc( cy, end ? 32 : 30, white, 1.5 * 0.94 );
+		x.save(); x.beginPath(); x.rect( 6, y + 5, 116, 118 ); x.clip();
+		x.save(); x.translate( 64, 0 ); x.scale( 1.4, 1 ); x.translate( - 64, 0 ); num( v, cy, 38, end ? '#5a5d62' : ink ); x.font = 'bold 21px Arial'; x.fillText( 'ALA', 64, y + 22 ); x.restore();
+		if ( end ) { x.strokeStyle = '#5a5d62'; x.lineWidth = 3; for ( let q = - 2; q < 3; q ++ ) { x.beginPath(); x.moveTo( 6 + q * 8, y + 123 ); x.lineTo( 122 + q * 8, y + 5 ); x.stroke(); } }
+		x.restore();
+
+	}
+	for ( let k = 0; k < 2; k ++ ) { // the yard: a car, a house, a grown-up and a child on blue
+
+		const y = ( 24 + k ) * 128; x.fillStyle = white; x.fillRect( 2, y + 2, 124, 124 ); x.fillStyle = '#1f5fbf'; x.fillRect( 6, y + 6, 116, 116 ); x.fillStyle = x.strokeStyle = white; x.lineCap = x.lineJoin = 'round';
+		x.beginPath(); x.moveTo( 86, y + 62 ); x.lineTo( 86, y + 36 ); x.lineTo( 100, y + 20 ); x.lineTo( 114, y + 36 ); x.lineTo( 114, y + 62 ); x.closePath(); x.fill(); x.fillStyle = '#1f5fbf'; x.fillRect( 96, y + 42, 8, 20 ); x.fillStyle = white; // house
+		x.fillRect( 44, y + 32, 34, 12 ); x.beginPath(); x.moveTo( 49, y + 32 ); x.lineTo( 53, y + 21 ); x.lineTo( 69, y + 21 ); x.lineTo( 73, y + 32 ); x.fill(); x.fillRect( 46, y + 43, 7, 6 ); x.fillRect( 69, y + 43, 7, 6 ); // car
+		const man = ( cx, cy, h ) => { x.beginPath(); x.arc( cx, cy, h * 0.12, 0, 7 ); x.fill(); x.lineWidth = h * 0.13; x.beginPath(); x.moveTo( cx, cy + h * 0.2 ); x.lineTo( cx, cy + h * 0.5 ); x.lineTo( cx - h * 0.18, cy + h * 0.88 ); x.moveTo( cx, cy + h * 0.5 ); x.lineTo( cx + h * 0.2, cy + h * 0.86 ); x.stroke(); x.lineWidth = h * 0.09; x.beginPath(); x.moveTo( cx - h * 0.24, cy + h * 0.42 ); x.lineTo( cx, cy + h * 0.2 ); x.lineTo( cx + h * 0.24, cy + h * 0.38 ); x.stroke(); };
+		man( 27, y + 40, 66 ); man( 72, y + 70, 42 ); x.beginPath(); x.arc( 94, y + 108, 6, 0, 7 ); x.fill();
+		if ( k ) { x.strokeStyle = red; x.lineWidth = 12; x.beginPath(); x.moveTo( 14, y + 114 ); x.lineTo( 114, y + 14 ); x.stroke(); }
+
+	}
+
+}
+
 export class Raceway {
 
 	constructor( world, scene, setEnv, warm ) {
@@ -336,9 +367,9 @@ export class Raceway {
 			} ) ), side: THREE.DoubleSide } ),
 			// traffic sign plates, a row each: give way (red rimmed triangle, point down), STOP (red octagon), roundabout (blue disc),
 			// no entry (red disc, white bar), no vehicles (white disc, red rim), one-way street (blue square, white arrow up) (26 Dec 2026, scripts/street/build-bans.py)
-			tsign: new THREE.MeshLambertMaterial( { map: canvasTex( 128, 896, ( x ) => {
+			tsign: new THREE.MeshLambertMaterial( { map: canvasTex( 128, 128 * TROWS, ( x ) => {
 
-				x.clearRect( 0, 0, 128, 896 ); x.fillStyle = '#9a9da2'; x.fillRect( 0, 770, 128, 126 ); // (the last row is the poles' grey)
+				x.clearRect( 0, 0, 128, 128 * TROWS ); speedPlates( x ); x.fillStyle = '#9a9da2'; x.fillRect( 0, 770, 128, 126 ); // (the last row is the poles' grey)
 				const disc = ( cy, r, col ) => { x.beginPath(); x.arc( 64, cy, r, 0, Math.PI * 2 ); x.fillStyle = col; x.fill(); };
 				disc( 448, 61, '#f6f6f2' ); disc( 448, 58, '#d8281e' ); x.fillStyle = '#f6f6f2'; x.fillRect( 20, 436, 88, 24 );
 				disc( 576, 61, '#d8281e' ); disc( 576, 44, '#f6f6f2' );
@@ -512,10 +543,11 @@ export class Raceway {
 
 			const [ x, z, yaw, type ] = v, y = this.ground( x, z ), it = item( x, y, z );
 			if ( type === 3 || type === 4 ) this.banSigns.push( [ x, z ] );
-			it.what = type === 1 ? 'stopsign' : type < 3 ? 'yield' : 'sign';
-			{ const g = new THREE.BoxGeometry( 0.06, 2.6, 0.06 ).translate( x, y + 1.3, z ), uv = g.attributes.uv; for ( let q = 0; q < uv.count; q ++ ) uv.setXY( q, 0.5, 0.5 / 7 ); ts.add( g, it ); } // (pole and plate in one mesh: one draw a cell, three before)
-			const plate = ( row, h, sz ) => { const f = new THREE.PlaneGeometry( sz, sz ), uv = f.attributes.uv; for ( let q = 0; q < 4; q ++ ) uv.setY( q, q < 2 ? 1 - row / 7 : 1 - ( row + 1 ) / 7 ); f.rotateY( yaw ); f.translate( x + Math.sin( yaw ) * 0.04, y + h, z + Math.cos( yaw ) * 0.04 ); ts.add( f, it ); };
-			plate( type > 2 ? type : type === 1 ? 1 : 0, 2.25, type > 2 ? 0.8 : 0.9 );
+			it.what = type === 1 ? 'stopsign' : type < 3 ? 'yield' : type < 6 ? 'sign' : 'limitsign';
+			{ const g = new THREE.BoxGeometry( 0.06, 2.6, 0.06 ).translate( x, y + 1.3, z ), uv = g.attributes.uv; for ( let q = 0; q < uv.count; q ++ ) uv.setXY( q, 0.5, 1 - 6.5 / TROWS ); g.setIndex( Array.from( g.index.array ).filter( ( _, q ) => q < 12 || q > 23 ) ); ts.add( g, it ); } // (no top and bottom on the pole; pole and plate in one mesh: one draw a cell, three before)
+			const plate = ( row, h, sz, w = sz ) => { const f = new THREE.PlaneGeometry( w, sz ), uv = f.attributes.uv; for ( let q = 0; q < 4; q ++ ) uv.setY( q, q < 2 ? 1 - row / TROWS : 1 - ( row + 1 ) / TROWS ); f.rotateY( yaw ); f.translate( x + Math.sin( yaw ) * 0.04, y + h, z + Math.cos( yaw ) * 0.04 ); ts.add( f, it ); };
+			if ( type > 5 ) { const zone = type > 16 && type < 23; plate( type + 1, 2.25, zone ? 1.05 : 0.74, zone ? 0.7 : type > 22 ? 0.84 : 0.74 ); } // speed limits: a disc 0.7 m, "ALA" a tall plate, the yard's a wide one
+			else plate( type > 2 ? type : type === 1 ? 1 : 0, 2.25, type > 2 ? 0.8 : 0.9 );
 			if ( type === 2 ) plate( 2, 1.55, 0.7 );
 			this.soft( x, z, y, 2.6, 0.08, it );
 

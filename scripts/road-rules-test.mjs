@@ -42,6 +42,6 @@ for ( const [ q, k ] of [ ...L.map( q => [ q, 'light' ] ), ...S.map( q => [ q, '
 
 }
 ok( L.length > 700, `${ L.length } light gates` );
-for ( const s of T ) ok( s.length === 4 && s[ 3 ] >= 0 && s[ 3 ] <= 5, `sign ${ s }` );
+for ( const s of T ) ok( s.length === 4 && s[ 3 ] >= 0 && s[ 3 ] <= 24, `sign ${ s }` );
 if ( bad.length ) { console.error( 'road rules:\n  ' + bad.slice( 0, 30 ).join( '\n  ' ) ); process.exit( 1 ); }
 console.log( `road rules ok: ${ L.length } light gates, ${ S.length } forbidden ways, ${ T.filter( s => s[ 3 ] > 2 ).length } signs of 26 Dec` );

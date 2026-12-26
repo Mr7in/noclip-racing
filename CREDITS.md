@@ -262,3 +262,4 @@ The models in public/models were prepared with scripts/models/build-cars.mjs and
 - Traffic lights and lane signs (src/signals-data.json, public/signals, scripts/signals): positions read off the orthophotos of the Estonian Land and Spatial Development Board, contents read off Mapillary street photos (© Mapillary contributors, CC BY-SA 4.0); all faces are drawn for the game
 - Land Rover Defender 90: "Land Rover Defender 90 Lowpoly" by kekomag (CC BY 4.0), https://sketchfab.com/3d-models/land-rover-defender-90-lowpoly-88e5f30687ec4d508cebafa876e014d6
   (repacked; the axles and the snorkel are the game's own)
+- Speed limits (public/limits.bin, public/roadsigns.json; scripts/limits): Tallinn city register of traffic restrictions (gis.tallinn.ee), © OpenStreetMap contributors, settlements from Maa- ja Ruumiamet, sign positions © Mapillary contributors (CC BY-SA 4.0)

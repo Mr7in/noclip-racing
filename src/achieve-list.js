@@ -239,6 +239,13 @@ const TXT = `
 231|amberlight|5/50/300||Foor oli ju roosa|It Was Basically Pink|Sõida kollase tulega foorist läbi|Drive through a light on amber
 232|waitgreen|5/50/500||Ootasin ära nagu inimene|Waited Like a Decent Person|Oota punase taga ära ja sõida edasi rohelisega|Wait behind a red light and go on green
 233|noentry|3/30/300||Telliskivi oli kaunistuseks|The No Entry Sign Was Decoration|Sõida keelumärgist mööda|Drive past a sign that forbids the way
+234|limitkm|10/100/500|km|Nii nagu märgil kirjas|Exactly What the Sign Says|Sõida kiirust ületamata|Drive without going over the speed limit
+235|limitrow|3/10/30|km|Vanaema oleks uhke|Grandma Would Be Proud|Sõida järjest nii, et kiirus kordagi piirangut ei ületa|Drive in one go without ever breaking the speed limit
+236|slowkm|2/20/100|km|Tigu möödus vasakult|Overtaken by a Snail|Sõida kuni 30 alal piirangu järgi|Keep to the limit where it is 30 or less
+237|overkm|5/50/300|km|Märk oli soovituslik|The Sign Was a Suggestion|Sõida üle lubatud kiiruse|Drive over the speed limit
+238|overmax|50/100/180|km/h|Liitsin kaks märki kokku|I Added Two Signs Together|Ületa lubatud kiirust nii palju korraga|Go this far over the speed limit
+239|yard90|1/10/50||Õueala Grand Prix|Residential Yard Grand Prix|Sõida õuealal üle 90 km/h|Do over 90 km/h in a residential yard zone
+240|limitsign|3/30/300||Piirang on tühistatud|Speed Limit Cancelled|Sõida kiirusepiirangu märk maha|Knock down a speed limit sign
 `;
 
 export const ACH = TXT.trim().split( '\n' ).map( l => {
@@ -256,5 +263,5 @@ export const GROUPS = [
 	[ 'circus', 'Tsirkus', 'Circus', 101, 114 ], [ 'polt', 'Polt', 'Polt', 115, 130 ], [ 'map', 'Kaart lahti', 'Map Unfolded', 131, 150, 221, 229 ],
 	[ 'train', 'Raudtee', 'Railway', 212, 220 ],
 	[ 'service', 'Kütus, vaht ja mutrid', 'Fuel, Foam and Bolts', 151, 166, 206, 211 ], [ 'garage', 'Garaaž', 'Garage', 167, 178 ],
-	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201, 230, 233 ],
+	[ 'team', 'Pall ja seltskond', 'Ball and Company', 179, 188 ], [ 'misc', 'Liikluskultuur ja muu', 'Manners and the Rest', 189, 201, 230, 240 ],
 ].map( ( [ id, name, en, a, b, c = 0, d = 0 ] ) => ( { id, name, en, items: ACH.filter( q => q.n >= a && q.n <= b || q.n >= c && q.n <= d ) } ) );

@@ -418,6 +418,25 @@ export class Achievements {
 	}
 
 	// ---------- every frame ----------
+	// the speed limit under the car (src/speed-limits.js, 26 Dec 2026)
+	signs( km, kmh ) {
+
+		const { c, x } = this, L = c.limits && c.limits(), lane = c.lane && c.lane(); if ( ! L || ! L.limit || ! lane || ! lane.on ) return;
+		if ( L.over > 0 ) {
+
+			this.add( 'overkm', km ); this.max( 'overmax', Math.min( L.over, 300 ) ); x.obey = 0;
+			if ( L.flags & 1 && kmh > 90 ) { if ( ! x.yard ) { x.yard = true; this.add( 'yard90' ); } }
+
+		} else if ( kmh > 8 && kmh <= L.limit + 5 ) {
+
+			this.add( 'limitkm', km ); if ( L.limit <= 30 ) this.add( 'slowkm', km );
+			x.obey = ( x.obey || 0 ) + km; this.max( 'limitrow', x.obey );
+
+		}
+		if ( kmh < 60 ) x.yard = false;
+
+	}
+
 	tick( dt ) {
 
 		const { c, x } = this, v = c.vehicle, p = v.pos, g = c.game, W = v.wheels, sp = v.speed, kmh = Math.hypot( v.vel.x, v.vel.z ) * 3.6, hold = g.hold || g.cine;
@@ -438,6 +457,7 @@ export class Achievements {
 			this.cars[ id ] = ( this.cars[ id ] || 0 ) + km; this.dirty = true;
 			this.fuel( km, sp, kmh, dt );
 			if ( kmh > 130 ) this.add( 'km130', km );
+			this.signs( km, kmh );
 			if ( on === 4 ) this.max( 'vmax', Math.min( kmh, 420 ) );
 			if ( surf === 0 || surf === 6 ) this.add( 'kmgrass', km ); else if ( surf === 3 ) this.add( 'kmgravel', km );
 			if ( x.night ) this.add( 'kmnight', km ); if ( x.sea ) this.add( 'kmsea', km );

@@ -1,6 +1,8 @@
 ---
 paths:
   - "scripts/street/**"
+  - "scripts/limits/**"
+  - "src/speed-limits.js"
   - "src/guardrail.js"
   - "src/shopsigns.js"
   - "src/signs.js"
@@ -166,3 +168,20 @@ paths:
   no entry points fail that. One-way streets with no photo of their end get theirs by the rule (227 + 229 of about 1 100, a guess). Turn bans, parking bans and what is written under a sign are not built.
 - `ban-check.mjs` (npm test): no street the navigator may take has such a sign. A sign without room off the lanes is not built, and then nothing is forbidden there (`raceway.banNear`).
 - Pole and plate are one mesh, the plate's material is no longer `transparent` (two draws) and sign cells are hidden beyond 420 m: one draw a cell, three before. Kesklinn on tier 0: 361 draws before and after, +0.07 % triangles.
+
+## Speed limits and their signs (26 Dec 2026): scripts/limits, src/speed-limits.js, public/limits.bin
+- Martin: the real limits of the city, shown as Waze shows them; obeying makes the insurance cheaper, breaking dearer; the signs as they really stand; achievements.
+- **Sources, in this order**: the city's register (gis.tallinn.ee `OPINFO/Liikluspiirangud`, 4 104 stretches that are not 50), OSM's `maxspeed` (the summer number: the game is always summer), the law (yard 20,
+  settlement 50, else 90; settlements from Maa- ja Ruumiamet). Over 50 in Tallinn counts only when the register knows it for that street (OSM's 70 on A. H. Tammsaare tee is out of date, photos show 50 and 60).
+  Laagna tee's photos with 50 are winter signs. A service lane nobody gave a number has none.
+- Order, also after build-roadsigns.py and build-bans.py (they drop types 6..24):
+  ```
+  python3 scripts/limits/fetch.py && python3 scripts/limits/build-limits.py      # -> public/limits.bin
+  python3 scripts/limits/fetch-signs.py                                           # Mapillary, 15 min; a job row for the whole area in D1 `mly_jobs`, its id in .cache/sig/limits.key and city.key
+  python3 scripts/limits/build-speedsigns.py && node scripts/limits-test.mjs      # -> types 6..24 of public/roadsigns.json
+  ```
+  **Mapillary does take `object_values`** (the worker's `v`): asking for the signs alone is some twenty times faster than for everything.
+- Signs: 2 177 from photos, 71 from OSM's points, 7 424 by the rule (a driver comes from one number into another and no photo shows a sign: the place is a guess, the number is not). A photo's sign whose number is not the
+  street's is left out (winter signs, road works, another street's). A zone's end is put up only where the same street goes on: Mapillary has one for every twenty ways in.
+- The map's own speed signs (props 23..29, 361 guesses from OSM in the packs) are no longer drawn (roads.js).
+- `SpeedLimits.find`: the nearest line that runs the car's way; a new number shows after 7 m on it, `SLACK` 4 s to brake, `TOL` 5 km/h free. Not in runs or the stunt park, no cost with the siren on.
