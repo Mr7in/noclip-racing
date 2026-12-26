@@ -24,7 +24,8 @@ The question: **would somebody who has never played this tell a friend about it?
 - `milestone`: a number a stranger understands (the map doubled, 60 frames reached).
 
 And it needs something to look at: a pair of pictures, a drawing to touch, or at least one picture that shows it.
-**One post a day at most** (build.mjs refuses a second). Two good ones on a day: the better one goes up, the other waits for the next day. More on a story that is already up: a
+**One post a day at most** (build.mjs refuses a second). Two good ones on a day: the better one goes up, the other waits for the next day in `scripts/blog/drafts/` (text and pictures;
+to put it up: the text to `posts/`, the pictures to `public/blog/img/`, today's date, `npm run blog`). Waiting: `railway.md`, for 27 Dec 2026. More on a story that is already up: a
 dated part at the end of that post, no new post. No reason of the four: no post. It gets its row in `history.json`, and once a week the best 4..8 small ones
 become one light post, `why: notes`, "Small things this week": the first session after a Sunday writes it, if there are at least four.
 Never a post: single map faults, refactors, tests, notes, trials behind a switch, anything a player cannot reach yet.
