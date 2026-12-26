@@ -76,20 +76,19 @@ def oleviste():
 def niguliste():
     def skin(m, n, k, t):
         tower = m[0] < 135 and 80 < m[2] < 101.5
-        if tower and m[1] > 75.2: return (0x4c5e57 if n[1] < .8 else 0x5c7168), 'metal'
+        if tower and m[1] > 75.2: return None  # the helm: churches.py
         red = not (m[2] < 80.5 and m[0] < 158 or m[0] < 142 and m[2] < 84)
         if n[1] > .2: return (0xb46a45, 'tiles') if red and m[1] > 30 else (0x4a5a55, 'metal')
-        if tower: return 0xe6e3da, 'plaster'
+        if tower: return 0xe9e3d3, 'plaster'
         if m[1] > 41: return 0xddd8ca, 'plaster'
-        return (0xd8d3c4, 'plaster') if m[0] < 137 and m[2] > 98 else (0xc3bcaa, 'stone')
+        return (0xd8d3c4, 'plaster') if m[0] < 137 and m[2] > 98 else (0xbdae92, 'stone')
     L = LM('niguliste', area('niguliste'), skin, foot=40, split=(75.2,)); wh = 0xf3f0e8
     g = dict(top='point', bars=(3, 4), sur=0xd3ccbc, surw=.2, bar=0x8d8678, frame=0x6d675b, glass=0x2a3036)
     for a, c in ((173, -136.8), (263, 75.8), (353, 135.4), (83, -75.5)):
         for i in (-1, 0, 1):
-            L.panel(a, c + i * 3.2, 66.6, 2.5, 7.6, 0xd2cec4, top='round'); L.hole(a, c + i * 3.2, 68.4, 1.6, 4.4, 'round')
+            L.panel(a, c + i * 3.2, 66.6, 2.5, 7.6, 0xd2cec4, top='round'); L.hole(a, c + i * 3.2, 68.4, 1.6, 4.4, 'round', d=.1)
             L.panel(a, c + i * 3.2, 55.6, 2.6, 8, 0xd6d2c8, top='round')
         L.hole(a, c, 56.8, 1.5, 4.6, 'round', d=.06); L.band(a, c - 7.6, c + 7.6, 65.9, .3, .18, wh, step=3); L.band(a, c - 7.8, c + 7.8, 75, .7, .4, 0xd9d5ca, step=3); L.band(a, c - 4.6, c + 4.6, 55.2, .25, .16, wh, step=3)
-        for h, w in ((89.4, 1.7), (99.6, 1.2)): L.hole(a, c, h, w, 3.4 if h < 95 else 2.6, 'round', col=0xc9b489)
     L.win(263, 75.8, 30, 2.6, 7, **g); L.win(263, 75.6, 40.2, 1.7, 4, 'round', bars=(2, 2), sur=0xd3ccbc); L.win(263, [87.4, 95], 24.8, 1.8, 9.4, **g)
     # south: the porch gable, St Anthony's chapel, the aisle and clerestory
     L.panel(353, [136, 138.8, 141.6], 35.4, 1.5, 8, 0xcac3b2, top='point'); L.panel(353, 138.8, 35.4, 1.6, 11, 0xcac3b2, top='point', d=.06)
@@ -99,8 +98,7 @@ def niguliste():
     L.win(173, [-148, -155, -163.2, -170.8, -178.2], 41.2, 1.2, 2.4, 'round', bars=(2, 2), sur=0xd3ccbc, bar=0x8d8678, frame=0x6d675b); L.win(173, [-187, -193], 27, 1.8, 7, **g)
     L.win(83, [-94.8, -86.5, -81.4, -74.4, -67.8, -62.5], 26.8, 1.8, 7, **g)
     L.panel(173, -139.4, 24, 8, 6.2, 0xe4d9a2); L.hole(173, -140, 24, 1.4, 4, 'round', col=0x6a5a3a, sur=0xf1ece0, skip=0); L.win(173, [-142.6, -137.6], 25, .9, 3, 'round', sur=0xf1ece0)
-    L.turn((125.6, 0, 91.3), [(1.9, 106), (1.35, 108.4), (.7, 114.5), (0, 122)], 8, 0x4c5e57, 'metal', o=L.body)
-    L.turn((125.6, 121.6, 91.3), [(.06, 0), (.04, 3)], 5, 0x6d5a2a, 'flat'); L.turn((125.6, 122.4, 91.3), [(0, -.3), (.3, 0), (0, .3)], 8, 0xd8a93a, 'flat')
+    churches.niguliste_helm(L)
     return L
 
 def toompea():
@@ -588,11 +586,11 @@ ALL['piritasild'] = piritasild
 ALL['keilajogi'] = keilajogi
 ALL['obelisk'] = obelisk
 ALL['teekond'] = teekond
-import song, town2, town3, town4
+import song, town2, town3, town4, churches
 ALL['laululava'] = song.stage
 ALL['tuletorn'] = song.firetower
 ALL['raaditorn'] = song.radiotower
 ALL['vaanasild'] = song.vaana
 ALL['ripp1'] = lambda: rippsild('ripp1', (-25468, 4571), (-25460, 4602), 10.72, 10.24, .42)  # on the map's own decks
 ALL['ripp2'] = lambda: rippsild('ripp2', (-25199, 4874), (-25205.5, 4897.5), 21.47, 21.33, 0)
-ALL.update(town2.ALL); ALL.update(town3.ALL); ALL.update(town4.ALL)
+ALL.update(town2.ALL); ALL.update(town3.ALL); ALL.update(town4.ALL); ALL.update(churches.ALL)
