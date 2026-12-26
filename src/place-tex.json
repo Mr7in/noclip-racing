@@ -4,6 +4,12 @@
   "hash": "1d8u3q7",
   "w": 512
  },
+ "mural/wall": {
+  "h": 1240,
+  "hash": "i60gvh",
+  "s": 1,
+  "w": 3072
+ },
  "rail/bed": {
   "h": 192,
   "hash": "nleo90",
