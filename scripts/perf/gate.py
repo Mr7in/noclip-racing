@@ -32,7 +32,9 @@ JS = """async ([spec, tier, wait]) => {
  // Finished = the build queues of the world and the roads empty, every road chunk built, and the median frame within
  // 0.5 %, for four readings 4 s apart.
  const W = g.world, Rd = g.roads;
- const idle = () => ! W.jobs.length && ! W.making.size && ! ( Rd.queue && Rd.queue.length ) && [ ...Rd.chunks.values() ].every( c => c.group );
+ // the railway and its stops are built in idle time after the streets: a build measured before them looked 19 % cheaper at Ülemiste (26 Dec 2026)
+ const rail = () => { const p = g.vehicle.pos; return ! g.railway || ( g.railway.sq && ! g.railway.busy && [ ...g.railway.sq.values() ].every( q => Math.max( Math.abs( p.x - q.x ), Math.abs( p.z - q.z ) ) > 900 || q.state === 2 || Math.hypot( p.x - q.x, p.z - q.z ) > 740 ) && ( ! g.stops || g.stops.quiet( p.x, p.z ) ) ); };
+ const idle = () => ! W.jobs.length && ! W.making.size && ! ( Rd.queue && Rd.queue.length ) && [ ...Rd.chunks.values() ].every( c => c.group ) && rail();
  g.loadBudget = 400;
  const seen = []; let waited = 0;
  for (const t0 = performance.now(); (waited = (performance.now() - t0) / 1000) < wait; ) {
