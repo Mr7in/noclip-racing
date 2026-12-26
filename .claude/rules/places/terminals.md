@@ -53,4 +53,4 @@ paths:
 Euroopa maja, Paks Margareeta, Linnahall, Pirita purjekeskus: from one or two sides each, no photo wall over the drawn house. Nothing changed there.
 
 ## Next, still plain boxes with a name
-The car dealers (Järve keskus is done: places/jarve.md) (Auto Bassadone x2, Audi, Auto 100, Inchcape, Viking Motors, Moller, Veho, Eurost). They have no double walls, only a plain look.
+Järve keskus and the car dealers are done (places/jarve.md, places/dealers.md).

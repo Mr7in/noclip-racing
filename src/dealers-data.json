@@ -1,0 +1,299 @@
+{
+	"places": {
+		"elke1": {
+			"name": "Elke Mustamäe",
+			"addr": "Mustamäe tee 22",
+			"brands": [
+				"TOYOTA"
+			],
+			"at": [
+				-2656.7,
+				2021.8
+			]
+		},
+		"elke2": {
+			"name": "Elke Mustakivi",
+			"addr": "Tähesaju tee 33",
+			"brands": [
+				"TOYOTA"
+			],
+			"at": [
+				6977.8,
+				-951.0
+			]
+		},
+		"amserv": {
+			"name": "Amserv Tallinn",
+			"addr": "Tuleviku tee 14, Peetri",
+			"brands": [
+				"TOYOTA"
+			],
+			"at": [
+				4488.8,
+				4570.3
+			]
+		},
+		"lexus": {
+			"name": "Lexus Tallinn",
+			"addr": "Peterburi tee 1",
+			"brands": [
+				"LEXUS"
+			],
+			"at": [
+				2648.5,
+				1319.9
+			]
+		},
+		"kia": {
+			"name": "KIA Auto",
+			"addr": "Ülemiste tee 2",
+			"brands": [
+				"KIA"
+			],
+			"at": [
+				2696.1,
+				1415.9
+			]
+		},
+		"inch1": {
+			"name": "Inchcape Tallinn",
+			"addr": "Paldiski mnt 108",
+			"brands": [
+				"BMW",
+				"MINI",
+				"BYD"
+			],
+			"at": [
+				-5463.8,
+				1611.8
+			]
+		},
+		"inch2": {
+			"name": "Inchcape Peetri",
+			"addr": "Läike tee 38, Peetri",
+			"brands": [
+				"BMW",
+				"MINI",
+				"LAND ROVER"
+			],
+			"at": [
+				4887.4,
+				4768.3
+			]
+		},
+		"inch3": {
+			"name": "Inchcape Laagri",
+			"addr": "Pärnu mnt 539, Laagri",
+			"brands": [
+				"FORD",
+				"MAZDA"
+			],
+			"at": [
+				-6901.8,
+				10738.6
+			]
+		},
+		"audi": {
+			"name": "Audi Tallinn",
+			"addr": "Paldiski mnt 100a",
+			"brands": [
+				"AUDI"
+			],
+			"at": [
+				-4659.8,
+				1204.6
+			]
+		},
+		"abc": {
+			"name": "ABC Motors",
+			"addr": "Paldiski mnt 105",
+			"brands": [
+				"RENAULT",
+				"DACIA"
+			],
+			"at": [
+				-3084.8,
+				872.0
+			]
+		},
+		"rohe": {
+			"name": "Rohe Auto",
+			"addr": "Sõpruse pst 151",
+			"brands": [
+				"ŠKODA"
+			],
+			"at": [
+				-1693.8,
+				2569.5
+			]
+		},
+		"topauto": {
+			"name": "Topauto Kristiine",
+			"addr": "Sõpruse pst 18c",
+			"brands": [
+				"HYUNDAI",
+				"CUPRA",
+				"SUZUKI"
+			],
+			"at": [
+				-1404.3,
+				1326.2
+			]
+		},
+		"rocca": {
+			"name": "Topauto Rocca",
+			"addr": "Paldiski mnt 100",
+			"brands": [
+				"HONDA",
+				"OPEL",
+				"CITROËN"
+			],
+			"at": [
+				-4586.5,
+				1167.4
+			]
+		},
+		"eurost": {
+			"name": "Eurostauto",
+			"addr": "Kadaka tee 72a",
+			"brands": [
+				"NISSAN",
+				"MAZDA"
+			],
+			"at": [
+				-4809.9,
+				3450.3
+			]
+		},
+		"spirit": {
+			"name": "Autospirit",
+			"addr": "Ehitajate tee 122",
+			"brands": [
+				"SUBARU",
+				"GWM"
+			],
+			"at": [
+				-4711.4,
+				2266.7
+			]
+		},
+		"moller1": {
+			"name": "Møller Auto Mustamäe",
+			"addr": "Mustamäe tee 6",
+			"brands": [
+				"VOLKSWAGEN"
+			],
+			"at": [
+				-2142.7,
+				1110.6
+			]
+		},
+		"moller2": {
+			"name": "Møller Auto Ülemiste",
+			"addr": "Tartu mnt 165",
+			"brands": [
+				"VOLKSWAGEN"
+			],
+			"at": [
+				4312.8,
+				3796.8
+			]
+		},
+		"info": {
+			"name": "Info-Auto Järve, Omoda Jaecoo",
+			"addr": "Pärnu mnt 232",
+			"brands": [
+				"VOLVO",
+				"OMODA",
+				"JAECOO"
+			],
+			"at": [
+				-880.3,
+				4620.0
+			]
+		},
+		"merc": {
+			"name": "Veho Tallinn",
+			"addr": "Läike tee 44, Peetri",
+			"brands": [
+				"MERCEDES-BENZ"
+			],
+			"at": [
+				5023.2,
+				4775.3
+			]
+		},
+		"premium": {
+			"name": "Auto 100 Premium",
+			"addr": "Pirni 1",
+			"brands": [
+				"BENTLEY",
+				"LAMBORGHINI"
+			],
+			"at": [
+				-2242.8,
+				883.9
+			]
+		},
+		"porsche": {
+			"name": "Porsche Tallinn",
+			"addr": "Mustamäe tee 12b",
+			"brands": [
+				"PORSCHE"
+			],
+			"at": [
+				-2332.5,
+				1352.5
+			]
+		},
+		"city": {
+			"name": "City Motors",
+			"addr": "Pärnu mnt 541, Laagri",
+			"brands": [
+				"RENAULT",
+				"DACIA"
+			],
+			"at": [
+				-6951.8,
+				10804.6
+			]
+		},
+		"sko": {
+			"name": "SKO Motors",
+			"addr": "Pärnu mnt 543, Laagri",
+			"brands": [
+				"ŠKODA"
+			],
+			"at": [
+				-6996.6,
+				10868.3
+			]
+		},
+		"bassa": {
+			"name": "Auto Bassadone Laagri",
+			"addr": "Jälgimäe tee 1, Laagri",
+			"brands": [
+				"HYUNDAI",
+				"PEUGEOT",
+				"OPEL"
+			],
+			"at": [
+				-6520.0,
+				10329.0
+			]
+		},
+		"united": {
+			"name": "United Motors Peetri",
+			"addr": "Reti tee 4, Peetri",
+			"brands": [
+				"MAXUS",
+				"CITROËN",
+				"ALFA ROMEO"
+			],
+			"at": [
+				5433.6,
+				5929.8
+			]
+		}
+	}
+}

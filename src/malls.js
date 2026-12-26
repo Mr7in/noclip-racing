@@ -40,7 +40,7 @@ for ( const s of [ ...KR.sites, ...UL.sites, ...RO.sites, ...MU.sites ] ) if ( !
 
 // the food and builders' stores (scripts/stores, src/chain-kit.js; Martin, 24 Dec 2026): each takes the place of the plain box build-malls.py made there
 // (GONE without another: w451796776, Arsenal keskus, an old red brick factory: the map's own photo walls show it better than a box)
-{ const own = new Set( [ 'tondi-selver', 'tondi-krauta', 'w451796776', 'w26908368', ...STORES.map( s => s.id ) ] ); if ( ! DATA.sites.includes( STORES[ 0 ] ) ) DATA.sites.splice( 0, DATA.sites.length, ...DATA.sites.filter( s => ! own.has( s.id ) ), ...STORES, ...LOTS ); }
+{ const own = new Set( [ 'tondi-selver', 'tondi-krauta', 'w451796776', 'w26908368', 'w26846023', 'w26846263', 'w26855787', 'w26866595', 'w26882931', 'w26919207', 'w26921637', 'w648831094' /* car dealers: scripts/landmarks/dealers.py */, ...STORES.map( s => s.id ) ] ); if ( ! DATA.sites.includes( STORES[ 0 ] ) ) DATA.sites.splice( 0, DATA.sites.length, ...DATA.sites.filter( s => ! own.has( s.id ) ), ...STORES, ...LOTS ); }
 
 // T1 keskus: only its parking house with the two spiral ramps is ours (src/t1-plan.js, src/t1.js); the shops round it stay the map's
 if ( ! DATA.sites.includes( T1_SITE ) ) DATA.sites.push( T1_SITE );

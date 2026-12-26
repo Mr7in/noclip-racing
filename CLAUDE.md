@@ -74,6 +74,7 @@ Each rule file names the paths it belongs to and loads by itself when a matching
 | `.claude/rules/places/mural.md` | `src/mural.js`, `src/mural-art.js`, `public/tex/mural/**` | The big wall at Ülemiste City: Kalevipoeg with a laptop, an original picture, never a copy of the real one (26 Dec 2026) |
 | `.claude/rules/places/t1.md` | `src/t1.js`, `src/t1-plan.js`, `src/t1-show.js`, `scripts/t1/**` | T1 keskus: the parking house, its two spiral ramps, the drift area T1 keerdrambid (22 Dec 2026); The fronts and the turning Skywheel (25 Dec 2026) |
 | `.claude/rules/places/rocca.md` | `src/rocca-data.json`, `scripts/rocca/**` | Rocca al Mare keskus after its photos (22 Dec 2026, night) |
+| `.claude/rules/places/dealers.md` | `scripts/landmarks/dealers*`, `src/dealers*` | 25 car dealers with the brands' names large, how they are measured, the brands' collection (26 Dec 2026) |
 | `.claude/rules/places/jarve.md` | `src/jarve.js`, `src/jarve-data.json`, `scripts/landmarks/jarve.py` | Järve keskus: the whole house, the car park under it one drives through, `L.whole` (26 Dec 2026) |
 | `.claude/rules/places/kopli.md` | `src/kopli.js`, `src/kopli-course.js`, `src/ships.js`, `src/ships-data.json`, `scripts/kopli/**`, `scripts/ships/**`, `scripts/models/build-ships.mjs` | Built out (22 Dec 2026); Cargo ships: src/ships.js; Kopli vigursõit: src/kopli-course.js |
 | `.claude/rules/places/marinas.md` | `src/marinas.js`, `src/marinas-data.json`, `scripts/marinas/**` | Small harbours: pontoons, moored boats, flags (24 Dec 2026): probe, build, the stand-in boats |
