@@ -32,3 +32,4 @@ paths:
 - Checks: `node scripts/offroad-test.mjs`, `node scripts/vanaka/robot.mjs` (1.0 and 1.4 bar get through, 2.4 stops on the sand, road cars stop at the
   first log), `python3 scripts/vanaka/shots.py OUT` drives it in the game and takes pictures; `ONLY="Vanaka rada" python3 scripts/perf/places.py` (in budget 26 Dec: longest step 8 ms, 1.5 MB).
 - Not made: a cockpit, an engine recording of its own (the synthesized voice plays), a winch, ruts, water spray, a ghost to race on the trail.
+- **The name players see is "Vanakas"** (Martin, 26 Dec 2026), in both languages. File names, board ids (`off.vanaka`, `off.vanaka-moto`) and code stay `vanaka`, so no record is lost.

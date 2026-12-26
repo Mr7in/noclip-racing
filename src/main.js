@@ -3414,12 +3414,12 @@ function evCatalog() {
 	{
 
 		const B = game.best( OFF_BOARD );
-		cats.off.push( { title: 'Vanaka', right: B ? fmtTime( B.t ) : '-', sub: `360 m | ${t( 'Nõmme ja Mustamäe mets' )}`, board: OFF_BOARD, fn: () => openIntro( { k: 'off', kind: t( 'Maastik' ), title: 'Vanaka', board: OFF_BOARD,
+		cats.off.push( { title: 'Vanakas', right: B ? fmtTime( B.t ) : '-', sub: `360 m | ${t( 'Nõmme ja Mustamäe mets' )}`, board: OFF_BOARD, fn: () => openIntro( { k: 'off', kind: t( 'Maastik' ), title: 'Vanakas', board: OFF_BOARD,
 			text: t( 'Lase rehvirõhk umbes 1 bar peale: pehme rehv kannab liival ja haarab kividest\nAeglusti ja difrilukud lülituvad ise\nSõida läbi vee, muda ja kivide liivamäe otsa\nAeg jookseb esimesest väravast viimaseni\nKinni jäid? Nupp Tagasi teele viib viimase värava juurde, kell käib edasi' ),
 			stats: [ [ B ? fmtTime( B.t ) : '-', t( 'rekord' ) ], [ '360 m', t( 'distants' ) ], [ '30 m', t( 'tõus' ) ] ], marks: [ mk( OFF_START[ 0 ], OFF_START[ 1 ], '#3ecf6a', t( 'START' ), 9, true ), mk( ...OFF_END, '#e0442e', t( 'FINIŠ' ), 8, true ) ], focus: [ ...OFF_AT, 420 ],
 			go: () => { game.stop(); startGame(); offStart( 'defender' ); } } ) } );
 		const M = game.best( OFF_MOTO );
-		cats.off.push( { title: t( 'Vanaka enduroga' ), right: M ? fmtTime( M.t ) : '-', sub: `360 m | ${t( 'mootorratas' )}`, board: OFF_MOTO, fn: () => openIntro( { k: 'off', kind: t( 'Maastik' ), title: t( 'Vanaka enduroga' ), board: OFF_MOTO,
+		cats.off.push( { title: t( 'Vanakas enduroga' ), right: M ? fmtTime( M.t ) : '-', sub: `360 m | ${t( 'mootorratas' )}`, board: OFF_MOTO, fn: () => openIntro( { k: 'off', kind: t( 'Maastik' ), title: t( 'Vanakas enduroga' ), board: OFF_MOTO,
 			text: t( 'Ratas püsib ise püsti: sina annad gaasi ja suuna\nVõta hoogu: aeglaselt jääd kividesse ja vette kinni\nNitronupp tõstab esiratta, sellega saad üle palkide\nÕhus: pidur langetab nina, rool pöörab\nPuu otsa sõites kukud, siis tõused ise üles ja kell käib edasi' ),
 			stats: [ [ M ? fmtTime( M.t ) : '-', t( 'rekord' ) ], [ '360 m', t( 'distants' ) ], [ '30 m', t( 'tõus' ) ] ], marks: [ mk( OFF_START[ 0 ], OFF_START[ 1 ], '#3ecf6a', t( 'START' ), 9, true ), mk( ...OFF_END, '#e0442e', t( 'FINIŠ' ), 8, true ) ], focus: [ ...OFF_AT, 420 ],
 			go: () => { game.stop(); startGame(); offStart( 'ktm300' ); } } ) } );
@@ -3538,7 +3538,7 @@ function buildEvTabs() {
 		circuit: `${drivenT( false )} / ${allT( false )} ${t( 'sõidetud' )}`, gym: `${drivenT( true )} / ${allT( true )} ${t( 'sõidetud' )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length} / ${d.sprints.length} ${t( 'sõidetud' )}`,
 		drift: `${P.zones} / ${P.zonesAll} ${t( 'väljakut' )}`, fb: game.fbBest ? `${t( 'Rekord' )} ${game.fbBest.v} ${t( 'väravat' )}` : t( 'A. Le Coq Arena ja linna väljakud' ), drag: game.best( DRAG_BOARD ) ? `${t( 'Rekord' )} ${fmtDrag( game.best( DRAG_BOARD ).t )}` : t( 'Rocca al Mare, 201 m' ), drone: `${drone.found.size} / ${DRONE_TARGETS.length} ${t( 'maamärki pildil' )}`, jump: J.dist ? `${t( 'Parim' )} ${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : t( 'Rekordit pole' ),
-		off: game.best( OFF_BOARD ) ? `${t( 'Rekord' )} ${fmtTime( game.best( OFF_BOARD ).t )}` : t( 'Vanaka liivamägi, 360 m' ),
+		off: game.best( OFF_BOARD ) ? `${t( 'Rekord' )} ${fmtTime( game.best( OFF_BOARD ).t )}` : t( 'Liivamägi Vanakas, 360 m' ),
 		resc: `${rescue.book.done( 'fire' ) + rescue.book.done( 'med' )} ${t( 'lahendatud' )}`,
 		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash + P.charge} / ${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll + P.chargeAll} ${t( 'leitud' )}`,
 	};
@@ -4114,8 +4114,8 @@ function boardInfo( id ) {
 	const fmtN = n => Math.round( n ).toLocaleString( 'et-EE' );
 	if ( id === COIN_BOARD ) return { group: 'find', name: t( 'Mündipesu' ) + ' | ' + t( 'parim pesu' ), fmt: v => Math.round( v ).toLocaleString( 'et-EE' ) + ' ' + t( 'punkti' ) };
 	if ( id === DRONE_BOARD ) return { group: 'drone', name: t( 'Droon' ) + ' | ' + t( 'pildile saadud maamärgid' ), fmt: v => Math.round( v ) + ' / ' + DRONE_TARGETS.length };
-	if ( id === OFF_MOTO ) return { group: 'off', name: t( 'Maastik' ) + ' | ' + t( 'Vanaka enduroga' ), fmt: v => fmtTime( v / 1000 ) };
-	if ( id === OFF_BOARD ) return { group: 'off', name: t( 'Maastik' ) + ' | Vanaka', fmt: v => fmtTime( v / 1000 ) };
+	if ( id === OFF_MOTO ) return { group: 'off', name: t( 'Maastik' ) + ' | ' + t( 'Vanakas enduroga' ), fmt: v => fmtTime( v / 1000 ) };
+	if ( id === OFF_BOARD ) return { group: 'off', name: t( 'Maastik' ) + ' | Vanakas', fmt: v => fmtTime( v / 1000 ) };
 	if ( id === DRAG_BOARD ) return { group: 'drag', name: t( 'Kiirendus' ) + ' | Rocca al Mare, 201 m', fmt: v => fmtDrag( v / 1000 ) };
 	if ( id === 'fb.goals' ) return { group: 'fb', name: t( 'Jalgpall' ) + ' | ' + t( 'väravad mängudes teistega' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
 	if ( id === 'fb.alecoq' ) return { group: 'fb', name: 'A. Le Coq Arena | ' + t( 'autojalgpall' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
