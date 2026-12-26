@@ -65,7 +65,7 @@ export class PhoneHud {
 	cards() {
 
 		const low = id => this.low( id );
-		if ( innerWidth > innerHeight ) return Math.round( Math.max( 4, low( 'mode' ) ) + 8 );
+		if ( innerWidth > innerHeight ) return Math.round( Math.max( 4, low( 'mode' ), this.$( 'achn' ).classList.contains( 'on' ) ? low( 'achn' ) : 0 ) + 8 );
 		const p = this.now;
 		return Math.round( Math.max( 146, p.a ? low( CARD[ p.a ] ) : 0, p.b ? low( CARD[ p.b ] ) : 0 ) + 8 );
 

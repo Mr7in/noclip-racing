@@ -20,6 +20,7 @@ import { wheelPack, WHEEL_IDS, WHEEL_DATA } from './wheels.js';
 import { WHEEL_UNLOCKS, WHEEL_ORDER, SRC_NAME, wheelOpen, AERO, AERO_UNLOCKS, aeroOpen, aeroSlot, PART_NOW, fxId, tunedSpec, fxText, STAGES, ENGINE, ENGINE_IDS, ENGINE_UNLOCKS, engineSort, engineName, engineOpen, carEngine } from './tuning.js';
 import { Crates, CRATES } from './crates.js';
 import { Workshops, WORKSHOPS, shopKeepOut } from './workshops.js';
+import { PLACES as DEALERS, BRANDS, GIFTS as DEALER_GIFTS, XP as DEALER_XP, setDealers, brandCount, chinaCount, dealerBrand, visit as dealerVisit, at as dealerAt } from './dealers.js';
 import { ShopCard } from './shopcard.js';
 import { cloudCheck, cloudFlush } from './cloudsave.js';
 import { initStreak } from './streak.js';
@@ -904,6 +905,23 @@ const workshops = new Workshops( world, scene, { onEnter: w => {
 	shopOpen( first, TUNE_PARTS.filter( id => partIsOpen( id ) && ! was.has( id ) ) );
 
 } } );
+// car dealers (src/dealers.js): slow down before a house's door; all of a brand's houses open its car
+const dealersSeen = new Set( store.get( 'dealers1', [] ) ); setDealers( dealersSeen );
+const dealerSub = q => q.brands.map( b => { const [ a, n ] = brandCount( b ); return `${b} ${a}/${n}`; } ).join( ' | ' );
+const dealerMarks = ( E, N, r ) => DEALERS.map( q => { const p = worldToEN( q.x, q.z ); return { E: p.E, N: p.N, done: dealersSeen.has( q.k ), name: q.n, sub: dealerSub( q ) }; } ).filter( p => Math.hypot( p.E - E, p.N - N ) < r );
+let dealerT = 0;
+function dealerTick( dt ) {
+
+	if ( ( dealerT += dt ) < 0.25 ) return; dealerT = 0;
+	const q = dealerAt( vehicle.pos.x, vehicle.pos.z, vehicle.vel.length() ), o = q && dealerVisit( q.k );
+	if ( ! o ) return;
+	store.set( 'dealers1', [ ...dealersSeen ] ); track( 'dealer', q.k, String( o.n ) );
+	xp.add( o.xp, t( 'Autoesindus' ), 'dealer' );
+	const car = o.cars.map( specOf ).filter( Boolean ).map( c => c.name ).join( ', ' );
+	game.pop( car ? t( 'MARK KOOS' ) : o.china ? t( 'HIINA MARGID KOOS' ) : o.all ? t( 'KÕIK ESINDUSED' ) : t( 'UUS ESINDUS' ), 'good', car || o.china || o.all ? 5 : 3.5, `${q.n} | ${dealerSub( q )}${car ? ' | ' + car : ''}` );
+	refreshUI(); checkUnlocks();
+
+}
 // part crates hidden in town (src/crates.js): drive up to one and its tuning part is the account's, for every car
 const crates = new Crates( { scene, owned: partsOwned, onFind: c => {
 
@@ -2130,6 +2148,7 @@ function refreshUI() {
 
 	}
 
+	if ( lockv && dealerBrand( vid ) ) { const b = dealerBrand( vid ), [ a, n ] = brandCount( b ); $( 'gl-sub' ).textContent += ' ' + t( 'Või käi kõigis %b esindustes: %a/%n.' ).replace( '%b', b ).replace( '%a', a ).replace( '%n', n ); } // the second road to it (src/dealers.js)
 	$( 'gl-pay' ).hidden = ! ( lockv && payPrice && ! account.paid );
 	if ( payPrice ) $( 'gl-pay' ).textContent = `${t( 'Ava kõik autod' )} | ${payPrice}`;
 
@@ -3327,6 +3346,16 @@ function evCatalog() {
 		text: t( T.id === 'keila' ? 'Kümme Keila vapiga märki: kuus linnas, neli linna ümber\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n10 märki: Opel Omega 3000' : 'Kümme Paldiski vapiga märki: kuus linnas, neli linna ümber\nMärk ilmub minikaardile umbes 300 m pealt\nSõida märgist läbi, et see kokku korjata\n10 märki: Saab 900 Turbo' ),
 		stats: [ [ `${P.towns[ i ]}/${T.n}`, t( 'leitud' ) ] ], marks: [ mk( at[ 0 ], at[ 1 ], '#ffb400', t( 'START' ), 8 ) ], go: () => { game.stop(); startGame(); game.goTo( at[ 0 ], at[ 1 ] ); } } ); } ) );
 
+	// the car dealers (src/dealers.js): the brands' collection, the last row of Avastused
+	row( t( 'Autoesindused' ), `${dealersSeen.size}/${DEALERS.length}`, Object.keys( DEALER_GIFTS ).map( b => `${b} ${brandCount( b ).join( '/' )}` ).join( ' | ' ), () => {
+
+		const near = DEALERS.filter( q => ! dealersSeen.has( q.k ) ).sort( ( a, b ) => Math.hypot( a.x - vehicle.pos.x, a.z - vehicle.pos.z ) - Math.hypot( b.x - vehicle.pos.x, b.z - vehicle.pos.z ) )[ 0 ] || DEALERS[ 0 ];
+		openIntro( { k: 'dealer', kind: t( 'Avastused' ), title: t( 'Autoesindused' ), text: t( 'Päris automargid päris kohtades: Tallinn, Peetri ja Laagri\nPeatu esinduse ukse ees, see läheb kirja\nKäi margi kõigis esindustes ja margi auto on sinu' ) + '\n' + Object.entries( DEALER_GIFTS ).map( ( [ b, c ] ) => `${b} ${brandCount( b ).join( '/' )}: ${specOf( c ).name}` ).join( ' | ' ) + '\n' + t( 'Hiina margid (BYD, GWM, Omoda, Jaecoo, Maxus): +%n XP' ).replace( '%n', DEALER_XP.china ),
+			stats: [ [ `${dealersSeen.size}/${DEALERS.length}`, t( 'käidud' ) ], [ Object.keys( DEALER_GIFTS ).filter( b => brandCount( b )[ 0 ] === brandCount( b )[ 1 ] ).length + '/' + Object.keys( DEALER_GIFTS ).length, t( 'autot' ) ], [ chinaCount().join( '/' ), t( 'Hiina margid' ) ] ],
+			marks: DEALERS.map( q => mk( q.x, q.z, kindCol( 'dealer', dealersSeen.has( q.k ) ), q === near ? t( 'START' ) : '', q === near ? 9 : 5, q === near ) ), go: () => { game.stop(); startGame(); toast( `${near.n}, ${near.addr}`, 4000 ); nav.setDest( { x: near.x, z: near.z, label: near.n } ); } } );
+
+	} );
+
 	// the drone (src/drone.js): one card, the landmarks on the map (grey once they are in a picture), board drone.fotod
 	{
 
@@ -3592,7 +3621,7 @@ function evKindOf( it ) {
 	const [ cat, i ] = it.key.split( ':' );
 	if ( cat === 'circuit' ) { const T = game.data.tracks[ + i ]; return T && T.gym ? 'gym' : 'circuit'; }
 	if ( cat === 'resc' ) return + i < RESCUE_JOBS.length ? RESCUE_JOBS[ + i ].site : + i === RESCUE_JOBS.length ? 'fire' : 'med';
-	if ( cat === 'find' ) return [ null, 'view', 'fuel', 'token', 'wash', 'charge', 'token', 'token' ][ + i ] || null;
+	if ( cat === 'find' ) return [ null, 'view', 'fuel', 'token', 'wash', 'charge', 'token', 'token', 'dealer' ][ + i ] || null;
 	return DISC_KIND[ cat ] || null;
 
 }
@@ -3951,7 +3980,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'spot', 'rival', 'ach', 'achs', 'drone1', 'resc' ];
+const PROGRESS = [ 'parts', 'partsShown', 'shops', 'dealers1', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'spot', 'rival', 'ach', 'achs', 'drone1', 'resc' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -8076,8 +8105,8 @@ async function navNearest( kind ) {
 // are drawn ahead of need; a tile that comes in redraws it only when the picture was waiting for one; and it follows the
 // car as drawn (`vpos`), not the physics' 120 steps a second.
 // what the marks on the ground (src/beacons.js placeList) need from here: the food places, and which food places and workshops are found
-game.foodList = () => career.food; game.placeFound = { food: career.found.food, shop: shopsSeen };
-const miniStamp = () => game.found.tokens.size + ',' + game.found.fuel.size + ',' + game.found.wash.size + ',' + game.found.charge.size + ',' + shopsSeen.size + ',' + career.found.food.size + ',' + game.found.views.size + ',' + crates.owned.size;
+game.foodList = () => career.food; game.placeFound = { food: career.found.food, shop: shopsSeen, dealer: dealersSeen };
+const miniStamp = () => game.found.tokens.size + ',' + game.found.fuel.size + ',' + game.found.wash.size + ',' + game.found.charge.size + ',' + shopsSeen.size + ',' + dealersSeen.size + ',' + career.found.food.size + ',' + game.found.views.size + ',' + crates.owned.size;
 function renderMinimap( dt ) {
 
 	const { E, N } = worldToEN( vehicle.vpos.x, vehicle.vpos.z );
@@ -8097,7 +8126,7 @@ function renderMinimap( dt ) {
 		mini.tokens = nearBadges( E, N, 300 );
 		mini.crates = crates.near( vehicle.pos.x, vehicle.pos.z, 250 ).map( c => worldToEN( c.x, c.z ) );
 		const R = Math.max( 420, miniFW * 1.75 * mini.mpp ); // to the canvas' corners
-		mini.fuel = game.ev ? [] : fuelMarks( E, N, R ); mini.charge = game.ev ? chargeMarks( E, N, R ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, R ); mini.shop = shopMarks( E, N, R ); mini.gig = gigMarks( E, N, R ); mini.cam = camMarks( E, N, R );
+		mini.fuel = game.ev ? [] : fuelMarks( E, N, R ); mini.charge = game.ev ? chargeMarks( E, N, R ) : []; /* what this car runs on */ mini.wash = washMarks( E, N, R ); mini.shop = shopMarks( E, N, R ); mini.dealer = dealerMarks( E, N, R ); mini.gig = gigMarks( E, N, R ); mini.cam = camMarks( E, N, R );
 		mini.food = career.food.filter( f => Math.abs( f.x - vehicle.pos.x ) < R && Math.abs( f.z - vehicle.pos.z ) < R ).map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ) }; } );
 		const G = career.goal; mini.goal = G ? { ...worldToEN( G.x, G.z ), col: kindCol( KIND_OF[ G.kind ] || G.kind ) } : null;
 		mini.route = navLineEN();
@@ -8172,7 +8201,7 @@ function openMap() {
 	if ( mapSmall() ) mapPanels( '' ); else mapLegend();
 	big.districts = career.districts();
 	big.food = career.food.map( f => { const p = worldToEN( f.x, f.z ); return { E: p.E, N: p.N, done: career.found.food.has( f.k ), name: f.name }; } );
-	big.fuel = fuelMarks( E, N, 1e9 ); big.charge = chargeMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 ); big.shop = shopMarks( E, N, 1e9 ); big.gig = gigMarks( E, N, 1e9 ); big.cam = camMarks( E, N, 1e9 );
+	big.fuel = fuelMarks( E, N, 1e9 ); big.charge = chargeMarks( E, N, 1e9 ); big.wash = washMarks( E, N, 1e9 ); big.shop = shopMarks( E, N, 1e9 ); big.dealer = dealerMarks( E, N, 1e9 ); big.gig = gigMarks( E, N, 1e9 ); big.cam = camMarks( E, N, 1e9 );
 	big.events = mapEvents( 0, 0, 1e9, true );
 	{ const P = patrolMapMarks( 0, 0, 0 ); big.heat = P.heat; big.tasks = P.tasks; } // Kaardipatrull: the heat map while patrolling
 	// the goal on the big map too (Martin, 14 Dec 2026: the minimap had Polt's address and its arrow, the big map nothing):
@@ -8197,7 +8226,7 @@ function openMap() {
 // with a kind is a switch: a click hides that kind on the big map and the minimap (kept in store `maplg`). Open by default on a
 // wide screen; on a phone always folded at first, behind the "Legend" button (mapPanels).
 const LG = Object.assign( { open: null, off: [] }, store.get( 'maplg', null ) || {} );
-const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti start' ], [ 'jump' ], [ 'fb' ], [ 'view' ], [ 'fuel' ], [ 'charge' ], [ 'wash' ], [ 'shop' ], [ 'food' ], [ 'cam' ], [ 'gig' ],
+const LG_ROWS = [ [ 'circuit' ], [ 'gym' ], [ 'sprint' ], [ 'drift', 'Drifti start' ], [ 'jump' ], [ 'fb' ], [ 'view' ], [ 'fuel' ], [ 'charge' ], [ 'wash' ], [ 'shop' ], [ 'dealer' ], [ 'food' ], [ 'cam' ], [ 'gig' ],
 	[ 'dist', 'Linnaosa märgid', 'pill' ], [ 'live', 'Teised sõitjad', 'live' ] ];
 const LG_INFO = [ [ 'Sina', 'me' ], [ 'Eesmärk', 'goal' ], [ 'Juba käidud', 'done' ], [ 'Mänguala piir', 'edge' ] ];
 big.off = mini.off = new Set( LG.off );
@@ -8251,7 +8280,7 @@ function hoverText( h ) {
 
 		}
 
-		case 'fuel': case 'charge': case 'wash': case 'shop': case 'food': case 'gig': case 'cam':
+		case 'fuel': case 'charge': case 'wash': case 'shop': case 'dealer': case 'food': case 'gig': case 'cam':
 			return { k: t( KINDS[ h.layer ].name ), n: q.name || t( KINDS[ h.layer ].name ), s: [ q.sub && t( q.sub ), seen || t( KINDS[ h.layer ].act ) ].filter( Boolean ).join( ' | ' ), c: kindCol( h.layer ) };
 		case 'districts': return { k: t( 'Linnaosa' ), n: q.name, s: `${q.done} / ${q.n} ${t( 'kohta leitud' )}`, c: '#2c9bff' };
 		case 'goal': return { k: t( 'Eesmärk' ), n: q.label || t( 'Eesmärk' ), s: '', c: q.col };
@@ -10214,6 +10243,7 @@ function frame( now ) {
 		secrets.update( dt, at.x, vehicle.pos.y, at.z, S.car, ! game.run );
 		crates.update( dt, at.x, vehicle.pos.y, at.z, ! game.run ); workshops.update( at.x, at.z );
 		if ( started && ! inMenu && ! spawning && ! paused && ! bench.on && ! wash.busy && ! wash.gun ) workshops.tick( vehicle, ! game.run && ! game.cine && ! game.hold );
+		if ( started && ! inMenu && ! spawning && ! paused && ! bench.on && ! game.run && ! game.cine && ! game.hold ) dealerTick( dt );
 		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
 		vabaduse.update( dt, at.x, at.z, spawning ? undefined : at.y, camera.position.y );
 		skijump.update( dt, at.x, at.z );

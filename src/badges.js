@@ -1,4 +1,5 @@
 import { streakDay } from './streak-core.js';
+import { dealerGift } from './dealers.js';
 
 // Tallinn badges (the TLN tokens hidden around the map) unlock cars: 25 found opens the Celica, 50 the Skyline,
 // 75 the Rally1 Yaris and all 100 the F40. Every other car is open from the start.
@@ -78,7 +79,7 @@ let rescueDone = () => 0;
 export const setRescueDone = f => { rescueDone = f; };
 export const rescueFor = id => RESCUE_CARS[ id ] || null;
 export const rescueOpen = id => ! RESCUE_CARS[ id ] || rescueDone( RESCUE_CARS[ id ].site ) >= RESCUE_CARS[ id ].n;
-export const isOpen = ( id, found, total, level = 99 ) => rescueOpen( id ) && ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id ) && townOpen( id ) && streakOpen( id );
+export const isOpen = ( id, found, total, level = 99 ) => dealerGift( id ) || rescueOpen( id ) && ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id ) && townOpen( id ) && streakOpen( id );
 
 // Cars that Polt, the courier firm, gives its couriers (career.js / courier.js LEVELS): open from that courier level on.
 // Seen in the garage from the start, locked until the level is reached.

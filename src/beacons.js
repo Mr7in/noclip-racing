@@ -7,6 +7,7 @@ import { STATIONS } from './fuel-stations.js';
 import { CHARGERS } from './charge-stations.js';
 import { WASHES } from './wash.js';
 import { WORKSHOPS } from './workshops.js';
+import { PLACES as DEALERS } from './dealers.js';
 
 // Light pillars and their labels (Martin, 9 Dec 2026: "every pillar was yellow or blue and empty, you could not tell what it
 // was; give each kind its own colour and write on it what it is and what to do, the way games do it").
@@ -182,6 +183,7 @@ export class Beacons {
 		for ( const q of CHARGERS ) out.push( { kind: 'charge', k: q.k, x: q.x, z: q.z, s: 0.55, name: q.brand } );
 		for ( const q of WASHES ) { const a = q.t === 0 ? - q.l / 2 - 4.5 : 0; out.push( { kind: 'wash', k: q.k, x: q.x + q.ux * a, z: q.z + q.uz * a, s: 0.55, name: q.n } ); }
 		for ( const q of WORKSHOPS ) out.push( { kind: 'shop', k: q.k, x: q.x - q.ux * 5.5, z: q.z - q.uz * 5.5, s: 0.55, name: q.n } );
+		for ( const q of DEALERS ) out.push( { kind: 'dealer', k: q.k, x: q.x, z: q.z, s: 0.8, name: q.n } );
 		for ( const q of food ) out.push( { kind: 'food', k: q.k, x: q.x, z: q.z, s: 0.6, name: q.name } );
 		return out;
 
