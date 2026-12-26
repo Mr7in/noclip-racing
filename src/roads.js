@@ -612,9 +612,26 @@ function wayMoves( d ) {
 		if ( ! best ) continue;
 		const v = best[ 0 ], s = Math.sign( best[ 1 ] || 1 ) * ( v[ 7 ] - v[ 6 ] );
 		d.rw[ k + e ] += v[ 2 ] + v[ 4 ] * s; d.rw[ k + e + 1 ] += v[ 3 ] + v[ 5 ] * s;
-		if ( e === 0 && d.rw[ k + 7 ] > 0 ) d.rw[ k + 7 ] += 2 * ( v[ 7 ] - v[ 6 ] ); // the room between the two walls
+		if ( e === 0 && d.rw[ k + 7 ] > 0 ) d.rw[ k + 7 ] = Math.max( 0.3, d.rw[ k + 7 ] + 2 * ( v[ 7 ] - v[ 6 ] ) ); // the room between the two walls; never under 0: that marks an abutment, and a widened ramp lost its railing and its wall on that side (Haabersti's west ramp, 26 Dec 2026)
 
 	}
+	// a joint with `w0`: the walls' ends stand at that width too, in line with the deck's parapets. The build had them at its own narrower taper, and the end of
+	// Haabersti's west ramp stood 1.1 m inside the lane right behind the deck: a car sliding along the parapet ran onto it (26 Dec 2026)
+	if ( d.rw ) for ( const w of d.w || [] ) {
+
+		const m = MOVES.get( w[ 12 ] );
+		if ( ! m || ! m.w0 || ! Array.isArray( w[ 11 ] ) || w[ 11 ][ 1 ] > 0 ) continue;
+		const f = w[ 7 ], y = ( w[ 9 ] || [] )[ 0 ], l = Math.hypot( f[ 2 ] - f[ 0 ], f[ 3 ] - f[ 1 ] ) || 1, ux = ( f[ 2 ] - f[ 0 ] ) / l, uz = ( f[ 3 ] - f[ 1 ] ) / l;
+		for ( let k = 0; k < d.rw.length; k += 8 ) if ( d.rw[ k + 7 ] > 0 ) for ( const e of [ 0, 3 ] ) {
+
+			const dx = d.rw[ k + e ] - f[ 0 ], dz = d.rw[ k + e + 1 ] - f[ 1 ], al = dx * ux + dz * uz, off = dx * uz - dz * ux, o = Math.sign( off ) * ( m.w0 / 2 + 0.4 );
+			if ( Math.abs( al ) > 2 || Math.abs( off ) < 2 || Math.abs( off - o ) > 2 || Math.abs( d.rw[ k + e + 2 ] - y ) > 0.5 ) continue;
+			d.rw[ k + e ] = f[ 0 ] + uz * o; d.rw[ k + e + 1 ] = f[ 1 ] - ux * o;
+
+		}
+
+	}
+
 	// `nose`: a ramp's walls begin where it leaves the ground, as low as it is there (.claude/rules/viaducts.md, 24 Dec 2026). The build walls a ramp only
 	// from where it stands 0.9 m up, so its first 25 m had an open edge over ragged ground and then a wall a metre high at once (Haabersti, -5058,1409)
 	for ( const w of d.w || [] ) {
@@ -2035,7 +2052,7 @@ export class Roads {
 		this.mats.iron = new THREE.MeshStandardMaterial( { color: 0x34322f, roughness: 0.55, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: - 3, polygonOffsetUnits: - 6 } );
 		this.mats.rail = new THREE.MeshLambertMaterial( { color: 0xc4c8cc, emissive: 0x2a2c2e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 1, polygonOffsetUnits: - 8 } );
 		this.mats.sleeper = new THREE.MeshLambertMaterial( { color: 0x8c857a, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: - 0.5, polygonOffsetUnits: - 4 } );
-		world.barrier = ( p, n ) => this.barrier( p, n );
+		world.barrier = ( p, n, from ) => this.barrier( p, n, from );
 		this.mats.tunnel =  new THREE.MeshLambertMaterial( { color: 0x8d8f8c, emissive: 0x403f3a, side: THREE.DoubleSide } );
 		// inside a tunnel (Kaardipatrull mxn6q5qp "tunnel ei ole reaalne", mxoinj4y, 16 Dec 2026): the box lies in the sun's
 		// shadow, so its grey walls came out near black. A real road tunnel is lit: light wall panels up to ~3.8 m over the
@@ -6543,7 +6560,9 @@ export class Roads {
 
 	// parapets of bridges and walls of tunnels: how far a ball of radius 0.62 at p is through one (0 = clear);
 	// n gets the direction that pushes it back
-	barrier( p, n ) {
+	// from: where the body the ball belongs to is (vehicle.js: the car's middle). A thin wall pushes back to that side, also a ball whose middle is just past it:
+	// by the ball's own side a car that met a wall's end at speed was held from both sides at once, stood across it and fell over the edge (Haabersti, 26 Dec 2026)
+	barrier( p, n, from ) {
 
 		const c = this.at( p.x, p.z );
 		if ( ! c ) return 0;
@@ -6571,9 +6590,11 @@ export class Roads {
 			const t = ( ( p.x - ax ) * dx + ( p.z - az ) * dz ) / l2;
 			if ( t < - 0.02 || t > 1.02 ) continue;
 			const l = Math.sqrt( l2 ), sx = dz / l, sz = - dx / l, dl = ( p.x - ax ) * sx + ( p.z - az ) * sz;
-			const pen = 0.62 + 0.2 - Math.abs( dl );
+			let sg = Math.sign( dl ) || 1, past = 0;
+			if ( from && Math.abs( dl ) < 0.5 ) { const o = Math.sign( ( from.x - ax ) * sx + ( from.z - az ) * sz ); if ( o && o !== sg ) { sg = o; past = 2 * Math.abs( dl ); } }
+			const pen = 0.62 + 0.2 - Math.abs( dl ) + past;
 			if ( pen <= best ) continue;
-			best = pen; const sg = Math.sign( dl ) || 1; n.set( sx * sg, 0, sz * sg );
+			best = pen; n.set( sx * sg, 0, sz * sg );
 
 		}
 

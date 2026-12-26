@@ -1,3 +1,4 @@
+import { groundUp } from './road-profile.js'; // what lies behind a wall is no slope
 import { bankAt } from './road-bank.js'; // streets that lean into their bends
 import { cityUrl } from './ver.js';
 import * as THREE from 'three';
@@ -994,19 +995,17 @@ export class World {
 
 	groundNormal( x, z, yRef, out = new THREE.Vector3() ) {
 
-		const e = 1.0;
-		let dx = this.ground( x + e, z, yRef ) - this.ground( x - e, z, yRef ), dz = this.ground( x, z + e, yRef ) - this.ground( x, z - e, yRef );
-		// Beside the edge of a deck or a wall one of the two points stands metres lower (or on top of the wall): that is no slope. The pad under the wheel stood
-		// up on end there and threw the car over against the parapet (Kristiine's ramp, 26 Dec 2026, and every bridge). Then the side that goes on level is asked
-		// alone; a real slope falls on one side as much as it climbs on the other and is left as it is.
-		if ( Math.abs( dx ) > 1.2 || Math.abs( dz ) > 1.2 ) {
+		const n = groundUp( ( a, b ) => this.ground( a, b, yRef ), ( a, y, b ) => this.walled( a, y, b ), x, z, this._gn || ( this._gn = [] ) );
+		return out.set( n[ 0 ], n[ 1 ], n[ 2 ] ).normalize();
 
-			const g = this.ground( x, z, yRef ), one = ( d, a ) => Math.abs( a - g ) < 0.5 && Math.abs( d ) - Math.abs( a - g ) > 1 ? 2 * ( a - g ) : null;
-			if ( Math.abs( dx ) > 1.2 ) { const b = this.ground( x - e, z, yRef ), a = b + dx, l = one( dx, b ), r = one( dx, a ); if ( l !== null ) dx = - l; else if ( r !== null ) dx = r; }
-			if ( Math.abs( dz ) > 1.2 ) { const b = this.ground( x, z - e, yRef ), a = b + dz, l = one( dz, b ), r = one( dz, a ); if ( l !== null ) dz = - l; else if ( r !== null ) dz = r; }
+	}
 
-		}
-		return out.set( - dx, 2 * e, - dz ).normalize();
+	// a wall, a parapet or a railing at this point: a body ball (0.62 m, vehicle.js collide) would touch it, or a mesh wall stands within 1.1 m (the end of a rail
+	// beside an opening: a sliver without floor there threw the car as well)
+	walled( x, y, z ) {
+
+		const p = ( this._wp || ( this._wp = new THREE.Vector3() ) ).set( x, y, z ), n = this._wn || ( this._wn = new THREE.Vector3() );
+		return !! ( this.barrier && this.barrier( p, n ) > 0 || this.closest( p, 1.1 ) );
 
 	}
 

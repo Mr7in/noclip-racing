@@ -104,6 +104,20 @@ Not a source for an agent: Google Street View and Maps (Google's terms; claude/r
 - The dev server of a worktree whose node_modules is a link: vite refuses the physics wasm ("outside of Vite serving allow list"), the car
   stands still and phys-drive reports every drive stuck. Start vite with a config that sets `server.fs.strict` false.
 
+## An edge is a wall (26 Dec 2026; Martin: "the car hits the edge and is thrown on its side, at T1 and on every viaduct; it should be like driving into a wall")
+- **The cause, for the whole game**: `world.groundNormal` took the heights 1 m either side of a wheel. Within a metre of an edge one of them was the ground 3..20 m below:
+  the plate under the wheel leant 60 degrees and more and threw the car over, mostly before it touched the wall. Now `groundUp` (road-profile.js): a side that lies
+  behind a wall or railing (`world.walled`) is another level and does not count. **With no wall there nothing changed**: a kicker's lip keeps the old mean, or every jump
+  gets a quarter lower (measured) and the boards with it. This was also the open "hop when scraping along a railing" above.
+- **A widened ramp lost its railing on one side** (wayMoves): the wall's `room` went below 0, and below 0 means abutment: no railing drawn, none in the physics. Clamped to 0.3.
+- **`w0`: the walls' ends at the joint** stood at the build's taper, 1.1 m inside the lane behind the deck. They are set to `w0` / 2 + 0.4 now.
+- **A thin wall pushes to the car's side** (`barrier( p, n, from )`), not to the side of each ball: a car that met a wall's end was held from both sides and stood across it.
+- (The same day's Kristiine fix, a drop over 1.2 m is no slope, was found in parallel and is replaced by `groundUp`: it also caught lips without a wall.)
+- Measures: `node scripts/t1/ram.mjs [car]` (Node, 2 808 hits on T1's walls: 1 944 over 30 degrees -> 0) and `scripts/bridges/ram.py "x,z,r"` (the real map, before and
+  after in one page): Haabersti 720 hits, worst 22 degrees; 13285,-5283 and 10062,3172 none over 35. New ramps and decks: run ram.py as well as phys-drive.py.
+- Left: at the west ramp's joint the north-west kerb has teeth of asphalt over it for about 8 m (look only). Ülemiste 2716,1356 (8 of 528) and Pärnu mnt -542,3747 (8 of 168): the traced ones leave the road where it has no railing and go down a real bank. The
+  Scania (8.5 m) does not fit into T1's spirals at all: put down there it stands in the walls and is thrown.
+
 ## Tried and dropped
 - Filling strips of bare hard ground under 3 m wide near walled streets (ground-gaps.js): closed the teeth at the nose, laid 3 200 triangles in
   nine chunks on slits nobody saw. Articles 1 and 4 closed the teeth without it.

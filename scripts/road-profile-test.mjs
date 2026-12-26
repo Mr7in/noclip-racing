@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { widthFn, reachesDeck, deckRim, footBeside, bankHeight, yardHeight, nearJunction, footLevel } from '../src/road-profile.js';
+import { widthFn, reachesDeck, deckRim, footBeside, bankHeight, yardHeight, nearJunction, footLevel, groundUp } from '../src/road-profile.js';
 import { rollLanes } from './health/roll-lanes.js';
 
 import yard from '../src/ulemiste-yard.json' with { type: 'json' };
@@ -57,6 +57,16 @@ for ( const layer of [ 0, 1, 2 ] ) {
 }
 R.at = x => x >= 250 ? null : chunk;
 assert.ok( rollLanes( R, { ground: () => 10 }, 250, 16, widthFn ).missing );
+// what lies behind a wall is no slope (T1's spirals, every viaduct, 26 Dec 2026); without a wall the mean stays (a kicker's lip)
+{
+
+	const lean = ( g, wall, x = 0 ) => { const n = groundUp( g, wall, x, 0, [] ); return Math.hypot( n[ 0 ], n[ 2 ] ); };
+	const edge = x => x < 0.5 ? 10 + x * 0.05 : 3, rail = x => Math.abs( x - 0.5 ) < 0.62;
+	assert.ok( Math.abs( lean( edge, rail ) - 0.05 ) < 1e-9 ); // the deck's own fall
+	assert.ok( lean( edge, () => false ) > 3 ); // open edge: as before
+	assert.ok( Math.abs( lean( x => x * 0.9, () => true ) - 0.9 ) < 1e-9 ); // an even steep hill keeps its slope beside a wall
+
+}
 console.log( 'Tapers, bridge selection, outer wheel tracks and seams passed' );
 
 const junctions = [0,0,4,12,1, 0,0,3,-4,2, 20,0,3,0,0];

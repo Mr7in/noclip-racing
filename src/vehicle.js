@@ -396,7 +396,7 @@ export class Vehicle {
 			}
 
 			// bridge parapets and tunnel walls
-			if ( world.barrier ) { const pen = world.barrier( c, cp ); if ( pen > 0 ) { const n = wallNormal( cp.clone() ); this._kind = 'rail'; this.resolve( c, n, pen, 0.08, 0.06, true ); } }
+			if ( world.barrier ) { const pen = world.barrier( c, cp, this.pos ); if ( pen > 0 ) { const n = wallNormal( cp.clone() ); this._kind = 'rail'; this.resolve( c, n, pen, 0.08, 0.06, true ); } }
 			// crash barriers that give (src/guardrail.js): the hit dents the beam and takes speed off; then it is a smooth wall
 			if ( world.railHit ) { const pen = world.railHit( c, cp, this.vel ); if ( pen > 0 ) { const n = new V3( c.x - cp.x, 0, c.z - cp.z ); const l = n.length(); if ( l > 1e-4 ) { n.divideScalar( l ); this._kind = 'rail'; this.resolve( c, n, pen, 0.03, 0.1, true ); } } }
 

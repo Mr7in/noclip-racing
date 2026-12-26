@@ -46,6 +46,36 @@ export function deckRim( V, foot, N, fx, fy, yRef ) {
 
 }
 
+// The way up of the ground at ( x, z ), read a metre to either side (world.js groundNormal; the plate under each wheel is laid on it, drive.js).
+// Where one side lies behind a wall or a railing it is another level, not a slope: that side does not count. The mean of the two leant the plate 60 degrees
+// and more a metre before the edge of a deck or a ramp, and it threw the car on its side (Martin, 26 Dec 2026: T1's spirals and every viaduct). With no
+// wall there (a kicker's lip, a loading dock) the mean stays: the jumps are driven and ranked with it.
+// ground( x, z ) -> height; walled( x, y, z ) -> is there a wall within a body ball's reach of that point. Fills out = [ nx, ny, nz ], not normalised.
+export const CLIFF = 0.6;
+export function groundUp( ground, walled, x, z, out ) {
+
+	const w = ground( x - 1, z ), e = ground( x + 1, z ), n = ground( x, z - 1 ), s = ground( x, z + 1 );
+	let dx = ( e - w ) / 2, dz = ( s - n ) / 2;
+	if ( Math.abs( e - w ) > CLIFF || Math.abs( s - n ) > CLIFF ) {
+
+		const y = ground( x, z );
+		const side = ( below, above, ax, az, mean ) => {
+
+			const a = y - below, b = above - y;
+			if ( Math.abs( a - b ) <= CLIFF ) return mean;
+			const up = Math.abs( b ) > Math.abs( a ) ? 0.5 : - 0.5; // which side is the odd one: half way to the point read there, and just past it
+			const own = up > 0 ? a : b; // (both sides steep, a strip between two edges: level)
+			return walled( x + ax * up, y + 0.4, z + az * up ) || walled( x + ax * up * 2.4, y + 0.4, z + az * up * 2.4 ) ? Math.abs( own ) > CLIFF ? 0 : own : mean;
+
+		};
+		dx = side( w, e, 1, 0, dx ); dz = side( n, s, 0, 1, dz );
+
+	}
+	out[ 0 ] = - dx; out[ 1 ] = 1; out[ 2 ] = - dz;
+	return out;
+
+}
+
 // A footway that OSM maps as a bridge of its own beside a road's (25 Dec 2026): its cells took the car deck's outer lane (the nearer axis wins), and it is eased
 // down to the bank at its ends, so the lane's edge dropped 0.6..2.1 m at the deck's end and threw the car on five bridges of the west and the ring road.
 // Where there is a car deck it carries the car, whatever height the footway has there (it hangs up to 6.5 m under Pärnu mnt's viaduct; one cell holds one
