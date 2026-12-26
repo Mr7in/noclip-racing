@@ -3,6 +3,8 @@
 // Notes: .claude/rules/rescue.md
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { buildCar, carModel } from './car.js';
 import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
@@ -46,20 +48,30 @@ void main() { float r = length( vU ) * 2.0; if ( r > 1.0 ) discard; float w = n(
 
 }
 
-// ---- people: boxes in the colours of their work clothes; one draw for a group. lie: on the ground / the stretcher
-function person( P, x, z, yaw, c, o = {} ) {
+// ---- people and the stretcher: public/models/rescue-people.glb (scripts/models/rescue/people.py), a node for every pose, one picture and one material for all;
+// a group at the spot is merged into one mesh, so one draw. Asked for when a callout starts, so it is there before the vehicle is
+let folkAsk = null; const FOLK = {};
+const folkReady = () => folkAsk ||= ( () => { const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder ); return L.loadAsync( './models/rescue-people.glb' ); } )().then( o => {
 
-	const G = [], B = ( w, h, d, px, py, pz, col, rx = 0, rz = 0 ) => { const g = new THREE.BoxGeometry( w, h, d ); if ( rx || rz ) { g.translate( 0, - h / 2, 0 ); g.rotateX( rx ); g.rotateZ( rz ); g.translate( 0, h / 2, 0 ); } g.translate( px, py, pz ); const n = g.attributes.position.count, k = new THREE.Color( col ), a = new Float32Array( n * 3 ); for ( let i = 0; i < n; i ++ ) k.toArray( a, i * 3 ); g.setAttribute( 'color', new THREE.BufferAttribute( a, 3 ) ); g.deleteAttribute( 'uv' ); G.push( g ); };
-	for ( const s of [ - 1, 1 ] ) { B( 0.16, 0.82, 0.19, s * 0.11, 0.41, s * 0.05, c.legs ); B( 0.17, 0.07, 0.2, s * 0.11, 0.3, s * 0.05, c.tape ); B( 0.12, 0.6, 0.14, s * 0.3, 1.14, o.reach ? 0.16 : 0, c.coat, o.reach ? - 1.15 : o.wave && s > 0 ? - 2.7 : 0.08, s * 0.12 ); }
-	B( 0.46, 0.64, 0.27, 0, 1.12, 0, c.coat ); B( 0.47, 0.06, 0.28, 0, 1.0, 0, c.tape ); B( 0.47, 0.06, 0.28, 0, 1.22, 0, c.tape ); B( 0.2, 0.24, 0.22, 0, 1.58, 0, c.skin || 0xd9a58a );
-	if ( c.hat ) { B( 0.29, 0.15, 0.33, 0, 1.72, 0, c.hat ); B( 0.3, 0.03, 0.42, 0, 1.65, - 0.02, c.hat ); } else B( 0.23, 0.09, 0.25, 0, 1.71, - 0.01, c.hair || 0x3a2a1e );
-	const g = mergeGeometries( G ); if ( o.lie ) { g.rotateX( - Math.PI / 2 ); g.translate( 0, o.lie, 0.85 ); } g.rotateY( yaw ); g.translate( x, 0, z ); P.push( g );
+	o.scene.updateMatrixWorld( true ); let map = null;
+	o.scene.traverse( m => {
+
+		if ( ! m.isMesh ) return; map ||= m.material.map; const g = new THREE.BufferGeometry(), src = m.geometry;
+		for ( const k of [ 'position', 'normal', 'uv' ] ) { const q = src.attributes[ k ], n = q.itemSize, f = new Float32Array( q.count * n ); for ( let i = 0; i < q.count; i ++ ) for ( let j = 0; j < n; j ++ ) f[ i * n + j ] = q.getComponent( i, j ); g.setAttribute( k, new THREE.BufferAttribute( f, n ) ); } // (packed whole numbers cannot be turned and moved)
+		g.setIndex( new THREE.BufferAttribute( Uint32Array.from( src.index.array ), 1 ) ); g.applyMatrix4( m.matrixWorld );
+		if ( m.material.map && ( m.material.map.repeat.x !== 1 || m.material.map.offset.x ) ) { const t = m.material.map; t.updateMatrix(); const u = g.attributes.uv, v = new THREE.Vector2(); for ( let i = 0; i < u.count; i ++ ) { v.fromBufferAttribute( u, i ).applyMatrix3( t.matrix ); u.setXY( i, v.x, v.y ); } }
+		let q = m; while ( q.parent && q.parent !== o.scene ) q = q.parent; FOLK[ q.name ] = g; src.dispose();
+
+	} );
+	if ( map ) { map.repeat.set( 1, 1 ); map.offset.set( 0, 0 ); map.anisotropy = 4; } FOLK.mat = new THREE.MeshLambertMaterial( { map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.16 } ); // (a little light of their own: with the sun behind them faces and dark clothes were black)
+
+} ).catch( e => { folkAsk = null; throw e; } );
+const person = ( P, n, x, z, yaw ) => P.push( [ n, x, z, yaw ] );
+function people( P ) {
+
+	const g = mergeGeometries( P.map( ( [ n, x, z, yaw ] ) => { const q = FOLK[ n ].clone(); q.rotateY( yaw ); q.translate( x, 0, z ); return q; } ) ), m = new THREE.Mesh( g, FOLK.mat ); m.castShadow = true; m.receiveShadow = true; return m;
 
 }
-const FIREMAN = { legs: 0x1d2230, coat: 0x232a3a, tape: 0xe8e34a, hat: 0xf2d21a }, MEDIC = { legs: 0xb3161c, coat: 0xd0232a, tape: 0xe9f06a }, CIVIL = { legs: 0x33425c, coat: 0x6b7f5a, tape: 0x6b7f5a }, SICK = { legs: 0x4a4a52, coat: 0x9db3c9, tape: 0x9db3c9 };
-let peopleMat = null;
-const people = P => { const g = mergeGeometries( P ); peopleMat ||= new THREE.MeshLambertMaterial( { vertexColors: true } ); const m = new THREE.Mesh( g, peopleMat ); m.castShadow = true; m.receiveShadow = true; return m; };
-const plate = ( w, h, d, x, y, z, col ) => { const g = new THREE.BoxGeometry( w, h, d ); g.translate( x, y, z ); const n = g.attributes.position.count, k = new THREE.Color( col ), a = new Float32Array( n * 3 ); for ( let i = 0; i < n; i ++ ) k.toArray( a, i * 3 ); g.setAttribute( 'color', new THREE.BufferAttribute( a, 3 ) ); g.deleteAttribute( 'uv' ); return g; };
 
 export class Rescue {
 
@@ -88,7 +100,7 @@ export class Rescue {
 	start( job ) {
 
 		const G = this.game, S = SITES[ job.site ]; if ( ! job || G.run && G.run.type !== 'rescue' ) return;
-		this.clear(); this.book.find( job.site );
+		this.clear(); this.book.find( job.site ); folkReady().catch( () => {} );
 		G.run = { type: 'rescue', job, id: job.id ? boardOf( job ) : null, name: t( job.name ) + ' | ' + job.street, t: 0, pen: 0, hits: 0, rolls: 0, leg: 0, cond: 100, best: job.id ? G.best( boardOf( job ) ) : null, state: 'spawn', count: 0, to: { x: job.x, z: job.z }, rec: [], recT: 0, ghost: null, rival: null, km: 0, cool: 1, lastImp: 0, in: 0, v0: 0 };
 		G.onRun && G.onRun(); this.loan( S.car );
 		G.goTo( S.bay.x, S.bay.z, S.bay.yaw, true, S.y + 0.4 );
@@ -146,7 +158,7 @@ export class Rescue {
 		u.jet.value = 0; G.hold = false;
 		if ( r.job.site === 'fire' ) return this.finish( r );
 		const h = hospitalFor( r.job.x, r.job.z ); r.leg = 1; r.state = 'run'; r.to = { x: h.x, z: h.z }; r.hosp = h; r.hint = false; r.cool = 1; r.v0 = 0; r.dec = 0;
-		if ( sp && sp.crew ) { this.scene.remove( sp.crew ); sp.crew.geometry.dispose(); sp.crew = null; }
+		if ( sp ) { sp.folk = null; if ( sp.crew ) { this.scene.remove( sp.crew ); sp.crew.geometry.dispose(); sp.crew = null; } }
 		G.setRoute( null, [ [ h.x, h.z ] ] ); this.siren.on = true; G.pop( t( 'PATSIENT PEAL' ), 'good', 4, `${t( h.name )} | ${t( 'sõida sujuvalt, iga järsk pööre loeb' )}` );
 
 	}
@@ -205,11 +217,17 @@ export class Rescue {
 		if ( J.what === 'crash' ) { const a = Math.atan2( q.dz, - q.dx ); this.wreck( sp, 'sierra', x, z, y, a ); this.wreck( sp, 'touring', x + q.dz * 3.4 - q.dx * 0.9, z - q.dx * 3.4 - q.dz * 0.9, y, a + 1.15 ); }
 		// before the crew comes: somebody who waves them in, and the patient on the ground
 		const P = [], back = Math.atan2( - q.dx, - q.dz ), wx = J.x + q.dx * Math.min( 6.5, q.d - 1.5 ), wz = J.z + q.dz * Math.min( 6.5, q.d - 1.5 ), side = [ q.dz, - q.dx ];
-		person( P, - side[ 0 ] * 3, - side[ 1 ] * 3, back, CIVIL, { wave: true } ); if ( J.site === 'med' ) person( P, 0, 0, back + 1.5, SICK, { lie: 0.14 } );
+		person( P, 'civil', - side[ 0 ] * 3, - side[ 1 ] * 3, back ); if ( J.site === 'med' ) person( P, 'sick', 0, 0, back + 1.5 );
 		sp.px = wx; sp.pz = wz; this.folk( sp, P );
 
 	}
-	folk( sp, P ) { if ( sp.crew ) { this.scene.remove( sp.crew ); sp.crew.geometry.dispose(); } const m = sp.crew = people( P ); m.position.set( sp.px, this.world.ground( sp.px, sp.pz, sp.y + 2 ), sp.pz ); stagger( m ); this.scene.add( m ); }
+	folk( sp, P ) {
+
+		if ( sp.crew ) { this.scene.remove( sp.crew ); sp.crew.geometry.dispose(); sp.crew = null; }
+		const x = sp.px, z = sp.pz; sp.fy = this.world.ground( x, z, sp.y + 2 ); sp.folk = P;
+		folkReady().then( () => { if ( sp.dead || sp.folk !== P ) return; const m = sp.crew = people( P ); m.position.set( x, sp.fy, z ); stagger( m ); this.scene.add( m ); } ).catch( () => {} );
+
+	}
 
 	crew( r ) {
 
@@ -218,16 +236,14 @@ export class Rescue {
 
 			// two on the hose between the engine and the fire, one by the engine
 			const k = Math.min( l - 3.2, Math.max( 2.6, l * 0.5 ) ), cx = v.x + dx / l * k, cz = v.z + dz / l * k; sp.px = cx; sp.pz = cz;
-			person( P, dz / l * 0.55, - dx / l * 0.55, yaw, FIREMAN, { reach: true } ); person( P, - dz / l * 0.55, dx / l * 0.55, yaw, FIREMAN, { reach: true } ); person( P, - dx / l * 1.6, - dz / l * 1.6, yaw + 0.4, FIREMAN );
-			this.folk( sp, P ); u.A.value.set( cx + dx / l * 0.7, sp.crew.position.y + 1.35, cz + dz / l * 0.7 );
+			person( P, 'ff_hose', dz / l * 0.6, - dx / l * 0.6, yaw ); person( P, 'ff_hose', - dz / l * 0.6, dx / l * 0.6, yaw ); person( P, 'ff_show', - dx / l * 1.5 + dz / l * 1.9, - dz / l * 1.5 - dx / l * 1.9, yaw + 0.3 );
+			this.folk( sp, P ); u.A.value.set( cx + dx / l * 0.85, sp.fy + 1.3, cz + dz / l * 0.85 );
 
 		} else {
 
-			// the stretcher with the patient, a medic at each end
+			// the stretcher with the patient, a medic at each end, a third one showing the way
 			const k = Math.min( 4.2, l ); sp.px = v.x + dx / l * k; sp.pz = v.z + dz / l * k; const nx = dx / l, nz = dz / l;
-			const B = [ plate( 0.58, 0.07, 1.95, 0, 0.78, 0, 0xe9b91c ), plate( 0.5, 0.09, 1.8, 0, 0.86, 0, 0xf4f5f3 ), ...[ - 0.7, 0.7 ].flatMap( q => [ - 0.24, 0.24 ].map( s => plate( 0.04, 0.72, 0.04, s, 0.38, q, 0x3a3f45 ) ) ) ];
-			for ( const g of B ) g.rotateY( yaw ); P.push( ...B ); person( P, 0, 0, yaw, SICK, { lie: 1.0 } );
-			person( P, - nx * 1.35, - nz * 1.35, yaw, MEDIC, { reach: true } ); person( P, nx * 1.45, nz * 1.45, yaw + Math.PI, MEDIC, { reach: true } ); this.folk( sp, P );
+			person( P, 'bed', 0, 0, yaw ); person( P, 'medic', - nx * 1.38, - nz * 1.38, yaw ); person( P, 'medic', nx * 1.42, nz * 1.42, yaw + Math.PI ); person( P, 'medic_show', nz * 1.5 - nx * 0.4, - nx * 1.5 - nz * 0.4, yaw + 0.9 ); this.folk( sp, P );
 
 		}
 
@@ -305,7 +321,7 @@ export class Rescue {
 		for ( const m of L ) { if ( m.emissive ) m.emissive.setRGB( 0.02 * f, 0.16 * f, on ? 0.3 + 2.4 * f : 0.18 ); }
 		if ( ! this.glow ) { const c = document.createElement( 'canvas' ); c.width = c.height = 64; const x = c.getContext( '2d' ), g = x.createRadialGradient( 32, 32, 1, 32, 32, 32 ); g.addColorStop( 0, 'rgba(190,220,255,1)' ); g.addColorStop( 0.25, 'rgba(50,120,255,.65)' ); g.addColorStop( 1, 'rgba(20,60,255,0)' ); x.fillStyle = g; x.fillRect( 0, 0, 64, 64 );
 			const m = new THREE.SpriteMaterial( { map: new THREE.CanvasTexture( c ), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true } ); this.glow = [ 0, 1 ].map( () => { const s = new THREE.Sprite( m ); s.scale.setScalar( 1.5 ); s.userData.sh = 1; s.visible = false; return s; } ); }
-		const S = car.id === 'scania' ? [ 0.75, 2.86, 3.25 ] : [ 0.7, 2.6, 0.8 ];
+		const S = car.id === 'scania' ? [ 0.75, 2.86, 3.25 ] : [ 0.62, 2.45, 0.95 ];
 		this.glow.forEach( ( s, i ) => { if ( s.parent !== car.body ) { car.body.add( s ); s.position.set( ( i ? - 1 : 1 ) * S[ 0 ], S[ 1 ] - 0.56, S[ 2 ] ); } s.visible = !! on && ( i ? u > 0.5 && f > 0 : u < 0.5 && f > 0 ); } );
 
 	}

@@ -352,7 +352,7 @@ const PLATES = { rally: { f: [ 0.47, 1.882 ], r: [ 0.37, - 2.369, 0, 0.093 ] }, 
 	evo: { f: [ 0.368, 1.896, 0.37, 0.074 ], r: [ 0.55, - 2.422, 0, - 0.163 ] }, zx: { f: [ 0.36, 2.006, 0, - 0.09 ], r: [ 0.42, - 2.304, 0, 0.029 ] }, // the 300ZX's rear recess is cut for a short US plate: the EU plate sits over it
 	// XP cars, read off orthographic front and rear views with a 5 cm grid and ray-cast depth (Dec 2026)
 	// the R34's rear recess is cut for a short Japanese plate: the EU plate sits over it, low enough to leave the reversing lamps free
-	scania: { f: [ 0.62, 3.93, 0, 0 ], r: [ 0.62, - 4.06, 0, 0 ] }, sprinter: { f: [ 0.46, 2.88, 0, 0 ], r: [ 0.72, - 3.23, 0, 0 ] },
+	scania: { f: [ 0.62, 3.93, 0, 0 ], r: [ 0.76, - 4.0, 0, 0 ] }, sprinter: { f: [ 0.37, 2.8, 0, 0 ], r: [ 0.585, - 3.11, 0.43, 0 ] },
 	r34: { f: [ 0.505, 2.174, 0, 0 ], r: [ 0.465, - 2.447, 0, 0 ] },
 	rx7: { f: [ 0.27, 1.995, 0, 0 ], r: [ 0.4, - 2.205, 0, 0 ] },
 	m3e46: { f: [ 0.42, 2.142, 0, 0 ], r: [ 0.72, - 2.292, 0, 0.1 ] },
@@ -1139,7 +1139,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		omega: [ 0.68, 0.865, 0.19, 0.07 ], saab900: [ 0.59, 0.52, 0.38, 0.09 ], // saab900: sheet height + sit
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
-		scania: [ 1.04, 0.79, 0.36, 0.14 ], sprinter: [ 0.93, 1.27, 0.12, 0.26 ],
+		scania: [ 1.14, 0.95, 0.13, 0.16 ], sprinter: [ 0.93, 0.88, 0.13, 0.2 ],
 		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], vandura: [ 0.78, 1.02, 0.1, 0.07 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ],
 		ioniq5n: [ 0.57, 0.92, 0.42, 0.055 ], nvision74: [ 0.56, 0.71, 0.36, 0.045 ] }[ id ] // (these two: sheet height + the car's `sit`) || [ 0.56, 0.9, 0.46, 0.26 ];
 	// Each glow is a small grid that follows the lamp: a ray from behind finds the body under every point of the

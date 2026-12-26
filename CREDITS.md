@@ -12,7 +12,9 @@
 - Music: tracks by Kopli Co-Pilot (Martin; made and licensed with Suno): Mersu tagaiste, 65
 - Music: the album "Pillerkaar" by Lil Pilla Palla (Martin; made and licensed with Suno), played at the concert at Lauluväljak: Pilla Palla, Kes aias?, Tühi tünn, Kiik (feat. Kiigepiiga), No Cap Loits, Libahunt, Ajumäda, Ghostitud, Cooked, Suukene. The album's covers, the artist's pictures and the two clips on the stage's screens are Martin's own.
 - Car wash pay terminal: "ATM Car Wash" by ganic30 (CC BY 4.0; the maker's name and the labels painted over, button rings left out), https://sketchfab.com/3d-models/atm-car-wash-d49638053cde4126a8917150ac39b759
+- Rescue crews, bystander and patient: "Ambulance driver EHBO Netherlands" by ustoopia (CC BY 4.0; thinned out, posed, clothes repainted, helmets and bottles added), https://sketchfab.com/3d-models/ambulance-driver-ehbo-netherlands-3bef070e2d144a30987c96830039cfe7
 - Cars (Sketchfab):
+  - "Mercedes Benz Sprinter 2006" by Max (CC BY 4.0; the ambulance: repainted, side and rear windows, roof hoods and blue lamps added), https://sketchfab.com/3d-models/mercedes-benz-sprinter-2006-f69de1315bb049c8946d57f6006acd73
   - "1998 Subaru Impreza 22B STi" by ddiaz-design, https://sketchfab.com/3d-models/1998-subaru-impreza-22b-sti-69fcc7e96cc74acc90daa03b0c133ea4
   - "Volkswagen Golf MK4 1.6/1.9TDI/GTI/R32" by szymonpasterczyk734 (CC BY 4.0; put together as the R32, tyres added), https://sketchfab.com/3d-models/volkswagen-golf-mk4-1619tdigtir32-95c8444ef4124a59b1b24cad4770b77a
   - "Volvo 850 T5 R Estate 1995" by szymonpasterczyk, https://sketchfab.com/3d-models/volvo-850-t5-r-estate-1995-d9f04691f9a94d9daa3d35fdf65ca8b4

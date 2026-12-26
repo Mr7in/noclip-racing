@@ -45,7 +45,7 @@ def box(x0, x1, y0, y1, z0, z1, r=0.0, seg=3):
     """box with rounded edges"""
     if r <= 0: b = trimesh.creation.box(extents=[x1 - x0, y1 - y0, z1 - z0]); b.apply_translation([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]); return b
     r = min(r, (x1 - x0) / 2.01, (y1 - y0) / 2.01, (z1 - z0) / 2.01)
-    s = trimesh.creation.icosphere(subdivisions=seg - 1 if seg > 1 else 1, radius=1).vertices
+    s = trimesh.creation.icosphere(subdivisions=1 if r < 0.045 or seg < 3 else seg - 1, radius=1).vertices
     P = np.array([[cx + r * p[0], cy + r * p[1], cz + r * p[2]] for cx in (x0 + r, x1 - r) for cy in (y0 + r, y1 - r) for cz in (z0 + r, z1 - r) for p in s])
     return trimesh.convex.convex_hull(P)
 
@@ -113,6 +113,30 @@ def panel(skin, poly, side, off=0.006, step=0.06, thick=0.0):
     m = tm(V, T); n = m.face_normals.mean(0)
     if np.dot(n, D) > 0: m.invert()
     m.remove_unreferenced_vertices(); return m
+
+def prism(poly, side, a0, a1):
+    """a polygon pushed through space: (z, y) for 'l' / 'r' from x a0 to a1, (x, y) for 'f' / 'b' from z a0 to a1"""
+    m = trimesh.creation.extrude_polygon(poly, a1 - a0); v = m.vertices.copy(); h = v[:, 2] + a0
+    m = tm(np.c_[v[:, 0], v[:, 1], h] if side in 'fb' else np.c_[h, v[:, 1], v[:, 0]], m.faces)
+    if m.volume < 0: m.invert()
+    return m
+def both(a, b): q = (man(a) ^ man(b)).to_mesh(); return tm(q.vert_properties[:, :3], q.tri_verts)
+def onto(skin, side, pts, off):
+    """points (as for panel) laid on the skin, off metres out along the view"""
+    P = np.array(pts, float); D = np.array({'l': (-1, 0, 0), 'r': (1, 0, 0), 'f': (0, 0, -1), 'b': (0, 0, 1)}[side], float)
+    O = np.c_[np.full(len(P), 5.0 if side == 'l' else -5.0), P[:, 1], P[:, 0]] if side in 'lr' else np.c_[P[:, 0], P[:, 1], np.full(len(P), 9.0 if side == 'f' else -9.0)]
+    loc, ri, _ = skin.ray.intersects_location(O, np.tile(D, (len(P), 1)), multiple_hits=False); H = np.full((len(P), 3), np.nan); H[ri] = loc - D * off; return H[~np.isnan(H[:, 0])]
+def glyphs(txt, h, font, cx=0, cy=0, flip=1):
+    """the letters of a word as polygons with their holes, h high, centred on cx, cy"""
+    from matplotlib.textpath import TextPath; from matplotlib.font_manager import FontProperties
+    from shapely.affinity import affine_transform
+    tp = TextPath((0, 0), txt, size=1, prop=FontProperties(fname=font)); L = sorted([Polygon(p).buffer(0) for p in tp.to_polygons() if len(p) > 3], key=lambda q: -q.area); outs = []
+    for q in L:
+        i = next((i for i, o in enumerate(outs) if o.contains(q.representative_point())), None)
+        if i is None: outs.append(q)
+        else: outs[i] = outs[i].difference(q)
+    b = tp.get_extents(); k = h / b.height
+    return [affine_transform(q, [k * flip, 0, 0, k, cx - k * flip * (b.x0 + b.width / 2), cy - k * (b.y0 + b.height / 2)]) for q in outs]
 
 def creased(m, deg=38):
     """split vertices where faces meet sharper than deg; smooth normals inside each smooth patch"""

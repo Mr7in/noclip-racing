@@ -75,7 +75,7 @@ export const CAR_INFO = {
 	scania: { year: 2024, engine: [ '12,7 l diislikuues, turbo', '12.7 l diesel six, turbo' ], size: [ 8050, 2550 ], nm: 2350, story: [
 		'Päästeameti põhiauto: Scania P450 XT nelikveoga, automaatkastiga ja 2800 liitri veega kere taga. Vesi loksub ja koorem on kõrgel, seega kurvi minnes loeb rahulik käsi rohkem kui võimsus.',
 		'The Estonian Rescue Board\'s main engine: a Scania P450 XT with four-wheel drive, an automatic box and 2800 litres of water behind the cab. The water sloshes and the load sits high, so into a bend a calm hand counts for more than power.' ] },
-	sprinter: { year: 2020, engine: [ '3,0 l V6 diisel, turbo', '3.0 l V6 diesel, turbo' ], size: [ 6090, 2000 ], story: [
+	sprinter: { year: 2012, engine: [ '3,0 l V6 diisel, turbo', '3.0 l V6 diesel, turbo' ], size: [ 6090, 2000 ], story: [
 		'Tallinna Kiirabi tööauto: tagaveoline kõrge katusega Sprinter, taga brigaad ja patsient. Teel haiglasse loeb iga järsk pööre ja iga auk.',
 		'Tallinn Ambulance\'s daily car: a rear-drive, high-roof Sprinter with the crew and the patient in the back. On the way to hospital every sharp turn and every bump counts.' ] },
 	vandura: { year: 1983, engine: [ '5,7 l V8, tuunitud', '5.7 l V8, built' ], size: [ 5131, 2019 ], story: [

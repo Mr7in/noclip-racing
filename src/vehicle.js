@@ -205,7 +205,7 @@ export const CAR_SPECS = [
 		curve: [ [ 500, 1750 ], [ 900, 2830 ], [ 1000, 3170 ], [ 1300, 3170 ], [ 1600, 2780 ], [ 1800, 2370 ], [ 2100, 1750 ], [ 2250, 1200 ] ], hp: 450, grip: 0.74, lsd: 0.3, cda: 5.2 * 0.6, engineI: 3, idle: 600, bite: 900, popRpm: 1e9, arb: [ 60000, 60000 ],
 		tall: { h: 1.04, water: 0.18, len: 0.75, hz: 0.52, z: 0.1 }, box: [ 1.24, 1.35 ], spheres: [ [ 0.65, 0.1, 3.35 ], [ - 0.65, 0.1, 3.35 ], [ 0, 0.1, 3.4 ], [ 0.65, 0.1, 1.6 ], [ - 0.65, 0.1, 1.6 ], [ 0.65, 0.1, - 0.2 ], [ - 0.65, 0.1, - 0.2 ], [ 0.65, 0.1, - 2 ], [ - 0.65, 0.1, - 2 ], [ 0.65, 0.1, - 3.05 ], [ - 0.65, 0.1, - 3.05 ], [ 0.6, 1.6, 2.6 ], [ - 0.6, 1.6, 2.6 ], [ 0.6, 1.6, - 2.4 ], [ - 0.6, 1.6, - 2.4 ] ],
 		arc: { aGrip: 9.6, aDrift: 7.5, b0: 14, b1: 12, power: 2.6, powerDrift: 0 } },
-	// Mercedes-Benz Sprinter 319 CDI (907) as Tallinna Kiirabi's: 3.0 V6 diesel, 190 hp, 440 Nm, seven-speed automatic, rear drive, wheelbase
+	// Mercedes-Benz Sprinter 319 CDI (906, the model of the evening of 26 Dec 2026) as Tallinna Kiirabi's: 3.0 V6 diesel, 190 hp, 440 Nm, seven-speed automatic, rear drive, wheelbase
 	// 3 665 mm; 3 300 kg with the equipment and the crew is a guess.
 	{ id: 'sprinter', name: 'Mercedes-Benz Sprinter kiirabi', drive: 'rwd', heavy: true, camBack: 2.4, camUp: 1.0, split: 0, mass: 3300, axle: [ 1.78, - 1.885 ], track: 0.86, r: 0.355, turbo: true, redline: 4400, limit: 4700, final: 3.92, gears: [ 4.38, 2.86, 1.92, 1.37, 1.0, 0.82, 0.73 ],
 		curve: [ [ 700, 220 ], [ 1200, 380 ], [ 1400, 440 ], [ 2400, 440 ], [ 3000, 410 ], [ 3800, 350 ], [ 4400, 280 ], [ 4700, 220 ] ], hp: 190, grip: 0.86, lsd: 0.2, cda: 1.5, idle: 750, popRpm: 1e9, arb: [ 20000, 20000 ],
