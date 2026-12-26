@@ -170,3 +170,14 @@ paths:
 - Berths: `python3 scripts/ships/vanasadam.py [check.png]` -> src/vanasadam-ships.json: pushed off the quay until the hull is clear of the raster's land, no two hulls nearer than 8 m. Megastar bow in at the
   D-terminal's east berth as on the 2023 photo; Baltic Queen and MyStar on the long north quay (really they use the D-terminal too, it has two berths); the cruise ship on the outer cruise pier's west side.
 - Solid (`hullSolid` in vanasadam.js). Cost, headless, ships hidden against shown: +2 calls, +0.8 % triangles at two places on tier 0. Not checked: a real GPU, a phone, ramps or gangways to the ships (none).
+
+## The cruise piers in asphalt, the strip of lawn in the sea (26 Dec 2026, night)
+- Martin's drone picture: lawn on both cruise piers, and a green step in the water before the cruise ship's bow.
+- **The strip** was the zone's own north rim: `build-harbour.py` once took a zone's border for a shore and raised the row of 5 m nodes on it to 1.5..2 m
+  (`border_value` mends that for new zones; Vanasadam and Muuga are never built again). `scripts/harbour/clean-rim.py write` makes such nodes sea: about
+  460 at Vanasadam (z -1720, x 150), about 980 at Muuga (z -8300, x 10950). Without `write` it only lists them; it must list none.
+- **The piers** lay past the flat zone's polygon, so `harbourPave` left them lawn. `scripts/harbour/cruise-piers.py` draws both anew from corners read off the
+  2023 orthophoto: straight edges, level at 2.6 m, flat plane set (asphalt); the mole's outer end is asphalt too. A second run changes nothing.
+  Then `python3 scripts/ships/vanasadam.py`: the cruise ship lies against the outer pier's new edge.
+- A chunk's ground is lawn until its class map is decoded (some 15 frames after the chunk is built). On the software renderer that is over 10 s: a green quay
+  in a `view.py` picture may be that. Look at the place a second time before looking for a fault.
