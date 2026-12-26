@@ -5586,6 +5586,7 @@ export class Roads {
 			}
 
 			if ( this.clearAt && this.clearAt( x, z ) ) continue; // a place that lays its own ground (the Lauluväljak circuit)
+			if ( type > 22 && type < 30 ) continue; // the map's own guesses of speed signs: the real ones come from public/roadsigns.json (scripts/limits/build-speedsigns.py, 26 Dec 2026)
 			// nothing but the signal poles and the hand signs of a gore (34, 35: HAND_SIGNS) stands in a lane: to the kerb, or left out (toKerb)
 			if ( type !== 2 && type !== 3 && type !== 34 && type !== 35 ) { const k = this.toKerb( x, z ); if ( k === null ) continue; if ( k ) { x = k[ 0 ]; z = k[ 1 ]; } }
 			let y = W.height( x, z );

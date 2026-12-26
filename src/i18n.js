@@ -294,7 +294,7 @@ const EN = {
 	'Autosid uputatud': 'Cars sunk', 'Katusele jäädud': 'Ended up on the roof', 'Tünne keeratud': 'Barrel rolls', 'Kiiruskaameraid välgatanud': 'Speed cameras flashed',
 	'jaanuar': 'January', 'veebruar': 'February', 'märts': 'March', 'aprill': 'April', 'mai': 'May', 'juuni': 'June', 'juuli': 'July', 'august': 'August', 'september': 'September', 'oktoober': 'October', 'november': 'November', 'detsember': 'December',
 	// Boonusklass (src/boonus.js)
-	'PUNANE TULI': 'RED LIGHT', 'Punane tuli': 'Red light', 'SISSESÕIDU KEELD': 'NO ENTRY', 'SÕIDUKEELD': 'NO VEHICLES', 'Keelumärk': 'Forbidden way', 'Kindlustusmakse tõuseb': 'Your insurance goes up', 'Foor oli ju roosa': 'It was basically pink', 'kallis': 'expensive', 'odav': 'cheap',
+	'Kiiruse ületamine': 'Speeding', 'PUNANE TULI': 'RED LIGHT', 'Punane tuli': 'Red light', 'SISSESÕIDU KEELD': 'NO ENTRY', 'SÕIDUKEELD': 'NO VEHICLES', 'Keelumärk': 'Forbidden way', 'Kindlustusmakse tõuseb': 'Your insurance goes up', 'Foor oli ju roosa': 'It was basically pink', 'kallis': 'expensive', 'odav': 'cheap',
 	'Kindlustus': 'Insurance', 'Kindlustuse riskihinnang': 'Insurance Risk Score', 'Kindlustuse kuumakse': 'Monthly insurance premium', 'Puhas seeria': 'Clean streak', 'Pikim seeria': 'Longest streak', 'Sel nädalal': 'This week',
 	'Pikim puhas seeria': 'Longest clean streak', 'Nädala riskihinnang': "Week's risk score", 'nädal': 'week', 'Puhtaim juht': 'Cleanest driver',
 	'Eeskujulik juht': 'Model driver', 'Kaskofirma õudusunenägu': "The insurer's nightmare", 'Hinnang selgub pärast 5 km sõitu': 'Your score shows after 5 km of driving', 'veel': 'to go',

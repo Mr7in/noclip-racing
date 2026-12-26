@@ -236,6 +236,13 @@ const TXT = `
 231|kord roosaga läbi~korda roosaga läbi|time through on pink~times through on pink
 232|punane ära oodatud~punast ära oodatud|red light waited out~red lights waited out
 233|keelumärk eiratud~keelumärki eiratud|sign ignored~signs ignored
+234|piirangu järgi sõidetud|driven within the limit
+235|järjest piirangu järgi|in one go within the limit
+236|aeglasel alal piirangu järgi|kept to a limit of 30 or less
+237|üle lubatud kiiruse sõidetud|driven over the limit
+238|üle lubatud kiiruse|over the limit
+239|kord õuealal üle 90~korda õuealal üle 90|time over 90 in a yard~times over 90 in a yard
+240|kiirusemärk maas~kiirusemärki maas|speed sign down~speed signs down
 `;
 
 export const DONE = new Map( TXT.trim().split( '\n' ).map( l => { const [ n, et, en ] = l.split( '|' ); return [ + n, { et, en } ]; } ) );

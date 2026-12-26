@@ -322,6 +322,13 @@ const I = [ '',
 	p( 'M15 4h18v40H15z' ) + c( 24, 12, 3.5 ) + dot( 24, 24, 4.5 ) + c( 24, 36, 3.5 ) + p( 'M6 19l4 2M4 26h5M42 19l-4 2M44 26h-5' ), // 231: on amber
 	p( 'M8 4h16v38H8z' ) + c( 16, 12, 3 ) + c( 16, 23, 3 ) + dot( 16, 34, 4 ) + p( 'M31 14h12M31 36h12M33 14c0 7 8 7 8 11s-8 4-8 11M41 14c0 7-8 7-8 11s8 4 8 11' ), // 232: green after the hourglass
 	c( 24, 24, 18 ) + fill( 'M12 20h24v8H12z' ), // 233: no entry
+	c( 24, 24, 19 ) + p( 'M21 16h-8v7c7-2 9 1 9 4s-4 6-10 4' ) + p( 'M31 16c4 0 5 3 5 8s-1 8-5 8-5-3-5-8 1-8 5-8z' ), // 234: a limit of 50
+	c( 24, 19, 15 ) + p( 'M17 19l5 5 9-10M15 32l-4 12 13-6 13 6-4-12' ), // 235: a rosette with a tick
+	p( 'M4 40h34c6 0 6-8 4-14M38 40H12' ) + c( 22, 26, 12 ) + p( 'M22 26m-5 0a5 5 0 1 1 5 5M42 26l-3-8M42 26l4-7' ), // 236: a snail
+	c( 24, 24, 19 ) + p( 'M12 37L37 12M15 17h9M28 32h8' ), // 237: a struck out disc
+	c( 16, 19, 12 ) + c( 34, 33, 11 ) + p( 'M16 14v10M11 19h10M34 28v10' ), // 238: two discs, a plus
+	p( 'M5 22L16 11l11 11v19H5zM13 41V30h6v11' ) + p( 'M32 41V9M32 9h12v5h-6v5h6v5H32' ), // 239: a house and a flag
+	p( 'M8 42l22-22M4 43h22' ) + c( 34, 15, 10 ) + p( 'M30 15h8' ), // 240: a sign lying over
 ];
 
 export const ICON_N = I.length - 1;

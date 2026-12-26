@@ -37,6 +37,11 @@ export const DIST_MIN_KM = 5; // a district's board needs this much in the distr
 const PER_100 = 0.5;
 const MULT = [ [ 10000, 3 ], [ 5000, 2 ], [ 2000, 1.5 ], [ 0, 1 ] ]; // streak metres -> multiplier
 const GRACE = 1.0; // seconds on the wrong side / off the road before it counts
+// speeding (Martin, 26 Dec 2026: obeying the signs makes the insurance cheaper, breaking them dearer): km/h over the limit -> points a metre. 1 km at 30 over costs about half a red light, 1 km flat out about one
+const SPEED_PER_M = [ [ 60, 0.045 ], [ 40, 0.032 ], [ 20, 0.02 ], [ 0, 0.01 ] ];
+export const speedCost = over => over > 0 ? SPEED_PER_M.find( ( [ v ] ) => over > v )[ 1 ] : 0;
+const OBEY = 1.5; // clean metres within a limit the game knows fill the scale this much faster
+const FAST = 20; // this far over (km/h) and the clean streak is over
 const WRONG_PER_M = 0.05, OFF_PER_M = 0.025; // 100 m wrong = -5, 100 m on the pavement = -2.5
 
 // what was hit (vehicle.hitKind) -> [ base, label ]
@@ -82,7 +87,7 @@ export class Boonus {
 		this.wk = s.wk && s.wk.id === weekId() ? s.wk : { id: weekId(), m: 0, v: 0 };
 		this.dist = s.ds || {}; // district index -> { m, v }
 		this.cls = classAt( this.level );
-		this.wrongT = 0; this.offT = 0; this.acc = 0; this.saveT = 0; this.clean = false; this.drain = false; this.lastHit = 0; // drain: the wrong side or the pavement is costing right now
+		this.wrongT = 0; this.offT = 0; this.acc = 0; this.saveT = 0; this.clean = false; this.drain = false; this.lastHit = 0; this.fast = - 1; this.fastT = 0; // fast: the scale when a stretch of speeding began (-1 none); drain: the wrong side or the pavement is costing right now
 
 	}
 
@@ -139,10 +144,10 @@ export class Boonus {
 	}
 
 	// every frame. s: { dt, speed (m/s, signed), x, z, hx, hz (heading), ground (wheels down), lane: { on, wrong, off } | null,
-	// neutral, race (a circuit or sprint: no lane rule), district }
+	// neutral, race (a circuit or sprint: no lane rule), district, limit (km/h, 0 = none known), over (km/h past the limit and its margin: src/speed-limits.js) }
 	update( s ) {
 
-		this.clean = false; this.drain = false;
+		this.clean = false; this.drain = false; this.speeding = false;
 		if ( ! s.ground || s.dt <= 0 ) return;
 		const sp = Math.abs( s.speed ), m = sp * s.dt;
 		if ( sp < 1 || sp > 120 ) return;
@@ -152,6 +157,10 @@ export class Boonus {
 		this.wrongT = wrong ? this.wrongT + s.dt : 0;
 		this.offT = off ? this.offT + s.dt : 0;
 		this.metres( m, s.district );
+		// a stretch of speeding shows its price as one line when it ends
+		const over = L.on ? s.over || 0 : 0;
+		if ( over > 0 ) { if ( this.fast < 0 ) this.fast = this.level; this.fastT = 0; if ( over > FAST && this.streak ) this.breakStreak(); }
+		else if ( this.fast >= 0 && ( this.fastT += s.dt ) > 1.5 ) { const was = this.fast; this.fast = - 1; if ( premiumAt( this.level ) - premiumAt( was ) >= 0.1 ) this.on.hit && this.on.hit( 'Kiiruse ületamine', was ); }
 		if ( this.wrongT > GRACE ) {
 
 			if ( this.wrongT - s.dt <= GRACE ) { this.breakStreak(); this.on.hit && this.on.hit( 'Vastassuund', this.level ); }
@@ -164,12 +173,17 @@ export class Boonus {
 			this.drain = true;
 			this.points( - OFF_PER_M * m, s.district );
 
-		} else if ( L.on && sp > 5.5 && ! wrong && ! off ) {
+		} else if ( over > 0 ) {
+
+			this.drain = this.speeding = true;
+			this.points( - speedCost( over ) * m, s.district );
+
+		} else if ( L.on && sp > ( s.limit && s.limit <= 30 ? 2.5 : 5.5 ) && ! wrong && ! off ) {
 
 			this.clean = true;
 			this.streak += m; this.best = Math.max( this.best, this.streak );
 			this.acc += m;
-			while ( this.acc >= 100 ) { this.acc -= 100; this.points( PER_100 * this.mult(), s.district ); this.level = Math.min( 100, this.level + FILL_100 * this.mult() * ( this.level < BAND[ START - 1 ] ? 2 : 1 ) ); }
+			while ( this.acc >= 100 ) { this.acc -= 100; this.points( PER_100 * this.mult(), s.district ); this.level = Math.min( 100, this.level + FILL_100 * ( s.limit ? OBEY : 1 ) * this.mult() * ( this.level < BAND[ START - 1 ] ? 2 : 1 ) ); }
 
 		}
 

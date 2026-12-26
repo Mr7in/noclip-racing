@@ -14,7 +14,7 @@ picked badges on the player page and "x % of players have it"; icons in one colo
 
 - `src/achieve-list.js`: one line each (number, source, tiers, unit, names and texts in both languages). **The number is the key** in the
   save, on the server, for the icon and for the emblem shape: never renumber or reuse; new ones at the end, then ICON line, `GROUPS`,
-  worker `ACH_N` and the number of shapes (`< 223`) in `emblemOk`. `npm test` (scripts/achieve-test.mjs) checks that they agree and that something counts each source.
+  worker `ACH_N` and the number of shapes (`< 252`) in `emblemOk`. `npm test` (scripts/achieve-test.mjs) checks that they agree and that something counts each source.
 - `src/achievements.js`: counters (`ev( kind, data )` from hooks, `tick` every frame, about 3 µs; `half` twice a second for places) and `derive` (values
   the game keeps anyway). Tiers never go down. Hooks: `vehicle.onFell( post, kind )`, `game.onAch`, `xp.on.event`, `career.c.ach`, `football.onOut`,
   `achEv` in main.js. A knocked thing's own counter is its `what` (cones, tape, yield, stopsign). Every call from the game is wrapped: counting must never stop a frame.
@@ -27,6 +27,7 @@ picked badges on the player page and "x % of players have it"; icons in one colo
 - 201 `gig` (23 Dec 2026): a whole song at the concert at Lauluväljak (src/concert.js `on.heard`), the first one added after the 200.
 - 202..205 (24 Dec 2026): trolleys and trolley shelters (stores.md); they sit in the first group by GROUPS' second run of numbers.
 - 206..211 (25 Dec 2026): fuel use (parking-fuel.md, "Consumption"), counted in `fuel()`; second run of numbers of the service group.
+- 234..240 (26 Dec 2026): speed limits kept and broken, a yard at 90, limit signs knocked down (`signs()`, src/speed-limits.js); they continue the last group's second run.
 - 230..233 (26 Dec 2026): red, amber, waited for green, a forbidden way (src/road-rules.js); second run of numbers of the last group.
 - 225..229 (26 Dec 2026): the Open Air Museum (places/evm.md), counted in `half()`, on a hit and on a full circle; they continue the map group's second run (221..229).
 - 221..224 (26 Dec 2026): Nõmme (places/nomme.md); second run of numbers of the map group.

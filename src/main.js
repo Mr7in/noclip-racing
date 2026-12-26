@@ -65,6 +65,7 @@ import { Game, fmtTime, fmtDrag, DRIFT_SECS, FB_SECS, STREET_JUMPS } from './mod
 import { ECO, THIRSTY, gaugeK } from './fuel-use.js';
 import { Boonus, CLASSES, PREMIUM, premiumAt, needleAt, titleOfClass, rateOfV, classOf, weekId } from './boonus.js';
 import { RoadRules } from './road-rules.js';
+import { SpeedLimits, TOL } from './speed-limits.js';
 import { t, getLang, setLang, localize } from './i18n.js';
 import { Launch } from './launch.js';
 import { account, usePi } from './account.js';
@@ -6829,10 +6830,11 @@ function drawTachoBar() {
 	c.fillText( g, 70, H / 2 + 6 );
 	c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect( 136, 22, 2, H - 44 );
 	// speed
-	c.textAlign = 'right'; c.font = `600 92px ${FONT}`; c.fillStyle = '#ffffff';
+	c.textAlign = 'right'; c.font = `600 92px ${FONT}`; c.fillStyle = limitColor();
 	c.fillText( Math.round( Math.abs( driven().speed ) * 3.6 ), 318, H / 2 + 6 );
+	drawLimit( c, 358, 50, 30 );
 	c.textAlign = 'left'; c.font = `500 22px ${FONT}`; c.fillStyle = '#8d939c';
-	c.fillText( 'KM/H', 328, H / 2 + 30 );
+	c.fillText( 'KM/H', 334, H / 2 + ( limits.limit ? 36 : 30 ) );
 	c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect( 398, 22, 2, H - 44 );
 	// revs: 48 segments, the red zone marked, thousands underneath
 	const max = Math.ceil( ( vehicle.limit + 300 ) / 1000 ) * 1000;
@@ -6902,6 +6904,20 @@ function drawUse( c, cx, cy ) {
 
 }
 
+// the speed limit's sign on the dial and on the strip; it swells for a moment when the number changes
+let limWas = 0, limT = - 9e9;
+function drawLimit( c, x, y, r ) {
+
+	const v = limits.limit; if ( ! v || zooTrain.riding ) { limWas = 0; return; }
+	const now = performance.now(); if ( v !== limWas ) { limWas = v; limT = now; }
+	const k = Math.max( 0, 1 - ( now - limT ) / 500 ); r *= 1 + 0.22 * k * k;
+	c.beginPath(); c.arc( x, y, r, 0, Math.PI * 2 ); c.fillStyle = '#d8281e'; c.fill();
+	c.beginPath(); c.arc( x, y, r * 0.77, 0, Math.PI * 2 ); c.fillStyle = '#f6f6f2'; c.fill();
+	c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#16181c'; c.font = `700 ${ Math.round( r * ( v > 99 ? 0.86 : 1.06 ) ) }px ${FONT}`; c.fillText( v, x, y + r * 0.06 );
+
+}
+const limitColor = () => { const v = limits.limit, k = Math.abs( vehicle.speed ) * 3.6; return ! v || k <= v + 1 || zooTrain.riding ? '#ffffff' : k <= v + TOL ? '#f4c27a' : '#ff5a4a'; };
+
 let tachoT = 0;
 function drawTacho() {
 
@@ -6948,12 +6964,13 @@ function drawTacho() {
 	c.beginPath(); c.moveTo( cx - Math.cos( a ) * 18, cy - Math.sin( a ) * 18 ); c.lineTo( cx + Math.cos( a ) * ( R - 34 ), cy + Math.sin( a ) * ( R - 34 ) ); c.stroke();
 	c.beginPath(); c.arc( cx, cy, 10, 0, Math.PI * 2 ); c.fillStyle = '#e0442e'; c.fill();
 	drawUse( c, cx, cy );
+	if ( isTouch ) drawLimit( c, cx + 118, cy + 46, 60 ); else drawLimit( c, cx + 74, cy + 52, 35 ); // (a phone's dial is 118 px wide: the sign lies over its numbers there)
 	// gear + speed
 	const g = vehicle.gear === - 1 ? 'R' : vehicle.gear === 0 ? 'N' : String( vehicle.gear );
 	c.fillStyle = hot ? '#e0442e' : '#ffffff';
 	c.font = `700 120px ${FONT}`;
 	c.fillText( g, cx, cy + 86 );
-	c.fillStyle = '#ffffff';
+	c.fillStyle = limitColor();
 	c.font = `600 54px ${FONT}`;
 	c.fillText( Math.round( Math.abs( driven().speed ) * 3.6 ), cx, cy + 166 );
 	c.font = `500 20px ${FONT}`;
@@ -7170,7 +7187,7 @@ let bkLaneT = 0, bkLane = null, bkDist = - 1, bkSendT = 60;
 // ---------- the achievements (Martin, 20 Dec 2026): src/achievements.js counts, achieve-page.js shows, the worker keeps the tiers ----------
 let achSendT = 0;
 const ach = new Achievements( { store, game, vehicle, career, boonus, live, roads, world, ctl, life: () => life,
-	lane: () => bkLane, district: () => bkDist >= 0 ? DISTRICTS[ bkDist ].name : '', street: () => streetName, carId: () => S.car,
+	lane: () => bkLane, limits: () => limits, district: () => bkDist >= 0 ? DISTRICTS[ bkDist ].name : '', street: () => streetName, carId: () => S.car,
 	piClass: () => piClass( tunedPi( S.car ) ), stock: () => ! fittedParts( S.car ).length, lowest: () => S.height === 2, dirt: () => dirt.lvl, isEv: id => !! ( specOf( id ) || {} ).ev,
 	layers: () => ( ownEmblem() || [] ).length, terrace: p => onTerrace( p ), buses: () => bussipark.buses,
 	runway: ( x, z ) => airport.ramps.findIndex( r => Math.abs( x - r.lx ) < 14 && Math.abs( z - r.lz ) < 25 ),
@@ -7219,6 +7236,9 @@ function paintCareerTabs() {
 function setCareerTab( id, focus ) { careerTab = id; paintCareerTabs(); if ( id === 'ach' ) { achPage.render(); paintCareerTabs(); if ( ! achSendT ) achSendT = 1; } else { ach.check( true ); paintCareerTabs(); hub.career(); } if ( focus ) focusOn( $( 'cr-tabs' ).querySelector( '[aria-selected=true]' ) ); }
 for ( const b of $( 'cr-tabs' ).children ) b.onclick = () => setCareerTab( b.dataset.t, true );
 const bkSent = {};
+// the speed limit under the car (Martin, 26 Dec 2026: as Waze has it): src/speed-limits.js finds it, the dial shows the sign, the speed goes amber past it and red once it costs
+const limits = new SpeedLimits();
+fetch( '/limits.bin' ).then( r => r.ok ? r.arrayBuffer() : null ).then( b => { if ( b ) limits.load( b ); } ).catch( e => console.warn( 'limits', e ) );
 function boonusTick( dt ) {
 
 	const v = vehicle, sp = Math.hypot( v.vel.x, v.vel.z );
@@ -7228,7 +7248,8 @@ function boonusTick( dt ) {
 		bkLane = sp > 0.5 && roads.laneAt ? roads.laneAt( v.pos.x, v.pos.z, v.pos.y, v.vel.x / sp, v.vel.z / sp ) : null;
 		bkDist = bkDistrict( v.pos.x, v.pos.z );
 	}
-	boonus.update( { dt, speed: sp, ground: v.wheels.some( w => w.contact ), lane: bkLane, neutral: bkNeutral(), race: !! game.run, district: bkDist } );
+	limits.update( { dt, x: v.pos.x, z: v.pos.z, vx: v.vel.x, vz: v.vel.z, off: bkNeutral() } );
+	boonus.update( { dt, speed: sp, ground: v.wheels.some( w => w.contact ), lane: bkLane, neutral: bkNeutral(), race: !! game.run, district: bkDist, limit: limits.limit, over: rescue.siren.on ? 0 : limits.over } ); // (with the siren on the signs do not bind)
 	bkPaint();
 	// the boards: every three minutes what changed (the week and district boards hold the latest value, not the best)
 	bkSendT -= dt;
@@ -7391,7 +7412,7 @@ function bkPaint() { // every frame while driving; writes only when the scale ha
 		bkWas = v; bkEl = txt;
 
 	}
-	if ( boonus.drain && now > bkDrainT ) { bkDrainT = now + 500; if ( bkShown >= 0 ) bkShow( bkShown, v ); bkShown = v; } else if ( ! boonus.drain ) bkShown = - 1;
+	if ( boonus.drain && ! boonus.speeding && now > bkDrainT ) { bkDrainT = now + 500; if ( bkShown >= 0 ) bkShow( bkShown, v ); bkShown = v; } else if ( ! boonus.drain || boonus.speeding ) bkShown = - 1; // (speeding goes on for long: the chip's red frame and needle say it, one line when it ends)
 	const cls = off ? 'off' : boonus.drain ? 'bad' : now < bkGlowT ? 'on' : '';
 	if ( chip.className !== cls ) chip.className = cls;
 
@@ -10295,7 +10316,7 @@ if ( import.meta.env.DEV ) window.__tr = { get vanaka() { return vanaka; }, mura
 boot();
 
 // test hooks
-window.__game = { roadRules, rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { limits, boonus, roadRules, rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

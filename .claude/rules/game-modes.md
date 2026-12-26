@@ -392,3 +392,8 @@ paths:
 - The premium moves with the scale (`premiumAt`, a class's table value in the middle of its band), so every offence shows euros: "+4,0 € PUNANE TULI". The class and its boards are as they were.
 - `Boonus.offence( 'red' | 'ban' )`: 40 and 30 points (a post at 36 km/h is 15), ends the clean streak. Called by `offence()` in main.js from src/road-rules.js (signals.md, street-furniture.md). Amber costs nothing.
   A Polt courier may drive past "no vehicles", not past "no entry".
+
+## Speeding and the insurance (26 Dec 2026)
+- Replaces "speeding costs nothing" of 14 Dec. boonus.js: `SPEED_PER_M` by km/h over (up to 20: 1 point per 100 m, 40: 2, 60: 3.2, more: 4.5; the wrong side is 5), clean metres within a known limit fill the scale
+  `OBEY` 1.5 x as fast, over 20 too fast ends the clean streak. A stretch of speeding shows as one line when it ends ("+3,2 € KIIRUSE ÜLETAMINE"), the needle moves while it lasts. In a 20 or 30 zone clean metres count from 9 km/h.
+- HUD: the sign on the dial (`drawLimit`), the speed amber past the limit and red past the margin. Test: scripts/limits-test.mjs. Data and signs: street-furniture.md.
