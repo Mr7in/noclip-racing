@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { IDLE, GRIP, DRAG } from './vehicle.js';
 import { tankReset, tankStep, tipRisk } from './tank.js';
+import { WheelContact, SOFT, range } from './wheel-contact.js'; // the detailed wheel contact, for the cars whose data asks for it (spec.tyre)
+import { wade } from './wade.js';
 
 // The driving model (Dec 2026; since 5 Dec 2026 the game's only handling model): the car's body and suspension are Jolt's, but the tyres,
 // the driveline, the steering and the driver aids are ours: a brush tyre with a static and a sliding friction value,
@@ -165,7 +167,7 @@ export function driveSetup( spec, S ) {
 		cls: K, grip: spec.grip || 1,
 		freqF: K.freq[ 0 ], freqR: K.freq[ 1 ], damp: DM.damp, arbF: DM.arb, arbR: DM.arb,
 		brakeF: DM.brakeF * spec.mass * ( spec.brakeK || 1 ), brakeR: DM.brakeR * spec.mass * ( spec.brakeK || 1 ) * Math.min( 1, ( 1 - front ) / 0.46 ) * Math.pow( K.mu[ 1 ][ 0 ] / K.mu[ 0 ][ 0 ], 3 ), /* the reference cars carry 46 % on the rear axle; less where the rear tyres have less grip than the front ones (four-wheel drive), or braking into a corner turns the car round */ hand: Math.max( 2400, 2.2 * spec.mass ),
-		lsdF: K.lsdF, lsdR: K.lsdR, share: K.share,
+		lsdF: K.lsdF, lsdR: K.lsdR, share: spec.share ?? K.share, // (spec.share: a 4x4's centre differential, half and half)
 		peak: Math.max( ...spec.curve.map( p => p[ 1 ] ) ),
 	};
 
@@ -179,6 +181,8 @@ export function driveReset( sim, roll = 0 ) {
 	k.temp = k.temp || [ DM.tStart, DM.tStart, DM.tStart, DM.tStart ]; // (a respawn keeps the tyres' warmth)
 	k.len = [ null, null, null, null ]; k.Tc = 0;
 	sim.clutch = 1; sim.boost = 0;
+	k.low = false; k.lowT = 0; k.lockC = k.lockF = k.lockR = false; sim.v.flooded = false; sim.v.wetT = 0;
+	if ( sim.fine ) sim.fine.reset();
 	k.tank = tankReset(); k.lv = null; sim.v.tank = sim.v.spec.tall ? k.tank : null;
 
 }
@@ -305,6 +309,8 @@ export function driveStep( sim, J, dt, inp ) {
 	}
 
 	if ( inp.park ) { throttle = 0; brake = 1; }
+	if ( v.flooded ) throttle = 0; // water in the engine (wade.js)
+	const fine = sim.fine; // the detailed wheel contact (wheel-contact.js) or null: the road contact
 	// a lift: the foot was down within the last half second and is off now. (It used to need both in one 120 Hz step,
 	// which only a key does: a pad's trigger takes several steps to come up, so a pad driver never got the blow-off or the
 	// pops.) These events only sound with the recorded engine; the engine voice hears the lift itself.
@@ -341,7 +347,15 @@ export function driveStep( sim, J, dt, inp ) {
 	const lowK = ARC ? clamp( ( 11 - sp ) / 5, 0, 1 ) * clamp( ( Math.abs( inp.steer ) - 0.6 ) / 0.3, 0, 1 ) : 0; // turning tight round the nose: the front tyres hold in full, the angle is free
 	// ---------- gearbox ----------
 	v.shiftT = Math.max( 0, v.shiftT - dt );
-	const GS = v.gearSet, FIN = S.final;
+	const GS = v.gearSet;
+	if ( fine && spec.low ) {
+
+		const nn = fine.wh, f0 = fwd.y, hard = [ 0, 1, 2, 3 ].every( i => ! W[ i ].contact || DM.hard[ W[ i ].surf ] ) && nn.some( w => w.on );
+		if ( range( k, spec, dt, { kmh: Math.abs( vF ) * 3.6, hard, slope: Math.abs( Math.asin( clamp( f0, - 1, 1 ) ) ), om: k.om, steer: inp.steer, hand: inp.handbrake } ) ) { v.events.push( [ 'shift', 1 ] ); if ( v.gear > 1 ) v.gear = 1; k.gearWas = v.gear; k.clutch = 0; }
+		v.low = k.low; v.locks = [ k.lockC, k.lockF, k.lockR ];
+
+	}
+	const FIN = S.final * ( k.low ? spec.low : 1 );
 	const driven = spec.drive === 'fwd' ? [ 0, 1 ] : spec.drive === 'rwd' ? [ 2, 3 ] : [ 0, 1, 2, 3 ];
 	if ( v.auto && v.shiftT <= 0 && v.gear >= 1 && k.clutch > 0.95 ) {
 
@@ -441,10 +455,20 @@ export function driveStep( sim, J, dt, inp ) {
 		: v.gear > 0 && ! AS.tc && spin > spinAt && vF > 4 ? clamp( 1 - ( spin / spinAt - 1 ) * 0.9, 0.08, 1 ) : 1;
 	k.tcK += clamp( tcT - k.tcK, - dt * 20, dt * 5 );
 	// the start (src/launch.js): a launch under the zone bogs (less torque for a moment), one in it gets a small push
-	let fwdIn = throttle * ( spec.turbo ? 0.7 + 0.3 * sim.boost : 1 ) * k.tcK * ( 1 - ( inp.launchBog || 0 ) ) * ( 1 + ( inp.launchBoost || 0 ) );
+	// (the low range: the pedal asks for a crawling speed, the engine gives what it takes to keep it, so a half pressed pedal does not stall against a stone)
+	const pull = fine && k.low && v.gear !== 0 && throttle > 0.05 ? Math.max( throttle, clamp( ( 0.3 + 1.7 * throttle - Math.abs( vF ) ) * 1.6, 0, 1 ) ) : throttle;
+	let fwdIn = pull * ( spec.lag ? 1 - spec.lag + spec.lag * sim.boost : spec.turbo ? 0.7 + 0.3 * sim.boost : 1 ) * k.tcK * ( 1 - ( inp.launchBog || 0 ) ) * ( 1 + ( inp.launchBoost || 0 ) );
 	if ( AS.tc && k.tcK < 0.95 ) v.aids.tc = 1;
 	let brakeIn = brake;
 	if ( AS.box !== 'manual' && throttle < 0.05 && Math.abs( vF ) < 0.4 && v.gear !== 0 ) brakeIn = Math.max( brakeIn, 0.25 );
+	// the low range: the wheels never run far past the ground (a key is all or nothing), and off the throttle the car stands instead of rolling on
+	if ( fine && k.low ) {
+
+		const sl = Math.max( ...driven.map( i => W[ i ].contact ? Math.abs( k.om[ i ] * R ) - Math.abs( C0( sim, i ) ) : 0 ) );
+		k.crawl = ( k.crawl ?? 1 ) + clamp( ( inp.spin ? 1 : clamp( 1 - ( sl - 1.1 ) * 0.8, 0.12, 1 ) ) - ( k.crawl ?? 1 ), - dt * 12, dt * 4 ); fwdIn *= k.crawl;
+		if ( throttle < 0.05 && AS.box !== 'manual' ) brakeIn = Math.max( brakeIn, 0.22 );
+
+	}
 	v.throttle = throttle;
 
 	// ---------- steering (speed-sensitive steering profile) ----------
@@ -490,6 +514,7 @@ export function driveStep( sim, J, dt, inp ) {
 		const w = W[ i ];
 		const m = t.a.copy( w.local ).applyQuaternion( v.quat ).add( v.pos );
 		w.surf = world.surface( m.x, m.z );
+		if ( fine ) { w.mu = ( GRIP[ w.surf ] ?? GRIP[ 0 ] ) * ( spec.tyre.loose[ w.surf ] || 1 ); if ( w.contact ) onGround ++; continue; }
 		const gy = sim.tyreGround( m, fwd, left );
 		const n = world.groundNormal( m.x, m.z, m.y, t.n );
 		t.q.setFromUnitVectors( Y, n ).multiply( yawQ );
@@ -507,8 +532,18 @@ export function driveStep( sim, J, dt, inp ) {
 
 	}
 
+	// the detailed contact: axles, tyres that give, the floor (its own springs and bars instead of the three blocks below)
+	const push = fine || world.pool ? ( x, y, z, px, py, pz ) => { sim.tv.Set( x, y, z ); sim.tr.Set( px, py, pz ); bi.AddForce( id, sim.tv, sim.tr, J.EActivation_Activate ); } : null;
+	if ( fine ) {
+
+		const G = world.fine || ( ( x, z, y ) => world.ground( x, z, y ) );
+		v.bar = v.bar ?? spec.tyre.bar[ 1 ]; if ( v.barT !== undefined ) v.bar += clamp( v.barT - v.bar, - 0.3 * dt, 0.22 * dt ); // (letting air out is quicker than pumping it in)
+		fine.step( v, dt, up, fwd, left, G, push ); fine.floor( v, up, fwd, left, G, push );
+
+	}
+	if ( push ) wade( v, dt, up, fwd, left, push );
 	// anti-roll bars (ours, only with both wheels of the axle down)
-	for ( const [ ax, kb ] of [ [ 0, P.arbF ], [ 2, P.arbR ] ] ) {
+	if ( ! fine ) for ( const [ ax, kb ] of [ [ 0, P.arbF ], [ 2, P.arbR ] ] ) {
 
 		const A = W[ ax ], B = W[ ax + 1 ];
 		if ( ! A.contact || ! B.contact ) continue;
@@ -526,7 +561,7 @@ export function driveStep( sim, J, dt, inp ) {
 	// two-stage dampers and bump stops (ours, on top of Jolt's plain linear damper): Jolt damps every wheel with c * v;
 	// here the difference to a digressive damper that is firmer in rebound is added, and in the last few centimetres of
 	// travel a progressive rubber stop takes over before the hard end of travel
-	for ( let i = 0; i < 4; i ++ ) {
+	if ( ! fine ) for ( let i = 0; i < 4; i ++ ) {
 
 		const w = W[ i ];
 		const prev = k.len[ i ];
@@ -566,21 +601,34 @@ export function driveStep( sim, J, dt, inp ) {
 	for ( let i = 0; i < 4; i ++ ) {
 
 		const w = W[ i ], c = C[ i ], j = sim.jw[ i ];
-		c.on = !! w.cp && j.HasContact(); c.Fx = 0; c.Fy = 0; // (w.contact may still be the other model's, from before a switch)
-		if ( ! c.on ) { w.Fz = 0; continue; }
-		const lo = j.GetContactLongitudinal(); c.lx = lo.GetX(); c.ly = lo.GetY(); c.lz = lo.GetZ();
-		const n = j.GetContactNormal(), nx = n.GetX(), ny = n.GetY(), nz = n.GetZ();
+		const fw = fine ? fine.wh[ i ] : null;
+		c.on = fw ? fw.on : !! w.cp && j.HasContact(); c.Fx = 0; c.Fy = 0; // (w.contact may still be the other model's, from before a switch)
+		if ( ! c.on ) { w.Fz = 0; if ( fw ) { fw.T = fw.L = 0; w.contact = false; fine.soften( i, w.surf, 0, dt, 0 ); } continue; }
+		let nx, ny, nz;
+		if ( fw ) {
+
+			[ nx, ny, nz ] = fw.n; if ( ! w.cp ) w.cp = new t.a.constructor(); w.cp.set( fw.px, fw.py - R + fw.pen, fw.pz ); w.contact = true;
+			const d = fw.fx * nx + fw.fz * nz; c.lx = fw.fx - d * nx; c.ly = - d * ny; c.lz = fw.fz - d * nz; const l = Math.hypot( c.lx, c.ly, c.lz ) || 1; c.lx /= l; c.ly /= l; c.lz /= l; // the way it rolls, square to its load
+
+		} else {
+
+			const lo = j.GetContactLongitudinal(); c.lx = lo.GetX(); c.ly = lo.GetY(); c.lz = lo.GetZ();
+			const n = j.GetContactNormal(); nx = n.GetX(); ny = n.GetY(); nz = n.GetZ();
+
+		}
 		c.sx = ny * c.lz - nz * c.ly; c.sy = nz * c.lx - nx * c.lz; c.sz = nx * c.ly - ny * c.lx; // to the wheel's left
 		const p = w.cp, rx = p.x - v.pos.x, ry = p.y - v.pos.y, rz = p.z - v.pos.z, o = v.angVel;
-		const cx = v.vel.x + o.y * rz - o.z * ry, cy = v.vel.y + o.z * rx - o.x * rz, cz = v.vel.z + o.x * ry - o.y * rx;
+		let cx = v.vel.x + o.y * rz - o.z * ry, cy = v.vel.y + o.z * rx - o.x * rz, cz = v.vel.z + o.x * ry - o.y * rx;
+		if ( fw ) { cx = fw.vx + up.x * fw.vh; cy = fw.vy + up.y * fw.vh; cz = fw.vz + up.z * fw.vh; } // (the hub's own speed: it moves on its axle)
 		c.vx = cx * c.lx + cy * c.ly + cz * c.lz; c.vy = cx * c.sx + cy * c.sy + cz * c.sz;
-		c.Fz = w.Fz = Math.max( 0, j.GetSuspensionLambda() / dt );
+		c.Fz = w.Fz = fw ? fw.Fz : Math.max( 0, j.GetSuspensionLambda() / dt );
 		if ( fn ) c.Fz += dfx * ( i > 1 ? fn.rear : 1 - fn.rear );
 		const load = Math.pow( ( c.Fz + DM.loadOff ) / DM.loadOff, DM.loadPow );
 		const pair = ( DM.hard[ w.surf ] ? P.cls.mu : P.cls.loose )[ i < 2 ? 0 : 1 ];
 		const gam = DM.camber0 + DM.camberRoll * Math.abs( rollDeg ) * ( ( i % 2 === 1 ) === ( rollDeg > 0 ) ? 1 : - 1 ); // (wheels 0 and 2 are on the left)
 		const camK = Math.max( DM.camberMin, 1 - DM.camberK * Math.max( 0, Math.abs( gam - DM.camberOpt ) - DM.camberFree ) ** 2 );
 		c.mus = P.cls.mu[ i < 2 ? 0 : 1 ][ 0 ] * P.grip * w.mu * load * tyreTempGrip( k.temp[ i ] ) * camK;
+		if ( fw ) { const q = fine.soften( i, w.surf, Math.abs( k.om[ i ] * R - c.vx ), dt, c.vx ); c.mus *= q.grip; c.drag = q.drag + ( SOFT[ w.surf ] ? 0 : DRAG[ w.surf ] || 0 ) + 0.012 * ( spec.tyre.bar[ 1 ] / v.bar - 1 ); }
 		c.muk = c.mus * ( w.surf % 6 === 0 ? DM.mud : pair[ 1 ] / pair[ 0 ] );
 		c.sys = Math.tan( ( DM.slipA + DM.slipK * c.Fz / 1000 ) * 1.5 * Math.PI / 180 );
 		if ( ARC ) {
@@ -658,7 +706,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 			if ( sh <= 0 ) continue;
 			const Ta = Tout * sh;
-			const L = ax ? P.lsdR : P.lsdF, cap = L[ 0 ] + ( Ta * Math.sign( G || 1 ) >= 0 ? L[ 1 ] : L[ 2 ] ) * Math.abs( Ta );
+			const L = ax ? P.lsdR : P.lsdF, cap = ( ax ? k.lockR : k.lockF ) ? 2e4 : L[ 0 ] + ( Ta * Math.sign( G || 1 ) >= 0 ? L[ 1 ] : L[ 2 ] ) * Math.abs( Ta );
 			const lockT = clamp( ( k.om[ ax ] - k.om[ ax + 1 ] ) * 0.25 * Iw / h, - cap, cap );
 			Td[ ax ] = Ta / 2 - lockT; Td[ ax + 1 ] = Ta / 2 + lockT;
 
@@ -667,7 +715,7 @@ export function driveStep( sim, J, dt, inp ) {
 		if ( spec.drive === 'awd' && ! awdHand ) {
 
 			// centre coupling: keeps the two axles turning together up to a share of the torque
-			const cap = 120 + 0.5 * Math.abs( Tout );
+			const cap = k.lockC ? 2e4 : 120 + 0.5 * Math.abs( Tout );
 			const cT = clamp( ( mF - mR ) * 0.25 * Iw / h, - cap, cap );
 			Td[ 0 ] -= cT / 2; Td[ 1 ] -= cT / 2; Td[ 2 ] += cT / 2; Td[ 3 ] += cT / 2;
 
@@ -737,12 +785,32 @@ export function driveStep( sim, J, dt, inp ) {
 		// never more than would stop the slip within two steps (a parked car stays parked, nothing rings)
 		const m = c.Fz / 9.81, capY = 0.5 * m * Math.abs( c.vy ) / dt, capX = 0.5 * m * Math.abs( k.om[ i ] * R - c.vx ) / dt + Math.abs( Td[ i ] ) / R;
 		const Fx = clamp( c.Fx, - capX, capX ), Fy = clamp( c.Fy, - capY, capY );
-		const roll = - DM.rr * c.Fz * clamp( c.vx / 0.5, - 1, 1 );
+		const roll = - ( fine ? DM.rr + c.drag : DM.rr ) * c.Fz * clamp( c.vx / 0.5, - 1, 1 );
+		if ( fine ) {
+
+			// the grip that points along the body's up lifts the axle, the rest goes to the body: along the car at the axle's arms, across it at the axle
+			const fw = fine.wh[ i ], X = c.lx * ( Fx + roll ) + c.sx * Fy, Y1 = c.ly * ( Fx + roll ) + c.sy * Fy, Z = c.lz * ( Fx + roll ) + c.sz * Fy, U = X * up.x + Y1 * up.y + Z * up.z;
+			fw.T = U; fw.L = X * left.x + Y1 * left.y + Z * left.z;
+			const lo = - R * 0.45, hi = spec.rollY || 0, V = fw.L; // (spec.rollY: across the car over the hub, as the road contact has its forces near the roll centre: it leans, it does not trip over its own grip)
+			push( X - up.x * U - left.x * V, Y1 - up.y * U - left.y * V, Z - up.z * U - left.z * V, fw.px + up.x * lo, fw.py + up.y * lo, fw.pz + up.z * lo );
+			push( left.x * V, left.y * V, left.z * V, fw.px + up.x * hi, fw.py + up.y * hi, fw.pz + up.z * hi );
+			w.Fx = Fx; w.Fy = Fy;
+			continue;
+
+		}
 		const pt = t.a.set( w.local.x, - 0.25, w.local.z ).applyQuaternion( v.quat ).add( v.pos );
 		sim.tv.Set( c.lx * ( Fx + roll ) + c.sx * Fy, c.ly * ( Fx + roll ) + c.sy * Fy, c.lz * ( Fx + roll ) + c.sz * Fy );
 		sim.tr.Set( pt.x, pt.y, pt.z );
 		bi.AddForce( id, sim.tv, sim.tr, J.EActivation_Activate );
 		w.Fx = Fx; w.Fy = Fy;
+
+	}
+
+	if ( fine ) {
+
+		const still = Math.abs( vF ) < 0.3 && v.vel.length() < 0.6 && throttle < 0.05 && onGround >= 3 && ! v.rightOn;
+		let g = 0; for ( const c of C ) if ( c.on ) g += c.Fz * c.mus * 0.8;
+		fine.hold( v, still, g, push );
 
 	}
 
@@ -819,7 +887,13 @@ export function driveStep( sim, J, dt, inp ) {
 	}
 
 	// roll: damped, and held past ~11 deg (a tall vehicle is only damped a little: it may go over)
-	if ( onGround && spec.tall ) {
+	if ( onGround && fine ) {
+
+		// (its own springs and bars hold it: only a little of the roll's speed is taken off)
+		const T = - Ix0( spec ) * 0.8 * v.angVel.dot( fwd );
+		sim.tv.Set( fwd.x * T, fwd.y * T, fwd.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
+
+	} else if ( onGround && spec.tall ) {
 
 		const T = - Ix0( spec ) * 1.6 * v.angVel.dot( fwd );
 		sim.tv.Set( fwd.x * T, fwd.y * T, fwd.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
@@ -925,6 +999,18 @@ export function driveStep( sim, J, dt, inp ) {
 	for ( let i = 0; i < 4; i ++ ) {
 
 		const w = W[ i ], j = sim.jw[ i ], c = C[ i ];
+		if ( fine ) {
+
+			// (len: the wheel's place under its mount, as the road contact gives it, for the wheel's picture)
+			const f = fine.wh[ i ]; w.contact = f.on; w.len = - 0.05 - spec.hubY - f.h; w.comp = - 0.05 - spec.hubY - w.len; w.omega = k.om[ i ]; w.sink = f.sink; w.pen = f.pen;
+			if ( - f.vh < - ( w.kick || 0 ) ) w.kick = f.vh;
+			if ( ! f.on ) { w.slide = 0; w.rho = 0; w.kappa = 0; w.alpha = 0; w.sl = 0; w.st = 0; continue; }
+			w.cp.set( ...f.cp );
+			w.kappa = clamp( k.kap[ i ], - 1.5, 1.5 ); w.alpha = Math.atan( k.al[ i ] ); w.rho = c.sys ? Math.hypot( w.kappa / c.sxs, k.al[ i ] / c.sys ) : 0; w.slide = Math.min( 1, Math.max( 0, w.rho - 1.15 ) * 0.5 );
+			w.sl = c.on ? Math.abs( w.omega * R - c.vx ) : 0; w.st = c.on ? Math.abs( c.vy ) : 0;
+			continue;
+
+		}
 		w.contact = j.HasContact();
 		w.len = j.GetSuspensionLength() - sim.droop;
 		w.comp = v.rest - w.len;
@@ -948,6 +1034,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 }
 
+const C0 = ( sim, i ) => sim._wc ? sim._wc[ i ].vx : 0; // how fast the ground passed under a wheel in the last step
 const Iy0 = v => v.inertia.y;
 
 // keys: how much of the drift layer's pulls put the car straight (see AM.keyHold): a held key = keyHold, after the key is let

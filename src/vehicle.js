@@ -211,6 +211,17 @@ export const CAR_SPECS = [
 		curve: [ [ 700, 220 ], [ 1200, 380 ], [ 1400, 440 ], [ 2400, 440 ], [ 3000, 410 ], [ 3800, 350 ], [ 4400, 280 ], [ 4700, 220 ] ], hp: 190, grip: 0.86, lsd: 0.2, cda: 1.5, idle: 750, popRpm: 1e9, arb: [ 20000, 20000 ],
 		tall: { h: 0.32 }, box: [ 1.0, 1.05 ], spheres: [ [ 0.4, 0, 2.15 ], [ - 0.4, 0, 2.15 ], [ 0.4, 0, 0.9 ], [ - 0.4, 0, 0.9 ], [ 0.4, 0, - 0.6 ], [ - 0.4, 0, - 0.6 ], [ 0.4, 0, - 2.2 ], [ - 0.4, 0, - 2.2 ], [ 0.35, 1.05, 0.6 ], [ - 0.35, 1.05, 0.6 ], [ 0.35, 1.05, - 2 ], [ - 0.35, 1.05, - 2 ] ],
 		arc: { aGrip: 13, aDrift: 9.5, b0: 19, b1: 14, power: 1.45, powerDrift: 0 } },
+	// ---- the 4x4s (Martin, 26 Dec 2026): on the detailed wheel contact (src/wheel-contact.js says what tyre, axles, belly, low and intake mean) ----
+	// Land Rover Defender 90 300Tdi (1994..98): 2.5 turbo diesel, 111 hp at 4 000, 265 Nm at 1 800, R380 five-speed, LT230 transfer box 1.41 / 3.32, axles 3.54,
+	// wheelbase 2 360 mm, track 1 486 mm; 1 850 kg with a snorkel, a roof load and a driver, 265/75 R16 tyres and a 5 cm lift are ours. final = 3.54 x 1.41.
+	{ id: 'defender', name: 'Land Rover Defender 90', drive: 'awd', split: 0.5, share: 0.5, mass: 1850, axle: [ 1.13, - 1.23 ], track: 0.743, r: 0.405, turbo: true, redline: 4200, limit: 4500, final: 4.99, gears: [ 3.32, 2.13, 1.4, 1.0, 0.77 ],
+		curve: [ [ 600, 120 ], [ 1000, 190 ], [ 1400, 240 ], [ 1800, 265 ], [ 2400, 258 ], [ 3000, 235 ], [ 3500, 215 ], [ 4000, 195 ], [ 4300, 150 ], [ 4500, 80 ] ], hp: 111, lag: 0.1, grip: 0.78, lsd: 0, cda: 1.6, engineI: 0.28, idle: 750, bite: 700, popRpm: 1e9,
+		arb: [ 0, 0 ], box: [ 0.86, 0.7 ], hubY: - 0.42, standY: 0.83, rollY: 0.2, low: 2.355, intake: 1.12,
+		tyre: { w: 0.21, wall: 0.2, bar: [ 0.8, 2.4, 2.8 ], loose: { 0: 1.5, 3: 1.2, 5: 1.35, 6: 1.5, 8: 1.35, 9: 1.6, 10: 0.86, 11: 1.0, 13: 1.4 } },
+		axles: { beam: true, m: 170, seat: 0.47, hz: [ 1.45, 1.6 ], damp: 0.36, bump: 0.1, droop: 0.16, bar: [ 3000, 9000 ] },
+		belly: [ [ 0.5, - 0.16, 1.62 ], [ - 0.5, - 0.16, 1.62 ], [ 0, - 0.16, 1.62 ], [ 0.62, - 0.3, 0.45 ], [ - 0.62, - 0.3, 0.45 ], [ 0.62, - 0.3, - 0.5 ], [ - 0.62, - 0.3, - 0.5 ], [ 0, - 0.36, 0.15 ], [ 0.45, - 0.2, - 1.75 ], [ - 0.45, - 0.2, - 1.75 ], [ 0.12, - 0.6, 1.13, 0 ], [ 0.05, - 0.6, - 1.23, 1 ] ],
+		spheres: [ [ 0.5, 0.25, 1.35 ], [ - 0.5, 0.25, 1.35 ], [ 0.5, 0.25, - 1.45 ], [ - 0.5, 0.25, - 1.45 ], [ 0.52, 0.25, 0 ], [ - 0.52, 0.25, 0 ], [ 0.4, 0.85, - 0.4 ], [ - 0.4, 0.85, - 0.4 ] ],
+		arc: { aGrip: 11, aDrift: 9, b0: 17, b1: 13, power: 1, powerDrift: 0 } },
 ];
 // The driver aids, each one separate (the handling itself is drive.js):
 //   abs    - the brakes never lock
@@ -221,9 +232,11 @@ export const CAR_SPECS = [
 //   box    - gearbox: 'auto', 'semi' (you shift up and down, reverse and stall-saving downshifts are automatic), 'manual'
 // grip by what the tyre stands on: grass (off the roads, very slippery), asphalt, paving, gravel road, setts,
 // sand or bare earth road, a grass track, hard ground off the roads (yards, bare earth)
-export const GRIP = [ 0.44, 1.0, 0.93, 0.68, 0.86, 0.58, 0.44, 0.8 ];
+// 8 loose dry sand, 9 mud, 10 bare rock, 11 wood (roots, stumps, logs), 13 forest floor: only on the off-road trails (src/vanaka.js), the same for every car (12 is left out: a code that
+// divides by six is lawn to the tyres, drive.js)
+export const GRIP = [ 0.44, 1.0, 0.93, 0.68, 0.86, 0.58, 0.44, 0.8, 0.42, 0.33, 0.82, 0.6, 0.44, 0.56 ];
 // loose ground also drags on the wheels (share of the wheel load): sand most, then grass and gravel
-export const DRAG = [ 0.04, 0, 0, 0.035, 0, 0.09, 0.04, 0.012 ];
+export const DRAG = [ 0.04, 0, 0, 0.035, 0, 0.09, 0.04, 0.012, 0.2, 0.16, 0, 0, 0.04, 0.03 ];
 export const ASSIST_PRESETS = {
 	easy: { abs: true, tc: true, esc: 2, steer: 2, brake: true, box: 'auto' },
 	medium: { abs: true, tc: true, esc: 1, steer: 1, brake: false, box: 'auto' },
@@ -306,8 +319,9 @@ export class Vehicle {
 	place( x, z, yaw, yRef ) {
 
 		const y = this.world.ground( x, z, yRef === undefined ? this.world.height( x, z ) + 3 : yRef );
-		this.pos.set( x, y + 0.62, z );
+		this.pos.set( x, y + ( this.spec.standY || 0.62 ), z );
 		this.quat.setFromAxisAngle( new V3( 0, 1, 0 ), yaw );
+		if ( this.spec.tyre ) { const n = this.world.groundNormal( x, z, y + 0.5, new V3() ); this.quat.premultiply( new THREE.Quaternion().setFromUnitVectors( new V3( 0, 1, 0 ), n ) ); this.pos.set( x, y, z ).addScaledVector( n, this.spec.standY ); } // (set down along the slope it stands on)
 		this.vel.set( 0, 0, 0 );
 		this.angVel.set( 0, 0, 0 );
 		for ( const w of this.wheels ) { w.omega = 0; w.comp = 0; w.kappa = 0; }

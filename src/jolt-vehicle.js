@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { IDLE } from './vehicle.js';
 import { setupOf } from './carsetup.js';
 import { driveSetup, driveReset, driveStep } from './drive.js';
+import { WheelContact } from './wheel-contact.js';
 
 // The car's body and suspension on Jolt Physics (WASM, MIT): a rigid body with a wheeled-vehicle constraint used for
 // its suspension springs, dampers and wheel rays only. Tyres, engine, clutch, gearbox, differentials, brakes, steering
@@ -78,7 +79,10 @@ export class JoltSim {
 		this.dispose();
 		const P = this.ws = driveSetup( spec, S ); // the car's driving-model setup (springs, differentials, tyres)
 		this.droop = DROOP;
+		this.fine = spec.tyre ? new WheelContact( spec, P ) : null; // the detailed wheel contact: Jolt's rays then hit nothing, the axles are ours
+		if ( this.fine ) for ( const p of this.pads ) { this.tr.Set( 0, - 1000, 0 ); this.tq.Set( 0, 0, 0, 1 ); this.bi.SetPositionAndRotation( p.GetID(), this.tr, this.tq, J.EActivation_DontActivate ); }
 
+		// (a car on the detailed contact keeps the body box off the ground: its floor is spec.belly)
 		const zc = ( spec.axle[ 0 ] + spec.axle[ 1 ] ) / 2, l = spec.axle[ 0 ] - spec.axle[ 1 ] + 1.8;
 		// body: a box the size of the car, centre of mass at the body origin
 		const [ bw, bh ] = spec.box || [ 0.89, 0.62 ], by = bh - 0.37; // (spec.box: half width and height of a van or a truck, its floor stays where the cars' is)
