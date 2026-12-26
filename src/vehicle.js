@@ -214,10 +214,10 @@ export const CAR_SPECS = [
 	// ---- the 4x4s (Martin, 26 Dec 2026): on the detailed wheel contact (src/wheel-contact.js says what tyre, axles, belly, low and intake mean) ----
 	// Land Rover Defender 90 300Tdi (1994..98): 2.5 turbo diesel, 111 hp at 4 000, 265 Nm at 1 800, R380 five-speed, LT230 transfer box 1.41 / 3.32, axles 3.54,
 	// wheelbase 2 360 mm, track 1 486 mm; 1 850 kg with a snorkel, a roof load and a driver, 265/75 R16 tyres and a 5 cm lift are ours. final = 3.54 x 1.41.
-	{ id: 'defender', name: 'Land Rover Defender 90', drive: 'awd', split: 0.5, share: 0.5, mass: 1850, axle: [ 1.13, - 1.23 ], track: 0.743, r: 0.405, turbo: true, redline: 4200, limit: 4500, final: 4.99, gears: [ 3.32, 2.13, 1.4, 1.0, 0.77 ],
+	{ id: 'defender', name: 'Land Rover Defender 90', drive: 'awd', split: 0.5, share: 0.5, mass: 1850, axle: [ 1.13, - 1.23 ], track: 0.702, r: 0.385, turbo: true, redline: 4200, limit: 4500, final: 4.99, gears: [ 3.32, 2.13, 1.4, 1.0, 0.77 ],
 		curve: [ [ 600, 120 ], [ 1000, 190 ], [ 1400, 240 ], [ 1800, 265 ], [ 2400, 258 ], [ 3000, 235 ], [ 3500, 215 ], [ 4000, 195 ], [ 4300, 150 ], [ 4500, 80 ] ], hp: 111, lag: 0.1, grip: 0.78, lsd: 0, cda: 1.6, engineI: 0.28, idle: 750, bite: 700, popRpm: 1e9,
-		arb: [ 0, 0 ], box: [ 0.86, 0.7 ], hubY: - 0.42, standY: 0.83, rollY: 0.2, low: 2.355, intake: 1.12,
-		tyre: { w: 0.21, wall: 0.2, bar: [ 0.8, 2.4, 2.8 ], loose: { 0: 1.5, 3: 1.2, 5: 1.35, 6: 1.5, 8: 1.35, 9: 1.6, 10: 0.86, 11: 1.0, 13: 1.4 } },
+		arb: [ 0, 0 ], box: [ 0.86, 0.7 ], hubY: - 0.42, standY: 0.81, rollY: 0.2, low: 2.355, intake: 1.12,
+		tyre: { w: 0.22, wall: 0.18, bar: [ 0.8, 2.4, 2.8 ], loose: { 0: 1.5, 3: 1.2, 5: 1.35, 6: 1.5, 8: 1.5, 9: 1.6, 10: 0.86, 11: 1.0, 13: 1.4 } },
 		axles: { beam: true, m: 170, seat: 0.47, hz: [ 1.45, 1.6 ], damp: 0.36, bump: 0.1, droop: 0.16, bar: [ 3000, 9000 ] },
 		belly: [ [ 0.5, - 0.16, 1.62 ], [ - 0.5, - 0.16, 1.62 ], [ 0, - 0.16, 1.62 ], [ 0.62, - 0.3, 0.45 ], [ - 0.62, - 0.3, 0.45 ], [ 0.62, - 0.3, - 0.5 ], [ - 0.62, - 0.3, - 0.5 ], [ 0, - 0.36, 0.15 ], [ 0.45, - 0.2, - 1.75 ], [ - 0.45, - 0.2, - 1.75 ], [ 0.12, - 0.6, 1.13, 0 ], [ 0.05, - 0.6, - 1.23, 1 ] ],
 		spheres: [ [ 0.5, 0.25, 1.35 ], [ - 0.5, 0.25, 1.35 ], [ 0.5, 0.25, - 1.45 ], [ - 0.5, 0.25, - 1.45 ], [ 0.52, 0.25, 0 ], [ - 0.52, 0.25, 0 ], [ 0.4, 0.85, - 0.4 ], [ - 0.4, 0.85, - 0.4 ] ],

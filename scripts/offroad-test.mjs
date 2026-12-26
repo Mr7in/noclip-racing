@@ -41,7 +41,7 @@ for ( const { id, tyre } of CAR_SPECS ) {
 	// stands on a slope by itself, comes down it on the engine
 	v = mk( id, mkW( sand( 24 ), () => 13 ), 1.4, 12 ); run( v, 2 ); const zs = v.pos.z; run( v, 6 ); ok( id, 'holds on 24 deg', Math.abs( v.pos.z - zs ) < 0.1, `moved ${( v.pos.z - zs ).toFixed( 3 )} m in 6 s` );
 	// a stump taller than the differentials stops it, a low one does not
-	{ const stump = H => ( x, z ) => Math.hypot( x, z - 6 ) < 0.2 ? H : 0; for ( const [ H, over ] of [ [ 0.15, true ], [ 0.42, false ] ] ) { v = mk( id, mkW( stump( H ), () => 13 ), 1.4 ); run( v, 14, c => { c.throttle = v.speed < 1 ? 0.4 : 0; return v.pos.z < 10; } ); ok( id, `stump ${H} m`, over === v.pos.z > 8, `at ${v.pos.z.toFixed( 1 )} m` ); } }
+	{ const stump = H => ( x, z ) => Math.abs( z - 6 ) < 0.2 && Math.abs( x ) < 0.45 ? H : 0; for ( const [ H, over ] of [ [ 0.15, true ], [ 0.42, false ] ] ) { v = mk( id, mkW( stump( H ), () => 13 ), 1.4 ); run( v, 14, c => { c.throttle = v.speed < 1 ? 0.4 : 0; return v.pos.z < 10; } ); ok( id, `stump ${H} m`, over === v.pos.z > 8, `at ${v.pos.z.toFixed( 1 )} m` ); } }
 	// a ford 0.85 m deep: through with a snorkel, a road car's engine drowns
 	{ const bed = ( x, z ) => - 0.85 * Math.max( 0, Math.min( 1, ( z - 5 ) / 4, ( 22 - z ) / 4 ) ), pool = ( x, z ) => z > 5 && z < 22 ? 0 : null; for ( const [ car, over ] of [ [ id, true ], [ 'evo', false ] ] ) { v = mk( car, mkW( bed, () => 3, pool ), 1.6 ); run( v, 25, c => { c.throttle = v.speed < 2.2 ? 0.8 : 0.2; return v.pos.z < 28; } ); ok( id, `ford, ${car}`, over ? v.pos.z >= 28 && ! v.flooded : !! v.flooded, `at ${v.pos.z.toFixed( 1 )} m, ${v.flooded ? 'engine drowned' : 'dry'}` ); } }
 	// cost

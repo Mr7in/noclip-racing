@@ -461,5 +461,15 @@
   "cyl": 6,
   "source": "no recording used: borrows the V6; the engine voice is what plays",
   "like": "zx"
+ },
+ "defender": {
+  "q": [
+   "land rover defender",
+   "land rover diesel",
+   "diesel engine 4 cylinder"
+  ],
+  "cyl": 4,
+  "source": "no recording used (Openverse was rate limited on 26 Dec 2026): borrows a four; the engine voice is what plays",
+  "like": "golf2"
  }
 }

@@ -258,6 +258,11 @@ const CARS = [
 		paint: [ 'Material.007' ], paintColor: [ 0.62, 0.32, 0.01 ], paintPBR: [ 0.3, 0.3 ],
 		// the tyres' picture was the maker's lettering (Bridgestone Potenza): plain rubber; flat white rims: silver alloys
 		matFix: { 'Material.011': m => { m.setBaseColorTexture( null ); m.setBaseColorFactor( [ 0.022, 0.022, 0.024, 1 ] ); m.setMetallicFactor( 0 ); m.setRoughnessFactor( 0.9 ); }, 'Material.014': m => { m.setBaseColorFactor( [ 0.58, 0.59, 0.61, 1 ] ); m.setMetallicFactor( 0.85 ); m.setRoughnessFactor( 0.35 ); } } },
+	// "Land Rover Defender 90 Lowpoly" by kekomag (CC BY 4.0, made in Blender; the file's names are Blender's own). Dropped: the plate's lettering (31 000 triangles),
+	// the bonnet's (12 800), both axle tubes and the prop shaft (Cylinder.007 / .008: they stayed with the body while the wheels moved; car.js draws axles that move)
+	{ id: 'defender', src: 'raw/tr-def-keko.glb', wheelbase: 2.36, axle: [ 1.13, - 1.23 ], tris: 62000, err: 0.02,
+		drop: /Object_(22|24|64|82)\b/, wheel: n => /Object_(66|67|68|70|71|72|74|75|76|78|79|80)\b/.test( n ), skinWheels: /^Material\.001$/, paint: [ 'Material.002' ], paintColor: [ 0.03, 0.09, 0.05 ], paintPBR: [ 0.1, 0.45 ],
+		matFix: { GLASS: m => m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ), rubber: m => { m.setBaseColorFactor( [ 0.022, 0.022, 0.024, 1 ] ); m.setRoughnessFactor( 0.9 ); }, 'Material.003': m => { m.setBaseColorFactor( [ 0.7, 0.69, 0.64, 1 ] ); m.setMetallicFactor( 0 ); m.setRoughnessFactor( 0.5 ); }, 'Material.001': m => { m.setBaseColorFactor( [ 0.62, 0.62, 0.6, 1 ] ); m.setMetallicFactor( 0.3 ); m.setRoughnessFactor( 0.5 ); } } },
 	// "Race Car 01" by toddeppe (a GT3 car of no make, CC BY 4.0): the lettering goes first (livery/clean-lmgt3.py). Metres, nose at +z
 	{ id: 'lmgt3', src: 'raw/tr-lmgt3-clean.glb', bigTex: /^BODY$/, wheelbase: 2.525, axle: [ 1.32, - 1.205 ], tris: 170000, thin: { BODY: 50000, CHASSIS: 16000, INTERIOR: 24000, GLASS: 14000, WHEEL: 32000 }, sloppy: /INTERIOR|CHASSIS/, err: 0.02, paint: [],
 		wheel: n => /Tire_|Wheel_/.test( n ) && ! /Caliper/.test( n ) },

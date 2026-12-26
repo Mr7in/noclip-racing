@@ -72,6 +72,9 @@ export const CAR_INFO = {
 	batmobile: { year: 1989, engine: [ 'Chevrolet V8', 'Chevrolet V8' ], size: [ 6622, 2398 ], nm: 0, story: [
 		'Tim Burtoni filmi Batman auto, mille kujundas Anton Fursti tiim. Kere all on kahest Chevrolet Impalast kokku keevitatud raam ja tavaline V8. Filmi jaoks ehitati Inglismaal Pinewoodi stuudios kaks autot.',
 		'The car of Tim Burton\'s Batman, designed by Anton Furst\'s team. Under the body are the frames of two Chevrolet Impalas joined together and an ordinary V8. Two cars were built for the film at Pinewood Studios in England.' ] },
+	defender: { year: 1997, engine: [ '2,5 l diislineli 300Tdi, turbo', '2.5 l 300Tdi diesel four, turbo' ], size: [ 3883, 1790 ], story: [
+		'Jäigad sillad, aeglusti ja difrilukud, katuseni ulatuv snorkel. Lase rehvidest õhku välja ja ta ronib sinna, kuhu teised jalgsi lähevad.',
+		'Solid axles, a low range, locking differentials and a snorkel up to the roof. Let some air out of the tyres and it climbs where others walk.' ] },
 	scania: { year: 2024, engine: [ '12,7 l diislikuues, turbo', '12.7 l diesel six, turbo' ], size: [ 8050, 2550 ], nm: 2350, story: [
 		'Päästeameti põhiauto: Scania P450 XT nelikveoga, automaatkastiga ja 2800 liitri veega kere taga. Vesi loksub ja koorem on kõrgel, seega kurvi minnes loeb rahulik käsi rohkem kui võimsus.',
 		'The Estonian Rescue Board\'s main engine: a Scania P450 XT with four-wheel drive, an automatic box and 2800 litres of water behind the cab. The water sloshes and the load sits high, so into a bend a calm hand counts for more than power.' ] },

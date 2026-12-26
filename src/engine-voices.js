@@ -146,6 +146,10 @@ export const VOICES = {
 	scania: { diesel: true, layout: 'i6', seed: 450, turbo: true, pipes: [ { len: 3.4, fb: - 0.5, damp: 0.5 } ], res: [ [ 48, 1.2, 1.0 ], [ 96, 1.6, 0.75 ], [ 210, 2.2, 0.35 ], [ 620, 2.6, 0.16 ] ],
 		base: 0.3, rough: 0.05, roughIdle: 0.1, pulseDeg: 40, pulseMax: 0.0075, rise: 0.05, noise: 0.3, floor: 0.2, roar: 0.6, roarF: 420, hiss: 0.3, hissF: 1300, lp0: 420, lpRpm: 260, lpLoad: 620,
 		mech: 0.05, tick: 0.07, tickF: 2300, intake: 0.35, intakeF: 260, rasp: 0.1, raspF: 700, overrun: 0.5, pops: 0, whistle: 1.15, whoosh: 1.2, whF: 0.62, spool: 0.75, muffle: 120, bov: 0.6, bovType: 'vta', idleVol: 0.4, gain: 1.3 },
+	// Land Rover's 300Tdi (26 Dec 2026): a 2.5 l direct injection diesel four: hard, separate knocks at idle, a flat drone under load, a small turbo
+	defender: { diesel: true, layout: 'i4', seed: 300, turbo: true, pipes: [ { len: 2.7, fb: - 0.5, damp: 0.45 } ], res: [ [ 60, 1.2, 1.0 ], [ 125, 1.7, 0.65 ], [ 290, 2.3, 0.3 ], [ 820, 2.7, 0.16 ] ],
+		base: 0.36, rough: 0.09, roughIdle: 0.16, pulseDeg: 36, pulseMax: 0.0066, rise: 0.045, noise: 0.32, floor: 0.2, roar: 0.52, roarF: 480, hiss: 0.3, hissF: 1500, lp0: 460, lpRpm: 170, lpLoad: 560,
+		mech: 0.06, tick: 0.12, tickF: 2500, intake: 0.3, intakeF: 300, rasp: 0.12, raspF: 760, overrun: 0.45, pops: 0, whistle: 0.7, whoosh: 0.7, whF: 0.9, spool: 0.45, muffle: 150, bov: 0.2, bovType: 'soft', idleVol: 0.52, gain: 1.1 },
 	// Mercedes Sprinter with the OM642, a 3.0 l V6 diesel: quicker and smoother than the truck, a light clatter, a small quick turbo
 	sprinter: { diesel: true, layout: 'v6', seed: 319, turbo: true, pipes: TWO( 2.8, 2.95 ), res: [ [ 66, 1.3, 0.9 ], [ 140, 1.8, 0.55 ], [ 330, 2.4, 0.25 ], [ 900, 2.8, 0.12 ] ],
 		base: 0.45, rough: 0.05, roughIdle: 0.09, pulseDeg: 42, pulseMax: 0.0055, rise: 0.06, noise: 0.28, floor: 0.2, roar: 0.5, roarF: 560, hiss: 0.28, lp0: 460, lpRpm: 150, lpLoad: 560,

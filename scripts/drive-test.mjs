@@ -18,7 +18,7 @@ const check = ( ok, msg ) => { console.log( ( ok ? '  ok   ' : '  FAIL ' ) + msg
 const only = process.argv[ 2 ];
 for ( const spec of CAR_SPECS ) {
 
-	if ( only && spec.id !== only ) continue;
+	if ( only && spec.id !== only || spec.tyre ) continue; // (spec.tyre: a 4x4 on the detailed wheel contact, scripts/offroad-test.mjs)
 	const id = spec.id, P = ASSIST_PRESETS.pro, M = ASSIST_PRESETS.medium;
 	console.log( `${id} (${spec.drive})` );
 	let v = mk( id, M ), c = ctl();

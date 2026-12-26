@@ -890,7 +890,9 @@ export function driveStep( sim, J, dt, inp ) {
 	if ( onGround && fine ) {
 
 		// (its own springs and bars hold it: only a little of the roll's speed is taken off)
-		const T = - Ix0( spec ) * 0.8 * v.angVel.dot( fwd );
+		// and at road speed it is held past 17 deg like the other cars (a real one goes over its own nose of a kerb there; at a crawl it may tip)
+		const roll = Math.asin( clamp( left.y, - 1, 1 ) ), fast = clamp( ( sp - 7 ) / 5, 0, 1 );
+		const T = Ix0( spec ) * ( Math.abs( roll ) > 0.3 ? 28 * fast * ( Math.abs( roll ) - 0.3 ) * Math.sign( roll ) : 0 ) - Ix0( spec ) * ( 0.8 + 3 * fast ) * v.angVel.dot( fwd );
 		sim.tv.Set( fwd.x * T, fwd.y * T, fwd.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
 
 	} else if ( onGround && spec.tall ) {

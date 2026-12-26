@@ -23,7 +23,7 @@ const DA = 0.05, ROWS = [ - 0.38, 0, 0.38 ]; // sample spacing along the tyre (m
 // drag: rolling resistance per metre sunk; long: how much a longer print adds to the pull; surface codes of vehicle.js
 export const SOFT = {
 	5: { p0: 1.3e5, kz: 1.5e6, dig: 0.03, drag: 1.2, long: 0.3 },
-	8: { p0: 1.0e5, kz: 8e5, dig: 0.14, drag: 2.6, long: 0.8 }, // loose dry sand
+	8: { p0: 1.0e5, kz: 8e5, dig: 0.14, drag: 3.2, long: 1.1 }, // loose dry sand
 	9: { p0: 0.8e5, kz: 6e5, dig: 0.16, drag: 2.0, long: 0.25 }, // mud
 	13: { p0: 3.0e5, kz: 5e6, dig: 0.02, drag: 1.0, long: 0.2 }, // forest floor
 };
