@@ -8,7 +8,7 @@ f = tempfile.mktemp(suffix='.npy'); subprocess.run([sys.executable, ROOT + '/scr
 wet = lambda x, z: not (W[1][int(z - Z0), int(x - X0)] and not W[0][int(z - Z0), int(x - X0)])  # outside the zone is open sea here
 # id, quay from .. to (the water on its left hand or right: `side`), metres along it to midships, bow towards the second point, length, beam, where the bow begins to narrow
 B = [('megastar', (1880, -955), (1763, -785), 1, 88, True, 212.2, 30.6, 36), ('balticqueen', (1285, -1010), (1710, -1355), 1, 128, True, 212.1, 29, 36),
-     ('mystar', (1285, -1010), (1710, -1355), 1, 368, True, 212.2, 30.6, 36), ('cruise', (1478, -1390), (1441, -1680), -1, 172, True, 330, 42.2, 110)]
+     ('mystar', (1285, -1010), (1710, -1355), 1, 368, True, 212.2, 30.6, 36), ('cruise', (1475, -1392), (1434, -1674), -1, 172, True, 330, 42.2, 110)]
 def hull(x, z, hx, hz, L, beam, nb, grow=0):
     P = []
     for i in range(41):
