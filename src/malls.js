@@ -91,6 +91,7 @@ export const onFacade = ( x, z, m = 1.5, name = '' ) => FACED.some( s => ( ! s.s
 	return Math.hypot( a[ 0 ] + dx * t - x, a[ 1 ] + dz * t - z ) < Math.max( m, s.near || 0 ); // near: this centre's shops stand back under canopies
 
 } ) ) );
+export const SITES = DATA.sites; // (scripts/facades/doubles.mjs)
 export const CUTS = DATA.sites.flatMap( s => s.cut.map( c => [ 'P', 1000, ...c ] ) ).concat( T1_CUTS );
 
 // The photo walls (facades.js) are another model than the map's blocks: they stand up to a metre and more off them and carry roofs out over the

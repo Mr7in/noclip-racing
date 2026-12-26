@@ -14,6 +14,7 @@ import { ROOF_CUTS as FUEL_ROOF_CUTS } from './fuel-stations.js';
 import { WASH_PHOTO_CUTS } from './wash.js';
 import { PHOTO_CUTS as MALL_PHOTO_CUTS } from './malls.js';
 import { T1_PHOTO_CUTS } from './t1-plan.js';
+import OWN from './photo-own.json'; // photo houses the game draws itself: left out whole (scripts/facades/doubles.mjs)
 const ROOF_CUTS = FUEL_ROOF_CUTS.concat( WASH_PHOTO_CUTS, MALL_PHOTO_CUTS, T1_PHOTO_CUTS ); // (and the car washes the game builds itself, src/wash.js)
 
 const PACK = './api/r2/facades/v1/';
@@ -182,6 +183,9 @@ export class Facades {
 		const nPages = H[ 1 ], V = H[ 2 ], table = new Uint32Array( buf, 16, nPages * 4 ), pad = n => ( n + 3 ) & ~ 3;
 		const uvOff = 16 + nPages * 16, regOff = uvOff + V * 8, posOff = regOff + V * 8, nrmOff = posOff + pad( V * 6 );
 		let texOff = nrmOff + pad( V * 3 );
+		// one house, one drawing: the photo of a house the game draws itself falls together to points ([ triangle, count, ... ] of this pack)
+		const own = OWN.drop[ key ];
+		if ( own ) { const P = new Int16Array( buf, posOff, V * 3 ); for ( let i = 0; i < own.length; i += 2 ) for ( let t = own[ i ] * 9, e = t + own[ i + 1 ] * 9; t < e; t += 9 ) for ( let k = 3; k < 9; k ++ ) P[ t + k ] = P[ t + k % 3 ]; }
 		const [ kx, ky ] = key.split( '_' ).map( Number ), [ X0, Z0 ] = this.centre( kx, ky );
 		for ( let i = 0; i < nPages; i ++ ) {
 
