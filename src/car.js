@@ -1215,6 +1215,17 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		return tops;
 
 	};
+	// solid axles that go up and down and lean with their wheels (main.js), and the snorkel beside the windscreen: ours, the model has neither
+	let axles = null;
+	if ( D.beams && ! opt.still ) {
+
+		const dark = new THREE.MeshStandardMaterial( { color: 0x17181a, roughness: 0.75, metalness: 0.3 } ), to = wheels[ 0 ].pivot.parent;
+		axles = [ 0, 1 ].map( a => { const p = wheels[ a * 2 ].pivot.position, g = new THREE.Group(), tube = new THREE.Mesh( new THREE.CylinderGeometry( 0.045, 0.045, Math.abs( p.x ) * 2 - 0.16, 10 ).rotateZ( Math.PI / 2 ), dark ), pot = new THREE.Mesh( new THREE.SphereGeometry( 0.145, 14, 10 ).scale( 0.9, 1, 1 ), dark ); pot.position.x = a ? 0.05 : 0.12; tube.castShadow = pot.castShadow = true; g.add( tube, pot ); g.position.set( 0, p.y, p.z ); to.add( g ); return g; } );
+		const pts = [ [ - 0.79, 0.98, 1.02 ], [ - 0.865, 1.02, 0.98 ], [ - 0.87, 1.12, 0.8 ], [ - 0.86, 1.2, 0.68 ], [ - 0.8, 1.6, 0.5 ], [ - 0.76, 1.93, 0.38 ] ].map( p => new THREE.Vector3( ...p ) );
+		const pipe = new THREE.Mesh( new THREE.TubeGeometry( new THREE.CatmullRomCurve3( pts ), 24, 0.036, 10 ), dark ), head = new THREE.Mesh( new THREE.BoxGeometry( 0.1, 0.12, 0.15 ), dark ); head.position.set( - 0.755, 1.98, 0.42 ); pipe.castShadow = head.castShadow = true;
+		const sn = new THREE.Group(); sn.add( pipe, head ); if ( shell ) { shell.updateMatrix(); sn.applyMatrix4( shell.matrix.clone().invert() ); shell.add( sn ); } else body.add( sn ); // (the shell's node carries the mesh's quantization: a scale and a shift)
+
+	}
 	const wheelTop = opt.still ? null : archRoom();
 
 	// ---- the player's emblem as a sticker under the driver's mirror (14 Dec 2026, Martin: where tuning stickers go) ----
@@ -1423,7 +1434,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		setDrop( d ) { if ( shell ) { if ( shell.userData.y0 === undefined ) shell.userData.y0 = shell.position.y; shell.position.y = shell.userData.y0 - d; for ( const m of plates ) m.position.y = m.userData.y0 - d; } },
 		setBrake( k ) { brakeMat.opacity += ( Math.min( 1, k * 1.6 ) * 0.95 - brakeMat.opacity ) * 0.4; glowShow( brakeMat ); },
 		setReverse( k ) { revMat.opacity += ( k * 0.9 - revMat.opacity ) * 0.4; glowShow( revMat ); },
-		id, root, body, wheels, shadow, colors: D.colors, steer,
+		id, root, body, wheels, shadow, colors: D.colors, steer, axles,
 		// wheelTop[ i ]: the highest wheel i's centre may be drawn (body frame); lowRoom: how far the ride height may come
 		// down in the game (the wheels then stand 0.265 up in the body frame at rest, measured on all cars), showRoom: how
 		// far the shell may drop over the wheels in the garage (they stand at their hubs there)

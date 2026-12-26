@@ -1,0 +1,13 @@
+/* the 4x4's own panel: tyre pressure, low range, locks, the trail's clock (src/offroad.js) */
+#ofr { position: fixed; left: 50%; bottom: max( 14px, env( safe-area-inset-bottom ) ); transform: translateX( -50% ); z-index: 12; display: flex; align-items: stretch; gap: 14px; padding: 10px 14px; background: rgba( 10, 12, 14, 0.78 ); color: #fff; font: 600 14px/1.15 'Barlow Condensed', sans-serif; border-radius: 6px; }
+#ofr[hidden] { display: none; }
+#ofr .b { display: flex; align-items: center; gap: 10px; }
+#ofr button { width: 44px; height: 44px; border: 1px solid rgba( 255, 255, 255, 0.35 ); background: none; color: inherit; font: 700 24px/1 'Barlow Condensed', sans-serif; border-radius: 4px; }
+#ofr button:active { background: rgba( 255, 255, 255, 0.18 ); }
+#ofr .v { min-width: 74px; text-align: center; }
+#ofr .v b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+#ofr .t { display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+#ofr i { font-style: normal; padding: 2px 7px; border-radius: 3px; background: rgba( 255, 255, 255, 0.1 ); color: rgba( 255, 255, 255, 0.55 ); text-align: center; }
+#ofr i.on { background: #f0b429; color: #14110a; }
+#ofr .c { min-width: 92px; display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; }
+#ofr .c b { font-size: 22px; }

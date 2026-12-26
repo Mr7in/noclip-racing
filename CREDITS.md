@@ -259,3 +259,5 @@ The models in public/models were prepared with scripts/models/build-cars.mjs and
 - Parking stalls (public/park, scripts/parking): © OpenStreetMap contributors (mapped stalls, car parks, aisles) and the orthophotos of the Estonian Land and Spatial Development Board
 - Fonts: Barlow and Barlow Condensed by Jeremy Tribby, Michroma by Vernon Adams (SIL Open Font License 1.1), served from public/fonts (files from Fontsource)
 - Traffic lights and lane signs (src/signals-data.json, public/signals, scripts/signals): positions read off the orthophotos of the Estonian Land and Spatial Development Board, contents read off Mapillary street photos (© Mapillary contributors, CC BY-SA 4.0); all faces are drawn for the game
+- Land Rover Defender 90: "Land Rover Defender 90 Lowpoly" by kekomag (CC BY 4.0), https://sketchfab.com/3d-models/land-rover-defender-90-lowpoly-88e5f30687ec4d508cebafa876e014d6
+  (repacked; the axles and the snorkel are the game's own)

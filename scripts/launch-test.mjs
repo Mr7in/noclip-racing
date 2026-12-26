@@ -11,7 +11,7 @@ globalThis.performance = globalThis.performance || { now: () => Date.now() };
 const DT = 1 / 60, sim = new JoltSim( null );
 const ctl = o => ( { throttle: 0, brake: 0, steer: 0, handbrake: false, analog: true, ...o } );
 const mk = id => { const v = new Vehicle( world ); v.model = 'arcade'; sim.v = v; sim.built = null; v.sim = sim; v.setSpec( CAR_SPECS.find( c => c.id === id ) ); v.setAssist( { ...DEFAULT_AID } ); v.place( 0, 0, 0 ); for ( let i = 0; i < 90; i ++ ) v.update( DT, ctl() ); return v; };
-const ids = process.argv.slice( 2 ).length ? process.argv.slice( 2 ) : CAR_SPECS.map( c => c.id );
+const ids = process.argv.slice( 2 ).length ? process.argv.slice( 2 ) : CAR_SPECS.filter( c => ! c.tyre ).map( c => c.id ); // (a 4x4 with the detailed wheel contact pulls away in its low range by itself: no launch game)
 let fail = 0;
 
 // hold `target` rpm (a throttle controller, like a player feathering the pedal; Infinity = flat out on the limiter)

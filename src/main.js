@@ -26,7 +26,7 @@ import { initStreak } from './streak.js';
 import { setGiftDays, giftHi, giftOpen, giftDay } from './streak-gifts.js';
 import { PAINTS, WRAPS, STICKERS, LOOK_KINDS, NO_LOOK, lookOf, lookCode, paintHexOf } from './car-look.js';
 import { MILES as STREAK_MILES } from './streak-core.js';
-import { setStreakDays, streakFor, UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor, RESCUE_CARS, setRescueDone, rescueFor, TOWNS, TLN_N, townOfCar, townOfToken, tlnCount, townCount, setTownTokens } from './badges.js';
+import { setStreakDays, streakFor, UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor, RESCUE_CARS, OFFROAD, TRIAL_CARS, setRescueDone, rescueFor, TOWNS, TLN_N, townOfCar, townOfToken, tlnCount, townCount, setTownTokens } from './badges.js';
 import { Secrets } from './secret.js';
 import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL, levelOfV1 } from './xp.js';
 import './menu.css';
@@ -225,7 +225,7 @@ const PLACES = [
 }
 
 // the start place: PLACES[ i ], or -1 = where the player left off (src/last-spot.js), the default as soon as there is such a place
-const lastSpot = () => readSpot( store.get( 'spot', null ), ( x, z ) => areaAt( x, z ).inside );
+const lastSpot = () => OFFROAD ? { x: - 3174, y: 32, z: 5036, yaw: 2.29 } : readSpot( store.get( 'spot', null ), ( x, z ) => areaAt( x, z ).inside );
 const placeName = i => PLACES[ i ] ? PLACES[ i ].name : 'Kus pooleli jäid';
 const placeVec = p => { const { E, N } = toLest( p.lat, p.lon ); return toWorld( E, N ); };
 
@@ -294,6 +294,10 @@ if ( store.get( 'fpsv', 0 ) < 2 ) { store.set( 'fps', 'auto' ); store.set( 'fpsv
 const VR_ASK = /[?&]vr(?:=(\d))?(?=&|$)/.exec( location.search ), QUEST = /OculusBrowser|Quest \d/.test( navigator.userAgent );
 let vr = null;
 if ( VR_ASK ) { for ( const q of TIERS ) { q.lite = true; q.aa = true; } S.gfx = S.detail = VR_ASK[ 1 ] ? Math.min( 4, + VR_ASK[ 1 ] ) : QUEST ? 2 : 3; S.car = 'touring'; }
+// ?offroad (src/offroad.js, src/vanaka.js, .claude/rules/offroad.md): the trial of the first 4x4 on its trail up Vanaka. The game opens at the trail's start in
+// the Defender; the player's own car and place are not touched
+if ( OFFROAD ) S.car = 'defender';
+let vanaka = null, offroad = null;
 const pacer = new Pacer();
 pacer.setLimit( S.fps );
 telemetry.pace = () => 'p' + Math.round( pacer.fps ) + ( gpuTimer.ok ? ' g' + gpuTimer.median().toFixed( 1 ) : '' ) + ' r' + pr.toFixed( 2 ) + ' t' + S.detail;
@@ -946,6 +950,13 @@ const garageRamps = new GarageRamps( world, scene ); malls.addMask( garageRamps.
 // What the hand-built places tell the builder and the world about a spot (whose ground, what may stand there, whose paving lies over the map's) is one module of
 // rules read from data alone, src/place-rules.js: no scene in it, so the builder can ask it off the main thread too. The places' classes above read the same rules.
 world.treeClear = treeClear; Object.assign( roads, ROAD_RULES );
+if ( OFFROAD ) Promise.all( [ import( './vanaka.js' ), import( './offroad.js' ) ] ).then( ( [ a, b ] ) => {
+
+	vanaka = new a.Vanaka( world, scene, roads ); vanaka.onMask = c => malls.addMask( c );
+	offroad = new b.Offroad( { vehicle, store, toast } ); offroad.onSplash = () => audio.splash(); offroad.onPut = () => { skids.lift(); keepYaw = null; };
+	if ( window.__game ) { window.__game.offroad = offroad; window.__game.vanaka = vanaka; }
+
+} ).catch( e => console.warn( 'offroad', e ) );
 const raceway = new Raceway( world, scene, c => setEnv( c, envTex, 0.9 ), c => warmUp( c.root ) ); // the street circuits dressed as race tracks
 raceway.noRail = noRail;
 const shopSigns = new ShopSigns( world, scene ); // name boards over the shops, cafes and banks OSM knows (shopsigns.js)
@@ -1008,7 +1019,7 @@ function selectCar( id, lent = false ) { // lent: the rescue mode's vehicle for 
 	gview = null;
 	if ( S.car !== id ) track( 'car', id );
 	S.car = id;
-	if ( ! VR_ASK && ! lent ) store.set( 'car', id );
+	if ( ! VR_ASK && ! lent && ! TRIAL_CARS.has( id ) ) store.set( 'car', id );
 	const spec = tunedSpec( specOf( id ), fittedParts( id ) ); // the fitted parts in the car's data (tuning.js)
 	vehicle.setSpec( spec );
 	vehicle.setAssist( S.aid );
@@ -4561,12 +4572,12 @@ addEventListener( 'keydown', e => {
 function keyAction( a ) {
 
 	if ( a === 'pause' ) setPaused( true );
-	else if ( a === 'up' ) vehicle.shift( 1 );
-	else if ( a === 'down' ) vehicle.shift( - 1 );
+	else if ( a === 'up' ) { if ( ! ( offroad && vehicle.auto && offroad.press( 1 ) ) ) vehicle.shift( 1 ); } // (a 4x4 with the automatic box: the two gear buttons are the tyres' air)
+	else if ( a === 'down' ) { if ( ! ( offroad && vehicle.auto && offroad.press( - 1 ) ) ) vehicle.shift( - 1 ); }
 	else if ( a === 'box' ) { cycle( 'box', 1 ); toast( t( OPTS.box.names[ OPTS.box.values.indexOf( S.aid.box ) ] ) ); }
 	else if ( a === 'cam' ) { if ( drone.following ) droneView(); else cycleCam(); }
 	else if ( a === 'drone' ) { if ( ! zooTrain.riding ) droneKey(); }
-	else if ( a === 'reset' ) { if ( zooTrain.riding ) { zooAct(); return; } rewind(); achEv( 'reset' ); }
+	else if ( a === 'reset' ) { if ( zooTrain.riding ) { zooAct(); return; } if ( offroad && offroad.reset() ) return; rewind(); achEv( 'reset' ); }
 	else if ( ( a === 'horn' || a === 'hop' || a === 'airhorn' ) && ! zooTrain.riding && rescue.key( a ) ) { if ( a !== 'hop' ) achEv( 'horn' ); }
 	else if ( a === 'horn' ) { if ( zooTrain.riding ) { zooTrain.whistle(); return; } audio.horn(); achEv( 'horn' ); concert.cheer(); kiik.cheer(); }
 	else if ( a === 'seat0' ) { if ( cockpitView() ) { S.seat[ car.id ] = [ 0, 0 ]; store.set( 'seat', S.seat ); toast( t( 'Iste algasendis' ) ); } }
@@ -6009,6 +6020,7 @@ function climbTick( y ) {
 
 function trySpawn( dt ) {
 
+	if ( OFFROAD && ! offroad ) return; // (its rules first: the streets are built by them)
 	spawning.t += dt;
 	const ready = world.update( spawning.at.x, spawning.at.z );
 	roads.update( spawning.at.x, spawning.at.z );
@@ -6028,7 +6040,7 @@ function trySpawn( dt ) {
 	tabasalu.update( 0, spawning.at.x, spawning.at.z ); for ( const k of KARTS ) k.update( 0, spawning.at.x, spawning.at.z );
 	vabaduse.update( 0, spawning.at.x, spawning.at.z );
 	skijump.update( 0, spawning.at.x, spawning.at.z );
-	maarjamae.update( 0, spawning.at.x, spawning.at.z ); harjumagi.update( 0, spawning.at.x, spawning.at.z ); nommeHill.update( spawning.at.x, spawning.at.z ); nommeTurg.update( 0, spawning.at.x, spawning.at.z );
+	maarjamae.update( 0, spawning.at.x, spawning.at.z ); harjumagi.update( 0, spawning.at.x, spawning.at.z ); nommeHill.update( spawning.at.x, spawning.at.z ); nommeTurg.update( 0, spawning.at.x, spawning.at.z ); if ( vanaka ) vanaka.update( 0, spawning.at.x, spawning.at.z );
 	football.update( 0, spawning.at.x, spawning.at.z );
 	viruGate.update( 0, spawning.at.x, spawning.at.z );
 	tammRamp.update( 0, spawning.at.x, spawning.at.z ); teletorn.update( 0, spawning.at.x, spawning.at.z ); climbTick( spawning.yRef ); pakri.update( 0, spawning.at.x, spawning.at.z ); laane.update( 0, spawning.at.x, spawning.at.z ); landmarks.update( 0, spawning.at.x, spawning.at.z );
@@ -6036,7 +6048,7 @@ function trySpawn( dt ) {
 	stuntpark.update( 0, spawning.at.x, spawning.at.z ); quarryWorks.update( 0, spawning.at.x, spawning.at.z ); concert.update( 0, spawning.at.x, spawning.at.z, { away: true } ); kiik.update( 0, spawning.at.x, spawning.at.z, { away: true } );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! nommeHill.pending( spawning.at.x, spawning.at.z ) && ! nommeTurg.pending( spawning.at.x, spawning.at.z ) && ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! trollipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! ( OFFROAD && ( ! vanaka || vanaka.pending( spawning.at.x, spawning.at.z ) ) ) && ! nommeHill.pending( spawning.at.x, spawning.at.z ) && ! nommeTurg.pending( spawning.at.x, spawning.at.z ) && ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! trollipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
 	if ( ! spawning.bg ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 	if ( spawning.whole && spawning.t < 8 && ( cityBusy() || ! roads.parked.mesh ) ) return; // a drive started out of the menu before the city stood
@@ -6378,7 +6390,7 @@ function goPlace( i ) {
 
 // Where the car is, kept every 3 s while driving and when the page goes away (src/last-spot.js). The listeners capture: they run before
 // cloudsave.js sends the account's save. Not the benchmark, the map robot or a headset trial: those move the car about by themselves.
-const spot = { t: 0, last: store.get( 'spot', null ), off: VR_ASK || new URLSearchParams( location.search ).has( 'robot' ), up: new THREE.Vector3() };
+const spot = { t: 0, last: store.get( 'spot', null ), off: VR_ASK || OFFROAD || new URLSearchParams( location.search ).has( 'robot' ), up: new THREE.Vector3() };
 function keepSpot() {
 
 	spot.t = 3;
@@ -7116,7 +7128,7 @@ const boonus = new Boonus( store, {
 xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
 // neutral ground for the Boonusklass: the Boonusklass counts only in free roam and on Polt courier jobs (Martin, 14 Dec 2026);
 // every timed run (circuits, sprints, gymkhana, drift, the ski jump) and the Harku stunt park are neutral: no points, no notes
-const bkNeutral = () => !! game.run || !! ( game.zone && game.zone.stunt );
+const bkNeutral = () => !! game.run || !! ( offroad && offroad.near ) || !! ( game.zone && game.zone.stunt );
 const bkDistrict = ( x, z ) => { const n = career.districtOf( x, z ); return DISTRICTS.findIndex( q => q.name === n ); };
 let bkLaneT = 0, bkLane = null, bkDist = - 1, bkSendT = 60;
 
@@ -9650,7 +9662,7 @@ function startGame( o = {} ) {
 	// the first drive of a new player is the onboarding (career.js); a third visit without an account gets the account card
 	if ( ! o.bench ) {
 
-		career.startOnboarding( isNewPlayer() && xp.total === 0 && ! store.get( 'played', false ) );
+		if ( ! OFFROAD ) career.startOnboarding( isNewPlayer() && xp.total === 0 && ! store.get( 'played', false ) );
 		if ( career.sess >= 3 ) setTimeout( () => career.askAccount( 'session' ), 90000 );
 		store.set( 'played', true );
 
@@ -10066,7 +10078,7 @@ function frame( now ) {
 		tabasalu.update( dt, at.x, at.z ); for ( const k of KARTS ) k.update( dt, at.x, at.z );
 		vabaduse.update( dt, at.x, at.z, spawning ? undefined : at.y, camera.position.y );
 		skijump.update( dt, at.x, at.z );
-		maarjamae.update( dt, at.x, at.z ); harjumagi.update( dt, at.x, at.z ); nommeHill.update( at.x, at.z ); nommeTurg.update( dt, at.x, at.z );
+		maarjamae.update( dt, at.x, at.z ); harjumagi.update( dt, at.x, at.z ); nommeHill.update( at.x, at.z ); nommeTurg.update( dt, at.x, at.z ); if ( vanaka ) vanaka.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
 		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); rescue.update( dt, started && ! inMenu && ! paused && ! bench.on, car ); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
@@ -10096,6 +10108,13 @@ function frame( now ) {
 		v.pivot.position.y = Math.min( car.wheelTop ? car.wheelTop[ i ] : Infinity, 0.56 + ( car.sit || 0 ) + ( - 0.05 - w.len ) );
 		v.pivot.rotation.y = w.front ? vehicle.steer : 0;
 		v.spin.rotation.x += w.omega * dt;
+		if ( car.axles ) { // a solid axle: both its wheels lean together, the tube with them; a soft tyre bulges where it stands
+
+			const o = vehicle.wheels[ i ^ 1 ], left = v.pivot.position.x > 0, L = left ? w : o, R = left ? o : w, lean = Math.atan2( R.len - L.len, 2 * vehicle.spec.track ), ax = car.axles[ i >> 1 ];
+			v.pivot.rotation.order = 'ZYX'; v.pivot.rotation.z = lean; v.pivot.scale.x = 1 + Math.min( 0.16, ( w.pen || 0 ) * 2.2 );
+			if ( i % 2 ) { ax.position.y = ( v.pivot.position.y + car.wheels[ i ^ 1 ].pivot.position.y ) / 2; ax.rotation.z = lean; }
+
+		}
 		if ( i === 3 ) { bodyMotion.update( spawning ? 0 : dt, vehicle, S.susp ); if ( spawning ) bodyMotion.reset(); bodyMotion.apply( car, vehicle, car.wheelTop ); }
 		// tyre marks on hard surfaces
 		const hard = w.surf === 1 || w.surf === 2 || w.surf === 4;
@@ -10145,6 +10164,7 @@ function frame( now ) {
 	car.shadow.material.opacity = 0.7 * Math.max( 0, 1 - ( vehicle.pos.y - gy - 0.6 ) / 6 );
 	car.root.updateMatrixWorld();
 	_up.set( 0, 1, 0 ).applyQuaternion( vehicle.quat );
+	if ( offroad ) offroad.tick( dt, started && ! inMenu && ! spawning && ! paused && ! mapOpen && ! photo && ! replay );
 	carShadow.update( car.root, gy, vehicle.pos.y - gy < 1.2 ? _up : _up.set( 0, 1, 0 ), sun.castShadow, 0.42 * Math.max( 0, 1 - ( vehicle.pos.y - gy - 0.6 ) / 8 ) );
 
 	updateCockpit( dt );
@@ -10163,6 +10183,7 @@ function frame( now ) {
 
 		if ( inMenu ) break;
 		if ( kind === 'shift' ) audio.shift( 1 );
+		else if ( kind === 'flood' ) continue; // (src/offroad.js says it)
 		else if ( kind === 'hop' ) { audio.jetBurst( 1 ); rumble( 0.6, 0.4, 220 ); }
 		else if ( kind === 'land' ) { audio.jetBurst( 0.35 ); rumble( 0.3, 0.5, 140 ); }
 		else if ( audio.synthOn() ) continue; // the engine voice hears the lift itself and makes the blow-off and the afterfire (audio.voiceEvent)
