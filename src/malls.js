@@ -436,6 +436,7 @@ export class Malls {
 	// every level a slab with the ramp strips left open; a U-turn at each end of the strips
 	garagePlan( g ) {
 
+		if ( g.ramp ) return this.stackPlan( g );
 		const [ ox, oz ] = g.o, [ ux, uz ] = g.u, [ vx, vz ] = g.v, L = g.len, Wd = g.wid, lv = g.levels;
 		const P = ( a, c ) => [ ox + ux * a + vx * c, oz + uz * a + vz * c ];
 		const rise = lv[ 1 ] - lv[ 0 ], rl = Math.min( L - 24, Math.max( 26, rise / 0.13 ) );
@@ -454,6 +455,25 @@ export class Malls {
 		}
 
 		return { flats, ramps, a0, a1, cA, cB, cE, sw, P, outline, hole };
+
+	}
+
+	// A car park house as Ülemiste's really is (26 Dec 2026): one two-way ramp in the middle of the house, lying over itself on every level, its foot
+	// towards the street. Up on its right lane, round one side on the level, up again; down the other lane, round the other side. In world x, z:
+	// box = [ x0, z0, x1, z1 ], ramp = [ x of the foot, x of the top, z0, z1 ], out = [ x inside, x at the door, z0, z1, y at the door ]: a door lower than the floor
+	stackPlan( g ) {
+
+		const [ x0, z0, x1, z1 ] = g.box, [ xf, xt, r0, r1 ] = g.ramp, lv = g.levels, rc = ( a, b, c, d ) => [ [ a, b ], [ c, b ], [ c, d ], [ a, d ] ];
+		const outline = rc( x0, z0, x1, z1 ), hole = rc( xt, r0 - 0.1, xf, r1 + 0.1 ), out = g.out, mid = ( r0 + r1 ) / 2, flats = [], ramps = [];
+		lv.forEach( ( y, k ) => flats.push( new Flat( outline, k ? [ hole ] : [ rc( out[ 0 ], out[ 2 ], out[ 1 ], out[ 3 ] ) ], y + 0.06, k ? { level: k, top: k === lv.length - 1 } : { under: true, ceil: lv[ 1 ] - SLAB } ) ) );
+		for ( let k = 0; k + 1 < lv.length; k ++ ) ramps.push( new Ramp( [ [ xf, mid, lv[ k ] + 0.06 ], [ xt, mid, lv[ k + 1 ] + 0.06 ] ], r1 - r0, 'garage' ) );
+		ramps.push( new Ramp( [ [ out[ 1 ], ( out[ 2 ] + out[ 3 ] ) / 2, out[ 4 ] ], [ out[ 0 ], ( out[ 2 ] + out[ 3 ] ) / 2, lv[ 0 ] + 0.06 ] ], out[ 3 ] - out[ 2 ], 'down' ) );
+		// the way up and the way down again, for scripts/malls/drive-check.mjs and scripts/ulemiste/drive.py
+		const up = [ [ x1 + 8, mid - 2 ] ], down = [], q = ( r1 - r0 ) / 4;
+		for ( let k = 0; k + 1 < lv.length; k ++ ) up.push( [ xf, mid - q ], [ xt - 2.8, mid - q ], ...( k + 2 < lv.length ? [ [ xt - 2.8, r0 - 4.6 ], [ xf + 4, r0 - 4.6 ], [ xf + 4, mid - q ] ] : [ [ xt - 2.8, r1 + 8.2 ] ] ) );
+		for ( let k = lv.length - 1; k > 0; k -- ) down.push( [ xt - 2.8, r1 + 8.2 ], [ xt - 2.8, mid + q ], [ xf + 3.6, mid + q ], [ xf + 3.6, r1 + 8.2 ] );
+		down.push( [ xf + 4, ( out[ 2 ] + out[ 3 ] ) / 2 ], [ x1 + 6, ( out[ 2 ] + out[ 3 ] ) / 2 ] );
+		return { stack: true, flats, ramps, outline, hole, up, down };
 
 	}
 
@@ -528,6 +548,25 @@ export class Malls {
 			}
 
 			return s;
+
+		};
+
+		// In a house with a ramp through its middle (stackPlan) a floor's and a ramp's slope are their own. world.groundNormal takes the heights 1 m either
+		// side: beside the ramp's edge one of them was a floor three metres down, the wheel stood on a slope that is not there and the car hopped 0.2 m
+		// (scripts/ulemiste/drive.py, 26 Dec 2026; teletorn.js and cruise.js do the same)
+		const normal = W.groundNormal && W.groundNormal.bind( W ), stacks = me.sites.filter( S => S.d.garages.some( g => g.ramp ) );
+		if ( normal ) W.groundNormal = ( x, z, yRef, out = new THREE.Vector3() ) => {
+
+			for ( const S of stacks ) {
+
+				const b = S.bb;
+				if ( yRef === undefined || x < b[ 0 ] || x > b[ 1 ] || z < b[ 2 ] || z > b[ 3 ] ) continue;
+				const y = W.ground( x, z, yRef );
+				for ( const r of S.ramps ) { const v = r.at( x, z ); if ( v === null || Math.abs( v - y ) > 0.01 ) continue; const [ p, q ] = r.pts, l2 = ( q[ 0 ] - p[ 0 ] ) ** 2 + ( q[ 1 ] - p[ 1 ] ) ** 2, k = ( q[ 2 ] - p[ 2 ] ) / l2; return out.set( - ( q[ 0 ] - p[ 0 ] ) * k, 1, - ( q[ 1 ] - p[ 1 ] ) * k ).normalize(); }
+				for ( const f of S.flats ) { const v = f.at( x, z ); if ( v !== null && Math.abs( v - y ) < 0.01 ) return out.set( 0, 1, 0 ); }
+
+			}
+			return normal( x, z, yRef, out );
 
 		};
 
@@ -634,6 +673,9 @@ export class Malls {
 			}
 
 		}
+
+		// the ground inside a car park house with a floor of its own (it lay up to 0.7 m over that floor under Suur-Sõjamäe's edge)
+		for ( const S of this.sites ) for ( const g of S.d.garages ) for ( const [ x0, z0, x1, z1 ] of g.mask || [] ) { const C = []; for ( let x = x0; x < x1; x ++ ) for ( let z = z0; z < z1; z ++ ) C.push( [ x + 0.5, z + 0.5 ] ); this.markCells( C ); }
 
 		if ( this.extra ) this.markCells( this.extra );
 		for ( const key of this.masks.keys() ) this.applyMask( key );
@@ -766,7 +808,9 @@ export class Malls {
 					if ( inside ) { [ ax, az, bx, bz ] = [ bx, bz, ax, az ]; }
 					const nx = ( az - bz ) / L, nz = ( bx - ax ) / L; // outward normal (right of a -> b in x/z with y up)
 					// is the outside another, higher block? then this wall is hidden: only the part above it is drawn
-					const nb = blockAt( mx + nx * 0.6, mz + nz * 0.6 );
+					// (`base`: a part of the house that stands on posts over a street: what is beside it goes down past it to the ground)
+					const nq = blockAt( mx + nx * 0.6, mz + nz * 0.6 ), nb = nq && nq.base !== undefined && ! ( b.base !== undefined && nq.base === b.base ) ? null : nq;
+					if ( b.base !== undefined && nq && Math.abs( nq.y - b.y ) < 0.05 ) continue;
 					const outerTop = nb ? nb.y : null;
 					// a covered floor against a house that rises above it (Kristiine: the old house's higher roofs, the stair cores): a wall
 					// from the floor to the slab, or the floor is open into the neighbour's hollow inside
@@ -775,7 +819,7 @@ export class Malls {
 					if ( outerTop !== null && outerTop >= b.y + 0.3 ) continue;
 					if ( nb && nb.deck && b.deck && ! b.cover && Math.abs( ( nb.cover ?? nb.y ) - b.y ) < 0.3 ) continue; // two decks on one level: no wall between them
 					const g0a = gy( ax, az ) - 0.8, g0b = gy( bx, bz ) - 0.8;
-					const ba = outerTop !== null ? outerTop : g0a, bb = outerTop !== null ? outerTop : g0b;
+					const ba = outerTop !== null ? outerTop : b.base ?? g0a, bb = outerTop !== null ? outerTop : b.base ?? g0b;
 					// a covered car park floor (Kristiine): the solid mass goes up to the floor, above it the parking level is open
 					const top = b.cover ?? b.y, rim = b.cover ? 1.05 : ( b.deck ? PARAPET : ROOF_RIM ), deckish = b.deck || !! b.cover;
 					const openSide = b.cover && outerTop !== null && Math.abs( outerTop - b.cover ) < 0.6 && ( ! d.park || nb.deck ); // the neighbour deck goes on level with the floor
@@ -801,7 +845,7 @@ export class Malls {
 						const gA = gy( x0, z0 ), gB = gy( x1, z1 ), grd = Math.min( gA, gB );
 						let lo = Math.max( y0a, y0b );
 						// ground floor: a glazed front onto a car park or a street, else a dark plinth
-						if ( outerTop === null && yFrom === undefined ) {
+						if ( outerTop === null && yFrom === undefined && b.base === undefined ) {
 
 							const fTop = Math.min( top - 1.4, grd + 4.6 );
 							if ( fr && fTop > grd + 2.6 ) { B.wall( 'front', x0, z0, x1, z1, y0a, y0b, fTop, fTop, 12, s0, grd, true ); lo = fTop; }
@@ -912,6 +956,7 @@ export class Malls {
 			const ownBays = b.bays || b.rows; // rows: the site paints its bays itself (src/kristiine.js)
 			if ( b.bayw ) flat( B, 'deck', b.p, holesT, b.y, () => [ 0.5, 0.1 ] ); // the plain part of the same texture: one tone, one draw
 			else flat( B, b.glass ? 'curt' : b.deck && ! ownBays ? 'deck' : ( b.deck ? 'asph' : 'roof' ), b.p, holesT, b.y, b.deck && ! ownBays ? bayUV : ( x, z ) => [ x / 8, z / 8 ] );
+			if ( b.base !== undefined ) flat( B, 'concIn', b.p, [], b.base, ( x, z ) => [ x / 4, z / 4 ] ); // its underside
 			for ( const q of b.bays || [] ) flat( B, 'deck', q.p, q.h, b.y + 0.02, bayUV );
 			// a deck gets lamp posts along its edge
 			if ( b.deck ) for ( let i = 0; i < b.p.length; i ++ ) {
@@ -942,6 +987,7 @@ export class Malls {
 		// --- a blue P over every car park portal
 		for ( const p of portals ) {
 
+			if ( p.quiet ) continue; // (its sign is on the facade)
 			const mx = ( p.a[ 0 ] + p.b[ 0 ] ) / 2, mz = ( p.a[ 1 ] + p.b[ 1 ] ) / 2, l = Math.hypot( p.b[ 0 ] - p.a[ 0 ], p.b[ 1 ] - p.a[ 1 ] );
 			const ux = ( p.b[ 0 ] - p.a[ 0 ] ) / l, uz = ( p.b[ 1 ] - p.a[ 1 ] ) / l;
 			// out of the building: the side where the ramp is not
@@ -1212,13 +1258,15 @@ export class Malls {
 			const v0 = ex[ t[ 0 ] ], v1 = ex[ t[ 1 ] ], v2 = ex[ t[ 2 ] ];
 			const cr = ( v1.x - v0.x ) * ( v2.y - v0.y ) - ( v1.y - v0.y ) * ( v2.x - v0.x );
 			const [ U, Dn ] = cr > 0 ? [ up, dn ] : [ dn, up ];
-			for ( const k of U ) { const v = ex[ k ]; fl.push( v.x, y, v.y ); fu.push( ( v.x * ux + v.y * uz ) / 2.5, ( - v.x * uz + v.y * ux ) / 16.5 ); }
+			const vm = u.mid ? 1 - 5 / 16.5 - ( - u.mid[ 0 ] * uz + u.mid[ 1 ] * ux ) / 16.5 : 0; // mid: a point on the line between two rows of bays
+			for ( const k of U ) { const v = ex[ k ]; fl.push( v.x, y, v.y ); fu.push( ( v.x * ux + v.y * uz ) / 2.5, vm + ( - v.x * uz + v.y * ux ) / 16.5 ); }
 			for ( const k of Dn ) { const v = ex[ k ]; ce.push( v.x, top, v.y ); cu.push( v.x / 4, v.y / 4 ); }
 
 		}
 
 		B.tris( 'udeck', fl, fu, false );
 		B.tris( 'concIn', ce, cu, false );
+		for ( const [ x0, z0, x1, z1 ] of u.plain || [] ) flat( B, 'udeck', [ [ x0, z0 ], [ x1, z0 ], [ x1, z1 ], [ x0, z1 ] ], [], y + 0.03, () => [ 0.5, 0.1 ] ); // lanes without bays, no columns there either
 		const feet = d.ramps.filter( r => r.kind === 'down' ).map( r => new Ramp( r.pts, r.w + 1.5, 'down' ) );
 		for ( let i = 0; i < P.length; i ++ ) {
 
@@ -1240,7 +1288,7 @@ export class Malls {
 			let near = false;
 			for ( let i = 0; i < P.length && ! near; i ++ ) { const p = P[ i ], q = P[ ( i + 1 ) % P.length ], l = Math.hypot( q[ 0 ] - p[ 0 ], q[ 1 ] - p[ 1 ] ) || 1, t = Math.max( 0, Math.min( 1, ( ( cx - p[ 0 ] ) * ( q[ 0 ] - p[ 0 ] ) + ( cz - p[ 1 ] ) * ( q[ 1 ] - p[ 1 ] ) ) / ( l * l ) ) ); if ( Math.hypot( cx - p[ 0 ] - ( q[ 0 ] - p[ 0 ] ) * t, cz - p[ 1 ] - ( q[ 1 ] - p[ 1 ] ) * t ) < 3 ) near = true; }
 			for ( const r of d.ramps ) if ( r.kind === 'down' ) { const e = r.pts[ r.pts.length - 1 ]; if ( Math.hypot( cx - e[ 0 ], cz - e[ 1 ] ) < 9 ) near = true; }
-			if ( near ) continue;
+			if ( near || ( u.plain || [] ).some( r => cx > r[ 0 ] - 0.5 && cz > r[ 1 ] - 0.5 && cx < r[ 2 ] + 0.5 && cz < r[ 3 ] + 0.5 ) ) continue;
 			B.box( 'concIn', cx, ( y + top ) / 2, cz, 0.6, top - y, 0.6, yaw, true, false );
 			B.box( 'stripe', cx, y + 0.5, cz, 0.62, 0.3, 0.62, yaw, false, false );
 			B.box( 'lamp', cx + uz * 4, top - 0.05, cz - ux * 4, 1.4, 0.08, 0.2, yaw, false );
@@ -1249,7 +1297,91 @@ export class Malls {
 
 	}
 
+	// the house of stackPlan: floors with their bays, the ramp, its roof on the top deck, walls, columns, the stair tower. The outer skin is the facade's
+	buildStack( B, g, gy ) {
+
+		const G = g.plan, lv = g.levels, n = lv.length, [ x0, z0, x1, z1 ] = g.box, [ xf, xt, r0, r1 ] = g.ramp, out = g.out;
+		const rect = ( mat, a, b, c, d, y, uv ) => { if ( c - a > 0.01 && d - b > 0.01 ) B.quad( mat, [ a, y, d ], [ c, y, d ], [ c, y, b ], [ a, y, b ], [ uv( a, d ), uv( c, d ), uv( c, b ), uv( a, b ) ], false ); };
+		const wall = ( a, b, c, d, y0, y1 ) => B.wall( 'concIn', a, b, c, d, y0, y0, y1, y1, 3, 0, null, true );
+		const plain = () => [ 0.5, 0.1 ], h = 0.1, SIDE = 2; // the ramp's side walls begin so far up it: at its foot a car turning in short rode up on their ends
+		const inHole = ( a, b, c, d, H ) => H && a < H[ 2 ] && c > H[ 0 ] && b < H[ 3 ] && d > H[ 1 ];
+		// every floor is one tiling of rectangles: the painted rows (g.rows = [ x0, z0, x1, z1, rows, 'x' | 'z' ]: which way the row runs) and plain asphalt between them
+		const cx = [ x0, x1, xt, xf, out[ 0 ], out[ 1 ] ], cz = [ z0, z1, r0 - h, r1 + h, out[ 2 ], out[ 3 ] ];
+		for ( const r of g.rows ) { cx.push( r[ 0 ], r[ 2 ] ); cz.push( r[ 1 ], r[ 3 ] ); }
+		const uniq = L => [ ...new Set( L.map( v => + v.toFixed( 2 ) ) ) ].sort( ( a, b ) => a - b ), Z = uniq( cz );
+		lv.forEach( ( y, k ) => {
+
+			const mat = k === n - 1 ? 'ldeck' : 'udeck', H = k ? [ xt, r0 - h, xf, r1 + h ] : [ out[ 0 ], out[ 2 ], out[ 1 ], out[ 3 ] ], rows = g.rows.filter( r => ! inHole( ...r, H ) );
+			for ( const r of rows ) {
+
+				const along = r[ 5 ] === 'x' ? ( x, z ) => [ x / 2.5, 1 - ( z - r[ 1 ] ) / ( r[ 3 ] - r[ 1 ] ) * r[ 4 ] * 4.97 / 16.5 ] : ( x, z ) => [ z / 2.5, 1 - ( x - r[ 0 ] ) / ( r[ 2 ] - r[ 0 ] ) * r[ 4 ] * 4.97 / 16.5 ];
+				rect( mat, r[ 0 ], r[ 1 ], r[ 2 ], r[ 3 ], y, along );
+
+			}
+			for ( let j = 0; j + 1 < Z.length; j ++ ) { // the plain rest, joined along x
+
+				const zm = ( Z[ j ] + Z[ j + 1 ] ) / 2, full = [ ...rows, H ].filter( r => zm > r[ 1 ] && zm < r[ 3 ] ).sort( ( a, b ) => a[ 0 ] - b[ 0 ] );
+				let x = x0; for ( const r of full ) { rect( mat, x, Z[ j ], r[ 0 ], Z[ j + 1 ], y, plain ); x = Math.max( x, r[ 2 ] ); }
+				rect( mat, x, Z[ j ], x1, Z[ j + 1 ], y, plain );
+
+			}
+			if ( ! k ) return;
+			// the slab from below, its edge round the ramp, a wall on both sides of the opening
+			for ( const [ a, b, c, d ] of [ [ x0, z0, x1, H[ 1 ] ], [ x0, H[ 3 ], x1, z1 ], [ x0, H[ 1 ], H[ 0 ], H[ 3 ] ], [ H[ 2 ], H[ 1 ], x1, H[ 3 ] ] ] ) B.quad( 'concIn', [ a, y - SLAB, b ], [ c, y - SLAB, b ], [ c, y - SLAB, d ], [ a, y - SLAB, d ], [ [ a / 4, b / 4 ], [ c / 4, b / 4 ], [ c / 4, d / 4 ], [ a / 4, d / 4 ] ], false );
+			for ( const z of [ H[ 1 ], H[ 3 ] ] ) { if ( k === n - 1 ) { wall( H[ 0 ], z, H[ 2 ], z, y - SLAB, y ); continue; } wall( H[ 0 ], z, xf - SIDE, z, y - SLAB, y + 0.95 ); wall( xf - SIDE, z, xf, z, y - SLAB, y ); }
+			for ( const x of [ H[ 0 ], H[ 2 ] ] ) B.wall( 'concIn', x, H[ 1 ], x, H[ 3 ], y - SLAB, y - SLAB, y - 0.02, y - 0.02, 3, 0, null, false );
+			// the parapet all round; to the shops a whole wall
+			const p = y + ( k === n - 1 ? PARAPET : 1.05 );
+			wall( x0, z0, x1, z0, y - SLAB, p ); wall( x1, z0, x1, z1, y - SLAB, p ); wall( x0, z1, x1, z1, y - SLAB, p );
+			wall( x0, z0, x0, z1, y - SLAB, k === n - 1 ? p : lv[ k + 1 ] - SLAB );
+
+		} );
+		// the ground floor's walls, open only at the doors (g.doors = [ z0, z1, top ] in the wall to the street)
+		const y0 = lv[ 0 ] - 1.2, y1 = lv[ 1 ] - SLAB;
+		wall( x0, z0, x1, z0, y0, y1 ); wall( x0, z1, x1, z1, y0, y1 ); wall( x0, z0, x0, z1, y0, y1 );
+		let z = z0; for ( const [ a, b, t ] of g.doors ) { wall( x1, z, x1, a, y0, y1 ); wall( x1, a, x1, b, t, y1 ); z = b; } wall( x1, z, x1, z1, y0, y1 );
+		// over the doorsteps: a strip from the floor onto the street outside and a skirt under it (one saw through under the floor's edge)
+		for ( const [ a, b ] of g.doors ) { const low = Math.abs( a - out[ 2 ] ) < 0.1 ? out[ 4 ] - 0.06 : lv[ 0 ], o = z => Math.min( low, gy( x1 + 0.7, z ) + 0.09 ); B.quad( 'udeck', [ x1, low, b ], [ x1 + 0.7, o( b ), b ], [ x1 + 0.7, o( a ), a ], [ x1, low, a ], [ plain(), plain(), plain(), plain() ], false ); B.wall( 'concIn', x1 + 0.7, a, x1 + 0.7, b, y0, y0, o( a ), o( b ), 3, 0, null, false ); }
+		// the low door's slope
+		{ const [ a, b, c, d, y ] = out, Y = lv[ 0 ]; B.quad( 'udeck', [ a, Y, d ], [ b, y - 0.06, d ], [ b, y - 0.06, c ], [ a, Y, c ], [ plain(), plain(), plain(), plain() ], false ); for ( const s of [ c, d ] ) wall( a, s, b, s, y - 0.3, Y ); }
+		// the ramps, a low wall on each side with a yellow line on it
+		for ( let k = 0; k + 1 < n; k ++ ) {
+
+			const a = lv[ k ], b = lv[ k + 1 ], L = xf - xt;
+			B.quad( 'ramp', [ xf, a, r1 ], [ xf, a, r0 ], [ xt, b, r0 ], [ xt, b, r1 ], [ [ 0, 0 ], [ 1, 0 ], [ 1, L / 4 ], [ 0, L / 4 ] ], false );
+			if ( k ) B.quad( 'concIn', [ xf, a - SLAB, r0 ], [ xf, a - SLAB, r1 ], [ xt, b - SLAB, r1 ], [ xt, b - SLAB, r0 ], [ [ 0, 0 ], [ 2, 0 ], [ 2, L / 4 ], [ 0, L / 4 ] ], false );
+			for ( const [ s, m ] of [ [ r0, 1 ], [ r1, - 1 ] ] ) {
+
+				const xs = xf - SIDE, c = a + ( b - a ) * SIDE / L;
+				B.wall( 'concIn', xs, s, xt, s, k ? c - SLAB : a - 0.3, k ? b - SLAB : a - 0.3, c + 0.9, b + 0.9, 3, 0, null, true );
+				B.wall( 'concIn', xf, s, xs, s, k ? a - SLAB : a - 0.3, k ? c - SLAB : a - 0.3, a, c, 3, 0, null, false );
+				B.solid.push( xs, c + 0.9, s, xt, b + 0.9, s, xt, b + 2, s, xs, c + 0.9, s, xt, b + 2, s, xs, c + 2, s ); // (unseen, higher than it looks: a car that met it aslant climbed it and sat on top)
+				const w = [ [ xs, s + 0.02 * m, c ], [ xt, s + 0.02 * m, b ] ]; if ( m < 0 ) w.reverse();
+				B.wall( 'stripe', w[ 1 ][ 0 ], w[ 1 ][ 1 ], w[ 0 ][ 0 ], w[ 0 ][ 1 ], w[ 1 ][ 2 ] + 0.55, w[ 0 ][ 2 ] + 0.55, w[ 1 ][ 2 ] + 0.75, w[ 0 ][ 2 ] + 0.75, 1, 0, null, false );
+
+			}
+
+		}
+		// under the first ramp nobody can drive: a wall across where it is still too low, and the ramp's roof on the top deck (g.roof = [ y at the top, y at the foot ])
+		wall( xt, r0, xt, r1, lv[ 0 ] - 0.3, lv[ 1 ] - SLAB );
+		const T = lv[ n - 1 ], [ ya, yb ] = g.roof, e = 0.35;
+		for ( const s of [ r0 - h, r1 + h ] ) for ( const f of [ 0, 1 ] ) { const A = [ xt, ya ], C = [ xf, yb ], [ p, q ] = f ? [ A, C ] : [ C, A ]; B.wall( 'clad', p[ 0 ], s, q[ 0 ], s, T, T, p[ 1 ], q[ 1 ], 6, 0, T, ! f ); } // (hard: the opening's guard on the top deck)
+		for ( const f of [ 0, 1 ] ) B.wall( 'clad', xf, f ? r0 - h : r1 + h, xf, f ? r1 + h : r0 - h, T, T, yb, yb, 6, 0, T, ! f );
+		{ const K = [ [ xt - e, ya, r0 - e ], [ xt - e, ya, r1 + e ], [ xf + e, yb, r1 + e ], [ xf + e, yb, r0 - e ] ], up = K.map( p => [ p[ 0 ], p[ 1 ] + 0.2, p[ 2 ] ] ), uv = [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ], [ 0, 1 ] ];
+			B.quad( 'band', ...up, uv, false ); B.quad( 'concIn', ...K, uv, false );
+			for ( let i = 0; i < 4; i ++ ) { const a = K[ i ], b = K[ ( i + 1 ) % 4 ]; B.quad( 'band', a, b, up[ ( i + 1 ) % 4 ], up[ i ], uv, false ); } }
+		// columns from the floor to the top slab, clear of the lanes
+		for ( const [ x, z ] of g.cols ) B.box( 'concIn', x, ( lv[ 0 ] + T - SLAB ) / 2, z, 0.5, T - SLAB - lv[ 0 ], 0.5, 0, true, false );
+		// lamps under the slabs along the lanes, posts on the top deck
+		for ( let k = 1; k < n; k ++ ) for ( const [ x, z ] of g.lamps ) B.box( 'lamp', x, lv[ k ] - SLAB - 0.05, z, 1.6, 0.08, 0.22, 0, false );
+		for ( const [ x, z ] of g.posts ) { B.box( 'band', x, T + 3, z, 0.16, 6, 0.16 ); B.box( 'lamp', x, T + 6, z, 0.9, 0.12, 0.35, 0, false ); }
+		const [ a, b, c, d, t ] = g.tower; B.box( 'clad', ( a + c ) / 2, ( y0 + t ) / 2, ( b + d ) / 2, c - a, t - y0, d - b, 0, true );
+
+	}
+
 	buildGarage( B, g, gy, st ) {
+
+		if ( g.plan.stack ) return this.buildStack( B, g, gy );
 
 		const G = g.plan, lv = g.levels, L = g.len, Wd = g.wid, P = G.P, yaw = yawFor( g.u[ 0 ], g.u[ 1 ] );
 		const corners = [ [ 0, 0 ], [ L, 0 ], [ L, Wd ], [ 0, Wd ] ];

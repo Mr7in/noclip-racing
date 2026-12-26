@@ -28,3 +28,23 @@ paths:
   canopy's edge down as a wall, 16 m in front of the glass. `PHOTO_CUTS` (malls.js, used by facades.js) now takes the photo walls off every
   centre with a facade, 1.5 m wider than the blocks' cuts, plus `photoCut` (canopy, back notch, garage's south side).
 - The tower's west side was open: a wall is drawn down to what stands beside the middle of its edge. build.py breaks every edge where a neighbour touches it.
+
+## The car park house, the way down, the east and south sides built again (26 Dec 2026)
+- Martin: "the car park house is built all wrong, one drives through its walls; front and railway side are right, the airport side and the Jazz side are not; the house stands on
+  the road in places; the way in is beside the wash before the roundabout; the way down is in the wrong place; the ramps are in the wrong place and the wrong way round."
+- **Sources** (all of it measured): OSM's indoor ways and kerb areas (712524996 .. 712526570, 1028778852: doors, lanes, which way each goes), the 1 m lidar's surface (the ramp's roof on the top
+  deck, the stair tower) and bare ground (the open ramp's floor, 39.7 -> 38.25), the 10 cm photo (rows of bays; leans 5 m north at deck height), elevations of the photo model for every wall and name
+  (`scripts/landmarks/elev.py`: heading 90 = seen from the east). Names only of tenants on ulemiste.ee that day.
+- **House**: `garages[0]` with `ramp` = `stackPlan` / `buildStack` in malls.js: one two-way ramp in the middle, foot to the street (x 3157.6), top at x 3121.3, the same on every level;
+  up on the right lane, round the north side, up again; down the other lane, round the south side. In and out side by side at z 1547.4..1555.6, a low way out at z 1566.9..1571.3.
+  It ends at z 1582.9 (it had been 7 m too long). Outer walls solid from the ground. The old scissor plan (`garagePlan`) has no user left.
+- **Way down**: open ramp from the roundabout with a bend (`ulemiste` in src/garage-ramps.json, `through`: its end is open), on inside the house as the `down` ramp to x 3187.
+  `own` rows there only cut the map's streets, junction patches and props out (the house's inside, the hall over the ramp).
+- **Over the road**: a block with `base` stands on posts (the restaurants' end over the loading street, the offices over the loading bays). What is beside it goes down to the ground.
+- `W.groundNormal` in malls.js: in a house of this kind floor and ramp give their own slope. The world's way (heights 1 m either side) looked over the ramp's edge and threw the car up 0.2 m.
+- The ramp's side walls are solid higher than they look and begin 2 m up: a car climbed them.
+- No entry: sign and line of the low door stand in the wall (public/roadsigns.json, roadbans.json; both generators know the house).
+- **Checks**: `node scripts/malls/drive-check.mjs` (every wall closed but the doors, both lanes of the bend, under the restaurants); `python3 scripts/ulemiste/drive.py` (the real car: street -> top deck -> out,
+  down and up, the loading street, then 80 places of the outer wall at 54 and 160 km/h). Draws +3 at the centre, triangles +0.1 % (tiers 0 and 4).
+- **Guesses**: columns, lamps, the look of the doors to the shops, the underground floor's level (35.6) and its ceiling, words on the yellow board (it is there, its lettering cannot be read),
+  the stair under the restaurants. Left out: two names on the restaurants' end and one on the east wall that are on no list today, the crest, bays' slant, parked cars inside.

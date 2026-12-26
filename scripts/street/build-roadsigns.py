@@ -62,6 +62,7 @@ def place( x, z, hx, hz, oneway, typ, out ):
 	off = hw + 1.0
 	sx, sz = px + rx_ * off, pz + rz_ * off
 	if not play.contains( Point( sx, sz ) ): return
+	if 3109 < sx < 3171.6 and 1513 < sz < 1583: return # inside Ülemiste's car park house (OSM maps its lanes)
 	yaw = math.atan2( - hx, - hz ) # the face looks back along the road, at the cars that come
 	out.append( [ round( sx, 2 ), round( sz, 2 ), round( yaw, 3 ), typ ] )
 out = []; wayAt = {}

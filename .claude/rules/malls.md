@@ -29,8 +29,8 @@ paths:
   closest()/raycast() know walls, parapets and columns, roads.ceiling() the slab over the car (camera).
 - Car parks: roof decks with a ramp measured along the mapped ramp (Kristiine 18.6 + a roof ramp to the 21.8 deck, Rocca al Mare 18.8;
   the ramp's foot is the lidar grade carried back to the ground, no stretch over 14 %, the top turns onto the deck, the terrace gets a
-  slot where the ramp still climbs inside the outline); Ülemiste's multi-storey car park as a scissor-ramp garage on its outline (top
-  deck 54.4 m measured, 4 levels); underground car parks (Mustika, Ülemiste) through a portal in the wall and a ramp down inside the
+  slot where the ramp still climbs inside the outline); Ülemiste's multi-storey car park (since 26 Dec 2026 with its real
+  ramp, places/ulemiste.md; top deck 54.4 m measured, 4 levels); underground car parks (Mustika, Ülemiste) through a portal in the wall and a ramp down inside the
   building, the ground over the ramp hidden with the world's ground mask (joined with the streets' own mask in `applyMask`).
 - `node scripts/malls/drive-check.mjs` (in npm test) drives every ramp up and down and the garage to its top deck on the ground hook:
   no step over 0.25 m. Run it after every rebuild of malls-data.json.

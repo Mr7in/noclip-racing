@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { PITS, pitAt, along, floorAt, outside } from './pits.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { PITS as ALL, pitAt as anyPit, along, floorAt, outside } from './pits.js';
 import { staggerAdds } from './reveal.js';
 
 // Sunk ramps into underground garages (map health find -3267,4583, 18 Dec 2026): a concrete floor going down between two walls to
 // a pointed end. The list is src/garage-ramps.json, the geometry src/pits.js. Here: the floor (world.ground / surface), the walls with a coping and
 // a railing (solid), the three vent shafts on the edge, and the strip of the world's own ground between the cut's edge and the
 // 1 m cells of the ground that are masked away.
+const PITS = ALL.filter( P => ! P.own ), pitAt = ( x, z ) => { const P = anyPit( x, z ); return P && ! P.own ? P : null; }; // (`own`: floor and walls are another module's)
 const NEAR = 500, SHOW = 900, EASE = 4; // EASE: the floor leaves the ground at the mouth over so many metres
 const RAIL = 1.05, COPE = 0.3;
 
@@ -20,9 +22,11 @@ export class GarageRamps {
 		this.items = PITS.map( P => {
 
 			const group = staggerAdds( new THREE.Group() ); group.visible = false; scene.add( group );
-			return { P, c: centre( P ), group, state: 0, bvh: null, box: null, mesh: null };
+			return { P, c: centre( P ), group, state: 0, bvh: null, box: null, mesh: null, made: [] };
 
 		} );
+		// the pieces of one curved ramp are drawn as one: with a group each, Ülemiste's four cost ten draws more (26 Dec 2026)
+		let head = null; for ( const it of this.items ) { if ( ! it.P.cont ) head = it; it.head = head; ( head.chain || ( head.chain = [] ) ).push( it ); }
 		this.hook();
 
 	}
@@ -238,13 +242,16 @@ export class GarageRamps {
 		if ( P.vents ) for ( const [ i, j, k ] of [ [ 2, 1, 1 ], [ 4, 0, 4 ] ] ) { const a = q[ i ], b = q[ j ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), s = 6.5 / l; vent( a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * s, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * s, [ P.e[ k ][ 2 ], P.e[ k ][ 3 ] ] ); }
 
 		const geo = ( p, c ) => { const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.Float32BufferAttribute( p, 3 ) ); if ( c ) g.setAttribute( 'color', new THREE.Float32BufferAttribute( c, 3 ) ); g.computeVertexNormals(); return g; };
-		for ( const [ key, S ] of strips ) if ( S.length ) { const me = new THREE.Mesh( geo( S ), W.groundMat( key ) ); me.receiveShadow = true; it.group.add( me ); }
+		for ( const [ key, S ] of strips ) if ( S.length ) { const me = new THREE.Mesh( geo( S ), W.groundMat( key ) ); me.receiveShadow = true; it.made.push( [ key, me ] ); }
 		const M = e => new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.94, metalness: 0, side: THREE.DoubleSide, emissive: e } );
 		this.mats = this.mats || [ M( 0x1c1b19 ), M( 0x4c4a45 ) ];
-		[ [ pos, col ], [ wall, wcol ] ].forEach( ( [ p, c ], k ) => { const me = new THREE.Mesh( geo( p, c ), this.mats[ k ] ); me.castShadow = me.receiveShadow = true; it.group.add( me ); } );
+		[ [ pos, col ], [ wall, wcol ] ].forEach( ( [ p, c ], k ) => { const me = new THREE.Mesh( geo( p, c ), this.mats[ k ] ); me.castShadow = me.receiveShadow = true; it.made.push( [ k, me ] ); } );
 		const g = geo( solid ); it.bvh = new MeshBVH( g ); g.boundsTree = it.bvh; g.computeBoundingBox(); it.box = g.boundingBox;
 		it.mesh = new THREE.Mesh( g, new THREE.MeshBasicMaterial( { side: THREE.DoubleSide } ) ); it.mesh.updateMatrixWorld();
 		it.state = 2;
+		const H = it.head; if ( H.chain.some( q => q.state !== 2 ) ) return;
+		const by = new Map(); for ( const q of H.chain ) { for ( const [ k, m ] of q.made ) ( by.get( k ) || by.set( k, [] ).get( k ) ).push( m ); q.made = []; }
+		for ( const L of by.values() ) { const m = L[ 0 ]; if ( L.length > 1 ) m.geometry = mergeGeometries( L.map( q => q.geometry ) ); H.group.add( m ); }
 
 	}
 

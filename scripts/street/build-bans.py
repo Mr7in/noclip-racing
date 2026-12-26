@@ -110,6 +110,9 @@ for w in W:
 		if not L or L[ 3 ] != ( -1 if end else 1 ): rule[ 'our street is not one-way there', k ] += 1; continue
 		stand( L, k ); done.append( ( k, *L[ :2 ], h ) ); rule[ 'by the rule', k ] += 1
 		if end: ban( L, h, 0 ); 
+# Ülemiste's car park house: OSM's indoor lanes; the sign and the line stand at the lower door in the wall instead (26 Dec 2026)
+HOUSE = lambda s: 3109 < s[ 0 ] < 3171.6 and 1513 < s[ 1 ] < 1583
+signs = [ s for s in signs if not HOUSE( s ) ] + [ [ 3172.6, 1566.1, -1.571, 3 ] ]; bans = [ b for b in bans if not HOUSE( b ) ] + [ [ 3170.6, 1566.9, 3170.6, 1571.3, 90, 0 ] ]
 R = json.load( open( 'public/roadsigns.json' ) ); Z = R[ 'liiklusmargid' ]; Z[ 'tsign' ] = [ s for s in Z[ 'tsign' ] if s[ 3 ] < 3 ] + signs
 json.dump( R, open( 'public/roadsigns.json', 'w' ), ensure_ascii = False, separators = ( ',', ':' ) ); json.dump( dict( bans = bans ), open( 'public/roadbans.json', 'w' ), separators = ( ',', ':' ) )
 print( dict( why ) ); print( dict( rule ) ); print( len( signs ), 'signs', collections.Counter( s[ 3 ] for s in signs ), len( bans ), 'forbidden ways', os.path.getsize( 'public/roadsigns.json' ), 'bytes' )

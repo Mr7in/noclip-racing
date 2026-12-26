@@ -3,7 +3,8 @@
 // `y` = the floor along its axis from the mouth (metres, height; 1 m lidar). Geometry only, used by roads.js, parked.js and
 // garage-ramps.js (which lays the floor, the walls and the edge).
 // A curved ramp: `l` and `r` = its two walls from the mouth down (as many points each) and `h` = the floor at each pair of points. It becomes one
-// four-cornered piece between every two pairs (each convex), joined open end to open end (`next`, `cont`).
+// four-cornered piece between every two pairs (each convex), joined open end to open end (`next`, `cont`). `through`: its last end is open, the
+// ramp goes on inside a house (malls.js). `own`: only cut out of the map's surfaces, ways and props; floor and walls are another module's (Ülemiste's car park house).
 import LIST from './garage-ramps.json';
 
 const pieces = r => {
@@ -13,7 +14,7 @@ const pieces = r => {
 	for ( let k = 0, s = 0; k + 1 < n; k ++ ) {
 
 		const a = mid( k ), b = mid( k + 1 ), s1 = s + Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ), last = k + 2 === n;
-		R.push( { id: r.id + k, p: [ ...at( r.l, k ), ...at( r.r, k ), ...at( r.r, k + 1 ), ...at( r.l, k + 1 ) ], y: [ s, r.h[ k ], s1, r.h[ k + 1 ] ], bare: r.bare, door: last ? r.door : 0, cont: k > 0, next: ! last, drop: k ? null : r.drop, curve: true } );
+		R.push( { id: r.id + k, p: [ ...at( r.l, k ), ...at( r.r, k ), ...at( r.r, k + 1 ), ...at( r.l, k + 1 ) ], y: [ s, r.h[ k ], s1, r.h[ k + 1 ] ], bare: r.bare, door: last ? r.door : 0, cont: k > 0, next: ! last || !! r.through, drop: k ? null : r.drop, curve: true } );
 		s = s1;
 
 	}
@@ -30,7 +31,7 @@ export const PITS = LIST.flatMap( pieces ).map( r => {
 	const e = q.map( ( u, i ) => { const v = q[ ( i + 1 ) % q.length ], dx = v[ 0 ] - u[ 0 ], dz = v[ 1 ] - u[ 1 ], l = Math.hypot( dx, dz ); return [ u[ 0 ], u[ 1 ], sg * dz / l, - sg * dx / l ]; } );
 	const mx = ( q[ 0 ][ 0 ] + q[ 1 ][ 0 ] ) / 2, mz = ( q[ 0 ][ 1 ] + q[ 1 ][ 1 ] ) / 2, n = q.length;
 	let ux = ( q[ 2 ][ 0 ] + q[ n - 1 ][ 0 ] ) / 2 - mx, uz = ( q[ 2 ][ 1 ] + q[ n - 1 ][ 1 ] ) / 2 - mz; const l = Math.hypot( ux, uz ); ux /= l; uz /= l;
-	return { id: r.id, q, e, y: r.y, vents: r.vents, door: r.door, bare: r.bare, flat: r.flat, drop: r.drop, open: r.open, cont: r.cont, next: r.next, curve: r.curve, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
+	return { id: r.id, q, e, y: r.y, vents: r.vents, own: r.own, door: r.door, bare: r.bare, flat: r.flat, drop: r.drop, open: r.open, cont: r.cont, next: r.next, curve: r.curve, mx, mz, ux, uz, x0: Math.min( ...q.map( v => v[ 0 ] ) ), x1: Math.max( ...q.map( v => v[ 0 ] ) ), z0: Math.min( ...q.map( v => v[ 1 ] ) ), z1: Math.max( ...q.map( v => v[ 1 ] ) ) };
 
 } );
 
@@ -150,6 +151,7 @@ export function dropWays( d ) {
 	if ( d.w ) d.w = d.w.map( w => w[ 4 ] || ! bb( w[ 7 ] ) ? w : inn( w[ 7 ] ) ? null : cut( w ) ).filter( w => w );
 	if ( d.rw ) { const r = []; for ( let k = 0; k < d.rw.length; k += 8 ) if ( ! pitAt( ( d.rw[ k ] + d.rw[ k + 3 ] ) / 2, ( d.rw[ k + 1 ] + d.rw[ k + 4 ] ) / 2, 2.5 ) ) for ( let e = 0; e < 8; e ++ ) r.push( d.rw[ k + e ] ); d.rw = r; } // (the cut has its own walls)
 	for ( const K of [ 'j', 'jc' ] ) if ( d[ K ] ) { const A = d[ K ], r = []; for ( let k = 0; k < A.length; k += 5 ) if ( ! pitAt( A[ k ], A[ k + 1 ], 1.5 ) ) for ( let e = 0; e < 5; e ++ ) r.push( A[ k + e ] ); d[ K ] = r; } // the round ends of those ways
+	if ( d.jp ) d.jp = d.jp.filter( h => { let x = 0, z = 0; const n = ( h.length - 1 ) / 2; for ( let k = 1; k < h.length; k += 2 ) { x += h[ k ] / n; z += h[ k + 1 ] / n; } return ! pitAt( x, z ); } ); // junction patches of ways inside a house (Ülemiste's car park house, 26 Dec 2026)
 	if ( d.g ) {
 
 		const g = [], gi = d.gi ? [] : null, gn = d.gn ? [] : null; // (the ways' numbers run beside the list)

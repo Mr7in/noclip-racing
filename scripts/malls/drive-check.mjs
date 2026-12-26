@@ -62,6 +62,13 @@ for ( const S of M.sites ) {
 
 	for ( const g of S.d.garages ) {
 
+		if ( g.plan.stack ) { // (Ülemiste: one two-way ramp over itself; in by one door, out by the lower one)
+
+			const lv = g.levels, top = lv[ lv.length - 1 ] + 0.06, G = g.plan;
+			drive( `${S.d.id} garage to the top deck`, G.up, lv[ 0 ], top, lv[ 0 ] ); drive( `${S.d.id} garage down and out`, G.down, g.out[ 4 ], g.out[ 4 ], top );
+			continue;
+
+		}
 		const G = g.plan, P = G.P, lv = g.levels, path = [];
 		// in at the ground beside strip A, up every ramp, a U-turn at each end on the level
 		path.push( P( G.a0 - 10, G.cA + G.sw / 2 ) );
@@ -189,6 +196,21 @@ for ( const S of M.sites ) {
 			}
 			const bad = open.length > 2 || seen.size < 40000; if ( bad ) fails ++;
 			console.log( `${bad ? 'FAIL' : 'ok  '} ${S.d.id} edges without a wall: ${open.length} of ${seen.size} places reached${open.length ? ', first at ' + open[ 0 ] : ''}` );
+
+		}
+
+		for ( const g of S.d.garages ) if ( g.plan.stack ) {
+
+			walls( S, g.plan.up, `${S.d.id} garage up`, g.levels[ 0 ] ); walls( S, g.plan.down, `${S.d.id} garage down and out`, g.levels[ g.levels.length - 1 ] + 0.06 );
+			// the open ramp round its bend, both lanes (Martin, 26 Dec 2026: the way in stood in the wrong place), and the walls that must stop a car
+			for ( const [ name, L ] of [ [ 'in', [ [ 3213.3, 1583 ], [ 3213.3, 1595 ], [ 3213, 1600 ], [ 3211.2, 1602.3 ], [ 3208.4, 1602.8 ], [ 3190, 1602.8 ], [ 3180, 1603 ] ] ], [ 'out', [ [ 3180, 1606 ], [ 3190, 1606.3 ], [ 3207, 1606.2 ], [ 3212.5, 1605.6 ], [ 3216, 1602 ], [ 3217, 1597 ], [ 3217, 1583 ] ] ] ] ) walls( S, L, `ulemiste underground ${name}`, name === 'in' ? 39.7 : 35.6 );
+			walls( S, [ [ 3214, 1712 ], [ 3213.5, 1692 ], [ 3213, 1670 ], [ 3214, 1650 ] ], 'ulemiste under the restaurants', 40.5 );
+			const closed = ( x, z, y ) => { P.set( x, y + 0.6, z ); const h = S.bvh.closestPointToPoint( P, tmp, 0, 0.62 ); return h && h.distance < 0.62; }, open = [];
+			const [ x0, z0, x1, z1 ] = g.box, door = z => g.doors.some( d => z > d[ 0 ] - 0.7 && z < d[ 1 ] + 0.7 );
+			for ( let x = x0 + 1; x < x1; x += 0.5 ) for ( const z of [ z0, z1 ] ) if ( ! closed( x, z, W2.ground( x, z ) ) ) open.push( [ x, z ] );
+			for ( let z = z0 + 1; z < z1; z += 0.5 ) for ( const x of [ x0, x1 ] ) if ( ! ( x === x1 && door( z ) ) && ! closed( x, z, W2.ground( x, z ) ) ) open.push( [ x, z ] );
+			if ( open.length ) fails ++;
+			console.log( open.length ? `FAIL ulemiste garage walls: a car gets through at ${open.slice( 0, 5 ).join( ' | ' )} (${open.length})` : 'ok   ulemiste garage walls: closed but for its doors' );
 
 		}
 

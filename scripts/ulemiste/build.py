@@ -2,8 +2,10 @@
 # -> src/ulemiste-data.json, one site of src/malls.js in place of the lidar-cut one of malls-data.json.
 #   python3 scripts/ulemiste/build.py            (needs: pip install shapely)
 # The outline is OSM's (it agrees with the photo within half a metre); heights off the 1 m lidar (`ndsm_abs_1m_geotiff`, 587544 / 587545).
-# The masses are clean boxes here: 29 lidar terraces with 360 corners -> 20 boxes. The car park house, the way down and the
-# underground floor are the ones of 5 Dec 2026, unchanged.
+# The masses are clean boxes here: 29 lidar terraces with 360 corners -> 20 boxes.
+# 26 Dec 2026 (Martin: "the car park house is built all wrong, one drives through the walls, the house stands on the road"): the car park house, both ways into
+# the underground floor and the house's east and north-east side measured again. Doors, lanes and ramps: OSM's indoor ways (712524996 .. 712526570, 1028778852);
+# the ramp's roof, the stair tower, the outdoor ramp's floor: 1 m lidar (surface and bare ground); walls: elevations of the photo model (scripts/landmarks/elev.py).
 import json, math, os, sys
 from shapely.geometry import Polygon, Point
 sys.path.insert( 0, os.path.dirname( os.path.abspath( __file__ ) ) )
@@ -37,8 +39,13 @@ block( 56.67, [ [ 3139.0, 1599.5 ], [ 3198.9, 1599.5 ], [ 3198.9, 1594.4 ], [ 32
 block( 58.17, R( 3156.0, 1627.0, 3182.0, 1659.0 ), mat = 'dark' )
 block( 54.8, [ [ 3146.5, 1675.5 ], [ 3208.0, 1675.5 ], [ 3208.0, 1692.4 ], [ 3195.0, 1692.4 ], [ 3195.0, 1708.0 ], [ 3146.5, 1708.0 ] ] )
 block( 52.89, R( 3139.0, 1675.5, 3146.5, 1708.0 ) )
-block( 51.75, R( 3208.0, 1657.8, 3229.0, 1690.7 ) )
-block( 49.73, [ [ 3108.2, 1590.7 ], [ 3190.4, 1590.7 ], [ 3190.4, 1586.0 ], [ 3195.4, 1586.0 ], [ 3195.4, 1599.5 ], [ 3108.2, 1599.5 ] ] )
+# the restaurants' end stands on posts over the loading street (underside 44.9); only its stair comes down to the ground
+block( 51.75, R( 3208.0, 1657.6, 3229.2, 1692.2 ), base = 44.9 ); block( 44.6, R( 3223.6, 1660.8, 3229.0, 1667.3 ) )
+# between the car park house and the shops: offices over the loading bays (underside 44.0, open to the yard), the wall 5 m behind
+block( 49.73, [ [ 3108.2, 1582.9 ], [ 3171.6, 1582.9 ], [ 3171.6, 1590.5 ], [ 3190.4, 1590.5 ], [ 3190.4, 1585.2 ], [ 3195.4, 1585.2 ], [ 3195.4, 1599.5 ], [ 3108.2, 1599.5 ] ] )
+block( 49.73, R( 3171.6, 1585.2, 3190.4, 1590.5 ), base = 44.0 )
+# the plant house south of the way down (a roof over the way itself was a mistake of 22 Dec: that way is open to the sky)
+block( 48.5, R( 3208.0, 1608.4, 3221.2, 1619.6 ) )
 
 # the runs of white perforated sheet, each edge with its outward side
 P = Polygon( MAIN )
@@ -74,10 +81,28 @@ for b in blocks:
 			if t - last > 0.8: q.append( [ round( a[ k ] + ( e[ k ] - a[ k ] ) * t / l, 2 ) for k in ( 0, 1 ) ] ); last = t
 	b[ 'p' ] = q; b[ 'f' ] = [ 0 ] * len( q )
 
+# ---- the car park house ----
+X0, Z0, X1, Z1 = 3109.0, 1513.3, 3171.6, 1582.9
+RF, RT, R0, R1 = 3157.6, 3121.3, 1547.3, 1555.3   # the ramp: foot, top, its two sides
+EAST = 3166.2                                      # the stair tower's west wall, the bays along the street
+house = dict( box = [ X0, Z0, X1, Z1 ], levels = [ 40.3, 43.8, 47.34, 50.87, 54.4 ], ramp = [ RF, RT, R0, R1 ], roof = [ 57.25, 56.1 ], tower = [ EAST, 1556.0, X1 + 0.2, 1563.3, 58.2 ],
+	doors = [ [ 1547.4, 1555.6, 43.3 ], [ 1566.9, 1571.3, 43.0 ] ], out = [ 3164.0, X1, 1566.9, 1571.3, 39.98 ], mask = [ [ 3109, 1513, 3172, 1535 ], [ 3109, 1535, 3171, 1583 ] ],
+	# painted rows (April 2023 photo, moved 5 m south for its lean): along Suur-Soejamae, two back to back, beside the ramp, one, along the shops; along both ends
+	rows = [ [ X0, Z0, X1, 1518.6, 1, 'x' ], [ 3121.3, 1526.0, 3157.6, 1537.0, 2, 'x' ], [ 3121.3, 1555.6, 3157.6, 1560.6, 1, 'x' ], [ 3121.3, 1567.2, 3157.6, 1572.4, 1, 'x' ], [ X0, 1577.6, X1, Z1, 1, 'x' ],
+		[ X0, 1521.0, 3114.3, 1576.0, 1, 'z' ], [ EAST, 1521.0, X1, 1545.0, 1, 'z' ] ],
+	cols = [ [ x, z ] for z in ( 1518.8, 1531.5 ) for x in ( 3109.5, 3121.6, 3130.6, 3139.5, 3148.5, 3157.3, 3171.1 ) if not ( z > 1530 and x in ( 3109.5, 3171.1 ) ) ] + [ [ x, z ] for z in ( 1546.6, 1556.0 ) for x in ( 3114.6, 3130.6, 3139.5, 3148.5, 3165.7 ) ]
+		+ [ [ x, z ] for z in ( 1567.0, 1577.4 ) for x in ( 3121.6, 3130.6, 3139.5, 3148.5, 3157.3 ) ] + [ [ 3114.6, 1531.5 ], [ 3165.9, 1531.5 ], [ 3114.6, 1567.0 ], [ 3114.6, 1577.4 ], [ 3165.9, 1577.4 ] ],
+	lamps = [ [ x, z ] for z in ( 1522.3, 1542.3, 1563.9, 1575.0 ) for x in ( 3127, 3139, 3151 ) ] + [ [ 3118, 1532 ], [ 3118, 1551 ], [ 3162, 1532 ], [ 3162, 1551 ] ],
+	posts = [ [ x, z ] for z in ( 1514.2, 1582.0 ) for x in ( 3118, 3132, 3146, 3160 ) ] + [ [ x, 1546.8 ] for x in ( 3126, 3140, 3154 ) ] )
+# ---- the underground floor: down beside each other from the roundabout, open to the sky (src/garage-ramps.json `ulemiste`), under the house at x 3208 and on down to 3187
+FLOOR = OLD[ 'under' ][ 0 ][ 'y' ]
+down = dict( kind = 'down', w = 7.2, top = 40.75, pts = [ [ 3208.6, 1604.6, 38.25 ], [ 3187.0, 1604.6, FLOOR + 0.06 ] ] )
+under = dict( y = FLOOR, ceil = OLD[ 'under' ][ 0 ][ 'ceil' ], mid = [ 3162.2, 1650 ], plain = [ [ 3117.2, 1601.0, 3186.9, 1608.6 ] ],
+	p = [ [ 3117, 1707 ], [ 3117, 1600.8 ], [ 3187, 1600.8 ], [ 3187, 1608.4 ], [ 3207.4, 1608.4 ], [ 3207.4, 1690.9 ], [ 3193.9, 1690.9 ], [ 3193.9, 1707 ] ] )
 cut = OLD[ 'cut' ] + [ [ 2959.0, 1680.0, 2974.0, 1680.0, 2974.0, 1713.5, 2959.0, 1713.5 ] ] # (the map's own wall stood out here: a beige house beside the entrance)
 site = dict( id = 'ulemiste', name = OLD[ 'name' ], style = dict( wall = '#eceeed', band = '#e3e5e4', accent = '#b9bec2', glass = '#4f6b83', dark = '#7b8187', plinth = '#a9adad', lift = 0.24 ),
-	frame = dict( u = [ 1, 0 ], v = [ 0, 1 ] ), facade = facade( walls ), blocks = blocks, ramps = OLD[ 'ramps' ], garages = OLD[ 'garages' ], under = OLD[ 'under' ], signs = [],
-	portals = OLD[ 'portals' ], cut = cut, photoCut = [ [ 2956.5, 1612.0, 2966.0, 1612.0, 2990.0, 1674.0, 2990.0, 1681.0, 2946.0, 1688.0, 2943.5, 1684.0 ],
+	frame = dict( u = [ 1, 0 ], v = [ 0, 1 ] ), facade = facade( walls ), blocks = blocks, ramps = [ down ], garages = [ house ], under = [ under ], signs = [],
+	portals = [ dict( a = [ 3208.0, 1608.2 ], b = [ 3208.0, 1601.0 ], y0 = 38.0, y1 = 40.75, quiet = 1 ) ], cut = cut, photoCut = [ [ 2956.5, 1612.0, 2966.0, 1612.0, 2990.0, 1674.0, 2990.0, 1681.0, 2946.0, 1688.0, 2943.5, 1684.0 ],
 		[ 3009.0, 1756.5, 3034.0, 1756.5, 3034.0, 1764.0, 3009.0, 1764.0 ], [ 3172.5, 1584.5, 3191.0, 1584.5, 3191.0, 1592.5, 3172.5, 1592.5 ] ], c = OLD[ 'c' ], r = OLD[ 'r' ] )
 f = HERE + '/../../src/ulemiste-data.json'
 json.dump( dict( sites = [ site ] ), open( f, 'w' ), ensure_ascii = False, separators = ( ',', ':' ) )
