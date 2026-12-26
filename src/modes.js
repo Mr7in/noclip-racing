@@ -811,7 +811,8 @@ export class Game {
 		const r = this.run;
 		if ( ! r ) return false;
 		this.onAch && this.onAch( 'restart' );
-		if ( r.type === 'sprint' ) this.startSprint( this.data.sprints.indexOf( r.S ) );
+		if ( r.type === 'rescue' ) this.rescue.start( r.job );
+		else if ( r.type === 'sprint' ) this.startSprint( this.data.sprints.indexOf( r.S ) );
 		else if ( r.type === 'drift' ) this.startDrift( r.idx );
 		else if ( r.type === 'skijump' ) this.startSkiJump();
 		else if ( r.type === 'fb' ) { if ( r.mp ) return false; this.startFootball(); }
@@ -823,6 +824,7 @@ export class Game {
 
 	stop() {
 
+		const resc = this.run && this.run.type === 'rescue';
 		if ( this.run && this.run.type === 'drag' ) { this.drag.hide(); this.vehicle.onShift = null; this.onBox && this.onBox( false ); }
 		this.run = null; this.hold = false;
 		if ( this.skijump ) this.skijump.setLight( 'off' );
@@ -832,6 +834,7 @@ export class Game {
 		this.setRoute( null );
 		this.el.count.style.display = 'none';
 		this.panel();
+		if ( resc ) this.rescue.end(); // the player's own car comes back
 
 	}
 
@@ -895,7 +898,7 @@ export class Game {
 		if ( ! r ) return false;
 		if ( r.type === 'sprint' ) { this.startSprint( this.data.sprints.indexOf( r.S ) ); return true; }
 		if ( r.type === 'drag' ) { this.startDrag(); return true; }
-		if ( r.type === 'drift' ) return false; // a normal respawn on the street, the clock keeps running
+		if ( r.type === 'drift' || r.type === 'rescue' ) return false; // a normal respawn on the street, the clock keeps running
 		const g = r.gates[ ( r.next + r.gates.length - 1 ) % r.gates.length ];
 		if ( r.T && r.T.tower ) { this.towerBack( r ); return true; }
 		this.goTo( g.x, g.z, g.yaw, !! ( r.T && r.T.deck ), r.T && r.T.deck ? g.y + 0.5 : undefined );
@@ -975,7 +978,7 @@ export class Game {
 			}
 
 			if ( ! this.hold ) r.t += dt;
-			if ( r.type === 'circuit' ) this.circuit( r, dt ); else if ( r.type === 'drift' ) this.driftRun( r, dt ); else if ( r.type === 'skijump' ) this.skiRun( r, dt ); else if ( r.type === 'fb' ) this.fbRun( r, dt ); else this.sprint( r, dt );
+			if ( r.type === 'rescue' ) this.rescue.run( r, dt ); else if ( r.type === 'circuit' ) this.circuit( r, dt ); else if ( r.type === 'drift' ) this.driftRun( r, dt ); else if ( r.type === 'skijump' ) this.skiRun( r, dt ); else if ( r.type === 'fb' ) this.fbRun( r, dt ); else this.sprint( r, dt );
 			if ( r.type === 'skijump' && this.skijump ) this.skijump.setLight( r.state === 'count' && this.hold ? 'red' : r.state === 'done' ? 'off' : 'green' );
 
 		}
@@ -1706,6 +1709,14 @@ export class Game {
 
 			const left = Math.max( 0, r.dur - r.t );
 			e.innerHTML = `<small>${t( 'AUTOJALGPALL' )} | A. Le Coq Arena</small><b>${r.score}</b><i>${fmtTime( left ).replace( /\.\d+$/, '' )} | ${t( 'rekord' )} ${r.best || '-'}</i>${r.out > 3 && r.state === 'run' ? `<em class="dtag">${t( 'TAGASI AREENILE' )} | ${Math.ceil( 15 - r.out )} s</em>` : ''}`;
+			return;
+
+		}
+
+		if ( r.type === 'rescue' ) {
+
+			const d = r.dist === undefined ? '' : r.dist < 1000 ? Math.round( r.dist / 10 ) * 10 + ' m' : ( r.dist / 1000 ).toFixed( 1 ).replace( '.', ',' ) + ' km';
+			e.innerHTML = `<small>${t( r.leg ? 'HAIGLASSE' : r.job.site === 'fire' ? 'PÄÄSTE 112' : 'KIIRABI 112' )} | ${r.leg ? t( r.hosp.name ) : r.name}</small><b>${fmtTime( r.t )}</b><i>${r.state === 'work' ? t( r.job.site === 'fire' ? 'meeskond kustutab' : 'patsient tõstetakse peale' ) : d}${r.pen ? ` | +${r.pen} s` : ''}${r.best ? ` | ${t( 'parim' )} ${fmtTime( r.best.t )}` : ''}</i>`;
 			return;
 
 		}

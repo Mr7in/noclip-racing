@@ -140,6 +140,16 @@ export const VOICES = {
 		base: 0.42, roughIdle: 0.18, rough: 0.08, lope: 45, pulseDeg: 52, pulseMax: 0.0058, floor: 0.23, roar: 0.72, roarF: 680, hiss: 0.25, hissF: 1450,
 		lp0: 260, lpRpm: 135, lpLoad: 780, intake: 0.6, intakeF: 400, intakeQ: 1.1, rasp: 0.18, raspF: 880, overrun: 0.6, pops: 0.5, bangF: 88, crack: 0.8,
 		idleVol: 0.4, gain: 1.12, mech: 0.03, tick: 0.03, tickF: 2600 },
+	// Scania P450 XT (26 Dec 2026): a 12.7 l straight six diesel, 500 rpm at idle and 2100 at the most, so everything is an octave and a half lower than a
+	// car's six: slow, separate knocks at idle, a deep even drone under load, the timing gears' and injectors' clatter, a big lazy turbo that whistles over
+	// it and a wastegate's sigh. A diesel does not bang on a lift: no pops
+	scania: { diesel: true, layout: 'i6', seed: 450, turbo: true, pipes: [ { len: 3.4, fb: - 0.5, damp: 0.5 } ], res: [ [ 48, 1.2, 1.0 ], [ 96, 1.6, 0.75 ], [ 210, 2.2, 0.35 ], [ 620, 2.6, 0.16 ] ],
+		base: 0.3, rough: 0.05, roughIdle: 0.1, pulseDeg: 40, pulseMax: 0.0075, rise: 0.05, noise: 0.3, floor: 0.2, roar: 0.6, roarF: 420, hiss: 0.3, hissF: 1300, lp0: 420, lpRpm: 260, lpLoad: 620,
+		mech: 0.05, tick: 0.07, tickF: 2300, intake: 0.35, intakeF: 260, rasp: 0.1, raspF: 700, overrun: 0.5, pops: 0, whistle: 1.15, whoosh: 1.2, whF: 0.62, spool: 0.75, muffle: 120, bov: 0.6, bovType: 'vta', idleVol: 0.4, gain: 1.3 },
+	// Mercedes Sprinter with the OM642, a 3.0 l V6 diesel: quicker and smoother than the truck, a light clatter, a small quick turbo
+	sprinter: { diesel: true, layout: 'v6', seed: 319, turbo: true, pipes: TWO( 2.8, 2.95 ), res: [ [ 66, 1.3, 0.9 ], [ 140, 1.8, 0.55 ], [ 330, 2.4, 0.25 ], [ 900, 2.8, 0.12 ] ],
+		base: 0.45, rough: 0.05, roughIdle: 0.09, pulseDeg: 42, pulseMax: 0.0055, rise: 0.06, noise: 0.28, floor: 0.2, roar: 0.5, roarF: 560, hiss: 0.28, lp0: 460, lpRpm: 150, lpLoad: 560,
+		mech: 0.05, tick: 0.09, tickF: 2700, intake: 0.22, overrun: 0.4, pops: 0, whistle: 0.9, whoosh: 0.9, whF: 0.95, spool: 0.4, muffle: 180, bov: 0.3, bovType: 'soft', idleVol: 0.5, gain: 1.05 },
 	fiesta: { layout: 'i4', seed: 2017, turbo: true, als: 0.8, pops: 0.65, rasp: 0.45, lp0: 420, lpRpm: 160, lpLoad: 1100, pulseMax: 0.003, whistle: 1.0, whF: 1.2, spool: 0.15,
 		bovType: 'flutter', flutF: 30, bov: 0.9, gain: 1.15, base: 0.42, idleVol: 0.38 },
 	// Rally2: the same 1.6 four behind a smaller restrictor, a little lower and less anti-lag than the Rally1 cars

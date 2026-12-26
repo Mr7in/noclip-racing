@@ -442,5 +442,24 @@
   "cyl": 8,
   "source": "uses the f40 engine; the engine voice is its own",
   "like": "f40"
+ },
+ "scania": {
+  "q": [
+   "scania truck",
+   "fire truck engine",
+   "diesel truck engine"
+  ],
+  "cyl": 6,
+  "source": "no recording used: borrows the inline six; the engine voice is what plays",
+  "like": "m3e36"
+ },
+ "sprinter": {
+  "q": [
+   "mercedes sprinter",
+   "diesel van engine"
+  ],
+  "cyl": 6,
+  "source": "no recording used: borrows the V6; the engine voice is what plays",
+  "like": "zx"
  }
 }

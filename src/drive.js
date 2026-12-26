@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { IDLE, GRIP, DRAG } from './vehicle.js';
+import { tankReset, tankStep, tipRisk } from './tank.js';
 
 // The driving model (Dec 2026; since 5 Dec 2026 the game's only handling model): the car's body and suspension are Jolt's, but the tyres,
 // the driveline, the steering and the driver aids are ours: a brush tyre with a static and a sliding friction value,
@@ -178,8 +179,12 @@ export function driveReset( sim, roll = 0 ) {
 	k.temp = k.temp || [ DM.tStart, DM.tStart, DM.tStart, DM.tStart ]; // (a respawn keeps the tyres' warmth)
 	k.len = [ null, null, null, null ]; k.Tc = 0;
 	sim.clutch = 1; sim.boost = 0;
+	k.tank = tankReset(); k.lv = null; sim.v.tank = sim.v.spec.tall ? k.tank : null;
 
 }
+
+// roll inertia of the body box (jolt-vehicle.js build)
+const Ix0 = spec => { const [ w, h ] = spec.box || [ 0.89, 0.625 ]; return spec.mass / 3 * ( w * w + h * h ) * 1.1; };
 
 // nitro (main.js nitroStep): engine torque x ( 1 + NOS_TQ ) while it flows
 export const NOS_TQ = 0.45;
@@ -331,7 +336,8 @@ export function driveStep( sim, J, dt, inp ) {
 
 	// a donut (arcade): a lot of lock and the throttle at walking pace; rear drive gets a clutch dump and loose rear tyres
 	const AC = ARC ? spec.slide ? { ...( AM.cls[ spec.drive ] || AM.cls.rwd ), ...spec.slide } : AM.cls[ spec.drive ] || AM.cls.rwd : null;
-	const donutK = ARC ? clamp( ( ( AC.dV || 11 ) - sp ) / ( AC.dW || 5 ), 0, 1 ) * clamp( ( Math.abs( inp.steer ) - 0.6 ) / 0.3, 0, 1 ) * clamp( inp.throttle * 2 - 1, 0, 1 ) : 0;
+	// (not in the rescue vehicles: the van's rear wheels spun and it stood still at full lock and throttle)
+	const donutK = ARC && ! spec.tall ? clamp( ( ( AC.dV || 11 ) - sp ) / ( AC.dW || 5 ), 0, 1 ) * clamp( ( Math.abs( inp.steer ) - 0.6 ) / 0.3, 0, 1 ) * clamp( inp.throttle * 2 - 1, 0, 1 ) : 0;
 	const lowK = ARC ? clamp( ( 11 - sp ) / 5, 0, 1 ) * clamp( ( Math.abs( inp.steer ) - 0.6 ) / 0.3, 0, 1 ) : 0; // turning tight round the nose: the front tyres hold in full, the angle is free
 	// ---------- gearbox ----------
 	v.shiftT = Math.max( 0, v.shiftT - dt );
@@ -795,8 +801,30 @@ export function driveStep( sim, J, dt, inp ) {
 
 	}
 
-	// roll: damped, and held past ~11 deg
-	if ( onGround ) {
+	// a tall, heavy vehicle: its real centre of mass is high and the water in its tank moves (tank.js)
+	if ( spec.tall ) {
+
+		const T = spec.tall, V = v.vel, L = k.lv || ( k.lv = [ V.x, V.y, V.z ] );
+		const wx = ( V.x - L[ 0 ] ) / dt, wy = ( V.y - L[ 1 ] ) / dt + 9.81, wz = ( V.z - L[ 2 ] ) / dt;
+		L[ 0 ] = V.x; L[ 1 ] = V.y; L[ 2 ] = V.z;
+		const [ rollT, pitchT ] = tankStep( k.tank, T, dt, wx * left.x + wy * left.y + wz * left.z, wx * up.x + wy * up.y + wz * up.z, wx * fwd.x + wy * fwd.y + wz * fwd.z );
+		k.tank.risk += ( ( onGround ? tipRisk( C[ 0 ].Fz + C[ 2 ].Fz, C[ 1 ].Fz + C[ 3 ].Fz ) : 0 ) - k.tank.risk ) * Math.min( 1, dt * 12 );
+		if ( ! v.rightOn ) {
+
+			const m = spec.mass; t.a.copy( fwd ).multiplyScalar( rollT * m ).addScaledVector( left, pitchT * m );
+			sim.tv.Set( t.a.x, t.a.y, t.a.z ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
+
+		}
+
+	}
+
+	// roll: damped, and held past ~11 deg (a tall vehicle is only damped a little: it may go over)
+	if ( onGround && spec.tall ) {
+
+		const T = - Ix0( spec ) * 1.6 * v.angVel.dot( fwd );
+		sim.tv.Set( fwd.x * T, fwd.y * T, fwd.z * T ); bi.AddTorque( id, sim.tv, J.EActivation_Activate );
+
+	} else if ( onGround ) {
 
 		const roll = Math.asin( clamp( left.y, - 1, 1 ) ), lim = 0.2;
 		const Ix = spec.mass / 12 * ( 1.78 * 1.78 + 1.25 * 1.25 ) * 1.1, rr = v.angVel.dot( fwd );
@@ -843,7 +871,7 @@ export function driveStep( sim, J, dt, inp ) {
 				if ( ax.length() < 0.35 ) ax.copy( fwd ).multiplyScalar( left.y >= 0 ? - 1 : 1 );
 				ax.normalize();
 				const L = spec.axle[ 0 ] - spec.axle[ 1 ] + 1.8;
-				const Ix = m / 12 * ( 1.78 * 1.78 + 1.25 * 1.25 ) * 1.1, Ip = m / 12 * ( L * L + 1.25 * 1.25 ) * 1.1, Iz = Iy0( v );
+				const Ix = Ix0( spec ), Ip = m / 12 * ( L * L + 1.25 * 1.25 ) * 1.1, Iz = Iy0( v );
 				const cf = ax.dot( fwd ), cl = ax.dot( left ), cu = ax.dot( up );
 				const I = Ix * cf * cf + Ip * cl * cl + Iz * cu * cu;
 				const ease = Math.min( 1, v.rightAge / 0.35 ); // no jolt at the start

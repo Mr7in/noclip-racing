@@ -81,9 +81,10 @@ export class JoltSim {
 
 		const zc = ( spec.axle[ 0 ] + spec.axle[ 1 ] ) / 2, l = spec.axle[ 0 ] - spec.axle[ 1 ] + 1.8;
 		// body: a box the size of the car, centre of mass at the body origin
-		const box = new J.BoxShapeSettings( new J.Vec3( 0.89, 0.62, l / 2 ), 0.05 );
-		const moved = new J.RotatedTranslatedShapeSettings( new J.Vec3( 0, 0.25, zc ), new J.Quat( 0, 0, 0, 1 ), box );
-		const shape = new J.OffsetCenterOfMassShapeSettings( new J.Vec3( 0, - 0.25, - zc ), moved ).Create().Get();
+		const [ bw, bh ] = spec.box || [ 0.89, 0.62 ], by = bh - 0.37; // (spec.box: half width and height of a van or a truck, its floor stays where the cars' is)
+		const box = new J.BoxShapeSettings( new J.Vec3( bw, bh, l / 2 ), 0.05 );
+		const moved = new J.RotatedTranslatedShapeSettings( new J.Vec3( 0, by, zc ), new J.Quat( 0, 0, 0, 1 ), box );
+		const shape = new J.OffsetCenterOfMassShapeSettings( new J.Vec3( 0, - by, - zc ), moved ).Create().Get();
 		const b = new J.BodyCreationSettings( shape, new J.RVec3( v.pos.x, v.pos.y, v.pos.z ), new J.Quat( v.quat.x, v.quat.y, v.quat.z, v.quat.w ), J.EMotionType_Dynamic, L_CAR );
 		b.mOverrideMassProperties = J.EOverrideMassProperties_CalculateInertia;
 		b.mMassPropertiesOverride.mMass = spec.mass;

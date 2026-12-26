@@ -80,7 +80,7 @@ for ( const id of ids ) {
 		if ( R( 'third' ) < 0.085 || R( 'third' ) > 0.23 ) fail( `full-load level ${ R( 'third' ) }` );
 		if ( R( 'third' ) < R( 'idle' ) * 2.5 ) fail( 'full load is not clearly louder than idle' );
 		if ( R( 'limiter' ) < R( 'third' ) * 0.55 ) fail( `the limiter goes quiet (${ R( 'limiter' ) } against full load ${ R( 'third' ) })` );
-		if ( spec.turbo && ! ev.some( e => e.startsWith( 'bov' ) ) ) fail( 'a turbo car without a blow-off on the lift' );
+		if ( spec.turbo && ! cfg.diesel && ! ev.some( e => e.startsWith( 'bov' ) ) ) fail( 'a turbo car without a blow-off on the lift' );
 		if ( ! spec.turbo && ev.some( e => e.startsWith( 'bov' ) ) ) fail( 'a blow-off without a turbo' );
 		if ( ( cfg.pops || 0 ) >= 0.3 && ! ev.some( e => e.startsWith( 'pop' ) ) ) fail( 'no bang on any lift or shift' );
 

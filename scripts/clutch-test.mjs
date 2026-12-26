@@ -24,7 +24,7 @@ for ( const s of CAR_SPECS ) {
 	const out = [ [ 'clutch', { clutch: true } ], [ 'brake + throttle', { brake: 1 } ] ];
 	if ( s.drive !== 'awd' ) out.push( [ 'handbrake', { handbrake: true } ] ); // (four-wheel drive: the front wheels keep driving)
 	const r = out.map( ( [ n, h ] ) => [ n, turned( s.id, h ) ] ), go = turned( s.id, {} );
-	const ok = r.every( x => x[ 1 ] < 2 ) && ( s.drive !== 'rwd' || s.wheelie || go > ( s.id === 'vandura' ? 20 : 150 ) ); // and a donut is still one on the tyres alone
+	const ok = r.every( x => x[ 1 ] < 2 ) && ( s.drive !== 'rwd' || s.wheelie || go > ( s.id === 'vandura' || s.tall ? 20 : 150 ) ); // and a donut is still one on the tyres alone
 	console.log( `${ok ? '  ok  ' : '  FAIL'} ${s.id.padEnd( 10 )} full lock, throttle flat, 4 s: ${r.map( x => `${x[ 0 ]} ${x[ 1 ].toFixed( 0 )} deg` ).join( ', ' )}; driving ${go.toFixed( 0 )} deg` );
 	if ( ! ok ) fail ++;
 

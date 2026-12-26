@@ -1,3 +1,4 @@
+import { SITES as RESCUE_SITES } from './rescue-core.js';
 import * as THREE from 'three';
 import { t } from './i18n.js';
 import SJ from './street-jumps.json';
@@ -162,6 +163,8 @@ export class Beacons {
 		if ( G.skijump ) { const P = G.skijump.pillar; ev.push( { kind: 'jump', i: 0, id: 'jump.nomme', name: t( 'Nõmme suusahüppemägi' ), x: P.x, z: P.z, y: null, ids: [] } ); }
 		// car football (src/football.js): a small ring inside A. Le Coq Arena, behind the south goal line
 		if ( G.football ) { const P = G.football.pillar; ev.push( { kind: 'fb', i: 0, id: 'fb.alecoq', name: 'A. Le Coq Arena', x: P.x, z: P.z, y: P.y, ids: [], small: true, act: KINDS.fb.act } ); }
+		// the rescue mode's two homes (src/rescue.js): a small ring in the open bay; stopping in it gives a callout
+		for ( const [ i, Q ] of Object.values( RESCUE_SITES ).entries() ) ev.push( { kind: Q.id, i, id: 'resc.' + Q.id, name: t( Q.name ), x: Q.gate.x, z: Q.gate.z, y: Q.y, ids: [], small: true, act: t( KINDS[ Q.id ].act ) } );
 		// the street jumps (src/street-jumps.json): a ring at the foot of the run-up; the jump counts whenever the crest is driven over
 		SJ.jumps.forEach( ( S, i ) => ev.push( { kind: 'jump', i: i + 1, id: 'jump.street.' + S.id, name: t( S.name ), x: S.start[ 0 ], z: S.start[ 1 ], y: null, ids: [], act: t( 'Kiirenda mäest üles: hüpe harjalt' ) } ) );
 		this.events = ev.map( e => Object.assign( this.pillar( e.kind, false, e.x, e.y ?? 0, e.z, e.small ? 0.42 : 0.78 ), e, { yOk: e.y !== null && e.y !== undefined } ) );

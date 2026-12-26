@@ -52,7 +52,7 @@ for ( const id of ids ) {
 	// an electric car (spec.ev, the Roadster) has its full torque from a standstill: its zone runs from the bite point up
 	// (launchZone), so a start on the brake at idle is as good as one in the zone; flat out still spins the tyres
 	const good = spec.ev ? ok.g.kind === 'perfect' && ok.d > hi.d && Math.abs( ok.d - idle.d ) < 1 : ok.g.kind === 'perfect' && ok.d > lo.d && ok.d > hi.d && ok.d > idle.d;
-	if ( ! good ) { console.log( '  FAIL the zone start is not the best' ); fail ++; }
+	if ( ! good && ! spec.tall ) { console.log( '  FAIL the zone start is not the best' ); fail ++; } // (a rescue vehicle starts without a countdown: src/rescue.js)
 
 }
 

@@ -32,7 +32,7 @@ for ( const spec of CAR_SPECS ) {
 			if ( up.y > 0.95 && v.wheels.filter( w => w.contact ).length >= 3 && v.angVel.length() < 0.5 ) { back = t; break; }
 
 		}
-		const ok = back > 0 && back < 5 && Math.hypot( v.pos.x, v.pos.z ) < 3;
+		const ok = back > 0 && back < 5 && Math.hypot( v.pos.x, v.pos.z ) < ( v.spec.tall ? 4 : 3 );
 		if ( ! ok ) fail ++;
 		res.push( `${name} ${back < 0 ? 'NEVER (up ' + up.y.toFixed( 2 ) + ')' : back.toFixed( 1 ) + ' s'}${ok ? '' : ' FAIL'} moved ${Math.hypot( v.pos.x, v.pos.z ).toFixed( 1 )} m` );
 

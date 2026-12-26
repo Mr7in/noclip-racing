@@ -23,7 +23,7 @@ import { ShopCard } from './shopcard.js';
 import { cloudCheck, cloudFlush } from './cloudsave.js';
 import { initStreak } from './streak.js';
 import { MILES as STREAK_MILES } from './streak-core.js';
-import { setStreakDays, streakFor, UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor, TOWNS, TLN_N, townOfCar, townOfToken, tlnCount, townCount, setTownTokens } from './badges.js';
+import { setStreakDays, streakFor, UNLOCKS, XP_UNLOCKS, levelFor, needFor, isOpen, nextUnlock, DISTRICTS, setNewPlayer, isNewPlayer, setSecretCheck, isHidden, SECRET_CARS, POLT_CARS, setPoltLevel, poltFor, RESCUE_CARS, setRescueDone, rescueFor, TOWNS, TLN_N, townOfCar, townOfToken, tlnCount, townCount, setTownTokens } from './badges.js';
 import { Secrets } from './secret.js';
 import { Ledger, levelFrac, xpFor, titleOf, titleAt, MAX_LEVEL, levelOfV1 } from './xp.js';
 import './menu.css';
@@ -149,6 +149,8 @@ import { CarEnv, REFL } from './carenv.js';
 import { treeFade } from './foliage.js';
 import { FX } from './streetfx.js';
 import { Career, STARTERS } from './career.js';
+import { Rescue } from './rescue.js';
+import { SITES as RESCUE, JOBS as RESCUE_JOBS, boardOf as rescueBoard, hospitalFor } from './rescue-core.js';
 import { LEVELS as POLT_LEVELS } from './courier.js';
 import { kindCSS, kindCol, kindIcon, KINDS, DONE_COL } from './kinds.js';
 import { BeaconLabels } from './beacons.js';
@@ -313,6 +315,7 @@ const xp = new Ledger( store, { gain: ( n, label, kind ) => { xpGain( n, label )
 // secret cars (src/secret.js): what this device has found, read from the store until the Secrets object takes over
 setSecretCheck( id => ( store.get( 'secret1', [] ) || [] ).includes( id ) );
 // Polt's cars (badges.js POLT_CARS) open with the courier level, which the store keeps (career.js poltState)
+setRescueDone( site => ( ( store.get( 'resc', null ) || {} ).n || {} )[ site ] || 0 ); // src/rescue-core.js RescueBook
 setPoltLevel( () => ( store.get( 'polt', null ) || {} ).lvl || 0 );
 // the daily streak's cars (src/streak-core.js) open from the furthest day the account reached; the last answer is kept with the session
 setStreakDays( () => account.user && account.streak ? account.streak.hi : 0 );
@@ -978,13 +981,13 @@ const _up = new THREE.Vector3();
 let carStale = false;
 function syncCar() { if ( carStale || ( car && car.id !== S.car ) ) { carStale = false; makeCar( S.car ); } }
 
-function selectCar( id ) {
+function selectCar( id, lent = false ) { // lent: the rescue mode's vehicle for one callout, not remembered as the player's car
 
-	if ( ! carOpen( id ) ) return; // a locked car is only for looking at (garage)
+	if ( ! lent && ! carOpen( id ) ) return; // a locked car is only for looking at (garage)
 	gview = null;
 	if ( S.car !== id ) track( 'car', id );
 	S.car = id;
-	if ( ! VR_ASK ) store.set( 'car', id );
+	if ( ! VR_ASK && ! lent ) store.set( 'car', id );
 	const spec = tunedSpec( specOf( id ), fittedParts( id ) ); // the fitted parts in the car's data (tuning.js)
 	vehicle.setSpec( spec );
 	vehicle.setAssist( S.aid );
@@ -1258,9 +1261,9 @@ function renderShowroom( dt ) {
 	const c = frameContent( showCam, dt ), H = innerHeight;
 	const fov = c.w < c.h * 1.15 ? 40 : 30;
 	if ( showCam.fov !== fov ) { showCam.fov = fov; showCam.updateProjectionMatrix(); }
-	const tn = Math.tan( fov * Math.PI / 360 ), d = Math.max( 8.6, 2.8 / ( tn * c.w / H ), 1.5 / ( tn * c.h / H ) ), k = d / 8.6;
+	const tn = Math.tan( fov * Math.PI / 360 ), d = Math.max( 8.6, 2.8 / ( tn * c.w / H ), 1.5 / ( tn * c.h / H ) ), big = Math.max( 1, ( ( specOf( viewId() ) || {} ).tall ? CAR_INFO[ viewId() ].size[ 0 ] : 0 ) / 4700 ), k = d / 8.6 * big; // (the fire engine is 8 m long)
 	showCam.position.set( 0, ( 1.55 + showPitch * 8 ) * k, ( 8.6 - showPitch * 3 ) * k );
-	showCam.lookAt( 0, 0.55, 0 );
+	showCam.lookAt( 0, 0.55 * big ** 2, 0 );
 	present( show, showCam );
 
 }
@@ -1751,8 +1754,8 @@ buildOpts( $( 'gopts' ), [ 'height', 'susp' ] );
 // the garage: every car on one grid, no groups to open (Martin, 9 Dec 2026: the cars were hidden in three tabs). Each card
 // says which progression it belongs to (from the start, the XP road with its level, the Tallinn badges with their count).
 // Order: the cars open from the start, then the XP road by level, then the badge cars by count.
-const groupOf = id => levelFor( id ) ? 'xp' : UNLOCKS.some( u => u.id === id ) ? 'badge' : townOfCar( id ) ? 'town' : streakFor( id ) ? 'streak' : poltFor( id ) ? 'polt' : SECRET_CARS.has( id ) ? 'secret' : 'own';
-const GORDER = { own: 0, streak: 1, xp: 2, badge: 3, town: 4, polt: 5, secret: 6 };
+const groupOf = id => levelFor( id ) ? 'xp' : UNLOCKS.some( u => u.id === id ) ? 'badge' : townOfCar( id ) ? 'town' : streakFor( id ) ? 'streak' : poltFor( id ) ? 'polt' : rescueFor( id ) ? 'resc' : SECRET_CARS.has( id ) ? 'secret' : 'own';
+const GORDER = { own: 0, streak: 1, xp: 2, badge: 3, town: 4, polt: 5, resc: 6, secret: 7 };
 const garageCars = () => CAR_SPECS.filter( c => ! isHidden( c.id ) ).map( ( c, i ) => ( { id: c.id, i } ) )
 	.sort( ( a, b ) => ( GORDER[ groupOf( a.id ) ] - GORDER[ groupOf( b.id ) ] ) || ( levelFor( a.id ) - levelFor( b.id ) ) || ( needFor( a.id ) - needFor( b.id ) ) || ( streakFor( a.id ) - streakFor( b.id ) ) || a.i - b.i )
 	.map( c => c.id );
@@ -1873,7 +1876,7 @@ function refreshUI() {
 		// the progression the car belongs to, on every card, open or not
 		const g = groupOf( id ), tk = b.querySelector( '.gtrk' );
 		tk.className = 'gtrk ' + g + ( open ? ' open' : '' );
-		tk.textContent = g === 'xp' ? `XP | ${t( 'level' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'town' ? `${townOfCar( id ).name} | ${townOfCar( id ).n}` : g === 'streak' ? `${t( 'Seeria' )} | ${streakFor( id )} ${t( 'päeva' )}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
+		tk.textContent = g === 'xp' ? `XP | ${t( 'level' )} ${levelFor( id )}` : g === 'badge' ? `${t( 'Märgid' )} | ${needFor( id, nAll )}` : g === 'town' ? `${townOfCar( id ).name} | ${townOfCar( id ).n}` : g === 'streak' ? `${t( 'Seeria' )} | ${streakFor( id )} ${t( 'päeva' )}` : g === 'polt' ? `Polt | ${POLT_LEVELS[ poltFor( id ) ].name[ getLang() === 'en' ? 1 : 0 ]}` : g === 'resc' ? `${t( 'Väljakutsed' )} | ${rescueFor( id ).n}` : g === 'secret' ? t( 'Salajane' ) : t( 'Algusest' );
 		b.title = `${sp.name} | ${sp.hp} ${t( 'hj' )} | ${DRIVE[ sp.drive ]}`;
 		// the next car to open in its group shows how far it is
 		const T = townOfCar( id ), sd = streakFor( id ), sN = account.user && account.streak ? account.streak.n : 0, nextUp = ! open && ! poltFor( id ) && ( T || sd ? true :  levelFor( id ) ? ( XP_UNLOCKS.find( u => u.lv > xp.level && specOf( u.id ) ) || {} ).id === id : ( UNLOCKS.find( u => nF < needFor( u.id, nAll ) && specOf( u.id ) ) || {} ).id === id );
@@ -1971,6 +1974,13 @@ function refreshUI() {
 		$( 'gl-txt' ).textContent = `Polt | ${L.name[ en ]} | ${Math.min( I.n, L.n )} / ${L.n} ${t( 'tellimust' )}`;
 		$( 'gl-bar' ).style.width = Math.min( 100, I.n / L.n * 100 ) + '%';
 		$( 'gl-sub' ).textContent = t( 'Polti kulleri auto. Vii kohale %n tellimust ja hoia kulleri reiting vähemalt %r tärni peal. Tellimuse saad, kui peatud söögikoha ees, või lehelt Sõida > Polt.' ).replace( '%n', L.n ).replace( '%r', ( L.rate || 0 ).toFixed( 1 ).replace( '.', en ? '.' : ',' ) );
+
+	} else if ( lockv && rescueFor( vid ) ) {
+
+		const R = rescueFor( vid ), n = rescue.book.done( R.site );
+		$( 'gl-txt' ).textContent = `${n} / ${R.n} ${t( 'väljakutset' )}`;
+		$( 'gl-bar' ).style.width = Math.min( 100, n / R.n * 100 ) + '%';
+		$( 'gl-sub' ).textContent = t( R.site === 'fire' ? 'Sõida Lilleküla päästekomando garaaži (Paldiski mnt 47) ja lahenda %n väljakutset. Pärast seda on päästeauto sinu garaažis.' : 'Sõida Tallinna Kiirabi garaaži (Retke tee 1) ja lahenda %n väljakutset. Pärast seda on kiirabiauto sinu garaažis.' ).replace( '%n', R.n );
 
 	} else if ( lockv && streakFor( vid ) ) {
 
@@ -2461,6 +2471,7 @@ const RACE = {
 	gym: { img: 'k/gym', name: 'Vigursõit' }, jump: { img: 'k/jump', name: 'Hüpped' }, find: { img: 'k/find', name: 'Avastused' }, fb: { img: 'k/fb', name: 'Jalgpall' },
 	drag: { img: 'k/drag', name: 'Kiirendus' },
 	drone: { img: 'k/drone', name: 'Droon' },
+	resc: { img: 'k/resc', name: 'Väljakutsed' }, // the fire engine and the ambulance (src/rescue.js)
 	polt: { img: 'k/polt', name: 'Polt', pts: [ 'Vii toit kliendile kuumalt', 'Iga tellimus saab 1 kuni 5 tärni', 'Vahetus lõpeb, kui ise tahad' ] },
 	patrol: { img: 'k/patrol', name: 'Kaardipatrull', pts: [ 'Leia kaardilt vead', 'Märgi need pausimenüüst', 'Iga parandatud viga annab XP-d' ] },
 	free: { img: 'k/free', name: 'Vaba sõit', pts: [ 'Kogu Tallinn, ühtegi eesmärki', 'Valgussambad linnas alustavad võistlusi', 'Iga kilomeeter annab XP-d' ] },
@@ -2470,7 +2481,7 @@ const RACE = {
 };
 // Laitse's two tracks are under Ringrajad; Avastused (from Karjäär's tiles), Kaardipatrull (B / the pause menu marks a fault)
 // and the benchmark (?bench=1) have no panel here (Martin, 20 Dec 2026)
-const RACE_PICK = [ 'circuit', 'sprint', 'drag', 'drift', 'gym', 'jump', 'fb', 'drone', 'polt' ];
+const RACE_PICK = [ 'circuit', 'sprint', 'drag', 'drift', 'gym', 'jump', 'fb', 'drone', 'resc', 'polt' ];
 // the benchmark is Martin's own tool for now (15 Dec 2026: "only I see it, no other user"): its page and link exist
 // only for an account in the worker's ROBOT_USERS (`devRobot`, set by devCheck), and on localhost for the test tools
 const benchOpen = () => !! devRobot || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
@@ -2677,7 +2688,7 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // The frames are public/menu/*.webp (live game shots, stylised); Polt uses its own picture.
 // v4 media (14 Dec 2026): one frame per mode shot in the game itself (srv shoot.py: photo mode, top tier, the real cars and
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
-const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', fb: 'k/fb', drag: 'k/drag', drone: 'k/drone', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
+const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', fb: 'k/fb', drag: 'k/drag', drone: 'k/drone', resc: 'k/resc', rescue: 'k/resc', fire: 'k/resc', med: 'k/resc-m', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
 const EV_IMG = new Set( [ 'drag.rocca', 'fb.alecoq', 'jaanimae', 'jump.nomme', 'jump.tll', 'kloostrimetsa4', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-kopli', 'vigur-kristiine2', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'vigur-trepijooks', 'vasalemma', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.t1', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
@@ -2866,7 +2877,7 @@ function sprintThumb( s ) {
 
 }
 
-const EV_CATS = [ [ 'circuit', 'Ringrajad' ], [ 'sprint', 'Sprint' ], [ 'drag', 'Kiirendus' ], [ 'drift', 'Drift' ], [ 'gym', 'Vigursõit' ], [ 'jump', 'Hüpped' ], [ 'fb', 'Jalgpall' ], [ 'drone', 'Droon' ], [ 'find', 'Avastused' ] ];
+const EV_CATS = [ [ 'circuit', 'Ringrajad' ], [ 'sprint', 'Sprint' ], [ 'drag', 'Kiirendus' ], [ 'drift', 'Drift' ], [ 'gym', 'Vigursõit' ], [ 'jump', 'Hüpped' ], [ 'fb', 'Jalgpall' ], [ 'drone', 'Droon' ], [ 'resc', 'Väljakutsed' ], [ 'find', 'Avastused' ] ];
 let evCat = store.get( 'evcat', 'circuit' ), evKey = null, detGen = 0, detT = 0;
 const leadersCache = { t: 0, v: null };
 async function leadersNow() {
@@ -2891,6 +2902,7 @@ function boardKind( id ) {
 	if ( id.startsWith( 'fb.' ) ) return 'fb';
 	if ( id.startsWith( 'drag.' ) ) return 'drag';
 	if ( id.startsWith( 'drone.' ) ) return 'drone';
+	if ( id.startsWith( 'resc.' ) ) return id[ 5 ] === 'm' ? 'med' : 'fire';
 	if ( id.startsWith( 'wash.' ) ) return 'wash';
 	if ( id === 'patrol' || id.startsWith( 'patrol.' ) ) return 'patrol';
 	if ( id.startsWith( 'bk.' ) ) return null;
@@ -3044,7 +3056,7 @@ const JUMP_TEXT = {
 };
 function evCatalog() {
 
-	const d = game.data, cats = { circuit: [], sprint: [], drift: [], jump: [], find: [], fb: [], drag: [], drone: [] }, ORDER = [ 'circuit', 'sprint', 'drift', 'jump', 'find' ];
+	const d = game.data, cats = { circuit: [], sprint: [], drift: [], jump: [], find: [], fb: [], drag: [], drone: [], resc: [] }, ORDER = [ 'circuit', 'sprint', 'drift', 'jump', 'find' ];
 	let cur = cats.circuit, hi = 0;
 	const row = ( title, right, sub, fn, board ) => cur.push( { title, right, sub, fn, board } );
 	const head = () => { cur = cats[ ORDER[ hi ++ ] ]; };
@@ -3192,6 +3204,22 @@ function evCatalog() {
 
 	}
 
+	// the rescue callouts (src/rescue.js): four of each with a board of their own, and random ones for XP. Until the player has been to the station, "start" puts them down the street from it
+	{
+
+		const go = ( site, f ) => () => { const Q = RESCUE[ site ]; game.stop(); startGame(); if ( rescue.book.found( site ) ) f(); else { game.goTo( Q.near.x, Q.near.z ); nav.setDest( { x: Q.gate.x, z: Q.gate.z, label: t( Q.name ) } ); toast( t( site === 'fire' ? 'Sõida päästekomando avatud uksest sisse' : 'Sõida kiirabi garaaži avatud uksest sisse' ), 6000 ); } };
+		const text = { fire: 'Sõida depoost sündmuskohale, pea kinni ringis ja meeskond teeb töö ära\nPaagis loksub vesi ja auto on kõrge: kiires kurvis läheb ümber\nIga kolks lisab 3 sekundit, ümberminek 6\nPunane tuli ja vastassuund on lubatud\n%k: sireen, %j: järgmine toon, %l: pasun', med: 'Sõida patsiendini, pea kinni ringis ja vii ta lähimasse haiglasse\nHaigla poole loevad ka järsud kurvid ja pidurdused: patsiendi seisund langeb\nPuuduv seisund lisab lõpus sekundeid, nulli jõudes on väljakutse kaotatud\nIga kolks lisab 3 sekundit\n%k: sireen, %j: järgmine toon, %l: pasun' };
+		const words = s => t( text[ s ] ).replace( '%k', loadScreen.names( 'horn' ) ).replace( '%j', loadScreen.names( 'hop' ) ).replace( '%l', loadScreen.names( 'airhorn' ) );
+		const card = J => { const Q = RESCUE[ J.site ], id = rescueBoard( J ), B = game.best( id ), h = J.site === 'med' ? hospitalFor( J.x, J.z ) : null, open = rescue.book.found( J.site ), km = Math.hypot( J.x - Q.bay.x, J.z - Q.bay.z ) + ( h ? Math.hypot( h.x - J.x, h.z - J.z ) : 0 );
+			cats.resc.push( { title: t( J.name ), right: B ? fmtTime( B.t ) : '-:--', sub: `${t( J.site === 'fire' ? 'Päästeauto' : 'Kiirabi' )} | ${J.street}`, board: id, site: J.site, fn: () => openIntro( { k: J.site, kind: t( J.site === 'fire' ? 'Päästeauto' : 'Kiirabi' ), title: `${t( J.name )} | ${J.street}`, board: id, text: ( open ? '' : t( J.site === 'fire' ? 'Avaneb, kui sõidad Lilleküla komando garaaži' : 'Avaneb, kui sõidad Retke tee 1 garaaži' ) + '\n' ) + words( J.site ),
+				stats: [ [ B ? fmtTime( B.t ) : '-', t( 'rekord' ) ], [ ( km / 1000 ).toFixed( 1 ).replace( '.', getLang() === 'en' ? '.' : ',' ) + ' km', t( 'linnulennult' ) ], [ `${Math.min( rescue.book.done( J.site ), RESCUE_CARS[ Q.car ].n )}/${RESCUE_CARS[ Q.car ].n}`, t( 'auto garaaži' ) ] ],
+				marks: [ mk( Q.bay.x, Q.bay.z, '#3ecf6a', t( 'START' ), 10, true ), mk( J.x, J.z, kindCol( J.site ), t( J.site === 'fire' ? 'Sündmus' : 'Patsient' ), 10, true ), ...( h ? [ mk( h.x, h.z, '#e0442e', t( 'Haigla' ), 9, true ) ] : [] ) ], go: go( J.site, () => rescue.start( J ) ) } ) } ); };
+		RESCUE_JOBS.forEach( card );
+		for ( const site of [ 'fire', 'med' ] ) { const Q = RESCUE[ site ]; cats.resc.push( { title: t( site === 'fire' ? 'Juhuslik tulekahju' : 'Juhuslik patsient' ), right: String( rescue.book.done( site ) ), sub: `${t( site === 'fire' ? 'Päästeauto' : 'Kiirabi' )} | ${t( 'iga kord uus koht' )}`, board: '', site, fn: () => openIntro( { k: site, kind: t( site === 'fire' ? 'Päästeauto' : 'Kiirabi' ), title: t( site === 'fire' ? 'Juhuslik tulekahju' : 'Juhuslik patsient' ), text: words( site ),
+			stats: [ [ String( rescue.book.done( site ) ), t( 'lahendatud' ) ], [ '60-260', 'XP' ] ], marks: [ mk( Q.bay.x, Q.bay.z, '#3ecf6a', t( 'START' ), 10, true ) ], focus: [ Q.bay.x, Q.bay.z, 4200 ], go: go( site, () => rescue.random( site ).then( j => { if ( ! game.run ) rescue.start( j ); } ) ) } ) } ); }
+
+	}
+
 	// the drag race in Rocca al Mare's car park (src/drag.js, modes.js startDrag): board drag.rocca
 	{
 
@@ -3274,6 +3302,7 @@ function evItems( cat ) {
 
 	} else if ( cat === 'sprint' ) C.forEach( ( it, i ) => add( it, i, sprintThumb( d.sprints[ i ] ), d.sprints[ i ].id || 'sprint.' + i ) );
 	else if ( cat === 'drift' ) { C.forEach( ( it, i ) => add( it, i, ICON.zone, 'zone.dz.' + d.zones[ i ].id ) ); }
+	else if ( cat === 'resc' ) C.forEach( ( it, i ) => add( it, i, kindIcon( it.site ), it.board ) );
 	else if ( cat === 'fb' || cat === 'drag' || cat === 'drone' ) C.forEach( ( it, i ) => add( it, i, kindIcon( cat ), it.board ) );
 	else if ( cat === 'jump' ) C.forEach( ( it, i ) => add( it, i, ICON.jump, it.board || ( i === 2 ? 'jump.nomme' : 'jump.dist' ) ) );
 	else C.forEach( ( it, i ) => add( it, i, [ ICON.cam, ICON.view, ICON.fuel, ICON.token, ICON.wash, kindIcon( 'charge' ) ][ i ] || ICON.view, i === 0 ? 'speed' : i === 4 ? COIN_BOARD : '' ) );
@@ -3303,7 +3332,7 @@ const DISC_ICON = { free: SVG( '<circle cx="24" cy="24" r="17"/><circle cx="24" 
 // the colour of each discipline (src/kinds.js); jumps have no pillar and keep the plain look
 const BENCH_ICON = SVG( '<path d="M7 35a17 17 0 1 1 34 0"/><path d="M24 35l9-13"/><circle cx="24" cy="35" r="2.6"/><path d="M12 35h3M33 35h3M24 18v3"/>' );
 const fmtPts = v => String( Math.round( v ) ).replace( /\B(?=(\d{3})+$)/g, ' ' ) + ' p';
-const DISC_KIND = { circuit: 'circuit', gym: 'gym', sprint: 'sprint', drift: 'drift', find: 'view', fb: 'fb', drag: 'drag', drone: 'drone' };
+const DISC_KIND = { resc: 'fire', circuit: 'circuit', gym: 'gym', sprint: 'sprint', drift: 'drift', find: 'view', fb: 'fb', drag: 'drag', drone: 'drone' };
 function buildEvTabs() {
 
 	const tabs = $( 'ev-tabs' ), d = game.data, P = game.progress();
@@ -3314,6 +3343,7 @@ function buildEvTabs() {
 		circuit: `${drivenT( false )} / ${allT( false )} ${t( 'sõidetud' )}`, gym: `${drivenT( true )} / ${allT( true )} ${t( 'sõidetud' )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length} / ${d.sprints.length} ${t( 'sõidetud' )}`,
 		drift: `${P.zones} / ${P.zonesAll} ${t( 'väljakut' )}`, fb: game.fbBest ? `${t( 'Rekord' )} ${game.fbBest.v} ${t( 'väravat' )}` : t( 'A. Le Coq Arena ja linna väljakud' ), drag: game.best( DRAG_BOARD ) ? `${t( 'Rekord' )} ${fmtDrag( game.best( DRAG_BOARD ).t )}` : t( 'Rocca al Mare, 201 m' ), drone: `${drone.found.size} / ${DRONE_TARGETS.length} ${t( 'maamärki pildil' )}`, jump: J.dist ? `${t( 'Parim' )} ${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : t( 'Rekordit pole' ),
+		resc: `${rescue.book.done( 'fire' ) + rescue.book.done( 'med' )} ${t( 'lahendatud' )}`,
 		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash + P.charge} / ${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll + P.chargeAll} ${t( 'leitud' )}`,
 	};
 	// v3: a compact chip, the count in the corner (the long line stays for the tooltip and the phone layout)
@@ -3321,6 +3351,7 @@ function buildEvTabs() {
 		circuit: `${drivenT( false )}/${allT( false )}`, gym: `${drivenT( true )}/${allT( true )}`,
 		sprint: `${d.sprints.filter( ( q, i ) => game.best( q.id || 'sprint.' + i ) ).length}/${d.sprints.length}`,
 		drift: `${P.zones}/${P.zonesAll}`, fb: game.fbBest ? String( game.fbBest.v ) : '–', drag: game.best( DRAG_BOARD ) ? fmtDrag( game.best( DRAG_BOARD ).t ) : '–', drone: `${drone.found.size}/${DRONE_TARGETS.length}`, jump: J.dist ? `${J.dist.v.toFixed( 1 ).replace( '.', ',' )} m` : '–',
+		resc: `${RESCUE_JOBS.filter( j => game.best( rescueBoard( j ) ) ).length}/${RESCUE_JOBS.length}`,
 		find: `${P.tokens + P.views + P.cams + P.fuel + P.wash + P.charge}/${P.tokensAll + P.viewsAll + P.camsAll + P.fuelAll + P.washAll + P.chargeAll}`,
 	};
 	const tile = ( icon, name, line, n ) => { const b = document.createElement( 'button' ); b.className = 'disc nav'; b.innerHTML = `<span class="ic">${icon}</span><b></b><em></em><small></small><span class="dimg"></span>`; b.children[ 1 ].textContent = name; b.children[ 2 ].textContent = n || ''; b.children[ 3 ].textContent = line; b.title = line; tabs.append( b ); return b; };
@@ -3328,7 +3359,7 @@ function buildEvTabs() {
 	// menu v4 (14 Dec 2026): every discipline carries a stylised frame from the game, grey until picked or focused (discImages)
 	for ( const [ id, name ] of EV_CATS ) {
 
-		const b = tile( { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, fb: kindIcon( 'fb' ), drag: kindIcon( 'drag' ), drone: kindIcon( 'drone' ), find: ICON.view }[ id ], t( name ), sub[ id ], num[ id ] );
+		const b = tile( { circuit: GICON.circuit, sprint: GICON.sprint, drift: ICON.zone, gym: DISC_ICON.gym, jump: ICON.jump, fb: kindIcon( 'fb' ), drag: kindIcon( 'drag' ), drone: kindIcon( 'drone' ), resc: kindIcon( 'fire' ), find: ICON.view }[ id ], t( name ), sub[ id ], num[ id ] );
 		b.classList.add( 'tab' ); b.setAttribute( 'role', 'tab' ); b.dataset.t = id;
 		if ( DISC_KIND[ id ] ) b.dataset.k = DISC_KIND[ id ];
 		b.setAttribute( 'aria-selected', id === evCat );
@@ -3413,6 +3444,7 @@ function evKindOf( it ) {
 
 	const [ cat, i ] = it.key.split( ':' );
 	if ( cat === 'circuit' ) { const T = game.data.tracks[ + i ]; return T && T.gym ? 'gym' : 'circuit'; }
+	if ( cat === 'resc' ) return + i < RESCUE_JOBS.length ? RESCUE_JOBS[ + i ].site : + i === RESCUE_JOBS.length ? 'fire' : 'med';
 	if ( cat === 'find' ) return [ null, 'view', 'fuel', 'token', 'wash', 'charge', 'token', 'token' ][ + i ] || null;
 	return DISC_KIND[ cat ] || null;
 
@@ -3429,6 +3461,7 @@ const MODE_PAGE = {
 	sprint: { line: 'Punktist punkti läbi linna. Tee vali ise.', pts: 'Kiireim aeg finišini võidab\nOtseteed on lubatud\nStardis hoia pöörded rohelises: ideaalne start annab XP-d\nEdetabel: punktid iga sprindi esikümne eest' },
 	drag: { line: 'Kaheksandik miili sirget, ainult manuaalkastiga.', pts: 'Iga käik õigel hetkel: roheline tsoon annab aega juurde\nEnne rohelist tuld liikuda ei tohi\nKummitus sõidab kõrvalrajal' },
 	drone: { line: 'Lennuta drooni auto katuselt ja pildista Tallinna maamärke.', pts: 'Levi ulatub autost 300 meetrini\nAku kestab umbes kolm minutit, auto katusel laeb uuesti\nJärgne mulle: droon lendab sõitvale autole järele\nEdetabel: kes on pildile saanud kõige rohkem maamärke' },
+	resc: { line: 'Päästeauto Lillekülast ja kiirabi Retke teelt: 112 helistas, sina sõidad.', pts: 'Avaneb, kui sõidad komando või kiirabi garaaži\nPäästeautos loksub 2800 liitrit vett: liiga kiire kurv paneb ümber\nKiirabis loeb haigla poole ka sõidu sujuvus\nEdetabel: punktid iga väljakutse esikümne eest' },
 	drift: { line: 'Neli minutit, üks väljak, nii palju punkte kui saad.', pts: 'Ainult väljaku sees lõpetatud kombo läheb arvesse\nVäljakult välja sõit kaotab pooleli kombo\nEdetabel: punktid iga väljaku esikümne eest' },
 	jump: { line: 'Trampliinid, künkad ja Nõmme suusahüppemägi.', pts: 'Pikim hüpe, kauem õhus, kõrgeim hüpe\nHarku stuntpargis iga hüpe eraldi\nEdetabel: punktid iga hüppe esikümne eest' },
 	find: { line: 'Märgid, vaatekohad, tanklad, laadijad ja kiiruskaamerad üle linna.', pts: 'Leia kõik Tallinna märgid ja ava autod\nVaatekohad annavad XP-d\nEdetabel: üldarvestus' },
@@ -3442,6 +3475,7 @@ function disciplineBoards( cat ) {
 	if ( cat === 'fb' ) return [ 'fb.alecoq', 'fb.goals' ];
 	if ( cat === 'drag' ) return [ DRAG_BOARD ];
 	if ( cat === 'drone' ) return [ DRONE_BOARD ];
+	if ( cat === 'resc' ) return RESCUE_JOBS.map( rescueBoard );
 	if ( cat === 'jump' ) return [ 'jump.nomme', ...STREET_JUMPS.map( S => 'jump.street.' + S.id ), ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ];
 	return null;
 
@@ -3768,7 +3802,7 @@ async function prefsSync() {
 // records set on this device go up to the boards (the server keeps only what beats the player's best there)
 // An account whose progress was reset (worker: table resets; GET /api/me answers `reset`, a time): this device's progress goes
 // too, once, before anything is synced up, and the page starts again as a new player (full onboarding).
-const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'spot', 'rival', 'ach', 'achs', 'drone1' ];
+const PROGRESS = [ 'parts', 'partsShown', 'shops', 'shopAsked', 'xp', 'tokens2', 'views3', 'fuel1', 'wash1', 'charge1', 'batt', 'dirt1', 'food1', 'photo1', 'played', 'unlocksShown', 'starter', 'onb', 'distDone', 'acp', 'sess', 'cour', 'polt', 'daily', 'tank', 'dz1', 'jumps', 'sj1', 'fb1', 'fbg', 'drift', 'cams', 'evcat', 'evday', 'car', 'spot', 'rival', 'ach', 'achs', 'drone1', 'resc' ];
 function checkReset( me ) {
 
 	if ( ! me || ! ( me.reset > store.get( 'resetSeen', 0 ) ) ) return false;
@@ -3917,6 +3951,7 @@ function boardInfo( id ) {
 	// career.js: street records ('st.<street>.a|b') and the daily drive ('daily.<yyyymmdd>')
 	if ( id.startsWith( 'st.' ) ) return { group: 'street', name: career.streetName( id ), fmt: ms };
 	if ( id.startsWith( 'daily.' ) ) return { group: 'daily', name: t( 'Päeva sõit' ) + ' ' + id.slice( 12, 14 ) + '.' + id.slice( 10, 12 ), fmt: ms };
+	if ( id.startsWith( 'resc.' ) ) { const J = RESCUE_JOBS.find( j => rescueBoard( j ) === id ); return { group: 'resc', name: J ? `${t( J.name )} | ${J.street}` : id, fmt: ms }; }
 	if ( id.startsWith( 'sprint.' ) ) { const s = d.sprints.find( ( q, i ) => ( q.id || 'sprint.' + i ) === id ); return { group: 'sprint', name: s ? s.name : id, fmt: ms }; }
 	const rev = id.endsWith( '.r' ), T = d.tracks.find( x => x.id === ( rev ? id.slice( 0, - 2 ) : id ) );
 	return { group: 'circuit', name: ( T ? T.name : id ) + ( rev ? ' | ' + t( 'tagurpidi' ) : '' ), fmt: ms };
@@ -3943,6 +3978,7 @@ function allBoards() {
 		[ t( 'Kaardipatrull' ), [ 'patrol', ...DISTRICTS.map( q => 'patrol.' + patrolSlug( q.name ) ) ] ],
 		[ t( 'Jalgpall' ), [ 'fb.alecoq', 'fb.goals' ] ],
 		[ t( 'Droon' ), [ DRONE_BOARD ] ],
+		[ t( 'Väljakutsed' ), RESCUE_JOBS.map( rescueBoard ) ],
 		[ t( 'Mündipesu' ), [ COIN_BOARD ] ],
 		[ t( 'Kindlustuse riskihinnang' ), [ 'bk.w.' + weekId(), 'bk.seeria', ...DISTRICTS.map( ( q, i ) => 'bk.d.' + i ) ] ],
 	];
@@ -4450,6 +4486,7 @@ function keyAction( a ) {
 	else if ( a === 'cam' ) { if ( drone.following ) droneView(); else cycleCam(); }
 	else if ( a === 'drone' ) { if ( ! zooTrain.riding ) droneKey(); }
 	else if ( a === 'reset' ) { if ( zooTrain.riding ) { zooAct(); return; } rewind(); achEv( 'reset' ); }
+	else if ( ( a === 'horn' || a === 'hop' || a === 'airhorn' ) && ! zooTrain.riding && rescue.key( a ) ) { if ( a !== 'hop' ) achEv( 'horn' ); }
 	else if ( a === 'horn' ) { if ( zooTrain.riding ) { zooTrain.whistle(); return; } audio.horn(); achEv( 'horn' ); concert.cheer(); }
 	else if ( a === 'seat0' ) { if ( cockpitView() ) { S.seat[ car.id ] = [ 0, 0 ]; store.set( 'seat', S.seat ); toast( t( 'Iste algasendis' ) ); } }
 	else if ( a === 'fps' ) $( 'fps' ).style.display = $( 'fps' ).style.display === 'none' ? 'block' : 'none';
@@ -4613,7 +4650,7 @@ const NOS_SECS = 3.2, NOS_FILL = { time: 0.012, drift: 0.07, air: 0.16 };
 function nitroOff() { if ( ! NOS ) return; if ( NOS.was ) audio.nitro( false ); NOS.was = false; NOS.on = 0; if ( car && car.nitro ) car.nitro( 0 ); }
 function nitroStep( dt, held ) {
 
-	const go = held && NOS.tank > 0.01 && ctl.throttle > 0.3 && vehicle.gear !== - 1 && ! game.hold && ! game.cine && started && ! inMenu && ! ( game.run && game.run.type === 'drag' ); // (a drag race is hand shifts only)
+	const go = held && NOS.tank > 0.01 && ctl.throttle > 0.3 && vehicle.gear !== - 1 && ! game.hold && ! game.cine && started && ! inMenu && ! ( game.run && game.run.type === 'drag' ) && ! vehicle.spec.tall; // (no nitro in a fire engine or an ambulance; a drag race is hand shifts only)
 	NOS.on = go ? Math.min( 1, NOS.on + dt / 0.15 ) : Math.max( 0, NOS.on - dt / 0.2 );
 	if ( NOS.on > 0 ) NOS.tank = Math.max( 0, NOS.tank - dt * NOS.on / NOS_SECS );
 	else if ( ! held && dt > 0 && Math.abs( vehicle.speed ) > 3 ) {
@@ -6396,6 +6433,7 @@ function updateCamera( dt ) {
 
 	}
 
+	if ( rescue.show( camera ) ) { camPos.copy( camera.position ); camLook.copy( p ); camYaw = vehicle.yaw; return; } // the fire engine or the ambulance on its way out of the bay
 	if ( wash.show ) { wash.showCamera( camera, dt ); camPos.copy( camera.position ); camLook.copy( p ); camYaw = vehicle.yaw; return; } // a drive-through's show: its own cameras inside the hall (src/wash-show.js)
 	if ( wash.gun ) { wash.camera( camera, vehicle, dt ); camPos.copy( camera.position ); camLook.copy( p ); return; } // a self-service wash: round the car, turned with the steering
 
@@ -6851,7 +6889,8 @@ const game = new Game( { scene, world, roads, vehicle, store, audio, mini, big, 
 	goTo: ( x, z, yaw, exact, y, quick ) => { if ( career ) career.jumped( x, z ); keepYaw = yaw === undefined ? null : yaw; spawnAt( new THREE.Vector3( x, 0, z ), exact, quick ); if ( y !== undefined ) spawning.yRef = y; },
 		onMap: () => { miniFW = 0; },
 	onRun: () => { if ( hub ) { hub.runReset(); game.onAch && game.onAch( 'run' ); } },
-	onFinish: o => { if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'drag' ? game.startDrag() : o.kind === 'fb' ? game.startFootball() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
+	onFinish: o => { if ( o.kind === 'rescue' && ! o.id ) return; // (a random callout has no board: its notice is enough)
+	 if ( o.kind === 'gym' ) { const c = circuitResult( game.run ); setTimeout( () => c && openResults( c ), 1500 ); return; } const daily = career && career.daily && o.kind === 'sprint'; setTimeout( () => openResults( { ...o, car: vehicle.spec.id, again: () => daily ? career.startDaily() : o.kind === 'rescue' ? rescue.start( o.job ) : o.kind === 'drag' ? game.startDrag() : o.kind === 'fb' ? game.startFootball() : o.kind === 'drift' ? game.startDrift( o.idx ) : game.startSprint( o.idx ) } ), 1500 ); },
 	onTime: ( id, secs, car, data ) => { track( 'finish', id, car, secs, presetOf( S.aid ) === 'pro' ? 1 : 0 ); account.submit( id, secs, car, presetOf( S.aid ), undefined, data, S.colors[ car ] || 0 ); if ( career ) { career.onTime( id, secs ); if ( ! account.user ) career.askAccount( 'time' ); } },
 	onFound: ( kind, i ) => { if ( kind === 'view' ) account.found( [ i ], [] ); else if ( kind === 'wash' ) { account.found( [], [], [], { wash: [ i ] } ); const q = WASHES.find( q => q.k === i ); track( 'wash', q ? q.ch : '', q ? WASH_KIND[ q.t ] : '', game.found.wash.size ); } else if ( kind === 'charge' ) { account.found( [], [], [], { charge: [ i ] } ); const q = CHARGERS.find( q => q.k === i ); track( 'charge', q ? q.brand : '', q ? String( q.kw ) : '', game.found.charge.size ); } else if ( kind === 'fuel' ) { account.found( [], [], [ i ] ); const st = STATIONS.find( q => q.k === i ); track( 'fuel', st ? st.chain : '', '', game.found.fuel.size ); } else { account.found( [], [ i ] ); badgeClaimed( townOfToken( i ) ); } },
 	onScore: ( board, v, car ) => { if ( ! /^(speed|drift)$/.test( board ) ) track( 'record', board, car, v ); account.score( board, v, car, presetOf( S.aid ) ); },
@@ -6941,6 +6980,13 @@ hub = initHub( { ach: () => ach, achBadge, achName: n => achName( ACH_BY.get( n 
 
 // ---------- the career (src/career.js): districts, the next goal, onboarding, food, courier, street records, daily drive ----------
 kindCSS();
+// the fire engine and the ambulance (src/rescue.js): the vehicle is lent for a callout and the player's own car comes back after it
+let lentFrom = null;
+const rescue = new Rescue( { scene, world, game, vehicle, store, xp, toast, isTouch, track, setEnv: c => setEnv( c, envTex, 0.9 ), warm: c => warmUp( c.root ), fmt: fmtTime, keyName: a => loadScreen.names( a ), carId: () => S.car,
+	audio: () => audio.ctx && audio.master && audio.ctx.state === 'running' ? { ctx: audio.ctx, out: audio.master } : null, level: () => audio.muted || ! started || inMenu || paused || spawning || replay || photo ? 0 : 1,
+	loan: id => { if ( S.car !== id ) { lentFrom = lentFrom || S.car; selectCar( id, true ); } }, giveBack: () => { const id = lentFrom; lentFrom = null; if ( id && id !== S.car ) selectCar( id ); },
+	addr: () => career.addr || career.loadAddr(), onDone: () => { checkUnlocks(); refreshUI(); } } );
+game.rescue = rescue;
 const beaconLabels = new BeaconLabels( $( 'hud' ) || document.body );
 const career = new Career( { store, game, xp, account, vehicle, worldToEN, toLest, $, track, toast, isTouch, padSeen: () => padSeen, carOpen, specOf,
 	selectCar: id => selectCar( id ), carId: () => S.car, fmtTime, hudSlot: () => hudSlot(),
@@ -7337,7 +7383,7 @@ if ( new URLSearchParams( location.search ).get( 'paid' ) ) {
 let shownParts = null, firstParts = false;
 function checkUnlocks() {
 
-	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ), ...TOWNS.map( T => T.car ), ...STREAK_MILES.map( m => m.car ).filter( Boolean ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
+	for ( const u of [ ...UNLOCKS, ...XP_UNLOCKS, ...[ ...SECRET_CARS, ...Object.keys( POLT_CARS ), ...Object.keys( RESCUE_CARS ), ...TOWNS.map( T => T.car ), ...STREAK_MILES.map( m => m.car ).filter( Boolean ) ].map( id => ( { id } ) ) ] ) if ( specOf( u.id ) && carOpen( u.id ) && ! shownUnlocks.has( u.id ) ) { shownUnlocks.add( u.id ); pendingUnlocks.push( u.id ); track( 'unlock', u.id, String( u.lv ? xp.level : tokensFound() ) ); }
 	// a wheel that opened (tuning.js): one line at the top. What is open the first time this runs is not news.
 	// (a save from before the aero and engine parts knows none of them: what is open then is not news either)
 	if ( ! shownParts ) { shownParts = new Set( store.get( 'partsShown', null ) || WHEEL_ORDER.filter( wheelIsOpen ) ); firstParts = ! [ ...AERO.map( a => a.id ), ...ENGINE_IDS, 'duck' ].some( id => shownParts.has( id ) ); }
@@ -7600,6 +7646,7 @@ const NAV_CAR = { x: 0, z: 0, yaw: 0, speed: 0 };
 let navCardT = 0, navCardKey = '', navLineT = 0, navLine = null, navLineVer = - 1;
 function navMission() {
 
+	if ( game.run && game.run.type === 'rescue' ) return rescue.target(); // a callout: the street line leads there
 	if ( game.run ) return null; // circuits, sprints, gymkhana, drift: their own gates and lines lead the way
 	const M = career.missionTarget();
 	if ( ! M || career.street && career.street.shown ) return null;
@@ -9870,7 +9917,7 @@ function frame( now ) {
 		maarjamae.update( dt, at.x, at.z ); harjumagi.update( dt, at.x, at.z );
 		football.update( dt, at.x, at.z );
 		viruGate.update( dt, at.x, at.z ); keilaJuga.update( dt, at.x, at.z );
-		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
+		tammRamp.update( dt, at.x, at.z ); teletorn.update( dt, at.x, at.z ); climbTick(); rescue.update( dt, started && ! inMenu && ! paused && ! bench.on, car ); pakri.update( dt, at.x, at.z ); laane.update( dt, at.x, at.z ); landmarks.update( dt, at.x, at.z );
 		garageRamps.update( dt, at.x, at.z );
 		stuntpark.update( dt, at.x, at.z ); quarryWorks.update( dt, at.x, at.z ); concert.update( dt, at.x, at.z, { quiet: paused || mapOpen || !! photo, away: ! started || inMenu } ); gigPlayer();
 		raceway.update( dt, at.x, at.z ); shopSigns.update( dt, at.x, at.z ); ads.update( dt, at.x, at.z );
@@ -10040,7 +10087,7 @@ if ( import.meta.env.DEV ) window.__tr = { railway, stops, crossings, linda, t1s
 boot();
 
 // test hooks
-window.__game = { railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
+window.__game = { rescue, railway, stops, crossings, linda, t1show, GLINT, marinas, horizon, skyTo, drone, droneKey, droneShot, droneFollow, droneView, landmarks, ach, achPage, setCareerTab, pakri, laane, teletorn, get nav() { return nav; }, navNearest, navPickAt, crates, CRATES, spawnAt, workshops, WORKSHOPS, shopCard, get showCar() { return showCar; }, charge, get replay() { return replay; }, replayOpen, replayClose, replayKey, rbuf, get ultra() { return ultra; }, ladder, lookFx, setPR: v => setPR( v ), get look() { return { pr, cpr, rs, w: lookRT.width, h: lookRT.height }; }, wash, dirt, bench, benchStart, goPlace, openRaceMode, get live() { return live; }, photoMode, get photo() { return photo; }, skijump, farCity, carEnv, FX, career, boonus, carOpen, secrets, smoke, shopSigns, ads, setTier: ( v, w ) => setTier( v, w ), openResults, malls, fuel, get hub() { return hub; }, showView, xp, structures, streets, layout, placeWidgets, game, startGame, get inMenu() { return inMenu; }, audio, renderer, scene, camera, sun, openMap, closeMap, teleport, big, mini, orbit, get mapOpen() { return mapOpen; }, vehicle, world, roads, facades, ctl, keys, skids, CAR_SPECS, S, selectCar, setPaused, cycle, get car() { return car; }, get spawning() { return spawning; }, get paused() { return paused; } };
 
 // ---------- map faults (Martin, 11 Dec 2026), Kaardipatrull for everyone (14 Dec 2026): B or the pause menu's "Märgi kaardiviga"
 // freezes the drive, takes a screenshot and the place (car, camera), and the form sends quick tags, severity and a note

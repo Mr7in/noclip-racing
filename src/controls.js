@@ -28,6 +28,7 @@ export const ACTIONS = [
 	{ id: 'map', label: 'Kaart', g: 'other', key: [ 'KeyM', '' ], pad: 8 },
 	{ id: 'pause', label: 'Pausimenüü', g: 'other', key: [ 'KeyP', '' ], pad: 9 },
 	{ id: 'horn', label: 'Signaal', g: 'other', key: [ 'KeyH', '' ], pad: - 1 },
+	{ id: 'airhorn', label: 'Pasun (päästeauto, kiirabi)', g: 'other', key: [ 'KeyL', '' ], pad: - 1 }, // (there H is the siren and J its tone: src/rescue.js)
 	{ id: 'photo', label: 'Fotorežiim', g: 'other', key: [ 'KeyV', '' ], pad: - 1 },
 	{ id: 'replay', label: 'Kordus', g: 'other', key: [ 'KeyK', '' ], pad: - 1 },
 	// the drone (23 Dec 2026, src/drone.js): up from the roof, or back onto it

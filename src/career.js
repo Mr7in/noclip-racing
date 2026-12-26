@@ -420,6 +420,7 @@ export class Career {
 	missionTarget() {
 
 		const g = this.c.game, r = g.run;
+		if ( r && r.type === 'rescue' ) return g.rescue.target();
 		if ( r ) return r.type === 'sprint' && r.state !== 'done' ? { x: r.S.b[ 0 ], z: r.S.b[ 1 ], kind: 'sprint' } : null;
 		if ( this.courier ) return { x: this.courier.x, z: this.courier.z, kind: 'courier' };
 		if ( this.pickup ) return { x: this.pickup.x, z: this.pickup.z, kind: 'courier' };

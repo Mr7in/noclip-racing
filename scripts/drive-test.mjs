@@ -12,6 +12,7 @@ const finite = v => [ v.pos.x, v.pos.y, v.pos.z, v.vel.x, v.angVel.y ].every( Nu
 const upTo = ( v, c, k ) => { let t = 0; c.throttle = 1; while ( kmh( v ) < k && t < 40 ) { v.update( DT, c ); t += DT; } c.throttle = 0; return t; };
 const REAL = { rally: 4.7, touring: 6.9, coupe: 6.7, sierra: 6.2, porsche: 5.5, evo: 4.7, zx: 5.6, celica: 4.6, r34: 4.9, gryaris: 3.6, f40: 4.4, golf2: 8.3, m3e36: 6.0, evo190: 7.1, rs2: 4.8, m5e39: 5.3, supra: 5.1, delta: 4.8, quattro: 3.6, pikes: 3.0, fiesta: 3.8, cuda: 5.8, batmobile: 6.5, vandura: 5.5, fabia: 4.2, i20: 3.6, f108: 2.6, golf4: 6.6, omega: 7.6, saab900: 5.0, m3e46: 5.2, stratos: 5.0, rx7: 5.1, lmgt3: 3.4, gt40: 4.6, groupc: 3.2, roadster: 1.7, ioniq5n: 3.4, nvision74: 4.0 };
 const VMAX = { vandura: 190,};
+const TALL = { scania: [ 6, 16, 30, 70 ], sprinter: [ 3, 9, 17, 58 ] }; // 0-60 from .. to s, 0-90 at most s, 90-0 at most m
 let fail = 0;
 const check = ( ok, msg ) => { console.log( ( ok ? '  ok   ' : '  FAIL ' ) + msg ); if ( ! ok ) fail ++; };
 const only = process.argv[ 2 ];
@@ -21,6 +22,21 @@ for ( const spec of CAR_SPECS ) {
 	const id = spec.id, P = ASSIST_PRESETS.pro, M = ASSIST_PRESETS.medium;
 	console.log( `${id} (${spec.drive})` );
 	let v = mk( id, M ), c = ctl();
+	// the rescue vehicles (vehicle.js `tall`): not measured against sports cars; how they lean and go over is scripts/tank-test.mjs
+	if ( spec.tall ) {
+
+		const T = TALL[ id ];
+		check( v.wheels.every( w => w.contact ) && finite( v ), `rests on its wheels: COM ${v.pos.y.toFixed( 2 )} m up` );
+		const t60 = upTo( v, c, 60 ), t90 = t60 + upTo( v, c, 90 );
+		check( t60 > T[ 0 ] && t60 < T[ 1 ] && t90 < T[ 2 ], `0-60 km/h ${t60.toFixed( 1 )} s, 0-90 km/h ${t90.toFixed( 1 )} s` );
+		const p1 = v.pos.clone(); let q = 0; c.brake = 1; while ( v.speed > 0.3 && q < 12 ) { v.update( DT, c ); q += DT; } c.brake = 0;
+		check( v.pos.distanceTo( p1 ) < T[ 3 ] && v.quat.y ** 2 < 0.02, `90-0 in ${v.pos.distanceTo( p1 ).toFixed( 0 )} m, straight` );
+		v = mk( id, M ); c = ctl(); c.brake = 1; for ( let t = 0; t < 3; t += DT ) v.update( DT, c );
+		check( v.gear === - 1 && v.speed < - 1, `reverse: gear ${v.gear}, ${kmh( v ).toFixed( 0 )} km/h` );
+		continue;
+
+	}
+
 	const tm = upTo( v, c, 100 );
 	check( tm < REAL[ id ] + 2.2 && tm > REAL[ id ] - 1.8, `medium (traction control): 0-100 km/h ${tm.toFixed( 1 )} s (magazine figure ${REAL[ id ]}; game grip and power)` );
 	v = mk( id, P ); c = ctl();
@@ -82,7 +98,7 @@ for ( const [ name, h ] of [ [ 'kerb 4.5 cm', 0.045 ], [ 'road edge 15 cm', - 0.
 	world.ground = ( x ) => x > 3 ? h : 0;
 	for ( const spec of CAR_SPECS ) {
 
-		if ( only && spec.id !== only ) continue;
+		if ( only && spec.id !== only || spec.tall ) continue;
 		let worst = 1;
 		for ( const sp of [ 50, 90, 130 ] ) for ( const aid of [ ASSIST_PRESETS.pro, ASSIST_PRESETS.medium ] ) {
 
@@ -103,7 +119,7 @@ for ( const [ name, h ] of [ [ 'kerb 4.5 cm', 0.045 ], [ 'road edge 15 cm', - 0.
 world.ground = ( x ) => x > - 1.4 ? 0 : - 0.14 + ( x + 1.4 ) * 0.04;
 for ( const spec of CAR_SPECS ) {
 
-	if ( only && spec.id !== only ) continue;
+	if ( only && spec.id !== only || spec.tall ) continue;
 	const v = mk( spec.id, ASSIST_PRESETS.medium ), c = ctl();
 	let maxVy = 0, minUp = 1;
 	for ( let t = 0; t < 16; t += 1 / 144 ) {

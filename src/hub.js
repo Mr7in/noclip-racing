@@ -357,7 +357,7 @@ export function initHub( c ) {
 		const gen = ++ R.gen;
 		R.open = true; R.again = o.again;
 		const F = o.kind === 'fb', D = o.kind === 'drift' || F, G = o.kind === 'drag', T = G ? c.fmtDrag : c.fmtTime; // D: a score, not a time; G: a drag race, thousandths
-		$( 'rs-kind' ).textContent = [ t( G ? 'Kiirendus' : F ? 'Autojalgpall' : D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' | ' );
+		$( 'rs-kind' ).textContent = [ t( o.kind === 'rescue' ? ( o.job.site === 'fire' ? 'Päästeauto' : 'Kiirabi' ) : G ? 'Kiirendus' : F ? 'Autojalgpall' : D ? 'Driftiväljak' : o.kind === 'sprint' ? 'Sprint' : o.gym ? 'Vigursõit' : 'Ringrada' ), o.kind === 'circuit' && ! o.gym ? `${o.laps} ${t( o.laps === 1 ? 'ring' : 'ringi' )}` : '', c.specOf( o.car ).name ].filter( Boolean ).join( ' | ' );
 		{ const p = piBadge( o.car, c.piOf && c.piOf( o.car ) ); if ( p ) $( 'rs-kind' ).append( p ); }
 		$( 'rs-title' ).textContent = o.name;
 		// v4 (prototype "Tulemused"): the event's picture behind, dimmed
@@ -399,6 +399,13 @@ export function initHub( c ) {
 		if ( o.kind === 'circuit' && o.laps > 1 && ! ( o.lapList && o.lapList.length ) ) srow( t( 'Ringe sõidetud' ), o.laps );
 		if ( o.falls !== undefined ) srow( t( 'Kukkumised' ), o.falls ? `${o.falls} | +${o.falls * 5} s` : t( 'puhas sõit' ) );
 		else if ( o.gym ) srow( t( 'Koonused' ), o.cones ? `${o.cones} | +${o.cones} s` : t( 'puhas sõit' ) );
+		if ( o.kind === 'rescue' ) { // what the clock was made of
+
+			srow( t( 'Kolksud' ), o.hits ? `${o.hits} | +${o.hits * 3} s` : t( 'puhas sõit' ) ); if ( o.rolls ) srow( t( 'Ümberminekud' ), `${o.rolls} | +${o.rolls * 6} s` );
+			if ( o.cond !== null ) srow( t( 'Patsiendi seisund' ), `${Math.round( o.cond )}% | +${secs( o.loss )}` );
+			srow( t( 'Auto garaaži' ), `${Math.min( o.n, o.need )} / ${o.need}` );
+
+		}
 		if ( o.pen ) srow( t( 'Karistus teelt väljas' ), secs( o.pen, true ) );
 
 		// v3: the left card is the laps of a circuit (time, gap to the best lap), the banner's second box their total

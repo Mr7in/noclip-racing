@@ -218,6 +218,10 @@ Object.assign( DEFS, {
 	nvision74: stand( 'coupe', { name: 'N Vision 74', colors: [ 0xb9bcbf, 0xf1f1ee, 0x0e0f12, 0x9cc4e0, 0xd9541e, 0x8a1218 ], accent: 0xd0121b, zR: - 2.386, zF: 2.745, axle: [ 1.743, - 1.162 ], track: 0.842, tyreR: 0.369, archR: 0.46, sill: 0.12, rim: 0x1a1a1c, spokes: 5, sit: 0.085, wells: false, noRev: true, exhaust: [] } ),
 	// the A-team's van, the second secret car: the livery is the model's own picture, so no repaint; side pipes under the sills (no tail pipe)
 	vandura: stand( 'touring', { name: 'GMC Vandura', fixed: true, colors: [ 0x0b0b0d ], accent: 0x8a1218, zR: - 3.147, zF: 2.197, axle: [ 1.43, - 1.745 ], track: 0.898, tyreR: 0.336, archR: 0.45, sill: 0.3, rim: 0x8a1218, spokes: 12, sit: 0.048, exhaust: [] } ),
+	// the rescue mode's two (src/rescue.js, 26 Dec 2026), modelled by hand from Martin's photographs (scripts/models/rescue): the livery is the
+	// model's own picture, so no repaint. sit: how much lower than the others' 0.56 m the shell stands under its centre of mass
+	scania: stand( 'touring', { name: 'Scania P450 XT', fixed: true, wells: false, noRev: true, colors: [ 0xc4161c ], accent: 0xf2c200, zR: - 4.05, zF: 3.95, axle: [ 2.5, - 1.83 ], track: 1.02, tyreR: 0.54, archR: 0.66, sill: 0.5, rim: 0x96989b, spokes: 10, sit: 0.288, exhaust: [] } ),
+	sprinter: stand( 'touring', { name: 'Mercedes-Benz Sprinter', fixed: true, wells: false, noRev: true, colors: [ 0xf2f2f0 ], accent: 0xc8202a, zR: - 3.2, zF: 2.85, axle: [ 1.78, - 1.885 ], track: 0.86, tyreR: 0.355, archR: 0.46, sill: 0.3, rim: 0x9ea0a3, spokes: 10, sit: 0.091, exhaust: [] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
@@ -347,6 +351,7 @@ const PLATES = { rally: { f: [ 0.47, 1.882 ], r: [ 0.37, - 2.369, 0, 0.093 ] }, 
 	evo: { f: [ 0.368, 1.896, 0.37, 0.074 ], r: [ 0.55, - 2.422, 0, - 0.163 ] }, zx: { f: [ 0.36, 2.006, 0, - 0.09 ], r: [ 0.42, - 2.304, 0, 0.029 ] }, // the 300ZX's rear recess is cut for a short US plate: the EU plate sits over it
 	// XP cars, read off orthographic front and rear views with a 5 cm grid and ray-cast depth (Dec 2026)
 	// the R34's rear recess is cut for a short Japanese plate: the EU plate sits over it, low enough to leave the reversing lamps free
+	scania: { f: [ 0.62, 3.93, 0, 0 ], r: [ 0.62, - 4.06, 0, 0 ] }, sprinter: { f: [ 0.46, 2.88, 0, 0 ], r: [ 0.72, - 3.23, 0, 0 ] },
 	r34: { f: [ 0.505, 2.174, 0, 0 ], r: [ 0.465, - 2.447, 0, 0 ] },
 	rx7: { f: [ 0.27, 1.995, 0, 0 ], r: [ 0.4, - 2.205, 0, 0 ] },
 	m3e46: { f: [ 0.42, 2.142, 0, 0 ], r: [ 0.72, - 2.292, 0, 0.1 ] },
@@ -462,7 +467,7 @@ function plateTexture( text ) {
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
 // material of a model's cabin -> [ colour (null: its own), roughness ]
 const CABIN = { coupe: { interior: [ 0x1d1e21, 0.85 ] }, zx: { 'Material.015': [ 0x1c1d20, 0.85 ] }, sierra: { Interior1: [ 0x77787e, 0.95 ] }, quattro: { 'interior.084': [ 0x141416, 0.95 ] }, m3e36: { phong13: [ null, 0.75 ] }, rs2: { material_4: [ 0x6a6b70, 0.5 ] } };
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900', 'm3e46', 'stratos', 'rx7', 'lmgt3', 'gt40', 'groupc' ] );
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900', 'm3e46', 'stratos', 'rx7', 'lmgt3', 'gt40', 'groupc', 'scania', 'sprinter' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};
@@ -632,7 +637,7 @@ const NO_SPLITTER = new Set( [ 'pikes', 'batmobile' ] );
 export const aeroFits = ( id, part ) => carAero( id ) && ! ( part === 'splitter' && NO_SPLITTER.has( id ) );
 // the exhaust part's tips: cars whose tailpipe is something else (the Batmobile's nozzle, the Roadster's jets); a tip moved off
 // the measured place: [ x out, y up, z back, the pipe's end when the rays find none ] in metres; the brake's place on a factory wheel, out from the hub
-const TIPS_NO = new Set( [ 'batmobile', 'roadster', 'vandura' ] ), TIPS_AT = { celica: [ 0, 0, - 0.1 ], golf2: [ 0, 0, - 0.05 ], quattro: [ 0, 0, - 0.05 ], m3e36: [ 0.05, 0.07, 0, - 2.19 ], gryaris: [ - 0.13, 0.07, 0, - 2.07 ] }, TIP_Z = new Map(), BRAKE_X = 0.02;
+const TIPS_NO = new Set( [ 'batmobile', 'roadster', 'vandura', 'scania', 'sprinter' ] ), TIPS_AT = { celica: [ 0, 0, - 0.1 ], golf2: [ 0, 0, - 0.05 ], quattro: [ 0, 0, - 0.05 ], m3e36: [ 0.05, 0.07, 0, - 2.19 ], gryaris: [ - 0.13, 0.07, 0, - 2.07 ] }, TIP_Z = new Map(), BRAKE_X = 0.02;
 // the splitter's carbon
 const CARBON = new THREE.MeshStandardMaterial( { color: 0x17181b, roughness: 0.42, metalness: 0.25 } );
 const DISC_IDS = [ 'discs', 'dslot', 'dring' ], DISC_R = {}; // DISC_R: a factory rim's radius over its tyre's where 0.66 does not fit
@@ -1131,6 +1136,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		omega: [ 0.68, 0.865, 0.19, 0.07 ], saab900: [ 0.59, 0.52, 0.38, 0.09 ], // saab900: sheet height + sit
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
+		scania: [ 1.04, 0.79, 0.36, 0.14 ], sprinter: [ 0.93, 1.27, 0.12, 0.26 ],
 		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], vandura: [ 0.78, 1.02, 0.1, 0.07 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ],
 		ioniq5n: [ 0.57, 0.92, 0.42, 0.055 ], nvision74: [ 0.56, 0.71, 0.36, 0.045 ] }[ id ] // (these two: sheet height + the car's `sit`) || [ 0.56, 0.9, 0.46, 0.26 ];
 	// Each glow is a small grid that follows the lamp: a ray from behind finds the body under every point of the

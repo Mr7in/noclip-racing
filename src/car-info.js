@@ -72,6 +72,12 @@ export const CAR_INFO = {
 	batmobile: { year: 1989, engine: [ 'Chevrolet V8', 'Chevrolet V8' ], size: [ 6622, 2398 ], nm: 0, story: [
 		'Tim Burtoni filmi Batman auto, mille kujundas Anton Fursti tiim. Kere all on kahest Chevrolet Impalast kokku keevitatud raam ja tavaline V8. Filmi jaoks ehitati Inglismaal Pinewoodi stuudios kaks autot.',
 		'The car of Tim Burton\'s Batman, designed by Anton Furst\'s team. Under the body are the frames of two Chevrolet Impalas joined together and an ordinary V8. Two cars were built for the film at Pinewood Studios in England.' ] },
+	scania: { year: 2024, engine: [ '12,7 l diislikuues, turbo', '12.7 l diesel six, turbo' ], size: [ 8050, 2550 ], nm: 2350, story: [
+		'Päästeameti põhiauto: Scania P450 XT nelikveoga, automaatkastiga ja 2800 liitri veega kere taga. Vesi loksub ja koorem on kõrgel, seega kurvi minnes loeb rahulik käsi rohkem kui võimsus.',
+		'The Estonian Rescue Board\'s main engine: a Scania P450 XT with four-wheel drive, an automatic box and 2800 litres of water behind the cab. The water sloshes and the load sits high, so into a bend a calm hand counts for more than power.' ] },
+	sprinter: { year: 2020, engine: [ '3,0 l V6 diisel, turbo', '3.0 l V6 diesel, turbo' ], size: [ 6090, 2000 ], story: [
+		'Tallinna Kiirabi tööauto: tagaveoline kõrge katusega Sprinter, taga brigaad ja patsient. Teel haiglasse loeb iga järsk pööre ja iga auk.',
+		'Tallinn Ambulance\'s daily car: a rear-drive, high-roof Sprinter with the crew and the patient in the back. On the way to hospital every sharp turn and every bump counts.' ] },
 	vandura: { year: 1983, engine: [ '5,7 l V8, tuunitud', '5.7 l V8, built' ], size: [ 5131, 2019 ], story: [
 		'Musta-halli keret, punast triipu ja katusespoilerit tunneb igaüks, kes 1980ndatel telekat vaatas. Tavaline Vandura oli Ameerika torumeeste ja bändide tööloom. See siin on teleka oma: ehitatud V8, külgtorud ja paugud gaasi lahti lastes.',
 		'Anyone who watched television in the 1980s knows the black and grey body, the red stripe and the roof spoiler. The plain Vandura was the workhorse of American plumbers and bands. This one is the television van: a built V8, side pipes and a bang on every lift.' ] },

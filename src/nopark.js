@@ -19,7 +19,13 @@ export function beforeWash( w, x, z ) {
 
 }
 
+// in front of the fire station's and the ambulance garage's doors, and in the bays (src/rescue-core.js, 26 Dec 2026): [ x, z of the site's corner, its axis, s0, s1, t0, t1 ]
+const DOORS = [ [ - 1448.23, 554.57, 0.841, - 0.541, 1, 49, - 7, 14 ], [ - 1828, 3838, 0.816, 0.579, 36, 55, - 2, 24 ] ];
+export const beforeDoors = ( x, z ) => DOORS.some( ( [ ox, oz, ux, uz, s0, s1, t0, t1 ] ) => { const dx = x - ox, dz = z - oz, s = dx * ux + dz * uz, t = - dx * uz + dz * ux; return s > s0 && s < s1 && t > t0 && t < t1; } );
+
 export function noPark( washes, x, z ) {
+
+	if ( beforeDoors( x, z ) ) return true;
 
 	for ( const h of HAND ) if ( Math.hypot( h[ 0 ] - x, h[ 1 ] - z ) < h[ 2 ] ) return true;
 	for ( const w of washes ) if ( beforeWash( w, x, z ) ) return true;

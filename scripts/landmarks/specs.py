@@ -588,11 +588,11 @@ ALL['piritasild'] = piritasild
 ALL['keilajogi'] = keilajogi
 ALL['obelisk'] = obelisk
 ALL['teekond'] = teekond
-import song, town2, town3
+import song, town2, town3, town4
 ALL['laululava'] = song.stage
 ALL['tuletorn'] = song.firetower
 ALL['raaditorn'] = song.radiotower
 ALL['vaanasild'] = song.vaana
 ALL['ripp1'] = lambda: rippsild('ripp1', (-25468, 4571), (-25460, 4602), 10.72, 10.24, .42)  # on the map's own decks
 ALL['ripp2'] = lambda: rippsild('ripp2', (-25199, 4874), (-25205.5, 4897.5), 21.47, 21.33, 0)
-ALL.update(town2.ALL); ALL.update(town3.ALL)
+ALL.update(town2.ALL); ALL.update(town3.ALL); ALL.update(town4.ALL)

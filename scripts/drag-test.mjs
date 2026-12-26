@@ -37,7 +37,7 @@ function run( spec, how ) {
 const brake = kmh => ( kmh / 3.6 ) ** 2 / 2 / 9; // metres at an easy 9 m/s2
 for ( const s of CAR_SPECS ) {
 
-	if ( ! D.canDrag( s ) ) { assert( s.ev || s.gears.length < 2 ); continue; }
+	if ( ! D.canDrag( s ) ) { assert( s.ev || s.tall || s.gears.length < 2 ); continue; }
 	const p = run( s, 'perfect' ), e = run( s, 'early' ), l = run( s, 'late' );
 	if ( process.argv[ 2 ] ) console.log( s.id.padEnd( 10 ), p.t.toFixed( 3 ), Math.round( p.kmh ), 'early +' + ( e.t - p.t ).toFixed( 3 ), 'late +' + ( l.t - p.t ).toFixed( 3 ), p.G.join( ' ' ), '|', e.G.join( ' ' ), '|', l.G.join( ' ' ) );
 	assert( p.G.length && p.G.every( g => g === 'perfect' ), s.id + ': the middle of the zone is not perfect: ' + p.G );

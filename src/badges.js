@@ -72,7 +72,13 @@ export const SECRET_CARS = new Set( [ 'batmobile', 'vandura', 'groupc' ] );
 let secretFound = () => false;
 export const setSecretCheck = f => { secretFound = f; };
 export const isHidden = id => SECRET_CARS.has( id ) && ! secretFound( id );
-export const isOpen = ( id, found, total, level = 99 ) => ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id ) && townOpen( id ) && streakOpen( id );
+// Cars the rescue mode gives (src/rescue.js): so many callouts answered from its own station. In the mode itself everybody drives them (main.js loan)
+export const RESCUE_CARS = { scania: { site: 'fire', n: 6 }, sprinter: { site: 'med', n: 6 } };
+let rescueDone = () => 0;
+export const setRescueDone = f => { rescueDone = f; };
+export const rescueFor = id => RESCUE_CARS[ id ] || null;
+export const rescueOpen = id => ! RESCUE_CARS[ id ] || rescueDone( RESCUE_CARS[ id ].site ) >= RESCUE_CARS[ id ].n;
+export const isOpen = ( id, found, total, level = 99 ) => rescueOpen( id ) && ! isHidden( id ) && found >= needFor( id, total ) && level >= levelFor( id ) && poltOpen( id ) && townOpen( id ) && streakOpen( id );
 
 // Cars that Polt, the courier firm, gives its couriers (career.js / courier.js LEVELS): open from that courier level on.
 // Seen in the garage from the start, locked until the level is reached.

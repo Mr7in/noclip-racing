@@ -16,7 +16,7 @@ export function dragKeepOut( x, z ) { if ( Math.abs( x - OX ) > 420 || Math.abs(
 
 export const BOARD = 'drag.rocca2'; // (drag.rocca: a few hours of 22 Dec 2026, when the clock started with the car and not with the green light)
 export const SPLITS = [ [ '18 m', 18.288 ], [ '100 m', 100.584 ] ]; // 60 and 330 feet, the time slip's usual marks
-export const canDrag = spec => ! spec.ev && spec.gears.length > 1; // one gear: nothing to shift
+export const canDrag = spec => ! spec.tall && ! spec.ev && spec.gears.length > 1; // one gear: nothing to shift
 
 // ---------- the start lights: three ambers half a second apart, green half a second after the last ----------
 export const AMBER_GAP = 0.5;

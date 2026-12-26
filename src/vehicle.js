@@ -196,6 +196,21 @@ export const CAR_SPECS = [
 	{ id: 'nvision74', slide: { keep: 0.55, power: 1, ask: 0.75, spin: 0.6 }, name: 'Hyundai N Vision 74', drive: 'rwd', split: 0, mass: 2472, axle: [ 1.743, - 1.162 ], track: 0.842, r: 0.369, turbo: false, redline: 16850, limit: 17000, final: 1.0, gears: [ 9.2 ],
 		curve: [ [ 0, 900 ], [ 5300, 900 ], [ 6500, 735 ], [ 8000, 597 ], [ 10000, 477 ], [ 12000, 398 ], [ 14000, 341 ], [ 17000, 281 ] ], hp: 680, grip: 1.2, lsd: 0.7, cda: 0.7, engineI: 0.03, idle: 500, bite: 150, popRpm: 1e9, ev: true,
 		arb: [ 20000, 18000 ], arc: { aGrip: 19, aDrift: 12, b0: 22, b1: 16, power: 1.0, powerDrift: 1 } },
+	// ---- the emergency vehicles (Martin, 26 Dec 2026; src/rescue.js): the Rescue Board's fire engine and Tallinn's ambulance ----
+	// Scania P450 XT 4x4 of the 2025 series: 12.7 l straight six, 450 hp and 2 350 Nm, Allison automatic (six gears, five here), 2 800 l
+	// of water and 200 l of foam. Wheelbase and length read off a square side photograph by the tyre's size (4.33 m, 7.7 m); 16.5 t laden
+	// is a guess. tall: src/tank.js. box, spheres: its own size for the body and the collisions. soft: a truck's figures in scripts/drive-test.mjs.
+	// (the curve is the real one x 1.35: 60 km/h in 16 s was true to life and dull to drive)
+	{ id: 'scania', name: 'Scania P450 XT päästeauto', drive: 'awd', heavy: true, camBack: 5.2, camUp: 2.1, split: 0.4, mass: 16500, axle: [ 2.5, - 1.83 ], track: 1.02, r: 0.54, turbo: true, redline: 2100, limit: 2250, final: 4.56, gears: [ 3.51, 1.91, 1.43, 1.0, 0.74 ],
+		curve: [ [ 500, 1750 ], [ 900, 2830 ], [ 1000, 3170 ], [ 1300, 3170 ], [ 1600, 2780 ], [ 1800, 2370 ], [ 2100, 1750 ], [ 2250, 1200 ] ], hp: 450, grip: 0.74, lsd: 0.3, cda: 5.2 * 0.6, engineI: 3, idle: 600, bite: 900, popRpm: 1e9, arb: [ 60000, 60000 ],
+		tall: { h: 1.04, water: 0.18, len: 0.75, hz: 0.52, z: 0.1 }, box: [ 1.24, 1.35 ], spheres: [ [ 0.65, 0.1, 3.35 ], [ - 0.65, 0.1, 3.35 ], [ 0, 0.1, 3.4 ], [ 0.65, 0.1, 1.6 ], [ - 0.65, 0.1, 1.6 ], [ 0.65, 0.1, - 0.2 ], [ - 0.65, 0.1, - 0.2 ], [ 0.65, 0.1, - 2 ], [ - 0.65, 0.1, - 2 ], [ 0.65, 0.1, - 3.05 ], [ - 0.65, 0.1, - 3.05 ], [ 0.6, 1.6, 2.6 ], [ - 0.6, 1.6, 2.6 ], [ 0.6, 1.6, - 2.4 ], [ - 0.6, 1.6, - 2.4 ] ],
+		arc: { aGrip: 9.6, aDrift: 7.5, b0: 14, b1: 12, power: 2.6, powerDrift: 0 } },
+	// Mercedes-Benz Sprinter 319 CDI (907) as Tallinna Kiirabi's: 3.0 V6 diesel, 190 hp, 440 Nm, seven-speed automatic, rear drive, wheelbase
+	// 3 665 mm; 3 300 kg with the equipment and the crew is a guess.
+	{ id: 'sprinter', name: 'Mercedes-Benz Sprinter kiirabi', drive: 'rwd', heavy: true, camBack: 2.4, camUp: 1.0, split: 0, mass: 3300, axle: [ 1.78, - 1.885 ], track: 0.86, r: 0.355, turbo: true, redline: 4400, limit: 4700, final: 3.92, gears: [ 4.38, 2.86, 1.92, 1.37, 1.0, 0.82, 0.73 ],
+		curve: [ [ 700, 220 ], [ 1200, 380 ], [ 1400, 440 ], [ 2400, 440 ], [ 3000, 410 ], [ 3800, 350 ], [ 4400, 280 ], [ 4700, 220 ] ], hp: 190, grip: 0.86, lsd: 0.2, cda: 1.5, idle: 750, popRpm: 1e9, arb: [ 20000, 20000 ],
+		tall: { h: 0.32 }, box: [ 1.0, 1.05 ], spheres: [ [ 0.4, 0, 2.15 ], [ - 0.4, 0, 2.15 ], [ 0.4, 0, 0.9 ], [ - 0.4, 0, 0.9 ], [ 0.4, 0, - 0.6 ], [ - 0.4, 0, - 0.6 ], [ 0.4, 0, - 2.2 ], [ - 0.4, 0, - 2.2 ], [ 0.35, 1.05, 0.6 ], [ - 0.35, 1.05, 0.6 ], [ 0.35, 1.05, - 2 ], [ - 0.35, 1.05, - 2 ] ],
+		arc: { aGrip: 13, aDrift: 9.5, b0: 19, b1: 14, power: 1.45, powerDrift: 0 } },
 ];
 // The driver aids, each one separate (the handling itself is drive.js):
 //   abs    - the brakes never lock
@@ -256,6 +271,7 @@ export class Vehicle {
 		this.shiftT = 0;
 		this.throttle = 0;
 		this.spheres = [ [ 0.6, 0, 1.6 ], [ - 0.6, 0, 1.6 ], [ 0.6, 0, - 1.65 ], [ - 0.6, 0, - 1.65 ], [ 0.62, 0.05, 0 ], [ - 0.62, 0.05, 0 ], [ 0, 0.55, - 0.25 ] ].map( a => new V3( ...a ) );
+		this.carSpheres = this.spheres;
 		this.impact = 0;
 		this.drift = 0; this.driftDir = 0; this.slide = 0; this.slideRate = 0; this.acc = 0; this.vpos = new V3(); this.sub = 0;
 		this.handT = 0; this.clutch = 1; this.slipT = 0; this.dumpT = 0; this.escCut = 1; this.uCut = 1; this.aids = { abs: 0, tc: 0, esc: 0 }; // aids: how hard each one works right now (for the HUD)
@@ -279,6 +295,7 @@ export class Vehicle {
 		const w = 1.78, h = 1.25, l = spec.axle[ 0 ] - spec.axle[ 1 ] + 1.8, k = 1.1;
 		this.inertia.set( this.mass / 12 * ( h * h + l * l ) * k, this.mass / 12 * ( w * w + l * l ) * k, this.mass / 12 * ( w * w + h * h ) * k );
 		this.wheels.forEach( ( wh, i ) => wh.local.set( ( i % 2 ? - 1 : 1 ) * spec.track, - 0.05, spec.axle[ i < 2 ? 0 : 1 ] ) );
+		this.spheres = spec.spheres ? spec.spheres.map( a => new V3( ...a ) ) : this.carSpheres;
 		this.gearSet = { '-1': - 3.3, 0: 0 };
 		spec.gears.forEach( ( g, i ) => { this.gearSet[ i + 1 ] = g; } );
 		this.boost = 0;
