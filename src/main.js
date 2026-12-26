@@ -959,7 +959,7 @@ world.treeClear = treeClear; Object.assign( roads, ROAD_RULES );
 Promise.all( [ import( './vanaka.js' ), import( './offroad.js' ) ] ).then( ( [ a, b ] ) => {
 
 	vanaka = new a.Vanaka( world, scene, roads ); vanaka.onMask = c => malls.addMask( c );
-	offroad = new b.Offroad( { vehicle, store, toast } ); offroad.onSplash = () => audio.splash(); offroad.onDone = offDone; offroad.onPut = () => { skids.lift(); keepYaw = null; };
+	offroad = new b.Offroad( { vehicle, store, toast } ); offroad.onSplash = () => audio.splash(); offroad.onDone = offDone; offroad.onStart = offStart; offroad.onPut = () => { skids.lift(); keepYaw = null; };
 	if ( window.__game ) { window.__game.offroad = offroad; window.__game.vanaka = vanaka; }
 
 } ).catch( e => { offFail = true; console.warn( 'offroad', e ); } );
@@ -3338,7 +3338,7 @@ function evCatalog() {
 		cats.off.push( { title: 'Vanaka', right: B ? fmtTime( B.t ) : '-', sub: `360 m | ${t( 'Nõmme ja Mustamäe mets' )}`, board: OFF_BOARD, fn: () => openIntro( { k: 'off', kind: t( 'Maastik' ), title: 'Vanaka', board: OFF_BOARD,
 			text: t( 'Lase rehvirõhk umbes 1 bar peale: pehme rehv kannab liival ja haarab kividest\nAeglusti ja difrilukud lülituvad ise\nSõida läbi vee, muda ja kivide liivamäe otsa\nAeg jookseb esimesest väravast viimaseni\nKinni jäid? Nupp Tagasi teele viib viimase värava juurde, kell käib edasi' ),
 			stats: [ [ B ? fmtTime( B.t ) : '-', t( 'rekord' ) ], [ '360 m', t( 'distants' ) ], [ '30 m', t( 'tõus' ) ] ], marks: [ mk( OFF_START[ 0 ], OFF_START[ 1 ], '#3ecf6a', t( 'START' ), 9, true ), mk( ...OFF_END, '#e0442e', t( 'FINIŠ' ), 8, true ) ], focus: [ ...OFF_AT, 420 ],
-			go: () => { if ( ! specOf( S.car ).tyre ) { selectCar( 'defender' ); toast( t( 'Rajale lähed Defenderiga' ), 4000 ); } game.stop(); startGame(); if ( offroad ) offroad.fresh(); game.goTo( ...OFF_START, true ); } } ) } );
+			go: () => { game.stop(); startGame(); offStart(); } } ) } );
 
 	}
 
@@ -7169,6 +7169,15 @@ const boonus = new Boonus( store, {
 xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
 // neutral ground for the Boonusklass: the Boonusklass counts only in free roam and on Polt courier jobs (Martin, 14 Dec 2026);
 // every timed run (circuits, sprints, gymkhana, drift, the ski jump) and the Harku stunt park are neutral: no points, no notes
+// onto the trail, from the menu or from its light pillar: a player in a road car gets the Defender
+function offStart() {
+
+	if ( ! specOf( S.car ).tyre ) { selectCar( 'defender' ); toast( t( 'Rajale lähed Defenderiga' ), 4000 ); }
+	if ( offroad ) offroad.fresh();
+	game.goTo( ...OFF_START, true );
+
+}
+
 // the trail is through (src/offroad.js): the time, its recording for the board, XP like a sprint of its length
 function offDone( secs, rec ) {
 

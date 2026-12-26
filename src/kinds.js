@@ -13,7 +13,7 @@ export const KINDS = {
 	drone: { col: '#7fe3ff', name: 'Droon', act: '' }, // pale cyan like its screen; no pillar: T, the pause menu or the menu (src/drone.js)
 	view: { col: '#3b9dff', name: 'Vaatekoht', act: 'Peatu ringi keskel' },
 	jump: { col: '#f4f7fb', name: 'Hüpe', act: 'Peatu ringis: auto viiakse torni tippu' }, // white: the ski jump (src/skijump.js)
-	off: { col: '#c98d4b', name: 'Maastik', act: 'Maasturiga läbi värava: kell läheb käima' }, // sand brown: the 4x4 trails (src/offroad.js)
+	off: { col: '#c98d4b', name: 'Maastik', act: 'Peatu ringis, et alustada' }, // sand brown: the 4x4 trails (src/offroad.js)
 	fb: { col: '#c8f03c', name: 'Jalgpall', act: 'Peatu ringis: 2 minutit, löö väravaid' }, // lime: car football in A. Le Coq Arena (src/football.js)
 	fuel: { col: '#ffc400', name: 'Tankla', act: 'Peatu katuse all' },
 	charge: { col: '#22e07a', name: 'Laadija', act: 'Peatu laadimiskohal elektriautoga' }, // green square with a bolt (map.js drawPoi; was pale mint, 21 Dec 2026): EV chargers (src/charge-stations.js)

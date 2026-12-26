@@ -41,8 +41,8 @@ export class Offroad {
 		this.put( Math.max( 0, this.gate - 1 ) ); return true;
 
 	}
-	fresh() { this.on = false; this.gate = 0; this.time = 0; } // on the way to the start from the menu
-	put( n ) { const g = V.GATES[ n ], v = this.vehicle; v.place( g[ 0 ], g[ 1 ], Math.atan2( g[ 2 ], g[ 3 ] ) ); v.flooded = false; v.wetT = 0; this.wait = 0; this.onPut && this.onPut(); }
+	fresh() { this.on = false; this.gate = 0; this.time = 0; this.armed = false; this.still = 0; } // on the way to the start from the menu
+	put( n ) { const g = V.GATES[ n ], v = this.vehicle; v.place( g[ 0 ], g[ 1 ], Math.atan2( g[ 2 ], g[ 3 ] ) ); v.flooded = false; v.wetT = 0; this.wait = 0; this.armed = false; this.onPut && this.onPut(); }
 
 	// free: no race or mode is on (the trail keeps no time then)
 	tick( dt, live, free = true ) {
@@ -50,6 +50,15 @@ export class Offroad {
 		const v = this.vehicle, show = live && this.mine; this.near = v.pos && Math.hypot( v.pos.x - V.CX, v.pos.z - V.CZ ) < V.REACH + 20; // (no insurance class for hitting stumps here)
 	 if ( this.el.hidden === show ) this.el.hidden = ! show; if ( ! live ) return;
 		if ( v.flooded ) { if ( ! this.wait ) this.toast( t( 'Mootor sai vett. Tagasi viimase värava juurde.' ) ); this.wait += dt; if ( this.wait > 2.5 && ! this.reset() ) this.put( 0 ); }
+		// the light pillar in the first gate: stop in its ring, in any car, and the trail starts (as at every other pillar; Martin, 26 Dec 2026: "valgussambast rada ei läinud
+		// käima": only a 4x4 driven through the gate started it, a road car stood there and nothing happened)
+		if ( free ) {
+
+			const g = V.GATES[ 0 ], d = Math.hypot( v.pos.x - g[ 0 ], v.pos.z - g[ 1 ] ); if ( d > 12 ) this.armed = true;
+			this.still = this.armed && ! this.on && d < 6.6 && v.vel.length() < 1.1 ? ( this.still || 0 ) + dt : 0;
+			if ( this.still > 0.8 ) { this.fresh(); this.onStart && this.onStart(); return; }
+
+		}
 		if ( ! show ) return;
 		const wet = v.wet > 0.1; if ( wet && ! this.wasWet && this.onSplash ) this.onSplash(); this.wasWet = wet;
 		const n = ( v.bar ?? v.spec.tyre.bar[ 1 ] ).toFixed( 1 ).replace( '.', ',' ); if ( this.num.textContent !== n ) this.num.textContent = n;
