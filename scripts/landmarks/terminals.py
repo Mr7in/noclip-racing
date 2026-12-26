@@ -125,3 +125,205 @@ def aterminal():
     for s, t, w, d, h in ((-325, -1492, 5, 3, 1.4), (-300, -1496, 4, 3, 1.3), (-270, -1492, 6, 3, 1.5), (-262, -1500, 2, 2, 1)): box(s, s + w, t, t + d, 16.8, 16.8 + h, 0xb4babd, 'metal', w=q)
     return L
 ALL = {'aterminal': aterminal}
+
+# ---------------- Kruiisiterminal (Salto, Stuudio Tallinn 2021) ----------------
+# A promenade 9.3 m up on concrete posts, two slopes rising out of it: the hall's roof with its panels, the stand of seats. Outline: src/cruise.json (lidar, orthophoto), which is also
+# what a car drives on (src/cruise-rules.js); corners and heights of the slopes: the photo model; looks: Dezeen's photographs (2022), looked at only.
+import json
+CONC, WOOD, CORTEN, CGLASS = 0xc9c2b4, 0x9c7f63, 0x9a5636, 0x40545e
+def kruiis():
+    C = json.load(open(ROOT + 'src/cruise.json')); Y = C['y']; D = Polygon(C['deck'], [C['hole']]); St = Polygon(C['stair']); v = lambda p, y: np.array([p[0], y, p[1]], float)
+    L = LM('kruiis', unary_union([D, St.buffer(-.3)]), None); L.floor = Y + .1; o, q = L.body, L.det; g = 1.8; tri = lambda P: shapely.constrained_delaunay_triangles(P).geoms
+    def flat(P, h, c, k='flat', to=o, up=1):
+        for t in (tri(P) if not P.is_empty else ()): to.tri(*[v(p, h(p) if callable(h) else h) for p in list(t.exterior.coords)[:3]], UP * up, c, k)
+    def wall(a, b, y0, y1, c, k='flat', to=o, both=False, d=0):  # y0, y1: a height or a pair (at a, at b); seen from the right of a -> b
+        A, B = v(a, 0), v(b, 0); n = np.cross(B - A, UP); n /= np.linalg.norm(n); ya, yb = y0 if isinstance(y0, tuple) else (y0, y0); za, zb = y1 if isinstance(y1, tuple) else (y1, y1); P = [A + UP * ya + n * d, B + UP * yb + n * d, B + UP * zb + n * d, A + UP * za + n * d]
+        to.poly(P, n, c, k)
+        if both: to.poly(P[::-1], -n, c, k)
+    land = shapely.LineString(C['land']); sea = shapely.LineString(C['sea']); O = C['land']; I = []
+    for i in range(len(O)):  # the landward edge moved 2.3 m in, corner by corner
+        d = [np.array(O[j + 1]) - np.array(O[j]) for j in (i - 1, i) if 0 <= j < len(O) - 1]; m = [np.array([-e[1], e[0]]) / np.linalg.norm(e) for e in d]; w = sum(m) / np.linalg.norm(sum(m)); w = w / (w @ m[0]) * 2.3; I.append(tuple(np.array(O[i]) + (w if D.buffer(1).contains(Point(*(np.array(O[i]) + w))) else -w)))
+    top = Polygon(C['sea'] + I + C['deck'][-2:], [C['hole']]).buffer(0)
+    # the floor: grey setts, the blue playground; the underside; planters hung outside the landward edge
+    blue = Polygon([(1449.6, -1331), (1460.2, -1351.6), (1489, -1374.6), (1500.2, -1377.6), (1500.2, -1368)]).intersection(top)
+    flat(top.difference(blue), Y, 0xa5a7a6, 'slab'); flat(blue, Y, 0x4b7fc9); flat(top, 8.3, 0xb5aea0, 'concrete', up=-1)
+    for a, b, c, d in zip(O, O[1:], I, I[1:]):
+        n = np.cross(v(b, 0) - v(a, 0), UP); n /= np.linalg.norm(n); n = n if (v(a, 0) - v(c, 0)) @ n > 0 else -n
+        o.poly([v(a, 6.3), v(b, 6.3), v(d, 9), v(c, 9)], (n + UP * .85) / 1.31, 0x7f8f4a, 'grass'); o.poly([v(a, 5.25), v(b, 5.25), v(b, 6.3), v(a, 6.3)], n, CONC, 'concrete'); o.poly([v(a, 5.25), v(b, 5.25), v(d, 5.25), v(c, 5.25)], -UP, 0x9d968a, 'concrete'); o.poly([v(c, 5.25), v(d, 5.25), v(d, 8.3), v(c, 8.3)], -n, CONC, 'concrete')
+    def beam(a, b, y0=8.3, y1=9.95, w=.34, c=CONC):  # an edge beam that is the parapet too
+        A, B = np.array(a, float), np.array(b, float); e = (B - A) / math.dist(a, b); n = np.array([e[1], -e[0]]) * w / 2; L.prism([A + n, B + n, B - n, A - n], y0, y1, c, 'concrete', top=(0xd6cfc2, 'concrete'))
+    for a, b in zip(C['sea'], C['sea'][1:]): beam(a, b)
+    for a, b in zip(I, I[1:]): beam(a, b)
+    H = C['hole']; [beam(a, b) for a, b in zip(H, H[1:] + H[:1])]
+    # the two ends, open where the map's decks come in (4.8 m)
+    def gap(a, b, m, w=2.75):
+        A, B, M = (np.array(p, float) for p in (a, b, m)); e = (B - A) / np.linalg.norm(B - A); t = (M - A) @ e; l = np.linalg.norm(B - A)
+        if t - w > .5: beam(A, A + e * (t - w))
+        if l - t - w > .5: beam(A + e * (t + w), B)
+        wall(a, b, 8.3, Y, CONC, 'concrete', both=True)
+    gap(C['sea'][-1], I[0], (1500.4, -1374.4)); gap(I[-1], C['deck'][-2], (1318.3, -1221.4)); beam(C['deck'][-2], C['deck'][-1])
+    # posts: two rows to the sea, one under the planters, along the courtyard
+    def posts(line, step, ins, y1, w=.42):
+        l = line.parallel_offset(ins, 'left'); l = l if D.contains(l.interpolate(.5, normalized=True)) else line.parallel_offset(ins, 'right')
+        for i in range(int(l.length / step) + 1):
+            p = l.interpolate(min(l.length, .4 + i * step)); r = l.interpolate(min(l.length, .5 + i * step)); a = math.atan2(r.y - p.y, r.x - p.x); u, m = np.array([math.cos(a), math.sin(a)]) * w / 2, np.array([-math.sin(a), math.cos(a)]) * w / 2; c = np.array([p.x, p.y])
+            for s, t in ((u, m), (m, -u), (-u, -m), (-m, u)): o.poly([v(c + s - t, g), v(c + s + t, g), v(c + s + t, y1), v(c + s - t, y1)], v(s, 0) / (w / 2), CONC, 'concrete')
+    posts(sea, 4.2, .3, 8.3); posts(land, 7.8, .35, 5.3, .5)
+    # ---- the house under the promenade: glass to the sea and at its ends, rust-brown boards to the yard
+    ho = D.buffer(-.01).intersection(Polygon([(1333, -1226), (1341.5, -1262), (1343.5, -1290), (1455, -1356), (1451, -1316)])).difference(sea.buffer(4.4)).difference(land.buffer(2.5)); ho = max(getattr(ho, 'geoms', [ho]), key=lambda p: p.area).simplify(.25); Q = list(shapely.geometry.polygon.orient(ho, 1).exterior.coords)
+    for a, b in zip(Q, Q[1:]):
+        l = math.dist(a, b); m = shapely.LineString([a, b]); yard = land.distance(m.centroid) < 2.9 and l > 3
+        if l < .3: continue
+        if (Polygon(Q).contains(Point(*(np.array([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) + (lambda n: (n / np.linalg.norm(n) * .2)[[0, 2]])(np.cross(v(b, 0) - v(a, 0), UP)))))): a, b = b, a
+        P = lambda t: (a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l)
+        wall(a, b, g, 8.3, CORTEN if yard else CGLASS, 'boards' if yard else 'glass'); n = max(1, round(l / (3.9 if yard else 1.9)))
+        for i in range(n + 1): wall(P(max(0, l * i / n - .06)), P(min(l, l * i / n + .06)), g, 8.3, 0x7c4227 if yard else 0x1f262a, to=q, d=.05)
+        if not yard: [wall(a, b, y - .05, y + .05, 0x1f262a, to=q, d=.05) for y in (3.9, 6.1)]
+        elif l > 20: [wall(P(t - 1.1), P(t + 1.1), g, 4.3, 0x26313a, 'glass', to=q, d=.07) for t in (l * .12, l * .34)]
+    # ---- a slope: roof polygon with a height at every corner, its board fascia and the glass under it
+    def slope(P, tris, c, k):
+        for t in tris:
+            A = [v(P[i][:2], P[i][2]) for i in t]; n = np.cross(A[1] - A[0], A[2] - A[0]); n /= np.linalg.norm(n); n *= np.sign(n[1]); o.poly(A, n, c, k); o.poly([p - UP * .35 for p in A], -n, 0x8d7257, 'boards')
+    def skirt(a, b, d, side, glass=True, ins=.9):  # fascia d high from the roof's edge a -> b; side: a point inside
+        A, B = np.array(a[:2]), np.array(b[:2]); e = (B - A) / np.linalg.norm(B - A); n = np.array([-e[1], e[0]]); n = n if (np.array(side) - A) @ n > 0 else -n; F_ = (lambda p, r, y0, y1, *z, **w: wall(p, r, y0, y1, *z, **w) if np.cross(v(r, 0) - v(p, 0), UP) @ v(n, 0) < 0 else wall(r, p, y0[::-1] if isinstance(y0, tuple) else y0, y1[::-1] if isinstance(y1, tuple) else y1, *z, **w))
+        lo = lambda y: max(Y, y - d); F_(a[:2], b[:2], (lo(a[2]), lo(b[2])), (a[2] + .12, b[2] + .12), WOOD, 'boards', both=True); q.poly([v(A, a[2] + .12), v(B, b[2] + .12), v(B + n * .5, b[2] + .12), v(A + n * .5, a[2] + .12)], UP, 0xe9e7e1, 'metal')
+        if not glass: return
+        l = np.linalg.norm(B - A); h = lambda t: a[2] + (b[2] - a[2]) * t / l - d + .3; T = [t for t in np.linspace(0, l, max(2, int(l / 1.9)) + 1) if h(t) > Y + .1]
+        if len(T) < 2: return
+        W = lambda t: tuple(A + e * t + n * ins); F_(W(T[0]), W(T[-1]), Y, (h(T[0]), h(T[-1])), CGLASS, 'glass')
+        for t in T: F_(W(max(0, t - .05)), W(min(l, t + .05)), Y, h(t), 0xc4ced2, to=q, d=.05)
+    A1, A2, A3, A4 = (1330, -1230.8, 9.8), (1346.9, -1276.4, 20.7), (1383.1, -1300, 18.9), (1404.9, -1290.9, 9.8); R = [A1, A2, A3, A4]; mid = (1365, -1272)
+    slope(R, ((0, 1, 3), (1, 2, 3)), 0xb9bdc0, 'metal'); skirt(A1, A2, 2.1, mid); skirt(A2, A3, 2.2, mid); skirt(A3, A4, 2.1, mid); wall(A1[:2], A4[:2], Y - .2, 9.92, CONC, 'concrete', both=True)
+    pl = []
+    for t in ((A1, A2, A4), (A2, A3, A4)): m = np.array([[p[0], p[1], 1] for p in t]); pl.append((Polygon([p[:2] for p in t]), np.linalg.solve(m, [p[2] for p in t])))
+    e = np.array([A4[0] - A1[0], A4[1] - A1[1]]); e /= np.linalg.norm(e); n = np.array([e[1], -e[0]]); al = lambda s, t: tuple(np.array(A1[:2]) + e * s + n * t); strip = lambda s0, s1, t0, t1: Polygon([al(s0, t0), al(s1, t0), al(s1, t1), al(s0, t1)])
+    pan = Polygon([p[:2] for p in R]).buffer(-1.7).difference(unary_union([strip(40, 41.1, -5, 60), strip(65, 66.1, -5, 60), strip(-5, 110, 18.4, 19.4)]))
+    for z, k in pl: flat(pan.intersection(z), (lambda p, k=k: k @ [p[0], p[1], 1] + .1), 0x262e48, 'flat')
+    a, b = np.array(A2[:2]), np.array(A3[:2]); e = (b - a) / np.linalg.norm(b - a); n = np.array([e[1], -e[0]]); n = n if n[1] < 0 else -n; m = a + e * 17.5 + n * .12  # TALLINN to the sea
+    label(q, lambda r, h: v(m - e * r, 14.2 + h) , v(n, 0), 'TALLINN', 2.5, 0xe9eef1)
+    # ---- the stand: seats in rows between a front edge and the ridge, boards all round
+    W, P1, P2, P3, P4, E = (1387.8, -1303.6, 10.4), (1402.2, -1312.5, 9.6), (1417.8, -1315.1, 13.4), (1443.7, -1332.1, 13.4), (1448.6, -1342.9, 9.6), (1459.2, -1350, 10.4); R1, R2 = (1429, -1310.6, 20.1), (1448.4, -1326.4, 18.4); mid = (1430, -1322)
+    def rows(a, b, c, d, m):  # from the front edge a -> b up to c -> d in m steps
+        f = lambda p, r, t: np.array(p, float) + (np.array(r, float) - np.array(p, float)) * t; X = lambda p, y=None: np.array([p[0], p[2] if y is None else y, p[1]])
+        for i in range(m):
+            p, r, s, t = f(a, c, i / m), f(b, d, i / m), f(b, d, (i + 1) / m), f(a, c, (i + 1) / m); ho = v((np.array(p) - np.array(t))[:2], 0); ho /= np.linalg.norm(ho) or 1
+            o.poly([X(p, t[2]), X(r, s[2]), X(s), X(t)], UP, 0xd8d3c6, 'boards'); o.poly([X(p), X(r), X(r, s[2]), X(p, t[2])], ho, 0xa9a294, 'concrete')
+    rows(P1, P2, W, R1, 12); rows(P2, P3, R1, R2, 14); rows(P3, P4, R2, E, 12)
+    for a, b in ((P1, P2), (P2, P3), (P3, P4)): wall(a[:2], b[:2], Y, (a[2] + .5, b[2] + .5), WOOD, 'boards', both=True)
+    wall(W[:2], P1[:2], Y, (W[2], P1[2] + .3), WOOD, 'boards', both=True); wall(P4[:2], E[:2], Y, (P4[2] + .3, E[2]), WOOD, 'boards', both=True)
+    skirt(W, R1, 2.9, mid); skirt(R1, R2, 2.9, mid); skirt(R2, E, 2.8, mid)
+    # ---- the great stair at the city end: a wedge of light steps
+    A, B, G = C['stair']; h = lambda p: min(Y, Y + C['k'][0] * (p[0] - B[0]) + C['k'][1] * (p[1] - B[1])); flat(St, h, 0xdcd8cd, 'concrete')
+    for a, b in ((A, B), (A, G)):  # its lowest 4 m is a detail, not solid: a car starting up straddles both sides there
+        c = tuple(np.array(a) * .8 + np.array(b) * .2); wall(c, b, g, (h(c), h(b)), 0xc9b79b, 'boards', both=True)
+        nrm = np.array([-(b[1] - a[1]), 0, b[0] - a[0]]); nrm = nrm / np.linalg.norm(nrm); nrm = nrm if (a, b) == (A, G) and nrm[2] > 0 or (a, b) == (A, B) and nrm[2] < 0 else -nrm
+        q.poly([v(a, g), v(c, g), v(c, h(c)), v(a, h(a))], nrm, 0xc9b79b, 'boards')
+    k = np.array(C['k']); kn = k / np.linalg.norm(k); lt = np.array([-kn[1], kn[0]])
+    for i in range(1, 24):
+        s = i * .29 / np.linalg.norm(k); c = np.array(A) + kn * s; l = shapely.LineString([c - lt * 30, c + lt * 30]).intersection(St.buffer(-.1))
+        if l.length > .5: a, b = l.coords[0], l.coords[-1]; w = kn * .12; q.poly([v(p, h(p) + .03) for p in (np.array(a) - w, np.array(b) - w, np.array(b) + w, np.array(a) + w)], UP, 0x8f897c)
+    # benches and lamps along the promenade, balls on the playground
+    for i in range(14):
+        p = sea.interpolate(20 + i * 14.5); r = sea.interpolate(20.5 + i * 14.5); u = np.array([r.x - p.x, r.y - p.y]) * 2; m = np.array([u[1], -u[0]]); m = m if D.contains(Point(p.x + m[0] * 3, p.y + m[1] * 3)) else -m; c = np.array([p.x, p.y]) + m * .75
+        L.prism([c - u * 1.6 - m * .25, c + u * 1.6 - m * .25, c + u * 1.6 + m * .25, c - u * 1.6 + m * .25], Y, Y + .45, 0xb08d63, 'boards', o=q); f = c + u * 6 - m * .35; L.turn((f[0], 0, f[1]), [(.07, Y), (.05, Y + 5.2)], 5, 0x24282b, 'metal')
+    for x, z, r in ((1462, -1346, .7), (1465.5, -1349, .45), (1470, -1352, .6), (1476, -1360, .75), (1481, -1362, .5), (1487, -1366, .6)): L.turn((x, Y + r * .9, z), [(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(.4, math.pi, 6)], 9, 0x3a6fb8, 'plaster', o=q)
+    return L
+ALL['kruiis'] = kruiis
+
+# ---------------- D-terminal (R-Konsult 2020) and its car park ----------------
+# Frame DF: heading 21, s along the quay to the right as seen from the town, t towards the town. Measured as the A-terminal; looks: ERR's photographs (31 July 2020, 19 October 2022).
+# White walls behind a screen of glass on a steel grid, a spine 20 m high through the whole house with the letter D on both ends, a vault over the hall.
+DF = Frame(math.cos(math.radians(21)), -math.sin(math.radians(21)))
+SIDE_D = {'n': (-DF.u, -DF.n), 's': (DF.u, DF.n), 'w': (DF.n, -DF.u), 'e': (-DF.n, DF.u)}
+def dface(side, at): d, m = SIDE_D[side]; p = DF(0, at) if side in 'ns' else DF(at, 0); return (lambda r, h, e=0: p + d * r + UP * h + m * e), m, d
+def dline(a, b):  # the wall from a to b ( s, t ), seen from the town with a on the left
+    A, B = DF(*a), DF(*b); d = (B - A) / np.linalg.norm(B - A); m = np.cross(d, UP); m = m if m @ DF.n > 0 else -m; return (lambda r, h, e=0: A + d * r + UP * h + m * e), m, d
+STEEL, SIGN, DGL = 0x8d979d, 0x8f9bb0, 0x3f6178
+def screen(L, G, r0, r1, y0, y1, step=3.2, rails=(), e=.75):  # the steel grid the outer glass hangs on
+    n = max(1, round((r1 - r0) / step))
+    for x in rng(r0, r1, n + 1): rect(L, G, x - .05, x + .05, y0, y1, e, STEEL, 'metal')
+    for y in (y0, y1, *rails): rect(L, G, r0, r1, y - .045, y + .045, e, STEEL, 'metal')
+def strip(L, G, r0, r1, y0, y1, step=3.2, c=DGL):
+    rect(L, G, r0, r1, y0, y1, .05, c, 'glass')
+    for x in rng(r0, r1, max(1, round((r1 - r0) / step)) + 1): rect(L, G, x - .07, x + .07, y0, y1, .09, 0x55616a, 'metal')
+
+def dterminal():
+    B = lambda o, *a, **k: DF.box(o, *a, **k); pl = lambda Q: [(p[0], p[2]) for p in (DF(*q) for q in Q)]; R = (0x55585a, 'concrete'); g = 1.7; PB = lambda *q: Polygon(pl(q))
+    P = unary_union([PB((1623, -213.5), (1728.6, -213.5), (1728.6, -118.2), (1720.2, -111.5), (1717.4, -111.5), (1710.8, -115.4), (1710.8, -118.4), (1699.4, -118.4), (1699.4, -144.2), (1677.2, -157.6), (1674, -153.2), (1659, -161.9), (1626, -161.9), (1623, -166)), PB((1713.8, -221.4), (1750.2, -221.4), (1750.2, -215.4), (1726.5, -215.4), (1726.5, -212), (1713.8, -212)), PB((1727.8, -162), (1732, -162), (1732, -149.8), (1727.8, -149.8))])
+    L = LM('dterminal', P, None); o, q = L.body, L.det
+    # ---- masses: the storeys over an open ground floor to the quay and in the south wing
+    B(o, 1629, 1726.2, -213.3, -203, 7.5, 16.7, WHITE, 'plaster', top=R, skip=''); B(o, 1629, 1726.2, -203, -176, g, 16.7, WHITE, 'plaster', top=R, skip='b'); B(o, 1629, 1657, -176, -162.3, g, 16.7, WHITE, 'plaster', top=R, skip='bn')
+    L.prism(pl([(1657, -176), (1657, -162.3), (1659, -162), (1674, -153.4), (1677.4, -158), (1699.7, -144.4), (1699.7, -176)]), g, 16.1, WHITE, 'plaster', top=R)
+    B(o, 1699.7, 1726.2, -176, -124.6, 7.3, 16.6, WHITE, 'plaster', top=R, skip=''); B(o, 1699.7, 1726.2, -124.6, -118.5, 7.3, 17.5, WHITE, 'plaster', top=R, skip=''); B(o, 1705.5, 1724, -176, -121.5, g, 7.3, 0x47545c, 'glass', skip='bt')
+    B(o, 1623.2, 1726.4, -202.5, -195.3, g, 20.3, 0xf4f6f6, 'plaster', top=R, skip='b')
+    B(o, 1726.2, 1728.2, -213, -118.5, 7.6, 13.3, WHITE, 'plaster', top=(0xb9bec0, 'metal'), skip='w'); B(o, 1728, 1732, -161.7, -150, g, 20.2, WHITE, 'plaster', top=R, skip='b')
+    L.prism(pl([(1711, -119), (1711, -115.6), (1717.5, -111.7), (1720, -111.7), (1720, -119)]), g, 20.2, WHITE, 'plaster', top=R)
+    for x in (1633.5, 1644.5, 1655.5, 1660, 1673, 1687, 1699, 1712, 1722): p = DF(x, -211.9); L.turn((p[0], 0, p[2]), [(.6, g), (.6, 7.5)], 9, WHITE, 'plaster', o=o)
+    for t in (-137.2, -126): p = DF(1701, t); L.turn((p[0], 0, p[2]), [(.5, g), (.5, 7.3)], 9, WHITE, 'plaster', o=o)
+    for t in (-206, -200.8, -195.2, -189.8, -184): p = DF(1727.4, t); L.turn((p[0], 0, p[2]), [(.45, g), (.45, 7.6)], 8, WHITE, 'plaster', o=o)
+    # ---- the vault over the hall, turned 30 degrees; skylights on both its slopes
+    c0, ax, ay = np.array([1693.3, -159.7]), np.array([.857, .515]), np.array([-.515, .857]); V = lambda a, b, h: DF(*(c0 + ax * a + ay * b), h); K = [(-9, 16.1), (-9, 16.9), (-6.6, 18.4), (-4.3, 19.5), (-2, 20.15), (0, 20.3), (2, 20.15), (4.3, 19.5), (6.6, 18.4), (9, 16.9), (9, 16.1)]; hw = 13.9
+    for (b, h), (b1, h1) in zip(K, K[1:]):
+        n = np.cross(V(1, b, h) - V(0, b, h), V(0, b1, h1) - V(0, b, h)); n /= np.linalg.norm(n); n = n if n[1] > .05 or (abs(n[1]) <= .05 and n @ (V(0, b, h) - V(0, 0, h)) > 0) else -n; glass = abs(b) + abs(b1) > 15 and h != h1 and min(h, h1) > 16.5
+        o.poly([V(-hw, b, h), V(hw, b, h), V(hw, b1, h1), V(-hw, b1, h1)], n, 0x4a7690 if glass else 0xe9ebe9, 'glass' if glass else 'metal')
+        if glass: [q.poly([V(x - .06, b, h) + n * .05, V(x + .06, b, h) + n * .05, V(x + .06, b1, h1) + n * .05, V(x - .06, b1, h1) + n * .05], n, 0xe4e8e8, 'metal') for x in rng(-hw, hw, 16)]
+    for s in (-1, 1): m = DF.u * ax[0] + DF.n * ax[1]; o.poly([V(s * hw, b, h) for b, h in K], m * s, 0xe9ebe9, 'plaster')
+    # ---- roof lights: the ridge across the west wing, the long lean-to behind the spine; panels
+    def ridge(t0, t1):
+        for s0, s1, h0, h1, m in ((1640, 1643.2, 17.3, 19.1, -DF.u), (1643.2, 1646.4, 19.1, 17.3, DF.u)): n = (UP * 3.2 + m * 1.8) / 3.67; o.poly([DF(s0, t0, h0), DF(s1, t0, h1), DF(s1, t1, h1), DF(s0, t1, h0)], n, 0x4a7690, 'glass'); [q.poly([DF(s0, t - .06, h0) + n * .05, DF(s1, t - .06, h1) + n * .05, DF(s1, t + .06, h1) + n * .05, DF(s0, t + .06, h0) + n * .05], n, 0xeef0f0, 'metal') for t in rng(t0, t1, round((t1 - t0) / 1.6) + 1)]
+        B(o, 1639.8, 1646.6, t0 - .2, t1 + .2, 16.7, 17.3, WHITE, 'metal', skip='b')
+        for t, m in ((t0, -DF.n), (t1, DF.n)): o.tri(DF(1640, t, 17.3), DF(1646.4, t, 17.3), DF(1643.2, t, 19.1), m, WHITE, 'metal')
+    ridge(-211, -202.6); ridge(-195.2, -165.4)
+    n = (UP * 5.6 + DF.n * 1.9) / 5.91; o.poly([DF(1660, -195.4, 19), DF(1714.2, -195.4, 19), DF(1714.2, -189.8, 17.1), DF(1660, -189.8, 17.1)], n, 0x4a7690, 'glass'); B(o, 1659.8, 1714.4, -195.4, -189.6, 16.7, 17.1, WHITE, 'metal', skip='bn'); [q.poly([DF(s - .07, -195.4, 19) + n * .05, DF(s + .07, -195.4, 19) + n * .05, DF(s + .07, -189.8, 17.1) + n * .05, DF(s - .07, -189.8, 17.1) + n * .05], n, 0xeef0f0, 'metal') for s in rng(1660, 1714.2, 34)]
+    for s, m in ((1660, -DF.u), (1714.2, DF.u)): o.tri(DF(s, -195.4, 17.1), DF(s, -195.4, 19), DF(s, -189.8, 17.1), m, WHITE, 'metal')
+    B(o, 1660, 1726, -186.8, -184.6, 16.7, 17.2, 0xd9dcdc, 'metal', skip='b'); B(o, 1711.8, 1715, -158, -124.6, 16.6, 17.8, 0xb9bec0, 'metal', skip='b')
+    for s0, s1, t0, t1, y in ((1661, 1722, -183, -178, 16.8), (1660, 1679, -174, -164.5, 16.2)):
+        for t in np.arange(t0, t1, 1.7):
+            for s in np.arange(s0, s1, 7.6): q.poly([DF(s, t, y), DF(s + 6.8, t, y), DF(s + 6.8, t + 1.1, y + .2), DF(s, t + 1.1, y + .2)], (UP - DF.n * .18) / 1.016, 0x20283a, 'flat')
+    # ---- the front to the town: the west wing with the name, the glazed corner, the long window over the way in
+    S = dface('s', -162.3); screen(L, S, 1629.2, 1657, 2.4, 16.4, rails=(5.2, 9.4, 13.1)); w = np.ptp([v[0] for v in TextPath((0, 0), 'D-TERMINAL', size=2.5 * 1.37, prop=FontProperties(family='DejaVu Sans', weight='bold')).vertices]); label(q, lambda r, y: S[0](1649 + r * 14.6 / w, 11.9 + y, .95), S[1], 'D-TERMINAL', 2.5, SIGN)
+    G = dline((1659, -162), (1674, -153.4)); l = 17.3; strip(L, G, .6, 10.6, 9.9, 14.2); strip(L, G, .6, 10.6, 5.6, 9.1); strip(L, G, .6, 10.6, 2.2, 4.8); screen(L, G, .2, l - .2, 5, 16, rails=(9.5, 14.4)); w1 = .95
+    label(q, lambda r, y: G[0](14 + r, 13.6 + y, w1), G[1], 'TALLINNA SADAM', .5, SIGN); label(q, lambda r, y: G[0](14 + r, 11.7 + y, w1), G[1], 'TALLINK', .95, SIGN)
+    G = dline((1677.4, -158), (1699.7, -144.4)); l = 26.1; strip(L, G, .8, l - .8, 10.6, 13.1); strip(L, G, .8, l - .8, 2.2, 6.9); screen(L, G, .2, l - .2, 7.4, 16.2, rails=(9.6, 14.2)); L.box(G, l * .5, 7, l, .3, 2.6, WHITE, 'metal')
+    for x in (6.5, 10.5): rect(L, G, x - 1.5, x + 1.5, g, 4.4, .12, 0x223039, 'glass'); [rect(L, G, x + a - .05, x + a + .05, g, 4.4, .15, 0xdde2e4) for a in (-1.5, 0, 1.5)]
+    W = dface('w', 1699.7); strip(L, W, -143.6, -125.4, 10.3, 13); screen(L, W, -144, -118.8, 7.4, 16.2, rails=(9.6, 14.2)); L.box(W, -122.9, 7.6, 1.9, 1.9, .9, 0xeef0f0, 'metal'); label(q, lambda r, y: W[0](-122.9 + r, 7.95 + y, .95), W[1], 'P', 1.2, 0x5a7395)
+    E = dface('s', -118.5); screen(L, E, 1700, 1710.6, 7.4, 17.2, rails=(9.6, 14.2)); T = dface('s', -111.7); strip(L, T, 1717.7, 1719.6, 5, 14, 1.9)
+    B(o, 1720.2, 1728, -118.6, -115.8, 5.5, 9.1, 0x4d6b7b, 'glass', top=(WHITE, 'metal'), skip='n'); G = dface('s', -115.8); [L.bar(G[0](a, ya, .08), G[0](b, yb, .08), .16, WHITE, 'metal') for a, ya, b, yb in ((1720.2, 5.6, 1728, 5.6), (1720.2, 9, 1728, 9), (1720.2, 5.6, 1722.8, 9), (1722.8, 9, 1725.4, 5.6), (1725.4, 5.6, 1728, 9))]
+    # ---- the west end: windows in two rows either side of the spine, the white canopy, the spine's end with its boards
+    X = dface('w', 1629)
+    for r0, r1 in ((-213, -203), (-195, -163)): strip(L, X, r0 + .5, r1 - .5, 10.2, 13.7); strip(L, X, r0 + .5, r1 - .5, 5.4, 8.4); screen(L, X, r0, r1, 5.1, 16.4, rails=(9.4, 14.2))
+    strip(L, X, -194.6, -164, g, 4.2, 2.4, 0x2d3b44); L.box(X, -181.5, 4.4, 27, .5, 3.7, WHITE, 'metal', o=o); [rect(L, X, r - 1.5, r + 1.5, g, 4, .13, 0x1b252b, 'glass') for r in (-188, -176)]
+    for x in (-167.5, -181.5, -193.5): p = DF(1625.7, x); L.turn((p[0], 0, p[2]), [(.1, g), (.1, 4.4)], 6, 0xc9cfd2, 'metal')
+    Z = dface('w', 1623.2); rect(L, Z, -202.2, -195.6, 13.2, 20, .06, 0xdfe2e8); label(q, lambda r, y: Z[0](-199.9 + r, 15.8 + y, .1), Z[1], 'D', 3.6, SIGN); label(q, lambda r, y: Z[0](-198.9 + r, 14 + y, .1), Z[1], 'TERMINAL', .8, SIGN); rect(L, Z, -202.2, -195.6, 11.4, 13, .06, SIGN); rect(L, Z, -202.2, -195.6, 9.6, 11.25, .06, SIGN); label(q, lambda r, y: Z[0](-198.9 + r, 12 + y, .1), Z[1], 'TALLINNA SADAM', .42, 0xffffff); label(q, lambda r, y: Z[0](-198.9 + r, 10 + y, .1), Z[1], 'TALLINK', .85, 0xffffff); rect(L, Z, -202.2, -195.6, 2.6, 9.4, .08, 0x16181c); label(q, lambda r, y: Z[0](-198.9 + r, 6.2 + y, .12), Z[1], 'TERE', 1.2, 0xe0503c)
+    Z = dface('e', 1728.2 - 1.8); label(q, lambda r, y: Z[0](197.6 + r, 16.3 + y, .06), Z[1], 'D', 3.3, SIGN); label(q, lambda r, y: Z[0](198.8 + r, 14.7 + y, .06), Z[1], 'TERMINAL', .85, SIGN)
+    # ---- the quay side and the east gallery
+    N = dface('n', -213.3); strip(L, N, -1714, -1662, 10.5, 13); strip(L, N, -1655, -1629.8, 10.5, 13); screen(L, N, -1726, -1629.2, 7.7, 16.5, rails=(9.4, 13.2, 14.9)); K = dface('n', -203); rect(L, K, -1725, -1630, 2.4, 6.9, .03, 0x4a565d, 'glass')
+    J = dface('e', 1728.2); strip(L, J, 182, 212.4, 9.9, 11.6, 3.9, 0x33454f); strip(L, J, 119.5, 149, 9.9, 11.6, 3.9, 0x33454f); strip(L, J, 163, 181, 9.9, 11.6, 3.9, 0x33454f)
+    # ---- the head of the way to the ships, a glazed truss on posts
+    B(o, 1714, 1726.3, -221, -212.8, 9.1, 12.9, WHITE, 'metal', skip=''); B(o, 1726.3, 1750, -221, -215.7, 9.1, 12.4, 0x4d6b7b, 'glass', top=(WHITE, 'metal'), skip='')
+    for sd, t in (('n', -221), ('s', -215.7)):
+        G = dface(sd, t); a, b = sorted(((-1 if sd == 'n' else 1) * 1726.3, (-1 if sd == 'n' else 1) * 1750)); rect(L, G, a, b, 9, 9.6, .06, WHITE); rect(L, G, a, b, 11.8, 12.5, .06, WHITE); Q = rng(a, b, 9); [L.bar(G[0](c, 9.5 if i % 2 else 11.9, .1), G[0](d, 11.9 if i % 2 else 9.5, .1), .15, WHITE, 'metal') for i, (c, d) in enumerate(zip(Q, Q[1:]))]
+    G = dface('n', -221); strip(L, G, -1725.8, -1714.6, 9.7, 11.8, 2.8)
+    for s, t in ((1715, -220), (1725.5, -220), (1737, -218.3), (1748.5, -218.3)): p = DF(s, t); L.turn((p[0], 0, p[2]), [(.35, g), (.35, 9.1)], 8, WHITE, 'metal', o=o)
+    return L
+
+def dpark():  # the car park beside it: four decks behind a steel mesh, its top a pair of slopes
+    pl = lambda Q: [(p[0], p[2]) for p in (DF(*q) for q in Q)]; L = LM('dpark', Polygon(pl([(1731.9, -181.5), (1767.2, -181.5), (1767.2, -117.6), (1731.9, -117.6)])).difference(Polygon(pl([(1727, -162), (1732.05, -162), (1732.05, -149.8), (1727, -149.8)]))), None); o, q = L.body, L.det; g = 1.7; s0, s1, sm, t0, t1, tm = 1732.1, 1766.8, 1749.5, -181.2, -118.1, -134.3
+    v = lambda s, t, h: DF(s, t, h); DECK, MESH, VOID = 0xa9aca9, 0x9aa1a5, 0x3b4248
+    for Q in ([(s0, t0, 16), (sm, t0, 16), (sm, tm, 14.9), (s0, tm, 14.9)], [(sm, t0, 13), (s1, t0, 13), (s1, tm, 14.9), (sm, tm, 14.9)], [(s0, tm, 14.9), (s1, tm, 14.9), (s1, t1, 14.9), (s0, t1, 14.9)]): o.poly([v(*p) for p in Q], UP, DECK, 'concrete')
+    o.tri(v(sm, t0, 13), v(sm, t0, 16), v(sm, tm, 14.9), DF.u, 0xc9ccc9, 'concrete')
+    rim = lambda t, s: 15.4 if t >= tm else 15.4 + (tm - t) * (1.1 if s < sm else -1.9) / (tm - t0)
+    def side(sd, at, r0, r1, H):
+        G = dface(sd, at); a, b = G[0], G[1]; n = 8; X = rng(r0, r1, n + 1)
+        for x, y in zip(X, X[1:]): o.poly([a(x, g), a(y, g), a(y, H(y)), a(x, H(x))], b, VOID, 'flat'); q.poly([a(x, H(x) - .9, .06), a(y, H(y) - .9, .06), a(y, H(y), .06), a(x, H(x), .06)], b, MESH, 'metal')
+        rect(L, G, r0, r1, g, 3.4, .08, 0xb7b9b5, 'concrete')
+        for h in (5.6, 8.2, 10.8): rect(L, G, r0, r1, h, h + .85, .06, 0xb3b6b4, 'concrete')
+        for x in rng(r0, r1, round((r1 - r0) / 1.7) + 1): q.poly([a(x - .045, 3.4, .3), a(x + .045, 3.4, .3), a(x + .045, H(x), .3), a(x - .045, H(x), .3)], b, MESH, 'metal')
+        for h in (4.6, 7.1, 9.7, 12.3): rect(L, G, r0, r1, h, h + .06, .3, MESH, 'metal')
+    side('w', s0, t0, t1, lambda r: rim(r, s0)); side('e', s1, -t1, -t0, lambda r: rim(-r, s1)); side('s', t1, s0, s1, lambda r: 15.4); side('n', t0, -s1, -s0, lambda r: 16.5 if -r < sm else 13.5)
+    DF.box(o, 1761.8, 1767.1, -123.3, -117.7, g, 18.4, WHITE, 'plaster', top=(0x55585a, 'concrete'), skip='b')
+    for sd, at, r in (('s', -117.7, 1764.4), ('e', 1767.1, 120.5)): G = dface(sd, at); label(q, lambda x, y: G[0](r + x, 14 + y, .06), G[1], 'P', 3, 0xaab4c4)
+    for s in (sm - 8, sm + 8):  # bays on the top deck
+        for t in np.arange(tm + 2, t1 - 1, 2.6): q.poly([v(s - 2.4, t, 14.94), v(s + 2.4, t, 14.94), v(s + 2.4, t + .12, 14.94), v(s - 2.4, t + .12, 14.94)], UP, 0xeeeeea)
+    return L
+ALL.update(dterminal=dterminal, dpark=dpark)

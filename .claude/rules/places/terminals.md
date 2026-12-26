@@ -4,6 +4,7 @@ paths:
   - "scripts/facades/**"
   - "src/photo-own.json"
   - "src/facades.js"
+  - "src/cruise*"
 ---
 
 # One house, one drawing; the A-terminal (Martin, 26 Dec 2026)
@@ -27,5 +28,18 @@ paths:
 - **Guesses**: the three street doors, how deep the ground floor stands back, the round stair towers' depth, the panes' division, the roof's plant. Left out: the covered slope from the second house to the ship, blurred signs under the canopy.
 - No photograph from the street was found; the sources are aerial. The new terminal (planned from 2028) is not built.
 
+## Kruiisiterminal: landmark `kruiis`, src/cruise.json, src/cruise.js, src/cruise-rules.js
+- Its outline, roof promenade (9.3 m), hole and great stair come from the 1 m lidar and the 2023 orthophoto: src/cruise.json, read by the builder and by the game, so the picture and the ground agree.
+- **A car drives up the great stair, along the promenade and under it.** Checked with the real car: stair up and down, the whole promenade, the quay below. `LM.floor` marks a landmark with a floor: src/landmarks.js leaves
+  what faces up there out of the solid and ends its walls 0.7 m lower. The stair's lowest 4 m of side wall is a detail, a car starting up straddles both sides.
+- The map's footbridge decks inside the outline go (`deckGone`), and so must their posts (`DROP_PIERS`): unseen, they stopped a car on the promenade.
+- Not solved, the same before: a car wedges on the map's narrow footbridges at both ends (e.g. 1251,-1170 and 1540,-1387).
+- Guesses: the hall's inside, benches, lamps, the playground's balls.
+
+## D-terminal: landmarks `dterminal` and `dpark` (its car park)
+- Frame heading 21. Heights and plan off the photo model, looks after news photographs of 2020 and 2022 (looked at only). Names are plain type, no logo is drawn. The ground floor to the quay is open: one drives under it.
+- Guesses: the screen's grid spacing, the inside of the ground floor, the car park's mesh, the columns' places. Left out: the long gangways past their first span, the car park's inside (not drivable), the sloping way on its side.
+- Draws against the boxes: -2 % at both terminals, triangles +0.2 % at most (tiers 0 and 4).
+
 ## Next, still plain boxes with a name
-D-terminal (rebuilt 2020), Kruiisiterminal (2021), then Nautica and the car dealers.
+Nautica, then the car dealers.

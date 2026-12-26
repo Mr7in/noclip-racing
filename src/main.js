@@ -122,6 +122,7 @@ import { Maarjamae } from './maarjamae.js';
 import { Harjumagi } from './harjumagi.js';
 import { NommeHill } from './nomme-hill.js';
 import { NommeTurg } from './nomme-turg.js';
+import { hookCruise } from './cruise.js';
 import { Drag } from './drag.js'; // the drag race: lights, lines and the shift bar
 import { DroneLens, lensK } from './drone-lens.js'; // the drone camera's depth of field
 import { Drone } from './drone.js'; // the drone: flown by hand or after the car, takes pictures (src/drone-core.js)
@@ -928,6 +929,7 @@ const skijump = new SkiJump( world, scene ); // the Nõmme ski jump: tower, inru
 malls.addMask( skijump.maskCells() ); // the world's ground goes where the hill lays its own
 const maarjamae = new Maarjamae( world, scene ); // the Maarjamäe memorial's stands and walls from the lidar (Pirita tee)
 malls.addMask( maarjamae.maskCells() );
+hookCruise( world ); // the cruise terminal's roof promenade is a road (src/cruise.js)
 const nommeTurg = new NommeTurg( world, scene ); // Nõmme turg: stalls that fly, the fountain; Nõmme sild's deck (src/nomme-turg.js)
 const nommeHill = new NommeHill( world, scene ); nommeHill.onMask = c => malls.addMask( c ); nommeHill.rails = ( runs, ground ) => raceway.rails.build( runs, ground, new THREE.MeshLambertMaterial( { vertexColors: true } ), true ); // Nõmme mägi: the footways and the slope beside Ehitajate tee from the lidar (src/nomme-hill.js)
 const harjumagi = new Harjumagi( world, scene ); malls.addMask( harjumagi.maskCells() ); // Harjumägi: the Ingeri bastion's ground and faces from the lidar (src/harjumagi.js)

@@ -182,11 +182,7 @@ SITES = [
 		style = dict( wall = '#e4e5e3', band = '#12357a', accent = '#f39200', glass = '#56748c', sign = '#12357a' ) ),
 	# Vanasadam (Martin, 6 Dec 2026: the port's terminals drawn, not photo walls). The A-terminal's main block is not in OSM
 	# (only its small west wing is): its outline is traced off the lidar surface model (`poly`, game x / z).
-	dict( id = 'd-terminal', name = 'D-terminal', ids = [ 26886044, 978710326 ], sign = 'D-TERMINAL', auto = True, names = [ ( 1470, -712 ), ( 1560, -800 ) ],
-		style = dict( wall = '#d6dadd', band = '#2c3e55', accent = '#0b5ea8', glass = '#4a6a86', sign = '#0b5ea8' ) ),
-	# (the A-terminal is a landmark of its own since 26 Dec 2026: scripts/landmarks/terminals.py)
-	dict( id = 'kruiisiterminal', name = 'Kruiisiterminal', ids = [ 1044490747 ], sign = 'KRUIISITERMINAL', auto = True, names = [ ( 1395, -1215 ) ],
-		style = dict( wall = '#cfd3d4', band = '#33414f', accent = '#0b5ea8', glass = '#4a6c88', sign = '#0b5ea8' ) ),
+	# (the A-terminal, the D-terminal and the cruise terminal are landmarks of their own since 26 Dec 2026: scripts/landmarks/terminals.py)
 ]
 
 # the other big shops of the play area: hypermarkets, DIY and furniture stores, the smaller centres. Built the same way
