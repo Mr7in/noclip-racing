@@ -1,9 +1,9 @@
-// The daily streak on screen (Martin, 26 Dec 2026: "the first thing a player sees after signing in, what brings them back every day"):
-//   strip( box )   the row on top of Avaleht: the day, thirty steps with the cars on them, the next car
-//   card( j )      the day's card: today's step is stamped, the XP counts up, a milestone brings its car out. Once a day by itself,
-//                  any time from the strip. Every day in it says what it gives (a word and a colour a kind, cars twice as wide)
-//   detail( d, j ) one day on its own: what it is, on what it goes, when it comes; opened by a click on the day
-//                  Rules and days: src/streak-core.js and POST /api/streak. Notes: .claude/rules/streak.md
+// The daily streak on screen (Martin, 26 Dec 2026: "the first thing a player sees after signing in, what brings them back every day").
+// Its third form, after four season passes he sent (Rocket League, F1, You Suck at Parking): one big thing in the middle, one calm row
+// under it, words only about the chosen day. Rules and days: src/streak-core.js, src/streak-gifts.js, POST /api/streak. Notes: .claude/rules/streak.md
+//   strip( box )   the row on top of Avaleht: the day, then today, tomorrow and the day after, and the next car
+//   page( j )      the streak's own page (#v-streak): the player's car on the turntable wearing what the chosen day gives (a car's day:
+//                  that car), the thirty days in one row that scrolls. Opens by itself once a day, from the strip at any time
 import { t } from './i18n.js';
 import { DAYS, FREE, MILES, xpOf, dayOf } from './streak-core.js';
 import { giftAt, giftHi, DUP_XP } from './streak-gifts.js';
@@ -14,95 +14,117 @@ const fill = ( s, o ) => Object.entries( o ).reduce( ( a, [ k, v ] ) => a.replac
 const days = n => n === 1 ? t( '1 päev' ) : fill( '%n päeva', { n } );
 const calm = () => matchMedia( '(prefers-reduced-motion:reduce)' ).matches;
 
-export function initStreak( c ) { // c: { $, account, xp, specOf, peekCar, openCard( card, btns ), closeCard, ready(), audio, track, signIn, changed, giftView }
+// c: { root, account, xp, specOf, open(), leave(), preview( prize ), wearing( gift ), put( gift ), drive( car | null ), carLine( id ), focus( el ), ready(), clear() (no card over the menu), audio, track, signIn, changed, giftView }
+export function initStreak( c ) {
 
-	const { account } = c;
-	let shown = 0, busy = false, wait = null, hourly = 0; // shown: the day whose card has come up by itself in this tab
+	const { account, root } = c, G = c.giftView;
+	let shown = 0, busy = false, wait = null, hourly = 0; // shown: the day whose page has come up by itself in this tab
 	const st = () => account.user && account.streak || null;
-	const carOf = m => m.car && c.specOf( m.car );
+	const got = () => { const s = st(); return !! s && ( s.last >= dayOf( Date.now() ) || s.n >= DAYS ); };
+	const dayN = () => { const s = st(); return s ? s.n : 0; };
+	const today = () => Math.min( DAYS, got() ? dayN() : dayN() + 1 ); // the step today stands on, taken or waiting
 	const nextOf = n => MILES.find( m => m.d > n ) || null;
-	const pic = ( m, cls ) => { if ( carOf( m ) ) { const i = el( 'img', cls ); i.src = `./cars/${m.car}.webp`; i.alt = ''; return i; } return el( 'span', cls + ' q', '?' ); };
-	const nameOf = m => carOf( m ) ? carOf( m ).name : t( 'Üllatusauto' );
-	const G = c.giftView;
-	const giftPic = ( g, cls, onCar ) => { const [ k, at ] = G.pic( g, onCar ), i = el( 'span', cls + ' sk-g ' + k ); i.style.backgroundPosition = at; return i; };
-	// what a day gives, car or gift: { pic, name, kind }
-	const prize = d => { const m = MILES.find( q => q.d === d ), g = giftAt( d ); return m ? { pic: k => pic( m, k ), name: nameOf( m ), kind: t( 'Auto' ), k: 'car', m } : g ? { pic: k => giftPic( g, k ), name: G.name( g ), kind: G.kind( g ), k: g.kind, g } : null; };
-	const chip = p => el( 'span', 'sk-kind kc-' + p.k, p.kind );
-	// the strip's thirty steps: a car takes two places and says so, the rest a sign in the colour of its kind
-	const cells = ( n, now ) => {
+	// what a day gives: { d, k (car, wheel, paint, wrap, sticker), kind (the word), name, pic( cls ), m | g }
+	function prize( d ) {
 
-		const g = el( 'span', 'sk-days' );
-		for ( let d = 1; d <= DAYS; d ++ ) {
-
-			const p = prize( d ), b = el( 'span', `sk-d kc-${p.k}` + ( d <= n ? ' on' : '' ) + ( d === now ? ' now' : '' ) + ( p.m ? ' m' : '' ) );
-			if ( p.m ) b.append( pic( p.m, 'sk-pic' ), el( 'b', '', t( 'Auto' ) ) ); else b.append( el( 'em', 'k-' + p.k ) );
-			g.append( b );
-
-		}
-		return g;
-
-	};
-	// the card's calendar: 25 gifts and five cars twice as wide = 35 places, seven or (upright phone) five in a row without a gap
-	const calendar = j => {
-
-		const g = el( 'div', 'sk-cal' ), n = j.n, next = n + 1;
-		for ( let d = 1; d <= DAYS; d ++ ) {
-
-			const p = prize( d ), b = el( 'button', `sk-c nav kc-${p.k}` + ( d <= n ? ' on' : '' ) + ( j.fresh && d === n ? ' now' : '' ) + ( d === next ? ' next' : '' ) + ( p.m ? ' m' : '' ) ); b.type = 'button'; b.dataset.d = d;
-			const no = el( 'i' ), num = el( 'span', '', d ); if ( d === next ) num.append( el( 'small', '', ' ' + t( got() ? 'Homme' : 'Täna' ) ) );
-			no.append( num ); if ( p.m ) no.append( el( 'em', '', p.kind ) );
-			b.append( no, p.pic( 'sk-pic' ), p.m ? el( 'b', 'sk-w', p.name ) : el( 'em', 'sk-w', p.kind ) );
-			b.setAttribute( 'aria-label', `${fill( 'Päev %n', { n: d } )}. ${p.kind}: ${p.name}${d <= n ? '. ' + t( 'Olemas' ) : ''}` );
-			b.onclick = () => detail( d, j );
-			g.append( b );
-
-		}
-		return g;
-
-	};
-
-	// one day: what it is, in words nobody can take for a car when it is not one
-	function detail( d, j ) {
-
-		const p = prize( d ), have = d <= giftHi(), away = d - j.n, k = el( 'div', 'sa-card sk-card sk-det kc-' + p.k ), head = el( 'div', 'sk-head' ), tx = el( 'div' ), h = el( 'h3', '', p.name ); h.id = 'sa-h';
-		const top = el( 'div', 'sk-top' ); top.append( chip( p ), el( 'span', 'ui-label', fill( 'Päev %n', { n: d } ) ) );
-		tx.append( top, h ); head.append( tx, el( 'b', 'sk-when' + ( have ? ' have' : '' ), have ? t( 'Olemas' ) : away <= 1 ? t( got() ? 'Homme' : 'Täna' ) : fill( 'Veel %d', { d: days( away ) } ) ) );
-		const w = el( 'div', 'sk-show' ); w.append( p.pic( 'sk-big' ) );
-		if ( p.g && p.k !== 'wheel' ) { const f = el( 'figure' ); f.append( giftPic( p.g, 'sk-ex', true ), el( 'figcaption', '', t( p.k === 'sticker' ? 'Läheb mõlemale uksele' : 'Näidis auto peal' ) ) ); if ( p.k !== 'sticker' ) w.append( f ); }
-		k.append( head, w, el( 'p', 'sk-what', t( { car: 'Terve auto sinu garaaži. Saad sellega kohe sõitma minna.', wheel: 'Velgede komplekt. Paned oma autole, millisele tahad.', paint: 'Ainult värv, auto on sul endal. Paned oma autole, millisele tahad.', wrap: 'Kujundus auto värvi peale. Paned oma autole, millisele tahad.', sticker: 'Kleebis mõlemale uksele. Paned oma autole, millisele tahad.' }[ p.k ] ) ) );
-		if ( p.m && carOf( p.m ) ) {
-
-			const I = c.carText( p.m.car ), dl = el( 'dl', 'sk-fig' );
-			for ( const [ a, v ] of I.fig ) { const q = el( 'div' ); q.append( el( 'dt', '', a ), el( 'dd', '', v ) ); dl.append( q ); }
-			k.append( el( 'p', 'sk-say', I.tag ), dl );
-
-		}
-		k.append( el( 'p', 'sk-say', fill( 'Sama päev annab ka +%x XP.', { x: xpOf( d ) } ) ) );
-		const back = () => card( { ...j, seen: true }, d ), acts = el( 'div', 'sa-acts' ), btn = ( s, cls, fn ) => { const b = el( 'button', 'nav ui-btn' + cls, s ); b.type = 'button'; b.onclick = fn; acts.append( b ); };
-		if ( p.m ) { if ( carOf( p.m ) ) btn( t( have ? 'Vaata autot' : 'Vaata garaažis' ), ' primary', () => { c.closeCard(); c.peekCar( p.m.car ); } ); }
-		else if ( G.fits( p.g ) ) btn( t( have ? 'Pane autole' : 'Proovi oma auto peal' ), ' primary', () => { c.closeCard(); G.use( p.g ); } );
-		btn( t( 'Tagasi' ), acts.childElementCount ? '' : ' primary', back );
-		k.append( acts );
-		c.openCard( k, acts, back );
-		c.track( 'streak', 'day', d );
+		const m = MILES.find( q => q.d === d ), g = giftAt( d );
+		if ( m ) return { d, m, k: 'car', kind: t( 'Auto' ), name: c.specOf( m.car ).name, pic: cls => { const i = el( 'img', cls ); i.src = `./cars/${m.car}.webp`; i.alt = ''; return i; } };
+		return { d, g, k: g.kind, kind: G.kind( g ), name: G.name( g ), pic: cls => { const [ k, at ] = G.pic( g ), i = el( 'span', `${cls} sk-g ${k}` ); i.style.backgroundPosition = at; return i; } };
 
 	}
+	// the days by name as far as people name them
+	const near = d => ( { 0: t( 'Täna' ), 1: t( 'Homme' ), 2: t( 'Ülehomme' ) } )[ d - today() ];
 
-	const got = () => { const s = st(); return !! s && ( s.last >= dayOf( Date.now() ) || s.n >= DAYS ); };
+	// ---------- the strip on Avaleht ----------
 	function strip( box ) {
 
 		if ( ! box ) return;
-		const s = st(), n = s ? s.n : 0, m = nextOf( n ), got = !! s && ( s.last >= dayOf( Date.now() ) || n >= DAYS );
-		box.innerHTML = ''; box.className = 'sk nav' + ( got ? ' got' : '' ); box.type = 'button';
-		const a = el( 'span', 'sk-a' ), z = el( 'span', 'sk-z' );
-		a.append( el( 'span', 'ui-label', t( '30 päeva seeria' ) ), el( 'b', '', n ? fill( 'Päev %n', { n } ) : t( 'Päev 1 ootab' ) ), el( 'small', '', ! account.user ? t( 'Logi sisse ja hakka koguma' ) : got ? t( 'Tänane kingitus on käes' ) : t( 'Tänane kingitus ootab' ) ) );
-		const up = n < DAYS ? prize( n + 1 ) : null, zt = el( 'span', 'sk-zt' ); // what the next day gives
-		zt.append( el( 'span', 'ui-label', up ? t( got ? 'Homme' : 'Täna' ) : t( 'Seeria täis' ) ), el( 'b', '', up ? up.name : t( 'Kõik 30 päeva' ) ), el( 'small', '', m ? m.d === n + 1 ? t( 'Suur päev' ) : fill( '%c, veel %d', { c: nameOf( m ), d: days( m.d - n ) } ) : t( 'Kõik on sinu garaažis' ) ) );
-		if ( up ) zt.firstChild.append( chip( up ) );
-		z.append( zt ); if ( up ) z.append( up.pic( 'sk-zp' ) );
-		box.append( a, cells( n, got ? n : n + 1 ), z );
-		box.setAttribute( 'aria-label', `${t( '30 päeva seeria' )}. ${a.querySelector( 'b' ).textContent}. ${zt.textContent}` );
-		box.onclick = () => account.user ? card( { n, free: s ? s.free : FREE, fresh: false } ) : c.signIn();
+		const n = dayN(), now = today(), have = got();
+		box.innerHTML = ''; box.className = 'sk nav'; box.type = 'button';
+		const a = el( 'span', 'sk-a' );
+		a.append( el( 'span', 'ui-label', t( '30 päeva seeria' ) ), el( 'b', '', n ? fill( 'Päev %n', { n } ) : t( 'Päev 1 ootab' ) ), el( 'small', '', ! account.user ? t( 'Logi sisse ja hakka koguma' ) : n >= DAYS ? t( 'Kõik 30 päeva on koos' ) : have ? t( 'Tänane on käes' ) : t( 'Tänane ootab' ) ) );
+		const mid = el( 'span', 'sk-three' ), last = Math.min( DAYS, now + 2 );
+		for ( let d = Math.max( 1, last - 2 ); d <= last; d ++ ) {
+
+			const p = prize( d ), q = el( 'span', 'sk-s' + ( d === now ? ' now' : '' ) + ( p.m ? ' m' : '' ) ), w = el( 'span' );
+			w.append( el( 'small', '', near( d ) || d ), el( 'b', '', p.m ? p.name : p.kind ) );
+			q.append( p.pic( 'sk-sp' ), w ); mid.append( q );
+
+		}
+		box.append( a, mid );
+		const m = nextOf( last );
+		if ( m ) { const p = prize( m.d ), z = el( 'span', 'sk-s sk-z' ), w = el( 'span' ); w.append( el( 'small', '', fill( 'Veel %d', { d: days( m.d - now ) } ) ), el( 'b', '', p.name ) ); z.append( p.pic( 'sk-sp' ), w ); box.append( z ); }
+		const bar = el( 'i', 'sk-bar' ); bar.style.setProperty( '--p', n / DAYS * 100 + '%' ); box.append( bar );
+		box.setAttribute( 'aria-label', `${t( '30 päeva seeria' )}. ${a.querySelector( 'b' ).textContent}. ${a.querySelector( 'small' ).textContent}` );
+		box.onclick = () => page();
+
+	}
+
+	// ---------- the page ----------
+	let J = null, sel = 1, P = null; // J: the answer that opened it (fresh: this day was counted just now), sel: the chosen day, P: the page's parts
+	const isOpen = () => root.classList.contains( 'on' );
+	function page( j = null ) { J = j; sel = today(); c.open(); }
+	// called by showView when the page is on: built anew every time, it is thirty tiles
+	function enter() {
+
+		root.innerHTML = '';
+		const head = el( 'div', 'sk-head' ), info = el( 'div', 'sk-info' ), stage = el( 'div', 'sk-stage' ), wrap = el( 'div', 'sk-wrap' ), row = el( 'div', 'sk-row' );
+		P = { head, info, stage, row, tiles: [] };
+		const n = dayN(), now = today();
+		row.style.setProperty( '--n', DAYS );
+		for ( let d = 1; d <= DAYS; d ++ ) {
+
+			const p = prize( d ), b = el( 'button', 'sk-t nav' + ( p.m ? ' m' : '' ) + ( d <= n ? ' on' : '' ) + ( d === now ? ' now' : '' ) + ( J && J.fresh && d === n ? ' fresh' : '' ) ); b.type = 'button'; b.dataset.d = d;
+			const box = el( 'span', 'sk-box' ); box.append( p.pic( 'sk-pic' ), el( 'em', '', p.kind ) );
+			b.append( box, el( 'i' ), el( 'span', 'sk-no', near( d ) || d ) );
+			b.setAttribute( 'aria-label', `${fill( 'Päev %n', { n: d } )}. ${p.kind}: ${p.name}${d <= n ? '. ' + t( 'Olemas' ) : ''}` );
+			b._peek = () => choose( d );
+			b._side = s => { const q = P.tiles[ d - 1 + s ]; if ( q ) { c.focus( q ); choose( d + s ); } };
+			b.onclick = () => { if ( sel === d && document.body.classList.contains( 'navkeys' ) ) { const go = info.querySelector( 'button' ); if ( go ) c.focus( go ); } else choose( d ); };
+			row.append( b ); P.tiles.push( b );
+
+		}
+		const arrow = ( s, label ) => { const b = el( 'button', 'sk-arr ' + ( s < 0 ? 'l' : 'r' ) ); b.type = 'button'; b.tabIndex = - 1; b.setAttribute( 'aria-label', t( label ) ); b.onclick = () => row.scrollBy( { left: s * row.clientWidth * 0.7, behavior: calm() ? 'auto' : 'smooth' } ); return b; };
+		const L = arrow( - 1, 'Varasemad päevad' ), R = arrow( 1, 'Hilisemad päevad' );
+		row.onscroll = () => { L.disabled = row.scrollLeft < 4; R.disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 4; };
+		wrap.append( L, row, R );
+		root.append( head, stage, info, wrap );
+		paintHead(); choose( sel, true ); row.onscroll();
+		if ( J && J.fresh ) { const big = !! prize( n ).m; setTimeout( () => chime( big ), calm() ? 0 : 350 ); }
+
+	}
+	function paintHead() {
+
+		const n = dayN(), s = st(), h = P.head; h.innerHTML = '';
+		h.append( el( 'span', 'ui-label', t( '30 päeva seeria' ) ), el( 'h2', '', n ? fill( 'Päev %n', { n } ) : t( 'Päev 1 ootab' ) ) );
+		// one line: what happened to days in between, else how many may be missed
+		h.append( el( 'p', '', J && J.fell ? n > 1 ? fill( 'Vahele jäi liiga palju päevi. Jätkad %b. päevast, avatud asjad jäid sulle.', { b: n } ) : t( 'Vahele jäi liiga palju päevi, seeria algas uuesti.' )
+			: J && J.used ? fill( 'Vahele jäi %u. Vabu päevi on alles %f.', { u: days( J.used ), f: J.free } )
+				: n >= DAYS ? t( 'Kõik 30 päeva on koos. Suur töö!' ) : ! account.user ? t( 'Käi iga päev mängus ja saad iga päev midagi.' ) : fill( 'Vahele võib jääda %f.', { f: days( s ? s.free : FREE ) } ) ) );
+
+	}
+	function choose( d, jump ) {
+
+		sel = d;
+		const p = prize( d ), n = dayN(), now = today(), have = d <= n || d <= giftHi(), new1 = J && J.fresh && d === n, I = P.info;
+		for ( const b of P.tiles ) b.setAttribute( 'aria-pressed', + b.dataset.d === d );
+		// the chosen day stands a third of the way in: what was is behind it, what comes is ahead
+		const b = P.tiles[ d - 1 ], x = b.offsetLeft - P.row.clientWidth * 0.3 + b.offsetWidth / 2;
+		if ( jump || calm() ) P.row.scrollLeft = x; else P.row.scrollTo( { left: x, behavior: 'smooth' } );
+		I.innerHTML = '';
+		const when = new1 ? fill( '+%x XP', { x: J.xp } ) : have ? t( 'Olemas' ) : d === now + 1 ? t( 'Homme' ) : d === now ? t( 'Täna' ) : d === now + 2 ? t( 'Ülehomme' ) : fill( 'Veel %d', { d: days( d - now ) } );
+		const k = el( 'p', 'sk-when' ); k.append( el( 'span', p.m ? 'm' : '', p.kind ), el( 'b', new1 ? 'xp' : have ? 'have' : '', when ) );
+		I.append( k, el( 'h3', '', p.name ), el( 'p', 'sk-what', J && J.dup && new1 ? fill( 'See on sul juba olemas, seega saad juurde +%x XP.', { x: DUP_XP } )
+			: p.m ? c.carLine( p.m.car ) : t( { wheel: 'Velgede komplekt, sobib igale autole.', paint: 'Värv, sobib igale autole.', wrap: 'Kujundus, sobib igale autole.', sticker: 'Kleebis ustele, sobib igale autole.' }[ p.k ] ) + ( G.fits( p.g ) ? ' ' + t( c.wearing( p.g ) ? 'Praegu sinu autol peal.' : 'Eelvaade sinu autol.' ) : '' ) ) );
+		const acts = el( 'div', 'sk-acts' ), btn = ( s, cls, fn ) => { const q = el( 'button', 'nav ui-btn' + cls, s ); q.type = 'button'; q.onclick = fn; acts.append( q ); };
+		if ( ! account.user ) btn( t( 'Logi sisse ja alusta' ), ' primary', c.signIn );
+		else if ( have && p.m ) btn( t( 'Sõida selle autoga' ), ' primary', () => c.drive( p.m.car ) );
+		else if ( have && G.fits( p.g ) && ! c.wearing( p.g ) ) btn( t( 'Pane autole' ), ' primary', () => { c.put( p.g ); choose( d ); const go = P.info.querySelector( 'button' ); if ( go ) c.focus( go ); } );
+		else if ( have ) btn( t( 'Sõida' ), ' primary', () => c.drive( null ) );
+		btn( t( 'Tagasi' ), '', c.leave );
+		I.append( acts );
+		c.preview( p );
+		if ( ! jump ) c.track( 'streak', 'day', d );
 
 	}
 
@@ -121,52 +143,8 @@ export function initStreak( c ) { // c: { $, account, xp, specOf, peekCar, openC
 
 	}
 
-	function card( j, at ) { // j.seen: come back to from a day's page, nothing is stamped or counted again; at: that day
-
-		const n = j.n, m = nextOf( n ), hit = j.fresh && MILES.find( q => q.d === n ), won = hit && carOf( hit ), gift = j.fresh && giftAt( n );
-		const k = el( 'div', 'sa-card sk-card' + ( j.fresh && ! j.seen ? ' fresh' : '' ) ), h = el( 'h3', '', won ? won.name : gift ? G.name( gift ) : n ? fill( 'Päev %n', { n } ) : t( 'Päev 1 ootab' ) ), head = el( 'div', 'sk-head' ), tx = el( 'div' ); h.id = 'sa-h';
-		const top = el( 'div', 'sk-top' ); if ( won || gift ) top.append( chip( prize( n ) ) ); top.append( el( 'span', 'ui-label', won || gift ? fill( 'Päev %n', { n } ) : t( '30 päeva seeria' ) ) );
-		tx.append( top, h );
-		head.append( tx );
-		if ( j.fresh ) {
-
-			const x = el( 'b', 'sk-xp', '+' + ( calm() || j.seen ? j.xp : 0 ) + ' XP' ); head.append( x );
-			if ( ! calm() && ! j.seen ) { const t0 = performance.now() + 450, run = () => { const f = Math.max( 0, Math.min( 1, ( performance.now() - t0 ) / 700 ) ); x.textContent = '+' + Math.round( j.xp * ( 1 - ( 1 - f ) ** 3 ) ) + ' XP'; if ( f < 1 && x.isConnected ) requestAnimationFrame( run ); }; requestAnimationFrame( run ); }
-
-		}
-		k.append( head );
-		if ( won ) { const w = el( 'div', 'sk-won' ); w.append( pic( hit, 'sk-big' ) ); k.append( w ); }
-		if ( gift ) {
-
-			const w = el( 'div', 'sk-won gift' ), tx2 = el( 'p', '', j.dup ? fill( 'See on sul juba olemas, seega saad juurde +%x XP.', { x: DUP_XP } ) : t( { paint: 'Uus värv. Paned selle ükskõik millisele oma autole.', wrap: 'Uus kujundus. Paned selle ükskõik millisele oma autole.', sticker: 'Uus kleebis. Läheb mõlemale uksele, igale autole.', wheel: 'Uued veljed. Paned need ükskõik millisele oma autole.' }[ gift.kind ] ) );
-			w.append( giftPic( gift, 'sk-big' ), tx2 ); k.append( w );
-
-		}
-		k.append( calendar( j ) );
-		// what happened to the days in between, plainly
-		const say = j.fell ? ( n > 1 ? fill( 'Olid %a. päeval ja vahele jäi liiga palju päevi. Jätkad %b. päevast, avatud autod jäid sulle.', { a: j.fell, b: n } ) : t( 'Vahele jäi liiga palju päevi, seeria algas uuesti.' ) )
-			: j.used ? fill( 'Vahele jäi %u, selleks on vabad päevad. Alles on %f.', { u: days( j.used ), f: j.free } ) : n && n < DAYS ? fill( 'Vahele võib jääda %f, siis seeria ei katke.', { f: days( j.free ) } ) : '';
-		if ( m ) {
-
-			const up = prize( n + 1 ), r = el( 'p', 'sk-next' );
-			r.append( el( 'span', '', t( got() ? 'Homme' : 'Täna' ) ), chip( up ), el( 'b', '', up.name ) );
-			if ( m.d !== n + 1 ) r.append( el( 'span', '', fill( 'Järgmine auto: %c, veel %d', { c: nameOf( m ), d: days( m.d - n ) } ) ) );
-			k.append( r );
-
-		} else k.append( el( 'p', 'sk-say', t( 'Kõik 30 päeva on koos. Suur töö!' ) ) );
-		if ( say ) k.append( el( 'p', 'sk-say', say ) );
-		const acts = el( 'div', 'sa-acts' ), btn = ( s, cls, fn ) => { const b = el( 'button', 'nav ui-btn' + cls, s ); b.type = 'button'; b.onclick = fn; acts.append( b ); };
-		if ( gift && ! j.dup && G.fits( gift ) ) btn( t( 'Pane autole' ), ' primary', () => { c.closeCard(); G.use( gift ); } );
-		if ( won ) btn( t( 'Vaata autot' ), ' primary', () => { c.closeCard(); c.peekCar( hit.car ); } );
-		btn( t( j.fresh ? 'Edasi' : 'Sulge' ), won || acts.childElementCount ? '' : ' primary', c.closeCard );
-		k.append( acts );
-		c.openCard( k, acts, null, at && k.querySelector( `[data-d="${at}"]` ) );
-		if ( j.fresh && ! j.seen ) setTimeout( () => chime( won ), calm() ? 0 : 420 );
-
-	}
-
-	// the card waits for its place: the menu's home page, nothing else open over it
-	function offer( j ) { clearInterval( wait ); const go = () => { if ( ! c.ready() ) return false; clearInterval( wait ); wait = null; shown = j.today; card( j ); return true; }; if ( ! go() ) wait = setInterval( go, 400 ); }
+	// the page waits for its place: the menu's home, nothing else open over it
+	function offer( j ) { clearInterval( wait ); const go = () => { if ( ! c.ready() && ! ( isOpen() && c.clear() ) ) return false; clearInterval( wait ); wait = null; shown = j.today; page( j ); return true; }; if ( ! go() ) wait = setInterval( go, 400 ); }
 
 	// signed in, a new day by Tallinn's clock: count it. Called at the start, after a sign-in, when the menu opens and when the tab comes back
 	async function check() {
@@ -183,10 +161,10 @@ export function initStreak( c ) { // c: { $, account, xp, specOf, peekCar, openC
 		hourly = j.today;
 		if ( j.fresh ) { j.dup = !! giftAt( j.n ) && was >= j.n; j.xp = c.xp.add( xpOf( j.n ) + ( j.dup ? DUP_XP : 0 ), t( '30 päeva seeria' ), 'streak' ); c.track( 'streak', String( j.n ), j.fell ? 'fell' : j.used ? 'off' : '' ); }
 		c.changed();
-		if ( j.fresh && shown !== j.today ) offer( j );
+		if ( j.fresh && shown !== j.today ) offer( j ); else if ( isOpen() ) enter();
 
 	}
 
-	return { strip, card, check };
+	return { strip, check, enter, isOpen, stage: () => P && P.stage, at: () => P && P.tiles[ sel - 1 ], done: () => { J = null; } };
 
 }

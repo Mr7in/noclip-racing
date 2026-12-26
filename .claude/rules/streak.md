@@ -19,9 +19,7 @@ bring the player back every day; the 1.99 EUR pack opens these cars too.
 - **The server counts** (`POST /api/streak`, table `streaks`, made on first use and in migrations/0025). `fresh: true` goes to one call only (tried with three
   at once): only that one gives XP and the card. The XP itself is the client's ledger, as every other XP. A hand reset (table `resets`) starts it over.
 - Cars: day 3 `m3e46`, 7 `stratos`, 14 `rx7`, 21 `lmgt3`, 30 `gt40`. `car: null` in `MILES` = a surprise car (drawn as ?); everybody whose `hi` is past it has the car the day it is put in.
-- Screen: `src/streak.js`. Strip `#hub-streak` = first row of Avaleht; card in `#signask`, once a day, only when the menu's home is open with nothing over it
-  (after "press any key" and the sign-in's own welcome), never in a drive. Enter on a fresh menu still drives: the first-focus line in main.js skips the strip.
-  A guest sees the strip and gets the sign-in card from it.
+- Screen: see the last section (the card in `#signask` and its calendar are gone).
 - Garage: group `streak` (main.js `groupOf`), lock text, bar. `badges.js` `streakOpen` is the lock; `account.paid` goes past it like for all but the secret cars.
 - Not done: a view of its own in Karjaar (the card opens from the strip at any time), a reminder by mail or push.
 - Looked at in headless Chrome on 26 Dec: guest, day 3 / 5 / 7 / 8 / 9, a fall back, upright and sideways phone. Not on a real phone, not with a pad, the sound not heard.
@@ -43,14 +41,18 @@ bring the player back every day; the 1.99 EUR pack opens these cars too.
 - Garage: Varv page (now shown for fixed-livery cars too, looks only), Veljed page. Locked ones can be looked at on the car (`glPeek`).
 - Checked headless: cards of days 1, 5, 8, 9, 12, 13, upright and sideways phone, the garage, a drive in gold; every car on sheets. Not: a real GPU, a pad, a second player in the Live city.
 
-## Cars and gifts told apart; a page for each day (Martin, 26 Dec 2026, noon)
-- Martin: milestone cars, skins and paints stood on one level, he could not tell whether a day gives a car or a skin. A paint had been drawn on a whole car. Rules now:
-  **a gift is never drawn as a car in the calendar** (gifts.webp: a ball of the paint, a panel of the wrap, the sticker); every day carries its kind as a word and one
-  colour a kind (`.kc-*`: car blue, wheel silver, paint pink, wrap violet, sticker green), the same on the strip, the calendar, the chips, the day's page.
-- Cars are twice as wide, blue all over, with their name: 25 + 5 x 2 = 35 places, which fills seven columns (or five on an upright phone) without a gap. **Moving a car's day can
-  open a gap**: check both.
-- `detail( d, j )`: a click on a day opens its page (what it is in plain words, when, the figures of a car, try it on / put it on). Esc or Tagasi goes back to the calendar at that
-  day (`#signask._back`, read by closeSignAsk); `closeCard` closes everything.
-- `navRoot` returns #signask while a card is open: before this the arrows and the pad moved in the menu behind every such card (sign-in too).
-- Checked headless: mouse, arrows and Enter, upright and sideways phone. Not: a real pad, a real phone.
-
+## The streak's own page, after season passes of other racing games (Martin, 26 Dec 2026, afternoon)
+- The road there: a card with a calendar of thirty small boxes. First cars and paints looked alike, then every day had a word and a colour of its kind and it became "one noisy box,
+  I don't know where to look, I close it and never want to see it again". He sent Rocket League's pass, F1's league progression and You Suck at Parking's pass and asked for
+  that logic: **calm, one look tells where I am today, what to do, what comes tomorrow and the day after, what I unlock; in the game's own style.**
+- **The page** (view `streak`, `#v-streak`, `page()` / `enter()` / `choose()`): the turntable of the garage in the middle with the player's car wearing the chosen day's gift (a car's
+  day: that car), one row of days under it on a line that is yellow up to today, words only about the chosen day, at most one yellow button. It scrolls; the chosen day
+  stands a third of the way in. The days are named Tana, Homme, Ulehomme, then numbers.
+- **Rules to keep**: two colours (yellow = today and the one action, blue = the word Auto); a gift is never drawn as a car in the row (gifts.webp), its kind is a word under it; a
+  car's tile is wider; no counters, ticks, chips or legends on the tiles. Anything more about a day goes to the words on the right, for the chosen day only.
+- What is on the turntable is only looked at (`preview`: gview / glPeek / gwPeek) and comes off when the page is left (top of showView). "Pane autole" puts it on (`put`).
+  `onTable()` = the garage or this page, everywhere the turntable was tied to the garage's view. `.sk-stage` is the place the camera frames (menuContent).
+- Opens by itself once a day over Avaleht (`offer`), from the strip at any time, for a guest too (its button is then the sign-in).
+- **The strip**: the day, today / tomorrow / the day after, the next car, a thin line of how far. Nothing else.
+- Keys: left / right walk and choose days, up = the button, down = back to the chosen day. `navRoot` returns #signask while a card is open (before, the arrows moved in the menu behind it).
+- Checked headless: 1280 x 720, 1920 x 800, upright and sideways phone, guest, arrows and Enter. Not: a real pad, a real phone, a real GPU.

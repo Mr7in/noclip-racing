@@ -1011,7 +1011,7 @@ function selectCar( id, lent = false ) { // lent: the rescue mode's vehicle for 
 	engineTune();
 	audio.setCar( id );
 	// browsing the garage only changes what stands on the turntable; the car in the street is built once, on the way out
-	if ( inMenu && menuView === 'garage' ) carStale = true; else makeCar( id );
+	if ( inMenu && onTable() ) carStale = true; else makeCar( id );
 	// on the level the car is on (a car park underground, a deck): from the terrain up it was put on the street above
 	if ( started && ! spawning ) vehicle.place( vehicle.pos.x, vehicle.pos.z, vehicle.yaw, vehicle.pos.y + 1 );
 	refreshUI();
@@ -1209,6 +1209,7 @@ function menuContent() {
 
 	}
 
+	if ( menuView === 'streak' && streak && streak.stage() ) { const r = streak.stage().getBoundingClientRect(); return { x: r.left, y: r.top, w: Math.max( 160, r.width ), h: Math.max( 120, r.height ) }; } // src/streak.js: the page keeps a place for the car
 	if ( ! pan || ! pan.offsetWidth ) return { x: M.left, y: tb, w: W - M.left, h: Math.max( 120, H - tb ) };
 	// v4 garage: the car stands left of the panel on the right (the prototype)
 	if ( menuView === 'garage' && ! document.body.classList.contains( 'nrw' ) ) { const r = pan.getBoundingClientRect(); return { x: M.left, y: tb, w: Math.max( 160, r.left - M.left ), h: Math.max( 160, H - tb - $( 'hintbar' ).offsetHeight ) }; }
@@ -1918,7 +1919,7 @@ function refreshUI() {
 
 	}
 
-	if ( menuView !== 'garage' ) { gview = null; gwPeek = null; gaPeek = null; gePeek = null; glPeek = null; }
+	if ( ! onTable() ) { gview = null; gwPeek = null; gaPeek = null; gePeek = null; glPeek = null; }
 	const vid = viewId(), nF = tokensFound(), nAll = tokensAll();
 	for ( const b of document.querySelectorAll( '.gcard' ) ) {
 
@@ -2091,7 +2092,7 @@ function refreshUI() {
 	$( 'go-sub' ).textContent = sp.name + ' | ' + t( placeName( S.place ) );
 	$( 'u-sound' ).classList.toggle( 'off', S.music <= 0 && S.sfx <= 0 );
 	for ( const v of document.querySelectorAll( '[data-mp] .vl' ) ) { v.value = Math.round( S.music * 100 ); v.style.setProperty( '--p', S.music * 100 + '%' ); }
-	if ( inMenu && ( menuView === 'garage' || showCar ) && ( ! showCar || showCar.id !== viewId() ) ) makeShowCar();
+	if ( inMenu && ( onTable() || showCar ) && ( ! showCar || showCar.id !== viewId() ) ) makeShowCar();
 	const cv = S.colors[ S.car ];
 	if ( typeof cv === 'string' ) $( 'g-color' ).value = cv;
 	try { $( 'g-plate' ).value = localStorage.getItem( 'tsoit2.plate.' + S.car ) || ''; } catch { /* private mode */ }
@@ -2183,6 +2184,8 @@ function moveDir( dx, dy ) {
 
 	const items = navItems(), cur = focusNow( items );
 	if ( ! cur || ! cur.classList.contains( 'focus' ) ) return moveFocus( 0 );
+	// the streak's page (src/streak.js): up from the row is the chosen day's button, down from it the chosen day again
+	if ( dy && menuView === 'streak' ) { const go = cur.classList.contains( 'sk-t' ) && dy < 0 ? document.querySelector( '.sk-acts .nav' ) : cur.closest( '.sk-acts' ) && dy > 0 ? streak.at() : null; if ( go ) return focusOn( go ); }
 	// the garage's car grid: up / down go to the card straight above / below in the same column, also one scrolled out of the
 	// list (Martin, 19 Dec 2026: up from any card jumped to the drive button in the far corner and there was no way back, the
 	// frame "moved at random"; that shortcut dated from the one-row strip of 9 Dec). Below a short last row: the last card.
@@ -2266,7 +2269,7 @@ function focusContent() {
 	const scr = document.querySelector( '#menu .screen.on' );
 	if ( ! scr ) return moveFocus( 0 );
 	const list = [ ...scr.querySelectorAll( '.nav' ) ].filter( isShown );
-	const el = menuView === 'garage' ? scr.querySelector( '.gcard[aria-pressed=true]' ) : list.find( e => e.getAttribute( 'role' ) !== 'tab' && e.id !== 'hub-streak' ) || list[ 0 ]; // Enter on a fresh menu drives, it does not open the streak
+	const el = menuView === 'streak' ? streak.at() : menuView === 'garage' ? scr.querySelector( '.gcard[aria-pressed=true]' ) : list.find( e => e.getAttribute( 'role' ) !== 'tab' && e.id !== 'hub-streak' ) || list[ 0 ]; // Enter on a fresh menu drives, it does not open the streak
 	focusOn( el );
 
 }
@@ -2520,9 +2523,9 @@ $( 'pbtn' ).onclick = () => { setPaused( ! paused ); $( 'pbtn' ).blur(); }; // t
 
 // ---------- main menu: the car parked in the city. Drive, Races, Leaderboards, Garage, Settings ----------
 let menuView = 'home', menuAng = 0.6, stTab = 'drive';
-const VIEWS = [ 'home', 'modes', 'garage', 'career', 'boards', 'settings', 'emblem' ];
+const VIEWS = [ 'home', 'modes', 'garage', 'career', 'boards', 'settings', 'emblem', 'streak' ];
 const SECTIONS = [ 'home', 'garage', 'career', 'boards' ]; // LB / RB and Q / E walk these; settings is the gear
-const SCREEN = { home: 'home', modes: 'v-modes', boards: 'v-boards', garage: 'v-garage', career: 'v-career', settings: 'v-settings', emblem: 'v-emblem' };
+const SCREEN = { home: 'home', modes: 'v-modes', boards: 'v-boards', garage: 'v-garage', career: 'v-career', settings: 'v-settings', emblem: 'v-emblem', streak: 'v-streak' };
 const setStTab = initTabs( $( 'st-tabs' ), { drive: $( 'st-drive' ), sound: $( 'st-sound' ), gfx: $( 'st-gfx' ), acct: $( 'st-acct' ), ctrl: $( 'st-ctrl' ) }, id => { stTab = id; document.body.classList.toggle( 'st-drive', id === 'drive' ); document.body.classList.toggle( 'st-ctrl', id === 'ctrl' ); } );
 setStTab( 'drive' );
 // Back (B, ESC, the arrow) returns to the screen a tile, a card or the player chip brought you from (viewStack);
@@ -2685,8 +2688,7 @@ function paintRaceEvent() {
 // emblem sync on their own: xp.js, syncRecords, emblemSync), and which name the others see.
 const G_MARK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 let saPrev = null;
-function closeSignAsk() { const el = $( 'signask' ); if ( el.hidden ) return; if ( el._back ) { const b = el._back; el._back = null; return b(); } // a page inside the card goes back to the card first (streak.js)
-	 el.hidden = true; el.innerHTML = ''; if ( saPrev && saPrev.isConnected ) focusOn( saPrev ); }
+function closeSignAsk() { const el = $( 'signask' ); if ( el.hidden ) return; el.hidden = true; el.innerHTML = ''; if ( saPrev && saPrev.isConnected ) focusOn( saPrev ); }
 function openSignAsk( mode = 'ask' ) {
 
 	const el = $( 'signask' );
@@ -2817,9 +2819,12 @@ function paintHomePanels() {
 
 }
 
+// the pages with the turntable: the garage and the daily streak
+function onTable() { return menuView === 'garage' || menuView === 'streak'; }
 function showView( v, o = {} ) {
 
-	if ( v !== 'garage' ) syncCar();
+	if ( menuView === 'streak' && v !== 'streak' ) { gview = null; gwPeek = null; glPeek = null; streak.done(); if ( showCar && showCar.id === S.car ) { fitWheels( showCar ); fitLook( showCar ); } } // what was only looked at comes off
+	if ( v !== 'garage' && v !== 'streak' ) syncCar();
 	{ const a = SECTIONS.indexOf( menuView ), z = SECTIONS.indexOf( v ); document.body.dataset.dir = a < 0 || z < 0 || a === z ? 'up' : z > a ? 'r' : 'l'; }
 	if ( o.push && menuView !== v ) { viewStack.push( menuView ); if ( viewStack.length > 8 ) viewStack.shift(); }
 	else if ( ! o.back ) viewStack.length = 0;
@@ -2829,7 +2834,7 @@ function showView( v, o = {} ) {
 	b.classList.remove( 'detail-open' );
 	for ( const n of VIEWS ) { b.classList.toggle( 'view-' + n, v === n ); $( SCREEN[ n ] ).classList.toggle( 'on', v === n ); }
 	if ( v !== 'settings' ) b.classList.remove( 'st-drive', 'st-ctrl' );
-	for ( const tb of document.querySelectorAll( '#tabs [data-view]' ) ) tb.setAttribute( 'aria-selected', tb.dataset.view === v || ( v === 'modes' && tb.dataset.view === 'home' ) ); // v4: Sõida is home and the races under it
+	for ( const tb of document.querySelectorAll( '#tabs [data-view]' ) ) tb.setAttribute( 'aria-selected', tb.dataset.view === v || ( ( v === 'modes' || v === 'streak' ) && tb.dataset.view === 'home' ) ); // v4: Sõida is home and the races under it
 	if ( v !== 'modes' ) intro = null;
 	if ( v === 'modes' ) { if ( o.race ) openRaceMode( o.race, true ); else setRacePage( 'pick' ); }
 	if ( v === 'boards' ) buildBoards();
@@ -2838,6 +2843,7 @@ function showView( v, o = {} ) {
 	if ( v === 'home' && streak ) { streak.strip( $( 'hub-streak' ) ); streak.check(); }
 	if ( v === 'career' && hub ) setCareerTab( o.tab || 'main' );
 	if ( v === 'emblem' ) emblemEd.open();
+	if ( v === 'streak' ) streak.enter();
 	if ( v !== 'garage' ) garageFromDrive = false;
 	if ( v === 'garage' ) { showIdle = 99; sortGarage(); refreshUI(); warmGarage(); }
 	if ( v === 'settings' ) { setStTab( o.tab || stTab ); placeWidgets(); } // the rev counter is on screen here as a preview
@@ -4917,8 +4923,8 @@ canvasEl.addEventListener( 'pointercancel', endDrag );
 // garage with the mouse"): a press on the garage's free space (no button, panel, card or field under it) turns the car too
 addEventListener( 'pointerdown', e => {
 
-	if ( ! inMenu || menuView !== 'garage' || e.button > 0 || drag.id !== null ) return;
-	const g = e.target.closest && e.target.closest( '#v-garage' );
+	if ( ! inMenu || ! onTable() || e.button > 0 || drag.id !== null ) return;
+	const g = e.target.closest && e.target.closest( '#v-garage, .sk-stage' );
 	if ( ! g || e.target.closest( 'button, a, input, select, textarea, label, .panel, #gcars, #glock, #g-go, .opt, [role=button], [tabindex]' ) ) return;
 	drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
 	g.classList.add( 'turning' );
@@ -7045,28 +7051,28 @@ hub = initHub( { ach: () => ach, achBadge, achName: n => achName( ACH_BY.get( n 
 		// the thing itself (gifts.webp, wheels.webp); onCar: how it looks on a car (looks.webp)
 		pic: ( g, onCar ) => { const L = TABLE[ g.kind ] ? LOOKS : WHEEL_IDS; return [ TABLE[ g.kind ] ? onCar ? 'look' : 'gift' : 'wheel', `${ L.indexOf( g.id ) / ( L.length - 1 ) * 100 }% 0` ]; },
 		fits: g => ( g.kind === 'wheel' && wheelPack( g.id ), carOpen( S.car ) ) && ( TABLE[ g.kind ] ? ! NO_LOOK.has( S.car ) : partFits( S.car, g.id ) ),
-		// onto the car the player drives, and the garage opens on its page
-		use: g => {
+	};
+	const kindOf = g => LOOK_KIND.indexOf( g.kind ), refit = () => { if ( showCar && showCar.id === S.car ) { fitWheels( showCar, gwPeek || undefined ); fitLook( showCar ); } };
+	streak = initStreak( { root: $( 'v-streak' ), account, xp, specOf, audio, track, giftView, focus: e => focusOn( e ), signIn: () => openSignAsk( 'ask' ),
+		ready: () => inMenu && menuView === 'home' && shut( ld ) && $( 'signask' ).hidden && ! $( 'buy' ).classList.contains( 'on' ) && document.visibilityState === 'visible',
+		clear: () => $( 'signask' ).hidden,
+		open: () => showView( 'streak', { push: menuView !== 'streak' } ), leave: () => menuBack(),
+		carLine: id => { const I = CAR_INFO[ id ], en = getLang() === 'en', sp = specOf( id ); return [ I && I.year, `${ sp.hp } ${ t( 'hj' ) }`, DRIVE[ sp.drive ], I && I.engine[ en ? 1 : 0 ] ].filter( Boolean ).join( ' | ' ); },
+		// the turntable wears the chosen day: a car's day is that car, a gift goes on the car the player drives (looked at, not put on)
+		preview: p => {
 
-			showView( 'garage', { push: true } );
-			if ( giftView.fits( g ) ) {
-
-				const i = LOOK_KIND.indexOf( g.kind );
-				if ( i >= 0 ) { if ( lookOf( lookNow( S.car ) )[ i ] !== g.id ) pickLook( i, g.id ); }
-				else pickWheel( g.id );
-				setGarageCat( i >= 0 ? 'paint' : 'wheels' );
-				const at = document.querySelector( i >= 0 ? `#glook [data-l=${ g.id }]` : `#gwh [data-w=${ g.id }]` ); if ( at ) focusOn( at );
-
-			}
+			gview = null; gwPeek = null; gaPeek = null; gePeek = null; glPeek = null;
+			if ( p.m ) gview = p.m.car === S.car ? null : p.m.car;
+			else if ( giftView.fits( p.g ) ) { const i = kindOf( p.g ); if ( i >= 0 ) glPeek = [ i, p.g.id ]; else gwPeek = p.g.id; }
+			// a sticker is on the door: the car turns its side
+			const want = p.k === 'sticker' ? - 1.25 : p.k === 'wheel' ? - 0.95 : - 0.6, now = turntable.rotation.y; showTurn = want + Math.round( ( now - want ) / ( 2 * Math.PI ) ) * 2 * Math.PI; showIdle = - 4;
+			refreshUI(); refit();
 
 		},
-
-	};
-	streak = initStreak( { account, xp, specOf, peekCar, audio, track, signIn: () => openSignAsk( 'ask' ), closeCard: () => { $( 'signask' )._back = null; closeSignAsk(); }, giftView,
-		ready: () => inMenu && menuView === 'home' && shut( ld ) && $( 'signask' ).hidden && ! $( 'buy' ).classList.contains( 'on' ) && document.visibilityState === 'visible',
-		openCard: ( card, acts, back = null, at = null ) => { const box = $( 'signask' ); if ( box.hidden ) saPrev = document.querySelector( '.nav.focus' ); box._back = back; box.innerHTML = ''; box.append( card ); box.hidden = false; box.onclick = e => { if ( e.target === box ) closeSignAsk(); }; focusOn( at || acts.querySelector( 'button' ) ); },
-		carText: id => { const I = CAR_INFO[ id ], en = getLang() === 'en', sp = specOf( id ); return { tag: [ I && I.year, I && I.engine[ en ? 1 : 0 ], DRIVE[ sp.drive ] ].filter( Boolean ).join( ' | ' ), fig: carFigures( sp, en ).slice( 0, 4 ).map( f => [ t( f[ 0 ] ), `${ f[ 1 ] } ${ t( f[ 2 ] ) }` ] ) }; },
-		// the day's card tells of its car: no second notice for it
+		wearing: g => { const i = kindOf( g ); return i >= 0 ? lookOf( lookNow( S.car ) )[ i ] === g.id : wheelOf( S.car ) === g.id; },
+		put: g => { const i = kindOf( g ); glPeek = null; gwPeek = null; if ( i >= 0 ) pickLook( i, g.id ); else pickWheel( g.id ); },
+		drive: id => { if ( id && id !== S.car ) selectCar( id ); startGame(); },
+		// the day's page tells of its car: no second notice for it
 		changed: () => { for ( const m of STREAK_MILES ) if ( m.car && carOpen( m.car ) && ! shownUnlocks.has( m.car ) ) { shownUnlocks.add( m.car ); track( 'unlock', m.car, 'streak' ); store.set( 'unlocksShown', [ ...shownUnlocks ] ); }
 			if ( shownParts ) { for ( const id of TUNE_PARTS ) if ( giftOpen( 'wheel', id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'gift', id ); } store.set( 'partsShown', [ ...shownParts ] ); }
 			refreshUI(); streak.strip( $( 'hub-streak' ) ); } } );
@@ -9834,7 +9840,7 @@ function frame( now ) {
 	if ( bench.on && ( inMenu || mapOpen || photo ) ) benchStop(); // the benchmark runs on the road only
 	if ( bench.state === 'load' && ! spawning ) bench.arrived( performance.now() );
 
-	if ( inMenu && menuView === 'garage' ) {
+	if ( inMenu && onTable() ) {
 
 		frameStats( dt, false );
 		pollPad( dt );
