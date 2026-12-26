@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCar, carModel } from '/src/car.js';
-import { PAINTS, WRAPS, STICKERS, stickerCanvas } from '/src/car-look.js';
+import { PAINTS, WRAPS, STICKERS, stickerCanvas, setMatLook } from '/src/car-look.js';
 const renderer = new THREE.WebGLRenderer( { antialias: true, alpha: true, preserveDrawingBuffer: true } );
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setClearColor( 0, 0 );
 const scene = new THREE.Scene();
@@ -36,6 +36,30 @@ window.tiles = async () => {
 	const L = [ ...Object.keys( PAINTS ).map( k => [ 'supra', k + '..', [ 1, 0.42, 0.62 ], 0 ] ), ...Object.keys( WRAPS ).map( k => [ 'supra', '.' + k + '.', [ 1, 0.55, 0.45 ], '#' + new THREE.Color( WRAPS[ k ].base ).getHexString() ] ), ...Object.keys( STICKERS ) ];
 	const W = 240, H = 150, c = document.createElement( 'canvas' ); c.width = W * L.length; c.height = H; const g = c.getContext( '2d' );
 	for ( const [ i, a ] of L.entries() ) if ( typeof a === 'string' ) g.drawImage( stickerCanvas( a, 300 ), i * W + 48, 3, 144, 144 ); else g.drawImage( await shot( a[ 0 ], a[ 1 ], W * 2, H * 2, a[ 2 ], a[ 3 ], 7.9 ), i * W, 0, W, H );
+	return c.toDataURL( 'image/png' );
+
+};
+// the calendar's pictures: what the gift is, never a car (Martin, 26 Dec 2026: a paint shown on a car read as a car): a ball of the paint,
+// a panel of the wrap, the sticker. public/gifts.webp, squares, the same order
+window.swatches = async () => {
+
+	const L = [ ...Object.keys( PAINTS ).map( k => [ k, 0 ] ), ...Object.keys( WRAPS ).map( k => [ k, 1 ] ), ...Object.keys( STICKERS ).map( k => [ k, 2 ] ) ];
+	const S = 160, c = document.createElement( 'canvas' ); c.width = S * L.length; c.height = S; const g = c.getContext( '2d' );
+	renderer.setSize( S * 2, S * 2 );
+	for ( const [ i, [ k, kind ] ] of L.entries() ) {
+
+		if ( kind === 2 ) { g.drawImage( stickerCanvas( k, S * 2 ), i * S + 4, 4, S - 8, S - 8 ); continue; }
+		const top = k === 'stripes', m = new THREE.MeshPhysicalMaterial( { color: kind ? WRAPS[ k ].base : 0xffffff, roughness: 0.35, clearcoat: kind ? 0 : 1, clearcoatRoughness: 0.05 } );
+		const q = new THREE.Mesh( kind ? new THREE.PlaneGeometry( 1.15, 1.15 ) : new THREE.SphereGeometry( 1, 96, 64 ), m ), at = kind ? top ? new THREE.Vector3( 0, 1, 0 ) : new THREE.Vector3( 0.9, 0.75, k === 'check' ? - 0.1 : - 0.4 ) : new THREE.Vector3();
+		if ( kind ) { q.rotation.set( top ? - Math.PI / 2 : 0, top ? 0 : Math.PI / 2, 0 ); q.position.copy( at ); }
+		q.updateMatrixWorld( true );
+		setMatLook( 'swatch', [ { m, toBody: q.matrixWorld.clone(), atlas: false } ], kind ? '.' + k + '.' : k + '..', { z: 99, y: 0, tail: - 2, len: 4 } );
+		const h = kind ? 0.575 : 1.06, o = new THREE.OrthographicCamera( - h, h, h, - h, 0.1, 20 );
+		o.position.copy( at ).add( kind ? top ? new THREE.Vector3( 0, 5, 0 ) : new THREE.Vector3( 5, 0, 0 ) : new THREE.Vector3( 4, 2, 4 ) ); if ( top ) o.up.set( 0, 0, 1 ); o.lookAt( at );
+		scene.add( q ); renderer.render( scene, o ); scene.remove( q );
+		g.save(); if ( kind ) { g.beginPath(); g.roundRect( i * S + 8, 8, S - 16, S - 16, 22 ); g.clip(); } g.drawImage( renderer.domElement, i * S + 8, 8, S - 16, S - 16 ); g.restore();
+
+	}
 	return c.toDataURL( 'image/png' );
 
 };

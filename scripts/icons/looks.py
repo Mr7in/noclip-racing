@@ -1,6 +1,6 @@
 # The looks of src/car-look.js. Needs `npx vite --port 5199` running.
 #   python3 scripts/icons/looks.py sheet out.jpg "supra,evo" "gold..,.topo.gull" [json options: w h dir col d]
-#   python3 scripts/icons/looks.py tiles            writes public/looks.webp, one strip of 240 x 150 tiles
+#   python3 scripts/icons/looks.py tiles            writes public/looks.webp (garage, on a car) and public/gifts.webp (calendar, no car)
 import sys, os, io, json, base64, asyncio
 from PIL import Image
 from playwright.async_api import async_playwright
@@ -19,5 +19,8 @@ async def main():
             url = await pg.evaluate('tiles()')
             Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA').save('public/looks.webp', quality=84, method=6)
             print('public/looks.webp', os.path.getsize('public/looks.webp'))
+            url = await pg.evaluate('swatches()')
+            Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA').save('public/gifts.webp', quality=86, method=6)
+            print('public/gifts.webp', os.path.getsize('public/gifts.webp'))
         await b.close()
 asyncio.run(main())

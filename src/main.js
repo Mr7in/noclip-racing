@@ -2108,6 +2108,7 @@ function navRoot() {
 	if ( shopCard.open ) return shopCard.el;
 	if ( benchRes && ! benchRes.hidden ) return benchRes;
 	if ( paused ) return $( 'pause' );
+	if ( ! $( 'signask' ).hidden ) return $( 'signask' ); // a card over the menu (the streak, the sign-in, a class): the arrows and the pad stay in it
 	if ( ! inMenu ) return null;
 	if ( document.body.classList.contains( 'detail-open' ) ) return $( menuView === 'boards' ? 'lb-detail' : 'ev-detail' );
 	return $( 'menu' );
@@ -2681,7 +2682,8 @@ function paintRaceEvent() {
 // emblem sync on their own: xp.js, syncRecords, emblemSync), and which name the others see.
 const G_MARK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 let saPrev = null;
-function closeSignAsk() { const el = $( 'signask' ); if ( el.hidden ) return; el.hidden = true; el.innerHTML = ''; if ( saPrev && saPrev.isConnected ) focusOn( saPrev ); }
+function closeSignAsk() { const el = $( 'signask' ); if ( el.hidden ) return; if ( el._back ) { const b = el._back; el._back = null; return b(); } // a page inside the card goes back to the card first (streak.js)
+	 el.hidden = true; el.innerHTML = ''; if ( saPrev && saPrev.isConnected ) focusOn( saPrev ); }
 function openSignAsk( mode = 'ask' ) {
 
 	const el = $( 'signask' );
@@ -7037,7 +7039,8 @@ hub = initHub( { ach: () => ach, achBadge, achName: n => achName( ACH_BY.get( n 
 
 		kind: g => t( KIND[ g.kind ] ),
 		name: g => TABLE[ g.kind ] ? t( TABLE[ g.kind ][ g.id ].name ) : WHEEL_DATA[ g.id ].name,
-		pic: g => { const L = TABLE[ g.kind ] ? LOOKS : WHEEL_IDS; return [ TABLE[ g.kind ] ? 'look' : 'wheel', `${ L.indexOf( g.id ) / ( L.length - 1 ) * 100 }% 0` ]; },
+		// the thing itself (gifts.webp, wheels.webp); onCar: how it looks on a car (looks.webp)
+		pic: ( g, onCar ) => { const L = TABLE[ g.kind ] ? LOOKS : WHEEL_IDS; return [ TABLE[ g.kind ] ? onCar ? 'look' : 'gift' : 'wheel', `${ L.indexOf( g.id ) / ( L.length - 1 ) * 100 }% 0` ]; },
 		fits: g => ( g.kind === 'wheel' && wheelPack( g.id ), carOpen( S.car ) ) && ( TABLE[ g.kind ] ? ! NO_LOOK.has( S.car ) : partFits( S.car, g.id ) ),
 		// onto the car the player drives, and the garage opens on its page
 		use: g => {
@@ -7049,15 +7052,17 @@ hub = initHub( { ach: () => ach, achBadge, achName: n => achName( ACH_BY.get( n 
 				if ( i >= 0 ) { if ( lookOf( lookNow( S.car ) )[ i ] !== g.id ) pickLook( i, g.id ); }
 				else pickWheel( g.id );
 				setGarageCat( i >= 0 ? 'paint' : 'wheels' );
+				const at = document.querySelector( i >= 0 ? `#glook [data-l=${ g.id }]` : `#gwh [data-w=${ g.id }]` ); if ( at ) focusOn( at );
 
 			}
 
 		},
 
 	};
-	streak = initStreak( { account, xp, specOf, peekCar, audio, track, signIn: () => openSignAsk( 'ask' ), closeCard: closeSignAsk, giftView,
+	streak = initStreak( { account, xp, specOf, peekCar, audio, track, signIn: () => openSignAsk( 'ask' ), closeCard: () => { $( 'signask' )._back = null; closeSignAsk(); }, giftView,
 		ready: () => inMenu && menuView === 'home' && shut( ld ) && $( 'signask' ).hidden && ! $( 'buy' ).classList.contains( 'on' ) && document.visibilityState === 'visible',
-		openCard: ( card, acts ) => { const box = $( 'signask' ); saPrev = document.querySelector( '.nav.focus' ); box.innerHTML = ''; box.append( card ); box.hidden = false; box.onclick = e => { if ( e.target === box ) closeSignAsk(); }; focusOn( acts.querySelector( 'button' ) ); },
+		openCard: ( card, acts, back = null, at = null ) => { const box = $( 'signask' ); if ( box.hidden ) saPrev = document.querySelector( '.nav.focus' ); box._back = back; box.innerHTML = ''; box.append( card ); box.hidden = false; box.onclick = e => { if ( e.target === box ) closeSignAsk(); }; focusOn( at || acts.querySelector( 'button' ) ); },
+		carText: id => { const I = CAR_INFO[ id ], en = getLang() === 'en', sp = specOf( id ); return { tag: [ I && I.year, I && I.engine[ en ? 1 : 0 ], DRIVE[ sp.drive ] ].filter( Boolean ).join( ' | ' ), fig: carFigures( sp, en ).slice( 0, 4 ).map( f => [ t( f[ 0 ] ), `${ f[ 1 ] } ${ t( f[ 2 ] ) }` ] ) }; },
 		// the day's card tells of its car: no second notice for it
 		changed: () => { for ( const m of STREAK_MILES ) if ( m.car && carOpen( m.car ) && ! shownUnlocks.has( m.car ) ) { shownUnlocks.add( m.car ); track( 'unlock', m.car, 'streak' ); store.set( 'unlocksShown', [ ...shownUnlocks ] ); }
 			if ( shownParts ) { for ( const id of TUNE_PARTS ) if ( giftOpen( 'wheel', id ) && ! shownParts.has( id ) ) { shownParts.add( id ); track( 'unlock', 'gift', id ); } store.set( 'partsShown', [ ...shownParts ] ); }

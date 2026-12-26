@@ -38,8 +38,19 @@ bring the player back every day; the 1.99 EUR pack opens these cars too.
   `python3 scripts/icons/looks.py sheet out.jpg <car> "gold..,.est.gull"`. Not on the fire engine and the ambulance (`NO_LOOK`).
 - Others see it in the Live city (`lk` in worker/live.js, format checked, ownership not); ghosts, the light far copies' wraps and replays of others do not show it.
 - **Wheels**: public/models/wheels2.glb (1 MB, fetched only when one is wanted), `f: 2` in wheels-data.json, `SET=2 node build-wheels.mjs`. CC BY 4.0, own names.
-- Tiles: public/looks.webp (`looks.py tiles`, LOOK_KINDS' order), public/wheels.webp (`wheels.py tiles`). **The CSS sizes count the tiles** (1500 %, 2600 % in streak.css,
+- Tiles: public/looks.webp (garage, on a car) and public/gifts.webp (calendar) from `looks.py tiles`, LOOK_KINDS' order, public/wheels.webp (`wheels.py tiles`). **The CSS sizes count the tiles** (1500 %, 2600 % in streak.css,
   menu-v4.css, shopcard.css): change them with the lists.
 - Garage: Varv page (now shown for fixed-livery cars too, looks only), Veljed page. Locked ones can be looked at on the car (`glPeek`).
 - Checked headless: cards of days 1, 5, 8, 9, 12, 13, upright and sideways phone, the garage, a drive in gold; every car on sheets. Not: a real GPU, a pad, a second player in the Live city.
+
+## Cars and gifts told apart; a page for each day (Martin, 26 Dec 2026, noon)
+- Martin: milestone cars, skins and paints stood on one level, he could not tell whether a day gives a car or a skin. A paint had been drawn on a whole car. Rules now:
+  **a gift is never drawn as a car in the calendar** (gifts.webp: a ball of the paint, a panel of the wrap, the sticker); every day carries its kind as a word and one
+  colour a kind (`.kc-*`: car blue, wheel silver, paint pink, wrap violet, sticker green), the same on the strip, the calendar, the chips, the day's page.
+- Cars are twice as wide, blue all over, with their name: 25 + 5 x 2 = 35 places, which fills seven columns (or five on an upright phone) without a gap. **Moving a car's day can
+  open a gap**: check both.
+- `detail( d, j )`: a click on a day opens its page (what it is in plain words, when, the figures of a car, try it on / put it on). Esc or Tagasi goes back to the calendar at that
+  day (`#signask._back`, read by closeSignAsk); `closeCard` closes everything.
+- `navRoot` returns #signask while a card is open: before this the arrows and the pad moved in the menu behind every such card (sign-in too).
+- Checked headless: mouse, arrows and Enter, upright and sideways phone. Not: a real pad, a real phone.
 
