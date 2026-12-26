@@ -93,7 +93,8 @@ function kickerGeo( k, y0 ) {
 //   pillars: [ [ x, z, r, h ] ], kickers: [ kicker() ], labels: [ { text, x, z, dx, dz, w?, h? } ], noChev( x, z ): no chevron here,
 //   every: a chevron every so many path points (3), a path point, a label, `stop` and a pillar ( [ , , , , y ] ) may carry a height: then
 //   yAt( x, z, y ) is asked for the surface nearest to it (Kristiine: the line runs over itself on two levels),
-//   paintLift: metres the paint floats above yAt }
+//   paintLift: metres the paint floats above yAt,
+//   ink( x, z ): another colour ( '#rrggbb' ) for the chevrons and words there, or null (the ice tracks: turquoise and white are lost on ice) }
 // -> { group, posts: what a car hits (world.treesNear), kickers }
 export function buildVigur( o ) {
 
@@ -113,7 +114,8 @@ export function buildVigur( o ) {
 			const p = C[ i ], a = C[ ( i - 1 + n ) % n ], b = C[ o.open ? Math.min( n - 1, i + 1 ) : ( i + 1 ) % n ], l = Math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ) || 1; // (o.open: the line is not a loop)
 			if ( onWord( p[ 0 ], p[ 1 ], p[ 2 ] ) || ( o.noChev && o.noChev( p[ 0 ], p[ 1 ] ) ) ) continue;
 			const dx = ( b[ 0 ] - a[ 0 ] ) / l, dz = ( b[ 1 ] - a[ 1 ] ) / l, at = ( u, v ) => [ p[ 0 ] + dx * u - dz * v, p[ 1 ] + dz * u + dx * v ];
-			for ( const s of [ - 1, 1 ] ) quad( at( 1.25, 0 ), at( - 0.25, 1.35 * s ), at( - 0.95, 1.35 * s ), at( 0.5, 0 ), cy, p[ 2 ] );
+			const own = o.ink && o.ink( p[ 0 ], p[ 1 ] ), cc = own ? col( own ) : cy;
+			for ( const s of [ - 1, 1 ] ) quad( at( 1.25, 0 ), at( - 0.25, 1.35 * s ), at( - 0.95, 1.35 * s ), at( 0.5, 0 ), cc, p[ 2 ] );
 
 		}
 
@@ -140,11 +142,12 @@ export function buildVigur( o ) {
 	// ---- painted words: one atlas, a row each ----
 	if ( labels.length ) {
 
+		const inkOf = {}; if ( o.ink ) for ( const l of labels ) inkOf[ l.text ] = o.ink( l.x, l.z );
 		const words = [ ...new Set( labels.map( l => l.text ) ) ], R = words.length, cw = 1024, rh = 128;
 		const cv = document.createElement( 'canvas' ); cv.width = cw; cv.height = rh * R;
 		const x = cv.getContext( '2d' ), wide = {};
 		x.textBaseline = 'middle'; x.fillStyle = '#f3f5f4';
-		words.forEach( ( w, k ) => { let fs = 112; x.font = `900 ${fs}px Arial, sans-serif`; while ( x.measureText( w ).width > cw - 16 && fs > 40 ) { fs -= 4; x.font = `900 ${fs}px Arial, sans-serif`; } wide[ w ] = ( x.measureText( w ).width + 8 ) / cw; x.fillText( w, 4, rh * ( k + 0.5 ) + 4 ); } );
+		words.forEach( ( w, k ) => { let fs = 112; x.fillStyle = inkOf[ w ] || '#f3f5f4'; x.font = `900 ${fs}px Arial, sans-serif`; while ( x.measureText( w ).width > cw - 16 && fs > 40 ) { fs -= 4; x.font = `900 ${fs}px Arial, sans-serif`; } wide[ w ] = ( x.measureText( w ).width + 8 ) / cw; x.fillText( w, 4, rh * ( k + 0.5 ) + 4 ); } );
 		const tex = new THREE.CanvasTexture( cv ); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
 		const P = [], U = [];
 		for ( const L of labels ) {

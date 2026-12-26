@@ -234,9 +234,12 @@ export const CAR_SPECS = [
 // sand or bare earth road, a grass track, hard ground off the roads (yards, bare earth)
 // 8 loose dry sand, 9 mud, 10 bare rock, 11 wood (roots, stumps, logs), 13 forest floor: only on the off-road trails (src/vanaka.js), the same for every car (12 is left out: a code that
 // divides by six is lawn to the tyres, drive.js)
-export const GRIP = [ 0.44, 1.0, 0.93, 0.68, 0.86, 0.58, 0.44, 0.8, 0.42, 0.33, 0.82, 0.6, 0.44, 0.56 ];
+export const GRIP = [ 0.44, 1.0, 0.93, 0.68, 0.86, 0.58, 0.44, 0.8, 0.42, 0.33, 0.82, 0.6, 0.44, 0.56, 0.44, 0.11 ];
+// 15 ice: the two slippery tracks (src/ice.js; 14 is left out, it divides by seven: lawn to the robot and the respawn). Studded tyres (the Ice Stud
+// wheel, main.js `driveSpec`) hold STUD_GRIP on it; on every other surface they are ordinary tyres
+export const ICE = 15, STUD_GRIP = 0.4;
 // loose ground also drags on the wheels (share of the wheel load): sand most, then grass and gravel
-export const DRAG = [ 0.04, 0, 0, 0.035, 0, 0.09, 0.04, 0.012, 0.2, 0.16, 0, 0, 0.04, 0.03 ];
+export const DRAG = [ 0.04, 0, 0, 0.035, 0, 0.09, 0.04, 0.012, 0.2, 0.16, 0, 0, 0.04, 0.03, 0.04, 0 ];
 export const ASSIST_PRESETS = {
 	easy: { abs: true, tc: true, esc: 2, steer: 2, brake: true, box: 'auto' },
 	medium: { abs: true, tc: true, esc: 1, steer: 1, brake: false, box: 'auto' },

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { IDLE, GRIP, DRAG } from './vehicle.js';
+import { IDLE, GRIP, DRAG, ICE, STUD_GRIP } from './vehicle.js';
 import { tankReset, tankStep, tipRisk } from './tank.js';
 import { WheelContact, SOFT, range } from './wheel-contact.js'; // the detailed wheel contact, for the cars whose data asks for it (spec.tyre)
 import { wade } from './wade.js';
@@ -514,14 +514,14 @@ export function driveStep( sim, J, dt, inp ) {
 		const w = W[ i ];
 		const m = t.a.copy( w.local ).applyQuaternion( v.quat ).add( v.pos );
 		w.surf = world.surface( m.x, m.z );
-		if ( fine ) { w.mu = ( GRIP[ w.surf ] ?? GRIP[ 0 ] ) * ( spec.tyre.loose[ w.surf ] || 1 ); if ( w.contact ) onGround ++; continue; }
+		if ( fine ) { w.mu = w.surf === ICE && spec.studs ? STUD_GRIP : ( GRIP[ w.surf ] ?? GRIP[ 0 ] ) * ( spec.tyre.loose[ w.surf ] || 1 ); if ( w.contact ) onGround ++; continue; }
 		const gy = sim.tyreGround( m, fwd, left );
 		const n = world.groundNormal( m.x, m.z, m.y, t.n );
 		t.q.setFromUnitVectors( Y, n ).multiply( yawQ );
 		sim.tr.Set( m.x - n.x * 0.1, gy - n.y * 0.1, m.z - n.z * 0.1 );
 		sim.tq.Set( t.q.x, t.q.y, t.q.z, t.q.w );
 		bi.SetPositionAndRotation( sim.pads[ i ].GetID(), sim.tr, sim.tq, J.EActivation_DontActivate );
-		w.mu = GRIP[ w.surf ] ?? GRIP[ 0 ];
+		w.mu = w.surf === ICE && spec.studs ? STUD_GRIP : GRIP[ w.surf ] ?? GRIP[ 0 ];
 		if ( w.contact ) {
 
 			onGround ++;

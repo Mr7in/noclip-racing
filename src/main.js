@@ -89,6 +89,7 @@ import { Speedway } from './speedway.js';
 import { ZooTrain } from './zootrain.js';
 import { Bussipark, bussiparkTracks, bussiparkKeepOut } from './bussipark.js';
 import { Kristiine, kristiineTracks } from './kristiine.js';
+import { IceTrack, iceTracks, ICE_SITES, iceClear, iceSiteAt } from './ice.js';
 import { Kopli, kopliTracks, kopliKeepOut } from './kopli.js';
 import { CargoShips } from './ships.js';
 import { Marinas } from './marinas.js';
@@ -348,7 +349,8 @@ const partsOwned = new Set( store.get( 'parts', [] ) ), TUNE_ALL = new URLSearch
 for ( const k in PART_NOW ) if ( partsOwned.has( k ) ) partsOwned.add( PART_NOW[ k ] ); // a crate found when it held a wing
 const wheelIsOpen = id => wheelOpen( id, xp.level, partsOwned, TUNE_ALL );
 const stanceOf = id => S.stance[ id ] || [ 1, 0, 0, 0 ];
-const wheelOf = id => { const w = S.wheels[ id ]; return w && WHEEL_DATA[ w ] && wheelIsOpen( w ) ? w : null; };
+let iceAsked = null, iceRun = null, studLoan = false; // studded tyres lent at a slippery track (iceTick): on the car until it leaves the place, never saved
+const wheelOf = id => { if ( studLoan && id === S.car ) return 'stud'; const w = S.wheels[ id ]; return w && WHEEL_DATA[ w ] && wheelIsOpen( w ) ? w : null; };
 // the looks (car-look.js), gifts of the daily streak: what of a car's look is open; glPeek: a locked one looked at on the turntable car
 const LOOK_KIND = [ 'paint', 'wrap', 'sticker' ], lookIsOpen = ( i, id ) => TUNE_ALL || giftOpen( LOOK_KIND[ i ], id );
 const lookNow = id => NO_LOOK.has( id ) ? '' : lookCode( lookOf( S.look[ id ] ).map( ( v, i ) => v && lookIsOpen( i, v ) ? v : '' ) );
@@ -373,7 +375,9 @@ const tunedPi = id => stockPi( id ) ? stockPi( id ) + fittedParts( id ).reduce( 
 usePi( tunedPi );
 // a tile's effect line: the points on the car in view first, then what the part does
 const fxLine = ( b, vid, id ) => { const e = b.querySelector( 'small.fx' ); if ( e ) { const n = partPi( vid, id ); e.textContent = ( n ? `+${ n } PI\n` : '' ) + fxText( id, t ); } };
-function respec() { if ( vehicle.spec && vehicle.spec.id === S.car ) vehicle.setSpec( tunedSpec( specOf( S.car ), fittedParts( S.car ) ) ); }
+// what the drive gets: the tuned car, and whether it stands on studs (the Ice Stud wheel; they count on ice only, vehicle.js STUD_GRIP)
+const driveSpec = id => { const s = tunedSpec( specOf( id ), fittedParts( id ) ); return wheelOf( id ) === 'stud' ? { ...s, studs: true } : s; };
+function respec() { if ( vehicle.spec && vehicle.spec.id === S.car ) vehicle.setSpec( driveSpec( S.car ) ); }
 let gwPeek = null; // a locked wheel looked at on the turntable car (never saved, never driven)
 // its price as the server words it ('' = nothing for sale: the button is never drawn)
 let payPrice = '';
@@ -985,6 +989,7 @@ const trollipark = new Trollipark( world, scene ); trollipark.vehicle = vehicle;
 const zooTrain = new ZooTrain( world, scene ); // the zoo's children's train on its loop: park beside it and ride (src/zootrain.js)
 const kristiine = new Kristiine( world, scene ); // Kristiine vigursõit on the centre's covered parking floor and roof deck (src/kristiine.js; the car park itself is a site of malls.js)
 kristiine.vehicle = vehicle;
+const icePads = ICE_SITES.map( S => new IceTrack( world, scene, S ) ); for ( const p of icePads ) p.vehicle = vehicle; // the slippery tracks at Männiku and Laitse (src/ice.js)
 const kopli = new Kopli( world, scene ); // the tip of the Kopli peninsula: the oil terminal's tanks, cranes, the plate hall, the bulk carrier's decks, Kopli vigursõit (src/kopli.js)
 kopli.vehicle = vehicle;
 hookPlatforms( world ); // Balti jaam's platforms (src/platforms.js)
@@ -1027,7 +1032,8 @@ function selectCar( id, lent = false ) { // lent: the rescue mode's vehicle for 
 	if ( S.car !== id ) track( 'car', id );
 	S.car = id;
 	if ( ! VR_ASK && ! lent ) store.set( 'car', id );
-	const spec = tunedSpec( specOf( id ), fittedParts( id ) ); // the fitted parts in the car's data (tuning.js)
+	if ( ! studLoan ) iceAsked = null; // the lent studs go over to the new car; one without them is asked again
+	const spec = driveSpec( id ); // the fitted parts in the car's data (tuning.js)
 	vehicle.setSpec( spec );
 	vehicle.setAssist( S.aid );
 	vehicle.tune = S.tune[ id ] || {};
@@ -1533,8 +1539,10 @@ function pickAero( id ) {
 function applyWheels() { if ( showCar && showCar.id === S.car ) fitWheels( showCar, gwPeek || undefined ); carStale = true; }
 function pickWheel( id ) {
 
+	studLoan = false;
 	if ( id && ! wheelIsOpen( id ) ) { gwPeek = id; track( 'set', 'wheelpeek', id ); }
 	else { gwPeek = null; if ( id ) S.wheels[ S.car ] = id; else delete S.wheels[ S.car ]; store.set( 'wheels', S.wheels ); track( 'set', 'wheel', id || 'own' ); }
+	respec(); // (studs)
 	applyWheels();
 	refreshUI();
 
@@ -1637,6 +1645,29 @@ function shopOut() {
 
 }
 function shopLeave() { if ( ! shopCard.open ) return; shopCard.hide(); paused = false; keys.clear(); shopOut(); last = performance.now(); ulWait = last + 4000; } // (a new car's notice takes Enter too: not right after this card's)
+// ---- the slippery tracks (src/ice.js; Martin, 26 Dec 2026: tell the player that ordinary tyres are hopeless there and that studs go on) ----
+// Once a visit, when the car first comes onto the ice or a run stands at its start line without studs: the workshop's card asks. The studs
+// are lent (the Ice Stud wheel itself stays a find in the An-12's crate) and come off when the car has left the place.
+function fitStuds( on ) { studLoan = on; respec(); carStale = true; syncCar(); refreshUI(); }
+function iceTick() {
+
+	if ( ! started || inMenu || spawning || paused || bench.on || shopCard.open ) return;
+	const p = vehicle.pos, r = game.run, S_ = iceSiteAt( p.x, p.z, 60 );
+	if ( ! S_ ) { if ( iceAsked && ! iceSiteAt( p.x, p.z, 250 ) ) { iceAsked = null; if ( studLoan ) { fitStuds( false ); toast( t( 'Naelrehvid läksid tagasi, all on jälle sinu oma rehvid' ) ); } } return; }
+	if ( wheelOf( S.car ) === 'stud' || ! carTunable( S.car ) && ! carEngine( S.car ) ) return;
+	if ( r ? ! ( r.T && r.T.ice && r.state === 'count' ) : ! S_.onIce( p.x, p.z ) || game.cine ) return;
+	if ( r ? iceRun === r : iceAsked === S_.key ) return; // once a visit, and once for every run begun without studs
+	iceAsked = S_.key; iceRun = r || null; paused = true; keys.clear(); rumbleStop(); nitroOff();
+	if ( document.pointerLockElement ) document.exitPointerLock();
+	shopCard.show( {
+		label: t( S_.D.name ), title: t( 'Paneme naelrehvid alla?' ), note: t( 'Siin on puhas jää. Tavarehvidega on ülilibe: auto ei võta vedu, ei pööra ega pidurda. Naeltega hakkab kohe kinni. Laename need sulle selleks sõiduks.' ),
+		parts: [], rows: [], ask: true, pi: () => [], go: () => t( 'Naelad alla' ), no: t( 'Ilma naelteta' ),
+		onGo: () => { track( 'ice', 'studs', S_.key ); fitStuds( true ); shopLeave(); audio.vary( 'metal', 0.9, 0.2 ); game.pop( t( 'NAELAD ALL' ), 'good', 3 ); },
+		onNo: () => { track( 'ice', 'own', S_.key ); shopLeave(); game.pop( t( 'ÜLILIBE' ), 'bad', 3, t( 'vaikselt gaasiga, pidurda varakult' ) ); },
+	} );
+	focusOn( shopCard.main );
+
+}
 // names: the choices, or how many there are and where to read them off the car's real sizes (inches, mm: wheels.js wheelSizes)
 function stOpt( i, label, names, of ) {
 
@@ -2786,7 +2817,7 @@ addEventListener( 'keydown', e => { if ( ( e.key === 'Escape' || e.key === 'Back
 // places; Martin: the cars must be exactly the game's, no AI art), public/menu/k/<mode>.webp. The old stylised frames stay in public/menu
 const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', sprint: 'k/sprint', drift: 'k/drift', gym: 'k/gym', jump: 'k/jump', fb: 'k/fb', drag: 'k/drag', drone: 'k/drone', off: 'k/off', resc: 'k/resc', rescue: 'k/resc', fire: 'k/resc', med: 'k/resc-m', find: 'k/find', polt: 'k/polt', patrol: 'k/patrol', live: 'k/live' };
 // frames shot at each event's start (public/menu/t/<board id>.webp, srv capture: 40 m down the track from gate 0, stylised)
-const EV_IMG = new Set( [ 'drag.rocca', 'off.vanaka', 'fb.alecoq', 'jaanimae', 'jump.nomme', 'jump.tll', 'kloostrimetsa4', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-kopli', 'vigur-kristiine2', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'vigur-trepijooks', 'vasalemma', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.t1', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
+const EV_IMG = new Set( [ 'drag.rocca', 'off.vanaka', 'fb.alecoq', 'jaanimae', 'jump.nomme', 'jump.tll', 'kloostrimetsa4', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-kopli', 'vigur-kristiine2', 'vigur-laitse', 'vigur-manniku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'vigur-trepijooks', 'vasalemma', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.t1', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
 // boards that share a frame: the runway kickers' three boards, every Harku ramp the stunt park's
 const evImgId = id => id.startsWith( 'drag.rocca' ) ? 'drag.rocca' : /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
@@ -5466,7 +5497,7 @@ const audio = {
 			const k = Math.min( 1, speed / 55 ), real = this.ws && this.ws.ready; // real: the recorded surfaces play (world-sounds.js), the noise steps back
 			this.roar.g.gain.setTargetAtTime( k * k * ( real ? 0.3 : 0.5 ) * mute, t, 0.15 ); this.roar.fl.frequency.setTargetAtTime( 160 + k * 420, t, 0.2 );
 			
-			const loose = surf === 3 || surf === 0 || surf >= 5;
+			const loose = surf === 3 || surf === 0 || surf >= 5 && surf !== 15;
 			if ( this.gravel ) { this.gravel.gain.setTargetAtTime( ( loose && ! real ? 0.33 : 0 ) * Math.min( 1, speed / 10 ) * mute, t, 0.1 ); this.gravelSrc.playbackRate.setTargetAtTime( 0.8 + Math.min( 1, speed / 30 ) * 0.4, t, 0.2 ); }
 			const rg = real ? 0 : surf === 4 ? 0.55 : loose && ! this.gravel ? 0.4 : 0;
 			this.rough.g.gain.setTargetAtTime( rg * Math.min( 1, speed / 14 ) * mute, t, 0.08 ); this.rough.fl.frequency.setTargetAtTime( 70 + Math.min( 1, speed / 30 ) * ( surf === 4 ? 240 : 120 ), t, 0.1 );
@@ -6060,6 +6091,7 @@ function trySpawn( dt ) {
 	vanasadam.update( 0, spawning.at.x, spawning.at.z );
 	bussipark.update( 0, spawning.at.x, spawning.at.z ); trollipark.update( 0, spawning.at.x, spawning.at.z );
 	kristiine.update( 0, spawning.at.x, spawning.at.z );
+	for ( const p of icePads ) p.update( 0, spawning.at.x, spawning.at.z );
 	kopli.update( 0, spawning.at.x, spawning.at.z ); cargoShips.update( spawning.at.x, spawning.at.z ); marinas.update( spawning.at.x, spawning.at.z ); fleet.update( spawning.at.x, spawning.at.z );
 	ulemisteLot.update( spawning.at.x, spawning.at.z );
 	cityCars.update( spawning.at.x, spawning.at.z );
@@ -6074,7 +6106,7 @@ function trySpawn( dt ) {
 	stuntpark.update( 0, spawning.at.x, spawning.at.z ); quarryWorks.update( 0, spawning.at.x, spawning.at.z ); concert.update( 0, spawning.at.x, spawning.at.z, { away: true } ); kiik.update( 0, spawning.at.x, spawning.at.z, { away: true } );
 	raceway.update( 0, spawning.at.x, spawning.at.z );
 	ads.update( 1, spawning.at.x, spawning.at.z );
-	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! ( vanaka && vanaka.pending( spawning.at.x, spawning.at.z ) ) && ! nommeHill.pending( spawning.at.x, spawning.at.z ) && ! nommeTurg.pending( spawning.at.x, spawning.at.z ) && ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! trollipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
+	const raster = roads.rasterAt( spawning.at.x, spawning.at.z ), places = ! icePads.some( p => p.pending( spawning.at.x, spawning.at.z ) ) && ! ( vanaka && vanaka.pending( spawning.at.x, spawning.at.z ) ) && ! nommeHill.pending( spawning.at.x, spawning.at.z ) && ! nommeTurg.pending( spawning.at.x, spawning.at.z ) && ! laane.pending( spawning.at.x, spawning.at.z ) && ! landmarks.pending( spawning.at.x, spawning.at.z ) && ! football.pending( spawning.at.x, spawning.at.z ) && ! airport.pending( spawning.at.x, spawning.at.z ) && ! bussipark.pending( spawning.at.x, spawning.at.z ) && ! trollipark.pending( spawning.at.x, spawning.at.z ) && ! kopli.pending( spawning.at.x, spawning.at.z ) && ! tabasalu.pending( spawning.at.x, spawning.at.z ) && ! oismaeKart.pending( spawning.at.x, spawning.at.z ) && ! jaanimae.pending( spawning.at.x, spawning.at.z ) && ! vasalemma.pending( spawning.at.x, spawning.at.z ) && ! vabaduse.pending( spawning.at.x, spawning.at.z ) && ! skijump.pending( spawning.at.x, spawning.at.z ) && ! stuntpark.pending( spawning.at.x, spawning.at.z ) && ! maarjamae.pending( spawning.at.x, spawning.at.z ) && ! viruGate.pending( spawning.at.x, spawning.at.z ) && ! tammRamp.pending( spawning.at.x, spawning.at.z ) && ! teletorn.pending( spawning.at.x, spawning.at.z ) && ! pakri.pending( spawning.at.x, spawning.at.z ) && ! garageRamps.pending( spawning.at.x, spawning.at.z );
 	if ( ! spawning.bg ) travelProgress( ready, raster, places );
 	if ( ( ready < 1 || ! raster || ! places ) && spawning.t < 20 ) return;
 	if ( spawning.whole && spawning.t < 8 && ( cityBusy() || ! roads.parked.mesh ) ) return; // a drive started out of the menu before the city stood
@@ -9310,7 +9342,7 @@ function cardSetup( q ) {
 }
 
 // no parked car on the bus depot's course, before a car wash or in a way in (nopark.js)
-const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || trolliKeepOut( x, z ) || kopliKeepOut( x, z ) || noPark( WASH_DATA, x, z ) || onShelter( x, z ) || chargeKeepOut( x, z ) || shopKeepOut( x, z ) || dragKeepOut( x, z ); // (a charging stall is kept for the player)
+const keepOutOfTheWay = ( x, z ) => bussiparkKeepOut( x, z ) || trolliKeepOut( x, z ) || kopliKeepOut( x, z ) || iceClear( x, z ) || noPark( WASH_DATA, x, z ) || onShelter( x, z ) || chargeKeepOut( x, z ) || shopKeepOut( x, z ) || dragKeepOut( x, z ); // (a charging stall is kept for the player)
 function applyDetail() {
 
 	forgetWarm(); // (the benchmark and the settings come here without setTier)
@@ -9687,7 +9719,7 @@ async function boot() {
 		// Tabasalu karting circuit: the circuit joins the list (with the other circuits, ahead of the gymkhana courses), the kerbs, cones and the paddock are built when you get near
 		// (Lauluväljaku ring was taken out of the game on 11 Dec 2026: the grounds stay, the circuit and its gantry, tyres and flags are gone)
 		game.data.tracks.push( tabasalu.track(), ...KARTS.map( k => k.track() ) );
-		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ), ...bussiparkTracks( ( x, z ) => world.height( x, z ) ), ...trolliTracks( ( x, z ) => world.height( x, z ) ), ...kristiineTracks(), ...kopliTracks( ( x, z ) => world.height( x, z ) ), ...stuntTracks( ( x, z ) => world.height( x, z ) ), ...towerTracks() );
+		game.data.tracks.push( ...gymkhanaTracks( ( x, z ) => world.height( x, z ) ), ...sadamTracks( ( x, z ) => world.height( x, z ) ), ...bussiparkTracks( ( x, z ) => world.height( x, z ) ), ...trolliTracks( ( x, z ) => world.height( x, z ) ), ...kristiineTracks(), ...kopliTracks( ( x, z ) => world.height( x, z ) ), ...iceTracks( ( x, z ) => world.height( x, z ) ), ...stuntTracks( ( x, z ) => world.height( x, z ) ), ...towerTracks() );
 		// the hand-set points of interest: viewpoints, sprints, TLN tokens and the drift areas (src/poi.js; the map's round
 		// drift zones, the airport's and the car meet's are gone since 6 Dec 2026)
 		applyPoi( game.data );
@@ -9701,8 +9733,8 @@ async function boot() {
 	vanasadam.onCone = airport.onCone;
 	bussipark.onCone = airport.onCone; trollipark.onCone = airport.onCone;
 	kristiine.onCone = airport.onCone;
-	kopli.onCone = airport.onCone;
-	game.onGymStart = () => { airport.resetCones(); vanasadam.resetCones(); bussipark.resetCones(); trollipark.resetCones(); kristiine.resetCones(); kopli.resetCones(); };
+	kopli.onCone = airport.onCone; for ( const p of icePads ) p.onCone = airport.onCone;
+	game.onGymStart = () => { airport.resetCones(); vanasadam.resetCones(); bussipark.resetCones(); trollipark.resetCones(); kristiine.resetCones(); kopli.resetCones(); for ( const p of icePads ) p.resetCones(); };
 	syncRecords();
 	started = true;
 	if ( inMenu && menuView === 'home' ) hub.home(); // the tiles need the tracks, which have just arrived
@@ -10137,6 +10169,7 @@ function frame( now ) {
 		vanasadam.update( dt, at.x, at.z );
 		bussipark.update( dt, at.x, at.z ); trollipark.update( dt, at.x, at.z );
 		kristiine.update( dt, at.x, at.z );
+		for ( const p of icePads ) p.update( dt, at.x, at.z ); iceTick();
 		kopli.update( dt, at.x, at.z ); cargoShips.update( at.x, at.z ); marinas.update( at.x, at.z ); fleet.update( at.x, at.z ); linda.update( at.x, at.z ); t1show.update( at.x, at.z ); mural.update( at.x, at.z ); stops.update( at.x, at.z ); crossings.audio = audio; crossings.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); railway.audio = audio; if ( ! inMenu && ! spawning && vehicle.onGround !== false ) { const q = stopAt( vehicle.pos.x, vehicle.pos.z ); if ( q !== stopWas ) { stopWas = q; if ( q >= 0 ) achEv( 'rail', { what: 'stop', n: STOPS[ q ].n } ); } } railway.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); groundPaint.update( at.x, at.z, ! spawning );
 		ulemisteLot.update( at.x, at.z );
 		cityCars.update( at.x, at.z );
@@ -10198,7 +10231,8 @@ function frame( now ) {
 
 			tyreFx( w, _tfx );
 			if ( _tfx.squeal > tyreSq ) tyreSq = _tfx.squeal; if ( _tfx.rub > tyreRub ) tyreRub = _tfx.rub;
-			if ( hard ) { mark = _tfx.mark; half = _tfx.half; lat = _tfx.lat; smokeK = _tfx.smoke; }
+			if ( w.surf === 15 ) smokeK = Math.min( 0.3, _tfx.rub / 30 ); // ice: a little white spray, no black mark
+			else if ( hard ) { mark = _tfx.mark; half = _tfx.half; lat = _tfx.lat; smokeK = _tfx.smoke; }
 
 		} else w.marking = false;
 
@@ -10206,7 +10240,7 @@ function frame( now ) {
 		smoke.emit( i, smokeK, w.cp, vehicle.vel, dt ); if ( smokeK > rpSmoke ) rpSmoke = smokeK;
 		// soft ground (lawn, grass track, gravel, sand, earth): every rolling tyre leaves a rut, a sliding one tears the turf
 		let rut = 0;
-		if ( ! spawning && w.contact && ! hard && w.cp && Math.abs( vehicle.speed ) > 2 ) {
+		if ( ! spawning && w.contact && ! hard && w.surf !== 15 && w.cp && Math.abs( vehicle.speed ) > 2 ) {
 
 			const slip = Math.min( 1, Math.max( 0, ( ( w.rho || 0 ) - 0.6 ) / 0.8 ) );
 			rut = Math.min( 0.9, 0.3 + 0.6 * Math.max( slip, w.front ? 0 : Math.abs( vehicle.slide ) * 2 * vehicle.drift ) ) * Math.min( 1, 0.5 + ( w.Fz || 0 ) / 5000 );
@@ -10324,7 +10358,7 @@ if ( VR_ASK ) import( './vr.js' ).then( m => {
 	window.__game.vr = vr;
 
 } );
-if ( import.meta.env.DEV ) window.__tr = { get vanaka() { return vanaka; }, mural, kiik, nommeHill, nommeTurg, railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { ice: icePads[ 0 ], ice2: icePads[ 1 ], get vanaka() { return vanaka; }, mural, kiik, nommeHill, nommeTurg, railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks
