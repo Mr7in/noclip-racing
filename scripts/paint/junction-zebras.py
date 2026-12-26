@@ -207,7 +207,7 @@ def before( p, x, z, box, M ): # stop lines on either side of a crossing ( centr
 		if s_ < .05: continue
 		line = F[ max( 0, r_ - 2 ):r_ + 3 ].max( 0 ); on = line > .4 * np.percentile( line[ max( 0, c_ - 13 ):c_ + 14 ], 80 ); x0, x1 = run( on, c_, 9 ); n = x1 - x0 + 1; l = line[ x0:x1 + 1 ]
 		if n < 26: continue
-		f = l - l.mean(); xs = np.arange( n ); amp = max( abs( ( f * np.exp( -2j * np.pi * xs / P ) ).mean() ) * 2 for P in np.arange( 9, 13.6, .3 ) ); hi = np.percentile( l, 85 )
+		f = l - l.mean(); xs = np.arange( n ); amp = max( abs( ( f * np.exp( -2j * np.pi * xs / P ) ).mean() ) * 2 for P in np.arange( 6.4, 13.6, .3 ) ); hi = np.percentile( l, 85 )
 		if hi < .085 or ( l > .4 * hi ).mean() < .62 or amp > .3 * hi: continue # (short dashes: the edge of a crossing for bicycles)
 		mid = ( x0 + x1 ) / 2 - lx; al = r_ - ly; t = math.radians( h + e ); q = ( m[ 0 ] + ( mid * math.cos( t ) - al * math.sin( t ) ) / 10, m[ 1 ] + ( mid * math.sin( t ) + al * math.cos( t ) ) / 10 )
 		# he who comes from that side drives on the right: the bar lies right of the road's middle, or the road is one way (islands)

@@ -50,6 +50,8 @@ The poles got a second reading, this time by the shadow of the lamp box itself, 
 
 ![A big junction in the west of the city, from above. Before: some crossings missing, some two stripes long. After: read off the photo again.](city-signals3-before|city-signals3-after)
 
-Then the crossings. We had read the city's paint once before by unrolling each road like a carpet, which works fine until two roads meet. So every junction was read again, straight from the photo: 1,189 crossings and 262 stop lines. Our first try found them beautifully and painted every single one half a metre off, white where the road is grey. A minus sign. It always is.
+Then the crossings. We had read the city's paint once before by unrolling each road like a carpet, which works fine until two roads meet. So every junction was read again, straight from the photo: 1,189 crossings and 489 stop lines. Our first try found them beautifully and painted every single one half a metre off, white where the road is grey. A minus sign. It always is.
+
+Then a second AI, one that had built none of it, compared 16 junctions with the photos. Crossings: 47 of 54 right. Stop lines: 28 of 41, plus ten that nobody in Tallinn has ever painted. Seven of those ten were the dashed edges of bicycle crossings, drawn solid. They are dashes now, all over the city. The deep shade under trees still beats us, so if a stop line is missing at your junction, it's probably a leafy one.
 
 And the posts fall over now. A single pole gives up at about 15 km/h, a mast with an arm at 30, and a portal over the road at 40, and it takes both of its legs with it. Slower than that and it's a wall. We rammed three of them to be sure, and found that the portal fell and the car *still* stopped dead. There was an invisible second portal in the same place, left over from an earlier rebuild. Whoever has been stopped by thin air at a junction: that was us, sorry.

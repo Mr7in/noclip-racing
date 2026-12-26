@@ -199,6 +199,10 @@ paths:
   the lights' approach, pairs of dashed edges -> `.cache/sig/paint.json`. A stripe must be lighter in the photo's own light (`white`), end near a kerb (`real`) and lie on the carriageway.
 - `junction-lay.py sheet out.jpg names` draws what would go down (magenta crossing, green stop line, orange dashed edges) and what old paint stays (cyan), numbered. **Every junction was looked at**; what
   the eye struck out is `junction-paint-no.json`. Numbers change when `find` runs again: look again then.
-- `BASE=<ref before the first run> python3 scripts/paint/junction-lay.py` lays it: 1189 crossings, 262 stop lines, 80 dashed crossings, lane lines cut where they ran through a crossing, 23 arrows set to
+- `BASE=<ref before the first run> python3 scripts/paint/junction-lay.py` lays it: 1189 crossings, 489 stop lines, 79 dashed crossings, 475 old bars turned into rows of dashes, lane lines cut where they ran through a crossing, 23 arrows set to
   what the board over the lane says. Old paint stays where the photo cannot tell (a bus on it, deep shade); an old crossing on clean bare asphalt goes.
+- The old plan drew the dashed edge of a crossing for bicycles as solid stop bars: `squares()` asks the photo for a period of 0.64..1.36 m along each old bar and lays dashes there.
+- A dashed line must end for the old walk in roads.js too (a residual of 1e-17 hung the game): `stuck`/`free` nudge the phase or cut the line in two, `scripts/paint/dash-check.mjs` (npm test) walks all.
+- Judged by another model, 16 junctions not used for tuning, before `squares()`: crossings 47 of 54 right (5 off, 2 missing, 1 invented), stop lines 28 of 41 (11 missing, 10 invented, 7 of those the
+  bars that are dashes now). Known faults: deep shade (j317), a zebra on bare asphalt (j003), over an island (j349), dashed stop lines (j101, j197).
 - The phase of a wave from an FFT term is minus its angle: with the sign wrong every stripe lay in a gap, half a metre off, and it looked right in the pictures.

@@ -82,6 +82,14 @@ def along( x, z ): # the ways here: [ x, z, heading mod 180 ] every 3 m
 	return np.array( o or [ ( 1e9, 1e9, 0 ) ] )
 def across( W, q ): # a line across the road it lies on (the nearest way's), not along it
 	d = np.hypot( W[ :, 0 ] - q[ 'm' ][ 0 ], W[ :, 1 ] - q[ 'm' ][ 1 ] ); i = int( d.argmin() ); return d[ i ] > 14 or abs( ( W[ i, 2 ] - q[ 'h' ] + 90 ) % 180 - 90 ) > 48
+def squares( x, z, q ): # is this bar of the old plan a row of short dashes in the photo (the edge of a crossing for bicycles)? -> its period in cm, or 0
+	U, V = ( q.m[ 0 ] - x + H ) * 10, ( q.m[ 1 ] - z + H ) * 10; lx = int( q.L * 5 ) - 2
+	if not ( 30 < U < JZ.S - 30 and 30 < V < JZ.S - 30 ) or lx < 12: return 0
+	xs = np.arange( 2 * lx + 1 ); best = ( 0, 0 ); h = math.degrees( math.atan2( q.u[ 1 ], q.u[ 0 ] ) )
+	for e in ( -3, -1.5, 0, 1.5, 3 ):
+		A = cv2.blur( np.clip( JZ.patch( photo( x, z )[ 0 ], U, V, h + e, lx, 9 ), -.1, .3 ), ( 1, 4 ) )[ 2:-2 ]; hi = np.percentile( A, 88, axis = 1 ) + .02
+		for P in np.arange( 6.4, 13.6, .3 ): a = abs( ( ( A - A.mean( 1, keepdims = True ) ) * np.exp( -2j * np.pi * xs / P ) ).mean( 1 ) ) * 2; k = int( ( a / hi * ( hi > .07 ) ).argmax() ); best = max( best, ( float( a[ k ] / hi[ k ] * ( hi[ k ] > .07 ) ), P ) )
+	return round( best[ 1 ] * 10 ) if best[ 0 ] > .4 else 0
 def plan( n ): # -> what goes down, which old goes
 	r = R[ n ]; no = set( NO.get( n, '' ).split() ); no |= { k[ 0 ] + str( i ) for k in no if k[ -1 ] == '*' for i in range( 20 ) }; x, z = J[ n ][ 'c' ]; Zo, So = old( x, z, H ); new = [ ( 'z%d' % i, o ) for i, o in enumerate( r[ 'z' ] ) ]; st = [ ( 's%d' % i, q ) for i, q in enumerate( r[ 's' ] ) ]; ed = [ ( 'd%d' % i, t ) for i, t in enumerate( r[ 'd' ] ) ]; keep = lambda L: [ t for t in L if t[ 0 ] not in no ]
 	W = along( x, z ); st = [ t for t in st if across( W, t[ 1 ] ) ]; ed = [ t for t in ed if across( W, t[ 1 ][ 0 ] ) ]
@@ -122,7 +130,8 @@ def plan( n ): # -> what goes down, which old goes
 			if abs( u[ 0 ] * q.u[ 0 ] + u[ 1 ] * q.u[ 1 ] ) > .9 and inside( ( s[ 'm' ], u, ( - u[ 1 ], u[ 0 ] ), s[ 'len' ] / 2, .2 ), q.m, .8, 6 ): bars.append( q ); break
 		else:
 			if any( inside( b, q.m, -.3, 0 ) for b in B ) or any( inside( edgebox( t ), q.m, .5, .9 ) for _, t in ed ): bars.append( q ) # (a bar in a crossing, or the old plan's bar under a row of dashes)
-	return new, st, ed, gone, left, bars, B
+	gone_ = { id( q ) for q in bars }; sq = [ ( q, P ) for q in So if id( q ) not in gone_ for P in [ squares( x, z, q ) ] if P ]; bars += [ q for q, _ in sq ]
+	return new, st, ed, gone, left, bars, B, sq
 def arrows( N ): # an arrow in the lane says what the board over that lane says (boards were read off street photos, most arrows off the map's turn:lanes)
 	val = lambda t: sum( { 'L': 1, 'S': 2, 'R': 4, 'U': 1 }[ c ] for c in set( t ) )
 	for j in J.values():
@@ -150,12 +159,22 @@ def stuck( L ): # the game walked a dashed line by `t += what is left of the per
 			t = u
 		s += n
 	return False
+def free( l ): # changes l until the old walk gets through; a long row of short dashes never does whole, so it is cut in two at the end of a period -> the pieces that came off
+	on, per = l[ 1 ], l[ 2 ]
+	for e in ( 0, 1, -1, 2, -2, 3, -3 ):
+		for h in ( 0, 1, -1, 2, -2 ):
+			for f in range( 12 ):
+				l[ 1:4 ] = [ on + h, per + e, f ]
+				if not stuck( l ): return []
+	l[ 1:4 ] = [ on, per, 0 ]; assert len( l ) == 9, l; ax, az, bx, bz = l[ 5: ]; n = math.hypot( bx - ax, bz - az ); k = max( 1, round( n / per / 2 ) ) * per / n; assert k < 1, l
+	b = l[ :5 ] + [ round( ax + ( bx - ax ) * k ), round( az + ( bz - az ) * k ), bx, bz ]; l[ 7: ] = b[ 5:7 ]
+	return [ b ] + ( free( l ) if stuck( l ) else [] ) + ( free( b ) if stuck( b ) else [] )
 def put( c, q ): c[ 'q' ].append( q ); MINE[ id( q ) ] = q
 def lay():
 	N = collections.Counter(); done = []; every = []
 	for n in sorted( R ):
 		if n not in J: continue
-		x, z = J[ n ][ 'c' ]; new, st, ed, gone, left, bars, B = plan( n ); drop = { id( q.q ) for _, g in gone for q in g } | { id( q.q ) for q in bars }; M = JZ.bare( x, z ); on = lambda p: M[ int( np.clip( ( p[ 1 ] - z + H ) * 10, 0, JZ.S - 1 ) ), int( np.clip( ( p[ 0 ] - x + H ) * 10, 0, JZ.S - 1 ) ) ] > 0
+		x, z = J[ n ][ 'c' ]; new, st, ed, gone, left, bars, B, sq = plan( n ); drop = { id( q.q ) for _, g in gone for q in g } | { id( q.q ) for q in bars }; M = JZ.bare( x, z ); on = lambda p: M[ int( np.clip( ( p[ 1 ] - z + H ) * 10, 0, JZ.S - 1 ) ), int( np.clip( ( p[ 0 ] - x + H ) * 10, 0, JZ.S - 1 ) ) ] > 0
 		for c in around( x, z, H ): N[ 'old quads gone' ] += sum( id( q ) in drop for q in c.get( 'q', [] ) ); c[ 'q' ] = [ q for q in c.get( 'q', [] ) if id( q ) not in drop ]
 		twice = lambda k, m, d: any( a == k and math.dist( m, b ) < d for a, b in done ) # (two junctions' boxes overlap)
 		for _, o in new:
@@ -166,6 +185,8 @@ def lay():
 		for _, s in st:
 			if twice( 's', s[ 'm' ], 2 ): continue
 			done.append( ( 's', s[ 'm' ] ) ); t = math.radians( s[ 'h' ] ); u = ( math.cos( t ), math.sin( t ) ); a, w = s[ 'len' ] / 2, min( .5, max( .3, s[ 'w' ] ) ) / 2; put( chunk( *s[ 'm' ], True ), [ round( v * 100 ) for i, k in ( ( a, w ), ( a, - w ), ( - a, - w ), ( - a, w ) ) for v in ( s[ 'm' ][ 0 ] + u[ 0 ] * i - u[ 1 ] * k, s[ 'm' ][ 1 ] + u[ 1 ] * i + u[ 0 ] * k ) ] ); N[ 'stop lines' ] += 1
+		for q, P in sq:
+			P = round( P / 5 ) * 5; a = q.L / 2 - .1; chunk( *q.m, True ).setdefault( 'e_', [] ).append( [ 40, round( P * .5 ), P, 0, 0 ] + [ round( ( q.m[ k ] + s * a * q.u[ k ] ) * 100 ) for s in ( -1, 1 ) for k in ( 0, 1 ) ] ); N[ 'bars that are rows of dashes' ] += 1
 		for _, t in ed:
 			if twice( 'd', t[ 0 ][ 'm' ], 2 ): continue
 			N[ 'dashed crossings' ] += 1; every.append( edgebox( t ) )
@@ -182,9 +203,11 @@ def lay():
 			if 'e_' in c: c[ 'l' ] = c.get( 'l', [] ) + c.pop( 'e_' )
 	for d in packs.values():
 		for c in d.values():
+			more = []
 			for l in c.get( 'l', [] ):
 				if l[ 2 ]:
-					if stuck( l ): N[ 'dashes moved by a centimetre' ] += 1; on, per = l[ 1 ], l[ 2 ]; next( 1 for e in ( 0, 1, -1, 2, -2, 3, -3 ) for h in ( 0, 1, -1, 2, -2 ) for f in range( 12 ) if not stuck( [ l.__setitem__( 1, on + h ), l.__setitem__( 2, per + e ), l.__setitem__( 3, f ) ] and l ) )
+					if stuck( l ): N[ 'dashes moved by a centimetre' ] += 1; more += free( l )
+			if more: c[ 'l' ] += more
 	arrows( N ); print( dict( N ) )
 	if not os.environ.get( 'DRY' ):
 		for f, d in packs.items():
@@ -192,10 +215,10 @@ def lay():
 def sheet( out, names ):
 	T = []; K = 37
 	for n in names:
-		x, z = J[ n ][ 'c' ]; im = JZ.Sh.ortho( x, z, H ); new, st, ed, gone, left, bars, B = plan( n ); f = lambda p: ( int( ( p[ 0 ] - x + H ) * 10 ), int( ( p[ 1 ] - z + H ) * 10 ) ); lab = lambda t, p, c: ( cv2.putText( im, t, ( f( p )[ 0 ] + 6, f( p )[ 1 ] + 6 ), 0, .8, ( 0, 0, 0 ), 5 ), cv2.putText( im, t, ( f( p )[ 0 ] + 6, f( p )[ 1 ] + 6 ), 0, .8, c, 2 ) ); T_ = []
+		x, z = J[ n ][ 'c' ]; im = JZ.Sh.ortho( x, z, H ); new, st, ed, gone, left, bars, B, sq = plan( n ); f = lambda p: ( int( ( p[ 0 ] - x + H ) * 10 ), int( ( p[ 1 ] - z + H ) * 10 ) ); lab = lambda t, p, c: ( cv2.putText( im, t, ( f( p )[ 0 ] + 6, f( p )[ 1 ] + 6 ), 0, .8, ( 0, 0, 0 ), 5 ), cv2.putText( im, t, ( f( p )[ 0 ] + 6, f( p )[ 1 ] + 6 ), 0, .8, c, 2 ) ); T_ = []
 		for t, o in new: [ cv2.fillPoly( im, [ np.int32( [ f( p ) for p in q ] ) ], ( 255, 0, 255 ) ) for q in JZ.stripes( o ) ]; T_.append( ( t, o[ 'm' ], ( 255, 170, 255 ) ) )
 		for t, g in left: [ cv2.fillPoly( im, [ np.int32( [ f( ( q.q[ i ] / 100, q.q[ i + 1 ] / 100 ) ) for i in ( 0, 2, 4, 6 ) ] ) ], ( 255, 255, 0 ) ) for q in g ]; T_.append( ( t, g[ 0 ].m, ( 255, 255, 0 ) ) )
-		for q, c, w in [ ( s, ( 0, 230, 0 ), 5 ) for _, s in st ] + [ ( e, ( 0, 160, 255 ), 4 ) for _, t in ed for e in t ]: r = math.radians( q[ 'h' ] ); k = q[ 'len' ] / 2; cv2.line( im, f( ( q[ 'm' ][ 0 ] - k * math.cos( r ), q[ 'm' ][ 1 ] - k * math.sin( r ) ) ), f( ( q[ 'm' ][ 0 ] + k * math.cos( r ), q[ 'm' ][ 1 ] + k * math.sin( r ) ) ), c, w )
+		for q, c, w in [ ( dict( m = q.m, h = math.degrees( math.atan2( q.u[ 1 ], q.u[ 0 ] ) ), len = q.L ), ( 0, 200, 255 ), 3 ) for q, _ in sq ] + [ ( s, ( 0, 230, 0 ), 5 ) for _, s in st ] + [ ( e, ( 0, 160, 255 ), 4 ) for _, t in ed for e in t ]: r = math.radians( q[ 'h' ] ); k = q[ 'len' ] / 2; cv2.line( im, f( ( q[ 'm' ][ 0 ] - k * math.cos( r ), q[ 'm' ][ 1 ] - k * math.sin( r ) ) ), f( ( q[ 'm' ][ 0 ] + k * math.cos( r ), q[ 'm' ][ 1 ] + k * math.sin( r ) ) ), c, w )
 		T_ += [ ( t, s[ 'm' ], ( 120, 255, 120 ) ) for t, s in st ] + [ ( t, e[ 0 ][ 'm' ], ( 90, 200, 255 ) ) for t, e in ed ]
 		for t in T_: lab( *t )
 		a = ( H - K ) * 10; im = cv2.resize( im[ a:-a, a:-a ], ( 520, 520 ), interpolation = cv2.INTER_AREA ); cv2.rectangle( im, ( 0, 0 ), ( 62, 24 ), ( 0, 0, 0 ), -1 ); cv2.putText( im, n, ( 4, 18 ), 0, .65, ( 255, 255, 255 ), 2 ); cv2.rectangle( im, ( 0, 0 ), ( 519, 519 ), ( 0, 0, 0 ), 1 ); T.append( im )
