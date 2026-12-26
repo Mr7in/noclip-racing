@@ -96,7 +96,7 @@ for ( const spec of CAR_SPECS ) {
 for ( const [ name, h ] of [ [ 'kerb 4.5 cm', 0.045 ], [ 'road edge 15 cm', - 0.15 ] ] ) {
 
 	world.ground = ( x ) => x > 3 ? h : 0;
-	for ( const spec of CAR_SPECS ) {
+	for ( const spec of CAR_SPECS.filter( c => ! c.moto ) ) { // (a motorcycle leans: scripts/moto-test.mjs)
 
 		if ( only && spec.id !== only || spec.tall ) continue;
 		let worst = 1;
@@ -117,7 +117,7 @@ for ( const [ name, h ] of [ [ 'kerb 4.5 cm', 0.045 ], [ 'road edge 15 cm', - 0.
 // two wheels off the road edge along a straight at 90 km/h (a 14 cm drop onto a sloping verge): the car tilts and
 // carries on, it must not rock itself off the ground or over (Jolt's own anti-roll bars did that with a wheel hanging)
 world.ground = ( x ) => x > - 1.4 ? 0 : - 0.14 + ( x + 1.4 ) * 0.04;
-for ( const spec of CAR_SPECS ) {
+for ( const spec of CAR_SPECS.filter( c => ! c.moto ) ) { // (a motorcycle leans: scripts/moto-test.mjs)
 
 	if ( only && spec.id !== only || spec.tall ) continue;
 	const v = mk( spec.id, ASSIST_PRESETS.medium ), c = ctl();

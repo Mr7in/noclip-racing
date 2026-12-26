@@ -62,7 +62,7 @@ export const ENGINE = [
 export const ENGINE_IDS = ENGINE.flatMap( k => [ 1, 2, 3 ].map( n => k.kind + n ) );
 export const engineSort = spec => spec && spec.ev ? 'ev' : spec && ! spec.turbo ? 'na' : 'turbo';
 export const engineName = ( k, spec ) => k[ engineSort( spec ) ] || k.name;
-export const carEngine = id => id !== 'f108'; // the F1 car takes no parts
+export const carEngine = id => id !== 'f108' && id !== 'ktm300'; // the F1 car and the motorcycle take no parts
 // Martin's split: three kinds on XP levels, three from workshops; the levels and counts are Claude's
 export const ENGINE_UNLOCKS = {
 	exhaust1: { src: 'xp', lv: 3 }, exhaust2: { src: 'xp', lv: 21 }, exhaust3: { src: 'xp', lv: 36 },

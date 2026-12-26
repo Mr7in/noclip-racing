@@ -62,6 +62,7 @@ export class Offroad {
 		if ( ! show ) return;
 		const wet = v.wet > 0.1; if ( wet && ! this.wasWet && this.onSplash ) this.onSplash(); this.wasWet = wet;
 		const n = ( v.bar ?? v.spec.tyre.bar[ 1 ] ).toFixed( 1 ).replace( '.', ',' ); if ( this.num.textContent !== n ) this.num.textContent = n;
+		this.lamps[ 0 ].parentNode.hidden = !! v.spec.moto; // (a motorcycle has neither a low range nor locks)
 		this.lamps[ 0 ].classList.toggle( 'on', !! v.low ); this.lamps[ 1 ].classList.toggle( 'on', !! ( v.locks && ( v.locks[ 1 ] || v.locks[ 2 ] ) ) );
 		// the gates in their order; the first one starts the clock (driving back through it starts again)
 		this.clk.parentNode.hidden = ! this.near; if ( ! this.near || ! free ) { this.on = false; this.gate = 0; return; }

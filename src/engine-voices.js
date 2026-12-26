@@ -39,6 +39,8 @@ const LAYOUT = {
 	v8chrysler: { order: [ 1, 8, 4, 3, 6, 5, 7, 2 ], banks: [ 0, 1, 0, 1, 0, 1, 0, 1 ] },
 	// Wankel: every rotor fires once a turn of the shaft, so two rotors beat like a four and four rotors like an eight, dead even
 	// and all alike (one pipe, no valves: the ports open at once, hence the hard short pulse in the voices)
+	// a two-stroke single: it fires every turn of the crank, and it is always the same cylinder
+	two1: { order: [ 1, 2 ] },
 	rotor2: { order: [ 1, 2, 3, 4 ] },
 	rotor4: { order: [ 1, 2, 3, 4, 5, 6, 7, 8 ] }
 };
@@ -147,6 +149,11 @@ export const VOICES = {
 		base: 0.3, rough: 0.05, roughIdle: 0.1, pulseDeg: 40, pulseMax: 0.0075, rise: 0.05, noise: 0.3, floor: 0.2, roar: 0.6, roarF: 420, hiss: 0.3, hissF: 1300, lp0: 420, lpRpm: 260, lpLoad: 620,
 		mech: 0.05, tick: 0.07, tickF: 2300, intake: 0.35, intakeF: 260, rasp: 0.1, raspF: 700, overrun: 0.5, pops: 0, whistle: 1.15, whoosh: 1.2, whF: 0.62, spool: 0.75, muffle: 120, bov: 0.6, bovType: 'vta', idleVol: 0.4, gain: 1.3 },
 	// Land Rover's 300Tdi (26 Dec 2026): a 2.5 l direct injection diesel four: hard, separate knocks at idle, a flat drone under load, a small turbo
+	// KTM 300 EXC, a two-stroke single of 293 cc: one hard short pulse a turn (the port opens at once), a tuned chamber that rings and turns the pulses into the
+	// "ring-ding" bark, a dry silencer with hardly any bass, uneven firing at idle (it misses every few turns), no valves to hear, piston slap and gears. No bangs.
+	ktm300: { bias: 0.05, spread: 0.05, layout: 'two1', seed: 293, pipes: [ { len: 0.95, fb: - 0.62, damp: 0.32 } ], res: [ [ 170, 1.6, 0.55 ], [ 430, 2.4, 0.6 ], [ 980, 2.8, 0.42 ], [ 2300, 2.6, 0.24 ] ],
+		base: 0.4, rough: 0.09, roughIdle: 0.42, pulseDeg: 62, pulseMax: 0.0032, rise: 0.06, noise: 0.3, floor: 0.08, roar: 0.4, roarF: 1300, hiss: 0.32, hissF: 3200, lp0: 620, lpRpm: 260, lpLoad: 1700,
+		mech: 0.06, tick: 0, intake: 0.5, intakeF: 620, intakeQ: 1.5, rasp: 0.5, raspF: 1900, overrun: 0.35, pops: 0, bang: 0.4, crack: 0.5, idleVol: 0.5, gain: 1.1, lope: 26 },
 	defender: { diesel: true, layout: 'i4', seed: 300, turbo: true, pipes: [ { len: 2.7, fb: - 0.5, damp: 0.45 } ], res: [ [ 60, 1.2, 1.0 ], [ 125, 1.7, 0.65 ], [ 290, 2.3, 0.3 ], [ 820, 2.7, 0.16 ] ],
 		base: 0.36, rough: 0.09, roughIdle: 0.16, pulseDeg: 36, pulseMax: 0.0066, rise: 0.045, noise: 0.32, floor: 0.2, roar: 0.52, roarF: 480, hiss: 0.3, hissF: 1500, lp0: 460, lpRpm: 170, lpLoad: 560,
 		mech: 0.06, tick: 0.12, tickF: 2500, intake: 0.3, intakeF: 300, rasp: 0.12, raspF: 760, overrun: 0.45, pops: 0, whistle: 0.7, whoosh: 0.7, whF: 0.9, spool: 0.45, muffle: 150, bov: 0.2, bovType: 'soft', idleVol: 0.52, gain: 1.1 },

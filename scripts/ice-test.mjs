@@ -17,7 +17,8 @@ function run( spec, studs ) {
 	world.s = ICE; const p = v.pos.clone(); c.throttle = 0; c.brake = 1; t = 0; while ( Math.hypot( v.vel.x, v.vel.z ) > 0.4 && t < 40 ) { v.update( DT, c ); t += DT; } o.stop = v.pos.distanceTo( p );
 	// a held turn at 36 km/h: how far the way of the car has turned after 2.5 s
 	v = mk( spec, studs ); c = ctl(); c.throttle = 1; t = 0; while ( v.speed * 3.6 < 36 && t < 20 ) { v.update( DT, c ); t += DT; }
-	world.s = ICE; c.throttle = 0.12; c.steer = 0.5; for ( t = 0; t < 2.5; t += DT ) v.update( DT, c );
+	world.s = ICE; c.throttle = 0.12; c.steer = spec.moto ? 1 : 0.5; // (a motorcycle's stick asks for a share of the grip, half a stick is half the bend: moto.js motoSteer)
+	for ( t = 0; t < 2.5; t += DT ) v.update( DT, c );
 	o.turn = Math.abs( Math.atan2( v.vel.x, v.vel.z ) ) * 180 / Math.PI; o.slide = Math.abs( v.slide ) * 180 / Math.PI;
 	return o;
 

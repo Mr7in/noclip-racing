@@ -222,6 +222,18 @@ export const CAR_SPECS = [
 		belly: [ [ 0.5, - 0.16, 1.62 ], [ - 0.5, - 0.16, 1.62 ], [ 0, - 0.16, 1.62 ], [ 0.62, - 0.3, 0.45 ], [ - 0.62, - 0.3, 0.45 ], [ 0.62, - 0.3, - 0.5 ], [ - 0.62, - 0.3, - 0.5 ], [ 0, - 0.36, 0.15 ], [ 0.45, - 0.2, - 1.75 ], [ - 0.45, - 0.2, - 1.75 ], [ 0.12, - 0.6, 1.13, 0 ], [ 0.05, - 0.6, - 1.23, 1 ] ],
 		spheres: [ [ 0.5, 0.25, 1.35 ], [ - 0.5, 0.25, 1.35 ], [ 0.5, 0.25, - 1.45 ], [ - 0.5, 0.25, - 1.45 ], [ 0.52, 0.25, 0 ], [ - 0.52, 0.25, 0 ], [ 0.4, 0.85, - 0.4 ], [ - 0.4, 0.85, - 0.4 ] ],
 		arc: { aGrip: 11, aDrift: 9, b0: 17, b1: 13, power: 1, powerDrift: 0 } },
+	// ---- motorcycles (Martin, 26 Dec 2026): src/moto.js says what `moto` means. Each wheel is a pair 6 cm apart (track 0.03) ----
+	// KTM 300 EXC, the two-stroke enduro: 293 cc single, 72 x 72 mm, about 54 hp and 48 Nm, six gears, wheelbase 1 487 mm, 103 kg dry; 195 kg with fuel and a
+	// rider in his gear. The torque curve, the ratios (14:28 ... 26:20 x 2.81 primary x 50/14) and the tyre figures are put together from memory of the class, not read off a data sheet.
+	{ id: 'ktm300', name: 'KTM 300 EXC', drive: 'rwd', split: 0, mass: 195, axle: [ 0.79, - 0.69 ], track: 0.03, r: 0.35, turbo: false, redline: 9300, limit: 9800, final: 10.03, gears: [ 2.0, 1.55, 1.23, 1.02, 0.88, 0.77 ],
+		curve: [ [ 1000, 12 ], [ 2500, 24 ], [ 4000, 33 ], [ 5500, 40 ], [ 6500, 46 ], [ 7500, 48 ], [ 8300, 46 ], [ 9000, 39 ], [ 9500, 28 ], [ 9800, 18 ] ], hp: 54, grip: 0.8, lsd: 0, cda: 0.62, engineI: 0.012, wheelI: 0.35, idle: 1500, popRpm: 1e9, shiftT: 0.09,
+		camBack: - 1.7, camUp: - 0.35, bodyK: 0, arb: [ 0, 0 ], box: [ 0.2, 0.42 ], len: 1.5, slim: 0.36, hubY: - 0.37, standY: 0.7, intake: 0.24, float: 0.06,
+		moto: { a: 9.2, wheelie: 0.62, crown: 0.06, air: 1 },
+		tyre: { w: 0.06, wall: 0.1, bar: [ 0.6, 1.0, 1.8 ], loose: { 0: 1.6, 3: 1.25, 5: 1.4, 6: 1.6, 8: 1.55, 9: 1.8, 10: 0.92, 11: 1.0, 13: 1.5 } },
+		axles: { beam: false, m: 26, seat: 0.03, hz: [ 1.55, 1.65 ], damp: 0.42, bump: 0.17, droop: 0.11, bar: [ 0, 0 ] },
+		belly: [ [ 0, - 0.38, 0.12 ], [ 0.27, - 0.32, - 0.08 ], [ - 0.27, - 0.32, - 0.08 ], [ 0.4, 0.42, 0.42 ], [ - 0.4, 0.42, 0.42 ], [ 0.2, 0.1, 0.3 ], [ - 0.2, 0.1, 0.3 ], [ 0.14, 0.18, - 0.85 ], [ - 0.14, 0.18, - 0.85 ] ],
+		spheres: [ [ 0, 0, 0.62 ], [ 0, 0, - 0.6 ], [ 0, 0.4, 0 ] ],
+		arc: { aGrip: 11, aDrift: 9, b0: 17, b1: 13, power: 1, powerDrift: 0 } },
 ];
 // The driver aids, each one separate (the handling itself is drive.js):
 //   abs    - the brakes never lock
@@ -310,6 +322,7 @@ export class Vehicle {
 		this.limit = spec.limit;
 		const w = 1.78, h = 1.25, l = spec.axle[ 0 ] - spec.axle[ 1 ] + 1.8, k = 1.1;
 		this.inertia.set( this.mass / 12 * ( h * h + l * l ) * k, this.mass / 12 * ( w * w + l * l ) * k, this.mass / 12 * ( w * w + h * h ) * k );
+		if ( spec.moto ) { const [ a, b ] = spec.box, c = spec.len; this.inertia.set( b * b * 4 + c * c, a * a * 4 + c * c, a * a * 4 + b * b * 4 ).multiplyScalar( this.mass / 12 * k ); }
 		this.wheels.forEach( ( wh, i ) => wh.local.set( ( i % 2 ? - 1 : 1 ) * spec.track, - 0.05, spec.axle[ i < 2 ? 0 : 1 ] ) );
 		this.spheres = spec.spheres ? spec.spheres.map( a => new V3( ...a ) ) : this.carSpheres;
 		this.gearSet = { '-1': - 3.3, 0: 0 };
@@ -382,19 +395,19 @@ export class Vehicle {
 	collide() {
 
 		const world = this.world;
-		const cp = new V3();
+		const cp = new V3(), SR = this.spec.slim || 0.62, ST = this.spec.slim || 0.6; // (spec.slim: a motorcycle is narrower than a car)
 		for ( const s of this.spheres ) {
 
 			const c = s.clone().applyQuaternion( this.quat ).add( this.pos );
 			// buildings
-			const hit = world.closest( c, 0.62, cp );
+			const hit = world.closest( c, SR, cp );
 			if ( hit && hit.distance > 1e-4 ) {
 
 				const n = c.clone().sub( cp ).divideScalar( hit.distance );
 				// a building is a wall: a hit low on its edge must not throw the car up into the air
 				wallNormal( n );
 				this._kind = 'wall';
-				this.resolve( c, n, 0.62 - hit.distance, 0.08, 0.06, true );
+				this.resolve( c, n, SR - hit.distance, 0.08, 0.06, true );
 
 			}
 
@@ -417,7 +430,7 @@ export class Vehicle {
 
 				}
 				if ( c.y > tr.y + tr.h || c.y < tr.y - 1 ) continue;
-				const dx = c.x - tr.x, dz = c.z - tr.z, d = Math.hypot( dx, dz ), min = 0.6 + tr.r;
+				const dx = c.x - tr.x, dz = c.z - tr.z, d = Math.hypot( dx, dz ), min = ST + tr.r;
 				if ( d >= min || d < 1e-4 ) continue;
 				const n = new V3( dx / d, 0, dz / d );
 				const vn = this.vel.dot( n );

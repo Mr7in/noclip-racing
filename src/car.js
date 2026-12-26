@@ -1,3 +1,4 @@
+import { MotoLook, MOTO, loadRider } from './moto-look.js';
 import { tuneOf } from './controls.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -225,6 +226,8 @@ Object.assign( DEFS, {
 	sprinter: stand( 'touring', { name: 'Mercedes-Benz Sprinter', fixed: true, wells: false, noRev: true, colors: [ 0xf2f2f0 ], accent: 0xc8202a, zR: - 3.2, zF: 2.85, axle: [ 1.78, - 1.885 ], track: 0.86, tyreR: 0.355, archR: 0.46, sill: 0.3, rim: 0x9ea0a3, spokes: 10, sit: 0.091, exhaust: [] } ),
 	// (sit: a 5 cm lift: the shell stands that much higher over its wheels than the model was drawn. axles: solid axles that move with the wheels, car.axles)
 	defender: stand( 'touring', { name: 'Defender 90', sit: 0.195, colors: [ 0x24452f, 0xe9e7df, 0x1b2a3d, 0x111214, 0xb59a6a, 0x7a1a17 ], accent: 0x111111, zR: - 1.963, zF: 1.719, axle: [ 1.13, - 1.23 ], track: 0.702, tyreR: 0.385, archR: 0.52, sill: 0.4, rim: 0xc3c7cc, spokes: 8, exhaust: [], beams: true } ),
+	// the first motorcycle (src/moto.js how it rides, src/moto-look.js how it is drawn). open: no arches, no parts from the tuning shop
+	ktm300: stand( 'coupe', { name: 'KTM 300 EXC', moto: true, open: true, noRev: true, sit: 0.16, colors: [ 0xf2590c, 0xf1f1ee, 0x111214, 0x1f4fa8, 0x9c1420, 0xe8c51c ], accent: 0x111111, zR: - 1.05, zF: 1.15, axle: [ 0.79, - 0.69 ], track: 0.03, tyreR: 0.35, archR: 0.5, sill: 0.4, rim: 0x1a1a1c, spokes: 18, exhaust: [] } ),
 	batmobile: stand( 'coupe', { name: 'Batmobile', sit: 0.14, fixed: true, colors: [ 0x0b0b0d ], accent: 0x111111, zR: - 3.371, zF: 3.079, axle: [ 1.865, - 2.02 ], track: 0.895, tyreR: 0.43, archR: 0.52, sill: 0.2, rim: 0x1a1a1c, spokes: 6, exhaust: [ [ 0, 0.36 ] ] } ),
 } );
 
@@ -470,7 +473,7 @@ function plateTexture( text ) {
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
 // material of a model's cabin -> [ colour (null: its own), roughness ]
 const CABIN = { coupe: { interior: [ 0x1d1e21, 0.85 ] }, zx: { 'Material.015': [ 0x1c1d20, 0.85 ] }, sierra: { Interior1: [ 0x77787e, 0.95 ] }, quattro: { 'interior.084': [ 0x141416, 0.95 ] }, m3e36: { phong13: [ null, 0.75 ] }, rs2: { material_4: [ 0x6a6b70, 0.5 ] } };
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900', 'm3e46', 'stratos', 'rx7', 'lmgt3', 'gt40', 'groupc', 'scania', 'sprinter', 'defender' ] );
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900', 'm3e46', 'stratos', 'rx7', 'lmgt3', 'gt40', 'groupc', 'scania', 'sprinter', 'defender', 'ktm300' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};
@@ -485,6 +488,7 @@ export function carModel( id ) {
 		// the steering wheel out of the shell, once per model and before anything builds a bounds tree on it (cockpit.js)
 		try { splitWheel( g.scene, id ); } catch ( e ) { console.warn( 'steering wheel', id, e ); }
 		MODELS[ id ] = g.scene;
+		if ( MOTO[ id ] ) return loadRider().then( () => true ); // a bike comes with its rider
 		return true;
 
 	} ).catch( e => { console.warn( 'car model', id, e ); return false; } );
@@ -1142,7 +1146,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
 		scania: [ 1.14, 0.95, 0.13, 0.16 ], sprinter: [ 0.93, 0.88, 0.13, 0.2 ], defender: [ 0.72, 0.555, 0.07, 0.07 ],
-		cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], vandura: [ 0.78, 1.02, 0.1, 0.07 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ],
+		ktm300: [ 0.012, 0.945, 0.05, 0.035 ], cuda: [ 0.7, 0.795, 0.14, 0.09 ], batmobile: [ 0.6, 0.36, 0.3, 0.1 ], vandura: [ 0.78, 1.02, 0.1, 0.07 ], fabia: [ 0.62, 0.76, 0.22, 0.17 ], i20: [ 0.6, 0.84, 0.3, 0.09 ], f108: [ 0.02, 0.33, 0.05, 0.12 ], roadster: [ 0.52, 0.815, 0.3, 0.04 ],
 		ioniq5n: [ 0.57, 0.92, 0.42, 0.055 ], nvision74: [ 0.56, 0.71, 0.36, 0.045 ] }[ id ] // (these two: sheet height + the car's `sit`) || [ 0.56, 0.9, 0.46, 0.26 ];
 	// Each glow is a small grid that follows the lamp: a ray from behind finds the body under every point of the
 	// grid, so the glow wraps round the corner with the lens and floats 3 cm clear of it, never inside the body.
@@ -1226,7 +1230,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		const sn = new THREE.Group(); sn.add( pipe, head ); if ( shell ) { shell.updateMatrix(); sn.applyMatrix4( shell.matrix.clone().invert() ); shell.add( sn ); } else body.add( sn ); // (the shell's node carries the mesh's quantization: a scale and a shift)
 
 	}
-	const wheelTop = opt.still ? null : archRoom();
+	const wheelTop = opt.still || D.moto ? null : archRoom();
 
 	// ---- the player's emblem as a sticker under the driver's mirror (14 Dec 2026, Martin: where tuning stickers go) ----
 	// Found once per car id with rays from the driver's side (+X: the driver sits on the left): a third of the wheelbase
@@ -1429,7 +1433,9 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 
 		let ci = 0, tuned = null, rimHex = null, aero = {}, lookBox = null, inHex = false, lastHex = null; // inHex: a special paint has coloured the inner panels
 		const kit = [], kitMats = new Map(); // kit: the engine parts' pieces (setEngine)
-	const car = {
+	// a motorcycle: the fork, the swingarm and the rider (until its model is in, the stand-in is a box with wheels: never shown for long)
+	const moto = D.moto && model ? new MotoLook( id, body, Object.fromEntries( [ 'fork', 'slide', 'swing' ].map( n => { const g = model.children.find( c => c.name === n ).clone(); g.traverse( o => { if ( o.isMesh ) { o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); if ( o.material.name === 'paint' ) paints.push( { m: o.material, color: o.material.color.clone(), map: null } ); } } ); return [ n, g ]; } ) ), wheels, ! opt.still ) : null;
+	const car = { moto,
 		// garage: the shell drops over the wheels by this much (metres)
 		setDrop( d ) { if ( shell ) { if ( shell.userData.y0 === undefined ) shell.userData.y0 = shell.position.y; shell.position.y = shell.userData.y0 - d; for ( const m of plates ) m.position.y = m.userData.y0 - d; } },
 		setBrake( k ) { brakeMat.opacity += ( Math.min( 1, k * 1.6 ) * 0.95 - brakeMat.opacity ) * 0.4; glowShow( brakeMat ); },
@@ -1752,7 +1758,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 			flameMat.opacity = o * 0.9; coreMat.opacity = o * 0.8; for ( const f of flames ) f.visible = o > 0;
 
 		},
-		dispose() { root.traverse( o => { if ( o.isMesh && ! o.userData.shared ) o.geometry.dispose(); } ); },
+		dispose() { if ( moto ) moto.dispose(); root.traverse( o => { if ( o.isMesh && ! o.userData.shared ) o.geometry.dispose(); } ); },
 	};
 	if ( typeof colorIndex === 'string' ) car.setHex( colorIndex ); else car.setColor( colorIndex );
 	return car;

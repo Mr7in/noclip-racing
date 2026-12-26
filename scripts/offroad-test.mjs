@@ -12,7 +12,7 @@ const run = ( v, t, f ) => { for ( let s = 0; s < t; s += DT ) { const c = { thr
 const deg = a => a * 180 / Math.PI, up = v => 1 - 2 * ( v.quat.x ** 2 + v.quat.z ** 2 );
 const ok = ( id, name, good, text ) => { if ( VERB || ! good ) console.log( `${good ? '  ok ' : 'FAIL '} ${id} ${name}: ${text}` ); if ( ! good ) bad.push( name ); };
 const flat = () => 0;
-for ( const { id, tyre } of CAR_SPECS ) {
+for ( const { id, tyre } of CAR_SPECS.filter( c => ! c.moto ) ) { // (motorcycles: scripts/moto-test.mjs)
 
 	if ( ! tyre || ids.length && ! ids.includes( id ) ) continue;
 	const [ lo, street ] = tyre.bar; let v, t;

@@ -192,6 +192,7 @@ export function loadDriver() {
 
 }
 
+export const driverNow = () => driverAsset; // the figure if it is in already (moto-look.js)
 const BONES = [ 'root', 'spine', 'head', 'uarm_l', 'farm_l', 'hand_l', 'uarm_r', 'farm_r', 'hand_r', 'thigh_l', 'shin_l', 'foot_l', 'thigh_r', 'shin_r', 'foot_r' ];
 const BI = Object.fromEntries( BONES.map( ( b, i ) => [ b, i ] ) );
 
@@ -276,7 +277,8 @@ function suitBand( col ) {
 
 }
 // `seen`: the figure also sits in the car in the outside views (an open cockpit), head and helmet on
-const SUITS = { f108: { suit: 0xf1f1ee, glove: 0xe6e6e2, boot: 0x16161a, helmet: true, seen: true } };
+// plain: no team's band on the chest; leg: trousers of another colour (the motorcycle's rider)
+const SUITS = { ktm300: { suit: 0xd8480c, leg: 0x1b1c20, glove: 0x16161a, boot: 0x1a1a1e, plain: true, helmet: 0xe9e9e6 }, f108: { suit: 0xf1f1ee, glove: 0xe6e6e2, boot: 0x16161a, helmet: true, seen: true } };
 export const driverSeen = id => !! ( SUITS[ id ] && SUITS[ id ].seen );
 export class Driver {
 
@@ -389,12 +391,13 @@ export class Driver {
 			if ( m.material !== m.userData.mat0 ) { m.material.dispose(); m.material = m.userData.mat0; }
 			if ( ! S ) continue;
 			const seg = m.userData.seg || '', part = m.userData.part, mt = m.userData.mat0.clone(); mt.map = null; mt.metalness = 0; mt.roughness = 0.85; mt.transparent = false; mt.opacity = 1;
-			if ( part === 'shell' ) { if ( ! S.helmet ) { mt.dispose(); continue; } mt.color.set( 0xffffff ); mt.map = helmetMap( id ); mt.roughness = 0.22; mt.metalness = 0.12; }
-			else if ( part === 'visor' ) { if ( ! S.helmet ) { mt.dispose(); continue; } mt.color.set( 0xc3cad2 ); mt.roughness = 0.2; mt.metalness = 0.8; }
+			if ( part === 'shell' ) { if ( ! S.helmet ) { mt.dispose(); continue; } mt.color.set( S.helmet === true ? 0xffffff : S.helmet ); if ( S.helmet === true ) mt.map = helmetMap( id ); mt.roughness = 0.22; mt.metalness = 0.12; }
+			else if ( part === 'visor' ) { if ( ! S.helmet ) { mt.dispose(); continue; } mt.color.set( S.helmet === true ? 0xc3cad2 : 0x22262c ); mt.roughness = 0.2; mt.metalness = 0.8; }
 			else if ( part === 'peak' ) { if ( ! S.helmet ) { mt.dispose(); continue; } mt.color.set( 0xf4f4f2 ); mt.roughness = 0.4; }
 			else if ( part === 'hans' ) mt.color.set( 0x17171a );
 			else if ( part === 'face' ) { mt.dispose(); continue; }
-			else if ( seg === 'torso' ) { mt.color.set( 0xffffff ); mt.map = suitBand( S.suit ); }
+			else if ( S.plain && seg !== 'torso' && ! /^(uarm|farm|hand|foot)/.test( seg ) ) mt.color.set( S.leg );
+			else if ( seg === 'torso' && ! S.plain ) { mt.color.set( 0xffffff ); mt.map = suitBand( S.suit ); }
 			else mt.color.set( seg.startsWith( 'hand' ) ? S.glove : seg.startsWith( 'foot' ) ? S.boot : S.suit );
 			m.material = mt;
 
@@ -474,7 +477,7 @@ export class Driver {
 	}
 
 	// one arm: the hand's grip at G, its fingers along dh, its palm towards `palm`; S the shoulder, qSpine the torso's turn
-	reach( s, S, G, dh, palm, qSpine ) {
+	reach( s, S, G, dh, palm, qSpine, bend ) { // bend: which way the elbow points (else down and out)
 
 		const J = this.J, sg = s === 'l' ? 1 : - 1;
 		const Lg = J[ 'grip_' + s ].distanceTo( J[ 'wrist_' + s ] ), L1 = J[ 'elbow_' + s ].distanceTo( J[ 'shoulder_' + s ] ), L2 = J[ 'wrist_' + s ].distanceTo( J[ 'elbow_' + s ] );
@@ -484,7 +487,7 @@ export class Driver {
 		dist = Math.min( dist, ( L1 + L2 ) * 0.999 ); toW.setLength( dist );
 		const a = ( L1 * L1 - L2 * L2 + dist * dist ) / ( 2 * dist ), h = Math.sqrt( Math.max( 0, L1 * L1 - a * a ) );
 		const dir = toW.clone().normalize();
-		const pole = new THREE.Vector3( sg * 0.8, - 1, - 0.2 ).addScaledVector( dir, - new THREE.Vector3( sg * 0.8, - 1, - 0.2 ).dot( dir ) ).normalize();
+		const pl = bend || new THREE.Vector3( sg * 0.8, - 1, - 0.2 ), pole = pl.clone().addScaledVector( dir, - pl.dot( dir ) ).normalize();
 		const E = S.clone().addScaledVector( dir, a ).addScaledVector( pole, h );
 		const Wp = S.clone().add( toW );
 		// bone aims; rest directions from the rest joints, the side reference is the bend (pole) for the arm
@@ -506,6 +509,19 @@ export class Driver {
 		for ( const s of [ 'l', 'r' ] ) this.reach( s, J[ 'shoulder_' + s ].clone().sub( J.eye ), hands[ s ].G, hands[ s ].d, hands[ s ].palm, q );
 
 	}
+
+	// one leg: the ankle at P, the knee bent towards `bend`, the foot along fd; H the hip, qR the pelvis' turn (the motorcycle's rider)
+	leg( s, H, P, bend, fd, qR ) {
+
+		const J = this.J, restT = J[ 'knee_' + s ].clone().sub( J[ 'hip_' + s ] ), restS = J[ 'ankle_' + s ].clone().sub( J[ 'knee_' + s ] ), restF = J[ 'toe_' + s ].clone().sub( J[ 'ankle_' + s ] ), L1 = restT.length(), L2 = restS.length();
+		const to = P.clone().sub( H ), dist = Math.min( to.length(), ( L1 + L2 ) * 0.995 ); to.setLength( dist );
+		const a = ( L1 * L1 - L2 * L2 + dist * dist ) / ( 2 * dist ), h = Math.sqrt( Math.max( 0, L1 * L1 - a * a ) ), dir = to.clone().normalize(), pole = bend.clone().addScaledVector( dir, - bend.dot( dir ) ).normalize();
+		const K = H.clone().addScaledVector( dir, a ).addScaledVector( pole, h ), fwd = new THREE.Vector3( 0, 0, 1 );
+		const qT = this.aim( 'thigh_' + s, restT, K.clone().sub( H ), fwd, pole, qR ), qS = this.aim( 'shin_' + s, restS, H.clone().add( to ).sub( K ), fwd, pole, qT );
+		this.aim( 'foot_' + s, restF, fd, new THREE.Vector3( 0, 1, 0 ), new THREE.Vector3( 0, 1, 0 ), qS );
+
+	}
+	get at() { return BI; }
 
 	// lay the driver into a car. p: { eye, C, N, R, side (+1 = he sits on the left), angle (the wheel's turn), shift (0..1 hand
 	// at the lever), thr, brk, clu (0..1) }

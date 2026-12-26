@@ -53,7 +53,7 @@ function held( id, an, kmh, hb, steer, end ) {
 
 function donut( id ) { const v = mk( id, true ), c = ctl( true ); c.throttle = c.steer = 1; let y = 0; for ( let t = 0; t < 4; t += DT ) { v.update( DT, c ); if ( t > 2 ) y += Math.abs( v.angVel.y ) * DT; } return y / 2 * DEG; }
 let fail = 0; const only = process.argv[ 2 ] && process.argv[ 2 ].split( ',' );
-for ( const s of CAR_SPECS.filter( c => c.drive === 'rwd' && ! c.tall && ( ! only || only.includes( c.id ) ) ) ) {
+for ( const s of CAR_SPECS.filter( c => c.drive === 'rwd' && ! c.tall && ! c.moto && ( ! only || only.includes( c.id ) ) ) ) {
 
 	const pad = drive( s.id, true, 60, 0.4, false ), key = drive( s.id, false, 60, 1, false ), hb = drive( s.id, true, 80, 0.5, true ), out = drive( s.id, true, 60, 0.4, false, 2 ), d = donut( s.id );
 	const ok = [ pad, key, hb, out ].every( r => ! r.round && r.max < 60 ) && key.max > 15 && hb.max > 20 && out.straight >= 0 && out.straight < 2.5;

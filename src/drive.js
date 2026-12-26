@@ -3,6 +3,7 @@ import { IDLE, GRIP, DRAG, ICE, STUD_GRIP } from './vehicle.js';
 import { tankReset, tankStep, tipRisk } from './tank.js';
 import { WheelContact, SOFT, range } from './wheel-contact.js'; // the detailed wheel contact, for the cars whose data asks for it (spec.tyre)
 import { wade } from './wade.js';
+import { motoReset, motoSense, motoSteer, motoHold, motoAfter } from './moto.js'; // the motorcycles (spec.moto)
 
 // The driving model (Dec 2026; since 5 Dec 2026 the game's only handling model): the car's body and suspension are Jolt's, but the tyres,
 // the driveline, the steering and the driver aids are ours: a brush tyre with a static and a sliding friction value,
@@ -183,6 +184,7 @@ export function driveReset( sim, roll = 0 ) {
 	sim.clutch = 1; sim.boost = 0;
 	k.low = false; k.lowT = 0; k.lockC = k.lockF = k.lockR = false; sim.v.flooded = false; sim.v.wetT = 0;
 	if ( sim.fine ) sim.fine.reset();
+	if ( sim.v.spec.moto ) motoReset( k, sim.v ); else sim.v.moto = null;
 	k.tank = tankReset(); k.lv = null; sim.v.tank = sim.v.spec.tall ? k.tank : null;
 
 }
@@ -469,10 +471,13 @@ export function driveStep( sim, J, dt, inp ) {
 		if ( throttle < 0.05 && AS.box !== 'manual' ) brakeIn = Math.max( brakeIn, 0.22 );
 
 	}
+	const mo = spec.moto ? motoSense( sim, dt, inp, { up, fwd, left, vF } ) : null;
+	if ( mo ) { fwdIn *= mo.cut; if ( mo.fall ) brakeIn = 0; }
 	v.throttle = throttle;
 
 	// ---------- steering (speed-sensitive steering profile) ----------
-	{
+	if ( mo ) motoSteer( sim, dt, inp, { fwd, left, vF, t } );
+	else {
 
 		let s = clamp( inp.steer, - 1, 1 );
 		const hsK = clamp( ( Math.abs( vF ) * 3.6 - AM.hsKmh[ 0 ] ) / ( AM.hsKmh[ 1 ] - AM.hsKmh[ 0 ] ), 0, 1 );
@@ -626,7 +631,7 @@ export function driveStep( sim, J, dt, inp ) {
 		const load = Math.pow( ( c.Fz + DM.loadOff ) / DM.loadOff, DM.loadPow );
 		const pair = ( DM.hard[ w.surf ] ? P.cls.mu : P.cls.loose )[ i < 2 ? 0 : 1 ];
 		const gam = DM.camber0 + DM.camberRoll * Math.abs( rollDeg ) * ( ( i % 2 === 1 ) === ( rollDeg > 0 ) ? 1 : - 1 ); // (wheels 0 and 2 are on the left)
-		const camK = Math.max( DM.camberMin, 1 - DM.camberK * Math.max( 0, Math.abs( gam - DM.camberOpt ) - DM.camberFree ) ** 2 );
+		const camK = mo ? 1 : Math.max( DM.camberMin, 1 - DM.camberK * Math.max( 0, Math.abs( gam - DM.camberOpt ) - DM.camberFree ) ** 2 );
 		c.mus = P.cls.mu[ i < 2 ? 0 : 1 ][ 0 ] * P.grip * w.mu * load * tyreTempGrip( k.temp[ i ] ) * camK;
 		if ( fw ) { const q = fine.soften( i, w.surf, Math.abs( k.om[ i ] * R - c.vx ), dt, c.vx ); c.mus *= q.grip; c.drag = q.drag + ( SOFT[ w.surf ] ? 0 : DRAG[ w.surf ] || 0 ) + 0.012 * ( spec.tyre.bar[ 1 ] / v.bar - 1 ); }
 		c.muk = c.mus * ( w.surf % 6 === 0 ? DM.mud : pair[ 1 ] / pair[ 0 ] );
@@ -648,7 +653,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 	}
 
-	const h = dt / SUB, Ie = spec.engineI || DM.engineI, Iw = DM.wheelI; // spec.engineI: the F1 V8 (a tenth of a road engine, on gearing half as tall again)
+	const h = dt / SUB, Ie = spec.engineI || DM.engineI, Iw = spec.wheelI || DM.wheelI; // spec.engineI: the F1 V8 (a tenth of a road engine, on gearing half as tall again)
 	const absAt = DM.abs[ AS.abs ? 0 : 1 ];
 	const lonK = P.cls.lon * ( spec.stopK && brakeIn > 0.05 ? 1 + ( spec.stopK - 1 ) * Math.min( 1, brakeIn * 2 ) : 1 ); // better brakes (part-fx.js `stop`): more grip along the road on the pedal
 	// a launch over the zone: the driven tyres hold less along the road for a moment, so they spin up on the spot
@@ -737,7 +742,7 @@ export function driveStep( sim, J, dt, inp ) {
 			} else k.kap[ i ] = 0;
 
 			// brakes: ABS lets a locking wheel go; the handbrake holds the rear wheels
-			let Tb = ( i < 2 ? P.brakeF : P.brakeR ) * brakeIn;
+			let Tb = ( i < 2 ? P.brakeF : P.brakeR ) * brakeIn; if ( mo ) Tb *= i < 2 ? mo.front : mo.back;
 			if ( c.on && Tb > 0 && Math.abs( c.vx ) > 2.8 ) {
 
 				const lock = - k.kap[ i ] * Math.sign( c.vx );
@@ -791,6 +796,7 @@ export function driveStep( sim, J, dt, inp ) {
 			// the grip that points along the body's up lifts the axle, the rest goes to the body: along the car at the axle's arms, across it at the axle
 			const fw = fine.wh[ i ], X = c.lx * ( Fx + roll ) + c.sx * Fy, Y1 = c.ly * ( Fx + roll ) + c.sy * Fy, Z = c.lz * ( Fx + roll ) + c.sz * Fy, U = X * up.x + Y1 * up.y + Z * up.z;
 			fw.T = U; fw.L = X * left.x + Y1 * left.y + Z * left.z;
+			if ( mo ) { push( X - up.x * U, Y1 - up.y * U, Z - up.z * U, fw.cp[ 0 ], fw.cp[ 1 ], fw.cp[ 2 ] ); w.Fx = Fx; w.Fy = Fy; continue; } // (a bike: where the rubber is, all of it: that is what leans it and lifts its front wheel)
 			const lo = - R * 0.45, hi = spec.rollY || 0, V = fw.L; // (spec.rollY: across the car over the hub, as the road contact has its forces near the roll centre: it leans, it does not trip over its own grip)
 			push( X - up.x * U - left.x * V, Y1 - up.y * U - left.y * V, Z - up.z * U - left.z * V, fw.px + up.x * lo, fw.py + up.y * lo, fw.pz + up.z * lo );
 			push( left.x * V, left.y * V, left.z * V, fw.px + up.x * hi, fw.py + up.y * hi, fw.pz + up.z * hi );
@@ -887,7 +893,8 @@ export function driveStep( sim, J, dt, inp ) {
 	}
 
 	// roll: damped, and held past ~11 deg (a tall vehicle is only damped a little: it may go over)
-	if ( onGround && fine ) {
+	if ( mo ) motoHold( sim, dt, inp, { up, fwd, left, Ix: v.inertia.z, Ip: v.inertia.x, torque: ( x, y, z ) => { sim.tv.Set( x, y, z ); bi.AddTorque( id, sim.tv, J.EActivation_Activate ); } } );
+	else if ( onGround && fine ) {
 
 		// (its own springs and bars hold it: only a little of the roll's speed is taken off)
 		// and at road speed it is held past 17 deg like the other cars (a real one goes over its own nose of a kerb there; at a crawl it may tip)
@@ -928,7 +935,7 @@ export function driveStep( sim, J, dt, inp ) {
 	// lift takes the edge's grip off the road, and the suspension takes it at the end. The driver loses nothing but time.
 	{
 
-		const tilt = Math.acos( clamp( up.y, - 1, 1 ) ), m = spec.mass;
+		const tilt = mo ? 0 : Math.acos( clamp( up.y, - 1, 1 ) ), m = spec.mass; // (a bike's rider picks it up: moto.js)
 		if ( ! v.rightOn ) {
 
 			const still = v.vel.length() < RIGHT.still && v.angVel.length() < 1.5;
@@ -1030,6 +1037,7 @@ export function driveStep( sim, J, dt, inp ) {
 
 	}
 
+	if ( mo && motoAfter( sim, dt, THREE.Quaternion ) ) { sim.write(); return; }
 	const px = v.pos.x, py = v.pos.y, pz = v.pos.z, vx = v.vel.x, vy = v.vel.y, vz = v.vel.z;
 	v.collide();
 	if ( px !== v.pos.x || py !== v.pos.y || pz !== v.pos.z || vx !== v.vel.x || vy !== v.vel.y || vz !== v.vel.z ) sim.write();

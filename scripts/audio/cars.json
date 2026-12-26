@@ -471,5 +471,15 @@
   "cyl": 4,
   "source": "no recording used (Openverse was rate limited on 26 Dec 2026): borrows a four; the engine voice is what plays",
   "like": "golf2"
+ },
+ "ktm300": {
+  "q": [
+   "ktm 300 two stroke",
+   "two stroke dirt bike",
+   "motocross bike"
+  ],
+  "cyl": 1,
+  "source": "no recording used (Openverse was rate limited on 26 Dec 2026): borrows a four; the engine voice is what plays",
+  "like": "golf2"
  }
 }

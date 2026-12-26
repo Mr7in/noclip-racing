@@ -3,6 +3,7 @@ export const STOCK_PI = {
 	scania: 100,
 	sprinter: 100,
 	defender: 100,
+	ktm300: 100,
 	omega: 484,
 	golf2: 500,
 	vandura: 530,

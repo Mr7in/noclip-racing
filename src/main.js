@@ -304,7 +304,7 @@ const VR_ASK = /[?&]vr(?:=(\d))?(?=&|$)/.exec( location.search ), QUEST = /Oculu
 let vr = null;
 if ( VR_ASK ) { for ( const q of TIERS ) { q.lite = true; q.aa = true; } S.gfx = S.detail = VR_ASK[ 1 ] ? Math.min( 4, + VR_ASK[ 1 ] ) : QUEST ? 2 : 3; S.car = 'touring'; }
 // off-road (src/offroad.js, src/vanaka.js, .claude/rules/offroad.md): loaded beside the start; offFail = it did not come and the city goes on without it
-const OFF_BOARD = 'off.vanaka', OFF_AT = [ - 3040, 5080 ], OFF_START = [ - 3174, 5036, 2.29 ], OFF_END = [ - 2912, 5186 ];
+const OFF_BOARD = 'off.vanaka', OFF_MOTO = 'off.vanaka-moto', OFF_AT = [ - 3040, 5080 ], OFF_START = [ - 3174, 5036, 2.29 ], OFF_END = [ - 2912, 5186 ];
 let offFail = false;
 let vanaka = null, offroad = null;
 const pacer = new Pacer();
@@ -1311,6 +1311,21 @@ function showRide( c, d ) {
 
 	} );
 	c.root.position.y = 0.56 - lift / c.wheels.length;
+	if ( c.moto ) { c.wheels.forEach( w => { w.pivot.position.y = w.baseY; } ); c.root.position.y = 0.56; c.moto.pose( 0, {} ); } // (on the stand as it was drawn)
+
+}
+
+// a motorcycle's cameras on the bike: the rider's eyes, and over the front mudguard
+const cam0 = hd => vehicle.spec.moto ? hd ? new THREE.Vector3( 0, 0.8, - 0.2 ) : new THREE.Vector3( 0, 0.3, 0.75 ) : null;
+const MOTO_SOFT = s => s === 1 || s === 2 || s === 4 ? 0 : 1; // off the street he stands on the pegs
+const motoV = new THREE.Vector3();
+function motoPose( dt ) {
+
+	const v = vehicle, m = v.moto || {}, sp = Math.abs( v.speed ), c = CAMS[ S.cam ] || {};
+	if ( ! m.fall ) motoV.lerp( v.vel, 0.3 );
+	car.root.updateMatrixWorld();
+	car.moto.pose( dt, { steer: v.steer, thr: ctl.throttle, brk: ctl.brake, soft: MOTO_SOFT( v.wheels[ 2 ].surf ) * Math.min( 1, sp / 4 ), air: m.air || 0, wl: m.wl || 0, fall: m.fall || 0, vel: v.vel, vel0: motoV, ground: ( x, z, y ) => world.ground( x, z, y ) } );
+	if ( car.moto.rider ) { const eyes = ( c.hood || c.cockpit ) && ! inMenu && ! game.cine && ! m.fall && ! ( drone.on && drone.view ); if ( car.moto.eyes !== eyes ) { car.moto.eyes = eyes; for ( const h of car.moto.rider.head ) h.visible = ! eyes && h.userData.part !== 'hans'; } }
 
 }
 
@@ -2841,7 +2856,7 @@ const DISC_IMG = { bench: 'k/sprint', free: 'k/free', circuit: 'k/circuit', spri
 const EV_IMG = new Set( [ 'drag.rocca', 'off.vanaka', 'fb.alecoq', 'jaanimae', 'jump.nomme', 'jump.tll', 'kloostrimetsa4', 'laitse-ring', 'laitse-rx', 'linnaring2006', 'linnaring2007', 'oismae-kart', 'sprint.0', 'sprint.2', 'sprint.3', 'sprint.4', 'sprint.5', 'sprint.6', 'sprint.7', 'sprint.8', 'tabasalu', 'tondiringid2', 'vigur-bussipark', 'vigur-bussipark2', 'vigur-harku', 'vigur-kopli', 'vigur-kristiine2', 'vigur-laitse', 'vigur-manniku', 'vigur-sadam', 'vigur-terminal', 'vigur-terminal2', 'vigur-tll', 'vigur-tll2', 'vigur-trepijooks', 'vasalemma', 'zone.dz.harku', 'zone.dz.kopli', 'zone.dz.kurna', 'zone.dz.lennusadam', 'zone.dz.lillekula', 'zone.dz.oismae', 'zone.dz.parnu', 'zone.dz.rocca', 'zone.dz.t1', 'zone.dz.tondi', 'zone.dz.ulemiste', 'zone.dz.vanasadam' ] );
 const menuImg = k => k.startsWith( '/' ) ? k : '/menu/' + k + '.webp';
 // boards that share a frame: the runway kickers' three boards, every Harku ramp the stunt park's
-const evImgId = id => id.startsWith( 'drag.rocca' ) ? 'drag.rocca' : /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
+const evImgId = id => id.startsWith( 'drag.rocca' ) ? 'drag.rocca' : id === OFF_MOTO ? OFF_BOARD : /^jump\.(dist|air|h)$/.test( id ) ? 'jump.tll' : id.startsWith( 'jump.harku.' ) ? 'zone.dz.harku' : id;
 const eventPic = ( id, kind ) => { id = evImgId( String( id || '' ).replace( /\.r$/, '' ) ); return EV_IMG.has( id ) ? '/menu/t/' + id + '.webp' : menuImg( DISC_IMG[ kind ] || DISC_IMG.circuit ); };
 function discImages( tabs ) {
 
@@ -3394,14 +3409,20 @@ function evCatalog() {
 
 	}
 
-	// the 4x4 trail up Vanaka (src/offroad.js): board off.vanaka. Any 4x4 may drive it; a player in a road car gets the Defender for it
+	// the 4x4 trail up Vanaka (src/offroad.js): board off.vanaka. Any 4x4 may drive it; a player in a road car gets the Defender for it. Motorcycles have a
+	// board of their own (off.vanaka-moto): a 300 is up there in half a Defender's time
 	{
 
 		const B = game.best( OFF_BOARD );
 		cats.off.push( { title: 'Vanaka', right: B ? fmtTime( B.t ) : '-', sub: `360 m | ${t( 'Nõmme ja Mustamäe mets' )}`, board: OFF_BOARD, fn: () => openIntro( { k: 'off', kind: t( 'Maastik' ), title: 'Vanaka', board: OFF_BOARD,
 			text: t( 'Lase rehvirõhk umbes 1 bar peale: pehme rehv kannab liival ja haarab kividest\nAeglusti ja difrilukud lülituvad ise\nSõida läbi vee, muda ja kivide liivamäe otsa\nAeg jookseb esimesest väravast viimaseni\nKinni jäid? Nupp Tagasi teele viib viimase värava juurde, kell käib edasi' ),
 			stats: [ [ B ? fmtTime( B.t ) : '-', t( 'rekord' ) ], [ '360 m', t( 'distants' ) ], [ '30 m', t( 'tõus' ) ] ], marks: [ mk( OFF_START[ 0 ], OFF_START[ 1 ], '#3ecf6a', t( 'START' ), 9, true ), mk( ...OFF_END, '#e0442e', t( 'FINIŠ' ), 8, true ) ], focus: [ ...OFF_AT, 420 ],
-			go: () => { game.stop(); startGame(); offStart(); } } ) } );
+			go: () => { game.stop(); startGame(); offStart( 'defender' ); } } ) } );
+		const M = game.best( OFF_MOTO );
+		cats.off.push( { title: t( 'Vanaka enduroga' ), right: M ? fmtTime( M.t ) : '-', sub: `360 m | ${t( 'mootorratas' )}`, board: OFF_MOTO, fn: () => openIntro( { k: 'off', kind: t( 'Maastik' ), title: t( 'Vanaka enduroga' ), board: OFF_MOTO,
+			text: t( 'Ratas püsib ise püsti: sina annad gaasi ja suuna\nVõta hoogu: aeglaselt jääd kividesse ja vette kinni\nNitronupp tõstab esiratta, sellega saad üle palkide\nÕhus: pidur langetab nina, rool pöörab\nPuu otsa sõites kukud, siis tõused ise üles ja kell käib edasi' ),
+			stats: [ [ M ? fmtTime( M.t ) : '-', t( 'rekord' ) ], [ '360 m', t( 'distants' ) ], [ '30 m', t( 'tõus' ) ] ], marks: [ mk( OFF_START[ 0 ], OFF_START[ 1 ], '#3ecf6a', t( 'START' ), 9, true ), mk( ...OFF_END, '#e0442e', t( 'FINIŠ' ), 8, true ) ], focus: [ ...OFF_AT, 420 ],
+			go: () => { game.stop(); startGame(); offStart( 'ktm300' ); } } ) } );
 
 	}
 
@@ -3652,7 +3673,7 @@ function disciplineBoards( cat ) {
 	if ( cat === 'fb' ) return [ 'fb.alecoq', 'fb.goals' ];
 	if ( cat === 'drag' ) return [ DRAG_BOARD ];
 	if ( cat === 'drone' ) return [ DRONE_BOARD ];
-	if ( cat === 'off' ) return [ OFF_BOARD ];
+	if ( cat === 'off' ) return [ OFF_BOARD, OFF_MOTO ];
 	if ( cat === 'resc' ) return RESCUE_JOBS.map( rescueBoard );
 	if ( cat === 'jump' ) return [ 'jump.nomme', ...STREET_JUMPS.map( S => 'jump.street.' + S.id ), ...stuntpark.jumps.map( f => 'jump.harku.' + f.id ), 'jump.dist', 'jump.air', 'jump.h' ];
 	return null;
@@ -4013,7 +4034,7 @@ async function syncRecords() {
 	if ( ! account.user || ! d ) return;
 	const carId = c => ( CAR_SPECS.find( s => s.id === c || s.name === c ) || { id: 'rally' } ).id;
 	const times = [], scores = [];
-	const ids = [ ...d.tracks.flatMap( T => [ T.id, T.id + '.r' ] ), ...d.sprints.map( ( s, i ) => s.id || 'sprint.' + i ), DRAG_BOARD, OFF_BOARD ];
+	const ids = [ ...d.tracks.flatMap( T => [ T.id, T.id + '.r' ] ), ...d.sprints.map( ( s, i ) => s.id || 'sprint.' + i ), DRAG_BOARD, OFF_BOARD, OFF_MOTO ];
 	for ( const id of ids ) { const b = game.best( id ); if ( b && isFinite( b.t ) ) times.push( { track: id, ms: Math.round( b.t * 1000 ), car: carId( b.car ) } ); }
 	for ( const k of [ 'dist', 'air', 'h' ] ) { const b = game.jumpBest[ k ]; if ( b ) scores.push( { board: 'jump.' + k, v: b.v, car: carId( b.car ) } ); }
 	if ( game.sjBest ) scores.push( { board: 'jump.nomme', v: game.sjBest.v, car: carId( game.sjBest.car ) } );
@@ -4093,6 +4114,7 @@ function boardInfo( id ) {
 	const fmtN = n => Math.round( n ).toLocaleString( 'et-EE' );
 	if ( id === COIN_BOARD ) return { group: 'find', name: t( 'Mündipesu' ) + ' | ' + t( 'parim pesu' ), fmt: v => Math.round( v ).toLocaleString( 'et-EE' ) + ' ' + t( 'punkti' ) };
 	if ( id === DRONE_BOARD ) return { group: 'drone', name: t( 'Droon' ) + ' | ' + t( 'pildile saadud maamärgid' ), fmt: v => Math.round( v ) + ' / ' + DRONE_TARGETS.length };
+	if ( id === OFF_MOTO ) return { group: 'off', name: t( 'Maastik' ) + ' | ' + t( 'Vanaka enduroga' ), fmt: v => fmtTime( v / 1000 ) };
 	if ( id === OFF_BOARD ) return { group: 'off', name: t( 'Maastik' ) + ' | Vanaka', fmt: v => fmtTime( v / 1000 ) };
 	if ( id === DRAG_BOARD ) return { group: 'drag', name: t( 'Kiirendus' ) + ' | Rocca al Mare, 201 m', fmt: v => fmtDrag( v / 1000 ) };
 	if ( id === 'fb.goals' ) return { group: 'fb', name: t( 'Jalgpall' ) + ' | ' + t( 'väravad mängudes teistega' ), fmt: v => Math.round( v ) + ' ' + t( Math.round( v ) === 1 ? 'värav' : 'väravat' ) };
@@ -4156,7 +4178,7 @@ function allBoards() {
 		[ 'Polt', [ 'courier', 'polt.shift', 'polt.eur' ] ],
 		[ t( 'Kaardipatrull' ), [ 'patrol', ...DISTRICTS.map( q => 'patrol.' + patrolSlug( q.name ) ) ] ],
 		[ t( 'Jalgpall' ), [ 'fb.alecoq', 'fb.goals' ] ],
-		[ t( 'Maastik' ), [ OFF_BOARD ] ],
+		[ t( 'Maastik' ), [ OFF_BOARD, OFF_MOTO ] ],
 		[ t( 'Droon' ), [ DRONE_BOARD ] ],
 		[ t( 'Väljakutsed' ), RESCUE_JOBS.map( rescueBoard ) ],
 		[ t( 'Mündipesu' ), [ COIN_BOARD ] ],
@@ -4942,6 +4964,7 @@ function readInput( dt ) {
 	ctl.spin = spin; // wheelspin: traction control and the soft wheelspin limit let go while held (drive.js)
 	ctl.clutch = clutch; // the clutch pedal: the engine revs free, let go from high revs = a clutch kick
 	ctl.nitro = nitroStep( dt, nos );
+	ctl.wheelie = nos && !! vehicle.spec.moto; // a motorcycle has no nitro: the button lifts the front wheel (moto.js)
 	ctl.analog = analog; // pad stick or touch slider (keys and touch buttons are all-or-nothing)
 	ctl.wheel = wheelOn; // a real wheel: no extra softening of small inputs at speed (drive.js hsExpo is for the stick)
 	// the start of a circuit or a sprint: through the countdown the clutch is held out on the handbrake, so the throttle revs
@@ -6532,7 +6555,7 @@ function seatMove( dt ) {
 
 }
 function seatEye() { const a = seatOf( car.id ); cp.eye.copy( car.steer.eye ); cp.eye.y += a[ 0 ]; cp.eye.z += a[ 1 ]; return cp.eye; }
-const cockpitView = () => vr && vr.on ? ! inMenu && ! spawning && !! car && !! car.steer : !! CAMS[ S.cam ].cockpit && ! inMenu && ! game.cine && ! spawning && !! car && !! car.steer && ! ( drone.on && drone.view );
+const cockpitView = () => vr && vr.on ? ! inMenu && ! spawning && !! car && !! car.steer : !! CAMS[ S.cam ].cockpit && ! vehicle.spec.moto && ! inMenu && ! game.cine && ! spawning && !! car && !! car.steer && ! ( drone.on && drone.view );
 function shiftCurve( t ) { return t < 0.12 ? t / 0.12 : t < 0.22 ? 1 : t < 0.4 ? 1 - ( t - 0.22 ) / 0.18 : 0; }
 function updateCockpit( dt ) {
 
@@ -6695,7 +6718,7 @@ function updateCamera( dt ) {
 	let dy = yaw - camYaw;
 	dy = Math.atan2( Math.sin( dy ), Math.cos( dy ) );
 	camYaw += dy * Math.min( 1, dt * 4 );
-	let c = CAMS[ S.cam ]; if ( zooTrain.riding && ( c.cockpit || c.hood || c.bumper ) ) c = CAMS[ 5 ];
+	let c = CAMS[ S.cam ]; if ( c.cockpit && vehicle.spec.moto ) c = CAMS[ 2 ]; if ( zooTrain.riding && ( c.cockpit || c.hood || c.bumper ) ) c = CAMS[ 5 ];
 	orbit.idle += dt;
 	if ( lookHeld ) orbit.idle = 0; // the view stays where you hold it
 	if ( orbit.idle > 1.6 && Math.abs( vehicle.speed ) > 2 ) {
@@ -6731,9 +6754,10 @@ function updateCamera( dt ) {
 		const q = vehicle.quat;
 		// the cameras on the car ride on its shell: the nose rises and dives, the body leans (bodymotion.js)
 		const hd = c.hood || c.cockpit;
-		camera.position.copy( bodyMotion.point( new THREE.Vector3( 0, hd ? 0.68 : 0.05, hd ? 0.35 : 2.25 ) ).applyQuaternion( q ).add( p ) );
+		camera.position.copy( bodyMotion.point( ( cam0( hd ) || new THREE.Vector3( 0, hd ? 0.68 : 0.05, hd ? 0.35 : 2.25 ) ) ).applyQuaternion( q ).add( p ) );
 		camera.quaternion.copy( q ).multiply( bodyMotion.q ).multiply( new THREE.Quaternion().setFromAxisAngle( UP, Math.PI + orbit.yaw ) );
-		camera.rotateX( - 0.05 - orbit.pitch * 0.6 );
+		if ( vehicle.spec.moto && vehicle.moto && ! vehicle.moto.fall ) camera.rotateZ( - vehicle.moto.lean * 0.6 ); // (the rider holds his head up: the horizon tips less than the bike)
+		camera.rotateX( - 0.05 - ( hd && vehicle.spec.moto ? 0.12 : 0 ) - orbit.pitch * 0.6 );
 		const spd = Math.abs( vehicle.speed ), RK = [ 0, 1, 1.8 ][ S.rush ] || 0;
 		camFeel.rush += ( Math.min( 1, Math.max( 0, ( spd - 25 ) / 40 ) ) * RK - camFeel.rush ) * Math.min( 1, dt * 2 );
 		postMat.uniforms.uRush.value = camFeel.rush * 0.032;
@@ -7269,10 +7293,11 @@ const boonus = new Boonus( store, {
 xp.mult = kind => career.mult() * ( kind === 'km' && boonus.clean ? 1.5 : 1 );
 // neutral ground for the Boonusklass: the Boonusklass counts only in free roam and on Polt courier jobs (Martin, 14 Dec 2026);
 // every timed run (circuits, sprints, gymkhana, drift, the ski jump) and the Harku stunt park are neutral: no points, no notes
-// onto the trail, from the menu or from its light pillar: a player in a road car gets the Defender
-function offStart() {
+// onto the trail, from the menu (want: whose board was opened) or from its light pillar: a player in a road car gets the Defender, or the enduro for its own board
+function offStart( want ) {
 
-	if ( ! specOf( S.car ).tyre ) { selectCar( 'defender' ); toast( t( 'Rajale lähed Defenderiga' ), 4000 ); }
+	const P = specOf( S.car ), moto = want ? want === 'ktm300' : !! P.moto;
+	if ( ! P.tyre || !! P.moto !== moto ) { selectCar( moto ? 'ktm300' : 'defender' ); toast( t( moto ? 'Rajale lähed enduroga' : 'Rajale lähed Defenderiga' ), 4000 ); }
 	if ( offroad ) offroad.fresh();
 	game.goTo( ...OFF_START, true );
 
@@ -7281,10 +7306,10 @@ function offStart() {
 // the trail is through (src/offroad.js): the time, its recording for the board, XP like a sprint of its length
 function offDone( secs, rec ) {
 
-	const id = vehicle.spec.id, was = game.best( OFF_BOARD ), isBest = ! was || secs < was.t;
+	const id = vehicle.spec.id, BD = vehicle.spec.moto ? OFF_MOTO : OFF_BOARD, was = game.best( BD ), isBest = ! was || secs < was.t;
 	xp.award( 'lap', 1.3, 'Maastikurada läbitud' ); if ( isBest && was ) xp.award( 'best' );
-	game.onTime( OFF_BOARD, secs, id, game.recData( rec ) );
-	if ( isBest ) store.set( 'best.' + OFF_BOARD, { t: secs, car: id } );
+	game.onTime( BD, secs, id, game.recData( rec ) );
+	if ( isBest ) store.set( 'best.' + BD, { t: secs, car: id } );
 	game.pop( `${t( 'FINIŠ' )} | ${fmtTime( secs )}`, isBest ? 'good' : '', 4, isBest ? t( 'UUS PARIM' ) : t( 'parim' ) + ' ' + fmtTime( was.t ) );
 
 }
@@ -9200,6 +9225,7 @@ function replayFrame( dt ) {
 		v.spin.rotation.x = w.front ? P.wF : P.wR;
 
 	} );
+	if ( car.moto ) { car.root.updateMatrixWorld(); car.moto.pose( moving ? dt * P.rate : 0, { steer: st.steer, thr: st.throttle || 0, soft: MOTO_SOFT( world.surface( st.pos.x, st.pos.z ) ), air: st.pos.y - world.ground( st.pos.x, st.pos.z, st.pos.y ) > 1 ? 1 : 0 } ); }
 	car.root.updateMatrixWorld();
 	const gy = world.ground( st.pos.x, st.pos.z, st.pos.y );
 	// tyre smoke where the rear tyres smoked
@@ -10320,6 +10346,7 @@ function frame( now ) {
 		soft.add( i, rut > 0 ? w.cp : null, _side, rut, rut > 0 ? w.cp.y + 0.025 : 0 );
 
 	} );
+	if ( car.moto ) motoPose( dt );
 	smoke.update( dt );
 	// the replay's film: the last 25 s of driving (src/replay.js)
 	if ( started && ! inMenu && ! spawning && ! bench.on && ! wash.busy ) { rbuf.record( dt, vehicle, S.car, vehicle.throttle, rpSmoke ); replayWatch( dt ); } rpSmoke = 0;
@@ -10354,6 +10381,7 @@ function frame( now ) {
 		if ( inMenu ) break;
 		if ( kind === 'shift' ) audio.shift( 1 );
 		else if ( kind === 'flood' ) continue; // (src/offroad.js says it)
+		else if ( kind === 'fall' ) { audio.bang( Math.max( 0.35, k ), 'plastic' ); rumble( 0.8, 0.8, 250 ); continue; } // off the bike (moto.js)
 		else if ( kind === 'hop' ) { audio.jetBurst( 1 ); rumble( 0.6, 0.4, 220 ); }
 		else if ( kind === 'land' ) { audio.jetBurst( 0.35 ); rumble( 0.3, 0.5, 140 ); }
 		else if ( audio.synthOn() ) continue; // the engine voice hears the lift itself and makes the blow-off and the afterfire (audio.voiceEvent)

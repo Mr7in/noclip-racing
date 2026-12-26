@@ -18,3 +18,4 @@
 	#ofr .v { min-width: 58px; } #ofr .v b { font-size: 18px; } #ofr .c { min-width: 62px; } #ofr .c b { font-size: 16px; } #ofr .t { gap: 3px; } #ofr i { padding: 1px 5px; }
 }
 #ofr .c[hidden] { display: none; }
+#ofr .t[hidden] { display: none; }

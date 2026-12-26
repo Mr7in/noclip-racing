@@ -55,7 +55,7 @@ export class WheelContact {
 	// where it stands; `force( x, y, z, px, py, pz )` puts a force on the body
 	step( v, dt, up, fwd, left, ground, force ) {
 
-		const s = this.spec, A = s.axles, R = s.r, n = this.n, tr = s.track, p = ( v.bar ?? s.tyre.bar[ 1 ] ) * 1e5 + CARC, bed = p / BED, wRow = s.tyre.w / ROWS.length, h = dt / SUB;
+		const s = this.spec, A = s.axles, R = s.moto ? leanR( s, left ) : s.r, n = this.n, tr = s.track, p = ( v.bar ?? s.tyre.bar[ 1 ] ) * 1e5 + CARC, bed = p / BED, wRow = s.tyre.w / ROWS.length, h = dt / SUB;
 		const wall = s.tyre.wall * 0.7, cs = Math.cos( v.steer ), sn = Math.sin( v.steer );
 		const sumN = [ 0, 0, 0, 0 ].map( () => [ 0, 0, 0, 0, 0 ] ), Ssum = [ 0, 0, 0, 0 ];
 		for ( let i = 0; i < 4; i ++ ) {
@@ -214,6 +214,9 @@ export class WheelContact {
 	}
 
 }
+
+// a leaning bike stands on its tyre's round shoulder: the hub comes down as the wheel goes over
+const leanR = ( s, left ) => { const c = Math.sqrt( Math.max( 0, 1 - left.y * left.y ) ); return ( s.r - s.moto.crown ) * c + s.moto.crown; };
 
 // The low range and the locks by themselves (Martin: real physics, easy to drive). Low: slowly on loose or steep ground; high again past
 // 26 km/h or on a level street. Locks: the centre with the low range; across the axles while one wheel of a pair spins, the front one only

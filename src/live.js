@@ -343,6 +343,7 @@ export class Live {
 
 				const c = o.car, sp = r.sp ?? s.speed ?? 0;
 				c.wheels.forEach( ( w, i ) => { if ( i < 2 ) w.pivot.rotation.y = r.st ?? s.steer ?? 0; w.spin.rotation.x += sp / DRIVE_R * dt; } );
+				if ( c.moto ) { c.root.updateMatrixWorld(); c.wheels.forEach( w => { w.pivot.position.y = w.baseY; } ); c.moto.pose( dt, { steer: r.st ?? s.steer ?? 0, thr: 0.4 } ); } // the fork, the swingarm and the rider (moto-look.js)
 				c.setBrake( s.flags & 1 ? 1 : 0 ); c.setReverse( s.flags & 2 ? 1 : 0 );
 				c.nitro && c.nitro( s.flags & 8 ? 1 : 0 );
 				c.animate( dt );
