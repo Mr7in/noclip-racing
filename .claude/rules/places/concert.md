@@ -25,7 +25,7 @@ Martin's list after his first drive. Where this differs from the section below, 
   two on the delay towers for the upper lawn. All five clips lie side by side on one film, public/concert/screens.mp4 (1600 x 560, 20 fps, 30 s, 5.3 MB;
   `build.py clips`): one decoder, one texture, one mesh; a screen is a window in uv (`setClips`), every song moves them on by one. screens.webp is the still.
   A new clip: scripts/concert/originals/video-N-*.mp4, `build.py clips`, `CLIPS` and `CLIP_AT` in concert.js.
-- **Noses**: parked.glb has the Corolla E11 and the BMW E39 the other way round (`BACKWARDS`; `scripts/concert/faces.py out.png` draws all twelve).
+- **Noses**: every car of parked.glb looks along +z since 26 Dec 2026 (our own fifty, scripts/models/parked); `scripts/concert/faces.py out.png` draws them.
   src/parked.js uses the same file and does not turn them: those two stand backwards in the city's rows too (not touched).
 - **Lamps**: in the shader, nothing uploaded a frame. Every car has a rate (half notes, beats, eighths), a place in the bar and a 16-step pattern from its
   seeds, one kind swaps left and right; every flash falls on the song's beat count (`now.b`). The horn's amber flash is still all together.

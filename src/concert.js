@@ -28,7 +28,6 @@ const CS = 0, CM = 31; // the middle of the deck
 export const GIG = { x: O[ 0 ] + D[ 0 ] * CS + N[ 0 ] * 46, z: O[ 1 ] + D[ 1 ] * CS + N[ 1 ] * 46 }; // in front of the barrier: where the maps point
 const HEAR = 760, FULL = 95, THERE = 170, NEAR = 950, CARS_R = 520, LIVE_R = 420;
 const CLIPS = 5, CLIP_AT = [ 2, 3, 0, 4, 1, 2, 3, 0 ]; // clips on the film; what each screen starts with (the back wall two; per side: beside the stage, out on the square; the delay towers)
-const BACKWARDS = new Set( [ 'car_corolla_e11_lo', 'car_bmw_e39_lo' ] ); // parked.glb has these two with the nose at -z (scripts/concert/faces.py)
 const GAP = 5; // seconds of quiet between two songs
 const YAW = Math.atan2( - D[ 1 ], D[ 0 ] ); // a box's own x along s (its z then runs against m)
 const UP = new THREE.Vector3( 0, 1, 0 ), XA = new THREE.Vector3( 1, 0, 0 );
@@ -590,8 +589,7 @@ export class Concert {
 			if ( ! o.isMesh ) return; const node = o.parent && o.parent.name.startsWith( 'car_' ) ? o.parent : o; if ( ! node.name.endsWith( '_lo' ) ) return;
 			// (the file is quantised and interleaved: read the plain numbers out, in metres, on the wheels)
 			const P = o.geometry.getAttribute( 'position' ), C = o.geometry.getAttribute( 'color' ), n = P.count, pos = new Float32Array( n * 3 ), cl = new Float32Array( n * 4 );
-			const turn = BACKWARDS.has( node.name );
-			for ( let i = 0; i < n; i ++ ) { v.fromBufferAttribute( P, i ).applyMatrix4( o.matrixWorld ); if ( turn ) { v.x = - v.x; v.z = - v.z; } pos.set( [ v.x, v.y, v.z ], i * 3 ); cl.set( [ C.getX( i ), C.getY( i ), C.getZ( i ), C.getW( i ) ], i * 4 ); }
+			for ( let i = 0; i < n; i ++ ) { v.fromBufferAttribute( P, i ).applyMatrix4( o.matrixWorld ); pos.set( [ v.x, v.y, v.z ], i * 3 ); cl.set( [ C.getX( i ), C.getY( i ), C.getZ( i ), C.getW( i ) ], i * 4 ); }
 			const g = new THREE.BufferGeometry(); g.setAttribute( 'position', new THREE.BufferAttribute( pos, 3 ) ); g.setAttribute( 'color', new THREE.BufferAttribute( cl, 4 ) ); g.setIndex( new THREE.BufferAttribute( new Uint32Array( o.geometry.index.array ), 1 ) ); g.computeVertexNormals(); g.computeBoundingBox();
 			models.push( { g, box: g.boundingBox.clone() } ); nv += n; ni += g.index.count;
 
@@ -602,9 +600,9 @@ export class Concert {
 		const pm = new THREE.MeshStandardMaterial( { vertexColors: true, roughness: 0.45, metalness: 0.25 } );
 		pm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace( '#include <color_vertex>', `vColor = vec4( color.rgb, 1.0 );
 			#ifdef USE_BATCHING_COLOR
-				vColor.rgb = mix( color.rgb, getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb, color.a );
+				vColor.rgb = mix( color.rgb, getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb, step( 0.75, color.a ) );
 			#endif` ); };
-		pm.customProgramCacheKey = () => 'concert-cars1';
+		pm.customProgramCacheKey = () => 'concert-cars2';
 		const mesh = this.cars = new THREE.BatchedMesh( CARS.length, nv, ni, pm ); mesh.perObjectFrustumCulled = true; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
 		for ( const m of models ) m.id = mesh.addGeometry( m.g );
 		const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), qp = new THREE.Quaternion(), one = new THREE.Vector3( 1, 1, 1 ), c = new THREE.Color(), S1 = this.S1 = [], B1 = this.B1 = [];

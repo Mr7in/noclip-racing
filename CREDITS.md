@@ -89,17 +89,10 @@
   - Gold Lace: "Rotiform LHR" by jonver87, https://sketchfab.com/3d-models/89a4f55b4d164153863a8f1350aa7786
   - Gold Star: "Work Zistance W5S" by st.angelo, https://sketchfab.com/3d-models/4782c4e02ff94e5dac18c87fa4c69e36
   - Red Blade: "Smokehaus Racing - Turbine M2 Alloy Wheel" by Smokahontas, https://sketchfab.com/3d-models/8001493da8084d8dadafa42d3c501df1
-- Parked cars (Sketchfab, all CC BY 4.0, simplified and recoloured):
-  - "Audi A4 B8", "Opel Astra G", "Volkswagen Passat B5", "Volkswagen Passat B6", "Skoda Octavia 2000", "Volvo S60 R" by Ruletă (romanian_guy_0069), https://sketchfab.com/romanian_guy_0069
-  - "BMW E39 Free" by Black Snow (BlackSnow02), https://sketchfab.com/3d-models/bmw-e39-free-531a5a93da5d493d9918eb36f011c20d
-  - "2002 Mercedes-benz E320 W210 4MATIC Sedan" by homicivan53, https://sketchfab.com/3d-models/2002-mercedes-benz-e320-w210-4matic-sedan-1bac3d44716541a3aa0b53671911066e
-  - "Volkswagen Golf IV" by Fratzica (vasilebetivu62), https://sketchfab.com/3d-models/volkswagen-golf-iv-3e40ac80ec044394999715a18e2dbe33
-  - "2005 Skoda Octavia" by tonielpro520, https://sketchfab.com/3d-models/2005-skoda-octavia-c31169ccfd354b6c9b6f09964c113ae3
-  - "2014 Toyota Corolla E180 EU" by Armored Wave, https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8
-  - "1997-2001 Toyota Corolla E11 Liftback" by krkika, https://sketchfab.com/3d-models/1997-2001-toyota-corolla-e11-liftback-8bfcbf50d13b47d98d77bdfdbd68b31d
+- Parked cars: our own designs (scripts/models/parked), since 26 Dec 2026
 - Trees: Deni S., "Gravel Rally tree pack" (CC BY 4.0), https://sketchfab.com/3d-models/gravel-rally-tree-pack-27-trees-3-seasons-65da19fc1a4449a988f8dbaf2513ae59
 
-The models in public/models were prepared with scripts/models/build-cars.mjs, build-trees.mjs and build-parked.mjs
+The models in public/models were prepared with scripts/models/build-cars.mjs and build-trees.mjs
 (baked transforms, real-wheelbase scale, simplified meshes, webp textures, meshopt compression).
 <!-- sounds:start (written by scripts/audio/pack.py) -->
 - Sound effects and engines found through Openverse (https://openverse.org), Freesound and Wikimedia Commons:

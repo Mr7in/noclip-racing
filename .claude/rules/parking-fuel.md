@@ -10,6 +10,8 @@ paths:
   - "scripts/ground/fuel.py"
   - "scripts/ground/fuel_fix.py"
   - "src/parked.js"
+  - "src/bay-rows.js"
+  - "scripts/models/parked/**"
   - "src/nopark.js"
   - "scripts/nopark-test.mjs"
   - "src/citycars.js"
@@ -196,3 +198,16 @@ paths:
   built (a board is painted once; 3 s at the most, then the built-in prices of 25 Dec 2026). Small chains show the mean of the big four, CNG is fixed.
 - Do not read kütusehind.ee or kyts.ee (terms forbid robots), fuelest.ee (its data answers 401 to others) or tanklad.ee (API closed in robots.txt, old prices).
 - Test: `node scripts/fuel-prices-test.mjs [saved page]` (in npm test).
+
+## Fifty parked cars of our own, always between the lines (26 Dec 2026)
+- Martin: the parked cars looked broken up close; about fifty low-poly cars like those most common in Estonia, everywhere, always parked by the lines.
+- What was wrong: twelve Sketchfab models of up to 100 000 triangles squeezed to 16 000 (near) and 2 000 (far): holes in the bodies, melted wheels. Never squeeze a big model that far; draw a small one.
+- `scripts/models/parked/`: cars.mjs (the list: kind, age, size, share; the shares are an estimate, not register data), shape.mjs (one builder: side, ends, decks, cabin, wheels laid out as
+  cells that share corners), build.mjs -> public/models/parked.glb (50 cars, 2 300 / 1 100 triangles, 1.0 MB). They are OUR OWN designs: no maker's car copied, no badge, no model name. Keep it so.
+  Build: a folder with `npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer`, there `node <repo>/scripts/models/parked/build.mjs`.
+- COLOR_0.a is the kind of a face: 1 paint, 0.5 glass, 0.25 lamp or chrome, 0 matt (`paintMaterial`; concert.js reads paint as > 0.75).
+- A car stands only in a stall of `c.park` that is painted (flag 1): in the middle, within half a degree, a model that fits (`fits`), on a slope leaning with it; along a kerb with the kerb on its right.
+  Gone: the 7 527 cars traced off the photo (public/paint `c`, now read by nobody but nopark-test), the rows without lines, cars in bays without lines.
+- src/bay-rows.js: street-side bays (area type 3) the plan has no stalls in get stalls with lines, in the plan's own format, added to `c.park` in roads.js just before the lines are drawn; no stall where a lane runs.
+  `node scripts/bay-rows-test.mjs` (in npm test).
+- Checking pictures: aim within 150 m of the teleport, chunks further out are plain streets without paint and look as if the lines were missing.

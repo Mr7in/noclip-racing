@@ -15,6 +15,7 @@ import STRUCT_HAND from './structures-hand.json';
 import { stagger } from './reveal.js';
 import { Pools, View } from './pool.js';
 import { ParkedCars } from './parked.js';
+import { bayRows } from './bay-rows.js';
 import { StreetNames } from './streetnames.js';
 import { chunkJson } from './packs.js';
 import CUT from './cuttings-data.json';
@@ -5105,6 +5106,8 @@ export class Roads {
 
 			for ( const R of PT.q ) poly( B.mark, R, 0.098 );
 			// parking stalls: the lines between the stalls of every painted row, and the long line two rows share at their far ends
+			// (and the stalls of street-side bays the plan knows nothing of: the parked cars stand in these same rows, src/parked.js)
+			if ( c.park && ! c.bays ) { c.bays = true; const more = bayRows( d, c.park, ( x, z ) => this.parked.offLane( c, x, z ) === 0 ); if ( more.length ) c.park = [ ...c.park, ...more ]; }
 			for ( const R of c.park || [] ) {
 
 				if ( ! ( R[ 7 ] & 1 ) ) continue;
