@@ -361,7 +361,7 @@ export function initHub( c ) {
 		{ const p = piBadge( o.car, c.piOf && c.piOf( o.car ) ); if ( p ) $( 'rs-kind' ).append( p ); }
 		$( 'rs-title' ).textContent = o.name;
 		// v4 (prototype "Tulemused"): the event's picture behind, dimmed
-		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, G ? 'drag' : F ? 'fb' : D ? 'drift' : o.gym ? 'gym' : o.kind )}")` );
+		if ( c.eventPic ) $( 'results' ).style.setProperty( '--rs-img', `url("${c.eventPic( o.id, G ? 'drag' : F ? 'fb' : D ? 'drift' : o.gym ? 'gym' : o.job ? o.job.site : o.kind )}")` );
 		$( 'rs-tl' ).textContent = t( F ? 'Väravad' : D ? 'Punktid' : o.kind === 'circuit' && ! o.gym ? 'Parim ring' : 'Sinu aeg' );
 		$( 'rs-time' ).textContent = D ? num( o.score ) : T( o.t );
 		const pb = $( 'rs-pb' ), dl = $( 'rs-delta' );
