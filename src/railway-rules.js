@@ -56,15 +56,18 @@ export { each as onLines };
 export function railDist( x, z, r = 12 ) { let d = Infinity; if ( LINES.length ) each( x, z, r, ( L, i, t, o ) => { d = Math.min( d, Math.abs( o ) ); } ); return d; }
 
 // what a car stands on: the ballast's top, the rails' heads on it, the slope beside it, a bridge's deck from parapet to parapet (only for who is up there: yRef);
-// null off it and at a level crossing (the street serves there)
+// null off it. At a level crossing too: the bed is drawn there up to the street's edge, and the street, level with the rails' heads, lies 0.2 m over it (without it a car stood half a metre
+// inside the ballast beside every crossing, 26 Dec 2026)
 export function railTop( x, z, yRef ) {
 
 	if ( ! LINES.length ) return null;
 	let top = null;
 	each( x, z, 17, ( L, i, t, o, y ) => {
 
-		const deck = L.f[ i ] & 2 || L.f[ i + 1 ] & 2; if ( deck ? ! ( yRef > y - 1.5 ) : L.f[ i ] & 4 && L.f[ i + 1 ] & 4 ) return;
-		const a = Math.abs( o ), s = L.side[ i * 2 + ( o < 0 ? 0 : 1 ) ];
+		const deck = L.f[ i ] & 2 || L.f[ i + 1 ] & 2; if ( deck && ! ( yRef > y - 1.5 ) ) return;
+		const a = Math.abs( o ), e = o < 0 ? 0 : 1, s0 = L.side[ i * 2 + e ], s1 = L.side[ i * 2 + 2 + e ];
+		// the bank's edge runs from one point's to the next one's; between the bank's end and the deck it is the deck's
+		const s = deck ? L.f[ i ] & 2 ? s0 : s1 : s0 > 0 === s1 > 0 ? s0 + ( s1 - s0 ) * t : t < 0.5 ? s0 : s1;
 		if ( s < 0 ? a > - s + 0.3 : a > s ) return;
 		let h = y - HEAD + ( deck ? 0.03 : 0 ) - ( a > HALF && ! deck ? Math.min( ( a - HALF ) * SLOPE, s < 0 ? 0.4 : 99 ) : 0 );
 		const d = Math.abs( a - L.g / 2 - 0.036 ); if ( d < 0.14 ) h += 0.05 * 0.5 * ( 1 + Math.cos( Math.PI * d / 0.14 ) );
@@ -72,6 +75,17 @@ export function railTop( x, z, yRef ) {
 
 	} );
 	return top;
+
+}
+
+// how high the open ground beside and under a line may stand: a hand below the ballast to 4.4 m from the track's middle, then up a cutting's slope of 1 : 1.2. The map build's terrain is only
+// brought down between crossings and bridges (eachBed: the streets there take their height from its nodes), so beside every crossing and behind some bridges the meadow lay over the rails
+// (26 Dec 2026). railway.js asks this for the ground that is seen and for the one a car stands on, never for a street.
+export function railCut( x, z ) {
+
+	if ( ! LINES.length ) return null; let c = null;
+	each( x, z, 15, ( L, i, t, o, y ) => { const h = y - HEAD - 0.07 + Math.max( 0, Math.abs( o ) - 4.4 ) / 1.2; if ( c === null || h < c ) c = h; } );
+	return c;
 
 }
 

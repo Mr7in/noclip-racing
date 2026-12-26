@@ -758,8 +758,9 @@ export class World {
 
 	}
 
-	// ground that the lidar read off things standing on it (Lennusadam's museum ships ashore made hills of the quay, 23 Dec 2026): [ x0, z0, x1, z1, metres ], nodes over it come down to it
-	levels = [ [ - 299, - 1804, - 146, - 1771, 2.5 ], ...LINDA_LEVELS ];
+	// ground that the lidar read off things standing on it (Lennusadam's museum ships ashore made hills of the quay, 23 Dec 2026): [ x0, z0, x1, z1, metres ], nodes over it come down to it.
+	// The second: the bank's old slope lay over the pavement under Tehnika's railway bridge and tipped a car (26 Dec 2026)
+	levels = [ [ - 299, - 1804, - 146, - 1771, 2.5 ], [ - 838, 38, - 824, 53, 8.9 ], ...LINDA_LEVELS ];
 	levelTile( tx, ty, e ) {
 
 		const t = this.t, w = t.tile + 1, x0 = t.e0 + tx * t.tile * t.cell - ORIGIN_E, z0 = ORIGIN_N - t.n0 - ty * t.tile * t.cell;

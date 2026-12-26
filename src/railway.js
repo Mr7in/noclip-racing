@@ -5,7 +5,9 @@ import { staggerAdds } from './reveal.js';
 import { idleStep } from './idle.js';
 import { placeTex, bakeCheck, placeLite } from './place-tex.js';
 import { beside } from './stops-rules.js';
-import { LINES, HEAD, HALF, SLOPE, CROSSINGS, railTop, railDist, trainsAt, pointAt, onLines } from './railway-rules.js';
+import DECKS from './structures-data.json';
+import HAND from './structures-hand.json';
+import { LINES, HEAD, HALF, SLOPE, CROSSINGS, railTop, railCut, railDist, trainsAt, pointAt, onLines } from './railway-rules.js';
 
 // The main railway lines (Martin, 25 Dec 2026: "ehita välja see raudtee ka kogu meie mapi ulatuses, et raudtee nagu see vall ja kõik oleks ilusti ehitatud, ja pane
 // sinna mõni Elroni rong ka liikuma"): the ballast bed with its sleepers, the rails, the bank down to the ground, retaining walls where a street is too near, masts
@@ -55,7 +57,8 @@ export class Railway {
 
 		const W = this.world, ground = W.ground.bind( W ), surface = W.surface.bind( W ), closest = W.closest.bind( W ), tmp = new THREE.Vector3(), me = this;
 		// the car drives on the bank: what is higher, the ground or the bed, unless the car is under it
-		W.ground = ( x, z, yRef ) => { const y = ground( x, z, yRef ), a = railTop( x, z, yRef ); return a !== null && ! ( yRef < a - 1.5 ) && ( y === null || y < a ) ? a : y; };
+		const vis = W.visGround.bind( W ); W.visGround = ( x, z ) => { const y = vis( x, z ), c = railCut( x, z ); return c !== null && c < y ? c : y; };
+		W.ground = ( x, z, yRef ) => { let y = ground( x, z, yRef ); const a = railTop( x, z, yRef ); if ( y !== null && W.roads && ! W.roads.surface( x, z ) ) { const c = railCut( x, z ); if ( c !== null && y > c && W.roads.driveY( x, z, yRef ) === null ) y = c; } return a !== null && ! ( yRef < a - 1.5 ) && ( y === null || y < a ) ? a : y; };
 		W.surface = ( x, z ) => { const s = surface( x, z ); return ! s && railDist( x, z, 2.4 ) < 2.4 ? 3 : s; };
 		W.closest = ( p, maxD, target ) => { // a train is solid, and so is a mast
 
@@ -112,6 +115,26 @@ export class Railway {
 
 	}
 
+	// how aslant the deck's end lies where the line comes to a bridge: metres along the way for each metre to the right of it. The bank's last row lies along that end, not square to the track
+	slant( x, z, tx, tz ) {
+
+		let best = 7, k = 0;
+		for ( const set of [ DECKS.b, HAND.b || HAND ] ) for ( const b of set ) {
+
+			const O = b.o; if ( ! O || ! b.r || ! b.r.length || Math.abs( O[ 0 ][ 0 ] - x ) > 400 || Math.abs( O[ 0 ][ 1 ] - z ) > 400 ) continue;
+			for ( let i = 0; i < O.length; i ++ ) {
+
+				const a = O[ i ], c = O[ ( i + 1 ) % O.length ], ex = c[ 0 ] - a[ 0 ], ez = c[ 1 ] - a[ 1 ], den = tx * ez - tz * ex; if ( Math.abs( den ) < 1e-6 ) continue;
+				const u = ( ( a[ 0 ] - x ) * ez - ( a[ 1 ] - z ) * ex ) / den, w = ( ( a[ 0 ] - x ) * tz - ( a[ 1 ] - z ) * tx ) / den; if ( w < - 0.02 || w > 1.02 || Math.abs( u ) >= best ) continue;
+				best = Math.abs( u ); k = ( ex * tx + ez * tz ) / ( - ex * tz + ez * tx );
+
+			}
+
+		}
+		return Math.max( - 1.7, Math.min( 1.7, k ) );
+
+	}
+
 	// points a .. b of a line into the bed's and the bank's buffers
 	piece( L, a, b, B, S, wires, masts ) {
 
@@ -121,20 +144,22 @@ export class Railway {
 
 			const [ x, z ] = at( i ), p = at( Math.max( 0, i - 1 ) ), n = at( Math.min( L.n - 1, i + 1 ) ), l = Math.hypot( n[ 0 ] - p[ 0 ], n[ 1 ] - p[ 1 ] ), tx = ( n[ 0 ] - p[ 0 ] ) / l, tz = ( n[ 1 ] - p[ 1 ] ) / l, nx = - tz, nz = tx; // nx, nz: to the right of the way
 			const deck = L.f[ i ] & 2, y = L.y[ i ], top = y - HEAD + ( deck ? 0.04 : 0 ), V = L.S[ i ] / 2.6, R = { x, z, y, nx, nz, tx, tz, deck, k: B.p.length / 3, e: [] };
-			for ( const s of [ - 1, 1 ] ) { B.p.push( x + nx * s * HALF, top, z + nz * s * HALF ); B.n.push( 0, 1, 0 ); B.u.push( 0.5 + s * 0.5, V ); }
+			const fore = ! deck && i + 1 < L.n && L.f[ i + 1 ] & 2 ? 1 : ! deck && i > 0 && L.f[ i - 1 ] & 2 ? - 1 : 0, sl = fore ? this.slant( x, z, tx, tz ) : 0; R.fore = fore;
+			const at2 = o => { const d = fore ? Math.max( - 9, Math.min( 9, Math.max( - 5, Math.min( 5, o ) ) * sl ) ) + fore * 0.12 : 0; return [ x + nx * o + tx * d, z + nz * o + tz * d ]; }; // (o to the right)
+			for ( const s of [ - 1, 1 ] ) { const [ px, pz ] = at2( s * HALF ); B.p.push( px, top, pz ); B.n.push( 0, 1, 0 ); B.u.push( 0.5 + s * 0.5, V ); }
 			// each side: the shoulder's foot, then the bank to the ground, half way to the next track, or a wall at a street's edge
 			for ( const s of [ - 1, 1 ] ) {
 
-				const lim = L.side[ i * 2 + ( s < 0 ? 0 : 1 ) ], q = o => [ x + nx * s * o, z + nz * s * o ], e = [];
+				const lim = L.side[ i * 2 + ( s < 0 ? 0 : 1 ) ], q = o => at2( s * o ), e = [];
 				const on = ( o, yy, c ) => { const [ px, pz ] = q( o ); e.push( v( px, yy, pz, c ) ); };
 				on( HALF, top, BALLAST );
-				if ( deck ) { on( HALF, top, BALLAST ); on( HALF, top, BALLAST ); on( HALF, top, BALLAST ); }
-				else if ( lim < 0 ) { const m = Math.max( HALF + 0.05, - lim ), d = top - Math.min( 0.4, ( m - HALF ) * SLOPE ); on( HALF + ( m - HALF ) * 0.6, top - Math.min( 0.4, ( m - HALF ) * 0.6 * SLOPE ), BALLAST ); on( m, d, BALLAST ); on( m, d - 0.3, BALLAST ); }
+				if ( deck ) for ( let k = 0; k < 4; k ++ ) on( HALF, top, BALLAST );
+				else if ( lim < 0 ) { const m = Math.max( HALF + 0.05, - lim ), d = top - Math.min( 0.4, ( m - HALF ) * SLOPE ); for ( const w of [ 0.6, 0.7 ] ) on( HALF + ( m - HALF ) * w, top - Math.min( 0.4, ( m - HALF ) * w * SLOPE ), BALLAST ); on( m, d, BALLAST ); on( m, d - 0.3, BALLAST ); }
 				else {
 
 					let o = HALF, g = 0; const max = Math.min( 17, lim ); for ( ; o < max; o = Math.min( max, o + 1.1 ) ) { g = W.heightSmooth( ...q( o ) ); if ( top - ( o - HALF ) * SLOPE < g + 0.02 || o >= max ) break; }
 					const f = Math.min( max, o + 0.5 ), foot = top - ( f - HALF ) * SLOPE, h1 = Math.min( 0.55, ( f - HALF ) * SLOPE * 0.6 ), tall = top - foot > 1.1, wall = lim < 17 && f >= lim - 0.01 && foot > g + 0.15;
-					on( HALF + h1 / SLOPE, top - h1, BALLAST ); on( f, foot, wall ? EARTH : tall ? GRASS : EARTH ); on( f, wall ? g - 0.6 : foot - 0.35, wall ? CONC : tall ? GRASS : EARTH );
+					const h2 = tall ? h1 + 0.12 : h1; on( HALF + h1 / SLOPE, top - h1, BALLAST ); on( HALF + h2 / SLOPE, top - h2, tall ? GRASS : BALLAST ); on( f, foot, wall ? EARTH : tall ? GRASS : EARTH ); on( f, wall ? g - 0.6 : foot - 0.35, wall ? CONC : tall ? GRASS : EARTH );
 
 				}
 				R.e.push( e );
@@ -143,12 +168,17 @@ export class Railway {
 			rows.push( R );
 
 		}
-		// where the bank ends at a bridge: its open end is closed down to the ground
-		for ( let j = 0; j < N; j ++ ) { const r = rows[ j ], i = a + j; if ( r.deck || ! ( i > 0 && L.f[ i - 1 ] & 2 || i + 1 < L.n && L.f[ i + 1 ] & 2 ) ) continue; for ( const e of r.e ) { const q = k => S.p.slice( e[ k ] * 3, e[ k ] * 3 + 3 ), f = q( 3 ), t = q( 0 ), A = v( ...t, CONC ), C = v( t[ 0 ], f[ 1 ] - 1, t[ 2 ], CONC ), D = v( f[ 0 ], f[ 1 ] - 1, f[ 2 ], CONC ), E = v( ...q( 2 ), CONC ), F = v( ...q( 1 ), CONC ), M = v( r.x, t[ 1 ], r.z, CONC ), G = v( r.x, f[ 1 ] - 1, r.z, CONC ); S.i.push( A, C, D, A, D, E, A, E, F, M, G, C, M, C, A ); } }
+		// where the bank ends at a bridge: a wing wall along the deck's end, from the bank's surface down into the ground on either side of it
+		for ( const r of rows ) if ( r.fore ) for ( let s = 0; s < 2; s ++ ) {
+
+			const e = r.e[ s ], C = [ [ r.x + r.tx * r.fore * 0.12, S.p[ e[ 0 ] * 3 + 1 ], r.z + r.tz * r.fore * 0.12 ], ...[ 0, 1, 2, 3 ].map( k => S.p.slice( e[ k ] * 3, e[ k ] * 3 + 3 ) ) ];
+			let last = null; for ( const c of C ) { let g = c[ 1 ]; for ( const d of [ - 1, 0.5, 2, 4 ] ) g = Math.min( g, W.heightSmooth( c[ 0 ] + r.tx * r.fore * d, c[ 2 ] + r.tz * r.fore * d ) ); const t = [ v( ...c, CONC ), v( c[ 0 ], g - 1.2, c[ 2 ], CONC ) ]; if ( last ) quad( last[ 0 ], last[ 1 ], t[ 1 ], t[ 0 ] ); last = t; }
+
+		}
 		for ( let j = 0; j + 1 < N; j ++ ) {
 
 			const p = rows[ j ], q = rows[ j + 1 ]; 			B.i.push( p.k, p.k + 1, q.k + 1, p.k, q.k + 1, q.k );
-			for ( const s of [ 0, 1 ] ) for ( let m = 0; m < 3; m ++ ) { const A = p.e[ s ], C = q.e[ s ]; if ( s ) quad( A[ m ], A[ m + 1 ], C[ m + 1 ], C[ m ] ); else quad( A[ m ], C[ m ], C[ m + 1 ], A[ m + 1 ] ); }
+			for ( const s of [ 0, 1 ] ) for ( let m = 0; m < 4; m ++ ) { const A = p.e[ s ], C = q.e[ s ]; if ( s ) quad( A[ m ], A[ m + 1 ], C[ m + 1 ], C[ m ] ); else quad( A[ m ], C[ m ], C[ m + 1 ], A[ m + 1 ] ); }
 			for ( const s of [ - 1, 1 ] ) { // a rail: its head and both sides
 
 				const c = [ [ - 0.036, - HEAD ], [ - 0.036, 0 ], [ 0.036, 0 ], [ 0.036, - HEAD ] ], E = [ p, q ].map( r => c.map( ( [ o, h ] ) => v( r.x + r.nx * ( s * hg + o ), r.y + h, r.z + r.nz * ( s * hg + o ), h ? [ 0.2, 0.13, 0.09 ] : STEEL ) ) );

@@ -213,6 +213,7 @@ HOLD_RB = HOLD[:3] + [[3450, 44.5], [3600, 45.6], [3700, 46.1]]    # (the ground
 hold = lambda p: np.interp(p[0], [h[0] for h in (HOLD_RB if p[1] > 1450 else HOLD)], [h[1] for h in (HOLD_RB if p[1] > 1450 else HOLD)]) if 1395 < p[1] < 1482 and 2700 < p[0] < 3700 else None
 PLAT = json.load(open(f'{ROOT}/src/platforms-data.json')); ux, uz = PLAT['u']; ul = math.hypot(ux, uz); ux /= ul; uz /= ul
 bj = lambda p: -700 < p[0] < -100 and -520 < p[1] < 0
+SH = [r for r in (json.load(open(f'{ROOT}/scripts/rail/streets.json')) if os.path.exists(f'{ROOT}/scripts/rail/streets.json') else []) if abs(r[3]) > .2 or r[-1] == 'keep']    # streets.py: the street as the game has it, where the map's height for it was off
 X = []
 def near_i(M, p):
     if 'ix' not in M:
@@ -244,6 +245,10 @@ for L in LINES:
         for i in range(max(0, int(t) - 14), min(n, int(t) + 16)):
             e = max(0, abs(i - t) * STEP - w - 2.5); cap[i] = min(cap[i], y + 0.2 - 0.09 + e * (0.03 if L['id'][0] == 'b' else GRADE if L['g'] > 1.5 else 0.022)); fade[i] = min(fade[i], min(1, e / 25)); L['x'][i] |= e < 14
         X.append([rnd(float(np.interp(t, range(n), P[:, 0]))), rnd(float(np.interp(t, range(n), P[:, 1]))), kind, L['id'], rnd(w), sd, hw, y])
+    for x, z, k, _, v, *_r in SH:
+        if k != L['id']: continue
+        i = int(np.hypot(P[:, 0] - x, P[:, 1] - z).argmin())
+        for j in range(max(0, i - 1), min(n, i + 2)): fixed[j] = v + .02
     dk = [i for i in range(n) if not np.isnan(fixed[i])]
     y = h + 0.2 + L['lift'] * fade
     L['fixed'] = fixed
@@ -282,6 +287,15 @@ def around(p):
     a, b = int(p[0] // CELL), int(p[1] // CELL)
     for u in (a - 1, a, a + 1):
         for v in (b - 1, b, b + 1): yield from H.get((u, v), ())
+def slant(p, nr, b):      # railway.js slant(): metres along the way for each metre to the right, along the deck's end
+    t = (nr[1], -nr[0]); best, k = 7, 0; O = b['o']
+    for a, c in zip(O, O[1:] + O[:1]):
+        ex, ez = c[0] - a[0], c[1] - a[1]; den = t[0] * ez - t[1] * ex
+        if abs(den) < 1e-6: continue
+        u = ((a[0] - p[0]) * ez - (a[1] - p[1]) * ex) / den; w = ((a[0] - p[0]) * t[1] - (a[1] - p[1]) * t[0]) / den
+        if not -.02 <= w <= 1.02 or abs(u) >= best: continue
+        best = abs(u); k = (ex * t[0] + ez * t[1]) / (-ex * t[1] + ez * t[0])
+    return max(-1.7, min(1.7, k))
 for li, L in enumerate(LINES):
     P, n = L['P'], len(L['P']); L['dup'] = np.zeros(n, int); L['side'] = np.zeros((n, 2))
     for i in range(n):
@@ -310,6 +324,17 @@ for li, L in enumerate(LINES):
                     for q in G.get((u[0] + a, u[1] + b), []):
                         dx, dz = q[2] - q[0], q[3] - q[1]; l2 = dx * dx + dz * dz or 1; t = max(0, min(1, ((P[i][0] - q[0]) * dx + (P[i][1] - q[1]) * dz) / l2)); v = np.array([q[0] + dx * t, q[1] + dz * t]) - P[i]; D = float(np.hypot(*v))
                         if D < 40 and float(v @ L['nr'][i]) * sg > 0.6 * D and q[7] <= 4: e = min(e, D - q[6] - 0.7)
+            # and out along the bank itself, step by step: the first street, or footway beside a bridge, that lies lower than the bank there. At a bridge's end the last row lies along the deck's end
+            # (railway.js slant), and the street under the bridge comes near it from ahead, not from the side: the bank lay over it and threw a car (26 Dec 2026)
+            fo = 1 if i + 1 < n and L['deck'][i + 1] else -1 if i and L['deck'][i - 1] else 0; sl = slant(P[i], L['nr'][i], deck(P[i + fo])) if fo else 0; t = np.array([L['nr'][i][1], -L['nr'][i][0]]); nb_ = fo or any(0 <= i + k < n and L['deck'][i + k] for k in (-2, 2))
+            for o in np.arange(2.3, 17, .3):
+                if o > e: break
+                v = P[i] + L['nr'][i] * o * sg + t * max(-9, min(9, max(-5, min(5, o * sg)) * sl)); u = (int(v[0] // CELL), int(v[1] // CELL)); hit = False
+                for q in G.get(u, []):
+                    if q[7] > 4 and not nb_ or q[4] is None or q[4] > L['y'][i] - .9: continue
+                    dx, dz = q[2] - q[0], q[3] - q[1]; w = max(0, min(1, ((v[0] - q[0]) * dx + (v[1] - q[1]) * dz) / (dx * dx + dz * dz or 1)))
+                    if math.hypot(q[0] + dx * w - v[0], q[1] + dz * w - v[1]) < q[6] + .6: hit = True; break
+                if hit: e = min(e, o - .3); break
             L['side'][i][s] = max(2.3, e) if e < 30 else 99
 
 # ---------- write ----------

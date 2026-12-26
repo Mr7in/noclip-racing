@@ -55,8 +55,25 @@ Martin: "tee kõik rongiteed korda ... trassid viaduktidega ... sellises korras,
   to another track (twin decks) is a plain slab side, no railing.
 - Deck 17 (10493,-1240, the freight line over Peterburi tee's junction) had its outline up to 3 m off the track and its height 1.5 m low: `o`, `r` and `y` by hand from the line.
 - `python3 scripts/rail/drive-all.py decks|stops|gate`: the game's physics over every deck both ways, along every platform, through a barrier. `ONLY='[[x,z]]'` or `ONLY='["Hiiu"]'` for some, with a trace.
-  **One browser at a time**, two run out of memory. State: 72 deck drives, one touches at the south end of -325,2784 (the train standing there in the test's frozen clock is the likely cause, not proved); 44 of 46
+  **One browser at a time**, two run out of memory. State: 72 deck drives clean; 44 of 46
   platforms; Pääsküla's 2.8 m platform is too narrow past the canopy, at Keila the way on from the platform's end is blocked.
+
+### Banks at the bridges, the ground beside the rails, crossings laid properly (26 Dec 2026, afternoon)
+Martin: at Tondi the bank went straight on from the viaduct while the track turns; find all such places; no holes on, over or under a bridge or a crossing, no clipping, nothing that throws a car.
+- **Bridges of our lines get no bank from structures.js** (`ours`): it heaped one straight on along the deck's axis, up to 90 m, over the curved rails; nearly every railway bridge had it. The line's own bank (railway.js) follows the
+  curve, its last row lies along the deck's end (`slant`, also in build.py) and closes with a wing wall down into the ground. Only sidings the map alone knows still get one, as wide as the sidings and under our bed.
+- A deck shorter than 26 m takes its height from the line: a culvert between two points of the line stood on the rails as a bare plate.
+- **`railCut`: open ground beside a line stands below the bed**, both what is seen (`visGround`) and what a car stands on. The terrain's own nodes are not brought down beside a street or a deck (the street hangs on them), so the meadow lay over
+  the rails there; behind one bridge 25 m of track were buried.
+- `railTop` serves at level crossings too: without it a car stood up to 0.6 m inside the ballast beside every crossing.
+- build.py ends a bank at the first street that lies lower, walked along the bank itself; it lay over streets that pass under a bridge.
+- `scripts/rail/streets.py` measures the game's street against the rails at every crossing -> streets.json; build.py brings the line to the five that were 0.26..0.51 m off (`keep`). Order after a change: build, stops, streets.
+- Crossings have panels (crossings.js `panel`): slabs with the rails let in, laid on the street as it is; between carriageway and footway they run through and carry a car (`fill`).
+- **Checks.** `scripts/rail/scan.py OUT.json decks|crossings`: heights of what is drawn, from above and from under the deck, against the rails and against the ground a car feels (`covered`, `sunk`, `void`, `phys`, `lip`, `bump`, `under.*`).
+  About 20 minutes; dev server must not reload meanwhile. `drive-all.py cross` (172 drives) and `under` (every street under a railway bridge, 94 drives). The test's clock keeps trains away: a train standing at Tondi was the old "touch" there.
+- State: decks 72 drives, crossings 171 of 172 and under 92 of 94 clean. The three left: two of the test's own lines leave the street (12658,4842; -819,968), one wheel climbs a pavement's edge by the wall at -834,55.
+- `scan.py` says `under.void` where the ground stands higher than the slab's underside (culverts, abutments) and `void` at decks 14 and 21, which lie outside the map: neither is a hole. A `lip` of 0.25 m along a street's edge is the street's cell mask, wider than its asphalt.
+- Left: the siding beside the Tehnika bridge (-822,64) has a steep bank with a ragged foot at the street.
 
 ### The stops: src/stops-rules.js (where, what a car stands on), src/stops.js (drawing)
 - 32 stops, 46 platforms from OSM: 550 mm over the rail head, ramp 9 m at each end, falling 1.45 m; the gull-wing canopies, leaning lamps, white name boards (one baked sheet, `stops/names`), a railing behind side platforms.

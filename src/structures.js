@@ -7,7 +7,7 @@ import DATA from './structures-data.json';
 import HAND from './structures-hand.json'; // railway bridges the map has no outline for, by hand (Kaardipatrull)
 import { Builder, levelCrossing } from './roads.js';
 import { staggerAdds } from './reveal.js';
-import { railDist } from './railway-rules.js';
+import { railDist, railTop, onLines, HEAD } from './railway-rules.js';
 
 // Bridges the street renderer leaves out (scripts/prepare-structures.mjs): railway viaducts over streets and
 // bridge outlines with no road on them (the Rail Baltica bridges at Ülemiste). Each is a concrete deck on its
@@ -136,6 +136,10 @@ export class Structures {
 		// The track bed is level with the railway on both sides of the bridge: take the height of the land beyond the
 		// cutting (the 5 m terrain model has the embankment, but it slopes down into the street cutting under the bridge).
 		const hasRail = b.r.length > 0;
+		// a track of one of our lines (src/railway.js): it lays its own bed, its bank that follows the curve and the wing walls at the deck's end. Asked at the track's middle point,
+		// on a curved deck the middle between its ends lies metres off it
+		const mine = r => { const k = r.length - 1 >> 1, a = r[ k ], c = r[ k + 1 ] || a; return railDist( ( a[ 0 ] + c[ 0 ] ) / 2, ( a[ 1 ] + c[ 1 ] ) / 2, 2.4 ) < 2.4; };
+		const ours = hasRail && b.r.every( mine ), others = b.r.filter( r => ! mine( r ) ).flat().map( q => V( q[ 0 ], q[ 1 ] ) ); // (the sidings the map alone knows)
 		const rv = hasRail ? b.r.flat().map( q => V( q[ 0 ], q[ 1 ] ) ) : [ ( v0 + v1 ) / 2 ];
 		const rvs = hasRail ? b.r.map( r => r.reduce( ( a, q ) => a + V( q[ 0 ], q[ 1 ] ), 0 ) / r.length ) : [ ( v0 + v1 ) / 2 ];
 		const crest = sgn => {
@@ -159,6 +163,9 @@ export class Structures {
 
 		}
 
+		// under our own line the slab lies where the line's bed is: a culvert shorter than the line's points (12.5 m) stood on the rails as a bare plate (-21346,16556; 26 Dec 2026)
+		if ( ours && u1 - u0 < 26 ) { const at1 = u => { let y = null, best = 9; for ( const r of rvs ) { const [ x, z ] = at( u, r ); onLines( x, z, 6, ( L, i, t, o, h1 ) => { if ( Math.abs( o ) < best ) { best = Math.abs( o ); y = h1; } } ); } return y; }, a = at1( u0 ), c = at1( u1 ); if ( a !== null && c !== null && Math.max( Math.abs( a - HEAD - yA ), Math.abs( c - HEAD - yB ) ) < 3 ) { yA = a - HEAD - 0.03; yB = c - HEAD - 0.03; } }
+
 		// clearance over whatever is under the deck (the terrain model has the street below, not the bridge)
 		let low = Infinity;
 		for ( let i = 0; i < 40; i ++ ) { const u = u0 + ( u1 - u0 ) * ( 0.15 + 0.7 * i / 39 ); for ( let k = 0; k < 5; k ++ ) { const [ x, z ] = at( u, v0 + 1 + ( v1 - v0 - 2 ) * k / 4 ); low = Math.min( low, h( x, z ) ); } }
@@ -171,11 +178,12 @@ export class Structures {
 		let topN = 0; const G = [];
 		// ---- embankments: the railway comes up to the deck on a bank of fill, not down into the street cutting ----
 		// surface of the fill at distance d beyond an end and e metres beside the track bed
+		const w0 = others.length < b.r.flat().length ? Math.min( ...others ) - 2.6 : v0, w1 = others.length < b.r.flat().length ? Math.max( ...others ) + 2.6 : v1; // how wide the bank's top is
 		const BANK = 1.5, SH = 1.2;
 		const banks = [];
-		if ( hasRail ) for ( const sgn of [ - 1, 1 ] ) {
+		if ( hasRail && ! ours ) for ( const sgn of [ - 1, 1 ] ) { // (one straight on from a deck of ours lay over the curved track: Tondi, 26 Dec 2026)
 
-			const yE = sgn < 0 ? yA : yB, uE = sgn < 0 ? u0 : u1, vm = ( v0 + v1 ) / 2;
+			const yE = sgn < 0 ? yA : yB, uE = sgn < 0 ? u0 : u1, vm = ( w0 + w1 ) / 2;
 			let Lf = 0;
 			for ( let d = 2; d <= 90; d += 2 ) { const [ x, z ] = at( uE + sgn * d, vm ); Lf = d; if ( h( x, z ) >= yE - 0.15 ) break; }
 			const [ ex, ez ] = at( uE + sgn * 1, vm );
@@ -199,14 +207,14 @@ export class Structures {
 
 		for ( const bk of banks ) {
 
-			const S = 14, vA = v0 - SH - S, vB = v1 + SH + S, du = 2, dv = 1.5;
+			const S = 14, vA = w0 - SH - S, vB = w1 + SH + S, du = 2, dv = 1.5;
 			const nd = Math.ceil( bk.D / du ), nv = Math.ceil( ( vB - vA ) / dv );
 			const Pn = [], Cn = [], F = [], Y = [], T = [];
 			for ( let i = 0; i <= nd; i ++ ) for ( let j = 0; j <= nv; j ++ ) {
 
 				const d = Math.min( bk.D, i * du ), v = vA + j * dv, [ x, z ] = at( bk.uE + bk.sgn * d, v );
 				// (no fill where a street runs beside the abutment: the bank ends at its kerb)
-				const t = h( x, z ) - 0.09, e = Math.max( 0, v0 - SH - v, v - ( v1 + SH ) ), Pv = onStreet( x, z ) ? - 1e9 : bankY( bk, d, e );
+				const t = h( x, z ) - 0.09, e = Math.max( 0, w0 - SH - v, v - ( w1 + SH ) ), rt = railTop( x, z, 1e3 ), Pv = onStreet( x, z ) ? - 1e9 : rt === null ? bankY( bk, d, e ) : Math.min( rt - 0.2, bankY( bk, d, e ) );
 				const y = Math.max( t, Pv );
 				Pn.push( x, y, z ); T.push( t ); F.push( Pv > t + 0.01 ? 1 : 0 ); Y.push( y );
 				if ( e < 0.05 ) Cn.push( 0.2, 0.19, 0.17 ); else if ( Pv > t + 0.01 ) Cn.push( 0.17, 0.215, 0.055 ); else Cn.push( 0.19, 0.225, 0.06 );
@@ -332,7 +340,7 @@ export class Structures {
 		if ( piers.length ) G.push( [ mergeGeometries( piers.map( g => { g.deleteAttribute( 'uv' ); return g; } ) ), this.mats.dark ] );
 
 		// tracks: ballast bed, sleepers left out, two rails (1520 mm). They run on over the banks until the land rails take over.
-		const trackLines = [], mine = r => { const a = r[ 0 ], c = r[ r.length - 1 ]; return railDist( ( a[ 0 ] + c[ 0 ] ) / 2, ( a[ 1 ] + c[ 1 ] ) / 2, 2.4 ) < 2.4; }; // (a main line: src/railway.js lays its bed up to the deck)
+		const trackLines = [];
 		for ( const r of b.r ) {
 
 			if ( mine( r ) ) continue; // (src/railway.js draws its own tracks over the bridge too)
@@ -399,7 +407,7 @@ export class Structures {
 			const u = U( x, z ), v = V( x, z ); if ( v < v0 - 16 || v > v1 + 16 ) return null;
 			if ( u >= u0 - 0.3 && u <= u1 + 0.3 && v > v0 - 0.3 && v < v1 + 0.3 && ( inO( x, z ) || inO( x + ax * 0.4, z + az * 0.4 ) || inO( x - ax * 0.4, z - az * 0.4 ) ) ) return top( x, z );
 			const bk = banks.find( k => k.sgn < 0 ? u < u0 : u > u1 ); if ( ! bk ) return null; const d = Math.abs( u - bk.uE ); if ( d > bk.D || onStreet( x, z ) ) return null;
-			const y = bankY( bk, d, Math.max( 0, v0 - SH - v, v - ( v1 + SH ) ) ); return y > h( x, z ) - 0.09 ? y : null;
+			const y = bankY( bk, d, Math.max( 0, w0 - SH - v, v - ( w1 + SH ) ) ); return y > h( x, z ) - 0.09 ? y : null;
 
 		};
 		it.state = 2;
