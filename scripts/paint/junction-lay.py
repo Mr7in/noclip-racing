@@ -25,8 +25,9 @@ def around( x, z, r ): # every chunk whose paint can lie within r
 class Quad:
 	def __init__( s, c, q ):
 		s.c, s.q = c, q; p = [ v / 100 for v in q[ :8 ] ]; s.m = ( sum( p[ ::2 ] ) / 4, sum( p[ 1::2 ] ) / 4 ); a, b = ( p[ 2 ] - p[ 0 ], p[ 3 ] - p[ 1 ] ), ( p[ 4 ] - p[ 2 ], p[ 5 ] - p[ 3 ] ); la, lb = math.hypot( *a ), math.hypot( *b ); l = a if la > lb else b; s.L, s.W = max( la, lb ), min( la, lb ); s.u = ( l[ 0 ] / s.L, l[ 1 ] / s.L ) if s.L else ( 1, 0 )
+MINE = {} # quads laid in this run: a neighbour's box must not take them for old ones
 def old( x, z, r ): # -> crossings [ [ Quad ] ], single bars across a lane [ Quad ]
-	Q = [ q for c in around( x, z, r ) for q in ( Quad( c, v ) for v in c.get( 'q', [] ) ) if abs( q.m[ 0 ] - x ) < r and abs( q.m[ 1 ] - z ) < r ]; S = [ q for q in Q if .28 <= q.W <= .75 and 1.1 <= q.L <= 7 ]; G = []
+	Q = [ q for c in around( x, z, r ) for q in ( Quad( c, v ) for v in c.get( 'q', [] ) if id( v ) not in MINE ) if abs( q.m[ 0 ] - x ) < r and abs( q.m[ 1 ] - z ) < r ]; S = [ q for q in Q if .28 <= q.W <= .75 and 1.1 <= q.L <= 7 ]; G = []
 	for q in S:
 		hit = [ g for g in G if any( abs( q.u[ 0 ] * o.u[ 0 ] + q.u[ 1 ] * o.u[ 1 ] ) > .97 and abs( ( q.m[ 0 ] - o.m[ 0 ] ) * o.u[ 0 ] + ( q.m[ 1 ] - o.m[ 1 ] ) * o.u[ 1 ] ) < 1.2 and .5 < abs( - ( q.m[ 0 ] - o.m[ 0 ] ) * o.u[ 1 ] + ( q.m[ 1 ] - o.m[ 1 ] ) * o.u[ 0 ] ) < 2.3 for o in g ) ]
 		for g in hit[ 1: ]: hit[ 0 ].extend( g ); G.remove( g )
@@ -35,6 +36,7 @@ def old( x, z, r ): # -> crossings [ [ Quad ] ], single bars across a lane [ Qua
 	return Z, [ q for q in Q if id( q ) not in inz and .25 <= q.W <= .75 and 2.2 <= q.L <= 24 ]
 def box( o ): # a crossing read: centre, along the walk, along the stripes, half sizes
 	u, v = JZ.frame( o ); return o[ 'm' ], u, v, o[ 'n' ] * o[ 'P' ] / 2, o[ 'L' ] / 2
+def gbox( g ): u = g[ 0 ].u; w = ( u[ 1 ], - u[ 0 ] ); c = [ sum( q.m[ i ] for q in g ) / len( g ) for i in ( 0, 1 ) ]; T = [ ( q.m[ 0 ] - c[ 0 ] ) * w[ 0 ] + ( q.m[ 1 ] - c[ 1 ] ) * w[ 1 ] for q in g ]; return c, w, ( - w[ 1 ], w[ 0 ] ), ( max( T ) - min( T ) ) / 2 + .5, g[ 0 ].L / 2
 def edgebox( t ): r = math.radians( t[ 0 ][ 'h' ] ); a, b = t; m = [ ( a[ 'm' ][ i ] + b[ 'm' ][ i ] ) / 2 for i in ( 0, 1 ) ]; return m, ( math.cos( r ), math.sin( r ) ), ( - math.sin( r ), math.cos( r ) ), a[ 'len' ] / 2, math.dist( a[ 'm' ], b[ 'm' ] ) / 2
 def inside( B, p, da = 0, db = 0 ): m, u, v, a, b = B; dx, dz = p[ 0 ] - m[ 0 ], p[ 1 ] - m[ 1 ]; return abs( dx * u[ 0 ] + dz * u[ 1 ] ) < a + da and abs( dx * v[ 0 ] + dz * v[ 1 ] ) < b + db
 def cut( l, B ): # a lane line without the piece that lies in a crossing: [ line, ... ]
@@ -104,13 +106,22 @@ def plan( n ): # -> what goes down, which old goes
 		for g in over: left.remove( g ); gone.append( g )
 		ok.append( t )
 	new = ok; B = [ box( o ) for _, o in new ] + [ edgebox( t ) for _, t in ed ]
+	M = JZ.bare( x, z ); k = 0
+	for b in B + [ gbox( g ) for _, g in left ]: # the stop lines before every crossing that no light of ours named
+		for q in JZ.before( photo( x, z )[ 0 ], x, z, b, M ):
+			k += 1; t = math.radians( q[ 'h' ] ); u = ( math.cos( t ), math.sin( t ) )
+			if 't%d' % k in no or not across( W, q ) or any( math.dist( q[ 'm' ], o[ 'm' ] ) < 2 + min( q[ 'len' ], o[ 'len' ] ) / 2 and abs( - ( q[ 'm' ][ 0 ] - o[ 'm' ][ 0 ] ) * u[ 1 ] + ( q[ 'm' ][ 1 ] - o[ 'm' ][ 1 ] ) * u[ 0 ] ) < 4 for _, o in st ) or any( inside( c, q[ 'm' ], .5, .8 ) for c in B ): continue
+			if math.dist( b[ 0 ], ( x, z ) ) > 10 and math.dist( q[ 'm' ], ( x, z ) ) < math.dist( b[ 0 ], ( x, z ) ) + .5: continue # (inside the junction nobody stops)
+			g_ = JZ.patch( photo( x, z )[ 1 ], ( q[ 'm' ][ 0 ] - x + H ) * 10, ( q[ 'm' ][ 1 ] - z + H ) * 10, q[ 'h' ], int( q[ 'len' ] * 5 ) - 3, 12 ); bar, side = g_[ 11:14 ], np.concatenate( [ g_[ :5 ], g_[ -5: ] ] ); lo = np.median( side )
+			if np.median( bar ) - lo < ( 20 if lo > 80 else 10 ) or side.std() > .45 * ( np.median( bar ) - lo ) + 4: continue # (lighter than the asphalt on both sides, and that is even: no branches, no car)
+			st.append( ( 't%d' % k, q ) )
 	bars = []
 	for q in So:
 		for _, s in st:
 			t = math.radians( s[ 'h' ] ); u = ( math.cos( t ), math.sin( t ) )
 			if abs( u[ 0 ] * q.u[ 0 ] + u[ 1 ] * q.u[ 1 ] ) > .9 and inside( ( s[ 'm' ], u, ( - u[ 1 ], u[ 0 ] ), s[ 'len' ] / 2, .2 ), q.m, .8, 6 ): bars.append( q ); break
 		else:
-			if any( inside( b, q.m, -.3, 0 ) for b in B ): bars.append( q )
+			if any( inside( b, q.m, -.3, 0 ) for b in B ) or any( inside( edgebox( t ), q.m, .5, .9 ) for _, t in ed ): bars.append( q ) # (a bar in a crossing, or the old plan's bar under a row of dashes)
 	return new, st, ed, gone, left, bars, B
 def arrows( N ): # an arrow in the lane says what the board over that lane says (boards were read off street photos, most arrows off the map's turn:lanes)
 	val = lambda t: sum( { 'L': 1, 'S': 2, 'R': 4, 'U': 1 }[ c ] for c in set( t ) )
@@ -129,6 +140,17 @@ def arrows( N ): # an arrow in the lane says what the board over that lane says 
 						for k in range( 0, len( a ), 4 ):
 							dx, dz, y = a[ k ] / 100 - m[ 0 ], a[ k + 1 ] / 100 - m[ 1 ], a[ k + 2 ] / 1000; al = - dx * d[ 0 ] - dz * d[ 1 ]; ac = dx * r[ 0 ] + dz * r[ 1 ]
 							if 1 < al < 60 and abs( ac ) < 1.2 and math.sin( y ) * d[ 0 ] + math.cos( y ) * d[ 1 ] > .9: N[ 'arrows as the board' ] += a[ k + 3 ] == val( t ); N[ 'arrows put right' ] += a[ k + 3 ] != val( t ); a[ k + 3 ] = val( t )
+def stuck( L ): # the game walked a dashed line by `t += what is left of the period`: 1e-17 left and it stood still for ever. roads.js is mended; an open tab with the old script is not
+	on, per, ph = L[ 1 ] / 100, L[ 2 ] / 100, L[ 3 ] / 100; p = [ ( L[ i ] / 100, L[ i + 1 ] / 100 ) for i in range( 5, len( L ) - 1, 2 ) ]; s = 0.
+	for a, b in zip( p, p[ 1: ] ):
+		n = math.hypot( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ] ); t = 0.
+		while n >= 1e-4 and t < n - 1e-6:
+			m = ( ( s + t + ph ) % per + per ) % per; u = min( n, t + ( on - m if m < on - 1e-6 else per - m ) )
+			if u <= t: return True
+			t = u
+		s += n
+	return False
+def put( c, q ): c[ 'q' ].append( q ); MINE[ id( q ) ] = q
 def lay():
 	N = collections.Counter(); done = []; every = []
 	for n in sorted( R ):
@@ -140,10 +162,10 @@ def lay():
 			if twice( 'z', o[ 'm' ], 1.6 if o[ 'L' ] < 1.9 else 3 ): continue
 			done.append( ( 'z', o[ 'm' ] ) ); N[ 'zebras' ] += 1; every.append( box( o ) )
 			for q in JZ.stripes( dict( o, off = () ) ):
-				if on( [ sum( p[ i ] for p in q ) / 4 for i in ( 0, 1 ) ] ): chunk( *q[ 0 ], True )[ 'q' ].append( [ round( v * 100 ) for p in q for v in p ] ); N[ 'stripes' ] += 1
+				if on( [ sum( p[ i ] for p in q ) / 4 for i in ( 0, 1 ) ] ): put( chunk( *q[ 0 ], True ), [ round( v * 100 ) for p in q for v in p ] ); N[ 'stripes' ] += 1
 		for _, s in st:
 			if twice( 's', s[ 'm' ], 2 ): continue
-			done.append( ( 's', s[ 'm' ] ) ); t = math.radians( s[ 'h' ] ); u = ( math.cos( t ), math.sin( t ) ); a, w = s[ 'len' ] / 2, min( .5, max( .3, s[ 'w' ] ) ) / 2; chunk( *s[ 'm' ], True )[ 'q' ].append( [ round( v * 100 ) for i, k in ( ( a, w ), ( a, - w ), ( - a, - w ), ( - a, w ) ) for v in ( s[ 'm' ][ 0 ] + u[ 0 ] * i - u[ 1 ] * k, s[ 'm' ][ 1 ] + u[ 1 ] * i + u[ 0 ] * k ) ] ); N[ 'stop lines' ] += 1
+			done.append( ( 's', s[ 'm' ] ) ); t = math.radians( s[ 'h' ] ); u = ( math.cos( t ), math.sin( t ) ); a, w = s[ 'len' ] / 2, min( .5, max( .3, s[ 'w' ] ) ) / 2; put( chunk( *s[ 'm' ], True ), [ round( v * 100 ) for i, k in ( ( a, w ), ( a, - w ), ( - a, - w ), ( - a, w ) ) for v in ( s[ 'm' ][ 0 ] + u[ 0 ] * i - u[ 1 ] * k, s[ 'm' ][ 1 ] + u[ 1 ] * i + u[ 0 ] * k ) ] ); N[ 'stop lines' ] += 1
 		for _, t in ed:
 			if twice( 'd', t[ 0 ][ 'm' ], 2 ): continue
 			N[ 'dashed crossings' ] += 1; every.append( edgebox( t ) )
@@ -158,6 +180,11 @@ def lay():
 	for d in packs.values():
 		for c in d.values():
 			if 'e_' in c: c[ 'l' ] = c.get( 'l', [] ) + c.pop( 'e_' )
+	for d in packs.values():
+		for c in d.values():
+			for l in c.get( 'l', [] ):
+				if l[ 2 ]:
+					if stuck( l ): N[ 'dashes moved by a centimetre' ] += 1; on, per = l[ 1 ], l[ 2 ]; next( 1 for e in ( 0, 1, -1, 2, -2, 3, -3 ) for h in ( 0, 1, -1, 2, -2 ) for f in range( 12 ) if not stuck( [ l.__setitem__( 1, on + h ), l.__setitem__( 2, per + e ), l.__setitem__( 3, f ) ] and l ) )
 	arrows( N ); print( dict( N ) )
 	if not os.environ.get( 'DRY' ):
 		for f, d in packs.items():

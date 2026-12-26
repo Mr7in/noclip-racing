@@ -194,6 +194,27 @@ def dashed( p, x, z, c, h, L ): # two dashed rows across the road near c (headin
 	A = cv2.blur( np.clip( patch( p, U, V, h + best[ 1 ], lx, ly ), -.1, .3 ), ( 3, 4 ) )[ best[ 2 ] + 8:best[ 3 ] - 7 ].mean( 0 )
 	if max( abs( ( ( A - A.mean() ) * np.exp( -2j * np.pi * xs / P ) ).mean() ) * 2 for P in np.arange( 8.8, 12.4, .3 ) ) > .45 * best[ 0 ]: return None # (stripes all the way between them: a zebra)
 	v, e, a, b, P = best; t = math.radians( h + e ); f = lambda y: [ round( c[ 0 ] - math.sin( t ) * ( y - ly ) / 10, 2 ), round( c[ 1 ] + math.cos( t ) * ( y - ly ) / 10, 2 ) ]; return [ dict( m = f( y ), h = round( h + e, 1 ), len = round( L, 1 ), w = .4, dash = round( P / 10, 2 ), s = round( v, 3 ) ) for y in ( a, b ) ]
+def before( p, x, z, box, M ): # stop lines on either side of a crossing ( centre, along the walk, along the way, half sizes ): the one thin bar across the lanes that come towards it
+	m, u, v, a, b = box; h = math.degrees( math.atan2( u[ 1 ], u[ 0 ] ) ); lx, ly = int( a * 10 + 15 ), int( b * 10 + 105 ); U, V = ( m[ 0 ] - x + H ) * 10, ( m[ 1 ] - z + H ) * 10; out = []; best = {}
+	for e in ( -4, -2, 0, 2, 4 ):
+		A = np.clip( patch( p, U, V, h + e, lx, ly ), -.1, .3 ); R = patch( M.astype( np.float32 ), U, V, h + e, lx, ly ) > .5; A = A * R; T = cv2.blur( A, ( 3, 4 ) ); F = np.clip( T - np.maximum( np.maximum( np.roll( T, 8, 0 ), np.roll( T, -8, 0 ) ), 0 ), 0, .3 ); G = cv2.blur( F, ( 27, 1 ) )
+		for side in ( -1, 1 ):
+			lo, hi = b * 10 + 21, b * 10 + 92; rows_ = range( int( ly + lo ), int( min( ly + hi, 2 * ly - 5 ) ) ) if side > 0 else range( int( max( 5, ly - hi ) ), int( ly - lo ) ); w = G[ rows_.start:rows_.stop, 13:-13 ]
+			if not w.size: continue
+			i, j = np.unravel_index( int( w.argmax() ), w.shape ); s_ = float( w[ i, j ] )
+			if s_ > best.get( side, ( 0, ) )[ 0 ]: best[ side ] = ( s_, e, rows_.start + i, 13 + j, F, R )
+	for side, ( s_, e, r_, c_, F, R ) in best.items():
+		if s_ < .05: continue
+		line = F[ max( 0, r_ - 2 ):r_ + 3 ].max( 0 ); on = line > .4 * np.percentile( line[ max( 0, c_ - 13 ):c_ + 14 ], 80 ); x0, x1 = run( on, c_, 9 ); n = x1 - x0 + 1; l = line[ x0:x1 + 1 ]
+		if n < 26: continue
+		f = l - l.mean(); xs = np.arange( n ); amp = max( abs( ( f * np.exp( -2j * np.pi * xs / P ) ).mean() ) * 2 for P in np.arange( 9, 13.6, .3 ) ); hi = np.percentile( l, 85 )
+		if hi < .085 or ( l > .4 * hi ).mean() < .62 or amp > .3 * hi: continue # (short dashes: the edge of a crossing for bicycles)
+		mid = ( x0 + x1 ) / 2 - lx; al = r_ - ly; t = math.radians( h + e ); q = ( m[ 0 ] + ( mid * math.cos( t ) - al * math.sin( t ) ) / 10, m[ 1 ] + ( mid * math.sin( t ) + al * math.cos( t ) ) / 10 )
+		# he who comes from that side drives on the right: the bar lies right of the road's middle, or the road is one way (islands)
+		row = R[ r_ ]; k0, k1 = run( row, c_, 3 ) if row[ c_ ] else ( x0, x1 ); mid_road = ( k0 + k1 ) / 2 - lx; right = mid * side # (side +1: below, he drives up, his right is +)
+		if ( k1 - k0 ) > 105 and ( mid - mid_road ) * side < -8 and n < .7 * ( k1 - k0 ): continue
+		out.append( dict( m = [ round( q[ 0 ], 2 ), round( q[ 1 ], 2 ) ], h = round( h + e, 1 ), len = round( n / 10, 1 ), w = .4, dash = 0, s = round( float( hi ), 3 ), by = 1 ) )
+	return out
 def white( im, x, z, o ): # the stripes themselves against what lies between them, in the photo's own light: ( how much lighter, share of them that is )
 	g = im.min( 2 ).astype( np.float32 ); lx = int( o[ 'n' ] * o[ 'P' ] * 5 ); ly = max( 4, int( o[ 'L' ] * 5 ) - 3 ); A = patch( g, ( o[ 'm' ][ 0 ] - x + H ) * 10, ( o[ 'm' ][ 1 ] - z + H ) * 10, o[ 'h' ], lx, ly, o[ 'k' ] ); c = np.cos( 2 * np.pi * ( np.arange( 2 * lx + 1 ) - lx ) / ( o[ 'P' ] * 10 ) + ( 0 if o[ 'n' ] % 2 else np.pi ) )
 	hi, lo = A[ :, c > .6 ], np.median( A[ :, c < -.6 ] ); return float( np.median( hi ) - lo ), float( np.mean( hi > lo + 11 ) ), float( lo )

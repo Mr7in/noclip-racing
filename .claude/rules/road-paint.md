@@ -192,3 +192,13 @@ paths:
   index.json only when it plans the whole map into public/paint itself.
 - topview.py: the camera stands 100 m up (from 900 m the game drew only sky).
 - (24 Dec 2026) hand-hatch.json `edge` / `off` / `deck` / `clear`: solid lines along a way the packs have none for (a ramp or deck moved or widened by hand); flag 64 + 128. See viaducts.md article 8.
+
+## The lit junctions read again (Martin, 26 Dec 2026): scripts/paint/junction-zebras.py, junction-lay.py
+- Why: plan-paint.py unrolls the photo along a way's axis; at a junction it lost crossings on slip roads, laid others 1..5 m off or twice, and put the map's crossing where the photo has only two dashed edges.
+- `junction-zebras.py find [names]` (15 min for 429 junctions, two cores) turns the photo itself: stripes in 36 headings and four pitches, crossings askew (`k`), in two rows of short stripes, stop lines across
+  the lights' approach, pairs of dashed edges -> `.cache/sig/paint.json`. A stripe must be lighter in the photo's own light (`white`), end near a kerb (`real`) and lie on the carriageway.
+- `junction-lay.py sheet out.jpg names` draws what would go down (magenta crossing, green stop line, orange dashed edges) and what old paint stays (cyan), numbered. **Every junction was looked at**; what
+  the eye struck out is `junction-paint-no.json`. Numbers change when `find` runs again: look again then.
+- `BASE=<ref before the first run> python3 scripts/paint/junction-lay.py` lays it: 1189 crossings, 262 stop lines, 80 dashed crossings, lane lines cut where they ran through a crossing, 23 arrows set to
+  what the board over the lane says. Old paint stays where the photo cannot tell (a bus on it, deep shade); an old crossing on clean bare asphalt goes.
+- The phase of a wave from an FFT term is minus its angle: with the sign wrong every stripe lay in a gap, half a metre off, and it looked right in the pictures.

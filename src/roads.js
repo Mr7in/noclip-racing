@@ -5082,7 +5082,7 @@ export class Roads {
 					while ( t < len - 1e-6 ) {
 
 						const m = ( ( s + t + ph ) % per + per ) % per, isOn = m < on - 1e-6;
-						const next = Math.min( len, t + ( isOn ? on - m : per - m ) );
+						const next = Math.min( len, t + Math.max( 1e-4, isOn ? on - m : per - m ) ); // (never a step of nothing: per - m of 1e-17 hung the game, 26 Dec 2026)
 						if ( isOn ) { if ( ! cur ) cur = [ at( t ) ]; cur.push( at( next ) ); if ( next < len - 1e-6 ) { put( cur ); cur = null; } }
 						else if ( cur ) { put( cur ); cur = null; }
 						t = next;

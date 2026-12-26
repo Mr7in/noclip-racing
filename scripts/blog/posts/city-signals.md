@@ -40,4 +40,16 @@ The good news is that all this costs very little to draw. At Ülemiste it adds 2
 - **The timing.** Crossing directions never go green together, but the city's real programme isn't something we know.
 - **655 of 1,720 positions.** Mostly single poles whose shadow is too faint to find.
 - **852 old poles** are still there from the map, because no usable photo looks that way.
-- **Pedestrian lights** don't exist yet. One thing at a time.
+- **Pedestrian lights** don't exist yet. One thing at a time. (They do since the 26th, see below.)
+
+## 26 December: the shadows had more to say
+
+Remember the 130 poles we left out because "the map has no island there"? We went looking for the missing islands. The map had nearly all of them. *We* had put the poles in the wrong place, and then blamed the city for not building us an island. Fourteen islands really were missing, and those are in now.
+
+The poles got a second reading, this time by the shadow of the lamp box itself, which is much fatter than the shadow of a pole. That also gave us the lamps that look sideways, about 300 of them, and 1,133 little red and green men for people on foot. They never walk while the cars they cross have green. A test checks that, because we don't trust ourselves with it.
+
+![A big junction in the west of the city, from above. Before: some crossings missing, some two stripes long. After: read off the photo again.](city-signals3-before|city-signals3-after)
+
+Then the crossings. We had read the city's paint once before by unrolling each road like a carpet, which works fine until two roads meet. So every junction was read again, straight from the photo: 1,189 crossings and 262 stop lines. Our first try found them beautifully and painted every single one half a metre off, white where the road is grey. A minus sign. It always is.
+
+And the posts fall over now. A single pole gives up at about 15 km/h, a mast with an arm at 30, and a portal over the road at 40, and it takes both of its legs with it. Slower than that and it's a wall. We rammed three of them to be sure, and found that the portal fell and the car *still* stopped dead. There was an invisible second portal in the same place, left over from an earlier rebuild. Whoever has been stopped by thin air at a junction: that was us, sorry.
