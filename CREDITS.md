@@ -50,6 +50,7 @@
   - "Sailboat" by 10660404, https://sketchfab.com/3d-models/d21d6e63411944dcb74fe326554b9a99
   - "Luxury Motor Yacht - Low Poly" by mehras1365, https://sketchfab.com/3d-models/2b80fd50e49440049fb28eea0cf6b25e
   - "Low Poly Fishing Boat" by muyayaconcept, https://sketchfab.com/3d-models/8554595b733c46ccabc6dc6a90adaa6f
+- The cruise ship at the cruise pier: "Cruise Ship" by farhad.Guli (Sketchfab, CC BY 4.0; thinned, the colours in the vertices, a blue waterline painted on, scaled to 330 m), https://sketchfab.com/3d-models/cruise-ship-bb782326932e4c179e34f3d6c8e36b86
 - Cargo ships at the quays of Kopli, Muuga and Paldiski (Sketchfab, all CC BY 4.0; each thinned to one vertex-coloured mesh, the bulk carrier's cranes and hatch covers a part of their own):
   - "Low-Poly General Cargo Vessel (Game Ready)" by muyayaconcept, https://sketchfab.com/3d-models/ce2f9b812db24421b0b2dcd5bb68536a
   - "Bulk Carrier - TFCC HERITAGE - IBEE Corp" by Gwenael_Herve, https://sketchfab.com/3d-models/e78b4f1fdc094a63bb7d6c24d8e7e7dd

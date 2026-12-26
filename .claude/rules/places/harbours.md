@@ -6,6 +6,10 @@ paths:
   - "src/quay-level.js"
   - "scripts/harbour/**"
   - "public/harbour.json"
+  - "src/vanasadam-ships.json"
+  - "scripts/ships/vanasadam.py"
+  - "scripts/models/build-ferries.mjs"
+  - "scripts/models/build-cruise.mjs"
 ---
 
 # Harbours, Vanasadam, Silja Europa
@@ -155,3 +159,14 @@ paths:
 - public/walls: Bekker's quay edge (537750_6590750, 537750_6591000) taken out: the lidar wall stood 6 m inside the real edge. A new build-walls.py run would bring it back.
 - Checked: steps.py two squares 0 places; lanes.py -4125,-1875 0 (-3375,-1125 is 'incomplete' with and without this change); the car stands on both quays and on four pier heads, one keyboard drive down Meeruse's
   breakwater. Not checked: a real GPU, a phone, frame cost. Not there: ships in Meeruse, the gravel heaps. A click on the big map still lands on the nearest named street, not on the quay.
+
+## Tallink's ships and a cruise ship at Vanasadam (Martin, 26 Dec 2026)
+- Martin: two or three Tallink ships more, exactly as they are, "more of an Estonian thing", and a giant cruise ship at the cruise terminal; look on Sketchfab.
+- **No Tallink ship is on Sketchfab** (CGTrader sells a SketchUp Megastar for 59 $). `node scripts/models/build-ferries.mjs [id]` draws Megastar, MyStar and Baltic Queen from nothing, measured off
+  side-on Wikimedia Commons photographs (named in its head; looked at only). About 2 000 triangles, one mesh, one 2048 x 512 picture and 70 kB each. The side is laid on by x and y, so raked fronts
+  carry the window bands too; names are plates of their own, readable from both sides. Plain type; **the emblem on the funnels and the script lettering are not drawn.**
+- **Guesses**: the green top decks (off the 2023 orthophoto for the shuttles, assumed for Baltic Queen), the sterns' ramps, everything on the roofs, the plan of the bridge wings.
+- The cruise ship: farhad.Guli's "Cruise Ship" (CC BY, CREDITS.md), `build-cruise.mjs`: 330 m, 11 000 triangles within 900 m, 2 100 beyond. No real ship, no name on her.
+- Berths: `python3 scripts/ships/vanasadam.py [check.png]` -> src/vanasadam-ships.json: pushed off the quay until the hull is clear of the raster's land, no two hulls nearer than 8 m. Megastar bow in at the
+  D-terminal's east berth as on the 2023 photo; Baltic Queen and MyStar on the long north quay (really they use the D-terminal too, it has two berths); the cruise ship on the outer cruise pier's west side.
+- Solid (`hullSolid` in vanasadam.js). Cost, headless, ships hidden against shown: +2 calls, +0.8 % triangles at two places on tier 0. Not checked: a real GPU, a phone, ramps or gangways to the ships (none).

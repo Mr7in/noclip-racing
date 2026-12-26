@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { Silja, SILJA, shipW, shipLineY, STERN, DECK_HALF, DOOR_HALF } from './silja.js';
 import { SADAM_COURSE, coursePath, YU, yard } from './vanasadam-rules.js';
 import { staggerAdds } from './reveal.js';
+import MOORED from './vanasadam-ships.json';
 export { SADAM_COURSE, sadamClear } from './vanasadam-rules.js';
 
 // Vanasadam (Tallinn's Old City Harbour), Martin 6 Dec 2026:
@@ -19,6 +20,8 @@ export { SADAM_COURSE, sadamClear } from './vanasadam-rules.js';
 //   - two ferries at their berths: Silja Europa (Tallink livery) at the D-terminal's east berth where Tallink's Helsinki
 //     ships lie, Isabella (Viking Line) at the A-terminal's Viking berth; positions and headings read off the 2023 orthophoto
 //     (public/models/ship_*.glb from scripts/models/build-harbour.mjs: bow +x, keel at -draft, so y = sea level)
+//   - since 26 Dec 2026 Tallink's Megastar, MyStar and Baltic Queen at the D-terminal's east berth and the long north quay, and a 330 m
+//     cruise ship at the outer cruise pier (src/vanasadam-ships.json)
 //   - Scania Touring coaches on the yard's coach lanes north of the check-in booths (public/models/bus_touring.glb: a light
 //     stand-in, ~9 000 triangles in one mesh)
 //   - "Sadama gymkhana": a cone course with painted lines on the D-terminal's marshalling yard (the queue lanes of the
@@ -43,7 +46,11 @@ DROP_DECKS.push( P => {
 const CENTRE = new THREE.Vector2( 1600, - 850 ), BUILD_R = 1400, SHOW_R = 2000;
 
 // [ file, x, z, heading of the bow (deg, 0 = east, 90 = north), beam squeeze (hull width of the model against the real ship) ]
-const SHIPS = [ [ 'ship_silja.glb', SILJA.x, SILJA.z, SILJA.hd, SILJA.squeeze ], [ 'ship_isabella.glb', 1412, - 888, 19.5, 27.6 / 28 ] ];
+const SHIPS = [ [ 'ship_silja.glb', SILJA.x, SILJA.z, SILJA.hd, SILJA.squeeze ], [ 'ship_isabella.glb', 1412, - 888, 19.5, 27.6 / 28 ],
+	// Megastar, MyStar, Baltic Queen (scripts/models/build-ferries.mjs) and the cruise ship at the cruise pier (build-cruise.mjs), laid
+	// alongside by scripts/ships/vanasadam.py (Martin, 26 Dec 2026)
+	...MOORED.map( s => [ `ship_${s.id}.glb`, s.x, s.z, s.hd, 1, s ] ) ];
+const CRUISE_NEAR = 900; // m from the cruise ship: nearer the full model (11 000 triangles), farther the coarse one
 // coaches: x, z, heading (deg) of the front, in a row on the coach lanes
 const BUSES = [ 0, 1, 2, 3 ].map( i => [ 2110 - i * 1.28, - 1020 + i * 4.31, - 16.5 ] );
 const BUS_R = 420;
@@ -94,6 +101,16 @@ function up( m ) {
 
 	g.index.needsUpdate = true; g.computeVertexNormals();
 	return m;
+
+}
+
+// what a car hits of a moored ship: a prism of her hull at the quay's height (the outline scripts/ships/vanasadam.py lays her by)
+function hullSolid( s ) {
+
+	const P = [], H = s.len / 2, h = x => s.beam / 2 * ( x < s.nb ? 1 : Math.max( 0.04, 1 - ( ( x - s.nb ) / ( H - s.nb ) ) ** 1.8 ) );
+	for ( let i = 0; i <= 6; i ++ ) { const x = s.nb + ( H - s.nb ) * i / 6; P.push( new THREE.Vector2( x, h( x ) ) ); }
+	const Q = [ new THREE.Vector2( - H, s.beam / 2 ), ...P, ...P.map( p => new THREE.Vector2( p.x, - p.y ) ).reverse(), new THREE.Vector2( - H, - s.beam / 2 ) ];
+	return new THREE.ExtrudeGeometry( new THREE.Shape( Q ), { depth: 14, bevelEnabled: false } ).rotateX( - Math.PI / 2 ).translate( 0, - 2, 0 ).rotateY( s.hd * Math.PI / 180 ).translate( s.x, 0, s.z );
 
 }
 
@@ -217,6 +234,7 @@ export class Vanasadam {
 
 		if ( d < BUILD_R && ! this.shipsAsked ) { this.shipsAsked = true; this.loadModels(); }
 		if ( this.buses ) this.buses.visible = Math.hypot( x - BUSES[ 0 ][ 0 ], z - BUSES[ 0 ][ 1 ] ) < BUS_R;
+		if ( this.cruise ) { const c = this.cruise, near = Math.hypot( x - c.x, z - c.z ) < CRUISE_NEAR; c.near.visible = near; c.far.visible = ! near; }
 		this.group.visible = d < SHOW_R;
 		this.animateCones( dt, x, z );
 
@@ -227,14 +245,25 @@ export class Vanasadam {
 
 		const L = new GLTFLoader(); L.setMeshoptDecoder( MeshoptDecoder );
 		const get = f => new Promise( ( ok, no ) => L.load( './models/' + f, g => ok( g.scene ), undefined, no ) );
-		for ( const [ f, x, z, hd, squeeze ] of SHIPS ) get( f ).then( o => {
+		for ( const [ f, x, z, hd, squeeze, moored ] of SHIPS ) get( f ).then( o => {
 
 			o.rotation.y = hd * Math.PI / 180;
 			o.scale.set( 1, 1, squeeze );
 			o.position.set( x, 0, z ); // the keel is at -draft in the file: y 0 is the waterline (sea level)
 			o.traverse( m => { if ( m.isMesh ) { m.castShadow = true; m.receiveShadow = true; if ( m.material ) m.material.side = THREE.FrontSide; } } );
+			if ( f === 'ship_cruise.glb' ) {
+
+				// colours in the vertices, flat-shaded; near and far one of the two
+				const mat = new THREE.MeshLambertMaterial( { vertexColors: true, flatShading: true, side: THREE.DoubleSide } );
+				o.traverse( m => { if ( m.isMesh ) m.material = mat; } );
+				this.cruise = { x, z, near: o.getObjectByName( 'cruise' ), far: o.getObjectByName( 'cruise_far' ) };
+				this.cruise.near.visible = false;
+
+			}
+
 			this.group.add( o );
 			if ( f === 'ship_silja.glb' ) this.silja.clip( o );
+			if ( moored ) this.addSolid( [ hullSolid( moored ) ] );
 
 		} ).catch( e => console.warn( 'ship', f, e ) );
 		get( 'bus_touring.glb' ).then( o => {
