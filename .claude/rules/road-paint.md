@@ -206,3 +206,7 @@ paths:
 - Judged by another model, 16 junctions not used for tuning, before `squares()`: crossings 47 of 54 right (5 off, 2 missing, 1 invented), stop lines 28 of 41 (11 missing, 10 invented, 7 of those the
   bars that are dashes now). Known faults: deep shade (j317), a zebra on bare asphalt (j003), over an island (j349), dashed stop lines (j101, j197).
 - The phase of a wave from an FFT term is minus its angle: with the sign wrong every stripe lay in a gap, half a metre off, and it looked right in the pictures.
+
+## Streets in town by the rule (26 Dec 2026)
+- town.py + merge-town.py replaced every lane, centre and edge line of the marked streets in town: road-classes.md, "Class S by the rule". "Clear photo, no paint = no
+  paint" now holds only for streets OSM calls unmarked.

@@ -2,6 +2,8 @@
 paths:
   - "scripts/paint/plan-paint.py"
   - "scripts/paint/merge-highways.py"
+  - "scripts/paint/town.py"
+  - "scripts/paint/merge-town.py"
   - "scripts/health/road-paint.py"
   - "scripts/islands/**"
   - "src/islands-off.json"
@@ -36,7 +38,9 @@ logic, and a constitution made by which every future highway and road is built."
 | H1 highway | kind 1 (motorway .. secondary), marked, asphalt, out of town; two-way | lanes, a paved shoulder (ETAK's traffic area, drawn as asphalt), gravel verge 2.5 m (`VERGE`), ditch and grass. **No kerb, no footway at the edge**; a cycle track only where OSM maps one, apart from the road | a solid edge line each side, a centre line over the whole length: dashed 3 m on / 9 m off where nothing says otherwise, solid or double where the photo shows it, solid for 20 m before a crossing painted road |
 | H1d divided highway | the same, one carriageway a way (one-way) | as H1, a median instead of the centre | both edge lines; lane lines 3 / 9 m between lanes; a one-lane arm round a junction island has its two edge lines 3.5 m apart at least |
 | H2 marked side road | kind 2 (tertiary and below), marked, out of town | as mapped | as H1 only where the photo shows paint on a tenth of the run, or there is no photo; under 6 m wide no edge lines by the rule. Shown bare by a clear photo, it stays bare |
-| S street | everything in town, every unmarked way | the base map's carriageway, kerbs, footways | the photo's paint as before (`road-paint.md`) |
+| S1 main street | kind 1, marked, in town | the base map's carriageway, kerbs, footways | an edge line each side, a centre line on a two-way street, lane lines between the lanes the map knows, all over the whole length; the photo says where, solid or dashed |
+| S2 street | kind 2, marked, in town | the same | centre and lane lines by the rule; an edge line on a side only where the photo shows one along 30 % of it |
+| S3 unmarked street, slip lane | kind 2 with no marking tag, 5.8 m+; one-way 3 .. 4.6 m | the same | only what the photo shows: a centre line seen on 35 % of it, edge lines on a slip lane. Else bare: small streets have no paint |
 | G gravel, track | `surf` set | no paint, ever | none |
 
 - Widths: the lines of H1 are **read** (10 cm orthophoto; here the edge lines lie 7.0 .. 7.6 m apart, i.e. 3.5 .. 3.75 m lanes),
@@ -118,7 +122,7 @@ logic, and a constitution made by which every future highway and road is built."
 - Towns out of Tallinn (Keila, Saue, Maardu, Paldiski) count as "out of town": their main streets get highway paint. Needs the
   settlements' own limits (OSM `place` polygons or the place signs of 19 Dec).
 - The light paving band still drawn beside some two-way highways more than 4 m from the lanes (roads.js `useClass`, the 4 m reach).
-- City streets (class S) were not touched this night.
+- City streets: done 26 Dec 2026, see "Class S by the rule".
 
 ## The road is wider than its lanes; lines meet; turn pockets (Martin, 24 Dec 2026, morning)
 Martin drove Hüüru again: "the road still narrows in a couple of places, at the bridge the lines run together, and the wide asphalt in a
@@ -191,3 +195,27 @@ missing altogether". Both were the map, not the paint: a way's width is OSM lane
   its own for turning, only a wider rounded corner: that is drawn now, no pocket is painted there.
 - **Not done:** the axis itself stays where the map has it (the wider side is side asphalt, the lanes are not re-centred); lanes are
   still read from the photo within 2 m of the map's width, so a third lane the map does not know gets no line of its own everywhere.
+
+## Class S by the rule: the streets in town (Martin, 26 Dec 2026)
+Martin: "the highways are about right now, but in town the line at the road's edge is still missing, and the dashed line in the middle or
+between the lanes. Put all the road paint inside the settlement right by those rules."
+- **Why it was broken.** detect.py took a line only where single 20 m windows passed fixed thresholds and never looked nearer than 0.7 m to
+  the kerb: a street's paint came out as fragments (a lane line for 40 m, nothing for 80, an edge on one side, a line on the verge).
+- **`scripts/paint/town.py`** (`TOWN=1` in plan-paint.py): the row profile of the unrolled photo is kept for the whole street and a painted
+  line is the best path through it (dynamic programming): cars, crowns and a deck above cost nothing, a jump sideways costs a lot. The
+  class then lays its lines and the paths say where. The dash is read per line in stretches of 80 m (ten patterns).
+  - The carriageway each side of the axis is the map's half width, more where the base map's carriageway is wider for 80 m+ (Laagna tee's
+    third lanes), never past the middle between two carriageways that touch: there both chains find the one line between them.
+  - An edge line leaves and comes in no steeper than 1 : 20. No line within 2 m of an edge line.
+  - Hatching in town only where the photo has bars in the gap (`hatched`), quads with 67 as ninth number; bars between touching carriageways.
+- **Flags**: town lines carry 512 (256 with it when a guess). merge-highways.py takes out only 128 / 66, merge-town.py only 512 / 67.
+- **Run** (20 min for the plan): `TOWN=1 PART=k/2 PARTS=<d>` twice, `TOWN=1 PARTS=<d> OUT=<o>`, `merge-town.py <o>`, `hand-hatch.py`.
+  Zebras, stop lines and the lit junctions' dashed crossings stay; new lines are cut at them; arrows move to the middle of their new lane.
+- **Seen on the photo**: edge lines along 91 % of the main streets' sides, 65 % of the marked smaller streets' (kerb stones are pale too: part of
+  that is kerb, not paint). That is why a main street gets both edges everywhere.
+- **The frame** (gate.py's counter, tier 0, same server, old packs and new): Ülemiste +0.4 % triangles, Tammsaare tee +1.6 %, Laagna tee +0.7 %, draw calls the
+  same. Edge lines in town carry both kerb flags (6): no worn film beside them, those strips alone cost another 2 .. 5 %.
+- **The count** (`scripts/health/town-paint.py public/paint`, away from junction boxes): marked streets in town with a centre or lane line 84 % -> 97 %, bare 18 km -> 1 km;
+  31 km of streets OSM calls unmarked got the lines the photo shows. By the builder's own script: no verdict.
+- **Not done:** roundabouts' own arrow bands; hatched nibs before a turn lane (only gaps between two carriageways are hatched); interchange ramps the map draws
+  beside their real place (Loo) keep lines off the photo's; stop lines and crossings were not read again.
