@@ -99,6 +99,18 @@ export const CAR_INFO = {
 	i20: { year: 2025, engine: [ '1,6 l turbo', '1.6 l turbo' ], size: [ 4200, 1875 ], story: [
 		'Ott Tänaku ja Martin Järveoja 2025. aasta auto numbriga 8, katusel Eesti lipp. Mudel alustas 2022. aastal hübriidina. 2025. aastaks võeti hübriidosa maha ja auto läks kergemaks.',
 		'Ott Tänak and Martin Järveoja\'s 2025 car, number 8, with the Estonian flag on the roof. The model started out as a hybrid in 2022. For 2025 the hybrid unit was dropped and the car got lighter.' ] },
+	rx7: { year: 1999, engine: [ '1,3 l kaherootoriline, 2 turbot', '1.3 l twin-rotor, twin turbo' ], size: [ 4285, 1760 ], acc: 5.1, top: 250, story: [
+		'Mootoris pole kolbe ega klappe, pöörlevad kaks kolmnurkset rootorit. Turbod löövad sisse üksteise järel ja nina on nii kerge, et auto keerab nagu mõttejõul. Jaapani tuunijate ja driftijate pühakuju.',
+		'There are no pistons or valves in it, just two spinning triangular rotors. The turbos come in one after the other, and the nose is so light that it turns the moment you think of it. An icon of Japanese tuning and drifting.' ] },
+	lmgt3: { year: 2025, engine: [ '5,2 l V8, 8500 p/min', '5.2 l V8, 8,500 rpm' ], size: [ 4687, 2000 ], story: [
+		'Puhas ringrajaauto, mis tänavale ei tohiks üldse sattuda. Suur tiib surub kiires kurvis auto vastu asfalti: mida kiiremini sõidad, seda paremini ta püsib. GT3 klassi autod sõidavad ka Le Mansi 24 tunni sõidul.',
+		'A pure track car that has no business on the street. The big wing presses it into the tarmac: the faster you go, the better it sticks. GT3 cars also race in the 24 Hours of Le Mans.' ] },
+	gt40: { year: 1966, engine: [ '7,0 l V8', '7.0 l V8' ], size: [ 4140, 1780 ], top: 330, story: [
+		'Henry Ford II tahtis Ferrarit osta, Enzo ütles viimasel hetkel ära. Ford ehitas vastu auto, mis võitis 1966. aastal Le Mansi esimese, teise ja kolmanda kohaga. Nimi tuleb kõrgusest: 40 tolli ehk 102 sentimeetrit.',
+		'Henry Ford II wanted to buy Ferrari, and Enzo backed out at the last moment. So Ford built a car that took first, second and third at Le Mans in 1966. The name is its height: 40 inches, 102 centimetres.' ] },
+	groupc: { year: 1991, engine: [ '2,6 l neljarootoriline', '2.6 l four-rotor' ], size: [ 4796, 1998 ], story: [
+		'80ndate lõpu Le Mansi prototüüp: ainult mootor, tiib ja istekoht. Neli rootorit karjuvad 9000 pööret minutis. Selline mootor võitis Le Mansi 1991. aastal ja järgmisel aastal rootormootorid seal enam ei stardinud.',
+		'A Le Mans prototype of the late 80s: an engine, a wing and somewhere to sit. Four rotors scream at 9,000 rpm. An engine like this won Le Mans in 1991, and the next year no rotary was on the grid.' ] },
 	f108: { year: 2008, engine: [ '2,4 l V8, 19 000 p/min', '2.4 l V8, 19,000 rpm' ], size: [ 4600, 1800 ], story: [
 		'BMW Sauberi ainus vormel-1 etapivõit tuli selle autoga: 2008. aastal Kanadas võitis Robert Kubica ja Nick Heidfeld oli teine. Marko Asmer oli samal hooajal tiimi testisõitja, esimene eestlane vormel-1 roolis.',
 		'BMW Sauber\'s only Formula 1 win came with this car: in Canada in 2008 Robert Kubica won and Nick Heidfeld was second. Marko Asmer was the team\'s test driver that season, the first Estonian at the wheel of a Formula 1 car.' ] },

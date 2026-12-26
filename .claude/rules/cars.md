@@ -715,6 +715,21 @@ paths:
   `scripts/models/livery/clean-stratos.py` takes the sponsors, names and plates off the livery; colours, 10, HF and LANCIA stay.
 - Guesses: clusters and steering wheels of both drawn from memory, not from photographs; no search for their own engine recordings (loops borrowed from m3e36
   and zx, the engine voice has its own entry). The M3's ceiling shows the body's blue from inside.
-- Wanted next, all to be bought or found clean: Mazda 787B (hidden in the city, `src/secret.js` pattern), a GT3 car, a McLaren F1 GTR class car for day 30.
+- Martin, 26 Dec 2026: **no model is bought.** Free ones whose author made them, or another car as good. The files from other games stay out (see below).
 - The Stratos has its own `slide: { keep: 0.6, power: 0.8, ask: 0.6, spin: 0.6, front: 0.05 }`: without it the slide after the handbrake fell to 18 deg
   (power-drift-test asks for 20); now 33..36. After a new car run `scripts/pi/parts.mjs <id>` too and put the row into src/pi-parts.js.
+
+## RX-7 FD, GT3 R01, GT40 Mk II and the third secret car (26 Dec 2026)
+- Looked for clean models of the S15, 992 GT3 R, F1 GTR and 787B: none. JUSTGAME's 787B is `LOD_A_BODY_mm_ext`, `BONNETCAM` (GRID's names), E.sarra's has 2 800
+  triangles, niev's 935 says nothing of its origin, yarzav's 935 K3 is non-commercial. Taken instead, all CC BY 4.0, each its author's own work:
+  `rx7` Lexyc16 (day 14), `lmgt3` "Race Car 01" by toddeppe, a car of no make (day 21), `gt40` JEROLDINA (day 30), `groupc` "Le Mans Race Car" by Naudaff3D.
+  Spare: Toyota AE86 by Lexyc16 (CC BY; take the shop's lettering off the door).
+- The same names (`LOD_A_`, `INT_NEEDLE`, `BONNETCAM`, "a Real Racing 3 model") are in older cars of ours: rally, evo and others in build-cars.mjs. Not dealt with; Martin told.
+- Lettering off: livery/clean-lmgt3.py (Goodyear, 24h Le Mans); rx7's tyre picture (Bridgestone) dropped in `matFix`. The GT40 had none.
+- build-cars.mjs `thin` { material: triangles }: for sources of millions of triangles (GT40 3.15 M -> about 170 000); `sloppy` for engine and cabin. `budget()` alone
+  left 218 000 in the GT40's engine and nothing of its cabin.
+- `groupc` (name in the game "Le Mans R26") has the 787B's engine figures. Hidden on Silja Europa's car deck, by the bow (secret.js `onDeck`), 13 m off the bulkhead:
+  at 7 m the chase camera stood in the wall. Voices: new layouts `rotor2`, `rotor4` (one burn a rotor a turn).
+- Cockpit: lmgt3 (its own GT3 wheel) and gt40 (right-hand drive, `EYE` 9 cm down) have it, with the general dials, no clusters of their own. **rx7 and groupc have no cabin
+  (closed black glass): no cockpit view**, the camera takes the bonnet.
+- Checked: drive-test, power-drift-test, npm test, check sheets, both cabins, a street and the ferry in headless Chrome. Not: sound by ear, phone, pad, `npm run sounds`, FPS on a device.

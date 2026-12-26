@@ -202,6 +202,10 @@ Object.assign( DEFS, {
 	// "2008 BMW Sauber F1.08" by Tyler_Dave (CC BY 4.0), sponsor marks off, Marko Asmer's name on the cockpit sides.
 	// noRev: a Formula 1 car has no reversing lamp; its one red lamp is the rain light in the middle of the tail.
 	// open: open wheels, no arch liners. sit: the physics body rests 5.5 cm over the height the model is drawn for.
+	rx7: stand( 'coupe', { name: 'RX-7 FD', sit: 0.047, colors: [ 0xd99a10, 0x9c1420, 0xf1f1ee, 0x111214, 0x1f4fa8, 0xb9bcc0 ], accent: 0x111111, zR: - 2.226, zF: 2.038, axle: [ 1.2, - 1.225 ], track: 0.725, tyreR: 0.324, archR: 0.41, sill: 0.13, rim: 0xc3c7cc, spokes: 5, exhaust: [ [ - 0.52, 0.2 ], [ - 0.43, 0.2 ] ] } ),
+	lmgt3: stand( 'coupe', { name: 'GT3 R01', fixed: true, noRev: true, sit: 0.047, colors: [ 0x111214 ], accent: 0x62c400, zR: - 2.398, zF: 2.289, axle: [ 1.32, - 1.205 ], track: 0.78, tyreR: 0.344, archR: 0.42, sill: 0.08, rim: 0x1a1a1c, spokes: 10, exhaust: [ [ 0.12, 0.585 ], [ - 0.12, 0.585 ] ] } ),
+	gt40: stand( 'coupe', { name: 'GT40 Mk II', fixed: true, noRev: true, sit: 0.047, colors: [ 0x5f87a6 ], accent: 0xa03028, zR: - 1.821, zF: 2.402, axle: [ 1.3, - 1.113 ], track: 0.724, tyreR: 0.357, archR: 0.44, sill: 0.13, rim: 0x55504c, spokes: 6, exhaust: [ [ 0.1, 0.36 ], [ - 0.1, 0.36 ] ] } ),
+	groupc: stand( 'coupe', { name: 'Le Mans R26', noRev: true, sit: 0.047, colors: [ 0xb8380f, 0xf1f1ee, 0x111214, 0x17508f, 0x2f7a3a, 0xe8c51c ], accent: 0x111111, zR: - 2.369, zF: 2.427, axle: [ 1.45, - 1.25 ], track: 0.827, tyreR: 0.332, archR: 0.41, sill: 0.08, rim: 0x2a2a2c, spokes: 6, exhaust: [ [ 0, 0.59 ] ] } ),
 	f108: stand( 'coupe', { name: 'BMW Sauber F1.08', fixed: true, noRev: true, open: true, sit: 0.055, colors: [ 0xf2f2f0 ], accent: 0x0c1c4a, zR: - 1.957, zF: 2.673, axle: [ 1.72, - 1.41 ], track: 0.72, tyreR: 0.332, archR: 0.42, sill: 0.1, rim: 0x1a1a1c, spokes: 7, exhaust: [ [ 0.25, 0.47 ], [ - 0.25, 0.47 ] ] } ),
 	// Tesla Roadster (2nd generation) with the SpaceX package (Martin, 16 Dec 2026). jets: four cold-gas nozzles in the tail
 	// (Tesla hides them behind the rear plate): white jets of gas in place of nitro flames, pointed down for the jump's
@@ -275,6 +279,8 @@ export const carFixed = id => !! ( DEFS[ id ] && DEFS[ id ].fixed ); // livery a
 //   cuda    - "Plymouth Hemi Cuda 1971 | www.vecarz.com" by heynic (ddiaz-design)
 //   fabia   - "Skoda Fabia RS WRC | www.vecarz.com" by heynic (BOOST7), CC BY 4.0; livery repainted
 //   i20     - "Hyundai i20 Wrc | www.vecarz.com" by heynic (BOOST7), CC BY 4.0; livery repainted
+//   rx7     - "Mazda RX-7 FD" by Lexyc16, CC BY 4.0; lmgt3 - "Race Car 01" by toddeppe, CC BY 4.0, lettering taken off
+//   gt40    - "Ford GT40 MK II" by JEROLDINA, CC BY 4.0; groupc - "Le Mans Race Car" by Naudaff3D, CC BY 4.0
 //   f108    - "2008 BMW Sauber F1.08" by Tyler_Dave, CC BY 4.0; sponsor marks taken off
 //   batmobile - "Michael Keaton/1989/Batmobile" by WBUCAROLOPEZ (the secret car)
 //   vandura - "GMC Vandura 1983 A-team van", 3ddd / 3dsky model 2893044 (the second secret car; scripts/models/vandura-prep.mjs)
@@ -342,6 +348,7 @@ const PLATES = { rally: { f: [ 0.47, 1.882 ], r: [ 0.37, - 2.369, 0, 0.093 ] }, 
 	// XP cars, read off orthographic front and rear views with a 5 cm grid and ray-cast depth (Dec 2026)
 	// the R34's rear recess is cut for a short Japanese plate: the EU plate sits over it, low enough to leave the reversing lamps free
 	r34: { f: [ 0.505, 2.174, 0, 0 ], r: [ 0.465, - 2.447, 0, 0 ] },
+	rx7: { f: [ 0.27, 1.995, 0, 0 ], r: [ 0.4, - 2.205, 0, 0 ] },
 	m3e46: { f: [ 0.42, 2.142, 0, 0 ], r: [ 0.72, - 2.292, 0, 0.1 ] },
 	omega: { f: [ 0.4, 2.17, 0, 0.06 ], r: [ 0.735, - 2.347, 0, - 0.02 ] }, saab900: { f: [ 0.4, 2.042, 0, 0 ], r: [ 0.57, - 2.503, 0, 0 ] },
 	golf4: { f: [ 0.45, 1.897, 0, - 0.138 ], r: [ 0.4, - 2.197, 0, 0.221 ] }, golf2: { f: [ 0.43, 1.752, 0, - 0.012 ], r: [ 0.83, - 2.129, 0, 0.301 ] }, m3e36: { f: [ 0.34, 2.041, 0, 0.121 ], r: [ 0.758, - 2.242, 0, 0.102 ] }, rs2: { f: [ 0.43, 2.008, 0, - 0.014 ], r: [ 0.38, - 2.446, 0, - 0.109 ] },
@@ -455,7 +462,7 @@ function plateTexture( text ) {
 // So do the four badge cars (13 Dec 2026): 9.6 MB of the first load, locked for a new player; their own drawn body stands in.
 // material of a model's cabin -> [ colour (null: its own), roughness ]
 const CABIN = { coupe: { interior: [ 0x1d1e21, 0.85 ] }, zx: { 'Material.015': [ 0x1c1d20, 0.85 ] }, sierra: { Interior1: [ 0x77787e, 0.95 ] }, quattro: { 'interior.084': [ 0x141416, 0.95 ] }, m3e36: { phong13: [ null, 0.75 ] }, rs2: { material_4: [ 0x6a6b70, 0.5 ] } };
-export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900', 'm3e46', 'stratos' ] );
+export const LAZY_CARS = new Set( [ 'golf2', 'm3e36', 'evo190', 'rs2', 'm5e39', 'supra', 'delta', 'quattro', 'pikes', 'fiesta', 'cuda', 'batmobile', 'vandura', 'celica', 'r34', 'gryaris', 'f40', 'fabia', 'i20', 'f108', 'golf4', 'roadster', 'ioniq5n', 'nvision74', 'omega', 'saab900', 'm3e46', 'stratos', 'rx7', 'lmgt3', 'gt40', 'groupc' ] );
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder( MeshoptDecoder );
 const loading = {};
@@ -1120,7 +1127,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		rally: [ 0.6, 0.725, 0.4, 0.08 ], touring: [ 0.69, 0.92, 0.09, 0.17 ], coupe: [ 0.56, 0.645, 0.27, 0.13 ], sierra: [ 0.6, 0.68, 0.32, 0.14 ],
 		porsche: [ 0.49, 0.55, 0.09, 0.07 ], evo: [ 0.56, 0.83, 0.34, 0.11 ], zx: [ 0.512, 0.813, 0.39, 0.05 ],
 		celica: [ 0.47, 0.76, 0.25, 0.14 ], r34: [ 0.57, 0.84, 0.35, 0.18 ], gryaris: [ 0.64, 0.99, 0.18, 0.15 ], f40: [ 0.567, 0.593, 0.14, 0.14 ],
-		m3e46: [ 0.62, 0.77, 0.2, 0.1 ], stratos: [ 0.65, 0.647, 0.18, 0.18 ],
+		m3e46: [ 0.62, 0.77, 0.2, 0.1 ], stratos: [ 0.65, 0.647, 0.18, 0.18 ], rx7: [ 0.66, 0.76, 0.2, 0.08 ], lmgt3: [ 0.56, 0.61, 0.3, 0.1 ], gt40: [ 0.72, 0.6, 0.1, 0.2 ], groupc: [ 0.76, 0.75, 0.18, 0.07 ],
 		omega: [ 0.68, 0.865, 0.19, 0.07 ], saab900: [ 0.59, 0.52, 0.38, 0.09 ], // saab900: sheet height + sit
 		golf4: [ 0.62, 0.775, 0.24, 0.05 ], golf2: [ 0.645, 0.78, 0.24, 0.09 ], m3e36: [ 0.6, 0.74, 0.3, 0.09 ], evo190: [ 0.535, 0.655, 0.18, 0.1 ], rs2: [ 0.65, 0.685, 0.2, 0.17 ], m5e39: [ 0.62, 0.71, 0.32, 0.11 ],
 		supra: [ 0.455, 0.78, 0.2, 0.08 ], delta: [ 0.685, 0.69, 0.15, 0.09 ], quattro: [ 0.69, 0.7, 0.14, 0.09 ], pikes: [ 0.69, 0.645, 0.18, 0.13 ], fiesta: [ 0.54, 0.84, 0.36, 0.13 ],
@@ -1277,7 +1284,7 @@ export function buildCar( id = 'rally', colorIndex = 0, opt = {} ) {
 		porsche: [ 0.565, 0.55, 0.05, 0.07 ], evo: [ 0.52, 0.92, 0.2, 0.05 ], zx: [ 0.222, 0.784, 0.12, 0.1 ], celica: [ 0.475, 0.77, 0.08, 0.05 ],
 		r34: [ 0.26, 0.566, 0.16, 0.06 ], gryaris: [ 0.585, 1.0, 0.06, 0.05 ], f40: [ 0.735, 0.3, 0.12, 0.05 ], golf2: [ 0.59, 0.88, 0.1, 0.07 ], golf4: [ 0.63, 0.725, 0.24, 0.05 ],
 		omega: [ 0.68, 0.625, 0.19, 0.04 ], saab900: [ 0.67, 0.585, 0.18, 0.035 ],
-		m3e46: [ 0.43, 0.785, 0.1, 0.02 ], stratos: [ 0.4, 0.647, 0.11, 0.045 ],
+		m3e46: [ 0.43, 0.785, 0.1, 0.02 ], stratos: [ 0.4, 0.647, 0.11, 0.045 ], rx7: [ 0.7, 0.4, 0.1, 0.04 ],
 		m3e36: [ 0.53, 0.82, 0.11, 0.05 ], evo190: [ 0.4, 0.655, 0.07, 0.1 ], rs2: [ 0.52, 0.7, 0.12, 0.08 ], m5e39: [ 0.52, 0.81, 0.12, 0.04 ],
 		supra: [ 0.3, 0.78, 0.07, 0.07 ], delta: [ 0.63, 0.67, 0.05, 0.05 ], quattro: [ 0.69, 0.8, 0.12, 0.08 ], pikes: [ 0.62, 0.62, 0.05, 0.06 ],
 		fiesta: [ 0.42, 0.84, 0.08, 0.05 ], cuda: [ 0.56, 0.795, 0.05, 0.08 ], batmobile: [ 0.88, 0.24, 0.08, 0.08 ], vandura: [ 0.78, 0.91, 0.09, 0.03 ],

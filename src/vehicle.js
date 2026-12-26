@@ -111,6 +111,22 @@ export const CAR_SPECS = [
 	// wheelbase 2180 mm (the shortest in the game: it turns on the spot), 57 % on the rear wheels. Ratios set to the road speeds (rally gearing, ~230 km/h).
 	{ id: 'stratos', slide: { keep: 0.6, power: 0.8, ask: 0.6, spin: 0.6, front: 0.05 }, name: 'Lancia Stratos HF', drive: 'rwd', split: 0, mass: 960, axle: [ 1.24, - 0.94 ], track: 0.754, r: 0.32, turbo: false, redline: 7800, limit: 8000, final: 3.82, gears: [ 3.2, 2.1, 1.55, 1.2, 0.98 ],
 		curve: [ [ 900, 130 ], [ 2500, 190 ], [ 4000, 235 ], [ 5500, 262 ], [ 6500, 260 ], [ 7800, 243 ], [ 8000, 232 ] ], hp: 270, grip: 1.0, lsd: 0.35, cda: 0.46, arb: [ 13000, 13000 ], arc: { aGrip: 16.5, aDrift: 10.5, b0: 24, b1: 19, power: 1.4, powerDrift: 1 } },
+	// Mazda RX-7 (FD, 1999 Type RS): 13B-REW two-rotor with two turbos in sequence, 280 PS @ 6500, 314 Nm @ 5000, 8000 rpm, five gears,
+	// Torsen, 1280 kg at 50 / 50, wheelbase 2425 mm, 0-100 km/h about 5.1 s, 250 km/h
+	{ id: 'rx7', name: 'Mazda RX-7 FD', drive: 'rwd', split: 0, mass: 1280, axle: [ 1.2, - 1.225 ], track: 0.725, r: 0.324, turbo: true, redline: 7800, limit: 8000, final: 4.1, gears: [ 3.483, 2.015, 1.391, 1.0, 0.719 ],
+		curve: [ [ 900, 140 ], [ 2000, 230 ], [ 3000, 285 ], [ 4000, 300 ], [ 5000, 314 ], [ 6000, 308 ], [ 6500, 302 ], [ 7200, 268 ], [ 8000, 222 ] ], hp: 280, grip: 1.04, lsd: 0.4, cda: 0.35, arb: [ 16000, 15000 ], arc: { aGrip: 17, aDrift: 10.5, b0: 25, b1: 20, power: 1.5, powerDrift: 1 } },
+	// A GT3 car of no make (the model is its author's own design): the class's usual figures. A flat-plane V8 of 5.2 l behind the seats, about
+	// 550 PS, 1300 kg, six-speed paddle box, slicks and real downforce (`down`), about 285 km/h with the wing
+	{ id: 'lmgt3', name: 'GT3 R01', drive: 'rwd', split: 0, mass: 1300, axle: [ 1.32, - 1.205 ], track: 0.78, r: 0.344, turbo: false, redline: 8300, limit: 8500, final: 3.9, gears: [ 2.75, 2.05, 1.62, 1.33, 1.12, 0.96 ],
+		curve: [ [ 1000, 300 ], [ 3000, 430 ], [ 4500, 510 ], [ 6000, 545 ], [ 7000, 530 ], [ 7600, 505 ], [ 8300, 455 ], [ 8500, 430 ] ], hp: 550, grip: 1.2, lsd: 0.5, cda: 0.62, shiftT: 0.05, down: [ 4500, 0 ], arb: [ 22000, 16000 ], arc: { aGrip: 19, aDrift: 11, b0: 26, b1: 21, power: 1.2, powerDrift: 1 } },
+	// Ford GT40 Mk II (1966): the 427 FE V8, 7.0 l, 485 PS @ 6200, 644 Nm @ 3600, four-speed Kar-Kraft box, 1210 kg, wheelbase 95 in,
+	// about 330 km/h on the Mulsanne straight. First, second and third at Le Mans in 1966
+	{ id: 'gt40', slide: { keep: 0.6, power: 0.8, ask: 0.6, front: 0.05 }, name: 'Ford GT40 Mk II', drive: 'rwd', split: 0, mass: 1210, axle: [ 1.3, - 1.113 ], track: 0.724, r: 0.357, turbo: false, redline: 6400, limit: 6600, final: 2.77, gears: [ 2.22, 1.43, 1.19, 1.0 ],
+		curve: [ [ 800, 420 ], [ 2000, 560 ], [ 3000, 630 ], [ 3600, 644 ], [ 4500, 630 ], [ 5500, 590 ], [ 6200, 549 ], [ 6600, 490 ] ], hp: 485, grip: 1.05, lsd: 0.45, cda: 0.4, arb: [ 20000, 13000 ], arc: { aGrip: 17.4, aDrift: 10.5, b0: 25, b1: 20, power: 1.3, powerDrift: 1 } },
+	// The third secret car (Martin, 26 Dec 2026: "hide a Mazda 787B in the city"; no clean model of it exists, so its class mate): a prototype
+	// of the 80s, its author's own design, with the 787B's engine: the R26B four-rotor, 700 PS @ 9000, 608 Nm @ 6500, five gears, 830 kg
+	{ id: 'groupc', slide: { front: 0.05 }, name: 'Le Mans R26', drive: 'rwd', split: 0, mass: 850, axle: [ 1.45, - 1.25 ], track: 0.827, r: 0.332, turbo: false, redline: 9000, limit: 9300, final: 3.25, gears: [ 2.6, 1.85, 1.42, 1.14, 0.95 ],
+		curve: [ [ 1200, 300 ], [ 3000, 430 ], [ 5000, 560 ], [ 6500, 608 ], [ 7500, 595 ], [ 8500, 560 ], [ 9000, 535 ], [ 9300, 490 ] ], hp: 700, grip: 1.3, lsd: 0.5, cda: 0.6, shiftT: 0.08, down: [ 6000, 0 ], arb: [ 18000, 13000 ], arc: { aGrip: 19.5, aDrift: 11, b0: 26, b1: 21, power: 1.1, powerDrift: 1 } },
 	// The secret car (Martin, 11 Dec 2026): the 1989 film Batmobile. Underneath it was a stretched Chevrolet Impala chassis
 	// with a Chevy small-block V8 (350, about 380 hp with the hot cam the stunt cars ran) and a three-speed automatic
 	// (TH400: 2.48 / 1.48 / 1.00) on a 3.08 axle. 6.6 m long, about 1 800 kg (glass-fibre body), 52 % on the nose, Mickey Thompson

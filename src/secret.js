@@ -4,6 +4,7 @@ import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
 import MALLS from './malls-data.json';
 import { FLOOR as PARK_FLOOR } from './vabaduse-park.js';
+import { SILJA, shipW } from './silja-rules.js';
 
 // Secret cars (Martin, 11 Dec 2026): a car that is nowhere in the menus until a player finds it standing somewhere on the
 // map. No pillar, no minimap mark, no hint.
@@ -17,6 +18,7 @@ import { FLOOR as PARK_FLOOR } from './vabaduse-park.js';
 // Once found it stands there without the armour whenever the player drives something else.
 const mustika = MALLS.sites.find( s => s.id === 'mustika' );
 const under = mustika && ( typeof mustika.under === 'string' ? JSON.parse( mustika.under ) : mustika.under )[ 0 ];
+function onDeck( lx, lz ) { const [ x, z ] = shipW( lx, lz ), h = SILJA.hd * Math.PI / 180; return { x, z, yaw: Math.atan2( - Math.cos( h ), Math.sin( h ) ) }; }
 export const SPOTS = [
 	// nose to the east (towards the ramp), 14 m off the west wall, halfway between two column rows (8 m either side)
 	{ id: 'batmobile', x: - 3243, z: 2947.2, y: under ? under.y + 0.06 : 6.64, yaw: Math.PI / 2, armour: true },
@@ -24,6 +26,10 @@ export const SPOTS = [
 	// to the far west wing, in the bay before the Ingeri bastion's limestone face (row 344..349, the bay from x 178.5), nose north to
 	// the lane. No armour: drive up to it and the player is in. The floor is vabaduse-park.js FLOOR (14.2), 7 m under the square.
 	{ id: 'vandura', x: 179.75, z: 346.2, y: PARK_FLOOR + 0.02, yaw: Math.PI, armour: false },
+	// The Le Mans prototype (Martin, 26 Dec 2026: "a Mazda 787B, hide it somewhere in the city") has just come off the road from France: on
+	// Silja Europa's car deck in Vanasadam, in through the stern door, right up in the bow, past where the Sadama gymkhana turns back
+	// (ship frame x STERN + 110), by the port wall, nose to the door; 13 m off the bow's bulkhead, or the chase camera stands in it. Floor: silja.js FLOOR (2.6).
+	{ id: 'groupc', ...onDeck( 27, - 5.5 ), y: 2.62, armour: false },
 ];
 export const SECRET_IDS = SPOTS.map( s => s.id );
 const SHOW = 160, HIDE = 220, TAKE = 8.5; // metres: put up the parked car, take it down, find it (to its middle)

@@ -2,7 +2,7 @@
 export const STOCK_PI = {
 	omega: 484,
 	golf2: 500,
-	vandura: 532,
+	vandura: 530,
 	golf4: 583,
 	batmobile: 651,
 	coupe: 675,
@@ -19,6 +19,7 @@ export const STOCK_PI = {
 	delta: 987,
 	stratos: 988,
 	m3e46: 1020,
+	rx7: 1036,
 	r34: 1057,
 	porsche: 1061,
 	supra: 1084,
@@ -31,8 +32,11 @@ export const STOCK_PI = {
 	i20: 1222,
 	quattro: 1260,
 	gryaris: 1286,
+	gt40: 1370,
 	pikes: 1445,
 	f40: 1467,
+	lmgt3: 1547,
+	groupc: 1878,
 	f108: 1894,
 	roadster: 2569,
 };

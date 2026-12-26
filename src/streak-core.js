@@ -3,7 +3,7 @@
 // milestone (never to nothing), and the days off are filled again. A car once opened stays open: `hi` is the furthest day ever reached.
 export const DAYS = 30, FREE = 2;
 // car: null = the model is not in the game yet. The step counts all the same: a player already past it has the car the day it is added here.
-export const MILES = [ { d: 3, car: 'm3e46' }, { d: 7, car: 'stratos' }, { d: 14, car: null }, { d: 21, car: null }, { d: 30, car: null } ];
+export const MILES = [ { d: 3, car: 'm3e46' }, { d: 7, car: 'stratos' }, { d: 14, car: 'rx7' }, { d: 21, car: 'lmgt3' }, { d: 30, car: 'gt40' } ];
 export const xpOf = d => MILES.some( m => m.d === d ) || d % 7 === 0 ? 300 : 100;
 export const streakDay = id => { const m = MILES.find( q => q.car === id ); return m ? m.d : 0; };
 const FMT = new Intl.DateTimeFormat( 'en-CA', { timeZone: 'Europe/Tallinn', year: 'numeric', month: '2-digit', day: '2-digit' } );

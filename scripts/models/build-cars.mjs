@@ -253,6 +253,23 @@ const CARS = [
 	{ id: 'm3e46', src: 'raw/tr-m3e46-prep.glb', wheelbase: 2.731, axle: [ 1.37, - 1.361 ], tris: 110000, err: 0.02,
 		wheelVol: /^tire-low$/, wheelKeep: /Calipers/, paint: [ 'Car_Paint_-_All_Colors' ], paintColor: [ 0.02, 0.12, 0.33 ], paintPBR: [ 0.45, 0.28 ],
 		matFix: { 'glass-simple': m => m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ), 'Glass_ext-tinted': m => m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ) } },
+	// "Mazda RX-7 FD" by Lexyc16 (made by himself in Blender, CC BY 4.0): untextured, low windows of black glass, four separate wheels
+	{ id: 'rx7', src: 'raw/tr-rx7.glb', wheelbase: 2.425, axle: [ 1.2, - 1.225 ], tris: 60000, wheelMat: /^Material\.01[145]$/,
+		paint: [ 'Material.007' ], paintColor: [ 0.62, 0.32, 0.01 ], paintPBR: [ 0.3, 0.3 ],
+		// the tyres' picture was the maker's lettering (Bridgestone Potenza): plain rubber; flat white rims: silver alloys
+		matFix: { 'Material.011': m => { m.setBaseColorTexture( null ); m.setBaseColorFactor( [ 0.022, 0.022, 0.024, 1 ] ); m.setMetallicFactor( 0 ); m.setRoughnessFactor( 0.9 ); }, 'Material.014': m => { m.setBaseColorFactor( [ 0.58, 0.59, 0.61, 1 ] ); m.setMetallicFactor( 0.85 ); m.setRoughnessFactor( 0.35 ); } } },
+	// "Race Car 01" by toddeppe (a GT3 car of no make, CC BY 4.0): the lettering goes first (livery/clean-lmgt3.py). Metres, nose at +z
+	{ id: 'lmgt3', src: 'raw/tr-lmgt3-clean.glb', bigTex: /^BODY$/, wheelbase: 2.525, axle: [ 1.32, - 1.205 ], tris: 170000, thin: { BODY: 50000, CHASSIS: 16000, INTERIOR: 24000, GLASS: 14000, WHEEL: 32000 }, sloppy: /INTERIOR|CHASSIS/, err: 0.02, paint: [],
+		wheel: n => /Tire_|Wheel_/.test( n ) && ! /Caliper/.test( n ) },
+	// "Ford GT40 MK II" by JEROLDINA (his own high-poly model, CC BY 4.0): 3.15 million triangles, nose at -x
+	{ id: 'gt40', src: 'raw/tr-gt40.glb', bigTex: /^Sketch-BODY$/, wheelbase: 2.413, axle: [ 1.3, - 1.113 ], tris: 200000,
+		thin: { 'Sketch-BODY': 80000, 'Sketch-INTERIOR': 18000, 'Sketch_-_ENGINE': 14000, 'Sketch-GLASS': 4000, 'Sketch-LIGHTS': 4000, 'Sketch-LIGHTSNOopacity': 4000, 'Sketch-REDLIGHTS': 3000, 'Sketch-WHEELS': 60000 }, sloppy: /ENGINE|INTERIOR|LIGHTS/,
+		matFix: { 'Sketch-GLASS': m => { m.setBaseColorTexture( null ); m.setBaseColorFactor( [ 0.04, 0.05, 0.05, 0.42 ] ); } }, err: 0.02, paint: [],
+		rot: [ 0, 0, - 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1 ], splitWheels: ( n, m ) => m === 'Sketch-WHEELS' },
+	// "Le Mans Race Car" by Naudaff3D (his own design after the prototypes of the 80s, CC BY 4.0): no pictures, nose at +x
+	{ id: 'groupc', src: 'raw/tr-lemans.glb', wheelbase: 2.7, axle: [ 1.45, - 1.25 ], tris: 200000, thin: { Tyre: 24000, Rims: 36000, Main_Color: 40000, Black: 20000 },
+		rot: [ 0, 0, 1, 0, 0, 1, 0, 0, - 1, 0, 0, 0, 0, 0, 0, 1 ], splitWheels: /^(Tyre|Rims)$/,
+		paint: [ 'Main_Color' ], paintColor: [ 0.5, 0.05, 0.01 ], paintPBR: [ 0.3, 0.28 ] },
 ];
 const ONLY = process.env.CARS ? process.env.CARS.split( ',' ) : null;
 
@@ -690,6 +707,29 @@ for ( const C of CARS ) {
 		prune(), dedup(), join( { keepNamed: true } ), weld(),
 		simplify( { simplifier: MeshoptSimplifier, ratio: 1, error: 0.0004 } ),
 	);
+	// C.thin { material: triangles }: a high-poly source thinned part by part, each material to its own share, before the budget sees it
+	if ( C.thin ) for ( const [ name, want ] of Object.entries( C.thin ) ) {
+
+		const l = root.listMeshes().flatMap( m => m.listPrimitives() ).filter( p => p.getIndices() && p.getMaterial()?.getName() === name ), all = l.reduce( ( a, p ) => a + p.getIndices().getCount() / 3, 0 );
+		if ( all <= want ) continue;
+		let got = 0;
+		for ( const p of l ) {
+
+			const idx = new Uint32Array( p.getIndices().getArray() ), pos = p.getAttribute( 'POSITION' ), n = pos.getCount(), P = new Float32Array( n * 3 ), v = [];
+			for ( let k = 0; k < n; k ++ ) { pos.getElement( k, v ); P.set( v, k * 3 ); }
+			const target = Math.max( 12, Math.floor( idx.length / 3 * want / all ) * 3 ), uv = p.getAttribute( 'TEXCOORD_0' ), nor = p.getAttribute( 'NORMAL' ), st = ( nor ? 3 : 0 ) + ( uv ? 2 : 0 ), A = new Float32Array( n * st ), w = [ ...( nor ? [ 0.3, 0.3, 0.3 ] : [] ), ...( uv ? [ 1, 1 ] : [] ) ];
+			for ( let k = 0; k < n; k ++ ) { let o = k * st; if ( nor ) { nor.getElement( k, v ); A.set( v, o ); o += 3; } if ( uv ) { uv.getElement( k, v ); A[ o ] = v[ 0 ]; A[ o + 1 ] = v[ 1 ]; } }
+			let out = MeshoptSimplifier.simplifyWithAttributes( idx, P, 3, A, st, w, null, target, 0.01 )[ 0 ];
+			// small loose parts (bolts, hoses) stop the simplifier early: drop the smallest pieces, then take what positions alone allow
+			if ( out.length > target * 1.2 ) out = MeshoptSimplifier.simplify( out, P, 3, target, 0.02, [ 'Prune' ] )[ 0 ];
+			if ( out.length > target * 1.4 && C.sloppy?.test( name ) ) out = MeshoptSimplifier.simplifySloppy( out, P, 3, null, target, 0.03 )[ 0 ];
+			p.setIndices( doc.createAccessor().setType( 'SCALAR' ).setArray( new Uint32Array( out ) ) ); compactPrimitive( p ); got += out.length / 3;
+
+		}
+		console.log( 'thin', name, Math.round( all ), '->', Math.round( got ) );
+
+	}
+
 	// bring the triangle count under the budget with an even ratio
 	let tris = countTris( doc );
 	

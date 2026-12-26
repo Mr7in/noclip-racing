@@ -403,5 +403,44 @@
   "cyl": 6,
   "source": "uses the zx engine (V6); the engine voice is its own",
   "like": "zx"
+ },
+ "rx7": {
+  "q": [
+   "mazda rx7",
+   "rotary engine",
+   "wankel"
+  ],
+  "cyl": 4,
+  "source": "uses the supra engine; the engine voice is its own",
+  "like": "supra"
+ },
+ "lmgt3": {
+  "q": [
+   "gt3 race car",
+   "v8 race car"
+  ],
+  "cyl": 8,
+  "source": "uses the f40 engine; the engine voice is its own",
+  "like": "f40"
+ },
+ "gt40": {
+  "q": [
+   "ford gt40",
+   "ford 427",
+   "v8 race car"
+  ],
+  "cyl": 8,
+  "source": "uses the cuda engine; the engine voice is its own",
+  "like": "cuda"
+ },
+ "groupc": {
+  "q": [
+   "mazda 787b",
+   "rotary race car",
+   "race car"
+  ],
+  "cyl": 8,
+  "source": "uses the f40 engine; the engine voice is its own",
+  "like": "f40"
  }
 }

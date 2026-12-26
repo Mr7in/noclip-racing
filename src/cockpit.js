@@ -24,6 +24,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 const EYE = {
 	f40: [ 0, - 0.02, 0.02 ],
 	gryaris: [ 0, - 0.04, 0 ],
+	gt40: [ 0, - 0.09, 0 ], // 102 cm high: the driver sits with the helmet against the roof
 	f108: [ 0, - 0.17, - 0.04 ], // an F1 driver lies low in the tub: only the helmet and the tops of the shoulders stand over its rim
 };
 

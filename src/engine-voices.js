@@ -36,7 +36,11 @@ const LAYOUT = {
 	v8cross: { order: [ 1, 5, 4, 8, 6, 3, 7, 2 ], banks: [ 0, 0, 0, 0, 1, 1, 1, 1 ] },
 	// Chrysler cross-plane V8 (426 Hemi): 1-8-4-3-6-5-7-2, odd cylinders on the left bank, even on the right. Each bank's
 	// pipe gets L R R L R L L R: two pulses in a row on one side, the American V8 burble
-	v8chrysler: { order: [ 1, 8, 4, 3, 6, 5, 7, 2 ], banks: [ 0, 1, 0, 1, 0, 1, 0, 1 ] }
+	v8chrysler: { order: [ 1, 8, 4, 3, 6, 5, 7, 2 ], banks: [ 0, 1, 0, 1, 0, 1, 0, 1 ] },
+	// Wankel: every rotor fires once a turn of the shaft, so two rotors beat like a four and four rotors like an eight, dead even
+	// and all alike (one pipe, no valves: the ports open at once, hence the hard short pulse in the voices)
+	rotor2: { order: [ 1, 2, 3, 4 ] },
+	rotor4: { order: [ 1, 2, 3, 4, 5, 6, 7, 8 ] }
 };
 
 const BASE = {
@@ -92,6 +96,16 @@ export const VOICES = {
 	m3e46: { bias: 0.14, layout: 'i6', seed: 54, intake: 0.6, intakeF: 620, intakeTone: 0.42, rasp: 0.34, lp0: 330, lpRpm: 145, pops: 0.28, gain: 1.02 },
 	// Ferrari's Dino 2.4 V6 with three twin-choke Webers just behind the driver's ears, two short open pipes: a hard bark, bangs on the lift
 	stratos: { bias: 0.14, layout: 'v6', seed: 246, pipes: TWO( 1.5, 1.6 ), res: [ [ 96, 1.4, 0.75 ], [ 230, 2, 0.5 ], [ 520, 2.6, 0.26 ], [ 1200, 3, 0.1 ] ], intake: 0.7, intakeF: 560, intakeTone: 0.45, rasp: 0.42, lp0: 400, lpRpm: 160, pops: 0.6, gain: 1.05 },
+	// 13B-REW: the rotary's brap at idle (rough, uneven burns), a hard buzzing drone above it, two small turbos in turn, flames on the lift
+	rx7: { bias: 0.08, layout: 'rotor2', seed: 13, turbo: true, roughIdle: 0.3, rough: 0.05, lope: 10, pulseDeg: 34, pulseMax: 0.003, rise: 0.06, pipes: [ { len: 2.3, fb: - 0.5, damp: 0.4 } ], res: [ [ 88, 1.4, 0.7 ], [ 240, 2, 0.5 ], [ 620, 2.6, 0.32 ], [ 1500, 3, 0.14 ] ],
+		tick: 0, rasp: 0.42, lp0: 420, lpRpm: 160, lpLoad: 950, whistle: 1.1, whF: 1.15, spool: 0.25, muffle: 160, bov: 1.1, bovType: 'vta', pops: 0.7, gain: 1.02 },
+	// a GT3 car's flat-plane V8: short open pipes, bangs on the lift
+	lmgt3: { bias: 0.1, layout: 'v8flat', seed: 52, pipes: TWO( 1.0, 1.05 ), res: [ [ 120, 1.4, 0.6 ], [ 320, 2, 0.5 ], [ 820, 2.5, 0.32 ], [ 2000, 3, 0.16 ] ], intake: 0.55, intakeF: 640, intakeTone: 0.4, rasp: 0.46, lp0: 460, lpRpm: 170, lpLoad: 1000, pops: 0.55, gain: 1.05 },
+	// Ford's 427 FE, seven litres, through the GT40's crossed-over headers (each pipe takes from both banks: even pulses, hence the flat-plane order): a deep even bellow
+	gt40: { bias: 0.18, layout: 'v8flat', seed: 427, pipes: TWO( 1.7, 1.8 ), res: [ [ 62, 1.3, 0.95 ], [ 145, 1.8, 0.6 ], [ 340, 2.3, 0.32 ], [ 900, 2.8, 0.12 ] ], intake: 0.6, intakeF: 420, intakeTone: 0.35, rasp: 0.36, lp0: 360, lpRpm: 170, lpLoad: 950, roughIdle: 0.14, pops: 0.5, gain: 1.08 },
+	// R26B, four rotors with peripheral ports and an open pipe: the loudest thing that ever raced at Le Mans, a scream with no bass under it
+	groupc: { bias: 0.05, layout: 'rotor4', seed: 787, roughIdle: 0.24, pulseDeg: 30, pulseMax: 0.0022, rise: 0.05, pipes: [ { len: 1.0, fb: - 0.5, damp: 0.35 } ], res: [ [ 170, 1.4, 0.55 ], [ 480, 2, 0.55 ], [ 1250, 2.4, 0.42 ], [ 2900, 2.6, 0.24 ] ],
+		tick: 0, intake: 0.6, intakeF: 760, intakeTone: 0.45, rasp: 0.55, lp0: 520, lpRpm: 190, lpLoad: 1200, pops: 0.7, gain: 1.1 },
 	m3e36: { bias: 0.14, layout: 'i6', seed: 50, intake: 0.45, intakeF: 560, intakeTone: 0.35, rasp: 0.2, lp0: 320, lpRpm: 130, pops: 0.22 },
 	evo190: { layout: 'i4', seed: 190, intake: 0.45, intakeF: 580, intakeTone: 0.35, rasp: 0.25, lp0: 330, lpRpm: 135, pops: 0.22 },
 	rs2: { layout: 'i5', seed: 2, turbo: true, whistle: 1.1, whF: 0.95, spool: 0.4, muffle: 200, bov: 1, bovType: 'vta', rasp: 0.15, pops: 0.22 },

@@ -232,6 +232,10 @@ The models in public/models were prepared with scripts/models/build-cars.mjs, bu
   (prepared with scripts/models/build-cars.mjs)
 - Drivable cars: "BMW M3 E46" by MMC Works (Márcio Meireles, CC BY 4.0), https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497
 - Drivable cars: "Lancia Stratos HF - Rally - Alitalia Livery" by James Slater (CC BY 4.0; sponsor marks removed), https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547
+- Drivable cars: "Mazda RX-7 FD" by Lexyc16 (CC BY 4.0), https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e
+- Drivable cars: "Race Car 01" by toddeppe (CC BY 4.0; tyre and race lettering removed), https://sketchfab.com/3d-models/race-car-01-7243b4952d4341ff96d2c5a9ff431238
+- Drivable cars: "Ford GT40 MK II" by JEROLDINA (CC BY 4.0; simplified), https://sketchfab.com/3d-models/ford-gt40-mk-ii-0be4262997c24714b377ea7144d251e4
+- Drivable cars: "Le Mans Race Car" by Naudaff3D (CC BY 4.0; repainted, simplified), https://sketchfab.com/3d-models/le-mans-race-car-95898a30f3544c0a93c60c1aecef154a
 - Drivable cars: "Opel Omega A 1986-1998" by szymonpasterczyk734 (CC BY 4.0), https://sketchfab.com/3d-models/opel-omega-a-1986-1998-5d4997cd8c804d7497a02367523710e5
   (scripts/models/build-cars.mjs)
 - Drivable car: "Saab 900 T16S Aero" by stefanvanderweele (3D Warehouse, General Model License), https://3dwarehouse.sketchup.com/model/u1d33fd56-0463-4fcd-be35-399ff7ea2a35/Saab-900-T16S-Aero

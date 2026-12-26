@@ -16,7 +16,7 @@ bring the player back every day; the 1.99 EUR pack opens these cars too.
   100 XP a day, 300 on every 7th day and on milestones. 30 days once per account; a new season is not built.
 - **The server counts** (`POST /api/streak`, table `streaks`, made on first use and in migrations/0025). `fresh: true` goes to one call only (tried with three
   at once): only that one gives XP and the card. The XP itself is the client's ledger, as every other XP. A hand reset (table `resets`) starts it over.
-- **A milestone with `car: null` is a surprise car**: days 14, 21, 30 wait for clean models. Put the id in `MILES` and everybody whose `hi` is past it has the car.
+- Cars: day 3 `m3e46`, 7 `stratos`, 14 `rx7`, 21 `lmgt3`, 30 `gt40`. `car: null` in `MILES` = a surprise car (drawn as ?); everybody whose `hi` is past it has the car the day it is put in.
 - Screen: `src/streak.js`. Strip `#hub-streak` = first row of Avaleht; card in `#signask`, once a day, only when the menu's home is open with nothing over it
   (after "press any key" and the sign-in's own welcome), never in a drive. Enter on a fresh menu still drives: the first-focus line in main.js skips the strip.
   A guest sees the strip and gets the sign-in card from it.
