@@ -10190,7 +10190,7 @@ function frame( now ) {
 	if ( started && ! inMenu && ! spawning && ! bench.on && ! wash.busy ) { rbuf.record( dt, vehicle, S.car, vehicle.throttle, rpSmoke ); replayWatch( dt ); } rpSmoke = 0;
 	const gy = world.ready ? world.ground( vehicle.pos.x, vehicle.pos.z, vehicle.pos.y ) : 0;
 	stage( 'live' );
-	{ const m = liveMe, rev = vehicle.gear === - 1; m.pos = vehicle.vpos; m.quat = vehicle.quat; m.speed = vehicle.speed; m.steer = vehicle.steer; m.rpm = vehicle.rpm;
+	{ const m = liveMe, rev = vehicle.gear === - 1; m.pos = vehicle.vpos; m.quat = vehicle.quat; m.vel = vehicle.vel; m.w = vehicle.angVel.y; m.speed = vehicle.speed; m.steer = vehicle.steer; m.rpm = vehicle.rpm;
 		m.brake = inMenu ? 0 : rev ? ctl.throttle : ctl.brake; m.reverse = ! inMenu && rev; m.nitro = NOS.on; m.run = !! game.run || bench.on;
 		m.car = S.car; m.pi = tunedPi( S.car ); m.paint = S.colors[ S.car ] || 0; m.look = lookNow( S.car ); m.lv = xp.level; m.playing = started && ! spawning && document.visibilityState !== 'hidden'; m.hideTags = inMenu || mapOpen || paused || !! photo || !! replay;
 		try { live.update( dt, m ); } catch ( e ) { if ( ! live.err ) { live.err = 1; console.warn( 'live', e ); track( 'error', 'live', String( e && e.message ).slice( 0, 80 ) ); } } }

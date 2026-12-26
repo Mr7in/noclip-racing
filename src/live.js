@@ -5,25 +5,22 @@ import { track } from './telemetry.js';
 import { buildCar, carModel, hasCarModel, carLod, buildStill, LOD_CARS, carColors } from './car.js';
 import { emblemOf, hasEmblem, onEmblem } from './avatar.js';
 import { staggerAdds } from './reveal.js';
+import { RoomClock, Remote, unwrap, sendHz, CLOSE } from './live-net.js';
 
 // Live city (multiplayer stage 2, Dec 2026): other drivers in Tallinn at the same time. The worker's rooms
-// (worker/live.js) pass on the states of the players within 800 m; this file sends our own state, keeps a short buffer of
-// everyone else's and draws them a little in the past, smoothly between the states that came.
+// (worker/live.js) pass on the states of the players within 800 m; this file sends our own state and draws everyone else where
+// they are now: the newest state run on by its age on the room's clock (src/live-net.js, 26 Dec 2026).
 // Martin's decisions (claude/multiplayer-skoop.md): only signed-in players are seen (a guest sees the others and is
-// unseen), no collisions (a car closer than 6 m and every car during a timed run is see-through), no chat.
+// unseen), no collisions (a car that sits inside ours and every car during a timed run is see-through), no chat.
 //
 // Drawing (60 FPS rule): the full model for the nearest FULL_MAX cars within FULL_R metres, a light copy (the parked
 // cars' LOD models, src/car.js buildStill) out to 800 m, past that only a dot on the maps. One model is built per frame.
 
-const FULL_R = 150, LITE_R = 800, TAG_R = 150, SEE_THROUGH_R = 6;
-const NEAR_FAST = 1000;           // someone within this many metres: we send 4 times a second, else every 5 s
-const HZ_NEAR = 4, HZ_SLOW = 2, HZ_ALONE = 0.2;
+const FULL_R = 150, LITE_R = 800, TAG_R = 150;
+const PING_MS = 2000;             // the room's clock is asked this often (three times in a row at the start)
 const DRIVE_R = 0.31;             // wheel radius for the spin of a remote car's wheels
 
-const _v = new THREE.Vector3(), _e = new THREE.Euler( 0, 0, 0, 'YXZ' ), _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
-
-// Catmull-Rom between p1 and p2 (smooth through four states)
-const cr = ( p0, p1, p2, p3, t ) => { const t2 = t * t, t3 = t2 * t; return 0.5 * ( 2 * p1 + ( p2 - p0 ) * t + ( 2 * p0 - 5 * p1 + 4 * p2 - p3 ) * t2 + ( 3 * p1 - p0 - 3 * p2 + p3 ) * t3 ); };
+const _v = new THREE.Vector3(), _e = new THREE.Euler( 0, 0, 0, 'YXZ' ), _q = new THREE.Quaternion();
 
 export class Live {
 
@@ -40,7 +37,8 @@ export class Live {
 		this.me = 0; this.vis = false; this.room = null; this.level = 0;
 		this.on = this.store.get( 'live', 1 ) !== 0;
 		this.sendT = 0; this.near = false; this.retryT = 0; this.retryN = 0; this.until = 0;
-		this.buf = new ArrayBuffer( 24 ); this.dv = new DataView( this.buf );
+		this.buf = new ArrayBuffer( 34 ); this.dv = new DataView( this.buf );
+		this.clock = new RoomClock(); this.pb = new DataView( new ArrayBuffer( 9 ) ); this.pingT = 0; this.pings = 0; this.closest = Infinity; this.crowd = 0;
 		this.lastCar = ''; this.lastPaint = null; this.jumped = false;
 		this.fullMax = this.isTouch ? 3 : 6;
 		this.pool = new Map();       // car|paint -> [ unused full models ]
@@ -84,7 +82,8 @@ export class Live {
 		ws.onopen = () => {
 
 			this.retryN = 0;
-			ws.send( JSON.stringify( { t: 'hi', tok: this.account.token || undefined, car: this.lastCar || undefined, paint: this.lastPaint ?? 0, lk: this.lastLook || '', lv: this.lv || 0, pi: this.lastPi || 0 } ) );
+			this.clock.reset(); this.pings = 0; this.ping( performance.now() );
+			ws.send( JSON.stringify( { t: 'hi', v: 2, tok: this.account.token || undefined, car: this.lastCar || undefined, paint: this.lastPaint ?? 0, lk: this.lastLook || '', lv: this.lv || 0, pi: this.lastPi || 0 } ) );
 
 		};
 
@@ -149,7 +148,9 @@ export class Live {
 		}
 
 		const v = new DataView( d ), type = v.getUint8( 0 );
-		if ( type === 2 && d.byteLength === 26 ) this.snap( v );
+		if ( type === 9 && d.byteLength === 36 ) this.snap( v );
+		else if ( type === 7 && d.byteLength === 17 ) this.clock.pong( v.getFloat64( 1, true ), performance.now(), v.getFloat64( 9, true ) );
+		else if ( type === 2 && d.byteLength === 26 ) this.snap( v, true ); // from a tab still on the version before 26 Dec 2026
 		else if ( type === 5 && d.byteLength === 34 ) { if ( this.onBall ) this.onBall( v ); }
 		else if ( type === 3 ) {
 
@@ -166,7 +167,7 @@ export class Live {
 
 		if ( ! p || ! p.id || p.id === this.me ) return;
 		let r = this.R.get( p.id );
-		if ( ! r ) { r = { id: p.id, S: [], obj: null, kind: null, x: NaN, y: 0, z: NaN, dist: Infinity }; this.R.set( p.id, r ); }
+		if ( ! r ) { r = { id: p.id, net: new Remote(), obj: null, kind: null, x: NaN, y: 0, z: NaN, dist: Infinity }; this.R.set( p.id, r ); }
 		r.u = p.u; r.car = p.car; r.paint = p.paint; r.lk = p.lk || ''; r.lv = p.lv || 0; r.pi = p.pi || 0;
 		this.tag( r );
 
@@ -182,40 +183,38 @@ export class Live {
 
 	}
 
-	// a state from the room
-	snap( v ) {
+	// asks the room what time it is
+	ping( now ) { this.pingT = now; this.pings ++; this.pb.setUint8( 0, 6 ); this.pb.setFloat64( 1, now, true ); try { this.ws.send( this.pb.buffer ); } catch { /* closing */ } }
 
-		const id = v.getUint16( 1, true ), r = this.R.get( id );
-		if ( ! r ) return; // not introduced yet (a guest's state never comes)
-		const raw = v.getUint16( 4, true ), now = performance.now(), flags = v.getUint8( 3 );
-		if ( r.raw === undefined ) { r.ms = 0; }
-		else {
+	// a state from the room (layout: the head of worker/live.js; byte k of the sender's state is at k + 2 here).
+	// old: the 26-byte one, with no velocity and the sender's own clock
+	snap( v, old ) {
 
-			const d = ( raw - r.raw + 65536 ) % 65536;
-			if ( d === 0 || d > 32768 ) return; // late or doubled
-			r.ms += d * 10;
+		const r = this.R.get( v.getUint16( 1, true ) );
+		if ( ! r || ! this.clock.ready ) return; // not introduced yet (a guest's state never comes)
+		const now = performance.now(), T = this.clock.now( now ), flags = v.getUint8( 3 );
+		const s = { flags, p: new THREE.Vector3( v.getFloat32( 6, true ), v.getFloat32( 10, true ), v.getFloat32( 14, true ) ), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: 0, t: 0 };
+		if ( old ) {
+
+			s.speed = v.getInt16( 22, true ) / 100; s.steer = v.getInt8( 24 ) / 200; s.t = T - 60;
+			_e.set( v.getInt8( 20 ) / 100, v.getInt16( 18, true ) / 1e4, v.getInt8( 21 ) / 100 ); s.q.setFromEuler( _e );
+			const o = r.net.s, dt = o ? ( s.t - o.t ) / 1000 : 0; if ( dt > 0.05 && dt < 1.5 ) s.v.copy( s.p ).sub( o.p ).divideScalar( dt );
+
+		} else {
+
+			s.t = Math.min( T, unwrap( v.getUint16( 4, true ), T ) );
+			_e.set( v.getInt16( 20, true ) / 1e4, v.getInt16( 18, true ) / 1e4, v.getInt16( 22, true ) / 1e4 ); s.q.setFromEuler( _e );
+			s.v.set( v.getInt16( 24, true ), v.getInt16( 26, true ), v.getInt16( 28, true ) ).divideScalar( 100 );
+			s.w = v.getInt16( 30, true ) / 1000; s.speed = v.getInt16( 32, true ) / 100; s.steer = v.getInt8( 34 ) / 200;
 
 		}
 
-		r.raw = raw;
-		const cand = now - r.ms;
-		// the clock offset: the earliest arrival, creeping up. 21 Dec 2026: 4 ms a packet took ~12 s to follow a phone's latency
-		// rising by 200 ms, and all that time the drawn time ran past the newest state (stand, then jump): now up to 20 ms a packet
-		r.off = r.off === undefined ? cand : Math.min( cand, r.off + Math.min( 20, Math.max( 4, ( cand - r.off ) * 0.15 ) ) );
-		const s = {
-			t: r.ms, flags,
-			// the room's packet is u8 2, u16 id, then our own state from its byte 1: so byte k of a state is at k + 2 here
-			x: v.getFloat32( 6, true ), y: v.getFloat32( 10, true ), z: v.getFloat32( 14, true ),
-			yaw: v.getInt16( 18, true ) / 1e4, pitch: v.getInt8( 20 ) / 100, roll: v.getInt8( 21 ) / 100,
-			speed: v.getInt16( 22, true ) / 100, steer: v.getInt8( 24 ) / 200, rpm: v.getUint8( 25 ) * 40,
-		};
-		if ( flags & 32 ) r.S.length = 0; // teleported: no gliding across the city
-		// the send interval: falls at once when they speed up (5 s alone -> 4 Hz near us), rises slowly
-		if ( r.S.length ) { const d = s.t - r.S[ r.S.length - 1 ].t; r.gap = r.gap === undefined ? d : d < r.gap ? r.gap * 0.4 + d * 0.6 : r.gap * 0.85 + d * 0.15; }
+		const was = r.net.s;
+		if ( ! r.net.push( s, T, !! ( flags & 32 ) ) ) return;
+		if ( was ) { const d = s.t - was.t; r.gap = r.gap === undefined ? d : d < r.gap ? r.gap * 0.4 + d * 0.6 : r.gap * 0.85 + d * 0.15; }
+		this.age = this.age === undefined ? T - s.t : this.age * 0.95 + ( T - s.t ) * 0.05; // how old a state is when it comes (telemetry)
 		// a state from someone means they are within 800 m of us: if we were sending every 5 s, answer now so they see us too
 		if ( ! this.near ) { this.near = true; this.sentAt = 0; }
-		r.S.push( s );
-		if ( r.S.length > 12 ) r.S.shift();
 		r.seen = now;
 
 	}
@@ -237,12 +236,20 @@ export class Live {
 
 			}
 
-			// how often: 4 Hz with someone near (2 Hz while the limit guard slows the city), else every five seconds
-			this.near = this.dotList.some( d => Math.abs( d.x - me.pos.x ) < NEAR_FAST && Math.abs( d.z - me.pos.z ) < NEAR_FAST ) || [ ...this.R.values() ].some( r => r.dist < NEAR_FAST || now - ( r.seen || 0 ) < 3000 );
-			const hz = this.near || this.teams ? ( this.level >= 1 ? HZ_SLOW : HZ_NEAR ) : HZ_ALONE;
-			// by the clock, not by frames (a slow frame rate must not slow the sending)
-			const since = ( now - ( this.sentAt || 0 ) ) / 1000;
-			if ( since >= 1 / hz || ( this.jumped && since >= 1 / HZ_NEAR ) ) { this.sentAt = now; this.send( me ); }
+			if ( now - this.pingT > ( this.pings < 4 ? 250 : PING_MS ) ) this.ping( now );
+			// one line a session on how the network does: the round trip to the room and the age of a state on arrival
+			if ( ! this.netSaid && this.age !== undefined && this.pings > 20 ) { this.netSaid = 1; track( 'live', 'net', Math.round( this.age ) + ' ms', Math.round( this.clock.rtt ) ); }
+
+			// how often: by the nearest other driver (src/live-net.js sendHz), a trickle of one in five seconds alone
+			let d = Infinity, crowd = 0;
+			for ( const r of this.R.values() ) { if ( r.dist < d ) d = r.dist; if ( r.dist < CLOSE ) crowd ++; if ( now - ( r.seen || - 1e9 ) < 3000 ) d = Math.min( d, 800 ); }
+			for ( const q of this.dotList ) d = Math.min( d, Math.hypot( q.x - me.pos.x, q.z - me.pos.z ) );
+			this.near = d < 1000;
+			const still = me.vel.lengthSq() < 0.01 && Math.abs( me.w ) < 0.02 && ! me.smoke;
+			const gap = 1000 / ( this.teams ? Math.max( 10, sendHz( 0, crowd, this.level, false ) ) : sendHz( d, crowd, this.level, still ) );
+			// by the clock, not by frames (a slow frame rate must not slow the sending); 4 ms early is this frame, not the next
+			const since = now - ( this.sentAt || 0 );
+			if ( this.clock.ready && ( since >= gap - 4 || ( this.jumped && since >= 100 ) ) ) { this.sentAt = since < gap * 2 ? this.sentAt + gap : now; if ( this.sentAt > now ) this.sentAt = now; this.send( me, now ); }
 
 		} else { this.lastCar = me.car; this.lastPaint = me.paint; this.lastLook = me.look || ''; this.lv = me.lv; this.lastPi = me.pi; }
 
@@ -253,7 +260,7 @@ export class Live {
 	// the map or a respawn moved us: the next state says so (the room lets the jump through, the others do not glide)
 	teleported() { this.jumped = true; }
 
-	send( me ) {
+	send( me, now ) {
 
 		const v = this.dv;
 		_e.setFromQuaternion( me.quat, 'YXZ' );
@@ -261,56 +268,42 @@ export class Live {
 		if ( me.brake > 0.1 ) f |= 1; if ( me.reverse ) f |= 2; if ( me.smoke ) f |= 4; if ( me.nitro > 0.05 ) f |= 8;
 		if ( this.jumped ) f |= 32; if ( me.run ) f |= 64;
 		this.jumped = false;
-		const c = ( x, a ) => Math.max( - a, Math.min( a, Math.round( x ) ) );
-		v.setUint8( 0, 1 ); v.setUint8( 1, f ); v.setUint16( 2, Math.floor( performance.now() / 10 ) & 0xffff, true );
+		const c = ( x, a ) => Math.max( - a, Math.min( a, Math.round( x ) ) ), i16 = ( at, x ) => v.setInt16( at, c( x, 32767 ), true );
+		v.setUint8( 0, 8 ); v.setUint8( 1, f ); v.setUint16( 2, Math.round( this.clock.now( now ) ) % 65536, true );
 		v.setFloat32( 4, me.pos.x, true ); v.setFloat32( 8, me.pos.y, true ); v.setFloat32( 12, me.pos.z, true );
-		v.setInt16( 16, c( _e.y * 1e4, 32767 ), true ); v.setInt8( 18, c( _e.x * 100, 127 ) ); v.setInt8( 19, c( _e.z * 100, 127 ) );
-		v.setInt16( 20, c( me.speed * 100, 32767 ), true ); v.setInt8( 22, c( me.steer * 200, 127 ) ); v.setUint8( 23, Math.max( 0, Math.min( 255, Math.round( me.rpm / 40 ) ) ) );
+		i16( 16, _e.y * 1e4 ); i16( 18, _e.x * 1e4 ); i16( 20, _e.z * 1e4 );
+		i16( 22, me.vel.x * 100 ); i16( 24, me.vel.y * 100 ); i16( 26, me.vel.z * 100 ); i16( 28, me.w * 1000 );
+		i16( 30, me.speed * 100 ); v.setInt8( 32, c( me.steer * 200, 127 ) ); v.setUint8( 33, Math.max( 0, Math.min( 255, Math.round( me.rpm / 40 ) ) ) );
 		try { this.ws.send( this.buf ); } catch { /* closing */ }
 
 	}
 
-	// where a remote car is now: a little in the past (one send interval and a margin), between the states that came
-	pose( r, now ) {
+	// where a remote car is now (src/live-net.js Remote)
+	pose( r, T, dt ) {
 
-		const S = r.S;
-		if ( ! S.length ) return false;
-		// the delay follows its target at most 25 % faster or slower than real time, so a change of send rate never jumps the car
-		const want = Math.max( 300, ( r.gap || 250 ) * 1.15 + 60 ), fdt = r.poseAt ? Math.min( 100, now - r.poseAt ) : 0;
-		r.poseAt = now;
-		r.del = r.del === undefined ? want : r.del + Math.max( - fdt * 0.25, Math.min( fdt * 0.25, want - r.del ) );
-		const T = now - r.off - r.del;
-		let i = S.length - 1;
-		while ( i > 0 && S[ i - 1 ].t > T ) i --;
-		// i: the first state after T (or the last one)
-		const b = S[ i ];
-		if ( T >= b.t || i === 0 || b.t - S[ i - 1 ].t > 2000 ) {
-
-			// past the newest state: run on along its speed, easing out over 0.8 s, then stand
-			const over = Math.max( 0, ( T - b.t ) / 1000 ), ex = ( over < 0.8 ? over - over * over / 1.6 : 0.4 ) * ( i === S.length - 1 ? 1 : 0 ), a = S[ i - 1 ];
-			const dt = a ? ( b.t - a.t ) / 1000 : 0, ok = a && dt > 0.05 && dt < 1.5;
-			r.x = b.x + ( ok ? ( b.x - a.x ) / dt * ex : 0 ); r.y = b.y; r.z = b.z + ( ok ? ( b.z - a.z ) / dt * ex : 0 );
-			r.sp = b.speed; r.st = b.steer;
-			_e.set( b.pitch, b.yaw, b.roll ); r.q = ( r.q || new THREE.Quaternion() ).setFromEuler( _e );
-			r.s = b;
-			return true;
-
-		}
-
-		const a = S[ i - 1 ], a0 = S[ i - 2 ] || a, b1 = S[ i + 1 ] || b, k = ( T - a.t ) / Math.max( 1, b.t - a.t );
-		r.x = cr( a0.x, a.x, b.x, b1.x, k ); r.y = cr( a0.y, a.y, b.y, b1.y, k ); r.z = cr( a0.z, a.z, b.z, b1.z, k );
-		_e.set( a.pitch, a.yaw, a.roll ); _qa.setFromEuler( _e );
-		_e.set( b.pitch, b.yaw, b.roll ); _qb.setFromEuler( _e );
-		r.q = ( r.q || new THREE.Quaternion() ).slerpQuaternions( _qa, _qb, k );
-		r.s = k < 0.5 ? a : b;
-		r.sp = a.speed + ( b.speed - a.speed ) * k; r.st = a.steer + ( b.steer - a.steer ) * k;
+		const n = r.net;
+		if ( ! this.clock.ready || ! n.pose( T, dt ) ) return false;
+		const s = n.s;
+		r.x = n.p.x; r.y = n.p.y; r.z = n.p.z; r.q = n.q; r.s = s;
+		const k = 1 - Math.exp( - 14 * dt );
+		r.sp = ( r.sp ?? s.speed ) + ( s.speed - ( r.sp ?? s.speed ) ) * k; r.st = ( r.st ?? s.steer ) + ( s.steer - ( r.st ?? s.steer ) ) * k;
 		return true;
+
+	}
+
+	// does this car sit inside ours? (side by side and nose to tail stay solid; a little more room to turn solid again)
+	inside( r, me, was ) {
+
+		if ( r.dist > 6 ) return false;
+		_v.set( r.x - me.pos.x, r.y - me.pos.y, r.z - me.pos.z ).applyQuaternion( _q.copy( me.quat ).invert() );
+		const m = was ? 0.25 : 0;
+		return Math.abs( _v.x ) < 1.6 + m && Math.abs( _v.z ) < 4 + m && Math.abs( _v.y ) < 2;
 
 	}
 
 	draw( dt, now, me ) {
 
-		const list = [];
+		const list = [], T = this.clock.ready ? this.clock.now( now ) : 0;
 		for ( const r of this.R.values() ) {
 
 			// gone quiet (Martin, 21 Dec 2026: a driver long gone still stood at an old place). The room only passes on states within
@@ -318,8 +311,8 @@ export class Live {
 			// most the 20 s of old), or at once when the map dots put them 60 m from where we draw them.
 			const quiet = now - ( r.seen || 0 ), dot = this.dotOf( r.id );
 			const stale = quiet > Math.min( 20000, Math.max( 2000, ( r.gap || 250 ) * 2.5 + 500 ) ) || ( dot && quiet > 1000 && this.dotsAt > r.seen && Math.hypot( dot.x - r.x, dot.z - r.z ) > 60 );
-			if ( stale && r.S.length ) { r.S.length = 0; r.raw = undefined; r.off = undefined; r.gap = undefined; r.del = undefined; } // a fresh start when they come back
-			if ( ! r.u || stale || ! this.pose( r, now ) ) { r.dist = Infinity; if ( r.obj ) this.drop( r ); this.placeTag( r, false ); continue; }
+			if ( stale && r.net.s ) { r.net.reset(); r.gap = undefined; r.sp = undefined; r.st = undefined; } // a fresh start when they come back
+			if ( ! r.u || stale || ! this.pose( r, T, Math.min( 0.25, dt ) ) ) { r.dist = Infinity; if ( r.obj ) this.drop( r ); this.placeTag( r, false ); continue; }
 			r.dist = Math.hypot( r.x - me.pos.x, r.z - me.pos.z );
 			list.push( r );
 
@@ -363,8 +356,8 @@ export class Live {
 
 			}
 
-			// see-through: during our own timed run (Martin) and up close, where the cars would sit inside each other
-			this.seeThrough( o, !! me.run || r.dist < SEE_THROUGH_R );
+			// see-through: during our own timed run (Martin) and where the cars would sit inside each other
+			this.seeThrough( o, !! me.run || this.inside( r, me, o.ghost ) );
 			this.placeTag( r, r.dist < TAG_R && r.dist > 9 && ! me.hideTags );
 
 		}

@@ -39,7 +39,7 @@
 import { step as streakStep, dayOf as streakDayOf } from '../src/streak-core.js';
 import { sendMail } from './email.js';
 import { fuelPrices, refreshFuel } from './fuel.js';
-import { LiveLobby, LiveRoom, CAP } from './live.js';
+import { LiveLobby, LiveRoom, CAP, lobbyOf, roomOf } from './live.js';
 import { STOCK_PI } from '../src/pi-data.js';
 import { stockPi, classRange, classOf } from '../src/pi.js';
 export { LiveLobby, LiveRoom };
@@ -787,11 +787,11 @@ const routes = {
 		const url = new URL( request.url ), o = request.headers.get( 'Origin' );
 		if ( o && o !== url.origin && ! /^https?:\/\/localhost(:\d+)?$/.test( o ) ) throw new ApiError( 'bad_request', 403 );
 		await rateLimit( env, 'live:' + ip, 40, 600000 );
-		const lobby = env.LOBBY.get( env.LOBBY.idFromName( 'lobby' ) );
+		const lobby = lobbyOf( env );
 		const P = await lobby.pick( url.searchParams.get( 'room' ) );
 		if ( P.paused ) return json( { code: 'live_paused', until: P.until }, 503 );
 		const to = new URL( url ); to.pathname = '/room'; to.search = '?room=' + P.room;
-		return env.ROOM.get( env.ROOM.idFromName( P.room ) ).fetch( new Request( to, request ) );
+		return roomOf( env, P.room ).fetch( new Request( to, request ) );
 
 	},
 
@@ -801,7 +801,7 @@ const routes = {
 		if ( ! env.LOBBY ) return json( { n: 0, off: true } );
 		const url = new URL( request.url ), ck = new Request( url.origin + '/api/live/count' ), hit = await caches.default.match( ck );
 		if ( hit ) return hit;
-		const r = await env.LOBBY.get( env.LOBBY.idFromName( 'lobby' ) ).count();
+		const r = await lobbyOf( env ).count();
 		const res = new Response( JSON.stringify( { n: r.n, rooms: r.rooms, level: r.level, until: r.until } ), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=20' } } );
 		ctx.waitUntil( caches.default.put( ck, res.clone() ) );
 		return res;
@@ -815,10 +815,10 @@ const routes = {
 		if ( ! env.LOBBY || ! env.ROOM ) return json( { n: 0, players: [], off: true } );
 		const url = new URL( request.url ), ck = new Request( url.origin + '/api/live/who' ), hit = await caches.default.match( ck );
 		if ( hit ) return hit;
-		const L = await env.LOBBY.get( env.LOBBY.idFromName( 'lobby' ) ).roomNames();
+		const L = await lobbyOf( env ).roomNames();
 		// rooms (15 Dec 2026, the Live linn page lists them): each room's head count and its signed-in drivers
 		const names = ( L.rooms || [] ).slice( 0, 20 );
-		const lists = await Promise.all( names.map( r => env.ROOM.get( env.ROOM.idFromName( r ) ).roster().catch( () => null ) ) );
+		const lists = await Promise.all( names.map( r => roomOf( env, r ).roster().catch( () => null ) ) );
 		const rooms = names.map( ( id, i ) => { const R = lists[ i ], P = Array.isArray( R ) ? R : R ? R.players : []; return { id, n: R && ! Array.isArray( R ) ? R.n : P.length, cap: CAP, players: P.map( p => ( { ...p, room: id } ) ) }; } );
 		const players = rooms.flatMap( r => r.players ).slice( 0, 300 );
 		const res = new Response( JSON.stringify( { n: players.length, level: L.level, until: L.until, players, rooms } ), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=15' } } );
