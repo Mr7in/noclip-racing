@@ -429,7 +429,7 @@ export class Bussipark {
 		const flat = D === COURSE ? this.y0( ...w( WASH.len / 2, 10 ) ) : 0;
 		const V = buildVigur( { path: C, y0: ( x, z ) => inWash( x, z ) ? flat + 0.04 : y0( x, z ), yAt: ( x, z ) => inWash( x, z ) ? flat + 0.04 : hY( x, z ),
 			open: true, stop: { x: C[ n - 1 ][ 0 ], z: C[ n - 1 ][ 1 ], yaw: Math.atan2( C[ n - 1 ][ 0 ] - C[ n - 2 ][ 0 ], C[ n - 1 ][ 1 ] - C[ n - 2 ][ 1 ] ) },
-			kickers: K,
+			kickers: K, ink: D.ink, pillars: D.pillars, // (26 Dec 2026: the trolley depot's post was never passed on, its circle went round nothing)
 			labels: [ { text: 'START', x: C[ 2 ][ 0 ], z: C[ 2 ][ 1 ], dx: C[ 3 ][ 0 ] - C[ 2 ][ 0 ], dz: C[ 3 ][ 1 ] - C[ 2 ][ 1 ] }, ...this.words( D, K, word, toe ) ] } );
 		this.group.add( V.group );
 		this.posts.push( ...V.posts );
@@ -449,7 +449,7 @@ export class Bussipark {
 
 			const p = C[ i ], q = C[ Math.max( 0, i - 1 ) ], r = C[ Math.min( n - 1, i + 1 ) ], L = Math.hypot( r[ 0 ] - q[ 0 ], r[ 1 ] - q[ 1 ] ) || 1;
 			const x = p[ 0 ] + ( r[ 1 ] - q[ 1 ] ) / L * hwG * sd, z = p[ 1 ] - ( r[ 0 ] - q[ 0 ] ) / L * hwG * sd;
-			if ( inWash( x, z ) || busNear( x, z, 9 ) || lineNear( x, z, hwG - 0.5, i ) || kickAt( K, x, z ) !== null || K.some( k => Math.hypot( k.x - x, k.z - z ) < 30 ) ) continue;
+			if ( D.noCone && D.noCone( x, z ) || inWash( x, z ) || busNear( x, z, 9 ) || lineNear( x, z, hwG - 0.5, i ) || kickAt( K, x, z ) !== null || K.some( k => Math.hypot( k.x - x, k.z - z ) < 30 ) ) continue;
 			if ( spots.some( s => ( s[ 0 ] - x ) ** 2 + ( s[ 1 ] - z ) ** 2 < 36 ) ) continue;
 			const hit = this.world.closest( new THREE.Vector3( x, hY( x, z ) + 0.5, z ), 1.2 ); // not inside a canopy post, a wall or the map's own things
 			if ( hit ) continue;

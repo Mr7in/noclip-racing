@@ -71,7 +71,7 @@ export class Screen {
 	// metres driven on a surface (dirt.js add)
 	add( metres, surf ) {
 
-		const d = metres / ( FULL[ surf ] || 14000 ), soft = surf !== 1 && surf !== 2 && surf !== 4;
+		const d = metres / ( FULL[ surf ] || 14000 ), soft = surf !== 1 && surf !== 2 && surf !== 4 && surf !== 15;
 		this.a = c01( this.a + d ); if ( this.dir ) this.b = c01( this.b + d ); else this.b = this.a;
 		this.out = Math.min( 1, Math.max( this.out, Math.min( soft ? 0.7 : 0.3, this.out + d * 0.35 ) ) );
 

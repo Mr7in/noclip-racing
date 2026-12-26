@@ -22,6 +22,7 @@ export class ShopCard {
 	get fresh() { return performance.now() - this.t0 < 700; }
 
 	// o: { label, title, note, parts: [ { id, icon, name, fx, sub } ], rows: [ { icon, name, sub, a, b } ], rowsTitle, rowsNote, visits: [ a, b, label ],
+	//      (visits, garage: may be left out; ask: a plain question with two answers, no parts: the slippery tracks' studs)
 	//      pi( ids ) -> element, go( n ) -> the first button's words, no, garage, onGo( ids ), onNo(), onGarage() }
 	show( o ) {
 
@@ -29,11 +30,11 @@ export class ShopCard {
 		this.el.innerHTML = `<div class="sc-card">
 			<div class="sc-head"><span class="ui-label">${ esc( o.label ) }</span><h3 id="sc-h">${ esc( o.title ) }</h3>${ o.note ? `<p>${ esc( o.note ) }</p>` : '' }</div>
 			<div class="sc-body">
-				<div class="sc-prog"><div class="sc-line"><span>${ esc( o.visits[ 2 ] ) }</span><b>${ o.visits[ 0 ] }/${ o.visits[ 1 ] }</b></div>${ bar( o.visits[ 0 ], o.visits[ 1 ] ) }</div>
+				${ o.visits ? `<div class="sc-prog"><div class="sc-line"><span>${ esc( o.visits[ 2 ] ) }</span><b>${ o.visits[ 0 ] }/${ o.visits[ 1 ] }</b></div>${ bar( o.visits[ 0 ], o.visits[ 1 ] ) }</div>` : '' }
 				${ o.parts.length ? `<div class="sc-parts n${ Math.min( 3, o.parts.length ) }">${ o.parts.map( p => `<button type="button" class="sc-part nav" data-p="${ p.id }" aria-pressed="true">${ p.icon }<b>${ esc( p.name ) }</b><small>${ esc( p.fx ) }</small>${ p.sub ? `<em>${ esc( p.sub ) }</em>` : '' }</button>` ).join( '' ) }</div><div class="sc-pi"></div>` : '' }
 				${ o.rows.length ? `<div class="sc-next"><span class="ui-label">${ esc( o.rowsTitle ) }</span><span>${ esc( o.rowsNote ) }</span></div><div class="sc-rows">${ o.rows.map( r => `<div class="sc-row">${ r.icon }<div><div class="sc-line"><b>${ esc( r.name ) }</b><span>${ esc( r.sub ) }</span></div>${ bar( r.a, r.b ) }</div></div>` ).join( '' ) }</div>` : '' }
 			</div>
-			<div class="sc-acts"><button type="button" class="ui-btn primary nav" data-a="go"></button>${ o.parts.length ? `<button type="button" class="ui-btn nav" data-a="no">${ esc( o.no ) }</button>` : '' }<button type="button" class="ui-btn nav" data-a="garage">${ esc( o.garage ) }</button></div>
+			<div class="sc-acts"><button type="button" class="ui-btn primary nav" data-a="go"></button>${ o.parts.length || o.ask ? `<button type="button" class="ui-btn nav" data-a="no">${ esc( o.no ) }</button>` : '' }${ o.garage ? `<button type="button" class="ui-btn nav" data-a="garage">${ esc( o.garage ) }</button>` : '' }</div>
 		</div>`;
 		for ( const b of this.el.querySelectorAll( '.sc-part' ) ) b.onclick = () => { const id = b.dataset.p, on = ! this.picked.has( id ); on ? this.picked.add( id ) : this.picked.delete( id ); b.setAttribute( 'aria-pressed', on ); this.sync(); };
 		const act = ( a, f ) => { const b = this.el.querySelector( `[data-a=${ a }]` ); if ( b ) b.onclick = () => { if ( ! this.fresh ) f(); }; };

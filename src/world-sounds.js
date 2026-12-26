@@ -10,8 +10,9 @@
 //   debris    deb plaster and stone, jnk loose metal: what falls after a hard hit
 // The audio engine (main.js `audio`) owns the context, the takes (vary: never the same twice) and the looped slots (slotRun).
 
-// world.surface: 0 grass, 1 asphalt, 2 paving, 3 gravel road, 4 setts, 5 sand or earth road, 6 grass track, 7 hard ground
+// world.surface: 0 grass, 1 asphalt, 2 paving, 3 gravel road, 4 setts, 5 sand or earth road, 6 grass track, 7 hard ground, 15 ice
 export const KIND = [ 'grass', 'asphalt', 'asphalt', 'gravel', 'setts', 'earth', 'grass', 'earth' ];
+KIND[ 15 ] = 'asphalt'; // ice: a quiet, smooth roll
 // each family: its takes, its level at full speed, the speed (m/s) it is full at, how fast it comes in (exponent), low-pass standing / fast
 export const ROLL = {
 	asphalt: { g: 'ras', v: 0.42, full: 38, e: 1.3, lp: [ 900, 5200 ] },
