@@ -98,6 +98,7 @@ import { STOPS, stopAt } from './stops-rules.js';
 import { trainTime, trainAt, trip } from './railrace.js';
 import { Linda } from './linda.js';
 import { T1Show } from './t1-show.js';
+import { Mural } from './mural.js';
 import { GroundPaint } from './ground-paint.js';
 import { hookPlatforms } from './platforms.js';
 import { noPark } from './nopark.js';
@@ -984,7 +985,7 @@ const kopli = new Kopli( world, scene ); // the tip of the Kopli peninsula: the 
 kopli.vehicle = vehicle;
 hookPlatforms( world ); // Balti jaam's platforms (src/platforms.js)
 const groundPaint = new GroundPaint( world, scene ); // Lennusadam's rings, Rannamäe tee's walkers' half (src/ground-paint.js)
-const fleet = new Fleet( world, scene ), linda = new Linda( world, scene ), t1show = new T1Show( world, scene ), railway = new Railway( world, scene, fleet ), stops = new Stops( world, scene ), crossings = new Crossings( world, scene, railway ); let stopWas = - 1; // the main lines and the running trains (src/railway.js); the parked trolleys, Elron's trains, Lux Express coaches (src/fleet.js)
+const fleet = new Fleet( world, scene ), linda = new Linda( world, scene ), t1show = new T1Show( world, scene ), mural = new Mural( scene, renderer ), railway = new Railway( world, scene, fleet ), stops = new Stops( world, scene ), crossings = new Crossings( world, scene, railway ); let stopWas = - 1; // the main lines and the running trains (src/railway.js); the parked trolleys, Elron's trains, Lux Express coaches (src/fleet.js)
 const cargoShips = new CargoShips( world, scene ); // cargo ships at the quays of Kopli, Muuga and Paldiski (src/ships.js)
 const marinas = new Marinas( world, scene, () => TIERS[ S.detail ].id < 3 ); // pontoons, moored boats and flags in the small harbours (src/marinas.js)
 tabasalu.vehicle = vehicle; for ( const k of KARTS ) k.vehicle = vehicle;
@@ -10101,7 +10102,7 @@ function frame( now ) {
 		vanasadam.update( dt, at.x, at.z );
 		bussipark.update( dt, at.x, at.z ); trollipark.update( dt, at.x, at.z );
 		kristiine.update( dt, at.x, at.z );
-		kopli.update( dt, at.x, at.z ); cargoShips.update( at.x, at.z ); marinas.update( at.x, at.z ); fleet.update( at.x, at.z ); linda.update( at.x, at.z ); t1show.update( at.x, at.z ); stops.update( at.x, at.z ); crossings.audio = audio; crossings.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); railway.audio = audio; if ( ! inMenu && ! spawning && vehicle.onGround !== false ) { const q = stopAt( vehicle.pos.x, vehicle.pos.z ); if ( q !== stopWas ) { stopWas = q; if ( q >= 0 ) achEv( 'rail', { what: 'stop', n: STOPS[ q ].n } ); } } railway.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); groundPaint.update( at.x, at.z, ! spawning );
+		kopli.update( dt, at.x, at.z ); cargoShips.update( at.x, at.z ); marinas.update( at.x, at.z ); fleet.update( at.x, at.z ); linda.update( at.x, at.z ); t1show.update( at.x, at.z ); mural.update( at.x, at.z ); stops.update( at.x, at.z ); crossings.audio = audio; crossings.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); railway.audio = audio; if ( ! inMenu && ! spawning && vehicle.onGround !== false ) { const q = stopAt( vehicle.pos.x, vehicle.pos.z ); if ( q !== stopWas ) { stopWas = q; if ( q >= 0 ) achEv( 'rail', { what: 'stop', n: STOPS[ q ].n } ); } } railway.update( dt, at.x, at.z, vehicle, spawning || inMenu || paused ); groundPaint.update( at.x, at.z, ! spawning );
 		ulemisteLot.update( at.x, at.z );
 		cityCars.update( at.x, at.z );
 		secrets.update( dt, at.x, vehicle.pos.y, at.z, S.car, ! game.run );
@@ -10288,7 +10289,7 @@ if ( VR_ASK ) import( './vr.js' ).then( m => {
 	window.__game.vr = vr;
 
 } );
-if ( import.meta.env.DEV ) window.__tr = { get vanaka() { return vanaka; }, kiik, nommeHill, nommeTurg, railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
+if ( import.meta.env.DEV ) window.__tr = { get vanaka() { return vanaka; }, mural, kiik, nommeHill, nommeTurg, railway, stops, crossings, linda, t1show, idleTrace, texBytes, get carWarm() { return carWarm; }, get depthWarmObj() { return depthWarm; }, warmScene: () => warmUp( scene ), get loading() { return ( window.__game.loadBudget ? 'L' : '' ) + ( spawning ? 'S' : '' ) + ( city.show ? 'C' : '' ) + ( inMenu ? 'M' : '' ); }, pinTier: v => { S.gfx = v; governor.cap = 0; governor.trial = null; setTier( v, 'hand' ); }, openBench, benchStart, shadowCache, sun, get bench() { return bench; }, get scene() { return scene; }, get renderer() { return renderer; }, idleSteps, rbuf, signs, zooTrain, trollipark, speedway, zooAct, get replay() { return replay; }, get filmer() { return filmer; }, nav, karts: KARTS, football, maarjamae, harjumagi, vabaduse, skijump, stuntpark, quarryWorks, concert, game, vehicle, airport, vanasadam, bussipark, kristiine, kopli, cargoShips, malls, harbour, structures, ulemisteLot, cityCars, tabasalu, oismaeKart, raceway, tickKnock, world, startGame, camera, S };
 boot();
 
 // test hooks
