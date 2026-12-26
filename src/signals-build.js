@@ -92,6 +92,20 @@ class Build {
 		} );
 
 	}
+	// a pedestrians' light: two small lamps, red over green (red also while the green has stopped blinking: kind 4)
+	walk( a, y, d, g ) {
+
+		this.box( a, y, d + 0.09, 0.27, 0.6, 0.16, BLACK );
+		const r = 0.1, z = d + 0.175;
+		for ( const [ face, kind, col, cy ] of [ [ 'pR', 4, LAMP[ 0 ][ 1 ], y + 0.145 ], [ 'pG', 3, LAMP[ 2 ][ 1 ], y - 0.145 ] ] ) {
+
+			const q = this.uvOf( face ), t = 0.13, w = 0.115;
+			this.quad( [ [ a - r, cy - r, z ], [ a + r, cy - r, z ], [ a + r, cy + r, z ], [ a - r, cy + r, z ] ], [ 0, 0, 1 ], col, [ [ q.u0, q.v0 ], [ q.u1, q.v0 ], [ q.u1, q.v1 ], [ q.u0, q.v1 ] ], [ kind, g[ 0 ], g[ 1 ] ] );
+			const Q = [ [ a - w, cy + w, z ], [ a + w, cy + w, z ], [ a + w, cy + w, z + t ], [ a - w, cy + w, z + t ] ]; this.quad( Q, [ 0, 1, 0 ], BLACK ); this.quad( [ Q[ 3 ], Q[ 2 ], Q[ 1 ], Q[ 0 ] ], [ 0, - 1, 0 ], BLACK );
+
+		}
+
+	}
 	geometry() {
 
 		const g = new THREE.BufferGeometry(), f = ( a, n, T = Float32Array ) => new THREE.BufferAttribute( new T( a ), n );
@@ -149,6 +163,13 @@ function build( j, ground, B, posts ) {
 
 			} else { B.bar( [ 0, - 0.5, 0 ], [ 0, H, 0 ], r * 1.15, r, GALV, beam ? 9 : 7 ); if ( beam ) B.bar( [ 0, - 0.3, 0 ], [ 0, 0.22, 0 ], 0.21, 0.21, DARK, 9 ); }
 			for ( const [ k, a, list ] of G.on || [] ) if ( k === i ) stack( list, a, r );
+			// heads that look another way: [ post, turn (-1 the driver's left, 1 his right, 2 away from him, 0 at him), 'ped:<group>' or 'sig:<lens>:<group>', height of its middle, aside ]
+			for ( const [ k, turn, it, y, aside = 0 ] of G.side || [] ) if ( k === i ) {
+
+				const w = turn < 0 ? [ - u[ 1 ], u[ 0 ] ] : turn === 1 ? [ u[ 1 ], - u[ 0 ] ] : turn === 2 ? [ - u[ 0 ], - u[ 1 ] ] : u, [ kind, lens, g ] = it.split( ':' );
+				B.at( [ q[ 0 ], Y[ i ], q[ 1 ] ], w, front( w ) ); if ( kind === 'ped' ) B.walk( aside, y, r, green( lens ) ); else B.light( aside, y, r, lens, green( g ) );
+
+			}
 			mine.push( { x: q[ 0 ], z: q[ 1 ], y: Y[ i ], h: H, r: beam ? r + 0.06 : 0.09, bare: !! G.bare, ...TOUGH[ ! beam ? 'pole' : Q.filter( v => v[ 2 ] !== 0 ).length > 1 ? 'portal' : 'mast' ] } );
 
 		} );

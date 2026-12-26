@@ -14,6 +14,7 @@ for ( const j of ALL ) {
 
 		if ( ! /^\d{10,}$/.test( G.src || '' ) || ! /^20\d\d-\d\d$/.test( G.at || '' ) ) bad.push( `${ j.name }: a gantry at ${ G.posts[ 0 ] } without its photo` );
 		for ( const it of [ ...( G.beam || [] ).map( b => b[ 1 ] ), ...( G.on || [] ).flatMap( o => o[ 2 ] ) ] ) if ( it.startsWith( 'sig:' ) ) used.add( it.split( ':' )[ 2 ] );
+		for ( const s of G.side || [] ) { const [ k, a, b ] = s[ 2 ].split( ':' ); used.add( k === 'ped' ? a : b ); if ( k === 'ped' ) { sum.ped = ( sum.ped || 0 ) + 1; const cars = j.gantries.filter( g => { const d = Math.abs( ( ( g.h - G.h ) % 180 + 270 ) % 180 - 90 ); return Math.abs( s[ 1 ] ) === 1 ? d < 28 : d > 62; } ).flatMap( g => [ ...( g.beam || [] ).map( b => b[ 1 ] ), ...( g.on || [] ).flatMap( o => o[ 2 ] ) ] ).filter( v => v.startsWith( 'sig:' ) && ! v.startsWith( 'sig:oR' ) ).map( v => v.split( ':' )[ 2 ] ); if ( stage( a ).some( i => cars.some( c => stage( c ).includes( i ) ) ) ) bad.push( `${ j.name }: people walk (${ a }) while the cars they cross have green` ); } else sum.side = ( sum.side || 0 ) + 1; }
 		if ( ! city ) for ( const q of G.posts ) if ( ! ownSignal( q[ 0 ], q[ 1 ] ) ) bad.push( `${ j.name }: the post ${ q } is outside the junction's reach r ${ j.r }: the map's own poles stay round it` );
 
 	}

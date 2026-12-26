@@ -82,6 +82,10 @@ def common(): # the small signs of every junction: arrows over the lanes, the si
 	def full( t, c ): c.set_source_rgb( .92, .92, .92 ); c.arc( .5, .5, .49, 0, 7 ); c.fill()
 	lens( 'o', full )
 	for n, k in ( ( 'oL', 'L' ), ( 'oS', 'S' ), ( 'oR', 'R' ), ( 'oSR', 'SR' ), ( 'oSL', 'SL' ) ): lens( n, lambda t, c, k = k: ( c.set_source_rgb( .1, .1, .1 ), c.arc( .5, .5, .49, 0, 7 ), c.fill(), t.arrow( .0, .0, 1, k, W, .19 ) ) )
+	def man( t, c, go ): # the pedestrians' lights: a standing and a walking figure
+		c.set_source_rgb( .1, .1, .1 ); c.arc( .5, .5, .49, 0, 7 ); c.fill(); c.set_source_rgb( *W ); c.arc( .5, .17, .09, 0, 7 ); c.fill(); c.set_line_cap( cairo.LINE_CAP_ROUND ); c.set_line_width( .17 ); c.move_to( .5, .36 ); c.line_to( .5, .58 ); c.stroke(); c.set_line_width( .1 )
+		for q in ( ( ( .5, .58, .36, .74, .3, .92 ), ( .5, .58, .62, .72, .7, .9 ), ( .5, .33, .34, .44, .27, .58 ), ( .5, .33, .64, .46, .74, .5 ) ) if go else ( ( .45, .58, .44, .75, .44, .92 ), ( .55, .58, .56, .75, .56, .92 ), ( .42, .33, .36, .46, .36, .6 ), ( .58, .33, .64, .46, .64, .6 ) ) ): c.move_to( *q[ :2 ] ); c.line_to( *q[ 2:4 ] ); c.line_to( *q[ 4: ] ); c.stroke()
+	lens( 'pR', lambda t, c: man( t, c, False ) ); lens( 'pG', lambda t, c: man( t, c, True ) )
 	t = T( 'white', .15, .15 ); t.c.set_source_rgb( 1, 1, 1 ); t.c.paint()
 
 def pack( W0, pad = 4 ):

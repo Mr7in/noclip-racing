@@ -96,7 +96,7 @@ def layout( a, lab = {} ):
 				if not any( f[ t[ 'id' ] ] == f[ u[ 'id' ] ] and abs( t[ 'y' ] - u[ 'y' ] ) < .6 for u in D ): D.append( t )
 			n = 2 if len( q ) > 1 and max( t[ 'c' ] for t in q ) - min( t[ 'c' ] for t in q ) > .22 else 1; h = q if n == 1 else [ q[ 0 ], q[ -1 ] ]; H = [ ( 0 if n == 1 else ( -.2, .2 )[ k ], [ ( 'sig', f[ t[ 'id' ] ] ) ] ) for k, t in enumerate( h ) ]
 			ly = sum( t[ 'y' ] for t in q ) / len( q ); above = [ f[ t[ 'id' ] ] for t in D if t[ 'y' ] > ly and abs( t[ 'c' ] - c ) < .55 ]; low = [ f[ t[ 'id' ] ] for t in D if t[ 'y' ] <= ly ]; side = [ ( t[ 'c' ] - c, f[ t[ 'id' ] ], t[ 'y' ] - ly ) for t in D if t[ 'y' ] > ly and abs( t[ 'c' ] - c ) >= .55 ]
-			node = dict( H = H, above = above, low = low, side = side )
+			node = dict( H = H, above = above, low = low, side = side, ids = [ ( t[ 'id' ], t[ 'c' ] - c ) for t in q ] )
 			if i is not None and abs( g[ 'posts' ][ i ] - c ) < 1.0: g[ 'on' ].append( ( i, node ) )
 			else: lone.append( dict( a = p[ 'a' ], posts = [ c ], arm = None, beam = [], on = [ ( 0, node ) ] ) )
 		if core: out.append( g )

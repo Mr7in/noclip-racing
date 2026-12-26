@@ -55,7 +55,7 @@ export class Signals {
 
 				s.uniforms.uCycle = T;
 				s.vertexShader = s.vertexShader.replace( '#include <common>', '#include <common>\nattribute vec3 lamp;\nvarying float vLit;\nuniform float uCycle;' )
-					// lamp.x: -1 a sign's face (it throws the light back a little), 1 red, 2 amber, 3 green; y, z: its group's green in parts of the cycle.
+					// lamp.x: -1 a sign's face (it throws the light back a little), 1 red, 2 amber, 3 green, 4 a pedestrians' red; y, z: its group's green in parts of the cycle.
 					// Green blinks for its last 3 s, then 3 s of amber, red, and red with amber for 2 s before the next green (as in Estonia).
 					.replace( '#include <begin_vertex>', `#include <begin_vertex>
 	vLit = 0.0;
@@ -65,6 +65,7 @@ export class Signals {
 		bool go = s < len - 3.0, amber = ( s >= len - 3.0 && s < len ) || s > ${ CYCLE }.0 - 2.0;
 		if ( lamp.x < 1.5 ) on = s >= len ? 1.0 : 0.0;
 		else if ( lamp.x < 2.5 ) on = amber ? 1.0 : 0.0;
+		else if ( lamp.x > 3.5 && lamp.x < 4.5 ) on = s >= len - 3.0 ? 1.0 : 0.0; // the pedestrians' red
 		else on = go && ( s < len - 6.0 || fract( s ) < 0.5 ) ? 1.0 : 0.0;
 		vLit = 1.0 + on;
 	}` );
@@ -118,7 +119,7 @@ export class Signals {
 		else { const g = new THREE.Group(); it.mesh = new THREE.Mesh( geo, mat ); it.mesh.name = 'signals ' + it.j.name; it.mesh.matrixAutoUpdate = false; it.mesh.userData.sh = 1; g.add( it.mesh ); stagger( g ); this.group.add( g ); }
 		this.posts = this.posts.filter( p => p.it !== it );
 		it.posts = posts; it.items = [ ...new Set( posts.map( p => p.item ) ) ];
-		for ( const p of posts ) Object.assign( p, { type: - 1, solid: true, heavy: true, kind: 'metal', snd: 'metal', fallen: false, fell: ( dx, dz, sp ) => this.drop( it, p, dx, dz, sp ) } );
+		for ( const p of posts ) Object.assign( p, { it, type: - 1, solid: true, heavy: true, kind: 'metal', snd: 'metal', fallen: false, fell: ( dx, dz, sp ) => this.drop( it, p, dx, dz, sp ) } );
 		for ( const f of down ) this.lay( it, f, true ); // (what lay on the ground lies there again)
 		this.posts.push( ...posts.filter( p => ! p.bare ) ); it.state = 2;
 

@@ -1,7 +1,7 @@
 # Where a portal really stands: its posts' and beam's shadows are thin dark lines in the 10 cm orthophoto. The shape is known from the street photos, the shadow says where.
 import sys, json, math, glob, functools, numpy as np, cv2, tifffile
 sys.path.insert( 0, 'scripts/signals' )
-@functools.lru_cache( 6 )
+@functools.lru_cache( 3 )
 def sheet( s ):
 	import os; p = '.cache/ortho/%s.tif' % s
 	if not os.path.exists( p ): return None
