@@ -12,6 +12,11 @@
 //     flags: 1 brake, 2 reverse, 4 smoke, 8 nitro, 16 flame, 32 teleported (a jump is fine), 64 in a timed run
 //   room -> client, state, 26 bytes: u8 2, u16 id, then bytes 1..23 of the client's state
 //   room -> client, dots: u8 3, u8 0, u16 n, then n x (u16 id, f32 x, f32 z)
+//   since 26 Dec 2026 (a client that says v: 2 in its hi; the two above stay for tabs opened before):
+//   client -> room, state, 34 bytes: u8 8, u8 flags, u16 the room's time in ms (mod 65536), f32 x, y, z, i16 yaw, pitch, roll
+//     x 1e4, i16 vx, vy, vz x 100 (m/s), i16 yaw rate x 1000 (rad/s), i16 speed x 100, i8 steer x 200, u8 rpm / 40
+//   room -> client, state, 36 bytes: u8 9, u16 id, then bytes 1..33 of the client's state
+//   client -> room, ping, 9 bytes: u8 6, f64 the client's clock; room -> client, 17 bytes: u8 7, the same f64, f64 the room's clock
 // Text messages are JSON: client hi { t: 'hi', tok, car, paint, lv }, car { t: 'car', car, paint };
 // room w (welcome), j (join), l (leave), c (car change), lv (limit level), bye (paused).
 //
@@ -35,14 +40,24 @@ const DOTS_MS = 5000;             // the map dots this often
 const REPORT_MS = 5 * 60000, REPORT_MSGS = 2000; // a room tells the lobby its usage this often
 const ROOM_FRESH = 15 * 60000;    // a room that has not reported for this long is treated as empty
 const STALE_MS = 90000;           // a player who sent nothing for this long is dropped
-const MAX_MSGS_10S = 90;          // more than this in ten seconds and the socket is closed
+const CLOSE = 300;                // farther than this a player gets every FAR_NTH state of one who sends fast
+const FAR_NTH = 4;
+const MAX_MSGS_10S = 300;         // more than this in ten seconds and the socket is closed
 const MAX_SPEED = 130;            // m/s between two states (no teleport flag): faster is ignored
 const IDLE_MS = 10000;            // a room with no message for this long hibernates (billing stops)
 // car football (see the head of the file): the arena's centre in game metres, how far from it a player or a ball may be,
 // the length of a match, the least time between two goals (the ball is held in the net 2.2 s), messages in 10 s for a player
-// in a match (the car's 4 a second and the ball's 8)
-const FB_X = - 438.89, FB_Z = 1724.86, FB_R = 260, FB_MS = 180000, FB_GOAL_GAP = 2500, FB_MSGS_10S = 220;
+// in a match (the car's 20 a second and the ball's 8)
+const FB_X = - 438.89, FB_Z = 1724.86, FB_R = 260, FB_MS = 180000, FB_GOAL_GAP = 2500, FB_MSGS_10S = 420;
 const atArena = ( x, z ) => Number.isFinite( x ) && Number.isFinite( z ) && Math.hypot( x - FB_X, z - FB_Z ) < FB_R;
+
+// Where the objects live (26 Dec 2026). An object stays for good in the data centre of its first request, and the first ones,
+// 'lobby' and 'r1', were first asked for from the USA: every state went Tallinn - Chicago - Tallinn. So the objects have new names, and
+// always the hint: eastern Europe (Warsaw, Stockholm, Frankfurt). Never call get() on these namespaces without it.
+// The rooms' own names, 'r1', 'r2' ..., are the same as before for the players.
+const HOME = { locationHint: 'eeur' };
+export const lobbyOf = env => env.LOBBY.get( env.LOBBY.idFromName( 'eu-lobby' ), HOME );
+export const roomOf = ( env, name ) => env.ROOM.get( env.ROOM.idFromName( 'eu-' + name ), HOME );
 
 const dayOf = t => Math.floor( t / 86400000 );
 const nextMidnight = t => ( dayOf( t ) + 1 ) * 86400000;
@@ -197,7 +212,7 @@ export class LiveRoom extends DurableObject {
 
 	}
 
-	att( p ) { return { id: p.id, room: p.room, uid: p.uid, u: p.u, car: p.car, paint: p.paint, lk: p.lk || '', lv: p.lv, pi: p.pi, vis: p.vis }; }
+	att( p ) { return { id: p.id, room: p.room, uid: p.uid, u: p.u, car: p.car, paint: p.paint, lk: p.lk || '', lv: p.lv, pi: p.pi, vis: p.vis, v2: !! p.v2 }; }
 
 	send( ws, m ) { try { ws.send( typeof m === 'string' || m instanceof ArrayBuffer || ArrayBuffer.isView( m ) ? m : JSON.stringify( m ) ); } catch { /* gone */ } }
 
@@ -218,6 +233,7 @@ export class LiveRoom extends DurableObject {
 		if ( ++ p.win > ( this.M.team.has( p.id ) ? FB_MSGS_10S : MAX_MSGS_10S ) ) { this.drop( ws, 1008, 'flood' ); this.report(); return; }
 
 		if ( typeof msg === 'string' ) await this.text( ws, p, msg, now );
+		else if ( msg.byteLength === 9 ) this.pong( ws, msg, now );
 		else if ( ( msg.byteLength || 0 ) === 32 ) this.ball( ws, p, msg, now );
 		else this.state( ws, p, msg, now );
 
@@ -247,7 +263,7 @@ export class LiveRoom extends DurableObject {
 			p.car = carOk( j.car ) ? j.car : 'rally'; p.paint = paintOk( j.paint ) ? j.paint : 0; p.lk = lookOk( j.lk );
 			p.lv = Number.isInteger( j.lv ) && j.lv > 0 && j.lv < 1000 ? j.lv : 0;
 			p.pi = piOk( j.pi, p.car );
-			p.t = now;
+			p.t = now; p.v2 = j.v === 2;
 			ws.serializeAttachment( this.att( p ) );
 			const others = [];
 			for ( const q of this.P.values() ) if ( q !== p && q.id && q.vis ) others.push( { id: q.id, u: q.u, car: q.car, paint: q.paint, lk: q.lk || '', lv: q.lv, pi: q.pi } );
@@ -273,13 +289,38 @@ export class LiveRoom extends DurableObject {
 
 	}
 
+	// what time it is in this room: every client sets its clock by it (src/live-net.js RoomClock)
+	pong( ws, msg, now ) {
+
+		const b = msg instanceof ArrayBuffer ? msg : msg.buffer, o = new DataView( new ArrayBuffer( 17 ) );
+		if ( new DataView( b ).getUint8( 0 ) !== 6 ) return;
+		new Uint8Array( o.buffer ).set( new Uint8Array( b, 1, 8 ), 1 );
+		o.setUint8( 0, 7 ); o.setFloat64( 9, now, true );
+		this.send( ws, o.buffer );
+
+	}
+
+	// a 34-byte state as the 26-byte packet of the version before (a tab opened before the deploy)
+	oldState( p, v ) {
+
+		const o = new DataView( new ArrayBuffer( 26 ) ), c = x => Math.max( - 127, Math.min( 127, Math.round( x ) ) );
+		o.setUint8( 0, 2 ); o.setUint16( 1, p.id, true ); o.setUint8( 3, v.getUint8( 1 ) );
+		o.setUint16( 4, Math.floor( Date.now() / 10 ) % 65536, true );
+		for ( const k of [ 4, 8, 12 ] ) o.setFloat32( k + 2, v.getFloat32( k, true ), true );
+		o.setInt16( 18, v.getInt16( 16, true ), true ); o.setInt8( 20, c( v.getInt16( 18, true ) / 100 ) ); o.setInt8( 21, c( v.getInt16( 20, true ) / 100 ) );
+		o.setInt16( 22, v.getInt16( 30, true ), true ); o.setInt8( 24, v.getInt8( 32 ) ); o.setUint8( 25, v.getUint8( 33 ) );
+		return o.buffer;
+
+	}
+
 	state( ws, p, msg, now ) {
 
 		if ( ! p.id ) return;
 		const b = msg instanceof ArrayBuffer ? msg : msg.buffer;
-		if ( ! b || b.byteLength !== 24 ) return;
-		const v = new DataView( b );
-		if ( v.getUint8( 0 ) !== 1 ) return;
+		const n = b ? b.byteLength : 0;
+		if ( n !== 24 && n !== 34 ) return;
+		const v = new DataView( b ), v2 = n === 34;
+		if ( v.getUint8( 0 ) !== ( v2 ? 8 : 1 ) ) return;
 		const flags = v.getUint8( 1 ), x = v.getFloat32( 4, true ), y = v.getFloat32( 8, true ), z = v.getFloat32( 12, true );
 		if ( ! Number.isFinite( x ) || ! Number.isFinite( y ) || ! Number.isFinite( z ) || Math.abs( x ) > 80000 || Math.abs( z ) > 80000 || Math.abs( y ) > 2000 ) return;
 		// a jump the car cannot make: ignored, unless the client says it teleported (the big map, a respawn)
@@ -293,13 +334,19 @@ export class LiveRoom extends DurableObject {
 		p.x = x; p.y = y; p.z = z; p.t = now;
 		if ( p.vis ) {
 
-			const out = new Uint8Array( 26 );
-			out[ 0 ] = 2; out[ 1 ] = p.id & 255; out[ 2 ] = p.id >> 8;
-			out.set( new Uint8Array( b, 1, 23 ), 3 );
+			const out = new Uint8Array( n + 2 );
+			out[ 0 ] = v2 ? 9 : 2; out[ 1 ] = p.id & 255; out[ 2 ] = p.id >> 8;
+			out.set( new Uint8Array( b, 1, n - 1 ), 3 );
+			// far players get a thinner stream: a car 300 m away needs no 20 states a second (a teleport always goes through)
+			p.seq = ( p.seq || 0 ) + 1;
+			const gap = p.sT ? now - p.sT : 1000; p.sT = now; p.gap = p.gap ? p.gap * 0.8 + gap * 0.2 : gap;
+			const nth = p.gap > 120 || flags & 32 || p.seq % FAR_NTH === 0;
+			let old = null;
 			for ( const [ w, q ] of this.P ) {
 
 				if ( w === ws || ! q.id || ! Number.isFinite( q.x ) ) continue;
-				if ( Math.abs( q.x - x ) < NEAR && Math.abs( q.z - z ) < NEAR && Math.hypot( q.x - x, q.z - z ) < NEAR ) this.send( w, out );
+				const d = Math.hypot( q.x - x, q.z - z );
+				if ( d < ( nth ? NEAR : CLOSE ) ) this.send( w, v2 && ! q.v2 ? old || ( old = this.oldState( p, v ) ) : out );
 
 			}
 
@@ -451,7 +498,7 @@ export class LiveRoom extends DurableObject {
 		this.req = 0; this.repMsgs = this.msgs; this.activeMs = 0; this.reportT = Date.now();
 		try {
 
-			const lobby = this.env.LOBBY.get( this.env.LOBBY.idFromName( 'lobby' ) );
+			const lobby = lobbyOf( this.env );
 			const L = await lobby.report( this.name, this.headcount(), req + 1, gbs );
 			if ( L && L.level !== this.level ) {
 

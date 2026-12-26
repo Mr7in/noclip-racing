@@ -94,7 +94,7 @@ paths:
   instead of 4 Hz), over 95 % level 2: everyone gets `bye` and 4002, /api/live answers 503 `live_paused` until 00:00 UTC. Budgets
   are wrangler vars `LIVE_REQ_DAY` (1 000 000) and `LIVE_GBS_DAY` (40 000): Martin has Workers Paid (1M requests and 400k GB-s a
   month included), these caps keep the worst month at roughly 15 $ on top. The free plan's own limits would be 100 000 / 13 000.
-- src/live.js `Live`: sends 4 Hz with anyone within 1 km (2 Hz at level 1), else every 5 s, by the clock not by frames; draws
+- (Sending and drawing below are of before 26 Dec 2026, see "Live city: in step".) src/live.js `Live`: sends 4 Hz with anyone within 1 km (2 Hz at level 1), else every 5 s, by the clock not by frames; draws
   others ~300 ms in the past (one send interval x 1.15 + 60 ms), Catmull-Rom between states, slerp of yaw/pitch/roll, half a
   second of run-on past the newest state. Full model (buildCar, wheels turn and steer, brake / reverse lamps, nitro flame) for the
   6 nearest within 150 m (3 on phones), a light copy (LOD_CARS' buildStill, else a box in the paint) to 800 m, past that a dot.
@@ -217,6 +217,27 @@ paths:
   A state from anyone sets `near` and sends at once, so a player sending every 5 s speeds up as soon as someone reaches them.
 - Name tags show the name and the car's class letter only (`piBadge( car, pi, true )`, `.pi.solo`), no index number.
 - Not tested on real phones or a real network yet: checked by build and reading.
+
+## Live city: in step (26 Dec 2026)
+- Martin, two screens side by side: the players are not in sync at all; it should feel like driving together while talking on voice.
+  Three causes, all measured: (1) both Durable Objects lived in **Chicago** (ORD; an object stays where its first request came from),
+  so every state crossed the Atlantic twice; (2) 4 states a second; (3) the others were drawn 0.35 s in the past on purpose
+  (interpolation). Each player saw himself in front: 15.5 m at 120 km/h in the simulation.
+- **Where the objects live**: `lobbyOf` / `roomOf` (worker/live.js) with new object names `eu-lobby`, `eu-r1` ... and `locationHint: 'eeur'`.
+  Never call `get()` on LOBBY or ROOM another way. The players' room names stay r1, r2. Check: GraphQL
+  `durableObjectsInvocationsAdaptiveGroups` by `coloCode`.
+- **src/live-net.js** (no DOM, tested in Node): `RoomClock` (ping / pong with the room, shortest round trip wins, slides at most 2 %),
+  `Remote` (the newest state run on by its age with velocity, acceleration and yaw rate; the miss eased out by a critically damped
+  spring; full for 0.3 s, then easing to a stand), `sendHz` (20 a second within 300 m, 10 over 16 cars, 6 over 40, 5 within 1 km, 0.2
+  alone, 2 standing, at most 8 at guard level 1).
+- States are 34 / 36 bytes with velocity and the room's time (head of worker/live.js). A client says `v: 2` in its hi; older tabs get and
+  send the old packet. Players over 300 m away get every fourth state of a fast sender. Flood limit 300 in 10 s, 420 in a match.
+- A car is see-through only where it sits inside ours (`inside`), no longer everywhere within 6 m: side by side stays solid.
+- Cost: 20 a second is 1 billed request a second per player with company; `LIVE_REQ_DAY` 1M is about 270 such player hours a day.
+- Telemetry `live` / `net`: once a session, the age of a state on arrival (b) and the round trip (n).
+- Checks: `node scripts/live-net-test.mjs`; two signed-in clients in Chrome on wrangler dev: 3 cm off in the median. Not checked: two people on
+  real phones, 64 real players in one place.
+- Not done: engine sound and smoke of the others, a friend link, collisions, WebRTC (would only save the way through the room).
 
 ## The performance floor as a public number: GET /api/perf/floor (22 Dec 2026)
 - The map constitution (`.claude/rules/map-constitution.md`) freezes new map detail until the benchmark's p99 frame is at most
