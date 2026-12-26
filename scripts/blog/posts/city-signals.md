@@ -48,7 +48,7 @@ Remember the 130 poles we left out because "the map has no island there"? We wen
 
 The poles got a second reading, this time by the shadow of the lamp box itself, which is much fatter than the shadow of a pole. That also gave us the lamps that look sideways, about 300 of them, and 1,133 little red and green men for people on foot. They never walk while the cars they cross have green. A test checks that, because we don't trust ourselves with it.
 
-![A big junction in the west of the city, from above. Before: some crossings missing, some two stripes long. After: read off the photo again.](city-signals3-before|city-signals3-after)
+![A big junction in the west of the city, from above. Before: some crossings missing, some only two bars long. After: read off the photo again.](city-signals3-before|city-signals3-after)
 
 Then the crossings. We had read the city's paint once before by unrolling each road like a carpet, which works fine until two roads meet. So every junction was read again, straight from the photo: 1,189 crossings and 489 stop lines. Our first try found them beautifully and painted every single one half a metre off, white where the road is grey. A minus sign. It always is.
 
