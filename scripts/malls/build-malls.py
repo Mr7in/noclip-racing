@@ -170,10 +170,7 @@ SITES = [
 		under = dict( portal = ( 3209, 1612 ), dir = ( - 1, 0 ), box = ( 3112, 1598, 3207, 1722 ), depth = 3.8, len = 32, w = 7.5 ),
 		anchors = [ ( 'Rimi', ( 3150, 1660 ) ), ( 'Zara', ( 3060, 1640 ) ), ( 'Sportland', ( 3050, 1560 ) ), ( 'H&M', ( 3040, 1700 ) ), ( 'Euronics', ( 3070, 1720 ) ), ( 'JYSK', ( 3080, 1520 ) ) ],
 		names = [ ( 3100, 1730 ), ( 3215, 1650 ), ( 3030, 1505 ) ] ),
-	dict( id = 'nautica', name = 'Nautica', ids = [ 8064113 ], sign = 'NAUTICA',
-		style = dict( wall = '#dcdcd6', band = '#3c5670', accent = '#1e6aa8', glass = '#4d6b85' ),
-		anchors = [ ( 'Rimi', ( 1250, -480 ) ), ( 'Sports Direct', ( 1320, -560 ) ), ( 'Sinsay', ( 1230, -560 ) ) ],
-		names = [ ( 1200, -470 ), ( 1330, -600 ), ( 1290, -460 ) ] ),
+	# (Nautica is a landmark of its own since 26 Dec 2026: scripts/landmarks/terminals.py)
 	# Tondi (Martin, 5 Dec: "the Tondi area must look good"): the map gives neither building a name, so the rule below misses them.
 	# K-Rauta's timber yard is the hole of its outline (`holes`).
 	dict( id = 'tondi-selver', name = 'Tondi Selver', ids = [ 26888591 ], sign = 'SELVER', auto = True, names = [ ( - 1430, 3765 ), ( - 1405, 3713 ) ],

@@ -133,7 +133,7 @@ import json
 CONC, WOOD, CORTEN, CGLASS = 0xc9c2b4, 0x9c7f63, 0x9a5636, 0x40545e
 def kruiis():
     C = json.load(open(ROOT + 'src/cruise.json')); Y = C['y']; D = Polygon(C['deck'], [C['hole']]); St = Polygon(C['stair']); v = lambda p, y: np.array([p[0], y, p[1]], float)
-    L = LM('kruiis', unary_union([D, St.buffer(-.3)]), None); L.floor = Y + .1; o, q = L.body, L.det; g = 1.8; tri = lambda P: shapely.constrained_delaunay_triangles(P).geoms
+    L = LM('kruiis', unary_union([D, St.buffer(-.3)]), None); L.named = 1; L.floor = Y + .1; o, q = L.body, L.det; g = 1.8; tri = lambda P: shapely.constrained_delaunay_triangles(P).geoms
     def flat(P, h, c, k='flat', to=o, up=1):
         for t in (tri(P) if not P.is_empty else ()): to.tri(*[v(p, h(p) if callable(h) else h) for p in list(t.exterior.coords)[:3]], UP * up, c, k)
     def wall(a, b, y0, y1, c, k='flat', to=o, both=False, d=0):  # y0, y1: a height or a pair (at a, at b); seen from the right of a -> b
@@ -250,7 +250,7 @@ def strip(L, G, r0, r1, y0, y1, step=3.2, c=DGL):
 def dterminal():
     B = lambda o, *a, **k: DF.box(o, *a, **k); pl = lambda Q: [(p[0], p[2]) for p in (DF(*q) for q in Q)]; R = (0x55585a, 'concrete'); g = 1.7; PB = lambda *q: Polygon(pl(q))
     P = unary_union([PB((1623, -213.5), (1728.6, -213.5), (1728.6, -118.2), (1720.2, -111.5), (1717.4, -111.5), (1710.8, -115.4), (1710.8, -118.4), (1699.4, -118.4), (1699.4, -144.2), (1677.2, -157.6), (1674, -153.2), (1659, -161.9), (1626, -161.9), (1623, -166)), PB((1713.8, -221.4), (1750.2, -221.4), (1750.2, -215.4), (1726.5, -215.4), (1726.5, -212), (1713.8, -212)), PB((1727.8, -162), (1732, -162), (1732, -149.8), (1727.8, -149.8))])
-    L = LM('dterminal', P, None); o, q = L.body, L.det
+    L = LM('dterminal', P, None); L.named = 1; o, q = L.body, L.det
     # ---- masses: the storeys over an open ground floor to the quay and in the south wing
     B(o, 1629, 1726.2, -213.3, -203, 7.5, 16.7, WHITE, 'plaster', top=R, skip=''); B(o, 1629, 1726.2, -203, -176, g, 16.7, WHITE, 'plaster', top=R, skip='b'); B(o, 1629, 1657, -176, -162.3, g, 16.7, WHITE, 'plaster', top=R, skip='bn')
     L.prism(pl([(1657, -176), (1657, -162.3), (1659, -162), (1674, -153.4), (1677.4, -158), (1699.7, -144.4), (1699.7, -176)]), g, 16.1, WHITE, 'plaster', top=R)
@@ -327,3 +327,75 @@ def dpark():  # the car park beside it: four decks behind a steel mesh, its top 
         for t in np.arange(tm + 2, t1 - 1, 2.6): q.poly([v(s - 2.4, t, 14.94), v(s + 2.4, t, 14.94), v(s + 2.4, t + .12, 14.94), v(s - 2.4, t + .12, 14.94)], UP, 0xeeeeea)
     return L
 ALL.update(dterminal=dterminal, dpark=dpark)
+
+# ---------------- Nautica (3DReid, opened 19 October 2017) ----------------
+# Measured in the plan of the photo model turned 21 degrees ( s, t ); fronts off the same model square on (headings 45, 135, 225, 315), looks after the architect's own and ERR's photographs (2017). Names only of shops
+# that hang there in the photographs AND stand on nautica.ee/en/shops on 26 Dec 2026. Three silver ends of folded triangular cassettes with blue-framed cut windows, between them a dark grey box and the blue canopy.
+def nautica():
+    SIL, DK, NBL, GL, RF, g = 0xc6cbd0, 0x43484d, 0x2347a8, 0x36464f, (0x8e979d, 'concrete'), 1.6; xz = lambda Q: [(p[0], p[2]) for p in (DF(*q) for q in Q)]
+    A = [(1276, -44.7), (1293, -31), (1313.5, -31), (1335.5, 18), (1365, 5.5), (1345, -40), (1352, -43), (1337, -83), (1294, -64)]; C = [(1337, -83), (1393.5, -107.5), (1402, -90.5), (1343, -66)]
+    H = [(1343, -66), (1402, -90.5), (1409, -74.5), (1433, -85), (1452, -40.2), (1370, -4), (1382, 24), (1373, 25), (1365, 5.5), (1345, -40), (1352, -43)]
+    N = [(1393.5, -107.5), (1402, -111), (1421, -115.8), (1420, -105.5), (1427, -100), (1435, -110), (1458.7, -122.7), (1458.7, -74), (1451, -70.5), (1450, -73.5), (1439.5, -69), (1433, -85), (1409, -74.5), (1402, -90.5)]
+    E = [(1370, -4), (1419, -26), (1427, -8), (1404.5, 2), (1413.5, 22), (1406, 33.5), (1393.5, 50.8), (1384, 55.5), (1360, 65), (1353, 49), (1369, 45), (1386, 33), (1382, 24)]
+    S1 = [(1335.5, 18), (1340, 16), (1348.5, 36), (1342, 39)]; Y1 = [(1340, 16), (1365, 5.5), (1373, 25), (1348.5, 36)]; M = [(1342, 39), (1348.5, 36), (1373, 25), (1382, 24), (1386, 33), (1369, 45), (1353, 49), (1347.5, 51.3)]
+    J = [(1347.5, 51.3), (1353, 49), (1360, 65), (1356.2, 69)]; T = [(1354, 69.8), (1356.2, 69), (1360, 65), (1384, 55.5), (1370, 79), (1357.5, 88.3)]; BAY = [(1420, -26.4), (1424, -23), (1428, -21), (1434, -24), (1440, -27), (1447, -30), (1451, -39.8)]
+    P = unary_union([Polygon(xz(q)).buffer(.05) for q in (A, C, H, N, E, S1, Y1, M, J, T, BAY)]).buffer(-.05); L = LM('nautica', P, None); L.named = 1; o, q = L.body, L.det
+    for Q, y, c in ((A, 12.6, DK), (C, 8.8, DK), (H, 10.9, 0xb4babd), (N, 12.1, SIL), (E, 9, DK), (S1, 12.4, DK), (Y1, 8.8, DK), (M, 10.9, DK), (J, 11.3, DK), (BAY, 6.8, 0xb4babd)): L.prism(xz(Q), g, y, c, 'metal', top=RF)
+    top = lambda s, t: min(13.1, 11.2 + 1.9 * max(0, (t - 66) / 22.3)); V = lambda p, y: DF(p[0], p[1], y); ctr = np.mean([V(p, 0) for p in T], 0)
+    for a, b in zip(T, T[1:] + T[:1]): d = V(b, 0) - V(a, 0); n = np.cross(d, UP); n = n / np.linalg.norm(n); n = n if n @ (V(a, 0) - ctr) > 0 else -n; o.poly([V(a, g), V(b, g), V(b, top(*b)), V(a, top(*a))], n, SIL, 'metal')
+    o.poly([V(p, top(*p)) for p in (T[2], T[3], T[4], T[5], T[0], T[1])], UP, *RF)
+    # a wall as seen from outside, a on the left
+    def W(a, b): p, e = V(a, 0), V(b, 0); d = (e - p) / np.linalg.norm(e - p); m = -np.cross(d, UP); m = m if not P.contains(Point(*((p + e) / 2 + m * .6)[[0, 2]])) else -m; return ((lambda r, h, e=0: p + d * r + UP * h + m * e), m, d), float(np.linalg.norm(e - p))
+    def folds(a, b, ya, yb, cw=2.5, ch=1.75):  # the cassettes: every cell two triangles folded out of the wall, each row half a cell on
+        G, l = W(a, b); put, m, d = G; nx, ny = max(1, round(l / cw)), round((min(ya, yb) - g) / ch); y = lambda x, k: g + (ya + (yb - ya) * x / l - g) * k / ny
+        for k in range(ny):
+            X = [0] + [l * (i + (.5 if k % 2 else 1)) / nx for i in range(nx) if l * (i + (.5 if k % 2 else 1)) / nx < l - .01] + [l]
+            for i, (x0, x1) in enumerate(zip(X, X[1:])):
+                a0, a1, b0, b1 = put(x0, y(x0, k), .05), put(x1, y(x1, k), .05), put(x0, y(x0, k + 1), .05), put(x1, y(x1, k + 1), .05); f = lambda v: (m + v) / np.linalg.norm(m + v)
+                q.tri(a0, a1, b0, f(-d * .2 - UP * .22), 0xbec4ca, 'metal'); q.tri(a1, b1, b0, f(d * .22 + UP * .3), 0xd6dadf, 'metal')
+        return G, l
+    def cut(G, pts, nx=3, ny=2, c=GL, w=.28):  # a window cut into the folds: blue frame, dark glass, posts; pts from the lower left round
+        put, m, d = G; K = np.array(pts, float); mid = K.mean(0); out = [tuple(p + (p - mid) / np.linalg.norm(p - mid) * w * 1.4) for p in K]; q.poly([put(*p, .12) for p in out], m, NBL, 'metal'); q.poly([put(*p, .16) for p in K], m, c, 'glass'); lerp = lambda u, v, t: u + (v - u) * t
+        for i in range(1, nx): p, e = lerp(K[0], K[1], i / nx), lerp(K[3], K[2], i / nx); q.poly([put(p[0] - .06, p[1], .19), put(p[0] + .06, p[1], .19), put(e[0] + .06, e[1], .19), put(e[0] - .06, e[1], .19)], m, 0x20262a, 'metal')
+        for i in range(1, ny): p, e = lerp(K[0], K[3], i / ny), lerp(K[1], K[2], i / ny); q.poly([put(p[0], p[1] - .06, .19), put(e[0], e[1] - .06, .19), put(e[0], e[1] + .06, .19), put(p[0], p[1] + .06, .19)], m, 0x20262a, 'metal')
+    def dark(a, b, y0, step=3.1):  # flat dark panels: their joints
+        G, l = W(a, b)
+        for x in rng(0, l, max(1, round(l / step)) + 1)[1:-1]: rect(L, G, x - .035, x + .035, g, y0, .03, 0x2d3135)
+        return G, l
+    def shop(G, r0, r1, y0, y1, nx, ny=3): rect(L, G, r0, r1, y0, y1, .05, GL, 'glass'); [rect(L, G, x - .06, x + .06, y0, y1, .09, 0x20262a, 'metal') for x in rng(r0, r1, nx + 1)]; [rect(L, G, r0, r1, y - .05, y + .05, .09, 0x20262a, 'metal') for y in rng(y0, y1, ny + 1)]
+    def name(G, r, y, t, h, c, e=.14): label(q, lambda x, v: G[0](r + x, y + v, e), G[1], t, h, c)
+    WT, RED = 0xf4f6f7, 0xd8232f
+    # ---- the H&M end: two folded fronts to the car park, the west front, the way in from the harbour
+    G, l = folds((1276, -44.7), (1293, -31), 12.6, 12.6); cut(G, [(1.6, 5.9), (12.6, 5.9), (11, 12), (.3, 12)], 5, 2); name(G, 17.6, 9.4, 'H&M', 1.5, RED, .2)
+    G, l = folds((1293, -31), (1313.5, -31), 12.6, 12.6); cut(G, [(7.6, 3.6), (14.4, 3.6), (13, 10.4), (5.6, 10.4)], 3, 3)
+    G, l = folds((1294, -64), (1276, -44.7), 12.6, 12.6); cut(G, [(l - 12.4, 3), (l - 3, 3), (l - .5, 11.4), (l - 9, 11.4)], 4, 3); name(G, l - 18, 9.4, 'H&M', 1.5, RED, .2)
+    G, l = folds((1337, -83), (1294, -64), 12.6, 12.6); rect(L, G, l - 26, l - 14, g, 9.6, .14, GL, 'glass'); [rect(L, G, x - .07, x + .07, g, 9.6, .18, 0x20262a, 'metal') for x in rng(l - 26, l - 14, 7)]; rect(L, G, l - 26, l - 14, 4.4, 4.6, .18, 0x20262a, 'metal'); L.box(G, l - 20, 9.6, 13, 1.1, 3.4, NBL, 'metal', o=o); name(G, l - 20, 9.75, 'NAUTICA', .8, WT, 3.45); name(G, l - 32.5, 9, 'H&M', 1.4, RED, .2)
+    # ---- the dark front to the car park
+    G, l = dark((1313.5, -31), (1335.5, 18), 12.6); shop(G, .8, 3.4, 2.6, 11, 2); name(G, 8.6, 8.4, 'SÜDAMEAPTEEK', .8, WT); name(G, 8.6, 6.4, 'RIMI', 1.25, WT); shop(G, 13.2, 21.6, 2.4, 10.6, 5); shop(G, 25, 33, 2.4, 10.6, 5); name(G, 42.6, 7, 'SPORTSDIRECT.COM', 1.1, WT)
+    G, l = dark((1335.5, 18), (1342, 39), 12.4); name(G, 2.6 - 1.2 + 3.6, 6.4, 'DEICHMANN', .95, WT); name(G, 7, 9.2, 'H&M', 1.5, RED); shop(G, 10.6, 21, 2.4, 10.4, 6)
+    G, l = dark((1342, 39), (1347.5, 51.3), 10.9); L.box(G, l / 2, g, l, 11.5, .5, DK, 'metal', o=o); rect(L, G, 1.4, l - 1.4, g, 10.2, .53, GL, 'glass'); [rect(L, G, x - .06, x + .06, g, 10.2, .58, 0x20262a, 'metal') for x in rng(1.4, l - 1.4, 6)]; [rect(L, G, 1.4, l - 1.4, y - .06, y + .06, .58, 0x20262a, 'metal') for y in (4.4, 7.3)]
+    put, m, d = G; c0, c1 = .7, l - .7  # the canopy: a blue edge high up, its dark soffit leaning back to the glass
+    o.poly([put(c0, 12.7, .5), put(c1, 12.7, .5), put(c1, 12.7, 5), put(c0, 12.7, 5)], UP, NBL, 'metal'); o.poly([put(c0, 11.9, 5), put(c1, 11.9, 5), put(c1, 12.7, 5), put(c0, 12.7, 5)], m, 0x2f63d8, 'metal'); k = (m * 3 - UP * 4) / 5; o.poly([put(c0, 11.9, 5), put(c1, 11.9, 5), put(c1 - 1.3, 8.9, .5), put(c0 + 1.3, 8.9, .5)], k, 0x1c2230, 'metal')
+    for a, x in ((c0, c0 + 1.3), (c1, c1 - 1.3)): o.tri(put(a, 12.7, .5), put(a, 11.9, 5), put(x, 8.9, .5), d if a == c1 else -d, 0x1c2230, 'metal'); o.tri(put(a, 12.7, .5), put(a, 12.7, 5), put(a, 11.9, 5), d if a == c1 else -d, NBL, 'metal')
+    label(q, lambda x, v: put(l / 2 + x, 9.75 + v, 4.2), m, 'NAUTICA', 1.5, 0x7f8cf5)
+    G, l = dark((1347.5, 51.3), (1356.2, 69), 11.3); shop(G, 1.6, 11, 2.4, 10, 5); rect(L, G, 11.8, 15, g, 8.8, .12, 0x15181b); name(G, 13.4, 7.3, 'OLYMPIC', .5, RED, .16); name(G, 13.4, 6.5, 'CASINO', .5, RED, .16); name(G, 17.3, 7.8, 'RIMI', .85, WT); name(G, 17.3, 6, 'JYSK', .85, WT)
+    # ---- the south tip at the crossing: folded, its corner cut open over both sides
+    G, l = folds((1354, 69.8), (1357.5, 88.3), top(1354, 69.8), 13.1); cut(G, [(5.2, 8.6), (8, 8), (8.6, 10.2), (5.8, 10.8)], 1, 1); cut(G, [(l - 5.4, g), (l - .05, g), (l - .05, 11.6), (l - 7, 9.4)], 3, 4)
+    G, l = folds((1357.5, 88.3), (1370, 79), 13.1, top(1370, 79)); cut(G, [(.05, g), (6.4, g), (4.6, 9.8), (.05, 11.6)], 3, 4); cut(G, [(9.4, 9.2), (12.6, 8.8), (12.2, 10.6), (9, 11)], 1, 1)
+    G, l = folds((1370, 79), (1384, 55.5), top(1370, 79), 11.2); cut(G, [(4, 8.2), (19, 7.4), (18.6, 9), (3.6, 9.9)], 7, 1)
+    # ---- the street side: dark wing, plain hall and yard
+    for a, b, y in (((1384, 55.5), (1393.5, 50.8), 9), ((1393.5, 50.8), (1406, 33.5), 9), ((1406, 33.5), (1413.5, 22), 9), ((1413.5, 22), (1404.5, 2), 9), ((1404.5, 2), (1427, -8), 9), ((1427, -8), (1419, -26), 9), ((1393.5, -107.5), (1337, -83), 8.8)): dark(a, b, y, 4)
+    for a, b, y in (((1452, -40.2), (1439.5, -69), 10.9),): G, l = W(a, b); [rect(L, G, x - .03, x + .03, g, y, .03, 0x8b9296) for x in rng(0, l, 8)[1:-1]]
+    # ---- the harbour end: two folded prows with the way in between them
+    G, l = folds((1458.7, -74), (1458.7, -122.7), 12.1, 12.1); cut(G, [(12, 9.6), (29, 9.2), (28.6, 10.9), (11.6, 11.3)], 8, 1); name(G, 33, 9.3, 'H&M', 1.4, RED, .2); cut(G, [(35, 4.6), (45.5, 3.2), (47.6, 11.6), (39.5, 11.6)], 4, 3)
+    G, l = folds((1458.7, -122.7), (1435, -110), 12.1, 12.1); cut(G, [(1.2, 5.8), (14, 5.8), (12, 11.6), (.5, 11.6)], 5, 2)
+    folds((1435, -110), (1427, -100), 12.1, 12.1); G, l = folds((1420, -105.5), (1421, -115.8), 12.1, 12.1)
+    G, l = W((1427, -100), (1420, -105.5)); rect(L, G, .3, l - .3, g, 9.6, .06, GL, 'glass'); [rect(L, G, x - .06, x + .06, g, 9.6, .1, 0x20262a, 'metal') for x in rng(.3, l - .3, 6)]; L.box(G, l / 2, 9.6, l, 1, 4, NBL, 'metal', o=o); name(G, l / 2, 9.75, 'NAUTICA', .75, WT, 4.05)
+    G, l = folds((1421, -115.8), (1402, -111), 12.1, 12.1); cut(G, [(1.4, 3.4), (11, 3.4), (9.4, 11.2), (.6, 11.2)], 4, 3); folds((1402, -111), (1393.5, -107.5), 12.1, 12.1)
+    # ---- roof lights
+    for a, b, w, y in (((1371, -74), (1399, -86), 5, 10.9), ((1339, -58), (1346, -46), 5.4, 12.6), ((1364, 40), (1377, 30), 6, 10.9)):
+        p, e = np.array(a, float), np.array(b, float); d = (e - p) / np.linalg.norm(e - p); u = np.array([-d[1], d[0]]) * w / 2; f = lambda v, h: DF(v[0], v[1], h); L.prism(xz([p - u, e - u, e + u, p + u]), y, y + .5, 0xdfe3e4, 'metal', o=o)
+        for s in (-1, 1): n = np.cross(f(e, 0) - f(p, 0), f(p + u * s, 0) - f(p, y * 0 + 1.2)); n = n / np.linalg.norm(n); n = n if n[1] > 0 else -n; o.poly([f(p + u * s, y + .5), f(e + u * s, y + .5), f(e, y + 1.7), f(p, y + 1.7)], n, 0x5f8a80, 'glass')
+        for v, s in ((p, -1), (e, 1)): o.tri(f(v - u, y + .5), f(v + u, y + .5), f(v, y + 1.7), (DF.u * d[0] + DF.n * d[1]) * s, 0xdfe3e4, 'metal')
+    return L
+ALL['nautica'] = nautica

@@ -16,7 +16,7 @@ class Out:
     def poly(s, P, n, col, kind='flat'):
         for i in range(1, len(P) - 1): s.tri(P[0], P[i], P[i + 1], n, col, kind)
 class LM:
-    face = 0; nocut = False; spin = None; floor = 0  # floor: driven on up to this height (src/landmarks.js walls)
+    face = 0; nocut = False; spin = None; named = 0; floor = 0  # named: its fronts carry the names the real ones do, no shop board of OSM's hangs there (src/shopsigns.js); floor: driven on up to this height (src/landmarks.js walls)
     def __init__(s, id, P, skin, foot=0, frac=.6, photo=False, split=()):
         s.id = id; s.P = P; s.foot = foot; s.body = Out(); s.det = Out(); s.miss = 0; s.flags = []
         T, K, N = (np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros((0, 3))) if skin is None else shape_photo(P) if photo else shape(P, frac); used = []
@@ -205,6 +205,7 @@ class LM:
         if s.foot: d['foot'] = s.foot
         if s.flags: d['flags'] = s.flags
         if s.floor: d['floor'] = s.floor
+        if s.named: d['named'] = 1
         if s.spin: d['spin'] = s.spin  # a sign that turns: its outline, drawn by src/landmarks.js
         return d
 if __name__ == '__main__':
