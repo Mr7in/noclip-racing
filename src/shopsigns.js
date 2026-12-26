@@ -4,6 +4,11 @@ import { nextIdle } from './idle.js';
 import { stagger } from './reveal.js';
 import { WORKSHOPS } from './workshops.js';
 import { onFacade } from './malls.js';
+import MARKS from './landmarks-data.json';
+
+// a landmark whose fronts carry their own names ( `named`: Nautica, the terminals ): is the point within 1.5 m of its outline?
+const NAMED = MARKS.filter( d => d.named );
+const onNamed = ( x, z ) => NAMED.some( d => Math.hypot( x - d.x, z - d.z ) < d.r + 10 && d.cut.some( P => { for ( let i = 0, j = P.length - 2; i < P.length; j = i, i += 2 ) { const ax = P[ j ], az = P[ j + 1 ], dx = P[ i ] - ax, dz = P[ i + 1 ] - az, t = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / ( dx * dx + dz * dz || 1 ) ) ); if ( Math.hypot( ax + dx * t - x, az + dz * t - z ) < 1.5 ) return true; } return false; } ) );
 
 // Shop signs (Dec 2026): a name board over the front of every named shop, cafe, restaurant, pharmacy, bank... that
 // OpenStreetMap knows (public/shopsigns.json, scripts/street/build-shopsigns.py). The file says which shop and from which
@@ -117,7 +122,7 @@ export class ShopSigns {
 			let h = null;
 			for ( const up of [ 3.2, 2.4 ] ) { o.set( sx, gy + up, sz ); h = W.raycast( o, dir, reach ); if ( h ) break; }
 			if ( ! h ) { miss ++; continue; }
-			if ( onFacade( h.point.x, h.point.z, 1.5, name ) ) continue; // a shopping centre built after its photos: its walls carry only the names the real ones do (mall-law.md)
+			if ( onFacade( h.point.x, h.point.z, 1.5, name ) || onNamed( h.point.x, h.point.z ) ) continue; // a shopping centre built after its photos: its walls carry only the names the real ones do (mall-law.md)
 			// the wall's own facing when it is a wall (not a roof): boards square to the facade, not to the ray
 			let nx = - dx, nz = - dz;
 			if ( h.face ) { const n = h.face.normal.clone().transformDirection( h.object.matrixWorld ); if ( Math.abs( n.y ) < 0.5 && n.x * - dx + n.z * - dz > 0.3 ) { const l = Math.hypot( n.x, n.z ); nx = n.x / l; nz = n.z / l; } }

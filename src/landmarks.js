@@ -172,10 +172,20 @@ export class Landmarks {
 		if ( d.spin ) { d.turn = turningSign( d.spin, d ); group.add( d.turn ); }
 		group.updateMatrixWorld( true );
 		if ( ! g ) { group.visible = false; this.scene.add( group ); stagger( group ); d.state = 2; return; } // water only: nothing solid
-		const sg = new THREE.BufferGeometry(); sg.setAttribute( 'position', new THREE.BufferAttribute( g.attributes.position.array, 3 ) ); sg.setIndex( new THREE.BufferAttribute( g.index.array.slice(), 1 ) );
+		const sg = new THREE.BufferGeometry(); sg.setAttribute( 'position', new THREE.BufferAttribute( d.floor ? g.attributes.position.array.map( ( v, i ) => i % 3 === 1 && Math.abs( v - d.floor + 0.1 ) < 0.02 ? v - 0.7 : v ) : g.attributes.position.array, 3 ) ); sg.setIndex( new THREE.BufferAttribute( d.floor ? this.walls( g, d.floor ) : g.index.array.slice(), 1 ) );
 		d.bvh = new MeshBVH( sg ); sg.boundsTree = d.bvh; sg.computeBoundingBox(); d.box = sg.boundingBox;
 		d.solid = new THREE.Mesh( sg, new THREE.MeshBasicMaterial( { side: THREE.DoubleSide } ) ); d.solid.position.copy( at ); d.solid.updateMatrixWorld();
 		group.visible = false; this.scene.add( group ); stagger( group ); d.state = 2;
+
+	}
+
+	// a landmark with a floor to drive on (`floor`: 0.1 m over it): what faces up there is the ground's business, a car's spheres would stick to it; and the walls that end at
+	// the floor end 0.7 m lower for a car, or it would be thrown up where it crosses an edge to the next bridge
+	walls( g, top ) {
+
+		const I = g.index.array, P = g.attributes.position.array, N = g.attributes.normal, K = [];
+		for ( let i = 0; i < I.length; i += 3 ) if ( ! ( N.getY( I[ i ] ) > 0.9 && Math.max( P[ I[ i ] * 3 + 1 ], P[ I[ i + 1 ] * 3 + 1 ], P[ I[ i + 2 ] * 3 + 1 ] ) < top ) ) K.push( I[ i ], I[ i + 1 ], I[ i + 2 ] );
+		return I.constructor.from( K );
 
 	}
 

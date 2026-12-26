@@ -12,7 +12,7 @@ paths:
 **A centre's look (facade, names, doors) follows `.claude/rules/mall-law.md`; read it before building or changing one.**
 
 ## Shopping centres and big stores (5 Dec 2026)
-- src/malls.js builds Kristiine, Rocca al Mare, Mustika, Ülemiste and Nautica by hand from measured data, plus about 75 other big
+- src/malls.js builds Kristiine, Rocca al Mare, Mustika and Ülemiste by hand (Nautica: places/terminals.md) from measured data, plus about 75 other big
   stores (hypermarkets, DIY, furniture, smaller centres) outside the city centre. Data: `python3 scripts/malls/build-malls.py <osm.pkl>
   <dsm folder>` -> src/malls-data.json (osm.pkl from scripts/parking/osm.py; DSM = the 1 m `ndsm_abs_1m_geotiff` sheets around each site,
   absolute heights = game y). Hand settings per centre are in `SITES` (deck hint points, the mapped ramp's way id, portal of the

@@ -70,6 +70,7 @@ def photo_reach( pts, nrm ):
 # highway: edge lines and the long dashes. Out there it has no kerb any more (roads.js, 19 Dec 2026), and where there is no photo the computed
 # lanes had no edge line: the pale kerb had stood in for it (Martin: Haapsalu mnt, the roads to Keila)
 HWY_RULE = not os.environ.get( 'NO_HWY' )
+TOWN = bool( os.environ.get( 'TOWN' ) ) # the streets in town by the rule (town.py), and only those: laid into the packs by merge-town.py
 def _out_of_town():
 	from shapely.geometry import MultiPoint, Point
 	S = json.load( open( os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), '..', '..', 'src', 'signs-data.json' ) ) )
@@ -78,12 +79,20 @@ def _out_of_town():
 	for p in P:
 		if p[ 'mark' ] and p[ 'kind' ] <= 2 and not p[ 'surf' ]:
 			m = p[ 'pts' ][ len( p[ 'pts' ] ) // 2 ]
-			if town.contains( Point( m[ 0 ], m[ 1 ] ) ): continue
+			if town.contains( Point( m[ 0 ], m[ 1 ] ) ): p[ 'town' ] = 1; continue
 			if p[ 'kind' ] == 1:
 				if p[ 'mark' ] == 1: p[ 'mark' ] = 2; n += 1
 				p[ 'hwy' ] = 1
 			else: p[ 'hwy' ] = 2 # a smaller marked road out of town: by the rule only where the photo shows it painted (or there is no photo)
 			h += 1
+	if TOWN: # a street OSM calls unmarked may be painted all the same: the photo decides (town.py)
+		for p in P:
+			if not p[ 'mark' ] and p[ 'kind' ] <= 2 and not p[ 'surf' ] and p[ 'width' ] >= 5.8:
+				m = p[ 'pts' ][ len( p[ 'pts' ] ) // 2 ]
+				if town.contains( Point( m[ 0 ], m[ 1 ] ) ): p[ 'town' ] = 2
+			elif p[ 'kind' ] <= 2 and not p[ 'surf' ] and p[ 'oneway' ] and 3.0 <= p[ 'width' ] < 4.6: # slip roads and turning lanes of their own: edge lines, where the photo shows them
+				m = p[ 'pts' ][ len( p[ 'pts' ] ) // 2 ]
+				if town.contains( Point( m[ 0 ], m[ 1 ] ) ): p[ 'town' ] = 3
 	print( 'main roads out of town painted as highways:', n, '| pieces under the highway rule:', h, flush = True )
 _out_of_town()
 # carriageway polygons of the base map, by chunk
@@ -137,10 +146,11 @@ for p in P:
 			p[ 'width' ] = 2 * hw; p[ 'wide' ] = 1; NW += 1
 			WIDE.append( dict( hw = hw, pts = p[ 'pts' ].round( 2 ).tolist() ) )
 # a highway's one-lane carriageways (the arms round a junction's islands, 3.4 m in the map) are painted too: highway() lays their edge lines
-CHAINS = A.chains( P, lambda p: p[ 'mark' ] and not p[ 'surf' ] and ( p[ 'width' ] >= 4.6 or ( HWY_RULE and p.get( 'hwy' ) == 1 and p[ 'oneway' ] and p[ 'width' ] >= 3.0 ) ) )
+CHAINS = A.chains( P, lambda p: TOWN and p.get( 'town', 0 ) >= 2 or p[ 'mark' ] and not p[ 'surf' ] and ( p[ 'width' ] >= 4.6 or ( HWY_RULE and p.get( 'hwy' ) == 1 and p[ 'oneway' ] and p[ 'width' ] >= 3.0 ) ) )
 # HWY_ONLY=1: only the chains with a highway piece are planned (the rest of the packs stays as it is: scripts/paint/merge-highways.py
 # lays the result into public/paint). LISTS=<file>: the photo sheets those chains need, one NNNEEE a line, and stop.
 if os.environ.get( 'HWY_ONLY' ): CHAINS = [ ch for ch in CHAINS if any( P[ i ].get( 'hwy' ) for i, r in ch ) ]
+if TOWN: CHAINS = [ ch for ch in CHAINS if any( P[ i ].get( 'town' ) for i, r in ch ) ]
 if os.environ.get( 'LISTS' ):
 	need = set()
 	for ch in CHAINS:
@@ -566,6 +576,7 @@ def do_chain( ci ):
 	# long chains (a motorway runs for 30 km) are read in sections of 1.2 km that overlap by 40 m: the strips stay small, and
 	# what both sections find in the overlap is one line after the tidying
 	full = ax; cov = np.zeros( n ); clr = np.zeros( n ); seen_n = 0; hid = hidden( full, ch )
+	if TOWN: import town; town.street( globals(), res, full, ch, ci, hid ); return res
 	# a highway's map width is its lanes; its edge lines stand at the lanes' edge or on the paved shoulder past it. Out of town
 	# (no base map) the photo is read EDGE metres past the map's half width, or the edge lines are never seen (highway() below)
 	EDGE = 2.0; hwx = np.array( [ EDGE if HWY_RULE and P[ ch[ k ][ 0 ] ].get( 'hwy' ) else 0.0 for k in full[ 'piece' ] ] )
@@ -760,6 +771,11 @@ def main():
 	RUNS = [ x for r in out for x in r.get( 'runs', [] ) ]
 	global PARR
 	PARR = [ x for r in out for x in r.get( 'parr', [] ) ]
+	if TOWN:
+		cnt_ = collections.defaultdict( lambda: [ 0.0, 0.0 ] )
+		for r in out:
+			for k_, L_, c_ in r.get( 'stat', [] ): cnt_[ k_ ][ 0 ] += L_ / 1000; cnt_[ k_ ][ 1 ] += c_ / 1000
+		print( 'town km, seen on the photo:', { k_: [ round( x, 1 ) for x in v_ ] for k_, v_ in cnt_.items() }, flush = True )
 	print( len( lines ), 'lines', len( quads ), 'quads', round( time.time() - t1 ), 's', flush = True )
 	# ---- computed lines stop where another painted carriageway crosses; the 20 m before that are solid ----
 	comp = [ l for l in lines if l[ 'src' ] or l.get( 'hwr' ) ]
@@ -933,7 +949,9 @@ def main():
 		m = ( np.abs( ( TS[ i ] * TS[ j ] ).sum( 1 ) ) > 0.93 ) & ( lon < 0.8 ) & ( lat < MINLAT + 0.6 ); i, j = i[ m ], j[ m ]; lat = lat[ m ]
 		lo = np.where( LI[ i ] > LI[ j ], i, j ); hi = np.where( LI[ i ] > LI[ j ], j, i ) # lo: the sample of the lesser line
 		# the lines highway() laid on one chain were chosen together (a painted median is two lines a metre apart): they stay
-		m = ~( ( HWR[ LI[ lo ] ] > 0 ) & ( HWR[ LI[ lo ] ] == HWR[ LI[ hi ] ] ) ); lo, hi, lat = lo[ m ], hi[ m ], lat[ m ]
+		m = ~( ( HWR[ LI[ lo ] ] > 0 ) & ( HWR[ LI[ lo ] ] == HWR[ LI[ hi ] ] ) )
+		if TOWN: ED = np.array( [ l.get( 't' ) == 4 for l in lines ] ); m &= ~( ED[ LI[ lo ] ] & ED[ LI[ hi ] ] & ( lat > 0.8 ) ) # the two sides of a painted median
+		lo, hi, lat = lo[ m ], hi[ m ], lat[ m ]
 		# a computed line needs a whole lane's room beside a line the photo shows (its lanes are a guess, the photo's are not)
 		m = lat < np.where( ( SRC[ LI[ lo ] ] == 1 ) & ( SRC[ LI[ hi ] ] == 0 ), MINLAT + 0.6, MINLAT ); lo, hi = lo[ m ], hi[ m ]
 		o = np.argsort( LI[ lo ], kind = 'stable' ); lo, hi = lo[ o ], hi[ o ]; bnd = np.searchsorted( LI[ lo ], np.arange( len( lines ) + 1 ) )
@@ -1008,7 +1026,37 @@ def islands( final ):
 	# only round junctions: one of the two chains is an arm (600 m at most), or the place is within 120 m of an end of either chain (the
 	# nose where a divided road begins). The median between two long carriageways is grass and a barrier, whatever the ground class says
 	cnt = np.bincount( SCa ); first = np.r_[ 0, np.cumsum( cnt )[ :-1 ] ]; ENDS = { ci: ( SXa[ first[ ci ] ], SXa[ first[ ci ] + cnt[ ci ] - 1 ] ) for ci in range( len( cnt ) ) if cnt[ ci ] }
-	n = 0
+	n = 0; oo = None
+	if TOWN: # in town the photo decides whether the gap is hatched, junction or not: white bars on a part of it, not all of it
+		oo = ST.Ortho( OF, keep = 6 ); E.sort( key = lambda l: ( ( l[ 'pts' ][ 0 ][ 1 ] ) // 1000, ( l[ 'pts' ][ 0 ][ 0 ] ) // 1000 ) )
+	def hatched( p, q, t ):
+		a = np.arange( -4.5, 4.51, 0.15 ); w = np.linspace( 0.3, 0.7, 4 ); pt = ( p + ( q - p ) * w[ :, None ] )[ :, None ] + t * a[ None, :, None ]; e = pt[ ..., 0 ] + C.OE; nn_ = C.ON - pt[ ..., 1 ]
+		e0, n0 = math.floor( e.min() ) - 1, math.floor( nn_.min() ) - 1; e1, n1 = math.ceil( e.max() ) + 1, math.ceil( nn_.max() ) + 1; g, s_, ok = oo.crop( e0, n0, e1, n1 )
+		g = cv2.blur( g, ( 2, 2 ) ); v = g[ ( ( n1 - nn_ ) / 0.1 ).astype( int ), ( ( e - e0 ) / 0.1 ).astype( int ) ].astype( float ); md = np.percentile( v, 35 )
+		b = v > md + max( 16, 0.14 * md ); fr = b.mean( 1 ); flips = ( np.diff( b.astype( int ), axis = 1 ) == 1 ).sum( 1 )
+		return bool( ( ( fr > 0.1 ) & ( fr < 0.6 ) & ( flips >= 2 ) & ( flips <= 6 ) ).sum() >= 3 )
+	# ... and where two carriageways touch, the line between them is often no line but a row of bars 1.4 m wide (Pärnu mnt, Viljandi mnt)
+	if TOWN:
+		nbar = 0
+		for l in list( E ):
+			o0, sp = l[ '_isp' ]; o0 = int( o0 ); N_ = len( sp ) // 3
+			if N_ < 5: continue
+			dd, ii = tr.query( sp[ ::3 ][ :N_ ], k = 24, distance_upper_bound = 9.0 ); two_ = np.array( [ any( np.isfinite( d_ ) and SCa[ j ] != l[ 'ci' ] and d_ < SHa[ j ] + 1.6 and abs( float( STa[ j ] @ TS[ o0 + 3 * k ] ) ) > 0.94 and float( ( SXa[ j ] - sp[ 3 * k ] ) @ OS[ o0 + 3 * k ] ) > 0.8 * d_ for j, d_ in zip( a_, b_ ) ) for k, ( a_, b_ ) in enumerate( zip( ii, dd ) ) ] ) # another carriageway begins right past the line
+			if not two_.any(): continue
+			fl = np.array( [ two_[ k ] and hatched( sp[ 3 * k ] - OS[ o0 + 3 * k ] * 1.0, sp[ 3 * k ] + OS[ o0 + 3 * k ] * 1.0, TS[ o0 + 3 * k ] ) for k in range( N_ ) ] ).astype( int )
+			fl = np.median( np.lib.stride_tricks.sliding_window_view( np.pad( fl, 3, 'edge' ), 7 ), 1 ) > 0.5
+			rn = [ ( a, b ) for a, b in D.runs( fl ) if b - a >= 6 ]
+			if not rn or any( raised( sp[ 3 * a:3 * b:3 ] ).mean() > 0.2 for a, b in rn ): continue
+			cutm = np.zeros( len( sp ), bool )
+			for a, b in rn:
+				cutm[ 3 * a:3 * b ] = True
+				for k in range( a, b ):
+					p = sp[ 3 * k ]; u = OS[ o0 + 3 * k ]; t = TS[ o0 + 3 * k ]; a_ = p - u * 0.65 - t * 0.4; b_ = p + u * 0.65 + t * 0.4
+					GQ.append( np.array( [ a_ - t * 0.25, a_ + t * 0.25, b_ + t * 0.25, b_ - t * 0.25 ] ) ); nbar += 1
+			final[ : ] = [ x for x in final if x is not l ]; E[ : ] = [ x for x in E if x is not l ]
+			for a, b in D.runs( ~cutm ):
+				if b - a >= 6: final.append( dict( { k_: v_ for k_, v_ in l.items() if k_ != '_isp' }, pts = sp[ a:b ] ) )
+		print( nbar, 'bars between carriageways that touch', flush = True )
 	for l in E:
 		o0, sp = l.pop( '_isp' ); o0 = int( o0 ); last = -9.0
 		for i in range( 0, len( sp ) ):
@@ -1021,13 +1069,14 @@ def islands( final ):
 			if not ok.any(): continue
 			k = nb[ ok ][ np.argmin( dist[ ok ] ) ]; q = PS[ k ]; gap = float( np.linalg.norm( q - p ) )
 			ca, cb = l[ 'ci' ], int( CI[ k ] )
-			if min( cnt[ ca ], cnt[ cb ] ) > 600 and min( np.linalg.norm( e_ - p ) for c_ in ( ca, cb ) for e_ in ENDS[ c_ ] ) > 120: continue
+			if not TOWN and min( cnt[ ca ], cnt[ cb ] ) > 600 and min( np.linalg.norm( e_ - p ) for c_ in ( ca, cb ) for e_ in ENDS[ c_ ] ) > 120: continue
 			# nothing but the gap between them: no chain's axis lies on the way across
 			mids = p + ( q - p ) * np.linspace( 0.15, 0.85, 5 )[ :, None ]; dd, ii = tr.query( mids )
 			if ( dd < SHa[ ii ] - 1.4 ).any(): continue
 			# and the gap is asphalt in the game (a divided highway's grass median is no painted island: 12 000 stripes lay on the grass at first)
 			if not paved( p + ( q - p ) * np.linspace( 0.3, 0.7, 4 )[ :, None ] ).all(): continue
 			if raised( p + ( q - p ) * np.linspace( 0.0, 1.0, 9 )[ :, None ] ).any(): continue # a raised island is drawn there (or right beside the lane): no hatching over or along it
+			if TOWN and not hatched( p, q, TS[ o0 + i ] ): continue
 			u = ( q - p ) / gap; t = TS[ o0 + i ]; sk = t * min( gap, 3.0 ) * 0.5
 			a_ = p + u * 0.25; b_ = q - u * 0.25 + sk
 			GQ.append( np.array( [ a_ - t * 0.2, a_ + t * 0.2, b_ + t * 0.2, b_ - t * 0.2 ] ) ); last = i; n += 1
@@ -1147,7 +1196,7 @@ def write( final, quads, arrows ):
 			if not inbox( key ) or len( pts ) < 2: continue
 			per = l[ 'per' ] if l[ 'on' ] else 0
 			ph = ( ( l[ 'ph' ] + s0 ) % per ) if per else 0
-			chunk( key )[ 'l' ].append( [ int( round( l[ 'w' ] * 100 ) ), int( round( l[ 'on' ] * 100 ) ), int( round( per * 100 ) ), int( round( ph * 100 ) ), ( 1 if l[ 'dbl' ] else 0 ) | l.get( 'side', 0 ) | ( 16 if l.get( 'lvl' ) == 1 else 32 if l.get( 'lvl' ) == 2 else 0 ) | ( 128 if l.get( 'hwr' ) else 0 ) | ( 256 if l.get( 'guess' ) else 0 ) ] + cm( pts ) ); nl += 1
+			chunk( key )[ 'l' ].append( [ int( round( l[ 'w' ] * 100 ) ), int( round( l[ 'on' ] * 100 ) ), int( round( per * 100 ) ), int( round( ph * 100 ) ), ( 1 if l[ 'dbl' ] else 0 ) | l.get( 'side', 0 ) | ( 16 if l.get( 'lvl' ) == 1 else 32 if l.get( 'lvl' ) == 2 else 0 ) | ( 512 if l.get( 'hwr' ) == 2 else 128 if l.get( 'hwr' ) else 0 ) | ( 256 if l.get( 'guess' ) else 0 ) ] + cm( pts ) ); nl += 1
 	for qd in quads:
 		m = qd.mean( 0 ); key = ( int( ( m[ 0 ] + C.OE - GE ) // CH ), int( ( C.ON - m[ 1 ] - GN ) // CH ) )
 		if inbox( key ): chunk( key )[ 'q' ].append( cm( qd ) )
@@ -1157,7 +1206,7 @@ def write( final, quads, arrows ):
 		if inbox( key ): chunk( key ).setdefault( 'a', [] ).extend( cm( q ) + [ int( round( yaw * 1000 ) ), m ] )
 	for qd in GQ: # give-way triangles and island stripes laid by the rule: a ninth number 66 (merge-highways.py swaps exactly these)
 		m = qd.mean( 0 ); key = ( int( ( m[ 0 ] + C.OE - GE ) // CH ), int( ( C.ON - m[ 1 ] - GN ) // CH ) )
-		if inbox( key ): chunk( key )[ 'q' ].append( cm( qd ) + [ 66 ] )
+		if inbox( key ): chunk( key )[ 'q' ].append( cm( qd ) + [ 67 if TOWN else 66 ] )
 	# zebra crossings and stop lines of the map (OSM) where the photo gave none: a crossing with no photo crossing within 9 m,
 	# stop lines only where there is no photo at all
 	qc = np.array( [ qd.mean( 0 ) for qd in quads ] ) if quads else np.zeros( ( 0, 2 ) ); qt = cKDTree( qc ) if len( qc ) else None

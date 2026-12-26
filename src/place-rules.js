@@ -23,6 +23,7 @@ import { clearAt as towerClear, ownAt as towerOwn } from './teletorn-rules.js';
 import { clearAt as pakriClear, ownAt as pakriOwn, wallGone as pakriWalls } from './pakri-rules.js';
 import { clearAt as laaneClear, deckGone } from './laane-rules.js';
 import { clearAt as landmarkClear, onPiritaSild, deckGone as rippGone } from './landmarks-rules.js';
+import { clearAt as cruiseClear, deckGone as cruiseGone } from './cruise-rules.js';
 import { deckClear } from './malls-rules.js';
 import { pitAt, clearAt as pitClear } from './pits.js';
 import { jaanimaeClear, JAANIMAE } from './jaanimae-rules.js';
@@ -44,7 +45,7 @@ import { TRACKS } from './track-rules.js';
 const KARTS = [ TRACKS.oismae, TRACKS.laitseRing, TRACKS.laitseRx, JAANIMAE, VASALEMMA, TRACKS.speedway ];
 
 // no trees or street furniture inside the stage and the towers, on the terrace, under the masts (and the Harku quarry's floor, the gymkhana courses' lanes)
-export const placeClear = ( x, z ) => hillClear( x, z ) || turgClear( x, z ) || footballClear( x, z ) || platformClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || harjuClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || TRACKS.oismae.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ) || gateClear( x, z ) || railClear( x, z ) || stopClear( x, z ) || lindaClear( x, z ) || museumClear( x, z );
+export const placeClear = ( x, z ) => cruiseClear( x, z ) || hillClear( x, z ) || turgClear( x, z ) || footballClear( x, z ) || platformClear( x, z ) || songGroundsClear( x, z ) || freedomClear( x, z ) || skiClear( x, z ) || stuntClear( x, z ) || sadamClear( x, z ) || bussiparkClear( x, z ) || trolliClear( x, z ) || kristiineClear( x, z ) || kopliClear( x, z ) || gymClear( x, z ) || memorialClear( x, z ) || harjuClear( x, z ) || viruClear( x, z ) || rampClear( x, z ) || towerClear( x, z ) || pakriClear( x, z ) || laaneClear( x, z ) || landmarkClear( x, z ) || deckClear( x, z ) || pitClear( x, z ) || TRACKS.oismae.clear( x, z ) || jaanimaeClear( x, z ) || vasalemmaClear( x, z ) || gateClear( x, z ) || railClear( x, z ) || stopClear( x, z ) || lindaClear( x, z ) || museumClear( x, z );
 // world.js `treeClear`: no map tree there (also in a city gate's line of sight, on the zoo train's loop, on the way into the speedway)
 export const treeClear = ( x, z ) => placeClear( x, z ) || gateView( x, z ) || zooTrackClear( x, z ) || speedwayWay( x, z, 5 );
 // raceway.js `noRail`: no crash barrier of a street circuit across a purpose-built track
@@ -74,5 +75,5 @@ export const wallGone = pakriWalls;
 // roads.js DROP_WAYS, DROP_DECKS, LOW_RAIL: the lighthouse yard's drives at Pakri (pale gravel there, not asphalt); decks built by hand elsewhere (Vääna-Jõesuu's
 // footbridge, Keila-Joa's hanging bridges, Nõmme sild); a deck whose railing is drawn by hand (Pirita sild)
 export const DROP_WAY_IDS = [ 1003298, 1004451, 1012971 ];
-export const DROP_DECK_TESTS = [ deckGone, rippGone, nommeGone ];
+export const DROP_DECK_TESTS = [ deckGone, rippGone, nommeGone, cruiseGone ];
 export const LOW_RAIL_TESTS = [ onPiritaSild ];
