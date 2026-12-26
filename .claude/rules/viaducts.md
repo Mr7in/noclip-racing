@@ -100,6 +100,7 @@ Not a source for an agent: Google Street View and Maps (Google's terms; claude/r
 - Still open, and not this place's: with the rest fixed a car that scrapes along a railing at speed still hops now and then (0.2..0.5 s). No wheel
   ground step and often no collision in that step; `vehicle.resolve` + `sim.write` on a contact, or the suspension's bump stop, are the suspects.
   It is the handling's work (handling.md), every wall in the game has it.
+  **Found 26 Dec 2026** (Kristiine's ramp): world.groundNormal took the drop past the parapet for a slope and stood the wheel's pad on end; fixed there, places/kristiine.md.
 - The dev server of a worktree whose node_modules is a link: vite refuses the physics wasm ("outside of Vite serving allow list"), the car
   stands still and phys-drive reports every drive stuck. Start vite with a config that sets `server.fs.strict` false.
 

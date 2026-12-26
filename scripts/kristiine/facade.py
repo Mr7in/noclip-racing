@@ -68,19 +68,46 @@ def facade( ramp, uv_of, west, doors, levels ):
 	for t in ( 52.5, 63.2, 73.5 ): name( 'LIDO', W( t ), wn, 13.0, 3, 0.5, o = 0.47 )
 	for a, b in ( ( 38.5, 45.5 ), ( 49.0, 58.5 ), ( 61.0, 74.5 ) ): add( 'glass', a = W( a ), b = W( b ), n = wn, y0 = G + 0.3, y1 = 11.6, posts = [ 2.4, 4.8 ] if b - a < 10 else [ 2.4, 4.8, 7.4, 10.2 ], c = '#c9ccce' )
 	name( 'CHI', W( 42 ), wn, 10.4, 1.6, 0.6, bg = '#c8202c', bw = 1.7, bh = 1.7, o = 0.3 )
-	# ---- the ramp from Tulika: its car park side clad down to a man's double height, four glass masts, the shop's board over its mouth ----
+	# ---- the ramp from Tulika ----
+	# Seen on the 10 cm photo of April 2023: white parapets on both sides from the foot to the house, 7.6 m between them; at the foot a dark portal with a
+	# red and white height bar; along the car park side of the upper half eleven tall fins on white masts, 3.6 m apart. The lift gate is OSM's (barrier=lift_gate,
+	# open 07:40..23:00): the arm stands up at noon (public/streetkit.json). Not seen from the side: the fins' height (off their shadows, about 5 m) and the portal's.
 	E1 = []
-	for k, ( x, z, y ) in enumerate( ramp ):
-		u, v = uv_of( x, z )
-		if - 1318 < u < - 1259.5: E1.append( ( u, v, y ) )
-	dr = ( E1[ - 1 ][ 0 ] - E1[ 0 ][ 0 ], E1[ - 1 ][ 1 ] - E1[ 0 ][ 1 ] ); rl = math.hypot( *dr ); rs = ( - dr[ 1 ] / rl, dr[ 0 ] / rl ) # its south side
+	for x, z, y in ramp[ 1 : ]:
+		u, v = uv_of( x, z ); E1.append( ( u, v, y ) )
+		if y >= levels[ 'floor' ] and len( E1 ) > 2 and E1[ - 2 ][ 2 ] >= levels[ 'floor' ]: break # the point inside the wall
+	dr = ( E1[ - 1 ][ 0 ] - E1[ 0 ][ 0 ], E1[ - 1 ][ 1 ] - E1[ 0 ][ 1 ] ); rl = math.hypot( *dr ); rd = ( dr[ 0 ] / rl, dr[ 1 ] / rl ); rs = ( - rd[ 1 ], rd[ 0 ] ) # its south side
 	off = lambda p, o: ( round( p[ 0 ] + rs[ 0 ] * o, 2 ), round( p[ 1 ] + rs[ 1 ] * o, 2 ) )
+	def on( s ): # the point s metres up from the foot
+		u, v = E1[ 0 ][ 0 ] + rd[ 0 ] * s, E1[ 0 ][ 1 ] + rd[ 1 ] * s
+		for p, q in zip( E1, E1[ 1 : ] ):
+			a, b = ( ( e[ 0 ] - E1[ 0 ][ 0 ] ) * rd[ 0 ] + ( e[ 1 ] - E1[ 0 ][ 1 ] ) * rd[ 1 ] for e in ( p, q ) )
+			if s <= b or q is E1[ - 1 ]: return ( u, v, p[ 2 ] + ( q[ 2 ] - p[ 2 ] ) * min( 1, max( 0, ( s - a ) / ( b - a ) ) ) )
+	WH, WI, PT = '#dcdedd', '#c9cccb', 1.05
+	for sd in ( - 1, 1 ):
+		for p, q in zip( E1, E1[ 1 : ] ):
+			i0, i1, o0, o1 = off( p, 4.0 * sd ), off( q, 4.0 * sd ), off( p, 4.32 * sd ), off( q, 4.32 * sd ); Y = lambda e, h: round( e[ 2 ] + h, 2 )
+			F4 = [ [ [ *i0, Y( p, - 0.1 ) ], [ *i1, Y( q, - 0.1 ) ], [ *i1, Y( q, PT ) ], [ *i0, Y( p, PT ) ] ], [ [ *o1, Y( q, - 0.8 ) ], [ *o0, Y( p, - 0.8 ) ], [ *o0, Y( p, PT ) ], [ *o1, Y( q, PT ) ] ], [ [ *i0, Y( p, PT ) ], [ *i1, Y( q, PT ) ], [ *o1, Y( q, PT ) ], [ *o0, Y( p, PT ) ] ] ]
+			for k, f in enumerate( F4 ): add( 'quad', p = f if sd < 0 else f[ : : - 1 ], c = ( WI if sd < 0 else '#8e9499', WH, WH )[ k ], hard = 1, **( { 'glow': 1 } if sd > 0 and k == 0 else {} ) ) # (the south one's inner face is in full shade all day: near black without a light of its own)
+		p = E1[ 0 ]; f = [ [ *off( p, 4.32 * sd ), p[ 2 ] - 0.8 ], [ *off( p, 4.0 * sd ), p[ 2 ] - 0.8 ], [ *off( p, 4.0 * sd ), p[ 2 ] + PT ], [ *off( p, 4.32 * sd ), p[ 2 ] + PT ] ]
+		add( 'quad', p = f if sd < 0 else f[ : : - 1 ], c = WH, hard = 1 )
+	# the portal over the foot: two dark posts on the parapets' outside, a beam, the height bar in red and white hanging under it
+	p = on( 0.5 ); py = p[ 2 ]
+	for sd in ( - 1, 1 ): add( 'bar', p = [ [ *off( p, 4.5 * sd ), py - 0.6 ], [ *off( p, 4.5 * sd ), py + 3.5 ] ], s = 0.2, c = '#33363b' )
+	add( 'bar', p = [ [ *off( p, - 4.6 ), py + 3.45 ], [ *off( p, 4.6 ), py + 3.45 ] ], s = 0.22, c = '#33363b' )
+	for k in range( 8 ): add( 'bar', p = [ [ *off( p, - 3.6 + 0.9 * k ), py + 3.05 ], [ *off( p, - 2.7 + 0.9 * k ), py + 3.05 ] ], s = 0.12, c = '#c9201c' if k % 2 == 0 else '#f1f1ec' )
+	# the low wall under it on the car park side
 	for p, q in zip( E1, E1[ 1 : ] ):
-		a, b = off( p, 4.35 ), off( q, 4.35 )
-		add( 'quad', p = [ [ *a, 12.7 ], [ *b, 12.7 ], [ *b, max( 13.4, round( q[ 2 ] + 1.05, 2 ) ) ], [ *a, max( 13.4, round( p[ 2 ] + 1.05, 2 ) ) ] ], c = '#8b8f93', both = 1 )
-	at = lambda u: min( E1, key = lambda p: abs( p[ 0 ] - u ) )
-	for u in ( - 1309, - 1299, - 1289, - 1279 ):
-		m = off( at( u ), 5.1 ); add( 'bar', p = [ [ *m, G - 0.3 ], [ *m, 23.4 ] ], s = 0.42, c = '#dfe2e4', hard = 1 ); add( 'bar', p = [ [ *m, 23.4 ], [ m[ 0 ] + 0.5, m[ 1 ], 24.6 ] ], s = 0.3, c = '#f4f5f6' )
+		if min( p[ 0 ], q[ 0 ] ) < - 1318: continue
+		a, b = off( p, 4.36 ), off( q, 4.36 )
+		add( 'quad', p = [ [ *a, 12.7 ], [ *b, 12.7 ], [ *b, round( max( 13.4, q[ 2 ] - 0.5 ), 2 ) ], [ *a, round( max( 13.4, p[ 2 ] - 0.5 ), 2 ) ] ], c = '#8b8f93', both = 1 )
+	# the fins: a white mast from the ground, a pale sheet standing on the parapet, wide at its foot
+	for k in range( 11 ):
+		s = rl - 5.2 - 3.63 * k; p = on( s ); b, t, m = p[ 2 ] + PT, p[ 2 ] + PT + 4.2, off( p, 5.0 )
+		add( 'bar', p = [ [ *m, G - 0.3 ], [ *off( p, 4.6 ), round( t, 2 ) ] ], s = 0.24, c = '#e6e8e9' )
+		T3 = [ [ *off( p, 4.16 ), round( b, 2 ) ], [ *off( p, 4.95 ), round( b, 2 ) ], [ *off( p, 4.55 ), round( t, 2 ) ] ]
+		for f in ( T3, T3[ : : - 1 ] ): add( 'tri', p = f, c = '#b9c9d2' )
+	at = lambda u: min( ( on( i ) for i in range( int( rl ) ) ), key = lambda p: abs( p[ 0 ] - u ) )
 	name( 'MYFITNESS', off( at( - 1271 ), 4.35 ), [ round( rs[ 0 ], 4 ), round( rs[ 1 ], 4 ) ], 15.0, 6.6, 0.95 )
 	mv = 751.0; mu = u0 + ( mv - v0 ) * ( u1 - u0 ) / ( v1 - v0 )
 	name( 'COOP PEREMARKET', ( mu, mv ), wn, 22.45, 7.0, 0.75, bg = '#0a4ea2', bw = 8.4, bh = 1.5, o = 0.45, fg = '#ffffff' ) # Prisma's board on the photo; Coop since 6 Oct 2026

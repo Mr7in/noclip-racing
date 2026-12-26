@@ -75,6 +75,7 @@ for wid, nd, t in D[ 'ways' ]:
 			for q in range( m ): bol( a[ 0 ] + ( c[ 0 ] - a[ 0 ] ) * q / m, a[ 1 ] + ( c[ 1 ] - a[ 1 ] ) * q / m, KIND[ b ] )
 		if P: bol( *P[ -1 ], KIND[ b ] )
 
+KRISTIINE = 1559790393
 # ---- lift gates: the arm across the way they stand on, the post on the right of the way's direction ----
 for n, t in NT.items():
 	if t.get( 'barrier' ) != 'lift_gate' or n not in XY: continue
@@ -91,7 +92,9 @@ for n, t in NT.items():
 	except ValueError: pass
 	rx, rz = - dz, dx # right of the way's direction in the game frame
 	px, pz = x + rx * ( half + 0.25 ), z + rz * ( half + 0.25 )
-	kit[ 'lgate' ].append( [ r2( px ), r2( pz ), round( math.atan2( - rx, - rz ), 3 ), round( 2 * half + 0.1, 2 ) ] )
+	row = [ r2( px ), r2( pz ), round( math.atan2( - rx, - rz ), 3 ), round( 2 * half + 0.1, 2 ) ]
+	if n == KRISTIINE: row = [ -978.72, 1235.63, -2.63, 5.3, 1 ] # the ramp of Kristiine keskus: 8 m wide, the post stands outside its parapet; open 07:40..23:00, so the arm is up (the fifth number)
+	kit[ 'lgate' ].append( row )
 
 # ---- keep-right posts on the noses of traffic islands (the base map's islands, Tallinn) ----
 # The base map's islands come in pieces (cut at chunk edges and along bridge decks): a "nose" with another piece of island

@@ -790,11 +790,13 @@ export class Raceway {
 		// parking barriers: a grey post with the motor box, a red and white arm across the way; the arm snaps down when hit
 		for ( const v of I.lgate || [] ) {
 
-			const [ x, z, yaw, len ] = v, y = this.ground( x, z ), it = item( x, y, z ), fx = Math.sin( yaw ), fz = Math.cos( yaw );
+			const [ x, z, yaw, len, open ] = v, y = this.ground( x, z ), it = item( x, y, z ), fx = Math.sin( yaw ), fz = Math.cos( yaw );
 			soft.add( box( 0.3, 1.0, 0.3, x, y + 0.5, z, 0xc9ccd0, yaw ), it );
 			const n = Math.max( 2, Math.round( len / 0.5 ) );
-			for ( let q = 0; q < n; q ++ ) { const a = 0.2 + ( q + 0.5 ) * ( len - 0.2 ) / n; soft.add( box( 0.06, 0.07, ( len - 0.2 ) / n + 0.002, x + fx * a, y + 0.95, z + fz * a, q % 2 ? 0xf3f3ef : 0xd8281e, yaw ), it ); }
-			for ( let a = 0.8; a < len; a += 0.7 ) this.soft( x + fx * a, z + fz * a, y + 0.3, 0.8, 0.05, it );
+			// open: OSM's opening hours have it open at noon (Kristiine's ramp, 26 Dec 2026): the arm stands up, nobody drives through it
+			if ( open ) for ( let q = 0; q < n; q ++ ) { const a = 0.1 + ( q + 0.5 ) * ( len - 0.2 ) / n; soft.add( box( 0.07, ( len - 0.2 ) / n + 0.002, 0.06, x + fx * 0.18, y + 0.9 + a, z + fz * 0.18, q % 2 ? 0xf3f3ef : 0xd8281e, yaw ), it ); }
+			else for ( let q = 0; q < n; q ++ ) { const a = 0.2 + ( q + 0.5 ) * ( len - 0.2 ) / n; soft.add( box( 0.06, 0.07, ( len - 0.2 ) / n + 0.002, x + fx * a, y + 0.95, z + fz * a, q % 2 ? 0xf3f3ef : 0xd8281e, yaw ), it ); }
+			if ( ! open ) for ( let a = 0.8; a < len; a += 0.7 ) this.soft( x + fx * a, z + fz * a, y + 0.3, 0.8, 0.05, it );
 			this.soft( x, z, y, 1.0, 0.18, it );
 
 		}

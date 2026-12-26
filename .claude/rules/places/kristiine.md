@@ -85,3 +85,17 @@ paths:
   touched one cone. Gate counts at Kristiine against main: calls 348 = 348 (t0), 423 -> 422 (t4).
 - vite with `watch: null` keeps serving the modules it read first: restart it after an edit, or the check drives the old course.
 - Not checked: a drive by hand, a real GPU, a phone.
+
+## The ramp from Tulika: gaps, edges that threw the car, the real parapets (26 Dec 2026)
+- Martin: "the ramp is completely broken: the edges throw the car on its side, no barrier in front on the way up, on the way down there are gaps and the car falls through".
+  Reproduced first: `python3 scripts/kristiine/ramp-drive.py golf4` (the game's physics along both edges, up and down): 36 faults of 46 runs, up to 157 degrees. Now 0, at most 15.
+- **The gaps** (86 places by an open-edge scan, 0 now; the scan is in drive-check.mjs): (1) the last sloped point stood 1.8 m short of the west wall and buildRamp takes a level piece whose
+  middle is inside the house for the floor: no deck, no parapet there (`ramp_line` in build.py puts a point just inside the wall); (2) the deck's own parapet left 0.6 m free on either
+  side of a ramp (`own` ramps: 0.02); (3) the old deck's south edge ran 44 m in one piece, its middle at the north house: no parapet on the 17 m to the bridge (vertex at u -1195).
+- **What threw the car**: world.groundNormal asks the ground 1 m to each side of a wheel. Past a parapet that is metres lower, so the pad under the wheel stood on end. A drop on one side
+  only is no slope now. This was the open point of viaducts.md ("a car that scrapes along a railing hops"): Haabersti's edge drives 4 -> 1 flights. Also `Ramp.rim` / `Flat.near` in malls.js:
+  a wheel past the edge stays at the ramp's level (as deckRim does on bridges), and the roof ramp's opening is as wide for the wheels as it is drawn.
+- **After the 10 cm photo (April 2023) and OSM**: white parapets from the real foot (they stood 4.65 m out into the yard), a dark portal with a red and white height bar, eleven fins on white masts
+  on the car park side, a white centre line. The lift gate (OSM node, open 07:40..23:00) lay across the lane: its arm stands up now (`lgate` fifth number in streetkit.json, raceway.js).
+- Estimated: the portal's height, the fins' height (off their shadows). No photo from the ground was found. Fewer triangles than before at all six views (the ramp's straight pieces are joined).
+- Not checked: a drive by hand, a real GPU, a phone.

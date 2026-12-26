@@ -995,7 +995,17 @@ export class World {
 	groundNormal( x, z, yRef, out = new THREE.Vector3() ) {
 
 		const e = 1.0;
-		const dx = this.ground( x + e, z, yRef ) - this.ground( x - e, z, yRef ), dz = this.ground( x, z + e, yRef ) - this.ground( x, z - e, yRef );
+		let dx = this.ground( x + e, z, yRef ) - this.ground( x - e, z, yRef ), dz = this.ground( x, z + e, yRef ) - this.ground( x, z - e, yRef );
+		// Beside the edge of a deck or a wall one of the two points stands metres lower (or on top of the wall): that is no slope. The pad under the wheel stood
+		// up on end there and threw the car over against the parapet (Kristiine's ramp, 26 Dec 2026, and every bridge). Then the side that goes on level is asked
+		// alone; a real slope falls on one side as much as it climbs on the other and is left as it is.
+		if ( Math.abs( dx ) > 1.2 || Math.abs( dz ) > 1.2 ) {
+
+			const g = this.ground( x, z, yRef ), one = ( d, a ) => Math.abs( a - g ) < 0.5 && Math.abs( d ) - Math.abs( a - g ) > 1 ? 2 * ( a - g ) : null;
+			if ( Math.abs( dx ) > 1.2 ) { const b = this.ground( x - e, z, yRef ), a = b + dx, l = one( dx, b ), r = one( dx, a ); if ( l !== null ) dx = - l; else if ( r !== null ) dx = r; }
+			if ( Math.abs( dz ) > 1.2 ) { const b = this.ground( x, z - e, yRef ), a = b + dz, l = one( dz, b ), r = one( dz, a ); if ( l !== null ) dz = - l; else if ( r !== null ) dz = r; }
+
+		}
 		return out.set( - dx, 2 * e, - dz ).normalize();
 
 	}

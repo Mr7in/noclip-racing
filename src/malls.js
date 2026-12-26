@@ -108,7 +108,7 @@ const wider = ( c, m ) => {
 export const PHOTO_CUTS = DATA.sites.filter( s => s.facade ).flatMap( s => [ ...s.cut.map( c => wider( c, 1.5 ) ), ...( s.photoCut || [] ) ].map( c => [ 'P', 1000, ...c ] ) );
 
 const NEAR = 1300; // built within this distance (more than the map's own building radius, so no hole ever shows)
-const PARAPET = 1.1, ROOF_RIM = 0.55, SLAB = 0.45;
+const PARAPET = 1.1, ROOF_RIM = 0.55, SLAB = 0.45, RIM = 0.5; // RIM: how far past a deck's edge a wheel is still carried (groundAt)
 
 // chain colours for the name boards: [ background, letters ] (checked against the chains' own stores; plain type)
 const BRAND = {
@@ -217,7 +217,7 @@ const rampTex = () => canvasTex( 'mramp', 256, 128, ( g, W, H ) => {
 
 	g.fillStyle = '#4e5154'; g.fillRect( 0, 0, W, H );
 	for ( let i = 0; i < 900; i ++ ) { const v = 55 + Math.random() * 45 | 0; g.fillStyle = `rgba(${v},${v},${v},0.5)`; g.fillRect( Math.random() * W, Math.random() * H, 2, 2 ); }
-	g.fillStyle = '#e8e8e2'; g.fillRect( 10, 0, 4, H ); g.fillRect( W - 14, 0, 4, H ); g.fillStyle = '#f2c200'; g.fillRect( W / 2 - 2, 0, 4, H / 2 );
+	g.fillStyle = '#e8e8e2'; g.fillRect( 10, 0, 4, H ); g.fillRect( W - 14, 0, 4, H ); g.fillRect( W / 2 - 2, 0, 4, H / 2 ); // white: Estonian road paint has no yellow centre line (Kristiine's ramp on the 2023 photo)
 
 } );
 
@@ -356,6 +356,23 @@ class Flat {
 
 	}
 
+	// off the surface (outside the outline or in one of its openings) and within m of its edge
+	near( x, z, m ) {
+
+		const b = this.bb;
+		if ( x < b[ 0 ] - m || x > b[ 1 ] + m || z < b[ 2 ] - m || z > b[ 3 ] + m ) return false;
+		const P = inPoly( this.P, x, z ) ? this.H.find( h => inPoly( h, x, z ) ) : this.P;
+		if ( ! P ) return false;
+		for ( let i = 0, j = P.length - 1; i < P.length; j = i ++ ) {
+
+			const a = P[ j ], dx = P[ i ][ 0 ] - a[ 0 ], dz = P[ i ][ 1 ] - a[ 1 ], t = Math.max( 0, Math.min( 1, ( ( x - a[ 0 ] ) * dx + ( z - a[ 1 ] ) * dz ) / ( dx * dx + dz * dz || 1 ) ) );
+			if ( ( x - a[ 0 ] - dx * t ) ** 2 + ( z - a[ 1 ] - dz * t ) ** 2 < m * m ) return true;
+
+		}
+		return false;
+
+	}
+
 }
 
 export class Malls {
@@ -381,12 +398,21 @@ export class Malls {
 		const d = S.d;
 		for ( const b of d.blocks ) {
 
-			const holes = b.h.concat( innerOf( d, b ).map( r => rampRect( r ) ) );
+			const holes = b.h.concat( innerOf( d, b ).map( r => rampRect( r, 0.3 ) ) ); // as drawn: at 0.6 a wheel beside the parapet stood over a hole nobody saw
 			if ( b.deck ) S.flats.push( new Flat( b.p, holes, b.y + 0.06, { deck: true } ) );
 			if ( b.cover ) S.flats.push( new Flat( b.p, b.h, b.cover + 0.06, { deck: true, covered: true } ) );
 
 		}
-		for ( const r of d.ramps ) S.ramps.push( new Ramp( r.pts, r.w, r.kind ) );
+		for ( const r of d.ramps ) {
+
+			const R = new Ramp( r.pts, r.w, r.kind );
+			// A parapet stops the car's body and not its outer wheels: past the ramp's edge they stood on the ground metres below and the car rolled over against
+			// the parapet (Martin, 26 Dec 2026; the same on every bridge: deckRim, src/road-profile.js). The rim carries a wheel that is at the ramp's level.
+			if ( r.kind !== 'down' ) R.rim = new Ramp( r.pts, r.w + ( r.kind === 'inner' ? 0.7 : 1.4 ), 'bank' );
+			S.ramps.push( R );
+
+		}
+		if ( ! d.t1 ) for ( const f of S.flats ) f.rim = RIM; // the same at a deck's edge (T1's levels meet their spirals there)
 		for ( const q of d.flats || [] ) S.flats.push( new Flat( q.p, [], q.y, { deck: true, covered: true } ) ); // T1's levels
 		for ( const q of d.spirals || [] ) S.ramps.push( new Helix( q ) );
 		for ( const u of d.under ) { const f = new Flat( u.p, [], u.y + 0.06, { under: true, ceil: u.ceil } ); S.flats.push( f ); S.under.push( f ); }
@@ -437,8 +463,8 @@ export class Malls {
 	// or, for a car below it, over an underground floor.
 	groundAt( x, z, yRef, base ) {
 
-		let hi = - Infinity, lo = Infinity, any = false, noBase = false;
-		const lim = yRef === undefined ? Infinity : yRef + 0.45;
+		let hi = - Infinity, lo = Infinity, any = false, noBase = false, rim = NaN, on = false;
+		const lim = yRef === undefined ? Infinity : yRef + 0.45, at = yRef - 0.5; // at: about where a wheel with its mount at yRef stands
 		for ( const S of this.sites ) {
 
 			const b = S.bb;
@@ -446,7 +472,7 @@ export class Malls {
 			for ( const f of S.flats ) {
 
 				const y = f.at( x, z );
-				if ( y === null ) continue;
+				if ( y === null ) { if ( f.rim && yRef !== undefined && f.y <= lim && yRef >= f.y - 0.3 && f.near( x, z, f.rim ) && ! ( Math.abs( rim - at ) < Math.abs( f.y - at ) ) ) rim = f.y; continue; }
 				any = true;
 				if ( f.under && yRef !== undefined && yRef < f.ceil - 0.2 ) noBase = true;
 				if ( y <= lim ) hi = Math.max( hi, y ); lo = Math.min( lo, y );
@@ -456,8 +482,14 @@ export class Malls {
 			for ( const r of S.ramps ) {
 
 				const ys = this._ys || ( this._ys = [] ); ys.length = 0;
-				if ( r.at( x, z, ys ) === null ) continue;
-				any = true;
+				if ( r.at( x, z, ys ) === null ) {
+
+					const y = r.rim && yRef !== undefined ? r.rim.at( x, z ) : null;
+					if ( y !== null && y <= lim && yRef >= y - 0.3 && ! ( Math.abs( rim - at ) < Math.abs( y - at ) ) ) rim = y;
+					continue;
+
+				}
+				any = on = true;
 				if ( r.kind === 'down' ) noBase = true;
 				for ( const y of ys ) { if ( y <= lim ) hi = Math.max( hi, y ); lo = Math.min( lo, y ); }
 
@@ -465,6 +497,8 @@ export class Malls {
 
 		}
 
+		// past an edge, on no ramp: the rim whose level the wheel is on (beside the opening of a roof ramp there are two, the roof's and the ramp's)
+		if ( rim === rim && ! on ) { any = true; hi = Math.max( hi, rim ); }
 		if ( ! any ) return null;
 		if ( ! noBase ) { const g = base(); if ( g <= lim ) hi = Math.max( hi, g ); lo = Math.min( lo, g ); }
 		return hi > - Infinity ? hi : lo;
@@ -806,7 +840,9 @@ export class Malls {
 
 							}
 
-							if ( t !== null ) gaps.push( [ Math.max( 0, t - r.w / 2 - 0.6 ), Math.min( L, t + r.w / 2 + 0.6 ), 'ramp' ] );
+							// (0.6 m past the ramp on either side; a ramp with parapets of its own: to their inner faces, or a car drops out between the two)
+							const past = r.own ? 0.02 : 0.6;
+							if ( t !== null ) gaps.push( [ Math.max( 0, t - r.w / 2 - past ), Math.min( L, t + r.w / 2 + past ), 'ramp' ] );
 
 						}
 
@@ -1127,7 +1163,7 @@ export class Malls {
 				// on a tight bend the parapet on the inside of the turn would cross the lanes: left out there
 				const turnAt = k => { if ( k <= 0 || k >= P.length - 1 ) return 0; const p = P[ k - 1 ], o = P[ k ], q = P[ k + 1 ], l1 = Math.hypot( o[ 0 ] - p[ 0 ], o[ 1 ] - p[ 1 ] ) || 1, l2 = Math.hypot( q[ 0 ] - o[ 0 ], q[ 1 ] - o[ 1 ] ) || 1; return ( ( o[ 0 ] - p[ 0 ] ) * ( q[ 1 ] - o[ 1 ] ) - ( o[ 1 ] - p[ 1 ] ) * ( q[ 0 ] - o[ 0 ] ) ) / ( l1 * l2 ) / Math.min( l1, l2 ) * w; };
 				const tn = Math.max( Math.abs( turnAt( i ) ), Math.abs( turnAt( i + 1 ) ) ) > 0.5 ? Math.sign( turnAt( i ) + turnAt( i + 1 ) ) : 0;
-				for ( const [ p, q, side ] of [ [ A, C, 1 ], [ C2, A2, - 1 ] ] ) {
+				for ( const [ p, q, side ] of r.own ? [] : [ [ A, C, 1 ], [ C2, A2, - 1 ] ] ) { // own: the site's facade brings the parapets (Kristiine)
 
 					if ( tn === side ) continue;
 					const top0 = p[ 1 ] + wall, top1 = q[ 1 ] + wall;

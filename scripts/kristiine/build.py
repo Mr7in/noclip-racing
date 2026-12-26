@@ -16,7 +16,7 @@
 #   - The masses of the old house are the lidar terraces of 5 Dec 2026 (scripts/kristiine/masses.json, cut by
 #     scripts/malls/build-malls.py then), less the car park's parts, which are clean polygons here.
 import json, math, os
-from shapely.geometry import Polygon, box
+from shapely.geometry import Polygon, Point, box
 from shapely.ops import unary_union
 import sys; sys.path.insert( 0, os.path.dirname( os.path.abspath( __file__ ) ) )
 from facade import facade, NOTCH, BX0, BX1, BXV
@@ -31,7 +31,8 @@ FLOOR, ROOF, OLD = 18.6, 21.79, 18.6
 WEST = ( ( - 1259.3, 743.5 ), ( - 1249.8, 822.0 ) )
 LINK = ( - 1178.0, - 1172.5 ) # the bridge to the old roof deck, u
 WING = [ ( - 1259.3, 743.5 ), ( - 1227.5, 743.5 ), ( - 1227.5, 729.5 ), ( - 1195.0, 729.5 ), ( LINK[ 0 ], 729.5 ), ( LINK[ 1 ], 729.5 ), ( - 1171.0, 729.5 ), ( - 1171.0, 822.0 ), ( - 1249.8, 822.0 ) ]
-NE = [ ( - 1222.0, 650.0 ), ( - 1161.0, 650.0 ), ( - 1161.0, 717.0 ), ( LINK[ 1 ], 717.0 ), ( LINK[ 1 ], 729.5 ), ( LINK[ 0 ], 729.5 ), ( LINK[ 0 ], 717.0 ), ( - 1222.0, 717.0 ) ]
+# (a vertex at -1195, where the north house begins: malls.js judges an edge by its middle, and the 17 m between the house and the bridge had no parapet)
+NE = [ ( - 1222.0, 650.0 ), ( - 1161.0, 650.0 ), ( - 1161.0, 717.0 ), ( LINK[ 1 ], 717.0 ), ( LINK[ 1 ], 729.5 ), ( LINK[ 0 ], 729.5 ), ( LINK[ 0 ], 717.0 ), ( - 1195.0, 717.0 ), ( - 1222.0, 717.0 ) ]
 ATRIUM = ( - 1227.0, 772.0, - 1209.8, 796.0 ) # (22 Dec, evening: stood 5 m too far west)
 HOUSES = [ # on the wing's roof: u0, v0, u1, v1, top
 	( - 1194.0, 730.2, - 1178.6, 735.5, 26.4 ), ( - 1244.0, 807.0, - 1221.0, 821.3, 26.5 ), ( - 1190.0, 801.0, - 1174.0, 821.3, 26.0 ) ]
@@ -101,6 +102,26 @@ blocks.append( dict( y = 25.3, p = xz( rect( *ATRIUM ) ), h = [], deck = 0, f = 
 # ramps: the bridge from Tulika as the lidar measured it along the mapped ramp (5 Dec 2026), 8 m wide on the photo;
 # the roof deck's ramp
 bridge = dict( S[ 'ramps' ][ 0 ] ); bridge[ 'w' ] = 8.0
+# (26 Dec 2026) The parapets begin where the real ones do, 4.65 m up the line (10 cm photo; OSM's lift gate stands there too): before that it is the yard.
+# The last sloped point stood 1.8 m short of the wing's west wall and the level piece from there on was taken for the floor inside: no deck drawn and
+# no parapet, a car went down through it. A point just inside the wall now. Points on a straight grade (4 cm) go: the triangles pay for the real parapets.
+FOOT = 4.65
+def ramp_line( Q ):
+	a, b = Q[ 0 ], Q[ 1 ]; t = FOOT / math.dist( a[ : 2 ], b[ : 2 ] )
+	foot = [ round( a[ k ] + ( b[ k ] - a[ k ] ) * t, 2 ) for k in range( 3 ) ]
+	k = next( i for i, q in enumerate( Q ) if q[ 2 ] >= FLOOR ); a, b = Q[ k ], Q[ k + 1 ]; L = math.dist( a[ : 2 ], b[ : 2 ] )
+	s = next( i / 100 for i in range( int( L * 100 ) ) if all( wingP.contains( Point( a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * i / 100 / L - ( b[ 1 ] - a[ 1 ] ) / L * o, a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * i / 100 / L + ( b[ 0 ] - a[ 0 ] ) / L * o ) ) for o in ( - 4.0, 4.0 ) ) )
+	wall = [ round( a[ 0 ] + ( b[ 0 ] - a[ 0 ] ) * ( s + 0.05 ) / L, 2 ), round( a[ 1 ] + ( b[ 1 ] - a[ 1 ] ) * ( s + 0.05 ) / L, 2 ), FLOOR ]
+	P = [ foot ] + Q[ 1 : k + 1 ]; run = [ 0 ]
+	for p, q in zip( P, P[ 1 : ] ): run.append( run[ -1 ] + math.dist( p[ : 2 ], q[ : 2 ] ) )
+	keep = { 0, len( P ) - 1 }
+	def split( i, j ):
+		d, m = max( ( abs( P[ n ][ 2 ] - P[ i ][ 2 ] - ( P[ j ][ 2 ] - P[ i ][ 2 ] ) * ( run[ n ] - run[ i ] ) / ( run[ j ] - run[ i ] ) ), n ) for n in range( i + 1, j ) ) if j > i + 1 else ( 0, 0 )
+		if d > 0.04: keep.add( m ); split( i, m ); split( m, j )
+	split( 0, len( P ) - 1 )
+	return [ Q[ 0 ] ] + [ P[ i ] for i in sorted( keep ) ] + [ wall ] + Q[ k + 1 : ]
+bridge[ 'pts' ] = ramp_line( bridge[ 'pts' ] ); bridge[ 'own' ] = 1 # own: its parapets are elements of the facade (facade.py), not malls.js's
+print( 'ramp points', len( bridge[ 'pts' ] ) )
 R = ROOF_RAMP
 roof = dict( pts = [ uv( R[ 'u' ], R[ 'v0' ] ) + [ FLOOR ], uv( R[ 'u' ], R[ 'v1' ] ) + [ ROOF ] ], w = R[ 'w' ], kind = 'inner' )
 

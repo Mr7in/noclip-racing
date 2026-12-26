@@ -170,6 +170,28 @@ for ( const S of M.sites ) {
 
 		}
 
+		// no open edge: everything a car can reach from the foot of the ramp, in half metres; where the surface drops 0.4 m a wall must stand (Martin, 26 Dec 2026:
+		// "on the way down there are gaps, the car falls through": 86 such places round the ramp's mouth, the bridge and the roof ramp)
+		if ( S.d.park ) {
+
+			const seen = new Set(), st = [ S.d.ramps[ 0 ].pts[ 2 ].slice() ], open = [], ray = new T3.Ray(), G = ( x, z, y ) => M2.groundAt( x, z, y + 0.4, () => W2.ground( x, z ) ) ?? W2.ground( x, z );
+			while ( st.length ) {
+
+				const [ x, z, y ] = st.pop(), k = Math.round( x * 2 ) + ',' + Math.round( z * 2 ) + ',' + Math.round( y ); if ( seen.has( k ) ) continue; seen.add( k );
+				for ( const [ dx, dz ] of [ [ 0.5, 0 ], [ - 0.5, 0 ], [ 0, 0.5 ], [ 0, - 0.5 ] ] ) {
+
+					if ( y < 8.2 && x + dx < - 979 || CS.toUV( x + dx, z + dz )[ 0 ] > S.d.park.roofRamp.u + S.d.park.roofRamp.w / 2 && y > 20 ) continue; // out at the foot; the 0.7 m strip between the roof ramp and the deck's edge: no car fits in
+					if ( [ 0.35, 0.6 ].some( h => { ray.origin.set( x, y + h, z ); ray.direction.set( dx * 2, 0, dz * 2 ); return S.bvh.raycastFirst( ray, 2, 0, 0.6 ); } ) ) continue;
+					const n = G( x + dx, z + dz, y ); if ( n < y - 0.4 ) open.push( [ x + dx, z + dz, y, n ].map( q => q.toFixed( 1 ) ).join( ' ' ) ); else if ( n < y + 0.4 ) st.push( [ x + dx, z + dz, n ] );
+
+				}
+
+			}
+			const bad = open.length > 2 || seen.size < 40000; if ( bad ) fails ++;
+			console.log( `${bad ? 'FAIL' : 'ok  '} ${S.d.id} edges without a wall: ${open.length} of ${seen.size} places reached${open.length ? ', first at ' + open[ 0 ] : ''}` );
+
+		}
+
 		// the whole way from the street to the top deck: up the outer ramp, across the covered floor, up the inner ramp
 		const br = S.d.ramps.find( r => r.kind === 'bridge' ), inn = S.d.ramps.find( r => r.kind === 'inner' );
 		if ( br && inn ) {
